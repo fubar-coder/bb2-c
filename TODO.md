@@ -302,9 +302,24 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   65a70e41 `hunkcheck`, d797adbb `blitzres`, ba0766ae `blitzlib`,
   55363489 `tedab`, 07e9986e `corpusrun`, 890465a9 `tedsrc`, 7403c4c4
   `bbsrc`, c0572c1d (READMEs of `amiga_run`, `mktestdata`, `xtra`) and
-  the final sweep of the documents. Open: `xtra` and `hdftool` dispatch
-  their subcommands themselves (no `SUB -h`), left to the move of the
-  host programs to CLI11.
+  the final sweep of the documents. `xtra` and `hdftool`, which
+  dispatched their subcommands themselves, followed with the move to
+  CLI11 (below).
+- [x] **Host programs on CLI11** done (2026-11-09, OpenSpec change
+  `host-tools-cli11`): the 14 host programs parse their command line with
+  CLI11 (`cmake/CLI11.cmake`, BSD-3-Clause, fetched at a fixed release;
+  the prev build reuses the copy) through `tools/lib/cli/cli.hpp`; the
+  program and command layer is C++ (`main.cpp`, `cmd_NAME.cpp`), the
+  logic stays C. One help shape, the README holds every help verbatim
+  (`cmake/check-help.cmake`, `cmake/check-readme.cmake`), usage errors
+  give 2; `tools/lib/subcmd` is gone. Renamed options: `blitzlib cmdref
+  --group/--name`, `bbsrc tokens --last`. No result changed. Commits
+  02664691 (CLI11, the helper and the checks), 3177f5db `hunkcheck`,
+  dd0ba6d8 `testinfo`, ce15407d `refcheck`, e0cbb1bc `results`, 08d4f755
+  `blitzres`, 7e2dc9c1 `blitzlib`, 86667828 `bbsrc`, a01500c5 `tedsrc`,
+  561c3afa (`cli::add_repeated` needs all N values), c4ff4790 `tedab`,
+  d1791d18 `corpusrun`, 43c87823 `amiga_run` and `mktestdata`, 8e91f859
+  `hdftool`, 0d548719 `xtra` and the final sweep.
 
 - [x] **Git history** decided (2026-10-28): this repository is the
   reference and stays with the fresh start; the history of the files is
