@@ -6,9 +6,9 @@ The first index of an array is always evaluated as a Long (`arreval`, `blitz2.s:
 
 Recorded decisions:
 
-* Direction (2026-11-21, `task-decisions.md`, "#1179, CRC findings, trailers, merge"): no check in the release (direction A: every index a Long, the checked build keeps arrszchk; benchmark before the fix). NEWTYPE arrays: fixed size by a constant (BLITZ2_MANUAL:1747-1752), not part of the fix.
-* Variant (2026-11-22, "Last answers of the session"): A0 (recommended) -> direction A plus inline Word mul/div in a later index and no upper word in the unchecked build (tr-1179-variants-cost.md); B1/B2 not taken. Replaces the proposed variants.
-* Matrix cells (same entry): yes for all, at least until the test infrastructure is rebuilt -> fixed matrix cells stay in their bug-orig tests with `; @fixed #N` for every fix, until the test infrastructure (runner phase 2, bug-orig-basic-tests) is rebuilt.
+* Direction (2026-11-21, `~/.local/share/bb2-c-work/decisions/rounds/quick/decisions.md`, "#1179, CRC findings, trailers, merge"): no check in the release build (direction A: every index a Long, the checked build keeps arrszchk; benchmark before the fix). NEWTYPE arrays: fixed size by a constant (BLITZ2_MANUAL:1747-1752), not part of the fix.
+* Variant (2026-11-22, "Last answers of the session"): A0 -> direction A plus inline Word mul/div in a later index and no upper word in the unchecked build (tr-1179-variants-cost.md); B1/B2 not taken. Replaces the proposed variants.
+* Matrix cells (same entry): yes for all fixes, at least until the test infrastructure is rebuilt -> fixed matrix cells stay in their bug-orig tests with `; @fixed #N` for every fix, until the test infrastructure (runner phase 2, bug-orig-basic-tests) is rebuilt.
 
 The variants and their measured cost: `~/.local/share/bb2-c-work/tr-1179-variants-cost.md` (A500 cycles and bytes per access, the CD, the matrix's 121 `i2` sources).
 
@@ -41,8 +41,8 @@ The variants and their measured cost: `~/.local/share/bb2-c-work/tr-1179-variant
 
 ## Decisions of the user (2026-11-22)
 
-1. **AB3 mode** (`blitz2-ab3`, the same `eval.c`; answered with the options shown, scope: this case; `~/.local/share/bb2-c-work/task-decisions.md`, entry "2026-11-22 Coordinator session (handoff-2026-11-22-quick.md), answers"): both modes -> one code path, the fix in BB2 and AB3 mode; AmiBlitz3 v3.14.0 itself evaluates a later index as a Word without the checking unless its 68020+ option is set: a row in `docs/ab3/variant.md`.
-2. **The new compile error** in a later index without the checking (`ja(1,vq AND 1.5)`, the shifts with a fraction constant; same entry): yes, with new-errors.md -> it comes with the fix, with an entry in `new-errors.md`.
+1. **AB3 mode** (`blitz2-ab3`, the same `eval.c`; answered with the options shown, scope: this case; `~/.local/share/bb2-c-work/decisions/rounds/quick/decisions.md`, entry "2026-11-22 Coordinator session (handoff-2026-11-22-quick.md), answers"): both modes -> one code path, the fix in BB2 and AB3 mode; AmiBlitz3 v3.14.0 itself evaluates a later index as a Word without the checking unless its 68020+ option is set: a row in `docs/ab3/variant.md`.
+2. **The new compile error** in a later index without the checking (`ja(1,vq AND 1.5)`, the shifts with a fraction constant; same entry): accepted -> it comes with the fix, with an entry in `new-errors.md`.
 
 ## Capabilities
 
