@@ -8,36 +8,37 @@ Issue #1172 asks for an optional way to get the same behaviour in release execut
 
 ## Decisions of the user (2026-11-22, `~/.local/share/bb2-c-work/decisions/tasks/decisions.md`)
 
-1. **Behaviour** (entry "#1172: behaviour and form; #1036: names and place"): exactly as #43 — Ctrl-C acts at the next console Print/NPrint/Edit/Edit$, once per call, console only: "***Break", return code 20.
-2. **Form** (same entry): meant as a new compiler option, not a keyword; so only the command line for now — for now only a command-line option of blitz2-ab3; no statement in the source. A later form (a real compiler option, e.g. in TED's requesters) is not excluded (for now) and not built here. The earlier answer CtrlCBreak (recommended) (entry "#1172: name, reach, Runerrsoff regions") was given for a statement and does not apply as it stands.
-3. **Name** (entry "#1172 option name; #1173 open points"): CTRLCBREAK (recommended) — written as the existing blitz2-ab3 options are: `-ctrlcbreak` (blitz2-ab3 takes its options in any case, `shared/ab3job/ab3job.h`, `ab3args_parse`).
-4. **Runerrsoff regions** (entry "#1172: name, reach, Runerrsoff regions"): Ja (recommended) — with the switch and runtime error checking on, console calls between `Runerrsoff` and `Runerrson` get the release check; kept by the entry "#1172: behaviour and form" (the yes for Runerrsoff regions still applies).
-5. **Routines** (entry "#1172: routines in inputoutputlib; AB3 mode ignored"): "In inputoutputlib" — the check routines go into inputoutputlib.
-6. **AB3 mode** (same entry): ignore with a note — `-ctrlcbreak` with an AB3-mode source compiles without the check and prints a note on the console.
-7. **Changed release executables** (entry "#1172: release binaries may change"): changed release binaries are accepted where needed; a later optimisation of the compiler resolves the problem — the issue's condition "release executables without the option stay byte-identical" is dropped for this change; the changed results are named as intended. A later compiler optimisation (linking only the used routines) is to remove the growth; it is not part of this change.
+1. **Behaviour** (entry "#1172: behaviour and form; #1036: names and place"): the same as #43 — Ctrl-C acts at the next console Print/NPrint/Edit/Edit$, once per call, console only: "***Break", return code 20.
+2. **Form** (same entry): a compiler option, not a keyword — for now only a command-line option of blitz2-ab3; no statement in the source. A later form (a real compiler option, e.g. in TED's requesters) is not excluded and not built here. The earlier answer on the name, `CtrlCBreak` (entry "#1172: name, reach, Runerrsoff regions") was given for a statement and does not apply as it stands.
+3. **Name** (entry "#1172 option name; #1173 open points"): `CTRLCBREAK` — written as the existing blitz2-ab3 options are: `-ctrlcbreak` (blitz2-ab3 takes its options in any case, `shared/ab3job/ab3job.h`, `ab3args_parse`).
+4. **Runerrsoff regions** (entry "#1172: name, reach, Runerrsoff regions"): yes — with the switch and runtime error checking on, console calls between `Runerrsoff` and `Runerrson` get the release check; kept by the entry "#1172: behaviour and form".
+5. **Routines** (entry "#1172: routines in inputoutputlib; AB3 mode ignored"): the check routines go into inputoutputlib.
+6. **AB3 mode** (same entry): ignored with a note — `-ctrlcbreak` with an AB3-mode source compiles without the check and prints a note on the console.
+7. **Changed release executables** (entry "#1172: release binaries may change"): if needed, the change of the release binaries is accepted; a later optimisation of the compiler then removes the problem — the issue's condition "release executables without the option stay byte-identical" is dropped for this change; the changed results are named as intended. A later compiler optimisation (linking only the used routines) is to remove the growth; it is not part of this change (issue #1196, "Link only the used routines of a library").
+8. **A library set without the new entries** (entry "#1172: old inputoutputlib; the note's return code"): ignored with a note — `-ctrlcbreak` with an inputoutputlib that lacks the new entries (the CD's acidlibs, the originals configurations) is ignored with a note, as for an AB3-mode source.
+9. **The note** (same entry): a plain console line; the return code is the same as without the switch.
 
 ## What Changes
 
 - **`blitz2-ab3 -ctrlcbreak`**: a BB2-mode compile from the command line with this switch emits a call of a check behind every call of the six console entries (Print, NPrint, both forms of Edit$, both forms of Edit) that does not already get #43's check of runtime error checking. With `-r` that is every call; without `-r` the calls between `Runerrsoff` and `Runerrson` (decision 4).
 - **Behaviour at run time as #43** (decision 1): Ctrl-C only sets the signal; the check runs once per call, after the call, and acts only when the signal is set and the current output (Print, NPrint) or input (Edit$, Edit) is the default channel (not after WindowOutput, BitMapOutput, FileOutput, their inputs, BlitzKeys On, IPOutput); then the signal is cleared, "***Break" and a newline go to the console, and the program ends with return code 20, its finits running as at `End`.
 - **The check routines** are two new internal entries of inputoutputlib's normal code (decision 5), behind its existing entries, with the end of the program in inputoutputlib itself.
-- **AB3 mode** (decision 6): with an AB3-mode source the switch is ignored; blitz2-ab3 prints a note and compiles as without it.
-- **Results** (rule 3; decision 7; named with `-DPREV_INTENDED`): inputoutputlib's library file in every variant and the `acidlibs` files that hold it; every executable that links inputoutputlib (every program with input or output on a channel: Print, NPrint, Edit, Edit$, Inkey$, the window, bitmap and file outputs ...), with and without runtime error checking, also without the switch (one library linked whole: its code grows by the two routines; to be confirmed by the analyst's `~/.local/share/bb2-c-work/analysis-library-linking.md`, task 1.1); the library capture of inputoutputlib if it covers the code size. Programs without input or output and every other library file stay byte-identical. The programs `blitz2-ab3` (option, usage, note) and `blitz2` (the shared core) are reworked.
+- **AB3 mode and libraries without the entries** (decisions 6, 8, 9): with an AB3-mode source, or with an inputoutputlib that lacks the new entries, the switch is ignored; blitz2-ab3 prints a plain note line and compiles as without it, with the return code it would have without the switch.
+- **Results** (rule 3; decision 7; named with `-DPREV_INTENDED`): inputoutputlib's library file in every variant and the `acidlibs` files that hold it; every executable that links inputoutputlib (every program with input or output on a channel: Print, NPrint, Edit, Edit$, Inkey$, the window, bitmap and file outputs ...), with and without runtime error checking, also without the switch (a library is linked whole, so its code grows by the two routines in every such executable; the analyst's `~/.local/share/bb2-c-work/analysis-library-linking.md`, as reported by the coordinator on 2026-11-22); the library capture of inputoutputlib if it covers the code size. Programs without input or output and every other library file stay byte-identical. The programs `blitz2-ab3` (option, usage, note) and `blitz2` (the shared core) are reworked.
 - **Docs and site**: `docs/ab3/usage.md` (the option table), `docs/blitz2/extensions.md`, `docs/libs/deviations.md` (inputoutputlib's new entries; a kind other than F: no original bug); the site's "Extensions" page and AB3 mode's command-line page (`site/content/docs/ab3-mode/command-line.md`); a pointer from the #43 entry of the fixed-bugs page.
 
 ## Not in scope
 
 - A compiler option in TED's requesters, an .xtra switch or a source statement (decision 2: for now; a later change).
-- The compiler optimisation that links only the used routines of a library (decision 7: with a later optimisation of the compiler; a topic of its own).
+- The compiler optimisation that links only the used routines of a library (decision 7; issue #1196, "Link only the used routines of a library").
 - A check per statement or per character; a loop without console I/O stays unabortable (as `for(;;);` in C; spike 3.4).
 - Inkey$ (never console input), `Write_(Output_(),…)` and other direct doslib calls, TED itself.
 - The "Interrupt Checking" switch (stays without effect).
 - Any change of #43's check (the error check entries, runerrlib's `ctrlcend`).
 
-## Open questions (for the user; worked with the recommendation)
+## Open questions
 
-1. **`-ctrlcbreak` with a BB2-mode library set whose inputoutputlib lacks the new entries** (the CD's acidlibs, the `originals` configurations): (a) ignored with a note, as for an AB3-mode source; (b) the compile fails ("Token Not Found" or a message naming the option). Worked with: (a).
-2. **The note's return code** (decision 6 says a note): (a) a plain line on the console, the return code as without the switch (0 for a clean compile); (b) a named warning (`-w`/`-werr`, return code 5). Worked with: (a).
+(none: decisions 1-9 answer every question of this change)
 
 ## Capabilities
 
