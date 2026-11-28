@@ -438,6 +438,7 @@ escapes) is refused with file and line.
 | `libs` | `cd`, `clib` | the CD's libraries, the C libraries (default) |
 | `machine` | string | the emulated machine (default `a1200`) |
 | `runtime-errors` | `off`, `on` | runtime error checking (default `off`) |
+| `overflow-check` | `off`, `on` | the compiler option "overflow checking" (default `off`): blitz2 checks a conversion that may overflow only when it and runtime error checking are on; `on` is set in the compiler's start options (tedstub `overflow=on`) and refused in a cell of `ab3` or `amiblitz3` (the command line has no switch for it) |
 | `rwe` | list | the RWE user libraries the program needs |
 | `timeout`, `hang-after` | integer | time limit of a session, silence that ends it as a hang (seconds) |
 | `stack` | integer | the stack of the compiler and the program |
@@ -499,7 +500,7 @@ registration. Each cell finds the built files under `CORPUS:ID.test/`
 
 | Action | The file | What the cell gets | Options |
 |---|---|---|---|
-| `basic-compile` | `NAME.bas`, a Blitz source | the executable `CORPUS:ID.test/NAME`, compiled in the cell's emulator session before the driver | `compiler` (`same`, `port`, `orig195`, `orig210`), `libs` (`same`, `cd`, `clib`), `runtime-errors` (`same`, `on`, `off`); `same`, the cell's value, by default |
+| `basic-compile` | `NAME.bas`, a Blitz source | the executable `CORPUS:ID.test/NAME`, compiled in the cell's emulator session before the driver | `compiler` (`same`, `port`, `orig195`, `orig210`), `libs` (`same`, `cd`, `clib`), `runtime-errors` (`same`, `on`, `off`), `overflow-check` (`same`, `on`, `off`); `same`, the cell's value, by default |
 | `copy` | any file | the file as it is | none |
 | `mktestdata` | `NAME.spec` | `NAME`, made on the host by `tools/mktestdata` | none |
 
@@ -2715,10 +2716,12 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
     writes the driver of all cases of the source (`corpusrun case
     --write-driver`, in `model-drivers/` of the directory's build
     directory), and the test (`corpusrun case --prev`) compiles it once
-    per value of `runtime-errors` among the cells without original
-    material, with `clib` (the cell's compiler and libraries) and `prev`
-    (`exe:clib`), the test library of this build staged for both: the
-    compile `ID` without runtime error checking, `ID-runerrs` with it.
+    per combination of `runtime-errors` and `overflow-check` among the
+    cells without original material, with `clib` (the cell's compiler and
+    libraries) and `prev` (`exe:clib`), the test library of this build
+    staged for both: the compile `ID` without runtime error checking,
+    `ID-runerrs` with it, with overflow checking `-overflow` appended
+    (`ID-overflow`, `ID-runerrs-overflow`).
     An entry of the test that names no compile of it is stale. A test with
     RWE user libraries is not compared (refused). Tests with broken input,
     without a prev build (`selftest/model-prev.test.bas`, one compile):
@@ -2731,10 +2734,11 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
     (the command of the build step fails on a source whose driver cannot
     be written). The data sources of the test's own data (`ID.test/FILE` of
     the action `basic-compile`, change `basic-test-local-data`) are compiled
-    in the pass of their setting of `runtime-errors` (the cell's, or the
-    one their option fixes; a pass of their own when no cell of the side
-    has it), named `ID/FILE` and, with runtime error checking,
-    `ID/FILE-runerrs` (`selftest/model-local-data.test.bas`:
+    in the pass of their settings of `runtime-errors` and `overflow-check`
+    (the cell's, or the ones their options fix; a pass of their own when
+    no cell of the side has them), named `ID/FILE` and, with runtime error
+    checking, `ID/FILE-runerrs`, with overflow checking `-overflow`
+    appended (`selftest/model-local-data.test.bas`:
     `blitz2_selftest_model_local_data_prev`, and with `hangstub` and the
     driver's compiles named `_differs_prev`: fails naming the data
     sources).
@@ -2771,7 +2775,7 @@ must really exist (a stale entry fails), an unlisted difference fails, and
 | `ted_ab:CASE:C5-P5`, `ted_ab:CASE:Cc-Pc` | only that pair |
 | `corpus_cd_prev:PATH`, `corpus_cd_ab3_prev:PATH` | the CD source `PATH` (below `ultimate-blitz-basic-2.1`, as in `tests/data/blitz2-cd.tsv`): its row may differ from the one of `corpus_cd` / `corpus_cd_ab3` in any field |
 | `compiler_prev:ID`, `bug_orig_ID_prev:ID`, `regression_ID_prev:ID`, `blitz2_ID_prev:ID` | the compiler test source `ID` in that compile-only pass (`compiler_prev` for the tests without special needs, else the test's own pass `NAME_prev`): the executable or the compile result of `prev` may differ from `clib`'s |
-| `blitz2_ID_prev:ID`, `blitz2_ID_prev:ID-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) for a test of the BASIC test model | its driver of all cases compiled without, with runtime error checking: the executable or the compile result of `prev` may differ from `clib`'s |
+| `blitz2_ID_prev:ID`, `blitz2_ID_prev:ID-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) for a test of the BASIC test model | its driver of all cases compiled without, with runtime error checking: the executable or the compile result of `prev` may differ from `clib`'s; with `overflow-check = "on"` the compile `ID-overflow` or `ID-runerrs-overflow` |
 | `blitz2_ID_prev:ID/FILE`, `blitz2_ID_prev:ID/FILE-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) | a data source `ID.test/FILE` of the test compiled without, with runtime error checking: the same |
 | `site_examples_run:NAME`, `site_examples_compile:NAME`, `site_examples_run_rwe_1999:NAME` ... | the site example `NAME` in that pass (the ctest name of the pass, `_` for `-` in the group) |
 | `ab3_cli_prev:CASE` | the case `CASE` of `ab3_cli` (any block; a name that is no case is refused when CMake configures) |

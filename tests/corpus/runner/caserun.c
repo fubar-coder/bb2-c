@@ -162,8 +162,8 @@ static const char *rwe_dir_of(const struct tc_config *conf, const struct tc_env 
 }
 
 /* the build configuration of data entry d in a cell whose values are
-   cell[TC_DO_N]: o[] its compiler, libraries and runtime error checking
-   ("same" the cell's); 1 = another than the cell's */
+   cell[TC_DO_N]: o[] its compiler, libraries, runtime error checking and
+   overflow checking ("same" the cell's); 1 = another than the cell's */
 static int data_config(const struct tc_data *d, const char *const *cell, const char **o)
 {
     int other = 0;
@@ -228,6 +228,7 @@ static void cell_config(const struct tc_config *conf, const struct tc_matrix *m,
     v[TC_DO_COMPILER] = val(conf, m, cell, "compiler", buf[0]);
     v[TC_DO_LIBS] = val(conf, m, cell, "libs", buf[1]);
     v[TC_DO_RUNERR] = val(conf, m, cell, "runtime-errors", buf[2]);
+    v[TC_DO_OVERFLOW] = val(conf, m, cell, "overflow-check", buf[3]);
 }
 
 char *cr_data_staged(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const char *file)
@@ -288,8 +289,8 @@ int cr_data_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
                 r = -1;
                 goto out;
             }
-            text_add(&t, "build=%s.test/.build-%zu|%s|%s|%s|%s\n", conf->id, k, blitz2, def, acid,
-                     o[TC_DO_RUNERR]);
+            text_add(&t, "build=%s.test/.build-%zu|%s|%s|%s|%s|%s\n", conf->id, k, blitz2, def, acid,
+                     o[TC_DO_RUNERR], o[TC_DO_OVERFLOW]);
             free(def);
             free(acid);
         }
@@ -368,7 +369,7 @@ char *cr_blitz3_pass(const char *ab3, const char *testlib, int amiblitz3, const 
 int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const struct tc_env *env,
                  const char *tag, const char *work, const char *source, char **text, char *err, size_t errlen)
 {
-    char b1[24], b2[24], b3[24];
+    char b1[24], b2[24], b3[24], b4[24];
     const char *compiler = val(conf, m, cell, "compiler", b1), *libs = val(conf, m, cell, "libs", b1);
     const char *blitz2, *deflibs, *acidlibs, *v;
     const char *rwe_dir = NULL;
@@ -425,8 +426,9 @@ int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
             free(t.p);
             return -1;
         }
-        text_add(&t, "cell=on\nwork=%s\nreport=%s/%s.txt\nruntime_errors=%s\ntimeout=%s\nparallel=1\n", work, work, tag,
-                 val(conf, m, cell, "runtime-errors", b3), timeout);
+        text_add(&t, "cell=on\nwork=%s\nreport=%s/%s.txt\nruntime_errors=%s\noverflow_check=%s\ntimeout=%s\n"
+                 "parallel=1\n", work, work, tag, val(conf, m, cell, "runtime-errors", b3),
+                 val(conf, m, cell, "overflow-check", b4), timeout);
         text_add(&t, "ted=%s\nlauncher=%s\nrcput=%s\nsource=%s\n", ted, launcher, rcput, source);
         /* the test library: blitz2:userlibs/testlib/; 1.95 loads a user library
            from blitz2:DIR/ (and needs blitz2:userlibs/DIR/ to exist) */
@@ -2450,14 +2452,61 @@ out:
     free(ddir);
     return r;
 }
-/* the comparison with the prev build (caserun.h): a pass per value of
-   runtime-errors of the side port */
+/* the suffix of the compile of combination v of prev_run: bit 0 runtime
+   error checking, bit 1 overflow checking */
+static const char *prev_suffix(size_t v)
+{
+    static const char *const s[] = { "", CR_PREV_RUNERRS, CR_PREV_OVERFLOW, CR_PREV_RUNERRS CR_PREV_OVERFLOW };
+
+    return s[v];
+}
+
+/* whether data entry d is compiled with the settings re (runtime-errors)
+   and ov (overflow-check) in some cell of the side port: its fixed option,
+   else the cell's value */
+static int prev_data_in(const struct tc_config *conf, const struct tc_matrix *m, const struct tc_data *d,
+                        const char *re, const char *ov)
+{
+    for (size_t c = 0; c < m->ncells; c++) {
+        char b1[24], b2[24];
+        const char *r = strcmp(d->opt[TC_DO_RUNERR], "same") ? d->opt[TC_DO_RUNERR]
+                                                              : val(conf, m, c, "runtime-errors", b1);
+        const char *o = strcmp(d->opt[TC_DO_OVERFLOW], "same") ? d->opt[TC_DO_OVERFLOW]
+                                                                : val(conf, m, c, "overflow-check", b2);
+
+        if (!m->cells[c].originals && !m->cells[c].oracle && !strcmp(r, re) && !strcmp(o, ov))
+            return 1;
+    }
+    return 0;
+}
+
+/* the line KEY=... of the pass text *all set to KEY=VALUE; 0 = ok (also
+   without such a line), -2 out of memory */
+static int prev_set(char **all, const char *key, const char *value)
+{
+    size_t kl = strlen(key);
+    char *re = strstr(*all, key), *fixed;
+
+    while (re && ((re != *all && re[-1] != '\n') || re[kl] != '='))
+        re = strstr(re + 1, key);
+    if (!re)
+        return 0;
+    fixed = str_printf("%.*s%s=%s%s", (int)(re - *all), *all, key, value, re + kl + 1 + strcspn(re + kl + 1, "\n"));
+    if (!fixed)
+        return -2;
+    free(*all);
+    *all = fixed;
+    return 0;
+}
+
+/* the comparison with the prev build (caserun.h): a pass per combination
+   of runtime-errors and overflow-check of the side port */
 static int prev_run(const struct caserun_opts *o, const struct tc_env *env, const struct tc_config *conf,
                     const struct tc_matrix *m, FILE *log)
 {
     static const char *const values[] = { "off", "on" };
     char err[800], *dir = NULL, *testdir = NULL;
-    char **names = calloc(2 * conf->ndata + 3, sizeof *names);
+    char **names = calloc(4 * conf->ndata + 5, sizeof *names);
     const char *work = need(env, "work", err, sizeof err);
     const struct tt_value *rwe = list(conf, "rwe");
     struct dctx dx = { conf, env, NULL, NULL, log, NULL };
@@ -2499,8 +2548,9 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
             goto done;
         }
     }
-    for (size_t v = 0; v < 2; v++) {
-        char b[24], *src = NULL, *wdir = NULL, *cp = NULL, *pt = NULL, *dt = NULL;
+    for (size_t v = 0; v < 4; v++) {
+        const char *re_v = values[v & 1], *ov_v = values[v >> 1];
+        char b[24], b2[24], *src = NULL, *wdir = NULL, *cp = NULL, *pt = NULL, *dt = NULL;
         const char **dsrc = calloc(conf->ndata + 1, sizeof *dsrc), **dname = calloc(conf->ndata + 1, sizeof *dname);
         size_t cell, nd = 0;
         const char *drvname = NULL;
@@ -2516,18 +2566,16 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
         }
         for (cell = 0; cell < m->ncells; cell++)
             if (!m->cells[cell].originals && !m->cells[cell].oracle
-                && !strcmp(val(conf, m, cell, "runtime-errors", b), values[v]))
+                && !strcmp(val(conf, m, cell, "runtime-errors", b), re_v)
+                && !strcmp(val(conf, m, cell, "overflow-check", b2), ov_v))
                 break;
-        /* the data sources compiled with this setting: the cell's, or a fixed one */
+        /* the data sources compiled with these settings in a cell: the cell's, or fixed ones */
         for (size_t i = 0; i < conf->ndata; i++) {
             const struct tc_data *d = &conf->data[i];
-            const char *w = d->action != TC_DA_BASIC_COMPILE ? NULL
-                            : strcmp(d->opt[TC_DO_RUNERR], "same") ? d->opt[TC_DO_RUNERR]
-                            : cell < m->ncells ? values[v] : NULL;
 
-            if (!w || strcmp(w, values[v]))
+            if (d->action != TC_DA_BASIC_COMPILE || !prev_data_in(conf, m, d, re_v, ov_v))
                 continue;
-            if (!(names[nnames] = str_printf("%s/%s%s", conf->id, d->file, v ? CR_PREV_RUNERRS : ""))) {
+            if (!(names[nnames] = str_printf("%s/%s%s", conf->id, d->file, prev_suffix(v)))) {
                 r = -2;
                 break;
             }
@@ -2545,7 +2593,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
             for (cell = 0; cell < m->ncells && (m->cells[cell].originals || m->cells[cell].oracle); cell++)
                 ;
         } else if (r == 0) {
-            if (!(names[nnames] = str_printf("%s%s", conf->id, v ? CR_PREV_RUNERRS : "")))
+            if (!(names[nnames] = str_printf("%s%s", conf->id, prev_suffix(v))))
                 r = -2;
             else
                 drvname = names[nnames++];
@@ -2579,18 +2627,15 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
                              ? str_printf("file=blitz2/ab3cli|%.*s/ab3cli|prev\n", (int)(ps - o->prev_blitz2),
                                           o->prev_blitz2)
                              : strdup("");
-            char *all = pcli ? str_printf("%s%s%s", pt, dt, pcli) : NULL, *re;
+            char *all = pcli ? str_printf("%s%s%s", pt, dt, pcli) : NULL;
 
             free(pcli);
 
-            /* a pass of the data alone takes this setting of runtime error checking */
-            if (all && !drvname && (re = strstr(all, "\nruntime_errors=")) && !strncmp(re + 16, values[!v],
-                                                                                      strlen(values[!v]))) {
-                char *fixed = str_printf("%.*s\nruntime_errors=%s%s", (int)(re - all), all, values[v],
-                                         re + 16 + strlen(values[!v]));
-
+            /* a pass of the data alone takes these settings of runtime error and overflow checking */
+            if (all && !drvname
+                && (prev_set(&all, "runtime_errors", re_v) || prev_set(&all, "overflow_check", ov_v))) {
                 free(all);
-                all = fixed;
+                all = NULL;
             }
             if (!all) {
                 fprintf(log, "corpusrun case: out of memory\n");

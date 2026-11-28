@@ -29,6 +29,8 @@ static const struct tc_keydef keys[] = {
       "the emulated machine (a1200, a500, a500-68010, a500-204, a600)", "a1200" },
     { "runtime-errors", TC_V_ENUM, TC_IN_BOTH, TC_RUN, "off|on", 0, -1,
       "runtime error checking of the compiled program", "off" },
+    { "overflow-check", TC_V_ENUM, TC_IN_BOTH, TC_RUN, "off|on", 0, -1,
+      "overflow checking of the compiled program's conversions (only with runtime-errors = \"on\")", "off" },
     { "rwe", TC_V_LIST, TC_IN_BOTH, TC_RUN, NULL, 0, -1,
       "the RWE user libraries the program needs", NULL },
     { "timeout", TC_V_INT, TC_IN_BOTH, TC_RUN, NULL, 1, -1,
@@ -874,8 +876,9 @@ static int merge(struct tc_config *c, struct cfile *files, size_t nfiles, const 
 /* ------------------------------------------------------------ test-local data */
 
 static const char *const dactions[] = { "basic-compile", "copy", "mktestdata" };
-static const char *const dopts[TC_DO_N] = { "compiler", "libs", "runtime-errors" };
-static const char *const dvalues[TC_DO_N] = { "same|port|orig195|orig210", "same|cd|clib", "same|on|off" };
+static const char *const dopts[TC_DO_N] = { "compiler", "libs", "runtime-errors", "overflow-check" };
+static const char *const dvalues[TC_DO_N] = { "same|port|orig195|orig210", "same|cd|clib", "same|on|off",
+                                               "same|on|off" };
 
 const char *tc_daction_name(int action)
 {
@@ -1035,7 +1038,7 @@ static int collect_data(struct tc_config *c, const struct cfile *f, char *err, s
             ;
         if (k == TC_DO_N)
             return tc_err(err, errlen, "%s:%u: data \"%s\": unknown option %s (action, compiler, libs, "
-                          "runtime-errors)", d->file, e->line, dt->file, e->key);
+                          "runtime-errors, overflow-check)", d->file, e->line, dt->file, e->key);
         if (!in_values(dvalues[k], e->value.str))
             return tc_err(err, errlen, "%s:%u: data \"%s\": %s must be one of %s, not \"%s\"", d->file, e->line,
                           dt->file, e->key, dvalues[k], e->value.str);

@@ -538,8 +538,9 @@ static int check_warning_queries(const struct tc_config *conf, const struct tc_m
 }
 
 /* the cells of AB3 mode (tc_matrix_build in testconf.h): source-mode only
-   with the compilers ab3 and amiblitz3, bb2 not with amiblitz3; the
-   deviations of amiblitz3 cells with their variant, no variant elsewhere */
+   with the compilers ab3 and amiblitz3, bb2 not with amiblitz3, no
+   overflow-check = "on" with them; the deviations of amiblitz3 cells with
+   their variant, no variant elsewhere */
 static int check_ab3(const struct tc_config *conf, const struct tc_matrix *m, char *err, size_t errlen)
 {
     for (size_t c = 0; c < m->ncells; c++) {
@@ -547,7 +548,17 @@ static int check_ab3(const struct tc_config *conf, const struct tc_matrix *m, ch
         const char *comp = tc_cell_value(conf, m, c, tc_key("compiler"), b1);
         const char *mode = tc_cell_value(conf, m, c, tc_key("source-mode"), b2);
         const struct tc_origin *at = key_at(conf, m, "source-mode");
+        char b3[24];
 
+        /* the command-line compile has no switch for overflow checking */
+        if (!strcmp(tc_cell_value(conf, m, c, tc_key("overflow-check"), b3), "on")
+            && (!strcmp(comp, "ab3") || !strcmp(comp, "amiblitz3"))) {
+            const struct tc_origin *ov = key_at(conf, m, "overflow-check");
+
+            return tc_err(err, errlen, "%s:%u: overflow-check = \"on\" in the cell %s of compiler = \"%s\": the "
+                          "command-line compile has no switch for overflow checking", ov->file, ov->line,
+                          m->cells[c].name, comp);
+        }
         if (!*mode)
             continue;
         if (strcmp(comp, "ab3") && strcmp(comp, "amiblitz3"))

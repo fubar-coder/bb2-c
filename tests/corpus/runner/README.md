@@ -222,8 +222,10 @@ OPTIONS:
                               beside it as .bas) and run nothing: the build step of the
                               comparison with the prev build
           --prev              compare with the prev build: the driver of --driver compiled by
-                              this build's compiler and by --prev-blitz2, once per value of
-                              runtime-errors of the side port (the compiles ID and ID-runerrs)
+                              this build's compiler and by --prev-blitz2, once per combination
+                              of runtime-errors and overflow-check of the side port (the
+                              compiles ID and ID-runerrs, with overflow checking ID-overflow
+                              and ID-runerrs-overflow)
           --driver FILE       with --prev: the driver --write-driver wrote
           --test TEST         with --prev: the ctest name, the TEST of the PREV_INTENDED
                               entries; with --from-bundle the case test's name
@@ -367,14 +369,17 @@ steps: the build step writes the driver of all cases, tokenised
 whose driver cannot be written fails it), and the test `PREFIX_ID_prev`
 (`--prev --driver NAME.bb2 --test PREFIX_ID_prev --prev-blitz2 FILE
 --prev-libs DIR [--intended ENTRY]...`) compiles that driver once per
-value of `runtime-errors` among the cells of the side port, a pass of
+combination of `runtime-errors` and `overflow-check` among the cells of
+the side port, a pass of
 `corpus.h` with `run=off`, `clib` and `prev|exe:clib` each (`cr_prev_pass`;
 without the keys of a run, also without `editrun` and `defaultdbug`: a
 test that runs from the editor is compiled as any other):
-the compiles `ID` and `ID-runerrs`, the PREV_INTENDED entries
-`PREFIX_ID_prev:ID` and `:ID-runerrs`. The data sources of the test are
-compiled in the pass of their setting of runtime error checking
-(`cr_prev_data`, `source=PATH|NAME`): `ID/FILE` and `ID/FILE-runerrs`.
+the compiles `ID` and `ID-runerrs`, with overflow checking `-overflow`
+appended (`ID-overflow`, `ID-runerrs-overflow`), the PREV_INTENDED
+entries `PREFIX_ID_prev:ID`, `:ID-runerrs` and so on. The data sources of
+the test are compiled in the pass of their settings of runtime error and
+overflow checking (`cr_prev_data`, `source=PATH|NAME`): `ID/FILE`,
+`ID/FILE-runerrs` and so on.
 An entry of the test that names no compile of it is stale
 (`cr_prev_unknown`).
 
