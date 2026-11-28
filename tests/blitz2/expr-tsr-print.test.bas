@@ -22,3 +22,12 @@
   a$=Str$(q+l)
   !CheckStrEq{a$,"100001.5","str_float"}
 !EndTestCase
+
+; the other forms: a negative fraction beyond the Quick range, a whole
+; value beyond the Long range (a Float) and a Quick in range
+!TestCase{print_the_other_forms}
+  q=1.5 : l.l=100000 : m.l=$40000000
+  NPrint -q-l
+  NPrint q*m*4
+  NPrint q*4
+!EndTestCase

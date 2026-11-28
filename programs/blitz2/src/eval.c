@@ -8414,13 +8414,55 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         S = T_LONG;
     } else if (res.consumer == ETC_FIT && push != 1 && !cond) {
         /* no type word, no condition: as an assignment to a Quick takes it
-           (its low 32 bits, the 16.16 value) */
+           (its low 32 bits, the 16.16 value); the argument of an
+           intrinsic (push 2) too, so that Int and Frac stay inline */
         e->vtype = ETC_KEEP;
         e->lflags &= ~EVF_FIT;
         S = T_QUICK;
+    } else if ((e->lflags & EVF_FIT) && push > 0) {
+        /* the type got pushed (task 4.5): p5fit's Float form */
+        tokuse(getffpbase);
     }
     *type = S;
     return TRUE;
+}
+
+/* the 48.16 pair D(r)/D(r+1) where no type is wanted and the type got is
+   pushed (Print, NPrint, Str$, a parameter of unknown type; spec
+   compiler/expression-types, "Without a destination a 48.16 value is a
+   Quick, a Long or a Float"; type-system-rework task 4.5), decided at run
+   time: the Quick in D(r) when the value fits the Quick range, else the
+   Long when it is whole and fits one, else its Float; the type in D(r+1),
+   D(r+2) the scratch */
+static void p5fit(UWORD r)
+{
+    UWORD t = r + 2;
+    ULONG quick, frac, wide, long_end, quick_end;
+
+    p5reg(t);
+    p5w(0x2000 | (t << 9) | r);             /* move.l D(r),Dt */
+    p5w(0xd080 | (t << 9) | t);             /* add.l Dt,Dt */
+    p5w(0x9180 | (t << 9) | t);             /* subx.l Dt,Dt: the sign of the low part */
+    p5w(0xb080 | (t << 9) | (r + 1));       /* cmp.l D(r+1),Dt */
+    quick = p5bra(0x6700);                  /* beq.s .quick: it fits */
+    p5w(0x4a40 | r);                        /* tst.w D(r): a fraction */
+    frac = p5bra(0x6600);                   /* bne.s .float */
+    p5w(0x3000 | (t << 9) | (r + 1));       /* move.w D(r+1),Dt */
+    p5w(0x48c0 | t);                        /* ext.l Dt */
+    p5w(0xb080 | (t << 9) | (r + 1));       /* cmp.l D(r+1),Dt: bits 47-63 one sign */
+    wide = p5bra(0x6600);                   /* bne.s .float: beyond a Long */
+    p5floor48(r);
+    p5w(0x7003 | ((r + 1) << 9));           /* moveq #3,D(r+1): a Long */
+    long_end = p5bra(0x6000);               /* bra.s .end */
+    p5patch(quick);
+    p5w(0x7004 | ((r + 1) << 9));           /* .quick: moveq #4,D(r+1): a Quick */
+    quick_end = p5bra(0x6000);              /* bra.s .end */
+    p5patch(frac);
+    p5patch(wide);
+    p5q48tof(r);                            /* .float */
+    p5w(0x7005 | ((r + 1) << 9));           /* moveq #5,D(r+1): a Float */
+    p5patch(long_end);
+    p5patch(quick_end);
 }
 
 /* the end of the evaluation e of the pass's code: its value taken as the
@@ -8458,19 +8500,18 @@ static void p5exit(struct exprnode *e, WORD push)
     case ETC_SAT: p5sat(r); break;
     case ETC_TOFLOAT: p5q48tof(r); break;
     case ETC_FIT:
-        /* a Quick when the value fits one, else its whole part */
+        if (push > 0) {
+            p5fit(r);
+            break;
+        }
+        /* a condition: a Quick when the value fits one, else its whole part */
         p5reg(r + 2);
         pokewd(0x2000 | ((r + 2) << 9) | r);        /* move.l D(r),D(r+2) */
         pokewd(0xd080 | ((r + 2) << 9) | (r + 2));  /* add.l D(r+2),D(r+2) */
         pokewd(0x9180 | ((r + 2) << 9) | (r + 2));  /* subx.l D(r+2),D(r+2): the sign */
         pokewd(0xb080 | ((r + 2) << 9) | (r + 1));  /* cmp.l D(r+1),D(r+2) */
-        pokewd(push > 0 ? 0x670c : 0x6708);         /* beq.s: it fits */
+        pokewd(0x6708);                             /* beq.s: it fits */
         p5floor48(r);
-        if (push > 0) {
-            pokewd(0x7003 | ((r + 1) << 9));        /* moveq #3,D(r+1): a Long */
-            pokewd(0x6002);                         /* bra.s */
-            pokewd(0x7004 | ((r + 1) << 9));        /* moveq #4,D(r+1): a Quick */
-        }
         break;
     default: break;                 /* its low 32 bits: the 16.16 value (ETC_TRUNC: not
                                        reached, the division gives its Long, P5F_LDIV) */
