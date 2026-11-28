@@ -13,3 +13,7 @@ fixed-orig = 1183
 "check.compound_left.long_constant_float.actual" = "== $00000000"
 "check.compound_left.long_sum_quick" = "== fail"
 "check.compound_left.long_sum_quick.actual" = "== $00000000"
+"check.compound_left.quotient_float" = "== fail"
+"check.compound_left.quotient_float.actual" = "== $800000C1"
+"check.compound_left.quotient_quick" = "== fail"
+"check.compound_left.quotient_quick.actual" = "== $FFFF0000"

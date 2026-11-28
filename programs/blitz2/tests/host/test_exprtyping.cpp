@@ -1148,6 +1148,60 @@ TEST_CASE("exprtyping: the shifts by the classes (task 4.4)", "[exprtyping][tsr]
     }
 }
 
+// the typing of the operations after the classes (render) and the consumer
+// of the value after "=" (as mine_q48)
+std::string mine_cmp(exprtyping_node *root, unsigned want)
+{
+    unsigned w;
+    exprtyping_result r;
+    std::string out;
+
+    if (exprtyping_classify(root, want, &w) || exprtyping_type(root, want, &r))
+        return "!";
+    render(root, out);
+    return out + (r.consumer == ETC_BOOL ? " =c" : " =t");
+}
+
+TEST_CASE("exprtyping: the comparisons by the classes (task 4.6)", "[exprtyping][tsr]")
+{
+    // the spec delta's "Comparisons compare the full value": each operand
+    // by its own class, no destination reaching it (D2: not D at a
+    // comparison; C1 not through it), compared exactly ("x": a 48.16 side,
+    // "~", against the other in its own format; a Long against a Quick) or
+    // in the wider type ("c"); a whole operand beside a Float is the whole
+    // value converted (its Float code only where it is exact: the whole
+    // quotient l/3 a Long), the result a Word (Q5)
+    struct {
+        const char *text, *vars;
+        unsigned want;
+        const char *code;
+    } cases[] = {
+        { "l/3>3.2", "l.l=1", ET_LONG, "div L>L k>L p L;gt L>F k>F c W; =t" },     // 3, not 3.3333
+        { "l/3>3.2", "l.l=1", ET_FLOAT, "div L>L k>L p L;gt L>F k>F c W; =t" },    // no C1, no D
+        { "l/3>3.2", "l.l=1", ET_QUICK, "div L>L k>L p L;gt L>F k>F c W; =t" },
+        { "l/3>3.2", "l.l=1", ET_NONE, "div L>L k>L p L;gt L>F k>F c W; =t" },
+        { "l/3.0>3.2", "l.l=1", ET_LONG, "div L>F k>F p F;gt F>F k>F c W; =t" },   // P+'s Float constants (3.3)
+        { "q+q>40000", "q=1", ET_NONE, "add Q>~ Q>~ 3 L;gt Q>~ k>k x W; =c" },     // 48.16, exact
+        { "q+q>40000", "q=1", ET_LONG, "add Q>~ Q>~ 3 L;gt Q>~ k>k x W; =c" },
+        { "l/3>f/3", "l.l=1 f.f=1", ET_LONG, "div L>L k>L p L;div F>F k>F p F;gt L>F F>F c W; =t" },
+        { "w+v>f", "w.w=1 v.w=1 f.f=1", ET_LONG, "add W>F W>F p F;gt F>F F>F c W; =t" },  // exact in Float
+        { "l*l>f", "l.l=1 f.f=1", ET_LONG, "mul L>L L>L p L;gt L>F F>F c W; =t" },        // the Long's wrap
+        { "p+p=f", "p=1 f.f=1", ET_LONG, "add Q>~ Q>~ 3 L;eq F>F F>F c W; =t" },   // the 48.16 sum as a Float
+        { "l>q", "l.l=1 q=1", ET_LONG, "gt L>L Q>Q x W; =c" },                      // a Long against a Quick
+        { "q<w/2", "q=1 w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt Q>Q Q>~ x W; =c" },    // C3
+        { "w/2<1.5", "w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt F>F k>F c W; =t" },      // C3 beside 1.5
+        { "w+v>c", "w.w=1 v.w=1 c.w=1", ET_WORD, "add W>L W>L p L;gt L>L W>L c W; =t" },  // a Long sum
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, c.vars);
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        CHECK(mine_cmp(t.root, c.want) == c.code);
+    }
+}
+
 TEST_CASE("exprtyping: the pass ends on every cell of the matrix under the classes", "[exprtyping][tsr]")
 {
     std::string text = readfile(EXPRMATRIX_TXT);

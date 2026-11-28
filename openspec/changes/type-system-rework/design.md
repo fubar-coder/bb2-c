@@ -1141,3 +1141,65 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   4.1/4.2; DISK_HEM.BB2 and GMOD.BB2 by this task only), the corpus
   output t01_int (100000 Mod -7 is -2) and the library files modlib.obj
   with its variants and compilerlib.obj.
+
+## Findings of task 4.6 (comparisons, If, While, Until, Select)
+
+- **Where the rule sits.** The comparisons already compared the classes'
+  values after 4.1 and 4.2: a comparison with a Quick-class operand and
+  no Float is the fractional world's exact comparison (`frac_value`'s
+  comparison branch: each side by `frac_side`, a Quick-class side in
+  48.16, a whole-class side as the whole number its class is; ETY_EXACT),
+  one with a Float the comparison in Float (`typed_compare`, ETY_COMPARE:
+  a 48.16 side converted by `frac_operand`, a whole side by its whole
+  code, kept as Float code only where `wb_type` shows it exact, so `l/3`
+  stays the Long 3 beside 3.2 and `l*l` wraps as a Long), two whole sides
+  in the wider whole type, a Long against a Quick exactly (`cmplq`). No
+  destination reaches an operand (D2: no D at a comparison; C1 does not
+  pass through one); the result is the Word -1/0 (Q5, `Scc` + `ext.w`),
+  converted at the destination. Checked against the model's TSR rules
+  with 57 compound comparisons under `dl`, `if` and `df` (171 values,
+  reports/section4-6-report.md): all agree.
+- **What this task changes.** The condition of `If`, `While` and `Until`
+  without a comparison whose value is 48.16 (`If q*l`) tested the value
+  as `ETC_FIT` gives it (a Quick, else the whole part's low 32 bits:
+  2^32 was false); it now tests the whole pair (`P5C_TEST` in `p5end`,
+  `or.l D(r+1),D(r)` in `p5exit`, a Long for doif2's `tst.l`). A bit
+  operator in a condition (`While q*l AND n<1`) takes the 48.16 operand
+  as a Long by "Bit operators take whole operands", as before.
+- **Changed results.** Of the CD's 724 sources one executable:
+  DEFENDER.BB2 (99224 to 99208 bytes, in both modes: corpus_cd_prev and
+  corpus_cd_ab3_prev), whose condition with a 48.16 value now tests the
+  pair (one `or.l` instead of `ETC_FIT`'s range test and floor); the six
+  sources of the matrix's `if` context (if-a/if-b agree, base, fix1187:
+  their `If` cells of a 48.16 value, the same values); the test
+  executable of expr-tsr-compare (its new case). No corpus output, no
+  library file. compiler-compare-compound-left's quotient checks are
+  rewritten to 0 (P3; rule P+'s -1 in a comment, the original's -1 the
+  declared deviations); they already failed on the base after 4.1.
+- **Cost.** bcmp (one run, cycles per call, the budget in brackets):
+  `ltq` 108.6 (113), `qgtl` 111.1 (116), `leqq` 114.6 (120), `inteq`
+  918.1 (1078), `qgtconst` 95.1 (99), `lgtconst` 90.6 (95), `whilelq`
+  18.6 (24): the exact Long/Quick compare (`cmplq`) is the build's code
+  as before, every loop within its budget.
+- **What of P+ remains.** The comparisons' routing between the exact and
+  the Float comparison is still decided by `is_floaty`, because a
+  constant with a point is still read by rule P+ (task 3.3): an operand
+  P+ computes in Float (`l/3.0` with P+'s Float 3.0) cannot be compared
+  exactly. Where P+'s reading and the classes' differ only point
+  constants are involved; the routing goes with 3.3 (and P+ with 8.0).
+- **Found for task 3.3: the exactness of a literal is judged on its FFP
+  value.** `p5elemdone` gives a constant with a point the rational of
+  its FFP value (`p5ffpq`), the model and the host tests the written
+  decimal. Every literal of magnitude 128 to 32767 has an FFP value that
+  is a multiple of 1/65536, so the compiler's classes read 13333.2 as an
+  exact Quick (C3 then keeps `l/3`'s fraction: `l/3>13333.2` with
+  l=40000 is -1), the model as a Float (0). Below 128 (3.2) both agree.
+- **Open (reported, not done): Select/Case.** A 48.16 Select keeps its
+  value and compares each Case exactly (since #1216). A whole, Quick or
+  Float Select still converts each Case to its type before comparing
+  (`Select w` with `Case 3.5` matches w=3; `Case l` with l=70003 matches
+  w=4467), which the spec's "Select/Case compare the full value" does
+  not allow, but the user's decision of 2026-11-26 ("a whole Select with
+  a fraction Case is not normalised", "Whole and Float Selects stay as
+  today") keeps. The conflict is reported (CLAUDE.md rule 2); 4.6 stays
+  unticked until it is decided.
