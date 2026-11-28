@@ -33,8 +33,10 @@ README.md only where the brief or your task needs it):
   crashes or overwrites memory; (c) programming error (D-005). Do not
   fix it unless the brief says so. An extension of the port gets its test
   with `extension = N` (not `fixed-orig`); there is no `BUG(orig)` for it.
-* AB3 mode: new behaviour only in `programs/blitz2/src/ab3*.c` behind
-  an extension point of `ext.h`.
+* AB3 mode: an AB3 extension (behaviour only AB3 mode has, compared with
+  the blitz2 port) only in `programs/blitz2/src/ab3*.c` behind an
+  extension point of `ext.h`; a change of the blitz2 port's own rules
+  goes into the shared code and applies to AB3 mode too (D-029).
 * If the brief, this file, CLAUDE.md or a decision contradict each
   other, follow CLAUDE.md and the decision and name the conflict in
   the report.
