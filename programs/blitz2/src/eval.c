@@ -172,6 +172,10 @@ static ULONG letelem = 0;
 enum { INTR_IDLE, INTR_ARMED, INTR_ARG, INTR_QUICK, INTR_DONE };
 static const struct intrinsic *intrcur = NULL;
 static UWORD intrstate = INTR_IDLE;
+/* the accepted argument is a 48.16 value whose result p5exit writes
+   (intrinsic_q48): set while the argument is built until libcallnode
+   takes it, and while libexit emits the call */
+static BOOL intrwide = FALSE;
 /* Fixed (#1070): the element getelement2 fetches next is negated (an odd
    number of '-' in front of it); it hands a literal's sign on as litneg */
 static BOOL negnext;
@@ -241,6 +245,7 @@ void exprbuildreset(void)
     negnext = FALSE;
     intrcur = NULL;
     intrstate = INTR_IDLE;
+    intrwide = FALSE;
 }
 
 /* no asm counterpart: the state an action is written in, recorded where
@@ -365,6 +370,7 @@ static UWORD eval3(UWORD *type);
 static UWORD eval4(UWORD *type, unsigned kind);
 static UWORD element(UWORD c, UWORD *type);
 static BOOL intrinsic_quick(UWORD type);
+static UWORD intrinsic_q48(void);
 static UWORD eval2(UWORD *type, UWORD *c, unsigned *op);
 static UWORD doop(struct opentry *op, UWORD type, BOOL words);
 static void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly);
@@ -1224,8 +1230,13 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
         e->lflags |= EVF_CONV;
         t = asked;
     }
-    if (push == 2)                  /* the argument of an intrinsic */
+    if (push == 2) {                /* the argument of an intrinsic */
         push = intrinsic_quick(t) ? 0 : 1;
+        if ((e->lflags & EVF_FIT) && !push)
+            e->lflags |= intrinsic_q48();   /* its 48.16 form inline (task 4.5) */
+        else if (e->lflags & EVF_FIT)
+            tokuse(getffpbase);     /* the call: p5fit's Float form */
+    }
     e->tafter = t;
     emitact(evalexit, e, 0, (UWORD)push);
     laterindex = s_laterindex;
@@ -4476,12 +4487,24 @@ static BOOL intrinsic_quick(UWORD type)
     return TRUE;
 }
 
+/* evalbuild, the argument accepted by intrinsic_quick is a 48.16 value
+   (no wanted type, type-system-rework task 4.5: the user's answer of
+   2026-11-28, "Int and Frac of a 48.16 argument"): p5exit writes the
+   result itself (p5int48, p5frac48), the entry's code is left out
+   (libcallnode, intrinsic_code); the flag of the argument's EVAL */
+static UWORD intrinsic_q48(void)
+{
+    intrwide = TRUE;
+    return intrcur->emit == intquick ? EVF_INTINT : EVF_INTFRAC;
+}
+
 /* see eval.h */
 BOOL intrinsic_code(void)
 {
     if (intrstate != INTR_QUICK)
         return FALSE;
-    intrcur->emit();
+    if (!intrwide)
+        intrcur->emit();
     intrstate = INTR_DONE;
     return TRUE;
 }
@@ -4560,14 +4583,17 @@ static void libexit(struct expract *a)
     struct exprnode *n = a->p;
     WORD s_numreps = numreps;
     UWORD s_state = intrstate;
+    BOOL s_wide = intrwide;
     const struct intrinsic *s_cur = intrcur;
 
     numreps = (WORD)a->x;
     intrcur = n->prec ? &intrinsics[n->prec - 1] : NULL;
     intrstate = a->y ? INTR_QUICK : INTR_IDLE;
+    intrwide = a->y == 2;           /* the 48.16 form: p5exit wrote the result */
     libjsrcode((struct blitzlib *)n->aux, (UBYTE *)n->value + n->off);
     intrcur = s_cur;
     intrstate = s_state;
+    intrwide = s_wide;
     numreps = s_numreps;
 }
 
@@ -4614,7 +4640,7 @@ static UWORD libcallnode(struct exprnode *n, UWORD np)
     WORD s_userp = userp;
     struct expract *save;
     UBYTE *sub = (UBYTE *)n->value, *form;
-    BOOL inl;
+    UWORD inl;
 
     userp = usertype;
     form = libform(np, sub);
@@ -4622,10 +4648,13 @@ static UWORD libcallnode(struct exprnode *n, UWORD np)
     save = stateact(stacksave, NULL, 0, 0);
     libparams(np, form);
     inl = intrstate == INTR_QUICK;  /* intrinsic_code's state */
-    if (inl)
+    if (inl) {
         intrstate = INTR_DONE;
-    else
+        if (intrwide)
+            inl = 2;                /* its 48.16 form (intrinsic_q48) */
+    } else
         userjsruse((struct blitzlib *)n->aux, form);
+    intrwide = FALSE;
     emitact(libexit, n, (UWORD)numreps, (UWORD)inl);
     stateact(stackrestore, save, 0, 0);     /* .skip3 */
     userp = s_userp;
@@ -8412,12 +8441,16 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         e->vtype = P5C_TEST;
         e->lflags &= ~EVF_FIT;
         S = T_LONG;
-    } else if (res.consumer == ETC_FIT && push != 1 && !cond) {
+    } else if (res.consumer == ETC_FIT && push <= 0 && !cond) {
         /* no type word, no condition: as an assignment to a Quick takes it
-           (its low 32 bits, the 16.16 value); the argument of an
-           intrinsic (push 2) too, so that Int and Frac stay inline */
+           (its low 32 bits, the 16.16 value) */
         e->vtype = ETC_KEEP;
         e->lflags &= ~EVF_FIT;
+        S = T_QUICK;
+    } else if ((e->lflags & EVF_FIT) && push == 2) {
+        /* the argument of an intrinsic: offered as a Quick, so that Int
+           and Frac take it inline in their 48.16 form (evalbuild; task
+           4.5), else the call with p5fit's type word */
         S = T_QUICK;
     } else if ((e->lflags & EVF_FIT) && push > 0) {
         /* the type got pushed (task 4.5): p5fit's Float form */
@@ -8465,6 +8498,74 @@ static void p5fit(UWORD r)
     p5patch(quick_end);
 }
 
+/* Int of the 48.16 pair D(r)/D(r+1) inline (the intrinsic's 48.16 form,
+   intrinsic_q48; type-system-rework task 4.5, the user's answer of
+   2026-11-28): the value towards zero as a Long in D(r), as the library's
+   Int (Int(-1.75) = -1).  A negative value with a fraction gets 1 added
+   to its whole part (the pair + $10000, its fraction then left out).
+   Beyond the Long range the Long wraps (its low 32 bits, as every
+   conversion to a whole number; the user's rule of 2026-11-28); with
+   runtime error checking that is the runtime error "OverFlow Error"
+   (runerrlib's message, raised inline as BLITZ_RUNERR does: the
+   message's address in d0, trap #0).  D(r+2) the scratch. */
+static void p5int48(UWORD r)
+{
+    static const char over[] = "OverFlow Error";    /* 14 characters, a 0, a pad */
+    UWORD t = r + 2, i;
+    ULONG pos, nofrac, fits;
+
+    p5reg(t);
+    p5w(0x4a80 | (r + 1));                  /* tst.l D(r+1) */
+    pos = p5bra(0x6a00);                    /* bpl.s .floor */
+    p5w(0x4a40 | r);                        /* tst.w D(r): a fraction */
+    nofrac = p5bra(0x6700);                 /* beq.s .floor */
+    p5w(0x7000 | (t << 9));                 /* moveq #0,Dt */
+    p5w(0x0680 | r);                        /* addi.l #$10000,D(r) */
+    p5l(0x00010000UL);
+    p5w(0xd180 | ((r + 1) << 9) | t);       /* addx.l Dt,D(r+1) */
+    p5patch(pos);
+    p5patch(nofrac);
+    if (debugga >> 8) {
+        /* .floor: the whole part fits a Long, bits 47-63 one sign */
+        p5w(0x3000 | (t << 9) | (r + 1));   /* move.w D(r+1),Dt */
+        p5w(0x48c0 | t);                    /* ext.l Dt */
+        p5w(0xb080 | (t << 9) | (r + 1));   /* cmp.l D(r+1),Dt */
+        fits = p5bra(0x6700);               /* beq.s .fits */
+        p5w(0x41fa);                        /* lea .msg(pc),a0 */
+        p5w(6);
+        p5w(0x2008);                        /* move.l a0,d0 */
+        p5w(0x4e40);                        /* trap #0: the runtime error */
+        for (i = 0; i < sizeof over; i += 2)    /* .msg: the text, its 0 and a pad */
+            p5w((UWORD)((UBYTE)over[i] << 8 | (i + 1 < sizeof over ? (UBYTE)over[i + 1] : 0)));
+        p5patch(fits);
+    }
+    p5floor48(r);                           /* .fits: bits 16-47 */
+}
+
+/* Frac of the 48.16 pair D(r)/D(r+1) inline (the intrinsic's 48.16
+   form, as p5int48): the fraction of the magnitude with the sign of the
+   argument as a Quick in D(r), as fracquick (Frac(-1.25) = -0.25); it
+   always fits a Quick.  The low word of the negated pair is that of the
+   negated low part. */
+static void p5frac48(UWORD r)
+{
+    ULONG pos, done;
+
+    p5w(0x4a80 | (r + 1));                  /* tst.l D(r+1) */
+    pos = p5bra(0x6a00);                    /* bpl.s .pos */
+    p5w(0x4480 | r);                        /* neg.l D(r): the magnitude */
+    p5w(0x4840 | r);                        /* swap D(r) */
+    p5w(0x4240 | r);                        /* clr.w D(r) */
+    p5w(0x4840 | r);                        /* swap D(r): its fraction word */
+    p5w(0x4480 | r);                        /* neg.l D(r) */
+    done = p5bra(0x6000);                   /* bra.s .done */
+    p5patch(pos);
+    p5w(0x4840 | r);                        /* .pos: swap D(r) */
+    p5w(0x4240 | r);                        /* clr.w D(r) */
+    p5w(0x4840 | r);                        /* swap D(r) */
+    p5patch(done);
+}
+
 /* the end of the evaluation e of the pass's code: its value taken as the
    pass says (push > 0: the type got is pushed) */
 static void p5exit(struct exprnode *e, WORD push)
@@ -8500,6 +8601,14 @@ static void p5exit(struct exprnode *e, WORD push)
     case ETC_SAT: p5sat(r); break;
     case ETC_TOFLOAT: p5q48tof(r); break;
     case ETC_FIT:
+        if (e->lflags & EVF_INTINT) {
+            p5int48(r);
+            break;
+        }
+        if (e->lflags & EVF_INTFRAC) {
+            p5frac48(r);
+            break;
+        }
         if (push > 0) {
             p5fit(r);
             break;

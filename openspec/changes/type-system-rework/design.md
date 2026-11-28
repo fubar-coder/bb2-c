@@ -1222,30 +1222,49 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   pushed and no condition is compiled (push flag 0 or -1) the value is
   still taken as a Quick (its low 32 bits); in a condition `ETC_FIT`
   keeps the Quick-or-whole-part code (comparisons: task 4.6).
-- **Open: the argument of an intrinsic (push flag 2).** Int and Frac of
-  a Quick argument are inline code (spec `compiler/intrinsics`); their
-  argument is a parameter of unknown type, so by P1 it would take the
-  three forms, but the inline code works on a Quick in d0. Passing the
-  Float form there means the library call (the intrinsic tests count the
-  JSRs: `Frac(q1+qa(1))`, `Int` of an expression 1-3 calls more, the
-  spec's requirement broken), so the argument of an intrinsic keeps the
-  low 32 bits of the 48.16 value as before (`Int(q+l)` with q=1.5,
-  l=100000: -31070), also where the entry then declines and the library
-  is called (Frac outside an assignment to a Quick: the Quick type word
-  with those bits). Resolving it needs inline 48.16 forms of Int and
-  Frac (the pair towards zero, the fraction of the magnitude) or a
-  decision; returned to the coordinator (report of task 4.5).
+- **The argument of an intrinsic (push flag 2).** Int and Frac of a
+  Quick argument are inline code (spec `compiler/intrinsics`) and their
+  argument has no wanted type. The user's answer of 2026-11-28 ("Inline.
+  Mit Fehler-Prüfung, falls eingeschaltet"; without the checking the
+  conversion of 48.16 to a Long may overflow): a 48.16 argument is offered
+  to the entry as a Quick (`p5end`), and when the entry takes it
+  (`intrinsic_quick`) `intrinsic_q48` marks the argument (`EVF_INTINT`,
+  `EVF_INTFRAC`) and the call (`libexit`'s flag 2, `intrwide`): `p5exit`
+  writes the result itself and the entry's code is left out. Int
+  (`p5int48`): the pair towards zero (a negative value with a fraction
+  + $10000), its bits 16-47 as the Long, wrapped beyond the Long range;
+  with runtime error checking a whole part beyond the Long range raises
+  "OverFlow Error" (runerrlib's text; inline as BLITZ_RUNERR raises it:
+  `lea msg(pc),a0`, `move.l a0,d0`, `trap #0`, the text behind it, 24
+  bytes; no JSR, so the intrinsic tests' JSR counts stay with the
+  checking too). Frac (`p5frac48`): fracquick's code with the sign of the
+  high part, always a Quick. Where the entry declines (Frac outside the
+  whole right side of an assignment to a Quick) the call gets p5fit's
+  run-time form (`NPrint Frac(q+l)` .5).
+- **The check's switch.** The check follows the runtime error checking
+  alone (`debugga`). BB2's own overflow checks of conversions (`overchk`:
+  `w.w=l` and the like) need the "overflow checking" option as well,
+  which the test configurations leave off (their defaults.xtra); the
+  user's answer names the error checking, so the overflow option is not
+  asked here (an open point of the report).
 - **Tests.** expr-tsr-print passes (its three forms, Str$, and a new case
   with a negative fraction beyond the Quick range, a whole value beyond
   the Long range and a Quick in range); expr-tsr-order's Word sums pass;
   compiler-operand-order-print 09/10 rewritten to 40000.5 (P3; before
   40000). The site example type-system-5 prints 100001.5: its expect
   file changed; the page text (`q+l`: "port: 100001", "NPrint gets their
-  whole parts") is the site's, not changed here.
+  whole parts") is the site's, not changed here. expr-tsr-intrinsic
+  (Int and Frac beyond the Quick range, in it, the wrap; no extra call)
+  and expr-tsr-intrinsic-checked ("OverFlow Error" above and below the
+  Long range with the checking) are new; intrinsic-int, intrinsic-int-lib
+  and intrinsic-frac keep their counts and values.
 - **Changed results.** Every executable that prints or passes a 48.16
   value to a parameter of unknown type (the FIT code grows by the Float
-  branch, and the FFP base is got): 10 of the CD's sources in both modes,
+  branch, and the FFP base is got) or takes Int or Frac of one (their
+  48.16 form): 15 of the CD's sources in both modes (5 of them by Int or
+  Frac: BLITZMAN, TEXTVIEW, EDIT, INTUITOOLS2, POP),
   the corpus t01_int, t05_proc, t06_flow (outputs as before; in ted_ab
   the same three), four site examples, the matrix's print cells and the
-  tests' programs (AB3 mode as well: the print cells of tests/ab3); the
+  tests' programs (AB3 mode as well: the print cells of tests/ab3;
+  intrinsic-int, -int-lib and -frac with and without the checking); the
   list in `prev-intended/4.5.txt`. No library file changes.

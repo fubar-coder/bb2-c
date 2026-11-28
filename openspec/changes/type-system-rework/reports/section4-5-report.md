@@ -3,35 +3,37 @@
 Findings: design.md, "Findings of task 4.5". PREV_INTENDED:
 `prev-intended/4.5.txt`.
 
-## Open question: the argument of Int and Frac (intrinsics)
+## The argument of Int and Frac (intrinsics): decided
 
-The spec of this change (requirement "Without a destination a 48.16 value
-is a Quick, a Long or a Float") gives every untyped parameter the run-time
-form. Int and Frac take a parameter of unknown type, and for a Quick
-argument the spec `compiler/intrinsics` makes them inline code working on
-a Quick in d0 (the tests intrinsic-int, intrinsic-int-lib and
-intrinsic-frac count the JSRs of `Int(q1+qa(1))`, `Frac(q1+qa(1))` and
-the like: 0 extra calls). The two requirements meet in `Int(q+l)` with a
-48.16 argument: the run-time form would need the library call (1 to 3
-JSRs more, the intrinsics requirement broken); the inline code keeps the
-low 32 bits (`Int(q+l)` with q=1.5, l=100000 gives -31070, the value of
-the base).
+The spec of this change gives every untyped parameter the run-time form;
+Int and Frac take a parameter of unknown type and are inline code for a
+Quick argument (spec `compiler/intrinsics`). Passing the run-time form
+would have needed the library call (1 to 3 JSRs more in intrinsic-int,
+intrinsic-int-lib and intrinsic-frac); keeping the low 32 bits gave
+`Int(q+l)` -31070 for q=1.5, l=100000.
 
-Committed: the base behaviour for the argument of an intrinsic (the low
-32 bits, inline), so 4.5 is not ticked.
+The user's answer (2026-11-28, recorded in the decisions repository's
+rounds/tree/decisions.md, "type-system-rework 4.5: Int and Frac of a
+48.16 argument"): "Inline. Mit Fehler-Prüfung, falls eingeschaltet", and
+"Ja, ohne Fehlerprüfung darf die Umwandlung von 48.16 nach Long
+überlaufen". Implemented: Int of a 48.16 argument is the value towards
+zero as a Long (wrapped beyond the Long range; with runtime error
+checking "OverFlow Error"), Frac the fraction with the argument's sign as
+a Quick, both inline without a library call.
 
-Options:
+## Open point: the switch of the overflow check
 
-1. **Inline 48.16 forms of Int and Frac (recommended).** Where the
-   argument is a 48.16 value, Int is the pair towards zero as a Long
-   (`p5qtrunc`'s code, the low 32 bits of the whole part beyond the Long
-   range as every whole conversion wraps, I8) and Frac (in its
-   assignment-to-a-Quick place) the fraction of the magnitude with the
-   argument's sign, which always fits a Quick. Exact values, no call;
-   about 40 lines in eval.c's intrinsic code plus test cases. Frac in
-   other places stays the library's call with the run-time form.
-2. **The library call with the run-time form.** Exact values; the
-   intrinsics spec and its tests change (more calls for an expression
-   argument).
-3. **Leave it.** The argument of an intrinsic stays the low 32 bits;
-   the no-destination requirement names the exception (spec change).
+The Int check runs with runtime error checking (`debugga`) alone. BB2's
+own overflow checks of conversions (eval.c `overchk`: Long to Word and
+the like, the same "OverFlow Error" of runerrlib) run only when the
+"overflow checking" option is on as well; the test configurations leave
+that option off. Options:
+
+1. **Runtime error checking alone (committed).** As the user's answer
+   names it; testable with `runtime-errors = "on"`.
+2. **Like `overchk`: runtime error checking and the overflow option.**
+   Consistent with BB2's other overflow errors; the test needs a
+   configuration with the option on (no test key sets it today).
+
+Recommendation: 1, unless the user wants the Int check to behave as the
+other overflow checks.
