@@ -1277,7 +1277,8 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   writes the result itself and the entry's code is left out. Int
   (`p5int48`): the pair towards zero (a negative value with a fraction
   + $10000), its bits 16-47 as the Long, wrapped beyond the Long range;
-  with runtime error checking a whole part beyond the Long range raises
+  with runtime error checking and overflow checking (below) a whole part
+  beyond the Long range raises
   "OverFlow Error" (runerrlib's text; inline as BLITZ_RUNERR raises it:
   `lea msg(pc),a0`, `move.l a0,d0`, `trap #0`, the text behind it, 24
   bytes; no JSR, so the intrinsic tests' JSR counts stay with the
@@ -1285,12 +1286,32 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   high part, always a Quick. Where the entry declines (Frac outside the
   whole right side of an assignment to a Quick) the call gets p5fit's
   run-time form (`NPrint Frac(q+l)` .5).
-- **The check's switch.** The check follows the runtime error checking
-  alone (`debugga`). BB2's own overflow checks of conversions (`overchk`:
-  `w.w=l` and the like) need the "overflow checking" option as well,
-  which the test configurations leave off (their defaults.xtra); the
-  user's answer names the error checking, so the overflow option is not
-  asked here (an open point of the report).
+- **The check's switch.** As BB2's own overflow checks of conversions
+  (`overchk`, blitz2.s:8573: `w.w=l` and the like): the check is written
+  only with runtime error checking (`debugga`'s high byte), the
+  "overflow checking" option (`optreq2ga4`, GFLG_SELECTED; the .xtra's
+  word at byte 22, read by `loadxtra_c` in data.c, set by the options
+  requester and AB3 mode's `OverflowCheck`) and not in a constant
+  expression the compiler runs itself (`cfetchmode`, where overchk writes
+  nothing either; a `trap #0` would stop the compiler). Without either
+  option the Long wraps (the user's answer of 2026-11-28, "Wie die
+  anderen Überlaufprüfungen", decisions "type-system-rework 4.5: the
+  switch of Int's overflow check"; the first implementation checked with
+  runtime error checking alone). The JSR counts of intrinsic-int,
+  -int-lib and -frac are the same with the option off and on (the check
+  has no JSR). The BASIC test model got the key `overflow-check`
+  (`off`/`on`, default `off`; tests/README.md) for it: tedstub's
+  `overflow=on` sets the word in the compiler's start options; the prev
+  comparison compiles once per combination with runtime-errors (the
+  compile `ID-runerrs-overflow`). expr-tsr-intrinsic-checked runs with
+  runtime error checking and the axis overflow-check: the error with it
+  on, the wrapped value ($80000000) and no error with it off. The
+  original (blitz2 1.95) with overflow checking on already stops at the
+  sum `q+l` of the range case (the Long 100000 does not fit its Quick):
+  "OverFlow Error", a declared deviation. Changed results: the
+  executables with runtime error checking that take Int of a 48.16
+  value lose the check (24 bytes and the compare; list in
+  prev-intended/4.5-overflow.txt).
 - **Tests.** expr-tsr-print passes (its three forms, Str$, and a new case
   with a negative fraction beyond the Quick range, a whole value beyond
   the Long range and a Quick in range); expr-tsr-order's Word sums pass;

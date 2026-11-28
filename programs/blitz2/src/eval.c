@@ -8521,9 +8521,13 @@ static void p5fit(UWORD r)
    to its whole part (the pair + $10000, its fraction then left out).
    Beyond the Long range the Long wraps (its low 32 bits, as every
    conversion to a whole number; the user's rule of 2026-11-28); with
-   runtime error checking that is the runtime error "OverFlow Error"
-   (runerrlib's message, raised inline as BLITZ_RUNERR does: the
-   message's address in d0, trap #0).  D(r+2) the scratch. */
+   runtime error checking and the option "overflow checking"
+   (optreq2ga4, the .xtra's word at byte 22) on, and not in a constant
+   expression the compiler runs itself, as every overflow check of a
+   conversion (overchk, blitz2.s:8573; the user's answer of 2026-11-28),
+   that is the runtime error "OverFlow Error" (runerrlib's message,
+   raised inline as BLITZ_RUNERR does: the message's address in d0,
+   trap #0).  D(r+2) the scratch. */
 static void p5int48(UWORD r)
 {
     static const char over[] = "OverFlow Error";    /* 14 characters, a 0, a pad */
@@ -8541,7 +8545,7 @@ static void p5int48(UWORD r)
     p5w(0xd180 | ((r + 1) << 9) | t);       /* addx.l Dt,D(r+1) */
     p5patch(pos);
     p5patch(nofrac);
-    if (debugga >> 8) {
+    if ((debugga >> 8) && (optreq2ga4.Flags & GFLG_SELECTED) && !cfetchmode) {
         /* .floor: the whole part fits a Long, bits 47-63 one sign */
         p5w(0x3000 | (t << 9) | (r + 1));   /* move.w D(r+1),Dt */
         p5w(0x48c0 | t);                    /* ext.l Dt */
