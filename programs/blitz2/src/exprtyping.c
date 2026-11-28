@@ -264,14 +264,21 @@ static int folded(const struct exprtyping_node *n)
    quotient cut down to 1/65536, Q1), a Float exactly from its operands'
    values (the FFP value of a literal; rounded to FFP where the code takes
    it, as the fold before), a comparison on the full values a Word -1 or 0,
-   the bit operators on the whole parts (a subtree with a shift is not
-   folded here yet: exprtyping_foldcls).  A / or Mod by 0 gives
+   the bit operators on the whole parts, the shifts as the 68000 shifts
+   (#1233): the count modulo 64, LSR in the operand's own width, LSL and
+   ASL as a Long, a Quick's LSR on its 16.16 bits, the shift exception
+   (ETX_SHIFTFRAC) with 16 fraction bits.  A / or Mod by 0 gives
    0 (a constant divisor 0 is the compile error "Division by Zero"). */
 struct cv {
     unsigned char k;            /* ET_BYTE, ET_WORD, ET_LONG (whole), ET_QUICK (48.16), ET_FLOAT */
     int64_t v;                  /* whole: the value in its width; ET_QUICK: value * 65536 */
     struct rq f;                /* ET_FLOAT: the value */
 };
+
+static unsigned cv_bits(unsigned k)
+{
+    return k == ET_BYTE ? 8 : k == ET_WORD ? 16 : 32;
+}
 
 static int cv_iswhole(unsigned k)
 {
@@ -308,6 +315,49 @@ static struct rq cv_rq(const struct cv *a)
     if (a->k == ET_QUICK)
         return rq_make(a->v, 65536, 1);
     return a->f;
+}
+
+static struct cv cls_val(const struct exprtyping_node *n);
+
+static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o)
+{
+    struct cv a = cls_val(n->l), b = cls_val(n->r);
+    unsigned cnt = (unsigned)(cv_whole(&b) & 63), op = n->op;
+
+    if (a.k == ET_QUICK) {
+        /* a Quick: LSL, ASL, ASR in 48.16, LSR on the 16.16 bits (Q15) */
+        if (op == ETO_LSR)
+            o->v = (int32_t)(cnt >= 32 ? 0u : (uint32_t)(uint64_t)a.v >> cnt);
+        else if (op == ETO_ASR)
+            o->v = a.v >> cnt;
+        else
+            o->v = (int64_t)((uint64_t)a.v << cnt);
+    } else if (n->exc & ETX_SHIFTFRAC) {
+        /* the shift exception: the value with 16 fraction bits, on the
+           16.16 bits inside the Quick range, in 48.16 beyond it (N1) */
+        int64_t raw = a.v * 65536;
+
+        if (a.v >= -32768 && a.v <= 32767) {
+            if (op == ETO_LSR)
+                o->v = (int32_t)(cnt >= 32 ? 0u : (uint32_t)raw >> cnt);
+            else
+                o->v = (int32_t)raw >> (cnt > 31 ? 31 : cnt);
+        } else if (op == ETO_LSR)
+            o->v = (int64_t)((uint64_t)raw >> cnt);
+        else
+            o->v = raw >> cnt;
+    } else if (op == ETO_LSL || op == ETO_ASL)
+        o->v = (int32_t)(cnt >= 32 ? 0u : (uint32_t)a.v << cnt);      /* as a Long (Q12 A) */
+    else if (op == ETO_LSR) {
+        /* in its own width (Q14) */
+        uint32_t m = a.k == ET_BYTE ? 0xffu : a.k == ET_WORD ? 0xffffu : 0xffffffffu;
+
+        o->v = cv_wrap(cnt >= cv_bits(a.k) ? 0 : ((uint32_t)a.v & m) >> cnt, a.k);
+    } else
+        o->v = cv_wrap(a.v >> cnt, a.k);
+    if (cv_iswhole(o->k))
+        o->v = cv_wrap(o->v, o->k);
+    return *o;
 }
 
 static int cv_cmp(unsigned op, int c)
@@ -357,7 +407,7 @@ static struct cv cls_val(const struct exprtyping_node *n)
     default: return o;          /* no constant */
     }
     if (is_shift(op))
-        return o;               /* not folded by the classes (exprtyping_foldcls) */
+        return cls_shift(n, &o);
     a = cls_val(n->l);
     b = cls_val(n->r);
     if (exprtype_iscompare(op)) {
@@ -434,22 +484,8 @@ static struct cv cls_val(const struct exprtyping_node *n)
     return o;
 }
 
-/* a shift in the subtree */
-static int has_shift(const struct exprtyping_node *n)
-{
-    switch (n->kind) {
-    case ETN_BIN: return is_shift(n->op) || has_shift(n->l) || has_shift(n->r);
-    case ETN_NEG:
-    case ETN_NOT: return has_shift(n->l);
-    default: return 0;
-    }
-}
-
 int exprtyping_foldcls(const struct exprtyping_node *n)
 {
-    /* a subtree with a shift keeps rule P+'s fold for now */
-    if (has_shift(n))
-        return 0;
     /* a subtree with a constant with a point keeps rule P+'s fold until the
        reading of those constants switches to the classes (type-system-rework
        task 3.3): rule P+ reads them by the destination and the operand
