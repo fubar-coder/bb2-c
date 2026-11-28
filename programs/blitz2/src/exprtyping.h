@@ -293,10 +293,8 @@ int exprtyping_isconst(const struct exprtyping_node *n);
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
- *         (exprtyping_classify) and has no constant with a point (such a
- *         subtree keeps rule P+'s fold, the reading of those constants by
- *         rule P+, until task 3.3 of type-system-rework switches the
- *         reading to the classes; BUG(orig) #1231 among them). */
+ *         (exprtyping_classify); else rule P+'s exact fold (the host test
+ *         of rule P+, a refused classification). */
 int exprtyping_foldcls(const struct exprtyping_node *n);
 
 #ifdef __cplusplus

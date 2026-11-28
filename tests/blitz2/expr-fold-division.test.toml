@@ -1,0 +1,5 @@
+# expr-fold-division.test.bas: a defect of the port (bug-port #1225), not the original's
+fixed = 1225
+
+[asserts."case=print_division"]
+output = "== \".5833\n.5833\n\""

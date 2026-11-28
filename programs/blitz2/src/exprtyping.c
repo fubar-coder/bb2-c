@@ -486,14 +486,7 @@ static struct cv cls_val(const struct exprtyping_node *n)
 
 int exprtyping_foldcls(const struct exprtyping_node *n)
 {
-    /* a subtree with a constant with a point keeps rule P+'s fold until the
-       reading of those constants switches to the classes (type-system-rework
-       task 3.3): rule P+ reads them by the destination and the operand
-       beside them (a Float under a whole destination, #1222; a Quick under
-       a Quick one), so a variable form beside such a constant computes with
-       P+'s reading, and the fold must too (and BUG(orig) #1231: 2.0 is the
-       whole number of const_fetch, 3/2.0 is 1) */
-    return n->cls && !has_point(n);
+    return n->cls != 0;
 }
 
 /* the value of a classed constant subtree as a rational */
