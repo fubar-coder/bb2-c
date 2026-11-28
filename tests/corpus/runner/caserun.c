@@ -2927,7 +2927,7 @@ static int set_observe(struct ctx *x, struct set *s)
 
         free(vol);
         if (r) {
-            fprintf(x->log, "corpusrun case: out of memory\n");
+            fprintf(x->log, "corpusrun case: out of memory (observing the cell %s)\n", c->tag);
             return 2;
         }
     }
