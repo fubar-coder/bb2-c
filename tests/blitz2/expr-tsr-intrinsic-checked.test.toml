@@ -1,7 +1,8 @@
 # expr-tsr-intrinsic-checked.test.bas: an extension of the port (#1235,
 # the operand-only type system); the original's values are the declared
 # deviations of its cells.  With runtime error checking: "OverFlow Error"
-# at an Int beyond the Long range.
+# at an Int beyond the Long range when overflow checking is on, the
+# wrapped value when it is off.
 extension = 1235
 runtime-errors = "on"
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
@@ -9,22 +10,39 @@ exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 [matrix]
 compiler = ["port", "orig195"]
 libs = ["cd", "clib"]
+overflow-check = ["off", "on"]
 
-[asserts]
-"check.beyond_long.after" = "== not-run"
-"check.below_long.after" = "== not-run"
+# overflow checking on: the error, the value is not checked
+[asserts."overflow-check=on"]
+"check.beyond_long.wrapped" = "== not-run"
+"check.below_long.wrapped" = "== not-run"
 
-# the original's values (blitz2 1.95 with the CD's libraries), as measured:
-# the sums wrap as Quicks, no error
-[deviations."compiler=orig195"]
+# overflow checking off: no error, so the announcement fails; the value
+# wraps
+[asserts."overflow-check=off"]
+"check.beyond_long.overflow" = "== fail"
+"check.below_long.overflow" = "== fail"
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured.
+# Overflow checking off: the sums wrap as Quicks, no error
+[deviations."compiler=orig195,overflow-check=off"]
 "check.in_range.value" = "== fail"
 "check.in_range.negative" = "== fail"
 "check.in_range.negative.actual" = "== 31070"
 
-[deviations."compiler=orig195,case=beyond_long"]
-"check.beyond_long.overflow" = "== fail"
-"check.beyond_long.after" = "== fail"
+[deviations."compiler=orig195,overflow-check=off,case=beyond_long"]
+"check.beyond_long.wrapped" = "== fail"
+"check.beyond_long.wrapped.actual" = "== 0"
 
-[deviations."compiler=orig195,case=below_long"]
-"check.below_long.overflow" = "== fail"
-"check.below_long.after" = "== fail"
+[deviations."compiler=orig195,overflow-check=off,case=below_long"]
+"check.below_long.wrapped" = "== fail"
+"check.below_long.wrapped.actual" = "== 0"
+
+# overflow checking on: the Long 100000 does not fit the Quick of the sum,
+# "OverFlow Error" at the first Int of the range (beyond and below the
+# Long range the error comes as announced, at the product)
+[deviations."compiler=orig195,overflow-check=on,case=in_range"]
+"check.in_range.value" = "== not-run"
+"check.in_range.negative" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
