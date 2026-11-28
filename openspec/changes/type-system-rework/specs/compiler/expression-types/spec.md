@@ -283,6 +283,10 @@ Where no type is wanted (Print, NPrint, Str$ and untyped parameters), a whole re
 - **WHEN** a program executes `NPrint q+w` with `q=1.5`, `w.w=3`, `NPrint q*l` and `NPrint q+l` with `l.l=100000`
 - **THEN** it prints 4.5, 150000 and 100001.5 (before: 4.5, 150000 and 100001)
 
+#### Scenario: Int and Frac of a 48.16 argument
+- **WHEN** a program evaluates `c.l=Int(q+l)`, `c2.l=Int(-q-l)` and `r.q=Frac(-q-l)` with `q=1.5`, `l.l=100000`
+- **THEN** c is 100001, c2 is -100001 and r is -0.5, compiled inline without a library call; a whole part beyond the Long range wraps without runtime error checking and raises "OverFlow Error" with it
+
 ### Requirement: Comparisons compare the full value
 A comparison, `If`, `While`, `Until` and `Select`/`Case` SHALL compare the exact values of both operands (whole, 48.16 or Float, the wider of the two) without converting them first; the result of a comparison SHALL be a Word, -1 or 0, converted at the destination.
 
