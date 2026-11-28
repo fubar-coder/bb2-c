@@ -196,8 +196,12 @@ Limits and consequences:
 * A tree deeper than 64 levels is typed by the type so far as before (the
   pass recurses).
 * A `Select` value that is 48.16 is kept as 48.16 (8 bytes on the stack)
-  and each `Case` is compared with it exactly (a Float `Case` in Float); a
-  Quick, whole or Float `Select` is as before. The other consumers of a
+  and each `Case` is compared with it exactly (a Float `Case` in Float).
+  With a Quick, whole or Float `Select` each `Case` is evaluated as
+  itself and compared with the Select's value in the wider of the two
+  types (#1238: `Select w` with `w=3` no longer matches `Case 3.5`); a
+  constant `Case` the Select's type holds exactly is compiled as before.
+  The other consumers of a
   value without a type of its own (the arguments of the intrinsics such
   as `Int`) take a 48.16 value as an assignment to a Quick takes it.
 * A 48.16 operation takes a register pair, the right operand of an

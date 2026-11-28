@@ -1340,19 +1340,38 @@ void docase(UWORD c)
     fillbne(s);
     t = s->type;                                /* type to get! */
     casechk(t);
-    type = t;
-    if (t == T_SELWIDE) {
-        /* #1216: a Select with a 48.16 value, the Case compared with its
-           48.16 value exactly (the Case's own type, no wanted one) */
+    if (t == T_STRING) {
+        type = t;
+        bakeval(&type);
+    } else {
+        /* Fixed (#1238): the Case evaluated as itself (no wanted type, a
+           48.16 value kept) and compared with the Select's value exactly,
+           in the wider of the two types; the original converted it to the
+           Select's type first */
+        UBYTE *at = srcptr, *prev = prevloc;
+        WORD a6qf[2] = { lasta6qf[0], lasta6qf[1] }, oqf = oldqflag;
+        UWORD lc = lastchar;
+
         type = 0;
         evalwide = TRUE;
         selwidestart();
         bakevalu(&type);
-        selwidecase(type);
-    } else
-        bakeval(&type);
+        if (selcasefits(t)) {
+            /* a constant the Select's type holds exactly: read again and
+               evaluated in that type, the code as before */
+            srcptr = at;
+            prevloc = prev;
+            lasta6qf[0] = a6qf[0];
+            lasta6qf[1] = a6qf[1];
+            oldqflag = oqf;
+            lastchar = lc;
+            type = t;
+            bakeval(&type);
+        } else
+            t = selwidecase(t, type);
+    }
     /* types to compare: the select's type (asm: popped d2) */
-    if (t == T_SELWIDE)
+    if (!t)
         ;                                       /* selwidecase's compare */
     else if (t == T_BYTE)
         pokecode(selcomb, selcombf);
