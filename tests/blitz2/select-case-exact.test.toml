@@ -1,0 +1,37 @@
+# select-case-exact.test.bas: a bug of the original (blitz2 1.95): it
+# converts each Case to the type of the Select value before the comparison;
+# its values are the declared deviations of compiler=orig195; without and
+# with runtime error checking
+fixed-orig = 1238
+exclude = ["compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured:
+# every Case below matches (r=1)
+[deviations."compiler=orig195"]
+"check.fraction.word_point" = "== fail"
+"check.fraction.word_point.actual" = "== 1"
+"check.fraction.word_point_up" = "== fail"
+"check.fraction.word_point_up.actual" = "== 1"
+"check.fraction.word_float" = "== fail"
+"check.fraction.word_float.actual" = "== 1"
+"check.fraction.long_point" = "== fail"
+"check.fraction.long_point.actual" = "== 1"
+"check.wider.word_long" = "== fail"
+"check.wider.word_long.actual" = "== 1"
+"check.wider.byte_word" = "== fail"
+"check.wider.byte_word.actual" = "== 1"
+"check.wider.byte_255" = "== fail"
+"check.wider.byte_255.actual" = "== 1"
+"check.wider.quick_long" = "== fail"
+"check.wider.quick_long.actual" = "== 1"
+"check.quotient.long_quotient" = "== fail"
+"check.quotient.long_quotient.actual" = "== 1"
+"check.quotient.float_quotient" = "== fail"
+"check.quotient.float_quotient.actual" = "== 1"
+"check.quotient.word_wide" = "== fail"
+"check.quotient.word_wide.actual" = "== 1"

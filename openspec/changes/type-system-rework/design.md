@@ -1194,15 +1194,59 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   is a multiple of 1/65536, so the compiler's classes read 13333.2 as an
   exact Quick (C3 then keeps `l/3`'s fraction: `l/3>13333.2` with
   l=40000 is -1), the model as a Float (0). Below 128 (3.2) both agree.
-- **Open (reported, not done): Select/Case.** A 48.16 Select keeps its
-  value and compares each Case exactly (since #1216). A whole, Quick or
-  Float Select still converts each Case to its type before comparing
-  (`Select w` with `Case 3.5` matches w=3; `Case l` with l=70003 matches
-  w=4467), which the spec's "Select/Case compare the full value" does
-  not allow, but the user's decision of 2026-11-26 ("a whole Select with
-  a fraction Case is not normalised", "Whole and Float Selects stay as
-  today") keeps. The conflict is reported (CLAUDE.md rule 2); 4.6 stays
-  unticked until it is decided.
+- **Select/Case (#1238, fixed by the bug-fix workflow).** A 48.16 Select
+  kept its value and compared each Case exactly since #1216; the other
+  Selects converted each Case to their type. The user's
+  answer of 2026-11-28 (rounds/tree/decisions.md, "type-system-rework 4.6:
+  Select/Case compares the exact value") makes the original's conversion
+  of each Case to the Select's type an original bug and replaces the rule
+  "only a 48.16 Select is wide" for this change. docase evaluates every
+  Case of a numeric Select as itself (bakevalu, no wanted type, a 48.16
+  value kept: evalwide) and selwidecase compares it with the stacked
+  Select value in the wider of the two types (selcmptype): a Float beside
+  a Float, two whole numbers in the wider whole type, a Quick beside a
+  Byte or a Word as a Quick, a Long beside a Quick and a 48.16 value in
+  48.16. Where that type is the Select's, the Case is converted to it and
+  docase writes the comparison as before; else the Select's value is
+  loaded from the stack and raised (selload; a Byte Select's value is the
+  word its and #255 left, extended from its low byte). The 48.16 Select
+  (selq48case) is as before. String Selects as before.
+- **Compact constant Cases (design "3. Optimizations that keep the
+  value").** A Case that is a plain constant (a number or #constant,
+  perhaps negated: p5end records its exact value when evalwide is set,
+  p5caseok/p5caseq) whose value the Select's type holds exactly is taken
+  back and read again with the Select's type as the wanted type
+  (selcasefits; docase restores srcptr, prevloc, quoteflag, lasta6,
+  oldqflag and lastchar), so its code is the original's: a whole number
+  in a whole Select's range, a value of the Quick range under a Quick
+  Select (read as a Quick, as beside a Quick in a comparison: spec "A
+  constant with a point is read by its operands"), every constant under a
+  Float Select. An operation of constants (`Case 2*3`) is not taken back:
+  under its old wanted type it would be computed in the Select's type
+  (300*300/1000 wraps in a Word); under a Long, Quick or Float Select it
+  is now its own type converted (2 to 8 bytes more). A first attempt read
+  the constant from the Case's code instead; in a pass without room for
+  the code (nomemleft, before the buffer is enlarged) the code is not
+  there, the pass took the longer form and the final buffer, sized from
+  that pass, kept the difference as zeros (DEFENDER.BB2 grew 8 bytes): the
+  decision must not depend on the written code.
+- **Changed results of Select.** Of the CD's 724 sources one executable,
+  STARTREK.BB2, in both modes (corpus_cd_prev, corpus_cd_ab3_prev; 99332
+  to 99320 bytes): its `Case -sw` under a Quick Select, a negated Quick
+  (48.16), was saturated to a Quick and compared as a Long; now the pair
+  is compared (another branch only for sw=-32768). No other test
+  executable changes except the new test's (select-case-exact, both
+  runtime-error settings); select-fraction and select-fraction-runerr
+  are unchanged. One corpus output: t14_select (corpus and
+  corpus_runerr) prints `byte -56` for `c.b=200`, whose `Case 200` the
+  original matched (the Byte's and #255); now the pair
+  t14_select.orig.out / t14_select.fixed-1238.out. A Case 10/3.0 alone is still the Long 3 (P+'s reading of
+  3.0 as a whole number until #1231, task 3.3), so the report's row
+  `Select l/3` / `Case 10/3.0` still matches; the test uses `Case l/3.0`.
+- **Cost.** No loop of the perf benchmarks has a whole, Quick or Float
+  Select (bq48's `selladdq` is a 48.16 Select, unchanged); bcmp has no
+  Select. A Case wider than its Select costs 2 to 12 bytes (the Select's
+  value loaded and raised); the common constant Case keeps its code.
 
 ## Findings of task 4.5 (no destination: a Quick, a Long or a Float)
 

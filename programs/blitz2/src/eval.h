@@ -171,20 +171,23 @@ void p5constleaf(struct exprnode *l, BOOL point, ULONG whole, ULONG ffp);
    every other consumer without a type word takes such a value as an
    assignment to a Quick would (#1216) */
 extern BOOL evalcond;
-/* Select with a 48.16 value (#1216; decisions "the Select value with a
-   fraction", "only a 48.16 Select is wide"): evalwide asks the evaluation
-   read next to keep its value as 48.16 when rule P+ computes it in 48.16
-   (a Quick or 16.16 Select stays as before); p5wide says it did, in
-   D(regat)/D(regat+1).  The Select's
-   type is then T_SELWIDE: the value kept as 48.16 on the stack (8 bytes,
-   in a program with runtime error checking 6 more: the frame "sE" for
-   casechkw), each Case compared with it exactly (selwidepush,
-   selwidestart, selwidecase, selwidedrop) */
+/* Select and Case (#1216, #1238): evalwide asks the evaluation read next
+   to keep its value as 48.16 when rule P+ computes it in 48.16; p5wide
+   says it did, in D(regat)/D(regat+1).  A Select with such a value has
+   the type T_SELWIDE: the value kept as 48.16 on the stack (8 bytes, in a
+   program with runtime error checking 6 more: the frame "sE" for
+   casechkw); a Quick or 16.16 Select value is a Quick.  Every Case of a
+   numeric Select is evaluated so, without a wanted type, and compared
+   with the Select's value exactly in the wider of the two types
+   (selwidestart, selwidecase); a constant Case the Select's type holds
+   exactly is read again in that type (selcasefits).  selwidepush and
+   selwidedrop push and drop a T_SELWIDE value. */
 extern BOOL evalwide, p5wide;
 #define T_SELWIDE 9
 void selwidepush(void);
 void selwidestart(void);
-void selwidecase(UWORD type);
+UWORD selwidecase(UWORD st, UWORD type);
+BOOL selcasefits(UWORD st);
 void selwidedrop(void);
 /* findtoke and uselib for an expression being built: the use now, the
    library's relocations where its code is written (eval.c) */
