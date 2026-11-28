@@ -4,6 +4,15 @@
 # deviations of its cells, each table with the row of docs/ab3/variant.md
 # that records the difference
 
+# the destination's type computes the operation (row tsr_destination): the
+# Quick converted to the Word first
+[deviations."compiler=amiblitz3,case=ab3_fold_shift_quick"]
+variant = "tsr_destination"
+"check.ab3_fold_shift_quick.x_word_constants" = "== fail"
+"check.ab3_fold_shift_quick.x_word_constants.actual" = "== 2"
+"check.ab3_fold_shift_quick.y_word_variables" = "== fail"
+"check.ab3_fold_shift_quick.y_word_variables.actual" = "== 2"
+
 # a Word's LSR as a Long's (row tsr_shift_width)
 [deviations."compiler=amiblitz3,case=ab3_fold_shift"]
 variant = "tsr_shift_width"

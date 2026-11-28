@@ -1,10 +1,11 @@
-; expr-tsr-ab3-fold (#1229, #1233; type-system-rework task 3.4) - AB3 mode
-; folds a constant expression to the value of its variable form, as blitz2
-; does (spec compiler/expression-types, "A constant expression gives the
-; value of its variable form" and "Both compiler modes follow the rework's
-; rules"): each case checks the constant form and the variable form (each
-; constant a variable of its type) of the cases of the tests/blitz2 tests
-; expr-fold-mod-division and expr-fold-shift.
+; expr-tsr-ab3-fold (#1229, #1233, #1236; type-system-rework task 3.4) -
+; AB3 mode folds a constant expression to the value of its variable form,
+; as blitz2 does (spec compiler/expression-types, "A constant expression
+; gives the value of its variable form" and "Both compiler modes follow
+; the rework's rules"): each case checks the constant form and the
+; variable form (each constant a variable of its type) of the cases of the
+; tests/blitz2 tests expr-fold-mod-division, expr-fold-shift and
+; expr-fold-shift-quick.
 ; AmiBlitz3's values are the declared deviations of its cells, each with
 ; the row of docs/ab3/variant.md that records the difference.
 ; Correct: the values of the spec's scenarios.
@@ -33,4 +34,21 @@
   !CheckEq{xl,32764,"x_lsr_constants"}
   yl=-b8 LSR b1
   !CheckEq{yl,32764,"y_lsr_variables"}
+!EndTestCase
+
+; a constant shift beside a Quick (#1236)
+!TestCase{ab3_fold_shift_quick}
+  qa.q=1.25 : qb.q=1.75 : b3.b=3 : c3.b=3
+  xw.w=qb+(3 LSR 3)
+  !CheckEq{xw,1,"x_word_constants"}
+  yw.w=qb+(b3 LSR c3)
+  !CheckEq{yw,1,"y_word_variables"}
+  xl.l=(qa+(3 LSR 3)>1.5)
+  !CheckEq{xl,0,"x_compare_constants"}
+  yl.l=(qa+(b3 LSR c3)>1.5)
+  !CheckEq{yl,0,"y_compare_variables"}
+  xq.q=qa+3 LSR 3
+  !CheckQEq{xq,1.625,"x_quick_shift_exception"}
+  yq.q=qa+b3 LSR c3
+  !CheckQEq{yq,1.625,"y_quick_shift_exception"}
 !EndTestCase
