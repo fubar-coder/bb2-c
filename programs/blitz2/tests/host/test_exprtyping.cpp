@@ -1301,18 +1301,6 @@ const exprtyping_node *fold_leaf(const exprtyping_node *n)
     return n;
 }
 
-// a constant with a point in the subtree: such a subtree keeps rule P+'s
-// fold until task 3.3 switches the reading of those constants to the
-// classes (exprtyping_foldcls)
-bool fold_point(const exprtyping_node *n)
-{
-    if (n->kind == ETN_CONST)
-        return n->point;
-    if (n->kind == ETN_BIN)
-        return fold_point(n->l) || fold_point(n->r);
-    return (n->kind == ETN_NEG || n->kind == ETN_NOT) && fold_point(n->l);
-}
-
 struct fold_count {
     size_t compared = 0, skipped = 0;
 };
@@ -1334,6 +1322,9 @@ void fold_ffp(exprtyping_node *n)
         return;
     __int128 num = n->num, den = n->den;
     int k = 0;              // the value is m / 2^k
+
+    // the written value not exact in 16.16 (p5elemdone's inexact)
+    n->inexact = (unsigned char)((num * 65536) % den != 0);
 
     while (num * 2 < den * ((__int128)1 << 24)) {   // below 2^23 * 2^-k: one bit more
         num *= 2;
@@ -1374,7 +1365,7 @@ std::string fold_compare(const char *op, const fold_operand *l, const fold_opera
     if (t.root)
         fold_ffp(t.root);
     if (!t.root || exprtyping_classify(t.root, want, &warn) || !exprtyping_isconst(t.root)
-        || fold_point(t.root) || exprtyping_constvalue(t.root, &num, &den)) {
+        || exprtyping_constvalue(t.root, &num, &den)) {
         n.skipped++;
         return "";
     }
@@ -1506,8 +1497,7 @@ TEST_CASE("exprtyping: constants of every class fold to their variable form (TSR
 {
     // every binary operator of the matrix on pairs of constants of every
     // class (whole constants of each width, with a sign, fractions exact
-    // in 16.16 and not, beyond the Quick range) in every context; a pair
-    // with a constant with a point is left out until task 3.3 (fold_point)
+    // in 16.16 and not, beyond the Quick range) in every context
     static const char *const ops[] = { "+", "-", "*", "/", "MOD", "AND", "OR", "EOR", "LSL", "LSR", "ASL", "ASR",
                                        "=", "<>", "<", "<=", ">", ">=" };
     static const char *const k[] = { "3", "-3", "7", "-8", "1", "40", "127", "-128", "200", "1000", "-1000", "32767",
@@ -1544,14 +1534,14 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
 {
     // the value of the constant form (exprtyping_constvalue of the classed
     // tree, before the conversion to the destination) for the cases of
-    // #1229, #1233 and #1236 (those of #1225 and #1230 have constants with a
-    // point, folded by rule P+ until task 3.3): the value of its variable form
+    // #1225, #1229, #1233 and #1236: the value of its variable form
     struct fcase {
         const char *expr;
         unsigned want;
         int64_t num, den;
     };
     static const fcase cases[] = {
+        { "1-1.25/3", ET_LONG, 19115, 32768 },      // #1225: 1-27306/65536 (Q1), 0 under a Long
         { "(7/-3) MOD 3", ET_LONG, 1, 1 },          // #1229: the whole quotient -2
         { "100 MOD (7/3)", ET_LONG, 0, 1 },         // #1229
         { "(7/-3) MOD 3", ET_QUICK, 1, 1 },         // #1229: the exception does not reach through Mod

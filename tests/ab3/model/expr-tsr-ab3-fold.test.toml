@@ -20,3 +20,10 @@ variant = "tsr_shift_width"
 "check.ab3_fold_shift.x_lsr_constants.actual" = "== 2147483644"
 "check.ab3_fold_shift.y_lsr_variables" = "== fail"
 "check.ab3_fold_shift.y_lsr_variables.actual" = "== 2147483644"
+
+# the destination's type computes the operation (row tsr_destination): the
+# Quick cut under a Long before the division
+[deviations."compiler=amiblitz3,case=ab3_fold_division"]
+variant = "tsr_destination"
+"check.ab3_fold_division.y_variables" = "== fail"
+"check.ab3_fold_division.y_variables.actual" = "== 1"
