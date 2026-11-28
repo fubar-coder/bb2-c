@@ -5398,6 +5398,8 @@ static void stvar(const struct exprnode *l)
 
 #define P5STACK 192                 /* the nodes pending in the build */
 #define P5C_PAIR 100                /* EVAL's vtype: the value as 48.16 (a Select's, T_SELWIDE) */
+#define P5C_TEST 101                /* EVAL's vtype: a condition's 48.16 value, a Long that is 0
+                                       only when the whole pair is (If, While, Until) */
 
 BOOL evalcond = FALSE;              /* eval.h */
 BOOL evalwide = FALSE, p5wide = FALSE;
@@ -8402,6 +8404,14 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         e->lflags &= ~EVF_FIT;
         S = T_QUICK;
         p5wide = TRUE;
+    } else if (res.consumer == ETC_FIT && cond && root->df == ETF_Q48) {
+        /* the condition of If, While or Until tests the full value
+           (type-system-rework task 4.6, "Comparisons compare the full
+           value"): the two halves of the pair ORed, not the value as a
+           Quick or its whole part (q*l with q=16384 and l=262144 is 2^32) */
+        e->vtype = P5C_TEST;
+        e->lflags &= ~EVF_FIT;
+        S = T_LONG;
     } else if (res.consumer == ETC_FIT && push != 1 && !cond) {
         /* no type word, no condition: as an assignment to a Quick takes it
            (its low 32 bits, the 16.16 value) */
@@ -8426,6 +8436,10 @@ static void p5exit(struct exprnode *e, WORD push)
             p5reg(r + 1);
             p5widen(r, p->dt);
         }
+        return;
+    }
+    if (e->vtype == P5C_TEST) {
+        pokewd(0x8080 | (r << 9) | (r + 1));        /* or.l D(r+1),D(r) */
         return;
     }
     if (e->vtype == ETC_TRUNC && p->df != ETF_Q48 && p->dt == T_QUICK) {

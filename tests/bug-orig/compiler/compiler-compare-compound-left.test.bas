@@ -11,8 +11,12 @@
 ; Long sum l1+1 under a Quick destination are compared as Longs (a Float
 ; holds 24 bits, a Quick 16 bits of whole part).
 ; The count cases of the spec (compiler/expression-types, "The left
-; operand of a comparison") whose sums, products and quotients keep their
-; results (-1) are the checks the original already passes.
+; operand of a comparison") whose sums and products keep their results
+; (-1) are the checks the original already passes; the whole quotient
+; ld/3 compared with 3.2 is 3 under every destination (type-system-rework,
+; #1235: spec compiler/expression-types, "Comparisons compare the full
+; value"; the destination does not reach a comparison's operands), so
+; those two checks are 0, the original's -1 their declared deviation.
 ; Fixed (#1183) by the operand typing of #1216 (rule P+): the left operand
 ; is typed by its own operands; the left operand that is a single element
 ; is #1177 (compiler-quick-compare).
@@ -39,11 +43,12 @@
   qh.q=100
   r=(qh*1000>50000)
   !CheckEq{r,-1,"quick_product"}
+  ; the whole quotient 3, not 3.3333 (before, rule P+: -1 for both)
   ld.l=10 : rf=0 : rq=0
   rf=(ld/3>3.2)
-  !CheckFltNear{rf,-1,0.001,"quotient_float"}
+  !CheckFltNear{rf,0,0.001,"quotient_float"}
   rq=(ld/3>3.2)
-  !CheckQEq{rq,-1,"quotient_quick"}
+  !CheckQEq{rq,0,"quotient_quick"}
   b1.b=100 : b2.b=100 : rb.b=0
   rb=(b1+b2>150)
   !CheckEq{rb,-1,"byte_sum"}
