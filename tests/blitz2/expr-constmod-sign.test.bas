@@ -8,17 +8,19 @@
 ; 16.16 (-25536.5) and If v+(-1 Mod 40000) with v=25537 was false.
 ; Correct, as blitz2 1.95 gives it: the constant typed by the code's value,
 ; the operation in a Long (48.16 with the Quick): 69999, 40099, 39999
-; (Print takes the whole part beyond the Quick range), true.  The other
+; (the sum stored in a Long; Print of the sum gives 39999.5 since
+; type-system-rework 4.5, commit d9f0d7e92, where blitz2 1.95 prints the whole
+; part 39999; the line was NPrint q+(-1 Mod 40000)), true.  The other
 ; lines (among them -3 Mod 7<q, 4<1.5: false) are the same in both and
 ; stay as checks.
 !TestCase{printed}
-  b.b=100 : c.b=2 : w.w=30000 : q.q=0.5
+  b.b=100 : c.b=2 : w.w=30000 : q.q=0.5 : rl.l=0
   NPrint b+(-1 Mod 200)
   NPrint (-1 Mod 200)+b
   NPrint c*(-1 Mod 200)
   NPrint w+(-1 Mod 40000)
   NPrint (-1 Mod 40000)+b
-  NPrint q+(-1 Mod 40000)
+  rl=q+(-1 Mod 40000) : NPrint rl
   NPrint -6 Mod 4
 !EndTestCase
 !TestCase{assigned}
