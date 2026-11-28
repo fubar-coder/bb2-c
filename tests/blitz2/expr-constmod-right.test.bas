@@ -8,14 +8,16 @@
 ; Correct (the user's decision of 2026-11-27): the constant form gives the
 ; exact value of the variable form, the whole result raised to the left
 ; operand's Quick or Float; under a Byte, Word or Long destination the
-; rounding rules of a constant with a point (#1222: a Float, towards zero).
+; rounding rules of a constant with a point (type-system-rework #1231: 0.5
+; is exact, a Quick, so the value is rounded down).
 !TestCase{whole}
   w.w=6 : t.q=6
   rb.b=0 : rw.w=0 : rl.l=0 : vb.b=0 : vw.w=0 : vl.l=0
   rl=0.5+6 Mod 4 : vl=0.5+w Mod 4 : !CheckEq{rl,vl,"l_add"} : !CheckEq{rl,2,"l_add_value"}
-  rl=0.5-6 Mod 4 : vl=0.5-w Mod 4 : !CheckEq{rl,vl,"l_sub"} : !CheckEq{rl,-1,"l_sub_value"}
-  rw=0.5-6 Mod 4 : vw=0.5-w Mod 4 : !CheckEq{rw,vw,"w_sub"} : !CheckEq{rw,-1,"w_sub_value"}
-  rb=0.5-6 Mod 4 : vb=0.5-w Mod 4 : !CheckEq{rb,vb,"b_sub"} : !CheckEq{rb,-1,"b_sub_value"}
+  ; before #1231: -1 each (0.5 a Float, towards zero)
+  rl=0.5-6 Mod 4 : vl=0.5-w Mod 4 : !CheckEq{rl,vl,"l_sub"} : !CheckEq{rl,-2,"l_sub_value"}
+  rw=0.5-6 Mod 4 : vw=0.5-w Mod 4 : !CheckEq{rw,vw,"w_sub"} : !CheckEq{rw,-2,"w_sub_value"}
+  rb=0.5-6 Mod 4 : vb=0.5-w Mod 4 : !CheckEq{rb,vb,"b_sub"} : !CheckEq{rb,-2,"b_sub_value"}
   rl=0.5*6 Mod 4 : vl=0.5*w Mod 4 : !CheckEq{rl,vl,"l_mul"} : !CheckEq{rl,1,"l_mul_value"}
   rw=0.5*6 Mod 4 : vw=0.5*w Mod 4 : !CheckEq{rw,vw,"w_mul"} : !CheckEq{rw,1,"w_mul_value"}
   rb=0.5*6 Mod 4 : vb=0.5*w Mod 4 : !CheckEq{rb,vb,"b_mul"} : !CheckEq{rb,1,"b_mul_value"}

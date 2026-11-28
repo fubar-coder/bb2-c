@@ -145,7 +145,9 @@ struct exprtyping_op {
  *
  * The in part is the caller's: kind, op (BIN), type (VAR), the value of a
  * CONST as num/den (den > 0; a literal: its decimal digits, den a power of
- * ten) and point (a literal with a point or an exponent), l and r.  The
+ * ten) and point (a literal with a point or an exponent), inexact (a
+ * literal whose num/den is not its written value, as blitz2's FFP value:
+ * its written value is not exact in 16.16), l and r.  The
  * out part is the pass's: typed (the node was typed), t the type of its
  * value as its consumer takes it, fmt its format, own the type it is
  * computed in when that differs from t (a bit operator in a Float
@@ -156,6 +158,8 @@ struct exprtyping_node {
     unsigned char op;           /* BIN: ETO_* */
     unsigned char type;         /* VAR: ET_BYTE .. ET_FLOAT */
     unsigned char point;        /* CONST: written with a point */
+    unsigned char inexact;      /* CONST with a point: the written value is not exact in 16.16
+                                   (0: judged on num/den) */
     int64_t num, den;           /* CONST: the value num/den */
     struct exprtyping_node *l, *r;
     /* out */
@@ -210,11 +214,12 @@ struct exprtyping_result {
  * the destination: a Quick saturated (ETC_SAT), a whole number rounded
  * down (ETC_FLOOR), a Float (ETC_TOFLOAT), none as ETC_FIT; inside the
  * operation with a Float as a Float, by a bit operator, shift count or
- * NOT as its whole part, a Long rounded down.  Where rule P+
- * reads a constant with a point in such an operation as a Float (part 2),
- * the operation stays rule P+'s Float one until the reading of constants
- * switches (task 3.3).  Without the classes (the host test of rule P+)
- * the pass is P+ alone.
+ * NOT as its whole part, a Long rounded down.  A constant with a point
+ * is read by its class (task 3.3, #1231): a Quick or a Float as
+ * exprtyping_classify gives it, never whole, also a constant subtree with
+ * one whose class is a Quick or a Float (3/2.0 the Quick 1.5); as an
+ * operand of a bit operator or a shift count as rule P+ reads it.
+ * Without the classes (the host test of rule P+) the pass is P+ alone.
  */
 int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtyping_result *res);
 
@@ -244,8 +249,9 @@ enum {
  * operation with a Quick and no Float 48.16; with a Float Float; ^ Float; a
  * comparison a Word; a bit operator whole; a shift the type of its left
  * operand (a whole LSL, ASL a Long).  A whole constant is its smallest
- * type; a constant with a point a Quick when it is exact in 16.16 or a
- * Quick is the other operand of its operator, else a Float.  The
+ * type; a constant with a point a Quick when its written value is exact
+ * in 16.16 (not inexact) or a Quick is the other operand of its operator,
+ * else a Float.  The
  * destination reaches into the expression only by the named exceptions
  * (ETX_*).  Writes cls and exc of every node and the set of the
  * exceptions that apply in *warn; returns 0, or 1 when an operator is

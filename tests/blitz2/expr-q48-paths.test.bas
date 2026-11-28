@@ -124,7 +124,8 @@ End Function
   r=l+1.5
   !CheckEq{r,101,"r_l_add_c"}
   r=1.5-l
-  !CheckEq{r,-98,"r_c_sub_l"}
+  ; 1.5 a Quick (before #1231: -98, a Float)
+  !CheckEq{r,-99,"r_c_sub_l"}
   r=lm+q
   !CheckEq{r,-2147483647,"r_lm_add_q"}
   r=lm-qn
@@ -460,7 +461,8 @@ End Function
   r=q*0.5
   !CheckEq{r,1,"fast_r_q_mulh"}
   r=qn*0.3
-  !CheckEq{r,0,"fast_r_qn_mul03"}
+  ; 0.3 beside a Quick: a Quick (before #1231: 0)
+  !CheckEq{r,-1,"fast_r_qn_mul03"}
   r=qm*w
   !CheckEq{r,-98304,"fast_r_qm_mul_w"}
   x=q/2+l
@@ -917,7 +919,8 @@ End Function
   r=q*1.5
   !CheckEq{r,3,"qq_r_q_mul_c"}
   r=qn*1.5
-  !CheckEq{r,-2,"qq_r_qn_mul_c"}
+  ; 1.5 a Quick (before #1231: -2)
+  !CheckEq{r,-3,"qq_r_qn_mul_c"}
   r=q*0.5
   !CheckEq{r,1,"qq_r_q_mul_half"}
   r=q*p+l

@@ -58,6 +58,51 @@ BOOL litneg;
    FFP value */
 static ULONG constint;
 
+/* No asm counterpart (type-system-rework task 3.3, #1231; the typing
+   pass): the written value of the decimal literal fetched last,
+   (litwhole * 10^litdigits + litfrac) * 10^(litexp - litdigits), so that
+   the exactness of a literal with a point in 16.16 is judged on what is
+   written, not on its FFP value (13333.2 is not exact, its FFP value is:
+   spec compiler/expression-types, "A constant with a point is read by its
+   operands"); set by fetchnum, fetchfrac, fetchpoint2, dothee */
+static ULONG litwhole, litfrac;
+static int litdigits, litexp;
+static int decdigits;           /* the digits fetchdec read last */
+
+/* the written value of the literal is not exact in 16.16 (also where it
+   is beyond what this judges: then a Float, as a value not exact) */
+static BOOL litinexact(void)
+{
+    int64_t n, p5 = 1;
+    int k = litdigits, t, i, tz;
+    ULONG f = litfrac;
+
+    while (k > 0 && f && !(f % 10)) {
+        f /= 10;
+        k--;
+    }
+    if (!f)
+        k = 0;
+    if (k > 12)
+        return TRUE;
+    n = (int64_t)litwhole;
+    for (i = 0; i < k; i++)
+        n *= 10;
+    n += f;
+    t = k - litexp;             /* the value is n / 10^t */
+    if (t <= 0 || !n)
+        return FALSE;
+    if (t > 27)
+        return TRUE;            /* 5^t beyond n */
+    for (i = 0; i < t; i++)
+        p5 *= 5;
+    if (n % p5)
+        return TRUE;
+    for (tz = 0; !(n & 1); tz++)
+        n >>= 1;
+    return tz + 16 < t;
+}
+
 
 static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data);
 static ULONG consttype2(UWORD *type, ULONG val, BOOL data);
@@ -135,6 +180,9 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     if (numval >= 0x800000)
         overerr();
     numfloat = -1;
+    litwhole = numval;              /* the written value (litinexact) */
+    litfrac = 0;
+    litdigits = litexp = 0;
     numval = ffpcall(SPFlt, numval, 0, NULL);     /* int to ffp */
     dothee();
     c = reget();
@@ -151,6 +199,9 @@ static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac)
     UWORD c, tsf;
 
     numfloat = -1;
+    litwhole = numval;              /* the written value (litinexact) */
+    litfrac = 0;
+    litdigits = litexp = 0;
     whole = ffpcall(SPFlt, numval, 0, NULL);     /* save whole number */
     c = getchar3();
     if (!tstnum(c)) {
@@ -164,6 +215,8 @@ static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac)
     }
     numval = 0;
     c = fetchdec(c, &divisor);      /* get int frac */
+    litfrac = numval;
+    litdigits = decdigits;
     if (numval == 0) {
         numval = whole;             /* .pskip */
     } else {
@@ -213,6 +266,7 @@ static ULONG getsign(UWORD c)
     /* .skip: power=number E+10 */
     if (power > 18)
         overerr();
+    litexp = power;                 /* the written value (litinexact) */
     return facts[power];
 }
 
@@ -225,6 +279,7 @@ static void dothee(void)
     if (c == '-') {
         c = getchar3();
         factor = getsign(c);
+        litexp = -litexp;
         /* d3=number, factor=divisor */
         numval = ffpcall(SPDiv, numval, factor, NULL);
         return;
@@ -242,7 +297,9 @@ static UWORD fetchdec(UWORD c, ULONG *divisorp)
 {
     ULONG divisor = 1, twice;
 
+    decdigits = 0;
     do {
+        decdigits++;
         divisor = divisor * 10;     /* unchecked, as the asm */
         /* only the shifts are overflow checked (bcs overerr) */
         if (numval & 0x80000000)
@@ -354,7 +411,7 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
         mismatcherr();
     constword = !numfloat && (l->tafter == T_LONG || l->tafter == T_QUICK) && val <= 32767;
     emitact(constemit, l, 0, 0);
-    p5constleaf(l, numfloat != 0, constint, numval);   /* the typing pass */
+    p5constleaf(l, numfloat != 0, numfloat && litinexact(), constint, numval);  /* the typing pass */
     constrec(l);
     exprtree_release(l);
     return reget();

@@ -10,8 +10,8 @@
 ; computed in 48.16") every cut rounds down, under every destination and
 ; for a / at the top too (#1222's cut towards zero is gone); a value that
 ; changed with it names the one before in its comment.  A constant with a
-; point under a wanted whole number is still a Float here (rule P+'s
-; reading of constants until task 3.3): no 48.16 cut there.
+; point exact in 16.16 is a Quick (task 3.3, #1231; spec "A constant with
+; a point is read by its operands"), so its operation is cut too.
 !TestCase{cutdown}
   q.q=-0.5 : p.q=1 : p=p/65536 : l.l=5 : lz.l=0 : lx.l=100000 : r.l=0 : w.w=0 : b.b=0 : x.q=0
   qt.q=-1 : qt=qt/65536 : qn.q=-1.5 : qw.q=2
@@ -34,14 +34,15 @@
   !CheckEq{w,-1,"w_qn_div_lx"}
   b=qn/lx
   !CheckEq{b,-1,"b_qn_div_lx"}
-  ; a constant with a point a Float (rule P+, until task 3.3)
+  ; a constant with a point exact in 16.16: a Quick (before #1231: 0, a Float)
   w=qt*0.5+lz
-  !CheckEq{w,0,"w_qt_mul_half_add_lz"}
+  !CheckEq{w,-1,"w_qt_mul_half_add_lz"}
   ; before: 0
   w=(qt+lz)/qw
   !CheckEq{w,-1,"w_qtlz_div_qw"}
+  ; before #1231: 0 (2.5 a Float)
   w=(qt+lz)/2.5
-  !CheckEq{w,0,"w_qtlz_div_c"}
+  !CheckEq{w,-1,"w_qtlz_div_c"}
   ; a wanted Quick, no wanted type, a / at the top under a Long: cut down
   ; too (before: towards zero, 0, 0, 0 and the condition false)
   x=q*p+lz

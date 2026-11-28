@@ -256,7 +256,8 @@ End Function
   rb=1.5
   !CheckEq{rb,1,"l7"}
   rb=-1.5
-  !CheckEq{rb,-1,"l8"}
+  ; -1.5 is exact in 16.16, a Quick, rounded down (#1231; before: -1, AmiBlitz3 -1)
+  !CheckEq{rb,-2,"l8"}
   sb{1.5*vb}
   !CheckEq{zn,3,"l9"}
   rb=fb{1.5*vb}

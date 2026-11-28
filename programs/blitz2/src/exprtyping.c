@@ -193,6 +193,22 @@ static int has_quick(const struct exprtyping_node *n)
     }
 }
 
+/* a node of Quick class in the subtree (exprtyping_classify): with the
+   classes a comparison with such an operand and no Float is the exact one
+   of the fractional world (task 3.3: also where only a constant with a
+   point is a Quick, l/3.0>3.2; rule P+ asks has_quick) */
+static int has_qcls(const struct exprtyping_node *n)
+{
+    if (n->cls == ET_QUICK)
+        return 1;
+    switch (n->kind) {
+    case ETN_BIN: return has_qcls(n->l) || has_qcls(n->r);
+    case ETN_NEG:
+    case ETN_NOT: return has_qcls(n->l);
+    default: return 0;
+    }
+}
+
 static int has_type(const struct exprtyping_node *n, unsigned t)
 {
     switch (n->kind) {
@@ -378,10 +394,12 @@ static unsigned refuse(struct ctx *c)
 /* --------------------------------------------------- the constants */
 
 /* the type today's constant fetch (consttype2) gives a literal of value a
-   (point: written with a point) under the type so far t.
-   BUG(orig) (#1231): a constant with a point and no fraction (2.0) stays
-   a whole number here, so 3/2.0 is the whole division 1 and 7/2.0+0.5 is
-   3, as in the original; a constant with a point is never whole. */
+   (point: written with a point) under the type so far t, rule P+.
+   Fixed (#1231): the original keeps a constant with a point and no
+   fraction (2.0) a whole number, so 3/2.0 is the whole division 1 and
+   7/2.0+0.5 is 3; rule P+ keeps that here.  Under the classes a constant
+   with a point is never whole: const_type reads it by its class (3/2.0
+   the Quick 1.5). */
 static unsigned const_fetch(int point, struct rq a, unsigned t)
 {
     int64_t iv;
@@ -600,8 +618,23 @@ static unsigned const_type(struct ctx *c, const struct exprtyping_node *n, unsig
     struct rq a = const_value(n);
     int whole = rq_isint(a), point = has_point(n), bitwhole = 0;
     unsigned tt;
-    int modtree = is_wholewant(want) && const_quick(n);
+    int modtree;
 
+    if (c->tsr && role == BIT_NONE && point && (n->cls == ET_QUICK || n->cls == ET_FLOAT)) {
+        /* the classes (task 3.3, #1231; spec "A constant with a point is
+           read by its operands"): a constant with a point, or a constant
+           subtree with one, of Quick or Float class is that type, never
+           whole (3/2.0 the Quick 1.5); its value the exact one of its
+           folded operands (read as a Quick: p5encode cuts it down).  A
+           Quick-class value beyond the Quick range is the 48.16 value as
+           its consumer takes it: under a whole destination, or whole and
+           without one, the Long rounded down (42.5*1000 42500,
+           -5.25 Mod 2-100000 -100000), else the Float */
+        if (n->cls == ET_QUICK && a.ok && !rq_fits(a, ET_QUICK))
+            return is_wholewant(want) || (!want && whole && rq_fits(a, ET_LONG)) ? ET_LONG : ET_FLOAT;
+        return n->cls;
+    }
+    modtree = is_wholewant(want) && const_quick(n);
     if (modtree)
         want = ET_QUICK;
 
@@ -680,6 +713,8 @@ static int is_floaty(struct ctx *c, const struct exprtyping_node *n, unsigned wa
 
         if (!a.ok || (rq_isint(a) && !n->point))
             return 0;
+        if (c->tsr && n->point)
+            return n->cls == ET_FLOAT;  /* the classes (task 3.3): by its operands */
         return const_isfloat(c, a, want, 0);
     }
     case ETN_BIN:
@@ -1418,14 +1453,15 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
     if (c->tsr && q48_class(n)) {
         /* the classes (task 4.2): an operation of Quick class in 48.16
            wherever it is (beside a Float taken as a Float, by a bit
-           operator, shift or NOT as frac_operand says), unless rule P+
-           reads a constant with a point in it as a Float (part 2; the
-           reading of constants is task 3.3) */
+           operator, shift or NOT as frac_operand says); a constant with
+           a point in it is read by its class (task 3.3), so no Float
+           value is in it */
         unsigned w = want == ET_FLOAT ? 0 : want;
 
         if (want != ET_STRING && !is_floaty(c, n, c->reachedf && want == ET_FLOAT ? 0 : want))
             return frac_operand(c, n, w, 0);
-    } else if (has_quick(n) && (is_cmp(n) || (!c->tsr && (n->kind == ETN_NEG || (n->kind == ETN_BIN && is_arith(n->op)))))) {
+    } else if ((has_quick(n) && (is_cmp(n) || (!c->tsr && (n->kind == ETN_NEG || (n->kind == ETN_BIN && is_arith(n->op))))))
+               || (c->tsr && is_cmp(n) && has_qcls(n))) {
         /* part 6, 7: a fractional subtree inside the operand typing */
         if (c->reachedf && want == ET_FLOAT && !is_floaty(c, n, 0))
             return frac_operand(c, n, 0, 1);
@@ -1638,7 +1674,8 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
             t = ET_LONG;
             res->consumer = ETC_FLOOR;  /* rounded down (spec: the conversion to a whole destination) */
         }
-    } else if (has_quick(root) && want != ET_FLOAT && !is_floaty(&c, root, want)
+    } else if ((has_quick(root) || (c.tsr && is_cmp(root) && !folded(root) && has_qcls(root))) && want != ET_FLOAT
+               && !is_floaty(&c, root, want)
                && !(c.tsr && root->cls != ET_QUICK
                     && (root->kind == ETN_NEG || (root->kind == ETN_BIN && is_arith(root->op))))) {
         /* (the classes: a whole operation at the top is no fractional one) */
@@ -1763,12 +1800,13 @@ static int cls_pcfits(const struct exprtyping_node *n)
     return n->num >= 0 && n->den > 0 && !__builtin_mul_overflow(n->den, (int64_t)32768, &lim) && n->num < lim;
 }
 
-/* exact in 16.16 and in the Quick range */
+/* exact in 16.16 and in the Quick range: the written value (inexact: not
+   exact, though blitz2's FFP value in num/den may be: 13333.2) */
 static int cls_pcexact(const struct exprtyping_node *n)
 {
     int64_t s;
 
-    return cls_pcfits(n) && !__builtin_mul_overflow(n->num, (int64_t)65536, &s) && !(s % n->den);
+    return !n->inexact && cls_pcfits(n) && !__builtin_mul_overflow(n->num, (int64_t)65536, &s) && !(s % n->den);
 }
 
 /* the width of a whole constant: the smallest type of its 32 bits */
