@@ -1,0 +1,5 @@
+# expr-fold-shift.test.bas: a defect of the port (bug-port #1233), not the original's
+fixed = 1233
+
+[asserts."case=printed"]
+output = "== \"-.5\n-.5\n32764.5\n32764.5\n.5\n.5\n\""

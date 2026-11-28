@@ -1378,11 +1378,11 @@ std::string fold_compare(const char *op, const fold_operand *l, const fold_opera
         n.skipped++;
         return "";
     }
-    // a shift is not folded by the classes yet (exprtyping_foldcls); a
-    // Float keeps the build's FFP fold (the code run, so its value is the
-    // variable form's; the classes' exact value is not rounded to FFP
-    // after each operation)
-    if ((t.root->kind == ETN_BIN && t.root->op >= ETO_LSL && t.root->op <= ETO_ASR)
+    // a shift of a constant with a point is not folded (the shifted
+    // constant is a Quick); a Float keeps the build's FFP fold (the code
+    // run, so its value is the variable form's; the classes' exact value
+    // is not rounded to FFP after each operation)
+    if ((t.root->kind == ETN_BIN && t.root->op >= ETO_LSL && t.root->op <= ETO_ASR && fold_leaf(t.root->l)->point)
         || t.root->cls == ET_FLOAT) {
         n.skipped++;
         return "";
@@ -1544,7 +1544,7 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
 {
     // the value of the constant form (exprtyping_constvalue of the classed
     // tree, before the conversion to the destination) for the cases of
-    // #1229 (those of #1225 and #1230 have constants with a
+    // #1229, #1233 and #1236 (those of #1225 and #1230 have constants with a
     // point, folded by rule P+ until task 3.3): the value of its variable form
     struct fcase {
         const char *expr;
@@ -1555,6 +1555,12 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
         { "(7/-3) MOD 3", ET_LONG, 1, 1 },          // #1229: the whole quotient -2
         { "100 MOD (7/3)", ET_LONG, 0, 1 },         // #1229
         { "(7/-3) MOD 3", ET_QUICK, 1, 1 },         // #1229: the exception does not reach through Mod
+        { "(-8 ASR 40)", ET_NONE, -1, 1 },          // #1233: the count modulo 64, ASR of a negative -1
+        { "(-8 LSR 1)", ET_NONE, 32764, 1 },        // #1233: -8 a Word, LSR in its width
+        { "(-8 LSR 40)", ET_NONE, 0, 1 },           // #1233
+        { "3 LSR 3", ET_NONE, 0, 1 },               // #1236: the whole shift
+        { "3 LSR 3", ET_QUICK, 3, 8 },              // #1236: the shift exception
+        { "-(1 LSR 7)", ET_QUICK, 0, 1 },           // not through a unary minus
         { "20000+20000", ET_NONE, 40000, 1 },       // a Word sum a Long
     };
 
