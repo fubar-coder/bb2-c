@@ -13,8 +13,10 @@
 ; Quick operand is a 48.16 quotient cut down, under every destination, and
 ; the conversion to a Byte, Word or Long rounds it down, at the top as
 ; deeper (x.w=l/q and r.l=l/q -4 for -10 and 3); each value that changed
-; names the one before in its comment.  A division by 0 keeps the largest
-; value of the wanted type until task 4.7.  The constants with a point
+; names the one before in its comment.  A division by a run-time 0 raised no
+; trap before task 4.7 (commit b75b29694) but kept the largest value of the
+; wanted type (-32767, -127); it raises the division trap now, so the case has
+; no such division (expr-tsr-div0-trap).  The constants with a point
 ; (pointconst) are read by their operands (task 3.3, #1231): 1.5, 0.5 and
 ; 0.25 are exact, Quicks, and 0.1 beside a Quick is one, so each value is
 ; the 48.16 one rounded down (before: #1222's Float, towards zero).
@@ -57,14 +59,6 @@
   ; a Long divisor (before: -3)
   rw=n/(lz+3)
   !CheckEq{rw,-4,"w_n_div_lz3"}
-  ; a division by 0 at the top: the largest value of the type
-  rw=n/z
-  !CheckEq{rw,-32767,"w_n_div_0"}
-  rw=l/z : rb=l/z
-  !CheckEq{rw,-32767,"w_l_div_0"}
-  !CheckEq{rb,-127,"b_l_div_0"}
-  rw=n/lz
-  !CheckEq{rw,-32767,"w_n_div_l0"}
   ; a deeper / as one at the top (before: -4 and -3)
   rw=n/q+z : rl=n/q+z
   !CheckEq{rw,-4,"w_n_div_q_add_z"}
