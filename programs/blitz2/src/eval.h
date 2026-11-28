@@ -164,8 +164,9 @@ BOOL elemconst(void);
 void constrec(struct exprnode *l);
 /* the constant leaf l (its code the last action) for the typing pass of
    rule P+: written with a point, its whole number (consttype2's, before
-   a Float made it an FFP value), its FFP value */
-void p5constleaf(struct exprnode *l, BOOL point, ULONG whole, ULONG ffp);
+   a Float made it an FFP value), its FFP value; inexact: its written
+   value is not exact in 16.16 (exprtyping_node.inexact) */
+void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, ULONG whole, ULONG ffp);
 /* the evaluation read next is a condition (If, While, Until: doif2): a
    48.16 value without a wanted type is tested as itself (the pass's FIT);
    every other consumer without a type word takes such a value as an

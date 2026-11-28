@@ -1,0 +1,8 @@
+# plain.test.bas: AmiBlitz3 v3.14.0 reads a constant with a point under a
+# whole destination as a Float, towards zero (the row tsr_point_constant of
+# docs/ab3/variant.md); its value, as measured, is the deviation of its cell
+
+[deviations."compiler=amiblitz3,case=byte_fraction_const"]
+variant = "tsr_point_constant"
+"check.byte_fraction_const.l8" = "== fail"
+"check.byte_fraction_const.l8.actual" = "== -1"

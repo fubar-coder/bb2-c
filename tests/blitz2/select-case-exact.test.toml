@@ -31,6 +31,8 @@ runtime-errors = ["off", "on"]
 "check.wider.quick_long.actual" = "== 1"
 "check.quotient.long_quotient" = "== fail"
 "check.quotient.long_quotient.actual" = "== 1"
+"check.quotient.long_quotient_const" = "== fail"
+"check.quotient.long_quotient_const.actual" = "== 1"
 "check.quotient.float_quotient" = "== fail"
 "check.quotient.float_quotient.actual" = "== 1"
 "check.quotient.word_wide" = "== fail"

@@ -10,12 +10,6 @@ compiler = ["port", "orig195"]
 libs = ["cd", "clib"]
 
 [deviations."compiler=orig195"]
-"check.whole.l_sub_value" = "== fail"
-"check.whole.l_sub_value.actual" = "== -2"
-"check.whole.w_sub_value" = "== fail"
-"check.whole.w_sub_value.actual" = "== -2"
-"check.whole.b_sub_value" = "== fail"
-"check.whole.b_sub_value.actual" = "== -2"
 "check.whole.l_mul_value" = "== fail"
 "check.whole.l_mul_value.actual" = "== 0"
 "check.whole.w_mul_value" = "== fail"

@@ -32,9 +32,9 @@
   rb=(1 LSL 2)-(5.25 Mod 2)*4 : vb=(1 LSL 2)-(a Mod d)*4 : !CheckEq{rb,vb,"b_whole"} : !CheckEq{rb,-1,"b_whole_value"}
   ; beyond the Quick range: rounded down as the variable form's Long
   rl=-5.25 Mod 2-100000 : vl=b Mod d-100000 : !CheckEq{rl,vl,"l_big"} : !CheckEq{rl,-100000,"l_big_value"}
-  ; a further constant with a point makes the variable form a Float (#1222):
-  ; towards zero, in both forms
-  rl=-0.5-5.25 Mod 2 : vl=-0.5-a Mod d : !CheckEq{rl,vl,"l_point"} : !CheckEq{rl,-1,"l_point_value"}
+  ; a further constant with a point exact in 16.16 is a Quick (#1231):
+  ; rounded down, in both forms (before: -1, a Float towards zero)
+  rl=-0.5-5.25 Mod 2 : vl=-0.5-a Mod d : !CheckEq{rl,vl,"l_point"} : !CheckEq{rl,-2,"l_point_value"}
   ; a positive result: rounded down as before
   rl=3-5.25 Mod 2 : vl=3-a Mod d : !CheckEq{rl,vl,"l_pos"} : !CheckEq{rl,1,"l_pos_value"}
   rl=2*5.25 Mod 2 : vl=2*a Mod d : !CheckEq{rl,vl,"l_mulpos"} : !CheckEq{rl,2,"l_mulpos_value"}

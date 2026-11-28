@@ -5485,7 +5485,7 @@ static UWORD p5nm, p5over;
 static struct exprnode *p5leafx;    /* the last leaf an element made */
 static UBYTE p5leafk;
 static UWORD p5leafd;               /* its evaldepth */
-static BOOL p5cpoint;               /* the last constant's facts (p5constleaf) */
+static BOOL p5cpoint, p5cinexact;   /* the last constant's facts (p5constleaf) */
 static ULONG p5cwhole, p5cffp;
 static struct expract *p5cact;
 static BOOL p5notrelax;
@@ -5592,12 +5592,13 @@ static void p5leaf(struct exprnode *l, unsigned kind)
     p5leafd = evaldepth;
 }
 
-void p5constleaf(struct exprnode *l, BOOL point, ULONG whole, ULONG ffp)
+void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, ULONG whole, ULONG ffp)
 {
     if (!p5active())
         return;
     p5leaf(l, P5L_CONST);
     p5cpoint = point;
+    p5cinexact = inexact;
     p5cwhole = whole;
     p5cffp = ffp;
     p5cact = exprtree_lastact();
@@ -5651,6 +5652,7 @@ static void p5elemdone(struct expract *prev)
         p->whole = p5cwhole;
         p->ffp = p5cffp;
         p->t.point = (UBYTE)p5cpoint;
+        p->t.inexact = (UBYTE)p5cinexact;
         if (p5cpoint) {
             if (!p5ffpq(p5cffp, &p->t.num, &p->t.den)) {
                 p5fail();
@@ -8393,7 +8395,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     /* a Long or Float value under a wanted Quick converts at the end,
        saturated (type-system-rework task 4.2): not the build's code, which
        converts it as it fetches it (zq.q=l); a constant keeps the build's
-       reading until task 3.3 (#1070's literal near 32768) */
+       reading where p5same finds it the same (#1070's literal near 32768:
+       a Float class, the build's Quick saturated alike) */
     if (!relax && !pair
         && !(want == T_QUICK && !(e->lflags & EVF_QWRAP) && (res.t == T_LONG || res.t == T_FLOAT)
              && !p5folded(&root->t))

@@ -62,8 +62,8 @@
   !CheckEq{r,2,"quick_long"}
 !EndTestCase
 
-; (a Case 10/3.0 alone is the Long 3 until #1231: its constant 3.0 is still
-; read as a whole number; Case l/3.0 is the Float 3.333...)
+; (Case l/3.0 is the Float 3.333..., Case 10/3.0 the Quick 3.333...: its
+; constant 3.0 has a point, so it is no whole number, #1231)
 !TestCase{quotient}
   l.l=10 : r.w=0
   Select l/3
@@ -71,6 +71,11 @@
     Default : r=2
   End Select
   !CheckEq{r,2,"long_quotient"}
+  Select l/3
+    Case 10/3.0 : r=1
+    Default : r=2
+  End Select
+  !CheckEq{r,2,"long_quotient_const"}
   f.f=10/3.0
   Select f
     Case l/3 : r=1

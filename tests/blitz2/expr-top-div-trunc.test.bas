@@ -15,7 +15,9 @@
 ; deeper (x.w=l/q and r.l=l/q -4 for -10 and 3); each value that changed
 ; names the one before in its comment.  A division by 0 keeps the largest
 ; value of the wanted type until task 4.7.  The constants with a point
-; (pointconst) keep #1222's Float until task 3.3.
+; (pointconst) are read by their operands (task 3.3, #1231): 1.5, 0.5 and
+; 0.25 are exact, Quicks, and 0.1 beside a Quick is one, so each value is
+; the 48.16 one rounded down (before: #1222's Float, towards zero).
 !TestCase{topdiv}
   l.l=-10 : w.w=-10 : n.q=-10 : q.q=3 : z.q=0 : lz.l=0 : f.q=3.5 : k.q=-0.5
   rb.b=0 : rw.w=0 : rl.l=0
@@ -71,24 +73,29 @@
 !TestCase{pointconst}
   w.w=-3 : n.q=-10 : q.q=10 : z.q=0
   rb.b=0 : rw.w=0 : rl.l=0
+  ; before: -1 each
   rb=-1.5+z : rw=-1.5+z : rl=-1.5+z
-  !CheckEq{rb,-1,"b_c_add_z"}
-  !CheckEq{rw,-1,"w_c_add_z"}
-  !CheckEq{rl,-1,"l_c_add_z"}
+  !CheckEq{rb,-2,"b_c_add_z"}
+  !CheckEq{rw,-2,"w_c_add_z"}
+  !CheckEq{rl,-2,"l_c_add_z"}
+  ; before: -1 each
   rb=z-1.5 : rw=z-1.5 : rl=z-1.5
-  !CheckEq{rb,-1,"b_z_sub_c"}
-  !CheckEq{rw,-1,"w_z_sub_c"}
-  !CheckEq{rl,-1,"l_z_sub_c"}
+  !CheckEq{rb,-2,"b_z_sub_c"}
+  !CheckEq{rw,-2,"w_z_sub_c"}
+  !CheckEq{rl,-2,"l_z_sub_c"}
+  ; before: -1 each
   rb=w*0.5+z : rw=w*0.5+z : rl=w*0.5+z
-  !CheckEq{rb,-1,"b_w_mul_c_add_z"}
-  !CheckEq{rw,-1,"w_w_mul_c_add_z"}
-  !CheckEq{rl,-1,"l_w_mul_c_add_z"}
+  !CheckEq{rb,-2,"b_w_mul_c_add_z"}
+  !CheckEq{rw,-2,"w_w_mul_c_add_z"}
+  !CheckEq{rl,-2,"l_w_mul_c_add_z"}
+  ; before: -2 each
   rb=n*0.25 : rw=n*0.25 : rl=n*0.25
-  !CheckEq{rb,-2,"b_n_mul_c"}
-  !CheckEq{rw,-2,"w_n_mul_c"}
-  !CheckEq{rl,-2,"l_n_mul_c"}
+  !CheckEq{rb,-3,"b_n_mul_c"}
+  !CheckEq{rw,-3,"w_n_mul_c"}
+  !CheckEq{rl,-3,"l_n_mul_c"}
+  ; 0.1 read as a Quick, cut down: 10*$1999 is just below 1 (before: 1 each)
   rb=q*0.1 : rw=q*0.1 : rl=q*0.1
-  !CheckEq{rb,1,"b_q_mul_c"}
-  !CheckEq{rw,1,"w_q_mul_c"}
-  !CheckEq{rl,1,"l_q_mul_c"}
+  !CheckEq{rb,0,"b_q_mul_c"}
+  !CheckEq{rw,0,"w_q_mul_c"}
+  !CheckEq{rl,0,"l_q_mul_c"}
 !EndTestCase

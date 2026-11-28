@@ -1077,7 +1077,10 @@ TEST_CASE("exprtyping: every Quick operation in 48.16 (task 4.2)", "[exprtyping]
         { "q+(w+v)", "q=1 w.w=1 v.w=1", ET_QUICK, "add:L add:3 =s" },   // the whole operand whole
         { "(q+p) AND 1", "q=1 p=1", ET_LONG, "add:3 and:L =f" },    // its Long as it is
         { "q+p>r", "q=1 p=1 r=1", ET_NONE, "add:3 gt:x =c" },
-        { "q*0.5", "q=1", ET_LONG, "mul:F =t" },                     // P+'s Float constant (3.3)
+        { "q*0.5", "q=1", ET_LONG, "mul:3 =f" },                     // 0.5 exact: a Quick (3.3)
+        { "q*0.1", "q=1", ET_LONG, "mul:3 =f" },                     // 0.1 beside a Quick: a Quick
+        { "l*0.5", "l.l=1", ET_LONG, "mul:3 =f" },                   // exact beside a Long: a Quick
+        { "l*0.1", "l.l=1", ET_LONG, "mul:F =t" },                   // not exact beside a Long: a Float
         { "q Mod 2", "q=1", ET_QUICK, "mod:1 =q" },                  // Mod as before (4.7)
         { "q AND w/2", "q=1 w.w=1", ET_LONG, "div:L and:L =f" },     // C3 not at a bit operator
         { "q2<w2/2", "q2=1 w2.w=1", ET_NONE, "div:3 lt:x =c" },
@@ -1180,7 +1183,7 @@ TEST_CASE("exprtyping: the comparisons by the classes (task 4.6)", "[exprtyping]
         { "l/3>3.2", "l.l=1", ET_FLOAT, "div L>L k>L p L;gt L>F k>F c W; =t" },    // no C1, no D
         { "l/3>3.2", "l.l=1", ET_QUICK, "div L>L k>L p L;gt L>F k>F c W; =t" },
         { "l/3>3.2", "l.l=1", ET_NONE, "div L>L k>L p L;gt L>F k>F c W; =t" },
-        { "l/3.0>3.2", "l.l=1", ET_LONG, "div L>F k>F p F;gt F>F k>F c W; =t" },   // P+'s Float constants (3.3)
+        { "l/3.0>3.2", "l.l=1", ET_LONG, "div L>~ k>~ 3 L;gt Q>~ k>k x W; =c" },   // 3.0 exact, 3.2 beside it (3.3)
         { "q+q>40000", "q=1", ET_NONE, "add Q>~ Q>~ 3 L;gt Q>~ k>k x W; =c" },     // 48.16, exact
         { "q+q>40000", "q=1", ET_LONG, "add Q>~ Q>~ 3 L;gt Q>~ k>k x W; =c" },
         { "l/3>f/3", "l.l=1 f.f=1", ET_LONG, "div L>L k>L p L;div F>F k>F p F;gt L>F F>F c W; =t" },
@@ -1189,7 +1192,7 @@ TEST_CASE("exprtyping: the comparisons by the classes (task 4.6)", "[exprtyping]
         { "p+p=f", "p=1 f.f=1", ET_LONG, "add Q>~ Q>~ 3 L;eq F>F F>F c W; =t" },   // the 48.16 sum as a Float
         { "l>q", "l.l=1 q=1", ET_LONG, "gt L>L Q>Q x W; =c" },                      // a Long against a Quick
         { "q<w/2", "q=1 w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt Q>Q Q>~ x W; =c" },    // C3
-        { "w/2<1.5", "w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt F>F k>F c W; =t" },      // C3 beside 1.5
+        { "w/2<1.5", "w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt Q>~ k>k x W; =c" },      // C3 beside the Quick 1.5
         { "w+v>c", "w.w=1 v.w=1 c.w=1", ET_WORD, "add W>L W>L p L;gt L>L W>L c W; =t" },  // a Long sum
     };
 
@@ -1200,6 +1203,27 @@ TEST_CASE("exprtyping: the comparisons by the classes (task 4.6)", "[exprtyping]
         REQUIRE(t.root);
         CHECK(mine_cmp(t.root, c.want) == c.code);
     }
+}
+
+TEST_CASE("exprtyping: a constant with a point is judged on its written value (task 3.3)", "[exprtyping][tsr]")
+{
+    // blitz2 gives a literal with a point its FFP value as num/den and marks
+    // inexact when the written value is not exact in 16.16: 13333.2's FFP
+    // value 13653197/1024 is, the written value is not (a Float beside the
+    // whole l/3); the same value unmarked is a Quick
+    tree t("l/3>13333.2", "l.l=1");
+    unsigned warn = 0;
+
+    REQUIRE(t.root);
+    REQUIRE(t.root->r->kind == ETN_CONST);
+    t.root->r->num = 13653197;
+    t.root->r->den = 1024;
+    CHECK(exprtyping_classify(t.root, ET_NONE, &warn) == 0);
+    CHECK(t.root->r->cls == ET_QUICK);
+    t.root->r->inexact = 1;
+    CHECK(exprtyping_classify(t.root, ET_NONE, &warn) == 0);
+    CHECK(t.root->r->cls == ET_FLOAT);
+    CHECK(mine_cmp(t.root, ET_NONE) == "div L>L k>L p L;gt L>F k>F c W; =t");
 }
 
 TEST_CASE("exprtyping: the pass ends on every cell of the matrix under the classes", "[exprtyping][tsr]")
