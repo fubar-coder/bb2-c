@@ -1630,6 +1630,21 @@ static void test_observe_warnings(void)
         free(vol);
     }
     corpus_free(&p);
+    /* AmiBlitz3's command line: the rc is kept, its warnings are not read */
+    put("ow/cl/out/blitz2.out", "CORPUS:src/w.ab3:3: warning: x [datafrac]\nrc=0\n");
+    CHECK(corpus_parse("cell=on\ncli=amiblitz3\nwork=/w\nreport=/w/r.txt\nted=/t\nlauncher=/l\n"
+                       "config=c0|ref|/b|/d|/a\nsource=/s/w.ab3\n", &p, err, sizeof err) == 0);
+    {
+        char *vol = str_printf("%s/ow/cl", work);
+        struct cr_cellrun c = { vol, "done", &p, 0, 0 };
+
+        CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
+        CHECK(ob.o.has_compile_rc && ob.o.compile_rc == 0);
+        CHECK(!ob.o.warnings && !ob.o.warnings_error);
+        cr_obs_free(&ob);
+        free(vol);
+    }
+    corpus_free(&p);
     unload(&t);
     tp_free(&src);
 }
