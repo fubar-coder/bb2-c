@@ -1203,3 +1203,49 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   a fraction Case is not normalised", "Whole and Float Selects stay as
   today") keeps. The conflict is reported (CLAUDE.md rule 2); 4.6 stays
   unticked until it is decided.
+
+## Findings of task 4.5 (no destination: a Quick, a Long or a Float)
+
+- **Where the rule sits.** The typing pass gives a 48.16 value without a
+  wanted type `ETC_FIT` (unchanged); where the type got is pushed (the
+  type word of Print, NPrint, Str$ and every library parameter of unknown
+  type: push flag 1) `p5exit` now writes `p5fit`: the Quick when the
+  high 32 bits are the sign of the low ones (q48sat's test), else the Long
+  (`p5floor48`) when the fraction word is 0 and bits 47-63 are one sign
+  (`move.w`/`ext.l`/`cmp.l` of the high part), else the Float
+  (`p5q48tof`); the type word 4, 3 or 5 in D(r+1). The pass asks for the
+  FFP base (`tokuse(getffpbase)`) for every such place, as `ETC_TOFLOAT`
+  does. A whole value keeps its own type and type word (the classes give
+  no `ETC_FIT` for it). The Float prints as the library prints a Float
+  (`NPrint q*m*4` with q=1.5, m=$40000000: 6.44245E+9).
+- **Places without a type word stay as before.** Where no type word is
+  pushed and no condition is compiled (push flag 0 or -1) the value is
+  still taken as a Quick (its low 32 bits); in a condition `ETC_FIT`
+  keeps the Quick-or-whole-part code (comparisons: task 4.6).
+- **Open: the argument of an intrinsic (push flag 2).** Int and Frac of
+  a Quick argument are inline code (spec `compiler/intrinsics`); their
+  argument is a parameter of unknown type, so by P1 it would take the
+  three forms, but the inline code works on a Quick in d0. Passing the
+  Float form there means the library call (the intrinsic tests count the
+  JSRs: `Frac(q1+qa(1))`, `Int` of an expression 1-3 calls more, the
+  spec's requirement broken), so the argument of an intrinsic keeps the
+  low 32 bits of the 48.16 value as before (`Int(q+l)` with q=1.5,
+  l=100000: -31070), also where the entry then declines and the library
+  is called (Frac outside an assignment to a Quick: the Quick type word
+  with those bits). Resolving it needs inline 48.16 forms of Int and
+  Frac (the pair towards zero, the fraction of the magnitude) or a
+  decision; returned to the coordinator (report of task 4.5).
+- **Tests.** expr-tsr-print passes (its three forms, Str$, and a new case
+  with a negative fraction beyond the Quick range, a whole value beyond
+  the Long range and a Quick in range); expr-tsr-order's Word sums pass;
+  compiler-operand-order-print 09/10 rewritten to 40000.5 (P3; before
+  40000). The site example type-system-5 prints 100001.5: its expect
+  file changed; the page text (`q+l`: "port: 100001", "NPrint gets their
+  whole parts") is the site's, not changed here.
+- **Changed results.** Every executable that prints or passes a 48.16
+  value to a parameter of unknown type (the FIT code grows by the Float
+  branch, and the FFP base is got): 10 of the CD's sources in both modes,
+  the corpus t01_int, t05_proc, t06_flow (outputs as before; in ted_ab
+  the same three), four site examples, the matrix's print cells and the
+  tests' programs (AB3 mode as well: the print cells of tests/ab3); the
+  list in `prev-intended/4.5.txt`. No library file changes.

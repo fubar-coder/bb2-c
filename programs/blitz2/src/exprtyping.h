@@ -113,8 +113,10 @@ enum {
                                    shift or NOT): that value */
     ETC_FLOOR,                  /* the whole part, rounded down, as a Long */
     ETC_TRUNC,                  /* a / at the top under a wanted Byte, Word or Long: towards zero, as a Long */
-    ETC_FIT,                    /* no wanted type, 48.16: a Quick when the value fits one, else
-                                   its whole part rounded down as a Long (decided at run time) */
+    ETC_FIT,                    /* no wanted type, 48.16, decided at run time: a Quick when the
+                                   value fits one, else a Long when it is whole and fits one,
+                                   else a Float (blitz2: where the type got is pushed; in a
+                                   condition its whole part rounded down as a Long) */
     ETC_SAT,                    /* a wanted Quick, 48.16 (the classes, task 4.2 of
                                    type-system-rework): the Quick rounded down and saturated,
                                    $7FFFFFFF above and $80000000 below the Quick range */

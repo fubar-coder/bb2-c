@@ -18,3 +18,9 @@ output = "== \"4.5\n150000\n100001.5\n\""
 
 [deviations."compiler=orig195,case=print_the_three_forms"]
 output = "== \"4.5\n18928\n-31070.5\n\""
+
+[asserts."case=print_the_other_forms"]
+output = "== \"-100001.5\n6.44245E+9\n6\n\""
+
+[deviations."compiler=orig195,case=print_the_other_forms"]
+output = "== \"31070.5\n0\n6\n\""
