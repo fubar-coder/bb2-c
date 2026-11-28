@@ -1226,6 +1226,351 @@ TEST_CASE("exprtyping: a constant with a point is judged on its written value (t
     CHECK(mine_cmp(t.root, ET_NONE) == "div L>L k>L p L;gt L>F k>F c W; =t");
 }
 
+// ------------------------- the fold by the classes (TSR, task 3.4)
+
+namespace {
+
+// the exact decimal text of num/den (den > 0): exact for a denominator of
+// twos and fives (every 48.16 value), else 26 digits in all (the model's
+// reading of a value text)
+std::string decimal(int64_t num, int64_t den)
+{
+    std::string s = num < 0 ? "-" : "";
+    unsigned __int128 n = num < 0 ? (unsigned __int128)0 - (unsigned __int128)num : (unsigned __int128)num;
+    unsigned __int128 d = (unsigned __int128)den;
+    unsigned __int128 w = n / d;
+    std::string whole;
+
+    n %= d;
+    do {
+        whole.insert(whole.begin(), (char)('0' + (int)(w % 10)));
+        w /= 10;
+    } while (w);
+    s += whole;
+    if (n) {
+        s += '.';
+        for (int i = 0; i < 26 - (int)whole.size() && n; i++) {
+            n *= 10;
+            s += (char)('0' + (int)(n / d));
+            n %= d;
+        }
+    }
+    return s;
+}
+
+char cls_letter(unsigned cls)
+{
+    return "?bwlqf"[cls <= ET_FLOAT ? cls : 0];
+}
+
+// one operand of the constant form: its text in the constant form (a
+// negative value a minus sign before the literal, in brackets) and its
+// variable's name
+struct fold_operand {
+    std::string value;          // the value's text, a decimal number
+    std::string name;
+};
+
+bool fold_numeric(const std::string &v)
+{
+    size_t i = v[0] == '-' ? 1 : 0;
+
+    if (i >= v.size())
+        return false;
+    for (; i < v.size(); i++)
+        if (!((v[i] >= '0' && v[i] <= '9') || v[i] == '.'))
+            return false;
+    return true;
+}
+
+std::string fold_const(const fold_operand &o)
+{
+    return o.value[0] == '-' ? "(-" + o.value.substr(1) + ")" : o.value;
+}
+
+std::string fold_var(const fold_operand &o)
+{
+    return o.value[0] == '-' ? "(-" + o.name + ")" : o.name;
+}
+
+// the literal of an operand of the constant form's tree (below its minus sign)
+const exprtyping_node *fold_leaf(const exprtyping_node *n)
+{
+    while (n->kind == ETN_NEG)
+        n = n->l;
+    return n;
+}
+
+// a constant with a point in the subtree: such a subtree keeps rule P+'s
+// fold until task 3.3 switches the reading of those constants to the
+// classes (exprtyping_foldcls)
+bool fold_point(const exprtyping_node *n)
+{
+    if (n->kind == ETN_CONST)
+        return n->point;
+    if (n->kind == ETN_BIN)
+        return fold_point(n->l) || fold_point(n->r);
+    return (n->kind == ETN_NEG || n->kind == ETN_NOT) && fold_point(n->l);
+}
+
+struct fold_count {
+    size_t compared = 0, skipped = 0;
+};
+
+// a literal with a point as blitz2 holds it: its FFP value (24 bits of
+// mantissa, rounded to nearest; p5elemdone's num/den is the FFP value)
+void fold_ffp(exprtyping_node *n)
+{
+    if (n->kind == ETN_BIN) {
+        fold_ffp(n->l);
+        fold_ffp(n->r);
+        return;
+    }
+    if (n->kind == ETN_NEG || n->kind == ETN_NOT) {
+        fold_ffp(n->l);
+        return;
+    }
+    if (n->kind != ETN_CONST || !n->point || !n->num)
+        return;
+    __int128 num = n->num, den = n->den;
+    int k = 0;              // the value is m / 2^k
+
+    while (num * 2 < den * ((__int128)1 << 24)) {   // below 2^23 * 2^-k: one bit more
+        num *= 2;
+        k++;
+    }
+    while (num >= den * ((__int128)1 << 24)) {
+        den *= 2;
+        k--;
+    }
+    __int128 m = (num * 2 + den) / (den * 2);      // rounded, half up
+    if (m == (__int128)1 << 24) {
+        m >>= 1;
+        k--;
+    }
+    while (k > 0 && !(m & 1)) {
+        m >>= 1;
+        k--;
+    }
+    n->num = (int64_t)(k < 0 ? m << -k : m);
+    n->den = k > 0 ? (int64_t)1 << k : 1;
+}
+
+// the constant form "L OP R" (or "-L") of the operands under ctx folded by
+// the classes (exprtyping_constvalue after exprtyping_classify), the value
+// taken as the model takes a variable of the root's class that holds it,
+// against the model's value of the variable form (each constant a
+// variable of its class: a whole constant of its smallest type, a constant
+// with a point a Quick or a Float as the classes read it): "" or the
+// difference
+std::string fold_compare(const char *op, const fold_operand *l, const fold_operand *r, enum em_ctx ctx,
+                         fold_count &n)
+{
+    unsigned want = want_of(ctx), warn;
+    std::string ctext = r ? fold_const(*l) + " " + op + " " + fold_const(*r) : "-" + fold_const(*l);
+    tree t(ctext, "");
+    int64_t num, den;
+
+    if (t.root)
+        fold_ffp(t.root);
+    if (!t.root || exprtyping_classify(t.root, want, &warn) || !exprtyping_isconst(t.root)
+        || fold_point(t.root) || exprtyping_constvalue(t.root, &num, &den)) {
+        n.skipped++;
+        return "";
+    }
+    // a shift is not folded by the classes yet (exprtyping_foldcls); a
+    // Float keeps the build's FFP fold (the code run, so its value is the
+    // variable form's; the classes' exact value is not rounded to FFP
+    // after each operation)
+    if ((t.root->kind == ETN_BIN && t.root->op >= ETO_LSL && t.root->op <= ETO_ASR)
+        || t.root->cls == ET_FLOAT) {
+        n.skipped++;
+        return "";
+    }
+    // the variable form: each literal a variable of its class holding the
+    // value the class reads (a Quick the FFP value cut down, P1)
+    auto readv = [](const exprtyping_node *k) {
+        if (k->cls == ET_QUICK)
+            return decimal((int64_t)((__int128)k->num * 65536 / k->den), 65536);
+        return decimal(k->num, k->den);
+    };
+    const exprtyping_node *lk = fold_leaf(t.root->l);
+    std::string vtext = r ? fold_var(*l) + " " + op + " " + fold_var(*r) : "-" + fold_var(*l);
+    std::string vars = l->name + "." + cls_letter(lk->cls) + "=" + readv(lk);
+    if (r) {
+        const exprtyping_node *rk = fold_leaf(t.root->r);
+
+        vars += " " + r->name + "." + cls_letter(rk->cls) + "=" + readv(rk);
+    }
+    // the folded value in a variable of the root's class
+    std::string ftext = "z", fvars;
+    unsigned cls = t.root->cls;
+
+    if (cls >= ET_BYTE && cls <= ET_LONG) {
+        fvars = std::string("z.") + cls_letter(cls) + "=" + decimal(num, den);
+        if (t.root->exc & ETX_SHIFTWRAP)
+            ftext = "z LSL 0";      // J: the left shift at the top converts wrapped
+    } else if (cls == ET_QUICK) {
+        __int128 q = (__int128)num * 65536 / den;
+
+        if ((__int128)num * 65536 % den) {
+            n.skipped++;
+            return "";
+        }
+        if (q >= INT32_MIN && q <= INT32_MAX)
+            fvars = "z.q=" + decimal(num, den);
+        else if (q >= 2 * (__int128)INT32_MIN && q <= 2 * (__int128)INT32_MAX) {
+            // beyond 32 bits: the sum of two Quicks, in 48.16
+            int64_t a = (int64_t)(q / 2), b = (int64_t)(q - a);
+
+            ftext = "z+y";
+            fvars = "z.q=" + decimal(a, 65536) + " y.q=" + decimal(b, 65536);
+        } else {
+            n.skipped++;
+            return "";
+        }
+    } else
+        fvars = "z.f=" + decimal(num, den);
+    struct em_expr *vx = nullptr, *fx = nullptr;
+    char *err = nullptr;
+    em_exprval vv, fv;
+
+    if (em_expr_parse(vtext.c_str(), vars.c_str(), &vx, &err) || em_expr_parse(ftext.c_str(), fvars.c_str(), &fx, &err)) {
+        std::string e = ctext + ": not parsed (" + (err ? err : "") + ") [" + vars + "] [" + fvars + "]";
+
+        std::free(err);
+        em_expr_free(vx);
+        return e;
+    }
+    em_expr_eval(vx, ctx, TSR, &vv);
+    em_expr_eval(fx, ctx, TSR, &fv);
+    em_expr_free(vx);
+    em_expr_free(fx);
+    if (vv.v.text[0] == '!' || vv.v.text[0] == '?') {
+        n.skipped++;
+        return "";
+    }
+    n.compared++;
+    if (!std::strcmp(vv.v.text, fv.v.text))
+        return "";
+    return ctext + " " + em_ctx_name(ctx) + ": folded " + decimal(num, den) + " (" + cls_letter(cls) + ") gives "
+           + fv.v.text + ", the variable form " + vtext + " (" + vars + ") " + vv.v.text;
+}
+
+const enum em_ctx FOLD_CONTEXTS[] = { EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF, EM_PL, EM_PW, EM_PQ, EM_PF, EM_IF, EM_PRINT };
+
+} // namespace
+
+TEST_CASE("exprtyping: every cell's constant form folds to its variable form (TSR, task 3.4)", "[exprtyping][tsr]")
+{
+    // every cell of the matrix with each operand (a variable or a
+    // constant) written as a constant of its set's value; a Float result
+    // is compared as the model takes a Float variable of the exact value
+    // (the fold keeps the FFP fold of before: exact, rounded where the
+    // code takes it)
+    std::string text = readfile(EXPRMATRIX_TXT);
+    em_matrix m{};
+    char *errors = nullptr;
+    fold_count n;
+    std::vector<std::string> d;
+
+    REQUIRE(em_parse(text.data(), text.size(), EXPRMATRIX_TXT, &m, &errors) == 0);
+    for (size_t i = 0; i < m.ncells; i++) {
+        const em_cell &c = m.cells[i];
+        const em_set &s = m.sets[c.set];
+        bool count = c.op == EM_POW || (c.op >= EM_LSL && c.op <= EM_ASR);
+
+        if (c.ctx == EM_I1 || c.ctx == EM_I2 || c.op == EM_NOT || c.op == EM_POW || c.left == EM_S || c.right == EM_S
+            || !s.value[c.left] || (c.right >= 0 && !(count ? s.count[c.right] : s.value[c.right]))) {
+            n.skipped++;
+            continue;
+        }
+        fold_operand l{ s.value[c.left], "v" }, r{ c.right >= 0 ? (count ? s.count[c.right] : s.value[c.right]) : "",
+                                                    "u" };
+        if (!fold_numeric(l.value) || (c.right >= 0 && !fold_numeric(r.value))) {
+            n.skipped++;
+            continue;
+        }
+        std::string e = fold_compare(em_op_text(c.op), &l, c.right >= 0 ? &r : nullptr, c.ctx, n);
+        if (!e.empty())
+            d.push_back(std::string(c.key) + " " + e);
+    }
+    for (size_t i = 0; i < d.size() && i < 25; i++)
+        FAIL_CHECK(d[i]);
+    CHECK(d.empty());
+    CHECK(n.compared > 5000);
+    em_free(&m);
+}
+
+TEST_CASE("exprtyping: constants of every class fold to their variable form (TSR, task 3.4)", "[exprtyping][tsr]")
+{
+    // every binary operator of the matrix on pairs of constants of every
+    // class (whole constants of each width, with a sign, fractions exact
+    // in 16.16 and not, beyond the Quick range) in every context; a pair
+    // with a constant with a point is left out until task 3.3 (fold_point)
+    static const char *const ops[] = { "+", "-", "*", "/", "MOD", "AND", "OR", "EOR", "LSL", "LSR", "ASL", "ASR",
+                                       "=", "<>", "<", "<=", ">", ">=" };
+    static const char *const k[] = { "3", "-3", "7", "-8", "1", "40", "127", "-128", "200", "1000", "-1000", "32767",
+                                     "-32768", "40000", "100000", "-100000", "2147483647", "1.25", "-1.25", "0.1",
+                                     "-0.1", "1.3", "5.25", "-5.25", "0.5", "30000.3", "40000.5", "0" };
+    fold_count n;
+    std::vector<std::string> d;
+
+    for (const char *o : ops)
+        for (const char *a : k)
+            for (const char *b : k)
+                for (enum em_ctx ctx : FOLD_CONTEXTS) {
+                    fold_operand l{ a, "v" }, r{ b, "u" };
+                    std::string e = fold_compare(o, &l, &r, ctx, n);
+
+                    if (!e.empty())
+                        d.push_back(e);
+                }
+    for (const char *a : k)
+        for (enum em_ctx ctx : FOLD_CONTEXTS) {
+            fold_operand l{ a, "v" };
+            std::string e = fold_compare("-", &l, nullptr, ctx, n);
+
+            if (!e.empty())
+                d.push_back(e);
+        }
+    for (size_t i = 0; i < d.size() && i < 25; i++)
+        FAIL_CHECK(d[i]);
+    CHECK(d.empty());
+    CHECK(n.compared > 40000);
+}
+
+TEST_CASE("exprtyping: the issues' constant expressions fold to their variable form (task 3.4)", "[exprtyping][tsr]")
+{
+    // the value of the constant form (exprtyping_constvalue of the classed
+    // tree, before the conversion to the destination) for the cases of
+    // #1229 (those of #1225 and #1230 have constants with a
+    // point, folded by rule P+ until task 3.3): the value of its variable form
+    struct fcase {
+        const char *expr;
+        unsigned want;
+        int64_t num, den;
+    };
+    static const fcase cases[] = {
+        { "(7/-3) MOD 3", ET_LONG, 1, 1 },          // #1229: the whole quotient -2
+        { "100 MOD (7/3)", ET_LONG, 0, 1 },         // #1229
+        { "(7/-3) MOD 3", ET_QUICK, 1, 1 },         // #1229: the exception does not reach through Mod
+        { "20000+20000", ET_NONE, 40000, 1 },       // a Word sum a Long
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.expr, "");
+        unsigned warn;
+        int64_t num, den;
+
+        REQUIRE(t.root);
+        REQUIRE(exprtyping_classify(t.root, c.want, &warn) == 0);
+        REQUIRE(exprtyping_constvalue(t.root, &num, &den) == 0);
+        if (num != c.num || den != c.den)
+            FAIL_CHECK(std::string(c.expr) + ": " + std::to_string(num) + "/" + std::to_string(den));
+    }
+}
+
 TEST_CASE("exprtyping: the pass ends on every cell of the matrix under the classes", "[exprtyping][tsr]")
 {
     std::string text = readfile(EXPRMATRIX_TXT);

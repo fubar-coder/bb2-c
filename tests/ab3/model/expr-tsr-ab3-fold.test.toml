@@ -1,0 +1,5 @@
+# expr-tsr-ab3-fold.test.bas: the fold of constant expressions in AB3 mode
+# (type-system-rework task 3.4); AmiBlitz3 v3.14.0 computes by the
+# original's rules: its values, as measured with its compiler, are the
+# deviations of its cells, each table with the row of docs/ab3/variant.md
+# that records the difference

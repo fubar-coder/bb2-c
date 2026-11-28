@@ -15,6 +15,7 @@
 #include "blitz2.h"
 #include "exprtype.h"
 #include "exprtree.h"
+#include "exprarith.h"
 #include "exprfold.h"
 #include "exprtyping.h"
 #include <proto/exec.h>
@@ -5895,6 +5896,93 @@ static BOOL p5fits(int64_t v, UWORD t)
     }
 }
 
+static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc);
+
+/* the register the build's code leaves for the constant subtree p, in
+   its type p->tt: the fold in C of each of its operations (exprfold, as
+   constfold folds them, on the decisions of the build, p5todaybin).
+   FALSE: not known here (a Float, a value converted between two of its
+   nodes, a product of lmullib beyond the Long range, a fold exprfold does
+   not do) */
+static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
+{
+    const struct exprnode *x = p->x;
+    struct p5node *L, *R;
+    struct exprfold_reg rr;
+    struct exprtype_bin d;
+    ULONG enc;
+    int64_t a, b;
+
+    memset(r, 0, sizeof *r);
+    if (p->tt < T_BYTE || p->tt > T_QUICK)
+        return FALSE;
+    switch (p->t.kind) {
+    case ETN_CONST:
+        if (!p5encode(p, p->tt, FALSE, &enc))
+            return FALSE;
+        if (p->tt < T_LONG)
+            exprfold_setw(r, (UWORD)enc);
+        else
+            exprfold_setl(r, enc);
+        return TRUE;
+    case ETN_NEG:
+        L = P5(p->t.l);
+        if ((x->flags & EXF_ABSORBED) || L->tt != p->tt || !p5buildval(L, r))
+            return FALSE;
+        return exprfold_neg(r, p->tt, x->op) != 0;
+    case ETN_BIN: break;
+    default: return FALSE;
+    }
+    L = P5(p->t.l);
+    R = P5(p->t.r);
+    if (L->tt != p5norm(x->tbefore) || R->tt != p5norm(x->vtype) || !p5buildval(L, r) || !p5buildval(R, &rr))
+        return FALSE;
+    d = p5todaybin(x);
+    if (exprfold_libdep(x->op, &d)) {
+        /* lmullib's product depends on the library beyond the Long range
+           (a Quick's beyond the Quick range): known only within it */
+        struct exprfold_reg l2 = *r, r2 = rr;
+
+        if (!exprfold_prepare(x->op, &d, &l2, &r2) || l2.known != EXF_ALL || r2.known != EXF_ALL)
+            return FALSE;
+        a = (int64_t)(int32_t)l2.v * (int32_t)r2.v;
+        b = d.handler == T_QUICK ? (int64_t)INT32_MAX * 65536 : INT32_MAX;
+        if (a > b || a < -b)
+            return FALSE;
+    }
+    if (x->op == ETO_MOD && d.path == ETP_PLAIN && d.handler == T_LONG) {
+        /* a Long Mod is not folded (domodl, nocando): the value its code
+           computes at run time, domodlong's floor Mod */
+        struct exprfold_reg l2 = *r, r2 = rr;
+        unsigned f = 0;
+
+        if (!exprfold_prepare(x->op, &d, &l2, &r2) || l2.known != EXF_ALL || r2.known != EXF_ALL || !r2.v)
+            return FALSE;
+        exprfold_setl(r, (ULONG)exprarith_whole(ETO_MOD, ET_LONG, (LONG)l2.v, (LONG)r2.v, &f));
+        return p5norm(d.result) == p->tt;
+    }
+    return exprfold_binop(x->op, &d, x->tbefore, r, &rr) && p5norm(d.result) == p->tt;
+}
+
+/* the build's code of the constant subtree p, of type las, gives the bits
+   the pass writes for its value (p5encode): the fold compared by its
+   value, not only by its type (type-system-rework task 3.4, #1236).  A
+   subtree of Float class keeps the build's FFP fold (as before); a lone
+   literal is its reading, not a fold (compared by the caller) */
+static BOOL p5constsame(struct p5node *p, UWORD las)
+{
+    struct exprfold_reg r;
+    ULONG enc, b;
+
+    if (p->tt != las)
+        return FALSE;
+    if (p->t.cls == T_FLOAT)
+        return TRUE;
+    if (!p5buildval(p, &r) || !p5encode(p, las, FALSE, &enc) || !exprfold_value(&r, las, &b))
+        return FALSE;
+    return las < T_LONG ? (UWORD)enc == (UWORD)b : enc == b;
+}
+
 /* the folded constant p taken in las gives the value the build's code
    gives */
 static BOOL p5consteq(const struct p5node *p, UWORD las)
@@ -5902,6 +5990,8 @@ static BOOL p5consteq(const struct p5node *p, UWORD las)
     const struct exprtyping_node *k;
     int negs;
 
+    if (p->tt == las && exprtyping_foldcls(&p->t) && !p5literal(&p->t, &negs))
+        return p5constsame((struct p5node *)p, las);
     if (p->tt == las)
         return TRUE;
     k = p5literal(&p->t, &negs);
@@ -6199,12 +6289,20 @@ static struct p5q p5qop(struct p5q a, struct p5q b, unsigned op)
 /* the value of the constant subtree n as the pass folds it: + - * / exact,
    Mod the floor Mod (#1197: the divisor added to a remainder that is not
    0 and of the other sign), the bit operators and shifts on the whole parts (rounded
-   down), a comparison -1 or 0 */
+   down), a comparison -1 or 0.  A classed tree (exprtyping_classify) is
+   folded by its classes, as its variable form computes it
+   (exprtyping_constvalue; type-system-rework task 3.4) */
 static struct p5q p5qval(const struct exprtyping_node *n)
 {
     struct p5q a, b, t;
     int64_t x, y;
 
+    if (exprtyping_foldcls(n)) {
+        int64_t num, den;
+        BOOL big = exprtyping_constvalue(n, &num, &den) != 0;
+
+        return p5qmake(num, den, !big);
+    }
     if (n->kind == ETN_CONST)
         return p5qmake(n->num, n->den, TRUE);
     if (n->kind == ETN_NEG)
@@ -6281,6 +6379,29 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
     if (bit)
         v = p5qint(p5qfloor(v));
     x = p5qfloor(v);
+    if (exprtyping_foldcls(&p->t) && !bit && !p5literal(&p->t, &negs) && E >= T_BYTE && E <= T_QUICK) {
+        /* a classed constant subtree (type-system-rework task 3.4): its
+           value converted as its class's value converts (spec delta
+           compiler/expression-types, the conversion requirements): to a
+           whole number a Float cut towards zero, else rounded down, the
+           low bits kept; to a Quick rounded down to 1/65536 and saturated
+           (the left-shift wrap J: wrapped) */
+        if (E != T_QUICK) {
+            if (p->t.cls == T_FLOAT)
+                x = v.n / v.d;
+            *enc = E == T_LONG ? (ULONG)x : (UWORD)x;
+            return TRUE;
+        }
+        if (__builtin_mul_overflow(v.n, (int64_t)65536, &m))
+            m = v.n < 0 ? INT64_MIN : INT64_MAX;
+        else
+            m = p5qfloor(p5qmake(m, v.d, TRUE));
+        if (p->t.exc & ETX_SHIFTWRAP)
+            *enc = (ULONG)m;
+        else
+            *enc = m > INT32_MAX ? 0x7fffffffUL : m < INT32_MIN ? 0x80000000UL : (ULONG)m;
+        return TRUE;
+    }
     switch (E) {
     case T_BYTE:
     case T_WORD:
@@ -7950,7 +8071,8 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
     relax = p5relaxed(&p->t);
     if (!ok && relax)
         illoperr();                 /* a value beyond the pass (an overflow) */
-    if (!relax && (p->tt == take || !ok) && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p)))) {
+    if (!relax && ((p->tt == take && p5consteq(p, take)) || !ok)
+        && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p)))) {
         /* the build's code: today's value in its type */
         p->flags |= P5F_KEEP;
         p->dt = p->tt;
