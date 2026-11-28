@@ -1,0 +1,2 @@
+# expr-fold-compare-point.test.bas: a defect of the port (bug-port #1230), not the original's
+fixed = 1230

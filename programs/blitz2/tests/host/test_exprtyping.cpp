@@ -1534,7 +1534,7 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
 {
     // the value of the constant form (exprtyping_constvalue of the classed
     // tree, before the conversion to the destination) for the cases of
-    // #1225, #1229, #1233 and #1236: the value of its variable form
+    // #1225, #1229, #1230, #1233 and #1236: the value of its variable form
     struct fcase {
         const char *expr;
         unsigned want;
@@ -1545,6 +1545,8 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
         { "(7/-3) MOD 3", ET_LONG, 1, 1 },          // #1229: the whole quotient -2
         { "100 MOD (7/3)", ET_LONG, 0, 1 },         // #1229
         { "(7/-3) MOD 3", ET_QUICK, 1, 1 },         // #1229: the exception does not reach through Mod
+        { "(0.1=0.1)", ET_QUICK, -1, 1 },           // #1230: both a Float
+        { "(1.3<1.3)", ET_QUICK, 0, 1 },            // #1230
         { "(-8 ASR 40)", ET_NONE, -1, 1 },          // #1233: the count modulo 64, ASR of a negative -1
         { "(-8 LSR 1)", ET_NONE, 32764, 1 },        // #1233: -8 a Word, LSR in its width
         { "(-8 LSR 40)", ET_NONE, 0, 1 },           // #1233
