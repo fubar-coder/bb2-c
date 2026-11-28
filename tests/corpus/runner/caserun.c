@@ -1846,6 +1846,7 @@ static int observe_warnings(const struct cr_cellrun *c, const struct tp_driver *
         } else {
             ob->o.has_compile_rc = 1;
             ob->o.compile_rc = rc;
+            r = 0;              /* AmiBlitz3's warnings are not read */
             if (c->p->cli == CORPUS_CLI_AB3) {
                 r = cr_warnings_cli(b, d, driver, &ob->warnings, &bad);
                 if (r == 1)
