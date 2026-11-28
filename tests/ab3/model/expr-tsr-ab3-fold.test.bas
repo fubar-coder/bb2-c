@@ -1,11 +1,12 @@
-; expr-tsr-ab3-fold (#1225, #1229, #1233, #1236; type-system-rework task
-; 3.4) - AB3 mode folds a constant expression to the value of its variable
-; form, as blitz2 does (spec compiler/expression-types, "A constant
-; expression gives the value of its variable form" and "Both compiler
-; modes follow the rework's rules"): each case checks the constant form and
-; the variable form (each constant a variable of its type) of the cases of
-; the tests/blitz2 tests expr-fold-division, expr-fold-mod-division,
-; expr-fold-shift and expr-fold-shift-quick.
+; expr-tsr-ab3-fold (#1225, #1229, #1230, #1233, #1236; type-system-rework
+; task 3.4) - AB3 mode folds a constant expression to the value of its
+; variable form, as blitz2 does (spec compiler/expression-types, "A
+; constant expression gives the value of its variable form" and "Both
+; compiler modes follow the rework's rules"): each case checks the
+; constant form and the variable form (each constant a variable of its
+; type) of the cases of the tests/blitz2 tests expr-fold-division,
+; expr-fold-mod-division, expr-fold-compare-point, expr-fold-shift and
+; expr-fold-shift-quick.
 ; AmiBlitz3's values are the declared deviations of its cells, each with
 ; the row of docs/ab3/variant.md that records the difference.
 ; Correct: the values of the spec's scenarios.
@@ -34,6 +35,15 @@
   !CheckQEq{xq,0,"x2_quick_constants"}
   yq.q=b100 MOD (b7/b3)
   !CheckQEq{yq,0,"y2_quick_variables"}
+!EndTestCase
+
+; a comparison of two equal fraction constants under a Quick (#1230)
+!TestCase{ab3_fold_compare_point}
+  f1.f=0.1 : f2.f=0.1
+  xq.q=(0.1=0.1)
+  !CheckQEq{xq,-1,"x_constants"}
+  yq.q=(f1=f2)
+  !CheckQEq{yq,-1,"y_variables"}
 !EndTestCase
 
 ; a constant shift as the 68000 shifts (#1233)
