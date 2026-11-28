@@ -11,8 +11,11 @@ original bug), `tests/README.md` (tests and presets). Open items:
 `TODO.md` (`- [ ] **Title** …` open, `- [x] **Title** done (date): …`;
 no strikethrough). The user's decisions:
 `~/.local/share/bb2-c-work/decisions/` (a local git repository; layout in
-its `README.md`; working data (reports, logs, spikes, drafts) never goes
-into it): `decisions.md` (D-NNN); the decision process (D-011):
+its `README.md`): `decisions.md` (D-NNN); what the handoff needs is
+committed in a repository (D-028): working data of an OpenSpec change
+(reports, analyses, PREV_INTENDED lists) in `openspec/changes/NAME/`, of
+work without a change in `decisions/tasks/`; only disposable data stays
+local; the decision process (D-011):
 `process.md` and `catalog.md` there, read whole when a question is open.
 Read the files of the user's answers (`decisions.md`, `areas/`, `tasks/`,
 `rounds/`, `archive/`) by entry: grep the headings (`grep -rn '^## '`) or,

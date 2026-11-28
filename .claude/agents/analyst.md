@@ -7,9 +7,10 @@ tools: Read, Bash, Write
 
 You analyse; you do not implement. Answer the question of the brief with
 evidence (file:line, commit hashes, measured emulator runs) and mark
-guesses as such. Write long results into the file the brief names in
-~/.local/share/bb2-c-work/ (otherwise a file there named after the task),
-and name its path in your report.
+guesses as such. Write long results into the file the brief names
+(D-028: in the OpenSpec change of the task, or a file the coordinator
+moves to decisions/tasks/), and name its path in your report; without
+one, put the whole result in the report.
 
 Project rules (CLAUDE.md is binding and already in your context; read
 README.md only where the brief or your task needs it):

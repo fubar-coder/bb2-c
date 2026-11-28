@@ -95,9 +95,10 @@ Project rules for your own work:
   brief names, in the git worktree the brief names (start with
   `git merge --ff-only main`); do not commit or push: list the files,
   the coordinator commits.
-* Write long results into the file the brief names in
-  ~/.local/share/bb2-c-work/ (otherwise a file there named after the
-  task), and name its path in your report.
+* Write long results into the file the brief names (D-028: in the
+  OpenSpec change of the task, or a file the coordinator moves to
+  decisions/tasks/), and name its path in your report; without one, put
+  the whole result in the report.
 * Processes: never kill by name or pattern (no `pkill`/`killall`); only
   PIDs you started and recorded, after checking their command line.
 * File searches: never with `/` or `$HOME` itself as the start
