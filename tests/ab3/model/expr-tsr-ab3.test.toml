@@ -1,4 +1,99 @@
 # expr-tsr-ab3.test.bas: the rules of the operand-only type system in AB3
-# mode (#1235); the cell of AmiBlitz3 is left out until its differences are
-# rows of docs/ab3/variant.md (task 4.8)
-exclude = ["compiler=amiblitz3"]
+# mode (#1235, type-system-rework task 4.8); AmiBlitz3 v3.14.0 computes by
+# the original's rules: its values, as measured with its compiler, are the
+# deviations of its cells, each table with the row of docs/ab3/variant.md
+# that records the difference
+
+# the destination's type computes the operation (rows tsr_destination)
+[deviations."compiler=amiblitz3,case=ab3_scenarios"]
+variant = "tsr_destination"
+"check.ab3_scenarios.x_compare" = "== fail"
+"check.ab3_scenarios.x_compare.actual" = "== $00000000"
+"check.ab3_scenarios.r_shift" = "== fail"
+"check.ab3_scenarios.r_shift.actual" = "== 4"
+
+[deviations."compiler=amiblitz3,case=ab3_chain_orders"]
+variant = "tsr_destination"
+"check.ab3_chain_orders.and_long_first" = "== fail"
+"check.ab3_chain_orders.and_long_first.actual" = "== 12"
+"check.ab3_chain_orders.and_long_last" = "== fail"
+"check.ab3_chain_orders.and_long_last.actual" = "== 12"
+
+[deviations."compiler=amiblitz3,case=ab3_destination"]
+variant = "tsr_destination"
+"check.ab3_destination.base_plus_scaled_quick" = "== fail"
+"check.ab3_destination.base_plus_scaled_quick.actual" = "== 2097156"
+"check.ab3_destination.words_and_a_quick_under_a_word" = "== fail"
+"check.ab3_destination.words_and_a_quick_under_a_word.actual" = "== 9"
+"check.ab3_destination.long_and_quicks" = "== fail"
+"check.ab3_destination.long_and_quicks.actual" = "== 13"
+"check.ab3_destination.not_of_a_chain" = "== fail"
+"check.ab3_destination.not_of_a_chain.actual" = "== -13"
+"check.ab3_destination.quick_and_float" = "== fail"
+"check.ab3_destination.quick_and_float.actual" = "== 1"
+"check.ab3_destination.quick_quotient" = "== fail"
+"check.ab3_destination.quick_quotient.actual" = "== 6"
+
+# Quick operations in 16.16, the conversion to a Quick wraps (row
+# tsr_quick48)
+[deviations."compiler=amiblitz3,case=ab3_rules"]
+variant = "tsr_quick48"
+"check.ab3_rules.product_in_48_16" = "== fail"
+"check.ab3_rules.product_in_48_16.actual" = "== $17E40000"
+
+[deviations."compiler=amiblitz3,case=ab3_quick48"]
+variant = "tsr_quick48"
+"check.ab3_quick48.whole_sum_saturated" = "== fail"
+"check.ab3_quick48.whole_sum_saturated.actual" = "== $86A30000"
+"check.ab3_quick48.product_saturated" = "== fail"
+"check.ab3_quick48.product_saturated.actual" = "== $9C400000"
+"check.ab3_quick48.long_saturated" = "== fail"
+"check.ab3_quick48.long_saturated.actual" = "== $86A00000"
+"check.ab3_quick48.unary_minus_saturated" = "== fail"
+"check.ab3_quick48.unary_minus_saturated.actual" = "== $80000000"
+"check.ab3_quick48.int_beyond_the_quick_range" = "== fail"
+"check.ab3_quick48.int_beyond_the_quick_range.actual" = "== -31070"
+"check.ab3_quick48.int_below_the_quick_range" = "== fail"
+"check.ab3_quick48.int_below_the_quick_range.actual" = "== 31070"
+"check.ab3_quick48.str_beyond_the_quick_range" = "== fail"
+"check.ab3_quick48.str_beyond_the_quick_range.actual" = "== \"-31070.5\""
+
+# a Word's LSR as a Long's (row tsr_shift_width)
+[deviations."compiler=amiblitz3,case=ab3_shift_width"]
+variant = "tsr_shift_width"
+"check.ab3_shift_width.word_lsr" = "== fail"
+"check.ab3_shift_width.word_lsr.actual" = "== -1"
+
+# a comparison of a 16.16 sum that wraps (row tsr_compare)
+[deviations."compiler=amiblitz3,case=ab3_compare"]
+variant = "tsr_compare"
+"check.ab3_compare.if_sum_beyond_the_range" = "== fail"
+"check.ab3_compare.if_sum_beyond_the_range.actual" = "== 0"
+"check.ab3_compare.value_sum_beyond_the_range" = "== fail"
+"check.ab3_compare.value_sum_beyond_the_range.actual" = "== 0"
+"check.ab3_compare.while_sum_beyond_the_range" = "== fail"
+"check.ab3_compare.while_sum_beyond_the_range.actual" = "== 0"
+
+# Not on the 16.16 bits, the fraction included (row of #1209)
+[deviations."compiler=amiblitz3,case=ab3_not"]
+variant = "compiler-quick-bit-operators"
+"check.ab3_not.not_of_a_quick" = "== fail"
+"check.ab3_not.not_of_a_quick.actual" = "== $0000FFFF"
+
+# Mod of a Quick without its fraction (row tsr_mod)
+[deviations."compiler=amiblitz3,case=ab3_mod"]
+variant = "tsr_mod"
+"check.ab3_mod.mod_of_a_fraction" = "== fail"
+"check.ab3_mod.mod_of_a_fraction.actual" = "== $00010000"
+
+# each Case converted to the Select's type (row tsr_select)
+[deviations."compiler=amiblitz3,case=ab3_select"]
+variant = "tsr_select"
+"check.ab3_select.word_point" = "== fail"
+"check.ab3_select.word_point.actual" = "== 1"
+"check.ab3_select.word_float" = "== fail"
+"check.ab3_select.word_float.actual" = "== 1"
+"check.ab3_select.word_long" = "== fail"
+"check.ab3_select.word_long.actual" = "== 1"
+"check.ab3_select.byte_255" = "== fail"
+"check.ab3_select.byte_255.actual" = "== 1"
