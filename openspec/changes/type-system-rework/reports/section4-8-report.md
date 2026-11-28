@@ -163,7 +163,11 @@ Every Case of the cases `fraction`, `wider` and `quotient` matches (r=1),
 as blitz2 1.95: AmiBlitz3 converts each Case to the Select's type. The
 case `equal` agrees.
 
-## Open question: the whole `Mod` in AB3 mode
+## Decided: the whole `Mod` in AB3 mode
+
+Decided 2026-11-28 (user, "Ok, wie empfohlen"): option A, AB3 mode keeps
+AmiBlitz3's modlib, as for #1189.
+
 
 The spec ("Both compiler modes follow the rework's rules") and the #1197
 row of `docs/blitz2/deviations.md` ("both modes") say AB3 mode computes

@@ -1333,7 +1333,9 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   `-7 MOD -3` -4 in AB3 mode, -2 and -1 in blitz2 (the Quick and Float
   `Mod` are the port's code and floor in both modes). The spec requires
   both modes alike, and docs/blitz2/deviations.md's row of #1197 says
-  "both modes": an open question of the report (row `tsr_mod_sign`).
+  "both modes": decided 2026-11-28 (user, "Ok, wie empfohlen"): AB3 mode
+  keeps AmiBlitz3's modlib, as for #1189; the spec, the #1197 row and the
+  variant row `tsr_mod_sign` name the exception.
   (2) `^` with a negative base keeps AmiBlitz3's library 44 (#1189, the
   user's decision of 2026-11-22, the row of `^`): `r.l=v^n` 15 for
   `v=-2.5`, `n=3`. (3) AmiBlitz3's `Frac` takes a Float, so `Frac` of a

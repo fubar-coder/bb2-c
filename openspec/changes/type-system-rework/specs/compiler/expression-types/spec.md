@@ -314,7 +314,7 @@ Folding SHALL give for every operator, operand order and destination the value o
 - **THEN** both print -.5
 
 ### Requirement: Mod takes the sign of the divisor
-`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. A divisor 0 SHALL raise the division trap (requirement "A division or Mod by a run-time 0 raises the division trap").
+`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib and SHALL keep its value (as `^` keeps AmiBlitz3's library 44, #1189). A divisor 0 SHALL raise the division trap (requirement "A division or Mod by a run-time 0 raises the division trap").
 
 #### Scenario: Signs
 - **WHEN** a program evaluates `r1.l=-7 Mod 3`, `r2.l=7 Mod -3`, `r3.l=-7 Mod -3` and `r4.l=q Mod 2` with `q=-7`
