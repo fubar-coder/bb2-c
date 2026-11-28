@@ -4,13 +4,16 @@
 ; format of an operation do not depend on the order of its operands"):
 ; the whole division below a comparison stays whole (x.q=(7/2=3) is -1), a
 ; Quick left of a shift keeps its fraction (r.l=q LSL 2 is 6), a chain of
-; a Long and Quicks gives the same value in both orders; and a few of the
-; rules of the expr-tsr tests of tests/blitz2: a whole operation one step
-; wider, a 48.16 product beyond the Quick range, the exception of the
-; shift at the top under a Quick, the division exception.
-; The cell of AmiBlitz3 v3.14.0 is left out: its values for these cases
-; are not measured, the differences from it are rows of docs/ab3/variant.md
-; with the rules of the rework (task 4.8).
+; a Long and Quicks gives the same value in both orders; and one case of
+; each rule of the expr-tsr tests of tests/blitz2 where AmiBlitz3 v3.14.0
+; gives another value: the operation by its operands and not by the
+; destination, a whole operation one step wider, every Quick operation in
+; 48.16 and the conversion to a Quick saturated, a whole shift in its own
+; width, the comparisons on the full value, Not of a Quick, the floor Mod
+; with a fraction, Int and Str$ of a 48.16 value, Select/Case compared
+; exactly (#1238).
+; AmiBlitz3's values are the declared deviations of its cells, each with
+; the row of docs/ab3/variant.md that records the difference.
 ; Correct: the values of the spec's scenarios.
 !TestCase{ab3_scenarios}
   q.q=1.5
@@ -38,4 +41,113 @@
   !CheckQEq{zq,22500,"product_in_48_16"}
   uq.q=1 LSR 7
   !CheckEq{Peek.l(&uq),$00000200,"shift_at_the_top"}
+!EndTestCase
+
+; the operation takes its type from its operands, the destination only
+; converts the result (expr-tsr-order, -float, -div-whole)
+!TestCase{ab3_destination}
+  base.l=2097152 : q.q=1.5 : w.w=3 : v.w=4 : l.l=10 : p.q=2.75 : f.f=0.5
+  adr.l=base+q*4
+  !CheckEq{adr,2097158,"base_plus_scaled_quick"}
+  xw.w=w+v+q*2
+  !CheckEq{xw,10,"words_and_a_quick_under_a_word"}
+  rl.l=l+q+p
+  !CheckEq{rl,14,"long_and_quicks"}
+  r2l.l=NOT (l+q+q)
+  !CheckEq{r2l,-14,"not_of_a_chain"}
+  r3l.l=q+f
+  !CheckEq{r3l,2,"quick_and_float"}
+  s.q=7
+  r4l.l=s/2*2
+  !CheckEq{r4l,7,"quick_quotient"}
+!EndTestCase
+
+; every Quick operation in 48.16; the conversion to a Quick saturates
+; (expr-tsr-conv-quick, -whole-width, -intrinsic, -print)
+!TestCase{ab3_quick48}
+  b.b=3 : q.q=1.5 : l.l=100000 : m.q=-32768
+  xq.q=b+100000
+  !CheckEq{Peek.l(&xq),$7FFFFFFF,"whole_sum_saturated"}
+  yq.q=q*40000
+  !CheckEq{Peek.l(&yq),$7FFFFFFF,"product_saturated"}
+  zq.q=l
+  !CheckEq{Peek.l(&zq),$7FFFFFFF,"long_saturated"}
+  uq.q=-m
+  !CheckEq{Peek.l(&uq),$7FFFFFFF,"unary_minus_saturated"}
+  il.l=Int(q+l)
+  !CheckEq{il,100001,"int_beyond_the_quick_range"}
+  il=Int(-q-l)
+  !CheckEq{il,-100001,"int_below_the_quick_range"}
+  a$=Str$(q+l)
+  !CheckStrEq{a$,"100001.5","str_beyond_the_quick_range"}
+!EndTestCase
+
+; a whole operand's LSR in its own width (expr-tsr-shift)
+!TestCase{ab3_shift_width}
+  w.w=-3
+  xw.w=w LSR 3
+  !CheckEq{xw,8191,"word_lsr"}
+!EndTestCase
+
+; comparisons and conditions on the full 48.16 value (expr-tsr-compare)
+!TestCase{ab3_compare}
+  q.q=20000.5
+  rl.l=0
+  If q+q>40000 Then rl=1
+  !CheckEq{rl,1,"if_sum_beyond_the_range"}
+  r2l.l=(q+q>40000)
+  !CheckEq{r2l,-1,"value_sum_beyond_the_range"}
+  r3l.l=0
+  While q+q>40000 AND r3l<1
+    r3l+1
+  Wend
+  !CheckEq{r3l,1,"while_sum_beyond_the_range"}
+!EndTestCase
+
+; Not of a Quick is Not of its whole part (expr-tsr-bitop)
+!TestCase{ab3_not}
+  h.q=-1
+  h=NOT h
+  !CheckQEq{h,0,"not_of_a_quick"}
+!EndTestCase
+
+; Mod of a fraction keeps it (expr-tsr-mod)
+!TestCase{ab3_mod}
+  q.q=7.5
+  xq.q=q MOD 2
+  !CheckQEq{xq,1.5,"mod_of_a_fraction"}
+!EndTestCase
+
+; Select/Case compares each Case exactly, in the wider of the two types
+; (#1238; tests/blitz2/select-case-exact)
+!TestCase{ab3_select}
+  w.w=3 : l.l=70003 : f.f=3.5 : b.b=-1 : r.w=0
+  Select w
+    Case 3.5 : r=1
+    Default : r=2
+  End Select
+  !CheckEq{r,2,"word_point"}
+  Select w
+    Case f : r=1
+    Default : r=2
+  End Select
+  !CheckEq{r,2,"word_float"}
+  w=4467
+  Select w
+    Case l : r=1
+    Default : r=2
+  End Select
+  !CheckEq{r,2,"word_long"}
+  Select b
+    Case 255 : r=1
+    Case -1 : r=3
+    Default : r=2
+  End Select
+  !CheckEq{r,3,"byte_255"}
+  w=3
+  Select w
+    Case 3 : r=1
+    Default : r=2
+  End Select
+  !CheckEq{r,1,"word_equal"}
 !EndTestCase
