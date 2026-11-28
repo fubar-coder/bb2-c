@@ -275,8 +275,27 @@ int exprtyping_isconst(const struct exprtyping_node *n);
  * (the low word of a type below Long), so it differs from it for a value
  * that does not fit the type; task 3.6 folds those as today.  Returns 0,
  * or 1 when the value is beyond the exact range of the pass (int64_t
- * numerator and denominator). */
+ * numerator and denominator).
+ *
+ * A subtree that exprtyping_foldcls takes is folded by its classes
+ * instead (type-system-rework task 3.4; spec delta
+ * compiler/expression-types, "A constant expression gives the value of
+ * its variable form"): every node in its class as its variable form
+ * computes it, the rule table of the matrix model's EM_RULES_TSR: a whole
+ * number in its width (wrapped; / towards zero, Mod the floor Mod), 48.16
+ * with a product or quotient cut down to 1/65536 (the value a multiple of
+ * 1/65536), a Float exactly from its operands' values, a comparison -1 or
+ * 0 on the full values, the bit operators on the whole parts.  The value
+ * is the node's class's, before any conversion to a destination. */
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
+
+/** @brief The constant subtree n is folded by its classes: it is classed
+ *         (exprtyping_classify) and has no shift (for now) and no constant
+ *         with a point (such a subtree keeps rule P+'s fold, the reading of
+ *         those constants by
+ *         rule P+, until task 3.3 of type-system-rework switches the
+ *         reading to the classes; BUG(orig) #1231 among them). */
+int exprtyping_foldcls(const struct exprtyping_node *n);
 
 #ifdef __cplusplus
 }

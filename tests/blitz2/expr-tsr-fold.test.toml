@@ -18,3 +18,9 @@ output = "== \"-.5\n-.5\n\""
 
 [deviations."compiler=orig195,case=print_shifts_1233"]
 output = "== \"-1\n-1\n\""
+
+[asserts."case=print_mod_beside_a_quick"]
+output = "== \"39999.5\n39999.5\n\""
+
+[deviations."compiler=orig195,case=print_mod_beside_a_quick"]
+output = "== \"39999\n-25537\n\""

@@ -33,3 +33,14 @@
   NPrint (-8 ASR 40)+qh
   NPrint (bn ASR b40)+qh
 !EndTestCase
+
+; a whole Mod of constants beside a Quick, the sum beyond the Quick range:
+; the 48.16 value of the variable form (q+(m Mod l) with m.b=1, l.l=40000),
+; without a destination a Float (the rework's rule for a value that is
+; neither a Quick nor whole); the original prints the whole part of the
+; constant form (39999) and the variable form's 16.16 sum wrapped (-25537)
+!TestCase{print_mod_beside_a_quick}
+  q=0.5 : m.b=1 : l.l=40000
+  NPrint q+(-1 Mod 40000)
+  NPrint q+(-m Mod l)
+!EndTestCase

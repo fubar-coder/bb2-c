@@ -91,7 +91,7 @@ set_target_properties(blitz2_exprtyping_host PROPERTIES C_STANDARD 99 C_EXTENSIO
 target_compile_options(blitz2_exprtyping_host PRIVATE -Wall -Wextra -pedantic)
 own_warnings(blitz2_exprtyping_host)
 target_include_directories(blitz2_exprtyping_host PUBLIC ${BLITZ2_SRC})
-target_link_libraries(blitz2_exprtyping_host PUBLIC blitz2_exprtype_host)
+target_link_libraries(blitz2_exprtyping_host PUBLIC blitz2_exprarith_host blitz2_exprtype_host)
 
 add_executable(test_exprtyping test_exprtyping.cpp)
 target_link_libraries(test_exprtyping PRIVATE blitz2_exprtyping_host blitz2_exprarith_host lib_exprmatrix

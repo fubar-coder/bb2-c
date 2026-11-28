@@ -17,6 +17,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "exprarith.h"
+
 /* ------------------------------------------------------------ rationals */
 
 /* an exact value num/den (den > 0, lowest terms); ok 0: beyond int64 */
@@ -250,15 +252,278 @@ static int folded(const struct exprtyping_node *n)
     return isconst(n) && !shifts_point(n);
 }
 
+/* ------------------------------------- the fold by the classes (TSR) */
+
+/* The value of a constant subtree by the classes of exprtyping_classify
+   (type-system-rework task 3.4; spec delta compiler/expression-types, "A
+   constant expression gives the value of its variable form"): every node
+   computed in its class as the variable form computes it, the same rule
+   table as the matrix model's EM_RULES_TSR (tools/lib/exprmatrix/model.c,
+   tsr_eval): a whole number in its width (int32 wrap; / towards zero, Mod
+   the floor Mod), 48.16 as int64 (exprarith_q48_down: a product or
+   quotient cut down to 1/65536, Q1), a Float exactly from its operands'
+   values (the FFP value of a literal; rounded to FFP where the code takes
+   it, as the fold before), a comparison on the full values a Word -1 or 0,
+   the bit operators on the whole parts (a subtree with a shift is not
+   folded here yet: exprtyping_foldcls).  A / or Mod by 0 gives
+   0 (a constant divisor 0 is the compile error "Division by Zero"). */
+struct cv {
+    unsigned char k;            /* ET_BYTE, ET_WORD, ET_LONG (whole), ET_QUICK (48.16), ET_FLOAT */
+    int64_t v;                  /* whole: the value in its width; ET_QUICK: value * 65536 */
+    struct rq f;                /* ET_FLOAT: the value */
+};
+
+static int cv_iswhole(unsigned k)
+{
+    return k >= ET_BYTE && k <= ET_LONG;
+}
+
+static int64_t cv_wrap(int64_t v, unsigned k)
+{
+    return k == ET_BYTE ? (int8_t)(uint8_t)(uint64_t)v
+                        : k == ET_WORD ? (int16_t)(uint16_t)(uint64_t)v : (int32_t)(uint32_t)(uint64_t)v;
+}
+
+/* the whole part, rounded down */
+static int64_t cv_whole(const struct cv *a)
+{
+    if (cv_iswhole(a->k))
+        return a->v;
+    if (a->k == ET_QUICK)
+        return (a->v - (a->v & 0xffff)) / 65536;      /* floor */
+    return a->f.ok ? rq_floor(a->f) : 0;
+}
+
+/* the value as 48.16 (value * 65536) */
+static int64_t cv_q(const struct cv *a)
+{
+    return cv_iswhole(a->k) ? a->v * 65536 : a->v;
+}
+
+/* the value as a rational */
+static struct rq cv_rq(const struct cv *a)
+{
+    if (cv_iswhole(a->k))
+        return rq_int(a->v);
+    if (a->k == ET_QUICK)
+        return rq_make(a->v, 65536, 1);
+    return a->f;
+}
+
+static int cv_cmp(unsigned op, int c)
+{
+    switch (op) {
+    case ETO_EQ: return c == 0;
+    case ETO_NE: return c != 0;
+    case ETO_LT: return c < 0;
+    case ETO_LE: return c <= 0;
+    case ETO_GT: return c > 0;
+    default: return c >= 0;
+    }
+}
+
+static struct cv cls_val(const struct exprtyping_node *n)
+{
+    struct cv o, a, b;
+    unsigned op = n->op, f = 0;
+
+    memset(&o, 0, sizeof o);
+    o.k = n->cls;
+    o.f = rq_int(0);
+    switch (n->kind) {
+    case ETN_CONST:
+        if (cv_iswhole(o.k))
+            o.v = (int32_t)(uint32_t)(uint64_t)(n->den > 1 ? n->num / n->den : n->num);
+        else if (o.k == ET_QUICK)
+            /* the FFP value of the literal cut down to 1/65536 (P1) */
+            o.v = rq_floor(rq_op(rq_make(n->num, n->den, 1), rq_int(65536), '*'));
+        else
+            o.f = rq_make(n->num, n->den, 1);
+        return o;
+    case ETN_NEG:
+        a = cls_val(n->l);
+        if (cv_iswhole(o.k))
+            o.v = cv_wrap(-a.v, o.k);
+        else if (o.k == ET_QUICK)
+            o.v = (int64_t)((uint64_t)0 - (uint64_t)cv_q(&a));
+        else
+            o.f = rq_op(rq_int(0), cv_rq(&a), '-');
+        return o;
+    case ETN_NOT:
+        a = cls_val(n->l);
+        o.v = cv_wrap(~cv_whole(&a), o.k);
+        return o;
+    case ETN_BIN: break;
+    default: return o;          /* no constant */
+    }
+    if (is_shift(op))
+        return o;               /* not folded by the classes (exprtyping_foldcls) */
+    a = cls_val(n->l);
+    b = cls_val(n->r);
+    if (exprtype_iscompare(op)) {
+        /* comparisons on the full value (round 3) */
+        int c;
+
+        if (a.k == ET_FLOAT || b.k == ET_FLOAT) {
+            struct rq d = rq_op(cv_rq(&a), cv_rq(&b), '-');
+
+            c = d.n > 0 ? 1 : d.n < 0 ? -1 : 0;
+        } else {
+            int64_t x = cv_q(&a), y = cv_q(&b);
+
+            c = (x > y) - (x < y);
+        }
+        o.v = cv_cmp(op, c) ? -1 : 0;
+        return o;
+    }
+    if (is_bit(op)) {
+        uint32_t x = (uint32_t)cv_whole(&a), y = (uint32_t)cv_whole(&b), bit = (uint32_t)1 << (y & 31);
+
+        switch (op) {
+        case ETO_AND:
+        case ETO_AMP: x &= y; break;
+        case ETO_OR:
+        case ETO_BAR: x |= y; break;
+        case ETO_EOR: x ^= y; break;
+        case ETO_BITTST: x = (x & bit) ? 0xffffffffu : 0; break;
+        case ETO_BITSET: x |= bit; break;
+        case ETO_BITCLR: x &= ~bit; break;
+        default: x ^= bit; break;
+        }
+        o.v = cv_wrap((int32_t)x, o.k);
+        return o;
+    }
+    if (o.k == ET_FLOAT) {
+        struct rq x = cv_rq(&a), y = cv_rq(&b);
+
+        switch (op) {
+        case ETO_ADD: o.f = rq_op(x, y, '+'); break;
+        case ETO_SUB: o.f = rq_op(x, y, '-'); break;
+        case ETO_MUL: o.f = rq_op(x, y, '*'); break;
+        case ETO_DIV: o.f = y.ok && y.n ? rq_op(x, y, '/') : rq_int(0); break;
+        default:
+            /* the floor Mod (Q2) */
+            o.f = y.ok && y.n ? rq_op(x, rq_op(y, rq_int(rq_floor(rq_op(x, y, '/'))), '*'), '-') : rq_int(0);
+            break;
+        }
+        return o;
+    }
+    if (o.k == ET_QUICK) {
+        int64_t y = cv_q(&b);
+
+        o.v = (op == ETO_DIV || op == ETO_MOD) && !y ? 0 : exprarith_q48_down(op, cv_q(&a), y, &f);
+        return o;
+    }
+    {
+        int64_t x = a.v, y = b.v, r;
+
+        switch (op) {
+        case ETO_ADD: r = x + y; break;
+        case ETO_SUB: r = x - y; break;
+        case ETO_MUL: r = (int64_t)((uint64_t)x * (uint64_t)y); break;
+        case ETO_DIV: r = y ? x / y : 0; break;    /* towards zero (round 1) */
+        default:
+            /* the floor Mod (Q2) */
+            r = y ? x % y : 0;
+            if (r && (r < 0) != (y < 0))
+                r += y;
+            break;
+        }
+        o.v = cv_wrap(r, o.k);
+    }
+    return o;
+}
+
+/* a shift in the subtree */
+static int has_shift(const struct exprtyping_node *n)
+{
+    switch (n->kind) {
+    case ETN_BIN: return is_shift(n->op) || has_shift(n->l) || has_shift(n->r);
+    case ETN_NEG:
+    case ETN_NOT: return has_shift(n->l);
+    default: return 0;
+    }
+}
+
+int exprtyping_foldcls(const struct exprtyping_node *n)
+{
+    /* a subtree with a shift keeps rule P+'s fold for now */
+    if (has_shift(n))
+        return 0;
+    /* a subtree with a constant with a point keeps rule P+'s fold until the
+       reading of those constants switches to the classes (type-system-rework
+       task 3.3): rule P+ reads them by the destination and the operand
+       beside them (a Float under a whole destination, #1222; a Quick under
+       a Quick one), so a variable form beside such a constant computes with
+       P+'s reading, and the fold must too (and BUG(orig) #1231: 2.0 is the
+       whole number of const_fetch, 3/2.0 is 1) */
+    return n->cls && !has_point(n);
+}
+
+/* the value of a classed constant subtree as a rational */
+static struct rq cls_rq(const struct exprtyping_node *n)
+{
+    struct cv a = cls_val(n);
+
+    return cv_rq(&a);
+}
+
+/* a single literal with its minus signs (its reading is the constants'
+   reading, not a fold) */
+static int is_literal(const struct exprtyping_node *n)
+{
+    while (n->kind == ETN_NEG)
+        n = n->l;
+    return n->kind == ETN_CONST;
+}
+
+/* the type a classed constant subtree at the root is taken in (t: the
+   one rule P+'s typing gives it): t where it holds the value of the
+   subtree's class and its conversion to the destination is the class's
+   (a whole number of a whole class that fits t, a Quick of a 48.16 value
+   in the Quick range, a Float of a Float), else the destination want
+   (the value converted at compile time), without one the type the value
+   is taken in without a destination (its whole type; a 48.16 value a
+   Quick when it fits one, else a Long when it is whole and fits one, else
+   a Float; a Float) */
+static unsigned fold_type(const struct exprtyping_node *n, unsigned want, unsigned t)
+{
+    struct cv a = cls_val(n);
+    struct rq v = cv_rq(&a);
+
+    /* t holds a whole value exactly (its conversions keep a whole value as
+       the class's do), or the value of its own class */
+    if (v.ok && rq_isint(v)
+        && ((cv_iswhole(t) && rq_fits(v, t)) || (t == ET_QUICK && rq_fits(v, ET_QUICK))
+            || (t == ET_FLOAT && v.n > -0x1000000 && v.n < 0x1000000)))
+        return t;
+    if (cv_iswhole(a.k))
+        return want ? want : a.k;
+    if (a.k == ET_QUICK) {
+        int quick = a.v >= INT32_MIN && a.v <= INT32_MAX;
+
+        if (t == ET_QUICK && quick)
+            return t;
+        if (want)
+            return want;
+        return quick ? ET_QUICK : !(a.v & 0xffff) && (a.v >> 16) >= INT32_MIN && (a.v >> 16) <= INT32_MAX ? ET_LONG
+                                                                                                          : ET_FLOAT;
+    }
+    return t == ET_FLOAT ? t : want ? want : ET_FLOAT;
+}
+
 /* the exact value of a constant subtree (a whole-number operator on the
    whole parts; a division by 0: 0); a Mod the floor Mod, the value the
    code computes (#1197: the divisor added to a remainder that is not 0
-   and of the other sign: -6 Mod 4 is 2, 7 Mod -3 is -2) */
+   and of the other sign: -6 Mod 4 is 2, 7 Mod -3 is -2).  A classed tree
+   (exprtyping_classify) folds by its classes (cls_val). */
 static struct rq const_value(const struct exprtyping_node *n)
 {
     struct rq a, b;
     int64_t x, y;
 
+    if (exprtyping_foldcls(n))
+        return cls_rq(n);
     if (n->kind == ETN_CONST)
         return rq_make(n->num, n->den, 1);
     if (n->kind == ETN_NEG)
@@ -1718,6 +1983,8 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
         c.wrap = wb_width(want);    /* a whole destination wraps */
         t = typed(&c, root, want, 0, BIT_NONE);
     }
+    if (!c.refused && c.tsr && exprtyping_foldcls(root) && folded(root) && !is_literal(root))
+        t = fold_type(root, want, t);
     if (!c.refused && want && t != want) {
         if (t == ET_STRING || want == ET_STRING)
             c.refused = 1;
@@ -2005,10 +2272,22 @@ static int cls_mark(unsigned dest, struct exprtyping_node *n, unsigned reach, un
     return 0;
 }
 
+/* no class in n (a refused tree: the pass is rule P+'s, const_value exact) */
+static void cls_clear(struct exprtyping_node *n)
+{
+    n->cls = n->exc = 0;
+    if (n->kind == ETN_BIN) {
+        cls_clear(n->l);
+        cls_clear(n->r);
+    } else if (n->kind == ETN_NEG || n->kind == ETN_NOT)
+        cls_clear(n->l);
+}
+
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn)
 {
     *warn = 0;
     if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E, CS_NONE, warn)) {
+        cls_clear(root);
         *warn = 0;
         return 1;
     }
