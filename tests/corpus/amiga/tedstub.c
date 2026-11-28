@@ -12,6 +12,9 @@
  *   runerr=off      in those defaults runtime error checking and the
  *                   debugger off (bytes 2-5 of the .xtra zeroed; a source
  *                   with its own .xtra keeps its options)
+ *   overflow=on     in those defaults the option "overflow checking" on
+ *                   (the word at byte 22 of the .xtra: $0080; blitz2
+ *                   checks only with runtime error checking on)
  *   strbuf=N        in those defaults the size of the string buffer N
  *                   bytes (bytes 50-53 of the .xtra; default 10240)
  *   macrobuf=N      in those defaults the size of the macro buffer N
@@ -113,7 +116,7 @@ extern struct DosLibrary *DOSBase;
 static char srcname[PATHLEN], outname[PATHLEN], xtraname[PATHLEN], defname[PATHLEN];
 static char resdefname[PATHLEN];        /* defname + ".res": no residents */
 static char cur_id[16];
-static int in_menu, runerr_off;
+static int in_menu, runerr_off, overflow_on;
 static int warnings = -1;               /* warnings=: the word, -1 none */
 static ULONG strbuf, macrobuf, objbuf;
 
@@ -401,6 +404,12 @@ static void write_defaults(char *name, int residents)
 
         Seek(fh, 2, OFFSET_BEGINNING);  /* options runtime errors, debugger */
         Write(fh, (APTR)off, 4);
+    }
+    if (overflow_on) {
+        static const UWORD on = 0x0080;
+
+        Seek(fh, 22, OFFSET_BEGINNING); /* the option overflow checking */
+        Write(fh, (APTR)&on, 2);
     }
     if (warnings >= 0) {
         UWORD w = (UWORD)warnings;
@@ -928,6 +937,8 @@ void edstub_main(const char *arg)
             edstub_strcpy(defname, v, PATHLEN);
         else if ((v = value(p, "runerr=")))
             runerr_off = edstub_streq(v, "off");
+        else if ((v = value(p, "overflow=")))
+            overflow_on = edstub_streq(v, "on");
         else if ((v = value(p, "warnings="))) {
             warnings = edstub_streq(v, "off") ? 0x0000
                        : edstub_streq(v, "on") ? 0x0080

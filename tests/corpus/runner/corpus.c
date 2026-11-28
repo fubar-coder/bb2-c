@@ -233,14 +233,14 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             *dst = val;
             continue;
         }
-        if (!strcmp(key, "runtime_errors") || !strcmp(key, "serial") || !strcmp(key, "regression")
-            || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
+        if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "serial")
+            || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
             || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "timeout") || !strcmp(key, "parallel")
             || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")) {
             char *e;
             unsigned long u = strtoul(val, &e, 10);
 
-            if (!strcmp(key, "runtime_errors") || !strcmp(key, "serial")
+            if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "serial")
                 || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg")
                 || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps") || !strcmp(key, "cell")
                 || !strcmp(key, "editrun")) {
@@ -249,6 +249,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                     return fail(p, err, errlen, "line %u: %s=on or %s=off", no, key, key);
                 }
                 *(!strcmp(key, "runtime_errors") ? &p->runtime_errors
+                  : !strcmp(key, "overflow_check") ? &p->overflow_check
                   : !strcmp(key, "serial") ? &p->serial
                   : !strcmp(key, "run") ? &p->run
                   : !strcmp(key, "rtg") ? &p->rtg
@@ -506,9 +507,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         if (!strcmp(key, "build")) {
             const char *f = val;
             char *dir = field(&f), *b2 = field(&f), *def = field(&f), *acid = field(&f), *re = field(&f);
+            char *ov = *f ? field(&f) : strdup("off");
             struct corpus_build *nb = NULL;
-            int ok = dir && b2 && def && acid && re && inside(dir) && *b2 && *def && *acid && !*f
-                     && (!strcmp(re, "on") || !strcmp(re, "off"));
+            int ok = dir && b2 && def && acid && re && ov && inside(dir) && *b2 && *def && *acid && !*f
+                     && (!strcmp(re, "on") || !strcmp(re, "off")) && (!strcmp(ov, "on") || !strcmp(ov, "off"));
 
             if (ok && (nb = realloc(p->builds, (p->nbuilds + 1) * sizeof *nb))) {
                 p->builds = nb;
@@ -516,8 +518,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                 nb[p->nbuilds].blitz2 = b2;
                 nb[p->nbuilds].deflibs = def;
                 nb[p->nbuilds].acidlibs = acid;
-                nb[p->nbuilds++].runtime_errors = !strcmp(re, "on");
+                nb[p->nbuilds].runtime_errors = !strcmp(re, "on");
+                nb[p->nbuilds++].overflow_check = !strcmp(ov, "on");
                 free(re);
+                free(ov);
                 free(val);
                 continue;
             }
@@ -526,8 +530,9 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             free(def);
             free(acid);
             free(re);
+            free(ov);
             free(val);
-            return fail(p, err, errlen, "line %u: build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off (DIR inside the volume)",
+            return fail(p, err, errlen, "line %u: build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off] (DIR inside the volume)",
                         no);
         }
         if (!strcmp(key, "build_job")) {
@@ -612,8 +617,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         free(val);
         return fail(p, err, errlen, "line %u: unknown key %s", no, key);
     }
-    if (p->cli && ((!p->cell && p->run) || p->editrun || p->wrap || p->nbuilds || p->nbjobs || p->njoblines))
-        return fail(p, err, errlen, "cli= needs cell=on or run=off, and no editrun=, wrap=, build=, build_job=, jobline=");
+    if (p->cli && ((!p->cell && p->run) || p->editrun || p->wrap || p->nbuilds || p->nbjobs || p->njoblines
+                   || p->overflow_check))
+        return fail(p, err, errlen, "cli= needs cell=on or run=off, and no editrun=, wrap=, build=, build_job=, "
+                    "jobline=, overflow_check=on");
     if (!p->work || !p->report || !p->ted || (p->run && !p->launcher))
         return fail(p, err, errlen, "work, report, ted and launcher are needed");
     if (p->hang_from_run && (!p->hang_after || !p->run))
@@ -1301,6 +1308,8 @@ static int stage_builds(const struct corpus_pass *p, const char *vol, struct tex
         text_add(&pj, "log=" VOLUME ":%s/session.log\ndefaults=" VOLUME ":%s/defaults.xtra\n", b->dir, b->dir);
         if (!b->runtime_errors)
             text_add(&pj, "runerr=off\n");
+        if (b->overflow_check)
+            text_add(&pj, "overflow=on\n");
         for (size_t i = 0; i < p->nbjobs; i++)
             if (p->bjobs[i].part && !strcmp(p->bjobs[i].part, b->dir))
                 text_add(&pj, "job=b%03zu|" VOLUME ":%s/src/b%03zu.bb2|" VOLUME ":%s\n", i, b->dir, i,
@@ -1426,6 +1435,8 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
     text_add(&jobs, "log=" VOLUME ":out/session.log\ndefaults=" VOLUME ":out/defaults.xtra\n");
     if (!p->runtime_errors)
         text_add(&jobs, "runerr=off\n");
+    if (p->overflow_check)
+        text_add(&jobs, "overflow=on\n");
     for (i = 0; i < p->nsources; i++) {
         /* cli=: the text driver keeps its extension, no job of tedstub */
         const char *ext = p->cli ? cli_ext(p->sources[i]) : "";

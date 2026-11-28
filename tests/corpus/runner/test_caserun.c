@@ -311,6 +311,11 @@ static void test_cell_ab3(void)
         CHECK(strstr(err, "cli= needs cell=on or run=off, and no editrun=, wrap=, build=, build_job=, "
                           "jobline=") != NULL);
         free(bad);
+        /* nor with overflow checking: the command line has no switch for it */
+        bad = p ? str_printf("%soverflow_check=on\n", p) : NULL;
+        CHECK(bad && corpus_parse(bad, &cp, err, sizeof err) == -1);
+        CHECK(strstr(err, "jobline=, overflow_check=on") != NULL);
+        free(bad);
     }
     free(p);
     /* without the runner's values: refused, naming them */
@@ -665,6 +670,7 @@ static void test_print_config(void)
                       "  libs: an axis, below\n"
                       "  machine = \"a1200\"    # (default)\n"
                       "  runtime-errors = \"off\"    # (default)\n"
+                      "  overflow-check = \"off\"    # (default)\n"
                       "  timeout = 60    # %s/h/tests.toml:2\n"
                       "  serial = \"off\"    # (default)\n"
                       "  rtg = \"off\"    # (default)\n"
@@ -1329,7 +1335,7 @@ static void test_data_pass(void)
                           "file=x.test/cmap|/w/d/d001\n"
                           "build_job=-|/w/d/b002.bb2|x.test/same\n"
                           "build_job=-|/w/d/b003.bb2|x.test/port\n"
-                          "build=x.test/.build-1|/b/blitz2|/b/deflibs|/b/acidlibs|on\n"
+                          "build=x.test/.build-1|/b/blitz2|/b/deflibs|/b/acidlibs|on|off\n"
                           "build_job=x.test/.build-1|/w/d/b004.bb2|x.test/runerr\n"
                           "build_job=-|/w/d/b005.bb2|x.test/port2\n"));
     free(p);
@@ -1338,9 +1344,9 @@ static void test_data_pass(void)
     CHECK(p && !strcmp(p, "file=x.test/in.txt|/w/d/in.txt\n"
                           "file=x.test/cmap|/w/d/d001\n"
                           "build_job=-|/w/d/b002.bb2|x.test/same\n"
-                          "build=x.test/.build-1|/b/blitz2|/cd/DEFLIBS|/cd/ACIDLIBS|off\n"
+                          "build=x.test/.build-1|/b/blitz2|/cd/DEFLIBS|/cd/ACIDLIBS|off|off\n"
                           "build_job=x.test/.build-1|/w/d/b003.bb2|x.test/port\n"
-                          "build=x.test/.build-2|/b/ref/blitz2|/cd/DEFLIBS|/cd/ACIDLIBS|on\n"
+                          "build=x.test/.build-2|/b/ref/blitz2|/cd/DEFLIBS|/cd/ACIDLIBS|on|off\n"
                           "build_job=x.test/.build-2|/w/d/b004.bb2|x.test/runerr\n"
                           "build_job=x.test/.build-1|/w/d/b005.bb2|x.test/port2\n"));
     /* the pass with them parses */
@@ -1372,6 +1378,25 @@ static void test_data_pass(void)
               && strstr(err, "no runner value"));
         unload(&t);
     }
+    /* overflow-check: the cell's in its pass, a fixed one a part of its own */
+    put("dov/tests.toml", "root = true\n");
+    put("dov/x.test.bas", "!TestCase{a}\n!EndTestCase\n");
+    put("dov/x.test.toml", "runtime-errors = \"on\"\noverflow-check = \"on\"\n"
+        "[data]\n\"same.bas\" = \"basic-compile\"\n"
+        "[data.\"off.bas\"]\naction = \"basic-compile\"\noverflow-check = \"off\"\n");
+    load(&t, "dov/x.test.bas", ENV_RUNNER);
+    if (!t.ok)
+        return;
+    CHECK(cr_data_pass(&t.conf, &t.m, 0, &t.env, built, &p, err, sizeof err) == 0);
+    CHECK(p && !strcmp(p, "build_job=-|/w/d/in.txt|x.test/same\n"
+                          "build=x.test/.build-1|/b/blitz2|/b/deflibs|/b/acidlibs|on|off\n"
+                          "build_job=x.test/.build-1|/w/d/d001|x.test/off\n"));
+    free(p);
+    p = pass(&t, "default", err, sizeof err);
+    CHECK(p && has(p, "runtime_errors=on"));
+    CHECK(p && has(p, "overflow_check=on"));
+    free(p);
+    unload(&t);
 }
 
 /* the cell pass of a run from the editor: editrun=on, the debugger module

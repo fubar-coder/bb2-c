@@ -67,8 +67,8 @@ void cmd_case(CLI::App &app, int &status)
         ->type_name("FILE");
     sub->add_flag("--prev", o->prev,
                   "compare with the prev build: the driver of --driver compiled by this build's compiler and by "
-                  "--prev-blitz2, once per value of runtime-errors of the side port (the compiles ID and "
-                  "ID-runerrs)");
+                  "--prev-blitz2, once per combination of runtime-errors and overflow-check of the side port "
+                  "(the compiles ID and ID-runerrs, with overflow checking ID-overflow and ID-runerrs-overflow)");
     sub->add_option("--driver", o->driver, "with --prev: the driver --write-driver wrote")->type_name("FILE");
     CLI::Option *test = sub->add_option("--test", o->test,
                                         "with --prev: the ctest name, the TEST of the PREV_INTENDED entries; "

@@ -89,6 +89,12 @@ TEST_CASE("testconf: the keys", "[testconf]")
     CHECK(tc_enum_ok(tc_key("libs"), "clib"));
     CHECK(!tc_enum_ok(tc_key("libs"), "cli"));
     CHECK(!tc_enum_ok(tc_key("libs"), "clibs"));
+    // overflow-check: a run setting next to runtime-errors, off by default
+    CHECK(tc_key("overflow-check")->flags == TC_RUN);
+    CHECK(!strcmp(tc_key("overflow-check")->defval, "off"));
+    CHECK(tc_key("overflow-check") == tc_key("runtime-errors") + 1);
+    CHECK(tc_enum_ok(tc_key("overflow-check"), "on"));
+    CHECK(!tc_enum_ok(tc_key("overflow-check"), "yes"));
 }
 
 TEST_CASE("testconf: the hierarchy", "[testconf]")
@@ -633,6 +639,7 @@ TEST_CASE("testconf: test-local data", "[testconf]")
     CHECK(!strcmp(c.data[2].opt[TC_DO_LIBS], "same"));
     CHECK(c.data[2].optline[TC_DO_LIBS] == 0);
     CHECK(!strcmp(c.data[2].opt[TC_DO_RUNERR], "same"));
+    CHECK(!strcmp(c.data[2].opt[TC_DO_OVERFLOW], "same"));
     CHECK(!strcmp(c.data[3].file, "sub/b.bas"));
     {
         char *r0 = tc_data_result(&c.data[0]), *r1 = tc_data_result(&c.data[1]), *r2 = tc_data_result(&c.data[2]);
@@ -656,6 +663,15 @@ TEST_CASE("testconf: test-local data", "[testconf]")
     t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\ncompiler = \"orig\"\n");
     refused(t, "x.test.bas",
             { own + ":3: data \"child.bas\": compiler must be one of same|port|orig195|orig210, not \"orig\"" });
+    t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\noverflow-check = \"on\"\n");
+    REQUIRE(resolve(t, "x.test.bas", &c, &e) == 0);
+    CHECK(!strcmp(c.data[0].opt[TC_DO_OVERFLOW], "on"));
+    CHECK(c.data[0].optline[TC_DO_OVERFLOW] == 3);
+    tc_free(&c);
+    t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\noverflow-check = \"yes\"\n");
+    refused(t, "x.test.bas", { own + ":3: data \"child.bas\": overflow-check must be one of same|on|off, not \"yes\"" });
+    t.write("x.test.toml", "[data.\"in.txt\"]\naction = \"copy\"\noverflow-check = \"on\"\n");
+    refused(t, "x.test.bas", { own + ":3: data \"in.txt\": the action copy takes no option overflow-check" });
     t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\nlibs = 1\n");
     refused(t, "x.test.bas", { own + ":3: data \"child.bas\": libs must be a string, not an integer" });
     t.write("x.test.toml", "[data.\"in.txt\"]\naction = \"copy\"\n\nruntime-errors = \"on\"\n");
@@ -848,6 +864,14 @@ TEST_CASE("testconf: the compilers of AB3 mode", "[testconf]")
            { own + ":3: source-mode in the cell port,ab3 of compiler = \"port\"" });
     t.write("x.test.toml", "source-mode = \"bb3\"\n");
     refused(t, "x.test.bas", { own + ":1: source-mode must be one of ab3|bb2, not \"bb3\"" });
+
+    // overflow-check: on refused in the cells of the command-line compile, off taken
+    matrix("overflow-check = \"off\"\n", 0, {});
+    matrix("\noverflow-check = \"on\"\n", -1,
+           { own + ":2: overflow-check = \"on\" in the cell ab3 of compiler = \"ab3\": the command-line compile "
+                   "has no switch for overflow checking" });
+    t.write("x.test.toml", "overflow-check = \"yes\"\n");
+    refused(t, "x.test.bas", { own + ":1: overflow-check must be one of off|on, not \"yes\"" });
 
     // the deviations of AmiBlitz3: with their variant, for its cells alone
     matrix("[deviations.\"compiler=amiblitz3\"]\nvariant = \"chr_nospace\"\ncompile = \"contains \\\"convert\\\"\"\n",

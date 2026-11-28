@@ -116,17 +116,20 @@ struct caserun_opts {
  * The comparison with the prev build (prev, CLAUDE.md rule 3; change
  * basic-test-runner D10): the driver of all cases is compiled by this
  * build's compiler and by the previous commit's, once per value of
- * runtime-errors among the cells without original material (the side
- * port), with the other settings of the first such cell: a pass of corpus.h
- * with run=off, the configuration clib (the cell's) and prev|exe:clib.  The
- * compile without runtime error checking is named ID, the one with it
- * ID-runerrs (CR_PREV_RUNERRS); a PREV_INTENDED entry TEST:NAME names one,
+ * combination of runtime-errors and overflow-check among the cells without
+ * original material (the side port), with the other settings of the first
+ * such cell: a pass of corpus.h with run=off, the configuration clib (the
+ * cell's) and prev|exe:clib.  The compile without runtime error checking
+ * is named ID, the one with it ID-runerrs (CR_PREV_RUNERRS); with overflow
+ * checking -overflow (CR_PREV_OVERFLOW) is appended (ID-overflow,
+ * ID-runerrs-overflow); a PREV_INTENDED entry TEST:NAME names one,
  * and an entry of TEST that names no compile of the test is stale.  The
  * exit status: 0 the same, 1 a difference that is not intended or a stale
  * entry, 2 error (also a test with RWE user libraries: not compared), 77
  * skipped.
  */
 #define CR_PREV_RUNERRS "-runerrs"
+#define CR_PREV_OVERFLOW "-overflow"
 
 /**
  * @brief The pass file text of one compile of the comparison: the cell's
@@ -151,11 +154,11 @@ int cr_prev_pass(const char *cell_pass, const char *test, const char *name, cons
  *        basic-test-local-data): per source source=SOURCES[i]|NAMES[i] and
  *        the entries TEST:NAMES[i] (not ON, which cr_prev_pass adds) as
  *        intended= lines.  A data source (the action basic-compile) is
- *        compiled where the driver is, in the pass of its setting of runtime
- *        error checking (the cell's, or the one its option fixes; a pass of
- *        its own with the settings of the first cell of the side port if no
- *        cell has it), named ID/FILE, with runtime error checking
- *        ID/FILE-runerrs.
+ *        compiled where the driver is, in the pass of its settings of runtime
+ *        error and overflow checking (the cell's, or the ones its options
+ *        fix; a pass of its own with the settings of the first cell of the
+ *        side port if no cell has them), named ID/FILE, with runtime error
+ *        checking ID/FILE-runerrs, with overflow checking -overflow appended.
  * @param text  the lines (malloc'd)
  * @return 0, -2 = out of memory
  */

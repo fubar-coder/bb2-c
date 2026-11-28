@@ -41,6 +41,7 @@ int main(void)
                        "config=clib|output|/a2|/b2|/c2\nsource=/s/t01_int.bb2\n"
                        "source=/s/T02_float.BB2\n", &p, err, sizeof err) == 0);
     CHECK(p.runtime_errors == 1 && p.timeout == 90 && p.parallel == 3 && p.stack == 40000);
+    CHECK(p.overflow_check == 0);
     CHECK(p.nconfigs == 3 && p.configs[1].expect == CORPUS_EXE
           && p.configs[2].expect == CORPUS_OUTPUT && !strcmp(p.configs[2].acidlibs, "/c2"));
     CHECK(p.nsources == 2 && !p.gate);
@@ -114,6 +115,8 @@ int main(void)
     CHECK(parse(BASE CONFIGS "config=x|output|/a|/b\nsource=/s\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "parallel=0\nsource=/s\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "runtime_errors=yes\nsource=/s\n", err, sizeof err) == -1);
+    CHECK(parse(BASE CONFIGS "overflow_check=yes\nsource=/s\n", err, sizeof err) == -1
+          && strstr(err, "overflow_check=on or overflow_check=off"));
     CHECK(parse(BASE CONFIGS "rtg=yes\nsource=/s\n", err, sizeof err) == -1 && strstr(err, "rtg=on"));
     CHECK(parse(BASE CONFIGS "rtg=\nsource=/s\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "colour=red\nsource=/s\n", err, sizeof err) == -1
@@ -588,6 +591,7 @@ int main(void)
         CHECK(corpus_parse(CELL "machine=a500\nrcput=/rc\nbuild=x.test/.build-1|/o/b|/o/d|/o/a|on\n"
                            "build=x.test/.build-2|/o/b|/o/d|/o/a|off\n", &p, err, sizeof err) == 0);
         CHECK(p.nbuilds == 2 && p.builds[0].runtime_errors && !p.builds[1].runtime_errors);
+        CHECK(!p.builds[0].overflow_check && !p.builds[1].overflow_check);
         t = corpus_script_compile(&p);
         CHECK(t && !strncmp(t, two13, sizeof two13 - 1));
         free(t);
@@ -596,6 +600,10 @@ int main(void)
         CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a\n", err, sizeof err) == -1
               && strstr(err, "build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off"));
         CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|maybe\n", err, sizeof err) == -1
+              && strstr(err, "build=DIR"));
+        CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|on|maybe\n", err, sizeof err) == -1
+              && strstr(err, "build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off]"));
+        CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|on|on|on\n", err, sizeof err) == -1
               && strstr(err, "build=DIR"));
         CHECK(parse(CELL "build=../b|/o/b|/o/d|/o/a|on\n", err, sizeof err) == -1 && strstr(err, "inside the volume"));
         CHECK(parse(CELL "build=x.test/.b||/o/d|/o/a|on\n", err, sizeof err) == -1);
@@ -635,11 +643,12 @@ int main(void)
         }
         pt = str_printf("cell=on\nwork=%s/w\nreport=%s/w/r.txt\nted=%s/in/ted\nlauncher=%s/in/run\n"
                         "config=c0|ref|%s/in/blitz2|%s/in/def|%s/in/acid\nsource=%s/in/drv.bb2\n"
-                        "build=x.test/.build-1|%s/in/ob2|%s/in/def|%s/in/acid|on\n"
+                        "build=x.test/.build-1|%s/in/ob2|%s/in/def|%s/in/acid|on|on\noverflow_check=on\n"
                         "build_job=x.test/.build-1|%s/in/b0.bb2|x.test/child\nbuild_job=-|%s/in/b1.bb2|x.test/sub/own\n",
                         dir, dir, dir, dir, dir, dir, dir, dir, dir, dir, dir, dir, dir);
         CHECK(pt && corpus_parse(pt, &p, err, sizeof err) == 0);
         free(pt);
+        CHECK(p.overflow_check == 1 && p.nbuilds == 1 && p.builds[0].overflow_check == 1);
         CHECK(corpus_stage(&p, 0, stderr) == 0);
         {
             static const struct { const char *path, *text; } want[] = {
@@ -648,9 +657,9 @@ int main(void)
                 { "x.test/.build-1/src/b000.bb2", "b0.bb2" }, { "src/b001.bb2", "b1.bb2" },
                 { "x.test/.build-1/jobs",
                   "log=CORPUS:x.test/.build-1/session.log\ndefaults=CORPUS:x.test/.build-1/defaults.xtra\n"
-                  "job=b000|CORPUS:x.test/.build-1/src/b000.bb2|CORPUS:x.test/child\n" },
+                  "overflow=on\njob=b000|CORPUS:x.test/.build-1/src/b000.bb2|CORPUS:x.test/child\n" },
                 { "jobs",
-                  "log=CORPUS:out/session.log\ndefaults=CORPUS:out/defaults.xtra\nrunerr=off\n"
+                  "log=CORPUS:out/session.log\ndefaults=CORPUS:out/defaults.xtra\nrunerr=off\noverflow=on\n"
                   "job=j000|CORPUS:src/drv.bb2|CORPUS:out/drv\n"
                   "job=b001|CORPUS:src/b001.bb2|CORPUS:x.test/sub/own\n" },
             };

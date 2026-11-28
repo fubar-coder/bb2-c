@@ -192,8 +192,9 @@ const char *tc_env_runner(const struct tc_env *env, const char *key);
  *     compiler = "same"               # same | port | orig195 | orig210
  *     libs = "same"                   # same | cd | clib
  *     runtime-errors = "same"         # same | on | off
+ *     overflow-check = "same"         # same | on | off
  *
- * basic-compile takes the three options (same: the cell's value), copy and
+ * basic-compile takes the four options (same: the cell's value), copy and
  * mktestdata none.  A file named in both forms, an unknown action or
  * option, an option the action does not take and a value that is none of
  * the option's are errors naming file, line and key.  A fixed option that
@@ -213,6 +214,7 @@ enum tc_dopt {
     TC_DO_COMPILER,
     TC_DO_LIBS,
     TC_DO_RUNERR,
+    TC_DO_OVERFLOW,
     TC_DO_N
 };
 
@@ -417,7 +419,9 @@ struct tc_matrix {
  *
  * The cells of AB3 mode (change ab3-test-model): `source-mode` (ab3, the
  * default, or bb2) is refused in a cell whose compiler is neither ab3 nor
- * amiblitz3, and bb2 in a cell of amiblitz3.  A table
+ * amiblitz3, and bb2 in a cell of amiblitz3; `overflow-check = "on"` is
+ * refused in a cell of ab3 or amiblitz3 (the command-line compile has no
+ * switch for it).  A table
  * `deviations."SELECTOR"` whose selector matches a cell of amiblitz3 holds
  * what AmiBlitz3 does differently: it needs the key `variant`, the row of
  * docs/ab3/variant.md that records the difference, and its selector may
