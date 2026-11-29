@@ -1980,3 +1980,134 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   (modlib.c, #222). The port gave .093 (the FFP rounding of b * trunc(a/b))
   and now gives the exact remainder of the FFP values 100000 and 0.3
   (0.3's FFP value is not 0.3 exactly, so not 0.1; not measured).
+
+## Findings of task 6.1 (the matrix regenerated)
+
+- **The generator.** `exprmatrix expect` makes the named cells by the
+  rework's rules (`EM_RULES_TSR`; `EM_RULES_PORTFIX` is now that set): a
+  named cell is one whose value under the rework's rules differs from the
+  port's before it (`EM_RULES_PORTNOW`, the base of every other class, as
+  before); the classes of the rework are the three of #1216 (another
+  value, compiles now, refused now) under the issue #1235, an extension of
+  the port by Q19 ("Ein Issue, extension"): `compiler-expr-1235-CTX-SET
+  [-now][-u|-c]-NN` and `compiler-expr-1235-refused` with `extension =
+  1235` and 1.95's values as the deviations, no `BUG(orig)` line. The
+  `compiler-expr-1216-*` tests are gone (their cells are cells of #1235 or,
+  where the rework gives the port's old value, cells of the other classes
+  again). `named-cells.tsv` lists the 5,377 named cells (before: 2,015 of
+  P+); 2,318 are in tests with another value, 2,827 in sources that
+  compile now, 152 in the refused data sources, 318 left out (a power the
+  model does not know whose conversion differs, below). `left-out.txt`:
+  385 cells (before 60).
+- **Model fixes, each by a decision or a measurement** (every cell of the
+  matrix was run on the emulator on both sides, port with the C libraries
+  and with the CD's, 2.10 with both; a disagreement with the model is one
+  of these or the port bug below):
+  1. Under a Float destination a bit operator, NOT or shift that is the
+     whole expression with a constant with a point as an operand (the
+     shifted one; a count with a point that is no constant) is refused, also
+     folded (`rf.f=1.5 AND b`, `NOT 1.5`, `1.5 LSL 2`): "2026-11-28
+     type-system-rework: a shifted constant with a point under a Float
+     destination" ("Ok, wie empfohlen"), for the bit operators "2026-11-28
+     ... bit operators with whole operands under a Float destination" (Q17
+     stays), the count by O3. 296 cells the model of 1.3 compiled.
+     Refused by the typing (exprtyping_type's `float_point`), not by the
+     classes: the model refuses in `tsr_eval`, its class signature is the
+     pass's (test_exprtyping).
+  2. A constant count of Quick class is whole by its value (Q-B "Option
+     (a1)": `l ASR (3/1.5)`), refused with a fraction also folded (O1:
+     `300 LSR (3/2.0)`); a count of Float class stays refused, also a
+     constant one (as the pass classes it). No matrix cell has such a
+     count (host cases).
+  3. `^` of a negative base with a fractional exponent is |x|^y in both
+     libraries (measured: `(-1000)^-1.5` $84A2B032 with the port and 1.95,
+     C and CD libraries); #1189 keeps the sign of whole odd exponents only.
+     69 cells the model did not know.
+  4. The port with the CD's libraries (the side `originals`): a whole
+     `Mod` calls modlib, whose CD form has the original's sign rule (#1197;
+     as AB3 mode with AmiBlitz3's, "2026-11-28 type-system-rework 4.8: the
+     whole Mod in AB3 mode"); a constant Long `Mod` is not folded under a
+     Long destination (nocando: `-1000 Mod -3` -4 there, -1 under .w, .q,
+     .f and in Print, measured); a bit operator of a Quick without a Long
+     operand is held as a Quick and goes through the CD's quicktofloat,
+     which gives 0 as the FFP "-0" $80 (#146; `rf.f=w AND q` 128 for
+     w=1000, q=1.5; with a Long operand a Long operation, 0); the CD's
+     SPPow drops the sign of a negative base (#1189). 452 cells of the CD
+     column.
+  5. The original compiler with the C libraries (2.10 with them, the
+     model's column `orig-clib`): modlib's floor Mod (Fixed #1197, task 4.7;
+     a new flag `EM_R_1197`): `3 MOD 100000` under a Quick type so far is
+     $86A30000 there (the Long wrapped to the Quick -31072, the floor Mod).
+     The 11 cells where only this configuration differs are left out (an
+     agreement or baseline source has no fixed issue that could declare
+     it; open point of the report).
+  6. A power the model does not know (SPPow's last bits): the rework's
+     value is the measured one where the operands and the conversion are
+     those of the rules before (`?-` the sign of #1189 as P+ marks it; the
+     operands compared by `em_value.sig`), an `If` on a power that is not 0
+     is true; a conversion that is not the one before (a Float beyond the
+     Long range wrapped, I8 and Q7; a negative or large one to a Quick
+     rounded down and saturated) is `?c` and the cell is left out (318
+     named cells: dq, pq, the index contexts and the whole destinations
+     beyond the Long range).
+- **A port bug** (not papered over: the cells keep the original's and the
+  model's value and fail): `- -1.5` loses a minus under a whole destination
+  and without one: `rl.l=- -1.5` -2 (expected 1, 1.95 and 2.10: 1),
+  `NPrint - -1.5` -1.5 (1.5), `ia(- -1.5)` reads outside the array; under a
+  Quick or Float destination it is right (1.5). The cells `*-neg-cf-B` of
+  db, dw, dl, pl, pw, print and `i1/i2-neg-cf-J` (index, both modes): 18
+  `__cells` tests (port side, 10 of them AB3) and 10 `__cells_originals`
+  fail for them alone. Reported to the coordinator.
+- **The cells changed against the previous expectations** (the model's
+  P+ against the rework's, every cell without a string and every index
+  cell in both modes, 3,905 cells), by cause:
+
+| Cells | Cause | Example (P+ -> rework) |
+|---|---|---|
+| 764 | the conversion to a Quick saturates, every operation with a Quick in 48.16 (round 1, spec "The conversion to a Quick rounds down and saturates") | `dq-add-b-l-A` $86A30000 -> $7FFFFFFF |
+| 640 | shifts with a whole or Quick left operand compile under a Float destination ("2026-11-28 ... shifts under a Float destination") | `df-lsl-b-b-A` refused -> 24.0 |
+| 522 | floor Mod, exact with fractions (Q2; #1197, #1198) | `db-mod-b-w-B` 21 -> -3 |
+| 496 | bit operators and NOT with whole or Quick operands compile under a Float destination ("2026-11-28 ... bit operators ...") | `df-not-b-A` refused -> -4.0 |
+| 474 | `^` the model does not know whose conversion differs (f2l wrap, Quick saturation): left out (318 named cells; the rest index cells in both modes) | `dw-pow-l-b-A` -1 -> ?c |
+| 264 | Q-B: bit operators, NOT and shifts of whole constants under a Float destination ("Zu Frage B: Option (a1)") | `df-not-cb-A` refused -> -4.0 |
+| 224 | a Quick shifted with its fraction under a whole destination (round 2 "Bleibt Quick", Q15) | `dl-lsl-q-b-A` 4 -> 6 |
+| 144 | right shifts in the operand's own width (Q14 "Eigene Breite") | `db-lsr-b-b-B` -1 -> 31 |
+| 133 | a constant with a point exact in 16.16 is a Quick, a Quick to a whole destination rounded down (Q8, round 1; P+: a Float cut towards zero, #1222 F2), 73 of them constant forms (folding = variable form, 3.4) | `db-sub-cf-b-A` -1 -> -2 |
+| 88 | `^` with a known value: the conversion to a Quick saturates (57, 19 of them constant forms, 3.4), a Float beyond the Long range wrapped (31; Q7, I8) | `dq-pow-l-q-A` $FFFFFFFF -> $7FFFFFFF |
+| 32 | Q-A: a literal with a point as a shift count, also under a Quick destination ("Frage A: Option (a)") | `dq-lsl-cb-cf-A` $000C0000 -> refused |
+| 32 | a Quick count rounded down (round 2) | `if-lsr-b-q-A` T -> F |
+| 24 | no destination: a 48.16 value printed as a Quick, a Long or a Float (round 2, round 3) | `print-add-l-q-A` 100001 -> 100001.5 |
+| 22 | #1225: a constant `/` as its variable form (3.4) | `dq-div-cw-cl-A` 0 -> $0000028F |
+| 16 | the destination only converts: a whole product wraps in its width (direction; 3.1/3.2) | `df-mul-l-l-A` 1e10 -> 1410065408.0 |
+| 12 | a constant `Mod` as its variable form (3.4; exact with the fraction) | `dq-mod-cf-cl-A` 1 -> 1.5 |
+| 10 | a Mod of Quick class with a Long in 16.16/48.16 (3.1/3.2, `has_long` removed) | `dq-mod-l-b-A` 2 -> 1 |
+| 6 | #1233: a constant shift as the 68000 shifts (3.4) | `dq-lsr-cl-cb-B` $CF2C0000 -> $7FFFFFFF |
+| 2 | Q1: a 48.16 quotient cut down to 1/65536 | `if-div-cf-l-A` T -> F |
+
+  #1229, #1230, #1231, #1236 have no cell (the matrix has one operator
+  per cell and no constant with a point without a fraction; the equal
+  fraction constants of #1230 compare equal under both rule sets in the
+  matrix); #1237 (-32768 Mod -1) and #1238 (Select/Case) have none either
+  (no such value set, no Select context); #1232 is the model itself (every
+  row above). The overflow check, Int/Frac and the exact Float `Mod` beyond
+  the Long range have no matrix cell (no context with the overflow option,
+  no function, no quotient beyond 2^31).
+- **Against 1.3** (the same count, one mode per index cell, as
+  `exprmatrix candidates`): `Mod` 536, `+` 196, `-` 180, `*` 160, `/` 116,
+  `LSR` 192 (8 refused), `LSL`/`ASL` 128 plus 28 index cells (16 refused),
+  `ASR` 42 (8 refused), bit operators 224, unary 21: as 1.3. Differences
+  above 1 %, each a model fix of this task: the cells under a Float
+  destination that P+ refuses and the rework compiles 1,400 (1.3: 1,696;
+  -296, fix 1: the constants with a point refused by the decisions of
+  2026-11-28); `^` 78 known changes (1.3: 58; +20, fix 3) and 288 not known
+  (1.3: 871; -583: 376 differed only by the marker of #1189's sign, 162 `If`
+  cells on a power that is not 0, 45 of a negative base with a fractional
+  exponent, fixes 3 and 6); the index cells of `^` 98 (1.3: 110; -12, fix
+  3). The model of 1.3 (prev build's library, the same dump) gives 1.3's
+  numbers exactly.
+- **The executables.** The generated sources change, blitz2 does not: the
+  matrix tests' `_prev` comparisons (249 tests: corpus_exprmatrix_*,
+  bug_orig_compiler_expr_*, regression_compiler_expr_refused_*, the AB3
+  matrix tests) pass against a prev build of ea600b06c without a
+  `PREV_INTENDED` entry (each compiles the current driver with both
+  compilers). `prev-intended/6.1.txt` is empty.

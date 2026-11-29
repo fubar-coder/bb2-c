@@ -1,5 +1,5 @@
 ; print-b-agree-01 - expression matrix, AmiBlitz3 test of
-; tests/corpus/tests-exprmatrix/print-B-agree-01.bas: 1050 of its 1050
+; tests/corpus/tests-exprmatrix/print-B-agree-01.bas: 1024 of its 1024
 ; cells
 ; the checks have the values of blitz2-ab3 -r in AB3 mode (the port's
 ; compiler with AmiBlitz3's libraries)
@@ -44,7 +44,6 @@
   NPrint "print-add-l-b-B ",vl + vb
   NPrint "print-add-l-w-B ",vl + vw
   NPrint "print-add-l-l-B ",vl + vl
-  NPrint "print-add-l-q-B ",vl + vq
   NPrint "print-add-l-f-B ",vl + vf
   NPrint "print-add-l-cb-B ",vl + -3
   NPrint "print-add-l-cw-B ",vl + -1000
@@ -56,7 +55,6 @@
   NPrint "print-add-q-f-B ",vq + vf
   NPrint "print-add-q-cb-B ",vq + -3
   NPrint "print-add-q-cw-B ",vq + -1000
-  NPrint "print-add-q-cl-B ",vq + -100000
   NPrint "print-add-q-cf-B ",vq + -1.5
   NPrint "print-add-f-b-B ",vf + vb
   NPrint "print-add-f-w-B ",vf + vw
@@ -87,7 +85,6 @@
   NPrint "print-add-cl-b-B ",-100000 + vb
   NPrint "print-add-cl-w-B ",-100000 + vw
   NPrint "print-add-cl-l-B ",-100000 + vl
-  NPrint "print-add-cl-q-B ",-100000 + vq
   NPrint "print-add-cl-f-B ",-100000 + vf
   NPrint "print-add-cl-cb-B ",-100000 + -3
   NPrint "print-add-cl-cw-B ",-100000 + -1000
@@ -133,7 +130,6 @@
   NPrint "print-sub-q-f-B ",vq - vf
   NPrint "print-sub-q-cb-B ",vq - -3
   NPrint "print-sub-q-cw-B ",vq - -1000
-  NPrint "print-sub-q-cl-B ",vq - -100000
   NPrint "print-sub-q-cf-B ",vq - -1.5
   NPrint "print-sub-f-b-B ",vf - vb
   NPrint "print-sub-f-w-B ",vf - vw
@@ -265,7 +261,6 @@
   NPrint "print-div-w-cb-B ",vw / -3
   NPrint "print-div-w-cw-B ",vw / -1000
   NPrint "print-div-w-cl-B ",vw / -100000
-  NPrint "print-div-w-cf-B ",vw / -1.5
   NPrint "print-div-l-b-B ",vl / vb
   NPrint "print-div-l-w-B ",vl / vw
   NPrint "print-div-l-l-B ",vl / vl
@@ -307,7 +302,6 @@
   NPrint "print-div-cw-cb-B ",-1000 / -3
   NPrint "print-div-cw-cw-B ",-1000 / -1000
   NPrint "print-div-cw-cl-B ",-1000 / -100000
-  NPrint "print-div-cw-cf-B ",-1000 / -1.5
   NPrint "print-div-cl-b-B ",-100000 / vb
   NPrint "print-div-cl-w-B ",-100000 / vw
   NPrint "print-div-cl-l-B ",-100000 / vl
@@ -318,12 +312,10 @@
   NPrint "print-div-cl-cf-B ",-100000 / -1.5
   NPrint "print-div-cf-b-B ",-1.5 / vb
   NPrint "print-div-cf-w-B ",-1.5 / vw
-  NPrint "print-div-cf-l-B ",-1.5 / vl
   NPrint "print-div-cf-q-B ",-1.5 / vq
   NPrint "print-div-cf-f-B ",-1.5 / vf
   NPrint "print-div-cf-cb-B ",-1.5 / -3
   NPrint "print-div-cf-cw-B ",-1.5 / -1000
-  NPrint "print-div-cf-cl-B ",-1.5 / -100000
   NPrint "print-div-cf-cf-B ",-1.5 / -1.5
   NPrint "print-and-b-b-B ",vb AND vb
   NPrint "print-and-b-w-B ",vb AND vw
@@ -469,30 +461,12 @@
   NPrint "print-lsl-cl-cb-B ",-100000 LSL 3
   NPrint "print-lsl-cl-cw-B ",-100000 LSL 3
   NPrint "print-lsl-cl-cl-B ",-100000 LSL 3
-  NPrint "print-lsr-b-b-B ",vb LSR nb
-  NPrint "print-lsr-b-w-B ",vb LSR nw
-  NPrint "print-lsr-b-l-B ",vb LSR nl
-  NPrint "print-lsr-b-cb-B ",vb LSR 3
-  NPrint "print-lsr-b-cw-B ",vb LSR 3
-  NPrint "print-lsr-b-cl-B ",vb LSR 3
-  NPrint "print-lsr-w-b-B ",vw LSR nb
-  NPrint "print-lsr-w-w-B ",vw LSR nw
-  NPrint "print-lsr-w-l-B ",vw LSR nl
-  NPrint "print-lsr-w-cb-B ",vw LSR 3
-  NPrint "print-lsr-w-cw-B ",vw LSR 3
-  NPrint "print-lsr-w-cl-B ",vw LSR 3
   NPrint "print-lsr-l-b-B ",vl LSR nb
   NPrint "print-lsr-l-w-B ",vl LSR nw
   NPrint "print-lsr-l-l-B ",vl LSR nl
   NPrint "print-lsr-l-cb-B ",vl LSR 3
   NPrint "print-lsr-l-cw-B ",vl LSR 3
   NPrint "print-lsr-l-cl-B ",vl LSR 3
-  NPrint "print-lsr-cb-b-B ",-3 LSR nb
-  NPrint "print-lsr-cb-w-B ",-3 LSR nw
-  NPrint "print-lsr-cb-l-B ",-3 LSR nl
-  NPrint "print-lsr-cb-cb-B ",-3 LSR 3
-  NPrint "print-lsr-cb-cw-B ",-3 LSR 3
-  NPrint "print-lsr-cb-cl-B ",-3 LSR 3
   NPrint "print-lsr-cw-b-B ",-1000 LSR nb
   NPrint "print-lsr-cw-w-B ",-1000 LSR nw
   NPrint "print-lsr-cw-l-B ",-1000 LSR nl

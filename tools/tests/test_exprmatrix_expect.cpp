@@ -318,7 +318,7 @@ TEST_CASE("exprmatrix expect: an issue fixed after the matrix", "[exprmatrix]")
         size_t k = 0;
 
         for (const auto &[path, text] : g.files)
-            k += path.find("compiler-expr-1216") == std::string::npos;
+            k += path.find("compiler-expr-1235") == std::string::npos;
         return k;
     };
     CHECK(others(one) == others(now));
@@ -370,31 +370,33 @@ TEST_CASE("exprmatrix expect: the files of its own", "[exprmatrix]")
     CHECK(!em_expect_owns("tests/ab3/cli/atoi.ab3"));
 }
 
-TEST_CASE("exprmatrix expect: the named cells of the decided rule", "[exprmatrix]")
+TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
 {
     gen g(std::string(HEAD) + POW);
 
     REQUIRE(g.rc == 0);
-    // the named cells (the decided rule's value differs from the port's) as
-    // bug-orig tests of #1216, open: no fixed-orig, the original's value the
-    // deviation
+    // the named cells (the value of type-system-rework's rules differs from
+    // the port's before it) as tests of #1235 in the bug-orig area, open
+    // with the port before the rework: no extension, the original's value
+    // the deviation; an extension of the port, no BUG(orig)
     CHECK(g.has(SRC + "named-cells.tsv", "db-div-q-l-A\tdb\tarith\tvalue\t-1\t0\n"));
-    const std::string v = BUG + "compiler-expr-1216-db-a-01";
+    const std::string v = BUG + "compiler-expr-1235-db-a-01";
 
-    CHECK(g.has(v + ".test.bas", "BUG(orig) (#1216)"));
+    CHECK(g.has(v + ".test.bas", "An extension of the port (#1235)"));
+    CHECK(!g.has(v + ".test.bas", "BUG(orig)"));
     CHECK(g.has(v + ".test.bas", "!CheckEq{rb,0,\"db-div-q-l-A\"}"));
     CHECK(g.has(v + ".test.toml", "\"check.cells.db-div-q-l-A.actual\" = \"== -1\"\n"));
     CHECK(!g.has(v + ".test.toml", "fixed-orig"));
     // a cell that compiles after the change: the whole source is refused by
     // the port and the original, the compile error the deviation
-    const std::string n = BUG + "compiler-expr-1216-dl-a-now-01";
+    const std::string n = BUG + "compiler-expr-1235-dl-a-now-01";
 
     CHECK(g.has(n + ".test.bas", "!CheckEq{rl,0,\"dl-and-l-cf-A\"}"));
     CHECK(g.has(n + ".test.toml", "compile = \"contains \\\"Illegal Operator for Type\\\"\"\n"));
     CHECK(g.has(n + ".test.toml", "rc = \"not exists\"\n"));
     CHECK(!g.has(n + ".test.toml", "fixed-orig"));
     // a cell refused after the change: a data source, the original's compile the deviation
-    const std::string r = BUG + "compiler-expr-1216-refused";
+    const std::string r = BUG + "compiler-expr-1235-refused";
 
     CHECK(g.has(r + ".test.toml", "\"data.dq-lsl-Q-C.bas\" = \"== \\\"error 7 Illegal Operator for Type\\\"\"\n"));
     CHECK(g.has(r + ".test.toml", "\"data.dq-lsl-Q-C.bas\" = \"== ok\"\n"));
@@ -402,31 +404,32 @@ TEST_CASE("exprmatrix expect: the named cells of the decided rule", "[exprmatrix
     // a cell the original gives a value (the port refuses it): left out, with its reason
     CHECK(g.has(SRC + "left-out.txt", "db-and-cf-b-A\tnamed cell, compiles now: the port refuses it, the original "
                                       "gives 1"));
-    CHECK(g.report.find("named cells in tests: with another value 1, compiling after the change 1, refused after "
+    CHECK(g.report.find("named cells in tests: with another value 2, compiling after the change 1, refused after "
                         "the change 1; left out 1") != std::string::npos);
-    // the fix of #1216: with the decided rule as the port's rules the named
-    // cells are those of the port before it, their tests get fixed-orig and
-    // the values of the fixed port with the CD's libraries; a cell the open
-    // test left out (the original gives the decided value, the port refused
+    // the rework: with its rules as the port's rules the named cells are
+    // those of the port before it, their tests get extension = 1235 and the
+    // values of the rework's port with the CD's libraries; a cell the open
+    // test left out (the original gives the rework's value, the port refused
     // it) is a cell of a source that compiles now
     gen d(std::string(HEAD) + POW, EM_RULES_PORTFIX);
 
     REQUIRE(d.rc == 0);
     CHECK(d.file(SRC + "named-cells.tsv") == g.file(SRC + "named-cells.tsv"));
-    CHECK(d.has(v + ".test.toml", "do not edit\nfixed-orig = 1216\n"));
+    CHECK(d.has(v + ".test.toml", "do not edit\nextension = 1235\n"));
     CHECK(d.has(v + ".test.toml", "[deviations.\"compiler=orig195\"]\n"));
     CHECK(d.has(v + ".test.toml", "\"check.cells.db-div-q-l-A.actual\" = \"== -1\"\n"));
     CHECK(d.has(v + ".test.bas", "!CheckEq{rb,0,\"db-div-q-l-A\"}"));
-    CHECK(d.has(BUG + "compiler-expr-1216-db-a-now-01.test.bas", "\"db-and-cf-b-A\"}"));
-    CHECK(d.has(n + ".test.toml", "do not edit\nfixed-orig = 1216\n"));
+    CHECK(d.has(BUG + "compiler-expr-1235-db-a-now-01.test.bas", "\"db-and-cf-b-A\"}"));
+    CHECK(d.has(n + ".test.toml", "do not edit\nextension = 1235\n"));
     CHECK(d.has(n + ".test.toml", "compile = \"contains \\\"Illegal Operator for Type\\\"\"\n"));
-    CHECK(d.has(r + ".test.toml", "do not edit\nfixed-orig = 1216\n"));
+    CHECK(d.has(r + ".test.toml", "do not edit\nextension = 1235\n"));
     CHECK(!d.has(r + ".test.toml", "[deviations.\"libs=cd\"]"));
     CHECK(!d.has(SRC + "left-out.txt", "db-and-cf-b-A\t"));
-    CHECK(d.report.find("named cells in tests: with another value 1, compiling after the change 2, refused after "
+    CHECK(!d.has(v + ".test.toml", "fixed-orig"));
+    CHECK(d.report.find("named cells in tests: with another value 2, compiling after the change 2, refused after "
                         "the change 1; left out 0") != std::string::npos);
-    // a named cell is in no other test of the fixed port
+    // a named cell is in no other test of the rework's port
     for (const auto &[path, text] : d.files)
-        if (path.find("compiler-expr-1216") == std::string::npos && path.find(SRC) == std::string::npos)
+        if (path.find("compiler-expr-1235") == std::string::npos && path.find(SRC) == std::string::npos)
             CHECK(text.find("db-and-cf-b-A") == std::string::npos);
 }

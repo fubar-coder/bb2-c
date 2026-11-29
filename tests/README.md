@@ -2176,18 +2176,22 @@ side originals runs unbundled, the cells of a test in one session.
 reason): cells without an expected value (a question to the user: a
 power whose operands a fix changes, so that its value is not measured),
 `If` cells on a Float whose original value is what d1 holds and depends
-on the libraries (#1187), and cells where the port differs.
+on the libraries (#1187), cells where the port differs, the named cells
+with no value to compare (a power the model does not know whose
+conversion is not the one before the rework) and the cells where only
+2.10 with the C libraries differs (their floor `Mod`, #1197).
 
 **Named cells** (`tests/corpus/tests-exprmatrix/named-cells.tsv`): the
-cells whose value the decided rule of `expr-tree-5-operand-typing` (P+,
-`EM_RULES_DECIDED`) changes against the port's, with both values; the
-only matrix cells its implementation may change.
-The tests of #1216 (the issue of that change, `fixed-orig = 1216`): the
-cells with another value `compiler-expr-1216-CTX-SET[-u|-c]-NN` (the
-original's value is the deviation), the cells that compile after the
-change `compiler-expr-1216-CTX-SET-now[-u|-c]-NN` (the source is refused by
-the original, the compile error is the deviation), the cells refused after
-it `compiler-expr-1216-refused` (data sources); a named cell is in no other
+cells whose value the rules of the OpenSpec change `type-system-rework`
+(`EM_RULES_TSR`) change against the port's before it, with both values;
+the only matrix cells the rework changes.
+The tests of #1235 (the rework's issue, an extension of the port:
+`extension = 1235`, 1.95's values as the deviations): the cells with
+another value `compiler-expr-1235-CTX-SET[-u|-c]-NN` (the original's value
+is the deviation), the cells that compile after the change
+`compiler-expr-1235-CTX-SET-now[-u|-c]-NN` (the source is refused by the
+original, the compile error is the deviation), the cells refused after it
+`compiler-expr-1235-refused` (data sources); a named cell is in no other
 test of the matrix, one with no value to compare is in `left-out.txt`. The forms of the change's spec scenarios are
 `tests/bug-orig/compiler/compiler-operand-order[-print]` and
 `compiler-compare-compound-left` (#1183).

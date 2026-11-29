@@ -1,5 +1,5 @@
 ; if-a-agree-01 - expression matrix, AmiBlitz3 test of
-; tests/corpus/tests-exprmatrix/if-A-agree-01.bas: 966 of its 1079
+; tests/corpus/tests-exprmatrix/if-A-agree-01.bas: 965 of its 1078
 ; cells, the 109 AmiBlitz3 refuses left out, 4 If on a folded Float
 ; constant left out (AmiBlitz3 tests d1, #1187)
 ; the checks have the values of blitz2-ab3 -r in AB3 mode (the port's
@@ -589,8 +589,6 @@
   !CheckEq{t,1,"if-div-cf-b-A"}
   If 1.5 / vw Then t=1 Else t=0
   !CheckEq{t,1,"if-div-cf-w-A"}
-  If 1.5 / vl Then t=1 Else t=0
-  !CheckEq{t,1,"if-div-cf-l-A"}
   If 1.5 / vq Then t=1 Else t=0
   !CheckEq{t,1,"if-div-cf-q-A"}
   If 1.5 / vf Then t=1 Else t=0

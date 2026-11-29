@@ -249,7 +249,10 @@ enum {
     EM_F_POWINT = 1 << 5,       /* Q-E: ^ with whole-number types */
     EM_F_POWNEG = 1 << 6,       /* ^ with a negative base and a fractional exponent: baseline (#1189 fixes whole exponents) */
     EM_F_POWSIGN = 1 << 7,      /* EM_R_1189: the sign of an odd power applied to what SPPow gives */
-    EM_F_MODLF = 1 << 8         /* a MOD in Long or Float (domodl, domodf: not folded; #1049) */
+    EM_F_MODLF = 1 << 8,        /* a MOD in Long or Float (domodl, domodf: not folded; #1049) */
+    EM_F_POWCONV = 1 << 9       /* EM_R_TSR: ^ whose conversion to the destination is not the one of the
+                                   rules before (a Float beyond the Long range wrapped, a negative or large
+                                   one to a Quick rounded down and saturated): "?c" where SPPow is not known */
 };
 
 enum { EM_TEXT_MAX = 48 };
@@ -503,10 +506,10 @@ enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C2, EM_CAND_C3, EM_CAND_C4, EM_CAND_C5,
 /* the rules of P+ beyond the port's before it (#1216, #1183): a port's
    rules with all of them are the decided rule, the fix of #1216 */
 #define EM_RULES_PPLUS (EM_RULES_DECIDED & ~(uint64_t)EM_RULES_CANDBASE)
-/* the port of this commit, C libraries: the decided rule (expect.c keeps
-   the classes and the named cells of EM_RULES_PORTNOW, the port before
-   it) */
-#define EM_RULES_PORTFIX EM_RULES_DECIDED
+/* the port of this commit, C libraries: the rules of type-system-rework,
+   EM_RULES_TSR below (expect.c keeps the classes and the named cells of
+   EM_RULES_PORTNOW, the port before the rework; task 6.1) */
+#define EM_RULES_PORTFIX EM_RULES_TSR
 
 /*
  * The rules of the OpenSpec change type-system-rework (model.c, "the rules
@@ -519,6 +522,11 @@ enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C2, EM_CAND_C3, EM_CAND_C4, EM_CAND_C5,
  * P+ sets above stay until task 8.0 of the change (Q11).
  */
 #define EM_R_TSR (1ull << 38)
+/* modlib of the C libraries with the floor Mod (Fixed #1197, task 4.7 of
+   type-system-rework): the original compiler with the C libraries (the
+   corpus's 2.10 with them, expect.c); the port's rule sets before the
+   rework keep the C libraries of their time */
+#define EM_R_1197 (1ull << 39)
 #define EM_RULES_TSR (EM_R_TSR | EM_RULES_FIXED)
 
 /* the short name of candidate n ("flow", "C1", ...) and its title */

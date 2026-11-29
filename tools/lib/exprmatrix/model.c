@@ -535,24 +535,27 @@ static uint32_t m68k_divs(uint32_t d0, uint32_t d1)
 }
 
 /* modlib domodword (and domodbyte; domodquick after the two SWAPs):
-   EXT.l d0:DIVS d1,d0:SWAP d0:TST d0:BPL:ADD d1,d0 */
-static uint32_t lib_modw(uint32_t d0, uint32_t d1)
+   EXT.l d0:DIVS d1,d0:SWAP d0:TST d0:BPL:ADD d1,d0; with floor the C
+   library's fix-up (Fixed #1197, EM_R_1197): the divisor added to a
+   remainder that is not 0 and whose sign is not the divisor's */
+static uint32_t lib_modw(uint32_t d0, uint32_t d1, int floor)
 {
     d0 = (uint32_t)(int32_t)(int16_t)d0;
     d0 = m68k_divs(d0, d1);
     d0 = (d0 << 16) | (d0 >> 16);
-    if ((int16_t)d0 < 0)
+    if (floor ? (int16_t)d0 && (((int16_t)d0 ^ (int16_t)d1) < 0) : (int16_t)d0 < 0)
         d0 = (d0 & 0xffff0000u) | (uint16_t)((uint16_t)d0 + (uint16_t)d1);
     return d0;
 }
 
-/* domodlong: q = ldivide(a,b), a - lmultiply(q,b), + b if negative */
-static uint32_t lib_modl(uint32_t a, uint32_t b, int cd)
+/* domodlong: q = ldivide(a,b), a - lmultiply(q,b), + b if negative (with
+   floor: as lib_modw) */
+static uint32_t lib_modl(uint32_t a, uint32_t b, int cd, int floor)
 {
     uint32_t q = lib_divide(a, b, 31, cd);
     uint32_t r = a - lib_lmul(q, b, cd);
 
-    if ((int32_t)r < 0)
+    if (floor ? r && (((int32_t)r ^ (int32_t)b) < 0) : (int32_t)r < 0)
         r += b;
     return r;
 }
@@ -832,6 +835,7 @@ struct ev {
     struct rat pow;             /* the ideal of the last ^ */
     uint64_t powsig;            /* its two Float operands */
     int powknown;
+    int tsrnz;                  /* EM_R_TSR: a ^ not known whose result is not 0 for every value near it */
     int c5ovf;                  /* C5: a 32.16 product beyond its consumer (EM_R_C5ERR) */
     int divtrap;                /* a DIVS.W by 0 ran: the CPU's division trap, no value */
     int wholeconst;             /* EM_R_1224: flow of a constquick expression, wholesub a constant */
@@ -1279,22 +1283,26 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
         }
         id = ideal_op(op, a->id, b->id, rt);
         break;
-    case EM_MOD:
+    case EM_MOD: {
+        /* the C library's floor Mod (#1197; EM_R_1197: the original
+           compiler with the C libraries) */
+        int fl = !e->cd && (e->rules & EM_R_1197);
+
         if (t == TL || t == TF)
             e->flags |= EM_F_MODLF;    /* not folded as a constant (nocando) */
         if (t <= TW) {
             if (!(int16_t)y)
                 e->divtrap = 1;     /* modlib's DIVS.W by 0 */
-            x = lib_modw(x, y);
+            x = lib_modw(x, y, fl);
         } else if (t == TL)
-            x = lib_modl(x, y, e->cd);
+            x = lib_modl(x, y, e->cd, fl);
         else if (t == TQ) {
             if (!(int16_t)(y >> 16))
                 e->divtrap = 1;     /* the whole part of the divisor 0 */
-            x = lib_modw((x << 16) | (x >> 16), (y << 16) | (y >> 16));
+            x = lib_modw((x << 16) | (x >> 16), (y << 16) | (y >> 16), fl);
             rt = TW;
         } else {
-            x = lib_modl((uint32_t)ffp_fix(x, NULL), (uint32_t)ffp_fix(y, NULL), e->cd);
+            x = lib_modl((uint32_t)ffp_fix(x, NULL), (uint32_t)ffp_fix(y, NULL), e->cd, fl);
             rt = TL;
         }
         /* the ideal: a whole-number MOD of non-negative values; else a
@@ -1306,6 +1314,7 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
         else
             checkid = 0;
         break;
+    }
     case EM_AND:
     case EM_OR:
     case EM_EOR:
@@ -1823,6 +1832,16 @@ void em_model(const struct em_matrix *m, const struct em_cell *c, uint64_t rules
     out->type = r.t;
     if (e.c5ovf && (rules & EM_R_C5ERR)) {
         strcpy(out->text, "!runtime");  /* C5 with its overflow an error */
+        return;
+    }
+    if ((e.flags & EM_F_POW) && (rules & EM_R_TSR)) {
+        /* the rework: SPPow's result not known; an If tests a value that is
+           not 0; "?c" a conversion other than the one before the rework
+           (tsr_convsafe), "?-" the sign kept by #1189 */
+        if (c->ctx == EM_IF && e.tsrnz)
+            strcpy(out->text, "T");
+        else
+            strcpy(out->text, e.flags & EM_F_POWCONV ? "?c" : e.flags & EM_F_POWSIGN ? "?-" : "?");
         return;
     }
     if (e.flags & EM_F_POW) {
@@ -4062,6 +4081,7 @@ struct tv {
     int64_t v;                  /* K_W: the value in its width; K_Q: value * 65536 */
     uint32_t f;                 /* K_F */
     int jwrap;
+    int qfmt;                   /* a bit operator or NOT of a Quick: its whole result held as a Quick */
 };
 
 struct tsr {
@@ -4134,6 +4154,34 @@ static int arith_op(enum em_op o)
     return o == EM_ADD || o == EM_SUB || o == EM_MUL || o == EM_DIV || o == EM_MOD;
 }
 
+/* a constant with a point anywhere in n */
+static int tsr_has_point(const struct em_tnode *n)
+{
+    switch (n->kind) {
+    case TN_VAR: return 0;
+    case TN_CONST: return strchr(n->text, '.') != NULL;
+    case TN_NEG: case TN_NOT: return tsr_has_point(n->l);
+    default: return tsr_has_point(n->l) || tsr_has_point(n->r);
+    }
+}
+
+/* under a Float destination a bit operator, NOT or shift that is the whole
+   expression with a constant with a point as an operand (the shifted one, a
+   count that is not a constant) is refused: "2026-11-28 type-system-rework:
+   a shifted constant with a point under a Float destination" ("Ok, wie
+   empfohlen": keep refusing), the bit operators as there by "2026-11-28 ...
+   bit operators with whole operands under a Float destination" (Q17 stays:
+   no Float operand), a count with a point that is no constant by "2026-11-29
+   ... O1-O3" (O3); the whole-valued constant count of Q-B is exempt */
+static int tsr_float_point(const struct tsr *t, const struct em_tnode *n, int reach)
+{
+    if (t->dest != TF || !(reach & TSR_ROOT))
+        return 0;
+    if (n->kind == TN_NOT)
+        return tsr_has_point(n->l);
+    return tsr_has_point(n->l) || (tsr_has_point(n->r) && (!is_shift(n->op) || !is_consttree(n->r)));
+}
+
 /* the class of n reached by reach, told sib about the other operand */
 static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, int sib, struct tty *o)
 {
@@ -4196,7 +4244,11 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
 
         /* a shift keeps the type of its left operand; the count is whole, a
            constant with a point refused ("round 2", "Q15 48.16", "Q14 Eigene
-           Breite", "Q12 A LSL immer Long") */
+           Breite", "Q12 A LSL immer Long"); a count of Float class refused
+           ("2026-11-29 ... what the classes refuse and rule P+ compiles",
+           Q-A, also a constant one), a constant count of Quick class by its
+           value: whole even with a constant with a point in it (Q-B
+           "Option (a1)": l ASR (3/1.5)), not whole refused (O1; tsr_shift) */
         o->lsib = SIB_SHIFTL;
         tsr_class(t, n->l, 0, SIB_SHIFTL, &a);
         tsr_class(t, c, 0, SIB_NONE, &b);
@@ -4397,6 +4449,11 @@ static int tsr_shift(struct tsr *t, const struct em_tnode *n, const struct tty *
 
     if (tsr_eval(t, n->l, 0, SIB_SHIFTL, &a) || tsr_eval(t, n->r, 0, SIB_NONE, &b))
         return 1;
+    /* a constant count by its value: a fraction refused, also inside a
+       folded subtree (O1: 300 LSR (3/2.0)); a whole value of Quick class is
+       a whole count (Q-B "Option (a1)": l ASR (3/1.5)) */
+    if (is_consttree(n->r) && b.k == K_Q && (b.v & 0xffff))
+        return 1;
     cnt = (int)(tv_whole(&b) & 63);     /* a Quick count rounded down; the 68000's count modulo 64 */
     if (a.k == K_Q) {
         /* a Quick: LSL, ASL, ASR in 48.16, LSR on the 16.16 bits (Q15) */
@@ -4443,14 +4500,27 @@ static void tsr_pow(struct tsr *t, const struct tv *a, const struct tv *b, struc
     double x = ffp_rat(tv_f(a)).x, y = ffp_rat(tv_f(b)).x, r;
 
     t->haspow = 1;
-    if ((x < 0 && y != floor(y)) || (x == 0 && y <= 0) || fabs(y) > 1e9) {
+    /* the two Float operands, as em_value.sig of the other rule sets: a
+       power the model does not know has the value of another rule set's
+       with the same operands and the same conversion (expect.c) */
+    t->e->powsig = (uint64_t)tv_f(a) << 32 | tv_f(b);
+    /* a negative base with a fractional exponent: SPPow of both libraries
+       gives |x|^y (#1189 keeps the sign of whole odd exponents only;
+       measured with the port and 1.95, both library sets: (-1000)^-1.5
+       $84A2B032) */
+    if ((x == 0 && y <= 0) || fabs(y) > 1e9) {
         t->powunknown = 1;
         o->f = 0;
         return;
     }
     r = pow(fabs(x), y);
-    if (x < 0 && fmod(fabs(y), 2) == 1)
-        r = -r;                 /* a negative base and a whole exponent keep the sign (#1189) */
+    /* a negative base and a whole exponent keep the sign (#1189), in the C
+       library; the CD's SPPow drops it (the port with the CD's libraries,
+       EM_RULES_LIBFIX) */
+    if (x < 0 && y == floor(y) && fmod(fabs(y), 2) == 1 && (t->e->rules & EM_R_1189)) {
+        r = -r;
+        t->e->flags |= EM_F_POWSIGN;
+    }
     r *= t->powscale;
     if (!isfinite(r) || fabs(r) > 9.2e18) {
         t->powunknown = 1;
@@ -4473,6 +4543,12 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
     tsr_class(t, n, reach, sib, &ty);
     memset(o, 0, sizeof *o);
     if (ty.refused)
+        return 1;
+    /* refused by the typing, not by the classes (exprtyping_type's
+       float_point) */
+    if ((n->kind == TN_NOT || (n->kind == TN_BIN && (is_shift(n->op) || n->op == EM_AND || n->op == EM_OR
+                                                     || n->op == EM_EOR)))
+        && tsr_float_point(t, n, reach))
         return 1;
     o->k = ty.k;
     o->n = ty.n;
@@ -4518,6 +4594,7 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         if (tsr_eval(t, n->l, 0, SIB_NONE, &a))
             return 1;
         o->v = wrapw(~tv_whole(&a), ty.n);
+        o->qfmt = a.k == K_Q;
         return 0;
     default:
         break;
@@ -4563,6 +4640,9 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         uint32_t x = (uint32_t)tv_whole(&a), y = (uint32_t)tv_whole(&b);
 
         o->v = wrapw(n->op == EM_AND ? x & y : n->op == EM_OR ? x | y : x ^ y, ty.n);
+        /* in 16.16 when no operand is a Long (measured: 1000 AND 1.5 through
+           quicktofloat, 100000 AND 1.5 as a Long) */
+        o->qfmt = (a.k == K_Q || b.k == K_Q) && !(a.k == K_W && a.n == 32) && !(b.k == K_W && b.n == 32);
         return 0;
     }
     if (ty.k == K_F) {
@@ -4609,7 +4689,20 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         case EM_MUL: r = x * y; break;
         case EM_DIV: r = x / y; break;     /* towards zero ("round 1: Auf null hin") */
         default:
-            /* floor Mod ("Q2 Floor") */
+            /* floor Mod ("Q2 Floor"); a whole Mod that is not folded calls
+               modlib (domodword, domodlong), whose CD form has the
+               original's sign rule, the divisor added to a negative
+               remainder (#1197; the port with the CD's libraries, as AB3
+               mode with AmiBlitz3's: "2026-11-28 type-system-rework 4.8:
+               the whole Mod in AB3 mode"); a constant Long Mod is not
+               folded under a Long destination (nocando), folded elsewhere
+               (measured with the CD's libraries: -1000 Mod -3 -4 under
+               .l, -1 under .w, .q, .f and in Print) */
+            if (t->e->cd && ((ty.n == 32 && t->dest == TL) || !is_consttree(n))) {
+                r = ty.n == 32 ? (int32_t)lib_modl((uint32_t)x, (uint32_t)y, 1, 0)
+                               : (int16_t)lib_modw((uint32_t)x, (uint32_t)y, 0);
+                break;
+            }
             r = x % y;
             if (r && ((r < 0) != (y < 0)))
                 r += y;
@@ -4644,6 +4737,13 @@ static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
     if (asked == TF) {
         r->t = TF;
         r->v = tv_f(a);
+        /* the whole result of a bit operator of a Quick, held as a Quick,
+           goes through floatquicklib's quicktofloat: the CD's gives 0 as
+           the FFP "-0" $80 (#146, fixed in the C library; measured with the
+           port and the CD's libraries: rf.f=w AND q 128 for w=1000,
+           q=1.5) */
+        if (a->qfmt && a->k == K_W && !a->v && t->e->cd)
+            r->v = 0x80;
         r->id = ffp_rat(r->v);
         return;
     }
@@ -4707,14 +4807,35 @@ static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
 }
 
 /* one evaluation of the root: 0, 1 refused */
-static int tsr_run(struct tsr *t, const struct em_tnode *root, struct reg *r)
+static int tsr_run(struct tsr *t, const struct em_tnode *root, struct reg *r, struct tv *a)
 {
-    struct tv a;
-
-    if (tsr_eval(t, root, TSR_ROOT | TSR_C1 | TSR_E, SIB_NONE, &a))
+    if (tsr_eval(t, root, TSR_ROOT | TSR_C1 | TSR_E, SIB_NONE, a))
         return 1;
-    tsr_convert(t, &a, r);
+    tsr_convert(t, a, r);
     return 0;
+}
+
+/* a converted value is not 0 */
+static int reg_nz(const struct reg *r)
+{
+    return r->t == TF ? !ffp_zero(r->v) : r->v != 0;
+}
+
+/* the conversion of the value a of an expression with a ^ to the
+   destination asked is the one of the rules before the rework: a Float or
+   no destination, a whole one inside the Long range (towards zero, as
+   SPFix), a Quick of a value in 0..32767 (rounded down, as floattoquick);
+   else EM_F_POWCONV (wrapped beyond the Long range, I8; a Quick rounded
+   down and saturated) */
+static int tsr_convsafe(const struct tv *a, int asked)
+{
+    double x = a->k == K_F ? ffp_rat(a->f).x : a->k == K_Q ? (double)a->v / 65536 : (double)a->v;
+
+    if (asked == TF || asked == 0)
+        return 1;
+    if (asked == TQ)
+        return x >= 0 && x < 32767;
+    return fabs(x) < 2147483647.0 * (1 - 1e-3);
 }
 
 /* the value of root under the destination asked by the rules of
@@ -4726,27 +4847,37 @@ static int tsr_value(struct ev *e, const struct em_tnode *root, int asked, struc
 {
     struct tsr t = { .e = e, .dest = asked, .powscale = 1 };
     static const double scale[] = { 1 - 1e-4, 1 + 1e-4 };
-    int trap;
+    struct tv a;
+    int trap, nz, first;
 
-    if (tsr_run(&t, root, r))
+    if (tsr_run(&t, root, r, &a))
         return 1;
     trap = e->divtrap;
     if (!t.haspow)
         return 0;
-    for (int z = 0; z <= t.powtiny && !t.powunknown; z++)
-        for (size_t i = 0; i < sizeof scale / sizeof scale[0] && !t.powunknown; i++) {
+    first = t.powunknown;       /* SPPow's result not near any value: no other run */
+    nz = !first && reg_nz(r);
+    if (first ? asked != TF && asked != 0 : !tsr_convsafe(&a, asked))
+        e->flags |= EM_F_POWCONV;
+    for (int z = 0; z <= t.powtiny && !first; z++)
+        for (size_t i = 0; i < sizeof scale / sizeof scale[0]; i++) {
             struct reg o;
+            struct tv b;
 
             t.powscale = scale[i];
             t.powzero = z;
             e->divtrap = 0;
-            if (tsr_run(&t, root, &o) || o.t != r->t || o.v != r->v || e->divtrap != trap)
+            if (tsr_run(&t, root, &o, &b) || o.t != r->t || o.v != r->v || e->divtrap != trap)
                 t.powunknown = 1;
+            nz &= reg_nz(&o) && !e->divtrap;
+            if (!tsr_convsafe(&b, asked))
+                e->flags |= EM_F_POWCONV;
         }
     e->divtrap = trap;
     if (t.powunknown) {
         e->flags |= EM_F_POW;
         e->powknown = 0;
+        e->tsrnz = nz;
     }
     return 0;
 }
@@ -4888,6 +5019,14 @@ static int tree_value(struct ev *e, const struct em_tnode *root, int asked, uint
 static void value_text(struct ev *e, enum em_ctx ctx, uint64_t rules, int asked, struct reg *r,
                        struct em_value *out)
 {
+    if ((e->flags & EM_F_POW) && (rules & EM_R_TSR)) {
+        /* as em_model */
+        if (ctx == EM_IF && e->tsrnz)
+            strcpy(out->text, "T");
+        else
+            strcpy(out->text, e->flags & EM_F_POWCONV ? "?c" : e->flags & EM_F_POWSIGN ? "?-" : "?");
+        return;
+    }
     if (e->flags & EM_F_POW) {
         int64_t v = 0;
 

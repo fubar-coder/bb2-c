@@ -5,19 +5,19 @@
  * measured values the model cannot compute (em_measured), the tests of the
  * BASIC test model of the agreement, baseline and fixed cells, the
  * bug-orig tests of the open cells, the tests of the refused cells and the
- * list of the cells left out; and the named cells of expr-tree-5 (the cells
- * whose value the decided rule changes, named_cells; their bug-orig tests
- * of #1216, sort_named).
+ * list of the cells left out; and the named cells of type-system-rework
+ * (the cells whose value the rework's rules change, named_cells; their
+ * tests of #1235, sort_named).
  *
  * Every cell is looked at in its modes: a cell of a destination,
  * parameter, If or Print context in one ('v'), an index cell unchecked
  * ('u', only where every compiler reads an element of the array) and
  * checked ('c', runtime error checking on; a cell outside the array is
  * the runtime error, caught by SetErr).  In a mode the original's value o,
- * the expected value e and the port's value p (the port before the fix of
- * #1216, EM_RULES_PORTNOW; the port of this commit is the decided rule,
- * EM_RULES_PORTFIX, whose named cells are the cells of the tests of #1216,
- * sort_named) give the cell's class there: o = e = p agreement (or
+ * the expected value e and the port's value p (the port before
+ * type-system-rework, EM_RULES_PORTNOW; the port of this commit has the
+ * rework's rules, EM_RULES_PORTFIX, whose named cells are the cells of the
+ * tests of #1235, sort_named) give the cell's class there: o = e = p agreement (or
  * baseline: the original's measured value where no recorded rule covers
  * the cell), o != e = p fixed by its issue, o = p != e open, anything
  * else left out (a port defect, reported).  The cells of an issue fixed
@@ -454,6 +454,7 @@ static const struct {
     { "1209", "NOT, AND, OR and EOR under a Quick type so far work on the 16.16 bits, the fraction included" },
     { "1218", "a Byte AND, OR and EOR keeps bits 8-15 of its left operand, so widened it is a wrong Word or Long" },
     { "1216", "an operand is typed by the type so far and its place in the chain, not by its own type and the wanted type" },
+    { "1235", "the operand-only type system: every operation is typed by its operands, the destination only converts the finished value" },
     { "199", "the CD's quickmult adds the high words' product beyond the Quick range" },
     { "234", "the CD's printlib prints a Quick that rounds to 0 as \"-.\"" },
 };
@@ -475,7 +476,7 @@ static uint64_t issue_rule(const char *issue)
     } rules[] = {
         { "1177", EM_R_1177 }, { "1178", EM_R_1178 }, { "1179", EM_R_1179 },
         { "1187", EM_R_1187 }, { "1188", EM_R_1188 }, { "1189", EM_R_1189 }, { "1209", EM_R_1209 },
-        { "1218", EM_R_1218 }, { "1216", EM_RULES_PPLUS },
+        { "1218", EM_R_1218 }, { "1216", EM_RULES_PPLUS }, { "1235", EM_R_TSR },
     };
 
     for (size_t i = 0; i < sizeof rules / sizeof rules[0]; i++)
@@ -535,6 +536,16 @@ static const char *fixed_issue(const char *issues, uint64_t port)
     return last ? last + 1 : issues;
 }
 
+/* the issue of type-system-rework, an extension of the port (Q19: its tests
+   have extension = N, not fixed-orig) */
+#define EXTENSION_ISSUE "1235"
+
+/* the key of the configuration that names the issue of a fixed test */
+static const char *fixed_key(const char *issue)
+{
+    return !strcmp(issue, EXTENSION_ISSUE) ? "extension" : "fixed-orig";
+}
+
 /* "1178+1189" -> "#1178 and #1189" */
 static void issue_list(char *out, size_t n, const char *issues)
 {
@@ -586,9 +597,9 @@ struct ctx {
     const struct em_matrix *m;
     const char *desc;
     uint64_t port;              /* the port's rules the classes and the named cells are made by
-                                   (EM_RULES_PORTNOW, the port before the fix of #1216) */
+                                   (EM_RULES_PORTNOW, the port before type-system-rework) */
     uint64_t now;               /* the port's rules of this commit (EM_RULES_PORTFIX) */
-    int fixnamed;               /* now has the rules of P+: the named cells are fixed (#1216) */
+    int fixnamed;               /* now has the rework's rules: the named cells are its tests (#1235) */
     struct out out;
     struct buf left, rep, err;
     size_t nerr;
@@ -694,7 +705,11 @@ static void bug_header(struct buf *b, const char *id, const char *issues, const 
         const char *t = bug_text(p);
         struct buf l = { 0 };
 
-        put(&l, "BUG(orig) (#%s): %s.", p, t ? t : "?");
+        if (!strcmp(p, EXTENSION_ISSUE))
+            put(&l, "An extension of the port (#%s): %s; the original computes by the type so far.", p,
+                t ? t : "?");
+        else
+            put(&l, "BUG(orig) (#%s): %s.", p, t ? t : "?");
         if (!l.oom)
             put_wrapped(b, "; ", l.s);
         free(l.s);
@@ -855,7 +870,8 @@ static void emit_refused_test(struct ctx *x, struct group *const *gl, size_t n, 
                "exprmatrix expect from %s (tools/exprmatrix/README.md); do not edit\n",
         id, id, bug ? " after the fix (the original compiles it: the deviations)" : "", x->desc);
     if (bug && fixed_issue(gl[0]->issues, x->now))
-        put(&conf, "fixed-orig = %s\n", fixed_issue(gl[0]->issues, x->now));
+        put(&conf, "%s = %s\n", fixed_key(fixed_issue(gl[0]->issues, x->now)),
+            fixed_issue(gl[0]->issues, x->now));
     put(&conf, "\n[data]\n");
     for (size_t i = 0; i < n; i++) {
         const struct group *g = gl[i];
@@ -956,21 +972,29 @@ static void left_out(struct ctx *x, const struct em_cell *c, char mode, const ch
     x->counts[4]++;
 }
 
-/* the value of cell c in mode chk by the decided rule against the port's
-   rules port: where the port's value is unknown (a power, SPPow is not
-   modelled) and the power has the same operands (em_value.sig), the
-   decided rule's is the same unknown value, also where the model knows it
-   by the decided rule alone (a Quick far beyond its range, pow_whole) */
+/* the rules of the named cells: those of type-system-rework (EM_RULES_TSR;
+   before it the rule P+ of expr-tree-5, EM_RULES_DECIDED, fixed #1216) */
+#define NAMED_RULES EM_RULES_TSR
+
+/* the value of cell c in mode chk by the named cells' rules (NAMED_RULES)
+   against the port's rules port: where the port's value is unknown (a
+   power, SPPow is not modelled) and the power has the same operands and
+   the same conversion (em_value.sig), the rework's is the same unknown
+   value, also where the model knows it by the rework's rules alone */
 static void decided_model(const struct em_matrix *m, const struct em_cell *c, uint64_t port, int chk,
                           struct em_value *dv)
 {
     struct em_value pv;
 
-    em_model(m, c, EM_RULES_DECIDED, chk, dv);
-    if (dv->text[0] == '?')
-        return;
+    em_model(m, c, NAMED_RULES, chk, dv);
     em_model(m, c, port, chk, &pv);
-    if (pv.text[0] == '?' && pv.sig == dv->sig)
+    if (dv->text[0] == '?') {
+        /* not known by either: the same only with the same operands */
+        if (pv.text[0] == '?' && pv.sig != dv->sig)
+            snprintf(dv->text, sizeof dv->text, "?o");
+        return;
+    }
+    if (pv.text[0] == '?' && pv.sig == dv->sig && !(dv->flags & EM_F_POWCONV))
         snprintf(dv->text, sizeof dv->text, "%s", pv.text);
 }
 
@@ -998,8 +1022,9 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
 
     /* the original compiler with the C libraries (the corpus's 2.10 with
        them, never measured): the model's value, the original's where the
-       model does not know it (a Float power, the If on a Float) */
-    em_model(x->m, c, EM_RULES_ORIG & ~EM_R_CDLIB, chk, &ov);
+       model does not know it (a Float power, the If on a Float); modlib
+       of the C libraries has the floor Mod (#1197) */
+    em_model(x->m, c, (EM_RULES_ORIG & ~EM_R_CDLIB) | EM_R_1197, chk, &ov);
     snprintf(oc, sizeof oc, "%s", ov.text[0] == '?' ? o : ov.text);
 
     if (x->fixnamed) {
@@ -1041,7 +1066,18 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
         left_out(x, c, mode, "no value to compare");
         return;
     }
-    if (!strcmp(o, e) && !strcmp(p, e) && !strcmp(pc, e)) {
+    if (!strcmp(o, e) && !strcmp(p, e) && !strcmp(pc, e) && strcmp(oc, e)) {
+        /* only the original compiler with the C libraries differs (their
+           fixes under the original's rules: 3 MOD 100000 under a Quick type
+           so far is the floor Mod of the wrapped Quick, #1197): an
+           agreement or baseline source has no fixed issue that could
+           declare it */
+        char why[160];
+
+        snprintf(why, sizeof why, "the original compiler with the C libraries gives %s (the libraries' fixes, "
+                 "#1197)", oc);
+        left_out(x, c, mode, why);
+    } else if (!strcmp(o, e) && !strcmp(p, e) && !strcmp(pc, e)) {
         g = group_of(gs, K_CORPUS, mode, c, k->base ? "base" : "agree", "");
         group_add(gs, g, c, o, e, ab, pcn, oc);
         x->counts[K_CORPUS]++;
@@ -1078,36 +1114,39 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
 }
 
 /*
- * The named cells of expr-tree-5-operand-typing (design.md, decision 7) as
- * bug-orig tests of the issue NAMED_ISSUE, in a mode: a cell whose value
- * under the decided rule (EM_RULES_DECIDED) differs from the port's before
- * the fix (x->port).  With the fixed port (x->fixnamed: its rules x->now
- * have those of P+) the tests have fixed-orig = NAMED_ISSUE, declare the
- * original's value and the fixed port's with the CD's libraries, and take
- * every named cell with a value to compare (a cell the original compiles
- * with another value is a cell with another value; one it compiles with
- * the decided value stays a cell of a source that compiles now); the
- * named cells are in no other test (sort_cell).  Before the fix an open
- * test is judged against its declared deviations in every cell, the
- * port's included, so a cell is a test cell where the port with the C
- * libraries, the port with the CD's libraries and the original agree:
+ * The named cells of type-system-rework (task 6.1; before it those of
+ * expr-tree-5-operand-typing, #1216) as the tests of the issue NAMED_ISSUE
+ * in tests/bug-orig/compiler, in a mode: a cell whose value under the
+ * rework's rules (NAMED_RULES) differs from the port's before the rework
+ * (x->port).  With the port of the rework (x->fixnamed: its rules x->now
+ * have EM_R_TSR) the tests have extension = NAMED_ISSUE (Q19: the rework is
+ * an extension of the port, its tests extension = 1235 with 1.95's values
+ * as the deviations), declare the original's value and the port's with the
+ * CD's libraries, and take every named cell with a value to compare (a
+ * cell the original compiles with another value is a cell with another
+ * value; one it compiles with the rework's value stays a cell of a source
+ * that compiles now); the named cells are in no other test (sort_cell).
+ * Before the rework an open test is judged against its declared deviations
+ * in every cell, the port's included, so a cell is a test cell where the
+ * port with the C libraries, the port with the CD's libraries and the
+ * original agree:
  *
- *   value        the port gives a value, the decided rule another: a source
- *                of the cells of a context, value set and mode
- *                (compiler-expr-1216-CTX-SET[-u|-c]-NN), the original's value
+ *   value        the port gives a value, the rework another: a source of
+ *                the cells of a context, value set and mode
+ *                (compiler-expr-1235-CTX-SET[-u|-c]-NN), the original's value
  *                the deviation;
- *   compiles now the port and the original refuse the cell and the decided
- *                rule gives a value: a source (compiler-expr-1216-CTX-SET-now
+ *   compiles now the port and the original refuse the cell and the rework
+ *                gives a value: a source (compiler-expr-1235-CTX-SET-now
  *                [-u|-c]-NN) that compiles after the change and checks each
  *                value, now refused by both (the compile error the deviation);
- *   refused now  the port and the original compile the cell and the decided
- *                rule refuses it: a data source per context, operator and
- *                operand classes (compiler-expr-1216-refused), the
+ *   refused now  the port and the original compile the cell and the rework
+ *                refuses it: a data source per context, operator and
+ *                operand classes (compiler-expr-1235-refused), the
  *                original's compile the deviation.
  *
  * Every other named cell is left out with its reason (left-out.txt).
  */
-#define NAMED_ISSUE "1216"
+#define NAMED_ISSUE EXTENSION_ISSUE
 
 /* the port's value with the CD's libraries in mode chk for a test of this
    commit: the fixed port's (x->now) where the named cells are fixed and the
@@ -1334,7 +1373,7 @@ static void emit_model(struct ctx *x, struct group *g, const char *path, struct 
     put(&conf, "# %s.test.bas: generated by exprmatrix expect from %s (tools/exprmatrix/README.md); do not edit\n",
         id, x->desc);
     if (fixed && *fixed)
-        put(&conf, "fixed-orig = %s\n", fixed);
+        put(&conf, "%s = %s\n", fixed_key(fixed), fixed);
     if (g->mode == 'c')
         put(&conf, "runtime-errors = \"on\"\n");
     if (g->ctx == EM_PRINT) {
@@ -1543,21 +1582,21 @@ static void emit_open(struct ctx *x, struct group *g, const char *id, struct ent
         m->sets[g->set].name, mode_text(g->mode), n);
     if (is_now(g) && x->fixnamed)
         bug_header(&head, id, g->issues, what.oom ? "" : what.s,
-                   "; Correct: the source compiles and each cell has the value of the decided rule\n"
-                   "; (EM_RULES_DECIDED, tools/lib/exprmatrix/model.c); the original refuses a cell of\n"
+                   "; Correct: the source compiles and each cell has the value of the rework's rules\n"
+                   "; (EM_RULES_TSR, tools/lib/exprmatrix/model.c); the original refuses a cell of\n"
                    "; it (Illegal Operator for Type), so nothing runs: the declared deviations.\n");
     else if (is_now(g))
         bug_header(&head, id, g->issues, what.oom ? "" : what.s,
-                   "; Correct: the source compiles and each cell has the value of the decided rule\n"
-                   "; (EM_RULES_DECIDED, tools/lib/exprmatrix/model.c); the port and the original refuse\n"
+                   "; Correct: the source compiles and each cell has the value of the rework's rules\n"
+                   "; (EM_RULES_TSR, tools/lib/exprmatrix/model.c); the port and the original refuse\n"
                    "; a cell of it (Illegal Operator for Type), so nothing runs: the declared deviations.\n");
     else if (g->issues[0] && !strcmp(g->issues, NAMED_ISSUE) && x->fixnamed)
         bug_header(&head, id, g->issues, what.oom ? "" : what.s,
-                   "; Correct: the values of the decided rule (EM_RULES_DECIDED, tools/lib/exprmatrix/\n"
+                   "; Correct: the values of the rework's rules (EM_RULES_TSR, tools/lib/exprmatrix/\n"
                    "; model.c); the original's values are the declared deviations of the test.\n");
     else if (g->issues[0] && !strcmp(g->issues, NAMED_ISSUE))
         bug_header(&head, id, g->issues, what.oom ? "" : what.s,
-                   "; Correct: the values of the decided rule (EM_RULES_DECIDED, tools/lib/exprmatrix/\n"
+                   "; Correct: the values of the rework's rules (EM_RULES_TSR, tools/lib/exprmatrix/\n"
                    "; model.c); the values of the port and the original, which agree, are the declared\n"
                    "; deviations of the test.\n");
     else
@@ -1653,7 +1692,7 @@ static void emit_group(struct ctx *x, struct group *g)
     }
 }
 
-/* the value of cell c by rules (decided: by the decided rule against the
+/* the value of cell c by rules (decided: by the rework's rules against the
    port's rules, decided_model) as the named-cell list shows it: an index
    cell unchecked/checked */
 static void named_value(const struct em_matrix *m, const struct em_cell *c, uint64_t rules, int decided, char *out,
@@ -1689,18 +1728,18 @@ static const char *named_group(enum em_op op)
     }
 }
 
-/* the named cells of expr-tree-5-operand-typing (task 2.2): every cell
-   whose model value under the decided rule (EM_RULES_DECIDED) differs from
-   the port's (port), the only cells its implementation may change */
+/* the named cells of type-system-rework (task 6.1): every cell whose model
+   value under the rework's rules (NAMED_RULES) differs from the port's
+   before it (port), the only cells the rework changes */
 static char *named_cells(const struct em_matrix *m, const char *desc, uint64_t port, size_t *count)
 {
     struct buf b = { 0 };
 
     *count = 0;
-    put(&b, "# the named cells of expr-tree-5-operand-typing: the cells whose value the decided rule P+\n"
-        "# (EM_RULES_DECIDED) changes against the port's; kind: value, compiles now, refused now\n"
+    put(&b, "# the named cells of type-system-rework: the cells whose value the rework's rules\n"
+        "# (EM_RULES_TSR) change against the port's before it; kind: value, compiles now, refused now\n"
         "# generated by exprmatrix expect from %s (tools/exprmatrix/README.md); do not edit\n"
-        "key\tcontext\tgroup\tkind\tport\tdecided\n", desc);
+        "key\tcontext\tgroup\tkind\tport\trework\n", desc);
     for (size_t i = 0; i < m->ncells; i++) {
         const struct em_cell *c = &m->cells[i];
         char a[2 * EM_TEXT_MAX + 2], d[2 * EM_TEXT_MAX + 2];
@@ -1748,13 +1787,14 @@ int em_expect_port(const struct em_matrix *m, const char *desc, const struct em_
     memset(&x, 0, sizeof x);
     x.m = m;
     x.desc = desc;
-    /* with the rules of P+ the port is the one of the fix of #1216: the
-       classes and the named cells stay those of the port before it, the
-       named cells get the values of the fixed port (sort_named) */
+    /* with the rules of type-system-rework the port is the rework's: the
+       classes and the named cells stay those of the port before it (its
+       other rules), the named cells get the values of the rework's port
+       (sort_named) */
     x.now = port;
-    x.fixnamed = (port & EM_RULES_PPLUS) == EM_RULES_PPLUS;
+    x.fixnamed = (port & EM_R_TSR) != 0;
     if (x.fixnamed)
-        port &= ~EM_RULES_PPLUS;
+        port &= ~EM_R_TSR;
     x.port = port;
     *files = NULL;
     *nfiles = 0;
@@ -1907,7 +1947,7 @@ int em_expect_port(const struct em_matrix *m, const char *desc, const struct em_
         if (!named)
             goto out;
         add_file(&x.out, strdup(NAMED), named);
-        put(&x.rep, "named cells of the decided rule %zu\n", nn);
+        put(&x.rep, "named cells of the rework %zu\n", nn);
     }
     if (x.out.oom || x.left.oom || x.rep.oom)
         goto out;
