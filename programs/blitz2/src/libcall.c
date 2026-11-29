@@ -170,6 +170,9 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     c = fetchdec(c, &divisor);
     if (c == '.') {
         /* blitz2.s:10734 fetchpoint */
+        /* BUG(orig) (#1239): a whole part of 8388608 or more is refused
+           ("Numeric Over Flow") although the value is a valid Float;
+           tests compiler-point-literal-overflow*. */
         if (numval >= 0x800000)
             overerr();
         return fetchpoint2(type, data, FALSE);
@@ -177,6 +180,7 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     c |= 32;
     if (c != 'e')
         return fetchnum2(numval, type, data);
+    /* BUG(orig) (#1239): the same limit for the exponent form (9000000e1). */
     if (numval >= 0x800000)
         overerr();
     numfloat = -1;
