@@ -1262,7 +1262,9 @@ static int sort_named(struct ctx *x, struct groups *gs, const struct em_cell *c,
     if (!dry) {
         snprintf(tag, sizeof tag, "open-%s", NAMED_ISSUE);
         g = group_of(gs, K_OPEN, mode, c, tag, NAMED_ISSUE);
-        group_add(gs, g, c, o, e, "", pc, "");
+        /* AmiBlitz3's value (unchecked only): the AmiBlitz3 test of the
+           rework's cells (emit_open, task 6.2) */
+        group_add(gs, g, c, o, e, !chk && r->has[EM_AB3] ? r->v[EM_AB3] : "", pc, "");
         x->nm[0]++;
     }
     return NM_TAKEN;
@@ -1440,6 +1442,7 @@ static const char *ab3_variant(const char *issues)
         { "1177", "compiler-quick-compare" },       /* comparisons, #1177 */
         { "1187", "compiler-float-condition" },     /* Float conditions, #1187 */
         { "234", "compiler-operand-order" },        /* NPrint vq/vl: #1216's row */
+        { "1235", "tsr_matrix" },                   /* the rework's cells (task 6.2) */
     };
 
     for (size_t i = 0; i < sizeof rows / sizeof *rows; i++)
@@ -1513,8 +1516,12 @@ static void emit_ab3(struct ctx *x, struct group *g, const char *name, const str
                          "here (ab3_variant)\n", name, differ, g->issues[0] ? g->issues : "(none)");
             x->nerr++;
         }
-        put(&head, "; %s - expression matrix, AmiBlitz3 test of tests/corpus/tests-exprmatrix/%s.bas: %zu of its "
-                   "%zu cells", id, name, k, n);
+        if (g->kind == K_OPEN)
+            put(&head, "; %s - expression matrix, AmiBlitz3 test of the cells of type-system-rework (#1235) of "
+                       DIR_BUG "%s.test.bas: %zu of its %zu cells", id, name, k, n);
+        else
+            put(&head, "; %s - expression matrix, AmiBlitz3 test of tests/corpus/tests-exprmatrix/%s.bas: %zu of "
+                       "its %zu cells", id, name, k, n);
         if (refused)
             put(&head, ", the %zu AmiBlitz3 refuses left out", refused);
         if (d1)
@@ -1616,6 +1623,11 @@ static void emit_open(struct ctx *x, struct group *g, const char *id, struct ent
     free(keys.s);
     free(what.s);
     x->files_kind[K_OPEN]++;
+    /* the rework's cells with another value are also AmiBlitz3 tests (task
+       6.2): AB3 mode follows the rework's rules (task 4.8), AmiBlitz3 the
+       original's, its values the deviations (row tsr_matrix) */
+    if (x->fixnamed && !strcmp(g->issues, NAMED_ISSUE) && !is_now(g) && g->mode != 'c')
+        emit_ab3(x, g, id, e, n);
 }
 
 /* a source of agreement, baseline or fixed cells: a test of the BASIC
