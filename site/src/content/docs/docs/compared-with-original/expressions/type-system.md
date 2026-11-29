@@ -84,8 +84,10 @@ rounded towards zero.
 The destination (a variable, a parameter, an array index) then converts
 the value: rounded down to a whole number from a Quick or 48.16 value,
 cut towards zero from a Float, and then wrapped to the bits of a Byte,
-Word or Long; a Quick destination rounds down to 1/65536 and keeps a
-value beyond its range at its largest or smallest value. Where nothing
+Word or Long. A Quick destination takes a whole value modulo 65536 as
+its whole part, as the original does, and rounds a 48.16 or Float value
+down to 1/65536, keeping one beyond its range at its largest or smallest
+value. Where nothing
 is wanted, as in `Print`, `NPrint` or `Str$`, a 48.16 value is passed as
 a Quick when it fits one, as a Long when it is whole, and otherwise as a
 Float.
@@ -96,8 +98,8 @@ there: a division of whole numbers keeps its fraction under a Quick or
 Float destination (`x.q=1/16` is 0.0625) and beside a Quick
 (`q+w/2`); under a Float destination the last operation with a Quick is
 computed in Float; and under a Quick destination a shift of a whole
-number is computed with fraction bits (`x.q=1 LSR 7` is 1/128), a left
-shift wrapping around. The compiler names each such place with a
+number is computed with fraction bits (`x.q=1 LSR 7` is 1/128), and a
+left shift of a Quick wraps around. The compiler names each such place with a
 warning on the console
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 
@@ -250,8 +252,9 @@ precision matters, compute in Float: with `af.f=a1`, `(af/180)*r` gives
 
 The port converts a value to its destination only at the end, by one rule
 per type. A whole destination rounds a Quick or 48.16 value down and cuts
-a Float towards zero, then keeps the bits that fit; a Quick destination
-keeps a value beyond its range at its largest or smallest value:
+a Float towards zero, then keeps the bits that fit. A Quick destination
+keeps the low 16 bits of a whole value as its whole part, and keeps a
+48.16 or Float value beyond its range at its largest or smallest value:
 
 ```blitzbasic
 r.l=-1.5 : NPrint r                    ; original: -1            port: -2
@@ -260,7 +263,7 @@ r=q/2 : NPrint r                       ; original: -1            port: -2
 f.f=1e10
 r=f : NPrint r                         ; original: 2147483647    port: 1410065408
 l.l=100000
-z.q=l : NPrint Hex$(Peek.l(&z))        ; original: 86A00000      port: 7FFFFFFF
+z.q=l : NPrint Hex$(Peek.l(&z))        ; original: 86A00000      port: 86A00000
 ```
 
 `-1.5` is exact as a Quick, so it is rounded down like a Quick variable;
@@ -268,8 +271,20 @@ the original cut it towards zero. A Float beyond
 the Long range wraps around to its low 32 bits, as a Long calculation
 does; the original stopped at the largest Long. Where the compiler sees
 this at compile time, as in `r.l=1e10`, it gives the warning `longwrap`.
-A Long of 100000 does not fit a Quick: the port gives the largest Quick,
-the original kept the low bits.
+
+A Long of 100000 does not fit a Quick, and in both it wraps around to
+-31072 ($86A00000), as a Word would. A value of a Quick calculation
+beyond the range is different: with `q=1.5`, `x.q=q*40000` is the
+largest Quick in the port ($7FFFFFFF), where the original kept the low
+bits ($EA600000). A Float is rounded down to 1/65536 too, where the
+original cut it towards zero.
+
+Where a constant loses bits in a Quick, the compiler gives the warning
+`quickwrap`: for a number written with `$` or `%` that needs more than
+16 bits (`fl.q=$10000` is 0), and for any other one beyond -32768 to
+32767 (`fl.q=40000` is -25536). `fl.q=$8000` is -32768 without a
+warning, since the 16 bits are all there
+([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 
 ## `Mod` {#mod}
 

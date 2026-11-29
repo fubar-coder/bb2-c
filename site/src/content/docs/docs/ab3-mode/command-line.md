@@ -139,8 +139,9 @@ change the executable. Each warning has a name:
 | `divquick` | A division of whole numbers beside a Quick keeps its fraction. |
 | `floattop` | Under a Float destination, the last operation with a Quick is computed in Float. |
 | `shiftfrac` | Under a Quick destination, a shift of a whole number is computed with fraction bits. |
-| `shiftwrap` | Under a Quick destination, a left shift wraps around instead of giving the largest Quick. |
+| `shiftwrap` | Under a Quick destination, a left shift of a Quick wraps around instead of giving the largest Quick. |
 | `longwrap` | A Float known while compiling is beyond the range of a Long and wraps around in one. |
+| `quickwrap` | A whole constant loses bits in a Quick: one written with `$` or `%` needs more than 16 bits, or another one is beyond -32768 to 32767. |
 | `datafrac` | A number with a fraction in `Data.b` loses its fraction. |
 
 All but `resclash` concern the type of an expression and are explained
@@ -169,7 +170,7 @@ wclash.ab3: warning: Clash in Residents: #c (TEST:src/wclash1.res, TEST:src/wcla
 ```
 
 A type warning names the line of its place as well. With
-`x.q=1 LSL 16` in line 3 of `prog.ab3`:
+`z.q=q LSL 2` in line 3 of `prog.ab3`:
 
 ```
 1> blitz2:blitz2-ab3 -s prog.ab3 -e RAM:prog

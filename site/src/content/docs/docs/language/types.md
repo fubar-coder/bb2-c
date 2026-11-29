@@ -119,10 +119,12 @@ also for a parameter and an array index:
   -2). The value then keeps the bits the type has room for: with
   `l.l=100000`, `w.w=l` is -31072. A Float beyond the range of a Long
   wraps around in the same way.
-* To a Quick, a value is rounded down to 1/65536. A value beyond the
-  range of a Quick gives its largest or its smallest value: with
-  `l.l=100000`, `q.q=l` is the largest Quick, 32767.99998 (`NPrint`
-  shows it rounded, as 32768).
+* To a Quick, a whole number keeps its low 16 bits as the whole part,
+  so it wraps around like a Word: with `l.l=100000`, `q.q=l` is -31072,
+  and `q=$FFFF` is -1. A Quick calculation or a Float is rounded down to
+  1/65536, and a value beyond the range of a Quick gives its largest or
+  its smallest value: with `q=1.5`, `x.q=q*40000` is the largest Quick,
+  32767.99998 (`NPrint` shows it rounded, as 32768).
 * To a Float, a value keeps about seven digits.
 
 ```blitzbasic
