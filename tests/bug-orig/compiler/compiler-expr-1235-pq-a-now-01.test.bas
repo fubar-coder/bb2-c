@@ -17,6 +17,6 @@ Statement pq{x.q}
 End Statement
 !TestCase{cells}
   pq{100000 AND 1.5} : !CheckEq{Peek.l(&gq),$00000000,"pq-and-cl-cf-A"}
-  pq{100000 OR 1.5} : !CheckEq{Peek.l(&gq),$7FFFFFFF,"pq-or-cl-cf-A"}
-  pq{100000 EOR 1.5} : !CheckEq{Peek.l(&gq),$7FFFFFFF,"pq-eor-cl-cf-A"}
+  pq{100000 OR 1.5} : !CheckEq{Peek.l(&gq),$86A10000,"pq-or-cl-cf-A"}
+  pq{100000 EOR 1.5} : !CheckEq{Peek.l(&gq),$86A10000,"pq-eor-cl-cf-A"}
 !EndTestCase

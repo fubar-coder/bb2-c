@@ -3197,10 +3197,12 @@ static int64_t sat(__int128 v, int bits)
 
 /* the conversion of the root's value to the destination (asked TB..TF, 0
    none) into r: to a whole number a Quick rounded down, a Float towards
-   zero, the low bits kept; to a Quick rounded down, saturated; without a
+   zero, the low bits kept; to a Quick a whole value wrapped, a
+   48.16 or Float value rounded down, saturated; without a
    destination a 48.16 value a Quick, a Long or a Float decided at run time
    ("round 1", "Q12 B Float auf null hin", "round 2 Umbrechen", I7 A, I8 A;
-   "round 2 (counter-proposal)", "round 3 Ja, so") */
+   "round 2 (counter-proposal)", "round 3 Ja, so"; "2026-11-29 Q12, a
+   whole value converted to a Quick wraps") */
 static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
 {
     int asked = t->dest, bits;
@@ -3229,9 +3231,13 @@ static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
             q = x.ok ? x.n : (__int128)x.x;
         } else
             q = tv_q(a);
-        if (a->jwrap)
-            r->v = (uint32_t)(uint64_t)q;       /* J: wrapped */
-        else {
+        if (a->jwrap || a->k == K_W) {
+            /* J, and a whole value (2026-11-29 Q12): wrapped, the whole
+               number modulo 65536 the integer part */
+            r->v = (uint32_t)(uint64_t)q;
+            if (a->k == K_W && (int64_t)(int32_t)r->v != q)
+                t->e->flags |= EM_F_OVF;
+        } else {
             r->v = (uint32_t)sat(q, 32);
             if ((int64_t)(int32_t)r->v != q)
                 t->e->flags |= EM_F_OVF;
