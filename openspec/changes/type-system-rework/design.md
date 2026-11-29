@@ -1746,11 +1746,14 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   811,037 of the differ's expressions change their code, by the rule
   value-identical but for the cases named below (a whole operation in its
   operands' type where `wb_type` shows its class value exact, else
-  widened; the conversion at the end). Changed results: 14 of the CD's 724 sources in each mode
-  (corpus_cd_prev, corpus_cd_ab3_prev), the corpus t02_float (corpus,
-  corpus_runerr; output as before), ted_ab 29-cmp-t02_float, the matrix
-  programs of the Quick and Float destinations and the tests' programs
-  (127 entries more in prev-intended/3.1-3.2.txt). The value tests of
+  widened; the conversion at the end). Changed results: 14 of the CD's
+  724 sources in each mode (corpus_cd_prev, corpus_cd_ab3_prev), the
+  corpus t02_float (corpus, corpus_runerr; output as before) and
+  t64_serialrx (corpus_serial, corpus_serial_runerr; output and serial
+  data as before; found after the commit, its two entries added with the
+  fix of the Float Mod), ted_ab 29-cmp-t02_float, the matrix programs of
+  the Quick and Float destinations and the tests' programs (127 entries
+  more in prev-intended/3.1-3.2.txt). The value tests of
   blitz2, AB3 mode, the regressions and the corpus outputs pass as before;
   the value changes in the matrix cells and a regression of a Mod of
   Float class: below, "The matrix cells against 45101e5da".
@@ -1814,7 +1817,8 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   instead of 1); it is the exact Float Mod by its class again (case
   `long_under_quick_and_float` of expr-tsr-mod; the original 0 and 1);
   six matrix programs of the Float destinations get 45101e5da's code
-  again and leave the PREV_INTENDED list (154 entries).
+  again and leave the PREV_INTENDED list (156 entries with the two of
+  t64_serialrx).
   The differ now also checks that every operation of Float class computes
   in Float and every arithmetic one of Quick class in a fractional
   format: no expression breaks it.
