@@ -1081,12 +1081,15 @@ TEST_CASE("exprtyping: every Quick operation in 48.16 (task 4.2)", "[exprtyping]
         { "q*0.1", "q=1", ET_LONG, "mul:3 =f" },                     // 0.1 beside a Quick: a Quick
         { "l*0.5", "l.l=1", ET_LONG, "mul:3 =f" },                   // exact beside a Long: a Quick
         { "l*0.1", "l.l=1", ET_LONG, "mul:F =t" },                   // not exact beside a Long: a Float
-        { "q Mod 2", "q=1", ET_QUICK, "mod:1 =q" },                  // Mod as before (4.7)
+        { "q Mod 2", "q=1", ET_QUICK, "mod:1 =q" },                  // both operands exact in 16.16
         { "q AND w/2", "q=1 w.w=1", ET_LONG, "div:L and:L =f" },     // C3 not at a bit operator
         { "q2<w2/2", "q2=1 w2.w=1", ET_NONE, "div:3 lt:x =c" },
         { "q+-(w/2)", "q=1 w.w=1", ET_NONE, "div:3 neg:3 add:3 =z" },
         { "q+w/3", "q=1 w.w=1", ET_FLOAT, "div:F add:F =t" },         // C1 and D
-        { "q Mod 2", "q=1", ET_LONG, "mod:3 =f" },
+        { "q Mod 2", "q=1", ET_LONG, "mod:1 =f" },                   // the destination does not choose (3.1)
+        { "q Mod l", "q=1 l.l=1", ET_QUICK, "mod:3 =s" },            // a Long operand: 48.16
+        { "q Mod (w+v)", "q=1 w.w=1 v.w=1", ET_NONE, "add:L mod:3 =z" },  // w+v a Long (P+: 16.16)
+        { "q Mod (l<2)", "q=1 l.l=1", ET_NONE, "lt:c mod:1 =q" },    // a comparison a Word
         { "b Mod 1.5", "b.b=1", ET_QUICK, "mod:1 =q" },             // no Quick variable in it
     };
 

@@ -1694,3 +1694,38 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   29-cmp-t11_math), the matrix programs, the tests' programs (blitz2 and
   AB3 mode) and ab3_cli's inc_datetime; the list in
   `prev-intended/f2l.txt`. No library file changes.
+
+## Findings of tasks 3.1, 3.2 (the last P+ parts)
+
+- **The tool.** Each family's switch was checked on the host first: the
+  pass of the commit before and the new one, both run after
+  `exprtyping_classify` as blitz2 runs them (`p5end`), on every cell of
+  the matrix in its context, the chains and order pairs of the analysis
+  and every chain of two operators of twelve operators and fifteen
+  operand kinds in three bracketings under each destination and none
+  (8,789,532 expressions); every decision of every node (path, operand
+  types and formats, result, fast path, the consumer) compared. A changed
+  decision is a changed code; the value changes among them were run on
+  the emulator. The differ is a throw-away program (scratchpad), not part
+  of the repository.
+- **Mod (has_long).** A Mod of Quick class is computed in 48.16, in 16.16
+  only where that is value-identical: both operands held exactly in 16.16
+  (`q16_wide`: a constant in the Quick range, a Byte, Word or Quick
+  variable, an operation of whole class whose code gives a Byte, Word or
+  Quick, a Quick shift whose code is the 16.16 one, a Mod of such
+  operands); a 48.16 Mod takes every Mod below it to 48.16. Rule P+'s
+  `has_long` (and its force from the destination: a wanted Long, a wanted
+  Byte, Word or Quick with a Long in the expression) is no longer asked
+  under the classes; it stays for the pass without classes (below,
+  "Not removed"). 17,918 of the expressions change their decision: under
+  a Long destination `q Mod 2` is now 16.16 (rule P+: 48.16 because a
+  Long is wanted), a Long variable inside a comparison operand no longer
+  makes the Mod 48.16 (`1.5 Mod (l<f)`: the comparison is a Word), and two
+  value changes where P+ took a value beyond 16.16 into 16.16: a whole sum
+  of Long class that P+ typed as a Word sum (`q Mod (w+w)` with q=1.5,
+  w=30000: P+ -5534.5, now 1.5; the original 1, a declared deviation of
+  the new case `long_operand` of expr-tsr-mod) and a constant subtree
+  beyond the Quick range (`b Mod (40000+1.5)`). No executable of the CD,
+  the corpus or ted_ab changes; the changed results are the matrix
+  programs of Mod under a Long destination and the tests with such a Mod
+  (24 entries, prev-intended/3.1-3.2.txt).

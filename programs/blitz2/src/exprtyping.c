@@ -1064,9 +1064,10 @@ static int has_bigconst(const struct exprtyping_node *n)
     }
 }
 
-/* part 1: a Long takes part in the arithmetic of the subtree under the
-   wanted type want (a Long variable, a whole constant beyond a Word, a
-   whole-number or bit-operator subtree of type Long there) */
+/* part 1 of rule P+ (the pass without classes; the classes: q16_wide): a
+   Long takes part in the arithmetic of the subtree under the wanted type
+   want (a Long variable, a whole constant beyond a Word, a whole-number or
+   bit-operator subtree of type Long there) */
 static int has_long(struct ctx *c, struct exprtyping_node *n, unsigned want)
 {
     if (isconst(n)) {
@@ -1074,12 +1075,6 @@ static int has_long(struct ctx *c, struct exprtyping_node *n, unsigned want)
 
         return rq_isint(a) && !rq_fits(a, ET_WORD);
     }
-    if (c->tsr && q48_class(n))
-        /* the classes: an operation of Quick class by its operands, as one
-           with a Quick in it (its typing is the fractional world's) */
-        return has_long(c, n->l, want) || (n->kind == ETN_BIN && has_long(c, n->r, want));
-    if (c->tsr && q_shift(n))
-        return has_long(c, n->l, want);     /* a shift of Quick class: its left operand */
     if (!has_quick(n)) {
         if (n->kind == ETN_VAR)
             return n->type == ET_LONG;
@@ -1243,6 +1238,39 @@ static unsigned frac_shift(struct ctx *c, struct exprtyping_node *n, unsigned wa
     return FW_48;
 }
 
+/* a value of the classed subtree n is not held exactly in 16.16, so a Mod
+   of Quick class with n as an operand, and every Mod below it, is computed
+   in 48.16 (tasks 3.1, 4.7; design.md "Optimizations that keep the
+   value": the 16.16 Mod only where it is value-identical, the floor Mod's
+   remainder being smaller than its divisor): a constant beyond the Quick
+   range, a Long variable, an operation of whole class whose code gives no
+   Byte, Word or Quick (a comparison's Word, a whole Mod or a bit operator
+   on a Quick are held), and in an operation of Quick class such an operand
+   (a 48.16 operation below takes the Mod to 48.16 by its own format) */
+static int q16_wide(struct ctx *c, struct exprtyping_node *n)
+{
+    unsigned t;
+
+    if (folded(n)) {
+        struct rq a = const_value(n);
+
+        return !a.ok || !rq_fits(a, ET_QUICK);
+    }
+    if (n->kind == ETN_VAR)
+        return n->type != ET_BYTE && n->type != ET_WORD && n->type != ET_QUICK;
+    if (n->cls != ET_QUICK) {
+        t = dry_type(c, n, 0);
+        return t != ET_BYTE && t != ET_WORD && t != ET_QUICK;
+    }
+    if (n->kind == ETN_NEG)
+        return q16_wide(c, n->l);
+    if (n->kind != ETN_BIN)
+        return 0;
+    if (is_shift(n->op))
+        return n->l->cls == ET_QUICK ? q16_wide(c, n->l) : n->l->cls == ET_LONG;
+    return q16_wide(c, n->l) || q16_wide(c, n->r);
+}
+
 /* n in the fractional world under want; force: every operation 48.16;
    whole: a whole-number arithmetic subtree in the fractional format */
 static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned want, int force, int whole,
@@ -1300,17 +1328,22 @@ static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned wa
         frac_side(c, n->l, want, 0, 0, &lf);
         frac_side(c, n->r, want, 0, 0, &rf);
         f = FW_48;
+    } else if (c->tsr) {
+        /* Mod of Quick class (tasks 3.1, 4.7): in 48.16, in 16.16 only where
+           that is value-identical (both operands held exactly in 16.16: the
+           floor Mod's remainder is smaller than the divisor); a 48.16 Mod
+           above takes every Mod below it in 48.16 too (force) */
+        if (q16_wide(c, n->l) || q16_wide(c, n->r))
+            force = 1;
+        fl = frac_side(c, n->l, want, force, 0, &lf);
+        fr = frac_side(c, n->r, want, force, 0, &rf);
+        f = force || fl == FW_48 || fr == FW_48 ? FW_48 : FW_16;
     } else {
         if (want >= ET_BYTE && want <= ET_QUICK && has_long(c, n, want))
             force = 1;
-        if (c->tsr && has_long(c, n, want))
-            force = 1;          /* the classes: a Mod with a Long in it in 48.16, also in a
-                                   comparison and without a destination (rule P+'s force) */
         fl = frac_side(c, n->l, want, force, whole, &lf);
         fr = frac_side(c, n->r, want, force, whole, &rf);
         f = force || want == ET_LONG ? FW_48 : FW_16;
-        if (c->tsr && (fl == FW_48 || fr == FW_48))
-            f = FW_48;          /* Mod (task 4.7) of a 48.16 operand */
     }
     record(c, n, f == FW_48 ? ETY_Q48 : ETY_Q16, isconst(n->l) ? ETY_CONST : lf, ET_QUICK, f == FW_48,
            isconst(n->r) ? ETY_CONST : rf, ET_QUICK, f == FW_48, f == FW_48 ? ET_LONG : ET_QUICK);
@@ -1330,7 +1363,7 @@ static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned wa
 static unsigned frac_operand(struct ctx *c, struct exprtyping_node *n, unsigned want, int whole)
 {
     unsigned from, f, t;
-    int force = !want && !is_cmp(n) && !(c->tsr && q_shift(n)) ? has_long(c, n, 0) : 0, bit = c->bittaker;
+    int force = !c->tsr && !want && !is_cmp(n) ? has_long(c, n, 0) : 0, bit = c->bittaker;
 
     f = frac_value(c, n, want, force, whole || (want != ET_LONG && !is_cmp(n)), &from);
     if (is_cmp(n))
@@ -1976,7 +2009,7 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
         /* an expression with a Quick and no Float: the fractional world,
            rounded once at the consumer */
         int cmp = is_cmp(root);
-        int force = !want && !cmp ? has_long(&c, root, 0) : 0;
+        int force = !c.tsr && !want && !cmp ? has_long(&c, root, 0) : 0;
         unsigned from, f = frac_value(&c, root, want, force, want != ET_LONG && !cmp, &from);
 
         res->fmt = f == FW_48 ? ETF_Q48 : f == FW_16 ? ETF_Q16 : ETF_TYPE;
