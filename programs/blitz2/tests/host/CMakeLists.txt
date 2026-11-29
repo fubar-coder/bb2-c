@@ -60,11 +60,11 @@ own_warnings(test_exprtree)
 set_target_properties(test_exprtree PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_exprtree COMMAND test_exprtree)
 
-#   exprarith the arithmetic of the formats of rule P+ (src/exprarith.c,
-#            change expr-tree-5-operand-typing, task 3.4): whole numbers,
-#            16.16 and 48.16 bit for bit against the values of the
-#            expression matrix's model (tools/lib/exprmatrix), with P+
-#            (EM_RULES_DECIDED) and today's rules.
+#   exprarith the arithmetic of the formats blitz2 computes in
+#            (src/exprarith.c): whole numbers, 16.16 and 48.16 bit for bit
+#            against the values of the expression matrix's model
+#            (tools/lib/exprmatrix), by the rules of type-system-rework
+#            (EM_RULES_TSR) and the port's before it (EM_RULES_PORTNOW).
 add_library(blitz2_exprarith_host STATIC ${BLITZ2_SRC}/exprarith.c)
 set_target_properties(blitz2_exprarith_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
 target_compile_options(blitz2_exprarith_host PRIVATE -Wall -Wextra -pedantic)
@@ -78,14 +78,12 @@ own_warnings(test_exprarith)
 set_target_properties(test_exprarith PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_exprarith COMMAND test_exprarith)
 
-#   exprtyping the typing pass of rule P+ (src/exprtyping.c, change
-#            expr-tree-5-operand-typing, task 3.3): every decision (the
-#            format and path of each operation, the conversions of its
-#            operands, how the value is taken) against the expression
-#            matrix's model with EM_RULES_DECIDED, for every cell of the
-#            matrix and the chains of the analysis (the order pairs, the
-#            idioms), and the fast path of a 48.16 operation by
-#            src/exprarith.c.
+#   exprtyping the typing pass (src/exprtyping.c): the classes of the rules
+#            of type-system-rework against the expression matrix's model
+#            (EM_RULES_TSR) for every cell of the matrix and the chains of
+#            the analysis, the decisions of the code by those classes, the
+#            fold of constants to their variable form, and the fast path of
+#            a 48.16 operation by src/exprarith.c.
 add_library(blitz2_exprtyping_host STATIC ${BLITZ2_SRC}/exprtyping.c)
 set_target_properties(blitz2_exprtyping_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
 target_compile_options(blitz2_exprtyping_host PRIVATE -Wall -Wextra -pedantic)
