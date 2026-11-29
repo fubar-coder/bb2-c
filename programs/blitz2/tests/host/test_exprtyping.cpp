@@ -962,6 +962,8 @@ TEST_CASE("exprtyping: whole-number operations one step wider (task 4.1)", "[exp
         { "(w+v)/2", "w.w=1 v.w=1", ET_WORD, "add:L div:L" },    // no wrap below a /
         { "(w+v) LSR 1", "w.w=1 v.w=1", ET_WORD, "add:L lsr:L" },
         { "(w+v) LSL 1", "w.w=1 v.w=1", ET_WORD, "add:W lsl:L" },   // the shift as before (4.4)
+        { "b+(3 LSL b)", "b.b=1", ET_QUICK, "lsl:B add:L" },       // the shifted constant its own type (3.1)
+        { "(b ASR 1)/c", "b.b=1 c.b=1", ET_LONG, "asr:B div:L" },   // no wanted type below a / (3.1)
         { "w/v", "w.w=1 v.w=1", ET_NONE, "div:Lf" },             // -32768 / -1
         { "w/4", "w.w=1", ET_NONE, "div:W" },                    // a divisor of at least 2
         { "(q+1) AND 1", "q=1", ET_QUICK, "add:Q and:L" },       // a 48.16 operand (4.2), rounded down

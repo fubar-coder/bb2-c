@@ -1751,3 +1751,15 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   (127 entries more in prev-intended/3.1-3.2.txt). The value tests of
   blitz2, AB3 mode, the regressions and the corpus outputs pass as before;
   no value change was found.
+- **The shifts' wanted type.** A whole shift's code type is the left
+  operand's or `wt` (a wrapping destination), no longer the wanted one
+  (`whole_shift`); a constant shifted below the top is read in its
+  smallest type, not in the wanted one (`const_type`; only a constant
+  alone at the top is read in the wanted type, the conversion done at
+  compile time). Under a Quick destination `b+(3 LSL b)` shifts the Byte
+  3 by the build's Long handler instead of the Long 3. 39,844 of the
+  differ's expressions change their code, by the rule value-identical (a
+  whole LSL, ASL as a Long, LSR, ASR in the left operand's width
+  regardless of the type the build's handler starts from). Changed
+  results: the CD's EXAMPLES/TOOLS/INTUITOOLS.BB and SHAPESMAKER.BB in
+  each mode (4 entries more); the value tests as before.
