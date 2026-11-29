@@ -146,6 +146,9 @@ on it the register after them; one that would need a register beyond d7 is
 been read, so an error read later in the same expression (a Type Mismatch)
 is reported first.
 
+A tree deeper than 64 levels (`P5DEPTH` in `eval.c`; the pass recurses) is
+typed by the type so far, as the original does, not by these rules.
+
 Where a 48.16 value is wanted as a Quick it is rounded down and saturates
 ([Converting the value](#converting-the-value-to-its-destination)); where
 no type is wanted it is a Quick, a Long or a Float
