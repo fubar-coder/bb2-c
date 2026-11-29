@@ -1772,7 +1772,30 @@ and declares what the original does as deviations of `compiler=orig195`
 branches), `frac-string` (#1064), `literal-stray` and `literal-stray-expr`
 (#1018, the original stops with "Token Not Found"), `debug-on` and `debug-off`
 (#1226, `#__debug`: "Constant Not Found"); `quick-arith-long`
-has `fixed-orig = 1178`. A test on which the original agrees
+has `fixed-orig = 1178`.
+
+The tests of the operand-only type system (OpenSpec change
+`type-system-rework`, spec `compiler/expression-types`, issue #1235, an
+extension of the port) are `expr-tsr-*`: one test per requirement of the
+delta, with the values of its scenarios (`expr-tsr-destination`,
+`-whole-width`, `-quick48`, `-float`, `-float-top`, `-const-whole`,
+`-const-point`, `-deftype`, `-div-whole`, `-div-exception`,
+`-div-beside-quick`, `-conv-whole`, `-conv-quick`, `-data`, `-bitop`,
+`-bitop-float`, `-shift`, `-shift-count`, `-shift-top`, `-shift-float`,
+`-shift-point`, `-print`, `-intrinsic`, `-intrinsic-checked`, `-compare`,
+`-fold`, `-mod`, `-div0-trap`, `-div0-checked`, `-div0-const`, `-order`,
+`-quick-whole`, `-array-index`, `-const-bitshift`). They set
+`extension = 1235` and declare the original's values (blitz2 1.95) as the
+deviations of `compiler=orig195`; where the original and the port agree
+the test has no key and no deviation. `expr-tsr-const-point` also holds the
+two value changes of the CD's sources (`CHECKS.BB2:40`, `WBSNAKE.BB2:45`).
+The bugs the rework fixes keep the fix workflow:
+`tests/bug-orig/compiler/compiler-point-whole-div` (#1231,
+`fixed-orig = 1231`) and `tests/blitz2/select-case-exact` (#1238,
+`fixed-orig = 1238`).
+The type warnings are judged by the tests of `tests/ab3` (`warn-*` in
+`tests/ab3/model`, `typewarn*.expect` in `tests/ab3/cli`), not by
+`expr-tsr-*`. A test on which the original agrees
 (`literal-strings`, `literal-include`, `stop-off`) has the same
 assertions in both cells, without a key. Where a test judges the printed
 output (`output`) or the compile result (`compile`) it is the expectation of the correct
@@ -2187,16 +2210,21 @@ conversion is not the one before the rework) and the cells where only
 cells whose value the rules of the OpenSpec change `type-system-rework`
 (`EM_RULES_TSR`) change against the port's before it, with both values;
 the only matrix cells the rework changes.
-The tests of #1235 (the rework's issue, an extension of the port:
-`extension = 1235`, 1.95's values as the deviations): the cells with
+The matrix tests of #1235 (the rework's issue, an extension of the port:
+`extension = 1235`, 1.95's values as the deviations; the classes of the
+cells the rework changes, one issue for all of them): the cells with
 another value `compiler-expr-1235-CTX-SET[-u|-c]-NN` (the original's value
 is the deviation), the cells that compile after the change
 `compiler-expr-1235-CTX-SET-now[-u|-c]-NN` (the source is refused by the
 original, the compile error is the deviation), the cells refused after it
 `compiler-expr-1235-refused` (data sources); a named cell is in no other
-test of the matrix, one with no value to compare is in `left-out.txt`. The forms of the change's spec scenarios are
+test of the matrix, one with no value to compare is in `left-out.txt`. The
+forms of the change's spec scenarios are the `expr-tsr-*` tests of
+[Extensions of blitz2](#extensions-of-blitz2); the fixed cases of the
+earlier fixes stay as
 `tests/bug-orig/compiler/compiler-operand-order[-print]` and
-`compiler-compare-compound-left` (#1183).
+`compiler-compare-compound-left` (#1183), whose values are those of the
+rework's rules.
 
 **Updating.** The generated files are committed;
 `cmake --build --preset amiga --target expr-matrix-update` writes them
@@ -2493,11 +2521,11 @@ cycle values do not depend on the host's load or on what else runs
   into d0-d3 and calls each with `SysJsr`; its `load` loop is the loads
   alone, so a routine's own cycles are its value minus that one. No
   targets: the original has no such routines.
-  `bq48` measures the code blitz2 writes for the expressions rule P+
-  computes in 48.16 (`expr-tree-5-operand-typing`: a Long beside a Quick
+  `bq48` measures the code blitz2 writes for the expressions the
+  operand-only type system computes in 48.16 (a Long beside a Quick
   under a Long and a Quick, a chain, `If`, a `Select` with constant Cases,
   `Mod` with a fraction, a division under a Quick; a `/` at the top and a
-  constant with a point under a Word, a Byte and a Long, #1222), the
+  constant with a point under a Word, a Byte and a Long), the
   routines it calls included. No targets: the original computes these in
   other types.
 * **The run:** `tests/perf/perf.cmake` (through `cmake/with-workdir.cmake`)
