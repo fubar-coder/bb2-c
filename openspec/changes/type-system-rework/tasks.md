@@ -68,7 +68,7 @@ The classes of 3.1/3.2 are in `exprtyping_classify` (95c252795, 8bbd4225d) and t
 
 ## 8. Verification
 
-- [ ] 8.0 The P+ rule sets (`EM_RULES_DECIDED`, `EM_RULES_P`, the candidate sets) removed from `model.c` with their host tests, `EM_RULES_ORIG` and `EM_RULES_TSR` kept (Q11). Verify: `ctest --preset host`; `exprmatrix_committed`.
+- [x] 8.0 The P+ rule sets (`EM_RULES_DECIDED`, `EM_RULES_P`, the candidate sets) removed from `model.c` with their host tests, `EM_RULES_ORIG` and `EM_RULES_TSR` kept (Q11). Verify: `ctest --preset host`; `exprmatrix_committed`.
 
 - [ ] 8.1 The agent's checks: the tests of sections 2-6, the affected registrations, the prev comparison of the affected programs with every changed result named, `ctest --preset host` with and without `-DHOST_SANITIZE=ON`, a clean rebuild without warnings. Verify: the logs' summaries in the report.
 - [ ] 8.2 The CD value check repeated with the port (the typed dump on the emulator for one value set per changed place of design.md). Verify: every changed place is one of the listed causes.

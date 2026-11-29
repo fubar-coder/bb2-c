@@ -243,7 +243,7 @@ TEST_CASE("exprmatrix model: the flags of the question classes", "[exprmatrix]")
 }
 
 // ----------------------------------------------------------------------------
-// expression trees and the candidate rules of expr-tree-5 (task 2.1)
+// expression trees by the port's rules before the rework
 
 // the full product of the committed matrix (tests/corpus/tests-exprmatrix/
 // matrix.txt) without the index blocks: the flow over a tree must give
@@ -294,9 +294,9 @@ struct expr {
     }
 };
 
-static const uint64_t NOW = EM_RULES_CANDBASE;
+static const uint64_t NOW = EM_RULES_PORTNOW;
 
-TEST_CASE("exprmatrix model: the flow over a tree is the model of every cell", "[exprmatrix][cand]")
+TEST_CASE("exprmatrix model: the flow over a tree is the model of every cell", "[exprmatrix][tree]")
 {
     struct em_matrix m;
     char *errors = nullptr;
@@ -348,7 +348,7 @@ TEST_CASE("exprmatrix model: a Byte bit operation has no stale upper byte (#1218
     CHECK(expr("(mw AND zw)=zw", vars).value(EM_IF, EM_RULES_ORIG) == "T");
 }
 
-TEST_CASE("exprmatrix model: expressions are parsed with blitz2's precedences", "[exprmatrix][cand]")
+TEST_CASE("exprmatrix model: expressions are parsed with blitz2's precedences", "[exprmatrix][tree]")
 {
     // comparisons below + and *, AND below comparisons, & and MOD above *
     CHECK(expr("1+2*3", "").value(EM_DL, NOW) == "7");
@@ -374,7 +374,7 @@ TEST_CASE("exprmatrix model: expressions are parsed with blitz2's precedences", 
     std::free(err);
 }
 
-TEST_CASE("exprmatrix model: today's values of the cases of the decision round", "[exprmatrix][cand]")
+TEST_CASE("exprmatrix model: today's values of the cases of the decision round", "[exprmatrix][tree]")
 {
     // the measured port (cmp-compound-1-1/report.md, quick-arith-long.bas)
     CHECK(expr("w+v>c", "w.w=20000 v.w=20000 c.w=0").value(EM_DL, NOW) == "-1");
@@ -391,439 +391,7 @@ TEST_CASE("exprmatrix model: today's values of the cases of the decision round",
     CHECK(expr("base+i*4", "base.l=2097152 i=10000").value(EM_DL, NOW) == "2137152");
 }
 
-// ------------------------------------------------- the decided rule P+
-
-// P+ (exprmatrix.h, EM_RULES_DECIDED; task 2.2 of expr-tree-5-operand-typing,
-// the analysis expr-tree-5-analysis/report.md with the user's answers F1-F7)
-static const uint64_t DEC = EM_RULES_DECIDED;
-
-// the value of text under ctx by P+ and by today's port (NOW)
-static void same_as_today(const char *text, const char *vars, enum em_ctx ctx)
-{
-    INFO(text, " ", vars);
-    CHECK(expr(text, vars).value(ctx, DEC) == expr(text, vars).value(ctx, NOW));
-}
-
-TEST_CASE("exprmatrix model: P+, the count cases of #1183", "[exprmatrix][cand][decided]")
-{
-    // two of the eight change, both fixes: the Long sum and the Long
-    // constant compared as Longs
-    CHECK(expr("l1+1>40000", "l1.l=40000").value(EM_DQ, DEC) == "FFFF0000");
-    CHECK(expr("l1+1>40000", "l1.l=40000").value(EM_DQ, NOW) == "00000000");
-    CHECK(expr("100000001>l3", "l3.l=100000000").value(EM_DF, DEC) == "800000C1");
-    CHECK(expr("100000001>l3", "l3.l=100000000").value(EM_DF, NOW) == "00000000");
-    // the other six keep today's value
-    CHECK(expr("w+v>c", "w.w=20000 v.w=20000 c.w=0").value(EM_DL, DEC) == "-1");
-    CHECK(expr("w-(-v)>c", "w.w=20000 v.w=20000 c.w=0").value(EM_DL, DEC) == "-1");
-    CHECK(expr("q*1000>50000", "q=100").value(EM_DL, DEC) == "-1");
-    CHECK(expr("l1/3>3.2", "l1.l=10").value(EM_DF, DEC) == "800000C1");
-    CHECK(expr("l1/3>3.2", "l1.l=10").value(EM_DQ, DEC) == "FFFF0000");
-    CHECK(expr("b1+b2>150", "b1.b=100 b2.b=100").value(EM_DB, DEC) == "-1");
-    same_as_today("w+v>c", "w.w=20000 v.w=20000 c.w=0", EM_DL);
-    same_as_today("w-(-v)>c", "w.w=20000 v.w=20000 c.w=0", EM_DL);
-    same_as_today("q*1000>50000", "q=100", EM_DL);
-    same_as_today("l1/3>3.2", "l1.l=10", EM_DF);
-    same_as_today("l1/3>3.2", "l1.l=10", EM_DQ);
-    same_as_today("b1+b2>150", "b1.b=100 b2.b=100", EM_DB);
-    // the Word sum in a comparison at least a Long: If and a Word destination too
-    CHECK(expr("w+v>c", "w.w=20000 v.w=20000 c.w=0").value(EM_IF, DEC) == "T");
-    CHECK(expr("w+v>c", "w.w=20000 v.w=20000 c.w=0").value(EM_DW, DEC) == "-1");
-    // change 8: the comparison's common format reaches the whole-number
-    // division (today 0 and false)
-    CHECK(expr("l1/3>3.2", "l1.l=10").value(EM_DL, DEC) == "-1");
-    CHECK(expr("l1/3>3.2", "l1.l=10").value(EM_IF, DEC) == "T");
-}
-
-TEST_CASE("exprmatrix model: P+, the spec's scenarios", "[exprmatrix][cand][decided]")
-{
-    CHECK(expr("base+q*4", "base.l=2097152 q=1.5").value(EM_DL, DEC) == "2097158");
-    CHECK(expr("q*4+base", "base.l=2097152 q=1.5").value(EM_DL, DEC) == "2097158");
-    CHECK(expr("w+v+q*2", "q=1.5 w.w=3 v.w=4").value(EM_DW, DEC) == "10");
-    CHECK(expr("q*2+w+v", "q=1.5 w.w=3 v.w=4").value(EM_DW, DEC) == "10");
-    CHECK(expr("l+q*2>12", "l.l=10 q=1.5").value(EM_IF, DEC) == "T");
-    CHECK(expr("q*2+l>12", "l.l=10 q=1.5").value(EM_IF, DEC) == "T");
-    CHECK(expr("q*2>2.4", "q=1.25").value(EM_DL, DEC) == "-1");
-    CHECK(expr("q+q>2.4", "q=1.25").value(EM_DL, DEC) == "-1");
-    CHECK(expr("-q<-1.25", "q=1.5").value(EM_DL, DEC) == "-1");
-    CHECK(expr("1+1+1+q", "q=1.5").value(EM_PRINT, DEC) == "4.5");
-    CHECK(expr("w+v+q", "q=1.5 w.w=3 v.w=4").value(EM_PRINT, DEC) == "8.5");
-    CHECK(expr("q+w+v", "q=1.5 w.w=3 v.w=4").value(EM_PRINT, DEC) == "8.5");
-    // the If forms change 8 changes (the analysis, section 4)
-    CHECK(expr("w/2>q", "w.w=3 q=1.2").value(EM_IF, DEC) == "T");
-    CHECK(expr("w/2*2<>x", "w.w=3 x=3").value(EM_IF, DEC) == "F");
-    CHECK(expr("w/2*2=q", "w.w=3 q=2").value(EM_IF, DEC) == "F");
-    CHECK(expr("w/2*2=w", "w.w=3").value(EM_IF, DEC) == "F");
-}
-
-TEST_CASE("exprmatrix model: P+ keeps Quick as a whole number (fixed point 3)", "[exprmatrix][cand][decided]")
-{
-    same_as_today("Not h", "h=-1", EM_DQ);
-    same_as_today("Not h", "h=-1", EM_IF);
-    same_as_today("Not h", "h=0", EM_DQ);
-    same_as_today("Not q", "q=0", EM_IF);
-    same_as_today("q=-1", "q=-1", EM_IF);
-    same_as_today("(q AND 1)=1", "q=3", EM_IF);
-    same_as_today("(q AND 1)=1", "q=1.5", EM_IF);
-    same_as_today("h AND g", "h=-1 g=-1", EM_IF);
-    same_as_today("q AND 6", "q=7", EM_DQ);
-    same_as_today("flag=(a>b)", "flag=-1 a=2 b=1", EM_IF);
-    same_as_today("(flag=-1)*5", "flag=-1", EM_DW);
-    same_as_today("x-(a>b)", "x=10 a=2 b=1", EM_DL);
-    same_as_today("x*(y>0)+1", "x=3 y=1", EM_DQ);
-    same_as_today("(x AND 3)=q", "x=7 q=3", EM_IF);
-    same_as_today("q LSL 2", "q=1.5", EM_DL);
-    same_as_today("q ASR 1", "q=-3", EM_DW);
-    same_as_today("q*4+base", "q=3 base.l=100000", EM_DL);
-    same_as_today("q MOD 2=1", "q=7", EM_IF);
-    CHECK(expr("(flag=-1)*5", "flag=-1").value(EM_DW, DEC) == "-5");
-    CHECK(expr("Not h", "h=-1").value(EM_IF, DEC) == "F");
-    // a Long and a Quick under AND: the Long operation in both orders
-    CHECK(expr("q AND l", "l.l=65536 q=-1").value(EM_IF, DEC) == "T");
-    CHECK(expr("l AND q", "l.l=65536 q=-1").value(EM_IF, DEC) == "T");
-}
-
-TEST_CASE("exprmatrix model: a top / and a constant with a point under every whole destination (#1222)",
-          "[exprmatrix][cand][decided]")
-{
-    // A1: a / at the top under a wanted Byte, Word or Long towards zero; a
-    // deeper / keeps its rule (rounded down under a Byte or Word)
-    const char *v = "l.l=-10 w.w=-10 n.q=-10 q.q=3 z.q=0";
-    for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL }) {
-        INFO(em_ctx_name(ctx));
-        for (const char *t : { "l/q", "w/q", "n/q" }) {
-            INFO(t);
-            CHECK(expr(t, v).value(ctx, DEC) == "-3");
-        }
-        // option 1 (F2): a constant with a point makes the operation Float
-        CHECK(expr("-1.5+z", v).value(ctx, DEC) == "-1");
-        CHECK(expr("z-1.5", v).value(ctx, DEC) == "-1");
-        CHECK(expr("w*0.5+z", "w.w=-3 z.q=0").value(ctx, DEC) == "-1");
-        CHECK(expr("n*0.25", "n.q=-10").value(ctx, DEC) == "-2");
-        CHECK(expr("q*0.1", "q.q=10").value(ctx, DEC) == "1");
-    }
-    // without the rule: rounded down under a Byte or Word
-    CHECK(expr("l/q", v).value(EM_DW, DEC & ~EM_R_1222) == "-4");
-    CHECK(expr("-1.5+z", v).value(EM_DW, DEC & ~EM_R_1222) == "-2");
-    // the named limit: a deeper / under a Word rounded down (-10/3 + 0)
-    CHECK(expr("n/q+z", v).value(EM_DW, DEC) == "-4");
-    CHECK(expr("n/q+z", v).value(EM_DL, DEC) == "-3");
-    // a division by 0 at the top: the largest value of the type
-    CHECK(expr("n/z", v).value(EM_DW, DEC) == "-32767");
-    CHECK(expr("l/z", v).value(EM_DW, DEC) == "-32767");
-    CHECK(expr("l/z", v).value(EM_DB, DEC) == "-127");
-    // expr-q48-cut-down's cases that change: 0 (towards zero, a Float)
-    const char *t = "qt.q=-0.0000152587890625 lz.l=0 qn.q=-1.5 lx.l=100000 qw.q=2";
-    CHECK(expr("qn/lx", t).value(EM_DW, DEC) == "0");
-    CHECK(expr("qn/lx", t).value(EM_DB, DEC) == "0");
-    CHECK(expr("qt*0.5+lz", t).value(EM_DW, DEC) == "0");
-    CHECK(expr("qt/2+lz", t).value(EM_DW, DEC) == "-1");
-    CHECK(expr("(qt+lz)/qw", t).value(EM_DW, DEC) == "0");
-    CHECK(expr("(qt+lz)/2.5", t).value(EM_DW, DEC) == "0");
-}
-
-TEST_CASE("exprmatrix model: a Mod of two constants is exact as with variables (#1223)", "[exprmatrix][cand][decided]")
-{
-    // the user's decision of 2026-11-26: the same exact value as the Mod
-    // of variables (today's sign rule), under every destination
-    struct { const char *c, *v, *vars; } const k[] = {
-        { "5.25 MOD 2", "a MOD d", "a=5.25 d.q=2" },
-        { "-5.25 MOD 2", "a MOD d", "a=-5.25 d.q=2" },
-        { "5.25 MOD -2", "a MOD d", "a=5.25 d.q=-2" },
-        { "-5.25 MOD -2", "a MOD d", "a=-5.25 d.q=-2" },
-        { "5 MOD 1.5", "a MOD d", "a=5 d.q=1.5" },
-        { "5.75 MOD 0.5", "a MOD d", "a=5.75 d.q=0.5" },
-        { "6.0 MOD 4", "a MOD d", "a=6 d.q=4" },
-    };
-    for (const auto &t : k)
-        for (enum em_ctx ctx : { EM_DQ, EM_DL, EM_DW, EM_PRINT }) {
-            INFO(t.c, " ", em_ctx_name(ctx));
-            // also a negative result under a whole destination: a Quick
-            // rounded down as the variable form (-3.25: -4), not the Float of
-            // a constant with a point (#1222; the user's decision of 2026-11-26)
-            CHECK(expr(t.c, "").value(ctx, DEC) == expr(t.v, t.vars).value(ctx, DEC));
-        }
-    CHECK(expr("-5.25 MOD -2", "").value(EM_DL, DEC) == "-4");
-    CHECK(expr("5.25 MOD 2", "").value(EM_DQ, DEC) == "00014000");
-    CHECK(expr("5.25 MOD 2", "").value(EM_PRINT, DEC) == "1.25");
-    CHECK(expr("5.25 MOD 2", "").value(EM_DW, DEC) == "1");
-    CHECK(expr("5.25 MOD 2", "").value(EM_DQ, DEC & ~EM_R_1223) == "00010000");
-    CHECK(expr("1000 MOD 1.5", "").value(EM_DW, DEC) == "1");
-    CHECK(expr("1000 MOD 1.5", "").value(EM_DW, DEC & ~EM_R_1223) == "0");
-    // whole numbers unchanged
-    CHECK(expr("7 MOD 3", "").value(EM_PRINT, DEC) == "1");
-    CHECK(expr("-7 MOD 3", "").value(EM_PRINT, DEC) == "2");
-}
-
-TEST_CASE("exprmatrix model: such a Mod in a larger constant expression as with variables (#1224)",
-          "[exprmatrix][cand][decided]")
-{
-    // the user's decision of 2026-11-26: the rule of #1223 also in a larger
-    // constant expression, under every destination (each Mod one of Quick
-    // variables)
-    struct { const char *c, *v, *vars; } const k[] = {
-        { "-1-5.25 MOD 2", "-1-a MOD d", "a=5.25 d.q=2" },
-        { "-5.25 MOD -2+1", "a MOD d+1", "a=-5.25 d.q=-2" },
-        { "-5.25 MOD 2-1", "a MOD d-1", "a=-5.25 d.q=2" },
-        { "0-5 MOD 1.5", "0-a MOD d", "a=5 d.q=1.5" },
-        { "(-5.25 MOD 2)*-1", "(a MOD d)*-1", "a=-5.25 d.q=2" },
-        { "(5.25 MOD 2)-(7.5 MOD 2)", "(a MOD d)-(b MOD d)", "a=5.25 b.q=7.5 d.q=2" },
-        { "3-5.25 MOD 2", "3-a MOD d", "a=5.25 d.q=2" },
-        // a whole-number operation of constants beside such a Mod: a
-        // constant of its value, as in the variable form
-        { "(7 MOD 3)-(5.25 MOD 2)", "(7 MOD 3)-(a MOD d)", "a=5.25 d.q=2" },
-        { "1-(7 MOD 3)*(5.25 MOD 2)", "1-(7 MOD 3)*(a MOD d)", "a=5.25 d.q=2" },
-        // a further constant with a point: the variable form is a Float
-        { "-0.5-5.25 MOD 2", "-0.5-a MOD d", "a=5.25 d.q=2" },
-        { "(5.25 MOD 2)+0.5", "(a MOD d)+0.5", "a=5.25 d.q=2" },
-    };
-    for (const auto &t : k)
-        for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF, EM_PRINT }) {
-            INFO(t.c, " ", em_ctx_name(ctx));
-            CHECK(expr(t.c, "").value(ctx, DEC) == expr(t.v, t.vars).value(ctx, DEC));
-        }
-    // a result beyond the Quick range under a Long: rounded down as the
-    // variable form's 48.16 value
-    CHECK(expr("-5.25 MOD 2-100000", "").value(EM_DL, DEC) == expr("a MOD d-100000", "a=-5.25 d.q=2").value(EM_DL, DEC));
-    CHECK(expr("-5.25 MOD 2-100000", "").value(EM_DL, DEC) == "-100000");
-    CHECK(expr("-1-5.25 MOD 2", "").value(EM_DL, DEC) == "-3");
-    CHECK(expr("-1-5.25 MOD 2", "").value(EM_DL, DEC & ~EM_R_1224) == "-2");
-    CHECK(expr("(7 MOD 3)-(5.25 MOD 2)", "").value(EM_DL, DEC) == "-1");
-    // a shift of constants beside it (a Float destination refuses the
-    // constant shift, the variable form does not: not #1224)
-    for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL }) {
-        INFO(em_ctx_name(ctx));
-        CHECK(expr("(1 LSL 2)-(5.25 MOD 2)*4", "").value(ctx, DEC)
-              == expr("(1 LSL 2)-(a MOD d)*4", "a=5.25 d.q=2").value(ctx, DEC));
-    }
-    CHECK(expr("(7 MOD 3)-(5.25 MOD 2)", "").value(EM_DL, DEC & ~EM_R_1224) == "0");
-    CHECK(expr("-1-5.25 MOD 2", "").value(EM_DQ, DEC) == "FFFDC000");
-}
-
-TEST_CASE("exprmatrix model: a whole-number operation right of a fraction in a constant expression (#1227)",
-          "[exprmatrix][cand][decided]")
-{
-    // the user's decision of 2026-11-27: the constant form gives the exact
-    // value of the variable form (the Mod's whole result up to the left
-    // operand's Quick or Float)
-    struct { const char *c, *v, *vars; } const k[] = {
-        { "0.5+6 MOD 4", "0.5+w MOD 4", "w.w=6" },
-        { "0.5-6 MOD 4", "0.5-w MOD 4", "w.w=6" },
-        { "0.5*6 MOD 4", "0.5*w MOD 4", "w.w=6" },
-        { "-1.5+6.0 MOD 4", "-1.5+t MOD 4", "t.q=6" },
-        { "-1.5*6.0 MOD 4", "-1.5*t MOD 4", "t.q=6" },
-        { "0.5+2*(6 MOD 4)", "0.5+2*(w MOD 4)", "w.w=6" },
-        { "0.5+(6 MOD 4)*2", "0.5+(w MOD 4)*2", "w.w=6" },
-        { "0.5/(6 MOD 4)", "0.5/(w MOD 4)", "w.w=6" },
-        { "0.5 MOD (6 MOD 4)", "0.5 MOD (w MOD 4)", "w.w=6" },
-    };
-    for (const auto &t : k)
-        for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF, EM_PRINT }) {
-            INFO(t.c, " ", em_ctx_name(ctx));
-            CHECK(expr(t.c, "").value(ctx, DEC) == expr(t.v, t.vars).value(ctx, DEC));
-        }
-    CHECK(expr("0.5+6 MOD 4", "").value(EM_DQ, DEC) == "00028000");
-    CHECK(expr("0.5+6 MOD 4", "").value(EM_DQ, DEC & ~EM_R_1227) == "00020000");
-    CHECK(expr("0.5+6 MOD 4", "").value(EM_PRINT, DEC) == "2.5");
-    CHECK(expr("-1.5*6.0 MOD 4", "").value(EM_DQ, DEC) == "FFFD0000");
-    CHECK(expr("-1.5*6.0 MOD 4", "").value(EM_DQ, DEC & ~EM_R_1227) == "FFFC0000");
-    CHECK(expr("0.5*6 MOD 4", "").value(EM_DL, DEC) == "1");
-    // a Long in a Quick in the Quick range; beyond it, and a / or Mod by 0,
-    // as before
-    CHECK(expr("0.5+(40000-39999)", "").value(EM_DQ, DEC) == "00018000");
-    CHECK(expr("0.5+(100000+1)-100000", "").value(EM_DQ, DEC) == "00010000");
-    CHECK(expr("0.5 MOD ((-6 MOD 4)-2)", "").value(EM_DQ, DEC) == "!trap");
-    // the original's rules keep the whole type (the bug)
-    CHECK(expr("0.5+6 MOD 4", "").value(EM_DQ, EM_RULES_ORIG) == "00020000");
-}
-
-TEST_CASE("exprmatrix model: a whole Mod of constants by today's sign rule (#1228)", "[exprmatrix][cand][decided]")
-{
-    // the value the code computes (the divisor added to a negative
-    // remainder), and the constant typed by it: 39999 a Long, beyond a Word
-    // and a Quick (blitz2 1.95 and the port on the emulator, test
-    // expr-constmod-sign)
-    CHECK(expr("-6 MOD 4", "").value(EM_PRINT, DEC) == "2");
-    CHECK(expr("-6 MOD 4", "").value(EM_DL, DEC) == "2");
-    CHECK(expr("w+(-1 MOD 40000)", "w.w=30000").value(EM_PRINT, DEC) == "69999");
-    CHECK(expr("(-1 MOD 40000)+b", "b.b=100").value(EM_PRINT, DEC) == "40099");
-    CHECK(expr("q+(-1 MOD 40000)", "q=0.5").value(EM_PRINT, DEC) == "39999");
-    CHECK(expr("w+(-1 MOD 40000)", "w.w=30000").value(EM_DL, DEC) == "69999");
-    CHECK(expr("w+(-1 MOD 40000)", "w.w=30000").value(EM_DW, DEC) == "4463");
-    CHECK(expr("b+(-1 MOD 200)", "b.b=100").value(EM_PRINT, DEC) == "299");
-    CHECK(expr("c*(-1 MOD 200)", "c.b=2").value(EM_PRINT, DEC) == "398");
-    // a comparison with the constant Mod: 4<1.5 is false
-    CHECK(expr("-3 MOD 7<q", "q=1.5").value(EM_PRINT, DEC) == "0");
-    CHECK(expr("-3 MOD 7<q", "q=1.5").value(EM_IF, DEC) == "F");
-    CHECK(expr("-3 MOD 7<1.5", "").value(EM_IF, DEC) == "F");
-    // the original's rules alike
-    CHECK(expr("w+(-1 MOD 40000)", "w.w=30000").value(EM_PRINT, EM_RULES_ORIG) == "69999");
-    CHECK(expr("(-1 MOD 40000)+b", "b.b=100").value(EM_PRINT, EM_RULES_ORIG) == "40099");
-}
-
-TEST_CASE("exprmatrix model: P+ on the conflicts of the analysis", "[exprmatrix][cand][decided]")
-{
-    // 1-4: a / under a wanted Long whole at once (F3), the top-level / of
-    // a Word destination towards zero (#1222), Mod by today's sign rule (F4)
-    CHECK(expr("i/2*2", "i=7").value(EM_DL, DEC) == "6");
-    CHECK(expr("q/2+0", "q=-3").value(EM_DL, DEC) == "-1");
-    CHECK(expr("q/2", "q=-3").value(EM_DW, DEC) == "-1");
-    CHECK(expr("q MOD 2", "q=-7").value(EM_DL, DEC) == "1");
-    // 5-8: a constant with a point beside whole numbers or under a wanted
-    // Long a Float as in the original (F2)
-    CHECK(expr("l*0.1", "l.l=100").value(EM_DL, DEC) == "10");
-    CHECK(expr("l*0.001", "l.l=1000000").value(EM_PRINT, DEC) == "1000");
-    CHECK(expr("w*0.1", "w.w=100").value(EM_DW, DEC) == "10");
-    CHECK(expr("q*1.1", "q=10").value(EM_DL, DEC) == "11");
-    CHECK(expr("l*0.5", "l.l=-3").value(EM_DL, DEC) == "-1");
-    CHECK(expr("1.5-l", "l.l=3").value(EM_DL, DEC) == "-1");
-    CHECK(expr("l+0.5", "l.l=-3").value(EM_DL, DEC) == "-2");
-    CHECK(expr("l/1.5", "l.l=-10").value(EM_PRINT, DEC) == "-6.666666");
-    CHECK(expr("l*0.5", "l.l=-3").value(EM_PRINT, DEC) == "-1.5");
-    // 9, 10: a Long in a 16.16 operation under a Word computed wide; the
-    // Quick product of #1178's decision wraps as today
-    CHECK(expr("l*q", "l.l=100000 q=0.25").value(EM_DW, DEC) == "25000");
-    CHECK(expr("q*40000", "q=1.5").value(EM_DQ, DEC) == "EA600000");
-    CHECK(expr("q*40000", "q=1.5").value(EM_DW, DEC) == "-5536");
-    // 11: a boolean times a Long is a Long operation (change 5)
-    CHECK(expr("l*(a>b)", "l.l=100000 a=2 b=1").value(EM_PRINT, DEC) == "-100000");
-    CHECK(expr("(a>b)*100000", "a=2 b=1").value(EM_PRINT, DEC) == "-100000");
-    // 16, change 7: a whole-number subtree in the fractional format of its
-    // expression, in both orders
-    CHECK(expr("q+w/2", "q=0.5 w.w=3").value(EM_PRINT, DEC) == "2");
-    CHECK(expr("w/2+q", "q=0.5 w.w=3").value(EM_PRINT, DEC) == "2");
-    same_as_today("(q LSL 3)+8-w/2", "q=10 w.w=91", EM_DW);
-    // F5: a Quick and a small whole number without a Long in 16.16 as the
-    // original (the product wraps)
-    CHECK(expr("i*300", "i=300").value(EM_PRINT, DEC) == "24464");
-    CHECK(expr("q+20000", "q=20000").value(EM_PRINT, DEC) == "-25536");
-    // under a wanted Quick a constant with a point is a Quick (F2)
-    CHECK(expr("l*1.1", "l.l=10").value(EM_DQ, DEC) == "000AFFFA");
-    // F7: a Quick rounded down before a shift, as today
-    CHECK(expr("q ASL 4", "q=1.5").value(EM_DL, DEC) == "16");
-}
-
-TEST_CASE("exprmatrix model: P+ in both orders of the operands", "[exprmatrix][cand][decided]")
-{
-    // conflicts 12-15 of the analysis: the same value in both orders; at
-    // an overflow the same value as long as no intermediate leaves its
-    // format (the user's reading of fixed point 1)
-    static const struct {
-        const char *a, *b, *vars;
-        enum em_ctx ctx;
-        const char *v;
-    } pairs[] = {
-        { "(l+q+p) AND 255", "(q+p+l) AND 255", "l.l=10 q=1.5 p=1.5", EM_DL, "13" },
-        { "(l+q+p) LSL 1", "(q+p+l) LSL 1", "l.l=10 q=1.5 p=1.5", EM_DL, "26" },
-        { "NOT (l+q+p)", "NOT (q+p+l)", "l.l=10 q=1.5 p=1.5", EM_DL, "-14" },
-        { "l+q+f", "f+q+l", "l.l=10 q=1.5 f.f=0.5", EM_DL, "12" },
-        { "w+v+q", "q+w+v", "w.w=20000 v.w=20000 q=0.5", EM_PRINT, "-25535.5" },
-        { "w+1+q", "q+w+1", "w.w=32767 q=0.5", EM_PRINT, "-32767.5" },
-        { "q*q2*l", "l*q*q2", "q=300 q2=300 l.l=2", EM_PRINT, "180000" },
-        { "base+q*4", "q*4+base", "base.l=2097152 q=1.5", EM_DL, "2097158" },
-        { "q+w/2", "w/2+q", "q=0.5 w.w=3", EM_PRINT, "2" },
-    };
-
-    for (const auto &p : pairs) {
-        INFO(p.a, " / ", p.b);
-        CHECK(expr(p.a, p.vars).value(p.ctx, DEC) == p.v);
-        CHECK(expr(p.b, p.vars).value(p.ctx, DEC) == p.v);
-    }
-}
-
-TEST_CASE("exprmatrix model: P+, a constant with a point is never integral", "[exprmatrix][cand][decided]")
-{
-    // l1/3.0: the fractional division in every context ("3.0 ist nie ein
-    // integraler Typ")
-    CHECK(expr("l1/3.0>3.2", "l1.l=10").value(EM_DL, DEC) == "-1");
-    CHECK(expr("l1/3.0>3.2", "l1.l=10").value(EM_DF, DEC) == "800000C1");
-    CHECK(expr("l1/3.0>3.2", "l1.l=10").value(EM_DQ, DEC) == "FFFF0000");
-    CHECK(expr("l1/3.0>3.2", "l1.l=10").value(EM_IF, DEC) == "T");
-    CHECK(expr("l1/3.0", "l1.l=10").value(EM_DL, DEC) == "3");
-    CHECK(expr("l1/3.0", "l1.l=10").value(EM_DF, DEC) == "D5555542");
-    CHECK(expr("l1/3.0", "l1.l=10").value(EM_PRINT, DEC) == "3.333333");
-    CHECK(expr("l1/3.0", "l1.l=10").value(EM_DQ, DEC) == "00035555");
-    CHECK(expr("l1/3.0", "l1.l=10").value(EM_DW, DEC) == "3");
-    CHECK(expr("l1/3.0", "l1.l=10").value(EM_DB, DEC) == "3");
-    // F6: also under a Byte type (today 2.0 is the whole Byte there,
-    // #1188's row): the value stays, the operation is a Float one
-    CHECK(expr("b/2.0", "b.b=3").value(EM_DB, DEC) == "1");
-    CHECK(expr("b/2.0", "b.b=3").typing(EM_DB, NOW) == "div B>B k>B p B;");
-    CHECK(expr("b/2.0", "b.b=3").typing(EM_DB, DEC) == "div B>F k>F p F;");
-    CHECK(expr("b/2", "b.b=3").typing(EM_DB, DEC) == "div B>B k>B p B;");
-    // a bit operator takes its whole part, a shift count refuses it (the
-    // case below)
-    CHECK(expr("b AND 2.0", "b.b=3").value(EM_DB, NOW) == "2");
-    CHECK(expr("b AND 2.0", "b.b=3").value(EM_DB, DEC) == "2");
-    CHECK(expr("b LSL 2.0", "b.b=3").value(EM_DB, DEC) == "!noncompile");
-    // beside a Quick a Quick
-    CHECK(expr("q*3.0", "q=1.5").value(EM_DQ, DEC) == "00048000");
-    CHECK(expr("q+3.0", "q=1.5").value(EM_PRINT, DEC) == "4.5");
-}
-
-// a 16.16 value of raw bits as decimal text (exact: 1/65536 = 5^16/10^16)
-static std::string q16text(int32_t raw)
-{
-    uint32_t m = raw < 0 ? (uint32_t)-(int64_t)raw : (uint32_t)raw;
-    char s[48];
-
-    std::snprintf(s, sizeof s, "%s%u.%016llu", raw < 0 ? "-" : "", m >> 16,
-                  (unsigned long long)(m & 0xffff) * 152587890625ull);
-    return s;
-}
-
-TEST_CASE("exprmatrix model: P+ computes 16.16 as today's routines, bit for bit", "[exprmatrix][cand][decided]")
-{
-    // qmul and qdivide (its last bit, $7FFFFFFF for a divisor 0 or its
-    // negative for a negative dividend, #200) are today's where P+ keeps
-    // 16.16: the same text as today's port for random Quicks
-    uint32_t seed = 12345;
-    auto next = [&seed] {
-        seed = seed * 1103515245u + 12345u;
-        return seed;
-    };
-    int differ = 0;
-
-    for (int i = 0; i < 400; i++) {
-        int32_t a = (int32_t)next() >> (next() % 16), b = (int32_t)next() >> (next() % 24);
-
-        if (i % 50 == 0)
-            b = 0;
-        std::string vars = "q=" + q16text(a) + " p=" + q16text(b);
-        for (const char *t : { "q/p", "q*p", "q+p", "q-p", "q/p*p", "(q+p)/p" })
-            for (enum em_ctx ctx : { EM_DQ, EM_DW, EM_PRINT }) {
-                std::string x = expr(t, vars.c_str()).value(ctx, DEC), y = expr(t, vars.c_str()).value(ctx, NOW);
-
-                if (ctx == EM_DW && t[std::strlen(t) - 2] == '/') {
-                    // #1222: a / at the top under a wanted Word towards
-                    // zero: a divisor without a fraction qdivide's value
-                    // (today's under a Quick) cut towards zero, else the
-                    // Long division of the 16.16 bits
-                    int32_t n = t[0] == '(' ? (int32_t)((uint32_t)a + (uint32_t)b) : a, w;
-
-                    if (!(b & 0xffff)) {
-                        int32_t v = (int32_t)std::strtoul(expr(t, vars.c_str()).value(EM_DQ, NOW).c_str(), nullptr, 16);
-
-                        w = v < 0 ? -(int32_t)((-(int64_t)v) >> 16) : v >> 16;
-                    } else
-                        w = (int32_t)((int64_t)n / b);
-                    y = std::to_string((int16_t)w);
-                }
-                if (x != y && differ++ < 10)
-                    FAIL_CHECK(std::string(t) + " " + vars + ": " + x + ", today " + y);
-            }
-    }
-    CHECK(differ == 0);
-    CHECK(expr("q/p", "q=1 p=0").value(EM_DQ, DEC) == "7FFFFFFF");
-    CHECK(expr("q/p", "q=-1 p=0").value(EM_DQ, DEC) == "80000001");
-    CHECK(expr("q/p", "q=-7.25 p=0.3").value(EM_DQ, DEC) == "FFE7D508");
-    // a wider division by 0 as lqdiv and longdiv: the largest number with
-    // the dividend's sign
-    CHECK(expr("l/q", "l.l=-100 q=0").value(EM_DL, DEC) == "-2147483647");
-    CHECK(expr("l/q", "l.l=-100 q=0").value(EM_DL, NOW) == "-2147483647");
-    CHECK(expr("q/p", "q=1 p=0").value(EM_DL, NOW) == "2147483647");
-}
-
-TEST_CASE("exprmatrix model: today's division by 0 and 2.0 under a Byte", "[exprmatrix][cand]")
+TEST_CASE("exprmatrix model: today's division by 0 and 2.0 under a Byte", "[exprmatrix][tree]")
 {
     // the port's libraries: the dividend's sign (#200); the CD's: $7FFFFFFF
     CHECK(expr("q/p", "q=-1 p=0").value(EM_DQ, NOW) == "80000001");
@@ -836,191 +404,31 @@ TEST_CASE("exprmatrix model: today's division by 0 and 2.0 under a Byte", "[expr
     CHECK(expr("b+1.5", "b.b=3").value(EM_DB, NOW) == "4");
 }
 
-// the values both compilers give on the emulator (#1232; the planner's
-// probes of 2026-11-28, section1-decisions.md), by the original's rules and
-// by P+
-TEST_CASE("exprmatrix model: the emulator's values of a division by 0 and a Quick literal (#1232)",
-          "[exprmatrix][cand][decided]")
+// the values the original compiler gives on the emulator (#1232; the
+// planner's probes of 2026-11-28, section1-decisions.md)
+TEST_CASE("exprmatrix model: the emulator's values of a division by 0 and a Quick literal (#1232)", "[exprmatrix]")
 {
-    for (uint64_t r : { ORIG, DEC }) {
-        // a Float division by 0: SPDiv's division trap
-        for (enum em_ctx c : { EM_DF, EM_DL, EM_DW, EM_DQ, EM_PRINT }) {
-            CHECK(expr("fa/fz", "fa.f=1 fz.f=0").value(c, r) == "!trap");
-            CHECK(expr("-1/fz", "fz.f=0").value(c, r) == "!trap");
-        }
-        CHECK(expr("(f*l)/lz+lb", "f.f=1 l.l=2 lz.l=0 lb.l=3").value(EM_DF, r) == "!trap");
-        CHECK(expr("q/lz", "q=3 lz.l=0").value(EM_DF, r) == "!trap");
-        CHECK(expr("la/lz", "la.l=6 lz.l=0").value(EM_DF, r) == "!trap");
-        CHECK(expr("la/lz", "la.l=7 lz.l=0").value(EM_DL, r) == "2147483647");
-        CHECK(expr("w/z", "w.w=7 z.w=0").value(EM_DL, r) == "2147483647");
-        // a Quick reading of a point constant through FFP
-        CHECK(expr("q+30000.3", "q=1").value(EM_DQ, r) == "75314D00");
-        CHECK(expr("qa+(-0.1)", "qa=3").value(EM_DQ, r) == "0002E667");
-        CHECK(expr("q*(-0.3)", "q=157").value(EM_PRINT, r) == "-47.0981");
+    const uint64_t r = ORIG;
+
+    // a Float division by 0: SPDiv's division trap
+    for (enum em_ctx c : { EM_DF, EM_DL, EM_DW, EM_DQ, EM_PRINT }) {
+        CHECK(expr("fa/fz", "fa.f=1 fz.f=0").value(c, r) == "!trap");
+        CHECK(expr("-1/fz", "fz.f=0").value(c, r) == "!trap");
     }
-    // a Long division by 0 of a negative dividend: the CD's ldivlib gives
-    // $7FFFFFFF for every sign (1.95 and the port with the CD's libraries on
-    // the emulator), the port's C library the dividend's sign (#200, as
-    // exprarith); a Quick one under a Long destination the dividend's sign
-    // in the port (lqdiv, longdiv) with either library
-    for (enum em_ctx c : { EM_DL, EM_PRINT }) {
-        CHECK(expr("lm/lz", "lm.l=-7 lz.l=0").value(c, ORIG) == "2147483647");
-        CHECK(expr("lm/lz", "lm.l=-7 lz.l=0").value(c, DEC | EM_R_CDLIB) == "2147483647");
-        CHECK(expr("lm/lz", "lm.l=-7 lz.l=0").value(c, DEC) == "-2147483647");
-    }
-    CHECK(expr("qm/qz", "qm=-7 qz=0").value(EM_DL, ORIG) == "2147483647");
-    CHECK(expr("qm/qz", "qm=-7 qz=0").value(EM_DL, DEC | EM_R_CDLIB) == "-2147483647");
-    CHECK(expr("qm/qz", "qm=-7 qz=0").value(EM_DL, DEC) == "-2147483647");
-}
-
-TEST_CASE("exprmatrix model: P+, a bit operator inside a comparison with a Float", "[exprmatrix][cand][decided]")
-{
-    // change 8 reaches the Float format into both sides; a bit operator,
-    // shift or Not there is typed by its own operands and its whole result
-    // taken as a Float, so what compiles today still compiles
-    CHECK(expr("(b AND 1)>f", "b.b=3 f.f=0.5").value(EM_IF, DEC) == "T");
-    CHECK(expr("(b AND 1)=2.5", "b.b=3").value(EM_DB, DEC) == "0");
-    CHECK(expr("2.0=(b AND 1)", "b.b=3").value(EM_IF, DEC) == "F");
-    CHECK(expr("(l LSL 1)>2.5", "l.l=3").value(EM_IF, DEC) == "T");
-    CHECK(expr("(NOT b)<1.5", "b.b=3").value(EM_IF, DEC) == "T");
-    CHECK(expr("(b AND 1)+0.5>1", "b.b=3").value(EM_IF, DEC) == "T");
-    // a wanted Float stays refused, as today
-    CHECK(expr("b AND 1", "b.b=3").value(EM_DF, DEC) == "!noncompile");
-}
-
-
-TEST_CASE("exprmatrix model: P+, bit operators take the whole part of a fraction", "[exprmatrix][cand][decided]")
-{
-    // "expr-tree-5: bit operators and shifts with fractions; Quick /0;
-    // Mod /0" (2026-11-25): AND, OR, EOR and NOT take a Quick or a constant
-    // with a fraction on either side, the fraction cut (rounded down)
-    for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL, EM_PRINT }) {
-        INFO(em_ctx_name(ctx));
-        CHECK(expr("b AND 1.5", "b.b=3").value(ctx, DEC) == "1");
-        CHECK(expr("1.5 AND b", "b.b=3").value(ctx, DEC) == "1");
-        CHECK(expr("b AND 1", "b.b=3").value(ctx, DEC) == "1");
-        CHECK(expr("b AND 2.0", "b.b=3").value(ctx, DEC) == "2");
-        CHECK(expr("2.0 AND b", "b.b=3").value(ctx, DEC) == "2");
-        CHECK(expr("w OR 2.5", "w.w=4").value(ctx, DEC) == "6");
-        CHECK(expr("2.5 EOR l", "l.l=7").value(ctx, DEC) == "5");
-        CHECK(expr("NOT 1.5", "").value(ctx, DEC) == "-2");
-    }
-    CHECK(expr("b AND 1.5", "b.b=3").value(EM_DQ, DEC) == "00010000");
-    CHECK(expr("1.5 AND b", "b.b=3").value(EM_DQ, DEC) == "00010000");
-    CHECK(expr("b AND 1.5", "b.b=3").value(EM_IF, DEC) == "T");
-    CHECK(expr("q AND 1.5", "q=3.5").value(EM_DQ, DEC) == "00010000");
-    CHECK(expr("q AND 1.5", "q=3.5").value(EM_DL, DEC) == "1");
-    CHECK(expr("q AND 2.0", "q=3.5").value(EM_DQ, DEC) == "00020000");
-    CHECK(expr("b AND -1.5", "b.b=7").value(EM_DL, DEC) == "6");     // -1.5 rounded down: -2
-    CHECK(expr("NOT 1.5", "").value(EM_DQ, DEC) == "FFFE0000");
-    // in an index (#1179's refusal lifted)
-    CHECK(expr("q AND 1.5", "q=3").value(EM_I1, DEC) == "1");
-    CHECK(expr("q AND 1.5", "q=3").value(EM_I2, DEC) == "1");
-    // today refused under a whole-number type
-    CHECK(expr("b AND 1.5", "b.b=3").value(EM_DB, NOW) == "!noncompile");
-    // a Float variable stays refused
-    CHECK(expr("l AND f", "l.l=7 f.f=1.5").value(EM_DL, DEC) == "!noncompile");
-}
-
-TEST_CASE("exprmatrix model: P+, shift counts", "[exprmatrix][cand][decided]")
-{
-    // a constant with a point as a count is always refused; a variable or
-    // expression of any whole or Quick type is the count, a Quick cut to
-    // its whole part, as the original (shift-count/report.md)
-    for (const char *t : { "b LSL 2.0", "b LSL 2.5", "q LSL 2.5", "q LSL 2.0", "x LSL 2.0", "l LSL 2.0", "b LSL (1+1.0)" })
-        for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_PRINT }) {
-            INFO(t, " ", em_ctx_name(ctx));
-            CHECK(expr(t, "b.b=3 q=1.5 x.w=3 l.l=3").value(ctx, DEC) == "!noncompile");
-        }
-    CHECK(expr("b LSL 2.0", "b.b=3").value(EM_DB, NOW) == "12");    // today and the original
-    static const char *const V = "x.w=3 l.l=100000 b.b=3 q=1.5 n.w=1 q2=2.0 qh=2.5 qn=2.99";
-    static const struct {
-        const char *e;
-        enum em_ctx ctx;
-        const char *v;
-    } counts[] = {
-        { "x LSL q2", EM_PRINT, "12" },    { "x LSL qh", EM_PRINT, "12" },   { "x LSL qn", EM_PRINT, "12" },
-        { "l LSL q2", EM_PRINT, "400000" }, { "l LSL qh", EM_PRINT, "400000" }, { "q LSL 2", EM_PRINT, "6" },
-        { "q LSL n", EM_PRINT, "3" },      { "q LSL qh", EM_PRINT, "6" },    { "b LSL q2", EM_PRINT, "12" },
-        { "b LSL qh", EM_PRINT, "12" },    { "x LSL (n+1)", EM_PRINT, "12" }, { "x LSL (qh*2)", EM_PRINT, "96" },
-        { "x LSR qh", EM_PRINT, ".75" },   { "l LSR qh", EM_PRINT, "25000" }, { "l ASR qh", EM_PRINT, "25000" },
-        { "q ASR qh", EM_PRINT, ".375" },  { "x LSL qh", EM_DL, "12" },      { "l LSL qh", EM_DL, "400000" },
-        { "x LSL qh", EM_DW, "12" },       { "x LSL qh", EM_DQ, "000C0000" }, { "q LSL qh", EM_DL, "4" },
-    };
-
-    for (const auto &c : counts) {
-        INFO(c.e, " ", em_ctx_name(c.ctx));
-        CHECK(expr(c.e, V).value(c.ctx, DEC) == c.v);
-        CHECK(expr(c.e, V).value(c.ctx, NOW) == c.v);
-    }
-}
-
-TEST_CASE("exprmatrix model: P+, division by 0 in the destination's format", "[exprmatrix][cand][decided]")
-{
-    // the largest value in the destination's format with the dividend's
-    // sign: a Quick destination $7FFFFFFF as today
-    CHECK(expr("l/q", "l.l=100 q=0").value(EM_DQ, DEC) == "7FFFFFFF");
-    CHECK(expr("l/q", "l.l=-100 q=0").value(EM_DQ, DEC) == "80000001");
-    CHECK(expr("(l+q)/p", "l.l=100 q=0.5 p=0").value(EM_DQ, DEC) == "7FFFFFFF");
-    CHECK(expr("l/q", "l.l=100 q=0").value(EM_DL, DEC) == "2147483647");
-    CHECK(expr("l/q", "l.l=-100 q=0").value(EM_PRINT, DEC) == "-2147483647");
-    CHECK(expr("l/q", "l.l=100 q=0").value(EM_DW, DEC) == "32767");
-    CHECK(expr("l/q", "l.l=-100 q=0").value(EM_DW, DEC) == "-32767");
-    CHECK(expr("l/q", "l.l=100 q=0").value(EM_DB, DEC) == "127");
-}
-
-TEST_CASE("exprmatrix model: Mod by 0 as today per type", "[exprmatrix][cand][decided]")
-{
-    // "Wie heute je Typ": Byte, Word and Quick trap (DIVS.W by 0), Long and
-    // Float give the dividend; P+ keeps it (a 16.16 Mod traps, a 48.16 one
-    // gives the dividend)
-    for (uint64_t r : { NOW, DEC }) {
-        CHECK(expr("b MOD z", "b.b=7 z.b=0").value(EM_DB, r) == "!trap");
-        CHECK(expr("w MOD z", "w.w=7 z.w=0").value(EM_DW, r) == "!trap");
-        CHECK(expr("q MOD p", "q=7.5 p=0").value(EM_DQ, r) == "!trap");
-        CHECK(expr("l MOD z", "l.l=-7 z.l=0").value(EM_DL, r) == "-7");
-        CHECK(expr("f MOD g", "f.f=7.5 g.f=0").value(EM_DL, r) == "7");
-        CHECK(expr("l MOD q", "l.l=100000 q=0").value(EM_DL, r) == "100000");
-        CHECK(expr("w/z", "w.w=7 z.w=0").value(EM_DW, r) == "!trap");
-    }
-    // a Quick divisor below 1: today its whole part 0 traps, P+'s exact
-    // Mod has a value
-    CHECK(expr("q MOD p", "q=7.5 p=0.5").value(EM_DQ, NOW) == "!trap");
-    CHECK(expr("q MOD p", "q=7.5 p=0.5").value(EM_DQ, DEC) == "00000000");
-}
-
-TEST_CASE("exprmatrix model: P+, a constant with a point left of a shift is a Quick", "[exprmatrix][cand][decided]")
-{
-    // "expr-tree-5: division by 0 per format, q Mod 0.5, fraction left of a
-    // shift" (2026-11-25): "Wie eine Quick-Variable" - its 16.16 value is
-    // shifted, under a Long rounded down first (F7); the same as a Quick
-    // variable of that value
-    static const struct {
-        const char *e;
-        enum em_ctx ctx;
-        const char *v;
-    } cases[] = {
-        { "1.5 LSL 2", EM_DB, "6" },        { "1.5 LSL 2", EM_DW, "6" },     { "1.5 LSL 2", EM_DL, "4" },
-        { "1.5 LSL 2", EM_DQ, "00060000" }, { "1.5 LSL 2", EM_PRINT, "6" },  { "2.0 LSL 1", EM_DB, "4" },
-        { "2.0 LSL 1", EM_DL, "4" },        { "2.0 LSL 1", EM_PRINT, "4" },  { "1.5 LSR 1", EM_DQ, "0000C000" },
-        { "1.5 LSR 1", EM_PRINT, ".75" },   { "1.5 LSL qh", EM_PRINT, "6" }, { "1.5 LSL qh", EM_DL, "4" },
-        { "1.5 LSL qh", EM_DB, "6" },       { "-1.5 ASR 1", EM_PRINT, "-.75" }, { "(1.5 LSL 2)+1", EM_DB, "7" },
-    };
-
-    for (const auto &k : cases) {
-        INFO(k.e, " ", em_ctx_name(k.ctx));
-        CHECK(expr(k.e, "qh=2.5").value(k.ctx, DEC) == k.v);
-    }
-    // as a Quick variable of the same value
-    for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_PRINT }) {
-        INFO(em_ctx_name(ctx));
-        CHECK(expr("1.5 LSL 2", "").value(ctx, DEC) == expr("c LSL 2", "c=1.5").value(ctx, DEC));
-        CHECK(expr("1.5 LSR 1", "").value(ctx, DEC) == expr("c LSR 1", "c=1.5").value(ctx, DEC));
-    }
-    // today: refused under Byte (#1188), the original 4
-    CHECK(expr("1.5 LSL 2", "").value(EM_DB, NOW) == "!noncompile");
-    // the count stays a whole number
-    CHECK(expr("1.5 LSL 2.0", "").value(EM_DL, DEC) == "!noncompile");
+    CHECK(expr("(f*l)/lz+lb", "f.f=1 l.l=2 lz.l=0 lb.l=3").value(EM_DF, r) == "!trap");
+    CHECK(expr("q/lz", "q=3 lz.l=0").value(EM_DF, r) == "!trap");
+    CHECK(expr("la/lz", "la.l=6 lz.l=0").value(EM_DF, r) == "!trap");
+    CHECK(expr("la/lz", "la.l=7 lz.l=0").value(EM_DL, r) == "2147483647");
+    CHECK(expr("w/z", "w.w=7 z.w=0").value(EM_DL, r) == "2147483647");
+    // a Quick reading of a point constant through FFP
+    CHECK(expr("q+30000.3", "q=1").value(EM_DQ, r) == "75314D00");
+    CHECK(expr("qa+(-0.1)", "qa=3").value(EM_DQ, r) == "0002E667");
+    CHECK(expr("q*(-0.3)", "q=157").value(EM_PRINT, r) == "-47.0981");
+    // a Long or Quick division by 0 of a negative dividend: the CD's ldivlib
+    // gives $7FFFFFFF for every sign
+    for (enum em_ctx c : { EM_DL, EM_PRINT })
+        CHECK(expr("lm/lz", "lm.l=-7 lz.l=0").value(c, r) == "2147483647");
+    CHECK(expr("qm/qz", "qm=-7 qz=0").value(EM_DL, r) == "2147483647");
 }
 
 TEST_CASE("exprmatrix model: the type so far of an evaluated cell", "[exprmatrix]")
@@ -1043,56 +451,6 @@ TEST_CASE("exprmatrix model: the type so far of an evaluated cell", "[exprmatrix
         em_model(&md.m, c, EM_RULES_PORTNOW, 0, &v);
         CHECK(v.type == w.type);
     }
-}
-
-TEST_CASE("exprmatrix model: P+, the four rule points of group 3", "[exprmatrix][cand][decided]")
-{
-    // "expr-tree-5 group 3 findings: four rule points of P+" (2026-11-25)
-    // 1, "Ganzer Teil als Long": a 48.16 subtree under a bit operator,
-    // shift or Not its whole part as a Long, by the operation, not by the
-    // value; under a comparison with a wanted Float or beside a Float
-    // straight to Float
-    CHECK(expr("(q+40000) AND b", "q=1.5 b.b=3").typing(EM_DL, DEC) == "add Q>~ k>~ 3 L;and L>L B>L p L;");
-    CHECK(expr("(q+4) AND b", "q=1.5 b.b=3").typing(EM_DL, DEC) == "add Q>~ k>~ 3 L;and L>L B>L p L;");
-    CHECK(expr("(q+4) AND b", "q=1.5 b.b=3").typing(EM_PRINT, DEC) == "add Q>Q k>Q 1 Q;and Q>Q B>Q p Q;");
-    CHECK(expr("(q+40000) AND b", "q=1.5 b.b=3").value(EM_DL, DEC) == "1");
-    CHECK(expr("(l+q) LSL 1", "l.l=100000 q=1.5").value(EM_DL, DEC) == "200002");
-    CHECK(expr("base<i*4+base", "base.l=100000 i=3").typing(EM_DF, DEC)
-          == "mul Q>~ k>~ 3 L;add Q>~ L>~ 3 L;lt L>F F>F c W;");
-    CHECK(expr("(l+q)*f", "l.l=100000 q=1.5 f.f=2").value(EM_PRINT, DEC) == "200003");
-    // 2, "Exakt bei jedem Bruch": Mod exact whenever an operand has a
-    // fraction
-    CHECK(expr("b MOD 1.5", "b.b=4").value(EM_DQ, DEC) == "00010000");
-    CHECK(expr("b MOD 1.5", "b.b=4").value(EM_PRINT, DEC) == "1");
-    CHECK(expr("b MOD 1.5", "b.b=4").value(EM_DQ, NOW) == "00000000");
-    CHECK(expr("f MOD g", "f.f=7.5 g.f=2").value(EM_PRINT, DEC) == "1.5");
-    CHECK(expr("w MOD v", "w.w=-7 v.w=2").value(EM_DQ, DEC) == expr("w MOD v", "w.w=-7 v.w=2").value(EM_DQ, NOW));
-    // 3, "Wie mit Variable": a bit operator on constants with a fraction
-    for (enum em_ctx ctx : { EM_DB, EM_DW, EM_DL, EM_PRINT, EM_IF }) {
-        INFO(em_ctx_name(ctx));
-        CHECK(expr("1.5 AND 3", "").value(ctx, DEC) == expr("b AND 1.5", "b.b=3").value(ctx, DEC));
-    }
-    CHECK(expr("1.5 AND 3", "").value(EM_DQ, DEC) == "00010000");
-    CHECK(expr("1.5 AND 3", "").value(EM_DF, DEC) == "!noncompile");   // as b AND 1.5
-    CHECK(expr("(1.5 AND 3)+b", "b.b=1").value(EM_DL, DEC) == "2");
-    // 4, "Modell auf 48 Bit": a 48-bit whole part
-    CHECK(expr("l*q/l2", "l.l=2000000000 q=2 l2.l=4").value(EM_DL, DEC) == "1000000000");
-}
-
-TEST_CASE("exprmatrix model: P+, the readings of the four rule points", "[exprmatrix][cand][decided]")
-{
-    // "expr-tree-5 group 3: three readings of the four rule points"
-    // (2026-11-25): "Auch nach Regel falten" - a comparison in a constant
-    // subtree is evaluated
-    CHECK(expr("1.5 AND (3=1)", "").value(EM_DL, DEC) == "0");
-    CHECK(expr("1.5 AND 3=3", "").value(EM_DL, DEC) == "1");
-    CHECK(expr("(3=1)+q", "q=1.5").value(EM_PRINT, DEC) == "1.5");
-    // "Vergleichsergebnis ganzzahlig": a comparison's result is a whole
-    // number also when it compares in Float
-    CHECK(expr("(b>0.5)+(q*2)", "b.b=1 q=1.5").typing(EM_DL, DEC) == "gt B>F k>F c W;mul Q>~ k>~ 3 L;add W>~ Q>~ 3 L;");
-    CHECK(expr("(b>0.5)+(q*2)", "b.b=1 q=1.5").value(EM_DL, DEC) == "2");
-    // "Ja, auch Float exakt": a Float Mod is exact
-    CHECK(expr("f MOD g", "f.f=7.5 g.f=2").value(EM_PRINT, DEC) == "1.5");
 }
 
 // ------------------------------------------- the rules of type-system-rework

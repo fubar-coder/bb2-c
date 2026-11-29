@@ -2193,3 +2193,38 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   is `EM_RULES_PORTNOW`, no P+ set, and stays with `EM_RULES_ORIG` and
   `EM_RULES_TSR`. What is left of the candidate machinery (C1, C3, C7, the
   parts `EM_R_P*`) is the code P+ runs on.
+- **The three consumers, then P+ removed.** (1) `exprtables page`
+  generates `docs/blitz2/expression-type-tables.md` from the rework's
+  rules: each cell is the class of the operation (B W L, Q the Quick class
+  in 48.16, F, illegal) under each destination with the exception that
+  gives it (`divfrac`, `floattop`, `shiftfrac`, `shiftwrap`), from the
+  model's classes (`EM_RULES_TSR`, `em_exprval.sig`), the bit test
+  operators from `exprtyping_classify`; `test_exprtables` checks the
+  compiler's classes against the model's on every cell of the page. The
+  page is regenerated for task 7.1 (its tick stays with the text part of
+  7.1). `cand.c`, `ett_page_opts` with its options and the page option
+  `--tsv` (nothing of the page is taken from `exprtype.c` any more) are
+  gone; the tables of the flow of `exprtype.c` (`ett_page`, `exprtype.tsv`)
+  stay with their tests. (2) `issue_rule("1216")` had no user: no class
+  of the matrix carries the issue 1216 (the named cells are #1235's), so
+  the entry went without a marker of its own; the matrix is unchanged.
+  (3) Of the blitz2 host tests only `test_exprarith` still compared with
+  P+ (`test_exprtyping` was already on `EM_RULES_TSR`, `test_exprtype`
+  and `test_exprfold` on `EM_RULES_PORTNOW`): its comparisons are on
+  `EM_RULES_TSR` with the routines blitz2 takes there (48.16 cut down,
+  saturated to a Quick, rounded down to a whole number, the trap, the
+  floor Mod, the whole numbers by the Long code); the case of no
+  destination (`exprarith_q48_fit` against P+) is dropped. Then the model
+  lost `EM_RULES_DECIDED`, `EM_RULES_PPLUS`, `EM_RULES_CANDBASE`, the
+  candidates C1, C3 and C7 (`EM_R_CAND`, `EM_R_SCOPEB`, `EM_R_C7K*`), the
+  parts `EM_R_P*`, the fixes of P+ `EM_R_1221` to `EM_R_1227` with their
+  branches in the flow (`modexact`, `constraise`, the constant of
+  `wholesub`), `em_cand_cell`, `em_cand_consttype`, `em_cand_name`,
+  `em_cand_title` and `em_exprval.consumer`, with the P+ cases of
+  `test_exprmatrix_model` (the #1232 case keeps the original's values).
+  Kept: `EM_RULES_ORIG`, `EM_RULES_TSR`, `EM_RULES_PORTNOW` (the port
+  before the rework: the flow of `exprfold.c`'s and `exprtype.c`'s tests
+  and the classes of `expect.c`), `EM_RULES_PORT`, `EM_RULES_PORTCD`,
+  `EM_RULES_FIXED`, `EM_RULES_MATRIX`, `EM_RULES_LIBFIX`,
+  `EM_RULES_PORTFIX`. The committed matrix and every Amiga result are
+  unchanged.

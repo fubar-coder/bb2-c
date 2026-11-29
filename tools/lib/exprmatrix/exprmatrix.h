@@ -189,46 +189,10 @@ enum {
 /* a Byte AND, OR, EOR is a Word operation, so it leaves no stale upper
    byte (#1218, #1217); beyond the 32 bits that the rules below use */
 #define EM_R_1218 (1ull << 32)
-/* the 48.16 intermediate's cut at 1/65536 of a product or quotient in the
-   direction of the final rounding: down under a wanted Byte, Word or Long
-   (a / under a wanted Long whole towards zero as before), towards zero
-   elsewhere (#1221; user decision of 2026-11-26, "Quick rounding: down
-   stays; the 48.16 cut in the final direction (E)"); a fix of the port's
-   rule P+, part of the decided rule */
-#define EM_R_1221 (1ull << 33)
-/* a / at the top under a wanted Byte or Word towards zero, as under a Long
-   (part 3; a 16.16 one by a divisor with a fraction the exact quotient
-   towards zero, as the code's Long division of the 16.16 bits), and a
-   constant with a point a Float under a wanted Byte or Word, as under a
-   Long (F2) (#1222; user decision of 2026-11-26, "P+ part 3 under
-   Byte/Word (A1) and F2 under whole destinations (option 1)"); a fix of
-   the port's rule P+, part of the decided rule */
-#define EM_R_1222 (1ull << 34)
-/* a Mod of two constants with a fraction (or a point) is the exact Mod, as
-   with variables (P+ "exact with any fraction"), not the whole parts' Mod
-   (#1223; user decision of 2026-11-26, "Yes, all exact (Recommended)"); a
-   fix of the port's rule P+, part of the decided rule */
-#define EM_R_1223 (1ull << 35)
-/* the rule of EM_R_1223 also in a larger constant expression: one of +,
-   - and * over whole constants without a point (and whole operations of
-   them without a /, 7 Mod 3, each a constant of its value) and Mods of two
-   constants with a fraction (or a point) is a Quick under a whole destination,
-   rounded down as its variable form (each such Mod one of Quick
-   variables), not the Float of a constant with a point (#1224; user
-   decision of 2026-11-26); a fix of the port's rule P+, part of the
-   decided rule */
-#define EM_R_1224 (1ull << 36)
-/* in a subtree of constants, the whole-number result of the right operand
-   of +, -, *, / or Mod (a Mod's Word in a Quick, its Long in a Float) is
-   converted up to the left operand's Quick or Float, not the left operand
-   down to it: 0.5+6 Mod 4 is 2.5, as with variables (#1227; user decision
-   of 2026-11-27, "the constant form gives the same exact value as the
-   variable form"); a fix of the original's flow, part of the decided rule */
-#define EM_R_1227 (1ull << 37)
 #define EM_RULES_ORIG EM_R_CDLIB
 #define EM_RULES_PORTCD (EM_R_CDLIB | EM_R_1177)    /* the port as measured, CD's libraries */
 #define EM_RULES_PORT EM_R_1177                     /* the port as measured, C libraries */
-#define EM_RULES_PORTNOW (EM_R_1177 | EM_R_1186 | EM_R_1178 | EM_R_1179 | EM_R_1187 | EM_R_1188 | EM_R_1189 | EM_R_1209 | EM_R_1218)  /* the port before the fix of #1216, C libraries (EM_RULES_PORTFIX: this commit) */
+#define EM_RULES_PORTNOW (EM_R_1177 | EM_R_1186 | EM_R_1178 | EM_R_1179 | EM_R_1187 | EM_R_1188 | EM_R_1189 | EM_R_1209 | EM_R_1218)  /* the port before the rework, C libraries: the flow of the type so far with the fixes (EM_RULES_PORTFIX: this commit) */
 /* the port's rules when the matrix was committed: the cells of an issue
    fixed later (a rule outside this set) stay in their bug-orig tests, which
    get fixed-orig = N (expect.c, option T1) */
@@ -377,123 +341,6 @@ int em_expect_owns(const char *path);
    table with the header line; malloc'd, NULL out of memory. */
 char *em_measured(const struct em_matrix *m, const struct em_table *t);
 
-/*
- * The rule sets of the decision round of expr-tree-5-operand-typing (model.c,
- * "Candidate rules"): operand typing, the type of each operation decided by
- * its operator, its two operands and the wanted type.  Of its candidates only
- * what the decided rule P+ (EM_RULES_DECIDED below) is built on is left: an
- * EM_R_CAND(n) (EM_CAND_C1, C3, C7) selects the typing by candidate n on top of
- * the port's rules; EM_R_SCOPEB gives the left operand of a comparison the
- * scope (b) of the open question (own typing only with a Quick or Float
- * inside or a Long constant under Float).
- */
-enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C3 = 3, EM_CAND_C7 = 7, EM_NCAND };
-#define EM_R_CAND(n) ((unsigned)(n) << 9)
-#define EM_R_CANDMASK (7u << 9)
-#define EM_R_SCOPEB (1u << 12)         /* C7: "C7+", its whole-number expressions by C1, not today's */
-/* C7K (task 2.1b, "C7: constants by their smallest type", 2026-11-24): C7
-   with constants by their smallest type (Byte, Word, Long; a fraction a
-   Quick) and the operands of every comparison typed by their own operands;
-   a whole-number operation in them in its own type, at least Long
-   (EM_R_C7KLONG) */
-#define EM_R_C7K (1u << 14)
-#define EM_R_C7KLONG (1u << 15)
-/* C7Kx (task 2.1b, a refinement): with C7K, a constant with a fraction is a
-   Quick only if a 16.16 holds it exactly or a Quick is beside it, else a
-   Float as today */
-#define EM_R_C7KEXACT (1u << 17)
-/*
- * The decided rule P+ (task 2.2; the analysis
- * ~/.local/share/bb2-c-work/expr-tree-5-analysis/report.md, section 1, with
- * the user's answers in rounds/tree/decisions.md of 2026-11-24, "expr-tree-5
- * Q4 (P+ round 1)" and "(P+ round 2)"): C7Kx with the parts below.  Each
- * part is a flag of its own so that the model can show what a part
- * changes; the rule is all of them, EM_RULES_DECIDED.
- *
- * EM_R_PTYPED  changes 5 and 6: the operands of bit operators, shifts and
- *              Not, and a Quick subtree inside an expression with a Float,
- *              typed by the same rule (rounded once where the operator
- *              takes them); a comparison's boolean beside a whole number
- *              is a Long operation only with a Long; Word+Word a Long only
- *              inside a comparison; a / at the top rounded towards zero
- *              only under a wanted Long.
- * EM_R_PCONST  change 2 (F2, "Float wie Original, sonst Quick"): a
- *              constant with a point is fractional, never integral (also
- *              3.0, also under a Byte type: F6); a Float beside whole
- *              numbers only or under a wanted Long, a Quick where a Quick
- *              is in its expression or wanted.
- * EM_R_PMOD    change 4 (F4, "Heutige Regel, exakt"): Mod by today's sign
- *              rule (domodlong: the divisor added to a negative
- *              remainder), exact with fractions.
- * EM_R_PNARROW change 1 (F5, "16.16 wie Original"): 48.16 only where a
- *              Long is wanted or takes part; otherwise 16.16 with the
- *              original's code and values.
- * EM_R_PDIVL   change 3 (F3, "Ja, sofort ganzzahlig"): a / under a wanted
- *              Long gives a whole number towards zero at the operator.
- * EM_R_PREACH  change 7 (F1, "Ja, außer unter Long-Ziel"): in an
- *              expression with a Quick or Float not wanted as a Long, a
- *              whole-number subtree is computed in the expression's
- *              fractional format.
- * EM_R_PCMP    change 8 (F1): a comparison's common format, the wider
- *              class of its two sides, reaches into both operands.
- * EM_R_PBITS   bit operators and shifts with fractions ("expr-tree-5: bit
- *              operators and shifts with fractions; Quick /0; Mod /0",
- *              2026-11-25): AND, OR, EOR and NOT take a constant with a
- *              point or a fraction on either side as its whole part,
- *              rounded down (b AND 1.5 = 1.5 AND b = b AND 1); a constant
- *              with a point as a shift count is refused.
- * EM_R_PQDIV   the 16.16 routines as today ("expr-tree-5: shared C for
- *              typing, arithmetic and folding"): a 16.16 division is
- *              qdivide bit for bit (its last bit, $7FFFFFFF for a divisor
- *              0); a wider division by 0 gives the largest number with the
- *              dividend's sign, as lqdiv.
- *
- * The four rule points of "expr-tree-5 group 3 findings: four rule points
- * of P+" (2026-11-25):
- * EM_R_PTAKE   "Ganzer Teil als Long": a 48.16 subtree taken by a bit
- *              operator, shift or Not is its whole part as a Long, taken
- *              anywhere else in the operand typing (a comparison under a
- *              wanted Float, beside a Float) the 48.16 value straight to
- *              Float; decided by the operation, not by the value (a 16.16
- *              subtree stays the Quick it is).
- * EM_R_PMODX   "Exakt bei jedem Bruch": Mod is exact with today's sign
- *              rule whenever an operand has a fraction (a Quick or Float
- *              operand, a constant with a point), not only beside a Quick
- *              variable.
- * EM_R_PBITK   "Wie mit Variable": a bit operator on constants only with
- *              a fraction (1.5 AND 3) folds as b AND 1.5 takes it, the
- *              fraction cut; a comparison in a constant subtree is
- *              evaluated ("expr-tree-5 group 3: three readings of the four
- *              rule points": "Auch nach Regel falten").
- * EM_R_PCMPW   the same entry, "Vergleichsergebnis ganzzahlig": a
- *              comparison's result is a whole number (a Word, -1/0) also
- *              when it compares in Float; it makes no Float of the
- *              expression around it ((b>0.5)+(q*2) on the 48.16 path).
- * EM_R_P48     "Modell auf 48 Bit": a 48.16 value keeps a 48-bit whole
- *              part (design decision 9), not 32 bits.
- */
-#define EM_R_PTYPED (1u << 18)
-#define EM_R_PCONST (1u << 19)
-#define EM_R_PMOD (1u << 20)
-#define EM_R_PNARROW (1u << 21)
-#define EM_R_PDIVL (1u << 22)
-#define EM_R_PREACH (1u << 23)
-#define EM_R_PCMP (1u << 24)
-#define EM_R_PQDIV (1u << 25)
-#define EM_R_PBITS (1u << 26)
-#define EM_R_PTAKE (1u << 27)
-#define EM_R_PMODX (1u << 28)
-#define EM_R_PBITK (1u << 29)
-#define EM_R_P48 (1u << 30)
-#define EM_R_PCMPW (1u << 31)
-#define EM_RULES_CANDBASE EM_RULES_PORTNOW      /* the rules the candidates are put on */
-#define EM_RULES_C7KX (EM_R_CAND(EM_CAND_C7) | EM_R_C7K | EM_R_C7KLONG | EM_R_C7KEXACT)
-#define EM_RULES_DECIDED                                                                                              \
-    (EM_RULES_C7KX | EM_RULES_CANDBASE | EM_R_PTYPED | EM_R_PCONST | EM_R_PMOD | EM_R_PNARROW | EM_R_PDIVL | EM_R_PQDIV | EM_R_PREACH | EM_R_PCMP | EM_R_PBITS | EM_R_PTAKE | EM_R_PMODX | EM_R_PBITK | EM_R_P48 | EM_R_PCMPW \
-     | EM_R_1221 | EM_R_1222 | EM_R_1223 | EM_R_1224 | EM_R_1227)
-/* the rules of P+ beyond the port's before it (#1216, #1183): a port's
-   rules with all of them are the decided rule, the fix of #1216 */
-#define EM_RULES_PPLUS (EM_RULES_DECIDED & ~(uint64_t)EM_RULES_CANDBASE)
 /* the port of this commit, C libraries: the rules of type-system-rework,
    EM_RULES_TSR below (expect.c keeps the classes and the named cells of
    EM_RULES_PORTNOW, the port before the rework; task 6.1) */
@@ -516,10 +363,6 @@ enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C3 = 3, EM_CAND_C7 = 7, EM_NCAND };
 #define EM_R_1197 (1ull << 39)
 #define EM_RULES_TSR (EM_R_TSR | EM_RULES_FIXED)
 
-/* the short name of candidate n ("flow", "C1", ...) and its title */
-const char *em_cand_name(int n);
-const char *em_cand_title(int n);
-
 /*
  * An expression as a tree, for the expressions the matrix has no cell for
  * (chains, a compound left operand).  text is BASIC: variables (a name,
@@ -535,7 +378,7 @@ struct em_expr;
 int em_expr_parse(const char *text, const char *vars, struct em_expr **out, char **error);
 void em_expr_free(struct em_expr *x);
 /* the expression of cell c as a tree (*out, em_expr_free); 1 for a string
-   cell (not typed by the candidates), -1 out of memory */
+   cell (left to the port's rules), -1 out of memory */
 int em_cell_expr(const struct em_matrix *m, const struct em_cell *c, struct em_expr **out);
 
 /* the types of one operation as a rule set decides them (ET-like letters:
@@ -560,23 +403,8 @@ struct em_exprval {
     char cells[1024];           /* the cell of each operation: "OP WANT LFROM RFROM;" (k a constant) */
     struct em_optype top;
     int nops;
-    /* C7 and P+: how the value of an expression computed in a fractional
-       format is taken (c7root): 'c' a comparison's Word, 'q' the 16.16
-       value under a wanted Quick, 'z' no wanted type (the Quick when it
-       fits, else the whole part), 'f' a wanted whole number rounded down,
-       't' towards zero (a / at the top under a wanted Long); 0 none */
-    int consumer;
 };
 void em_expr_eval(const struct em_expr *x, enum em_ctx ctx, uint64_t rules, struct em_exprval *out);
-
-/* the types of one operation a OP b of two variables of the types l and r
-   (1 Byte .. 5 Float) under the wanted type want (0 none) by rules, as
-   the tables of tools/exprtables show it */
-void em_cand_cell(uint64_t rules, enum em_op op, int want, int l, int r, struct em_optype *out);
-/* the type a constant (the literal text, no sign) takes beside an operand of
-   type partner (0: alone) under the wanted type want by rules (today's
-   rules: consttype2 under want) */
-int em_cand_consttype(uint64_t rules, int want, int partner, const char *text);
 
 #ifdef __cplusplus
 }
