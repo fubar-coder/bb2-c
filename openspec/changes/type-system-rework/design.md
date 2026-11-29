@@ -700,7 +700,7 @@ I9 and exception warnings"; quoted there):
   an exception gives another type than the standard rules warns, also
   with the same value (`x.q=4/2`): `divfrac` (Q9/C1), `divquick` (C3),
   `floattop` (D), `shiftfrac` (the shift exception and E), `shiftwrap`
-  (J); A, B and Q8 are the standard rules and do not warn. In the editor
+  (J of a Quick left operand, Q15 below); A, B and Q8 are the standard rules and do not warn. In the editor
   none (decision of 2026-11-29); on the console every place
   (compiler/warnings delta).
 
@@ -2253,8 +2253,8 @@ whole values, the saturation of the conversion row (I7, task 4.3).
   wraps with it (`fl=$10000` 0, `fl=40000` $9C400000).
 - **The left-shift wrap (J).** For a whole left operand J is now the
   standard conversion; `EVF_QWRAP` still matters for a Quick left operand
-  (I6 B, `z.q=q LSL 2`). The classes are unchanged, so `y.q=1 LSL 16`
-  still warns `shiftwrap`. I5 A's "the sum saturates" holds only for a
+  (I6 B, `z.q=q LSL 2`). The classes are unchanged; the warning
+  `shiftwrap` is only the Quick left operand's (Q15, below). I5 A's "the sum saturates" holds only for a
   48.16 sum (`u.q=(v LSL 4)+p` with `p=0.5`); a whole sum wraps.
 - **The warning `quickwrap`** ("Whole constant wraps in a Quick", bit 8,
   after `datafrac`): `p5typewarn` for a root of whole class that is a
@@ -2262,10 +2262,10 @@ whole values, the saturation of the conversion row (I7, task 4.3).
   -32768..65535 and every constant in it is a `$` or `%` pattern
   (`fetchhex`/`fetchbin` set `litpattern`, `fetchnum3` hands it to the
   pass as `p5node.pattern`), or beyond -32768..32767 otherwise. A `#`
-  constant counts as decimal. A root with `ETX_SHIFTWRAP` does not give it
-  (one warning for the wrap: `1 LSL 16` only `shiftwrap`). Tests:
-  tests/ab3/model/warn-quickwrap (seven places), warn-types (the editor
-  shows none), the usage text and test_ab3args.
+  constant is a pattern when its value comes only from such constants
+  (Q14, below). `1 LSL 16` gives it (Q15, below). Tests:
+  tests/ab3/model/warn-quickwrap, warn-types (the editor shows none), the
+  usage text and test_ab3args.
 - **The model.** `tsr_convert` (exprmatrix model.c) wraps a value of
   class `K_W` under `TQ` as J does; `test_exprmatrix_model` checks
   `b+100000`, `l`, `w AND 65532` and `sx AND 65520` wrapped. The page of
@@ -2297,3 +2297,64 @@ whole values, the saturation of the conversion row (I7, task 4.3).
   in both again, so its `.ref.expect` and its row of docs/ab3/variant.md
   are gone; the case `ab3_quick48` of expr-tsr-ab3 checks the wrapped
   `x.q=b+100000` and `z.q=l` without deviations of AmiBlitz3.
+
+## Findings of Q14 and Q15 (2026-11-29: `#` patterns, `shiftwrap`)
+
+The decisions "2026-11-29 type-system-rework: Q14, a `#` constant defined
+from `$`/`%` literals" (option (b)) and "... Q15, shiftwrap for a whole
+left shift" (option (a)) (rounds/tree/decisions.md). Only warnings change;
+the code is the same (every executable byte-identical to the commit before,
+checked with the prev build against it).
+
+- **Q14, where the flag lives.** A `#` constant is a `struct label`
+  (`refs` 1, the value in `pc`); the label is written into a resident as it
+  is (`resconsts`), so the flag is not kept in it: a hash set of the
+  labels of the pattern constants (`constpattern`, `setconstpattern`,
+  `constpatclear` in parse.c, emptied by `freelabels` and `freeres`).
+  `handleconst` records it after `evalconst2`, which notes the constants
+  its evaluation fetched (`fetchnum3`: some, and one that is not a
+  pattern; `evalconstpat`). `fetchconst` sets `litpattern` from the set, so
+  a pattern constant is a pattern leaf of the typing pass as `$8000` is, and
+  `#P=#HIRES OR $FF` is a pattern too. The rule is the leaves' one of
+  `p5pattern`: `#M=$7FFF+1` is decimal by its decimal 1 (as `fl=$7FFF+1`),
+  `#M2=$7FFF+$1` would be a pattern. Without memory for the set a constant
+  counts as decimal (more warnings, no other effect). Limits: a constant
+  of a resident is decimal (the resident does not keep how its value was
+  written; `#HIRES` of a resident warns at `fl=#HIRES`); the AB3
+  extension's constants (`ext_constant`) and the debugger's (`debugconst`)
+  are decimal. The user's wish that `#` constants work like C's `#define`
+  and keep their tokens is a TODO entry for a change of its own.
+- **Q15, what remains of `shiftwrap`.** J sets `ETX_SHIFTWRAP` on the root
+  left shift under a Quick destination of a whole and of a Quick left
+  operand (cls_shift); the mark still selects the code (`whole_shift`'s
+  16.16 shift, `EVF_QWRAP`, the fold's wrap), so it stays, and only the
+  warning changes: `cls_mark` adds `ETX_SHIFTWRAP` to the warnings only for
+  a node of Quick class. For a whole left operand the 16.16 shift of the
+  operand and the Long shift wrapped by the conversion of Q12 give the same
+  low 32 bits for every count (both shift by the count modulo 64), so J is
+  no deviation there. For a Quick left operand the standard rule shifts in
+  48.16 and saturates (`z.q=q LSL 2` with `q=10000` $7FFFFFFF), J wraps
+  ($9C400000): `shiftwrap` stays for that case only. A left shift in
+  `+ -` (I5 A, I9 A) is a Long without J and never warned `shiftwrap`.
+  So the warning is kept (its name, bit 5 and text unchanged; the usage
+  text and `-w` list unchanged). `p5typewarn` no longer leaves out a root
+  with `ETX_SHIFTWRAP` for `quickwrap`: `y.q=1 LSL 16` warns `quickwrap`
+  (65536, decimal), `y.q=w LSL 4` none (not a constant); a Quick root is
+  not of whole class, so `quickwrap` never meets `shiftwrap`.
+  One difference J still makes for a whole operand, outside the warnings:
+  with overflow checking (runtime error checking with its overflow
+  option) J converts the operand to a Quick before the shift (`overchk`
+  in `longtoquick` checks the operand), while the standard rule would
+  check the shifted Long; `y.q=w LSL 4` with `w=$1000` therefore gives no
+  overflow error. This is the original's behaviour (the build's 16.16
+  shift) and not a type warning.
+- **The page of the tables** (docs/blitz2/expression-type-tables.md,
+  tools/lib/exprtype_tables): a cell names `shiftwrap` only where it warns,
+  the Quick rows of `LSL`, `ASL`; the whole rows are `L`.
+- **Tests.** warn-quickwrap: the `#` cases (`#wqw_big`, `#wqw_d`,
+  `#wqw_m` warn; `#wqw_hires`, `#wqw_hires OR $FF`, `#wqw_p` do not) and
+  `fl=1 LSL 16` with `quickwrap`; warn-shift and warn-types: `shiftwrap`
+  by a Quick left operand, `1 LSL 16` with `quickwrap`; ab3_cli
+  `typewarn_r`: line 9 `b.q=1 LSL 16` gives `quickwrap` (the source and its
+  executable unchanged); test_exprtyping: the warning set of `1 LSL 16` is
+  empty, its class mark `Lj` stays.
