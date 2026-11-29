@@ -820,9 +820,6 @@ struct reg {
     int litcut;                 /* a fraction literal cut to a whole number (#1188) */
     struct rat lit;             /* the literal */
     int isconst;
-    int wide;                   /* C5/C6: a 32.16 product with no wanted type: exact in a comparison */
-    struct rat wid;             /* its exact value */
-    int wideovf;                /* it does not fit the Quick or Long it is anywhere else */
     char s[16];                 /* a string */
 };
 
@@ -836,7 +833,6 @@ struct ev {
     uint64_t powsig;            /* its two Float operands */
     int powknown;
     int tsrnz;                  /* EM_R_TSR: a ^ not known whose result is not 0 for every value near it */
-    int c5ovf;                  /* C5: a 32.16 product beyond its consumer (EM_R_C5ERR) */
     int divtrap;                /* a DIVS.W by 0 ran: the CPU's division trap, no value */
     int wholeconst;             /* EM_R_1224: flow of a constquick expression, wholesub a constant */
 };
@@ -1830,10 +1826,6 @@ void em_model(const struct em_matrix *m, const struct em_cell *c, uint64_t rules
         return;
     }
     out->type = r.t;
-    if (e.c5ovf && (rules & EM_R_C5ERR)) {
-        strcpy(out->text, "!runtime");  /* C5 with its overflow an error */
-        return;
-    }
     if ((e.flags & EM_F_POW) && (rules & EM_R_TSR)) {
         /* the rework: SPPow's result not known; an If tests a value that is
            not 0; "?c" a conversion other than the one before the rework
@@ -2579,26 +2571,12 @@ static int flow(struct ev *e, const struct em_tnode *n, int *T, struct reg *r, s
  *   Long every operation with a Quick is exact (variant C), under a
  *   wanted Byte or Word a Quick operation stays Quick; Word+Word as today
  *   (add.w, then a Long).
- * C2 "own types": constants take the other operand's type (a fraction a
- *   Quick, or a Float beside one); a wanted whole number does not reach a
- *   Quick (Quick operations stay Quick, only a Long and a Quick are
- *   exact); Word+Word and Word-Word are a Word, Word*Word a Long.
  * C3 "value classes": constants by their value (Byte, Word, Long; a
  *   fraction a Quick, a Float beside a Float or under a wanted Float);
  *   under a wanted whole number an operation of a Quick and a whole number
  *   is exact, Quick with Quick stays Quick; + - * of Bytes and Words are
  *   computed in Long (no wrap).
- * C4 "integral and fractional numbers" (the user, 2026-11-24): C1 with
- *   constants as generic numbers: a whole value takes the other operand's
- *   type if it fits (beside a Quick under a wanted whole number a Long:
- *   the Quick-times-Long operation), a value with a fraction is a Quick
- *   (a Float beside a Float or under a wanted Float).
- * C5 "32.16 products" (the user, 2026-11-24, "Q*W and Q*L with a 32.16
- *   result"): C1, and a Quick times a Byte, Word or Long value is an exact
- *   32.16 product its consumer converts (EM_R_C5ERR: its overflow an error).
- * C6 (task 2.1a, the planning agent's P2): C5 with a whole constant beside
- *   a Quick in a * by its value (Byte, Word, Long: C3's rule), so q*1000
- *   is a 32.16 product too.
+ * (C2, C4, C5, C6 of the round are removed, task 8.0.)
  * C7 (task 2.1a, the user, "C7: the wanted type sets the intermediate
  *   format"): see c7val; otherwise (no Quick, a Float) C1.
  * P+ the decided rule (task 2.2; exprmatrix.h, EM_RULES_DECIDED): C7Kx
@@ -2609,10 +2587,9 @@ static int flow(struct ev *e, const struct em_tnode *n, int *T, struct reg *r, s
  *   arithmetic (exprarith.c) are checked against it, not built from it.
  */
 
-static const char *const cand_names[EM_NCAND] = { "flow", "C1", "C2", "C3", "C4", "C5", "C6", "C7" };
+static const char *const cand_names[EM_NCAND] = { "flow", "C1", "?", "C3", "?", "?", "?", "C7" };
 static const char *const cand_titles[EM_NCAND] = {
-    "today's rules (the flow of the type so far)", "symmetric flow", "own types", "value classes",
-    "integral and fractional numbers", "32.16 products", "32.16 products, whole constants by value",
+    "today's rules (the flow of the type so far)", "symmetric flow", "?", "value classes", "?", "?", "?",
     "the wanted type sets the intermediate format",
 };
 
@@ -2631,10 +2608,8 @@ struct cev {
     int cand;
     int scopeb;
     struct trec *tr;
-    int inmul;                  /* C6: the constant being typed is an operand of a * */
     int c7k;                    /* C7K: constants by their smallest type, comparisons by their operands */
-    int cmpmode;                /* C7K: whole numbers in a comparison: 0 own, 1 at least Long, 2 the destination's */
-    int rootw;                  /* the wanted type of the whole expression */
+    int cmpmode;                /* C7K: whole numbers in a comparison: 0 own, 1 at least Long */
     int cmpmin;                 /* the least width of a whole-number operation here (0: none) */
     int c7kexact;               /* C7Kx: a fraction constant a Quick only if it is exact in 16.16 */
     /* the parts of the decided rule P+ (exprmatrix.h, EM_RULES_DECIDED) */
@@ -2713,26 +2688,11 @@ static int consttarget(int cand, struct rat a, int W, int pt)
 
     if (!pt)
         return W;
-    switch (cand) {
-    case EM_CAND_C1:
-    case EM_CAND_C5:
+    if (cand != EM_CAND_C3)
         return W == TL && pt == TQ ? TL : tmax(W, pt);
-    case EM_CAND_C2:
-        if (whole)
-            return pt == TF || cfits(a, pt) ? pt : 0;
-        return pt == TF ? TF : cfits(a, TQ) ? TQ : TF;
-    case EM_CAND_C3:
-        if (whole)
-            return 0;
-        return pt == TF || W == TF ? TF : cfits(a, TQ) ? TQ : TF;
-    default:                    /* C4 */
-        if (whole) {
-            if (pt == TQ && W >= TB && W <= TL)
-                return TL;
-            return pt == TF || cfits(a, pt) ? pt : 0;
-        }
-        return pt == TF || W == TF ? TF : cfits(a, TQ) ? TQ : TF;
-    }
+    if (whole)
+        return 0;
+    return pt == TF || W == TF ? TF : cfits(a, TQ) ? TQ : TF;
 }
 
 /* a subtree of constants: folded by today's rules under the type it
@@ -2936,12 +2896,8 @@ static int cconst(struct cev *c, const struct em_tnode *n, int W, int pt, struct
     struct rat a = cideal(c, n);
     int cn = c->cand, T, tt;
 
-    /* C6: a whole constant beside a Quick in a * by its value (C3's rule),
-       else C1's */
     if (c->c7k)
         cn = EM_CAND_C3;        /* C7K: a whole constant by its smallest type, a fraction a Quick */
-    else if (cn == EM_CAND_C6)
-        cn = c->inmul && pt == TQ && rat_isint(a) ? EM_CAND_C3 : EM_CAND_C1;
     tt = consttarget(cn, a, W, pt);
     /* C7Kx: a fraction that a Quick cannot hold exactly (0.1, 0.001) stays a
        Float beside a whole number, as today; beside a Quick a Quick */
@@ -3045,26 +3001,12 @@ static int shiftq(const struct cev *c, const struct em_tnode *n)
 }
 
 /* C7K: the least width of a whole-number operation in the operands of a
-   comparison (with no wanted type there): none, a Long, or the
-   destination's whole-number width (a Quick or Float destination, or none:
-   none) */
+   comparison (with no wanted type there): none or a Long */
 static int c7kmin(const struct cev *c)
 {
     if (!c->c7k || !c->cmpmode)
         return 0;
-    if (c->cmpmode == 1)
-        return TL;
-    return c->rootw >= TB && c->rootw <= TL ? c->rootw : 0;
-}
-
-/* a 32.16 product (C5, C6) taken as the Quick or Long it is: its overflow */
-static void wideok(struct ev *e, struct reg *r)
-{
-    if (r->wide && r->wideovf) {
-        e->c5ovf = 1;
-        e->flags |= EM_F_OVF;
-    }
-    r->wide = 0;
+    return TL;
 }
 
 /* the operands of n: a constant one after the other, which it is typed by */
@@ -3103,7 +3045,6 @@ static int coperands(struct cev *c, const struct em_tnode *n, int WL, int WR, st
         if (cand(c, n->r, WR, 0, b))
             return 1;
         /* a shifted constant is not typed by the count */
-        c->inmul = n->op == EM_MUL;
         c->inbit = shift ? 3 : bit;     /* a shifted constant: EM_R_PBITS */
         c->bittaker = is_bitop(n->op);
         return cand(c, n->l, WL, n->op >= EM_LSL && n->op <= EM_ASR ? 0 : b->t, r);
@@ -3112,7 +3053,6 @@ static int coperands(struct cev *c, const struct em_tnode *n, int WL, int WR, st
     c->bittaker = is_bitop(n->op);
     if (cand(c, n->l, WL, 0, r))
         return 1;
-    c->inmul = n->op == EM_MUL;
     c->inbit = rc ? (shift ? 2 : bit) : 0;
     c->bittaker = is_bitop(n->op);
     return cand(c, n->r, WR, rc ? r->t : 0, b);
@@ -3122,14 +3062,9 @@ static int cmixed(int cand, int W, int lt, int rt)
 {
     int wl = W >= TB && W <= TL, lng = lt == TL || rt == TL;
 
-    switch (cand) {
-    case EM_CAND_C1:
-    case EM_CAND_C4:
-    case EM_CAND_C5:
-    case EM_CAND_C6: return W == TL || lng;
-    case EM_CAND_C2: return lng;
-    default: return (wl && !(lt == TQ && rt == TQ)) || lng;
-    }
+    if (cand == EM_CAND_C1)
+        return W == TL || lng;
+    return (wl && !(lt == TQ && rt == TQ)) || lng;
 }
 
 static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct reg *r)
@@ -3157,7 +3092,6 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
         c->fmtf = save;
         if (k || r->t == TS)
             return 1;
-        wideok(e, r);
         if (r->raw)
             cutraw(e, r);
         if (r->t != TF)
@@ -3187,7 +3121,6 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
     case TN_NEG:
         if (cand(c, n->l, W, pt, r) || r->t == TS)
             return 1;
-        wideok(e, r);
         negate(r);
         plainreg(r);
         return 0;
@@ -3196,10 +3129,9 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
         c->bittaker = 1;
         if (cand(c, n->l, W, 0, r))
             return 1;
-        wideok(e, r);
         /* NOT in the higher of W and its operand's type (refused as a
            Float); a Quick under a wanted Long rounded down, as today */
-        if (r->t == TQ && W == TL && c->cand != EM_CAND_C2)
+        if (r->t == TQ && W == TL)
             conv(e, r, TQ, TL);
         else if (W > r->t && W != TS)
             conv(e, r, r->t, W);
@@ -3256,22 +3188,6 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
         rt = b.t;
         if (lt == TS || rt == TS)
             return 1;
-        if (r->wide || b.wide) {
-            /* C5, C6: the 32.16 product compared exactly */
-            struct rat x = r->wide ? r->wid : reg_value(r), y = b.wide ? b.wid : reg_value(&b);
-
-            if (lt == TF || rt == TF) {
-                wideok(e, r);
-                wideok(e, &b);
-            } else {
-                trecord(c->tr, op, is_consttree(n->l) ? -1 : lt, lt, 0, is_consttree(n->r) ? -1 : rt, rt, 0, 'x',
-                        TW);
-                scc(r, rat_cmp(x, y), op);
-                r->wide = 0;
-                plainreg(r);
-                return 0;
-            }
-        }
         if ((lt == TL && rt == TQ) || (lt == TQ && rt == TL)) {
             struct rat x = reg_value(r), y = reg_value(&b);
 
@@ -3289,8 +3205,6 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
     }
     if (coperands(c, n, W, W, r, &b))
         return 1;
-    wideok(e, r);
-    wideok(e, &b);
     if (c->tr)
         c->tr->curw = W;        /* the wanted type at the operation (its cell) */
     lt = r->t;
@@ -3305,46 +3219,6 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
         && ((is_consttree(n->l) && !cfits(cideal(c, n->l), TQ))
             || (is_consttree(n->r) && !cfits(cideal(c, n->r), TQ))))
         W = TL;
-    if ((c->cand == EM_CAND_C5 || c->cand == EM_CAND_C6) && op == EM_MUL && W != TF && lt != TF && rt != TF && (lt == TQ) != (rt == TQ)) {
-        /* C5 ("Q*W and Q*L with a 32.16 result", 2026-11-24): the exact
-           product of a Quick and a whole number as a 32.16 value (48.16
-           for a Long: the overflow of its 32-bit whole part is seen), taken
-           by its consumer: a wanted whole number its whole part (rounded
-           down; a Word its low word), a wanted Quick or none 16.16 (none
-           with a Long operand: the whole part, a Long) */
-        struct rat x = reg_value(r), y = reg_value(&b), p = rat_op(x, y, '*');
-        int ct = W >= TB && W <= TL ? TL : W == TQ ? TQ : (lt == TL || rt == TL) ? TL : TQ;
-        int ovf;
-
-        if (ct == TL) {
-            struct rat f = rat_floor(p);
-
-            ovf = !cfits(f, TL) || (W >= TB && W <= TW && !cfits(f, W));
-            r->v = (uint32_t)(int64_t)rat_whole(f);
-            r->id = f;
-        } else {
-            struct rat q = rat_q16(p);
-
-            ovf = !fits(p, TQ);
-            r->v = (uint32_t)(int64_t)rat_whole(rat_trunc(rat_op(p, rat_int(65536), '*')));
-            r->id = q;
-        }
-        r->t = ct;
-        r->raw = 0;
-        trecord(c->tr, op, lfrom, lt, lt == TQ, rfrom, rt, rt == TQ, 'w', ct);
-        plainreg(r);
-        if (!W && cfits(rat_floor(p), TL)) {
-            /* no wanted type: a comparison compares the 32.16 value exactly
-               (its consumer); anywhere else it is the Quick or Long (wideok) */
-            r->wide = 1;
-            r->wid = p;
-            r->wideovf = ovf;
-        } else if (ovf) {
-            e->c5ovf = 1;
-            e->flags |= EM_F_OVF;
-        }
-        return 0;
-    }
     if (op == EM_ADD || op == EM_SUB || op == EM_MUL || op == EM_DIV) {
         if (W == TF || lt == TF || rt == TF)
             T = TF;
@@ -3402,7 +3276,7 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
             T = TL;             /* the Quick rounded down, as a Long and a Quick add */
         else
             T = tmax(W, tmax(lt, rr));
-        if (T == TQ && W == TL && c->cand != EM_CAND_C2)
+        if (T == TQ && W == TL)
             T = TL;             /* the Quick rounded down, as under today's Long */
         if (is_bitop(op) && (frac_operand(n->l) || frac_operand(n->r) || lt >= TQ || rt >= TQ))
             e->flags |= EM_F_BITQ;
@@ -3444,8 +3318,6 @@ static int cand(struct cev *c, const struct em_tnode *n, int W, int pt, struct r
         doop(e, op, r, &b, T);
     if (e->illegal)
         return 1;
-    if (c->cand == EM_CAND_C2 && (op == EM_ADD || op == EM_SUB) && T == TW)
-        r->t = TW;              /* add.w: the Word sum stays a Word */
     trecord(c->tr, op, lfrom, op == EM_POW ? lt : T, 0, rfrom, op == EM_POW ? rt : T, 0, 'p', r->t);
     plainreg(r);
     return 0;
@@ -3559,7 +3431,6 @@ static int c7whole(struct cev *c, const struct em_tnode *n, int W, struct rat *o
         return 1;
     }
     c->cand = save;
-    wideok(c->e, &r);
     *out = reg_value(&r);
     *t = r.t;
     return 0;
@@ -3581,7 +3452,6 @@ static int c7other(struct cev *c, const struct em_tnode *n, int W, struct rat *o
     }
     c->cand = save;
     c->fracwhole = sf;
-    wideok(c->e, &r);
     if (r.raw)
         cutraw(c->e, &r);
     *out = reg_value(&r);
@@ -4943,12 +4813,12 @@ static int tree_value(struct ev *e, const struct em_tnode *root, int asked, uint
     if (rules & EM_R_TSR)
         return tsr_value(e, root, asked, r);
     if (cn) {
-        struct cev c = { .e = e, .cand = cn, .scopeb = (rules & EM_R_SCOPEB) != 0, .tr = tr, .rootw = asked };
+        struct cev c = { .e = e, .cand = cn, .scopeb = (rules & EM_R_SCOPEB) != 0, .tr = tr };
         int k;
 
         if (cn == EM_CAND_C7 && (rules & EM_R_C7K)) {
             c.c7k = 1;
-            c.cmpmode = rules & EM_R_C7KLONG ? 1 : rules & EM_R_C7KDEST ? 2 : 0;
+            c.cmpmode = (rules & EM_R_C7KLONG) != 0;
             c.c7kexact = (rules & EM_R_C7KEXACT) != 0;
             c.ptyped = (rules & EM_R_PTYPED) != 0;
             c.pconst = (rules & EM_R_PCONST) != 0;
@@ -4997,7 +4867,6 @@ static int tree_value(struct ev *e, const struct em_tnode *root, int asked, uint
                     return 1;
             } else if (cand(&c, root, asked, 0, r))
                 return 1;
-            wideok(e, r);
         }
     } else {
         int T = asked;
@@ -5105,9 +4974,6 @@ void em_expr_eval(const struct em_expr *x, enum em_ctx ctx, uint64_t rules, stru
         out->v.flags = e.flags;
     } else if (e.divtrap) {
         strcpy(out->v.text, "!trap");
-        out->v.flags = e.flags;
-    } else if (e.c5ovf && (rules & EM_R_C5ERR)) {
-        strcpy(out->v.text, "!runtime");
         out->v.flags = e.flags;
     } else {
         out->v.flags = e.flags;
@@ -5221,7 +5087,7 @@ int em_cand_consttype(uint64_t rules, int want, int partner, const char *text)
     struct ev e = { 0 };
     struct reg r;
     int cn = (int)((rules & EM_R_CANDMASK) >> 9);
-    int T = cn ? consttarget(cn == EM_CAND_C6 || cn == EM_CAND_C7 ? EM_CAND_C1 : cn, rat_text(text), want, partner)
+    int T = cn ? consttarget(cn, rat_text(text), want, partner)
                : want;
 
     e.rules = rules;

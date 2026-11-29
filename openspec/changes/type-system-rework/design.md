@@ -2165,3 +2165,31 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   `-j-u-` and `-j-c-` in blitz2, the same minus the checked index sources
   in AB3 mode: 19 entries with expr-tsr-const-point, whose source has the
   new cases). No library file, no corpus output, no CD source.
+
+## Findings of task 8.0 (the P+ rule sets)
+
+- **Removed.** The candidate rules of the decision round that nothing but
+  the round used: `exprmatrix candidates` and `exprtables candidate` with
+  their README sections, host tests and CMake entries; the candidates C2,
+  C4, C5 and C6 of the model (`EM_CAND_C2`, `C4`, `C5`, `C6`, the 32.16
+  product with its `wide` register state and `EM_R_C5ERR`, `EM_R_C7KDEST`,
+  the branches of `consttarget`, `cmixed` and the operators), `EM_RULES_P`
+  (P, the changes 1-6 beside P+) and the test cases of the candidates
+  (`test_exprmatrix_model`, `test_exprtables`). The leftover mirrors of
+  `test_exprarith` (`fast_ndiv` cut 0 and 1, the NMULF variant without the
+  down cut, `q48cut`) are gone: the fast paths exist only in their cut-down
+  form.
+- **Not removed: `EM_RULES_DECIDED` (P+) and its model.** Three consumers
+  need the rule's values and cannot do without the model while the files
+  stay byte-identical: (1) `exprtables page` takes every cell of
+  `docs/blitz2/expression-type-tables.md` from `em_cand_cell` under
+  `EM_RULES_DECIDED` (`cand.c`; the page is 7.1's to rewrite from the
+  rework's rules); (2) `issue_rule("1216")` in `expect.c` is
+  `EM_RULES_PPLUS`, the marker by which the classes of the matrix tell the
+  cells #1216 fixed from the others; (3) the host tests of blitz2
+  (`test_exprarith`, `test_exprtyping`, `test_exprtype`, `test_exprfold`)
+  compare the compiler's pass without classes with the model under
+  `EM_RULES_DECIDED`. `EM_RULES_CANDBASE` (the port before the rework)
+  is `EM_RULES_PORTNOW`, no P+ set, and stays with `EM_RULES_ORIG` and
+  `EM_RULES_TSR`. What is left of the candidate machinery (C1, C3, C7, the
+  parts `EM_R_P*`) is the code P+ runs on.

@@ -378,33 +378,26 @@ int em_expect_owns(const char *path);
 char *em_measured(const struct em_matrix *m, const struct em_table *t);
 
 /*
- * The candidate rules of the decision round of expr-tree-5-operand-typing
- * (open question 1, task 2.1; model.c, "Candidate rules"): operand typing,
- * the type of each operation decided by its operator, its two operands
- * and the wanted type, not by the order.  The decided rule is P+
- * (EM_RULES_DECIDED below, task 2.2); the others stay for the record of
- * the round.  A rule set with EM_R_CAND(n) (n = EM_CAND_C1 .. EM_CAND_C7) computes a cell by
- * candidate n on top of the port's rules; EM_R_SCOPEB gives the left
- * operand of a comparison the scope (b) of the open question (own typing
- * only with a Quick or Float inside or a Long constant under Float;
- * without it scope (a), every left operand typed by its own operands).
+ * The rule sets of the decision round of expr-tree-5-operand-typing (model.c,
+ * "Candidate rules"): operand typing, the type of each operation decided by
+ * its operator, its two operands and the wanted type.  Of its candidates only
+ * what the decided rule P+ (EM_RULES_DECIDED below) is built on is left: an
+ * EM_R_CAND(n) (EM_CAND_C1, C3, C7) selects the typing by candidate n on top of
+ * the port's rules; EM_R_SCOPEB gives the left operand of a comparison the
+ * scope (b) of the open question (own typing only with a Quick or Float
+ * inside or a Long constant under Float).
  */
-enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C2, EM_CAND_C3, EM_CAND_C4, EM_CAND_C5, EM_CAND_C6, EM_CAND_C7, EM_NCAND };
+enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C3 = 3, EM_CAND_C7 = 7, EM_NCAND };
 #define EM_R_CAND(n) ((unsigned)(n) << 9)
 #define EM_R_CANDMASK (7u << 9)
 #define EM_R_SCOPEB (1u << 12)         /* C7: "C7+", its whole-number expressions by C1, not today's */
-/* C5, C6: a 32.16 product that does not fit its consumer is a runtime error
-   (as under runtime error checking), not cut */
-#define EM_R_C5ERR (1u << 13)
 /* C7K (task 2.1b, "C7: constants by their smallest type", 2026-11-24): C7
    with constants by their smallest type (Byte, Word, Long; a fraction a
    Quick) and the operands of every comparison typed by their own operands;
    a whole-number operation in them in its own type, at least Long
-   (EM_R_C7KLONG) or at least the destination's whole-number width
-   (EM_R_C7KDEST) */
+   (EM_R_C7KLONG) */
 #define EM_R_C7K (1u << 14)
 #define EM_R_C7KLONG (1u << 15)
-#define EM_R_C7KDEST (1u << 16)
 /* C7Kx (task 2.1b, a refinement): with C7K, a constant with a fraction is a
    Quick only if a 16.16 holds it exactly or a Quick is beside it, else a
    Float as today */
@@ -478,8 +471,6 @@ enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C2, EM_CAND_C3, EM_CAND_C4, EM_CAND_C5,
  *              expression around it ((b>0.5)+(q*2) on the 48.16 path).
  * EM_R_P48     "Modell auf 48 Bit": a 48.16 value keeps a 48-bit whole
  *              part (design decision 9), not 32 bits.
- *
- * EM_RULES_P is P (changes 1-6) of the analysis, for the record.
  */
 #define EM_R_PTYPED (1u << 18)
 #define EM_R_PCONST (1u << 19)
@@ -497,11 +488,8 @@ enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C2, EM_CAND_C3, EM_CAND_C4, EM_CAND_C5,
 #define EM_R_PCMPW (1u << 31)
 #define EM_RULES_CANDBASE EM_RULES_PORTNOW      /* the rules the candidates are put on */
 #define EM_RULES_C7KX (EM_R_CAND(EM_CAND_C7) | EM_R_C7K | EM_R_C7KLONG | EM_R_C7KEXACT)
-#define EM_RULES_P                                                                                                    \
-    (EM_RULES_CANDBASE | EM_RULES_C7KX | EM_R_PTYPED | EM_R_PCONST | EM_R_PMOD | EM_R_PNARROW | EM_R_PDIVL            \
-     | EM_R_PQDIV)
 #define EM_RULES_DECIDED                                                                                              \
-    (EM_RULES_P | EM_R_PREACH | EM_R_PCMP | EM_R_PBITS | EM_R_PTAKE | EM_R_PMODX | EM_R_PBITK | EM_R_P48 | EM_R_PCMPW \
+    (EM_RULES_C7KX | EM_RULES_CANDBASE | EM_R_PTYPED | EM_R_PCONST | EM_R_PMOD | EM_R_PNARROW | EM_R_PDIVL | EM_R_PQDIV | EM_R_PREACH | EM_R_PCMP | EM_R_PBITS | EM_R_PTAKE | EM_R_PMODX | EM_R_PBITK | EM_R_P48 | EM_R_PCMPW \
      | EM_R_1221 | EM_R_1222 | EM_R_1223 | EM_R_1224 | EM_R_1227)
 /* the rules of P+ beyond the port's before it (#1216, #1183): a port's
    rules with all of them are the decided rule, the fix of #1216 */
@@ -518,8 +506,7 @@ enum { EM_CAND_FLOW, EM_CAND_C1, EM_CAND_C2, EM_CAND_C3, EM_CAND_C4, EM_CAND_C5,
  * its operands, the destination only converting the finished value except
  * for the named exceptions.  EM_R_TSR replaces the typing of every
  * expression without a string; the other rules of EM_RULES_TSR are the
- * port's (the C libraries) for the string cells it leaves to them.  The
- * P+ sets above stay until task 8.0 of the change (Q11).
+ * port's (the C libraries) for the string cells it leaves to them. 
  */
 #define EM_R_TSR (1ull << 38)
 /* modlib of the C libraries with the floor Mod (Fixed #1197, task 4.7 of
