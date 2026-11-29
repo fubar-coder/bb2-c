@@ -156,7 +156,7 @@ static UWORD numlines;
 static char errmsg[256];
 static int errpending;
 
-/* m starts with "Warning: " (parse.c warn, typewarn) */
+/* m starts with "Warning: " (parse.c warn) */
 static int iswarning(const char *m)
 {
     const char *p = "Warning: ";
@@ -170,8 +170,8 @@ static void error_hook(const char *m)
 {
     LOG_BEGIN;
 
-    /* a warning of the compile (blitz2 typewarn: "Warning: line N: ..."
-       and "Warning: NAME: K more"): the compile goes on, no error */
+    /* a warning of the compile (blitz2 warn: "Clash in Residents: ..."
+       ...): the compile goes on, no error */
     if (in_menu && iswarning(m)) {
         sbs(&L, "WARNING\t");
         sbs(&L, cur_id);

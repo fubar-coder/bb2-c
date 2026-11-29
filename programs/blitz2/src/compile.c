@@ -929,7 +929,6 @@ void dopass(void)
 
     endstop();
     pointeron();
-    typewarnend();              /* the editor's warnings of the first pass */
 }
 
 /* blitz2.s:2688 pointchk */

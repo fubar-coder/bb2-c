@@ -308,12 +308,11 @@ load goes on and the executable is unchanged. The type warnings
 (OpenSpec change `type-system-rework`: `divfrac` .. `datafrac`) come
 during a compile, at a line: `typewarn(w)` (`parse.c`) at `linenumat`.
 On the console every place is printed at once (`SOURCE:LINE: warning:
-TEXT [NAME]`, inside an include its name and line as for an error). In
-the editor the first 8 places of each warning a compile are kept and
-shown when the pass has ended, after its progress requester closed (a
-requester during the compile would sit under it): `Warning: line N:
-TEXT [NAME]` each, then `Warning: NAME: K more`. Only the first pass of
-a compile reports (`typewarnstart`, `typewarnpass`, `typewarnend` in
+TEXT [NAME]`, inside an include its name and line as for an error). The
+editor shows no type warning (a requester during the compile would sit
+under its progress requester; a non-blocking display is an open item,
+`TODO.md`). Only the first pass of
+a compile reports (`typewarnstart`, `typewarnpass` in
 `compile`/`dopass`); a warning that is an error stops the compile at
 its place. The names of all warnings come from one list,
 `shared/ab3job/warnlist.h`.

@@ -36,8 +36,7 @@ Quick destination that wraps, `shiftwrap`), a Float constant beyond the
 Long range converted to a Long (`longwrap`) and a `Data.b` value with a
 fraction, which the Byte cuts (`datafrac`). A type warning names its
 line; on the console every place
-is printed, the editor shows the first 8 of each warning a compile and
-then `NAME: N more`.
+is printed, the editor shows none (until a non-blocking display exists).
 It keeps two sets: the warnings that are shown and the warnings that are
 errors; a warning that is not shown is never an error. The source's
 setting (the editor's "WARNINGS: OFF / ON / ERRORS" in the second

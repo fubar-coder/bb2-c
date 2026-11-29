@@ -1,6 +1,7 @@
-; warn-types - the type warnings in the editor (change type-system-rework,
-; spec compiler/warnings): one place of each, a requester "Warning: line
-; N: TEXT [NAME]" each, in the order of the source. divfrac (a whole
+; warn-types - one place of each type warning in the editor (change
+; type-system-rework, spec compiler/warnings): the editor shows none (no
+; requesters; the console prints each: tests/ab3/cli/typewarn_r).
+; divfrac (a whole
 ; division under a Quick destination), divquick (beside a Quick, without a
 ; destination), floattop (the top operation with a Quick under a Float
 ; destination), shiftfrac (a whole right shift under a Quick

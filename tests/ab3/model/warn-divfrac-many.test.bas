@@ -1,8 +1,8 @@
 ; warn-divfrac-many - 10 places of the warning divfrac (change
 ; type-system-rework, spec compiler/warnings, scenario "Many places on the
 ; console"): the console gives every place, the executable is written and
-; the return code is 5 (the editor shows 8 and "divfrac: 2 more",
-; tests/blitz2/warn-divfrac-limit).
+; the return code is 5 (the editor shows no type warning;
+; the console is the place of the warnings).
 !TestCase{divfrac_many}
   w.w=200
   x1.q=w/2

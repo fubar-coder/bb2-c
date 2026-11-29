@@ -1,6 +1,5 @@
 # The console gives every one of the 10 places of datafrac, in the order of
-# the source, and the return code 5 (the editor shows 8 and "datafrac: 2
-# more"). Moved from ab3_cli (datafrac_many).
+# the source, and the return code 5 (the editor shows none). Moved from ab3_cli (datafrac_many).
 exclude = ["compiler=amiblitz3"]
 
 [asserts]
