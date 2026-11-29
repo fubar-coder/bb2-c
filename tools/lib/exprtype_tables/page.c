@@ -535,22 +535,20 @@ static void exceptions(struct sb *s)
             "* #978: an equality comparison of a byte value with a constant from 128 to 255\n"
             "  takes the constant as the byte it stands for ([deviations](deviations.md)).\n"
             "* #1177: the operands of a comparison are compared with their own values\n"
-            "  ([A comparison starts again](expression-types.md#a-comparison-starts-again)).\n"
+            "  ([Comparisons](expression-types.md#comparisons)).\n"
             "* #1178: a Quick under a Long type so far keeps its fraction\n"
-            "  ([The port: a Quick keeps its\n"
-            "  fraction](expression-types.md#the-port-a-quick-keeps-its-fraction-1178)).\n"
+            "  ([Quick: every operation in\n"
+            "  48.16](expression-types.md#quick-every-operation-in-4816)).\n"
             "* #1179: an array index after the first is a Long, as the first\n"
-            "  ([Where this is a problem](expression-types.md#where-this-is-a-problem)).\n"
+            "  ([Where the original differs](expression-types.md#where-the-original-differs-by-issue)).\n"
             "* #1182: a comparison as the right operand is converted up to the left\n"
-            "  operand's type ([A comparison starts again](expression-types.md#a-comparison-starts-again)).\n"
+            "  operand's type ([Comparisons](expression-types.md#comparisons)).\n"
             "* #1183 (open): a left operand of a comparison that is itself an operation keeps\n"
-            "  the type so far ([A comparison starts again](expression-types.md#a-comparison-starts-again)).\n"
-            "* #1186, #1188: constants with a point under a Byte type so far ([A constant with\n"
-            "  a fraction under a Byte type so\n"
-            "  far](expression-types.md#a-constant-with-a-fraction-under-a-byte-type-so-far-1188)).\n"
+            "  the type so far ([Comparisons](expression-types.md#comparisons)).\n"
+            "* #1186, #1188: constants with a point under a Byte type so far ([Constants\n"
+            "  with a point](expression-types.md#constants-with-a-point)).\n"
             "* #1209: `&`, `|`, `AND`, `OR`, `EOR` take a Quick as a whole number ([Bit\n"
-            "  operators under a Quick type so\n"
-            "  far](expression-types.md#bit-operators-under-a-quick-type-so-far-1209)).\n");
+            "  operators](expression-types.md#bit-operators)).\n");
 }
 
 char *ett_page(const struct ett_rules *r, struct ett_stats *stats, char **error)
