@@ -1,16 +1,17 @@
 /*
- * exprarith.h - the arithmetic of the formats of rule P+ (OpenSpec change
- * expr-tree-5-operand-typing, design decisions 6, 8 and 9; issues #1216,
- * #1183): whole numbers as today's code computes them, 16.16 as today's
- * routines (qmul, qdivide with its last bit), 48.16 on int64_t, the casts
- * between them with their overflow, and the routines of #1178 (mixmult,
+ * exprarith.h - the arithmetic of the formats blitz2 computes in (OpenSpec
+ * changes expr-tree-5-operand-typing and type-system-rework): whole
+ * numbers as the code computes them, 16.16 as the routines (qmul, qdivide
+ * with its last bit), 48.16 on int64_t, the casts between them with their
+ * overflow and the conversions of the rework (a Quick saturated, a Float
+ * to a whole number and a Quick), and the routines of #1178 (mixmult,
  * qqmult, lqdiv, longdiv's division by 0).  Bit for bit what the 68k code
  * gives with the port's libraries, so that the compiler's constant
- * folding (task 3.6) and the emulator tests of the code blitz2 emits for
- * these operations (task 3.5) have one oracle; the host test
+ * folding and the emulator tests of the code blitz2 emits for these
+ * operations have one oracle; the host test
  * (programs/blitz2/tests/host/test_exprarith.cpp) checks it against the
- * matrix model's values (tools/lib/exprmatrix, EM_RULES_DECIDED and
- * today's rules).
+ * matrix model's values (tools/lib/exprmatrix, EM_RULES_TSR and the
+ * port's rules before the rework, EM_RULES_PORTNOW).
  *
  * The values: a whole number as an int32_t of the register that holds it
  * (a Byte or a Word as its low word, sign-extended: the byte path
@@ -58,7 +59,7 @@ enum {
  * largest number with the dividend's sign, #200). */
 int32_t exprarith_whole(unsigned op, unsigned t, int32_t a, int32_t b, unsigned *flags);
 
-/** @brief A 16.16 operation where P+ computes in 16.16, today's routines:
+/** @brief A 16.16 operation, the routines of the 16.16 code:
  *         + and - modulo 2^32, * as qmul (the product of the magnitudes,
  *         its low 16 bits cut, the sign applied), / as qdivide (48 steps:
  *         its last bit; a divisor 0 traps, EXA_TRAP and EXA_DIV0 with

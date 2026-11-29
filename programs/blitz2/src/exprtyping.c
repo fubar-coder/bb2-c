@@ -218,7 +218,8 @@ static int has_point(const struct exprtyping_node *n)
 }
 
 /* a constant subtree with a shift of a constant with a point: not folded,
-   the shifted constant is a Quick (EM_R_PBITS: "Wie eine Quick-Variable") */
+   the shifted constant is a Quick ("Wie eine Quick-Variable", the answer
+   of expr-tree-5 on bit operators and shifts with fractions) */
 static int shifts_point(const struct exprtyping_node *n)
 {
     switch (n->kind) {

@@ -5,8 +5,12 @@
  * varcont (blitz2.s:10479) and consttype2 (blitz2.s:10913) at the moment
  * of emission, with the port's fixes #978, #1177, #1178, #1179, #1182 and
  * #1188, collected in one place; which routine each rule comes from:
- * docs/blitz2/expression-tree.md.  The decisions are pinned by the host
- * test's table (programs/blitz2/tests/host/exprtype.tsv).
+ * docs/blitz2/expression-tree.md.  Since the rework of the type system
+ * (OpenSpec change type-system-rework, #1235) these decisions are those of
+ * the build of an expression tree and its errors; the code follows the
+ * classes and decisions of the typing pass (exprtyping.c).  The decisions
+ * are pinned by the host test's table
+ * (programs/blitz2/tests/host/exprtype.tsv).
  */
 #include <stddef.h>
 #include "exprtype.h"

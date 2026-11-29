@@ -1,5 +1,5 @@
 /*
- * exprarith.c - the arithmetic of the formats of rule P+ (exprarith.h).
+ * exprarith.c - the arithmetic of the formats blitz2 computes in (exprarith.h).
  * No asm counterpart: the computations of the routines the compiled code
  * calls, in C for the compiler's constant folding and as the oracle of the
  * emulator tests; where each one is from: libs/acidlibs/ldivlib.c
