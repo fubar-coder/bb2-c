@@ -9,8 +9,8 @@
 
 int main(int argc, char **argv)
 {
-    CLI::App app{"Readable tables of the type rules of an expression in blitz2, from the decisions of "
-                 "programs/blitz2/src/exprtype.c.",
+    CLI::App app{"Readable tables of the type rules of an expression in blitz2, from the rules of "
+                 "type-system-rework (the expression matrix's model).",
                  "exprtables"};
     int status = 0;
 

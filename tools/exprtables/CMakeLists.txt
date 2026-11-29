@@ -25,14 +25,10 @@ add_custom_target(expression_type_tables_update
 	COMMENT "Writing docs/blitz2/expression-type-tables.md from the type rules"
 	VERBATIM)
 
-# the committed page against the tool's output, the same from the committed
-# table of exprtype.c's decisions (programs/blitz2/tests/host/exprtype.tsv),
-# and the check with broken input: a copy of the page with a changed cell
-# and one without a note must fail it, naming the line, and write nothing
-# (page-broken.cmake)
+# the committed page against the tool's output, and the check with broken
+# input: a copy of the page with a changed cell and one without a note must
+# fail it, naming the line, and write nothing (page-broken.cmake)
 add_test(NAME exprtables_page COMMAND exprtables page --check ${exprtables_page})
-add_test(NAME exprtables_page_tsv COMMAND exprtables page --check ${exprtables_page}
-	--tsv ${repo}/programs/blitz2/tests/host/exprtype.tsv)
 add_test(NAME exprtables_page_broken COMMAND ${CMAKE_COMMAND} -DEXPRTABLES=$<TARGET_FILE:exprtables>
 	-DPAGE=${exprtables_page} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/page-broken
 	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/page-broken.cmake -P ${WITH_WORKDIR})

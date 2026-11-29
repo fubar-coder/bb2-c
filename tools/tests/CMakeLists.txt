@@ -27,7 +27,9 @@ add_test(NAME exprmatrix_model_tsr_broken COMMAND test_exprmatrix_model "[tsr-br
 set_tests_properties(exprmatrix_model_tsr_broken PROPERTIES WILL_FAIL TRUE)
 
 # the readable tables of the type rules of an expression (lib/exprtype_tables):
-# their cells against exprtype.tsv, the rows of exprtype.c's decisions
+# the classes of the page of type-system-rework, the model's against the
+# compiler's; the tables of the flow against exprtype.tsv, the rows of
+# exprtype.c's decisions
 get_filename_component(tests_repo ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 add_executable(test_exprtables test_exprtables.cpp)
 target_link_libraries(test_exprtables PRIVATE lib_exprtype_tables snitch::snitch)

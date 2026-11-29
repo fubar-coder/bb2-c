@@ -88,9 +88,10 @@
 #              per case and side, the ctest include file (tools/testreg)
 #   exprmatrix the expression matrix of blitz2: its description, its keyed
 #              cells and their Blitz sources (tools/exprmatrix)
-#   exprtype_tables  readable tables of the type rules of an expression
-#              (exprtyping.c and exprtype.c, its table exprtype.tsv) and their page
-#              docs/blitz2/expression-type-tables.md (tools/exprtables)
+#   exprtype_tables  readable tables of the type rules of an expression: the
+#              classes of the expression matrix's model and of exprtyping.c and
+#              their page docs/blitz2/expression-type-tables.md (tools/exprtables);
+#              the tables of the flow of exprtype.c and its table exprtype.tsv
 #   toklist    the compiler's own token list (programs/blitz2/src/toklist.h)
 #              read as text, its BASIC keywords as the website's JSON
 #              (site/data/compiler/blitz2.json, tools/toklist)

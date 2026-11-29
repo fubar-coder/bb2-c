@@ -1,19 +1,22 @@
 /*
  * exprtype_tables.h - readable tables of the type rules of an expression
- * (tools/exprtables; OpenSpec change expr-tree-5-operand-typing, design
- * decision 3): for one operation of two values, keyed by (operator, left
- * type, right type, type so far), the type each operand is taken in and
- * the result type; the elements (a variable or function value) and the
- * constants under each type so far; the page
- * docs/blitz2/expression-type-tables.md and its check.
+ * (tools/exprtables): the page docs/blitz2/expression-type-tables.md by
+ * the rules of the OpenSpec change type-system-rework (ett_page_tsr: for
+ * one operation of two values, keyed by operator, left type, right type
+ * and destination, the class of the operation and the exception that
+ * gives it, from the expression matrix's model, EM_RULES_TSR), and its
+ * check (ett_page_compare).
  *
- * The rules are a rule set (struct ett_rules), so that another rule (a
- * candidate of the decision round) prints the same tables.  Today's rules
- * (ett_rules_flow) are the flow of the type so far through the decisions
- * of programs/blitz2/src/exprtype.c, taken from a set of primitive
- * decisions in exprtype.c's form (struct ett_prims): exprtype.c itself
- * (ett_prims_exprtype) or the rows of its committed table exprtype.tsv
- * (ett_tsv_prims), which shows that the tables reproduce that table.
+ * Beside it the tables of the flow of the type so far through the
+ * decisions of programs/blitz2/src/exprtype.c, which blitz2 still takes
+ * for the errors of an expression (ett_page, a rule set struct
+ * ett_rules: ett_rules_flow): for one operation, keyed by (operator, left
+ * type, right type, type so far), the type each operand is taken in and
+ * the result type; the elements and the constants under each type so far.
+ * The flow is taken from a set of primitive decisions in exprtype.c's form
+ * (struct ett_prims): exprtype.c itself (ett_prims_exprtype) or the rows
+ * of its committed table exprtype.tsv (ett_tsv_prims), which shows that
+ * the tables reproduce that table.
  */
 #ifndef EXPRTYPE_TABLES_H
 #define EXPRTYPE_TABLES_H
@@ -52,7 +55,6 @@ struct ett_cell {
     unsigned char exact;        /* a Long and a Quick compared exactly (#1177) */
     unsigned char wordop;       /* two Word values in a later index (#1179) */
     unsigned char byteext;      /* the constant taken as a sign-extended byte (#978; ETB_*) */
-    unsigned char wide;         /* a 48.16 operation (rule P+ of #1216): result is the Long of its whole part */
 };
 
 /** @brief One element (a variable, a function value or a constant). */
@@ -129,61 +131,48 @@ struct ett_stats {
     unsigned rows[ETG_COUNT];           /* their rows (left type, right type) */
     unsigned cells[ETG_COUNT];          /* their cells (with the type so far) */
     unsigned swapped[ETG_COUNT];        /* the cells that differ from the swapped operation */
-    unsigned changed[ETG_COUNT];        /* ett_page_opts: the cells that differ from the base rules */
-    unsigned marked[ETG_COUNT];         /* ett_page_opts: the cells with a mark (a CD place) */
 };
 
-/** @brief The page docs/blitz2/expression-type-tables.md by the rule set
- *         r (malloc'd text).  NULL: r has no decision for a case or out of
- *         memory (*error: the message, malloc'd).  stats may be NULL. */
+/** @brief The page of the tables of the flow by the rule set r (malloc'd
+ *         text).  NULL: r has no decision for a case or out of memory
+ *         (*error: the message, malloc'd).  stats may be NULL. */
 char *ett_page(const struct ett_rules *r, struct ett_stats *stats, char **error);
 
-/** @brief The page of another rule set (a candidate of the decision round
- *         of expr-tree-5, open question 1) beside today's: its own heading
- *         and text in place of the introduction and of the notes of
- *         today's exceptions, the cells that differ from base marked
- *         ◆ (counted in stats->changed), the cells mark() names marked
- *         ‡ (stats->marked), and with constbeside the table of the
- *         constants beside an operand of each type. */
-struct ett_pageopts {
-    const char *title;          /* the heading (without "# ") */
-    const char *about;          /* Markdown after it: what the rule set is, how to read its tables */
-    const char *notes;          /* Markdown at the end, in place of the exceptions */
-    const struct ett_rules *base;
-    int (*mark)(void *ctx, unsigned op, unsigned want, unsigned l, unsigned r);
-    void *markctx;
-    /** the type a constant (text) takes beside an operand of type partner
-        under the wanted type want; NULL: no such table */
-    int (*constbeside)(void *ctx, unsigned want, unsigned partner, const char *text);
-    void *constctx;
-    /** the texts of the rule set in place of today's (NULL: today's): after
-        the tables of the bit operators and of Mod, before those of the
-        comparisons (in place of #1177's), the section "Elements" (in place
-        of its table) and the introduction of "Constants" (in place of it
-        and of the Byte column's sentences of #1188) */
-    const char *bitnote, *modnote, *cmpnote, *elements, *constabout;
+/** @brief The class of one operation (ett_tsr_cell). */
+struct ett_class {
+    unsigned char cls;          /* ET_BYTE, ET_WORD, ET_LONG a whole number of 8, 16, 32 bits,
+                                   ET_QUICK the Quick class (48.16), ET_FLOAT; 0: refused
+                                   ("Illegal Operator for Type") */
+    unsigned char exc;          /* the exception that gives it (ETX_* of exprtyping.h; 0: none) */
 };
-char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, struct ett_stats *stats,
-                    char **error);
 
-/** @brief A candidate rule set: the cells of the expression matrix's model
- *         (tools/lib/exprmatrix, em_cand_cell) by the rules rules
- *         (EM_R_CAND), a value keeping its own type, a constant alone as
- *         base gives it; base for what the model does not type (the bit
- *         test operators, a comparison or a later index as the right
- *         operand, #978).  c must live as long as r. */
-struct ett_cand {
-    uint64_t rules;
-    const struct ett_rules *base;
+/** @brief The source of a class (ett_tsr_cell). */
+enum {
+    ETT_MODEL,                  /* the expression matrix's model under EM_RULES_TSR */
+    ETT_COMPILER                /* the compiler's classes (exprtyping_classify) */
 };
-void ett_rules_cand(struct ett_rules *r, struct ett_cand *c);
 
-/** @brief The type a constant (text: decimal digits, a point, an exponent;
- *         no sign) is taken in as the right operand of a `+` beside a
- *         variable of type partner under the wanted type want, by the typing
- *         pass (programs/blitz2/src/exprtyping.c, after its classes,
- *         exprtyping_classify); 0: refused. */
-int ett_pplus_beside(unsigned want, unsigned partner, const char *text);
+/** @brief The class of the operation a OP b of two variables of the types
+ *         l and r (ET_BYTE .. ET_FLOAT) under the destination want
+ *         (ET_NONE: none, else ET_BYTE .. ET_FLOAT) by the rules of
+ *         type-system-rework, from src.  Returns 0, or -1 when src has no
+ *         class for op (the model has none for the bit test operators) or
+ *         out of memory. */
+int ett_tsr_cell(int src, unsigned op, unsigned want, unsigned l, unsigned r, struct ett_class *out);
+
+/** @brief The class a constant (text: decimal digits and a point) takes by
+ *         the model under EM_RULES_TSR: as the right operand of a `+`
+ *         beside a variable of the type partner (ET_BYTE .. ET_FLOAT) under
+ *         no destination.  0: no class (refused, out of memory). */
+unsigned ett_tsr_const(unsigned partner, const char *text);
+
+/** @brief The page docs/blitz2/expression-type-tables.md by the rules of
+ *         type-system-rework (malloc'd text): the classes of the model
+ *         (ett_tsr_cell, ETT_MODEL), those of the bit test operators from
+ *         the compiler (ETT_COMPILER).  NULL: out of memory (*error: the
+ *         message, malloc'd).  stats may be NULL (swapped counts the
+ *         cells that differ from the swapped operation). */
+char *ett_page_tsr(struct ett_stats *stats, char **error);
 
 /** @brief Compares the committed page want (name for the messages) with
  *         the generated page got line by line.  Returns 0 equal, 1 they
