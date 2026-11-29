@@ -10,7 +10,7 @@
 ; the typing pass (exprtyping.c const_type, eval.c p5constapply) and the
 ; fold in C (exprfold.c) no longer leave it to the run.
 ; Correct: the lines compile; a Mod with a Quick operand is exact, its
-; result a Quick (rule P+ of expr-tree-5-operand-typing, design decision
+; result a Quick (expr-tree-5-operand-typing, design decision
 ; 11, point 2): 5 Mod 0.5 is 0, 5.25 Mod 0.5 is 0.25.
 !TestCase{constmod_quick_fraction}
   rq.q=1

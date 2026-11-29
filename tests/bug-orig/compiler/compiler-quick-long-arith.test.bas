@@ -8,7 +8,7 @@
 ; Correct: the operation is computed with the fraction and rounded at the
 ; operator, down for + - * and negation, towards zero for /; a Float
 ; operand or ^ takes the Quick with its fraction (spec
-; compiler/expression-types).  Since the fix of #1216 (rule P+) the
+; compiler/expression-types).  Since the fix of #1216 the
 ; operands of a chain or a bracket keep their fractions and the result is
 ; rounded once where the Long takes it: (q+p)*l is 42, l+q+p 14.  Since
 ; type-system-rework (#1235, task 4.2) a quotient with a Quick is a 48.16

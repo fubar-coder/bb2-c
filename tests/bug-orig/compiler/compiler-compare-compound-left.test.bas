@@ -17,7 +17,7 @@
 ; #1235: spec compiler/expression-types, "Comparisons compare the full
 ; value"; the destination does not reach a comparison's operands), so
 ; those two checks are 0, the original's -1 their declared deviation.
-; Fixed (#1183) by the operand typing of #1216 (rule P+): the left operand
+; Fixed (#1183) by the operand typing of #1216 : the left operand
 ; is typed by its own operands; the left operand that is a single element
 ; is #1177 (compiler-quick-compare).
 !TestCase{compound_left}
@@ -43,7 +43,7 @@
   qh.q=100
   r=(qh*1000>50000)
   !CheckEq{r,-1,"quick_product"}
-  ; the whole quotient 3, not 3.3333 (before, rule P+: -1 for both)
+  ; the whole quotient 3, not 3.3333 (before: -1 for both)
   ld.l=10 : rf=0 : rq=0
   rf=(ld/3>3.2)
   !CheckFltNear{rf,0,0.001,"quotient_float"}

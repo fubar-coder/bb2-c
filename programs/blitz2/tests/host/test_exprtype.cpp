@@ -174,7 +174,7 @@ std::string table()
                            tname(size), tname(e.result), std::string(1, bit(e.litcut)) });
             }
         }
-    // the decisions left to the typing pass of rule P+ (#1216)
+    // the decisions left to the typing pass (#1216)
     t += "# bypass OP LEFT RIGHT POINTS(left right) -> PASS: AND, OR, EOR, & and | with a constant\n"
          "#   with a point, a shift of one, the build's refusal left to the typing pass\n"
          "# bypassnot T POINT -> PASS: Not of such a constant\n";

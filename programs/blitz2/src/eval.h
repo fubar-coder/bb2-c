@@ -152,7 +152,7 @@ struct stmtunit {
     ULONG at, actseq, codeseq;
     UWORD rb;
     BOOL bsbase, strwork;
-    BOOL p5;                    /* the unit around it has code of the typing pass of rule P+ (#1216) */
+    BOOL p5;                    /* the unit around it has code of the typing pass (#1216) */
 };
 void unitbegin(struct stmtunit *u);
 void unitbuilt(struct stmtunit *u);
@@ -162,8 +162,8 @@ void unitwrite(struct stmtunit *u);
    #1186 for the comparison it is an operand of */
 BOOL elemconst(void);
 void constrec(struct exprnode *l);
-/* the constant leaf l (its code the last action) for the typing pass of
-   rule P+: written with a point, its whole number (consttype2's, before
+/* the constant leaf l (its code the last action) for the typing pass:
+   written with a point, its whole number (consttype2's, before
    a Float made it an FFP value), its FFP value; inexact: its written
    value is not exact in 16.16 (exprtyping_node.inexact) */
 void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, ULONG whole, ULONG ffp);
@@ -173,7 +173,7 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, ULONG whole, ULON
    assignment to a Quick would (#1216) */
 extern BOOL evalcond;
 /* Select and Case (#1216, #1238): evalwide asks the evaluation read next
-   to keep its value as 48.16 when rule P+ computes it in 48.16; p5wide
+   to keep its value as 48.16 when the typing pass computes it in 48.16; p5wide
    says it did, in D(regat)/D(regat+1).  A Select with such a value has
    the type T_SELWIDE: the value kept as 48.16 on the stack (8 bytes, in a
    program with runtime error checking 6 more: the frame "sE" for

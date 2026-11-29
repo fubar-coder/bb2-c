@@ -155,7 +155,7 @@ void relocreset(void);
 UWORD relocpending(void);
 void relocforget(UWORD from);
 /* the unit's entries that no code took into the list (a library the
-   build used and the typing pass's code of rule P+ does not call, #1216):
+   build used and the typing pass's code does not call, #1216):
    put into it, the library is in the program */
 void relockeep(void);
 /* 6237 use every lib of the dependency list at lib+off+6 except self.

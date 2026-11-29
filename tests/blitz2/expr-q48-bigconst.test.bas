@@ -2,7 +2,7 @@
 ; range beside a 48.16 operand.  The pass encoded such a constant as one
 ; 32-bit Quick value (-99898.5 * 65536 wrapped to 32 bits) and widened it as
 ; a Quick, so a comparison with l+q-lx (-99897.5) gave the wrong result.
-; Correct: the constant is a 48.16 value in a register pair (rule P+, part 8:
+; Correct: the constant is a 48.16 value in a register pair (part 8:
 ; the comparison is exact).  The whole constant, the arithmetic with such a
 ; constant and the constants just inside the Quick range stay as they were.
 !TestCase{bigconst}

@@ -4,7 +4,7 @@
 ; type after its right operand.  A Mod's result is whole (a Word in a
 ; Quick, a Long in a Float), so 0.5+6 Mod 4 added in that whole type: the
 ; 0.5 was cut and the result 2 under every destination, where 0.5+w Mod 4
-; with w=6 is 2.5 (rule P+ of #1216 types variables by their operands).
+; with w=6 is 2.5 (the operand typing of #1216 types variables by their operands).
 ; Correct (the user's decision of 2026-11-27): the constant form gives the
 ; exact value of the variable form, the whole result raised to the left
 ; operand's Quick or Float; under a Byte, Word or Long destination the

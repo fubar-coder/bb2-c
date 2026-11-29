@@ -1,5 +1,5 @@
 ; expr-constmod-exact (#1223) - a Mod of two constants is the exact Mod, as
-; with variables.  Rule P+ (#1216) made Mod exact when an operand is a
+; with variables.  The operand typing (#1216) made Mod exact when an operand is a
 ; variable (q Mod 2 with q=5.25 is 1.25), but a Mod of two constants took
 ; the whole parts as the original did (5.25 Mod 2 was 1), and #1219 made
 ; only a divisor between 0 and 1 exact.  Correct (the user's decision of

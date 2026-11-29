@@ -1,5 +1,5 @@
 ; expr-top-div-trunc (#1222) - a / at the top and a constant with a point
-; under a wanted Byte or Word as under a wanted Long.  Rule P+ (#1216) cut a
+; under a wanted Byte or Word as under a wanted Long.  The operand typing (#1216) cut a
 ; / at the top towards zero only under a wanted Long and rounded it down
 ; under a Byte or Word (x.w=l/q -4 for -10 and 3, r.l=l/q -3); a constant
 ; with a point was a Float under a Long but a Quick under a Byte or Word

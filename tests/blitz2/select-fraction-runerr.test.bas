@@ -1,4 +1,4 @@
-; select-fraction-runerr - a Select whose value rule P+ computes in 48.16 (#1216;
+; select-fraction-runerr - a Select whose value the typing pass computes in 48.16 (#1216;
 ; decisions "the Select value with a fraction", "only a 48.16 Select is
 ; wide"): the value is kept as 48.16 and each Case is compared with it
 ; exactly, a Float Case in Float; a Quick, a whole and a Float Select

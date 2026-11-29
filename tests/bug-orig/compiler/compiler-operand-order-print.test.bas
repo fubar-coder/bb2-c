@@ -13,7 +13,7 @@
 ; its fraction (4.5, 8.5 and 8.5, 13.5), w/2 beside a Quick is 1.5 in
 ; both orders (2), q+&l-&l is 1.5, the Word sum that overflows wraps the
 ; same way in both orders; the original's values are the declared
-; deviations.  The decided rule is P+ (design.md of
+; deviations.  The decided rule is the operand typing (design.md of
 ; expr-tree-5-operand-typing, decisions 6 and 7).
 !TestCase{prints}
   q.q=1.5 : w.w=3 : v.w=4 : l.l=10

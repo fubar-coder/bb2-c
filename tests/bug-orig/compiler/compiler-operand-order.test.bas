@@ -13,7 +13,7 @@
 ; both orders agrees, `If` and a comparison compute both operands in one
 ; common format, a constant with a point is a Quick beside a Quick; the
 ; values are the declared deviations of the original.  The decided rule
-; is P+ (design.md of expr-tree-5-operand-typing, decisions 6 and 7).
+; is the operand typing (design.md of expr-tree-5-operand-typing, decisions 6 and 7).
 ; The cells are those where the port before the fix of #1216 and the
 ; original gave the same value: the forms the port already computed
 ; right (base+q*4, the Word chains, the second order of a bit operator,
@@ -52,7 +52,7 @@
   ; type-system-rework (#1235; spec compiler/expression-types, "A whole
   ; division rounds towards zero", "Comparisons compare the full value"):
   ; a whole / is whole unless a Quick-class operand is beside it at its own
-  ; operator (C3): l1/3 is 3, w/2*2 is 2 (before, rule P+: -1 for the four
+  ; operator (C3): l1/3 is 3, w/2*2 is 2 (before: -1 for the four
   ; l1/3>3.2 checks and 0 for the two w/2*2 checks)
   rf=(l1/3>3.2)
   !CheckFltNear{rf,0,0.001,"float_dest"}

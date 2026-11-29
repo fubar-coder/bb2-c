@@ -1,5 +1,5 @@
 # quick-arith-long.test.bas: the port's printed values of a Quick in Long
-# arithmetic (#1178; the lines 19 to 22 of the rule P+ are #1216); the
+# arithmetic (#1178; the lines 19 to 22 are #1216); the
 # original 1.95 cuts the Quick at fetch and types the NPrint operands
 # alone, its values are the deviation
 fixed-orig = 1178
