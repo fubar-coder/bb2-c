@@ -1631,3 +1631,66 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   compiler's console output of the new ab3_cli case `typewarn_r` differs
   from the prev build (5bd0ee5e6 has no `longwrap`): its executable is the
   same (`prev-intended/3.5.txt`).
+
+## Findings of the f2l step
+
+- **The place.** Every conversion of a Float to a Byte, Word or Long goes
+  through convtable's floattobyte, floattoword and floattolong
+  (`floattolong2`, eval.c): an assignment, a whole parameter of a
+  procedure or a library command, an array index and
+  every other `convtype`/`convprep` from T_FLOAT to a whole type or an
+  address (the table's column 6 is floattolong too). `floattolong2` now
+  calls compilerlib's `f2l` (`qtof2(f2l)`) instead of mathffp's `SPFix`
+  through `getffpbase` (`fdo2(-30)`); `convprep` asks for `f2l` where it
+  asked for the FFP base. A Byte and a Word keep the low bits of the Long
+  (no code, as before), the overflow checks of runtime error checking
+  (`ftobover`, `ftowover`, `ftolover`) stay before the call. No other place
+  converts a Float to a whole type in compiled code: the fold does not
+  fold a Float conversion (`exprfold_conv`), a constant with a point is
+  made whole at compile time only where `makeint`'s `SPFix` does not
+  overflow (under a Byte or a Quick type so far, Data.b), so in the Long
+  range, where `f2l` gives the same value; `r.l=1e10` is a Float constant
+  converted at run time (case `beyond_the_range_parameter_and_constant`).
+- **Not changed.** The Float `Mod` (`p5fmod`) keeps its `SPFix`/`SPFlt`
+  pair: it is the Float quotient cut towards zero inside a Float
+  computation, not a conversion to a whole destination (beyond the Long
+  range it saturates the quotient; a question of the Float `Mod`, not of
+  this rule). The libraries' own uses of `SPFix` (mathtranslib, vallib,
+  floatquicklib, ...) are library behaviour, not code generation.
+- **No SPFix kept.** design.md "3. Optimizations that keep the value"
+  allows the shorter form only when it gives the rule's value for every
+  operand value; `SPFix` saturates beyond the Long range, so it never
+  does for a Float that is not known at compile time.
+- **Size.** A conversion site is `jsr f2l` (6 bytes) instead of
+  `getffpbase` (nothing when a6 already holds the base, else a JSR) and
+  `jsr -30(a6)` (4 bytes); a program that did not link compilerlib before
+  now links it (D-027; e.g. compiler-pow-negative-base 14540 -> 16236
+  bytes), one that did grows by a few bytes or shrinks.
+- **Tests.** expr-tsr-conv-whole: `beyond_the_range` (`rl.l=f`, f=1e10:
+  1410065408) passes; the new cases `beyond_the_range_word_and_byte`
+  (3e9 and -3e9 to a Long, 2^31, the low word and byte of 3e9) and
+  `beyond_the_range_parameter_and_constant` (a Long parameter, the
+  constant 1e10) pass in the port; the original's saturated values are
+  their declared deviations (measured with blitz2 1.95). The other
+  expr-tsr tests pass. The matrix cells of `^` under a whole destination
+  beyond the Long range (db/dw/dl/pw/pl `pow` cells, 142 checks; the
+  tests corpus_exprmatrix_db_a_base_01__cells,
+  bug_orig_compiler_expr_1189_dl_b_01__cells and
+  bug_orig_compiler_expr_1189_pl_b_01__cells fail newly) now give the
+  wrapped value where their expectations still saturate: they are
+  regenerated with the matrix (tasks 6.1, 6.2).
+- **Speed** (bmath, against the prev build in the same build directory):
+  `c=f1` (bmath.f2l) 224.1 -> 195.1 cycles (the FFP base is no longer
+  got); `c=Abs(a)` (bmath.abs, Abs is a Float function, a6 already holds
+  the FFP base, so the old code was the `SPFix` call alone) 736.1 ->
+  750.6, over its budget 747: for 123456 `f2l`'s long shift by 15 is
+  slower than the ROM's `SPFix`. bmath.ldiv32 1255.1 -> 1256.6 (budget
+  1256; no Float in its loop). The budgets are not changed here (task
+  5.1). bcompilerlib's f2l loops are unchanged (180.6, 136.6).
+- **Changed results.** Every executable with a Float -> whole conversion:
+  46 of the CD's sources in each mode, the corpus t02_float, t11_math,
+  t152_poly, t156_bmpoly, t157_chunky, t162_anim, t72_wedit and
+  t64_serialrx (outputs as before; ted_ab 29-cmp-t02_float and
+  29-cmp-t11_math), the matrix programs, the tests' programs (blitz2 and
+  AB3 mode) and ab3_cli's inc_datetime; the list in
+  `prev-intended/f2l.txt`. No library file changes.
