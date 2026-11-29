@@ -8440,18 +8440,18 @@ static void p5satmark(struct p5node *root, struct exprtyping_result *res)
     res->fmt = ETF_TYPE;
 }
 
-/* the evaluation is built (asked: the type asked for, unk: none): the
-   pass of rule P+; TRUE: its code is the pass's, *type the type it gets
-   (e: the evaluation's node) */
 /* the type warnings of the expression n under the wanted type want (spec
    compiler/warnings, "The type exceptions warn"; change
    type-system-rework, task 3.5): each exception of its rules that gives a
    node another type or conversion than the standard rules
    (exprtyping_classify) is one warning of its name for the expression,
-   also where the value is the same.  The code is still rule P+'s
-   (exprtyping_type) until the rework's code generation (its section 4);
-   the exceptions are the original's behaviour, which P+ keeps in these
-   places.  names[i] is the warning of ETX bit i. */
+   also where the value is the same; the classes are also the code's
+   (tasks 4.1 to 4.8), so the warning stands where the exception changes
+   the code.  names[i] is the warning of ETX bit i.  longwrap ("A Float
+   conversion that wraps warns"): a constant expression of Float class
+   under a wanted Long (a destination or a typed parameter) whose value,
+   cut towards zero, is beyond the Long range: the conversion known at
+   compile time; a Float known only at run time does not warn. */
 static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
@@ -8462,8 +8462,18 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
+    if (want == T_LONG && n->cls == ET_FLOAT && p5folded(n)) {
+        struct p5q v = p5qval(n);
+        int64_t x = v.ok ? v.n / v.d : 0;
+
+        if (!v.ok || x > INT32_MAX || x < INT32_MIN)
+            typewarn(W_LONGWRAP);
+    }
 }
 
+/* the evaluation is built (asked: the type asked for, unk: none): the
+   pass of rule P+; TRUE: its code is the pass's, *type the type it gets
+   (e: the evaluation's node) */
 static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide)
 {
     struct p5node *root = NULL;

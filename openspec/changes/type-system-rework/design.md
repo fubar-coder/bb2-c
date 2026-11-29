@@ -807,11 +807,9 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   warning before a "Bad Data" error); the value stays the one of today:
   the Byte keeps the value cut towards zero, `Data.b -1.5` -1, as the
   scenario "Data.b with a point" gives.
-- **`longwrap` has no place yet.** Today no compile-time conversion of a
-  Float constant to a Long exists: `r.l=1e10` converts at run time
-  (`floattolong`, SPFix, saturating), `Data.l` refuses a Float as bad
-  data. The place comes with task 3.4 (folding) and the conversion of
-  task 4.3.
+- **`longwrap`** is raised by the typing pass for a constant expression of
+  Float class under a wanted Long (findings of task 3.5); `Data.l`
+  refuses a Float as bad data.
 - **Task 3.6: RETURN_WARN accepted, the warnings not disabled.** The
   runners of corpus, CD, matrix and site examples compile in the editor
   path (tedstub): it took any message during the compile for the error;
@@ -1572,3 +1570,64 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   `has_long` forces Mod's 48.16 and the P+ forms of `frac_side`,
   `frac_operand` and `typed()`'s wanted type remain for Mod, the bit
   operators' operands and the comparisons' routing: tasks 3.1/3.2 stay open.
+
+## Findings of task 3.5 (the warnings)
+
+- **The sites, checked against the classes.** `p5typewarn` (eval.c) is
+  called by `p5end` for every expression the pass types, under its wanted
+  type (a destination, a typed parameter of a procedure or a library
+  command, a `Function Return`, an array element, a `For` limit; none for
+  `Print`, a condition and a `Case`), and raises one warning per name and
+  expression for each exception `exprtyping_classify` marks. Since tasks
+  4.1 to 4.8 the code takes the same classes, so the warning stands where
+  the exception changes the code. Checked on the emulator (blitz2-ab3, AB3
+  mode), the warnings against the values where the value tells the
+  exception apart: with a warning (and the exception's value) `x.q=w/9`, `y.q=4/2`, `pq{1/16}`, `Function Return w/9`
+  of a `Function.q`, `QAbs(w/9)`, `Frac(w/9)`, `Len(a$)/3`, a NewType field
+  and a field through a pointer divided by 3 under a Quick, `aw(1)/3` of a
+  Word array, `Peek.w(&w)/9`, `ar(1)=w/9` of a Quick array, `For i.q=1 To
+  w/9`, `x=w/9+3`, `x=(w/9)*2`, `z.q=-(w/9)` (divfrac); `NPrint q+w/2`,
+  `x=q+w/2`, `If w/2>q`, `While q<w/9` (divquick); `f1.f=q/100`,
+  `pf{q/100}`, `Function Return q/100` of a `Function.f` (floattop);
+  `a.q=1 LSR 7`, `(1 LSR 7)+(1 LSR 6)`, `qa+3 LSR 3` (shiftfrac); `b.q=1
+  LSL 16`, `pq{1 LSL 16}` (shiftwrap). Without a warning and with the
+  standard value: `ar(w/9)=1` (an index), `Abs(w/9)`, `Int(w/9)`,
+  `Sgn(w/9-22)`, `Select w/9` (Case 22 matches), a `Case w/9` (no wanted
+  type, no Quick beside it), `r.l=w/9`, `NPrint w+v`, `NPrint w/9`,
+  `x.q=q/2`, `s.l=1 LSR 7`. No site had drifted; none was changed.
+- **`longwrap`** (added): in `p5typewarn`, for a root under a wanted Long
+  (a destination or a typed Long parameter) that is a constant expression
+  (`p5folded`) of Float class whose value cut towards zero is beyond the
+  Long range: `r.l=1e10`, `r=-3e9`, `r=1e5*1e5`, `r=-(1e10)`,
+  `r=1.5*3e9`, `pl{1e10}`. None for `s.l=f` (a Float variable), `r=q*1e10`
+  (not a constant), `u.l=2e9` (in the range), `ww.w=1e10` (a Word: the
+  spec names the Long only) and `x.q=1e10` (a Quick saturates). The value
+  is the conversion's: today `r.l=1e10` still gives 2147483647 (SPFix at
+  run time) until the f2l step gives the wrapped value; the warning does
+  not depend on that code.
+- **Limits.** An expression the pass does not type (`p5fail`: deeper than
+  `P5DEPTH`, a leaf of a type it does not know, a string in it) has the
+  build's code and no class, so it gives no warning; a literal with a
+  point beyond the pass's range (`p5ffpq`: more than about 2^60, e.g.
+  `r.l=1e19`) makes the expression one of these, so it gives no
+  `longwrap`. A literal with a point whose whole part is 8388608 or more
+  (`r.l=2147483647.0`, `r.l=-2147483648.0`) is "Numeric Over Flow" at
+  compile time (`fetchnum`, blitz2.s:10734), on the base too.
+- **Tests.** Console (tests/ab3/model, cell ab3): warn-divfrac,
+  warn-divquick (the scenario "A typed parameter and no destination" and
+  a comparison), warn-floattop, warn-shift (shiftfrac, shiftwrap),
+  warn-longwrap, warn-none (rc 0, no entry), warn-divfrac-many (10 places,
+  all on the console, rc 5). Editor (tests/blitz2, cells port and
+  orig195, `extension = 1235`): warn-types (one place of each of the
+  seven warnings, the original none), warn-divfrac-limit (8 places and
+  `- divfrac 2 more`), warn-types-none (no warning in either cell; not an
+  extension test, as the original gives none either). ab3_cli:
+  `typewarn_r` and `typewarn_off` (`-r -w none`, `SAME`: the executable
+  unchanged with the warnings disabled), `typewarn_werr` (`-werr
+  divfrac`: rc 10, no executable) and `typewarn_err` (deliberately broken
+  input: a refused expression with a whole division under a Quick gives
+  the error and no warning, the line before it its warning).
+- **Changed results.** No executable, library or corpus output. The
+  compiler's console output of the new ab3_cli case `typewarn_r` differs
+  from the prev build (5bd0ee5e6 has no `longwrap`): its executable is the
+  same (`prev-intended/3.5.txt`).

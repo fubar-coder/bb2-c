@@ -1,0 +1,11 @@
+# warn-types-none.test.bas: no requester of a type warning in the editor
+# where the standard rules apply; the original gives none either, so this
+# is no test of the extension (#1235) but the same in every cell.
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.warnings" = "count == 0"

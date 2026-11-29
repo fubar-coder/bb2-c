@@ -132,9 +132,9 @@ void warn(UWORD w, const char *msg, const char *detail);
    (linenumat), with its text ("Whole division keeps its fraction", ...).
    The place to call it: where the compiler gives a value another type or
    conversion than the standard rules - the typing pass at a node an
-   exception types (divfrac, divquick, floattop, shiftfrac, shiftwrap:
-   tasks 3.1/3.2), a Float constant whose conversion to a Long wraps
-   (longwrap: task 3.4), a Data.b value with a fraction (datafrac,
+   exception types (divfrac, divquick, floattop, shiftfrac, shiftwrap)
+   and a Float constant whose conversion to a Long wraps (longwrap; both
+   eval.c p5typewarn), a Data.b value with a fraction (datafrac,
    dodata).  Call it once per place, also in the later passes of a compile
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an

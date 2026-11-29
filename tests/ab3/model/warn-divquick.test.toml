@@ -1,0 +1,13 @@
+# The warnings of the spec's scenario "A typed parameter and no
+# destination" on the console: divfrac at the typed parameter, divquick at
+# the sum without a destination (20.875+100.5) and at the comparison
+# (100.5 > 100.375: true only with the fraction).
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings.1" = "== \"12 divfrac Whole division keeps its fraction\""
+"compile.warnings.2" = "== \"13 divquick Whole division beside a Quick keeps its fraction\""
+"compile.warnings.3" = "== \"15 divquick Whole division beside a Quick keeps its fraction\""
+"compile.warnings" = "count == 3"
+"compile.rc" = "== 5"
+output = "== \"121.375\n\""

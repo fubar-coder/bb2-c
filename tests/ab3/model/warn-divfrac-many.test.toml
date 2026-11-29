@@ -1,0 +1,17 @@
+# The console gives every one of the 10 places of divfrac, in the order of
+# the source, and the return code 5.
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings.1" = "== \"8 divfrac Whole division keeps its fraction\""
+"compile.warnings.2" = "== \"9 divfrac Whole division keeps its fraction\""
+"compile.warnings.3" = "== \"10 divfrac Whole division keeps its fraction\""
+"compile.warnings.4" = "== \"11 divfrac Whole division keeps its fraction\""
+"compile.warnings.5" = "== \"12 divfrac Whole division keeps its fraction\""
+"compile.warnings.6" = "== \"13 divfrac Whole division keeps its fraction\""
+"compile.warnings.7" = "== \"14 divfrac Whole division keeps its fraction\""
+"compile.warnings.8" = "== \"15 divfrac Whole division keeps its fraction\""
+"compile.warnings.9" = "== \"16 divfrac Whole division keeps its fraction\""
+"compile.warnings.10" = "== \"17 divfrac Whole division keeps its fraction\""
+"compile.warnings" = "count == 10"
+"compile.rc" = "== 5"

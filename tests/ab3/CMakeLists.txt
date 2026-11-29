@@ -385,6 +385,17 @@ ab3_cli_case(wclash_err wclash_err.ab3)
 ab3_cli_case(datafrac_r datafrac.ab3 ARGS -r)
 ab3_cli_case(datafrac_off datafrac.ab3 ARGS -r -w -datafrac SAME datafrac_r)
 ab3_cli_case(datafrac_werr datafrac.ab3 ARGS -werr datafrac)
+# the type warnings of the exceptions and longwrap (task 3.5; their lines
+# and names are tests of the model, tests/ab3/model/warn-*): the
+# executable of a release compile with every warning disabled is the same
+# (typewarn_off), one as an error (-werr divfrac) rc 10 and no executable;
+# deliberately broken input (typewarn_err): a refused expression with a
+# whole division under a Quick destination gives the error and no warning,
+# the line before it its warning
+ab3_cli_case(typewarn_r typewarn.ab3 ARGS -r)
+ab3_cli_case(typewarn_off typewarn.ab3 ARGS -r -w none SAME typewarn_r)
+ab3_cli_case(typewarn_werr typewarn.ab3 ARGS -werr divfrac)
+ab3_cli_case(typewarn_err typewarn_err.ab3)
 # the directives of AB3 mode (change ab3-mode-g2, spec ab3-compat/directives)
 ab3_cli_case(opt_fpu opt_fpu.ab3 REF REF_EXPECT opt_fpu.ref.expect)
 ab3_cli_case(syntax2_none syntax2_none.ab3 ARGS -r REF)

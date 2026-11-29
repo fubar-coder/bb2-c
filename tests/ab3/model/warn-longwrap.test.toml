@@ -1,0 +1,12 @@
+# The warning longwrap on the console: the four places of a constant
+# beyond the Long range, none for the Float variables and for 2e9, and the
+# return code 5.
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings.1" = "== \"15 longwrap Float beyond the Long range wraps\""
+"compile.warnings.2" = "== \"16 longwrap Float beyond the Long range wraps\""
+"compile.warnings.3" = "== \"17 longwrap Float beyond the Long range wraps\""
+"compile.warnings.4" = "== \"18 longwrap Float beyond the Long range wraps\""
+"compile.warnings" = "count == 4"
+"compile.rc" = "== 5"

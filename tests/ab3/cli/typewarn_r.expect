@@ -1,0 +1,15 @@
+[compile]
+typewarn.ab3:5: warning: Whole division keeps its fraction [divfrac]
+typewarn.ab3:6: warning: Whole division beside a Quick keeps its fraction [divquick]
+typewarn.ab3:7: warning: Quick operation computed in Float [floattop]
+typewarn.ab3:8: warning: Whole shift computed with fraction bits [shiftfrac]
+typewarn.ab3:9: warning: Left shift wraps instead of saturating [shiftwrap]
+typewarn.ab3:10: warning: Float beyond the Long range wraps [longwrap]
+rc=5
+[run]
+120.875
+22.2222
+.20875
+.0078
+0
+rc=0

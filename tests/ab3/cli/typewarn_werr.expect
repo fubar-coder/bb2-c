@@ -1,0 +1,5 @@
+[compile]
+typewarn.ab3:5: Whole division keeps its fraction
+rc=10
+[run]
+no executable
