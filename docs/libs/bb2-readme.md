@@ -292,8 +292,9 @@ whatever library set they load. It holds the routines of generated code
 that no library set has: `mixmult` (`$D600`, floor(l*q)), `qqmult`
 (`$D601`, floor(q*p)) and `lqdiv` (`$D602`, trunc(l/q), with its error
 check), the arithmetic of a Quick under a Long type so far
-(`docs/blitz2/expression-types.md`), and the 48.16 routines of rule P+
-(OpenSpec change `expr-tree-5-operand-typing`, design decision 9): `q48add`,
+(`docs/blitz2/expression-types.md`), and the 48.16 routines of the
+operations of the Quick class (OpenSpec changes `expr-tree-5-operand-typing`,
+design decision 9, and `type-system-rework`): `q48add`,
 `q48sub`, `q48mul` (`$D603`-`$D605`), the division `q48div` with a divisor 0
 giving the largest value of a Long, a Quick, a Word or a Byte (`q48div`,
 `q48divq`, `q48divw`, `q48divb`, `$D606`-`$D609`, with their error check),
