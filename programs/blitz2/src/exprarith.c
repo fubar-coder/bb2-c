@@ -352,11 +352,6 @@ int32_t exprarith_q48_floor(int64_t v, unsigned t, unsigned *flags)
     return keep(floor16(v), t, flags);
 }
 
-int32_t exprarith_q48_trunc(int64_t v, unsigned t, unsigned *flags)
-{
-    return keep(v / 65536, t, flags);
-}
-
 int32_t exprarith_q16_floor(int32_t v, unsigned t, unsigned *flags)
 {
     return keep(floor16(v), t, flags);
@@ -367,14 +362,6 @@ int32_t exprarith_whole_q16(int32_t v, unsigned *flags)
     if (v < -32768 || v > 32767)
         *flags |= EXA_OVF;
     return (int32_t)((uint32_t)v << 16);
-}
-
-int32_t exprarith_q48_fit(int64_t v, int *quick, unsigned *flags)
-{
-    *quick = floor16(v) >= -32768 && floor16(v) <= 32767;
-    if (*quick)
-        return (int32_t)v;
-    return keep(floor16(v), ET_LONG, flags);
 }
 
 /* ------------------------------------------- the conversions (task 4.3) */
