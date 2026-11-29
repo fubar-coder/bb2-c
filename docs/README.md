@@ -17,7 +17,7 @@ For working with the repository:
 | [testing-old-form.md](testing-old-form.md) | the bug-orig tests that are not yet BASIC-model tests (`.expect`/`.orig`, `.drv`), by category, with what would let them move |
 | [structure.md](structure.md) | the directory structure of the repository in full |
 | [blitz2/extensions.md](blitz2/extensions.md) | what `blitz2` accepts beyond Blitz Basic 2 |
-| [blitz2/expression-types.md](blitz2/expression-types.md) | the type of an expression in `blitz2`: the type so far, promotion, the cut of a Quick to Long |
+| [blitz2/expression-types.md](blitz2/expression-types.md) | the type of an expression in `blitz2`: the original's type so far, the operand-only rules of the port, the exceptions of the destination, the conversions, the warnings |
 | [blitz2/expression-type-tables.md](blitz2/expression-type-tables.md) | the type rules of an expression as tables, generated from the compiler (`tools/exprtables`) |
 | [external-bugs/](external-bugs/README.md) | bugs found in third-party tools (Doxygen, ...), with reproductions and what they mean here |
 | [libs/variants.md](libs/variants.md) | variants of the libraries, userlibs of a variant, the reference build of the RWE sources |

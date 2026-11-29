@@ -1,19 +1,18 @@
 # The type of an expression in blitz2
 
-`blitz2` (like the original compiler, `blitz2.s`) gives an expression one
-type while it compiles it from left to right. The rule is not described in
-the manual, and it has consequences when a Quick (a number with a fraction
-in 16.16 format) meets a Long. This page describes what the original
-compiler does, measured with blitz2 1.95 and the CD's libraries with
-runtime error checking off (AmiBlitz3 v3.14.0 has the same code), and
-where the port differs: comparisons (#1177), the arithmetic of a
-Quick under a Long (#1178), the later array index (#1179), a constant
-with a fraction under a Byte (#1188), the power with a negative base
-(#1189), the bit operators under a Quick type so far (#1209), and the
-order of the operands: the port types every operation by its own
-operands and the wanted type ([The operand
-typing](#the-operand-typing-rule-p-1216), #1216, with the left operand
-of a comparison, #1183), original bugs fixed in the port.
+The original compiler (`blitz2.s`) gives an expression one type while it
+compiles it from left to right. The rule is not described in the manual,
+and it has consequences when a Quick (a number with a fraction in 16.16
+format) meets a Long. The first two sections describe what the original
+does, measured with blitz2 1.95 and the CD's libraries with runtime error
+checking off (AmiBlitz3 v3.14.0 has the same code). The rest describes
+`blitz2` and `blitz2-ab3`: they type every operation by its operator and
+its operands only, the destination converts the finished value, and a
+closed list of named exceptions lets the destination reach into the
+expression (spec `compiler/expression-types` and `compiler/warnings` of the
+OpenSpec change `type-system-rework`, issue #1235). Where the original
+differs, the section says so; the deviations with their tests are in
+[deviations.md](deviations.md).
 
 Every rule as a table (each operator with each pair of operand types under
 each wanted type, and the constants): [Expression type
@@ -23,11 +22,11 @@ type rules.
 ## The types and the "type so far"
 
 A value has one of the types Byte, Word, Long, Quick, Float, in this order
-(the compiler numbers them 1 to 5). While an expression is compiled, the
-compiler keeps one **type so far**. Every variable or function value that
-is fetched is converted up to the type so far if that is higher; if the
-value's own type is higher, the type so far becomes that type (promotion).
-The result of the expression has the type so far at the end.
+(the compiler numbers them 1 to 5). While the original compiles an
+expression, it keeps one **type so far**. Every variable or function value
+that is fetched is converted up to the type so far if that is higher; if
+the value's own type is higher, the type so far becomes that type
+(promotion). The result of the expression has the type so far at the end.
 
 The type so far starts as the type the expression is wanted in:
 
@@ -38,7 +37,7 @@ The type so far starts as the type the expression is wanted in:
 | an index of an array, the first and every later one | Long, always (a later index in the original: Long with runtime error checking on, Word with it off, #1179) |
 | `If`, `While`, `Until`, `Print` | none: the first value sets it |
 
-## The exception: a Quick is cut to Long (the original)
+### The exception: a Quick is cut to Long (the original)
 
 In the original, if the type so far is Long and the value is a Quick, the
 Quick is converted to Long at once and its fraction is cut off
@@ -51,271 +50,295 @@ The cut is towards minus infinity (`-1.5` becomes `-2`). It applies to a
 Quick variable and to the value of a Quick function. Floats and constants
 with a fraction are not cut: in a Long context they make the type so far
 Float. The operation is then done with the whole number, so `r.l=q*2`
-gives 2 for `q=1.5`, and the result depends on the order of the operands.
+gives 2 for `q=1.5`, and the result depends on the order of the operands:
+`NPrint 1+1+1+q` is 4 and `NPrint q+1+1+1` 4.5 in the original.
 
-## The port: a Quick keeps its fraction (#1178)
+The type so far is also what the original's operators take their handler
+from: Byte+Byte gives a Word (`doplusb`), Word+Word and Word*Word a Long
+(`doplusw`, `dotimesw`), a shift of a Byte, Word or Long a Long (`shpoke`),
+a comparison a Word (`cpoke`). The flow of the type so far is still
+computed at build time in the port, for the errors and the strings
+(`programs/blitz2/src/exprtype.c`).
 
-In the port (original bug #1178, fixed; spec `compiler/expression-types`)
-the Quick is not cut when it is fetched: the type so far stays Long, the
-Quick stays a 16.16 value in its register (`varcont`, the flag `rawq` in
-`programs/blitz2/src/eval.c`), and the operator that takes it computes
-with the fraction and gives a whole number, rounded at the operator:
+## The destination does not change the computation
 
-| Operation under a Long type so far | Result |
+In the port every operation is typed from its operator and its operands
+only (a variable's or function value's type, a constant by its value). The
+destination of an assignment, a parameter type or an index only converts the
+finished value of the expression ([Converting the
+value](#converting-the-value-to-its-destination)). So `z.l=(7/2)*2` is 6,
+`r.w=7/2` is 3 and `NPrint 7/2*2` prints 6; with a default-typed `i=300`
+`r.l=i*300` and `NPrint i*300` both give 90000. The same operation has the
+same type in every place of an expression, and both orders of the operands
+of an operation give the same value, unless a Long or 48.16 intermediate
+wraps ([The order of the operands](#the-order-of-the-operands)).
+
+The destination reaches into the expression only through a closed list of
+named exceptions; a further one needs a decision of its own. A Quick or
+Float parameter takes them like a destination of its type
+(`Statement pq{x.q}`: `pq{1/16}` passes 0.0625):
+
+* the shift exception under a Quick destination, with the left-shift wrap
+  ([Shifts](#shifts));
+* the whole-division exception under a Quick or Float destination
+  ([Division of whole numbers](#division-of-whole-numbers));
+* the top operation under a Float destination ([The top operation under a
+  Float destination](#the-top-operation-under-a-float-destination)).
+
+Every place where one of them gives another type or conversion than the
+standard rules gives its warning ([The type warnings](#the-type-warnings)).
+`q+w/2` is no destination exception: it keeps its fraction by its operands,
+under every destination ([A whole division beside a Quick](#a-whole-division-beside-a-quick)).
+
+## Whole numbers
+
+An operation on two whole operands is computed one step wider than the
+wider of them: Byte to Word, Word to Long, Long stays Long. The unary minus
+and `NOT` of a whole operand are one step wider than the operand, and `NOT`
+of a Quick is a Long. So `+`, `-` and `*` give the exact value up to a Word
+operand, and the exact value modulo 2^32 for a Long:
+
+| Expression | Value |
 |---|---|
-| `+`, `-` (`l+q`, `l-q`, `q-l`, `q+p`) | rounded down: `r.l=l-q` with `l=10`, `q=1.5` is 8 |
-| `*` (`l*q`, `q*p`) | rounded down, the product modulo 2^32 beyond 32 bits as the Long product: `r.l=q*2` is 3 |
-| `/` (`l/q`, `q/l`, `q/h`) | towards zero, as BB2's Long, Word and Quick divisions: `r.l=l/n` with `n=-1.5` is -6, `r.l=g/h` with -3.0 and 2.0 is -1 |
-| unary minus | the Quick negated with its fraction, rounded down where it is converted: `r.l=-q` is -2, `r.l=-q*2` is -3 |
-| `^`, an operand that makes the type Float | the Quick with its fraction converted to Float, the Float result to the whole number towards zero (`SPFix`): `r.l=q+f` with `f=0.5` is 2 |
-| shifts, `AND`, `OR`, `EOR`, `Not`, the bit operators | the Quick rounded down first, as in the original |
-| `MOD` | the Quick rounded down first with a whole-number divisor, with its fraction when the divisor is a Float |
-| the end of the expression (an assignment, a parameter) | rounded down, as in the original |
+| `NPrint b+c` with `b.b=100`, `c.b=100` | 200 |
+| `NPrint w+v` with `w.w=20000`, `v.w=20000` | 40000 |
+| `x.b=b+c`, `y.w=w+v` (the same values) | -56, -25536: a narrow destination wraps the exact value |
+| `r.l=l*l` with `l.l=100000` | 1410065408 |
+| `NPrint -q`, `x.q=-q` with `q=-32768` | 32768, $7FFFFFFF |
+| `NPrint (Not b) LSR 1` with `b.b=0` | 32767 |
+| `NPrint (Not w) LSR 1` with `w.w=0` | 2147483647 |
+| `x.w=(Not w) LSR 1` | -1 |
 
-A Long operand that makes the type Long itself after a Quick (a constant
-beyond the Quick range, `&var`, `?label`) is a Long operation on the
-Quick rounded down for `+`, `-` and the other operators, as in the
-original, and takes the fraction for `*` and `/`: `NPrint q*100000` gives
-150000 (the original 100000), `NPrint q+&l-&l` gives 1; `Int(q)` gives the
-original's result. For a Quick without a fraction every result is the
-original's (as long as no Long overflows). Since the operand typing
-(#1216, below) a chain of such operations is computed exactly and rounded
-once, where its value is taken (`r.l=(q+p)*l` is 42 for `q=1.5`, `p=2.75`,
-`l=10`), and the order of the operands does not matter: `NPrint 1+1+1+q`
-gives 4.5, `NPrint w+v+q` and `NPrint q+w+v` 8.5.
+The compiler writes narrower code or another order of operations only where
+the result is the rule's value for every operand value: `x.b=b1+b2+b3` with
+100 each is 44 in Byte code, `NPrint b1+b2+b3` prints 300.
 
-The products and the division `l/q` need more than 32 bits (`l*q`: bits
-16..47 of the 64 bit product; `l/q`: `l` shifted by 16 bits divided by the
-Quick): they are three routines of the port's internal library
-`compilerlib` (library 64030, `libs/compilerlib`), which `blitz2` brings
-itself and links in both modes whatever library set it loads; a program
-without such an operation gets nothing of it. `q/l` and `q/h` use the
-library set's `longdiv`.
+**Constants.** A constant written without a point is a Byte from -128 to
+127, a Word from -32768 to 32767, else a Long; `DEFTYPE` does not change it
+(`DEFTYPE .f` : `x.l=7/2` is 3), and a `$` or `%` constant is whole. A minus
+before a constant is the unary minus, one step wider: `-8` is a Word, and
+`NPrint -8 LSR 1` prints 32764 (the original: 2147483644).
 
-The type so far is Long when
+## Quick: every operation in 48.16
 
-* the destination or the parameter is a Long (table above),
-* an operand to the left is a Long (a Long variable, `Peek.l`, `&var`,
-  `?label`, a constant above 32767),
-* an operation before made it Long: Word+Word and Word*Word give a Long
-  (`doplusw`, `dotimesw`), and so does a shift of a Byte, Word or Long
-  (`shpoke`); Byte+Byte gives a Word (`eval.c:1196-1210`,
-  `eval.c:1282-1288`, `eval.c:1431-1447`),
-* a whole-number constant that does not fit a Quick stands in a Quick
-  expression (it becomes a Long, `consttype2`, `libcall.c:420-470`).
+An operation with a Quick operand and a whole or Quick operand converts both
+to 48.16 (a whole part of 48 bits and 16 bits of fraction, in a register
+pair: D0 the low 32 bits, D1 the high ones) and computes the exact result
+there; a product or quotient is cut down to 1/65536. A 48.16 value wraps
+beyond 48 integer bits. The routines are the port's internal library
+`compilerlib` (library 64030, `libs/compilerlib`, `q48add` to `q48mulf`),
+which `blitz2` brings itself and links in both modes whatever library set it
+loads; a program without such an operation gets nothing of it. Where
+a faster code gives the same value for every operand value (one `+` or `-`
+with an overflow test, a whole-valued operand), it is used; a faster code
+that would give a less exact value is not.
 
-## The operand typing (rule P+, #1216)
+| Expression | Value |
+|---|---|
+| `NPrint q+20000` with `q=20000` | 40000 |
+| `x.q=q*p*r`, `y.q=r*q*p` with `q=300`, `p=300`, `r=0.25` | 22500, 22500 |
+| `r.l=q*p` with `q=-0.5`, `p=1/65536` | -1 (the product cut down to 1/65536) |
+| `adr.l=base+q*4`, `adr2.l=q*4+base` with `base.l=2097152`, `q=1.5` | 2097158, 2097158 |
 
-In the original an expression has one type so far from left to right
-(above), so the type of an operation depends on the place of its
-operands in the expression and on the operand before it: `NPrint
-1+1+1+q` is 4 and `NPrint q+1+1+1` 4.5, `w/2` beside a Quick is the
-whole-number division before it and the fractional one after it.
+A 48.16 operation takes a register pair, the right operand of an operation
+on it the register after them; one that would need a register beyond d7 is
+"Expression too Complex" (#1185). It is found when the whole expression has
+been read, so an error read later in the same expression (a Type Mismatch)
+is reported first.
 
-In the port (original bug #1216, fixed with #1183; spec
-`compiler/expression-types`, rule P+ of the OpenSpec change
-`expr-tree-5-operand-typing`) a typing pass over the finished tree of the
-expression (`programs/blitz2/src/exprtyping.c`) types every operation by
-its operator, the types of its two operands and the *wanted type* (the
-destination's or parameter's type, Long for an index, none for `If`,
-`While`, `Until`, `Print`, `Select` and the operands of a comparison),
-and the code is written from those decisions (the errors are still
-found while the expression is read, as in the original):
+Where a 48.16 value is wanted as a Quick it is rounded down and saturates
+([Converting the value](#converting-the-value-to-its-destination)); where
+no type is wanted it is a Quick, a Long or a Float
+([Without a destination](#without-a-destination)).
 
-* whole numbers are computed in their own types (Byte+Byte a Word as the
-  original's handler gives it), a whole-number operation in a comparison
-  at least as a Long;
-* a Quick with a Quick or a whole number up to a Word is a 16.16
-  operation with the original's routines; a Quick with a Long, and every
-  operation with a Quick under a wanted Long, is a 48.16 operation: a
-  whole part of 48 bits and 16 bits of fraction in a register pair,
-  computed exactly by the routines of the port's `compilerlib`
-  (`q48add` to `q48trunc`); a Float operand makes the operation Float;
-* the value is rounded once, where it is taken: a wanted whole number the
-  exact value rounded down (a `/` at the top under a wanted Byte, Word or
-  Long towards zero, #1222: `x.w=l/q`, `x.w=w/q` and `x.w=n/q` are -3 for
-  -10 and 3, as `r.l=l/q`; a deeper `/` under a wanted Byte or Word is
-  rounded down with the rest, a limit: `x.w=n/q+z` is -4 with `z=0`,
-  `r.l=n/q+z` -3), a wanted Quick its 16.16 value, no wanted type a Quick where it
-  fits, else rounded down to a whole number (decided at run time for a
-  48.16 value); a 48.16 product or quotient is cut to 1/65536 in the
-  direction of that rounding, down under a wanted whole number, towards
-  zero elsewhere (#1221: `r.l=q*p+l` is 4 for `q=-0.5`, `p=1/65536`,
-  `l=5`); a 16.16 operation (no Long in it, under a wanted Byte or Word)
-  keeps the original's routines, which cut towards zero (`x.w=q*p` is 0
-  there); a 16.16 `/` at the top by a divisor with a fraction is the Long
-  division of the two 16.16 values (the same value towards zero, faster
-  than the Quick division; where the 16.16 quotient would overflow, beyond
-  +-32768, its low bits are those of the exact quotient, as on the 48.16
-  path, not those of the original's wrapped Quick);
-* `Mod` with an operand that has a fraction (a Quick, a Float, a constant
-  with a point) is exact with the whole numbers' sign rule (`NPrint q Mod
-  2` is 1.5 for `q=7.5`, `f Mod g` 1.5 for 7.5 and 2); a `Mod` of two
-  constants is the same exact value (#1223: `5.25 Mod 2` is 1.25,
-  `x.w=5.25 Mod 2` 1 as with variables; under a whole destination it is a
-  Quick rounded down as the variable form, an exception to the Float of a
-  constant with a point: `x.l=-5.25 Mod -2` -4), also in a larger
-  constant expression of `+`, `-` and `*` over whole constants and such
-  `Mod`s (#1224: `x.l=-1-5.25 Mod 2` is -3 as `x.l=-1-q Mod 2`,
-  `x.l=(7 Mod 3)-(5.25 Mod 2)` -1; a further constant with a point makes
-  both forms a Float, `x.l=-0.5-5.25 Mod 2` -1); whole operands keep the whole-number `Mod`;
-* a constant with a point is fractional as an operand, never a whole
-  number: a Float under a wanted Byte, Word or Long (#1222: `x.w=-1.5+z`
-  is -1, as `r.l=-1.5+z`), else a Quick where a Quick is in its
-  expression or wanted, else a Float; `AND`, `OR`, `EOR` and `NOT` take its whole part, and the whole
-  part of a Quick or 48.16 value (#1209); a constant with a point as a
-  shift count is refused;
-* a comparison gives a Word, compares its operands exactly in their own
-  formats, and makes no Float of the expression around it;
-* `^` takes both operands as Floats of their own values;
-* a constant subtree is folded by the same rule (`1.5 AND 3` is 1); a
-  whole `Mod` in it has the value the code computes, the divisor added
-  to a negative remainder, and a constant of that value takes the type
-  of its magnitude (#1228: `-1 Mod 40000` is 39999, a Long, so
-  `NPrint w+(-1 Mod 40000)` is 69999 for `w=30000` and
-  `NPrint q+(-1 Mod 40000)` 39999 for `q=0.5`, as in the original); a
-  whole-number result on the right of a fraction is taken up to the
-  left operand's Quick or Float (#1227: `0.5+6 Mod 4` is 2.5 under a
-  Quick, a Float and Print, as `0.5+w Mod 4` with `w=6`; `-1.5*6.0 Mod
-  4` -3; under a whole destination the Float of a constant with a point,
-  towards zero: `x.l=0.5*6 Mod 4` 1, `x.l=0.5-6 Mod 4` -1). The original
-  computed the operation in the right operand's whole type (a `Mod`'s
-  Word in a Quick, its Long in a Float), which cut the fraction on the
-  left (`0.5+6 Mod 4` 2 everywhere, `0.5*6 Mod 4` 0, `-1.5*6.0 Mod 4` -4
-  under a Quick); a Long under a Quick is taken up
-  only where the right operand and the result are in the Quick range
-  (`0.5+(40000-39999)` 1.5), a `/` or `Mod` by 0 stays as before.
+## Float: every operation in Float
 
-So both orders of an operation give the same value: `l+q+p` and `q+p+l`
-are 14 for `l=10`, `q=1.5`, `p=2.75` (the original 13), `NPrint
-1+1+1+q` 4.5, `w/2+q` and `q+w/2` both use 1.5. The tables of every
-operation: [Expression type tables](expression-type-tables.md).
+An operation with a Float operand converts the other operand to Float (a
+Quick or 48.16 value with its fraction) and computes in Float. `^` always
+computes in Float: it takes both operands as Floats of their own values.
+`r.l=q+f` with `q=1.5`, `f.f=0.5` is 2. A quotient below the top before a
+Float is the 48.16 quotient: `x.f=q/100+f` with `q=20.875`, `f.f=0` is
+0.2087402.
 
-Limits and consequences:
+### The top operation under a Float destination
 
-* A tree deeper than 64 levels is typed by the type so far as before (the
-  pass recurses).
-* A `Select` value that is 48.16 is kept as 48.16 (8 bytes on the stack)
-  and each `Case` is compared with it exactly (a Float `Case` in Float).
-  With a Quick, whole or Float `Select` each `Case` is evaluated as
-  itself and compared with the Select's value in the wider of the two
-  types (#1238: `Select w` with `w=3` no longer matches `Case 3.5`); a
-  constant `Case` the Select's type holds exactly is compiled as before.
-  The other consumers of a
-  value without a type of its own (the arguments of the intrinsics such
-  as `Int`) take a 48.16 value as an assignment to a Quick takes it.
-* A 48.16 operation takes a register pair, the right operand of an
-  operation on it the register after them; one that would need a
-  register beyond d7 is "Expression too Complex" (#1185). It is found when
-  the whole expression has been read, so an error read later in the same
-  expression (a Type Mismatch) is reported first.
-* `rq.q=l^n` with `l=100000`, `n.q=2` converts the Float power (1e10)
-  to the Quick ($FFFFFFFF, the conversion of a Float beyond the Quick
-  range); the original converted the base to a Quick first ($E5400000).
-* The compiled code of an expression with a Quick in a chain or beside a
-  Long, a `Mod` with a fraction or a constant with a point beside an
-  operator changes; a 48.16 operation costs a library call (`q48add` 54
-  cycles, `q48mul` 372 to 1316, `q48div` 1045 to 3183 on the A500).
+Under a Float destination, the arithmetic operation (`+ - * /`, `Mod`, `^`)
+that is the whole expression is computed in Float when one of its operands
+is a Quick; its operands are converted to Float first, and a constant with
+a point there is read directly as the Float of its written value, not first
+as a Quick (warning `floattop`). So `x.f=q/100` with `q=20.875` is
+0.20875, `y.f=q2*0.002` with `q2=92` is 0.184 and `z.f=q3/q4` with
+`q3=17.5`, `q4=113.5` is 0.1541850, as in the original. It does not apply
+to a comparison or a unary minus at the top: `x.f=(q=0.1)` with `q=0.1` is
+-1, and `y.f=-(q2/100)` with `q2=20.875` is -0.2087402 (the original:
+-0.20875).
 
-## A constant with a fraction under a Byte type so far (#1188)
+## Constants with a point
 
-A decimal constant is sized by the type so far when it is read
-(`consttype2`, `programs/blitz2/src/libcall.c`). Under a Word, Long or
-Float type so far a constant with a fraction stays a Float (under a Quick
-a Quick), so the operation is computed with the fraction. In the original
-the Byte path cut it to a whole number at once (`makeint`,
-`blitz2.s:10938`), before the operation: `rb.b=(1.5+1.5)` gave 2,
-`rb=(0.5*4)` 0, `rb=(1.5*vb)` 2 for `vb=2`, where a Word destination gives
-3, 2 and 3. The same in every Byte context: a Byte parameter of a
-statement or function, a Byte field, a Byte array element.
+A constant with a point or an exponent is never whole. It is
 
-In the port (original bug #1188, fixed; spec `compiler/expression-types`)
-a constant with a non-zero fraction under a Byte type so far is a Float
-constant, as under a Word: the operation is computed in Float and the
-result converted to the Byte at the end (towards zero, as every Float):
+* a Quick when its written value is exact in 16.16 (judged on its digits,
+  not on its FFP value: 13333.2 is not exact) or when a Quick is the other
+  operand of the same operator, also with a unary minus before the
+  constant;
+* else the Float of the written value.
 
-| Expression (`vb.b=2`) | Original | Port | Under a Word |
+Read as a Quick, it is the FFP value of its text cut down to 1/65536, as a
+Quick literal. The reading does not depend on the destination (except
+the top operation under a Float destination, above) or on `DEFTYPE`:
+
+| Expression | Value |
+|---|---|
+| `NPrint 3/2.0`, `NPrint 7/2.0+0.5` | 1.5, 4 (the original: 1, 3; #1231) |
+| `If q=0.1` with `q=0.1`; `x.q=(0.1=0.1)`; `y.q=(1.3<1.3)` | true; -1; 0 (#1230) |
+| `x.q=q+(-0.1)` with `q=3` | $0002E667 |
+| `y.q=q2+30000.3` with `q2=1` | $75314D00 |
+| `NPrint q3*(-0.3)` with `q3=157` | -47.0981 |
+| `r.l=l*0.5` with `l.l=-3` | -2 (0.5 is exact: a Quick, rounded down) |
+| `r2.l=l2*0.1` with `l2.l=100`; `NPrint l3*0.001` with `l3.l=1000000` | 10; 1000 (0.1 and 0.001 are not exact: Floats) |
+| `x.q=q+0.1` with `q=1` | $00011999 |
+| `r.l=-1.5`, `r1.l=-1.4` | -2 (an exact constant: a Quick), -1 (a Float) |
+
+The original reads a whole-valued constant with a point (`3/2.0`) as a
+whole number where no type is wanted, and cuts a constant with a fraction
+to a whole number at once under a Byte type so far (`rb.b=(1.5*vb)` with
+`vb=2` is 2 there, 3 in the port and under a Word in both; #1188). In the
+port the constant keeps its class under every destination and the value is
+rounded at the end. A whole-valued constant as an operand of a bit operator
+takes its whole part (`rb.b=1.5 AND vb` is `1 AND vb`); one that is a Float
+is refused ([Bit operators](#bit-operators)). AmiBlitz3 v3.14.0 makes a
+constant with a point a Float as well and refuses `vb AND 2.0`, `1.5 AND vb`
+and `Data.b 1.5` (`docs/ab3/variant.md`).
+
+By this reading two programs of the CD compute other values than the
+original: `CHECKS.BB2:40` (`j=j+(Joyx(1)*0.07)`: -4588 instead of -4587 in
+units of 1/65536) and `WBSNAKE.BB2:45` (`a1/180.0` is a Quick: 0.33332825
+instead of 0.33333334). The user accepted both (decision of 2026-11-29);
+the tests are in `tests/blitz2/expr-tsr-const-point`.
+
+## Division of whole numbers
+
+`/` of two whole operands gives a whole number, rounded towards zero,
+whatever the destination: `r.l=-7/2` is -3, `r2.l=i/2*2` with `i.l=7` is 6,
+`x.q=(7/2=3)` is -1, `NPrint 7/2` prints 3. A Quick operand keeps the
+fraction: `r.l=q/2*2` with `q=7` is 7, `x.q=7.0/2` is 3.5.
+
+There are two exceptions where a whole `/` keeps its fraction.
+
+### The whole-division exception under a Quick or Float destination
+
+Under a Quick or Float destination, a `/` of two whole operands that is the
+whole expression, or is reached from it only through `+`, `-`, `*`, `/` and
+the unary minus at any depth, keeps its fraction, for constants and
+variables alike (warning `divfrac`): under a Quick it is a 48.16 quotient cut
+down, under a Float a quotient computed directly in Float. A whole `/` below
+any other operator, and under any other destination, stays whole.
+
+| Expression | Value |
+|---|---|
+| `x.q=1/16`, `y.q=w/9` with `w.w=200`, `z.f=7/2` | 0.0625, 22.2222 ($001638E3), 3.5 |
+| `x.q=15-(w/16)` with `w.w=117`; `y.q=1-(v/15)` with `v.w=70` | 7.6875; $FFFC5556 (-3.6667, as the original) |
+| `z.f=(7/2)*2`; `u.q=2*(4/200)` | 7; $00000A3C (the original: $00000A3D, its quotient cut towards zero) |
+| with `a.w=7`, `b.w=2`, `c.w=2`, `d.w=1`: `x.q=(a/b)/c`, `y.q=a/(d/b)`, `z.q=-(a/b)` (and the same with `fx.f`, `fy.f`, `fz.f`) | 1.75, 14, -3.5 (as the original) |
+| `r.l=(a/b)/c` | 1 |
+| `x.q=(7/2=3)`, `y.q=(7/2) AND 3`, `z.l=(7/2)*2` | -1, 3, 6 |
+
+### A whole division beside a Quick
+
+A `/` of two whole operands whose other operand at an arithmetic operator
+(`+ - * /`, `Mod`, `^`) or a comparison is of Quick class (a Quick variable,
+a subexpression with a Quick result, a constant with a point that is a Quick;
+not a Float) keeps its fraction as a 48.16 quotient, under every
+destination (warning `divquick`), also when a unary minus stands between the
+`/` and that operator. At a bit operator or a shift it stays whole.
+
+| Expression | Value |
+|---|---|
+| `NPrint q+w/2`, `NPrint w/2+q` with `q=0.5`, `w.w=3` | 2, 2 |
+| `x.w=(q2+(w2/2))-2` with `q2=149.75`, `w2.w=135` | 215 (as the original) |
+| with `q=0.25`, `n.w=2`, `w.w=3`, `d.w=2`, `f.f=0.5`: `NPrint q+w/d`, `NPrint 0.5+w/2`, `NPrint (q*n)+w/2`, `NPrint f+w/2` | 1.75, 2, 2, 1.5 |
+| `x.l=q AND w/2` with `q=5`, `w.w=-3`; `NPrint q2<w2/2` with `q2=1`, `w2.w=3` | 5; -1 (as the original) |
+| `NPrint q+-(w/2)` with `q=0.5`, `w.w=3` | -1 |
+
+Where both exceptions reach a whole `/` under a Float destination, its
+quotient is the Float quotient: `y.f=q+w/3` with `q=0.5`, `w.w=1` is
+0.8333334, as the original.
+
+## Converting the value to its destination
+
+**To a Byte, Word or Long** (an assignment, a parameter, an index): a Quick
+or 48.16 value is rounded down (towards minus infinity), a Float is cut
+towards zero, as the original's `SPFix` does; the result keeps the low 8, 16
+or 32 bits. A Float beyond the Long range is cut towards zero and wraps to
+its low 32 bits, where `SPFix` saturates (`f2l`, compilerlib $D613;
+warning `longwrap` where the compiler can tell at compile time, only for a
+Long destination or parameter). `Data.b` with a point is cut towards zero as
+a Float (warning `datafrac` for a nonzero fraction).
+
+| Expression | Value |
+|---|---|
+| `r.l=-1.5`, `r1.l=-1.4`, `r2.l=f` with `f.f=-2.5`, `w2.w=q` with `q=-0.5`, `r3.l=v^n` with `v.f=-2.5`, `n.w=3` | -2, -1, -2, -1, -15 |
+| `r.l=q/2`, `x.w=q/2` with `q=-3`; `r2.l=k/q2` with `k.l=-10`, `q2=1.5` | -2, -2; -7 |
+| `x.w=l` with `l.l=100000`; `r.l=f` with `f.f=1e10` | -31072; 1410065408 |
+| `Data.b -1.5,1.0` read into Byte variables | -1, 1 |
+
+**To a Quick**: a whole, 48.16 or Float value is rounded down to 1/65536 and
+gives $7FFFFFFF above the Quick range and $80000000 below it. `x.q=b+100000`
+with `b.b=3`, `y.q=q*40000` with `q=1.5` and `z.q=l` with `l.l=100000` are
+all $7FFFFFFF; `x.q=f/10` with `f.f=-144` is $FFF19999. The original
+truncates a Float to a Quick towards zero (-1.5 is `$FFFE8000`, -0.00001 is
+0) and keeps the low bits of a whole number beyond the range.
+
+Measured with `f.f=-1.5` or `q.q=-1.5` (V in the table), `l.l=3`, `sl{}`
+and `sw{}` printing a Long and a Word parameter; the original (blitz2 2.10
+and 1.95, with the CD's libraries, with runtime error checking off and on)
+gives the first two columns, the port the third:
+
+| Expression | Float -1.5 | Quick -1.5, original | Quick -1.5, port |
 |---|---|---|---|
-| `rb.b=(1.5+1.5)` | 2 | 3 | 3 |
-| `rb=(0.5*4)` | 0 | 2 | 2 |
-| `rb=(1.5*vb)` | 2 | 3 | 3 |
-| `rb=(-1.5*vb)` | -2 | -3 | -3 |
-| `rb=(1.25e1*2)` | 24 | 25 | 25 |
-| `rb=1.5`, `rb=-1.5` | 1, -1 | 1, -1 | 1, -1 |
+| `r.l=V` | -1 | -2 | -2 |
+| `r.l=-V` | 1 | 2 | 1 |
+| `x.w=V` / `b.b=V` | -1 | -2 | -2 |
+| `x.w=-V` | 1 | 1 | 1 |
+| `r.l=V*2` | -3 | -4 | -3 |
+| `r.l=V/2` | 0 | -1 | -1 |
+| `r.l=l*V` | -4 | -6 | -5 |
+| `r.l=l/V` | -2 | -1 | -2 |
+| `r.l=l+V` | 1 | 1 | 1 |
+| `r.l=Int(V)` | -1 | -1 | -1 |
+| `Hex$(V)` | FFFFFFFF | FFFFFFFE | FFFFFFFE |
+| `sl{V}` / `sw{V}` | -1 | -2 | -2 |
+| `r.l=a(V+3)` (`a(i)=10*i`) | 10 | 10 | 10 |
 
-Where the port differs from a Word type so far:
+Sources: `eval.c:443-477` (`floattobyte`, `floattoword`, `floattolong`,
+`floattoquick`; `blitz2.s:8652-8680`) and `eval.c:404-421` (`quicktob2`,
+`quicktoword`, `quicktolong`; `blitz2.s:8624-8634`); `Int` in
+`libs/acidlibs/vallib.c:517-541` truncates towards zero where the
+conversion of a Quick to a whole number rounds down. In the original the two
+types differ a second time through the cut of a Quick operand in a Long
+context (above), which a Float does not have: `r.l=V*2` with 1.5 gives 3 for
+a Float and 2 for a Quick.
 
-* a constant alone written with a point or an exponent whose value is
-  whole (`rb.b=2.0`, `1e2`, `1.5e1`) stays the whole number it is under a
-  Byte, as in the original; as an operand it is fractional since the
-  operand typing (#1216): `rb.b=vb+2.0` is a Float addition (5 for
-  `vb=3`, as before);
-* `Data.b` keeps the cut: `Data.b 1.5` gives 1 (`Data.w 1.5` is "Bad
-  Data").
+## Bit operators
 
-`AND`, `OR`, `EOR` and `NOT` take the whole part of a constant with a
-point, as of a variable (#1216): `rb.b=1.5 AND vb` is `1 AND vb`,
-`rb.b=NOT 1.5` is -2; a constant with a point as a shift count is refused
-("Illegal Operator for Type", `rb.b=vb LSL 2.0`, where the original
-computed it with the cut constant). AmiBlitz3 v3.14.0 keeps the fraction
-as the port does; it makes a whole-valued constant with a point a Float as
-well and refuses `vb AND 2.0`, `1.5 AND vb` and `Data.b 1.5`
-(`docs/ab3/variant.md`).
+`AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators round a
+Quick or 48.16 operand down to a whole number once, where the operator
+takes it, and give a whole result. A Float operand is refused ("Illegal
+Operator for Type"), and so is a constant with a point that is a Float
+(`rb.b=w AND 30000.3`, `rb.b=Not 0.1`); a constant with a point that is a
+Quick takes its whole part. Under a Float destination whole operands
+compile and the whole result converts to Float at the end: `rf.f=b AND 1`
+with `b.b=3` is 1.0, `rf.f=Not w` with `w.w=5` is -6.0, `rf.f=3 AND 3` is
+3.0; `rf.f=l AND f` with `f.f=1.5` is refused. `NPrint q AND 3` with
+`q=7.5` prints 3, `h=Not h` with a default-typed `h=-1` gives 0.
 
-## The power with a negative base (#1189)
-
-`^` converts both operands to Float and calls the first entry of the
-math library (`dopow`, `programs/blitz2/src/eval.c`; BB2 mode library 192,
-`mathtranslib`), whatever their types; the result is a Float. In the
-original that entry is the inline call of mathtrans `SPPow`, which gives
-|x|^y for a negative base: the sign was lost also for a whole odd
-exponent. `rl.l=vf^nw` with `vf=-2.5`, `nw=3` gave 15, `rf.f=vf^nw`
-15.625, `(-1.5)^3` 3.374999 (blitz2 1.95, 2.10, AmiBlitz3 v3.14.0).
-
-In the port (original bug #1189, fixed; spec `compiler/expression-types`)
-the entry is a routine (`libs/acidlibs/mathtranslib.c`): a base that is
-not negative goes to `SPPow` as before; a negative one goes to it as |x|,
-and the result is negative when the exponent's Float value is a whole odd
-number. The magnitude is `SPPow`'s, with its precision (`3^2` is
-9.000001, `1000^2` 999999: not in scope).
-
-| Expression (`vf.f=-2.5`, `vm.w=-2`, `nw.w=3`) | Original | Port |
-|---|---|---|
-| `rf.f=vf^nw`, also with a Float or Quick 3 | 15.62499 | -15.62499 |
-| `rl.l=vf^nw` | 15 | -15 |
-| `rf=vm^2`, `vm^-2` | 4, .25 | 4, .25 |
-| `rf=vm^-1`, `vm^-3` | .5, .125 | -.5, -.125 |
-| `rf=vm^0` | 1 | 1 |
-| `rf=(-1)^16777215` (the largest whole odd Float) | 1 | -1 |
-| `rl.l=(-3)^3.5`, `rf=(-3)^1.5` | 46, 5.196152 | 46, 5.196152 |
-
-A fractional exponent has no real power with a negative base; it keeps
-the original's |x|^y (whether it becomes a runtime error is an open
-question of #1189). A power outside the Long range converts to the
-saturated value: `rl.l=vl^3` with `vl=-100000` is -2147483648, 0 as a
-Word. AB3 mode takes `^` from AmiBlitz3's library 44 and keeps its value,
-the original's (`docs/ab3/variant.md`).
-
-## Bit operators under a Quick type so far (#1209)
-
-When the type so far is Quick (a Quick or default-typed variable as an
-operand, a Quick destination or parameter), the original compiles `NOT`,
-`AND`, `OR`, `EOR`, `&` and `|` as the Long operation on the 16.16 value
-(`notit` emits `not.l`, the Quick column of the operator table has the
-Long handlers, `blitz2.s:9688-9698`, `:9496-9521`, `:14725-14745`): the
-fraction bits take part. `NOT` inverts them, so the `NOT` of a whole
-number has the fraction $FFFF and is almost 1 too high, and the usual
-toggle of a default-typed flag does not work; `AND`, `OR` and `EOR`
-combine the fractions of both operands.
-
-In the port (original bug #1209, fixed; test
-`compiler-quick-bit-operators`) a Quick operand of these operators is converted to a whole number first
-by dropping its 16 fraction bits (rounded down, `-1.5` is `-2`, as a
-Quick converted to a Word); the result stays a Quick. The code is the
-operation on the 16.16 values followed by `clr.w` (`quickwhole`,
-`programs/blitz2/src/eval.c`), bit for bit the same as "the operands to
-Word, the operation, back to Quick". The type so far flows as before.
-With `x=3`, `q.q=1.5`, `p.q=2.5`, `w.w=3`, `l.l=5`:
+In the original, a Quick operand of these operators is the Long operation
+on the 16.16 value: the fraction bits take part (`notit` emits `not.l`, the
+Quick column of the operator table has the Long handlers,
+`blitz2.s:9688-9698`, `:9496-9521`, `:14725-14745`). `NOT` inverts them, so
+the `NOT` of a whole number has the fraction $FFFF and is almost 1 too high,
+and the usual toggle of a default-typed flag does not work (#1209). With
+`x=3`, `q.q=1.5`, `p.q=2.5`, `w.w=3`, `l.l=5`:
 
 | Expression | Original | Port |
 |---|---|---|
@@ -332,104 +355,140 @@ With `x=3`, `q.q=1.5`, `p.q=2.5`, `w.w=3`, `l.l=5`:
 | `If h OR g` with `h=-0.5`, `g=0` | true | true |
 | `q2.q=x AND 6` with `x=13`, `q2.q=y OR 8` with `y=7` | 4, 15 | 4, 15 |
 
-For `AND`, `OR` and `EOR` this is a rule change rather than the repair of
-a visibly wrong result: whole operands give the original's value, and
-only a fraction differs. A truth test on a fraction between 0 and 1 with
-one of these operators is false now (`If h OR g` for `h=0.5`), one on a
-fraction between -1 and 0 true (it rounds down to -1). Under a Long type
-so far a raw Quick is rounded down before these operators already (#1178,
-above). The shifts (`LSL`, `LSR`, `ASL`, `ASR`) keep working on the 16.16
-value, as the original does on purpose (`blitz2.s:9555`): `x LSR 1` with
-`x=5` is 2.5. AB3 mode has the same rule; AmiBlitz3 v3.14.0 has the
-original's (`docs/ab3/variant.md`).
+For `AND`, `OR` and `EOR` this is a rule change rather than the repair of a
+visibly wrong result: whole operands give the original's value, and only a
+fraction differs. A truth test on a fraction between 0 and 1 with one of
+these operators is false (`If h OR g` for `h=0.5`), one on a fraction
+between -1 and 0 true (it rounds down to -1). A comparison's boolean in
+arithmetic is a whole number, -1 or 0: `x.w=(flag=-1)*5` with `flag=-1` is
+-5, `r.l=x-(a>b)` with `x=10`, `a=2`, `b=1` is 11, `If (q AND 1)=1` is true
+for `q=3` and for `q=1.5`, `If q Mod 2=1` for `q=7`; `If q AND l` and
+`If l AND q` with `l.l=65536`, `q=-1` are both true.
 
-## Converting to a whole number: Float and Quick differ
+## Shifts
 
-A Float is converted to a Byte, Word or Long by the mathffp routine
-`SPFix`, which truncates towards zero: -1.5 gives -1, 1.75 gives 1, -0.5
-gives 0. This holds for an assignment, a Long or Word parameter, `Hex$`,
-an array index, the position of `Mid$` and `Int(f)`. Float arithmetic is
-done in Float and only the result is converted (`r.l=f*2` with `f=-1.5` is
--3). A Float to a Quick truncates towards zero too (-1.5 is `$FFFE8000`,
--0.00001 is 0).
+A shift keeps the type of its left operand. A Quick left operand keeps its
+fraction bits: `LSL`, `ASL` and `ASR` work in 48.16, `LSR` on the 16.16
+bits. A whole left operand is shifted as a whole number: `LSR` and `ASR` in
+its own width, `LSL` and `ASL` as a Long. The count is whole (a Quick count
+is rounded down) and does not make the left operand fractional. A Float
+left operand is refused.
 
-A Quick converted to a whole number is rounded down (towards minus
-infinity; inline `clr.w`/`swap`, so -1.5 gives -2), whereas `Int(q)`
-truncates towards zero.
+| Expression | Value |
+|---|---|
+| `r.l=q LSL 2` with `q=1.5`; `NPrint q LSR 1` with `q=3` | 6; 1.5 |
+| `r.l=q ASL 4` with `q=1.5` | 24 |
+| `NPrint q LSL 1` with `q=20000` | 40000 |
+| `x.w=w LSR 3` with `w.w=-3`; `NPrint b LSR 1` with `b.b=-8` | 8191; 124 |
+| `NPrint w2 LSL 4` with `w2.w=$1000`; `r.l=1 LSL 17` | 65536; 131072 |
+| `NPrint qa+3 LSR 3`, `NPrint qa+ba LSR bb` with `qa=1.25`, `ba.b=3`, `bb.b=3`; `x.l=qa+3 LSR 3` | 1.25, 1.25; 1 |
+| `NPrint x LSR h` with `x.w=3`, `h=2.5` | 0 (the original: .75) |
+| `NPrint x LSL q2`, `x LSL qh`, `x LSL qn` with `x.w=3`, `q2=2.0`, `qh=2.5`, `qn=2.99` | 12, 12, 12 |
+| `rf.f=b LSR 1` with `b.b=3`, `rf.f=q ASL 1` with `q=1.25`, `rf.f=3 LSL 2` | 1.0, 2.5, 12.0 (the shift converted to Float at the end; the original refuses them) |
+| `rf.f=f LSR 1` with `f.f=1.5` | refused |
+| `r.l=(l+q) LSL 1` with `l.l=100000`, `q=1.5`; `r.l=(q+40000) AND b` with `b.b=3` | 200003; 1 |
 
-Measured with `f.f=-1.5` or `q.q=-1.5` (V in the table), `l.l=3`, `sl{}`
-and `sw{}` printing a Long and a Word parameter; blitz2 2.10, 1.95 and the
-port with the CD's libraries give the same values, with runtime error
-checking off and on. The last column is the port after #1178, by its rule
-(above; the cases with an operator are checked by the expression matrix
-and `compiler-quick-long-arith`):
+**The count.** A constant with a point as the count is refused ("Illegal
+Operator for Type") whatever its value: `rb.b=b LSL 2.0`, `NPrint q LSL
+2.5`, `rq.q=3 LSL 2.5` (the original compiles the last one under a Byte or
+Quick destination). A constant expression as the count is whole by its
+value or refused when it is not: `r.l=l ASR (3/1.5)` with `l.l=100000` is
+25000, `r.l=l LSL -(40000=1.5)` is 100000, `r.l=l ASR (3/2.0)` is refused
+(the original refuses all three). A constant with a point as the shifted
+operand is a Quick of its value, refused where it is a Float:
+`rb.b=1.5 LSL 2` and `r.l=1.5 LSL 2` are 6, `NPrint 1.5 LSR 1` .75,
+`NPrint 2.0 LSL 1` 4, `NPrint 1.5 LSL qh` with `qh=2.5` 6.
 
-| Expression | Float -1.5 | Quick -1.5 | Quick -1.5, port |
-|---|---|---|---|
-| `r.l=V` | -1 | -2 | -2 |
-| `r.l=-V` | 1 | 2 | 1 |
-| `x.w=V` / `b.b=V` | -1 | -2 | -2 |
-| `x.w=-V` | 1 | 1 | 1 |
-| `r.l=V*2` | -3 | -4 | -3 |
-| `r.l=V/2` | 0 | -1 | 0 |
-| `r.l=l*V` | -4 | -6 | -5 |
-| `r.l=l/V` | -2 | -1 | -2 |
-| `r.l=l+V` | 1 | 1 | 1 |
-| `r.l=Int(V)` | -1 | -1 | -1 |
-| `Hex$(V)` | FFFFFFFF | FFFFFFFE | FFFFFFFE |
-| `sl{V}` / `sw{V}` | -1 | -2 | -2 |
-| `r.l=a(V+3)` (`a(i)=10*i`) | 10 | 10 | 10 |
+### The shift exception under a Quick destination
 
-Sources: `eval.c:443-477` (`floattobyte`, `floattoword`, `floattolong`,
-`floattoquick`; `blitz2.s:8652-8680`) and `eval.c:404-421`
-(`quicktob2`, `quicktoword`, `quicktolong`; `blitz2.s:8624-8634`);
-`Int` in `libs/acidlibs/vallib.c:517-541`. `x.w=-V` agrees because the
-Quick is negated as a Quick and 1.5 rounds down to 1. In the original
-the two types differ a second time through the cut of a Quick operand in a
-Long context (above), which a Float does not have: `r.l=V*2` with 1.5
-gives 3 for a Float and 2 for a Quick. In the port (#1178) a Quick
-division rounds towards zero and every other Quick result and conversion
-rounds down; the Float rounds towards zero.
+Under a Quick destination, a shift of a whole left operand that is the whole
+expression, or is reached from it through binary `+` and `-` only (not
+through a unary minus), shifts the value with its 16 fraction bits (warning
+`shiftfrac`): a right shift (`LSR`, `ASR`) on the 16.16 bits inside the Quick
+range and in 48.16 beyond it; a left shift (`LSL`, `ASL`) as a Long.
 
-## A comparison starts again
+| Expression | Value |
+|---|---|
+| `x.q=1 LSR 7`, `y.q=b LSR 3` with `b.b=3`, `z.q=1 LSR 4` | 1/128 ($00000200), 0.375, 0.0625 |
+| `x.q=100000 LSR 2`, `y.q=vb LSR 3` with `vb.b=-3` | 25000, $1FFFA000 |
+| `x.q=qa+3 LSR 3` with `qa=1.25`; `y.q=(v LSR 3)+14` with `v.b=63` | 1.625; 21.875 (as the original) |
+| `x.q=qa*(3 LSR 3)` with `qa=1.25`; `y.q=-(1 LSR 7)` | 0, 0 (below another operator the shift stays whole) |
 
-A comparison gives a Word (`cpoke`), so the operands after it start again:
-in `If l=5 OR q*2>3` the `q*2` is computed in Quick.
+### The left-shift wrap
 
-In the port the operands of a comparison (`=`, `<>`, `<`, `<=`, `>`, `>=`)
-are compared with their own values (fix of #1177; the original handed the
-type so far to both): the right operand starts with no type, a left
-operand that is one element (a variable, field, array element, function
-value) gets its own type back, so does a constant with a point on the
-left (a Float, also under a Byte destination: `rb.b=(1.5<1.9)` is -1,
-#1186; since #1188 a constant with a fraction is a Float under a Byte
-anyway, a whole-valued one such as `1.0` is made a Float here), and only
-the boolean is converted to the type of the context. A Long or Word against a Quick is compared exactly:
-the whole number against the whole part of the Quick, on equality the
-fraction decides; a Long is not converted to Quick (range +-32768). So
-`r.l=(q>1)` is -1 for `q=1.5`, `q>l` and `l<q` agree, `rq.q=(lw>1)` with
-`lw.l=65537` is -1, and two Longs under a Float destination are compared
-as Longs (`rf.f=(l2=l3)` is 0 for 100000001 and 100000000, which are the
-same FFP value).
+Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole
+expression, of a whole or of a Quick left operand, is converted to the Quick
+wrapped (the low 32 bits of its 16.16 form), not saturated (warning
+`shiftwrap`). A left shift reached through `+` or `-` is a Long, and the sum
+converts saturated as any other value.
 
-Since the operand typing (#1216, above) a left operand that is an
-operation is typed by its own operands too (#1183): `r.l=(q*2>2.4)` is -1
-for `q=1.25`, `rf.f=(100000001>l3)` -1 for `l3.l=100000000`; and both
-operands are compared exactly: `If base<i*4+base` (`base.l=$40000`, a
-default-typed `i=20000`) and `If q=0.1` (`q=0.1`) are true, as in the
-original.
+| Expression | Value |
+|---|---|
+| `x.q=1 LSL 4`, `y.q=1 LSL 16` | 16, 0 (the Long 65536 wrapped) |
+| `z.q=q LSL 2` with `q=10000`; `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5` | $9C400000 (wrapped); $7FFFFFFF (saturated) |
+
+## Without a destination
+
+Where no type is wanted (`Print`, `NPrint`, `Str$` and untyped parameters),
+a whole result is passed as a whole number, and a 48.16 result is passed at
+run time as a Quick when it fits the Quick range, else as a Long when it is
+whole and fits a Long, else as a Float. `NPrint q+w` with `q=1.5`, `w.w=3`
+prints 4.5, `NPrint q*l` with `l.l=100000` 150000 and `NPrint q+l`
+100001.5.
+
+`Int` and `Frac` of a 48.16 argument are computed inline without a library
+call: `c.l=Int(q+l)` is 100001, `c2.l=Int(-q-l)` -100001 and `r.q=Frac(-q-l)`
+-0.5, with `q=1.5`, `l.l=100000`; a whole part beyond the Long range wraps,
+and raises "OverFlow Error" only with runtime error checking and the option
+"overflow checking" on, as the other overflow checks of conversions.
+
+## Comparisons
+
+A comparison, `If`, `While`, `Until` and `Select`/`Case` compare the exact
+values of both operands (whole, 48.16 or Float, the wider of the two)
+without converting them first; the result of a comparison is a Word, -1 or
+0, converted at the destination. In the original a comparison starts the
+type so far again and hands it to both operands, so a Quick fetched under a
+Long is cut to its whole part (`r.l=(q>1)` is 0 and `r.l=(q=1)` -1 for
+`q=1.5`, `q>l` differs from `l<q`), a Long under a Quick keeps its low word
+(`If q>b` is true for `b.l=65537`) and two Longs beyond 2^24 under a Float
+destination can compare as equal (#1177, #1183).
+
+| Expression | Value |
+|---|---|
+| `r.l=(q>1)` with `q=1.5` | -1 |
+| `If q>b` with `b.l=65537` | false |
+| `rq.q=(lw>1)` with `lw.l=65537` | -1 |
+| `rf.f=(l2=l3)` with 100000001 and 100000000 | 0 (compared as Longs) |
+| `r.l=(q*2>2.4)` with `q=1.25` | -1 |
+| `rf.f=(100000001>l3)` with `l3.l=100000000` | -1 |
+| `If base<i*4+base` with `base.l=$40000`, a default-typed `i=20000` | true |
+| `If q+q>40000` with `q=20000.5` | true |
+| `r.l=(l/3>3.2)`, `r2.l=(l/3.0>3.2)` with `l.l=10` | 0, -1 |
+
+`If q=0.1` with `q=0.1` is true (the constant beside a Quick is the Quick of
+its text, [Constants with a point](#constants-with-a-point)); `l/3>3.2` is
+false because the whole quotient 3 stays whole, and `l/3.0>3.2` is true
+(10/3.0 is the Quick 3.333). `Select` follows the same rule: a 48.16 value of
+the `Select` is kept as 48.16 (8 bytes on the stack) and each `Case` is
+compared with it exactly (a Float `Case` in Float); with a Quick, whole or
+Float `Select` each `Case` is evaluated as itself and compared with the
+`Select`'s value in the wider of the two types, so `Select w` with `w=3` does
+not match `Case 3.5` (#1238); a constant `Case` that the `Select`'s type holds
+exactly is compiled as the `Select`'s type, the code as before. The original
+converts each `Case` to the `Select`'s type first (`Select w` matches
+`Case 3.5`).
 
 A comparison that is the right operand of another operator (`lw AND
-(l1=l1)`, also bound by precedence as in `lw AND l1=l1`, in brackets,
-nested, after `NOT` or a minus) gives its boolean, a Word, to that
-operator. The original then converted the operator's left operand down
-to Word before the operation (`convtypef`, `blitz2.s:8998`): a Long lost
-its high word, a Float or a Quick its fraction. In the port (fix of
-#1182) the boolean (-1 or 0), or a value computed from it, is converted
-up to the left operand's type and the operation is done in that type; a
-Byte or Word left operand, a comparison on the left and one passed
-through a function are as before. With `lw.l=65537`, `lb.l=100000`,
-`fh.f=0.5`, `q.q=1.5`, `qh.q=0.5`, `l1.l=1`:
+(l1=l1)`, also bound by precedence as in `lw AND l1=l1`, in brackets, nested,
+after `NOT` or a minus) gives its boolean, a Word, to that operator. The
+original then converts the operator's left operand down to Word before the
+operation (`convtypef`, `blitz2.s:8998`): a Long loses its high word, a
+Float or a Quick its fraction. In the port (#1182) the boolean (-1 or 0), or
+a value computed from it, is converted up to the left operand's type and the
+operation is done in that type; a Byte or Word left operand, a comparison on
+the left and one passed through a function are as in the original. With
+`lw.l=65537`, `lb.l=100000`, `fh.f=0.5`, `q.q=1.5`, `qh.q=0.5`, `l1.l=1`:
 
 | Expression | Original | Port |
 |---|---|---|
@@ -438,28 +497,190 @@ through a function are as before. With `lw.l=65537`, `lb.l=100000`,
 | `If $10000 AND (l1=l1)` | false | true |
 | `rf.f=fh+(l1=l1)` | -1 | -0.5 |
 | `rq.q=q+(l1=l1)` | 0 | 0.5 |
-| `If qh OR (l1<>l1)` | false | false (#1209: the whole part of `qh`) |
-| `rl.l=q*(l1=l1)` | -1 | -2 (#1178: rounded down) |
+| `If qh OR (l1<>l1)` | false | false (the whole part of `qh`) |
+| `rl.l=q*(l1=l1)` | -1 | -2 (rounded down) |
 | `rf.f=fh AND (l1=l1)` | 0 | "Illegal Operator for Type" |
 
-`If flag AND x=5` with a default-typed (Quick) `flag` has the same truth
-value as in the original for every `flag`: the boolean becomes the Quick
--1.0 and the `AND` takes the whole part of `flag` (as `OR` and `EOR`
-do, #1209). A Float has no `AND`, `OR`, `EOR` or shift, so a Float left
-operand of one of them with a comparison on the right is refused, as any
-Float there. A Long right
-operand computed from a comparison under a Quick left one
-(`q+(l1=l1)*100000`) keeps the late cut of the Quick (#1178): the Long
-may lie beyond the Quick range.
+A Float has no `AND`, `OR`, `EOR` or shift, so a Float left operand of one of
+them with a comparison on the right is refused, as any Float there.
+
+## Constant expressions
+
+Folding gives, for every operator, operand order and destination, the value
+of the same expression with each constant replaced by a variable of the
+constant's type (a whole constant its smallest type, a constant with a point
+as above): the fold uses the same rule table as the typing pass
+(`exprfold.c`, `exprarith.c`). So `x.l=1-1.25/3` and `y.l=1-q/3` with
+`q=1.25` are both 0, `x.l=(7/-3) Mod 3` is 1 and `y.l=100 Mod (7/3)` is 0 as
+with variables, and `NPrint (-8 ASR 40)+qh` and `NPrint (bn ASR b40)+qh`
+with `qh=0.5`, `bn.b=-8`, `b40.b=40` both print -.5 (a constant shift is the
+68000's, #1233). A constant divisor 0 is the compile error "Division by
+Zero".
+
+## Mod
+
+`Mod` gives `a-b*floor(a/b)`: the remainder has the divisor's sign, computed
+exactly with the fractions of its operands, also for two constants. The
+original's `Mod` is modlib's, the remainder of the division towards zero
+with the divisor added when it is negative (#1197, #1198). In AB3 mode a
+`Mod` of two whole operands calls AmiBlitz3's modlib and keeps its value
+(`docs/ab3/variant.md`, as `^` keeps AmiBlitz3's library 44).
+
+| Expression | Value |
+|---|---|
+| `r1.l=-7 Mod 3`, `r2.l=7 Mod -3`, `r3.l=-7 Mod -3`, `r4.l=q Mod 2` with `q=-7` | 2, -2, -1, 1 |
+| `x.q=q Mod 2` with `q=7.5`; `y.q=q Mod p` with `p=0.5`; `z.q=b Mod 1.5` with `b.b=4` | 1.5; 0; 1 |
+| `x.q=5.25 Mod 2`, `y.w=5.25 Mod 2`, `z.q=-5.25 Mod 2`, `r.l=-5.25 Mod -2` | 1.25, 1, 0.75, -2 |
+| `NPrint f Mod g` with `f.f=7.5`, `g.f=2` | 1.5 |
+
+A Float `Mod` finds the whole part of a/b in Float, not through `SPFix`,
+which saturates at 2^31: `f.f=1e10 : g.f=3 : rf.f=f Mod g` is 1, as the
+constant form `1e10 Mod 3` (`p5fmod` works on the mantissas of the FFP
+values). The original's `modfloat` cuts both operands with `SPFix` and takes
+the Long `Mod`, which loses the fractions (`f Mod g` with `f=100000`,
+`g=0.3` is 100000 there).
+
+## Division and Mod by a run-time 0
+
+A `/` or `Mod` whose divisor is 0 at run time raises the CPU's division trap
+for every type (Byte, Word, Long, Quick, 48.16 and Float), under every
+destination, also for a quotient whose fraction an exception keeps; a
+constant divisor 0 is the compile error "Division by Zero". With runtime
+error checking the checks' "Division by Zero" error stays where it is
+given. In the original a Long or Quick division by 0 gives the largest
+number ($7FFFFFFF) and a Long or Float `Mod` the dividend; the other types
+trap.
+
+## The order of the operands
+
+The type and the format of an operation (whole number, 48.16, Float) come
+from its operator and its operands' types, never from the order of its
+operands, the place of a subexpression in a chain or the destination. The
+values in both orders agree unless a Long or 48.16 intermediate wraps.
+
+| Expression | Value |
+|---|---|
+| `x.w=w+v+q*2`, `y.w=q*2+w+v` with `q=1.5`, `w=3`, `v=4` | 10, 10 (the original: 9, 10) |
+| `If l+q*2>12`, `If q*2+l>12` with `l=10` | true, true (the original: false, true) |
+| `r.l=l+q+p`, `r.l=q+p+l` with `l=10`, `q=1.5`, `p=2.75` | 14, 14 (the original: 13) |
+| `r.l=(l+q+p) AND 255`, `r.l=(q+p+l) AND 255` with `p=1.5` | 13, 13 |
+| `r.l=(l+q+p) LSL 1`, `r.l=(q+p+l) LSL 1` | 26, 26 |
+| `r.l=Not (l+q+p)`, `r.l=Not (q+p+l)` | -14, -14 |
+| `r.l=l+q+f`, `r.l=f+q+l` with `f.f=0.5` | 12, 12 |
+| `NPrint w+v+q`, `NPrint q+w+v` with `w=20000`, `v=20000`, `q=0.5` | 40000.5, 40000.5 |
+| `NPrint 1+1+1+q` | 4.5 (the original 4; `NPrint q+1+1+1` 4.5) |
+| `r.l=(q+p)*l` | 42 |
+
+Only a 48.16 intermediate beyond 48 bits wraps: `x.q=q*q2*r` and
+`x.q=r*q*q2` with `q=300`, `q2=300`, `r=0.25` are both 22500.
+
+## Array indexes
+
+Every index of an array (the first and every later one) is evaluated by the
+rules above and converted to a Long as a Long destination does (rounded
+down). An index addresses the same element with and without runtime error
+checking whenever the checked build does not report it. In the original a
+later index is a Word without runtime error checking and a Long with it
+(`arrevalchk`, `blitz2.s:8809-8811`), so with a Quick operand the same source
+uses another element depending on that option: with a default-typed `y=200`
+`g(1,y*200/2)` is element 52768 unchecked (`y*200` overflows the Quick range)
+and 20000 checked, `b(1,q ASL 4)` with `q=1.5` element 24 against 16
+(blitz2 1.95 and 2.10). In the port both builds use element 20000 and 24,
+`b(1,q*10)` and `c(1,5,q*10)` use element 15 and `v(1,q*10)=99` writes it;
+`g(1,40000)`, `g(1,l)` with `l.l=40000` and `g(1,wv*2)` with `wv.w=20000`
+read element 40000 in both. A shift or bit operator of a Quick and a constant
+with a point in a later index is typed as in the first index and the checked
+build: `ja(1,vq AND 1.5)` takes the whole part of the constant, a shift count
+with a point is refused ("Illegal Operator for Type").
+
+Without the checking the size check stays off: an index above 65535 still
+uses its low word (`g(1,l4*2)` with 80000 is element 14464). The code:
+without the checking only the low word of a later index is read
+(`makelmul`), so the upper word is not built: a constant index is loaded with
+`move.w`, and the final sign extension of an index that is one Byte, Word or
+Quick element is left out; `a(i,j)`, `b(i,j,k)` and `a(5,7)` keep the
+original's code byte for byte. A `*` or `/` of two Word values (Byte or Word
+variables and function values, constants 0 to 32767) is computed inline in
+both builds (`muls.w`; `divs.w` with a fall-back that gives 32768 for
+-32768 / -1) instead of calling `lmullib` or `ldivlib`
+(`tests/blitz2/array-index-code` pins the code). A Word division by 0 in a
+later index stops in the CPU's division trap without the checking (as the
+original's Word division there), where a Long division gave the largest
+number in the original (`ldivlib`, #200); with the checking it stops with
+"Division by Zero" in both (`tests/blitz2/array-index-div0`).
+
+## The power with a negative base (#1189)
+
+`^` converts both operands to Float and calls the first entry of the math
+library (`dopow`, `programs/blitz2/src/eval.c`; BB2 mode library 192,
+`mathtranslib`), whatever their types; the result is a Float. In the
+original that entry is the inline call of mathtrans `SPPow`, which gives
+|x|^y for a negative base: the sign was lost also for a whole odd exponent.
+`rl.l=vf^nw` with `vf=-2.5`, `nw=3` gave 15, `rf.f=vf^nw` 15.625,
+`(-1.5)^3` 3.374999 (blitz2 1.95, 2.10, AmiBlitz3 v3.14.0).
+
+In the port (original bug #1189, fixed) the entry is a routine
+(`libs/acidlibs/mathtranslib.c`): a base that is not negative goes to
+`SPPow` as before; a negative one goes to it as |x|, and the result is
+negative when the exponent's Float value is a whole odd number. The
+magnitude is `SPPow`'s, with its precision (`3^2` is 9.000001, `1000^2`
+999999: not in scope).
+
+| Expression (`vf.f=-2.5`, `vm.w=-2`, `nw.w=3`) | Original | Port |
+|---|---|---|
+| `rf.f=vf^nw`, also with a Float or Quick 3 | 15.62499 | -15.62499 |
+| `rl.l=vf^nw` | 15 | -15 |
+| `rf=vm^2`, `vm^-2` | 4, .25 | 4, .25 |
+| `rf=vm^-1`, `vm^-3` | .5, .125 | -.5, -.125 |
+| `rf=vm^0` | 1 | 1 |
+| `rf=(-1)^16777215` (the largest whole odd Float) | 1 | -1 |
+| `rl.l=(-3)^3.5`, `rf=(-3)^1.5` | 46, 5.196152 | 46, 5.196152 |
+
+A fractional exponent has no real power with a negative base; it keeps the
+original's |x|^y (whether it becomes a runtime error is an open question of
+#1189). A power beyond the Long range converts to its low 32 bits like every
+Float (the original saturates). AB3 mode takes `^` from AmiBlitz3's library
+44 and keeps its value, the original's (`docs/ab3/variant.md`).
+
+## The type warnings
+
+Each place where an exception gives another type or conversion than the
+standard rules gives its warning, also where the value is the same
+(`x.q=4/2`); the standard rules do not warn. Both modes:
+
+| Name | Text | Where |
+|---|---|---|
+| `divfrac` | Whole division keeps its fraction | the whole-division exception |
+| `divquick` | Whole division beside a Quick keeps its fraction | a whole `/` beside a Quick |
+| `floattop` | Quick operation computed in Float | the top operation under a Float destination |
+| `shiftfrac` | Whole shift computed with fraction bits | the shift exception |
+| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap |
+| `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
+| `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
+
+On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
+[NAME]` (`prog.ab3:3: warning: Left shift wraps instead of saturating
+[shiftwrap]`), the executable is written, and the return code is 5 where
+only warnings were given. In the editor these warnings are not shown (no
+requester) until a non-blocking display of the compiler's warnings is
+specified (`TODO.md`). A warning that is an error (setting ERRORS, `-werr`)
+stops the compile in both.
+
+## Both compiler modes
+
+`blitz2` and `blitz2-ab3` (AB3 mode) apply these rules alike. Where AmiBlitz3
+v3.14.0 differs, `docs/ab3/variant.md` has a row. An AB3 source gives
+`x.q=(7/2=3)` -1 and `r.l=q LSL 2` 6 (`q=1.5`) as `blitz2` does; the
+differences from AmiBlitz3 are in that file.
 
 ## Measured examples
 
 The measured source of the rules on this page is the expression matrix
 ([`tests/README.md`](../../tests/README.md), "The expression matrix";
-[`tools/exprmatrix`](../../tools/exprmatrix/README.md)): every
-expression of two operands (or one) in every context, measured with
-2.10, 1.95, the port and AmiBlitz3, with its expected value and its test.
-The examples below have more operands than its cells:
+[`tools/exprmatrix`](../../tools/exprmatrix/README.md)): every expression of
+two operands (or one) in every context, measured with 2.10, 1.95, the port
+and AmiBlitz3, with its expected value and its test. The examples below have
+more operands than its cells:
 
 `q.q=1.5`, `h.q=0.5`, `l.l=10`, `w.w=3`, `v.w=4`:
 
@@ -471,15 +692,15 @@ The examples below have more operands than its cells:
 | `r.l=2.0*q` | 3 | 3 | 3 (a Float is not cut) |
 | `t.q=q*2 : r.l=t` | 3 | 3 | 3 (the Quick is stored first) |
 | `NPrint 1+1+q` | 3.5 | 3.5 | 3.5 |
-| `NPrint 1+1+1+q` | 4 | 4 | 4.5 (Word+Word is a Long) |
+| `NPrint 1+1+1+q` | 4 | 4.5 | 4.5 (Word+Word is a Long) |
 | `x.w=w+v+q*2` | 9 | 10 | 10 |
 | `x.w=q*2+w+v` | 10 | 10 | 10 |
 | `If l+q*2>12` | false | true | true |
 | `If q*2+l>12` | true | true | true |
 | `a(q*10)` (first index) | element 10 | element 15 | element 15 |
 | `Mid$("abcdefghij",q*2,1)` | b | c | c |
-| `r.l=(q>1)` | 0 | -1 (#1177) | -1 |
-| `If q>b` (`b.l=65537`) | true | false (#1177) | false |
+| `r.l=(q>1)` | 0 | -1 | -1 |
+| `If q>b` (`b.l=65537`) | true | false | false |
 
 ## Array size and index limits
 
@@ -523,114 +744,91 @@ the four give the same results, except for `Dim a(65535)` with checking
   as a later index or with another element size (without checking); its
   value is outside the type's range, so this is a programming error too.
 
-## Where this is a problem
+## Where the original differs, by issue
 
-* **Comparisons** were original bug #1177, fixed in the port (above, "A
-  comparison starts again", with its limits): in the original
-  `r.l=(q>1)` is 0 and `r.l=(q=1)` is -1 for `q=1.5`, `q>l` differs from
-  `l<q`, a Long against a Quick keeps only its low word
-  (`If q>b` is true for `b.l=65537`), and two Longs beyond 2^24 under a
-  Float destination or parameter, or two Longs beyond 16 bits under a
-  Quick destination, can compare as equal.
-* **Arithmetic** was original bug #1178, fixed in the port (above, "The
-  port: a Quick keeps its fraction"): in the original a Quick fetched
-  under a Long type so far is cut to a whole number before the operation,
-  so a program that uses fractions in such an expression gets another
-  result than its source suggests, depending on the order of the
+Original bugs fixed in the port, and the rules of this change that replace
+a fix. Each has its row in [deviations.md](deviations.md) and its test.
+
+* **Comparisons** (#1177, #1183): the original cuts a Quick to a whole
+  number under a Long and converts a Long to a Quick before comparing
+  (above, "Comparisons"); a compound left operand is typed by its own
   operands.
-* **The order of the operands** was original bug #1216, fixed in the port
-  with the left operand of a comparison (#1183; above, "The operand
-  typing"): in the original the type of an operation depends on its place
-  in the expression (`NPrint 1+1+1+q` 4, `NPrint q+1+1+1` 4.5), so the same
-  terms in another order give another value.
-* **Array indexes** were original bug #1179, fixed in the port (spec
-  `compiler/expression-types`): in the original a later index (the second
-  and every further one) is evaluated as a Word without runtime error
-  checking and as a Long with it (`arrevalchk`, `blitz2.s:8809-8811`), so
-  with a Quick operand the same source uses another element depending on
-  that option, and the checked build does not report the element the
-  unchecked build uses: with a default-typed `y=200` `g(1,y*200/2)` is
-  element 52768 unchecked (`y*200` overflows the Quick range) and 20000
-  checked, `b(1,q ASL 4)` with `q=1.5` element 24 against 16 (measured
-  with 1.95, 2.10 and the port before the fix). In the port every index is
-  evaluated as a Long by the rules of a Long evaluation (above, #1178),
-  with and without the checking: both builds use element 20000 and 16,
-  and `b(1,q*10)` is element 15 in both. A shift or bit operator of a
-  Quick and a constant with a fraction in a later index is typed as in
-  the first index and the checked build: `ja(1,vq AND 1.5)` takes the
-  whole part of the constant (#1216), a shift count with a point is
-  refused ("Illegal Operator for Type").
-  Without the checking the size check stays off: an index above 65535
-  still uses its low word (`g(1,l4*2)` with 80000 is element 14464).
-  The code: without the checking only the low word of a later index is
-  read (`makelmul`), so the upper word is not built: a constant index is
-  loaded with `move.w`, and the final sign extension of an index that is
-  one Byte, Word or Quick element is left out; `a(i,j)`, `b(i,j,k)` and
-  `a(5,7)` keep the original's code byte for byte. A `*` or `/` of two
-  Word values (Byte or Word variables and function values, constants 0 to
-  32767) is computed inline in both builds (`muls.w`; `divs.w` with a
-  fall-back that gives 32768 for -32768 / -1) instead of calling `lmullib`
-  or `ldivlib`. The cost, A500 cycles per access against the original's
-  unchecked code (`tests/blitz2/array-index-code` pins the code): an
-  index of one element 0, one with `+`, `AND` or a shift +4 to +13, a
-  Word `*` +9, a Word `/` +19 (the fall-back), a Quick `*` about 180 to
-  220 cycles faster (the exact Long multiplication of #1178, which takes
-  one or two `MULS` when a factor is a word or a whole Quick, #1191:
-  `c=a(iq,jq*4+kq)`, `c=a(iq,jq*kq)`); with the checking a Word `*` is 140
-  and a Word `/` about 400 cycles faster. A Word division by 0 in a later
-  index stops in the CPU's division trap without the checking (as the
-  original's Word division there), where a Long division gives the
-  largest number (`ldivlib`, #200); with the checking it stops with
-  "Division by Zero" in both (`tests/blitz2/array-index-div0`).
-* **Constants with a fraction under a Byte** were original bug #1188,
-  fixed in the port (above, "A constant with a fraction under a Byte type
-  so far"): in the original `rb.b=(1.5*vb)` computes `1*vb`, so a Byte
-  destination, parameter, field or array element gives another result
-  than the same expression under a Word.
-* **The power with a negative base** was original bug #1189, fixed in
-  the port (above, "The power with a negative base"): in the original
-  `(-2.5)^3` is 15.625, so an odd power of a negative number has the
-  wrong sign.
-* **Bit operators under a Quick type so far** were original bug #1209,
-  fixed in the port (above, "Bit operators under a Quick type so far"):
-  in the original `h=True : h=NOT h` leaves `h` true (0.9999847), so the
-  usual toggle of a default-typed flag does not work, and `NOT 3` is
-  -3.0000153.
-
-The comments `Fixed (#1178)` and `Fixed (#1179)` in
-`programs/blitz2/src/eval.c` (`contemit`, `mixedop`, `arrevalchk`),
-`Fixed (#1183)` there (`ownleft`) and
-`Fixed (#1188)` in `programs/blitz2/src/libcall.c` (`consttype2`) and
-`Fixed (#1189)` in `programs/blitz2/src/eval.c` (`dopow`) and
-`libs/acidlibs/mathtranslib.c` and `Fixed (#1209)` in
-`programs/blitz2/src/eval.c` (`quickwhole`, `notit`) point here.
+* **A Quick under a Long** (#1178): the cut of a Quick to a whole number
+  before the operation (above, "The exception: a Quick is cut to Long").
+* **A comparison as the right operand** (#1182): above, "Comparisons".
+* **Later array indexes** (#1179): above, "Array indexes".
+* **Constants with a fraction under a Byte** (#1186, #1188): the original
+  cuts them to a whole number at once under a Byte type so far
+  (`makeint`, `blitz2.s:10938`): `rb.b=(1.5+1.5)` is 2, `rb=(0.5*4)` 0,
+  `rb=(1.5*vb)` 2 for `vb=2`. In the port they are 3, 2 and 3, as under a
+  Word; `Data.b 1.5` is cut towards zero as a Float, with the warning
+  `datafrac`.
+* **The power with a negative base** (#1189): above.
+* **Bit operators under a Quick type so far** (#1209): above, "Bit
+  operators".
+* **The order of the operands** (#1216 and the issues of its constant
+  forms #1221 to #1228): in the original the type of an operation depends
+  on its place in the expression (`NPrint 1+1+1+q` 4, `NPrint q+1+1+1` 4.5);
+  above, "The order of the operands" and "Constant expressions".
+* **`Mod`** (#1197, #1198): above, "Mod".
+* **`Select`/`Case`** (#1238): above, "Comparisons".
 
 ## Where the rules are in the code
 
-The operand typing (#1216) is the typing pass
-`programs/blitz2/src/exprtyping.c` over the tree the evaluator records
-while it builds the expression (`p5end` in `programs/blitz2/src/eval.c`,
-at the end of `evalbuild`): where its decision is the code the build
-wrote, that code stays; otherwise the code is rewritten from the
-decisions (`exprarith.c` and `exprfold.c` fold the constants). The pass
-is pinned by the host test `blitz2_exprtyping` against the expression
-matrix's model (`EM_RULES_DECIDED`). The flow of the type so far, which
-the build still uses for the errors and the strings, is taken in one
-place, `programs/blitz2/src/exprtype.c` (issue #1180, step 1 of the
-expression tree): `exprtype_binop` for a binary operator (the conversions of its
-operands, the type whose handler computes it, the type so far after it;
-the rules of #978, #1177, #1178, #1179 and #1182 included),
-`exprtype_element` for a variable, a function value or a constant (the
-type so far after it; `varcont` and `consttype2`'s sizing, #1188
-included), and `exprtype_optype` for the type each operator handler
-gives. The evaluator (`exprtree_pre`, `operate`, `doop`, `compareop`, `mixedop`,
-`ownleft`, `binopbuild`, `contleaf`, `consttype2`) asks them and emits what they
-return. Their decisions are pinned by the host test `blitz2_exprtype`
-(`programs/blitz2/tests/host/test_exprtype.cpp`) against the committed
-table `programs/blitz2/tests/host/exprtype.tsv`, which lists every
-operator, type so far, operand type and operand fact, and against the
-expression matrix's model for its two-operand cells. The tables of
-[expression-type-tables.md](expression-type-tables.md) are generated from
-the rule of the pass and these functions by `tools/exprtables`; the build
-checks that the committed page is up to date. Which routine of the original each rule comes from:
+The rules are the typing pass `programs/blitz2/src/exprtyping.c` over the
+tree the evaluator records while it builds the expression (`p5end` in
+`programs/blitz2/src/eval.c`, at the end of `evalbuild`). It has two steps:
+`exprtyping_classify` gives every node its class (whole width, 48.16,
+Float) from its operator and its operands and applies the named exceptions
+of the destination (`cls_mark` sets the warnings, `p5typewarn` in `eval.c`
+raises them), and `exprtyping_type` decides, by those classes, the code of
+every operation, the conversions of its operands and how its value is taken
+at the consumer. Where its decision is the code the build wrote, that code
+stays; otherwise the code is written from the decisions (the errors are
+still found while the expression is read, as in the original). The classes
+refuse what the rules refuse ("Illegal Operator for Type" for a Float
+operand of a bit operator or a shift, a constant with a point as a count).
+
+* Constants: `const_type`, `const_fetch`, `cls_pcexact` and `is_floaty` in
+  `exprtyping.c` (the class of a constant with a point), `litinexact`,
+  `fetchnum` and `fetchpoint2` in `libcall.c` (the literal read as FFP and
+  cut down to a Quick).
+* The fold: `exprfold.c` and `exprarith.c` (`exprarith_whole`,
+  `exprarith_q48`: the rule table on `int32_t` and `int64_t`) and
+  `cls_val` / `exprtyping_constvalue` in `exprtyping.c`, so that a constant
+  expression is its variable form; `p5constapply` and `p5eq` in `eval.c`
+  compare the value.
+* Conversions: `floattolong2` in `eval.c` calls compilerlib's `f2l`
+  ($D613), `f2q` ($D614) and `q48sat` ($D612) convert to a Quick,
+  `q48floor` and `q48trunc` to a Long. The routines of the 48.16 formats are
+  `libs/compilerlib/compilerlib.c`, library 64030 ($D600-$D614: `mixmult`,
+  `qqmult`, `lqdiv`, `q48add` to `q48mod`, `l2q48`, `q2q48`, `q16mod`,
+  `q48mull`, `q48mulf`); the division routines raise the division trap.
+* `Mod`: `p5fmod` (the Float `Mod` on the mantissas), `p5qmod`,
+  `p5wholemod` in `eval.c`.
+* The warnings: `p5typewarn` in `eval.c` (the five exception warnings from
+  `exprtyping_classify`, `longwrap` for a constant that wraps), `typewarn`
+  in `parse.c`, the names and texts in `shared/ab3job/warnlist.h`; the
+  tests are `tests/ab3/model/warn-*` and `tests/ab3/cli/typewarn_*.expect`.
+* `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in
+  `eval.c` and `docase` in `tokens1.c`.
+* The flow of the type so far, which the build still uses for the errors and
+  the strings, is `programs/blitz2/src/exprtype.c` (issue #1180):
+  `exprtype_binop`, `exprtype_element`, `exprtype_optype`. The evaluator
+  (`exprtree_pre`, `operate`, `doop`, `compareop`, `mixedop`, `ownleft`,
+  `binopbuild`, `contleaf`, `consttype2`) asks them and emits what they
+  return.
+
+The pass is pinned by the host test `blitz2_exprtyping`
+(`programs/blitz2/tests/host/test_exprtyping.cpp`), which checks every class
+of `exprtyping_classify` against the expression matrix's model
+`EM_RULES_TSR` (`tools/lib/exprmatrix/model.c`, written from the spec and
+independent of the pass) and the decisions of `exprtyping_type`; the
+decisions of `exprtype.c` by the host test `blitz2_exprtype` against the
+committed table `programs/blitz2/tests/host/exprtype.tsv`. The tables of
+[expression-type-tables.md](expression-type-tables.md) are generated from the
+rule of the pass by `tools/exprtables`; the build checks that the committed
+page is up to date. The tests of each requirement are
+`tests/blitz2/expr-tsr-*` (`extension = 1235`, the original's values as the
+declared deviations). Which routine of the original each rule comes from:
 [expression-tree.md](expression-tree.md).
