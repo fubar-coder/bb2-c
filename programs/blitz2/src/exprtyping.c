@@ -933,7 +933,10 @@ static unsigned const_type(struct ctx *c, const struct exprtyping_node *n, unsig
         want = ET_QUICK;
 
     if (!beside)
-        tt = want;
+        /* the classes (task 3.2): only at the top the wanted type, the
+           conversion done at compile time; below it (a shifted constant)
+           its smallest type */
+        tt = c->tsr && n != c->top ? 0 : want;
     else if (whole)
         tt = 0;                 /* a whole constant by its smallest type */
     else
@@ -1701,12 +1704,14 @@ static unsigned whole_of(unsigned t)
    a Byte or Word class in its own width (ETY_SHIFT, the pass's lsr.b or
    lsr.w), every other one as a Long (the build's handler shifts a Long:
    LSR of a Long class, ASR, whose low bits are those of the shift in the
-   operand's width, LSL and ASL); the type of the build's code (the wanted
-   one among them when it is whole), a Quick count rounded down by its
+   operand's width, LSL and ASL); the type of the build's code the left
+   operand's, or the whole type wt a wrapping destination reaches it with
+   (task 3.1; not the count's), a Quick count rounded down by its
    conversion to that type.  The left shift that is the whole expression
    under a Quick destination (J) is the build's 16.16 shift: its low 32
    bits are those of the Long shifted and wrapped to a Quick. */
-static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned lt, unsigned rt)
+static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned wt, unsigned lt,
+                            unsigned rt)
 {
     unsigned op = n->op, T, lw = n->l->cls;
     int lc = isconst(n->l), rc = isconst(n->r);
@@ -1721,10 +1726,10 @@ static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned w
     if (want == ET_QUICK && (n->exc & ETX_SHIFTWRAP))
         T = ET_QUICK;
     else {
-        /* the build's type: the wanted whole one and the left operand's (not
+        /* the build's type: the whole one wt and the left operand's (not
            the count's); a Quick count at least a Word (quicktoword: its
            whole part without the overflow check of a Byte) */
-        T = tmax(want >= ET_BYTE && want <= ET_LONG ? want : 0, whole_of(lt));
+        T = tmax(wt >= ET_BYTE && wt <= ET_LONG ? wt : 0, whole_of(lt));
         if (rt == ET_QUICK && T < ET_WORD)
             T = ET_WORD;
     }
@@ -1852,7 +1857,7 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
     lc = isconst(n->l);
     rc = isconst(n->r);
     if (c->tsr && is_shift(op))
-        return whole_shift(c, n, want, lt, rt);
+        return whole_shift(c, n, want, wt, lt, rt);
     /* a constant too large for a Quick under a wanted Quick is a Long, as
        today, and the operation one under a Long */
     if (wt == ET_QUICK
