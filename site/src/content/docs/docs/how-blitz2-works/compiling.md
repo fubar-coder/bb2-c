@@ -87,127 +87,142 @@ Blitz Basic 2 has five number types: Byte (`.b`), Word (`.w`), Long
 (`.l`), Quick (`.q`) and Float (`.f`). Quick is a fixed-point number with
 a fraction and a range of about ±32768, and it is the default type: a
 variable without a type suffix is a Quick. The compiler decides for every
-expression in which of these types it is computed, and the answer is not
-always the one the source suggests.
+operation of an expression in which type it is computed. The rules, as
+a programmer needs them, are on
+[The type of an expression](/docs/language/expressions/#the-type-of-an-expression);
+this section shows how the compiler applies them and why.
 
-### Where the computation starts
+### The operands decide
 
-The compiler reads an expression from left to right and keeps one type,
-the type so far. It starts with the type the result is wanted in: the
-type of the variable in an assignment, or the type of the parameter the
-expression is passed to. `If`, `While` and `Print` want no particular
-type, so there the expression starts without one. Each value then raises
-the type so far if its own type is higher, in the order Byte, Word, Long,
-Quick, Float; a lower value is converted up.
+The compiler reads the whole expression first, as a tree of operations,
+and gives every operation its type from its own two operands: two whole
+numbers give a whole number one step wider than the wider of them, an
+operation with a Quick is computed as a Quick with a whole part of 48
+bits, and an operation with a Float is computed in Float. Only then does
+it write the code. The type the result is wanted in, the type of the
+variable in an assignment or of a parameter, does not take part in the
+calculation: the finished value is converted to it at the end.
 
-The type so far also becomes Long when a Long operand stands to the left,
-and after an addition or multiplication of two Words, whose result is a
-Long. A small whole number such as `1` counts as a Byte, and two Bytes
-added give a Word.
-
-This is the rule of the original compiler. The BB2 C port starts from the
-same wanted type, but it decides every operation by its own two operands
-and that type, so the place of an operand in the expression does not
-change the result. The sections below show where this matters; every
-difference, with the original's result and the port's, is on
+The original compiler worked differently. It read an expression from
+left to right and kept one type, the type so far, which started with the
+type the result was wanted in and rose with each operand of a higher
+type. So the same calculation gave other results under another
+destination or in another order, and a Quick that came after a Long was
+cut to a whole number before it was used. Every difference, with the
+original's result and the port's, is on
 [Expression type system](/docs/compared-with-original/expressions/type-system/).
 
-### A Quick in a Long computation
+### A Quick beyond its range
 
-There is one exception to "the higher type wins": when the type so far is
-Long and a Quick value comes in, the Quick does not make the computation a
-Quick one. The reason is the default type. A line such as
+A Quick holds at most 32767.99998, but a calculation with a Quick often
+goes beyond it. The default type makes this common: in a line such as
 
-```
+```basic
 adr.l=base+i*4
 ```
 
-with a Long `base` and a variable `i` without a suffix would otherwise be
-computed in Quick, and an address does not fit into the range of a Quick.
-With the exception it is computed in Long, as intended.
+with a Long `base` and a variable `i` without a suffix, `i*4` is an
+operation with a Quick, and an address does not fit into the range of a
+Quick. The compiler therefore computes every operation with a Quick in
+the *48.16* format: a whole part of 48 bits and the 16 bits of fraction
+of a Quick, which holds any Long with a fraction. A product or a
+quotient is cut down to 1/65536. The result is rounded down once, when
+it is stored in a whole-number variable:
 
-In the original compiler the Quick is converted to a Long at once and its
-fraction is cut off (towards minus infinity, so -1.5 becomes -2); only
-then is the operation done, and a fraction disappears before the
-arithmetic happens. The BB2 C port fixes this
-([#1178](https://github.com/fubar-coder/bb2-c/issues/1178)): the
-operation is computed with the fraction and gives a whole number, rounded
-down for `+`, `-`, `*` and a minus sign and towards zero for `/`, as
-Blitz Basic's divisions do:
-
-```
-q=1.5 : l.l=10 : w.w=3 : v.w=4
-r.l=q*2     : NPrint r   ; 3 (the original: 2, q is cut to 1 first)
-r.l=l-q     : NPrint r   ; 8, 8.5 rounded down (the original: 9)
-r.l=l/q     : NPrint r   ; 6, 6.67 towards zero (the original: 10)
-r.l=-q*2    : NPrint r   ; -3 (the original: -2)
-x.w=w+v+q*2 : NPrint x   ; 10 (the original: 9)
+```blitzbasic
+q=1.5 : l.l=10 : k.l=-10 : w.w=3 : v.w=4
+r.l=q*2     : NPrint r   ; 3
+r.l=l-q     : NPrint r   ; 8, 8.5 rounded down
+r.l=l/q     : NPrint r   ; 6, 6.67 rounded down
+r.l=k/q     : NPrint r   ; -7, -6.67 rounded down
+x.w=w+v+q*2 : NPrint x   ; 10
 x.w=q*2+w+v : NPrint x   ; 10
-NPrint 1+1+1+q           ; 4.5 (the original: 4, 1+1+1 gives a Long)
-NPrint q+1+1+1           ; 4.5
+NPrint q*100000          ; 150000
 ```
 
-In the original the type of an operation depends on its place in the
-expression, so the last two lines differ there. The port types every
-operation by its own operands and the type the result is wanted in
-([#1216](https://github.com/fubar-coder/bb2-c/issues/1216)), so the order
-of the operands does not matter: a Quick and a Long are computed exactly
-(with a whole part of 48 bits), and the result is rounded once, where it
-is taken (a product or quotient is cut to 1/65536 in the direction of that
-rounding). Shifts and the logic operators (`AND`, `OR`, `EOR`, `Not`) take
-the Quick rounded down, as in the original. A program that relies on the
-old result writes `Int(q)`: `r.l=Int(q)*2` gives 2.
+A Float is not rounded on the way either, but a Float and a Quick are
+rounded differently when they end up in a whole number: a Float is cut
+towards zero (-1.5 gives -1), a Quick is rounded down (-1.5 gives -2). A
+program that relies on the original's result, where the Quick was cut
+to a whole number first, writes `Int(q)`: `r.l=Int(q)*2` gives 2.
 
-A Float is never rounded on the way: in a Long computation it makes the
-type Float, and `r.l=2.0*q` gives 3. A Float and a Quick round
-differently when they end up in a whole number: a Float is cut towards
-zero (-1.5 gives -1), a Quick is rounded down (-1.5 gives -2).
+A value in the 48.16 format takes two of the processor's eight data
+registers instead of one, so a deeply nested expression with Quicks can
+run out of registers: the compiler then stops with "Expression too
+Complex"
+([Edge cases](/docs/compared-with-original/expressions/type-system/#edge-cases)).
+A multiplication or division in the 48.16 format calls a routine of the
+compiler's own small library, which is linked into the program once.
 
 AmiBlitz3 keeps the original's rule. A program that has to give the same
 results there computes in a Quick or Float variable first
-(`t=q*2 : r.l=t`), or starts the expression with a Float literal
-(`r.l=2.0*q`).
+(`t=q*2 : r.l=t`), or starts the expression with a Float variable.
 
-Under a Quick type so far, such as a Quick destination or a variable
-without a suffix, `NOT`, `AND`, `OR` and `EOR` also take the whole part of
-a Quick (rounded down) and give a Quick, while the shifts keep the
-fraction. The details are in
-[`NOT`, `AND`, `OR` and `EOR` on a Quick](/docs/compared-with-original/expressions/#quick-bit-operators).
+### The exceptions and their warnings
+
+Some programs written for Blitz Basic 2 rely on the destination in a few
+places. The compiler keeps the original's results there, and gives each
+such place a warning, because there the destination changes the
+calculation:
+
+| Warning | Where | Example |
+|---|---|---|
+| `divfrac` | A division of whole numbers keeps its fraction under a Quick or Float destination, also inside `+`, `-`, `*` and `/` around it. | `x.q=1/16` is 0.0625 |
+| `divquick` | A division of whole numbers beside a Quick keeps its fraction. | `q+w/2` is 2 for `q=0.5`, `w.w=3` |
+| `floattop` | Under a Float destination the last operation with a Quick operand is computed in Float. | `f.f=q/100` is 0.20875 for `q=20.875` |
+| `shiftfrac` | Under a Quick destination a shift of a whole number is computed with the Quick's fraction bits. | `x.q=1 LSR 7` is 1/128 |
+| `shiftwrap` | Under a Quick destination a left shift wraps around instead of giving the largest Quick. | `x.q=1 LSL 16` is 0 |
+
+Two more warnings name a conversion that loses a value: `longwrap`, when
+a Float that the compiler knows while compiling is beyond the range of a
+Long and wraps around as it is stored in one (`r.l=1e10` is
+1410065408), and `datafrac`, when a number with a fraction in `Data.b`
+loses its fraction (`Data.b -1.5` holds -1).
+
+A warning does not stop the compile and does not change the executable.
+blitz2-ab3 prints every place on the console, with the source, the line,
+the text and the name of the warning:
+
+```
+1> blitz2:blitz2-ab3 -s prog.ab3 -e RAM:prog
+prog.ab3:3: warning: Left shift wraps instead of saturating [shiftwrap]
+```
+
+The editor does not show these warnings. The options `-w` and `-werr`
+of blitz2-ab3 choose the warnings that are shown and those that are
+errors
+([Warnings](/docs/ab3-mode/command-line/#warnings)); with the setting
+**WARNINGS** on ERRORS, a warning is an error in the editor too, and the
+compile stops at it.
 
 ### Comparisons
 
-In the original compiler the same cut happens to the operands of a
-comparison, and there it gives a wrong answer:
+A comparison compares the full values of its two sides, each computed
+by its own operands, and only the result, -1 for true or 0 for false,
+takes the type of the destination. The original compiler computed the
+operands in the type so far too, and there it gave wrong answers:
 
-```
+```blitzbasic
 q=1.5 : l.l=1
-r.l=(q>1)    : NPrint r     ; 0 in the original, but q>1 is true (-1)
+r.l=(q>1)    : NPrint r     ; -1 (the original: 0)
 If q>l Then NPrint "q>l"    ; printed
-If l<q Then NPrint "l<q"    ; not printed in the original: the Long l comes first
+If l<q Then NPrint "l<q"    ; printed (the original: not, the Long l comes first)
 ```
 
-The BB2 C port fixes this
-([#1177](https://github.com/fubar-coder/bb2-c/issues/1177)): the operands
-of a comparison are compared with their own values, a Long against a
-Quick exactly, and only the result takes the type of the destination.
-The example prints -1 and both lines. The same holds for a Quick or Float
-destination, where the original compared whole numbers as Quick or Float
-values (`rq.q=(l>1)` gives 0 there for `l.l=65537`).
-
-A left operand that is an expression is compared with its own value
-too ([#1183](https://github.com/fubar-coder/bb2-c/issues/1183)):
-`r.l=(q*2>2.4)` with `q=1.25` is -1 (the original rounds 2.5 down to 2
-first), and a large whole-number constant on the left in a Float context
-(`rf.f=(100000001>l)`) is compared as a Long.
+`If`, `While`, `Until` and `Select` compare in the same way. `Select`
+compares its value with each `Case` exactly, as `If` does, so a Word 3
+does not match `Case 3.5`
+([`Select` and `Case`](/docs/compared-with-original/expressions/type-system/#select)).
 
 ### Array indexes
 
-Every index of an array, the first and every later one, is computed as
-a Long, so a Quick in it is rounded as in a Long computation: `a(q*10)`
-and `b(1,q*10)` with `q=1.5` are element 15 in the port (the original cut
-`q` first in the first index: element 10). In the original a later index
-was computed as a Word without runtime error checking, so it could use
-another element than the checked program
+Every index of an array, the first and every later one, is computed by
+the same rules and converted to a Long as a Long destination does, so a
+Quick in it is rounded down at the end: `a(q*10)` and `b(1,q*10)` with
+`q=1.5` are element 15 in the port (the original cut `q` first in the
+first index: element 10). In the original a later index was computed as
+a Word without runtime error checking, so it could use another element
+than the checked program
 ([#1179](https://github.com/fubar-coder/bb2-c/issues/1179)): with
 `y=200`, `g(1,y*200/2)` was element 52768 instead of 20000. In the port
 both use the same element. Without runtime error checking an index is

@@ -66,7 +66,8 @@ The comparisons can also be written with their two characters swapped:
 Two operators stand in front of one operand:
 
 * **The minus sign** negates the operand right after it, before any
-  other operator: `-3^2` is 9, the square of -3. Write `-(3^2)` for -9.
+  other operator: `-3^2` squares -3 and is positive. Write `-(3^2)`
+  to negate the square.
 * **`NOT`** inverts every bit of the value of the whole rest of the
   expression: `NOT a=b` is `NOT (a=b)`, and `NOT 5+1` is `NOT 6`, which
   is -7. Put `NOT` in brackets to apply it to one operand only:
@@ -75,20 +76,24 @@ Two operators stand in front of one operand:
 Some details of the operators:
 
 * `/` of two whole numbers gives a whole number, rounded towards zero:
-  `7/2` is 3, `-7/2` is -3. With a Float or Quick operand the result has
-  a fraction: `7.0/2` is 3.5. A division by the constant 0 is the compile
-  error "Division by Zero".
-* `MOD` gives the remainder of the division. With a positive divisor it
-  is between 0 and the divisor less 1, also for a negative dividend:
-  `10 MOD 3` is 1, `-7 MOD 3` is 2. So with a negative dividend it does
-  not match `/`, which rounds towards zero: `-7/3` is -2, and -2*3+2 is
-  not -7 ([#1198](https://github.com/fubar-coder/bb2-c/issues/1198)).
-  With a negative divisor and a positive dividend the remainder is
-  positive: `7 MOD -3` is 1. With both negative it is outside the
-  divisor's range, `-7 MOD -3` is -4, a bug of the original that the
-  port has too
-  ([#1197](https://github.com/fubar-coder/bb2-c/issues/1197)). Of a
-  Quick or a Float the remainder is a whole number: `7.5 MOD 2` is 1.
+  `7/2` is 3, `-7/2` is -3. With a Quick or Float operand, or a number
+  written with a point, the result has a fraction: `7.0/2` and `7/2.0`
+  are 3.5. A division of whole numbers also keeps its fraction beside a
+  Quick and under a Quick or Float destination
+  ([Where the destination counts](#where-the-destination-counts)).
+* `MOD` gives the remainder of a division whose quotient is rounded
+  down, so the remainder has the sign of the divisor: `10 MOD 3` is 1,
+  `-7 MOD 3` is 2, `7 MOD -3` is -2 and `-7 MOD -3` is -1. Since `/`
+  rounds towards zero, `MOD` does not match it when the signs differ:
+  `-7/3` is -2, but the quotient of `-7 MOD 3` is -3, and -3*3+2 is -7.
+  With a fraction the remainder is exact: `7.5 MOD 2` is 1.5. In AB3
+  mode a `MOD` of two whole numbers uses AmiBlitz3's library, which
+  gives `7 MOD -3` as 1 and `-7 MOD -3` as -4
+  ([`Mod`](/docs/compared-with-original/expressions/type-system/#mod)).
+* A division or `MOD` by the constant 0 is the compile error "Division
+  by Zero". By a variable that holds 0, it stops the program with the
+  system requester "Software Failure", or, with runtime error checking
+  on, with the error "Division by Zero".
 * `^` always computes in Float, also with whole numbers, and the result
   is not always exact: `3^2` is 9.000001. A negative base with a whole
   odd exponent gives a negative result, `(-2)^3` is -8, and with a whole
@@ -98,10 +103,18 @@ Some details of the operators:
   dropped the sign also for an odd exponent, and so does AB3 mode, which
   uses AmiBlitz3's libraries
   ([Fixed bugs in the libraries](/docs/compared-with-original/libraries/commands/mathtranslib/#power-negative-base)).
-* The shifts and the bit operators work on whole numbers and Quicks; a
-  Float operand is the compile error "Illegal Operator for Type". The
-  same holds for `&`, `|`, `AND`, `OR`, `EOR` and `NOT`. `LSR` fills with
-  zeros (`-1 LSR 28` is 15), `ASR` with the sign (`-16 ASR 2` is -4).
+* `&`, `|`, `AND`, `OR`, `EOR`, `NOT` and the bit operators work on
+  whole numbers. A Quick operand is rounded down first (1.5 counts as 1,
+  -1.5 as -2); a Float operand is the compile error "Illegal Operator for
+  Type". The result is a whole number, which may also go to a Float
+  variable: with `b.b=3`, `f.f=b AND 1` is 1.
+* A shift keeps the type of the value it shifts. A Quick keeps its
+  fraction: with `q=3`, `q LSR 1` is 1.5. A whole number is shifted right
+  in its own size and shifted left as a Long. `LSR` fills with zeros,
+  `ASR` with the sign: with `w.w=-1`, `w LSR 12` is 15, and `-16 ASR 2`
+  is -4. The count is a whole number of bits: a Quick count is rounded
+  down, and a number with a point as the count is the compile error
+  "Illegal Operator for Type".
 * `BitTst` gives true or false; `BitSet`, `BitClr` and `BitChg` give the
   left operand with the bit changed: `1 BitSet 3` is 9.
 
@@ -146,54 +159,86 @@ take such addresses.
 ## The type of an expression
 
 The compiler computes every operation of an expression in one of the
-number types. It decides the type of each operation by three things: the
-operator, the types of its two operands, and the type the result is
-wanted in.
+number types, and it takes that type from the two operands of the
+operation, not from where the result goes:
 
-1. The wanted type is the type of the variable in an assignment or of a
-   parameter, and a Long for an array index. In `If`, `While`, `Until`,
-   `Select` and `Print`, and on both sides of a comparison, nothing is
-   wanted.
-2. Whole numbers are computed in their own types. A whole-number constant
-   takes the smallest type that holds it, two Bytes added give a Word,
-   two Words added or multiplied a Long.
-3. An operand of a higher type makes the operation that type, in the
-   order Byte, Word, Long, Quick, Float, and the other operand is
-   converted up. A Quick with a Long, or where a whole number is wanted,
-   is computed exactly, and the result is rounded once, where it is
-   taken.
-4. A comparison compares its operands with their own values, and its
-   result, a truth value, takes the type of the context.
+1. Two whole numbers give a whole number one step wider than the wider
+   of them: two Bytes a Word, two Words a Long. A Long stays a Long and
+   wraps around beyond its range.
+2. A Quick with a whole number or another Quick is computed as a Quick
+   with a whole part of 48 bits, so a sum or a product beyond the Quick
+   range keeps its value. A product or a quotient is cut down to the
+   Quick's step of 1/65536.
+3. An operation with a Float operand is computed in Float, and `^`
+   always is.
+4. A division of two whole numbers is a whole number, rounded towards
+   zero.
+5. A comparison compares the full values of its two sides and gives a
+   truth value, -1 or 0.
 
-The rule explains results that look surprising:
+Then the finished value is converted to where it goes: the variable of
+an assignment, a parameter, or a Long for an array index. A whole type
+takes a Quick rounded down and a Float cut towards zero, and keeps the
+bits it has room for; a Quick type rounds down to 1/65536 and gives its
+largest or smallest value to a number beyond its range. Where no type is
+wanted, as in `Print`, `NPrint` and `Str$`, a whole number stays whole,
+and a Quick calculation is passed as a Quick if it fits one, as a Long
+if it is whole, and as a Float otherwise.
 
-```
+```blitzbasic
+b.b=100 : c.b=100
+NPrint b+c           ; 200: two Bytes give a Word
+x.b=b+c : NPrint x   ; -56: the 200 converted to a Byte
 NPrint 7/2           ; 3: two whole numbers
 NPrint 7.0/2         ; 3.5
-a.w=10 : NPrint a/4  ; 2: a Word divided by a whole number
-r.l=2147483647/2*2   ; 2147483646, a Long computation
+r.l=7/2*2 : NPrint r ; 6
+q=1.5 : l.l=100000
+NPrint q+l           ; 100001.5
+r=q*2 : NPrint r     ; 3
 ```
 
-Two parts of the rule need care. Where a whole number is wanted, a Quick
-does not make the result a Quick: `adr.l=base+i*4` with a Quick `i` is
-computed exactly and stored as a whole number, as an address must be.
-And a constant written with a point has a fraction wherever it is an
-operand, also under a Byte: `NPrint 3+1.5` prints 4.5, and with
-`vb.b=2`, `rb.b=1.5*vb` gives 3. `AND`, `OR`, `EOR` and `NOT` take the
-whole part of such a constant, rounded down, and as the count of a shift
-it is refused. A constant alone keeps its value: `rb.b=2.0` stores 2.
+**Numbers in an expression.** A whole number takes the smallest type
+that holds it: 100 is a Byte, 20000 a Word, 40000 a Long, whatever
+`DEFTYPE` says. A minus in front is the operator and makes it one step
+wider, so -8 is a Word. A number with a point or an exponent is never
+whole: it is a Quick when its value is exact as a Quick (such as `0.5`,
+`2.0` or `1.25`) or when the other operand of its operator is a Quick,
+and a Float otherwise. So `NPrint 3/2.0` prints 1.5, and with `l.l=100`,
+`l*0.1` is computed in Float. A calculation of numbers alone, which the
+compiler does itself, gives the same value as the same calculation with
+variables of the numbers' types.
+
+### Where the destination counts
+
+Programs written for Blitz Basic 2 rely on the destination in a few
+places, so the compiler keeps the original's results there:
+
+* Under a Quick or Float destination, a division of whole numbers keeps
+  its fraction: `x.q=1/16` is 0.0625 and `f.f=7/2` is 3.5. This holds
+  for the division that is the whole expression, and for one inside `+`,
+  `-`, `*` and `/` around it.
+* A division of whole numbers beside a Quick keeps its fraction: with
+  `q=0.5` and `w.w=3`, `q+w/2` is 2.
+* Under a Float destination, the last operation is computed in Float
+  when it has a Quick operand: with `q=20.875`, `f.f=q/100` is 0.20875,
+  and not the Quick quotient 0.2087402.
+* Under a Quick destination, a shift of a whole number is computed with
+  the Quick's fraction bits: `x.q=1 LSR 7` is 1/128. A left shift there
+  wraps around: `x.q=1 LSL 16` is 0.
+
+The compiler marks every such place with a warning when you compile from
+the Shell; the editor does not show these warnings
+([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 
 Blitz Basic 2 itself read an expression from left to right with one
-type so far, so the type of an operation depended on the place of its
-operands, and some results differ from the port's;
+type, which started with the destination, so the type of an operation
+depended on the place of its operands and on the variable the result
+went to, and some results differ from the port's;
 [Expression type system](/docs/compared-with-original/expressions/type-system/)
-shows them by example.
-
-The page
+shows them by example. The page
 [From source to executable](/docs/how-blitz2-works/compiling/#the-type-of-an-expression)
-explains the rule in detail, with the rounding of a Quick in a Long
-computation, the comparisons and the array indexes, and where the port's
-results differ from the original's.
+explains how the compiler applies the rules, with the comparisons, the
+array indexes and the warnings.
 
 Based on the Blitz Basic 2 manual by Acid Software, which lists `NOT` and
 the minus sign with the highest precedence; the compiler applies the

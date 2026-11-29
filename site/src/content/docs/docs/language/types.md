@@ -40,12 +40,14 @@ decimal digits.
 A **string** variable holds a pointer to its text, which can have any
 length; the program allocates the memory itself.
 
-The whole-number types wrap around when a result does not fit: a Word
-with 32767 plus 1 is -32768, a Byte of 200 is -56. The arithmetic itself
-is never checked. With runtime error checking on, the option **Overflow
-Checking** of the compiler options adds a check where a value is
-converted to a smaller whole-number type, such as a Long assigned to a
-Word.
+The whole-number types wrap around when a value does not fit: a Word
+variable of 32767 is -32768 after `w=w+1`, and 200 stored in a Byte is
+-56. A calculation is done one step wider than its operands, so `w+1`
+itself is the Long 32768; only a calculation of Longs wraps around
+within its own type. The arithmetic itself is never checked. With
+runtime error checking on, the option **Overflow Checking** of the
+compiler options adds a check where a value is converted to a smaller
+whole-number type, such as a Long assigned to a Word.
 
 ## How a variable gets its type
 
@@ -106,11 +108,29 @@ a+5              ; the same as a=a+5
 Let a*2          ; the same as a=a*2: 30
 ```
 
-The expression is computed in the type of the variable, and the result is
-converted to it. A Float becomes a whole number by cutting off the
-fraction (-1.5 gives -1), a Quick by rounding down (-1.5 gives -2). The
-details are on the page
-[From source to executable](/docs/how-blitz2-works/compiling/#the-type-of-an-expression).
+The expression is computed by the types of its operands, and only the
+finished value is converted to the type of the variable
+([The type of an expression](/docs/language/expressions/#the-type-of-an-expression)).
+The conversion works the same way everywhere a value goes into a type,
+also for a parameter and an array index:
+
+* To a Byte, Word or Long, a Float becomes a whole number by cutting off
+  the fraction (-1.5 gives -1), and a Quick by rounding down (-1.5 gives
+  -2). The value then keeps the bits the type has room for: with
+  `l.l=100000`, `w.w=l` is -31072. A Float beyond the range of a Long
+  wraps around in the same way.
+* To a Quick, a value is rounded down to 1/65536. A value beyond the
+  range of a Quick gives its largest or its smallest value: with
+  `l.l=100000`, `q.q=l` is the largest Quick, 32767.99998 (`NPrint`
+  shows it rounded, as 32768).
+* To a Float, a value keeps about seven digits.
+
+```blitzbasic
+f.f=-1.5 : r.l=f : NPrint r    ; -1
+q=-1.5 : r=q : NPrint r        ; -2
+l.l=100000 : w.w=l : NPrint w  ; -31072
+r.l=1e10 : NPrint r            ; 1410065408
+```
 
 `Exchange a,b` swaps the values of two variables of the same type; two
 different types are the compile error "Can't Exchange different types".
@@ -130,10 +150,14 @@ A number in a source can be written in four ways:
 | hexadecimal, `$` | `$FF`, `$dff000` | 255, 14675968 |
 | binary, `%` | `%1010` | 10 |
 
-A minus in front of a number is the operator; `-$10` is -16. A number with
-a fraction or an exponent is a Float constant, unless the expression it
-stands in is computed in Quick. A whole number is the smallest type that
-holds it, which matters for the type of an expression
+A minus in front of a number is the operator; `-$10` is -16. A whole
+number, also one written with `$` or `%`, takes the smallest type that
+holds it: 100 is a Byte, 20000 a Word and 40000 a Long, whatever
+`DEFTYPE` says. A number with a point or an exponent is never whole,
+also when its value is: it is a Quick when its value is exact as a Quick
+(`0.5`, `2.0`, `1.25`) or when the other operand of its operator is a
+Quick, and a Float otherwise (`0.1` beside a Long). The type of a number
+matters for the type of the calculation it stands in
 ([Expressions and operators](/docs/language/expressions/#the-type-of-an-expression)).
 
 ## Constants
@@ -196,7 +220,10 @@ texts: Data$ "abc",de
 `Restore label` makes the next `Read` start at the first `Data` after the
 label; `Restore` alone goes back to the first `Data` of the program. The
 values must be constants. A value that does not fit the type of its
-`Data`, such as `Data.b 300`, is the compile error "Bad Data".
+`Data`, such as `Data.b 300`, is the compile error "Bad Data", and so is
+a number with a point in `Data.w` or `Data.l`. In `Data.b` such a number
+is cut towards zero: `Data.b -1.5` holds -1, and the compiler warns
+that the fraction is discarded.
 
 `Read` does not convert: the variable must have the type of the value it
 reads. With runtime error checking on, a `Read` into a variable of
