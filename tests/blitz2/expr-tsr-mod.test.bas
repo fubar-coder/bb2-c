@@ -29,6 +29,14 @@
   !CheckQEq{zq,1,"z_byte_point"}
 !EndTestCase
 
+; a whole operand beyond the Word range (w+w, a Long): the Mod in 48.16
+; (type-system-rework 3.1; rule P+ took it in 16.16: -5534.5)
+!TestCase{long_operand}
+  q=1.5 : w.w=30000
+  xq.q=q Mod (w+w)
+  !CheckQEq{xq,1.5,"x_word_sum"}
+!EndTestCase
+
 !TestCase{two_constants}
   xq.q=5.25 Mod 2
   !CheckQEq{xq,1.25,"x_quick"}

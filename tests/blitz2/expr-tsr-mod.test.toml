@@ -16,6 +16,8 @@ libs = ["cd", "clib"]
 "check.signs.r3_both_negative.actual" = "== -4"
 "check.fractions.x_quick_whole" = "== fail"
 "check.fractions.x_quick_whole.actual" = "== $00010000"
+"check.long_operand.x_word_sum" = "== fail"
+"check.long_operand.x_word_sum.actual" = "== $00010000"
 "check.two_constants.x_quick" = "== fail"
 "check.two_constants.x_quick.actual" = "== $00010000"
 "check.two_constants.z_negative_dividend" = "== fail"
