@@ -1092,6 +1092,7 @@ TEST_CASE("exprtyping: every Quick operation in 48.16 (task 4.2)", "[exprtyping]
         { "q Mod l", "q=1 l.l=1", ET_QUICK, "mod:3 =s" },            // a Long operand: 48.16
         { "q Mod (w+v)", "q=1 w.w=1 v.w=1", ET_NONE, "add:L mod:3 =z" },  // w+v a Long (P+: 16.16)
         { "q Mod (l<2)", "q=1 l.l=1", ET_NONE, "lt:c mod:1 =q" },    // a comparison a Word
+        { "l Mod q", "l.l=1 q=1", ET_FLOAT, "mod:F =t" },            // D: the exact Float Mod (3.1)
         { "b Mod 1.5", "b.b=1", ET_QUICK, "mod:1 =q" },             // no Quick variable in it
     };
 

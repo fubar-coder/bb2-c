@@ -1908,8 +1908,8 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
 
         if (is_shift(op))
             rr = rt == ET_FLOAT ? ET_FLOAT : rt == ET_QUICK && tmax(wt, lt) < ET_LONG ? ET_QUICK : 0;
-        if (wt == ET_FLOAT)
-            T = ET_FLOAT;
+        if (wt == ET_FLOAT || (c->tsr && op == ETO_MOD && n->cls == ET_FLOAT))
+            T = ET_FLOAT;       /* the classes: a Mod of Float class (D) the exact Float Mod */
         else if (wt != ET_QUICK && !is_shift(op)
                  && ((lt == ET_LONG && rr == ET_QUICK) || (lt == ET_QUICK && rr == ET_LONG)))
             T = ET_LONG;        /* the Quick rounded down, as a Long and a Quick add */

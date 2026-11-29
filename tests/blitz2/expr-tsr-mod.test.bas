@@ -37,6 +37,20 @@
   !CheckQEq{xq,1.5,"x_word_sum"}
 !EndTestCase
 
+; a whole Mod with a Long under a Quick destination is the whole Mod,
+; converted at the end (type-system-rework 3.1; rule P+ computed it as a
+; Quick Mod of the Long taken as a Quick: 2), and a Mod with a Quick under
+; a Float destination the exact Float Mod (D)
+!TestCase{long_under_quick_and_float}
+  l.l=100000 : b.b=3 : q=1.5
+  xq.q=l Mod b
+  !CheckQEq{xq,1,"x_long_mod_byte"}
+  rf.f=l Mod q
+  !CheckFltNear{rf,1.0,0.000001,"rf_long_mod_quick"}
+  rg.f=q Mod l
+  !CheckFltNear{rg,1.5,0.000001,"rg_quick_mod_long"}
+!EndTestCase
+
 !TestCase{two_constants}
   xq.q=5.25 Mod 2
   !CheckQEq{xq,1.25,"x_quick"}
