@@ -1,13 +1,15 @@
-// test_exprarith - the arithmetic of the formats of rule P+ (programs/
-// blitz2/src/exprarith.c; change expr-tree-5-operand-typing, task 3.4):
-// every routine against the values of the expression matrix's model
-// (tools/lib/exprmatrix/model.c, its own implementation of the 68k
-// routines): 16.16 (qmul, qdivide with its last bit, the exact Mod, today's
-// Quick Mod), 48.16 (a Long beside a Quick under P+, EM_RULES_DECIDED,
-// with the consumer's rounding), the routines of #1178 (today's rules) and
-// the whole-number operations, for random operands and the edge values
-// (a divisor 0, the largest numbers); and the casts and the fast-path test
-// on their own.
+// test_exprarith - the arithmetic of the formats blitz2 computes in
+// (programs/blitz2/src/exprarith.c): every routine against the values of
+// the expression matrix's model (tools/lib/exprmatrix/model.c, its own
+// implementation of the 68k routines): by the rules of type-system-rework
+// (EM_RULES_TSR) the whole numbers one step wider, 48.16 with its cut down
+// and the conversion to the destination (a whole number rounded down, a
+// Quick saturated), the exact Quick Mod, a division by 0 trapping; by the
+// port's rules before the rework (EM_RULES_PORTNOW, the rules of the
+// constant folding of exprfold.c) 16.16 (qmul, qdivide with its last bit),
+// today's Quick Mod, the routines of #1178 and the whole-number operations
+// in their own type; for random operands and the edge values (a divisor 0,
+// the largest numbers); and the casts and the fast-path test on their own.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -24,7 +26,7 @@ extern "C" {
 
 namespace {
 
-const uint64_t DEC = EM_RULES_DECIDED, NOW = EM_RULES_CANDBASE;
+const uint64_t TSR = EM_RULES_TSR, NOW = EM_RULES_PORTNOW;
 
 // the value text the model gives for text under ctx by rules
 std::string model(const char *text, const std::string &vars, enum em_ctx ctx, uint64_t rules)
@@ -81,6 +83,13 @@ std::string dest(enum em_ctx ctx, int32_t r, unsigned flags)
     }
 }
 
+// a 48.16 value v converted to the destination ctx by the rules of
+// type-system-rework: a Quick saturated, a whole number rounded down
+int32_t to_dest(enum em_ctx ctx, int64_t v, unsigned *f)
+{
+    return ctx == EM_DQ ? exprarith_q48_quick(v, f) : exprarith_q48_floor(v, ET_LONG, f);
+}
+
 struct rng {
     uint32_t s = 20261125;
     uint32_t next()
@@ -120,6 +129,9 @@ const char *opname(unsigned op)
 
 TEST_CASE("exprarith: 16.16 as today's routines (qmul, qdivide, + -)", "[exprarith]")
 {
+    // the port's rules before the rework (the constant folding of
+    // exprfold.c): two Quicks in 16.16; the rework computes them in 48.16
+    // (the next case)
     rng g;
     int differ = 0;
 
@@ -131,13 +143,10 @@ TEST_CASE("exprarith: 16.16 as today's routines (qmul, qdivide, + -)", "[exprari
             std::string text = std::string("q") + opname(op) + "p";
             unsigned f = 0;
             std::string mine = hex(exprarith_q16(op, a, b, &f));
+            std::string m = model(text.c_str(), vars, EM_DQ, NOW);
 
-            for (uint64_t rules : { DEC, NOW }) {
-                std::string m = model(text.c_str(), vars, EM_DQ, rules);
-
-                if (m != mine && differ++ < 10)
-                    FAIL_CHECK(text + " " + vars + ": the model " + m + ", exprarith " + mine);
-            }
+            if (m != mine && differ++ < 10)
+                FAIL_CHECK(text + " " + vars + ": the model " + m + ", exprarith " + mine);
         }
     }
     CHECK(differ == 0);
@@ -152,8 +161,11 @@ TEST_CASE("exprarith: 16.16 as today's routines (qmul, qdivide, + -)", "[exprari
     CHECK(f == (EXA_TRAP | EXA_DIV0));
 }
 
-TEST_CASE("exprarith: the Quick Mod, exact (P+) and today's (domodquick)", "[exprarith]")
+TEST_CASE("exprarith: two Quicks in 48.16, saturated to a Quick (TSR)", "[exprarith]")
 {
+    // the rework: an operation of Quicks in 48.16, a product or quotient
+    // cut down to 1/65536, the value to a Quick destination saturated, a
+    // division by 0 the trap
     rng g;
     int differ = 0;
 
@@ -161,20 +173,45 @@ TEST_CASE("exprarith: the Quick Mod, exact (P+) and today's (domodquick)", "[exp
         int32_t a = g.quick(i + 1), b = g.quick(i);
         std::string vars = "q=" + q16text(a) + " p=" + q16text(b);
 
-        // the model's rules keep today's sign rule (the divisor added to a
-        // negative remainder); with a positive divisor it is the floor Mod
-        // (#1197), checked below for a negative one
-        if (b < 0)
-            continue;
+        for (unsigned op : { ETO_ADD, ETO_SUB, ETO_MUL, ETO_DIV }) {
+            std::string text = std::string("q") + opname(op) + "p";
+            unsigned f = 0;
+            int64_t v = exprarith_q48_down(op, exprarith_q16_q48(a), exprarith_q16_q48(b), &f);
+            std::string mine = dest(EM_DQ, exprarith_q48_quick(v, &f), f);
+            std::string m = model(text.c_str(), vars, EM_DQ, TSR);
+
+            if (m != mine && differ++ < 10)
+                FAIL_CHECK(text + " " + vars + ": the model " + m + ", exprarith " + mine);
+        }
+    }
+    CHECK(differ == 0);
+}
+
+TEST_CASE("exprarith: the Quick Mod, exact (TSR) and today's (domodquick)", "[exprarith]")
+{
+    rng g;
+    int differ = 0;
+
+    for (int i = 0; i < 1500; i++) {
+        int32_t a = g.quick(i + 1), b = g.quick(i);
+        std::string vars = "q=" + q16text(a) + " p=" + q16text(b);
         unsigned f = 0, ft = 0;
         int32_t exact = exprarith_q16(ETO_MOD, a, b, &f);
-        int32_t today = exprarith_qmod_today(a, b, &ft);
-        std::string m = model("q MOD p", vars, EM_DQ, DEC), n = model("q MOD p", vars, EM_DQ, NOW);
-        // today's Mod gives a Word, the destination takes it as a Quick
-        std::string mine = dest(EM_DQ, exact, f), mine_now = dest(EM_DQ, (int32_t)((uint32_t)today << 16), ft);
+        std::string m = model("q MOD p", vars, EM_DQ, TSR), mine = dest(EM_DQ, exact, f);
 
+        // the rework: the exact floor Mod (#1197), a divisor 0 the trap
         if (m != mine && differ++ < 10)
-            FAIL_CHECK("q MOD p " + vars + ": the model (P+) " + m + ", exprarith " + mine);
+            FAIL_CHECK("q MOD p " + vars + ": the model (TSR) " + m + ", exprarith " + mine);
+        // the port's rules before it keep today's sign rule (the divisor
+        // added to a negative remainder): with a positive divisor the floor
+        // Mod, checked below for a negative one
+        if (b < 0)
+            continue;
+        int32_t today = exprarith_qmod_today(a, b, &ft);
+        std::string n = model("q MOD p", vars, EM_DQ, NOW);
+        // today's Mod gives a Word, the destination takes it as a Quick
+        std::string mine_now = dest(EM_DQ, (int32_t)((uint32_t)today << 16), ft);
+
         if (n != mine_now && differ++ < 10)
             FAIL_CHECK("q MOD p " + vars + ": the model (today) " + n + ", exprarith " + mine_now);
     }
@@ -197,21 +234,20 @@ TEST_CASE("exprarith: the Quick Mod, exact (P+) and today's (domodquick)", "[exp
     CHECK(f == 0);
 }
 
-TEST_CASE("exprarith: 48.16 with the consumer's rounding (P+)", "[exprarith]")
+TEST_CASE("exprarith: 48.16 converted to the destination (TSR)", "[exprarith]")
 {
-    // a Long and a Quick under P+: 48.16, under a wanted Long rounded down
-    // (a / towards zero), under a wanted Quick, Word or Byte computed 48.16
-    // too (a Long takes part) and then the 16.16 value or the whole part
+    // a Long and a Quick: 48.16, a product or quotient cut down to
+    // 1/65536, the value to a Long, Word or Byte rounded down (keeping its
+    // low bits), to a Quick saturated
     rng g;
     int differ = 0, compared = 0;
 
     for (int i = 0; i < 1200; i++) {
         int32_t l = g.whole(1 + (int)(g.next() % 24)), q = g.quick(i);
-        std::string vars = "l.l=" + dec(l) + " q=" + q16text(q);
 
         if (i % 53 == 0)
             l = 0;
-        vars = "l.l=" + dec(l) + " q=" + q16text(q);
+        std::string vars = "l.l=" + dec(l) + " q=" + q16text(q);
         for (unsigned op : { ETO_ADD, ETO_SUB, ETO_MUL, ETO_DIV, ETO_MOD })
             for (int order = 0; order < 2; order++) {
                 std::string text = order ? std::string("q") + opname(op) + "l" : std::string("l") + opname(op) + "q";
@@ -219,28 +255,11 @@ TEST_CASE("exprarith: 48.16 with the consumer's rounding (P+)", "[exprarith]")
 
                 if (order)
                     std::swap(x, y);
-                // the model's rules give a division or Mod by 0 a value and
-                // keep today's sign rule of Mod (the divisor added to a
-                // negative remainder): the division trap and the floor Mod
-                // (#1197) are checked below
-                if ((op == ETO_DIV || op == ETO_MOD) && (!y || (op == ETO_MOD && y < 0)))
-                    continue;
                 for (enum em_ctx ctx : { EM_DL, EM_DQ, EM_DW, EM_DB }) {
-                    unsigned want = ctx == EM_DL ? ET_LONG : ctx == EM_DQ ? ET_QUICK : ctx == EM_DW ? ET_WORD : ET_BYTE;
                     unsigned f = 0;
-                    // #1221: * cuts down under a wanted whole number; a / at
-                    // the top under one is whole towards zero (#1222)
-                    bool down = want != ET_QUICK && op == ETO_MUL;
-                    int64_t v = (down ? exprarith_q48_down : exprarith_q48)(op, x, y, &f);
-                    int32_t r;
-
-                    if (want == ET_QUICK)
-                        r = exprarith_q48_q16(v, &f);
-                    else if (op == ETO_DIV)
-                        r = exprarith_q48_trunc(v, ET_LONG, &f);
-                    else
-                        r = exprarith_q48_floor(v, ET_LONG, &f);
-                    std::string m = model(text.c_str(), vars, ctx, DEC), mine = dest(ctx, r, 0);
+                    int64_t v = exprarith_q48_down(op, x, y, &f);
+                    std::string mine = (f & EXA_TRAP) ? "!trap" : dest(ctx, to_dest(ctx, v, &f), 0);
+                    std::string m = model(text.c_str(), vars, ctx, TSR);
 
                     compared++;
                     if (m != mine && differ++ < 10)
@@ -272,12 +291,11 @@ TEST_CASE("exprarith: 48.16 with the consumer's rounding (P+)", "[exprarith]")
     CHECK(f == 0);
 }
 
-TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (P+)", "[exprarith]")
+TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (TSR)", "[exprarith]")
 {
-    // "expr-tree-5 group 3 findings: four rule points of P+", 4: an
-    // intermediate beyond 32 bits keeps its whole part; the chains with a
-    // Long and Quicks under a wanted Long (a / towards zero at the
-    // operator), Word and Quick (computed 48.16: a Long takes part)
+    // an intermediate beyond 32 bits keeps its whole part: the chains with
+    // a Long and Quicks, every * and / cut down, the value to a Long or
+    // Word rounded down, to a Quick saturated
     rng g;
     int differ = 0, compared = 0;
 
@@ -287,52 +305,30 @@ TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (P+)", "[exprarith]"
 
         if (i % 47 == 0)
             l2 = 0;
-        // a division by 0 traps now (type-system-rework D1/D7), the model's
-        // rules give it a value
+        // a division by 0 traps (type-system-rework D1/D7; the case above)
         if (!l2 || !q)
             continue;
         std::string vars = "l.l=" + dec(l) + " l2.l=" + dec(l2) + " q=" + q16text(q) + " p=" + q16text(p);
         for (enum em_ctx ctx : { EM_DL, EM_DW, EM_DQ }) {
-            unsigned want = ctx == EM_DL ? ET_LONG : ctx == EM_DW ? ET_WORD : ET_QUICK;
             int64_t L = exprarith_whole_q48(l), L2 = exprarith_whole_q48(l2), Q = exprarith_q16_q48(q),
                     P = exprarith_q16_q48(p);
             unsigned f = 0;
-            // a / under a wanted Long: a whole number at once; * and / under
-            // a wanted whole number cut down (#1221)
-            // a / at the top under a wanted Word towards zero (#1222), a
-            // deeper one cut down (#1221)
-            auto div = [&](int64_t a, int64_t b, bool top) {
-                int64_t v = (want == ET_WORD && !top ? exprarith_q48_down : exprarith_q48)(ETO_DIV, a, b, &f);
-                return want == ET_LONG ? exprarith_whole_q48(exprarith_q48_trunc(v, ET_LONG, &f)) : v;
-            };
-            auto mul = [&](int64_t a, int64_t b) {
-                return (want == ET_QUICK ? exprarith_q48 : exprarith_q48_down)(ETO_MUL, a, b, &f);
-            };
-            auto take = [&](int64_t v, bool topdiv) {
-                if (want == ET_QUICK)
-                    return exprarith_q48_q16(v, &f);
-                return topdiv && want != ET_QUICK ? exprarith_q48_trunc(v, ET_LONG, &f)
-                                                 : exprarith_q48_floor(v, ET_LONG, &f);
-            };
+            auto op = [&](unsigned o, int64_t a, int64_t b) { return exprarith_q48_down(o, a, b, &f); };
             const struct {
                 const char *text;
-                int32_t r;
+                int64_t v;
             } forms[] = {
-                { "l*q/l2", take(div(mul(L, Q), L2, true), true) },
-                { "l*q*p", take(mul(mul(L, Q), P), false) },
-                { "l*q-l2*p", take(exprarith_q48(ETO_SUB, mul(L, Q), mul(L2, P), &f), false) },
-                { "(l+q)*p", take(mul(exprarith_q48(ETO_ADD, L, Q, &f), P), false) },
-                { "l/q+l2", take(exprarith_q48(ETO_ADD, div(L, Q, false), L2, &f), false) },
-                { "(l*q) MOD l2", take(exprarith_q48(ETO_MOD, mul(L, Q), L2, &f), false) },
-                { "q*p+l", take(exprarith_q48(ETO_ADD, mul(Q, P), L, &f), false) },
+                { "l*q/l2", op(ETO_DIV, op(ETO_MUL, L, Q), L2) },
+                { "l*q*p", op(ETO_MUL, op(ETO_MUL, L, Q), P) },
+                { "l*q-l2*p", op(ETO_SUB, op(ETO_MUL, L, Q), op(ETO_MUL, L2, P)) },
+                { "(l+q)*p", op(ETO_MUL, op(ETO_ADD, L, Q), P) },
+                { "l/q+l2", op(ETO_ADD, op(ETO_DIV, L, Q), L2) },
+                { "(l*q) MOD l2", op(ETO_MOD, op(ETO_MUL, L, Q), L2) },
+                { "q*p+l", op(ETO_ADD, op(ETO_MUL, Q, P), L) },
             };
 
             for (const auto &fm : forms) {
-                // the model's Mod keeps today's sign rule; with a positive
-                // divisor it is the floor Mod (#1197)
-                if (l2 < 0 && std::strstr(fm.text, "MOD"))
-                    continue;
-                std::string m = model(fm.text, vars, ctx, DEC), mine = dest(ctx, fm.r, 0);
+                std::string m = model(fm.text, vars, ctx, TSR), mine = dest(ctx, to_dest(ctx, fm.v, &f), 0);
 
                 compared++;
                 if (m != mine && differ++ < 10)
@@ -343,40 +339,21 @@ TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (P+)", "[exprarith]"
     }
     CHECK(differ == 0);
     CHECK(compared > 22000);
-    CHECK(model("l*q/l2", "l.l=2000000000 q=2 l2.l=4", EM_DL, DEC) == "1000000000");
-    // #1221: the cut of a product or quotient under a wanted whole number
-    // rounds down, the value is the exact one rounded down once (without
-    // the rule: towards zero first, one above)
+    CHECK(model("l*q/l2", "l.l=2000000000 q=2 l2.l=4", EM_DL, TSR) == "1000000000");
+    // the cut of a product or quotient rounds down, the value is the exact
+    // one rounded down once
     const std::string tiny = "q=-0.5 p=" + q16text(1) + " l.l=5";
-    CHECK(model("q*p+l", tiny, EM_DL, DEC) == "4");
-    CHECK(model("q*p+l", tiny, EM_DL, DEC & ~EM_R_1221) == "5");
-    CHECK(model("l*p*q", tiny, EM_DW, DEC) == "-1");
-    CHECK(model("q/l+l2", "q=-1.5 l.l=100000 l2.l=0", EM_DW, DEC) == "-1");
-    CHECK(model("q/l+l2", "q=-1.5 l.l=100000 l2.l=0", EM_DW, DEC & ~EM_R_1221) == "0");
-    // #1222: at the top under a Word towards zero, as under a Long
-    CHECK(model("q/l", "q=-1.5 l.l=100000", EM_DW, DEC) == "0");
-    CHECK(model("q/l", "q=-1.5 l.l=100000", EM_DL, DEC) == "0");
+    CHECK(model("q*p+l", tiny, EM_DL, TSR) == "4");
+    CHECK(model("l*p*q", tiny, EM_DW, TSR) == "-1");
+    CHECK(model("q/l+l2", "q=-1.5 l.l=100000 l2.l=0", EM_DW, TSR) == "-1");
+    // a / at the top rounded down as well (spec: "A quotient at the top")
+    CHECK(model("q/l", "q=-1.5 l.l=100000", EM_DW, TSR) == "-1");
+    CHECK(model("q/l", "q=-1.5 l.l=100000", EM_DL, TSR) == "-1");
     unsigned f = 0;
     CHECK(exprarith_q48_down(ETO_MUL, -0x8000, 1, &f) == -1);
     CHECK(exprarith_q48(ETO_MUL, -0x8000, 1, &f) == 0);
     CHECK(exprarith_q48_down(ETO_DIV, -3 * 65536, exprarith_whole_q48(2), &f) == -0x18000);
     CHECK(exprarith_q48_down(ETO_DIV, -1, exprarith_whole_q48(3), &f) == -1);
-}
-
-TEST_CASE("exprarith: no wanted type takes a Quick when it fits, else the whole part", "[exprarith]")
-{
-    unsigned f = 0;
-    int quick = 0;
-
-    CHECK(exprarith_q48_fit(exprarith_whole_q48(180000), &quick, &f) == 180000);
-    CHECK(quick == 0);
-    CHECK(model("l*q", "l.l=120000 q=1.5", EM_PRINT, DEC) == "180000");
-    CHECK(exprarith_q48_fit(exprarith_q48(ETO_MUL, exprarith_whole_q48(-3), 0x8000, &f), &quick, &f)
-          == (int32_t)0xfffe8000);
-    CHECK(quick == 1);
-    // rounded down: -100000.5 is -100001
-    CHECK(exprarith_q48_fit(exprarith_whole_q48(-100000) - 0x8000, &quick, &f) == -100001);
-    CHECK(model("l-q", "l.l=-100000 q=0.5", EM_PRINT, DEC) == "-100001");
 }
 
 TEST_CASE("exprarith: the routines of #1178 (today's rules)", "[exprarith]")
@@ -418,8 +395,11 @@ TEST_CASE("exprarith: the routines of #1178 (today's rules)", "[exprarith]")
 
 TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
 {
-    // Byte, Word and Long operations in their own type (a wanted type of
-    // the operands' size; Print shows the handler's result type)
+    // Byte, Word and Long operations: by the port's rules before the
+    // rework in their own type (a wanted type of the operands' size; Print
+    // shows the handler's result type); by the rework one step wider, the
+    // Long code of the extended operands (a / towards zero, the floor Mod,
+    // a division or Mod by 0 the trap), the destination keeping its bits
     rng g;
     int differ = 0;
     static const struct {
@@ -444,9 +424,18 @@ TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
                 std::string text = std::string(k.a) + opname(op) + k.b;
                 unsigned f = 0;
 
-                // the model's rules keep a Long division or Mod by 0 as a
-                // value and today's sign rule of Mod: the division trap
-                // (D1/D7) and the floor Mod (#1197) are checked below
+                unsigned ft = 0;
+                int32_t rt = exprarith_whole(op, ET_LONG, a, b, &ft);
+                std::string mine_tsr = k.ctx != EM_PRINT ? dest(k.ctx, rt, ft) : (ft & EXA_TRAP) ? "!trap" : dec(rt);
+                std::string mt = model(text.c_str(), vars, k.ctx, TSR);
+
+                if (mt != mine_tsr && differ++ < 10)
+                    FAIL_CHECK(text + " " + vars + " " + em_ctx_name(k.ctx) + ": the model (TSR) " + mt
+                               + ", exprarith " + mine_tsr);
+                // the port's rules before the rework keep a Long division or
+                // Mod by 0 as a value and today's sign rule of Mod: the
+                // division trap (D1/D7) and the floor Mod (#1197) are checked
+                // below
                 if ((op == ETO_DIV || op == ETO_MOD) && !b && k.t == ET_LONG)
                     continue;
                 if (op == ETO_MOD && b < 0)
@@ -458,13 +447,11 @@ TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
                                    : (f & EXA_TRAP) ? "!trap"
                                                     : dec(byte ? (int8_t)r : r);
 
-                for (uint64_t rules : { DEC, NOW }) {
-                    std::string m = model(text.c_str(), vars, k.ctx, rules);
+                std::string m = model(text.c_str(), vars, k.ctx, NOW);
 
-                    if (m != mine && differ++ < 10)
-                        FAIL_CHECK(text + " " + vars + " " + em_ctx_name(k.ctx) + ": the model " + m
-                                   + ", exprarith " + mine);
-                }
+                if (m != mine && differ++ < 10)
+                    FAIL_CHECK(text + " " + vars + " " + em_ctx_name(k.ctx) + ": the model " + m + ", exprarith "
+                               + mine);
             }
         }
     }
