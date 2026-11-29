@@ -307,8 +307,10 @@ the warning `quickwrap`: a `$` or `%` pattern of more than 16 bits
 and `%` constants (and such `#` constants) is a pattern too: after
 `#HIRES=$8000`, `fl=#HIRES` does not warn, after `#BIG=$10000`, `fl=#BIG`
 does; any other `#` constant is decimal (`#D=40000`, and `#M=$7FFF+1`
-with its decimal 1: `fl=#M` warns). A constant of a resident is decimal
-(the resident does not keep how its value was written).
+with its decimal 1: `fl=#M` warns). A `#` constant of a resident (the resident does not keep how its value
+was written), of the AB3 extension and of the debugger counts as a pattern:
+`fl=#HIRES` with `HIRES` () of `amigalibs.res` does not warn, a
+resident constant of `$10000` or more does.
 
 Measured with `f.f=-1.5` or `q.q=-1.5` (V in the table), `l.l=3`, `sl{}`
 and `sw{}` printing a Long and a Word parameter; the original (blitz2 2.10
