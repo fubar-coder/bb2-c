@@ -1,0 +1,11 @@
+# The warning divfrac on the console of blitz2-ab3: the line in this source
+# and the name of each place (a destination twice, a typed parameter), and
+# the return code 5. AmiBlitz3 has no such warning.
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings.1" = "== \"12 divfrac Whole division keeps its fraction\""
+"compile.warnings.2" = "== \"13 divfrac Whole division keeps its fraction\""
+"compile.warnings.3" = "== \"14 divfrac Whole division keeps its fraction\""
+"compile.warnings" = "count == 3"
+"compile.rc" = "== 5"

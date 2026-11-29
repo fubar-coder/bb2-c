@@ -1,0 +1,7 @@
+# No warning and the return code 0 where the standard rules apply.
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings" = "count == 0"
+"compile.rc" = "== 0"
+output = "== \"203\n22\n\""

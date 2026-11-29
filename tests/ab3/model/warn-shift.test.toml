@@ -1,0 +1,11 @@
+# The warnings shiftfrac and shiftwrap on the console: line, name and text
+# (the spec's "prog.ab3:3: warning: Left shift wraps instead of saturating
+# [shiftwrap]"), and the return code 5.
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings.1" = "== \"9 shiftfrac Whole shift computed with fraction bits\""
+"compile.warnings.2" = "== \"10 shiftwrap Left shift wraps instead of saturating\""
+"compile.warnings.3" = "== \"11 shiftfrac Whole shift computed with fraction bits\""
+"compile.warnings" = "count == 3"
+"compile.rc" = "== 5"

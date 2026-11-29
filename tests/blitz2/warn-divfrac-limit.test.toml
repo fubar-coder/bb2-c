@@ -1,0 +1,30 @@
+# warn-divfrac-limit.test.bas: the warnings are the entries of
+# compile.warnings (tedstub's WARNING lines of the job j000: the editor's
+# requesters); "line N" of the editor is the line of this source (9 to
+# 16), the first 8 places and one "- divfrac 2 more", nothing between
+# them. The test of an extension of the port (the type warnings of the
+# rework, #1235); the original gives no warning and the same values
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.warnings" = "count == 9"
+
+# the entries one per line, for the port; the original has none (below)
+[asserts."compiler=port"]
+"compile.warnings.1" = "== \"9 divfrac Whole division keeps its fraction\""
+"compile.warnings.2" = "== \"10 divfrac Whole division keeps its fraction\""
+"compile.warnings.3" = "== \"11 divfrac Whole division keeps its fraction\""
+"compile.warnings.4" = "== \"12 divfrac Whole division keeps its fraction\""
+"compile.warnings.5" = "== \"13 divfrac Whole division keeps its fraction\""
+"compile.warnings.6" = "== \"14 divfrac Whole division keeps its fraction\""
+"compile.warnings.7" = "== \"15 divfrac Whole division keeps its fraction\""
+"compile.warnings.8" = "== \"16 divfrac Whole division keeps its fraction\""
+"compile.warnings.9" = "== \"- divfrac 2 more\""
+
+[deviations."compiler=orig195"]
+"compile.warnings" = "count == 0"
