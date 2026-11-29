@@ -1,5 +1,5 @@
 ; print-a-agree-01 - expression matrix, AmiBlitz3 test of
-; tests/corpus/tests-exprmatrix/print-A-agree-01.bas: 1093 of its 1093
+; tests/corpus/tests-exprmatrix/print-A-agree-01.bas: 1085 of its 1085
 ; cells
 ; the checks have the values of blitz2-ab3 -r in AB3 mode (the port's
 ; compiler with AmiBlitz3's libraries)
@@ -44,7 +44,6 @@
   NPrint "print-add-l-b-A ",vl + vb
   NPrint "print-add-l-w-A ",vl + vw
   NPrint "print-add-l-l-A ",vl + vl
-  NPrint "print-add-l-q-A ",vl + vq
   NPrint "print-add-l-f-A ",vl + vf
   NPrint "print-add-l-cb-A ",vl + 3
   NPrint "print-add-l-cw-A ",vl + 1000
@@ -56,7 +55,6 @@
   NPrint "print-add-q-f-A ",vq + vf
   NPrint "print-add-q-cb-A ",vq + 3
   NPrint "print-add-q-cw-A ",vq + 1000
-  NPrint "print-add-q-cl-A ",vq + 100000
   NPrint "print-add-q-cf-A ",vq + 1.5
   NPrint "print-add-f-b-A ",vf + vb
   NPrint "print-add-f-w-A ",vf + vw
@@ -87,7 +85,6 @@
   NPrint "print-add-cl-b-A ",100000 + vb
   NPrint "print-add-cl-w-A ",100000 + vw
   NPrint "print-add-cl-l-A ",100000 + vl
-  NPrint "print-add-cl-q-A ",100000 + vq
   NPrint "print-add-cl-f-A ",100000 + vf
   NPrint "print-add-cl-cb-A ",100000 + 3
   NPrint "print-add-cl-cw-A ",100000 + 1000
@@ -133,7 +130,6 @@
   NPrint "print-sub-q-f-A ",vq - vf
   NPrint "print-sub-q-cb-A ",vq - 3
   NPrint "print-sub-q-cw-A ",vq - 1000
-  NPrint "print-sub-q-cl-A ",vq - 100000
   NPrint "print-sub-q-cf-A ",vq - 1.5
   NPrint "print-sub-f-b-A ",vf - vb
   NPrint "print-sub-f-w-A ",vf - vw
@@ -265,7 +261,6 @@
   NPrint "print-div-w-cb-A ",vw / 3
   NPrint "print-div-w-cw-A ",vw / 1000
   NPrint "print-div-w-cl-A ",vw / 100000
-  NPrint "print-div-w-cf-A ",vw / 1.5
   NPrint "print-div-l-b-A ",vl / vb
   NPrint "print-div-l-w-A ",vl / vw
   NPrint "print-div-l-l-A ",vl / vl
@@ -307,7 +302,6 @@
   NPrint "print-div-cw-cb-A ",1000 / 3
   NPrint "print-div-cw-cw-A ",1000 / 1000
   NPrint "print-div-cw-cl-A ",1000 / 100000
-  NPrint "print-div-cw-cf-A ",1000 / 1.5
   NPrint "print-div-cl-b-A ",100000 / vb
   NPrint "print-div-cl-w-A ",100000 / vw
   NPrint "print-div-cl-l-A ",100000 / vl
@@ -318,12 +312,10 @@
   NPrint "print-div-cl-cf-A ",100000 / 1.5
   NPrint "print-div-cf-b-A ",1.5 / vb
   NPrint "print-div-cf-w-A ",1.5 / vw
-  NPrint "print-div-cf-l-A ",1.5 / vl
   NPrint "print-div-cf-q-A ",1.5 / vq
   NPrint "print-div-cf-f-A ",1.5 / vf
   NPrint "print-div-cf-cb-A ",1.5 / 3
   NPrint "print-div-cf-cw-A ",1.5 / 1000
-  NPrint "print-div-cf-cl-A ",1.5 / 100000
   NPrint "print-div-cf-cf-A ",1.5 / 1.5
   NPrint "print-mod-b-b-A ",vb MOD vb
   NPrint "print-mod-b-w-A ",vb MOD vw

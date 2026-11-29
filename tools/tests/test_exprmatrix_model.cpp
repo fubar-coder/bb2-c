@@ -1743,6 +1743,62 @@ TEST_CASE("exprmatrix model: TSR, the classes of the nodes and the exception pla
     CHECK(cls("-0.1 LSL 2", "", EM_DL) == "!");
 }
 
+// the user's answers after task 1.5 (rounds/tree/decisions.md, 2026-11-28
+// "... a shifted constant with a point under a Float destination", "... bit
+// operators with whole operands under a Float destination", 2026-11-29 Q-A,
+// Q-B, O1-O3), as the port compiles them (task 6.1)
+TEST_CASE("exprmatrix model: TSR, the answers on refusals, Q-A, Q-B, O1-O3", "[exprmatrix][tsr]")
+{
+    // under a Float destination a constant with a point at a bit operator,
+    // NOT or shifted is refused, also folded; whole constants compile (Q-B)
+    for (const char *c : { "1.5 AND b", "b AND 1.5", "NOT 1.5", "1.5 LSL b", "1.5 LSL 2", "1.5 AND 3" })
+        CHECK(tsr(c, "b.b=3", EM_DF) == "!noncompile");
+    CHECK(tsr("1.5 LSL b", "b.b=3", EM_DQ) == "000C0000");
+    CHECK(tsr("3 AND 3", "", EM_DF) == "C0000042");
+    CHECK(tsr("3 LSL 2", "", EM_DF) == "C0000044");
+    // O2: a form the classes accept stays compiling
+    CHECK(tsr("(1.5 AND 3)+b", "b.b=3", EM_DF) == "80000043");
+    // a constant count of Quick class by its value (Q-B a1), a fraction
+    // refused also folded (O1), a literal with a point refused (Q-A), a
+    // count with a point that is no constant under a Float destination (O3)
+    CHECK(tsr("l ASR (3/1.5)", "l.l=100", EM_DL) == "25");
+    CHECK(tsr("300 LSR (3/2.0)", "", EM_DL) == "!noncompile");
+    CHECK(tsr("3 LSL 2.5", "", EM_DQ) == "!noncompile");
+    CHECK(tsr("q LSR (1.5*q)", "q=1.5", EM_DF) == "!noncompile");
+    CHECK(tsr("NOT 0.1", "", EM_DB) == "!noncompile");
+}
+
+// the libraries in the model of the rework's port and of the original
+// compiler (task 6.1, measured on the emulator): SPPow of a negative base
+// with a fractional exponent, the CD's modlib and quicktofloat with the
+// port, the C library's floor Mod with the original compiler
+TEST_CASE("exprmatrix model: TSR, the libraries of the port and of the original", "[exprmatrix][tsr]")
+{
+    const uint64_t pcd = (TSR & ~(uint64_t)EM_RULES_LIBFIX) | EM_R_CDLIB;
+
+    // |x|^y for a fractional exponent in both libraries (measured:
+    // (-1000)^-1.5 a Quick 2/65536); the sign of a
+    // whole odd exponent kept by the C library (#1189) only
+    CHECK(tsr("w^c", "w.w=-1000 c.f=-1.5", EM_DQ) == "00000002");
+    CHECK(tsr("w^c", "w.w=-1000 c.w=3", EM_DQ) == "80000000");
+    CHECK(expr("w^c", "w.w=-1000 c.w=3").value(EM_DQ, pcd) == "7FFFFFFF");
+    // a whole Mod calls modlib: the CD's sign rule with the CD's libraries;
+    // a constant Long Mod is not folded under a Long destination only
+    CHECK(tsr("w MOD b", "w.w=-7 b.b=-3", EM_DL) == "-1");
+    CHECK(expr("w MOD b", "w.w=-7 b.b=-3").value(EM_DL, pcd) == "-4");
+    CHECK(expr("-1000 MOD -3", "").value(EM_DL, pcd) == "-4");
+    CHECK(expr("-1000 MOD -3", "").value(EM_DW, pcd) == "-1");
+    CHECK(expr("-3 MOD -3", "").value(EM_DW, pcd) == "0");
+    // a bit operator of a Quick held as a Quick: the CD's quicktofloat
+    // gives 0 as $80 (#146); with a Long operand a Long operation
+    CHECK(tsr("w AND q", "w.w=1000 q=1.5", EM_DF) == "00000000");
+    CHECK(expr("w AND q", "w.w=1000 q=1.5").value(EM_DF, pcd) == "00000080");
+    CHECK(expr("l AND q", "l.l=100000 q=1.5").value(EM_DF, pcd) == "00000000");
+    // the original compiler with the C libraries: modlib's floor Mod (#1197)
+    CHECK(expr("b MOD l", "b.b=3 l.l=100000").value(EM_DQ, EM_RULES_ORIG) == "00030000");
+    CHECK(expr("b MOD l", "b.b=3 l.l=100000").value(EM_DQ, EM_R_1197) == "86A30000");
+}
+
 // #1232: the model stopped with SIGFPE on (1.25/1000)^7 under a whole
 // destination (an exact rational whose denominator wrapped to 0); under
 // these rules the tiny Float is cut towards zero whatever SPPow's last bits
