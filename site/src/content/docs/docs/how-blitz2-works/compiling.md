@@ -146,6 +146,12 @@ towards zero (-1.5 gives -1), a Quick is rounded down (-1.5 gives -2). A
 program that relies on the original's result, where the Quick was cut
 to a whole number first, writes `Int(q)`: `r.l=Int(q)*2` gives 2.
 
+Stored in a Quick variable, a value of the 48.16 format that is beyond
+the Quick range gives the largest or the smallest Quick: with `q=1.5`,
+`x.q=q*40000` is 32767.99998. A whole value, such as a Long, keeps its
+low 16 bits as the whole part instead, as in the original: with
+`l.l=100000`, `z.q=l` is -31072.
+
 A value in the 48.16 format takes two of the processor's eight data
 registers instead of one, so a deeply nested expression with Quicks can
 run out of registers: the compiler then stops with "Expression too
@@ -171,13 +177,27 @@ calculation:
 | `divquick` | A division of whole numbers beside a Quick keeps its fraction. | `q+w/2` is 2 for `q=0.5`, `w.w=3` |
 | `floattop` | Under a Float destination the last operation with a Quick operand is computed in Float. | `f.f=q/100` is 0.20875 for `q=20.875` |
 | `shiftfrac` | Under a Quick destination a shift of a whole number is computed with the Quick's fraction bits. | `x.q=1 LSR 7` is 1/128 |
-| `shiftwrap` | Under a Quick destination a left shift wraps around instead of giving the largest Quick. | `x.q=1 LSL 16` is 0 |
+| `shiftwrap` | Under a Quick destination a left shift of a Quick wraps around instead of giving the largest Quick. | `z.q=q LSL 2` is -25536 for `q=10000` |
 
-Two more warnings name a conversion that loses a value: `longwrap`, when
-a Float that the compiler knows while compiling is beyond the range of a
-Long and wraps around as it is stored in one (`r.l=1e10` is
-1410065408), and `datafrac`, when a number with a fraction in `Data.b`
-loses its fraction (`Data.b -1.5` holds -1).
+Three more warnings name a conversion that loses a value:
+
+* `longwrap`, when a Float that the compiler knows while compiling is
+  beyond the range of a Long and wraps around as it is stored in one
+  (`r.l=1e10` is 1410065408);
+* `quickwrap`, when a whole constant loses bits as it is stored in a
+  Quick: a number written with `$` or `%` that needs more than 16 bits
+  (`fl.q=$10000` is 0), or any other one beyond -32768 to 32767
+  (`fl.q=40000` is -25536, and `y.q=1 LSL 16` is 0);
+* `datafrac`, when a number with a fraction in `Data.b` loses its
+  fraction (`Data.b -1.5` holds -1).
+
+For `quickwrap`, a `#` constant defined only from `$` and `%` numbers
+counts as written with them, and so does every constant of a resident:
+`fl.q=$8000` and `fl.q=#HIRES` ($8000, from amigalibs.res) are -32768
+without a warning, since their 16 bits are all there, while `fl.q=32768`
+and `fl.q=$7FFF+1` warn: 32768 and the 1 are decimal. A value known
+only while the program runs, such as `fl=l` or `y.q=w LSL 4`, does not
+warn.
 
 A warning does not stop the compile and does not change the executable.
 blitz2-ab3 prints every place on the console, with the source, the line,

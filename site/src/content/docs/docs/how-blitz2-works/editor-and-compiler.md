@@ -147,8 +147,8 @@ load the source or close the options requester, not during the compile.
 The other warnings concern the type of an expression: `divfrac`,
 `divquick`, `floattop`, `shiftfrac` and `shiftwrap` mark a place where
 the destination changes the calculation, `longwrap` a Float that wraps
-around in a Long, and `datafrac` a `Data.b` value that loses its
-fraction
+around in a Long, `quickwrap` a whole constant that loses bits in a
+Quick, and `datafrac` a `Data.b` value that loses its fraction
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 The editor does not show them; the compiler prints them only when you
 compile from the Shell, with blitz2-ab3

@@ -179,8 +179,10 @@ operation, not from where the result goes:
 Then the finished value is converted to where it goes: the variable of
 an assignment, a parameter, or a Long for an array index. A whole type
 takes a Quick rounded down and a Float cut towards zero, and keeps the
-bits it has room for; a Quick type rounds down to 1/65536 and gives its
-largest or smallest value to a number beyond its range. Where no type is
+bits it has room for. A Quick type keeps the low 16 bits of a whole
+number as its whole part; it rounds a Quick calculation or a Float down
+to 1/65536 and gives its largest or smallest value to one beyond its
+range. Where no type is
 wanted, as in `Print`, `NPrint` and `Str$`, a whole number stays whole,
 and a Quick calculation is passed as a Quick if it fits one, as a Long
 if it is whole, and as a Float otherwise.
@@ -223,8 +225,8 @@ places, so the compiler keeps the original's results there:
   when it has a Quick operand: with `q=20.875`, `f.f=q/100` is 0.20875,
   and not the Quick quotient 0.2087402.
 * Under a Quick destination, a shift of a whole number is computed with
-  the Quick's fraction bits: `x.q=1 LSR 7` is 1/128. A left shift there
-  wraps around: `x.q=1 LSL 16` is 0.
+  the Quick's fraction bits: `x.q=1 LSR 7` is 1/128. A left shift of a
+  Quick there wraps around instead of giving the largest Quick: with `q=10000`, `z.q=q LSL 2` is -25536.
 
 The compiler marks every such place with a warning when you compile from
 the Shell; the editor does not show these warnings
