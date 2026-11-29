@@ -713,7 +713,6 @@ void floattolong(void)
 }
 
 /* compilerlib's conversions of type-system-rework (task 4.3) */
-#define q48sat 0xd612
 #define f2l 0xd613
 #define f2q 0xd614
 
@@ -740,21 +739,17 @@ void floattoquick(void)
 
 /* No asm counterpart (type-system-rework task 4.2; spec delta
    compiler/expression-types, "The conversion to a Quick rounds down and
-   saturates"): the conversion of a whole number or a Float of type from
-   in D(regat) to a Quick at a destination or a parameter (evalexit): a
-   Long as the 48.16 value l << 16 saturated as compilerlib's q48sat does
-   ($7FFFFFFF above and $80000000 below the Quick range; inline, in D7
-   q48sat itself), a Float by f2q (rounded down to
-   1/65536, saturated); a Byte or a Word fits and converts as before.  The
-   overflow checks of runtime error checking stay before them, as in
-   longtoquick and floattoquick.  prep: the libraries used while the
-   expression is built (convprep's part). */
+   saturates" and "The conversion of a whole value to a Quick wraps"): the
+   conversion of a whole number or a Float of type from in D(regat) to a
+   Quick at a destination or a parameter (evalexit): a Float by
+   compilerlib's f2q (rounded down to 1/65536, saturated); a Byte, Word or
+   Long as convtype converts it, wrapped as the original does (the decision
+   of 2026-11-29, Q12: the whole number modulo 65536 as the integer part;
+   longtoquick's overflow check of runtime error checking stays).  The
+   overflow check of floattoquick stays before f2q.  prep: the libraries
+   used while the expression is built (convprep's part). */
 static void quicksat(UWORD from, BOOL prep)
 {
-    ULONG push, pull;
-
-    if (from == T_ADDR)
-        from = T_LONG;
     if (from == T_FLOAT) {
         if (prep) {
             overuse(ftowover);
@@ -765,50 +760,10 @@ static void quicksat(UWORD from, BOOL prep)
         qtof2(f2q);
         return;
     }
-    if (from != T_LONG) {
-        if (prep)
-            convprep(from, T_QUICK);
-        else
-            convtype(from, T_QUICK);
-        return;
-    }
-    if (prep) {
-        overuse(ltowover);
-        if (regat >= 7)
-            tokuse(q48sat);
-        return;
-    }
-    overchk(ltowover);
-    if (regat < 7) {
-        /* q48sat's test inline, D(regat+1) its scratch (free at the end
-           of the evaluation): l fits when its low word extended is l */
-        UWORD n = regat, t = regat + 1;
-
-        pokewd(0x3000 | (t << 9) | n);  /* move.w Dn,Dt */
-        pokewd(0x48c0 | t);             /* ext.l Dt */
-        pokewd(0xb080 | (t << 9) | n);  /* cmp.l Dn,Dt */
-        pokewd(0x6606);                 /* bne.s .sat */
-        pokewd(0x4840 | n);             /* swap Dn */
-        pokewd(0x4240 | n);             /* clr.w Dn: l << 16 */
-        pokewd(0x600a);                 /* bra.s .done */
-        pokewd(0xd080 | (n << 9) | n);  /* .sat: add.l Dn,Dn */
-        pokewd(0x9180 | (n << 9) | n);  /* subx.l Dn,Dn: -1 below, 0 above */
-        pokewd(0x4680 | n);             /* not.l Dn */
-        pokewd(0x0840 | n);             /* bchg #31,Dn */
-        pokewd(31);
-        return;                         /* .done */
-    }
-    savereg(&push, &pull);
-    pokemovem(push);
-    ritetod0();
-    pokewd(0x2200);                 /* move.l d0,d1 */
-    pokewd(0x4841);                 /* swap d1 */
-    pokewd(0x48c1);                 /* ext.l d1: the high 32 bits of l << 16 */
-    pokewd(0x4840);                 /* swap d0 */
-    pokewd(0x4240);                 /* clr.w d0: its low 32 bits */
-    tokejsr(q48sat);
-    ritefromd0();
-    pokemovem(pull);
+    if (prep)
+        convprep(from, T_QUICK);
+    else
+        convtype(from, T_QUICK);
 }
 
 /* blitz2.s:8681 stringtolong */
@@ -1160,7 +1115,7 @@ static void evalexit(struct expract *a)
     if (e->lflags & EVF_P5)
         p5exit(e, (WORD)a->y);      /* the pass's consumer (#1216) */
     if ((e->lflags & EVF_CONV) && t == T_QUICK && !(e->lflags & EVF_QWRAP))
-        quicksat(e->tbefore, FALSE);    /* type-system-rework: saturated */
+        quicksat(e->tbefore, FALSE);    /* type-system-rework */
     else if (e->lflags & EVF_CONV)
         convtype(e->tbefore, t);    /* exg d2,d3 / convtype */
     pushflag = (WORD)a->y;
@@ -8426,14 +8381,13 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        Long converts wrapped, not saturated */
     if (want == T_QUICK && (root->t.exc & ETX_SHIFTWRAP))
         e->lflags |= EVF_QWRAP;
-    /* a Long or Float value under a wanted Quick converts at the end,
-       saturated (type-system-rework task 4.2): not the build's code, which
-       converts it as it fetches it (zq.q=l); a constant keeps the build's
-       reading where p5same finds it the same (#1070's literal near 32768:
-       a Float class, the build's Quick saturated alike) */
+    /* a Float value under a wanted Quick converts at the end, saturated
+       (type-system-rework task 4.2): not the build's code; a whole value
+       wraps (Q12), as the build's code converts it; a constant keeps the
+       build's reading where p5same finds it the same (#1070's literal near
+       32768: a Float class, the build's Quick saturated alike) */
     if (!relax && !pair
-        && !(want == T_QUICK && !(e->lflags & EVF_QWRAP) && (res.t == T_LONG || res.t == T_FLOAT)
-             && !p5folded(&root->t))
+        && !(want == T_QUICK && res.t == T_FLOAT && !p5folded(&root->t))
         && p5same(root, &res, want))
         return FALSE;
     /* the pass's code: the conversions of the raw Quicks (#1178) and

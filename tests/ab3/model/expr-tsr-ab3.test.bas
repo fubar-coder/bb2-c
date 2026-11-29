@@ -62,16 +62,17 @@
   !CheckEq{r4l,7,"quick_quotient"}
 !EndTestCase
 
-; every Quick operation in 48.16; the conversion to a Quick saturates
-; (expr-tsr-conv-quick, -whole-width, -intrinsic, -print)
+; every Quick operation in 48.16; the conversion of a 48.16 value to a
+; Quick saturates, of a whole value wraps (expr-tsr-conv-quick,
+; -whole-width, -intrinsic, -print)
 !TestCase{ab3_quick48}
   b.b=3 : q.q=1.5 : l.l=100000 : m.q=-32768
   xq.q=b+100000
-  !CheckEq{Peek.l(&xq),$7FFFFFFF,"whole_sum_saturated"}
+  !CheckEq{Peek.l(&xq),$86A30000,"whole_sum_wrapped"}
   yq.q=q*40000
   !CheckEq{Peek.l(&yq),$7FFFFFFF,"product_saturated"}
   zq.q=l
-  !CheckEq{Peek.l(&zq),$7FFFFFFF,"long_saturated"}
+  !CheckEq{Peek.l(&zq),$86A00000,"long_wrapped"}
   uq.q=-m
   !CheckEq{Peek.l(&uq),$7FFFFFFF,"unary_minus_saturated"}
   il.l=Int(q+l)
