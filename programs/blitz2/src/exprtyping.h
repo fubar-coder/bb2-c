@@ -45,7 +45,7 @@ enum {
     ETN_VAR = 1,                /* a variable or a function value: type its type */
     ETN_CONST,                  /* a literal or a constant: num/den, point */
     ETN_BIN,                    /* a binary operator: op (ETO_*), l, r */
-    ETN_NEG,                    /* a minus sign before an element: l */
+    ETN_NEG,                    /* a minus sign (a run of them: even) before an element: l */
     ETN_NOT                     /* NOT and the rest of its expression: l */
 };
 
@@ -122,7 +122,8 @@ struct exprtyping_op {
  * CONST as num/den (den > 0; a literal: its decimal digits, den a power of
  * ten) and point (a literal with a point or an exponent), inexact (a
  * literal whose num/den is not its written value, as blitz2's FFP value:
- * its written value is not exact in 16.16), l and r.  The
+ * its written value is not exact in 16.16), even (a NEG that is a run
+ * of an even number of minus signs), l and r.  The
  * out part is the pass's: typed (the node was typed), t the type of its
  * value as its consumer takes it, fmt its format, own the type it is
  * computed in when that differs from t (a bit operator in a Float
@@ -135,6 +136,9 @@ struct exprtyping_node {
     unsigned char point;        /* CONST: written with a point */
     unsigned char inexact;      /* CONST with a point: the written value is not exact in 16.16
                                    (0: judged on num/den) */
+    unsigned char even;         /* NEG: a run of an even number of minus signs (blitz2's EXN_NEG
+                                   with its count): one node, typed as one minus sign, its value
+                                   the operand's (each minus sign negates in the node's type) */
     int64_t num, den;           /* CONST: the value num/den */
     struct exprtyping_node *l, *r;
     /* out */

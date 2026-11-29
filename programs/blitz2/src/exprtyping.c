@@ -389,13 +389,15 @@ static struct cv cls_val(const struct exprtyping_node *n)
             o.f = rq_make(n->num, n->den, 1);
         return o;
     case ETN_NEG:
+        /* a run of an even number of minus signs: the operand's value in
+           the node's class (each sign negates in it) */
         a = cls_val(n->l);
         if (cv_iswhole(o.k))
-            o.v = cv_wrap(-a.v, o.k);
+            o.v = cv_wrap(n->even ? a.v : -a.v, o.k);
         else if (o.k == ET_QUICK)
-            o.v = (int64_t)((uint64_t)0 - (uint64_t)cv_q(&a));
+            o.v = n->even ? cv_q(&a) : (int64_t)((uint64_t)0 - (uint64_t)cv_q(&a));
         else
-            o.f = rq_op(rq_int(0), cv_rq(&a), '-');
+            o.f = n->even ? cv_rq(&a) : rq_op(rq_int(0), cv_rq(&a), '-');
         return o;
     case ETN_NOT:
         a = cls_val(n->l);
@@ -550,7 +552,7 @@ static struct rq const_value(const struct exprtyping_node *n)
     if (n->kind == ETN_CONST)
         return rq_make(n->num, n->den, 1);
     if (n->kind == ETN_NEG)
-        return rq_op(rq_int(0), const_value(n->l), '-');
+        return n->even ? const_value(n->l) : rq_op(rq_int(0), const_value(n->l), '-');
     return rq_make(0, 1, 0);
 }
 

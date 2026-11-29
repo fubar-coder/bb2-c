@@ -2137,3 +2137,31 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   `tests/ab3`): all pass, the 24 new ones with their deviations. The
   `ab3_*_prev` comparisons of the 74 matrix tests pass against ea600b06c
   (blitz2-ab3 unchanged): `prev-intended/6.2.txt` is empty.
+
+## Findings of the fix of `- -1.5` (the port bug of task 6.1)
+
+- **Cause.** blitz2 builds a run of minus signs as one node (`negate`:
+  `EXN_NEG`, `op` the count; its code one `neg` or SPNeg per sign), and
+  the typing pass wraps it as one `ETN_NEG` without the count. Its value
+  (`cls_val`, `const_value`; eval.c `p5qval`, the sign parity of
+  `p5literal`) negated once, so `- -1.5` was -1.5 and every even run lost
+  a sign. Before 0a8fe5db6 (task 3.3) a constant with a point kept the
+  build's reading, so the count was never asked; since then its value is
+  the class's value: `rl.l=- -1.5` -2, `NPrint - -1.5` -1.5,
+  `ia(- -1.5)` index -2, `- - - -1.5` -1.5. A whole constant has the
+  same fault where it folds by its classes (`NPrint - -128` -128). An odd
+  run (`- - -1.5`) and two runs (`-(-1.5)`) were right; a Float
+  destination too (the literal's FFP value with the build's signs).
+- **Fix.** `exprtyping_node.even`: a NEG that is a run of an even number
+  of signs (set by `p5wrap` from the count). Its value is its operand's,
+  taken in the node's class (two negations in one width are the identity);
+  the node stays one node for the typing (one step wider, as the code
+  negates the whole run in one width). The model and the host test's
+  parser keep one node per sign; their classes differ only in that the
+  model widens per sign, which gives the same value.
+- **Changed results** (`prev-intended/negneg.txt`, against ffe41e13e):
+  the executables of the matrix sources with the cells `*-neg-cf-B` and
+  `i1/i2-neg-cf-J` (db, dw, dl, pl, pw, print of `-b-agree-01`, i1/i2
+  `-j-u-` and `-j-c-` in blitz2, the same minus the checked index sources
+  in AB3 mode: 19 entries with expr-tsr-const-point, whose source has the
+  new cases). No library file, no corpus output, no CD source.
