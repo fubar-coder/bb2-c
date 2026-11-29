@@ -84,3 +84,34 @@
   x1.f=wx+Cos((a1/180.0)*Pi)*r
   !CheckEq{Peek.l(&x1),$C8003A44,"cos_term"}
 !EndTestCase
+
+; Each unary minus before a constant with a point negates it, also two,
+; three or four of them in a row and a minus before a parenthesised
+; negative constant: the value is the constant's with the signs applied,
+; then converted to the destination (rounded down), without one printed as
+; it is.  A run of minus signs is one node of the typing pass; its value
+; follows the number of signs (the same for a whole constant: - -128).
+!TestCase{double_unary_minus}
+  rl.l=- -1.5 : !CheckEq{rl,1,"long"}
+  rw.w=- -1.5 : !CheckEq{rw,1,"word"}
+  rb.b=- -1.5 : !CheckEq{rb,1,"byte"}
+  rp.l=-(-1.5) : !CheckEq{rp,1,"long_paren"}
+  r3.l=- - -1.5 : !CheckEq{r3,-2,"long_three"}
+  r4.l=- - - -1.5 : !CheckEq{r4,1,"long_four"}
+  rs.l=- -1.25*2 : !CheckEq{rs,2,"long_product"}
+  rk.l=- -128 : !CheckEq{rk,128,"long_whole"}
+  a$=Str$(- -1.5) : !CheckStrEq{a$,"1.5","str"}
+  rc.l=0 : If - -1.5=1.5 Then rc=1
+  !CheckEq{rc,1,"compare"}
+  Dim ia.l(3) : ia(1)=17
+  vv.l=ia(- -1.5) : !CheckEq{vv,17,"index"}
+  rf.f=- -1.5 : !CheckEq{Peek.l(&rf),$C0000041,"float"}
+  rf3.f=- - -1.5 : !CheckEq{Peek.l(&rf3),$C00000C1,"float_three"}
+!EndTestCase
+
+!TestCase{print_double_unary_minus}
+  NPrint - -1.5
+  NPrint -(-1.5)
+  NPrint - - -1.5
+  NPrint - -128
+!EndTestCase

@@ -1462,6 +1462,44 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
     }
 }
 
+TEST_CASE("exprtyping: a run of an even number of minus signs keeps its operand's value", "[exprtyping][tsr]")
+{
+    // blitz2 builds a run of minus signs as one NEG node (negate: - -1.5
+    // one node over 1.5, even); this parser builds one node per sign, so
+    // the run is the parsed node with its flag even set (the NEG at the
+    // root, or the left operand's)
+    struct ecase {
+        const char *expr;
+        int left;               // the NEG is the root's left operand
+        unsigned want;
+        int64_t num, den;
+    };
+    static const ecase cases[] = {
+        { "-1.5", 0, ET_LONG, 3, 2 },       // - -1.5 under a Long (rounded down: 1)
+        { "-1.5", 0, ET_NONE, 3, 2 },       // NPrint - -1.5
+        { "-1.5", 0, ET_WORD, 3, 2 },
+        { "-1.5", 0, ET_QUICK, 3, 2 },
+        { "-1.5", 0, ET_FLOAT, 3, 2 },
+        { "-128", 0, ET_NONE, 128, 1 },     // - -128: 128 a Word, the run a Long
+        { "-1.25*2", 1, ET_LONG, 5, 2 },    // - -1.25*2
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.expr, "");
+        unsigned warn;
+        int64_t num, den;
+
+        REQUIRE(t.root);
+        exprtyping_node *neg = c.left ? t.root->l : t.root;
+        REQUIRE(neg->kind == ETN_NEG);
+        neg->even = 1;
+        REQUIRE(exprtyping_classify(t.root, c.want, &warn) == 0);
+        REQUIRE(exprtyping_constvalue(t.root, &num, &den) == 0);
+        if (num != c.num || den != c.den)
+            FAIL_CHECK(std::string("- ") + c.expr + ": " + std::to_string(num) + "/" + std::to_string(den));
+    }
+}
+
 TEST_CASE("exprtyping: the pass ends on every cell of the matrix under the classes", "[exprtyping][tsr]")
 {
     std::string text = readfile(EXPRMATRIX_TXT);

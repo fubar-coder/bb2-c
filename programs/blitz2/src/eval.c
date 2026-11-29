@@ -5709,6 +5709,9 @@ static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, stru
     }
     p = p5new(kind);
     p->t.l = &c->t;
+    /* a run of minus signs is one node; its count's parity (negate) */
+    if (kind == ETN_NEG)
+        p->t.even = (UBYTE)!(x->op & 1);
     p->x = x;
     p->prev = prev;
     p->act = p->last = act;
@@ -5882,12 +5885,13 @@ static BOOL p5lossless(UWORD a, UWORD b)
     return a == b || ((a == T_BYTE || a == T_WORD) && b > a && b <= T_FLOAT);
 }
 
-/* the constant subtree n is a single literal (with its minus signs) */
+/* the constant subtree n is a single literal (with its minus signs; *negs
+   their parity) */
 static const struct exprtyping_node *p5literal(const struct exprtyping_node *n, int *negs)
 {
     *negs = 0;
     while (n->kind == ETN_NEG) {
-        (*negs)++;
+        *negs += n->even ? 2 : 1;
         n = n->l;
     }
     return n->kind == ETN_CONST ? n : NULL;
@@ -6315,7 +6319,7 @@ static struct p5q p5qval(const struct exprtyping_node *n)
     if (n->kind == ETN_CONST)
         return p5qmake(n->num, n->den, TRUE);
     if (n->kind == ETN_NEG)
-        return p5qop(p5qint(0), p5qval(n->l), ETO_SUB);
+        return n->even ? p5qval(n->l) : p5qop(p5qint(0), p5qval(n->l), ETO_SUB);
     if (n->kind != ETN_BIN)
         return p5qmake(0, 1, FALSE);
     a = p5qval(n->l);

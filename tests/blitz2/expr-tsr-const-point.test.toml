@@ -27,6 +27,11 @@ output = "== \"1000\n\""
 "check.cd_wbsnake_angle.product.actual" = "== -1431655617"
 "check.cd_wbsnake_angle.cos_term" = "== fail"
 "check.cd_wbsnake_angle.cos_term.actual" = "== -939524028"
+"check.double_unary_minus.long_three" = "== fail"
+"check.double_unary_minus.long_three.actual" = "== -1"
 
 [deviations."compiler=orig195,case=print_point_and_no_fraction"]
 output = "== \"1\n3\n\""
+
+[asserts."case=print_double_unary_minus"]
+output = "== \"1.5\n1.5\n-1.5\n128\n\""
