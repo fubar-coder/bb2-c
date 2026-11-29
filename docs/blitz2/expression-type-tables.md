@@ -576,12 +576,12 @@ type: the type it takes.
 
 | constant | kind | B | W | L | Q | F |
 |---|---|---|---|---|---|---|
-| `5` | a whole number of Byte size | B | W | L | Q | F |
-| `300` | a whole number of Word size | W | W | L | Q | F |
+| `5` | a whole number of Byte size | B | L | L | Q | F |
+| `300` | a whole number of Word size | W | L | L | Q | F |
 | `100000` | a whole number of Long size | L | L | L | Q | F |
-| `1.5` | a fraction that fits a Quick | F | F | F | Q | F |
+| `1.5` | a fraction that fits a Quick | Q | Q | Q | Q | F |
 | `40000.5` | a fraction beyond the Quick range | F | F | F | F | F |
-| `2.0` | a whole value written with a point | F | F | F | Q | F |
+| `2.0` | a whole value written with a point | Q | Q | Q | Q | F |
 
 ## The exceptions and their issues
 

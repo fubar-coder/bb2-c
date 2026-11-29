@@ -1,24 +1,17 @@
-// test_exprtyping - the typing pass of rule P+ (programs/blitz2/src/
-// exprtyping.c; change expr-tree-5-operand-typing, task 3.3): every
-// decision of the pass against the expression matrix's model
-// (tools/lib/exprmatrix/model.c, EM_RULES_DECIDED, an implementation of its
-// own): per operation in post order its path (today's handler, a
-// comparison, an exact comparison, 16.16, 48.16, #1178's routines), the
-// type each operand comes from, the type it is taken in and whether it is
-// taken as 48.16, the result type (the model's typing signature, sig), the
-// refusal, and how the value of a fractional expression is taken (the
-// rounding point, the model's consumer).  For every cell of the matrix
-// (tests/corpus/tests-exprmatrix/matrix.txt) but the index and string
-// ones, and for the chains of the analysis
-// (~/.local/share/bb2-c-work/expr-tree-5-analysis/report.md: the order
-// pairs of conflicts 12-15, the idioms of 1-4 and the other conflicts),
-// the spec's scenarios and the decided cases of the model's tests, each in
-// every context.  The fast path of a 48.16 operation is checked with
-// exprarith.c's test of a narrow value.  The classes of the rules of
-// type-system-rework (exprtyping_classify, tasks 3.1, 3.2) are compared
-// with the model's EM_RULES_TSR node by node (the model's sig under
-// EM_R_TSR) for every cell, the chains, every chain of two operators, the
-// spec's scenarios and, with EXPRTYPING_CD_CASES set, the CD's expressions.
+// test_exprtyping - the typing pass (programs/blitz2/src/exprtyping.c;
+// changes expr-tree-5-operand-typing and type-system-rework): the classes
+// of the rules of type-system-rework (exprtyping_classify, tasks 3.1, 3.2)
+// against the expression matrix's model (tools/lib/exprmatrix/model.c,
+// EM_RULES_TSR, an implementation of its own) node by node (the model's
+// sig under EM_R_TSR) for every cell of the matrix
+// (tests/corpus/tests-exprmatrix/matrix.txt), the chains of the analysis
+// (~/.local/share/bb2-c-work/expr-tree-5-analysis/report.md), every chain
+// of two operators, the spec's scenarios and, with EXPRTYPING_CD_CASES set,
+// the CD's expressions; the decisions of exprtyping_type under the classes
+// (the whole-number operations, the Quick operations in 48.16, the shifts,
+// the comparisons, the reading and the fold of constants, the fast path of
+// a 48.16 operation, the floor Mod) and what is refused (the user's
+// decisions of 2026-11-29, Q-A and Q-B).
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -38,10 +31,6 @@ extern "C" {
 }
 
 namespace {
-
-const uint64_t DEC = EM_RULES_DECIDED;
-
-const enum em_ctx CONTEXTS[] = { EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF, EM_PL, EM_PW, EM_PQ, EM_PF, EM_IF, EM_PRINT };
 
 unsigned want_of(enum em_ctx ctx)
 {
@@ -337,111 +326,6 @@ void render(const exprtyping_node *n, std::string &out)
     std::snprintf(b, sizeof b, "%s %c>%c %c>%c %c %c;", opkey(n->op), tlet(n->o.lfrom, 0), tlet(n->o.las, n->o.lwide),
                   tlet(n->o.rfrom, 0), tlet(n->o.ras, n->o.rwide), n->o.path, tlet(n->o.result, 0));
     out += b;
-}
-
-// the model's consumer letter of the pass's result under want
-int consumer_letter(const exprtyping_result &r, unsigned want)
-{
-    switch (r.consumer) {
-    case ETC_BOOL: return 'c';
-    case ETC_KEEP: return want ? 'q' : 'z';
-    case ETC_FIT: return 'z';
-    case ETC_FLOOR: return 'f';
-    case ETC_TRUNC: return 't';
-    default: return 0;
-    }
-}
-
-struct outcome {
-    bool refused;
-    std::string sig;
-    int consumer;
-};
-
-// a bit operator or NOT in the tree
-bool has_bitnot(const exprtyping_node *n)
-{
-    if (!n)
-        return false;
-    if (n->kind == ETN_NOT
-        || (n->kind == ETN_BIN
-            && (n->op == ETO_AND || n->op == ETO_OR || n->op == ETO_EOR || n->op == ETO_AMP || n->op == ETO_BAR)))
-        return true;
-    return has_bitnot(n->l) || has_bitnot(n->r);
-}
-
-// the intended difference of task 4.1: a bit operator or NOT with whole or
-// Quick operands compiles under a Float destination, which the model of P+
-// refuses (a constant with a point stays refused in both)
-bool float_bitop(const outcome &a, const outcome &b, unsigned want, const exprtyping_node *root)
-{
-    return want == ET_FLOAT && b.refused && !a.refused && has_bitnot(root);
-}
-
-outcome mine(exprtyping_node *root, unsigned want, exprtyping_result *res = nullptr)
-{
-    exprtyping_result r;
-    outcome o;
-
-    o.refused = exprtyping_type(root, want, &r) != 0;
-    if (!o.refused)
-        render(root, o.sig);
-    o.consumer = o.refused ? 0 : consumer_letter(r, want);
-    if (res)
-        *res = r;
-    return o;
-}
-
-outcome theirs(const struct em_expr *x, enum em_ctx ctx)
-{
-    em_exprval v;
-    outcome o;
-
-    em_expr_eval(x, ctx, DEC, &v);
-    o.refused = !std::strncmp(v.v.text, "!noncompile", 11);
-    o.sig = o.refused ? "" : v.sig;
-    o.consumer = o.refused ? 0 : v.consumer;
-    return o;
-}
-
-std::string theirs_value(const struct em_expr *x, enum em_ctx ctx)
-{
-    em_exprval v;
-
-    em_expr_eval(x, ctx, DEC, &v);
-    return v.v.text;
-}
-
-std::string show(const outcome &o)
-{
-    if (o.refused)
-        return "refused";
-    return "[" + o.sig + "] " + (o.consumer ? std::string(1, (char)o.consumer) : std::string("-"));
-}
-
-// the differences of one expression in every context (empty: none)
-std::vector<std::string> compare(const std::string &text, const std::string &vars)
-{
-    std::vector<std::string> d;
-    tree t(text, vars);
-    struct em_expr *x = nullptr;
-    char *err = nullptr;
-
-    if (em_expr_parse(text.c_str(), vars.c_str(), &x, &err) || !t.root) {
-        d.push_back(text + ": not parsed (" + (err ? err : "") + t.err + ")");
-        std::free(err);
-        return d;
-    }
-    for (enum em_ctx ctx : CONTEXTS) {
-        outcome a = mine(t.root, want_of(ctx)), b = theirs(x, ctx);
-
-        if ((a.refused != b.refused || a.sig != b.sig || a.consumer != b.consumer)
-            && !float_bitop(a, b, want_of(ctx), t.root))
-            d.push_back(text +" (" + vars + ") " + em_ctx_name(ctx) + ": the pass " + show(a) + ", the model "
-                        + show(b));
-    }
-    em_expr_free(x);
-    return d;
 }
 
 std::string readfile(const char *path)
@@ -1647,117 +1531,7 @@ TEST_CASE("exprtyping: the expressions of the CD as the model classes them (TSR)
     CHECK(n > 1000);
 }
 
-TEST_CASE("exprtyping: every cell of the matrix as the model types it (P+)", "[exprtyping]")
-{
-    std::string text = readfile(EXPRMATRIX_TXT);
-    em_matrix m{};
-    char *errors = nullptr;
-    size_t compared = 0, refused = 0, wide = 0;
-    std::vector<std::string> d;
-
-    REQUIRE(!text.empty());
-    REQUIRE(em_parse(text.data(), text.size(), EXPRMATRIX_TXT, &m, &errors) == 0);
-    for (size_t i = 0; i < m.ncells; i++) {
-        const em_cell &c = m.cells[i];
-        struct em_expr *x = nullptr;
-
-        if (c.ctx == EM_I1 || c.ctx == EM_I2 || em_cell_expr(&m, &c, &x))
-            continue;
-        tree t(cell_text(m, c), CELLVARS);
-        if (!t.root) {
-            d.push_back(std::string(c.key) + ": not parsed: " + t.err);
-            em_expr_free(x);
-            continue;
-        }
-        outcome a = mine(t.root, want_of(c.ctx)), b = theirs(x, c.ctx);
-        em_expr_free(x);
-        compared++;
-        refused += b.refused;
-        wide += b.sig.find(" 3 ") != std::string::npos;
-        if ((a.refused != b.refused || a.sig != b.sig || a.consumer != b.consumer)
-            && !float_bitop(a, b, want_of(c.ctx), t.root))
-            d.push_back(std::string(c.key) + " " + cell_text(m, c) + ": the pass " + show(a) + ", the model " + show(b));
-    }
-    for (size_t i = 0; i < d.size() && i < 25; i++)
-        FAIL_CHECK(d[i]);
-    CHECK(d.empty());
-    CHECK(compared > 30000);
-    CHECK(refused > 1000);
-    CHECK(wide > 100);
-    em_free(&m);
-}
-
-TEST_CASE("exprtyping: the chains of the analysis as the model types them", "[exprtyping]")
-{
-    std::vector<std::string> d;
-
-    for (const auto &c : CHAINS)
-        for (const auto &s : compare(c.text, c.vars))
-            d.push_back(s);
-    for (const auto &p : PAIRS)
-        for (const auto &c : p)
-            for (const auto &s : compare(c.text, c.vars))
-                d.push_back(s);
-    for (size_t i = 0; i < d.size() && i < 25; i++)
-        FAIL_CHECK(d[i]);
-    CHECK(d.empty());
-}
-
-TEST_CASE("exprtyping: the order pairs are typed alike (fixed point 1)", "[exprtyping]")
-{
-    // the expression's type, format and consumer and the path of its last
-    // operation are the same in both orders of the operands (the
-    // operations below it are other ones: (l+q)+f is no (f+q)+l)
-    for (const auto &p : PAIRS)
-        for (enum em_ctx ctx : CONTEXTS) {
-            tree a(p[0].text, p[0].vars), b(p[1].text, p[1].vars);
-            exprtyping_result ra, rb;
-            REQUIRE(a.root);
-            REQUIRE(b.root);
-            outcome oa = mine(a.root, want_of(ctx), &ra), ob = mine(b.root, want_of(ctx), &rb);
-
-            INFO(p[0].text, " / ", p[1].text, " ", em_ctx_name(ctx));
-            CHECK(oa.refused == ob.refused);
-            if (oa.refused || ob.refused)
-                continue;
-            CHECK(ra.fmt == rb.fmt);
-            CHECK(ra.consumer == rb.consumer);
-            CHECK(ra.t == rb.t);
-            CHECK(a.root->o.path == b.root->o.path);
-            CHECK(a.root->t == b.root->t);
-        }
-}
-
-TEST_CASE("exprtyping: the rounding point and the formats of the analysis", "[exprtyping]")
-{
-    struct {
-        const char *text;
-        unsigned want;
-        unsigned consumer, fmt;
-    } cases[] = {
-        { "i/2*2", ET_LONG, ETC_FLOOR, ETF_Q48 },  // a / under a wanted Long whole at once
-        { "q/2", ET_LONG, ETC_TRUNC, ETF_Q48 },    // a / at the top towards zero
-        { "q/2", ET_WORD, ETC_TRUNC, ETF_Q16 },    // also under a Word (#1222)
-        { "q*q2*l", ET_NONE, ETC_FIT, ETF_Q48 },   // Print: a Quick when it fits
-        { "q+w/2", ET_NONE, ETC_KEEP, ETF_Q16 },   // 16.16 without a Long
-        { "l*q", ET_WORD, ETC_FLOOR, ETF_Q48 },    // a Long under a Word computed wide
-        { "q*40000", ET_QUICK, ETC_KEEP, ETF_Q48 }, // a Long constant: 48.16, wrapped to the Quick as today
-        { "l+q*2>12", ET_NONE, ETC_BOOL, ETF_TYPE },
-    };
-
-    for (const auto &c : cases) {
-        tree t(c.text, "i=7 q=1.5 q2=2 l.l=3 w.w=3");
-        exprtyping_result r;
-
-        INFO(c.text);
-        REQUIRE(t.root);
-        REQUIRE(exprtyping_type(t.root, c.want, &r) == 0);
-        CHECK(r.consumer == c.consumer);
-        CHECK(r.fmt == c.fmt);
-    }
-}
-
-TEST_CASE("exprtyping: the fast path of a 48.16 operation", "[exprtyping]")
+TEST_CASE("exprtyping: the fast path of a 48.16 operation", "[exprtyping][tsr]")
 {
     // an operation is on the fast path when both operands are narrow: the
     // largest values of their formats are narrow by exprarith's test
@@ -1789,9 +1563,10 @@ TEST_CASE("exprtyping: the fast path of a 48.16 operation", "[exprtyping]")
         for (unsigned want : { ET_LONG, ET_WORD, ET_QUICK, ET_NONE }) {
             tree t(c.text, c.vars);
             exprtyping_result r;
+            unsigned w;
 
             REQUIRE(t.root);
-            if (exprtyping_type(t.root, want, &r))
+            if (exprtyping_classify(t.root, want, &w) || exprtyping_type(t.root, want, &r))
                 continue;
             for (const auto &n : t.nodes) {
                 if (n.kind != ETN_BIN || !n.typed || n.o.path != ETY_Q48)
@@ -1807,42 +1582,7 @@ TEST_CASE("exprtyping: the fast path of a 48.16 operation", "[exprtyping]")
     CHECK(slow > 0);
 }
 
-TEST_CASE("exprtyping: every chain of two operators as the model types it", "[exprtyping]")
-{
-    // a OP1 b OP2 c and a OP1 (b OP2 c) for the operators and operand
-    // kinds below, in every context, with values beyond a Word and a Quick
-    // too (a 48.16 subtree is taken by the operation, not by its value)
-    static const char *const ops[] = { "+", "-", "*", "/", " MOD ", " AND ", " LSL ", "=", "<", "^" };
-    static const char *const kinds[] = { "b", "w", "l", "q", "f", "-q", "3", "1000", "40000", "1.5", "-1.5", "0.1" };
-    const char *vars = "b.b=3 w.w=30000 l.l=100000 q=1.5 f.f=2.5";
-    std::vector<std::string> d;
-    size_t n = 0;
-
-    for (const char *o1 : ops)
-        for (const char *o2 : ops)
-            for (const char *a : kinds)
-                for (const char *b : kinds)
-                    for (const char *c : kinds)
-                        for (int br = 0; br < 2; br++) {
-                            std::string t = br ? std::string(a) + o1 + "(" + b + o2 + c + ")"
-                                               : std::string(a) + o1 + b + o2 + c;
-                            // a Mod by the negative constant: the floor Mod
-                            // (#1197; task 4.7) where the model's rule P+
-                            // keeps today's sign rule (1000 Mod -1.5 is -0.5,
-                            // P+ 1), its own cases in "Mod is the floor Mod"
-                            if (t.find("MOD -1.5") != std::string::npos)
-                                continue;
-                            for (const auto &s : compare(t, vars))
-                                d.push_back(s);
-                            n++;
-                        }
-    for (size_t i = 0; i < d.size() && i < 40; i++)
-        FAIL_CHECK(d[i]);
-    INFO(d.size(), " of ", n * (sizeof CONTEXTS / sizeof CONTEXTS[0]));
-    CHECK(d.empty());
-}
-
-TEST_CASE("exprtyping: Mod is the floor Mod", "[exprtyping]")
+TEST_CASE("exprtyping: Mod is the floor Mod", "[exprtyping][tsr]")
 {
     // #1197 (task 4.7 of type-system-rework, "Q2 Floor"): a - b*floor(a/b),
     // the remainder with the divisor's sign, whole and with fractions
@@ -1858,74 +1598,65 @@ TEST_CASE("exprtyping: Mod is the floor Mod", "[exprtyping]")
     for (const auto &c : cases) {
         tree t(c.text, "");
         int64_t num = 0, den = 0;
+        unsigned w;
 
         INFO(c.text);
         REQUIRE(t.root);
+        REQUIRE(exprtyping_classify(t.root, ET_LONG, &w) == 0);
         CHECK(!exprtyping_constvalue(t.root, &num, &den));
         CHECK(num == c.num);
         CHECK(den == c.den);
     }
 }
 
-TEST_CASE("exprtyping: constant subtrees fold as the model folds them", "[exprtyping]")
+TEST_CASE("exprtyping: what the classes refuse is refused, Q-B's constants compile", "[exprtyping][tsr]")
 {
-    // the value of a constant subtree (exprtyping_constvalue) against the
-    // model's value under a wanted Long, where it is a whole number of a
-    // Long: bit operators with fractions and comparisons folded by the rule
-    // ("expr-tree-5 group 3: three readings of the four rule points"); a
-    // subtree without a fraction under a bit operator the model folds by
-    // today's flow (task 3.6 keeps that fold byte-identical), not compared
-    std::function<bool(const exprtyping_node *)> hasfrac = [&](const exprtyping_node *n) -> bool {
+    // the user's decisions of 2026-11-29 (type-system-rework 3.1/3.2): Q-A,
+    // what the classes refuse and rule P+ compiled is refused (a constant
+    // with a point that is a Float by the classes at a bit operator or NOT
+    // or shifted, a literal with a point as a shift count); Q-B (a1), a bit
+    // operator or shift of whole constants under a Float destination
+    // compiles like its variable form, a constant count whose value is
+    // whole is a whole count also with a point in it, one whose value is
+    // not whole stays refused
+    struct {
+        const char *text;
+        unsigned want;
+        bool refused;
+    } cases[] = {
+        { "w AND 30000.3", ET_BYTE, true },  { "NOT 0.1", ET_LONG, true },       { "0.1 LSL 2", ET_BYTE, true },
+        { "3 LSL 2.5", ET_QUICK, true },     { "b AND 0.1", ET_LONG, true },     { "0.1 LSL b", ET_NONE, true },
+        { "3 AND 3", ET_FLOAT, false },      { "3 LSL 2", ET_FLOAT, false },     { "b AND 1", ET_FLOAT, false },
+        { "l ASR (3/1.5)", ET_LONG, false }, { "l LSL -(40000=1.5)", ET_LONG, false },
+        { "l ASR (3/2.0)", ET_LONG, true },  { "3 LSL (1.5 MOD 3)", ET_WORD, true }, { "l ASR 2.0", ET_LONG, true },
+        { "1.5 LSL 2", ET_FLOAT, true },     { "1.5 AND b", ET_FLOAT, true },    { "q AND 1.5", ET_FLOAT, true },
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "b.b=3 w.w=5 l.l=100000 q=1.5");
+        exprtyping_result r;
+        unsigned w;
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        bool refused = exprtyping_classify(t.root, c.want, &w) != 0;
+        refused = exprtyping_type(t.root, c.want, &r) != 0 || refused;
+        CHECK(refused == c.refused);
+    }
+    // the value: 3 AND 3 and 3 LSL 2 under a Float destination are the
+    // Floats 3.0 and 12.0 (the constant read in Float); the count (3/1.5)
+    // is 2
+    for (const char *text : { "3 AND 3", "3 LSL 2" }) {
+        tree t(text, "");
+        exprtyping_result r;
+        unsigned w;
         int64_t num, den;
 
-        if (n->kind == ETN_CONST && n->point)
-            return true;
-        if (n->kind == ETN_NEG)
-            return hasfrac(n->l);
-        if (n->kind == ETN_BIN && (hasfrac(n->l) || hasfrac(n->r)))
-            return true;
-        return !exprtyping_constvalue(n, &num, &den) && den != 1;
-    };
-    std::function<bool(const exprtyping_node *)> bitfraction = [&](const exprtyping_node *n) -> bool {
-        if (n->kind == ETN_NEG)
-            return bitfraction(n->l);
-        if (n->kind != ETN_BIN)
-            return false;
-        if ((n->op == ETO_AND || n->op == ETO_OR || n->op == ETO_EOR) && (hasfrac(n->l) || hasfrac(n->r)))
-            return true;
-        return bitfraction(n->l) || bitfraction(n->r);
-    };
-    static const char *const ops[] = { " AND ", " OR ", " EOR ", "=", "<", ">", "+", "-", "*" };
-    static const char *const k[] = { "3", "1.5", "0", "-2", "2.5", "40000" };
-    std::vector<std::string> d;
-    size_t compared = 0;
-
-    for (const char *o1 : ops)
-        for (const char *o2 : ops)
-            for (const char *a : k)
-                for (const char *b : k)
-                    for (const char *c : k)
-                        for (int br = 0; br < 2; br++) {
-                            std::string t = br ? std::string(a) + o1 + "(" + b + o2 + c + ")"
-                                               : std::string(a) + o1 + b + o2 + c;
-                            tree tr(t, "");
-                            struct em_expr *x = nullptr;
-                            char *err = nullptr;
-                            int64_t num, den;
-
-                            REQUIRE(tr.root);
-                            REQUIRE(em_expr_parse(t.c_str(), "", &x, &err) == 0);
-                            std::string m = theirs_value(x, EM_DL);
-                            em_expr_free(x);
-                            if (!bitfraction(tr.root) || exprtyping_constvalue(tr.root, &num, &den) || den != 1
-                                || num < INT32_MIN || num > INT32_MAX || m[0] == '!')
-                                continue;
-                            compared++;
-                            if (m != std::to_string(num))
-                                d.push_back(t + ": the pass " + std::to_string(num) + ", the model " + m);
-                        }
-    for (size_t i = 0; i < d.size() && i < 25; i++)
-        FAIL_CHECK(d[i]);
-    CHECK(d.empty());
-    CHECK(compared > 10000);
+        REQUIRE(exprtyping_classify(t.root, ET_FLOAT, &w) == 0);
+        REQUIRE(exprtyping_type(t.root, ET_FLOAT, &r) == 0);
+        CHECK(r.t == ET_FLOAT);
+        CHECK(!exprtyping_constvalue(t.root, &num, &den));
+        CHECK(num == (text[2] == 'A' ? 3 : 12));
+        CHECK(den == 1);
+    }
 }

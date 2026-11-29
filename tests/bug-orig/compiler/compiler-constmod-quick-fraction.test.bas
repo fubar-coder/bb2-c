@@ -7,7 +7,7 @@
 ; looks at the whole Quick (0.5 is not 0), so the fold divides by the
 ; whole part 0: the CPU's division trap in the compiler (exec's alert
 ; "Software Failure", 8000 0005), no result.  The port folds the Mod exactly:
-; the typing pass (exprtyping.c const_flow, eval.c p5constapply) and the
+; the typing pass (exprtyping.c const_type, eval.c p5constapply) and the
 ; fold in C (exprfold.c) no longer leave it to the run.
 ; Correct: the lines compile; a Mod with a Quick operand is exact, its
 ; result a Quick (rule P+ of expr-tree-5-operand-typing, design decision

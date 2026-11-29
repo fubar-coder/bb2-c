@@ -8,42 +8,11 @@
  * expression, how its value is taken (at the consumer).  The flow typing
  * at build time stays for the errors (exprtype.c); this pass is the second
  * one over the tree (design decision 1), its decisions are what the
- * emission follows.  The classes of type-system-rework
- * (exprtyping_classify) decide every operation of a tree they class
- * (exprtyping_type below); rule P+, described here, decides a tree without
- * classes: one the classes refuse and rule P+ accepts (a constant with a
- * point that is a Float by the classes under a bit operator or shifted),
- * and the host test of rule P+.
- *
- * Rule P+, part by part (design decision 6; the parts are the flags
- * EM_R_P* of the matrix model, tools/lib/exprmatrix/exprmatrix.h):
- *
- * - An expression with a Quick variable and no Float (pfloat below) is
- *   computed in a fractional format: 48.16 where a Long is wanted or takes
- *   part (a Long variable or function, a whole constant beyond a Word, a
- *   whole-number subtree of type Long; part 1), else 16.16 with today's
- *   code (qmul, qdivide); under a wanted Byte, Word or Quick an operation
- *   with a Long in it is 48.16, and every operation below a 48.16 one is
- *   48.16 too.  A whole-number subtree in such an expression is computed
- *   in the fractional format when it is an arithmetic operation, unless a
- *   Long is wanted (part 7); a comparison compares its two sides exactly,
- *   each in its own format (part 8).
- * - The value is rounded once, where it is taken: a wanted Long, Word or
- *   Byte its whole part rounded down, a / at the top under a wanted Byte,
- *   Word or Long towards zero (part 3, #1222); a wanted Quick the 16.16
- *   value; If and Print a Quick when it fits, else the whole part
- *   (rounded down) as a Long.
- * - A constant with a point is fractional, never whole (part 2): a Float
- *   beside whole numbers only or under a wanted Byte, Word, Long or Float
- *   (#1222), a Quick where a Quick is in its expression or wanted; as an
- *   operand of AND, OR, EOR and NOT its whole part rounded down; as a
- *   shift count it is refused; as the shifted operand a Quick.
- * - An expression without a Quick, or with a Float, is typed as today but
- *   with every operand typed by its own operands (operand typing: the
- *   type of an operation never depends on the order of its operands); a
- *   whole-number operation in a comparison is at least a Long; a Quick
- *   subtree beside a Float is typed by the same rule and taken as a Float
- *   (parts 5-8).
+ * emission follows.  It has two steps: the classes of the rules of
+ * type-system-rework (exprtyping_classify: the class of every node from
+ * its operator and its operands, the named exceptions of the destination)
+ * and the decisions of the code by those classes (exprtyping_type).  What
+ * the classes refuse is refused (the user's decision of 2026-11-29, Q-A).
  *
  * The pass reads the tree (struct exprtyping_node: the operands, the
  * operators, the variables' types and the constants' values) and writes
@@ -51,11 +20,12 @@
  * state of its own, allocates nothing and calls nothing but itself and
  * memset, so blitz2 and the host test
  * (programs/blitz2/tests/host/test_exprtyping.cpp, which checks every
- * decision against the matrix model's EM_RULES_DECIDED and every class of
- * exprtyping_classify against its EM_RULES_TSR) compile the same file.  The recursion is as deep as the tree; blitz2's
- * trees are bounded by the precedence stack (exprtree.h, EXPRTREE_PENDING)
- * along a nesting, and along a chain of one precedence the left operand is
- * the deeper one (the tree of l+a+b+... is a chain of left operands).
+ * class of exprtyping_classify against the matrix model's EM_RULES_TSR and
+ * the decisions of exprtyping_type) compile the same file.  The recursion
+ * is as deep as the tree; blitz2's trees are bounded by the precedence
+ * stack (exprtree.h, EXPRTREE_PENDING) along a nesting, and along a chain
+ * of one precedence the left operand is the deeper one (the tree of
+ * l+a+b+... is a chain of left operands).
  *
  * Pure C99 without the compiler's globals or AmigaOS headers.
  */
@@ -118,7 +88,6 @@ enum {
                                    wanted type and a whole value at the top (a bit operator,
                                    shift or NOT): that value */
     ETC_FLOOR,                  /* the whole part, rounded down, as a Long */
-    ETC_TRUNC,                  /* a / at the top under a wanted Byte, Word or Long: towards zero, as a Long */
     ETC_FIT,                    /* no wanted type, 48.16, decided at run time: a Quick when the
                                    value fits one, else a Long when it is whole and fits one,
                                    else a Float (blitz2: where the type got is pushed; in a
@@ -198,43 +167,45 @@ struct exprtyping_result {
  * constant subtree are not typed: their constant is) and *res.  Returns 0,
  * or 1 when the expression is refused (res->refused).
  *
- * When exprtyping_classify has classed the tree (the root's cls set, as
- * blitz2 does before, p5end), every decision follows the classes (OpenSpec
- * change type-system-rework, tasks 3.1, 3.2 and 4.1 to 4.7): a node is
- * typed from its operands; the destination reaches the expression only as
- * its conversion at the root (a constant alone at the top is read in the
+ * The tree must be classed by exprtyping_classify under the same want (the
+ * root's cls set, as blitz2 does before, p5end); a tree without classes is
+ * refused.  Every decision follows the classes (OpenSpec change
+ * type-system-rework, tasks 3.1, 3.2 and 4.1 to 4.7): a node is typed from
+ * its operands; the destination reaches the expression only as its
+ * conversion at the root (a constant alone at the top is read in the
  * wanted type, the conversion done at compile time), by the named
  * exceptions (ETX_*) and, for the narrow whole code of design.md
- * "Optimizations that keep the value", by the width of a destination
- * that wraps, through the operators that keep the low bits.  A node of
- * whole class without an exception is computed in its operands' type
- * where that code gives its class value for every operand value, else in
- * the narrowest whole type that does (the operands extended, the Long
- * code; a minus sign wide, a Long / of two Word-range values o.fast); a
- * whole Mod keeps its operands' type (every type's code gives the floor
- * Mod).  The shifts (task 4.4) follow their classes: a whole LSR of a Byte
- * or Word class in its own width (ETY_SHIFT), the other whole shifts as a
- * Long, a shift of Quick class (a Quick left operand, the shift exception)
- * in 16.16 where only its low 32 bits reach the value (LSR, ASR of a 16.16
- * operand, a left shift at the top under a Quick, Byte or Word
- * destination), else in 48.16 (ETY_SHIFT, ETF_Q48); a Quick count rounded
- * down.  Every operation of Quick class (+ - * / and the unary minus; task
- * 4.2) is computed in 48.16 (ETY_Q48, ETF_Q48) wherever it is, its
- * operands typed by their classes (a whole operand as a whole number); a
- * Mod of Quick class in 48.16, in 16.16 where both operands are held
- * exactly in 16.16.  ^ takes each operand as a Float.  A comparison
- * compares in Float when an operand is of Float class, else exactly in
- * the operands' own formats.  The value is taken at the root by the
- * destination: a Quick saturated (ETC_SAT), a whole number rounded down
- * (ETC_FLOOR), a Float (ETC_TOFLOAT), none as ETC_FIT; inside the
- * operation with a Float as a Float, by a bit operator, shift count or NOT
- * as its whole part, a Long rounded down.  A constant with a point is read
- * by its class (task 3.3, #1231), as an operand of a bit operator its
- * whole part, as a shift count refused.
- *
- * Without the classes (exprtyping_classify refused an expression that
- * rule P+ accepts, and the host test of rule P+) the pass is rule P+
- * alone, the module documentation above.
+ * "Optimizations that keep the value", by the width of a destination that
+ * wraps, through the operators that keep the low bits.  A node of whole
+ * class without an exception is computed in its operands' type where that
+ * code gives its class value for every operand value, else in the narrowest
+ * whole type that does (the operands extended, the Long code; a minus sign
+ * wide, a Long / of two Word-range values o.fast); a whole Mod keeps its
+ * operands' type (every type's code gives the floor Mod).  The shifts (task
+ * 4.4) follow their classes: a whole LSR of a Byte or Word class in its own
+ * width (ETY_SHIFT), the other whole shifts as a Long, a shift of Quick
+ * class (a Quick left operand, the shift exception) in 16.16 where only its
+ * low 32 bits reach the value (LSR, ASR of a 16.16 operand, a left shift at
+ * the top under a Quick, Byte or Word destination), else in 48.16
+ * (ETY_SHIFT, ETF_Q48); a Quick count rounded down.  Every operation of
+ * Quick class (+ - * / and the unary minus; task 4.2) is computed in 48.16
+ * (ETY_Q48, ETF_Q48) wherever it is, its operands typed by their classes (a
+ * whole operand as a whole number); a Mod of Quick class in 48.16, in 16.16
+ * where both operands are held exactly in 16.16.  ^ takes each operand as a
+ * Float.  A comparison compares in Float when an operand is of Float
+ * class, else exactly in the operands' own formats.  The value is taken at
+ * the root by the destination: a Quick saturated (ETC_SAT), a whole number
+ * rounded down (ETC_FLOOR), a Float (ETC_TOFLOAT), none as ETC_FIT; inside
+ * the operation with a Float as a Float, by a bit operator, shift count or
+ * NOT as its whole part, a Long rounded down.  A constant subtree is folded
+ * by its classes and read by its class (task 3.3, #1231: a Quick or Float
+ * class that type, a whole value its smallest type, alone at the top the
+ * wanted type), as an operand of a bit operator its whole part; a shift
+ * count is whole by its value (Q-B of 2026-11-29: l ASR (3/1.5) shifts by
+ * 2), a count with a fraction is refused.  Under a wanted Float a bit
+ * operator, shift or NOT of whole operands converts its whole value at the
+ * end (rf.f=3 AND 3 is 3.0); a constant with a point as an operand of a
+ * bit operator or NOT, or shifted, is refused there.
  */
 int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtyping_result *res);
 
@@ -279,36 +250,31 @@ int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *w
  *         operation of its own). */
 int exprtyping_isconst(const struct exprtyping_node *n);
 
-/** @brief The exact value of a constant subtree as the rule folds it
- *         (the whole parts under AND, OR, EOR, Mod and the shifts, a whole
- *         Mod the floor Mod: -6 Mod 4 is 2, 7 Mod -3 is -2; a
- *         comparison -1 or 0, a division by 0 0) in *num / *den (den > 0).
+/** @brief The value of a constant subtree in *num / *den (den > 0): a
+ *         classed subtree (exprtyping_foldcls) folded by its classes
+ *         (type-system-rework task 3.4; spec delta compiler/expression-
+ *         types, "A constant expression gives the value of its variable
+ *         form"), else (a tree the classes refuse) a literal and its minus
+ *         signs exactly.
  *
- * The exact value: where the rule keeps today's types (no fraction under a
- * bit operator), today's fold in those types keeps the register's width
- * (the low word of a type below Long), so it differs from it for a value
- * that does not fit the type; task 3.6 folds those as today.  Returns 0,
- * or 1 when the value is beyond the exact range of the pass (int64_t
- * numerator and denominator).
- *
- * A subtree that exprtyping_foldcls takes is folded by its classes
- * instead (type-system-rework task 3.4; spec delta
- * compiler/expression-types, "A constant expression gives the value of
- * its variable form"): every node in its class as its variable form
- * computes it, the rule table of the matrix model's EM_RULES_TSR: a whole
- * number in its width (wrapped; / towards zero, Mod the floor Mod), 48.16
- * with a product or quotient cut down to 1/65536 (the value a multiple of
- * 1/65536), a Float exactly from its operands' values, a comparison -1 or
- * 0 on the full values, the bit operators on the whole parts, the shifts
- * as the 68000 (the count modulo 64; LSR in the operand's own width, LSL
- * and ASL as a Long, a Quick's LSR on its 16.16 bits, the shift exception
- * with 16 fraction bits).  The value is the node's class's, before any
- * conversion to a destination. */
+ * The fold by the classes computes every node in its class as its
+ * variable form computes it, the rule table of the matrix model's
+ * EM_RULES_TSR: a whole number in its width (wrapped; / towards zero, Mod
+ * the floor Mod: -6 Mod 4 is 2, 7 Mod -3 is -2), 48.16 with a product or
+ * quotient cut down to 1/65536 (the value a multiple of 1/65536), a Float
+ * exactly from its operands' values, a comparison -1 or 0 on the full
+ * values, the bit operators on the whole parts, the shifts as the 68000
+ * (the count modulo 64; LSR in the operand's own width, LSL and ASL as a
+ * Long, a Quick's LSR on its 16.16 bits, the shift exception with 16
+ * fraction bits), a division by 0 0.  The value is the node's class's,
+ * before any conversion to a destination.  Returns 0, or 1 when the value
+ * is beyond the exact range of the pass (int64_t numerator and
+ * denominator), or has none. */
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
- *         (exprtyping_classify); else rule P+'s exact fold (the host test
- *         of rule P+, a refused classification). */
+ *         (exprtyping_classify); else (a tree the classes refuse) only a
+ *         literal and its minus signs have a value, exactly. */
 int exprtyping_foldcls(const struct exprtyping_node *n);
 
 #ifdef __cplusplus
