@@ -1729,3 +1729,25 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   the corpus or ted_ab changes; the changed results are the matrix
   programs of Mod under a Long destination and the tests with such a Mod
   (24 entries, prev-intended/3.1-3.2.txt).
+- **The wanted-type cases of `typed()` (whole operations, bit operators,
+  NOT, `^`).** The type an operation's code may take beyond its operands'
+  (`wt`) is under the classes no longer the wanted type but only the whole
+  type of a destination that wraps, as it reaches the node through the
+  operators that keep the low bits (`ctx.wrap`; at the top also where the
+  root goes through the fractional world, `frac_other`): the narrow code
+  of design "Optimizations that keep the value". A wanted Quick or Float
+  (and the Float of a comparison) no longer makes a whole operation a
+  16.16 or Float one (`x.f=w+v`: the Long sum converted, before a Float
+  add; `x.q=b AND b`: a Byte AND converted, before a Quick AND); a Float
+  class node is a Float operation by its class; `^` takes each operand
+  straight to a Float (before through the wanted Quick or whole type).
+  811,037 of the differ's expressions change their code; all by the rule
+  value-identical (a whole operation in its operands' type where
+  `wb_type` shows its class value exact, else widened; the conversion at
+  the end). Changed results: 14 of the CD's 724 sources in each mode
+  (corpus_cd_prev, corpus_cd_ab3_prev), the corpus t02_float (corpus,
+  corpus_runerr; output as before), ted_ab 29-cmp-t02_float, the matrix
+  programs of the Quick and Float destinations and the tests' programs
+  (127 entries more in prev-intended/3.1-3.2.txt). The value tests of
+  blitz2, AB3 mode, the regressions and the corpus outputs pass as before;
+  no value change was found.
