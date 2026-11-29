@@ -1,0 +1,16 @@
+# The warning quickwrap on the console: the six places of a whole constant
+# that loses bits in the wrap to a Quick, none for the patterns of 16 bits,
+# the constant in the range and the run-time values, only shiftwrap for a
+# left shift at the top, and the return code 5.
+exclude = ["compiler=amiblitz3"]
+
+[asserts]
+"compile.warnings.1" = "== \"17 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.2" = "== \"18 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.3" = "== \"19 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.4" = "== \"20 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.5" = "== \"21 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.6" = "== \"22 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.7" = "== \"23 shiftwrap Left shift wraps instead of saturating\""
+"compile.warnings" = "count == 7"
+"compile.rc" = "== 5"

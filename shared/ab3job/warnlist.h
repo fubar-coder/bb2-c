@@ -23,6 +23,7 @@
     X(SHIFTWRAP, "shiftwrap")   /* the left-shift wrap */                    \
     X(LONGWRAP, "longwrap")     /* a Float beyond the Long range wraps,     \
                                    known at compile time */                  \
-    X(DATAFRAC, "datafrac")     /* a Data.b value with a fraction */
+    X(DATAFRAC, "datafrac")     /* a Data.b value with a fraction */       \
+    X(QUICKWRAP, "quickwrap")   /* a whole constant that wraps in a Quick */
 
 #endif

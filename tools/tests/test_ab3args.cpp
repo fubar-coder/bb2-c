@@ -204,14 +204,15 @@ TEST_CASE("warnings: the names", "[ab3args]")
     // resclash, then the type warnings (spec compiler/warnings, the delta
     // of the change type-system-rework)
     const char *names[] = { "resclash", "divfrac", "divquick", "floattop",
-                            "shiftfrac", "shiftwrap", "longwrap", "datafrac" };
-    CHECK(AB3JOB_W_COUNT == 8);
-    for (int k = 0; k < 8; k++)
+                            "shiftfrac", "shiftwrap", "longwrap", "datafrac", "quickwrap" };
+    CHECK(AB3JOB_W_COUNT == 9);
+    for (int k = 0; k < 9; k++)
         CHECK(std::string(ab3args_warnings[k]) == names[k]);
     CHECK(ab3args_warnings[AB3JOB_W_RESCLASH] == std::string("resclash"));
     CHECK(ab3args_warnings[AB3JOB_W_DATAFRAC] == std::string("datafrac"));
+    CHECK(ab3args_warnings[AB3JOB_W_QUICKWRAP] == std::string("quickwrap"));
     CHECK(ab3args_warnings[AB3JOB_W_COUNT] == nullptr);
-    CHECK(AB3JOB_W_ALL == 0xffu);
+    CHECK(AB3JOB_W_ALL == 0x1ffu);
 }
 
 TEST_CASE("warnings: without -w and -werr the source's setting", "[ab3args]")
@@ -282,11 +283,11 @@ TEST_CASE("warnings: broken lists", "[ab3args]")
         std::vector<std::string> opts;
         const char *msg;
     } cases[] = {
-        { { "-w", "nosuch" }, "unknown warning \"nosuch\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac)" },
+        { { "-w", "nosuch" }, "unknown warning \"nosuch\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap)" },
         { { "-werr", "all,resclashx" },
-          "unknown warning \"resclashx\" in -werr (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac)" },
-        { { "-w", "-all" }, "unknown warning \"-all\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac)" },
-        { { "-w", "res" }, "unknown warning \"res\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac)" },
+          "unknown warning \"resclashx\" in -werr (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap)" },
+        { { "-w", "-all" }, "unknown warning \"-all\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap)" },
+        { { "-w", "res" }, "unknown warning \"res\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap)" },
         { { "-w", "all,,resclash" }, "empty item in -w \"all,,resclash\"" },
         { { "-w", "resclash," }, "empty item in -w \"resclash,\"" },
         { { "-werr", "," }, "empty item in -werr \",\"" },

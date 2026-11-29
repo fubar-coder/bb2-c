@@ -75,6 +75,10 @@ ULONG fetchnum2(ULONG num, UWORD *type, BOOL data);
    Quick literal that rounds to 32768.0 is then -32768 ($80000000, which
    the negation keeps), else 32767.99998 ($7FFFFFFF). */
 extern BOOL litneg;
+/* No asm counterpart (the warning quickwrap, type-system-rework): the
+   constant fetched next is written as a bit pattern ($ or %; fetchhex,
+   fetchbin); fetchnum3 hands it to the typing pass and clears it */
+extern BOOL litpattern;
 /* Fixed (#1179): the last constant built is a Word value (a move.l of
    0..32767), for getelement2 */
 extern BOOL constword;

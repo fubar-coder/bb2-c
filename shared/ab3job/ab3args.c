@@ -24,7 +24,7 @@ const char ab3args_usage[] =
     "                     LIST: all, none, NAME, -NAME, comma-separated,\n"
     "                     left to right; NAME: resclash, divfrac,\n"
     "                     divquick, floattop, shiftfrac, shiftwrap,\n"
-    "                     longwrap, datafrac\n"
+    "                     longwrap, datafrac, quickwrap\n"
     "  -h, -help          this text\n"
     "Without options blitz2-ab3 starts the editor like blitz2.\n";
 
