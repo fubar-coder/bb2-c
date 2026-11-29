@@ -1126,9 +1126,15 @@ static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned wa
 /* a bit operator, shift, NOT or ^ with a Quick inside: by the operand
    typing (its operands typed by their own), its result in the fractional
    format of its type */
+static unsigned wb_width(unsigned t);
+
 static unsigned frac_other(struct ctx *c, struct exprtyping_node *n, unsigned want)
 {
-    unsigned t = typed(c, n, want, 0, BIT_NONE);
+    unsigned t;
+
+    if (c->tsr && n == c->top)
+        c->wrap = wb_width(want);   /* the classes: the whole destination wraps at the top */
+    t = typed(c, n, want, 0, BIT_NONE);
 
     return t == ET_QUICK ? FW_16 : t == ET_FLOAT ? FW_48 : FW_WHOLE;
 }
@@ -1731,9 +1737,14 @@ static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned w
    constant subtree only); role: the constant's BIT_* */
 static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned beside, int role)
 {
-    unsigned lt, rt, T, op, wrap = c->wrap;
+    unsigned lt, rt, T, op, wrap = c->wrap, wt;
     int lc, rc, fast;
 
+    /* the type an operation's code may take beyond its operands' (wt): rule
+       P+ the wanted one; the classes (task 3.1) none but the whole type a
+       destination that wraps reaches it with (wb_type: the narrow code of
+       design.md "Optimizations that keep the value") */
+    wt = !c->tsr ? want : wrap == 8 ? ET_BYTE : wrap == 16 ? ET_WORD : wrap == 32 ? ET_LONG : 0;
     c->wrap = 0;
     if (c->refused)
         return 0;
@@ -1817,13 +1828,13 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
         lt = typed(c, n->l, want, 0, isconst(n->l) ? BIT_OPERAND : BIT_NONE);
         if (c->refused)
             return 0;
-        /* NOT in the higher of want and its operand's type; a Quick under a
-           wanted Long rounded down, as today */
+        /* NOT in the higher of wt and its operand's type; a Quick under a
+           Long wt rounded down, as today */
         T = lt;
-        if (T == ET_QUICK && want == ET_LONG)
+        if (T == ET_QUICK && wt == ET_LONG)
             T = ET_LONG;
-        else if (want > T && want != ET_STRING)
-            T = want;
+        else if (wt > T && wt != ET_STRING)
+            T = wt;
         if (T >= ET_FLOAT)
             return refuse(c);
         T = wb_type(c, n, T, lt, 0, wrap, &fast);
@@ -1844,20 +1855,20 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
         return whole_shift(c, n, want, lt, rt);
     /* a constant too large for a Quick under a wanted Quick is a Long, as
        today, and the operation one under a Long */
-    if (want == ET_QUICK
+    if (wt == ET_QUICK
         && ((lc && !rq_fits(const_value(n->l), ET_QUICK)) || (rc && !rq_fits(const_value(n->r), ET_QUICK))))
-        want = ET_LONG;
+        wt = ET_LONG;
     if (op == ETO_ADD || op == ETO_SUB || op == ETO_MUL || op == ETO_DIV) {
-        if (want == ET_FLOAT || lt == ET_FLOAT || rt == ET_FLOAT)
+        if (wt == ET_FLOAT || lt == ET_FLOAT || rt == ET_FLOAT || (c->tsr && n->cls == ET_FLOAT))
             T = ET_FLOAT;
-        else if (want == ET_QUICK)
+        else if (wt == ET_QUICK)
             T = ET_QUICK;
         else if (lt == ET_QUICK || rt == ET_QUICK) {
             /* a fractional operand of an operation that is no fractional
                one (beside a Float comparison): a Quick under a wanted Long
                or beside a Long by today's routines of #1178 (mixedop:
                mixmult, lqdiv, longdiv), the result a Long */
-            if (want == ET_LONG || lt == ET_LONG || rt == ET_LONG) {
+            if (wt == ET_LONG || lt == ET_LONG || rt == ET_LONG) {
                 record(c, n, ETY_MIXED, lc ? ETY_CONST : lt, lt == ET_QUICK ? ET_QUICK : ET_LONG, lt == ET_QUICK,
                        rc ? ETY_CONST : rt, rt == ET_QUICK ? ET_QUICK : ET_LONG, rt == ET_QUICK, ET_LONG);
                 mark(c, n, ET_LONG, ETF_TYPE);
@@ -1865,16 +1876,18 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
             }
             T = ET_QUICK;
         } else {
-            T = tmax(want, tmax(lt, rt));
+            T = tmax(wt, tmax(lt, rt));
             if (c->cmplong && T < ET_LONG)
                 T = ET_LONG;    /* a whole-number operation in a comparison */
         }
     } else if (op == ETO_POW) {
         /* dopow: both to Float, through a higher wanted Quick or whole
            number first, as today */
-        unsigned tt = tmax(want, tmax(lt, rt));
+        unsigned tt = tmax(wt, tmax(lt, rt));
 
-        if (tt == ET_QUICK && want != ET_QUICK && (lt == ET_LONG || rt == ET_LONG))
+        if (c->tsr)
+            tt = ET_FLOAT;      /* the classes: each operand straight to Float */
+        else if (tt == ET_QUICK && wt != ET_QUICK && (lt == ET_LONG || rt == ET_LONG))
             tt = ET_FLOAT;
         record(c, n, ETY_PLAIN, lc ? ETY_CONST : lt, tmax(lt, tt), 0, rc ? ETY_CONST : rt, tmax(rt, tt), 0,
                ET_FLOAT);
@@ -1886,15 +1899,15 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
         unsigned rr = rt;
 
         if (is_shift(op))
-            rr = rt == ET_FLOAT ? ET_FLOAT : rt == ET_QUICK && tmax(want, lt) < ET_LONG ? ET_QUICK : 0;
-        if (want == ET_FLOAT)
+            rr = rt == ET_FLOAT ? ET_FLOAT : rt == ET_QUICK && tmax(wt, lt) < ET_LONG ? ET_QUICK : 0;
+        if (wt == ET_FLOAT)
             T = ET_FLOAT;
-        else if (want != ET_QUICK && !is_shift(op)
+        else if (wt != ET_QUICK && !is_shift(op)
                  && ((lt == ET_LONG && rr == ET_QUICK) || (lt == ET_QUICK && rr == ET_LONG)))
             T = ET_LONG;        /* the Quick rounded down, as a Long and a Quick add */
         else
-            T = tmax(want, tmax(lt, rr));
-        if (T == ET_QUICK && want == ET_LONG)
+            T = tmax(wt, tmax(lt, rr));
+        if (T == ET_QUICK && wt == ET_LONG)
             T = ET_LONG;        /* the Quick rounded down, as under today's Long */
         if ((is_bit(op) || is_shift(op)) && T == ET_FLOAT)
             return refuse(c);

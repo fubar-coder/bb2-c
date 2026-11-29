@@ -953,7 +953,7 @@ TEST_CASE("exprtyping: whole-number operations one step wider (task 4.1)", "[exp
         { "w+v", "w.w=1 v.w=1", ET_WORD, "add:W" },              // y.w=w+v wraps
         { "w+v", "w.w=1 v.w=1", ET_LONG, "add:L" },
         { "w+v", "w.w=1 v.w=1", ET_QUICK, "add:L" },             // not in 16.16
-        { "w+v", "w.w=1 v.w=1", ET_FLOAT, "add:F" },             // exact in Float
+        { "w+v", "w.w=1 v.w=1", ET_FLOAT, "add:L" },             // whole, then converted (3.1)
         { "b+c", "b.b=1 c.b=1", ET_NONE, "add:B" },              // add.w: now a Word
         { "b+c", "b.b=1 c.b=1", ET_BYTE, "add:B" },
         { "b-c", "b.b=1 c.b=1", ET_NONE, "sub:W" },
@@ -1190,7 +1190,7 @@ TEST_CASE("exprtyping: the comparisons by the classes (task 4.6)", "[exprtyping]
         { "q+q>40000", "q=1", ET_NONE, "add Q>~ Q>~ 3 L;gt Q>~ k>k x W; =c" },     // 48.16, exact
         { "q+q>40000", "q=1", ET_LONG, "add Q>~ Q>~ 3 L;gt Q>~ k>k x W; =c" },
         { "l/3>f/3", "l.l=1 f.f=1", ET_LONG, "div L>L k>L p L;div F>F k>F p F;gt L>F F>F c W; =t" },
-        { "w+v>f", "w.w=1 v.w=1 f.f=1", ET_LONG, "add W>F W>F p F;gt F>F F>F c W; =t" },  // exact in Float
+        { "w+v>f", "w.w=1 v.w=1 f.f=1", ET_LONG, "add W>L W>L p L;gt L>F F>F c W; =t" },  // the whole sum, then to Float (3.1)
         { "l*l>f", "l.l=1 f.f=1", ET_LONG, "mul L>L L>L p L;gt L>F F>F c W; =t" },        // the Long's wrap
         { "p+p=f", "p=1 f.f=1", ET_LONG, "add Q>~ Q>~ 3 L;eq F>F F>F c W; =t" },   // the 48.16 sum as a Float
         { "l>q", "l.l=1 q=1", ET_LONG, "gt L>L Q>Q x W; =c" },                      // a Long against a Quick
