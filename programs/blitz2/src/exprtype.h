@@ -144,7 +144,7 @@ struct exprtype_bin exprtype_binop(unsigned op, unsigned left, unsigned right, c
 
 /** @brief The build leaves the operator op on a left operand of type left
  *         and a right one ending with the type so far right to the typing
- *         pass of rule P+ (exprtyping.h; #1216): AND, OR and EOR (also &
+ *         pass (exprtyping_classify, exprtyping_type; #1216): AND, OR and EOR (also &
  *         and |, the bit tests; whatever their operands, so whole ones under
  *         a Float destination too, task 4.1) and the shifts (whatever their
  *         operands: a constant with a point shifted (lpoint), whole or Quick

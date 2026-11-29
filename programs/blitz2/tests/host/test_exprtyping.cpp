@@ -974,7 +974,7 @@ TEST_CASE("exprtyping: every Quick operation in 48.16 (task 4.2)", "[exprtyping]
         { "q+w/3", "q=1 w.w=1", ET_FLOAT, "div:F add:F =t" },         // C1 and D
         { "q Mod 2", "q=1", ET_LONG, "mod:1 =f" },                   // the destination does not choose (3.1)
         { "q Mod l", "q=1 l.l=1", ET_QUICK, "mod:3 =s" },            // a Long operand: 48.16
-        { "q Mod (w+v)", "q=1 w.w=1 v.w=1", ET_NONE, "add:L mod:3 =z" },  // w+v a Long (P+: 16.16)
+        { "q Mod (w+v)", "q=1 w.w=1 v.w=1", ET_NONE, "add:L mod:3 =z" },  // w+v a Long
         { "q Mod (l<2)", "q=1 l.l=1", ET_NONE, "lt:c mod:1 =q" },    // a comparison a Word
         { "l Mod q", "l.l=1 q=1", ET_FLOAT, "mod:F =t" },            // D: the exact Float Mod (3.1)
         { "b Mod 1.5", "b.b=1", ET_QUICK, "mod:1 =q" },             // no Quick variable in it
@@ -1650,7 +1650,7 @@ TEST_CASE("exprtyping: Mod is the floor Mod", "[exprtyping][tsr]")
 TEST_CASE("exprtyping: what the classes refuse is refused, Q-B's constants compile", "[exprtyping][tsr]")
 {
     // the user's decisions of 2026-11-29 (type-system-rework 3.1/3.2): Q-A,
-    // what the classes refuse and rule P+ compiled is refused (a constant
+    // what the classes refuse is refused (a constant
     // with a point that is a Float by the classes at a bit operator or NOT
     // or shifted, a literal with a point as a shift count); Q-B (a1), a bit
     // operator or shift of whole constants under a Float destination

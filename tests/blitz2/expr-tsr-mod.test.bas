@@ -30,7 +30,7 @@
 !EndTestCase
 
 ; a whole operand beyond the Word range (w+w, a Long): the Mod in 48.16
-; (type-system-rework 3.1; rule P+ took it in 16.16: -5534.5)
+; (type-system-rework 3.1; it took it in 16.16: -5534.5)
 !TestCase{long_operand}
   q=1.5 : w.w=30000
   xq.q=q Mod (w+w)
@@ -38,7 +38,7 @@
 !EndTestCase
 
 ; a whole Mod with a Long under a Quick destination is the whole Mod,
-; converted at the end (type-system-rework 3.1; rule P+ computed it as a
+; converted at the end (type-system-rework 3.1; it computed it as a
 ; Quick Mod of the Long taken as a Quick: 2), and a Mod with a Quick under
 ; a Float destination the exact Float Mod (D)
 !TestCase{long_under_quick_and_float}

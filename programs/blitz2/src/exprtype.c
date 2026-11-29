@@ -224,7 +224,7 @@ struct exprtype_bin exprtype_binop(unsigned op, unsigned left, unsigned right, c
     return d;
 }
 
-/* no asm counterpart (the typing pass of rule P+, #1216): the operators
+/* no asm counterpart (the typing pass, #1216): the operators
    whose refusal the pass decides */
 int exprtype_bypass(unsigned op, unsigned left, unsigned right, int lpoint, int rpoint)
 {

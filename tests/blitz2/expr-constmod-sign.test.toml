@@ -1,4 +1,4 @@
-# expr-constmod-sign.test.bas: a defect of the port's rule P+ (#1216), not the
+# expr-constmod-sign.test.bas: a defect of the port's operand typing (#1216), not the
 # original's: blitz2 1.95 gives the expected output
 fixed = 1228
 exclude = ["compiler=orig195,libs=clib"]

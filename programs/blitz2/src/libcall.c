@@ -53,7 +53,7 @@ BOOL datafrac;          /* libcall.h */
    libcall.h); consttype2 takes it and clears it */
 BOOL litneg;
 
-/* No asm counterpart (the typing pass of rule P+, eval.c p5constleaf):
+/* No asm counterpart (the typing pass, eval.c p5constleaf):
    the whole number consttype2 sized last, before a Float type made it an
    FFP value */
 static ULONG constint;

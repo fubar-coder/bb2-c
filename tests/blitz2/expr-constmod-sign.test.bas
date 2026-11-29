@@ -2,7 +2,7 @@
 ; operand types the expression by the value the code computes.
 ; The code computes a Mod by today's sign rule, the divisor added to a
 ; negative remainder: -1 Mod 40000 is 39999, a Long beyond a Word and a
-; Quick.  The port's typing pass (rule P+, #1216) took the value with C's
+; Quick.  The port's typing pass (#1216) took the value with C's
 ; sign rule (-1, a Byte), so w+(-1 Mod 40000) added in a Word (4463 under
 ; Print), (-1 Mod 40000)+b printed -25437, q+(-1 Mod 40000) wrapped in
 ; 16.16 (-25536.5) and If v+(-1 Mod 40000) with v=25537 was false.

@@ -415,7 +415,7 @@
 # conversions with their loads and stores: bmath.f2l (c=f1 through
 # mathffp's SPFix) 230, bmath.f2q (q3=f1 through fltoqu) 1784.
 # bq48 (new, expr-tree-5-operand-typing task 4.3, 2026-11-26) measures no
-# library loop but the code blitz2 writes for the expressions rule P+
+# library loop but the code blitz2 writes for the expressions the typing pass
 # computes in 48.16 (a Long beside a Quick; If, Select, Mod with a
 # fraction, a division under a Quick), the routines it calls included;
 # three runs on main 80c220d5a: lmulq 547.1/546.8/546.6, lxmulq
@@ -441,7 +441,7 @@
 # xlmulq 214.1/214.1, xlxmulq 218.1/218.1, laddqp 180.6/180.6, xladdqp
 # 91.1/91.1, ifladdq 216.6/216.6 (the other loops as before, within
 # their budgets).
-# The fix of #1216 (rule P+, expr-tree-5-operand-typing, tasks 4.1/4.2)
+# The fix of #1216 (expr-tree-5-operand-typing, tasks 4.1/4.2)
 # made seven loops slower, a decided consequence of the rule (user,
 # 2026-11-26, "expr-tree-5 4.3: budgets, the compare bug, the narrow
 # product": the budgets raised): Mod with a fraction exact (qmod: q48mod,
@@ -557,7 +557,7 @@ bcmp.emptylong                  3          -  the empty loop again, 150000 itera
 bcmp.ltq                      113      107.0  If cnt<x Then c=1 (Long < Quick)
 bcmp.qgtl                     116      105.0  If x>cnt Then c=1 (Quick > Long)
 bcmp.leqq                     120      107.0  If cq=y Then c=1 (Long = Quick, no fraction)
-bcmp.inteq                   1078     1150.0  If n/2=Int(n/2) Then c=1 (n=8; P+: beside the Long of Int both sides 48.16, n/2 inline)
+bcmp.inteq                   1078     1150.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
 bcmp.qgtconst                  99       90.5  If x>1 Then c=1
 bcmp.lgtconst                  95       91.0  If l>1 Then c=1 (Long > constant)
 bcmp.whilelq                   24       16.5  While cnt<w : cnt+1 : Wend (per pass)
@@ -645,8 +645,8 @@ bmath.lmod32                 1854     2973.5  c=a2 MOD b2 (same values: the slow
 bmath.qdivw                 2053~4     3876.5  q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
 bmath.ldivw                 1254~4     2528.0  c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
 bmath.wmod                    253      248.5  w3=w1 MOD w2
-bmath.qmod                    648      276.5  q3=q1 MOD q2 (P+: exact, compilerlib q16mod: one DIVU estimate, two MULU)
-bmath.fmod                   2430     3700.5  c=f1 MOD f2 (P+: exact, inline mathffp)
+bmath.qmod                    648      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
+bmath.fmod                   2430     3700.5  c=f1 MOD f2 (exact, inline mathffp)
 bmath.q2f                    1922     1907.5  f3=q1
 bmath.f2q                     186     1762.5  q3=f1 (type-system-rework 4.2: compilerlib f2q, rounded down and saturated)
 bmath.plocal                  333      391.5  plocal{a} (a Statement with two Long locals: link, clrloc)
@@ -675,13 +675,13 @@ bmath.absq                   3643     3618.6  q3=Abs(q6) (q6=-12.25)
 bmath.peekc                   126      124.6  c=Peek.l(4)
 bmath.mixmul                  483          -  c=a*q2 (a Long times a Quick under a Long: compilerlib mixmult, four MULU, #1178, #1191)
 bmath.lqdiv                  2325          -  c=a4/q2 (a4=100, q2=3.25: compilerlib lqdiv, 32 steps)
-bmath.lqdivw                  329          -  c=a4/q7 (q7=3.0; P+: a 48.16 division under a Long, q7 whole at run time: inline, a4 not widened, its Long towards zero)
+bmath.lqdivw                  329          -  c=a4/q7 (q7=3.0; a 48.16 division under a Long, q7 whole at run time: inline, a4 not widened, its Long towards zero)
 bmath.mixmulw                 311          -  c=b4*q2 (b4=20: mixmult, a factor a signed word, two MULS)
 bmath.mixmulc                 196          -  c=q7*4 (q7=3.0: mixmult, a signed word times a whole Quick, one MULS)
 bmath.mixmulh                 305          -  c=a*q7 (a=123456, q7=3.0: mixmult, a whole Quick, two MULU)
-bmath.qqmul                   512          -  c=q1*q2 (two Quicks with a fraction; P+: under a Long compilerlib qqmult, the exact floor, four MULU)
-bmath.qqmulw                  283          -  c=q1*q7 (q7=3.0, a whole Quick; P+: qqmult, a factor whole)
-bmath.qqmulc                  170          -  c=q7*q7 (two whole Quicks; P+: qqmult, one MULS)
+bmath.qqmul                   512          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
+bmath.qqmulw                  283          -  c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)
+bmath.qqmulc                  170          -  c=q7*q7 (two whole Quicks; qqmult, one MULS)
 bmath.fpow                  14186    14018.2  f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base, #1189)
 bmath.fpown                 14180    13902.2  f3=f4^f5 (f4=-2.5, f5=3: SPPow of |x| and the sign of an odd power, #1189)
 bmath.qlimit                  133      134.5  q3=QLimit(q1,0,10)

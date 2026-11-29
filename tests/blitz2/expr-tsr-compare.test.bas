@@ -68,7 +68,7 @@
 ; a constant sum with a point that is a Float by its operands (0.1 beside
 ; the whole 3: spec "A constant with a point is read by its operands") is
 ; compared with a Quick in Float, on the full values (type-system-rework
-; 3.1; rule P+ compared it exactly as a Quick: -1): q holds 3.1 cut down
+; 3.1; it compared it exactly as a Quick: -1): q holds 3.1 cut down
 ; to 1/65536, which is not the Float 3.1
 !TestCase{a_float_constant_beside_a_quick}
   q=3.1

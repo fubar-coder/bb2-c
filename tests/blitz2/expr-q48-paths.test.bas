@@ -1,4 +1,4 @@
-; expr-q48-paths - the code paths of the 48.16 operations of rule P+
+; expr-q48-paths - the code paths of the 48.16 operations of the typing pass
 ; (#1216; OpenSpec change expr-tree-5-operand-typing, task 4.3): the
 ; operands moved into d0-d3 without the stack, + and - and the comparisons
 ; written inline, a whole number and a 16.16 value under a wanted Long by

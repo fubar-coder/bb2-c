@@ -1,4 +1,4 @@
-; bq48 - perf benchmark: compiled expressions that rule P+ computes in 48.16 or by the routines of #1178
+; bq48 - perf benchmark: compiled expressions that the typing pass computes in 48.16 or by the routines of #1178
 ; (expr-tree-5-operand-typing, design decision 9, task 4.3): a Long beside a Quick, l narrow (100) and lx
 ; wide (100000), the wanted types Long (r) and Quick (x), If, Select and Mod with a fraction, a Quick
 ; with a constant divisor or factor, Mod by a whole constant or a Quick that is whole; a / at the top and a

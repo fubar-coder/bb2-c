@@ -5,7 +5,7 @@
 ; i=20000, i*4+base overflowed as a Quick (If base<i*4+base false), and a
 ; Quick q=0.1 was compared with the Float 0.1 (If q=0.1 false); the original
 ; gives true for both (docs/blitz2/deviations.md, #1177's row).
-; Correct: the operand typing of #1216 (P+) computes i*4+base exactly
+; Correct: the operand typing of #1216 computes i*4+base exactly
 ; (342144 > 262144) and compares q with the constant 0.1 as the Quick it is
 ; held in, so both are true, as in the original.  The original agrees on
 ; every check here.
