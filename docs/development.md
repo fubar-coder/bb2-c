@@ -376,9 +376,10 @@ again):
 * the tables of the type rules of an expression
   (`docs/blitz2/expression-type-tables.md`, target
   `expression_type_tables` of the host side, `tools/exprtables`): the
-  build step generates the page from `programs/blitz2/src/exprtype.c`
-  and compares it with the committed one (`exprtables page --check`); a
-  page that differs fails the step and is not written. After an intended
+  build step generates the page from the rules of the type system (the
+  expression matrix's model, `EM_RULES_TSR`) and compares it with the
+  committed one (`exprtables page --check`); a page that differs fails
+  the step and is not written. After an intended
   change of the rules, build the target `expression_type_tables_update`
   and commit the page with the change. ctest `exprtables_page_broken`: a
   copy with a changed cell and one without a note fail the check.

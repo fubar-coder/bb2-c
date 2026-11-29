@@ -1,10 +1,12 @@
 // test_exprtables - the readable tables of the type rules of an expression
-// (lib/exprtype_tables): every cell of the tables by today's rules from
-// exprtype.c is the cell from the rows of its committed table
-// programs/blitz2/tests/host/exprtype.tsv (each decision the tables take
-// has its row there), the page from both is the same, a changed row
-// changes the page and a missing one makes none; cells named in
-// docs/blitz2/expression-types.md; the comparison of a committed page.
+// (lib/exprtype_tables): the page of the rules of type-system-rework
+// (ett_page_tsr), every class of it from the expression matrix's model the
+// compiler's class (exprtyping_classify), cells and constants of the spec
+// delta; every cell of the tables of the flow by exprtype.c is the cell from
+// the rows of its committed table programs/blitz2/tests/host/exprtype.tsv
+// (each decision the tables take has its row there), the page from both is
+// the same, a changed row changes the page and a missing one makes none;
+// cells of the flow; the comparison of a committed page.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,6 +16,7 @@
 #include <snitch/snitch.hpp>
 extern "C" {
 #include "exprtype_tables.h"
+#include "exprtyping.h"
 }
 
 namespace {
@@ -298,6 +301,120 @@ TEST_CASE("exprtables: the page shows the exceptions with their issues", "[exprt
     CHECK(p.find("### `+`") != std::string::npos);
     CHECK(p.find("Q~") != std::string::npos);
     CHECK(p.find("illegal") != std::string::npos);
+}
+
+// ----------------------------------------------- the rules of type-system-rework
+
+namespace {
+
+ett_class tsrcell(unsigned op, unsigned want, unsigned l, unsigned r, int src = ETT_MODEL)
+{
+    ett_class c{};
+
+    REQUIRE(ett_tsr_cell(src, op, want, l, r, &c) == 0);
+    return c;
+}
+
+} // namespace
+
+TEST_CASE("exprtables: every class of the model is the compiler's class (TSR)", "[exprtables][tsr]")
+{
+    size_t cells = 0;
+
+    for (unsigned op = 0; op < ETO_COUNT; op++) {
+        if (op >= ETO_BITTST && op <= ETO_BITCHG) {
+            // the model has no bit test operators: the page takes the compiler's
+            ett_class c{};
+            CHECK(ett_tsr_cell(ETT_MODEL, op, ET_NONE, ET_LONG, ET_LONG, &c) == -1);
+            continue;
+        }
+        for (unsigned want = ET_NONE; want <= ET_FLOAT; want++)
+            for (unsigned l = ET_BYTE; l <= ET_FLOAT; l++)
+                for (unsigned r = ET_BYTE; r <= ET_FLOAT; r++) {
+                    ett_class m = tsrcell(op, want, l, r), c = tsrcell(op, want, l, r, ETT_COMPILER);
+
+                    cells++;
+                    if (m.cls != c.cls || m.exc != c.exc)
+                        FAIL_CHECK(cellkey(op, want, l, r, "") + ": the model " + ett_tname(m.cls) + "/"
+                                   + std::to_string(m.exc) + ", the compiler " + ett_tname(c.cls) + "/"
+                                   + std::to_string(c.exc));
+                }
+    }
+    CHECK(cells == (ETO_COUNT - 4) * 6 * 5 * 5);
+}
+
+TEST_CASE("exprtables: classes of the spec delta (TSR)", "[exprtables][tsr]")
+{
+    // one step wider: Byte+Byte a Word, Word*Word a Long, Long+Long a Long
+    CHECK(tsrcell(ETO_ADD, ET_NONE, ET_BYTE, ET_BYTE).cls == ET_WORD);
+    CHECK(tsrcell(ETO_MUL, ET_BYTE, ET_WORD, ET_WORD).cls == ET_LONG);
+    CHECK(tsrcell(ETO_ADD, ET_WORD, ET_LONG, ET_LONG).cls == ET_LONG);
+    // a Quick 48.16, a Float Float, whatever the destination
+    CHECK(tsrcell(ETO_ADD, ET_LONG, ET_LONG, ET_QUICK).cls == ET_QUICK);
+    CHECK(tsrcell(ETO_ADD, ET_LONG, ET_QUICK, ET_FLOAT).cls == ET_FLOAT);
+    // the whole-division exception under a Quick or Float destination, not
+    // under a Long
+    ett_class c = tsrcell(ETO_DIV, ET_QUICK, ET_WORD, ET_BYTE);
+    CHECK(c.cls == ET_QUICK);
+    CHECK(c.exc == ETX_DIVFRAC);
+    c = tsrcell(ETO_DIV, ET_FLOAT, ET_WORD, ET_BYTE);
+    CHECK(c.cls == ET_FLOAT);
+    CHECK(c.exc == ETX_DIVFRAC);
+    c = tsrcell(ETO_DIV, ET_LONG, ET_WORD, ET_BYTE);
+    CHECK(c.cls == ET_LONG);
+    CHECK(c.exc == 0);
+    // the top operation with a Quick under a Float destination
+    c = tsrcell(ETO_MUL, ET_FLOAT, ET_QUICK, ET_LONG);
+    CHECK(c.cls == ET_FLOAT);
+    CHECK(c.exc == ETX_FLOATTOP);
+    // bit operators: a Quick as a Long, a Float refused
+    CHECK(tsrcell(ETO_AND, ET_NONE, ET_QUICK, ET_WORD).cls == ET_LONG);
+    CHECK(tsrcell(ETO_AND, ET_NONE, ET_LONG, ET_FLOAT).cls == 0);
+    // shifts: the left operand's class, the shift exception and the wrap
+    // under a Quick destination
+    CHECK(tsrcell(ETO_LSR, ET_LONG, ET_BYTE, ET_WORD).cls == ET_BYTE);
+    CHECK(tsrcell(ETO_LSL, ET_NONE, ET_BYTE, ET_WORD).cls == ET_LONG);
+    c = tsrcell(ETO_ASR, ET_QUICK, ET_WORD, ET_BYTE);
+    CHECK(c.cls == ET_QUICK);
+    CHECK(c.exc == ETX_SHIFTFRAC);
+    c = tsrcell(ETO_LSL, ET_QUICK, ET_LONG, ET_BYTE);
+    CHECK(c.cls == ET_LONG);
+    CHECK(c.exc == ETX_SHIFTWRAP);
+    // a comparison a Word, ^ a Float
+    CHECK(tsrcell(ETO_LT, ET_FLOAT, ET_LONG, ET_QUICK).cls == ET_WORD);
+    CHECK(tsrcell(ETO_POW, ET_NONE, ET_BYTE, ET_BYTE).cls == ET_FLOAT);
+    // constants: a whole one its smallest type, one with a point a Quick when
+    // exact in 16.16 or beside a Quick, else a Float
+    CHECK(ett_tsr_const(ET_LONG, "5") == ET_BYTE);
+    CHECK(ett_tsr_const(ET_BYTE, "100000") == ET_LONG);
+    CHECK(ett_tsr_const(ET_WORD, "1.5") == ET_QUICK);
+    CHECK(ett_tsr_const(ET_LONG, "0.1") == ET_FLOAT);
+    CHECK(ett_tsr_const(ET_QUICK, "0.1") == ET_QUICK);
+    CHECK(ett_tsr_const(ET_FLOAT, "1.5") == ET_QUICK);
+}
+
+TEST_CASE("exprtables: the page of the rules of type-system-rework", "[exprtables][tsr]")
+{
+    ett_stats st{};
+    char *error = nullptr;
+    char *p = ett_page_tsr(&st, &error);
+
+    REQUIRE(p != nullptr);
+    CHECK(error == nullptr);
+    std::string s = p;
+    std::free(p);
+    for (const char *t : { "### `+`, `*`", "### `/`", "### `LSR`, `ASR`", "### `BitTst`", "divfrac", "floattop",
+                           "shiftfrac", "shiftwrap", "illegal", "#1235", "#978", "](expression-types.md)" })
+        CHECK(s.find(t) != std::string::npos);
+    // no table of the flow (a comparison as the right operand, the type so far)
+    CHECK(s.find("a comparison |") == std::string::npos);
+    CHECK(s.find("type so far") == std::string::npos);
+    for (unsigned g = 0; g < ETG_COUNT; g++) {
+        CHECK(st.tables[g] > 0);
+        CHECK(st.rows[g] == 25 * st.tables[g]);
+        CHECK(st.cells[g] == 6 * st.rows[g]);
+        CHECK(st.swapped[g] == 0);
+    }
 }
 
 TEST_CASE("exprtables: the comparison of a committed page", "[exprtables]")

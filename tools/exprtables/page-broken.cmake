@@ -1,7 +1,7 @@
 # page-broken.cmake - the broken-input test of the check of the page
 # docs/blitz2/expression-type-tables.md (CMakeLists.txt here): two copies of
-# the committed page in WORK, one with a changed cell (the first "W W → L"
-# made "W W → W") and one without the note of the bit operators (#1209),
+# the committed page in WORK, one with a changed cell (the first "Q divfrac"
+# made "Q") and one without a line of the note of the bit operators,
 # each checked by exprtables page --check -o OUT: the check must fail (exit
 # status 1), name the changed line, and leave no OUT (one there from an
 # earlier run is removed).
@@ -47,7 +47,7 @@ function(lineof at var)
 endfunction()
 
 # a changed cell
-set(cell "| W W → L |")
+set(cell "| Q divfrac |")
 string(FIND "${page}" "${cell}" at)
 if(at LESS 0)
 	string(APPEND bad "no cell \"${cell}\" in ${PAGE}\n")
@@ -56,7 +56,7 @@ else()
 	math(EXPR after "${at} + ${n}")
 	string(SUBSTRING "${page}" 0 ${at} head)
 	string(SUBSTRING "${page}" ${after} -1 tail)
-	file(WRITE ${WORK}/cell.md "${head}| W W → W |${tail}")
+	file(WRITE ${WORK}/cell.md "${head}| Q |${tail}")
 	lineof(${at} line)
 	check(cell ${line})
 	string(FIND "${err}" "cell.md: lines that differ from the generated page: 1" found)
@@ -65,10 +65,10 @@ else()
 	endif()
 endif()
 
-# a missing note: the first line of the note of the bit operators (#1209)
-string(FIND "${page}" "A Quick operand of these operators is taken by its whole part" at)
+# a missing note: the line of the note of the bit operators on their operands
+string(FIND "${page}" "They take whole operands: a Quick operand by its whole part" at)
 if(at LESS 0)
-	string(APPEND bad "no note of #1209 in ${PAGE}\n")
+	string(APPEND bad "no note of the bit operators in ${PAGE}\n")
 else()
 	string(SUBSTRING "${page}" ${at} -1 from)
 	string(FIND "${from}" "\n" eol)

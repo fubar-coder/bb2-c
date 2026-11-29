@@ -1,65 +1,13 @@
 /*
- * page.c - the page docs/blitz2/expression-type-tables.md from a rule set
- * (exprtype_tables.h), and its comparison with the committed page.
+ * page.c - the page of the tables of the flow from a rule set
+ * (exprtype_tables.h, ett_page), and the comparison of a committed page
+ * with a generated one (ett_page_compare).
  */
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "exprtype_tables.h"
-
-/* ------------------------------------------------------------ the text */
-
-struct sb {
-    char *p;
-    size_t n, cap;
-    int oom;
-};
-
-static void sb_add(struct sb *s, const char *t, size_t len)
-{
-    if (s->oom)
-        return;
-    if (s->n + len + 1 > s->cap) {
-        size_t nc = s->cap ? s->cap : 4096;
-        char *p;
-
-        while (nc < s->n + len + 1)
-            nc *= 2;
-        p = realloc(s->p, nc);
-        if (!p) {
-            s->oom = 1;
-            return;
-        }
-        s->p = p;
-        s->cap = nc;
-    }
-    memcpy(s->p + s->n, t, len);
-    s->n += len;
-    s->p[s->n] = 0;
-}
-
-static void sb_puts(struct sb *s, const char *t)
-{
-    sb_add(s, t, strlen(t));
-}
-
-static void sb_printf(struct sb *s, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-static void sb_printf(struct sb *s, const char *fmt, ...)
-{
-    char buf[1024];
-    va_list ap;
-    int k;
-
-    va_start(ap, fmt);
-    k = vsnprintf(buf, sizeof buf, fmt, ap);
-    va_end(ap);
-    if (k < 0 || (size_t)k >= sizeof buf) {
-        s->oom = 1;             /* not reached: the texts are short */
-        return;
-    }
-    sb_add(s, buf, (size_t)k);
-}
+#include "text.h"
 
 /* ----------------------------------------------------------- the names */
 
@@ -105,8 +53,6 @@ struct gen {
     struct sb *s;
     int fail;                   /* a decision the rule set does not have */
     char what[160];             /* which */
-    const struct ett_pageopts *o;       /* ett_page_opts: another rule set's page (NULL: today's) */
-    struct ett_stats *st;               /* its counts of changed and marked cells */
 };
 
 static int cell(struct gen *g, unsigned op, unsigned tsf, unsigned l, unsigned r, const struct ett_facts *x,
@@ -143,13 +89,13 @@ static void celltext(struct sb *s, const struct ett_cell *c, unsigned l, unsigne
     sb_puts(s, " ");
     operand(s, &c->r, r);
     sb_puts(s, " \xe2\x86\x92 ");      /* a right arrow */
-    sb_puts(s, c->wide ? "48" : tletter(c->result));
+    sb_puts(s, tletter(c->result));
 }
 
 static int samecell(const struct ett_cell *a, const struct ett_cell *b)
 {
     return a->result == b->result && a->l.as == b->l.as && a->l.how == b->l.how && a->r.as == b->r.as
-           && a->r.how == b->r.how && a->exact == b->exact && a->wide == b->wide;
+           && a->r.how == b->r.how && a->exact == b->exact;
 }
 
 /* the operator with the operands swapped (a comparison mirrored); ETO_END:
@@ -228,24 +174,6 @@ static void opbody(struct gen *g, struct sb *s, unsigned op, unsigned group, uns
                     goto out;
                 sb_puts(s, " ");
                 celltext(s, &c, l, r);
-                if (g->o && g->o->base) {
-                    struct ett_cell b;
-
-                    if (g->o->base->cell(g->o->base->ctx, op, t, l, r, NULL, &b)) {
-                        g->fail = 1;
-                        snprintf(g->what, sizeof g->what, "no base decision for %s %s %s under %s",
-                                 ett_tname(l), ett_oname(op), ett_tname(r), ett_tname(t));
-                        goto out;
-                    }
-                    if ((c.result || b.result) && !samecell(&c, &b)) {   /* two refusals are the same */
-                        sb_puts(s, " \xe2\x97\x86");     /* a diamond: not today's cell */
-                        g->st->changed[group]++;
-                    }
-                }
-                if (g->o && g->o->mark && g->o->mark(g->o->markctx, op, t, l, r)) {
-                    sb_puts(s, " \xe2\x80\xa1");         /* a double dagger: a CD place */
-                    g->st->marked[group]++;
-                }
                 if (sop != ETO_END) {
                     if (swapped(g, op, t, l, r, &w))
                         goto out;
@@ -397,13 +325,6 @@ static void intro(struct gen *g, struct sb *s)
 {
     int any;
 
-    if (g->o) {
-        sb_printf(s, "# %s\n\n", g->o->title);
-        sb_puts(s, g->o->about);
-        sb_puts(s, "\n");
-        return;
-    }
-
     sb_puts(s,
             "# Expression type tables\n"
             "\n"
@@ -477,11 +398,6 @@ static void intro(struct gen *g, struct sb *s)
 
 static void elements(struct gen *g, struct sb *s)
 {
-    if (g->o && g->o->elements) {
-        sb_puts(s, "## Elements\n\n");
-        sb_puts(s, g->o->elements);
-        return;
-    }
     sb_puts(s, "## Elements\n\n"
                "A variable or a function value of the type *own* under each type so far: the\n"
                "type so far after it. `W\xe2\x86\x92L`: the value is converted to the type so far; a\n"
@@ -572,24 +488,6 @@ static void constants(struct gen *g, struct sb *s)
     struct ett_elem e;
     struct exprtype_constfacts data = { 1, 1, 0, 1, 1, ET_BYTE };
 
-    if (g->o && g->o->constabout) {
-        sb_puts(s, "## Constants\n\n");
-        sb_puts(s, g->o->constabout);
-        sb_puts(s, "| constant | kind | \xe2\x80\x93 | B | W | L | Q | F |\n|---|---|---|---|---|---|---|---|\n");
-        for (size_t i = 0; i < NKINDS && !g->fail; i++) {
-            sb_printf(s, "| `%s` | %s |", kinds[i].example, kinds[i].what);
-            for (size_t k = 0; k < NTSF; k++) {
-                if (constant(g, tsftypes[k], &kinds[i].k, kinds[i].example, &e))
-                    return;
-                sb_puts(s, " ");
-                consttext(s, &e);
-                sb_puts(s, " |");
-            }
-            sb_puts(s, "\n");
-        }
-        sb_puts(s, "\n");
-        return;
-    }
     sb_puts(s, "## Constants\n\n"
                "A constant takes the type it is wanted in, or the size it needs; it is written in\n"
                "that type, without conversion code. The cell is the type so far after it;\n"
@@ -655,40 +553,7 @@ static void exceptions(struct sb *s)
             "  far](expression-types.md#bit-operators-under-a-quick-type-so-far-1209)).\n");
 }
 
-/* the constants beside an operand of each type, under no wanted type */
-static void constbeside(struct gen *g, struct sb *s)
-{
-    static const struct {
-        const char *text, *what;
-    } k[] = {
-        { "5", "a whole number of Byte size" },       { "300", "a whole number of Word size" },
-        { "100000", "a whole number of Long size" },  { "1.5", "a fraction that fits a Quick" },
-        { "40000.5", "a fraction beyond the Quick range" }, { "2.0", "a whole value written with a point" },
-    };
-
-    if (!g->o->constbeside)
-        return;
-    sb_puts(s, "## Constants beside an operand\n\n"
-               "A constant beside an operand of the type *other* (the columns), with no wanted\n"
-               "type: the type it takes.\n\n"
-               "| constant | kind | B | W | L | Q | F |\n|---|---|---|---|---|---|---|\n");
-    for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
-        sb_printf(s, "| `%s` | %s |", k[i].text, k[i].what);
-        for (size_t j = 0; j < NNUM; j++)
-            sb_printf(s, " %s |",
-                      tletter((unsigned)g->o->constbeside(g->o->constctx, ET_NONE, numtypes[j], k[i].text)));
-        sb_puts(s, "\n");
-    }
-    sb_puts(s, "\n");
-}
-
 char *ett_page(const struct ett_rules *r, struct ett_stats *stats, char **error)
-{
-    return ett_page_opts(r, NULL, stats, error);
-}
-
-char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, struct ett_stats *stats,
-                    char **error)
 {
     static const unsigned arith[] = { ETO_ADD, ETO_SUB, ETO_MUL, ETO_DIV };
     static const unsigned bit[] = { ETO_AMP, ETO_BAR, ETO_AND, ETO_OR, ETO_EOR };
@@ -699,7 +564,7 @@ char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, str
     static const unsigned bitt[] = { ETO_BITTST, ETO_BITSET, ETO_BITCLR, ETO_BITCHG };
     struct sb s = { 0 };
     struct ett_stats st;
-    struct gen g = { r, &s, 0, "", o, &st };
+    struct gen g = { r, &s, 0, "" };
     struct ett_cell c;
     struct ett_facts x = { 0 };
     int any;
@@ -714,10 +579,7 @@ char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, str
     sb_puts(&s, "## Bit operators\n\n"
                 "`&` and `AND`, `|` and `OR` are the same operators; `EOR` is the exclusive or.\n\n");
     group(&g, ETG_BIT, bit, 5, &st);
-    if (o && o->bitnote)
-        sb_puts(&s, o->bitnote);
-    else
-        sb_puts(&s, "Under a Quick type so far (#1209) a Quick operand of these operators is made a\n"
+    sb_puts(&s, "Under a Quick type so far (#1209) a Quick operand of these operators is made a\n"
                     "whole number first (rounded down, its fraction bits cleared), and the result is\n"
                     "a Quick: `q AND p` with `q=1.5` and `p=2.5` is 0. A Float has none of them.\n\n");
 
@@ -728,10 +590,7 @@ char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, str
 
     sb_puts(&s, "## Mod\n\n");
     group(&g, ETG_MOD, mod, 1, &st);
-    if (o && o->modnote)
-        sb_puts(&s, o->modnote);
-    else
-        sb_puts(&s, "Under a Long type so far a Quick operand of `Mod` keeps its fraction only when\n"
+    sb_puts(&s, "Under a Long type so far a Quick operand of `Mod` keeps its fraction only when\n"
                     "the other operand is a Float; with a whole-number divisor it is rounded down\n"
                     "(`L\xe2\x86\x93`, #1178).\n\n");
 
@@ -739,9 +598,7 @@ char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, str
     group(&g, ETG_POW, pow, 1, &st);
 
     sb_puts(&s, "## Comparisons\n\n");
-    if (o && o->cmpnote)
-        sb_puts(&s, o->cmpnote);
-    else {
+    {
         sb_puts(&s, "A comparison leaves a Word, its boolean (-1 or 0), as the type so far. Its\n"
                     "operands are compared with their own values (#1177): the right operand starts\n"
                     "with no type so far, a left operand that is one element (a variable, field,\n"
@@ -761,8 +618,7 @@ char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, str
         sb_puts(&s, "\n\n");
     }
     group(&g, ETG_COMPARE, cmp, 6, &st);
-    if (!g.o)
-        sb_puts(&s, "A left operand that is itself an operation (`q*2`, `q+q`) is not one element: it\n"
+    sb_puts(&s, "A left operand that is itself an operation (`q*2`, `q+q`) is not one element: it\n"
                 "is computed in the type so far, as the left operand of any operator, and only\n"
                 "then compared (#1183, open): `r.l=(q*2>2.4)` with `q=1.25` is 0, as 2.5 is\n"
                 "rounded down to 2 under the Long.\n\n");
@@ -788,11 +644,7 @@ char *ett_page_opts(const struct ett_rules *r, const struct ett_pageopts *o, str
 
     elements(&g, &s);
     constants(&g, &s);
-    if (o) {
-        constbeside(&g, &s);
-        sb_puts(&s, o->notes);
-    } else
-        exceptions(&s);
+    exceptions(&s);
 
     if (g.fail || s.oom) {
         free(s.p);
