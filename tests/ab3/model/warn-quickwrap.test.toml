@@ -1,16 +1,20 @@
-# The warning quickwrap on the console: the six places of a whole constant
-# that loses bits in the wrap to a Quick, none for the patterns of 16 bits,
-# the constant in the range and the run-time values, only shiftwrap for a
-# left shift at the top, and the return code 5.
+# The warning quickwrap on the console: the nine places of a whole constant
+# that loses bits in the wrap to a Quick (three of them #constants), none
+# for the patterns of 16 bits (also as #constants), the constant in the
+# range and the run-time values, only shiftwrap for a left shift at the
+# top, and the return code 5.
 exclude = ["compiler=amiblitz3"]
 
 [asserts]
-"compile.warnings.1" = "== \"17 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.2" = "== \"18 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.3" = "== \"19 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.4" = "== \"20 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.5" = "== \"21 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.6" = "== \"22 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.7" = "== \"23 shiftwrap Left shift wraps instead of saturating\""
-"compile.warnings" = "count == 7"
+"compile.warnings.1" = "== \"25 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.2" = "== \"26 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.3" = "== \"27 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.4" = "== \"28 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.5" = "== \"29 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.6" = "== \"30 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.7" = "== \"31 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.8" = "== \"32 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.9" = "== \"33 quickwrap Whole constant wraps in a Quick\""
+"compile.warnings.10" = "== \"34 shiftwrap Left shift wraps instead of saturating\""
+"compile.warnings" = "count == 10"
 "compile.rc" = "== 5"

@@ -1305,6 +1305,7 @@ void freeres(void)
     firstmacro = NULL;
     lastrescon = (struct label *)&firstlabel;
     firstlabel = NULL;
+    constpatclear();    /* the warning quickwrap (parse.h) */
     rescnt = 0;
     freeres2();         /* falls through into freeres2 */
 }

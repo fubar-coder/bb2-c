@@ -1418,8 +1418,10 @@ static void handleconst(void)
        (addhere, #970); in the original it holds what the memory held
        (Fixed (#972, intended deviation; AmiBlitz3 gives 0 as well)).
        A later "#c" for a constant with a value keeps the value. */
-    if (c == '=')
+    if (c == '=') {
         l->pc = evalconst2(NULL, NULL);       /* .asscon */
+        setconstpattern(l, evalconstpat);     /* the warning quickwrap (Q14) */
+    }
 }
 
 /* blitz2.s:3083 handleproc - a procedure! - eg gameover{score.l,player} */

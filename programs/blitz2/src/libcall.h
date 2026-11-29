@@ -79,6 +79,13 @@ extern BOOL litneg;
    constant fetched next is written as a bit pattern ($ or %; fetchhex,
    fetchbin); fetchnum3 hands it to the typing pass and clears it */
 extern BOOL litpattern;
+/* No asm counterpart (the warning quickwrap; the decision of 2026-11-29,
+   Q14): the value of the last evalconst2 came only from $ and %
+   constants (and pattern #constants: fetchconst sets litpattern), its
+   #constant counts as a pattern (handleconst, parse.h constpattern); an
+   evaluation with another constant, an arithmetic one with a decimal
+   operand included ($7FFF+1), is decimal */
+extern BOOL evalconstpat;
 /* Fixed (#1179): the last constant built is a Word value (a move.l of
    0..32767), for getelement2 */
 extern BOOL constword;
