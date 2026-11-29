@@ -100,6 +100,7 @@ int ett_pplus_beside(unsigned want, unsigned partner, const char *text)
 {
     struct exprtyping_node k, v, b;
     struct exprtyping_result res;
+    unsigned warn;
     int64_t num = 0, den = 1;
     int point = 0, frac = 0;
     const char *p;
@@ -138,7 +139,7 @@ int ett_pplus_beside(unsigned want, unsigned partner, const char *text)
     b.op = ETO_ADD;
     b.l = &v;
     b.r = &k;
-    if (exprtyping_type(&b, want, &res))
+    if (exprtyping_classify(&b, want, &warn) || exprtyping_type(&b, want, &res))
         return 0;
     return b.o.ras;
 }

@@ -181,7 +181,8 @@ void ett_rules_cand(struct ett_rules *r, struct ett_cand *c);
 /** @brief The type a constant (text: decimal digits, a point, an exponent;
  *         no sign) is taken in as the right operand of a `+` beside a
  *         variable of type partner under the wanted type want, by the typing
- *         pass of rule P+ (programs/blitz2/src/exprtyping.c); 0: refused. */
+ *         pass (programs/blitz2/src/exprtyping.c, after its classes,
+ *         exprtyping_classify); 0: refused. */
 int ett_pplus_beside(unsigned want, unsigned partner, const char *text);
 
 /** @brief Compares the committed page want (name for the messages) with

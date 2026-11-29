@@ -1829,7 +1829,8 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   than 3 cycles per call (the largest: bmath.intn 113.2 -> 110.5, sgn
   212.7 -> 210.0, abs 750.2 -> 752.0, bq48.xqmodh 626.7 -> 624.5,
   xldivq 1945.7 -> 1947.5); budgets.txt unchanged (task 5.1).
-- **Not removed: the pass without classes (an open question).** Under
+- **Not removed: the pass without classes (an open question, answered
+  2026-11-29: "Decided and removed" below).** Under
   the classes rule P+ now decides no type, format or path any more (a
   constant under a bit operator is still read as its whole part, a
   shifted one as a Quick, by `const_type`'s P+ branches: the values of
@@ -1872,3 +1873,74 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   P5F_LDIV, p5qdivt) and the cut by direction are reached only through
   1 and 2; their removal changes what compiles and waits for the user's
   answer (the coordinator's question). Tasks 3.1 and 3.2 stay open.
+- **Decided and removed (the user's answers of 2026-11-29, Q-A "Option
+  (a)", Q-B "Option (a1)").** `exprtyping_type` refuses a tree the
+  classes refuse (place 1 above: what the classes refuse is refused); the
+  pass without classes goes, with `const_flow`, `has_long`, `has_bigconst`,
+  `frac_side`'s P+ form, the wanted-type cases of `typed()` (`wt` is only
+  a wrapping destination's whole type), `is_floaty`'s and `frac_value`'s
+  P+ parts, the part-7 branch of the root (`reachedf`), `quickhere`,
+  `cmplong`, `const_isfloat`, `bit_fraction`, `const_quick` and its
+  helpers, A1 (`ETC_TRUNC`, eval.c's `P5F_LDIV`, `p5qdivt`, `p5truncd0`,
+  the ldiv paths of `p5wholediv`, the cut towards zero under a wanted
+  Long) and the cut by direction (`p5down`: every cut rounds down), and
+  the P+ host tests of test_exprtyping (the fast path and the floor Mod
+  tests kept, now after the classes; test_exprarith's mirrors of the
+  removed ldiv and p5qdivt steps go with them). The model's rule sets stay
+  for task 8.0; nothing forced their removal. The constants are read by
+  their classes only (`const_type`): a Quick or Float class that type, a
+  whole value its smallest type (alone at the top the wanted type), a
+  shifted operation of whole class its class (an LSR in its width), under
+  a bit operator a fraction cut down, a shift count whole by its value (a
+  fraction refused, also inside a folded subtree: `counts_whole`). Under a
+  wanted Float a constant with a point as an operand of a bit operator or
+  NOT, or shifted, stays refused (decision of 2026-11-28; `float_point`),
+  now also a whole-valued folded bit operator or shift at the top with one
+  (`rf.f=1.5 LSL 2`, as `1.5 LSL b`); a constant count (Q-B) is exempt,
+  a count with a point that is no constant stays refused.
+- **What compiles now (a differ of 65ff7647c's pass against this commit's,
+  a throw-away program as above: the chains, the matrix cells and every
+  chain of two of 15 operators and 20 operand kinds in five bracketings,
+  each under every destination and none, 54,149,532 expressions; 1,867,742
+  change a decision).** Newly refused: 4,261,586 expressions the classes
+  refuse (Q-A), and 105,521 whose constant shift count inside a folded
+  subtree has a fraction (`300 LSR (3/2.0)`: rule P+ read 2.0 as whole, a
+  count 1; now refused as `l ASR (3/2.0)`, Q-B). Newly compiled:
+  1,774,283, the forms of Q-B (a bit operator or shift of whole constants
+  under a Float destination, `rf.f=3 AND 3` 3.0, `rf.f=3 LSL 2` 12.0, also
+  inside an operation, `(3 AND 3)+3`; a constant count whose value is
+  whole, `l ASR (3/1.5)`, `b LSL (1+1.0)`) and, by the same reading of
+  the constants by their classes, forms Q-B does not name (open point of
+  the report): a constant bit operator of exact constants with a point
+  inside an operation under a Float destination (`rf.f=(1.5 AND 3)+b`,
+  the whole part 1 + b; rule P+ refused it but compiled
+  `rf.f=(1.5 AND 3)/1.5`), a whole-valued constant subtree with a point
+  that rule P+ took as a Float (`NOT (b+-(40000=1.5))`,
+  `b LSL (b+-(40000=1.5))`, `(40000 AND 1.5) LSR b`), and NOT of a Quick
+  constant beyond the Quick range (`NOT (40000*40000*1.5)`).
+- **The code of the constants.** A folded constant's type is no longer
+  rule P+'s flow typing: `x.b=3+3` is the Byte 6 (before the Word 6
+  converted), `x.l=3=3` the Long -1 (before a Word converted), a constant
+  beside an operand its smallest type (`(3+-8)+w`: a Byte, before a
+  Word); the values are the same, the code shorter in places. Changed
+  executables: 19 of the CD's 724 sources in each mode (none changes whether
+  it compiles), the corpus t01_int, t07_pre, t20_strfunc (output as
+  before), ted_ab 06-compile and 29-cmp-t07_pre, the tests'
+  programs (prev-intended/3.1-3.2-final.txt). One value change: a
+  shifted constant operation of Long class is shifted in its class's
+  width (`r.l=(3+-8) LSR b` with b=1: 2147483645; the pass before took the
+  constant as rule P+'s Word and decided a Word LSR, by that decision
+  32765, not run), case `a_long_constant_sum_shifted_right` of the
+  new test expr-tsr-const-bitshift. A subtree that rule P+ computed in
+  Float because of a constant with a point of whole value
+  (`r.l=3+-(40000=1.5)+w`) is now whole, exact where the Float was not.
+- **The matrix programs.** dq-a-base-01, dq-b-base-01, pq-a-base-01 and
+  pq-b-base-01 hold Q-A's cells (`rq=3 LSL 2.5`, `pq{-3 LSL 3.5}`) and no
+  longer compile: their `__cells` tests fail as a whole until task 6.1
+  regenerates the matrix.
+- **The documentation table.** `docs/blitz2/expression-type-tables.md`,
+  "Constants beside an operand", is generated from the pass
+  (`ett_pplus_beside`, now after the classes): its rows show the classes'
+  types (1.5 beside a Byte the Quick of the 48.16 operation, 5 beside a
+  Word the Long the whole-width rule computes in); the page is rewritten
+  by task 7.1.

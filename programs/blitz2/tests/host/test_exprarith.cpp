@@ -722,9 +722,8 @@ TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]"
 // per digit: an overflow fails), a leading zero digit skipped (the code's
 // tst.l d1 and the beq.s after the first digit's move.w), the sign of a
 // eor b; a 48.16 dividend (four digits) or a whole one in d0, not widened
-// (the digits hi, lo and 0), and under a wanted Long at the top (ldiv)
-// the whole quotient's low 32 bits, the fraction digit left out; against
-// exprarith_q48's division (ldiv: cut towards zero, exprarith_q48_trunc).
+// (the digits hi, lo and 0); against exprarith_q48's division (cut down:
+// exprarith_q48_down).
 
 namespace {
 
@@ -740,7 +739,7 @@ bool divu(uint32_t &d, uint32_t mm)
 // the 48.16 dividend n (d1:d0); plant: the high digits skipped also when
 // d1 is not 0 (the planted error); down (#1221, p5divsign): a negative
 // quotient with a remainder one 1/65536 lower
-bool fast_wdiv(int64_t n, int32_t mraw, bool ldiv, int64_t *out, bool plant = false, bool down = false)
+bool fast_wdiv(int64_t n, int32_t mraw, int64_t *out, bool plant = false, bool down = false)
 {
     uint32_t sign = ((uint32_t)((uint64_t)n >> 32) ^ (uint32_t)mraw) >> 31;
     uint64_t u = n < 0 ? 0 - (uint64_t)n : (uint64_t)n;
@@ -765,14 +764,6 @@ bool fast_wdiv(int64_t n, int32_t mraw, bool ldiv, int64_t *out, bool plant = fa
         return false;
     d0 = (d0 & 0xffff0000u) | (d3 & 0xffff);
     d0 = (d0 << 16) | (d0 >> 16);               // swap d0: q1:w0
-    if (ldiv) {
-        d0 = (d0 & 0xffff0000u) | (d1 & 0xffff);    // move.w d1,d0
-        d0 = (d0 << 16) | (d0 >> 16);           // swap d0: q2:q1
-        if (sign)
-            d0 = 0u - d0;
-        *out = (int32_t)d0;
-        return true;
-    }
     d3 = (d3 & 0xffff0000u) | (d0 & 0xffff);    // move.w d0,d3: r:w0
     if (!divu(d3, mm))
         return false;
@@ -788,7 +779,7 @@ bool fast_wdiv(int64_t n, int32_t mraw, bool ldiv, int64_t *out, bool plant = fa
 }
 
 // a whole dividend l in d0, not widened
-bool fast_wdivl(int32_t l, int32_t mraw, bool ldiv, int64_t *out, bool down = false)
+bool fast_wdivl(int32_t l, int32_t mraw, int64_t *out, bool down = false)
 {
     uint32_t d1 = (uint32_t)l ^ (uint32_t)mraw;     // the sign
     uint32_t d0 = mag32(l), d3 = 0;
@@ -805,12 +796,6 @@ bool fast_wdivl(int32_t l, int32_t mraw, bool ldiv, int64_t *out, bool down = fa
     if (!divu(d3, mm))
         return false;
     d0 = (d0 & 0xffff0000u) | (d3 & 0xffff);    // the whole quotient
-    if (ldiv) {
-        if ((int32_t)d1 < 0)
-            d0 = 0u - d0;
-        *out = (int32_t)d0;
-        return true;
-    }
     d3 &= 0xffff0000u;                          // clr.w d3: r:0
     if (!divu(d3, mm))
         return false;
@@ -826,34 +811,19 @@ bool fast_wdivl(int32_t l, int32_t mraw, bool ldiv, int64_t *out, bool down = fa
     return true;
 }
 
-// p5truncd0: d0/d1 towards zero as a Long (q48trunc's code)
-int32_t truncd0(int64_t v)
-{
-    uint32_t d1 = (uint32_t)((uint64_t)v >> 32), d0 = (uint32_t)v;
-    uint32_t f = (d1 << 16) | (d0 >> 16);
-
-    if ((int32_t)d1 < 0 && (d0 & 0xffff))
-        f++;
-    return (int32_t)f;
-}
-
 bool wdiv_ok(int64_t n, int32_t mraw, bool plant = false)
 {
     int64_t got, want = q48(ETO_DIV, n, (int64_t)mraw);
-    unsigned f = 0;
 
-    return fast_wdiv(n, mraw, false, &got, plant) && got == want && fast_wdiv(n, mraw, true, &got, plant)
-           && got == exprarith_q48_trunc(want, ET_LONG, &f) && truncd0(want) == exprarith_q48_trunc(want, ET_LONG, &f)
-           && fast_wdiv(n, mraw, false, &got, plant, true) && got == q48d(ETO_DIV, n, (int64_t)mraw);
+    return fast_wdiv(n, mraw, &got, plant) && got == want && fast_wdiv(n, mraw, &got, plant, true)
+           && got == q48d(ETO_DIV, n, (int64_t)mraw);
 }
 
 bool wdivl_ok(int32_t l, int32_t mraw)
 {
     int64_t got, want = q48(ETO_DIV, exprarith_whole_q48(l), (int64_t)mraw);
-    unsigned f = 0;
 
-    return fast_wdivl(l, mraw, false, &got) && got == want && fast_wdivl(l, mraw, true, &got)
-           && got == exprarith_q48_trunc(want, ET_LONG, &f) && fast_wdivl(l, mraw, false, &got, true)
+    return fast_wdivl(l, mraw, &got) && got == want && fast_wdivl(l, mraw, &got, true)
            && got == q48d(ETO_DIV, exprarith_whole_q48(l), (int64_t)mraw);
 }
 
@@ -922,7 +892,7 @@ TEST_CASE("exprarith: a whole divisor at run time equals q48div", "[exprarith]")
     // a planted error is seen: the sign of the divisor dropped, the high
     // digits skipped when they are not 0
     int64_t got = 0;
-    CHECK(fast_wdiv(-0x30000, 2 << 16, false, &got));
+    CHECK(fast_wdiv(-0x30000, 2 << 16, &got));
     CHECK(got != q48(ETO_DIV, -0x30000, (int64_t)(-2 * 65536)));
     CHECK(!wdiv_ok(0x123456789abcLL, 3 << 16, true));
 }
@@ -1403,142 +1373,6 @@ TEST_CASE("exprarith: qqmult equals the 48.16 product rounded down (#1221)", "[e
     // 0 instead of -1)
     CHECK(!qqmult_ok(1, -0x8000, 5, true));
     CHECK(qqmult_ok(1, -0x8000, 5));
-}
-
-// ------------------------------------ a / at the top towards zero (#1222)
-// eval.c's p5qdivt (a 16.16 / at the top under a wanted Byte or Word) and
-// p5wholediv's raw path (a Word, Byte or Quick dividend by a 16.16 divisor
-// with a fraction, 48.16 at the top) step by step: longdiv on the 16.16
-// bits for a divisor with a fraction, quickdiv and the cut towards zero
-// for one without (and 0), DIVS.W of the dividend's whole part towards
-// zero for a whole constant divisor; against exprarith_q16's quotient
-// (qdivide) taken towards zero and q48div's taken towards zero.
-
-namespace {
-
-// p5qdivt's steps: the Long it leaves in d0 (plant: the cut towards zero
-// left out, the quotient rounded down)
-int32_t qdivt(int32_t a, int32_t b, bool plant = false)
-{
-    unsigned f = 0;
-
-    if (b & 0xffff)
-        return exprarith_whole(ETO_DIV, ET_LONG, a, b, &f);     // longdiv
-    uint32_t v = (uint32_t)exprarith_q16(ETO_DIV, a, b, &f);    // quickdiv
-    if ((int32_t)v < 0 && !plant)
-        v += 0xffff;                                            // addi.l #$FFFF,d0
-    return (int16_t)(uint16_t)(v >> 16);                        // swap d0, ext.l d0
-}
-
-// P5F_NDIV in p5qdivt: the dividend's whole part towards zero, DIVS.W #k
-int32_t qdivk(int32_t a, int16_t k)
-{
-    uint32_t v = (uint32_t)a;
-    unsigned f = 0;
-
-    if ((int32_t)v < 0)
-        v += 0xffff;
-    return exprarith_whole(ETO_DIV, ET_WORD, (int16_t)(uint16_t)(v >> 16), k, &f);
-}
-
-// the value of the decided rule under a wanted Word: the 16.16 quotient
-// (qdivide) towards zero; where that quotient overflows 16.16 the exact
-// quotient towards zero (the 48.16 path's value), its low 16 bits
-int16_t qdivt_want(int32_t a, int32_t b)
-{
-    unsigned f = 0;
-    int64_t exact = b ? ((int64_t)a * 65536) / b : 0;
-
-    if (!(b & 0xffff) || (exact >= INT32_MIN && exact <= INT32_MAX))
-        return (int16_t)exprarith_q48_trunc(exprarith_q16_q48(exprarith_q16(ETO_DIV, a, b, &f)), ET_LONG, &f);
-    return (int16_t)(exact / 65536);
-}
-
-bool qdivt_ok(int32_t a, int32_t b)
-{
-    unsigned f = 0;
-    int32_t got = qdivt(a, b);
-
-    if ((int16_t)got != qdivt_want(a, b))
-        return false;
-    if (b & 0xffff) {
-        // the 48.16 path's raw step: longdiv's Long is q48div's towards zero
-        int64_t v = exprarith_q48(ETO_DIV, exprarith_q16_q48(a), exprarith_q16_q48(b), &f);
-        if (got != exprarith_q48_trunc(v, ET_LONG, &f))
-            return false;
-    }
-    return true;
-}
-
-} // namespace
-
-TEST_CASE("exprarith: a 16.16 division at the top towards zero (#1222)", "[exprarith]")
-{
-    uint64_t seed = 0x1222ull;
-    std::vector<int32_t> bs = { 1, -1, 2, 0x8000, -0x8000, 0xffff, -0xffff, 0x10000, -0x10000, 0x10001,
-                                -0x10001, 0x18000, -0x18000, 0x30000, -0x30000, 0x4ec5, 0x34000, 0x7fffffff,
-                                -0x7fffffff, (int32_t)0x80000000u, 0x7fff0000, (int32_t)0x80000001u,
-                                (int32_t)0xffff0001u, 0, 1000 << 16, -(1000 << 16), 0x0001999a, -0x0001999a };
-    for (int i = 0; i < 8; i++) {
-        bs.push_back((int32_t)rnd32(seed) >> (rnd32(seed) % 24));
-        bs.push_back((int32_t)(rnd32(seed) & 0x7fff0000u));
-    }
-    bool ok = true;
-    int32_t bada = 0, badb = 0;
-    for (int32_t b : bs) {
-        ok = each_quick(seed, [&](int32_t a) {
-            if (!qdivt_ok(a, b)) {
-                bada = a;
-                badb = b;
-                return false;
-            }
-            return true;
-        });
-        if (!ok)
-            break;
-    }
-    INFO("a ", bada, " b ", badb);
-    CHECK(ok);
-    // Word dividends by every whole divisor k of the Word range: the
-    // constant path and k as a 16.16 value at run time
-    for (int32_t k = -32768; k <= 32767 && ok; k++) {
-        if (k > -2 && k < 2)
-            continue;
-        int32_t kraw = (int32_t)((uint32_t)k << 16);
-        for (int32_t n = -32768; n <= 32767 && ok; n += 509 + (k & 7)) {
-            int32_t a = (int32_t)((uint32_t)n << 16 | (k & 1 ? rnd32(seed) & 0xffff : 0));
-            ok = (int16_t)qdivk(a, (int16_t)k) == qdivt_want(a, kraw) && qdivt_ok(a, kraw);
-            if (!ok) {
-                bada = a;
-                badb = k;
-            }
-        }
-    }
-    INFO("a ", bada, " k ", badb);
-    CHECK(ok);
-    for (int i = 0; i < 2000000 && ok; i++) {
-        int32_t a = (int32_t)rnd32(seed) >> (rnd32(seed) % 24), b = (int32_t)rnd32(seed) >> (rnd32(seed) % 31);
-        if (i % 4 == 0)
-            a = (int32_t)((uint32_t)(int16_t)rnd32(seed) << 16);
-        ok = qdivt_ok(a, b);
-        if (!ok) {
-            bada = a;
-            badb = b;
-        }
-    }
-    INFO("a ", bada, " b ", badb);
-    CHECK(ok);
-    // the values of the issue (-10 / 3) and a division by 0 (qdivide's
-    // $7FFFFFFF with the dividend's sign, towards zero: +-32767)
-    CHECK(qdivt(-10 << 16, 3 << 16) == -3);
-    CHECK(qdivk(-10 << 16, 3) == -3);
-    CHECK(qdivt(-10 << 16, 0) == -32767);
-    CHECK(qdivt(10 << 16, 0) == 32767);
-    CHECK(qdivt(-0x8000, 0x30000) == 0);
-    CHECK(qdivt(-10 << 16, 0x30001) == -3);
-    // a planted error is seen: the quotient rounded down
-    CHECK(qdivt(-10 << 16, 3 << 16, true) == -4);
-    CHECK((int16_t)qdivt(-10 << 16, 3 << 16, true) != qdivt_want(-10 << 16, 3 << 16));
 }
 
 // ------------------------------------- the conversions (type-system-rework 4.3)

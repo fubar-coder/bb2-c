@@ -1,0 +1,35 @@
+# expr-tsr-const-bitshift.test.bas: an extension of the port (#1235, the
+# operand-only type system); the original refuses the constant forms under
+# a Float destination and the counts with a point, so nothing runs in its
+# cells; it compiles the data sources under a Byte or a Quick destination
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"and_point.bas" = "basic-compile"
+"not_point.bas" = "basic-compile"
+"shifted_point.bas" = "basic-compile"
+"count_point.bas" = "basic-compile"
+"count_fraction.bas" = "basic-compile"
+
+[asserts]
+"data.and_point.bas" = "== \"error 4 Illegal Operator for Type\""
+"data.not_point.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.shifted_point.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.count_point.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.count_fraction.bas" = "== \"error 4 Illegal Operator for Type\""
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured:
+[deviations."compiler=orig195"]
+compile = "== \"error 21 Illegal Operator for Type\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+"data.and_point.bas" = "== ok"
+"data.not_point.bas" = "== ok"
+"data.shifted_point.bas" = "== ok"
+"data.count_point.bas" = "== ok"

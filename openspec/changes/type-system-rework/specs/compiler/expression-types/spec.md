@@ -219,6 +219,14 @@ The conversion of a whole, 48.16 or Float value to a Quick SHALL round down to 1
 - **WHEN** a program evaluates `rf.f=b AND 1` with `b.b=3`, `rf.f=Not w` with `w.w=5` and `rf.f=l AND f` with `l.l=5`, `f.f=1.5`
 - **THEN** rf is 1.0 and -6.0 (before and in the original: "Illegal Operator for Type"), and the third gives "Illegal Operator for Type"
 
+#### Scenario: Whole constants under a Float destination
+- **WHEN** a program evaluates `rf.f=3 AND 3`
+- **THEN** rf is 3.0, as `rf.f=b AND 3` with `b.b=3` (before and in the original: "Illegal Operator for Type")
+
+#### Scenario: A constant with a point that is a Float
+- **WHEN** a program contains `rb.b=w AND 30000.3` with `w.w=5` or `rb.b=Not 0.1`
+- **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original compiles them under a Byte or a Quick destination)
+
 ### Requirement: A shift keeps the type of its left operand
 A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16, `LSR` on the 16.16 bits. A whole left operand SHALL be shifted as a whole number: `LSR`, `ASR` in its own width, `LSL`, `ASL` as a Long. The count SHALL be whole (a Quick rounded down, a constant with a point refused) and SHALL NOT make the left operand fractional.
 
@@ -243,8 +251,8 @@ A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16,
 - **THEN** it prints 40000
 
 #### Scenario: A shift under a Float destination
-- **WHEN** a program evaluates `rf.f=b LSR 1` with `b.b=3`, `rf.f=q ASL 1` with `q=1.25` and `rf.f=f LSR 1` with `f.f=1.5`
-- **THEN** rf is 1.0 and 2.5, the shift converted to Float at the end (before and in the original: "Illegal Operator for Type"), and the third gives "Illegal Operator for Type"
+- **WHEN** a program evaluates `rf.f=b LSR 1` with `b.b=3`, `rf.f=q ASL 1` with `q=1.25`, `rf.f=3 LSL 2` and `rf.f=f LSR 1` with `f.f=1.5`
+- **THEN** rf is 1.0, 2.5 and 12.0, the shift converted to Float at the end (before and in the original: "Illegal Operator for Type"), and the fourth gives "Illegal Operator for Type"
 
 ### Requirement: A shift at the top under a Quick destination
 Under a Quick destination, a shift of a whole left operand that is the whole expression or is reached from it through binary `+`, `-` only (not through a unary minus) SHALL be the shift exception: a right shift (`LSR`, `ASR`) shifts the value with 16 fraction bits (on the 16.16 bits inside the Quick range, in 48.16 beyond it); a left shift (`LSL`, `ASL`) shifts it as a Long.
@@ -422,11 +430,15 @@ Booleans in Quicks, bit operators and `Not` on Quicks SHALL give today's values:
 - **THEN** both conditions are true
 
 ### Requirement: A shift count is a whole number
-The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be a constant without a point or a variable or expression of a Byte, Word, Long or Quick type; a Quick count SHALL be its whole part, rounded down. A constant with a point as a count SHALL be refused with "Illegal Operator for Type", whatever its value. A constant with a point as the shifted operand SHALL be a Quick of its value.
+The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be whole: a Byte, Word, Long or Quick value (a Quick its whole part, rounded down), a Float refused; a constant with a point refused ("Illegal Operator for Type") whatever its value; a constant expression whole by its value, refused when that is not whole. A constant with a point as the shifted operand SHALL be a Quick of its value, refused where it is a Float ("A constant with a point is read by its operands").
 
 #### Scenario: A constant with a point as count
-- **WHEN** a program contains `rb.b=b LSL 2.0`, `NPrint q LSL 2.5` or `x.w=x LSL 2.0`
-- **THEN** compiling it gives "Illegal Operator for Type"
+- **WHEN** a program contains `rb.b=b LSL 2.0`, `NPrint q LSL 2.5`, `x.w=x LSL 2.0` or `rq.q=3 LSL 2.5`
+- **THEN** compiling it gives "Illegal Operator for Type" (`rq.q=3 LSL 2.5` before: 12; the original compiles it under a Byte or a Quick destination)
+
+#### Scenario: A constant expression as count
+- **WHEN** a program evaluates `r.l=l ASR (3/1.5)` and `r.l=l LSL -(40000=1.5)` with `l.l=100000`, and contains `r.l=l ASR (3/2.0)`
+- **THEN** r is 25000 and 100000 (before and in the original: "Illegal Operator for Type"), and the third gives "Illegal Operator for Type"
 
 #### Scenario: A constant with a point as the shifted operand
 - **WHEN** a program evaluates `rb.b=1.5 LSL 2`, `r.l=1.5 LSL 2`, `NPrint 1.5 LSR 1`, `NPrint 2.0 LSL 1` and `NPrint 1.5 LSL qh` with `qh=2.5`

@@ -234,7 +234,7 @@ static struct {
    leaves set (the next index, the next element's minus sign, the armed
    intrinsic), so that they do not reach the next statement or compile. */
 static void p5reset(void);
-/* the unit being built has code of the typing pass of rule P+ (#1216, unitwrite) */
+/* the unit being built has code of the typing pass (#1216, unitwrite) */
 static BOOL p5unit = FALSE;
 
 void exprbuildreset(void)
@@ -396,7 +396,7 @@ static UWORD function(UWORD c, UWORD *type);
 static UWORD afunction(UWORD oldtype, UWORD *type, UWORD namelen);
 static void dopusha3(void);
 static void dopulla3(void);
-/* the typing pass of rule P+ (the end of this file) */
+/* the typing pass (the end of this file) */
 struct p5node;
 enum { P5L_CONT = 1, P5L_CONST, P5L_OTHER };     /* the kinds of leaf */
 static void p5reset(void);
@@ -1221,7 +1221,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     from = codeseq;
     p5begin();
     c = eval3(&t);
-    /* the typing pass of rule P+ (#1216, #1183): its decisions written
+    /* the typing pass (#1216, #1183): its decisions written
        into the actions, t the type it gives, or the code as built */
     if (p5end(asked, unk, &t, e, push, cond, wide))
         rawq = FALSE;
@@ -1974,7 +1974,7 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
         n->lflags |= BNF_RCMP;
     if (f.words)
         n->lflags |= BNF_WORDS;
-    /* the typing pass of rule P+ takes a fraction under AND, OR and EOR
+    /* the typing pass takes a fraction under AND, OR and EOR
        and a shifted constant with a point (#1216): no error here, the
        pass decides (p5end) */
     if (p5relaxbin(n, &d))
@@ -2114,7 +2114,7 @@ void exprtree_done(void *x, struct exprnode *l)
    Fixed (#1183): a compound left operand (q*2) and a Long constant under
    a Float context were evaluated in the wanted type before the
    comparison operator is read, so a Quick inside was cut (`r.l=(q*2>2.5)`
-   with q=1.5 gave 0); the typing pass of rule P+ (exprtyping.c, p5end)
+   with q=1.5 gave 0); the typing pass (exprtyping.c, p5end)
    types the left subtree by its own operands and rewrites its code.
    *type is the type the operand has then. */
 static BOOL ownleft(const struct exprnode *l, UWORD *type)
@@ -3306,7 +3306,7 @@ static UWORD notit(UWORD *type)
         emitact(cutact, NULL, 0, 0);
         rawq = FALSE;
     }
-    /* Not of a constant with a point: the typing pass of rule P+ decides
+    /* Not of a constant with a point: the typing pass decides
        (#1216: its whole part) */
     if (p5relaxnot(*type))
         *type = T_LONG;
@@ -3396,7 +3396,7 @@ static void tokvalact(struct expract *a)
 }
 
 /* no asm counterpart: the element that begins with c (element0) and, for
-   the typing pass of rule P+ (#1216), its node: a leaf (a value, a
+   the typing pass (#1216), its node: a leaf (a value, a
    constant); a bracket, a minus and Not make theirs themselves */
 static UWORD element0(UWORD c, UWORD *type);
 
@@ -5412,11 +5412,12 @@ static void stvar(const struct exprnode *l)
 
 
 /* ======================================================= the typing pass
-   No asm counterpart (OpenSpec change expr-tree-5-operand-typing, design
-   decisions 1, 6-10, task 4.1; issues #1216, #1183): rule P+.  While an
-   expression is built, the tree of the typing pass is made beside it
-   (struct p5node: exprtyping.h's node and the actions of its code: an
-   element's leaf, a minus sign, Not, an operator).  When the expression is
+   No asm counterpart (OpenSpec changes expr-tree-5-operand-typing, design
+   decisions 1, 6-10, task 4.1, issues #1216, #1183, and
+   type-system-rework: the classes).  While an expression is built, the
+   tree of the typing pass is made beside it (struct p5node: exprtyping.h's
+   node and the actions of its code: an element's leaf, a minus sign, Not,
+   an operator).  When the expression is
    built (evalbuild, p5end), exprtyping_type decides every operation.
    Where its decisions give the values the code built gives (p5same),
    that code is written as it is; otherwise its actions are rewritten
@@ -5453,8 +5454,7 @@ enum {
     P5F_SIGNEXT = 8,                /* a constant compared with a byte value (#978) */
     P5F_NDIV = 16,                  /* a 48.16 / of a 16.16 value by a whole constant (p5fastmark) */
     P5F_NMULF = 32,                 /* a 48.16 * of a 16.16 value and a constant below 1 */
-    P5F_WMUL = 64,                  /* a 48.16 * of a 16.16 value and a Word, Byte or Word constant */
-    P5F_LDIV = 128                  /* a / at the top under a wanted Byte, Word or Long (ETC_TRUNC): its Long */
+    P5F_WMUL = 64                   /* a 48.16 * of a 16.16 value and a Word, Byte or Word constant */
 };
 
 struct p5node {
@@ -6844,31 +6844,15 @@ static void p5scratchend(UWORD r)
             p5w(0x201f | (p5scr[k] << 9));      /* move.l (a7)+,Dk */
 }
 
-/* #1221 (user decision of 2026-11-26, "Quick rounding: down stays; the
-   48.16 cut in the final direction (E)"): the cut at 1/65536 of the 48.16
-   operation p, a * or /, rounds down: under a wanted Byte, Word or Long
-   (a / under a wanted Long, and one at the top under a wanted Byte or Word,
-   P5F_LDIV (#1222), is a whole number towards zero instead).  Under the
-   classes of type-system-rework (the node classed) every cut rounds down
-   (spec "An operation with a Quick is computed in 48.16") */
-static BOOL p5down(const struct p5node *p)
-{
-    if (p->t.cls)
-        return TRUE;                /* the classes (task 4.2): always cut down */
-    if (p->flags & P5F_LDIV)
-        return FALSE;
-    return p->want == T_BYTE || p->want == T_WORD || (p->want == T_LONG && p->t.op == ETO_MUL);
-}
-
 /* task 4.3 (decision "expr-tree-5 4.3: fast path for a Quick with a
    constant divisor/factor", "the Word fast path q*w"): a 48.16 operation
    of a 16.16 value A (in D(r)) whose value p5fastmark knows to be what
    q48div or q48mul gives, written inline:
    - P5F_NDIV, A / d (d whole, 2 <= |d| <= 65535, p->whole = |d|, p->ffp:
      d < 0): q48div's (|A| << 16) / (|d| << 16) = |A| / |d| rounded down by
-     two DIVU, the sign applied; fits 16.16, the result in D(r) alone;
-     under a wanted Long or at the top (P5F_LDIV) cut towards zero to a
-     whole number (part 3) as the 48.16 code does;
+     two DIVU, the sign applied, cut down (type-system-rework task 4.2:
+     every cut of a 48.16 operation rounds down, spec "An operation with
+     a Quick is computed in 48.16"); fits 16.16, the result in D(r) alone;
    - P5F_NMULF, A * X (X a constant's 16.16 value, |X| < 65536, in the
      other operand's register): q48mul's (|A| * |X|) >> 16 by two MULU,
      the sign applied; fits 16.16, in D(r) alone;
@@ -6901,33 +6885,17 @@ static void p5fast(struct p5node *p, UWORD r)
         p5w(0x80fc | (t << 9));                 /* divu.w #d,Dt */
         p5w((UWORD)p->whole);
         p5w(0x3000 | (x << 9) | t);             /* move.w Dt,Dx: q1:q2 */
-        if (p5down(p)) {
-            /* #1221: under a wanted Word or Byte cut down, a negative
-               quotient with a remainder one 1/65536 lower */
-            p5w(0x4a80 | a);                    /* tst.l Da */
-            p5w(p->ffp ? 0x6b0a : 0x6a0a);      /* bmi.s / bpl.s: not negative */
-            p5w(0x4840 | t);                    /* swap Dt */
-            p5w(0x4a40 | t);                    /* tst.w Dt: the remainder */
-            p5w(0x6702);                        /* beq.s */
-            p5w(0x5280 | x);                    /* addq.l #1,Dx */
-            p5w(0x4480 | x);                    /* neg.l Dx */
-            p5scratchend(r);
-            p5w(0x2000 | (a << 9) | x);         /* move.l Dx,Da */
-            return;
-        }
-        p5scratchend(r);
+        /* cut down: a negative quotient with a remainder one 1/65536
+           lower (#1221) */
         p5w(0x4a80 | a);                        /* tst.l Da */
-        p5w(p->ffp ? 0x6b02 : 0x6a02);          /* bmi.s / bpl.s: the sign */
+        p5w(p->ffp ? 0x6b0a : 0x6a0a);          /* bmi.s / bpl.s: not negative */
+        p5w(0x4840 | t);                        /* swap Dt */
+        p5w(0x4a40 | t);                        /* tst.w Dt: the remainder */
+        p5w(0x6702);                            /* beq.s */
+        p5w(0x5280 | x);                        /* addq.l #1,Dx */
         p5w(0x4480 | x);                        /* neg.l Dx */
+        p5scratchend(r);
         p5w(0x2000 | (a << 9) | x);             /* move.l Dx,Da */
-        if (p->want == T_LONG || (p->flags & P5F_LDIV)) {
-            p5w(0x6a0a);                        /* bpl.s .cut */
-            p5w(0x4a40 | a);                    /* tst.w Da */
-            p5w(0x6706);                        /* beq.s .cut */
-            p5w(0x0680 | a);                    /* addi.l #$10000,Da */
-            p5l(0x00010000);
-            p5w(0x4240 | a);                    /* .cut: clr.w Da */
-        }
         return;
     }
     if (p->ffp & 1)
@@ -6946,32 +6914,20 @@ static void p5fast(struct p5node *p, UWORD r)
         p5w(0x4480 | x);                        /* neg.l Dx: |X| < 65536 */
         p5w(0x3000 | (t << 9) | a);             /* move.w Da,Dt */
         p5w(0xc0c0 | (t << 9) | x);             /* mulu.w Dx,Dt: al * |X| */
-        if (p5down(p)) {
-            /* #1221: under a wanted whole number cut down, a negative
-               product with cut bits one 1/65536 lower */
-            p5w(0x4840 | a);                    /* swap Da */
-            p5w(0xc0c0 | (a << 9) | x);         /* mulu.w Dx,Da: ah * |X| */
-            p5w(0x3000 | (x << 9) | t);         /* move.w Dt,Dx: the cut bits */
-            p5w(0x4240 | t);                    /* clr.w Dt */
-            p5w(0x4840 | t);                    /* swap Dt: >> 16 */
-            p5w(0xd080 | (a << 9) | t);         /* add.l Dt,Da */
-            p5w(0x4a80 | u);                    /* tst.l Du */
-            p5w(0x6a08);                        /* bpl.s */
-            p5w(0x4480 | a);                    /* neg.l Da */
-            p5w(0x4a40 | x);                    /* tst.w Dx */
-            p5w(0x6702);                        /* beq.s */
-            p5w(0x5380 | a);                    /* subq.l #1,Da */
-            p5scratchend(r);
-            return;
-        }
-        p5w(0x4240 | t);                        /* clr.w Dt */
-        p5w(0x4840 | t);                        /* swap Dt: >> 16 */
+        /* cut down: a negative product with cut bits one 1/65536 lower
+           (#1221) */
         p5w(0x4840 | a);                        /* swap Da */
         p5w(0xc0c0 | (a << 9) | x);             /* mulu.w Dx,Da: ah * |X| */
+        p5w(0x3000 | (x << 9) | t);             /* move.w Dt,Dx: the cut bits */
+        p5w(0x4240 | t);                        /* clr.w Dt */
+        p5w(0x4840 | t);                        /* swap Dt: >> 16 */
         p5w(0xd080 | (a << 9) | t);             /* add.l Dt,Da */
         p5w(0x4a80 | u);                        /* tst.l Du */
-        p5w(0x6a02);                            /* bpl.s */
+        p5w(0x6a08);                            /* bpl.s */
         p5w(0x4480 | a);                        /* neg.l Da */
+        p5w(0x4a40 | x);                        /* tst.w Dx */
+        p5w(0x6702);                            /* beq.s */
+        p5w(0x5380 | a);                        /* subq.l #1,Da */
         p5scratchend(r);
         return;
     }
@@ -7018,19 +6974,6 @@ static void p5fastmark(struct p5node *p)
     struct p5node *L = P5(p->t.l), *R = P5(p->t.r), *Q, *O;
     struct p5q v;
 
-    if (p->t.o.path == ETY_Q16 && p->t.op == ETO_DIV && (p->flags & P5F_LDIV)) {
-        /* p5qdivt: a whole constant divisor of the Word range (#1222) */
-        if (!p5fastq(L) || !p5folded(&R->t) || R->df != ETF_TYPE)
-            return;
-        v = p5qval(&R->t);
-        if (!v.ok || v.d != 1 || v.n < -32768 || v.n > 32767 || (v.n > -2 && v.n < 2))
-            return;
-        p->flags |= P5F_NDIV;
-        p->whole = (ULONG)v.n;
-        if (!(R->flags & P5F_KEEP) || R->t.kind == ETN_CONST)
-            p5nopall(R, NULL);
-        return;
-    }
     if (p->t.o.path != ETY_Q48)
         return;
     if (p->t.op == ETO_DIV) {
@@ -7096,22 +7039,6 @@ static void p5patch(ULONG at)
         W_(at) = (UWORD)((W_(at) & 0xff00) | ((pc - at - 2) & 0xff));
 }
 
-/* the 48.16 value d0/d1 to a Long in d0 towards zero (exprarith_q48_trunc,
-   q48trunc's code) */
-static void p5truncd0(void)
-{
-    p5w(0x4a81);                                /* tst.l d1 */
-    p5w(0x6a0c);                                /* bpl.s .floor */
-    p5w(0x4a40);                                /* tst.w d0: a fraction */
-    p5w(0x6708);                                /* beq.s .floor */
-    p5w(0x3001);                                /* move.w d1,d0 */
-    p5w(0x4840);                                /* swap d0 */
-    p5w(0x5280);                                /* addq.l #1,d0: the floor + 1 */
-    p5w(0x6004);                                /* bra.s .done */
-    p5w(0x3001);                                /* .floor: move.w d1,d0 */
-    p5w(0x4840);                                /* swap d0: bits 16..47 */
-}
-
 /* task 4.3 (decision "expr-tree-5 4.3: a whole Quick divisor at run
    time"; the speed review, "the candidates and the rest", 2026-11-26):
    the 48.16 division of a by a 16.16 value b (in d2, its high word the
@@ -7125,29 +7052,17 @@ static void p5truncd0(void)
    whole number of type at in d0 and b in d2, neither widened (p5callin's
    p5nowide; a Byte or Word extended to a Long first): |a| << 16 has the
    digits hi(|a|), lo(|a|) and 0; else a is a 48.16 value in d0/d1 (four
-   digits) and b is widened in d2/d3.  ldiv: the division at the top
-   under a wanted Byte, Word or Long (P5F_LDIV): its value is the quotient
-   towards zero (part 3, #1222) modulo 2^32 as a Long in d0, the fraction
-   digit not computed (after tok: p5truncd0); a divisor with a fraction
-   with raw (a dividend a of at most 16.16 bits: a Word, Byte or Quick,
-   not a Long) calls longdiv on the 16.16 bits of a and b, whose quotient
-   towards zero is that of a / b (p5qdivt).  down: under a wanted Word or
-   Byte the cut rounds down (#1221, p5divsign; tok is then q48divw or
-   q48divb, which cut down too).  The host test test_exprarith.cpp ("a
-   whole divisor at run time") runs the same steps against exprarith_q48
-   and exprarith_q48_down. */
+   digits) and b is widened in d2/d3.  The cut rounds down (#1221,
+   p5divsign; tok is q48divw or q48divb, which cut down too; type-system-
+   rework task 4.2).  The host test test_exprarith.cpp ("a whole divisor at
+   run time") runs the same steps against exprarith_q48 and
+   exprarith_q48_down. */
 /* the sign of a 48.16 quotient d1:d0 (its magnitude) applied when the
-   long at (a7)+ (stack) or in d2 is negative; down (#1221): a remainder
-   in d3's high word not 0 makes it one 1/65536 lower */
-static void p5divsign(BOOL stack, BOOL down)
+   long at (a7)+ (stack) or in d2 is negative, cut down (#1221): a
+   remainder in d3's high word not 0 makes it one 1/65536 lower */
+static void p5divsign(BOOL stack)
 {
     p5w(stack ? 0x4a9f : 0x4a82);               /* tst.l (a7)+ / tst.l d2: the sign */
-    if (!down) {
-        p5w(0x6a04);                            /* bpl.s */
-        p5w(0x4480);                            /* neg.l d0 */
-        p5w(0x4081);                            /* negx.l d1 */
-        return;
-    }
     p5w(0x6a10);                                /* bpl.s .done */
     p5w(0x4243);                                /* clr.w d3 */
     p5w(0x4a83);                                /* tst.l d3: the remainder */
@@ -7159,9 +7074,9 @@ static void p5divsign(BOOL stack, BOOL down)
     p5w(0x4081);                                /* negx.l d1 */
 }
 
-static void p5wholediv(UWORD tok, UWORD at, BOOL longa, BOOL ldiv, BOOL raw, BOOL down)
+static void p5wholediv(UWORD tok, UWORD at, BOOL longa)
 {
-    ULONG frac, nul, done, done2 = 0, high;
+    ULONG frac, nul, done, high;
 
     if (longa && p5norm(at) != T_LONG)
         p5w(0x48c0);                            /* ext.l d0 */
@@ -7189,20 +7104,14 @@ static void p5wholediv(UWORD tok, UWORD at, BOOL longa, BOOL ldiv, BOOL raw, BOO
         p5w(0x3600);                            /* move.w d0,d3: r:lo */
         p5w(0x86c2);                            /* divu.w d2,d3 */
         p5w(0x3003);                            /* move.w d3,d0: the whole quotient */
-        if (ldiv) {
-            p5w(0x4a81);                        /* tst.l d1 */
-            p5w(0x6a02);                        /* bpl.s */
-            p5w(0x4480);                        /* neg.l d0 */
-        } else {
-            p5w(0x4243);                        /* clr.w d3: r:0 */
-            p5w(0x86c2);                        /* divu.w d2,d3: the fraction */
-            p5w(0x2401);                        /* move.l d1,d2: the sign */
-            p5w(0x7200);                        /* moveq #0,d1 */
-            p5w(0x4840);                        /* swap d0 */
-            p5w(0x3200);                        /* move.w d0,d1: the high word */
-            p5w(0x3003);                        /* move.w d3,d0 */
-            p5divsign(FALSE, down);
-        }
+        p5w(0x4243);                            /* clr.w d3: r:0 */
+        p5w(0x86c2);                            /* divu.w d2,d3: the fraction */
+        p5w(0x2401);                            /* move.l d1,d2: the sign */
+        p5w(0x7200);                            /* moveq #0,d1 */
+        p5w(0x4840);                            /* swap d0 */
+        p5w(0x3200);                            /* move.w d0,d1: the high word */
+        p5w(0x3003);                            /* move.w d3,d0 */
+        p5divsign(FALSE);
     } else {
         p5w(0x2601);                            /* move.l d1,d3 */
         p5w(0xb583);                            /* eor.l d2,d3: the sign */
@@ -7233,42 +7142,20 @@ static void p5wholediv(UWORD tok, UWORD at, BOOL longa, BOOL ldiv, BOOL raw, BOO
         p5w(0x86c2);                            /* divu.w d2,d3 */
         p5w(0x3003);                            /* move.w d3,d0 */
         p5w(0x4840);                            /* swap d0 */
-        if (ldiv) {
-            p5w(0x3001);                        /* move.w d1,d0 */
-            p5w(0x4840);                        /* swap d0: the whole quotient's low 32 bits */
-            p5w(0x4a9f);                        /* tst.l (a7)+: the sign */
-            p5w(0x6a02);                        /* bpl.s */
-            p5w(0x4480);                        /* neg.l d0 */
-        } else {
-            p5w(0x3600);                        /* move.w d0,d3: r:w0 */
-            p5w(0x86c2);                        /* divu.w d2,d3 */
-            p5w(0x3003);                        /* move.w d3,d0 */
-            p5divsign(TRUE, down);
-        }
+        p5w(0x3600);                            /* move.w d0,d3: r:w0 */
+        p5w(0x86c2);                            /* divu.w d2,d3 */
+        p5w(0x3003);                            /* move.w d3,d0 */
+        p5divsign(TRUE);
     }
     done = p5bra(0x6000);                       /* bra.s .done */
     p5patch(frac);
-    if (ldiv && raw) {
-        /* #1222: a / b towards zero, the 16.16 bits divided */
-        if (longa) {
-            p5w(0x4840);                        /* swap d0 */
-            p5w(0x4240);                        /* clr.w d0: a's 16.16 bits */
-        }
-        p5w(0x2202);                            /* move.l d2,d1 */
-        tokejsr(longdiv);
-        done2 = p5bra(0x6000);                  /* bra.s .done */
-    }
     p5patch(nul);
     if (longa) {
         p5widen(0, T_LONG);                     /* .call: the operands as 48.16 */
         p5widen(2, T_QUICK);
     }
     tokejsr(tok);
-    if (ldiv)
-        p5truncd0();
     p5patch(done);
-    if (done2)
-        p5patch(done2);
 }
 
 /* the follow-up of task 4.3 (decision "expr-tree-5 4.3 follow-up: a whole
@@ -7538,69 +7425,6 @@ static BOOL p5whole1(UWORD t)
     return t == T_LONG || t == T_WORD || t == T_BYTE;
 }
 
-/* #1222 (the user's decision of 2026-11-26, "P+ part 3 under Byte/Word
-   (A1) and F2 under whole destinations (option 1)"): a 16.16 / at the
-   top under a wanted Byte, Word or Long (P5F_LDIV, path ETY_Q16: no Long
-   in the expression) gives its quotient towards zero as a Long in D(r).
-   With a and b the 16.16 bits of the operands, trunc(a / b) is the Long
-   division a / b towards zero (both are scaled by 65536): longdiv on
-   them, no rounding step.  A divisor without a fraction (also 0) calls
-   quickdiv as before (its two DIVU, its value for a division by 0,
-   $7FFFFFFF with the dividend's sign, and its error check), then the
-   16.16 value towards zero.  Where the 16.16 quotient of a divisor with a
-   fraction overflows (|a / b| >= 32768) the value is the exact quotient's
-   low bits, as on the 48.16 path, not those of qdivide's wrapped 16.16
-   value.  P5F_NDIV here (a whole constant divisor k of the Word range,
-   |k| >= 2, p->whole = k; p5fastmark): the dividend towards zero, then
-   DIVS.W #k, whose quotient fits a Word.  The host test test_exprarith.cpp
-   ("a 16.16 division at the top towards zero") runs the same steps
-   against exprarith_q16 and the cut towards zero. */
-static void p5qdivt(struct p5node *p, UWORD r, UWORD q)
-{
-    struct p5node *L = P5(p->t.l), *R = P5(p->t.r);
-    ULONG push, pull, whole, done;
-
-    if (p->flags & P5F_NDIV) {
-        p5w(0x4a80 | r);                        /* tst.l D(r) */
-        p5w(0x6a06);                            /* bpl.s */
-        p5w(0x0680 | r);                        /* addi.l #$FFFF,D(r): towards zero */
-        p5l(0x0000ffff);
-        p5w(0x4840 | r);                        /* swap D(r) */
-        p5w(0x48c0 | r);                        /* ext.l D(r): the whole part */
-        p5w(0x81fc | (r << 9));                 /* divs.w #k,D(r) */
-        p5w((UWORD)p->whole);
-        p5w(0x48c0 | r);                        /* ext.l D(r) */
-        return;
-    }
-    p5operands(L, R, r, q, T_QUICK, T_QUICK);
-    if (p5prep) {
-        tokuse(longdiv);
-        tokuse(quickdiv);
-        return;
-    }
-    savereg(&push, &pull);
-    pokemovem(push);
-    ritetod0();
-    p5w(0x4a41);                                /* tst.w d1: a fraction */
-    whole = p5bra(0x6700);                      /* beq.s .whole */
-    tokejsr(longdiv);
-    done = p5bra(0x6000);                       /* bra.s .done */
-    p5patch(whole);
-    p5w(0x4a81);                                /* .whole: tst.l d1 */
-    p5w(0x6602);                                /* bne.s +2 */
-    p5w(0x82c1);                                /* divu.w d1,d1: the division trap (D1/D7) */
-    tokejsr(quickdiv);
-    p5w(0x4a80);                                /* tst.l d0 */
-    p5w(0x6a06);                                /* bpl.s */
-    p5w(0x0680);                                /* addi.l #$FFFF,d0: towards zero */
-    p5l(0x0000ffff);
-    p5w(0x4840);                                /* swap d0 */
-    p5w(0x48c0);                                /* ext.l d0 */
-    p5patch(done);                              /* .done */
-    ritefromd0();
-    pokemovem(pull);
-}
-
 /* the operator p in D(r) (its left operand, a pair when that is 48.16)
    and D(r+1+lwide) (its right operand), its result in D(r) (a pair for
    48.16); in prep mode the libraries its code calls are used */
@@ -7690,8 +7514,6 @@ static void p5bin(struct p5node *p, UWORD r)
     switch (o->path) {
     case ETY_Q48: {
         UWORD tok;
-        BOOL ldiv = (p->flags & P5F_LDIV) != 0;
-        BOOL wdiv = ldiv && (p->want == T_WORD || p->want == T_BYTE);
 
         if (p->flags & (P5F_NDIV | P5F_NMULF | P5F_WMUL)) {
             p5fast(p, r);
@@ -7700,38 +7522,31 @@ static void p5bin(struct p5node *p, UWORD r)
         switch (op) {
         case ETO_ADD:
         case ETO_SUB: tok = 0; break;   /* inline: q48add's, q48sub's code */
-        case ETO_MUL: tok = p5down(p) ? q48mulf : q48mul; break;
+        case ETO_MUL: tok = q48mulf; break;
         case ETO_MOD: tok = q48mod; break;
         default:
-            tok = p->want == T_QUICK ? q48divq : p->want == T_WORD ? q48divw : p->want == T_BYTE ? q48divb : q48div;
+            /* the quotient cut down (task 4.2: q48divw's cut, q48divb's
+               under a wanted Byte).  Task 4.7 (D1/D7, "Trap für alle
+               Typen"): a divisor 0 raises the division trap in each of the
+               division routines, so one routine divides by every divisor,
+               without a test of it in the code */
+            tok = p->want == T_BYTE ? q48divb : q48divw;
             break;
         }
-        /* #1222: at the top under a wanted Word or Byte towards zero, as
-           q48div cuts; the classes (task 4.2): the quotient cut down
-           (q48divw's cut).  Task 4.7 (D1/D7, "Trap für alle Typen"): a
-           divisor 0 raises the division trap in each of the division
-           routines, so one routine divides by every divisor, without a
-           test of it in the code (the wanted type's largest value of a
-           division by 0 is gone) */
-        if (op == ETO_DIV)
-            tok = wdiv ? q48div : p->t.cls && tok != q48divw && tok != q48divb ? q48divw : tok;
         if ((op == ETO_DIV || (op == ETO_MOD && !p5modfrac(R))) && !rw && rt == T_QUICK) {
             /* a 16.16 divisor: whole at run time, the division or Mod
                inline (not a Mod by a constant with a fraction); a whole
                dividend not widened */
             BOOL longa = !lw && (lt == T_LONG || lt == T_WORD || lt == T_BYTE);
-            BOOL raw = ldiv && !lw && lt != T_LONG;
 
             if (p5prep) {
                 p5callin(tok, r, lt, lw, rt, rw, FALSE, FALSE);
-                if (op == ETO_DIV && raw)
-                    tokuse(longdiv);
                 break;
             }
             p5nowide = longa;
             p5callin(0, r, lt, lw, rt, rw, FALSE, FALSE);
             if (op == ETO_DIV)
-                p5wholediv(tok, lt, longa, ldiv, raw, p5down(p));
+                p5wholediv(tok, lt, longa);
             else
                 p5wholemod(tok, lt, longa);
         } else if (op == ETO_MUL && !lw && !rw && ((p5whole1(lt) && rt == T_QUICK) || (lt == T_QUICK && p5whole1(rt)))) {
@@ -7746,11 +7561,8 @@ static void p5bin(struct p5node *p, UWORD r)
                 p5w(0x48c2);                /* ext.l d2 */
             if (!p5prep)
                 tokejsr(q48mull);
-        } else {
+        } else
             p5callin(tok, r, lt, lw, rt, rw, FALSE, FALSE);
-            if (ldiv && !p5prep)
-                p5truncd0();
-        }
         if (op == ETO_ADD) {
             p5w(0xd082);                    /* add.l d2,d0 */
             p5w(0xd383);                    /* addx.l d3,d1 */
@@ -7758,20 +7570,7 @@ static void p5bin(struct p5node *p, UWORD r)
             p5w(0x9082);                    /* sub.l d2,d0 */
             p5w(0x9383);                    /* subx.l d3,d1 */
         }
-        p5callout(r, !ldiv);
-        if (op == ETO_DIV && p->want == T_LONG && !ldiv && !p->t.cls && !p5prep) {
-            /* part 3 (EM_R_PDIVL): under a wanted Long the quotient is a
-               whole number towards zero at the operator */
-            p5w(0x4a80 | (r + 1));          /* tst.l D(r+1) */
-            p5w(0x6a0e);                    /* bpl.s .cut */
-            p5w(0x4a40 | r);                /* tst.w D(r): a fraction */
-            p5w(0x670a);                    /* beq.s .cut */
-            p5w(0x0680 | r);                /* addi.l #$10000,D(r) */
-            p5l(0x00010000);
-            p5w(0x6402);                    /* bcc.s .cut */
-            p5w(0x5280 | (r + 1));          /* addq.l #1,D(r+1) */
-            p5w(0x4240 | r);                /* .cut: clr.w D(r) */
-        }
+        p5callout(r, TRUE);
         break;
     }
     case ETY_EXACT:
@@ -7900,10 +7699,6 @@ static void p5bin(struct p5node *p, UWORD r)
                 tokuse(mathq * 128 + 1);
             else
                 domylib(mathq * 128 + 1);
-            break;
-        }
-        if (op == ETO_DIV && (p->flags & P5F_LDIV)) {
-            p5qdivt(p, r, q);
             break;
         }
         p5operands(L, R, r, q, T, o->path == ETY_Q16 ? T_QUICK : o->ras);
@@ -8159,10 +7954,9 @@ static void p5binapply(struct p5node *p, UWORD want)
         if (p->flags & (P5F_NDIV | P5F_NMULF)) {
             p->dt = T_QUICK;        /* its value fits 16.16: one register */
             p->df = ETF_TYPE;
-        } else if (p->flags & P5F_LDIV)
-            p->df = ETF_TYPE;       /* its Long towards zero (p5bin) */
+        }
         break;
-    case ETY_Q16: p->dt = p->flags & P5F_LDIV ? T_LONG : T_QUICK; break;    /* p5qdivt's Long */
+    case ETY_Q16: p->dt = T_QUICK; break;
     case ETY_EXACT:
     case ETY_COMPARE: p->dt = T_WORD; break;
     case ETY_MIXED: p->dt = T_LONG; break;
@@ -8481,7 +8275,7 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
 }
 
 /* the evaluation is built (asked: the type asked for, unk: none): the
-   pass of rule P+; TRUE: its code is the pass's, *type the type it gets
+   typing pass; TRUE: its code is the pass's, *type the type it gets
    (e: the evaluation's node) */
 static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide)
 {
@@ -8519,7 +8313,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     }
     p5typewarn(&root->t, want);
     if (exprtyping_type(&root->t, want, &res))
-        illoperr();                 /* refused by rule P+ */
+        illoperr();                 /* refused by the classes or the pass */
     p5today(root);
     /* a Select's 48.16 value is kept as 48.16 (#1216; a Quick or 16.16
        Select as before) */
@@ -8561,9 +8355,6 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     /* a 48.16 or 16.16 / at the top under a wanted Byte, Word or Long
        gives its value towards zero as a Long itself (part 3, #1222: the
        consumer's cut once) */
-    if (res.consumer == ETC_TRUNC && root->t.kind == ETN_BIN && root->t.op == ETO_DIV
-        && (root->t.o.path == ETY_Q48 || root->t.o.path == ETY_Q16))
-        root->flags |= P5F_LDIV;
     p5apply(root, res.t, FALSE, want);
     switch (res.consumer) {
     case ETC_BOOL: S = T_WORD; break;
@@ -8576,12 +8367,9 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         if (root->df == ETF_Q48)
             tokuse(getffpbase);
         break;
-    case ETC_TRUNC:
-    case ETC_FIT: S = T_LONG; break;
+    case ETC_FIT: S = root->df == ETF_Q48 ? T_LONG : root->dt; break;   /* only for 48.16 */
     default: S = root->df == ETF_Q48 ? T_QUICK : root->dt; break;
     }
-    if ((res.consumer == ETC_TRUNC || res.consumer == ETC_FIT) && root->df != ETF_Q48)
-        S = root->dt;               /* ETC_TRUNC: p5qdivt's Long; ETC_FIT only for 48.16 */
     e->lflags |= EVF_P5;
     p5unit = TRUE;
     if (res.consumer == ETC_FIT && root->df == ETF_Q48)
@@ -8749,15 +8537,6 @@ static void p5exit(struct exprnode *e, WORD push)
         pokewd(0x8080 | (r << 9) | (r + 1));        /* or.l D(r+1),D(r) */
         return;
     }
-    if (e->vtype == ETC_TRUNC && p->df != ETF_Q48 && p->dt == T_QUICK) {
-        /* a 16.16 / at the top that p5qdivt does not write: the value
-           towards zero, the consumer's cut down then exact (#1222) */
-        pokewd(0x4a80 | r);                         /* tst.l D(r) */
-        pokewd(0x6a06);                             /* bpl.s */
-        pokewd(0x0680 | r);                         /* addi.l #$FFFF,D(r) */
-        pokel(0x0000ffff);
-        return;
-    }
     if (p->df != ETF_Q48)
         return;
     switch (e->vtype) {
@@ -8786,8 +8565,7 @@ static void p5exit(struct exprnode *e, WORD push)
         pokewd(0x6708);                             /* beq.s: it fits */
         p5floor48(r);
         break;
-    default: break;                 /* its low 32 bits: the 16.16 value (ETC_TRUNC: not
-                                       reached, the division gives its Long, P5F_LDIV) */
+    default: break;                 /* its low 32 bits: the 16.16 value */
     }
 }
 
@@ -8828,7 +8606,7 @@ static void p5check(const struct expract *a)
 /* ------------------------------------------- Select with a 48.16 value
    No asm counterpart (#1216; decisions "the Select value with a fraction",
    "only a 48.16 Select is wide"):
-   a Select whose value rule P+ computes in 48.16 (T_SELWIDE, eval.h)
+   a Select whose value the pass computes in 48.16 (T_SELWIDE, eval.h)
    keeps it as 48.16 on the stack, the low 32 bits at P5SELLO(a7), the
    high ones 4 bytes above; with runtime error checking a long $7345 on
    top, so that casechkw finds the frame "sE" at 2(a7) as for a Byte or
