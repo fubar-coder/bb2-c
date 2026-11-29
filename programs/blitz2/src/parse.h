@@ -139,21 +139,15 @@ void warn(UWORD w, const char *msg, const char *detail);
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an
    error is err(text) (does not return).  Otherwise on the console of a
-   command line run (ext_warning) every place, at once; in the editor
-   the first TYPEWARNSHOWN places of each warning a compile, kept and
-   shown when the pass has ended (typewarnend: after the stop requester
-   closed), each its requester "Warning: line N: TEXT [NAME]", then one
-   "Warning: NAME: K more" for each warning with more places. */
+   command line run (ext_warning) every place, at once; the editor shows
+   no type warning (no requesters; a non-blocking display is open, TODO.md). */
 void typewarn(UWORD w);
-#define TYPEWARNSHOWN 8
 
 /* the type warnings of a compile (compile.c): typewarnstart at the start
-   of the compile (the counters reset), typewarnpass at the start of
-   every pass, typewarnend at its end (the editor's requesters of the
-   first pass) */
+   of the compile, typewarnpass at the start of every pass (only the
+   first pass reports) */
 void typewarnstart(void);
 void typewarnpass(void);
-void typewarnend(void);
 extern WORD ezerr;          /* 7636 !=0: simple error, skip compile cleanup */
 
 /* blitz2.s:7360/7361 asmerr2/asmerr - NOT errors: linenumat = asm line of

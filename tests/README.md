@@ -646,11 +646,10 @@ compiler prints it (`CORPUS:ID.test/inc.ab3:3`; the session's volume
 `NAME` the warning's name (`shared/ab3job/warnlist.h`) or `-` where the
 compiler names none; `TEXT` the message. In the editor path (blitz2
 through tedstub, BB2 mode: `port`, `orig195`, `orig210`) the entries are
-the `WARNING` lines of the block of `j000`: `Warning: line N: TEXT
-[NAME]` (N the driver's line), `Warning: NAME: K more` (the editor shows
-at most 8 places per name and counts the rest) as the entry `- NAME K
-more`, and any other `Warning: TEXT` (`Clash in Residents: #NAME`) as `-
-- TEXT`; the original compilers give none, so their list is empty. On the
+the `WARNING` lines of the block of `j000`: `Warning: TEXT`
+(`Clash in Residents: #NAME`) as the entry `- - TEXT` (the editor shows
+no type warning; the runner still reads the old forms `Warning: line N:
+TEXT [NAME]` and `Warning: NAME: K more`); the original compilers give none, so their list is empty. On the
 command line (`compiler = "ab3"`, AB3 and BB2 mode) they are the lines
 `SOURCE: warning: MESSAGE [NAME]` and `SOURCE:LINE: warning: MESSAGE
 [NAME]` of the console, `SOURCE` the driver giving the line of the test

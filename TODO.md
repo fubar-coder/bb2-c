@@ -250,6 +250,18 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
 
 ## 2 Further open items
 
+- [ ] **Non-blocking display of the compiler's warnings in TED** (user
+  decision 2026-11-29, rounds/tree "seven open points", point 6): the type
+  warnings of the change `type-system-rework` (`divfrac`, `divquick`,
+  `floattop`, `shiftfrac`, `shiftwrap`, `longwrap`, `datafrac`) are not
+  shown in the editor for now (requesters block the compile and sit under
+  its progress requester); the console prints every place. A change of its
+  own decides a display that does not block, e.g. a status or title line
+  or a list window that the user jumps from to the line. Input: the
+  earlier rule of at most 8 places per name plus `NAME: N more`, and the
+  text `Warning: line N: TEXT [NAME]`; the `resclash` warning
+  ("Clash in Residents") still uses the requester.
+
 - [ ] **`defaultdbug` built by the port** (user decision 2026-11-06):
   blitz2 loads `blitz2:defaultdbug` for programs run from the editor with
   runtime error checking; without it such a program ends silently at its

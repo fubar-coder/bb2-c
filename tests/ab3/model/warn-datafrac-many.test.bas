@@ -1,6 +1,6 @@
 ; warn-datafrac-many - 10 places of the warning datafrac: on the console
-; every place, its line each (the editor shows 8 and "datafrac: 2 more",
-; tests/blitz2/warn-datafrac-limit); the executable is written.
+; every place, its line each (the editor shows none);
+; the executable is written.
 !TestCase{datafrac_many}
   Restore dfm_d
   Read a.b

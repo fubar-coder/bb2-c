@@ -59,8 +59,8 @@ changes a type gives a compiler warning ("type-system-rework conflict item
 - New compiler warnings, one name per exception: `divfrac`, `divquick`,
   `floattop`, `shiftfrac`, `shiftwrap`, and `longwrap` (a Float beyond the
   Long range known at compile time), `datafrac` (a Data.b value loses a
-  fraction); in the editor at most 8 per name and compile, on the console
-  every place.
+  fraction); in the editor none (no requesters until a non-blocking display
+  is specified), on the console every place.
 - Without a destination (Print, untyped parameters) a 48.16 result is a
   Quick when it fits, else a Long when whole, else a Float; comparisons,
   `If` and `Select` compare the full value.

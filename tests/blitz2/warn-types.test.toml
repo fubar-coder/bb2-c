@@ -1,9 +1,9 @@
-# warn-types.test.bas: the editor's type warnings are the entries of
-# compile.warnings (tedstub's WARNING lines of the job j000: the editor's
-# requesters); "line N" of the editor is the line of this source, one place
-# of each warning. The test of an extension of the port (the type warnings
-# of the rework, #1235); the original gives no warning and the same values
-extension = 1235
+# warn-types.test.bas: the editor shows no type warning (design 3.5: no
+# requesters until a non-blocking display is specified; the console of
+# blitz2-ab3 prints them: tests/ab3/cli/typewarn_r). The compile.warnings
+# entries (tedstub's WARNING lines of the job j000) are none; the values
+# are the exceptions' (the original's), so the cells compare. No test of
+# the extension (#1235) as such: the original gives no warning either.
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 
 [matrix]
@@ -11,17 +11,4 @@ compiler = ["port", "orig195"]
 libs = ["cd", "clib"]
 
 [asserts]
-"compile.warnings" = "count == 7"
-
-# the entries one per line, for the port; the original has none (below)
-[asserts."compiler=port"]
-"compile.warnings.1" = "== \"13 divfrac Whole division keeps its fraction\""
-"compile.warnings.2" = "== \"14 divquick Whole division beside a Quick keeps its fraction\""
-"compile.warnings.3" = "== \"15 floattop Quick operation computed in Float\""
-"compile.warnings.4" = "== \"16 shiftfrac Whole shift computed with fraction bits\""
-"compile.warnings.5" = "== \"17 shiftwrap Left shift wraps instead of saturating\""
-"compile.warnings.6" = "== \"18 longwrap Float beyond the Long range wraps\""
-"compile.warnings.7" = "== \"28 datafrac Fraction of a Data.b value discarded\""
-
-[deviations."compiler=orig195"]
 "compile.warnings" = "count == 0"

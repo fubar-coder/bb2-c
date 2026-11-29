@@ -87,7 +87,7 @@ types, the expression limits, the runtime error checks of indexes.
 | Quick: LSL/ASL/ASR in 48.16, LSR on 16.16; whole: LSR/ASR own width, LSL/ASL a Long; count whole | round 2, Q15 "48.16", Q14 and F "Eigene Breite", Q12 A "LSL immer Long" | "A shift keeps the type of its left operand" |
 | shift exception under a Quick: at the top or through `+ -`; right shifts on the 16.16 bits, beyond the range in 48.16; left shifts a Long; a left shift that is the whole expression (whole or Quick operand) wraps, one in a sum saturates | round 3-5, Q13, N1 "16.16, außerhalb 48.16", Q12 E "Shift durch + -", Q12 J "LSL unter Quick umbrechen", I5 A, I6 B, I9 A | "A shift at the top under a Quick destination", "A left shift at the top under a Quick destination wraps" |
 | the destination reaches in only through the named exceptions (a closed list) | conflict item 29 "Richtung + Ausnahmeliste" | "Only the named exceptions depend on the destination" |
-| each exception place warns, one name per exception; `longwrap`, `datafrac`; editor at most 8 per name, console all | I8, I9 (warnings), "warnings: scope, names, volume" | compiler/warnings delta |
+| each exception place warns, one name per exception; `longwrap`, `datafrac`; editor none (decision 2026-11-29), console all | I8, I9 (warnings), "warnings: scope, names, volume" | compiler/warnings delta |
 | no destination: Quick / Long / Float | round 2 (counter-proposal), round 3 "Ja, so" | "Without a destination ..." |
 | comparisons on the full value; result a Word | round 3, Q5 "Word, wie Original" | "Comparisons compare the full value" |
 | folding = variable form | direction; "Constant shift beside a Quick ..." | "A constant expression gives the value of its variable form" |
@@ -107,7 +107,7 @@ operand's own width, left shifts one step wider: "shift widths").
   exceptions (the whole-division exception, the shift exception with J, the
   top operation under a Float); where an exception changes a node's type,
   the pass raises its warning (`ext_warning`, compiler/warnings delta;
-  editor at most 8 per name, console all). `const_flow`, `const_fetch`'s "type so far" cases, `has_long`,
+  editor none, console all). `const_flow`, `const_fetch`'s "type so far" cases, `has_long`,
   `frac_side`, the wanted-type parameters of `typed()` and the A1/E
   special cases go. The fold (`exprfold.c`, `exprarith.c`) computes a
   constant subtree with the same table (whole as int32 wrap, 48.16 as
@@ -701,8 +701,8 @@ I9 and exception warnings"; quoted there):
   with the same value (`x.q=4/2`): `divfrac` (Q9/C1), `divquick` (C3),
   `floattop` (D), `shiftfrac` (the shift exception and E), `shiftwrap`
   (J); A, B and Q8 are the standard rules and do not warn. In the editor
-  at most 8 places per name and compile, then one `NAME: N more`; on the
-  console every place (compiler/warnings delta).
+  none (decision of 2026-11-29); on the console every place
+  (compiler/warnings delta).
 
 ## Answers to the readings of the model (task 1.1)
 
@@ -795,14 +795,10 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   `exprtyping.c` is also a host-compiled file without `parse.h`: tasks
   3.1/3.2 need a way out of it to `typewarn` (a callback or a flag the
   caller reads), not a direct call.
-- **The editor's text.** The spec asks that the requesters "name the
-  places"; the requester reads `Warning: line N: TEXT [NAME]` (N the
-  editor's line, the INCLUDE line for a place in an include), then
-  `Warning: NAME: K more`. The requesters are kept and shown when the
-  pass has ended, after the progress requester closed (docs/architecture.md
-  "Warnings": one during the compile would sit under it). On the console
-  every place is printed at once, inside an include with the include's
-  name and line (as an error's place).
+- **The editor's text** (superseded, see "The editor shows no type
+  warning" under the findings of task 3.5). On the console every place is
+  printed at once, inside an include with the include's name and line (as
+  an error's place).
 - **`datafrac`** is raised in `dodata` after the value is accepted (no
   warning before a "Bad Data" error); the value stays the one of today:
   the Byte keeps the value cut towards zero, `Data.b -1.5` -1, as the
@@ -1619,8 +1615,7 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   warn-longwrap, warn-none (rc 0, no entry), warn-divfrac-many (10 places,
   all on the console, rc 5). Editor (tests/blitz2, cells port and
   orig195, `extension = 1235`): warn-types (one place of each of the
-  seven warnings, the original none), warn-divfrac-limit (8 places and
-  `- divfrac 2 more`), warn-types-none (no warning in either cell; not an
+  seven warnings, no entry, the original none), warn-types-none (no warning in either cell; not an
   extension test, as the original gives none either). ab3_cli:
   `typewarn_r` and `typewarn_off` (`-r -w none`, `SAME`: the executable
   unchanged with the warnings disabled), `typewarn_werr` (`-werr
@@ -1630,7 +1625,14 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
 - **Changed results.** No executable, library or corpus output. The
   compiler's console output of the new ab3_cli case `typewarn_r` differs
   from the prev build (5bd0ee5e6 has no `longwrap`): its executable is the
-  same (`prev-intended/3.5.txt`).
+$1- **The editor shows no type warning** (user's decision of 2026-11-29,
+  rounds/tree "seven open points", point 6, option (a)): no requesters
+  for now. `typewarnend`, the queue and the at-most-8 count are removed
+  (parse.c); the console prints every place. The editor's earlier text
+  (`Warning: line N: TEXT [NAME]`, then `Warning: NAME: K more`, at most 8
+  places per name) is suspended until a non-blocking display is decided in
+  a change of its own (TODO.md). The setting WARNINGS still acts in the
+  editor: OFF silences and ERRORS makes a type warning an error.
 
 ## Findings of the f2l step
 

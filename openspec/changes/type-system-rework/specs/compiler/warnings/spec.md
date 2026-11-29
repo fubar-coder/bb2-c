@@ -42,12 +42,12 @@ A `Data.b` value with a point whose fraction is not zero SHALL give the warning 
 - **WHEN** a source contains `Data.b -1.5,1.0`
 - **THEN** one warning `datafrac` is given, for -1.5
 
-### Requirement: The number of type warnings shown
-In the editor, the warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`, `longwrap` and `datafrac` SHALL be shown for at most 8 places per name and compile, followed by one message `NAME: N more` for that name. On the console every place SHALL be printed, as `SOURCE:LINE: warning: MESSAGE [NAME]`.
+### Requirement: Where the type warnings are shown
+In the editor, the warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`, `longwrap` and `datafrac` SHALL NOT be shown (no requester) until a non-blocking display of the compiler's warnings in the editor is specified. On the console every place SHALL be printed, as `SOURCE:LINE: warning: MESSAGE [NAME]`. A type warning that is an error (setting ERRORS, `-werr`) stops the compile in both.
 
 #### Scenario: Many places in the editor
 - **WHEN** a source with 10 places of `divfrac` is compiled in the editor with warnings on
-- **THEN** 8 requesters name the first 8 places and one says `divfrac: 2 more`
+- **THEN** no requester names a type warning and the executable is written
 
 #### Scenario: Many places on the console
 - **WHEN** the same source is compiled with `blitz2-ab3 -s prog.ab3 -e RAM:prog`
