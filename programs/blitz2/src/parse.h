@@ -366,6 +366,15 @@ void freeprocvs(void);              /* 7850 alllocals records + var lists */
 void freevars(struct var *v);       /* 7866 var/field list (len @14) */
 #define freevars2 freevars          /* 7867 same entry */
 void freelabels(void);              /* 7878 labels after lastrescon + refs */
+/* No asm counterpart (the warning quickwrap; the decision of 2026-11-29,
+   Q14): whether the #constant l is a bit pattern, its value coming only
+   from $ and % constants (and pattern #constants); setconstpattern
+   records it at its definition (handleconst), constpatclear forgets all
+   (freelabels, freeres).  Without memory to record it a constant counts
+   as decimal; a constant of a resident is decimal. */
+BOOL constpattern(const struct label *l);
+void setconstpattern(struct label *l, BOOL pat);
+void constpatclear(void);
 void freepends(void);               /* 7906 firstpend */
 void freeprocs(void);               /* 7918 firstproc */
 void freetypes(struct type *t);     /* 7933 NewType list + fields */

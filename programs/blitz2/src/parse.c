@@ -1134,6 +1134,83 @@ void freelabels(void)
         l = l->next;
         FreeMem(dead, dead->len);
     }
+    constpatclear();
+}
+
+/* No asm counterpart (the warning quickwrap; the decision of 2026-11-29,
+   Q14): the #constants whose value comes only from $ and % constants, a
+   hash set of their labels (open addressing; an entry's pat says whether
+   the constant is a pattern now, an entry is never removed).  Not in the
+   label (struct label is written into residents as it is). */
+struct constpat {
+    struct label *l;
+    BOOL pat;
+};
+static struct constpat *patset;
+static ULONG patcap, patused;       /* entries; a power of two */
+
+static ULONG constpathash(const struct label *l)
+{
+    ULONG a = (ULONG)l;
+
+    return (a >> 2) ^ (a >> 11);
+}
+
+static struct constpat *constpatfind(const struct label *l)
+{
+    ULONG i;
+
+    if (!patcap)
+        return NULL;
+    for (i = constpathash(l) & (patcap - 1); patset[i].l; i = (i + 1) & (patcap - 1))
+        if (patset[i].l == l)
+            return &patset[i];
+    return &patset[i];                  /* the free entry for it */
+}
+
+BOOL constpattern(const struct label *l)
+{
+    const struct constpat *e = constpatfind(l);
+
+    return e && e->l && e->pat;
+}
+
+void setconstpattern(struct label *l, BOOL pat)
+{
+    struct constpat *e = constpatfind(l);
+
+    if (e && e->l) {
+        e->pat = pat;
+        return;
+    }
+    if (!pat)
+        return;
+    if ((patused + 1) * 2 > patcap) {   /* grow: at most half full */
+        ULONG cap = patcap ? patcap * 2 : 64, i, oldcap = patcap;
+        struct constpat *set = AllocMem(cap * sizeof *set, MEMF_PUBLIC | MEMF_CLEAR), *old = patset;
+
+        if (!set)
+            return;                     /* no memory: the constant counts as decimal */
+        patset = set;
+        patcap = cap;
+        for (i = 0; i < oldcap; i++)
+            if (old[i].l)
+                *constpatfind(old[i].l) = old[i];
+        if (old)
+            FreeMem(old, oldcap * sizeof *old);
+    }
+    e = constpatfind(l);
+    e->l = l;
+    e->pat = TRUE;
+    patused++;
+}
+
+void constpatclear(void)
+{
+    if (patset)
+        FreeMem(patset, patcap * sizeof *patset);
+    patset = NULL;
+    patcap = patused = 0;
 }
 
 /* blitz2.s:7906 freepends / 7909 fpnd2 */

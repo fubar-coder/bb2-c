@@ -3672,7 +3672,7 @@ void fixdebugconst(void)
 static UWORD fetchconst(UWORD *type)
 {
     UWORD saved = *type, c, len;
-    struct label *l;
+    struct label *l = NULL;
     ULONG value;
 
     len = makename(&c);
@@ -3690,6 +3690,9 @@ static UWORD fetchconst(UWORD *type)
     }
 have:
     *type = saved;
+    /* the warning quickwrap: a #constant of $ and % constants is a pattern
+       (the decision of 2026-11-29, Q14; parse.h constpattern) */
+    litpattern = l && constpattern(l);
     return (UWORD)fetchnum2(value, type, FALSE);  /* to right type. */
 }
 
@@ -8317,7 +8320,8 @@ static void p5satmark(struct p5node *root, struct exprtyping_result *res)
    ("A whole constant that wraps in a Quick warns"; the decision of
    2026-11-29, Q12): a constant expression of whole class under a wanted
    Quick whose value loses bits in the wrap: one of $ and % patterns only
-   beyond -32768..65535 (a pattern of 16 bits fits), any other beyond
+   (a #constant of them is one too: Q14, parse.h constpattern) beyond
+   -32768..65535 (a pattern of 16 bits fits), any other beyond
    -32768..32767; a whole value known only at run time does not warn, nor
    a left shift that warns shiftwrap (one warning for the wrap). */
 static BOOL p5pattern(const struct exprtyping_node *n)
