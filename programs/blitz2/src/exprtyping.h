@@ -1,15 +1,21 @@
 /*
- * exprtyping.h - the typing pass of rule P+ (OpenSpec change
- * expr-tree-5-operand-typing, design decisions 1 and 6-10; issues #1216,
- * #1183): a pure function over the finished tree of an expression that
- * decides, for every operation, the format it computes in (a whole number
- * of its type, 16.16, 48.16 or Float), the conversions of its two
- * operands, the path of its code and, for the expression, where its value
- * is rounded once (at the consumer).  The flow typing at build time stays
- * for the errors (exprtype.c); this pass is the second one over the tree
- * (design decision 1), its decisions are what the emission follows.
+ * exprtyping.h - the typing pass (OpenSpec changes
+ * expr-tree-5-operand-typing, design decisions 1 and 6-10, issues #1216,
+ * #1183; and type-system-rework): a pure function over the finished tree
+ * of an expression that decides, for every operation, the format it
+ * computes in (a whole number of its type, 16.16, 48.16 or Float), the
+ * conversions of its two operands, the path of its code and, for the
+ * expression, how its value is taken (at the consumer).  The flow typing
+ * at build time stays for the errors (exprtype.c); this pass is the second
+ * one over the tree (design decision 1), its decisions are what the
+ * emission follows.  The classes of type-system-rework
+ * (exprtyping_classify) decide every operation of a tree they class
+ * (exprtyping_type below); rule P+, described here, decides a tree without
+ * classes: one the classes refuse and rule P+ accepts (a constant with a
+ * point that is a Float by the classes under a bit operator or shifted),
+ * and the host test of rule P+.
  *
- * The rule, part by part (design decision 6; the parts are the flags
+ * Rule P+, part by part (design decision 6; the parts are the flags
  * EM_R_P* of the matrix model, tools/lib/exprmatrix/exprmatrix.h):
  *
  * - An expression with a Quick variable and no Float (pfloat below) is
@@ -193,33 +199,42 @@ struct exprtyping_result {
  * or 1 when the expression is refused (res->refused).
  *
  * When exprtyping_classify has classed the tree (the root's cls set, as
- * blitz2 does before, p5end), the whole-number operations follow the
- * whole-width rule of type-system-rework (task 4.1): a node of whole class
- * without an exception is computed in the operand typing's type only where
- * that code gives its class value for every operand value (under a
- * destination that wraps through + - *, the unary minus, NOT and the bit
- * operators; or within a range bound), else in the narrowest whole type
- * that does (the operands extended, the Long code; a minus sign wide, a
- * Long / of two Word-range values o.fast).  Mod keeps its type (task
- * 4.7).  The shifts (task 4.4) follow their classes: a whole LSR of a Byte
+ * blitz2 does before, p5end), every decision follows the classes (OpenSpec
+ * change type-system-rework, tasks 3.1, 3.2 and 4.1 to 4.7): a node is
+ * typed from its operands; the destination reaches the expression only as
+ * its conversion at the root (a constant alone at the top is read in the
+ * wanted type, the conversion done at compile time), by the named
+ * exceptions (ETX_*) and, for the narrow whole code of design.md
+ * "Optimizations that keep the value", by the width of a destination
+ * that wraps, through the operators that keep the low bits.  A node of
+ * whole class without an exception is computed in its operands' type
+ * where that code gives its class value for every operand value, else in
+ * the narrowest whole type that does (the operands extended, the Long
+ * code; a minus sign wide, a Long / of two Word-range values o.fast); a
+ * whole Mod keeps its operands' type (every type's code gives the floor
+ * Mod).  The shifts (task 4.4) follow their classes: a whole LSR of a Byte
  * or Word class in its own width (ETY_SHIFT), the other whole shifts as a
  * Long, a shift of Quick class (a Quick left operand, the shift exception)
- * in 16.16 where only its low 32 bits reach the value (LSR, ASR of a
- * 16.16 operand, a left shift at the top under a Quick, Byte or Word
+ * in 16.16 where only its low 32 bits reach the value (LSR, ASR of a 16.16
+ * operand, a left shift at the top under a Quick, Byte or Word
  * destination), else in 48.16 (ETY_SHIFT, ETF_Q48); a Quick count rounded
- * down.  Every operation of Quick class (+ - * / and the
- * unary minus; task 4.2) is computed in 48.16 (ETY_Q48, ETF_Q48) wherever
- * it is, its operands typed by their classes (a whole operand as a whole
- * number, not in a fractional format); the value is taken at the root by
- * the destination: a Quick saturated (ETC_SAT), a whole number rounded
- * down (ETC_FLOOR), a Float (ETC_TOFLOAT), none as ETC_FIT; inside the
- * operation with a Float as a Float, by a bit operator, shift count or
- * NOT as its whole part, a Long rounded down.  A constant with a point
- * is read by its class (task 3.3, #1231): a Quick or a Float as
- * exprtyping_classify gives it, never whole, also a constant subtree with
- * one whose class is a Quick or a Float (3/2.0 the Quick 1.5); as an
- * operand of a bit operator or a shift count as rule P+ reads it.
- * Without the classes (the host test of rule P+) the pass is P+ alone.
+ * down.  Every operation of Quick class (+ - * / and the unary minus; task
+ * 4.2) is computed in 48.16 (ETY_Q48, ETF_Q48) wherever it is, its
+ * operands typed by their classes (a whole operand as a whole number); a
+ * Mod of Quick class in 48.16, in 16.16 where both operands are held
+ * exactly in 16.16.  ^ takes each operand as a Float.  A comparison
+ * compares in Float when an operand is of Float class, else exactly in
+ * the operands' own formats.  The value is taken at the root by the
+ * destination: a Quick saturated (ETC_SAT), a whole number rounded down
+ * (ETC_FLOOR), a Float (ETC_TOFLOAT), none as ETC_FIT; inside the
+ * operation with a Float as a Float, by a bit operator, shift count or NOT
+ * as its whole part, a Long rounded down.  A constant with a point is read
+ * by its class (task 3.3, #1231), as an operand of a bit operator its
+ * whole part, as a shift count refused.
+ *
+ * Without the classes (exprtyping_classify refused an expression that
+ * rule P+ accepts, and the host test of rule P+) the pass is rule P+
+ * alone, the module documentation above.
  */
 int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtyping_result *res);
 
@@ -256,8 +271,7 @@ enum {
  * (ETX_*).  Writes cls and exc of every node and the set of the
  * exceptions that apply in *warn; returns 0, or 1 when an operator is
  * refused ("Illegal Operator for Type"; *warn 0).  exprtyping_type takes
- * these classes for the whole-number operations (task 4.1); the code of
- * the other families still follows rule P+ (section 4 of the change).
+ * these classes for every decision (tasks 3.1, 3.2, 4.1 to 4.7).
  */
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn);
 

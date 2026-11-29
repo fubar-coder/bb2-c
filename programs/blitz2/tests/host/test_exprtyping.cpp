@@ -1199,6 +1199,9 @@ TEST_CASE("exprtyping: the comparisons by the classes (task 4.6)", "[exprtyping]
         { "q<w/2", "q=1 w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt Q>Q Q>~ x W; =c" },    // C3
         { "w/2<1.5", "w.w=1", ET_LONG, "div W>~ k>~ 3 L;lt Q>~ k>k x W; =c" },      // C3 beside the Quick 1.5
         { "w+v>c", "w.w=1 v.w=1 c.w=1", ET_WORD, "add W>L W>L p L;gt L>L W>L c W; =t" },  // a Long sum
+        { "b+c>150", "b.b=1 c.b=1", ET_NONE, "add B>B B>B p W;gt W>W k>W c W; =t" },  // by its operands, not a Long (3.1)
+        { "0.1+3=q", "q=1", ET_NONE, "eq k>F Q>F c W; =t" },        // 3.1 of Float class: compared in Float (3.1)
+        { "q+f+(Not b)", "q=1 f.f=1 b.b=1", ET_QUICK, "add Q>F F>F p F;add F>F B>F p F; =t" },  // as under a Float (3.1)
     };
 
     for (const auto &c : cases) {

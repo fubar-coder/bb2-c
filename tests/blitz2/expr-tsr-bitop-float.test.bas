@@ -25,3 +25,13 @@
   rf.f=(b OR 4)+0.5
   !CheckFltNear{rf,7.5,0.000001,"rf_or"}
 !EndTestCase
+
+; Not with a whole operand in a Float sum under a Quick destination: the
+; whole result converted by the Float operation that takes it, as under a
+; Float destination (type-system-rework 3.1; before: 3.96875, the Not's
+; whole value taken as a Float)
+!TestCase{not_in_a_float_sum_under_a_quick}
+  q=1.5 : f.f=2.5 : b.b=3
+  rq.q=q+(f+Not b)
+  !CheckQEq{rq,0,"rq_not_in_float_sum"}
+!EndTestCase
