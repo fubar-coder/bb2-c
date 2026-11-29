@@ -1900,7 +1900,10 @@ static int cls_mark(unsigned dest, struct exprtyping_node *n, unsigned reach, un
     }
     n->cls = (unsigned char)(c.k == CK_W ? (c.n == 8 ? ET_BYTE : c.n == 16 ? ET_WORD : ET_LONG) : c.k);
     n->exc = c.exc;
-    *warn |= c.exc;
+    /* the left-shift wrap of a whole left operand is the conversion of a
+       whole value to a Quick (it wraps, Q12 of 2026-11-29): the mark
+       selects the code, it warns only for a Quick left operand (Q15) */
+    *warn |= c.k == CK_Q ? c.exc : c.exc & ~(unsigned)ETX_SHIFTWRAP;
     return 0;
 }
 

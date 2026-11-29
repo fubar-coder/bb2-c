@@ -1,8 +1,8 @@
-# The warning quickwrap on the console: the nine places of a whole constant
-# that loses bits in the wrap to a Quick (three of them #constants), none
-# for the patterns of 16 bits (also as #constants), the constant in the
-# range and the run-time values, only shiftwrap for a left shift at the
-# top, and the return code 5.
+# The warning quickwrap on the console: the ten places of a whole constant
+# that loses bits in the wrap to a Quick (three of them #constants, one a
+# left shift at the top, which gives no shiftwrap), none for the patterns
+# of 16 bits (also as #constants), the constant in the range and the
+# run-time values, and the return code 5.
 exclude = ["compiler=amiblitz3"]
 
 [asserts]
@@ -15,6 +15,6 @@ exclude = ["compiler=amiblitz3"]
 "compile.warnings.7" = "== \"31 quickwrap Whole constant wraps in a Quick\""
 "compile.warnings.8" = "== \"32 quickwrap Whole constant wraps in a Quick\""
 "compile.warnings.9" = "== \"33 quickwrap Whole constant wraps in a Quick\""
-"compile.warnings.10" = "== \"34 shiftwrap Left shift wraps instead of saturating\""
+"compile.warnings.10" = "== \"34 quickwrap Whole constant wraps in a Quick\""
 "compile.warnings" = "count == 10"
 "compile.rc" = "== 5"

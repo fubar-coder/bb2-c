@@ -53,8 +53,9 @@ that name:
 * `shiftfrac`: the shift exception: a whole right shift at the top, or reached
   from it through `+` and `-`, under a Quick destination keeps 16 bits of
   fraction.
-* `shiftwrap`: a left shift at the top under a Quick destination is converted
-  to the Quick wrapped, not saturated.
+* `shiftwrap`: a left shift of a Quick at the top under a Quick destination is
+  converted to the Quick wrapped, not saturated (a whole one wraps as any
+  whole value converted to a Quick).
 
 The value of the whole expression is then converted to the destination: to a
 whole number rounded down and wrapped; to a Quick a whole number wrapped (the
@@ -212,20 +213,20 @@ fraction included.
 
 | left | right | – | B | W | L | Q | F |
 |---|---|---|---|---|---|---|---|
-| B | B | L | L | L | L | L shiftwrap | L |
-| B | W | L | L | L | L | L shiftwrap | L |
-| B | L | L | L | L | L | L shiftwrap | L |
-| B | Q | L | L | L | L | L shiftwrap | L |
+| B | B | L | L | L | L | L | L |
+| B | W | L | L | L | L | L | L |
+| B | L | L | L | L | L | L | L |
+| B | Q | L | L | L | L | L | L |
 | B | F | illegal | illegal | illegal | illegal | illegal | illegal |
-| W | B | L | L | L | L | L shiftwrap | L |
-| W | W | L | L | L | L | L shiftwrap | L |
-| W | L | L | L | L | L | L shiftwrap | L |
-| W | Q | L | L | L | L | L shiftwrap | L |
+| W | B | L | L | L | L | L | L |
+| W | W | L | L | L | L | L | L |
+| W | L | L | L | L | L | L | L |
+| W | Q | L | L | L | L | L | L |
 | W | F | illegal | illegal | illegal | illegal | illegal | illegal |
-| L | B | L | L | L | L | L shiftwrap | L |
-| L | W | L | L | L | L | L shiftwrap | L |
-| L | L | L | L | L | L | L shiftwrap | L |
-| L | Q | L | L | L | L | L shiftwrap | L |
+| L | B | L | L | L | L | L | L |
+| L | W | L | L | L | L | L | L |
+| L | L | L | L | L | L | L | L |
+| L | Q | L | L | L | L | L | L |
 | L | F | illegal | illegal | illegal | illegal | illegal | illegal |
 | Q | B | Q | Q | Q | Q | Q shiftwrap | Q |
 | Q | W | Q | Q | Q | Q | Q shiftwrap | Q |

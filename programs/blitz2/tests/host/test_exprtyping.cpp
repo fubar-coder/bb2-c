@@ -743,7 +743,7 @@ TEST_CASE("exprtyping: the classes and exception places of the spec", "[exprtypi
         { "1 LSR 7", "", ET_QUICK, "B B Qs", ETX_SHIFTFRAC },
         { "qa+3 LSR 3", "qa=1", ET_QUICK, "Q B B Qs Q", ETX_SHIFTFRAC },
         { "-(1 LSR 7)", "", ET_QUICK, "B B B W", 0 },          // E not through a unary minus
-        { "1 LSL 16", "", ET_QUICK, "B B Lj", ETX_SHIFTWRAP },
+        { "1 LSL 16", "", ET_QUICK, "B B Lj", 0 },            // J of a whole operand: no warning (Q15)
         { "q LSL 2", "q=1", ET_QUICK, "Q B Qj", ETX_SHIFTWRAP },
         { "(v LSL 4)+p", "v.w=1 p=1", ET_QUICK, "W B L Q Q", 0 },
         { "q/100", "q=1", ET_FLOAT, "Q B Ft", ETX_FLOATTOP },

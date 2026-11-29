@@ -229,7 +229,8 @@ static void celltext(struct sb *s, const struct ett_class *c)
     }
     sb_puts(s, ett_tname(c->cls));
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
-        if (c->exc & names[i].exc) {
+        /* the wrap of a whole left shift does not warn (Q15 of 2026-11-29) */
+        if ((c->exc & names[i].exc) && (names[i].exc != ETX_SHIFTWRAP || c->cls == ET_QUICK)) {
             sb_puts(s, " ");
             sb_puts(s, names[i].name);
         }
@@ -432,8 +433,9 @@ static const char *const intro =
     "* `shiftfrac`: the shift exception: a whole right shift at the top, or reached\n"
     "  from it through `+` and `-`, under a Quick destination keeps 16 bits of\n"
     "  fraction.\n"
-    "* `shiftwrap`: a left shift at the top under a Quick destination is converted\n"
-    "  to the Quick wrapped, not saturated.\n"
+    "* `shiftwrap`: a left shift of a Quick at the top under a Quick destination is\n"
+    "  converted to the Quick wrapped, not saturated (a whole one wraps as any\n"
+    "  whole value converted to a Quick).\n"
     "\n"
     "The value of the whole expression is then converted to the destination: to a\n"
     "whole number rounded down and wrapped; to a Quick a whole number wrapped (the\n"
