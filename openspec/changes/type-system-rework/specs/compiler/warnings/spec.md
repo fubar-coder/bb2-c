@@ -53,6 +53,10 @@ A whole constant expression converted to a Quick whose value loses bits in the w
 - **WHEN** a source defines `#HIRES=$8000`, `#BIG=$10000`, `#D=40000` and `#M=$7FFF+1` and evaluates `fl.q=#HIRES`, `fl=#BIG`, `fl=#D` and `fl=#M`
 - **THEN** the first line gives no warning and each of the others `quickwrap`
 
+#### Scenario: `#` constants of a resident
+- **WHEN** a resident defines `#HIRES=$8000`, `#BIG=$10000` and `#D=40000` and a source evaluates `fl.q=#HIRES`, `fl=#D` and `fl=#BIG`
+- **THEN** the first two lines give no warning and the third `quickwrap`
+
 #### Scenario: Constants that lose bits
 - **WHEN** a source evaluates `fl.q=$10000`, `fl=40000` and `fl=32768`
 - **THEN** each line gives `quickwrap`

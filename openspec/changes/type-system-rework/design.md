@@ -2318,11 +2318,8 @@ checked with the prev build against it).
   `#P=#HIRES OR $FF` is a pattern too. The rule is the leaves' one of
   `p5pattern`: `#M=$7FFF+1` is decimal by its decimal 1 (as `fl=$7FFF+1`),
   `#M2=$7FFF+$1` would be a pattern. Without memory for the set a constant
-  counts as decimal (more warnings, no other effect). Limits: a constant
-  of a resident is decimal (the resident does not keep how its value was
-  written; `#HIRES` of a resident warns at `fl=#HIRES`); the AB3
-  extension's constants (`ext_constant`) and the debugger's (`debugconst`)
-  are decimal. The user's wish that `#` constants work like C's `#define`
+  counts as decimal (more warnings, no other effect). Limit (changed by Q16, below): a resident does not keep how a
+  constant's value was written. The user's wish that `#` constants work like C's `#define`
   and keep their tokens is a TODO entry for a change of its own.
 - **Q15, what remains of `shiftwrap`.** J sets `ETX_SHIFTWRAP` on the root
   left shift under a Quick destination of a whole and of a Quick left
@@ -2358,3 +2355,24 @@ checked with the prev build against it).
   `typewarn_r`: line 9 `b.q=1 LSL 16` gives `quickwrap` (the source and its
   executable unchanged); test_exprtyping: the warning set of `1 LSL 16` is
   empty, its class mark `Lj` stays.
+- **Q16 (2026-11-29, option (b)): constants of a resident.** A `#`
+  constant of a resident counts as a bit pattern for `quickwrap`: it warns
+  only beyond -32768..65535. `fl=#HIRES` with `HIRES` ($8000) of
+  `amigalibs.res` is silent, a resident constant of $10000 or more warns;
+  the resident format is unchanged. `fetchconst` tells a resident's
+  constant by its position: the labels from `firstlabel` to `lastrescon`
+  (`isrescon`, eval.c) are the residents', the source's own are appended
+  after `lastrescon`; the walk costs as much as `findadd`'s. The AB3
+  extension's constants (`ext_constant`) and the debugger's `#__debug`
+  (`debugconst`, a source without the resident) are patterns the same way.
+  A source's own constant keeps Q14's rule.
+  Only warnings change; the code is the same (prev build against main).
+  Test: the case `quickwrap_res` of `tests/ab3/cli` (`ab3_cli_1`; a
+  model test cannot take a resident: its cell is the command line without
+  `jobline`, and the editor path shows no type warning): the resident
+  `quickwrap_res.res` (`blitzres create`: `#wqr_hires` 32768, `#wqr_big`
+  65536, `#wqr_dec` 40000); `#wqr_hires`, `#wqr_dec` silent, `#wqr_big`
+  and the source's own `#wqr_own=40000` warn. Its prev comparison differs
+  in the compiler's output by design (the prev build warns at
+  `#wqr_hires`; `PREV_INTENDED=ab3_cli_prev:quickwrap_res`), the
+  executable is the same.
