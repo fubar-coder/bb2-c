@@ -21,6 +21,12 @@ output = "== \"1000\n\""
 [deviations."compiler=orig195"]
 "check.beside_whole_numbers.r_exact_half" = "== fail"
 "check.beside_whole_numbers.r_exact_half.actual" = "== -1"
+"check.cd_checks_joystick_step.minus_one" = "== fail"
+"check.cd_checks_joystick_step.minus_one.actual" = "== -4587"
+"check.cd_wbsnake_angle.product" = "== fail"
+"check.cd_wbsnake_angle.product.actual" = "== -1431655617"
+"check.cd_wbsnake_angle.cos_term" = "== fail"
+"check.cd_wbsnake_angle.cos_term.actual" = "== -939524028"
 
 [deviations."compiler=orig195,case=print_point_and_no_fraction"]
 output = "== \"1\n3\n\""
