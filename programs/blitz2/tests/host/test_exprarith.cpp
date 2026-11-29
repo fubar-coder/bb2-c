@@ -496,7 +496,6 @@ TEST_CASE("exprarith: the casts and the fast-path test", "[exprarith]")
     CHECK(f == EXA_OVF);
     f = 0;
     CHECK(exprarith_q48_floor(-0x18000, ET_LONG, &f) == -2);
-    CHECK(exprarith_q48_trunc(-0x18000, ET_LONG, &f) == -1);
     CHECK(exprarith_q48_floor(exprarith_whole_q48(300), ET_BYTE, &f) == 300);   // the low word
     CHECK(f == EXA_OVF);
     f = 0;

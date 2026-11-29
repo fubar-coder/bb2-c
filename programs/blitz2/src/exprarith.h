@@ -92,23 +92,16 @@ int exprarith_narrow(int64_t v);
 /** @brief The casts.
  *
  * whole -> 48.16 and 16.16 -> 48.16 are exact; 48.16 -> 16.16 keeps the
- * low 32 bits; 48.16 -> a whole number rounds down (floor) or towards
- * zero (trunc) and keeps the bits of the type t (ET_BYTE, ET_WORD,
- * ET_LONG); 16.16 -> a whole number rounds down (the whole part, as
+ * low 32 bits; 48.16 -> a whole number rounds down (floor) and keeps
+ * the bits of the type t (ET_BYTE, ET_WORD, ET_LONG); 16.16 -> a whole number rounds down (the whole part, as
  * today's conversion); whole -> 16.16 shifts the value into the high
  * word.  EXA_OVF where the value does not fit. */
 int64_t exprarith_whole_q48(int32_t v);
 int64_t exprarith_q16_q48(int32_t v);
 int32_t exprarith_q48_q16(int64_t v, unsigned *flags);
 int32_t exprarith_q48_floor(int64_t v, unsigned t, unsigned *flags);
-int32_t exprarith_q48_trunc(int64_t v, unsigned t, unsigned *flags);
 int32_t exprarith_q16_floor(int32_t v, unsigned t, unsigned *flags);
 int32_t exprarith_whole_q16(int32_t v, unsigned *flags);
-
-/** @brief No wanted type (If, Print): a 48.16 value as a Quick when it
- *         fits one (*quick 1, the 16.16 bits), else its whole part rounded
- *         down as a Long (*quick 0). */
-int32_t exprarith_q48_fit(int64_t v, int *quick, unsigned *flags);
 
 /** @brief The conversions of OpenSpec change type-system-rework (task 4.3,
  *         compilerlib's q48sat, f2l and f2q).
