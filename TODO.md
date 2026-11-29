@@ -1178,27 +1178,61 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   - First count in the corpus how often such expressions occur
     (`Len` of a literal, of a concatenation, of a plain variable).
 - [ ] **The typing pass iterative** (user decision 2026-11-26, expr-tree-5
-  4.1, "Accept, document"): `exprtyping.c` (rule P+, #1216) recurses over
-  the tree of an expression, so blitz2 types only trees of at most 64
-  levels by it (`P5DEPTH` in `eval.c`); a deeper tree is typed by the type
-  so far as before (`docs/blitz2/expression-types.md`, "The operand
-  typing"). Make the pass iterative (an explicit stack, as the build's
-  precedence stack) and drop the limit, with a test of a tree deeper than
-  64 levels.
+  4.1, "Accept, document"): `exprtyping.c` (the operand-only type system,
+  #1235) recurses over the tree of an expression, so blitz2 types only
+  trees of at most 64 levels by it (`P5DEPTH` in `eval.c`); a deeper tree
+  is typed by the type so far (`docs/blitz2/expression-types.md`, "Quick:
+  every operation in 48.16"). Make the pass iterative (an explicit stack,
+  as the build's precedence stack) and drop the limit, with a test of a
+  tree deeper than 64 levels.
 - [ ] **`x/2*2` as an even-number operation** (user decision 2026-11-24,
   expr-tree-5 Q4, F3: a candidate for after the expression tree, #1180
-  step 6): under a wanted Long the quotient of `/` is whole at once
-  (towards zero), so `r.l=i/2*2` with i=7 gives 6. The pair `/2*2` must not
-  become a no-op, but its effect is "the whole number towards zero made
-  even", which blitz2 can compute without the division and the
+  step 6): the quotient of `/` of two whole operands is whole at once,
+  rounded towards zero, whatever the destination (spec
+  `compiler/expression-types`, "A whole division rounds towards zero";
+  the exceptions under a Quick or Float destination and beside a Quick
+  keep the fraction), so `r.l=i/2*2` with i=7 gives 6. The pair `/2*2`
+  must not become a no-op, but its effect is "the whole number towards
+  zero made even", which blitz2 can compute without the division and the
   multiplication: for whole values `x - (x Mod 2)` with the remainder
   towards zero, i.e. for x >= 0 `x AND -2`, for x < 0 `(x+1) AND -2`
   (branch-free: add the sign bit, then clear bit 0); likewise `/2^n*2^n`
-  clears the low n bits after adding `2^n-1` for a negative x. For a Quick
-  operand the same on its whole part. An optimization with intended byte
-  changes (`-DPREV_INTENDED`) and tests of the results for positive,
-  negative and odd values; first count in the corpus how often `/2^n*2^n`
-  occurs.
+  clears the low n bits after adding `2^n-1` for a negative x. For whole
+  operands only: a Quick operand keeps its fraction (`r.l=q/2*2` with
+  `q=7` is 7), and a whole `/` under a Quick or Float destination keeps its
+  fraction (`x.q=(w/2)*2`, warning `divfrac`). An optimization with
+  intended byte changes (`-DPREV_INTENDED`) and tests of the results for
+  positive, negative and odd values; first count in the corpus how often
+  `/2^n*2^n` occurs.
+- [ ] **The `^` cells of the expression matrix without a value** (design
+  of `type-system-rework`, "Findings of task 6.1", model fix 6): 318 named
+  cells of `tests/corpus/tests-exprmatrix/named-cells.tsv` (the contexts dq,
+  pq, the index contexts and the whole destinations beyond the Long range)
+  are left out of the tests (`left-out.txt`, "named cell: no value to
+  compare"): the model does not know the last bits of `SPPow`, and the
+  conversion of the power (a Float beyond the Long range wrapped, a
+  negative or large one to a Quick rounded down and saturated) is not the
+  one before, so the value of the cell is not the measured one (`?c`).
+  Measure the C library's `SPPow` (mathtranslib) for these operands, give
+  the model the value, and let the cells become checks.
+- [ ] **The other left-out matrix cells** (`left-out.txt`, 385 cells in all,
+  318 of them the `^` cells above): 52 cells whose original value depends on
+  the libraries (`If` on a folded Float constant, d1, #1187), 11 whose value
+  the original compiler gives with the C libraries only through the fixes of
+  the libraries (`Mod`, #1197; an agreement or baseline source has no fixed
+  issue that could declare them), 4 of question Q-E (the `print-pow-*-cf` cells;
+  design.md of `type-system-rework`, findings of task 2.4).
+  Decide per group whether a test can declare the original's value or the
+  cells stay out.
+- [ ] **A number with a point whose whole part is 8388608 or more is "Numeric
+  Over Flow"** (#1239, user decision 2026-11-29, rounds/tree "seven open
+  points", point 3: an original-bug issue with bug-orig tests, fixed after
+  the change `type-system-rework`): `r.l=2147483647.0`, `8388608.0` and
+  `9000000e1` are refused by the limit of `fetchnum` (`libcall.c`,
+  `BUG(orig) (#1239)`), where `2.147483647e9` compiles. The tests of the
+  expected behaviour are `compiler-point-literal-overflow` with `-min`,
+  `-limit` and `-exp` in `tests/bug-orig/compiler` (REPRODUCED); fix by
+  `docs/development.md`, "Fixing an original bug".
 - [ ] **A 48.16 product of two Quicks without q48mul** (user decisions
   2026-11-26, "expr-tree-5 4.3: budgets, the compare bug, the narrow
   product", "the Word fast path q*w", "Speed review of P+: the candidates

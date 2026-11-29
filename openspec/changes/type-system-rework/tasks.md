@@ -64,7 +64,7 @@ The classes of 3.1/3.2 are in `exprtyping_classify` (95c252795, 8bbd4225d) and t
 - [ ] 7.1 `docs/blitz2/expression-types.md` rewritten for the rules (the original's rule kept as the comparison), `expression-type-tables.md` regenerated, "Where the rules are in the code" updated. Verify: every requirement of the delta has its section; no statement of the conflict list left.
 - [x] 7.2 `docs/blitz2/deviations.md`: the rows of #1178, #1186, #1188, #1216, #1221-#1228 replaced by the rework's rows (kind F for #1231; the rework's rows by Q19). Verify: the build check of the deviations table; links.
 - [ ] 7.3 Site: `language/expressions.md` ("The type of an expression", "Some details of the operators", the `MOD` sentence settled by Q2), `language/types.md` (conversion, number constants), `compared-with-original/expressions/type-system`, `how-blitz2-works/compiling`. Verify: the site build; the examples compile (site-examples tests).
-- [ ] 7.4 `TODO.md`: the `x/2*2` entry (whole operands) and the open type items updated; `tests/README.md` for the new tests and the matrix classes. Verify: review of the diff.
+- [x] 7.4 `TODO.md`: the `x/2*2` entry (whole operands) and the open type items updated; `tests/README.md` for the new tests and the matrix classes. Verify: review of the diff.
 
 ## 8. Verification
 
