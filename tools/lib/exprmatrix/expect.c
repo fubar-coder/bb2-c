@@ -453,7 +453,6 @@ static const struct {
     { "1189", "^ with a negative base drops the sign of the power" },
     { "1209", "NOT, AND, OR and EOR under a Quick type so far work on the 16.16 bits, the fraction included" },
     { "1218", "a Byte AND, OR and EOR keeps bits 8-15 of its left operand, so widened it is a wrong Word or Long" },
-    { "1216", "an operand is typed by the type so far and its place in the chain, not by its own type and the wanted type" },
     { "1235", "the operand-only type system: every operation is typed by its operands, the destination only converts the finished value" },
     { "199", "the CD's quickmult adds the high words' product beyond the Quick range" },
     { "234", "the CD's printlib prints a Quick that rounds to 0 as \"-.\"" },
@@ -476,7 +475,7 @@ static uint64_t issue_rule(const char *issue)
     } rules[] = {
         { "1177", EM_R_1177 }, { "1178", EM_R_1178 }, { "1179", EM_R_1179 },
         { "1187", EM_R_1187 }, { "1188", EM_R_1188 }, { "1189", EM_R_1189 }, { "1209", EM_R_1209 },
-        { "1218", EM_R_1218 }, { "1216", EM_RULES_PPLUS }, { "1235", EM_R_TSR },
+        { "1218", EM_R_1218 }, { "1235", EM_R_TSR },
     };
 
     for (size_t i = 0; i < sizeof rules / sizeof rules[0]; i++)
@@ -972,8 +971,7 @@ static void left_out(struct ctx *x, const struct em_cell *c, char mode, const ch
     x->counts[4]++;
 }
 
-/* the rules of the named cells: those of type-system-rework (EM_RULES_TSR;
-   before it the rule P+ of expr-tree-5, EM_RULES_DECIDED, fixed #1216) */
+/* the rules of the named cells: those of type-system-rework (EM_RULES_TSR) */
 #define NAMED_RULES EM_RULES_TSR
 
 /* the value of cell c in mode chk by the named cells' rules (NAMED_RULES)
@@ -1028,7 +1026,7 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
     snprintf(oc, sizeof oc, "%s", ov.text[0] == '?' ? o : ov.text);
 
     if (x->fixnamed) {
-        /* the fix of #1216: a named cell is a cell of its tests (sort_named,
+        /* the rework (#1235): a named cell is a cell of its tests (sort_named,
            also where it leaves the cell out), every other cell declares the
            value of the fixed port with the CD's libraries */
         if (c->left != EM_S && c->right != EM_S && sort_named(x, gs, c, r, chk, 1) != NM_NOT)
@@ -1114,8 +1112,7 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
 }
 
 /*
- * The named cells of type-system-rework (task 6.1; before it those of
- * expr-tree-5-operand-typing, #1216) as the tests of the issue NAMED_ISSUE
+ * The named cells of type-system-rework (task 6.1) as the tests of the issue NAMED_ISSUE
  * in tests/bug-orig/compiler, in a mode: a cell whose value under the
  * rework's rules (NAMED_RULES) differs from the port's before the rework
  * (x->port).  With the port of the rework (x->fixnamed: its rules x->now
