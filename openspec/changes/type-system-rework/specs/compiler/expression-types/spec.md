@@ -193,12 +193,23 @@ The conversion of a Quick or 48.16 value to a Byte, Word or Long (an assignment,
 - **WHEN** a program reads `Data.b -1.5,1.0` into Byte variables
 - **THEN** it reads -1 and 1
 
+### Requirement: The conversion of a whole value to a Quick wraps
+The conversion of a whole value (a Byte, Word or Long, a whole expression, a constant expression of whole class, the result of a bit operator) to a Quick, at every Quick destination and Quick parameter, SHALL wrap as the original does: the whole number modulo 65536 SHALL be the signed integer part and the fraction 0. There SHALL be no run-time diagnostic beyond the original's overflow check of runtime error checking.
+
+#### Scenario: Whole variables and expressions
+- **WHEN** a program evaluates `z.q=l` with `l.l=100000`, `x.q=b+100000` with `b.b=3`, `mx.q=w AND $fffc` with `w.w=-3` and `sx2.q=sx AND $fff0` with `sx.q=-5.5`
+- **THEN** z is -31072 ($86A00000), x is $86A30000, mx is -4 and sx2 is -16, as the original
+
+#### Scenario: Whole constants
+- **WHEN** a program evaluates `fl.q=$8000`, `fl=32768`, `fl=$FFFF` and `fl=$10000`
+- **THEN** fl is -32768, -32768, -1 and 0, as the original
+
 ### Requirement: The conversion to a Quick rounds down and saturates
-The conversion of a whole, 48.16 or Float value to a Quick SHALL round down to 1/65536 and SHALL give $7FFFFFFF above the Quick range and $80000000 below it.
+The conversion of a 48.16 or Float value to a Quick SHALL round down to 1/65536 and SHALL give $7FFFFFFF above the Quick range and $80000000 below it.
 
 #### Scenario: Saturation
-- **WHEN** a program evaluates `x.q=b+100000` with `b.b=3`, `y.q=q*40000` with `q=1.5` and `z.q=l` with `l.l=100000`
-- **THEN** x, y and z are $7FFFFFFF (before: $86A30000, $EA600000 and $86A00000)
+- **WHEN** a program evaluates `y.q=q*40000` with `q=1.5`, `y2.q=l*q2` with `l.l=100000`, `q2=1` and `y3.q=f` with `f.f=100000`
+- **THEN** y, y2 and y3 are $7FFFFFFF (before: $EA600000, $86A00000 and $86A00000)
 
 #### Scenario: A Float rounded down
 - **WHEN** a program evaluates `x.q=f/10` with `f.f=-144`
@@ -274,7 +285,7 @@ Under a Quick destination, a shift of a whole left operand that is the whole exp
 - **THEN** x and y are 0 (1.95: y is -1/128)
 
 ### Requirement: A left shift at the top under a Quick destination wraps
-Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert saturated as any other value.
+Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert as any other value (a whole sum wrapped, a 48.16 sum saturated).
 
 #### Scenario: Left shifts
 - **WHEN** a program evaluates `x.q=1 LSL 4` and `y.q=1 LSL 16`
@@ -490,7 +501,7 @@ The compiler SHALL evaluate every index of an array (the first and every later o
 **Migration**: Requirements "An operation with a Quick is computed in 48.16" and "The conversion to a whole destination rounds down and wraps".
 
 ### Requirement: A Long operand that sets the type itself
-**Reason**: Every operation with a Quick is 48.16 now, with or without a Long; a Quick destination saturates.
+**Reason**: Every operation with a Quick is 48.16 now, with or without a Long; a Quick destination saturates a 48.16 value.
 **Migration**: Requirements "An operation with a Quick is computed in 48.16" and "The conversion to a Quick rounds down and saturates".
 
 ### Requirement: Other operators take the Quick rounded down

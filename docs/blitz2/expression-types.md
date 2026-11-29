@@ -150,6 +150,7 @@ A tree deeper than 64 levels (`P5DEPTH` in `eval.c`; the pass recurses) is
 typed by the type so far, as the original does, not by these rules.
 
 Where a 48.16 value is wanted as a Quick it is rounded down and saturates
+(a whole value wraps)
 ([Converting the value](#converting-the-value-to-its-destination)); where
 no type is wanted it is a Quick, a Long or a Float
 ([Without a destination](#without-a-destination)).
@@ -285,12 +286,23 @@ a Float (warning `datafrac` for a nonzero fraction).
 | `x.w=l` with `l.l=100000`; `r.l=f` with `f.f=1e10` | -31072; 1410065408 |
 | `Data.b -1.5,1.0` read into Byte variables | -1, 1 |
 
-**To a Quick**: a whole, 48.16 or Float value is rounded down to 1/65536 and
-gives $7FFFFFFF above the Quick range and $80000000 below it. `x.q=b+100000`
-with `b.b=3`, `y.q=q*40000` with `q=1.5` and `z.q=l` with `l.l=100000` are
-all $7FFFFFFF; `x.q=f/10` with `f.f=-144` is $FFF19999. The original
-truncates a Float to a Quick towards zero (-1.5 is `$FFFE8000`, -0.00001 is
-0) and keeps the low bits of a whole number beyond the range.
+**To a Quick**: a whole value (a Byte, Word or Long, a whole expression, a
+constant expression, the result of a bit operator) wraps as in the
+original: the whole number modulo 65536 is the signed integer part, the
+fraction 0. `fl.q=$8000` and `fl=32768` are -32768, `fl=$FFFF` is -1,
+`fl=$10000` is 0, `z.q=l` with `l.l=100000` is -31072 ($86A00000),
+`x.q=b+100000` with `b.b=3` is $86A30000, `mx.q=w AND $fffc` with `w.w=-3`
+is -4 and `sx2.q=sx AND $fff0` with `sx.q=-5.5` is -16. A 48.16 or Float
+value is rounded down to 1/65536 and gives $7FFFFFFF above the Quick range
+and $80000000 below it: `y.q=q*40000` with `q=1.5`, `y=l*q2` with `q2=1`
+and `y=f` with `f.f=100000` are $7FFFFFFF; `x.q=f/10` with `f.f=-144` is
+$FFF19999. The original truncates a Float to a Quick towards zero (-1.5 is
+`$FFFE8000`, -0.00001 is 0) and keeps the low bits of a 48.16 or Float
+value beyond the range. A whole constant that loses bits in the wrap gives
+the warning `quickwrap`: a `$` or `%` pattern of more than 16 bits
+(`fl=$10000`) and any other one beyond -32768..32767 (`fl=40000`,
+`fl=32768`); a pattern that fits 16 bits (`fl=$8000`, `fl=$FFFF`) and a
+value known only at run time (`fl=l`, `mx=w AND $fffc`) do not warn.
 
 Measured with `f.f=-1.5` or `q.q=-1.5` (V in the table), `l.l=3`, `sl{}`
 and `sw{}` printing a Long and a Word parameter; the original (blitz2 2.10
@@ -423,7 +435,7 @@ Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole
 expression, of a whole or of a Quick left operand, is converted to the Quick
 wrapped (the low 32 bits of its 16.16 form), not saturated (warning
 `shiftwrap`). A left shift reached through `+` or `-` is a Long, and the sum
-converts saturated as any other value.
+converts as any other value: a whole sum wrapped, a 48.16 sum saturated.
 
 | Expression | Value |
 |---|---|
@@ -660,6 +672,7 @@ standard rules gives its warning, also where the value is the same
 | `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap |
 | `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
+| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a `$`/`%` pattern of more than 16 bits (`fl=$10000`), any other one beyond -32768..32767 (`fl=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l`, nor a left shift that warns `shiftwrap` |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
 [NAME]` (`prog.ab3:3: warning: Left shift wraps instead of saturating
@@ -810,9 +823,10 @@ operand of a bit operator or a shift, a constant with a point as a count).
 * `Mod`: `p5fmod` (the Float `Mod` on the mantissas), `p5qmod`,
   `p5wholemod` in `eval.c`.
 * The warnings: `p5typewarn` in `eval.c` (the five exception warnings from
-  `exprtyping_classify`, `longwrap` for a constant that wraps), `typewarn`
-  in `parse.c`, the names and texts in `shared/ab3job/warnlist.h`; the
-  tests are `tests/ab3/model/warn-*` and `tests/ab3/cli/typewarn_*.expect`.
+  `exprtyping_classify`, `longwrap` and `quickwrap` for a constant that
+  wraps), `typewarn` in `parse.c`, the names and texts in
+  `shared/ab3job/warnlist.h`; the tests are `tests/ab3/model/warn-*` and
+  `tests/ab3/cli/typewarn_*.expect`.
 * `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in
   `eval.c` and `docase` in `tokens1.c`.
 * The flow of the type so far, which the build still uses for the errors and
