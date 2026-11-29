@@ -43,12 +43,8 @@ variant = "tsr_quick48"
 
 [deviations."compiler=amiblitz3,case=ab3_quick48"]
 variant = "tsr_quick48"
-"check.ab3_quick48.whole_sum_saturated" = "== fail"
-"check.ab3_quick48.whole_sum_saturated.actual" = "== $86A30000"
 "check.ab3_quick48.product_saturated" = "== fail"
 "check.ab3_quick48.product_saturated.actual" = "== $9C400000"
-"check.ab3_quick48.long_saturated" = "== fail"
-"check.ab3_quick48.long_saturated.actual" = "== $86A00000"
 "check.ab3_quick48.unary_minus_saturated" = "== fail"
 "check.ab3_quick48.unary_minus_saturated.actual" = "== $80000000"
 "check.ab3_quick48.int_beyond_the_quick_range" = "== fail"

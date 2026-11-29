@@ -1,19 +1,103 @@
 ; expr-tsr-conv-quick (#1235, type-system-rework) - the conversion to a
-; Quick rounds down and saturates (spec compiler/expression-types, "The
-; conversion to a Quick rounds down and saturates"): a whole, 48.16 or
-; Float value converts to a Quick rounded down to 1/65536 and gives
-; $7FFFFFFF above the Quick range and $80000000 below it.
-; The original wraps the whole and the 48.16 values and rounds a negative
-; Float quotient towards zero; its values are the declared deviations.
+; Quick (spec compiler/expression-types, "The conversion of a whole value
+; to a Quick wraps" and "The conversion to a Quick rounds down and
+; saturates"): a whole value (a Byte, Word or Long, a whole expression, a
+; folded whole constant, the result of a bit operator) wraps as the
+; original does: the whole number modulo 65536 as the signed integer part,
+; fraction 0; at every Quick destination (a variable, an array element, a
+; field, a parameter, a function result). A 48.16 or Float value converts
+; rounded down to 1/65536 and gives $7FFFFFFF above the Quick range and
+; $80000000 below it.
+; The original wraps the 48.16 values too and rounds a negative Float
+; quotient towards zero; its values are the declared deviations.
 ; Correct: the values of the spec's scenarios.
-!TestCase{saturation}
-  b.b=3 : q=1.5 : l.l=100000
+NewType .cvq
+  x.q
+End NewType
+Function.q cvqret{x.l}
+  Function Return x
+End Function
+Function.q cvqpar{x.q}
+  Function Return x
+End Function
+
+!TestCase{a_whole_variable_wraps}
+  b.b=3 : w.w=-3 : l.l=100000
+  zq.q=l
+  !CheckEq{Peek.l(&zq),$86A00000,"z_long"}
+  l=$8000 : fl.q=l
+  !CheckEq{Peek.l(&fl),$80000000,"l_8000"}
+  l=32768 : fl=l
+  !CheckEq{Peek.l(&fl),$80000000,"l_32768"}
+  l=$FFFF : fl=l
+  !CheckEq{Peek.l(&fl),$FFFF0000,"l_ffff"}
+  l=$10000 : fl=l
+  !CheckEq{Peek.l(&fl),0,"l_10000"}
+  l=-32769 : fl=l
+  !CheckEq{Peek.l(&fl),$7FFF0000,"l_below"}
+  fl=w
+  !CheckEq{Peek.l(&fl),$FFFD0000,"word"}
+  fl=b
+  !CheckEq{Peek.l(&fl),$30000,"byte"}
+!EndTestCase
+
+!TestCase{a_whole_expression_wraps}
+  b.b=3 : w.w=-3 : l.l=100000 : sx.q=-5.5
   xq.q=b+100000
-  !CheckEq{Peek.l(&xq),$7FFFFFFF,"x_whole_sum"}
+  !CheckEq{Peek.l(&xq),$86A30000,"x_whole_sum"}
+  xq=l*2
+  !CheckEq{Peek.l(&xq),$0D400000,"x_whole_product"}
+  mx.q=w AND $fffc
+  !CheckEq{Peek.l(&mx),$FFFC0000,"mx_and"}
+  sx2.q=sx AND $fff0
+  !CheckEq{Peek.l(&sx2),$FFF00000,"sx2_and"}
+  xq=l OR 1
+  !CheckEq{Peek.l(&xq),$86A10000,"x_or"}
+!EndTestCase
+
+!TestCase{a_whole_constant_wraps}
+  fl.q=$8000
+  !CheckEq{Peek.l(&fl),$80000000,"c_8000"}
+  fl=32768
+  !CheckEq{Peek.l(&fl),$80000000,"c_32768"}
+  fl=$FFFF
+  !CheckEq{Peek.l(&fl),$FFFF0000,"c_ffff"}
+  fl=$10000
+  !CheckEq{Peek.l(&fl),0,"c_10000"}
+  fl=40000
+  !CheckEq{Peek.l(&fl),$9C400000,"c_40000"}
+  fl=-32769
+  !CheckEq{Peek.l(&fl),$7FFF0000,"c_below"}
+  fl=100000
+  !CheckEq{Peek.l(&fl),$86A00000,"c_100000"}
+  fl=$7FFF+1
+  !CheckEq{Peek.l(&fl),$80000000,"c_folded_sum"}
+  fl=$FF00 OR $FF
+  !CheckEq{Peek.l(&fl),$FFFF0000,"c_folded_or"}
+!EndTestCase
+
+!TestCase{every_quick_destination_wraps}
+  l.l=100000
+  Dim cvqa.q(2)
+  cvqa(1)=l
+  !CheckEq{Peek.l(&cvqa(1)),$86A00000,"array"}
+  DEFTYPE .cvq cvqv
+  cvqv\x=l
+  !CheckEq{Peek.l(&cvqv\x),$86A00000,"field"}
+  rq.q=cvqret{l}
+  !CheckEq{Peek.l(&rq),$86A00000,"result"}
+  rq=cvqpar{l}
+  !CheckEq{Peek.l(&rq),$86A00000,"parameter"}
+!EndTestCase
+
+!TestCase{saturation}
+  q=1.5 : l.l=100000 : q2.q=1 : f.f=100000
   yq.q=q*40000
   !CheckEq{Peek.l(&yq),$7FFFFFFF,"y_product"}
-  zq.q=l
-  !CheckEq{Peek.l(&zq),$7FFFFFFF,"z_long"}
+  yq=l*q2
+  !CheckEq{Peek.l(&yq),$7FFFFFFF,"y_long_times_quick"}
+  yq=f
+  !CheckEq{Peek.l(&yq),$7FFFFFFF,"y_float"}
 !EndTestCase
 
 !TestCase{a_float_rounded_down}
