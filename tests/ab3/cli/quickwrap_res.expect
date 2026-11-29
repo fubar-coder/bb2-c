@@ -1,0 +1,7 @@
+[compile]
+quickwrap_res.ab3:14: warning: Whole constant wraps in a Quick [quickwrap]
+quickwrap_res.ab3:15: warning: Whole constant wraps in a Quick [quickwrap]
+rc=5
+[run]
+-1673527296
+rc=0

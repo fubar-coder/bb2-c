@@ -206,6 +206,15 @@ foreach(pair wclash1|1 wclash2|2)
 		VERBATIM)
 	list(APPEND cli_made ${cli_gen}/${res}.res)
 endforeach()
+# a resident with the constants of the warning quickwrap's Q16 case
+# (change type-system-rework): 32768, 65536 and 40000
+add_custom_command(OUTPUT ${cli_gen}/quickwrap_res.res
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${cli_gen}
+	COMMAND ${BLITZRES} create -o ${cli_gen}/quickwrap_res.res --const wqr_hires=32768 --const wqr_big=65536 --const wqr_dec=40000
+	DEPENDS ${BLITZRES} host_tools
+	COMMENT "Resident quickwrap_res.res (#wqr_hires, #wqr_big, #wqr_dec)"
+	VERBATIM)
+list(APPEND cli_made ${cli_gen}/quickwrap_res.res)
 add_custom_target(ab3_cli_sources ALL DEPENDS ${cli_made})
 
 # ab3_cli_case(NAME SOURCE [TREE Blitz3|Blitz3-nolib|Blitz3-nobase|Blitz3-userlib|none]
@@ -394,6 +403,9 @@ ab3_cli_case(datafrac_werr datafrac.ab3 ARGS -werr datafrac)
 # the line before it its warning
 ab3_cli_case(typewarn_r typewarn.ab3 ARGS -r)
 ab3_cli_case(typewarn_off typewarn.ab3 ARGS -r -w none SAME typewarn_r)
+# the constants of a resident are bit patterns for quickwrap (type-system-rework, Q16):
+# 32768 and 40000 of the resident do not warn, 65536 and the source's own 40000 do
+ab3_cli_case(quickwrap_res quickwrap_res.ab3 ARGS -r)
 ab3_cli_case(typewarn_werr typewarn.ab3 ARGS -werr divfrac)
 ab3_cli_case(typewarn_err typewarn_err.ab3)
 # the directives of AB3 mode (change ab3-mode-g2, spec ab3-compat/directives)

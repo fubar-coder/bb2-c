@@ -1,0 +1,17 @@
+; XTRA
+; Embedded .xtra Header
+;
+; General Info
+; -------------------------------------------------------
+; Residents       = "TEST:src/quickwrap_res.res"
+; /XTRA
+; the constants of a resident are bit patterns for the warning quickwrap
+; (type-system-rework, Q16): #wqr_hires (32768) and #wqr_dec (40000) do
+; not warn, #wqr_big (65536) does, and so does the source's own 40000
+#wqr_own=40000
+fl.q=#wqr_hires
+fl=#wqr_dec
+fl=#wqr_big
+fl=#wqr_own
+NPrint Peek.l(&fl)
+End

@@ -3668,31 +3668,55 @@ void fixdebugconst(void)
     }
 }
 
+/* No asm counterpart (the warning quickwrap; Q16 of 2026-11-29): the label
+   is a constant of a resident (the labels from firstlabel to lastrescon) */
+static BOOL isrescon(const struct label *l)
+{
+    const struct label *r;
+
+    if (lastrescon == (struct label *)&firstlabel)
+        return FALSE;
+    for (r = firstlabel; r; r = r->next) {
+        if (r == l)
+            return TRUE;
+        if (r == lastrescon)
+            break;
+    }
+    return FALSE;
+}
+
 /* blitz2.s:9896 fetchconst - #name */
 static UWORD fetchconst(UWORD *type)
 {
     UWORD saved = *type, c, len;
     struct label *l = NULL;
     ULONG value;
+    BOOL pattern = FALSE;
 
     len = makename(&c);
     if (!len)                       /* Fixed (#30): Z not tested in the asm */
         syntaxerr();
-    if (!ext_constant(len, &value)) {
+    if (ext_constant(len, &value)) {
+        pattern = TRUE;             /* the AB3 extension's */
+    } else {
         l = findadd(len, NULL);
-        if (!l && debugconst(len, &value))
+        if (!l && debugconst(len, &value)) {
+            pattern = TRUE;         /* the debugger's */
             goto have;
+        }
         if (!l)
             cnferr();
         if ((ULONG)l->refs != 1)
             cnferr();
         value = l->pc;
+        pattern = isrescon(l) || constpattern(l);
     }
 have:
     *type = saved;
     /* the warning quickwrap: a #constant of $ and % constants is a pattern
-       (the decision of 2026-11-29, Q14; parse.h constpattern) */
-    litpattern = l && constpattern(l);
+       (Q14 of 2026-11-29; parse.h constpattern), one of a resident, of the
+       AB3 extension and of the debugger too (Q16) */
+    litpattern = pattern;
     return (UWORD)fetchnum2(value, type, FALSE);  /* to right type. */
 }
 
