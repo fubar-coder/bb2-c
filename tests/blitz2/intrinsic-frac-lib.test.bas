@@ -8,7 +8,8 @@
 ; target, a Long target, a Float argument, an operand (*2.5, 1+, a unary
 ; minus), a parenthesis, the argument of Poke.q, a condition, NPrint, an
 ; element as the argument of an operand.  The counts and values are those
-; of the build before the intrinsics.  Without and with runtime error
+; of the build before the intrinsics, except that a Long target also calls
+; compilerlib's f2l (the Float to Long conversion).  Without and with runtime error
 ; checking (the axis runtime-errors of intrinsic-frac-lib.test.toml).
 ; jsrs{a,b}: the JSR instructions ($4EB9, every library call) of the code
 ; from label a to label b
@@ -60,7 +61,7 @@ End Function
   c=Frac(q1)
 .b2
   !CheckEq{c,0,"long_target"}
-  !CheckEq{jsrs{?b1,?b2},rv{1,2},"long_target_calls"}
+  !CheckEq{jsrs{?b1,?b2},rv{2,3},"long_target_calls"}
 .c1
   q2=Frac(g)
 .c2
