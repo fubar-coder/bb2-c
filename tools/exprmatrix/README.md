@@ -424,7 +424,9 @@ refuses, whose original's compile (`== ok`) is the deviation of
 line (`"data.NAME.bas" = "== \"error N Illegal Operator for Type\""`);
 its case only makes the driver.
 
-The agreement and fixed sources of a destination, parameter, `If` or
+The agreement and fixed sources and the tests of the rework's cells with
+another value (`compiler-expr-1235-*`, task 6.2 of type-system-rework,
+row `tsr_matrix`) of a destination, parameter, `If` or
 `Print` context and the unchecked index sources are also AmiBlitz3 tests
 (`tests/ab3/model/exprmatrix/`, design decision 9 of the change; change
 `ab3-test-model`): tests of the BASIC test model of the directory's

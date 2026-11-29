@@ -2111,3 +2111,29 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   matrix tests) pass against a prev build of ea600b06c without a
   `PREV_INTENDED` entry (each compiles the current driver with both
   compilers). `prev-intended/6.1.txt` is empty.
+
+## Findings of task 6.2 (the AB3 matrix cases)
+
+- **What changed.** With 6.1 the AB3 tests of the agreement and fixed
+  sources lost the rework's cells (a named cell is in no other test), so
+  the rework's matrix cells had no AB3 test. `exprmatrix expect` now also
+  writes an AmiBlitz3 test of each source of the rework's cells with
+  another value (`compiler-expr-1235-CTX-SET[-u]-NN`; not the checked
+  index sources, not the sources that compile now, whose cells AmiBlitz3
+  refuses as the original does): `tests/ab3/model/exprmatrix/
+  compiler-expr-1235-*`, 24 tests, 2,179 cells (74 AB3 matrix tests,
+  24,714 cells in all; 273 cells left out as AmiBlitz3 refuses them, 28
+  `If` cells on a folded Float constant). Their checks have blitz2-ab3's
+  values (the model's rework values with the CD's libraries, whose
+  behaviour AB3 mode's AmiBlitz3 libraries share: modlib's sign rule, task
+  4.8; #146, #1189, #199, #234); AmiBlitz3's values (1.95's, or the
+  measured ones of `measured.tsv`) are the deviations of 2,021 of the
+  cells (1,889 checks, 132 lines of the two `Print` tests), with the new
+  row `tsr_matrix` of `docs/ab3/variant.md` (the REF_EXPECT of the old
+  form).
+- **Verified.** `ab3_*__cells` (blitz2-ab3, 74 tests): the 24 new ones
+  pass; 8 agreement tests fail only at the cells of the port bug `- -1.5`
+  (6.1). `ctest --preset oracle` (181 tests, AmiBlitz3 v3.14.0 against
+  `tests/ab3`): all pass, the 24 new ones with their deviations. The
+  `ab3_*_prev` comparisons of the 74 matrix tests pass against ea600b06c
+  (blitz2-ab3 unchanged): `prev-intended/6.2.txt` is empty.

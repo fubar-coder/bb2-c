@@ -426,6 +426,15 @@ TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
     CHECK(!d.has(r + ".test.toml", "[deviations.\"libs=cd\"]"));
     CHECK(!d.has(SRC + "left-out.txt", "db-and-cf-b-A\t"));
     CHECK(!d.has(v + ".test.toml", "fixed-orig"));
+    // the rework's cells with another value are AmiBlitz3 tests too (task
+    // 6.2): blitz2-ab3's values checked, AmiBlitz3's (the original's here)
+    // the deviations of the row tsr_matrix; none before the rework
+    const std::string a = AB3 + "compiler-expr-1235-db-a-01";
+
+    CHECK(d.has(a + ".test.bas", "!CheckEq{rb,0,\"db-div-q-l-A\"}"));
+    CHECK(d.has(a + ".test.toml", "[deviations.\"compiler=amiblitz3\"]\nvariant = \"tsr_matrix\"\n"));
+    CHECK(d.has(a + ".test.toml", "\"check.cells.db-div-q-l-A.actual\" = \"== -1\"\n"));
+    CHECK(g.file(a + ".test.bas") == "(no file)");
     CHECK(d.report.find("named cells in tests: with another value 2, compiling after the change 2, refused after "
                         "the change 1; left out 0") != std::string::npos);
     // a named cell is in no other test of the rework's port

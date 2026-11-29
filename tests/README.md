@@ -2154,7 +2154,9 @@ key as `left-out.txt`, `measured.tsv` and the classify tables; a
   test per issue set for the cells a fix refuses
   (`compiler-expr-N-refused`, the original's compile `== ok` its
   deviation);
-* the AmiBlitz3 tests of the agreement and fixed sources without
+* the AmiBlitz3 tests of the agreement and fixed sources and of the
+  rework's cells with another value (`compiler-expr-1235-*`, row
+  `tsr_matrix`), each without
   runtime error checking (`tests/ab3/model/exprmatrix/ID.test.bas`,
   ctest `ab3_ID__cells` and the oracle's `ab3_ID__cells_oracle`): the
   case `cells` of the corpus test without the cells AmiBlitz3 refuses

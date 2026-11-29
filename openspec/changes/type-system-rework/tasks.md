@@ -57,7 +57,7 @@ The classes of 3.1/3.2 are in `exprtyping_classify` (95c252795, 8bbd4225d) and t
 ## 6. The matrix
 
 - [x] 6.1 `expr-matrix-update` with the new rule set; the cells changed against the previous expectations classified by the rework's issue; `named-cells.tsv` and `left-out.txt` regenerated; the `compiler-expr-1216-*` tests replaced by the classes of the rework. Verify: `exprmatrix_committed`; the matrix tests on both sides; the count of changed cells against 1.3.
-- [ ] 6.2 The AB3 matrix cases (after ab3-test-model group 7, Q18) regenerated. Verify: the ab3 matrix tests on both sides; REF_EXPECT where AmiBlitz3 differs.
+- [x] 6.2 The AB3 matrix cases (after ab3-test-model group 7, Q18) regenerated. Verify: the ab3 matrix tests on both sides; REF_EXPECT where AmiBlitz3 differs.
 
 ## 7. Docs and site
 
