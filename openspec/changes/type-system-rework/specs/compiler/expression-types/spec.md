@@ -225,7 +225,7 @@ The conversion of a whole, 48.16 or Float value to a Quick SHALL round down to 1
 
 #### Scenario: A constant with a point that is a Float
 - **WHEN** a program contains `rb.b=w AND 30000.3` with `w.w=5` or `rb.b=Not 0.1`
-- **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original compiles them under a Byte or a Quick destination)
+- **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original refuses the first and compiles the second)
 
 ### Requirement: A shift keeps the type of its left operand
 A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16, `LSR` on the 16.16 bits. A whole left operand SHALL be shifted as a whole number: `LSR`, `ASR` in its own width, `LSL`, `ASL` as a Long. The count SHALL be whole (a Quick rounded down, a constant with a point refused) and SHALL NOT make the left operand fractional.

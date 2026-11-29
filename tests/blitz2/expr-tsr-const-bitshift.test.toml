@@ -2,6 +2,7 @@
 # operand-only type system); the original refuses the constant forms under
 # a Float destination and the counts with a point, so nothing runs in its
 # cells; it compiles the data sources under a Byte or a Quick destination
+# but and_point.bas
 extension = 1235
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 
@@ -29,7 +30,6 @@ compile = "== \"error 21 Illegal Operator for Type\""
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"
-"data.and_point.bas" = "== ok"
 "data.not_point.bas" = "== ok"
 "data.shifted_point.bas" = "== ok"
 "data.count_point.bas" = "== ok"

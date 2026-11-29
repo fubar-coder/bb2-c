@@ -1934,6 +1934,12 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   new test expr-tsr-const-bitshift. A subtree that rule P+ computed in
   Float because of a constant with a point of whole value
   (`r.l=3+-(40000=1.5)+w`) is now whole, exact where the Float was not.
+- **The original on Q-A's forms (measured, blitz2 1.95 with the CD's
+  libraries, expr-tsr-const-bitshift's data sources):** `rb.b=Not 0.1`,
+  `rb.b=0.1 LSL 2` and `rq.q=3 LSL 2.5` compile, `rb.b=w AND 30000.3` is
+  refused there too (the model's EM_RULES_ORIG reading above, a Byte
+  destination, does not hold for it); the constant forms of Q-B
+  (`rf.f=3 AND 3`, `l ASR (3/1.5)`) are refused.
 - **The matrix programs.** dq-a-base-01, dq-b-base-01, pq-a-base-01 and
   pq-b-base-01 hold Q-A's cells (`rq=3 LSL 2.5`, `pq{-3 LSL 3.5}`) and no
   longer compile: their `__cells` tests fail as a whole until task 6.1

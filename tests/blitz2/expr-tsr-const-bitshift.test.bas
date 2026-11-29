@@ -15,7 +15,7 @@
 ; constant forms under a Float destination and the counts with a point
 ; ("Illegal Operator for Type"): its compile result is the declared
 ; deviation of its cells; it compiles the data sources under a Byte or a
-; Quick destination.
+; Quick destination but and_point.bas (w AND 30000.3, also refused there).
 ; Correct: the values of the decisions.
 !TestCase{and_of_constants_under_float}
   rf.f=3 AND 3
