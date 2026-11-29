@@ -32,12 +32,13 @@ type than the standard rules (a whole division that keeps its fraction
 under a Quick or Float destination, `divfrac`, or beside a Quick,
 `divquick`; the top operation with a Quick under a Float destination
 computed in Float, `floattop`; a whole right shift with fraction bits
-under a Quick destination, `shiftfrac`; a left shift at the top under a
-Quick destination that wraps, `shiftwrap`), a Float constant beyond the
+under a Quick destination, `shiftfrac`; a left shift of a Quick at the
+top under a Quick destination that wraps, `shiftwrap`), a Float constant beyond the
 Long range converted to a Long (`longwrap`), a `Data.b` value with a
 fraction, which the Byte cuts (`datafrac`), and a whole constant that
 loses bits in the wrap to a Quick (`quickwrap`: `fl.q=$10000`,
-`fl=40000`; not a `$` or `%` pattern of 16 bits such as `fl=$FFFF`). A
+`fl=40000`, `y.q=1 LSL 16`; not a `$` or `%` pattern of 16 bits such as
+`fl=$FFFF`, nor a `#` constant of such patterns: `#HIRES=$8000`). A
 type warning names its
 line; on the console every place
 is printed, the editor shows none (until a non-blocking display exists).

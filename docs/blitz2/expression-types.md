@@ -301,8 +301,14 @@ $FFF19999. The original truncates a Float to a Quick towards zero (-1.5 is
 value beyond the range. A whole constant that loses bits in the wrap gives
 the warning `quickwrap`: a `$` or `%` pattern of more than 16 bits
 (`fl=$10000`) and any other one beyond -32768..32767 (`fl=40000`,
-`fl=32768`); a pattern that fits 16 bits (`fl=$8000`, `fl=$FFFF`) and a
-value known only at run time (`fl=l`, `mx=w AND $fffc`) do not warn.
+`fl=32768`, `y.q=1 LSL 16`); a pattern that fits 16 bits (`fl=$8000`,
+`fl=$FFFF`) and a value known only at run time (`fl=l`, `mx=w AND $fffc`,
+`y.q=w LSL 4`) do not warn. A `#` constant whose value comes only from `$`
+and `%` constants (and such `#` constants) is a pattern too: after
+`#HIRES=$8000`, `fl=#HIRES` does not warn, after `#BIG=$10000`, `fl=#BIG`
+does; any other `#` constant is decimal (`#D=40000`, and `#M=$7FFF+1`
+with its decimal 1: `fl=#M` warns). A constant of a resident is decimal
+(the resident does not keep how its value was written).
 
 Measured with `f.f=-1.5` or `q.q=-1.5` (V in the table), `l.l=3`, `sl{}`
 and `sw{}` printing a Long and a Word parameter; the original (blitz2 2.10
@@ -433,9 +439,13 @@ range and in 48.16 beyond it; a left shift (`LSL`, `ASL`) as a Long.
 
 Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole
 expression, of a whole or of a Quick left operand, is converted to the Quick
-wrapped (the low 32 bits of its 16.16 form), not saturated (warning
-`shiftwrap`). A left shift reached through `+` or `-` is a Long, and the sum
-converts as any other value: a whole sum wrapped, a 48.16 sum saturated.
+wrapped (the low 32 bits of its 16.16 form), not saturated. For a whole left
+operand this is the conversion of any whole value to a Quick (it wraps), so
+only a Quick left operand is an exception here (warning `shiftwrap`: `z.q=q
+LSL 2`); a whole constant that loses bits warns `quickwrap` (`y.q=1 LSL 16`),
+a whole variable none (`y.q=w LSL 4`). A left shift reached through `+` or
+`-` is a Long, and the sum converts as any other value: a whole sum wrapped,
+a 48.16 sum saturated.
 
 | Expression | Value |
 |---|---|
@@ -669,14 +679,14 @@ standard rules gives its warning, also where the value is the same
 | `divquick` | Whole division beside a Quick keeps its fraction | a whole `/` beside a Quick |
 | `floattop` | Quick operation computed in Float | the top operation under a Float destination |
 | `shiftfrac` | Whole shift computed with fraction bits | the shift exception |
-| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap |
+| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`; a whole one converts as any whole value) |
 | `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
-| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a `$`/`%` pattern of more than 16 bits (`fl=$10000`), any other one beyond -32768..32767 (`fl=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l`, nor a left shift that warns `shiftwrap` |
+| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a `$`/`%` pattern of more than 16 bits (`fl=$10000`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose value comes only from `$` and `%` constants is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`, `#M=$7FFF+1`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
-[NAME]` (`prog.ab3:3: warning: Left shift wraps instead of saturating
-[shiftwrap]`), the executable is written, and the return code is 5 where
+[NAME]` (`prog.ab3:3: warning: Whole constant wraps in a Quick
+[quickwrap]`), the executable is written, and the return code is 5 where
 only warnings were given. In the editor these warnings are not shown (no
 requester) until a non-blocking display of the compiler's warnings is
 specified (`TODO.md`). A warning that is an error (setting ERRORS, `-werr`)

@@ -60,10 +60,11 @@ changes a type gives a compiler warning ("type-system-rework conflict item
   Quick), one inside a sum converts as the sum (a whole one wrapped, a
   48.16 one saturated).
 - New compiler warnings, one name per exception: `divfrac`, `divquick`,
-  `floattop`, `shiftfrac`, `shiftwrap`, and `longwrap` (a Float beyond the
+  `floattop`, `shiftfrac`, `shiftwrap` (of a Quick left operand), and
+  `longwrap` (a Float beyond the
   Long range known at compile time), `datafrac` (a Data.b value loses a
   fraction), `quickwrap` (a whole constant that loses bits in the wrap to
-  a Quick); in the editor none (no requesters until a non-blocking display
+  a Quick, also a `#` constant of `$`/`%` patterns as a pattern); in the editor none (no requesters until a non-blocking display
   is specified), on the console every place.
 - Without a destination (Print, untyped parameters) a 48.16 result is a
   Quick when it fits, else a Long when whole, else a Float; comparisons,

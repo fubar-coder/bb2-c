@@ -992,6 +992,14 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   read-only type) and libraries written for them. Not for BB2 or AB3
   mode (existing sources and AmiBlitz3's binary libraries rely on
   mutable strings): only as a language variant of its own.
+- [ ] **`#` constants like C's `#define`** (user wish of 2026-11-29, with
+  the decisions Q14 and Q15 of the change `type-system-rework`): a `#`
+  constant should in future work more like C's `#define` and keep the
+  original tokens of its definition, not only its value; the warning
+  `quickwrap` now keeps only whether the value comes from `$` and `%`
+  constants (Q14), and a constant of a resident keeps not even that. To be
+  planned as a change of its own (what a use of the constant is then
+  typed and folded as, residents, both modes).
 - [ ] **Three flaky bug-orig tests** (seen 2026-11-07 and 2026-11-09, not
   worth more effort before the fixes of their areas):
   `rishapeslib-savecmap-zero-colours` sometimes comes out DIFFERS in the
