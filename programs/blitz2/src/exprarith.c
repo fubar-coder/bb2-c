@@ -352,6 +352,11 @@ int32_t exprarith_q48_floor(int64_t v, unsigned t, unsigned *flags)
     return keep(floor16(v), t, flags);
 }
 
+int32_t exprarith_q48_trunc(int64_t v, unsigned t, unsigned *flags)
+{
+    return keep(v / 65536, t, flags);
+}
+
 int32_t exprarith_q16_floor(int32_t v, unsigned t, unsigned *flags)
 {
     return keep(floor16(v), t, flags);
