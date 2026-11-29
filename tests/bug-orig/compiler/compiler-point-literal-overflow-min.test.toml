@@ -1,0 +1,11 @@
+# compiler-point-literal-overflow-min.test.bas: an open original bug (#1239), the port too: the correct
+# result is a compile that runs; blitz2 refuses the literal with
+# "Numeric Over Flow" and nothing runs
+[asserts]
+compile = "== ok"
+
+[deviations."compiler=orig195"]
+compile = "contains \"Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
