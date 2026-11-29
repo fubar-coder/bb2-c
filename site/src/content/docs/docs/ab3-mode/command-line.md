@@ -130,10 +130,23 @@ again to see the error.
 
 Besides errors, the compiler knows warnings: something in the source
 that is probably a mistake, but does not stop the compile and does not
-change the executable. Each warning has a name. There is one so far,
-`resclash`: two residents define the same constant with different
-values, and the value of the first resident is used
-([The editor and the compiler](/docs/how-blitz2-works/editor-and-compiler/#warnings)).
+change the executable. Each warning has a name:
+
+| Name | What it says |
+|---|---|
+| `resclash` | Two residents define the same constant with different values; the value of the first resident is used ([The editor and the compiler](/docs/how-blitz2-works/editor-and-compiler/#warnings)). |
+| `divfrac` | A division of whole numbers keeps its fraction under a Quick or Float destination. |
+| `divquick` | A division of whole numbers beside a Quick keeps its fraction. |
+| `floattop` | Under a Float destination, the last operation with a Quick is computed in Float. |
+| `shiftfrac` | Under a Quick destination, a shift of a whole number is computed with fraction bits. |
+| `shiftwrap` | Under a Quick destination, a left shift wraps around instead of giving the largest Quick. |
+| `longwrap` | A Float known while compiling is beyond the range of a Long and wraps around in one. |
+| `datafrac` | A number with a fraction in `Data.b` loses its fraction. |
+
+All but `resclash` concern the type of an expression and are explained
+in [The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings).
+The editor does not show these type warnings; blitz2-ab3 prints every
+place, in AB3 and in BB2 mode.
 
 A warning is printed with the name of the source, the word `warning`
 and, at the end, the name of the warning. For a clash of residents, the
@@ -153,6 +166,14 @@ Compiled, it gives the warning, and the program prints 1:
 ```
 1> blitz2:blitz2-ab3 -s wclash.ab3 -e RAM:wclash
 wclash.ab3: warning: Clash in Residents: #c (TEST:src/wclash1.res, TEST:src/wclash2.res) [resclash]
+```
+
+A type warning names the line of its place as well. With
+`x.q=1 LSL 16` in line 3 of `prog.ab3`:
+
+```
+1> blitz2:blitz2-ab3 -s prog.ab3 -e RAM:prog
+prog.ab3:3: warning: Left shift wraps instead of saturating [shiftwrap]
 ```
 
 The executable is written, and the return code is 5, the AmigaDOS code

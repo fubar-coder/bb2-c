@@ -242,9 +242,9 @@ Issues: [A comparison with a Quick operand is done in Long when the context or t
 
 ### A Quick in a Long computation {#quick-long-arithmetic}
 
-When a computation is done in Long, because the destination or a
+When the original computed in Long, because the destination or a
 parameter is a Long or a Long operand stands to the left, a Quick that
-comes in keeps the computation a Long one. The original cut the Quick to
+came in kept the computation a Long one. It cut the Quick to
 a whole number at once (rounded down, so 1.5 became 1 and -1.5 became
 -2) and only then did the operation, so the fraction was lost before the
 arithmetic: `r.l=q*2` gave 2 for `q=1.5`, and a division by a Quick
@@ -274,9 +274,9 @@ The original prints
 
 **With the port**
 
-The operation is computed with the fraction, and its result is a whole
-number: rounded down for `+`, `-`, `*` and a minus sign, towards zero
-for `/`. The program prints
+An operation with a Quick is computed with the fraction, in a format with
+a 48-bit whole part that also holds 150000, and only the finished value
+is converted to the Long destination, rounded down. The program prints
 
 ```
 3
@@ -287,8 +287,11 @@ for `/`. The program prints
 ```
 
 A Quick without a fraction gives the same results as in the original.
-Shifts and the logic operators (`AND`, `OR`, `EOR`, `Not`) still take the
-Quick rounded down. A program that relies on the old result writes
+A quotient is rounded down too, also a negative one: with `k.l=-10`,
+`r.l=k/q` is -7, the value of -6.67 rounded down. The logic operators
+(`AND`, `OR`, `EOR`, `Not`) take the Quick rounded down, as in the
+original; a shift keeps its fraction, so `r.l=q LSL 2` is 6 (the
+original: 4). A program that relies on the old result writes
 `Int(q)`: `r.l=Int(q)*2` gives 2. A whole chain, such as `r.l=l+q+p`, is
 computed with every fraction and rounded once, when it is stored; the
 examples are in
@@ -377,7 +380,7 @@ The original prints
 
 A Quick operand of these operators is first made a whole number by
 dropping its fraction, which rounds it down (1.5 becomes 1, -1.5 becomes
--2), and the result is a Quick again. The program prints
+-2), and the result is a whole number. The program prints
 
 ```
 0
@@ -388,8 +391,8 @@ dropping its fraction, which rounds it down (1.5 becomes 1, -1.5 becomes
 `h=-1`, `h=True` and `h=(a=b)` toggle to 0 and back to -1, as with a
 Word flag. Whole numbers give the same results with `AND`, `OR` and
 `EOR` as in the original, so masks such as `x AND 6` are unchanged. The
-shifts (`LSL`, `LSR`, `ASL`, `ASR`) still work on the whole 32 bits and
-keep the fraction: `x LSR 1` with `x=5` is 2.5. AB3 mode has the same
+shifts (`LSL`, `LSR`, `ASL`, `ASR`) keep the fraction of a Quick:
+`x LSR 1` with `x=5` is 2.5. AB3 mode has the same
 fix; AmiBlitz3 itself keeps the original's results.
 
 **What to check in your sources**
@@ -513,9 +516,12 @@ number before the operation, where under a Word it stays a Float: with
 destination gives 3 and 3. One source on the Blitz Basic 2 CD has
 `cprotect.b=swordhit*.8`, which computed `swordhit*0`.
 
-The port keeps the fraction, computes the operation in Float and converts
-the result to the Byte at the end, rounded towards zero: both give 3, as
-under a Word. A whole-valued constant written with a point, such as
+The port keeps the fraction under every destination. A constant with a
+point that is exact as a Quick, such as 1.5, is a Quick, so the operation
+is computed as a Quick and the result is rounded down into the Byte at
+the end; one that is not exact, such as .8 beside a whole number, is a
+Float, and the result is cut towards zero. Both lines give 3, as under a
+Word. A whole-valued constant written with a point, such as
 `rb.b=2.0`, and a value of `Data.b` (`Data.b 1.5` is 1) give the
 original's results. `AND`, `OR`, `EOR` and `NOT` take the whole part of
 such a constant, rounded down: `rb.b=1.5 AND vb` is `1 AND vb`, as in the
@@ -609,7 +615,7 @@ an expression.
 An expression that stays within the eight registers compiles as before:
 a chain of one precedence (`a+b+c`), the tighter operator first
 (`b*c+a`), or brackets around the right part (`a+(b*c)`). A calculation
-of a Quick with a Long takes two registers in the port, so a few such
+with a Quick takes two registers in the port, so a few such
 expressions that the original compiled reach the limit; they are on
 [Expression type system](/docs/compared-with-original/expressions/type-system/#edge-cases).
 
@@ -630,10 +636,10 @@ converted the operator's left operand down to Word before the
 operation: a Long lost its high word, a Quick or Float its fraction.
 `If $10000 AND (a=b)` was false although `a=b` was true; with
 `lb.l=100000`, `lb+(a=b)` gave -31073, with `q.q=1.5`, `q+(a=b)` gave 0,
-and with `fh.f=0.5`, `fh+(a=b)` gave -1. The port converts the
-comparison's result to the left operand's type and computes the
-operation in that type: the condition is true, and the results are
-99999, 0.5 and -0.5. A Byte or Word left operand gives the same result
+and with `fh.f=0.5`, `fh+(a=b)` gave -1. The port takes the
+comparison's result as the Word it is and computes the operation by the
+types of both operands, so the left operand keeps its value: the
+condition is true, and the results are 99999, 0.5 and -0.5. A Byte or Word left operand gives the same result
 as in the original. `AND`, `OR` and `EOR` take only the whole part of a
 Quick ([`NOT`, `AND`, `OR` and `EOR` on a Quick](#quick-bit-operators)),
 so `If q OR (a<>b)` is false for `q=0.5`, as in the original.

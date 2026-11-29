@@ -131,17 +131,28 @@ page [From source to executable](/docs/how-blitz2-works/compiling/).
 
 Besides errors, the compiler of the BB2 C port knows warnings: something
 in a source that is probably a mistake, but does not stop the compile
-and does not change the program. There is one so far, named `resclash`:
-two residents define the same constant with different values. The
-compiler then shows "Warning: Clash in Residents: #NAME" for each such
-constant, at most for eight names followed by one "Clash in Residents:
-N more", and uses the value of the first resident
-([Residents and the .xtra file](/docs/how-blitz2-works/residents/)).
+and does not change the program. Each warning has a name.
 
-A warning is shown in the same requester as an error, with "Warning:" in
-front of the text. After you click OK, the compiler goes on. Since the
+The warning `resclash` says that two residents define the same constant
+with different values. The compiler then shows "Warning: Clash in
+Residents: #NAME" for each such constant, at most for eight names
+followed by one "Clash in Residents: N more", and uses the value of the
+first resident
+([Residents and the .xtra file](/docs/how-blitz2-works/residents/)).
+It is shown in the same requester as an error, with "Warning:" in front
+of the text. After you click OK, the compiler goes on. Since the
 residents are loaded with the options, this warning appears when you
 load the source or close the options requester, not during the compile.
+
+The other warnings concern the type of an expression: `divfrac`,
+`divquick`, `floattop`, `shiftfrac` and `shiftwrap` mark a place where
+the destination changes the calculation, `longwrap` a Float that wraps
+around in a Long, and `datafrac` a `Data.b` value that loses its
+fraction
+([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
+The editor does not show them; the compiler prints them only when you
+compile from the Shell, with blitz2-ab3
+([Warnings](/docs/ab3-mode/command-line/#warnings)).
 
 The setting **WARNINGS** chooses what happens with warnings. It is in the
 requester Runtime Error Options, which opens when you switch on
@@ -152,7 +163,7 @@ button steps through three states:
 |---|---|
 | OFF | No warnings are shown. |
 | ON | Warnings are shown, and the compile goes on. This is the default. |
-| ERRORS | Every warning is an error and is shown as one. A clash of residents then drops the residents, as a clash of NewTypes or macros does, so a source that needs them does not compile. |
+| ERRORS | Every warning is an error and is shown as one. A clash of residents then drops the residents, as a clash of NewTypes or macros does, so a source that needs them does not compile. A type warning stops the compile at its line, in the editor too. |
 
 Like the other options, the setting is stored in the source's `.xtra`
 file, in a word that Blitz Basic 2 writes but never uses. The original

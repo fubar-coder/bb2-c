@@ -38,9 +38,14 @@ Compiled with runtime error checking, the original printed `before` and
 
 **With the port.** With runtime error checking, a Long or Quick division
 by 0 stops with "GURU! - Division by Zero", as a Word division does; the
-program above stops at line 3. Without runtime error checking, the result
-is the largest number with the sign of the dividend, here 2147483647, so
--5/0 is -2147483647, and the program goes on.
+program above stops at line 3. Without runtime error checking, the
+compiled program tests the divisor before it calls the library and
+raises the processor's division trap, so the system stops the program
+with the requester "Software Failure"
+([Division and `Mod` by 0](/docs/compared-with-original/expressions/type-system/#edge-cases)).
+The library's routine itself, which other libraries call too, gives
+the largest number with the sign of the dividend, so -5/0 is
+-2147483647 there.
 
 **What to change.** Test the divisor before the division where it can
 be 0.
