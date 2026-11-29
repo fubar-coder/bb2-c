@@ -533,10 +533,9 @@ uint32_t mag32(int32_t a)
     return a < 0 ? 0u - (uint32_t)a : (uint32_t)a;
 }
 
-// P5F_NDIV: two DIVU of |A| by d, the sign, under a wanted Long the cut
-// towards zero (cut 1), under a wanted Word or Byte a negative quotient
-// with a remainder one lower (cut 2, #1221)
-int32_t fast_ndiv(int32_t a, int32_t d, int cut)
+// P5F_NDIV: two DIVU of |A| by d, the sign, a negative quotient with a
+// remainder one lower (the cut down, #1221)
+int32_t fast_ndiv(int32_t a, int32_t d)
 {
     uint32_t s = mag32(a), dm = mag32(d), t;
     uint32_t hi = s >> 16, lo = s & 0xffff, q1, q2;
@@ -547,22 +546,16 @@ int32_t fast_ndiv(int32_t a, int32_t d, int cut)
     q2 = (t / dm) & 0xffff;
     s = (q1 << 16) | q2;
     if ((a < 0) != (d < 0)) {
-        if (cut == 2 && (t % dm))
+        if (t % dm)
             s++;                                // swap Dt, tst.w Dt, addq.l #1
         s = 0u - s;
     }
-    int32_t r = (int32_t)s;
-    if (cut == 1 && r < 0 && (r & 0xffff)) {
-        r = (int32_t)((uint32_t)r + 0x10000);
-    }
-    if (cut == 1)
-        r = (int32_t)((uint32_t)r & 0xffff0000u);
-    return r;
+    return (int32_t)s;
 }
 
-// P5F_NMULF: (al * |X|) >> 16 + ah * |X|, the sign; down (under a wanted
-// whole number, #1221): a negative product with cut bits one lower
-int32_t fast_nmulf(int32_t a, int32_t x, bool down = false)
+// P5F_NMULF: (al * |X|) >> 16 + ah * |X|, the sign; a negative product with
+// cut bits one lower (the cut down, #1221)
+int32_t fast_nmulf(int32_t a, int32_t x)
 {
     uint32_t s = mag32(a), xm = mag32(x) & 0xffff;
     uint32_t t = ((s & 0xffff) * xm) >> 16, cutbits = ((s & 0xffff) * xm) & 0xffff;
@@ -570,7 +563,7 @@ int32_t fast_nmulf(int32_t a, int32_t x, bool down = false)
 
     if ((int32_t)((uint32_t)a ^ (uint32_t)x) < 0) {
         r = 0u - r;
-        if (down && cutbits)
+        if (cutbits)
             r--;                                // tst.w Dx, subq.l #1
     }
     return (int32_t)r;
@@ -608,14 +601,6 @@ int64_t q48d(unsigned op, int64_t a, int64_t b)
     return exprarith_q48_down(op, a, b, &f);
 }
 
-// the 48.16 code's cut towards zero of a quotient (part 3)
-int64_t q48cut(int64_t v)
-{
-    if (v < 0 && (v & 0xffff))
-        v += 0x10000;
-    return v & ~(int64_t)0xffff;
-}
-
 uint32_t rnd32(uint64_t &s)
 {
     s = s * 6364136223846793005ULL + 1442695040888963407ULL;
@@ -644,22 +629,19 @@ TEST_CASE("exprarith: the fast paths of p5fast equal q48div and q48mul", "[expra
     uint64_t seed = 0x4f3ull;
     const int32_t divs[] = { 2, 3, 10, -2, -3, 7, 100, 255, 256, 4096, 32767, 32768, 65535, -65535 };
 
-    for (int32_t d : divs)
-        for (int cut = 0; cut < 3; cut++) {
-            int32_t bad = 0;
-            bool ok = each_quick(seed, [&](int32_t a) {
-                int64_t v = (cut == 2 ? q48d : q48)(ETO_DIV, exprarith_q16_q48(a), exprarith_whole_q48(d));
-                if (cut == 1)
-                    v = q48cut(v);
-                if (v != (int64_t)fast_ndiv(a, d, cut)) {
-                    bad = a;
-                    return false;
-                }
-                return true;
-            });
-            INFO("d ", d, " cut ", cut, " a ", bad);
-            CHECK(ok);
-        }
+    for (int32_t d : divs) {
+        int32_t bad = 0;
+        bool ok = each_quick(seed, [&](int32_t a) {
+            int64_t v = q48d(ETO_DIV, exprarith_q16_q48(a), exprarith_whole_q48(d));
+            if (v != (int64_t)fast_ndiv(a, d)) {
+                bad = a;
+                return false;
+            }
+            return true;
+        });
+        INFO("d ", d, " a ", bad);
+        CHECK(ok);
+    }
     // a constant below 1: its 16.16 value |X| < 65536 (0.5, -0.5, the
     // smallest, the largest, random)
     int32_t xs[24] = { 32768, -32768, 1, -1, 65535, -65535, 16384, 6554, -6553, 0 };
@@ -670,8 +652,7 @@ TEST_CASE("exprarith: the fast paths of p5fast equal q48div and q48mul", "[expra
     for (int32_t x : xs) {
         int32_t bad = 0;
         bool ok = each_quick(seed, [&](int32_t a) {
-            if (q48(ETO_MUL, exprarith_q16_q48(a), exprarith_q16_q48(x)) != (int64_t)fast_nmulf(a, x)
-                || q48d(ETO_MUL, exprarith_q16_q48(a), exprarith_q16_q48(x)) != (int64_t)fast_nmulf(a, x, true)) {
+            if (q48d(ETO_MUL, exprarith_q16_q48(a), exprarith_q16_q48(x)) != (int64_t)fast_nmulf(a, x)) {
                 bad = a;
                 return false;
             }
@@ -681,10 +662,10 @@ TEST_CASE("exprarith: the fast paths of p5fast equal q48div and q48mul", "[expra
         CHECK(ok);
     }
     // a planted error is seen: the sign of a negative divisor dropped
-    CHECK(q48(ETO_DIV, exprarith_q16_q48(-0x30000), exprarith_whole_q48(-2)) != (int64_t)fast_ndiv(-0x30000, 2, 0));
+    CHECK(q48d(ETO_DIV, exprarith_q16_q48(-0x30000), exprarith_whole_q48(-2)) != (int64_t)fast_ndiv(-0x30000, 2));
     // and the cut down left out
-    CHECK(q48d(ETO_DIV, exprarith_q16_q48(-0x30001), exprarith_whole_q48(2)) != (int64_t)fast_ndiv(-0x30001, 2, 0));
-    CHECK(q48d(ETO_MUL, exprarith_q16_q48(-3), exprarith_q16_q48(0x8000)) != (int64_t)fast_nmulf(-3, 0x8000));
+    CHECK(q48(ETO_DIV, exprarith_q16_q48(-0x30001), exprarith_whole_q48(2)) != (int64_t)fast_ndiv(-0x30001, 2));
+    CHECK(q48(ETO_MUL, exprarith_q16_q48(-3), exprarith_q16_q48(0x8000)) != (int64_t)fast_nmulf(-3, 0x8000));
 }
 
 TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]")
