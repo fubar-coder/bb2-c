@@ -29,6 +29,17 @@ page-compared-with-original-expressions-type-system-12 run src/content/docs/docs
 page-compared-with-original-expressions-type-system-13 run src/content/docs/docs/compared-with-original/expressions/type-system.md#13
 page-compared-with-original-expressions-type-system-14 run src/content/docs/docs/compared-with-original/expressions/type-system.md#14
 page-compared-with-original-expressions-type-system-15 run src/content/docs/docs/compared-with-original/expressions/type-system.md#15
+page-compared-with-original-expressions-type-system-16 run src/content/docs/docs/compared-with-original/expressions/type-system.md#16
+page-compared-with-original-expressions-type-system-17 run src/content/docs/docs/compared-with-original/expressions/type-system.md#17
+page-compared-with-original-expressions-type-system-18 run src/content/docs/docs/compared-with-original/expressions/type-system.md#18
+page-compared-with-original-expressions-type-system-19 run src/content/docs/docs/compared-with-original/expressions/type-system.md#19
+page-compared-with-original-expressions-type-system-20 run src/content/docs/docs/compared-with-original/expressions/type-system.md#20
+page-compared-with-original-expressions-type-system-21 run src/content/docs/docs/compared-with-original/expressions/type-system.md#21
+page-compared-with-original-expressions-type-system-22 run src/content/docs/docs/compared-with-original/expressions/type-system.md#22
+page-language-expressions-1 run src/content/docs/docs/language/expressions.md#1
+page-language-types-1 run src/content/docs/docs/language/types.md#1
+page-how-blitz2-works-compiling-1 run src/content/docs/docs/how-blitz2-works/compiling.md#1
+page-how-blitz2-works-compiling-2 run src/content/docs/docs/how-blitz2-works/compiling.md#2
 page-compared-with-original-libraries-1 run src/content/docs/docs/compared-with-original/libraries/index.md#1 rwe=rimisclib
 cmd-acidlibs-displaylib-1 compile data/cmddesc/acidlibs/displaylib.yaml#1 needs hardware or a device the test machine does not have (a display)
 cmd-acidlibs-gtlib-1 run data/cmddesc/acidlibs/gtlib.yaml#1
