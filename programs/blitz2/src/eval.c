@@ -712,10 +712,23 @@ void floattolong(void)
     floattolong2();
 }
 
-/* blitz2.s:8669 floattolong2 - SPFix */
+/* compilerlib's conversions of type-system-rework (task 4.3) */
+#define q48sat 0xd612
+#define f2l 0xd613
+#define f2q 0xd614
+
+/* blitz2.s:8669 floattolong2 - SPFix.  The f2l step of type-system-rework
+   (spec delta compiler/expression-types, "The conversion to a whole
+   destination rounds down and wraps"; I8 A+C): the Float is cut towards
+   zero by compilerlib's f2l, which wraps a value beyond the Long range to
+   its low 32 bits where the original's SPFix saturates ($7FFFFFFF above,
+   $80000000 below: r.l=f with f=1e10 gave 2147483647, now 1410065408).
+   In the Long range f2l gives SPFix's value (libtest_q48).  A Byte and a
+   Word keep the low bits of the Long (floattobyte, floattoword); the
+   overflow checks of runtime error checking stay before it. */
 static void floattolong2(void)
 {
-    fdo2(-30);
+    qtof2(f2l);
 }
 
 /* blitz2.s:8673 floattoquick - do my own routine here */
@@ -724,10 +737,6 @@ void floattoquick(void)
     overchk(ftowover);
     qtof2(fltoqu);
 }
-
-/* compilerlib's conversions of type-system-rework (task 4.3) */
-#define q48sat 0xd612
-#define f2q 0xd614
 
 /* No asm counterpart (type-system-rework task 4.2; spec delta
    compiler/expression-types, "The conversion to a Quick rounds down and
@@ -1814,15 +1823,15 @@ static void convprep(UWORD from, UWORD to)
     case T_FLOAT:
         if (to == T_BYTE) {
             overuse(ftobover);
-            tokuse(getffpbase);
+            tokuse(f2l);
             overuse(ltobover);
         } else if (to == T_WORD) {
             overuse(ftowover);
-            tokuse(getffpbase);
+            tokuse(f2l);
             overuse(ltowover);
         } else if (to == T_LONG) {
             overuse(ftolover);
-            tokuse(getffpbase);
+            tokuse(f2l);
         } else if (to == T_QUICK) {
             overuse(ftowover);
             tokuse(fltoqu);
