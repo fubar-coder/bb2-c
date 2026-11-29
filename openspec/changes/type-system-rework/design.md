@@ -1487,3 +1487,88 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   (qmul, ldiv, xlmulq ...) except `xqmodc` (`x=q Mod 1.5`, 592.6 against
   572; 1.5 was a Quick there before too, not measured on the base);
   budgets.txt unchanged.
+
+## Findings of task 3.4 (folding = variable form)
+
+- **Where the rule sits.** A classed constant subtree (exprtyping_classify
+  has set `cls`; `exprtyping_foldcls`) is folded by its classes (`cls_val`
+  in exprtyping.c, the rule table of the model's `tsr_eval`): a whole
+  number in its width (wrapped; `/` towards zero, `Mod` floor), 48.16 as
+  int64 with a product or quotient cut down (`exprarith_q48_down`, Q1), a
+  Float exactly from its operands' values (a literal its FFP value; rounded
+  to FFP where the code takes it, as the fold before), a comparison on the
+  full values, the bit operators on the whole parts, the shifts as the
+  68000 (#1233: the count modulo 64, `LSR` in the operand's own width,
+  `LSL`/`ASL` as a Long, a Quick's `LSR` on its 16.16 bits, the shift
+  exception E with 16 fraction bits). `const_value` (the typing pass),
+  `exprtyping_constvalue` and eval.c's `p5qval` give that value, so the
+  operand typing beside a constant (range bounds, `has_long`, the
+  whole-width rule) sees the variable form's value too. A refused
+  classification leaves no class behind (`cls_clear`); without classes
+  (the host test of rule P+) the fold stays P+'s exact one.
+- **The build's code compared by its value (#1236).** `p5consteq` and
+  `p5constapply` keep the build's code of a constant subtree only where it
+  gives the class value: `p5buildval` folds the subtree on the build's
+  decisions (`p5todaybin`, exprfold; a Long `Mod`, which the build does not
+  fold, by domodlong's value; lmullib's product only inside the Long
+  range), `p5constsame` compares the bits in the type taken. A subtree of
+  Float class keeps the build's FFP fold (its code is run, so its value is
+  the variable form's). A lone literal is the constants' reading (task
+  3.3), compared as before.
+- **The root.** A constant subtree at the root is taken in rule P+'s type
+  where that type holds the value (a whole value of a whole, Quick or
+  Float type that fits; a 48.16 value as a Quick; a Float as a Float), else
+  in the destination's type, converted at compile time as its class
+  converts (`p5encode`: a Float cut towards zero, else rounded down, the
+  low bits kept; to a Quick rounded down and saturated, the left-shift wrap
+  J wrapped), without a destination in its class's type (a 48.16 value a
+  Quick, a Long or a Float as the no-destination rule says).
+- **Constants with a point.** Before task 3.3 the fold of a constant with
+  a point by its class disagreed with the variable form beside it (P+'s
+  reading, a Float under a whole destination: expr-constmod-right
+  `rl=0.5-6 Mod 4` -2 against -1), so the first commits left such subtrees
+  to rule P+'s fold; with 3.3 on main (0a8fe5db6) the commit of #1225
+  removes that exclusion, which also closes #1230 (both sides of
+  `(0.1=0.1)` a Float). The host test gives its literals their FFP value
+  and `inexact`, as p5elemdone does.
+- **#1236 already gave the expected values.** At ddb0260f2 the issue's
+  cases print and compare as the variable form (tasks 4.2 and 4.4 route
+  every operation of Quick class through the pass's 48.16 code); the
+  comparison by value (the commit of #1229) closes the mechanism, the
+  commit of #1236 is its test. Likewise #1230's test needs no code of its
+  own after the commit of #1225.
+- **Tests.** Host: test_exprtyping folds the constant form of every
+  matrix cell (each operand a constant of its set's value) and every
+  operator on pairs of 28 constants (whole of each width, fractions exact
+  in 16.16 and not, beyond the Quick range) in eleven contexts, and compares
+  the folded value, taken by the model as a variable of the root's class,
+  with the model's value of the variable form (EM_RULES_TSR); a Float root
+  is left out (the FFP fold of the build, above). Emulator:
+  expr-fold-division (`fixed = 1225`), expr-fold-mod-division (1229),
+  expr-fold-compare-point (1230), expr-fold-shift (1233),
+  expr-fold-shift-quick (1236), the AB3 test tests/ab3/model/
+  expr-tsr-ab3-fold with AmiBlitz3's values as deviations (rows
+  `tsr_destination`, `tsr_shift_width`), the case
+  `print_mod_beside_a_quick` of expr-tsr-fold (no destination: the 48.16
+  sum printed, a shape that expr-constmod-sign no longer has since it
+  stores the sum in a Long, fef11827f). The expr-tsr cases of 3.4 pass:
+  fold `mod_over_a_division_1229`, quick48 `cut_under_long`, shift-top
+  `below_another_operator`, const-whole (3), div-whole, div-exception,
+  const-point `beside_a_quick` (#1230) and the AB3 `ab3_scenarios`. Still
+  failing: conv-whole `beyond_the_range` (`rl.l=f` with `f.f=1e10`, a
+  conversion of a Float variable, not a fold).
+- **Changed results** (against 219827010): the executables with a
+  constant subtree whose class value differs from the build's fold or
+  whose fold moves to the pass's code: of the CD's 724 sources six in each
+  mode (the LINE_TORUS1-6 demos, `(2*Pi)*(#sc1/#num)`: 4/200 the 48.16
+  quotient under a Quick, as `(2*Pi)*(a/b)`), the corpus t01_int and
+  t10_sort (output unchanged; ted_ab 06-compile, 29-cmp-t10_sort), the
+  matrix's constant cells (corpus_exprmatrix, the AB3 matrix and the
+  bug-orig cells of #1188, regenerated by tasks 6.1/6.2), the expr-tsr
+  tests of the issues, expr-constmod-exact, expr-tsr-ab3 and the new tests.
+  The list: prev-intended/3.4.txt. No library file changes.
+- **What of P+ remains.** The typing of a constant subtree (`const_type`,
+  `const_flow`) still gives it rule P+'s type, now from the class value;
+  `has_long` forces Mod's 48.16 and the P+ forms of `frac_side`,
+  `frac_operand` and `typed()`'s wanted type remain for Mod, the bit
+  operators' operands and the comparisons' routing: tasks 3.1/3.2 stay open.
