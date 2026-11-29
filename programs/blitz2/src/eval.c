@@ -3608,6 +3608,7 @@ ULONG fetchhex(UWORD *type, BOOL data)
         value |= digit;             /* or d0,d3 (word) */
         c = getchar3();
     } while (chkhex(&c));
+    litpattern = TRUE;              /* the warning quickwrap */
     return fetchnum2(value, type, data);
 }
 
@@ -3627,6 +3628,7 @@ ULONG fetchbin(UWORD *type, BOOL data)
         value |= (UWORD)(c - 48);
         c = getchar3();
     } while (chkbin(c));
+    litpattern = TRUE;              /* the warning quickwrap */
     return fetchnum2(value, type, data);
 }
 
@@ -5425,6 +5427,7 @@ struct p5node {
     UBYTE depth;                    /* the depth of its subtree */
     ULONG whole, ffp;               /* CONST: its whole number, its FFP value */
     ULONG enc, enc2;                /* a folded constant the pass writes: its value (a 48.16 one: the low and the high 32 bits) */
+    UBYTE pattern;                  /* CONST: written with $ or % (the warning quickwrap) */
 };
 #define P5(n) ((struct p5node *)(n))
 
@@ -5450,7 +5453,7 @@ static UWORD p5nm, p5over;
 static struct exprnode *p5leafx;    /* the last leaf an element made */
 static UBYTE p5leafk;
 static UWORD p5leafd;               /* its evaldepth */
-static BOOL p5cpoint, p5cinexact;   /* the last constant's facts (p5constleaf) */
+static BOOL p5cpoint, p5cinexact, p5cpattern;   /* the last constant's facts (p5constleaf) */
 static ULONG p5cwhole, p5cffp;
 static struct expract *p5cact;
 static BOOL p5notrelax;
@@ -5557,13 +5560,14 @@ static void p5leaf(struct exprnode *l, unsigned kind)
     p5leafd = evaldepth;
 }
 
-void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, ULONG whole, ULONG ffp)
+void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp)
 {
     if (!p5active())
         return;
     p5leaf(l, P5L_CONST);
     p5cpoint = point;
     p5cinexact = inexact;
+    p5cpattern = pattern;
     p5cwhole = whole;
     p5cffp = ffp;
     p5cact = exprtree_lastact();
@@ -5618,6 +5622,7 @@ static void p5elemdone(struct expract *prev)
         p->ffp = p5cffp;
         p->t.point = (UBYTE)p5cpoint;
         p->t.inexact = (UBYTE)p5cinexact;
+        p->pattern = (UBYTE)p5cpattern;
         if (p5cpoint) {
             if (!p5ffpq(p5cffp, &p->t.num, &p->t.den)) {
                 p5fail();
@@ -8308,7 +8313,20 @@ static void p5satmark(struct p5node *root, struct exprtyping_result *res)
    conversion that wraps warns"): a constant expression of Float class
    under a wanted Long (a destination or a typed parameter) whose value,
    cut towards zero, is beyond the Long range: the conversion known at
-   compile time; a Float known only at run time does not warn. */
+   compile time; a Float known only at run time does not warn.  quickwrap
+   ("A whole constant that wraps in a Quick warns"; the decision of
+   2026-11-29, Q12): a constant expression of whole class under a wanted
+   Quick whose value loses bits in the wrap: one of $ and % patterns only
+   beyond -32768..65535 (a pattern of 16 bits fits), any other beyond
+   -32768..32767; a whole value known only at run time does not warn, nor
+   a left shift that warns shiftwrap (one warning for the wrap). */
+static BOOL p5pattern(const struct exprtyping_node *n)
+{
+    if (n->kind == ETN_CONST)
+        return P5(n)->pattern;
+    return (!n->l || p5pattern(n->l)) && (!n->r || p5pattern(n->r));
+}
+
 static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
@@ -8325,6 +8343,14 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
 
         if (!v.ok || x > INT32_MAX || x < INT32_MIN)
             typewarn(W_LONGWRAP);
+    }
+    if (want == T_QUICK && n->cls >= ET_BYTE && n->cls <= ET_LONG && !(n->exc & ETX_SHIFTWRAP)
+        && p5folded(n)) {
+        struct p5q v = p5qval(n);
+        int64_t x = v.ok ? v.n / v.d : 0;
+
+        if (!v.ok || x < -32768 || x > (p5pattern(n) ? 65535 : 32767))
+            typewarn(W_QUICKWRAP);
     }
 }
 

@@ -165,8 +165,9 @@ void constrec(struct exprnode *l);
 /* the constant leaf l (its code the last action) for the typing pass:
    written with a point, its whole number (consttype2's, before
    a Float made it an FFP value), its FFP value; inexact: its written
-   value is not exact in 16.16 (exprtyping_node.inexact) */
-void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, ULONG whole, ULONG ffp);
+   value is not exact in 16.16 (exprtyping_node.inexact); pattern: written
+   with $ or % (the warning quickwrap) */
+void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp);
 /* the evaluation read next is a condition (If, While, Until: doif2): a
    48.16 value without a wanted type is tested as itself (the pass's FIT);
    every other consumer without a type word takes such a value as an

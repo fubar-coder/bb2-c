@@ -53,6 +53,9 @@ BOOL datafrac;          /* libcall.h */
    libcall.h); consttype2 takes it and clears it */
 BOOL litneg;
 
+/* the constant fetched next is a $ or % pattern (libcall.h) */
+BOOL litpattern;
+
 /* No asm counterpart (the typing pass, eval.c p5constleaf):
    the whole number consttype2 sized last, before a Float type made it an
    FFP value */
@@ -396,8 +399,10 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
 {
     struct exprnode *l;
 
-    if (data)
+    if (data) {
+        litpattern = FALSE;
         return val;
+    }
     l = exprtree_new(EXN_LEAF);
     l->op = ELK_CONST;
     l->value = val;
@@ -415,7 +420,8 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
         mismatcherr();
     constword = !numfloat && (l->tafter == T_LONG || l->tafter == T_QUICK) && val <= 32767;
     emitact(constemit, l, 0, 0);
-    p5constleaf(l, numfloat != 0, numfloat && litinexact(), constint, numval);  /* the typing pass */
+    p5constleaf(l, numfloat != 0, numfloat && litinexact(), litpattern, constint, numval);  /* the typing pass */
+    litpattern = FALSE;
     constrec(l);
     exprtree_release(l);
     return reget();
