@@ -64,3 +64,25 @@
   Until q*l
   !CheckEq{r3l,1,"until_once"}
 !EndTestCase
+
+; a constant sum with a point that is a Float by its operands (0.1 beside
+; the whole 3: spec "A constant with a point is read by its operands") is
+; compared with a Quick in Float, on the full values (type-system-rework
+; 3.1; rule P+ compared it exactly as a Quick: -1): q holds 3.1 cut down
+; to 1/65536, which is not the Float 3.1
+!TestCase{a_float_constant_beside_a_quick}
+  q=3.1
+  rw.w=(0.1+3=q)
+  !CheckEq{rw,0,"float_sum_not_equal"}
+  r2w.w=(3.1=q)
+  !CheckEq{r2w,-1,"quick_literal_equal"}
+!EndTestCase
+
+; Not with a whole operand in a Float sum in a comparison: the whole
+; result converted by the Float sum (type-system-rework 3.1; before: 0,
+; the Not's whole value taken as a Float; the original -1)
+!TestCase{a_not_in_a_float_comparison}
+  f.f=2.5 : b.b=3
+  rw.w=((Not b)+f<0)
+  !CheckEq{rw,-1,"not_float_sum_below_zero"}
+!EndTestCase

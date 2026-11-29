@@ -14,6 +14,8 @@ libs = ["cd", "clib"]
 "check.a_quick_sum_beyond_the_range.if_true.actual" = "== 0"
 "check.a_quick_sum_beyond_the_range.value_true" = "== fail"
 "check.a_quick_sum_beyond_the_range.value_true.actual" = "== 0"
+"check.a_float_constant_beside_a_quick.quick_literal_equal" = "== fail"
+"check.a_float_constant_beside_a_quick.quick_literal_equal.actual" = "== 0"
 "check.while_until_select.while_true" = "== fail"
 "check.while_until_select.while_true.actual" = "== 0"
 "check.while_until_select.until_true" = "== fail"

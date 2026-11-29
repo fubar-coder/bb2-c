@@ -1003,6 +1003,10 @@ static int floaty_operand(struct ctx *c, const struct exprtyping_node *n, unsign
    Float variable, a ^, a constant with a point that is a Float there) */
 static int is_floaty(struct ctx *c, const struct exprtyping_node *n, unsigned want)
 {
+    if (c->tsr)
+        /* the classes (tasks 3.1, 4.6): a node of Float class; a comparison
+           compares in Float when an operand is of Float class */
+        return is_cmp(n) ? n->l->cls == ET_FLOAT || n->r->cls == ET_FLOAT : n->cls == ET_FLOAT;
     switch (n->kind) {
     case ETN_VAR: return n->type == ET_FLOAT;
     case ETN_CONST: {
@@ -1010,8 +1014,6 @@ static int is_floaty(struct ctx *c, const struct exprtyping_node *n, unsigned wa
 
         if (!a.ok || (rq_isint(a) && !n->point))
             return 0;
-        if (c->tsr && n->point)
-            return n->cls == ET_FLOAT;  /* the classes (task 3.3): by its operands */
         return const_isfloat(c, a, want, 0);
     }
     case ETN_BIN:
@@ -1779,8 +1781,9 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
         c->fmtfloat = save;
         if (c->refused || T == ET_STRING)
             return refuse(c);
-        if (!save)
-            return T;           /* a wanted Float: the whole value, converted by its consumer */
+        if (!save || c->tsr)
+            return T;           /* a wanted Float: the whole value, converted by its consumer; the
+                                   classes: by the operation that takes it (tasks 3.1, 4.6) */
         if (!c->dry)
             n->t = ET_FLOAT;
         return ET_FLOAT;
@@ -1882,8 +1885,8 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
             T = ET_QUICK;
         } else {
             T = tmax(wt, tmax(lt, rt));
-            if (c->cmplong && T < ET_LONG)
-                T = ET_LONG;    /* a whole-number operation in a comparison */
+            if (c->cmplong && !c->tsr && T < ET_LONG)
+                T = ET_LONG;    /* a whole-number operation in a comparison (rule P+) */
         }
     } else if (op == ETO_POW) {
         /* dopow: both to Float, through a higher wanted Quick or whole
@@ -2053,7 +2056,7 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
                towards zero (#1222) */
             res->consumer = root->kind == ETN_BIN && root->op == ETO_DIV && is_wholewant(want) ? ETC_TRUNC : ETC_FLOOR;
         }
-    } else if (has_quick(root) && !is_wholewant(want) && want != ET_FLOAT && want != ET_STRING
+    } else if (!c.tsr && has_quick(root) && !is_wholewant(want) && want != ET_FLOAT && want != ET_STRING
                && !is_cmp(root) && is_floaty(&c, root, want)) {
         /* part 7: an expression with a Quick and a Float under Float */
         c.reachedf = 1;

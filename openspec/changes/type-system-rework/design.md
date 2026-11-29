@@ -1707,7 +1707,9 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   types and formats, result, fast path, the consumer) compared. A changed
   decision is a changed code; the value changes among them were run on
   the emulator. The differ is a throw-away program (scratchpad), not part
-  of the repository.
+  of the repository. From 45101e5da to the last of these commits
+  1,169,244 expressions change a decision and none its refusal: what
+  compiles is unchanged.
 - **Mod (has_long).** A Mod of Quick class is computed in 48.16, in 16.16
   only where that is value-identical: both operands held exactly in 16.16
   (`q16_wide`: a constant in the Quick range, a Byte, Word or Quick
@@ -1763,3 +1765,75 @@ coordinator-decisions.md "2026-11-28 ... task 1.3":
   regardless of the type the build's handler starts from). Changed
   results: the CD's EXAMPLES/TOOLS/INTUITOOLS.BB and SHAPESMAKER.BB in
   each mode (4 entries more); the value tests as before.
+- **The comparisons' routing and the Float reaching an operand.** Under
+  the classes `is_floaty` is the class: a node of Float class, a
+  comparison with an operand of Float class (rule P+'s reading of the
+  constants and its adjustment for a constant beside a Quick are not
+  asked); a whole operation in a comparison is no longer at least a Long
+  (`cmplong`: `b+c>150` a Byte sum, its Word compared); the root of Float
+  class under a Quick destination or none is typed as under a Float
+  destination (rule P+'s part 7, `reachedf`, is not taken), and a bit
+  operator, shift or NOT that a Float operation or comparison takes is
+  typed by its operands and converted by the operation that takes it (its
+  node no longer marked as a Float of its own). 566,098 of the differ's
+  expressions change their code. Two value changes:
+  - a constant sum with a point that is a Float by its operands compared
+    with a Quick is compared in Float (`q=3.1 : (0.1+3=q)` 0; rule P+
+    compared it exactly as a Quick: -1; the original 0): spec "A constant
+    with a point is read by its operands" (0.1 beside the whole 3 is a
+    Float). `(3.1=q)` stays -1 (3.1 beside the Quick: a Quick; the
+    original 0). expr-tsr-compare `a_float_constant_beside_a_quick`.
+  - a NOT whose whole value a Float operation took was emitted as if it
+    were the Float's bits (`q=1.5 : f.f=2.5 : b.b=3 : rq.q=q+(f+Not b)`
+    3.96875, `rw.w=((Not b)+f<0)` 0; under a Float destination it was
+    right): now 0 and -1 (the original refuses the first, gives -1 for
+    the second). A port bug of the pass, not of the original; tests
+    expr-tsr-bitop-float `not_in_a_float_sum_under_a_quick` and
+    expr-tsr-compare `a_not_in_a_float_comparison`.
+  Changed results: the executables of expr-q48-bigconst,
+  expr-tsr-bitop-float, expr-tsr-compare, compiler-compare-compound-left
+  and compiler-operand-order (5 entries more, 160 in all against
+  45101e5da); no CD source, corpus program or ted_ab file.
+- **Not removed: the pass without classes (an open question).** Under
+  the classes rule P+ now decides no type, format or path any more (a
+  constant under a bit operator is still read as its whole part, a
+  shifted one as a Quick, by `const_type`'s P+ branches: the values of
+  their classes, taken at compile time); it is left in three places, each
+  tied to what compiles:
+  1. *Expressions the classes refuse and rule P+ accepts.* When
+     `exprtyping_classify` refuses, blitz2 runs the pass without classes,
+     rule P+ alone (`p5end`): a constant with a point that is a Float by
+     the classes (not exact in 16.16, not beside a Quick) as an operand of
+     AND, OR, EOR, NOT or as the shifted operand, a shift count of Float
+     class, a constant shift with a point as count under a Quick
+     destination. Measured with the port (blitz2-ab3, BB2 mode):
+     `rl.l=b AND 0.1` 0, `rl.l=w AND 30000.3` 30000, `rl.l=Not 0.1` -1,
+     `rl.l=0.1 LSL 2` 0, `NPrint 0.1 LSL b` (b=3) .7999,
+     `rq.q=0.1 LSR b` .0125, `rq.q=3 LSL 2.5` 12; `rl.l=l LSR (l*0.1)`
+     and `rl.l=1 LSL 2.5` are refused by the build already. The original
+     (the model's EM_RULES_ORIG) compiles them under a Byte and a Quick
+     destination and refuses them under a Word, Long or Float destination
+     and without one. The spec (Q17, "Bit operators take whole operands",
+     "A shift count is a whole number") refuses a Float operand. No CD
+     source has such an expression: with blitz2 refusing every expression
+     the classes refuse (a throw-away build), corpus_cd_prev and
+     corpus_cd_ab3_prev were unchanged. 714,197 of the differ's
+     expressions, 32 matrix cells (the constant shifts with a point count
+     under dq and pq).
+  2. *Refusals of rule P+ where the classes accept.* `const_flow` refuses
+     a bit operator or shift of constants reached with a Float type
+     (`rf.f=3 AND 3`, while `rf.f=b AND 1` compiles by the decision of
+     2026-11-28), `const_type` a constant subtree with a point as a shift
+     count (`l ASR (3/1.5)`, `l LSL -(40000=1.5)`), the Float block of
+     `typed()` a constant with a point beside a bit operator or shift
+     under a Float destination (`rf.f=1.5 AND b`: kept refused by the
+     decision of 2026-11-28 for the shifts and by task 4.1 for the bit
+     operators). 130,426 of the differ's expressions, 548 matrix cells
+     (df and pf, bit operators and shifts of constants).
+  3. The host tests of rule P+ in test_exprtyping (the cases without the
+     `[tsr]` tag, against the model's EM_RULES_DECIDED) test that pass;
+     they go with it (and the model's rule sets with task 8.0).
+  So `const_flow`, `has_long`, `frac_side`'s P+ form, A1 (ETC_TRUNC,
+  P5F_LDIV, p5qdivt) and the cut by direction are reached only through
+  1 and 2; their removal changes what compiles and waits for the user's
+  answer (the coordinator's question). Tasks 3.1 and 3.2 stay open.
