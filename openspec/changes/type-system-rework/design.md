@@ -1950,3 +1950,33 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   types (1.5 beside a Byte the Quick of the 48.16 operation, 5 beside a
   Word the Long the whole-width rule computes in); the page is rewritten
   by task 7.1.
+
+## Findings of the Float Mod beyond the Long range
+
+- **The decision.** The user's answer of 2026-11-29 (point 4, "Option
+  (a)"): the whole part of a/b of a Float `Mod` is found in Float, not by
+  `SPFix`, which saturates at 2^31 (`f.f=1e10 : g.f=3 : rf.f=f Mod g` was
+  about 3.56e9; the constant form `1e10 Mod 3` and the original 1).
+- **The code.** `p5fmod` (eval.c) finds the remainder on the FFP values'
+  mantissas instead of a quotient: |a| below |b| when a's exponent is the
+  lower one, else (ma mod mb) doubled modulo mb once per step of the
+  exponent difference (at most 127 steps), normalized to FFP; the floor
+  Mod's |b| - r by `SPSub` where the signs differ. Its value is the exact
+  remainder of the two FFP values, the value the fold of a constant `Mod`
+  gives (`cls_val`, exact from the operands' values), so the variable and
+  the constant form agree (case `float_quotient_beyond_the_long_range` of
+  expr-tsr-mod; the host test "the exact Float Mod's remainder" of
+  test_exprarith checks the steps against a 128-bit remainder). A divisor
+  0 still calls `SPDiv` (the division trap, D1/D7). A quotient in Float
+  (`SPFloor` or the quotient itself above 2^24) would not do: beyond 2^24
+  the product b * q is rounded, so `1e10 Mod 3` came out 0.
+- **The original.** blitz2.s:9463 `domodf` calls modlib's `modfloat`
+  ($D404), which cuts both operands with `SPFix` and takes the Long `Mod`
+  (libs/acidlibs/modlib.c, `domodfloat`; "now a long"): 1e10 is cut to
+  2147483647, whose remainder by 3 is 1, the right value only by chance
+  (-1e10 Mod 3 is 1 there, the floor Mod 2). `f=100000 : g=0.3 : f Mod g`
+  is 100000 there: 0.3 is cut to 0 and the Long `Mod` by 0 gives the
+  dividend; the fractions lost are the known behaviour of `modfloat`
+  (modlib.c, #222). The port gave .093 (the FFP rounding of b * trunc(a/b))
+  and now gives the exact remainder of the FFP values 100000 and 0.3
+  (0.3's FFP value is not 0.3 exactly, so not 0.1; not measured).

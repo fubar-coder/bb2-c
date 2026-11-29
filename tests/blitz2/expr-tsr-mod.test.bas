@@ -61,3 +61,19 @@
   rl.l=-5.25 Mod -2
   !CheckEq{rl,-2,"r_negative_both"}
 !EndTestCase
+
+; a Float Mod with a quotient beyond the Long range: the remainder found
+; on the FFP values, not by a quotient that SPFix saturates (before: about
+; 3.56e9); the variable and the constant form give the same value, also
+; for a negative dividend (the floor Mod)
+!TestCase{float_quotient_beyond_the_long_range}
+  f.f=1e10 : g.f=3 : h.f=-1e10
+  rf.f=f Mod g
+  !CheckFltNear{rf,1.0,0.000001,"rf_variable"}
+  rc.f=1e10 Mod 3
+  !CheckFltNear{rc,1.0,0.000001,"rc_constant"}
+  rn.f=h Mod g
+  !CheckFltNear{rn,2.0,0.000001,"rn_negative_variable"}
+  rm.f=-1e10 Mod 3
+  !CheckFltNear{rm,2.0,0.000001,"rm_negative_constant"}
+!EndTestCase
