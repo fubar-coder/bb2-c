@@ -42,8 +42,23 @@ A `Data.b` value with a point whose fraction is not zero SHALL give the warning 
 - **WHEN** a source contains `Data.b -1.5,1.0`
 - **THEN** one warning `datafrac` is given, for -1.5
 
+### Requirement: A whole constant that wraps in a Quick warns
+A whole constant expression converted to a Quick whose value loses bits in the wrap SHALL give the warning `quickwrap` with the text `Whole constant wraps in a Quick`: of `$` or `%` patterns only beyond -32768..65535, any other beyond -32768..32767. A value known only at run time and a left shift that gives `shiftwrap` SHALL NOT give it.
+
+#### Scenario: A left shift at the top
+- **WHEN** a source evaluates `y.q=1 LSL 16`
+- **THEN** the line gives `shiftwrap` only
+
+#### Scenario: Constants that lose bits
+- **WHEN** a source evaluates `fl.q=$10000`, `fl=40000` and `fl=32768`
+- **THEN** each line gives `quickwrap`
+
+#### Scenario: Patterns of 16 bits and run-time values
+- **WHEN** a source evaluates `fl.q=$8000`, `fl=$FFFF` and `mx.q=w AND $fffc` with a Word variable `w`
+- **THEN** no warning is given
+
 ### Requirement: Where the type warnings are shown
-In the editor, the warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`, `longwrap` and `datafrac` SHALL NOT be shown (no requester) until a non-blocking display of the compiler's warnings in the editor is specified. On the console every place SHALL be printed, as `SOURCE:LINE: warning: MESSAGE [NAME]`. A type warning that is an error (setting ERRORS, `-werr`) stops the compile in both.
+In the editor, the warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`, `longwrap`, `datafrac` and `quickwrap` SHALL NOT be shown (no requester) until a non-blocking display of the compiler's warnings in the editor is specified. On the console every place SHALL be printed, as `SOURCE:LINE: warning: MESSAGE [NAME]`. A type warning that is an error (setting ERRORS, `-werr`) stops the compile in both.
 
 #### Scenario: Many places in the editor
 - **WHEN** a source with 10 places of `divfrac` is compiled in the editor with warnings on

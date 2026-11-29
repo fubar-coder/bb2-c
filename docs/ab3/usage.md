@@ -25,7 +25,8 @@ blitz2-ab3 -s SOURCE -e EXE [-r] [-mode ab3|bb2] [-w LIST] [-werr LIST]
 **Warnings.** The compiler's warnings have names: `resclash` (a
 constant defined with different values by two residents) and the type
 warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
-`longwrap` and `datafrac` (OpenSpec change `type-system-rework`): each
+`longwrap`, `datafrac` and `quickwrap` (OpenSpec change
+`type-system-rework`): each
 place where one of the named exceptions of the type rules gives another
 type than the standard rules (a whole division that keeps its fraction
 under a Quick or Float destination, `divfrac`, or beside a Quick,
@@ -33,8 +34,11 @@ under a Quick or Float destination, `divfrac`, or beside a Quick,
 computed in Float, `floattop`; a whole right shift with fraction bits
 under a Quick destination, `shiftfrac`; a left shift at the top under a
 Quick destination that wraps, `shiftwrap`), a Float constant beyond the
-Long range converted to a Long (`longwrap`) and a `Data.b` value with a
-fraction, which the Byte cuts (`datafrac`). A type warning names its
+Long range converted to a Long (`longwrap`), a `Data.b` value with a
+fraction, which the Byte cuts (`datafrac`), and a whole constant that
+loses bits in the wrap to a Quick (`quickwrap`: `fl.q=$10000`,
+`fl=40000`; not a `$` or `%` pattern of 16 bits such as `fl=$FFFF`). A
+type warning names its
 line; on the console every place
 is printed, the editor shows none (until a non-blocking display exists).
 It keeps two sets: the warnings that are shown and the warnings that are

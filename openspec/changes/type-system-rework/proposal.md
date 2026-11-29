@@ -36,8 +36,10 @@ changes a type gives a compiler warning ("type-system-rework conflict item
 - **BREAKING:** the conversion of a Quick to a whole destination rounds down
   (`x.l=-1.5` is -2, the constant being an exact Quick), of a Float towards
   zero as before (`x.l=f` with `f=-2.5` is -2), beyond the Long range
-  wrapped (`x.l=1e10` 1410065408); Byte, Word and Long wrap, a Quick
-  saturates (`x.q=b+100000` is 32767.99998); `Data.b -1.5` is -1.
+  wrapped (`x.l=1e10` 1410065408); Byte, Word and Long wrap; to a Quick
+  a whole value wraps as before (`x.q=b+100000` is $86A30000), a 48.16 or
+  Float value saturates (`x.q=q*40000` is 32767.99998); `Data.b -1.5` is
+  -1.
 - Whole constants take their smallest type (no DEFTYPE influence); a constant
   with a point is a Quick when it is exact in 16.16 or beside a Quick, else a
   Float, never whole (fixes #1231: `NPrint 3/2.0` prints 1.5).
@@ -55,11 +57,13 @@ changes a type gives a compiler warning ("type-system-rework conflict item
   destination a shift at the top or reached through `+ -` keeps the
   original's form (`x.q=1 LSR 7` 1/128, `x.q=qa+3 LSR 3` 1.625); a left
   shift that is the whole expression wraps (`x.q=1 LSL 16` 0, also of a
-  Quick), one inside a sum saturates.
+  Quick), one inside a sum converts as the sum (a whole one wrapped, a
+  48.16 one saturated).
 - New compiler warnings, one name per exception: `divfrac`, `divquick`,
   `floattop`, `shiftfrac`, `shiftwrap`, and `longwrap` (a Float beyond the
   Long range known at compile time), `datafrac` (a Data.b value loses a
-  fraction); in the editor none (no requesters until a non-blocking display
+  fraction), `quickwrap` (a whole constant that loses bits in the wrap to
+  a Quick); in the editor none (no requesters until a non-blocking display
   is specified), on the console every place.
 - Without a destination (Print, untyped parameters) a 48.16 result is a
   Quick when it fits, else a Long when whole, else a Float; comparisons,
@@ -92,8 +96,8 @@ array index range checks, new operators or types, the 68020+ code.
   folding = variable form, AB3 mode); the requirements of #1178, #1216 and
   #1222 that depend on the destination are removed; the requirements whose
   values change are modified.
-- `compiler/warnings`: the warnings of the type exceptions, `longwrap` and
-  `datafrac`, and how many of them are shown.
+- `compiler/warnings`: the warnings of the type exceptions, `longwrap`,
+  `datafrac` and `quickwrap`, and how many of them are shown.
 
 ## Impact
 

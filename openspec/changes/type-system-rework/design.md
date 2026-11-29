@@ -82,12 +82,12 @@ types, the expression limits, the runtime error checks of indexes.
 | C3 at arithmetic operators, Mod, `^`, comparisons, not at bit operators and shifts; with C1 under a Float the Float quotient | D4; I3 | "A whole division beside a Quick keeps its fraction", "A whole division reached by two exceptions under a Float destination" |
 | Quick and Float parameters take the exceptions like a destination | D5 | "Only the named exceptions depend on the destination" |
 | `NOT` one step wider, of a Quick a Long | D6 | "A whole-number operation is one step wider than its operands" |
-| conversion: a Quick rounds down, a Float towards zero (SPFix); B/W/L wrap, a Float beyond the Long range too; Quick saturates; `Data.b` with a point as a Float | round 1, Q12 B "Float auf null hin", round 2 "Umbrechen", direction, I7 A, I8 A+C | the two conversion requirements |
+| conversion: a Quick rounds down, a Float towards zero (SPFix); B/W/L wrap, a Float beyond the Long range too; to a Quick a whole value wraps (the whole number modulo 65536), a 48.16 or Float value saturates; `Data.b` with a point as a Float | round 1, Q12 B "Float auf null hin", round 2 "Umbrechen", direction, I7 A, I8 A+C; "2026-11-29 type-system-rework: Q12, a whole value converted to a Quick wraps" (option (d)) | the three conversion requirements |
 | bit operators whole; Float refused | round 2 (option 1), Q17 "Weiter verweigern" | "Bit operators take whole operands" |
 | Quick: LSL/ASL/ASR in 48.16, LSR on 16.16; whole: LSR/ASR own width, LSL/ASL a Long; count whole | round 2, Q15 "48.16", Q14 and F "Eigene Breite", Q12 A "LSL immer Long" | "A shift keeps the type of its left operand" |
-| shift exception under a Quick: at the top or through `+ -`; right shifts on the 16.16 bits, beyond the range in 48.16; left shifts a Long; a left shift that is the whole expression (whole or Quick operand) wraps, one in a sum saturates | round 3-5, Q13, N1 "16.16, außerhalb 48.16", Q12 E "Shift durch + -", Q12 J "LSL unter Quick umbrechen", I5 A, I6 B, I9 A | "A shift at the top under a Quick destination", "A left shift at the top under a Quick destination wraps" |
+| shift exception under a Quick: at the top or through `+ -`; right shifts on the 16.16 bits, beyond the range in 48.16; left shifts a Long; a left shift that is the whole expression (whole or Quick operand) wraps, one in a sum converts as the sum (a whole sum wraps, Q12 of 2026-11-29; a 48.16 sum saturates) | round 3-5, Q13, N1 "16.16, außerhalb 48.16", Q12 E "Shift durch + -", Q12 J "LSL unter Quick umbrechen", I5 A, I6 B, I9 A | "A shift at the top under a Quick destination", "A left shift at the top under a Quick destination wraps" |
 | the destination reaches in only through the named exceptions (a closed list) | conflict item 29 "Richtung + Ausnahmeliste" | "Only the named exceptions depend on the destination" |
-| each exception place warns, one name per exception; `longwrap`, `datafrac`; editor none (decision 2026-11-29), console all | I8, I9 (warnings), "warnings: scope, names, volume" | compiler/warnings delta |
+| each exception place warns, one name per exception; `longwrap`, `datafrac`, `quickwrap` (Q12 of 2026-11-29: a whole constant that loses bits in the wrap to a Quick; a `$`/`%` pattern of 16 bits does not warn); editor none (decision 2026-11-29), console all | I8, I9 (warnings), "warnings: scope, names, volume" | compiler/warnings delta |
 | no destination: Quick / Long / Float | round 2 (counter-proposal), round 3 "Ja, so" | "Without a destination ..." |
 | comparisons on the full value; result a Word | round 3, Q5 "Word, wie Original" | "Comparisons compare the full value" |
 | folding = variable form | direction; "Constant shift beside a Quick ..." | "A constant expression gives the value of its variable form" |
@@ -2228,3 +2228,72 @@ $1- **The editor shows no type warning** (user's decision of 2026-11-29,
   `EM_RULES_FIXED`, `EM_RULES_MATRIX`, `EM_RULES_LIBFIX`,
   `EM_RULES_PORTFIX`. The committed matrix and every Amiga result are
   unchanged.
+
+## Findings of the whole-to-Quick wrap (Q12 of 2026-11-29)
+
+The decision "2026-11-29 type-system-rework: Q12, a whole value converted
+to a Quick wraps" (option (d), rounds/tree/decisions.md) replaces, for
+whole values, the saturation of the conversion row (I7, task 4.3).
+
+- **The code.** `quicksat` (eval.c) converts a Byte, Word or Long (an
+  address as a Long) to a Quick as `convtype` does (`longtoquick`: the
+  original's overflow check of runtime error checking, then `swap`,
+  `clr.w`), a Float by `f2q` as before; the inline q48sat test for a Long
+  and the call of compilerlib's `q48sat` in D7 are gone (compilerlib is
+  unchanged; `q48sat` has no caller in the compiler now, `p5sat` keeps its
+  inline 48.16 form). `p5end` takes the build's code again for a Long root
+  under a wanted Quick (`zq.q=l`): it converts the Long wrapped as it
+  fetches it, which is the rule now; only a Float root takes the pass's
+  code. A 48.16 root keeps `ETC_SAT`. Every Quick destination goes
+  through the same two places (a variable, an array element, a NewType
+  field, a Quick parameter, a `Function.q` result), tested in
+  expr-tsr-conv-quick `every_quick_destination_wraps`. The constant fold
+  (`exprfold_conv`) already wrapped (`longtoquick`); a whole constant at
+  the top is converted by `quicksat` at the exit of the evaluation, so it
+  wraps with it (`fl=$10000` 0, `fl=40000` $9C400000).
+- **The left-shift wrap (J).** For a whole left operand J is now the
+  standard conversion; `EVF_QWRAP` still matters for a Quick left operand
+  (I6 B, `z.q=q LSL 2`). The classes are unchanged, so `y.q=1 LSL 16`
+  still warns `shiftwrap`. I5 A's "the sum saturates" holds only for a
+  48.16 sum (`u.q=(v LSL 4)+p` with `p=0.5`); a whole sum wraps.
+- **The warning `quickwrap`** ("Whole constant wraps in a Quick", bit 8,
+  after `datafrac`): `p5typewarn` for a root of whole class that is a
+  folded constant under a wanted Quick, when its value is beyond
+  -32768..65535 and every constant in it is a `$` or `%` pattern
+  (`fetchhex`/`fetchbin` set `litpattern`, `fetchnum3` hands it to the
+  pass as `p5node.pattern`), or beyond -32768..32767 otherwise. A `#`
+  constant counts as decimal. A root with `ETX_SHIFTWRAP` does not give it
+  (one warning for the wrap: `1 LSL 16` only `shiftwrap`). Tests:
+  tests/ab3/model/warn-quickwrap (seven places), warn-types (the editor
+  shows none), the usage text and test_ab3args.
+- **The model.** `tsr_convert` (exprmatrix model.c) wraps a value of
+  class `K_W` under `TQ` as J does; `test_exprmatrix_model` checks
+  `b+100000`, `l`, `w AND 65532` and `sx AND 65520` wrapped. The page of
+  the tables states the conversion (`docs/blitz2/expression-type-tables.md`,
+  regenerated).
+- **The matrix** (regenerated): 472 named cells of the rework (dq and pq,
+  `+ - * AND OR EOR`, unary minus and NOT of whole operands beyond the
+  Quick range) are no longer named, their value is the port's before the
+  rework again: 392 are baseline cells (`dq-*-base-01`, `pq-*-base-01`,
+  +96/+100 per value set), 28 go back into the fixed #1209 tests
+  (`compiler-expr-1209-dq/pq-a/b-01`, NOT/OR/EOR of a Long), 52 are
+  whole products that the original computes by the CD's quickmult (#199,
+  `vb * vl` $93DFFFFF): the new fixed tests `dq/pq-a/b-fix199-01` with
+  their AB3 tests, whose AmiBlitz3 values (its quickmult has #199) are
+  the deviations under the row `tsr_matrix` (`ab3_variant` maps 199 to
+  it; docs/ab3/variant.md: the #199 part of the CD-library row moved
+  there). Four `-now` cells per context give the wrapped value instead
+  of the saturated one (`100000 OR 1.5` and `EOR` of set A, `-100000 AND
+  -1.5` and `EOR` of set B). The `compiler-expr-1235-dq/pq-*`
+  tests lose 118 cells each.
+- **The CD lines** of the question: `INTUITOOLS.BB:262` `fl=$8000` and
+  `CCK.BB2:697` `mx=WMouseX AND $fffc` give the original's values again
+  (expr-tsr-conv-quick `a_whole_constant_wraps`, `a_whole_expression_wraps`,
+  whose originals cells pass with 1.95's values without deviations). The
+  report of task 8.2 (`reports/8.2-cd-aminet-values.md`, line 302) records
+  the state before this decision.
+- **AB3 mode.** AmiBlitz3 wraps a whole value as the original:
+  `ab3_cli`'s `hex_error` (`result2.q = SPFlt_(temp)`, a Long) gives 194
+  in both again, so its `.ref.expect` and its row of docs/ab3/variant.md
+  are gone; the case `ab3_quick48` of expr-tsr-ab3 checks the wrapped
+  `x.q=b+100000` and `z.q=l` without deviations of AmiBlitz3.

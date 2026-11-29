@@ -253,7 +253,8 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
 - [ ] **Non-blocking display of the compiler's warnings in TED** (user
   decision 2026-11-29, rounds/tree "seven open points", point 6): the type
   warnings of the change `type-system-rework` (`divfrac`, `divquick`,
-  `floattop`, `shiftfrac`, `shiftwrap`, `longwrap`, `datafrac`) are not
+  `floattop`, `shiftfrac`, `shiftwrap`, `longwrap`, `datafrac`,
+  `quickwrap`) are not
   shown in the editor for now (requesters block the compile and sit under
   its progress requester); the console prints every place. A change of its
   own decides a display that does not block, e.g. a status or title line
