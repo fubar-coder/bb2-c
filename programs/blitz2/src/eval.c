@@ -6763,15 +6763,42 @@ static void p5doop(unsigned op, UWORD t, BOOL words)
         doop(&operators[op], t, words);
 }
 
-/* a Mod in Float, exact: the floor Mod (#1197), a - b * trunc(a / b),
-   plus b when that is not 0 and of the other sign; b 0: SPDiv's division
-   trap (D1/D7) (D(r) a, D(r+1) b, the result in D(r)) */
+/* a Mod in Float, exact: the floor Mod (#1197) a - b * floor(a / b) of the
+   two FFP values (D(r) a, D(r+1) b, the result in D(r)); b 0: SPDiv's
+   division trap (D1/D7).  The remainder is found on the mantissas, not by a
+   quotient in Float (which beyond the Long range SPFix saturated, and
+   beyond 2^24 has no whole part of its own: 1e10 Mod 3 was about 3.56e9):
+   with a = ma * 2^ea and b = mb * 2^eb (24-bit mantissas, the exponents of
+   the FFP format), |a| below |b| when ea < eb, else |a| mod |b| =
+   ((ma mod mb) * 2^(ea-eb) mod mb) * 2^eb, one doubling per step of the
+   exponent difference (at most 127), normalized to FFP (an underflow 0).
+   That remainder r of |a| has a's sign; when it is not 0 and the signs of
+   a and b differ the floor Mod is |b| - r with b's sign (SPSub).  The value
+   is the exact one of the operands' FFP values, as the fold of a constant
+   Mod (exprtyping.c, cls_val) gives it.  The host test test_exprarith.cpp
+   ("the exact Float Mod") runs the same steps against the exact value. */
 static ULONG p5bra(UWORD op);
 static void p5patch(ULONG at);
 
+/* a branch with a word displacement to a later place (p5patchw) */
+static ULONG p5braw(UWORD op)
+{
+    ULONG at = (pc + 1) & ~1UL;
+
+    p5w(op);
+    p5w(0);
+    return at;
+}
+
+static void p5patchw(ULONG at)
+{
+    if (at + 4 <= libat && !nomemleft)
+        W_(at + 2) = (UWORD)(pc - at - 2);
+}
+
 static void p5fmod(UWORD r)
 {
-    ULONG push, pull, rz, same;
+    ULONG push, pull, bnz, anz, done1, small, zero1, zero2, sign, diff, d1, d2, d3, d4, d5;
     UWORD s = regat;
 
     if (p5prep) {
@@ -6785,30 +6812,98 @@ static void p5fmod(UWORD r)
     tokejsr(getffpbase);
     p5w(0x2f00 | (r + 1));                  /* move.l D(r+1),-(a7): b */
     p5w(0x2f00 | r);                        /* move.l D(r),-(a7): a */
-    p5w(0x222f);                            /* move.l 4(a7),d1 */
-    p5w(4);
-    p5w(0x2017);                            /* move.l (a7),d0 */
+    p5w(0x48e7);                            /* movem.l d2-d4,-(a7): a 12(a7), b 16(a7) */
+    p5w(0x3800);
+    p5w(0x202f);                            /* move.l 12(a7),d0: a */
+    p5w(12);
+    p5w(0x222f);                            /* move.l 16(a7),d1: b */
+    p5w(16);
+    bnz = p5bra(0x6600);                    /* bne.s .bnz */
     p5ffp(P5_SPDIV);                        /* b 0: the division trap */
-    p5ffp(P5_SPFIX);
-    p5ffp(P5_SPFLT);
-    p5w(0x222f);                            /* move.l 4(a7),d1 */
-    p5w(4);
-    p5ffp(P5_SPMUL);
-    p5w(0x2200);                            /* move.l d0,d1 */
-    p5w(0x2017);                            /* move.l (a7),d0 */
-    p5ffp(P5_SPSUB);
-    p5w(0x4a80);                            /* tst.l d0 */
-    rz = p5bra(0x6700);                     /* beq.s .done: 0 */
-    p5w(0x122f);                            /* move.b 7(a7),d1: b's sign */
+    p5w(0x202f);                            /* move.l 12(a7),d0: a, as before */
+    p5w(12);
+    done1 = p5braw(0x6000);                 /* bra.w .done */
+    p5patch(bnz);
+    p5w(0x4a80);                            /* .bnz: tst.l d0 */
+    anz = p5braw(0x6700);                   /* beq.w .done: a 0, 0 */
+    p5w(0x747f);                            /* moveq #127,d2 */
+    p5w(0xc400);                            /* and.b d0,d2: ea */
+    p5w(0x767f);                            /* moveq #127,d3 */
+    p5w(0xc601);                            /* and.b d1,d3: eb */
+    p5w(0x9443);                            /* sub.w d3,d2: ea - eb */
+    small = p5bra(0x6b00);                  /* bmi.s .small: |a| below |b| */
+    p5w(0x2601);                            /* move.l d1,d3 */
+    p5w(0x4203);                            /* clr.b d3 */
+    p5w(0xe08b);                            /* lsr.l #8,d3: mb */
+    p5w(0x2800);                            /* move.l d0,d4 */
+    p5w(0x4204);                            /* clr.b d4 */
+    p5w(0xe08c);                            /* lsr.l #8,d4: ma */
+    p5w(0xb883);                            /* cmp.l d3,d4 */
+    p5w(0x6502);                            /* bcs.s */
+    p5w(0x9883);                            /* sub.l d3,d4: ma mod mb */
+    p5w(0x6008);                            /* bra.s .test */
+    p5w(0xd884);                            /* .loop: add.l d4,d4 */
+    p5w(0xb883);                            /* cmp.l d3,d4 */
+    p5w(0x6502);                            /* bcs.s .test */
+    p5w(0x9883);                            /* sub.l d3,d4 */
+    p5w(0x51ca);                            /* .test: dbra d2,.loop */
+    p5w(0xfff6);
+    p5w(0x4a84);                            /* tst.l d4 */
+    zero1 = p5bra(0x6700);                  /* beq.s .zero */
+    p5w(0x747f);                            /* moveq #127,d2 */
+    p5w(0xc401);                            /* and.b d1,d2: eb */
+    p5w(0x0804);                            /* .norm: btst #23,d4 */
+    p5w(23);
+    p5w(0x6608);                            /* bne.s .normd */
+    p5w(0xd884);                            /* add.l d4,d4 */
+    p5w(0x5342);                            /* subq.w #1,d2 */
+    zero2 = p5bra(0x6b00);                  /* bmi.s .zero: an underflow */
+    p5w(0x60f2);                            /* bra.s .norm */
+    p5w(0xe18c);                            /* .normd: lsl.l #8,d4 */
+    p5w(0x8802);                            /* or.b d2,d4: r as FFP, positive */
+    sign = p5bra(0x6000);                   /* bra.s .sign */
+    p5patch(small);
+    p5w(0x2800);                            /* .small: move.l d0,d4 */
+    p5w(0x0204);                            /* andi.b #$7f,d4: |a| */
+    p5w(0x007f);
+    p5patch(sign);
+    p5w(0x1400);                            /* .sign: move.b d0,d2 */
+    p5w(0xb302);                            /* eor.b d1,d2 */
+    diff = p5bra(0x6b00);                   /* bmi.s .diff: the signs differ */
+    p5w(0x2004);                            /* move.l d4,d0 */
+    p5w(0x4a01);                            /* tst.b d1 */
+    d1 = p5bra(0x6a00);                     /* bpl.s .done */
+    p5w(0x08c0);                            /* bset #7,d0: b's (and a's) sign */
     p5w(7);
-    p5w(0xb101);                            /* eor.b d0,d1 */
-    same = p5bra(0x6a00);                   /* bpl.s .done: the same sign */
-    p5w(0x222f);                            /* move.l 4(a7),d1 */
-    p5w(4);
-    p5ffp(P5_SPADD);
-    p5patch(rz);
-    p5patch(same);
-    p5w(0x508f);                            /* .done: addq.l #8,a7 */
+    d2 = p5bra(0x6000);                     /* bra.s .done */
+    p5patch(diff);
+    p5w(0x2204);                            /* .diff: move.l d4,d1 */
+    p5w(0x202f);                            /* move.l 16(a7),d0 */
+    p5w(16);
+    p5w(0x0880);                            /* bclr #7,d0: |b| */
+    p5w(7);
+    p5ffp(P5_SPSUB);                        /* |b| - r */
+    p5w(0x4a80);                            /* tst.l d0 */
+    d3 = p5bra(0x6700);                     /* beq.s .done */
+    p5w(0x4a2f);                            /* tst.b 19(a7): b's sign */
+    p5w(19);
+    d4 = p5bra(0x6a00);                     /* bpl.s .done */
+    p5w(0x08c0);                            /* bset #7,d0 */
+    p5w(7);
+    d5 = p5bra(0x6000);                     /* bra.s .done */
+    p5patch(zero1);
+    p5patch(zero2);
+    p5w(0x7000);                            /* .zero: moveq #0,d0 */
+    p5patchw(done1);
+    p5patchw(anz);
+    p5patch(d1);
+    p5patch(d2);
+    p5patch(d3);
+    p5patch(d4);
+    p5patch(d5);
+    p5w(0x4cdf);                            /* .done: movem.l (a7)+,d2-d4 */
+    p5w(0x001c);
+    p5w(0x508f);                            /* addq.l #8,a7 */
     if (r)
         p5w(0x2000 | (r << 9));             /* move.l d0,D(r) */
     pokemovem(pull);

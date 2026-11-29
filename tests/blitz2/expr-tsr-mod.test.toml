@@ -30,6 +30,10 @@ libs = ["cd", "clib"]
 "check.two_constants.z_negative_dividend.actual" = "== $00000000"
 "check.two_constants.r_negative_both" = "== fail"
 "check.two_constants.r_negative_both.actual" = "== -3"
+"check.float_quotient_beyond_the_long_range.rn_negative_variable" = "== fail"
+"check.float_quotient_beyond_the_long_range.rn_negative_variable.actual" = "== $80000041"
+"check.float_quotient_beyond_the_long_range.rm_negative_constant" = "== fail"
+"check.float_quotient_beyond_the_long_range.rm_negative_constant.actual" = "== $80000041"
 
 [deviations."compiler=orig195,case=fractions"]
 requester = "contains \"Software Failure\""

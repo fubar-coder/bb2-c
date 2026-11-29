@@ -1520,3 +1520,111 @@ TEST_CASE("exprarith: the Float conversions of the spec's scenarios", "[exprarit
     CHECK(exprarith_ffp_whole(0x80, ET_LONG, &f) == 0);
     CHECK(f == 0);
 }
+
+// --------------------------------------------- the exact Float Mod (p5fmod)
+// eval.c's p5fmod step by step on two FFP values (the mantissa in bits
+// 31-8, the sign bit 7, the exponent in bits 6-0, excess 64): the remainder
+// of |a| by |b| on the mantissas, one doubling per step of the exponent
+// difference, normalized; against the exact remainder of the two values
+// (a 128-bit integer for exponent differences up to 100).  The floor Mod's
+// |b| - r of differing signs is SPSub's, not mirrored: its exact value is
+// checked instead.
+
+namespace {
+
+// the remainder r of |a| by |b| as p5fmod's code finds it (FFP, positive;
+// 0 for 0 or an underflow); a and b not 0; plant: the doublings left out
+uint32_t fmod_rem(uint32_t a, uint32_t b, bool plant = false)
+{
+    int k = (int)(a & 0x7f) - (int)(b & 0x7f);
+    uint32_t mb = b >> 8, r = a >> 8;
+    int e = (int)(b & 0x7f);
+
+    if (k < 0)
+        return a & ~0x80u;                      // .small: |a| below |b|
+    if (r >= mb)
+        r -= mb;                                // ma mod mb
+    while (k-- > 0 && !plant) {                 // .loop
+        r += r;
+        if (r >= mb)
+            r -= mb;
+    }
+    if (!r)
+        return 0;
+    while (!(r & 0x800000u)) {                  // .norm
+        r += r;
+        if (--e < 0)
+            return 0;
+    }
+    return (r << 8) | (uint32_t)e;
+}
+
+// an FFP value's magnitude as m * 2^(e - 88), m its 24-bit mantissa
+void ffp_parts(uint32_t f, uint64_t *m, int *e)
+{
+    *m = f >> 8;
+    *e = (int)(f & 0x7f);
+}
+
+// the exact |a| mod |b| equals fmod_rem's value (exponent differences up
+// to 100, the 128-bit product)
+bool fmod_rem_ok(uint32_t a, uint32_t b, bool plant = false)
+{
+    uint64_t ma, mb, mr;
+    int ea, eb, er;
+    uint32_t r = fmod_rem(a, b, plant);
+
+    ffp_parts(a, &ma, &ea);
+    ffp_parts(b, &mb, &eb);
+    if (ea < eb)
+        return r == (a & ~0x80u) && (ea < eb - 1 || ma < 2 * mb);   // |a| < |b|
+    if (ea - eb > 100)
+        return true;
+    unsigned __int128 A = (unsigned __int128)ma << (ea - eb), R = A % mb;
+    if (!r) {
+        // 0, or an underflow: the normalization shifts below exponent 0
+        int sh = 0;
+
+        while (R && !(R & 0x800000u)) {
+            R <<= 1;
+            sh++;
+        }
+        return R == 0 || eb - sh < 0;
+    }
+    ffp_parts(r, &mr, &er);
+    // r = mr * 2^(er - 88) must be R * 2^(eb - 88)
+    return er <= eb && (unsigned __int128)mr == R << (eb - er);
+}
+
+} // namespace
+
+TEST_CASE("exprarith: the exact Float Mod's remainder (p5fmod)", "[exprarith]")
+{
+    uint64_t seed = 0xf30dull;
+    bool ok = true;
+    uint32_t bada = 0, badb = 0;
+
+    for (int i = 0; i < 2000000 && ok; i++) {
+        uint32_t ma = 0x800000u | (rnd32(seed) & 0x7fffffu), mb = 0x800000u | (rnd32(seed) & 0x7fffffu);
+        uint32_t ea = 1 + rnd32(seed) % 126, eb = 1 + rnd32(seed) % 126;
+
+        if (i % 3 == 0)
+            ea = eb + rnd32(seed) % 40 >= 127 ? 126 : eb + rnd32(seed) % 40;
+        uint32_t a = (ma << 8) | (rnd32(seed) & 0x80) | ea, b = (mb << 8) | (rnd32(seed) & 0x80) | eb;
+        if (!fmod_rem_ok(a, b)) {
+            ok = false;
+            bada = a;
+            badb = b;
+        }
+    }
+    INFO("a ", bada, " b ", badb);
+    CHECK(ok);
+    // 1e10 Mod 3 (1e10 = $9502F962, 3 = $C0000042): 1, the value of the
+    // fold (before: about 3.56e9, the quotient saturated by SPFix)
+    CHECK(fmod_rem(0x9502f962u, 0xc0000042u) == 0x80000041u);
+    // 7.5 Mod 2: 1.5; 2 Mod 7.5: 2
+    CHECK(fmod_rem(0xf0000043u, 0x80000042u) == 0xc0000041u);
+    CHECK(fmod_rem(0x80000042u, 0xf0000043u) == 0x80000042u);
+    // a planted error is seen: the remainder taken without the doublings
+    CHECK(!fmod_rem_ok(0x9502f962u, 0xc0000042u, true));
+}
