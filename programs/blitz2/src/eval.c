@@ -8322,8 +8322,8 @@ static void p5satmark(struct p5node *root, struct exprtyping_result *res)
    Quick whose value loses bits in the wrap: one of $ and % patterns only
    (a #constant of them is one too: Q14, parse.h constpattern) beyond
    -32768..65535 (a pattern of 16 bits fits), any other beyond
-   -32768..32767; a whole value known only at run time does not warn, nor
-   a left shift that warns shiftwrap (one warning for the wrap). */
+   -32768..32767 (also a left shift at the top: 1 LSL 16, Q15); a whole
+   value known only at run time does not warn. */
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
     if (n->kind == ETN_CONST)
@@ -8348,8 +8348,7 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
         if (!v.ok || x > INT32_MAX || x < INT32_MIN)
             typewarn(W_LONGWRAP);
     }
-    if (want == T_QUICK && n->cls >= ET_BYTE && n->cls <= ET_LONG && !(n->exc & ETX_SHIFTWRAP)
-        && p5folded(n)) {
+    if (want == T_QUICK && n->cls >= ET_BYTE && n->cls <= ET_LONG && p5folded(n)) {
         struct p5q v = p5qval(n);
         int64_t x = v.ok ? v.n / v.d : 0;
 

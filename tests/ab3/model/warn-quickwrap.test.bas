@@ -9,7 +9,7 @@
 ; pattern that fits 16 bits ($8000, $FFFF, $FF00 OR $FF, #wqw_hires,
 ; #wqw_hires OR $FF, #wqw_p), a constant in the Quick range and a whole
 ; value known only at run time (fl=l, w AND $fffc) give none; a left shift
-; at the top (1 LSL 16) gives only shiftwrap.
+; of a whole constant at the top (1 LSL 16) warns by its value (Q15).
 ; The wrapped values are the conversion's (tests/blitz2/expr-tsr-conv-quick).
 #wqw_hires=$8000
 #wqw_big=$10000

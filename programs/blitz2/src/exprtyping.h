@@ -223,7 +223,9 @@ enum {
     ETX_DIVQUICK = 2,           /* a whole / beside a Quick-class operand with its fraction (C3) */
     ETX_FLOATTOP = 4,           /* the top operation under a Float destination in Float (D) */
     ETX_SHIFTFRAC = 8,          /* the shift exception (E): a whole right shift with 16 fraction bits */
-    ETX_SHIFTWRAP = 16          /* the left-shift wrap (J): the top left shift to a Quick wrapped */
+    ETX_SHIFTWRAP = 16          /* the left-shift wrap (J): the top left shift to a Quick wrapped
+                                   (warns only for a Quick left operand: a whole one wraps
+                                   as any whole value, Q15 of 2026-11-29) */
 };
 
 /**
@@ -244,7 +246,7 @@ enum {
  * else a Float.  The
  * destination reaches into the expression only by the named exceptions
  * (ETX_*).  Writes cls and exc of every node and the set of the
- * exceptions that apply in *warn; returns 0, or 1 when an operator is
+ * exceptions that warn in *warn (ETX_SHIFTWRAP only of a Quick node); returns 0, or 1 when an operator is
  * refused ("Illegal Operator for Type"; *warn 0).  exprtyping_type takes
  * these classes for every decision (tasks 3.1, 3.2, 4.1 to 4.7).
  */
