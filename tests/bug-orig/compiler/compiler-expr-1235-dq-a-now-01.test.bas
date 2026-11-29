@@ -13,6 +13,6 @@
 !TestCase{cells}
   rq.q=0
   rq=100000 AND 1.5 : !CheckEq{Peek.l(&rq),$00000000,"dq-and-cl-cf-A"}
-  rq=100000 OR 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-or-cl-cf-A"}
-  rq=100000 EOR 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-eor-cl-cf-A"}
+  rq=100000 OR 1.5 : !CheckEq{Peek.l(&rq),$86A10000,"dq-or-cl-cf-A"}
+  rq=100000 EOR 1.5 : !CheckEq{Peek.l(&rq),$86A10000,"dq-eor-cl-cf-A"}
 !EndTestCase

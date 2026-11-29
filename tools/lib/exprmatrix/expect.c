@@ -1440,6 +1440,11 @@ static const char *ab3_variant(const char *issues)
         { "1187", "compiler-float-condition" },     /* Float conditions, #1187 */
         { "234", "compiler-operand-order" },        /* NPrint vq/vl: #1216's row */
         { "1235", "tsr_matrix" },                   /* the rework's cells (task 6.2) */
+        /* the cells of #199 are whole products under a Quick: blitz2-ab3
+           computes them as a Long (the rework's whole class, wrapped to
+           the Quick, 2026-11-29 Q12), AmiBlitz3 with its quickmult, which
+           has #199: the rework's difference */
+        { "199", "tsr_matrix" },
     };
 
     for (size_t i = 0; i < sizeof rows / sizeof *rows; i++)

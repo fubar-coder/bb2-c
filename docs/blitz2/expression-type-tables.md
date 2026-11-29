@@ -57,7 +57,9 @@ that name:
   to the Quick wrapped, not saturated.
 
 The value of the whole expression is then converted to the destination: to a
-whole number rounded down and wrapped, to a Quick rounded down and saturated;
+whole number rounded down and wrapped; to a Quick a whole number wrapped (the
+whole number modulo 65536 is the integer part), a Quick or Float value rounded
+down and saturated;
 with no destination a 48.16 value is a Quick, a Long or a Float. A constant
 takes its class by its own rule ("Constants", below), so an operation with a
 constant operand follows the row of that class. String operands (`+` and the
