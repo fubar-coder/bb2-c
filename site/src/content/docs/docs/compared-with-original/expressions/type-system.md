@@ -519,13 +519,13 @@ the value takes the sign of the dividend and fits its destination:
 ```blitzbasic
 l.l=-5 : z.l=0 : q.q=-1 : p.q=0 : w.w=0
 r.l=l/z : NPrint r      ; original: 2147483647    port: -2147483647
-y.q=q/p : NPrint y      ; original: 32768         port: -32768
-v.w=q/p : NPrint v      ; original: -1            port: -32767
+y.q=q/p : NPrint Hex$(Peek.l(&y)) ; original: 7FFFFFFF  port: 80000001
+v.w=q/p : NPrint v      ; original: 32767         port: -32767
 ```
 
 In the original the Long and Quick divisions gave $7FFFFFFF, the largest
-positive number, whatever the sign of the dividend, and a Word or Byte
-destination took its low bits (-1). A loop with such a division as its
+positive number, whatever the sign of the dividend, and a Word
+destination took the largest Word (32767). A loop with such a division as its
 step, as `For a.q=1 To 0 Step -1/w`, therefore runs its body once in the
 port and not at all in the original. A division or `Mod` by the constant 0 is the
 compile error "Division by Zero"
