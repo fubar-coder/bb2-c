@@ -239,6 +239,86 @@ char *em_measured(const struct em_matrix *m, const struct em_table *t)
     return b.s;
 }
 
+static int by_sig(const void *a, const void *b)
+{
+    unsigned long long x = ((const struct em_pow *)a)->sig, y = ((const struct em_pow *)b)->sig;
+
+    return x < y ? -1 : x > y;
+}
+
+int em_pows(const struct em_matrix *m, const struct em_table *t, struct em_pow **out, size_t *n, char **errors)
+{
+    const struct em_cell **idx = malloc((m->ncells ? m->ncells : 1) * sizeof *idx);
+    struct em_pow *p = malloc((t->n ? t->n : 1) * sizeof *p);
+    struct buf err = { 0 };
+    size_t np = 0, k = 0;
+    int nerr = 0;
+
+    *out = NULL;
+    *n = 0;
+    *errors = NULL;
+    if (!idx || !p) {
+        free(idx);
+        free(p);
+        return -1;
+    }
+    for (size_t i = 0; i < m->ncells; i++)
+        idx[i] = &m->cells[i];
+    qsort(idx, m->ncells, sizeof *idx, by_key);
+    for (size_t i = 0; i < t->n; i++) {
+        const struct em_row *r = &t->rows[i];
+        const struct em_cell *c = find_cell(idx, m->ncells, r->key);
+        const char *v = r->v[EM_C195];
+        struct em_value o;
+        char *end;
+        unsigned long f;
+
+        if (!c || c->ctx != EM_DF || c->op != EM_POW || !r->has[EM_C195])
+            continue;
+        f = strtoul(v, &end, 16);
+        if (strlen(v) != 8 || *end) {
+            put(&err, "%s: the measured power %s is no Float\n", r->key, v);
+            nerr++;
+            continue;
+        }
+        em_model(m, c, EM_RULES_ORIG, 0, &o);
+        p[np].sig = o.sig;
+        p[np].bits = (uint32_t)f;
+        np++;
+    }
+    free(idx);
+    qsort(p, np, sizeof *p, by_sig);
+    for (size_t i = 0; i < np; i++) {
+        if (k && p[k - 1].sig == p[i].sig) {
+            if (p[k - 1].bits != p[i].bits) {
+                put(&err, "the operands %016llX have the measured powers %08X and %08X\n", p[i].sig,
+                    (unsigned)p[k - 1].bits, (unsigned)p[i].bits);
+                nerr++;
+            }
+            continue;
+        }
+        p[k++] = p[i];
+    }
+    if (err.oom) {
+        free(err.s);
+        free(p);
+        return -1;
+    }
+    if (nerr) {
+        *errors = err.s;
+        free(p);
+        return 1;
+    }
+    free(err.s);
+    if (!k) {
+        free(p);
+        p = NULL;
+    }
+    *out = p;
+    *n = k;
+    return 0;
+}
+
 /* ---------------------------------------------------- the files */
 
 void em_files_free(struct em_file *f, size_t n)
@@ -1797,7 +1877,21 @@ int em_expect_port(const struct em_matrix *m, const char *desc, const struct em_
     const struct em_row **mrow = NULL;
     char *cerr = NULL;
     int rc = -1;
+    struct em_matrix mp = *m;
+    struct em_pow *pows = NULL;
 
+    *files = NULL;
+    *nfiles = 0;
+    *report = NULL;
+    *errors = NULL;
+    /* the measured Float powers: the model of the rework converts them
+       where its conversion is not the one before the rework (Q10, way 1) */
+    rc = em_pows(m, meas, &pows, &mp.npows, errors);
+    if (rc)
+        return rc;
+    rc = -1;
+    mp.pows = pows;
+    m = &mp;
     memset(&x, 0, sizeof x);
     x.m = m;
     x.desc = desc;
@@ -1998,6 +2092,7 @@ out:
     free(idx);
     free(mrow);
     free(t.rows);
+    free(pows);
     em_files_free(x.out.f, x.out.n);
     free(x.left.s);
     free(x.rep.s);

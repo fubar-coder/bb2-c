@@ -244,7 +244,14 @@ in `~/.local/share/bb2-c-work/decisions/rounds/quick/decisions.md` (#1209 and #1
 `rounds/tree/decisions.md`). Not modelled: mathtrans SPPow (`^`) where its
 bits matter, and the original's `If` on a Float, which tests d1 (#1187);
 those values are `?` (`?-`: the negation of the original's SPPow result,
-#1189). Beside the value the model raises the flags of the cells no
+#1189). The rules of type-system-rework (`EM_R_TSR`) take, for a `^`
+whose conversion is not the one before the rework (`?c`: a Float beyond
+the Long range wrapped, beyond the Quick range saturated) and for a `^`
+in an array index, the measured power of the same operands (`em_pows`:
+1.95's value of the `df` cell, with the sign of #1189 for the C
+libraries) and convert it; `expect` gives them to the model from the
+measured values (`em_matrix.pows`; the block `fpi` of `matrix.txt`
+measures the powers of the index sets I and J). Beside the value the model raises the flags of the cells no
 recorded rule covers (overflow, bit operators with a Quick or Float,
 `MOD` with negative or fractional operands, `^`): their expected value is
 the original's measured value as a baseline, unless a fix changes it
@@ -404,7 +411,7 @@ test (AmiBlitz3's checked mode was not measured).
 | `tests/bug-orig/exprmatrix/CTX-SET[-u\|-c]-TAG-NN.test.bas`, `.test.toml` | a test of agreement (`agree`), baseline (`base`) or fixed cells (`fixN`, `fixed-orig = N`); `-u`/`-c` an index source unchecked/checked; ctest `corpus_exprmatrix_ID__cells` (side port, bundled where the bundle rule allows) and `_originals`; the directory's `tests.toml` (not written here) gives the cells: the port and 2.10, each with the CD's and the C libraries |
 | `tests/bug-orig/compiler/compiler-expr-ISSUES-CTX-SET[-u\|-c]-NN.test.bas`, `.test.toml` | a bug-orig test of open cells (`ISSUES` `1178`, or `1178-1189` for a cell that needs two fixes); the header names `BUG(orig) (#N)` and the cells; `fixed-orig = N` once the issues are fixed (above) |
 | `tests/bug-orig/compiler/compiler-expr-ISSUES-refused.test.bas`, `.test.toml`, `.test/OP-L-R[-c].bas` | the cells the original compiles and a fix refuses, one data source per operator and operand classes |
-| `tests/bug-orig/compiler/compiler-expr-1235-CTX-SET[-now][-u\|-c]-NN.test.bas`, `.test.toml`, `compiler-expr-1235-refused.test.bas`, `.test.toml`, `.test/CTX-OP-L-R.bas` | the named cells (below) as the tests of #1235, the operand-only type system of type-system-rework, an extension of the port (`extension = 1235`, no `BUG(orig)`): the cells with another value (`CTX-SET[-u\|-c]-NN`, the original's value the deviation), the cells that compile after the change (`-now`: a source the original refuses, the compile error the deviation; a cell the original compiles with the rework's value is one of them), the cells refused after it (one data source per context, operator and operand classes); a named cell with no value to compare (a power the model does not know whose conversion differs, `?c`) is in `left-out.txt`. With the port before the rework (`em_expect_port` with `EM_RULES_PORTNOW`, the host test) they are open tests, and a cell where the port with the C libraries, with the CD's libraries and the original do not agree is left out |
+| `tests/bug-orig/compiler/compiler-expr-1235-CTX-SET[-now][-u\|-c]-NN.test.bas`, `.test.toml`, `compiler-expr-1235-refused.test.bas`, `.test.toml`, `.test/CTX-OP-L-R.bas` | the named cells (below) as the tests of #1235, the operand-only type system of type-system-rework, an extension of the port (`extension = 1235`, no `BUG(orig)`): the cells with another value (`CTX-SET[-u\|-c]-NN`, the original's value the deviation), the cells that compile after the change (`-now`: a source the original refuses, the compile error the deviation; a cell the original compiles with the rework's value is one of them), the cells refused after it (one data source per context, operator and operand classes); a named cell with no value to compare (a power whose conversion differs and whose `df` cell is not measured, `?c`) is in `left-out.txt`. With the port before the rework (`em_expect_port` with `EM_RULES_PORTNOW`, the host test) they are open tests, and a cell where the port with the C libraries, with the CD's libraries and the original do not agree is left out |
 | `tests/bug-orig/regression/compiler-expr-refused-OP.test.bas`, `.test.toml`, `.test/L-R[-c].bas` | the cells of the operator `OP` the originals and the port refuse, one data source per operand classes |
 | `tests/corpus/tests-exprmatrix/left-out.txt` | the cells left out, with the reason (a question, a port that differs) |
 | `tests/corpus/tests-exprmatrix/named-cells.tsv` | the named cells of type-system-rework: every cell whose model value under the rework's rules (`EM_RULES_TSR`) differs from the port's before it, with both values; the only matrix cells the rework changes |

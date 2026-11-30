@@ -828,6 +828,8 @@ struct ev {
     int powknown;
     int tsrnz;                  /* EM_R_TSR: a ^ not known whose result is not 0 for every value near it */
     int divtrap;                /* a DIVS.W by 0 ran: the CPU's division trap, no value */
+    const struct em_matrix *m;  /* the matrix (its measured powers); NULL: none */
+    int index;                  /* an array index (index_value) */
 };
 
 static int fits(struct rat a, int t)
@@ -1725,6 +1727,7 @@ static int index_value(struct ev *e, const struct em_set *s, const struct em_cel
     int asked = ctx_type(c->ctx, checked, e->rules);
 
     e->checked = checked;
+    e->index = 1;
     if (expression(e, s, c, asked, &r))
         return 1;
     *known = 1;
@@ -1755,6 +1758,7 @@ void em_model(const struct em_matrix *m, const struct em_cell *c, uint64_t rules
     memset(out, 0, sizeof *out);
     e.rules = rules;
     e.cd = (rules & EM_R_CDLIB) != 0;
+    e.m = m;
     if (c->ctx == EM_I1 || c->ctx == EM_I2) {
         int64_t ic = 0, iu = 0;
         int kc = 0, ku = 0, refc;
@@ -1780,6 +1784,7 @@ void em_model(const struct em_matrix *m, const struct em_cell *c, uint64_t rules
            checked build refuses is outside when it reads no element */
         u.rules = rules;
         u.cd = e.cd;
+        u.m = m;
         if (index_value(&u, s, c, 0, &iu, &ku)) {
             strcpy(out->text, "!noncompile");
             out->flags = u.flags;
@@ -2562,6 +2567,7 @@ struct tsr {
     double powscale;            /* ^: SPPow's result scaled (its last bits are not modelled) */
     int powzero;                /* ^: a result below FFP's range 0 */
     int haspow, powtiny, powunknown;
+    int powmeasured;            /* ^: the measured power (em_matrix.pows), else not known */
 };
 
 static int64_t wrapw(int64_t v, int n)
@@ -2967,6 +2973,26 @@ static int tsr_shift(struct tsr *t, const struct em_tnode *n, const struct tty *
 
 /* ^ in Float; SPPow (mathtrans) is not modelled: its result is known only
    where every value near it gives the same result (tsr_value) */
+/* the measured power of the operands sig (em_matrix.pows): 1 found */
+static int pow_lookup(const struct em_matrix *m, uint64_t sig, uint32_t *f)
+{
+    size_t lo = 0, hi = m ? m->npows : 0;
+
+    while (lo < hi) {
+        size_t mid = (lo + hi) / 2;
+
+        if (m->pows[mid].sig == sig) {
+            *f = m->pows[mid].bits;
+            return 1;
+        }
+        if (m->pows[mid].sig < sig)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return 0;
+}
+
 static void tsr_pow(struct tsr *t, const struct tv *a, const struct tv *b, struct tv *o)
 {
     double x = ffp_rat(tv_f(a)).x, y = ffp_rat(tv_f(b)).x, r;
@@ -2976,6 +3002,25 @@ static void tsr_pow(struct tsr *t, const struct tv *a, const struct tv *b, struc
        power the model does not know has the value of another rule set's
        with the same operands and the same conversion (expect.c) */
     t->e->powsig = (uint64_t)tv_f(a) << 32 | tv_f(b);
+    if (t->powmeasured) {
+        /* the measured power: the original's SPPow (the CD's libraries),
+           the C library's with the sign of a whole odd power of a negative
+           base (#1189; both measured bit for bit alike otherwise: review 1
+           of type-system-rework, section 5.2) */
+        uint32_t f;
+
+        if (!pow_lookup(t->e->m, t->e->powsig, &f)) {
+            t->powunknown = 1;
+            o->f = 0;
+            return;
+        }
+        if (x < 0 && y == floor(y) && fmod(fabs(y), 2) == 1 && (t->e->rules & EM_R_1189) && !ffp_zero(f)) {
+            f |= 0x80;
+            t->e->flags |= EM_F_POWSIGN;
+        }
+        o->f = f;
+        return;
+    }
     /* a negative base with a fractional exponent: SPPow of both libraries
        gives |x|^y (#1189 keeps the sign of whole odd exponents only;
        measured with the port and 1.95, both library sets: (-1000)^-1.5
@@ -3355,6 +3400,26 @@ static int tsr_value(struct ev *e, const struct em_tnode *root, int asked, struc
                 e->flags |= EM_F_POWCONV;
         }
     e->divtrap = trap;
+    if (t.powunknown && ((e->flags & EM_F_POWCONV) || e->index) && e->m && e->m->npows) {
+        /* a conversion other than the one before the rework, or an array
+           index (whose element the power decides): the value of the
+           measured power, converted by the rework's rules (Q10 of
+           type-system-rework, way 1: "2026-11-30 type-system-rework:
+           review 1's questions"); EM_F_POWCONV stays (expect.c) */
+        struct tsr u = { .e = e, .dest = asked, .powscale = 1, .powmeasured = 1 };
+        struct reg o;
+        struct tv b;
+        unsigned f = e->flags;
+
+        e->divtrap = 0;
+        if (!tsr_run(&u, root, &o, &b) && !u.powunknown) {
+            *r = o;
+            e->powknown = 1;
+            return 0;
+        }
+        e->flags = f;
+        e->divtrap = trap;
+    }
     if (t.powunknown) {
         e->flags |= EM_F_POW;
         e->powknown = 0;
