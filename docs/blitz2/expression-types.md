@@ -129,9 +129,12 @@ beyond 48 integer bits. The routines are the port's internal library
 `compilerlib` (library 64030, `libs/compilerlib`, `q48add` to `q48mulf`),
 which `blitz2` brings itself and links in both modes whatever library set it
 loads; a program without such an operation gets nothing of it. Where
-a faster code gives the same value for every operand value (one `+` or `-`
-with an overflow test, a whole-valued operand), it is used; a faster code
-that would give a less exact value is not.
+a faster code gives the same value for every operand value, it is used: a
+`+`/`-` chain converted to a Quick, Word or Byte in 32 bits (it wraps, see
+below), a power of two by a shift, the product of two Quicks by
+compilerlib's `qmx` and `qmw`, a two-term sum before a comparison or a
+power of two in 32 bits with its overflow, a whole-valued operand; a faster
+code that would give a less exact value is not.
 
 | Expression | Value |
 |---|---|
