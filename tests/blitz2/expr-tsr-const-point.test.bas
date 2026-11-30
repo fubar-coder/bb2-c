@@ -59,12 +59,14 @@
 ; as consequences of the rule, 2026-11-29).  CHECKS.BB2:40 of BUI7/MARBLES
 ; is `j=j+(Joyx(1)*0.07)`, j a Quick, Joyx a Word: 0.07 beside a Word is
 ; read by its operands, so the Float of the written value, where the
-; original reads it as a Quick; a step of the factor -1 is -4588/65536, in
-; the original -4587/65536; the factor 1 gives 4587 in both.
+; original reads it as a Quick; the Float result is cut towards zero to the
+; Quick (the decision of 2026-11-30, "review 1's questions"), so a step of
+; the factor -1 is -4587/65536 and the factor 1 gives 4587, as in the
+; original.
 !TestCase{cd_checks_joystick_step}
   j.q=0 : w.w=-1
   j=j+(w*0.07)
-  !CheckEq{Peek.l(&j),-4588,"minus_one"}
+  !CheckEq{Peek.l(&j),-4587,"minus_one"}
   j2.q=0 : w2.w=1
   j2=j2+(w2*0.07)
   !CheckEq{Peek.l(&j2),4587,"plus_one"}

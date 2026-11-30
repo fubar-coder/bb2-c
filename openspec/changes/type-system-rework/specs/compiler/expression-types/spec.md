@@ -204,16 +204,16 @@ The conversion of a whole value (a Byte, Word or Long, a whole expression, a con
 - **WHEN** a program evaluates `fl.q=$8000`, `fl=32768`, `fl=$FFFF` and `fl=$10000`
 - **THEN** fl is -32768, -32768, -1 and 0, as the original
 
-### Requirement: The conversion to a Quick rounds down and saturates
-The conversion of a 48.16 or Float value to a Quick SHALL round down to 1/65536 and SHALL give $7FFFFFFF above the Quick range and $80000000 below it.
+### Requirement: The conversion to a Quick saturates
+The conversion of a 48.16 value to a Quick SHALL round down to 1/65536, the conversion of a Float to a Quick SHALL cut towards zero to 1/65536 (as the original and as the conversion of a Float to a whole destination), and both SHALL give $7FFFFFFF above the Quick range and $80000000 below it.
 
 #### Scenario: Saturation
 - **WHEN** a program evaluates `y.q=q*40000` with `q=1.5`, `y2.q=l*q2` with `l.l=100000`, `q2=1` and `y3.q=f` with `f.f=100000`
 - **THEN** y, y2 and y3 are $7FFFFFFF (before: $EA600000, $86A00000 and $86A00000)
 
-#### Scenario: A Float rounded down
-- **WHEN** a program evaluates `x.q=f/10` with `f.f=-144`
-- **THEN** x is $FFF19999 (before: $FFF1999A, towards zero)
+#### Scenario: A Float cut towards zero
+- **WHEN** a program evaluates `x.q=f/10` with `f.f=-144` and `y.q=v^n` with `v.f=-3`, `n.q=3` (SPPow's value -27.0000057)
+- **THEN** x is $FFF1999A and y is -27 ($FFE50000), as the original converts them (not rounded down: $FFF19999 and -27.0000153)
 
 ### Requirement: Bit operators take whole operands
 `AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators SHALL round a Quick or 48.16 operand down to a whole number and give a whole result. A Float operand SHALL stay refused with "Illegal Operator for Type". Under a Float destination, whole operands SHALL compile: the whole result converts to Float at the end.
@@ -502,7 +502,7 @@ The compiler SHALL evaluate every index of an array (the first and every later o
 
 ### Requirement: A Long operand that sets the type itself
 **Reason**: Every operation with a Quick is 48.16 now, with or without a Long; a Quick destination saturates a 48.16 value.
-**Migration**: Requirements "An operation with a Quick is computed in 48.16" and "The conversion to a Quick rounds down and saturates".
+**Migration**: Requirements "An operation with a Quick is computed in 48.16" and "The conversion to a Quick saturates".
 
 ### Requirement: Other operators take the Quick rounded down
 **Reason**: A shift keeps the Quick's fraction bits under every destination; Mod is exact.

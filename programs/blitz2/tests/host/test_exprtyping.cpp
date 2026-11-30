@@ -931,7 +931,7 @@ std::string mine_q48(exprtyping_node *root, unsigned want)
 TEST_CASE("exprtyping: every Quick operation in 48.16 (task 4.2)", "[exprtyping][tsr]")
 {
     // the spec delta's "An operation with a Quick is computed in 48.16",
-    // "The conversion to a Quick rounds down and saturates", the
+    // "The conversion to a Quick saturates", the
     // whole-division exception and C3 (their quotients 48.16), "The top
     // operation under a Float destination runs in Float"
     struct {

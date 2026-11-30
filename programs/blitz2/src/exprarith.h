@@ -123,7 +123,8 @@ int32_t exprarith_whole_q16(int32_t v, unsigned *flags);
  * low word, sign-extended); beyond the Long range the value cut towards
  * zero wraps to its low 32 bits (I8 A+C), where SPFix saturates.
  *
- * exprarith_ffp_quick: rounded down to 1/65536, saturated as
+ * exprarith_ffp_quick: cut towards zero to 1/65536 (the decision of
+ * 2026-11-30, "review 1's questions"), saturated as
  * exprarith_q48_quick.  A mantissa with bit 31 clear (not mathffp's
  * form) gives the exact value here as well; compilerlib's f2q saturates
  * such a value when its exponent is 16 or more (excess 64: 80), where a

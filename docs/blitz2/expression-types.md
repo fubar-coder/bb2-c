@@ -214,11 +214,13 @@ is refused ([Bit operators](#bit-operators)). AmiBlitz3 v3.14.0 makes a
 constant with a point a Float as well and refuses `vb AND 2.0`, `1.5 AND vb`
 and `Data.b 1.5` (`docs/ab3/variant.md`).
 
-By this reading two programs of the CD compute other values than the
-original: `CHECKS.BB2:40` (`j=j+(Joyx(1)*0.07)`: -4588 instead of -4587 in
-units of 1/65536) and `WBSNAKE.BB2:45` (`a1/180.0` is a Quick: 0.33332825
-instead of 0.33333334). The user accepted both (decision of 2026-11-29);
-the tests are in `tests/blitz2/expr-tsr-const-point`.
+By this reading `WBSNAKE.BB2:45` of the CD computes another value than the
+original (`a1/180.0` is a Quick: 0.33332825 instead of 0.33333334); the
+user accepted it (decision of 2026-11-29). `CHECKS.BB2:40`
+(`j=j+(Joyx(1)*0.07)`) computes 0.07 as a Float, but its Float result is
+cut towards zero to the Quick as in the original, so it gives the
+original's -4587 (in units of 1/65536). The tests are in
+`tests/blitz2/expr-tsr-const-point`.
 
 ## Division of whole numbers
 
@@ -292,13 +294,14 @@ original: the whole number modulo 65536 is the signed integer part, the
 fraction 0. `fl.q=$8000` and `fl=32768` are -32768, `fl=$FFFF` is -1,
 `fl=$10000` is 0, `z.q=l` with `l.l=100000` is -31072 ($86A00000),
 `x.q=b+100000` with `b.b=3` is $86A30000, `mx.q=w AND $fffc` with `w.w=-3`
-is -4 and `sx2.q=sx AND $fff0` with `sx.q=-5.5` is -16. A 48.16 or Float
-value is rounded down to 1/65536 and gives $7FFFFFFF above the Quick range
-and $80000000 below it: `y.q=q*40000` with `q=1.5`, `y=l*q2` with `q2=1`
-and `y=f` with `f.f=100000` are $7FFFFFFF; `x.q=f/10` with `f.f=-144` is
-$FFF19999. The original truncates a Float to a Quick towards zero (-1.5 is
-`$FFFE8000`, -0.00001 is 0) and keeps the low bits of a 48.16 or Float
-value beyond the range. A whole constant that loses bits in the wrap gives
+is -4 and `sx2.q=sx AND $fff0` with `sx.q=-5.5` is -16. A 48.16 value is
+rounded down to 1/65536, a Float cut towards zero to 1/65536 (as the
+original and as a Float to a whole number: -1.5 is `$FFFE8000`, -0.00001
+is 0, `x.q=f/10` with `f.f=-144` is $FFF1999A, `x.q=v^3` with `v.f=-3` is
+-27 where SPPow gives -27.0000057), and both give $7FFFFFFF above the
+Quick range and $80000000 below it: `y.q=q*40000` with `q=1.5`, `y=l*q2`
+with `q2=1` and `y=f` with `f.f=100000` are $7FFFFFFF. The original keeps
+the low bits of a 48.16 or Float value beyond the range. A whole constant that loses bits in the wrap gives
 the warning `quickwrap`: a `$` or `%` pattern of more than 16 bits
 (`fl=$10000`) and any other one beyond -32768..32767 (`fl=40000`,
 `fl=32768`, `y.q=1 LSL 16`); a pattern that fits 16 bits (`fl=$8000`,

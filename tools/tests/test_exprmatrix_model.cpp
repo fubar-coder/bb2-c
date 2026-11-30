@@ -598,14 +598,18 @@ TEST_CASE("exprmatrix model: TSR, conversions", "[exprmatrix][tsr]")
     CHECK(tsr("k/q2", "k.l=-10 q2=1.5", EM_DL) == "-7");
     CHECK(tsr("l", "l.l=100000", EM_DW) == "-31072");
     CHECK(tsr("f", "f.f=10000000000", EM_DL) == "1410065408");
-    // to a Quick: a whole value wrapped (2026-11-29 Q12), a 48.16 or
-    // Float value rounded down, saturated
+    // to a Quick: a whole value wrapped (2026-11-29 Q12), a 48.16 value
+    // rounded down, a Float cut towards zero (2026-11-30, review 1's
+    // questions), both saturated
     CHECK(tsr("b+100000", "b.b=3", EM_DQ) == "86A30000");
     CHECK(tsr("l", "l.l=100000", EM_DQ) == "86A00000");
     CHECK(tsr("w AND 65532", "w.w=-3", EM_DQ) == "FFFC0000");
     CHECK(tsr("sx AND 65520", "sx=-5.5", EM_DQ) == "FFF00000");
     CHECK(tsr("q*40000", "q=1.5", EM_DQ) == "7FFFFFFF");
-    CHECK(tsr("f/10", "f.f=-144", EM_DQ) == "FFF19999");
+    CHECK(tsr("f/10", "f.f=-144", EM_DQ) == "FFF1999A");
+    CHECK(tsr("f", "f.f=-1.4", EM_DQ) == "FFFE999A");
+    CHECK(tsr("f", "f.f=-100000", EM_DQ) == "80000000");
+    CHECK(tsr("q/10", "q=-14.4", EM_DQ) == "FFFE8F5C");
     // without a destination: a Quick, a Long or a Float
     CHECK(tsr("q+w", "q=1.5 w.w=3", EM_PRINT) == "4.5");
     CHECK(tsr("q*l", "q=1.5 l.l=100000", EM_PRINT) == "150000");

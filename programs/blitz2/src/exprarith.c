@@ -412,7 +412,6 @@ int32_t exprarith_ffp_quick(uint32_t f, unsigned *flags)
     int e, neg;
     uint64_t m = ffp_parts(f, &e, &neg), q;
     int s = 16 - e;                         /* the value * 65536 is m / 2^s */
-    int frac = 0;                           /* bits below 1/65536 */
 
     if (!m)
         return 0;
@@ -420,15 +419,11 @@ int32_t exprarith_ffp_quick(uint32_t f, unsigned *flags)
         q = UINT64_MAX;                     /* at least 2^32: beyond */
     else if (s <= 0)
         q = m << -s;
-    else if (s >= 64) {
+    else if (s >= 64)
         q = 0;
-        frac = 1;
-    } else {
-        q = m >> s;
-        frac = (m & (((uint64_t)1 << s) - 1)) != 0;
-    }
+    else
+        q = m >> s;                         /* the magnitude, cut */
     if (neg) {
-        q += (uint64_t)frac;                /* rounded down: the magnitude up */
         if (q > (uint64_t)1 << 31) {
             *flags |= EXA_OVF;
             return INT32_MIN;

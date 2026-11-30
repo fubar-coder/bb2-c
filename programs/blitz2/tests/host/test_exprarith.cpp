@@ -1367,10 +1367,10 @@ int32_t ffp_whole_want(uint32_t f, bool *ovf)
     return (int32_t)(uint32_t)(uint64_t)(int64_t)t;
 }
 
-// rounded down to 1/65536, saturated
+// cut towards zero to 1/65536, saturated
 int32_t ffp_quick_want(uint32_t f, bool *ovf)
 {
-    double q = std::floor(ffpvalue(f) * 65536.0);
+    double q = std::trunc(ffpvalue(f) * 65536.0);
 
     *ovf = q > 2147483647.0 || q < -2147483648.0;
     return q > 2147483647.0 ? INT32_MAX : q < -2147483648.0 ? INT32_MIN : (int32_t)q;
@@ -1467,8 +1467,9 @@ TEST_CASE("exprarith: the Float conversions of the spec's scenarios", "[exprarit
     f = 0;
     CHECK(exprarith_ffp_whole(0x800000e0, ET_LONG, &f) == INT32_MIN);
     CHECK(f == 0);
-    // x.q=f/10 with f=-144: -14.4 rounded down $FFF19999 (towards zero $FFF1999A)
-    CHECK(exprarith_ffp_quick(0xe66666c4, &f) == (int32_t)0xfff19999);
+    // x.q=f/10 with f=-144: -14.4 cut towards zero $FFF1999A (rounded down
+    // $FFF19999; the decision of 2026-11-30, "review 1's questions")
+    CHECK(exprarith_ffp_quick(0xe66666c4, &f) == (int32_t)0xfff1999a);
     CHECK(exprarith_ffp_quick(0xe6666644, &f) == 0x000e6666);
     CHECK(f == 0);
     // saturation: 32768 and -32768.5, -32768 fits
@@ -1480,9 +1481,16 @@ TEST_CASE("exprarith: the Float conversions of the spec's scenarios", "[exprarit
     f = 0;
     CHECK(exprarith_ffp_quick(0x800000d0, &f) == INT32_MIN);
     CHECK(f == 0);
-    // below 1/65536: 0 and -1/65536; -0 is 0
+    // x.q=(-3)^3: SPPow's -27.0000057 ($D80003C5) is -27, not -27.0000153
+    CHECK(exprarith_ffp_quick(0xd80003c5, &f) == (int32_t)0xffe50000);
+    CHECK(exprarith_ffp_quick(0xd8000345, &f) == 0x001b0000);
+    // -1.5 and -1.4 (a Float): -1.5 exactly, -1.4 cut to -$16666
+    CHECK(exprarith_ffp_quick(0xc00000c1, &f) == -0x18000);
+    CHECK(exprarith_ffp_quick(0xb33333c1, &f) == -0x16666);
+    CHECK(f == 0);
+    // below 1/65536: 0 for both signs; -0 is 0
     CHECK(exprarith_ffp_quick(0x80000030, &f) == 0);
-    CHECK(exprarith_ffp_quick(0x800000b0, &f) == -1);
+    CHECK(exprarith_ffp_quick(0x800000b0, &f) == 0);
     CHECK(exprarith_ffp_quick(0x80, &f) == 0);
     CHECK(exprarith_ffp_whole(0x80, ET_LONG, &f) == 0);
     CHECK(f == 0);
