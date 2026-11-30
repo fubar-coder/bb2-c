@@ -91,9 +91,13 @@ Some details of the operators:
   gives `7 MOD -3` as 1 and `-7 MOD -3` as -4
   ([`Mod`](/docs/compared-with-original/expressions/type-system/#mod)).
 * A division or `MOD` by the constant 0 is the compile error "Division
-  by Zero". By a variable that holds 0, it stops the program with the
-  system requester "Software Failure", or, with runtime error checking
-  on, with the error "Division by Zero".
+  by Zero". By a variable that holds 0, with runtime error checking on,
+  it stops the program with the error "Division by Zero". Without it, a
+  Long or Quick division gives the largest number with the sign of the
+  dividend (`-5/z` is -2147483647), a Long or Float `MOD` gives the
+  dividend, and the other divisions and `MOD`s stop the program with the
+  system requester "Software Failure"
+  ([Division and `Mod` by 0](/docs/compared-with-original/expressions/type-system/#edge-cases)).
 * `^` always computes in Float, also with whole numbers, and the result
   is not always exact: `3^2` is 9.000001. A negative base with a whole
   odd exponent gives a negative result, `(-2)^3` is -8, and with a whole
@@ -167,7 +171,7 @@ operation, not from where the result goes:
    wraps around beyond its range.
 2. A Quick with a whole number or another Quick is computed as a Quick
    with a whole part of 48 bits, so a sum or a product beyond the Quick
-   range keeps its value. A product or a quotient is cut down to the
+   range keeps its value on the way. A product or a quotient is cut down to the
    Quick's step of 1/65536.
 3. An operation with a Float operand is computed in Float, and `^`
    always is.
@@ -182,7 +186,9 @@ takes a Quick rounded down and a Float cut towards zero, and keeps the
 bits it has room for. A Quick type keeps the low 16 bits of a whole
 number as its whole part; it rounds a Quick calculation or a Float down
 to 1/65536 and gives its largest or smallest value to one beyond its
-range. Where no type is
+range, except that the result of a `+` or `-` wraps around as in a Long:
+with `q1.q=30000`, `x.q=q1+q1` is -5536, but `x.q=q1*q1` is 32767.99998.
+Where no type is
 wanted, as in `Print`, `NPrint` and `Str$`, a whole number stays whole,
 and a Quick calculation is passed as a Quick if it fits one, as a Long
 if it is whole, and as a Float otherwise.

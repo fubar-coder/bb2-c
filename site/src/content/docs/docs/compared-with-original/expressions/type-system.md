@@ -87,7 +87,9 @@ cut towards zero from a Float, and then wrapped to the bits of a Byte,
 Word or Long. A Quick destination takes a whole value modulo 65536 as
 its whole part, as the original does, and rounds a 48.16 or Float value
 down to 1/65536, keeping one beyond its range at its largest or smallest
-value. Where nothing
+value. The result of a `+`/`-` chain is the exception: under a Quick
+destination it wraps around, as in the original
+([The conversion to the destination](#conversion)). Where nothing
 is wanted, as in `Print`, `NPrint` or `Str$`, a 48.16 value is passed as
 a Quick when it fits one, as a Long when it is whole, and otherwise as a
 Float.
@@ -253,8 +255,9 @@ the original. Where the full precision matters, compute in Float: with `af.f=a1`
 The port converts a value to its destination only at the end, by one rule
 per type. A whole destination rounds a Quick or 48.16 value down and cuts
 a Float towards zero, then keeps the bits that fit. A Quick destination
-keeps the low 16 bits of a whole value as its whole part, and keeps a
-48.16 or Float value beyond its range at its largest or smallest value:
+keeps the low 16 bits of a whole value as its whole part, wraps the
+result of a `+`/`-` chain around, and keeps any other 48.16 or Float
+value beyond its range at its largest or smallest value:
 
 ```blitzbasic
 r.l=-1.5 : NPrint r                    ; original: -1            port: -2
@@ -273,11 +276,32 @@ does; the original stopped at the largest Long. Where the compiler sees
 this at compile time, as in `r.l=1e10`, it gives the warning `longwrap`.
 
 A Long of 100000 does not fit a Quick, and in both it wraps around to
--31072 ($86A00000), as a Word would. A value of a Quick calculation
-beyond the range is different: with `q=1.5`, `x.q=q*40000` is the
-largest Quick in the port ($7FFFFFFF), where the original kept the low
-bits ($EA600000). A Float is cut towards zero to 1/65536, as in the
-original: `x.q=f/10` with `f.f=-144` is -14.39999 ($FFF1999A).
+-31072 ($86A00000), as a Word would. A product or a quotient beyond the
+range is different: with `q=1.5`, `x.q=q*40000` is the largest Quick in
+the port ($7FFFFFFF), where the original kept the low bits ($EA600000).
+A Float is cut towards zero to 1/65536, as in the original: `x.q=f/10`
+with `f.f=-144` is -14.39999 ($FFF1999A).
+
+The result of a `+`/`-` chain, or of a minus sign, wraps around under a
+Quick destination in both, as a Long sum wraps around. Only the result
+wraps: a product inside the chain is computed exactly,
+and a sum that goes on into a `*` or `/`, a comparison or a Float keeps
+its value.
+
+```blitzbasic
+q1.q=30000 : q2.q=30000
+x.q=q1+q2 : NPrint x           ; original: -5536    port: -5536
+x=(q1+q2)/2 : NPrint x         ; original: -2768    port: 30000
+q1=200 : q2=200
+x=q1*q2 : NPrint x             ; original: -25536   port: 32768
+x=q1*q2+0.5 : NPrint x         ; original: -25535.5 port: -25535.5
+```
+
+30000+30000 is 60000, which wraps to -5536 in a Quick. Divided by 2
+before it is stored, the sum keeps its value in the port, so the
+quotient is 30000. The product 40000 alone is kept at the largest Quick
+(`NPrint` shows 32767.99998 rounded, as 32768); with 0.5 added, the sum
+40000.5 wraps to -25535.5.
 
 Where a constant loses bits in a Quick, the compiler gives the warning
 `quickwrap`: for a number written with `$` or `%` that needs more than
@@ -473,14 +497,39 @@ is shifted with its fraction in both.
 
 ## Edge cases {#edge-cases}
 
-**Division and `Mod` by 0.** A division or `Mod` by a variable that holds
-0 stops the program, for every type: with the system requester
-"Software Failure", or with the error "Division by Zero" when runtime
-error checking is on. The original stopped only for some types; a
-division of Longs or Quicks by 0 gave 2147483647, and a Long `Mod` by 0
-gave the dividend, so the program went on with a wrong value. A
-division or `Mod` by the constant 0 is the compile error "Division by
-Zero" in both.
+**Division and `Mod` by 0.** With runtime error checking on, a division
+or `Mod` by a variable that holds 0 stops the program with the error
+"Division by Zero". Without it, the result depends on the type of the
+operation. The port gives a value or stops where the original does, but
+the value takes the sign of the dividend and fits its destination:
+
+* A Long division (also of Bytes or Words whose result goes to a Long)
+  gives the largest Long with the sign of the dividend: 2147483647, or
+  -2147483647 for a negative dividend.
+* A division computed with a Quick, or of whole numbers under a Quick
+  destination, gives the largest value of the destination with the sign
+  of the dividend: 32767.99998 or -32767.99998 for a Quick, 32767 or
+  -32767 for a Word, 127 or -127 for a Byte, and 2147483647 or
+  -2147483647 for a Long or where no type is wanted.
+* A Long or Float `Mod` gives the dividend.
+* Any other division of Bytes or Words, a Float division and a Byte,
+  Word or Quick `Mod` stop the program with the system requester
+  "Software Failure", as in the original.
+
+```blitzbasic
+l.l=-5 : z.l=0 : q.q=-1 : p.q=0 : w.w=0
+r.l=l/z : NPrint r      ; original: 2147483647    port: -2147483647
+y.q=q/p : NPrint y      ; original: 32768         port: -32768
+v.w=q/p : NPrint v      ; original: -1            port: -32767
+```
+
+In the original the Long and Quick divisions gave $7FFFFFFF, the largest
+positive number, whatever the sign of the dividend, and a Word or Byte
+destination took its low bits (-1). A loop with such a division as its
+step, as `For a.q=1 To 0 Step -1/w`, therefore runs its body once in the
+port and not at all in the original. A division or `Mod` by the constant 0 is the
+compile error "Division by Zero"
+([A division by a constant 0](/docs/compared-with-original/expressions/#division-by-zero)).
 
 **A power.** `^` always works with Floats: both operands are converted
 to Float with their own values.

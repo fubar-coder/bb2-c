@@ -39,16 +39,14 @@ Compiled with runtime error checking, the original printed `before` and
 **With the port.** With runtime error checking, a Long or Quick division
 by 0 stops with "GURU! - Division by Zero", as a Word division does; the
 program above stops at line 3. Without runtime error checking, the
-compiled program tests the divisor before it calls the library and
-raises the processor's division trap, so the system stops the program
-with the requester "Software Failure"
+program goes on, and the result is the largest number with the sign of
+the dividend: 7/0 is 2147483647 and -5/0 is -2147483647. A division
+with a Quick gives the largest value of its destination in the same way
 ([Division and `Mod` by 0](/docs/compared-with-original/expressions/type-system/#edge-cases)).
-The library's routine itself, which other libraries call too, gives
-the largest number with the sign of the dividend, so -5/0 is
--2147483647 there.
 
-**What to change.** Test the divisor before the division where it can
-be 0.
+**What to change.** Nothing, if the program relied on the original's
+value for a positive dividend. Where the dividend can be negative and
+the divisor 0, test the divisor before the division.
 
 Issue: [Division by 0 returned $7FFFFFFF regardless of the sign (#200)](https://github.com/fubar-coder/bb2-c/issues/200).
 
