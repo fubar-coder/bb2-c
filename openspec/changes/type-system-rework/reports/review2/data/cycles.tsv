@@ -1,0 +1,500 @@
+loop	statement	runs	ref195	cd210	port	portcdlibs	spread_max
+rob.empty		2	125.8	125.8	125.9	125.8	0.2
+rob.emptylong		2	-0.1	-0.1	-0.2	-0.2	0.3
+rob.asg	b3=b1	2	29.6	29.6	29.5	29.6	0.2
+rob.add	b3=b1+b2	2	49.0	49.0	48.9	49.0	0.2
+rob.sub	b3=b1-b2	2	49.2	49.1	49.1	49.0	0.5
+rob.mul	b3=b1*b2	2	88.6	88.7	88.5	88.7	0.4
+rob.div	b3=b1/b2	2	210.7	210.4	210.6	210.7	0.6
+rob.mod	b3=b1 MOD b2	2	260.2	260.4	300.3	260.1	0.6
+rob.neg	b3=-b1	2	32.6	32.6	32.7	32.6	0.6
+rob.addc	b3=b1+1	2	41.0	41.0	40.7	41.0	0.2
+rob.mulc2	b3=b1*2	2	80.0	80.0	80.2	80.0	0.2
+rob.mulc10	b3=b1*10	2	84.3	84.2	84.0	84.2	0.6
+rob.divc2	b3=b1/2	2	202.2	202.4	201.3	201.4	1.5
+rob.divc10	b3=b1/10	2	202.7	202.4	204.1	202.7	0.6
+rob.modc10	b3=b1 MOD 10	2	251.4	251.6	292.3	251.2	2.1
+rob.add3	b3=b1+b2+b1	2	74.3	74.2	74.0	74.3	0.4
+rob.muladd	b3=b1*b2+b1	2	113.0	113.0	113.3	113.0	0.2
+rob.pow	b3=b1^b2	2	14730.2	14730.2	14745.1	14728.1	2.1
+rob.lslc	b3=b1 LSL 3	2	55.5	55.4	55.6	55.3	0.5
+rob.lsrc	b3=b1 LSR 3	2	55.5	55.4	53.3	53.7	0.4
+rob.asrc	b3=b1 ASR 3	2	55.6	55.6	55.5	55.7	0.2
+rob.lslv	b3=b1 LSL sh	2	59.7	59.6	59.6	59.7	0.2
+rob.lsrv	b3=b1 LSR sh	2	59.7	59.6	57.4	57.5	0.2
+rob.asrv	b3=b1 ASR sh	2	59.7	59.6	59.6	59.7	0.2
+rob.and	b3=b1 AND b2	2	49.2	49.1	49.1	49.0	0.5
+rob.or	b3=b1 OR b2	2	49.2	49.1	49.1	49.2	0.3
+rob.eor	b3=b1 EOR b2	2	49.0	49.0	48.9	49.2	0.4
+rob.amp	b3=b1&b2	2	49.2	49.1	48.9	49.0	0.5
+rob.bar	b3=b1|b2	2	49.2	49.1	49.3	49.0	0.3
+rob.not	b3=NOT b1	2	32.7	32.6	32.5	33.0	0.2
+rob.andc	b3=b1 AND 15	2	41.0	41.0	40.9	40.6	0.2
+rob.iflt	If b1<b2 Then c=1	2	59.8	59.7	59.7	59.7	0.2
+rob.ifgt	If b1>b2 Then c=1	2	92.7	92.7	92.6	93.1	0.2
+rob.ifeq	If b1=b2 Then c=1	2	59.8	59.8	59.7	59.8	0.2
+rob.ifne	If b1<>b2 Then c=1	2	93.0	93.1	92.7	92.7	0.5
+rob.ifle	If b1<=b2 Then c=1	2	59.8	59.7	59.9	59.8	0.2
+rob.ifgtc	If b1>5 Then c=1	2	83.9	83.9	83.8	84.2	0.2
+rob.ifeq0	If b1=0 Then c=1	2	51.6	51.6	51.5	51.6	0.2
+rob.iftrue	If b1 Then c=1	2	61.6	61.6	61.5	61.6	0.2
+rob.cmpval	c=b1<b2	2	76.1	76.0	65.8	65.7	0.6
+rob.ifand	If b1>b2 AND b2<b1 Then c=1	2	144.2	144.1	144.1	144.2	0.2
+row.empty		2	125.8	125.8	126.0	125.8	0.0
+row.emptylong		2	-0.1	-0.1	-0.3	-0.1	0.2
+row.asg	w3=w1	2	24.4	24.5	24.2	24.6	0.5
+row.add	w3=w1+w2	2	45.4	45.4	45.0	45.2	0.4
+row.sub	w3=w1-w2	2	40.6	40.6	40.6	40.6	0.4
+row.mul	w3=w1*w2	2	84.2	84.2	84.0	84.2	0.1
+row.div	w3=w1/w2	2	191.2	191.5	191.0	192.2	2.0
+row.mod	w3=w1 MOD w2	2	246.9	248.2	288.2	247.2	1.9
+row.neg	w3=-w1	2	29.6	29.6	29.2	29.6	0.4
+row.addc	w3=w1+1	2	40.8	40.8	40.8	40.6	0.5
+row.mulc2	w3=w1*2	2	76.0	76.1	75.6	76.2	0.4
+row.mulc10	w3=w1*10	2	80.0	80.0	80.1	80.0	0.1
+row.divc2	w3=w1/2	2	183.2	183.2	182.0	184.2	2.1
+row.divc10	w3=w1/10	2	181.4	181.5	181.2	180.7	1.5
+row.modc10	w3=w1 MOD 10	2	236.9	237.2	277.2	237.2	1.5
+row.add3	w3=w1+w2+w1	2	70.2	70.2	70.0	70.2	0.1
+row.muladd	w3=w1*w2+w1	2	108.9	109.0	109.0	109.0	0.4
+row.pow	w3=w1^w2	2	9829.2	9828.2	9882.0	9854.2	8.0
+row.lslc	w3=w1 LSL 3	2	51.6	51.6	51.0	51.5	0.0
+row.lsrc	w3=w1 LSR 3	2	51.2	51.2	45.0	45.2	0.1
+row.asrc	w3=w1 ASR 3	2	51.6	51.5	51.4	51.2	0.0
+row.lslv	w3=w1 LSL sh	2	55.5	55.5	55.3	55.7	0.5
+row.lsrv	w3=w1 LSR sh	2	55.5	55.5	49.0	49.0	0.4
+row.asrv	w3=w1 ASR sh	2	55.7	55.7	55.3	55.3	0.4
+row.and	w3=w1 AND w2	2	41.0	41.0	40.6	41.0	0.4
+row.or	w3=w1 OR w2	2	40.7	40.8	40.8	41.0	0.5
+row.eor	w3=w1 EOR w2	2	40.8	40.8	40.8	40.6	0.4
+row.amp	w3=w1&w2	2	41.0	41.0	40.6	40.9	0.4
+row.bar	w3=w1|w2	2	41.0	41.0	40.5	41.0	0.3
+row.not	w3=NOT w1	2	29.6	29.6	29.5	29.6	0.1
+row.andc	w3=w1 AND 15	2	36.7	36.8	36.8	36.7	0.4
+row.iflt	If w1<w2 Then c=1	2	51.7	51.7	51.2	51.6	0.5
+row.ifgt	If w1>w2 Then c=1	2	83.9	83.9	84.1	84.3	0.2
+row.ifeq	If w1=w2 Then c=1	2	51.6	51.6	51.1	51.3	0.1
+row.ifne	If w1<>w2 Then c=1	2	84.3	84.3	84.1	84.3	0.0
+row.ifle	If w1<=w2 Then c=1	2	51.3	51.3	51.2	51.3	0.5
+row.ifgtc	If w1>5 Then c=1	2	80.5	80.6	80.0	80.5	0.1
+row.ifeq0	If w1=0 Then c=1	2	47.2	47.2	47.0	47.2	0.0
+row.iftrue	If w1 Then c=1	2	57.5	57.5	57.3	57.5	0.0
+row.cmpval	c=w1<w2	2	67.6	67.6	57.3	57.5	0.1
+row.ifand	If w1>w2 AND w2<w1 Then c=1	2	127.7	127.7	127.5	127.7	0.1
+rol.empty		2	125.8	125.8	126.0	125.8	0.0
+rol.emptylong		2	-0.1	-0.1	-0.4	-0.1	0.0
+rol.asg	l3=l1	2	32.7	32.6	32.5	32.6	0.1
+rol.add	l3=l1+l2	2	57.5	57.5	57.4	57.5	0.0
+rol.sub	l3=l1-l2	2	57.5	57.5	57.3	57.5	0.1
+rol.mul	l3=l1*l2	2	382.9	382.9	283.8	382.8	0.1
+rol.div	l3=l1/l2	2	2659.2	2659.2	532.3	2671.7	0.5
+rol.mod	l3=l1 MOD l2	2	3114.7	3114.7	580.8	3135.9	0.5
+rol.neg	l3=-l1	2	38.6	38.6	38.5	39.0	0.1
+rol.addc	l3=l1+1	2	53.7	53.7	53.6	53.3	0.1
+rol.mulc2	l3=l1*2	2	361.7	361.6	262.6	362.0	0.1
+rol.mulc10	l3=l1*10	2	366.3	366.2	267.5	365.9	0.1
+rol.divc2	l3=l1/2	2	2898.7	2898.7	510.3	2900.7	0.4
+rol.divc10	l3=l1/10	2	2846.7	2846.9	511.8	2846.9	0.5
+rol.modc10	l3=l1 MOD 10	2	3287.7	3287.7	560.5	3287.7	0.0
+rol.add3	l3=l1+l2+l1	2	82.6	82.5	82.0	82.2	0.1
+rol.muladd	l3=l1*l2+l1	2	406.8	406.8	308.3	407.1	0.1
+rol.pow	l3=l1^l2	2	10092.2	10093.1	10139.0	10125.1	2.0
+rol.lslc	l3=l1 LSL 3	2	59.7	59.7	59.5	59.7	0.1
+rol.lsrc	l3=l1 LSR 3	2	59.7	59.7	59.5	59.7	0.1
+rol.asrc	l3=l1 ASR 3	2	60.1	60.1	59.5	59.7	0.0
+rol.lslv	l3=l1 LSL sh	2	63.5	63.5	63.8	63.5	0.1
+rol.lsrv	l3=l1 LSR sh	2	63.6	63.6	63.4	63.9	0.1
+rol.asrv	l3=l1 ASR sh	2	63.9	63.9	63.4	63.5	0.1
+rol.and	l3=l1 AND l2	2	57.2	57.2	57.4	57.5	0.0
+rol.or	l3=l1 OR l2	2	57.6	57.5	57.4	57.5	0.1
+rol.eor	l3=l1 EOR l2	2	57.5	57.5	57.4	57.5	0.1
+rol.amp	l3=l1&l2	2	57.5	57.5	57.4	57.5	0.1
+rol.bar	l3=l1|l2	2	57.5	57.5	57.4	57.5	0.0
+rol.not	l3=NOT l1	2	39.0	39.0	38.5	38.6	0.1
+rol.andc	l3=l1 AND 15	2	53.4	53.3	53.5	53.7	0.0
+rol.iflt	If l1<l2 Then c=1	2	61.7	61.7	61.5	61.7	0.0
+rol.ifgt	If l1>l2 Then c=1	2	95.3	95.2	95.1	95.2	0.1
+rol.ifeq	If l1=l2 Then c=1	2	61.6	61.6	61.5	61.7	0.1
+rol.ifne	If l1<>l2 Then c=1	2	95.3	95.2	95.1	94.8	0.0
+rol.ifle	If l1<=l2 Then c=1	2	61.6	61.6	61.5	62.0	0.1
+rol.ifgtc	If l1>5 Then c=1	2	90.7	90.7	90.5	90.6	0.0
+rol.ifeq0	If l1=0 Then c=1	2	57.6	57.6	57.5	57.7	0.1
+rol.iftrue	If l1 Then c=1	2	61.6	61.6	61.5	61.6	0.1
+rol.cmpval	c=l1<l2	2	68.0	67.9	67.8	67.9	0.1
+rol.ifand	If l1>l2 AND l2<l1 Then c=1	2	148.4	148.3	148.2	148.3	0.1
+roq.empty		2	125.8	125.9	125.9	125.8	0.2
+roq.emptylong		2	-0.1	-0.1	-0.3	-0.1	0.1
+roq.asg	q3=q1	2	32.7	32.6	32.5	32.6	0.2
+roq.add	q3=q1+q2	2	57.5	57.5	67.8	68.0	0.2
+roq.sub	q3=q1-q2	2	57.5	57.5	67.5	67.5	0.1
+roq.mul	q3=q1*q2	2	434.4	434.6	652.1	651.9	0.5
+roq.div	q3=q1/q2	2	3819.7	3819.9	1915.3	1915.7	0.6
+roq.mod	q3=q1 MOD q2	2	278.2	278.4	668.1	668.4	0.5
+roq.neg	q3=-q1	2	39.0	38.9	103.3	103.3	0.2
+roq.addc	q3=q1+1	2	53.3	53.3	63.8	63.9	0.1
+roq.mulc2	q3=q1*2	2	422.7	422.6	268.6	268.6	0.1
+roq.mulc10	q3=q1*10	2	426.7	426.6	274.6	274.6	0.1
+roq.divc2	q3=q1/2	2	3701.9	3701.6	376.3	376.4	0.7
+roq.divc10	q3=q1/10	2	3635.4	3635.1	380.1	380.4	0.7
+roq.modc10	q3=q1 MOD 10	2	274.7	274.6	238.6	238.7	0.1
+roq.add3	q3=q1+q2+q1	2	82.7	82.9	202.3	202.7	0.6
+roq.muladd	q3=q1*q2+q1	2	458.7	458.6	707.6	707.4	0.5
+roq.pow	q3=q1^q2	2	19341.2	19342.1	17732.1	17726.2	1.8
+roq.lslc	q3=q1 LSL 3	2	68.0	67.9	67.9	68.0	0.2
+roq.lsrc	q3=q1 LSR 3	2	67.6	67.5	67.8	68.0	0.2
+roq.asrc	q3=q1 ASR 3	2	67.9	67.9	67.5	67.6	0.3
+roq.lslv	q3=q1 LSL sh	2	75.9	75.8	75.7	76.2	0.2
+roq.lsrv	q3=q1 LSR sh	2	75.8	75.7	76.1	75.8	0.2
+roq.asrv	q3=q1 ASR sh	2	75.9	75.8	75.8	75.8	0.2
+roq.and	q3=q1 AND q2	2	57.5	57.4	61.5	61.6	0.2
+roq.or	q3=q1 OR q2	2	57.5	57.4	61.5	61.7	0.2
+roq.eor	q3=q1 EOR q2	2	57.5	57.4	61.5	62.0	0.2
+roq.amp	q3=q1&q2	2	57.5	57.4	61.9	61.6	0.2
+roq.bar	q3=q1|q2	2	57.5	57.4	61.6	61.7	0.2
+roq.not	q3=NOT q1	2	39.0	39.0	43.1	43.2	0.1
+roq.andc	q3=q1 AND 15	2	53.4	53.3	57.4	57.5	0.2
+roq.iflt	If q1<q2 Then c=1	2	62.9	62.6	60.6	60.7	0.7
+roq.ifgt	If q1>q2 Then c=1	2	95.2	95.1	95.1	97.2	0.2
+roq.ifeq	If q1=q2 Then c=1	2	62.7	62.9	62.6	60.7	0.6
+roq.ifne	If q1<>q2 Then c=1	2	95.2	95.1	95.1	95.2	0.2
+roq.ifle	If q1<=q2 Then c=1	2	60.9	61.1	62.8	62.7	0.5
+roq.ifgtc	If q1>5 Then c=1	2	91.2	91.1	95.1	95.7	0.2
+roq.ifeq0	If q1=0 Then c=1	2	58.7	58.6	62.6	62.9	0.5
+roq.iftrue	If q1 Then c=1	2	62.7	62.6	60.6	61.2	0.2
+roq.cmpval	c=q1<q2	2	92.9	92.6	68.6	68.7	0.7
+roq.ifand	If q1>q2 AND q2<q1 Then c=1	2	149.2	149.1	148.8	149.2	0.5
+rof.empty		2	125.8	125.8	125.8	125.9	0.2
+rof.emptylong		2	-0.1	-0.1	0.0	-0.3	0.2
+rof.asg	f3=f1	2	32.7	32.7	32.7	32.6	0.2
+rof.add	f3=f1+f2	2	307.3	307.2	307.2	306.8	0.2
+rof.sub	f3=f1-f2	2	331.8	331.8	331.7	332.0	0.2
+rof.mul	f3=f1*f2	2	546.0	546.0	546.2	545.8	0.6
+rof.div	f3=f1/f2	2	723.7	723.7	723.7	723.6	0.1
+rof.mod	f3=f1 MOD f2	2	3765.9	3766.2	562.7	562.6	0.6
+rof.neg	f3=-f1	2	117.3	117.3	117.3	117.2	0.2
+rof.addc	f3=f1+1	2	304.1	304.1	304.2	304.0	0.2
+rof.mulc2	f3=f1*2	2	576.0	576.0	576.2	576.1	0.4
+rof.mulc10	f3=f1*10	2	578.2	578.2	578.2	578.1	0.1
+rof.divc2	f3=f1/2	2	779.2	779.2	779.2	779.1	0.1
+rof.divc10	f3=f1/10	2	781.5	781.5	781.7	779.8	0.6
+rof.modc10	f3=f1 MOD 10	2	4025.9	4026.2	580.7	580.8	0.6
+rof.add3	f3=f1+f2+f1	2	594.7	594.7	594.7	596.1	0.1
+rof.muladd	f3=f1*f2+f1	2	806.2	806.2	805.9	806.1	0.6
+rof.pow	f3=f1^f2	2	14018.2	14018.2	14042.2	14010.1	0.1
+rof.iflt	If f1<f2 Then c=1	2	329.9	329.9	328.2	330.1	0.6
+rof.ifgt	If f1>f2 Then c=1	2	360.4	360.4	362.4	362.3	0.6
+rof.ifeq	If f1=f2 Then c=1	2	329.9	329.9	328.4	328.1	0.6
+rof.ifne	If f1<>f2 Then c=1	2	362.4	362.2	362.4	362.3	0.6
+rof.ifle	If f1<=f2 Then c=1	2	328.2	328.2	329.9	328.1	0.6
+rof.ifgtc	If f1>5 Then c=1	2	358.4	358.4	776.4	778.3	0.6
+rof.ifeq0	If f1=0 Then c=1	2	324.4	324.4	440.9	440.6	0.4
+rof.iftrue	If f1 Then c=1	2	298.4	298.4	300.7	300.6	0.6
+rof.cmpval	c=f1<f2	2	337.4	337.2	337.4	337.3	0.6
+rof.ifand	If f1>f2 AND f2<f1 Then c=1	2	697.0	697.0	698.7	696.6	0.4
+rconv.empty		2	125.8	125.8	125.8	125.9	0.0
+rconv.emptylong		2	-0.0	-0.0	-0.1	-0.2	0.0
+rconv.b2w	w3=b1	2	29.6	29.6	29.6	29.5	0.1
+rconv.b2l	l3=b1	2	36.8	36.8	36.7	36.6	0.1
+rconv.b2q	q3=b1	2	40.9	40.9	41.0	40.9	0.1
+rconv.b2f	f3=b1	2	406.1	406.1	405.9	405.9	0.6
+rconv.w2b	b3=w1	2	24.2	24.2	24.3	24.2	0.0
+rconv.w2l	l3=w1	2	32.7	32.6	32.6	32.5	0.1
+rconv.w2q	q3=w1	2	37.1	37.2	37.1	37.0	0.1
+rconv.w2f	f3=w1	2	270.4	270.4	270.4	270.6	0.6
+rconv.l2b	b3=l1	2	29.6	29.6	29.6	29.5	0.1
+rconv.l2w	w3=l1	2	29.6	29.6	29.6	29.5	0.1
+rconv.l2q	q3=l1	2	41.0	41.0	41.0	40.9	0.0
+rconv.l2f	f3=l1	2	445.9	445.6	445.9	445.9	0.6
+rconv.q2b	b3=q1	2	37.1	37.1	36.7	37.0	0.1
+rconv.q2w	w3=q1	2	36.8	36.8	37.1	36.6	0.1
+rconv.q2l	l3=q1	2	45.2	45.2	45.2	45.1	0.1
+rconv.q2f	f3=q1	2	1907.7	1907.7	1897.9	1907.8	0.5
+rconv.f2b	b3=f1	2	220.7	220.4	190.9	188.8	0.5
+rconv.f2w	w3=f1	2	218.7	218.7	188.9	190.8	0.5
+rconv.f2l	l3=f1	2	224.4	224.2	194.9	193.1	0.5
+rconv.f2q	q3=f1	2	1764.4	1764.2	178.4	178.3	0.5
+rconv.c1	c=1	2	29.6	29.6	29.6	29.5	0.1
+rmixl.empty		2	125.8	125.9	125.8	125.9	0.1
+rmixl.emptylong		2	-0.1	-0.3	-0.1	-0.3	0.1
+rmixl.l_ww_add	l3=w1+w2	2	57.4	56.6	58.2	57.6	1.9
+rmixl.l_ww_sub	l3=w1-w2	2	57.7	58.4	56.7	57.6	2.1
+rmixl.l_ww_mul	l3=w1*w2	2	378.6	378.6	190.7	378.4	0.6
+rmixl.l_ww_div	l3=w1/w2	2	2752.2	2752.1	536.6	2767.1	0.1
+rmixl.l_ww_mod	l3=w1 MOD w2	2	3202.7	3201.9	585.1	3217.1	1.6
+rmixl.l_bb_add	l3=b1+b2	2	65.2	65.9	66.7	66.6	1.4
+rmixl.l_bb_mul	l3=b1*b2	2	383.9	382.9	194.4	382.6	1.5
+rmixl.l_lw_add	l3=l1+w1	2	57.7	58.6	58.7	56.9	2.0
+rmixl.l_lw_mul	l3=l1*w2	2	378.6	378.4	279.9	379.4	2.4
+rmixl.l_lw_div	l3=l1/w2	2	2795.4	2795.4	531.1	2809.6	2.1
+rmixl.l_lq_add	l3=l1+q1	2	70.7	70.9	70.9	70.6	0.5
+rmixl.l_lq_mul	l3=l1*q2	2	382.6	382.9	473.1	473.1	0.5
+rmixl.l_lq_div	l3=l4/q2	2	2858.2	2858.1	1883.2	1883.1	0.1
+rmixl.l_qq_add	l3=q1+q2	2	83.2	82.9	78.7	78.6	0.6
+rmixl.l_qq_mul	l3=q1*q2	2	395.6	394.6	504.1	504.4	2.0
+rmixl.l_qq_div	l3=q1/q2	2	2855.2	2855.1	1893.7	1894.8	1.4
+rmixl.l_wq_mul	l3=w1*q2	2	383.6	384.6	322.1	321.4	2.6
+rmixl.l_wq_add	l3=w1+q2	2	68.7	68.9	69.9	70.8	1.5
+rmixl.l_lf_mul	l3=l4*f2	2	1045.2	1045.1	1029.7	1029.3	0.4
+rmixl.l_fq_add	l3=f1+q1	2	2417.2	2417.1	2393.7	2402.4	1.4
+rmixl.l_wc_half	l3=w1*0.5	2	996.6	995.6	324.6	323.9	2.6
+rmixl.l_lc_half	l3=l1*0.5	2	1159.2	1159.1	461.1	461.1	0.1
+rmixl.l_l_divc2	l3=l1/2	2	2898.7	2899.6	510.4	2900.6	1.9
+rmixl.l_w_neg	l3=-w1	2	39.4	38.6	38.7	38.6	1.5
+rmixl.l_w_lsl	l3=w1 LSL 3	2	60.2	60.9	60.7	60.9	2.0
+rmixl.l_w_lsr	l3=w1 LSR 3	2	61.2	60.9	53.2	52.9	0.6
+rmixl.l_w_not	l3=NOT w1	2	38.4	38.4	40.4	39.4	1.4
+rmixl.l_ww_and	l3=w1 AND w2	2	58.7	58.6	56.7	57.6	2.1
+rmixl.l_q_lsl	l3=q1 LSL 2	2	68.7	68.9	177.7	177.1	2.0
+rmixl.l_q_and	l3=q1 AND 7	2	66.7	66.6	65.9	66.6	1.5
+rmixl.w_bb_add	w3=b1+b2	2	54.7	54.6	54.9	53.9	1.4
+rmixl.w_bb_mul	w3=b1*b2	2	88.7	88.6	88.9	89.6	2.1
+rmixl.w_wq_add	w3=w1+q1	2	65.2	64.9	65.7	64.8	2.0
+rmixl.w_wq_mul	w3=w1*q2	2	442.6	442.9	317.6	317.4	2.0
+rmixl.w_qq_mul	w3=q1*q2	2	439.1	439.1	500.4	499.4	1.6
+rmixl.w_qq_add	w3=q1+q2	2	62.7	62.6	72.7	74.6	0.1
+rmixl.w_wc_half	w3=w1*0.5	2	993.6	993.6	320.9	319.9	1.4
+rmixl.w_ll_div	w3=l1/l2	2	2655.7	2655.6	528.4	2671.6	2.1
+rmixl.w_ll_add	w3=l1+l2	2	53.7	52.6	53.2	53.1	2.0
+rmixl.w_ff_mul	w3=f1*f2	2	713.1	714.1	699.9	699.6	2.0
+rmixl.w_divadd	w3=w1/2+w2	2	204.2	204.4	204.2	204.1	0.4
+rmixl.w_wl_add	w3=w1+l2	2	53.7	52.9	52.9	52.9	2.0
+rmixl.w_ww_divmul	w3=w1/w2*w2	2	251.7	252.4	251.7	251.6	2.0
+rmixl.b_ww_add	b3=w1+w2	2	44.9	44.9	45.7	45.9	2.0
+rmixl.b_bq_add	b3=b1+q2	2	70.9	70.9	127.9	127.9	1.5
+rmixl.b_bb_div	b3=b1/b2	2	212.2	212.4	211.2	211.4	2.6
+rmixq.empty		2	126.0	125.9	125.9	125.9	0.2
+rmixq.emptylong		2	-0.2	-0.2	-0.2	-0.2	0.3
+rmixq.q_ww_add	q3=w1+w2	2	66.5	66.6	66.6	66.8	0.6
+rmixq.q_ww_mul	q3=w5*w2	2	446.5	446.8	96.8	96.8	0.7
+rmixq.q_ww_div	q3=w1/w2	2	3708.0	3708.6	1200.1	1200.1	2.2
+rmixq.q_ll_div	q3=l4/l5	2	3627.5	3627.8	1216.1	1216.1	2.5
+rmixq.q_ll_add	q3=l4+l5	2	73.5	73.8	66.8	66.6	2.0
+rmixq.q_ll_mul	q3=l4*l5	2	447.5	447.3	194.6	378.6	1.9
+rmixq.q_bb_add	q3=b1+b2	2	73.8	73.8	60.6	62.6	1.5
+rmixq.q_bb_div	q3=b1/b2	2	3755.0	3755.3	1216.8	1216.8	0.5
+rmixq.q_lq_mul	q3=l4*q2	2	442.8	442.6	395.3	394.6	1.6
+rmixq.q_lq_add	q3=l4+q2	2	66.8	66.6	148.1	149.1	1.8
+rmixq.q_lq_div	q3=l4/q2	2	3840.5	3840.8	1905.3	1904.3	1.9
+rmixq.q_ql_div	q3=q1/l5	2	3620.0	3620.1	1215.1	1214.6	2.1
+rmixq.q_qw_add	q3=q1+w2	2	62.5	62.6	72.6	73.1	0.2
+rmixq.q_qw_mul	q3=q1*w2	2	442.8	442.6	281.1	282.9	0.4
+rmixq.q_qw_div	q3=q1/w2	2	3646.3	3646.6	1208.6	1208.6	0.6
+rmixq.q_wq_div	q3=w2/q2	2	3796.5	3796.3	1923.3	1923.3	0.6
+rmixq.q_wc_half	q3=w1*0.5	2	426.8	426.8	358.6	356.6	0.6
+rmixq.q_qc_half	q3=q1*0.5	2	422.8	422.8	212.6	212.6	0.6
+rmixq.q_qc_add_half	q3=q1+0.5	2	52.8	52.8	62.8	64.6	0.5
+rmixq.q_qc_mul15	q3=q1*1.5	2	426.5	426.3	646.6	646.8	0.6
+rmixq.q_qc_div4	q3=q1/4	2	3676.0	3676.1	378.3	378.4	2.0
+rmixq.q_qc_div3	q3=q1/3	2	3773.8	3773.6	366.6	366.4	2.6
+rmixq.q_qc_div100	q3=q1/100	2	3539.5	3539.6	380.3	380.1	0.6
+rmixq.q_nest_div	q3=(l4/l5)/w2	2	7255.8	7255.8	2327.3	2325.6	0.7
+rmixq.q_nest_div_w	q3=(w1/w2)/w5	2	7380.0	7379.6	2312.3	2314.1	1.9
+rmixq.q_qqq_add	q3=q1+q2+q4	2	83.0	82.8	202.6	200.6	0.5
+rmixq.q_qq_muladd	q3=q1*q2+q4	2	459.3	459.6	706.6	707.6	2.1
+rmixq.q_qq_mulmul	q3=q1*q2*q4	2	830.5	830.6	1210.3	1211.1	2.3
+rmixq.q_sumprod	q3=q1*q2+q4*q2	2	910.0	910.1	1335.8	1335.1	2.1
+rmixq.q_w_asg_neg	q3=-w1	2	42.5	42.8	46.8	47.6	1.9
+rmixq.q_w_lsl	q3=w2 LSL 3	2	72.5	72.6	72.6	72.6	0.2
+rmixq.q_q_lsl_add	q3=q1 LSL 2+q2	2	90.5	90.8	251.6	250.9	2.2
+rmixq.q_q_asr_add	q3=q1 ASR 2+q2	2	91.0	90.8	181.6	180.6	1.8
+rmixq.q_fq_mul	q3=f1*q2	2	3931.3	3931.3	2356.1	2363.6	0.6
+rmixq.q_ff_mul	q3=f1*f2	2	2257.5	2257.6	688.3	690.1	0.6
+rmixq.q_ff_add	q3=f1+f2	2	2020.3	2020.1	453.1	453.1	0.5
+rmixq.q_fc	q3=q1*0.3	2	446.5	446.6	237.8	236.9	1.7
+rmixq.q_wdiv_add	q3=w1/w2+q1	2	3732.8	3732.8	1253.8	1254.8	1.3
+rmixq.q_q_int	q3=Int(q1)	2	192.5	192.3	63.6	62.6	2.2
+rmixq.q_q_frac	q3=Frac(q1)	2	3718.0	3718.1	60.6	2759.1	1.8
+rmixq.q_q_abs	q3=Abs(q1)	2	3834.0	3834.1	2223.8	2265.4	1.6
+rmixq.q_q_sgn	q3=Sgn(q1)	2	192.8	193.1	184.6	193.9	1.4
+rmixf.empty		2	125.8	125.9	125.8	125.9	0.2
+rmixf.emptylong		2	-0.1	-0.1	-0.1	-0.2	0.3
+rmixf.f_ww_add	f3=w1+w2	2	897.9	899.1	296.4	296.3	1.9
+rmixf.f_ww_mul	f3=w5*w2	2	1246.9	1245.8	326.7	326.8	1.6
+rmixf.f_ww_div	f3=w1/w2	2	1313.2	1313.1	1314.2	1314.8	2.0
+rmixf.f_ll_div	f3=l4/l5	2	1462.2	1462.3	1462.9	1462.3	1.5
+rmixf.f_ll_add	f3=l4+l5	2	985.2	985.1	370.2	370.1	0.1
+rmixf.f_qq_add	f3=q1+q2	2	3838.2	3838.1	3822.7	3838.1	2.0
+rmixf.f_qq_mul	f3=q1*q2	2	4078.2	4078.1	4067.7	4078.1	0.2
+rmixf.f_qq_div	f3=q1/q2	2	4256.4	4256.1	4239.2	4256.1	2.1
+rmixf.f_qc_div100	f3=q1/100	2	2640.4	2640.6	2632.7	2639.6	2.2
+rmixf.f_fc_mul2	f3=f1*2	2	575.2	575.1	575.9	575.1	2.1
+rmixf.f_fc_half	f3=f1*0.5	2	575.2	575.1	575.2	575.8	2.1
+rmixf.f_fw_add	f3=f1+w1	2	590.2	591.1	591.4	590.1	1.9
+rmixf.f_fw_mul	f3=f1*w2	2	913.7	912.6	911.7	913.6	2.1
+rmixf.f_fl_mul	f3=f1*l5	2	963.4	963.6	965.2	963.3	0.6
+rmixf.f_fq_mul	f3=f1*q2	2	2221.4	2222.1	2212.7	2221.1	2.0
+rmixf.f_fq_add	f3=f1+q2	2	1981.4	1981.1	1972.9	1982.1	2.1
+rmixf.f_nest_div	f3=(l4/l5)/w2	2	2500.7	2500.4	2500.4	2500.6	0.6
+rmixf.f_nest_div_w	f3=(w1/w2)/w5	2	2417.4	2417.4	2417.2	2417.1	0.6
+rmixf.f_fff_add	f3=f1+f2+f4	2	600.4	600.3	600.2	600.3	0.6
+rmixf.f_ff_muladd	f3=f1*f2+f4	2	809.9	809.8	809.7	809.6	0.6
+rmixf.f_wc_half	f3=w1*0.5	2	798.2	798.1	798.2	797.8	0.4
+rmixf.f_wdiv_add	f3=w1/w2+f1	2	1604.9	1604.8	1604.2	1605.1	2.0
+rmixf.f_lq_mul	f3=l4*q2	2	2516.4	2516.6	2508.7	2516.1	0.5
+rmixf.f_qqq	f3=q1*q2+q4	2	6033.2	6033.1	3913.9	3922.6	2.1
+rmixc.empty		2	125.9	125.9	125.8	125.9	0.2
+rmixc.emptylong		2	-0.2	-0.2	-0.1	-0.1	0.4
+rmixc.if_wl	If w1<l1 Then c=1	2	95.1	95.1	95.2	95.1	0.2
+rmixc.if_lw	If l1<w1 Then c=1	2	62.6	62.6	62.7	62.6	0.2
+rmixc.if_bw	If b1<w1 Then c=1	2	88.6	88.6	88.9	88.6	0.5
+rmixc.if_ql	If q1<l4 Then c=1	2	103.1	103.1	103.2	103.3	0.3
+rmixc.if_lq	If l4<q1 Then c=1	2	74.6	74.6	76.4	76.6	0.5
+rmixc.if_qw	If q1<w2 Then c=1	2	99.1	99.1	99.2	99.3	0.7
+rmixc.if_wq	If w2<q1 Then c=1	2	67.1	67.1	67.2	66.8	0.3
+rmixc.if_fq	If f1<q2 Then c=1	2	2004.1	2004.1	1996.4	2004.1	0.5
+rmixc.if_fw	If f1<w2 Then c=1	2	706.6	706.6	705.9	706.9	2.1
+rmixc.if_fl	If f1<l4 Then c=1	2	690.1	690.1	690.9	689.9	1.9
+rmixc.if_ww_add	If w1+w2>w5 Then c=1	2	110.8	110.8	119.2	119.8	1.7
+rmixc.if_ll_add	If l1+l2>l4 Then c=1	2	121.1	121.1	120.9	119.8	1.3
+rmixc.if_qq_add	If q1+q2>q4 Then c=1	2	118.6	118.6	218.9	218.6	0.5
+rmixc.if_qq_mul	If q1*q2>q4 Then c=1	2	496.6	496.6	722.1	723.1	2.0
+rmixc.if_lq_mul	If l4*q2>q1 Then c=1	2	456.8	456.8	465.9	464.6	1.5
+rmixc.if_ww_mul	If w5*w2>w1 Then c=1	2	119.1	119.1	117.2	117.8	1.7
+rmixc.if_ww_div	If w1/w2>w5 Then c=1	2	250.6	250.6	276.4	275.4	1.3
+rmixc.if_w_c	If w1=1234 Then c=1	2	80.6	80.6	80.7	80.8	0.7
+rmixc.if_q_c	If q1=12.5 Then c=1	2	91.1	91.1	90.7	90.8	0.3
+rmixc.if_q_gt0	If q1>0 Then c=1	2	90.8	90.8	95.2	95.1	0.7
+rmixc.if_f_gt0	If f1>0 Then c=1	2	358.3	358.3	474.1	474.9	2.0
+rmixc.if_q_ltc	If q1<100 Then c=1	2	91.1	91.1	96.2	95.3	2.0
+rmixc.if_l_and	If l1 AND 1 Then c=1	2	50.6	50.6	50.7	50.9	0.3
+rmixc.if_w_and	If w1 AND 1 Then c=1	2	40.3	40.3	39.7	40.4	2.0
+rmixc.if_w_mod	If w1 MOD 2=0 Then c=1	2	294.6	294.6	319.6	293.4	2.0
+rmixc.if_n_half	If n/2=Int(n/2) Then c=1	2	7604.3	7604.3	916.1	917.1	1.8
+rmixc.if_bb	If b1<b2 Then c=1	2	59.8	59.8	60.7	61.1	1.3
+rmixc.if_b_c	If b1=11 Then c=1	2	84.3	84.3	84.7	84.3	0.7
+rmixc.if_q_andq	If q1>q2 AND q1<q4 Then c=1	2	115.1	115.1	114.9	115.1	0.5
+rmixc.if_not	If NOT w1 Then c=1	2	61.8	61.8	62.7	62.9	1.3
+rmixc.if_w_or	If w1=1 OR w2=57 Then c=1	2	117.8	117.8	118.2	116.8	2.0
+rmixc.n_inc	n=n+1	2	53.8	53.8	63.7	64.6	2.3
+rmixc.n_dec	n=n-1	2	54.8	54.8	64.7	64.6	0.3
+rmixc.n_asg_w	n=w1	2	36.6	36.6	36.7	36.9	0.3
+rmixc.n_mulc	n=w1*3	2	430.6	430.6	88.9	88.8	0.5
+rmixc.n_lmul	n=l4*2	2	429.8	429.8	188.4	370.6	1.6
+rmixc.arr_w	c=aw(w2)	2	80.8	80.8	79.9	80.6	1.5
+rmixc.arr_wadd	c=aw(w2+1)	2	102.1	102.1	101.9	101.1	1.8
+rmixc.arr_q	c=aw(q2)	2	92.6	92.6	93.2	92.6	0.2
+rmixc.arr_qadd	c=aw(q2+1)	2	112.8	112.8	112.9	113.8	1.7
+rmixc.arr_wmul	c=aw(w6*2+1)	2	430.6	430.6	247.2	429.6	1.8
+rprint.empty		2	126.0	126.0	125.9	125.9	0.2
+rprint.emptylong		2	-0.3	-0.3	-0.2	-0.2	0.3
+rprint.pr_w	Locate 0,0 : Print w1	2	11557.0	11558.0	11190.1	11556.1	1.9
+rprint.pr_ww_add	Locate 0,0 : Print w1+w2	2	12280.0	12280.0	11101.1	12288.1	1.9
+rprint.pr_l	Locate 0,0 : Print l1	2	17520.0	17520.0	15371.1	17520.1	1.9
+rprint.pr_ll_add	Locate 0,0 : Print l1+l2	2	17339.0	17339.0	15299.1	17339.1	2.1
+rprint.pr_q	Locate 0,0 : Print q1	2	12661.0	12661.0	12570.1	12661.1	2.1
+rprint.pr_qq_add	Locate 0,0 : Print q1+q2	2	14987.0	14987.0	14661.1	15078.1	2.1
+rprint.pr_qq_mul	Locate 0,0 : Print q1*q2	2	17676.0	17676.0	17154.1	17884.1	0.2
+rprint.pr_ww_mul	Locate 0,0 : Print w5*w2	2	11856.0	11856.0	10944.1	11857.1	8.1
+rprint.pr_ww_div	Locate 0,0 : Print w1/w2	2	7059.1	7059.0	6918.1	7047.1	7.9
+rprint.pr_b	Locate 0,0 : Print b1	2	6536.1	6536.0	6749.1	6535.1	10.1
+rprint.pr_bb_add	Locate 0,0 : Print b1+b2	2	6920.1	6920.0	7250.1	6921.1	2.1
+rprint.pr_f	Locate 0,0 : Print f1	2	13351.0	13352.0	14253.1	13351.1	5.9
+rprint.pr_ff_add	Locate 0,0 : Print f1+f2	2	16109.0	16110.0	17031.1	16108.1	10.2
+rprint.pr_lq_mul	Locate 0,0 : Print l4*q2	2	9615.0	9615.0	9535.1	9561.1	6.1
+rprint.pr_c	Locate 0,0 : Print 1	2	4187.1	4187.0	4748.1	4190.1	7.9
+bmath.empty		2	125.8	125.9	126.0	125.8	0.2
+bmath.emptylong	the empty loop again, 150000 iterations (the subtraction)	2	-0.1	-0.2	-0.3	-0.1	0.3
+bmath.asg_l	c=a	2	32.4	32.3	32.3	32.7	0.5
+bmath.lmul	c=a*b	2	383.1	383.1	284.5	382.7	0.1
+bmath.ldiv	c=a/b	2	2660.2	2660.1	532.0	2673.7	2.2
+bmath.lmod	c=a MOD b	2	3113.9	3113.8	580.8	3136.2	1.5
+bmath.wmul	w3=w1*w2	2	84.2	84.1	84.5	84.7	0.2
+bmath.wdiv	w3=w1/w2	2	192.2	192.1	192.0	190.7	0.2
+bmath.asg_q	q3=q1	2	32.7	32.6	32.3	32.7	0.5
+bmath.qmul	q3=q1*q2	2	434.1	434.1	652.0	652.2	0.1
+bmath.qdiv	q3=q1/q2	2	3819.7	3819.6	1914.5	1915.7	2.0
+bmath.asg_f	f3=f1	2	33.4	33.3	33.5	32.7	2.0
+bmath.fmul	f3=f1*f2	2	547.1	546.8	546.0	548.2	2.0
+bmath.fdiv	f3=f1/f2	2	723.6	723.6	723.3	723.7	0.5
+bmath.fadd	f3=f1+f2	2	307.1	307.1	307.0	307.2	0.1
+bmath.f2l	c=f1	2	224.4	224.1	194.5	193.2	0.5
+bmath.l2f	f3=a	2	445.6	445.8	446.0	445.7	0.4
+bmath.rnd	q3=Rnd	2	303.9	303.6	303.3	304.2	3.1
+bmath.rndn	q3=Rnd(100)	2	388.9	388.1	365.0	389.4	2.4
+bmath.sgn	c=Sgn(a)	2	226.9	226.8	211.3	226.9	1.6
+bmath.abs	c=Abs(a)	2	764.1	763.8	750.3	776.7	0.6
+bmath.qabs	q3=QAbs(q1)	2	57.7	57.6	53.0	58.7	2.2
+bmath.int	q3=Int(q1)	2	191.4	191.6	64.5	64.7	1.8
+bmath.frac	q3=Frac(q1)	2	3718.2	3718.1	61.5	2757.2	0.2
+bmath.qlimit	q3=QLimit(q1,0,10)	2	134.7	134.3	128.8	134.7	0.7
+bmath.qwrap	q3=QWrap(q1,0,10)	2	109.2	109.1	107.0	109.2	0.2
+bmath.peekb	c=Peek.b(p)	2	128.2	128.1	119.0	129.2	2.2
+bmath.peekw	c=Peek.w(p)	2	121.7	121.8	117.8	120.9	2.3
+bmath.peekl	c=Peek.l(p)	2	130.7	130.8	125.5	130.7	2.0
+bmath.pokeb	Poke.b p,1	2	111.2	111.1	92.8	111.2	0.5
+bmath.pokew	Poke.w p,1	2	109.2	109.1	101.3	110.2	2.0
+bmath.pokel	Poke.l p,1	2	126.4	126.3	120.8	125.7	2.0
+bmath.ldiv32	c=a2/b2 (a2=123456789, b2=70000: the divisor loop)	2	2515.7	2515.8	1254.8	2531.4	1.5
+bmath.lmod32	c=a2 MOD b2 (same values: the slow path)	2	2974.2	2973.8	1822.8	2985.7	1.0
+bmath.qdivw	q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)	2	3876.7	3876.6	2021.5	2023.2	2.0
+bmath.ldivw	c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)	2	2529.7	2529.6	1267.0	2544.7	2.2
+bmath.wmod	w3=w1 MOD w2	2	248.2	248.1	287.5	246.7	2.0
+bmath.qmod	q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)	2	276.4	276.6	670.3	670.7	0.5
+bmath.fmod	c=f1 MOD f2 (exact, inline mathffp)	2	3701.2	3701.1	726.8	726.9	0.6
+bmath.q2f	f3=q1	2	1907.7	1907.6	1897.8	1906.2	0.5
+bmath.f2q	q3=f1 (type-system-rework 4.2: compilerlib f2q, rounded down and satur	2	1763.4	1763.1	178.3	179.2	2.2
+bmath.plocal	plocal{a} (a Statement with two Long locals: link, clrloc)	2	390.6	390.6	325.0	390.2	2.0
+bmath.lmuls	c=a4*b4 (a4=100, b4=20: both high words 0)	2	370.4	370.3	184.5	370.7	0.5
+bmath.intn	q3=Int(q6) (q6=-12.25)	2	202.7	202.6	78.5	78.7	0.2
+bmath.fracn	q3=Frac(q6) (q6=-12.25)	2	3679.4	3679.3	80.5	2710.2	0.7
+bmath.sgnq	c=Sgn(q1)	2	206.9	206.1	194.0	205.2	2.2
+bmath.absq	q3=Abs(q6) (q6=-12.25)	2	3616.9	3617.8	2009.0	2031.2	2.0
+bmath.peekc	c=Peek.l(4)	2	126.7	126.6	121.5	124.7	2.0
+bmath.mixmul	c=a*q2 (a Long times a Quick under a Long: compilerlib mixmult, four M	2	382.9	382.8	473.0	475.2	0.6
+bmath.lqdiv	c=a4/q2 (a4=100, q2=3.25: compilerlib lqdiv, 32 steps)	2	2858.2	2858.3	1885.0	1883.2	0.3
+bmath.lqdivw	c=a4/q7 (q7=3.0; a 48.16 division under a Long, q7 whole at run time: 	2	2858.4	2858.1	489.8	491.7	0.5
+bmath.mixmulw	c=b4*q2 (b4=20: mixmult, a factor a signed word, two MULS)	2	383.1	382.8	304.5	304.7	0.6
+bmath.mixmulc	c=q7*4 (q7=3.0: mixmult, a signed word times a whole Quick, one MULS)	2	374.4	374.3	191.3	190.7	2.4
+bmath.mixmulh	c=a*q7 (a=123456, q7=3.0: mixmult, a whole Quick, two MULU)	2	382.9	382.8	298.5	298.7	0.6
+bmath.qqmul	c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, 	2	395.6	395.6	504.0	504.2	2.0
+bmath.qqmulw	c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)	2	394.6	394.6	279.5	280.7	2.1
+bmath.qqmulc	c=q7*q7 (two whole Quicks; qqmult, one MULS)	2	395.6	395.6	165.8	164.7	2.1
+bmath.fpow	f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base	2	14014.1	14015.1	14036.0	14014.2	9.9
+bmath.fpown	f3=f4^f5 (f4=-2.5, f5=3: SPPow of |x| and the sign of an odd power, #1	2	13904.1	13905.1	14034.0	13905.2	9.9
+bq48.empty		1	-	-	125.8	-	0.0
+bq48.emptylong	the empty loop again, 150000 iterations (the subtraction)	1	-	-	0.1	-	0.0
+bq48.lmulq	r=l*q (l=100, q=2.5: a Long times a Quick under a Long)	1	-	-	311.2	-	0.0
+bq48.lxmulq	r=lx*q (lx=100000: the product beyond 32 bits)	1	-	-	470.2	-	0.0
+bq48.qmull	r=q*l (the other order)	1	-	-	282.8	-	0.0
+bq48.xlmulq	x=l*q (under a Quick: the low 32 bits of the 48.16 product)	1	-	-	396.2	-	0.0
+bq48.xlxmulq	x=lx*q (under a Quick, lx=100000)	1	-	-	557.2	-	0.0
+bq48.laddqp	r=l+q+p (p=1.25: a chain of two 48.16 additions under a Long)	1	-	-	182.8	-	0.0
+bq48.xladdqp	x=l+q+p (the same under a Quick)	1	-	-	200.8	-	0.0
+bq48.qmulpaddl	r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Lon	1	-	-	525.2	-	0.0
+bq48.qmulwaddp	r=q*w+p (w=3, a Word: no Long, under a Long all 48.16; q*w inline)	1	-	-	308.8	-	0.0
+bq48.ifladdq	If l+q>p Then c=1 (a 48.16 comparison)	1	-	-	217.2	-	0.0
+bq48.iflmulq	If l*q>p Then c=1 (a 48.16 product compared: compilerlib q48mull, l no	1	-	-	466.8	-	0.0
+bq48.ifqltl	If q<l Then c=1 (a Quick with a Long: the exact comparison of #1177, n	1	-	-	103.8	-	0.0
+bq48.selladdq	Select l+q : Case 1 : Case 2 : Case 3 : Default (a 48.16 Select, no Ca	1	-	-	280.8	-	0.0
+bq48.xqmodc	x=q Mod 1.5 (an exact Mod with a fraction: compilerlib q16mod)	1	-	-	593.2	-	0.0
+bq48.xlmodq	x=l Mod q (a Long Mod a Quick, exact)	1	-	-	1551.2	-	0.0
+bq48.xldivq	x=l/q (a 48.16 division under a Quick: compilerlib q48divq)	1	-	-	1947.8	-	0.0
+bq48.qdiv4addl	r=q/4+l (a 16.16 value divided by a whole constant in a 48.16 sum unde	1	-	-	472.8	-	0.0
+bq48.xqmulhaddl	x=q*0.5+l (a 16.16 value times a constant below 1, under a Quick)	1	-	-	327.8	-	0.0
+bq48.xldivqw	x=l/qw (qw=4: a 48.16 division by a Quick that is whole; l not widened	1	-	-	526.8	-	0.0
+bq48.xqmodc3	x=q Mod 3 (a Quick Mod a whole constant: inline, one DIVU)	1	-	-	238.2	-	0.0
+bq48.xqmodqw	x=q Mod qw (qw=4: a Quick Mod a Quick that is whole at run time: one D	1	-	-	311.2	-	0.0
+bq48.xlmodqw	x=l Mod qw (a Long Mod a Quick that is whole: l not widened, its high 	1	-	-	360.8	-	0.0
+bq48.lxdivqw	r=lx/qw (lx=100000: two DIVU of the Long, its Long towards zero)	1	-	-	632.2	-	0.0
+bq48.xlqdivqw	x=(l+q)/qw (a 48.16 dividend by a whole Quick, its high long 0 skipped	1	-	-	616.2	-	0.0
+bq48.xlxmodqw	x=lx Mod qw (lx=100000: two DIVU of the Long)	1	-	-	490.2	-	0.0
+bq48.xqmodh	x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)	1	-	-	624.8	-	0.0
+bq48.xqmodch	x=q Mod 0.75 (a constant below 1: compilerlib q16mod)	1	-	-	592.2	-	0.0
+bq48.iflxmulq	If lx*q>p Then c=1 (lx=100000: q48mull, four MULU)	1	-	-	590.8	-	0.0
+bq48.lmulqaddp	r=l*q+p (an exact Long x Quick product by q48mull, then a 48.16 sum un	1	-	-	428.8	-	0.0
+bq48.wndivq	rw=n/q (n=-10, q=2.5: a 16.16 / at the top under a Word towards zero, 	1	-	-	1998.8	-	0.0
+bq48.wldivq	rw=l/q (a 48.16 / at the top under a Word: q48div, then towards zero)	1	-	-	1921.8	-	0.0
+bq48.wwmulhaddz	rw=w*0.5+z (z=0: a constant with a point makes it Float under a Word, 	1	-	-	386.8	-	0.0
+bq48.lndivq	r=n/q (a Quick dividend under a Long: longdiv on the 16.16 bits instea	1	-	-	2003.2	-	0.0
+bq48.bndivq	rb=n/q (the same under a Byte)	1	-	-	1999.2	-	0.0
+bq48.wwdivq	rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)	1	-	-	1903.8	-	0.0
+bq48.wndivqw	rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards ze	1	-	-	578.8	-	0.0
+bcmp.empty		1	125.8	125.8	125.8	125.9	0.0
+bcmp.emptylong	the empty loop again, 150000 iterations (the subtraction)	1	-0.1	-0.1	-0.2	-0.2	0.0
+bcmp.ltq	If cnt<x Then c=1 (Long < Quick)	1	107.2	107.2	109.2	109.1	0.0
+bcmp.qgtl	If x>cnt Then c=1 (Quick > Long)	1	105.2	105.2	110.7	111.1	0.0
+bcmp.leqq	If cq=y Then c=1 (Long = Quick, no fraction)	1	107.2	107.2	115.2	115.1	0.0
+bcmp.inteq	If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16	1	7574.1	7574.1	918.1	918.1	0.0
+bcmp.qgtconst	If x>1 Then c=1	1	90.7	91.2	95.2	95.1	0.0
+bcmp.lgtconst	If l>1 Then c=1 (Long > constant)	1	91.2	91.2	91.2	91.1	0.0
+bcmp.whilelq	While cnt<w : cnt+1 : Wend (per pass)	1	16.2	16.7	18.7	19.1	0.0
