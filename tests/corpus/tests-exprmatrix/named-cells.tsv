@@ -136,23 +136,23 @@ dw-mod-cw-q-A	dw	mod	value	0	1
 dw-mod-cw-cf-A	dw	mod	value	0	1
 dw-mod-cl-q-A	dw	mod	value	0	1
 dw-mod-cl-cf-A	dw	mod	value	0	1
-dw-pow-l-b-A	dw	pow	value	-1	?c
-dw-pow-l-w-A	dw	pow	value	-1	?c
-dw-pow-l-l-A	dw	pow	value	-1	?c
-dw-pow-l-q-A	dw	pow	value	-1	?c
-dw-pow-l-f-A	dw	pow	value	-1	?c
-dw-pow-l-cb-A	dw	pow	value	-1	?c
-dw-pow-l-cw-A	dw	pow	value	-1	?c
-dw-pow-l-cl-A	dw	pow	value	-1	?c
+dw-pow-l-b-A	dw	pow	value	-1	-18432
+dw-pow-l-w-A	dw	pow	value	-1	-18432
+dw-pow-l-l-A	dw	pow	value	-1	-18432
+dw-pow-l-q-A	dw	pow	value	-1	-18432
+dw-pow-l-f-A	dw	pow	value	-1	-18432
+dw-pow-l-cb-A	dw	pow	value	-1	-18432
+dw-pow-l-cw-A	dw	pow	value	-1	-18432
+dw-pow-l-cl-A	dw	pow	value	-1	-18432
 dw-pow-l-cf-A	dw	pow	value	-1	0
-dw-pow-cl-b-A	dw	pow	value	-1	?c
-dw-pow-cl-w-A	dw	pow	value	-1	?c
-dw-pow-cl-l-A	dw	pow	value	-1	?c
-dw-pow-cl-q-A	dw	pow	value	-1	?c
-dw-pow-cl-f-A	dw	pow	value	-1	?c
-dw-pow-cl-cb-A	dw	pow	value	-1	?c
-dw-pow-cl-cw-A	dw	pow	value	-1	?c
-dw-pow-cl-cl-A	dw	pow	value	-1	?c
+dw-pow-cl-b-A	dw	pow	value	-1	-18432
+dw-pow-cl-w-A	dw	pow	value	-1	-18432
+dw-pow-cl-l-A	dw	pow	value	-1	-18432
+dw-pow-cl-q-A	dw	pow	value	-1	-18432
+dw-pow-cl-f-A	dw	pow	value	-1	-18432
+dw-pow-cl-cb-A	dw	pow	value	-1	-18432
+dw-pow-cl-cw-A	dw	pow	value	-1	-18432
+dw-pow-cl-cl-A	dw	pow	value	-1	-18432
 dw-pow-cl-cf-A	dw	pow	value	-1	0
 dw-and-b-cf-A	dw	bit	compiles now	!noncompile	1
 dw-and-w-cf-A	dw	bit	compiles now	!noncompile	0
@@ -248,24 +248,24 @@ dl-mod-cw-q-A	dl	mod	value	0	1
 dl-mod-cw-cf-A	dl	mod	value	0	1
 dl-mod-cl-q-A	dl	mod	value	0	1
 dl-mod-cl-cf-A	dl	mod	value	0	1
-dl-pow-l-b-A	dl	pow	value	2147483647	?c
-dl-pow-l-w-A	dl	pow	value	2147483647	?c
-dl-pow-l-l-A	dl	pow	value	2147483647	?c
-dl-pow-l-q-A	dl	pow	value	2147483647	?c
-dl-pow-l-f-A	dl	pow	value	2147483647	?c
-dl-pow-l-cb-A	dl	pow	value	2147483647	?c
-dl-pow-l-cw-A	dl	pow	value	2147483647	?c
-dl-pow-l-cl-A	dl	pow	value	2147483647	?c
-dl-pow-l-cf-A	dl	pow	value	2147483647	?c
-dl-pow-cl-b-A	dl	pow	value	2147483647	?c
-dl-pow-cl-w-A	dl	pow	value	2147483647	?c
-dl-pow-cl-l-A	dl	pow	value	2147483647	?c
-dl-pow-cl-q-A	dl	pow	value	2147483647	?c
-dl-pow-cl-f-A	dl	pow	value	2147483647	?c
-dl-pow-cl-cb-A	dl	pow	value	2147483647	?c
-dl-pow-cl-cw-A	dl	pow	value	2147483647	?c
-dl-pow-cl-cl-A	dl	pow	value	2147483647	?c
-dl-pow-cl-cf-A	dl	pow	value	2147483647	?c
+dl-pow-l-b-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-w-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-l-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-q-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-f-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-cb-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-cw-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-cl-A	dl	pow	value	2147483647	1410054144
+dl-pow-l-cf-A	dl	pow	value	2147483647	1176240128
+dl-pow-cl-b-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-w-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-l-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-q-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-f-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-cb-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-cw-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-cl-A	dl	pow	value	2147483647	1410054144
+dl-pow-cl-cf-A	dl	pow	value	2147483647	1176240128
 dl-and-b-cf-A	dl	bit	compiles now	!noncompile	1
 dl-and-w-cf-A	dl	bit	compiles now	!noncompile	0
 dl-and-l-cf-A	dl	bit	compiles now	!noncompile	0
@@ -940,24 +940,24 @@ pl-mod-cw-q-A	pl	mod	value	0	1
 pl-mod-cw-cf-A	pl	mod	value	0	1
 pl-mod-cl-q-A	pl	mod	value	0	1
 pl-mod-cl-cf-A	pl	mod	value	0	1
-pl-pow-l-b-A	pl	pow	value	2147483647	?c
-pl-pow-l-w-A	pl	pow	value	2147483647	?c
-pl-pow-l-l-A	pl	pow	value	2147483647	?c
-pl-pow-l-q-A	pl	pow	value	2147483647	?c
-pl-pow-l-f-A	pl	pow	value	2147483647	?c
-pl-pow-l-cb-A	pl	pow	value	2147483647	?c
-pl-pow-l-cw-A	pl	pow	value	2147483647	?c
-pl-pow-l-cl-A	pl	pow	value	2147483647	?c
-pl-pow-l-cf-A	pl	pow	value	2147483647	?c
-pl-pow-cl-b-A	pl	pow	value	2147483647	?c
-pl-pow-cl-w-A	pl	pow	value	2147483647	?c
-pl-pow-cl-l-A	pl	pow	value	2147483647	?c
-pl-pow-cl-q-A	pl	pow	value	2147483647	?c
-pl-pow-cl-f-A	pl	pow	value	2147483647	?c
-pl-pow-cl-cb-A	pl	pow	value	2147483647	?c
-pl-pow-cl-cw-A	pl	pow	value	2147483647	?c
-pl-pow-cl-cl-A	pl	pow	value	2147483647	?c
-pl-pow-cl-cf-A	pl	pow	value	2147483647	?c
+pl-pow-l-b-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-w-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-l-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-q-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-f-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-cb-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-cw-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-cl-A	pl	pow	value	2147483647	1410054144
+pl-pow-l-cf-A	pl	pow	value	2147483647	1176240128
+pl-pow-cl-b-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-w-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-l-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-q-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-f-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-cb-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-cw-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-cl-A	pl	pow	value	2147483647	1410054144
+pl-pow-cl-cf-A	pl	pow	value	2147483647	1176240128
 pl-and-b-cf-A	pl	bit	compiles now	!noncompile	1
 pl-and-w-cf-A	pl	bit	compiles now	!noncompile	0
 pl-and-l-cf-A	pl	bit	compiles now	!noncompile	0
@@ -1066,23 +1066,23 @@ pw-mod-cw-q-A	pw	mod	value	0	1
 pw-mod-cw-cf-A	pw	mod	value	0	1
 pw-mod-cl-q-A	pw	mod	value	0	1
 pw-mod-cl-cf-A	pw	mod	value	0	1
-pw-pow-l-b-A	pw	pow	value	-1	?c
-pw-pow-l-w-A	pw	pow	value	-1	?c
-pw-pow-l-l-A	pw	pow	value	-1	?c
-pw-pow-l-q-A	pw	pow	value	-1	?c
-pw-pow-l-f-A	pw	pow	value	-1	?c
-pw-pow-l-cb-A	pw	pow	value	-1	?c
-pw-pow-l-cw-A	pw	pow	value	-1	?c
-pw-pow-l-cl-A	pw	pow	value	-1	?c
+pw-pow-l-b-A	pw	pow	value	-1	-18432
+pw-pow-l-w-A	pw	pow	value	-1	-18432
+pw-pow-l-l-A	pw	pow	value	-1	-18432
+pw-pow-l-q-A	pw	pow	value	-1	-18432
+pw-pow-l-f-A	pw	pow	value	-1	-18432
+pw-pow-l-cb-A	pw	pow	value	-1	-18432
+pw-pow-l-cw-A	pw	pow	value	-1	-18432
+pw-pow-l-cl-A	pw	pow	value	-1	-18432
 pw-pow-l-cf-A	pw	pow	value	-1	0
-pw-pow-cl-b-A	pw	pow	value	-1	?c
-pw-pow-cl-w-A	pw	pow	value	-1	?c
-pw-pow-cl-l-A	pw	pow	value	-1	?c
-pw-pow-cl-q-A	pw	pow	value	-1	?c
-pw-pow-cl-f-A	pw	pow	value	-1	?c
-pw-pow-cl-cb-A	pw	pow	value	-1	?c
-pw-pow-cl-cw-A	pw	pow	value	-1	?c
-pw-pow-cl-cl-A	pw	pow	value	-1	?c
+pw-pow-cl-b-A	pw	pow	value	-1	-18432
+pw-pow-cl-w-A	pw	pow	value	-1	-18432
+pw-pow-cl-l-A	pw	pow	value	-1	-18432
+pw-pow-cl-q-A	pw	pow	value	-1	-18432
+pw-pow-cl-f-A	pw	pow	value	-1	-18432
+pw-pow-cl-cb-A	pw	pow	value	-1	-18432
+pw-pow-cl-cw-A	pw	pow	value	-1	-18432
+pw-pow-cl-cl-A	pw	pow	value	-1	-18432
 pw-pow-cl-cf-A	pw	pow	value	-1	0
 pw-and-b-cf-A	pw	bit	compiles now	!noncompile	1
 pw-and-w-cf-A	pw	bit	compiles now	!noncompile	0
@@ -2178,9 +2178,9 @@ dw-mod-cf-f-B	dw	mod	value	-3	-1
 dw-mod-cf-cb-B	dw	mod	value	-4	-2
 dw-mod-cf-cw-B	dw	mod	value	-1001	-2
 dw-mod-cf-cl-B	dw	mod	value	31071	-2
-dw-pow-w-cf-B	dw	pow	value	-1	?c
+dw-pow-w-cf-B	dw	pow	value	-1	-22528
 dw-pow-l-cf-B	dw	pow	value	-1	0
-dw-pow-cw-cf-B	dw	pow	value	-1	?c
+dw-pow-cw-cf-B	dw	pow	value	-1	-22528
 dw-pow-cl-cf-B	dw	pow	value	-1	0
 dw-and-b-cf-B	dw	bit	compiles now	!noncompile	-4
 dw-and-w-cf-B	dw	bit	compiles now	!noncompile	-1000
@@ -2349,25 +2349,25 @@ dl-mod-cf-f-B	dl	mod	value	-3	-1
 dl-mod-cf-cb-B	dl	mod	value	-4	-2
 dl-mod-cf-cw-B	dl	mod	value	-1001	-2
 dl-mod-cf-cl-B	dl	mod	value	-100001	-2
-dl-pow-w-cf-B	dl	pow	value	2147483647	?c
-dl-pow-l-b-B	dl	pow	value	-2147483648	?c
-dl-pow-l-w-B	dl	pow	value	-2147483648	?c
-dl-pow-l-l-B	dl	pow	value	-2147483648	?c
-dl-pow-l-q-B	dl	pow	value	-2147483648	?c
-dl-pow-l-f-B	dl	pow	value	-2147483648	?c
-dl-pow-l-cb-B	dl	pow	value	-2147483648	?c
-dl-pow-l-cw-B	dl	pow	value	-2147483648	?c
-dl-pow-l-cl-B	dl	pow	value	-2147483648	?c
+dl-pow-w-cf-B	dl	pow	value	2147483647	1557964800
+dl-pow-l-b-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-w-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-l-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-q-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-f-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-cb-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-cw-B	dl	pow	value	-2147483648	268435456
+dl-pow-l-cl-B	dl	pow	value	-2147483648	268435456
 dl-pow-l-cf-B	dl	pow	value	2147483647	0
-dl-pow-cw-cf-B	dl	pow	value	2147483647	?c
-dl-pow-cl-b-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-w-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-l-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-q-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-f-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-cb-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-cw-B	dl	pow	value	-2147483648	?c
-dl-pow-cl-cl-B	dl	pow	value	-2147483648	?c
+dl-pow-cw-cf-B	dl	pow	value	2147483647	1557964800
+dl-pow-cl-b-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-w-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-l-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-q-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-f-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-cb-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-cw-B	dl	pow	value	-2147483648	268435456
+dl-pow-cl-cl-B	dl	pow	value	-2147483648	268435456
 dl-pow-cl-cf-B	dl	pow	value	2147483647	0
 dl-and-b-cf-B	dl	bit	compiles now	!noncompile	-4
 dl-and-w-cf-B	dl	bit	compiles now	!noncompile	-1000
@@ -3173,25 +3173,25 @@ pl-mod-cf-f-B	pl	mod	value	-3	-1
 pl-mod-cf-cb-B	pl	mod	value	-4	-2
 pl-mod-cf-cw-B	pl	mod	value	-1001	-2
 pl-mod-cf-cl-B	pl	mod	value	-100001	-2
-pl-pow-w-cf-B	pl	pow	value	2147483647	?c
-pl-pow-l-b-B	pl	pow	value	-2147483648	?c
-pl-pow-l-w-B	pl	pow	value	-2147483648	?c
-pl-pow-l-l-B	pl	pow	value	-2147483648	?c
-pl-pow-l-q-B	pl	pow	value	-2147483648	?c
-pl-pow-l-f-B	pl	pow	value	-2147483648	?c
-pl-pow-l-cb-B	pl	pow	value	-2147483648	?c
-pl-pow-l-cw-B	pl	pow	value	-2147483648	?c
-pl-pow-l-cl-B	pl	pow	value	-2147483648	?c
+pl-pow-w-cf-B	pl	pow	value	2147483647	1557964800
+pl-pow-l-b-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-w-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-l-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-q-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-f-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-cb-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-cw-B	pl	pow	value	-2147483648	268435456
+pl-pow-l-cl-B	pl	pow	value	-2147483648	268435456
 pl-pow-l-cf-B	pl	pow	value	2147483647	0
-pl-pow-cw-cf-B	pl	pow	value	2147483647	?c
-pl-pow-cl-b-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-w-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-l-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-q-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-f-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-cb-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-cw-B	pl	pow	value	-2147483648	?c
-pl-pow-cl-cl-B	pl	pow	value	-2147483648	?c
+pl-pow-cw-cf-B	pl	pow	value	2147483647	1557964800
+pl-pow-cl-b-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-w-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-l-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-q-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-f-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-cb-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-cw-B	pl	pow	value	-2147483648	268435456
+pl-pow-cl-cl-B	pl	pow	value	-2147483648	268435456
 pl-pow-cl-cf-B	pl	pow	value	2147483647	0
 pl-and-b-cf-B	pl	bit	compiles now	!noncompile	-4
 pl-and-w-cf-B	pl	bit	compiles now	!noncompile	-1000
@@ -3382,9 +3382,9 @@ pw-mod-cf-f-B	pw	mod	value	-3	-1
 pw-mod-cf-cb-B	pw	mod	value	-4	-2
 pw-mod-cf-cw-B	pw	mod	value	-1001	-2
 pw-mod-cf-cl-B	pw	mod	value	31071	-2
-pw-pow-w-cf-B	pw	pow	value	-1	?c
+pw-pow-w-cf-B	pw	pow	value	-1	-22528
 pw-pow-l-cf-B	pw	pow	value	-1	0
-pw-pow-cw-cf-B	pw	pow	value	-1	?c
+pw-pow-cw-cf-B	pw	pow	value	-1	-22528
 pw-pow-cl-cf-B	pw	pow	value	-1	0
 pw-and-b-cf-B	pw	bit	compiles now	!noncompile	-4
 pw-and-w-cf-B	pw	bit	compiles now	!noncompile	-1000
@@ -4362,7 +4362,6 @@ i1-mod-f-cf-I	i1	mod	value	1/1	17/17
 i1-mod-cb-f-I	i1	mod	value	17/17	1/1
 i1-mod-cl-q-I	i1	mod	value	1/1	17/17
 i1-mod-cl-cf-I	i1	mod	value	1/1	17/17
-i1-pow-cl-cf-I	i1	pow	value	!outside/!runtime	?/?
 i1-and-b-cf-I	i1	bit	compiles now	!noncompile/!noncompile	17/17
 i1-and-w-cf-I	i1	bit	compiles now	!noncompile/!noncompile	1/1
 i1-and-l-cf-I	i1	bit	compiles now	!noncompile/!noncompile	1/1
@@ -4457,7 +4456,6 @@ i2-mod-f-cf-I	i2	mod	value	1/1	17/17
 i2-mod-cb-f-I	i2	mod	value	17/17	1/1
 i2-mod-cl-q-I	i2	mod	value	1/1	17/17
 i2-mod-cl-cf-I	i2	mod	value	1/1	17/17
-i2-pow-cl-cf-I	i2	pow	value	!outside/!runtime	?/?
 i2-and-b-cf-I	i2	bit	compiles now	!noncompile/!noncompile	17/17
 i2-and-w-cf-I	i2	bit	compiles now	!noncompile/!noncompile	1/1
 i2-and-l-cf-I	i2	bit	compiles now	!noncompile/!noncompile	1/1
@@ -4558,54 +4556,6 @@ i1-mod-cw-q-J	i1	mod	value	1/1	!outside/!runtime
 i1-mod-cw-cf-J	i1	mod	value	1/1	!outside/!runtime
 i1-mod-cl-q-J	i1	mod	value	1/1	!outside/!runtime
 i1-mod-cl-cf-J	i1	mod	value	1/1	!outside/!runtime
-i1-pow-b-b-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-w-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-l-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-q-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-f-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-cb-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-cw-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-b-cl-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-b-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-w-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-l-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-q-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-f-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-cb-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-cw-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-w-cl-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-b-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-w-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-l-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-q-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-f-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-cb-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-cw-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-l-cl-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-b-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-w-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-l-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-q-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-f-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-cb-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-cw-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cb-cl-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-b-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-w-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-l-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-q-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-f-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-cb-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-cw-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cw-cl-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-b-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-w-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-l-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-q-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-f-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-cb-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-cw-J	i1	pow	value	!outside/!runtime	?/?
-i1-pow-cl-cl-J	i1	pow	value	!outside/!runtime	?/?
 i1-and-b-cf-J	i1	bit	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-and-w-cf-J	i1	bit	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-and-l-cf-J	i1	bit	compiles now	!noncompile/!noncompile	!outside/!runtime
@@ -4699,54 +4649,6 @@ i2-mod-cw-q-J	i2	mod	value	1/1	!outside/!runtime
 i2-mod-cw-cf-J	i2	mod	value	1/1	!outside/!runtime
 i2-mod-cl-q-J	i2	mod	value	1/1	!outside/!runtime
 i2-mod-cl-cf-J	i2	mod	value	1/1	!outside/!runtime
-i2-pow-b-b-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-w-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-l-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-q-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-f-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-cb-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-cw-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-b-cl-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-b-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-w-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-l-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-q-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-f-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-cb-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-cw-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-w-cl-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-b-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-w-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-l-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-q-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-f-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-cb-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-cw-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-l-cl-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-b-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-w-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-l-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-q-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-f-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-cb-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-cw-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cb-cl-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-b-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-w-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-l-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-q-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-f-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-cb-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-cw-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cw-cl-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-b-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-w-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-l-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-q-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-f-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-cb-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-cw-J	i2	pow	value	!outside/!runtime	?/?
-i2-pow-cl-cl-J	i2	pow	value	!outside/!runtime	?/?
 i2-and-b-cf-J	i2	bit	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-and-w-cf-J	i2	bit	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-and-l-cf-J	i2	bit	compiles now	!noncompile/!noncompile	!outside/!runtime

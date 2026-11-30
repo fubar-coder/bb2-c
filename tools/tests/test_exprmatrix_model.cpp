@@ -8,11 +8,13 @@
 // (#1177, #1178 variant C, #1179, #1186, #1187, #1188, #1189, the C libraries),
 // and the flags of the question classes (design decision 7 of the OpenSpec
 // change expression-type-matrix).
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 #include <snitch/snitch.hpp>
 extern "C" {
 #include "exprmatrix.h"
@@ -950,4 +952,70 @@ TEST_CASE("exprmatrix model: no crash on a tiny power under a whole destination 
 TEST_CASE("exprmatrix model: TSR, a deliberately wrong expectation", "[.][tsr-broken]")
 {
     CHECK(tsr("(7/2)*2", "", EM_DL) == "7");
+}
+
+// Q10 of type-system-rework, way 1 ("2026-11-30 type-system-rework: review
+// 1's questions"): with the measured Float powers (em_matrix.pows) the
+// rework's model converts SPPow's result where the conversion is not the
+// one before the rework (EM_F_POWCONV) and at an index; else "?c", "?"
+TEST_CASE("exprmatrix model: TSR, the conversion of a measured power (Q10)", "[exprmatrix][tsr]")
+{
+    static const char *const D = "values A l=100000\ncounts A b=2\nvalues B l=-100000 b=-3\ncounts B b=3\n"
+                                 "values J b=-3\ncounts J b=3\nblock p\n"
+                                 "cell A dl ^ l b\ncell A dw ^ l b\ncell A df ^ l b\n"
+                                 "cell B dl ^ l b\ncell B df ^ l b\ncell B dq ^ b b\ncell B df ^ b b\n"
+                                 "cell J df ^ b b\ncell J i1 ^ b b\n";
+    // 1.95's measured powers: 100000^2 $9502EE62 (9999988736), the sign
+    // dropped (#1189): (-100000)^3 $E35FBC72, (-3)^3 $D8000345 (27.0000057)
+    static const struct { const char *key; uint32_t bits; } P[] = {
+        { "df-pow-l-b-A", 0x9502ee62 }, { "df-pow-l-b-B", 0xe35fbc72 }, { "df-pow-b-b-B", 0xd8000345 } };
+    struct em_matrix m;
+    char *e = nullptr;
+    std::vector<struct em_pow> pows;
+    const uint64_t T = EM_RULES_TSR, TCD = (EM_RULES_TSR & ~EM_RULES_LIBFIX) | EM_R_CDLIB;
+
+    REQUIRE(em_parse(D, std::strlen(D), "p.txt", &m, &e) == 0);
+    auto val = [&](const char *key, uint64_t rules, int checked = 0) {
+        struct em_value v;
+
+        for (size_t i = 0; i < m.ncells; i++)
+            if (!std::strcmp(m.cells[i].key, key)) {
+                em_model(&m, &m.cells[i], rules, checked, &v);
+                return std::string(v.text);
+            }
+        return std::string("(no cell)");
+    };
+    for (const auto &p : P)
+        for (size_t i = 0; i < m.ncells; i++)
+            if (!std::strcmp(m.cells[i].key, p.key)) {
+                struct em_value v;
+
+                em_model(&m, &m.cells[i], EM_RULES_ORIG, 0, &v);
+                pows.push_back({ v.sig, p.bits });
+            }
+    std::sort(pows.begin(), pows.end(), [](const em_pow &a, const em_pow &b) { return a.sig < b.sig; });
+    // without them: not known
+    CHECK(val("dl-pow-l-b-A", T) == "?c");
+    CHECK(val("i1-pow-b-b-J", T, 1) == "?");
+    m.pows = pows.data();
+    m.npows = pows.size();
+    // beyond the Long range cut towards zero and wrapped (I8), a Word its low bits
+    CHECK(val("dl-pow-l-b-A", T) == "1410054144");
+    CHECK(val("dl-pow-l-b-A", TCD) == "1410054144");
+    CHECK(val("dw-pow-l-b-A", T) == "-18432");
+    // the sign of #1189 with the C libraries, none with the CD's
+    CHECK(val("dl-pow-l-b-B", T) == "268435456");
+    CHECK(val("dl-pow-l-b-B", TCD) == "-268435456");
+    // an index: -27 outside the array with the C libraries, element 27 with the CD's
+    CHECK(val("i1-pow-b-b-J", T, 1) == "!runtime");
+    CHECK(val("i1-pow-b-b-J", T, 0) == "!outside");
+    CHECK(val("i1-pow-b-b-J", TCD, 1) == "433");
+    // a Quick inside its range: the conversion before the rework (cut
+    // towards zero), not taken from the measured power
+    CHECK(val("dq-pow-b-b-B", T) == "?-");
+    // the rules before the rework do not use them
+    CHECK(val("dl-pow-l-b-A", EM_RULES_ORIG) == "2147483647");
+    m.pows = nullptr;
+    m.npows = 0;
+    em_free(&m);
 }

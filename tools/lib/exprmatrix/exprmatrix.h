@@ -97,6 +97,13 @@ struct em_block {
     int line;
 };
 
+/* a measured Float power: what the original's SPPow gives for two Float
+   operands (em_value.sig), the FFP bits */
+struct em_pow {
+    unsigned long long sig;
+    uint32_t bits;
+};
+
 struct em_matrix {
     struct em_set *sets;
     size_t nsets;
@@ -106,6 +113,12 @@ struct em_matrix {
     size_t ncells;
     long per_source;
     long dim;
+    /* the measured Float powers, sorted by sig (not owned; NULL: none):
+       the model of EM_R_TSR takes the power of a ^ it does not know
+       whose conversion is not the one before the rework (EM_F_POWCONV)
+       or which is an array index from them (em_pows) */
+    const struct em_pow *pows;
+    size_t npows;
 };
 
 /* a generated Blitz source (text, LF line ends) */
@@ -215,8 +228,9 @@ enum {
     EM_F_POWSIGN = 1 << 7,      /* EM_R_1189: the sign of an odd power applied to what SPPow gives */
     EM_F_MODLF = 1 << 8,        /* a MOD in Long or Float (domodl, domodf: not folded; #1049) */
     EM_F_POWCONV = 1 << 9       /* EM_R_TSR: ^ whose conversion to the destination is not the one of the
-                                   rules before (a Float beyond the Long range wrapped, a negative or large
-                                   one to a Quick rounded down and saturated): "?c" where SPPow is not known */
+                                   rules before (a Float beyond the Long range wrapped, one beyond the Quick
+                                   range saturated): the value of the measured power (em_matrix.pows)
+                                   converted, "?c" where SPPow is not known and not measured */
 };
 
 enum { EM_TEXT_MAX = 48 };
@@ -340,6 +354,15 @@ int em_expect_owns(const char *path);
    model does not know, AmiBlitz3's where it differs from 1.95), as a
    table with the header line; malloc'd, NULL out of memory. */
 char *em_measured(const struct em_matrix *m, const struct em_table *t);
+
+/* The measured Float powers of the table t (Q10 of type-system-rework,
+   way 1): per cell of ^ under a Float destination (df) with a measured
+   1.95 value (column c195) the sig of its operands by the original's
+   rules (em_model, EM_RULES_ORIG) and those bits, sorted by sig, one entry
+   per sig.  *out malloc'd (NULL and *n 0 when there is none).  Returns 0;
+   1 with one line per error in *errors (a value that is no FFP, two cells
+   with the same operands and other bits); -1 out of memory. */
+int em_pows(const struct em_matrix *m, const struct em_table *t, struct em_pow **out, size_t *n, char **errors);
 
 /* the port of this commit, C libraries: the rules of type-system-rework,
    EM_RULES_TSR below (expect.c keeps the classes and the named cells of

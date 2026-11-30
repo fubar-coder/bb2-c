@@ -2425,3 +2425,58 @@ value still rounds down, saturation stays (Q12).
   (`j=j+(Joyx(1)*0.07)`, accepted on 2026-11-29 with -4588) gives the
   original's -4587 again (`expr-tsr-const-point`,
   `cd_checks_joystick_step`, its deviation removed).
+
+## Findings of Q10, way 1 (the `^` cells back into the matrix)
+
+The decision "2026-11-30 type-system-rework: review 1's questions"
+("(1) Per Regel (Recommended)"): the model learns the conversion of the
+Float power, the powers of the index sets are measured as `df` cells,
+exact checks with the originals' values as declared deviations, no
+tolerant checks.
+
+- **The model.** `em_matrix.pows` holds the measured Float powers
+  (`em_pows`, expect.c: per `df` cell of `^` 1.95's value, keyed by the
+  operands' Float bits `em_value.sig` under the original's rules; two
+  cells of the same operands with other bits, or a value that is no
+  Float, are errors). `tsr_value` (model.c) takes the measured power
+  where the model does not know SPPow's result and the conversion is not
+  the one before the rework (`EM_F_POWCONV`, the former `?c`) or the `^`
+  is an array index (`ev.index`): the C libraries with the sign of #1189
+  (a whole odd power of a negative base), the CD's without; the value is
+  then converted by the rework's rules. `EM_F_POWCONV` stays set, so
+  `decided_model` keeps the value. The other unknown powers (`?`, `?-`)
+  keep their way through the port's measured values, so no other cell
+  changes.
+- **The measurement.** Block `fpi` of `matrix.txt`: `df`, `^`, all
+  kinds, sets I and J (162 cells), measured on 2026-11-30 with 2.10,
+  1.95, the port with the CD's libraries, the port with its C libraries
+  and AmiBlitz3 v3.14.0 (BASIC test model, `corpusrun case` on the sides
+  port, originals and oracle). All five agree in the 90 cells without a
+  whole odd power of a negative base; in the 72 others the port with
+  its C libraries has the sign bit set (#1189). The `clib` column of the
+  matrix is the port as measured for the matrix (before #1189's fix:
+  the rows of sets A and B have the original's bits there, e.g.
+  `df-pow-b-b-B` $D8000345), so the 162 new rows carry 1.95's value in
+  `clib` as well; the port of today differs from it only by the sign of
+  #1189, which the model applies.
+- **The result of `expr-matrix-update`.** `left-out.txt`: the 238
+  remaining lines "named cell: no value to compare" are gone (with the 80
+  cells of the Float -> Quick commit all 318). The 108 `dl`, `pl`, `dw`,
+  `pw` cells are cells of #1235 (`compiler-expr-1235-{dl,pl,dw,pw}-{a,b}-01`,
+  `extension = 1235`): the port's wrapped value checked (`dl-pow-l-b-A`
+  1410054144, `dw-pow-l-b-A` -18432, `dl-pow-l-b-B` 268435456), the
+  original's saturated value under `compiler=orig195`, the CD libraries'
+  under `libs=cd` where the sign differs ($F0000000). `named-cells.tsv`
+  gives them their value instead of `?c`. The 98 index cells (`i1`, `i2`
+  checked: set J 48 each, set I `cl ^ cf` each) are no named cells any
+  more: the rework's value is the one before it (the runtime error at
+  -27 by #1189, element or runtime error as before), so they are cells of
+  their classes again (`compiler-expr-1189-{i1,i2}-j-c-01`: -1 against
+  the original's 433; the baseline and agreement sources). The 32
+  unchecked index cells of set J with base `b`, `cb` (index -27 with the
+  C libraries) are outside the array and left out by the matrix's rule
+  for unchecked cells (design decision 8 of expression-type-matrix): such
+  a cell is not listed in `left-out.txt`. New: `df-i-base-01`,
+  `df-j-base-01` (baseline) and `compiler-expr-1189-df-j-01` (72 cells).
+  The AB3 tests of the named cells (`tests/ab3/model/exprmatrix/
+  compiler-expr-1235-{dl,pl,dw,pw}-*`) gain the same cells.

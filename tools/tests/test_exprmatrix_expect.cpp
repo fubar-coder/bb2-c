@@ -442,3 +442,105 @@ TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
         if (path.find("compiler-expr-1235") == std::string::npos && path.find(SRC) == std::string::npos)
             CHECK(text.find("db-and-cf-b-A") == std::string::npos);
 }
+
+// Q10 of type-system-rework, way 1 ("2026-11-30 type-system-rework: review
+// 1's questions"): a ^ cell whose conversion under the rework is not the
+// one before it, or an index, takes the measured Float power of its
+// operands (the df cell of the same operands, em_pows) and the rework's
+// conversion of it
+static const char *const PDESC = "values A l=100000 cl=100000\n"
+                                 "counts A b=2\n"
+                                 "values J b=-3\n"
+                                 "counts J b=3\n"
+                                 "block p\n"
+                                 "cell A dl ^ l b\ncell A dw ^ l b\ncell A df ^ l b\ncell A df ^ cl b\n"
+                                 "cell J df ^ b b\ncell J i1 ^ b b\n";
+// 1.95's values of the cells: 100000^2 is 9999988736 ($9502EE62), (-3)^3
+// 27.0000057 ($D8000345, the sign dropped by the original's SPPow, #1189)
+static const char *const PMEAS =
+    "dl-pow-l-b-A\t-\t2147483647\t2147483647\t2147483647\t2147483647\t2147483647\t\t\t\t\n"
+    "dw-pow-l-b-A\t-\t-1\t-1\t-1\t-1\t-1\t\t\t\t\n"
+    "df-pow-b-b-J\t-\tD8000345\tD8000345\tD8000345\tD8000345\tD8000345\t\t\t\t\n"
+    "i1-pow-b-b-J\t-\t433\t433\t433\t433\t433\t433\t433\t433\t433\n";
+static const char *const PDF = "df-pow-l-b-A\t-\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t\t\t\t\n"
+                               "df-pow-cl-b-A\t-\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t\t\t\t\n";
+
+struct pgen {
+    std::map<std::string, std::string> files;
+    std::string report, errors;
+    int rc = -9;
+
+    explicit pgen(const std::string &measured)
+    {
+        struct em_matrix m;
+        char *e = nullptr, *rep = nullptr;
+        struct em_table t;
+        struct em_file *f = nullptr;
+        size_t n = 0;
+
+        if (em_parse(PDESC, std::strlen(PDESC), "p.txt", &m, &e)) {
+            std::fprintf(stderr, "em_parse: %s", e ? e : "");
+            std::free(e);
+            return;
+        }
+        if (em_table_parse(measured.data(), measured.size(), "measured.tsv", &t, &e)) {
+            std::fprintf(stderr, "em_table_parse: %s", e ? e : "");
+            std::free(e);
+            em_free(&m);
+            return;
+        }
+        rc = em_expect_port(&m, "p.txt", &t, EM_RULES_PORTFIX, &f, &n, &rep, &e);
+        for (size_t i = 0; i < n; i++)
+            files[f[i].path] = f[i].text;
+        if (rep)
+            report = rep;
+        if (e)
+            errors = e;
+        em_files_free(f, n);
+        std::free(rep);
+        std::free(e);
+        em_table_free(&t);
+        em_free(&m);
+    }
+    bool has(const std::string &path, const std::string &text) const
+    {
+        auto it = files.find(path);
+        return it != files.end() && it->second.find(text) != std::string::npos;
+    }
+};
+
+TEST_CASE("exprmatrix expect: the conversion of a measured power (Q10)", "[exprmatrix]")
+{
+    pgen g(std::string(HEAD) + PMEAS + PDF);
+
+    REQUIRE(g.rc == 0);
+    // the Float beyond the Long range cut and wrapped (I8): 1410054144, a
+    // Word its low 16 bits; the original saturates (the deviation)
+    const std::string l = BUG + "compiler-expr-1235-dl-a-01", w = BUG + "compiler-expr-1235-dw-a-01";
+
+    CHECK(g.has(l + ".test.bas", "!CheckEq{rl,1410054144,\"dl-pow-l-b-A\"}"));
+    CHECK(g.has(l + ".test.toml", "extension = 1235\n"));
+    CHECK(g.has(l + ".test.toml", "\"check.cells.dl-pow-l-b-A.actual\" = \"== 2147483647\"\n"));
+    CHECK(g.has(w + ".test.bas", "!CheckEq{rw,-18432,\"dw-pow-l-b-A\"}"));
+    CHECK(!g.has(SRC + "left-out.txt", "dl-pow-l-b-A\t"));
+    // an index: (-3)^3 with the C libraries' sign (#1189) is -27, outside
+    // the array (the runtime error in the checked build); no named cell
+    CHECK(!g.has(SRC + "left-out.txt", "i1-pow-b-b-J"));
+    CHECK(!g.has(SRC + "named-cells.tsv", "i1-pow-b-b-J"));
+}
+
+TEST_CASE("exprmatrix expect: the measured powers must agree and be Floats (Q10)", "[exprmatrix]")
+{
+    // two cells of the same operands with other powers
+    pgen two(std::string(HEAD) + PMEAS + "df-pow-l-b-A\t-\t0\t0\t0\t0\t0\t\t\t\t\n" +
+             "df-pow-cl-b-A\t-\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t\t\t\t\n");
+
+    CHECK(two.rc == 1);
+    CHECK(two.errors.find("df-pow-l-b-A: the measured power 0 is no Float") != std::string::npos);
+    pgen other(std::string(HEAD) + PMEAS + "df-pow-l-b-A\t-\t9502EE62\t9502EE63\t9502EE62\t9502EE62\t9502EE62\t\t\t\t\n" +
+               "df-pow-cl-b-A\t-\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t9502EE62\t\t\t\t\n");
+
+    CHECK(other.rc == 1);
+    CHECK(other.errors.find("have the measured powers") != std::string::npos);
+    CHECK(other.files.empty());
+}

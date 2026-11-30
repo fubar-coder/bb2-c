@@ -28,3 +28,10 @@ contexts db dw dl dq df pl pw pq pf if i1 i2 print
 binary + = <> < <= > >=
 kinds s
 sets A
+# the Float powers of the index sets (type-system-rework, Q10 way 1): the measured SPPow whose
+# conversion the model of the rework applies to the ^ cells of i1 and i2
+block fpi
+contexts df
+binary ^
+kinds b w l q f cb cw cl cf
+sets I J
