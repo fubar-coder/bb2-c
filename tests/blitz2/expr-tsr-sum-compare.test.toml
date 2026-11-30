@@ -1,0 +1,35 @@
+# expr-tsr-sum-compare.test.bas: the original computes the sum in 16.16 and
+# wraps it before the comparison or the division; where its values differ
+# its cells declare it
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured
+[deviations."compiler=orig195"]
+"check.compare.overflow_greater" = "== fail"
+"check.compare.overflow_less_or_equal" = "== fail"
+"check.compare.overflow_less_or_equal.actual" = "== 1"
+"check.compare.overflow_below" = "== fail"
+"check.compare.overflow_below.actual" = "== 0"
+"check.difference_zero.overflow_less" = "== fail"
+"check.difference_zero.overflow_less.actual" = "== 0"
+"check.difference_zero.overflow_greater" = "== fail"
+"check.difference_zero.overflow_greater.actual" = "== 0"
+"check.halve.overflow_half" = "== fail"
+"check.halve.overflow_half.actual" = "== $F5300000"
+"check.halve.overflow_quarter" = "== fail"
+"check.halve.overflow_quarter.actual" = "== $FA980000"
+"check.halve.overflow_times_half" = "== fail"
+"check.halve.overflow_times_half.actual" = "== $F5300000"
+"check.halve.difference_overflow" = "== fail"
+"check.halve.difference_overflow.actual" = "== $0AD00000"
+"check.halve.difference_overflow_positive" = "== fail"
+"check.halve.difference_overflow_positive.actual" = "== $F5300000"
+"check.halve.cut_down" = "== fail"
+"check.halve.cut_down.actual" = "== $FFFF4001"
+"check.halve.minimum" = "== fail"
+"check.halve.minimum.actual" = "== $00000000"

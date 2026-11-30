@@ -858,6 +858,81 @@ TEST_CASE("exprarith: qmx and qmw equal the 48.16 product (P3, P2)", "[exprarith
     CHECK(saturated > 50000);
 }
 
+// packages P5a and P5b (eval.c P5Y_SUMV/P5Y_CMPV, P5Y_CMPSUB/P5Y_CMP0,
+// P5F_SHR33): the 68000's add.l/sub.l with V and C, the comparison by the
+// sign on an overflow, roxr.l with X (bchg for sub.l) and asr.l
+static int p5_cmp(int64_t a, int64_t b, unsigned op)
+{
+    switch (op) {
+    case ETO_EQ: return a == b;
+    case ETO_NE: return a != b;
+    case ETO_LT: return a < b;
+    case ETO_LE: return a <= b;
+    case ETO_GT: return a > b;
+    default: return a >= b;
+    }
+}
+
+TEST_CASE("exprarith: the two-term sums of P5a and P5b equal the 48.16 values", "[exprarith]")
+{
+    static const int32_t edge[] = { INT32_MIN, INT32_MAX, -1, 1, 0, 0x10000, -0x10000, 0x40000000, -0x40000000,
+                                    0x75300000, -0x75300000, 0x7fff0000, (int32_t)0x80000001 };
+    const size_t ne = sizeof edge / sizeof edge[0];
+    rng g;
+    int differ = 0;
+
+    auto one = [&](int32_t a, int32_t b, int32_t c) {
+        for (int sub = 0; sub < 2; sub++) {
+            uint32_t ua = (uint32_t)a, ub = (uint32_t)b, rr = sub ? ua - ub : ua + ub;
+            int64_t exact = sub ? (int64_t)a - b : (int64_t)a + b;
+            bool v = (int64_t)(int32_t)rr != exact;
+            bool carry = sub ? ua < ub : (uint64_t)ua + ub > 0xffffffffu;
+            unsigned f = 0;
+
+            // P5a: without V the cmp.l of the 32-bit sum, with V the sign of
+            // the wrapped sum, the other one than the true sum's
+            for (unsigned op : { ETO_EQ, ETO_NE, ETO_LT, ETO_LE, ETO_GT, ETO_GE }) {
+                int got = !v ? p5_cmp((int32_t)rr, c, op)
+                          : op == ETO_EQ ? 0
+                          : op == ETO_NE ? 1
+                          : op == ETO_GT || op == ETO_GE ? (int32_t)rr < 0
+                                                         : (int32_t)rr >= 0;
+
+                if (got != p5_cmp(exact, c, op) && differ++ < 10)
+                    FAIL_CHECK("P5a " + hex(a) + (sub ? " - " : " + ") + hex(b) + " vs " + hex(c));
+            }
+            // a difference compared with 0: cmp.l a,b
+            if (sub)
+                for (unsigned op : { ETO_EQ, ETO_NE, ETO_LT, ETO_LE, ETO_GT, ETO_GE })
+                    if (p5_cmp(a, b, op) != p5_cmp(exact, 0, op) && differ++ < 10)
+                        FAIL_CHECK("P5a cmp " + hex(a) + " " + hex(b));
+            // P5b: (a+b)/2^k, k 1..15
+            for (int k = 1; k <= 15; k++) {
+                int64_t want = exprarith_q48_down(ETO_DIV, exact, exprarith_whole_q48(1 << k), &f);
+                uint32_t d = rr;
+
+                if (!v)
+                    d = (uint32_t)((int32_t)d >> k);
+                else {
+                    d = (d >> 1) | ((uint32_t)carry << 31);   // roxr.l #1, X = C
+                    if (sub)
+                        d ^= 0x80000000u;                       // bchg #31
+                    d = (uint32_t)((int32_t)d >> (k - 1));
+                }
+                if ((int32_t)d != want && differ++ < 10)
+                    FAIL_CHECK("P5b " + hex(a) + (sub ? " - " : " + ") + hex(b) + " k=" + std::to_string(k));
+            }
+        }
+    };
+    for (size_t i = 0; i < ne; i++)
+        for (size_t j = 0; j < ne; j++)
+            for (size_t k = 0; k < ne; k++)
+                one(edge[i], edge[j], edge[k]);
+    for (int i = 0; i < 100000; i++)
+        one(g.quick(i), g.quick(i + 1), g.quick(i + 2));
+    CHECK(differ == 0);
+}
+
 TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]")
 {
     uint64_t seed = 0x5a1ull;
