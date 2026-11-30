@@ -146,11 +146,13 @@ towards zero (-1.5 gives -1), a Quick is rounded down (-1.5 gives -2). A
 program that relies on the original's result, where the Quick was cut
 to a whole number first, writes `Int(q)`: `r.l=Int(q)*2` gives 2.
 
-Stored in a Quick variable, a value of the 48.16 format that is beyond
-the Quick range gives the largest or the smallest Quick: with `q=1.5`,
-`x.q=q*40000` is 32767.99998. A whole value, such as a Long, keeps its
-low 16 bits as the whole part instead, as in the original: with
-`l.l=100000`, `z.q=l` is -31072.
+Stored in a Quick variable, a product or quotient of the 48.16 format
+that is beyond the Quick range gives the largest or the smallest Quick:
+with `q=1.5`, `x.q=q*40000` is 32767.99998. The result of a `+`/`-`
+chain wraps around instead, as in the original: the compiler computes
+such a chain in 32 bits, so with `q=30000`, `x.q=q+q` is -5536. A whole
+value, such as a Long, keeps its low 16 bits as the whole part, as in
+the original: with `l.l=100000`, `z.q=l` is -31072.
 
 A value in the 48.16 format takes two of the processor's eight data
 registers instead of one, so a deeply nested expression with Quicks can

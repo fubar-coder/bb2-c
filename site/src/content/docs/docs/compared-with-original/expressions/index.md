@@ -552,8 +552,9 @@ definition such as `#c=5/0`, gave the largest Long number, and a Long
 Word `Mod` by 0, crashed the compiler with "Software Failure". The port
 gives the error for every type. It finds only a divisor that is a
 constant; a division by a variable that holds 0 is a matter of the
-running program
-([A Long or Quick division by 0](/docs/compared-with-original/libraries/commands/ldivlib/#long-division-by-zero)).
+running program, which gives a value or stops by the type of the
+division
+([Division and `Mod` by 0](/docs/compared-with-original/expressions/type-system/#edge-cases)).
 
 **What to change:** write the value you meant instead of the division.
 
