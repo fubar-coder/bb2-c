@@ -509,6 +509,16 @@ exactly is compiled as the `Select`'s type, the code as before. The original
 converts each `Case` to the `Select`'s type first (`Select w` matches
 `Case 3.5`).
 
+A whole constant, with its minus signs, that is the right operand of a
+comparison with a Quick or a Float is compiled as a constant of that type
+(`cmpconst`): `If f>5` loads the FFP value 5.0 and `If q>-5` the Quick
+-5.0, so nothing is converted or negated at run time (as the right operand
+starts at its own type, #1177, the constant was a Word converted by
+`SPFlt` each time the comparison ran). The value is the same: the minus
+signs negate in the constant's own type, the conversion is `SPFlt`'s at
+compile time. The original gets the same code for a constant without a
+minus sign and negates the positive constant at run time with one.
+
 A comparison that is the right operand of another operator (`lw AND
 (l1=l1)`, also bound by precedence as in `lw AND l1=l1`, in brackets, nested,
 after `NOT` or a minus) gives its boolean, a Word, to that operator. The
@@ -844,6 +854,8 @@ operand of a bit operator or a shift, a constant with a point as a count).
   `tests/ab3/cli/typewarn_*.expect`.
 * `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in
   `eval.c` and `docase` in `tokens1.c`.
+* The constant of a comparison in the compared type: `cmpconst` in
+  `eval.c` (called by `binopbuild`; test `tests/blitz2/expr-tsr-cmp-const`).
 * The flow of the type so far, which the build still uses for the errors and
   the strings, is `programs/blitz2/src/exprtype.c` (issue #1180):
   `exprtype_binop`, `exprtype_element`, `exprtype_optype`. The evaluator
