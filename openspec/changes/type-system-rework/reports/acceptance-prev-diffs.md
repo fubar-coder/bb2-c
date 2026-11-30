@@ -201,3 +201,26 @@ Main d21ca50a5, configured with `-DBLITZ2_PREV=520ea3a5b -DPREV_INTENDED=ON`,
   520ea3a5b; the other 66 are the table above.
 * Host tests with `-DHOST_SANITIZE=ON` (separate build directory, the host
   preset's filter): 239 of 239 passed, no sanitizer report.
+
+### The constant-divisor fix (5af706d85) and the run after it
+
+The analysis of the 66 entries showed that b75b29694's exception (no divisor
+test before the division routines for a constant divisor that is not 0) was
+taken only on the typing pass's path; `operate` (the older path, e.g. the
+`k/5` in t130_blit) and the mixed Long/Quick division always tested.
+5af706d85 applies the exception there too (`divconst`, `p5bin` ETY_MIXED);
+`c/0` beside a variable still traps. Its 163 changed results are listed in
+`prev-intended/divconst.txt`.
+
+Main 5af706d85, configured with `-DBLITZ2_PREV=8a6e3b5d0
+-DPREV_INTENDED="$(cat prev-intended/divconst.txt)"`, `--clean-first`:
+
+* Build: no warnings.
+* `ctest --preset all`: 2938 of 2938 passed; nothing the list names is
+  stale, nothing outside it differs.
+* `ctest --preset bug-orig`: 22 of 29 failed as open original bugs do, the
+  same 22 as before.
+* `ctest --preset originals`: 1671 of 1672 passed;
+  `bug_orig_utillib_taskname_a6__a6_kept_originals` timed out under the
+  load of the run and passed on its own (2 of 2 with its setup).
+* Host tests (the agent, in its worktree): 239 of 239 passed.
