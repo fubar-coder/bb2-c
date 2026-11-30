@@ -1,0 +1,499 @@
+rob.empty	20000	
+rob.emptylong	150000	
+rob.asg	10000	b3=b1
+rob.add	10000	b3=b1+b2
+rob.sub	10000	b3=b1-b2
+rob.mul	10000	b3=b1*b2
+rob.div	2000	b3=b1/b2
+rob.mod	2000	b3=b1 MOD b2
+rob.neg	10000	b3=-b1
+rob.addc	10000	b3=b1+1
+rob.mulc2	10000	b3=b1*2
+rob.mulc10	10000	b3=b1*10
+rob.divc2	2000	b3=b1/2
+rob.divc10	2000	b3=b1/10
+rob.modc10	2000	b3=b1 MOD 10
+rob.add3	10000	b3=b1+b2+b1
+rob.muladd	10000	b3=b1*b2+b1
+rob.pow	500	b3=b1^b2
+rob.lslc	10000	b3=b1 LSL 3
+rob.lsrc	10000	b3=b1 LSR 3
+rob.asrc	10000	b3=b1 ASR 3
+rob.lslv	10000	b3=b1 LSL sh
+rob.lsrv	10000	b3=b1 LSR sh
+rob.asrv	10000	b3=b1 ASR sh
+rob.and	10000	b3=b1 AND b2
+rob.or	10000	b3=b1 OR b2
+rob.eor	10000	b3=b1 EOR b2
+rob.amp	10000	b3=b1&b2
+rob.bar	10000	b3=b1|b2
+rob.not	10000	b3=NOT b1
+rob.andc	10000	b3=b1 AND 15
+rob.iflt	10000	If b1<b2 Then c=1
+rob.ifgt	10000	If b1>b2 Then c=1
+rob.ifeq	10000	If b1=b2 Then c=1
+rob.ifne	10000	If b1<>b2 Then c=1
+rob.ifle	10000	If b1<=b2 Then c=1
+rob.ifgtc	10000	If b1>5 Then c=1
+rob.ifeq0	10000	If b1=0 Then c=1
+rob.iftrue	10000	If b1 Then c=1
+rob.cmpval	10000	c=b1<b2
+rob.ifand	10000	If b1>b2 AND b2<b1 Then c=1
+row.empty	20000	
+row.emptylong	150000	
+row.asg	10000	w3=w1
+row.add	10000	w3=w1+w2
+row.sub	10000	w3=w1-w2
+row.mul	10000	w3=w1*w2
+row.div	2000	w3=w1/w2
+row.mod	2000	w3=w1 MOD w2
+row.neg	10000	w3=-w1
+row.addc	10000	w3=w1+1
+row.mulc2	10000	w3=w1*2
+row.mulc10	10000	w3=w1*10
+row.divc2	2000	w3=w1/2
+row.divc10	2000	w3=w1/10
+row.modc10	2000	w3=w1 MOD 10
+row.add3	10000	w3=w1+w2+w1
+row.muladd	10000	w3=w1*w2+w1
+row.pow	500	w3=w1^w2
+row.lslc	10000	w3=w1 LSL 3
+row.lsrc	10000	w3=w1 LSR 3
+row.asrc	10000	w3=w1 ASR 3
+row.lslv	10000	w3=w1 LSL sh
+row.lsrv	10000	w3=w1 LSR sh
+row.asrv	10000	w3=w1 ASR sh
+row.and	10000	w3=w1 AND w2
+row.or	10000	w3=w1 OR w2
+row.eor	10000	w3=w1 EOR w2
+row.amp	10000	w3=w1&w2
+row.bar	10000	w3=w1|w2
+row.not	10000	w3=NOT w1
+row.andc	10000	w3=w1 AND 15
+row.iflt	10000	If w1<w2 Then c=1
+row.ifgt	10000	If w1>w2 Then c=1
+row.ifeq	10000	If w1=w2 Then c=1
+row.ifne	10000	If w1<>w2 Then c=1
+row.ifle	10000	If w1<=w2 Then c=1
+row.ifgtc	10000	If w1>5 Then c=1
+row.ifeq0	10000	If w1=0 Then c=1
+row.iftrue	10000	If w1 Then c=1
+row.cmpval	10000	c=w1<w2
+row.ifand	10000	If w1>w2 AND w2<w1 Then c=1
+rol.empty	20000	
+rol.emptylong	150000	
+rol.asg	10000	l3=l1
+rol.add	10000	l3=l1+l2
+rol.sub	10000	l3=l1-l2
+rol.mul	10000	l3=l1*l2
+rol.div	2000	l3=l1/l2
+rol.mod	2000	l3=l1 MOD l2
+rol.neg	10000	l3=-l1
+rol.addc	10000	l3=l1+1
+rol.mulc2	10000	l3=l1*2
+rol.mulc10	10000	l3=l1*10
+rol.divc2	2000	l3=l1/2
+rol.divc10	2000	l3=l1/10
+rol.modc10	2000	l3=l1 MOD 10
+rol.add3	10000	l3=l1+l2+l1
+rol.muladd	10000	l3=l1*l2+l1
+rol.pow	500	l3=l1^l2
+rol.lslc	10000	l3=l1 LSL 3
+rol.lsrc	10000	l3=l1 LSR 3
+rol.asrc	10000	l3=l1 ASR 3
+rol.lslv	10000	l3=l1 LSL sh
+rol.lsrv	10000	l3=l1 LSR sh
+rol.asrv	10000	l3=l1 ASR sh
+rol.and	10000	l3=l1 AND l2
+rol.or	10000	l3=l1 OR l2
+rol.eor	10000	l3=l1 EOR l2
+rol.amp	10000	l3=l1&l2
+rol.bar	10000	l3=l1|l2
+rol.not	10000	l3=NOT l1
+rol.andc	10000	l3=l1 AND 15
+rol.iflt	10000	If l1<l2 Then c=1
+rol.ifgt	10000	If l1>l2 Then c=1
+rol.ifeq	10000	If l1=l2 Then c=1
+rol.ifne	10000	If l1<>l2 Then c=1
+rol.ifle	10000	If l1<=l2 Then c=1
+rol.ifgtc	10000	If l1>5 Then c=1
+rol.ifeq0	10000	If l1=0 Then c=1
+rol.iftrue	10000	If l1 Then c=1
+rol.cmpval	10000	c=l1<l2
+rol.ifand	10000	If l1>l2 AND l2<l1 Then c=1
+roq.empty	20000	
+roq.emptylong	150000	
+roq.asg	10000	q3=q1
+roq.add	10000	q3=q1+q2
+roq.sub	10000	q3=q1-q2
+roq.mul	2000	q3=q1*q2
+roq.div	2000	q3=q1/q2
+roq.mod	2000	q3=q1 MOD q2
+roq.neg	10000	q3=-q1
+roq.addc	10000	q3=q1+1
+roq.mulc2	2000	q3=q1*2
+roq.mulc10	2000	q3=q1*10
+roq.divc2	2000	q3=q1/2
+roq.divc10	2000	q3=q1/10
+roq.modc10	2000	q3=q1 MOD 10
+roq.add3	2000	q3=q1+q2+q1
+roq.muladd	2000	q3=q1*q2+q1
+roq.pow	500	q3=q1^q2
+roq.lslc	10000	q3=q1 LSL 3
+roq.lsrc	10000	q3=q1 LSR 3
+roq.asrc	10000	q3=q1 ASR 3
+roq.lslv	10000	q3=q1 LSL sh
+roq.lsrv	10000	q3=q1 LSR sh
+roq.asrv	10000	q3=q1 ASR sh
+roq.and	10000	q3=q1 AND q2
+roq.or	10000	q3=q1 OR q2
+roq.eor	10000	q3=q1 EOR q2
+roq.amp	10000	q3=q1&q2
+roq.bar	10000	q3=q1|q2
+roq.not	10000	q3=NOT q1
+roq.andc	10000	q3=q1 AND 15
+roq.iflt	2000	If q1<q2 Then c=1
+roq.ifgt	2000	If q1>q2 Then c=1
+roq.ifeq	2000	If q1=q2 Then c=1
+roq.ifne	2000	If q1<>q2 Then c=1
+roq.ifle	2000	If q1<=q2 Then c=1
+roq.ifgtc	2000	If q1>5 Then c=1
+roq.ifeq0	2000	If q1=0 Then c=1
+roq.iftrue	2000	If q1 Then c=1
+roq.cmpval	2000	c=q1<q2
+roq.ifand	2000	If q1>q2 AND q2<q1 Then c=1
+rof.empty	20000	
+rof.emptylong	150000	
+rof.asg	10000	f3=f1
+rof.add	10000	f3=f1+f2
+rof.sub	10000	f3=f1-f2
+rof.mul	2000	f3=f1*f2
+rof.div	2000	f3=f1/f2
+rof.mod	2000	f3=f1 MOD f2
+rof.neg	10000	f3=-f1
+rof.addc	10000	f3=f1+1
+rof.mulc2	2000	f3=f1*2
+rof.mulc10	2000	f3=f1*10
+rof.divc2	2000	f3=f1/2
+rof.divc10	2000	f3=f1/10
+rof.modc10	2000	f3=f1 MOD 10
+rof.add3	2000	f3=f1+f2+f1
+rof.muladd	2000	f3=f1*f2+f1
+rof.pow	500	f3=f1^f2
+rof.iflt	2000	If f1<f2 Then c=1
+rof.ifgt	2000	If f1>f2 Then c=1
+rof.ifeq	2000	If f1=f2 Then c=1
+rof.ifne	2000	If f1<>f2 Then c=1
+rof.ifle	2000	If f1<=f2 Then c=1
+rof.ifgtc	2000	If f1>5 Then c=1
+rof.ifeq0	2000	If f1=0 Then c=1
+rof.iftrue	2000	If f1 Then c=1
+rof.cmpval	2000	c=f1<f2
+rof.ifand	2000	If f1>f2 AND f2<f1 Then c=1
+rconv.empty	20000	
+rconv.emptylong	150000	
+rconv.b2w	10000	w3=b1
+rconv.b2l	10000	l3=b1
+rconv.b2q	10000	q3=b1
+rconv.b2f	2000	f3=b1
+rconv.w2b	10000	b3=w1
+rconv.w2l	10000	l3=w1
+rconv.w2q	10000	q3=w1
+rconv.w2f	2000	f3=w1
+rconv.l2b	10000	b3=l1
+rconv.l2w	10000	w3=l1
+rconv.l2q	10000	q3=l1
+rconv.l2f	2000	f3=l1
+rconv.q2b	10000	b3=q1
+rconv.q2w	10000	w3=q1
+rconv.q2l	10000	l3=q1
+rconv.q2f	2000	f3=q1
+rconv.f2b	2000	b3=f1
+rconv.f2w	2000	w3=f1
+rconv.f2l	2000	l3=f1
+rconv.f2q	2000	q3=f1
+rconv.c1	10000	c=1
+rmixl.empty	20000	
+rmixl.emptylong	150000	
+rmixl.l_ww_add	2000	l3=w1+w2
+rmixl.l_ww_sub	2000	l3=w1-w2
+rmixl.l_ww_mul	2000	l3=w1*w2
+rmixl.l_ww_div	2000	l3=w1/w2
+rmixl.l_ww_mod	2000	l3=w1 MOD w2
+rmixl.l_bb_add	2000	l3=b1+b2
+rmixl.l_bb_mul	2000	l3=b1*b2
+rmixl.l_lw_add	2000	l3=l1+w1
+rmixl.l_lw_mul	2000	l3=l1*w2
+rmixl.l_lw_div	2000	l3=l1/w2
+rmixl.l_lq_add	2000	l3=l1+q1
+rmixl.l_lq_mul	2000	l3=l1*q2
+rmixl.l_lq_div	2000	l3=l4/q2
+rmixl.l_qq_add	2000	l3=q1+q2
+rmixl.l_qq_mul	2000	l3=q1*q2
+rmixl.l_qq_div	2000	l3=q1/q2
+rmixl.l_wq_mul	2000	l3=w1*q2
+rmixl.l_wq_add	2000	l3=w1+q2
+rmixl.l_lf_mul	2000	l3=l4*f2
+rmixl.l_fq_add	2000	l3=f1+q1
+rmixl.l_wc_half	2000	l3=w1*0.5
+rmixl.l_lc_half	2000	l3=l1*0.5
+rmixl.l_l_divc2	2000	l3=l1/2
+rmixl.l_w_neg	2000	l3=-w1
+rmixl.l_w_lsl	2000	l3=w1 LSL 3
+rmixl.l_w_lsr	2000	l3=w1 LSR 3
+rmixl.l_w_not	2000	l3=NOT w1
+rmixl.l_ww_and	2000	l3=w1 AND w2
+rmixl.l_q_lsl	2000	l3=q1 LSL 2
+rmixl.l_q_and	2000	l3=q1 AND 7
+rmixl.w_bb_add	2000	w3=b1+b2
+rmixl.w_bb_mul	2000	w3=b1*b2
+rmixl.w_wq_add	2000	w3=w1+q1
+rmixl.w_wq_mul	2000	w3=w1*q2
+rmixl.w_qq_mul	2000	w3=q1*q2
+rmixl.w_qq_add	2000	w3=q1+q2
+rmixl.w_wc_half	2000	w3=w1*0.5
+rmixl.w_ll_div	2000	w3=l1/l2
+rmixl.w_ll_add	2000	w3=l1+l2
+rmixl.w_ff_mul	2000	w3=f1*f2
+rmixl.w_divadd	2000	w3=w1/2+w2
+rmixl.w_wl_add	2000	w3=w1+l2
+rmixl.w_ww_divmul	2000	w3=w1/w2*w2
+rmixl.b_ww_add	2000	b3=w1+w2
+rmixl.b_bq_add	2000	b3=b1+q2
+rmixl.b_bb_div	2000	b3=b1/b2
+rmixq.empty	20000	
+rmixq.emptylong	150000	
+rmixq.q_ww_add	2000	q3=w1+w2
+rmixq.q_ww_mul	2000	q3=w5*w2
+rmixq.q_ww_div	2000	q3=w1/w2
+rmixq.q_ll_div	2000	q3=l4/l5
+rmixq.q_ll_add	2000	q3=l4+l5
+rmixq.q_ll_mul	2000	q3=l4*l5
+rmixq.q_bb_add	2000	q3=b1+b2
+rmixq.q_bb_div	2000	q3=b1/b2
+rmixq.q_lq_mul	2000	q3=l4*q2
+rmixq.q_lq_add	2000	q3=l4+q2
+rmixq.q_lq_div	2000	q3=l4/q2
+rmixq.q_ql_div	2000	q3=q1/l5
+rmixq.q_qw_add	2000	q3=q1+w2
+rmixq.q_qw_mul	2000	q3=q1*w2
+rmixq.q_qw_div	2000	q3=q1/w2
+rmixq.q_wq_div	2000	q3=w2/q2
+rmixq.q_wc_half	2000	q3=w1*0.5
+rmixq.q_qc_half	2000	q3=q1*0.5
+rmixq.q_qc_add_half	2000	q3=q1+0.5
+rmixq.q_qc_mul15	2000	q3=q1*1.5
+rmixq.q_qc_div4	2000	q3=q1/4
+rmixq.q_qc_div3	2000	q3=q1/3
+rmixq.q_qc_div100	2000	q3=q1/100
+rmixq.q_nest_div	2000	q3=(l4/l5)/w2
+rmixq.q_nest_div_w	2000	q3=(w1/w2)/w5
+rmixq.q_qqq_add	2000	q3=q1+q2+q4
+rmixq.q_qq_muladd	2000	q3=q1*q2+q4
+rmixq.q_qq_mulmul	2000	q3=q1*q2*q4
+rmixq.q_sumprod	2000	q3=q1*q2+q4*q2
+rmixq.q_w_asg_neg	2000	q3=-w1
+rmixq.q_w_lsl	2000	q3=w2 LSL 3
+rmixq.q_q_lsl_add	2000	q3=q1 LSL 2+q2
+rmixq.q_q_asr_add	2000	q3=q1 ASR 2+q2
+rmixq.q_fq_mul	2000	q3=f1*q2
+rmixq.q_ff_mul	2000	q3=f1*f2
+rmixq.q_ff_add	2000	q3=f1+f2
+rmixq.q_fc	2000	q3=q1*0.3
+rmixq.q_wdiv_add	2000	q3=w1/w2+q1
+rmixq.q_q_int	2000	q3=Int(q1)
+rmixq.q_q_frac	2000	q3=Frac(q1)
+rmixq.q_q_abs	2000	q3=Abs(q1)
+rmixq.q_q_sgn	2000	q3=Sgn(q1)
+rmixf.empty	20000	
+rmixf.emptylong	150000	
+rmixf.f_ww_add	2000	f3=w1+w2
+rmixf.f_ww_mul	2000	f3=w5*w2
+rmixf.f_ww_div	2000	f3=w1/w2
+rmixf.f_ll_div	2000	f3=l4/l5
+rmixf.f_ll_add	2000	f3=l4+l5
+rmixf.f_qq_add	2000	f3=q1+q2
+rmixf.f_qq_mul	2000	f3=q1*q2
+rmixf.f_qq_div	2000	f3=q1/q2
+rmixf.f_qc_div100	2000	f3=q1/100
+rmixf.f_fc_mul2	2000	f3=f1*2
+rmixf.f_fc_half	2000	f3=f1*0.5
+rmixf.f_fw_add	2000	f3=f1+w1
+rmixf.f_fw_mul	2000	f3=f1*w2
+rmixf.f_fl_mul	2000	f3=f1*l5
+rmixf.f_fq_mul	2000	f3=f1*q2
+rmixf.f_fq_add	2000	f3=f1+q2
+rmixf.f_nest_div	2000	f3=(l4/l5)/w2
+rmixf.f_nest_div_w	2000	f3=(w1/w2)/w5
+rmixf.f_fff_add	2000	f3=f1+f2+f4
+rmixf.f_ff_muladd	2000	f3=f1*f2+f4
+rmixf.f_wc_half	2000	f3=w1*0.5
+rmixf.f_wdiv_add	2000	f3=w1/w2+f1
+rmixf.f_lq_mul	2000	f3=l4*q2
+rmixf.f_qqq	2000	f3=q1*q2+q4
+rmixc.empty	20000	
+rmixc.emptylong	150000	
+rmixc.if_wl	2000	If w1<l1 Then c=1
+rmixc.if_lw	2000	If l1<w1 Then c=1
+rmixc.if_bw	2000	If b1<w1 Then c=1
+rmixc.if_ql	2000	If q1<l4 Then c=1
+rmixc.if_lq	2000	If l4<q1 Then c=1
+rmixc.if_qw	2000	If q1<w2 Then c=1
+rmixc.if_wq	2000	If w2<q1 Then c=1
+rmixc.if_fq	2000	If f1<q2 Then c=1
+rmixc.if_fw	2000	If f1<w2 Then c=1
+rmixc.if_fl	2000	If f1<l4 Then c=1
+rmixc.if_ww_add	2000	If w1+w2>w5 Then c=1
+rmixc.if_ll_add	2000	If l1+l2>l4 Then c=1
+rmixc.if_qq_add	2000	If q1+q2>q4 Then c=1
+rmixc.if_qq_mul	2000	If q1*q2>q4 Then c=1
+rmixc.if_lq_mul	2000	If l4*q2>q1 Then c=1
+rmixc.if_ww_mul	2000	If w5*w2>w1 Then c=1
+rmixc.if_ww_div	2000	If w1/w2>w5 Then c=1
+rmixc.if_w_c	2000	If w1=1234 Then c=1
+rmixc.if_q_c	2000	If q1=12.5 Then c=1
+rmixc.if_q_gt0	2000	If q1>0 Then c=1
+rmixc.if_f_gt0	2000	If f1>0 Then c=1
+rmixc.if_q_ltc	2000	If q1<100 Then c=1
+rmixc.if_l_and	2000	If l1 AND 1 Then c=1
+rmixc.if_w_and	2000	If w1 AND 1 Then c=1
+rmixc.if_w_mod	2000	If w1 MOD 2=0 Then c=1
+rmixc.if_n_half	2000	If n/2=Int(n/2) Then c=1
+rmixc.if_bb	2000	If b1<b2 Then c=1
+rmixc.if_b_c	2000	If b1=11 Then c=1
+rmixc.if_q_andq	2000	If q1>q2 AND q1<q4 Then c=1
+rmixc.if_not	2000	If NOT w1 Then c=1
+rmixc.if_w_or	2000	If w1=1 OR w2=57 Then c=1
+rmixc.n_inc	2000	n=n+1
+rmixc.n_dec	2000	n=n-1
+rmixc.n_asg_w	2000	n=w1
+rmixc.n_mulc	2000	n=w1*3
+rmixc.n_lmul	2000	n=l4*2
+rmixc.arr_w	2000	c=aw(w2)
+rmixc.arr_wadd	2000	c=aw(w2+1)
+rmixc.arr_q	2000	c=aw(q2)
+rmixc.arr_qadd	2000	c=aw(q2+1)
+rmixc.arr_wmul	2000	c=aw(w6*2+1)
+rprint.empty	20000	
+rprint.emptylong	150000	
+rprint.pr_w	500	Locate 0,0 : Print w1
+rprint.pr_ww_add	500	Locate 0,0 : Print w1+w2
+rprint.pr_l	500	Locate 0,0 : Print l1
+rprint.pr_ll_add	500	Locate 0,0 : Print l1+l2
+rprint.pr_q	500	Locate 0,0 : Print q1
+rprint.pr_qq_add	500	Locate 0,0 : Print q1+q2
+rprint.pr_qq_mul	500	Locate 0,0 : Print q1*q2
+rprint.pr_ww_mul	500	Locate 0,0 : Print w5*w2
+rprint.pr_ww_div	500	Locate 0,0 : Print w1/w2
+rprint.pr_b	500	Locate 0,0 : Print b1
+rprint.pr_bb_add	500	Locate 0,0 : Print b1+b2
+rprint.pr_f	500	Locate 0,0 : Print f1
+rprint.pr_ff_add	500	Locate 0,0 : Print f1+f2
+rprint.pr_lq_mul	500	Locate 0,0 : Print l4*q2
+rprint.pr_c	500	Locate 0,0 : Print 1
+bmath.empty	20000	
+bmath.emptylong	150000	the empty loop again, 150000 iterations (the subtraction)
+bmath.asg_l	2000	c=a
+bmath.lmul	2000	c=a*b
+bmath.ldiv	2000	c=a/b
+bmath.lmod	2000	c=a MOD b
+bmath.wmul	2000	w3=w1*w2
+bmath.wdiv	2000	w3=w1/w2
+bmath.asg_q	2000	q3=q1
+bmath.qmul	2000	q3=q1*q2
+bmath.qdiv	2000	q3=q1/q2
+bmath.asg_f	2000	f3=f1
+bmath.fmul	2000	f3=f1*f2
+bmath.fdiv	2000	f3=f1/f2
+bmath.fadd	2000	f3=f1+f2
+bmath.f2l	2000	c=f1
+bmath.l2f	2000	f3=a
+bmath.rnd	2000	q3=Rnd
+bmath.rndn	2000	q3=Rnd(100)
+bmath.sgn	2000	c=Sgn(a)
+bmath.abs	2000	c=Abs(a)
+bmath.qabs	2000	q3=QAbs(q1)
+bmath.int	2000	q3=Int(q1)
+bmath.frac	2000	q3=Frac(q1)
+bmath.qlimit	2000	q3=QLimit(q1,0,10)
+bmath.qwrap	2000	q3=QWrap(q1,0,10)
+bmath.peekb	2000	c=Peek.b(p)
+bmath.peekw	2000	c=Peek.w(p)
+bmath.peekl	2000	c=Peek.l(p)
+bmath.pokeb	2000	Poke.b p,1
+bmath.pokew	2000	Poke.w p,1
+bmath.pokel	2000	Poke.l p,1
+bmath.ldiv32	2000	c=a2/b2 (a2=123456789, b2=70000: the divisor loop)
+bmath.lmod32	2000	c=a2 MOD b2 (same values: the slow path)
+bmath.qdivw	2000	q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
+bmath.ldivw	2000	c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
+bmath.wmod	2000	w3=w1 MOD w2
+bmath.qmod	2000	q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
+bmath.fmod	2000	c=f1 MOD f2 (exact, inline mathffp)
+bmath.q2f	2000	f3=q1
+bmath.f2q	2000	q3=f1 (type-system-rework 4.2: compilerlib f2q, rounded down and satur
+bmath.plocal	2000	plocal{a} (a Statement with two Long locals: link, clrloc)
+bmath.lmuls	2000	c=a4*b4 (a4=100, b4=20: both high words 0)
+bmath.intn	2000	q3=Int(q6) (q6=-12.25)
+bmath.fracn	2000	q3=Frac(q6) (q6=-12.25)
+bmath.sgnq	2000	c=Sgn(q1)
+bmath.absq	2000	q3=Abs(q6) (q6=-12.25)
+bmath.peekc	2000	c=Peek.l(4)
+bmath.mixmul	2000	c=a*q2 (a Long times a Quick under a Long: compilerlib mixmult, four M
+bmath.lqdiv	2000	c=a4/q2 (a4=100, q2=3.25: compilerlib lqdiv, 32 steps)
+bmath.lqdivw	2000	c=a4/q7 (q7=3.0; a 48.16 division under a Long, q7 whole at run time: 
+bmath.mixmulw	2000	c=b4*q2 (b4=20: mixmult, a factor a signed word, two MULS)
+bmath.mixmulc	2000	c=q7*4 (q7=3.0: mixmult, a signed word times a whole Quick, one MULS)
+bmath.mixmulh	2000	c=a*q7 (a=123456, q7=3.0: mixmult, a whole Quick, two MULU)
+bmath.qqmul	2000	c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, 
+bmath.qqmulw	2000	c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)
+bmath.qqmulc	2000	c=q7*q7 (two whole Quicks; qqmult, one MULS)
+bmath.fpow	500	f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base
+bmath.fpown	500	f3=f4^f5 (f4=-2.5, f5=3: SPPow of |x| and the sign of an odd power, #1
+bq48.empty	20000	
+bq48.emptylong	150000	the empty loop again, 150000 iterations (the subtraction)
+bq48.lmulq	2000	r=l*q (l=100, q=2.5: a Long times a Quick under a Long)
+bq48.lxmulq	2000	r=lx*q (lx=100000: the product beyond 32 bits)
+bq48.qmull	2000	r=q*l (the other order)
+bq48.xlmulq	2000	x=l*q (under a Quick: the low 32 bits of the 48.16 product)
+bq48.xlxmulq	2000	x=lx*q (under a Quick, lx=100000)
+bq48.laddqp	2000	r=l+q+p (p=1.25: a chain of two 48.16 additions under a Long)
+bq48.xladdqp	2000	x=l+q+p (the same under a Quick)
+bq48.qmulpaddl	2000	r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Lon
+bq48.qmulwaddp	2000	r=q*w+p (w=3, a Word: no Long, under a Long all 48.16; q*w inline)
+bq48.ifladdq	2000	If l+q>p Then c=1 (a 48.16 comparison)
+bq48.iflmulq	2000	If l*q>p Then c=1 (a 48.16 product compared: compilerlib q48mull, l no
+bq48.ifqltl	2000	If q<l Then c=1 (a Quick with a Long: the exact comparison of #1177, n
+bq48.selladdq	2000	Select l+q : Case 1 : Case 2 : Case 3 : Default (a 48.16 Select, no Ca
+bq48.xqmodc	2000	x=q Mod 1.5 (an exact Mod with a fraction: compilerlib q16mod)
+bq48.xlmodq	2000	x=l Mod q (a Long Mod a Quick, exact)
+bq48.xldivq	2000	x=l/q (a 48.16 division under a Quick: compilerlib q48divq)
+bq48.qdiv4addl	2000	r=q/4+l (a 16.16 value divided by a whole constant in a 48.16 sum unde
+bq48.xqmulhaddl	2000	x=q*0.5+l (a 16.16 value times a constant below 1, under a Quick)
+bq48.xldivqw	2000	x=l/qw (qw=4: a 48.16 division by a Quick that is whole; l not widened
+bq48.xqmodc3	2000	x=q Mod 3 (a Quick Mod a whole constant: inline, one DIVU)
+bq48.xqmodqw	2000	x=q Mod qw (qw=4: a Quick Mod a Quick that is whole at run time: one D
+bq48.xlmodqw	2000	x=l Mod qw (a Long Mod a Quick that is whole: l not widened, its high 
+bq48.lxdivqw	2000	r=lx/qw (lx=100000: two DIVU of the Long, its Long towards zero)
+bq48.xlqdivqw	2000	x=(l+q)/qw (a 48.16 dividend by a whole Quick, its high long 0 skipped
+bq48.xlxmodqw	2000	x=lx Mod qw (lx=100000: two DIVU of the Long)
+bq48.xqmodh	2000	x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
+bq48.xqmodch	2000	x=q Mod 0.75 (a constant below 1: compilerlib q16mod)
+bq48.iflxmulq	2000	If lx*q>p Then c=1 (lx=100000: q48mull, four MULU)
+bq48.lmulqaddp	2000	r=l*q+p (an exact Long x Quick product by q48mull, then a 48.16 sum un
+bq48.wndivq	2000	rw=n/q (n=-10, q=2.5: a 16.16 / at the top under a Word towards zero, 
+bq48.wldivq	2000	rw=l/q (a 48.16 / at the top under a Word: q48div, then towards zero)
+bq48.wwmulhaddz	2000	rw=w*0.5+z (z=0: a constant with a point makes it Float under a Word, 
+bq48.lndivq	2000	r=n/q (a Quick dividend under a Long: longdiv on the 16.16 bits instea
+bq48.bndivq	2000	rb=n/q (the same under a Byte)
+bq48.wwdivq	2000	rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)
+bq48.wndivqw	2000	rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards ze
+bcmp.empty	20000	
+bcmp.emptylong	150000	the empty loop again, 150000 iterations (the subtraction)
+bcmp.ltq	2000	If cnt<x Then c=1 (Long < Quick)
+bcmp.qgtl	2000	If x>cnt Then c=1 (Quick > Long)
+bcmp.leqq	2000	If cq=y Then c=1 (Long = Quick, no fraction)
+bcmp.inteq	2000	If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16
+bcmp.qgtconst	2000	If x>1 Then c=1
+bcmp.lgtconst	2000	If l>1 Then c=1 (Long > constant)
+bcmp.whilelq	2000	While cnt<w : cnt+1 : Wend (per pass)

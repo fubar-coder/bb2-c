@@ -1,0 +1,216 @@
+# loop<TAB>cause codes (legend in the report)
+rob.mod	FLOORMOD
+rob.modc10	FLOORMOD
+rob.pow	lib (mathtranslib)
+rob.cmpval	NARROW
+row.mod	FLOORMOD
+row.modc10	FLOORMOD
+row.pow	lib (mathtranslib)
+row.lsrc	NARROW
+row.lsrv	NARROW
+row.cmpval	NARROW
+rol.mul	LIBMUL
+rol.div	LIBDIV, DTEST (+14)
+rol.mod	LIBDIV, DTEST (+14)
+rol.mulc2	LIBMUL
+rol.mulc10	LIBMUL
+rol.divc2	LIBDIV
+rol.divc10	LIBDIV
+rol.modc10	LIBDIV
+rol.muladd	LIBMUL
+rol.pow	lib (mathtranslib)
+roq.add	SAT1
+roq.sub	SAT1
+roq.addc	SAT1
+roq.mul	QMUL
+roq.div	Q48DIV (inline whole-divisor test, q48div), SAT
+roq.mod	QMOD, VALUE
+roq.neg	QNEG
+roq.mulc2	WMUL
+roq.mulc10	WMUL
+roq.divc2	NDIV
+roq.divc10	NDIV
+roq.modc10	QMODC (inline, one DIVU)
+roq.add3	Q48CHAIN
+roq.muladd	QMUL, Q48CHAIN
+roq.pow	F2Q (the result's conversion)
+roq.and	QBIT
+roq.or	QBIT
+roq.eor	QBIT
+roq.amp	QBIT
+roq.bar	QBIT
+roq.not	QBIT
+roq.andc	QBIT
+roq.ifgtc	KCMP
+roq.ifeq0	KCMP
+roq.cmpval	VALUE (the original compares the whole parts only)
+rof.mod	FMOD
+rof.modc10	FMOD
+rof.pow	lib (mathtranslib)
+rof.ifgtc	KCMP (SPFlt at run time)
+rof.ifeq0	KCMP (SPFlt at run time)
+rconv.q2f	-
+rconv.f2b	F2L
+rconv.f2w	F2L
+rconv.f2l	F2L
+rconv.f2q	F2Q
+rmixl.l_ww_mul	WHOLE (one MULS; the original calls the Long multiply)
+rmixl.l_ww_div	WHOLE (DIVS; the original calls the Long division)
+rmixl.l_ww_mod	LIBDIV
+rmixl.l_bb_mul	WHOLE
+rmixl.l_lw_mul	LIBMUL
+rmixl.l_lw_div	LIBDIV, DTEST
+rmixl.l_lq_mul	MIXMUL, VALUE (the original cuts the Quick to its whole part first)
+rmixl.l_lq_div	VALUE (the original: Long division of the whole parts), lqdiv
+rmixl.l_qq_add	VALUE (the original adds the whole parts)
+rmixl.l_qq_mul	MIXMUL (qqmult), VALUE
+rmixl.l_qq_div	VALUE, q48div
+rmixl.l_wq_mul	MIXMUL, VALUE
+rmixl.l_lf_mul	F2L
+rmixl.l_fq_add	F2L
+rmixl.l_wc_half	CONSTQ (0.5 a Quick: mixmult instead of SPFlt, SPMul, SPFix)
+rmixl.l_lc_half	CONSTQ
+rmixl.l_l_divc2	LIBDIV
+rmixl.l_w_lsr	NARROW
+rmixl.l_q_lsl	QSH, VALUE (the original shifts the whole part)
+rmixl.w_wq_mul	MIXMUL (replaces quickmult)
+rmixl.w_qq_mul	MIXMUL (qqmult) instead of quickmult
+rmixl.w_qq_add	Q48 floor of the sum (add.w, addx.l)
+rmixl.w_wc_half	CONSTQ
+rmixl.w_ll_div	LIBDIV, DTEST
+rmixl.w_ff_mul	F2L
+rmixl.b_bq_add	Q48CHAIN (widened sum, floor)
+rmixq.q_ww_mul	WHOLE (one MULS instead of quickmult)
+rmixq.q_ww_div	Q48DIV (q48divw instead of quickdiv), SAT
+rmixq.q_ll_div	Q48DIV, SAT
+rmixq.q_ll_add	WHOLE (Long add, then one conversion)
+rmixq.q_ll_mul	WHOLE, LIBMUL
+rmixq.q_bb_add	WHOLE
+rmixq.q_bb_div	Q48DIV, SAT
+rmixq.q_lq_mul	q48mull (exact), SAT
+rmixq.q_lq_add	Q48CHAIN (a Long operand: no SAT1)
+rmixq.q_lq_div	Q48DIV, SAT
+rmixq.q_ql_div	Q48DIV, SAT
+rmixq.q_qw_add	SAT1
+rmixq.q_qw_mul	WMUL
+rmixq.q_qw_div	Q48DIV, SAT
+rmixq.q_wq_div	Q48DIV, SAT
+rmixq.q_wc_half	NMULF, SAT
+rmixq.q_qc_half	NMULF
+rmixq.q_qc_add_half	SAT1
+rmixq.q_qc_mul15	QMUL (a constant of 1 or more with a fraction: no fast path)
+rmixq.q_qc_div4	NDIV
+rmixq.q_qc_div3	NDIV
+rmixq.q_qc_div100	NDIV
+rmixq.q_nest_div	Q48DIV twice, SAT
+rmixq.q_nest_div_w	Q48DIV twice, SAT
+rmixq.q_qqq_add	Q48CHAIN
+rmixq.q_qq_muladd	QMUL, Q48CHAIN
+rmixq.q_qq_mulmul	QMUL twice (the second with a 48.16 operand)
+rmixq.q_sumprod	QMUL twice, Q48CHAIN
+rmixq.q_w_asg_neg	WIDE (ext.l before the negation)
+rmixq.q_q_lsl_add	QSH, Q48CHAIN
+rmixq.q_q_asr_add	Q48CHAIN
+rmixq.q_fq_mul	F2Q
+rmixq.q_ff_mul	F2Q
+rmixq.q_ff_add	F2Q
+rmixq.q_fc	NMULF (0.3 read as a Quick beside a Quick)
+rmixq.q_wdiv_add	Q48DIV, Q48CHAIN
+rmixq.q_q_int	inline Int
+rmixq.q_q_frac	Frac (compiler and library)
+rmixq.q_q_abs	F2Q (Abs is a Float function)
+rmixq.q_q_sgn	lib
+rmixf.f_ww_add	WHOLE (Long add, one SPFlt; the original converts both to Float)
+rmixf.f_ww_mul	WHOLE (one MULS, one SPFlt)
+rmixf.f_ll_add	WHOLE
+rmixf.f_qq_add	-
+rmixf.f_qq_mul	-
+rmixf.f_qq_div	-
+rmixf.f_qc_div100	-
+rmixf.f_fq_mul	-
+rmixf.f_fq_add	-
+rmixf.f_lq_mul	-
+rmixf.f_qqq	Q48 product, then one conversion (the original converts three Quicks)
+rmixc.if_fq	-
+rmixc.if_ww_add	WIDE
+rmixc.if_qq_add	QCMP48
+rmixc.if_qq_mul	QMUL, QCMP48
+rmixc.if_lq_mul	q48mull (exact), QCMP48; VALUE
+rmixc.if_ww_div	WIDE (the Long quotient: bvc/neg/ext.l, cmp.l)
+rmixc.if_q_gt0	KCMP
+rmixc.if_f_gt0	KCMP (SPFlt at run time)
+rmixc.if_q_ltc	KCMP
+rmixc.if_w_mod	FLOORMOD
+rmixc.if_n_half	NDIV, inline Int (#1177)
+rmixc.n_inc	SAT1
+rmixc.n_dec	SAT1
+rmixc.n_mulc	WHOLE (one MULS instead of quickmult)
+rmixc.n_lmul	WHOLE, LIBMUL
+rmixc.arr_wmul	WHOLE (MULS instead of the Long multiply)
+rprint.pr_w	lib (printlib)
+rprint.pr_ww_add	lib (printlib); WIDE +8
+rprint.pr_l	lib (printlib)
+rprint.pr_ll_add	lib (printlib)
+rprint.pr_q	lib (printlib)
+rprint.pr_qq_add	lib; Q48 + FIT +90
+rprint.pr_qq_mul	lib; QMUL + FIT +208
+rprint.pr_ww_mul	lib (printlib)
+rprint.pr_ww_div	lib (printlib)
+rprint.pr_b	lib (printlib)
+rprint.pr_bb_add	lib (printlib)
+rprint.pr_f	lib (printlib)
+rprint.pr_ff_add	lib (printlib)
+rprint.pr_lq_mul	lib; VALUE
+rprint.pr_c	lib (printlib)
+bmath.lmul	LIBMUL
+bmath.ldiv	LIBDIV, DTEST
+bmath.lmod	LIBDIV, DTEST
+bmath.qmul	QMUL
+bmath.qdiv	Q48DIV, SAT
+bmath.f2l	F2L
+bmath.rndn	lib
+bmath.sgn	lib
+bmath.abs	lib
+bmath.qabs	lib
+bmath.int	inline Int
+bmath.frac	Frac (compiler and library)
+bmath.qlimit	lib
+bmath.peekb	lib
+bmath.peekw	lib
+bmath.peekl	lib
+bmath.pokeb	lib
+bmath.pokew	lib
+bmath.pokel	lib
+bmath.ldiv32	LIBDIV
+bmath.lmod32	LIBDIV
+bmath.qdivw	Q48DIV
+bmath.ldivw	LIBDIV
+bmath.wmod	FLOORMOD
+bmath.qmod	QMOD, VALUE
+bmath.fmod	FMOD
+bmath.q2f	-
+bmath.f2q	F2Q
+bmath.plocal	lib
+bmath.lmuls	LIBMUL
+bmath.intn	inline Int
+bmath.fracn	Frac (compiler and library)
+bmath.sgnq	lib
+bmath.absq	F2Q
+bmath.peekc	lib
+bmath.mixmul	MIXMUL, VALUE
+bmath.lqdiv	VALUE, lqdiv
+bmath.lqdivw	VALUE, whole-divisor path
+bmath.mixmulw	MIXMUL, VALUE
+bmath.mixmulc	MIXMUL
+bmath.mixmulh	MIXMUL
+bmath.qqmul	MIXMUL (qqmult), VALUE
+bmath.qqmulw	MIXMUL
+bmath.qqmulc	MIXMUL
+bmath.fpown	lib (#1189: the sign of an odd power)
+bcmp.ltq	exact compare (#1177)
+bcmp.qgtl	exact compare (#1177)
+bcmp.leqq	exact compare (#1177)
+bcmp.inteq	NDIV, inline Int (#1177)
+bcmp.qgtconst	KCMP
+bcmp.lgtconst	-
+bcmp.whilelq	-
