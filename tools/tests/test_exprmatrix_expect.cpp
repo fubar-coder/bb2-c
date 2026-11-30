@@ -404,7 +404,9 @@ TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
     // a cell the original gives a value (the port refuses it): left out, with its reason
     CHECK(g.has(SRC + "left-out.txt", "db-and-cf-b-A\tnamed cell, compiles now: the port refuses it, the original "
                                       "gives 1"));
-    CHECK(g.report.find("named cells in tests: with another value 2, compiling after the change 1, refused after "
+    // pq-add-q-l-A wraps since H(a), as the port before the rework: no
+    // longer a named cell
+    CHECK(g.report.find("named cells in tests: with another value 1, compiling after the change 1, refused after "
                         "the change 1; left out 1") != std::string::npos);
     // the rework: with its rules as the port's rules the named cells are
     // those of the port before it, their tests get extension = 1235 and the
@@ -435,7 +437,7 @@ TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
     CHECK(d.has(a + ".test.toml", "[deviations.\"compiler=amiblitz3\"]\nvariant = \"tsr_matrix\"\n"));
     CHECK(d.has(a + ".test.toml", "\"check.cells.db-div-q-l-A.actual\" = \"== -1\"\n"));
     CHECK(g.file(a + ".test.bas") == "(no file)");
-    CHECK(d.report.find("named cells in tests: with another value 2, compiling after the change 2, refused after "
+    CHECK(d.report.find("named cells in tests: with another value 1, compiling after the change 2, refused after "
                         "the change 1; left out 0") != std::string::npos);
     // a named cell is in no other test of the rework's port
     for (const auto &[path, text] : d.files)

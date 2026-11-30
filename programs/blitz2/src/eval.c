@@ -5470,7 +5470,8 @@ enum {
     P5F_SIGNEXT = 8,                /* a constant compared with a byte value (#978) */
     P5F_NDIV = 16,                  /* a 48.16 / of a 16.16 value by a whole constant (p5fastmark) */
     P5F_NMULF = 32,                 /* a 48.16 * of a 16.16 value and a constant below 1 */
-    P5F_WMUL = 64                   /* a 48.16 * of a 16.16 value and a Word, Byte or Word constant */
+    P5F_WMUL = 64,                  /* a 48.16 * of a 16.16 value and a Word, Byte or Word constant */
+    P5F_LOWNEG = 128                /* a minus sign of Quick class taken as its low 32 bits (p5lowmark) */
 };
 
 struct p5node {
@@ -5528,12 +5529,9 @@ static BOOL p5prep;
 #define P5_SPDIV (-84)
 
 /* the path of an operation whose value is taken as its low 32 bits only
-   (p5lowmark: an ETY_Q48 operation under ETC_KEEP, task 4.3) */
+   (p5lowmark: an ETY_Q48 operation under ETC_KEEP, task 4.3; a + or -
+   chain under a wanted Quick, Word or Byte, H(a)) */
 #define P5Y_LOW 'l'
-/* the path of a + or - of two 16.16 values at the top under a wanted
-   Quick (p5satmark, task 4.2): the 16.16 operation, saturated on its
-   overflow */
-#define P5Y_SAT 'v'
 
 /* compilerlib's 48.16 routines (libs/compilerlib; q48add $D603 and q48sub
    $D604 are written inline) */
@@ -6418,7 +6416,8 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
            whole number a Float cut towards zero, else rounded down, the
            low bits kept; to a Quick a Float cut towards zero to 1/65536
            (the decision of 2026-11-30, "review 1's questions"), else
-           rounded down, saturated (the left-shift wrap J: wrapped) */
+           rounded down, saturated (the left-shift wrap J and a + or - chain
+           or minus sign of Quick class, H(a): wrapped) */
         if (E != T_QUICK) {
             if (p->t.cls == T_FLOAT)
                 x = v.n / v.d;
@@ -6431,8 +6430,10 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
             m /= v.d;
         else
             m = p5qfloor(p5qmake(m, v.d, TRUE));
-        if (p->t.exc & ETX_SHIFTWRAP)
-            *enc = (ULONG)m;
+        if ((p->t.exc & ETX_SHIFTWRAP)
+            || (p->t.cls == ET_QUICK
+                && (p->t.kind == ETN_NEG || (p->t.kind == ETN_BIN && (p->t.op == ETO_ADD || p->t.op == ETO_SUB)))))
+            *enc = (ULONG)m;        /* J; H(a): a + or - chain or a minus sign wraps */
         else
             *enc = m > INT32_MAX ? 0x7fffffffUL : m < INT32_MIN ? 0x80000000UL : (ULONG)m;
         return TRUE;
@@ -7705,20 +7706,6 @@ static void p5bin(struct p5node *p, UWORD r)
         p5operands(L, R, r, q, T, T);
         p5doop(op, T, FALSE);
         break;
-    case P5Y_SAT:
-        /* the 16.16 sum or difference, on an overflow saturated: the true
-           value has the other sign than the result, $7FFFFFFF for a
-           negative result, $80000000 for a positive one (the 48.16
-           operation's value under a wanted Quick, design.md
-           "Optimizations") */
-        p5operands(L, R, r, q, T_QUICK, T_QUICK);
-        p5w((op == ETO_ADD ? 0xd080 : 0x9080) | (r << 9) | (r + 1));   /* add.l / sub.l D(r+1),D(r) */
-        p5w(0x6808);                                /* bvc.s .done */
-        p5w(0xd080 | (r << 9) | r);                 /* add.l D(r),D(r): X the sign */
-        p5w(0x9180 | (r << 9) | r);                 /* subx.l D(r),D(r): -1 or 0 */
-        p5w(0x0840 | r);                            /* bchg #31,D(r) */
-        p5w(31);
-        break;
     case P5Y_LOW:
         /* the low 32 bits of the 48.16 value: a whole operand as l << 16
            modulo 2^32, a 16.16 one as it is */
@@ -7850,7 +7837,12 @@ static void p5neg(const struct p5node *p)
     UWORD k, t = c->dt;
     BOOL pair = p->df == ETF_Q48;
 
-    if (pair && c->df != ETF_Q48) {
+    if (p->flags & P5F_LOWNEG) {
+        /* H(a): the low 32 bits of the operand as a Quick (a 48.16 pair:
+           its low register), neg.l per sign */
+        p5conv(c->dt, c->df, T_QUICK, FALSE);
+        t = T_QUICK;
+    } else if (pair && c->df != ETF_Q48) {
         /* the classes (task 4.2): a minus sign of Quick class in 48.16,
            its operand widened in place */
         p5reg(regat + 1);
@@ -8016,7 +8008,15 @@ static void p5binapply(struct p5node *p, UWORD want)
     switch (o->path) {
     case ETY_Q48: lt = rt = 0; break;
     case ETY_Q16: lt = rt = T_QUICK; break;
-    case P5Y_LOW: break;            /* las, ras: T_LONG or T_QUICK */
+    case P5Y_LOW:
+        /* las, ras: T_LONG or T_QUICK; a constant beyond both (a fraction
+           beyond the Quick range) as its 48.16 pair, taken as its low 32
+           bits */
+        if (p5folded(&L->t) && !p5mixkind(&L->t))
+            lt = 0;
+        if (p5folded(&R->t) && !p5mixkind(&R->t))
+            rt = 0;
+        break;
     case ETY_MIXED:
         lt = o->lwide ? T_QUICK : T_LONG;
         rt = o->rwide ? T_QUICK : T_LONG;
@@ -8101,7 +8101,10 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
     case ETN_NEG:
         c = P5(p->t.l);
         p5apply(c, take, FALSE, want);
-        if (p->t.cls == ET_QUICK && p->t.fmt == ETF_Q48) {
+        if (p->flags & P5F_LOWNEG) {
+            p->dt = T_QUICK;        /* the 16.16 negation of the low 32 bits */
+            p->df = ETF_TYPE;
+        } else if (p->t.cls == ET_QUICK && p->t.fmt == ETF_Q48) {
             p->dt = T_LONG;         /* the classes: a 48.16 pair */
             p->df = ETF_Q48;
         } else {
@@ -8239,26 +8242,40 @@ static void p5mixfloor(struct p5node *root, struct exprtyping_result *res)
     res->fmt = ETF_TYPE;
 }
 
-/* n, a 48.16 + or - whose value is taken as its low 32 bits, can compute
-   them alone: each operand a whole number, a 16.16 value or such an
-   operation (p5mixkind) */
+/* n, a 48.16 + or - whose value is taken as its low 32 bits, computes
+   them alone: the low 32 bits of a sum or difference are those of the
+   low 32 bits of its operands (modulo 2^32), whatever the operands are
+   (a whole number as l << 16, a 16.16 value, such an operation, a minus
+   sign, any other value of Quick class computed exactly and taken as its
+   low 32 bits: a product, a quotient, a shift, a Mod) */
 static BOOL p5lowable(const struct exprtyping_node *n)
 {
-    const struct exprtyping_node *k[2];
-    int i;
-
-    if (n->kind != ETN_BIN || !n->typed || n->o.path != ETY_Q48 || (n->op != ETO_ADD && n->op != ETO_SUB))
-        return FALSE;
-    k[0] = n->l;
-    k[1] = n->r;
-    for (i = 0; i < 2; i++)
-        if (!p5mixkind(k[i]) && !p5lowable(k[i]))
-            return FALSE;
-    return TRUE;
+    return n->kind == ETN_BIN && n->typed && n->o.path == ETY_Q48 && (n->op == ETO_ADD || n->op == ETO_SUB)
+           && !p5folded(n);
 }
 
-/* the operation n (and the + and - below it, p5lowable) on the path
-   P5Y_LOW */
+/* n, a run of minus signs of Quick class computed in 48.16, taken as its
+   low 32 bits: the 16.16 negation of its operand's low 32 bits (neg.l per
+   sign, P5F_LOWNEG; its operand on the path P5Y_LOW when it is a + or -) */
+static BOOL p5lownegable(const struct exprtyping_node *n)
+{
+    return n->kind == ETN_NEG && n->typed && n->cls == ET_QUICK && n->fmt == ETF_Q48 && !p5folded(n);
+}
+
+static void p5lowset(struct exprtyping_node *n);
+
+static void p5lownegset(struct exprtyping_node *n)
+{
+    P5(n)->flags |= P5F_LOWNEG;
+    n->wide = 0;                    /* not widened to the pair */
+    n->t = ET_QUICK;
+    n->fmt = ETF_TYPE;
+    if (p5lowable(n->l))
+        p5lowset(n->l);
+}
+
+/* the operation n (and the + and - and minus signs below it, p5lowable)
+   on the path P5Y_LOW */
 static void p5lowset(struct exprtyping_node *n)
 {
     struct exprtyping_op *o = &n->o;
@@ -8273,8 +8290,10 @@ static void p5lowset(struct exprtyping_node *n)
     for (i = 0; i < 2; i++) {
         int m = p5mixkind(k[i]);
 
-        if (!m)
+        if (!m && p5lowable(k[i]))
             p5lowset(k[i]);
+        else if (!m && p5lownegable(k[i]))
+            p5lownegset(k[i]);
         *as[i] = m == 1 ? ET_LONG : ET_QUICK;
     }
     o->path = P5Y_LOW;
@@ -8292,15 +8311,36 @@ static void p5lowset(struct exprtyping_node *n)
    (the low 32 bits of a sum are the sum of the low 32 bits), or a * of a
    whole number and a 16.16 value (the exact product l * q, its low 32
    bits by three MULU; D(r+2), D(r+3) free below d6) computes in 32 bits
-   (P5Y_LOW): the same value without the 48.16 operations */
-static void p5lowmark(struct p5node *root, struct exprtyping_result *res)
+   (P5Y_LOW): the same value without the 48.16 operations.
+
+   Type-system-rework, H(a) (the user's decisions of 2026-11-30, "review 2,
+   Quick * and chains; H" and "the Quick packages after the situation
+   analysis", P1): the result of a + or - chain converted to a Quick
+   (ETC_SAT) wraps modulo 2^32 in 16.16 instead of saturating, whatever
+   its terms (decision (i): a product or quotient as a term is computed
+   exactly and taken as its low 32 bits; only a product or quotient that
+   is itself the converted result saturates, Q12); a minus sign at the top
+   wraps like 0-q (decision (a)).  So such a chain is P5Y_LOW at the top
+   under a wanted Quick, and under a wanted Word or Byte (ETC_FLOOR: the
+   wanted bits are bits 16 to 31 of the 48.16 value, inside the low 32
+   bits) with the Quick's conversion (swap) after it.  want: the wanted
+   type */
+static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD want)
 {
     struct exprtyping_node *n = &root->t;
+    BOOL low = res->consumer == ETC_KEEP || res->consumer == ETC_SAT
+               || (res->consumer == ETC_FLOOR && (want == T_WORD || want == T_BYTE));
 
-    if (res->consumer != ETC_KEEP || res->fmt != ETF_Q48 || n->kind != ETN_BIN || !n->typed
-        || n->o.path != ETY_Q48)
+    if (res->fmt != ETF_Q48 || !n->typed || !low)
         return;
-    if (n->op == ETO_MUL) {
+    if (p5lownegable(n)) {
+        p5lownegset(n);
+        res->fmt = ETF_TYPE;
+        return;
+    }
+    if (n->kind != ETN_BIN || n->o.path != ETY_Q48)
+        return;
+    if (res->consumer == ETC_KEEP && n->op == ETO_MUL) {
         int lk = p5mixkind(n->l), rk = p5mixkind(n->r);
 
         if (lk + rk != 3 || root->x->reg + 3 > 5)
@@ -8308,60 +8348,6 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res)
     } else if (!p5lowable(n))
         return;
     p5lowset(n);
-    res->fmt = ETF_TYPE;
-}
-
-/* an operand of p5satmark's 16.16 operation: a value of the Quick range
-   held exactly in 16.16 (a Quick, a Byte or a Word variable, a constant
-   of the Quick range, a whole operation of a Byte or Word result) */
-static BOOL p5narrowq(const struct exprtyping_node *n)
-{
-    if (p5folded(n))
-        return p5qquick(p5qval(n));
-    if (n->kind == ETN_VAR)
-        return n->type == ET_QUICK || n->type == ET_BYTE || n->type == ET_WORD;
-    return n->typed && n->fmt == ETF_TYPE && (n->t == ET_BYTE || n->t == ET_WORD) && n->kind == ETN_BIN;
-}
-
-/* task 4.2 (design.md "Optimizations", "16.16 with an overflow test under
-   a Quick destination"): a + or - at the top under a wanted Quick (ETC_SAT)
-   of two values held exactly in 16.16 is the 16.16 operation with a BVS to
-   the saturation (P5Y_SAT): its value is the 48.16 operation's, saturated
-   (the sum of two values of the Quick range overflows 32 bits at most
-   once) */
-static void p5satmark(struct p5node *root, struct exprtyping_result *res)
-{
-    struct exprtyping_op *o = &root->t.o;
-
-    if (res->consumer != ETC_SAT || res->fmt != ETF_Q48 || root->t.kind != ETN_BIN || o->path != ETY_Q48
-        || (root->t.op != ETO_ADD && root->t.op != ETO_SUB) || !p5narrowq(root->t.l) || !p5narrowq(root->t.r))
-        return;
-    o->path = P5Y_SAT;
-    o->las = o->ras = o->result = ET_QUICK;
-    o->lwide = o->rwide = 0;
-    o->fast = 0;
-    root->t.t = ET_QUICK;
-    root->t.fmt = ETF_TYPE;
-    res->fmt = ETF_TYPE;
-}
-
-/* type-system-rework, review 2 option C (the user's decision of
-   2026-11-30): a minus sign of Quick class at the top under a wanted Quick
-   (ETC_SAT) whose operand is a 16.16 value (a Quick, ETF_Q16) is the
-   16.16 negation, neg.l, as in the original: it wraps like 0-q (H(a),
-   -(-32768.0) is -32768.0), not the 48.16 negation of the widened pair
-   and its saturation.  The node is then of the type Quick; p5neg writes
-   one neg.l per minus sign */
-static void p5negmark(struct p5node *root, struct exprtyping_result *res)
-{
-    const struct exprtyping_node *c = root->t.l;
-
-    if (res->consumer != ETC_SAT || res->fmt != ETF_Q48 || root->t.kind != ETN_NEG || root->t.cls != ET_QUICK
-        || root->t.fmt != ETF_Q48 || p5folded(c) || !c->typed || c->fmt != ETF_Q16 || c->t != ET_QUICK)
-        return;
-    root->t.wide = 0;               /* not widened to the pair */
-    root->t.t = ET_QUICK;
-    root->t.fmt = ETF_TYPE;
     res->fmt = ETF_TYPE;
 }
 
@@ -8462,10 +8448,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        Select as before) */
     pair = wide && res.consumer != ETC_BOOL && res.fmt == ETF_Q48;
     if (!pair) {
+        p5lowmark(root, &res, want);    /* first: under a Word or Byte the chain in 32 bits */
         p5mixfloor(root, &res);
-        p5lowmark(root, &res);
-        p5satmark(root, &res);
-        p5negmark(root, &res);
     }
     /* the left-shift wrap at the top under a Quick destination (J): the
        Long converts wrapped, not saturated */

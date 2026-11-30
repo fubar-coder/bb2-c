@@ -503,7 +503,19 @@ TEST_CASE("exprmatrix model: TSR, whole operations one step wider", "[exprmatrix
     CHECK(tsr("b+c", "b.b=100 c.b=100", EM_DB) == "-56");
     CHECK(tsr("w+v", "w.w=20000 v.w=20000", EM_DW) == "-25536");
     CHECK(tsr("-q", "q=-32768", EM_PRINT) == "32768");
-    CHECK(tsr("-q", "q=-32768", EM_DQ) == "7FFFFFFF");
+    CHECK(tsr("-q", "q=-32768", EM_DQ) == "80000000");    // wraps like 0-q (H(a))
+    // H(a): a + or - chain converted to a Quick wraps, whatever its terms;
+    // its intermediates exact; a product as the result saturates
+    CHECK(tsr("q1+q2", "q1=30000 q2=30000", EM_DQ) == "EA600000");
+    CHECK(tsr("q1+q2", "q1=30000 q2=30000", EM_PQ) == "EA600000");
+    CHECK(tsr("(q1+q2)/2", "q1=30000 q2=30000", EM_DQ) == "75300000");
+    CHECK(tsr("q1+q2", "q1=30000 q2=30000", EM_PRINT) == "60000");
+    CHECK(tsr("q1*q2+q4", "q1=200 q2=200 q4=0.5", EM_DQ) == "9C408000");
+    CHECK(tsr("q1*q2", "q1=200 q2=200", EM_DQ) == "7FFFFFFF");
+    CHECK(tsr("q1*q2-q1*q2", "q1=200 q2=200", EM_DQ) == "00000000");
+    CHECK(tsr("-(q1+q2)", "q1=30000 q2=30000", EM_DQ) == "15A00000");
+    CHECK(tsr("q1+l", "q1=0.5 l.l=100000", EM_DQ) == "86A08000");
+    CHECK(tsr("q1+q2+q3", "q1=30000 q2=30000 q3=30000", EM_DW) == "24464");
     CHECK(tsr("l*l", "l.l=100000", EM_DL) == "1410065408");
     // optimizations keep the value
     CHECK(tsr("b1+b2+b3", "b1.b=100 b2.b=100 b3.b=100", EM_DB) == "44");
@@ -648,7 +660,7 @@ TEST_CASE("exprmatrix model: TSR, bit operators and shifts", "[exprmatrix][tsr]"
     CHECK(tsr("1 LSL 4", "", EM_DQ) == "00100000");
     CHECK(tsr("1 LSL 16", "", EM_DQ) == "00000000");
     CHECK(tsr("q LSL 2", "q=10000", EM_DQ) == "9C400000");
-    CHECK(tsr("(v LSL 4)+p", "v.w=4096 p=0.5", EM_DQ) == "7FFFFFFF");
+    CHECK(tsr("(v LSL 4)+p", "v.w=4096 p=0.5", EM_DQ) == "00008000");     // the sum wraps (H(a))
     // shift counts
     CHECK(tsr("b LSL 2.0", "b.b=1", EM_DB) == "!noncompile");
     CHECK(tsr("q LSL 2.5", "q=1", EM_PRINT) == "!noncompile");

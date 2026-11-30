@@ -14,5 +14,3 @@ libs = ["cd", "clib"]
 "check.below_another_operator.x_product.actual" = "== $00007800"
 "check.below_another_operator.y_unary_minus" = "== fail"
 "check.below_another_operator.y_unary_minus.actual" = "== $FFFFFE00"
-"check.a_quick_left_operand_and_a_sum.u_saturated" = "== fail"
-"check.a_quick_left_operand_and_a_sum.u_saturated.actual" = "== 32768"

@@ -1,48 +1,45 @@
 ; compiler-expr-1235-dq-a-01 (#1235) - expression matrix: open cells,
-; context dq, value set A, 150 cells
+; context dq, value set A, 140 cells
 ; An extension of the port (#1235): the operand-only type system: every
 ; operation is typed by its operands, the destination only converts the
 ; finished value; the original computes by the type so far.
 ; Correct: the values of the rework's rules (EM_RULES_TSR, tools/lib/exprmatrix/
 ; model.c); the original's values are the declared deviations of the test.
-; cells: dq-add-l-q-A dq-add-l-f-A dq-add-l-cf-A dq-add-q-l-A
-; cells: dq-add-q-cl-A dq-add-f-l-A dq-add-f-cl-A dq-add-cl-q-A
-; cells: dq-add-cl-f-A dq-add-cl-cf-A dq-add-cf-l-A dq-add-cf-cl-A
-; cells: dq-sub-l-q-A dq-sub-l-f-A dq-sub-l-cf-A dq-sub-q-l-A
+; cells: dq-add-l-f-A dq-add-q-cl-A dq-add-f-l-A dq-add-f-cl-A
+; cells: dq-add-cl-q-A dq-add-cl-f-A dq-add-cf-cl-A dq-sub-l-f-A
 ; cells: dq-sub-q-cl-A dq-sub-f-l-A dq-sub-f-cl-A dq-sub-cl-q-A
-; cells: dq-sub-cl-f-A dq-sub-cl-cf-A dq-sub-cf-l-A dq-sub-cf-cl-A
-; cells: dq-mul-l-q-A dq-mul-l-f-A dq-mul-l-cf-A dq-mul-q-l-A
-; cells: dq-mul-q-cl-A dq-mul-f-l-A dq-mul-f-cl-A dq-mul-cl-q-A
-; cells: dq-mul-cl-f-A dq-mul-cl-cf-A dq-mul-cf-l-A dq-mul-cf-cl-A
-; cells: dq-div-b-l-A dq-div-b-cl-A dq-div-w-l-A dq-div-w-q-A
-; cells: dq-div-w-cl-A dq-div-w-cf-A dq-div-l-b-A dq-div-l-w-A
-; cells: dq-div-l-q-A dq-div-l-f-A dq-div-l-cb-A dq-div-l-cw-A
-; cells: dq-div-l-cl-A dq-div-l-cf-A dq-div-q-l-A dq-div-cb-l-A
-; cells: dq-div-cb-cl-A dq-div-cw-l-A dq-div-cw-q-A dq-div-cw-cl-A
-; cells: dq-div-cw-cf-A dq-div-cl-b-A dq-div-cl-q-A dq-div-cl-f-A
-; cells: dq-div-cl-cb-A dq-div-cl-cf-A dq-div-cf-l-A dq-mod-b-f-A
-; cells: dq-mod-w-q-A dq-mod-w-cf-A dq-mod-l-b-A dq-mod-l-w-A
-; cells: dq-mod-l-q-A dq-mod-l-cb-A dq-mod-l-cw-A dq-mod-l-cl-A
-; cells: dq-mod-l-cf-A dq-mod-q-b-A dq-mod-q-w-A dq-mod-q-l-A
-; cells: dq-mod-q-f-A dq-mod-q-cb-A dq-mod-q-cw-A dq-mod-q-cl-A
-; cells: dq-mod-f-b-A dq-mod-f-w-A dq-mod-f-l-A dq-mod-f-q-A
-; cells: dq-mod-f-cb-A dq-mod-f-cw-A dq-mod-f-cl-A dq-mod-f-cf-A
-; cells: dq-mod-cb-f-A dq-mod-cw-q-A dq-mod-cl-q-A dq-mod-cl-cf-A
-; cells: dq-mod-cf-b-A dq-mod-cf-w-A dq-mod-cf-l-A dq-mod-cf-f-A
-; cells: dq-mod-cf-cl-A dq-pow-w-b-A dq-pow-w-w-A dq-pow-w-l-A
-; cells: dq-pow-w-q-A dq-pow-w-f-A dq-pow-w-cb-A dq-pow-w-cw-A
-; cells: dq-pow-w-cl-A dq-pow-w-cf-A dq-pow-l-b-A dq-pow-l-w-A
-; cells: dq-pow-l-l-A dq-pow-l-q-A dq-pow-l-f-A dq-pow-l-cb-A
-; cells: dq-pow-l-cw-A dq-pow-l-cl-A dq-pow-l-cf-A dq-pow-cw-b-A
-; cells: dq-pow-cw-w-A dq-pow-cw-l-A dq-pow-cw-q-A dq-pow-cw-f-A
-; cells: dq-pow-cw-cb-A dq-pow-cw-cw-A dq-pow-cw-cl-A dq-pow-cw-cf-A
-; cells: dq-pow-cl-b-A dq-pow-cl-w-A dq-pow-cl-l-A dq-pow-cl-q-A
-; cells: dq-pow-cl-f-A dq-pow-cl-cb-A dq-pow-cl-cw-A dq-pow-cl-cl-A
-; cells: dq-pow-cl-cf-A dq-lsr-l-b-A dq-lsr-l-w-A dq-lsr-l-l-A
-; cells: dq-lsr-l-q-A dq-lsr-l-cb-A dq-lsr-l-cw-A dq-lsr-l-cl-A
-; cells: dq-asr-l-b-A dq-asr-l-w-A dq-asr-l-l-A dq-asr-l-q-A
-; cells: dq-asr-l-cb-A dq-asr-l-cw-A dq-asr-l-cl-A dq-mod-cw-cf-A
-; cells: dq-mod-cf-cb-A dq-mod-cf-cw-A
+; cells: dq-sub-cl-f-A dq-sub-cf-cl-A dq-mul-l-q-A dq-mul-l-f-A
+; cells: dq-mul-l-cf-A dq-mul-q-l-A dq-mul-q-cl-A dq-mul-f-l-A
+; cells: dq-mul-f-cl-A dq-mul-cl-q-A dq-mul-cl-f-A dq-mul-cl-cf-A
+; cells: dq-mul-cf-l-A dq-mul-cf-cl-A dq-div-b-l-A dq-div-b-cl-A
+; cells: dq-div-w-l-A dq-div-w-q-A dq-div-w-cl-A dq-div-w-cf-A
+; cells: dq-div-l-b-A dq-div-l-w-A dq-div-l-q-A dq-div-l-f-A
+; cells: dq-div-l-cb-A dq-div-l-cw-A dq-div-l-cl-A dq-div-l-cf-A
+; cells: dq-div-q-l-A dq-div-cb-l-A dq-div-cb-cl-A dq-div-cw-l-A
+; cells: dq-div-cw-q-A dq-div-cw-cl-A dq-div-cw-cf-A dq-div-cl-b-A
+; cells: dq-div-cl-q-A dq-div-cl-f-A dq-div-cl-cb-A dq-div-cl-cf-A
+; cells: dq-div-cf-l-A dq-mod-b-f-A dq-mod-w-q-A dq-mod-w-cf-A
+; cells: dq-mod-l-b-A dq-mod-l-w-A dq-mod-l-q-A dq-mod-l-cb-A
+; cells: dq-mod-l-cw-A dq-mod-l-cl-A dq-mod-l-cf-A dq-mod-q-b-A
+; cells: dq-mod-q-w-A dq-mod-q-l-A dq-mod-q-f-A dq-mod-q-cb-A
+; cells: dq-mod-q-cw-A dq-mod-q-cl-A dq-mod-f-b-A dq-mod-f-w-A
+; cells: dq-mod-f-l-A dq-mod-f-q-A dq-mod-f-cb-A dq-mod-f-cw-A
+; cells: dq-mod-f-cl-A dq-mod-f-cf-A dq-mod-cb-f-A dq-mod-cw-q-A
+; cells: dq-mod-cl-q-A dq-mod-cl-cf-A dq-mod-cf-b-A dq-mod-cf-w-A
+; cells: dq-mod-cf-l-A dq-mod-cf-f-A dq-mod-cf-cl-A dq-pow-w-b-A
+; cells: dq-pow-w-w-A dq-pow-w-l-A dq-pow-w-q-A dq-pow-w-f-A
+; cells: dq-pow-w-cb-A dq-pow-w-cw-A dq-pow-w-cl-A dq-pow-w-cf-A
+; cells: dq-pow-l-b-A dq-pow-l-w-A dq-pow-l-l-A dq-pow-l-q-A
+; cells: dq-pow-l-f-A dq-pow-l-cb-A dq-pow-l-cw-A dq-pow-l-cl-A
+; cells: dq-pow-l-cf-A dq-pow-cw-b-A dq-pow-cw-w-A dq-pow-cw-l-A
+; cells: dq-pow-cw-q-A dq-pow-cw-f-A dq-pow-cw-cb-A dq-pow-cw-cw-A
+; cells: dq-pow-cw-cl-A dq-pow-cw-cf-A dq-pow-cl-b-A dq-pow-cl-w-A
+; cells: dq-pow-cl-l-A dq-pow-cl-q-A dq-pow-cl-f-A dq-pow-cl-cb-A
+; cells: dq-pow-cl-cw-A dq-pow-cl-cl-A dq-pow-cl-cf-A dq-lsr-l-b-A
+; cells: dq-lsr-l-w-A dq-lsr-l-l-A dq-lsr-l-q-A dq-lsr-l-cb-A
+; cells: dq-lsr-l-cw-A dq-lsr-l-cl-A dq-asr-l-b-A dq-asr-l-w-A
+; cells: dq-asr-l-l-A dq-asr-l-q-A dq-asr-l-cb-A dq-asr-l-cw-A
+; cells: dq-asr-l-cl-A dq-mod-cw-cf-A dq-mod-cf-cb-A dq-mod-cf-cw-A
 ; generated by exprmatrix expect from
 ; tests/corpus/tests-exprmatrix/matrix.txt (tools/exprmatrix/README.md);
 ; do not edit
@@ -50,30 +47,20 @@
   vb.b=3 : vw.w=1000 : vl.l=100000 : vq.q=1.5 : vf.f=2.5
   nb.b=2 : nw.w=2 : nl.l=2 : nq.q=2 : nf.f=2
   rq.q=0
-  rq=vl + vq : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-l-q-A"}
   rq=vl + vf : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-l-f-A"}
-  rq=vl + 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-l-cf-A"}
-  rq=vq + vl : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-q-l-A"}
-  rq=vq + 100000 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-q-cl-A"}
+  rq=vq + 100000 : !CheckEq{Peek.l(&rq),$86A18000,"dq-add-q-cl-A"}
   rq=vf + vl : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-f-l-A"}
   rq=vf + 100000 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-f-cl-A"}
-  rq=100000 + vq : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-cl-q-A"}
+  rq=100000 + vq : !CheckEq{Peek.l(&rq),$86A18000,"dq-add-cl-q-A"}
   rq=100000 + vf : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-cl-f-A"}
-  rq=100000 + 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-cl-cf-A"}
-  rq=1.5 + vl : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-cf-l-A"}
-  rq=1.5 + 100000 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-add-cf-cl-A"}
-  rq=vl - vq : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-sub-l-q-A"}
+  rq=1.5 + 100000 : !CheckEq{Peek.l(&rq),$86A18000,"dq-add-cf-cl-A"}
   rq=vl - vf : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-sub-l-f-A"}
-  rq=vl - 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-sub-l-cf-A"}
-  rq=vq - vl : !CheckEq{Peek.l(&rq),$80000000,"dq-sub-q-l-A"}
-  rq=vq - 100000 : !CheckEq{Peek.l(&rq),$80000000,"dq-sub-q-cl-A"}
+  rq=vq - 100000 : !CheckEq{Peek.l(&rq),$79618000,"dq-sub-q-cl-A"}
   rq=vf - vl : !CheckEq{Peek.l(&rq),$80000000,"dq-sub-f-l-A"}
   rq=vf - 100000 : !CheckEq{Peek.l(&rq),$80000000,"dq-sub-f-cl-A"}
-  rq=100000 - vq : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-sub-cl-q-A"}
+  rq=100000 - vq : !CheckEq{Peek.l(&rq),$869E8000,"dq-sub-cl-q-A"}
   rq=100000 - vf : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-sub-cl-f-A"}
-  rq=100000 - 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-sub-cl-cf-A"}
-  rq=1.5 - vl : !CheckEq{Peek.l(&rq),$80000000,"dq-sub-cf-l-A"}
-  rq=1.5 - 100000 : !CheckEq{Peek.l(&rq),$80000000,"dq-sub-cf-cl-A"}
+  rq=1.5 - 100000 : !CheckEq{Peek.l(&rq),$79618000,"dq-sub-cf-cl-A"}
   rq=vl * vq : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-mul-l-q-A"}
   rq=vl * vf : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-mul-l-f-A"}
   rq=vl * 1.5 : !CheckEq{Peek.l(&rq),$7FFFFFFF,"dq-mul-l-cf-A"}

@@ -1310,10 +1310,14 @@ std::string fold_compare(const char *op, const fold_operand *l, const fold_opera
         if (q >= INT32_MIN && q <= INT32_MAX)
             fvars = "z.q=" + decimal(num, den);
         else if (q >= 2 * (__int128)INT32_MIN && q <= 2 * (__int128)INT32_MAX) {
-            // beyond 32 bits: the sum of two Quicks, in 48.16
+            // beyond 32 bits: the sum of two Quicks, in 48.16; a + or - or a
+            // minus sign at the top wraps to a Quick as the sum does (H(a)),
+            // any other root saturates (times 1: a product)
             int64_t a = (int64_t)(q / 2), b = (int64_t)(q - a);
+            bool chain = t.root->kind == ETN_NEG
+                         || (t.root->kind == ETN_BIN && (t.root->op == ETO_ADD || t.root->op == ETO_SUB));
 
-            ftext = "z+y";
+            ftext = chain ? "z+y" : "(z+y)*1";
             fvars = "z.q=" + decimal(a, 65536) + " y.q=" + decimal(b, 65536);
         } else {
             n.skipped++;

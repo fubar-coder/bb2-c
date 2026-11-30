@@ -179,7 +179,12 @@ TEST_CASE("exprarith: two Quicks in 48.16, saturated to a Quick (TSR)", "[exprar
 
             if (f & EXA_DIV0)
                 v = exprarith_q48_div0(exprarith_q16_q48(a), ET_QUICK);     // q48divq's value
-            std::string mine = dest(EM_DQ, exprarith_q48_quick(v, &f), f);
+            // H(a): a + or - converted to a Quick wraps, a product or
+            // quotient saturates
+            std::string mine = dest(EM_DQ,
+                                    op == ETO_ADD || op == ETO_SUB ? (int32_t)(uint32_t)(uint64_t)v
+                                                                   : exprarith_q48_quick(v, &f),
+                                    f);
             std::string m = model(text.c_str(), vars, EM_DQ, TSR);
 
             if (m != mine && differ++ < 10)
@@ -267,7 +272,10 @@ TEST_CASE("exprarith: 48.16 converted to the destination (TSR)", "[exprarith]")
                                                   : ctx == EM_DQ ? ET_QUICK
                                                   : ctx == EM_DW ? ET_WORD
                                                                  : ET_BYTE);
-                    std::string mine = (f & EXA_TRAP) ? "!trap" : dest(ctx, to_dest(ctx, v, &f), 0);
+                    // H(a): a + or - converted to a Quick wraps
+                    int32_t d = ctx == EM_DQ && (op == ETO_ADD || op == ETO_SUB) ? (int32_t)(uint32_t)(uint64_t)v
+                                                                              : to_dest(ctx, v, &f);
+                    std::string mine = (f & EXA_TRAP) ? "!trap" : dest(ctx, d, 0);
                     std::string m = model(text.c_str(), vars, ctx, TSR);
 
                     compared++;
@@ -311,7 +319,7 @@ TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (TSR)", "[exprarith]
 {
     // an intermediate beyond 32 bits keeps its whole part: the chains with
     // a Long and Quicks, every * and / cut down, the value to a Long or
-    // Word rounded down, to a Quick saturated
+    // Word rounded down, to a Quick saturated (a + or - chain wrapped)
     rng g;
     int differ = 0, compared = 0;
 
@@ -333,18 +341,20 @@ TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (TSR)", "[exprarith]
             const struct {
                 const char *text;
                 int64_t v;
+                bool chain;     // a + or - at the top: wraps to a Quick (H(a))
             } forms[] = {
-                { "l*q/l2", op(ETO_DIV, op(ETO_MUL, L, Q), L2) },
-                { "l*q*p", op(ETO_MUL, op(ETO_MUL, L, Q), P) },
-                { "l*q-l2*p", op(ETO_SUB, op(ETO_MUL, L, Q), op(ETO_MUL, L2, P)) },
-                { "(l+q)*p", op(ETO_MUL, op(ETO_ADD, L, Q), P) },
-                { "l/q+l2", op(ETO_ADD, op(ETO_DIV, L, Q), L2) },
-                { "(l*q) MOD l2", op(ETO_MOD, op(ETO_MUL, L, Q), L2) },
-                { "q*p+l", op(ETO_ADD, op(ETO_MUL, Q, P), L) },
+                { "l*q/l2", op(ETO_DIV, op(ETO_MUL, L, Q), L2), false },
+                { "l*q*p", op(ETO_MUL, op(ETO_MUL, L, Q), P), false },
+                { "l*q-l2*p", op(ETO_SUB, op(ETO_MUL, L, Q), op(ETO_MUL, L2, P)), true },
+                { "(l+q)*p", op(ETO_MUL, op(ETO_ADD, L, Q), P), false },
+                { "l/q+l2", op(ETO_ADD, op(ETO_DIV, L, Q), L2), true },
+                { "(l*q) MOD l2", op(ETO_MOD, op(ETO_MUL, L, Q), L2), false },
+                { "q*p+l", op(ETO_ADD, op(ETO_MUL, Q, P), L), true },
             };
 
             for (const auto &fm : forms) {
-                std::string m = model(fm.text, vars, ctx, TSR), mine = dest(ctx, to_dest(ctx, fm.v, &f), 0);
+                int32_t d = ctx == EM_DQ && fm.chain ? (int32_t)(uint32_t)(uint64_t)fm.v : to_dest(ctx, fm.v, &f);
+                std::string m = model(fm.text, vars, ctx, TSR), mine = dest(ctx, d, 0);
 
                 compared++;
                 if (m != mine && differ++ < 10)
