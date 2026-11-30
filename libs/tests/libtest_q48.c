@@ -37,11 +37,11 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n);
 #define QROUNDS 2500
 
 enum { Q_ADD, Q_SUB, Q_MUL, Q_DIV, Q_DIVQ, Q_DIVW, Q_DIVB, Q_MOD, Q_L2Q, Q_Q2Q, Q_FLOOR, Q_TRUNC, Q_Q16MOD, Q_Q48MULL, Q_Q48MULF,
-       Q_Q48SAT, Q_F2L, Q_F2Q, Q_N };
+       Q_Q48SAT, Q_F2L, Q_F2Q, Q_QMX, Q_QMW, Q_N };
 static const char *const qname[Q_N] = {
     "q48add", "q48sub", "q48mul", "q48div", "q48divq", "q48divw", "q48divb", "q48mod",
     "l2q48", "q2q48", "q48floor", "q48trunc", "q16mod", "q48mull", "q48mulf",
-    "q48sat", "f2l", "f2q"
+    "q48sat", "f2l", "f2q", "qmx", "qmw"
 };
 
 static APTR qcode[Q_N];
@@ -269,6 +269,30 @@ static void two(int64_t a, int64_t b)
         fail(Q_Q16MOD, x, y, got, want, "value");
 }
 
+/* qmx and qmw (packages P3, P2): the product of two Quicks in d0 and d1
+   (an operator's contract), cut down, saturated (qmx) or its low 32 bits
+   (qmw) */
+static void qmul(int64_t a, int64_t b)
+{
+    int32_t x = (int32_t)(uint32_t)(uint64_t)a, y = (int32_t)(uint32_t)(uint64_t)b;
+    unsigned f = 0;
+    int64_t p = exprarith_q48_down(ETO_MUL, exprarith_q16_q48(x), exprarith_q16_q48(y), &f);
+    int q;
+
+    for (q = Q_QMX; q <= Q_QMW; q++) {
+        struct regs r = mark(), in;
+        ULONG want = q == Q_QMX ? (ULONG)exprarith_q48_quick(p, &f) : (ULONG)(uint64_t)p;
+
+        r.d[0] = (ULONG)x;
+        r.d[1] = (ULONG)y;
+        in = r;
+        callregs(qcode[q], &r, 0, 0);
+        kept(q, x, y, &in, &r);
+        if (r.d[0] != want)
+            fail(q, x, y, r.d[0], want, "value");
+    }
+}
+
 /* a Float conversion: f2l (against exprarith and, in the Long range,
    SPFix; a Word and a Byte as the low word, ext.l) and f2q */
 static void floats(ULONG v)
@@ -359,6 +383,7 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n)
         for (y = 0; y < NEDGES; y++, tests++) {
             pair(edges[x], edges[y]);
             two(edges[x], edges[y]);
+            qmul(edges[x], edges[y]);
         }
         casts(edges[x]);
     }
@@ -367,6 +392,8 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n)
 
         pair(a, b);
         two(a, b);
+        qmul(a, b);
+        qmul((int32_t)rnd32() >> (rnd32() & 15), (int32_t)rnd32() >> (rnd32() & 15));
         casts(a);
     }
     ffpbase = OpenLibrary((STRPTR)"mathffp.library", 0);

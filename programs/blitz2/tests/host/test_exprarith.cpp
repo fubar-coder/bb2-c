@@ -742,6 +742,122 @@ TEST_CASE("exprarith: the power-of-two shifts of p5fast equal q48div and q48mul 
     CHECK(differ == 0);
 }
 
+// packages P3 and P2 (compilerlib qmx $D615, qmw $D616): the routines'
+// steps on 16-bit halves with the X flag, as the 68000 runs them
+struct qm_state {
+    uint32_t d0, d1, d2, d3, d4;
+    unsigned x;
+};
+
+static uint32_t qm_swap(uint32_t v)
+{
+    return v << 16 | v >> 16;
+}
+
+static uint32_t qm_mulu(uint32_t src, uint32_t dst)
+{
+    return (src & 0xffff) * (dst & 0xffff);
+}
+
+// add.w / sub.w / addx.w / subx.w on the low words, X from the carry
+static uint32_t qm_addw(uint32_t dst, uint32_t src, unsigned x_in, bool with_x, bool sub, unsigned *x)
+{
+    uint32_t a = dst & 0xffff, b = src & 0xffff, c = with_x ? x_in : 0;
+    uint32_t r = sub ? a - b - c : a + b + c;
+
+    *x = (r >> 16) & 1;
+    return (dst & 0xffff0000u) | (r & 0xffff);
+}
+
+static int32_t qm_run(int32_t a, int32_t b, bool sat)
+{
+    qm_state s = { (uint32_t)a, (uint32_t)b, 0, 0, 0, 0 };
+    uint64_t t;
+
+    s.d2 = qm_mulu(s.d1, s.d0);                         // al*bl
+    s.d2 = qm_swap(s.d2 & 0xffff0000u);                 // clr.w, swap
+    s.d3 = qm_mulu(s.d1, qm_swap(s.d0));                // ah*bl
+    s.d2 += s.d3;
+    s.d1 = qm_swap(s.d1);
+    s.d3 = (s.d3 & 0xffff0000u) | (s.d0 & 0xffff);
+    s.d3 = qm_mulu(s.d1, s.d3);                         // al*bh
+    t = (uint64_t)s.d2 + s.d3;
+    s.d2 = (uint32_t)t;
+    if (sat) {
+        s.x = (unsigned)(t >> 32);
+        s.d4 = qm_addw(s.d4, s.d4, s.x, true, false, &s.x);
+    }
+    s.d0 = qm_swap(s.d0);
+    if (sat) {
+        s.d3 = (s.d3 & 0xffff0000u) | (s.d0 & 0xffff);
+        s.d3 = qm_mulu(s.d1, s.d3);                     // ah*bh
+        s.d2 = qm_swap(s.d2);
+        s.d2 = qm_addw(s.d2, s.d3, 0, false, false, &s.x);
+        s.d3 = qm_swap(s.d3);
+        s.d4 = qm_addw(s.d4, s.d3, s.x, true, false, &s.x);
+    } else
+        s.d2 = qm_swap(s.d2);
+    if (s.d0 & 0x8000) {
+        s.d1 = qm_swap(s.d1);
+        s.d2 = qm_addw(s.d2, s.d1, 0, false, true, &s.x);
+        s.d1 = qm_swap(s.d1);
+        if (sat)
+            s.d4 = qm_addw(s.d4, s.d1, s.x, true, true, &s.x);
+    }
+    if (s.d1 & 0x8000) {
+        s.d0 = qm_swap(s.d0);
+        s.d2 = qm_addw(s.d2, s.d0, 0, false, true, &s.x);
+        s.d0 = qm_swap(s.d0);
+        if (sat)
+            s.d4 = qm_addw(s.d4, s.d0, s.x, true, true, &s.x);
+    }
+    if (!sat) {
+        s.d1 = qm_mulu(s.d0, s.d1);                     // ah*bh
+        s.d2 = qm_addw(s.d2, s.d1, 0, false, false, &s.x);
+        return (int32_t)qm_swap(s.d2);
+    }
+    {
+        uint32_t spread = (s.d2 & 0x8000) ? 0xffff : 0;   // bit 47 spread
+
+        if (spread == (s.d4 & 0xffff))
+            return (int32_t)qm_swap(s.d2);
+        return (s.d4 & 0x8000) ? INT32_MIN : INT32_MAX;
+    }
+}
+
+TEST_CASE("exprarith: qmx and qmw equal the 48.16 product (P3, P2)", "[exprarith]")
+{
+    static const int32_t edge[] = { 0, 1, -1, 0x10000, -0x10000, 0x8000, -0x8000, 0x7fff, 0xffff, 0x10001, -0x10001,
+                                    0x18000, -0x18000, INT32_MAX, INT32_MIN, 0x7fff0000, -0x7fff0000, 0xb504f3,
+                                    0xb50500, -0xb50500, 0x12345678, -0x9abc, -0x19abc, 0x20000, 0x34000, 0xc8000 };
+    const size_t ne = sizeof edge / sizeof edge[0];
+    rng g;
+    int differ = 0;
+    long n = 0, saturated = 0;
+
+    auto one = [&](int32_t a, int32_t b) {
+        unsigned f = 0;
+        int64_t p = exprarith_q48_down(ETO_MUL, exprarith_q16_q48(a), exprarith_q16_q48(b), &f);
+        int32_t want_x = exprarith_q48_quick(p, &f), want_w = (int32_t)(uint32_t)(uint64_t)p;
+        int32_t x = qm_run(a, b, true), w = qm_run(a, b, false);
+
+        n++;
+        saturated += want_x != want_w;
+        if (x != want_x && differ++ < 10)
+            FAIL_CHECK("qmx " + hex(a) + " " + hex(b) + ": " + hex(x) + ", exprarith " + hex(want_x));
+        if (w != want_w && differ++ < 10)
+            FAIL_CHECK("qmw " + hex(a) + " " + hex(b) + ": " + hex(w) + ", exprarith " + hex(want_w));
+    };
+    for (size_t i = 0; i < ne; i++)
+        for (size_t j = 0; j < ne; j++)
+            one(edge[i], edge[j]);
+    for (int i = 0; i < 600000; i++)
+        one(g.quick(i), g.quick(i + 3));
+    CHECK(differ == 0);
+    CHECK(n > 600000);
+    CHECK(saturated > 50000);
+}
+
 TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]")
 {
     uint64_t seed = 0x5a1ull;

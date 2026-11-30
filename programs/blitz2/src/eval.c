@@ -5476,7 +5476,8 @@ enum {
     P5F_SHL = 512,                  /* a 48.16 * of a 16.16 value by 2^k taken as its low 32 bits: lsl.l */
     P5F_SHLSAT = 1024,              /* the same at the top under a wanted Quick: asl.l, saturated */
     P5F_LOWTERM = 2048,             /* a * whose low 32 bits are taken (a term of a P5Y_LOW chain) */
-    P5F_SATTOP = 4096               /* a * at the top under a wanted Quick (ETC_SAT) */
+    P5F_SATTOP = 4096,              /* a * at the top under a wanted Quick (ETC_SAT) */
+    P5F_QMUL = 8192                 /* a 48.16 * of two 16.16 values by qmx or qmw (P3, P2) */
 };
 
 struct p5node {
@@ -5542,6 +5543,10 @@ static BOOL p5prep;
 /* compilerlib's 48.16 routines (libs/compilerlib; q48add $D603 and q48sub
    $D604 are written inline) */
 #define q48mul 0xd605
+/* the product of two Quicks without the pair (packages P3, P2): saturated,
+   its low 32 bits */
+#define qmx 0xd615
+#define qmw 0xd616
 #define q48div 0xd606
 #define q48divq 0xd607
 #define q48divw 0xd608
@@ -7209,6 +7214,13 @@ static void p5fastmark(struct p5node *p)
     }
     if (p->t.op != ETO_MUL)
         return;
+    if (p5fastq(L) && p5fastq(R)) {
+        /* P3, P2: two Quicks, the product taken saturated or as its low
+           32 bits */
+        if (p->flags & (P5F_SATTOP | P5F_LOWTERM))
+            p->flags |= P5F_QMUL;
+        return;
+    }
     if (p5fastq(L) && !p5fastq(R)) {
         Q = L;
         O = R;
@@ -7252,6 +7264,8 @@ static void p5fastmark(struct p5node *p)
         /* below 1, its 16.16 value below 65536 whatever its rounding */
         if (O->dt == T_QUICK && (v.n < 0 ? -v.n : v.n) * 65536 < 65535 * v.d)
             p->flags |= P5F_NMULF;
+        else if (O->dt == T_QUICK && (p->flags & (P5F_SATTOP | P5F_LOWTERM)))
+            p->flags |= P5F_QMUL;   /* P3, P2: a constant with a fraction, 1 or more */
         return;
     }
     if (O->t.typed && O->t.fmt == ETF_TYPE && (O->t.t == ET_WORD || O->t.t == ET_BYTE)
@@ -7737,6 +7751,18 @@ static void p5bin(struct p5node *p, UWORD r)
             p5fast(p, r);
             break;
         }
+        if (p->flags & P5F_QMUL) {
+            /* packages P3 and P2: two 16.16 factors in one register each,
+               compilerlib's qmx (the product saturated, at the top under a
+               wanted Quick) or qmw (its low 32 bits) */
+            tok = (p->flags & P5F_LOWTERM) ? qmw : qmx;
+            p5operands(L, R, r, q, T_QUICK, T_QUICK);
+            if (p5prep)
+                tokuse(tok);
+            else
+                domylib(tok);
+            break;
+        }
         switch (op) {
         case ETO_ADD:
         case ETO_SUB: tok = 0; break;   /* inline: q48add's, q48sub's code */
@@ -8166,7 +8192,7 @@ static void p5binapply(struct p5node *p, UWORD want)
     case ETY_Q48:
         p->dt = T_LONG;
         p->df = ETF_Q48;
-        if (p->flags & (P5F_NDIV | P5F_NMULF | P5F_SHR | P5F_SHL | P5F_SHLSAT)) {
+        if (p->flags & (P5F_NDIV | P5F_NMULF | P5F_SHR | P5F_SHL | P5F_SHLSAT | P5F_QMUL)) {
             p->dt = T_QUICK;        /* its value fits 16.16 (or its low 32 bits taken): one register */
             p->df = ETF_TYPE;
         }
@@ -8565,12 +8591,16 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     if (!pair) {
         p5lowmark(root, &res, want);    /* first: under a Word or Byte the chain in 32 bits */
         if (res.fmt == ETF_Q48 && root->t.kind == ETN_BIN && root->t.op == ETO_MUL && root->t.o.path == ETY_Q48) {
-            /* P4: a product at the top taken as a Quick (saturated) or as
-               its low 32 bits (a wanted Word or Byte; a power of two then
-               lsl.l, not p5mixfloor's routine) */
+            /* P4, P3, P2: a product at the top taken as a Quick
+               (saturated) or as its low 32 bits (a wanted Word or Byte; a
+               power of two then lsl.l, two 16.16 factors qmw, not
+               p5mixfloor's routine) */
             if (res.consumer == ETC_SAT)
                 root->flags |= P5F_SATTOP;
-            else if (res.consumer == ETC_FLOOR && (want == T_WORD || want == T_BYTE) && p5pow2mul(&root->t))
+            else if (res.consumer == ETC_FLOOR && (want == T_WORD || want == T_BYTE)
+                     && (p5pow2mul(&root->t)
+                         || (p5mixkind(root->t.l) == 2 && p5mixkind(root->t.r) == 2
+                             && !(p5folded(root->t.l) && p5folded(root->t.r)))))
                 root->flags |= P5F_LOWTERM;
         }
         if (!(root->flags & P5F_LOWTERM))
