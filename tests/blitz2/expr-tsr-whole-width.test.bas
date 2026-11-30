@@ -31,10 +31,12 @@
   !CheckEq{rl,40000,"r_long"}
 !EndTestCase
 
+; the minus sign of a Quick at the top under a Quick: the 16.16 neg.l, it
+; wraps as in the original (the user's decision of 2026-11-30)
 !TestCase{unary_minus}
   q=-32768
   xq.q=-q
-  !CheckEq{Peek.l(&xq),$7FFFFFFF,"x_quick"}
+  !CheckEq{Peek.l(&xq),$80000000,"x_quick"}
 !EndTestCase
 
 !TestCase{print_unary_minus}

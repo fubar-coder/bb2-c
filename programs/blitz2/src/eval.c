@@ -8424,6 +8424,26 @@ static void p5satmark(struct p5node *root, struct exprtyping_result *res)
     res->fmt = ETF_TYPE;
 }
 
+/* type-system-rework, review 2 option C (the user's decision of
+   2026-11-30): a minus sign of Quick class at the top under a wanted Quick
+   (ETC_SAT) whose operand is a 16.16 value (a Quick, ETF_Q16) is the
+   16.16 negation, neg.l, as in the original: it wraps like 0-q (H(a),
+   -(-32768.0) is -32768.0), not the 48.16 negation of the widened pair
+   and its saturation.  The node is then of the type Quick; p5neg writes
+   one neg.l per minus sign */
+static void p5negmark(struct p5node *root, struct exprtyping_result *res)
+{
+    const struct exprtyping_node *c = root->t.l;
+
+    if (res->consumer != ETC_SAT || res->fmt != ETF_Q48 || root->t.kind != ETN_NEG || root->t.cls != ET_QUICK
+        || root->t.fmt != ETF_Q48 || p5folded(c) || !c->typed || c->fmt != ETF_Q16 || c->t != ET_QUICK)
+        return;
+    root->t.wide = 0;               /* not widened to the pair */
+    root->t.t = ET_QUICK;
+    root->t.fmt = ETF_TYPE;
+    res->fmt = ETF_TYPE;
+}
+
 /* the type warnings of the expression n under the wanted type want (spec
    compiler/warnings, "The type exceptions warn"; change
    type-system-rework, task 3.5): each exception of its rules that gives a
@@ -8524,6 +8544,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         p5mixfloor(root, &res);
         p5lowmark(root, &res);
         p5satmark(root, &res);
+        p5negmark(root, &res);
     }
     /* the left-shift wrap at the top under a Quick destination (J): the
        Long converts wrapped, not saturated */

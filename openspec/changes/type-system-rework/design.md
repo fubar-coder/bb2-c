@@ -2520,3 +2520,24 @@ sections 4 and 5). One commit per option.
   results: `prev-intended/perf-e-wordmod.txt` (137 entries: modlib.obj,
   its variants, `blitz2/acidlibs` and the executables with a Byte or Word
   `Mod`).
+- **C, the minus sign of a Quick.** Changed by the user on 2026-11-30
+  (after review 2's option C proposed `neg.l / bvc.s / subq.l #1`): `-q`
+  at the top under a wanted Quick wraps like `0-q` (H(a)), so it is the
+  original's `neg.l` and -(-32768.0) is -32768.0, not 32767.99998.
+  `p5negmark` (eval.c, next to `p5satmark`) takes a minus sign of Quick
+  class under ETC_SAT whose operand is a 16.16 value (`ETF_Q16`: a Quick
+  variable, a 16.16 Mod) out of 48.16: the node becomes a Quick of one
+  register, `p5neg` writes one `neg.l` per minus sign (none widened, no
+  `negx.l`, no `p5sat`). A minus sign inside an expression, or of a
+  48.16 operand, stays 48.16 (the follow-up of the `+`/`-` chains). Value
+  change: `-q` for `q=-32768` under a Quick destination ($80000000, the
+  original's and AmiBlitz3's value): tests `expr-tsr-whole-width`
+  (`unary_minus`, its deviation of 1.95 removed) and `expr-tsr-ab3`
+  (`ab3_quick48`, check renamed `unary_minus_wraps`, AmiBlitz3's
+  deviation removed), docs/ab3/variant.md row `tsr_quick48`. New test
+  `expr-tsr-neg-quick` (values and code: one `neg.l`, no `negx.l`, no
+  `subx.l`; the original's cells agree). Cost: `q3=-q1` is the
+  original's code (39 cycles in the review against the port's 103; no
+  perf loop measures it). Changed results:
+  `prev-intended/perf-c-neg.txt` (44 entries: 16 CD sources in each
+  mode, 4 matrix programs, the AB3 and model tests).

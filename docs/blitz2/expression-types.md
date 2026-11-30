@@ -150,7 +150,11 @@ A tree deeper than 64 levels (`P5DEPTH` in `eval.c`; the pass recurses) is
 typed by the type so far, as the original does, not by these rules.
 
 Where a 48.16 value is wanted as a Quick it is rounded down and saturates
-(a whole value wraps)
+(a whole value wraps). A minus sign of a Quick that is the whole
+expression under a Quick destination (`r=-q`) is the 16.16 negation of the
+original (`neg.l`): it wraps like `0-q`, `-q` with `q=-32768` is -32768.0
+(the user's decision of 2026-11-30; `p5negmark`, test
+`tests/blitz2/expr-tsr-neg-quick`)
 ([Converting the value](#converting-the-value-to-its-destination)); where
 no type is wanted it is a Quick, a Long or a Float
 ([Without a destination](#without-a-destination)).

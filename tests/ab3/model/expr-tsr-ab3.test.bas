@@ -63,7 +63,8 @@
 !EndTestCase
 
 ; every Quick operation in 48.16; the conversion of a 48.16 value to a
-; Quick saturates, of a whole value wraps (expr-tsr-conv-quick,
+; Quick saturates, of a whole value wraps, a minus sign of a Quick at the
+; top under a Quick wraps (the 16.16 neg.l; expr-tsr-conv-quick,
 ; -whole-width, -intrinsic, -print)
 !TestCase{ab3_quick48}
   b.b=3 : q.q=1.5 : l.l=100000 : m.q=-32768
@@ -74,7 +75,7 @@
   zq.q=l
   !CheckEq{Peek.l(&zq),$86A00000,"long_wrapped"}
   uq.q=-m
-  !CheckEq{Peek.l(&uq),$7FFFFFFF,"unary_minus_saturated"}
+  !CheckEq{Peek.l(&uq),$80000000,"unary_minus_wraps"}
   il.l=Int(q+l)
   !CheckEq{il,100001,"int_beyond_the_quick_range"}
   il=Int(-q-l)
