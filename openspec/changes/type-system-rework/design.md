@@ -2708,3 +2708,46 @@ and no spec requirement changes.
   `q3=q1*4` 270.5 -> 60.5, `w3=q1/2` 380 -> 46.5, `w3=q1*2` 268.5 -> 48,
   `l3=q1/2` 390 -> 56.5, `q3=q1/2+q2` 400 -> 68.5, `q3=q1*2+q2` 261 ->
   67 (the report's estimates: 43, 45, 51, 60, 50, 68, 68).
+
+## Findings of packages P3 and P2: the product of two Quicks (2026-11-30)
+
+The user's decision of 2026-11-30 ("the Quick packages after the
+situation analysis", P3+P2; `reports/review2/quick-situations.md`,
+section 4, A6, A7, A17, B2). A code choice of "Optimizations that keep the
+value": no rule changes.
+
+- **The routines.** compilerlib `qmx` ($D615) and `qmw` ($D616), one
+  assembler block: the four unsigned half products at their places, a
+  negative factor corrected by subtracting the other factor from bits
+  32..63, so nothing is negated and the cut down is free. qmx keeps bits
+  48..63 in d4 and saturates when bits 47..63 differ (q48sat's values);
+  qmw gives bits 16..47. The report's candidates kept d2/d3 in a0/a1; the
+  routines save them on the stack instead (`movem.l`), so that the
+  operator contract of mixmult holds (d0, d1 changed, every other register
+  kept): about +36 cycles against the report's measured sequences.
+- **Library file and tables.** compilerlib is a library file of the build
+  (`libs/compilerlib/compilerlib.obj`, compared by `prev_results`) and is
+  embedded in blitz2; its header's range grows to $D617. No resident and
+  no token table names its routines (the compiler takes them by number,
+  eval.c's `#define`s), so nothing else changes.
+- **The code.** `p5fastmark` marks a 48.16 `*` of two 16.16 values (two
+  Quicks, or a Quick and a constant with a fraction of 1 or more read as a
+  Quick) `P5F_QMUL` where its result is taken as a Quick at the top
+  (`P5F_SATTOP`: qmx) or as its low 32 bits (`P5F_LOWTERM`: a term of a
+  P5Y_LOW chain, the root under a wanted Word or Byte: qmw); `p5bin` loads
+  the two operands as Quicks and calls the routine like an operator's
+  library routine; a root product of two 16.16 values under a wanted Word
+  or Byte takes qmw instead of `p5mixfloor`'s qqmult. A product under a
+  Long, in a comparison or below another `*`, `/` keeps its code.
+- **Tests.** Host test test_exprarith.cpp "qmx and qmw equal the 48.16
+  product (P3, P2)": the routines' steps (16-bit halves with the X flag)
+  against exprarith_q48_down, 676 edge pairs and 600,000 pseudo random
+  ones; libtest_q48 runs both routines against exprarith on the emulator
+  (every pair of its edge list and its random rounds; the host test: 86,937 of the pairs saturate). New
+  `expr-tsr-qmul` (values; the call instead of q48mulf).
+- **Measured** (the perf harness, a500, cycles per statement, before ->
+  after): `q3=q1*q2` 652 -> 464.5 (the report: about 437 with a0/a1 as
+  scratch; the stack save costs the rest), `q3=q1*q2+q4` 646 -> 429.6
+  (about 391), `q3=q1*1.5` 646.5 -> 458.6 (about 432), `w3=q1*q2` 498 ->
+  406 (about 375); the perf loop `bmath.qmul` 650 -> 466.6 (budget 394,
+  the original's 434.6: task 5.1).

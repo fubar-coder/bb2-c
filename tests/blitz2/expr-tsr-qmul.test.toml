@@ -1,0 +1,20 @@
+# expr-tsr-qmul.test.bas: the original computes a product of Quicks in 16.16
+# (quickmult, the magnitudes, wrapped); where its values differ its cells
+# declare it
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured:
+# quickmult wraps and cuts the magnitude towards zero
+[deviations."compiler=orig195"]
+"check.saturated.above" = "== fail"
+"check.saturated.below" = "== fail"
+"check.saturated.below.actual" = "== $63C00000"
+"check.saturated.cut_down" = "== fail"
+"check.saturated.cut_down.actual" = "== 0"
+"check.low.word_cut_down" = "== fail"
+"check.low.word_cut_down.actual" = "== 0"

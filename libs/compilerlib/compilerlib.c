@@ -1,5 +1,5 @@
 /*
- * compilerlib - system library 64030 ($D600-$D614), the port's, not in
+ * compilerlib - system library 64030 ($D600-$D616), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
  * loadlibs) and links it first in its library list in both modes,
@@ -94,6 +94,12 @@
  *   $D614 f2q       a Float to a Quick    cut towards zero to 1/65536,
  *                                         saturated as q48sat; d0 in and
  *                                         out, d1 changed
+ *
+ * The product of two Quicks without the 48.16 pair (type-system-rework,
+ * packages P3 and P2; the operator contract of mixmult):
+ *
+ *   $D615 qmx       a * b of two Quicks   cut down, saturated as q48sat
+ *   $D616 qmw       a * b of two Quicks   cut down, its low 32 bits
  */
 #include "blitzlib.h"
 
@@ -102,11 +108,11 @@ void q48add(void), q48sub(void), q48mul(void);
 void q48div(void), q48divq(void), q48divw(void), q48divb(void), q48mod(void);
 void l2q48(void), q2q48(void), q48floor(void), q48trunc(void);
 void q16mod(void), q48mull(void), q48mulf(void);
-void q48sat(void), f2l(void), f2q(void);
+void q48sat(void), f2l(void), f2q(void), qmx(void), qmw(void);
 void lqdivchk(void), q48divchk(void);
 
-/* !syslibheader{64030,$d600,$d615,0,0,0,errors,$4000} */
-BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd615, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
+/* !syslibheader{64030,$d600,$d617,0,0,0,errors,$4000} */
+BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd617, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
 BLITZ_NULLSUB(mixmult, 0, 0);           /* $D600 mixmult */
 BLITZ_NULLSUB(qqmult, 0, 0);            /* $D601 qqmult */
 BLITZ_NULLSUB(lqdivide, lqdivchk, 0);   /* $D602 lqdiv */
@@ -128,6 +134,8 @@ BLITZ_NULLSUB(q48mulf, 0, 0);           /* $D611 q48mulf */
 BLITZ_NULLSUB(q48sat, 0, 0);            /* $D612 q48sat */
 BLITZ_NULLSUB(f2l, 0, 0);               /* $D613 f2l */
 BLITZ_NULLSUB(f2q, 0, 0);               /* $D614 f2q */
+BLITZ_NULLSUB(qmx, 0, 0);               /* $D615 qmx */
+BLITZ_NULLSUB(qmw, 0, 0);               /* $D616 qmw */
 BLITZ_LIBFIN();
 
 /**
@@ -1247,6 +1255,124 @@ BLITZ_ASM_BLOCK(convs,
         "   rts");
 
 /* ------------------------------------------- error checks (debugger only) */
+
+
+/**
+ * @brief qmx ($D615) and qmw ($D616): the product of two Quicks (16.16
+ * values) without the 48.16 pair (type-system-rework, packages P3 and P2;
+ * the user's decision of 2026-11-30, "the Quick packages after the
+ * situation analysis"; reports/review2/quick-situations.md, section 4).
+ *
+ * The factors a = ah:al and b = bh:bl as unsigned halves: the unsigned
+ * products al*bl, ah*bl, al*bh, ah*bh summed at their places give the
+ * unsigned 64-bit product; a negative factor is corrected by subtracting
+ * the other factor's 32 bits from bits 32..63 (two's complement), so no
+ * factor and no result is negated and the cut down to 1/65536 (bits 16
+ * and up of the two's-complement product, the floor) costs nothing.
+ *
+ * qmx: d0 = the exact product cut down (exprarith_q48_down ETO_MUL),
+ * saturated to a Quick ($7FFFFFFF above, $80000000 below, as q48sat): the
+ * value fits when bits 47..63 are all equal.  For a product that is itself
+ * the value converted to a Quick (Q12).
+ *
+ * qmw: d0 = the low 32 bits of the same product (bits 16..47), no
+ * saturation: for a product whose low 32 bits are taken (a term of a + or
+ * - chain under a Quick, a Word or Byte destination; H(a), decision (i)).
+ *
+ * Registers (the contract of an operator, as mixmult): d0 and d1 the
+ * factors, d0 the result, d1 changed, every other register kept.  The
+ * host test test_exprarith.cpp ("qmx and qmw") runs the same steps
+ * against exprarith_q48_down; libtest_q48 runs the routines.
+ *
+ * @arg d0 a, the first factor (a Quick)
+ * @arg d1 b, the second factor (a Quick)
+ * @par Result
+ * d0: the product as a Quick
+ */
+BLITZ_ASM_BLOCK(qmx,
+        "   .globl  _qmx\n"
+        "_qmx:\n"
+        "   movem.l d2-d4,-(sp)\n"
+        "   moveq   #0,d4\n"                /* bits 48..63 */
+        "   move.l  d0,d2\n"
+        "   mulu.w  d1,d2\n"                /* al*bl */
+        "   clr.w   d2\n"
+        "   swap    d2\n"                   /* its bits 16..31 */
+        "   move.l  d0,d3\n"
+        "   swap    d3\n"
+        "   mulu.w  d1,d3\n"                /* ah*bl */
+        "   add.l   d3,d2\n"
+        "   swap    d1\n"
+        "   move.w  d0,d3\n"
+        "   mulu.w  d1,d3\n"                /* al*bh */
+        "   add.l   d3,d2\n"
+        "   addx.w  d4,d4\n"                /* the carry into bit 48 */
+        "   swap    d0\n"
+        "   move.w  d0,d3\n"
+        "   mulu.w  d1,d3\n"                /* ah*bh */
+        "   swap    d2\n"                   /* d2.w: bits 32..47 */
+        "   add.w   d3,d2\n"
+        "   swap    d3\n"
+        "   addx.w  d3,d4\n"
+        "   tst.w   d0\n"
+        "   bpl.s   1f\n"                   /* a < 0: minus b << 32 */
+        "   swap    d1\n"
+        "   sub.w   d1,d2\n"
+        "   swap    d1\n"
+        "   subx.w  d1,d4\n"
+        "1: tst.w   d1\n"
+        "   bpl.s   2f\n"                   /* b < 0: minus a << 32 */
+        "   swap    d0\n"
+        "   sub.w   d0,d2\n"
+        "   swap    d0\n"
+        "   subx.w  d0,d4\n"
+        "2: move.w  d2,d3\n"
+        "   add.w   d3,d3\n"
+        "   subx.w  d3,d3\n"                /* bit 47 spread */
+        "   cmp.w   d4,d3\n"
+        "   bne.s   3f\n"
+        "   swap    d2\n"
+        "   move.l  d2,d0\n"                /* bits 16..47 */
+        "4: movem.l (sp)+,d2-d4\n"
+        "   rts\n"
+        "3: add.w   d4,d4\n"                /* X: the sign */
+        "   subx.l  d0,d0\n"
+        "   not.l   d0\n"
+        "   bchg    #31,d0\n"               /* $7FFFFFFF or $80000000 */
+        "   bra.s   4b\n"
+        "   .globl  _qmw\n"
+        "_qmw:\n"
+        "   movem.l d2-d3,-(sp)\n"
+        "   move.l  d0,d2\n"
+        "   mulu.w  d1,d2\n"                /* al*bl */
+        "   clr.w   d2\n"
+        "   swap    d2\n"
+        "   move.l  d0,d3\n"
+        "   swap    d3\n"
+        "   mulu.w  d1,d3\n"                /* ah*bl */
+        "   add.l   d3,d2\n"
+        "   swap    d1\n"
+        "   move.w  d0,d3\n"
+        "   mulu.w  d1,d3\n"                /* al*bh */
+        "   add.l   d3,d2\n"
+        "   swap    d0\n"
+        "   swap    d2\n"                   /* d2.w: bits 32..47 */
+        "   tst.w   d0\n"
+        "   bpl.s   1f\n"                   /* a < 0: minus bl << 32 */
+        "   swap    d1\n"
+        "   sub.w   d1,d2\n"
+        "   swap    d1\n"
+        "1: tst.w   d1\n"
+        "   bpl.s   2f\n"                   /* b < 0: minus al << 32 */
+        "   swap    d0\n"
+        "   sub.w   d0,d2\n"
+        "   swap    d0\n"
+        "2: mulu.w  d0,d1\n"                /* ah*bh: its low word */
+        "   add.w   d1,d2\n"
+        "   swap    d2\n"
+        "   move.l  d2,d0\n"
+        "   movem.l (sp)+,d2-d3\n"
+        "   rts");
 
 /*
  * lqdivchk - the check of lqdiv, d1 the divisor, as ldivlib's divchk: a
