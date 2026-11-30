@@ -1,0 +1,49 @@
+BLITZ2_PDDISK_3/STARTREK/STARTREK.BB2	shiftfrac 2, shiftwrap 7	227:shiftwrap 457:shiftwrap 688:shiftwrap 1076:shiftwrap 1076:shiftwrap 1209:shiftwrap 1209:shiftwrap 1358:shiftfrac 1378:shiftfrac
+BSS3/REDMAPEDITOR/EXAMPLES/EXAMPLE_MAP/EXAMPLE.BB	divfrac 2	27:divfrac 28:divfrac
+BUI4/DAVES_CODE/TEXT_PLOT/PLOT_SOME_TEXT.BB2	divfrac 2	80:divfrac 81:divfrac
+BUI5/FADING/AGA_FADE.BB2	divfrac 2	35:divfrac 47:divfrac
+BUI6/DAVES_CODE/TEXT_PLOT/PLOT_SOME_TEXT.BB2	divfrac 2	80:divfrac 81:divfrac
+BUI7/MARBLES/SOURCE/ABALL2.BB2	floattop 6	74:floattop 76:floattop 77:floattop 78:floattop 130:floattop 131:floattop
+BUI7/MARBLES/SOURCE/CATHWHEEL.BB2	floattop 5	19:floattop 24:floattop 32:floattop 33:floattop 45:floattop
+BUI7/MARBLES/SOURCE/RCANDLE.BB2	floattop 5	19:floattop 24:floattop 32:floattop 33:floattop 45:floattop
+BUI7/MARBLES/SOURCE/SCROLL.BB2	divfrac 1	45:divfrac
+BUI7/MARBLES/SOURCE/TOWERGEN.BB2	divfrac 1	70:divfrac
+BUI8/PGC/PGC/PGC.BB	floattop 1	67:floattop
+BUI8/PGC/PGC/SIN.BB	floattop 1	8:floattop
+BUM10A/BUM10EXAMPLES2/TEDSDEMOS/LINE_TORUS6.BB2	divfrac 1	234:divfrac
+BUM10A/BUM10EXAMPLES2/USERCODE2/CHECKERSCAPE.BB2	shiftwrap 1	74:shiftwrap
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2	divfrac 2	74:divfrac 75:divfrac
+BUM9A/BUM9EXAMPLES2/GORNY_3D/G3D_DEMO1.BB2	floattop 4	750:floattop 810:floattop 1503:floattop 1504:floattop
+BUM9A/BUM9EXAMPLES2/GORNY_3D/G3D_DEMO2.BB2	floattop 4	750:floattop 810:floattop 1503:floattop 1504:floattop
+BUM9A/BUM9EXAMPLES2/GORNY_3D/G3D_DEMO3.BB2	floattop 4	750:floattop 810:floattop 1503:floattop 1504:floattop
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2	floattop 4	750:floattop 810:floattop 1503:floattop 1504:floattop
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LAVALAMP.BB2	shiftwrap 1	96:shiftwrap
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS1.BB2	divfrac 1	31:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS2.BB2	divfrac 1	33:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS3.BB2	divfrac 1	42:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS4.BB2	divfrac 1	44:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS5.BB2	divfrac 1	39:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/SQUIRT1_TO.BB2	divfrac 2	88:divfrac 94:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/SQUIRT2_TO.BB2	divfrac 2	108:divfrac 114:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/SQUIRT3_TO.BB2	divfrac 2	157:divfrac 163:divfrac
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/TRIPLANES.BB2	divfrac 24	93:divfrac 97:divfrac 101:divfrac 105:divfrac 109:divfrac 110:divfrac 114:divfrac 115:divfrac 119:divfrac 123:divfrac 127:divfrac 128:divfrac 132:divfrac 133:divfrac 137:divfrac 138:divfrac 142:divfrac 143:divfrac 147:divfrac 148:divfrac 149:divfrac 153:divfrac 154:divfrac 155:divfrac
+BUM9B/BUM9EXAMPLES1/USERGAME/WBSNAKE/WBSNAKE.BB2	divfrac 4	142:divfrac 142:divfrac 152:divfrac 152:divfrac
+EXAMPLES/AMIGAMODE/PALETTE.BB2	divfrac 6	21:divfrac 21:divfrac 22:divfrac 22:divfrac 23:divfrac 23:divfrac
+EXAMPLES/ANDREWSDEMOS/3DLAND.BB2	divfrac 1, shiftwrap 1	17:divfrac 121:shiftwrap
+EXAMPLES/ANDREWSDEMOS/ART5.BB	floattop 1	22:floattop
+EXAMPLES/ANDREWSDEMOS/DUAL.BB	floattop 1	95:floattop
+EXAMPLES/ANDREWSDEMOS/PARJOY.BB	shiftfrac 4	9:shiftfrac 10:shiftfrac 13:shiftfrac 14:shiftfrac
+EXAMPLES/ANDREWSDEMOS/SCRATCH.BB	shiftwrap 1	66:shiftwrap
+EXAMPLES/BLITZMODE/DBSCROLLING.BB2	shiftwrap 7	44:shiftwrap 44:shiftwrap 45:shiftwrap 87:shiftwrap 88:shiftwrap 94:shiftwrap 95:shiftwrap
+EXAMPLES/BLITZMODE/SCROLLING.BB2	shiftwrap 7	41:shiftwrap 41:shiftwrap 42:shiftwrap 91:shiftwrap 92:shiftwrap 98:shiftwrap 99:shiftwrap
+EXAMPLES/MARKSDEMOS/CCK/CCK.BB2	divfrac 2, shiftwrap 10	203:shiftwrap 203:shiftwrap 206:shiftwrap 206:shiftwrap 215:shiftwrap 215:shiftwrap 223:divfrac 223:divfrac 395:shiftwrap 400:shiftwrap 406:shiftwrap 411:shiftwrap
+EXAMPLES/MARKSDEMOS/QUIKASM/QUIKASM.BB2	shiftfrac 3, shiftwrap 6	635:shiftwrap 657:shiftwrap 884:shiftwrap 3063:shiftfrac 3115:shiftwrap 3133:shiftfrac 3162:shiftfrac 3214:shiftwrap 3315:shiftwrap
+EXAMPLES/SIMONSDEMOS/DUNGEON.BB	divfrac 2	110:divfrac 111:divfrac
+EXAMPLES/SIMONSDEMOS/ISOBLASTER.BB	divfrac 1	80:divfrac
+EXAMPLES/TEDSDEMOS/LAVALAMP.BB2	shiftwrap 1	93:shiftwrap
+EXAMPLES/TOOLS/INTUITOOLS.BB	divfrac 6	1350:divfrac 1350:divfrac 1351:divfrac 1351:divfrac 1352:divfrac 1352:divfrac
+EXAMPLES/TOOLS/INTUITOOLS2.BB	divfrac 2, divquick 4	69:divquick 70:divquick 70:divquick 71:divquick 598:divfrac 598:divfrac
+EXAMPLES/TOOLS/SHAPEGRABBER.BB	floattop 1	384:floattop
+INTERNET/DUNGEN/DUNGEONEX.SRC/EXPLORER1.4.BB	divfrac 1	1464:divfrac
+INTERNET/GORNY/3DLIB.BB2	floattop 4	750:floattop 810:floattop 1503:floattop 1504:floattop
+INTERNET/MANUAL_SOURCE/BLITZ_MANUAL/26.GADGETS/PROPGADGET.BB2	divfrac 1	11:divfrac
