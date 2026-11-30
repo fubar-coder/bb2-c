@@ -2671,3 +2671,40 @@ the analysis `reports/review2/quick-situations.md`, sections 3.1, 3.2 and
 - **Tests.** New `expr-tsr-chain-wrap` (values, the code of `q3=q1+q2`:
   one `add.l`, no `addx.l`, no `bvc.s`; the original's wrapped
   intermediate and product declared); `expr-tsr-neg-quick` unchanged.
+
+## Findings of package P4: powers of two by shifts (2026-11-30)
+
+The user's decision of 2026-11-30 ("the Quick packages after the
+situation analysis", P4; `reports/review2/quick-situations.md`, A11 to
+A13, B3). A code choice of "Optimizations that keep the value": no rule
+and no spec requirement changes.
+
+- **The code.** `p5fastmark` recognises a 16.16 operand (a Quick, not a
+  constant) divided by a whole constant 2^k (k 1..15) or multiplied by the
+  constant 2^-k read exactly as a Quick (k 1..16): `P5F_SHR`, `asr.l #k`
+  (by 8 and the rest), whose floor is the quotient or product cut down
+  (Q1). Multiplied by a whole constant 2^k (k 1..15): `P5F_SHL`, `lsl.l
+  #k`, where only the low 32 bits are taken (a term of a P5Y_LOW chain,
+  `P5F_LOWTERM` from `p5lowset`; the root under a wanted Word or Byte,
+  where `p5pow2mul` keeps `p5mixfloor`'s mixmult away);
+  `P5F_SHLSAT` at the top under a wanted Quick (`P5F_SATTOP`, k up to 8):
+  `asl.l #k` and on V the saturation of a product (Q12) from the factor's
+  sign kept in the constant's register (`add.l Dn,Dn` for k 1). Elsewhere
+  (a Long destination, a comparison, a larger power) the product keeps
+  P5F_WMUL's code. `p5node.flags` is a UWORD now (the flags beyond 128).
+- **Not done.** A negative power of two (`q/-2`: the negation of
+  -32768.0 needs 33 bits) keeps NDIV/NMULF; the whole dividend of the
+  whole-division exception (`q.q=w/2`, A14), `l=q*2^k` (L4) and the
+  comparisons (C6) keep their code.
+- **The host test.** test_exprarith.cpp "the power-of-two shifts of p5fast
+  equal q48div and q48mul (P4)": the 68000's asr/lsl/asl-with-V steps
+  against exprarith_q48_down for 20,008 values and every k.
+- **Tests.** New `expr-tsr-pow2` (values; the code of `q3=q1/2`: one
+  `asr.l #1`, no DIVU, and of `q3=q1*2`: no MULU; the original's quotient
+  towards zero, wrapped products and its quickdiv declared).
+- **Measured** (the perf harness, a500, cycles per statement, before ->
+  after): `q3=q1/2` 376 -> 44.5, `q3=q1/4` 378.5 -> 44.5, `q3=q1*0.5`
+  212.5 -> 42.5, `q3=q1*0.25` 212.5 -> 46.5, `q3=q1*2` 268.5 -> 50.5,
+  `q3=q1*4` 270.5 -> 60.5, `w3=q1/2` 380 -> 46.5, `w3=q1*2` 268.5 -> 48,
+  `l3=q1/2` 390 -> 56.5, `q3=q1/2+q2` 400 -> 68.5, `q3=q1*2+q2` 261 ->
+  67 (the report's estimates: 43, 45, 51, 60, 50, 68, 68).

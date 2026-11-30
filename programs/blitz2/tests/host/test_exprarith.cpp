@@ -683,6 +683,65 @@ TEST_CASE("exprarith: the fast paths of p5fast equal q48div and q48mul", "[expra
     CHECK(q48(ETO_MUL, exprarith_q16_q48(-3), exprarith_q16_q48(0x8000)) != (int64_t)fast_nmulf(-3, 0x8000));
 }
 
+// package P4 (p5fast, P5F_SHR, P5F_SHL, P5F_SHLSAT): the 68000's steps
+// asr.l #k (by 8 and the rest), lsl.l #k, and asl.l #k with the V flag and
+// the saturation by the sign
+static int32_t p4_asr(int32_t a, int k)
+{
+    for (; k > 0; k--)
+        a = (int32_t)(a < 0 ? ~(~(uint32_t)a >> 1) : (uint32_t)a >> 1);
+    return a;
+}
+
+static int32_t p4_asl_sat(int32_t a, int k)
+{
+    uint32_t v = (uint32_t)a;
+    bool ovf = false;
+
+    for (int i = 0; i < k; i++) {
+        uint32_t n = v << 1;
+
+        ovf |= ((n ^ v) & 0x80000000u) != 0;   // ASL: V when the sign bit changes
+        v = n;
+    }
+    return ovf ? (a < 0 ? INT32_MIN : INT32_MAX) : (int32_t)v;
+}
+
+TEST_CASE("exprarith: the power-of-two shifts of p5fast equal q48div and q48mul (P4)", "[exprarith]")
+{
+    static const int32_t edge[] = { INT32_MIN, INT32_MAX, -1, 1, -0x10000, 0x10000, -0x8000, 0x3fffffff };
+    rng g;
+    int differ = 0;
+
+    for (int i = 0; i < 20000; i++) {
+        int32_t a = i < 8 ? edge[i] : g.quick(i);
+
+        for (int k = 1; k <= 16; k++) {
+            unsigned f = 0;
+            int64_t A = exprarith_q16_q48(a);
+            // A / 2^k and A * 2^-k cut down: asr.l
+            int64_t d = exprarith_q48_down(ETO_DIV, A, exprarith_whole_q48(1 << k), &f);
+            int64_t m = exprarith_q48_down(ETO_MUL, A, (int64_t)65536 >> k, &f);
+
+            if (k <= 15 && d != p4_asr(a, k) && differ++ < 10)
+                FAIL_CHECK("q/2^k a=" + hex(a) + " k=" + std::to_string(k));
+            if (m != p4_asr(a, k) && differ++ < 10)
+                FAIL_CHECK("q*2^-k a=" + hex(a) + " k=" + std::to_string(k));
+            if (k <= 15) {
+                int64_t p = exprarith_q48_down(ETO_MUL, A, exprarith_whole_q48(1 << k), &f);
+
+                // its low 32 bits: lsl.l
+                if ((int32_t)(uint32_t)(uint64_t)p != (int32_t)((uint32_t)a << k) && differ++ < 10)
+                    FAIL_CHECK("q*2^k low a=" + hex(a) + " k=" + std::to_string(k));
+                // saturated to a Quick: asl.l with V (k up to 8)
+                if (k <= 8 && exprarith_q48_quick(p, &f) != p4_asl_sat(a, k) && differ++ < 10)
+                    FAIL_CHECK("q*2^k saturated a=" + hex(a) + " k=" + std::to_string(k));
+            }
+        }
+    }
+    CHECK(differ == 0);
+}
+
 TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]")
 {
     uint64_t seed = 0x5a1ull;
