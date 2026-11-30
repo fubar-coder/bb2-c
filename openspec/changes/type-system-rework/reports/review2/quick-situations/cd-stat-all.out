@@ -1,0 +1,410 @@
+    10  CSHAPE cmp with * operand
+   147  CSHAPE cmp with +- operand
+    30  CSHAPE cmp with / or other
+  1462  CSHAPE leaf cmp leaf
+    21  OP &
+   464  OP *
+   572  OP +
+   424  OP -
+   230  OP /
+   351  OP AND
+    11  OP ASL
+    15  OP ASR
+     2  OP EOR
+    38  OP LSL
+    32  OP LSR
+    19  OP MOD
+   111  OP OR
+    11  OP ^
+  2054  OP cmp
+   100  OP neg
+     9  OP |
+     2  OPD * BW K2^n
+     6  OPD * BW Kf2
+     5  OPD * BW Kf<1
+     2  OPD * BW Kw
+    12  OPD * BW Q
+     6  OPD * BW X
+    37  OPD * K2^n Q
+    12  OPD * K2^n X
+     1  OPD * Kf2 Q
+     2  OPD * Kf<1 Q
+     3  OPD * Kw Kf<1
+     2  OPD * Kw Kw
+     4  OPD * Kw Q
+     2  OPD * Kw X
+     2  OPD * L Q
+     8  OPD * Q BW
+    29  OPD * Q K2^n
+     6  OPD * Q Kf2
+     8  OPD * Q Kf<1
+    34  OPD * Q Kw
+     2  OPD * Q L
+   110  OPD * Q Q
+    61  OPD * Q X
+     1  OPD * X BW
+    14  OPD * X K2^n
+     1  OPD * X Kf2
+     8  OPD * X Kf<1
+    22  OPD * X Kw
+    35  OPD * X Q
+    27  OPD * X X
+     2  OPD / BW K2^n
+     1  OPD / K2^n K2^n
+     1  OPD / K2^n Q
+     2  OPD / Kf Kw
+     6  OPD / Kw Q
+    10  OPD / Kw X
+     2  OPD / L Kw
+     2  OPD / L X
+     1  OPD / Q BW
+    39  OPD / Q K2^n
+    44  OPD / Q Kw
+     6  OPD / Q Q
+    24  OPD / Q X
+     2  OPD / X BW
+    33  OPD / X K2^n
+    30  OPD / X Kw
+    16  OPD / X Q
+     9  OPD / X X
+     7  OPDEST & -> cmp
+    10  OPDEST & -> q
+     4  OPDEST & -> w
+     8  OPDEST * -> ?
+     4  OPDEST * -> b
+    13  OPDEST * -> cmp
+    23  OPDEST * -> f
+    11  OPDEST * -> l
+   361  OPDEST * -> q
+    44  OPDEST * -> w
+    21  OPDEST + -> ?
+    16  OPDEST + -> b
+   111  OPDEST + -> cmp
+     4  OPDEST + -> f
+    45  OPDEST + -> l
+   305  OPDEST + -> q
+    70  OPDEST + -> w
+    11  OPDEST - -> ?
+     3  OPDEST - -> b
+    47  OPDEST - -> cmp
+     7  OPDEST - -> f
+     3  OPDEST - -> l
+   301  OPDEST - -> q
+    52  OPDEST - -> w
+     3  OPDEST / -> ?
+     4  OPDEST / -> b
+    16  OPDEST / -> cmp
+    30  OPDEST / -> f
+     1  OPDEST / -> l
+   131  OPDEST / -> q
+    45  OPDEST / -> w
+   338  OPDEST AND -> cmp
+     1  OPDEST AND -> l
+    12  OPDEST AND -> q
+     9  OPDEST ASL -> q
+     2  OPDEST ASL -> w
+    13  OPDEST ASR -> q
+     2  OPDEST ASR -> w
+     2  OPDEST EOR -> q
+     1  OPDEST LSL -> b
+     1  OPDEST LSL -> cmp
+    36  OPDEST LSL -> q
+     4  OPDEST LSR -> cmp
+     1  OPDEST LSR -> l
+    27  OPDEST LSR -> q
+     5  OPDEST MOD -> cmp
+     1  OPDEST MOD -> l
+    13  OPDEST MOD -> q
+   111  OPDEST OR -> cmp
+     9  OPDEST ^ -> q
+     2  OPDEST ^ -> w
+    13  OPDEST neg -> ?
+     4  OPDEST neg -> b
+    41  OPDEST neg -> cmp
+    10  OPDEST neg -> f
+    31  OPDEST neg -> q
+     1  OPDEST neg -> w
+     5  OPDEST | -> cmp
+     4  OPDEST | -> l
+    29  QEXPR dest=?
+    27  QEXPR dest=b
+  1649  QEXPR dest=cmp
+    44  QEXPR dest=f
+    33  QEXPR dest=l
+   783  QEXPR dest=q
+   135  QEXPR dest=w
+  2700  QEXPR total
+  1946  QOPS total
+     2  SHAPE +- with * (no /) -> ?
+     7  SHAPE +- with * (no /) -> l
+   104  SHAPE +- with * (no /) -> q
+    16  SHAPE +- with * (no /) -> w
+     1  SHAPE +-*/ mixed with / -> ?
+    27  SHAPE +-*/ mixed with / -> f
+   100  SHAPE +-*/ mixed with / -> q
+    28  SHAPE +-*/ mixed with / -> w
+     5  SHAPE chain of +- only (>=2) -> ?
+     2  SHAPE chain of +- only (>=2) -> b
+     9  SHAPE chain of +- only (>=2) -> l
+    46  SHAPE chain of +- only (>=2) -> q
+     7  SHAPE chain of +- only (>=2) -> w
+     1  SHAPE other (Mod,^,shift,bit) -> b
+     3  SHAPE other (Mod,^,shift,bit) -> l
+   108  SHAPE other (Mod,^,shift,bit) -> q
+    10  SHAPE other (Mod,^,shift,bit) -> w
+     4  SHAPE single * -> b
+     1  SHAPE single * -> f
+     1  SHAPE single * -> l
+   128  SHAPE single * -> q
+    15  SHAPE single * -> w
+    20  SHAPE single +- -> ?
+    14  SHAPE single +- -> b
+     4  SHAPE single +- -> f
+    12  SHAPE single +- -> l
+   253  SHAPE single +- -> q
+    43  SHAPE single +- -> w
+     4  SHAPE single / -> b
+     2  SHAPE single / -> f
+     1  SHAPE single / -> l
+    28  SHAPE single / -> q
+    15  SHAPE single / -> w
+     1  SHAPE single neg -> ?
+     2  SHAPE single neg -> b
+    10  SHAPE single neg -> f
+    16  SHAPE single neg -> q
+     1  SHAPE single neg -> w
+ 17513  untokenizable
+   202  whole expr -> Quick
+-- cleaf cmp leaf
+      If k<>7
+      If k>5
+      If k=129 Then npl=0
+      If k=130 Then npl=1
+      Until acd=0
+      Until j2=0
+-- single +-q
+      slit2=slit-16
+      db=1-db
+      pmode=3-pmode
+      pmode2=3-pmode2
+      paln=1-paln
+      db=1-db
+-- ccmp with +- operand
+      If Joyb(0) OR k<>-1 Then Goto intro
+      If Joyb(0) OR k<>-1 Then Goto intro
+      If batotr-10 Then batotr-2
+      If y+24>=y(mo+xp-12 AND 2047)+136
+      If bloodx(l)<>-1
+      If bloodx(lb)=-1
+-- ccmp with / or other
+      If pat=1 OR pat MOD 5=0 Then nhum=10
+      If wlan | nlan | nmut | npod | nswa | nbom=0
+      If shcnt/2=Int(shcnt/2) Then RGB 30,14,8,0 Else RGB 30,4,0,0
+      If i<(#MAPHEIGHT/2)
+      If ala&7
+      If fp&1
+-- +- with * (no /)q
+      baid=1000-pat*70
+      mx=mx+((Rnd(2)-1)*2)
+      my=my+((Rnd(2)-1)*2)
+      y=k*2+5
+      xforce=-xforce*.8
+      xforce=-xforce*.8
+-- +-*/ mixed with /q
+      k=(Rnd/100+.01)
+      k=(x/300)+Rnd
+      k=((160-(x-160))/300)+Rnd
+      zsw.q=QLimit((1/(100-invl)),0.005,0.9)
+      accuracy.q=Int((hit/fired)*100)
+      px = posx.q(a)+speedx.q(a)/10
+-- other (Mod,^,shift,bit)q
+      x3=(Rnd-.5)LSL 3
+      y3=(Rnd-.5)LSL 2
+      x3=((xp+864) LSR 4)&127+95
+      kr=Rnd LSL 4
+      kg=Rnd LSL 4
+      kb=Rnd LSL 4
+-- single /q
+      yd=yd/QAbs(xd)
+      xd=xd/QAbs(yd)
+      yd=yd/QAbs(xd)
+      xd=xd/QAbs(yd)
+      income=ATan(yforce/xforce)
+      outcome=ATan(yforce/xforce)
+-- single +-w
+      y=QLimit(y+ya,3,195)
+      mo=QWrap(mo+xa,0,2048)
+      b=#FIRSTCHAR+39
+      b=#FIRSTCHAR+36
+      b=#FIRSTCHAR+37
+      b=#FIRSTCHAR+38
+-- chain of +- only (>=2)q
+      xs=QLimit(xs-.25,-8,8)
+      xs=QLimit(xs+.25,-8,8)
+      xa=QLimit(x2-x,-2,2)
+      my=QLimit(my+MouseYSpeed,16,200-16-4)
+      sw5=sw+sw+sw
+      fx=x2+k+19
+-- ccmp with * operand
+      If zkilled=(level+3)*3-3 AND k3m=0
+      If plrx>=(#WIDTH-28)*32 Then plrx=(#WIDTH-28)*32
+      If plry>((#HEIGHT-46)*32) Then plry=((#HEIGHT-46)*32)
+      If gy+2*jy > 74 AND gy+2*jy < 104
+      If a < 2  speedx.q(a)+jx*3
+      If paste=#VIEW*2
+-- single *w
+      bonus.w=(accuracy*25)
+      zzap=vec*500
+      zzap=vec*50
+      cx.w=sr*e
+      cx.w=sr*e
+      cx.w=sr*e
+-- single +-l
+      p=p+#MAPWIDTH
+      p=p+#MAPWIDTH
+      ad.l=Peek.l(Addr CopList(0)+28)
+      pln.l=Peek.l(Addr BitMap (0)+8)
+      bmppointr.l=Peek.l(Addr BitMap(0)+8)
+      a=row_scores(x,#WINS)-1
+-- +- with * (no /)l
+      p=wavedata+(wave*#WAVESIZE)
+      p=mapbuffer+xcoarse+(i*2*#MAPWIDTH)
+      a1=objadr+objpolynum+objpointsnum+sobpoints*6+scal+scal+2
+      a1=objadr+4+a*6
+      ev.l = WaitEvent AND EventWindow = 0
+      score.l=score.l+KillsI*50
+-- other (Mod,^,shift,bit)w
+      xs=(mx-160)ASR 5
+      ys=(my-64)ASR 4
+      x=160+(xs ASL 7)/(425-zs)
+      y=64+(y1 ASL 6)/(425-zs)
+      co=(co+#colincr) & 4095
+      t=(t+ti) & 1023
+-- single negq
+      sx=QWrap(sx,-192,192)
+      sy=QWrap(sy,-80,80)
+      cea=-cea
+      h=-3.1
+      b_jxval=-#_MAINMOVE
+      xdelta=-xdelta
+-- chain of +- only (>=2)w
+      shap.w=#shapeoffset+Peek.b(ad)-#mapnull
+      OffShp=OffShp+allbpmem+32
+      OffShp=OffShp+allbpmem+32
+      sobpoints=Peek.w(objadr+objpolynum+objpointsnum)
+      b=Peek.b(adr+#wforms)-1
+      x2.w=x1+InnerWidth-4
+-- chain of +- only (>=2)l
+      length_=length_+ShapeWidth(b)+1
+      length_=length_+ShapeWidth(b)+1
+      length_=length_+ShapeWidth(b)+1
+      length_=length_+ShapeWidth(b)+1
+      length_=length_+ShapeWidth(b)+1
+      length_=length_+ShapeWidth(b)+1
+-- single *q
+      xforce=Cos(gel)*(Sqr(orc))
+      yforce=Sin(gel)*(Sqr(orc))
+      xforce=Cos(gel)*(Sqr(orc))
+      yforce=Sin(gel)*(Sqr(orc))
+      yforce=yforce*0.95
+      xforce=xforce*0.995
+-- +- with * (no /)?
+      sur.square\p1=z(zp)*xp+160,-(z(zp)*h), z(zp)*(xp+1)+160,-(z(zp)*h)
+      sur.square\p3=z(zp+20)*(xp+1)+160,-(z(zp+20)*h), z(zp+20)*xp+160,-(z(z
+-- chain of +- only (>=2)b
+      xa.b=QLimit(xa+MouseXSpeed,-5,5)
+      ya.b=QLimit(ya+MouseYSpeed,-5,5)
+-- +- with * (no /)w
+      OffSet=OffSet+(XSize*2*YSize)+10
+      OffSet=OffSet+(XSize*2*YSize)+10
+      fl=1 Else cl=0
+      enemiescore=Peek.b(adr+#escore)*10
+      dx.w=x*#chnkres+3
+      xco=x*xscale+xoffst
+-- single /b
+      xm.b=MouseX/16
+      ym.b=MouseY/16
+      xm.b=MouseX/16
+      ym.b=MouseY/16
+-- single *f
+      float.f=70*0.05
+-- +-*/ mixed with /w
+      xt=x1/z+165
+      yt=y1/(z)+125
+      r.w=QLimit((255-n)/9,0,14)
+      g.w=QLimit((255-n)/9,0,14)
+      r.w=QLimit((255-n)/9,0,14)
+      g.w=QLimit((255-n)/9,0,14)
+-- single /l
+      stp.l=#SIZE/#WINDOW_X
+-- single /w
+      fps.w=f/#ELAPSED
+      fps.w=f/#ELAPSED
+      quadyr.w=Int(j/#daysinquadyr)
+      r.w=QLimit(n/9,0,14)
+      g.w=QLimit(n/9,0,14)
+      r.w=QLimit(n/9,0,14)
+-- single *l
+      recdata.l=AllocVec_(#words*304,1)
+-- other (Mod,^,shift,bit)l
+      x=EMouseX LSR 6
+      tot.l=(fdate-birth+x) MOD dcycle
+      MyModes.l=#SCREQF_OVERSCANGAD|#SCREQF_AUTOSCROLLGAD|#SCREQF_SIZEGADS|#
+-- single negw
+      shipx=-shipsizex
+-- single *b
+      mainvolume=Abs(Int(q*64))
+      cprotect=swordhit*.8
+      cprotect=swordhit*.8
+      cprotect=swordhit*.75
+-- single +-b
+      enemiesizex=Peek.b(adr+#esizex)
+      enemiesizey=Peek.b(adr+#esizey)
+      efirenumber=Peek.b(adr+#emaxshoots)
+      firenumber=Peek.b(adr+#wmaxshoots)
+      firedelaynumber=Peek.b(adr+#wshootdelay)
+      fx=Peek.b(adr+#wshootfx)
+-- +-*/ mixed with /f
+      rad = Pi*angle/180
+      ang.f=n*Pi/180
+      ang.f=d*Pi/180
+      ang1.f=n*Pi/90
+      ang1.f=n*Pi/90
+      ang1.f=n*Pi/180
+-- chain of +- only (>=2)?
+      LIGHT_SOURCE\x=-0.913913, 0.389759, -0.113369
+      R.xyz\x=-0.3,0,-4
+      R\x=mx-0.3,-2,mz
+      B\x=mx+0.3,-2,mz
+      LIGHT_SOURCE\x=-0.913913, 0.389759, -0.113369
+-- single +-f
+      xe=x2+0.5
+      xe=x1+0.5
+      xe=x2+0.5
+      xe=x1+0.5
+-- +-*/ mixed with /?
+      V1\x=ox/16,oy/16,oz/16,1
+-- other (Mod,^,shift,bit)b
+      TEMP.w=CHECK_COLLISION{XVAL,294-BULLET_LOCATION+(dd LSL 1)+dd,NOOFSHIP
+-- single /f
+      u.f=6.28/360
+      u.f=6.28/720
+-- single neg?
+      B.xyz\x= 0.3,0,-4
+-- single +-?
+      pv\sl = pv\sl + a
+      pv\sl = pv\sl - a
+      pv\el = pv\el + a
+      pv\el = pv\el - a
+      pv\lf = pv\lf + a
+      pv\lf = pv\lf - a
+-- single negb
+      action = Handle_Zones{zn,mb,-1}
+      action = Handle_Zones{zn,mb,-1}
+-- single negf
+      bmin.f=-1.2
+      bmin=-1.2
+      amin=-0.2
+      bmin=-0.25
+      bmin=-1.4
+      amin=-2.2
