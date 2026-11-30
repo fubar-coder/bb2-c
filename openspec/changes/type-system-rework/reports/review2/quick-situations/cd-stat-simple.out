@@ -1,0 +1,340 @@
+     6  CSHAPE cmp with * operand
+    99  CSHAPE cmp with +- operand
+    21  CSHAPE cmp with / or other
+  1297  CSHAPE leaf cmp leaf
+    19  OP &
+   300  OP *
+   317  OP +
+   292  OP -
+   128  OP /
+   264  OP AND
+    10  OP ASL
+    12  OP ASR
+     2  OP EOR
+    24  OP LSL
+    16  OP LSR
+    19  OP MOD
+    86  OP OR
+     4  OP ^
+  1747  OP cmp
+    52  OP neg
+     9  OP |
+     1  OPD * BW K2^n
+     6  OPD * BW Kf2
+     5  OPD * BW Kf<1
+     2  OPD * BW Kw
+    12  OPD * BW Q
+     4  OPD * BW X
+    31  OPD * K2^n Q
+     9  OPD * K2^n X
+     1  OPD * Kf2 Q
+     2  OPD * Kf<1 Q
+     3  OPD * Kw Kf<1
+     2  OPD * Kw Kw
+     3  OPD * Kw Q
+     2  OPD * Kw X
+     2  OPD * L Q
+     8  OPD * Q BW
+    27  OPD * Q K2^n
+     4  OPD * Q Kf2
+     7  OPD * Q Kf<1
+    21  OPD * Q Kw
+     2  OPD * Q L
+    92  OPD * Q Q
+    12  OPD * Q X
+     4  OPD * X K2^n
+     3  OPD * X Kf<1
+     5  OPD * X Kw
+    15  OPD * X Q
+    15  OPD * X X
+     2  OPD / BW K2^n
+     1  OPD / K2^n K2^n
+     2  OPD / Kf Kw
+     3  OPD / Kw Q
+     5  OPD / Kw X
+     2  OPD / L Kw
+     2  OPD / L X
+     1  OPD / Q BW
+    20  OPD / Q K2^n
+    30  OPD / Q Kw
+     1  OPD / Q Q
+    18  OPD / Q X
+     2  OPD / X BW
+    13  OPD / X K2^n
+     8  OPD / X Kw
+    12  OPD / X Q
+     6  OPD / X X
+     7  OPDEST & -> cmp
+     8  OPDEST & -> q
+     4  OPDEST & -> w
+     3  OPDEST * -> b
+     7  OPDEST * -> cmp
+    23  OPDEST * -> f
+    10  OPDEST * -> l
+   227  OPDEST * -> q
+    30  OPDEST * -> w
+     3  OPDEST + -> b
+    67  OPDEST + -> cmp
+     4  OPDEST + -> f
+    22  OPDEST + -> l
+   175  OPDEST + -> q
+    46  OPDEST + -> w
+     2  OPDEST - -> b
+    30  OPDEST - -> cmp
+     7  OPDEST - -> f
+     1  OPDEST - -> l
+   225  OPDEST - -> q
+    27  OPDEST - -> w
+     4  OPDEST / -> b
+     6  OPDEST / -> cmp
+    30  OPDEST / -> f
+     1  OPDEST / -> l
+    79  OPDEST / -> q
+     8  OPDEST / -> w
+   253  OPDEST AND -> cmp
+     1  OPDEST AND -> l
+    10  OPDEST AND -> q
+     8  OPDEST ASL -> q
+     2  OPDEST ASL -> w
+    10  OPDEST ASR -> q
+     2  OPDEST ASR -> w
+     2  OPDEST EOR -> q
+    24  OPDEST LSL -> q
+     2  OPDEST LSR -> cmp
+     1  OPDEST LSR -> l
+    13  OPDEST LSR -> q
+     5  OPDEST MOD -> cmp
+     1  OPDEST MOD -> l
+    13  OPDEST MOD -> q
+    86  OPDEST OR -> cmp
+     2  OPDEST ^ -> q
+     2  OPDEST ^ -> w
+    29  OPDEST neg -> cmp
+    10  OPDEST neg -> f
+    12  OPDEST neg -> q
+     1  OPDEST neg -> w
+     5  OPDEST | -> cmp
+     4  OPDEST | -> l
+    12  QEXPR dest=b
+  1423  QEXPR dest=cmp
+    44  QEXPR dest=f
+    16  QEXPR dest=l
+   526  QEXPR dest=q
+    76  QEXPR dest=w
+  2097  QEXPR total
+  1202  QOPS total
+     7  SHAPE +- with * (no /) -> l
+    62  SHAPE +- with * (no /) -> q
+    14  SHAPE +- with * (no /) -> w
+    27  SHAPE +-*/ mixed with / -> f
+    67  SHAPE +-*/ mixed with / -> q
+     4  SHAPE +-*/ mixed with / -> w
+    25  SHAPE chain of +- only (>=2) -> q
+     4  SHAPE chain of +- only (>=2) -> w
+     3  SHAPE other (Mod,^,shift,bit) -> l
+    76  SHAPE other (Mod,^,shift,bit) -> q
+    10  SHAPE other (Mod,^,shift,bit) -> w
+     3  SHAPE single * -> b
+     1  SHAPE single * -> f
+    85  SHAPE single * -> q
+    15  SHAPE single * -> w
+     5  SHAPE single +- -> b
+     4  SHAPE single +- -> f
+     5  SHAPE single +- -> l
+   190  SHAPE single +- -> q
+    26  SHAPE single +- -> w
+     4  SHAPE single / -> b
+     2  SHAPE single / -> f
+     1  SHAPE single / -> l
+    11  SHAPE single / -> q
+     2  SHAPE single / -> w
+    10  SHAPE single neg -> f
+    10  SHAPE single neg -> q
+     1  SHAPE single neg -> w
+ 17513  untokenizable
+   150  whole expr -> Quick
+-- cleaf cmp leaf
+      If k<>7
+      If k>5
+      If k=129 Then npl=0
+      If k=130 Then npl=1
+      Until acd=0
+      Until j2=0
+-- single +-q
+      slit2=slit-16
+      db=1-db
+      pmode=3-pmode
+      pmode2=3-pmode2
+      paln=1-paln
+      db=1-db
+-- ccmp with / or other
+      If pat=1 OR pat MOD 5=0 Then nhum=10
+      If wlan | nlan | nmut | npod | nswa | nbom=0
+      If i<(#MAPHEIGHT/2)
+      If ala&7
+      If fp&1
+      If fp&2 Then f(fn)=1-f(fn)
+-- +- with * (no /)q
+      baid=1000-pat*70
+      y=k*2+5
+      xforce=-xforce*.8
+      xforce=-xforce*.8
+      q=q+(v*0.5)
+      gn=(13*nit)+gn
+-- ccmp with +- operand
+      If batotr-10 Then batotr-2
+      If my+8>165
+      Until i=#NUMOFDUDES OR d<>-1
+      If x>=0 AND y>=0 AND x<(#WIDTH+16) AND y<(#HEIGHT+16)
+      If b=#FIRSTCHAR+39
+      If b=#FIRSTCHAR+39
+-- +-*/ mixed with /q
+      k=(Rnd/100+.01)
+      k=(x/300)+Rnd
+      k=((160-(x-160))/300)+Rnd
+      cx= (screen_ /2)-bx
+      cx= (screen_ /2)-bx
+      x=(WBWidth-200)/2
+-- other (Mod,^,shift,bit)q
+      x3=(Rnd-.5)LSL 3
+      y3=(Rnd-.5)LSL 2
+      x3=((xp+864) LSR 4)&127+95
+      kr=Rnd LSL 4
+      kg=Rnd LSL 4
+      kb=Rnd LSL 4
+-- ccmp with * operand
+      If zkilled=(level+3)*3-3 AND k3m=0
+      If plrx>=(#WIDTH-28)*32 Then plrx=(#WIDTH-28)*32
+      If plry>((#HEIGHT-46)*32) Then plry=((#HEIGHT-46)*32)
+      If gy+2*jy > 74 AND gy+2*jy < 104
+      If paste=#VIEW*2
+      If ang>(2*Pi) Then ang-(2*Pi)
+-- single *w
+      bonus.w=(accuracy*25)
+      zzap=vec*500
+      zzap=vec*50
+      cx.w=sr*e
+      cx.w=sr*e
+      cx.w=sr*e
+-- single +-w
+      b=#FIRSTCHAR+39
+      b=#FIRSTCHAR+36
+      b=#FIRSTCHAR+37
+      b=#FIRSTCHAR+38
+      b=#FIRSTCHAR+40
+      b=#FIRSTCHAR+41
+-- single +-l
+      p=p+#MAPWIDTH
+      p=p+#MAPWIDTH
+      score=score+#SCORE_PACK
+      score=score+#SCORE_GRID
+      b=#HEARTS+0
+-- +- with * (no /)l
+      p=wavedata+(wave*#WAVESIZE)
+      p=mapbuffer+xcoarse+(i*2*#MAPWIDTH)
+      a1=objadr+objpolynum+objpointsnum+sobpoints*6+scal+scal+2
+      a1=objadr+4+a*6
+      ev.l = WaitEvent AND EventWindow = 0
+      score.l=score.l+KillsI*50
+-- chain of +- only (>=2)q
+      sw5=sw+sw+sw
+      fx=x2+k+19
+      fy=y2+j+48
+      x=x+width+2
+      x=5-x+5
+      y1=y+o-30
+-- other (Mod,^,shift,bit)w
+      xs=(mx-160)ASR 5
+      ys=(my-64)ASR 4
+      x=160+(xs ASL 7)/(425-zs)
+      y=64+(y1 ASL 6)/(425-zs)
+      co=(co+#colincr) & 4095
+      t=(t+ti) & 1023
+-- single negq
+      cea=-cea
+      h=-3.1
+      b_jxval=-#_MAINMOVE
+      xdelta=-xdelta
+      ydelta=-ydelta
+      pp2=-0.75
+-- single *q
+      yforce=yforce*0.95
+      xforce=xforce*0.995
+      op=v*0.01
+      ql=(q*100)
+      ql=q*100
+      ql=(q*100)
+-- single /q
+      divv=divv/2
+      unit.q=Pi/160
+      radi.q=158/Pi
+      ebwidt=XSize/2
+      ebwidt=XSize/2
+      scl.q=#WINDOW_Y/#RANDOM_LIMIT
+-- +- with * (no /)w
+      OffSet=OffSet+(XSize*2*YSize)+10
+      OffSet=OffSet+(XSize*2*YSize)+10
+      fl=1 Else cl=0
+      dx.w=x*#chnkres+3
+      xco=x*xscale+xoffst
+      yco=yscale-y*yscale+yoffst
+-- chain of +- only (>=2)w
+      OffShp=OffShp+allbpmem+32
+      OffShp=OffShp+allbpmem+32
+      x2.w=x1+InnerWidth-4
+      y2.w=y1+InnerHeight-gadsize
+-- single /b
+      xm.b=MouseX/16
+      ym.b=MouseY/16
+      xm.b=MouseX/16
+      ym.b=MouseY/16
+-- single *f
+      float.f=70*0.05
+-- +-*/ mixed with /w
+      xt=x1/z+165
+      yt=y1/(z)+125
+      x.w=(WBWidth-320)/2
+      y.w=(WBHeight-120)/2
+-- single /l
+      stp.l=#SIZE/#WINDOW_X
+-- single /w
+      fps.w=f/#ELAPSED
+      fps.w=f/#ELAPSED
+-- other (Mod,^,shift,bit)l
+      x=EMouseX LSR 6
+      tot.l=(fdate-birth+x) MOD dcycle
+      MyModes.l=#SCREQF_OVERSCANGAD|#SCREQF_AUTOSCROLLGAD|#SCREQF_SIZEGADS|#
+-- single negw
+      shipx=-shipsizex
+-- +-*/ mixed with /f
+      rad = Pi*angle/180
+      ang.f=n*Pi/180
+      ang.f=d*Pi/180
+      ang1.f=n*Pi/90
+      ang1.f=n*Pi/90
+      ang1.f=n*Pi/180
+-- single +-f
+      xe=x2+0.5
+      xe=x1+0.5
+      xe=x2+0.5
+      xe=x1+0.5
+-- single /f
+      u.f=6.28/360
+      u.f=6.28/720
+-- single +-b
+      cshape=cshape+increment
+      uproom=room-4
+      leftroom=room-1
+      downroom=room+4
+      rightroom=room+1
+-- single *b
+      cprotect=swordhit*.8
+      cprotect=swordhit*.8
+      cprotect=swordhit*.75
+-- single negf
+      bmin.f=-1.2
+      bmin=-1.2
+      amin=-0.2
+      bmin=-0.25
+      bmin=-1.4
+      amin=-2.2
