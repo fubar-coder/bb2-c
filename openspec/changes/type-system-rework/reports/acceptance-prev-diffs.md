@@ -224,3 +224,34 @@ Main 5af706d85, configured with `-DBLITZ2_PREV=8a6e3b5d0
   `bug_orig_utillib_taskname_a6__a6_kept_originals` timed out under the
   load of the run and passed on its own (2 of 2 with its setup).
 * Host tests (the agent, in its worktree): 239 of 239 passed.
+
+### The batch after review 1 and review 2 (f56d769b4 to e6b66502f)
+
+Main 7a5a5c50e (the Float-to-Quick cut, the `^` cells, options A, E, C and
+F, the division by a run-time 0 and the Quick packages P1, P4, P3+P2,
+P5a+P5b), configured with `-DBLITZ2_PREV=bb19bc34a` and the union of the
+lists f2q-trunc, perf-a-cmpconst, perf-c-neg, perf-e-wordmod,
+perf-f-qutofl, div0-values, p1-chain-wrap, p4-pow2, p3-p2-qmul and
+p5-sum-compare (905 distinct entries; q10-way1 is empty), `--clean-first`:
+
+* Build: no warnings.
+* `ctest --preset all`: 2992 of 2996 passed.
+  * `corpus_exprmatrix_df_i_base_01_prev`, `corpus_exprmatrix_df_j_base_01_prev`
+    and `bug_orig_compiler_expr_1189_df_j_01_prev` differ from the prev
+    build and are in no list. The cause is option F (0e3c041dc), found
+    with prev builds of 4bbd9f3e4, 216ff4cb2, 92ea45bf1 and 0e3c041dc.
+    The new qutofl is 40 bytes longer (floatquicklib.obj 288 -> 328
+    bytes), and so are these executables (the result line's number is the
+    executable's size). All 162 checks give the same values with both
+    routines (`test.res` byte identical). F's list was made before the
+    three tests of 4bbd9f3e4 existed; e6b66502f adds them. With it, the
+    three pass.
+  * `ab3_cli_prev_1`: `ab3_cli_prev:atoi` is stale. The lists of A, C, E
+    and F name it, but its executable is the same at bb19bc34a,
+    4bbd9f3e4 and the batch's end. It is left in the lists: it is
+    harmless, and which commit's run produced it was not traced.
+* `ctest --preset bug-orig`: 22 of 29 failed as open original bugs do, the
+  same 22 as before.
+* `ctest --preset originals`: 1702 of 1703 passed;
+  `bug_orig_compiler_reloc32_one_block__reloc_block_originals` timed out
+  under the load of the run and passed on its own (2 of 2 with its setup).
