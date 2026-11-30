@@ -2509,3 +2509,14 @@ sections 4 and 5). One commit per option.
   sources in each of `corpus_cd_prev` and `corpus_cd_ab3_prev`, 30
   matrix programs, 5 corpus programs, the model and AB3 tests that
   compare with a constant).
+- **E, modlib's Word and Byte Mod.** `domodword` (and `domodbyte`, its
+  alias) is assembler: `ext.l`, `divs.w`, `swap`, the floor fix-up by
+  `eor.w d0,d1` / `bpl.s` and `eor.w d0,d1` back before the `add.w`, no
+  saved d2 (GCC's `mod_w`). d0 is the C code's in every case (the
+  quotient in the high word, the overflow of `-32768 MOD -1` with
+  BUG(orig) #1237 unchanged: `modlib-word-min-mod` stays REPRODUCED); d1
+  is free by the contract. `domodquick` keeps `mod_w`. Measured:
+  `bmath.wmod` 287.1 -> 258.6 cycles (the original 248.5). Changed
+  results: `prev-intended/perf-e-wordmod.txt` (137 entries: modlib.obj,
+  its variants, `blitz2/acidlibs` and the executables with a Byte or Word
+  `Mod`).

@@ -33,14 +33,15 @@
  * Registers: the contract of an operator (perf-analysis thunks.md 1.4:
  * the compiler saves only d0/d1 around it and keeps intermediates in
  * d2-d7) is d2-d7 and a2-a6; no third-party library calls these tokens.
- * The entries are the C functions (no thunk) and domodlong's assembler;
- * d1, a0 and a1 are not kept (the original keeps d1/a0/a1 for byte and
- * word, a0/a1 for long and float, and leaves d1 swapped for Quick).
+ * The entries are domodquick's C function (no thunk) and the assembler
+ * of domodword, domodlong and domodfloat; d1, a0 and a1 are not kept
+ * (the original keeps d1/a0/a1 for byte and word, a0/a1 for long and
+ * float, and leaves d1 swapped for Quick).
  */
 #include "blitzlib.h"
 
-/* entry points (the C functions, domodlong and domodfloat assembler;
-   defined below) */
+/* entry points (domodquick's C function, the others assembler; defined
+   below) */
 void domodbyte(void), domodword(void), domodlong(void);
 void domodquick(void), domodfloat(void);
 
@@ -53,12 +54,13 @@ BLITZ_NULLSUB(domodquick, 0, 0);                        /* $D403 modquick */
 BLITZ_NULLSUB(domodfloat, 0, 0, LIB_ffplib, BL_LA6);    /* $D404 modfloat */
 BLITZ_LIBFIN();
 
-/* domodword - EXT.l d0:DIVS d1,d0:SWAP d0, the floor fix-up (Fixed
-   (#1197): the original's TST d0:BPL 'skip:ADD d1,d0 added the divisor to
-   every negative remainder).  DIVS as an instruction (bl_divs_w): C has
-   nothing with the same behaviour - on overflow (quotient outside
-   -32768..32767) d0 stays UNCHANGED, and a divisor of 0 raises the 68000
-   divide-by-zero exception (vector 5) like the original. */
+/* mod_w (domodquick; domodword's assembler is the same) - EXT.l d0:DIVS
+   d1,d0:SWAP d0, the floor fix-up (Fixed (#1197): the original's TST
+   d0:BPL 'skip:ADD d1,d0 added the divisor to every negative remainder).
+   DIVS as an instruction (bl_divs_w): C has nothing with the same
+   behaviour - on overflow (quotient outside -32768..32767) d0 stays
+   UNCHANGED, and a divisor of 0 raises the 68000 divide-by-zero
+   exception (vector 5) like the original. */
 static inline __attribute__((always_inline)) ULONG mod_w(ULONG acc, ULONG divisor)
 {
     acc = BL_EXTL(acc);                             /* EXT.l d0 */
@@ -78,6 +80,13 @@ static inline __attribute__((always_inline)) ULONG mod_w(ULONG acc, ULONG diviso
  * the compiler; only EXT.l on the word).  Keeps d2-d7/a2-a6 (the
  * contract of an operator); d1, a0 and a1 are free.
  *
+ * In assembler for speed (type-system-rework, review 2 option E): GCC's
+ * code of mod_w saved d2 for the sign test, 28 of the 40 cycles the floor
+ * fix-up cost beside the original's routine; here the test is
+ * EOR.w d0,d1 (the signs of remainder and divisor differ: negative) and
+ * EOR.w d0,d1 back before the ADD.  d0 is the C code's in every case,
+ * the quotient in the high word included.
+ *
  * Errors: b = 0 raises the 68000 divide-by-zero exception (vector 5) like
  * the original; on a DIVS overflow d0 stays unchanged.
  *
@@ -88,20 +97,26 @@ static inline __attribute__((always_inline)) ULONG mod_w(ULONG acc, ULONG diviso
  * -1 (test `modlib-word-min-mod`).  domodquick has it for the whole parts
  * -32768 and -1.
  *
- * @param a d0: the left operand.
- * @param b d1: the right operand.
- * @return d0: the remainder in the low word, the quotient in the high
- *         word.
+ * @arg d0 a, the left operand.
+ * @arg d1 b, the right operand.
+ * @par Result
+ * d0: the remainder in the low word, the quotient in the high word.
  */
-static ULONG BLITZ_ROUTINE domodword_c(ULONG a BL_REG(d0), ULONG b BL_REG(d1))
-{
-    return mod_w(a, b);
-}
-BLITZ_ALIAS(domodword, domodword_c);
+BLITZ_ASM_ROUTINE(domodword,
+        "   ext.l   d0\n"
+        "   divs.w  d1,d0\n"
+        "   swap    d0\n"                   /* the remainder */
+        "   tst.w   d0\n"
+        "   beq.s   1f\n"
+        "   eor.w   d0,d1\n"
+        "   bpl.s   1f\n"                   /* the divisor's sign */
+        "   eor.w   d0,d1\n"                /* the divisor again */
+        "   add.w   d1,d0\n"
+        "1: rts");
 
 /* domodbyte - same code as domodword (the byte is sign extended by the
    compiler; only EXT.l on the word) */
-BLITZ_ALIAS(domodbyte, domodword_c);
+BLITZ_ALIAS(domodbyte, domodword);
 
 /**
  * @brief a MOD b for Quick (token modquick $D403).
