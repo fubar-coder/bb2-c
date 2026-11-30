@@ -1,0 +1,25 @@
+# expr-tsr-div-const-notest.test.bas: an extension of the port
+# (type-system-rework 4.7); the original tests no divisor, its counts are
+# the declared deviations of its cells
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 1.95 with the CD's libraries): it tests no
+# divisor, the variable and the zero divisor have no test either
+[deviations."compiler=orig195"]
+"check.long.traps_variable" = "== fail"
+"check.long.traps_variable.actual" = "== 0"
+"check.long.traps_zero" = "== fail"
+"check.long.traps_zero.actual" = "== 0"
+"check.long_assign.traps_variable" = "== fail"
+"check.long_assign.traps_variable.actual" = "== 0"
+"check.long_assign.traps_zero" = "== fail"
+"check.long_assign.traps_zero.actual" = "== 0"
+"check.mod_long.traps_variable" = "== fail"
+"check.mod_long.traps_variable.actual" = "== 0"
+"check.mod_long.traps_zero" = "== fail"
+"check.mod_long.traps_zero.actual" = "== 0"

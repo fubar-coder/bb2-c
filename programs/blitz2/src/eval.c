@@ -386,6 +386,7 @@ static BOOL foldmodtrap = FALSE;
 static ULONG foldfrom = 0;
 static void compareop(struct opentry *op, UWORD left, const struct exprtype_bin *d);
 static void divzerochk(const struct opentry *op, UWORD type);
+static BOOL divnz;
 static UWORD getelement(UWORD *type);
 static UWORD getelement2(UWORD *type);
 static void domylib(UWORD tok);
@@ -1562,6 +1563,26 @@ static unsigned opindex(const struct opentry *op)
     return op ? (unsigned)(op - operators) : ETO_END;
 }
 
+/* no asm counterpart: the divisor of a / or Mod that operate emits (after
+   the conversions exprfold_prepare notes) is a constant in D(regat+1)
+   whose register is not 0 by the notes of the operands' code: the test of
+   the division trap is left out (divtrap, divnz) */
+static BOOL divconst(unsigned op, const struct exprtype_bin *d, ULONG rstart)
+{
+    struct exprfold_reg reg[8], left, right;
+    uint32_t value;
+
+    if ((op != ETO_DIV && op != ETO_MOD) || d->path == ETP_COMPARE || d->path == ETP_CMPLQ)
+        return FALSE;
+    /* the divisor's own code (its start to the operation's), whatever the
+       dividend's code is */
+    if (regat >= 7 || overchks != foldchecks || !foldregs(rstart, foldopat, reg))
+        return FALSE;
+    left = reg[regat];
+    right = reg[regat + 1];
+    return exprfold_prepare(op, d, &left, &right) && exprfold_value(&right, ET_LONG, &value) && value != 0;
+}
+
 /* no asm counterpart; replaces blitz2.s:8995-9000 (eval5 after .higher's
    right operand: convtypef, .skip's popprec, doop): the code of the
    operator n on its left operand (n->left, of type n->tbefore) in
@@ -1610,6 +1631,7 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
     }
     foldnow = (n->lflags & BNF_FOLD) != 0;
     foldfrom = ((const struct exprnode *)((const struct expract *)l->value)->p)->start;
+    divnz = n->right && divconst(n->op, &d, n->right->start);
     if (d.path == ETP_COMPARE || d.path == ETP_CMPLQ) {
         if (d.rcut)                 /* not reached: the right starts at 0 */
             rawcut(regat + 1);
@@ -1620,10 +1642,13 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
         if (d.lconv_from)
             convtypef(d.lconv_from, d.lconv_to); /* could possibly fuck regat+1 ! */
         divzerochk(op, d.handler);
-        if (zeroonly)
+        if (zeroonly) {
+            divnz = FALSE;
             return d.result;
+        }
         doop(op, d.handler, d.wordop);
     }
+    divnz = FALSE;
     return d.result;
 }
 
@@ -2876,10 +2901,8 @@ UWORD domodf(UWORD t)
    domodfloat (the dividend): tst.l Dd / bne.s +2 / divu.w Dd,Dd (an FFP 0
    is the long 0).  With runtime error checking the routine's check runs
    behind it (ldivlib's divchk, lqdivchk) and traps the same way.  divnz:
-   the pass writes the divisor as a constant whose register is not 0
-   (p5bin, p5nonzero): no test */
-static BOOL divnz;
-
+   the divisor is a constant whose register is not 0 (the pass: p5bin,
+   p5nonzero; operate: divconst): no test */
 static void divtrap(UWORD d)
 {
     if (divnz)
@@ -7747,8 +7770,11 @@ static void p5bin(struct p5node *p, UWORD r)
                 tokuse(d.lq && d.rq ? qqmult : mixmult);
             else if (op == ETO_DIV)
                 tokuse(d.rq && !d.lq ? lqdiv : longdiv);
-        } else
+        } else {
+            divnz = op == ETO_DIV && p5nonzero(R, o->rwide ? T_QUICK : T_LONG);
             mixedop(&operators[op], &d, FALSE);
+            divnz = FALSE;
+        }
         break;
     }
     default:
