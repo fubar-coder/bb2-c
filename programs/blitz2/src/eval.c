@@ -5471,7 +5471,12 @@ enum {
     P5F_NDIV = 16,                  /* a 48.16 / of a 16.16 value by a whole constant (p5fastmark) */
     P5F_NMULF = 32,                 /* a 48.16 * of a 16.16 value and a constant below 1 */
     P5F_WMUL = 64,                  /* a 48.16 * of a 16.16 value and a Word, Byte or Word constant */
-    P5F_LOWNEG = 128                /* a minus sign of Quick class taken as its low 32 bits (p5lowmark) */
+    P5F_LOWNEG = 128,               /* a minus sign of Quick class taken as its low 32 bits (p5lowmark) */
+    P5F_SHR = 256,                  /* a 48.16 / of a 16.16 value by 2^k or * by 2^-k: asr.l (P4) */
+    P5F_SHL = 512,                  /* a 48.16 * of a 16.16 value by 2^k taken as its low 32 bits: lsl.l */
+    P5F_SHLSAT = 1024,              /* the same at the top under a wanted Quick: asl.l, saturated */
+    P5F_LOWTERM = 2048,             /* a * whose low 32 bits are taken (a term of a P5Y_LOW chain) */
+    P5F_SATTOP = 4096               /* a * at the top under a wanted Quick (ETC_SAT) */
 };
 
 struct p5node {
@@ -5480,7 +5485,8 @@ struct p5node {
     struct expract *prev;           /* the action before its code */
     struct expract *act;            /* CONST: constemit's action; NEG, NOT, BIN: its own */
     struct expract *last;           /* its last action */
-    UBYTE lkind, flags;             /* P5L_*, P5F_* */
+    UBYTE lkind;                    /* P5L_* */
+    UWORD flags;                    /* P5F_* */
     UBYTE tt;                       /* the type the build's code leaves it in */
     UBYTE dt, df;                   /* the pass's code: the type and format it leaves */
     UBYTE want;                     /* BIN: the wanted type of its expression */
@@ -6984,12 +6990,59 @@ static void p5scratchend(UWORD r)
      D(r)/D(r+1), the sign applied in 64 bits.
    The host test test_exprarith.cpp ("fast paths") checks the same
    steps against exprarith_q48. */
+/* a shift of D(a) by k (1..16) of the kind op (0xe080 asr.l, 0xe188
+   lsl.l): by 8 and the rest */
+static void p5shiftk(UWORD op, UWORD a, UWORD k)
+{
+    while (k > 8) {
+        p5w(op | a);                            /* by 8 (the count 0) */
+        k -= 8;
+    }
+    p5w(op | ((k & 7) << 9) | a);
+}
+
 static void p5fast(struct p5node *p, UWORD r)
 {
     UWORD a = r, x = r + 1, t, u;
 
     if (p5prep)
         return;
+    if (p->flags & (P5F_SHR | P5F_SHL | P5F_SHLSAT)) {
+        /* package P4 (the user's decision of 2026-11-30, "the Quick
+           packages after the situation analysis"): a power of two 2^k.
+           A / 2^k and A * 2^-k cut down are floor(A / 2^k): asr.l #k.
+           A * 2^k taken as its low 32 bits (a term of a chain, under a
+           wanted Word or Byte): lsl.l #k.  At the top under a wanted Quick
+           the product saturates (Q12): asl.l #k sets V exactly when the
+           value leaves 32 bits, then $7FFFFFFF or $80000000 by A's sign
+           (Dx, the constant's register, holds A) */
+        UWORD k = (UWORD)p->whole;
+
+        if (p->ffp & 1)
+            p5w(0x2000 | (a << 9) | x);         /* move.l Dx,Da: A in Da */
+        if (p->flags & P5F_SHR)
+            p5shiftk(0xe080, a, k);             /* asr.l #k,Da */
+        else if (p->flags & P5F_SHL)
+            p5shiftk(0xe188, a, k);             /* lsl.l #k,Da */
+        else if (k == 1) {
+            p5w(0xd080 | (a << 9) | a);         /* add.l Da,Da: X the sign */
+            p5w(0x6808);                        /* bvc.s .done */
+            p5w(0x9180 | (a << 9) | a);         /* subx.l Da,Da: -1 or 0 */
+            p5w(0x4680 | a);                    /* not.l Da */
+            p5w(0x0840 | a);                    /* bchg #31,Da */
+            p5w(31);
+        } else {
+            p5w(0x2000 | (x << 9) | a);         /* move.l Da,Dx */
+            p5shiftk(0xe180, a, k);             /* asl.l #k,Da */
+            p5w(0x680a);                        /* bvc.s .done */
+            p5w(0xd080 | (x << 9) | x);         /* add.l Dx,Dx: X A's sign */
+            p5w(0x9180 | (a << 9) | a);         /* subx.l Da,Da */
+            p5w(0x4680 | a);                    /* not.l Da */
+            p5w(0x0840 | a);                    /* bchg #31,Da */
+            p5w(31);
+        }
+        return;
+    }
     if (p->flags & P5F_NDIV) {
         p5scratch(r, 1);
         t = p5scr[0];
@@ -7082,6 +7135,37 @@ static void p5fast(struct p5node *p, UWORD r)
     p5scratchend(r);
 }
 
+/* n is a * of a 16.16 value (not a constant) and a whole constant 2^k
+   (k 1..15): P4's lsl.l where its low 32 bits are taken */
+static BOOL p5pow2mul(const struct exprtyping_node *n)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        const struct exprtyping_node *c = i ? n->l : n->r, *o = i ? n->r : n->l;
+        struct p5q v;
+
+        if (!p5folded(c) || p5folded(o) || p5mixkind(o) != 2)
+            continue;
+        v = p5qval(c);
+        if (v.ok && v.d == 1 && v.n >= 2 && v.n <= 32768 && !(v.n & (v.n - 1)))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/* the k of a power of two 2^k */
+static int p5log2(int64_t v)
+{
+    int k = 0;
+
+    while (v > 1) {
+        v >>= 1;
+        k++;
+    }
+    return k;
+}
+
 /* a 16.16 operand of p5fastmark: not a constant, held as a Quick */
 static BOOL p5fastq(const struct p5node *k)
 {
@@ -7105,6 +7189,15 @@ static void p5fastmark(struct p5node *p)
         v = p5qval(&R->t);
         if (!v.ok || v.d != 1 || v.n < -65535 || v.n > 65535 || (v.n > -2 && v.n < 2))
             return;
+        if (v.n > 0 && !(v.n & (v.n - 1))) {
+            /* P4: a power of two, asr.l */
+            p->flags |= P5F_SHR;
+            p->whole = (ULONG)p5log2(v.n);
+            p->ffp = 0;
+            if (!(R->flags & P5F_KEEP) || R->t.kind == ETN_CONST)
+                p5nopall(R, NULL);
+            return;
+        }
         p->flags |= P5F_NDIV;
         p->whole = (ULONG)(v.n < 0 ? -v.n : v.n);
         p->ffp = v.n < 0;
@@ -7131,6 +7224,26 @@ static void p5fastmark(struct p5node *p)
         v = p5qval(&O->t);
         if (!v.ok)
             return;
+        /* P4: a power of two; 2^-k (k 1..16) read exactly as a Quick, 2^k
+           (k 1..15) a whole constant: lsl.l where the low 32 bits are taken,
+           asl.l saturated at the top under a wanted Quick (k up to 8),
+           else the product's code below */
+        if (v.n == 1 && v.d >= 2 && v.d <= 65536 && !(v.d & (v.d - 1)) && O->dt == T_QUICK) {
+            p->flags |= P5F_SHR;
+            p->whole = (ULONG)p5log2(v.d);
+            if (!(O->flags & P5F_KEEP) || O->t.kind == ETN_CONST)
+                p5nopall(O, NULL);
+            return;
+        }
+        if (v.d == 1 && v.n >= 2 && v.n <= 32768 && !(v.n & (v.n - 1))
+            && (O->dt == T_BYTE || O->dt == T_WORD || O->dt == T_LONG)
+            && ((p->flags & P5F_LOWTERM) || ((p->flags & P5F_SATTOP) && v.n <= 256))) {
+            p->flags |= (p->flags & P5F_LOWTERM) ? P5F_SHL : P5F_SHLSAT;
+            p->whole = (ULONG)p5log2(v.n);
+            if (!(O->flags & P5F_KEEP) || O->t.kind == ETN_CONST)
+                p5nopall(O, NULL);
+            return;
+        }
         if (v.d == 1) {
             if (v.n >= -32768 && v.n <= 32767 && (O->dt == T_BYTE || O->dt == T_WORD || O->dt == T_LONG))
                 p->flags |= P5F_WMUL;
@@ -7620,7 +7733,7 @@ static void p5bin(struct p5node *p, UWORD r)
     case ETY_Q48: {
         UWORD tok;
 
-        if (p->flags & (P5F_NDIV | P5F_NMULF | P5F_WMUL)) {
+        if (p->flags & (P5F_NDIV | P5F_NMULF | P5F_WMUL | P5F_SHR | P5F_SHL | P5F_SHLSAT)) {
             p5fast(p, r);
             break;
         }
@@ -8053,8 +8166,8 @@ static void p5binapply(struct p5node *p, UWORD want)
     case ETY_Q48:
         p->dt = T_LONG;
         p->df = ETF_Q48;
-        if (p->flags & (P5F_NDIV | P5F_NMULF)) {
-            p->dt = T_QUICK;        /* its value fits 16.16: one register */
+        if (p->flags & (P5F_NDIV | P5F_NMULF | P5F_SHR | P5F_SHL | P5F_SHLSAT)) {
+            p->dt = T_QUICK;        /* its value fits 16.16 (or its low 32 bits taken): one register */
             p->df = ETF_TYPE;
         }
         break;
@@ -8294,6 +8407,8 @@ static void p5lowset(struct exprtyping_node *n)
             p5lowset(k[i]);
         else if (!m && p5lownegable(k[i]))
             p5lownegset(k[i]);
+        else if (!m && k[i]->kind == ETN_BIN && k[i]->typed && k[i]->o.path == ETY_Q48 && k[i]->op == ETO_MUL)
+            P5(k[i])->flags |= P5F_LOWTERM;     /* its low 32 bits (P4: lsl.l) */
         *as[i] = m == 1 ? ET_LONG : ET_QUICK;
     }
     o->path = P5Y_LOW;
@@ -8449,7 +8564,17 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     pair = wide && res.consumer != ETC_BOOL && res.fmt == ETF_Q48;
     if (!pair) {
         p5lowmark(root, &res, want);    /* first: under a Word or Byte the chain in 32 bits */
-        p5mixfloor(root, &res);
+        if (res.fmt == ETF_Q48 && root->t.kind == ETN_BIN && root->t.op == ETO_MUL && root->t.o.path == ETY_Q48) {
+            /* P4: a product at the top taken as a Quick (saturated) or as
+               its low 32 bits (a wanted Word or Byte; a power of two then
+               lsl.l, not p5mixfloor's routine) */
+            if (res.consumer == ETC_SAT)
+                root->flags |= P5F_SATTOP;
+            else if (res.consumer == ETC_FLOOR && (want == T_WORD || want == T_BYTE) && p5pow2mul(&root->t))
+                root->flags |= P5F_LOWTERM;
+        }
+        if (!(root->flags & P5F_LOWTERM))
+            p5mixfloor(root, &res);
     }
     /* the left-shift wrap at the top under a Quick destination (J): the
        Long converts wrapped, not saturated */

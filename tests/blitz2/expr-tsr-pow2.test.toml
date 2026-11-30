@@ -1,0 +1,23 @@
+# expr-tsr-pow2.test.bas: the original computes in 16.16 (quickdiv,
+# quickmult); where its values differ (a product that wraps, a quotient
+# towards zero) its cells declare it
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured
+[deviations."compiler=orig195"]
+"check.divide.cut_down" = "== fail"
+"check.divide.cut_down.actual" = "== 0"
+"check.divide.cut_down_times_half" = "== fail"
+"check.divide.cut_down_times_half.actual" = "== 0"
+"check.multiply.saturated" = "== fail"
+"check.multiply.saturated_below" = "== fail"
+"check.multiply.saturated_below.actual" = "== $63C00000"
+"check.multiply.by_256_saturated" = "== fail"
+"check.multiply.by_256_saturated.actual" = "== $C8000000"
+"check.code.asr_l" = "== fail"
+"check.code.asr_l.actual" = "== 0"
