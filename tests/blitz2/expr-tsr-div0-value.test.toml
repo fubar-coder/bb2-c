@@ -1,0 +1,40 @@
+# expr-tsr-div0-value.test.bas: an extension of the port (#1235, the
+# operand-only type system); the original's values are the declared
+# deviations of its cells.  Without runtime error checking.
+extension = 1235
+runtime-errors = "off"
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured:
+# $7FFFFFFF for every sign of the dividend (ldivlib, #200), so the For
+# loop with the step -1/0 runs no time
+[deviations."compiler=orig195"]
+"check.long.negative" = "== fail"
+"check.long.negative.actual" = "== 2147483647"
+"check.quick.negative" = "== fail"
+"check.quick.negative.actual" = "== $7FFFFFFF"
+"check.for_step.runs" = "== fail"
+"check.for_step.runs.actual" = "== 0"
+"check.for_step.after" = "== fail"
+"check.for_step.after.actual" = "== $00010000"
+"check.narrow_long.word" = "== fail"
+"check.narrow_long.word.actual" = "== 2147483647"
+# a Quick quotient under a Word or Byte destination: the Quick $7FFFFFFF
+# taken as -1 (its low word); -1/0 $7FFFFFFF too
+"check.quick_dest.word" = "== fail"
+"check.quick_dest.word.actual" = "== -1"
+"check.quick_dest.byte" = "== fail"
+"check.quick_dest.byte.actual" = "== -1"
+"check.quick_dest.word_negative" = "== fail"
+"check.quick_dest.word_negative.actual" = "== -1"
+"check.quick_dest.byte_negative" = "== fail"
+"check.quick_dest.byte_negative.actual" = "== -1"
+"check.quick_dest.long_negative" = "== fail"
+"check.quick_dest.long_negative.actual" = "== 2147483647"
+# domodfloat's dividend as a Long ("now a long"): 7
+"check.mod_float.value" = "== fail"
+"check.mod_float.value.actual" = "== 14"

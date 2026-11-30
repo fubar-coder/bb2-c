@@ -153,19 +153,18 @@ TEST_CASE("exprarith: 16.16 as today's routines (qmul, qdivide, + -)", "[exprari
     // qdivide's last bit: 1/3.25 is $00004EC5 (exact $00004EC4)
     unsigned f = 0;
     CHECK(exprarith_q16(ETO_DIV, 0x10000, 0x34000, &f) == 0x4ec5);
-    // a divisor 0: the compiled code's division trap before qdivide
-    // (type-system-rework D1/D7); qdivide's own value is the largest
-    // number with the dividend's sign (#200)
+    // a divisor 0: qdivide's value, the largest number with the
+    // dividend's sign (#200), no trap
     CHECK(exprarith_q16(ETO_DIV, 0x10000, 0, &f) == 0x7fffffff);
     CHECK(exprarith_q16(ETO_DIV, -0x10000, 0, &f) == (int32_t)0x80000001);
-    CHECK(f == (EXA_TRAP | EXA_DIV0));
+    CHECK(f == EXA_DIV0);
 }
 
 TEST_CASE("exprarith: two Quicks in 48.16, saturated to a Quick (TSR)", "[exprarith]")
 {
     // the rework: an operation of Quicks in 48.16, a product or quotient
     // cut down to 1/65536, the value to a Quick destination saturated, a
-    // division by 0 the trap
+    // division by 0 the largest Quick with the dividend's sign
     rng g;
     int differ = 0;
 
@@ -177,6 +176,9 @@ TEST_CASE("exprarith: two Quicks in 48.16, saturated to a Quick (TSR)", "[exprar
             std::string text = std::string("q") + opname(op) + "p";
             unsigned f = 0;
             int64_t v = exprarith_q48_down(op, exprarith_q16_q48(a), exprarith_q16_q48(b), &f);
+
+            if (f & EXA_DIV0)
+                v = exprarith_q48_div0(exprarith_q16_q48(a), ET_QUICK);     // q48divq's value
             std::string mine = dest(EM_DQ, exprarith_q48_quick(v, &f), f);
             std::string m = model(text.c_str(), vars, EM_DQ, TSR);
 
@@ -258,6 +260,13 @@ TEST_CASE("exprarith: 48.16 converted to the destination (TSR)", "[exprarith]")
                 for (enum em_ctx ctx : { EM_DL, EM_DQ, EM_DW, EM_DB }) {
                     unsigned f = 0;
                     int64_t v = exprarith_q48_down(op, x, y, &f);
+
+                    // a divisor 0: the wanted type's largest value
+                    if (f & EXA_DIV0)
+                        v = exprarith_q48_div0(x, ctx == EM_DL   ? ET_LONG
+                                                  : ctx == EM_DQ ? ET_QUICK
+                                                  : ctx == EM_DW ? ET_WORD
+                                                                 : ET_BYTE);
                     std::string mine = (f & EXA_TRAP) ? "!trap" : dest(ctx, to_dest(ctx, v, &f), 0);
                     std::string m = model(text.c_str(), vars, ctx, TSR);
 
@@ -270,10 +279,17 @@ TEST_CASE("exprarith: 48.16 converted to the destination (TSR)", "[exprarith]")
     }
     CHECK(differ == 0);
     CHECK(compared > 35000);
-    // a division or Mod by 0: the division trap (type-system-rework D1/D7)
+    // a division by 0: the largest value of the wanted type with the
+    // dividend's sign (the decision of 2026-11-30, "division and Mod by a
+    // run-time 0 after review 1"); a Mod by 0: the division trap
     unsigned f = 0;
-    exprarith_q48(ETO_DIV, -100 * 65536, 0, &f);
-    CHECK(f == EXA_TRAP);
+    CHECK(exprarith_q48(ETO_DIV, -100 * 65536, 0, &f) == -(int64_t)0x7fffffff * 65536);
+    CHECK(f == EXA_DIV0);
+    CHECK(exprarith_q48_div0(-100 * 65536, ET_QUICK) == -0x7fffffff);
+    CHECK(exprarith_q48_div0(0, ET_QUICK) == 0x7fffffff);
+    CHECK(exprarith_q48_div0(5, ET_WORD) == (int64_t)32767 * 65536);
+    CHECK(exprarith_q48_div0(-5, ET_BYTE) == (int64_t)-127 * 65536);
+    CHECK(exprarith_q48_div0(-5, ET_LONG) == -(int64_t)0x7fffffff * 65536);
     f = 0;
     exprarith_q48(ETO_MOD, 100000LL * 65536, 0, &f);
     CHECK(f == EXA_TRAP);
@@ -305,7 +321,7 @@ TEST_CASE("exprarith: 48.16 chains keep a 48-bit whole part (TSR)", "[exprarith]
 
         if (i % 47 == 0)
             l2 = 0;
-        // a division by 0 traps (type-system-rework D1/D7; the case above)
+        // a division by 0: the cases above
         if (!l2 || !q)
             continue;
         std::string vars = "l.l=" + dec(l) + " l2.l=" + dec(l2) + " q=" + q16text(q) + " p=" + q16text(p);
@@ -399,7 +415,8 @@ TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
     // rework in their own type (a wanted type of the operands' size; Print
     // shows the handler's result type); by the rework one step wider, the
     // Long code of the extended operands (a / towards zero, the floor Mod,
-    // a division or Mod by 0 the trap), the destination keeping its bits
+    // a division by 0 of Word-range values the trap, of Longs ldivlib's
+    // value, a Long Mod by 0 the dividend), the destination keeping its bits
     rng g;
     int differ = 0;
     static const struct {
@@ -426,18 +443,20 @@ TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
 
                 unsigned ft = 0;
                 int32_t rt = exprarith_whole(op, ET_LONG, a, b, &ft);
+
+                // a / or Mod of two values in the Word range by 0: the
+                // inline DIVS.W and domodword trap (a Long's: ldivlib's
+                // value, the dividend)
+                if ((op == ETO_DIV || op == ETO_MOD) && !b && k.t != ET_LONG)
+                    ft |= EXA_TRAP;
                 std::string mine_tsr = k.ctx != EM_PRINT ? dest(k.ctx, rt, ft) : (ft & EXA_TRAP) ? "!trap" : dec(rt);
                 std::string mt = model(text.c_str(), vars, k.ctx, TSR);
 
                 if (mt != mine_tsr && differ++ < 10)
                     FAIL_CHECK(text + " " + vars + " " + em_ctx_name(k.ctx) + ": the model (TSR) " + mt
                                + ", exprarith " + mine_tsr);
-                // the port's rules before the rework keep a Long division or
-                // Mod by 0 as a value and today's sign rule of Mod: the
-                // division trap (D1/D7) and the floor Mod (#1197) are checked
-                // below
-                if ((op == ETO_DIV || op == ETO_MOD) && !b && k.t == ET_LONG)
-                    continue;
+                // the port's rules before the rework keep today's sign rule
+                // of Mod: the floor Mod (#1197) is checked below
                 if (op == ETO_MOD && b < 0)
                     continue;
                 int32_t r = exprarith_whole(op, k.t, a, b, &f);
@@ -459,15 +478,15 @@ TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
     unsigned f = 0;
     // add.w then ext.l: the Word sum wraps
     CHECK(exprarith_whole(ETO_ADD, ET_WORD, 20000, 20000, &f) == -25536);
-    // a Long division by 0: the trap before ldivide (D1/D7), ldivide's own
-    // value the largest number with the dividend's sign (#200); a Long Mod
-    // by 0 traps (domodlong)
+    // a Long division by 0: ldivide's value, the largest number with the
+    // dividend's sign (#200); a Long Mod by 0: the dividend (domodlong);
+    // a Word division by 0: the trap
     f = 0;
     CHECK(exprarith_whole(ETO_DIV, ET_LONG, -5, 0, &f) == -2147483647);
-    CHECK(f == (EXA_TRAP | EXA_DIV0));
+    CHECK(f == EXA_DIV0);
     f = 0;
-    exprarith_whole(ETO_MOD, ET_LONG, -7, 0, &f);
-    CHECK(f == EXA_TRAP);
+    CHECK(exprarith_whole(ETO_MOD, ET_LONG, -7, 0, &f) == -7);
+    CHECK(f == 0);
     f = 0;
     exprarith_whole(ETO_DIV, ET_WORD, 7, 0, &f);
     CHECK(f == EXA_TRAP);

@@ -193,23 +193,18 @@ int32_t exprarith_whole(unsigned op, unsigned t, int32_t a, int32_t b, unsigned 
     case ETO_DIV:
         if (t == ET_BYTE || t == ET_WORD)
             return (int16_t)(uint16_t)divs((uint32_t)(int32_t)(int16_t)x, (int16_t)y, flags);
-        if (!y)
-            *flags |= EXA_TRAP;         /* the compiled code's test before ldivide */
         return (int32_t)divide(x, y, 32, flags);
     case ETO_MOD:
         if (t == ET_BYTE || t == ET_WORD)
             return modword(a, (int16_t)y, flags);
         {
             /* domodlong: q = ldivide(a, b), a - q * b, + b if not 0 and
-               of the other sign (#1197); b 0: the compiled
-               code's test before domodlong traps */
+               of the other sign (#1197); b 0: the dividend */
             unsigned f = 0;
             uint32_t q, r;
 
-            if (!y) {
-                *flags |= EXA_TRAP;
+            if (!y)
                 return a;
-            }
             q = divide(x, y, 32, &f);
             r = x - (uint32_t)((uint64_t)q * y);
             if (r && (int32_t)(r ^ y) < 0)
@@ -234,10 +229,7 @@ int32_t exprarith_q16(unsigned op, int32_t a, int32_t b, unsigned *flags)
 
         return (int32_t)(neg ? 0u - m : m);
     }
-    case ETO_DIV:
-        if (!y)
-            *flags |= EXA_TRAP;         /* the compiled code's test before qdivide */
-        return (int32_t)divide(x, y, 48, flags);
+    case ETO_DIV: return (int32_t)divide(x, y, 48, flags);
     case ETO_MOD: {
         int32_t r;
 
@@ -279,8 +271,8 @@ int64_t exprarith_q48(unsigned op, int64_t a, int64_t b, unsigned *flags)
         struct u128 n;
 
         if (!b) {
-            *flags |= EXA_TRAP;     /* type-system-rework D1/D7 */
-            return a;
+            *flags |= EXA_DIV0;
+            return exprarith_q48_div0(a, ET_LONG);
         }
         n.hi = mag(a) >> 48;
         n.lo = mag(a) << 16;
@@ -290,7 +282,7 @@ int64_t exprarith_q48(unsigned op, int64_t a, int64_t b, unsigned *flags)
         int64_t r;
 
         if (!b) {
-            *flags |= EXA_TRAP;     /* type-system-rework D1/D7 */
+            *flags |= EXA_TRAP;     /* q48mod's DIVU.W by 0, as a Quick Mod */
             return a;
         }
         r = b == -1 ? 0 : a % b;
@@ -300,6 +292,19 @@ int64_t exprarith_q48(unsigned op, int64_t a, int64_t b, unsigned *flags)
     }
     default: return a;
     }
+}
+
+int64_t exprarith_q48_div0(int64_t a, unsigned want)
+{
+    int64_t big;
+
+    switch (want) {
+    case ET_QUICK: big = 0x7fffffff; break;
+    case ET_WORD: big = (int64_t)32767 * 65536; break;
+    case ET_BYTE: big = (int64_t)127 * 65536; break;
+    default: big = (int64_t)0x7fffffff * 65536; break;
+    }
+    return a < 0 ? -big : big;
 }
 
 int64_t exprarith_q48_down(unsigned op, int64_t a, int64_t b, unsigned *flags)

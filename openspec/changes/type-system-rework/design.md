@@ -2568,3 +2568,62 @@ sections 4 and 5). One commit per option.
   decision). Changed results: `prev-intended/perf-f-qutofl.txt` (275
   entries: floatquicklib.obj and its 5 variants, `blitz2/acidlibs`, the
   executables that convert a Quick to a Float).
+
+## Findings of the division by a run-time 0 after review 1 (2026-11-30)
+
+The user's decision of 2026-11-30 (rounds/tree "division and Mod by a
+run-time 0 after review 1", replacing D1/D7 of 2026-11-28 for the types
+whose originals give a value; the analysis
+`reports/review1/div-trap-lines.md`: five CD demos stopped in the port's
+trap on every run).
+
+- **What goes.** The divisor test before the routines (`divtrap`:
+  tst.l / bne.s / divu.w in dodivl, dodivq, domodl, domodf, mixedop),
+  its exceptions (`divnz`, `p5nonzero`, operate's `divconst` of
+  5af706d85) and the SPDiv call of p5fmod for a divisor 0. ldivlib's
+  longdiv and quickdiv, compilerlib's lqdiv and modlib's domodlong and
+  domodfloat give their values again: a Long `/` the largest number with
+  the dividend's sign (#200), a Long or Float `Mod` the dividend.
+- **48.16 quotients.** Every `/` of Quick class is 48.16. Its routine is
+  chosen by the wanted type again (as before task 4.7, Q4): q48div (a
+  Long, a Float or none; also the operands of a comparison), q48divq (a
+  Quick), q48divw (a Word), q48divb (a Byte); all four cut down now (the
+  pass used only q48divw and q48divb since task 4.2), and a divisor 0
+  gives the wanted type's largest value with the dividend's sign
+  (`exprarith_q48_div0`; + for a dividend 0). p5wholediv's call for a
+  fraction or 0 takes the same routine.
+- **What still traps.** A Byte or Word `/` computed as such (DIVS.W:
+  under a Byte or Word destination or without one; under a Long
+  destination exprtyping's `wb_type` makes it a Long `/`, as the
+  original's type so far), a Float `/` (SPDiv), a Byte, Word or Quick
+  `Mod` (modlib, q16mod, the inline DIVU) and the 48.16 `Mod` (q48mod:
+  DIVU.W by 0, read as a Quick `Mod`; before task 4.7 it gave the
+  dividend - a reading of "Word/Quick Mod keep the CPU trap", named in
+  the report).
+- **The sign.** The decision names "$7FFFFFFF, the Quick maximum" for a
+  Long or Quick `/`; the port keeps #200's sign (ldivlib's fix of kind F)
+  and the 48.16 quotients take the dividend's sign as the decision says
+  for them ("+-maximum"). So `Step -1/speed.w` with `speed=0`
+  (AGA_FADE.BB2:47) is -32767.99998 and `For a.q=1 To 0` runs its body
+  once at a=1 (the original: no time); the demo's first call happens
+  before the display is created, so nothing is seen of it. LINE_TORUS's
+  `100/i` is $7FFFFFFF, T-MAPPING's lines and GORNY3DLIB's give the
+  original's values (measured in `expr-tsr-div0-value`).
+- **Runtime error checking.** Unchanged: ldivlib's divchk, lqdivchk and
+  q48divchk report "Division by Zero" (`expr-tsr-div0-checked` passes as
+  before).
+- **The model and the host tests.** `exprarith_q48` gives EXA_DIV0 and
+  the Long value for a divisor 0, `exprarith_q48_div0` the wanted type's;
+  a Long `/` and `Mod` by 0 no longer set EXA_TRAP. The TSR model
+  (`tools/lib/exprmatrix/model.c`) gives the same values (a comparison's
+  operands want no type); no cell of the matrix divides by a run-time 0,
+  so the matrix does not change. libtest_q48 checks the four division
+  routines' values for 0.
+- **Tests.** `expr-tsr-div0-trap` keeps the trapping cases (the original
+  traps in each: no deviation left), the new `expr-tsr-div0-value` the
+  values (with the CD's shapes), `expr-tsr-div-const-notest` counts no
+  divisor test anywhere and runs `c/0`; `expr-q48-paths` gets its
+  `l/qz` checks back; `ldivlib-div0` and `ldivlib-div0-check-long` their
+  port cells (as before b75b29694); the AB3 test `expr-tsr-ab3-div0`
+  checks values (AmiBlitz3: $7FFFFFFF for a negative dividend,
+  `docs/ab3/variant.md` row `tsr_div0`).

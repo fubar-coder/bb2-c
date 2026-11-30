@@ -2500,8 +2500,10 @@ static int flow(struct ev *e, const struct em_tnode *n, int *T, struct reg *r, s
  *   item 29    "type-system-rework conflict item 29 (destination influence)"
  *   D2 D3 D4   "2026-11-28 type-system-rework D2, D3, D4 (readings of the
  *              model)"
- *   D1/D7 D5   "2026-11-28 type-system-rework D1/D7 (division and Mod by a
- *              run-time 0), D5"
+ *   D5         "2026-11-28 type-system-rework D1/D7 (division and Mod by a
+ *              run-time 0), D5" (D1/D7 replaced by "2026-11-30
+ *              type-system-rework: division and Mod by a run-time 0 after
+ *              review 1")
  *   D6         "2026-11-28 type-system-rework D6 (width of NOT)"
  *   P1         the planner's P1 in rounds/tree/coordinator-decisions.md,
  *              "2026-11-28 type-system-rework task 1.3: the planner's
@@ -2515,8 +2517,9 @@ static int flow(struct ev *e, const struct em_tnode *n, int *T, struct reg *r, s
  * "Richtung + Ausnahmeliste": a closed list).  A value (struct tv) is
  * exact in its class: a whole number in its width, a 48.16 number as
  * value * 65536 in 64 bits (it wraps beyond 48 integer bits), a Float in
- * Motorola FFP.  A / or Mod by a run-time 0 raises the division trap for
- * every class (D1/D7); a constant divisor 0 is refused.
+ * Motorola FFP.  A / or Mod by a run-time 0 gives the originals' values
+ * ("2026-11-30 type-system-rework: division and Mod by a run-time 0 after
+ * review 1", replacing D1/D7; tsr_eval); a constant divisor 0 is refused.
  */
 
 enum { K_W = 1, K_Q = TQ, K_F = TF, K_P = 6 };      /* K_P: a constant with a point, its class not decided yet */
@@ -2568,6 +2571,7 @@ struct tsr {
     int powzero;                /* ^: a result below FFP's range 0 */
     int haspow, powtiny, powunknown;
     int powmeasured;            /* ^: the measured power (em_matrix.pows), else not known */
+    int incmp;                  /* inside an operand of a comparison (no wanted type) */
 };
 
 static int64_t wrapw(int64_t v, int n)
@@ -3118,13 +3122,64 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
     }
     if (is_shift(n->op))
         return tsr_shift(t, n, &ty, o);
-    if (tsr_eval(t, n->l, ty.lreach, ty.lsib, &a) || tsr_eval(t, n->r, ty.rreach, ty.rsib, &b))
-        return 1;
+    {
+        /* the operands of a comparison have no wanted type */
+        int incmp = t->incmp;
+
+        if (em_op_is_compare(n->op))
+            t->incmp = 1;
+        if (tsr_eval(t, n->l, ty.lreach, ty.lsib, &a) || tsr_eval(t, n->r, ty.rreach, ty.rsib, &b)) {
+            t->incmp = incmp;
+            return 1;
+        }
+        t->incmp = incmp;
+    }
     if ((n->op == EM_DIV || n->op == EM_MOD) && (b.k == K_F ? ffp_zero(b.f) : b.v == 0)) {
         if (is_consttree(n->r))
             return 1;           /* a constant divisor 0: "Division by Zero" */
-        /* a run-time divisor 0: the division trap for every class (D1/D7) */
-        t->e->divtrap = 1;
+        /* a run-time divisor 0, the originals' values ("2026-11-30
+           type-system-rework: division and Mod by a run-time 0 after
+           review 1"): the division trap of a Float /, of a Byte or Word /
+           or Mod (DIVS.W, not under a Long destination) and of a Quick or
+           48.16 Mod; a Long / ldivlib's
+           largest number with the dividend's sign (#200; the CD's
+           $7FFFFFFF for every sign), a Long or Float Mod the dividend; a
+           48.16 quotient the largest value of the wanted type with the
+           dividend's sign (compilerlib's q48div, q48divq, q48divw,
+           q48divb; a comparison's operands want none) */
+        if (ty.k == K_F) {
+            if (n->op == EM_DIV)
+                t->e->divtrap = 1;
+            else
+                o->f = tv_f(&a);
+            return 0;
+        }
+        if (ty.k == K_Q) {
+            __int128 big;
+            int want = t->incmp ? 0 : t->dest;
+
+            if (n->op == EM_MOD) {
+                t->e->divtrap = 1;
+                return 0;
+            }
+            big = want == TQ ? 0x7fffffff
+                  : want == TW ? (__int128)32767 * 65536
+                  : want == TB ? (__int128)127 * 65536 : (__int128)0x7fffffff * 65536;
+            o->v = (int64_t)(tv_q(&a) < 0 ? -big : big);
+            return 0;
+        }
+        /* two values in the Word range: DIVS.W (a Byte or Word operation,
+           or a Long / by #1179's inline DIVS.W), except under a Long
+           destination, which makes the operation a Long one (exprtyping's
+           wb_type) */
+        if (tmax(a.n, b.n) <= 16 && (t->dest != TL || t->incmp)) {
+            t->e->divtrap = 1;
+            return 0;
+        }
+        if (n->op == EM_MOD)
+            o->v = wrapw(a.v, ty.n);
+        else
+            o->v = t->e->cd || a.v >= 0 ? INT32_MAX : -INT32_MAX;
         return 0;
     }
     if (n->op == EM_POW) {

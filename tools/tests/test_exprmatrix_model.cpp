@@ -568,8 +568,8 @@ TEST_CASE("exprmatrix model: TSR, whole division and its exceptions", "[exprmatr
     // below another operator or another destination
     CHECK(tsr("(7/2) AND 3", "", EM_DQ) == "00030000");
     CHECK(tsr("(7/2)*2", "", EM_DL) == "6");
-    // a divisor 0 of a quotient that keeps its fraction: the division trap (D1/D7)
-    CHECK(tsr("a/z", "a.w=7 z.w=0", EM_DQ) == "!trap");
+    // a divisor 0 of a quotient that keeps its fraction: the largest Quick
+    CHECK(tsr("a/z", "a.w=7 z.w=0", EM_DQ) == "7FFFFFFF");
     // beside a Quick (C3, I1)
     CHECK(tsr("q+w/2", "q=0.5 w.w=3", EM_PRINT) == "2");
     CHECK(tsr("w/2+q", "q=0.5 w.w=3", EM_PRINT) == "2");
@@ -695,8 +695,8 @@ TEST_CASE("exprmatrix model: TSR, comparisons, folding and Mod", "[exprmatrix][t
     CHECK(tsr("5.25 MOD 2", "", EM_DW) == "1");
     CHECK(tsr("-5.25 MOD 2", "", EM_DQ) == "0000C000");
     CHECK(tsr("-5.25 MOD -2", "", EM_DL) == "-2");
-    // a divisor 0: the division trap (D1/D7; before: r is -7)
-    CHECK(tsr("l MOD z", "l.l=-7 z.l=0", EM_DL) == "!trap");
+    // a divisor 0: a Long Mod the dividend, a Word Mod the division trap
+    CHECK(tsr("l MOD z", "l.l=-7 z.l=0", EM_DL) == "-7");
     CHECK(tsr("w MOD z", "w.w=7 z.w=0", EM_DW) == "!trap");
 }
 
@@ -740,21 +740,50 @@ TEST_CASE("exprmatrix model: TSR, the order of the operands and Quicks as whole 
 
 TEST_CASE("exprmatrix model: TSR, a division or Mod by a run-time 0 and the indexes", "[exprmatrix][tsr]")
 {
-    // the division trap for every type, under every destination (D1/D7)
-    CHECK(tsr("w/z", "w.w=7 z.w=0", EM_DL) == "!trap");
-    CHECK(tsr("l/q", "l.l=100 q=0", EM_DQ) == "!trap");
+    // the originals' values ("2026-11-30 type-system-rework: division and
+    // Mod by a run-time 0 after review 1"): the division trap of a Byte or
+    // Word / (DIVS.W, not under a Long destination: a Long /), a Float /, a
+    // Byte, Word, Quick or 48.16 Mod
+    CHECK(tsr("w/z", "w.w=7 z.w=0", EM_DW) == "!trap");
+    CHECK(tsr("w/z", "w.w=7 z.w=0", EM_PRINT) == "!trap");
+    CHECK(tsr("w/z", "w.w=-7 z.w=0", EM_DL) == "-2147483647");
+    CHECK(tsr("w MOD z", "w.w=7 z.w=0", EM_DW) == "!trap");
+    CHECK(tsr("w MOD z", "w.w=7 z.w=0", EM_DL) == "7");
     CHECK(tsr("f/fz", "f.f=1 fz.f=0", EM_DF) == "!trap");
-    CHECK(tsr("a/z", "a.w=7 z.w=0", EM_DQ) == "!trap");
-    for (enum em_ctx c : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF, EM_PRINT, EM_IF }) {
-        CHECK(tsr("l/q", "l.l=-100 q=0", c) == "!trap");
-        CHECK(tsr("lm/lz", "lm.l=-7 lz.l=0", c) == "!trap");
+    for (enum em_ctx c : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF, EM_PRINT, EM_IF })
         CHECK(tsr("fa/fz", "fa.f=1 fz.f=0", c) == "!trap");
+    for (enum em_ctx c : { EM_DB, EM_DW, EM_DL, EM_DQ, EM_PRINT, EM_IF }) {
         CHECK(tsr("q MOD p", "q=7 p=0", c) == "!trap");
-        CHECK(tsr("l MOD l2", "l.l=7 l2.l=0", c) == "!trap");
-        CHECK(tsr("f MOD g", "f.f=7.5 g.f=0", c) == "!trap");
+        CHECK(tsr("l MOD q", "l.l=7 q=0", c) == "!trap");
     }
+    // under a Float destination a Float Mod: the dividend
+    CHECK(tsr("q MOD p", "q=7 p=0", EM_DF) == "E0000043");
+    CHECK(tsr("l MOD q", "l.l=7 q=0", EM_DF) == "E0000043");
     CHECK(tsr("(f*l)/lz+lb", "f.f=1 l.l=2 lz.l=0 lb.l=3", EM_DF) == "!trap");
     CHECK(tsr("q/lz", "q=3 lz.l=0", EM_DF) == "!trap");
+    // a Long / ldivlib's largest number with the dividend's sign (#200), a
+    // Long or Float Mod the dividend
+    CHECK(tsr("lm/lz", "lm.l=-7 lz.l=0", EM_DL) == "-2147483647");
+    CHECK(tsr("lm/lz", "lm.l=7 lz.l=0", EM_PRINT) == "2147483647");
+    CHECK(tsr("lm/lz", "lm.l=0 lz.l=0", EM_DL) == "2147483647");
+    CHECK(tsr("l MOD z", "l.l=-7 z.l=0", EM_DL) == "-7");
+    CHECK(tsr("l MOD l2", "l.l=7 l2.l=0", EM_DQ) == "00070000");
+    CHECK(tsr("f MOD g", "f.f=7.5 g.f=0", EM_DQ) == "00078000");
+    CHECK(tsr("f MOD g", "f.f=-7.5 g.f=0", EM_PRINT) == "-7.5");
+    // a 48.16 quotient: the largest value of the wanted type with the
+    // dividend's sign (a whole quotient under a Quick, C1, too)
+    CHECK(tsr("l/q", "l.l=100 q=0", EM_DQ) == "7FFFFFFF");
+    CHECK(tsr("a/z", "a.w=7 z.w=0", EM_DQ) == "7FFFFFFF");
+    CHECK(tsr("lm/lz", "lm.l=-7 lz.l=0", EM_DQ) == "80000001");
+    CHECK(tsr("l/q", "l.l=-100 q=0", EM_DQ) == "80000001");
+    CHECK(tsr("l/q", "l.l=-100 q=0", EM_DW) == "-32767");
+    CHECK(tsr("l/q", "l.l=-100 q=0", EM_DB) == "-127");
+    CHECK(tsr("l/q", "l.l=-100 q=0", EM_DL) == "-2147483647");
+    CHECK(tsr("l/q", "l.l=100 q=0", EM_PRINT) == "2147483647");
+    CHECK(tsr("l/q>5", "l.l=100 q=0", EM_IF) == "T");
+    // LINE_TORUS1.BB2:46 distance(i)=100/i, AGA_FADE.BB2:47 the step -1/speed
+    CHECK(tsr("100/i", "i=0", EM_DQ) == "7FFFFFFF");
+    CHECK(tsr("-1/sp", "sp.w=0", EM_DQ) == "80000001");
     // a constant divisor 0 stays the compile error
     CHECK(tsr("7/0", "", EM_DL) == "!noncompile");
     CHECK(tsr("q MOD 0", "q=7", EM_DQ) == "!noncompile");

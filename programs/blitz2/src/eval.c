@@ -383,7 +383,6 @@ static UWORD intrinsic_q48(void);
 static UWORD eval2(UWORD *type, UWORD *c, unsigned *op);
 static UWORD doop(struct opentry *op, UWORD type, BOOL words);
 static void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly);
-static void divtrap(UWORD d);
 static void doplus2(UWORD opcode);
 /* the operator operate emits has two constants (BNF_FOLD) */
 static BOOL foldnow = FALSE;
@@ -394,7 +393,6 @@ static BOOL foldmodtrap = FALSE;
 static ULONG foldfrom = 0;
 static void compareop(struct opentry *op, UWORD left, const struct exprtype_bin *d);
 static void divzerochk(const struct opentry *op, UWORD type);
-static BOOL divnz;
 static UWORD getelement(UWORD *type);
 static UWORD getelement2(UWORD *type);
 static void domylib(UWORD tok);
@@ -1570,26 +1568,6 @@ static unsigned opindex(const struct opentry *op)
     return op ? (unsigned)(op - operators) : ETO_END;
 }
 
-/* no asm counterpart: the divisor of a / or Mod that operate emits (after
-   the conversions exprfold_prepare notes) is a constant in D(regat+1)
-   whose register is not 0 by the notes of the operands' code: the test of
-   the division trap is left out (divtrap, divnz) */
-static BOOL divconst(unsigned op, const struct exprtype_bin *d, ULONG rstart)
-{
-    struct exprfold_reg reg[8], left, right;
-    uint32_t value;
-
-    if ((op != ETO_DIV && op != ETO_MOD) || d->path == ETP_COMPARE || d->path == ETP_CMPLQ)
-        return FALSE;
-    /* the divisor's own code (its start to the operation's), whatever the
-       dividend's code is */
-    if (regat >= 7 || overchks != foldchecks || !foldregs(rstart, foldopat, reg))
-        return FALSE;
-    left = reg[regat];
-    right = reg[regat + 1];
-    return exprfold_prepare(op, d, &left, &right) && exprfold_value(&right, ET_LONG, &value) && value != 0;
-}
-
 /* no asm counterpart; replaces blitz2.s:8995-9000 (eval5 after .higher's
    right operand: convtypef, .skip's popprec, doop): the code of the
    operator n on its left operand (n->left, of type n->tbefore) in
@@ -1638,7 +1616,6 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
     }
     foldnow = (n->lflags & BNF_FOLD) != 0;
     foldfrom = ((const struct exprnode *)((const struct expract *)l->value)->p)->start;
-    divnz = n->right && divconst(n->op, &d, n->right->start);
     if (d.path == ETP_COMPARE || d.path == ETP_CMPLQ) {
         if (d.rcut)                 /* not reached: the right starts at 0 */
             rawcut(regat + 1);
@@ -1649,13 +1626,10 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
         if (d.lconv_from)
             convtypef(d.lconv_from, d.lconv_to); /* could possibly fuck regat+1 ! */
         divzerochk(op, d.handler);
-        if (zeroonly) {
-            divnz = FALSE;
+        if (zeroonly)
             return d.result;
-        }
         doop(op, d.handler, d.wordop);
     }
-    divnz = FALSE;
     return d.result;
 }
 
@@ -2489,12 +2463,10 @@ void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly)
         return;
     case '/':
         if (rq && !lq) {
-            divtrap(r + 1);                     /* the division trap (D1/D7) */
             domylib(lqdiv);                     /* trunc((l<<16)/q) */
             return;
         }
-        divtrap(r + 1);         /* the division trap (D1/D7) */
-        domylib(longdiv);       /* q/h: trunc(qraw/hraw); q/l: qraw/l */
+        domylib(longdiv);      /* q/h: trunc(qraw/hraw); q/l: qraw/l */
         if (!rq) {
             /* q/l: the raw quotient (towards zero) to a whole number
                towards zero */
@@ -2926,12 +2898,10 @@ UWORD domodb(UWORD t) { domylib(modbyte); return t; }
 /* blitz2.s:9452 domodw */
 UWORD domodw(UWORD t) { domylib(modword); return t; }
 
-/* blitz2.s:9455 domodl - modlib uses an alibjsr here!  The division trap
-   before the call (type-system-rework D1/D7): domodlong gives the
-   dividend for a divisor 0 */
+/* blitz2.s:9455 domodl - modlib uses an alibjsr here!  A divisor 0 gives
+   the dividend (domodlong, as the original) */
 UWORD domodl(UWORD t)
 {
-    divtrap(regat + 1);
     domylib(modlong);
     return t;
 }
@@ -2949,33 +2919,12 @@ UWORD domodf(UWORD t)
 {
     (void)t;
     /* result type long ("now a long"): modlib returns a long - no bug.
-       The division trap for a divisor 0 before the call (D1/D7; an FFP 0
-       is the long 0) */
-    divtrap(regat + 1);
+       A divisor 0 gives the dividend (domodfloat, as the original) */
     domylib(modfloat);
     return T_LONG;
 }
 
 /* --------------------------------------------------------------- DIVIDE */
-
-/* type-system-rework D1/D7 ("Trap für alle Typen"), no asm counterpart: a
-   divisor 0 in Dd raises the CPU's division trap before a call of a
-   routine whose value for it is defined: ldivlib's longdiv and quickdiv
-   (the largest number with the dividend's sign, #200; other libraries
-   rely on it), compilerlib's lqdiv (the same) and modlib's domodlong and
-   domodfloat (the dividend): tst.l Dd / bne.s +2 / divu.w Dd,Dd (an FFP 0
-   is the long 0).  With runtime error checking the routine's check runs
-   behind it (ldivlib's divchk, lqdivchk) and traps the same way.  divnz:
-   the divisor is a constant whose register is not 0 (the pass: p5bin,
-   p5nonzero; operate: divconst): no test */
-static void divtrap(UWORD d)
-{
-    if (divnz)
-        return;
-    pokewd(0x4a80 | d);             /* tst.l Dd */
-    pokewd(0x6602);                 /* bne.s +2 */
-    pokewd(0x80c0 | (d << 9) | d);  /* divu.w Dd,Dd */
-}
 
 /* blitz2.s:9472 dodivb - ext.l both; falls through into dodivw */
 UWORD dodivb(UWORD t)
@@ -3012,17 +2961,11 @@ UWORD dodivl(UWORD t)
         pokewd(0x48c0 | regat);
         return t;
     }
-    divtrap(regat + 1);             /* the division trap (D1/D7) */
     domylib(longdiv);
     return t;
 }
-/* blitz2.s:9485 dodivq; the division trap before quickdiv (D1/D7) */
-UWORD dodivq(UWORD t)
-{
-    divtrap(regat + 1);
-    domylib(quickdiv);
-    return t;
-}
+/* blitz2.s:9485 dodivq */
+UWORD dodivq(UWORD t) { domylib(quickdiv); return t; }
 /* blitz2.s:9487 dodivf */
 UWORD dodivf(UWORD t) { doflib(-84); return t; }
 
@@ -6847,8 +6790,9 @@ static void p5doop(unsigned op, UWORD t, BOOL words)
 }
 
 /* a Mod in Float, exact: the floor Mod (#1197) a - b * floor(a / b) of the
-   two FFP values (D(r) a, D(r+1) b, the result in D(r)); b 0: SPDiv's
-   division trap (D1/D7).  The remainder is found on the mantissas, not by a
+   two FFP values (D(r) a, D(r+1) b, the result in D(r)); b 0: a, the
+   dividend, as domodfloat (the decision of 2026-11-30, "division and Mod
+   by a run-time 0 after review 1").  The remainder is found on the mantissas, not by a
    quotient in Float (which beyond the Long range SPFix saturated, and
    beyond 2^24 has no whole part of its own: 1e10 Mod 3 was about 3.56e9):
    with a = ma * 2^ea and b = mb * 2^eb (24-bit mantissas, the exponents of
@@ -6902,8 +6846,7 @@ static void p5fmod(UWORD r)
     p5w(0x222f);                            /* move.l 16(a7),d1: b */
     p5w(16);
     bnz = p5bra(0x6600);                    /* bne.s .bnz */
-    p5ffp(P5_SPDIV);                        /* b 0: the division trap */
-    p5w(0x202f);                            /* move.l 12(a7),d0: a, as before */
+    p5w(0x202f);                            /* b 0: move.l 12(a7),d0: a, the dividend (domodfloat's value) */
     p5w(12);
     done1 = p5braw(0x6000);                 /* bra.w .done */
     p5patch(bnz);
@@ -7225,14 +7168,14 @@ static void p5patch(ULONG at)
    (|m| <= 32768), one DIVU per 16-bit digit of |a| (each digit's
    quotient fits a word: the remainder above it is below |m|), a leading
    zero digit skipped (its quotient and remainder are 0), the sign of a
-   eor b applied; a fraction or 0 calls the routine tok (its division
-   trap for 0, its error check) on the operands widened to 48.16.  longa: a is a
+   eor b applied; a fraction or 0 calls the routine tok (its value for 0,
+   its error check) on the operands widened to 48.16.  longa: a is a
    whole number of type at in d0 and b in d2, neither widened (p5callin's
    p5nowide; a Byte or Word extended to a Long first): |a| << 16 has the
    digits hi(|a|), lo(|a|) and 0; else a is a 48.16 value in d0/d1 (four
    digits) and b is widened in d2/d3.  The cut rounds down (#1221,
-   p5divsign; tok is q48divw or q48divb, which cut down too; type-system-
-   rework task 4.2).  The host test test_exprarith.cpp ("a whole divisor at
+   p5divsign; tok is one of q48div, q48divq, q48divw, q48divb, which cut
+   down too; type-system-rework task 4.2).  The host test test_exprarith.cpp ("a whole divisor at
    run time") runs the same steps against exprarith_q48 and
    exprarith_q48_down. */
 /* the sign of a 48.16 quotient d1:d0 (its magnitude) applied when the
@@ -7346,7 +7289,7 @@ static void p5wholediv(UWORD tok, UWORD at, BOOL longa)
    divisor b (d2) in p5callin's frame, b tested at run time: one DIVU per
    16-bit digit of the whole part (each digit's quotient fits a word), a
    leading zero digit skipped; a fraction or 0 calls the routine tok (its
-   Mod by 0: the division trap, D1/D7) on the operands
+   Mod by 0: the division trap, as a Quick Mod) on the operands
    widened to 48.16.  longa: a is a whole number of type at in d0 and b in
    d2, neither widened (p5nowide; a Byte or Word extended to a Long
    first): the whole part's digits hi(|a|), lo(|a|), no fraction; a's
@@ -7580,23 +7523,6 @@ static BOOL p5modfrac(const struct p5node *R)
     return p5folded(&R->t) && !p5modconst(R, &m);
 }
 
-/* the operand R is a constant the pass writes whose register is not 0 in
-   the type t it is taken in: its own type (the value written, not 0) or
-   a Byte or Word widened (its low byte or word not 0); the test of a
-   divisor for 0 is left out (divtrap) */
-static BOOL p5nonzero(const struct p5node *R, UWORD t)
-{
-    if (!p5folded(&R->t) || R->df == ETF_Q48)
-        return FALSE;
-    if (p5norm(R->dt) == p5norm(t))
-        return R->enc != 0;
-    if (p5norm(R->dt) == T_WORD)
-        return (UWORD)R->enc != 0;
-    if (p5norm(R->dt) == T_BYTE)
-        return (UBYTE)R->enc != 0;
-    return FALSE;
-}
-
 /* a whole number in one register (p5bin's type of an operand) */
 static BOOL p5whole1(UWORD t)
 {
@@ -7703,12 +7629,12 @@ static void p5bin(struct p5node *p, UWORD r)
         case ETO_MUL: tok = q48mulf; break;
         case ETO_MOD: tok = q48mod; break;
         default:
-            /* the quotient cut down (task 4.2: q48divw's cut, q48divb's
-               under a wanted Byte).  Task 4.7 (D1/D7, "Trap für alle
-               Typen"): a divisor 0 raises the division trap in each of the
-               division routines, so one routine divides by every divisor,
-               without a test of it in the code */
-            tok = p->want == T_BYTE ? q48divb : q48divw;
+            /* the quotient cut down (task 4.2); a divisor 0 gives the
+               largest value of the wanted type with the dividend's sign
+               (the decision of 2026-11-30, "division and Mod by a run-time
+               0 after review 1", as Q4 of 2026-11-27): one routine per
+               wanted type, no test of the divisor in the code */
+            tok = p->want == T_BYTE ? q48divb : p->want == T_WORD ? q48divw : p->want == T_QUICK ? q48divq : q48div;
             break;
         }
         if ((op == ETO_DIV || (op == ETO_MOD && !p5modfrac(R))) && !rw && rt == T_QUICK) {
@@ -7839,11 +7765,8 @@ static void p5bin(struct p5node *p, UWORD r)
                 tokuse(d.lq && d.rq ? qqmult : mixmult);
             else if (op == ETO_DIV)
                 tokuse(d.rq && !d.lq ? lqdiv : longdiv);
-        } else {
-            divnz = op == ETO_DIV && p5nonzero(R, o->rwide ? T_QUICK : T_LONG);
+        } else
             mixedop(&operators[op], &d, FALSE);
-            divnz = FALSE;
-        }
         break;
     }
     default:
@@ -7883,9 +7806,7 @@ static void p5bin(struct p5node *p, UWORD r)
             break;
         }
         p5operands(L, R, r, q, T, o->path == ETY_Q16 ? T_QUICK : o->ras);
-        divnz = (op == ETO_DIV || op == ETO_MOD) && p5nonzero(R, o->path == ETY_Q16 ? T_QUICK : o->ras);
         p5doop(op, T, o->path == ETY_PLAIN && o->fast);
-        divnz = FALSE;
         break;
     }
     regat = s;

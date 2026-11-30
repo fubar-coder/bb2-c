@@ -37,11 +37,11 @@ extern "C" {
 
 /** @brief What happened besides the value (the flags argument, ORed in). */
 enum {
-    EXA_TRAP = 1,               /* the CPU's division trap: a / or Mod by 0 (type-system-rework
-                                   D1/D7); the value is then the dividend */
-    EXA_DIV0 = 2,               /* ldivlib's division by 0, whose value is the largest number
-                                   with the dividend's sign (#200); the compiled code tests the
-                                   divisor before the call (EXA_TRAP with it) */
+    EXA_TRAP = 1,               /* the CPU's division trap: a Byte or Word / by 0, a Byte, Word,
+                                   Quick or 48.16 Mod by 0; the value is then the dividend */
+    EXA_DIV0 = 2,               /* a division by 0 with a defined value: the largest number with
+                                   the dividend's sign (ldivlib, #200; a 48.16 quotient: the
+                                   wanted type's, exprarith_q48_div0) */
     EXA_OVF = 4                 /* the result does not fit its format: it wrapped */
 };
 
@@ -54,16 +54,18 @@ enum {
  * -25536) and muls.w, / as DIVS.W (an overflow leaves the dividend) and
  * Long's ldivide, Mod as domodword and domodlong (the floor Mod: the
  * divisor added to a remainder that is not 0 and of the other sign,
- * #1197), * of Longs modulo 2^32.  A division or Mod by 0 traps
- * (EXA_TRAP; a Long division by 0 also EXA_DIV0 with ldivide's value, the
- * largest number with the dividend's sign, #200). */
+ * #1197), * of Longs modulo 2^32.  A Byte or Word division or Mod by 0
+ * traps (EXA_TRAP); a Long division by 0 is ldivide's value, the largest
+ * number with the dividend's sign (#200, EXA_DIV0), a Long Mod by 0 the
+ * dividend (the decision of 2026-11-30, "division and Mod by a run-time 0
+ * after review 1": the originals' values). */
 int32_t exprarith_whole(unsigned op, unsigned t, int32_t a, int32_t b, unsigned *flags);
 
 /** @brief A 16.16 operation, the routines of the 16.16 code:
  *         + and - modulo 2^32, * as qmul (the product of the magnitudes,
  *         its low 16 bits cut, the sign applied), / as qdivide (48 steps:
- *         its last bit; a divisor 0 traps, EXA_TRAP and EXA_DIV0 with
- *         qdivide's value), Mod the exact floor Mod (the divisor added to
+ *         its last bit; a divisor 0 the largest number with the
+ *         dividend's sign, EXA_DIV0, #200), Mod the exact floor Mod (the divisor added to
  *         a remainder that is not 0 and of the other sign, #1197; a
  *         divisor 0 traps). */
 int32_t exprarith_q16(unsigned op, int32_t a, int32_t b, unsigned *flags);
@@ -74,10 +76,21 @@ int32_t exprarith_qmod_today(int32_t a, int32_t b, unsigned *flags);
 
 /** @brief A 48.16 operation: + and - modulo 2^64; * the exact product cut
  *         towards zero to 1/65536; / the exact quotient cut towards zero
- *         to 1/65536; Mod the exact floor Mod (#1197); a / or Mod by 0
- *         traps (EXA_TRAP, the dividend returned; type-system-rework
- *         D1/D7). */
+ *         to 1/65536 (a divisor 0: EXA_DIV0 and exprarith_q48_div0's
+ *         value under a wanted Long); Mod the exact floor Mod (#1197; a
+ *         divisor 0 traps as a Quick Mod: EXA_TRAP, the dividend
+ *         returned). */
 int64_t exprarith_q48(unsigned op, int64_t a, int64_t b, unsigned *flags);
+
+/** @brief The value of a 48.16 division of a by 0 under the wanted type
+ *         want (ET_BYTE, ET_WORD, ET_QUICK; anything else a Long or none):
+ *         the largest value of the wanted type with a's sign (+ for 0) as
+ *         a 48.16 value: a Quick +-$7FFFFFFF as 16.16 bits (as qdivide),
+ *         a Word +-32767, a Byte +-127, a Long or none +-$7FFFFFFF
+ *         (compilerlib's q48divq, q48divw, q48divb, q48div; the decision
+ *         of 2026-11-30, "division and Mod by a run-time 0 after review
+ *         1", as Q4 of 2026-11-27). */
+int64_t exprarith_q48_div0(int64_t a, unsigned want);
 
 /** @brief exprarith_q48 with * and / cut down to 1/65536 instead of
  *         towards zero: a 48.16 product or quotient under a wanted Byte,
