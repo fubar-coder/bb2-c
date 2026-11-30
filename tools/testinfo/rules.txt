@@ -132,8 +132,12 @@ tests/ted-ab/**                 name:ted_ab* name:bug_orig_ted_*
 # the expected data of the library tests (openspec change
 # libs-tests-capture): read by libs_emulator (the port),
 # libs_emulator_originals (the original, label originals, which
-# label:emulator alone does not select) and libs_emulator_wrong
-libs/tests/expected/**          name:libs_emulator*
+# label:emulator alone does not select) and libs_emulator_wrong; the
+# host test libs_qutofl reads the quicktofloat cases of systest_mathstr
+libs/tests/expected/**          name:libs_emulator* name:host/libs_qutofl
+# floatquicklib's qutofl and its host test (the model of the routine)
+libs/acidlibs/floatquicklib.c   label:emulator name:declarations_* name:tokens_* name:biglib_* name:blitzlibcompare_* name:asmcmp_* name:rwe_* name:variant_* name:ab3_tokens* name:host/libs_qutofl
+libs/tests/host/test_qutofl.cpp name:host/libs_qutofl
 
 # the Blitz libraries, not measured yet: every emulator test and the
 # tests of the libraries' declarations, token lists and comparisons
