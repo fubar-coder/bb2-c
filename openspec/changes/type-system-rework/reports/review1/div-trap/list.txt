@@ -1,0 +1,128 @@
+BLITZ2_PDDISK_1/DEFENDER/DEFENDER.BB2:1596 [assign] yd=yd/QAbs(xd) || yd.q xd.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/DEFENDER/DEFENDER.BB2:1598 [assign] xd=xd/QAbs(yd) || xd.q yd.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/DEFENDER/DEFENDER.BB2:1630 [assign] yd=yd/QAbs(xd) || yd.q xd.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/DEFENDER/DEFENDER.BB2:1632 [assign] xd=xd/QAbs(yd) || xd.q yd.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2:232 [assign] rrv(l)=(15-rr(l))/speed || zza2_rrv.q zza2_rr.q speed.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2:233 [assign] ggv(l)=(0-gg(l))/speed || zza2_ggv.q zza2_gg.q speed.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2:234 [assign] bbv(l)=(0-bb(l))/speed || zza2_bbv.q zza2_bb.q speed.q || q || RANGE,ROUND
+BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2:703 [assign] objects(l)\typ=(Int(Rnd(level+1)) MOD ammunition) || zza2_objects\typ.w zzg2_Rnd.q ammunition.w || w || MOD,RANGE
+BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2:953 [assign] accuracy.q=Int((hit/fired)*100) || accuracy.q hit.q fired.q || q || NEG-CONV
+BLITZ2_PDDISK_3/STARTREK/STARTREK.BB2:138 [expr:function return] n/(z LSR 2+1) || ->q n.q z.q || q || RANGE,ROUND
+BLITZ2_PDDISK_3/STARTREK/STARTREK.BB2:831 [assign] k2=zconv{k,z}/k || k2.q zzf4_zconv.q k.q || q || RANGE,ROUND
+BLITZ2_PDDISK_3/TURBOHOCKEY/TURBOHOCKEY.BB2:131 [opassign] speedx.q(a) - (speedx.q(a)/QAbs(speedx.q(a))) || zza5_speedx.q || q || RANGE
+BLITZ2_PDDISK_3/TURBOHOCKEY/TURBOHOCKEY.BB2:132 [opassign] speedy.q(a) - (speedy.q(a)/QAbs(speedy.q(a))) || zza5_speedy.q || q || RANGE
+BLITZ2_PDDISK_3/TURBOHOCKEY/TURBOHOCKEY.BB2:202 [opassign] posx.q(2) + posx.q(2)/QAbs(posx.q(2)) * 30 || zza5_posx.q || q || RANGE
+BLITZ2_PDDISK_3/TURBOHOCKEY/TURBOHOCKEY.BB2:218 [opassign] posx.q(2) - posx.q(2)/QAbs(posx.q(2)) * 30 || zza5_posx.q || q || RANGE
+BSS3/REDMAPEDITOR/EXAMPLES/EXAMPLE_MAP/EXAMPLE.BB:27 [assign] bitm_bwidth=(Peek.w(bitmaddr)ASL 3)/#blockwidth || bitm_bwidth.q zzg6_Peekw.w || q || RANGE
+BUI5/FADING/AGA_FADE.BB2:35 [for:step] 1/speed.w || a.q speed.w || q || RANGE,ROUND
+BUI5/FADING/AGA_FADE.BB2:47 [for:step] -1/speed.w || a.q speed.w || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/ABALL2.BB2:74 [assign] income=ATan(yforce/xforce) || income.q yforce.q xforce.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/ABALL2.BB2:78 [assign] outcome=ATan(yforce/xforce) || outcome.q yforce.q xforce.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/ABALL2.BB2:137 [assign] vec=Abs(yforce/xforce) || vec.q yforce.q xforce.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/CATHWHEEL.BB2:19 [assign] acoz(n)=(ACos (n/100)/(2*Pi))*360 || zza23_acoz.q n.q || q || RANGE
+BUI7/MARBLES/SOURCE/CATHWHEEL.BB2:24 [assign] azin(n)=(ASin (n/100)/(2*Pi))*360 || zza23_azin.q n.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/CATHWHEEL.BB2:32 [assign] sataz(n)=(ATan(n/100)/(2*Pi))*360 || zza23_sataz.q n.q || q || ROUND
+BUI7/MARBLES/SOURCE/CATHWHEEL.BB2:33 [assign] mataz(n)=(ATan(n/10)/(2*Pi))*360 || zza23_mataz.q n.q || q || ROUND
+BUI7/MARBLES/SOURCE/CATHWHEEL.BB2:34 [assign] lataz(n)=(ATan(n)/(2*Pi))*360 || zza23_lataz.q n.q || q || ROUND
+BUI7/MARBLES/SOURCE/CHECKS.BB2:4 [assign] z(n)=320/float || zza24_z.q float.f || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/CUBERENDER.BB2:116 [assign] temp=320/(320-(\zt+obj(ob)\z)) || temp.q \zt.q zza25_obj\z.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/RCANDLE.BB2:19 [assign] acoz(n)=(ACos (n/100)/(2*Pi))*360 || zza26_acoz.q n.q || q || RANGE
+BUI7/MARBLES/SOURCE/RCANDLE.BB2:24 [assign] azin(n)=(ASin (n/100)/(2*Pi))*360 || zza26_azin.q n.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/RCANDLE.BB2:32 [assign] sataz(n)=(ATan(n/100)/(2*Pi))*360 || zza26_sataz.q n.q || q || ROUND
+BUI7/MARBLES/SOURCE/RCANDLE.BB2:33 [assign] mataz(n)=(ATan(n/10)/(2*Pi))*360 || zza26_mataz.q n.q || q || ROUND
+BUI7/MARBLES/SOURCE/RCANDLE.BB2:34 [assign] lataz(n)=(ATan(n)/(2*Pi))*360 || zza26_lataz.q n.q || q || ROUND
+BUI7/MARBLES/SOURCE/SCROLL.BB2:301 [assign] sh=((eh/(2*Pi))*35)+1 || sh.q eh.q || q || RANGE,ROUND
+BUI7/MARBLES/SOURCE/TOWERGEN.BB2:55 [assign] cavg=cadd/pos(i) || cavg.q cadd.q zza28_pos.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/TEDSDEMOS/LINE_TORUS6.BB2:234 [assign] ang1=(2*Pi)*(#sc1/#num) || ang1.q || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/CHECKERSCAPE.BB2:76 [assign] xt=x1/z+165 || xt.q x1.q z.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/CHECKERSCAPE.BB2:77 [assign] yt=y1/(z)+125 || yt.q y1.q z.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/FUN_VECTORS.BB2:90 [assign] r.q=1/vector_magnitude{*v} || r.q zzf42_vector_magnitude.q || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/FUN_VECTORS.BB2:154 [expr:function return] dot_product{*N,*L}/rhs || ->q zzf42_dot_product.q rhs.q || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:191 [assign] xdelta=b/Abs(a) || xdelta.q b.w a.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:198 [assign] xdeltal=b/Abs(a) || xdeltal.q b.w a.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:212 [assign] xdelta=b/Abs(a) || xdelta.q b.w a.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:230 [assign] xdelta=xdelta/(b-c) || xdelta.q b.w c.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:234 [assign] ydelta=ydelta/(b-c) || ydelta.q b.w c.w || q || RANGE,ROUND
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:273 [assign] x=160+(xs ASL 7)/(425-zs) || x.w xs.q zs.q || w || RANGE
+BUM10A/BUM10EXAMPLES2/USERCODE2/T-MAPPING.BB2:274 [assign] y=64+(y1 ASL 6)/(425-zs) || y.w y1.q zs.q || w || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:745 [assign] dx_left = (x3-x1)/height || dx_left.f x3.l x1.l height.f || f || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:746 [assign] dx_right = (x3-x2)/height || dx_right.f x3.l x2.l height.f || f || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:806 [assign] dx_left = (x2-x1)/height || dx_left.f x2.l x1.l height.f || f || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:807 [assign] dx_right= (x3-x1)/height || dx_right.f x3.l x1.l height.f || f || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1026 [assign] temp_red(i-fr)=(fc*(lr-i)+lc*i)/lr || zza53_temp_red.w fc.q lr.w i.w lc.q || w || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1031 [assign] temp_green(i-fr)=(fc*(lr-i)+lc*i)/lr || zza53_temp_green.w fc.q lr.w i.w lc.q || w || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1036 [assign] temp_blue(i-fr)=(fc*(lr-i)+lc*i)/lr || zza53_temp_blue.w fc.q lr.w i.w lc.q || w || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1652 [assign] x1=(HALF_SCREEN_WIDTH+x1*VIEWING_DISTANCE/z1) || x1.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z1.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1653 [assign] y1=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y1*VIEWING_DISTANCE/z1) || y1.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z1.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1655 [assign] x2=(HALF_SCREEN_WIDTH+x2*VIEWING_DISTANCE/z2) || x2.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z2.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1656 [assign] y2=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y2*VIEWING_DISTANCE/z2) || y2.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z2.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1658 [assign] x3=(HALF_SCREEN_WIDTH+x3*VIEWING_DISTANCE/z3) || x3.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z3.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1659 [assign] y3=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y3*VIEWING_DISTANCE/z3) || y3.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z3.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1670 [assign] x4=(HALF_SCREEN_WIDTH+x4*VIEWING_DISTANCE/z4) || x4.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z4.l || l || RANGE
+BUM9A/BUM9EXAMPLES2/GORNY_3D/GORNY3DLIB.BB2:1671 [assign] y4=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y4*VIEWING_DISTANCE/z4) || y4.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z4.l || l || RANGE
+BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_VECTORS.BB2:90 [assign] r.q=1/vector_magnitude{*v} || r.q zzf67_vector_magnitude.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_VECTORS.BB2:154 [expr:function return] dot_product{*N,*L}/rhs || ->q zzf67_dot_product.q rhs.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS1.BB2:31 [assign] ang1=(2*Pi)*(#sc1/#num) || ang1.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS1.BB2:46 [assign] distance(i)=100/i || zza73_distance.q i.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS2.BB2:33 [assign] ang1=(2*Pi)*(#sc1/#num) || ang1.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS2.BB2:48 [assign] distance(i)=100/i || zza74_distance.q i.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS3.BB2:42 [assign] ang1=(2*Pi)*(#sc1/#num) || ang1.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS3.BB2:87 [assign] distance(i)=100/i || zza75_distance.q i.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS4.BB2:44 [assign] ang1=(2*Pi)*(#sc1/#num) || ang1.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS5.BB2:39 [assign] ang1=(2*Pi)*(#sc1/#num) || ang1.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:40 [assign] XS1=X1-((X1-XC)*STE)/S || XS1.q X1.q XC.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:40 [assign] YS1=Y1-((Y1-YC)*STE)/S || YS1.q Y1.q YC.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:41 [assign] XS2=XC-((XC-X2)*STE)/S || XS2.q XC.q X2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:41 [assign] YS2=YC-((YC-Y2)*STE)/S || YS2.q YC.q Y2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:42 [assign] XS=XS1-((XS1-XS2)*STE)/S || XS.q XS1.q XS2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:42 [assign] YS=YS1-((YS1-YS2)*STE)/S || YS.q YS1.q YS2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:62 [assign] XS1=X1-((X1-XC)*STE)/S || XS1.q X1.q XC.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:62 [assign] YS1=Y1-((Y1-YC)*STE)/S || YS1.q Y1.q YC.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:63 [assign] XS2=XC-((XC-X2)*STE)/S || XS2.q XC.q X2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:63 [assign] YS2=YC-((YC-Y2)*STE)/S || YS2.q YC.q Y2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:64 [assign] XS=XS1-((XS1-XS2)*STE)/S || XS.q XS1.q XS2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/BEZIER1.BB2:64 [assign] YS=YS1-((YS1-YS2)*STE)/S || YS.q YS1.q YS2.q STE.q S.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/SPHERE.BB2:66 [assign] r.q=1/vector_magnitude{*v} || r.q zzf90_vector_magnitude.q || q || RANGE,ROUND
+BUM9B/BUM9EXAMPLES1/USERCODE/SPHERE.BB2:76 [expr:function return] lhs/rhs || ->q lhs.q rhs.q || q || RANGE,ROUND
+EXAMPLES/AMIGAMODE/BIO.BB2:43 [assign] tot.l=(fdate-birth+x) MOD dcycle || tot.l fdate.l birth.l x.q dcycle.q || l || MOD,OTHER,RANGE
+EXAMPLES/AMIGAMODE/BIO.BB2:45 [assign] y=Sin((tot+f)*2*Pi/dcycle)*33 || y.q tot.l f.q dcycle.q || q || RANGE,ROUND
+EXAMPLES/AMIGAMODE/TEXTVIEW.BB2:43 [assign] bod=vl/l || bod.q vl.q l.q || q || RANGE,ROUND
+EXAMPLES/AMIGAMODE/TEXTVIEW.BB2:117 [expr:arg of SetVProp] (cl-1)/(l-vl) || ->q cl.q l.q vl.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/3DLAND.BB2:17 [assign] rr=150*16/(cnt) || rr.q cnt.w || q || RANGE
+EXAMPLES/ANDREWSDEMOS/3DLAND.BB2:20 [assign] c=1/c || c.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/3DLAND.BB2:53 [assign] ang1=2*Pi/#size*ii || ang1.q ii.w || q || ROUND
+EXAMPLES/ANDREWSDEMOS/3DLAND.BB2:57 [assign] ang2=2*Pi/#size*jj || ang2.q jj.w || q || ROUND
+EXAMPLES/ANDREWSDEMOS/ART5.BB:32 [assign] tx=(cnta/#size)*4-2 || tx.q cnta.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/ART5.BB:33 [assign] ty=(cntb/#size)*4-2 || ty.q cntb.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/ART5.BB:103 [assign] fac=1/(dist+0.1) || fac.q dist.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/ART5.BB:107 [assign] tz=tz/tot || tz.q tot.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/ART5.BB:113 [assign] fac=1/(ry+4) || fac.q ry.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/DUAL.BB:96 [assign] *l\delx=dx/dist,dy/dist || *l\delx.q dx.q dist.q dy.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/DUAL.BB:118 [assign] u=(dx**g\dely-dy**g\delx)/det || u.q dx.q *g\dely.q dy.q *g\delx.q det.q || q || RANGE,ROUND
+EXAMPLES/ANDREWSDEMOS/DUAL.BB:119 [assign] v=(dx**h\dely-dy**h\delx)/det || v.q dx.q *h\dely.q dy.q *h\delx.q det.q || q || RANGE,ROUND
+EXAMPLES/MARKSDEMOS/BSPREAD/BSPREAD.BB2:434 [assign] mx=Int((mx-24)/(cw*8)) || mx.q cw.q || q || RANGE
+EXAMPLES/SIMONSDEMOS/EDIT.BB:67 [expr:arg of SetVProp] posy/height || ->q posy.q height.q || q || RANGE,ROUND
+EXAMPLES/SIMONSDEMOS/EDIT.BB:67 [expr:arg of SetVProp] wh/height || ->q wh.q height.q || q || RANGE,ROUND
+EXAMPLES/SIMONSDEMOS/EDIT.BB:68 [expr:arg of SetHProp] posx/width || ->q posx.q width.q || q || RANGE,ROUND
+EXAMPLES/SIMONSDEMOS/EDIT.BB:68 [expr:arg of SetHProp] ww/width || ->q ww.q width.q || q || RANGE,ROUND
+EXAMPLES/TOOLS/INTUITOOLS2.BB:264 [assign] \x=Int((\x+gx/2)/gx)*gx || \x.w gx.q || w || QUICK-NOT-CUT,RANGE
+EXAMPLES/TOOLS/INTUITOOLS2.BB:264 [assign] \w=Int((\w+gx/2)/gx)*gx || \w.w gx.q || w || QUICK-NOT-CUT,RANGE
+EXAMPLES/TOOLS/INTUITOOLS2.BB:265 [assign] \y=Int((\y+gy/2)/gy)*gy || \y.w gy.q || w || QUICK-NOT-CUT,RANGE
+EXAMPLES/TOOLS/INTUITOOLS2.BB:265 [assign] \h=Int((\h+gy/2)/gy)*gy || \h.w gy.q || w || QUICK-NOT-CUT,RANGE
+EXAMPLES/TOOLS/SHAPEGRABBER.BB:121 [assign] tx=Int((xp-xo)/gx) || tx.q xp.q xo.q gx.q || q || RANGE
+EXAMPLES/TOOLS/SHAPEGRABBER.BB:121 [assign] ty=Int((yp-yo)/gy) || ty.q yp.q yo.q gy.q || q || RANGE
+INTERNET/GORNY/3DLIB.BB2:745 [assign] dx_left = (x3-x1)/height || dx_left.f x3.l x1.l height.f || f || RANGE
+INTERNET/GORNY/3DLIB.BB2:746 [assign] dx_right = (x3-x2)/height || dx_right.f x3.l x2.l height.f || f || RANGE
+INTERNET/GORNY/3DLIB.BB2:806 [assign] dx_left = (x2-x1)/height || dx_left.f x2.l x1.l height.f || f || RANGE
+INTERNET/GORNY/3DLIB.BB2:807 [assign] dx_right= (x3-x1)/height || dx_right.f x3.l x1.l height.f || f || RANGE
+INTERNET/GORNY/3DLIB.BB2:1026 [assign] temp_red(i-fr)=(fc*(lr-i)+lc*i)/lr || zza148_temp_red.w fc.q lr.w i.w lc.q || w || RANGE
+INTERNET/GORNY/3DLIB.BB2:1031 [assign] temp_green(i-fr)=(fc*(lr-i)+lc*i)/lr || zza148_temp_green.w fc.q lr.w i.w lc.q || w || RANGE
+INTERNET/GORNY/3DLIB.BB2:1036 [assign] temp_blue(i-fr)=(fc*(lr-i)+lc*i)/lr || zza148_temp_blue.w fc.q lr.w i.w lc.q || w || RANGE
+INTERNET/GORNY/3DLIB.BB2:1652 [assign] x1=(HALF_SCREEN_WIDTH+x1*VIEWING_DISTANCE/z1) || x1.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z1.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1653 [assign] y1=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y1*VIEWING_DISTANCE/z1) || y1.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z1.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1655 [assign] x2=(HALF_SCREEN_WIDTH+x2*VIEWING_DISTANCE/z2) || x2.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z2.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1656 [assign] y2=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y2*VIEWING_DISTANCE/z2) || y2.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z2.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1658 [assign] x3=(HALF_SCREEN_WIDTH+x3*VIEWING_DISTANCE/z3) || x3.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z3.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1659 [assign] y3=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y3*VIEWING_DISTANCE/z3) || y3.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z3.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1670 [assign] x4=(HALF_SCREEN_WIDTH+x4*VIEWING_DISTANCE/z4) || x4.l HALF_SCREEN_WIDTH.l VIEWING_DISTANCE.l z4.l || l || RANGE
+INTERNET/GORNY/3DLIB.BB2:1671 [assign] y4=(HALF_SCREEN_HEIGHT-ASPECT_RATIO*y4*VIEWING_DISTANCE/z4) || y4.l HALF_SCREEN_HEIGHT.l ASPECT_RATIO.f VIEWING_DISTANCE.l z4.l || l || RANGE
