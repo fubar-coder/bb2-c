@@ -1255,6 +1255,12 @@ std::string fold_compare(const char *op, const fold_operand *l, const fold_opera
     tree t(ctext, "");
     int64_t num, den;
 
+    // a constant divisor 0 is the compile error "Division by Zero" (#1044);
+    // the variable form divides by a run-time 0 (its value: the originals')
+    if (r && (!std::strcmp(op, "/") || !std::strcmp(op, "MOD")) && std::strtod(r->value.c_str(), nullptr) == 0) {
+        n.skipped++;
+        return "";
+    }
     if (t.root)
         fold_ffp(t.root);
     if (!t.root || exprtyping_classify(t.root, want, &warn) || !exprtyping_isconst(t.root)

@@ -1,20 +1,17 @@
 ; expr-tsr-div-const-notest (type-system-rework, 4.7) - a division or Mod
-; whose divisor is a constant that is not 0 is compiled without the test
-; of the divisor for 0 (the compiled code tests the divisor, tst.l / bne.s
-; +2 / divu.w, before the routines whose value for a divisor 0 other code
-; relies on: ldivlib's longdiv and quickdiv, compilerlib's lqdiv, modlib's
-; domodlong and domodfloat; spec compiler/expression-types, "A division or
-; Mod by a run-time 0 raises the division trap").  The expression is
-; compiled in both ways the compiler has: an assignment and an argument of
-; Poke (t130_blit's Poke.b pl+k,(k*7+k/5)); each case compiles the
-; statement with a constant divisor, the same with a variable one and
-; the same with a constant 0 beside a variable (in a branch that is not
-; run): the code of the first has no test, that of the second and the
-; third has one (the constant 0 traps at run time, expr-tsr-div0-trap).
-; The Quick, mixed and Float divisions of the typing pass are inline code
-; that traps by itself: only the values and the constant divisor's shape are
-; checked there.  The values are those of the routines.  The original tests no divisor:
-; its counts are the declared deviations of the cells of compiler=orig195.
+; is compiled without a test of its divisor for 0, whatever the divisor
+; (the user's decision of 2026-11-30, "division and Mod by a run-time 0
+; after review 1": the routines give the originals' values for a divisor
+; 0, ldivlib's longdiv the largest number with the dividend's sign, #200,
+; modlib's domodlong the dividend; spec compiler/expression-types, "A
+; division or Mod by a run-time 0"), as in the original.  The expression
+; is compiled in both ways the compiler has: an assignment and an argument
+; of Poke (t130_blit's Poke.b pl+k,(k*7+k/5)); each case compiles the
+; statement with a constant divisor, the same with a variable one and the
+; same with a constant 0 beside a variable: none of them has a test, and
+; the last one runs and gives the routine's value for 0.  The Quick, mixed
+; and Float divisions of the typing pass: their values and the constant
+; divisor's code without a test.
 ; traps{a,b}: the tests of a divisor ($6602 bne.s +2 followed by a DIVU.W
 ; D,D) in the code from label a to label b
 Function.l traps{a.l,b.l}
@@ -31,7 +28,7 @@ End Function
 ; Long / Long: ldivlib's longdiv
 !TestCase{long}
   Dim d.l(4) : p.l=&d(0)
-  k.l=100 : z.l=5 : no.l=0
+  k.l=100 : z.l=5
 .a1
   Poke.l p,k/5
 .a2
@@ -40,35 +37,33 @@ End Function
   Poke.l p,k/z
 .a4
   !CheckEq{Peek.l(p),20,"value_variable"}
-  If no
 .a5
-    Poke.l p,k/0
+  Poke.l p,k/0
 .a6
-  EndIf
+  !CheckEq{Peek.l(p),$7FFFFFFF,"value_zero"}
   !CheckEq{traps{?a1,?a2},0,"traps_constant"}
-  !CheckEq{traps{?a3,?a4},1,"traps_variable"}
-  !CheckEq{traps{?a5,?a6},1,"traps_zero"}
+  !CheckEq{traps{?a3,?a4},0,"traps_variable"}
+  !CheckEq{traps{?a5,?a6},0,"traps_zero"}
 !EndTestCase
 
 ; Long / Long in an assignment (the typing pass)
 !TestCase{long_assign}
-  k.l=100 : z.l=5 : no.l=0
+  k.l=-100 : z.l=5
 .f1
   r.l=k/5
 .f2
 .f3
   s.l=k/z
 .f4
-  If no
 .f5
-    t.l=k/0
+  t.l=k/0
 .f6
-  EndIf
-  !CheckEq{r,20,"value"}
-  !CheckEq{s,20,"value_variable"}
+  !CheckEq{r,-20,"value"}
+  !CheckEq{s,-20,"value_variable"}
+  !CheckEq{t,-2147483647,"value_zero"}
   !CheckEq{traps{?f1,?f2},0,"traps_constant"}
-  !CheckEq{traps{?f3,?f4},1,"traps_variable"}
-  !CheckEq{traps{?f5,?f6},1,"traps_zero"}
+  !CheckEq{traps{?f3,?f4},0,"traps_variable"}
+  !CheckEq{traps{?f5,?f6},0,"traps_zero"}
 !EndTestCase
 
 ; Quick / Quick: ldivlib's quickdiv
@@ -101,7 +96,7 @@ End Function
 ; Mod of a Long: modlib's domodlong
 !TestCase{mod_long}
   Dim d.l(4) : p.l=&d(0)
-  k.l=103 : z.l=5 : no.l=0
+  k.l=103 : z.l=5
 .d1
   Poke.l p,k Mod 5
 .d2
@@ -110,14 +105,13 @@ End Function
   Poke.l p,k Mod z
 .d4
   !CheckEq{Peek.l(p),3,"value_variable"}
-  If no
 .d5
-    Poke.l p,k Mod 0
+  Poke.l p,k Mod 0
 .d6
-  EndIf
+  !CheckEq{Peek.l(p),103,"value_zero"}
   !CheckEq{traps{?d1,?d2},0,"traps_constant"}
-  !CheckEq{traps{?d3,?d4},1,"traps_variable"}
-  !CheckEq{traps{?d5,?d6},1,"traps_zero"}
+  !CheckEq{traps{?d3,?d4},0,"traps_variable"}
+  !CheckEq{traps{?d5,?d6},0,"traps_zero"}
 !EndTestCase
 
 ; Mod of a Float: modlib's domodfloat

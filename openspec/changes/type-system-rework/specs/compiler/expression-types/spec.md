@@ -333,7 +333,7 @@ Folding SHALL give for every operator, operand order and destination the value o
 - **THEN** both print -.5
 
 ### Requirement: Mod takes the sign of the divisor
-`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib and SHALL keep its value (as `^` keeps AmiBlitz3's library 44, #1189). A divisor 0 SHALL raise the division trap (requirement "A division or Mod by a run-time 0 raises the division trap").
+`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib and SHALL keep its value (as `^` keeps AmiBlitz3's library 44, #1189). A divisor 0 at run time SHALL give the value or the trap of requirement "A division or Mod by a run-time 0 gives the originals' values".
 
 #### Scenario: Signs
 - **WHEN** a program evaluates `r1.l=-7 Mod 3`, `r2.l=7 Mod -3`, `r3.l=-7 Mod -3` and `r4.l=q Mod 2` with `q=-7`
@@ -349,14 +349,18 @@ Folding SHALL give for every operator, operand order and destination the value o
 
 #### Scenario: Divisor 0
 - **WHEN** a program evaluates `r.l=l Mod z` with `l.l=-7`, `z.l=0`, and `x.w=w Mod z` with `w.w=7`, `z.w=0`
-- **THEN** both raise the division trap (before: r is -7)
+- **THEN** r is -7, the dividend, as before, and the second raises the division trap
 
-### Requirement: A division or Mod by a run-time 0 raises the division trap
-A `/` or `Mod` whose divisor is 0 at run time SHALL raise the CPU's division trap for every type (Byte, Word, Long, Quick, 48.16 and Float), under every destination, also for a quotient whose fraction an exception keeps; with the runtime error checking on, the checks' "Division by Zero" error SHALL stay where it is given today. A constant divisor 0 SHALL stay the compile error "Division by Zero".
+### Requirement: A division or Mod by a run-time 0 gives the originals' values
+Without runtime error checking a `/` or `Mod` whose divisor is 0 at run time SHALL give the originals' values: a Long `/` ldivlib's largest number with the dividend's sign (requirement "A 48.16 division by 0 gives the largest value of the wanted type" for every `/` of Quick class), a Long or Float `Mod` the dividend; a Byte or Word `/` (computed as a Byte or Word, not under a Long destination), a Float `/` and a Byte, Word, Quick or 48.16 `Mod` SHALL raise the CPU's division trap as in the originals. The compiled code SHALL NOT test the divisor before the routines. With the runtime error checking on, the checks' "Division by Zero" error SHALL stay where it is given today. A constant divisor 0 SHALL stay the compile error "Division by Zero".
 
-#### Scenario: Every type
-- **WHEN** a program evaluates `x.l=w/z` with `w.w=7`, `z.w=0`, `y.q=l/q` with `l.l=100`, `q=0`, `r.f=f/fz` with `f.f=1`, `fz.f=0` or `u.q=a/z` with `a.w=7`
-- **THEN** each raises the division trap (before: 2147483647, $7FFFFFFF, the trap, $7FFFFFFF)
+#### Scenario: Values
+- **WHEN** a program evaluates `x.l=w/z` with `w.w=7`, `z.w=0`, `y.q=l/q` with `l.l=100`, `q=0`, `u.q=a/z` with `a.w=7` and `d.q=100/i` with `i.q=0`
+- **THEN** x is 2147483647, y, u and d are $7FFFFFFF and the program goes on
+
+#### Scenario: Traps
+- **WHEN** a program evaluates `r.f=f/fz` with `f.f=1`, `fz.f=0`, `x.w=w/z` with `w.w=7`, `z.w=0` or `y.q=q Mod p` with `q=7.5`, `p=0`
+- **THEN** each raises the division trap, as in the originals
 
 #### Scenario: A constant divisor 0
 - **WHEN** a program contains `x.l=7/0`
@@ -377,6 +381,21 @@ blitz2 and blitz2-ab3 (AB3 mode) SHALL apply these rules alike; where AmiBlitz3 
 - **THEN** x is -1 and r is 6, as in blitz2
 
 ## MODIFIED Requirements
+
+### Requirement: A 48.16 division by 0 gives the largest value of the wanted type
+A 48.16 division (every `/` of Quick class) by a run-time 0 SHALL give the largest value in the format of the wanted type with the dividend's sign (+ for a dividend 0): a Quick $7FFFFFFF ($80000001), a Word 32767, a Byte 127, a Long or no wanted type $7FFFFFFF, as `lqdiv`; the operands of a comparison have no wanted type. The program SHALL go on; with runtime error checking "Division by Zero" SHALL be reported.
+
+#### Scenario: 48.16 division by zero without a wanted Long
+- **WHEN** a program executes `NPrint l/q` with `l.l=-100`, `q=0`
+- **THEN** it prints -2147483647, as today
+
+#### Scenario: 48.16 division by zero under a Quick, Word or Byte destination
+- **WHEN** a program evaluates `x.q=l/q`, `x.w=l/q` and `x.b=l/q` with `l.l=100`, `q=0`
+- **THEN** x is $7FFFFFFF, 32767 and 127 (the original: $7FFFFFFF, -1 and -1, the low word and byte of $7FFFFFFF)
+
+#### Scenario: A negative dividend
+- **WHEN** a program evaluates `y.q=q/p` with `q=-1`, `p=0` and executes `For a.q=1 To 0 Step -1/s` with `s.w=0`
+- **THEN** y is $80000001 (the original: $7FFFFFFF) and the loop's body runs once (the original: no time)
 
 ### Requirement: The type and format of an operation do not depend on the order of its operands
 The compiler SHALL give each operation its type and its format (whole number, 48.16, Float) from its operator and its operands' types, never from the order of its operands, the place of a subexpression in a chain or the destination. The values in both orders SHALL agree unless a Long or 48.16 intermediate wraps. The rule SHALL be the same in AB3 mode.
@@ -483,10 +502,6 @@ The compiler SHALL evaluate every index of an array (the first and every later o
 - **THEN** both builds read `g(1,40000)`, as before
 
 ## REMOVED Requirements
-
-### Requirement: A 48.16 division by 0 gives the largest value of the wanted type
-**Reason**: A division or Mod by a run-time 0 raises the division trap for every type, "type-system-rework D1/D7 (division and Mod by a run-time 0), D5" of 2026-11-28.
-**Migration**: Requirement "A division or Mod by a run-time 0 raises the division trap".
 
 ### Requirement: Mod keeps today's sign rule, exact with fractions
 **Reason**: Mod is floor Mod (the divisor's sign), "type-system-rework Q1, Q2, Q4, Q7" of 2026-11-27.

@@ -1,8 +1,8 @@
 /*
  * libtest_q48 - the 48.16 routines of compilerlib ($D603-$D60E, OpenSpec
  * change expr-tree-5-operand-typing, design decision 9), the routines
- * of its speed review (from $D60F: q16mod, q48mull, q48mulf; q48divw and q48divb cut
- * down, #1221) and the conversions of change type-system-rework (task
+ * of its speed review (from $D60F: q16mod, q48mull, q48mulf; the four
+ * divisions cut down, #1221, a divisor 0 their wanted type's value) and the conversions of change type-system-rework (task
  * 4.3: q48sat, f2l, f2q from $D612) against
  * programs/blitz2/src/exprarith.c, compiled here for the m68k: every
  * result bit for bit as exprarith_q48 and the casts give it, and the
@@ -148,6 +148,7 @@ static uint64_t call2(int q, int64_t a, int64_t b)
 }
 
 static const unsigned ops[] = { ETO_ADD, ETO_SUB, ETO_MUL, ETO_DIV, ETO_DIV, ETO_DIV, ETO_DIV, ETO_MOD };
+static const unsigned want_of[] = { ET_LONG, ET_QUICK, ET_WORD, ET_BYTE };
 
 static void pair(int64_t a, int64_t b)
 {
@@ -155,13 +156,17 @@ static void pair(int64_t a, int64_t b)
 
     for (q = Q_ADD; q <= Q_MOD; q++) {
         unsigned f = 0;
+        uint64_t want, got;
 
+        if (!b && q == Q_MOD)
+            continue;           /* a Mod by 0: the division trap, as a Quick Mod */
+        /* the divisions cut down (#1221); a divisor 0 gives the wanted
+           type's largest value with the dividend's sign */
         if (!b && q >= Q_DIV)
-            continue;           /* a / or Mod by 0: the division trap (type-system-rework D1/D7) */
-        /* q48divw and q48divb cut down (#1221) */
-        uint64_t want = (uint64_t)(q == Q_DIVW || q == Q_DIVB ? exprarith_q48_down : exprarith_q48)(ops[q], a, b, &f);
-        uint64_t got = call2(q, a, b);
-
+            want = (uint64_t)exprarith_q48_div0(a, want_of[q - Q_DIV]);
+        else
+            want = (uint64_t)(q >= Q_DIV && q <= Q_DIVB ? exprarith_q48_down : exprarith_q48)(ops[q], a, b, &f);
+        got = call2(q, a, b);
         if (got != want)
             fail(q, a, b, got, want, "value");
     }

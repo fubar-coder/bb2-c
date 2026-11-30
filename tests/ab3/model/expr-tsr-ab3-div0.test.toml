@@ -1,22 +1,12 @@
-# expr-tsr-ab3-div0.test.bas: a division by a run-time 0 traps in AB3 mode
-# (#1235, type-system-rework task 4.8); without runtime error checking the
-# trap stops the program in the system's requester "Software Failure"
+# expr-tsr-ab3-div0.test.bas: a division by a run-time 0 gives the
+# originals' values in AB3 mode too (#1235, type-system-rework; the user's
+# decision of 2026-11-30, "division and Mod by a run-time 0 after review
+# 1"): the program goes on
 runtime-errors = "off"
 
-[asserts]
-requester = "contains \"Software Failure\""
-rc = "not exists"
-"end.case" = "not exists"
-"end.run" = "not exists"
-"check.long.after" = "== not-run"
-"check.quick.after" = "== not-run"
-
-# AmiBlitz3 goes on with a value (docs/ab3/variant.md, row tsr_div0)
-[deviations."compiler=amiblitz3"]
+# AmiBlitz3 gives $7FFFFFFF for every sign (docs/ab3/variant.md, row
+# tsr_div0)
+[deviations."compiler=amiblitz3,case=quick"]
 variant = "tsr_div0"
-requester = "count == 0"
-rc = "== 0"
-"end.case" = "exists"
-"end.run" = "exists"
-"check.long.after" = "== fail"
-"check.quick.after" = "== fail"
+"check.quick.negative" = "== fail"
+"check.quick.negative.actual" = "== $7FFFFFFF"

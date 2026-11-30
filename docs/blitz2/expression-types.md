@@ -586,14 +586,23 @@ the Long `Mod`, which loses the fractions (`f Mod g` with `f=100000`,
 
 ## Division and Mod by a run-time 0
 
-A `/` or `Mod` whose divisor is 0 at run time raises the CPU's division trap
-for every type (Byte, Word, Long, Quick, 48.16 and Float), under every
-destination, also for a quotient whose fraction an exception keeps; a
+A `/` or `Mod` whose divisor is 0 at run time gives the originals' values
+without runtime error checking, and the program goes on:
+
+| Operation | Value |
+|---|---|
+| a Long `/` (also a Byte or Word quotient under a Long destination) | ldivlib's largest number with the dividend's sign: $7FFFFFFF, -$7FFFFFFF for a negative dividend (#200; the original: $7FFFFFFF for every sign) |
+| every `/` of Quick class (48.16) | the largest value of the wanted type with the dividend's sign: a Quick $7FFFFFFF ($80000001), a Word 32767, a Byte 127, a Long or none $7FFFFFFF (the original: quickdiv's $7FFFFFFF for every sign, under a Word or Byte its low word or byte, -1) |
+| a Long or Float `Mod` | the dividend |
+| a Byte or Word `/` (under a Byte or Word destination or without one), a Float `/`, a Byte, Word, Quick or 48.16 `Mod` | the CPU's division trap, as in the original |
+
+So `distance(i)=100/i` with `i=0` (LINE_TORUS1.BB2) is $7FFFFFFF, and
+`For a.q=1 To 0 Step -1/speed.w` with `speed=0` (AGA_FADE.BB2) has the
+step -32767.99998: its body runs once (the original's positive step: no
+time). The compiled code does not test the divisor before the routines. A
 constant divisor 0 is the compile error "Division by Zero". With runtime
 error checking the checks' "Division by Zero" error stays where it is
-given. In the original a Long or Quick division by 0 gives the largest
-number ($7FFFFFFF) and a Long or Float `Mod` the dividend; the other types
-trap.
+given.
 
 ## The order of the operands
 
@@ -848,7 +857,9 @@ operand of a bit operator or a shift, a constant with a point as a count).
   `q48floor` and `q48trunc` to a Long. The routines of the 48.16 formats are
   `libs/compilerlib/compilerlib.c`, library 64030 ($D600-$D614: `mixmult`,
   `qqmult`, `lqdiv`, `q48add` to `q48mod`, `l2q48`, `q2q48`, `q16mod`,
-  `q48mull`, `q48mulf`); the division routines raise the division trap.
+  `q48mull`, `q48mulf`); a division by 0 gives the wanted type's largest
+  value (`q48div`, `q48divq`, `q48divw`, `q48divb`), `q48mod` raises the
+  division trap.
 * `Mod`: `p5fmod` (the Float `Mod` on the mantissas), `p5qmod`,
   `p5wholemod` in `eval.c`.
 * The warnings: `p5typewarn` in `eval.c` (the five exception warnings from

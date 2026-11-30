@@ -301,7 +301,7 @@ giving the largest value of a Long, a Quick, a Word or a Byte (`q48div`,
 `q48mod` (`$D60A`), the casts `l2q48`, `q2q48`, `q48floor`, `q48trunc`
 (`$D60B`-`$D60E`), `q16mod` (`$D60F`, the exact Mod of two Quicks) and
 `q48mull` (`$D610`, the exact 48.16 product of a Long and a Quick) and
-`q48mulf` (`$D611`, `q48mul` cut down, #1221; `q48divw` and `q48divb` cut
+`q48mulf` (`$D611`, `q48mul` cut down, #1221; the four divisions cut
 down too); their values are those of
 `programs/blitz2/src/exprarith.c`, bit for bit. Like every library it is
 copied into a program only when the program uses one of its routines, and
