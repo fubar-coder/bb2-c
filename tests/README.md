@@ -1733,7 +1733,10 @@ memory: every record formatted, the merge, a truncated record, an
 unknown type, a bad length, places and blocks that do not fit, the
 dump, the first differing observation, `lost` inside a block),
 `libs_dump_*`, `libs_capture_format` (the case writer; block mode gives
-the lines and hashes of the text path), `libs_capture_target` (the
+the lines and hashes of the text path), `libs_qutofl` (floatquicklib's qutofl: its
+direct conversion against a model of the original's way through mathffp
+for all 2^32 Quick values, that model against the original's recorded
+`quicktofloat` cases; about 10 s on all cores), `libs_capture_target` (the
 record and update targets with a fake emulator run; on another machine
 a name not in the list, `LIBS_UPDATE_NEW` without a filter, not a number
 or for a record), `libs_update_new_wrong` (`--new 0`), `fix_scope_*` (the

@@ -4,6 +4,11 @@
 #                        openspec change libs-tests-capture) with files in
 #                        memory: the text it writes for known cases, and its
 #                        raw block file read by the judge (tools/lib/libscmp)
+#   libs_qutofl          floatquicklib's qutofl: the direct conversion of a
+#                        Quick to a Float against a model of the original's
+#                        way through mathffp, for all 2^32 Quick values, and
+#                        that model against the original's recorded values
+#                        (libs/tests/expected/systest_mathstr.txt)
 set(LIBS_TESTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 add_library(libs_capture_host STATIC ${LIBS_TESTS_DIR}/capture.c)
@@ -18,3 +23,13 @@ target_compile_options(test_capture_format PRIVATE -Wall -Wextra)
 own_warnings(test_capture_format)
 set_target_properties(test_capture_format PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME libs_capture_format COMMAND test_capture_format)
+
+find_package(Threads REQUIRED)
+add_executable(test_qutofl test_qutofl.cpp)
+target_link_libraries(test_qutofl PRIVATE snitch::snitch Threads::Threads)
+target_compile_definitions(test_qutofl PRIVATE
+	QUTOFL_EXPECTED="${LIBS_TESTS_DIR}/expected/systest_mathstr.txt")
+target_compile_options(test_qutofl PRIVATE -Wall -Wextra)
+own_warnings(test_qutofl)
+set_target_properties(test_qutofl PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME libs_qutofl COMMAND test_qutofl)

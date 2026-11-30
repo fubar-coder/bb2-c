@@ -2541,3 +2541,30 @@ sections 4 and 5). One commit per option.
   perf loop measures it). Changed results:
   `prev-intended/perf-c-neg.txt` (44 entries: 16 CD sources in each
   mode, 4 matrix programs, the AB3 and model tests).
+- **F, Quick -> Float.** qutofl ($D300) normalises the magnitude itself
+  (`swap`, `lsl.l #8`, then bit by bit, the exponent from $50) and rounds
+  half up to 24 bits; no mathffp call. Finding: the original's way is
+  *not* plain round-half-up. Its SPAdd of the whole part and the fraction
+  gives the larger operand where the exponents differ by 24 or more, so
+  an exact half that is the fraction alone (its top bit at the rounding
+  bit, no fraction bit in the mantissa) is cut: `$01000001` is 256.0, not
+  256.0000153 (found by `tests/blitz2/expr-tsr-quick-to-float` against the
+  ROM's mathffp; the 2025 recorded `quicktofloat` cases of
+  `systest_mathstr` hold no such input). The routine tests that case where
+  it would round up (`tst.b d0`; the mantissa shifted by 8 plus the bits
+  of the whole part shows a fraction bit or not; d1/d2 saved on the stack
+  there). Proof of bit identity: host test `libs_qutofl` (both ways as C
+  models, the original's with SPFlt, SPDiv, SPAdd as above, for all 2^32
+  inputs; the model of the original against the 2025 recorded cases, 95
+  of them exact halves, 45 with an even mantissa); emulator:
+  `expr-tsr-quick-to-float` compares the routine with the ROM's mathffp
+  on the a1200 (Kickstart 3.1) and the a500 (1.3) for edges, every
+  rounding case of the bit lengths 25 to 31 and 3000 pseudo random
+  values; `libs_emulator` against the recorded cases. The interface of
+  2026-11-15 stays (a6 the base, a0/a1 kept, no thunk; d1 changed).
+  Measured: `bmath.q2f` (`f3=q1`) 1898.1 -> 317.1 cycles (the original
+  1907.5), `bmath.absq` 2010.1 -> 652.5. The 48.16 -> Float conversion
+  (`p5q48tof`, part of the review's option F) is unchanged (not in the
+  decision). Changed results: `prev-intended/perf-f-qutofl.txt` (275
+  entries: floatquicklib.obj and its 5 variants, `blitz2/acidlibs`, the
+  executables that convert a Quick to a Float).
