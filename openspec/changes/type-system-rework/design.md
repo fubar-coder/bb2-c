@@ -2627,3 +2627,47 @@ trap on every run).
   port cells (as before b75b29694); the AB3 test `expr-tsr-ab3-div0`
   checks values (AmiBlitz3: $7FFFFFFF for a negative dividend,
   `docs/ab3/variant.md` row `tsr_div0`).
+
+## Findings of package P1 and H(a): + and - chains in 32 bits (2026-11-30)
+
+The user's decisions of 2026-11-30 (rounds/tree "review 2, Quick * and
+chains; H", H(a), and "the Quick packages after the situation analysis":
+(i) the chain wraps whatever its terms, (a) `-q` wraps like `0-q`, P1);
+the analysis `reports/review2/quick-situations.md`, sections 3.1, 3.2 and
+6.
+
+- **The rule.** The result of a `+`/`-` chain of Quick class, and of a
+  minus sign of Quick class, converted to a Quick wraps modulo 2^32 in
+  16.16; a product or quotient as a term is the exact 48.16 value (cut
+  down) taken as its low 32 bits; a product or quotient that is itself the
+  result saturates (Q12). This replaces, for these roots, the saturation
+  of "Optimizations" ("16.16 with an overflow test under a Quick
+  destination", P5Y_SAT) and the sentence "Reordering whole and Quick
+  terms ... not under a Quick destination (saturation is not modular)":
+  under a Quick the chain is modular now.
+- **The code.** `p5lowmark` takes the root `+`/`-` (ETY_Q48) under
+  ETC_SAT, ETC_KEEP and, for a wanted Word or Byte, ETC_FLOOR (the Quick's
+  swap after it), and puts the chain on P5Y_LOW: every `+`/`-` below it
+  too, a minus sign of Quick class as `neg.l` of its operand's low 32 bits
+  (`P5F_LOWNEG`, `p5lownegset`; this also covers option C's `-q` at the
+  top, `p5negmark` goes), a whole term as `l << 16` modulo 2^32 (Q12), a
+  16.16 term as it is, any other term of Quick class (a product, a
+  quotient, a shift, a Mod) computed by its 48.16 code and taken as its
+  low register, a constant beyond the Quick range as its 48.16 pair
+  (`p5binapply`). It runs before `p5mixfloor`, so a chain under a Word or
+  Byte destination is the original's `add.l` and `swap` instead of
+  mixedop's floor. `P5Y_SAT`, `p5satmark` and `p5narrowq` go.
+- **Constants.** A folded constant chain under a Quick (`r.q=40000+1.5`)
+  wraps too (`p5encode`), so that the constant expression gives its
+  variable form's value (spec "A constant expression gives the value of its
+  variable form"; the matrix cells `dq-add-cl-cf-A` and its kin).
+- **The model and the matrix.** The TSR model's conversion to a Quick
+  wraps the root `+`/`-` or minus sign of Quick class (`hwrap`). The matrix
+  regenerated: 21 files, the `dq`/`pq` cells whose sum or difference left
+  the Quick range move from the `compiler-expr-1235-*` tests to the base
+  tests (they agree with the original now). The host tests compare the
+  wrapped value for a root `+`/`-` (test_exprarith) and encode a folded
+  value beyond 32 bits as a sum only for a chain root (test_exprtyping).
+- **Tests.** New `expr-tsr-chain-wrap` (values, the code of `q3=q1+q2`:
+  one `add.l`, no `addx.l`, no `bvc.s`; the original's wrapped
+  intermediate and product declared); `expr-tsr-neg-quick` unchanged.

@@ -150,11 +150,10 @@ A tree deeper than 64 levels (`P5DEPTH` in `eval.c`; the pass recurses) is
 typed by the type so far, as the original does, not by these rules.
 
 Where a 48.16 value is wanted as a Quick it is rounded down and saturates
-(a whole value wraps). A minus sign of a Quick that is the whole
-expression under a Quick destination (`r=-q`) is the 16.16 negation of the
-original (`neg.l`): it wraps like `0-q`, `-q` with `q=-32768` is -32768.0
-(the user's decision of 2026-11-30; `p5negmark`, test
-`tests/blitz2/expr-tsr-neg-quick`)
+(a whole value wraps), except the result of a `+`/`-` chain or a minus
+sign of Quick class, which wraps in 16.16 as in the original
+([A + or - chain](#a--or---chain-converted-to-a-quick); `-q` with
+`q=-32768` is -32768.0, as `0-q`)
 ([Converting the value](#converting-the-value-to-its-destination)); where
 no type is wanted it is a Quick, a Long or a Float
 ([Without a destination](#without-a-destination)).
@@ -319,6 +318,27 @@ was written), of the AB3 extension and of the debugger counts as a pattern:
 `fl=#HIRES` with `HIRES` () of `amigalibs.res` does not warn, a
 resident constant of `$10000` or more does.
 
+### A + or - chain converted to a Quick
+
+The result of a `+`/`-` chain of Quick class, and of a minus sign of Quick
+class, converted to a Quick (a destination or a Quick parameter) wraps
+modulo 2^32 in 16.16, as the original's 16.16 code does, whatever its
+terms: a product or a quotient as a term is computed exactly (48.16, cut
+down) and only the chain's result wraps; the intermediates before `*`,
+`/`, `Mod`, a comparison or a Float stay exact; a product or quotient that
+is itself the result saturates (the user's decisions of 2026-11-30, H(a),
+(i) and (a)). The compiler computes such a chain in 32 bits, one `add.l`
+or `sub.l` per term as the original (`p5lowmark`, the path `P5Y_LOW`;
+under a Word or Byte destination too, where the wanted bits lie inside the
+low 32 bits); a constant chain folds to the wrapped value.
+
+| Expression | Value |
+|---|---|
+| `q3.q=q1+q2` with `q1=30000`, `q2=30000`; `x.q=(q1+q2)/2`; `NPrint q1+q2` | -5536 ($E8600000, the original's value); 30000 (the original: -2768); 60000 |
+| `q3.q=q1*q2+q4` with `q1=200`, `q2=200`, `q4=0.5`; `p.q=q1*q2` | -25535.5 ($9C408000); $7FFFFFFF (the original: $9C400000) |
+| `q3.q=-q1`, `q3=0-q1` with `q1=-32768`; `r.q=40000+1.5` | -32768 ($80000000); $9C418000 |
+| `rw.w=q1+q2+q3` with `q3=30000.5` | 24464 (90000 wrapped, as before) |
+
 Measured with `f.f=-1.5` or `q.q=-1.5` (V in the table), `l.l=3`, `sl{}`
 and `sw{}` printing a Long and a Word parameter; the original (blitz2 2.10
 and 1.95, with the CD's libraries, with runtime error checking off and on)
@@ -453,13 +473,13 @@ operand this is the conversion of any whole value to a Quick (it wraps), so
 only a Quick left operand is an exception here (warning `shiftwrap`: `z.q=q
 LSL 2`); a whole constant that loses bits warns `quickwrap` (`y.q=1 LSL 16`),
 a whole variable none (`y.q=w LSL 4`). A left shift reached through `+` or
-`-` is a Long, and the sum converts as any other value: a whole sum wrapped,
-a 48.16 sum saturated.
+`-` is a Long, and the sum converts as any other `+`/`-` chain: wrapped
+([A + or - chain](#a--or---chain-converted-to-a-quick)).
 
 | Expression | Value |
 |---|---|
 | `x.q=1 LSL 4`, `y.q=1 LSL 16` | 16, 0 (the Long 65536 wrapped) |
-| `z.q=q LSL 2` with `q=10000`; `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5` | $9C400000 (wrapped); $7FFFFFFF (saturated) |
+| `z.q=q LSL 2` with `q=10000`; `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5` | $9C400000, $00008000 (both wrapped) |
 
 ## Without a destination
 

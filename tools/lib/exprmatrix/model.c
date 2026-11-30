@@ -2561,6 +2561,7 @@ struct tv {
     int64_t v;                  /* K_W: the value in its width; K_Q: value * 65536 */
     uint32_t f;                 /* K_F */
     int jwrap;
+    int hwrap;                  /* H(a): the root + or - chain or minus sign of Quick class, converted to a Quick wrapped */
     int qfmt;                   /* a bit operator or NOT of a Quick: its whole result held as a Quick */
 };
 
@@ -3074,6 +3075,13 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
     o->k = ty.k;
     o->n = ty.n;
     o->jwrap = ty.jwrap;
+    /* H(a) ("2026-11-30 type-system-rework: review 2, Quick * and chains;
+       H" and "the Quick packages after the situation analysis", (i) and
+       (a)): the result of a + or - chain, or a minus sign, of Quick class
+       converted to a Quick wraps modulo 2^32, whatever its terms; a
+       product or quotient that is itself the result saturates (Q12) */
+    o->hwrap = (reach & TSR_ROOT) && ty.k == K_Q
+               && ((n->kind == TN_BIN && (n->op == EM_ADD || n->op == EM_SUB)) || n->kind == TN_NEG);
     switch (n->kind) {
     case TN_VAR: {
         uint32_t bits = var_bits(n->t, n->text);
@@ -3334,11 +3342,12 @@ static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
             q = x.ok ? x.n : (__int128)x.x;
         } else
             q = tv_q(a);
-        if (a->jwrap || a->k == K_W) {
-            /* J, and a whole value (2026-11-29 Q12): wrapped, the whole
-               number modulo 65536 the integer part */
+        if (a->jwrap || a->k == K_W || (a->hwrap && a->k == K_Q)) {
+            /* J, a whole value (2026-11-29 Q12) and a + or - chain or
+               minus sign of Quick class (H(a)): wrapped, modulo 2^32 in
+               16.16 */
             r->v = (uint32_t)(uint64_t)q;
-            if (a->k == K_W && (int64_t)(int32_t)r->v != q)
+            if ((a->k == K_W || a->hwrap) && (int64_t)(int32_t)r->v != q)
                 t->e->flags |= EM_F_OVF;
         } else {
             r->v = (uint32_t)sat(q, 32);

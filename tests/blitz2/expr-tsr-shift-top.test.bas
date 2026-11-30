@@ -8,7 +8,8 @@
 ; in 48.16 beyond it), a left shift shifts it as a Long.  A left shift that
 ; is the whole expression, of a whole or of a Quick left operand, converts
 ; to the Quick wrapped (the low 32 bits of its 16.16 form); one reached
-; through + or - is a Long and the sum converts saturated.
+; through + or - is a Long and the sum converts wrapped, as any + or -
+; chain (H(a), as the original).
 ; The original's values (the spec names 1.95's -(1 LSR 7) as -1/128), where
 ; they differ, are the declared deviations.
 ; Correct: the values of the spec's scenarios.
@@ -58,5 +59,5 @@
   zq.q=q LSL 2
   !CheckEq{Peek.l(&zq),$9C400000,"z_wrapped"}
   uq.q=(v2 LSL 4)+p
-  !CheckEq{Peek.l(&uq),$7FFFFFFF,"u_saturated"}
+  !CheckEq{Peek.l(&uq),$00008000,"u_wrapped"}
 !EndTestCase

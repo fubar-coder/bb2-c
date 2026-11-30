@@ -1,0 +1,17 @@
+# expr-tsr-chain-wrap.test.bas: an extension of the port (#1235, the
+# operand-only type system); the original computes a + or - chain in
+# 16.16 and wraps too, but also wraps the intermediates and a product:
+# those are the declared deviations of its cells
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured
+[deviations."compiler=orig195,case=values"]
+"check.values.intermediate_exact" = "== fail"
+"check.values.intermediate_exact.actual" = "== $F5300000"
+"check.values.product_saturates" = "== fail"
+"check.values.product_saturates.actual" = "== $9C400000"

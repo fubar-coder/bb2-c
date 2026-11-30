@@ -48,7 +48,7 @@ An operation on two whole operands SHALL be computed one step wider than the wid
 - **THEN** r is 1410065408
 
 ### Requirement: An operation with a Quick is computed in 48.16
-An operation with a Quick operand and a whole or Quick operand SHALL convert both to 48.16 and compute the exact result there; a product or quotient SHALL be cut down to 1/65536. A 48.16 value SHALL wrap beyond 48 integer bits.
+An operation with a Quick operand and a whole or Quick operand SHALL convert both to 48.16 and compute the exact result there; a product or quotient SHALL be cut down to 1/65536. A 48.16 value SHALL wrap beyond 48 integer bits. The exception: the result of a `+`/`-` chain and of a minus sign of Quick class converted to a Quick SHALL wrap in 16.16 (requirement "A + or - chain converted to a Quick wraps"; `-q` of -32768 is -32768, as `0-q`).
 
 #### Scenario: Quick sums and products beyond the Quick range
 - **WHEN** a program executes `NPrint q+20000` with `q=20000` and evaluates `x.q=q*p*r` and `y.q=r*q*p` with `q=300`, `p=300`, `r=0.25`
@@ -205,7 +205,7 @@ The conversion of a whole value (a Byte, Word or Long, a whole expression, a con
 - **THEN** fl is -32768, -32768, -1 and 0, as the original
 
 ### Requirement: The conversion to a Quick saturates
-The conversion of a 48.16 value to a Quick SHALL round down to 1/65536, the conversion of a Float to a Quick SHALL cut towards zero to 1/65536 (as the original and as the conversion of a Float to a whole destination), and both SHALL give $7FFFFFFF above the Quick range and $80000000 below it.
+The conversion of a 48.16 value to a Quick SHALL round down to 1/65536, the conversion of a Float to a Quick SHALL cut towards zero to 1/65536 (as the original and as the conversion of a Float to a whole destination), and both SHALL give $7FFFFFFF above the Quick range and $80000000 below it, except the result of a `+`/`-` chain or a minus sign of Quick class, which wraps (requirement "A + or - chain converted to a Quick wraps").
 
 #### Scenario: Saturation
 - **WHEN** a program evaluates `y.q=q*40000` with `q=1.5`, `y2.q=l*q2` with `l.l=100000`, `q2=1` and `y3.q=f` with `f.f=100000`
@@ -214,6 +214,21 @@ The conversion of a 48.16 value to a Quick SHALL round down to 1/65536, the conv
 #### Scenario: A Float cut towards zero
 - **WHEN** a program evaluates `x.q=f/10` with `f.f=-144` and `y.q=v^n` with `v.f=-3`, `n.q=3` (SPPow's value -27.0000057)
 - **THEN** x is $FFF1999A and y is -27 ($FFE50000), as the original converts them (not rounded down: $FFF19999 and -27.0000153)
+
+### Requirement: A + or - chain converted to a Quick wraps
+The result of a `+`/`-` chain of Quick class, and of a minus sign of Quick class, converted to a Quick (at a Quick destination or a Quick parameter) SHALL wrap modulo 2^32 in 16.16, as the original's 16.16 code does, whatever the chain's terms: a product or a quotient as a term SHALL be computed exactly (48.16, cut down to 1/65536) and only the chain's result SHALL wrap; the intermediates before `*`, `/`, `Mod`, a comparison or a Float operation SHALL stay exact. A product or quotient that is itself the converted result SHALL saturate (requirement "The conversion to a Quick saturates"). Under a Word or Byte destination the chain's value SHALL be the 48.16 value rounded down and wrapped, as before (the same bits).
+
+#### Scenario: A sum beyond the Quick range
+- **WHEN** a program evaluates `q3.q=q1+q2` with `q1=30000`, `q2=30000`, `x.q=(q1+q2)/2` and executes `NPrint q1+q2`
+- **THEN** q3 is -5536 ($E8600000, the original's value; before: $7FFFFFFF), x is 30000 and it prints 60000
+
+#### Scenario: A product as a term
+- **WHEN** a program evaluates `q3.q=q1*q2+q4` with `q1=200`, `q2=200`, `q4=0.5` and `p.q=q1*q2`
+- **THEN** q3 is -25535.5 (40000.5 wrapped) and p is $7FFFFFFF
+
+#### Scenario: A minus sign
+- **WHEN** a program evaluates `q3.q=-q1` and `r.q=0-q1` with `q1=-32768`
+- **THEN** both are -32768 ($80000000), as the original
 
 ### Requirement: Bit operators take whole operands
 `AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators SHALL round a Quick or 48.16 operand down to a whole number and give a whole result. A Float operand SHALL stay refused with "Illegal Operator for Type". Under a Float destination, whole operands SHALL compile: the whole result converts to Float at the end.
@@ -285,7 +300,7 @@ Under a Quick destination, a shift of a whole left operand that is the whole exp
 - **THEN** x and y are 0 (1.95: y is -1/128)
 
 ### Requirement: A left shift at the top under a Quick destination wraps
-Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert as any other value (a whole sum wrapped, a 48.16 sum saturated).
+Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert as any other value: wrapped, a whole sum and a 48.16 sum alike (requirement "A + or - chain converted to a Quick wraps").
 
 #### Scenario: Left shifts
 - **WHEN** a program evaluates `x.q=1 LSL 4` and `y.q=1 LSL 16`
@@ -293,7 +308,7 @@ Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole express
 
 #### Scenario: A Quick left operand and a left shift in a sum
 - **WHEN** a program evaluates `z.q=q LSL 2` with `q=10000` and `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5`
-- **THEN** z is $9C400000 (wrapped) and u is $7FFFFFFF (saturated)
+- **THEN** z is $9C400000 and u is $00008000 (both wrapped; before: u $7FFFFFFF)
 
 ### Requirement: Without a destination a 48.16 value is a Quick, a Long or a Float
 Where no type is wanted (Print, NPrint, Str$ and untyped parameters), a whole result SHALL be passed as a whole number, and a 48.16 result SHALL be passed at run time as a Quick when it fits the Quick range, else as a Long when it is whole and fits a Long, else as a Float.

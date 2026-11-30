@@ -26,7 +26,9 @@
 ; the remainder has the divisor's sign): the Mod checks with a negative
 ; divisor at their floor values.  A division by 0 gives the largest value
 ; of the wanted type with the dividend's sign, a Mod of Quick class by 0
-; raises the division trap (expr-tsr-div0-value, expr-tsr-div0-trap).
+; raises the division trap (expr-tsr-div0-value, expr-tsr-div0-trap).  A
+; + or - chain converted to a Quick wraps (H(a), expr-tsr-chain-wrap): the
+; checks of such sums at their wrapped values (before: saturated).
 Function.l pl1{a.l,b.l,c.l,d.l,e.l,f.l}
   Function Return a
 End Function
@@ -200,26 +202,26 @@ End Function
   !CheckEq{Peek.l(&x),-6307840,"x_q_sub_l_add_p"}
   x=lx+q
   ; before: -2036170752
-  !CheckEq{Peek.l(&x),2147483647,"x_lx_add_q"}
+  !CheckEq{Peek.l(&x),$86A28000,"x_lx_add_q"}
   x=l+q-lx
   ; before: 2043052032
-  !CheckEq{Peek.l(&x),-2147483648,"x_l_add_q_sub_lx"}
+  !CheckEq{Peek.l(&x),$79C68000,"x_l_add_q_sub_lx"}
   x=lm+qn
   ; before: -180224
-  !CheckEq{Peek.l(&x),2147483647,"x_lm_add_qn"}
+  !CheckEq{Peek.l(&x),$FFFD4000,"x_lm_add_qn"}
   x=qn-lm
   ; before: -49152
-  !CheckEq{Peek.l(&x),-2147483648,"x_qn_sub_lm"}
+  !CheckEq{Peek.l(&x),$FFFF4000,"x_qn_sub_lm"}
   x=l+qs-p
   !CheckEq{Peek.l(&x),6471681,"x_l_add_qs_sub_p"}
   x=-l+q
   !CheckEq{Peek.l(&x),-6389760,"x_negl_add_q"}
   x=(l+q)-(lx-p)
   ; before: 2043133952
-  !CheckEq{Peek.l(&x),-2147483648,"x_brackets_sub"}
+  !CheckEq{Peek.l(&x),$79C7C000,"x_brackets_sub"}
   x=(l-q)+(p-ln)
   ; before: -2029862912
-  !CheckEq{Peek.l(&x),2147483647,"x_brackets_add"}
+  !CheckEq{Peek.l(&x),$8702C000,"x_brackets_add"}
   x=w+l+q
   !CheckEq{Peek.l(&x),6914048,"x_w_add_l_add_q"}
   x=l+1.25+q
@@ -230,12 +232,12 @@ End Function
   !CheckEq{Peek.l(&x),16465920,"x_l_mul_q_add_p"}
   x=q+lx*p
   ; before: -397770752
-  !CheckEq{Peek.l(&x),2147483647,"x_q_add_lx_mul_p"}
+  !CheckEq{Peek.l(&x),$E84A8000,"x_q_add_lx_mul_p"}
   x=l/q+p
   !CheckEq{Peek.l(&x),2703360,"x_l_div_q_add_p"}
   x=lb+q
   ; before: 98304
-  !CheckEq{Peek.l(&x),2147483647,"x_lb_add_q"}
+  !CheckEq{Peek.l(&x),$00018000,"x_lb_add_q"}
   x=lb*qn
   ; before: 114688
   !CheckEq{Peek.l(&x),-2147483648,"x_lb_mul_qn"}
@@ -365,7 +367,7 @@ End Function
   !CheckEq{r,2147483647,"pq_b_5"}
   r=pq6{q,p,l*q,lx*q,ln*qn,lx+q}
   ; before: -2036170752
-  !CheckEq{r,2147483647,"pq_b_6"}
+  !CheckEq{r,$86A28000,"pq_b_6"}
   r=pq1{q,p,qn,l+q-p,lx-q,l*q}
   !CheckEq{r,163840,"pq_c_1"}
   r=pq2{q,p,qn,l+q-p,lx-q,l*q}
@@ -376,7 +378,7 @@ End Function
   !CheckEq{r,6635520,"pq_c_4"}
   r=pq5{q,p,qn,l+q-p,lx-q,l*q}
   ; before: -2036498432
-  !CheckEq{r,2147483647,"pq_c_5"}
+  !CheckEq{r,$869D8000,"pq_c_5"}
   r=pq6{q,p,qn,l+q-p,lx-q,l*q}
   !CheckEq{r,16384000,"pq_c_6"}
   r=pl1{1,l+q>p,l*q=250,lx*qn<ln,lx+q>lx,5}
@@ -473,14 +475,14 @@ End Function
   !CheckEq{Peek.l(&x),-6591830,"fast_x_qn_div3_sub_l"}
   x=q*w+lx
   ; before: -2035843072
-  !CheckEq{Peek.l(&x),2147483647,"fast_x_q_mul_w_add_lx"}
+  !CheckEq{Peek.l(&x),$86A78000,"fast_x_q_mul_w_add_lx"}
   x=qn*0.5+l
   !CheckEq{Peek.l(&x),6496256,"fast_x_qn_mulh_add_l"}
   x=q*w
   !CheckEq{Peek.l(&x),491520,"fast_x_q_mul_w"}
   x=qm/2+lb
   ; before: -1073807360
-  !CheckEq{Peek.l(&x),2147483647,"fast_x_qm_div2_add_lb"}
+  !CheckEq{Peek.l(&x),$BFFF0000,"fast_x_qm_div2_add_lb"}
   x=qn*wn+l
   !CheckEq{Peek.l(&x),7356416,"fast_x_qn_mul_wn_add_l"}
   x=(qn/2)*l
@@ -891,7 +893,7 @@ End Function
   !CheckEq{r,9,"lq_r_w_mul_c_mul_p"}
   x=lx*q+p
   ; before: -795787264
-  !CheckEq{Peek.l(&x),2147483647,"lq_x_lx_mul_q_add_p"}
+  !CheckEq{Peek.l(&x),$D0914000,"lq_x_lx_mul_q_add_p"}
   x=ln*qt+p
   !CheckEq{Peek.l(&x),-18080,"lq_x_ln_mul_qt_add_p"}
   r=pl3{l,l,lx*q+p,l,l,l}
@@ -950,7 +952,7 @@ End Function
   !CheckEq{Peek.l(&x),-6696960,"qq_x_qn_mul_p_sub_l"}
   x=l+qm*qm
   ; before: 6553600
-  !CheckEq{Peek.l(&x),2147483647,"qq_x_l_add_qm_mul_qm"}
+  !CheckEq{Peek.l(&x),$00640000,"qq_x_l_add_qm_mul_qm"}
   r=pl3{l,l,q*p,l,l,l}
   !CheckEq{r,3,"qq_pl3"}
   r=pl4{l,l,l,qn*p+l,l,l}

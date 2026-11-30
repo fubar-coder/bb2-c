@@ -353,30 +353,20 @@ dl-asr-cf-q-A	dl	shift	compiles now	!noncompile	0
 dl-asr-cf-cb-A	dl	shift	compiles now	!noncompile	0
 dl-asr-cf-cw-A	dl	shift	compiles now	!noncompile	0
 dl-asr-cf-cl-A	dl	shift	compiles now	!noncompile	0
-dq-add-l-q-A	dq	arith	value	86A18000	7FFFFFFF
 dq-add-l-f-A	dq	arith	value	86A28000	7FFFFFFF
-dq-add-l-cf-A	dq	arith	value	86A18000	7FFFFFFF
-dq-add-q-l-A	dq	arith	value	86A18000	7FFFFFFF
-dq-add-q-cl-A	dq	arith	value	86A10000	7FFFFFFF
+dq-add-q-cl-A	dq	arith	value	86A10000	86A18000
 dq-add-f-l-A	dq	arith	value	86A28000	7FFFFFFF
 dq-add-f-cl-A	dq	arith	value	86A28000	7FFFFFFF
-dq-add-cl-q-A	dq	arith	value	86A10000	7FFFFFFF
+dq-add-cl-q-A	dq	arith	value	86A10000	86A18000
 dq-add-cl-f-A	dq	arith	value	86A28000	7FFFFFFF
-dq-add-cl-cf-A	dq	arith	value	86A18000	7FFFFFFF
-dq-add-cf-l-A	dq	arith	value	86A18000	7FFFFFFF
-dq-add-cf-cl-A	dq	arith	value	86A10000	7FFFFFFF
-dq-sub-l-q-A	dq	arith	value	869E8000	7FFFFFFF
+dq-add-cf-cl-A	dq	arith	value	86A10000	86A18000
 dq-sub-l-f-A	dq	arith	value	869D8000	7FFFFFFF
-dq-sub-l-cf-A	dq	arith	value	869E8000	7FFFFFFF
-dq-sub-q-l-A	dq	arith	value	79618000	80000000
-dq-sub-q-cl-A	dq	arith	value	79610000	80000000
+dq-sub-q-cl-A	dq	arith	value	79610000	79618000
 dq-sub-f-l-A	dq	arith	value	79628000	80000000
 dq-sub-f-cl-A	dq	arith	value	79628000	80000000
-dq-sub-cl-q-A	dq	arith	value	869E0000	7FFFFFFF
+dq-sub-cl-q-A	dq	arith	value	869E0000	869E8000
 dq-sub-cl-f-A	dq	arith	value	869D8000	7FFFFFFF
-dq-sub-cl-cf-A	dq	arith	value	869E8000	7FFFFFFF
-dq-sub-cf-l-A	dq	arith	value	79618000	80000000
-dq-sub-cf-cl-A	dq	arith	value	79610000	80000000
+dq-sub-cf-cl-A	dq	arith	value	79610000	79618000
 dq-mul-l-q-A	dq	arith	value	49F00000	7FFFFFFF
 dq-mul-l-f-A	dq	arith	value	D0900000	7FFFFFFF
 dq-mul-l-cf-A	dq	arith	value	49F00000	7FFFFFFF
@@ -1158,30 +1148,20 @@ pw-asr-cf-q-A	pw	shift	compiles now	!noncompile	0
 pw-asr-cf-cb-A	pw	shift	compiles now	!noncompile	0
 pw-asr-cf-cw-A	pw	shift	compiles now	!noncompile	0
 pw-asr-cf-cl-A	pw	shift	compiles now	!noncompile	0
-pq-add-l-q-A	pq	arith	value	86A18000	7FFFFFFF
 pq-add-l-f-A	pq	arith	value	86A28000	7FFFFFFF
-pq-add-l-cf-A	pq	arith	value	86A18000	7FFFFFFF
-pq-add-q-l-A	pq	arith	value	86A18000	7FFFFFFF
-pq-add-q-cl-A	pq	arith	value	86A10000	7FFFFFFF
+pq-add-q-cl-A	pq	arith	value	86A10000	86A18000
 pq-add-f-l-A	pq	arith	value	86A28000	7FFFFFFF
 pq-add-f-cl-A	pq	arith	value	86A28000	7FFFFFFF
-pq-add-cl-q-A	pq	arith	value	86A10000	7FFFFFFF
+pq-add-cl-q-A	pq	arith	value	86A10000	86A18000
 pq-add-cl-f-A	pq	arith	value	86A28000	7FFFFFFF
-pq-add-cl-cf-A	pq	arith	value	86A18000	7FFFFFFF
-pq-add-cf-l-A	pq	arith	value	86A18000	7FFFFFFF
-pq-add-cf-cl-A	pq	arith	value	86A10000	7FFFFFFF
-pq-sub-l-q-A	pq	arith	value	869E8000	7FFFFFFF
+pq-add-cf-cl-A	pq	arith	value	86A10000	86A18000
 pq-sub-l-f-A	pq	arith	value	869D8000	7FFFFFFF
-pq-sub-l-cf-A	pq	arith	value	869E8000	7FFFFFFF
-pq-sub-q-l-A	pq	arith	value	79618000	80000000
-pq-sub-q-cl-A	pq	arith	value	79610000	80000000
+pq-sub-q-cl-A	pq	arith	value	79610000	79618000
 pq-sub-f-l-A	pq	arith	value	79628000	80000000
 pq-sub-f-cl-A	pq	arith	value	79628000	80000000
-pq-sub-cl-q-A	pq	arith	value	869E0000	7FFFFFFF
+pq-sub-cl-q-A	pq	arith	value	869E0000	869E8000
 pq-sub-cl-f-A	pq	arith	value	869D8000	7FFFFFFF
-pq-sub-cl-cf-A	pq	arith	value	869E8000	7FFFFFFF
-pq-sub-cf-l-A	pq	arith	value	79618000	80000000
-pq-sub-cf-cl-A	pq	arith	value	79610000	80000000
+pq-sub-cf-cl-A	pq	arith	value	79610000	79618000
 pq-mul-l-q-A	pq	arith	value	49F00000	7FFFFFFF
 pq-mul-l-f-A	pq	arith	value	D0900000	7FFFFFFF
 pq-mul-l-cf-A	pq	arith	value	49F00000	7FFFFFFF
@@ -2484,30 +2464,20 @@ dl-asr-cf-q-B	dl	shift	compiles now	!noncompile	-1
 dl-asr-cf-cb-B	dl	shift	compiles now	!noncompile	-1
 dl-asr-cf-cw-B	dl	shift	compiles now	!noncompile	-1
 dl-asr-cf-cl-B	dl	shift	compiles now	!noncompile	-1
-dq-add-l-q-B	dq	arith	value	795E8000	80000000
 dq-add-l-f-B	dq	arith	value	795D8000	80000000
-dq-add-l-cf-B	dq	arith	value	795E8000	80000000
-dq-add-q-l-B	dq	arith	value	795E8000	80000000
-dq-add-q-cl-B	dq	arith	value	795E0000	80000000
+dq-add-q-cl-B	dq	arith	value	795E0000	795E8000
 dq-add-f-l-B	dq	arith	value	795D8000	80000000
 dq-add-f-cl-B	dq	arith	value	795D8000	80000000
-dq-add-cl-q-B	dq	arith	value	795E0000	80000000
+dq-add-cl-q-B	dq	arith	value	795E0000	795E8000
 dq-add-cl-f-B	dq	arith	value	795D8000	80000000
-dq-add-cl-cf-B	dq	arith	value	795E8000	80000000
-dq-add-cf-l-B	dq	arith	value	795E8000	80000000
-dq-add-cf-cl-B	dq	arith	value	795E0000	80000000
-dq-sub-l-q-B	dq	arith	value	79618000	80000000
+dq-add-cf-cl-B	dq	arith	value	795E0000	795E8000
 dq-sub-l-f-B	dq	arith	value	79628000	80000000
-dq-sub-l-cf-B	dq	arith	value	79618000	80000000
-dq-sub-q-l-B	dq	arith	value	869E8000	7FFFFFFF
-dq-sub-q-cl-B	dq	arith	value	869E0000	7FFFFFFF
+dq-sub-q-cl-B	dq	arith	value	869E0000	869E8000
 dq-sub-f-l-B	dq	arith	value	869D8000	7FFFFFFF
 dq-sub-f-cl-B	dq	arith	value	869D8000	7FFFFFFF
-dq-sub-cl-q-B	dq	arith	value	79610000	80000000
+dq-sub-cl-q-B	dq	arith	value	79610000	79618000
 dq-sub-cl-f-B	dq	arith	value	79628000	80000000
-dq-sub-cl-cf-B	dq	arith	value	79618000	80000000
-dq-sub-cf-l-B	dq	arith	value	869E8000	7FFFFFFF
-dq-sub-cf-cl-B	dq	arith	value	869E0000	7FFFFFFF
+dq-sub-cf-cl-B	dq	arith	value	869E0000	869E8000
 dq-mul-l-q-B	dq	arith	value	49F00000	7FFFFFFF
 dq-mul-l-f-B	dq	arith	value	D0900000	7FFFFFFF
 dq-mul-l-cf-B	dq	arith	value	49F00000	7FFFFFFF
@@ -3480,30 +3450,20 @@ pw-asr-cf-q-B	pw	shift	compiles now	!noncompile	-1
 pw-asr-cf-cb-B	pw	shift	compiles now	!noncompile	-1
 pw-asr-cf-cw-B	pw	shift	compiles now	!noncompile	-1
 pw-asr-cf-cl-B	pw	shift	compiles now	!noncompile	-1
-pq-add-l-q-B	pq	arith	value	795E8000	80000000
 pq-add-l-f-B	pq	arith	value	795D8000	80000000
-pq-add-l-cf-B	pq	arith	value	795E8000	80000000
-pq-add-q-l-B	pq	arith	value	795E8000	80000000
-pq-add-q-cl-B	pq	arith	value	795E0000	80000000
+pq-add-q-cl-B	pq	arith	value	795E0000	795E8000
 pq-add-f-l-B	pq	arith	value	795D8000	80000000
 pq-add-f-cl-B	pq	arith	value	795D8000	80000000
-pq-add-cl-q-B	pq	arith	value	795E0000	80000000
+pq-add-cl-q-B	pq	arith	value	795E0000	795E8000
 pq-add-cl-f-B	pq	arith	value	795D8000	80000000
-pq-add-cl-cf-B	pq	arith	value	795E8000	80000000
-pq-add-cf-l-B	pq	arith	value	795E8000	80000000
-pq-add-cf-cl-B	pq	arith	value	795E0000	80000000
-pq-sub-l-q-B	pq	arith	value	79618000	80000000
+pq-add-cf-cl-B	pq	arith	value	795E0000	795E8000
 pq-sub-l-f-B	pq	arith	value	79628000	80000000
-pq-sub-l-cf-B	pq	arith	value	79618000	80000000
-pq-sub-q-l-B	pq	arith	value	869E8000	7FFFFFFF
-pq-sub-q-cl-B	pq	arith	value	869E0000	7FFFFFFF
+pq-sub-q-cl-B	pq	arith	value	869E0000	869E8000
 pq-sub-f-l-B	pq	arith	value	869D8000	7FFFFFFF
 pq-sub-f-cl-B	pq	arith	value	869D8000	7FFFFFFF
-pq-sub-cl-q-B	pq	arith	value	79610000	80000000
+pq-sub-cl-q-B	pq	arith	value	79610000	79618000
 pq-sub-cl-f-B	pq	arith	value	79628000	80000000
-pq-sub-cl-cf-B	pq	arith	value	79618000	80000000
-pq-sub-cf-l-B	pq	arith	value	869E8000	7FFFFFFF
-pq-sub-cf-cl-B	pq	arith	value	869E0000	7FFFFFFF
+pq-sub-cf-cl-B	pq	arith	value	869E0000	869E8000
 pq-mul-l-q-B	pq	arith	value	49F00000	7FFFFFFF
 pq-mul-l-f-B	pq	arith	value	D0900000	7FFFFFFF
 pq-mul-l-cf-B	pq	arith	value	49F00000	7FFFFFFF
