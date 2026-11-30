@@ -1,0 +1,4 @@
+# expr-tsr-cmp-const.test.bas: the code of the port (type-system-rework,
+# review 2 option A); no compiler matrix: the original's code is the same
+# for a constant without a minus sign, and for one with a minus sign the
+# positive constant negated at run time (SPNeg, neg.l)

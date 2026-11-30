@@ -2480,3 +2480,32 @@ tolerant checks.
   `df-j-base-01` (baseline) and `compiler-expr-1189-df-j-01` (72 cells).
   The AB3 tests of the named cells (`tests/ab3/model/exprmatrix/
   compiler-expr-1235-{dl,pl,dw,pw}-*`) gain the same cells.
+
+## Findings of review 2's options A, C, E and F (2026-11-30)
+
+The user's decision of 2026-11-30 (rounds/tree "review 2's options A, C,
+E and F"; the analysis `reports/review2/review2-operator-speed.md`,
+sections 4 and 5). One commit per option.
+
+- **A, the constant of a comparison.** The report guessed `p5binapply`
+  (ETY_COMPARE); the cause is the build's code: a comparison's right
+  operand starts at type 0 (#1177), so a whole constant is a Word or Long
+  that `compareop` converts up at run time (`convtype`: `ext.l` and
+  `SPFlt`, or `swap`/`clr.w`), and `p5same` keeps that code because its
+  value is the pass's. `cmpconst` (eval.c, called by `binopbuild`) gives
+  the constant's leaf the compared type when the right operand is one
+  integer constant with only minus signs after it (`bcst`, which now also
+  follows the minus signs, `EXF_INTCONST` from `exprtree_left`): a Quick
+  `move.l #k<<16`, a Float `move.l` of `SPFlt(k)` computed at compile
+  time (`ffpcall`), the minus signs negated in the constant's own type
+  (`neg.w`/`neg.l` semantics) and their code absorbed (`EXF_ABSORBED`).
+  Only Quick and Float targets (a Long target from a Word is `ext.l`,
+  no gain). Not covered: a constant on the left (`If 5<f`: `convtypef` of
+  the left operand), a constant expression that is not one literal.
+  Measured (perf, a500): `bcmp.qgtconst` (`If x>1`, a Quick) 95.1 -> 90.7
+  cycles, the original's 90.7; the Float case (`If f1>5`, 777 cycles in
+  the review) loses its `SPFlt` call (the original's code). Changed
+  results: `prev-intended/perf-a-cmpconst.txt` (301 entries: 103 CD
+  sources in each of `corpus_cd_prev` and `corpus_cd_ab3_prev`, 30
+  matrix programs, 5 corpus programs, the model and AB3 tests that
+  compare with a constant).

@@ -179,7 +179,9 @@ enum {
     EXF_BYTECONST = 8,          /* LEAF: the operand is one integer constant from 128 to 255
                                    (#978; right: its leaf) */
     EXF_COMPARE = 16,           /* BINOP: a comparison, the right operand starts at type 0 (#1177) */
-    EXF_ABSORBED = 32           /* NEG: its minus signs are in the literal's FFP value (#1186) */
+    EXF_ABSORBED = 32,          /* NEG: its minus signs are in the literal's FFP value (#1186) */
+    EXF_INTCONST = 64           /* LEAF: the operand is one integer constant (right: its leaf;
+                                   a comparison takes it in the compared type, cmpconst) */
 };
 
 /** @brief The facts of an element's LEAF (exprnode.lflags).

@@ -222,11 +222,13 @@ static struct {
 } blit;
 static BOOL bsbase = FALSE, bstrwork = FALSE;
 /* the action of the last value whose code ends in a byte's ext.w, of the
-   last integer constant (the code before it, its leaf), for #978 */
+   last integer constant (the code before it, its leaf), for #978; and the
+   runs of minus signs right after that constant (the action of the last
+   one, the last run), for cmpconst */
 static ULONG bbyte = 0;
 static struct {
-    ULONG seq, before;
-    struct exprnode *leaf;
+    ULONG seq, before, last;
+    struct exprnode *leaf, *neg;
 } bcst;
 
 /* no asm counterpart: the state of the build reset (prepstack).
@@ -311,6 +313,12 @@ static struct expract *recordact(exprtree_actfn *fn, void *p, ULONG x, UWORD y, 
                 blit.negs += ((struct exprnode *)p)->op;
             } else
                 blit.seq = 0;
+        }
+        /* cmpconst: the minus signs right after the integer constant */
+        if (bcst.seq && bcst.last == prevcodeseq && fn == negemit) {
+            bcst.last = codeseq;
+            ((struct exprnode *)p)->left = bcst.neg;
+            bcst.neg = p;
         }
     }
     return a;
@@ -1914,6 +1922,56 @@ static void binopprep(unsigned op, const struct exprtype_bin *d)
    pairwise rule, the nocando of ^, a Long or Float Mod and a raw Quick's
    * and /), its code recorded.  right: the type so far after the right
    operand. */
+static UWORD binopbuild(struct exprnode *n, UWORD right);
+
+/* no asm counterpart (type-system-rework, review 2 option A): the right
+   operand r of a comparison is one integer constant, with the minus signs
+   after it, of a type below the compared type to (a Quick or a Float):
+   its leaf takes the value in that type, the minus signs in it, so that
+   its code is the constant of the compared type (a Quick's move.l
+   #k<<16, a Float's move.l of its FFP value, SPFlt's at compile time) and
+   neither the minus signs nor compareop write code (the build converted
+   the Word or Long up at run time each pass: ext.l and SPFlt, or swap
+   and clr.w).  The value is the same: the minus signs negate in the
+   constant's type (neg.w, neg.l) before the conversion.  FALSE: r is no
+   such constant (its code stays) */
+static BOOL cmpconst(struct exprnode *r, UWORD to)
+{
+    struct exprnode *k, *n;
+    UWORD i;
+    LONG v;
+
+    if (!r || r->kind != EXN_LEAF || !(r->flags & EXF_INTCONST) || r->right != bcst.leaf
+        || bcst.last != codeseq)
+        return FALSE;
+    k = r->right;
+    if (k->lflags & (ELF_POINT | ELF_SIGNEXT | ELF_FFP | ELF_NARROW))
+        return FALSE;
+    switch (k->tafter) {
+    case T_BYTE:                    /* its word, as a byte is held (bytetoword) */
+    case T_WORD: v = (WORD)k->value; break;
+    case T_LONG: v = (LONG)k->value; break;
+    default: return FALSE;
+    }
+    for (n = bcst.neg; n; n = n->left) {
+        if (n->tafter != k->tafter)
+            return FALSE;
+        for (i = n->op; i; i--)
+            v = k->tafter < T_LONG ? (WORD)-v : (LONG)(0 - (ULONG)v);    /* neg.w, neg.l */
+    }
+    if (to == T_QUICK && k->tafter < T_LONG) {
+        k->value = (ULONG)v << 16;
+        k->tafter = T_QUICK;
+    } else if (to == T_FLOAT) {
+        k->aux = ffpcall(-36, (ULONG)v, 0, NULL);  /* SPFlt */
+        k->lflags |= ELF_FFP;
+    } else
+        return FALSE;
+    for (n = bcst.neg; n; n = n->left)
+        n->flags |= EXF_ABSORBED;
+    return TRUE;
+}
+
 static UWORD binopbuild(struct exprnode *n, UWORD right)
 {
     struct exprnode *l = n->left, *r = n->right;
@@ -1938,6 +1996,10 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
         f.rconst = (r->flags & EXF_BYTECONST) != 0;
     }
     d = exprtype_binop(n->op, n->tbefore, right, &f);
+    if (d.path == ETP_COMPARE && d.rup_from && cmpconst(r, d.rup_to)) {
+        right = d.rup_to;           /* the constant is of the compared type */
+        d = exprtype_binop(n->op, n->tbefore, right, &f);
+    }
     n->vtype = right;
     /* the constant takes the byte it stands for, sign-extended as varcont
        extends the byte: "a.b=$90 : If a=$90" matches */
@@ -2053,12 +2115,16 @@ void exprtree_left(void *x, struct exprnode *l, unsigned consumer)
         l->flags |= EXF_CMP;
     /* Fixed (#978): the operand is one byte value (its code ends in the
        byte's ext.w), or one integer constant from 128 to 255 (its code
-       is the constant's, l->right its leaf) */
+       is the constant's, l->right its leaf); any one integer constant,
+       with the minus signs after it, for the right operand of a
+       comparison (cmpconst) */
     if (bbyte && bbyte == codeseq && bbyte > l->aux)
         l->flags |= EXF_BYTEVAL;
-    if (bcst.seq && bcst.seq == codeseq && bcst.before == l->aux && byteconst(bcst.leaf)) {
-        l->flags |= EXF_BYTECONST;
+    if (bcst.seq && bcst.last == codeseq && bcst.before == l->aux) {
+        l->flags |= EXF_INTCONST;   /* for cmpconst */
         l->right = bcst.leaf;
+        if (bcst.seq == codeseq && byteconst(bcst.leaf))
+            l->flags |= EXF_BYTECONST;
     }
     /* Fixed (#1178): a raw Quick whose consumer (the next operator if it
        binds tighter than the pending one, else the pending one) is a
@@ -3503,9 +3569,10 @@ void constrec(struct exprnode *l)
         return;
     bcst.seq = 0;
     if (!(l->lflags & ELF_POINT) && l->tafter != T_FLOAT) {
-        bcst.seq = codeseq;
+        bcst.seq = bcst.last = codeseq;
         bcst.before = prevcodeseq;
         bcst.leaf = l;
+        bcst.neg = NULL;
     }
     if (l->lflags & ELF_CUT) {
         blit.seq = blit.last = codeseq;
