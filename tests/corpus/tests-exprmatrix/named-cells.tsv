@@ -2606,14 +2606,6 @@ dq-mod-cf-f-B	dq	mod	value	FFFD0000	FFFE8000
 dq-mod-cf-cb-B	dq	mod	value	FFFB0000	FFFE8000
 dq-mod-cf-cw-B	dq	mod	value	FC160000	FFFE8000
 dq-mod-cf-cl-B	dq	mod	value	795E0000	FFFE8000
-dq-pow-b-b-B	dq	pow	value	?-	?c
-dq-pow-b-w-B	dq	pow	value	?-	?c
-dq-pow-b-l-B	dq	pow	value	?-	?c
-dq-pow-b-q-B	dq	pow	value	?-	?c
-dq-pow-b-f-B	dq	pow	value	?-	?c
-dq-pow-b-cb-B	dq	pow	value	?-	?c
-dq-pow-b-cw-B	dq	pow	value	?-	?c
-dq-pow-b-cl-B	dq	pow	value	?-	?c
 dq-pow-w-b-B	dq	pow	value	?-	80000000
 dq-pow-w-w-B	dq	pow	value	?-	80000000
 dq-pow-w-l-B	dq	pow	value	?-	80000000
@@ -2632,30 +2624,6 @@ dq-pow-l-cb-B	dq	pow	value	?	80000000
 dq-pow-l-cw-B	dq	pow	value	?	80000000
 dq-pow-l-cl-B	dq	pow	value	?	80000000
 dq-pow-l-cf-B	dq	pow	value	?	7FFFFFFF
-dq-pow-q-b-B	dq	pow	value	?-	?c
-dq-pow-q-w-B	dq	pow	value	?-	?c
-dq-pow-q-l-B	dq	pow	value	?-	?c
-dq-pow-q-q-B	dq	pow	value	?-	?c
-dq-pow-q-f-B	dq	pow	value	?-	?c
-dq-pow-q-cb-B	dq	pow	value	?-	?c
-dq-pow-q-cw-B	dq	pow	value	?-	?c
-dq-pow-q-cl-B	dq	pow	value	?-	?c
-dq-pow-f-b-B	dq	pow	value	?-	?c
-dq-pow-f-w-B	dq	pow	value	?-	?c
-dq-pow-f-l-B	dq	pow	value	?-	?c
-dq-pow-f-q-B	dq	pow	value	?-	?c
-dq-pow-f-f-B	dq	pow	value	?-	?c
-dq-pow-f-cb-B	dq	pow	value	?-	?c
-dq-pow-f-cw-B	dq	pow	value	?-	?c
-dq-pow-f-cl-B	dq	pow	value	?-	?c
-dq-pow-cb-b-B	dq	pow	value	?-	?c
-dq-pow-cb-w-B	dq	pow	value	?-	?c
-dq-pow-cb-l-B	dq	pow	value	?-	?c
-dq-pow-cb-q-B	dq	pow	value	?-	?c
-dq-pow-cb-f-B	dq	pow	value	?-	?c
-dq-pow-cb-cb-B	dq	pow	value	?-	?c
-dq-pow-cb-cw-B	dq	pow	value	?-	?c
-dq-pow-cb-cl-B	dq	pow	value	?-	?c
 dq-pow-cw-b-B	dq	pow	value	?-	80000000
 dq-pow-cw-w-B	dq	pow	value	?-	80000000
 dq-pow-cw-l-B	dq	pow	value	?-	80000000
@@ -2674,14 +2642,6 @@ dq-pow-cl-cb-B	dq	pow	value	?-	80000000
 dq-pow-cl-cw-B	dq	pow	value	?-	80000000
 dq-pow-cl-cl-B	dq	pow	value	?-	80000000
 dq-pow-cl-cf-B	dq	pow	value	?	7FFFFFFF
-dq-pow-cf-b-B	dq	pow	value	?-	?c
-dq-pow-cf-w-B	dq	pow	value	?-	?c
-dq-pow-cf-l-B	dq	pow	value	?-	?c
-dq-pow-cf-q-B	dq	pow	value	?-	?c
-dq-pow-cf-f-B	dq	pow	value	?-	?c
-dq-pow-cf-cb-B	dq	pow	value	?-	?c
-dq-pow-cf-cw-B	dq	pow	value	?-	?c
-dq-pow-cf-cl-B	dq	pow	value	?-	?c
 dq-and-cl-cf-B	dq	bit	compiles now	!noncompile	79600000
 dq-or-cl-cf-B	dq	bit	compiles now	!noncompile	FFFE0000
 dq-eor-cl-cf-B	dq	bit	compiles now	!noncompile	869E0000
@@ -3642,14 +3602,6 @@ pq-mod-cf-f-B	pq	mod	value	FFFD0000	FFFE8000
 pq-mod-cf-cb-B	pq	mod	value	FFFB0000	FFFE8000
 pq-mod-cf-cw-B	pq	mod	value	FC160000	FFFE8000
 pq-mod-cf-cl-B	pq	mod	value	795E0000	FFFE8000
-pq-pow-b-b-B	pq	pow	value	?-	?c
-pq-pow-b-w-B	pq	pow	value	?-	?c
-pq-pow-b-l-B	pq	pow	value	?-	?c
-pq-pow-b-q-B	pq	pow	value	?-	?c
-pq-pow-b-f-B	pq	pow	value	?-	?c
-pq-pow-b-cb-B	pq	pow	value	?-	?c
-pq-pow-b-cw-B	pq	pow	value	?-	?c
-pq-pow-b-cl-B	pq	pow	value	?-	?c
 pq-pow-w-b-B	pq	pow	value	?-	80000000
 pq-pow-w-w-B	pq	pow	value	?-	80000000
 pq-pow-w-l-B	pq	pow	value	?-	80000000
@@ -3668,30 +3620,6 @@ pq-pow-l-cb-B	pq	pow	value	?	80000000
 pq-pow-l-cw-B	pq	pow	value	?	80000000
 pq-pow-l-cl-B	pq	pow	value	?	80000000
 pq-pow-l-cf-B	pq	pow	value	?	7FFFFFFF
-pq-pow-q-b-B	pq	pow	value	?-	?c
-pq-pow-q-w-B	pq	pow	value	?-	?c
-pq-pow-q-l-B	pq	pow	value	?-	?c
-pq-pow-q-q-B	pq	pow	value	?-	?c
-pq-pow-q-f-B	pq	pow	value	?-	?c
-pq-pow-q-cb-B	pq	pow	value	?-	?c
-pq-pow-q-cw-B	pq	pow	value	?-	?c
-pq-pow-q-cl-B	pq	pow	value	?-	?c
-pq-pow-f-b-B	pq	pow	value	?-	?c
-pq-pow-f-w-B	pq	pow	value	?-	?c
-pq-pow-f-l-B	pq	pow	value	?-	?c
-pq-pow-f-q-B	pq	pow	value	?-	?c
-pq-pow-f-f-B	pq	pow	value	?-	?c
-pq-pow-f-cb-B	pq	pow	value	?-	?c
-pq-pow-f-cw-B	pq	pow	value	?-	?c
-pq-pow-f-cl-B	pq	pow	value	?-	?c
-pq-pow-cb-b-B	pq	pow	value	?-	?c
-pq-pow-cb-w-B	pq	pow	value	?-	?c
-pq-pow-cb-l-B	pq	pow	value	?-	?c
-pq-pow-cb-q-B	pq	pow	value	?-	?c
-pq-pow-cb-f-B	pq	pow	value	?-	?c
-pq-pow-cb-cb-B	pq	pow	value	?-	?c
-pq-pow-cb-cw-B	pq	pow	value	?-	?c
-pq-pow-cb-cl-B	pq	pow	value	?-	?c
 pq-pow-cw-b-B	pq	pow	value	?-	80000000
 pq-pow-cw-w-B	pq	pow	value	?-	80000000
 pq-pow-cw-l-B	pq	pow	value	?-	80000000
@@ -3710,14 +3638,6 @@ pq-pow-cl-cb-B	pq	pow	value	?-	80000000
 pq-pow-cl-cw-B	pq	pow	value	?-	80000000
 pq-pow-cl-cl-B	pq	pow	value	?-	80000000
 pq-pow-cl-cf-B	pq	pow	value	?	7FFFFFFF
-pq-pow-cf-b-B	pq	pow	value	?-	?c
-pq-pow-cf-w-B	pq	pow	value	?-	?c
-pq-pow-cf-l-B	pq	pow	value	?-	?c
-pq-pow-cf-q-B	pq	pow	value	?-	?c
-pq-pow-cf-f-B	pq	pow	value	?-	?c
-pq-pow-cf-cb-B	pq	pow	value	?-	?c
-pq-pow-cf-cw-B	pq	pow	value	?-	?c
-pq-pow-cf-cl-B	pq	pow	value	?-	?c
 pq-and-cl-cf-B	pq	bit	compiles now	!noncompile	79600000
 pq-or-cl-cf-B	pq	bit	compiles now	!noncompile	FFFE0000
 pq-eor-cl-cf-B	pq	bit	compiles now	!noncompile	869E0000

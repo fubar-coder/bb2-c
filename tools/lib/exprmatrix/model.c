@@ -3198,7 +3198,8 @@ static int64_t sat(__int128 v, int bits)
 /* the conversion of the root's value to the destination (asked TB..TF, 0
    none) into r: to a whole number a Quick rounded down, a Float towards
    zero, the low bits kept; to a Quick a whole value wrapped, a
-   48.16 or Float value rounded down, saturated; without a
+   48.16 value rounded down, a Float cut towards zero, both saturated;
+   without a
    destination a 48.16 value a Quick, a Long or a Float decided at run time
    ("round 1", "Q12 B Float auf null hin", "round 2 Umbrechen", I7 A, I8 A;
    "round 2 (counter-proposal)", "round 3 Ja, so"; "2026-11-29 Q12, a
@@ -3226,7 +3227,9 @@ static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
 
         r->t = TQ;
         if (a->k == K_F) {
-            struct rat x = rat_floor(rat_op(ffp_rat(a->f), rat_int(65536), '*'));
+            /* cut towards zero ("2026-11-30 type-system-rework: review
+               1's questions", replacing I7's floor for a Float) */
+            struct rat x = rat_trunc(rat_op(ffp_rat(a->f), rat_int(65536), '*'));
 
             q = x.ok ? x.n : (__int128)x.x;
         } else
@@ -3302,9 +3305,9 @@ static int reg_nz(const struct reg *r)
 /* the conversion of the value a of an expression with a ^ to the
    destination asked is the one of the rules before the rework: a Float or
    no destination, a whole one inside the Long range (towards zero, as
-   SPFix), a Quick of a value in 0..32767 (rounded down, as floattoquick);
-   else EM_F_POWCONV (wrapped beyond the Long range, I8; a Quick rounded
-   down and saturated) */
+   SPFix), a Quick of a value inside the Quick range (cut towards zero, as
+   floattoquick); else EM_F_POWCONV (wrapped beyond the Long range, I8; a
+   Quick saturated) */
 static int tsr_convsafe(const struct tv *a, int asked)
 {
     double x = a->k == K_F ? ffp_rat(a->f).x : a->k == K_Q ? (double)a->v / 65536 : (double)a->v;
@@ -3312,7 +3315,7 @@ static int tsr_convsafe(const struct tv *a, int asked)
     if (asked == TF || asked == 0)
         return 1;
     if (asked == TQ)
-        return x >= 0 && x < 32767;
+        return fabs(x) < 32767;
     return fabs(x) < 2147483647.0 * (1 - 1e-3);
 }
 

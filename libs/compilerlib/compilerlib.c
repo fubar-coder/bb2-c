@@ -88,7 +88,7 @@
  *   $D613 f2l       a Float to a Long     towards zero, beyond the Long
  *                                         range wrapped (I8); d0 in and
  *                                         out, d1 changed
- *   $D614 f2q       a Float to a Quick    rounded down to 1/65536,
+ *   $D614 f2q       a Float to a Quick    cut towards zero to 1/65536,
  *                                         saturated as q48sat; d0 in and
  *                                         out, d1 changed
  */
@@ -1129,12 +1129,12 @@ BLITZ_ASM_BLOCK(q48mull,
  * small values) and M << (e - 32) modulo 2^32 above (e - 32 is at most
  * 31), 0 for e <= 0 (and for M 0).
  *
- * f2q ($D614) d0 = the Float d0 as a Quick, rounded down to 1/65536 and
+ * f2q ($D614) d0 = the Float d0 as a Quick, cut towards zero to 1/65536
+ * (as floatquicklib's fltoqu and the conversion to a whole number) and
  * saturated as q48sat: the value * 65536 is M / 2^s with s = 16 - e.
  * e >= 16 (s <= 0) is at least 32768 (bit 31 of M set): saturated (M 0
- * gives 0).  Else the magnitude M >> s (s above 32 counts as 32: 0), and
- * for a negative value -(floor((M - 1) / 2^s) + 1) = ~((M - 1) >> s),
- * the magnitude rounded up (M 0, the Float -0, gives 0).
+ * gives 0).  Else the magnitude M >> s (s above 32 counts as 32: 0),
+ * negated for a negative value.
  *
  * The sign is kept in bit 31 of d1 (the byte of sign and exponent,
  * extended), the count in its low byte.
@@ -1213,16 +1213,11 @@ BLITZ_ASM_BLOCK(convs,
         "   bls.s   1f\n"
         "   move.b  #32,d1\n"               /* below 2^-16: as 32 */
         "1: clr.b   d0\n"
+        "   lsr.l   d1,d0\n"               /* the magnitude, cut */
         "   tst.l   d1\n"
-        "   bmi.s   .Lfqneg\n"
-        "   lsr.l   d1,d0\n"
-        "   rts\n"
-        ".Lfqneg:\n"
-        "   subq.l  #1,d0\n"
-        "   bcs.s   .Lfqzero\n"             /* M 0: -0 */
-        "   lsr.l   d1,d0\n"
-        "   not.l   d0\n"
-        "   rts\n"
+        "   bpl.s   2f\n"
+        "   neg.l   d0\n"
+        "2: rts\n"
         ".Lfqsat:\n"
         "   clr.b   d0\n"
         "   tst.l   d0\n"

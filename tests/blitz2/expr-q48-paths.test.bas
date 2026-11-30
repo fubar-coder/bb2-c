@@ -17,7 +17,7 @@
 ; regression test of the fixed port, no key, as select-fraction.test.bas.
 ; Since type-system-rework (#1235, task 4.2; spec compiler/expression-types,
 ; "An operation with a Quick is computed in 48.16", "The conversion to a
-; Quick rounds down and saturates") every Quick operation is 48.16 cut
+; Quick saturates") every Quick operation is 48.16 cut
 ; down, a value beyond the Quick range under a wanted Quick saturates
 ; ($7FFFFFFF, $80000000) instead of keeping its low 32 bits, a / under a
 ; wanted Long rounds down instead of towards zero, and a whole Long

@@ -231,8 +231,8 @@ r.l=l*0.5 : NPrint r           ; original: -1   port: -2
 0.5 is exact as a Quick, so `l*0.5` is the Quick -1.5, and a Long
 destination rounds it down to -2.
 
-Two example programs of the Blitz Basic 2 CD compute slightly different
-values because of this rule. In WBSNAKE.BB2, an angle in a Word is
+An example program of the Blitz Basic 2 CD computes a slightly different
+value because of this rule. In WBSNAKE.BB2, an angle in a Word is
 divided by `180.0`, which is exact as a Quick, so the
 quotient is a Quick with its 16 bits of fraction, where the original
 divided in Float:
@@ -243,9 +243,9 @@ t.f=(a1/180.0)*r : NPrint t    ; original: .3333333    port: .333313
 ```
 
 In CHECKS.BB2, the program adds `Joyx(1)*0.07` to a Quick: a Word times
-0.07, which is not exact as a Quick and so a Float; a step to
-the left is 1/65536 larger than in the original. Where the full
-precision matters, compute in Float: with `af.f=a1`, `(af/180)*r` gives
+0.07, which is not exact as a Quick and so a Float; the Float is cut
+towards zero when it goes into the Quick, so the steps are the same as in
+the original. Where the full precision matters, compute in Float: with `af.f=a1`, `(af/180)*r` gives
 .3333333 in both.
 
 ## The conversion to the destination {#conversion}
@@ -276,8 +276,8 @@ A Long of 100000 does not fit a Quick, and in both it wraps around to
 -31072 ($86A00000), as a Word would. A value of a Quick calculation
 beyond the range is different: with `q=1.5`, `x.q=q*40000` is the
 largest Quick in the port ($7FFFFFFF), where the original kept the low
-bits ($EA600000). A Float is rounded down to 1/65536 too, where the
-original cut it towards zero.
+bits ($EA600000). A Float is cut towards zero to 1/65536, as in the
+original: `x.q=f/10` with `f.f=-144` is -14.39999 ($FFF1999A).
 
 Where a constant loses bits in a Quick, the compiler gives the warning
 `quickwrap`: for a number written with `$` or `%` that needs more than

@@ -82,7 +82,7 @@ types, the expression limits, the runtime error checks of indexes.
 | C3 at arithmetic operators, Mod, `^`, comparisons, not at bit operators and shifts; with C1 under a Float the Float quotient | D4; I3 | "A whole division beside a Quick keeps its fraction", "A whole division reached by two exceptions under a Float destination" |
 | Quick and Float parameters take the exceptions like a destination | D5 | "Only the named exceptions depend on the destination" |
 | `NOT` one step wider, of a Quick a Long | D6 | "A whole-number operation is one step wider than its operands" |
-| conversion: a Quick rounds down, a Float towards zero (SPFix); B/W/L wrap, a Float beyond the Long range too; to a Quick a whole value wraps (the whole number modulo 65536), a 48.16 or Float value saturates; `Data.b` with a point as a Float | round 1, Q12 B "Float auf null hin", round 2 "Umbrechen", direction, I7 A, I8 A+C; "2026-11-29 type-system-rework: Q12, a whole value converted to a Quick wraps" (option (d)) | the three conversion requirements |
+| conversion: a Quick rounds down, a Float towards zero (SPFix); B/W/L wrap, a Float beyond the Long range too; to a Quick a whole value wraps (the whole number modulo 65536), a 48.16 or Float value saturates, a Float cut towards zero to 1/65536; `Data.b` with a point as a Float | round 1, Q12 B "Float auf null hin", round 2 "Umbrechen", direction, I7 A, I8 A+C; "2026-11-29 type-system-rework: Q12, a whole value converted to a Quick wraps" (option (d)); "2026-11-30 type-system-rework: review 1's questions" (a Float to a Quick) | the three conversion requirements |
 | bit operators whole; Float refused | round 2 (option 1), Q17 "Weiter verweigern" | "Bit operators take whole operands" |
 | Quick: LSL/ASL/ASR in 48.16, LSR on 16.16; whole: LSR/ASR own width, LSL/ASL a Long; count whole | round 2, Q15 "48.16", Q14 and F "Eigene Breite", Q12 A "LSL immer Long" | "A shift keeps the type of its left operand" |
 | shift exception under a Quick: at the top or through `+ -`; right shifts on the 16.16 bits, beyond the range in 48.16; left shifts a Long; a left shift that is the whole expression (whole or Quick operand) wraps, one in a sum converts as the sum (a whole sum wraps, Q12 of 2026-11-29; a 48.16 sum saturates) | round 3-5, Q13, N1 "16.16, außerhalb 48.16", Q12 E "Shift durch + -", Q12 J "LSL unter Quick umbrechen", I5 A, I6 B, I9 A | "A shift at the top under a Quick destination", "A left shift at the top under a Quick destination wraps" |
@@ -689,7 +689,11 @@ I9 and exception warnings"; quoted there):
 - **I7 A:** convert by the established type: a Quick rounds down, a Float
   cuts towards zero (`x.l=-1.5` -2, `x.l=-1.4` -1). The uneven
   distribution of the Float conversion (a double-wide interval around 0)
-  is GitHub #1234, outside this change.
+  is GitHub #1234, outside this change. A Float converted to a Quick is
+  cut towards zero to 1/65536 as well ("2026-11-30 type-system-rework:
+  review 1's questions", replacing the floor of a Float in this
+  conversion: `(-3)^3` in a Quick is -27, not -27.0000153); a 48.16 value
+  still rounds down.
 - **I8 A+C:** a Float beyond the Long range is cut towards zero and wraps
   (`r.l=f` with `f=1e10` 1410065408); `Data.b` with a point cuts as a
   Float (-1.5 gives -1). Two warnings: `longwrap` (a wrap known at compile
@@ -2376,3 +2380,48 @@ checked with the prev build against it).
   in the compiler's output by design (the prev build warns at
   `#wqr_hires`; `PREV_INTENDED=ab3_cli_prev:quickwrap_res`), the
   executable is the same.
+
+## Findings of the Float -> Quick conversion cut towards zero (review 1, F4)
+
+The decision "2026-11-30 type-system-rework: review 1's questions"
+(rounds/tree/decisions.md, "(b) Zur Null hin abschneiden") replaces, for
+a Float converted to a Quick, I7's floor by the cut towards zero (as the
+originals' `fltoqu` and as a Float to a Byte, Word or Long); a 48.16
+value still rounds down, saturation stays (Q12).
+
+- **The places.** compilerlib's `f2q` ($D614, the run-time conversion of
+  every Float to a Quick destination or parameter, `quicksat`): the
+  magnitude `M >> s`, negated for a negative Float (8 bytes shorter: every
+  program that links compilerlib changes by them); `exprarith_ffp_quick`
+  (its oracle, `libtest_q48`); the typing pass's folding of a constant
+  subtree of Float class (`p5encode`, eval.c: `m / d` towards zero); the
+  matrix model's `tsr_convert` (`rat_trunc`) and `tsr_convsafe` (a Quick
+  from a Float inside the Quick range is the conversion before the rework
+  now, for negative values too). floatquicklib's `fltoqu` (the
+  original's, towards zero) is not touched.
+- **Values.** `x.q=f/10` with `f=-144` $FFF1999A (was $FFF19999), `-1.4`
+  $FFFE999A, `(-3)^3` in a Quick -27 ($FFE50000; SPPow's -27.0000057),
+  `-100000` $80000000; test `expr-tsr-conv-quick`, case
+  `a_float_cut_towards_zero` (the original's values: 27 for the power,
+  #1189, and the wrapped $79600000 as the declared deviations).
+- **The matrix.** The 80 `^` cells of `dq` and `pq` in set B (group b of
+  review 1, section 5.2) have the conversion before the rework now and
+  are no `?c` cells: they go back as cells of #1189
+  (`compiler-expr-1189-dq-b-01`, `compiler-expr-1189-pq-b-01`, the
+  original's value under `libs=cd`), 80 lines fewer in `left-out.txt`
+  and `named-cells.tsv`.
+- **The CD.** The 107 value tests of review 1 (106 lines, "a Float value
+  converted to a Quick") compiled again with this port and its C
+  libraries and run on the emulator (review 1's trees and pass files,
+  `corpusrun cd` and `amiga_run`): 87 lines give the originals' values
+  in every value set outside the four edge sets (before: none), 38 lines
+  in all 24 sets, as review 1 inferred. The other 19 lines differ by
+  other causes: a Quick quotient cut to 16.16 before the Float (C1:
+  `ang1=(2*Pi)*(#sc1/#num)` of `LINE_TORUS1` to `6`, `Sin(a/180*Pi)` of
+  `CHECKERSCAPE.BB2`, `CATHWHEEL.BB2`, `RCANDLE.BB2`) and the saturation
+  beyond the Quick range (`ABALL2.BB2`:76, 77, `SQUIRT.BB2`:60,
+  `ASin` in `CATHWHEEL.BB2`, `RCANDLE.BB2`). Per test:
+  `reports/review1/data/f4-measured.tsv`. `CHECKS.BB2`:40
+  (`j=j+(Joyx(1)*0.07)`, accepted on 2026-11-29 with -4588) gives the
+  original's -4587 again (`expr-tsr-const-point`,
+  `cd_checks_joystick_step`, its deviation removed).

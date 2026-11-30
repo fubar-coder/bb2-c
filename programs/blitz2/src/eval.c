@@ -739,11 +739,10 @@ void floattoquick(void)
 }
 
 /* No asm counterpart (type-system-rework task 4.2; spec delta
-   compiler/expression-types, "The conversion to a Quick rounds down and
-   saturates" and "The conversion of a whole value to a Quick wraps"): the
+   compiler/expression-types, "The conversion to a Quick saturates" and "The conversion of a whole value to a Quick wraps"): the
    conversion of a whole number or a Float of type from in D(regat) to a
    Quick at a destination or a parameter (evalexit): a Float by
-   compilerlib's f2q (rounded down to 1/65536, saturated); a Byte, Word or
+   compilerlib's f2q (cut towards zero to 1/65536, saturated); a Byte, Word or
    Long as convtype converts it, wrapped as the original does (the decision
    of 2026-11-29, Q12: the whole number modulo 65536 as the integer part;
    longtoquick's overflow check of runtime error checking stays).  The
@@ -6407,8 +6406,9 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
            value converted as its class's value converts (spec delta
            compiler/expression-types, the conversion requirements): to a
            whole number a Float cut towards zero, else rounded down, the
-           low bits kept; to a Quick rounded down to 1/65536 and saturated
-           (the left-shift wrap J: wrapped) */
+           low bits kept; to a Quick a Float cut towards zero to 1/65536
+           (the decision of 2026-11-30, "review 1's questions"), else
+           rounded down, saturated (the left-shift wrap J: wrapped) */
         if (E != T_QUICK) {
             if (p->t.cls == T_FLOAT)
                 x = v.n / v.d;
@@ -6417,6 +6417,8 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         }
         if (__builtin_mul_overflow(v.n, (int64_t)65536, &m))
             m = v.n < 0 ? INT64_MIN : INT64_MAX;
+        else if (p->t.cls == T_FLOAT)
+            m /= v.d;
         else
             m = p5qfloor(p5qmake(m, v.d, TRUE));
         if (p->t.exc & ETX_SHIFTWRAP)

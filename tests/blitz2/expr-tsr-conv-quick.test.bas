@@ -1,15 +1,18 @@
 ; expr-tsr-conv-quick (#1235, type-system-rework) - the conversion to a
 ; Quick (spec compiler/expression-types, "The conversion of a whole value
-; to a Quick wraps" and "The conversion to a Quick rounds down and
-; saturates"): a whole value (a Byte, Word or Long, a whole expression, a
-; folded whole constant, the result of a bit operator) wraps as the
-; original does: the whole number modulo 65536 as the signed integer part,
-; fraction 0; at every Quick destination (a variable, an array element, a
-; field, a parameter, a function result). A 48.16 or Float value converts
-; rounded down to 1/65536 and gives $7FFFFFFF above the Quick range and
+; to a Quick wraps" and "The conversion to a Quick saturates"): a whole
+; value (a Byte, Word or Long, a whole expression, a folded whole
+; constant, the result of a bit operator) wraps as the original does: the
+; whole number modulo 65536 as the signed integer part, fraction 0; at
+; every Quick destination (a variable, an array element, a field, a
+; parameter, a function result). A 48.16 value converts rounded down to
+; 1/65536, a Float cut towards zero to 1/65536 as in the original (the
+; decision of 2026-11-30, "review 1's questions"; (-3)^3 is -27, SPPow's
+; -27.0000057 cut), and both give $7FFFFFFF above the Quick range and
 ; $80000000 below it.
-; The original wraps the 48.16 values too and rounds a negative Float
-; quotient towards zero; its values are the declared deviations.
+; The original wraps the 48.16 and Float values beyond the range, and its
+; SPPow gives (-3)^3 a positive sign (#1189); its values are the declared
+; deviations.
 ; Correct: the values of the spec's scenarios.
 NewType .cvq
   x.q
@@ -100,8 +103,20 @@ End Function
   !CheckEq{Peek.l(&yq),$7FFFFFFF,"y_float"}
 !EndTestCase
 
-!TestCase{a_float_rounded_down}
+!TestCase{a_float_cut_towards_zero}
   f.f=-144
   xq.q=f/10
-  !CheckEq{Peek.l(&xq),$FFF19999,"x_float_quotient"}
+  !CheckEq{Peek.l(&xq),$FFF1999A,"x_float_quotient"}
+  f=-1.4
+  xq=f
+  !CheckEq{Peek.l(&xq),$FFFE999A,"x_negative_fraction"}
+  f=1.4
+  xq=f
+  !CheckEq{Peek.l(&xq),$00016666,"x_positive_fraction"}
+  v.f=-3 : n.q=3
+  xq=v^n
+  !CheckEq{Peek.l(&xq),$FFE50000,"x_power"}
+  f=-100000
+  xq=f
+  !CheckEq{Peek.l(&xq),$80000000,"x_float_below"}
 !EndTestCase
