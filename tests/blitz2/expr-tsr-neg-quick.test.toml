@@ -1,0 +1,8 @@
+# expr-tsr-neg-quick.test.bas: the original and the port agree (the
+# original's neg.l), so no key and no deviation; the cells of both
+# compilers run the same checks
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]

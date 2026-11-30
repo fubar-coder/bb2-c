@@ -21,10 +21,6 @@ output = "== \"32767\n2147483647\n\""
 output = "== \"300\n\""
 
 # the original's values (blitz2 1.95 with the CD's libraries), as measured:
-[deviations."compiler=orig195"]
-"check.unary_minus.x_quick" = "== fail"
-"check.unary_minus.x_quick.actual" = "== -2147483648"
-
 [deviations."compiler=orig195,case=print_sums"]
 output = "== \"200\n-25536\n\""
 
