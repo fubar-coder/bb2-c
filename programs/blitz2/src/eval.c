@@ -5477,7 +5477,8 @@ enum {
     P5F_SHLSAT = 1024,              /* the same at the top under a wanted Quick: asl.l, saturated */
     P5F_LOWTERM = 2048,             /* a * whose low 32 bits are taken (a term of a P5Y_LOW chain) */
     P5F_SATTOP = 4096,              /* a * at the top under a wanted Quick (ETC_SAT) */
-    P5F_QMUL = 8192                 /* a 48.16 * of two 16.16 values by qmx or qmw (P3, P2) */
+    P5F_QMUL = 8192,                /* a 48.16 * of two 16.16 values by qmx or qmw (P3, P2) */
+    P5F_SHR33 = 16384               /* P5F_SHR of a two-term sum in 32 bits and its V flag (P5b) */
 };
 
 struct p5node {
@@ -5539,6 +5540,15 @@ static BOOL p5prep;
    (p5lowmark: an ETY_Q48 operation under ETC_KEEP, task 4.3; a + or -
    chain under a wanted Quick, Word or Byte, H(a)) */
 #define P5Y_LOW 'l'
+/* package P5a (the user's decision of 2026-11-30, "the Quick packages
+   after the situation analysis"): a + or - of two 16.16 values in 32 bits
+   with its overflow in the next register (svs), P5Y_SUMV, compared with a
+   16.16 value by P5Y_CMPV; a - of two 16.16 values compared with 0 as
+   their cmp.l, P5Y_CMPSUB and P5Y_CMP0 */
+#define P5Y_SUMV 'V'
+#define P5Y_CMPV 'C'
+#define P5Y_CMPSUB 'U'
+#define P5Y_CMP0 'Z'
 
 /* compilerlib's 48.16 routines (libs/compilerlib; q48add $D603 and q48sub
    $D604 are written inline) */
@@ -7025,7 +7035,28 @@ static void p5fast(struct p5node *p, UWORD r)
 
         if (p->ffp & 1)
             p5w(0x2000 | (a << 9) | x);         /* move.l Dx,Da: A in Da */
-        if (p->flags & P5F_SHR)
+        if (p->flags & P5F_SHR33) {
+            /* P5b: the sum or difference of two 16.16 values just made
+               in Da by add.l or sub.l (no code between: the constant's
+               load is gone), V its overflow: then the true value has 33
+               bits, bit 32 its sign, the other one than bit 31 (F9);
+               halved by roxr.l with X the carry of add.l, for sub.l the
+               borrow, whose bit is the other one (bchg) */
+            ULONG ovf, done;
+
+            ovf = p5bra(0x6900);                /* bvs.s .ovf */
+            p5shiftk(0xe080, a, k);             /* asr.l #k,Da */
+            done = p5bra(0x6000);               /* bra.s .done */
+            p5patch(ovf);
+            p5w(0xe290 | a);                    /* .ovf: roxr.l #1,Da */
+            if (p->ffp & 2) {
+                p5w(0x0840 | a);                /* bchg #31,Da */
+                p5w(31);
+            }
+            if (k > 1)
+                p5shiftk(0xe080, a, k - 1);     /* asr.l #k-1,Da */
+            p5patch(done);
+        } else if (p->flags & P5F_SHR)
             p5shiftk(0xe080, a, k);             /* asr.l #k,Da */
         else if (p->flags & P5F_SHL)
             p5shiftk(0xe188, a, k);             /* lsl.l #k,Da */
@@ -7187,6 +7218,11 @@ static void p5fastmark(struct p5node *p)
 
     if (p->t.o.path != ETY_Q48)
         return;
+    if (p->flags & P5F_SHR33) {
+        p->flags |= P5F_SHR;        /* p5sum2pow: k in p->whole, the - in ffp */
+        p5nopall(R, NULL);
+        return;
+    }
     if (p->t.op == ETO_DIV) {
         if (!p5fastq(L) || !p5folded(&R->t) || R->df != ETF_TYPE
             || (R->dt != T_BYTE && R->dt != T_WORD && R->dt != T_LONG))
@@ -7734,6 +7770,19 @@ static void p5shiftop(const struct p5node *p, UWORD r, UWORD q)
         p5patch(done);                                  /* .done: */
 }
 
+/* scc of the comparison op (signed), its register 0 */
+static UWORD p5scc(unsigned op)
+{
+    switch (op) {
+    case ETO_EQ: return 0x57c0;     /* seq */
+    case ETO_NE: return 0x56c0;     /* sne */
+    case ETO_LT: return 0x5dc0;     /* slt */
+    case ETO_LE: return 0x5fc0;     /* sle */
+    case ETO_GT: return 0x5ec0;     /* sgt */
+    default: return 0x5cc0;         /* sge */
+    }
+}
+
 static void p5bin(struct p5node *p, UWORD r)
 {
     const struct exprtyping_op *o = &p->t.o;
@@ -7875,6 +7924,50 @@ static void p5bin(struct p5node *p, UWORD r)
         }
         p5w((op == ETO_ADD ? 0xd080 : 0x9080) | (r << 9) | (r + 1));   /* add.l / sub.l D(r+1),D(r) */
         break;
+    case P5Y_SUMV:
+    case P5Y_CMPSUB:
+        /* the two 16.16 values; the sum or difference and its overflow
+           (svs, $FF or 0) in D(r+1), or only their comparison's flags */
+        p5operands(L, R, r, q, T_QUICK, T_QUICK);
+        if (o->path == P5Y_CMPSUB) {
+            p5w(0xb080 | (r << 9) | (r + 1));           /* cmp.l D(r+1),D(r) */
+            break;
+        }
+        p5w((op == ETO_ADD ? 0xd080 : 0x9080) | (r << 9) | (r + 1));   /* add.l / sub.l D(r+1),D(r) */
+        p5w(0x59c0 | (r + 1));                          /* svs D(r+1) */
+        break;
+    case P5Y_CMP0:
+        /* the flags of P5Y_CMPSUB's cmp.l: the signed condition is the
+           exact comparison of the two values (F9) */
+        if (!p5prep) {
+            p5w(p5scc(op) | r);                         /* scc D(r) */
+            p5w(0x4880 | r);                            /* ext.w D(r) */
+        }
+        break;
+    case P5Y_CMPV: {
+        /* the sum in D(r) (its overflow in D(r+1)) and a 16.16 value in
+           D(q): without an overflow their cmp.l; with one the true sum is
+           beyond the Quick range and its sign, the other one than the
+           wrapped sum's, decides */
+        ULONG ovf, done;
+
+        regat = q;
+        p5conv(R->dt, R->df, T_QUICK, FALSE);
+        regat = r;
+        if (p5prep)
+            break;
+        p5w(0x4a00 | (r + 1));                          /* tst.b D(r+1) */
+        ovf = p5bra(0x6600);                            /* bne.s .ovf */
+        p5w(0xb080 | (r << 9) | q);                     /* cmp.l D(q),D(r) */
+        p5w(p5scc(op) | r);                             /* scc D(r) */
+        done = p5bra(0x6000);                           /* bra.s .done */
+        p5patch(ovf);
+        p5w(0x4a80 | r);                                /* .ovf: tst.l D(r) */
+        p5w((op == ETO_EQ ? 0x51c0 : op == ETO_NE ? 0x50c0 : op == ETO_GT || op == ETO_GE ? 0x5bc0 : 0x5ac0) | r);
+        p5patch(done);
+        p5w(0x4880 | r);                                /* .done: ext.w D(r) */
+        break;
+    }
     case ETY_SHIFT:
         p5shiftop(p, r, q);
         break;
@@ -8135,6 +8228,69 @@ place:
 
 static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want);
 
+static void p5lowset(struct exprtyping_node *n);
+
+/* a + or - of two 16.16 values (a Quick or a Quick constant, not both
+   constants) in 48.16: P5's operand */
+static BOOL p5sum2(const struct exprtyping_node *n)
+{
+    return n->kind == ETN_BIN && n->typed && n->o.path == ETY_Q48 && (n->op == ETO_ADD || n->op == ETO_SUB)
+           && !p5folded(n) && p5mixkind(n->l) == 2 && p5mixkind(n->r) == 2;
+}
+
+/* P5a, P5b (the user's decision of 2026-11-30, "the Quick packages after
+   the situation analysis"; reports/review2/quick-situations.md, C2, C3,
+   A20), decided before the operands are applied:
+   - a 48.16 comparison of such a sum (its left operand) with a value of
+     the Quick range (a Quick, a Byte or Word, a constant): the sum in 32
+     bits with its overflow (P5Y_SUMV) and P5Y_CMPV;
+   - a - of two such values compared with the constant 0: their cmp.l
+     (P5Y_CMPSUB, P5Y_CMP0);
+   - such a sum divided by a literal 2^k or multiplied by a literal 2^-k
+     (its left operand): the sum in 32 bits (P5Y_LOW) and P5F_SHR33's
+     roxr.l on its overflow */
+static void p5sumpremark(struct p5node *p)
+{
+    struct exprtyping_node *n = &p->t, *l = n->l, *c = n->r;
+    struct exprtyping_op *o = &n->o;
+    struct p5q v;
+
+    if (n->kind != ETN_BIN || !n->typed || !p5sum2(l))
+        return;
+    if (exprtype_iscompare(n->op) && o->path == ETY_EXACT && o->lwide && !o->rwide) {
+        int rk = p5mixkind(c);
+        BOOL q = rk == 2 || (rk == 1 && (p5folded(c) ? p5qquick(p5qval(c)) : c->t == ET_WORD || c->t == ET_BYTE));
+
+        if (!q)
+            return;
+        if (l->op == ETO_SUB && p5folded(c) && p5qval(c).ok && p5qval(c).n == 0) {
+            l->o.path = P5Y_CMPSUB;
+            o->path = P5Y_CMP0;
+        } else {
+            l->o.path = P5Y_SUMV;
+            o->path = P5Y_CMPV;
+        }
+        l->o.las = l->o.ras = ET_QUICK;
+        l->o.lwide = l->o.rwide = 0;
+        o->lwide = 0;
+        return;
+    }
+    if (o->path != ETY_Q48 || c->kind != ETN_CONST || !p5folded(c))
+        return;
+    v = p5qval(c);
+    if (!v.ok)
+        return;
+    if (n->op == ETO_DIV && v.d == 1 && v.n >= 2 && v.n <= 32768 && !(v.n & (v.n - 1)))
+        p->whole = (ULONG)p5log2(v.n);
+    else if (n->op == ETO_MUL && v.n == 1 && v.d >= 2 && v.d <= 65536 && !(v.d & (v.d - 1)))
+        p->whole = (ULONG)p5log2(v.d);
+    else
+        return;
+    p->ffp = l->op == ETO_SUB ? 2 : 0;
+    p->flags |= P5F_SHR33;
+    p5lowset(l);
+}
+
 /* the operator p, its operands */
 static void p5binapply(struct p5node *p, UWORD want)
 {
@@ -8144,9 +8300,20 @@ static void p5binapply(struct p5node *p, UWORD want)
     BOOL bit = p5isbit(op);
     UWORD lt = o->las, rt = o->ras;
 
+    p5sumpremark(p);
+    lt = o->las;
+    rt = o->ras;
     switch (o->path) {
     case ETY_Q48: lt = rt = 0; break;
     case ETY_Q16: lt = rt = T_QUICK; break;
+    case P5Y_SUMV:
+    case P5Y_CMPSUB:
+        lt = rt = T_QUICK;
+        break;
+    case P5Y_CMPV:
+    case P5Y_CMP0:
+        lt = rt = 0;
+        break;
     case P5Y_LOW:
         /* las, ras: T_LONG or T_QUICK; a constant beyond both (a fraction
            beyond the Quick range) as its 48.16 pair, taken as its low 32
@@ -8184,6 +8351,8 @@ static void p5binapply(struct p5node *p, UWORD want)
     /* the operands of a comparison have no wanted type (part 8) */
     p5apply(L, lt, bit, exprtype_iscompare(op) ? 0 : want);
     p5apply(R, rt, bit, exprtype_iscompare(op) ? 0 : want);
+    if (o->path == P5Y_CMP0)
+        p5nopall(R, NULL);          /* the 0 is not loaded: P5Y_CMPSUB's flags */
     if (L->df == ETF_Q48)
         p5shift(R);
     p->want = (UBYTE)want;
@@ -8207,6 +8376,11 @@ static void p5binapply(struct p5node *p, UWORD want)
             p->df = ETF_Q48;        /* a 48.16 shift (p5shiftop) */
         break;
     case P5Y_LOW: p->dt = T_QUICK; break;
+    case P5Y_SUMV:
+    case P5Y_CMPSUB:
+        p->dt = T_QUICK;
+        p->df = ETF_Q48;            /* two registers: the value and its overflow */
+        break;
     default: p->dt = o->result; break;
     }
     p->act->fn = p5binopact;

@@ -2751,3 +2751,43 @@ value": no rule changes.
   (about 391), `q3=q1*1.5` 646.5 -> 458.6 (about 432), `w3=q1*q2` 498 ->
   406 (about 375); the perf loop `bmath.qmul` 650 -> 466.6 (budget 394,
   the original's 434.6: task 5.1).
+
+## Findings of packages P5a and P5b: a two-term sum before a comparison or a power of two (2026-11-30)
+
+The user's decision of 2026-11-30 ("the Quick packages after the
+situation analysis", P5a+P5b; `reports/review2/quick-situations.md`, C2,
+C3, A20, F9). Code choices of "Optimizations that keep the value": no
+rule changes.
+
+- **Before the operands are applied** (`p5sumpremark`, called by
+  `p5binapply`): the left operand a `+`/`-` of two 16.16 values (two
+  Quicks or a Quick and a Quick constant with a fraction, `p5sum2`).
+- **P5a, a comparison** of such a sum (48.16, ETY_EXACT) with a value of
+  the Quick range (a Quick, a Byte or Word, a constant of the range): the
+  sum on the path `P5Y_SUMV`, `add.l`/`sub.l` and `svs` of the overflow
+  into the next register; the comparison `P5Y_CMPV`: without an overflow
+  the `cmp.l` of the two and the signed `scc`, with one the sign of the
+  wrapped sum decides (the true sum, beyond the Quick range, has the other
+  sign: `smi` for `>`/`>=`, `spl` for `<`/`<=`, false for `=`, true for
+  `<>`). A difference compared with the constant 0: the `cmp.l` of the two
+  values (`P5Y_CMPSUB`; the 0 is not loaded, `P5Y_CMP0` writes the `scc`):
+  the signed condition of `cmp.l` is the exact comparison of the two
+  values (F9). A sum on the right of the comparison keeps the pair code.
+- **P5b, a power of two**: such a sum divided by a literal 2^k or
+  multiplied by a literal 2^-k: the sum on P5Y_LOW, then (no code between:
+  the literal's load is dropped) `P5F_SHR33`: `bvs.s` to `roxr.l #1`, X
+  the carry of `add.l` (for `sub.l` the borrow, its bit the other one:
+  `bchg #31`), the 33-bit sum halved exactly, then `asr.l` by the rest; no
+  overflow: `asr.l #k`. The value is the 48.16 quotient cut down.
+- **Tests.** New `expr-tsr-sum-compare` (the comparisons with and without
+  an overflow, the difference with 0, the halved sums with an overflow and
+  the cut down; no `addx.l`/`subx.l` of a pair in the code).
+- **Measured** (the perf harness, a500, cycles per statement, before ->
+  after): `If q1+q2>q4 Then c=1` 219 -> 147 (the report: about 131; the
+  `svs`/`tst.b` of the overflow instead of a branch over a stub), `If
+  q1-q2<0 Then c=1` 170.5 -> 61 (about 61), `q3=(q1+q2)/2` 1226.5 -> 86.7
+  (about 80), `q3=(q1-q2)*0.5` 697 -> 86.7, `q3=(q1+q2)/4` 1227 -> 88.7.
+- **The host test.** test_exprarith.cpp "the two-term sums of P5a and P5b
+  equal the 48.16 values": the add.l/sub.l with V and C, the comparison by
+  the sign, the cmp.l with 0 and the roxr.l/bchg/asr.l halving against the
+  exact value and exprarith_q48_down (2,197 edge triples, 100,000 random).
