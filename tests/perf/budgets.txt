@@ -728,7 +728,7 @@ bmath.ldiv32                 1256     2515.5  c=a2/b2 (a2=123456789, b2=70000: t
 bmath.lmod32                 1854     2973.5  c=a2 MOD b2 (same values: the slow path)
 bmath.qdivw                 1992~4     3876.5  q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
 bmath.ldivw                 1254~4     2528.0  c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
-bmath.wmod                    265      248.5  w3=w1 MOD w2
+bmath.wmod                    253      248.5  w3=w1 MOD w2
 bmath.qmod                    681      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
 bmath.fmod                    738     3700.5  c=f1 MOD f2 (exact, inline mathffp)
 bmath.q2f                     324     1907.5  f3=q1
@@ -774,8 +774,8 @@ bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Fl
 bmath.qmulw                   471      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
 bmath.qmulc                   469      428.8  q3=q7*q7 (two whole Quicks)
 bmath.qmod16                  245      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
-bmath.wmod16                  261      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
-bmath.bmod16                  267      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
+bmath.wmod16                  247      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
+bmath.bmod16                  256      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
 bmath.lmod16                  537     3256.8  c=a MOD 16 (a Long Mod a power of two)
 bmath.qlimit                  133      134.5  q3=QLimit(q1,0,10)
 bmath.qwrap                   112      109.0  q3=QWrap(q1,0,10)

@@ -4992,6 +4992,90 @@ domodbyte|d0|7,3|1	$00020001
 domodbyte|d0|7,32767|1	$00000007
 domodbyte|d0|7,5|1	$00010002
 domodbyte|d0|7,7|1	$00010000
+domodbyte|d0|sign -32767,-1|1	$7FFF0000
+domodbyte|d0|sign -32767,-2|1 [orig]	$3FFFFFFD
+domodbyte|d0|sign -32767,-2|1 [fixed #1197]	$3FFFFFFF
+domodbyte|d0|sign -32767,-3|1 [orig]	$2AAAFFFC
+domodbyte|d0|sign -32767,-3|1 [fixed #1197]	$2AAAFFFF
+domodbyte|d0|sign -32767,-6|1 [orig]	$1555FFF9
+domodbyte|d0|sign -32767,-6|1 [fixed #1197]	$1555FFFF
+domodbyte|d0|sign -32767,-7|1	$12490000
+domodbyte|d0|sign -32767,1|1	$80010000
+domodbyte|d0|sign -32767,2|1	$C0010001
+domodbyte|d0|sign -32767,3|1	$D5560002
+domodbyte|d0|sign -32767,6|1	$EAAB0005
+domodbyte|d0|sign -32767,7|1	$EDB70000
+domodbyte|d0|sign -6,-1|1	$00060000
+domodbyte|d0|sign -6,-2|1	$00030000
+domodbyte|d0|sign -6,-3|1	$00020000
+domodbyte|d0|sign -6,-6|1	$00010000
+domodbyte|d0|sign -6,-7|1 [orig]	$0000FFF3
+domodbyte|d0|sign -6,-7|1 [fixed #1197]	$0000FFFA
+domodbyte|d0|sign -6,1|1	$FFFA0000
+domodbyte|d0|sign -6,2|1	$FFFD0000
+domodbyte|d0|sign -6,3|1	$FFFE0000
+domodbyte|d0|sign -6,6|1	$FFFF0000
+domodbyte|d0|sign -6,7|1	$00000001
+domodbyte|d0|sign -7,-1|1	$00070000
+domodbyte|d0|sign -7,-2|1 [orig]	$0003FFFD
+domodbyte|d0|sign -7,-2|1 [fixed #1197]	$0003FFFF
+domodbyte|d0|sign -7,-3|1 [orig]	$0002FFFC
+domodbyte|d0|sign -7,-3|1 [fixed #1197]	$0002FFFF
+domodbyte|d0|sign -7,-6|1 [orig]	$0001FFF9
+domodbyte|d0|sign -7,-6|1 [fixed #1197]	$0001FFFF
+domodbyte|d0|sign -7,-7|1	$00010000
+domodbyte|d0|sign -7,1|1	$FFF90000
+domodbyte|d0|sign -7,2|1	$FFFD0001
+domodbyte|d0|sign -7,3|1	$FFFE0002
+domodbyte|d0|sign -7,6|1	$FFFF0005
+domodbyte|d0|sign -7,7|1	$FFFF0000
+domodbyte|d0|sign 0,-1|1	$00000000
+domodbyte|d0|sign 0,-2|1	$00000000
+domodbyte|d0|sign 0,-3|1	$00000000
+domodbyte|d0|sign 0,-6|1	$00000000
+domodbyte|d0|sign 0,-7|1	$00000000
+domodbyte|d0|sign 0,1|1	$00000000
+domodbyte|d0|sign 0,2|1	$00000000
+domodbyte|d0|sign 0,3|1	$00000000
+domodbyte|d0|sign 0,6|1	$00000000
+domodbyte|d0|sign 0,7|1	$00000000
+domodbyte|d0|sign 32767,-1|1	$80010000
+domodbyte|d0|sign 32767,-2|1 [orig]	$C0010001
+domodbyte|d0|sign 32767,-2|1 [fixed #1197]	$C001FFFF
+domodbyte|d0|sign 32767,-3|1 [orig]	$D5560001
+domodbyte|d0|sign 32767,-3|1 [fixed #1197]	$D556FFFE
+domodbyte|d0|sign 32767,-6|1 [orig]	$EAAB0001
+domodbyte|d0|sign 32767,-6|1 [fixed #1197]	$EAABFFFB
+domodbyte|d0|sign 32767,-7|1	$EDB70000
+domodbyte|d0|sign 32767,1|1	$7FFF0000
+domodbyte|d0|sign 32767,2|1	$3FFF0001
+domodbyte|d0|sign 32767,3|1	$2AAA0001
+domodbyte|d0|sign 32767,6|1	$15550001
+domodbyte|d0|sign 32767,7|1	$12490000
+domodbyte|d0|sign 6,-1|1	$FFFA0000
+domodbyte|d0|sign 6,-2|1	$FFFD0000
+domodbyte|d0|sign 6,-3|1	$FFFE0000
+domodbyte|d0|sign 6,-6|1	$FFFF0000
+domodbyte|d0|sign 6,-7|1 [orig]	$00000006
+domodbyte|d0|sign 6,-7|1 [fixed #1197]	$0000FFFF
+domodbyte|d0|sign 6,1|1	$00060000
+domodbyte|d0|sign 6,2|1	$00030000
+domodbyte|d0|sign 6,3|1	$00020000
+domodbyte|d0|sign 6,6|1	$00010000
+domodbyte|d0|sign 6,7|1	$00000006
+domodbyte|d0|sign 7,-1|1	$FFF90000
+domodbyte|d0|sign 7,-2|1 [orig]	$FFFD0001
+domodbyte|d0|sign 7,-2|1 [fixed #1197]	$FFFDFFFF
+domodbyte|d0|sign 7,-3|1 [orig]	$FFFE0001
+domodbyte|d0|sign 7,-3|1 [fixed #1197]	$FFFEFFFE
+domodbyte|d0|sign 7,-6|1 [orig]	$FFFF0001
+domodbyte|d0|sign 7,-6|1 [fixed #1197]	$FFFFFFFB
+domodbyte|d0|sign 7,-7|1	$FFFF0000
+domodbyte|d0|sign 7,1|1	$00070000
+domodbyte|d0|sign 7,2|1	$00030001
+domodbyte|d0|sign 7,3|1	$00020001
+domodbyte|d0|sign 7,6|1	$00010001
+domodbyte|d0|sign 7,7|1	$00010000
 domodbyte|kept|$000D9063,$947E0001|1	kept
 domodbyte|kept|$00381CF5,$8FFAFFFA|1	kept
 domodbyte|kept|$00C7C1DF,$FAAD4F21|1	kept
@@ -7248,6 +7332,76 @@ domodbyte|kept|7,3|1	kept
 domodbyte|kept|7,32767|1	kept
 domodbyte|kept|7,5|1	kept
 domodbyte|kept|7,7|1	kept
+domodbyte|kept|sign -32767,-1|1	kept
+domodbyte|kept|sign -32767,-2|1	kept
+domodbyte|kept|sign -32767,-3|1	kept
+domodbyte|kept|sign -32767,-6|1	kept
+domodbyte|kept|sign -32767,-7|1	kept
+domodbyte|kept|sign -32767,1|1	kept
+domodbyte|kept|sign -32767,2|1	kept
+domodbyte|kept|sign -32767,3|1	kept
+domodbyte|kept|sign -32767,6|1	kept
+domodbyte|kept|sign -32767,7|1	kept
+domodbyte|kept|sign -6,-1|1	kept
+domodbyte|kept|sign -6,-2|1	kept
+domodbyte|kept|sign -6,-3|1	kept
+domodbyte|kept|sign -6,-6|1	kept
+domodbyte|kept|sign -6,-7|1	kept
+domodbyte|kept|sign -6,1|1	kept
+domodbyte|kept|sign -6,2|1	kept
+domodbyte|kept|sign -6,3|1	kept
+domodbyte|kept|sign -6,6|1	kept
+domodbyte|kept|sign -6,7|1	kept
+domodbyte|kept|sign -7,-1|1	kept
+domodbyte|kept|sign -7,-2|1	kept
+domodbyte|kept|sign -7,-3|1	kept
+domodbyte|kept|sign -7,-6|1	kept
+domodbyte|kept|sign -7,-7|1	kept
+domodbyte|kept|sign -7,1|1	kept
+domodbyte|kept|sign -7,2|1	kept
+domodbyte|kept|sign -7,3|1	kept
+domodbyte|kept|sign -7,6|1	kept
+domodbyte|kept|sign -7,7|1	kept
+domodbyte|kept|sign 0,-1|1	kept
+domodbyte|kept|sign 0,-2|1	kept
+domodbyte|kept|sign 0,-3|1	kept
+domodbyte|kept|sign 0,-6|1	kept
+domodbyte|kept|sign 0,-7|1	kept
+domodbyte|kept|sign 0,1|1	kept
+domodbyte|kept|sign 0,2|1	kept
+domodbyte|kept|sign 0,3|1	kept
+domodbyte|kept|sign 0,6|1	kept
+domodbyte|kept|sign 0,7|1	kept
+domodbyte|kept|sign 32767,-1|1	kept
+domodbyte|kept|sign 32767,-2|1	kept
+domodbyte|kept|sign 32767,-3|1	kept
+domodbyte|kept|sign 32767,-6|1	kept
+domodbyte|kept|sign 32767,-7|1	kept
+domodbyte|kept|sign 32767,1|1	kept
+domodbyte|kept|sign 32767,2|1	kept
+domodbyte|kept|sign 32767,3|1	kept
+domodbyte|kept|sign 32767,6|1	kept
+domodbyte|kept|sign 32767,7|1	kept
+domodbyte|kept|sign 6,-1|1	kept
+domodbyte|kept|sign 6,-2|1	kept
+domodbyte|kept|sign 6,-3|1	kept
+domodbyte|kept|sign 6,-6|1	kept
+domodbyte|kept|sign 6,-7|1	kept
+domodbyte|kept|sign 6,1|1	kept
+domodbyte|kept|sign 6,2|1	kept
+domodbyte|kept|sign 6,3|1	kept
+domodbyte|kept|sign 6,6|1	kept
+domodbyte|kept|sign 6,7|1	kept
+domodbyte|kept|sign 7,-1|1	kept
+domodbyte|kept|sign 7,-2|1	kept
+domodbyte|kept|sign 7,-3|1	kept
+domodbyte|kept|sign 7,-6|1	kept
+domodbyte|kept|sign 7,-7|1	kept
+domodbyte|kept|sign 7,1|1	kept
+domodbyte|kept|sign 7,2|1	kept
+domodbyte|kept|sign 7,3|1	kept
+domodbyte|kept|sign 7,6|1	kept
+domodbyte|kept|sign 7,7|1	kept
 domodbyte|popped|$000D9063,$947E0001|1	$00000000
 domodbyte|popped|$00381CF5,$8FFAFFFA|1	$00000000
 domodbyte|popped|$00C7C1DF,$FAAD4F21|1	$00000000
@@ -9504,6 +9658,76 @@ domodbyte|popped|7,3|1	$00000000
 domodbyte|popped|7,32767|1	$00000000
 domodbyte|popped|7,5|1	$00000000
 domodbyte|popped|7,7|1	$00000000
+domodbyte|popped|sign -32767,-1|1	$00000000
+domodbyte|popped|sign -32767,-2|1	$00000000
+domodbyte|popped|sign -32767,-3|1	$00000000
+domodbyte|popped|sign -32767,-6|1	$00000000
+domodbyte|popped|sign -32767,-7|1	$00000000
+domodbyte|popped|sign -32767,1|1	$00000000
+domodbyte|popped|sign -32767,2|1	$00000000
+domodbyte|popped|sign -32767,3|1	$00000000
+domodbyte|popped|sign -32767,6|1	$00000000
+domodbyte|popped|sign -32767,7|1	$00000000
+domodbyte|popped|sign -6,-1|1	$00000000
+domodbyte|popped|sign -6,-2|1	$00000000
+domodbyte|popped|sign -6,-3|1	$00000000
+domodbyte|popped|sign -6,-6|1	$00000000
+domodbyte|popped|sign -6,-7|1	$00000000
+domodbyte|popped|sign -6,1|1	$00000000
+domodbyte|popped|sign -6,2|1	$00000000
+domodbyte|popped|sign -6,3|1	$00000000
+domodbyte|popped|sign -6,6|1	$00000000
+domodbyte|popped|sign -6,7|1	$00000000
+domodbyte|popped|sign -7,-1|1	$00000000
+domodbyte|popped|sign -7,-2|1	$00000000
+domodbyte|popped|sign -7,-3|1	$00000000
+domodbyte|popped|sign -7,-6|1	$00000000
+domodbyte|popped|sign -7,-7|1	$00000000
+domodbyte|popped|sign -7,1|1	$00000000
+domodbyte|popped|sign -7,2|1	$00000000
+domodbyte|popped|sign -7,3|1	$00000000
+domodbyte|popped|sign -7,6|1	$00000000
+domodbyte|popped|sign -7,7|1	$00000000
+domodbyte|popped|sign 0,-1|1	$00000000
+domodbyte|popped|sign 0,-2|1	$00000000
+domodbyte|popped|sign 0,-3|1	$00000000
+domodbyte|popped|sign 0,-6|1	$00000000
+domodbyte|popped|sign 0,-7|1	$00000000
+domodbyte|popped|sign 0,1|1	$00000000
+domodbyte|popped|sign 0,2|1	$00000000
+domodbyte|popped|sign 0,3|1	$00000000
+domodbyte|popped|sign 0,6|1	$00000000
+domodbyte|popped|sign 0,7|1	$00000000
+domodbyte|popped|sign 32767,-1|1	$00000000
+domodbyte|popped|sign 32767,-2|1	$00000000
+domodbyte|popped|sign 32767,-3|1	$00000000
+domodbyte|popped|sign 32767,-6|1	$00000000
+domodbyte|popped|sign 32767,-7|1	$00000000
+domodbyte|popped|sign 32767,1|1	$00000000
+domodbyte|popped|sign 32767,2|1	$00000000
+domodbyte|popped|sign 32767,3|1	$00000000
+domodbyte|popped|sign 32767,6|1	$00000000
+domodbyte|popped|sign 32767,7|1	$00000000
+domodbyte|popped|sign 6,-1|1	$00000000
+domodbyte|popped|sign 6,-2|1	$00000000
+domodbyte|popped|sign 6,-3|1	$00000000
+domodbyte|popped|sign 6,-6|1	$00000000
+domodbyte|popped|sign 6,-7|1	$00000000
+domodbyte|popped|sign 6,1|1	$00000000
+domodbyte|popped|sign 6,2|1	$00000000
+domodbyte|popped|sign 6,3|1	$00000000
+domodbyte|popped|sign 6,6|1	$00000000
+domodbyte|popped|sign 6,7|1	$00000000
+domodbyte|popped|sign 7,-1|1	$00000000
+domodbyte|popped|sign 7,-2|1	$00000000
+domodbyte|popped|sign 7,-3|1	$00000000
+domodbyte|popped|sign 7,-6|1	$00000000
+domodbyte|popped|sign 7,-7|1	$00000000
+domodbyte|popped|sign 7,1|1	$00000000
+domodbyte|popped|sign 7,2|1	$00000000
+domodbyte|popped|sign 7,3|1	$00000000
+domodbyte|popped|sign 7,6|1	$00000000
+domodbyte|popped|sign 7,7|1	$00000000
 domodfloat|d0|$804980DF,$38600790|1	$BFDB4000
 domodfloat|d0|$806D7968,$F8EE995A|1	$0388B37F
 domodfloat|d0|$807842C4,$942C534E|1	$00002503
@@ -35481,6 +35705,90 @@ domodword|d0|7,3|1	$00020001
 domodword|d0|7,32767|1	$00000007
 domodword|d0|7,5|1	$00010002
 domodword|d0|7,7|1	$00010000
+domodword|d0|sign -32767,-1|1	$7FFF0000
+domodword|d0|sign -32767,-2|1 [orig]	$3FFFFFFD
+domodword|d0|sign -32767,-2|1 [fixed #1197]	$3FFFFFFF
+domodword|d0|sign -32767,-3|1 [orig]	$2AAAFFFC
+domodword|d0|sign -32767,-3|1 [fixed #1197]	$2AAAFFFF
+domodword|d0|sign -32767,-6|1 [orig]	$1555FFF9
+domodword|d0|sign -32767,-6|1 [fixed #1197]	$1555FFFF
+domodword|d0|sign -32767,-7|1	$12490000
+domodword|d0|sign -32767,1|1	$80010000
+domodword|d0|sign -32767,2|1	$C0010001
+domodword|d0|sign -32767,3|1	$D5560002
+domodword|d0|sign -32767,6|1	$EAAB0005
+domodword|d0|sign -32767,7|1	$EDB70000
+domodword|d0|sign -6,-1|1	$00060000
+domodword|d0|sign -6,-2|1	$00030000
+domodword|d0|sign -6,-3|1	$00020000
+domodword|d0|sign -6,-6|1	$00010000
+domodword|d0|sign -6,-7|1 [orig]	$0000FFF3
+domodword|d0|sign -6,-7|1 [fixed #1197]	$0000FFFA
+domodword|d0|sign -6,1|1	$FFFA0000
+domodword|d0|sign -6,2|1	$FFFD0000
+domodword|d0|sign -6,3|1	$FFFE0000
+domodword|d0|sign -6,6|1	$FFFF0000
+domodword|d0|sign -6,7|1	$00000001
+domodword|d0|sign -7,-1|1	$00070000
+domodword|d0|sign -7,-2|1 [orig]	$0003FFFD
+domodword|d0|sign -7,-2|1 [fixed #1197]	$0003FFFF
+domodword|d0|sign -7,-3|1 [orig]	$0002FFFC
+domodword|d0|sign -7,-3|1 [fixed #1197]	$0002FFFF
+domodword|d0|sign -7,-6|1 [orig]	$0001FFF9
+domodword|d0|sign -7,-6|1 [fixed #1197]	$0001FFFF
+domodword|d0|sign -7,-7|1	$00010000
+domodword|d0|sign -7,1|1	$FFF90000
+domodword|d0|sign -7,2|1	$FFFD0001
+domodword|d0|sign -7,3|1	$FFFE0002
+domodword|d0|sign -7,6|1	$FFFF0005
+domodword|d0|sign -7,7|1	$FFFF0000
+domodword|d0|sign 0,-1|1	$00000000
+domodword|d0|sign 0,-2|1	$00000000
+domodword|d0|sign 0,-3|1	$00000000
+domodword|d0|sign 0,-6|1	$00000000
+domodword|d0|sign 0,-7|1	$00000000
+domodword|d0|sign 0,1|1	$00000000
+domodword|d0|sign 0,2|1	$00000000
+domodword|d0|sign 0,3|1	$00000000
+domodword|d0|sign 0,6|1	$00000000
+domodword|d0|sign 0,7|1	$00000000
+domodword|d0|sign 32767,-1|1	$80010000
+domodword|d0|sign 32767,-2|1 [orig]	$C0010001
+domodword|d0|sign 32767,-2|1 [fixed #1197]	$C001FFFF
+domodword|d0|sign 32767,-3|1 [orig]	$D5560001
+domodword|d0|sign 32767,-3|1 [fixed #1197]	$D556FFFE
+domodword|d0|sign 32767,-6|1 [orig]	$EAAB0001
+domodword|d0|sign 32767,-6|1 [fixed #1197]	$EAABFFFB
+domodword|d0|sign 32767,-7|1	$EDB70000
+domodword|d0|sign 32767,1|1	$7FFF0000
+domodword|d0|sign 32767,2|1	$3FFF0001
+domodword|d0|sign 32767,3|1	$2AAA0001
+domodword|d0|sign 32767,6|1	$15550001
+domodword|d0|sign 32767,7|1	$12490000
+domodword|d0|sign 6,-1|1	$FFFA0000
+domodword|d0|sign 6,-2|1	$FFFD0000
+domodword|d0|sign 6,-3|1	$FFFE0000
+domodword|d0|sign 6,-6|1	$FFFF0000
+domodword|d0|sign 6,-7|1 [orig]	$00000006
+domodword|d0|sign 6,-7|1 [fixed #1197]	$0000FFFF
+domodword|d0|sign 6,1|1	$00060000
+domodword|d0|sign 6,2|1	$00030000
+domodword|d0|sign 6,3|1	$00020000
+domodword|d0|sign 6,6|1	$00010000
+domodword|d0|sign 6,7|1	$00000006
+domodword|d0|sign 7,-1|1	$FFF90000
+domodword|d0|sign 7,-2|1 [orig]	$FFFD0001
+domodword|d0|sign 7,-2|1 [fixed #1197]	$FFFDFFFF
+domodword|d0|sign 7,-3|1 [orig]	$FFFE0001
+domodword|d0|sign 7,-3|1 [fixed #1197]	$FFFEFFFE
+domodword|d0|sign 7,-6|1 [orig]	$FFFF0001
+domodword|d0|sign 7,-6|1 [fixed #1197]	$FFFFFFFB
+domodword|d0|sign 7,-7|1	$FFFF0000
+domodword|d0|sign 7,1|1	$00070000
+domodword|d0|sign 7,2|1	$00030001
+domodword|d0|sign 7,3|1	$00020001
+domodword|d0|sign 7,6|1	$00010001
+domodword|d0|sign 7,7|1	$00010000
 domodword|kept|$0010E446,$DC694FED|1	kept
 domodword|kept|$001F8976,$525A8DE9|1	kept
 domodword|kept|$004E48F8,$FB4C5D94|1	kept
@@ -37737,6 +38045,76 @@ domodword|kept|7,3|1	kept
 domodword|kept|7,32767|1	kept
 domodword|kept|7,5|1	kept
 domodword|kept|7,7|1	kept
+domodword|kept|sign -32767,-1|1	kept
+domodword|kept|sign -32767,-2|1	kept
+domodword|kept|sign -32767,-3|1	kept
+domodword|kept|sign -32767,-6|1	kept
+domodword|kept|sign -32767,-7|1	kept
+domodword|kept|sign -32767,1|1	kept
+domodword|kept|sign -32767,2|1	kept
+domodword|kept|sign -32767,3|1	kept
+domodword|kept|sign -32767,6|1	kept
+domodword|kept|sign -32767,7|1	kept
+domodword|kept|sign -6,-1|1	kept
+domodword|kept|sign -6,-2|1	kept
+domodword|kept|sign -6,-3|1	kept
+domodword|kept|sign -6,-6|1	kept
+domodword|kept|sign -6,-7|1	kept
+domodword|kept|sign -6,1|1	kept
+domodword|kept|sign -6,2|1	kept
+domodword|kept|sign -6,3|1	kept
+domodword|kept|sign -6,6|1	kept
+domodword|kept|sign -6,7|1	kept
+domodword|kept|sign -7,-1|1	kept
+domodword|kept|sign -7,-2|1	kept
+domodword|kept|sign -7,-3|1	kept
+domodword|kept|sign -7,-6|1	kept
+domodword|kept|sign -7,-7|1	kept
+domodword|kept|sign -7,1|1	kept
+domodword|kept|sign -7,2|1	kept
+domodword|kept|sign -7,3|1	kept
+domodword|kept|sign -7,6|1	kept
+domodword|kept|sign -7,7|1	kept
+domodword|kept|sign 0,-1|1	kept
+domodword|kept|sign 0,-2|1	kept
+domodword|kept|sign 0,-3|1	kept
+domodword|kept|sign 0,-6|1	kept
+domodword|kept|sign 0,-7|1	kept
+domodword|kept|sign 0,1|1	kept
+domodword|kept|sign 0,2|1	kept
+domodword|kept|sign 0,3|1	kept
+domodword|kept|sign 0,6|1	kept
+domodword|kept|sign 0,7|1	kept
+domodword|kept|sign 32767,-1|1	kept
+domodword|kept|sign 32767,-2|1	kept
+domodword|kept|sign 32767,-3|1	kept
+domodword|kept|sign 32767,-6|1	kept
+domodword|kept|sign 32767,-7|1	kept
+domodword|kept|sign 32767,1|1	kept
+domodword|kept|sign 32767,2|1	kept
+domodword|kept|sign 32767,3|1	kept
+domodword|kept|sign 32767,6|1	kept
+domodword|kept|sign 32767,7|1	kept
+domodword|kept|sign 6,-1|1	kept
+domodword|kept|sign 6,-2|1	kept
+domodword|kept|sign 6,-3|1	kept
+domodword|kept|sign 6,-6|1	kept
+domodword|kept|sign 6,-7|1	kept
+domodword|kept|sign 6,1|1	kept
+domodword|kept|sign 6,2|1	kept
+domodword|kept|sign 6,3|1	kept
+domodword|kept|sign 6,6|1	kept
+domodword|kept|sign 6,7|1	kept
+domodword|kept|sign 7,-1|1	kept
+domodword|kept|sign 7,-2|1	kept
+domodword|kept|sign 7,-3|1	kept
+domodword|kept|sign 7,-6|1	kept
+domodword|kept|sign 7,-7|1	kept
+domodword|kept|sign 7,1|1	kept
+domodword|kept|sign 7,2|1	kept
+domodword|kept|sign 7,3|1	kept
+domodword|kept|sign 7,6|1	kept
+domodword|kept|sign 7,7|1	kept
 domodword|popped|$0010E446,$DC694FED|1	$00000000
 domodword|popped|$001F8976,$525A8DE9|1	$00000000
 domodword|popped|$004E48F8,$FB4C5D94|1	$00000000
@@ -39993,6 +40371,76 @@ domodword|popped|7,3|1	$00000000
 domodword|popped|7,32767|1	$00000000
 domodword|popped|7,5|1	$00000000
 domodword|popped|7,7|1	$00000000
+domodword|popped|sign -32767,-1|1	$00000000
+domodword|popped|sign -32767,-2|1	$00000000
+domodword|popped|sign -32767,-3|1	$00000000
+domodword|popped|sign -32767,-6|1	$00000000
+domodword|popped|sign -32767,-7|1	$00000000
+domodword|popped|sign -32767,1|1	$00000000
+domodword|popped|sign -32767,2|1	$00000000
+domodword|popped|sign -32767,3|1	$00000000
+domodword|popped|sign -32767,6|1	$00000000
+domodword|popped|sign -32767,7|1	$00000000
+domodword|popped|sign -6,-1|1	$00000000
+domodword|popped|sign -6,-2|1	$00000000
+domodword|popped|sign -6,-3|1	$00000000
+domodword|popped|sign -6,-6|1	$00000000
+domodword|popped|sign -6,-7|1	$00000000
+domodword|popped|sign -6,1|1	$00000000
+domodword|popped|sign -6,2|1	$00000000
+domodword|popped|sign -6,3|1	$00000000
+domodword|popped|sign -6,6|1	$00000000
+domodword|popped|sign -6,7|1	$00000000
+domodword|popped|sign -7,-1|1	$00000000
+domodword|popped|sign -7,-2|1	$00000000
+domodword|popped|sign -7,-3|1	$00000000
+domodword|popped|sign -7,-6|1	$00000000
+domodword|popped|sign -7,-7|1	$00000000
+domodword|popped|sign -7,1|1	$00000000
+domodword|popped|sign -7,2|1	$00000000
+domodword|popped|sign -7,3|1	$00000000
+domodword|popped|sign -7,6|1	$00000000
+domodword|popped|sign -7,7|1	$00000000
+domodword|popped|sign 0,-1|1	$00000000
+domodword|popped|sign 0,-2|1	$00000000
+domodword|popped|sign 0,-3|1	$00000000
+domodword|popped|sign 0,-6|1	$00000000
+domodword|popped|sign 0,-7|1	$00000000
+domodword|popped|sign 0,1|1	$00000000
+domodword|popped|sign 0,2|1	$00000000
+domodword|popped|sign 0,3|1	$00000000
+domodword|popped|sign 0,6|1	$00000000
+domodword|popped|sign 0,7|1	$00000000
+domodword|popped|sign 32767,-1|1	$00000000
+domodword|popped|sign 32767,-2|1	$00000000
+domodword|popped|sign 32767,-3|1	$00000000
+domodword|popped|sign 32767,-6|1	$00000000
+domodword|popped|sign 32767,-7|1	$00000000
+domodword|popped|sign 32767,1|1	$00000000
+domodword|popped|sign 32767,2|1	$00000000
+domodword|popped|sign 32767,3|1	$00000000
+domodword|popped|sign 32767,6|1	$00000000
+domodword|popped|sign 32767,7|1	$00000000
+domodword|popped|sign 6,-1|1	$00000000
+domodword|popped|sign 6,-2|1	$00000000
+domodword|popped|sign 6,-3|1	$00000000
+domodword|popped|sign 6,-6|1	$00000000
+domodword|popped|sign 6,-7|1	$00000000
+domodword|popped|sign 6,1|1	$00000000
+domodword|popped|sign 6,2|1	$00000000
+domodword|popped|sign 6,3|1	$00000000
+domodword|popped|sign 6,6|1	$00000000
+domodword|popped|sign 6,7|1	$00000000
+domodword|popped|sign 7,-1|1	$00000000
+domodword|popped|sign 7,-2|1	$00000000
+domodword|popped|sign 7,-3|1	$00000000
+domodword|popped|sign 7,-6|1	$00000000
+domodword|popped|sign 7,-7|1	$00000000
+domodword|popped|sign 7,1|1	$00000000
+domodword|popped|sign 7,2|1	$00000000
+domodword|popped|sign 7,3|1	$00000000
+domodword|popped|sign 7,6|1	$00000000
+domodword|popped|sign 7,7|1	$00000000
 ffplib finit|kept|2147483647|1	kept
 ffplib finit|popped|2147483647|1	$00000000
 ffplib init|base - mathffp||1	$00000000
