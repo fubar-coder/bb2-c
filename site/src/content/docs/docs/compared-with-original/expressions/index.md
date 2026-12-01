@@ -93,7 +93,7 @@ gt 3
 
 **What to change**
 
-Nothing, if `=<` was meant as less-or-equal: the program now does what
+Nothing, if `=<` was meant as less-or-equal: the program does what
 its source says. A program that only worked because of the bug, with
 `=<` where it needed "not equal", has to write `<>` there.
 
@@ -408,7 +408,7 @@ fix; AmiBlitz3 itself keeps the original's results.
 
 A flag toggled with `NOT` works in the port also when it is untyped and
 was set to `True`, -1 or a comparison; a program that worked around the
-bug, for example with `flag=On`, works as before. Look at `AND`, `OR`
+bug, for example with `flag=On`, works in the port too. Look at `AND`, `OR`
 and `EOR` on values that can have a fraction: in the port a condition
 such as `If h OR g` is false for `h=0.5` and `g=0`, because 0.5 counts
 as 0, and true for `h=-0.5`, which counts as -1. Where the fraction matters, compare instead:
@@ -627,7 +627,8 @@ crashed. Statements with many arguments, such as `InitCopList`, meet it
 most easily; none of the programs on the Blitz Basic 2 CD contains such
 an expression.
 
-An expression that stays within the eight registers compiles as before:
+An expression that stays within the eight registers compiles as in the
+original:
 a chain of one precedence (`a+b+c`), the tighter operator first
 (`b*c+a`), or brackets around the right part (`a+(b*c)`). A calculation
 with a Quick takes two registers in the port, so a few such
@@ -671,8 +672,9 @@ rf=fh AND (l1=l1) : NPrint rf
 End
 ```
 
-**What to change:** write `Int(fh) AND (l1=l1)`, which gives the
-original's result, or use a Long variable.
+**What to change:** give the operator a whole-number left operand, for
+example `lv.l=fh : rf=lv AND (l1=l1)`: the assignment cuts 0.5 to 0, and
+the result is the original's 0.
 
 Issue: [A comparison as the right operand converts the left operand down to Word: a Long loses its high word, a Float or Quick is cut (#1182)](https://github.com/fubar-coder/bb2-c/issues/1182).
 
