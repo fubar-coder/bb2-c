@@ -9228,6 +9228,24 @@ rows:
     page: expressions
     anchor: operand-order
     highlight: true
+  - issue: 1231
+    severity: 1
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A number with a point is never a whole number: it is a Quick when its value is exact as a Quick or its other operand is a Quick, otherwise a Float. `NPrint 3/2.0` prints 1.5; the original read `2.0` by the type so far and printed 1."
+    short: "A number with a point, such as 2.0, is never a whole number."
+    page: expressions
+    anchor: numbers
+  - issue: 1238
+    severity: 1
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Select, Case"
+    text: "`Select` compares its value with each `Case` exactly, as `If` does: with `w.w=3`, `Select w` does not match `Case 3.5`. The original converted each `Case` to the type of the `Select` value first and matched it."
+    short: "Select compares each Case exactly, without converting it to the Select value's type."
+    page: expressions
+    anchor: expressions-and-statements
   - issue: 1183
     severity: 1
     topic: "Compiler"
