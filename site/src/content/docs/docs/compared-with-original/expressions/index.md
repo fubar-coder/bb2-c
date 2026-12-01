@@ -371,10 +371,16 @@ End
 The original prints
 
 ```
-.99998
--3.00002
+.
+-3.
 3.5
 ```
+
+The values behind the first two lines are .99998 ($0000FFFF) and
+-3.00002 ($FFFCFFFF), which the libraries of the Blitz Basic 2 CD print
+as `.` and `-3.`
+([Quicks were printed with a stray point or one too low](/docs/compared-with-original/libraries/commands/printlib/#quick-print));
+the third is 3.5 ($00038000).
 
 **With the port**
 
@@ -672,8 +678,8 @@ operation. In a Quick or Float destination, `0.5+6 Mod 4` gave 2. The port
 keeps the fraction and gives 2.5:
 
 ```blitzbasic
-q.q=0.5+6 Mod 4 : NPrint q  ; original: 2    port: 2.5
 f.f=0.5+6 Mod 4 : NPrint f  ; original: 2    port: 2.5
+q.q=0.5+6 Mod 4 : NPrint q  ; original: 2    port: 2.5
 End
 ```
 
