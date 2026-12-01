@@ -173,6 +173,16 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
    every other consumer without a type word takes such a value as an
    assignment to a Quick would (#1216) */
 extern BOOL evalcond;
+/* the end of the last comparison at d0 (perf-fastpaths, spec
+   compiler/fast-paths): condcmppc the pc after its Scc d0 : ext.w d0,
+   condcmpop the Scc; set by condcmpmark (cpoke at regat 0, the 48.16
+   comparison), 0 wherever an evaluation takes code back (the constant fold,
+   the typing pass's restore, a constant's evaluation), so that condcmppc
+   equal to pc proves that the comparison is the condition's last code
+   (doif2 then branches on its condition codes) */
+extern ULONG condcmppc;
+extern UWORD condcmpop;
+void condcmpmark(UWORD opcode);
 /* Select and Case (#1216, #1238): evalwide asks the evaluation read next
    to keep its value as 48.16 when the typing pass computes it in 48.16; p5wide
    says it did, in D(regat)/D(regat+1).  A Select with such a value has

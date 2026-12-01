@@ -1119,14 +1119,31 @@ void doif(UWORD c)
 void doif2(UWORD kind, WORD negate)
 {
     struct ifnode *n;
-    ULONG start = pc;
+    ULONG start = pc, br;
     UWORD type, c;
 
     iflineat = linenumat;
     type = 0;
     evalcond = TRUE;                            /* #1216: tested as itself */
+    condcmppc = 0;
     bakevalu(&type);                            /* Get True/False Expression! */
-    if (type == T_FLOAT) {                      /* .float */
+    br = negate ? tl(negbr) : tl(posbr);
+    if (type == T_WORD && condcmppc == pc && (condcmpop & 0xf0ff) == 0x50c0) {
+        /* DIFF (perf-fastpaths, spec compiler/fast-paths): the condition's
+           last code is a comparison's Scc d0 : ext.w d0 (blitz2.s:9322
+           cpoke; nothing written after it, eval.h condcmppc).  In their
+           place the branch on the comparison's condition codes: Bcc.w with
+           the inverse condition (the condition itself for negbr), where
+           the asm wrote Scc : ext.w : tst.w : beq.w.  The displacement word
+           stays at brapc - 2 for doendif2, doelse and dountil; a bne.s of
+           cmplq to the Scc lands on the Bcc with the same flags. */
+        UWORD bcc = 0x6000 | (condcmpop & 0x0f00);
+
+        if (!negate)
+            bcc ^= 0x0100;
+        pc -= 4;
+        br = (ULONG)bcc << 16 | 0xfffe;         /* bcc.w, as posbr's beq.w */
+    } else if (type == T_FLOAT) {               /* .float */
         /* Fixed (#1187): mathffp SPTst tests d1, not d0; blitz2.s:13299
            emits only the base and the call, so the branch followed what
            the code before left in d1.  Now the value is copied to d1
@@ -1143,7 +1160,7 @@ void doif2(UWORD kind, WORD negate)
     } else {
         pokewd(thetst3[0]);
     }
-    pokel(negate ? tl(negbr) : tl(posbr));      /* .gotst2 */
+    pokel(br);                                  /* .gotst2 */
     n = doallocerr(sizeof(struct ifnode), MEMF_PUBLIC);
     n->next = firstif;
     firstif = n;

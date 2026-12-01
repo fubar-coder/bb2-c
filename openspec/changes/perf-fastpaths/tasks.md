@@ -30,8 +30,8 @@ Speed only, every value unchanged: not an original bug, no issue, no bug-orig te
 - [x] 4.2 Go/no-go: the coordinator returns 4.1's report to the user. Verify: the user's answer recorded by the coordinator; on a no-go 4.3-4.6 are closed with the reason (not ticked).
 - [x] 4.3 After a go: the requirement for lone comparisons in `specs/compiler/fast-paths/spec.md` (`openspec-update-change`, `openspec validate perf-fastpaths --strict`). Verify: validation passes.
 - [x] 4.4 Tests first: a BASIC test of the qualifying conditions (every comparison operator, Byte/Word/Long/Quick/Float/string operands, `If`/one-line `If`/`While`/`Until`, Else/EndIf and nested blocks) and of the ones that keep `Scc` (`And`/`Or`, `Not`, a comparison as a value), in both modes; values as today. Verify: passes on main before the code.
-- [ ] 4.5 The code (`doif2`, `cpoke`/`cmplq`, the P5 comparison as 4.1 names them). Verify: 4.4, `blitz2_*`, the corpus and `ab3_*` tests, host; the bcmp loops and the group 3 loops faster by the counted saving or named.
-- [ ] 4.6 Budgets and results: bcmp and every loop the step makes faster tightened; `prev-intended/4.5-condbranch.txt` (or `ON` with the count, as 4.1 decided). Verify: `ctest --preset perf` twice; `ctest --preset all -R prev` with the list.
+- [x] 4.5 The code (`doif2`, `cpoke`/`cmplq`, the P5 comparison as 4.1 names them). Verify: 4.4, `blitz2_*`, the corpus and `ab3_*` tests, host; the bcmp loops and the group 3 loops faster by the counted saving or named.
+- [x] 4.6 Budgets and results: bcmp and every loop the step makes faster tightened; `prev-intended/4.5-condbranch.txt` (or `ON` with the count, as 4.1 decided). Verify: `ctest --preset perf` twice; `ctest --preset all -R prev` with the list.
 
 ## 5. Documents and acceptance
 
