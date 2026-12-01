@@ -3,7 +3,10 @@
  * change expr-tree-5-operand-typing, design decision 9), the routines
  * of its speed review (from $D60F: q16mod, q48mull, q48mulf; the four
  * divisions cut down, #1221, a divisor 0 their wanted type's value) and the conversions of change type-system-rework (task
- * 4.3: q48sat, f2l, f2q from $D612) against
+ * 4.3: q48sat, f2l, f2q from $D612; qmx and qmw), the entries without
+ * the register save of change perf-fastpaths ($D617-$D61A: qmxns, qmwns,
+ * qqmultns, q16modns; they may change d0-d5, d6, d7 and a0-a6 kept;
+ * each also against its existing entry) against
  * programs/blitz2/src/exprarith.c, compiled here for the m68k: every
  * result bit for bit as exprarith_q48 and the casts give it, and the
  * registers the contract keeps (libs/compilerlib/compilerlib.c, "Registers
@@ -37,14 +40,15 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n);
 #define QROUNDS 2500
 
 enum { Q_ADD, Q_SUB, Q_MUL, Q_DIV, Q_DIVQ, Q_DIVW, Q_DIVB, Q_MOD, Q_L2Q, Q_Q2Q, Q_FLOOR, Q_TRUNC, Q_Q16MOD, Q_Q48MULL, Q_Q48MULF,
-       Q_Q48SAT, Q_F2L, Q_F2Q, Q_QMX, Q_QMW, Q_N };
+       Q_Q48SAT, Q_F2L, Q_F2Q, Q_QMX, Q_QMW, Q_QMXNS, Q_QMWNS, Q_QQMULTNS, Q_Q16MODNS, Q_N };
 static const char *const qname[Q_N] = {
     "q48add", "q48sub", "q48mul", "q48div", "q48divq", "q48divw", "q48divb", "q48mod",
     "l2q48", "q2q48", "q48floor", "q48trunc", "q16mod", "q48mull", "q48mulf",
-    "q48sat", "f2l", "f2q", "qmx", "qmw"
+    "q48sat", "f2l", "f2q", "qmx", "qmw", "qmxns", "qmwns", "qqmultns", "q16modns"
 };
 
 static APTR qcode[Q_N];
+static APTR qqmultcode;                     /* qqmult ($D601), for qqmultns */
 static long fails;
 static struct Library *ffpbase;             /* mathffp, for SPFix */
 
@@ -120,10 +124,11 @@ static void fail(int q, int64_t a, int64_t b, uint64_t got, uint64_t want, const
 }
 
 /* the registers a call must keep: every one but d0 and d1, and d2 and d3
-   for the routines with two operands */
+   for the routines with two operands; the entries without the save d6, d7
+   and the address registers (their KEEPS: d0-d5 may change) */
 static void kept(int q, int64_t a, int64_t b, const struct regs *in, const struct regs *out)
 {
-    int k, first = q <= Q_MOD || q == Q_Q48MULL || q == Q_Q48MULF ? 4 : 2;
+    int k, first = q >= Q_QMXNS ? 6 : q <= Q_MOD || q == Q_Q48MULL || q == Q_Q48MULF ? 4 : 2;
 
     for (k = first; k < 8; k++)
         if (in->d[k] != out->d[k])
@@ -267,6 +272,14 @@ static void two(int64_t a, int64_t b)
     want = (ULONG)exprarith_q16(ETO_MOD, x, y, &f);
     if (got != want)
         fail(Q_Q16MOD, x, y, got, want, "value");
+    r = mark();
+    r.d[0] = (ULONG)x;
+    r.d[1] = (ULONG)y;
+    in = r;
+    callregs(qcode[Q_Q16MODNS], &r, 0, 0);
+    kept(Q_Q16MODNS, x, y, &in, &r);
+    if (r.d[0] != want)
+        fail(Q_Q16MODNS, x, y, r.d[0], want, "value");
 }
 
 /* qmx and qmw (packages P3, P2): the product of two Quicks in d0 and d1
@@ -277,11 +290,15 @@ static void qmul(int64_t a, int64_t b)
     int32_t x = (int32_t)(uint32_t)(uint64_t)a, y = (int32_t)(uint32_t)(uint64_t)b;
     unsigned f = 0;
     int64_t p = exprarith_q48_down(ETO_MUL, exprarith_q16_q48(x), exprarith_q16_q48(y), &f);
-    int q;
+    static const int qs[] = { Q_QMX, Q_QMW, Q_QMXNS, Q_QMWNS, Q_QQMULTNS };
+    ULONG mixed = (ULONG)exprarith_mixed(ETO_MUL, x, 1, y, 1, &f);
+    unsigned i;
 
-    for (q = Q_QMX; q <= Q_QMW; q++) {
+    for (i = 0; i < sizeof qs / sizeof qs[0]; i++) {
+        int q = qs[i];
         struct regs r = mark(), in;
-        ULONG want = q == Q_QMX ? (ULONG)exprarith_q48_quick(p, &f) : (ULONG)(uint64_t)p;
+        ULONG want = q == Q_QQMULTNS ? mixed
+                     : q == Q_QMX || q == Q_QMXNS ? (ULONG)exprarith_q48_quick(p, &f) : (ULONG)(uint64_t)p;
 
         r.d[0] = (ULONG)x;
         r.d[1] = (ULONG)y;
@@ -290,6 +307,16 @@ static void qmul(int64_t a, int64_t b)
         kept(q, x, y, &in, &r);
         if (r.d[0] != want)
             fail(q, x, y, r.d[0], want, "value");
+    }
+    /* qqmult ($D601), the existing entry, on the same inputs */
+    {
+        struct regs r = mark();
+
+        r.d[0] = (ULONG)x;
+        r.d[1] = (ULONG)y;
+        callregs(qqmultcode, &r, 0, 0);
+        if (r.d[0] != mixed)
+            fail(Q_QQMULTNS, x, y, r.d[0], mixed, "value of qqmult ($D601)");
     }
 }
 
@@ -365,9 +392,18 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n)
 
     for (q = 0; q < Q_N; q++)
         qcode[q] = NULL;
-    for (i = 0; i < n; i++)
+    qqmultcode = NULL;
+    for (i = 0; i < n; i++) {
         if (tok[i] >= 0xd603 && tok[i] < 0xd603 + Q_N)
             qcode[tok[i] - 0xd603] = code[i];
+        if (tok[i] == 0xd601)
+            qqmultcode = code[i];
+    }
+    if (!qqmultcode) {
+        printf("FAIL compilerlib: no routine qqmult ($D601)\n");
+        bl_test_check("compilerlib: no routine qqmult ($D601)", 0);
+        return 1;
+    }
     for (q = 0; q < Q_N; q++)
         if (!qcode[q]) {
             char m[60];

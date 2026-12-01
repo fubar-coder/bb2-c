@@ -102,6 +102,10 @@ Further rules applied as prescribed (step 1 of D-011):
 - [The strings2lib early exit adds 8 cycles to every non-empty assignment into existing memory] → accepted with rule E; bstr.asg_s (1229 budget, original 1367.5) stays below the original. If a budget line must rise, the commit names it (budgets.txt header: "a budget that goes up is a decision named in the commit").
 - [Group 3 changes nearly every executable] → a single step with `PREV_INTENDED`; the full acceptance (`all`, `bug-orig`, `originals`) by the coordinator before the push (D-026).
 
+## Findings of group 1
+
+- **2.1 (no-save entries).** The existing entries keep their own copy of the body: `movem ; bsr body ; movem ; rts` would add `bsr`/`rts` (34 cycles) to the existing tokens. The bodies are written once, as assembler text macros in `libs/compilerlib/compilerlib_bodies.h`, and expanded twice (with the restore and `rts`, or `rts` alone); the existing entries' code is byte-identical to before (compilerlib.obj compared after the macro step alone). qqmult's entry without the save also drops the save of d2 on its path with one whole factor (mixmult's `.Lfrac`, the same macro). The header's last token field is one past the last token, as before: `$d61b` for the entries up to `$D61A`. The choice is made in `domylibns` (eval.c) from the `regat` where the code is written; the prep pass's `tokuse` of the existing token suffices (reports/nosave-liveness.md section 6, now read): `tokuse` and `tokejsr` both mark the token's library used (`findtoke`, asmlibs.c), which is compilerlib for both entries, and `tokuse` collects besides only a routine's other libraries and error checks, of which both entries have none (`BLITZ_NULLSUB(.., 0, 0)`). 2462 (`mixedop`) takes the new qqmult entry in both evaluators, as reports/nosave-liveness.md section 9 found possible.
+
 ## Migration Plan
 
 Each step is one commit and can be reverted alone; the no-save entries stay in compilerlib even if a later step is reverted (their tokens are fixed once used). Groups 2 and 3 do not depend on group 1.

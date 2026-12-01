@@ -1,5 +1,5 @@
 /*
- * compilerlib - system library 64030 ($D600-$D616), the port's, not in
+ * compilerlib - system library 64030 ($D600-$D61A), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
  * loadlibs) and links it first in its library list in both modes,
@@ -100,8 +100,24 @@
  *
  *   $D615 qmx       a * b of two Quicks   cut down, saturated as q48sat
  *   $D616 qmw       a * b of two Quicks   cut down, its low 32 bits
+ *
+ * The entries without the register save (OpenSpec change perf-fastpaths,
+ * design decision 1; the user's decision of 2026-12-01, "Perf loops slower
+ * than the original", rule A; D-027): the routines above that save
+ * registers above d1 once more, the same instructions without the save
+ * (compilerlib_bodies.h), so the same value; d0 to d5 changed, d6, d7 and
+ * a0-a6 kept.  The compiler calls them where no register from d2 to d5
+ * holds a live value (eval.c, domylibns: regat <= 2), the existing tokens
+ * elsewhere, which keep their contract.
+ *
+ *   $D617 qmxns     qmx without the save of d2-d4
+ *   $D618 qmwns     qmw without the save of d2-d3
+ *   $D619 qqmultns  qqmult without the save of d2 (a factor whole) and of
+ *                   d2-d5 (both with a fraction)
+ *   $D61A q16modns  q16mod without the save of d2-d5
  */
 #include "blitzlib.h"
+#include "compilerlib_bodies.h"
 
 void mixmult(void), qqmult(void), lqdivide(void);
 void q48add(void), q48sub(void), q48mul(void);
@@ -109,10 +125,11 @@ void q48div(void), q48divq(void), q48divw(void), q48divb(void), q48mod(void);
 void l2q48(void), q2q48(void), q48floor(void), q48trunc(void);
 void q16mod(void), q48mull(void), q48mulf(void);
 void q48sat(void), f2l(void), f2q(void), qmx(void), qmw(void);
+void qmxns(void), qmwns(void), qqmultns(void), q16modns(void);
 void lqdivchk(void), q48divchk(void);
 
-/* !syslibheader{64030,$d600,$d617,0,0,0,errors,$4000} */
-BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd617, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
+/* !syslibheader{64030,$d600,$d61b,0,0,0,errors,$4000} */
+BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd61b, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
 BLITZ_NULLSUB(mixmult, 0, 0);           /* $D600 mixmult */
 BLITZ_NULLSUB(qqmult, 0, 0);            /* $D601 qqmult */
 BLITZ_NULLSUB(lqdivide, lqdivchk, 0);   /* $D602 lqdiv */
@@ -136,6 +153,10 @@ BLITZ_NULLSUB(f2l, 0, 0);               /* $D613 f2l */
 BLITZ_NULLSUB(f2q, 0, 0);               /* $D614 f2q */
 BLITZ_NULLSUB(qmx, 0, 0);               /* $D615 qmx */
 BLITZ_NULLSUB(qmw, 0, 0);               /* $D616 qmw */
+BLITZ_NULLSUB(qmxns, 0, 0);             /* $D617 qmxns */
+BLITZ_NULLSUB(qmwns, 0, 0);             /* $D618 qmwns */
+BLITZ_NULLSUB(qqmultns, 0, 0);          /* $D619 qqmultns */
+BLITZ_NULLSUB(q16modns, 0, 0);          /* $D61A q16modns */
 BLITZ_LIBFIN();
 
 /**
@@ -192,23 +213,7 @@ BLITZ_ASM_BLOCK(mixmult,
         "   move.l  (sp)+,d2\n"
         "   rts\n"
         ".Lfrac:\n"
-        "   move.l  d0,d2\n"
-        "   muls.w  d1,d0\n"                /* l(n) * m (l(n) signed) */
-        "   swap    d2\n"                   /* N: l(n) >= $8000 */
-        "   bmi.s   1f\n"
-        "   muls.w  d1,d2\n"                /* h(n) * m */
-        "   swap    d0\n"
-        "   ext.l   d0\n"                   /* floor(l(n) * m / 65536) */
-        "   add.l   d2,d0\n"
-        "   move.l  (sp)+,d2\n"
-        "   rts\n"
-        "1: muls.w  d1,d2\n"
-        "   swap    d0\n"
-        "   add.w   d1,d0\n"                /* + m: MULS took l(n) - 65536 */
-        "   ext.l   d0\n"
-        "   add.l   d2,d0\n"
-        "   move.l  (sp)+,d2\n"
-        "   rts\n"
+        CL_FRAC_BODY(CL_EXIT_D2)
         ".Llong:\n"
         "   tst.w   d1\n"
         "   beq.s   .Lwhole\n"
@@ -278,40 +283,7 @@ BLITZ_ASM_BLOCK(mixmult,
         /* d3:d2 = a * b (signed 64 bits), d4/d5 used */
         ".Lqq64:\n"
         "   movem.l d2-d5,-(sp)\n"
-        "   move.l  d0,d5\n"
-        "   eor.l   d1,d5\n"                /* bit 31: the sign of the product */
-        "   tst.l   d0\n"
-        "   bpl.s   1f\n"
-        "   neg.l   d0\n"
-        "1: tst.l   d1\n"
-        "   bpl.s   2f\n"
-        "   neg.l   d1\n"
-        "2: move.l  d0,d2\n"
-        "   move.l  d0,d3\n"
-        "   swap    d3\n"                   /* d3.w = hi(a) */
-        "   move.w  d3,d4\n"
-        "   mulu.w  d1,d4\n"                /* hi(a) * lo(b) */
-        "   mulu.w  d1,d2\n"                /* lo(a) * lo(b) */
-        "   swap    d1\n"
-        "   mulu.w  d1,d0\n"                /* lo(a) * hi(b) */
-        "   mulu.w  d1,d3\n"                /* hi(a) * hi(b) */
-        "   add.l   d4,d0\n"                /* the cross products, carry */
-        "   bcc.s   3f\n"
-        "   add.l   #0x10000,d3\n"          /* the carry is bit 48 */
-        "3: move.l  d0,d4\n"
-        "   clr.w   d4\n"
-        "   swap    d4\n"                   /* d4 = cross >> 16 */
-        "   swap    d0\n"
-        "   clr.w   d0\n"                   /* d0 = cross << 16 */
-        "   add.l   d0,d2\n"
-        "   addx.l  d4,d3\n"
-        "   tst.l   d5\n"
-        "   bpl.s   4f\n"
-        "   neg.l   d2\n"
-        "   negx.l  d3\n"
-        "4: move.l  d3,d0\n"                /* bits 32..63 */
-        "   movem.l (sp)+,d2-d5\n"
-        "   rts");
+        CL_QQ64_BODY(CL_EXIT_D2D5));
 
 /**
  * @brief lqdiv ($D602): d0.l = trunc(d0.l / d1.q), a Long divided by a
@@ -1002,57 +974,7 @@ BLITZ_ASM_BLOCK(q16mod,
         "   .globl  _q16mod\n"
         "_q16mod:\n"
         "   movem.l d2-d5,-(sp)\n"
-        "   move.l  d1,d4\n"
-        "   bpl.s   1f\n"
-        "   neg.l   d4\n"                   /* |b| */
-        "1: move.l  d0,d2\n"
-        "   bpl.s   2f\n"
-        "   neg.l   d2\n"                   /* |a|; d0: a's sign */
-        "2: cmp.l   #0xffff,d4\n"
-        "   bhi.s   .Lqmbig\n"
-        "   moveq   #0,d3\n"                /* |b| below $10000: two DIVU */
-        "   swap    d2\n"
-        "   move.w  d2,d3\n"
-        "   beq.s   3f\n"
-        "   divu.w  d4,d3\n"
-        "3: swap    d2\n"
-        "   move.w  d2,d3\n"
-        "   divu.w  d4,d3\n"
-        "   clr.w   d3\n"
-        "   swap    d3\n"                   /* the remainder */
-        "   bra.s   .Lqmsign\n"
-        ".Lqmbig:\n"
-        "   move.l  d4,d3\n"
-        "   move.l  d2,d5\n"
-        "4: lsr.l   #1,d3\n"
-        "   lsr.l   #1,d5\n"
-        "   cmp.l   #0xffff,d3\n"
-        "   bhi.s   4b\n"
-        "   divu.w  d3,d5\n"                /* q, at most 2 too large */
-        "   move.l  d4,d3\n"
-        "   swap    d3\n"
-        "   mulu.w  d5,d3\n"
-        "   swap    d3\n"
-        "   clr.w   d3\n"                   /* q * hi(|b|) << 16 */
-        "   mulu.w  d4,d5\n"
-        "   add.l   d3,d5\n"                /* q * |b|, below 2^32 */
-        "   move.l  d2,d3\n"
-        "   sub.l   d5,d3\n"                /* |a| - q * |b| */
-        "   bcc.s   .Lqmsign\n"
-        "5: add.l   d4,d3\n"
-        "   bcc.s   5b\n"                   /* until it carries */
-        ".Lqmsign:\n"
-        "   tst.l   d3\n"
-        "   beq.s   6f\n"                   /* 0 */
-        "   tst.l   d0\n"
-        "   bpl.s   7f\n"
-        "   neg.l   d3\n"                   /* a's sign: the remainder towards zero */
-        "7: eor.l   d1,d0\n"
-        "   bpl.s   6f\n"                   /* b's sign */
-        "   add.l   d1,d3\n"                /* the other sign: plus b */
-        "6: move.l  d3,d0\n"
-        "   movem.l (sp)+,d2-d5\n"
-        "   rts");
+        CL_Q16MOD_BODY("", CL_EXIT_D2D5));
 
 /**
  * @brief q48mull ($D610): d1:d0 = d0 * d2, a Long times a Quick (16.16)
@@ -1293,86 +1215,53 @@ BLITZ_ASM_BLOCK(qmx,
         "   .globl  _qmx\n"
         "_qmx:\n"
         "   movem.l d2-d4,-(sp)\n"
-        "   moveq   #0,d4\n"                /* bits 48..63 */
-        "   move.l  d0,d2\n"
-        "   mulu.w  d1,d2\n"                /* al*bl */
-        "   clr.w   d2\n"
-        "   swap    d2\n"                   /* its bits 16..31 */
-        "   move.l  d0,d3\n"
-        "   swap    d3\n"
-        "   mulu.w  d1,d3\n"                /* ah*bl */
-        "   add.l   d3,d2\n"
-        "   swap    d1\n"
-        "   move.w  d0,d3\n"
-        "   mulu.w  d1,d3\n"                /* al*bh */
-        "   add.l   d3,d2\n"
-        "   addx.w  d4,d4\n"                /* the carry into bit 48 */
-        "   swap    d0\n"
-        "   move.w  d0,d3\n"
-        "   mulu.w  d1,d3\n"                /* ah*bh */
-        "   swap    d2\n"                   /* d2.w: bits 32..47 */
-        "   add.w   d3,d2\n"
-        "   swap    d3\n"
-        "   addx.w  d3,d4\n"
-        "   tst.w   d0\n"
-        "   bpl.s   1f\n"                   /* a < 0: minus b << 32 */
-        "   swap    d1\n"
-        "   sub.w   d1,d2\n"
-        "   swap    d1\n"
-        "   subx.w  d1,d4\n"
-        "1: tst.w   d1\n"
-        "   bpl.s   2f\n"                   /* b < 0: minus a << 32 */
-        "   swap    d0\n"
-        "   sub.w   d0,d2\n"
-        "   swap    d0\n"
-        "   subx.w  d0,d4\n"
-        "2: move.w  d2,d3\n"
-        "   add.w   d3,d3\n"
-        "   subx.w  d3,d3\n"                /* bit 47 spread */
-        "   cmp.w   d4,d3\n"
-        "   bne.s   3f\n"
-        "   swap    d2\n"
-        "   move.l  d2,d0\n"                /* bits 16..47 */
-        "4: movem.l (sp)+,d2-d4\n"
-        "   rts\n"
-        "3: add.w   d4,d4\n"                /* X: the sign */
-        "   subx.l  d0,d0\n"
-        "   not.l   d0\n"
-        "   bchg    #31,d0\n"               /* $7FFFFFFF or $80000000 */
-        "   bra.s   4b\n"
+        CL_QMX_BODY(CL_EXIT_D2D4)
         "   .globl  _qmw\n"
         "_qmw:\n"
         "   movem.l d2-d3,-(sp)\n"
-        "   move.l  d0,d2\n"
-        "   mulu.w  d1,d2\n"                /* al*bl */
-        "   clr.w   d2\n"
-        "   swap    d2\n"
-        "   move.l  d0,d3\n"
-        "   swap    d3\n"
-        "   mulu.w  d1,d3\n"                /* ah*bl */
-        "   add.l   d3,d2\n"
-        "   swap    d1\n"
-        "   move.w  d0,d3\n"
-        "   mulu.w  d1,d3\n"                /* al*bh */
-        "   add.l   d3,d2\n"
-        "   swap    d0\n"
-        "   swap    d2\n"                   /* d2.w: bits 32..47 */
+        CL_QMW_BODY(CL_EXIT_D2D3));
+
+/**
+ * @brief The entries without the register save ($D617-$D61A, perf-fastpaths
+ * design decision 1): qmxns, qmwns, qqmultns and q16modns run the
+ * instructions of qmx, qmw, qqmult and q16mod (compilerlib_bodies.h) without
+ * the save and restore of the registers above d1, so they give the same
+ * value and change d0 to d5; d6, d7 and a0-a6 are kept.  qqmultns has
+ * qqmult's paths in qqmult's order, its path with one whole factor
+ * mixmult's .Lfrac without the save of d2.
+ *
+ * @arg d0 a
+ * @arg d1 b (q16modns: not 0)
+ * @par Result
+ * d0: the value of the existing entry
+ */
+BLITZ_ASM_BLOCK(nosave,
+        "   .globl  _qmxns\n"
+        "_qmxns:\n"
+        CL_QMX_BODY(CL_EXIT_NS)
+        "   .globl  _qmwns\n"
+        "_qmwns:\n"
+        CL_QMW_BODY(CL_EXIT_NS)
+        "   .globl  _qqmultns\n"
+        "_qqmultns:\n"
+        "   tst.w   d1\n"
+        "   beq.s   1f\n"
         "   tst.w   d0\n"
-        "   bpl.s   1f\n"                   /* a < 0: minus bl << 32 */
-        "   swap    d1\n"
-        "   sub.w   d1,d2\n"
-        "   swap    d1\n"
-        "1: tst.w   d1\n"
-        "   bpl.s   2f\n"                   /* b < 0: minus al << 32 */
+        "   bne.s   .Lqq64n\n"
+        "   exg     d0,d1\n"
+        "1: swap    d1\n"                   /* p whole: floor(q * h(p) / 65536) */
+        "   tst.w   d0\n"
+        "   bne.s   2f\n"
         "   swap    d0\n"
-        "   sub.w   d0,d2\n"
-        "   swap    d0\n"
-        "2: mulu.w  d0,d1\n"                /* ah*bh: its low word */
-        "   add.w   d1,d2\n"
-        "   swap    d2\n"
-        "   move.l  d2,d0\n"
-        "   movem.l (sp)+,d2-d3\n"
-        "   rts");
+        "   muls.w  d1,d0\n"                /* both whole: h(q) * h(p) */
+        "   rts\n"
+        "2:\n"
+        CL_FRAC_BODY(CL_EXIT_NS)
+        ".Lqq64n:\n"
+        CL_QQ64_BODY(CL_EXIT_NS)
+        "   .globl  _q16modns\n"
+        "_q16modns:\n"
+        CL_Q16MOD_BODY("n", CL_EXIT_NS));
 
 /*
  * lqdivchk - the check of lqdiv, d1 the divisor, as ldivlib's divchk: a

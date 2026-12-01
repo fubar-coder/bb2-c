@@ -73,6 +73,8 @@ target_include_directories(blitz2_exprarith_host PUBLIC ${BLITZ2_SRC})
 
 add_executable(test_exprarith test_exprarith.cpp)
 target_link_libraries(test_exprarith PRIVATE blitz2_exprarith_host lib_exprmatrix snitch::snitch)
+# compilerlib's routine bodies as text (the check of its no-save entries)
+target_include_directories(test_exprarith PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../../libs/compilerlib)
 target_compile_options(test_exprarith PRIVATE -Wall -Wextra)
 own_warnings(test_exprarith)
 set_target_properties(test_exprarith PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)

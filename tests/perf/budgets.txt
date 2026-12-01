@@ -581,6 +581,14 @@
 # -> 330.1, ifstr 1090.0 -> 1078.0, until 4.2 -> -7.5 (budget 0: a budget
 # is a whole number of cycles, not below 0), ifand 134.9 -> 135.1 (the
 # kept code; its budget stays).
+# Perf-fastpaths task 2.1 (2026-12-01, compilerlib's entries without the
+# register save at regat <= 2): from two runs of ctest --preset perf, the
+# step before -> after: bmath.qmul 466.1 -> 396.5 (475 -> 404), qmod
+# 670.1 -> 583.2 (681 -> 593), qmulc and qmulw 460.6 -> 390.8 (469, 471 ->
+# 398), qqmul 504.1 -> 419.2 (512 -> 427), qqmulw 280.6 -> 245.0 (283 ->
+# 251); bq48.qmulpaddl 524.5 -> 439.1 (533 -> 447), xqmodc 593.0 -> 507.0
+# (603 -> 516), xqmodch 592.0 -> 506.6 (602 -> 515), xqmodh 626.5 ->
+# 539.0 (636 -> 548), xqmodwrap 714.0 -> 629.0 (724 -> 639).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -729,7 +737,7 @@ bmath.lmod32                 1854     2973.5  c=a2 MOD b2 (same values: the slow
 bmath.qdivw                 1992~4     3876.5  q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
 bmath.ldivw                 1254~4     2528.0  c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
 bmath.wmod                    253      248.5  w3=w1 MOD w2
-bmath.qmod                    681      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
+bmath.qmod                    593      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
 bmath.fmod                    738     3700.5  c=f1 MOD f2 (exact, inline mathffp)
 bmath.q2f                     324     1907.5  f3=q1
 bmath.f2q                     186     1762.5  q3=f1 (type-system-rework 4.2: compilerlib f2q, rounded down and saturated)
@@ -737,7 +745,7 @@ bmath.plocal                  333      391.5  plocal{a} (a Statement with two Lo
 bmath.wmul                   89       84.5  w3=w1*w2
 bmath.wdiv                    198      192.0  w3=w1/w2
 bmath.asg_q                  35~5       32.5  q3=q1
-bmath.qmul                    475      434.0  q3=q1*q2
+bmath.qmul                    404      434.0  q3=q1*q2
 bmath.qdiv                   1907     3819.5  q3=q1/q2
 bmath.asg_f                  35~6       34.0  f3=f1
 bmath.fmul                    555      546.0  f3=f1*f2
@@ -763,16 +771,16 @@ bmath.lqdivw                  501          -  c=a4/q7 (q7=3.0; a 48.16 division 
 bmath.mixmulw                 311          -  c=b4*q2 (b4=20: mixmult, a factor a signed word, two MULS)
 bmath.mixmulc                 196          -  c=q7*4 (q7=3.0: mixmult, a signed word times a whole Quick, one MULS)
 bmath.mixmulh                 305          -  c=a*q7 (a=123456, q7=3.0: mixmult, a whole Quick, two MULU)
-bmath.qqmul                   512          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
-bmath.qqmulw                  283          -  c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)
+bmath.qqmul                   427          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
+bmath.qqmulw                  251          -  c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)
 bmath.qqmulc                  170          -  c=q7*q7 (two whole Quicks; qqmult, one MULS)
 bmath.fpow                  14186    14018.2  f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base, #1189)
 bmath.fpown                 14180    13902.2  f3=f4^f5 (f4=-2.5, f5=3: SPPow of |x| and the sign of an odd power, #1189)
 bmath.qadd                     61       56.7  q3=q1+q2 (a Quick sum under a Quick: one add.l that wraps, package P1)
 bmath.qndiv                  2299     7390.6  q3=(w4/w5)/w6 (w4=7, w5=w6=2: the nested whole division of I4 under a Quick, 1.75: two 48.16 divisions)
 bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Float, 1.75: two Float divisions)
-bmath.qmulw                   471      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
-bmath.qmulc                   469      428.8  q3=q7*q7 (two whole Quicks)
+bmath.qmulw                   398      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
+bmath.qmulc                   398      428.8  q3=q7*q7 (two whole Quicks)
 bmath.qmod16                  245      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
 bmath.wmod16                  247      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
 bmath.bmod16                  256      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
@@ -810,13 +818,13 @@ bq48.xlmulq                   404          -  x=l*q (under a Quick: the low 32 b
 bq48.xlxmulq                  566          -  x=lx*q (under a Quick, lx=100000)
 bq48.laddqp                   186          -  r=l+q+p (p=1.25: a chain of two 48.16 additions under a Long)
 bq48.xladdqp                   96          -  x=l+q+p (the same under a Quick)
-bq48.qmulpaddl                533          -  r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Longs)
+bq48.qmulpaddl                447          -  r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Longs)
 bq48.qmulwaddp                314          -  r=q*w+p (w=3, a Word: no Long, under a Long all 48.16; q*w inline)
 bq48.ifladdq                  222          -  If l+q>p Then c=1 (a 48.16 comparison)
 bq48.iflmulq                  472          -  If l*q>p Then c=1 (a 48.16 product compared: compilerlib q48mull, l not widened, two MULU)
 bq48.ifqltl                   108          -  If q<l Then c=1 (a Quick with a Long: the exact comparison of #1177, no 48.16)
 bq48.selladdq                 287          -  Select l+q : Case 1 : Case 2 : Case 3 : Default (a 48.16 Select, no Case matches)
-bq48.xqmodc                   603          -  x=q Mod 1.5 (an exact Mod with a fraction: compilerlib q16mod)
+bq48.xqmodc                   516          -  x=q Mod 1.5 (an exact Mod with a fraction: compilerlib q16mod)
 bq48.xlmodq                  1573          -  x=l Mod q (a Long Mod a Quick, exact)
 bq48.xldivq                  1916          -  x=l/q (a 48.16 division under a Quick: compilerlib q48divq)
 bq48.qdiv4addl                145          -  r=q/4+l (a 16.16 value divided by a whole constant in a 48.16 sum under a Long)
@@ -828,8 +836,8 @@ bq48.xlmodqw                  366          -  x=l Mod qw (a Long Mod a Quick tha
 bq48.lxdivqw                  643          -  r=lx/qw (lx=100000: two DIVU of the Long, its Long towards zero)
 bq48.xlqdivqw                 626          -  x=(l+q)/qw (a 48.16 dividend by a whole Quick, its high long 0 skipped: two DIVU)
 bq48.xlxmodqw                 496          -  x=lx Mod qw (lx=100000: two DIVU of the Long)
-bq48.xqmodh                   636          -  x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
-bq48.xqmodch                  602          -  x=q Mod 0.75 (a constant below 1: compilerlib q16mod)
+bq48.xqmodh                   548          -  x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
+bq48.xqmodch                  515          -  x=q Mod 0.75 (a constant below 1: compilerlib q16mod)
 bq48.iflxmulq                 602          -  If lx*q>p Then c=1 (lx=100000: q48mull, four MULU)
 bq48.lmulqaddp                434          -  r=l*q+p (an exact Long x Quick product by q48mull, then a 48.16 sum under a Long)
 bq48.wndivq                  1972          -  rw=n/q (n=-10, q=2.5: a 16.16 / at the top under a Word towards zero, #1222: longdiv on the 16.16 bits)
@@ -839,7 +847,7 @@ bq48.lndivq                  1976          -  r=n/q (a Quick dividend under a Lo
 bq48.bndivq                  1974          -  rb=n/q (the same under a Byte)
 bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
-bq48.xqmodwrap                724          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
+bq48.xqmodwrap                639          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
 brec.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 brec.rec20                   5385     6534.8  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
 bsnow.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)

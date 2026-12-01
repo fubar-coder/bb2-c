@@ -396,6 +396,7 @@ static void divzerochk(const struct opentry *op, UWORD type);
 static UWORD getelement(UWORD *type);
 static UWORD getelement2(UWORD *type);
 static void domylib(UWORD tok);
+static void domylibns(UWORD tok, UWORD nosave);
 static void doflib(WORD lvo);
 static void makesbase(void);
 static UWORD variable(UWORD c, UWORD *type);
@@ -2461,7 +2462,10 @@ void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly)
     case '*':
         /* floor(l*q): bits 16..47 of the 64 bit product; floor(q*p): bits
            32..63 (lmullib, the port's entries) */
-        domylib(lq && rq ? qqmult : mixmult);
+        if (lq && rq)
+            domylibns(qqmult, qqmultns);
+        else
+            domylib(mixmult);
         return;
     case '/':
         if (rq && !lq) {
@@ -2870,6 +2874,19 @@ static void domylib(UWORD tok)
     tokejsr(tok);
     ritefromd0();
     pokemovem(pull);
+}
+
+/* domylib of a compilerlib routine that has an entry without its register
+   save (qmx, qmw, qqmult, q16mod; OpenSpec change perf-fastpaths, design
+   decision 1): that entry, which may change d0-d5, where nothing above
+   D(regat+1) is live, which holds for regat <= 2 (the operands in D(regat)
+   and D(regat+1), the pending values below them in d0 and d1, saved by
+   savereg; reports/nosave-liveness.md), else the existing token tok (d0
+   and d1 changed).  Chosen here, where the code is written: a prep pass
+   (tokuse of tok) does not know the final regat (p5shift raises it). */
+static void domylibns(UWORD tok, UWORD nosave)
+{
+    domylib(regat <= 2 ? nosave : tok);
 }
 
 /* blitz2.s:9425 dotimesf */
@@ -5575,6 +5592,11 @@ static BOOL p5prep;
    its low 32 bits */
 #define qmx 0xd615
 #define qmw 0xd616
+/* their entries and that of q16mod without the register save (d0-d5
+   changed; perf-fastpaths, domylibns); qqmult's is qqmultns (main.h) */
+#define qmxns 0xd617
+#define qmwns 0xd618
+#define q16modns 0xd61a
 #define q48div 0xd606
 #define q48divq 0xd607
 #define q48divw 0xd608
@@ -7676,7 +7698,7 @@ static void p5qmod(UWORD r, BOOL cst, LONG m)
     p5w(0x4a80 | b);                            /* .call: tst.l Db */
     p5w(0x6602);                                /* bne.s +2 */
     p5w(0x81c0 | (b << 9) | b);                 /* divs.w Db,Db: the trap of a Mod by 0 */
-    domylib(q16mod);
+    domylibns(q16mod, q16modns);
     p5patch(done);
 }
 
@@ -7827,7 +7849,7 @@ static void p5bin(struct p5node *p, UWORD r)
             if (p5prep)
                 tokuse(tok);
             else
-                domylib(tok);
+                domylibns(tok, tok == qmw ? qmwns : qmxns);
             break;
         }
         switch (op) {
@@ -8029,7 +8051,7 @@ static void p5bin(struct p5node *p, UWORD r)
             } else if (p5prep)
                 tokuse(q16mod);
             else
-                domylib(q16mod);                /* a constant with a fraction: not 0, no trap */
+                domylibns(q16mod, q16modns);    /* a constant with a fraction: not 0, no trap */
             break;
         }
         if (op == ETO_POW && o->las != o->ras) {
