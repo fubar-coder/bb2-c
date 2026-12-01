@@ -1185,7 +1185,8 @@ BLITZ_ALIAS(mklstring, mklstring_c);
 
 /* cvbytes - the first n bytes of a string of len bytes, big endian;
    fixed (#288): bytes beyond len count as 0 (the original read them).
-   Inline in the entries (n is 2 or 4).  A string of n bytes or more is
+   Inline in the entries (Cvl and Cvq: n is 4; Cvi has its assembler entry
+   below, the same code for n = 2).  A string of n bytes or more is
    read as the original does, MOVE.b (a0)+,d0:LSL.w #8,d0:MOVE.b (a0),d0
    (Cvi: into the low word of v, the upper word stays; Cvl: two such words
    with SWAP between them, 80 cycles against the original's LSL.l #8 loop,
@@ -1216,9 +1217,7 @@ BL_ALWAYS_INLINE ULONG cvbytes(const UBYTE *s, ULONG len, ULONG n, ULONG v)
  * a3 = d0$.  Cvi leaves the upper word of the string address in the
  * upper word of d0 (MOVE.b/LSL #8 on the low word only; Cvi is a word
  * function).  DIFF: the original does not pop the length (a2 unchanged,
- * unlike the other string functions); the C version is BLITZ_ENTRYPOINT
- * and may change a2, as the other entrypoints (the compiler does not read
- * a2 after the call; same result).
+ * unlike the other string functions).
  *
  * Fixed (#288): only the string's own bytes are read, the missing ones of
  * a shorter string are 0 (the original read 2 bytes whatever the length:
@@ -1226,16 +1225,33 @@ BL_ALWAYS_INLINE ULONG cvbytes(const UBYTE *s, ULONG len, ULONG n, ULONG v)
  * Errors (debugger, cvichk): "Cvi needs a String of at least 2
  * Characters" (#288: the original had no check).
  *
- * @param s    d0: the string
- * @param lens a2: the length stack (the string's length)
- * @return d0.w: the word (big endian)
+ * In assembler: the C version (cvbytes with n = 2) was 36 cycles behind the
+ * original's routine; the length test here costs 24 (MOVEQ, CMP.l, BHI) and
+ * the routine uses d1, a0 and a3 only.  A string of 2 or more characters is
+ * read as the original does; a shorter one gives the low word 0 (length 0)
+ * or its character in the high byte (length 1).
+ *
+ * @arg d0 s, the string.
+ * @arg a2 lens, the length stack (the string's length at -4(a2)).
+ * @par Result
+ * d0.w: the word (big endian).
  */
-static BLITZ_ENTRYPOINT ULONG BLITZ_ROUTINE cvistring_c(const UBYTE *s BL_REG(d0), const ULONG *lens BL_REG(a2))
-{
-    blitz_string = (UBYTE *)s;
-    return cvbytes(s, lens[-1], 2, (ULONG)s);
-}
-BLITZ_ALIAS_EP(cvistring, cvistring_c);
+BLITZ_ASM_ROUTINE(cvistring,
+        "   move.l  d0,a3\n"
+        "   moveq   #2,d1\n"
+        "   cmp.l   -4(a2),d1\n"
+        "   bhi.s   1f\n"                      /* shorter than 2 */
+        "   move.l  d0,a0\n"
+        "   move.b  (a0)+,d0\n"
+        "   lsl.w   #8,d0\n"
+        "   move.b  (a0),d0\n"
+        "   rts\n"
+        "1: clr.w   d0\n"
+        "   tst.l   -4(a2)\n"
+        "   beq.s   2f\n"
+        "   move.b  (a3),d0\n"
+        "   lsl.w   #8,d0\n"
+        "2: rts");
 
 /**
  * @brief Cvl(String$), Cvq(String$) - the first 4 bytes of the string as
