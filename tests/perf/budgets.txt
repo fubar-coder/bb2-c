@@ -589,6 +589,12 @@
 # 251); bq48.qmulpaddl 524.5 -> 439.1 (533 -> 447), xqmodc 593.0 -> 507.0
 # (603 -> 516), xqmodch 592.0 -> 506.6 (602 -> 515), xqmodh 626.5 ->
 # 539.0 (636 -> 548), xqmodwrap 714.0 -> 629.0 (724 -> 639).
+# Perf-fastpaths task 2.2 (2026-12-01, qmx's and qmw's paths for a whole
+# factor): from two runs of ctest --preset perf: bmath.qmulc 390.5 ->
+# 196.7 (398 -> 202), qmulw 390.5 -> 294.6 (398 -> 301); raised: bmath.qmul
+# 396.5 -> 418.1 (404 -> 426; the two tests in front of the four MULU,
+# rule B of the user's decision of 2026-12-01 accepts +12 to +24 on the
+# fractional case; still below the original's 434.0).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -745,7 +751,7 @@ bmath.plocal                  333      391.5  plocal{a} (a Statement with two Lo
 bmath.wmul                   89       84.5  w3=w1*w2
 bmath.wdiv                    198      192.0  w3=w1/w2
 bmath.asg_q                  35~5       32.5  q3=q1
-bmath.qmul                    404      434.0  q3=q1*q2
+bmath.qmul                    426      434.0  q3=q1*q2
 bmath.qdiv                   1907     3819.5  q3=q1/q2
 bmath.asg_f                  35~6       34.0  f3=f1
 bmath.fmul                    555      546.0  f3=f1*f2
@@ -779,8 +785,8 @@ bmath.fpown                 14180    13902.2  f3=f4^f5 (f4=-2.5, f5=3: SPPow of 
 bmath.qadd                     61       56.7  q3=q1+q2 (a Quick sum under a Quick: one add.l that wraps, package P1)
 bmath.qndiv                  2299     7390.6  q3=(w4/w5)/w6 (w4=7, w5=w6=2: the nested whole division of I4 under a Quick, 1.75: two 48.16 divisions)
 bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Float, 1.75: two Float divisions)
-bmath.qmulw                   398      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
-bmath.qmulc                   398      428.8  q3=q7*q7 (two whole Quicks)
+bmath.qmulw                   301      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
+bmath.qmulc                   202      428.8  q3=q7*q7 (two whole Quicks)
 bmath.qmod16                  245      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
 bmath.wmod16                  247      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
 bmath.bmod16                  256      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
