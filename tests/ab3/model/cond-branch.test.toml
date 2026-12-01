@@ -1,0 +1,24 @@
+# cond-branch.test.bas: without and with runtime error checking (blitz2-ab3
+# with and without -r)
+[matrix]
+runtime-errors = ["off", "on"]
+
+# AmiBlitz3 v3.14.0 compares a Long with a Quick by the original's rule
+# (docs/ab3/variant.md, row compiler-quick-compare, #1177): x>l, l>=y and
+# y=l with x=1000.5, y=1000, l=1000 differ (bits 8, 128, 8192 false; 256,
+# 1024, 16384 true), While cnt<x ends at 10 for x=10.5, and x>a is 0 for
+# x=1.5, a=1
+[deviations."compiler=amiblitz3,case=long_quick"]
+variant = "compiler-quick-compare"
+"check.long_quick.ops" = "== fail"
+"check.long_quick.ops.actual" = "== 12201"
+
+[deviations."compiler=amiblitz3,case=loops"]
+variant = "compiler-quick-compare"
+"check.loops.while_lq" = "== fail"
+"check.loops.while_lq.actual" = "== 10"
+
+[deviations."compiler=amiblitz3,case=values"]
+variant = "compiler-quick-compare"
+"check.values.quick_true" = "== fail"
+"check.values.quick_true.actual" = "== 0"

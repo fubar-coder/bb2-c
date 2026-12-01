@@ -1,0 +1,4 @@
+# cond-branch.test.bas: without and with runtime error checking (the
+# debugger's trap block in front of each statement beside the branch)
+[matrix]
+runtime-errors = ["off", "on"]
