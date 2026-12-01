@@ -1474,6 +1474,7 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     nomemleft = s_nomemleft;
     libat = s_libat;
     pc = s_pc;
+    condcmppc = 0;                  /* a comparison of the constant ran elsewhere */
     regat = s_regat;
     exprresume(&outer);
     ch = reget();

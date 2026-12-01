@@ -1510,6 +1510,7 @@ static void constfold(const struct expract *s, UWORD type)
     }
     foldmodtrap = FALSE;
     pc = at;
+    condcmppc = 0;                          /* the folded code is taken back */
     if (!inc) {
         /* DIFF: asm saved d2/a5 and did jsr (a0) with the compiler's
            registers; C runs the code through callregs with a6 = maths and a5
@@ -1687,6 +1688,7 @@ static void emitback(const struct emitsave *s)
     }
     numoffs = s->numoffs;
     pc = s->pc;
+    condcmppc = 0;                          /* the code is taken back */
     bigpc = s->bigpc;
     nomemleft = s->nomemleft;
     lasta6 = s->a6;
@@ -2528,6 +2530,7 @@ static void divzerochk(const struct opentry *op, UWORD type)
     pokewd(0x4e75);                 /* rts */
     if (nomemleft) {                /* doop's code reaches as far */
         pc = at;
+        condcmppc = 0;
         bigpc = big;
         nomemleft = s_nomemleft;
         return;
@@ -2539,6 +2542,7 @@ static void divzerochk(const struct opentry *op, UWORD type)
     callregs((APTR)foldfrom, &r);
     value = r.d[0];
     pc = at;
+    condcmppc = 0;                  /* the divisor's code is taken back */
     bigpc = big;
     if (type < T_LONG)
         divzero = (UWORD)value == 0;
@@ -2568,6 +2572,8 @@ static UWORD cpoke(UWORD opcode)
 {
     pokewd(opcode | regat);
     pokewd(0x4880 | regat);         /* ext.w D regat */
+    if (!regat)                     /* DIFF: the end recorded for doif2's branch */
+        condcmpmark(opcode);
     return T_WORD;
 }
 
@@ -5459,6 +5465,18 @@ static void stvar(const struct exprnode *l)
                                        only when the whole pair is (If, While, Until) */
 
 BOOL evalcond = FALSE;              /* eval.h */
+ULONG condcmppc = 0;                /* eval.h: where a comparison's Scc : ext.w d0 ended */
+UWORD condcmpop = 0;                /* eval.h: its Scc */
+
+/* the comparison of the condition (perf-fastpaths, spec compiler/fast-paths)
+   just wrote Scc d0 (opcode) : ext.w d0; doif2 branches on its condition
+   codes if nothing follows it (condcmppc still pc) */
+void condcmpmark(UWORD opcode)
+{
+    condcmppc = pc;
+    condcmpop = opcode;
+}
+
 BOOL evalwide = FALSE, p5wide = FALSE;
 #define P5MARKS 48                  /* the evaluations nested */
 #define P5DEPTH 64                  /* the deepest tree the pass types (its recursion) */
@@ -7881,6 +7899,8 @@ static void p5bin(struct p5node *p, UWORD r)
                 p5w(0x4a81);                /* tst.l d1 */
             p5w(scc);                       /* scc d0 */
             p5w(0x4880);                    /* ext.w d0 */
+            if (!p5prep)
+                condcmpmark(scc);           /* the flags of or.l / tst.l */
             p5callout(r, FALSE);
             break;
         }

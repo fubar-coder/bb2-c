@@ -572,6 +572,15 @@
 # 1090.0, 1089.7; until 4.0, 4.2; ifand 134.9, 133.2. Targets from the CD's
 # blitz2 2.10 with the CD's libraries (a pass of their own, one run): 52.6,
 # 343.1, 1118.6, 2.6 and 133.1.
+# Perf-fastpaths task 4.5 (2026-12-01): a condition whose last operation is
+# a comparison branches on its condition codes; the bcmp lines from two
+# runs of ctest --preset perf (the larger value plus 1 %, plus 3), before
+# -> after: ltq 109.2 -> 95.0, qgtl 111.2 -> 95.0, leqq 115.0 -> 102.5,
+# inteq 243.2 -> 229.1, qgtconst 91.2 -> 76.5, lgtconst 93.2 -> 76.5,
+# whilelq 18.7 -> 4.5, ifwlt 84.5 -> 71.0, ifwge 52.5 -> 38.5, iffl 345.1
+# -> 330.1, ifstr 1090.0 -> 1078.0, until 4.2 -> -7.5 (budget 0: a budget
+# is a whole number of cycles, not below 0), ifand 134.9 -> 135.1 (the
+# kept code; its budget stays).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -622,18 +631,18 @@ bcompilerlib.f2lx             140          -  the Float 1e10 towards zero, wrapp
 bcompilerlib.f2q              170          -  the Float -14.4 rounded down to a Quick: SysJsr $D614
 bcompilerlib.f2qx             136          -  the Float 32768 as a Quick: f2q, saturated ($7FFFFFFF)
 bcmp.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bcmp.ltq                      113      107.0  If cnt<x Then c=1 (Long < Quick)
-bcmp.qgtl                     116      105.0  If x>cnt Then c=1 (Quick > Long)
-bcmp.leqq                     120      107.0  If cq=y Then c=1 (Long = Quick, no fraction)
-bcmp.inteq                    249     1150.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
-bcmp.qgtconst                  95       90.5  If x>1 Then c=1
-bcmp.lgtconst                  95       91.0  If l>1 Then c=1 (Long > constant)
-bcmp.whilelq                   24       16.5  While cnt<w : cnt+1 : Wend (per pass)
-bcmp.ifwlt                    89       84.6  If w1<w2 Then c=1 (two Words)
-bcmp.ifwge                    57       52.6  If w1>=w2 Then c=1 (two Words, false)
-bcmp.iffl                    352      343.1  If f1<f2 Then c=1 (two Floats)
-bcmp.ifstr                  1104     1118.6  If a$=b$ Then c=1 ("abc" and "abd", false)
-bcmp.until                     8        2.6  Repeat : cnt+1 : Until cnt>=w (Long >= Quick, per pass)
+bcmp.ltq                       99      107.0  If cnt<x Then c=1 (Long < Quick)
+bcmp.qgtl                      99      105.0  If x>cnt Then c=1 (Quick > Long)
+bcmp.leqq                     107      107.0  If cq=y Then c=1 (Long = Quick, no fraction)
+bcmp.inteq                    235     1150.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
+bcmp.qgtconst                  81       90.5  If x>1 Then c=1
+bcmp.lgtconst                  81       91.0  If l>1 Then c=1 (Long > constant)
+bcmp.whilelq                    8       16.5  While cnt<w : cnt+1 : Wend (per pass)
+bcmp.ifwlt                    75       84.6  If w1<w2 Then c=1 (two Words)
+bcmp.ifwge                    42       52.6  If w1>=w2 Then c=1 (two Words, false)
+bcmp.iffl                    337      343.1  If f1<f2 Then c=1 (two Floats)
+bcmp.ifstr                  1092     1118.6  If a$=b$ Then c=1 ("abc" and "abd", false)
+bcmp.until                     0        2.6  Repeat : cnt+1 : Until cnt>=w (Long >= Quick, per pass)
 bcmp.ifand                   140      133.1  If w1<w2 AND l>1 Then c=1 (an And of two comparisons)
 bdisp.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0

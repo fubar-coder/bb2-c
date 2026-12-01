@@ -1,0 +1,43 @@
+# perf-fastpaths task 4.5: the condition branch (If, While, Until whose
+# condition's last operation is a comparison). PREV_INTENDED=ON (the user's
+# answer Q4 of 2026-12-01), with the counts of the differing results below.
+#
+# Prev build: -DBLITZ2_PREV=2922e7d0f (the commit before the step).
+#
+# 1. PREV_INTENDED off: prev_results passes (no library file differs:
+#    acidlibs, deflibs and every library file are the same). The run of
+#    ctest --preset all -R prev with it off: 107 passed, 570 failed, every
+#    failure a "prev differs in" of executables; every differing compile
+#    result is "ok N / ok M" with the new size N below the old one M (592 of
+#    them), none another result.
+# 2. PREV_INTENDED=ON: ctest --preset all; the entries of the "prev differs
+#    in" lines per comparison (from the first run for the model tests, from
+#    the reports of the second for the others; the same counts where both
+#    ran):
+#
+#   ab3_*_prev (tests/ab3/model, blitz2-ab3)        163
+#   blitz2_*_prev (tests/blitz2)                     116
+#   bug_orig_*_prev                                  204 (one of them,
+#       bug_orig_compiler_reloc32_one_block_prev, a time limit under load:
+#       both sessions timed out, not checked further)
+#   corpus_exprmatrix_*_prev                          94
+#   regression_*_prev                                 25
+#   corpus                                            25
+#   corpus_runerr                                     25
+#   corpus_serial                                      1 (t64_serialrx)
+#   corpus_serial_runerr                               1
+#   corpus_cd_prev                                    76
+#   corpus_cd_ab3_prev                                71
+#   ab3_cli_prev                                       9
+#   site_examples_run                                  4
+#   site_examples_compile                              7
+#   site_examples_compile_rwe_1999                    11
+#   site_examples_run_rwe_1999                         3
+#   site_examples_run_rwe_1999_eval                    1
+#   ted_ab                                             2 (29-cmp-t05_proc and
+#                                                         29-cmp-t06_flow, Cc-Pc)
+#   library files (prev_results)                       0
+#
+# Each entry is a source or a test driver (without/with runtime error
+# checking counted apart); the executables are 6 bytes smaller per
+# qualifying condition.
