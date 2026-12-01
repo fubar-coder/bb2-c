@@ -157,6 +157,11 @@ BOOL ext_asmshortbra(void)
     return TRUE;
 }
 
+BOOL ext_modpow2(void)
+{
+    return TRUE;
+}
+
 BOOL ext_constant(UWORD len, ULONG *value)
 {
     return FALSE;

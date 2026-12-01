@@ -1581,6 +1581,72 @@ static unsigned opindex(const struct opentry *op)
    division by zero (divzerobuild).  Returns the type so far.
    Fixed (#1215): zeroonly is a parameter, so that a "Division by Zero"
    the check raises leaves nothing set for the next compile. */
+static void p5modpow2(UWORD r, UWORD t, LONG m);
+
+/* perf-fastpaths design decision 3 in the build's code (a Mod of whole
+   numbers is the handler's, domodb/domodw/domodl): binopbuild notes in
+   the Mod's node (off; a BINOP has no other use for it) that its right
+   operand is one integer constant +-2^k (k 0..30), as cmpconst finds the
+   constant (EXF_INTCONST, its leaf and the minus signs after it):
+   (k + 1), negated for a negative constant; 0 for any other.  Decided at
+   the build, so every pass writes the same code. */
+static WORD modpow2note(struct exprnode *r)
+{
+    struct exprnode *k, *n;
+    UWORD i;
+    LONG v, a;
+    WORD e = 0;
+
+    if (!r || r->kind != EXN_LEAF || !(r->flags & EXF_INTCONST) || r->right != bcst.leaf
+        || bcst.last != codeseq)
+        return 0;
+    k = r->right;
+    if (k->lflags & (ELF_POINT | ELF_SIGNEXT | ELF_FFP | ELF_NARROW))
+        return 0;
+    switch (k->tafter) {
+    case T_BYTE:
+    case T_WORD: v = (WORD)k->value; break;
+    case T_LONG: v = (LONG)k->value; break;
+    default: return 0;
+    }
+    for (n = bcst.neg; n; n = n->left) {
+        if (n->tafter != k->tafter)
+            return 0;
+        for (i = n->op; i; i--)
+            v = k->tafter < T_LONG ? (WORD)-v : (LONG)(0 - (ULONG)v);    /* neg.w, neg.l */
+    }
+    if (!v || v == (LONG)0x80000000UL)
+        return 0;
+    a = v < 0 ? -v : v;
+    if (a & (a - 1))
+        return 0;
+    while (a > 1) {
+        a >>= 1;
+        e++;
+    }
+    return v < 0 ? (WORD)-(e + 1) : (WORD)(e + 1);
+}
+
+/* the Mod's constant of modpow2note (note) in the range of the handler's
+   type t: a Byte 2^0 to 2^6 and -2^0 to -2^7, a Word up to 2^14 and down
+   to -2^15 but not -1 (domodword's DIVS.W overflows at -32768 and leaves
+   -1), a Long up to 2^30 either sign; *m its value.  In AB3 mode never
+   (ext_modpow2: AmiBlitz3's modlib). */
+static BOOL modpow2right(WORD note, UWORD t, LONG *m)
+{
+    LONG a, v;
+    UWORD k = (UWORD)(note < 0 ? -note : note) - 1;
+
+    if (!note || t < T_BYTE || t > T_LONG || !ext_modpow2())
+        return FALSE;
+    a = (LONG)1 << k;
+    v = note < 0 ? -a : a;
+    if ((t == T_BYTE && (v > 64 || v < -128)) || (t == T_WORD && (v > 16384 || v < -32768 || v == -1)))
+        return FALSE;
+    *m = v;
+    return TRUE;
+}
+
 static UWORD operate(struct exprnode *n, BOOL zeroonly)
 {
     struct exprnode *l = n->left;
@@ -1588,6 +1654,7 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
     UWORD left = n->tbefore, right = n->vtype;
     struct exprtype_binfacts f;
     struct exprtype_bin d;
+    LONG m;
 
     f.lraw = (n->lflags & BNF_LRAW) != 0;
     f.rraw = (n->lflags & BNF_RRAW) != 0;
@@ -1630,7 +1697,10 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
         divzerochk(op, d.handler);
         if (zeroonly)
             return d.result;
-        doop(op, d.handler, d.wordop);
+        if (op == opmod && !foldnow && d.path == ETP_PLAIN && modpow2right(n->off, d.handler, &m))
+            p5modpow2(regat, d.handler, m);     /* a Mod by +-2^k: andi */
+        else
+            doop(op, d.handler, d.wordop);
     }
     return d.result;
 }
@@ -1863,7 +1933,7 @@ static void opprep(unsigned op, UWORD t, BOOL words)
 /* no asm counterpart: what operate's code for the decision d of op needs
    while the expression is built, in operate's order: the errors and the
    libraries of its conversions and its handler */
-static void binopprep(unsigned op, const struct exprtype_bin *d)
+static void binopprep(unsigned op, const struct exprtype_bin *d, BOOL modand)
 {
     if (d->path != ETP_COMPARE && d->rup_from)
         convprep(d->rup_from, d->rup_to);
@@ -1888,6 +1958,15 @@ static void binopprep(unsigned op, const struct exprtype_bin *d)
         convprep(d->lconv_from, d->lconv_to);
     if (d->path == ETP_MIXED && d->rconv_from)
         convprep(d->rconv_from, d->rconv_to);
+    if (modand) {
+        /* a Mod by +-2^k written as andi (operate): modlib is not called,
+           so it is not named here either (named and not called, a Long
+           Mod's modlib made a later modlong crash: expr-modpow2, case
+           long; perf-fastpaths design.md, findings of 2.3) */
+        if (!exprtype_optype(op, d->handler))
+            illoperr();
+        return;
+    }
     opprep(op, d->handler, d->path == ETP_PLAIN && d->wordop);
 }
 
@@ -1978,6 +2057,17 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
         d = exprtype_binop(n->op, n->tbefore, right, &f);
     }
     n->vtype = right;
+    /* perf-fastpaths: a Mod by +-2^k in the handler's type, not folded:
+       andi (operate), decided here for the prep and the code alike */
+    n->off = 0;
+    if (n->op == ETO_MOD && d.path == ETP_PLAIN
+        && (bforth[nbforth - 2].constgot | bforth[nbforth - 1].constgot)) {
+        LONG m;
+
+        n->off = modpow2note(r);
+        if (!modpow2right(n->off, d.handler, &m))
+            n->off = 0;
+    }
     /* the constant takes the byte it stands for, sign-extended as varcont
        extends the byte: "a.b=$90 : If a=$90" matches */
     if (d.byteext == ETB_RIGHT)
@@ -1998,7 +2088,7 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
     if (p5relaxbin(n, &d))
         n->lflags |= BNF_P5 | BNF_NOFOLD;
     else
-        binopprep(n->op, &d);
+        binopprep(n->op, &d, n->off != 0);
     if (!(bforth[nbforth - 2].constgot | bforth[nbforth - 1].constgot))
         n->lflags |= BNF_FOLD;
     if ((n->lflags & (BNF_FOLD | BNF_P5)) == BNF_FOLD)
@@ -7727,6 +7817,58 @@ static BOOL p5modfrac(const struct p5node *R)
     return p5folded(&R->t) && !p5modconst(R, &m);
 }
 
+/* perf-fastpaths design decision 3: a Quick Mod whose divisor R is a
+   constant 2^k or -2^k (k 0..14, the range of p5modconst) or 2^-k or
+   -2^-k (k 1..16): *m its 16.16 bits.  In both modes (spec
+   compiler/fast-paths: a Quick Mod follows blitz2 in AB3 mode); a Mod of
+   whole numbers is the build's (operate, modpow2right) */
+static BOOL p5modpow2const(const struct p5node *R, LONG *m)
+{
+    struct p5q v;
+    int64_t a;
+
+    if (!p5folded(&R->t) || R->df != ETF_TYPE)
+        return FALSE;
+    v = p5qval(&R->t);
+    if (!v.ok || !v.n)
+        return FALSE;
+    if ((v.n == 1 || v.n == -1) && v.d >= 2 && v.d <= 65536 && !(v.d & (v.d - 1))) {
+        *m = (LONG)(v.n * (65536 / v.d));       /* 2^-k: 65536 >> k */
+        return TRUE;
+    }
+    a = v.n < 0 ? -v.n : v.n;
+    if (v.d != 1 || (a & (a - 1)) || a > 16384)
+        return FALSE;
+    *m = (LONG)(v.n * 65536);
+    return TRUE;
+}
+
+/* the Mod of D(r) by the constant m = 2^k or -2^k (p5modpow2const,
+   modpow2right) in the type t: the floor Mod by a positive power of two
+   is the low k bits of the two's-complement value, andi #|m|-1 (.w for a Byte or Word,
+   whose value is the low word: its high word is no part of it, as after
+   modlib's domodword); by a negative one the remainder of -a negated:
+   neg, andi, neg.  The host test test_exprarith.cpp ("a Mod by a constant
+   power of two") runs the same steps against the Mod. */
+static void p5modpow2(UWORD r, UWORD t, LONG m)
+{
+    BOOL word = t == T_BYTE || t == T_WORD;
+    ULONG mask = (ULONG)(m < 0 ? -m : m) - 1;
+
+    if (m < 0)
+        pokewd((word ? 0x4440 : 0x4480) | r);     /* neg.w / neg.l Dr */
+    if (word) {
+        pokewd(0x0240 | r);                        /* andi.w #|m|-1,Dr */
+        pokewd((UWORD)mask);
+    } else {
+        pokewd(0x0280 | r);                        /* andi.l #|m|-1,Dr */
+        pokewd((UWORD)(mask >> 16));
+        pokewd((UWORD)mask);
+    }
+    if (m < 0)
+        pokewd((word ? 0x4440 : 0x4480) | r);     /* neg.w / neg.l Dr */
+}
+
 /* a whole number in one register (p5bin's type of an operand) */
 static BOOL p5whole1(UWORD t)
 {
@@ -8039,7 +8181,10 @@ static void p5bin(struct p5node *p, UWORD r)
             p5operands(L, R, r, q, p->dt, p->dt);
             if (p->dt == T_FLOAT)
                 p5fmod(r);
-            else if (p5modconst(R, &m)) {
+            else if (p5modpow2const(R, &m)) {
+                if (!p5prep)
+                    p5modpow2(r, T_QUICK, m);   /* +-2^k, 2^-k: andi.l */
+            } else if (p5modconst(R, &m)) {
                 if (!p5prep)
                     p5qmod(r, TRUE, m);         /* a whole constant divisor */
             } else if (!p5prep && !p5folded(&R->t))

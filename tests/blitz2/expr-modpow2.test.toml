@@ -1,0 +1,7 @@
+# expr-modpow2.test.bas: the port's code (a Mod by a constant power of
+# two without a division, perf-fastpaths task 2.3; values equal to the
+# variable-divisor form); without and with runtime error checking. No
+# compiler matrix: the original's Mod has other values (the sign rule
+# before #1197, its Quick Mod of the whole parts)
+[matrix]
+runtime-errors = ["off", "on"]
