@@ -4,7 +4,7 @@
 ; calls qmx, qmw, qqmult and q16mod without their save of d2-d5 where
 ; nothing above D(regat+1) is live (regat 0 to 2), the existing tokens
 ; deeper (regat 3 on: a pending value in d2).  The shapes of
-; openspec/changes/perf-fastpaths/reports/nosave-liveness.md, section 8:
+; perf-fastpaths (archive) reports/nosave-liveness.md, section 8:
 ; each product and Mod at regat 0 to 4 (a + chain nested to the right, the
 ; parameters of a procedure), a Long product (qqmult) under a Long, a Mod
 ; by a run-time divisor and by a constant with a fraction, the pending
