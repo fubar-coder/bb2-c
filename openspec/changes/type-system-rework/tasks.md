@@ -52,7 +52,7 @@ The classes of 3.1/3.2 are in `exprtyping_classify` (95c252795, 8bbd4225d) and t
 
 ## 5. Speed
 
-- [ ] 5.1 Measure the perf loops (`ctest --preset perf`, bmath, bq48, bcompilerlib, bcmp); add loops for `q3=q1+q2`, `q3=q1*q2` under a Quick, `NPrint w+v` and the nested divisions of I4 (`x.q=(a/b)/c`, `x.f=(a/b)/c`, A500 cycles, D-007); raise only the budgets the user accepted (Q16), each named in the commit. Verify: the perf preset passes; the table in design.md "Cost" replaced by the measured values.
+- [x] 5.1 Measure the perf loops (`ctest --preset perf`, bmath, bq48, bcompilerlib, bcmp); add loops for `q3=q1+q2`, `q3=q1*q2` under a Quick, `NPrint w+v` and the nested divisions of I4 (`x.q=(a/b)/c`, `x.f=(a/b)/c`, A500 cycles, D-007); raise only the budgets the user accepted (Q16), each named in the commit. Verify: the perf preset passes; the table in design.md "Cost" replaced by the measured values.
 
 ## 6. The matrix
 

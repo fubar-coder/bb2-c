@@ -437,26 +437,38 @@ compiler-operand-order (`l1/3>3.2`), compiler-pow-negative-base (`vf^nw`
 and compiler-array-later-index (the last four to be checked by hand).
 Plus every scenario the spec delta marks "before:".
 
-**Cost** (68000 cycles; budgets of `tests/perf/budgets.txt`, estimates
-marked ~):
+**Cost** (68000 cycles per statement on the A500, measured by task 5.1
+on 2026-12-01; the estimates this table held before are replaced).
+Before: the port at 535a2f5c9 (before the rework's first code change),
+the program compiled by that commit's blitz2 with its libraries (a pass
+of its own, one run), the budget of `tests/perf/budgets.txt` before task
+5.1 in brackets. After: main 1b12e6953, the larger value of the runs of
+`ctest --preset perf`. Original: the CD's blitz2 2.10 with the CD's
+libraries (a pass of its own; for the library loops it gives the TARGET
+column of budgets.txt).
 
-| Path | Today | New | Note |
-|---|---|---|---|
-| `q3=q1+q2` | ~45 (inline 16.16) | ~51 | 16.16 add + `BVS` saturation (one operation) |
-| `x=l+q+p` under a Quick | 96 (bq48.xladdqp) | ~125 | + saturation test |
-| `q3=q1*q2` | 394 (bmath.qmul) | ~540 | qqmult 512 + saturation; the largest cost |
-| `q3=q1/q2` | 1988 (bmath.qdiv) | ~1830 | q48div 1795 + saturation: faster |
-| `c=q1*q2` under a Long | 512 (bmath.qqmul) | 512 | unchanged |
-| `w3=w1*w2` under a Word | 89 (bmath.wmul) | 89 | narrow code allowed |
-| `NPrint w+v` | Word add | +8 | `ext.l` x2, `add.l` |
-| Print of a 48.16 value | FIT | +~25, Float path +~1900 | run-time test; Float only beyond the Quick range |
-| `If q1+q2>q3` | 16.16 compare | ~+100 | 48.16 compare (bq48.ifladdq 222) unless shown in range |
-| `c=f1` under a Long | 230 (bmath.f2l) | ~260 | rounding down: a test of the sign and the fraction |
-| `f3=q1/100` | Float path | ~500 (q48div by a whole constant, then q2f) | 
+| Path | Loop | Before | After | Original | Note |
+|---|---|---|---|---|---|
+| `q3=q1+q2` | bmath.qadd | 58.7 (-) | 56.7 | 56.7 | one `add.l` that wraps (package P1); the saturation test of task 4.2 (68.7) is gone |
+| `x=l+q+p` under a Quick | bq48.xladdqp | 90.7 (96) | 90.7 | - | 200.7 after task 4.2 (48.16 and saturation), back by P1 |
+| `q3=q1*q2` | bmath.qmul | 386.6 (394) | 466.6 | 434.0 | 652.1 after task 4.2 (q48mul, saturation), P3+P2's qmx 466.6; the largest cost |
+| `q3=q1/q2` | bmath.qdiv | 1964.2 (1988) | 1884.2 | 3819.5 | q48div; faster |
+| `c=q1*q2` under a Long | bmath.qqmul | 504.1 (512) | 504.6 | 394.6 | unchanged (qqmult, the exact floor) |
+| `w3=w1*w2` under a Word | bmath.wmul | 84.2 (89) | 84.5 | 84.7 | unchanged (narrow code) |
+| `NPrint w+v` | bgfx.nprintwv | 12045.9 (-) | 12053.9 | 13217.9 | the sum a Long (+8, as estimated); Print of a Long in printlib |
+| `If l+q>p` (a 48.16 comparison) | bq48.ifladdq | 217.2 (222) | 219.2 | - | `If q1+q2>q4` alone: 219 -> 147 by P5a (its findings) |
+| `c=f1` under a Long | bmath.f2l | 224.7 (230) | 193.2 | 224.5 | compilerlib's f2l (the f2l step); faster |
+| `q3=(a/b)/c`, Words 7, 2, 2 (I4) | bmath.qndiv | 1032.7 (-) | 2273.2 | 7390.6 | 1.75 (before: 1); two 48.16 divisions |
+| `f3=(a/b)/c`, Words 7, 2, 2 (I4) | bmath.fndiv | 2761.7 (-) | 2762.1 | 2761.7 | unchanged: two Float divisions, as the original |
 
-The budgets that rise are named in the tasks (bmath.qmul, bmath.f2l, the
-bq48 Quick-destination lines); D-007 asks for the user's view of the hot
-path; Q16 "Annehmen, optimieren (Recommended)" accepts it.
+No perf loop measures a Print of a 48.16 value or `f3=q1/100`. The
+budgets raised by task 5.1 (23 lines, under Q16) and the lowered ones are
+listed with their steps in the header of `tests/perf/budgets.txt`; the
+largest costs are the `/` at the top under a Word, a Byte or a Long
+(bq48.wndivq and its kin, about 1150 -> 1950: q48div instead of longdiv
+on the 16.16 bits), a Long or a Quick times a Quick under a Quick
+(bq48.xlmulq 215 -> 397, xlxmulq 219 -> 557), `c=a4/q7` (bmath.lqdivw
+324 -> 492) and the floor Mod (+11 to +55 cycles per Mod).
 
 ## Conflict list (CLAUDE.md rule 2: named, not resolved)
 
