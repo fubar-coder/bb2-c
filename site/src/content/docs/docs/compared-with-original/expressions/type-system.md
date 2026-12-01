@@ -585,3 +585,5 @@ The issues:
 * [A comparison with a Quick operand is done in Long when the context or the left operand is Long (#1177)](https://github.com/fubar-coder/bb2-c/issues/1177)
 * [Arithmetic with a Quick operand is done in Long when the context or the left operand is Long: the fraction is cut before the operation (#1178)](https://github.com/fubar-coder/bb2-c/issues/1178)
 * [Under a Byte destination a constant with a fraction is cut before the operation (#1188)](https://github.com/fubar-coder/bb2-c/issues/1188)
+* [A constant with a point and no fraction divides as a whole number without a destination (#1231)](https://github.com/fubar-coder/bb2-c/issues/1231)
+* [Select/Case converts each Case to the type of the Select value (#1238)](https://github.com/fubar-coder/bb2-c/issues/1238)

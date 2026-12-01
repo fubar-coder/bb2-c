@@ -479,6 +479,7 @@ as plain text.
 | `Data.q -32768`, the smallest Quick number, stopped the compile with "Bad Data", although `q=-32768` worked. | It stores -32768, also when written `Data.q -$8000`. `Data.q 32768` stays "Bad Data". | [#1074](https://github.com/fubar-coder/bb2-c/issues/1074) |
 | A number without a fraction in a Quick calculation, such as `q=1.0`, was compiled as a floating-point constant and converted while the program runs. | It is the Quick constant itself: the same value, shorter code. | [#13](https://github.com/fubar-coder/bb2-c/issues/13) |
 | A negative whole constant in a Quick calculation, such as `On` (-1) or a constant `#c=-3`, came out just above its value: `q.q=On` gave -0.0000153, `q=#c` -2.0000153 and `q=1+On` 0.99998. | It is the exact Quick value: -1, -3 and 0. A minus sign before a number or constant, as in `q=-3`, gave the right value in the original too, and `flag=On : flag=NOT flag` toggles the flag as in the original. | [#1208](https://github.com/fubar-coder/bb2-c/issues/1208) |
+| A number with a point and no fraction, such as `2.0`, was read as a whole number where the type so far was whole, so `NPrint 3/2.0` printed 1. | A number with a point is never a whole number: `NPrint 3/2.0` prints 1.5 ([Constants with a point](/docs/compared-with-original/expressions/type-system/#constants)). | [#1231](https://github.com/fubar-coder/bb2-c/issues/1231) |
 
 ### Operations {#expressions-and-statements}
 
@@ -486,6 +487,7 @@ as plain text.
 |---|---|---|
 | A string addition nested seven levels deep, or passed as the seventh or a later register argument of a library command, such as the text of `AddBox`, got a wrong length. | The length is right. | [#971](https://github.com/fubar-coder/bb2-c/issues/971) |
 | `AND`, `OR` and `EOR` of two Byte values with different signs left a wrong upper byte behind, so the result was wrong as soon as it was used as a Word or Long: with `mb.b=-2` and `zb.b=0`, `If (mb AND zb)=zw` was false for `zw.w=0`, because `mb AND zb` came out as -256 instead of 0. | The result is the same as in a Word calculation. | [#1218](https://github.com/fubar-coder/bb2-c/issues/1218) |
+| `Select` converted each `Case` to the type of the `Select` value first, so with `w.w=3`, `Select w` matched `Case 3.5`. | Each `Case` is compared exactly, as `If` does: `Case 3.5` does not match 3 ([`Select` and `Case`](/docs/compared-with-original/expressions/type-system/#select)). | [#1238](https://github.com/fubar-coder/bb2-c/issues/1238) |
 
 #### An array index after the first one {#later-array-index}
 
