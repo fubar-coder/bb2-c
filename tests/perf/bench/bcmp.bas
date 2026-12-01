@@ -1,8 +1,10 @@
 ; bcmp - perf benchmark: compiled comparisons with a default-typed (Quick) variable, #1177
 ; (ifwlt: If w1<w2 with two Words, perf-fastpaths task 1.2)
-Dim t.l(9)
+; (ifwge to ifand: the false side, Float, string, Until and an And of two
+; comparisons, perf-fastpaths task 4.4)
+Dim t.l(14)
 t0.l=0 : tt.l=0 : th.l=0 : tl.l=0 : t2.l=0 : i.l=0 : c.l=0
-w1.w=1000 : w2.w=2000
+w1.w=1000 : w2.w=2000 : f1.f=1.5 : f2.f=2.5 : a$="abc" : b$="abd"
 cnt.l=999 : cq.l=1000 : l.l=5 : x=1000.5 : y=1000 : n=8 : w=2000
 VWait 5
 BLITZ
@@ -59,6 +61,32 @@ For i=1 To 2000
 If w1<w2 Then c=1
 Next
 Gosub tod : t(9)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+If w1>=w2 Then c=1
+Next
+Gosub tod : t(10)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+If f1<f2 Then c=1
+Next
+Gosub tod : t(11)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+If a$=b$ Then c=1
+Next
+Gosub tod : t(12)=(tt-t0)&65535
+cnt=0
+Gosub tod : t0=tt
+Repeat
+cnt+1
+Until cnt>=w
+Gosub tod : t(13)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+If w1<w2 AND l>1 Then c=1
+Next
+Gosub tod : t(14)=(tt-t0)&65535
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
 NPrint "emptylong ",t(1)," 150000 1"
@@ -70,6 +98,11 @@ NPrint "qgtconst ",t(6)," 2000 1"
 NPrint "lgtconst ",t(7)," 2000 1"
 NPrint "whilelq ",t(8)," 2000 1"
 NPrint "ifwlt ",t(9)," 2000 1"
+NPrint "ifwge ",t(10)," 2000 1"
+NPrint "iffl ",t(11)," 2000 1"
+NPrint "ifstr ",t(12)," 2000 1"
+NPrint "until ",t(13)," 2000 1"
+NPrint "ifand ",t(14)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255

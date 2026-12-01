@@ -566,8 +566,14 @@
 # 248.2, 3256.8 and 84.6; bq48 has no targets (its loops are other
 # operations in the original, and the CD's compiler's program stops in a
 # Software error).
+# Perf-fastpaths task 4.4 (2026-12-01, main a798970de): new bcmp loops on
+# the unchanged code, from two runs of ctest -R perf_bcmp (the larger value
+# plus 1 %, plus 3): bcmp.ifwge 52.5, 51.2; iffl 342.9, 345.1; ifstr
+# 1090.0, 1089.7; until 4.0, 4.2; ifand 134.9, 133.2. Targets from the CD's
+# blitz2 2.10 with the CD's libraries (a pass of their own, one run): 52.6,
+# 343.1, 1118.6, 2.6 and 133.1.
 #
-# COMMAND                 BUDGET     TARGET  LOOP
+# COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 banim.anim5                 31505    46282.5  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
 banim.anim7                 98288    98230.8  c=RINextAnimFrame(1) (320 x 256 x 5, ANIM7 long data, 2400 longs per frame)
@@ -624,6 +630,11 @@ bcmp.qgtconst                  95       90.5  If x>1 Then c=1
 bcmp.lgtconst                  95       91.0  If l>1 Then c=1 (Long > constant)
 bcmp.whilelq                   24       16.5  While cnt<w : cnt+1 : Wend (per pass)
 bcmp.ifwlt                    89       84.6  If w1<w2 Then c=1 (two Words)
+bcmp.ifwge                    57       52.6  If w1>=w2 Then c=1 (two Words, false)
+bcmp.iffl                    352      343.1  If f1<f2 Then c=1 (two Floats)
+bcmp.ifstr                  1104     1118.6  If a$=b$ Then c=1 ("abc" and "abd", false)
+bcmp.until                     8        2.6  Repeat : cnt+1 : Until cnt>=w (Long >= Quick, per pass)
+bcmp.ifand                   140      133.1  If w1<w2 AND l>1 Then c=1 (an And of two comparisons)
 bdisp.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
 bdisp.dispbitmapxy            718      710.0  DisplayBitMap 0,0,8,8
