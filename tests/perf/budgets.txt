@@ -556,6 +556,16 @@
 # -> 1676, bstr.string 3436 -> 3427, bstr.addkill 796 -> 783, binput.inkey
 # 673 -> 665. bmath.lmod32 keeps 1854 (the floor Mod made it slower, 1756.7
 # -> 1806.2, within the budget).
+# Perf-fastpaths task 1.2 (2026-12-01, main 9b6516466): new loops on the
+# unchanged code, so every step has its before value; from two runs of
+# ctest --preset perf (the larger value plus 1 %, plus 3): bmath.qmulw 462.6,
+# 460.6; qmulc 460.1, 460.6; qmod16 238.6, 238.7; wmod16 254.6, 254.7;
+# bmod16 260.6, 260.1; lmod16 528.0, 528.1; bq48.xqmodwrap 713.5, 712.2;
+# bcmp.ifwlt 84.6 both. Targets from the CD's blitz2 2.10 with the CD's
+# libraries (a pass of their own, one run): 430.8, 428.8, 276.8, 240.8,
+# 248.2, 3256.8 and 84.6; bq48 has no targets (its loops are other
+# operations in the original, and the CD's compiler's program stops in a
+# Software error).
 #
 # COMMAND                 BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -613,6 +623,7 @@ bcmp.inteq                    249     1150.0  If n/2=Int(n/2) Then c=1 (n=8; bes
 bcmp.qgtconst                  95       90.5  If x>1 Then c=1
 bcmp.lgtconst                  95       91.0  If l>1 Then c=1 (Long > constant)
 bcmp.whilelq                   24       16.5  While cnt<w : cnt+1 : Wend (per pass)
+bcmp.ifwlt                    89       84.6  If w1<w2 Then c=1 (two Words)
 bdisp.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
 bdisp.dispbitmapxy            718      710.0  DisplayBitMap 0,0,8,8
@@ -740,6 +751,12 @@ bmath.fpown                 14180    13902.2  f3=f4^f5 (f4=-2.5, f5=3: SPPow of 
 bmath.qadd                     61       56.7  q3=q1+q2 (a Quick sum under a Quick: one add.l that wraps, package P1)
 bmath.qndiv                  2299     7390.6  q3=(w4/w5)/w6 (w4=7, w5=w6=2: the nested whole division of I4 under a Quick, 1.75: two 48.16 divisions)
 bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Float, 1.75: two Float divisions)
+bmath.qmulw                   471      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
+bmath.qmulc                   469      428.8  q3=q7*q7 (two whole Quicks)
+bmath.qmod16                  245      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
+bmath.wmod16                  261      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
+bmath.bmod16                  267      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
+bmath.lmod16                  537     3256.8  c=a MOD 16 (a Long Mod a power of two)
 bmath.qlimit                  133      134.5  q3=QLimit(q1,0,10)
 bmath.qwrap                   112      109.0  q3=QWrap(q1,0,10)
 bmath.peekb                   126      129.0  c=Peek.b(p)
@@ -802,6 +819,7 @@ bq48.lndivq                  1976          -  r=n/q (a Quick dividend under a Lo
 bq48.bndivq                  1974          -  rb=n/q (the same under a Byte)
 bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
+bq48.xqmodwrap                724          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
 brec.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 brec.rec20                   5385     6534.8  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
 bsnow.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
