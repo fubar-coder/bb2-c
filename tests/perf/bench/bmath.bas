@@ -3,14 +3,16 @@
 ; Peek of a constant address, the candidates of compiler-intrinsics)
 ; (mixmul to mixmulh, qqmul to qqmulc, lqdiv, lqdivw: a Quick under a Long type so far, compilerlib, #1178, #1191)
 ; (fpow, fpown: ^ with a positive and a negative base, mathtranslib, #1189)
+; (qadd, qndiv, fndiv: a Quick sum and the nested divisions of I4, type-system-rework task 5.1)
 DEFTYPE .l
-Dim t(58)
+Dim t(61)
 a=123456 : b=789 : c=0 : a2=123456789 : b2=70000 : a4=100 : b4=20
 q1.q=12.5 : q2.q=3.25 : q3.q=0
 q4.q=1000.5 : q5.q=1.0000153 : q6.q=-12.25 : a3=123456789 : b3=65536
 q7.q=3
 f1.f=12.5 : f2.f=3.25 : f3.f=0 : f4.f=-2.5 : f5.f=3
 w1.w=1234 : w2.w=57 : w3.w=0
+w4.w=7 : w5.w=2 : w6.w=2
 Statement plocal{x.l}
 y.l=x+1 : z.l=y
 End Statement
@@ -316,6 +318,21 @@ For i=1 To 500
 f3=f4^f5
 Next
 Gosub tod : t(58)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+q3=q1+q2
+Next
+Gosub tod : t(59)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+q3=(w4/w5)/w6
+Next
+Gosub tod : t(60)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+f3=(w4/w5)/w6
+Next
+Gosub tod : t(61)=(tt-t0)&65535
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
@@ -377,6 +394,9 @@ NPrint "qqmulw ",t(55)," 2000 1"
 NPrint "qqmulc ",t(56)," 2000 1"
 NPrint "fpow ",t(57)," 500 1"
 NPrint "fpown ",t(58)," 500 1"
+NPrint "qadd ",t(59)," 2000 1"
+NPrint "qndiv ",t(60)," 2000 1"
+NPrint "fndiv ",t(61)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255

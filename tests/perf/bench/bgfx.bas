@@ -1,7 +1,9 @@
 ; bgfx - perf benchmark: blits, collisions, drawing, Print on a bitmap, Show, RGB
+; (nprintwv: NPrint of a sum of two Words, type-system-rework task 5.1)
 DEFTYPE .l
-Dim t(47)
+Dim t(48)
 a=123456 : c=0
+w.w=1234 : v.w=57
 BitMap 0,320,256,3
 BitMap 1,64,64,3
 Use BitMap 1
@@ -288,6 +290,11 @@ For i=1 To 2000
 ClipBlit 3,100,100,1
 Next
 Gosub tod : t(47)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 500
+Locate 0,0 : NPrint w+v
+Next
+Gosub tod : t(48)=(tt-t0)&65535
 VWait 2
 AMIGA
 DefaultOutput
@@ -339,6 +346,7 @@ NPrint "blit16p6 ",t(44)," 2000 1"
 NPrint "clipblitc ",t(45)," 1000 1"
 NPrint "blitex ",t(46)," 2000 1"
 NPrint "clipblitex ",t(47)," 2000 1"
+NPrint "nprintwv ",t(48)," 500 1"
 End
 tod:
 th=Peek.b($bfd700)&255
