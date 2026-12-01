@@ -1,0 +1,33 @@
+# proc-string-endfunction.test.bas: a bug of the original (the CD's blitz2
+# 2.10): a string Function left through End Function returns no string;
+# its values are the declared deviations of compiler=orig210; without and
+# with runtime error checking. The port with the C libraries only, as in
+# the test proc-string-endfunction-cvi. A string with a 0 byte in it
+# (the original's "abd" and a 0, "y" and a 0) is not written as an actual
+# value: the configuration's strings have no such escape
+fixed-orig = 1240
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.concat.fn" = "== fail"
+"check.concat.body" = "== fail"
+"check.concat.body.actual" = "== \"abc0\""
+"check.cond.none" = "== fail"
+"check.front.first" = "== fail"
+
+# without runtime error checking the 0 goes to the byte in front of the
+# string work area, then the first character of "xy"
+[deviations."compiler=orig210,runtime-errors=off"]
+"check.front.kept" = "== fail"
+"check.front.kept.actual" = "== 0"
+"check.front.first_kept" = "== fail"
+"check.front.first_kept.actual" = "== $78"
+
+# with runtime error checking the program does not end with an exit code
+[deviations."compiler=orig210,runtime-errors=on,case=front"]
+rc = "not exists"
