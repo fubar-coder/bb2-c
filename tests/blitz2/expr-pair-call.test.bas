@@ -12,9 +12,9 @@
 ; against their values); calls in arguments, in deeper chains, on both
 ; sides of a comparison, under a Long and a Quick destination; a string
 ; function in an argument and an array element (no call) on the right as
-; the boundary.  The values under a Long are positive: a negative one with
-; a fraction goes to the Long by another rule when a call stands on the
-; right (q1-Abs(q5*q6) is -23, q1-t with t=24.75 is -24), not this bug.
+; the boundary.  The values under a Long are positive: Abs returns a Float,
+; so a negative result with a fraction is cut towards zero (q1-Abs(q5*q6)
+; -23) where the Quick temporary rounds down (q1-t -24); not this bug.
 Function.q f{a.q,b.q,c.q,d.q}
   Function Return a+b+c+d
 End Function
