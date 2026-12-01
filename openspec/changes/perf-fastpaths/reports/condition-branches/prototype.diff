@@ -1,0 +1,79 @@
+diff --git a/programs/blitz2/src/eval.c b/programs/blitz2/src/eval.c
+index d0872b5c3..9cec7a727 100644
+--- a/programs/blitz2/src/eval.c
++++ b/programs/blitz2/src/eval.c
+@@ -2568,6 +2568,10 @@ static UWORD cpoke(UWORD opcode)
+ {
+     pokewd(opcode | regat);
+     pokewd(0x4880 | regat);         /* ext.w D regat */
++    if (!regat) {                   /* PROTO: the comparison ends here */
++        cmpendpc = pc;
++        cmpendop = opcode;
++    }
+     return T_WORD;
+ }
+ 
+@@ -5459,6 +5463,8 @@ static void stvar(const struct exprnode *l)
+                                        only when the whole pair is (If, While, Until) */
+ 
+ BOOL evalcond = FALSE;              /* eval.h */
++ULONG cmpendpc = 0;
++UWORD cmpendop = 0;
+ BOOL evalwide = FALSE, p5wide = FALSE;
+ #define P5MARKS 48                  /* the evaluations nested */
+ #define P5DEPTH 64                  /* the deepest tree the pass types (its recursion) */
+@@ -7881,6 +7887,10 @@ static void p5bin(struct p5node *p, UWORD r)
+                 p5w(0x4a81);                /* tst.l d1 */
+             p5w(scc);                       /* scc d0 */
+             p5w(0x4880);                    /* ext.w d0 */
++            if (!p5prep) {
++                cmpendpc = pc;
++                cmpendop = scc;
++            }
+             p5callout(r, FALSE);
+             break;
+         }
+diff --git a/programs/blitz2/src/eval.h b/programs/blitz2/src/eval.h
+index 9aff57ce6..56a113465 100644
+--- a/programs/blitz2/src/eval.h
++++ b/programs/blitz2/src/eval.h
+@@ -173,6 +173,8 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
+    every other consumer without a type word takes such a value as an
+    assignment to a Quick would (#1216) */
+ extern BOOL evalcond;
++extern ULONG cmpendpc;
++extern UWORD cmpendop;
+ /* Select and Case (#1216, #1238): evalwide asks the evaluation read next
+    to keep its value as 48.16 when the typing pass computes it in 48.16; p5wide
+    says it did, in D(regat)/D(regat+1).  A Select with such a value has
+diff --git a/programs/blitz2/src/tokens1.c b/programs/blitz2/src/tokens1.c
+index 0fde75ac6..08240d53d 100644
+--- a/programs/blitz2/src/tokens1.c
++++ b/programs/blitz2/src/tokens1.c
+@@ -1125,7 +1125,18 @@ void doif2(UWORD kind, WORD negate)
+     iflineat = linenumat;
+     type = 0;
+     evalcond = TRUE;                            /* #1216: tested as itself */
++    cmpendpc = 0;
+     bakevalu(&type);                            /* Get True/False Expression! */
++    if (type == T_WORD && cmpendpc == pc) {
++        /* PROTO: Scc d0 : ext.w d0 the last code - the branch on the
++           inverse condition in their place */
++        UWORD bcc = 0x6000 | (cmpendop & 0x0f00);
++        if (!negate)
++            bcc ^= 0x0100;
++        pc -= 4;
++        pokewd(bcc);
++        pokewd(0xfffe);
++    } else {
+     if (type == T_FLOAT) {                      /* .float */
+         /* Fixed (#1187): mathffp SPTst tests d1, not d0; blitz2.s:13299
+            emits only the base and the call, so the branch followed what
+@@ -1144,6 +1155,7 @@ void doif2(UWORD kind, WORD negate)
+         pokewd(thetst3[0]);
+     }
+     pokel(negate ? tl(negbr) : tl(posbr));      /* .gotst2 */
++    }
+     n = doallocerr(sizeof(struct ifnode), MEMF_PUBLIC);
+     n->next = firstif;
+     firstif = n;
