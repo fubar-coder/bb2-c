@@ -567,6 +567,7 @@ the left and one passed through a function are as in the original. With
 | `If qh OR (l1<>l1)` | false | false (the whole part of `qh`) |
 | `rl.l=q*(l1=l1)` | -1 | -2 (rounded down) |
 | `rf.f=fh AND (l1=l1)` | 0 | "Illegal Operator for Type" |
+| `rf.f=lw AND (l1=l1)` | 1 | 65537 (whole operands under a Float destination, #1242) |
 
 A Float has no `AND`, `OR`, `EOR` or shift, so a Float left operand of one of
 them with a comparison on the right is refused, as any Float there.

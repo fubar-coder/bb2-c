@@ -151,9 +151,12 @@ struct exprtype_bin exprtype_binop(unsigned op, unsigned left, unsigned right, c
  *         operands under a Float destination, task 4.4), where the decision
  *         of exprtype_binop for these types refuses it ("Illegal Operator
  *         for Type"): the pass takes its whole part or shifts it as a
- *         Quick, or refuses it.  Not of a constant with a point of type t
- *         the same (exprtype_bypassnot). */
-int exprtype_bypass(unsigned op, unsigned left, unsigned right, int lpoint, int rpoint);
+ *         Quick, or refuses it.  rcmp: the right operand is a comparison
+ *         (exprtype_binfacts.rcmp), which the build converts up to the
+ *         type so far (#1182, under a Float destination to Float; #1242).
+ *         Not of a constant with a point of type t the same
+ *         (exprtype_bypassnot). */
+int exprtype_bypass(unsigned op, unsigned left, unsigned right, int lpoint, int rpoint, int rcmp);
 int exprtype_bypassnot(unsigned t, int point);
 
 /** @brief The decision for an element of its own type own under the type
