@@ -1,0 +1,21 @@
+# Project layer of the Vibe config (overrides ~/.vibe/config.toml in this
+# repository; loaded because the folder is trusted). No secrets here.
+#
+# Model aliases for the project subagents in .vibe/agents/*.toml: each role
+# pins `active_model` to one of these aliases; the thinking level is part of
+# the model entry. The Claude model names of .claude/agents/ (opus, sonnet,
+# fable) have no Vibe equivalent, hence this mapping.
+
+# Strong roles: analyst, planning, implementer, site-writer
+[[models]]
+name = "mistral-large-4"
+provider = "mistral"
+alias = "large-4-thinking-high"
+thinking = "high"
+
+# Sonnet-class roles: tester, docs
+[[models]]
+name = "mistral-medium-3.5"
+provider = "mistral"
+alias = "medium-3-5-thinking-high"
+thinking = "high"
