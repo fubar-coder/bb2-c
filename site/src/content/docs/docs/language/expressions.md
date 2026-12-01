@@ -184,8 +184,8 @@ Then the finished value is converted to where it goes: the variable of
 an assignment, a parameter, or a Long for an array index. A whole type
 takes a Quick rounded down and a Float cut towards zero, and keeps the
 bits it has room for. A Quick type keeps the low 16 bits of a whole
-number as its whole part; it rounds a Quick calculation or a Float down
-to 1/65536 and gives its largest or smallest value to one beyond its
+number as its whole part; it rounds a Quick calculation down and cuts a
+Float towards zero to 1/65536, and gives its largest or smallest value to one beyond its
 range, except that the result of a `+` or `-` wraps around as in a Long:
 with `q1.q=30000`, `x.q=q1+q1` is -5536, but `x.q=q1*q1` is 32767.99998.
 Where no type is
