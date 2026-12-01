@@ -1261,6 +1261,94 @@ TEST_CASE("exprarith: qqmult's core without negating equals the product's bits 3
     CHECK(qq_opt1(-1, -1, true) != 0);
 }
 
+// perf-fastpaths task 2.5 (design decision 5): p5qmod's lane for a >= 0
+// and a whole b >= 0 at run time (b's low word 0): move.l Da,Dt / bmi,
+// tst.l Db / bmi, clr.w Dt / swap Dt (a's whole part), swap Db, divu.w
+// Db,Dt (b's whole part m; m = 0 the CPU's division trap: the divisor
+// test before it is gone), move.w Da,Dt (a's fraction under the
+// remainder), move.l Dt,Da; against the exact 16.16 Mod (q48mod's low 32
+// bits).
+namespace {
+
+// the lane's steps; *trap: divu.w by 0; false: not the lane (a < 0 or
+// b < 0, the general code)
+bool qmod_lane(int32_t a, int32_t b, int32_t *out, bool *trap)
+{
+    uint32_t da = (uint32_t)a, db = (uint32_t)b, dt = da;
+
+    *trap = false;
+    if (dt & 0x80000000u)                       // move.l Da,Dt / bmi.s
+        return false;
+    if (db & 0x80000000u)                       // tst.l Db / bmi.s
+        return false;
+    dt = qm_swap(dt & 0xffff0000u);             // clr.w Dt / swap Dt
+    db = qm_swap(db);                           // swap Db
+    if (!(db & 0xffff)) {                       // divu.w Db,Dt: the trap
+        *trap = true;
+        return true;
+    }
+    {
+        uint32_t q = dt / (db & 0xffff), rem = dt % (db & 0xffff);
+        if (q > 0xffff)
+            return false;                       // not reached: dt <= 32767
+        dt = rem << 16 | q;
+    }
+    dt = (dt & 0xffff0000u) | (da & 0xffff);    // move.w Da,Dt
+    *out = (int32_t)dt;                         // move.l Dt,Da
+    return true;
+}
+
+} // namespace
+
+TEST_CASE("exprarith: p5qmod's lane for non-negative operands equals the exact Mod (perf-fastpaths 2.5)",
+          "[exprarith]")
+{
+    rng g;
+    int differ = 0;
+    long lane = 0, other = 0;
+
+    auto one = [&](int32_t a, int32_t b) {
+        int32_t got = 0;
+        bool trap;
+        unsigned f = 0;
+
+        if (!qmod_lane(a, b, &got, &trap)) {
+            other++;
+            return;
+        }
+        lane++;
+        if (!b) {
+            if (!trap && differ++ < 10)
+                FAIL_CHECK("Mod " + hex(a) + " by 0: no trap");
+            return;
+        }
+        int32_t want = (int32_t)(uint32_t)(uint64_t)q48(ETO_MOD, exprarith_q16_q48(a), exprarith_q16_q48(b));
+        if ((trap || got != want || got != exprarith_q16(ETO_MOD, a, b, &f)) && differ++ < 10)
+            FAIL_CHECK("Mod " + hex(a) + " " + hex(b) + ": " + hex(got) + ", exact " + hex(want));
+    };
+    // every whole divisor 1..32767 with dividends at its multiples and a
+    // sample; the edges of a
+    static const int32_t as[] = { 0, 1, 0xffff, 0x10000, 0x7fffffff, 0x7fff0000, 0x7ffeffff, 0x12345, 0x8000 };
+    for (int32_t m = 1; m <= 32767; m++) {
+        int32_t b = m << 16;
+        for (int32_t a : as)
+            one(a, b);
+        for (int k = 0; k < 8; k++) {
+            int32_t a = (int32_t)(g.next() & 0x7fffffffu);
+            one(a, b);
+            one((int32_t)((uint32_t)(m * (int32_t)(g.next() % (32768 / m + 1))) << 16) - (k & 1), b);
+        }
+    }
+    // b = 0: the trap; a < 0 or b < 0: not the lane
+    for (int32_t a : as)
+        one(a, 0);
+    one(-1, 0x10000);
+    one(1, -0x10000);
+    CHECK(differ == 0);
+    CHECK(lane > 500000);
+    CHECK(other >= 2);
+}
+
 // perf-fastpaths task 2.1 (compilerlib $D617-$D61A, design decision 1):
 // the entries without the register save run the bodies of qmx, qmw,
 // qqmult (its paths with a fraction: mixmult's .Lfrac and .Lqq64) and

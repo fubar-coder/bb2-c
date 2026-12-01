@@ -7707,24 +7707,37 @@ static void p5wholemod(UWORD tok, UWORD at, BOOL longa)
    remainder is not 0 and b's sign is not a's; the result in D(r).  cst: b
    is the constant m << 16 (m not 0), no test, its sign known; else b is
    tested at run time: a fraction calls compilerlib's q16mod (the exact
-   16.16 Mod, the speed review), 0 its trap (divs.w by it, before the
-   call) */
+   16.16 Mod, the speed review); a whole b with a >= 0 and b >= 0 takes
+   the lane without signs (perf-fastpaths design decision 5: the whole
+   part of a by DIVU, a's fraction under the remainder), the other signs
+   the code below; b = 0 traps in the DIVU of either (no test before it,
+   spec compiler/expression-types) */
 static void p5qmod(UWORD r, BOOL cst, LONG m)
 {
     UWORD a = r, b = r + 1, t, u;
-    ULONG frac = 0, nul = 0, apos, rzero, bneg = 0, add = 0, bpos = 0, rzero2 = 0, done;
+    ULONG frac = 0, apos, rzero, bneg = 0, add = 0, bpos = 0, rzero2 = 0, done, lane = 0, gen1, gen2;
 
     if (!cst) {
         p5w(0x4a40 | b);                        /* tst.w Db: a fraction */
         frac = p5bra(0x6600);                   /* bne.s .call */
-        p5w(0x4a80 | b);                        /* tst.l Db */
-        nul = p5bra(0x6700);                    /* beq.s .call */
     }
     p5scratch(r, cst ? 1 : 2);
     t = p5scr[0];
     u = cst ? b : p5scr[1];
     if (!cst) {
-        p5w(0x2000 | (u << 9) | b);             /* move.l Db,Du */
+        p5w(0x2000 | (t << 9) | a);             /* move.l Da,Dt */
+        gen1 = p5bra(0x6b00);                   /* bmi.s .gen */
+        p5w(0x4a80 | b);                        /* tst.l Db */
+        gen2 = p5bra(0x6b00);                   /* bmi.s .gen */
+        p5w(0x4240 | t);                        /* clr.w Dt */
+        p5w(0x4840 | t);                        /* swap Dt: a's whole part */
+        p5w(0x4840 | b);                        /* swap Db: m */
+        p5w(0x80c0 | (t << 9) | b);             /* divu.w Db,Dt: m = 0 traps */
+        p5w(0x3000 | (t << 9) | a);             /* move.w Da,Dt: the remainder, a's fraction */
+        lane = p5bra(0x6000);                   /* bra.s .pos */
+        p5patch(gen1);
+        p5patch(gen2);
+        p5w(0x2000 | (u << 9) | b);             /* .gen: move.l Db,Du */
         p5w(0x6a02);                            /* bpl.s */
         p5w(0x4480 | u);                        /* neg.l Du: |m|:0 */
     }
@@ -7778,17 +7791,15 @@ static void p5qmod(UWORD r, BOOL cst, LONG m)
         p5patch(bpos);
     if (rzero2)
         p5patch(rzero2);
+    if (lane)
+        p5patch(lane);
     p5w(0x2000 | (a << 9) | t);                 /* .pos: move.l Dt,Da */
     p5scratchend(r);
     if (cst)
         return;
     done = p5bra(0x6000);                       /* bra.s .done */
     p5patch(frac);
-    p5patch(nul);
-    p5w(0x4a80 | b);                            /* .call: tst.l Db */
-    p5w(0x6602);                                /* bne.s +2 */
-    p5w(0x81c0 | (b << 9) | b);                 /* divs.w Db,Db: the trap of a Mod by 0 */
-    domylibns(q16mod, q16modns);
+    domylibns(q16mod, q16modns);                /* .call: b with a fraction, not 0 */
     p5patch(done);
 }
 

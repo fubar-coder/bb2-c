@@ -604,6 +604,13 @@
 # from two runs of ctest --preset perf: bmath.qqmul 419.2 -> 392.6 (427 ->
 # 400), bq48.qmulpaddl 437.1 -> 410.6 (447 -> 418); qqmulw and qqmulc
 # unchanged (244.7, 164.7).
+# Perf-fastpaths task 2.5 (2026-12-01, the Quick Mod by a run-time whole
+# divisor: the lane without signs for a >= 0, b >= 0, and no test of the
+# divisor before the DIVU): from two runs of ctest --preset perf:
+# bq48.xqmodqw 310.6 -> 266.8 (319 -> 273); the q16mod calls of a run-time
+# divisor with a fraction lose the dead 0 test: bmath.qmod 582.6 -> 568.8
+# (593 -> 578), bq48.xqmodh 540.5 -> 525.2 (548 -> 534), xqmodwrap 629.0
+# -> 612.8 (639 -> 622).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -752,7 +759,7 @@ bmath.lmod32                 1854     2973.5  c=a2 MOD b2 (same values: the slow
 bmath.qdivw                 1992~4     3876.5  q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
 bmath.ldivw                 1254~4     2528.0  c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
 bmath.wmod                    253      248.5  w3=w1 MOD w2
-bmath.qmod                    593      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
+bmath.qmod                    578      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
 bmath.fmod                    738     3700.5  c=f1 MOD f2 (exact, inline mathffp)
 bmath.q2f                     324     1907.5  f3=q1
 bmath.f2q                     186     1762.5  q3=f1 (type-system-rework 4.2: compilerlib f2q, rounded down and saturated)
@@ -846,12 +853,12 @@ bq48.qdiv4addl                145          -  r=q/4+l (a 16.16 value divided by 
 bq48.xqmulhaddl                81          -  x=q*0.5+l (a 16.16 value times a constant below 1, under a Quick)
 bq48.xldivqw                  533          -  x=l/qw (qw=4: a 48.16 division by a Quick that is whole; l not widened, its high word 0 skipped: two DIVU)
 bq48.xqmodc3                  244          -  x=q Mod 3 (a Quick Mod a whole constant: inline, one DIVU)
-bq48.xqmodqw                  319          -  x=q Mod qw (qw=4: a Quick Mod a Quick that is whole at run time: one DIVU)
+bq48.xqmodqw                  273          -  x=q Mod qw (qw=4: a Quick Mod a Quick that is whole at run time: one DIVU)
 bq48.xlmodqw                  366          -  x=l Mod qw (a Long Mod a Quick that is whole: l not widened, its high word 0 skipped: one DIVU)
 bq48.lxdivqw                  643          -  r=lx/qw (lx=100000: two DIVU of the Long, its Long towards zero)
 bq48.xlqdivqw                 626          -  x=(l+q)/qw (a 48.16 dividend by a whole Quick, its high long 0 skipped: two DIVU)
 bq48.xlxmodqw                 496          -  x=lx Mod qw (lx=100000: two DIVU of the Long)
-bq48.xqmodh                   548          -  x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
+bq48.xqmodh                   534          -  x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
 bq48.xqmodch                  515          -  x=q Mod 0.75 (a constant below 1: compilerlib q16mod)
 bq48.iflxmulq                 602          -  If lx*q>p Then c=1 (lx=100000: q48mull, four MULU)
 bq48.lmulqaddp                434          -  r=l*q+p (an exact Long x Quick product by q48mull, then a 48.16 sum under a Long)
@@ -862,7 +869,7 @@ bq48.lndivq                  1976          -  r=n/q (a Quick dividend under a Lo
 bq48.bndivq                  1974          -  rb=n/q (the same under a Byte)
 bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
-bq48.xqmodwrap                639          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
+bq48.xqmodwrap                622          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
 brec.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 brec.rec20                   5385     6534.8  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
 bsnow.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
