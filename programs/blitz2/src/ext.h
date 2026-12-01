@@ -240,6 +240,14 @@ void ext_cnifend(void);
  *         as without a size? */
 BOOL ext_asmshortbra(void);
 
+/** @brief operate (eval.c, modpow2right): may a Mod of whole numbers (a
+ *         Byte, Word or Long) by a constant 2^k or -2^k be computed by an
+ *         AND
+ *         (perf-fastpaths, blitz2: TRUE), or does it call modlib (AB3
+ *         mode: AmiBlitz3's modlib and its value, spec
+ *         compiler/expression-types)?  A Quick Mod is an AND in both. */
+BOOL ext_modpow2(void);
+
 /**
  * @brief fetchconst (eval.c): the constant named namebuff (len bytes)
  *        in an expression.

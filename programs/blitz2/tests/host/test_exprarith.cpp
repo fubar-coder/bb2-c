@@ -1038,6 +1038,113 @@ TEST_CASE("exprarith: qmx and qmw with a whole factor equal the 48.16 product (p
     }
 }
 
+// perf-fastpaths task 2.3 (design decision 3): a Mod by a constant 2^k
+// or -2^k (for a Quick also 2^-k) without a division: the floor Mod by a
+// positive power of two is the low bits of the two's-complement value,
+// andi #m-1 in the type the Mod is computed in (.w for a Byte or Word, .l
+// for a Long, #(m << 16) - 1 for a Quick, a Quick 2^-k #(65536 >> k) - 1);
+// a negative divisor -m: neg, andi, neg (the remainder of -a, negated).
+// A Byte or Word dividend in the low word of its register (the high word
+// is not part of the value): andi.w and neg.w leave it.
+namespace {
+
+// the code on Da: plant: andi without the neg pair for a negative divisor
+uint32_t modpow2_run(uint32_t a, uint32_t mask, bool neg, bool word, bool plant = false)
+{
+    if (word) {
+        uint32_t lo = a & 0xffff;
+        if (neg && !plant)
+            lo = (0u - lo) & 0xffff;        // neg.w
+        lo &= mask;                         // andi.w
+        if (neg && !plant)
+            lo = (0u - lo) & 0xffff;        // neg.w
+        return (a & 0xffff0000u) | lo;
+    }
+    if (neg && !plant)
+        a = 0u - a;                         // neg.l
+    a &= mask;                              // andi.l
+    if (neg && !plant)
+        a = 0u - a;                         // neg.l
+    return a;
+}
+
+} // namespace
+
+TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fastpaths 2.3)", "[exprarith]")
+{
+    int differ = 0;
+    long n = 0;
+    rng g;
+
+    // every Byte and Word dividend, every divisor +-2^k of the type
+    for (unsigned t : { ET_BYTE, ET_WORD }) {
+        int lo = t == ET_BYTE ? -128 : -32768, hi = t == ET_BYTE ? 127 : 32767;
+        for (int k = 0; k <= (t == ET_BYTE ? 7 : 15); k++)
+            for (int sg = 0; sg < 2; sg++) {
+                int32_t b = sg ? -(1 << k) : 1 << k;
+                // a Word by -1 keeps modlib (p5modpow2const): domodword's
+                // DIVS.W overflows at -32768 and leaves -1 (checked below)
+                if (b < lo || b > hi || (t == ET_WORD && b == -1))
+                    continue;
+                for (int32_t a = lo; a <= hi; a++) {
+                    unsigned f = 0;
+                    int32_t want = exprarith_whole(ETO_MOD, t, a, b, &f);
+                    // the high word of the register: the Word's sign or not
+                    for (uint32_t high : { 0u, 0xffff0000u, 0x12340000u }) {
+                        uint32_t got = modpow2_run(high | ((uint32_t)a & 0xffff), (uint32_t)(1 << k) - 1, sg != 0, true);
+                        n++;
+                        if ((int16_t)got != (int16_t)want && differ++ < 10)
+                            FAIL_CHECK("Mod " + std::to_string(t) + " " + std::to_string(a) + " " + std::to_string(b) +
+                                       ": " + std::to_string((int16_t)got) + ", exprarith " + std::to_string(want));
+                    }
+                }
+            }
+    }
+    // a Long: edges and a sample for every k
+    for (int k = 0; k <= 30; k++)
+        for (int sg = 0; sg < 2; sg++) {
+            int32_t b = sg ? -(int32_t)(1u << k) : (int32_t)(1u << k);
+            auto one = [&](int32_t a) {
+                unsigned f = 0;
+                int32_t want = exprarith_whole(ETO_MOD, ET_LONG, a, b, &f);
+                int32_t got = (int32_t)modpow2_run((uint32_t)a, (1u << k) - 1, sg != 0, false);
+                n++;
+                if (got != want && differ++ < 10)
+                    FAIL_CHECK("Long Mod " + hex(a) + " " + hex(b) + ": " + hex(got) + ", exprarith " + hex(want));
+            };
+            for (int32_t a : { 0, 1, -1, INT32_MAX, INT32_MIN, INT32_MIN + 1, b, -b, b - 1, b + 1, -b - 1, -b + 1 })
+                one(a);
+            for (int i = 0; i < 20000; i++)
+                one((int32_t)g.next() >> (g.next() % 32));
+        }
+    // a Quick: 2^k (k 0..14), 2^-k (k 1..16), both signs
+    for (int k = -16; k <= 14; k++)
+        for (int sg = 0; sg < 2; sg++) {
+            uint32_t m16 = k >= 0 ? (uint32_t)0x10000 << k : (uint32_t)0x10000 >> -k;     // 2^k in 16.16
+            int32_t b = sg ? -(int32_t)m16 : (int32_t)m16;
+            auto one = [&](int32_t a) {
+                unsigned f = 0;
+                int32_t want = exprarith_q16(ETO_MOD, a, b, &f);
+                int32_t got = (int32_t)modpow2_run((uint32_t)a, m16 - 1, sg != 0, false);
+                n++;
+                if (got != want && differ++ < 10)
+                    FAIL_CHECK("Quick Mod " + hex(a) + " " + hex(b) + ": " + hex(got) + ", exprarith " + hex(want));
+            };
+            for (int32_t a : { 0, 1, -1, INT32_MAX, INT32_MIN, INT32_MIN + 1, (int32_t)0x80000000u >> 1,
+                               -0x8000, 0x8000, 0x7fff0000, -0x7fff0000, b, -b, b - 1, -b + 1 })
+                one(a);
+            for (int i = 0; i < 10000; i++)
+                one(g.quick(i));
+        }
+    CHECK(differ == 0);
+    CHECK(n > 300000);
+    // a planted error is seen: a negative divisor without its neg pair
+    unsigned f = 0;
+    CHECK((int16_t)modpow2_run(0xffff8000u, 0, true, true) != exprarith_whole(ETO_MOD, ET_WORD, -32768, -1, &f));
+    CHECK((int16_t)modpow2_run(7, 3, true, true) == exprarith_whole(ETO_MOD, ET_WORD, 7, -4, &f));
+    CHECK((int16_t)modpow2_run(7, 3, true, true, true) != exprarith_whole(ETO_MOD, ET_WORD, 7, -4, &f));
+}
+
 // perf-fastpaths task 2.1 (compilerlib $D617-$D61A, design decision 1):
 // the entries without the register save run the bodies of qmx, qmw,
 // qqmult (its paths with a fraction: mixmult's .Lfrac and .Lqq64) and

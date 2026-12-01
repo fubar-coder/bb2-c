@@ -595,6 +595,10 @@
 # 396.5 -> 418.1 (404 -> 426; the two tests in front of the four MULU,
 # rule B of the user's decision of 2026-12-01 accepts +12 to +24 on the
 # fractional case; still below the original's 434.0).
+# Perf-fastpaths task 2.3 (2026-12-01, a Mod by a constant power of two as
+# an AND): from two runs of ctest --preset perf: bmath.qmod16 238.7 ->
+# 62.7 (245 -> 67), wmod16 252.7 -> 42.5 (261 -> 46), bmod16 262.1 -> 46.7
+# (267 -> 51), lmod16 528.1 -> 62.7 (537 -> 67).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -787,10 +791,10 @@ bmath.qndiv                  2299     7390.6  q3=(w4/w5)/w6 (w4=7, w5=w6=2: the 
 bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Float, 1.75: two Float divisions)
 bmath.qmulw                   301      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
 bmath.qmulc                   202      428.8  q3=q7*q7 (two whole Quicks)
-bmath.qmod16                  245      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
-bmath.wmod16                  247      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
-bmath.bmod16                  256      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
-bmath.lmod16                  537     3256.8  c=a MOD 16 (a Long Mod a power of two)
+bmath.qmod16                   67      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
+bmath.wmod16                   46      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
+bmath.bmod16                   51      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
+bmath.lmod16                   67     3256.8  c=a MOD 16 (a Long Mod a power of two)
 bmath.qlimit                  133      134.5  q3=QLimit(q1,0,10)
 bmath.qwrap                   112      109.0  q3=QWrap(q1,0,10)
 bmath.peekb                   126      129.0  c=Peek.b(p)

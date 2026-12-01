@@ -1,0 +1,3 @@
+# expr-modpow2-ab3.test.bas: the code of the port in AB3 mode (perf-fastpaths
+# task 2.3); not a case of ab3_cli_ref before: AmiBlitz3 is not asked
+exclude = ["compiler=amiblitz3"]
