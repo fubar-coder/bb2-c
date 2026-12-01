@@ -154,6 +154,10 @@ the same license; no code with an unclear or GPL-incompatible license.
 
 * One topic per commit; never combine separable work. Check `git status`
   first and stage only the topic's files.
+* Commit messages follow Conventional Commits: `<type>: <subject>` —
+  types as in the history (`blitz2`, `perf`, `site`, `openspec`,
+  `docs/…`, `chore` for tooling/config), subject English, lowercase,
+  imperative.
 * All texts in the repository and on GitHub are English.
 * `origin` (GitHub `fubar-coder/bb2-c`): the user pushes; no force push,
   no rewriting of pushed history.
