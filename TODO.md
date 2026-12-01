@@ -260,6 +260,14 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   rewritten (perf-fastpaths group 3); a mask that knows the real `trap #1`
   sequences when another source needs it.
 
+- [ ] **A library named in the prep but never called** (perf-fastpaths 2.3,
+  design.md "Findings of group 1"): a first version of the Mod by 2^k still
+  named modlib while the expression was built but called no modlib routine;
+  a later variable Long Mod of the same program then crashed ("Line 1111
+  Emulator", expr-modpow2 case long). The committed code names no library
+  it does not call, so nothing fails now; the cause is not analysed and may
+  hit other paths that name a library without calling it.
+
 - [ ] **Non-blocking display of the compiler's warnings in TED** (user
   decision 2026-11-29, rounds/tree "seven open points", point 6): the type
   warnings of the change `type-system-rework` (`divfrac`, `divquick`,
