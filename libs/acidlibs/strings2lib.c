@@ -74,8 +74,9 @@ static void BLITZ_ROUTINE strcopy_c(ULONG len BL_REG(d0), UBYTE *d BL_REG(a0))
  * variable.  gstringass adds 8 to a6 first (globalloc/globfree) and falls
  * into stringass, as in the original: a6 stays +8.  Then strcopy_c copies
  * the characters (C, BL_STRCOPY).  The original skips the copy for a
- * string of length 0 that fits (BEQ 'endass); here strcopy_c writes only
- * the 0 then.
+ * string of length 0 that fits (BEQ 'endass), as does the entry here (the
+ * call of strcopy_c costs 58 cycles, the test 8 on every other string that
+ * fits).
  *
  * Registers: the compiler relies on d1-d7 and a2 across the call (the
  * later string parameters of a procedure are still in d1-d5; a comma list
@@ -101,7 +102,12 @@ BLITZ_ASM_BLOCK(stringass,
 "   cmp.l   -8(a0),d0\n"
 "   bhi.s   1f\n"                       /* does not fit: 'lengthen */
 "   move.l  d0,-4(a0)\n"
+"   beq.s   4f\n"                       /* length 0 and it fits: 'endass */
 "3: bsr.w   _strcopy_c\n"               /* 'nofree */
+"   move.l  (sp)+,d1\n"
+"   move.l  (sp)+,(sp)\n"
+"   rts\n"
+"4: clr.b   (a0)\n"
 "   move.l  (sp)+,d1\n"
 "   move.l  (sp)+,(sp)\n"
 "   rts\n"
