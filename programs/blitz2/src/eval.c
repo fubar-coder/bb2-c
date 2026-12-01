@@ -5967,7 +5967,7 @@ static BOOL p5relaxbin(const struct exprnode *n, struct exprtype_bin *d)
     l = &p5stk[p5sp - 2]->t;
     r = &p5stk[p5sp - 1]->t;
     if (!exprtype_bypass(n->op, n->tbefore, n->vtype, exprtyping_isconst(l) && p5point(l),
-                         exprtyping_isconst(r) && p5point(r)))
+                         exprtyping_isconst(r) && p5point(r), (n->lflags & BNF_RCMP) != 0))
         return FALSE;
     memset(d, 0, sizeof *d);
     d->result = T_LONG;

@@ -1,0 +1,3 @@
+# expr-float-bitop-compare.test.bas: a bug of the port (#1242), not of the
+# original: no deviations
+fixed = 1242

@@ -226,7 +226,7 @@ struct exprtype_bin exprtype_binop(unsigned op, unsigned left, unsigned right, c
 
 /* no asm counterpart (the typing pass, #1216): the operators
    whose refusal the pass decides */
-int exprtype_bypass(unsigned op, unsigned left, unsigned right, int lpoint, int rpoint)
+int exprtype_bypass(unsigned op, unsigned left, unsigned right, int lpoint, int rpoint, int rcmp)
 {
     struct exprtype_binfacts f = { 0 };
     struct exprtype_bin d;
@@ -242,6 +242,11 @@ int exprtype_bypass(unsigned op, unsigned left, unsigned right, int lpoint, int 
     (void)rpoint;
     if (!(bit || shift))
         return 0;
+    /* Fixed (#1242): a comparison as right operand is converted up to the
+       type so far (#1182), under a Float destination to Float, and the
+       build refused the operator also for a whole left operand
+       (rf.f=lv AND (l1=l1)): the pass decides, as for whole operands */
+    f.rcmp = rcmp != 0;
     d = exprtype_binop(op, left, right, &f);
     return !d.result || d.handler == ET_FLOAT || !exprtype_optype(op, d.handler);
 }
