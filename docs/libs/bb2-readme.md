@@ -282,7 +282,7 @@ run with AmiBlitz3's compiler).
 ### compilerlib: the compiler's own library (#1178)
 
 `libs/compilerlib/compilerlib.c`, system library 64030 with the tokens
-`$D600`-`$D611` (free in the port's, the CD's and AmiBlitz3's library
+`$D600`-`$D61A` (free in the port's, the CD's and AmiBlitz3's library
 sets; `blitzlib numbers` checks it against acidlibs and deflibs), is not
 part of `blitz2:acidlibs`: it is a BigLib of its own
 (`build/amiga/libs/compilerlib/compilerlib.big`) that `blitz2` and
@@ -299,17 +299,40 @@ design decision 9, and `type-system-rework`): `q48add`,
 giving the largest value of a Long, a Quick, a Word or a Byte (`q48div`,
 `q48divq`, `q48divw`, `q48divb`, `$D606`-`$D609`, with their error check),
 `q48mod` (`$D60A`), the casts `l2q48`, `q2q48`, `q48floor`, `q48trunc`
-(`$D60B`-`$D60E`), `q16mod` (`$D60F`, the exact Mod of two Quicks) and
-`q48mull` (`$D610`, the exact 48.16 product of a Long and a Quick) and
+(`$D60B`-`$D60E`), `q16mod` (`$D60F`, the exact Mod of two Quicks),
+`q48mull` (`$D610`, the exact 48.16 product of a Long and a Quick),
 `q48mulf` (`$D611`, `q48mul` cut down, #1221; the four divisions cut
-down too); their values are those of
-`programs/blitz2/src/exprarith.c`, bit for bit. Like every library it is
-copied into a program only when the program uses one of its routines, and
-then whole (1518 bytes, 1538 with runtime error checking). Register
-contract of `$D600`-`$D602` and `$D60F` as longmult and longdiv: d0/d1 in, d0 out, d1
-changed, d2-d7 and a0-a6 kept; of the 48.16 routines: a in d0 (low) and d1
-(high), b in d2/d3, the result in d0/d1 (`q48floor`, `q48trunc`: d0), d2/d3
-changed by the routines with two operands, every other register kept.
+down too), the conversions `q48sat` (`$D612`, 48.16 to a saturated
+Quick), `f2l` (`$D613`, a Float to a Long towards zero) and `f2q`
+(`$D614`, a Float to a Quick), and the products of two Quicks without the
+48.16 pair, `qmx` (`$D615`, saturated) and `qmw` (`$D616`, its low 32
+bits), each with a shorter path for a whole factor. Their values are those
+of `programs/blitz2/src/exprarith.c`, bit for bit.
+
+The four routines that save registers above d1 (`qmx`, `qmw`, `qqmult`,
+`q16mod`) have a second entry without the save, with the same
+instructions and so the same value (OpenSpec change `perf-fastpaths`,
+design decision 1; the bodies are written once, in
+`libs/compilerlib/compilerlib_bodies.h`): `qmxns`, `qmwns`, `qqmultns`
+and `q16modns` (`$D617`-`$D61A`). The compiler calls them where the
+operation is written at `regat` <= 2, where no register from d2 to d5
+holds a live value (`domylibns` in `programs/blitz2/src/eval.c`), and the
+existing tokens deeper in an expression; so a statement may change d2-d5
+([deviations.md](deviations.md), "Registers across a statement").
+
+Like every library it is copied into a program only when the program
+uses one of its routines, and then whole (2550 bytes, 2570 with runtime
+error checking). Register contracts:
+
+* `$D600`-`$D602`, `$D60F`, `$D615`, `$D616` as longmult and longdiv: d0/d1
+  in, d0 out, d1 changed, d2-d7 and a0-a6 kept;
+* the 48.16 routines: a in d0 (low) and d1 (high), b in d2/d3, the result
+  in d0/d1 (`q48floor`, `q48trunc`: d0), d2/d3 changed by the routines
+  with two operands, every other register kept;
+* `q48sat`: d0/d1 in, d0 out, d1 kept; `f2l`, `f2q`: d0 in and out, d1
+  changed;
+* the entries without the save, `$D617`-`$D61A`: d0/d1 in, d0 out, d0 to
+  d5 may change, d6, d7 and a0-a6 kept.
 
 ## State: command libraries (acidlibs)
 

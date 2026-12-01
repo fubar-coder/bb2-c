@@ -101,14 +101,25 @@
  *   $D615 qmx       a * b of two Quicks   cut down, saturated as q48sat
  *   $D616 qmw       a * b of two Quicks   cut down, its low 32 bits
  *
+ * Both take a shorter path when a factor is whole (perf-fastpaths design
+ * decision 2: one or two MULS/MULU instead of four MULU; qmx falls into
+ * the four MULU where the short product would not be exact).
+ *
  * The entries without the register save (OpenSpec change perf-fastpaths,
  * design decision 1; the user's decision of 2026-12-01, "Perf loops slower
  * than the original", rule A; D-027): the routines above that save
  * registers above d1 once more, the same instructions without the save
- * (compilerlib_bodies.h), so the same value; d0 to d5 changed, d6, d7 and
- * a0-a6 kept.  The compiler calls them where no register from d2 to d5
- * holds a live value (eval.c, domylibns: regat <= 2), the existing tokens
- * elsewhere, which keep their contract.
+ * (compilerlib_bodies.h), so the same value.  Contract: a in d0, b in d1,
+ * the result in d0; d0 to d5 may change (each entry changes only the
+ * registers its existing entry saves, but no caller may rely on that), d6,
+ * d7 and a0-a6 kept; the CCR is no result.  The compiler calls them where
+ * no register from d2 to d5 holds a live value: where the operation is
+ * written at regat <= 2 (eval.c, domylibns; its operands in D(regat) and
+ * D(regat+1), the pending values below them in d0 and d1, saved around the
+ * call; reports/nosave-liveness.md of the change perf-fastpaths), in both
+ * evaluators and both modes; at regat 3 and above it calls the existing
+ * tokens, which keep their contract.  So a statement may change d2-d5
+ * (docs/libs/deviations.md, "Registers across a statement").
  *
  *   $D617 qmxns     qmx without the save of d2-d4
  *   $D618 qmwns     qmw without the save of d2-d3
