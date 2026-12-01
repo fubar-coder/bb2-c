@@ -1,7 +1,8 @@
 ; bcmp - perf benchmark: compiled comparisons with a default-typed (Quick) variable, #1177
 ; (ifwlt: If w1<w2 with two Words, perf-fastpaths task 1.2)
 ; (ifwge to ifand: the false side, Float, string, Until and an And of two
-; comparisons, perf-fastpaths task 4.4)
+; comparisons, perf-fastpaths task 4.4; until: one pass of the Repeat per
+; iteration of the For loop, its condition true at the first test)
 Dim t.l(14)
 t0.l=0 : tt.l=0 : th.l=0 : tl.l=0 : t2.l=0 : i.l=0 : c.l=0
 w1.w=1000 : w2.w=2000 : f1.f=1.5 : f2.f=2.5 : a$="abc" : b$="abd"
@@ -76,11 +77,13 @@ For i=1 To 2000
 If a$=b$ Then c=1
 Next
 Gosub tod : t(12)=(tt-t0)&65535
-cnt=0
+cnt=w
 Gosub tod : t0=tt
+For i=1 To 2000
 Repeat
 cnt+1
 Until cnt>=w
+Next
 Gosub tod : t(13)=(tt-t0)&65535
 Gosub tod : t0=tt
 For i=1 To 2000
