@@ -3,10 +3,12 @@
 ; wide (100000), the wanted types Long (r) and Quick (x), If, Select and Mod with a fraction, a Quick
 ; with a constant divisor or factor, Mod by a whole constant or a Quick that is whole; a / at the top and a
 ; constant with a point under a Word, a Byte and a Long (#1222)
-Dim t.l(40)
+; (xqmodwrap: x=q Mod h with |q| < |h|, perf-fastpaths task 1.2)
+Dim t.l(41)
 t0.l=0 : tt.l=0 : th.l=0 : tl.l=0 : t2.l=0 : i.l=0 : c.l=0 : r.l=0 : x.q=0
 l.l=100 : lx.l=100000 : q.q=2.5 : p.q=1.25 : w.w=3 : qw.q=4 : h.q=0.75
 n.q=-10 : z.q=0 : rw.w=0 : rb.b=0
+qs.q=1.25 : hb.q=4.5
 VWait 5
 BLITZ
 Poke.b $bfde00,0 : Poke.b $bfdf00,0
@@ -211,6 +213,11 @@ For i=1 To 2000
 rw=n/qw
 Next
 Gosub tod : t(37)=(tt-t0)&65535
+Gosub tod : t0=tt
+For i=1 To 2000
+x=qs Mod hb
+Next
+Gosub tod : t(38)=(tt-t0)&65535
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
@@ -251,6 +258,7 @@ NPrint "lndivq ",t(34)," 2000 1"
 NPrint "bndivq ",t(35)," 2000 1"
 NPrint "wwdivq ",t(36)," 2000 1"
 NPrint "wndivqw ",t(37)," 2000 1"
+NPrint "xqmodwrap ",t(38)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255
