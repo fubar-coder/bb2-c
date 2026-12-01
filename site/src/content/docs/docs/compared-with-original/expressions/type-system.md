@@ -50,8 +50,8 @@ The rules are explained in
 and how the compiler applies them in
 [From source to executable](/docs/how-blitz2-works/compiling/#the-type-of-an-expression).
 Each section below has a program to copy; its comments give the output
-of the original, blitz2 1.95 from the Blitz Basic 2 CD recorded in an
-emulator, and the port's output, which the project's tests check. AB3
+of the original, blitz2 1.95 built from its published source with the
+libraries of the Blitz Basic 2 CD, recorded in an emulator, and the port's output, which the project's tests check. AB3
 mode computes expressions in the same way as BB2 mode; AmiBlitz3 itself
 keeps the original's rule.
 
@@ -85,9 +85,9 @@ The destination (a variable, a parameter, an array index) then converts
 the value: rounded down to a whole number from a Quick or 48.16 value,
 cut towards zero from a Float, and then wrapped to the bits of a Byte,
 Word or Long. A Quick destination takes a whole value modulo 65536 as
-its whole part, as the original does, and rounds a 48.16 or Float value
-down to 1/65536, keeping one beyond its range at its largest or smallest
-value. The result of a `+`/`-` chain is the exception: under a Quick
+its whole part, as the original does, rounds a 48.16 value down to
+1/65536 and cuts a Float towards zero to 1/65536, keeping one beyond its
+range at its largest or smallest value. The result of a `+`/`-` chain is the exception: under a Quick
 destination it wraps around, as in the original
 ([The conversion to the destination](#conversion)). Where nothing
 is wanted, as in `Print`, `NPrint` or `Str$`, a 48.16 value is passed as
@@ -99,10 +99,12 @@ destination in a few places, so the port keeps the original's results
 there: a division of whole numbers keeps its fraction under a Quick or
 Float destination (`x.q=1/16` is 0.0625) and beside a Quick
 (`q+w/2`); under a Float destination the last operation with a Quick is
-computed in Float; and under a Quick destination a shift of a whole
-number is computed with fraction bits (`x.q=1 LSR 7` is 1/128), and a
-left shift of a Quick wraps around. The compiler names each such place with a
-warning on the console
+computed in Float; and under a Quick destination a right shift of a
+whole number, as the whole expression or inside a `+`/`-` chain, is
+computed with fraction bits (`x.q=1 LSR 7` is 1/128), and a left shift
+of a Quick wraps around. The command-line compiler blitz2-ab3 names each
+such place with a warning on the console; the editor does not show these
+warnings
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 
 ## The order of the operands {#order}
@@ -273,14 +275,15 @@ z.q=l : NPrint Hex$(Peek.l(&z))        ; original: 86A00000      port: 86A00000
 the original cut it towards zero. A Float beyond
 the Long range wraps around to its low 32 bits, as a Long calculation
 does; the original stopped at the largest Long. Where the compiler sees
-this at compile time, as in `r.l=1e10`, it gives the warning `longwrap`.
+this at compile time, as in `r.l=1e10`, blitz2-ab3 gives the warning
+`longwrap`.
 
 A Long of 100000 does not fit a Quick, and in both it wraps around to
 -31072 ($86A00000), as a Word would. A product or a quotient beyond the
 range is different: with `q=1.5`, `x.q=q*40000` is the largest Quick in
-the port ($7FFFFFFF), where the original kept the low bits ($EA600000).
+the port ($7FFFFFFF), where the original gave -25536 ($9C400000).
 A Float is cut towards zero to 1/65536, as in the original: `x.q=f/10`
-with `f.f=-144` is -14.39999 ($FFF1999A).
+with `f.f=-144` is $FFF1999A, just above -14.4 (`NPrint` shows -14.4).
 
 The result of a `+`/`-` chain, or of a minus sign, wraps around under a
 Quick destination in both, as a Long sum wraps around. Only the result
@@ -303,7 +306,7 @@ quotient is 30000. The product 40000 alone is kept at the largest Quick
 (`NPrint` shows 32767.99998 rounded, as 32768); with 0.5 added, the sum
 40000.5 wraps to -25535.5.
 
-Where a constant loses bits in a Quick, the compiler gives the warning
+Where a constant loses bits in a Quick, blitz2-ab3 gives the warning
 `quickwrap`: for a number written with `$` or `%` that needs more than
 16 bits (`fl.q=$10000` is 0), and for any other one beyond -32768 to
 32767 (`fl.q=40000` is -25536). `fl.q=$8000` is -32768 without a
@@ -379,8 +382,11 @@ its whole part, and under the Word one the sum 40000 overflows.
 
 The port computes each side by its own operands and compares the full
 values of both sides. The destination only receives the -1 or 0. A
-division of whole numbers on one side stays whole, as in the original:
-with `ld.l=10`, `ld/3>3.2` compares 3 with 3.2 and is false in both. A
+division of whole numbers on one side stays whole: with `ld.l=10`,
+`ld/3>3.2` compares 3 with 3.2 and is false under every destination. The
+original gave the same in an `If` and under a Long destination, but under
+a Quick or Float destination it kept the fraction of the quotient and
+gave -1 (true). A
 comparison whose left side is a single variable, such as `r.l=(q>1)`, is
 on
 [A comparison with a Quick, or of large Longs](/docs/compared-with-original/expressions/#quick-compare).
@@ -524,10 +530,12 @@ v.w=q/p : NPrint v      ; original: 32767         port: -32767
 ```
 
 In the original the Long and Quick divisions gave $7FFFFFFF, the largest
-positive number, whatever the sign of the dividend, and a Word
-destination took the largest Word (32767). A loop with such a division as its
-step, as `For a.q=1 To 0 Step -1/w`, therefore runs its body once in the
-port and not at all in the original. A division or `Mod` by the constant 0 is the
+positive number, whatever the sign of the dividend, so a loop with such
+a division as its step, as `For a.q=1 To 0 Step -1/w`, runs its body
+once in the port and not at all in the original. A Word destination took
+the largest Word (32767) from a division of two Quicks, but -1, the low
+word of $7FFFFFFF, from a Long divided by a Quick, and so did a Byte
+destination. A division or `Mod` by the constant 0 is the
 compile error "Division by Zero"
 ([A division by a constant 0](/docs/compared-with-original/expressions/#division-by-zero)).
 
@@ -566,10 +574,16 @@ expression only up to 64 levels of nesting. An expression nested deeper
 is computed by the original's rule, from left to right with the type so
 far.
 
-**Speed.** An operation in the 48.16 format is slower than the
-original's Quick operation, which computed with 32 bits; a
+**Speed.** Measured in cycles of an A500's 68000, most operations
+of Quicks are as fast as in the original or faster: a product of two Quicks
+takes about as long (420 against 434 cycles), a product with a whole
+factor less (295 against 431), a quotient of two Quicks about half as
+long (1884 against 3820) and `q Mod 16` much less (61 against 277). A
 multiplication or division of Quicks calls a routine of the compiler's
-own small library, which is linked into the program once.
+own small library, which is linked into the program once. Only a `Mod`
+of two Quicks with fractions is slower, about twice the original's time
+(567 against 277 cycles): the port computes the exact remainder with the
+fractions, where the original gave another value.
 
 ## Developer documentation and issues
 
@@ -581,7 +595,7 @@ and
 The issues:
 
 * [The type of an operation depends on the order of its operands and its place in a chain (#1216)](https://github.com/fubar-coder/bb2-c/issues/1216)
-* [A comparison with a compound left operand is still done in the type of the context: a Quick inside it is cut (#1183)](https://github.com/fubar-coder/bb2-c/issues/1183)
+* [A comparison with a compound left operand is done in the type of the context: a Quick inside it is cut (#1183)](https://github.com/fubar-coder/bb2-c/issues/1183)
 * [A comparison with a Quick operand is done in Long when the context or the left operand is Long (#1177)](https://github.com/fubar-coder/bb2-c/issues/1177)
 * [Arithmetic with a Quick operand is done in Long when the context or the left operand is Long: the fraction is cut before the operation (#1178)](https://github.com/fubar-coder/bb2-c/issues/1178)
 * [Under a Byte destination a constant with a fraction is cut before the operation (#1188)](https://github.com/fubar-coder/bb2-c/issues/1188)
