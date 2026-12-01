@@ -646,7 +646,7 @@
 # 125); before 132.7 (the prev build of 1a955fe7d, the code of main
 # 7edb7bcd8, two runs); TARGET 132.5 from a pass of the CD's blitz2 2.10
 # with the CD's libraries (one run).
-# Perf-fastpaths task 5.2, the cost table (openspec/changes/perf-fastpaths/
+# Perf-fastpaths task 5.2, the cost table (openspec/changes/archive/2026-12-01-perf-fastpaths/
 # design.md, "Cost"): bcmp.inteq's TARGET 1150.0 -> 7574.0 (the pass of the
 # CD's blitz2 2.10 with the CD's libraries, one run; 1150.0 was the port's
 # compiler of 59422a3ac with the port's libraries). Tightened, from two runs
