@@ -255,3 +255,15 @@ p5-sum-compare (905 distinct entries; q10-way1 is empty), `--clean-first`:
 * `ctest --preset originals`: 1702 of 1703 passed;
   `bug_orig_compiler_reloc32_one_block__reloc_block_originals` timed out
   under the load of the run and passed on its own (2 of 2 with its setup).
+* Host tests with `-DHOST_SANITIZE=ON` (separate build directory,
+  `ctest --test-dir BUILD/host`): 295 of 295 passed, no sanitizer report.
+* After the run, the site texts for the division by 0 and the Quick chain
+  (ac010c19f, b0c949eb5) and their two new examples (688604346):
+  `site_examples_*` passes against a prev build of 778acd7a6 (the batch's
+  compiler, without the new examples). Against 6868be55a the division
+  example stops at the "Software Failure" requester of that compiler and
+  the prev session times out (the two examples are in the lists of P1 and
+  the division by 0, af2208b27).
+* t01_int's `c/0` is back (38de374c2): `corpus`, `corpus_originals`,
+  `corpus_runerr`, `corpus_runerr_originals` and the unjudged checks pass;
+  `ctest --preset host` 239 of 239.
