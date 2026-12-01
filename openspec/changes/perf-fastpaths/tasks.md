@@ -19,7 +19,7 @@ Speed only, every value unchanged: not an original bug, no issue, no bug-orig te
 ## 3. Group 2: libraries
 
 - [x] 3.1 modlib `domodword` reorder (design decision 7): new library cases for remainder 0 with a negative divisor and every sign pair. Verify: `libs_emulator` modlib cases with unchanged expected data; bmath.wmod about 246.5 (original 248.5) or named; `prev-intended/3.1-wmod.txt`.
-- [ ] 3.2 strings1lib `copstring` short path (design decision 8): cases for lengths 0 to 8 and the KEEPS of d0-d1. Verify: `libs_emulator`, `bstr.*` loops: bstr.cvi -40, bstr.asg_s at most +2; `prev-intended/3.2-copstring.txt`.
+- [x] 3.2 strings1lib `copstring` short path (design decision 8): cases for lengths 0 to 8 and the KEEPS of d0-d1. Verify: `libs_emulator`, `bstr.*` loops: bstr.cvi -40, bstr.asg_s at most +2; `prev-intended/3.2-copstring.txt`.
 - [ ] 3.3 Cvi fix A (design decision 9; Cvl/Cvq only with a measured gain): cases for lengths 0, 1, 2 and more (#288's expected values). Verify: `libs_emulator` stringfunclib cases; bstr.cvi about -10 more (with 3.2 about 485) or named; `prev-intended/3.3-cvi.txt`.
 - [ ] 3.4 strings2lib early exit (design decision 11): cases for an empty and a non-empty assignment into existing and new memory. Verify: `libs_emulator`; binput.inkey about 597 (original 601.7) or named, bstr.asg_s at most +8 and below 1367.5; `prev-intended/3.4-astring.txt`.
 - [x] 3.5 Cvi fix B: verification only (design decision 10), no code. Verify: `reports/cvi-terminator.md` lists every argument form with the evidence (code reference and a compiled executable's bytes) and a recommendation; the coordinator returns it to the user, whose answer decides whether a task 3.6 is added by `openspec-update-change`.

@@ -244,11 +244,12 @@ static void run(struct set *s)
         OBS("copied", buf[3] == 0 && buf[0] == 'H');
         VEC[0] = 0;
     }
-    /* the edges of the copy loop (8 bytes per pass, then the rest): no
+    /* the edges of the copy (below 8 bytes by the entry, from 8 by the C
+       routine: 8 bytes per pass, then the rest; 3 is the test above): no
        character, one, an odd length below 8, whole passes, passes with a
        rest, a length above 16 bits */
     {
-        static const ULONG lens[] = { 0, 1, 7, 8, 9, 15, 16, 17, 23, 64, 255, 70007 };
+        static const ULONG lens[] = { 0, 1, 2, 4, 5, 6, 7, 8, 9, 15, 16, 17, 23, 64, 255, 70007 };
         unsigned i, j;
         for (j = 0; j < sizeof cpsrc; j++)
             cpsrc[j] = (UBYTE)(j * 7 + 3);
