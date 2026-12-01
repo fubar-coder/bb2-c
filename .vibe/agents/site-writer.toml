@@ -2,8 +2,9 @@
 # Port changes of the .claude file here too; see AGENTS.md, "Agent definitions".
 agent_type = "subagent"
 display_name = "site-writer"
-# .claude-Pendant: kein model-Eintrag (Default, oberes Modell)
-active_model = "large-4-thinking-high"
+# .claude-Pendant: kein model-Eintrag (Default, oberes Modell); thinking
+# medium, the build/screenshot loop is mechanical
+active_model = "large-4-thinking-medium"
 description = "Writes the project website in site/ (Astro Starlight) - chapters, pages and the home page, written for people who want to use or understand the BB2 C port - and checks every change by building and looking at the rendered pages. Not for docs/, README, TODO.md or OpenSpec artifacts (use docs)."
 
 instructions = '''

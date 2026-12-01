@@ -6,16 +6,34 @@
 # the model entry. The Claude model names of .claude/agents/ (opus, sonnet,
 # fable) have no Vibe equivalent, hence this mapping.
 
-# Strong roles: analyst, planning, implementer, site-writer
+# Strong roles with full reasoning: analyst, planning, implementer
 [[models]]
 name = "mistral-large-4"
 provider = "mistral"
 alias = "large-4-thinking-high"
 thinking = "high"
 
-# Sonnet-class roles: tester, docs
+# Sonnet-class role with full reasoning: tester (bug-orig semantics are subtle)
 [[models]]
 name = "mistral-medium-3.5"
 provider = "mistral"
 alias = "medium-3-5-thinking-high"
 thinking = "high"
+
+# Writing roles (mostly pattern-following): lower thinking level - try it
+# and measure against the high variants before keeping it. Note the
+# models' supported levels: mistral-large-4 takes low/medium/high,
+# mistral-medium-3.5 only high/off.
+# site-writer
+[[models]]
+name = "mistral-large-4"
+provider = "mistral"
+alias = "large-4-thinking-medium"
+thinking = "medium"
+
+# docs
+[[models]]
+name = "mistral-medium-3.5"
+provider = "mistral"
+alias = "medium-3-5-thinking-off"
+thinking = "off"

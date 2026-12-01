@@ -2,8 +2,9 @@
 # Port changes of the .claude file here too; see AGENTS.md, "Agent definitions".
 agent_type = "subagent"
 display_name = "docs"
-# .claude-Pendant: model sonnet (mittleres Modell)
-active_model = "medium-3-5-thinking-high"
+# .claude-Pendant: model sonnet (mittleres Modell); thinking off (the
+# model supports only high/off), the work is mostly pattern-following
+active_model = "medium-3-5-thinking-off"
 description = "Writes and updates documentation of this repository - docs/, README, TODO.md, deviations lists, Doxygen comments, OpenSpec artifacts, GitHub issue texts drafted for the coordinator - without changing program behaviour."
 
 instructions = '''
