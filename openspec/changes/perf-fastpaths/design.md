@@ -22,7 +22,7 @@ State of the code (main cc2ed4d94):
 
 **Goals:** the loops of G1 and G2 at or below the original where the analyses show a way, with every value unchanged; the user's go/no-go for group 3 on a measured basis.
 
-**Non-Goals:** see the proposal, "Not in scope". No change of a spec requirement of `compiler/expression-types`; no new deviation in `docs/*/deviations.md` (no behaviour changes); not a fix of an original bug (no issue, no bug-orig test, no `fixed`/`fixed-orig`/`extension` key).
+**Non-Goals:** see the proposal, "Not in scope". No change of a spec requirement of `compiler/expression-types`; no new deviation in `docs/*/deviations.md` (no behaviour changes), except one: with the no-save entries a statement may change d2-d5, documented in `docs/libs/deviations.md` by task 2.1 (decision "2026-12-01 perf-fastpaths 1.1/4.1", Q2); not a fix of an original bug (no issue, no bug-orig test, no `fixed`/`fixed-orig`/`extension` key).
 
 ## Decisions by precedent
 

@@ -250,6 +250,16 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
 
 ## 2 Further open items
 
+- [ ] **prevcmp's trap mask on a `$4E41` literal** (user decision
+  2026-12-01, perf-fastpaths Q6: "Erstmal (a), bis das Problem wieder
+  relevant wird"): the prev comparison zeroes the 8 bytes behind every
+  `$4E41` word (`trap #1` and its line number,
+  `tools/lib/prevcmp/prevcmp.c:223-227`); a literal `$4E41` in a source
+  (`If Peek.w(a)=$4E41`) masks the next statement's real `trap #1` when the
+  code behind it gets shorter. The six test sources that had it are
+  rewritten (perf-fastpaths group 3); a mask that knows the real `trap #1`
+  sequences when another source needs it.
+
 - [ ] **Non-blocking display of the compiler's warnings in TED** (user
   decision 2026-11-29, rounds/tree "seven open points", point 6): the type
   warnings of the change `type-system-rework` (`divfrac`, `divquick`,
