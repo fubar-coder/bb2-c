@@ -57,36 +57,6 @@ blitz2 and blitz2-ab3 (AB3 mode) SHALL apply the same rule for comparisons; AmiB
 - **WHEN** an AB3 source evaluates `r.l=(q>1)` with `q=1.5`
 - **THEN** `r` is -1
 
-### Requirement: Comparisons that were right keep their results
-A comparison of whole numbers, of two Quicks, of a Float with anything, and of strings SHALL give the same result as before, including the byte-constant rule (an equality comparison of a Byte with a constant from 128 to 255). A comparison whose operands hold whole numbers in a Quick SHALL give the same boolean as before, as long as no intermediate value overflows.
-
-#### Scenario: Sources unchanged
-- **WHEN** the corpus and the CD's sources that compile are compiled and run before and after
-- **THEN** the outputs are the same except for the places the change lists; every executable that differs is named for the comparison with the previous commit
-
-#### Scenario: Compound right operand in its own types (accepted until #1180)
-- **WHEN** a program evaluates `If base<i*4+base` with `base.l=$40000` and a default-typed (Quick) `i=20000`
-- **THEN** with the operand typing (#1180) the condition is true: the Long takes part, so `i*4+base` is computed in 48.16 (before the change the Quick product overflowed and the condition was false)
-
-### Requirement: A Quick operand is computed with its fraction
-When `+`, `-`, `*` or `/` has a Quick operand and the other operand or the wanted type is a Byte, Word or Long, the compiler SHALL compute it with the Quick's fraction in the format of "The wanted type and a Long set the format of the intermediate results" and give a whole number where it is used: down for `+`, `-`, `*`, towards zero for `/` under a wanted Long. This SHALL hold also for two Quicks under a wanted whole number. The Quick SHALL NOT be cut when it is fetched.
-
-#### Scenario: Long destination
-- **WHEN** a program evaluates `r.l=q*2`, `r.l=l-q`, `r.l=l*q`, `r.l=q/h`, `r.l=l+q`, `r.l=q+p` with `q=1.5`, `h=0.5`, `p=2.75`, `l=10`
-- **THEN** it gets 3, 8, 15, 3, 11 and 4
-
-#### Scenario: Negative values
-- **WHEN** a program evaluates `r.l=n*2`, `r.l=l*n`, `r.l=m/n` and `r.l=l/n` with `n=-1.5`, `l=10`, `m=9`
-- **THEN** it gets -3, -15, -6 and -6 (the inexact quotient rounds towards zero)
-
-#### Scenario: Division towards zero in every form
-- **WHEN** a program evaluates `r.l=k/q` (`k=-10`, `q=1.5`), `r.l=n/l` (`n=-1.5`, `l=10`), `r.l=g/h` (`g=-3.0`, `h=2.0`) and `r.l=g/l`
-- **THEN** it gets -6, 0, -1 and 0
-
-#### Scenario: Whole-number Quick
-- **WHEN** the Quick operands have no fraction (`q=3.0`, `q=-3.0` with `l=10`; `q=20000.0` and `p=20000.0` in `r.l=q+p`; `q=300.0` and `p=200.0` in `r.l=q*p`)
-- **THEN** every result of an arithmetic operator equals the result of the previous compiler (40000 and 60000 for the last two), as long as no Long result overflows
-
 ### Requirement: Negation and conversion round down
 Unary minus of a Quick under a whole-number type so far SHALL negate the value with its fraction and round it down; the conversion of a Quick to a Byte, Word or Long (an assignment, a parameter, the end of an expression) SHALL round down as before. `Int(q)` SHALL truncate towards zero as before.
 
@@ -98,34 +68,12 @@ Unary minus of a Quick under a whole-number type so far SHALL negate the value w
 - **WHEN** a program evaluates `r.l=n` and `r.l=Int(n)` with `n=-1.5`
 - **THEN** it gets -2 and -1
 
-### Requirement: A Long operand that sets the type itself
-When a Long operand takes part in an operation with a Quick (a constant beyond the Quick range, `&var`, `?label`, a Long variable), the operation SHALL be computed in 48.16 with the Quick's fraction ("The wanted type and a Long set the format of the intermediate results"), for `+` and `-` as for `*` and `/`. `Int(q)` gives the whole-number result.
-
-#### Scenario: Multiplication by a large constant
-- **WHEN** a program prints `NPrint q*100000` and `NPrint Int(q)*100000` with `q=1.5`
-- **THEN** it prints 150000 and 100000
-
-#### Scenario: Address operand
-- **WHEN** a program prints `NPrint q+&l-&l` with `q=1.5`
-- **THEN** it prints 1.5 (before: 1, the Quick rounded down for `+` and `-`)
-
-#### Scenario: Quick destination
-- **WHEN** a program evaluates `t.q=q*40000` with `q=1.5`
-- **THEN** `t` is -5536, 60000 beyond the Quick range wrapped (the original: -25536)
-
 ### Requirement: Float operands and powers take the fraction
 A Quick that meets a Float operand or `^` under a whole-number type so far SHALL be converted to Float with its fraction; the Float result SHALL be converted to the whole-number type towards zero as before.
 
 #### Scenario: Float and power
 - **WHEN** a program evaluates `r.l=q+f` and `r.l=q^2` with `q=1.5`, `f=0.5`
 - **THEN** it gets 2 and 2
-
-### Requirement: Other operators take the Quick rounded down
-Shifts, `AND`, `OR`, `EOR`, `Not` and `MOD` with a whole-number divisor, with a Quick operand under a whole-number type so far, SHALL take the Quick rounded down, as before; `MOD` with a Float divisor takes the Quick with its fraction ("Float operands and powers take the fraction").
-
-#### Scenario: Shift and mask
-- **WHEN** a program evaluates `r.l=q ASL 4` and `r.l=t AND 3` with `q=1.5`, `t=-1.5`
-- **THEN** it gets 16 and 2, as before
 
 ### Requirement: The rule is the same in both compiler modes
 blitz2 and blitz2-ab3 (AB3 mode) SHALL apply the same rule; AmiBlitz3 v3.14.0 keeps the old one.
@@ -145,15 +93,8 @@ A Long times a Quick whose result does not fit a Long SHALL give the result modu
 - **WHEN** a program evaluates `r.l=l*q` with `l=100000`, `q=30000.5`
 - **THEN** `r` is the exact product, rounded down, modulo 2^32
 
-### Requirement: No other result changes
-A program that has no Quick operand in an arithmetic expression under a whole-number type so far, and a program whose Quick operands in such expressions hold whole numbers, SHALL give the same results as before the change, except where an intermediate value overflowed before and is now computed in a wider format, and except the cases the requirements of this change name. Array indexes (#1179) are not changed by this requirement.
-
-#### Scenario: Sources unchanged
-- **WHEN** the corpus and the CD's sources that compile are compiled and run before and after
-- **THEN** the outputs are the same except for the places the change lists (the named matrix cells, the CD places of the prev run); every other executable that differs is named for the comparison with the previous commit
-
 ### Requirement: Every array index is evaluated as a Long
-The compiler SHALL evaluate every index of an array (the first and every later one) as a Long expression, with and without runtime error checking, by the rules of a Long evaluation (`quick-long-arithmetic`: a Quick operand keeps its fraction until the operation). An index SHALL address the same element with and without runtime error checking whenever the checked build does not report it.
+The compiler SHALL evaluate every index of an array (the first and every later one) by the rules of this capability and convert it to a Long as a Long destination does (rounded down). An index SHALL address the same element with and without runtime error checking whenever the checked build does not report it.
 
 #### Scenario: Quick calculation beyond the Quick range
 - **WHEN** a program with `Dim g.b(1,60000),h.b(60000,1)` and a default-typed `y=200` reads `g(1,y*200/2)` and `h(y*200/2,1)`, compiled without and with runtime error checking
@@ -161,7 +102,7 @@ The compiler SHALL evaluate every index of an array (the first and every later o
 
 #### Scenario: Shift of a Quick in a later index
 - **WHEN** a program reads `b(1,q ASL 4)` with `q=1.5`, compiled without runtime error checking
-- **THEN** it reads `b(1,16)`, as the checked build does
+- **THEN** it reads `b(1,24)` (before: 16; the original: 24 without and 16 with runtime error checking)
 
 #### Scenario: Quick with a fraction keeps its value
 - **WHEN** a program reads `b(1,q*10)`, `c(1,5,q*10)` and assigns `v(1,q*10)=99` with `q=1.5`, compiled without and with runtime error checking
@@ -226,21 +167,6 @@ When the left operand is a Float and the operator is `AND`, `OR`, `EOR` or a shi
 #### Scenario: Float AND comparison
 - **WHEN** a program contains `rf.f=fh AND (l1=l1)`
 - **THEN** compiling it gives "Illegal Operator for Type"
-
-### Requirement: A fraction literal keeps its fraction under a Byte type
-When the type so far is Byte and a decimal literal has a non-zero fraction, the compiler SHALL take the literal as a Float constant, compute the operation in Float and convert the result to the Byte at the end (towards zero), as under a Word type so far.
-
-#### Scenario: Byte destination
-- **WHEN** a program evaluates `rb.b=(1.5+1.5)`, `rb=(0.5*4)`, `rb=(1.5*vb)` and `rb=(2.5*2)` with `vb=2`
-- **THEN** it gets 3, 2, 3 and 5
-
-#### Scenario: Same as under Word
-- **WHEN** a program evaluates the same expressions into `rw.w`
-- **THEN** it gets the same values as into `rb.b`
-
-#### Scenario: A literal alone
-- **WHEN** a program evaluates `rb.b=1.5` and `rb.b=-1.5`
-- **THEN** it gets 1 and -1, as before
 
 ### Requirement: Byte data keeps its conversion
 `Data.b` with a literal that has a fraction SHALL give the literal's whole part, as before.
@@ -325,7 +251,7 @@ A whole-number constant read under a Quick type so far (`On`, a `#` constant, a 
 - **THEN** `If flag` is false after one `NOT` and true after two
 
 ### Requirement: The type and format of an operation do not depend on the order of its operands
-The compiler SHALL give each operation its type and its format (whole number, 16.16, 48.16, Float) from its operator, its operands' types and the wanted type, never from the order of its operands or the place of a subexpression in a chain. The values in both orders SHALL agree unless an intermediate value leaves its format (an overflow). The rule SHALL be the same in AB3 mode.
+The compiler SHALL give each operation its type and its format (whole number, 48.16, Float) from its operator and its operands' types, never from the order of its operands, the place of a subexpression in a chain or the destination. The values in both orders SHALL agree unless a Long or 48.16 intermediate wraps. The rule SHALL be the same in AB3 mode.
 
 #### Scenario: Base plus scaled Quick
 - **WHEN** a program evaluates `adr.l=base+q*4` and `adr2.l=q*4+base` with `base.l=2097152`, `q=1.5`
@@ -341,27 +267,27 @@ The compiler SHALL give each operation its type and its format (whole number, 16
 
 #### Scenario: Chain of a Long and Quicks
 - **WHEN** a program evaluates `r.l=l+q+p` and `r.l=q+p+l` with `l=10`, `q=1.5`, `p=2.75`
-- **THEN** both give 14 (today 13 and 14)
+- **THEN** both give 14
 
 #### Scenario: Bit operator, shift and Not of a mixed chain
 - **WHEN** a program evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255`, `r.l=(l+q+p) LSL 1` and `r.l=(q+p+l) LSL 1`, `r.l=Not (l+q+p)` and `r.l=Not (q+p+l)` with `l=10`, `q=1.5`, `p=1.5`
-- **THEN** they give 13 and 13, 26 and 26, -14 and -14 (today 12 and 13, 24 and 26, -13 and -14)
+- **THEN** they give 13 and 13, 26 and 26, -14 and -14
 
 #### Scenario: A Float in the chain
 - **WHEN** a program evaluates `r.l=l+q+f` and `r.l=f+q+l` with `l=10`, `q=1.5`, `f.f=0.5`
-- **THEN** both give 12 (today 11 and 12)
+- **THEN** both give 12
 
 #### Scenario: Overflow of a Word sum in both orders
 - **WHEN** a program executes `NPrint w+v+q` and `NPrint q+w+v` with `w=20000`, `v=20000`, `q=0.5`
-- **THEN** both print -25535.5 (the 16.16 sum wraps the same way in both orders)
+- **THEN** both print 40000.5 (before: -25535.5)
 
 #### Scenario: The limit: an intermediate leaves its format
 - **WHEN** a program evaluates `x.q=q*q2*r` and `x.q=r*q*q2` with `q=300`, `q2=300`, `r=0.25`
-- **THEN** the first gives 6116 (the 16.16 product 90000 wraps) and the second 22500; both are typed alike
+- **THEN** both give 22500 (before: 6116 and 22500); only a 48.16 intermediate beyond 48 bits wraps
 
 #### Scenario: AB3 mode
 - **WHEN** an AB3 source evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255` with `l=10`, `q=1.5`, `p=1.5`
-- **THEN** both give 13, as in blitz2 (AmiBlitz3 v3.14.0 keeps the order dependence)
+- **THEN** both give 13, as in blitz2
 
 ### Requirement: The left operand of a comparison is compared with its own value whatever its shape
 The left operand of a comparison SHALL be typed by its own operands, not by the type the expression is wanted in, also when it is an expression, a negation or a constant, and the comparison SHALL be exact for the two operand types. A whole-number operation inside the operands of a comparison SHALL be computed at least as a Long.
@@ -405,115 +331,8 @@ When no destination, parameter or operand asks for a whole-number type, an expre
 - **WHEN** a program executes `NPrint w+v+q`, `NPrint q+w+v` and `NPrint w*v+q` with `q=1.5`, `w=3`, `v=4`
 - **THEN** it prints 8.5, 8.5 and 13.5
 
-### Requirement: The wanted type and a Long set the format of the intermediate results
-In an expression with a Quick, `+`, `-`, `*`, `/` and `Mod` SHALL be computed in 48.16 where a Long is wanted or takes part (a Long value, a constant beyond a Word, `&var`, a Word*Word product, a shift of a whole number, a whole-number sum in a comparison), and otherwise in 16.16 with the original's code and values.
-
-#### Scenario: Quick and a small whole number without a Long
-- **WHEN** a program executes `NPrint i*300` with `i=300` and `NPrint q+20000` with `q=20000`
-- **THEN** it prints 24464 and -25536, the 16.16 results of the original
-
-#### Scenario: Quick destination
-- **WHEN** a program evaluates `t.q=w+v+q` with `w=3`, `v=4`, `q=1.5`, and `t.q=q*40000` with `q=1.5`
-- **THEN** `t` is 8.5, and -5536 (60000 beyond the Quick range wrapped, as today)
-
-#### Scenario: A Long operand under no wanted type
-- **WHEN** a program prints `NPrint q*100000`, `NPrint Int(q)*100000` and `NPrint q+&l-&l` with `q=1.5`
-- **THEN** it prints 150000, 100000 and 1.5 (today 1)
-
-### Requirement: The result is rounded once, where it is used
-A Quick expression's result SHALL be rounded once, where it is used: down to a whole number, the 16.16 value for a Quick, without a wanted type the Quick when it fits, else rounded down. A `/` under a wanted Long SHALL be whole, towards zero, at the operator, and a `/` at the top under a wanted Byte or Word towards zero (#1222). A 48.16 product or quotient SHALL be cut to 1/65536 in the direction of the final rounding (down under a wanted Byte, Word or Long, else towards zero) (#1221).
-
-#### Scenario: Long destination
-- **WHEN** a program evaluates `r.l=q*2`, `r.l=l-q`, `r.l=l*q`, `r.l=q/h`, `r.l=l+q`, `r.l=q+p` with `q=1.5`, `h=0.5`, `p=2.75`, `l=10`
-- **THEN** it gets 3, 8, 15, 3, 11 and 4, as today
-
-#### Scenario: The 48.16 cut under a Long destination
-- **WHEN** a program evaluates `r.l=q*p` and `r.l=q*p+l` with `q=-0.5`, `p=1/65536`, `l=5`
-- **THEN** it gets -1 and 4 (the exact value rounded down once; test `expr-q48-cut-down`)
-
-#### Scenario: Division under a Long destination
-- **WHEN** a program evaluates `r.l=i/2*2` with `i=7` and `r.l=q/2+0` with `q=-3`
-- **THEN** it gets 6 and -1 (the quotient is whole at the operator, as in the original)
-
-#### Scenario: Word destination
-- **WHEN** a program evaluates `x.w=q/2` with `q=-3` and `x.w=l*q` with `l.l=100000`, `q=0.25`
-- **THEN** it gets -1 (the `/` at the top towards zero, as under a Long) and 25000 (the Long takes part: 48.16)
-
-#### Scenario: A division at the top under a Byte or Word destination
-- **WHEN** a program evaluates `x.w=l/q`, `x.w=w/q`, `x.w=n/q`, `x.b=n/q` and `x.w=n/q+z` with `l.l=-10`, `w.w=-10`, `n=-10`, `q=3`, `z=0`
-- **THEN** it gets -3, -3, -3, -3 and -4 (a deeper `/` is rounded down with the rest; test `expr-top-div-trunc`)
-
-### Requirement: A constant with a point is fractional
-A constant written with a point (`3.0`, `1.5`) SHALL be a fractional number whatever its value, also under a Byte type; a constant without a point SHALL be integral and take its smallest whole-number type (Byte, Word, Long). A fractional constant SHALL be a Float, as in the original, where it stands beside whole numbers only or a Byte, Word or Long is wanted (#1222), and a Quick where a Quick is in its expression or wanted (and the value fits).
-
-#### Scenario: Beside whole numbers or under a wanted Long a Float
-- **WHEN** a program evaluates `r.l=l*0.1` with `l=100`, `NPrint l*0.001` with `l=1000000`, `r.l=q*1.1` with `q=10` and `r.l=l*0.5` with `l=-3`
-- **THEN** it gets 10, 1000, 11 and -1, as the original
-
-#### Scenario: Under a wanted Byte or Word a Float beside a Quick
-- **WHEN** a program evaluates `x.w=-1.5+z`, `x.b=z-1.5`, `x.w=w*0.5+z` and `x.w=n*0.25` with `z=0`, `w.w=-3`, `n=-10`
-- **THEN** it gets -1, -1, -1 and -2, as under a Long destination (test `expr-top-div-trunc`)
-
-#### Scenario: Under a wanted Quick a Quick
-- **WHEN** a program evaluates `x.q=l*1.1` with `l.l=10`
-- **THEN** x is $000AFFFA, as the original
-
-#### Scenario: The point asks for the fractional division
-- **WHEN** a program evaluates `r.l=(l1/3.0>3.2)`, `rf.f=(l1/3.0>3.2)`, `If l1/3.0>3.2`, `rf.f=l1/3.0` and `rq.q=l1/3.0` with `l1.l=10`
-- **THEN** it gets -1, -1, a true condition, 3.333333 and $00035555
-
-#### Scenario: Under a Byte type
-- **WHEN** a program evaluates `rb.b=b/2.0` and `rb.b=vb+2.0` with `b.b=3`, `vb.b=3`
-- **THEN** it gets 1 and 5, computed in Float (today the whole Byte 2)
-
-#### Scenario: A comparison with a fraction constant
-- **WHEN** a program evaluates `If q=0.1` with `q=0.1`
-- **THEN** the condition is true (two Quicks are compared; today false, the constant a Float)
-
-### Requirement: A whole-number subexpression takes the fractional format of its expression
-In an expression with a Quick or Float that is not wanted as a Long, a whole-number subexpression SHALL be computed in the expression's fractional format. A comparison SHALL compute both operands in one common format, the wider class of its two sides (whole numbers at least Long, Quick with whole numbers 48.16, Float), which reaches into both operands.
-
-#### Scenario: Whole-number division beside a Quick
-- **WHEN** a program executes `NPrint q+w/2` and `NPrint w/2+q` with `q=0.5`, `w=3`
-- **THEN** both print 2 (today 2 and 1.5)
-
-#### Scenario: Comparison with a fraction constant
-- **WHEN** a program evaluates `rf.f=(l1/3>3.2)`, `rq.q=(l1/3>3.2)`, `r.l=(l1/3>3.2)` and `If l1/3>3.2` with `l1.l=10`
-- **THEN** it gets -1, -1, -1 and a true condition (today -1, -1, 0 and false)
-
-#### Scenario: Conditions that change
-- **WHEN** a program evaluates `If w/2>q` with `w=3`, `q=1.2`, `If w/2*2<>x` with `x=3` and `If w/2*2=q` with `q=2`
-- **THEN** the first is true and the other two false (today false, true, true); `If w/2*2=w` stays false
-
-### Requirement: Mod keeps today's sign rule, exact with fractions
-`Mod` SHALL give the remainder by today's rule (a negative remainder has the divisor added, as `domodlong`), computed with the fractions of its operands whenever one has a fraction (a Quick, a Float, a constant with a point), also for two constants. A divisor 0 SHALL behave as today per type: a Byte, Word or Quick `Mod` raises the CPU's division trap, a Long or Float `Mod` gives the dividend.
-
-#### Scenario: Negative dividend
-- **WHEN** a program evaluates `x.l=q Mod 2` with `q=-7`
-- **THEN** x is 1, as today
-
-#### Scenario: Fraction
-- **WHEN** a program evaluates `x.q=q Mod 2` with `q=7.5`
-- **THEN** x is 1.5 (today 1)
-
-#### Scenario: Divisor 0
-- **WHEN** a program evaluates `r.l=l Mod z` with `l.l=-7`, `z.l=0`, and `x.w=w Mod z` with `w.w=7`, `z.w=0`
-- **THEN** r is -7, and the second raises the division trap, as today
-
-#### Scenario: A Quick divisor below 1
-- **WHEN** a program evaluates `x.q=q Mod p` with `q=7.5`, `p=0.5`
-- **THEN** x is 0 (today the whole part of `p`, 0, makes it trap)
-
-#### Scenario: A constant with a point beside whole numbers
-- **WHEN** a program evaluates `x.q=b Mod 1.5` and `NPrint b Mod 1.5` with `b.b=4`
-- **THEN** x is 1 and it prints 1 (today 0 and 0: the whole parts)
-
-#### Scenario: Two constants
-- **WHEN** a program evaluates `x.q=5.25 Mod 2`, `x.w=5.25 Mod 2`, `x.q=-5.25 Mod 2`, `x.q=5 Mod 0.5`, `x.l=-5.25 Mod -2` and `NPrint 5.25 Mod 2`
-- **THEN** x is 1.25, 1, 0.75, 0 and -4, and it prints 1.25, as with the variables, a whole destination rounding the Quick down (today the whole parts' Mod, and a crash for the divisor 0.5)
-
 ### Requirement: A Quick used as a whole number keeps working
-Booleans in Quicks, bit operators, shifts and `Not` on Quicks SHALL give today's values: the operands of bit operators, shifts and `Not` are typed by the same rule as any operand and rounded down once where the operator takes them; a comparison's boolean in arithmetic is a whole number (Word -1 or 0), and with a Long the operation is a Long one.
+Booleans in Quicks, bit operators and `Not` on Quicks SHALL give today's values: a Quick operand of a bit operator or `Not` is rounded down once where the operator takes it; a comparison's boolean in arithmetic is a whole number (-1 or 0). A shift of a Quick keeps its fraction bits (requirement "A shift keeps the type of its left operand").
 
 #### Scenario: Flags and masks
 - **WHEN** a program evaluates `h=Not h` with `h=-1`, `If (q AND 1)=1` with `q=3` and with `q=1.5`, `x.w=(flag=-1)*5` with `flag=-1`, `r.l=x-(a>b)` with `x=10`, `a=2`, `b=1`, and `If q Mod 2=1` with `q=7`
@@ -521,7 +340,7 @@ Booleans in Quicks, bit operators, shifts and `Not` on Quicks SHALL give today's
 
 #### Scenario: Shifts of a Quick under a Long
 - **WHEN** a program evaluates `r.l=q LSL 2` and `r.l=q ASL 4` with `q=1.5`
-- **THEN** it gets 4 and 16, as today (the Quick rounded down before the shift)
+- **THEN** it gets 6 and 24 (before: 4 and 16, the Quick rounded down before the shift)
 
 #### Scenario: A boolean times a Long
 - **WHEN** a program executes `NPrint l*(a>b)` and `NPrint (a>b)*100000` with `l.l=100000`, `a=2`, `b=1`
@@ -529,11 +348,11 @@ Booleans in Quicks, bit operators, shifts and `Not` on Quicks SHALL give today's
 
 #### Scenario: A 48.16 operand of a bit operator or shift
 - **WHEN** a program evaluates `r.l=(q+40000) AND b` with `q=1.5`, `b.b=3`, and `r.l=(l+q) LSL 1` with `l.l=100000`, `q=1.5`
-- **THEN** it gets 1 and 200002: the 48.16 value's whole part as a Long, whatever its value
+- **THEN** it gets 1 and 200003 (before: 200002; the shift in 48.16)
 
 #### Scenario: A Long and a Quick under AND in both orders
 - **WHEN** a program evaluates `If q AND l` and `If l AND q` with `l.l=65536`, `q=-1`
-- **THEN** both conditions are true (today the first is false)
+- **THEN** both conditions are true
 
 ### Requirement: Bit operators take the whole part of a fraction
 `AND`, `OR`, `EOR` and `NOT` SHALL accept a Quick operand or a constant with a point or a fraction on either side, under every wanted type and in an index, with its fraction cut (the whole part rounded down, as for a Quick under a Quick type so far). A Float variable SHALL be refused as before.
@@ -559,37 +378,30 @@ Booleans in Quicks, bit operators, shifts and `Not` on Quicks SHALL give today's
 - **THEN** compiling it gives "Illegal Operator for Type", as before
 
 ### Requirement: A shift count is a whole number
-The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be a constant without a point or a variable or expression of a Byte, Word, Long or Quick type; a Quick count SHALL be its whole part, rounded down, as in the original. A constant with a point as a count SHALL be refused with "Illegal Operator for Type", whatever its value. A constant with a point as the shifted operand SHALL be taken as a Quick variable of its value (rounded down first under a wanted Long).
+The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be whole: a Byte, Word, Long or Quick value (a Quick its whole part, rounded down), a Float refused; a constant with a point refused ("Illegal Operator for Type") whatever its value; a constant expression whole by its value, refused when that is not whole. A constant with a point as the shifted operand SHALL be a Quick of its value, refused where it is a Float ("A constant with a point is read by its operands").
 
 #### Scenario: A constant with a point as count
-- **WHEN** a program contains `rb.b=b LSL 2.0`, `NPrint q LSL 2.5` or `x.w=x LSL 2.0`
-- **THEN** compiling it gives "Illegal Operator for Type" (before the change the first two compiled, as in the original)
+- **WHEN** a program contains `rb.b=b LSL 2.0`, `NPrint q LSL 2.5`, `x.w=x LSL 2.0` or `rq.q=3 LSL 2.5`
+- **THEN** compiling it gives "Illegal Operator for Type" (`rq.q=3 LSL 2.5` before: 12; the original compiles it under a Byte or a Quick destination)
+
+#### Scenario: A constant expression as count
+- **WHEN** a program evaluates `r.l=l ASR (3/1.5)` and `r.l=l LSL -(40000=1.5)` with `l.l=100000`, and contains `r.l=l ASR (3/2.0)`
+- **THEN** r is 25000 and 100000 (before and in the original: "Illegal Operator for Type"), and the third gives "Illegal Operator for Type"
 
 #### Scenario: A constant with a point as the shifted operand
 - **WHEN** a program evaluates `rb.b=1.5 LSL 2`, `r.l=1.5 LSL 2`, `NPrint 1.5 LSR 1`, `NPrint 2.0 LSL 1` and `NPrint 1.5 LSL qh` with `qh=2.5`
-- **THEN** it gets 6, 4, .75, 4 and 6 (before the change the first was refused, the original gave 4, and the third, fourth and fifth were refused)
+- **THEN** it gets 6, 6 (before: 4), .75, 4 and 6
 
 #### Scenario: Quick variables as count
 - **WHEN** a program executes `NPrint x LSL q2`, `NPrint x LSL qh` and `NPrint x LSL qn` with `x.w=3`, `q2=2.0`, `qh=2.5`, `qn=2.99`
-- **THEN** it prints 12, 12 and 12, as today and the original
+- **THEN** it prints 12, 12 and 12
 
 #### Scenario: A Quick count beside a whole or Quick left operand
 - **WHEN** a program executes `NPrint x LSR qh` with `x.w=3`, `qh=2.5` and evaluates `rl.l=q LSL qh` with `q=1.5`
-- **THEN** it prints .75 (the Word is shifted as a 16.16 value) and rl is 4, as today
-
-### Requirement: 16.16 operations give today's values
-Where the rule computes in 16.16, the compiler SHALL give today's values bit for bit: the products of `qmul`, the quotients of `qdivide` with its last bit (up to 1/65536 above the quotient towards zero), and for a divisor 0 the largest number with the dividend's sign ($7FFFFFFF, for a negative dividend $80000001).
-
-#### Scenario: qdivide's last bit
-- **WHEN** a program evaluates `x.q=q/p` with `q=-7.25`, `p=0.3`
-- **THEN** x is $FFE7D508, as today
-
-#### Scenario: Division by zero
-- **WHEN** a program evaluates `x.q=q/p` with `p=0` and `q=1`, and with `q=-1`, and `r.l=l/q` with `l.l=-100`, `q=0`
-- **THEN** x is $7FFFFFFF and $80000001, r is -2147483647, as today
+- **THEN** it prints 0 (before: .75) and rl is 6 (before: 4)
 
 ### Requirement: A 48.16 division by 0 gives the largest value of the wanted type
-A 48.16 division by 0 SHALL give the largest value in the format of the wanted type with the dividend's sign: a Quick $7FFFFFFF ($80000001), a Word 32767, a Byte 127, a Long or no wanted type $7FFFFFFF, as `lqdiv`. A 16.16 division by 0 stays today's (requirement "16.16 operations give today's values"), a documented limit: under a Byte destination it gives -1 where a 48.16 one gives 127.
+A 48.16 division (every `/` of Quick class) by a run-time 0 SHALL give the largest value in the format of the wanted type with the dividend's sign (+ for a dividend 0): a Quick $7FFFFFFF ($80000001), a Word 32767, a Byte 127, a Long or no wanted type $7FFFFFFF, as `lqdiv`; the operands of a comparison have no wanted type. The program SHALL go on; with runtime error checking "Division by Zero" SHALL be reported.
 
 #### Scenario: 48.16 division by zero without a wanted Long
 - **WHEN** a program executes `NPrint l/q` with `l.l=-100`, `q=0`
@@ -597,8 +409,401 @@ A 48.16 division by 0 SHALL give the largest value in the format of the wanted t
 
 #### Scenario: 48.16 division by zero under a Quick, Word or Byte destination
 - **WHEN** a program evaluates `x.q=l/q`, `x.w=l/q` and `x.b=l/q` with `l.l=100`, `q=0`
-- **THEN** x is $7FFFFFFF as today, 32767 and 127 (today -1 and -1, the low word and byte of $7FFFFFFF)
+- **THEN** x is $7FFFFFFF, 32767 and 127 (the original: $7FFFFFFF, -1 and -1, the low word and byte of $7FFFFFFF)
 
-#### Scenario: The limit under a Byte destination
-- **WHEN** a program evaluates `rb.b=q/p` with `q=1`, `p=0` and `x.b=l/q` with `l.l=100`, `q=0`
-- **THEN** rb is -1 (the 16.16 division, as today) and x is 127 (the 48.16 division)
+#### Scenario: A negative dividend
+- **WHEN** a program evaluates `y.q=q/p` with `q=-1`, `p=0` and executes `For a.q=1 To 0 Step -1/s` with `s.w=0`
+- **THEN** y is $80000001 (the original: $7FFFFFFF) and the loop's body runs once (the original: no time)
+
+### Requirement: The destination does not change the computation
+The compiler SHALL type and compute every operation from its operator and its operands only. A destination, a parameter type or an index SHALL only convert the finished value, except for the named exceptions: the shift exception and its left-shift wrap, the whole-division exception and the top operation under a Float destination (their requirements below).
+
+#### Scenario: The same quotient without an exception
+- **WHEN** a program evaluates `z.l=(7/2)*2`, `r.w=7/2` and executes `NPrint 7/2*2`
+- **THEN** z is 6, r is 3 and it prints 6
+
+#### Scenario: A whole-number Quick under a Long and without a destination
+- **WHEN** a program with a default-typed `i=300` evaluates `r.l=i*300` and executes `NPrint i*300`
+- **THEN** r is 90000 and it prints 90000 (before: 90000 and 24464)
+
+### Requirement: Only the named exceptions depend on the destination
+The exceptions named in the requirement "The destination does not change the computation" SHALL be the only ways in which a destination changes the computation inside an expression. A Quick or Float parameter SHALL take them like a destination of its type. Each place where one of them gives another type or conversion than the other rules SHALL give its warning (compiler/warnings).
+
+#### Scenario: An exception and no exception
+- **WHEN** a program evaluates `x.q=w/9` and `r.l=w/9` with `w.w=200`
+- **THEN** x is 22.2222 with the warning `divfrac`, and r is 22 without a warning
+
+#### Scenario: Typed parameters
+- **WHEN** a program with `Statement pq{x.q}` and `Statement pf{x.f}` calls `pq{1/16}`, `pq{1 LSL 16}` and `pf{q/100}` with `q=20.875`
+- **THEN** pq gets 0.0625 and 0, and pf gets 0.20875, as the original
+
+### Requirement: A whole-number operation is one step wider than its operands
+An operation on two whole operands SHALL be computed one step wider than the wider of them: Byte to Word, Word to Long, Long stays Long; the unary minus and `NOT` of a whole operand SHALL be one step wider than the operand, and `NOT` of a Quick a Long. Its value SHALL therefore be the exact value for `+`, `-` and `*` up to a Word operand, and the exact value modulo 2^32 for a Long.
+
+#### Scenario: Byte and Word sums without a narrow destination
+- **WHEN** a program executes `NPrint b+c` with `b.b=100`, `c.b=100` and `NPrint w+v` with `w.w=20000`, `v.w=20000`
+- **THEN** it prints 200 and 40000 (before: 200 and -25536)
+
+#### Scenario: A narrow destination wraps the exact value
+- **WHEN** a program evaluates `x.b=b+c` and `y.w=w+v` with the same values
+- **THEN** x is -56 and y is -25536
+
+#### Scenario: Unary minus is one step wider
+- **WHEN** a program executes `NPrint -q` and evaluates `x.q=-q` with `q=-32768`
+- **THEN** it prints 32768 and x is $7FFFFFFF (before: -32768 and -32768)
+
+#### Scenario: NOT is one step wider
+- **WHEN** a program executes `NPrint (Not b) LSR 1` with `b.b=0`, `NPrint (Not w) LSR 1` with `w.w=0` and evaluates `x.w=(Not w) LSR 1`
+- **THEN** it prints 32767 (before: 2147483647) and 2147483647, and x is -1
+
+#### Scenario: A Long result wraps
+- **WHEN** a program evaluates `r.l=l*l` with `l.l=100000`
+- **THEN** r is 1410065408
+
+### Requirement: An operation with a Quick is computed in 48.16
+An operation with a Quick operand and a whole or Quick operand SHALL convert both to 48.16 and compute the exact result there; a product or quotient SHALL be cut down to 1/65536. A 48.16 value SHALL wrap beyond 48 integer bits. The exception: the result of a `+`/`-` chain and of a minus sign of Quick class converted to a Quick SHALL wrap in 16.16 (requirement "A + or - chain converted to a Quick wraps"; `-q` of -32768 is -32768, as `0-q`).
+
+#### Scenario: Quick sums and products beyond the Quick range
+- **WHEN** a program executes `NPrint q+20000` with `q=20000` and evaluates `x.q=q*p*r` and `y.q=r*q*p` with `q=300`, `p=300`, `r=0.25`
+- **THEN** it prints 40000, and x and y are both 22500 (before: -25536, 6116 and 22500)
+
+#### Scenario: The cut of a product under a Long
+- **WHEN** a program evaluates `r.l=q*p` with `q=-0.5`, `p=1/65536`
+- **THEN** r is -1
+
+### Requirement: An operation with a Float is computed in Float
+An operation with a Float operand SHALL convert the other operand to Float (a Quick or 48.16 value with its fraction) and compute in Float; `^` SHALL always compute in Float.
+
+#### Scenario: A Quick and a Float
+- **WHEN** a program evaluates `r.l=q+f` with `q=1.5`, `f.f=0.5`
+- **THEN** r is 2
+
+#### Scenario: A Quick quotient below the top before a Float
+- **WHEN** a program evaluates `x.f=q/100+f` with `q=20.875`, `f.f=0`
+- **THEN** x is 0.2087402 (the 48.16 quotient; before: 0.20875)
+
+### Requirement: A whole constant takes its smallest type
+A constant written without a point SHALL be a Byte from -128 to 127, a Word from -32768 to 32767, else a Long; `DEFTYPE` SHALL NOT change it. A `$` or `%` constant SHALL be whole. A minus before a constant SHALL be the unary minus, one step wider (`-8` a Word).
+
+#### Scenario: Constants in a sum
+- **WHEN** a program executes `NPrint 100+100` and `NPrint 20000+20000`
+- **THEN** it prints 200 and 40000
+
+#### Scenario: A negated constant
+- **WHEN** a program executes `NPrint -8 LSR 1`
+- **THEN** it prints 32764 (the original: 2147483644)
+
+#### Scenario: DEFTYPE has no influence
+- **WHEN** a program with `DEFTYPE .f` evaluates `x.l=7/2`
+- **THEN** x is 3
+
+### Requirement: A constant with a point is read by its operands
+A constant with a point or an exponent SHALL never be whole. It SHALL be a Quick when its value is exact in 16.16 or when a Quick is the other operand of the same operator, also with a unary minus before the constant; else the Float of the written value. Read as a Quick, it SHALL be the FFP value of its text cut down to 1/65536, as a Quick literal.
+
+#### Scenario: A point and no fraction
+- **WHEN** a program executes `NPrint 3/2.0` and `NPrint 7/2.0+0.5`
+- **THEN** it prints 1.5 and 4 (before: 1 and 3.5; the original: 1 and 3; #1231)
+
+#### Scenario: Beside a Quick
+- **WHEN** a program evaluates `If q=0.1` with `q=0.1` and `x.q=(0.1=0.1)`, `y.q=(1.3<1.3)`
+- **THEN** the condition is true, x is -1 and y is 0 (#1230)
+
+#### Scenario: Under a unary minus and beyond the exact value
+- **WHEN** a program evaluates `x.q=q+(-0.1)` with `q=3`, `y.q=q2+30000.3` with `q2=1` and executes `NPrint q3*(-0.3)` with `q3=157`
+- **THEN** x is $0002E667, y is $75314D00 and it prints -47.0981, as the original
+
+#### Scenario: Beside whole numbers
+- **WHEN** a program evaluates `r.l=l*0.5` with `l.l=-3`, `r2.l=l2*0.1` with `l2.l=100` and executes `NPrint l3*0.001` with `l3.l=1000000`
+- **THEN** r is -2 (0.5 is exact: a Quick; before: -1), r2 is 10 and it prints 1000 (0.1 and 0.001 are not exact: Floats)
+
+#### Scenario: Beside a Quick variable
+- **WHEN** a program evaluates `x.q=q+0.1` with `q=1`
+- **THEN** x is $00011999
+
+### Requirement: A whole division rounds towards zero
+`/` of two whole operands SHALL give a whole number, rounded towards zero, whatever the destination.
+
+#### Scenario: Negative and positive
+- **WHEN** a program evaluates `r.l=-7/2`, `r2.l=i/2*2` with `i.l=7`, `x.q=(7/2=3)` and executes `NPrint 7/2`
+- **THEN** r is -3, r2 is 6, x is -1 and it prints 3
+
+#### Scenario: A Quick operand keeps the fraction
+- **WHEN** a program evaluates `r.l=q/2*2` with `q=7` and `x.q=7.0/2`
+- **THEN** r is 7 and x is 3.5
+
+### Requirement: The whole-division exception under a Quick or Float destination
+Under a Quick or Float destination, a `/` of two whole operands that is the whole expression or is reached from it only through `+`, `-`, `*`, `/` and the unary minus, at any depth, SHALL keep its fraction, for constants and variables alike: under a Quick a 48.16 quotient cut down, under a Float a quotient computed directly in Float. A whole `/` below any other operator, and under any other destination, SHALL stay whole.
+
+#### Scenario: The top division
+- **WHEN** a program evaluates `x.q=1/16`, `y.q=w/9` with `w.w=200` and `z.f=7/2`
+- **THEN** x is 0.0625, y is 22.2222 ($001638E3) and z is 3.5
+
+#### Scenario: Through + - *
+- **WHEN** a program evaluates `x.q=15-(w/16)` with `w.w=117`, `y.q=1-(v/15)` with `v.w=70`, `z.f=(7/2)*2` and `u.q=2*(4/200)`
+- **THEN** x is 7.6875, y is $FFFC5556 (-3.6667, as the original), z is 7 and u is $00000A3C (the original: $00000A3D, its quotient cut towards zero)
+
+#### Scenario: Through a division and a unary minus
+- **WHEN** a program with `a.w=7`, `b.w=2`, `c.w=2`, `d.w=1` evaluates `x.q=(a/b)/c`, `y.q=a/(d/b)`, `z.q=-(a/b)`, `fx.f=(a/b)/c`, `fy.f=a/(d/b)`, `fz.f=-(a/b)` and `r.l=(a/b)/c`
+- **THEN** x and fx are 1.75, y and fy are 14, z and fz are -3.5, as the original, and r is 1
+
+#### Scenario: Below another operator or another destination
+- **WHEN** a program evaluates `x.q=(7/2=3)`, `y.q=(7/2) AND 3` and `z.l=(7/2)*2`
+- **THEN** x is -1, y is 3 and z is 6
+
+### Requirement: A whole division beside a Quick keeps its fraction
+A `/` of two whole operands whose other operand at an arithmetic operator (`+ - * /`, `Mod`, `^`) or a comparison is of Quick class (a Quick variable, a subexpression with a Quick result, a constant with a point that is a Quick; not a Float) SHALL keep its fraction as a 48.16 quotient, under every destination, also when a unary minus stands between the `/` and that operator; at a bit operator or a shift it SHALL stay whole.
+
+#### Scenario: Beside a Quick
+- **WHEN** a program executes `NPrint q+w/2` and `NPrint w/2+q` with `q=0.5`, `w.w=3`, and evaluates `x.w=(q2+(w2/2))-2` with `q2=149.75`, `w2.w=135`
+- **THEN** both print 2 and x is 215, as the original
+
+#### Scenario: Other Quick-class neighbours and a Float
+- **WHEN** a program with `q=0.25`, `n.w=2`, `w.w=3`, `d.w=2`, `f.f=0.5` executes `NPrint q+w/d`, `NPrint 0.5+w/2`, `NPrint (q*n)+w/2` and `NPrint f+w/2`
+- **THEN** it prints 1.75, 2, 2 and 1.5
+
+#### Scenario: Other operators
+- **WHEN** a program evaluates `x.l=q AND w/2` with `q=5`, `w.w=-3` and executes `NPrint q2<w2/2` with `q2=1`, `w2.w=3`
+- **THEN** x is 5 and it prints -1, as the original
+
+#### Scenario: Through a unary minus
+- **WHEN** a program executes `NPrint q+-(w/2)` with `q=0.5`, `w.w=3`
+- **THEN** it prints -1
+
+### Requirement: A whole division reached by two exceptions under a Float destination
+Where the whole-division exception and a Quick-class neighbour both reach a whole `/` under a Float destination, its quotient SHALL be the Float quotient of the whole-division exception.
+
+#### Scenario: Both exceptions
+- **WHEN** a program evaluates `y.f=q+w/3` with `q=0.5`, `w.w=1`
+- **THEN** y is 0.8333334, as the original
+
+### Requirement: The top operation under a Float destination runs in Float
+Under a Float destination the arithmetic operation (`+ - * /`, `Mod`, `^`) that is the whole expression SHALL be computed in Float when one of its operands is a Quick; its operands are converted to Float first, and a constant with a point there is read directly as the Float of its written value, not first as a Quick.
+
+#### Scenario: Quick operands at the top
+- **WHEN** a program evaluates `x.f=q/100` with `q=20.875`, `y.f=q2*0.002` with `q2=92` and `z.f=q3/q4` with `q3=17.5`, `q4=113.5`
+- **THEN** x is 0.20875, y is 0.184 and z is 0.1541850, as the original
+
+#### Scenario: A comparison or a unary minus at the top
+- **WHEN** a program evaluates `x.f=(q=0.1)` with `q=0.1` and `y.f=-(q2/100)` with `q2=20.875`
+- **THEN** x is -1 (1.95: 0) and y is -0.2087402 (1.95: -0.20875)
+
+### Requirement: The conversion to a whole destination rounds down and wraps
+The conversion of a Quick or 48.16 value to a Byte, Word or Long (an assignment, a parameter, an index) SHALL round down, and of a Float SHALL cut towards zero (as the original's `SPFix`); the result SHALL keep the low 8, 16 or 32 bits. A Float beyond the Long range SHALL be cut towards zero and wrap to its low 32 bits, not saturate as `SPFix`. A `Data.b` value with a point SHALL be cut towards zero as a Float.
+
+#### Scenario: Negative fractions
+- **WHEN** a program evaluates `r.l=-1.5`, `r1.l=-1.4`, `r2.l=f` with `f.f=-2.5`, `w2.w=q` with `q=-0.5` and `r3.l=v^n` with `v.f=-2.5`, `n.w=3`
+- **THEN** r is -2 (an exact constant: a Quick; before: -1), r1 is -1 (a Float), r2 is -2, w2 is -1 and r3 is -15
+
+#### Scenario: A quotient at the top
+- **WHEN** a program evaluates `r.l=q/2`, `x.w=q/2` with `q=-3` and `r2.l=k/q2` with `k.l=-10`, `q2=1.5`
+- **THEN** r is -2, x is -2 and r2 is -7 (before: -1, -1 and -6)
+
+#### Scenario: Beyond the range
+- **WHEN** a program evaluates `x.w=l` with `l.l=100000` and `r.l=f` with `f.f=1e10`
+- **THEN** x is -31072 and r is 1410065408
+
+#### Scenario: Data.b with a point
+- **WHEN** a program reads `Data.b -1.5,1.0` into Byte variables
+- **THEN** it reads -1 and 1
+
+### Requirement: The conversion of a whole value to a Quick wraps
+The conversion of a whole value (a Byte, Word or Long, a whole expression, a constant expression of whole class, the result of a bit operator) to a Quick, at every Quick destination and Quick parameter, SHALL wrap as the original does: the whole number modulo 65536 SHALL be the signed integer part and the fraction 0. There SHALL be no run-time diagnostic beyond the original's overflow check of runtime error checking.
+
+#### Scenario: Whole variables and expressions
+- **WHEN** a program evaluates `z.q=l` with `l.l=100000`, `x.q=b+100000` with `b.b=3`, `mx.q=w AND $fffc` with `w.w=-3` and `sx2.q=sx AND $fff0` with `sx.q=-5.5`
+- **THEN** z is -31072 ($86A00000), x is $86A30000, mx is -4 and sx2 is -16, as the original
+
+#### Scenario: Whole constants
+- **WHEN** a program evaluates `fl.q=$8000`, `fl=32768`, `fl=$FFFF` and `fl=$10000`
+- **THEN** fl is -32768, -32768, -1 and 0, as the original
+
+### Requirement: The conversion to a Quick saturates
+The conversion of a 48.16 value to a Quick SHALL round down to 1/65536, the conversion of a Float to a Quick SHALL cut towards zero to 1/65536 (as the original and as the conversion of a Float to a whole destination), and both SHALL give $7FFFFFFF above the Quick range and $80000000 below it, except the result of a `+`/`-` chain or a minus sign of Quick class, which wraps (requirement "A + or - chain converted to a Quick wraps").
+
+#### Scenario: Saturation
+- **WHEN** a program evaluates `y.q=q*40000` with `q=1.5`, `y2.q=l*q2` with `l.l=100000`, `q2=1` and `y3.q=f` with `f.f=100000`
+- **THEN** y, y2 and y3 are $7FFFFFFF (before: $EA600000, $86A00000 and $86A00000)
+
+#### Scenario: A Float cut towards zero
+- **WHEN** a program evaluates `x.q=f/10` with `f.f=-144` and `y.q=v^n` with `v.f=-3`, `n.q=3` (SPPow's value -27.0000057)
+- **THEN** x is $FFF1999A and y is -27 ($FFE50000), as the original converts them (not rounded down: $FFF19999 and -27.0000153)
+
+### Requirement: A + or - chain converted to a Quick wraps
+The result of a `+`/`-` chain of Quick class, and of a minus sign of Quick class, converted to a Quick (at a Quick destination or a Quick parameter) SHALL wrap modulo 2^32 in 16.16, as the original's 16.16 code does, whatever the chain's terms: a product or a quotient as a term SHALL be computed exactly (48.16, cut down to 1/65536) and only the chain's result SHALL wrap; the intermediates before `*`, `/`, `Mod`, a comparison or a Float operation SHALL stay exact. A product or quotient that is itself the converted result SHALL saturate (requirement "The conversion to a Quick saturates"). Under a Word or Byte destination the chain's value SHALL be the 48.16 value rounded down and wrapped, as before (the same bits).
+
+#### Scenario: A sum beyond the Quick range
+- **WHEN** a program evaluates `q3.q=q1+q2` with `q1=30000`, `q2=30000`, `x.q=(q1+q2)/2` and executes `NPrint q1+q2`
+- **THEN** q3 is -5536 ($E8600000, the original's value; before: $7FFFFFFF), x is 30000 and it prints 60000
+
+#### Scenario: A product as a term
+- **WHEN** a program evaluates `q3.q=q1*q2+q4` with `q1=200`, `q2=200`, `q4=0.5` and `p.q=q1*q2`
+- **THEN** q3 is -25535.5 (40000.5 wrapped) and p is $7FFFFFFF
+
+#### Scenario: A minus sign
+- **WHEN** a program evaluates `q3.q=-q1` and `r.q=0-q1` with `q1=-32768`
+- **THEN** both are -32768 ($80000000), as the original
+
+### Requirement: Bit operators take whole operands
+`AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators SHALL round a Quick or 48.16 operand down to a whole number and give a whole result. A Float operand SHALL stay refused with "Illegal Operator for Type". Under a Float destination, whole operands SHALL compile: the whole result converts to Float at the end.
+
+#### Scenario: Quick operands
+- **WHEN** a program executes `NPrint q AND 3` with `q=7.5` and evaluates `h=Not h` with a default-typed `h=-1`
+- **THEN** it prints 3 and h is 0
+
+#### Scenario: A Float operand
+- **WHEN** a program contains `r.l=l AND f` with `f.f=1.5`
+- **THEN** compiling it gives "Illegal Operator for Type"
+
+#### Scenario: Whole operands under a Float destination
+- **WHEN** a program evaluates `rf.f=b AND 1` with `b.b=3`, `rf.f=Not w` with `w.w=5` and `rf.f=l AND f` with `l.l=5`, `f.f=1.5`
+- **THEN** rf is 1.0 and -6.0 (before and in the original: "Illegal Operator for Type"), and the third gives "Illegal Operator for Type"
+
+#### Scenario: Whole constants under a Float destination
+- **WHEN** a program evaluates `rf.f=3 AND 3`
+- **THEN** rf is 3.0, as `rf.f=b AND 3` with `b.b=3` (before and in the original: "Illegal Operator for Type")
+
+#### Scenario: A constant with a point that is a Float
+- **WHEN** a program contains `rb.b=w AND 30000.3` with `w.w=5` or `rb.b=Not 0.1`
+- **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original refuses the first and compiles the second)
+
+### Requirement: A shift keeps the type of its left operand
+A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16, `LSR` on the 16.16 bits. A whole left operand SHALL be shifted as a whole number: `LSR`, `ASR` in its own width, `LSL`, `ASL` as a Long. The count SHALL be whole (a Quick rounded down, a constant with a point refused) and SHALL NOT make the left operand fractional.
+
+#### Scenario: A Quick under a Long
+- **WHEN** a program evaluates `r.l=q LSL 2` with `q=1.5` and executes `NPrint q LSR 1` with `q=3`
+- **THEN** r is 6 (before: 4) and it prints 1.5
+
+#### Scenario: A whole shift beside a Quick
+- **WHEN** a program executes `NPrint qa+3 LSR 3` and `NPrint qa+ba LSR bb` with `qa=1.25`, `ba.b=3`, `bb.b=3`, and evaluates `x.l=qa+3 LSR 3`
+- **THEN** both print 1.25 and x is 1 (before: 1.625, 1.25 and 1)
+
+#### Scenario: A Quick count
+- **WHEN** a program executes `NPrint x LSR h` with `x.w=3`, `h=2.5`
+- **THEN** it prints 0 (before and in the original: .75)
+
+#### Scenario: The widths of whole shifts
+- **WHEN** a program evaluates `x.w=w LSR 3` with `w.w=-3`, executes `NPrint b LSR 1` with `b.b=-8`, `NPrint w2 LSL 4` with `w2.w=$1000` and evaluates `r.l=1 LSL 17`
+- **THEN** x is 8191, it prints 124 and 65536, and r is 131072
+
+#### Scenario: A Quick shifted in 48.16
+- **WHEN** a program executes `NPrint q LSL 1` with `q=20000`
+- **THEN** it prints 40000
+
+#### Scenario: A shift under a Float destination
+- **WHEN** a program evaluates `rf.f=b LSR 1` with `b.b=3`, `rf.f=q ASL 1` with `q=1.25`, `rf.f=3 LSL 2` and `rf.f=f LSR 1` with `f.f=1.5`
+- **THEN** rf is 1.0, 2.5 and 12.0, the shift converted to Float at the end (before and in the original: "Illegal Operator for Type"), and the fourth gives "Illegal Operator for Type"
+
+### Requirement: A shift at the top under a Quick destination
+Under a Quick destination, a shift of a whole left operand that is the whole expression or is reached from it through binary `+`, `-` only (not through a unary minus) SHALL be the shift exception: a right shift (`LSR`, `ASR`) shifts the value with 16 fraction bits (on the 16.16 bits inside the Quick range, in 48.16 beyond it); a left shift (`LSL`, `ASL`) shifts it as a Long.
+
+#### Scenario: Right shifts
+- **WHEN** a program evaluates `x.q=1 LSR 7`, `y.q=b LSR 3` with `b.b=3` and `z.q=1 LSR 4`
+- **THEN** x is 1/128 ($00000200), y is 0.375 and z is 0.0625
+
+#### Scenario: Beyond the Quick range and negative values
+- **WHEN** a program evaluates `x.q=100000 LSR 2` and `y.q=vb LSR 3` with `vb.b=-3`
+- **THEN** x is 25000 and y is $1FFFA000
+
+#### Scenario: Through + -
+- **WHEN** a program evaluates `x.q=qa+3 LSR 3` with `qa=1.25` and `y.q=(v LSR 3)+14` with `v.b=63`
+- **THEN** x is 1.625 and y is 21.875, as the original
+
+#### Scenario: Below another operator
+- **WHEN** a program evaluates `x.q=qa*(3 LSR 3)` with `qa=1.25` and `y.q=-(1 LSR 7)`
+- **THEN** x and y are 0 (1.95: y is -1/128)
+
+### Requirement: A left shift at the top under a Quick destination wraps
+Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert as any other value: wrapped, a whole sum and a 48.16 sum alike (requirement "A + or - chain converted to a Quick wraps").
+
+#### Scenario: Left shifts
+- **WHEN** a program evaluates `x.q=1 LSL 4` and `y.q=1 LSL 16`
+- **THEN** x is 16 and y is 0 (the Long 65536 wrapped)
+
+#### Scenario: A Quick left operand and a left shift in a sum
+- **WHEN** a program evaluates `z.q=q LSL 2` with `q=10000` and `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5`
+- **THEN** z is $9C400000 and u is $00008000 (both wrapped; before: u $7FFFFFFF)
+
+### Requirement: Without a destination a 48.16 value is a Quick, a Long or a Float
+Where no type is wanted (Print, NPrint, Str$ and untyped parameters), a whole result SHALL be passed as a whole number, and a 48.16 result SHALL be passed at run time as a Quick when it fits the Quick range, else as a Long when it is whole and fits a Long, else as a Float.
+
+#### Scenario: The three forms
+- **WHEN** a program executes `NPrint q+w` with `q=1.5`, `w.w=3`, `NPrint q*l` and `NPrint q+l` with `l.l=100000`
+- **THEN** it prints 4.5, 150000 and 100001.5 (before: 4.5, 150000 and 100001)
+
+#### Scenario: Int and Frac of a 48.16 argument
+- **WHEN** a program evaluates `c.l=Int(q+l)`, `c2.l=Int(-q-l)` and `r.q=Frac(-q-l)` with `q=1.5`, `l.l=100000`
+- **THEN** c is 100001, c2 is -100001 and r is -0.5, compiled inline without a library call; a whole part beyond the Long range wraps, and raises "OverFlow Error" only with runtime error checking and the option "overflow checking" on, as the other overflow checks of conversions
+
+### Requirement: Comparisons compare the full value
+A comparison, `If`, `While`, `Until` and `Select`/`Case` SHALL compare the exact values of both operands (whole, 48.16 or Float, the wider of the two) without converting them first; the result of a comparison SHALL be a Word, -1 or 0, converted at the destination.
+
+#### Scenario: A Quick sum beyond the Quick range
+- **WHEN** a program evaluates `If q+q>40000` with `q=20000.5`
+- **THEN** the condition is true
+
+#### Scenario: A whole quotient compared with a fraction
+- **WHEN** a program evaluates `r.l=(l/3>3.2)` and `r2.l=(l/3.0>3.2)` with `l.l=10`
+- **THEN** r is 0 (before: -1) and r2 is -1
+
+### Requirement: A constant expression gives the value of its variable form
+Folding SHALL give for every operator, operand order and destination the value of the same expression with each constant replaced by a variable of the constant's type (a whole constant its smallest type, a constant with a point by the requirement "A constant with a point is read by its operands").
+
+#### Scenario: Division (#1225)
+- **WHEN** a program evaluates `x.l=1-1.25/3` and `y.l=1-q/3` with `q=1.25`
+- **THEN** x and y are both 0
+
+#### Scenario: Mod over a division (#1229)
+- **WHEN** a program evaluates `x.l=(7/-3) Mod 3` and `y.l=100 Mod (7/3)`
+- **THEN** x is 1 and y is 0, as with variables
+
+#### Scenario: Shifts (#1233, the constant shift beside a Quick)
+- **WHEN** a program executes `NPrint (-8 ASR 40)+qh` and `NPrint (bn ASR b40)+qh` with `qh=0.5`, `bn.b=-8`, `b40.b=40`
+- **THEN** both print -.5
+
+### Requirement: Mod takes the sign of the divisor
+`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib and SHALL keep its value (as `^` keeps AmiBlitz3's library 44, #1189). A divisor 0 at run time SHALL give the value or the trap of requirement "A division or Mod by a run-time 0 gives the originals' values".
+
+#### Scenario: Signs
+- **WHEN** a program evaluates `r1.l=-7 Mod 3`, `r2.l=7 Mod -3`, `r3.l=-7 Mod -3` and `r4.l=q Mod 2` with `q=-7`
+- **THEN** r1 is 2, r2 is -2, r3 is -1 (before: -4, #1197) and r4 is 1
+
+#### Scenario: Fractions
+- **WHEN** a program evaluates `x.q=q Mod 2` with `q=7.5`, `y.q=q Mod p` with `p=0.5` and `z.q=b Mod 1.5` with `b.b=4`
+- **THEN** x is 1.5, y is 0 and z is 1
+
+#### Scenario: Two constants
+- **WHEN** a program evaluates `x.q=5.25 Mod 2`, `y.w=5.25 Mod 2`, `z.q=-5.25 Mod 2` and `r.l=-5.25 Mod -2`
+- **THEN** x is 1.25, y is 1, z is 0.75 and r is -2 (before: -4)
+
+#### Scenario: Divisor 0
+- **WHEN** a program evaluates `r.l=l Mod z` with `l.l=-7`, `z.l=0`, and `x.w=w Mod z` with `w.w=7`, `z.w=0`
+- **THEN** r is -7, the dividend, as before, and the second raises the division trap
+
+### Requirement: A division or Mod by a run-time 0 gives the originals' values
+Without runtime error checking a `/` or `Mod` whose divisor is 0 at run time SHALL give the originals' values: a Long `/` ldivlib's largest number with the dividend's sign (requirement "A 48.16 division by 0 gives the largest value of the wanted type" for every `/` of Quick class), a Long or Float `Mod` the dividend; a Byte or Word `/` (computed as a Byte or Word, not under a Long destination), a Float `/` and a Byte, Word, Quick or 48.16 `Mod` SHALL raise the CPU's division trap as in the originals. The compiled code SHALL NOT test the divisor before the routines. With the runtime error checking on, the checks' "Division by Zero" error SHALL stay where it is given today. A constant divisor 0 SHALL stay the compile error "Division by Zero".
+
+#### Scenario: Values
+- **WHEN** a program evaluates `x.l=w/z` with `w.w=7`, `z.w=0`, `y.q=l/q` with `l.l=100`, `q=0`, `u.q=a/z` with `a.w=7` and `d.q=100/i` with `i.q=0`
+- **THEN** x is 2147483647, y, u and d are $7FFFFFFF and the program goes on
+
+#### Scenario: Traps
+- **WHEN** a program evaluates `r.f=f/fz` with `f.f=1`, `fz.f=0`, `x.w=w/z` with `w.w=7`, `z.w=0` or `y.q=q Mod p` with `q=7.5`, `p=0`
+- **THEN** each raises the division trap, as in the originals
+
+#### Scenario: A constant divisor 0
+- **WHEN** a program contains `x.l=7/0`
+- **THEN** compiling it gives "Division by Zero", as before
+
+### Requirement: Optimizations keep the value
+The compiler SHALL use narrower code or another order of operations only where the result is the value of these rules for every operand value.
+
+#### Scenario: A Byte sum under a Byte destination
+- **WHEN** a program evaluates `x.b=b1+b2+b3` and executes `NPrint b1+b2+b3` with `b1.b=100`, `b2.b=100`, `b3.b=100`
+- **THEN** x is 44 and it prints 300
+
+### Requirement: Both compiler modes follow the rework's rules
+blitz2 and blitz2-ab3 (AB3 mode) SHALL apply these rules alike; where AmiBlitz3 v3.14.0 differs, `docs/ab3/variant.md` SHALL have a row.
+
+#### Scenario: AB3 mode
+- **WHEN** an AB3 source evaluates `x.q=(7/2=3)` and `r.l=q LSL 2` with `q=1.5`
+- **THEN** x is -1 and r is 6, as in blitz2

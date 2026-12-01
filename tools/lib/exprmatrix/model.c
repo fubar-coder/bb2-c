@@ -2472,9 +2472,9 @@ static int flow(struct ev *e, const struct em_tnode *n, int *T, struct reg *r, s
 
 /*
  * EM_R_TSR (exprmatrix.h, EM_RULES_TSR): the rules of the OpenSpec change
- * type-system-rework, written from its spec delta
- * (openspec/changes/type-system-rework/specs/compiler/expression-types/
- * spec.md) and not from the compiler.  Each rule names its decision as
+ * type-system-rework, written from the spec
+ * openspec/specs/compiler/expression-types/spec.md
+ * and not from the compiler.  Each rule names its decision as
  * the rule table of the change's design.md does, by the heading of the
  * user's answer in ~/.local/share/bb2-c-work/decisions/rounds/tree/
  * decisions.md; of 2026-11-27 unless named, cited below by these short
