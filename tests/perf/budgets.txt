@@ -19,9 +19,11 @@
 # A step that makes a command faster tightens its budget in the same
 # commit; a budget that goes up is a decision named in the commit.
 # Measured with main 9b8096bb (2026-11-15), the lines of type-system-rework
-# task 5.1 (the last entry below) with main 1b12e6953 (2026-12-01); the "B~T" lines (40 loops) from 38
-# runs of the tests perf_NAME (warp mode, one session per program) of main
-# 4acd58ec (2026-11-15), ten of them with the snapshots made anew;
+# task 5.1 (its entry below) with main 1b12e6953 (2026-12-01), the lines of
+# perf-fastpaths (the entries after it) with each step's commit; the "B~T"
+# lines (40 loops) from 38 runs of the tests perf_NAME (warp mode, one
+# session per program) of main 4acd58ec (2026-11-15), ten of them with the
+# snapshots made anew;
 # bmod.vblmod keeps the tolerance of its earlier measurement. The string
 # commands (bstr.asg_s to bstr.string, binput.inkey) from two runs after
 # the string copy loops of libs-performance group 5 (2026-11-15).
@@ -556,7 +558,10 @@
 # -> 1676, bstr.string 3436 -> 3427, bstr.addkill 796 -> 783, binput.inkey
 # 673 -> 665. bmath.lmod32 keeps 1854 (the floor Mod made it slower, 1756.7
 # -> 1806.2, within the budget).
-# Perf-fastpaths task 1.2 (2026-12-01, main 9b6516466): new loops on the
+# Perf-fastpaths (2026-12-01), its steps in the order of main; group 1
+# (tasks 2.1-2.5) was measured on its branch from 904eea788, without
+# groups 2 and 3, and follows them on main.
+# Perf-fastpaths task 1.2 (a13036740, on main 9b6516466): new loops on the
 # unchanged code, so every step has its before value; from two runs of
 # ctest --preset perf (the larger value plus 1 %, plus 3): bmath.qmulw 462.6,
 # 460.6; qmulc 460.1, 460.6; qmod16 238.6, 238.7; wmod16 254.6, 254.7;
@@ -566,22 +571,45 @@
 # 248.2, 3256.8 and 84.6; bq48 has no targets (its loops are other
 # operations in the original, and the CD's compiler's program stops in a
 # Software error).
-# Perf-fastpaths task 4.4 (2026-12-01, main a798970de): new bcmp loops on
+# Perf-fastpaths task 4.4 (8b12fb4cc, on main a798970de): new bcmp loops on
 # the unchanged code, from two runs of ctest -R perf_bcmp (the larger value
 # plus 1 %, plus 3): bcmp.ifwge 52.5, 51.2; iffl 342.9, 345.1; ifstr
 # 1090.0, 1089.7; until 4.0, 4.2; ifand 134.9, 133.2. Targets from the CD's
 # blitz2 2.10 with the CD's libraries (a pass of their own, one run): 52.6,
 # 343.1, 1118.6, 2.6 and 133.1.
-# Perf-fastpaths task 4.5 (2026-12-01): a condition whose last operation is
-# a comparison branches on its condition codes; the bcmp lines from two
-# runs of ctest --preset perf (the larger value plus 1 %, plus 3), before
-# -> after: ltq 109.2 -> 95.0, qgtl 111.2 -> 95.0, leqq 115.0 -> 102.5,
-# inteq 243.2 -> 229.1, qgtconst 91.2 -> 76.5, lgtconst 93.2 -> 76.5,
-# whilelq 18.7 -> 4.5, ifwlt 84.5 -> 71.0, ifwge 52.5 -> 38.5, iffl 345.1
-# -> 330.1, ifstr 1090.0 -> 1078.0, until 4.2 -> -7.5 (budget 0: a budget
-# is a whole number of cycles, not below 0), ifand 134.9 -> 135.1 (the
-# kept code; its budget stays).
-# Perf-fastpaths task 2.1 (2026-12-01, compilerlib's entries without the
+# Perf-fastpaths tasks 4.5/4.6 (777cbe2d8): a condition whose last operation
+# is a comparison branches on its condition codes; the bcmp lines from two
+# runs of ctest --preset perf (the larger value plus 1 %, plus 3), before ->
+# after: ltq 109.2 -> 95.0, qgtl 111.2 -> 95.0, leqq 115.0 -> 102.5, inteq
+# 243.2 -> 229.1, qgtconst 91.2 -> 76.5, lgtconst 93.2 -> 76.5, whilelq 18.7
+# -> 4.5, ifwlt 84.5 -> 71.0, ifwge 52.5 -> 38.5, iffl 345.1 -> 330.1, ifstr
+# 1090.0 -> 1078.0, until 4.2 -> -7.5 (budget 0: a budget is a whole number
+# of cycles, not below 0), ifand 134.9 -> 135.1 (the kept code; its budget
+# stays).
+# Perf-fastpaths task 3.1 (3c92a6e4c, modlib's domodword: the sign pair
+# first): from two runs of ctest --preset perf after, one run before on
+# b3575363f: bmath.wmod 260.1 -> 247.1 (265 -> 253), wmod16 254.6 -> 240.6
+# (261 -> 247), bmod16 260.1 -> 250.1 (267 -> 256).
+# Perf-fastpaths task 3.2 (26b12f23c, strings1lib's copstring copies a
+# string under 8 bytes itself): from two runs after, one run before (3.1's
+# build): bstr.cvi 537.5 -> 496.6 (544 -> 505), val 1655.5 -> 1613.7 (1676
+# -> 1633), string 3388.5 -> 3349.7 (3427 -> 3387), instr 2281.0 -> 2243.2
+# (2308 -> 2269), instrv 2337.5 -> 2299.2 (2366 -> 2326); bproc.pgrow
+# 11087.5 -> 11055.6 (11203 -> 11170); bgfx.print5 11717.9 -> 11685.9 (five
+# runs, 11740~8 -> 11686~17); a string of 8 or more bytes pays 2 cycles per
+# copy (bstr.asg_s 1213.5 -> 1215.7, concat, strcmp, bproc.pstr, fstr,
+# bfns.fnslength, fnsprint +4 to +6; their budgets stay).
+# Perf-fastpaths task 3.3 (c2d32a086, Cvi in assembler with the length test
+# first): from two runs after, 3.2's build before: bstr.cvi 496.6 -> 488.7
+# (505 -> 497).
+# Perf-fastpaths task 3.4 (e4031f24e, strings2lib: an empty assignment
+# into existing memory not copied): from two runs after, 3.3's build
+# before: binput.inkey 655.1 -> 596.5 (665 -> 606); a non-empty assignment
+# into existing memory pays 8 cycles: bstr.asg_s 1215.7 -> 1223.6 (budget
+# 1229 stays), raised: bstr.chr 393.2 -> 403.1 (401 -> 411, the original's
+# 411.0; a decision of that commit); bstr.left, right, mid, hex, bin, str,
+# ucase, concat and string +6 to +10 within their budgets.
+# Perf-fastpaths task 2.1 (9a26c084f, compilerlib's entries without the
 # register save at regat <= 2): from two runs of ctest --preset perf, the
 # step before -> after: bmath.qmul 466.1 -> 396.5 (475 -> 404), qmod
 # 670.1 -> 583.2 (681 -> 593), qmulc and qmulw 460.6 -> 390.8 (469, 471 ->
@@ -589,22 +617,23 @@
 # 251); bq48.qmulpaddl 524.5 -> 439.1 (533 -> 447), xqmodc 593.0 -> 507.0
 # (603 -> 516), xqmodch 592.0 -> 506.6 (602 -> 515), xqmodh 626.5 ->
 # 539.0 (636 -> 548), xqmodwrap 714.0 -> 629.0 (724 -> 639).
-# Perf-fastpaths task 2.2 (2026-12-01, qmx's and qmw's paths for a whole
+# Perf-fastpaths task 2.2 (30917c71c, qmx's and qmw's paths for a whole
 # factor): from two runs of ctest --preset perf: bmath.qmulc 390.5 ->
 # 196.7 (398 -> 202), qmulw 390.5 -> 294.6 (398 -> 301); raised: bmath.qmul
 # 396.5 -> 418.1 (404 -> 426; the two tests in front of the four MULU,
 # rule B of the user's decision of 2026-12-01 accepts +12 to +24 on the
 # fractional case; still below the original's 434.0).
-# Perf-fastpaths task 2.3 (2026-12-01, a Mod by a constant power of two as
+# Perf-fastpaths task 2.3 (67fc2091c, a Mod by a constant power of two as
 # an AND): from two runs of ctest --preset perf: bmath.qmod16 238.7 ->
-# 62.7 (245 -> 67), wmod16 252.7 -> 42.5 (261 -> 46), bmod16 262.1 -> 46.7
-# (267 -> 51), lmod16 528.1 -> 62.7 (537 -> 67).
-# Perf-fastpaths task 2.4 (2026-12-01, qqmult's core without negating the
+# 62.7 (245 -> 67), wmod16 252.7 -> 42.5 (on main 247 -> 46, after 3.1),
+# bmod16 262.1 -> 46.7 (on main 256 -> 51), lmod16 528.1 -> 62.7 (537 ->
+# 67).
+# Perf-fastpaths task 2.4 (492a86409, qqmult's core without negating the
 # factors, option 1; option 3, qmx's core, measured 402.5 on bmath.qqmul):
 # from two runs of ctest --preset perf: bmath.qqmul 419.2 -> 392.6 (427 ->
 # 400), bq48.qmulpaddl 437.1 -> 410.6 (447 -> 418); qqmulw and qqmulc
 # unchanged (244.7, 164.7).
-# Perf-fastpaths task 2.5 (2026-12-01, the Quick Mod by a run-time whole
+# Perf-fastpaths task 2.5 (00f76d4f9, the Quick Mod by a run-time whole
 # divisor: the lane without signs for a >= 0, b >= 0, and no test of the
 # divisor before the DIVU): from two runs of ctest --preset perf:
 # bq48.xqmodqw 310.6 -> 266.8 (319 -> 273); the q16mod calls of a run-time

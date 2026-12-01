@@ -627,6 +627,68 @@ constant divisor 0 is the compile error "Division by Zero". With runtime
 error checking the checks' "Division by Zero" error stays where it is
 given.
 
+## Fast paths
+
+Where the compiler knows a case at compile time, or the code can test it at
+run time, it writes a shorter code or calls a shorter routine; the value is
+the one of the general code for every operand value, with the same
+saturation, wrap and division trap (spec `compiler/fast-paths`). Each fast
+path has a host test of its sequence against the general model
+(`programs/blitz2/tests/host/test_exprarith.cpp`) and a loop of the
+benchmark (`tests/perf/budgets.txt`). Both modes have them, except where
+named.
+
+* **compilerlib's routines without the register save.** `qmx`, `qmw`,
+  `qqmult` and `q16mod` save the registers above d1 they use; their
+  entries `qmxns`, `qmwns`, `qqmultns` and `q16modns` (`$D617`-`$D61A`)
+  are the same instructions without the save. The compiler calls them
+  where the operation is written at `regat` <= 2 (`domylibns`): there the
+  operands are in D(regat) and D(regat+1), the values below them in d0
+  and d1 are saved around the call, and no register from d2 to d5 holds a
+  live value; deeper in an expression it calls the existing tokens. A
+  statement may therefore change d2-d5 (`docs/libs/deviations.md`,
+  "Registers across a statement"), which only inline assembler can see.
+* **A product of two Quicks with a whole factor.** `qmx` and `qmw` test
+  the factors' fractions first: both whole is one `MULS` (`qmx`, saturated
+  outside a word) or `MULU` (`qmw`, its low word), one whole factor two
+  multiplications of its halves. `qmx` keeps the short product only where
+  its whole part fits a signed word and the add does not overflow, else it
+  goes on into the four `MULU` of the general case (so `32767.5*1` is
+  exact). The general case pays the two tests.
+* **qqmult's core.** The product of two Quicks under a Long
+  (floor(q*p), bits 32..63 of the 64-bit product) is summed from the four
+  unsigned half products; a negative factor is corrected by subtracting
+  the other factor from the high half, so no factor is negated.
+* **Mod by a constant power of two.** The floor Mod by a positive 2^k is
+  the low k bits of the two's-complement value, one `andi` in the type the
+  Mod is computed in (after the widening of a whole operation): `andi.w
+  #m-1` for a Byte or Word, `andi.l #m-1` for a Long, `andi.l
+  #(m<<16)-1` for a Quick; by -2^k `neg`, `andi`, `neg`. The divisors: a
+  Quick 2^0 to 2^14 and 2^-1 to 2^-16 with either sign (`p5modpow2const`
+  in `p5bin`); a Byte 2^0 to 2^6 and down to -2^7, a Word up to 2^14 and
+  down to -2^15 but not -1 (modlib's Word Mod by -1 is kept), a Long
+  +-2^0 to +-2^30 (`modpow2right`, `operate`). `Peek.b(x) Mod 256` keeps its
+  value (a Byte Mod a Word is computed in Word). In AB3 mode a Mod of two
+  whole operands keeps AmiBlitz3's modlib ([Mod](#mod)); a Quick Mod is
+  the `andi` too.
+* **The Quick Mod by a run-time whole divisor.** `p5qmod`'s code for a
+  divisor whose fraction is 0 at run time takes a lane without signs when
+  the dividend and the divisor are not negative: the whole part of the
+  dividend divided by the divisor's (`divu.w`), the dividend's fraction
+  below the remainder. Negative operands take the signed code. Neither
+  tests the divisor for 0: a divisor 0 traps in the `divu`
+  ([Division and Mod by a run-time 0](#division-and-mod-by-a-run-time-0)).
+* **A condition that ends in a comparison.** When the last operation of the
+  condition of `If` (block or one-line), `While` or `Until` is a
+  comparison (`cpoke` at `regat` 0, the 48.16 comparison; `condcmpmark`
+  records its end), `doif2` writes a `Bcc.w` with the inverse condition on
+  the condition codes the comparison leaves instead of `Scc : ext.w :
+  tst.w : beq.w` (6 bytes and 12 to 15 cycles less). The exact comparison
+  of a Long with a Quick (`cmplq`) branches on the same flags. A condition
+  whose last operation is not a comparison (`And`, `Or`, `Not`, a value, a
+  comparison folded to a constant) and a comparison used as a value keep
+  their `Scc` and the test.
+
 ## The order of the operands
 
 The type and the format of an operation (whole number, 48.16, Float) come
@@ -878,13 +940,19 @@ operand of a bit operator or a shift, a constant with a point as a count).
 * Conversions: `floattolong2` in `eval.c` calls compilerlib's `f2l`
   ($D613), `f2q` ($D614) and `q48sat` ($D612) convert to a Quick,
   `q48floor` and `q48trunc` to a Long. The routines of the 48.16 formats are
-  `libs/compilerlib/compilerlib.c`, library 64030 ($D600-$D614: `mixmult`,
+  `libs/compilerlib/compilerlib.c`, library 64030 ($D600-$D61A: `mixmult`,
   `qqmult`, `lqdiv`, `q48add` to `q48mod`, `l2q48`, `q2q48`, `q16mod`,
-  `q48mull`, `q48mulf`); a division by 0 gives the wanted type's largest
+  `q48mull`, `q48mulf`, `q48sat`, `f2l`, `f2q`, `qmx`, `qmw` and the
+  entries without the register save, [Fast paths](#fast-paths)); a
+  division by 0 gives the wanted type's largest
   value (`q48div`, `q48divq`, `q48divw`, `q48divb`), `q48mod` raises the
   division trap.
 * `Mod`: `p5fmod` (the Float `Mod` on the mantissas), `p5qmod`,
-  `p5wholemod` in `eval.c`.
+  `p5wholemod` in `eval.c`; the Mod by a constant power of two
+  `p5modpow2const` and `modpow2right` in `eval.c`.
+* The fast paths: `domylibns` (the entries without the register save),
+  `condcmpmark` and `doif2` (`tokens1.c`: the branch on a comparison's
+  condition codes).
 * The warnings: `p5typewarn` in `eval.c` (the five exception warnings from
   `exprtyping_classify`, `longwrap` and `quickwrap` for a constant that
   wraps), `typewarn` in `parse.c`, the names and texts in
