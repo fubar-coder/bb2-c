@@ -1201,10 +1201,17 @@ BLITZ_ASM_BLOCK(convs,
  * saturation: for a product whose low 32 bits are taken (a term of a + or
  * - chain under a Quick, a Word or Byte destination; H(a), decision (i)).
  *
+ * A whole factor (low word 0; perf-fastpaths design decision 2) takes a
+ * shorter path in front of the four MULU (CL_QMX_ENTRY, CL_QMW_ENTRY in
+ * compilerlib_bodies.h): both whole one MULS or MULU, one whole two; qmx
+ * commits its one-whole product only where it is exact and fits a
+ * Quick, else it goes on into the four MULU.
+ *
  * Registers (the contract of an operator, as mixmult): d0 and d1 the
  * factors, d0 the result, d1 changed, every other register kept.  The
- * host test test_exprarith.cpp ("qmx and qmw") runs the same steps
- * against exprarith_q48_down; libtest_q48 runs the routines.
+ * host test test_exprarith.cpp ("qmx and qmw", "with a whole factor")
+ * runs the same steps against exprarith_q48_down; libtest_q48 runs the
+ * routines.
  *
  * @arg d0 a, the first factor (a Quick)
  * @arg d1 b, the second factor (a Quick)
@@ -1212,14 +1219,8 @@ BLITZ_ASM_BLOCK(convs,
  * d0: the product as a Quick
  */
 BLITZ_ASM_BLOCK(qmx,
-        "   .globl  _qmx\n"
-        "_qmx:\n"
-        "   movem.l d2-d4,-(sp)\n"
-        CL_QMX_BODY(CL_EXIT_D2D4)
-        "   .globl  _qmw\n"
-        "_qmw:\n"
-        "   movem.l d2-d3,-(sp)\n"
-        CL_QMW_BODY(CL_EXIT_D2D3));
+        CL_QMX_ENTRY("qmx", "", CL_SAVE_D2D4, CL_EXIT_D2D4)
+        CL_QMW_ENTRY("qmw", "", CL_SAVE_D2D3, CL_EXIT_D2D3, CL_SAVE_D2, CL_EXIT_D2));
 
 /**
  * @brief The entries without the register save ($D617-$D61A, perf-fastpaths
@@ -1236,12 +1237,8 @@ BLITZ_ASM_BLOCK(qmx,
  * d0: the value of the existing entry
  */
 BLITZ_ASM_BLOCK(nosave,
-        "   .globl  _qmxns\n"
-        "_qmxns:\n"
-        CL_QMX_BODY(CL_EXIT_NS)
-        "   .globl  _qmwns\n"
-        "_qmwns:\n"
-        CL_QMW_BODY(CL_EXIT_NS)
+        CL_QMX_ENTRY("qmxns", "n", "", CL_EXIT_NS)
+        CL_QMW_ENTRY("qmwns", "n", "", CL_EXIT_NS, "", CL_EXIT_NS)
         "   .globl  _qqmultns\n"
         "_qqmultns:\n"
         "   tst.w   d1\n"

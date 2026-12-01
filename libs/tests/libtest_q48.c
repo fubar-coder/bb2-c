@@ -430,6 +430,11 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n)
         two(a, b);
         qmul(a, b);
         qmul((int32_t)rnd32() >> (rnd32() & 15), (int32_t)rnd32() >> (rnd32() & 15));
+        /* a whole factor (qmx's and qmw's paths of perf-fastpaths 2.2) */
+        qmul((int32_t)(rnd32() & 0xffff0000UL) >> (rnd32() & 15) & ~0xffffL, (int32_t)rnd32() >> (rnd32() & 15));
+        qmul((int32_t)rnd32() >> (rnd32() & 15), (int32_t)(rnd32() & 0xffff0000UL) >> (rnd32() & 15) & ~0xffffL);
+        qmul((int32_t)(rnd32() & 0xffff0000UL) >> (rnd32() & 15) & ~0xffffL,
+             (int32_t)(rnd32() & 0xffff0000UL) >> (rnd32() & 15) & ~0xffffL);
         casts(a);
     }
     ffpbase = OpenLibrary((STRPTR)"mathffp.library", 0);

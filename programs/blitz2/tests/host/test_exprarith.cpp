@@ -10,6 +10,7 @@
 // today's Quick Mod, the routines of #1178 and the whole-number operations
 // in their own type; for random operands and the edge values (a divisor 0,
 // the largest numbers); and the casts and the fast-path test on their own.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -860,6 +861,183 @@ TEST_CASE("exprarith: qmx and qmw equal the 48.16 product (P3, P2)", "[exprarith
     CHECK(saturated > 50000);
 }
 
+// perf-fastpaths task 2.2 (design decision 2, rule B): qmx and qmw with a
+// whole factor (low word 0) before their four MULU: b tested first, a
+// whole a exchanged into b's place.  Both whole: one MULS of the high
+// words (qmx: the range check, then swap/clr.w; qmw: its low word); one
+// whole factor m, the other A (16.16 bits): A*m exactly. qmw takes it
+// modulo 2^32 with two MULU (mixmult's .Lwhole); qmx as H' * 65536 + L
+// with H' = ah*m (+ m when al >= $8000, MULS takes al signed) and L =
+// al*m (MULS), committed only when H' fits a signed word and the add sets
+// no V, else into the four-MULU core with the factors as they are then.
+// The steps on 16-bit halves as the 68000 runs them.
+namespace {
+
+enum { QW_CORE, QW_BOTH, QW_ONE, QW_FALL };
+
+// qmx's whole paths: the path taken, its value in *out (QW_CORE, QW_FALL:
+// the core with *ca, *cb); plant: the test of H' against a word left out
+// (the planted error)
+int qmx_whole(int32_t a, int32_t b, int32_t *out, int32_t *ca, int32_t *cb, bool plant = false)
+{
+    uint32_t d0 = (uint32_t)a, d1 = (uint32_t)b, d2, d3, d4;
+
+    if (d1 & 0xffff) {                                  // tst.w d1, beq.s
+        if (d0 & 0xffff) {                              // tst.w d0, beq.s
+            *ca = a, *cb = b;
+            return QW_CORE;
+        }
+        std::swap(d0, d1);                              // exg d0,d1
+    }
+    if (!(d0 & 0xffff)) {                               // tst.w d0, bne.s
+        d0 = qm_swap(d0);
+        d1 = qm_swap(d1);
+        d0 = (uint32_t)((int32_t)(int16_t)d1 * (int16_t)d0);    // muls.w d1,d0
+        d1 = (d1 & 0xffff0000u) | (d0 & 0xffff);        // move.w d0,d1
+        d1 = (uint32_t)(int32_t)(int16_t)d1;            // ext.l d1
+        if (d1 != d0) {                                 // cmp.l, bne.s: saturated
+            *out = (d0 & 0x80000000u) ? INT32_MIN : INT32_MAX;
+            return QW_BOTH;
+        }
+        *out = (int32_t)(qm_swap(d0) & 0xffff0000u);    // swap, clr.w
+        return QW_BOTH;
+    }
+    d1 = qm_swap(d1);                                   // d1.w = m
+    d2 = (uint32_t)((int32_t)(int16_t)d1 * (int16_t)d0);            // L
+    d3 = (uint32_t)((int32_t)(int16_t)d1 * (int16_t)qm_swap(d0));   // ah*m
+    d1 = (uint32_t)(int32_t)(int16_t)d1;                // ext.l d1
+    if (d0 & 0x8000)                                    // tst.w d0, bpl.s
+        d3 += d1;                                       // add.l d1,d3
+    d4 = (uint32_t)(int32_t)(int16_t)d3;                // move.w, ext.l
+    if (d4 == d3 || plant) {                            // cmp.l, bne.s
+        uint32_t h = qm_swap(d3) & 0xffff0000u;         // swap, clr.w
+        uint32_t s = h + d2;                            // add.l d2,d3
+        bool v = ((~(h ^ d2) & (h ^ s)) >> 31) != 0;
+        if (!v) {                                       // bvs.s
+            *out = (int32_t)s;
+            return QW_ONE;
+        }
+    }
+    d1 = qm_swap(d1) & 0xffff0000u;                     // swap, clr.w: [m:0]
+    *ca = (int32_t)d0, *cb = (int32_t)d1;
+    return QW_FALL;
+}
+
+// qmw's whole paths: QW_CORE (the core with *ca, *cb), QW_BOTH or QW_ONE
+int qmw_whole(int32_t a, int32_t b, int32_t *out, int32_t *ca, int32_t *cb)
+{
+    uint32_t d0 = (uint32_t)a, d1 = (uint32_t)b, d2;
+
+    if (d1 & 0xffff) {
+        if (d0 & 0xffff) {
+            *ca = a, *cb = b;
+            return QW_CORE;
+        }
+        std::swap(d0, d1);
+    }
+    if (!(d0 & 0xffff)) {
+        d0 = qm_swap(d0);
+        d1 = qm_swap(d1);
+        d0 = qm_mulu(d1, d0);                           // mulu.w d1,d0
+        *out = (int32_t)(qm_swap(d0) & 0xffff0000u);    // swap, clr.w
+        return QW_BOTH;
+    }
+    d1 = qm_swap(d1);                                   // swap d1
+    d2 = qm_swap(d0);                                   // move.l, swap
+    d2 = qm_mulu(d1, d2);                               // ah*m, its low word
+    if (d1 & 0x8000)                                    // tst.w d1, bpl.s
+        d2 = (d2 & 0xffff0000u) | ((d2 - d0) & 0xffff); // sub.w d0,d2
+    d0 = qm_mulu(d1, d0);                               // al*m
+    d0 = qm_swap(d0);
+    d0 = (d0 & 0xffff0000u) | ((d0 + d2) & 0xffff);     // add.w d2,d0
+    *out = (int32_t)qm_swap(d0);
+    return QW_ONE;
+}
+
+} // namespace
+
+TEST_CASE("exprarith: qmx and qmw with a whole factor equal the 48.16 product (perf-fastpaths 2.2)", "[exprarith]")
+{
+    static const int32_t whole[] = { 0, 0x10000, -0x10000, 0x20000, -0x20000, 0x30000, 0x7fff0000, (int32_t)0x80000000u,
+                                     0x00b50000, -0x00b50000, 0x00b60000, 0x01000000, -0x01000000, 0x7ffe0000,
+                                     (int32_t)0x80010000u, 0x00ff0000, 0x01010000 };
+    static const int32_t frac[] = { 1, -1, 0x8000, -0x8000, 0x7fff, 0xffff, 0x18000, -0x18000, 0x7fff8000,
+                                    0x7fffffff, (int32_t)0x80000001u, (int32_t)0x8000ffffu, 0x7fff0001, 0xb504f3,
+                                    0x12345678, -0x12345678, 0x0000c000, 0x00008001, -0x00007fff, 0x4000c000 };
+    rng g;
+    int differ = 0;
+    long seen[2][4] = { { 0 } };
+
+    auto one = [&](int32_t a, int32_t b) {
+        unsigned f = 0;
+        int64_t p = exprarith_q48_down(ETO_MUL, exprarith_q16_q48(a), exprarith_q16_q48(b), &f);
+        int32_t want_x = exprarith_q48_quick(p, &f), want_w = (int32_t)(uint32_t)(uint64_t)p;
+        int32_t x = 0, w = 0, ca = 0, cb = 0;
+        int px = qmx_whole(a, b, &x, &ca, &cb);
+
+        if (px == QW_CORE || px == QW_FALL)
+            x = qm_run(ca, cb, true);
+        int pw = qmw_whole(a, b, &w, &ca, &cb);
+        if (pw == QW_CORE)
+            w = qm_run(ca, cb, false);
+        seen[0][px]++;
+        seen[1][pw]++;
+        if (x != want_x && differ++ < 10)
+            FAIL_CHECK("qmx " + hex(a) + " " + hex(b) + ": " + hex(x) + " (path " + std::to_string(px) + "), exprarith " +
+                       hex(want_x));
+        if (w != want_w && differ++ < 10)
+            FAIL_CHECK("qmw " + hex(a) + " " + hex(b) + ": " + hex(w) + " (path " + std::to_string(pw) + "), exprarith " +
+                       hex(want_w));
+    };
+    for (int32_t m : whole) {
+        for (int32_t n : whole) one(m, n);
+        for (int32_t n : frac) { one(m, n); one(n, m); }
+    }
+    // every whole factor in a word with fractions around the edges of a
+    // committed one-whole product: A*m near +-2^31
+    for (int32_t h = -32768; h <= 32767; h++) {
+        int32_t m = (int32_t)((uint32_t)h << 16);
+        one(m, 0x8000);
+        one(0x7fff8000, m);
+        one((int32_t)0x80008000u, m);
+        if (h)
+            for (int32_t d : { -1, 0, 1 }) {
+                int64_t t = ((int64_t)INT32_MAX / h) + d;   // A*h around 2^31 - 1
+                if (t > INT32_MIN && t <= INT32_MAX && (t & 0xffff))
+                    one((int32_t)t, m);
+            }
+    }
+    for (int i = 0; i < 1500000; i++) {
+        int32_t a = g.quick(i), b = g.quick(i + 3);
+        switch (i & 3) {
+        case 0: b &= (int32_t)0xffff0000u; break;                       // b whole
+        case 1: a &= (int32_t)0xffff0000u; break;                       // a whole
+        case 2: a &= (int32_t)0xffff0000u; b &= (int32_t)0xffff0000u; break;
+        default: break;
+        }
+        one(a, b);
+    }
+    CHECK(differ == 0);
+    // every path is taken, the fall into the core too
+    for (int k : { QW_CORE, QW_BOTH, QW_ONE, QW_FALL })
+        CHECK(seen[0][k] > 100);
+    for (int k : { QW_CORE, QW_BOTH, QW_ONE })
+        CHECK(seen[1][k] > 100);
+    // the edge of "commit or fall through": 32767.5 * 1 has ah*m + m =
+    // 32768 outside a word, the sum fits (the core gives it)
+    {
+        int32_t x = 0, ca = 0, cb = 0;
+        CHECK(qmx_whole(0x7fff8000, 0x10000, &x, &ca, &cb) == QW_FALL);
+        CHECK(qm_run(ca, cb, true) == 0x7fff8000);
+        // 16384.5 * 4: H' = 65540 is outside a word, the product
+        // saturates; the planted error commits the wrapped 2.0
+        CHECK(qmx_whole(0x40008000, 0x40000, &x, &ca, &cb) == QW_FALL);
+        CHECK(qm_run(ca, cb, true) == INT32_MAX);
+        CHECK(qmx_whole(0x40008000, 0x40000, &x, &ca, &cb, true) == QW_ONE);
+        CHECK(x == 0x20000);
+    }
+}
+
 // perf-fastpaths task 2.1 (compilerlib $D617-$D61A, design decision 1):
 // the entries without the register save run the bodies of qmx, qmw,
 // qqmult (its paths with a fraction: mixmult's .Lfrac and .Lqq64) and
@@ -905,8 +1083,9 @@ std::string outside_d0_d5(const std::string &line)
 }
 
 struct nosave_body {
-    const char *name, *save, *restore;
-    std::string with, without;          // the existing entry, the one without the save
+    const char *name;
+    std::vector<std::string> saves, restores;   // their lines in the existing entry
+    std::string with, without;                  // the existing entry, the one without the save
 };
 
 } // namespace
@@ -915,41 +1094,44 @@ TEST_CASE("exprarith: the no-save entries are the routines' bodies without the s
           "[exprarith]")
 {
     const nosave_body bodies[] = {
-        { "qmx", "movem.l d2-d4,-(sp)", "movem.l (sp)+,d2-d4", "   movem.l d2-d4,-(sp)\n" CL_QMX_BODY(CL_EXIT_D2D4),
-          CL_QMX_BODY(CL_EXIT_NS) },
-        { "qmw", "movem.l d2-d3,-(sp)", "movem.l (sp)+,d2-d3", "   movem.l d2-d3,-(sp)\n" CL_QMW_BODY(CL_EXIT_D2D3),
-          CL_QMW_BODY(CL_EXIT_NS) },
-        { "qqmult .Lfrac", "move.l  d2,-(sp)", "move.l  (sp)+,d2", "   move.l  d2,-(sp)\n" CL_FRAC_BODY(CL_EXIT_D2),
-          CL_FRAC_BODY(CL_EXIT_NS) },
-        { "qqmult .Lqq64", "movem.l d2-d5,-(sp)", "movem.l (sp)+,d2-d5",
+        { "qmx", { "movem.l d2-d4,-(sp)" }, { "movem.l (sp)+,d2-d4" },
+          CL_QMX_ENTRY("qmx", "", CL_SAVE_D2D4, CL_EXIT_D2D4), CL_QMX_ENTRY("qmx", "", "", CL_EXIT_NS) },
+        { "qmw", { "movem.l d2-d3,-(sp)", "move.l  d2,-(sp)" }, { "movem.l (sp)+,d2-d3", "move.l  (sp)+,d2" },
+          CL_QMW_ENTRY("qmw", "", CL_SAVE_D2D3, CL_EXIT_D2D3, CL_SAVE_D2, CL_EXIT_D2),
+          CL_QMW_ENTRY("qmw", "", "", CL_EXIT_NS, "", CL_EXIT_NS) },
+        { "qqmult .Lfrac", { "move.l  d2,-(sp)" }, { "move.l  (sp)+,d2" },
+          CL_SAVE_D2 CL_FRAC_BODY(CL_EXIT_D2), CL_FRAC_BODY(CL_EXIT_NS) },
+        { "qqmult .Lqq64", { "movem.l d2-d5,-(sp)" }, { "movem.l (sp)+,d2-d5" },
           "   movem.l d2-d5,-(sp)\n" CL_QQ64_BODY(CL_EXIT_D2D5), CL_QQ64_BODY(CL_EXIT_NS) },
-        { "q16mod", "movem.l d2-d5,-(sp)", "movem.l (sp)+,d2-d5",
+        { "q16mod", { "movem.l d2-d5,-(sp)" }, { "movem.l (sp)+,d2-d5" },
           "   movem.l d2-d5,-(sp)\n" CL_Q16MOD_BODY("", CL_EXIT_D2D5), CL_Q16MOD_BODY("", CL_EXIT_NS) },
     };
     int bodies_seen = 0;
 
     for (const nosave_body &b : bodies) {
         std::vector<std::string> with = asm_lines(b.with), without = asm_lines(b.without), stripped;
-        size_t restores = 0, rts = 0;
+        size_t saves = 0, restores = 0;
+        auto in = [](const std::vector<std::string> &v, const std::string &l) {
+            return std::find(v.begin(), v.end(), l) != v.end();
+        };
 
         INFO(b.name);
-        REQUIRE(!with.empty());
-        CHECK(with[0] == b.save);
-        for (size_t i = 1; i < with.size(); i++) {
-            if (with[i] == b.restore)
+        for (size_t i = 0; i < with.size(); i++) {
+            if (in(b.saves, with[i]))
+                saves++;
+            else if (in(b.restores, with[i])) {
                 restores++;
-            else
+                // a restore is an exit: rts follows
+                CHECK((i + 1 < with.size() && with[i + 1] == "rts"));
+            } else
                 stripped.push_back(with[i]);
         }
+        CHECK(saves > 0);
         CHECK(restores > 0);
         CHECK(stripped == without);
-        for (const std::string &l : without) {
-            rts += l == "rts";
+        for (const std::string &l : without)
             if (!outside_d0_d5(l).empty())
                 FAIL_CHECK(std::string(b.name) + ": \"" + l + "\" names " + outside_d0_d5(l));
-        }
-        // every exit of the body returns: one rts per restore
-        CHECK(rts == restores);
         bodies_seen++;
     }
     CHECK(bodies_seen == 5);
