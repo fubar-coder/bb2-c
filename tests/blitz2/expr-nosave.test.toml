@@ -1,0 +1,6 @@
+# expr-nosave.test.bas: the port's code (compilerlib's entries without the
+# register save, perf-fastpaths task 2.1); without and with runtime error
+# checking. No compiler matrix: the original has no such entries and
+# computes these products and Mods by its other rules
+[matrix]
+runtime-errors = ["off", "on"]

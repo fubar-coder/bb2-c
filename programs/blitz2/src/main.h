@@ -134,6 +134,7 @@
    compiler (libs/compilerlib) */
 #define mixmult     0xd600     /* floor(l*q) */
 #define qqmult      0xd601     /* floor(q*p) */
+#define qqmultns    0xd619     /* qqmult without its register save (perf-fastpaths) */
 #define lqdiv       0xd602     /* trunc(l/q) */
 
 #define loclabch    39         /* "'" local label char */

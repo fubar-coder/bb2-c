@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <regex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,6 +24,7 @@ extern "C" {
 #include "exprarith.h"
 #include "exprmatrix.h"
 }
+#include "compilerlib_bodies.h"
 
 namespace {
 
@@ -856,6 +858,107 @@ TEST_CASE("exprarith: qmx and qmw equal the 48.16 product (P3, P2)", "[exprarith
     CHECK(differ == 0);
     CHECK(n > 600000);
     CHECK(saturated > 50000);
+}
+
+// perf-fastpaths task 2.1 (compilerlib $D617-$D61A, design decision 1):
+// the entries without the register save run the bodies of qmx, qmw,
+// qqmult (its paths with a fraction: mixmult's .Lfrac and .Lqq64) and
+// q16mod (libs/compilerlib/compilerlib_bodies.h) with `rts` as their
+// exit; the existing entries put their save and restore around the same
+// bodies.  On the text: an entry without the save is the existing entry
+// without its save and its restores, so it runs the steps the models
+// above check (qm_run for qmx and qmw, fast_q16mod, exprarith_mixed for
+// qqmult; libtest_q48 runs both entries on the Amiga), and it names no
+// register but d0-d5 and no stack (its contract: d6, d7, a0-a7 kept).
+namespace {
+
+std::vector<std::string> asm_lines(const std::string &text)
+{
+    std::vector<std::string> v;
+    size_t at = 0, nl;
+
+    while ((nl = text.find('\n', at)) != std::string::npos) {
+        std::string l = text.substr(at, nl - at);
+        size_t b = l.find_first_not_of(' ');
+
+        if (b != std::string::npos)
+            v.push_back(l.substr(b));
+        at = nl + 1;
+    }
+    return v;
+}
+
+// the registers a line names other than d0-d5, and a use of the stack
+std::string outside_d0_d5(const std::string &line)
+{
+    static const std::regex reg("(^|[^A-Za-z0-9_.])([adAD][0-7]|sp|SP)([^A-Za-z0-9_]|$)");
+    std::string bad;
+
+    for (auto it = std::sregex_iterator(line.begin(), line.end(), reg); it != std::sregex_iterator(); ++it) {
+        std::string r = (*it)[2].str();
+        if (!(r[0] == 'd' || r[0] == 'D') || r[1] > '5')
+            bad += r + " ";
+    }
+    if (line.find("movem") != std::string::npos)
+        bad += "movem ";
+    return bad;
+}
+
+struct nosave_body {
+    const char *name, *save, *restore;
+    std::string with, without;          // the existing entry, the one without the save
+};
+
+} // namespace
+
+TEST_CASE("exprarith: the no-save entries are the routines' bodies without the save (perf-fastpaths 2.1)",
+          "[exprarith]")
+{
+    const nosave_body bodies[] = {
+        { "qmx", "movem.l d2-d4,-(sp)", "movem.l (sp)+,d2-d4", "   movem.l d2-d4,-(sp)\n" CL_QMX_BODY(CL_EXIT_D2D4),
+          CL_QMX_BODY(CL_EXIT_NS) },
+        { "qmw", "movem.l d2-d3,-(sp)", "movem.l (sp)+,d2-d3", "   movem.l d2-d3,-(sp)\n" CL_QMW_BODY(CL_EXIT_D2D3),
+          CL_QMW_BODY(CL_EXIT_NS) },
+        { "qqmult .Lfrac", "move.l  d2,-(sp)", "move.l  (sp)+,d2", "   move.l  d2,-(sp)\n" CL_FRAC_BODY(CL_EXIT_D2),
+          CL_FRAC_BODY(CL_EXIT_NS) },
+        { "qqmult .Lqq64", "movem.l d2-d5,-(sp)", "movem.l (sp)+,d2-d5",
+          "   movem.l d2-d5,-(sp)\n" CL_QQ64_BODY(CL_EXIT_D2D5), CL_QQ64_BODY(CL_EXIT_NS) },
+        { "q16mod", "movem.l d2-d5,-(sp)", "movem.l (sp)+,d2-d5",
+          "   movem.l d2-d5,-(sp)\n" CL_Q16MOD_BODY("", CL_EXIT_D2D5), CL_Q16MOD_BODY("", CL_EXIT_NS) },
+    };
+    int bodies_seen = 0;
+
+    for (const nosave_body &b : bodies) {
+        std::vector<std::string> with = asm_lines(b.with), without = asm_lines(b.without), stripped;
+        size_t restores = 0, rts = 0;
+
+        INFO(b.name);
+        REQUIRE(!with.empty());
+        CHECK(with[0] == b.save);
+        for (size_t i = 1; i < with.size(); i++) {
+            if (with[i] == b.restore)
+                restores++;
+            else
+                stripped.push_back(with[i]);
+        }
+        CHECK(restores > 0);
+        CHECK(stripped == without);
+        for (const std::string &l : without) {
+            rts += l == "rts";
+            if (!outside_d0_d5(l).empty())
+                FAIL_CHECK(std::string(b.name) + ": \"" + l + "\" names " + outside_d0_d5(l));
+        }
+        // every exit of the body returns: one rts per restore
+        CHECK(rts == restores);
+        bodies_seen++;
+    }
+    CHECK(bodies_seen == 5);
+    // the check sees a register outside d0-d5 and the stack
+    CHECK(!outside_d0_d5("move.l  d6,d0").empty());
+    CHECK(!outside_d0_d5("move.l  (sp)+,d2").empty());
+    CHECK(!outside_d0_d5("move.l  a0,d2").empty());
+    CHECK(outside_d0_d5("bhi.s   .Lqmbign").empty());
+    CHECK(outside_d0_d5("add.l   #0x10000,d3").empty());
 }
 
 // packages P5a and P5b (eval.c P5Y_SUMV/P5Y_CMPV, P5Y_CMPSUB/P5Y_CMP0,
