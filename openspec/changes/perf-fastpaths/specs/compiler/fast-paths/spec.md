@@ -54,3 +54,21 @@ Each fast path SHALL have a loop of its own case in the benchmark (`testing/perf
 #### Scenario: A new fast path
 - **WHEN** Mod by a constant 16 becomes an AND
 - **THEN** the loops `q3=q1 MOD 16` and `w3=w1 MOD 16` exist with budgets from the measurement after the step, and the commit names their cycles before and after
+
+### Requirement: A condition whose last operation is a comparison branches on the condition codes
+In both compiler modes, when the last operation of the condition of `If` (block or one-line), `While` or `Until` is a comparison, the compiler SHALL branch on the condition codes the comparison leaves, with the inverse condition, instead of `Scc : ext.w : tst.w : beq.w`, for every operator and operand type, also in parentheses. The branches and values SHALL be those of the kept code.
+
+#### Scenario: Comparisons of every type and operator
+- **WHEN** a program tests `If a<b`, `If a<>b`, `If a>=b` and the other operators with Byte, Word, Long, Quick, a Long with a Quick (with and without a fraction), 48.16, Float and string operands, in parentheses and as a comparison of two comparisons, on the true and on the false side, with and without runtime error checking
+- **THEN** the condition's code ends with the inverse `Bcc.w` after the comparison, and the same branches are taken as with `Scc : ext.w : tst.w : beq.w`
+
+#### Scenario: Statements and blocks
+- **WHEN** such a comparison is the condition of a block `If` with `Else`, a one-line `If` with `Else`, `If a Then If b Then`, nested blocks, `While`/`Wend` and `Repeat`/`Until`
+- **THEN** the branches go to the same places as before (Else, EndIf, the line end, after Wend, back to Repeat)
+
+### Requirement: Other conditions keep their code
+A condition whose last operation is not a comparison (an `And`, `Or` or `Not`, a value, a comparison the compiler folds to a constant) SHALL keep its `Scc` and the test; a comparison used as a value SHALL keep its `Scc`.
+
+#### Scenario: Conditions that keep their code
+- **WHEN** the condition is `a<b AND c>1`, `a<b OR c>1`, `NOT a<b`, a value `If a`, or a folded constant comparison `If 1<2`, `If #k=1`, `If (1<2) AND a`; or a program assigns a comparison `c=a<b`
+- **THEN** the compiled code is the code without the branch on the condition codes (the `Scc` and the test), and the values are unchanged
