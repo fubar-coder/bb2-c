@@ -1145,6 +1145,122 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
     CHECK((int16_t)modpow2_run(7, 3, true, true, true) != exprarith_whole(ETO_MOD, ET_WORD, 7, -4, &f));
 }
 
+// perf-fastpaths task 2.4 (design decision 4): qqmult's product of two
+// Quicks with a fraction, bits 32..63 of the signed 64-bit product (the
+// floor of a * b / 2^32), without negating the factors: the unsigned half
+// products summed at their places, a negative factor corrected by
+// subtracting the other factor from bits 32..63.  Option 1 (G1 section 2)
+// with two scratch registers, option 3 qmx's core (d2.w bits 32..47, d4.w
+// bits 48..63, the carries by X) with a third exit; both step by step on
+// the registers as the 68000 runs them, against (a * b) >> 32.
+namespace {
+
+// option 1; plant: the carry of al*bh into bit 48 dropped
+int32_t qq_opt1(int32_t a, int32_t b, bool plant = false)
+{
+    uint32_t d0 = (uint32_t)a, d1 = (uint32_t)b, d2, d3;
+
+    d2 = qm_mulu(d1, d0);                       // move.l d0,d2 / mulu.w d1,d2: al*bl
+    d2 = qm_swap(d2 & 0xffff0000u);             // clr.w d2 / swap d2: hi(al*bl)
+    d3 = qm_mulu(d1, qm_swap(d0));              // move.l d0,d3 / swap d3 / mulu.w d1,d3: ah*bl
+    d2 += d3;                                   // add.l d3,d2: no carry
+    d1 = qm_swap(d1);                           // swap d1
+    d3 = qm_mulu(d1, qm_swap(d0));              // move.l d0,d3 / swap d3 / mulu.w d1,d3: ah*bh
+    if (d0 & 0x80000000u)                       // tst.l d0 / bpl.s
+        d3 -= qm_swap(d1);                      // swap d1 / sub.l d1,d3 / swap d1: - b
+    if (d1 & 0x8000)                            // tst.w d1 / bpl.s
+        d3 -= d0;                               // sub.l d0,d3: - a
+    d0 = qm_mulu(d1, d0);                       // mulu.w d1,d0: al*bh
+    {
+        uint64_t s = (uint64_t)d2 + d0;         // add.l d0,d2
+        d2 = (uint32_t)s;
+        if ((s >> 32) && !plant)                // bcc.s
+            d3 += 0x10000;                      // add.l #$10000,d3
+    }
+    d2 = qm_swap(d2 & 0xffff0000u);             // clr.w d2 / swap d2
+    d3 += d2;                                   // add.l d2,d3
+    return (int32_t)d3;                         // move.l d3,d0
+}
+
+// option 3: qmx's steps (qm_run's, to the corrections), then bits 32..63
+// = d4.w:d2.w (swap d4 / move.w d2,d4 / move.l d4,d0)
+int32_t qq_opt3(int32_t a, int32_t b)
+{
+    qm_state s = { (uint32_t)a, (uint32_t)b, 0, 0, 0, 0 };
+    uint64_t t;
+
+    s.d2 = qm_mulu(s.d1, s.d0);
+    s.d2 = qm_swap(s.d2 & 0xffff0000u);
+    s.d3 = qm_mulu(s.d1, qm_swap(s.d0));
+    s.d2 += s.d3;
+    s.d1 = qm_swap(s.d1);
+    s.d3 = (s.d3 & 0xffff0000u) | (s.d0 & 0xffff);
+    s.d3 = qm_mulu(s.d1, s.d3);
+    t = (uint64_t)s.d2 + s.d3;
+    s.d2 = (uint32_t)t;
+    s.x = (unsigned)(t >> 32);
+    s.d4 = qm_addw(s.d4, s.d4, s.x, true, false, &s.x);
+    s.d0 = qm_swap(s.d0);
+    s.d3 = (s.d3 & 0xffff0000u) | (s.d0 & 0xffff);
+    s.d3 = qm_mulu(s.d1, s.d3);
+    s.d2 = qm_swap(s.d2);
+    s.d2 = qm_addw(s.d2, s.d3, 0, false, false, &s.x);
+    s.d3 = qm_swap(s.d3);
+    s.d4 = qm_addw(s.d4, s.d3, s.x, true, false, &s.x);
+    if (s.d0 & 0x8000) {
+        s.d1 = qm_swap(s.d1);
+        s.d2 = qm_addw(s.d2, s.d1, 0, false, true, &s.x);
+        s.d1 = qm_swap(s.d1);
+        s.d4 = qm_addw(s.d4, s.d1, s.x, true, true, &s.x);
+    }
+    if (s.d1 & 0x8000) {
+        s.d0 = qm_swap(s.d0);
+        s.d2 = qm_addw(s.d2, s.d0, 0, false, true, &s.x);
+        s.d0 = qm_swap(s.d0);
+        s.d4 = qm_addw(s.d4, s.d0, s.x, true, true, &s.x);
+    }
+    s.d4 = qm_swap(s.d4);
+    s.d4 = (s.d4 & 0xffff0000u) | (s.d2 & 0xffff);
+    return (int32_t)s.d4;
+}
+
+} // namespace
+
+TEST_CASE("exprarith: qqmult's core without negating equals the product's bits 32..63 (perf-fastpaths 2.4)",
+          "[exprarith]")
+{
+    static const int32_t edge[] = { 1, -1, 0x8000, -0x8000, 0x7fff, 0xffff, 0x10001, -0x10001, 0x18000, -0x18000,
+                                    INT32_MAX, INT32_MIN, INT32_MIN + 1, 0x7fff0001, -0x7fff0001, 0x7fffffff - 0x8000,
+                                    (int32_t)0x8000ffffu, (int32_t)0xffff8001u, 0xb504f3, -0xb504f3, 0x12345678,
+                                    -0x12345678, 0x0001ffff, (int32_t)0xfffe0001u };
+    rng g;
+    int differ = 0;
+    long n = 0;
+
+    auto one = [&](int32_t a, int32_t b) {
+        int32_t want = (int32_t)(((int64_t)a * b) >> 32);   // the floor of a*b / 2^32
+        int32_t o1 = qq_opt1(a, b), o3 = qq_opt3(a, b);
+        unsigned f = 0;
+
+        n++;
+        if ((o1 != want || o3 != want || exprarith_mixed(ETO_MUL, a, 1, b, 1, &f) != want) && differ++ < 10)
+            FAIL_CHECK("qqmult " + hex(a) + " " + hex(b) + ": option 1 " + hex(o1) + ", option 3 " + hex(o3) +
+                       ", want " + hex(want));
+    };
+    for (int32_t a : edge)
+        for (int32_t b : edge)
+            one(a, b);
+    for (int i = 0; i < 1500000; i++)
+        one(g.quick(i) | 1, g.quick(i + 3) | 0x100);          // both with a fraction (the path of the core)
+    for (int i = 0; i < 500000; i++)
+        one((int32_t)g.next(), (int32_t)g.next());
+    CHECK(differ == 0);
+    CHECK(n > 2000000);
+    // a planted error is seen: the carry of al*bh dropped
+    CHECK(qq_opt1(-1, -1) == 0);
+    CHECK(qq_opt1(-1, -1, true) != 0);
+}
+
 // perf-fastpaths task 2.1 (compilerlib $D617-$D61A, design decision 1):
 // the entries without the register save run the bodies of qmx, qmw,
 // qqmult (its paths with a fraction: mixmult's .Lfrac and .Lqq64) and
@@ -1208,8 +1324,8 @@ TEST_CASE("exprarith: the no-save entries are the routines' bodies without the s
           CL_QMW_ENTRY("qmw", "", "", CL_EXIT_NS, "", CL_EXIT_NS) },
         { "qqmult .Lfrac", { "move.l  d2,-(sp)" }, { "move.l  (sp)+,d2" },
           CL_SAVE_D2 CL_FRAC_BODY(CL_EXIT_D2), CL_FRAC_BODY(CL_EXIT_NS) },
-        { "qqmult .Lqq64", { "movem.l d2-d5,-(sp)" }, { "movem.l (sp)+,d2-d5" },
-          "   movem.l d2-d5,-(sp)\n" CL_QQ64_BODY(CL_EXIT_D2D5), CL_QQ64_BODY(CL_EXIT_NS) },
+        { "qqmult .Lqq64", { "movem.l d2-d3,-(sp)" }, { "movem.l (sp)+,d2-d3" },
+          CL_SAVE_D2D3 CL_QQ64_BODY(CL_EXIT_D2D3), CL_QQ64_BODY(CL_EXIT_NS) },
         { "q16mod", { "movem.l d2-d5,-(sp)" }, { "movem.l (sp)+,d2-d5" },
           "   movem.l d2-d5,-(sp)\n" CL_Q16MOD_BODY("", CL_EXIT_D2D5), CL_Q16MOD_BODY("", CL_EXIT_NS) },
     };

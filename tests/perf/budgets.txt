@@ -599,6 +599,11 @@
 # an AND): from two runs of ctest --preset perf: bmath.qmod16 238.7 ->
 # 62.7 (245 -> 67), wmod16 252.7 -> 42.5 (261 -> 46), bmod16 262.1 -> 46.7
 # (267 -> 51), lmod16 528.1 -> 62.7 (537 -> 67).
+# Perf-fastpaths task 2.4 (2026-12-01, qqmult's core without negating the
+# factors, option 1; option 3, qmx's core, measured 402.5 on bmath.qqmul):
+# from two runs of ctest --preset perf: bmath.qqmul 419.2 -> 392.6 (427 ->
+# 400), bq48.qmulpaddl 437.1 -> 410.6 (447 -> 418); qqmulw and qqmulc
+# unchanged (244.7, 164.7).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -781,7 +786,7 @@ bmath.lqdivw                  501          -  c=a4/q7 (q7=3.0; a 48.16 division 
 bmath.mixmulw                 311          -  c=b4*q2 (b4=20: mixmult, a factor a signed word, two MULS)
 bmath.mixmulc                 196          -  c=q7*4 (q7=3.0: mixmult, a signed word times a whole Quick, one MULS)
 bmath.mixmulh                 305          -  c=a*q7 (a=123456, q7=3.0: mixmult, a whole Quick, two MULU)
-bmath.qqmul                   427          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
+bmath.qqmul                   400          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
 bmath.qqmulw                  251          -  c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)
 bmath.qqmulc                  170          -  c=q7*q7 (two whole Quicks; qqmult, one MULS)
 bmath.fpow                  14186    14018.2  f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base, #1189)
@@ -828,7 +833,7 @@ bq48.xlmulq                   404          -  x=l*q (under a Quick: the low 32 b
 bq48.xlxmulq                  566          -  x=lx*q (under a Quick, lx=100000)
 bq48.laddqp                   186          -  r=l+q+p (p=1.25: a chain of two 48.16 additions under a Long)
 bq48.xladdqp                   96          -  x=l+q+p (the same under a Quick)
-bq48.qmulpaddl                447          -  r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Longs)
+bq48.qmulpaddl                418          -  r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Longs)
 bq48.qmulwaddp                314          -  r=q*w+p (w=3, a Word: no Long, under a Long all 48.16; q*w inline)
 bq48.ifladdq                  222          -  If l+q>p Then c=1 (a 48.16 comparison)
 bq48.iflmulq                  472          -  If l*q>p Then c=1 (a 48.16 product compared: compilerlib q48mull, l not widened, two MULU)

@@ -56,41 +56,40 @@
         "   add.l   d2,d0\n" \
         EXIT
 
-/* qqmult's .Lqq64: d0 = bits 32..63 of a * b (signed 64 bits), d2-d5
-   used */
+/* qqmult's .Lqq64: d0 = bits 32..63 of the signed 64-bit product a * b
+   (its floor / 2^32; perf-fastpaths design decision 4, G1 section 2
+   option 1): the unsigned half products at their places, no factor
+   negated; a negative factor corrected by subtracting the other factor
+   from bits 32..63 (two's complement); d2, d3 used */
 #define CL_QQ64_BODY(EXIT) \
-        "   move.l  d0,d5\n" \
-        "   eor.l   d1,d5\n"                /* bit 31: the sign of the product */ \
+        "   move.l  d0,d2\n" \
+        "   mulu.w  d1,d2\n"                /* al*bl */ \
+        "   clr.w   d2\n" \
+        "   swap    d2\n"                   /* its bits 16..31 */ \
+        "   move.l  d0,d3\n" \
+        "   swap    d3\n" \
+        "   mulu.w  d1,d3\n"                /* ah*bl */ \
+        "   add.l   d3,d2\n"                /* no carry */ \
+        "   swap    d1\n" \
+        "   move.l  d0,d3\n" \
+        "   swap    d3\n" \
+        "   mulu.w  d1,d3\n"                /* ah*bh: bits 32..63 */ \
         "   tst.l   d0\n" \
         "   bpl.s   1f\n" \
-        "   neg.l   d0\n" \
-        "1: tst.l   d1\n" \
-        "   bpl.s   2f\n" \
-        "   neg.l   d1\n" \
-        "2: move.l  d0,d2\n" \
-        "   move.l  d0,d3\n" \
-        "   swap    d3\n"                   /* d3.w = hi(a) */ \
-        "   move.w  d3,d4\n" \
-        "   mulu.w  d1,d4\n"                /* hi(a) * lo(b) */ \
-        "   mulu.w  d1,d2\n"                /* lo(a) * lo(b) */ \
         "   swap    d1\n" \
-        "   mulu.w  d1,d0\n"                /* lo(a) * hi(b) */ \
-        "   mulu.w  d1,d3\n"                /* hi(a) * hi(b) */ \
-        "   add.l   d4,d0\n"                /* the cross products, carry */ \
-        "   bcc.s   3f\n" \
-        "   add.l   #0x10000,d3\n"          /* the carry is bit 48 */ \
-        "3: move.l  d0,d4\n" \
-        "   clr.w   d4\n" \
-        "   swap    d4\n"                   /* d4 = cross >> 16 */ \
-        "   swap    d0\n" \
-        "   clr.w   d0\n"                   /* d0 = cross << 16 */ \
+        "   sub.l   d1,d3\n"                /* a < 0: minus b */ \
+        "   swap    d1\n" \
+        "1: tst.w   d1\n" \
+        "   bpl.s   2f\n" \
+        "   sub.l   d0,d3\n"                /* b < 0: minus a */ \
+        "2: mulu.w  d1,d0\n"                /* al*bh */ \
         "   add.l   d0,d2\n" \
-        "   addx.l  d4,d3\n" \
-        "   tst.l   d5\n" \
-        "   bpl.s   4f\n" \
-        "   neg.l   d2\n" \
-        "   negx.l  d3\n" \
-        "4: move.l  d3,d0\n"                /* bits 32..63 */ \
+        "   bcc.s   3f\n" \
+        "   add.l   #0x10000,d3\n"          /* its carry: bit 48 */ \
+        "3: clr.w   d2\n" \
+        "   swap    d2\n" \
+        "   add.l   d2,d3\n" \
+        "   move.l  d3,d0\n"                /* bits 32..63 */ \
         EXIT
 
 /* q16mod: d0 = d0 Mod d1 (16.16, b not 0), d2-d5 used */
