@@ -640,6 +640,12 @@
 # divisor with a fraction lose the dead 0 test: bmath.qmod 582.6 -> 568.8
 # (593 -> 578), bq48.xqmodh 540.5 -> 525.2 (548 -> 534), xqmodwrap 629.0
 # -> 612.8 (639 -> 622).
+# Perf-fastpaths task 5.2, bcmp.until: one pass of its Repeat per
+# iteration of a For loop (the empty loop's cost subtracted left the loop
+# alone at -7.5); two runs of ctest -R perf_bcmp: 120.7, 120.7 (budget 0 ->
+# 125); before 132.7 (the prev build of a1f97aae8, the code of main
+# cc2ed4d94, two runs); TARGET 132.5 from a pass of the CD's blitz2 2.10
+# with the CD's libraries (one run).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -701,7 +707,7 @@ bcmp.ifwlt                    75       84.6  If w1<w2 Then c=1 (two Words)
 bcmp.ifwge                    42       52.6  If w1>=w2 Then c=1 (two Words, false)
 bcmp.iffl                    337      343.1  If f1<f2 Then c=1 (two Floats)
 bcmp.ifstr                  1092     1118.6  If a$=b$ Then c=1 ("abc" and "abd", false)
-bcmp.until                     0        2.6  Repeat : cnt+1 : Until cnt>=w (Long >= Quick, per pass)
+bcmp.until                   125      132.5  For : Repeat : cnt+1 : Until cnt>=w : Next (Long >= Quick, true at the first test: one pass per iteration)
 bcmp.ifand                   140      133.1  If w1<w2 AND l>1 Then c=1 (an And of two comparisons)
 bdisp.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0

@@ -1,0 +1,6 @@
+# perf-fastpaths task 5.2, bcmp.until reshaped (tests/perf/bench/bcmp.bas):
+# no entry. The bench executables are not part of any prev comparison.
+# Prev build -DBLITZ2_PREV=9911ed686 (main before task 5.1, so the comment
+# changes of 5.1 in compilerlib.c are checked too), PREV_INTENDED off:
+# ctest --preset all -R 'prev|^corpus|^site_examples_|^ted_ab$', 829 tests,
+# all passed (prev_results included: no library file differs).
