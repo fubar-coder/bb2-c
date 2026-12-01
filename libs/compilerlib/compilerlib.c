@@ -113,7 +113,7 @@
  *   $D617 qmxns     qmx without the save of d2-d4
  *   $D618 qmwns     qmw without the save of d2-d3
  *   $D619 qqmultns  qqmult without the save of d2 (a factor whole) and of
- *                   d2-d5 (both with a fraction)
+ *                   d2-d3 (both with a fraction)
  *   $D61A q16modns  q16mod without the save of d2-d5
  */
 #include "blitzlib.h"
@@ -181,10 +181,10 @@ BLITZ_LIBFIN();
  *   l(b) or l(a) from the high word of the sum.
  * qqmult: a factor with l = 0, p = h * 65536, makes floor(q * p / 2^32)
  * floor(q * h / 65536), mixmult's signed-word path (both whole: one
- * MULS); else the 64 bit product of the magnitudes from four MULU (lo*lo,
- * the two cross products added as 33 bits, hi*hi), negated in 64 bits
- * when the signs differ, so that the bits taken are those of the floor;
- * $80000000 counts as the magnitude 2^31.
+ * MULS); else bits 32..63 of the signed 64-bit product, which are its
+ * floor, from four MULU of the unsigned halves without negating a factor:
+ * a negative factor is corrected by subtracting the other one from bits
+ * 32..63 (perf-fastpaths design decision 4; CL_QQ64_BODY).
  *
  * @arg d0 a, the first factor
  * @arg d1 b, the second factor
@@ -280,10 +280,10 @@ BLITZ_ASM_BLOCK(mixmult,
         "   rts\n"
         "2: move.l  d2,-(sp)\n"
         "   bra.w   .Lfrac\n"
-        /* d3:d2 = a * b (signed 64 bits), d4/d5 used */
+        /* bits 32..63 of a * b, d2/d3 used */
         ".Lqq64:\n"
-        "   movem.l d2-d5,-(sp)\n"
-        CL_QQ64_BODY(CL_EXIT_D2D5));
+        "   movem.l d2-d3,-(sp)\n"
+        CL_QQ64_BODY(CL_EXIT_D2D3));
 
 /**
  * @brief lqdiv ($D602): d0.l = trunc(d0.l / d1.q), a Long divided by a
