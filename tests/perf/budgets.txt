@@ -646,6 +646,14 @@
 # 125); before 132.7 (the prev build of a1f97aae8, the code of main
 # cc2ed4d94, two runs); TARGET 132.5 from a pass of the CD's blitz2 2.10
 # with the CD's libraries (one run).
+# Perf-fastpaths task 5.2, the cost table (openspec/changes/perf-fastpaths/
+# design.md, "Cost"): bcmp.inteq's TARGET 1150.0 -> 7574.0 (the pass of the
+# CD's blitz2 2.10 with the CD's libraries, one run; 1150.0 was the port's
+# compiler of 0be9df8a9 with the port's libraries). Tightened, from two runs
+# of ctest --preset perf: the conditions task 4.5 made faster, bq48.ifladdq
+# 222 -> 210 (204.1), iflmulq 472 -> 459 (450.6), iflxmulq 602 -> 586
+# (576.6), ifqltl 108 -> 93 (88.6), bstr.strcmp 2184 -> 2175 (2149.6), and
+# bcmp.ifstr 1092 -> 1010 (996.1: 4.5 and copstring's short path of 3.2).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -699,16 +707,16 @@ bcmp.emptylong                  3          -  the empty loop again, 150000 itera
 bcmp.ltq                       99      107.0  If cnt<x Then c=1 (Long < Quick)
 bcmp.qgtl                      99      105.0  If x>cnt Then c=1 (Quick > Long)
 bcmp.leqq                     107      107.0  If cq=y Then c=1 (Long = Quick, no fraction)
-bcmp.inteq                    235     1150.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
+bcmp.inteq                    235     7574.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
 bcmp.qgtconst                  81       90.5  If x>1 Then c=1
 bcmp.lgtconst                  81       91.0  If l>1 Then c=1 (Long > constant)
 bcmp.whilelq                    8       16.5  While cnt<w : cnt+1 : Wend (per pass)
-bcmp.ifwlt                    75       84.6  If w1<w2 Then c=1 (two Words)
-bcmp.ifwge                    42       52.6  If w1>=w2 Then c=1 (two Words, false)
-bcmp.iffl                    337      343.1  If f1<f2 Then c=1 (two Floats)
-bcmp.ifstr                  1092     1118.6  If a$=b$ Then c=1 ("abc" and "abd", false)
-bcmp.until                   125      132.5  For : Repeat : cnt+1 : Until cnt>=w : Next (Long >= Quick, true at the first test: one pass per iteration)
-bcmp.ifand                   140      133.1  If w1<w2 AND l>1 Then c=1 (an And of two comparisons)
+bcmp.ifwlt                     75       84.6  If w1<w2 Then c=1 (two Words)
+bcmp.ifwge                     42       52.6  If w1>=w2 Then c=1 (two Words, false)
+bcmp.iffl                     337      343.1  If f1<f2 Then c=1 (two Floats)
+bcmp.ifstr                   1010     1118.6  If a$=b$ Then c=1 ("abc" and "abd", false)
+bcmp.until                    125      132.5  For : Repeat : cnt+1 : Until cnt>=w : Next (Long >= Quick, true at the first test: one pass per iteration)
+bcmp.ifand                    140      133.1  If w1<w2 AND l>1 Then c=1 (an And of two comparisons)
 bdisp.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
 bdisp.dispbitmapxy            718      710.0  DisplayBitMap 0,0,8,8
@@ -877,9 +885,9 @@ bq48.laddqp                   186          -  r=l+q+p (p=1.25: a chain of two 48
 bq48.xladdqp                   96          -  x=l+q+p (the same under a Quick)
 bq48.qmulpaddl                418          -  r=q*p+l (a product of two Quicks, then a Long added: qqmult + l as Longs)
 bq48.qmulwaddp                314          -  r=q*w+p (w=3, a Word: no Long, under a Long all 48.16; q*w inline)
-bq48.ifladdq                  222          -  If l+q>p Then c=1 (a 48.16 comparison)
-bq48.iflmulq                  472          -  If l*q>p Then c=1 (a 48.16 product compared: compilerlib q48mull, l not widened, two MULU)
-bq48.ifqltl                   108          -  If q<l Then c=1 (a Quick with a Long: the exact comparison of #1177, no 48.16)
+bq48.ifladdq                  210          -  If l+q>p Then c=1 (a 48.16 comparison)
+bq48.iflmulq                  459          -  If l*q>p Then c=1 (a 48.16 product compared: compilerlib q48mull, l not widened, two MULU)
+bq48.ifqltl                    93          -  If q<l Then c=1 (a Quick with a Long: the exact comparison of #1177, no 48.16)
 bq48.selladdq                 287          -  Select l+q : Case 1 : Case 2 : Case 3 : Default (a 48.16 Select, no Case matches)
 bq48.xqmodc                   516          -  x=q Mod 1.5 (an exact Mod with a fraction: compilerlib q16mod)
 bq48.xlmodq                  1573          -  x=l Mod q (a Long Mod a Quick, exact)
@@ -895,7 +903,7 @@ bq48.xlqdivqw                 626          -  x=(l+q)/qw (a 48.16 dividend by a 
 bq48.xlxmodqw                 496          -  x=lx Mod qw (lx=100000: two DIVU of the Long)
 bq48.xqmodh                   534          -  x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
 bq48.xqmodch                  515          -  x=q Mod 0.75 (a constant below 1: compilerlib q16mod)
-bq48.iflxmulq                 602          -  If lx*q>p Then c=1 (lx=100000: q48mull, four MULU)
+bq48.iflxmulq                 586          -  If lx*q>p Then c=1 (lx=100000: q48mull, four MULU)
 bq48.lmulqaddp                434          -  r=l*q+p (an exact Long x Quick product by q48mull, then a 48.16 sum under a Long)
 bq48.wndivq                  1972          -  rw=n/q (n=-10, q=2.5: a 16.16 / at the top under a Word towards zero, #1222: longdiv on the 16.16 bits)
 bq48.wldivq                  1913          -  rw=l/q (a 48.16 / at the top under a Word: q48div, then towards zero)
@@ -927,7 +935,7 @@ bstr.instr                   2269     3513.0  c=Instr(a$,"Blitz")
 bstr.ucase                   2769     3124.0  r$=UCase$(a$)
 bstr.hex                     1074     1570.0  r$=Hex$(a)
 bstr.concat                  2173     2318.5  r$=a$+b$
-bstr.strcmp                  2184     2943.5  If a$=b$ Then c=1
+bstr.strcmp                  2175     2943.5  If a$=b$ Then c=1
 bstr.string                  3387     4376.0  r$=String$("a",20)
 bstr.read4                    261      254.0  Restore dd : Read c,c,c,c
 bstr.nextitem51               220      217.8  ResetList ll() : While NextItem(ll()) : Wend

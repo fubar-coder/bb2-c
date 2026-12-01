@@ -113,6 +113,89 @@ Further rules applied as prescribed (step 1 of D-011):
 
 - **2.6 (q16mod, measured and not kept).** Both steps were measured on top of 2.5 (libtest compilerlib: 0 differences for both); neither passes planning choice 3, and the user chose to keep neither (2026-12-01). The q16mod loops after 2.5: bmath.qmod 568.8, bq48.xqmodc 506.8, xqmodh 525.2, xqmodch 506.8, xqmodwrap 612.8. The early out (|a| < |b|): 586.5 (+18), 526.5 (+20), 542.5 (+17), 526.0 (+19), 200.5 (-412): the wrap-around case gains, every other q16mod call pays the test. The counted-loop normalisation: 571.0 (+2), 529.0 (+22), 525.0, 506.5, 596.5 (-16): with no register free, |b| is restored from d1, which takes most of the estimated gain.
 
+## Cost
+
+68000 cycles per call on the A500 (`tests/perf`), every loop this change touched or added. Before: main cc2ed4d94, the values the step commits and the budget header recorded, the source in brackets:
+
+- (a) task 2.1's commit (two runs of the step before, on its base 904eea788, whose code of these loops is main cc2ed4d94's)
+- (b) task 1.2's commit and the budget header (two runs on main 9b6516466, the code of cc2ed4d94; the larger value)
+- (c) task 3.1's commit (one run on b3575363f, the code of cc2ed4d94)
+- (d) task 3.2's commit (one run on 3.1's build; 3.1 does not touch the string libraries)
+- (e) task 3.4's commit (one run on 3.3's build; 3.2 and 3.3 did not move these loops: the pass (m) gives 654.6 and 394.6)
+- (f) task 4.5's commit (two runs on 8b12fb4cc, the code of cc2ed4d94 for these loops)
+- (m) measured for this table where no value was recorded: the prev build of a1f97aae8 (the code of cc2ed4d94: no code change between them) with its libraries, the bench sources of now, a pass of its own (a configuration `before`), two runs, the larger value. It confirms the recorded values within 2.5 cycles (bmath.qmul 464.7, qmod 668.7, wmod 260.7, bstr.cvi 535.6, binput.inkey 654.6, bq48.xqmodc 593.0, bcmp.ltq 109.2, ifstr 1091.7)
+
+After: 8c19046ae (main 9911ed686 with the docs of task 5.1 and the reshaped `bcmp.until`), the larger value of two runs of `ctest --preset perf`. Original: the TARGET column of `tests/perf/budgets.txt`, the CD's blitz2 2.10 with the CD's libraries (bq48 has none: its loops are other operations in the original, and the CD's compiler's program stops in a Software error).
+
+| Path | Loop | Before | After | Original | Note |
+|---|---|---|---|---|---|
+| `q3=q1*q2` | bmath.qmul | 466.1 (a) | 420.2 | 434.0 | no-save entry (2.1, -70); the two tests of a whole factor in front of the four MULU (2.2, +22, rule B) |
+| `q3=q1*q7`, q7=3 | bmath.qmulw | 462.6 (b) | 294.6 | 430.8 | no-save entry, one whole factor (2.1, 2.2) |
+| `q3=q7*q7` | bmath.qmulc | 460.6 (b) | 196.7 | 428.8 | no-save entry, both whole (2.1, 2.2) |
+| `c=q1*q2` under a Long | bmath.qqmul | 504.1 (a) | 390.7 | - | no-save entry, qqmult's core without negating (2.1, 2.4) |
+| `c=q1*q7` under a Long | bmath.qqmulw | 280.6 (a) | 246.7 | - | no-save entry (2.1) |
+| `c=q7*q7` under a Long | bmath.qqmulc | 164.6 (a) | 166.7 | - | unchanged: two whole factors need no save |
+| `q3=q1 MOD q2` | bmath.qmod | 670.1 (a) | 566.7 | 276.5 | no-save q16mod (2.1), the dead 0 test gone (2.5); **above**: q16mod's exact floor Mod with the fractions (the original's Quick Mod gives another value) |
+| `q3=q1 MOD 16` | bmath.qmod16 | 238.7 (b) | 61.2 | 276.8 | `andi.l` (2.3) |
+| `w3=w1 MOD 16` | bmath.wmod16 | 254.7 (b) | 42.7 | 240.8 | `andi.w` (2.3; 3.1 before it) |
+| `by3=by1 MOD 16` | bmath.bmod16 | 260.6 (b) | 44.7 | 248.2 | `andi.w` (2.3; 3.1 before it) |
+| `c=a MOD 16` | bmath.lmod16 | 528.1 (b) | 62.7 | 3256.8 | `andi.l` (2.3) |
+| `w3=w1 MOD w2` | bmath.wmod | 260.1 (c) | 248.7 | 248.5 | domodword's sign pair first (3.1); **0.2 above**: within the 2 to 4 cycles of layout noise (3.1 measured 247.1) |
+| `r=q*p+l` | bq48.qmulpaddl | 524.5 (a) | 410.6 | - | no-save qqmult, its core (2.1, 2.4) |
+| `x=q Mod 1.5` | bq48.xqmodc | 593.0 (a) | 507.1 | - | no-save q16mod (2.1) |
+| `x=q Mod 0.75` | bq48.xqmodch | 592.0 (a) | 506.6 | - | no-save q16mod (2.1) |
+| `x=q Mod h`, h=0.75 | bq48.xqmodh | 626.5 (a) | 525.1 | - | no-save q16mod (2.1), the dead 0 test (2.5) |
+| `x=qs Mod hb`, 1.25 Mod 4.5 | bq48.xqmodwrap | 714.0 (a) | 613.1 | - | no-save q16mod (2.1), the dead 0 test (2.5) |
+| `x=q Mod qw`, qw=4 | bq48.xqmodqw | 312.6 (m) | 268.1 | - | p5qmod's lane without signs (2.5) |
+| `If l+q>p` | bq48.ifladdq | 218.7 (m) | 204.1 | - | the branch on the comparison (4.5) |
+| `If l*q>p` | bq48.iflmulq | 464.6 (m) | 450.6 | - | the branch on the comparison (4.5) |
+| `If lx*q>p` | bq48.iflxmulq | 590.6 (m) | 576.6 | - | the branch on the comparison (4.5) |
+| `If q<l` | bq48.ifqltl | 103.2 (m) | 88.6 | - | the branch on the comparison (4.5) |
+| `c=Cvi(m$)` | bstr.cvi | 537.5 (d) | 486.6 | 469.1 | copstring's short path (3.2), Cvi in assembler (3.3); **above**: the length test of fix A (a string of 0 or 1 character, #288), fix B not taken (the user's answer Q1 of 2026-12-01 on task 3.5) |
+| `c=Val(n$)` | bstr.val | 1655.5 (d) | 1615.1 | 1927.0 | copstring (3.2) |
+| `r$=String$("a",20)` | bstr.string | 3388.5 (d) | 3357.1 | 4376.0 | copstring (3.2); +8 of 3.4 |
+| `c=Instr(a$,"Blitz")` | bstr.instr | 2281.0 (d) | 2241.6 | 3513.0 | copstring (3.2) |
+| `c=Instr(a$,f$)` | bstr.instrv | 2337.5 (d) | 2299.1 | 3571.1 | copstring (3.2) |
+| `pgrow{a$}` | bproc.pgrow | 11087.5 (d) | 11055.5 | 13322.6 | copstring (3.2) |
+| `Locate 0,0 : Print "SCORE"` | bgfx.print5 | 11717.9 (d) | 11685.9 | 13097.9 | copstring (3.2); a B~T line (11686~17) |
+| `r$=Inkey$` | binput.inkey | 655.1 (e) | 596.6 | 601.7 | the empty assignment not copied (3.4) |
+| `r$=a$` | bstr.asg_s | 1213.5 (d) | 1223.6 | 1367.5 | +2 of 3.2 (a string of 8 characters or more), +8 of 3.4 (a non-empty assignment) |
+| `r$=Chr$(65)` | bstr.chr | 393.2 (e) | 401.6 | 411.0 | +8 of 3.4; its budget raised to the original's 411 there |
+| `r$=Left$(a$,5)` | bstr.left | 1238.2 (m) | 1250.1 | 1299.0 | +8 of 3.4 |
+| `r$=Right$(a$,5)` | bstr.right | 1407.7 (m) | 1415.6 | 1495.5 | +8 of 3.4 |
+| `r$=Mid$(a$,3,5)` | bstr.mid | 1445.7 (m) | 1456.1 | 1553.5 | +8 of 3.4 |
+| `r$=Hex$(a)` | bstr.hex | 1060.2 (m) | 1068.1 | 1570.0 | +8 of 3.4 |
+| `r$=Bin$(a)` | bstr.bin | 1689.2 (m) | 1698.6 | 2119.0 | +8 of 3.4 |
+| `r$=Str$(a)` | bstr.str | 4130.1 (m) | 4139.6 | 4131.5 | **8.1 above** (before: 1.4 below): the +8 of 3.4 on a non-empty assignment into existing memory (accepted with rule E) |
+| `r$=UCase$(a$)` | bstr.ucase | 2737.7 (m) | 2750.1 | 3124.0 | +8 of 3.4 |
+| `r$=a$+b$` | bstr.concat | 2147.7 (m) | 2161.1 | 2318.5 | +2 per long string of 3.2, +8 of 3.4 |
+| `If a$=b$` (bstr) | bstr.strcmp | 2158.7 (m) | 2149.6 | 2943.5 | the branch on the comparison (4.5, -12), +2 per long string of 3.2 |
+| `pstr{a$}` | bproc.pstr | 8037.2 (m) | 8041.6 | 10038.3 | +2 per long string of 3.2 |
+| `c=fstr{a$}` | bproc.fstr | 8111.6 (m) | 8116.1 | 10783.6 | +2 per long string of 3.2 |
+| `If cnt<x` (Long < Quick) | bcmp.ltq | 109.2 (f) | 95.2 | 107.0 | the branch on the comparison (4.5) |
+| `If x>cnt` | bcmp.qgtl | 111.2 (f) | 95.7 | 105.0 | the same |
+| `If cq=y` | bcmp.leqq | 115.0 (f) | 101.2 | 107.0 | the same |
+| `If n/2=Int(n/2)` | bcmp.inteq | 243.2 (f) | 229.0 | 7574.0 | the same; the TARGET corrected (below) |
+| `If x>1` | bcmp.qgtconst | 91.2 (f) | 76.7 | 90.5 | the same |
+| `If l>1` | bcmp.lgtconst | 93.2 (f) | 76.7 | 91.0 | the same |
+| `While cnt<w`, per pass | bcmp.whilelq | 18.7 (f) | 4.7 | 16.5 | the same |
+| `If w1<w2` (Words) | bcmp.ifwlt | 84.5 (f) | 71.2 | 84.6 | the same |
+| `If w1>=w2` (false) | bcmp.ifwge | 52.5 (f) | 38.7 | 52.6 | the same |
+| `If f1<f2` (Floats) | bcmp.iffl | 345.1 (f) | 329.5 | 343.1 | the same |
+| `If a$=b$` (bcmp, false) | bcmp.ifstr | 1090.0 (f) | 996.1 | 1118.6 | the same (-12) and copstring's short path for its two 3-character strings (3.2, -83) |
+| `Repeat : cnt+1 : Until cnt>=w`, one pass per iteration | bcmp.until | 132.7 (m) | 121.2 | 132.5 | the same; the loop reshaped (below) |
+| `If w1<w2 AND l>1` | bcmp.ifand | 134.9 (f) | 133.0 | 133.1 | the kept code (an And) |
+
+`bfns.fnslength` and `fnsprint` (an RWE userlib, no pass of the prev build) pay the +2 per long string of 3.2 as well (+6.2 and +5.1 in its commit; after 3471.2 and 6461.1, originals 3686.2 and 60445.2).
+
+Still above the original: `bmath.qmod` (+290: q16mod's exact floor Mod, the original's value is another one), `bstr.cvi` (+17.5: the length test of fix A, fix B not taken), `bstr.str` (+8.1: the +8 of 3.4's early exit on a non-empty assignment, which the user accepted with rule E) and `bmath.wmod` (+0.2: layout noise). Every other loop with a TARGET is at or below the original: `bmath.qmul` (420.2 against 434.0) and `bstr.chr` (401.6 against 411.0) although the whole-factor tests (2.2) and the early exit (3.4) cost them 22 and 8 cycles.
+
+**bcmp.inteq's TARGET.** The committed 1150.0 (bfdae42b7) was measured with the prev build of main 0be9df8a9: the port's compiler of then, whose code for the comparison was the original's, with the port's libraries, so `Int` and the Quick division ran in the port's libraries. A pass of the CD's blitz2 2.10 with the CD's libraries gives 7574.0 (task 5.2, one run; the same in task 4.4's pass, and 7574.1 in type-system-rework's review 2, `cd210` in its `reports/review2/data/cycles.tsv`): the TARGET is 7574.0, by the header's rule. The other bcmp TARGETs agree with that pass within 1.5 cycles (ltq 107.0, qgtl 105.0, leqq 107.0, qgtconst 91.0, lgtconst 90.5, whilelq 16.5, ifwlt 84.5, ifwge 52.5, iffl 344.5, ifstr 1117.0, ifand 133.0).
+
+**bcmp.until reshaped.** `Repeat : cnt+1 : Until cnt>=w` with 2000 passes ran without a For loop, so the empty loop's 126 cycles per iteration subtracted from it left -7.5 after task 4.5 (budget 0). It now runs one pass of the `Repeat` per iteration of a `For` loop of 2000 (`cnt=w` before it, the condition true at its first test): still an `Until` whose condition ends in a comparison (Long >= Quick), measured with `cnt+1`. Before 132.7 (pass (m)), after 120.7 in two runs of the bcmp pass and 121.2, 121.0 in the two runs of the table, the original 132.5 (the CD's blitz2 2.10 with the CD's libraries, one run): budget 125 (121.2 + 1 %, rounded up, + 3), TARGET 132.5; 12 cycles saved by 4.5, as for the other conditions.
+
+**Budgets tightened by task 5.2.** Task 4.5 made the conditions of bq48 and `bstr.strcmp` faster without tightening them, and 3.2 made `bcmp.ifstr` faster (a loop added after 3.2's base): bq48.ifladdq 222 -> 210, iflmulq 472 -> 459, iflxmulq 602 -> 586, ifqltl 108 -> 93, bstr.strcmp 2184 -> 2175, bcmp.ifstr 1092 -> 1010 (by the header's rule, from the larger of the two runs of the table).
+
 ## Migration Plan
 
 Each step is one commit and can be reverted alone; the no-save entries stay in compilerlib even if a later step is reverted (their tokens are fixed once used). Groups 2 and 3 do not depend on group 1.

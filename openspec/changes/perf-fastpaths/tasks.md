@@ -36,7 +36,7 @@ Speed only, every value unchanged: not an original bug, no issue, no bug-orig te
 ## 5. Documents and acceptance
 
 - [x] 5.1 Docs: compilerlib's head table (the new tokens and their contract), `docs/libs/bb2-readme.md` (compilerlib section), `docs/blitz2/expression-types.md` (the fast paths), the function rows of `docs/blitz2/deviations.md` that list the changed functions, the header of `tests/perf/budgets.txt` (which lines were measured by which step and commit). Verify: coordinator's review; the build's doc checks pass.
-- [ ] 5.2 Final table: every loop of this change before (main cc2ed4d94), after and original, in design.md under "Cost" (the form of type-system-rework's "Cost" section). Verify: two `ctest --preset perf` runs; the table names each loop still above the original with its cause.
+- [x] 5.2 Final table: every loop of this change before (main cc2ed4d94), after and original, in design.md under "Cost" (the form of type-system-rework's "Cost" section). Verify: two `ctest --preset perf` runs; the table names each loop still above the original with its cause.
 - [ ] 5.3 Hand-off for the coordinator's acceptance: the list of commits with their PREV_INTENDED files, and the targeted checks each needs (D-010, D-026). Verify: the report.
 
 ## Workflow follow-up
