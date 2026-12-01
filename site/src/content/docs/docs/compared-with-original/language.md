@@ -301,6 +301,48 @@ A Statement closes with `End Statement` and is left with
 `End Statement` and are refused for this reason.
 
 Issue: [End Statement could close a Function, and the other way round (#940)](https://github.com/fubar-coder/bb2-c/issues/940).
+
+### A string `Function` that ends without `Function Return` {#function-without-return}
+
+A string Function hands its result back with `Function Return`. When the
+program reaches `End Function` instead, for example because an `If` skipped
+the `Function Return`, the Function has no result to give, and the result
+is the empty string.
+
+**What happened**
+
+```
+Function$ fc{c}
+  If c Then Function Return "a"
+End Function
+
+q$="abc"+fc{0}+"d"
+NPrint q$
+```
+
+The result of `fc{0}` should be empty, so the program should print `abcd`.
+The original returned an empty string that was not properly closed. Its
+caller stepped one byte too far back, and the last character before the
+call, here the `c`, was overwritten. The program printed `abd` followed by a
+byte with the value 0. Where the call was the first string of a statement,
+the original wrote that byte in front of the area that holds the program's
+strings, and a program could fail at its end. A `Cvi` of the result read
+whatever the area held before.
+
+**With the port**
+
+The Function returns the empty string, exactly as `Function Return ""`
+does, and the example prints `abcd`. Nothing is written outside the
+string. AB3 mode behaves alike.
+
+**What to change**
+
+Nothing, unless a program worked around the broken result. Every string
+Function is 6 bytes longer than with the original compiler, so the
+executables of programs that contain one differ.
+
+Issue: [A string Function left through End Function returns a stale string (#1240)](https://github.com/fubar-coder/bb2-c/issues/1240).
+
 ## Include files and paths
 
 ### Text after `IncDir "…"` {#text-after-path}

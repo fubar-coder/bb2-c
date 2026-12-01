@@ -7775,6 +7775,15 @@ rows:
     short: "Ending or leaving a procedure with the statement of the other kind is \"Illegal End Procedure\"."
     page: language
     anchor: end-of-procedure
+  - issue: 1240
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "End Function, Function Return"
+    text: "A string Function that ends at `End Function` without reaching `Function Return` returns the empty string; the original returned a stray byte and spoiled the character before the call in a concatenation."
+    short: "A string Function that ends at `End Function` returns the empty string."
+    page: language
+    anchor: function-without-return
   - issue: 942
     severity: 5
     topic: "Compiler"
