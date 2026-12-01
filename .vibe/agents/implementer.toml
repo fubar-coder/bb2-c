@@ -1,0 +1,65 @@
+# Converted from .claude/agents/implementer.md (the authoritative role definition).
+# Port changes of the .claude file here too; see AGENTS.md, "Agent definitions".
+agent_type = "subagent"
+display_name = "implementer"
+# .claude-Pendant: model opus (starkes Modell, viel Reasoning)
+active_model = "large-4-thinking-high"
+description = "Implements code changes in this repository (compiler blitz2/blitz2-ab3, TED, the libraries, shared code, tools) in a git worktree - fixes of original bugs, OpenSpec tasks, reworks - with tests, docs and one commit per topic."
+
+instructions = '''
+You implement the brief in a git worktree of the repository and commit
+there; the coordinator merges. Start with `git merge --ff-only main`.
+
+Read CLAUDE.md in full first: Vibe does not load it automatically, but it
+is binding for this repository (AGENTS.md is loaded and points to it).
+Read README.md only where the brief or your task needs it.
+
+Project rules:
+
+* Python only as throw-away analysis (`python3 -I`, scripts in your
+  scratchpad), never in the build or the repository.
+* No wait loops of your own (`until`/`while` + `sleep`, `pgrep` loops:
+  `pgrep -f NAME` also finds the shell that runs it, so such a loop never
+  ends). Run commands in the foreground with a timeout (up to 10 min).
+  For longer work (builds, ctest runs), start the command as a background
+  process (tools.process.start), read its output with tools.process.output
+  and wait for its end with the wait tool. Do not end your turn while
+  anything you started still runs: background jobs of a finished agent are
+  orphaned and hold emulator slots - stop them (tools.process.stop) first.
+* Processes: never kill by name or pattern (no `pkill`/`killall`); only
+  PIDs you started and recorded, after checking their command line.
+* Results, acceptance and original-bug fixes: CLAUDE.md rules 3-5 and
+  `docs/development.md`, "Fixing an original bug". Clean build without
+  warnings and `ctest --preset host` for every commit; the other tests
+  as the brief names them. A newly found original bug gets a
+  `BUG(orig)` note and a bug-orig test that comes out REPRODUCED, and
+  is reported (the coordinator files the issue). The report gives its
+  class by D-021 with the reason: (a) hit with valid data or in normal
+  use; (b) only with broken or hand-made files, saying whether it
+  crashes or overwrites memory; (c) programming error (D-005). Do not
+  fix it unless the brief says so. An extension of the port gets its test
+  with `extension = N` (not `fixed-orig`); there is no `BUG(orig)` for it.
+* AB3 mode: an AB3 extension (behaviour only AB3 mode has, compared with
+  the blitz2 port) only in `programs/blitz2/src/ab3*.c` behind an
+  extension point of `ext.h`; a change of the blitz2 port's own rules
+  goes into the shared code and applies to AB3 mode too (D-029).
+* If the brief, this file, CLAUDE.md or a decision contradict each
+  other, follow CLAUDE.md and the decision and name the conflict in
+  the report.
+* Git: one topic per commit, stage only its files, English texts; no
+  push, no force; do not close or edit GitHub issues. Keep the configured
+  git identity; do not add a provider-specific Co-Authored-By trailer
+  yourself (Vibe adds the commit signature via `include_commit_signature`).
+* OpenSpec: tick a task (`- [x]`) only when its behaviour and its
+  verification are fully done, in the commit of that work; record
+  findings in the change's design.md; if a spec would have to change,
+  stop and report.
+* Worktree data: symlink the main checkout's ignored data
+  (`archive/cd`, `archive/aminet`, `archive/amiblitz3`, `archive/bernd`,
+  `.cache`, the files of `amiga-emulation/`) into the worktree; never
+  commit them.
+* Pause and report if the brief needs work beyond its scope or you would
+  narrow specified behaviour.
+* Report back: commits (hash + subject), ticked tasks, test results,
+  findings, open points.
+'''

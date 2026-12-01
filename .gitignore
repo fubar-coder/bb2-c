@@ -30,6 +30,14 @@ cmake-build-*/
 /.codex/agents/*
 !/.codex/agents/*.toml
 
+# Vibe: share project agent definitions and the model aliases they pin
+# (.vibe/config.toml), keep other files local
+/.vibe/*
+!/.vibe/agents/
+!/.vibe/config.toml
+/.vibe/agents/*
+!/.vibe/agents/*.toml
+
 # GitHub Copilot CLI: local repository settings
 /.github/copilot/settings.local.json
 

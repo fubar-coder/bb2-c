@@ -4,7 +4,7 @@
 
 This repository is the C port of Blitz Basic 2 for AmigaOS (68000): compiler `blitz2`, editor `ted`, and the `acidlibs`/`deflibs` libraries. The repository sources are authoritative; original sources are in `archive/`, and translation notes are in `docs/`.
 
-Before project work, read `CLAUDE.md` for the full project conventions and constraints. It remains the detailed project guide and source of truth; apply its project rules in Codex sessions too. Then read only the relevant project documentation (`README.md`, `docs/development.md`, `docs/structure.md`, `tests/README.md`, relevant OpenSpec files) for the task.
+Before project work, read `CLAUDE.md` in full: neither Codex nor Vibe loads it automatically, but it remains the detailed project guide and source of truth; its "Rules, in order of weight" are binding in Codex and Vibe sessions too. Then read only the relevant project documentation (`README.md`, `docs/development.md`, `docs/structure.md`, `tests/README.md`, relevant OpenSpec files) for the task.
 
 The current coordinator handoff is `~/.local/share/bb2-c-work/decisions/handoff.md`. It is session state, not a permanent rule: verify its claims against `git log`, `git worktree list`, and the relevant GitHub state before acting. The scratchpad `~/.local/share/bb2-c-work/` contains reports, logs, experiments, and drafts; it is large, so locate and read only material relevant to the task. Do not put working data in its `decisions/` directory.
 
@@ -12,9 +12,15 @@ The current coordinator handoff is `~/.local/share/bb2-c-work/decisions/handoff.
 
 User decisions and their scope are recorded in `~/.local/share/bb2-c-work/decisions/`. Read `decisions/README.md` for the layout and `decisions/decisions.md` first. For a question that is not settled by an applicable active decision, read `process.md` and `catalog.md` completely, then find relevant entries in `areas/`, `tasks/`, `rounds/`, or `archive/` as the README describes. Preserve the user's wording and scope; distinguish active decisions from proposals, and report contradictions instead of silently resolving them. Do not edit these files unless the user specifically asks.
 
-## Claude agent definitions
+## Agent definitions
 
-`.claude/agents/` contains Claude Code role prompts: `analyst`, `planning`, `implementer`, `tester`, `docs`, and `site-writer`. Their role guidance and workflows are useful, but the files are not loaded as Codex agents: Claude model names, tool lists, and Claude-specific commands need translation. Codex supports project agents as standalone TOML files under `.codex/agents/`; a role can set its own `model` and `model_reasoning_effort`. See the official [Codex subagents guide](https://developers.openai.com/codex/concepts/multi-agents) before converting a role. Use Codex subagents only when the user or applicable instructions explicitly request delegation.
+`.claude/agents/` holds the authoritative role prompts of this repository: `analyst`, `planning`, `implementer`, `tester`, `docs`, and `site-writer`. Each CLI loads them from its own place, converted where the format differs:
+
+* Claude Code reads `.claude/agents/*.md` directly.
+* Codex reads `.codex/agents/*.toml` (keys `model`, `model_reasoning_effort`, `developer_instructions`); see the official [Codex subagents guide](https://developers.openai.com/codex/concepts/multi-agents) before converting a role.
+* Vibe reads `.vibe/agents/*.toml` with `agent_type = "subagent"`; a role is spawned by its file name (`config_name`) through the agents tool. Vibe's key names differ (`instructions`, `description`). The Claude model names (opus, sonnet, fable) have no Vibe equivalent, so each role sets `active_model` to an alias defined in this repository's `.vibe/config.toml` (project layer, loaded because the folder is trusted; overrides `~/.vibe/config.toml` here) whose `[[models]]` entry also pins the thinking level: `large-4-thinking-high` for the strong roles (analyst, planning, implementer, site-writer), `medium-3-5-thinking-high` for the sonnet-class roles (tester, docs). Claude-specific commands were translated: background processes plus the wait tool instead of `run_in_background`/Monitor, and no Anthropic Co-Authored-By trailer (Vibe adds the commit signature itself via `include_commit_signature`).
+
+When a role changes in `.claude/agents/`, port the change to `.codex/agents/` and `.vibe/agents/` in the same commit. Use subagents only when the user or applicable instructions explicitly request delegation.
 
 ## Reminders
 
