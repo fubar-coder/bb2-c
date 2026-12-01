@@ -1,0 +1,3 @@
+# expr-pair-call.test.bas: a bug of the port (#1241), not of the original:
+# no deviations
+fixed = 1241
