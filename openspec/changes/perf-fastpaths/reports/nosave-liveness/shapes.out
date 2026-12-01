@@ -1,0 +1,25 @@
+r0 qmx 3.375
+r1 qmw 9.375
+r2 qmw -12.875
+r3 qmw -17.0938 -17.0938
+r4 qmw -11.9688
+r0 qq 3
+r1 qq 1003
+par qq 27773
+r0 mod .625
+r1 mod 2.125
+r2 mod 4.375
+r3 mod 7.875
+r0 modc .625
+par qmx 866.125
+par mod 100.875
+idx 7.5
+lhs 3.375
+fn deep 31.5938
+proc deep 233.6563
+3.37517.9375
+cmp ok
+for 3
+sel ok
+poke 5
+w 21
