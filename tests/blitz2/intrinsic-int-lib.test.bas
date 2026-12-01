@@ -21,10 +21,12 @@ Function.l jsrs{a.l,b.l}
 End Function
 ; runerrs{a,b}: 1 if the code from label a to label b holds a trap #1
 ; ($4E41, the debugger's step in front of every statement): the program
-; is compiled with runtime error checking
+; is compiled with runtime error checking; the test is written -1=$4E40 so
+; that the code holds no word $4E41 the trap mask of the result comparison
+; would take for a trap
 Function.l runerrs{a.l,b.l}
   While a<b
-    If Peek.w(a)=$4E41 Then Function Return 1
+    If Peek.w(a)-1=$4E40 Then Function Return 1
     a=a+2
   Wend
   Function Return 0
