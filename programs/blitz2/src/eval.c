@@ -8125,12 +8125,23 @@ static void p5notact(struct expract *a)
 #define P5ACTS(a, p) for ((a) = (p)->prev->next; (a); (a) = (a) == (p)->last ? NULL : (a)->next)
 
 /* the right operand R of an operation whose left operand is a pair:
-   computed one register higher */
+   computed one register higher.  Fixed (#1241): not the arguments of a
+   library function or a procedure call in it, from its enter action up to
+   its result: they start at regat 0 themselves (libfunction, afunction),
+   only the call's save and its result move up */
 static void p5shift(const struct p5node *R)
 {
     struct expract *a;
+    const void *call = NULL;        /* the call whose arguments are skipped */
 
     P5ACTS(a, R) {
+        if (call) {
+            if (a->p == call && (a->fn == libresult || a->fn == procresult))
+                call = NULL;        /* the result into D(regat) */
+            else
+                continue;
+        } else if (a->fn == libenter || a->fn == procenter)
+            call = a->p;
         if (a->fn == spillact || ++a->ctx[0] > 7)
             conmemerr();            /* #1185 */
     }
@@ -9027,7 +9038,8 @@ static void p5exit(struct exprnode *e, WORD push)
 
 /* the unit a (its actions) is built: the registers of the typing pass's
    code, its register pairs and the right operands it computes one
-   register higher (p5shift: also those of evaluations inside it), fit
+   register higher (p5shift: also those of evaluations inside it, not
+   the arguments of a call), fit
    d0-d7 (#1185, design decision 10: refused when the expression is
    built, as exprtree_pre's check; the line is the statement's) */
 static void p5check(const struct expract *a)

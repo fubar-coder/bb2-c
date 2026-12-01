@@ -1,0 +1,3 @@
+# expr-pair-call-ab3.test.bas: a bug of the port (#1241), not of the
+# original; AmiBlitz3 gives the same values: no deviations
+fixed = 1241
