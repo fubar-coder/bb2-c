@@ -1,0 +1,56 @@
+# Spec Delta
+
+## Purpose
+Says which faster code the compiler writes for an operation and which compilerlib routines it calls for it, that such a fast path gives exactly the value of the general path, the register contract of the routines without a register save and when the compiler may call them, and how each fast path is tested and measured.
+
+## ADDED Requirements
+
+### Requirement: A fast path gives the value of the general path
+A fast path (code the compiler writes, or a compilerlib routine it calls, for a case it detects at compile time or at run time) SHALL give, for every operand value of its case, the value and the condition of the general code of the same operation under the rules of `compiler/expression-types`, including the saturation, the wrap and the division trap of a divisor 0.
+
+#### Scenario: A whole-operand product
+- **WHEN** a program evaluates `q3=q1*q7` and `q3=q7*q7` with `q1=12.5`, `q7=3.0`, and `q3=a*b` with `a=200`, `b=200` (beyond the Quick range)
+- **THEN** q3 is 37.5, 9 and the saturated value of the general product, as without the fast path
+
+### Requirement: A fast path is tested on its model first
+Before the code of a fast path is written, a host test SHALL compare a model of its sequence with the model of the general path, for the edge values and a large sample of its case; where the domain is a Byte or a Word, for every value.
+
+#### Scenario: The host test comes first
+- **WHEN** a fast path's sequence is planned
+- **THEN** its host test in `test_exprarith.cpp` exists and passes on the model before the 68000 code is written
+
+### Requirement: Operator routines without the register save
+compilerlib SHALL have, for each of its product and Mod routines that saves registers above d1 (`qmx`, `qmw`, `qqmult`, `q16mod`), a second entry under a new token (from `$D617` on) that computes the same value without the save. A second entry may change d0 to d5 and SHALL keep a0 to a7, d6 and d7. The existing tokens SHALL keep their contract: d0 and d1 changed, every other register kept.
+
+#### Scenario: The contract of an existing token
+- **WHEN** a program or a library calls `$D615` (qmx) directly
+- **THEN** d2 to d7 and a0 to a7 are as before the call
+
+### Requirement: The compiler calls an entry without the save only where d2 to d5 are free
+The compiler SHALL call a second entry only where no register from d2 to d5 holds a live value across the call; elsewhere it SHALL call the existing token.
+
+#### Scenario: A product near the top of an expression
+- **WHEN** a program evaluates `q3=q1*q2` (the operands in d0 and d1)
+- **THEN** the compiled code calls the entry without the save, and q3 is the value of the existing routine
+
+#### Scenario: A product deep in an expression
+- **WHEN** a product is evaluated while a value below it is held in d2 (deep right nesting, or the fourth parameter of a command)
+- **THEN** the compiled code calls the existing token, and the value in d2 is kept
+
+### Requirement: Mod by a constant power of two
+In blitz2 a `Mod` whose divisor is a constant `2^k` or `-2^k` (for a Quick also `2^-k`) SHALL be computed without a division, with the value of requirement "Mod takes the sign of the divisor" of `compiler/expression-types` for every dividend of every type. In AB3 mode a `Mod` of two whole operands SHALL keep AmiBlitz3's modlib and its value; a Quick `Mod` SHALL follow blitz2.
+
+#### Scenario: Signs and types
+- **WHEN** a program evaluates `r1.l=-7 Mod 4`, `r2.l=7 Mod -4`, `w.w=w1 Mod 16` with `w1.w=-1`, `x.q=q Mod 16` with `q=-0.5` and `y.q=q2 Mod 0.25` with `q2=1.3`
+- **THEN** r1 is 1, r2 is -1, w is 15, x is 15.5 and y is the floor Mod of 1.3 by 0.25 in 16.16, as with a variable divisor of the same value
+
+#### Scenario: AB3 mode
+- **WHEN** an AB3-mode source evaluates `r.l=l Mod 4` with `l.l=-7`
+- **THEN** r is AmiBlitz3's value, computed by its modlib as before
+
+### Requirement: Each fast path is measured
+Each fast path SHALL have a loop of its own case in the benchmark (`testing/performance-budgets`) with a budget, added in the commit that adds the fast path or before it; the commit SHALL name the measured cycles before and after and tighten the budgets of the loops it makes faster. A fast path that does not make its own case faster SHALL NOT be kept.
+
+#### Scenario: A new fast path
+- **WHEN** Mod by a constant 16 becomes an AND
+- **THEN** the loops `q3=q1 MOD 16` and `w3=w1 MOD 16` exist with budgets from the measurement after the step, and the commit names their cycles before and after

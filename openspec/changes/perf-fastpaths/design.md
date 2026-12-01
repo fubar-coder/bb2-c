@@ -1,0 +1,111 @@
+# Design
+
+## Context
+
+The causes, the counted cycles and the proposed sequences are in the two analyses of the archived change; this design refers to them by section and does not repeat them:
+
+- G1: `openspec/changes/archive/2026-12-01-type-system-rework/reports/perf-group1-optimisation.md` (sections 0 to 4).
+- G2: `openspec/changes/archive/2026-12-01-type-system-rework/reports/perf-group2-causes.md`.
+
+Their cycle figures are counted from 68000 instruction timings, not measured (G1 calibrated its method on three measured loops; G2 measured the loops, not the fixes). Every step therefore measures before and after (spec `compiler/fast-paths`, "Each fast path is measured").
+
+State of the code (main cc2ed4d94):
+
+- compilerlib (system library 64030, `libs/compilerlib/compilerlib.c`) covers `$D600`-`$D616`; `qqmult` `$D601`, `q16mod` `$D60F`, `qmx` `$D615`, `qmw` `$D616`. The compiler takes the routines by number (`programs/blitz2/src/main.h:136`, `eval.c:5558-5567`); no resident and no token table names them. compilerlib is embedded in blitz2 and linked whole into a program that uses it.
+- The register saves: qmx `movem.l d2-d4` (68 cycles), qmw `d2-d3` (52), qqmult's `.Lqq64` `d2-d5` (84), q16mod `d2-d5` (84) (G1 section 0).
+- `domylib` (`eval.c:2857`) saves d0 at `regat` >= 1 and d1 at `regat` >= 2 and moves the operands to d0/d1; `p5scratch` (`eval.c:6967`) already takes D(r+2)..d5 as scratch without saving.
+- The old evaluator (`eval.c:1879`, `2462`) and libtest call `qqmult`/`mixmult` by the existing tokens.
+- Mod: `domodb`/`domodw`/`domodl`/`domodq` (`eval.c:2896-2925`), the P5 paths `p5qmod` (`eval.c:7582`), q16mod calls at `eval.c:7661`, `8004-8012`; `p5fastmark` has the power-of-two detection for `/` and `*` (`eval.c:7234`, `7275`), not for Mod.
+- Conditions: `doif2` (`tokens1.c:1118`) evaluates the condition with `evalcond` (#1216), then writes `tst.b/w/l d0` (or SPTst for a Float, `tst.l (a7)+` for a string) and `beq.w`/`bne.w` (`thetst1`..`negbr`, `tokens1.c:50-58`); a comparison ends in `cpoke` (`eval.c:2567`: `Scc Dn : ext.w Dn`), the exact Long/Quick comparison in `cmplq` (`eval.c:2595`), the P5 comparison at `eval.c:7873`. `dountil`, Else/EndIf and Wend patch the branch's displacement word at `brapc - 2`.
+
+## Goals / Non-Goals
+
+**Goals:** the loops of G1 and G2 at or below the original where the analyses show a way, with every value unchanged; the user's go/no-go for group 3 on a measured basis.
+
+**Non-Goals:** see the proposal, "Not in scope". No change of a spec requirement of `compiler/expression-types`; no new deviation in `docs/*/deviations.md` (no behaviour changes); not a fix of an original bug (no issue, no bug-orig test, no `fixed`/`fixed-orig`/`extension` key).
+
+## Decisions by precedent
+
+Each from the entry "2026-12-01 Perf loops slower than the original: new change, archive type-system-rework" of `tasks/decisions.md` (an active recorded answer, within its scope "the new change of these fast paths"), its rule lines quoted:
+
+1. "A: the register save is avoided by second entries without the save (new compilerlib tokens), the existing tokens keep their contract." The alternative of G1 section 0 (the routine drops its `movem`, the compiler saves for r >= 3) is not taken.
+2. "B: qmx/qmw get the whole-operand paths (+12 to +24 on the fractional case accepted), only together with A." The whole-operand step comes after the no-save step and is not merged without it.
+3. "C/F: all fast paths of group 1 (no-save entries, whole-operand paths, Mod by 2^k as AND, qqmult's core, the non-negative inline Mod lane, q16mod's early out/normalisation) and group 2 go into one new OpenSpec change".
+4. "D: the exact Long/Quick comparisons (#1177) stay as they are; the branch on the condition codes instead of Scc/ext/tst/beq for If and While goes into the new change \"if possible\" (instead of only a TODO entry)." Group 3 is last, with a go/no-go after its analysis (planning choice 4).
+5. "E: modlib wmod reorder, the copstring short path, Cvi fix A (fix B only after the string terminator is verified for every argument form), strings2lib's early exit for an empty assignment." The early exit's cost on a non-empty assignment (+8 cycles, G2 "binput.inkey") was in the analysis the user chose from, so it is accepted with E.
+6. "Every change of results is named with PREV_INTENDED, budgets tightened in the same commit."
+
+Further rules applied as prescribed (step 1 of D-011):
+
+- D-027 ("Eine Änderung an der compilerlib ist immer OK"): the new entries and every executable that grows because compilerlib is linked whole need no question; still named in PREV_INTENDED and the commit message.
+- Spec `compiler/expression-types`, "Mod takes the sign of the divisor": "In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib and SHALL keep its value". So Mod by 2^k as an AND applies in AB3 mode only to a Quick Mod; a Word, Byte or Long Mod in AB3 mode keeps its modlib call.
+- Spec `compiler/expression-types`, "A division or Mod by a run-time 0 gives the originals' values": "The compiled code SHALL NOT test the divisor before the routines"; the removed `tst.l Db / beq` of the whole lane leaves the `divu` to trap by itself, as required for a Quick Mod by 0. The runtime error checks' "Division by Zero" stays where it is.
+- Spec `libs/performance`, "C first, assembler where C stays behind": Cvi fix A is an assembler entry because the C version (`cvistring_c`) measures 36 cycles behind the original (G2); "A speed change is measured": every library step names its cycles before and after and is dropped if it does not improve.
+- Spec `libs/register-contract`, "Internal tokens keep their contracts": copstring keeps its d0-d1 save, astring/lastring their d1 save (the short path and the early exit are inside the existing thunk).
+- CLAUDE.md, "Git": one topic per commit: one commit per step below.
+
+## Decisions
+
+### Group 1
+
+1. **The no-save entries** (G1 section 0). One new token per routine, from `$D617` in the order qmx, qmw, qqmult, q16mod (`$D617`-`$D61A`); the header range grows to `$D61A`. Each is the body of the existing routine without its `movem`; the existing entry becomes `movem ; bsr body ; movem ; rts` or keeps its own copy, whichever measures equal on the existing token's loops (the existing token's cost may not rise). Contract of a new entry (spec): d0 to d5 may change, a0-a7, d6, d7 kept. The compiler takes the new token where `regat` <= 2 and nothing else holds a value in d2-d5; task 1.1 verifies that condition first (G1's "Not verified" item: nothing outside the evaluator holds d2-d5 across an operator at r <= 2, and AB3 mode's use of these routines). The old evaluator's calls (`eval.c:1879`, `2462`) keep the existing tokens unless 1.1 shows the same condition holds there.
+2. **qmx/qmw whole-operand paths** (G1 section 1, options 2 and 3): both factors whole (one `muls.w` of the high words, the range check, `swap`/`clr.w`), one factor whole (two `muls`, commit only when ah*m fits a signed word and the add does not set V, else fall into the four-MULU core). The tests of b first (+12 when only b is tested and taken) as G1 orders them. In the new and the existing entries alike (the value is the same; the existing tokens' callers at r >= 3 get the same gains and the same +12 to +24 on the fractional case).
+3. **Mod by a constant 2^k** (G1 section 3, option 1): Quick `andi.l #(m<<16)-1` (k 0..14, and 2^-k down to 2^-16), Word/Byte `andi.w #m-1`, Long `andi.l #m-1`; a negative divisor `neg / and / neg`. Detected where `p5fastmark` detects the power of two for `/` and `*`, and in the old evaluator's `domodb`/`domodw`/`domodl` paths where a constant divisor reaches them. The AND is applied in the type the Mod is computed in today (after the widening of "A whole-number operation is one step wider than its operands"), so `Peek.b(x) Mod 256` keeps its value. AB3 mode: Quick only (precedent above). Folding of two constants is unchanged.
+4. **qqmult's new core** (G1 section 2): option 3 (qmx's core with a third exit for bits 32..63) if it measures at or below option 1; otherwise option 1's sequence. The existing whole-operand paths of qqmult stay in front.
+5. **The non-negative lane of `p5qmod`** (G1 section 3, options 2 and 3): `move.l Da,Dt / bmi`, `tst.l Db / bmi`, then `swap Db / divu Db,Dt` and the fraction straight from a; the lane's `tst.l Db / beq` goes. Negative operands keep today's code (+24 cycles there, accepted by C/F).
+6. **q16mod's early out and normalisation** (G1 section 3, options 5 and 6): last, each its own measured step, kept by planning choice 3.
+
+### Group 2
+
+7. **modlib `domodword`** (`libs/acidlibs/modlib.c:104-114`): G2's sequence (`swap d0 : eor.w d0,d1 : bpl.s 1f : eor.w d0,d1 : tst.w d0 : beq.s 1f : add.w d1,d0`); d1 is free by the operator contract.
+8. **strings1lib `copstring`** (`strings1lib.c:60-65`): the short path for a length below 8 inside the thunk, the C routine from 8 bytes on (G2 "bstr.cvi" 1).
+9. **stringfunclib Cvi fix A** (`stringfunclib.c:1193-1237`): an assembler entry with `moveq #2,d1 : cmp.l -4(a2),d1 : bhi.s short`. Cvl and Cvq share `cvbytes`; they get the same form only if their own loops show a gain (each a measured step of its own, in the same task).
+10. **Cvi fix B, verification only** (G2 "bstr.cvi" 2): the task lists every form of string argument the compiler can pass to Cvi (a variable, a literal, a function result, a concatenation, a field, an array element, a string of length 0 and 1, in both compiler modes and with runtime error checking on and off) and shows from the code (`eval.c`/the string code) and from compiled executables whether the byte after the string is 0 in each. The report goes to `reports/cvi-terminator.md`; the decision to apply B is the user's (rule E), returned with the report.
+11. **strings2lib early exit** (`strings2lib.c:90-123`): `beq.s` to `clr.b (a0)` after `move.l d0,-4(a0)` (G2 "binput.inkey").
+
+### Group 3: condition branches
+
+12. **Analysis first** (task 4.1), report `reports/condition-branches.md`. It answers:
+    - where blitz2 writes the chain: `cpoke`, `cmplq`, the P5 comparison, the Float comparison (a routine and `Scc`), the string comparison (strcomp and `Scc`), `doif2`'s tests; the original's `blitz2.s` places (by grep and line ranges only: `cpoke` 9322, `doif2` 13275, `thetst1` 12962);
+    - which conditions qualify: a lone comparison as the whole condition of `If`, `While`, `Until` (`Repeat`/`Until`), `While`/`Wend`, the one-line `If ... Then`, in both modes; which keep `Scc`: `And`/`Or` chains, `Not`, a comparison used as a value, a comparison as an operand of a comparison, `Select`/`Case`;
+    - how the branch is formed: the inverse condition for `posbr` (beq) and the condition itself for `negbr`; `cmplq`'s `eq`/`ne` form (`bne.s` to the `Scc`) needs its own target; `subx.l` leaves Z only cleared, so only the conditions `cmplq` already reads (N^V for lt/ge) may branch; the displacement word must stay at `brapc - 2` for the patches of Else, EndIf, Wend and Until;
+    - the condition codes after a Float compare (mathffp `SPCmp`) and after strcomp are valid for a branch;
+    - interplay with `evalcond` (#1216), the runtime error checks, the debugger's line steps and AB3 mode (does `ab3`'s oracle or any test compare bytes of blitz2-ab3 executables with AmiBlitz3?);
+    - the saving per condition (counted, and measured on `bcmp.*` and a new `If` loop) and the size (-6 bytes per condition);
+    - how many executables change (corpus, CD sources, tests/blitz2, bug-orig, site examples), so that the PREV_INTENDED form (a list or `ON`) is chosen.
+13. **Go/no-go** (task 4.2): the coordinator returns the report to the user. Only after a go: the requirement "A lone comparison as a condition branches on the condition codes" is added to `specs/compiler/fast-paths/spec.md` with `openspec-update-change`, then the tests and the code (tasks 4.3-4.6). After a no-go the group's tasks are marked not done with the reason, and an open item goes to `TODO.md` only if the user asks for one.
+
+### Tests (every step)
+
+- **Host first:** a new `TEST_CASE` in `programs/blitz2/tests/host/test_exprarith.cpp` models the sequence word by word (16-bit halves with X, as the existing "qmx and qmw equal the 48.16 product (P3, P2)") and compares it with the general model (`exprarith`): edge values, every Byte/Word value for the Mod by 2^k, and a sample as G1's (products: 1.5 million pairs incl. saturating ones; Mod: 600,000 pairs; power-of-two Mod: 300,000). It is committed with the step and must pass before the 68000 code exists.
+- **Emulator:** compilerlib's `libs/tests/libtest_q48.c` gets the new tokens with the vectors of the existing ones and a KEEPS case each (the existing tokens' KEEPS unchanged); group 2's values in `systest_mathstr.c`/`systest_cmdlibs.c` stay as their expected data (`libs/tests/expected/`), with new cases where a path had none (copstring lengths 0..8, Cvi lengths 0..2, an empty and a non-empty assignment into existing memory). A new test of the BASIC test model for Mod by 2^k (`tests/blitz2/expr-modpow2.test.bas` with `.test.toml`, no key: the port's behaviour, values equal to the variable-divisor form in the same program) with an AB3-mode twin. The existing `expr-tsr-qmul`, `expr-constmod-*`, the `mod-*` matrix cells and `libtest_q48` keep their values.
+- **Perf:** the loops named in tasks.md, added in task 1.2 before any code so every step has its before value; budgets per `tests/perf/budgets.txt`'s header; TARGET of a new loop from the CD's blitz2 2.10 with the CD's libraries (the pass of type-system-rework task 5.1), "-" where the original's value is another value (e.g. its Quick Mod).
+- **Prev:** each step's `-DPREV_INTENDED` list is written to `prev-intended/STEP.txt` (one file per step, e.g. `prev-intended/2.1-nosave.txt`) from the run's `prev differs in:` line, and quoted in the commit message (D-028).
+
+### Planning choices (mine)
+
+1. `Point: a spec delta as the new capability compiler/fast-paths, not a modification of compiler/expression-types — the user or a later change may want the fast paths inside expression-types — L2 Possible / I2 Medium / E2 Reasoned → Plan`. Reason: the values are already specified ("Optimizations keep the value"); what is new is the routine contract of the no-save entries, the AB3 boundary of Mod by 2^k and the measurement rule, which `expression-types` does not cover and no other spec does (compilerlib is in no spec today; `libs/register-contract` is about the acidlibs).
+2. `Point: no order with the open changes that share files (tests/perf/budgets.txt and tests/perf/bench/bmath.bas with original-products-commands task 4.2, budgets.txt with console-break-option task 4.3, programs/blitz2/src/eval.c with compiler-function-optimizer's afunction) — the change merged second rebases, re-measures the budget lines it touches and regenerates its PREV_INTENDED list — L2 Possible / I2 Medium / E2 Reasoned → Plan`. A loop added to bmath.bas can move other loops of the same program by a few cycles (the layout effect seen in bstr/bproc); the second change re-measures all bmath lines, not only its own.
+3. `Point: "only if measured worthwhile" for q16mod's early out and normalisation is read as: a step is kept only where no existing loop of q16mod (bmath.qmod, bq48.xqmodc, xqmodh, xqmodch) gets slower by more than the run noise (+-1.5 cycles) and at least one loop (including a new wrap-around loop) gets faster; a trade-off (one loop faster, another slower) is returned to the user with the numbers — the user may have meant a looser criterion — L2 Possible / I2 Medium / E2 Reasoned → Plan`.
+4. `Point: group 3 stops after its analysis for the user's go — the user's "Falls möglich" could be read as "do it if the analysis finds no obstacle" — L2 Possible / I2 Medium / E2 Reasoned → Plan`. Reason: the brief asks for an explicit go/no-go; the change touches nearly every executable and the code paths of every condition, so the user sees the analysis first.
+5. `Point: the reports of this change (task 1.1 liveness, 3.5 Cvi terminator, 4.1 conditions) in openspec/changes/perf-fastpaths/reports/ — L1 Unlikely / I1 Low / E3 Proven (D-028) → Monitor`.
+6. `Point: new loop names (bmath.qmulw, bmath.qmulc, bmath.qmod16, bmath.wmod16, bmath.bmod16, bmath.lmod16, bq48.xqmodwrap, bcmp.ifwlt and the group 3 loops) — an implementer may need other names where a name exists — L1 Unlikely / I1 Low / E2 Reasoned → Monitor`.
+
+## Risks / Trade-offs
+
+- [The liveness of d2-d5 at r <= 2 is not verified (G1 section 5)] → task 1.1 before any no-save call; the BASIC tests of deep nesting and of commands with four and more parameters around a product (the spec's scenario "A product deep in an expression") are run with the new code.
+- [The counted savings may not materialise (bus/DMA alignment, G2 whilelq +1 to +2.5 above the count)] → each step measures; a step without gain is not kept (spec).
+- [Option 3 of qmx (one factor whole) has an edge where ah*m is just outside a word but the sum fits] → "commit or fall through"; the host test includes these edges.
+- [The whole-operand paths cost +12 to +24 on the fractional general case] → accepted by rule B; only with the no-save entries, so bmath.qmul stays below today's value.
+- [Tests that pin inline code (expr-constmod-*, the mod-* matrix cells) change their executables] → named in PREV_INTENDED; their values stay.
+- [The strings2lib early exit adds 8 cycles to every non-empty assignment into existing memory] → accepted with rule E; bstr.asg_s (1229 budget, original 1367.5) stays below the original. If a budget line must rise, the commit names it (budgets.txt header: "a budget that goes up is a decision named in the commit").
+- [Group 3 changes nearly every executable] → a single step with `PREV_INTENDED`; the full acceptance (`all`, `bug-orig`, `originals`) by the coordinator before the push (D-026).
+
+## Migration Plan
+
+Each step is one commit and can be reverted alone; the no-save entries stay in compilerlib even if a later step is reverted (their tokens are fixed once used). Groups 2 and 3 do not depend on group 1.
+
+## Open Questions
+
+- Cvi fix B: answered by the user after task 3.5.
+- Group 3: go or no-go, answered by the user after task 4.1.
