@@ -1,0 +1,8 @@
+# proc-string-endfunction.test.bas: the fix of #1240 in AB3 mode;
+# AmiBlitz3 v3.14.0 has the original's bug (row proc_endfunction_str). A
+# string with a 0 byte in it ("abd" and a 0) is not written as an actual
+# value: the configuration's strings have no such escape
+[deviations."compiler=amiblitz3"]
+variant = "proc_endfunction_str"
+"check.endfunc_concat.fn" = "== fail"
+"check.endfunc_concat.none" = "== fail"

@@ -1,0 +1,19 @@
+# proc-string-endfunction-cvi.test.bas: a bug of the original (the CD's
+# blitz2 2.10): Cvi of a string Function left through End Function reads
+# stale bytes; its values are the declared deviations of compiler=orig210.
+# The port with the C libraries only: the CD's Cvi reads two bytes of an
+# empty string (#288)
+fixed-orig = 1240
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210"]
+"check.convert.fn" = "== fail"
+"check.convert.fn.actual" = "== $00005A5A"
+"check.convert.body" = "== fail"
+"check.convert.body.actual" = "== $00003031"
+"check.convert.cond" = "== fail"
+"check.convert.cond.actual" = "== $00005A5A"

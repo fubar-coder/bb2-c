@@ -1030,6 +1030,15 @@ static void doend3(UWORD c)
     if (c == TOK_FUNCTION) {            /* End Function */
         if (procmode <= 0)              /* a Statement or no procedure */
             badpenderr();
+        /* Fixed (#1240): blitz2.s writes only the length 0 of a string
+           Function, no string, while the caller (procresult) takes back
+           the 0 that Function Return leaves behind its string: a3 ended
+           one byte in front of the string base.  The empty string's 0 at
+           the string base, so the caller's subq #1,a3 lands on it. */
+        if (thisproc->rettype == T_STRING) {
+            pokecode(geta3, geta3f);    /* move.l base,a3 */
+            pokewd(0x421b);             /* clr.b (a3)+ */
+        }
         pokewd(0x7000);                 /* moveq #0,d0 */
         if (thisproc->rettype == T_STRING)
             pokewd(putstlen[0]);
