@@ -173,9 +173,9 @@ Issue: [A byte variable compared with a constant from 128 to 255 never matches (
 
 ### A comparison with a Quick, or of large Longs {#quick-compare}
 
-The compiler evaluates an expression in the type it is wanted in: the
-type of the destination or parameter, or the type of the left operand
-so far. The original passed that type on to both operands of a
+The original compiler evaluated an expression in the type it was wanted
+in: the type of the destination or parameter, or the type of the left
+operand so far. It passed that type on to both operands of a
 comparison. A Quick (a number with a fraction, from -32768 to
 32767.99998) wanted as a Long lost its fraction before it was compared,
 so `q>1` was false for `q=1.5` when the result went to a Long. A Long
@@ -238,7 +238,7 @@ examples, also for a Word sum and a division on the left, are in
 [Expression type system](/docs/compared-with-original/expressions/type-system/#comparisons).
 
 Issues: [A comparison with a Quick operand is done in Long when the context or the left operand is Long (#1177)](https://github.com/fubar-coder/bb2-c/issues/1177),
-[A comparison with a compound left operand is still done in the type of the context: a Quick inside it is cut (#1183)](https://github.com/fubar-coder/bb2-c/issues/1183).
+[A comparison with a compound left operand is done in the type of the context: a Quick inside it is cut (#1183)](https://github.com/fubar-coder/bb2-c/issues/1183).
 
 ### A Quick in a Long computation {#quick-long-arithmetic}
 
@@ -291,7 +291,7 @@ A quotient is rounded down too, also a negative one: with `k.l=-10`,
 `r.l=k/q` is -7, the value of -6.67 rounded down. The logic operators
 (`AND`, `OR`, `EOR`, `Not`) take the Quick rounded down, as in the
 original; a shift keeps its fraction, so `r.l=q LSL 2` is 6 (the
-original: 4). A program that relies on the old result writes
+original: 4). A program that needs the original's result writes
 `Int(q)`: `r.l=Int(q)*2` gives 2. A whole chain, such as `r.l=l+q+p`, is
 computed with every fraction and rounded once, when it is stored; the
 examples are in
@@ -309,8 +309,11 @@ give another result: with `q=1.5`, `NPrint 1+1+1+q` printed 4 and
 because each Quick was cut before it was added. A `Mod` with a fraction
 was computed on the whole parts: `x.q=q Mod 2` was 1 for `q=7.5`.
 
-The port decides every operation by its own two operands and the type
-the result is wanted in. Both orders give 4.5, a chain with a Quick under
+The port decides every operation by its own two operands, not by their
+order or by the destination, which only receives the finished value; a
+few named places keep the original's results
+([How the port chooses the type](/docs/compared-with-original/expressions/type-system/#rule)).
+Both orders give 4.5, a chain with a Quick under
 a Long is computed exactly and rounded once (`r.l=l+q+p` is 14), and
 `Mod` with a fraction is exact (1.5). Bit operators take the whole part of
 a constant with a fraction, rounded down (`vb AND -1.5` is `vb AND -2`),
@@ -503,9 +506,11 @@ a program could use different elements: with `y=200`, `g(1,y*200/2)` was
 element 52768 without the checking and 20000 with it, and with `q=1.5`,
 `b(1,q ASL 4)` was element 24 against 16.
 
-The port computes every index as a Long in both builds, and simple
-indexes such as `a(i,j)` or `a(5,7)` compile to the same code as in the
-original
+The port computes every index as a Long in both builds, by the same
+rules as any other expression: `g(1,y*200/2)` is element 20000 and
+`b(1,q ASL 4)` element 24 (the shift keeps the fraction of 1.5) with and
+without the checking. Simple indexes such as `a(i,j)` or `a(5,7)`
+compile to the same code as in the original
 ([Array indexes](/docs/how-blitz2-works/compiling/#array-indexes)).
 `AND`, `OR` and `EOR` with a constant with a fraction, such as
 `ja(1,vq AND 1.5)`, compile in both builds and take its whole part; a
@@ -519,9 +524,9 @@ Issue: [A later array index is evaluated as a Word without runtime error checkin
 
 When the type so far was Byte (a Byte destination, parameter, field or
 array element), the original cut a constant with a fraction to a whole
-number before the operation, where under a Word it stays a Float: with
-`vb.b=2`, `rb.b=(1.5*vb)` gave 2 and `rb.b=(1.5+1.5)` 2, where a Word
-destination gives 3 and 3. One source on the Blitz Basic 2 CD has
+number before the operation, where under a Word it kept the constant a
+Float: with `vb.b=2`, `rb.b=(1.5*vb)` gave 2 and `rb.b=(1.5+1.5)` 2,
+where a Word destination gave 3 and 3. One source on the Blitz Basic 2 CD has
 `cprotect.b=swordhit*.8`, which computed `swordhit*0`.
 
 The port keeps the fraction under every destination. A constant with a
@@ -530,8 +535,9 @@ is computed as a Quick and the result is rounded down into the Byte at
 the end; one that is not exact, such as .8 beside a whole number, is a
 Float, and the result is cut towards zero. Both lines give 3, as under a
 Word. A whole-valued constant written with a point, such as
-`rb.b=2.0`, and a value of `Data.b` (`Data.b 1.5` is 1) give the
-original's results. `AND`, `OR`, `EOR` and `NOT` take the whole part of
+`rb.b=2.0`, and a value of `Data.b` (`Data.b 1.5` is 1, which
+blitz2-ab3 names with the warning `datafrac`) give the original's
+results. `AND`, `OR`, `EOR` and `NOT` take the whole part of
 such a constant, rounded down: `rb.b=1.5 AND vb` is `1 AND vb`, as in the
 original, but `rb.b=NOT -1.5` is 1 where the original, which cut -1.5 to
 -1, gave 0. A constant with a point as a shift count is a compile error
