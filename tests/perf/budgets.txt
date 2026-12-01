@@ -691,7 +691,7 @@ bgfx.polyf3               46670~21    46969.8  Polyf 3,&pts(0),1
 bgfx.scroll32              7998~17     8075.9  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
 bgfx.colour                    67       62.3  Colour 1
-bgfx.print5                11740~8    13097.9  Locate 0,0 : Print "SCORE"
+bgfx.print5                11686~17    13097.9  Locate 0,0 : Print "SCORE"
 bgfx.printnum              15610~8    17797.8  Locate 0,0 : Print a
 bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
 bgfx.show                     595      589.4  Show 0
@@ -801,7 +801,7 @@ bmod.playmed                9796~7     9950.0  PlayMed
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8121     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8196     10783.6  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
-bproc.pgrow                  11203     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
+bproc.pgrow                  11170     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
 bq48.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bq48.lmulq                    318          -  r=l*q (l=100, q=2.5: a Long times a Quick under a Long)
 bq48.lxmulq                   477          -  r=lx*q (lx=100000: the product beyond 32 bits)
@@ -854,16 +854,16 @@ bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
 bstr.str                     4175     4131.5  r$=Str$(a)
-bstr.val                     1676     1927.0  c=Val(n$)
+bstr.val                     1633     1927.0  c=Val(n$)
 bstr.len                       67      731.0  c=Len(a$)
 bstr.chr                      401      411.0  r$=Chr$(65)
 bstr.asc                      104      797.0  c=Asc(a$)
-bstr.instr                   2308     3513.0  c=Instr(a$,"Blitz")
+bstr.instr                   2269     3513.0  c=Instr(a$,"Blitz")
 bstr.ucase                   2769     3124.0  r$=UCase$(a$)
 bstr.hex                     1074     1570.0  r$=Hex$(a)
 bstr.concat                  2173     2318.5  r$=a$+b$
 bstr.strcmp                  2184     2943.5  If a$=b$ Then c=1
-bstr.string                  3427     4376.0  r$=String$("a",20)
+bstr.string                  3387     4376.0  r$=String$("a",20)
 bstr.read4                    261      254.0  Restore dd : Read c,c,c,c
 bstr.nextitem51               220      217.8  ResetList ll() : While NextItem(ll()) : Wend
 bstr.addkill                  783      961.0  ResetList ll() : If AddItem(ll()) Then KillItem ll()
@@ -882,8 +882,8 @@ bstr.lenel                    730      770.5  c=Len(s$(3)) (an array element, 21
 bstr.ascel                    798      838.5  c=Asc(s$(3))
 bstr.lenfld                   706      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
 bstr.ascfld                   772      812.5  c=Asc(rr\name)
-bstr.instrv                  2366     3571.1  c=Instr(a$,f$) (f$="Blitz")
-bstr.cvi                      544      469.1  c=Cvi(m$) (m$=Mki$(1234))
+bstr.instrv                  2326     3571.1  c=Instr(a$,f$) (f$="Blitz")
+bstr.cvi                      505      469.1  c=Cvi(m$) (m$=Mki$(1234))
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
 bzone.zonerect                291      437.2  r=Zone(5,5) (zone 0, a rectangle)

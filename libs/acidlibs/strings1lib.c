@@ -48,18 +48,41 @@ BLITZ_THUNK(strings1lib_codeinit, codeinit_c, "a0-a1");
  * to the 0.  The original copies in blocks of 8 bytes plus the rest;
  * BL_STRCOPY copies by longs where the parity of both addresses allows
  * it, otherwise by bytes, with the same result.  The compiler calls it
- * with every data register live (stvar, makelit: no save), so the thunk
- * keeps d0/d1; the C function uses only d0, d1, a0 and a3 (no save of
- * its own, checked in the disassembly).
+ * with every data register live (stvar, makelit: no save), so the entry
+ * keeps d0/d1; the C function (only for 8 characters and more: the entry
+ * copies the shorter strings, so the function does not test the length
+ * again) uses only d0, d1, a0 and a3 (no save of its own, checked in the
+ * disassembly).
  *
  * @param src a0: the characters
  * @param len d0: the length - the caller's stack argument (the compiler
  *            pushes it with move.l (a0)+,-(a7) before the call and removes
- *            it later), loaded by the thunk
+ *            it later), loaded by the entry
  */
 static void BLITZ_ROUTINE stringmode_c(const UBYTE *src BL_REG(a0), ULONG len BL_REG(d0))
 {
+    if (len < 8)                                /* the entry copies these */
+        __builtin_unreachable();
     BL_STRCOPY(blitz_string, src, len);
     *blitz_string = 0;                          /* CLR.b (a3) */
 }
-BLITZ_THUNK_PRE(stringmode, stringmode_c, "d0-d1", "move.l 4+8(sp),d0");
+/* The entry: a string of 0 to 7 characters is copied here, byte by byte as
+   the original does (the thunk and the C routine cost 40 cycles more than
+   the original's routine for a 2-character string); from 8 characters on
+   stringmode_c copies by longs.  d0-d1 are saved for both paths. */
+BLITZ_ASM_ROUTINE(stringmode,
+        "   movem.l d0-d1,-(sp)\n"
+        "   move.l  12(sp),d0\n"               /* len */
+        "   moveq   #7,d1\n"
+        "   cmp.l   d0,d1\n"
+        "   bcs.s   3f\n"                      /* 8 or more */
+        "   subq.w  #1,d0\n"
+        "   bmi.s   2f\n"
+        "1: move.b  (a0)+,(a3)+\n"
+        "   dbf     d0,1b\n"
+        "2: clr.b   (a3)\n"
+        "   movem.l (sp)+,d0-d1\n"
+        "   rts\n"
+        "3: jsr     _stringmode_c\n"
+        "   movem.l (sp)+,d0-d1\n"
+        "   rts");
