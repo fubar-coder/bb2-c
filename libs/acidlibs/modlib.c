@@ -82,8 +82,9 @@ static inline __attribute__((always_inline)) ULONG mod_w(ULONG acc, ULONG diviso
  * In assembler for speed (type-system-rework, review 2 option E): GCC's
  * code of mod_w saved d2 for the sign test, 28 of the 40 cycles the floor
  * fix-up cost beside the original's routine; here the test is
- * EOR.w d0,d1 (the signs of remainder and divisor differ: negative) and
- * EOR.w d0,d1 back before the ADD.  d0 is the C code's in every case,
+ * EOR.w d0,d1 first (the signs of remainder and divisor differ: negative;
+ * a remainder 0 counts as positive), EOR.w d0,d1 back and TST.w d0 only on
+ * the rare path, before the ADD.  d0 is the C code's in every case,
  * the quotient in the high word included.
  *
  * Errors: b = 0 raises the 68000 divide-by-zero exception (vector 5) like
@@ -105,11 +106,11 @@ BLITZ_ASM_ROUTINE(domodword,
         "   ext.l   d0\n"
         "   divs.w  d1,d0\n"
         "   swap    d0\n"                   /* the remainder */
-        "   tst.w   d0\n"
-        "   beq.s   1f\n"
         "   eor.w   d0,d1\n"
-        "   bpl.s   1f\n"                   /* the divisor's sign */
+        "   bpl.s   1f\n"                   /* same sign, or 0 and divisor >= 0 */
         "   eor.w   d0,d1\n"                /* the divisor again */
+        "   tst.w   d0\n"
+        "   beq.s   1f\n"                   /* remainder 0, divisor negative */
         "   add.w   d1,d0\n"
         "1: rts");
 

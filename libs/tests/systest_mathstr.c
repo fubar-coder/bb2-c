@@ -235,6 +235,21 @@ static void test_modlib(void)
         }
     }
 
+    /* the floor fix-up per sign pair (the order of its tests): remainder 0
+       and a remainder of either sign against a divisor of either sign */
+    for (e = 0; e < 2; e++) {
+        static const WORD sa[] = { 0, 6, -6, 7, -7, 32767, -32767 };
+        static const WORD sb[] = { 1, -1, 2, -2, 3, -3, 7, -7, 6, -6 };
+        ROUT = names[e];
+        for (i = 0; i < sizeof sa / sizeof sa[0]; i++)
+            for (j = 0; j < sizeof sb / sizeof sb[0]; j++) {
+                ULONG a = 0x12340000UL | (UWORD)sa[i], b = 0x56780000UL | (UWORD)sb[j];
+                sprintf(VEC, "sign %ld,%ld", (LONG)sa[i], (LONG)sb[j]);
+                DO1(E("modlib", e), R.d[0] = a; R.d[1] = b);
+                OBS("d0", R.d[0]);
+            }
+    }
+
     /* quick: integer parts in the high words */
     ROUT = "domodquick";
     for (i = 0; i < NW; i++)
