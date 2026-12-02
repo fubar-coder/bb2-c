@@ -1,7 +1,7 @@
-; shapeslib-anim-delta-bounds: an ANIM5 of 16 x 1 pixels, two planes;
-; frame 0 an uncompressed ILBM (plane 0 $0102, plane 1 $0304), then one
-; delta frame (interleave 1) whose plane 0 column 0 skips one row - the
-; plane has only one - and sets the byte there to $EE
+; shapeslib-anim-delta-bounds-nodlta: an ANIM5 of 16 x 1 pixels, two
+; planes; frame 0 an uncompressed ILBM (plane 0 $0102, plane 1 $0304),
+; then one ANHD with no DLTA before the end of the file - the frame stays
+; the copy of the first frame
 form ANIM
 form ILBM
 chunk BMHD
@@ -24,12 +24,6 @@ l 0 1                   ; abstime, reltime
 b 1 0                   ; interleave, pad
 l 0                     ; bits
 fill 16 0
-end
-chunk DLTA
-l 64                    ; plane 0
-fill 60 0               ; planes 1-15: none
-b 2 1 $81 $EE           ; column 0: skip 1 row, then 1 byte
-b 0                     ; column 1
 end
 end
 end

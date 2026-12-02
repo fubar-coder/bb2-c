@@ -28,13 +28,12 @@
  * interleave names (n frames back, 0 = 2; before the first frame: the
  * first frame).
  *
- * BUG(orig), kept:
+ * Fixed (#1193):
  *  - LoadShape of an ANIM: the ops of a DLTA column (skip rows, unique
- *    bytes, a run) are not bounded by the frame's height: an op past the
- *    last row writes into the next plane, from the last plane on behind
- *    the shape's data; a missing or short DLTA is read as $FF bytes
- *    (iffbyte at the end of the file), 255 ops of up to 127 rows per
- *    column (#1193; test shapeslib-anim-delta-bounds).
+ *    bytes, a run) are bounded by the frame's height: an op past the
+ *    last row writes nothing (its bytes are still read); a missing or
+ *    short DLTA leaves the frame unchanged and ends the load (test
+ *    shapeslib-anim-delta-bounds).
  *  - Not a bug: only `depth` DLTA pointers are read (one per plane); the
  *    copied frame shares
  *    nothing (its cookie is cleared, made again with AutoCookie On).
@@ -1011,6 +1010,7 @@ static ULONG planeoffs[8];                      /* offs: the DLTA plane offsets 
 static void doshload_(struct bb_shape *shape, const char *name, const struct bb_shape *last)
 {
     struct bb_shape *first = shape, *frame;
+    struct bb_shape *src = NULL;                /* fixed #1193: the frame a delta is made from */
     UBYTE *st;
     UBYTE *dst;                                 /* a2: the shape data write pointer */
     struct bb_shape *next;                         /* a2: the next frame's shape */
@@ -1142,11 +1142,14 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         {
             UWORD n = back ? back : 2;
 
-            copyshape2((ULONG)(next - first) > n ? next - n : first, next);
+            src = (ULONG)(next - first) > n ? next - n : first;
+            copyshape2(src, next);
         }
         frame = next;
         frame->cookie = NULL;
-        res = IJSR(TOK_ifffind, 0x444c5441, st); /* "DLTA" */
+        res = IJSRZ(TOK_ifffind, 0x444c5441, st, &z); /* "DLTA" */
+        if (!z)                                 /* fixed #1193: no DLTA, the frame stays the copy */
+            goto endframe;
         planes = frame->depth - 1;
         optr = planeoffs;
         do {
@@ -1154,9 +1157,9 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
             res = IJSR(TOK_ifflong, res, st);
             *optr++ = res;
         } while (planes-- != 0);
-        /* do planes...  BUG(orig) (#1193): the ops are not bounded
-           by the frame's height (they run into the next plane or behind
-           the data) */
+        /* do planes...  Fixed (#1193): the ops are bounded by the frame's
+           height with a row counter; an op past the last row writes
+           nothing but its bytes are still read */
         planes = frame->depth - 1;
         off = planeoffs;
         dst = frame->data;
@@ -1175,9 +1178,12 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
 
                     do {                        /* columns */
                         UWORD nops;
+                        UWORD row = 0;          /* fixed #1193: row counter */
 
                         dpos++;
-                        res = IJSR(TOK_iffbyte, res, st);
+                        res = IJSRZ(TOK_iffbyte, res, st, &z);
+                        if (!z)                 /* fixed #1193: end of data */
+                            goto endframe;
                         nops = (UBYTE)res;
                         if (nops) {
                             UBYTE *ops = dst;
@@ -1187,40 +1193,55 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
                                 UBYTE op;
 
                                 dpos++;
-                                res = IJSR(TOK_iffbyte, res, st); /* opcode */
+                                res = IJSRZ(TOK_iffbyte, res, st, &z); /* opcode */
+                                if (!z)     /* fixed #1193: end of data */
+                                    goto endframe;
                                 op = (UBYTE)res;
                                 if (op == 0) {
                                     UWORD count;
                                     UBYTE v;
 
                                     dpos++;
-                                    res = IJSR(TOK_iffbyte, res, st);
+                                    res = IJSRZ(TOK_iffbyte, res, st, &z);
+                                    if (!z) /* fixed #1193: end of data */
+                                        goto endframe;
                                     count = (UWORD)(UBYTE)res - 1;
                                     dpos++;
-                                    res = IJSR(TOK_iffbyte, res, st);
+                                    res = IJSRZ(TOK_iffbyte, res, st, &z);
+                                    if (!z) /* fixed #1193: end of data */
+                                        goto endframe;
                                     v = (UBYTE)res;
                                     do {
-                                        if (xordelta)
-                                            *dst ^= v;
-                                        else
-                                            *dst = v;
+                                        if (row < frame->height) {
+                                            if (xordelta)
+                                                *dst ^= v;
+                                            else
+                                                *dst = v;
+                                        }
                                         dst += (WORD)frame->ebwidth;
+                                        row++;
                                     } while (count-- != 0);
                                 } else if ((BYTE)op < 0) {
                                     UWORD count = (UWORD)((UWORD)res & 127) - 1;
 
                                     do {
                                         dpos++;
-                                        res = IJSR(TOK_iffbyte, res, st);
-                                        if (xordelta)
-                                            *dst ^= (UBYTE)res;
-                                        else
-                                            *dst = (UBYTE)res;
+                                        res = IJSRZ(TOK_iffbyte, res, st, &z);
+                                        if (!z) /* fixed #1193: end of data */
+                                            goto endframe;
+                                        if (row < frame->height) {
+                                            if (xordelta)
+                                                *dst ^= (UBYTE)res;
+                                            else
+                                                *dst = (UBYTE)res;
+                                        }
                                         dst += (WORD)frame->ebwidth;
+                                        row++;
                                     } while (count-- != 0);
                                 } else {
                                     /* EXT d0:MULU 6(a3),d0:ADD.l d0,a2 */
                                     dst += (ULONG)(UWORD)(WORD)(BYTE)op * frame->ebwidth;
+                                    row += op; /* fixed #1193: skip adds to the row */
                                 }
                             } while (nops-- != 0);
                             dst = ops;
@@ -1248,6 +1269,12 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         res = IJSR(TOK_ifflong, res, st);
         xordelta = (UWORD)res & 2;
     } while (1);
+    goto skipanim;
+endframe:                                       /* fixed #1193: end of data, the frame stays the copy */
+    copyshape2(src, frame);                     /* make the frame again from its source */
+    frame->cookie = NULL;                       /* the copy shares src's cookie; don't free it */
+    if (autocook)
+        cookie_(frame);
 skipanim:
     IJSR(TOK_iffclose, res, st);             /* close the IFF */
 }
@@ -1269,6 +1296,8 @@ skipanim:
  * original read only the first ANHD's.
  * Fixed (#265): the frames stop at the last shape object (the rest of the
  * file is not read); the original wrote them behind the shape table.
+ * Fixed (#1193): each DLTA column is bounded by the frame's height; a
+ * short or missing DLTA leaves the frame unchanged and ends the load.
  *
  * Fixed (#263): the plane steps are unsigned (the original's word steps
  * went backwards for planes of 32K and more); an ILBM with a plane of 64K
