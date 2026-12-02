@@ -1,7 +1,8 @@
-# shapeslib-anim-delta-bounds.test.bas: an open bug (#1193): the cells
-# without the original's part show it too, so they must show exactly the
-# declared deviation; the ANIM is staged as CORPUS:anim.iff
-files = ["anim.iff|@TESTDATA@/shapeslib-anim-delta-bounds.anim"]
+# shapeslib-anim-delta-bounds.test.bas: fixed in the port (#1193): the
+# cells without the original's part show it too, so they must show exactly
+# the declared deviation; the ANIMs are staged as CORPUS:*.anim
+fixed-orig = 1193
+files = ["skip.anim|@TESTDATA@/shapeslib-anim-delta-bounds-skip.anim", "run.anim|@TESTDATA@/shapeslib-anim-delta-bounds-run.anim", "unique.anim|@TESTDATA@/shapeslib-anim-delta-bounds-unique.anim", "short.anim|@TESTDATA@/shapeslib-anim-delta-bounds-short.anim", "nodlta.anim|@TESTDATA@/shapeslib-anim-delta-bounds-nodlta.anim"]
 
 [deviations."libs=cd"]
 "check.delta_bounds.plane1" = "== fail"
