@@ -110,3 +110,42 @@ End Function
   rq=qh OR (l1<>l1)
   !CheckQEq{rq,0,"c44"}   ; rq.q=qh OR (l1<>l1)
 !EndTestCase
+
+; A constant as left operand follows the rule of its variable form: a
+; whole constant keeps its type (65537 and 40000 are Longs, so the Word
+; conversion of the original loses their high word or their sign) and a
+; constant with a point keeps its fraction where a Quick or Float
+; destination holds it (1.5 is a Quick, 0.1 a Float: spec
+; compiler/expression-types, "A constant with a point is read by its
+; operands"); under a Long or Word destination the result is cut down
+; (#1178, a Float constant towards zero).
+!TestCase{constant_left}
+  l1.l=1 : rl.l=0 : rf.f=0 : rq.q=0 : rw.w=0
+  rl=65537 AND (l1=l1)
+  !CheckEq{rl,65537,"and_65537"}
+  rl=40000 AND (l1=l1)
+  !CheckEq{rl,40000,"and_40000"}
+  rl=65537+(l1=l1)
+  !CheckEq{rl,65536,"add_65537"}
+  rl=65537*(l1=l1)
+  !CheckEq{rl,-65537,"mul_65537"}
+  rl=40000*(l1=l1)
+  !CheckEq{rl,-40000,"mul_40000"}
+  rf=65537+(l1=l1)
+  !CheckFltNear{rf,65536,0.5,"add_65537_float"}
+  rq=1.5+(l1=l1)
+  !CheckQEq{rq,0.5,"add_quick_constant"}
+  rl=1.5*(l1=l1)
+  !CheckEq{rl,-2,"mul_point_long"}
+  rw=0.1+(l1=l1)
+  !CheckEq{rw,0,"add_float_constant_word"}
+  rq=0.1*(l1=l1)
+  !CheckEq{Peek.l(&rq),$FFFFE667,"mul_float_constant_quick"}
+  rq=1.5 LSL (l1<>l1)
+  !CheckQEq{rq,1.5,"shift_quick_constant"}
+!EndTestCase
+
+!TestCase{print_constant_left}
+  l1.l=1
+  NPrint 65537+(l1=l1)
+!EndTestCase
