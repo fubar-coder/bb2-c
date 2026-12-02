@@ -7,6 +7,10 @@
 ; Fixed in the port: each DLTA column is bounded by the frame's height;
 ; a short or missing DLTA leaves the frame unchanged and ends the load.
 ;
+; The cases whose original writes behind the shape's data run under the
+; inject guard in shapeslib-anim-delta-bounds-run, -short and -nodlta; the
+; two here stay inside the shape's data in the original.
+;
 ; All ANIMs generated: 16 x 1 or 16 x 2 pixels, two planes.
 DEFTYPE .l
 
@@ -16,15 +20,6 @@ DEFTYPE .l
   LoadShape 0,"CORPUS:skip.anim"
   d=Peek.l(Addr Shape(1)+14)
   !CheckEq{Peek.w(d) AND $FFFF,$0102,"plane0"}
-  !CheckEq{Peek.w(d+2) AND $FFFF,$0304,"plane1"}
-!EndTestCase
-
-!TestCase{run_past_row}
-  ; run past the last row: plane 0 col 0 run of 3 bytes $EE (the plane
-  ; has only 1 row); correct: row 0 is $EE, plane 1 stays $0304
-  LoadShape 0,"CORPUS:run.anim"
-  d=Peek.l(Addr Shape(1)+14)
-  !CheckEq{Peek.w(d) AND $FFFF,$EE02,"plane0"}
   !CheckEq{Peek.w(d+2) AND $FFFF,$0304,"plane1"}
 !EndTestCase
 
@@ -40,21 +35,3 @@ DEFTYPE .l
   !CheckEq{Peek.w(d+6) AND $FFFF,$0708,"plane1_row1"}
 !EndTestCase
 
-!TestCase{short_dlta}
-  ; short DLTA: the DLTA names 3 ops for plane 0 col 0 but the file ends
-  ; after the first; correct: the frame stays the copy, plane 0 $0102,
-  ; plane 1 $0304
-  LoadShape 0,"CORPUS:short.anim"
-  d=Peek.l(Addr Shape(1)+14)
-  !CheckEq{Peek.w(d) AND $FFFF,$0102,"plane0"}
-  !CheckEq{Peek.w(d+2) AND $FFFF,$0304,"plane1"}
-!EndTestCase
-
-!TestCase{no_dlta}
-  ; no DLTA after the last ANHD; correct: the frame stays the copy,
-  ; plane 0 $0102, plane 1 $0304
-  LoadShape 0,"CORPUS:nodlta.anim"
-  d=Peek.l(Addr Shape(1)+14)
-  !CheckEq{Peek.w(d) AND $FFFF,$0102,"plane0"}
-  !CheckEq{Peek.w(d+2) AND $FFFF,$0304,"plane1"}
-!EndTestCase

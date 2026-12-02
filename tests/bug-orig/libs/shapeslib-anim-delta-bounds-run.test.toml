@@ -1,0 +1,16 @@
+# shapeslib-anim-delta-bounds-run.test.bas: fixed original bug (#1193); the
+# program runs through inject with guard (a pattern behind every AllocMem,
+# checked at FreeMem and at the end), and the report lines are part of the
+# program output, so the output is what the guard is judged by; the ANIM
+# is staged as CORPUS:run.anim
+fixed-orig = 1193
+runwrap = "@INJECT@|guard"
+files = ["run.anim|@TESTDATA@/shapeslib-anim-delta-bounds-run.anim"]
+
+[asserts]
+output = "not contains \"inject: guard\""
+
+[deviations."libs=cd"]
+"check.run_past_row.plane1" = "== fail"
+"check.run_past_row.plane1.actual" = "== $EE04"
+output = "contains \"written behind an allocation of 12 bytes\""

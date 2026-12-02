@@ -1,9 +1,15 @@
-# shapeslib-anim-delta-bounds.test.bas: fixed in the port (#1193): the
-# cells without the original's part show it too, so they must show exactly
-# the declared deviation; the ANIMs are staged as CORPUS:*.anim
+# shapeslib-anim-delta-bounds.test.bas: fixed original bug (#1193); the
+# ANIMs are staged as CORPUS:*.anim. The cells with the CD's shapeslib
+# show what the original does and declare it as deviations; every other
+# cell shows the correct behaviour. The original's writes of both cases
+# stay inside the shape's data, so no guard is needed here.
 fixed-orig = 1193
-files = ["skip.anim|@TESTDATA@/shapeslib-anim-delta-bounds-skip.anim", "run.anim|@TESTDATA@/shapeslib-anim-delta-bounds-run.anim", "unique.anim|@TESTDATA@/shapeslib-anim-delta-bounds-unique.anim", "short.anim|@TESTDATA@/shapeslib-anim-delta-bounds-short.anim", "nodlta.anim|@TESTDATA@/shapeslib-anim-delta-bounds-nodlta.anim"]
+files = ["skip.anim|@TESTDATA@/shapeslib-anim-delta-bounds-skip.anim", "unique.anim|@TESTDATA@/shapeslib-anim-delta-bounds-unique.anim"]
 
 [deviations."libs=cd"]
 "check.delta_bounds.plane1" = "== fail"
 "check.delta_bounds.plane1.actual" = "== $EE04"
+"check.unique_past_row.plane1_row0" = "== fail"
+"check.unique_past_row.plane1_row0.actual" = "== $A304"
+"check.unique_past_row.plane1_row1" = "== fail"
+"check.unique_past_row.plane1_row1.actual" = "== $A408"
