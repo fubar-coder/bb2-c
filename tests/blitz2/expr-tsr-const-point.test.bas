@@ -117,3 +117,37 @@
   NPrint - - -1.5
   NPrint - -128
 !EndTestCase
+
+; A constant with a point on the LEFT of a comparison is read as on the
+; right: a Quick beside a Quick variable (0.1=q1 is true, #1230, the
+; original compares the Quick against its 16.16 cut and says false), the
+; Float of its text beside a Float variable (0.1=f1), never whole (2.0=vw
+; is false for vw=3, as for a Quick variable); a whole division beside the
+; constant keeps its fraction (1.25<vw/2 with vw=3: 1.25<1.5).
+!TestCase{constant_left_of_a_comparison}
+  q1.q=0.1 : f1.f=0.1 : vw.w=3 : rl.l=0
+  If 0.1=q1 Then rl=1
+  !CheckEq{rl,1,"quick_equal"}
+  rl=0 : If 0.1=f1 Then rl=1
+  !CheckEq{rl,1,"float_equal"}
+  rl=0 : If 2.0=vw Then rl=1
+  !CheckEq{rl,0,"point_zero_whole_word"}
+  rl=0 : If 1.25<vw/2 Then rl=1
+  !CheckEq{rl,1,"less_half_division"}
+  rl=0 : If 1.25<7/vw Then rl=1
+  !CheckEq{rl,1,"less_division_right"}
+!EndTestCase
+
+; A Float constant on the left of a chain stays a Float of its text where
+; the chain's top operation has none of its own: 0.1-vq-vw gives the
+; Float -5.649993 (0.1 is read as a Quick beside vq in the inner minus),
+; where the original gives -5.65; 0.1*vw in vl-(0.1*vw) is a Float
+; product, and its Float result is converted (saturated) to the Quick,
+; where the original wraps.
+!TestCase{constant_left_in_a_chain}
+  vq.q=2.75 : vw.w=3 : vl.l=100000 : rf.f=0 : rq.q=0
+  rf=0.1-vq-vw
+  !CheckEq{Peek.l(&rf),$B4CCC0C3,"float_chain"}
+  rq=vl-(0.1*vw)
+  !CheckEq{Peek.l(&rq),$7FFFFFFF,"quick_float_product"}
+!EndTestCase
