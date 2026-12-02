@@ -1,0 +1,8 @@
+# literal-whole-overflow.test.bas: the compile fails at the line of the
+# literal and nothing runs; blitz2-ab3 says "Numeric Over Flow",
+# AmiBlitz3 v3.14.0 "Numeric overflow!"
+[asserts]
+compile = "matches \"error 9 Numeric *ver*low*\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

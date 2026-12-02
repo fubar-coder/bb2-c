@@ -7,6 +7,7 @@
 #include "blitz2.h"
 #include "exprtype.h"
 #include "exprtree.h"
+#include "exprarith.h"
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <string.h>
@@ -78,27 +79,33 @@ static ULONG litwhole, litfrac;
 static int litdigits, litexp;
 static int decdigits;           /* the digits fetchdec read last */
 
-/* the written value of the literal is not exact in 16.16 (also where it
-   is beyond what this judges: then a Float, as a value not exact) */
-static BOOL litinexact(void)
-{
-    int64_t n, p5 = 1;
-    int k = litdigits, t, i, tz;
-    ULONG f = litfrac;
+/* No asm counterpart (#1239): the digits of the decimal literal fetched
+   last as one digit string, those of the whole part and of the fraction
+   alike (3.14159265 is 314159265 and 8 fraction digits), beside numval:
+   the leading significant digits (at most 19), the digits behind them and
+   whether one of these was not 0; set by fetchdec from decstart on.  The
+   value of a literal the original's path cannot read exactly is computed
+   from them (decffp). */
+static uint64_t decsig;
+static int decsigdigits, decdropped;
+static BOOL decrest;
+/* fetchdec's numval overflowed: a shift the asm refuses (bcs overerr), an
+   add that carried (the asm does not check it: the value wraps) */
+static BOOL decshift, deccarry;
+/* the literal took the exact path (decffp), and its whole part is 2^32 or
+   more (litinexact) */
+static BOOL litexactpath, litbig;
 
-    while (k > 0 && f && !(f % 10)) {
-        f /= 10;
-        k--;
-    }
-    if (!f)
-        k = 0;
+/* the value n / 10^(k - e) (n: the digits, k of them behind the point,
+   trailing zeros dropped; e: the exponent) is not exact in 16.16 */
+static BOOL inexact16(uint64_t n, int k, int e)
+{
+    uint64_t p5 = 1;
+    int t, i, tz;
+
     if (k > 12)
         return TRUE;
-    n = (int64_t)litwhole;
-    for (i = 0; i < k; i++)
-        n *= 10;
-    n += f;
-    t = k - litexp;             /* the value is n / 10^t */
+    t = k - e;                  /* the value is n / 10^t */
     if (t <= 0 || !n)
         return FALSE;
     if (t > 27)
@@ -112,12 +119,69 @@ static BOOL litinexact(void)
     return tz + 16 < t;
 }
 
+/* the written value of the literal is not exact in 16.16 (also where it
+   is beyond what this judges: then a Float, as a value not exact) */
+static BOOL litinexact(void)
+{
+    uint64_t n;
+    int k = litdigits, i;
+    ULONG f = litfrac;
+
+    if (litexactpath) {
+        /* #1239: the digit string; a whole part from 2^32 or a digit not
+           0 beyond the 19 kept is beyond what this judges */
+        if (litbig || decrest)
+            return TRUE;
+        n = decsig;
+        k = litdigits - decdropped;     /* the fraction digits in n */
+        while (k > 0 && !(n % 10)) {
+            n /= 10;
+            k--;
+        }
+        return inexact16(n, k, litexp);
+    }
+    while (k > 0 && f && !(f % 10)) {
+        f /= 10;
+        k--;
+    }
+    if (!f)
+        k = 0;
+    if (k > 12)
+        return TRUE;
+    n = litwhole;
+    for (i = 0; i < k; i++)
+        n *= 10;
+    n += f;
+    return inexact16(n, k, litexp);
+}
+
 
 static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data);
 static ULONG consttype2(UWORD *type, ULONG val, BOOL data);
-static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac);
-static void dothee(void);
+static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac, BOOL exact);
+static void dothee(BOOL apply);
 static UWORD fetchdec(UWORD c, ULONG *divisorp);
+
+/* No asm counterpart (#1239): a new digit string (decsig) */
+static void decstart(void)
+{
+    decsig = 0;
+    decsigdigits = decdropped = 0;
+    decrest = FALSE;
+}
+
+/* No asm counterpart (#1239): the FFP value of the digit string with
+   fracdigits digits behind the point and the exponent litexp, the nearest
+   Float; "Numeric Over Flow" above the largest one */
+static ULONG decffp(int fracdigits)
+{
+    unsigned fl = 0;
+    ULONG v = exprarith_dec_ffp(decsig, litexp - fracdigits + decdropped, decrest, &fl);
+
+    if (fl & EXA_OVF)
+        overerr();
+    return v;
+}
 
 /* ===================================================================
  * number fetch
@@ -166,7 +230,9 @@ ULONG fetchfrac(UWORD c, UWORD *type, BOOL data)
 {
     (void)c;
     numval = 0;
-    return fetchpoint2(type, data, TRUE);
+    decstart();
+    litbig = FALSE;
+    return fetchpoint2(type, data, TRUE, FALSE);
 }
 
 /* blitz2.s:10712 fetchnum */
@@ -174,30 +240,45 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
 {
     ULONG divisor, val;
     UWORD tsf;
+    BOOL exact;
 
     numval = 0;
+    decstart();
     c = fetchdec(c, &divisor);
-    if (c == '.') {
-        /* blitz2.s:10734 fetchpoint */
-        /* BUG(orig) (#1239): a whole part of 8388608 or more is refused
-           ("Numeric Over Flow") although the value is a valid Float;
-           tests compiler-point-literal-overflow*. */
-        if (numval >= 0x800000)
-            overerr();
-        return fetchpoint2(type, data, FALSE);
-    }
+    /* Fixed (#1239): the original refused a number with a point or an
+       exponent whose whole part is 8388608 or more ("Numeric Over Flow"),
+       although its value is a Float (fetchpoint's and this check: its
+       digits go to FFP through a Long and SPFlt, exact below 2^24), and a
+       whole part from 2^32 wrapped (the add of fetchdec is not checked:
+       4294967296.0 was 0.0).  Such a whole part takes the exact path
+       (decffp: the digit string to the nearest Float); every other
+       literal keeps the original's path and its FFP value bit for bit
+       (the decisions of 2026-12-02 on #1239). */
+    litbig = decshift || deccarry;
+    exact = litbig || numval >= 0x800000;
+    if (c == '.')
+        return fetchpoint2(type, data, FALSE, exact);   /* fetchpoint */
     c |= 32;
-    if (c != 'e')
+    if (c != 'e') {
+        /* a whole number: the shift that overflowed is refused, as the
+           asm's fetchdec does (bcs overerr), after its last digit; a
+           carry wraps, as in the original */
+        if (decshift)
+            overerr();
         return fetchnum2(numval, type, data);
-    /* BUG(orig) (#1239): the same limit for the exponent form (9000000e1). */
-    if (numval >= 0x800000)
-        overerr();
+    }
     numfloat = -1;
     litwhole = numval;              /* the written value (litinexact) */
     litfrac = 0;
     litdigits = litexp = 0;
-    numval = ffpcall(SPFlt, numval, 0, NULL);     /* int to ffp */
-    dothee();
+    litexactpath = exact;
+    if (exact) {
+        dothee(FALSE);
+        numval = decffp(0);
+    } else {
+        numval = ffpcall(SPFlt, numval, 0, NULL);     /* int to ffp */
+        dothee(TRUE);
+    }
     c = reget();
     tsf = *type;
     val = consttype2(type, c, data);
@@ -205,17 +286,20 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
 }
 
 /* blitz2.s:10737 fetchpoint2 - now a float.  in: numval = whole part;
-   frac: the number began with the point (fetchfrac) */
-static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac)
+   frac: the number began with the point (fetchfrac); exact: its whole
+   part takes the exact path (#1239, fetchnum) */
+static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac, BOOL exact)
 {
-    ULONG whole, divisor, val, t;
+    ULONG whole = 0, divisor, val, t;
     UWORD c, tsf;
 
     numfloat = -1;
     litwhole = numval;              /* the written value (litinexact) */
     litfrac = 0;
     litdigits = litexp = 0;
-    whole = ffpcall(SPFlt, numval, 0, NULL);     /* save whole number */
+    litexactpath = exact;
+    if (!exact)
+        whole = ffpcall(SPFlt, numval, 0, NULL);     /* save whole number */
     c = getchar3();
     if (!tstnum(c)) {
         /* Fixed (#10): "1." is the float 1, as "1.0"; the original wanted
@@ -223,18 +307,32 @@ static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac)
            letter or '_' ("4.w") stay syntax errors. */
         if (frac || tstalpha(c) || c == '_')
             syntaxerr();
-        numval = whole;
+        numval = exact ? decffp(0) : whole;
         goto pskip2;
     }
     numval = 0;
     c = fetchdec(c, &divisor);      /* get int frac */
     litfrac = numval;
     litdigits = decdigits;
+    /* Fixed (#1239): the original refused a fraction of 8388608 or more
+       ("Numeric Over Flow": 3.14159265, 2.147483647e9), its Long wrapped
+       on a carry, and the divisor 10^digits wrapped from 10 digits
+       (0.0000000001 was about 7.09e-10).  Such a literal, and one whose
+       whole part took the exact path, is the nearest Float of its digit
+       string; a fraction the original reads keeps its path and value. */
+    if (exact || decshift || deccarry || numval >= 0x800000
+        || (numval && decdigits > 9)) {
+        litexactpath = TRUE;
+        c = reget();
+        c |= 32;
+        if (c == 'e')
+            dothee(FALSE);
+        numval = decffp(litdigits);
+        goto pskip2;
+    }
     if (numval == 0) {
         numval = whole;             /* .pskip */
     } else {
-        if (numval >= 0x800000)
-            overerr();
         divisor = ffpcall(SPFlt, divisor, 0, NULL); /* divisor to ffp */
         t = ffpcall(SPFlt, numval, 0, NULL);     /* to ffp */
         t = ffpcall(SPDiv, t, divisor, NULL);   /* num/divisor (eg .25=25/100) */
@@ -246,7 +344,7 @@ static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac)
     c = reget();
     c |= 32;
     if (c == 'e')
-        dothee();                   /* E Something! */
+        dothee(TRUE);               /* E Something! */
 pskip2:
     c = reget();
     tsf = *type;
@@ -283,8 +381,11 @@ static ULONG getsign(UWORD c)
     return facts[power];
 }
 
-/* blitz2.s:10775 dothee - Suss stuff after the E (numval = FFP so far) */
-static void dothee(void)
+/* blitz2.s:10775 dothee - Suss stuff after the E (numval = FFP so far).
+   apply: numval is multiplied or divided by the power of ten (the
+   original's path); else only the exponent is read into litexp (the
+   exact path, #1239) */
+static void dothee(BOOL apply)
 {
     UWORD c = getchar3();
     ULONG factor;
@@ -294,39 +395,62 @@ static void dothee(void)
         factor = getsign(c);
         litexp = -litexp;
         /* d3=number, factor=divisor */
-        numval = ffpcall(SPDiv, numval, factor, NULL);
+        if (apply)
+            numval = ffpcall(SPDiv, numval, factor, NULL);
         return;
     }
     if (c == '+')                   /* .pos */
         c = getchar3();
     /* .pos2: d3=number so far, factor=multiplier */
     factor = getsign(c);
-    numval = ffpcall(SPMul, numval, factor, NULL);
+    if (apply)
+        numval = ffpcall(SPMul, numval, factor, NULL);
 }
 
 /* blitz2.s:10833 fetchdec - numval = numval*10 + digits; *d5 = 10^digits
-   (divisor for frac convert!).  Returns the next (non digit) char. */
+   (divisor for frac convert!).  Returns the next (non digit) char.
+   DIFF (#1239): an overflow of numval is not refused here: decshift and
+   deccarry say it happened, the caller decides once the character after
+   the digits is known (fetchnum: a whole number refuses the shift as the
+   asm does).  The digits also go on the digit string (decsig). */
 static UWORD fetchdec(UWORD c, ULONG *divisorp)
 {
-    ULONG divisor = 1, twice;
+    ULONG divisor = 1, twice, sum;
+    UWORD d;
 
     decdigits = 0;
+    decshift = deccarry = FALSE;
     do {
+        d = (UWORD)(c - 48);
         decdigits++;
         divisor = divisor * 10;     /* unchecked, as the asm */
         /* only the shifts are overflow checked (bcs overerr) */
         if (numval & 0x80000000)
-            overerr();
+            decshift = TRUE;
         numval <<= 1;
         twice = numval;
         if (numval & 0x80000000)
-            overerr();
+            decshift = TRUE;
         numval <<= 1;
         if (numval & 0x80000000)
-            overerr();
+            decshift = TRUE;
         numval <<= 1;
-        numval += twice;
-        numval += (UWORD)(c - 48);
+        sum = numval + twice;
+        if (sum < twice)
+            deccarry = TRUE;
+        numval = sum + d;
+        if (numval < sum)
+            deccarry = TRUE;
+        if (decsig || d) {          /* leading zeros are not significant */
+            if (decsigdigits < 19) {
+                decsig = decsig * 10 + d;
+                decsigdigits++;
+            } else {
+                decdropped++;
+                if (d)
+                    decrest = TRUE;
+            }
+        }
         c = getchar3();
     } while (tstnum(c));
     *divisorp = divisor;

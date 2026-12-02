@@ -113,7 +113,10 @@ and presets".
    `all`, `bug-orig` and `originals` with a clean rebuild once for
    everything merged since the last push, before the user pushes (D-010,
    D-026). Why: a full run takes 20 to 25 minutes; once per batch is
-   enough to catch what the targeted tests miss.
+   enough to catch what the targeted tests miss. A batch that changes
+   only one library (plus tests, docs, OpenSpec): that library's tests,
+   its `originals` tests and the prev comparison of the programs that
+   link it replace the full run (D-031).
 6. **Only C/C++ and CMake** in the project infrastructure (build, tests,
    tools): what compiler and linker can do themselves without a tool
    (`#embed` + `static_assert`, `strip`); text and control in CMake;

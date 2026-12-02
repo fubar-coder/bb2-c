@@ -1251,15 +1251,16 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   design.md of `type-system-rework`, findings of task 2.4).
   Decide per group whether a test can declare the original's value or the
   cells stay out.
-- [ ] **A number with a point whose whole part is 8388608 or more is "Numeric
-  Over Flow"** (#1239, user decision 2026-11-29, rounds/tree "seven open
-  points", point 3: an original-bug issue with bug-orig tests, fixed after
-  the change `type-system-rework`): `r.l=2147483647.0`, `8388608.0` and
-  `9000000e1` are refused by the limit of `fetchnum` (`libcall.c`,
-  `BUG(orig) (#1239)`), where `2.147483647e9` compiles. The tests of the
-  expected behaviour are `compiler-point-literal-overflow` with `-min`,
-  `-limit` and `-exp` in `tests/bug-orig/compiler` (REPRODUCED); fix by
-  `docs/development.md`, "Fixing an original bug".
+- [x] **A number with a point whose whole part is 8388608 or more is "Numeric
+  Over Flow"** done (2026-12-02, change `point-literal-overflow`; #1239,
+  user decision 2026-11-29, rounds/tree "seven open points", point 3, and
+  the decisions of 2026-12-02 on #1239): a number with a point or an
+  exponent whose whole part or fraction the original cannot read exactly
+  (8388608 or more, a Long that carries, a fraction of more than 9 digits)
+  is the nearest Float of its digits (`fetchnum`, `fetchpoint2`,
+  `exprarith_dec_ffp`); "Numeric Over Flow" only above the largest Float.
+  Tests `compiler-point-literal-overflow` with `-min`, `-limit`, `-exp`,
+  `-frac` and `-wrap` (`fixed-orig = 1239`).
 - [ ] **A 48.16 product of two Quicks without q48mul** (user decisions
   2026-11-26, "expr-tree-5 4.3: budgets, the compare bug, the narrow
   product", "the Word fast path q*w", "Speed review of P+: the candidates

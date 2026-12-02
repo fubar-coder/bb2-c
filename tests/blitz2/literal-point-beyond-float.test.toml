@@ -1,0 +1,13 @@
+# literal-point-beyond-float.test.bas: the compile fails at the line of the
+# literal in the port and in the original, and nothing runs
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+compile = "== \"error 7 Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

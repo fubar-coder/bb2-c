@@ -1,0 +1,10 @@
+# compiler-point-literal-overflow-frac.test.bas: an original bug (#1239), fixed
+# in the port: the literal compiles to the nearest Float; the original
+# refuses it with "Numeric Over Flow" and nothing runs
+fixed-orig = 1239
+
+[deviations."compiler=orig195"]
+compile = "contains \"Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

@@ -157,6 +157,26 @@ int32_t exprarith_ffp_quick(uint32_t f, unsigned *flags);
  *         Quick).  Results modulo 2^32. */
 int32_t exprarith_mixed(unsigned op, int32_t a, int aq, int32_t b, int bq, unsigned *flags);
 
+/** @brief A decimal number as the nearest FFP value (#1239: a literal
+ *         with a point or an exponent that the original's path cannot read
+ *         exactly).
+ *
+ * The value is sig * 10^dexp; rest: a digit dropped behind sig was not 0
+ * (the value is a little above).  Computed in integers, without floating
+ * point: sig normalized to 64 bits, |dexp| steps of * 10 (the top 64 bits
+ * of the product) or / 10 (the low bits from the remainder), then rounded
+ * to the 24 bits of the mantissa as mathffp's SPFlt rounds a Long: a value
+ * from the midpoint of two Floats up to the larger one (measured with the
+ * Longs 16777217 and 16777219, blitz2 2.10 and the port alike).  Under
+ * that rule the rest bit cannot change the result; a truncation per step
+ * can miss the nearest value only within about |dexp| * 2^-63 of a
+ * midpoint (a midpoint itself is reached exactly).  The value 0 and one
+ * below the smallest Float ($80000000, 2^-65) are 0 (as the original's
+ * division gives); one above the largest Float ($FFFFFF7F) sets EXA_OVF
+ * and returns $FFFFFF7F.  The result is never negative (a minus is a
+ * unary operator). */
+uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags);
+
 #ifdef __cplusplus
 }
 #endif
