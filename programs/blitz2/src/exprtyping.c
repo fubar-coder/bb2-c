@@ -281,8 +281,8 @@ static int float_point(const struct exprtyping_node *n)
    values (the FFP value of a literal; rounded to FFP where the code takes
    it, as the fold before), a comparison on the full values a Word -1 or 0,
    the bit operators on the whole parts, the shifts as the 68000 shifts
-   (#1233): the count modulo 64, LSR in the operand's own width, LSL and
-   ASL as a Long, a Quick's LSR on its 16.16 bits, the shift exception
+   (#1233): the count modulo 64, a whole left operand as a Long (Fixed
+   (#1244)), a Quick's LSR on its 16.16 bits, the shift exception
    (ETX_SHIFTFRAC) with 16 fraction bits.  A / or Mod by 0 gives
    0 (a constant divisor 0 is the compile error "Division by Zero"). */
 struct cv {
@@ -290,11 +290,6 @@ struct cv {
     int64_t v;                  /* whole: the value in its width; ET_QUICK: value * 65536 */
     struct rq f;                /* ET_FLOAT: the value */
 };
-
-static unsigned cv_bits(unsigned k)
-{
-    return k == ET_BYTE ? 8 : k == ET_WORD ? 16 : 32;
-}
 
 static int cv_iswhole(unsigned k)
 {
@@ -364,13 +359,11 @@ static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o)
             o->v = raw >> cnt;
     } else if (op == ETO_LSL || op == ETO_ASL)
         o->v = (int32_t)(cnt >= 32 ? 0u : (uint32_t)a.v << cnt);      /* as a Long (Q12 A) */
-    else if (op == ETO_LSR) {
-        /* in its own width (Q14) */
-        uint32_t m = a.k == ET_BYTE ? 0xffu : a.k == ET_WORD ? 0xffffu : 0xffffffffu;
-
-        o->v = cv_wrap(cnt >= cv_bits(a.k) ? 0 : ((uint32_t)a.v & m) >> cnt, a.k);
-    } else
-        o->v = cv_wrap(a.v >> cnt, a.k);
+    else if (op == ETO_LSR)
+        /* the left operand as a Long (shpoke; Fixed (#1244)) */
+        o->v = (int32_t)(cnt >= 32 ? 0u : (uint32_t)a.v >> cnt);
+    else
+        o->v = a.v >> cnt;
     if (cv_iswhole(o->k))
         o->v = cv_wrap(o->v, o->k);
     return *o;
@@ -1170,8 +1163,6 @@ static unsigned wb_need(const struct exprtyping_node *n)
     }
     if (exprtype_iscompare(n->op) || n->op == ETO_BITTST)
         return 1;           /* -1 or 0 */
-    if (is_shift(n->op) && (n->cls == ET_BYTE || n->cls == ET_WORD))
-        return n->cls == ET_BYTE ? 8 : 16;  /* LSR, ASR in the left operand's width (task 4.4) */
     if (n->cls == ET_FLOAT || is_shift(n->op) || n->op == ETO_POW || n->op > ETO_BITTST)
         return 32;
     l = wb_bits(n->l);
@@ -1287,12 +1278,11 @@ static unsigned whole_of(unsigned t)
     return (t >= ET_BYTE && t <= ET_LONG) || t == ET_ADDR ? t : t ? ET_LONG : 0;
 }
 
-/* A shift of whole class under the classes (task 4.4; spec delta "A shift
-   keeps the type of its left operand"), its operands typed (lt, rt): LSR of
-   a Byte or Word class in its own width (ETY_SHIFT, the pass's lsr.b or
-   lsr.w), every other one as a Long (the build's handler shifts a Long:
-   LSR of a Long class, ASR, whose low bits are those of the shift in the
-   operand's width, LSL and ASL); the type of the build's code the left
+/* A shift of whole class under the classes (task 4.4; spec "A shift keeps
+   the type of its left operand"), its operands typed (lt, rt): as a Long,
+   the build's handler (shpoke converts the left operand to a Long; Fixed
+   (#1244): also for LSR of a Byte or Word class); the type of the build's
+   code the left
    operand's, or the whole type wt a wrapping destination reaches it with
    (task 3.1; not the count's), a Quick count rounded down by its
    conversion to that type.  The left shift that is the whole expression
@@ -1301,16 +1291,11 @@ static unsigned whole_of(unsigned t)
 static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned wt, unsigned lt,
                             unsigned rt)
 {
-    unsigned op = n->op, T, lw = n->l->cls;
+    unsigned op = n->op, T;
     int lc = isconst(n->l), rc = isconst(n->r);
 
     if (want == ET_FLOAT || lt == ET_FLOAT || rt == ET_FLOAT || lt == ET_STRING || rt == ET_STRING)
         return refuse(c);
-    if (op == ETO_LSR && (lw == ET_BYTE || lw == ET_WORD)) {
-        record(c, n, ETY_SHIFT, lc ? ETY_CONST : lt, lw, 0, rc ? ETY_CONST : rt, shift_count(rt), 0, lw);
-        mark(c, n, lw, ETF_TYPE);
-        return lw;
-    }
     if (want == ET_QUICK && (n->exc & ETX_SHIFTWRAP))
         T = ET_QUICK;
     else {
@@ -1802,14 +1787,13 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
         } else if (!left && dest == ET_QUICK && (reach & CR_E)) {
             o->k = CK_Q;                        /* the shift exception (E) */
             o->exc = ETX_SHIFTFRAC;
-        } else if (left) {
+        } else {
+            /* a whole left operand as a Long (shpoke; Fixed (#1244): also
+               for LSR and ASR) */
             o->k = CK_W;
             o->n = 32;
-            if (dest == ET_QUICK && (reach & CR_ROOT))
+            if (left && dest == ET_QUICK && (reach & CR_ROOT))
                 o->exc = ETX_SHIFTWRAP;         /* J (I5 A) */
-        } else {
-            o->k = CK_W;
-            o->n = a.n;
         }
         return;
     }

@@ -105,7 +105,6 @@ operand, and the exact value modulo 2^32 for a Long:
 | `x.b=b+c`, `y.w=w+v` (the same values) | -56, -25536: a narrow destination wraps the exact value |
 | `r.l=l*l` with `l.l=100000` | 1410065408 |
 | `NPrint -q`, `x.q=-q` with `q=-32768` | 32768, $7FFFFFFF |
-| `NPrint (Not b) LSR 1` with `b.b=0` | 32767 |
 | `NPrint (Not w) LSR 1` with `w.w=0` | 2147483647 |
 | `x.w=(Not w) LSR 1` | -1 |
 
@@ -116,8 +115,7 @@ the result is the rule's value for every operand value: `x.b=b1+b2+b3` with
 **Constants.** A constant written without a point is a Byte from -128 to
 127, a Word from -32768 to 32767, else a Long; `DEFTYPE` does not change it
 (`DEFTYPE .f` : `x.l=7/2` is 3), and a `$` or `%` constant is whole. A minus
-before a constant is the unary minus, one step wider: `-8` is a Word, and
-`NPrint -8 LSR 1` prints 32764 (the original: 2147483644).
+before a constant is the unary minus, one step wider: `-8` is a Word.
 
 ## Quick: every operation in 48.16
 
@@ -426,8 +424,9 @@ for `q=3` and for `q=1.5`, `If q Mod 2=1` for `q=7`; `If q AND l` and
 
 A shift keeps the type of its left operand. A Quick left operand keeps its
 fraction bits: `LSL`, `ASL` and `ASR` work in 48.16, `LSR` on the 16.16
-bits. A whole left operand is shifted as a whole number: `LSR` and `ASR` in
-its own width, `LSL` and `ASL` as a Long. The count is whole (a Quick count
+bits. A whole left operand (a Byte, Word or Long, a whole constant of any
+notation) is converted to a Long and shifted in 32 bits, all four shifts,
+as in the original (#1244). The count is whole (a Quick count
 is rounded down) and does not make the left operand fractional. A Float
 left operand is refused.
 
@@ -436,7 +435,9 @@ left operand is refused.
 | `r.l=q LSL 2` with `q=1.5`; `NPrint q LSR 1` with `q=3` | 6; 1.5 |
 | `r.l=q ASL 4` with `q=1.5` | 24 |
 | `NPrint q LSL 1` with `q=20000` | 40000 |
-| `x.w=w LSR 3` with `w.w=-3`; `NPrint b LSR 1` with `b.b=-8` | 8191; 124 |
+| `x.w=w LSR 3` with `w.w=-3`; `NPrint b LSR 1` with `b.b=-8`; `NPrint -8 LSR 1` | -1; 2147483644; 2147483644 |
+| `rl.l=$FFFFFFFF LSR 4`, `rl.l=-1 LSR 4`, `rl.l=On LSR 4` | 268435455 |
+| `NPrint b ASR 1` with `b.b=-8`; `x.w=w ASR 1` with `w.w=-3` | -4; -2 (the same in any width) |
 | `NPrint w2 LSL 4` with `w2.w=$1000`; `r.l=1 LSL 17` | 65536; 131072 |
 | `NPrint qa+3 LSR 3`, `NPrint qa+ba LSR bb` with `qa=1.25`, `ba.b=3`, `bb.b=3`; `x.l=qa+3 LSR 3` | 1.25, 1.25; 1 |
 | `NPrint x LSR h` with `x.w=3`, `h=2.5` | 0 (the original: .75) |

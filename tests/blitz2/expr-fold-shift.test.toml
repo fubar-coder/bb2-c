@@ -2,4 +2,4 @@
 fixed = 1233
 
 [asserts."case=printed"]
-output = "== \"-.5\n-.5\n32764.5\n32764.5\n.5\n.5\n\""
+output = "== \"-.5\n-.5\n2.147483E+9\n2.147483E+9\n.5\n.5\n\""

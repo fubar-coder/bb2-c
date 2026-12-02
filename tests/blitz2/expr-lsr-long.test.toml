@@ -1,0 +1,20 @@
+# expr-lsr-long.test.bas: a bug of the port (#1244), not of the original:
+# blitz2 1.95 gives the same values, no deviations
+fixed = 1244
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts."case=print_issue_lines"]
+output = "== \"2147483644\n2147483644\n2147483646\n\""
+
+[asserts."case=print_asr"]
+output = "== \"-4\n-2\n\""
+
+[asserts."case=print_parameter"]
+output = "== \"536870911\n\""
+
+[asserts."case=print_quick_unchanged"]
+output = "== \"1.5\n32767.25\n-.75\n\""

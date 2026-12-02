@@ -84,11 +84,11 @@
   !CheckStrEq{a$,"100001.5","str_beyond_the_quick_range"}
 !EndTestCase
 
-; a whole operand's LSR in its own width (expr-tsr-shift)
+; a whole operand's LSR as a Long (expr-tsr-shift, #1244)
 !TestCase{ab3_shift_width}
   w.w=-3
   xw.w=w LSR 3
-  !CheckEq{xw,8191,"word_lsr"}
+  !CheckEq{xw,-1,"word_lsr"}
 !EndTestCase
 
 ; comparisons and conditions on the full 48.16 value (expr-tsr-compare)

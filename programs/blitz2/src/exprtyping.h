@@ -71,8 +71,7 @@ enum {
                                    (mixmult, lqdiv, longdiv): lwide, rwide mark the Quick operand */
     ETY_SHIFT = 's'             /* a shift by the classes' own code (task 4.4 of type-system-rework):
                                    of Quick class in 48.16 (the left operand in las, a 48.16 pair
-                                   when lwide; result ET_LONG, ETF_Q48), else a whole LSR in the
-                                   left operand's own width las (result las); the count in ras */
+                                   when lwide; result ET_LONG, ETF_Q48); the count in ras */
 };
 
 /** @brief An operand that is a constant (exprtyping_op.lfrom, rfrom):
@@ -186,8 +185,7 @@ struct exprtyping_result {
  * whole type that does (the operands extended, the Long code; a minus sign
  * wide, a Long / of two Word-range values o.fast); a whole Mod keeps its
  * operands' type (every type's code gives the floor Mod).  The shifts (task
- * 4.4) follow their classes: a whole LSR of a Byte or Word class in its own
- * width (ETY_SHIFT), the other whole shifts as a Long, a shift of Quick
+ * 4.4) follow their classes: a whole shift as a Long, a shift of Quick
  * class (a Quick left operand, the shift exception) in 16.16 where only its
  * low 32 bits reach the value (LSR, ASR of a 16.16 operand, a left shift at
  * the top under a Quick, Byte or Word destination), else in 48.16
@@ -270,8 +268,7 @@ int exprtyping_isconst(const struct exprtyping_node *n);
  * quotient cut down to 1/65536 (the value a multiple of 1/65536), a Float
  * exactly from its operands' values, a comparison -1 or 0 on the full
  * values, the bit operators on the whole parts, the shifts as the 68000
- * (the count modulo 64; LSR in the operand's own width, LSL and ASL as a
- * Long, a Quick's LSR on its 16.16 bits, the shift exception with 16
+ * (the count modulo 64; a whole left operand as a Long, a Quick's LSR on its 16.16 bits, the shift exception with 16
  * fraction bits), a division by 0 0.  The value is the node's class's,
  * before any conversion to a destination.  Returns 0, or 1 when the value
  * is beyond the exact range of the pass (int64_t numerator and

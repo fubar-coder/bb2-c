@@ -536,7 +536,7 @@ TEST_CASE("exprmatrix model: TSR, constants", "[exprmatrix][tsr]")
 {
     CHECK(tsr("100+100", "", EM_PRINT) == "200");
     CHECK(tsr("20000+20000", "", EM_PRINT) == "40000");
-    CHECK(tsr("-8 LSR 1", "", EM_PRINT) == "32764");
+    CHECK(tsr("-8 LSR 1", "", EM_PRINT) == "2147483644");  // as a Long (#1244)
     CHECK(tsr("7/2", "", EM_DL) == "3");
     // a constant with a point read by its operands
     CHECK(tsr("3/2.0", "", EM_PRINT) == "1.5");
@@ -642,8 +642,10 @@ TEST_CASE("exprmatrix model: TSR, bit operators and shifts", "[exprmatrix][tsr]"
     CHECK(tsr("qa+ba LSR bb", "qa=1.25 ba.b=3 bb.b=3", EM_PRINT) == "1.25");
     CHECK(tsr("qa+3 LSR 3", "qa=1.25", EM_DL) == "1");
     CHECK(tsr("x LSR h", "x.w=3 h=2.5", EM_PRINT) == "0");
-    CHECK(tsr("w LSR 3", "w.w=-3", EM_DW) == "8191");
-    CHECK(tsr("b LSR 1", "b.b=-8", EM_PRINT) == "124");
+    CHECK(tsr("w LSR 3", "w.w=-3", EM_DW) == "-1");     // as a Long (#1244)
+    CHECK(tsr("b LSR 1", "b.b=-8", EM_PRINT) == "2147483644");
+    CHECK(tsr("b ASR 1", "b.b=-8", EM_PRINT) == "-4");
+    CHECK(tsr("w ASR 1", "w.w=-3", EM_DW) == "-2");
     CHECK(tsr("w2 LSL 4", "w2.w=4096", EM_PRINT) == "65536");
     CHECK(tsr("1 LSL 17", "", EM_DL) == "131072");
     CHECK(tsr("q LSL 1", "q=20000", EM_PRINT) == "40000");
@@ -861,7 +863,7 @@ TEST_CASE("exprmatrix model: TSR, typed parameters take the exceptions (D5)", "[
 
 TEST_CASE("exprmatrix model: TSR, NOT one step wider (D6)", "[exprmatrix][tsr]")
 {
-    CHECK(tsr("(NOT b) LSR 1", "b.b=0", EM_PRINT) == "32767");       // before: 2147483647
+    CHECK(tsr("(NOT b) LSR 1", "b.b=0", EM_PRINT) == "2147483647");  // the shift as a Long (#1244)
     CHECK(tsr("(NOT w) LSR 1", "w.w=0", EM_PRINT) == "2147483647");
     CHECK(tsr("(NOT w) LSR 1", "w.w=0", EM_DW) == "-1");
     CHECK(tsr("(NOT q) LSR 1", "q=0", EM_PRINT) == "2147483647");   // of a Quick a Long
@@ -871,13 +873,13 @@ TEST_CASE("exprmatrix model: TSR, NOT one step wider (D6)", "[exprmatrix][tsr]")
 TEST_CASE("exprmatrix model: TSR, the shapes of #1232", "[exprmatrix][tsr]")
 {
     CHECK(tsr("q+3 LSR 3", "q=1.25", EM_DQ) == "0001A000");
-    CHECK(tsr("qa+(-8 LSR 1)", "qa=0.5", EM_PRINT) == "32764.5");
+    CHECK(tsr("qa+(-8 LSR 1)", "qa=0.5", EM_PRINT) == "2.147483E+9");
     CHECK(tsr("7/-3 AND 3", "", EM_DL) == "2");
     CHECK(tsr("(7/-3) MOD 3", "", EM_PRINT) == "1");
     CHECK(tsr("100 MOD (7/3)", "", EM_PRINT) == "0");
     CHECK(tsr("(3=7) MOD 1.25", "", EM_DQ) == "00000000");
     CHECK(tsr("(3=7) MOD 1.25", "", EM_PRINT) == "0");
-    CHECK(tsr("f+(-8 LSR 1)", "f.f=0.5", EM_PRINT) == "32764.5");
+    CHECK(tsr("f+(-8 LSR 1)", "f.f=0.5", EM_PRINT) == "2.147483E+9");
     CHECK(tsr("3/7*f", "f.f=5.25", EM_PRINT) == "0");
 }
 
@@ -909,7 +911,7 @@ TEST_CASE("exprmatrix model: TSR, the classes of the nodes and the exception pla
     CHECK(cls("q AND w/2", "q=1 w.w=1", EM_DL) == "Q W B L L");
     CHECK(cls("q+w/3", "q=1 w.w=1", EM_DF) == "Q W B Fd F");
     CHECK(cls("(a/b)/c", "a.w=1 b.w=1 c.w=1", EM_DQ) == "W W Qd W Q");
-    CHECK(cls("-8 LSR 1", "", EM_PRINT) == "B W B W");
+    CHECK(cls("-8 LSR 1", "", EM_PRINT) == "B W B L");
     CHECK(cls("NOT q", "q=1", EM_PRINT) == "Q L");
     CHECK(cls("l AND f", "l.l=1 f.f=1", EM_DL) == "!");
     CHECK(cls("1.5 LSL 2", "", EM_DL) == "Q B Q");

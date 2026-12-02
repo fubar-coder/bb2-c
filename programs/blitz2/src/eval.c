@@ -7890,12 +7890,10 @@ static BOOL p5whole1(UWORD t)
    and D(r+1+lwide) (its right operand), its result in D(r) (a pair for
    48.16); in prep mode the libraries its code calls are used */
 /* No asm counterpart (type-system-rework task 4.4; exprtyping.c's
-   frac_shift and whole_shift): the shift p of the pass's own code, its
-   left operand in D(r) (a pair D(r)/D(r+1) when it is 48.16), its count in
-   D(q).  Of whole class: LSR in the left operand's own width (lsr.b and
-   ext.w, the Byte a sign-extended Word in the register; lsr.w), the
-   68000's count modulo 64.  Of Quick class: the 48.16 pair shifted one bit
-   per step (a 64-bit shift: lsl/roxl, asr/roxr, lsr/roxr) by the count
+   frac_shift): the shift p of Quick class of the pass's own code (a whole
+   shift is the build's handler, shpoke: Fixed (#1244)), its left operand
+   in D(r) (a pair D(r)/D(r+1) when it is 48.16), its count in D(q): the
+   48.16 pair shifted one bit per step (a 64-bit shift: lsl/roxl, asr/roxr, lsr/roxr) by the count
    modulo 64 in D(r+2), the left operand widened first (a Quick, or the
    Long of the shift exception as l << 16); the LSR of a Long (the shift
    exception) on the 16.16 bits when the Long is in the Quick range (its
@@ -7909,15 +7907,6 @@ static void p5shiftop(const struct p5node *p, UWORD r, UWORD q)
     UWORD n = r + 2, step;
     ULONG wide = 0, done = 0;
 
-    if (p->t.cls != ET_QUICK) {
-        p5operands(L, R, r, q, o->las, o->ras);
-        if (o->las == T_BYTE) {
-            p5w(0xe028 | ((r + 1) << 9) | r);           /* lsr.b D(r+1),D(r) */
-            p5w(0x4880 | r);                            /* ext.w D(r) */
-        } else
-            p5w(0xe068 | ((r + 1) << 9) | r);           /* lsr.w D(r+1),D(r) */
-        return;
-    }
     p5reg(n);
     regat = q;
     p5conv(R->dt, R->df, o->ras, FALSE);

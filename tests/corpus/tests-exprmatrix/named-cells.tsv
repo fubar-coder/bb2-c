@@ -2053,13 +2053,6 @@ db-lsl-cf-q-B	db	shift	compiles now	!noncompile	-12
 db-lsl-cf-cb-B	db	shift	compiles now	!noncompile	-12
 db-lsl-cf-cw-B	db	shift	compiles now	!noncompile	-12
 db-lsl-cf-cl-B	db	shift	compiles now	!noncompile	-12
-db-lsr-b-b-B	db	shift	value	-1	31
-db-lsr-b-w-B	db	shift	value	-1	31
-db-lsr-b-l-B	db	shift	value	-1	31
-db-lsr-b-q-B	db	shift	value	-1	31
-db-lsr-b-cb-B	db	shift	value	-1	31
-db-lsr-b-cw-B	db	shift	value	-1	31
-db-lsr-b-cl-B	db	shift	value	-1	31
 db-lsr-q-cf-B	db	shift	refused now	-1	!noncompile
 db-lsr-cf-b-B	db	shift	compiles now	!noncompile	-1
 db-lsr-cf-w-B	db	shift	compiles now	!noncompile	-1
@@ -2212,26 +2205,10 @@ dw-lsl-cf-q-B	dw	shift	compiles now	!noncompile	-12
 dw-lsl-cf-cb-B	dw	shift	compiles now	!noncompile	-12
 dw-lsl-cf-cw-B	dw	shift	compiles now	!noncompile	-12
 dw-lsl-cf-cl-B	dw	shift	compiles now	!noncompile	-12
-dw-lsr-b-b-B	dw	shift	value	-1	31
-dw-lsr-b-w-B	dw	shift	value	-1	31
-dw-lsr-b-l-B	dw	shift	value	-1	31
-dw-lsr-b-q-B	dw	shift	value	8191	31
-dw-lsr-b-cb-B	dw	shift	value	-1	31
-dw-lsr-b-cw-B	dw	shift	value	-1	31
-dw-lsr-b-cl-B	dw	shift	value	-1	31
-dw-lsr-w-b-B	dw	shift	value	-125	8067
-dw-lsr-w-w-B	dw	shift	value	-125	8067
-dw-lsr-w-l-B	dw	shift	value	-125	8067
-dw-lsr-w-cb-B	dw	shift	value	-125	8067
-dw-lsr-w-cw-B	dw	shift	value	-125	8067
-dw-lsr-w-cl-B	dw	shift	value	-125	8067
+dw-lsr-b-q-B	dw	shift	value	8191	-1
+dw-lsr-w-q-B	dw	shift	value	8067	-125
 dw-lsr-q-cf-B	dw	shift	refused now	8191	!noncompile
-dw-lsr-cb-b-B	dw	shift	value	-1	8191
-dw-lsr-cb-w-B	dw	shift	value	-1	8191
-dw-lsr-cb-l-B	dw	shift	value	-1	8191
-dw-lsr-cb-cb-B	dw	shift	value	-1	8191
-dw-lsr-cb-cw-B	dw	shift	value	-1	8191
-dw-lsr-cb-cl-B	dw	shift	value	-1	8191
+dw-lsr-cb-q-B	dw	shift	value	8191	-1
 dw-lsr-cw-q-B	dw	shift	value	8067	-125
 dw-lsr-cf-b-B	dw	shift	compiles now	!noncompile	8191
 dw-lsr-cf-w-B	dw	shift	compiles now	!noncompile	8191
@@ -2408,20 +2385,6 @@ dl-lsl-cf-q-B	dl	shift	compiles now	!noncompile	-12
 dl-lsl-cf-cb-B	dl	shift	compiles now	!noncompile	-12
 dl-lsl-cf-cw-B	dl	shift	compiles now	!noncompile	-12
 dl-lsl-cf-cl-B	dl	shift	compiles now	!noncompile	-12
-dl-lsr-b-b-B	dl	shift	value	536870911	31
-dl-lsr-b-w-B	dl	shift	value	536870911	31
-dl-lsr-b-l-B	dl	shift	value	536870911	31
-dl-lsr-b-q-B	dl	shift	value	536870911	31
-dl-lsr-b-cb-B	dl	shift	value	536870911	31
-dl-lsr-b-cw-B	dl	shift	value	536870911	31
-dl-lsr-b-cl-B	dl	shift	value	536870911	31
-dl-lsr-w-b-B	dl	shift	value	536870787	8067
-dl-lsr-w-w-B	dl	shift	value	536870787	8067
-dl-lsr-w-l-B	dl	shift	value	536870787	8067
-dl-lsr-w-q-B	dl	shift	value	536870787	8067
-dl-lsr-w-cb-B	dl	shift	value	536870787	8067
-dl-lsr-w-cw-B	dl	shift	value	536870787	8067
-dl-lsr-w-cl-B	dl	shift	value	536870787	8067
 dl-lsr-q-b-B	dl	shift	value	536870911	8191
 dl-lsr-q-w-B	dl	shift	value	536870911	8191
 dl-lsr-q-l-B	dl	shift	value	536870911	8191
@@ -2429,13 +2392,6 @@ dl-lsr-q-q-B	dl	shift	value	536870911	8191
 dl-lsr-q-cb-B	dl	shift	value	536870911	8191
 dl-lsr-q-cw-B	dl	shift	value	536870911	8191
 dl-lsr-q-cl-B	dl	shift	value	536870911	8191
-dl-lsr-cb-b-B	dl	shift	value	536870911	8191
-dl-lsr-cb-w-B	dl	shift	value	536870911	8191
-dl-lsr-cb-l-B	dl	shift	value	536870911	8191
-dl-lsr-cb-q-B	dl	shift	value	536870911	8191
-dl-lsr-cb-cb-B	dl	shift	value	536870911	8191
-dl-lsr-cb-cw-B	dl	shift	value	536870911	8191
-dl-lsr-cb-cl-B	dl	shift	value	536870911	8191
 dl-lsr-cf-b-B	dl	shift	compiles now	!noncompile	8191
 dl-lsr-cf-w-B	dl	shift	compiles now	!noncompile	8191
 dl-lsr-cf-l-B	dl	shift	compiles now	!noncompile	8191
@@ -2923,20 +2879,20 @@ df-lsl-cl-q-B	df	shift	compiles now	!noncompile	C35000D4
 df-lsl-cl-cb-B	df	shift	compiles now	!noncompile	C35000D4
 df-lsl-cl-cw-B	df	shift	compiles now	!noncompile	C35000D4
 df-lsl-cl-cl-B	df	shift	compiles now	!noncompile	C35000D4
-df-lsr-b-b-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-b-w-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-b-l-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-b-q-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-b-cb-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-b-cw-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-b-cl-B	df	shift	compiles now	!noncompile	F8000045
-df-lsr-w-b-B	df	shift	compiles now	!noncompile	FC18004D
-df-lsr-w-w-B	df	shift	compiles now	!noncompile	FC18004D
-df-lsr-w-l-B	df	shift	compiles now	!noncompile	FC18004D
-df-lsr-w-q-B	df	shift	compiles now	!noncompile	FC18004D
-df-lsr-w-cb-B	df	shift	compiles now	!noncompile	FC18004D
-df-lsr-w-cw-B	df	shift	compiles now	!noncompile	FC18004D
-df-lsr-w-cl-B	df	shift	compiles now	!noncompile	FC18004D
+df-lsr-b-b-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-b-w-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-b-l-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-b-q-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-b-cb-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-b-cw-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-b-cl-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-w-b-B	df	shift	compiles now	!noncompile	FFFFFC5D
+df-lsr-w-w-B	df	shift	compiles now	!noncompile	FFFFFC5D
+df-lsr-w-l-B	df	shift	compiles now	!noncompile	FFFFFC5D
+df-lsr-w-q-B	df	shift	compiles now	!noncompile	FFFFFC5D
+df-lsr-w-cb-B	df	shift	compiles now	!noncompile	FFFFFC5D
+df-lsr-w-cw-B	df	shift	compiles now	!noncompile	FFFFFC5D
+df-lsr-w-cl-B	df	shift	compiles now	!noncompile	FFFFFC5D
 df-lsr-l-b-B	df	shift	compiles now	!noncompile	FFFE795D
 df-lsr-l-w-B	df	shift	compiles now	!noncompile	FFFE795D
 df-lsr-l-l-B	df	shift	compiles now	!noncompile	FFFE795D
@@ -2951,13 +2907,13 @@ df-lsr-q-q-B	df	shift	compiles now	!noncompile	FFFE804D
 df-lsr-q-cb-B	df	shift	compiles now	!noncompile	FFFE804D
 df-lsr-q-cw-B	df	shift	compiles now	!noncompile	FFFE804D
 df-lsr-q-cl-B	df	shift	compiles now	!noncompile	FFFE804D
-df-lsr-cb-b-B	df	shift	compiles now	!noncompile	FFF8004D
-df-lsr-cb-w-B	df	shift	compiles now	!noncompile	FFF8004D
-df-lsr-cb-l-B	df	shift	compiles now	!noncompile	FFF8004D
-df-lsr-cb-q-B	df	shift	compiles now	!noncompile	FFF8004D
-df-lsr-cb-cb-B	df	shift	compiles now	!noncompile	FFF8004D
-df-lsr-cb-cw-B	df	shift	compiles now	!noncompile	FFF8004D
-df-lsr-cb-cl-B	df	shift	compiles now	!noncompile	FFF8004D
+df-lsr-cb-b-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-cb-w-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-cb-l-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-cb-q-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-cb-cb-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-cb-cw-B	df	shift	compiles now	!noncompile	8000005E
+df-lsr-cb-cl-B	df	shift	compiles now	!noncompile	8000005E
 df-lsr-cw-b-B	df	shift	compiles now	!noncompile	FFFFFC5D
 df-lsr-cw-w-B	df	shift	compiles now	!noncompile	FFFFFC5D
 df-lsr-cw-l-B	df	shift	compiles now	!noncompile	FFFFFC5D
@@ -3222,20 +3178,6 @@ pl-lsl-cf-q-B	pl	shift	compiles now	!noncompile	-12
 pl-lsl-cf-cb-B	pl	shift	compiles now	!noncompile	-12
 pl-lsl-cf-cw-B	pl	shift	compiles now	!noncompile	-12
 pl-lsl-cf-cl-B	pl	shift	compiles now	!noncompile	-12
-pl-lsr-b-b-B	pl	shift	value	536870911	31
-pl-lsr-b-w-B	pl	shift	value	536870911	31
-pl-lsr-b-l-B	pl	shift	value	536870911	31
-pl-lsr-b-q-B	pl	shift	value	536870911	31
-pl-lsr-b-cb-B	pl	shift	value	536870911	31
-pl-lsr-b-cw-B	pl	shift	value	536870911	31
-pl-lsr-b-cl-B	pl	shift	value	536870911	31
-pl-lsr-w-b-B	pl	shift	value	536870787	8067
-pl-lsr-w-w-B	pl	shift	value	536870787	8067
-pl-lsr-w-l-B	pl	shift	value	536870787	8067
-pl-lsr-w-q-B	pl	shift	value	536870787	8067
-pl-lsr-w-cb-B	pl	shift	value	536870787	8067
-pl-lsr-w-cw-B	pl	shift	value	536870787	8067
-pl-lsr-w-cl-B	pl	shift	value	536870787	8067
 pl-lsr-q-b-B	pl	shift	value	536870911	8191
 pl-lsr-q-w-B	pl	shift	value	536870911	8191
 pl-lsr-q-l-B	pl	shift	value	536870911	8191
@@ -3243,13 +3185,6 @@ pl-lsr-q-q-B	pl	shift	value	536870911	8191
 pl-lsr-q-cb-B	pl	shift	value	536870911	8191
 pl-lsr-q-cw-B	pl	shift	value	536870911	8191
 pl-lsr-q-cl-B	pl	shift	value	536870911	8191
-pl-lsr-cb-b-B	pl	shift	value	536870911	8191
-pl-lsr-cb-w-B	pl	shift	value	536870911	8191
-pl-lsr-cb-l-B	pl	shift	value	536870911	8191
-pl-lsr-cb-q-B	pl	shift	value	536870911	8191
-pl-lsr-cb-cb-B	pl	shift	value	536870911	8191
-pl-lsr-cb-cw-B	pl	shift	value	536870911	8191
-pl-lsr-cb-cl-B	pl	shift	value	536870911	8191
 pl-lsr-cf-b-B	pl	shift	compiles now	!noncompile	8191
 pl-lsr-cf-w-B	pl	shift	compiles now	!noncompile	8191
 pl-lsr-cf-l-B	pl	shift	compiles now	!noncompile	8191
@@ -3406,26 +3341,10 @@ pw-lsl-cf-q-B	pw	shift	compiles now	!noncompile	-12
 pw-lsl-cf-cb-B	pw	shift	compiles now	!noncompile	-12
 pw-lsl-cf-cw-B	pw	shift	compiles now	!noncompile	-12
 pw-lsl-cf-cl-B	pw	shift	compiles now	!noncompile	-12
-pw-lsr-b-b-B	pw	shift	value	-1	31
-pw-lsr-b-w-B	pw	shift	value	-1	31
-pw-lsr-b-l-B	pw	shift	value	-1	31
-pw-lsr-b-q-B	pw	shift	value	8191	31
-pw-lsr-b-cb-B	pw	shift	value	-1	31
-pw-lsr-b-cw-B	pw	shift	value	-1	31
-pw-lsr-b-cl-B	pw	shift	value	-1	31
-pw-lsr-w-b-B	pw	shift	value	-125	8067
-pw-lsr-w-w-B	pw	shift	value	-125	8067
-pw-lsr-w-l-B	pw	shift	value	-125	8067
-pw-lsr-w-cb-B	pw	shift	value	-125	8067
-pw-lsr-w-cw-B	pw	shift	value	-125	8067
-pw-lsr-w-cl-B	pw	shift	value	-125	8067
+pw-lsr-b-q-B	pw	shift	value	8191	-1
+pw-lsr-w-q-B	pw	shift	value	8067	-125
 pw-lsr-q-cf-B	pw	shift	refused now	8191	!noncompile
-pw-lsr-cb-b-B	pw	shift	value	-1	8191
-pw-lsr-cb-w-B	pw	shift	value	-1	8191
-pw-lsr-cb-l-B	pw	shift	value	-1	8191
-pw-lsr-cb-cb-B	pw	shift	value	-1	8191
-pw-lsr-cb-cw-B	pw	shift	value	-1	8191
-pw-lsr-cb-cl-B	pw	shift	value	-1	8191
+pw-lsr-cb-q-B	pw	shift	value	8191	-1
 pw-lsr-cw-q-B	pw	shift	value	8067	-125
 pw-lsr-cf-b-B	pw	shift	compiles now	!noncompile	8191
 pw-lsr-cf-w-B	pw	shift	compiles now	!noncompile	8191
@@ -3909,20 +3828,20 @@ pf-lsl-cl-q-B	pf	shift	compiles now	!noncompile	C35000D4
 pf-lsl-cl-cb-B	pf	shift	compiles now	!noncompile	C35000D4
 pf-lsl-cl-cw-B	pf	shift	compiles now	!noncompile	C35000D4
 pf-lsl-cl-cl-B	pf	shift	compiles now	!noncompile	C35000D4
-pf-lsr-b-b-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-b-w-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-b-l-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-b-q-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-b-cb-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-b-cw-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-b-cl-B	pf	shift	compiles now	!noncompile	F8000045
-pf-lsr-w-b-B	pf	shift	compiles now	!noncompile	FC18004D
-pf-lsr-w-w-B	pf	shift	compiles now	!noncompile	FC18004D
-pf-lsr-w-l-B	pf	shift	compiles now	!noncompile	FC18004D
-pf-lsr-w-q-B	pf	shift	compiles now	!noncompile	FC18004D
-pf-lsr-w-cb-B	pf	shift	compiles now	!noncompile	FC18004D
-pf-lsr-w-cw-B	pf	shift	compiles now	!noncompile	FC18004D
-pf-lsr-w-cl-B	pf	shift	compiles now	!noncompile	FC18004D
+pf-lsr-b-b-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-b-w-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-b-l-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-b-q-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-b-cb-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-b-cw-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-b-cl-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-w-b-B	pf	shift	compiles now	!noncompile	FFFFFC5D
+pf-lsr-w-w-B	pf	shift	compiles now	!noncompile	FFFFFC5D
+pf-lsr-w-l-B	pf	shift	compiles now	!noncompile	FFFFFC5D
+pf-lsr-w-q-B	pf	shift	compiles now	!noncompile	FFFFFC5D
+pf-lsr-w-cb-B	pf	shift	compiles now	!noncompile	FFFFFC5D
+pf-lsr-w-cw-B	pf	shift	compiles now	!noncompile	FFFFFC5D
+pf-lsr-w-cl-B	pf	shift	compiles now	!noncompile	FFFFFC5D
 pf-lsr-l-b-B	pf	shift	compiles now	!noncompile	FFFE795D
 pf-lsr-l-w-B	pf	shift	compiles now	!noncompile	FFFE795D
 pf-lsr-l-l-B	pf	shift	compiles now	!noncompile	FFFE795D
@@ -3937,13 +3856,13 @@ pf-lsr-q-q-B	pf	shift	compiles now	!noncompile	FFFE804D
 pf-lsr-q-cb-B	pf	shift	compiles now	!noncompile	FFFE804D
 pf-lsr-q-cw-B	pf	shift	compiles now	!noncompile	FFFE804D
 pf-lsr-q-cl-B	pf	shift	compiles now	!noncompile	FFFE804D
-pf-lsr-cb-b-B	pf	shift	compiles now	!noncompile	FFF8004D
-pf-lsr-cb-w-B	pf	shift	compiles now	!noncompile	FFF8004D
-pf-lsr-cb-l-B	pf	shift	compiles now	!noncompile	FFF8004D
-pf-lsr-cb-q-B	pf	shift	compiles now	!noncompile	FFF8004D
-pf-lsr-cb-cb-B	pf	shift	compiles now	!noncompile	FFF8004D
-pf-lsr-cb-cw-B	pf	shift	compiles now	!noncompile	FFF8004D
-pf-lsr-cb-cl-B	pf	shift	compiles now	!noncompile	FFF8004D
+pf-lsr-cb-b-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-cb-w-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-cb-l-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-cb-q-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-cb-cb-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-cb-cw-B	pf	shift	compiles now	!noncompile	8000005E
+pf-lsr-cb-cl-B	pf	shift	compiles now	!noncompile	8000005E
 pf-lsr-cw-b-B	pf	shift	compiles now	!noncompile	FFFFFC5D
 pf-lsr-cw-w-B	pf	shift	compiles now	!noncompile	FFFFFC5D
 pf-lsr-cw-l-B	pf	shift	compiles now	!noncompile	FFFFFC5D
@@ -4268,27 +4187,10 @@ print-lsl-cf-q-B	print	shift	compiles now	!noncompile	-12
 print-lsl-cf-cb-B	print	shift	compiles now	!noncompile	-12
 print-lsl-cf-cw-B	print	shift	compiles now	!noncompile	-12
 print-lsl-cf-cl-B	print	shift	compiles now	!noncompile	-12
-print-lsr-b-b-B	print	shift	value	536870911	31
-print-lsr-b-w-B	print	shift	value	536870911	31
-print-lsr-b-l-B	print	shift	value	536870911	31
-print-lsr-b-q-B	print	shift	value	8191.625	31
-print-lsr-b-cb-B	print	shift	value	536870911	31
-print-lsr-b-cw-B	print	shift	value	536870911	31
-print-lsr-b-cl-B	print	shift	value	536870911	31
-print-lsr-w-b-B	print	shift	value	536870787	8067
-print-lsr-w-w-B	print	shift	value	536870787	8067
-print-lsr-w-l-B	print	shift	value	536870787	8067
-print-lsr-w-cb-B	print	shift	value	536870787	8067
-print-lsr-w-cw-B	print	shift	value	536870787	8067
-print-lsr-w-cl-B	print	shift	value	536870787	8067
+print-lsr-b-q-B	print	shift	value	8191.625	536870911
+print-lsr-w-q-B	print	shift	value	8067	536870787
 print-lsr-q-cf-B	print	shift	refused now	8191.8125	!noncompile
-print-lsr-cb-b-B	print	shift	value	536870911	8191
-print-lsr-cb-w-B	print	shift	value	536870911	8191
-print-lsr-cb-l-B	print	shift	value	536870911	8191
-print-lsr-cb-q-B	print	shift	value	8191.625	8191
-print-lsr-cb-cb-B	print	shift	value	536870911	8191
-print-lsr-cb-cw-B	print	shift	value	536870911	8191
-print-lsr-cb-cl-B	print	shift	value	536870911	8191
+print-lsr-cb-q-B	print	shift	value	8191.625	536870911
 print-lsr-cw-q-B	print	shift	value	8067	536870787
 print-lsr-cf-b-B	print	shift	compiles now	!noncompile	8191.8125
 print-lsr-cf-w-B	print	shift	compiles now	!noncompile	8191.8125
@@ -4568,13 +4470,6 @@ i1-lsl-cf-q-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-lsl-cf-cb-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-lsl-cf-cw-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-lsl-cf-cl-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
-i1-lsr-b-b-J	i1	shift	value	!outside/!runtime	497/497
-i1-lsr-b-w-J	i1	shift	value	!outside/!runtime	497/497
-i1-lsr-b-l-J	i1	shift	value	!outside/!runtime	497/497
-i1-lsr-b-q-J	i1	shift	value	!outside/!runtime	497/497
-i1-lsr-b-cb-J	i1	shift	value	!outside/!runtime	497/497
-i1-lsr-b-cw-J	i1	shift	value	!outside/!runtime	497/497
-i1-lsr-b-cl-J	i1	shift	value	!outside/!runtime	497/497
 i1-lsr-cf-b-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-lsr-cf-w-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i1-lsr-cf-l-J	i1	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
@@ -4661,13 +4556,6 @@ i2-lsl-cf-q-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-lsl-cf-cb-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-lsl-cf-cw-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-lsl-cf-cl-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
-i2-lsr-b-b-J	i2	shift	value	!outside/!runtime	497/497
-i2-lsr-b-w-J	i2	shift	value	!outside/!runtime	497/497
-i2-lsr-b-l-J	i2	shift	value	!outside/!runtime	497/497
-i2-lsr-b-q-J	i2	shift	value	!outside/!runtime	497/497
-i2-lsr-b-cb-J	i2	shift	value	!outside/!runtime	497/497
-i2-lsr-b-cw-J	i2	shift	value	!outside/!runtime	497/497
-i2-lsr-b-cl-J	i2	shift	value	!outside/!runtime	497/497
 i2-lsr-cf-b-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-lsr-cf-w-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime
 i2-lsr-cf-l-J	i2	shift	compiles now	!noncompile/!noncompile	!outside/!runtime

@@ -54,9 +54,9 @@
   yl.l=-b8 ASR b40
   !CheckEq{yl,-1,"y_asr_variables"}
   xl=-8 LSR 1
-  !CheckEq{xl,32764,"x_lsr_constants"}
+  !CheckEq{xl,2147483644,"x_lsr_constants"}
   yl=-b8 LSR b1
-  !CheckEq{yl,32764,"y_lsr_variables"}
+  !CheckEq{yl,2147483644,"y_lsr_variables"}
 !EndTestCase
 
 ; a constant shift beside a Quick (#1236)
