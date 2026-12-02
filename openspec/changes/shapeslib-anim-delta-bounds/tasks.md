@@ -19,6 +19,8 @@
   - no DLTA after the last ANHD.
 
   For each case, measure what the original does in the emulator. Declare its value in `[deviations."libs=cd"]`. If the original writes behind an allocation, run the case under the inject guard (`runwrap = "@INJECT@|guard"`, as `shapeslib-loadshape-depth-zero`) or move it into a test of its own that has the guard. Verify: `ctest --preset all -R shapeslib-anim-delta-bounds` shows the test FIXED; `ctest --preset bug-orig -N` no longer lists it; `ctest --preset originals -R shapeslib-anim-delta-bounds` passes with the declared deviations.
+
+  Measured (the CD's shapeslib, emulator): skip past the row: plane 1 $EE04; run past the row: plane 1 $EE04 and a write behind the data (guard: "written behind an allocation of 12 bytes"); unique bytes: plane 1 rows $A304 and $A408 (inside the data, no guard needed); short DLTA: plane 0 $EEFF, plane 1 $FFFF; no DLTA: $FFFF and $FFFF; both write behind the data (guard report with the port's compiler) and, with the original compiler, crash or hang the run (declared as the abnormal end). The cases that write behind the data are tests of their own under the guard: `shapeslib-anim-delta-bounds-run`, `-short`, `-nodlta`.
 - [x] 2.2 Add the kind-F row for #1193 to `docs/libs/deviations.md`, next to the shapeslib ANIM rows (#265, #266, #1072). Verify: the row names the original's behaviour (ops write into the next plane and behind the data; a short or missing DLTA is read as $FF bytes), the port's behaviour (bounded columns; a short or missing DLTA leaves the frame unchanged and ends the load) and the test.
 
 ## 3. Fix-scope and commit
