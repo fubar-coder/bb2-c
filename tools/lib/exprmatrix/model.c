@@ -531,10 +531,20 @@ static uint32_t m68k_divs(uint32_t d0, uint32_t d1)
 /* modlib domodword (and domodbyte; domodquick after the two SWAPs):
    EXT.l d0:DIVS d1,d0:SWAP d0:TST d0:BPL:ADD d1,d0; with floor the C
    library's fix-up (Fixed #1197, EM_R_1197): the divisor added to a
-   remainder that is not 0 and whose sign is not the divisor's */
-static uint32_t lib_modw(uint32_t d0, uint32_t d1, int floor)
+   remainder that is not 0 and whose sign is not the divisor's.
+   Fixed (#1237; not with the CD's libraries, whose modlib keeps the
+   overflow): the one DIVS overflow of two Words, -32768 / -1, takes
+   domodword's BVS after the DIVS: swap d0, clr.w d0 - the remainder 0 in
+   the low word, the quotient wrapped to 16 bits in the high word
+   (d0 = $80000000, as the DIVS left it) */
+static uint32_t lib_modw(uint32_t d0, uint32_t d1, int cd, int floor)
 {
     d0 = (uint32_t)(int32_t)(int16_t)d0;
+    if (!cd && (int16_t)d0 == -32768 && (int16_t)d1 == -1) {
+        /* the DIVS overflow: bvs.s - d0 is the dividend extended */
+        d0 = (d0 << 16) | (d0 >> 16);           /* swap d0 ($FFFF8000) */
+        return d0 & 0xffff0000u;                /* clr.w d0 */
+    }
     d0 = m68k_divs(d0, d1);
     d0 = (d0 << 16) | (d0 >> 16);
     if (floor ? (int16_t)d0 && (((int16_t)d0 ^ (int16_t)d1) < 0) : (int16_t)d0 < 0)
@@ -1284,13 +1294,13 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
         if (t <= TW) {
             if (!(int16_t)y)
                 e->divtrap = 1;     /* modlib's DIVS.W by 0 */
-            x = lib_modw(x, y, fl);
+            x = lib_modw(x, y, e->cd, fl);
         } else if (t == TL)
             x = lib_modl(x, y, e->cd, fl);
         else if (t == TQ) {
             if (!(int16_t)(y >> 16))
                 e->divtrap = 1;     /* the whole part of the divisor 0 */
-            x = lib_modw((x << 16) | (x >> 16), (y << 16) | (y >> 16), fl);
+            x = lib_modw((x << 16) | (x >> 16), (y << 16) | (y >> 16), e->cd, fl);
             rt = TW;
         } else {
             x = lib_modl((uint32_t)ffp_fix(x, NULL), (uint32_t)ffp_fix(y, NULL), e->cd, fl);
@@ -3280,7 +3290,7 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
                .l, -1 under .w, .q, .f and in Print) */
             if (t->e->cd && ((ty.n == 32 && t->dest == TL) || !is_consttree(n))) {
                 r = ty.n == 32 ? (int32_t)lib_modl((uint32_t)x, (uint32_t)y, 1, 0)
-                               : (int16_t)lib_modw((uint32_t)x, (uint32_t)y, 0);
+                               : (int16_t)lib_modw((uint32_t)x, (uint32_t)y, 1, 0);
                 break;
             }
             r = x % y;

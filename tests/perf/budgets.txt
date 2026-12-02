@@ -654,6 +654,9 @@
 # 222 -> 210 (204.1), iflmulq 472 -> 459 (450.6), iflxmulq 602 -> 586
 # (576.6), ifqltl 108 -> 93 (88.6), bstr.strcmp 2184 -> 2175 (2149.6), and
 # bcmp.ifstr 1092 -> 1010 (996.1: 4.5 and copstring's short path of 3.2).
+# modlib's domodword, Fixed (#1237) (this commit): the BVS after the
+# DIVS.W, not taken on the normal path, costs 8 cycles; from two runs of
+# ctest --preset perf: bmath.wmod 248.5 -> 256.6 (253 -> 263).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -801,7 +804,7 @@ bmath.ldiv32                 1256     2515.5  c=a2/b2 (a2=123456789, b2=70000: t
 bmath.lmod32                 1854     2973.5  c=a2 MOD b2 (same values: the slow path)
 bmath.qdivw                 1992~4     3876.5  q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
 bmath.ldivw                 1254~4     2528.0  c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
-bmath.wmod                    253      248.5  w3=w1 MOD w2
+bmath.wmod                    263      248.5  w3=w1 MOD w2
 bmath.qmod                    578      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
 bmath.fmod                    738     3700.5  c=f1 MOD f2 (exact, inline mathffp)
 bmath.q2f                     324     1907.5  f3=q1

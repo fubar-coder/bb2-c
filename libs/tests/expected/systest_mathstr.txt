@@ -4333,7 +4333,7 @@ domodbyte|d0|-32767,32767|1	$FFFF0000
 domodbyte|d0|-32767,5|1	$E6670003
 domodbyte|d0|-32767,7|1	$EDB70000
 domodbyte|d0|-32768,-1|1 [orig]	$8000FFFE
-domodbyte|d0|-32768,-1|1 [fixed #1197]	$8000FFFF
+domodbyte|d0|-32768,-1|1 [fixed #1237]	$80000000
 domodbyte|d0|-32768,-10|1 [orig]	$0CCCFFEE
 domodbyte|d0|-32768,-10|1 [fixed #1197]	$0CCCFFF8
 domodbyte|d0|-32768,-100|1 [orig]	$0147FF58
@@ -27875,7 +27875,7 @@ domodquick|d0|$8000C49B,$0100843B|1	$FF800000
 domodquick|d0|$8000C838,$000A5E74|1	$F3340002
 domodquick|d0|$8000C855,$8000EB0B|1	$00010000
 domodquick|d0|$8000E456,$FFFF0A8B|1 [orig]	$8000FFFE
-domodquick|d0|$8000E456,$FFFF0A8B|1 [fixed #1197]	$8000FFFF
+domodquick|d0|$8000E456,$FFFF0A8B|1 [fixed #1237]	$80000000
 domodquick|d0|$8000E77B,$007F5E31|1	$FEFE007D
 domodquick|d0|$8000E93B,$FFFBAB79|1 [orig]	$1999FFF8
 domodquick|d0|$8000E93B,$FFFBAB79|1 [fixed #1197]	$1999FFFD
@@ -35046,7 +35046,7 @@ domodword|d0|-32767,32767|1	$FFFF0000
 domodword|d0|-32767,5|1	$E6670003
 domodword|d0|-32767,7|1	$EDB70000
 domodword|d0|-32768,-1|1 [orig]	$8000FFFE
-domodword|d0|-32768,-1|1 [fixed #1197]	$8000FFFF
+domodword|d0|-32768,-1|1 [fixed #1237]	$80000000
 domodword|d0|-32768,-10|1 [orig]	$0CCCFFEE
 domodword|d0|-32768,-10|1 [fixed #1197]	$0CCCFFF8
 domodword|d0|-32768,-100|1 [orig]	$0147FF58

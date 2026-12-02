@@ -142,7 +142,8 @@ static uint32_t divide(uint32_t d0, uint32_t d1, int steps, unsigned *flags)
 }
 
 /* DIVS.W d1,d0: the quotient in the low word, the remainder in the high
-   word; an overflow leaves d0 as it was; a divisor 0 traps (d0 kept) */
+   word; an overflow leaves d0 as it was (domodword's BVS takes that case:
+   Fixed #1237, in modword below); a divisor 0 traps (d0 kept) */
 static uint32_t divs(uint32_t d0, int16_t d1, unsigned *flags)
 {
     int64_t q, r;
@@ -160,11 +161,19 @@ static uint32_t divs(uint32_t d0, int16_t d1, unsigned *flags)
 
 /* domodword (domodbyte): EXT.L d0, DIVS d1,d0, SWAP d0, the remainder
    plus the divisor (in words) when it is not 0 and of the other sign: the
-   floor Mod (#1197) */
+   floor Mod (#1197).  Fixed (#1237): the one DIVS overflow of two Words,
+   -32768 / -1, takes domodword's BVS path after the DIVS: swap d0, clr.w
+   d0 and return - the remainder 0 in the low word, the quotient wrapped
+   to 16 bits in the high word (d0 = $80000000) */
 static int32_t modword(int32_t a, int16_t b, unsigned *flags)
 {
     uint32_t d0 = divs((uint32_t)(int32_t)(int16_t)a, b, flags);
 
+    if ((int16_t)a == -32768 && b == -1) {      /* the DIVS overflow: bvs.s */
+        d0 = (d0 << 16) | (d0 >> 16);           /* swap d0 (d0 = $FFFF8000) */
+        d0 &= 0xffff0000u;                      /* clr.w d0 */
+        return (int16_t)(uint16_t)d0;           /* the remainder 0 */
+    }
     d0 = (d0 << 16) | (d0 >> 16);
     if ((int16_t)d0 && ((int16_t)d0 ^ b) < 0)
         d0 = (d0 & 0xffff0000u) | (uint16_t)((uint16_t)d0 + (uint16_t)b);
