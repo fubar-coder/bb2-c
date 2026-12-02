@@ -2,8 +2,7 @@
 ; left operand (spec compiler/expression-types, "A shift keeps the type of
 ; its left operand"): a Quick left operand keeps its fraction bits (LSL,
 ; ASL, ASR in 48.16, LSR on the 16.16 bits); a whole left operand is
-; shifted as a whole number (LSR, ASR in its own width, LSL, ASL as a
-; Long); the count is whole (a Quick rounded down) and does not make the
+; shifted as a Long (all four shifts, #1244); the count is whole (a Quick rounded down) and does not make the
 ; left operand fractional.  The shift exception under a Quick destination
 ; is expr-tsr-shift-top, the count forms expr-tsr-shift-count.
 ; The original's values, where they differ, are the declared deviations.
@@ -39,7 +38,7 @@
 !TestCase{whole_widths}
   w.w=-3
   xw.w=w LSR 3
-  !CheckEq{xw,8191,"x_word_lsr"}
+  !CheckEq{xw,-1,"x_word_lsr"}
   rl.l=1 LSL 17
   !CheckEq{rl,131072,"r_long_lsl"}
 !EndTestCase

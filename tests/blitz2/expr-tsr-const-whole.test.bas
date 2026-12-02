@@ -2,9 +2,8 @@
 ; its smallest type (spec compiler/expression-types, "A whole constant
 ; takes its smallest type"): a Byte from -128 to 127, a Word from -32768 to
 ; 32767, else a Long; a minus before a constant is the unary minus, one
-; step wider (-8 a Word, so -8 LSR 1 is the Word shift 32764; the spec says
-; "as the original", but blitz2 1.95 prints 2147483644, a declared
-; deviation).  DEFTYPE has no influence (expr-tsr-deftype).
+; step wider (-8 a Word; -8 LSR 1 is 2147483644, the Word shifted as a
+; Long, #1244).  DEFTYPE has no influence (expr-tsr-deftype).
 ; The original's values, where they differ, are the declared deviations.
 ; Correct: the values of the spec's scenarios.
 !TestCase{print_constants_in_a_sum}
@@ -23,5 +22,5 @@
   rl=20000+20000
   !CheckEq{rl,40000,"r_word_sum"}
   rw.w=-8 LSR 1
-  !CheckEq{rw,32764,"r_negated_word"}
+  !CheckEq{rw,-4,"r_negated_word"}
 !EndTestCase

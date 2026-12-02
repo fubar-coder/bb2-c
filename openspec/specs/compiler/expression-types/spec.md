@@ -458,7 +458,7 @@ An operation on two whole operands SHALL be computed one step wider than the wid
 
 #### Scenario: NOT is one step wider
 - **WHEN** a program executes `NPrint (Not b) LSR 1` with `b.b=0`, `NPrint (Not w) LSR 1` with `w.w=0` and evaluates `x.w=(Not w) LSR 1`
-- **THEN** it prints 32767 (before: 2147483647) and 2147483647, and x is -1
+- **THEN** it prints 2147483647 twice (the shift as a Long, #1244) and x is -1
 
 #### Scenario: A Long result wraps
 - **WHEN** a program evaluates `r.l=l*l` with `l.l=100000`
@@ -495,7 +495,7 @@ A constant written without a point SHALL be a Byte from -128 to 127, a Word from
 
 #### Scenario: A negated constant
 - **WHEN** a program executes `NPrint -8 LSR 1`
-- **THEN** it prints 32764 (the original: 2147483644)
+- **THEN** it prints 2147483644, as the original (`-8` a Word, shifted as a Long; before: 32764)
 
 #### Scenario: DEFTYPE has no influence
 - **WHEN** a program with `DEFTYPE .f` evaluates `x.l=7/2`
@@ -671,7 +671,7 @@ The result of a `+`/`-` chain of Quick class, and of a minus sign of Quick class
 - **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original refuses the first and compiles the second)
 
 ### Requirement: A shift keeps the type of its left operand
-A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16, `LSR` on the 16.16 bits. A whole left operand SHALL be shifted as a whole number: `LSR`, `ASR` in its own width, `LSL`, `ASL` as a Long. The count SHALL be whole (a Quick rounded down, a constant with a point refused) and SHALL NOT make the left operand fractional.
+A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16, `LSR` on the 16.16 bits. A whole left operand (a Byte, Word or Long, a whole constant of any notation: decimal, `$`, `%`, a named constant, `On`/`True`) SHALL be converted to a Long and shifted in 32 bits by all four shifts, `LSL`, `ASL`, `LSR` and `ASR`, as the original; the result is a Long. The count SHALL be whole (a Quick rounded down, a constant with a point refused) and SHALL NOT make the left operand fractional.
 
 #### Scenario: A Quick under a Long
 - **WHEN** a program evaluates `r.l=q LSL 2` with `q=1.5` and executes `NPrint q LSR 1` with `q=3`
@@ -687,7 +687,15 @@ A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16,
 
 #### Scenario: The widths of whole shifts
 - **WHEN** a program evaluates `x.w=w LSR 3` with `w.w=-3`, executes `NPrint b LSR 1` with `b.b=-8`, `NPrint w2 LSL 4` with `w2.w=$1000` and evaluates `r.l=1 LSL 17`
-- **THEN** x is 8191, it prints 124 and 65536, and r is 131072
+- **THEN** x is -1, it prints 2147483644 and 65536, and r is 131072, as the original (before: x 8191, it printed 124)
+
+#### Scenario: Whole constants shifted right as a Long (#1244)
+- **WHEN** a program evaluates `rl.l=$FFFFFFFF LSR 4`, `rl.l=-1 LSR 4`, `rl.l=On LSR 4`, `rl.l=#kn LSR 4` with `#kn=$FFFFFFFF`, `rl.l=($FFFFFFFF LSR 28)+vw` with `vw.w=3` and `rl.l=$FFFF0000 LSR 4`
+- **THEN** rl is 268435455 four times, then 18 and 268431360, as the original (before: 15, 4095, 15, 15 and 3)
+
+#### Scenario: ASR in any width
+- **WHEN** a program executes `NPrint b ASR 1` with `b.b=-8` and evaluates `x.w=w ASR 1` with `w.w=-3`
+- **THEN** it prints -4 and x is -2
 
 #### Scenario: A Quick shifted in 48.16
 - **WHEN** a program executes `NPrint q LSL 1` with `q=20000`

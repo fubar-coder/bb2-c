@@ -15,7 +15,7 @@ output = "== \"200\n40000\n\""
 output = "== \"32768\n\""
 
 [asserts."case=print_not"]
-output = "== \"32767\n2147483647\n\""
+output = "== \"2147483647\n2147483647\n\""
 
 [asserts."case=print_byte_sum"]
 output = "== \"300\n\""
@@ -26,6 +26,3 @@ output = "== \"200\n-25536\n\""
 
 [deviations."compiler=orig195,case=print_unary_minus"]
 output = "== \"-32768\n\""
-
-[deviations."compiler=orig195,case=print_not"]
-output = "== \"2147483647\n2147483647\n\""

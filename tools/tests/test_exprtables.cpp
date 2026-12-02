@@ -370,9 +370,9 @@ TEST_CASE("exprtables: classes of the spec delta (TSR)", "[exprtables][tsr]")
     // bit operators: a Quick as a Long, a Float refused
     CHECK(tsrcell(ETO_AND, ET_NONE, ET_QUICK, ET_WORD).cls == ET_LONG);
     CHECK(tsrcell(ETO_AND, ET_NONE, ET_LONG, ET_FLOAT).cls == 0);
-    // shifts: the left operand's class, the shift exception and the wrap
-    // under a Quick destination
-    CHECK(tsrcell(ETO_LSR, ET_LONG, ET_BYTE, ET_WORD).cls == ET_BYTE);
+    // shifts: a whole left operand as a Long (#1244), the shift exception
+    // and the wrap under a Quick destination
+    CHECK(tsrcell(ETO_LSR, ET_LONG, ET_BYTE, ET_WORD).cls == ET_LONG);
     CHECK(tsrcell(ETO_LSL, ET_NONE, ET_BYTE, ET_WORD).cls == ET_LONG);
     c = tsrcell(ETO_ASR, ET_QUICK, ET_WORD, ET_BYTE);
     CHECK(c.cls == ET_QUICK);

@@ -306,20 +306,20 @@ End Statement
   pf{-100000 LSL 3} : !CheckEq{Peek.l(&gf),$C35000D4,"pf-lsl-cl-cb-B"}
   pf{-100000 LSL 3} : !CheckEq{Peek.l(&gf),$C35000D4,"pf-lsl-cl-cw-B"}
   pf{-100000 LSL 3} : !CheckEq{Peek.l(&gf),$C35000D4,"pf-lsl-cl-cl-B"}
-  pf{vb LSR nb} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-b-B"}
-  pf{vb LSR nw} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-w-B"}
-  pf{vb LSR nl} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-l-B"}
-  pf{vb LSR nq} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-q-B"}
-  pf{vb LSR 3} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-cb-B"}
-  pf{vb LSR 3} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-cw-B"}
-  pf{vb LSR 3} : !CheckEq{Peek.l(&gf),$F8000045,"pf-lsr-b-cl-B"}
-  pf{vw LSR nb} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-b-B"}
-  pf{vw LSR nw} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-w-B"}
-  pf{vw LSR nl} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-l-B"}
-  pf{vw LSR nq} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-q-B"}
-  pf{vw LSR 3} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-cb-B"}
-  pf{vw LSR 3} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-cw-B"}
-  pf{vw LSR 3} : !CheckEq{Peek.l(&gf),$FC18004D,"pf-lsr-w-cl-B"}
+  pf{vb LSR nb} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-b-B"}
+  pf{vb LSR nw} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-w-B"}
+  pf{vb LSR nl} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-l-B"}
+  pf{vb LSR nq} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-q-B"}
+  pf{vb LSR 3} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-cb-B"}
+  pf{vb LSR 3} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-cw-B"}
+  pf{vb LSR 3} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-b-cl-B"}
+  pf{vw LSR nb} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-b-B"}
+  pf{vw LSR nw} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-w-B"}
+  pf{vw LSR nl} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-l-B"}
+  pf{vw LSR nq} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-q-B"}
+  pf{vw LSR 3} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-cb-B"}
+  pf{vw LSR 3} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-cw-B"}
+  pf{vw LSR 3} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-w-cl-B"}
   pf{vl LSR nb} : !CheckEq{Peek.l(&gf),$FFFE795D,"pf-lsr-l-b-B"}
   pf{vl LSR nw} : !CheckEq{Peek.l(&gf),$FFFE795D,"pf-lsr-l-w-B"}
   pf{vl LSR nl} : !CheckEq{Peek.l(&gf),$FFFE795D,"pf-lsr-l-l-B"}
@@ -334,13 +334,13 @@ End Statement
   pf{vq LSR 3} : !CheckEq{Peek.l(&gf),$FFFE804D,"pf-lsr-q-cb-B"}
   pf{vq LSR 3} : !CheckEq{Peek.l(&gf),$FFFE804D,"pf-lsr-q-cw-B"}
   pf{vq LSR 3} : !CheckEq{Peek.l(&gf),$FFFE804D,"pf-lsr-q-cl-B"}
-  pf{-3 LSR nb} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-b-B"}
-  pf{-3 LSR nw} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-w-B"}
-  pf{-3 LSR nl} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-l-B"}
-  pf{-3 LSR nq} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-q-B"}
-  pf{-3 LSR 3} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-cb-B"}
-  pf{-3 LSR 3} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-cw-B"}
-  pf{-3 LSR 3} : !CheckEq{Peek.l(&gf),$FFF8004D,"pf-lsr-cb-cl-B"}
+  pf{-3 LSR nb} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-b-B"}
+  pf{-3 LSR nw} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-w-B"}
+  pf{-3 LSR nl} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-l-B"}
+  pf{-3 LSR nq} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-q-B"}
+  pf{-3 LSR 3} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-cb-B"}
+  pf{-3 LSR 3} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-cw-B"}
+  pf{-3 LSR 3} : !CheckEq{Peek.l(&gf),$8000005E,"pf-lsr-cb-cl-B"}
   pf{-1000 LSR nb} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-cw-b-B"}
   pf{-1000 LSR nw} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-cw-w-B"}
   pf{-1000 LSR nl} : !CheckEq{Peek.l(&gf),$FFFFFC5D,"pf-lsr-cw-l-B"}

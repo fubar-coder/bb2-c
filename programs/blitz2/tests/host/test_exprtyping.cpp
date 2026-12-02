@@ -742,7 +742,7 @@ TEST_CASE("exprtyping: the classes and exception places of the spec", "[exprtypi
         { "-q", "q=1", ET_QUICK, "Q Q", 0 },
         { "1 LSR 7", "", ET_QUICK, "B B Qs", ETX_SHIFTFRAC },
         { "qa+3 LSR 3", "qa=1", ET_QUICK, "Q B B Qs Q", ETX_SHIFTFRAC },
-        { "-(1 LSR 7)", "", ET_QUICK, "B B B W", 0 },          // E not through a unary minus
+        { "-(1 LSR 7)", "", ET_QUICK, "B B L L", 0 },          // E not through a unary minus
         { "1 LSL 16", "", ET_QUICK, "B B Lj", 0 },            // J of a whole operand: no warning (Q15)
         { "q LSL 2", "q=1", ET_QUICK, "Q B Qj", ETX_SHIFTWRAP },
         { "(v LSL 4)+p", "v.w=1 p=1", ET_QUICK, "W B L Q Q", 0 },
@@ -757,7 +757,7 @@ TEST_CASE("exprtyping: the classes and exception places of the spec", "[exprtypi
         { "q+w/3", "q=1 w.w=1", ET_FLOAT, "Q W B Fd F", ETX_DIVFRAC },
         { "(a/b)/c", "a.w=1 b.w=1 c.w=1", ET_QUICK, "W W Qd W Q", ETX_DIVFRAC },
         { "(7/2=3)", "", ET_QUICK, "B B W B W", 0 },
-        { "-8 LSR 1", "", ET_NONE, "B W B W", 0 },
+        { "-8 LSR 1", "", ET_NONE, "B W B L", 0 },    // as a Long (#1244)
         { "NOT q", "q=1", ET_NONE, "Q L", 0 },
         { "0.1", "", ET_QUICK, "F", 0 },
         { "q+0.1", "q=1", ET_QUICK, "Q Q Q", 0 },
@@ -995,8 +995,8 @@ TEST_CASE("exprtyping: the shifts by the classes (task 4.4)", "[exprtyping][tsr]
     // shift at the top under a Quick destination", "A left shift at the top
     // under a Quick destination wraps", "Bit operators take whole
     // operands" (a 48.16 operand rounded down): "s" the pass's own shift
-    // (48.16, or a whole LSR in its own width), a letter the build's shift
-    // in that type
+    // (48.16), a letter the build's shift in that type (a whole left
+    // operand shifted as a Long, #1244)
     struct {
         const char *text, *vars;
         unsigned want;
@@ -1010,23 +1010,23 @@ TEST_CASE("exprtyping: the shifts by the classes (task 4.4)", "[exprtyping][tsr]
         { "q ASR 1", "q=1", ET_LONG, "asr:Q =f" },                  // a 16.16 operand: exact
         { "(q+p) ASR 1", "q=1 p=1", ET_LONG, "add:3 asr:s =f" },     // a 48.16 operand
         { "(q+p) LSR 1", "q=1 p=1", ET_QUICK, "add:3 lsr:Q =q" },    // its low 32 bits
-        { "w LSR 3", "w.w=1", ET_WORD, "lsr:s =t" },                // in its own width
-        { "b LSR 1", "b.b=1", ET_NONE, "lsr:s =t" },
+        { "w LSR 3", "w.w=1", ET_WORD, "lsr:W =t" },                // as a Long (#1244)
+        { "b LSR 1", "b.b=1", ET_NONE, "lsr:B =t" },
         { "w ASR 3", "w.w=1", ET_WORD, "asr:W =t" },                // the Long's low bits
         { "w LSL 4", "w.w=1", ET_NONE, "lsl:W =t" },                // as a Long
         { "l LSR 3", "l.l=1", ET_LONG, "lsr:L =t" },
-        { "x LSR h", "x.w=1 h=1", ET_NONE, "lsr:s =q" },            // a Quick count rounded down
+        { "x LSR h", "x.w=1 h=1", ET_NONE, "lsr:W =z" },            // a Quick count rounded down
         { "x LSL h", "x.w=1 h=1", ET_NONE, "lsl:W =z" },
         { "x LSL (q+p)", "x.w=1 q=1 p=1", ET_NONE, "add:3 lsl:W =z" },  // a 48.16 count's whole part
         { "l LSR 3", "l.l=1", ET_QUICK, "lsr:s =s" },               // E of a Long: 48.16
         { "b LSR 3", "b.b=1", ET_QUICK, "lsr:Q =q" },               // E of a Byte: 16.16
         { "(v LSL 4)+p", "v.w=1 p=1", ET_QUICK, "lsl:W add:3 =s" },  // a Long in the sum
-        { "-(b LSR 1)", "b.b=1", ET_QUICK, "lsr:s neg:W =t" },       // no E through a unary minus
+        { "-(b LSR 1)", "b.b=1", ET_QUICK, "lsr:B neg:L =t" },       // no E through a unary minus
         { "(q+p) AND 1", "q=1 p=1", ET_QUICK, "add:3 and:L =q" },    // the 48.16 operand rounded down
         { "(q+p) AND 1", "q=1 p=1", ET_NONE, "add:3 and:L =z" },
         { "q ASL 1", "q=1", ET_FLOAT, "asl:s =F" },                 // under a Float: 48.16, its Float
         { "q LSR 1", "q=1", ET_FLOAT, "lsr:Q =t" },                 // the 16.16 shift, converted
-        { "b LSR 1", "b.b=1", ET_FLOAT, "lsr:s =t" },               // the whole result converted
+        { "b LSR 1", "b.b=1", ET_FLOAT, "lsr:B =t" },               // the whole result converted
         { "(q LSL 1)+f", "q=1 f.f=1", ET_FLOAT, "lsl:s add:F =t" },  // the 48.16 shift as a Float
         { "f LSR 1", "f.f=1", ET_FLOAT, "!" },                      // a Float left operand refused
         { "1.5 LSL b", "b.b=1", ET_FLOAT, "!" },                    // a constant with a point, as AND
@@ -1451,7 +1451,7 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
         { "(0.1=0.1)", ET_QUICK, -1, 1 },           // #1230: both a Float
         { "(1.3<1.3)", ET_QUICK, 0, 1 },            // #1230
         { "(-8 ASR 40)", ET_NONE, -1, 1 },          // #1233: the count modulo 64, ASR of a negative -1
-        { "(-8 LSR 1)", ET_NONE, 32764, 1 },        // #1233: -8 a Word, LSR in its width
+        { "(-8 LSR 1)", ET_NONE, 2147483644, 1 },   // #1244: -8 a Word, LSR as a Long
         { "(-8 LSR 40)", ET_NONE, 0, 1 },           // #1233
         { "3 LSR 3", ET_NONE, 0, 1 },               // #1236: the whole shift
         { "3 LSR 3", ET_QUICK, 3, 8 },              // #1236: the shift exception

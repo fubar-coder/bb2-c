@@ -243,15 +243,15 @@ fraction included.
 
 | left | right | – | B | W | L | Q | F |
 |---|---|---|---|---|---|---|---|
-| B | B | B | B | B | B | Q shiftfrac | B |
-| B | W | B | B | B | B | Q shiftfrac | B |
-| B | L | B | B | B | B | Q shiftfrac | B |
-| B | Q | B | B | B | B | Q shiftfrac | B |
+| B | B | L | L | L | L | Q shiftfrac | L |
+| B | W | L | L | L | L | Q shiftfrac | L |
+| B | L | L | L | L | L | Q shiftfrac | L |
+| B | Q | L | L | L | L | Q shiftfrac | L |
 | B | F | illegal | illegal | illegal | illegal | illegal | illegal |
-| W | B | W | W | W | W | Q shiftfrac | W |
-| W | W | W | W | W | W | Q shiftfrac | W |
-| W | L | W | W | W | W | Q shiftfrac | W |
-| W | Q | W | W | W | W | Q shiftfrac | W |
+| W | B | L | L | L | L | Q shiftfrac | L |
+| W | W | L | L | L | L | Q shiftfrac | L |
+| W | L | L | L | L | L | Q shiftfrac | L |
+| W | Q | L | L | L | L | Q shiftfrac | L |
 | W | F | illegal | illegal | illegal | illegal | illegal | illegal |
 | L | B | L | L | L | L | Q shiftfrac | L |
 | L | W | L | L | L | L | Q shiftfrac | L |

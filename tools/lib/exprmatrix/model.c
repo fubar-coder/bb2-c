@@ -2730,8 +2730,8 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         const struct em_tnode *c = n->r;
 
         /* a shift keeps the type of its left operand; the count is whole, a
-           constant with a point refused ("round 2", "Q15 48.16", "Q14 Eigene
-           Breite", "Q12 A LSL immer Long"); a count of Float class refused
+           constant with a point refused ("round 2", "Q15 48.16", "2026-12-02
+           LSR/ASR of a whole left operand as a Long", "Q12 A LSL immer Long"); a count of Float class refused
            ("2026-11-29 ... what the classes refuse and rule P+ compiles",
            Q-A, also a constant one), a constant count of Quick class by its
            value: whole even with a constant with a point in it (Q-B
@@ -2752,15 +2752,14 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
                "Q12 E Shift durch + -", I9 A) */
             o->k = K_Q;
             o->shiftx = 1;
-        } else if (n->op == EM_LSL || n->op == EM_ASL) {
+        } else {
+            /* a whole left operand as a Long ("Q12 A LSL immer Long",
+               "2026-12-02 LSR/ASR of a whole left operand as a Long", #1244) */
             o->k = K_W;
             o->n = 32;
             /* J: the top left shift under a Quick destination wraps ("Q12 J
                LSL unter Quick umbrechen", I5 A: only as the whole expression) */
-            o->jwrap = t->dest == TQ && (reach & TSR_ROOT);
-        } else {
-            o->k = K_W;
-            o->n = a.n;
+            o->jwrap = (n->op == EM_LSL || n->op == EM_ASL) && t->dest == TQ && (reach & TSR_ROOT);
         }
         return;
     }
@@ -2970,13 +2969,10 @@ static int tsr_shift(struct tsr *t, const struct em_tnode *n, const struct tty *
     }
     if (n->op == EM_LSL || n->op == EM_ASL)
         o->v = (int32_t)(cnt >= 32 ? 0 : (uint32_t)a.v << cnt);       /* as a Long (Q12 A) */
-    else if (n->op == EM_LSR) {
-        /* in its own width (Q14) */
-        uint32_t m = a.n == 8 ? 0xffu : a.n == 16 ? 0xffffu : 0xffffffffu;
-
-        o->v = wrapw(cnt >= a.n ? 0 : ((uint32_t)a.v & m) >> cnt, a.n);
-    } else
-        o->v = wrapw(a.v >> (cnt > 63 ? 63 : cnt), a.n);
+    else if (n->op == EM_LSR)
+        o->v = (int32_t)(cnt >= 32 ? 0 : (uint32_t)a.v >> cnt);       /* as a Long (#1244) */
+    else
+        o->v = wrapw(a.v >> (cnt > 63 ? 63 : cnt), 32);
     return 0;
 }
 
