@@ -112,11 +112,9 @@ Some details of the operators:
   -1.5 as -2); a Float operand is the compile error "Illegal Operator for
   Type". The result is a whole number, which may also go to a Float
   variable: with `b.b=3`, `f.f=b AND 1` is 1.
-* A shift keeps the type of the value it shifts. A Quick keeps its
-  fraction: with `q=3`, `q LSR 1` is 1.5. A whole number is shifted right
-  in its own size and shifted left as a Long. `LSR` fills with zeros,
-  `ASR` with the sign: with `w.w=-1`, `w LSR 12` is 15, and `-16 ASR 2`
-  is -4. The count is a whole number of bits: a Quick count is rounded
+* A shift of a Quick gives a Quick and keeps its fraction: with `q=3`,
+  `q LSR 1` is 1.5. A whole number is shifted as a Long. `LSR` fills with zeros, `ASR` with the sign: with `w.w=-1`,
+  `w LSR 12` is 1048575, and `-16 ASR 2` is -4. The count is a whole number of bits: a Quick count is rounded
   down, and a number with a point as the count is the compile error
   "Illegal Operator for Type".
 * `BitTst` gives true or false; `BitSet`, `BitClr` and `BitChg` give the

@@ -158,14 +158,14 @@ NPrint b+c                     ; original: 200       port: 200
 NPrint w+v                     ; original: -25536    port: 40000
 NPrint 20000+20000             ; original: -25536    port: 40000
 x.w=w+v : NPrint x             ; original: -25536    port: -25536
-NPrint -8 LSR 1                ; original: 2147483644    port: 32764
+NPrint -8 LSR 1                ; original: 2147483644    port: 2147483644
 ```
 
 A narrow destination still wraps the value: `x.w=w+v` is -25536 in both.
 A whole constant takes the smallest type that holds it, and a minus in
-front of it is the operator, one step wider: `-8` is a Word, so
-`-8 LSR 1` shifts the 16 bits of $FFF8. The original took `-8` as a
-Long.
+front of it is the operator, one step wider: `-8` is a Word. A shift
+takes a whole value as a Long, as the original did, so `-8 LSR 1` shifts
+the 32 bits of $FFFFFFF8.
 
 ## A chain under a Long {#chains}
 
@@ -456,9 +456,10 @@ it.
 
 ## Shifts {#shifts}
 
-A shift keeps the type of the value it shifts. A Quick keeps its
-fraction bits, where the original cut it to a whole number under a Long
-destination; a whole number is shifted right in its own width:
+A whole number is shifted as a Long, as in the original: with `w.w=-1`,
+`w LSR 12` is 1048575. A Quick stays a Quick and keeps its fraction
+bits, where the original cut it to a whole number under a Long
+destination:
 
 ```blitzbasic
 q.q=1.5
