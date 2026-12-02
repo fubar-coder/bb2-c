@@ -25,3 +25,19 @@
   r=c
   !CheckEq{r,-56,"assign_200"}
 !EndTestCase
+
+; The same with the constant 200 (a value from 128 to 255 that does not fit
+; a Byte) written as a decimal or as a #name constant, on the left of the
+; comparison: 200 equals b=200 (which holds -56), is not different from it.
+#kb=200
+!TestCase{byte_const_200_left}
+  b.b=200
+  r.l=(200=b)
+  !CheckEq{r,-1,"decimal_equal"}
+  r=(200<>b)
+  !CheckEq{r,0,"decimal_different"}
+  r=(#kb=b)
+  !CheckEq{r,-1,"named_equal"}
+  r=0 : If #kb=b Then r=-1
+  !CheckEq{r,-1,"named_if"}
+!EndTestCase
