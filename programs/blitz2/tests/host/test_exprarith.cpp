@@ -242,6 +242,10 @@ TEST_CASE("exprarith: the Quick Mod, exact (TSR) and today's (domodquick)", "[ex
     CHECK(exprarith_qmod_today(7 * 65536, -3 * 65536, &f) == -2);
     CHECK(exprarith_qmod_today(-7 * 65536, -3 * 65536, &f) == -1);
     CHECK(f == 0);
+    // Fixed (#1237): domodquick's whole parts -32768 and -1 (-32768.0 Mod
+    // -1.0): the one DIVS overflow of two Words, the remainder 0
+    CHECK(exprarith_qmod_today((int32_t)0x80000000, (int32_t)0xffff0000, &f) == 0);
+    CHECK(f == 0);
 }
 
 TEST_CASE("exprarith: 48.16 converted to the destination (TSR)", "[exprarith]")
@@ -511,6 +515,10 @@ TEST_CASE("exprarith: whole numbers as today's code", "[exprarith]")
     CHECK(exprarith_whole(ETO_MOD, ET_LONG, -700000, -300000, &f) == -100000);
     CHECK(exprarith_whole(ETO_MOD, ET_LONG, 700000, -300000, &f) == -200000);
     CHECK(exprarith_whole(ETO_MOD, ET_LONG, -6, -3, &f) == 0);
+    CHECK(f == 0);
+    // Fixed (#1237): the one DIVS overflow of two Words, -32768 Mod -1, is
+    // the remainder 0 (domodword's BVS path: swap, clr.w), not -1
+    CHECK(exprarith_whole(ETO_MOD, ET_WORD, -32768, -1, &f) == 0);
     CHECK(f == 0);
 }
 
@@ -1083,7 +1091,8 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
             for (int sg = 0; sg < 2; sg++) {
                 int32_t b = sg ? -(1 << k) : 1 << k;
                 // a Word by -1 keeps modlib (p5modpow2const): domodword's
-                // DIVS.W overflows at -32768 and leaves -1 (checked below)
+                // DIVS.W overflows at -32768 (Fixed (#1237): the remainder
+                // 0 there, checked below)
                 if (b < lo || b > hi || (t == ET_WORD && b == -1))
                     continue;
                 for (int32_t a = lo; a <= hi; a++) {
@@ -1140,7 +1149,10 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
     CHECK(n > 300000);
     // a planted error is seen: a negative divisor without its neg pair
     unsigned f = 0;
-    CHECK((int16_t)modpow2_run(0xffff8000u, 0, true, true) != exprarith_whole(ETO_MOD, ET_WORD, -32768, -1, &f));
+    // Fixed (#1237): the one DIVS overflow -32768 Mod -1 is 0 (domodword's
+    // BVS path), the value the andi path of a divisor -1 gives as well; a
+    // Word by -1 keeps modlib anyway (excluded above)
+    CHECK(exprarith_whole(ETO_MOD, ET_WORD, -32768, -1, &f) == 0);
     CHECK((int16_t)modpow2_run(7, 3, true, true) == exprarith_whole(ETO_MOD, ET_WORD, 7, -4, &f));
     CHECK((int16_t)modpow2_run(7, 3, true, true, true) != exprarith_whole(ETO_MOD, ET_WORD, 7, -4, &f));
 }

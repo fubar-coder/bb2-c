@@ -1,9 +1,13 @@
-# modlib-word-min-mod.test.bas: an open original bug (#1237);
-# every cell shows it: the CD's modlib -2, the port's (floor Mod, #1197) -1
+# modlib-word-min-mod.test.bas: fixed original bug (#1237);
+# the library fix gives the remainder 0 for -32768 Mod -1 (Word and Quick,
+# domodword and domodquick). The [deviations] section documents the
+# original CD's modlib (-2: the DIVS overflow left -1, its rule added
+# the divisor; the port before this fix gave -1, the floor Mod #1197).
+# Note: Long Mod uses domodlong's DIVU path and is not affected by #1237,
+# so Long cases have no deviation on CD. The constant expression -32768
+# is Long class, so -32768 Mod -1 is Long Mod (domodlong), also no deviation.
+fixed-orig = 1237
+
 [deviations."libs=cd"]
 "check.word_min.remainder" = "== fail"
 "check.word_min.remainder.actual" = "== -2"
-
-[deviations."libs=clib"]
-"check.word_min.remainder" = "== fail"
-"check.word_min.remainder.actual" = "== -1"

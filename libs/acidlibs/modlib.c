@@ -59,9 +59,17 @@ BLITZ_LIBFIN();
    DIVS as an instruction (bl_divs_w): C has nothing with the same
    behaviour - on overflow (quotient outside -32768..32767) d0 stays
    UNCHANGED, and a divisor of 0 raises the 68000 divide-by-zero
-   exception (vector 5) like the original. */
+   exception (vector 5) like the original.  The one overflow of two
+   Words is returned before the division (Fixed (#1237), below). */
 static inline __attribute__((always_inline)) ULONG mod_w(ULONG acc, ULONG divisor)
 {
+    /* Fixed (#1237): a divisor of -1 always has the remainder 0, and
+       -32768 MOD -1 (quotient 32768) is the one DIVS overflow of two
+       Words, where bl_divs_w would leave acc unchanged.  Return the
+       remainder 0 with the quotient wrapped to 16 bits in the high
+       word, as domodword's overflow path does. */
+    if ((WORD)divisor == -1)
+        return (ULONG)(UWORD)-(WORD)acc << 16;
     acc = BL_EXTL(acc);                             /* EXT.l d0 */
     acc = bl_divs_w(acc, divisor);
     acc = BL_SWAP(acc);                             /* SWAP d0 */
@@ -88,23 +96,31 @@ static inline __attribute__((always_inline)) ULONG mod_w(ULONG acc, ULONG diviso
  * the quotient in the high word included.
  *
  * Errors: b = 0 raises the 68000 divide-by-zero exception (vector 5) like
- * the original; on a DIVS overflow d0 stays unchanged.
+ * the original.
  *
- * BUG(orig) (#1237): the one DIVS overflow of two Words,
- * -32768 MOD -1 (quotient 32768), leaves d0 as the dividend extended
- * ($FFFF8000), so the low word after the SWAP is -1 instead of the
- * remainder 0: the original gives -2 (the divisor added), the floor rule
- * -1 (test `modlib-word-min-mod`).  domodquick has it for the whole parts
- * -32768 and -1.
+ * Fixed (#1237): the one DIVS overflow of two Words, -32768 MOD -1
+ * (quotient 32768, outside -32768..32767), sets the V flag and leaves
+ * d0 as the dividend extended ($FFFF8000); the BVS after the DIVS
+ * takes the overflow path, which swaps d0 and clears the low word, so
+ * d0 = $80000000: the remainder 0 in the low word and the quotient
+ * 32768 wrapped to 16 bits in the high word (the contract below).
+ * Before: the low word after the SWAP was -1 (the original gave -2,
+ * the divisor added; the floor rule -1; test `modlib-word-min-mod`).
+ * domodquick has the same case for the whole parts -32768 and -1 (mod_w
+ * returns it before the division).
  *
  * @arg d0 a, the left operand.
  * @arg d1 b, the right operand.
  * @par Result
- * d0: the remainder in the low word, the quotient in the high word.
+ * d0: the remainder in the low word, the quotient in the high word; on
+ * the #1237 overflow (-32768 MOD -1) the remainder 0 in the low word
+ * and the quotient 32768 wrapped to 16 bits ($8000) in the high word,
+ * i.e. d0 = $80000000.
  */
 BLITZ_ASM_ROUTINE(domodword,
         "   ext.l   d0\n"
         "   divs.w  d1,d0\n"
+        "   bvs.s   2f\n"                   /* Fixed (#1237): DIVS overflow, -32768 MOD -1 */
         "   swap    d0\n"                   /* the remainder */
         "   eor.w   d0,d1\n"
         "   bpl.s   1f\n"                   /* same sign, or 0 and divisor >= 0 */
@@ -112,7 +128,10 @@ BLITZ_ASM_ROUTINE(domodword,
         "   tst.w   d0\n"
         "   beq.s   1f\n"                   /* remainder 0, divisor negative */
         "   add.w   d1,d0\n"
-        "1: rts");
+        "1: rts\n"
+        "2: swap    d0\n"                   /* Fixed (#1237): d0 unchanged, the dividend extended */
+        "   clr.w   d0\n"                   /* remainder 0; the wrapped quotient stays in the high word */
+        "   rts\n");
 
 /* domodbyte - same code as domodword (the byte is sign extended by the
    compiler; only EXT.l on the word) */

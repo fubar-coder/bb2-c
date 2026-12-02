@@ -972,6 +972,15 @@ TEST_CASE("exprmatrix model: TSR, the libraries of the port and of the original"
     // the original compiler with the C libraries: modlib's floor Mod (#1197)
     CHECK(expr("b MOD l", "b.b=3 l.l=100000").value(EM_DQ, EM_RULES_ORIG) == "00030000");
     CHECK(expr("b MOD l", "b.b=3 l.l=100000").value(EM_DQ, EM_R_1197) == "86A30000");
+    // Fixed (#1237): the one DIVS overflow of two Words, -32768 MOD -1: the
+    // port's modlib returns the remainder 0 (domodword's BVS path: swap,
+    // clr.w; the quotient wrapped to 16 bits in the high word, d0 =
+    // $80000000), the CD's original library keeps the overflow and gives -2
+    CHECK(expr("w MOD m1", "w.w=-32768 m1.w=-1").value(EM_DW, NOW) == "0");
+    CHECK(expr("w MOD m1", "w.w=-32768 m1.w=-1").value(EM_DW, EM_RULES_ORIG) == "-2");
+    // domodquick on the whole parts -32768 and -1 (q=-32768.0 p=-1.0)
+    CHECK(expr("q MOD p", "q=-32768 p=-1").value(EM_DQ, NOW) == "00000000");
+    CHECK(expr("q MOD p", "q=-32768 p=-1").value(EM_DQ, EM_RULES_ORIG) == "FFFE0000");
 }
 
 // #1232: the model stopped with SIGFPE on (1.25/1000)^7 under a whole
