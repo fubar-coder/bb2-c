@@ -27,6 +27,12 @@ output = "== \"1000\n\""
 "check.cd_wbsnake_angle.cos_term.actual" = "== -939524028"
 "check.double_unary_minus.long_three" = "== fail"
 "check.double_unary_minus.long_three.actual" = "== -1"
+"check.constant_left_of_a_comparison.quick_equal" = "== fail"
+"check.constant_left_of_a_comparison.quick_equal.actual" = "== 0"
+"check.constant_left_in_a_chain.float_chain" = "== fail"
+"check.constant_left_in_a_chain.float_chain.actual" = "== -1261646397"
+"check.constant_left_in_a_chain.quick_float_product" = "== fail"
+"check.constant_left_in_a_chain.quick_float_product.actual" = "== -2036354251"
 
 [deviations."compiler=orig195,case=print_point_and_no_fraction"]
 output = "== \"1\n3\n\""
