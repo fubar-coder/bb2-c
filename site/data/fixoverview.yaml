@@ -9291,3 +9291,12 @@ rows:
     short: "Keeps a fraction before a whole-number `Mod` in a constant expression."
     page: expressions
     anchor: fraction-before-whole-mod
+  - issue: 1193
+    severity: 5
+    topic: "Graphics"
+    library: "shapeslib"
+    command: "LoadShape"
+    text: "`LoadShape` of an IFF ANIM keeps each frame's changes inside the frame, and a frame whose changes are cut short or missing stays a copy of the frame it was made from; the original wrote into the next bitplane and behind the shape's memory."
+    short: "An IFF ANIM's frame changes stay inside the frame."
+    page: libraries/commands/shapeslib
+    anchor: shapes-and-sprites

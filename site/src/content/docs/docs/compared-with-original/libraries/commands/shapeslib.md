@@ -88,6 +88,17 @@ of them can stop an existing program:
   every frame, so an animation that mixes XOR frames and others came out
   wrong; each frame has its own mode
   ([#266](https://github.com/fubar-coder/bb2-c/issues/266)).
+* `LoadShape` of an IFF ANIM applied the changes of each frame (its delta)
+  without checking them against the height of the picture: a change past
+  the last row wrote into the next bitplane, and from the last bitplane
+  on behind the shape's memory; a delta cut short by the end of the file,
+  or missing, was read as $FF bytes and wrote far behind the shape. Each
+  column of a delta stays inside its frame, and what lies past the last
+  row is left out; a frame whose delta is cut short or missing stays a
+  copy of the frame it was made from, and the load ends there without an
+  error.
+  A correct animation loads as before
+  ([#1193](https://github.com/fubar-coder/bb2-c/issues/1193)).
 * `DecodeShapes` uses shape data that lies in chip memory where it is,
   and marks the shape so that this memory, which the library did not
   allocate, is not freed. The mark stayed when the shape was freed or
