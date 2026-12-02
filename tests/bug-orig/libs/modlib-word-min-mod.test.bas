@@ -7,9 +7,10 @@
 ; Correct: the remainder 0, as for every other divisor that divides -32768.
 ; Note: Long Mod (-2147483648 Mod -1) uses domodlong's DIVU path and is
 ; not affected by #1237; the constant expression -32768 Mod -1 is Long
-; Mod (constant -32768 is Long class), also domodlong. domodquick ($D403)
-; is NOT reached from a Blitz program - the compiler always compiles Quick
-; Mod inline with p5qmod (in eval.c) using DIVU on magnitudes, no overflow.
+; Mod (constant -32768 is Long class), also domodlong. The port's compiler
+; compiles a Quick Mod inline with p5qmod (in eval.c), DIVU on magnitudes,
+; no overflow, so domodquick ($D403) is not reached from a program it
+; compiles; the original compiler 1.95 gives -2 for the Quick case.
 !TestCase{word_min}
   w1.w=-32768 : w2.w=-1 : rw.w=5
   rw=w1 Mod w2
@@ -34,7 +35,7 @@
 
 !TestCase{quick_min}
   ; Quick case: q1.q=-32768 : q2.q=-1 : rq.q=q1 Mod q2 gives 0
-  ; Note: domodquick is NOT reached from Blitz - compiler uses inline DIVU
+  ; the port's compiler compiles it inline (p5qmod); 1.95 gives -2
   q1.q=-32768 : q2.q=-1 : rq.q=0
   rq=q1 Mod q2
   !CheckEq{rq,0,"quick_remainder"}
