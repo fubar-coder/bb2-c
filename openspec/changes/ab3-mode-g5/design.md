@@ -41,7 +41,7 @@ See `proposal.md` for the survey and the scope. State of the code:
 
 **Non-Goals:**
 - Anything of G6 (FPU code, FFP stop-gap under the FPU bit), library 38,
-  porting AmiBlitz3's libraries, 68020 code generation, G8.
+  the AB3 variant of this repository's libraries (D-030, `ab3-libs-variant`), 68020 code generation, G8.
 - Fixing the sources AmiBlitz3 itself cannot compile.
 
 ## Decisions
