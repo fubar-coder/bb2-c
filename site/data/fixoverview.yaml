@@ -9273,6 +9273,15 @@ rows:
     short: "`5 Mod 0.5` compiles and gives the exact `Mod`."
     page: expressions
     anchor: mod-fraction-divisor
+  - issue: 1237
+    severity: 5
+    topic: "Numbers & dates"
+    library: "modlib"
+    command: "Mod"
+    text: "A Word `Mod` of -32768 by -1 gives 0, as for every other divisor of -32768; the original gave -2, because the quotient 32768 overflowed its Word division."
+    short: "A Word `Mod` of -32768 by -1 gives 0."
+    page: expressions
+    anchor: expressions-and-statements
   - issue: 1227
     severity: 1
     topic: "Compiler"

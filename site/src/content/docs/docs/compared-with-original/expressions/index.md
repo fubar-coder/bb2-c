@@ -497,6 +497,7 @@ as plain text.
 | A string addition nested seven levels deep, or passed as the seventh or a later register argument of a library command, such as the text of `AddBox`, got a wrong length. | The length is right. | [#971](https://github.com/fubar-coder/bb2-c/issues/971) |
 | `AND`, `OR` and `EOR` of two Byte values with different signs left a wrong upper byte behind, so the result was wrong as soon as it was used as a Word or Long: with `mb.b=-2` and `zb.b=0`, `If (mb AND zb)=zw` was false for `zw.w=0`, because `mb AND zb` came out as -256 instead of 0. | The result is the same as in a Word calculation. | [#1218](https://github.com/fubar-coder/bb2-c/issues/1218) |
 | `Select` converted each `Case` to the type of the `Select` value first, so with `w.w=3`, `Select w` matched `Case 3.5`. | Each `Case` is compared exactly, as `If` does: `Case 3.5` does not match 3 ([`Select` and `Case`](/docs/compared-with-original/expressions/type-system/#select)). | [#1238](https://github.com/fubar-coder/bb2-c/issues/1238) |
+| A Word `Mod` of -32768 by -1 gave -2: with `w1.w=-32768` and `w2.w=-1`, `w1 Mod w2` overflowed the Word division of the library, because the quotient 32768 does not fit in a Word. | It gives 0, as for every other divisor of -32768. A Long `Mod` was right in the original too. | [#1237](https://github.com/fubar-coder/bb2-c/issues/1237) |
 
 #### An array index after the first one {#later-array-index}
 
