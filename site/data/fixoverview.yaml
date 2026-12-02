@@ -9246,6 +9246,15 @@ rows:
     short: "A number with a point, such as 2.0, is never a whole number."
     page: expressions
     anchor: numbers
+  - issue: 1239
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A number with a point or an exponent, such as `r.l=2147483647.0` or `3.14159265`, compiles to its value rounded to the nearest Float, with \"Numeric Over Flow\" only above the largest Float; the original refused one whose whole part or fraction was 8388608 or more and turned `4294967296.0` into 0."
+    short: "A large number with a point, such as 2147483647.0, compiles to the nearest Float."
+    page: expressions
+    anchor: numbers
   - issue: 1238
     severity: 1
     topic: "Compiler"
