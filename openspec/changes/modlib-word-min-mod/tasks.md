@@ -19,6 +19,6 @@
 
 ## 4. Coordinator steps (after the push)
 
-- [ ] 4.1 Site: row on `site/src/content/docs/docs/compared-with-original/expressions/index.md` (What was wrong | Now | Issue #1237) and a row in `site/data/fixoverview.yaml` (severity 5, topic "Numbers & dates", page `expressions`). Verify: the site build passes (`site` consistency check of fix-overview).
-- [ ] 4.2 Label `fixed-in-port` on issue #1237; the push closes it via `Fixes #1237`. Verify: `gh issue view 1237` shows closed and labelled.
+- [x] 4.1 Site: row on `site/src/content/docs/docs/compared-with-original/expressions/index.md` (What was wrong | Now | Issue #1237) and a row in `site/data/fixoverview.yaml` (severity 5, topic "Numbers & dates", page `expressions`). Verify: the site build passes (`site` consistency check of fix-overview).
+- [x] 4.2 Label `fixed-in-port` on issue #1237; the push closes it via `Fixes #1237`. Verify: `gh issue view 1237` shows closed and labelled.
 - [ ] 4.3 Batch acceptance before the push: clean rebuild, `ctest --preset all`, `bug-orig` (the same REPRODUCED set as before, minus this test), `originals`. Verify: all green, PREV_INTENDED union matches the commit message.
