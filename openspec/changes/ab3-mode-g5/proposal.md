@@ -69,8 +69,10 @@ Not in this change:
   instructions in inline assembler.
 - Library 38 (`$0026`, needed by `jpeg.include`): a source with a clear
   licence is looked for later.
-- Porting AmiBlitz3's libraries: AB3 mode keeps loading AmiBlitz3's
-  binary libraries (decision of 2026-10-31, confirmed 2026-11-16).
+- AB3 mode's libraries: this change keeps loading AmiBlitz3's binary
+  libraries; AB3 mode is to run with this repository's libraries in an AB3
+  variant (D-030), the planned changes `ab3-libs-variant` and
+  `ab3-library-sets`.
 - The unclassified syntax differences of the survey; a task only
   classifies them.
 - 68020 code generation, `End d0`, G8 items (`SYNTAX` checks, optimizer,
