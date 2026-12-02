@@ -2637,14 +2637,17 @@ static int arith_op(enum em_op o)
     return o == EM_ADD || o == EM_SUB || o == EM_MUL || o == EM_DIV || o == EM_MOD;
 }
 
-/* a constant with a point anywhere in n */
-static int tsr_has_point(const struct em_tnode *n)
+/* a constant with a point in an operand of a bit operator, shift or NOT,
+   not inside a comparison: its result is a whole boolean (#1243) */
+static int tsr_has_point_operand(const struct em_tnode *n)
 {
+    if (n->kind == TN_BIN && em_op_is_compare(n->op))
+        return 0;
     switch (n->kind) {
     case TN_VAR: return 0;
     case TN_CONST: return strchr(n->text, '.') != NULL;
-    case TN_NEG: case TN_NOT: return tsr_has_point(n->l);
-    default: return tsr_has_point(n->l) || tsr_has_point(n->r);
+    case TN_NEG: case TN_NOT: return tsr_has_point_operand(n->l);
+    default: return tsr_has_point_operand(n->l) || tsr_has_point_operand(n->r);
     }
 }
 
@@ -2661,8 +2664,9 @@ static int tsr_float_point(const struct tsr *t, const struct em_tnode *n, int re
     if (t->dest != TF || !(reach & TSR_ROOT))
         return 0;
     if (n->kind == TN_NOT)
-        return tsr_has_point(n->l);
-    return tsr_has_point(n->l) || (tsr_has_point(n->r) && (!is_shift(n->op) || !is_consttree(n->r)));
+        return tsr_has_point_operand(n->l);
+    return tsr_has_point_operand(n->l)
+           || (tsr_has_point_operand(n->r) && (!is_shift(n->op) || !is_consttree(n->r)));
 }
 
 /* the class of n reached by reach, told sib about the other operand */

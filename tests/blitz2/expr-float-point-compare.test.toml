@@ -1,0 +1,9 @@
+# expr-float-point-compare.test.bas: a bug of the port (#1243), not of the
+# original: no deviations
+fixed = 1243
+
+[data]
+"point_in_arith.bas" = "basic-compile"
+
+[asserts]
+"data.point_in_arith.bas" = "== \"error 6 Illegal Operator for Type\""

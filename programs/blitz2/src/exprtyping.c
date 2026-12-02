@@ -238,6 +238,22 @@ static int folded(const struct exprtyping_node *n)
     return isconst(n) && !shifts_point(n);
 }
 
+/* a constant with a point in an operand of a bit operator, shift or NOT,
+   not looking into a comparison: its result is a whole boolean, its
+   operands are no operands of the bit operator.  Fixed (#1243): the search
+   went into comparisons and refused rf.f=vw AND (vq>0.5) */
+static int has_point_operand(const struct exprtyping_node *n)
+{
+    if (is_cmp(n))
+        return 0;
+    switch (n->kind) {
+    case ETN_VAR: return 0;
+    case ETN_CONST: return n->point;
+    case ETN_BIN: return has_point_operand(n->l) || has_point_operand(n->r);
+    default: return has_point_operand(n->l);
+    }
+}
+
 /* under a wanted Float a constant with a point as an operand of a bit
    operator or NOT, or as the shifted operand, is refused (task 4.1, the
    decision of 2026-11-28 "a shifted constant with a point under a Float
@@ -247,8 +263,9 @@ static int folded(const struct exprtyping_node *n)
 static int float_point(const struct exprtyping_node *n)
 {
     if (n->kind == ETN_NOT)
-        return has_point(n->l);
-    return has_point(n->l) || (has_point(n->r) && (!is_shift(n->op) || !isconst(n->r)));
+        return has_point_operand(n->l);
+    return has_point_operand(n->l)
+           || (has_point_operand(n->r) && (!is_shift(n->op) || !isconst(n->r)));
 }
 
 /* ------------------------------------- the fold by the classes (TSR) */

@@ -355,7 +355,11 @@ Booleans in Quicks, bit operators and `Not` on Quicks SHALL give today's values:
 - **THEN** both conditions are true
 
 ### Requirement: Bit operators take the whole part of a fraction
-`AND`, `OR`, `EOR` and `NOT` SHALL accept a Quick operand or a constant with a point or a fraction on either side, under every wanted type and in an index, with its fraction cut (the whole part rounded down, as for a Quick under a Quick type so far). A Float variable SHALL be refused as before.
+`AND`, `OR`, `EOR` and `NOT` SHALL accept a Quick operand or a constant with a point or a fraction on either side, under every wanted type and in an index, with its fraction cut (the whole part rounded down, as for a Quick under a Quick type so far); a constant with a point only where the wanted type is not a Float. Under a Float destination or parameter, a constant with a point that is an operand of such an operator or is inside one (`vw AND (vq+0.5)`) SHALL be refused with "Illegal Operator for Type"; the operands of a comparison that is an operand do not count, as its result is a whole boolean. A Float variable SHALL be refused as before.
+
+#### Scenario: A constant with a point in a comparison under a Float destination
+- **WHEN** a program evaluates `rf.f=vw AND (vq>0.5)`, `rf.f=(0.5<vq) AND (1.5>vq)` and `rf.f=NOT (vq>0.5)` with `vw.w=3`, `vq.q=2.75`, and contains `rf.f=vw AND (vq+0.5)`
+- **THEN** rf is 3.0, 0.0 and 0.0, as in the original (before: "Illegal Operator for Type"), and the fourth gives "Illegal Operator for Type", as in the original
 
 #### Scenario: Both sides
 - **WHEN** a program evaluates `rb.b=b AND 1.5`, `rb.b=1.5 AND b` and `rb.b=b AND 1` with `b.b=3`

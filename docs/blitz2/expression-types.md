@@ -382,7 +382,11 @@ Operator for Type"), and so is a constant with a point that is a Float
 Quick takes its whole part. Under a Float destination whole operands
 compile and the whole result converts to Float at the end: `rf.f=b AND 1`
 with `b.b=3` is 1.0, `rf.f=Not w` with `w.w=5` is -6.0, `rf.f=3 AND 3` is
-3.0; `rf.f=l AND f` with `f.f=1.5` is refused. `NPrint q AND 3` with
+3.0; `rf.f=l AND f` with `f.f=1.5` is refused. There a constant with a
+point as an operand or inside one is refused as well (`rf.f=vw AND
+(vq+0.5)`, as in the original), but not one in a comparison, whose result
+is a whole boolean: with `vw.w=3`, `vq.q=2.75` `rf.f=vw AND (vq>0.5)` is
+3.0 and `rf.f=NOT (vq>0.5)` 0.0, as in the original (#1243). `NPrint q AND 3` with
 `q=7.5` prints 3, `h=Not h` with a default-typed `h=-1` gives 0.
 
 In the original, a Quick operand of these operators is the Long operation
