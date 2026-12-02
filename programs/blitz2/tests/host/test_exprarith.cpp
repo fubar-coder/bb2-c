@@ -2490,3 +2490,83 @@ TEST_CASE("exprarith: the exact Float Mod's remainder (p5fmod)", "[exprarith]")
     // a planted error is seen: the remainder taken without the doublings
     CHECK(!fmod_rem_ok(0x9502f962u, 0xc0000042u, true));
 }
+
+// exprarith_dec_ffp (#1239): a decimal number sig * 10^dexp as the nearest
+// FFP value; the expected patterns computed by hand from the exact value
+// (the mantissa's 24 bits, up from the midpoint as SPFlt rounds)
+TEST_CASE("exprarith: a decimal number to the nearest Float (#1239)", "[exprarith]")
+{
+    unsigned f = 0;
+
+    // whole numbers from 2^23: 8388608, 2^31-1 and 2^31 (2^31), 2^32
+    CHECK(exprarith_dec_ffp(8388608u, 0, 0, &f) == 0x80000058u);
+    CHECK(exprarith_dec_ffp(2147483647u, 0, 0, &f) == 0x80000060u);
+    CHECK(exprarith_dec_ffp(2147483648u, 0, 0, &f) == 0x80000060u);
+    CHECK(exprarith_dec_ffp(4294967296u, 0, 0, &f) == 0x80000061u);
+    CHECK(exprarith_dec_ffp(5000000000u, 0, 0, &f) == 0x9502f961u);
+    // 2147483647.0 as its digits 21474836470 * 10^-1; 2.147483647e9
+    CHECK(exprarith_dec_ffp(21474836470u, -1, 0, &f) == 0x80000060u);
+    CHECK(exprarith_dec_ffp(2147483647u, 0, 0, &f) == 0x80000060u);
+    // fractions: 3.14159265 and 3.1415926535 (pi's Float), 0.123456789,
+    // 1e-10 (the original: $C2F09922, about 7.09e-10)
+    CHECK(exprarith_dec_ffp(314159265u, -8, 0, &f) == 0xc90fdb42u);
+    CHECK(exprarith_dec_ffp(31415926535u, -10, 0, &f) == 0xc90fdb42u);
+    CHECK(exprarith_dec_ffp(123456789u, -9, 0, &f) == 0xfcd6ea3du);
+    CHECK(exprarith_dec_ffp(1u, -10, 0, &f) == 0xdbe6ff1fu);
+    // 1.3: the nearest value $A6666641 (the old path's $A6666741)
+    CHECK(exprarith_dec_ffp(13u, -1, 0, &f) == 0xa6666641u);
+    // exponents: 9000000e1, 1e10 (as facts[10])
+    CHECK(exprarith_dec_ffp(9000000u, 1, 0, &f) == 0xaba9505bu);
+    CHECK(exprarith_dec_ffp(1u, 10, 0, &f) == 0x9502f962u);
+    CHECK(f == 0);
+
+    // the largest Float and above: 2^63 - 2^39; its midpoint with 2^63
+    // rounds up (out of range), one below the midpoint rounds down
+    CHECK(exprarith_dec_ffp(9223371487098961920u, 0, 0, &f) == 0xffffff7fu);
+    CHECK(f == 0);
+    CHECK(exprarith_dec_ffp(9223371761976868863u, 0, 0, &f) == 0xffffff7fu);
+    CHECK(f == 0);
+    CHECK(exprarith_dec_ffp(9223371761976868864u, 0, 0, &f) == 0xffffff7fu);
+    CHECK(f == EXA_OVF);
+    f = 0;
+    CHECK(exprarith_dec_ffp(9223372036854775808u, 0, 0, &f) == 0xffffff7fu);
+    CHECK(f == EXA_OVF);
+    f = 0;
+    CHECK(exprarith_dec_ffp(1u, 19, 0, &f) == 0xffffff7fu);   // 1e19
+    CHECK(f == EXA_OVF);
+    f = 0;
+    CHECK(exprarith_dec_ffp(1u, 400, 0, &f) == 0xffffff7fu);
+    CHECK(f == EXA_OVF);
+    f = 0;
+
+    // the smallest Float $80000000 (2^-65 = 2.71050543121376108...e-20,
+    // reached by rounding) and below it: 0
+    CHECK(exprarith_dec_ffp(271050543121376108u, -37, 0, &f) == 0x80000000u);
+    CHECK(exprarith_dec_ffp(3u, -20, 0, &f) == 0x8dabc600u);
+    CHECK(exprarith_dec_ffp(2u, -20, 0, &f) == 0u);
+    CHECK(exprarith_dec_ffp(1u, -24, 0, &f) == 0u);
+    CHECK(exprarith_dec_ffp(1u, -400, 0, &f) == 0u);
+    CHECK(exprarith_dec_ffp(0u, 5, 0, &f) == 0u);
+    CHECK(f == 0);
+
+    // ties: 16777217 and 16777219 round up, as SPFlt rounds the Longs
+    // ($80000159, $80000259: measured, task 1.2); also from 167772170e-1
+    CHECK(exprarith_dec_ffp(16777217u, 0, 0, &f) == 0x80000159u);
+    CHECK(exprarith_dec_ffp(16777219u, 0, 0, &f) == 0x80000259u);
+    CHECK(exprarith_dec_ffp(167772170u, -1, 0, &f) == 0x80000159u);
+    // below a tie: 16777216.5 rounds down; the rest bit (a digit dropped
+    // behind the 19 kept) does not carry a value past the midpoint, and a
+    // value on or above it rounds up with or without it
+    CHECK(exprarith_dec_ffp(167772165u, -1, 0, &f) == 0x80000059u);
+    CHECK(exprarith_dec_ffp(167772165u, -1, 1, &f) == 0x80000059u);
+    CHECK(exprarith_dec_ffp(16777216u, 0, 1, &f) == 0x80000059u);
+    CHECK(exprarith_dec_ffp(16777217u, 0, 1, &f) == 0x80000159u);
+
+    // 19 digits: with dexp -30, -40 (below the smallest Float) and 0
+    CHECK(exprarith_dec_ffp(9999999999999999999u, -30, 1, &f) == 0xafebff1cu);
+    CHECK(exprarith_dec_ffp(9999999999999999999u, -40, 1, &f) == 0u);
+    CHECK(exprarith_dec_ffp(1234567890123456789u, 0, 1, &f) == 0x8910887du);
+    CHECK(f == 0);
+    CHECK(exprarith_dec_ffp(9999999999999999999u, 0, 1, &f) == 0xffffff7fu);
+    CHECK(f == EXA_OVF);
+}

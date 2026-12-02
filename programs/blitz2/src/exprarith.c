@@ -486,3 +486,65 @@ int32_t exprarith_mixed(unsigned op, int32_t a, int aq, int32_t b, int bq, unsig
         *flags |= EXA_OVF;
     return (int32_t)(uint32_t)(uint64_t)r;
 }
+
+/* --------------------------------------- a decimal number to FFP (#1239) */
+
+uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags)
+{
+    uint64_t m = sig;
+    int e = 0;                  /* the value is m * 2^e * 10^dexp */
+    uint32_t mant;
+
+    /* rest only says the value is a little above sig * 10^dexp: under
+       SPFlt's rule (a value from the midpoint up rounds up) that cannot
+       carry it past a midpoint, so it does not change the result */
+    (void)rest;
+    if (!m)
+        return 0;
+    while (!(m >> 63)) {        /* normalized: bit 63 set */
+        m <<= 1;
+        e--;
+    }
+    for (; dexp > 0; dexp--) {
+        /* * 10: the product of up to 68 bits, its top 64 bits kept */
+        struct u128 p = mul64(m, 10);
+        unsigned k = 0;
+
+        while (p.hi >> k)
+            k++;
+        m = shr128(p, k).lo;
+        e += (int)k;
+        if (e > 0)              /* 2^64 and more: above the largest Float */
+            break;
+    }
+    for (; dexp < 0; dexp++) {
+        /* / 10: the quotient, the low bits it lacks after the shift that
+           normalizes it from the remainder (q >= 2^59: s <= 4) */
+        uint64_t q = m / 10, r = m % 10;
+        unsigned s = 0;
+
+        while (!((q << s) >> 63))
+            s++;
+        m = (q << s) | ((r << s) / 10);
+        e -= (int)s;
+        if (e < -200)           /* far below the smallest Float */
+            return 0;
+    }
+    /* rounded to 24 bits, up from the midpoint (SPFlt's rule) */
+    mant = (uint32_t)(m >> 40);
+    if ((m >> 39) & 1) {
+        mant++;
+        if (mant >> 24) {
+            mant >>= 1;
+            e++;
+        }
+    }
+    e += 128;                   /* the value is mant / 2^24 * 2^(e - 64) */
+    if (e > 127) {
+        *flags |= EXA_OVF;
+        return 0xffffff7fu;
+    }
+    if (e < 0)
+        return 0;
+    return (mant << 8) | (uint32_t)e;
+}

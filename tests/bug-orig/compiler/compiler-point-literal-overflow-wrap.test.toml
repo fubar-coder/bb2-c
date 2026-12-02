@@ -1,0 +1,12 @@
+# compiler-point-literal-overflow-wrap.test.bas: an original bug (#1239),
+# fixed in the port: the literal is the nearest Float; the original's
+# wrapped values are the declared deviations
+fixed-orig = 1239
+
+[deviations."compiler=orig195"]
+"check.wrap.whole_2p32" = "== fail"
+"check.wrap.whole_2p32.actual" = "== 0"
+"check.wrap.fraction_carry" = "== fail"
+"check.wrap.fraction_carry.actual" = "== -2147483583"
+"check.wrap.divisor_10_digits" = "== fail"
+"check.wrap.divisor_10_digits.actual" = "== -1024419550"

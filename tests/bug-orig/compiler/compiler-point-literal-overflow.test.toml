@@ -1,6 +1,8 @@
-# compiler-point-literal-overflow.test.bas: an open original bug (#1239), the port too: the correct
-# result is a compile that runs; blitz2 refuses the literal with
-# "Numeric Over Flow" and nothing runs
+# compiler-point-literal-overflow.test.bas: an original bug (#1239), fixed
+# in the port: the literal compiles to the nearest Float; the original
+# refuses it with "Numeric Over Flow" and nothing runs
+fixed-orig = 1239
+
 [asserts]
 compile = "== ok"
 
