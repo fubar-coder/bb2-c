@@ -1,0 +1,25 @@
+# shapeslib-anim-delta-bounds-short.test.bas: fixed original bug (#1193); the
+# program runs through inject with guard (a pattern behind every AllocMem,
+# checked at FreeMem and at the end), and the report lines are part of the
+# program output, so the output is what the guard is judged by. With the
+# port's compiler the original returns and the guard reports the write;
+# with the original compiler the cell's code layout lets the run crash or
+# hang (see the ends). The ANIM is staged as CORPUS:short.anim
+fixed-orig = 1193
+runwrap = "@INJECT@|guard"
+files = ["short.anim|@TESTDATA@/shapeslib-anim-delta-bounds-short.anim"]
+
+[asserts]
+output = "not contains \"inject: guard\""
+
+
+[deviations."compiler=port,libs=cd"]
+"check.short_dlta.plane0" = "== fail"
+"check.short_dlta.plane0.actual" = "== $EEFF"
+"check.short_dlta.plane1" = "== fail"
+"check.short_dlta.plane1.actual" = "== $FFFF"
+output = "contains \"written behind an allocation of 12 bytes\""
+
+[ends."compiler=orig195"]
+reason = "the original reads the missing DLTA bytes as $FF and writes up to 255 ops of 127 rows each behind the 4 byte data of the shape (#1193); the cell's code layout lets the program crash or hang, so the end is not defined"
+abnormal = ["any"]

@@ -28,12 +28,7 @@
  * interleave names (n frames back, 0 = 2; before the first frame: the
  * first frame).
  *
- * Fixed (#1193):
- *  - LoadShape of an ANIM: the ops of a DLTA column (skip rows, unique
- *    bytes, a run) are bounded by the frame's height: an op past the
- *    last row writes nothing (its bytes are still read); a missing or
- *    short DLTA leaves the frame unchanged and ends the load (test
- *    shapeslib-anim-delta-bounds).
+ * Not bugs:
  *  - Not a bug: only `depth` DLTA pointers are read (one per plane); the
  *    copied frame shares
  *    nothing (its cookie is cleared, made again with AutoCookie On).
@@ -49,6 +44,14 @@
  *    reads whatever follows).
  *
  * Fixed (intended deviation, docs/libs/deviations.md):
+ *  - LoadShape of an ANIM: the ops of a DLTA column (skip rows, unique
+ *    bytes, a run) are bounded by the frame's height; the original wrote
+ *    an op past the last row into the next plane, from the last plane on
+ *    behind the shape's data, and read a missing or short DLTA as $FF
+ *    bytes (iffbyte at the end of the file), 255 ops of up to 127 rows
+ *    per column.  Here an op past the last row writes nothing (its bytes
+ *    are still read); a missing or short DLTA leaves the frame unchanged
+ *    and ends the load. (#1193; test shapeslib-anim-delta-bounds)
  *  - freeashape clears +30 of a "cL" shape too; the original left the
  *    mark, and a later shape in that object (InitShape, LoadShape,
  *    GetaShape ...) was never freed. (#269)
