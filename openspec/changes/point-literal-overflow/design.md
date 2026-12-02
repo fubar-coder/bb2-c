@@ -57,3 +57,12 @@ Constraint: results stay byte-identical (CLAUDE.md rule 3) except where a change
 ## Open Questions
 
 - The tie rule depends on `SPFlt` (task 1.2).
+
+## Findings
+
+- **The tie rule (task 1.2).** `SPFlt` rounds a Long to the nearest Float and a value on the midpoint up (away from zero), whatever the mantissa's last bit: 16777217 is `$80000159`, 16777219 `$80000259`, in blitz2 2.10 and the port alike (`reports/literal-scan.md`). Decision 4 takes this rule; the open question is closed.
+- **The rest bit does not change a result.** Under "up from the midpoint" a value is rounded up exactly when it is on or above the midpoint; a dropped digit that is not 0 only makes the value a little larger than the 19 digits kept, and it can lift the value onto or past a midpoint only where that midpoint has more than 19 significant digits (the accepted limit of decision 3), where the sticky bit alone cannot tell either. `exprarith_dec_ffp` keeps the parameter `rest` of the plan and documents that it is not needed; the host test checks that it changes nothing.
+- **A fraction of value 0 keeps the old path** (decision 1 refined): the 9-digit bound applies only to a fraction that is not 0, since the original ignores the divisor of a fraction 0 (`.pskip`) and reads such a literal exactly (`1.0000000000` is `$80000041` in both). Taking it to the new path would change no value without an exponent, but could with one (`1.0000000000e-5`: the old path's `SPDiv` against the nearest value), against the rule that a literal the old path reads keeps its value.
+- **A fraction's Long can carry too**: `1.4294967296` (its fraction 4294967296 wraps to 0) is 1.0 in the original (task 1.2); it is one of "a fraction of 8388608 or more" of decision 1 (the carry is recorded), now the nearest Float `$B6F9C041`; test `compiler-point-literal-overflow-wrap`.
+- **Typing (task 3.3).** A literal of the new path is typed by the same rule as before: `1.50000000000` is exact (a Quick, as `1.5`), `3.14159265` is not; beside a Quick under a Quick or Long destination it is read as a Quick (`$0003243F`, as `3.1415926`), under a Float destination the sum is a Float and the literal its Float (`$C90FDB42`; `3.1415926` there is its own Float `$C90FDA42`).
+- **AmiBlitz3** refuses `r.l=99999999999` too, with "Numeric overflow!" (oracle cell of `tests/ab3/model/literal-whole-overflow`).
