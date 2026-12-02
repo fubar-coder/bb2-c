@@ -1,0 +1,2 @@
+# expr-shift-count.test.bas: the original and the port agree (the 68000
+# takes the count modulo 64); no deviations
