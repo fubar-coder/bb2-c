@@ -27,3 +27,15 @@ output = "== \"2\n1.5\n\""
 
 [deviations."compiler=orig195,case=print_other_neighbours"]
 output = "== \"1.75\n2\n2\n2\n\""
+
+[asserts."case=print_constant_division_left"]
+output = "== \"6.25\n\""
+
+[deviations."compiler=orig195"]
+"check.constant_division_left.long_sum" = "== fail"
+"check.constant_division_left.long_sum.actual" = "== 5"
+"check.constant_division_left.long_difference" = "== fail"
+"check.constant_division_left.long_difference.actual" = "== -2"
+
+[deviations."compiler=orig195,case=print_constant_division_left"]
+output = "== \"5.75\n\""

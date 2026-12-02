@@ -52,3 +52,21 @@
   yf.f=q+w/3
   !CheckFltNear{yf,0.8333334,0.000001,"y_float"}
 !EndTestCase
+
+; A constant whole division as the LEFT operand keeps its fraction beside
+; a Quick too (7/2+q is 3.5+q), also in the variable form of the
+; constants: under a Long or Word destination the sum is cut down (6 for
+; 3.5+2.75; the original cuts the whole quotient first: 5), under a Print
+; it is 6.25.
+!TestCase{constant_division_left}
+  q=2.75
+  rl.l=7/2+q
+  !CheckEq{rl,6,"long_sum"}
+  rl2.l=1/3-q
+  !CheckEq{rl2,-3,"long_difference"}
+!EndTestCase
+
+!TestCase{print_constant_division_left}
+  q=2.75
+  NPrint 7/2+q
+!EndTestCase
