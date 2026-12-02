@@ -47,8 +47,7 @@ parallel with `ab3-mode-g5` (U5 (a)).
   - `setfpumode`: strings2lib (65135) with AmiBlitz3's range
     `$C700-$C704`, entry 3 an RTS; entries 2 and 4 placeholders.
   - U2 (c): the variant keeps the port's parameter forms; AmiBlitz3's
-    extended forms are a GitHub sub-issue of the variant's issue (texts
-    drafted in the decisions repository, tasks/ab3-libs-variant-issues.md).
+    extended forms are the sub-issue #1247 of the variant's issue #1246.
   - The merge of kind D: environlib (193) and vallib's `NTSC`,
     `DispHeight`, `VPos` into AmiBlitz3's library 188, in AmiBlitz3's
     order.
@@ -101,7 +100,7 @@ parallel with `ab3-mode-g5` (U5 (a)).
   design.md, "Interface for ab3-library-sets".
 - Running programs against the variant (the `ab3_` model tests with the
   variant staged): the measurement spike that starts change 2.
-- AmiBlitz3's extended parameter forms (U2 (c): sub-issue).
+- AmiBlitz3's extended parameter forms (U2 (c): #1247).
 - Residents (U3 R1: AmiBlitz3's `all.res` unchanged, installed by the user).
 - The extra entries of other system libraries (65335, 65530, 65434 ...)
   that blitz2-ab3 does not call.
