@@ -47,11 +47,11 @@ A constant with a point or an exponent SHALL never be whole. It SHALL be a Quick
 ## ADDED Requirements
 
 ### Requirement: A constant with a point under a Quick destination saturates beyond the Quick range
-A constant with a point whose value is beyond the Quick range and that is assigned to a Quick, passed as a `.q` parameter or read by `Data.q` SHALL be the largest Quick of its sign: $7FFFFFFF, or $80000000 for a negated constant. A constant inside the range SHALL keep its value cut down to 1/65536.
+A constant with a point whose value is beyond the Quick range and that is assigned to a Quick or passed as a `.q` parameter SHALL be the largest Quick of its sign: $7FFFFFFF, or $80000000 for a negated constant. A constant inside the range SHALL keep its value cut down to 1/65536. (`Data.q`: requirement "A Data.q value with a point is read in the Quick range".)
 
 #### Scenario: Beyond the range
-- **WHEN** a program evaluates `q1.q=40000.5`, `q2.q=32768.0` and `q3.q=-40000.5`, and reads `Data.q -32768.00001` into `d.q`
-- **THEN** q1 and q2 are $7FFFFFFF, q3 is $80000000 and d is $80000000
+- **WHEN** a program evaluates `q1.q=40000.5`, `q2.q=32768.0` and `q3.q=-40000.5`
+- **THEN** q1 and q2 are $7FFFFFFF and q3 is $80000000
 
 #### Scenario: Just below the limit
 - **WHEN** a program evaluates `q1.q=32767.9999` and `q2.q=32767.99998`
@@ -64,12 +64,31 @@ A constant with a point SHALL be read from its digits in every reading but the F
 - **WHEN** a program evaluates `f.f=30000.3 : x.q=f`
 - **THEN** f is the FFP value of 30000.3 and x is $75304D00: the Float is read as a Float, the conversion is that of a Float
 
+#### Scenario: Exact by its digits
+- **WHEN** a program evaluates `r.l=w AND 0.0000152587890625` with `w.w=5` and `r2.l=l/0.0000152587890625` with `l.l=3`
+- **THEN** the constant (1/65536, 16 fraction digits) is exact in 16.16, a Quick also beside a whole operand: r is 0 (its whole part 0) and r2 is 196608, computed in 48.16 (before: a Float, which `AND` refused; the original refuses the literal, #1239)
+
+### Requirement: A Data.q value with a point is read in the Quick range
+A `Data.q` value with a point SHALL be valid from -32768 up to below 32768 by its written value and SHALL be its written value cut down to 1/65536, a minus before it negating it; a value outside that range SHALL be "Bad Data", as in the original (#1250).
+
+#### Scenario: Inside the range
+- **WHEN** a program reads `Data.q 30000.3,32767.9999,-32767.9999,-32768.0` into `d.q`
+- **THEN** d is $75304CCC, $7FFFFFF9, $80000007 and $80000000 in turn
+
+#### Scenario: Outside the range
+- **WHEN** a program contains `Data.q 32768.0`, another one `Data.q -32768.00001`, another one `Data.q 40000.5`
+- **THEN** compiling each gives "Bad Data" at its line, as in the original
+
 ### Requirement: A constant with a point beyond the Quick range beside a Quick is a 48.16 constant
-A constant with a point of 32768 or more, or of -32768 or less after a minus, that is an operand beside a Quick-class operand or a `Case` of a 48.16 `Select` SHALL be a 48.16 constant of its written value, the magnitude cut down to 1/65536 (an extension of the port, #1250; before and in the original a Float operand).
+A constant with a point of 32768 or more, or of -32768 or less after a minus, that is an operand beside a Quick-class operand of `+`, `-`, `*`, `/` or `Mod`, an operand of a comparison with one, or a `Case` of a 48.16 `Select` SHALL be a 48.16 constant of its written value, the magnitude cut down to 1/65536 (an extension of the port, #1250; before and in the original a Float operand). Under a bit operator (`AND`, `OR`, `EOR`, `NOT`) and a shift it SHALL stay a Float.
 
 #### Scenario: A constant with a point beyond the Quick range beside a Quick
 - **WHEN** a program evaluates `r.l=q*100000.5` with `q=2` and `x.q=(q2+100000.3)-100000` with `q2=0.5`
 - **THEN** r is 200001 and x is $0000CCCC (before: Float operands)
+
+#### Scenario: Not under a bit operator
+- **WHEN** a program contains `r.l=q AND 40000.5` with `q.q=1.5`
+- **THEN** compiling it gives "Illegal Operator for Type" at its line: the constant is a Float, which `AND` refuses, as before and in the original
 
 ### Requirement: A whole constant beyond the Long range beside a Quick is a 48.16 constant
 A whole constant from 2147483648 up to 2^47-1 SHALL be a 48.16 constant of its written value where it is an operand beside a Quick-class operand of `+`, `-`, `*`, `/` or `Mod`, an operand of a comparison with one, or a `Case` of a 48.16 `Select` (an extension of the port, #1250).

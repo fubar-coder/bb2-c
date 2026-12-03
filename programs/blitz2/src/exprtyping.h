@@ -139,6 +139,15 @@ struct exprtyping_node {
                                    with its count): one node, typed as one minus sign, its value
                                    the operand's (each minus sign negates in the node's type) */
     int64_t num, den;           /* CONST: the value num/den */
+    int64_t q;                  /* CONST with qset: its written value as 48.16, the magnitude cut
+                                   down to 1/65536 (#1250): its value in Quick class, where num/den
+                                   (blitz2: the FFP value of a literal with a point, the Long of a
+                                   whole one) stays its Float or whole value */
+    unsigned char qset;         /* CONST: q is set (a literal with a point below 2^47; a whole
+                                   literal from 2^31 to 2^47-1, which is Quick class, a 48.16
+                                   constant, beside a Quick-class operand) */
+    unsigned char case48;       /* the root: a Case of a 48.16 Select (a literal there is read as
+                                   beside a Quick-class operand) */
     struct exprtyping_node *l, *r;
     /* out */
     unsigned char typed;

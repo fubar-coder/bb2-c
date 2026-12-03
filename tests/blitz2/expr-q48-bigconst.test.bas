@@ -53,8 +53,11 @@
   !CheckEq{r,-1,"mul_lt_long"}
   r=((l+q-lx)/99898.5<-0.99)
   !CheckEq{r,-1,"div_lt"}
+  ; 99898.5 beside a Quick is a 48.16 constant (#1250; a Float before):
+  ; the 48.16 quotient -0.99998999 is rounded down to -1, as with a Long
+  ; and a Quick in its place ((l+q-lx)/(lx2+0.5), lx2=99898)
   r=((l+q-lx)/99898.5>-1)
-  !CheckEq{r,-1,"div_gt"}
+  !CheckEq{r,0,"div_gt"}
   r=(l+q-lx) Mod 99898.5
   !CheckEq{r,1,"mod_floored"}
 !EndTestCase

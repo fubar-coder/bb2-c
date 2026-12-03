@@ -1,6 +1,7 @@
 # compiler-quick-literal-exact.test.bas: the original reads a Quick literal
 # as its FFP value cut down (values measured with blitz2 2.10 and the CD's
 # libraries)
+fixed-orig = 1250
 
 [deviations."compiler=orig195"]
 "check.quick_literal.x_30000_3" = "== fail"

@@ -24,6 +24,7 @@
 #define BLITZ2_EVAL_H
 
 #include <exec/types.h>
+#include <stdint.h>
 #include "structs.h"
 #include "exprtree.h"
 
@@ -166,8 +167,22 @@ void constrec(struct exprnode *l);
    written with a point, its whole number (consttype2's, before
    a Float made it an FFP value), its FFP value; inexact: its written
    value is not exact in 16.16 (exprtyping_node.inexact); pattern: written
-   with $ or % (the warning quickwrap) */
-void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp);
+   with $ or % (the warning quickwrap); lit: a decimal literal's reading
+   as a Quick or 48.16 constant (#1250) */
+struct p5lit {
+    int64_t q;                  /* its written value as 48.16, the magnitude cut down */
+    BOOL qset;                  /* q is set (exprtyping_node.qset) */
+    BOOL wide;                  /* a whole literal the reader refuses unless it is a 48.16
+                                   constant (its shifts overflowed: "Numeric Over Flow") */
+};
+void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp,
+                 const struct p5lit *lit);
+/* the typing pass takes the constant fetched next (p5constleaf): a
+   literal that is refused unless it is a 48.16 constant is left to it */
+BOOL p5takesconst(void);
+/* the Case evaluated next belongs to a 48.16 Select: a literal there is
+   read as a 48.16 constant (#1250; set by docase, cleared by p5end) */
+extern BOOL evalcase48;
 /* the evaluation read next is a condition (If, While, Until: doif2): a
    48.16 value without a wanted type is tested as itself (the pass's FIT);
    every other consumer without a type word takes such a value as an

@@ -1,0 +1,32 @@
+# literal-q48-const.test.bas: an extension of the port (#1250, the 48.16
+# constants); the original's values are the declared deviations of its
+# cells
+extension = 1250
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's values (blitz2 2.10 with the CD's libraries), as measured:
+[deviations."compiler=orig195"]
+"check.beside_a_quick.x_sum" = "== fail"
+"check.beside_a_quick.x_sum.actual" = "== 52224"
+"check.negative_constant.r_negative_product" = "== fail"
+"check.negative_constant.r_negative_product.actual" = "== -200000"
+"check.negative_constant.x_difference" = "== fail"
+"check.negative_constant.x_difference.actual" = "== 46080"
+"check.negative_constant.x_negated" = "== fail"
+"check.negative_constant.x_negated.actual" = "== 46080"
+"check.saturated.q1_40000_5" = "== fail"
+"check.saturated.q1_40000_5.actual" = "== -1673494528"
+"check.saturated.q2_32768_0" = "== fail"
+"check.saturated.q2_32768_0.actual" = "== -2147483648"
+"check.saturated.q3_m40000_5" = "== fail"
+"check.saturated.q3_m40000_5.actual" = "== 1673494528"
+"check.below_the_limit.q1_32767_9999" = "== fail"
+"check.below_the_limit.q1_32767_9999.actual" = "== -2147483648"
+"check.below_the_limit.q2_32767_99998" = "== fail"
+"check.below_the_limit.q2_32767_99998.actual" = "== -2147483648"
+"check.below_the_limit.w_beside_a_quick" = "== fail"
+"check.below_the_limit.w_beside_a_quick.actual" = "== -2147483648"

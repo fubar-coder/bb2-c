@@ -2546,7 +2546,9 @@ enum {
     SIB_NONE = 0,               /* no other operand (the root, a unary operator, a shift count) */
     SIB_PROBE = 8,              /* the class of the node by itself, for the parent to decide */
     SIB_SHIFTL = 9,             /* the left operand of a shift */
-    SIB_FTOP = 10               /* an operand of the top operation computed in Float (D) */
+    SIB_FTOP = 10,              /* an operand of the top operation computed in Float (D) */
+    SIB_Q48 = 11                /* a literal beside a Quick-class operand of + - * / MOD or a
+                                   comparison: it may be a 48.16 constant (#1250) */
     /* else K_W, K_Q, K_F: the decided class of the other operand */
 };
 
@@ -2632,6 +2634,30 @@ static int pc_fits(const char *text)
     return a.ok && a.n < 32768 * a.d;
 }
 
+/* a constant with a point beside a Quick-class operand of + - * / MOD or
+   a comparison is of Quick class: below 32768 a Quick, beyond it a 48.16
+   constant of its written value, up to 48 signed integer bits (#1250) */
+static int pc_q48(const char *text)
+{
+    struct rat a = rat_text(text);
+
+    return a.ok && a.n < ((__int128)1 << 47) * a.d;
+}
+
+/* a whole constant beyond the Long range (2^31 to 2^47-1): of Quick class,
+   a 48.16 constant, beside a Quick-class operand (#1250) */
+static int wc_big(const struct em_tnode *n)
+{
+    struct rat a;
+
+    while (n->kind == TN_NEG)
+        n = n->l;
+    if (n->kind != TN_CONST || strchr(n->text, '.'))
+        return 0;
+    a = rat_text(n->text);
+    return a.ok && a.n >= ((__int128)1 << 31) && a.n < ((__int128)1 << 47);
+}
+
 /* the width of a whole constant: its smallest type, DEFTYPE has no say
    ("round 1: (c) kleinster Typ") */
 static int wc_width(const char *text)
@@ -2695,12 +2721,14 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         }
         return;
     case TN_CONST:
-        if (!strchr(n->text, '.')) {
+        if (sib == SIB_Q48 && wc_big(n))
+            o->k = K_Q;         /* beyond the Long range beside a Quick: 48.16 (#1250) */
+        else if (!strchr(n->text, '.')) {
             o->k = K_W;
             o->n = wc_width(n->text);
         } else if (sib == SIB_FTOP)
             o->k = K_F;         /* D: read as the Float of the written value ("Q12 D", I2 A) */
-        else if (pc_exact(n->text) || (sib == K_Q && pc_fits(n->text)))
+        else if (pc_exact(n->text) || (sib == K_Q && pc_fits(n->text)) || (sib == SIB_Q48 && pc_q48(n->text)))
             /* a Quick when exact in 16.16 or beside a Quick ("Q8 Quick nur
                wenn exakt", round 3); left of a shift with no Quick beside it
                (-0.1 LSL 2) not exact it is a Float, which the shift refuses
@@ -2716,7 +2744,7 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
            Quick as without it (decision "2026-11-28 type-system-rework C3
            through a unary minus": NPrint q+-(w/2) -1) */
         o->lreach = reach & TSR_C1;
-        o->lsib = pc_node(n->l) || sib == K_Q ? sib : SIB_NONE;
+        o->lsib = pc_node(n->l) || sib == K_Q || sib == SIB_Q48 ? sib : SIB_NONE;
         tsr_class(t, n->l, o->lreach, o->lsib, &a);
         o->refused = a.refused;
         o->k = a.k;
@@ -2774,7 +2802,7 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         return;
     }
     {
-        int r = 0, ka, kb;
+        int r = 0, ka, kb, q48;
 
         if ((reach & TSR_C1) && (arith_op(n->op) && n->op != EM_MOD))
             r |= TSR_C1;
@@ -2784,15 +2812,24 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         tsr_class(t, n->l, r, SIB_PROBE, &a);
         tsr_class(t, n->r, r, SIB_PROBE, &b);
         o->refused = a.refused || b.refused;
+        q48 = arith_op(n->op) || em_op_is_compare(n->op);
         ka = a.k;
         kb = b.k;
         /* a constant with a point beside a Quick-class operand is a Quick, else
            a Float (Q8; I1 A: a Quick subexpression or a Quick constant is of
            Quick class); two undecided ones are Floats */
         if (ka == K_P)
-            ka = kb == K_Q && pc_fits(pc_node(n->l)->text) ? K_Q : K_F;
+            ka = kb == K_Q && (q48 ? pc_q48 : pc_fits)(pc_node(n->l)->text) ? K_Q : K_F;
         if (kb == K_P)
-            kb = ka == K_Q && pc_fits(pc_node(n->r)->text) ? K_Q : K_F;
+            kb = ka == K_Q && (q48 ? pc_q48 : pc_fits)(pc_node(n->r)->text) ? K_Q : K_F;
+        /* a whole constant beyond the Long range beside a Quick-class
+           operand of + - * / Mod or a comparison: 48.16 (#1250) */
+        if (q48) {
+            if (kb == K_Q && wc_big(n->l))
+                ka = K_Q;
+            if (ka == K_Q && wc_big(n->r))
+                kb = K_Q;
+        }
         /* a whole / beside a Quick-class operand keeps its fraction ("Q12
            C3", I1 A); a Float does not; at the arithmetic operators, Mod, ^
            and the comparisons, not at the bit operators (D4) */
@@ -2804,6 +2841,12 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         }
         o->lsib = kb;
         o->rsib = ka;
+        /* a literal beside a Quick-class operand of + - * / MOD or a
+           comparison may be a 48.16 constant (#1250) */
+        if (q48 && kb == K_Q && (pc_node(n->l) || wc_big(n->l)))
+            o->lsib = SIB_Q48;
+        if (q48 && ka == K_Q && (pc_node(n->r) || wc_big(n->r)))
+            o->rsib = SIB_Q48;
         if (a.div && ka == K_W)
             o->lsib = SIB_NONE; /* a whole / that stays whole is not told of a Quick */
         if (b.div && kb == K_W)
@@ -3110,9 +3153,10 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         if (ty.k == K_W)
             o->v = (int32_t)(uint32_t)(uint64_t)(x.ok ? (int64_t)x.n : 0);
         else if (ty.k == K_Q) {
-            /* the FFP value of its text cut down to 1/65536, as a Quick
-               literal (Q8, P1: x.q=q+30000.3 $75314D00) */
-            struct rat f = rat_floor(rat_op(ffp_rat(pc_float(n->text)), rat_int(65536), '*'));
+            /* its written value cut down to 1/65536, as a Quick or 48.16
+               literal (#1250: x.q=q+30000.3 $75314CCC; the FFP value cut
+               before) */
+            struct rat f = rat_floor(rat_op(x, rat_int(65536), '*'));
 
             o->v = f.ok ? (int64_t)f.n : (int64_t)floor(f.x);
         } else

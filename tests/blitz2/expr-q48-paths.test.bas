@@ -317,6 +317,18 @@ End Function
   End Select
   Next
   !CheckEq{acc,44,"sel_big"}
+  ; the Cases beyond the Long range are 48.16 constants of their written
+  ; values (#1250): the one with .5 is taken
+  acc=0
+  For k=0 To 1
+  Select lb*q+k
+    Case 5368709117 : acc=acc*10+1
+    Case 5368709117.5 : acc=acc*10+2
+    Case 5368709118.5 : acc=acc*10+3
+    Default : acc=acc*10+4
+  End Select
+  Next
+  !CheckEq{acc,23,"sel_big_hit"}
   acc=0
   For k=-4 To -2
   Select b*q+k*0.5+l

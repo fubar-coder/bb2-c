@@ -1,0 +1,16 @@
+# literal-exact-digits.test.bas: an extension of the port (#1250, the
+# exactness of a literal by all its digits); the original refuses the
+# literal ("Numeric Over Flow": its fraction of 8388608 and more, #1239)
+# and the compile fails (nothing runs)
+extension = 1250
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig195"]
+compile = "== \"error 13 Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

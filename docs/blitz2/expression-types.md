@@ -191,16 +191,44 @@ A constant with a point or an exponent is never whole. It is
   constant;
 * else the Float of the written value.
 
-Read as a Quick, it is the FFP value of its text cut down to 1/65536, as a
-Quick literal. The reading does not depend on the destination (except
-the top operation under a Float destination, above) or on `DEFTYPE`:
+Read as a Quick, it is its written value read from its digits, the
+magnitude cut down to 1/65536, a minus before it an operator (#1250; the
+original cuts its FFP value: `x.q=30000.3` is `$75304D00` there,
+`$75304CCC` in the port). Every other reading but the Float one is taken
+from the digits as well: whether it is whole (the Byte sizing of a
+constant, `Data.b`), whether it is exact in 16.16 (all its digits:
+`0.0000152587890625` is exact, a Quick) and `Data.q`; read as a Float it
+is the FFP value (`f.f=30000.3 : x.q=f` gives `$75304D00`). Assigned to a
+Quick or passed as a `.q` parameter a constant of 32768 and more is the
+largest Quick of its sign (`q=40000.5` and `q=32768.0` `$7FFFFFFF`,
+`q=-40000.5` `$80000000`; `q=32767.9999` `$7FFFFFF9`). A `Data.q` value
+is valid from -32768 up to below 32768 by its written value
+(`Data.q -32768.0` `$80000000`); outside that range it is "Bad Data", as
+in the original (`Data.q 32768.0`, `Data.q -32768.00001`).
+
+Beside a Quick-class operand of `+`, `-`, `*`, `/` or `Mod` or in a
+comparison with one a constant with a point of 32768 and more is a 48.16
+constant of its written value (an extension of the port, #1250; the
+original: a Float operand): `r.l=q*100000.5` with `q=2` is 200001,
+`x.q=(q2+100000.3)-100000` with `q2=0.5` `$0000CCCC`; under a bit
+operator or a shift it stays a Float (`q AND 40000.5` is refused). So is a whole
+constant from 2147483648 up to 2^47-1 beside a Quick-class operand of `+`,
+`-`, `*`, `/` or `Mod` or in a comparison with one (`r.l=q*5368709117`
+with `q=0.25` 1342177279, `r2.l=q*2147483648` 536870912: 2147483648 is
+the positive value there), and a literal `Case` of a 48.16 `Select`
+(`Case 5368709117.5`, `Case 5368709117`). Elsewhere a whole constant
+from 2147483648 to 4294967295 is the Long of its bit pattern, as in the
+original.
+
+The reading does not depend on the destination (except the top operation
+under a Float destination, above) or on `DEFTYPE`:
 
 | Expression | Value |
 |---|---|
 | `NPrint 3/2.0`, `NPrint 7/2.0+0.5` | 1.5, 4 (the original: 1, 3; #1231) |
 | `If q=0.1` with `q=0.1`; `x.q=(0.1=0.1)`; `y.q=(1.3<1.3)` | true; -1; 0 (#1230) |
 | `x.q=q+(-0.1)` with `q=3` | $0002E667 |
-| `y.q=q2+30000.3` with `q2=1` | $75314D00 |
+| `y.q=q2+30000.3` with `q2=1` | $75314CCC (the original: $75314D00, the FFP value cut) |
 | `NPrint q3*(-0.3)` with `q3=157` | -47.0981 |
 | `r.l=l*0.5` with `l.l=-3` | -2 (0.5 is exact: a Quick, rounded down) |
 | `r2.l=l2*0.1` with `l2.l=100`; `NPrint l3*0.001` with `l3.l=1000000` | 10; 1000 (0.1 and 0.001 are not exact: Floats) |

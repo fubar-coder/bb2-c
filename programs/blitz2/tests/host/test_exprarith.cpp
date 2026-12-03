@@ -2570,3 +2570,55 @@ TEST_CASE("exprarith: a decimal number to the nearest Float (#1239)", "[exprarit
     CHECK(exprarith_dec_ffp(9999999999999999999u, 0, 1, &f) == 0xffffff7fu);
     CHECK(f == EXA_OVF);
 }
+
+// exprarith_dec_q48 (#1250): a decimal number as 48.16 cut down; the
+// fraction given as its first digits (after the exponent moved the point)
+// and a rest bit; the expected values computed by hand
+TEST_CASE("exprarith: a decimal number to 48.16 cut down (#1250)", "[exprarith]")
+{
+    unsigned f = 0;
+
+    // inexact values below 32768: the written value cut, not the FFP
+    // value cut ($75304D00, $34153340, $0080199A)
+    CHECK(exprarith_dec_q48(30000u, 3000000000000000u, 16, 0, &f) == 0x75304cccLL);
+    CHECK(f == EXA_INEXACT);
+    f = 0;
+    CHECK(exprarith_dec_q48(13333u, 2000000000000000u, 16, 0, &f) == 0x34153333LL);
+    CHECK(exprarith_dec_q48(128u, 1000000000000000u, 16, 0, &f) == 0x00801999LL);
+    CHECK(exprarith_dec_q48(0u, 1u, 1, 0, &f) == 0x1999LL);
+    CHECK(f == EXA_INEXACT);
+    f = 0;
+    // at the top of the Quick range: 32767.9999, 32767.99998 and
+    // 32767 + 65535/65536 written with its 16 fraction digits (21 digits,
+    // exact)
+    CHECK(exprarith_dec_q48(32767u, 9999000000000000u, 16, 0, &f) == 0x7ffffff9LL);
+    CHECK(exprarith_dec_q48(32767u, 99998u, 5, 0, &f) == 0x7ffffffeLL);
+    f = 0;
+    CHECK(exprarith_dec_q48(32767u, 9999847412109375u, 16, 0, &f) == 0x7fffffffLL);
+    CHECK(f == 0);
+    // more than 16 fraction digits: only the rest bit is left of them
+    // (1/65536 + 10^-20 and 1/65536 - 10^-19)
+    CHECK(exprarith_dec_q48(0u, 152587890625u, 16, 1, &f) == 1);
+    CHECK(f == EXA_INEXACT);
+    f = 0;
+    CHECK(exprarith_dec_q48(0u, 152587890624u, 16, 1, &f) == 0);
+    CHECK(f == EXA_INEXACT);
+    f = 0;
+    // 1e-5: below 1/65536
+    CHECK(exprarith_dec_q48(0u, 1u, 5, 0, &f) == 0);
+    CHECK(f == EXA_INEXACT);
+    f = 0;
+    // exact values: 1.5, 0.0625 with 16 digits, 0
+    CHECK(exprarith_dec_q48(1u, 5u, 1, 0, &f) == 0x18000LL);
+    CHECK(exprarith_dec_q48(0u, 625000000000000u, 16, 0, &f) == 0x1000LL);
+    CHECK(exprarith_dec_q48(0u, 0u, 0, 0, &f) == 0);
+    CHECK(f == 0);
+    // beyond the Long range: 5368709117, 5368709117.5, 2^47-1; 2^47 is
+    // beyond 48 signed integer bits
+    CHECK(exprarith_dec_q48(5368709117u, 0u, 0, 0, &f) == (int64_t)5368709117LL * 65536);
+    CHECK(exprarith_dec_q48(5368709117u, 5u, 1, 0, &f) == (int64_t)5368709117LL * 65536 + 0x8000);
+    CHECK(exprarith_dec_q48(140737488355327u, 0u, 0, 0, &f) == (int64_t)140737488355327LL * 65536);
+    CHECK(f == 0);
+    CHECK(exprarith_dec_q48(140737488355328u, 0u, 0, 0, &f) == 0);
+    CHECK(f == EXA_OVF);
+}

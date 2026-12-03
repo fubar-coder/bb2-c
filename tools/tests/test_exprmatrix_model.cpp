@@ -830,8 +830,14 @@ TEST_CASE("exprmatrix model: TSR, a point constant under a unary minus and throu
     CHECK(tsr("q+(-0.1)", "q=3", EM_DQ) == "0002E667");
     CHECK(tsr("q-0.1", "q=3", EM_DQ) == "0002E667");
     CHECK(tsr("q3*(-0.3)", "q3=157", EM_PRINT) == "-47.0981");
-    // a Quick reading is the FFP value of the text cut down (P1)
-    CHECK(tsr("q2+30000.3", "q2=1", EM_DQ) == "75314D00");
+    // a Quick reading is the written value cut down (#1250; the FFP
+    // value cut before: 75314D00)
+    CHECK(tsr("q2+30000.3", "q2=1", EM_DQ) == "75314CCC");
+    // beyond the Quick range beside a Quick a 48.16 constant (#1250)
+    CHECK(tsr("(q2+100000.3)-100000", "q2=0.5", EM_DQ) == "0000CCCC");
+    CHECK(tsr("q*100000.5", "q=2", EM_DL) == "200001");
+    CHECK(tsr("q*5368709117", "q=0.25", EM_DL) == "1342177279");
+    CHECK(tsr("q*2147483648", "q=0.25", EM_DL) == "536870912");
     // beside a whole number the minus leaves it a Float (0.1 is not exact)
     CHECK(tsr("l*(-0.1)", "l.l=100", EM_DL) == "-10");
     // under D read as the Float of its text, also under the minus

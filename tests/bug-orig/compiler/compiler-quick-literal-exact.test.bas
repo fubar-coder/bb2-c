@@ -1,8 +1,8 @@
 ; compiler-quick-literal-exact (#1250) - the value of a decimal literal
 ; read as a Quick.
-; BUG(orig) (#1250): the literal is its FFP value (24 bits of mantissa)
-; cut down to 1/65536, so a Quick literal of 128 and more can lose its low
-; fraction bits or round up: 30000.3 is $75304D00, 13333.2 $34153340,
+; Fixed (#1250): the literal was its FFP value (24 bits of mantissa)
+; cut down to 1/65536, so a Quick literal of 128 and more could lose its low
+; fraction bits or round up: 30000.3 was $75304D00, 13333.2 $34153340,
 ; 128.1 $0080199A, "Data.q 30000.3" $75304D00, "w.q=q+30000.3" with q=1
 ; $75314D00.  (32767.9999, the FFP value 32768.0: the tests of #1070 and
 ; literal-q48-const.)
