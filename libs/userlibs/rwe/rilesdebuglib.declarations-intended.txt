@@ -2,15 +2,10 @@
 # reference build of rwelibsrc/LESDebuglib/LESDEBUGlib.bb by blitz2 2.10
 # (blitzlib compare, docs/development.md "Intended differences")
 # #719: ProcessString's help text names no argument (the original's
-# "string" was none); the longer text moves the entries behind it
+# "string" was none); the longer text makes the entry and the declaration
+# part longer
 lib 49: entry 28 ProcessString +$2C: $73 != $2D
-lib 49: entry 29 AddProcessPtr +$0: $00 != $78
-lib 49: entry 30 ClearProcessPtrs +$0: $00 != $00
-lib 49: entry 31 FindLineToken +$0: $02 != $72
-lib 49: entry 32 GetDataItem +$0: $03 != $FF
-lib 49: entry 33 (nullsub) +$0: $00 != $31
-lib 49: entry 34 (nullsub) +$0: $00 != $20
-lib 49: end of the table +$8FC: $FF != $00
+lib 49: entry 28 ProcessString: $34 != $58 bytes
 lib 49: declaration part $902 != $926 bytes
 # #707: FPrint, FNPrint and FPrintDetoke get an error check (fprintchk,
 # "Font printer needs a bitmap of 640 pixels", "Font printer row outside
@@ -21,7 +16,7 @@ lib 49: entry 7 FPrint +$10: code offset set in only one of them
 lib 49: entry 8 FNPrint +$10: code offset set in only one of them
 lib 49: entry 20 FPrintDetoke +$12: code offset set in only one of them
 # #700: AddProcessPtr gets an error check (addprocessptrchk,
-# "AddProcessPtr table holds at most 20 entries"); the compare names only
-# the first difference of an entry, for AddProcessPtr the shift of #719
+# "AddProcessPtr table holds at most 20 entries")
+lib 49: entry 29 AddProcessPtr +$C: code offset set in only one of them
 # #700, #707: the relocations of the error field and the four checks
 lib 49: relocations in the declaration part 40 != 45

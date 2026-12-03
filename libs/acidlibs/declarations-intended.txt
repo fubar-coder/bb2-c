@@ -17,8 +17,8 @@ lib 186: relocations in the declaration part 11 != 16
 lib 160: entry 6 CludgeBitMap +$18: code offset set in only one of them
 lib 160: relocations in the declaration part 22 != 23
 # #243, #74: InitShape gets an error check (initchk) in the error check
-# area, the original had none (its first difference, +$12, is covered by
-# the entry 15 line of #265 below, which moves the entry)
+# area, the original had none
+lib 154: entry 15 InitShape +$12: code offset set in only one of them
 lib 154: relocations in the declaration part 36 != 37
 # gadgetslib (#165): StringGadget gets the check routine stringchk ("Maxlen
 # MUST be greater than zero"), which the original does not have
@@ -28,7 +28,6 @@ lib 140: relocations in the declaration part 66 != 67
 # directory, the finit makes it current again at the end of the program);
 # the original has none
 lib 152: header +$1C: code offset set in only one of them
-lib 152: end of the table +$7E: $FF != $00
 lib 152: 1 entries != 2
 lib 152: declaration part $84 != $98 bytes
 lib 152: relocations in the declaration part 3 != 5
@@ -65,26 +64,18 @@ lib 194: header +$2C: code offset set in only one of them
 lib 194: entry 1 DeleteMsgPort +$C: code offset set in only one of them
 lib 194: relocations in the declaration part 8 != 10
 # #390: AllocFill is declared with the used bitmap (!libs {#bitmaplib,#ua3});
-# the original declares it without: its entry grows by the 4 bytes of the
-# pair, and the entries behind it move
+# the original declares it without: its entry and the declaration part
+# grow by the 4 bytes of the pair
 lib 119: entry 6 AllocFill +$9: $00 != $A0
-lib 119: entry 7 ReMap +$0: $00 != $62
-lib 119: entry 8 FloodFill +$0: $00 != $6F
-lib 119: entry 9 Poly +$0: $00 != $75
-lib 119: entry 10 Polyf +$0: $00 != $6C
-lib 119: entry 11 BitPlanesBitMap +$0: $00 != $72
-lib 119: entry 12 ClipBlit +$0: $00 != $63
-lib 119: entry 13 ClipBlitMode +$0: $00 != $73
-lib 119: entry 14 BitMapWindow +$0: $00 != $4E
-lib 119: entry 15 BitMapOrigin +$0: $00 != $77
-lib 119: entry 16 (nullsub) +$0: $00 != $2C
-lib 119: end of the table +$628: $FF != $00
+lib 119: entry 6 AllocFill: $4C != $50 bytes
 lib 119: declaration part $62E != $632 bytes
 # #396: Poly gets an error check (_polychk); 2dlib gets an error check
-# area for it (the original has none); the entry of Poly itself differs
-# already by the move of #390
+# area for it (the original has none)
 lib 119: header +$2C: code offset set in only one of them
-# #395: Polyf (both forms) gets an error check (_polyfchk) as well
+lib 119: entry 9 Poly +$1A: code offset set in only one of them
+# #395: Polyf (both forms) gets an error check (_polyfchk) as well (one
+# message for the entry, its first form)
+lib 119: entry 10 Polyf +$1A: code offset set in only one of them
 lib 119: relocations in the declaration part 27 != 31
 # #395: ChunkyPoly, BitMapPoly and RenderPoly get an error check (_polychk,
 # "Too Many Points"); polylib gets an error check area for it (the original
@@ -104,30 +95,9 @@ lib 112: entry 7 SpriteMode +$C: code offset set in only one of them
 lib 112: relocations in the declaration part 25 != 26
 # shapeslib (#265): both forms of LoadShape get the shape table (a2) and
 # its maximum (d3) for the last object of the ANIM frames; the longer
-# !libs list of entry 0 moves every entry behind it (the first
-# difference of each entry)
+# !libs list makes entry 0 and the declaration part $10 bytes longer
 lib 154: entry 0 LoadShape +$F: $00 != $9A
-lib 154: entry 1 MakeCookie +$0: $00 != $61
-lib 154: entry 2 ShapeWidth +$0: $02 != $6B
-lib 154: entry 3 ShapeHeight +$0: $02 != $65
-lib 154: entry 4 Handle +$0: $00 != $65
-lib 154: entry 5 AutoCookie +$0: $00 != $6E
-lib 154: entry 6 CopyShape +$0: $00 != $74
-lib 154: entry 7 GetaShape +$0: $00 != $65
-lib 154: entry 8 SaveShapes +$0: $00 != $2C
-lib 154: entry 9 LoadShapes +$0: $00 != $61
-lib 154: entry 10 (nullsub) +$0: $00 != $70
-lib 154: entry 11 Shape +$0: $00 != $00
-lib 154: entry 12 MidHandle +$0: $00 != $00
-lib 154: entry 13 (nullsub) +$0: $00 != $64
-lib 154: entry 14 DecodeShapes +$0: $00 != $00
-lib 154: entry 15 InitShape +$0: $00 != $2C
-lib 154: entry 16 (nullsub) +$0: $00 != $74
-lib 154: entry 17 (nullsub) +$0: $00 != $00
-lib 154: entry 18 (nullsub) +$0: $00 != $00
-lib 154: entry 19 (nullsub) +$0: $00 != $00
-lib 154: entry 20 (nullsub) +$0: $00 != $00
-lib 154: end of the table +$49C: $FF != $00
+lib 154: entry 0 LoadShape: $66 != $76 bytes
 lib 154: declaration part $4B8 != $4C8 bytes
 # #200: quickdiv and longdiv get an error check (divchk, "Division by
 # Zero"); ldivlib gets an error check area for it (the original has none)
@@ -138,18 +108,9 @@ lib 64735: relocations in the declaration part 2 != 5
 # displaylib (#324): CustomSprites is declared with the CopList only
 # (!libs {#displaylib,$1380}); the original has DisplaySprite's
 # {#spriteslib,$1181,...}, which loads a sprite object for CCOffset: its
-# entry is 4 bytes shorter, and the entries behind it move
+# entry and the declaration part are 4 bytes shorter
 lib 143: entry 15 CustomSprites +$D: $70 != $8F
-lib 143: entry 16 CustomChunky +$0: $00 != $00
-lib 143: entry 17 CustomChunkySize +$0: $03 != $00
-lib 143: entry 18 DisplayGenlock +$0: $00 != $00
-lib 143: entry 19 (nullsub) +$0: $00 != $00
-lib 143: entry 20 (nullsub) +$0: $00 != $00
-lib 143: entry 21 (nullsub) +$0: $00 != $00
-lib 143: entry 22 (nullsub) +$0: $00 != $00
-lib 143: entry 23 (nullsub) +$0: $00 != $00
-lib 143: entry 24 (nullsub) +$0: $00 != $00
-lib 143: end of the table +$926: $01 != $00
+lib 143: entry 15 CustomSprites: $60 != $5C bytes
 lib 143: declaration part $930 != $92C bytes
 # #1064: Frac takes any numeric type (#unknown instead of #float, the type
 # pushed for it) and gets intchk in the error check area, as Int and Sgn
@@ -164,33 +125,18 @@ lib 92: entry 9 GetRexxCommand +$C: code offset set in only one of them
 lib 92: relocations in the declaration part 18 != 21
 # brexxlib (#99): PlayWait gets a form without an argument (doplaywait,
 # wait until the running playback has finished) before the original's
-# PlayWait Tape# (doplaywait2), and the help "[Tape#]": its entry is $18
-# bytes longer, and the entries behind it move
+# PlayWait Tape# (doplaywait2), and the help "[Tape#]": its entry and the
+# declaration part are $18 bytes longer
 lib 132: entry 14 PlayWait +$7: $01 != $00
-lib 132: entry 15 (nullsub) +$0: $00 != $00
-lib 132: entry 16 (nullsub) +$0: $00 != $23
-lib 132: entry 17 Tape +$0: $00 != $00
-lib 132: entry 18 FreeMacroKey +$0: $00 != $00
-lib 132: entry 19 (nullsub) +$0: $00 != $63
-lib 132: entry 20 (nullsub) +$0: $00 != $69
-lib 132: entry 21 (nullsub) +$0: $00 != $00
-lib 132: entry 22 (nullsub) +$0: $00 != $00
-lib 132: end of the table +$472: $FF != $00
+lib 132: entry 14 PlayWait: $2E != $46 bytes
 lib 132: declaration part $48E != $4A6 bytes
 lib 132: relocations in the declaration part 30 != 31
 # seriallib (#256): ReadSerialString declares strings1lib's init value
 # (the string buffer) in a0 to limit its read to the buffer; the original
-# declares no library (!libs 0), the entries behind it move by 4 bytes
+# declares no library (!libs 0): its entry and the declaration part are
+# 4 bytes longer
 lib 90: entry 4 ReadSerialString +$A: $00 != $FE
-lib 90: entry 5 CloseSerial +$0: $00 != $69
-lib 90: entry 6 SetSerialBuffer +$0: $00 != $69
-lib 90: entry 7 SetSerialLens +$0: $00 != $74
-lib 90: entry 8 SetSerialParams +$0: $00 != $69
-lib 90: entry 9 SerialEvent +$0: $03 != $69
-lib 90: entry 10 ReadSerialMem +$0: $00 != $74
-lib 90: entry 11 WriteSerialMem +$0: $00 != $74
-lib 90: entry 12 (nullsub) +$0: $00 != $67
-lib 90: end of the table +$3C8: $FF != $00
+lib 90: entry 4 ReadSerialString: $5A != $5E bytes
 lib 90: declaration part $3CE != $3D2 bytes
 # #210: JumpMed gets an error check (jumpmedchk, "No Module Playing");
 # medlib gets an error check area for it (the original has none)
@@ -201,12 +147,14 @@ lib 82: relocations in the declaration part 21 != 23
 # input or output on the console.  Print, NPrint (printlib) and the forms
 # of Edit$ and Edit (editlib) get a check after the routine (printctrlc,
 # editctrlc); inputoutputlib gets the two nullsubs ctrlcout and ctrlcin
-# (entries 12 and 13, in the error check area) in front of its init;
+# (entries 11 and 12, in the error check area) in front of its init (now
+# entry 13; the compare takes the entries by number, so the original's
+# init, entry 11 with a !libs pair, meets ctrlcout without one);
 # runerrlib gets the token $C321 ctrlcend ($C31F and $C320 stay empty)
 lib 186: entry 0 Edit$ +$14: code offset set in only one of them
 lib 186: entry 2 Edit +$14: code offset set in only one of them
 lib 164: entry 11 (nullsub) +$7: $FC != $00
-lib 164: end of the table +$180: $FF != $00
+lib 164: entry 11 (nullsub): $18 != $14 bytes
 lib 164: 12 entries != 14
 lib 164: declaration part $186 != $1AE bytes
 lib 164: relocations in the declaration part 16 != 18
@@ -216,7 +164,6 @@ lib 187: relocations in the declaration part 10 != 12
 lib 65500: header +$11: $1F != $22
 lib 65500: entry 31 ($C31F) (nullsub) +$C: code offset set in only one of them
 lib 65500: entry 32 ($C320) (nullsub) +$C: code offset set in only one of them
-lib 65500: end of the table +$2D0: $FF != $00
 lib 65500: 33 entries != 36
 lib 65500: declaration part $2D6 != $312 bytes
 lib 65500: relocations in the declaration part 30 != 31

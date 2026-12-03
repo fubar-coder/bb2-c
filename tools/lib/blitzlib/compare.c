@@ -2,39 +2,143 @@
  * compare.c - comparing the declaration parts of two builds of a library,
  * see blitzlib.h (blitzlib_compare).
  */
+#include <limits.h>
 #include <string.h>
 #include "blitzlib.h"
 
-/* region of an offset: -1 header, k entry k, nentries the end of the
-   table (the $FFFF, !libfin) */
-static long region(const struct blitzlib *lib, uint32_t p)
+/* the region of the end of the table (region) */
+#define END_OF_TABLE LONG_MAX
+
+/* a region of the declaration part, [from, to) */
+struct region {
+    uint32_t from, to;
+};
+
+/* region r of lib: -1 the header, k entry k of the token table,
+   END_OF_TABLE the end of the table (the $FFFF and !libfin) */
+static struct region region(const struct blitzlib *lib, long r)
 {
     uint32_t end = lib->libfin ? lib->libfin - 2 : lib->codestart - 6;
-    long k;
+    struct region g;
 
-    if (p < 0x30)
-        return -1;
-    if (p >= end)
-        return lib->nentries;
-    for (k = 1; k < (long)lib->nentries; k++)
-        if (p < lib->entries[k].offset)
-            break;
-    return k - 1;
+    if (r < 0) {
+        g.from = 0;
+        g.to = 0x30;
+    } else if (r < (long)lib->nentries) {
+        g.from = lib->entries[r].offset;
+        g.to = r + 1 < (long)lib->nentries ? lib->entries[r + 1].offset : end;
+    } else {
+        g.from = end;
+        g.to = lib->codestart;
+    }
+    return g;
 }
 
-static void where(const struct blitzlib *lib, long r, uint32_t p, FILE *out)
+/* "NAME: REGION" of region r of lib */
+static void where(const struct blitzlib *lib, long r, const char *name, FILE *out)
 {
+    fprintf(out, "%s: ", name);
     if (r < 0)
-        fprintf(out, "header +$%02X", (unsigned)p);
+        fputs("header", out);
     else if (r < (long)lib->nentries) {
         const struct blitzlib_entry *e = &lib->entries[r];
 
         fprintf(out, "entry %ld", r);
         if (lib->libnum & 0x8000)
             fprintf(out, " ($%04X)", (unsigned)(be16(lib->code + 0x0E) + r) & 0xFFFF);
-        fprintf(out, " %s +$%X", e->name ? e->name : "(nullsub)", (unsigned)(p - e->offset));
+        fprintf(out, " %s", e->name ? e->name : "(nullsub)");
     } else
-        fprintf(out, "end of the table +$%X", (unsigned)p);
+        fputs("end of the table", out);
+}
+
+/* " +$I" of the offset i inside region r (the header two digits) */
+static void at(long r, uint32_t i, FILE *out)
+{
+    fprintf(out, r < 0 ? " +$%02X: " : " +$%X: ", (unsigned)i);
+}
+
+/* the kind of the byte at p of lib; only a declaration byte has its value */
+static void kind(const struct blitzlib *lib, uint32_t p, FILE *out)
+{
+    if (lib->mask[p] == BLITZLIB_DECL)
+        fprintf(out, "declaration byte $%02X", lib->code[p]);
+    else if (lib->mask[p] == BLITZLIB_CODE)
+        fputs("code offset", out);
+    else
+        fputs("run time byte", out);
+}
+
+/* bytes of different kinds at offset i of region r */
+static void kinds(const struct blitzlib *a, const struct blitzlib *b, long r, uint32_t i,
+                  uint32_t pa, uint32_t pb, const char *name, FILE *out)
+{
+    where(a, r, name, out);
+    at(r, i, out);
+    kind(a, pa, out);
+    fputs(" != ", out);
+    kind(b, pb, out);
+    fputc('\n', out);
+}
+
+/* compares region r of a with region r of b, each from its own offset:
+   the first difference inside the shorter one and a difference of their
+   lengths, one message each; returns the number of messages */
+static int compare_region(const struct blitzlib *a, const struct blitzlib *b, long r,
+                          const char *name, FILE *out)
+{
+    struct region ga = region(a, r), gb = region(b, r);
+    uint32_t la = ga.to - ga.from, lb = gb.to - gb.from;
+    uint32_t n = la < lb ? la : lb, i;
+    int diffs = 0;
+
+    for (i = 0; i < n; i++) {
+        uint32_t pa = ga.from + i, pb = gb.from + i, j;
+        uint8_t m = a->mask[pa];
+
+        if (m != b->mask[pb]) {
+            kinds(a, b, r, i, pa, pb, name, out);
+            diffs++;
+            break;
+        }
+        if (m == BLITZLIB_DECL) {
+            if (a->code[pa] != b->code[pb]) {
+                where(a, r, name, out);
+                at(r, i, out);
+                fprintf(out, "$%02X != $%02X\n", a->code[pa], b->code[pb]);
+                diffs++;
+                break;
+            }
+            continue;
+        }
+        if (m != BLITZLIB_CODE)
+            continue;
+        /* a code offset (a long): only set or not */
+        for (j = 1; j < 4 && i + j < n && a->mask[pa + j] == b->mask[pb + j]; j++)
+            ;
+        if (j < 4) {
+            if (i + j < n) {
+                kinds(a, b, r, i + j, pa + j, pb + j, name, out);
+                diffs++;
+            }
+            /* else the shorter region ends inside the long: the length
+               message below */
+            break;
+        }
+        if (!be32(a->code + pa) != !be32(b->code + pb)) {
+            where(a, r, name, out);
+            at(r, i, out);
+            fputs("code offset set in only one of them\n", out);
+            diffs++;
+            break;
+        }
+        i += 3;
+    }
+    if (la != lb) {
+        where(a, r, name, out);
+        fprintf(out, ": $%X != $%X bytes\n", (unsigned)la, (unsigned)lb);
+        diffs++;
+    }
+    return diffs;
 }
 
 static unsigned decl_relocs(const struct hunk *h, uint32_t codestart)
@@ -51,8 +155,8 @@ int blitzlib_compare(const struct hunk *orig, const struct hunk *new, const char
 {
     struct blitzlib a, b;
     char err[200];
-    uint32_t n, i;
-    long last = -2;
+    unsigned n;
+    long r;
     int diffs = 0;
     unsigned ra, rb;
 
@@ -65,36 +169,11 @@ int blitzlib_compare(const struct hunk *orig, const struct hunk *new, const char
         blitzlib_free(&a);
         return -1;
     }
-    n = a.codestart < b.codestart ? a.codestart : b.codestart;
-    for (i = 0; i < n; i++) {
-        uint8_t m = a.mask[i];
-        uint32_t at = i;
-        int differs;
-        long r;
-
-        if (m != b.mask[i])
-            differs = 1;
-        else if (m == BLITZLIB_CODE) {
-            differs = i + 4 > n || memcmp(a.mask + i, b.mask + i, 4)
-                      || !be32(a.code + i) != !be32(b.code + i);
-            i += 3;
-        } else
-            differs = m == BLITZLIB_DECL && a.code[i] != b.code[i];
-        if (!differs)
-            continue;
-        /* the first difference of each region */
-        r = region(&a, at);
-        if (r == last)
-            continue;
-        last = r;
-        diffs++;
-        fprintf(out, "%s: ", name);
-        where(&a, r, at, out);
-        if (m == BLITZLIB_CODE && a.mask[at] == b.mask[at])
-            fprintf(out, ": code offset set in only one of them\n");
-        else
-            fprintf(out, ": $%02X != $%02X\n", a.code[at], b.code[at]);
-    }
+    /* the header, the entries both have, the end of the table */
+    n = a.nentries < b.nentries ? a.nentries : b.nentries;
+    for (r = -1; r < (long)n; r++)
+        diffs += compare_region(&a, &b, r, name, out);
+    diffs += compare_region(&a, &b, END_OF_TABLE, name, out);
     if (a.nentries != b.nentries) {
         diffs++;
         fprintf(out, "%s: %u entries != %u\n", name, a.nentries, b.nentries);
@@ -114,7 +193,6 @@ int blitzlib_compare(const struct hunk *orig, const struct hunk *new, const char
     blitzlib_free(&b);
     return diffs;
 }
-
 long blitzlib_intended_list(char *text, const char **lines, size_t max)
 {
     size_t n = 0;
