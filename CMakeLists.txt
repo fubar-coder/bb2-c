@@ -227,7 +227,8 @@ endforeach()
 # NDK's form (static __stdargs, not inline) that nothing calls
 list(JOIN BLITZLIB_OPTIONS_BEFORE " " _ndk_flags)
 list(JOIN BLITZLIB_OPTIONS_AFTER " " _ndk_after)
-set(_ndk_flags "${CMAKE_C_FLAGS} ${BLITZLIB_OPTIMIZE_size} ${_ndk_flags} ${_ndk_after} -Wextra -I${BLITZLIB_INCLUDE}")
+list(JOIN BLITZLIB_OPTIMIZE_size " " _ndk_optimize)
+set(_ndk_flags "${CMAKE_C_FLAGS} ${_ndk_optimize} ${_ndk_flags} ${_ndk_after} -Wextra -I${BLITZLIB_INCLUDE}")
 add_test(NAME ndk_varargs_inline COMMAND ${CMAKE_COMMAND} -DMODE=varargs
 	-DCC=${CMAKE_C_COMPILER} "-DFLAGS=${_ndk_flags}" -DSHADOW=${BLITZLIB_NDK_SHADOW}
 	-DWANT=OpenWindowTags -DSRC=${PROJECT_SOURCE_DIR}/cmake/ndk/varargs.c
