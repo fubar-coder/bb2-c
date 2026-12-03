@@ -1,0 +1,15 @@
+# compiler-quick-literal-exact.test.bas: the original reads a Quick literal
+# as its FFP value cut down (values measured with blitz2 2.10 and the CD's
+# libraries)
+
+[deviations."compiler=orig195"]
+"check.quick_literal.x_30000_3" = "== fail"
+"check.quick_literal.x_30000_3.actual" = "== \"75304D00\""
+"check.quick_literal.y_13333_2" = "== fail"
+"check.quick_literal.y_13333_2.actual" = "== \"34153340\""
+"check.quick_literal.z_128_1" = "== fail"
+"check.quick_literal.z_128_1.actual" = "== \"0080199A\""
+"check.quick_literal.d_data_30000_3" = "== fail"
+"check.quick_literal.d_data_30000_3.actual" = "== \"75304D00\""
+"check.quick_literal.w_beside_a_quick" = "== fail"
+"check.quick_literal.w_beside_a_quick.actual" = "== \"75314D00\""
