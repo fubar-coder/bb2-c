@@ -615,7 +615,9 @@ static UBYTE constsize(ULONG v)
 /* blitz2.s:10913 consttype2 .quick2 - the decimal literal numval (FFP)
    with the whole part val (makeint) as a Quick in *q; FALSE when it does
    not fit (numdofloat).  neg: the literal is negated (#1070).  (a6 = maths
-   assumed, as the asm) */
+   assumed, as the asm)
+   BUG(orig) (#1250): the Quick is the literal's FFP value cut down, not
+   its written value ("q=30000.3" is $75304D00, not $75304CCC). */
 static BOOL quickconst(ULONG val, BOOL neg, ULONG *q)
 {
     UWORD whole;
