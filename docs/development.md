@@ -345,7 +345,7 @@ again):
   code (GCC does not know at a call site that it keeps nothing), and must
   not be folded with a function of the same body (identical code folding;
   `BLITZ_ENTRYPOINT` carries `no_icf`). ctest
-  `blitzlib_entrypoints_broken_a6`, `_call`, `_folded` and
+  `blitzlib_entrypoints_broken_a6`, `_call`, `_jump` and
   `blitzlib_entrypoints_good` (`cmake/entrypoint/`).
 * the writer of the Blitz test library's result file and the CRC32 of its
   string values (`shared/basictest/basictest_write.c`, `basictest_crc.c`),
