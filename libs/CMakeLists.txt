@@ -104,8 +104,10 @@ add_test(NAME blitzlib_asm_sections_good COMMAND ${CMAKE_COMMAND}
 # (blitzlib entrypoints, BLITZ_ENTRYPOINT in include/blitzlib.h) with
 # deliberately broken input: objects compiled like a library's
 # (cmake/entrypoint/broken.c: a routine that loads a6, a C call into a
-# routine, a routine without no_icf folded with a plain function) and one
-# that must pass (good.c: the same pair with no_icf)
+# routine, a function that is only a jump into a routine - what identical
+# code folding of the two would give, written by hand) and one that must
+# pass (good.c: a routine and a plain function with the same body stay
+# apart)
 foreach(t broken good)
 	add_library(entrypoint_${t} STATIC ${PROJECT_SOURCE_DIR}/cmake/entrypoint/${t}.c)
 	target_include_directories(entrypoint_${t} BEFORE PRIVATE ${BLITZ_DEFAULT_VARIANT_DIR}
@@ -118,7 +120,7 @@ add_test(NAME blitzlib_entrypoints_good COMMAND ${BLITZLIB} entrypoints
 	--objdump ${CMAKE_OBJDUMP} $<TARGET_FILE:entrypoint_good>)
 foreach(c "a6|availmem: the __entrypoint routine writes a6 without saving it"
 		"call|a call or jump into the __entrypoint routine sum,"
-		"folded|a call or jump into the __entrypoint routine folded,")
+		"jump|a call or jump into the __entrypoint routine jumped,")
 	string(REPLACE "|" ";" c "${c}")
 	list(GET c 0 name)
 	list(GET c 1 re)

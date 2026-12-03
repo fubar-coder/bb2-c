@@ -5,9 +5,10 @@
  *   availmem    an __entrypoint routine that calls exec: GCC loads a6 with
  *               SysBase and does not save it
  *   twice_c     a C call of an __entrypoint routine
- *   folded/plain  an __entrypoint routine without no_icf and a plain
- *               function with the same body: identical code folding makes
- *               the plain function a jump to it (it loses its saves)
+ *   jumped/jumper an __entrypoint routine and a function that is only a
+ *               jump to it, the code identical code folding of the two
+ *               would give (written by hand: the compiler does not fold an
+ *               __entrypoint routine with another function)
  */
 #include "blitzlib.h"
 #include "blitzexec.h"
@@ -38,7 +39,7 @@ ULONG BLITZ_ROUTINE twice_c(ULONG n BL_REG(d0), ULONG m BL_REG(d1))
     return sum_c(n, m) + x + y;
 }
 
-static __entrypoint BLITZ_ROUTINE ULONG folded_c(ULONG n BL_REG(d0), ULONG m BL_REG(d1))
+static BLITZ_ENTRYPOINT BLITZ_ROUTINE ULONG jumped_c(ULONG n BL_REG(d0), ULONG m BL_REG(d1))
 {
     ULONG s = 1, i;
 
@@ -46,13 +47,9 @@ static __entrypoint BLITZ_ROUTINE ULONG folded_c(ULONG n BL_REG(d0), ULONG m BL_
         s ^= ext(i + m);
     return s;
 }
-BLITZ_ALIAS_EP(folded, folded_c);
+BLITZ_ALIAS_EP(jumped, jumped_c);
 
-ULONG BLITZ_ROUTINE plain_c(ULONG n BL_REG(d0), ULONG m BL_REG(d1))
-{
-    ULONG s = 1, i;
-
-    for (i = 0; i < n; i++)
-        s ^= ext(i + m);
-    return s;
-}
+__asm__("   .text\n"
+        "   .globl  _jumper_c\n"
+        "_jumper_c:\n"
+        "   jra     _jumped_c\n");
