@@ -205,6 +205,49 @@ original writes the whole number, `vw OR 1`.
 
 Issue: [The type of an operation depends on the order of its operands and its place in a chain (#1216)](https://github.com/fubar-coder/bb2-c/issues/1216).
 
+### Large constants beside a Quick {#large-constants-beside-a-quick}
+
+**What happened.** A Quick holds numbers from -32768 to just below
+32768. The original read a constant beyond that range beside a Quick in
+a way that lost its value. A constant with a point became a Float, which
+keeps only about seven digits, and a whole constant beyond the Long range
+wrapped round or was refused:
+
+```
+q.q=2
+r.l=q*-100000.3
+q2.q=0.5
+x.q=(q2+100000.3)-100000
+q=1
+r4.l=q*9999999999
+End
+```
+
+Without the last two lines, the original made r -200000 and x 0.796875
+(the Quick `$0000CC00`). With them, the original refused the program
+with "Numeric Over Flow".
+
+**With the port.** Beside a Quick, as an operand of `+`, `-`, `*`, `/`
+or `Mod`, of a comparison, or as a `Case` of a `Select` computed in
+48.16, such a constant is a 48.16 constant: a Quick with a 48-bit whole
+part ([How the port chooses the type](/docs/compared-with-original/expressions/type-system/#rule)).
+It keeps its written value. That holds for a constant with a point of
+32768 and more (or -32768 and less), and for a whole constant from
+2147483648 up to 140737488355327 (2^47-1). In the program above r is
+-200001, x is 0.79999 (the Quick `$0000CCCC`) and r4 is 1410065407 (the
+low 32 bits of the product). With `q=0.25`, `r.l=q*5368709117` gives
+1342177279.
+
+Under a bit operator a constant with a point stays a Float, and
+`q AND 40000.5` is refused with "Illegal Operator for Type", as in the
+original. Elsewhere a whole constant beyond the Long range is refused
+([A whole number of 4294967296 and more](/docs/compared-with-original/expressions/#whole-literal-overflow)).
+
+**What to change.** Nothing. A source that must also compile with the
+original keeps such constants away from Quick operands.
+
+Issue: [Read Quick (16.16) and 48.16 constants from their decimal text, without the FFP detour (#1250)](https://github.com/fubar-coder/bb2-c/issues/1250).
+
 ### `PlayWait` without a tape number {#playwait-without-tape}
 
 **What happened.** `PlayWait` is meant to wait until the playback of a
