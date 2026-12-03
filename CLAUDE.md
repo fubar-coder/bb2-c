@@ -62,7 +62,9 @@ and presets".
    date and scope. It goes to `decisions.md` only if it is to serve as
    precedent for other, future tasks; otherwise to the round's
    `rounds/NAME/decisions.md`, or outside a round to `tasks/decisions.md`
-   (both in `~/.local/share/bb2-c-work/decisions/`). A rule you derive
+   (both in `~/.local/share/bb2-c-work/decisions/`); **before** writing to
+   `tasks/decisions.md`, ask whether the work should become a named round
+   (D-033). A rule you derive
    from a side remark, a counter-question or a guess ("vermutlich") is *proposed*: apply it
    only to the case it was said for and ask before using it elsewhere;
    collect proposals and show them together. Do not write such a rule
