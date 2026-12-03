@@ -1,6 +1,7 @@
 ; bfns - perf benchmark: FNSPrint and FNSLength of the RWE userlib
 ; rifnslib (the per-frame path of a game that prints a score or a
-; message).  The built-in font (slot 0, 16 pixels wide, 8 rows), a text
+; message; 200 calls keep the 16-bit timer value below 65536 units).
+; The built-in font (slot 0, 16 pixels wide, 8 rows), a text
 ; of 32 characters, into a 320 x 256 x 3 bitmap with the whole bitmap as
 ; the clip zone; the value is the cycles per call (32 characters).
 ; rifnslib calls RIAmosFuncLib (FNSLoad, FNSUnload).
@@ -28,7 +29,7 @@ For i=1 To 150000
 Next
 Gosub tod : t(1)=(tt-t0)&65535
 Gosub tod : t0=tt
-For i=1 To 1000
+For i=1 To 200
 FNSPrint 0,8,100,t$
 Next
 Gosub tod : t(2)=(tt-t0)&65535
@@ -41,7 +42,7 @@ VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
 NPrint "emptylong ",t(1)," 150000 1"
-NPrint "fnsprint ",t(2)," 1000 1"
+NPrint "fnsprint ",t(2)," 200 1"
 NPrint "fnslength ",t(3)," 2000 1"
 End
 tod:
