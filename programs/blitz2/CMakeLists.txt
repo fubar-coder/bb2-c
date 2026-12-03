@@ -77,8 +77,11 @@ function(blitz2_program target)
 	# Kickstart 1.x like the original (#936): libnix13 in front of the driver's
 	# libnix20, whose helpers need Kickstart 2.0 (__udivsi3/__umodsi3 call
 	# utility.library, which the startup code then opens; __nocommandline calls
-	# AllocVec ...).  libnix13 has the same helpers with 1.x calls only.
-	target_link_libraries(${target} PRIVATE nix13)
+	# AllocVec ...).  libnix13 has the same helpers with 1.x calls only.  The
+	# multiply and divide helpers (__mulsi3, __divsi3, __udivsi3 ...) come
+	# from libgcc, plain 68000 code, which therefore goes in front of
+	# libnix20 as well: the libgcc the driver adds comes after it.
+	target_link_libraries(${target} PRIVATE nix13 gcc)
 	set_target_properties(${target} PROPERTIES OUTPUT_NAME ${target} SUFFIX ""
 		RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
 

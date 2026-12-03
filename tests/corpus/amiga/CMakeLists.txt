@@ -45,6 +45,8 @@ set_source_files_properties(reqtrap.c patchblocktest.c patchflagstest.c PROPERTI
 foreach(t reqtrap rcput reqtrapdirect patchflagstest)
 	# libnix13 in front of the default libnix20: what it has comes from it
 	# (-mcrt=nix13 would select it alone, but cannot go with -noixemul of
-	# the toolchain's flags)
-	target_link_libraries(${t} PRIVATE nix13)
+	# the toolchain's flags); libgcc too, so that the multiply and divide
+	# helpers (__mulsi3, __divsi3 ...) are libgcc's 68000 code and not
+	# libnix20's utility.library calls
+	target_link_libraries(${t} PRIVATE nix13 gcc)
 endforeach()
