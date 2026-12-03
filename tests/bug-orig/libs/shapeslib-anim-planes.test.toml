@@ -1,0 +1,20 @@
+# shapeslib-anim-planes.test.bas: an open bug (#1249): the cells without
+# the original's part show it too, so they must show exactly the declared
+# deviation. The handler of the expected error ends the program, so the
+# case has no end entry. The original's write behind the table goes over
+# the code of DecodeShapes in the program's own code hunk (one long of 0,
+# never executed): no memory outside the program is touched, so the cells
+# need no guard and no session of their own. The ANIM is staged as
+# CORPUS:planes.anim
+files = ["planes.anim|@TESTDATA@/shapeslib-anim-planes.anim"]
+
+[asserts]
+"end.case" = "not exists"
+"check.anim_planes.loaded_shape1_width" = "== not-run"
+"check.anim_planes.not_refused" = "== not-run"
+
+[deviations."libs=cd"]
+"end.case" = "exists"
+"check.anim_planes.loaded_shape1_width" = "== fail"
+"check.anim_planes.loaded_shape1_width.actual" = "== 16"
+"check.anim_planes.not_refused" = "== fail"

@@ -1153,6 +1153,9 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         res = IJSRZ(TOK_ifffind, 0x444c5441, st, &z); /* "DLTA" */
         if (!z)                                 /* fixed #1193: no DLTA, the frame stays the copy */
             goto endframe;
+        /* BUG(orig) (#1249): one offset per plane of the picture (1 to
+           255) goes into the table of 8; from 9 planes on they are
+           written behind it */
         planes = frame->depth - 1;
         optr = planeoffs;
         do {
