@@ -305,17 +305,25 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
         return fetchpoint2(type, data, FALSE, exact);   /* fetchpoint */
     c |= 32;
     if (c != 'e') {
-        /* a whole number: the shift that overflowed is refused, as the
-           asm's fetchdec does (bcs overerr), after its last digit; a
-           carry wraps, as in the original (BUG(orig) (#1248): a literal
-           of 2^32 and more whose add carries is a wrapped value,
-           r.l=4294967296 is 0).  The typing pass may take a
-           number whose shift overflowed as a 48.16 constant of its
-           written value (#1250); it refuses it in every other place */
-        if (decshift && (data || !p5takesconst()))
+        /* a whole number of 2^32 and more ("Numeric Over Flow" after its
+           last digit; the asm's fetchdec refuses a shift that
+           overflows, bcs overerr).  Fixed (#1248): the original did
+           not check the adds of fetchdec, so a literal whose add
+           carried wrapped silently (r.l=4294967296 was 0,
+           Data.l 4294967297 1); 2147483648..4294967295 stay the Long of
+           their bit pattern.  The typing pass may take a literal from
+           2^32 as a 48.16 constant of its written value (#1250) and
+           refuses it in every other place; where it does not take the
+           constant (Data, #c=, Dim, CNIF, ...) it is refused here, and
+           beyond 2^47-1 everywhere */
+        unsigned fl = 0;
+        int64_t m = decq48(0, 0, &fl);
+        BOOL wide = (fl & EXA_OVF) || m >= (int64_t)1 << 48;
+
+        if ((fl & EXA_OVF) || (wide && (data || !p5takesconst())))
             overerr();
         decvalid = TRUE;            /* #1250 */
-        litwide = decshift;
+        litwide = wide;
         return fetchnum2(numval, type, data);
     }
     numfloat = -1;

@@ -1,0 +1,7 @@
+# literal-whole-bitpattern.test.bas: the regression test of the fix of
+# #1248; the original gives the same values
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]

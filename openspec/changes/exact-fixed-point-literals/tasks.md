@@ -23,9 +23,9 @@
 ## 4. #1248: a whole literal that does not fit a Long (one fix commit)
 
 - [x] 4.1 The bug-orig tests of #1248 (design.md decision 9; one literal per file; REPRODUCED against the current port), in a commit of their own before the fix (`docs/development.md`, "Fixing an original bug"). Verify: `ctest --preset bug-orig -R whole_literal_wrap` lists them REPRODUCED.
-- [ ] 4.2 The fix (design.md decision 6): the pass refuses a leaf that does not fit a Long outside a 48.16 context; the reader refuses it at once where the pass is off or fails; `2147483648..4294967295` stay the bit pattern; `Fixed (#1248)` comments, the `BUG(orig)` comments gone. A regression test of what keeps compiling (`2147483647`, `-2147483648`, `4294967295`, `$FFFFFFFF`). Verify: the tests of 4.1 come out FIXED (`fixed-orig = 1248`), the regression test and the #1250 tests pass, in BB2 and AB3 mode.
-- [ ] 4.3 Docs: kind-F entry of #1248 in `docs/blitz2/deviations.md`; the `docs/ab3/variant.md` row names the AB3 deviation. Verify: the entries match the tests.
-- [ ] 4.4 fix-scope (as 3.7) and one commit with `Fixes #1248` and its PREV_INTENDED list. Verify: fix-scope reports only #1248's cases.
+- [x] 4.2 The fix (design.md decision 6): the pass refuses a leaf that does not fit a Long outside a 48.16 context; the reader refuses it at once where the pass is off or fails; `2147483648..4294967295` stay the bit pattern; `Fixed (#1248)` comments, the `BUG(orig)` comments gone. A regression test of what keeps compiling (`2147483647`, `-2147483648`, `4294967295`, `$FFFFFFFF`). Verify: the tests of 4.1 come out FIXED (`fixed-orig = 1248`), the regression test and the #1250 tests pass, in BB2 and AB3 mode.
+- [x] 4.3 Docs: kind-F entry of #1248 in `docs/blitz2/deviations.md`; the `docs/ab3/variant.md` row names the AB3 deviation. Verify: the entries match the tests.
+- [x] 4.4 fix-scope (as 3.7) and one commit with `Fixes #1248` and its PREV_INTENDED list. Verify: fix-scope reports only #1248's cases.
 
 ## 5. Coordinator steps
 
