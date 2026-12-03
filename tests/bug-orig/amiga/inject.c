@@ -101,6 +101,14 @@
  *                          the sizes of the allocations written behind are
  *                          reported (a write past the end of a block, also
  *                          a copy from one padded block to another)
+ *   pad=SIZE, guard=SIZE   as pad and guard, with SIZE bytes (decimal,
+ *                          1-1048576) instead of 64 behind every allocation
+ *                          (chip memory too): a write far behind a block
+ *                          lands in memory of the process, e.g. guard=65536
+ *                          for an original that writes up to 64768 bytes
+ *                          behind a shape's data (#1193).  Every block of
+ *                          the process costs SIZE bytes more; with
+ *                          guardseg the hunks of COMMAND keep their 32 KB
  *   guardseg               as guard, and COMMAND's own hunks get 32 KB of
  *                          the pattern behind them (its LoadSeg and
  *                          UnLoadSeg run with AllocMem/FreeMem patched and
@@ -681,7 +689,9 @@ static struct { ULONG addr, size, flags, pad; } slot[SLOTS];   /* pad: the bytes
 static ULONG nalloc, tbl_full;
 static ULONG nwrong, wrong_alloc[16], wrong_free[16];   /* FreeMem of another size */
 #define TOMB 1UL                        /* removed (odd: no allocation) */
-#define PAD 64                          /* pad: the bytes behind */
+#define PAD 64                          /* pad: the bytes behind (default) */
+#define PADMAX 1048576                  /* pad=SIZE, guard=SIZE: the largest SIZE */
+static ULONG pad_bytes = PAD;           /* pad, guard: the bytes behind an allocation */
 #define SEGPAD 32768                    /* guardseg: the bytes behind a hunk of COMMAND */
 static ULONG bad_free;                  /* pad: a FreeMem not done */
 static ULONG npadw, padw_size[16];      /* pad: written behind */
@@ -726,10 +736,10 @@ ULONG alloc_pre(ULONG size, ULONG flags)
     return 1;
 }
 
-/* the bytes behind an allocation: PAD, SEGPAD for a hunk of COMMAND */
-static ULONG padsize(void) { return in_seg ? SEGPAD : PAD; }
+/* the bytes behind an allocation: pad_bytes, SEGPAD for a hunk of COMMAND */
+static ULONG padsize(void) { return in_seg ? SEGPAD : pad_bytes; }
 
-/* the size AllocMem allocates (pad: PAD or SEGPAD bytes more) */
+/* the size AllocMem allocates (pad: pad_bytes or SEGPAD bytes more) */
 ULONG alloc_size(ULONG size)
 {
     return o_pad && ours() ? size + padsize() : size;
@@ -1516,6 +1526,15 @@ static int option(const char *a)
         return o_pad = o_guard = 1;
     if (!strcmp(a, "guardseg"))
         return o_pad = o_guard = o_guardseg = 1;
+    if (!strncmp(a, "pad=", 4) || !strncmp(a, "guard=", 6)) {
+        int isguard = a[0] == 'g';
+
+        s = a + (isguard ? 6 : 4);
+        if (strlen(s) > 7 || !number(&s, &pad_bytes) || *s || !pad_bytes || pad_bytes > PADMAX)
+            return -1;
+        o_guard |= isguard;
+        return o_pad = 1;
+    }
     if (!strcmp(a, "racehold") || !strcmp(a, "racehold=nowait")) {
         o_racenowait = a[8] != 0;
         return o_racehold = 1;
@@ -1958,7 +1977,7 @@ static const char usage[] =
     "  options: signals allocfail=MIN-MAX[/chip|/f=FLAGS][/COUNT][+SKIP] readfail=NAME/N\n"
     "    writefail=NAME/N alerts alertlog ctxwrite wbfrontfail openwindowfail=N[/COUNT] examinefail=NAME ownedunlock\n"
     "    openlibfail=NAME opendevfail=NAME createprocfail handles nullnode=NUM/NAME\n"
-    "    track pad guard guardseg fill=XX freefill=XX datestamp=YYYY-MM-DD\n"
+    "    track pad[=SIZE] guard[=SIZE] guardseg fill=XX freefill=XX datestamp=YYYY-MM-DD\n"
     "    opencount=NAME cd[=PATH] libs=PATH inuse=PATH click=TITLE/TEXT doslocked\n"
     "    undobuf cacheflush=NAME freesignal closedevice doslist racehold[=nowait]\n"
     "    keys=TITLE/CODE@SECS[,CODE@SECS]...  (described in inject.c)\n";
@@ -1994,7 +2013,7 @@ int main(int argc, char **argv)
             "              [readfail=NAME/N] [writefail=NAME/N] [alerts] [alertlog] [ctxwrite]\n"
             "              [wbfrontfail] [openwindowfail=N[/COUNT]] [handles] [nullnode=NUM/NAME]\n"
             "              [examinefail=NAME] [ownedunlock] [openlibfail=NAME] [opendevfail=NAME]\n"
-            "              [createprocfail] [track] [pad] [guard] [guardseg] [fill=XX]\n"
+            "              [createprocfail] [track] [pad[=SIZE]] [guard[=SIZE]] [guardseg] [fill=XX]\n"
             "              [freefill=XX]\n"
             "              [datestamp=YYYY-MM-DD]\n"
             "              [opencount=NAME]... [cd[=PATH]] [libs=PATH] [inuse=PATH]...\n"

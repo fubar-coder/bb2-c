@@ -776,6 +776,23 @@ inject_guardseg(inject_guardseg_broken ${CMAKE_CURRENT_SOURCE_DIR}/inject-guards
 set_tests_properties(inject_guardseg_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"FAIL:[ \n]+results[ \n]+match:[ \n]+[^ \n]+[ \n]+expect[ \n]+line[ \n]+10:[ \n]+\"rc=0\",[ \n]+output[ \n]+line[ \n]+10:[ \n]+\"inject:[ \n]+guard:[ \n]+written[ \n]+behind")
 
+# inject's options pad=SIZE and guard=SIZE (inject-padsize.cmake), and the
+# check itself: an expect file without the write at the last byte of the
+# 65536 bytes behind the block must fail
+function(inject_padsize name expect)
+	set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DAMIGA_RUN=${AMIGA_RUN}
+		-DRESULTS=${RESULTS} -DINJECT=${INJECT} -DMEMWRITE=$<TARGET_FILE:memwrite>
+		-DEXPECT=${expect} -DWORK=${work}
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/inject-padsize.cmake)
+	set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT 240)
+endfunction()
+inject_padsize(inject_padsize ${CMAKE_CURRENT_SOURCE_DIR}/inject-padsize.expect)
+inject_padsize(inject_padsize_broken ${CMAKE_CURRENT_SOURCE_DIR}/inject-padsize.broken.expect)
+set_tests_properties(inject_padsize_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"FAIL:[ \n]+results[ \n]+match:[ \n]+[^ \n]+[ \n]+expect[ \n]+line[ \n]+15:[ \n]+\"rc=0\",[ \n]+output[ \n]+line[ \n]+15:[ \n]+\"inject:[ \n]+guard:[ \n]+written[ \n]+behind")
+
 # inject's patch removal (inject-race.cmake): a helper process is held inside
 # a patch when the patches are removed; the removal waits for it.  The twin
 # with racehold=nowait (removal without waiting) must fail the check.
