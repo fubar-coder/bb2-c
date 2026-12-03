@@ -216,8 +216,8 @@ endforeach()
 
 # the libraries' shadow headers of the NDK (cmake/ndk-calls.cmake): a
 # source with one varargs form gets only that wrapper, with the NDK's code
-# (cmake/ndk-test.cmake); without the shadow headers (the broken input)
-# all wrappers of the header are emitted
+# (cmake/ndk-test.cmake); the broken input adds a wrapper of an older
+# NDK's form (static __stdargs, not inline) that nothing calls
 list(JOIN BLITZLIB_OPTIONS_BEFORE " " _ndk_flags)
 list(JOIN BLITZLIB_OPTIONS_AFTER " " _ndk_after)
 set(_ndk_flags "${CMAKE_C_FLAGS} ${BLITZLIB_OPTIMIZE_size} ${_ndk_flags} ${_ndk_after} -Wextra -I${BLITZLIB_INCLUDE}")
@@ -226,11 +226,11 @@ add_test(NAME ndk_varargs_inline COMMAND ${CMAKE_COMMAND} -DMODE=varargs
 	-DWANT=OpenWindowTags -DSRC=${PROJECT_SOURCE_DIR}/cmake/ndk/varargs.c
 	-P ${PROJECT_SOURCE_DIR}/cmake/ndk-test.cmake)
 add_test(NAME ndk_varargs_inline_broken COMMAND ${CMAKE_COMMAND} -DMODE=varargs
-	-DCC=${CMAKE_C_COMPILER} "-DFLAGS=${_ndk_flags}" -DSHADOW=
-	-DWANT=OpenWindowTags -DSRC=${PROJECT_SOURCE_DIR}/cmake/ndk/varargs.c
+	-DCC=${CMAKE_C_COMPILER} "-DFLAGS=${_ndk_flags}" -DSHADOW=${BLITZLIB_NDK_SHADOW}
+	-DWANT=OpenWindowTags -DSRC=${PROJECT_SOURCE_DIR}/cmake/ndk/varargs-old.c
 	-P ${PROJECT_SOURCE_DIR}/cmake/ndk-test.cmake)
 set_tests_properties(ndk_varargs_inline_broken PROPERTIES
-	PASS_REGULAR_EXPRESSION "unused[ \n]+varargs[ \n]+wrappers[ \n]+emitted:")  # CMake wraps long messages
+	PASS_REGULAR_EXPRESSION "unused[ \n]+varargs[ \n]+wrappers[ \n]+emitted:[ \n]+___OpenOld_va")  # CMake wraps long messages
 # a call of a function without a safe form (BuildSysRequest, a3) does not
 # compile with the shadow headers; without them (the broken input) it does
 add_test(NAME ndk_poisoned_call COMMAND ${CMAKE_COMMAND} -DMODE=poison
