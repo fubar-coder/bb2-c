@@ -1272,6 +1272,21 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   `q48mulf` (about 500 cycles). Its values must stay those of
   `exprarith_q48` and `exprarith_q48_down`
   (`tests/blitz2/expr-q48-paths.test.bas`).
+- [ ] **Check the other memory-corrupting tests in `tests/bug-orig/libs`
+  for the shared-session effect** (user decision 2026-12-03, round
+  literals): `tests/bug-orig/libs/tests.toml`
+  runs the cells `port,cd` and `orig195,cd` in one emulator session, so the
+  second cell starts in the memory the first one damaged; the reason texts
+  that blamed the compiler or the code layout for a differing end were
+  not supported (isolated, every run of `animlib-no-delta`,
+  `animlib-single-delta` and `gtlib-getoptions` returned). Those three
+  now set `isolate = ["libs=cd"]` and have no `[ends]` table. Open: go
+  through the other tests of the directory whose original corrupts memory
+  (a `[ends]` table with `abnormal = ["any"]`, a `!= ok` behind it, a
+  reason text about layout or compiler) and decide per test whether its
+  cells need a session of their own and whether the alternative ends can
+  go. The `shapeslib-anim-delta-bounds-*` tests are reworked in their own
+  change; `rigtmenulib-createmenustrip-unchecked` looks for another way.
 - [ ] **Programs not judged in a mixed configuration** (user decision
   2026-11-26, "Exclude, with reason (Recommended)"): `corpus_runerr_originals`
   does not judge t01_int in `port` (the CD's library without the fix of
