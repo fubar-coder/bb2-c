@@ -293,6 +293,13 @@ The build checks its results itself; if a check fails, the result counts
 as not built, and nothing that depends on it is built (the next run checks
 again):
 
+* the toolchain, at configure (`cmake/check-toolchain.cmake`):
+  m68k-amigaos-gcc 16.2-rc27 or later, checked by what the build relies
+  on - `__saveds` loads a4 (`jsr ___restore_a4`), and the NDK's varargs
+  wrappers are `static inline` (a file that calls none holds none, with
+  `-fno-toplevel-reorder` as the libraries are compiled). ctest
+  `toolchain_saveds_broken`, `toolchain_varargs_broken`
+  (`cmake/toolchain/`).
 * every library file (`blitzlib check`, in the same step as link and
   strip): one code hunk, relocs only into it, library header, token table
   readable up to the end, no reference from the normal code into the error

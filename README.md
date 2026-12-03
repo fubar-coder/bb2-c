@@ -31,10 +31,10 @@ compiler and libraries.
 
 * CMake ≥ 4.3 and Ninja (Ubuntu 26.04 LTS ships 4.2.3: install a newer CMake there,
   from Kitware's packages or the official binary, cmake.org/download)
-* m68k-amigaos-gcc (bebbo/AmigaDev) in `PATH`, otherwise
-  `-DAMIGA_TOOLCHAIN_PREFIX=…` or the environment variable of the same
-  name; configure checks that it is recent enough
-  (`cmake/check-saveds.cmake`)
+* m68k-amigaos-gcc (bebbo/AmigaDev) 16.2-rc27 or later in `PATH`,
+  otherwise `-DAMIGA_TOOLCHAIN_PREFIX=…` or the environment variable of
+  the same name; configure checks that it is recent enough
+  (`cmake/check-toolchain.cmake`)
 * a C and C++ compiler for the host (tools and host tests)
 * for the emulator tests only: Amiberry and your own Kickstart ROM and
   hardfiles (`AMIGA-EMULATION-SETUP.md`)

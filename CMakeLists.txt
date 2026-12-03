@@ -35,9 +35,10 @@ if(NOT AMIGAOS)
 	message(FATAL_ERROR "Wrong toolchain file ${CMAKE_TOOLCHAIN_FILE}: only AmigaOS (cmake/m68k-amigaos.cmake)")
 endif()
 
-# the glue relies on __saveds (m68k-amigaos-gcc 16.2-rc21 or later)
-include(cmake/check-saveds.cmake)
-amiga_check_saveds(${CMAKE_C_COMPILER} ${PROJECT_SOURCE_DIR}/cmake/saveds/good.c)
+# m68k-amigaos-gcc 16.2-rc27 or later, by what the build relies on
+# (cmake/check-toolchain.cmake: __saveds, the NDK's inline varargs wrappers)
+include(cmake/check-toolchain.cmake)
+amiga_check_toolchain(${CMAKE_C_COMPILER} ${PROJECT_SOURCE_DIR}/cmake/toolchain)
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -144,11 +145,19 @@ add_test(NAME host_emulator COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR
 	--output-on-failure -L emulator -j 3)
 math(EXPR limit "300 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(host_emulator PROPERTIES LABELS emulator TIMEOUT ${limit})
-# the __saveds check of the configure step with a function without it
+# the toolchain check of the configure step with broken input: a function
+# without __saveds; a varargs wrapper of the NDK's older form (static
+# __stdargs, not inline) that nothing calls
 add_test(NAME toolchain_saveds_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
-	-DSRC=${PROJECT_SOURCE_DIR}/cmake/saveds/broken.c -P ${PROJECT_SOURCE_DIR}/cmake/check-saveds.cmake)
+	-DCHECK=saveds -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/saveds-broken.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
 set_tests_properties(toolchain_saveds_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "__saveds does not[ \n]+load a4")  # CMake wraps long messages
+add_test(NAME toolchain_varargs_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
+	-DCHECK=varargs -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/varargs-broken.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+set_tests_properties(toolchain_varargs_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "unused[ \n]+NDK[ \n]+varargs[ \n]+wrappers[ \n]+are[ \n]+emitted[^)]*___OpenOld_va")  # CMake wraps long messages
 
 # ccache and #embed (cmake/ccache.cmake): with this build's compiler
 # launcher, a changed embedded file gives a new object, never a cache hit

@@ -1,0 +1,56 @@
+# The toolchain the build needs: m68k-amigaos-gcc 16.2-rc27 or later,
+# checked by what the build relies on, not by the version string:
+#   saveds   __saveds loads a4 (jsr ___restore_a4).  An older gcc
+#            (AmigaPorts/gcc#141) accepts __saveds and generates nothing:
+#            a function entered with someone else's a4 then reads its data
+#            through the caller's a4, without a warning.  The glue relies
+#            on it.
+#   varargs  the NDK's varargs wrappers (inline/X.h, __X_va) are static
+#            inline: a file that calls none of them, compiled with
+#            -fno-toplevel-reorder like the libraries, holds none.  With
+#            an older NDK every library would carry the wrappers of every
+#            NDK header it includes (docs/libs/cmdlibs-port.md, "OS calls
+#            with a parameter in a3, a4 or a5").
+#   include(): amiga_check_toolchain(CC DIR) - compiles DIR/saveds.c and
+#     DIR/varargs.c; FATAL_ERROR naming the first check that fails
+#   cmake -DCC=... -DCHECK=saveds|varargs -DSRC=... -P check-toolchain.cmake
+#     one check on SRC (the tests with broken input: toolchain_*_broken)
+function(amiga_check_toolchain_one cc check src)
+	if(check STREQUAL "saveds")
+		set(flags -fbaserel)
+	elseif(check STREQUAL "varargs")
+		set(flags -fno-toplevel-reorder)
+	else()
+		message(FATAL_ERROR "check-toolchain.cmake: CHECK saveds or varargs, not ${check}")
+	endif()
+	execute_process(COMMAND ${cc} -m68000 -noixemul -Os ${flags} -S -o - ${src}
+		OUTPUT_VARIABLE asm ERROR_VARIABLE err RESULT_VARIABLE rc)
+	if(NOT rc EQUAL 0)
+		message(FATAL_ERROR "${cc}: cannot compile ${src}: ${err}")
+	endif()
+	set(need "m68k-amigaos-gcc 16.2-rc27 or later is needed")
+	if(check STREQUAL "saveds")
+		if(NOT asm MATCHES "jsr[ \t]+___restore_a4")
+			message(FATAL_ERROR "${cc}: __saveds does not load a4 (no jsr ___restore_a4 "
+				"in ${src}); ${need}")
+		endif()
+	else()
+		string(REGEX MATCHALL "\n___[A-Za-z0-9_]+_va:" labels "${asm}")
+		if(labels)
+			list(TRANSFORM labels REPLACE "^\n(.*):$" "\\1")
+			list(JOIN labels " " labels)
+			message(FATAL_ERROR "${cc}: unused NDK varargs wrappers are emitted "
+				"(${src}: ${labels}): they are not static inline; ${need}")
+		endif()
+	endif()
+endfunction()
+
+function(amiga_check_toolchain cc dir)
+	foreach(check saveds varargs)
+		amiga_check_toolchain_one(${cc} ${check} ${dir}/${check}.c)
+	endforeach()
+endfunction()
+
+if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+	amiga_check_toolchain_one(${CC} ${CHECK} ${SRC})
+endif()
