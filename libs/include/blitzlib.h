@@ -829,12 +829,13 @@ ULONG bl_basejsr_clang(const void *base, int off, struct bl_regs *r);
      - a call or jump into the routine from other code: GCC does not know
        at a call site that the routine keeps nothing, so it must never be
        called from C;
-     - folding with a function of the same body: GCC's identical code
-       folding merges them (the plain one loses its saves); no_icf keeps
-       the routine apart.
+     - folding with a function of the same body: identical code folding
+       would make the plain one a jump to the routine (it would lose its
+       saves); the minimum toolchain does not fold an __entrypoint
+       routine (cmake/check-toolchain.cmake), the check finds the jump.
    Only for entries; never for internal tokens (they keep d2-d7). */
 #ifndef BL_CODE_MODEL
-#define BLITZ_ENTRYPOINT __entrypoint __attribute__((no_icf))
+#define BLITZ_ENTRYPOINT __entrypoint
 #else
 #define BLITZ_ENTRYPOINT
 #endif

@@ -432,8 +432,8 @@ static long check_member(const struct member *m, FILE *report, long *nroutines)
                     to < end) {
                     fprintf(report, "%s: %lx: %s: a call or jump into the __entrypoint "
                             "routine %s, which keeps no d2-d7/a2 for a caller (a C call, or "
-                            "identical code folding of a function with the same body: "
-                            "BLITZ_ENTRYPOINT's no_icf missing?)\n",
+                            "identical code folding of a function with the same body: a "
+                            "toolchain older than the build allows?)\n",
                             m->name, in->off, in->text, name);
                     found++;
                 }

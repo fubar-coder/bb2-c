@@ -36,7 +36,8 @@ if(NOT AMIGAOS)
 endif()
 
 # m68k-amigaos-gcc 16.2-rc27 or later, by what the build relies on
-# (cmake/check-toolchain.cmake: __saveds, the NDK's inline varargs wrappers)
+# (cmake/check-toolchain.cmake: __saveds, the NDK's inline varargs wrappers,
+# no identical code folding of an __entrypoint routine)
 include(cmake/check-toolchain.cmake)
 amiga_check_toolchain(${CMAKE_C_COMPILER} ${PROJECT_SOURCE_DIR}/cmake/toolchain)
 
@@ -147,7 +148,8 @@ math(EXPR limit "300 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(host_emulator PROPERTIES LABELS emulator TIMEOUT ${limit})
 # the toolchain check of the configure step with broken input: a function
 # without __saveds; a varargs wrapper of the NDK's older form (static
-# __stdargs, not inline) that nothing calls
+# __stdargs, not inline) that nothing calls; two plain functions of the
+# same body, which gcc folds
 add_test(NAME toolchain_saveds_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
 	-DCHECK=saveds -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/saveds-broken.c
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
@@ -158,6 +160,11 @@ add_test(NAME toolchain_varargs_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_C
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
 set_tests_properties(toolchain_varargs_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "unused[ \n]+NDK[ \n]+varargs[ \n]+wrappers[ \n]+are[ \n]+emitted[^)]*___OpenOld_va")  # CMake wraps long messages
+add_test(NAME toolchain_icf_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
+	-DCHECK=icf -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/icf-broken.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+set_tests_properties(toolchain_icf_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "is[ \n]+folded[ \n]+with[ \n]+a[ \n]+function[ \n]+of[ \n]+the[ \n]+same[ \n]+body[^)]*jra[ \n]+_entry_c")  # CMake wraps long messages
 
 # ccache and #embed (cmake/ccache.cmake): with this build's compiler
 # launcher, a changed embedded file gives a new object, never a cache hit

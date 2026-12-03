@@ -297,9 +297,11 @@ again):
   m68k-amigaos-gcc 16.2-rc27 or later, checked by what the build relies
   on - `__saveds` loads a4 (`jsr ___restore_a4`), and the NDK's varargs
   wrappers are `static inline` (a file that calls none holds none, with
-  `-fno-toplevel-reorder` as the libraries are compiled). ctest
-  `toolchain_saveds_broken`, `toolchain_varargs_broken`
-  (`cmake/toolchain/`).
+  `-fno-toplevel-reorder` as the libraries are compiled), and an
+  `__entrypoint` routine is not folded with a plain function of the same
+  body (identical code folding; `BLITZ_ENTRYPOINT`). ctest
+  `toolchain_saveds_broken`, `toolchain_varargs_broken`,
+  `toolchain_icf_broken` (`cmake/toolchain/`).
 * every library file (`blitzlib check`, in the same step as link and
   strip): one code hunk, relocs only into it, library header, token table
   readable up to the end, no reference from the normal code into the error
@@ -344,7 +346,8 @@ again):
   doing so), must not be called or jumped into from other
   code (GCC does not know at a call site that it keeps nothing), and must
   not be folded with a function of the same body (identical code folding;
-  `BLITZ_ENTRYPOINT` carries `no_icf`). ctest
+  the minimum toolchain does not fold an `__entrypoint` routine, checked
+  at configure). ctest
   `blitzlib_entrypoints_broken_a6`, `_call`, `_jump` and
   `blitzlib_entrypoints_good` (`cmake/entrypoint/`).
 * the writer of the Blitz test library's result file and the CRC32 of its
