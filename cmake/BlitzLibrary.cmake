@@ -74,7 +74,17 @@ ndk_shadow_headers(${BLITZLIB_NDK_INLINE} ${BLITZLIB_NDK_LIST} ${BLITZLIB_NDK_SA
 # the optimisation profiles of blitz_library(OPTIMIZE ...); every profile
 # optimises, also in Debug builds: -O0 would call libgcc (__mulsi3 ...)
 # - size: -Os, the default; blitz2 copies a whole library into every
-#   program that uses it, so its size counts in every executable
+#   program that uses it, so its size counts in every executable.
+#   -freorder-blocks-algorithm=simple: at -Os on AmigaOS GCC lays out
+#   the blocks with STC (AmigaPorts gcc f3c64ce84, "m68k: prefer STC
+#   block layout for size on AmigaOS"), which merges shared tails and
+#   adds taken jumps on hot paths (the string copy of strings2lib: 16
+#   to 26 cycles more per copy); simple is the plain -Os layout and
+#   keeps them in line (tests/perf: bproc, bstr, bgfx Print and QBlit
+#   faster). The libraries of BLITZLIB_STC_LIBRARIES keep STC: with
+#   simple, rifnslib's FNSPrint and collslib's ShapesHit, SpritesHit
+#   and RectsHit get slower, and 2dlib is 76 bytes larger without a
+#   measured gain
 # - speed: -O2 for the compute libraries whose loops -Os makes slow (a
 #   byte copy loop of about 50 instead of 22 cycles on the 68000).
 #   -fno-tree-scev-cprop: the final value replacement of -O2 turns a sum
@@ -82,7 +92,8 @@ ndk_shadow_headers(${BLITZLIB_NDK_INLINE} ${BLITZLIB_NDK_LIST} ${BLITZLIB_NDK_SA
 #   68000; -fno-inline-small-functions -fno-inline-functions: inlining
 #   is most of -O2's growth and little of its gain (static inline
 #   functions are still inlined)
-set(BLITZLIB_OPTIMIZE_size -Os)
+set(BLITZLIB_OPTIMIZE_size -Os -freorder-blocks-algorithm=simple)
+set(BLITZLIB_STC_LIBRARIES 2dlib collslib rifnslib)
 set(BLITZLIB_OPTIMIZE_speed -O2 -fno-tree-scev-cprop
 	-fno-inline-small-functions -fno-inline-functions)
 
@@ -142,6 +153,12 @@ function(blitz_library name)
 		${BLITZLIB_OPTIONS_BEFORE}
 		${BLITZLIB_OPTIMIZE_${arg_OPTIMIZE}}   # the profile (above)
 		${BLITZLIB_OPTIONS_AFTER})
+	# the libraries that keep the STC block layout (BLITZLIB_STC_LIBRARIES,
+	# by the name without its variant prefix; the later option wins)
+	string(REGEX REPLACE "^.*-" "" base ${name})
+	if(arg_OPTIMIZE STREQUAL "size" AND base IN_LIST BLITZLIB_STC_LIBRARIES)
+		target_compile_options(${name} PRIVATE -freorder-blocks-algorithm=stc)
+	endif()
 	set(linked ${CMAKE_CURRENT_BINARY_DIR}/${name}.linked)
 	set(obj ${CMAKE_CURRENT_BINARY_DIR}/${name}.obj)
 	if(arg_OBJ)

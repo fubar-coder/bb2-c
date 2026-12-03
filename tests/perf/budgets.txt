@@ -656,7 +656,7 @@
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-banim.anim5                 31505    46282.5  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
+banim.anim5                  9499    46282.5  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
 banim.anim7                 98288    98230.8  c=RINextAnimFrame(1) (320 x 256 x 5, ANIM7 long data, 2400 longs per frame)
 bbblit.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
 bbblit.specialblock          1485     1557.8  SpecialBlock 0,1,96,96 (16x16, 3 planes, 320-pixel bitmap)
@@ -672,7 +672,7 @@ bbblit.createshape10         2137     2200.3  CreateShape 20,10,mem,0 (ten shape
 bbblit.sblocktoshape         1308     1355.8  SpecialBlockToShape 0,1,12
 bbblit.blocktoshape           679      684.9  BlockToShape 0,12 (16x16, 3 planes)
 bbblit.tblockimage           2547     2696.3  TBlockImage img,0,96,32 (6 planes of a 320-pixel bitmap)
-bbblit.btblockimage4u       33061    33089.8  BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0 : BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0 : UnBuffer 1
+bbblit.btblockimage4u       33040    33089.8  BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0 : BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0 : UnBuffer 1
 bchunky.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
 bchunky.raycast1              224      210.7  RaycastSky 0,100,1,37,tx (height 1)
 bchunky.raycast10             583      561.7  RaycastSky 0,100,10,37,tx (height 10)
@@ -738,8 +738,8 @@ bgfx.clipblitc               8127     8643.9  ClipBlit 0,-5,100 : ClipBlit 0,310
 bgfx.clipblitex              2258     2310.4  ClipBlit 3,100,100,1
 bgfx.bblit4u              18160~28    18173.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : UnBuffer 0
 bgfx.bblit8u              35892~12    36041.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : BBlit 0,0,20,60 : BBlit 0,0,60,60 : BBlit 0,0,100,60 : BBlit 0,0,140,60 : UnBuffer 0
-bgfx.qblit4u              12674~17    12785.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
-bgfx.qblit8u              25210~28    25417.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
+bgfx.qblit4u               12670~5    12785.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
+bgfx.qblit8u               25210~5    25417.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
 bgfx.qblit4f               9044~9     9087.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : FlushQueue 0
 bgfx.qblit8f               18000~12   18063.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : FlushQueue 0
 bgfx.showsprite               635      629.4  ShowSprite 0,100,100,0
@@ -760,7 +760,7 @@ bgfx.circlef              16950~30    17189.8  Circlef 100,100,10,1
 bgfx.cls                84730~1081    84709.9  Cls
 bgfx.poly3                 7365~91     7524.9  Poly 3,&pts(0),1
 bgfx.polyf3               46670~21    46969.8  Polyf 3,&pts(0),1
-bgfx.scroll32              7998~17     8075.9  Scroll 0,0,32,32,100,100
+bgfx.scroll32               7986~8     8075.9  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
 bgfx.colour                    67       62.3  Colour 1
 bgfx.print5                11686~17    13097.9  Locate 0,0 : Print "SCORE"
@@ -784,7 +784,7 @@ binput.mousey                  92       86.7  c=MouseY
 binput.mousexspeed             94       87.2  c=MouseXSpeed
 binput.sound                11213    11552.2  Sound 0,1
 binput.volume                 210      278.7  Volume 1,32
-binput.loopsound            11232    11552.2  LoopSound 0,1
+binput.loopsound            11213    11552.2  LoopSound 0,1
 bmapshapes.emptylong            3          -  the empty loop again, 150000 iterations (the subtraction)
 bmapshapes.blitms16         11473          -  BlitMapShape 0,0,180,20 (16x16, 2 planes, into a window on the Workbench screen)
 bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 planes)
@@ -861,19 +861,19 @@ bmisc.emptylong                 3          -  the empty loop again, 150000 itera
 bmisc.shapewidth            117~4      114.9  c=ShapeWidth(0)
 bmisc.shapeheight             126      120.9  c=ShapeHeight(0)
 bmisc.handle                  134      129.4  Handle 0,0,0
-bmisc.palrgb                  467      653.5  PalRGB 0,1,15,0,0
+bmisc.palrgb                  458      653.5  PalRGB 0,1,15,0,0
 bmisc.showpalette            1326     1616.0  ShowPalette 0
 bmisc.usepalette             1369     1660.0  Use Palette 0
-bmisc.fadepalette          3005~51     3044.9  FadePalette 1,2,q1
+bmisc.fadepalette          2990~11     3044.9  FadePalette 1,2,q1
 bmisc.vpos                     79       72.9  c=VPos
 bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
 bmod.vblmod                 2418~120   2409.5  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9796~7     9950.0  PlayMed
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-bproc.pstr                    8121     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
-bproc.fstr                    8196     10783.6  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
-bproc.pgrow                  11170     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
+bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
+bproc.fstr                    8175     10783.6  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
+bproc.pgrow                  11141     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
 bq48.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bq48.lmulq                    318          -  r=l*q (l=100, q=2.5: a Long times a Quick under a Long)
 bq48.lxmulq                   477          -  r=lx*q (lx=100000: the product beyond 32 bits)
@@ -913,7 +913,7 @@ bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 d
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
 bq48.xqmodwrap                622          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
 brec.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-brec.rec20                   5385     6534.8  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
+brec.rec20                   5358     6534.8  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
 bsnow.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bsnow.snowfall              39403    38979.2  LDoSnow 0,rt (snowfall: an empty 320 x 256 x 3 bitmap, a flake per row falling)
 bsnow.snowpile              31282    30934.2  LDoSnow 1,rt (snowpile: a ground in row 200 and obstacles, flakes move aside and stop)
@@ -921,7 +921,7 @@ bstc.emptylong                  3          -  the empty loop again, 150000 itera
 bstc.c1pack410           11472466 11836874.2  c=STCDecrunch(f,d) (test_C1.pack410: 152089 bytes of text, efficiency 14)
 bstc.onebyte                  475      504.7  c=STCDecrunch(s,s+32) (a file of one literal byte)
 bstr.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bstr.asg_s                   1229     1367.5  r$=a$
+bstr.asg_s                   1227     1367.5  r$=a$
 bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
@@ -931,29 +931,29 @@ bstr.len                       67      731.0  c=Len(a$)
 bstr.chr                      411      411.0  r$=Chr$(65)
 bstr.asc                      104      797.0  c=Asc(a$)
 bstr.instr                   2269     3513.0  c=Instr(a$,"Blitz")
-bstr.ucase                   2769     3124.0  r$=UCase$(a$)
+bstr.ucase                   2767     3124.0  r$=UCase$(a$)
 bstr.hex                     1074     1570.0  r$=Hex$(a)
-bstr.concat                  2173     2318.5  r$=a$+b$
-bstr.strcmp                  2175     2943.5  If a$=b$ Then c=1
+bstr.concat                  2165     2318.5  r$=a$+b$
+bstr.strcmp                  2158     2943.5  If a$=b$ Then c=1
 bstr.string                  3387     4376.0  r$=String$("a",20)
 bstr.read4                    261      254.0  Restore dd : Read c,c,c,c
-bstr.nextitem51               220      217.8  ResetList ll() : While NextItem(ll()) : Wend
+bstr.nextitem51               219      217.8  ResetList ll() : While NextItem(ll()) : Wend
 bstr.addkill                  783      961.0  ResetList ll() : If AddItem(ll()) Then KillItem ll()
 bstr.resetlist                 87       83.0  ResetList ll()
 bstr.sort201                78576    77694.0  Sort sa()
 bstr.bin                     1711     2119.0  r$=Bin$(a)
-bstr.midlong                 2409     3136.0  r$=Mid$(n$,3,40) (n$ 60 characters)
-bstr.rightlong               2371     3077.0  r$=Right$(n$,40)
+bstr.midlong                 2407     3136.0  r$=Mid$(n$,3,40) (n$ 60 characters)
+bstr.rightlong               2369     3077.0  r$=Right$(n$,40)
 bstr.len10                     67      547.1  c=Len(s1$) (s1$ 10 characters)
 bstr.len100                    67     1884.2  c=Len(s2$) (s2$ 100 characters)
 bstr.len1000                   67    15071.1  c=Len(s3$) (s3$ 1000 characters)
 bstr.asc10                    102      611.1  c=Asc(s1$)
 bstr.asc100                   102     1951.2  c=Asc(s2$)
 bstr.asc1000                  104    15135.1  c=Asc(s3$)
-bstr.lenel                    730      770.5  c=Len(s$(3)) (an array element, 21 characters)
-bstr.ascel                    798      838.5  c=Asc(s$(3))
-bstr.lenfld                   706      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
-bstr.ascfld                   772      812.5  c=Asc(rr\name)
+bstr.lenel                    724      770.5  c=Len(s$(3)) (an array element, 21 characters)
+bstr.ascel                    793      838.5  c=Asc(s$(3))
+bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
+bstr.ascfld                   766      812.5  c=Asc(rr\name)
 bstr.instrv                  2326     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
