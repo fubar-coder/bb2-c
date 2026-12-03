@@ -1,11 +1,12 @@
-# shapeslib-anim-planes.test.bas: an open bug (#1249): the cells without
-# the original's part show it too, so they must show exactly the declared
-# deviation. The handler of the expected error ends the program, so the
-# case has no end entry. The original's write behind the table goes over
-# the code of DecodeShapes in the program's own code hunk (one long of 0,
-# never executed): no memory outside the program is touched, so the cells
-# need no guard and no session of their own. The ANIM is staged as
-# CORPUS:planes.anim
+# shapeslib-anim-planes.test.bas: fixed original bug (#1249); the cells
+# with the CD's shapeslib show what the original does and declare it as
+# deviations; every other cell shows the correct behaviour. The handler of
+# the expected error ends the program, so the case has no end entry. The
+# original's write behind the table goes over the code of DecodeShapes in
+# the program's own code hunk (one long of 0, never executed): no memory
+# outside the program is touched, so the cells need no guard and no
+# session of their own. The ANIM is staged as CORPUS:planes.anim
+fixed-orig = 1249
 files = ["planes.anim|@TESTDATA@/shapeslib-anim-planes.anim"]
 
 [asserts]

@@ -52,6 +52,13 @@
  *    per column.  Here an op past the last row writes nothing (its bytes
  *    are still read); a missing or short DLTA leaves the frame unchanged
  *    and ends the load. (#1193; test shapeslib-anim-delta-bounds)
+ *  - LoadShape of an ANIM read one DLTA plane offset per plane of the
+ *    picture (1 to 255) into a table of 8 longs: from 9 planes on the
+ *    offsets were written behind it (in the original over the code of
+ *    DecodeShapes).  Here an ANIM whose picture has more than 8 planes
+ *    is refused with "ANIM format not supported" after the first frame
+ *    (the file closed, the first frame stays loaded). (#1249; test
+ *    shapeslib-anim-planes)
  *  - freeashape clears +30 of a "cL" shape too; the original left the
  *    mark, and a later shape in that object (InitShape, LoadShape,
  *    GetaShape ...) was never freed. (#269)
@@ -1121,6 +1128,15 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         IJSR(TOK_iffclose, 0, st);
         BLITZ_RUNERR(mess7);
     }
+    if (first->depth > 8) {
+        /* fixed #1249: a DLTA of ANIM5 has 8 plane offsets, the table
+           planeoffs 8 longs; a picture with more planes is refused with
+           the same message (the file closed, the first frame stays
+           loaded).  The original read one offset per plane and wrote
+           those of plane 9 and up behind the table */
+        IJSR(TOK_iffclose, 0, st);
+        BLITZ_RUNERR(mess7);
+    }
     res = IJSR(TOK_iffskip, 17, st);
     res = IJSR(TOK_iffbyte, res, st);
     /* #1166: the interleave, how many frames back the delta modifies (0 =
@@ -1153,9 +1169,8 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         res = IJSRZ(TOK_ifffind, 0x444c5441, st, &z); /* "DLTA" */
         if (!z)                                 /* fixed #1193: no DLTA, the frame stays the copy */
             goto endframe;
-        /* BUG(orig) (#1249): one offset per plane of the picture (1 to
-           255) goes into the table of 8; from 9 planes on they are
-           written behind it */
+        /* Fixed (#1249): at most 8 planes here (checked above), one
+           offset per plane into the table of 8 */
         planes = frame->depth - 1;
         optr = planeoffs;
         do {
@@ -1304,6 +1319,9 @@ skipanim:
  * file is not read); the original wrote them behind the shape table.
  * Fixed (#1193): each DLTA column is bounded by the frame's height; a
  * short or missing DLTA leaves the frame unchanged and ends the load.
+ * Fixed (#1249): an ANIM whose picture has more than 8 planes is refused
+ * with "ANIM format not supported" (a DLTA has 8 plane offsets); the
+ * original wrote the offsets of plane 9 and up behind its table of 8.
  *
  * Fixed (#263): the plane steps are unsigned (the original's word steps
  * went backwards for planes of 32K and more); an ILBM with a plane of 64K
@@ -1315,7 +1333,8 @@ skipanim:
  * BUG(orig): "BODY" is not checked, the decoder reads whatever follows
  * (#264).
  * Errors (in the normal code, their texts in the error area): "Can't open
- * Shapes File", "ANIM format not supported" (op <> 5 in the first ANHD;
+ * Shapes File", "ANIM format not supported" (op <> 5 in the first ANHD,
+ * or more than 8 planes, fixed #1249;
  * it closes the file first and keeps the first frame loaded, fixed #1072:
  * the original left the file open),
  * "Can't Read/Write Shapes File" (a plane with
