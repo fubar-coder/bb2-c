@@ -24,9 +24,9 @@
 
 ## 5. Coordinator steps
 
-- [ ] 5.1 Correct title and text of #1239 (both `$800000` checks; `2.147483647e9` is refused too; the wrap of a whole part from 2^32 and of the divisor of a long fraction; the decisions of 2026-12-02). Verify: `gh issue view 1239` shows the new text.
-- [ ] 5.2 Site: row on the compiler page of `site/src/content/docs/docs/compared-with-original/` and in `site/data/fixoverview.yaml` (severity and topic as proposed in 4.2); label `fixed-in-port` on #1239 after the push. Verify: the site build passes; `gh issue view 1239` closed and labelled.
-- [ ] 5.3 Batch acceptance before the push: clean rebuild, `ctest --preset all`, `bug-orig` (the REPRODUCED set as before minus the tests of #1239), `originals`. Verify: all green, the PREV_INTENDED union matches the commit message.
+- [x] 5.1 Correct title and text of #1239 (both `$800000` checks; `2.147483647e9` is refused too; the wrap of a whole part from 2^32 and of the divisor of a long fraction; the decisions of 2026-12-02). Verify: `gh issue view 1239` shows the new text.
+- [x] 5.2 Site: row on the compiler page of `site/src/content/docs/docs/compared-with-original/` and in `site/data/fixoverview.yaml` (severity and topic as proposed in 4.2); label `fixed-in-port` on #1239 after the push. Verify: the site build passes; `gh issue view 1239` closed and labelled.
+- [x] 5.3 Batch acceptance before the push: clean rebuild, `ctest --preset all`, `bug-orig` (the REPRODUCED set as before minus the tests of #1239), `originals`. Verify: all green, the PREV_INTENDED union matches the commit message. Done on 2026-12-03 as the targeted acceptance together with #1250 and #1248 (user decision of 2026-12-03: no originals run here; the full acceptance comes before the push); #1239 closed by hand with a comment naming bc5c2b6c6.
 
 ## Workflow follow-up
 
