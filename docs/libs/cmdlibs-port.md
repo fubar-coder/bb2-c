@@ -140,7 +140,8 @@ carried over (for the comparison with AmiBlitz3).
   operands); the library tests record a3/a4 per routine. Tests:
   `ndk_list_ok`, `ndk_list_missing`, `ndk_list_extra`, `ndk_list_pending`
   (the configure check with a list changed in memory),
-  `ndk_poisoned_call` (+ `_broken`), `ndk_varargs_inline` (+ `_broken`).
+  `ndk_poisoned_call`, `ndk_poisoned_va_call` (+ `_broken` each),
+  `ndk_varargs_inline` (+ `_broken`).
 * **Shared helpers:** what several ports need is in
   `libs/include/blitzlib.h`/`blitzhelp.h` instead of locally: `BLITZ_ALIBJSR_A6`
   (ALibJsr with a6, vallib), `BLITZ_ERRCHK_THUNK`/`BLITZ_ERRCHK_MESSAGE`

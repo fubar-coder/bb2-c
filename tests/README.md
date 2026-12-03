@@ -1292,7 +1292,10 @@ memory, each expecting the error naming the function;
 `ndk_poisoned_call` compiles `cmake/ndk/poisoned.c` (a call of
 BuildSysRequest, which has no safe form) with the library options and
 expects the poison error, `ndk_poisoned_call_broken` the same without the
-shadow headers, which compiles; `ndk_varargs_inline` compiles
+shadow headers, which compiles; `ndk_poisoned_va_call` (+ `_broken`) the
+same with `cmake/ndk/poisoned-va.c`, a call of the varargs form
+AddAppIcon (its wrapper of the toolchain's NDK, `static __inline__
+__stdargs`, must be found by the scan); `ndk_varargs_inline` compiles
 `cmake/ndk/varargs.c` (OpenWindowTags) and expects only its wrapper, with
 the NDK's code and without a warning, `ndk_varargs_inline_broken` without
 the shadow headers, where every wrapper of intuition.h is emitted
