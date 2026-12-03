@@ -484,12 +484,44 @@ as plain text.
 
 | What was wrong | Now | Issue |
 |---|---|---|
-| A Quick number just below 32768, such as `q=32767.9999`, was rounded to 32768 and became -32768, and `Data.q` refused such a value with "Bad Data". | It is the largest Quick number, 32767.99998, also in `Data.q`. | [#1070](https://github.com/fubar-coder/bb2-c/issues/1070) |
+| A Quick number just below 32768, such as `q=32767.9999`, was rounded to 32768 and became -32768, and `Data.q` refused such a value with "Bad Data". | It stays just below 32768, also in `Data.q`. Assigned to a Quick, a number of 32768 and more becomes the largest Quick number, 32767.99998. | [#1070](https://github.com/fubar-coder/bb2-c/issues/1070) |
 | `Data.q -32768`, the smallest Quick number, stopped the compile with "Bad Data", although `q=-32768` worked. | It stores -32768, also when written `Data.q -$8000`. `Data.q 32768` stays "Bad Data". | [#1074](https://github.com/fubar-coder/bb2-c/issues/1074) |
 | A number without a fraction in a Quick calculation, such as `q=1.0`, was compiled as a floating-point constant and converted while the program runs. | It is the Quick constant itself: the same value, shorter code. | [#13](https://github.com/fubar-coder/bb2-c/issues/13) |
 | A negative whole constant in a Quick calculation, such as `On` (-1) or a constant `#c=-3`, came out just above its value: `q.q=On` gave -0.0000153, `q=#c` -2.0000153 and `q=1+On` 0.99998. | It is the exact Quick value: -1, -3 and 0. A minus sign before a number or constant, as in `q=-3`, gave the right value in the original too, and `flag=On : flag=NOT flag` toggles the flag as in the original. | [#1208](https://github.com/fubar-coder/bb2-c/issues/1208) |
 | A number with a point and no fraction, such as `2.0`, was read as a whole number where the type so far was whole, so `NPrint 3/2.0` printed 1. | A number with a point is never a whole number: `NPrint 3/2.0` prints 1.5 ([Constants with a point](/docs/compared-with-original/expressions/type-system/#constants)). | [#1231](https://github.com/fubar-coder/bb2-c/issues/1231) |
 | A number with a point or an exponent whose whole part or fraction, read as a whole number, was 8388608 or more, such as `r.l=2147483647.0` or `3.14159265`, was refused with "Numeric Over Flow", and a longer one could wrap: `4294967296.0` became 0. | Each compiles to its value rounded to the nearest Float. "Numeric Over Flow" comes only above the largest Float. | [#1239](https://github.com/fubar-coder/bb2-c/issues/1239) |
+| A number with a fraction read as a Quick, as in `x.q=30000.3` or `Data.q 30000.3`, was first rounded to a Float, so one of 128 and more could lose precision: `x.q=30000.3` was 30000.30078. | It is the written value, cut down to the Quick's steps of 1/65536: `x.q=30000.3` is 30000.29999. A Float keeps its value, also when it goes into a Quick later. | [#1250](https://github.com/fubar-coder/bb2-c/issues/1250) |
+
+#### A whole number of 4294967296 and more {#whole-literal-overflow}
+
+The original read a whole number written without a point in a way that
+could overflow without notice: many numbers of 4294967296 (2^32) and more
+wrapped round, and the program went on with a wrong value, while others
+gave "Numeric Over Flow". The port refuses such a number with
+"Numeric Over Flow" at its line.
+
+```
+; original: compiles, r is 0     port: "Numeric Over Flow"
+r.l=4294967296
+; original: compiles, b is 5     port: "Numeric Over Flow"
+b.b=4294967301
+; original: compiles, r is -1    port: "Numeric Over Flow"
+r.l=47244640255
+```
+
+The same holds for `Data.l` (`Data.l 4294967297` stored 1), a constant
+definition (`#c=4294967297` was 1), an array size and `CNIF`. A number
+from 2147483648 to 4294967295 stays the Long with the same bits, as in
+the original: `r.l=4294967295` is -1, and `-2147483648` is the smallest
+Long. Beside a Quick, a calculation is computed in the 48.16 format
+([How the port chooses the type](/docs/compared-with-original/expressions/type-system/#rule)),
+and there a whole number up to 140737488355327 (2^47-1) is accepted with
+its written value.
+
+**What to change:** write the value you meant. A number beyond the Long
+range needs a point, such as `4294967296.0`, which is a Float.
+
+Issue: [A whole-number literal from 2^32 wraps silently (#1248)](https://github.com/fubar-coder/bb2-c/issues/1248).
 
 ### Operations {#expressions-and-statements}
 
