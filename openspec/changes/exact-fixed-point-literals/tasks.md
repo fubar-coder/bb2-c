@@ -2,7 +2,7 @@
 
 ## 1. Measurements and the literals affected
 
-- [ ] 1.1 Find which literals of the scan (decisions repository `rounds/literals/1250-facts.md` §4: 16 in `tests/`, 2 in `tests/corpus`) are read as a Quick, a 48.16 value, a Byte test or by `Data.q`/`Data.b`, and which values change; measure on the emulator with blitz2 2.10 and the port (handoff "Measuring the original") the original's value of `Data.b 2.99999999`, `Data.b 2.5`, `b.b=2.5` and `Data.q 30000.3` (design.md, Open Questions). Write the list and the values to `openspec/changes/exact-fixed-point-literals/reports/literals.md`. Verify: the report names each literal with source:line, its reading and its old and new value; the open question of design.md is answered there.
+- [x] 1.1 Find which literals of the scan (decisions repository `rounds/literals/1250-facts.md` §4: 16 in `tests/`, 2 in `tests/corpus`) are read as a Quick, a 48.16 value, a Byte test or by `Data.q`/`Data.b`, and which values change; measure on the emulator with blitz2 2.10 and the port (handoff "Measuring the original") the original's value of `Data.b 2.99999999`, `Data.b 2.5`, `b.b=2.5` and `Data.q 30000.3` (design.md, Open Questions). Write the list and the values to `openspec/changes/exact-fixed-point-literals/reports/literals.md`. Verify: the report names each literal with source:line, its reading and its old and new value; the open question of design.md is answered there.
 
 ## 2. The reader
 
