@@ -204,6 +204,26 @@ height 0 holds no image.
 
 Issue: [LoadShape of an ILBM with width 0 or height 0 runs its loops 65536 times (#1054)](https://github.com/fubar-coder/bb2-c/issues/1054).
 
+#### `LoadShape` of an animation with more than 8 bitplanes {#loadshape-anim-planes}
+
+**What happened.** In an IFF ANIM, the changes of each frame after the
+first start with a table of 8 positions, one for each bitplane.
+`LoadShape` read one position for each bitplane of the picture, so a
+broken or hand-made animation whose picture has more than 8 bitplanes
+had the extra positions written over the memory behind the library's
+table, which held the library's own code.
+
+**With the port.** After the first frame, such an animation is the
+runtime error "ANIM format not supported", also without runtime error
+checking. The file is closed, the shape keeps the first frame, and no
+further shapes are made.
+
+**What to change.** Nothing for a correct animation, which has at most
+8 bitplanes. A picture with more than 8 bitplanes that is not an
+animation loads as before.
+
+Issue: [LoadShape of an ANIM with more than 8 planes writes the DLTA plane offsets behind their table (#1249)](https://github.com/fubar-coder/bb2-c/issues/1249).
+
 ### IFF files
 
 These are the commands that load and save IFF files, the Amiga's standard

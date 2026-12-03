@@ -9327,3 +9327,12 @@ rows:
     short: "An IFF ANIM's frame changes stay inside the frame."
     page: libraries/commands/shapeslib
     anchor: shapes-and-sprites
+  - issue: 1249
+    severity: 3
+    topic: "Graphics"
+    library: "shapeslib"
+    command: "LoadShape"
+    text: "`LoadShape` of an IFF ANIM whose picture has more than 8 bitplanes stops after the first frame with \"ANIM format not supported\", also without runtime error checking; the original wrote the extra bitplane positions over the library's code."
+    short: "An IFF ANIM with more than 8 bitplanes is refused instead of overwriting memory."
+    page: libraries/commands/shapeslib
+    anchor: loadshape-anim-planes
