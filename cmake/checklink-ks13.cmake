@@ -1,29 +1,34 @@
-# cmake -P checklink.cmake MAP - does the linked blitz2 still start on
-# Kickstart 1.x?  Runs after every link of blitz2 (POST_BUILD,
-# CMakeLists.txt); tests/checklink/ has a map that must fail it.
+# cmake -P checklink-ks13.cmake MAP NAME - does the linked program NAME
+# still start on Kickstart 1.x?  Runs after every link of blitz2 and
+# blitz2-ab3 (POST_BUILD, programs/blitz2/CMakeLists.txt) and of the corpus
+# helpers that run on Kickstart 1.x (reqtrap, rcput, reqtrapdirect,
+# patchflagstest; tests/corpus/amiga/CMakeLists.txt);
+# programs/blitz2/tests/checklink/ has a map that must fail it.
 #
 # The original blitz2 runs on Kickstart 1.3.  The port starts with the libnix
 # startup code, which opens every library whose base a linked member
 # references (__initlibraries) and stops if one fails to open.  libnix20's
 # members (the driver's default) need Kickstart 2.0: __udivsi3/__mulsi3 ...
 # call utility.library, __nocommandline calls AllocVec, SelectInput ...
-# blitz2 is therefore linked with libnix13 (the same helpers with 1.x calls
-# only) in front of libnix20.  The check reads the map's "Archive member
-# included" section and fails on
+# These programs are therefore linked with libnix13 (the same helpers with
+# 1.x calls only) and libgcc (the multiply and divide helpers) in front of
+# libnix20.  The check reads the map's "Archive member included" section and
+# fails on
 #   - any member of libnix20.a,
 #   - any library base stub (libstubs.a) of a library that Kickstart 1.3 does
 #     not have (allowed_stubs),
 #   - a defined UtilityBase.
 cmake_minimum_required(VERSION 4.3)
 
-# library bases of Kickstart 1.3 (ROM and LIBS:) blitz2 may reference
+# library bases of Kickstart 1.3 (ROM and LIBS:) the programs may reference
 set(allowed_stubs dos.o exec.o graphics.o intuition.o layers.o icon.o
 	mathffp.o mathtrans.o mathieeedoubbas.o mathieeedoubtrans.o diskfont.o
 	expansion.o translator.o)
 
-if(NOT DEFINED CMAKE_ARGV3)
-	message(FATAL_ERROR "usage: cmake -P checklink.cmake MAP")
+if(NOT DEFINED CMAKE_ARGV4)
+	message(FATAL_ERROR "usage: cmake -P checklink-ks13.cmake MAP NAME")
 endif()
+set(name "${CMAKE_ARGV4}")
 file(READ ${CMAKE_ARGV3} map)
 
 # the section: from its title to the next line starting with Discarded,
@@ -59,7 +64,7 @@ if("${map}" MATCHES "\n[ \t]+0x[0-9a-f]+[ \t]+_?UtilityBase[ \t]*\n")
 endif()
 
 foreach(b IN LISTS bad)
-	message("checklink: not allowed in blitz2: ${b}")
+	message("checklink: not allowed in ${name}: ${b}")
 endforeach()
 if(bad)
 	message(FATAL_ERROR "checklink: failed")

@@ -3722,8 +3722,10 @@ command before), tedstub (with the edstub frame) uses only Kickstart
 1.2 functions, and `reqtrap` patches only AutoRequest there and calls
 the program itself (LoadSeg, as the 1.3 CLI calls a command: only
 machine code programs, not the BCPL commands of `C:`). reqtrap and
-rcput are linked with libnix13 (libnix20, the toolchain's default,
-does not start on Kickstart 1.x). The reference blitz2 1.95 is
+rcput are linked with libnix13 and libgcc (libnix20, the toolchain's
+default, does not start on Kickstart 1.x); `cmake/checklink-ks13.cmake`
+checks their link maps after every link like blitz2's (ctest
+`corpus_helpers_checklink_broken`). The reference blitz2 1.95 is
 assembled with `-kick1hunks` (HUNK_RELOC32: Kickstart 1.x's LoadSeg
 knows no HUNK_DREL32). Not there on Kickstart 1.x: `gate=`
 (reqclosetest, reqclose), `@INJECT@`, `@WBRUN@` (V36 functions).

@@ -414,11 +414,15 @@ again):
   deflibs of its variant): no library number twice (`blitzlib numbers`; deflibs together with
   the acidlibs loaded with it) – two libraries with one number would have
   the same tokens.
-* `blitz2` after every link (POST_BUILD): `programs/blitz2/checklink.cmake`
-  on the link map - no libnix20 member and no base of a library that
-  Kickstart 1.3 lacks (`UtilityBase`): blitz2 starts on Kickstart 1.x like
-  the original (#936; ctest `blitz2_checklink_broken_*` with the map of
-  the earlier link).
+* `blitz2` and `blitz2-ab3` after every link (POST_BUILD):
+  `cmake/checklink-ks13.cmake` on the link map - no libnix20 member and no
+  base of a library that Kickstart 1.3 lacks (`UtilityBase`): blitz2
+  starts on Kickstart 1.x like the original (#936; ctest
+  `blitz2_checklink_broken_*` with the map of the earlier link). The same
+  check after every link of the corpus helpers that run on Kickstart 1.x
+  (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
+  `corpus_helpers_checklink_broken` with the map of reqtrap linked without
+  libgcc).
 * reference build of blitz2: the original
   `archive/sources/blitz2-1.95/blitz2.s` with vasm to
   `build/amiga/programs/blitz2/ref/` (`blitz2`, listing, `blitz2.map`,

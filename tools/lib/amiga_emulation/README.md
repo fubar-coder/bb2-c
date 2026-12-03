@@ -296,8 +296,8 @@ under Kickstart 1.x.
   bug-orig run on the A1200) run. The port's `blitz2` starts too since
   #936 (before, it stopped with "utility.library failed to load":
   libnix20's division helpers made its startup open utility.library,
-  which Kickstart 1.x lacks; now it is linked with libnix13,
-  `programs/blitz2/checklink.cmake`); checked 2026-10-30: compiling an
+  which Kickstart 1.x lacks; now it is linked with libnix13 and libgcc,
+  `cmake/checklink-ks13.cmake`); checked 2026-10-30: compiling an
   executable and COMPILE/RUN give the same log, output and executable as
   the CD's blitz2 2.10. Programs linked with libnix20 (the toolchain's
   default with `-noixemul`) crash at start; libnix13 works.
