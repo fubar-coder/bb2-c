@@ -2969,6 +2969,12 @@ LoadSeg, a FreeMem inside an allocation is reported and not done, and
 one whose 64 bytes are no longer zero is reported (written behind); with
 `guard` the 64 bytes get an address-dependent pattern instead, checked
 at FreeMem and at the end: writes behind a block are reported; with
+`pad=SIZE` or `guard=SIZE` SIZE bytes (decimal, up to 1048576) instead
+of 64, chip memory too, so that a write far behind a block lands in
+memory of the process (`guard=65536` for the up to 64768 bytes the
+original writes behind a shape's data in
+`shapeslib-anim-delta-bounds-nodlta`; every block costs SIZE bytes more;
+self test `inject_padsize`); with
 `guardseg` also 32 KB behind the hunk of the command itself, which is
 otherwise loaded before the patches (a data block of a library overrun
 at the end of a Blitz program, `freqlib-64-lines`; self test

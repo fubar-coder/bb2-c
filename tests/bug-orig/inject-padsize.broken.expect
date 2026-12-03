@@ -1,0 +1,60 @@
+[plain]
+memwrite: none
+[guard=65536 none]
+memwrite: none
+inject: rc=0
+rc=0
+[guard=65536 0]
+memwrite: 0
+inject: rc=0
+inject: guard: written behind an allocation of 12 bytes
+rc=0
+[guard=65536 65535]
+memwrite: 65535
+inject: rc=0
+rc=0
+[guard=65536 chip 65535]
+memwrite: 65535
+inject: rc=0
+inject: guard: written behind an allocation of 12 bytes
+rc=0
+[pad=65536 chip 65535]
+memwrite: 65535
+inject: rc=0
+inject: pad: written behind an allocation of 12 bytes
+rc=0
+[guard=128 127]
+memwrite: 127
+inject: rc=0
+inject: guard: written behind an allocation of 12 bytes
+rc=0
+[guard 63]
+memwrite: 63
+inject: rc=0
+inject: guard: written behind an allocation of 12 bytes
+rc=0
+[guard=1048576 chip none]
+memwrite: none
+inject: rc=0
+rc=0
+[guard= none]
+inject: bad option guard=
+rc=20
+[guard=0 none]
+inject: bad option guard=0
+rc=20
+[pad=x none]
+inject: bad option pad=x
+rc=20
+[guard=64k none]
+inject: bad option guard=64k
+rc=20
+[guard=1048577 none]
+inject: bad option guard=1048577
+rc=20
+[pad=12345678 none]
+inject: bad option pad=12345678
+rc=20
+[pad=-1 none]
+inject: bad option pad=-1
+rc=20
