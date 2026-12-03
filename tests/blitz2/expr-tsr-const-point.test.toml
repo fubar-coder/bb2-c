@@ -33,6 +33,9 @@ output = "== \"1000\n\""
 "check.constant_left_in_a_chain.float_chain.actual" = "== -1261646397"
 "check.constant_left_in_a_chain.quick_float_product" = "== fail"
 "check.constant_left_in_a_chain.quick_float_product.actual" = "== -2036354251"
+# #1250: the FFP value of 30000.3 cut down ($75314D00)
+"check.under_a_unary_minus.y_beyond_exact" = "== fail"
+"check.under_a_unary_minus.y_beyond_exact.actual" = "== 1966165248"
 
 [deviations."compiler=orig195,case=print_point_and_no_fraction"]
 output = "== \"1\n3\n\""

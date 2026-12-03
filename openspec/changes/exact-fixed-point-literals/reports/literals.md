@@ -49,8 +49,11 @@ value 3 stays.
 | `Data.q -16384.1` | `BFFFE680` | `BFFFE680` | `BFFFE667` |
 | `f.f=30000.3 : x.q=f` | `75304D00` | `75304D00` | `75304D00` (Float reading) |
 | `q.q=0.99999999` | "Numeric Over Flow" | `00010000` | `0000FFFF` |
-| `Data.q -32768.00001` | "Bad Data" | `80000000` | `80000000` |
-| `Data.q 40000.5` | "Bad Data" (by the code, not measured: a Float under `Data.q`) | "Bad Data" | `7FFFFFFF` |
+| `Data.q -32768.00001` | "Bad Data" | `80000000` | "Bad Data" (the review of 2026-12-03: `Data.q` valid from -32768 up to below 32768) |
+| `Data.q 40000.5`, `Data.q 32768.0` | "Bad Data" (measured) | "Bad Data", `7FFFFFFF` | "Bad Data" |
+| `Data.q -32768.0` | "Bad Data" (measured) | `80000000` | `80000000` |
+| `q.q=1.5 : r.l=q AND 40000.5` | "Illegal Operator for Type" (measured) | the same | the same (a Float under a bit operator) |
+| `w AND 0.0000152587890625` | "Numeric Over Flow" (#1239) | "Illegal Operator for Type" (by the code, not measured: more than 12 fraction digits judged not exact, a Float) | 0 (exact by its digits: a Quick) |
 | `q=32768.0`, `q=40000.5`, `q=-40000.5` | | `7FFFFFFF`, `7FFFFFFF`, `80000000` | the same |
 | `q=-32767.9999`, `-(32767.9999)`, `1-32767.9999` | | `80000000`, `80000001`, `80010001` | `80000007`, `80000007`, `80010007` |
 | `q=32767.99998`, `q=32767.998` | | `7FFFFFFF`, `7FFFFF80` | `7FFFFFFE`, `7FFFFF7C` |
@@ -65,7 +68,7 @@ value 3 stays.
 | `tests/blitz2/expr-tsr-const-point.test.bas:30` `yq.q=q2+30000.3` | Quick beside a Quick | `75314D00` (pinned) | `75314CCC` (pin changed, the original's value a deviation) |
 | `tests/blitz2/expr-tsr-const-bitshift.test/and_point.bas:4` `w AND 30000.3` | Float beside a Word: refused | refused | refused (unchanged) |
 | `tests/bug-orig/compiler/compiler-quick-literal-wrap.test.bas:12,17,25,37,43,46,49` (#1070) | Quick (assignment) | `7FFFFFFF`, `7FFFFFFF`, `7FFFFF80`, `80000000`, `7FFFFFFF`, `80000001`, `80010001` | `7FFFFFF9`, `7FFFFFFE`, `7FFFFF7C`, `80000007`, `7FFFFFF9`, `80000007`, `80010007` (pins changed) |
-| `tests/bug-orig/compiler/compiler-quick-literal-data.test.bas:10` (#1070) | `Data.q` | `7FFFFFFF`, `80000000`, `80000000` | `7FFFFFF9`, `80000007`, `80000000` |
+| `tests/bug-orig/compiler/compiler-quick-literal-data.test.bas:10` (#1070) | `Data.q` | `7FFFFFFF`, `80000000`, `80000000` | `7FFFFFF9`, `80000007`; `-32768.00001` moved to its own error test (`literal-data-quick-below`: "Bad Data"), `-32768.0` added (`80000000`) |
 | `tests/bug-orig/compiler/compiler-point-literal-overflow.test.bas:24` `rf=32767.9999` | Float | `80000050` | unchanged |
 | `tests/bug-orig/libs/printlib-format-carry-lost.test.bas:12,14` `f.f=999.96` | Float | FFP | unchanged |
 
@@ -93,5 +96,8 @@ Float operand to a 48.16 constant), found by the prev comparison:
 `blitz2_literal_q48_const_whole_prev:literal-q48-const-whole` (new test),
 `blitz2_literal_q48_const_prev:literal-q48-const` (new test),
 `blitz2_select_fraction_prev:select-fraction`,
-`blitz2_select_fraction_runerr_prev:select-fraction-runerr-runerrs`;
+`blitz2_select_fraction_runerr_prev:select-fraction-runerr-runerrs`,
+`blitz2_literal_data_quick_below_prev:literal-data-quick-below`,
+`blitz2_literal_data_quick_beyond_prev:literal-data-quick-beyond`,
+`blitz2_literal_exact_digits_prev:literal-exact-digits` (new tests of the review);
 blitz2 and blitz2-ab3 as programs.

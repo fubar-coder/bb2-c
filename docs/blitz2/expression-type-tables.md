@@ -440,7 +440,7 @@ before it.
 | `100000` | a whole number of Long size | L | L | L | L | L |
 | `1.5` | a fraction exact in 16.16 | Q | Q | Q | Q | Q |
 | `0.1` | a fraction not exact in 16.16 | F | F | F | Q | F |
-| `40000.5` | a fraction beyond the Quick range | F | F | F | F | F |
+| `40000.5` | a fraction beyond the Quick range | F | F | F | Q | F |
 | `2.0` | a whole value written with a point | Q | Q | Q | Q | Q |
 
 ## The issues

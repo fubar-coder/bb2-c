@@ -3,8 +3,9 @@
 ; types, "A constant with a point is read by its operands"): never whole;
 ; a Quick when its value is exact in 16.16 or when a Quick is the other
 ; operand of the same operator (also under a unary minus), else the Float
-; of the written value; read as a Quick it is the FFP value of its text cut
-; down to 1/65536.  The original's values (3/2.0 is 1, #1231) are the
+; of the written value; read as a Quick it is its written value cut down
+; to 1/65536 (#1250; the original's FFP value cut: $75314D00 for
+; q2+30000.3).  The original's values (3/2.0 is 1, #1231) are the
 ; declared deviations.
 ; Correct: the values of the spec's scenarios.
 !TestCase{print_point_and_no_fraction}
@@ -28,7 +29,7 @@
   xq.q=q+(-0.1)
   !CheckEq{Peek.l(&xq),$0002E667,"x_minus_constant"}
   yq.q=q2+30000.3
-  !CheckEq{Peek.l(&yq),$75314D00,"y_beyond_exact"}
+  !CheckEq{Peek.l(&yq),$75314CCC,"y_beyond_exact"}
 !EndTestCase
 
 !TestCase{print_under_a_unary_minus}

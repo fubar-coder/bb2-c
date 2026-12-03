@@ -394,8 +394,9 @@ static struct cv cls_val(const struct exprtyping_node *n)
         if (cv_iswhole(o.k))
             o.v = (int32_t)(uint32_t)(uint64_t)(n->den > 1 ? n->num / n->den : n->num);
         else if (o.k == ET_QUICK)
-            /* the FFP value of the literal cut down to 1/65536 (P1) */
-            o.v = rq_floor(rq_op(rq_make(n->num, n->den, 1), rq_int(65536), '*'));
+            /* the written value cut down to 1/65536 (#1250; without q the
+               value num/den cut down) */
+            o.v = n->qset ? n->q : rq_floor(rq_op(rq_make(n->num, n->den, 1), rq_int(65536), '*'));
         else
             o.f = rq_make(n->num, n->den, 1);
         return o;
@@ -1664,7 +1665,7 @@ enum { CR_ROOT = 1, CR_C1 = 2, CR_E = 4 };
 
 /* what a node is told about the other operand of its operator (else CK_W,
    CK_Q, CK_F: the other operand's class) */
-enum { CS_NONE = 0, CS_PROBE = 8, CS_SHIFTL = 9, CS_FTOP = 10 };
+enum { CS_NONE = 0, CS_PROBE = 8, CS_SHIFTL = 9, CS_FTOP = 10, CS_Q48 = 11 };
 
 struct cls {
     unsigned char k, n;         /* the class; a whole number's width in bits */
@@ -1698,6 +1699,8 @@ static int cls_pcfits(const struct exprtyping_node *n)
 {
     int64_t lim;
 
+    if (n->qset)
+        return n->q < (int64_t)32768 * 65536;
     return n->num >= 0 && n->den > 0 && !__builtin_mul_overflow(n->den, (int64_t)32768, &lim) && n->num < lim;
 }
 
@@ -1707,7 +1710,27 @@ static int cls_pcexact(const struct exprtyping_node *n)
 {
     int64_t s;
 
+    if (n->qset)
+        return !n->inexact && cls_pcfits(n);
     return !n->inexact && cls_pcfits(n) && !__builtin_mul_overflow(n->num, (int64_t)65536, &s) && !(s % n->den);
+}
+
+/* a constant with a point (n, NULL: none) that is a Quick-class operand
+   beside one: below 32768, or with its written value (q) a 48.16
+   constant beyond the Quick range (#1250) */
+static int cls_pcq(const struct exprtyping_node *n)
+{
+    return n && (n->qset || cls_pcfits(n));
+}
+
+/* a whole literal beyond the Long range with its written value (q), also
+   under unary minuses: a 48.16 constant beside a Quick-class operand
+   (#1250); else NULL */
+static const struct exprtyping_node *cls_big(const struct exprtyping_node *n)
+{
+    while (n->kind == ETN_NEG)
+        n = n->l;
+    return n->kind == ETN_CONST && !n->point && n->qset ? n : NULL;
 }
 
 /* the width of a whole constant: the smallest type of its 32 bits */
@@ -1735,12 +1758,14 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
             o->refused = 1;
         return;
     case ETN_CONST:
-        if (!n->point) {
+        if (!n->point && n->qset && sib == CS_Q48)
+            o->k = CK_Q;        /* beyond the Long range beside a Quick: 48.16 (#1250) */
+        else if (!n->point) {
             o->k = CK_W;
             o->n = (unsigned char)cls_width(n);
         } else if (sib == CS_FTOP)
             o->k = CK_F;        /* D: the Float of the written value */
-        else if (cls_pcexact(n) || (sib == CK_Q && cls_pcfits(n)))
+        else if (cls_pcexact(n) || (sib == CK_Q && cls_pcfits(n)) || (sib == CS_Q48 && cls_pcq(n)))
             o->k = CK_Q;
         else
             o->k = sib == CS_PROBE ? CK_P : CK_F;
@@ -1749,7 +1774,7 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
         /* C1 reaches through it, D and E do not; a constant with a point
            and a whole / under it are read as without it (C3 too) */
         o->lreach = (unsigned char)(reach & CR_C1);
-        o->lsib = (unsigned char)(cls_pc(n->l) || sib == CK_Q ? sib : CS_NONE);
+        o->lsib = (unsigned char)(cls_pc(n->l) || sib == CK_Q || sib == CS_Q48 ? sib : CS_NONE);
         cls_of(dest, n->l, o->lreach, o->lsib, &a);
         o->refused = a.refused;
         o->k = a.k;
@@ -1799,6 +1824,7 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
     }
     {
         unsigned r = 0, ka, kb;
+        int q48;
         int bit = is_bit(op);
 
         if ((reach & CR_C1) && cls_arith(op) && op != ETO_MOD)
@@ -1811,11 +1837,23 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
         o->refused = a.refused || b.refused;
         ka = a.k;
         kb = b.k;
-        /* a constant with a point beside a Quick-class operand a Quick */
+        /* a constant with a point beside a Quick-class operand a Quick;
+           beyond the Quick range a 48.16 constant only as an operand of
+           + - * / Mod or a comparison (#1250; under a bit operator it
+           stays a Float, which the operator refuses) */
+        q48 = cls_arith(op) || exprtype_iscompare(op);
         if (ka == CK_P)
-            ka = kb == CK_Q && cls_pcfits(cls_pc(n->l)) ? CK_Q : CK_F;
+            ka = kb == CK_Q && (q48 ? cls_pcq : cls_pcfits)(cls_pc(n->l)) ? CK_Q : CK_F;
         if (kb == CK_P)
-            kb = ka == CK_Q && cls_pcfits(cls_pc(n->r)) ? CK_Q : CK_F;
+            kb = ka == CK_Q && (q48 ? cls_pcq : cls_pcfits)(cls_pc(n->r)) ? CK_Q : CK_F;
+        /* a whole literal beyond the Long range beside a Quick-class
+           operand of + - * / Mod or a comparison: a 48.16 constant (#1250) */
+        if (q48) {
+            if (kb == CK_Q && cls_big(n->l))
+                ka = CK_Q;
+            if (ka == CK_Q && cls_big(n->r))
+                kb = CK_Q;
+        }
         /* C3: a whole / beside a Quick-class operand, not at a bit operator */
         if (!bit) {
             if (a.div && kb == CK_Q)
@@ -1825,6 +1863,12 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
         }
         o->lsib = (unsigned char)kb;
         o->rsib = (unsigned char)ka;
+        /* a literal beside a Quick-class operand of + - * / Mod or a
+           comparison is told so: it may be a 48.16 constant (#1250) */
+        if (q48 && kb == CK_Q && (cls_pc(n->l) || cls_big(n->l)))
+            o->lsib = CS_Q48;
+        if (q48 && ka == CK_Q && (cls_pc(n->r) || cls_big(n->r)))
+            o->rsib = CS_Q48;
         if (a.div && ka == CK_W)
             o->lsib = CS_NONE;
         if (b.div && kb == CK_W)
@@ -1922,7 +1966,9 @@ static void cls_clear(struct exprtyping_node *n)
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn)
 {
     *warn = 0;
-    if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E, CS_NONE, warn)) {
+    /* a literal as the Case of a 48.16 Select is read as beside a
+       Quick-class operand (#1250) */
+    if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E, root->case48 && is_literal(root) ? CS_Q48 : CS_NONE, warn)) {
         cls_clear(root);
         *warn = 0;
         return 1;

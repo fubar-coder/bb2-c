@@ -5621,6 +5621,7 @@ struct p5node {
     ULONG whole, ffp;               /* CONST: its whole number, its FFP value */
     ULONG enc, enc2;                /* a folded constant the pass writes: its value (a 48.16 one: the low and the high 32 bits) */
     UBYTE pattern;                  /* CONST: written with $ or % (the warning quickwrap) */
+    UBYTE wide;                     /* CONST: refused unless it is a 48.16 constant (p5lit.wide) */
 };
 #define P5(n) ((struct p5node *)(n))
 
@@ -5641,6 +5642,7 @@ static UWORD p5sp;
 static struct {
     UWORD sp;
     BOOL bad, relax;
+    BOOL wide;                      /* a literal of it is refused unless it is a 48.16 constant (#1250) */
 } p5mk[P5MARKS];
 static UWORD p5nm, p5over;
 static struct exprnode *p5leafx;    /* the last leaf an element made */
@@ -5648,6 +5650,8 @@ static UBYTE p5leafk;
 static UWORD p5leafd;               /* its evaldepth */
 static BOOL p5cpoint, p5cinexact, p5cpattern;   /* the last constant's facts (p5constleaf) */
 static ULONG p5cwhole, p5cffp;
+static struct p5lit p5clit;
+BOOL evalcase48 = FALSE;
 static struct expract *p5cact;
 static BOOL p5notrelax;
 /* the code functions record what they need and write nothing */
@@ -5755,6 +5759,7 @@ static void p5begin(void)
     p5mk[p5nm].sp = p5sp;
     p5mk[p5nm].bad = !exprtree_building() || constmode;
     p5mk[p5nm].relax = FALSE;
+    p5mk[p5nm].wide = FALSE;
     p5nm++;
 }
 
@@ -5768,7 +5773,8 @@ static void p5leaf(struct exprnode *l, unsigned kind)
     p5leafd = evaldepth;
 }
 
-void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp)
+void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp,
+                 const struct p5lit *lit)
 {
     if (!p5active())
         return;
@@ -5778,7 +5784,15 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
     p5cpattern = pattern;
     p5cwhole = whole;
     p5cffp = ffp;
+    p5clit = *lit;
+    if (lit->wide)
+        p5mk[p5nm - 1].wide = TRUE;
     p5cact = exprtree_lastact();
+}
+
+BOOL p5takesconst(void)
+{
+    return p5active();
 }
 
 /* the exact value of the FFP number f as num/den (FALSE: beyond the
@@ -5831,6 +5845,9 @@ static void p5elemdone(struct expract *prev)
         p->t.point = (UBYTE)p5cpoint;
         p->t.inexact = (UBYTE)p5cinexact;
         p->pattern = (UBYTE)p5cpattern;
+        p->t.q = p5clit.q;
+        p->t.qset = (UBYTE)p5clit.qset;
+        p->wide = (UBYTE)p5clit.wide;
         if (p5cpoint) {
             if (!p5ffpq(p5cffp, &p->t.num, &p->t.den)) {
                 p5fail();
@@ -8890,6 +8907,32 @@ static BOOL p5pattern(const struct exprtyping_node *n)
     return (!n->l || p5pattern(n->l)) && (!n->r || p5pattern(n->r));
 }
 
+/* every literal of n refused unless it is a 48.16 constant (wide) is one:
+   classed Quick with its written value (#1250) */
+static BOOL p5wideok(const struct exprtyping_node *n)
+{
+    if (n->kind == ETN_CONST)
+        return !P5(n)->wide || (n->cls == ET_QUICK && n->qset);
+    return (!n->l || p5wideok(n->l)) && (!n->r || p5wideok(n->r));
+}
+
+/* the root p is a literal (also under minus signs) of Quick class whose
+   value as 48.16 is beyond 32 bits: a 48.16 constant (#1250) */
+static BOOL p5case48(struct p5node *p)
+{
+    int negs;
+    struct p5q v;
+    int64_t m;
+
+    if (!p5literal(&p->t, &negs) || p->t.cls != ET_QUICK)
+        return FALSE;
+    v = p5qval(&p->t);
+    if (!v.ok || __builtin_mul_overflow(v.n, (int64_t)65536, &m))
+        return FALSE;
+    m /= v.d;
+    return m < INT32_MIN || m > INT32_MAX;
+}
+
 static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
@@ -8924,7 +8967,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     struct p5node *root = NULL;
     struct exprtyping_result res;
     struct expract *a;
-    BOOL relax, pair;
+    BOOL relax, pair, bigs, case48;
     UWORD want, S;
 
     if (p5over) {
@@ -8935,15 +8978,19 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         return FALSE;
     p5nm--;
     relax = p5mk[p5nm].relax;
+    bigs = p5mk[p5nm].wide;
     if (!p5mk[p5nm].bad && p5sp == p5mk[p5nm].sp + 1)
         root = p5stk[p5sp - 1];
     p5sp = p5mk[p5nm].sp;
     if (!root || root->depth > P5DEPTH || asked > T_FLOAT || (unk && asked) || p5hasstr(&root->t)) {
+        if (bigs)
+            overerr();              /* #1250: no 48.16 constant without the pass */
         if (relax)
             illoperr();
         return FALSE;
     }
     want = unk ? 0 : asked;
+    root->t.case48 = (UBYTE)(wide && evalcase48);
     if (wide) {
         /* a Case: whether it is a plain constant (selcasefits, #1238) */
         const struct exprtyping_node *k = root->t.kind == ETN_NEG ? root->t.l : &root->t;
@@ -8954,12 +9001,17 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         }
     }
     p5typewarn(&root->t, want);
+    if (bigs && !p5wideok(&root->t))
+        overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
         illoperr();                 /* refused by the classes or the pass */
     p5today(root);
+    /* a literal Case of a 48.16 Select beyond the Quick range is a 48.16
+       constant of its written value, compared as the pair (#1250) */
+    case48 = wide && root->t.case48 && p5case48(root);
     /* a Select's 48.16 value is kept as 48.16 (#1216; a Quick or 16.16
        Select as before) */
-    pair = wide && res.consumer != ETC_BOOL && res.fmt == ETF_Q48;
+    pair = (wide && res.consumer != ETC_BOOL && res.fmt == ETF_Q48) || case48;
     if (!pair) {
         p5lowmark(root, &res, want);    /* first: under a Word or Byte the chain in 32 bits */
         if (res.fmt == ETF_Q48 && root->t.kind == ETN_BIN && root->t.op == ETO_MUL && root->t.o.path == ETY_Q48) {
@@ -9009,7 +9061,10 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     /* a 48.16 or 16.16 / at the top under a wanted Byte, Word or Long
        gives its value towards zero as a Long itself (part 3, #1222: the
        consumer's cut once) */
-    p5apply(root, res.t, FALSE, want);
+    if (case48)
+        p5constapply(root, 0, FALSE);   /* its pair (take 0) */
+    else
+        p5apply(root, res.t, FALSE, want);
     switch (res.consumer) {
     case ETC_BOOL: S = T_WORD; break;
     case ETC_FLOOR: S = root->df == ETF_Q48 ? T_LONG : root->dt; break;

@@ -42,7 +42,8 @@ enum {
     EXA_DIV0 = 2,               /* a division by 0 with a defined value: the largest number with
                                    the dividend's sign (ldivlib, #200; a 48.16 quotient: the
                                    wanted type's, exprarith_q48_div0) */
-    EXA_OVF = 4                 /* the result does not fit its format: it wrapped */
+    EXA_OVF = 4,                /* the result does not fit its format: it wrapped */
+    EXA_INEXACT = 8             /* exprarith_dec_q48: the value is not a multiple of 1/65536 */
 };
 
 /** @brief A whole-number operation as today's code computes it.
@@ -176,6 +177,22 @@ int32_t exprarith_mixed(unsigned op, int32_t a, int aq, int32_t b, int bq, unsig
  * and returns $FFFFFF7F.  The result is never negative (a minus is a
  * unary operator). */
 uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags);
+
+/** @brief A decimal number as a 48.16 value cut down (#1250: the reading
+ *         of a literal as a Quick or a 48.16 constant).
+ *
+ * The value is whole + frac / 10^fracdigits (fracdigits 0 to 16: the first
+ * fraction digits, after the exponent moved the point); rest: a digit
+ * behind them was not 0.  The result is the value * 65536 cut down
+ * (rounded towards zero: the value is never negative, a minus is a unary
+ * operator).  The 16 fraction digits are enough for the cut: a multiple
+ * of 1/65536 has at most 16 fraction digits, so none lies between the
+ * value cut at the 16th digit and the value itself.  Computed in
+ * integers, without floating point.  EXA_INEXACT: the value is not a
+ * multiple of 1/65536 (not exact in 16.16 or 48.16); EXA_OVF: the whole
+ * part is 2^47 or more, beyond 48 signed integer bits (the result is
+ * then 0). */
+int64_t exprarith_dec_q48(uint64_t whole, uint64_t frac, int fracdigits, int rest, unsigned *flags);
 
 #ifdef __cplusplus
 }

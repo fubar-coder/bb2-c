@@ -1371,8 +1371,10 @@ void docase(UWORD c)
 
         type = 0;
         evalwide = TRUE;
+        evalcase48 = t == T_SELWIDE;            /* #1250: its literal a 48.16 constant */
         selwidestart();
         bakevalu(&type);
+        evalcase48 = FALSE;
         if (selcasefits(t)) {
             /* a constant the Select's type holds exactly: read again and
                evaluated in that type, the code as before */

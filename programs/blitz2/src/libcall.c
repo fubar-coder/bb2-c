@@ -96,6 +96,23 @@ static BOOL decshift, deccarry;
    more (litinexact) */
 static BOOL litexactpath, litbig;
 
+/* No asm counterpart (#1250): the significant digits of the decimal
+   literal fetched last, as decsig's but not limited to 19 (the cut
+   48.16 value needs up to 15 whole and 16 fraction digits): the first
+   DECBUF of them, the number of digits behind them and whether one of
+   these was not 0; set by fetchdec from decstart on.  decvalid: the
+   number fetched last is a decimal literal whose digits these are (set by
+   fetchnum and fetchfrac, cleared by fetchnum3), not a $ or % pattern, a
+   #constant or a value evalconst computed. */
+#define DECBUF 40
+static UBYTE decbuf[DECBUF];
+static int decbufn, decbufdropped;
+static BOOL decbufrest, decvalid;
+/* the constant consttype2 sized last is such a literal (its decvalid);
+   litwide: a whole one the reader refuses unless the typing pass makes it
+   a 48.16 constant (fetchnum, for fetchnum3) */
+static BOOL litdec, litwide;
+
 /* the value n / 10^(k - e) (n: the digits, k of them behind the point,
    trailing zeros dropped; e: the exponent) is not exact in 16.16 */
 static BOOL inexact16(uint64_t n, int k, int e)
@@ -157,6 +174,7 @@ static BOOL litinexact(void)
 
 
 static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data);
+static int64_t litq48(unsigned *flags);
 static ULONG consttype2(UWORD *type, ULONG val, BOOL data);
 static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac, BOOL exact);
 static void dothee(BOOL apply);
@@ -168,6 +186,33 @@ static void decstart(void)
     decsig = 0;
     decsigdigits = decdropped = 0;
     decrest = FALSE;
+    decbufn = decbufdropped = 0;
+    decbufrest = FALSE;
+}
+
+/* No asm counterpart (#1250): the written value of the digit string with
+   fracdigits digits behind the point and the exponent dexp as 48.16, the
+   magnitude cut down (exprarith_dec_q48); *flags EXA_OVF (a whole part
+   of 2^47 or more), EXA_INEXACT (not a multiple of 1/65536) */
+static int64_t decq48(int fracdigits, int dexp, unsigned *flags)
+{
+    int e = dexp - fracdigits + decbufdropped;  /* the value is decbuf * 10^e */
+    int wn = decbufn + e;                       /* the digits of the whole part */
+    uint64_t whole = 0, frac = 0;
+    BOOL rest = decbufrest;
+    int i;
+
+    if (wn > 15)
+        whole = (uint64_t)1 << 47;              /* 10^15 and more */
+    else
+        for (i = 0; i < wn; i++)
+            whole = whole * 10 + (i < decbufn ? decbuf[i] : 0);
+    for (i = wn; i < wn + 16; i++)              /* the first 16 fraction digits */
+        frac = frac * 10 + (i >= 0 && i < decbufn ? decbuf[i] : 0);
+    for (i = wn + 16 > 0 ? wn + 16 : 0; i < decbufn; i++)
+        if (decbuf[i])
+            rest = TRUE;
+    return exprarith_dec_q48(whole, frac, 16, rest, flags);
 }
 
 /* No asm counterpart (#1239): the FFP value of the digit string with
@@ -262,9 +307,13 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     if (c != 'e') {
         /* a whole number: the shift that overflowed is refused, as the
            asm's fetchdec does (bcs overerr), after its last digit; a
-           carry wraps, as in the original */
-        if (decshift)
+           carry wraps, as in the original.  The typing pass may take a
+           number whose shift overflowed as a 48.16 constant of its
+           written value (#1250); it refuses it in every other place */
+        if (decshift && (data || !p5takesconst()))
             overerr();
+        decvalid = TRUE;            /* #1250 */
+        litwide = decshift;
         return fetchnum2(numval, type, data);
     }
     numfloat = -1;
@@ -281,6 +330,7 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     }
     c = reget();
     tsf = *type;
+    decvalid = TRUE;                /* #1250 */
     val = consttype2(type, c, data);
     return fetchnum3(val, tsf, type, data);
 }
@@ -348,6 +398,7 @@ static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac, BOOL exact)
 pskip2:
     c = reget();
     tsf = *type;
+    decvalid = TRUE;                /* #1250 */
     val = consttype2(type, c, data);
     return fetchnum3(val, tsf, type, data);
 }
@@ -450,6 +501,13 @@ static UWORD fetchdec(UWORD c, ULONG *divisorp)
                 if (d)
                     decrest = TRUE;
             }
+            if (decbufn < DECBUF)       /* #1250 */
+                decbuf[decbufn++] = (UBYTE)d;
+            else {
+                decbufdropped++;
+                if (d)
+                    decbufrest = TRUE;
+            }
         }
         c = getchar3();
     } while (tstnum(c));
@@ -528,11 +586,31 @@ BOOL constword;
 static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
 {
     struct exprnode *l;
+    struct p5lit lit = { 0, FALSE, FALSE };
+    BOOL inexact;
 
     if (data) {
         litpattern = FALSE;
+        litdec = litwide = FALSE;
         return val;
     }
+    inexact = numfloat && litinexact();
+    if (litdec) {
+        /* #1250: the literal's written value for its reading as a Quick
+           or a 48.16 constant (a whole one only beyond the Long range),
+           and whether it is exact in 16.16 from the same digits */
+        unsigned fl = 0;
+        int64_t m = litq48(&fl);
+
+        if (!(fl & EXA_OVF) && (numfloat || m >= (int64_t)1 << 47)) {
+            lit.q = m;
+            lit.qset = TRUE;
+            if (numfloat)
+                inexact = (fl & EXA_INEXACT) != 0;
+        }
+        lit.wide = litwide;
+    }
+    litdec = litwide = FALSE;
     l = exprtree_new(EXN_LEAF);
     l->op = ELK_CONST;
     l->value = val;
@@ -550,7 +628,7 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
         mismatcherr();
     constword = !numfloat && (l->tafter == T_LONG || l->tafter == T_QUICK) && val <= 32767;
     emitact(constemit, l, 0, 0);
-    p5constleaf(l, numfloat != 0, numfloat && litinexact(), litpattern, constint, numval);  /* the typing pass */
+    p5constleaf(l, numfloat != 0, inexact, litpattern, constint, numval, &lit);  /* the typing pass */
     litany = TRUE;                  /* evalconst2: the warning quickwrap */
     if (!litpattern)
         litdecimal = TRUE;
@@ -612,12 +690,41 @@ static UBYTE constsize(ULONG v)
     return T_LONG;
 }
 
+/* No asm counterpart (#1250): the written value of the decimal literal
+   fetched last (decvalid) as 48.16, the magnitude cut down; *flags EXA_* */
+static int64_t litq48(unsigned *flags)
+{
+    return numfloat ? decq48(litdigits, litexp, flags) : decq48(0, 0, flags);
+}
+
+/* No asm counterpart; replaces .quick2 for a decimal literal (decvalid):
+   its written value as a Quick in *q; FALSE when it is beyond the Quick
+   range (a Float, which the conversion to a Quick destination saturates;
+   a Data value, data, is then "Bad Data", as in the original), where a
+   negated (neg) Data value may be -32768.
+   Fixed (#1250): the original took the literal's FFP value (24 bits of
+   mantissa) cut down to 1/65536, so a Quick literal of 128 and more could
+   lose its low fraction bits or round up ("q=30000.3" was $75304D00, the
+   written value cut down $75304CCC; "q=32767.9999" the FFP value 32768.0,
+   which wrapped, #1070).  The value is now read from the digits. */
+static BOOL quickexact(BOOL neg, BOOL data, ULONG *q)
+{
+    unsigned fl = 0;
+    int64_t m = litq48(&fl);
+
+    if (!(fl & EXA_OVF)
+        && (m < (int64_t)32768 << 16
+            || (data && neg && m == (int64_t)32768 << 16 && !(fl & EXA_INEXACT)))) {
+        *q = (ULONG)m;              /* (Data.q -32768.0: $80000000, negated by fetchdata) */
+        return TRUE;
+    }
+    return FALSE;
+}
+
 /* blitz2.s:10913 consttype2 .quick2 - the decimal literal numval (FFP)
    with the whole part val (makeint) as a Quick in *q; FALSE when it does
    not fit (numdofloat).  neg: the literal is negated (#1070).  (a6 = maths
-   assumed, as the asm)
-   BUG(orig) (#1250): the Quick is the literal's FFP value cut down, not
-   its written value ("q=30000.3" is $75304D00, not $75304CCC). */
+   assumed, as the asm) */
 static BOOL quickconst(ULONG val, BOOL neg, ULONG *q)
 {
     UWORD whole;
@@ -682,9 +789,11 @@ static ULONG consttype2(UWORD *type, ULONG val, BOOL data)
     struct exprtype_constfacts k = { 0 };
     struct exprtype_elem e;
     ULONG whole = numval, q = 0;
-    BOOL neg = litneg;
+    BOOL neg = litneg, dec = decvalid;
 
     (void)val;
+    decvalid = FALSE;
+    litdec = dec;                   /* fetchnum3 */
     litneg = FALSE;
     litcut = FALSE;                 /* #1186 */
     datafrac = FALSE;
@@ -694,7 +803,23 @@ static ULONG consttype2(UWORD *type, ULONG val, BOOL data)
     k.data = data;
     if (!k.point)
         k.size = constsize(numval);
-    else if (tsf == T_BYTE || tsf == T_QUICK) {
+    else if (dec && tsf == T_BYTE) {
+        /* Fixed (#1250): the whole part and whether the literal is whole
+           from its digits, not from its FFP value ("Data.b 2.99999999"
+           was 3, its FFP value 3.0; "b.b=2.00000001" the Byte 2) */
+        unsigned fl = 0;
+        int64_t m = litq48(&fl);
+        BOOL w = !(fl & EXA_INEXACT) && !(m & 0xffff);
+
+        k.fix = !(fl & EXA_OVF) && (m >> 16) <= 0x7fffffff;
+        whole = (ULONG)(m >> 16);
+        k.size = constsize(whole);
+        k.whole = !data && w;
+        datafrac = data && !w;
+    } else if (dec && tsf == T_QUICK) {
+        k.fix = TRUE;
+        k.qfit = quickexact(neg, data, &q);
+    } else if (tsf == T_BYTE || tsf == T_QUICK) {
         k.fix = makeint(&whole);
         if (k.fix && tsf == T_BYTE) {
             BOOL w = !ffpcall(SPSub, numval, ffpcall(SPFlt, whole, 0, NULL), NULL);

@@ -1216,8 +1216,11 @@ void fold_ffp(exprtyping_node *n)
     __int128 num = n->num, den = n->den;
     int k = 0;              // the value is m / 2^k
 
-    // the written value not exact in 16.16 (p5elemdone's inexact)
+    // the written value not exact in 16.16 (p5elemdone's inexact) and
+    // cut down to 1/65536, its value in Quick class (#1250)
     n->inexact = (unsigned char)((num * 65536) % den != 0);
+    n->q = (int64_t)(num * 65536 / den);
+    n->qset = 1;
 
     while (num * 2 < den * ((__int128)1 << 24)) {   // below 2^23 * 2^-k: one bit more
         num *= 2;
@@ -1278,13 +1281,25 @@ std::string fold_compare(const char *op, const fold_operand *l, const fold_opera
         return "";
     }
     // the variable form: each literal a variable of its class holding the
-    // value the class reads (a Quick the FFP value cut down, P1)
-    auto readv = [](const exprtyping_node *k) {
+    // value the class reads (a Quick the written value cut down, #1250); a
+    // 48.16 constant beyond the Quick range has no variable form
+    auto qval = [](const exprtyping_node *k) {
+        return k->qset ? k->q : (int64_t)((__int128)k->num * 65536 / k->den);
+    };
+    auto readv = [&qval](const exprtyping_node *k) {
         if (k->cls == ET_QUICK)
-            return decimal((int64_t)((__int128)k->num * 65536 / k->den), 65536);
+            return decimal(qval(k), 65536);
         return decimal(k->num, k->den);
     };
+    auto novar = [&qval](const exprtyping_node *k) {
+        return k->cls == ET_QUICK && (qval(k) > INT32_MAX || qval(k) < INT32_MIN);
+    };
     const exprtyping_node *lk = fold_leaf(t.root->l);
+
+    if (novar(lk) || (r && novar(fold_leaf(t.root->r)))) {
+        n.skipped++;
+        return "";
+    }
     std::string vtext = r ? fold_var(*l) + " " + op + " " + fold_var(*r) : "-" + fold_var(*l);
     std::string vars = l->name + "." + cls_letter(lk->cls) + "=" + readv(lk);
     if (r) {

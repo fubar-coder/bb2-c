@@ -1,0 +1,15 @@
+# literal-q48-const-whole.test.bas: an extension of the port (#1250, the
+# 48.16 constants); the original refuses 9999999999 ("Numeric Over Flow")
+# and the compile fails (nothing runs)
+extension = 1250
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig195"]
+compile = "contains \"Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

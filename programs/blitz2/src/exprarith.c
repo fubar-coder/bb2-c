@@ -548,3 +548,28 @@ uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags)
         return 0;
     return (mant << 8) | (uint32_t)e;
 }
+
+int64_t exprarith_dec_q48(uint64_t whole, uint64_t frac, int fracdigits, int rest, unsigned *flags)
+{
+    uint64_t p = 1, r = frac, q = 0;
+    int i;
+
+    if (whole >= (uint64_t)1 << 47) {
+        *flags |= EXA_OVF;
+        return 0;
+    }
+    for (i = 0; i < fracdigits; i++)
+        p *= 10;                /* at most 10^16 < 2^54 */
+    /* the 16 fraction bits by long division: r < p, so 2r < 2^55 */
+    for (i = 0; i < 16; i++) {
+        r <<= 1;
+        q <<= 1;
+        if (r >= p) {
+            r -= p;
+            q |= 1;
+        }
+    }
+    if (r || rest)
+        *flags |= EXA_INEXACT;
+    return (int64_t)((whole << 16) | q);
+}
