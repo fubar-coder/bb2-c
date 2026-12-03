@@ -17,9 +17,14 @@ struct variant {
     const char *name;           /* 4 characters */
     int entries;                /* 1 or 2 */
     uint16_t code;              /* the code behind the table */
+    uint8_t nargs[2];           /* the argument types of the form of entry
+                                   0 and 1 (0 = none) */
+    uint8_t type1;              /* the argument type of entry 1 (entry 0's
+                                   are $01) */
+    int libfin;                 /* 1: a !libfin behind the table */
 };
 
-static const struct variant base = { 100, 0x80, 0, "Test", 1, 0x4E75 };
+static const struct variant base = { 100, 0x80, 0, "Test", 1, 0x4E75, { 0, 0 }, 0, 0 };
 
 /* nonzero: cmp compares with the original as declaration data */
 static int via_decls;
@@ -47,7 +52,11 @@ static buf build(const struct variant *v)
     for (i = 0; i < v->entries; i++) {
         put16(b, 1);                   /* statement */
         put32(b, 0);
-        put16(b, 0x0000);              /* form: 0 arguments */
+        put16(b, v->nargs[i]);         /* form: nargs[i] arguments */
+        for (int k = 0; k < v->nargs[i]; k++)
+            put8(b, i ? v->type1 : 1);
+        if (v->nargs[i] & 1)
+            put8(b, 0);                /* even */
         put16(b, 0);                   /* no libs */
         put32(b, v->sub); put32(b, 0); put32(b, 0);
         put16(b, 0xFFFF);
@@ -57,7 +66,14 @@ static buf build(const struct variant *v)
         putbytes(b, "\0X\0", 4);       /* help, even */
     }
     put16(b, 0xFFFF);
-    put32(b, 0);                       /* no !libfin */
+    if (v->libfin) {
+        /* !libfin: toke load save use free, a run time word, defmax, a
+           word */
+        put32(b, 0x10);
+        put32(b, 0); put32(b, 0); put32(b, 0); put32(b, 0);
+        put16(b, 0); put16(b, 10); put16(b, 0);
+    } else
+        put32(b, 0);                   /* no !libfin */
     put16(b, v->code);
     return b;
 }
@@ -97,6 +113,74 @@ static int cmp(const struct variant *v, uint32_t extra_reloc, char *msg, size_t 
     msg[fread(msg, 1, len - 1, out)] = 0;
     fclose(out);
     return r;
+}
+
+/* compares the library of va with that of vb, both without relocations;
+   messages into msg */
+static int cmp2(const struct variant *va, const struct variant *vb, char *msg, size_t len)
+{
+    buf a = build(va), b = build(vb);
+    struct hunk ha = { HUNK_CODE, a.data(), (uint32_t)a.size(), 0, NULL, NULL, 0, NULL, 0, 0 };
+    struct hunk hb = { HUNK_CODE, b.data(), (uint32_t)b.size(), 0, NULL, NULL, 0, NULL, 0, 0 };
+    FILE *out = tmpfile();
+    int r;
+
+    REQUIRE(out != NULL);
+    r = blitzlib_compare(&ha, &hb, "lib", out);
+    rewind(out);
+    msg[fread(msg, 1, len - 1, out)] = 0;
+    fclose(out);
+    return r;
+}
+
+TEST_CASE("blitzlib_compare: by structure", "[blitzlib_compare]")
+{
+    struct variant a = base, b;
+    char msg[1000];
+
+    /* two entries; entry 1 takes one argument of type $02 */
+    a.entries = 2;
+    a.nargs[1] = 1;
+    a.type1 = 2;
+    CHECK(cmp2(&a, &a, msg, sizeof msg) == 0 && !*msg);
+    /* broken: entry 0 two bytes longer (two arguments): its first
+       difference and its length; entry 1 and the end of the table are
+       compared from their own offsets and are equal */
+    b = a;
+    b.nargs[0] = 2;
+    CHECK(cmp2(&a, &b, msg, sizeof msg) == 3);
+    CHECK(!strcmp(msg, "lib: entry 0 Test +$7: $00 != $02\n"
+                       "lib: entry 0 Test: $26 != $28 bytes\n"
+                       "lib: declaration part $84 != $86 bytes\n"));
+    /* broken: and the argument type of entry 1 changed: reported behind
+       the longer entry 0 */
+    b.type1 = 3;
+    CHECK(cmp2(&a, &b, msg, sizeof msg) == 4);
+    CHECK(strstr(msg, "lib: entry 1 Test +$8: $02 != $03\n") != NULL);
+    CHECK(strstr(msg, "end of the table") == NULL);
+    /* broken: only the argument type of entry 1 */
+    b = a;
+    b.type1 = 3;
+    CHECK(cmp2(&a, &b, msg, sizeof msg) == 1);
+    CHECK(!strcmp(msg, "lib: entry 1 Test +$8: $02 != $03\n"));
+    /* broken: a !libfin in only one of them: bytes of different kinds
+       are named by their kinds, only a declaration byte with its value;
+       the end of the table relative to its start */
+    b = a;
+    b.libfin = 1;
+    CHECK(cmp2(&a, &b, msg, sizeof msg) == 3);
+    CHECK(!strcmp(msg, "lib: end of the table +$2: declaration byte $00 != code offset\n"
+                       "lib: end of the table: $6 != $1C bytes\n"
+                       "lib: declaration part $84 != $9A bytes\n"));
+    CHECK(cmp2(&b, &a, msg, sizeof msg) == 3);
+    CHECK(strstr(msg, "lib: end of the table +$2: code offset != declaration byte $00\n")
+          != NULL);
+    /* one entry less: the entries both have and the end of the table */
+    b = a;
+    b.entries = 1;
+    CHECK(cmp2(&a, &b, msg, sizeof msg) == 2);
+    CHECK(!strcmp(msg, "lib: 2 entries != 1\n"
+                       "lib: declaration part $84 != $5C bytes\n"));
 }
 
 TEST_CASE("blitzlib_compare: checks", "[blitzlib_compare]")

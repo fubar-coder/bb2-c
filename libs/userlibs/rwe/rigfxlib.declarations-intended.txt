@@ -6,7 +6,6 @@
 # first difference of the header: it covers the error field of #679 at
 # +$2C, which differs as well)
 lib 65: header +$16: code offset set in only one of them
-lib 65: end of the table +$46E: $FF != $00
 lib 65: 14 entries != 15
 lib 65: declaration part $474 != $488 bytes
 # #686: the colour functions and both forms of PalAdjust get an error

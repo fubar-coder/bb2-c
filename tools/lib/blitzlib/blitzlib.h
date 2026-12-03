@@ -155,6 +155,22 @@ int blitzlib_is_literallib(const struct blitzlib *lib);
  * !libfin; code offsets only set/not set; the number of relocations inside
  * the declaration part.
  *
+ * Compared by structure, each part from its own offset: the header with
+ * the header, entry k with entry k (the entries both have), the end of
+ * the table ($FFFF and !libfin) with the end of the table, so a longer
+ * entry does not move the comparison of those behind it. Per part one
+ * message for its first difference, "NAME: PART +$I: ..." (PART "header",
+ * "entry K NAME" - with the token number "($NNNN)" in a library with bit
+ * 15 of its number set, "(nullsub)" for a nullsub - or "end of the
+ * table", I the offset inside the part, two digits in the header):
+ * "$XX != $YY" for two declaration bytes, "code offset set in only one of
+ * them", or for bytes of different kinds the kinds, e.g. "declaration
+ * byte $02 != code offset" (only a declaration byte is printed with its
+ * value; the others are "code offset" and "run time byte"). A part of
+ * another length is a message of its own, "NAME: PART: $LA != $LB bytes".
+ * Then the number of entries, the length of the declaration part and the
+ * number of its relocations, if they differ.
+ *
  * @param orig  the code hunk of one build
  * @param other the code hunk of the other
  * @param name  the prefix of the messages

@@ -174,7 +174,19 @@ or a file cannot be read, 2 usage error, 77 (skipped) ORIGINAL does not exist
 
 The declarations of every library of `NEW` against those of
 `ORIGINAL` (BigLib files with the same libraries in the same order, or
-two library files): header, entries, `!libfin`. `INTENDED` lists the
+two library files): header, entries, `!libfin`. The parts are compared
+by structure, each from its own offset: header with header, entry k
+with entry k, the end of the table (`$FFFF` and `!libfin`) with the end
+of the table, so a longer entry does not move the comparison of the
+entries behind it. A part gives one message for its first difference,
+`lib N: entry K NAME +$I: …` with `I` the offset inside the part:
+`$XX != $YY` (two declaration bytes), `code offset set in only one of
+them`, or the kinds of two bytes of different kinds (`declaration byte
+$02 != code offset`; `run time byte` for a field filled in at run time
+or padding; only a declaration byte is shown with its value); a part of
+another length gives `lib N: entry K NAME: $LA != $LB bytes`. Then the
+number of entries, the length of the declaration part and the number of
+its relocations, if they differ. `INTENDED` lists the
 intended differences, one message line per line as printed, `#`
 comments; they are not counted, and each must occur (a stale entry is a
 difference; `docs/development.md`, "Intended differences"). Prints the

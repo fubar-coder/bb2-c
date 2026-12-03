@@ -483,7 +483,9 @@ for `refcheck asm`, removes its routine).
   `rwe_declarations_NAME`): `libs/GROUP/declarations-intended.txt` for
   acidlibs and deflibs, `libs/userlibs/rwe/NAME.declarations-intended.txt`
   for an RWE userlib. One message line of `blitzlib compare` per line,
-  exactly as it prints it; the comment above names the issue. From
+  exactly as it prints it (it compares entry by entry, each from its own
+  offset; the messages: `tools/blitzlib/README.md`, "compare"); the
+  comment above names the issue. From
   `libs/deflibs/declarations-intended.txt`:
 
   ```
