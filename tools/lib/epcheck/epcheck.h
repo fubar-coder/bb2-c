@@ -9,8 +9,9 @@
  *     register rule needs a6 kept, GCC gives it free in __entrypoint);
  *   - a call or jump into a routine from other code of the object: GCC
  *     does not know at the call site that the routine keeps nothing, and
- *     identical code folding turns a plain function with the same body
- *     into a jump to it (without the routine's no_icf);
+ *     identical code folding would turn a plain function with the same
+ *     body into a jump to it (the minimum toolchain does not fold an
+ *     __entrypoint routine, cmake/check-toolchain.cmake);
  *   - a routine that begins with a jump into another routine (folded the
  *     other way round).
  * A routine is marked by the global symbol ___blitz_entrypoint_NAME at its

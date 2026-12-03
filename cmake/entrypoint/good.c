@@ -2,7 +2,8 @@
  * good.c - the input of the check of the __entrypoint routines that must
  * pass (blitzlib entrypoints, test blitzlib_entrypoints_good in
  * libs/CMakeLists.txt): an __entrypoint routine with BLITZ_ENTRYPOINT
- * (no_icf) and a plain function with the same body stay apart.
+ * and a plain function with the same body stay apart (the compiler does
+ * not fold them).
  */
 #include "blitzlib.h"
 

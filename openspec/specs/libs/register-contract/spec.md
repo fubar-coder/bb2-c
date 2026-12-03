@@ -35,7 +35,7 @@ An internal token (operators, conversions, string compare and fetch, the string 
 - **THEN** its thunk saves d0-d1 or d1 respectively and nothing else
 
 ### Requirement: Entries without register saves are checked in the build
-A user-level entry MAY be `BLITZ_ENTRYPOINT` (`__entrypoint` with `__attribute__((no_icf))`, aliased with `BLITZ_ALIAS_EP`) where the measurement shows a gain. GCC then saves no register in it and may use a6 unsaved, so the build step of every library SHALL run `blitzlib entrypoints` and refuse a routine that writes a6 without restoring it, is called or jumped into from other code, or begins with a jump into another routine. No internal token SHALL be an `__entrypoint` routine.
+A user-level entry MAY be `BLITZ_ENTRYPOINT` (`__entrypoint`, aliased with `BLITZ_ALIAS_EP`) where the measurement shows a gain. GCC then saves no register in it and may use a6 unsaved, so the build step of every library SHALL run `blitzlib entrypoints` and refuse a routine that writes a6 without restoring it, is called or jumped into from other code, or begins with a jump into another routine. No internal token SHALL be an `__entrypoint` routine.
 
 #### Scenario: An entry that loses a6
 - **WHEN** the code of an `__entrypoint` routine writes a6 and does not restore it
@@ -43,7 +43,7 @@ A user-level entry MAY be `BLITZ_ENTRYPOINT` (`__entrypoint` with `__attribute__
 
 #### Scenario: Identical code folding
 - **WHEN** a plain function and an `__entrypoint` function have the same body
-- **THEN** `no_icf` keeps them apart, so the plain function keeps its register saves
+- **THEN** the compiler does not fold them, so the plain function keeps its register saves: configuring refuses a toolchain that folds an `__entrypoint` routine with a plain function of the same body (test with broken input: `toolchain_icf_broken`)
 
 #### Scenario: The run-time check
 - **WHEN** the KEEPS case of an `__entrypoint` entry runs
