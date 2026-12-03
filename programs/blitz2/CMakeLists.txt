@@ -87,13 +87,13 @@ function(blitz2_program target)
 
 	# check after every link; if it fails, the program does not count as
 	# built: no libnix20 member, no base of a library Kickstart 1.3 does not
-	# have (UtilityBase) - checklink.cmake; no BLITZ2_AB3 in the sources of
-	# the core and its extensions, src/ - checkcore.cmake (CMake runs no
+	# have (UtilityBase) - cmake/checklink-ks13.cmake; no BLITZ2_AB3 in the
+	# sources of the core and its extensions, src/ - checkcore.cmake (CMake runs no
 	# POST_BUILD for an object library: the programs check the core they
 	# link, and relink after a change of any file of src/)
 	add_custom_command(TARGET ${target} POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/checklink.cmake
-			${CMAKE_CURRENT_BINARY_DIR}/${target}.map
+		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
+			${CMAKE_CURRENT_BINARY_DIR}/${target}.map ${target}
 		COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake
 			${blitz2_src_files}
 		VERBATIM)
@@ -151,7 +151,7 @@ foreach(t IN ITEMS
 	list(GET t 0 name)
 	list(GET t 1 regex)
 	add_test(NAME blitz2_checklink_broken_${name} COMMAND ${CMAKE_COMMAND}
-		-P ${CMAKE_CURRENT_SOURCE_DIR}/checklink.cmake ${checklink_broken})
+		-P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake ${checklink_broken} blitz2)
 	set_tests_properties(blitz2_checklink_broken_${name} PROPERTIES
 		PASS_REGULAR_EXPRESSION "not allowed in blitz2: ${regex}")
 endforeach()

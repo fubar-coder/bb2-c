@@ -49,4 +49,19 @@ foreach(t reqtrap rcput reqtrapdirect patchflagstest)
 	# helpers (__mulsi3, __divsi3 ...) are libgcc's 68000 code and not
 	# libnix20's utility.library calls
 	target_link_libraries(${t} PRIVATE nix13 gcc)
+	# checked after every link like blitz2: no libnix20 member, no base of a
+	# library Kickstart 1.3 does not have (cmake/checklink-ks13.cmake); if it
+	# fails, the helper does not count as built
+	target_link_options(${t} PRIVATE -Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/${t}.map)
+	add_custom_command(TARGET ${t} POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
+			${CMAKE_CURRENT_BINARY_DIR}/${t}.map ${t}
+		VERBATIM)
 endforeach()
+# the check of the helpers: the map of reqtrap linked with nix13 alone, by
+# a toolchain whose libnix13 has no divide helper, must fail it
+add_test(NAME corpus_helpers_checklink_broken COMMAND ${CMAKE_COMMAND}
+	-P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
+	${CMAKE_CURRENT_SOURCE_DIR}/checklink/reqtrap-nogcc.map reqtrap)
+set_tests_properties(corpus_helpers_checklink_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"not allowed in reqtrap: libnix20\\.a\\(__udivsi3\\.o\\)[^\n]*\n[^\n]*not allowed in reqtrap: libstubs\\.a\\(utility\\.o\\)[^\n]*\n[^\n]*not allowed in reqtrap: UtilityBase defined")
