@@ -307,7 +307,9 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     if (c != 'e') {
         /* a whole number: the shift that overflowed is refused, as the
            asm's fetchdec does (bcs overerr), after its last digit; a
-           carry wraps, as in the original.  The typing pass may take a
+           carry wraps, as in the original (BUG(orig) (#1248): a literal
+           of 2^32 and more whose add carries is a wrapped value,
+           r.l=4294967296 is 0).  The typing pass may take a
            number whose shift overflowed as a 48.16 constant of its
            written value (#1250); it refuses it in every other place */
         if (decshift && (data || !p5takesconst()))
