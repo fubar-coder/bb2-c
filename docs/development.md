@@ -406,7 +406,7 @@ again):
   poisoned (`#pragma GCC poison`: the compiler refuses the call). At
   configure the list is compared with the functions the NDK declares with
   such a parameter; a difference, e.g. a function of a new NDK, fails
-  configuring and names it (ctest `ndk_list_*`, `ndk_poisoned_call*`,
+  configuring and names it (ctest `ndk_list_*`, `ndk_poisoned_*call*`,
   `ndk_varargs_inline*`; `docs/libs/cmdlibs-port.md`, "OS calls with a
   parameter in a3, a4 or a5").
 * `acidlibs`, `deflibs` (also of every variant), in the same step as the

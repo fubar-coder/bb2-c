@@ -234,6 +234,20 @@ add_test(NAME ndk_poisoned_call_broken COMMAND ${CMAKE_COMMAND} -DMODE=poison
 	-P ${PROJECT_SOURCE_DIR}/cmake/ndk-test.cmake)
 set_tests_properties(ndk_poisoned_call_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "the[ \n]+call[ \n]+of[ \n]+BuildSysRequest[ \n]+is[ \n]+not[ \n]+refused")  # CMake wraps long messages
+# the same for a varargs form (AddAppIcon, the wrapper of the safe
+# AddAppIconA: lock in a3, diskobj in a4), which the scan of the NDK must
+# find in the wrapper's form of the toolchain's NDK (static __inline__
+# __stdargs); without the shadow headers (the broken input) it compiles
+add_test(NAME ndk_poisoned_va_call COMMAND ${CMAKE_COMMAND} -DMODE=poison
+	-DCC=${CMAKE_C_COMPILER} "-DFLAGS=${_ndk_flags}" -DSHADOW=${BLITZLIB_NDK_SHADOW}
+	-DWANT=AddAppIcon -DSRC=${PROJECT_SOURCE_DIR}/cmake/ndk/poisoned-va.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/ndk-test.cmake)
+add_test(NAME ndk_poisoned_va_call_broken COMMAND ${CMAKE_COMMAND} -DMODE=poison
+	-DCC=${CMAKE_C_COMPILER} "-DFLAGS=${_ndk_flags}" -DSHADOW=
+	-DWANT=AddAppIcon -DSRC=${PROJECT_SOURCE_DIR}/cmake/ndk/poisoned-va.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/ndk-test.cmake)
+set_tests_properties(ndk_poisoned_va_call_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "the[ \n]+call[ \n]+of[ \n]+AddAppIcon[ \n]+is[ \n]+not[ \n]+refused")  # CMake wraps long messages
 # the configure check of libs/include/ndk/functions.list against the NDK
 # (cmake/ndk-calls.cmake): the list passes; without TextFit, and with a
 # function the NDK does not have, it fails naming the function
