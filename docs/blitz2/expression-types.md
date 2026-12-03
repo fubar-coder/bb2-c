@@ -218,7 +218,9 @@ with `q=0.25` 1342177279, `r2.l=q*2147483648` 536870912: 2147483648 is
 the positive value there), and a literal `Case` of a 48.16 `Select`
 (`Case 5368709117.5`, `Case 5368709117`). Elsewhere a whole constant
 from 2147483648 to 4294967295 is the Long of its bit pattern, as in the
-original.
+original, and a larger one is refused with "Numeric Over Flow" (#1248: the
+original wraps it, `r.l=4294967296` is 0 there); beyond 2^47-1 a whole
+constant is refused everywhere.
 
 The reading does not depend on the destination (except the top operation
 under a Float destination, above) or on `DEFTYPE`:

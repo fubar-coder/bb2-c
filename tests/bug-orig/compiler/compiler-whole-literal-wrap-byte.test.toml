@@ -1,6 +1,7 @@
 # compiler-whole-literal-wrap-byte.test.bas: the correct result is a failed
 # compile (Numeric Over Flow at the literal) and nothing runs; the
 # original wraps the literal and the case runs
+fixed-orig = 1248
 
 [asserts]
 compile = "== \"error 7 Numeric Over Flow\""
