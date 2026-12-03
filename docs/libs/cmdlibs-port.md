@@ -127,9 +127,9 @@ carried over (for the comparison with AmiBlitz3).
     one of them, in both directions: a difference (a function of a new
     NDK, a name the NDK no longer has, other registers, another state) is
     a configure error naming the function and its header.
-  * the shadow headers also make the NDK's varargs wrappers `static
-    inline` (`__stdargs` redefined around the include): with
-    `-fno-toplevel-reorder` every unused one was kept as dead code.
+  * the NDK's varargs wrappers are `static inline` (configure checks it,
+    `cmake/check-toolchain.cmake`): with `-fno-toplevel-reorder` a
+    wrapper that is not inline would be kept as dead code even if unused.
 
   Hand-written `__asm` calls of OS functions (or of non-NDK libraries,
   e.g. neilsreqtoolslib's reqtools calls with `movem.l a3-a4,-(sp)`) are

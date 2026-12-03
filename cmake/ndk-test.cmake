@@ -4,10 +4,11 @@
 #
 #   cmake -DMODE=varargs -DCC=... -DFLAGS="..." -DSHADOW=DIR -DWANT=NAME
 #         -DSRC=cmake/ndk/varargs.c -P ndk-test.cmake
-#     with -I SHADOW (none: SHADOW empty, the broken input) the object
-#     holds the varargs wrapper __NAME_va and no other one, without a
-#     warning, and the wrapper's code equals the one the NDK's header gives
-#     without the shadow
+#     with -I SHADOW the object holds the varargs wrapper __NAME_va and no
+#     other one, without a warning, and the wrapper's code equals the one
+#     the NDK's header gives without the shadow (the broken input,
+#     cmake/ndk/varargs-old.c, adds an unused wrapper of an older NDK's
+#     form)
 #   cmake -DMODE=poison ... -DWANT=NAME -DSRC=cmake/ndk/poisoned.c
 #     compiling fails with "attempt to use poisoned 'NAME'" (with SHADOW
 #     empty, the broken input, it compiles: that fails the test)

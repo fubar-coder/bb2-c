@@ -1297,8 +1297,9 @@ same with `cmake/ndk/poisoned-va.c`, a call of the varargs form
 AddAppIcon (its wrapper of the toolchain's NDK, `static __inline__
 __stdargs`, must be found by the scan); `ndk_varargs_inline` compiles
 `cmake/ndk/varargs.c` (OpenWindowTags) and expects only its wrapper, with
-the NDK's code and without a warning, `ndk_varargs_inline_broken` without
-the shadow headers, where every wrapper of intuition.h is emitted
+the NDK's code and without a warning, `ndk_varargs_inline_broken` the
+same with `cmake/ndk/varargs-old.c`, which adds an unused wrapper of an
+older NDK's form (`static __stdargs`, not inline) that must be reported
 (`cmake/ndk-test.cmake`; assembler text on stdout, no file).
 ccache and `#embed` (`docs/development.md`, "ccache";
 `cmake/ccache-embed-test.cmake`): `ccache_embed` (m68k compiler) and
