@@ -29,9 +29,9 @@
 
 ## 5. Coordinator steps
 
-- [ ] 5.1 Site rows and `site/data/fixoverview.yaml` rows for #1250 and #1248 (severities proposed by the implementer), labels `fixed-in-port` after the push.
-- [ ] 5.2 Archive this change after the acceptance.
-- [ ] 5.3 Targeted acceptance for #1239, #1250 and #1248 (decision of 2026-12-03; the full acceptance comes before a push): clean rebuild, the prev comparison of every compiled result (`ctest --preset all -R '_prev|^corpus|ted_ab$|prev_results'`), the tests of the three issues, `ctest --preset bug-orig` and `ctest --preset host`. After it #1239 is closed by hand with a comment naming bc5c2b6c6 and its PREV_INTENDED list, and labelled. Verify: all green, the PREV_INTENDED union matches the commit messages.
+- [x] 5.1 Site rows and `site/data/fixoverview.yaml` rows for #1250 and #1248 (severities proposed by the implementer), labels `fixed-in-port` after the push. Done on 2026-12-03 (#1250 severity 5, #1248 severity 4 as an entry of its own, the #1070 row corrected); the labels come after the push.
+- [x] 5.2 Archive this change after the acceptance.
+- [x] 5.3 Targeted acceptance for #1239, #1250 and #1248 (decision of 2026-12-03; the full acceptance comes before a push): clean rebuild, the prev comparison of every compiled result (`ctest --preset all -R '_prev|^corpus|ted_ab$|prev_results'`), the tests of the three issues, `ctest --preset bug-orig` and `ctest --preset host`. After it #1239 is closed by hand with a comment naming bc5c2b6c6 and its PREV_INTENDED list, and labelled. Verify: all green, the PREV_INTENDED union matches the commit messages. Done on 2026-12-03 as the full acceptance instead (the targeted run had not run; user decision of 2026-12-03): clean rebuild 0 warnings, prev = 5127bf799 with the union of the three fix commits' lists; the one unnamed result (site example type-system-16) added to #1250's fix message; the timeouts under load passed on a rerun; bug-orig the same 16 REPRODUCED; originals green after the memory-corrupting tests were made deterministic (createshape-count0, animlib, gtlib, shapeslib with inject guard=65536, rigtmenulib).
 
 ## Workflow follow-up
 
