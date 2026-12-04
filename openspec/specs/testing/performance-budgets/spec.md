@@ -6,7 +6,7 @@ Defines the library benchmark on the cycle-exact A500 in warp mode: cycles per c
 ## Requirements
 
 ### Requirement: The benchmark measures cycles per command
-A benchmark test SHALL run one loop per command in the emulated A500 (68000, Kickstart 1.3, ECS) with cycle-exact CPU, memory and blitter, runtime error checking off and the emulator in warp mode (no wait for the host clock). It SHALL run one emulator session per bench program, the sessions side by side, measure with a CIA timer, subtract the empty loop, and report cycles per call. The values SHALL NOT depend on the host's load or on how many sessions run.
+A benchmark test SHALL run one loop per command in the emulated A500 (68000, Kickstart 1.3, ECS) with cycle-exact CPU, memory and blitter, runtime error checking off and the emulator in warp mode (no wait for the host clock). It SHALL run one emulator session per bench program, the sessions side by side, measure with a 32-bit CIA-B counter of 10-cycle units, subtract the empty loop, and report cycles per call. The values SHALL NOT depend on the host's load or on how many sessions run.
 
 #### Scenario: A run
 - **WHEN** the benchmark runs
@@ -15,6 +15,10 @@ A benchmark test SHALL run one loop per command in the emulated A500 (68000, Kic
 #### Scenario: Repeated runs
 - **WHEN** the benchmark runs a second time
 - **THEN** a command the CPU does alone differs by at most 3 cycles per call, and a loop that waits for the blitter or follows the frame stays within its own tolerance
+
+#### Scenario: A long loop
+- **WHEN** a loop of 1000 calls of a command that costs about 206000 cycles runs
+- **THEN** timer A of CIA-B counts the E clock over its full range and timer B its underflows, the value (about 20.6 million units of 10 cycles) is within their 32 bits, and the cycles per call are reported without a wrap
 
 ### Requirement: Varying loops carry a tolerance
 A loop that waits for the blitter or depends on the frame (Cls, Circle, BBlit, PlayModule per frame), and a few small loops that move by 2 to 3 cycles, SHALL carry their own tolerance in the budget file, written `B~T`: `B` the highest value of at least five runs, `T` twice their spread; `B + T` is the limit.

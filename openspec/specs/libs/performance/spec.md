@@ -13,14 +13,14 @@ A change made for speed SHALL NOT change what a command returns, draws or report
 - **THEN** every quotient, remainder and the fix kept at the entry (#200) give the values of the expected data
 
 ### Requirement: The speed profile
-The libraries SHALL be built at `-Os` except those in the speed profile. The speed profile (`ACIDLIBS_SPEED`) SHALL contain bitmaplib, medlib, sortlib, stringfunclib, trackerlib and vallib. A library joins it only where the measurement shows a gain without slowing a command; strings1lib and strings2lib are not in it (they measured faster at `-Os` after their copy loops were rewritten, design.md Decision 15).
+The libraries SHALL be built at `-Os` except those in the speed profile, built at `-O2` with the profile's flags: the acidlibs of `ACIDLIBS_SPEED` (bitmaplib, medlib, sortlib, stringfunclib, trackerlib, vallib). A library joins it only where the measurement shows a gain on its hot path worth its size; strings1lib and strings2lib are not in it (they measured faster at `-Os` after their copy loops were rewritten, design.md Decision 15).
 
 #### Scenario: The profile list
 - **WHEN** the library build is configured
-- **THEN** the six libraries are compiled at `-O2` with the profile's flags and every other acidlib at `-Os`
+- **THEN** the six acidlibs are compiled at `-O2` with the profile's flags and every other library at `-Os`
 
 ### Requirement: C first, assembler where C stays behind
-A hot routine SHALL first be written in C and measured. It MAY be an assembler block in its library's C file only where C stays more than about 1 to 2 % behind the original's cycles per call, taking the original's algorithm from the CD's library. A block SHALL keep the registers its entry requires under `libs/register-contract`, SHALL keep the decided fixes at its entry, and SHALL be covered by a library test case that the original and the C build both pass.
+A hot routine SHALL first be written in C and measured. It MAY be an assembler block in its C file only where C stays more than about 1 to 2 % behind the original's cycles per call, with the original's algorithm from the CD's library or a faster one shown by measurement. A block SHALL keep the registers its entry requires under `libs/register-contract`, SHALL keep the decided fixes at its entry, and SHALL be covered by a library test case that the original and the C build both pass.
 
 #### Scenario: The order of the work
 - **WHEN** the change is carried out
@@ -38,6 +38,10 @@ A hot routine SHALL first be written in C and measured. It MAY be an assembler b
 - **WHEN** the C copy loop of `copstring` measures within 1 to 2 % of the original's assembler
 - **THEN** no assembler block is added
 
+#### Scenario: A faster algorithm than the original's
+- **WHEN** FNSPrint's row loop is an assembler block that sorts the plane pointers into set and clear lists once per text line
+- **THEN** it is measured faster than the block with the original's algorithm, draws the same as before, and a library test covers a colour change inside a line
+
 ### Requirement: Slow commands are listed
 After the work the commands that are still 10 % or more slower than the original SHALL be listed with their cause, from at least three runs of the benchmark and one run of the original (`perf-analysis/final-table.md`). A command whose gap is a decided fix (an intended deviation) or a frame or blitter loop that varies is named as such.
 
@@ -51,3 +55,14 @@ A commit that changes a routine for speed SHALL name the measured cycles per cal
 #### Scenario: A change without effect
 - **WHEN** a block measures the same as the C it replaces
 - **THEN** the change is not committed
+
+### Requirement: The block layout of the size profile
+A library built at `-Os` SHALL use the simple block layout (`-freorder-blocks-algorithm=simple`), which keeps a hot path in line; the toolchain's STC layout merges shared tails and adds taken jumps on hot paths. 2dlib and collslib SHALL keep STC: with simple their commands measure slower or their code larger without a gain. A library changes its layout only after a measurement of its commands and its size.
+
+#### Scenario: A string copy
+- **WHEN** strings2lib is built at `-Os`
+- **THEN** it uses the simple layout, and its copy loop costs no more per copy than the budgets of `bstr` allow
+
+#### Scenario: A library that keeps STC
+- **WHEN** collslib is built
+- **THEN** it is compiled at `-Os` with the STC layout, and `ShapesHit`, `SpritesHit` and `RectsHit` stay within their budgets
