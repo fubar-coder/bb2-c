@@ -235,7 +235,8 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         }
         if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "serial")
             || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
-            || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "timeout") || !strcmp(key, "parallel")
+            || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile")
+            || !strcmp(key, "timeout") || !strcmp(key, "parallel")
             || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")) {
             char *e;
             unsigned long u = strtoul(val, &e, 10);
@@ -243,7 +244,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "serial")
                 || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg")
                 || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps") || !strcmp(key, "cell")
-                || !strcmp(key, "editrun")) {
+                || !strcmp(key, "editrun") || !strcmp(key, "host_compile")) {
                 if (strcmp(val, "on") && strcmp(val, "off")) {
                     free(val);
                     return fail(p, err, errlen, "line %u: %s=on or %s=off", no, key, key);
@@ -256,6 +257,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                   : !strcmp(key, "must_compile") ? &p->must_compile
                   : !strcmp(key, "cell") ? &p->cell
                   : !strcmp(key, "editrun") ? &p->editrun
+                  : !strcmp(key, "host_compile") ? &p->host_compile
                   : !strcmp(key, "mask_traps") ? &p->mask_traps : &p->regression)
                     = !strcmp(val, "on");
             } else if (!*val || *e || !u) {
@@ -627,6 +629,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         return fail(p, err, errlen, "hang_from=run needs hang_after= and runs (not run=off)");
     if (p->must_compile && p->run)
         return fail(p, err, errlen, "must_compile=on needs run=off");
+    /* a host compile never runs a program: a pass that runs its programs is refused
+       (a cell's run is the case runner's: it decides the host compile itself) */
+    if (p->host_compile && p->run && !p->cell)
+        return fail(p, err, errlen, "host_compile=on needs run=off (or cell=on)");
     /* compile only: nothing that belongs to the runs */
     if (!p->run && (p->launcher || p->gate || p->serial || p->runwrap || p->runargs || p->launcherargs
                       || p->expect))
@@ -1795,6 +1801,54 @@ static struct amiga_emulation *start(const struct corpus_pass *p, size_t c, cons
                                      unsigned port, char *err, size_t errlen)
 {
     return corpus_session_start(p, c, text, port, NULL, 0, err, errlen);
+}
+
+/* ------------------------------------------------------------ the host */
+
+int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
+{
+    size_t i;
+
+    if (p->machine && strcmp(p->machine, "a1200")) {
+        snprintf(why, len, "machine=%s", p->machine);
+        return 1;
+    }
+    for (i = 0; i < CORPUS_FLOPPIES && !p->floppy[i]; i++)
+        ;
+    {
+        const char *r = p->nuae ? "uae" : p->rtg ? "rtg" : i < CORPUS_FLOPPIES ? "floppy"
+                        : p->nmounts ? "mount" : p->serial ? "serial" : p->wrap ? "wrap"
+                        : p->editrun ? "editrun" : NULL;
+
+        if (r) {
+            snprintf(why, len, "%s", r);
+            return 1;
+        }
+    }
+    for (i = 0; i < p->njoblines; i++)
+        if (!strncmp(p->joblines[i], "run=", 4) || !strncmp(p->joblines[i], "menu=", 5)) {
+            snprintf(why, len, "jobline=%.*s", (int)strcspn(p->joblines[i], "=|"), p->joblines[i]);
+            return 1;
+        }
+    {
+        int orig = p->orig != NULL;
+        const char *r;
+
+        for (i = 0; i < p->nconfigs; i++)
+            orig |= p->configs[i].expect == CORPUS_EXEINFO;
+        r = p->nremoves ? "remove" : p->defaultdbug ? "defaultdbug"
+                        : p->cli == CORPUS_CLI_AMIBLITZ3 ? "cli=amiblitz3" : orig ? "originals" : NULL;
+
+        if (r) {
+            snprintf(why, len, "%s", r);
+            return 1;
+        }
+    }
+    if (p->nsources != 1) {
+        snprintf(why, len, "%zu sources", p->nsources);
+        return 1;
+    }
+    return 0;
 }
 
 /* ------------------------------------------------------------ results */

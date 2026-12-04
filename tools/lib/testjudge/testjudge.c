@@ -1172,6 +1172,40 @@ int tj_case_alone(const struct tc_config *conf, const struct tc_matrix *m, const
     return 0;
 }
 
+int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, size_t cell,
+                    const struct tp_source *src, const char *case_name)
+{
+    int mode, r, only = 0;
+    struct tc_assertions as;
+    struct tc_ends e;
+    char err[600];
+    size_t n;
+
+    if (m->cells[cell].originals || m->cells[cell].oracle)
+        return 0;
+    mode = cell_mode(conf, m, cell, case_name, case_has_deviation(conf, src, case_name));
+    /* an alternative end may let the program run */
+    r = tc_ends_for(conf, m, cell, case_name, mode, &e, err, sizeof err);
+    if (r == -2)
+        return -1;
+    if (r)
+        return 0;
+    n = e.n;
+    tc_ends_free(&e);
+    if (n)
+        return 0;
+    r = tc_assertions_for(conf, m, cell, case_name, mode, &as, err, sizeof err);
+    if (r == -2)
+        return -1;
+    if (r)
+        return 0;
+    for (size_t a = 0; a < as.n; a++)
+        if (as.a[a].q.kind == TC_Q_END_RUN)
+            only = as.a[a].p.op == TC_P_NOT_EXISTS;
+    tc_assertions_free(&as);
+    return only;
+}
+
 /* the session key of a configuration with no setting but timeout (0: none,
    the environment's) */
 static char *plain_key(const struct tc_env *env, long long timeout)

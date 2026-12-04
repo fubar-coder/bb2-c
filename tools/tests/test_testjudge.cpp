@@ -1392,6 +1392,63 @@ TEST_CASE("testjudge: the cases that run on their own", "[testjudge]")
     }
 }
 
+// whether a cell of case c only compiles
+static int compile_only(const fixture &f, const char *cell, const char *c)
+{
+    return tj_compile_only(&f.conf, &f.m, f.cell(cell), &f.src, c);
+}
+
+TEST_CASE("testjudge: the cells that only compile", "[testjudge]")
+{
+    // the default end.run exists: the program runs
+    {
+        fixture f("", "", "a", sharedsrc);
+
+        CHECK(compile_only(f, "default", "a") == 0);
+    }
+    // end.run not exists in the asserts: compile only, for the case it names
+    {
+        fixture f("", "[asserts]\n\"end.run\" = \"not exists\"\n", "a", sharedsrc);
+
+        CHECK(compile_only(f, "default", "a") == 1);
+        CHECK(compile_only(f, "default", "b") == 1);
+    }
+    {
+        fixture f("", "[asserts.\"case=b\"]\n\"end.run\" = \"not exists\"\n", "a", sharedsrc);
+
+        CHECK(compile_only(f, "default", "a") == 0);
+        CHECK(compile_only(f, "default", "b") == 1);
+    }
+    // not exists only in a deviation of the side originals: a fixed bug judges the
+    // port's cell plain (it runs), the faulty cell is not on the side port
+    {
+        fixture f("", "fixed-orig = 7\n[matrix]\nlibs = [\"cd\", \"clib\"]\n[deviations.\"libs=cd\"]\n"
+                      "\"end.run\" = \"not exists\"\n",
+                  "a", sharedsrc);
+
+        CHECK(compile_only(f, "clib", "a") == 0);
+        CHECK(compile_only(f, "cd", "a") == 0);
+    }
+    // an open bug judges the port's cell with the deviation as if its axis term
+    // matched: compile only there too
+    {
+        fixture f("", "[matrix]\nlibs = [\"cd\", \"clib\"]\n[deviations.\"libs=cd\"]\n"
+                      "\"end.run\" = \"not exists\"\n",
+                  "a", sharedsrc);
+
+        CHECK(compile_only(f, "clib", "a") == 1);
+    }
+    // an alternative end that applies: it may let the program run
+    {
+        fixture f("", "[asserts]\n\"end.run\" = \"not exists\"\n[ends.\"compiler=port,case=b\"]\nreason = \"r\"\n"
+                      "one = [\"end.run not exists\"]\ntwo = [\"end.run exists\"]\n",
+                  "a", sharedsrc);
+
+        CHECK(compile_only(f, "default", "a") == 1);
+        CHECK(compile_only(f, "default", "b") == 0);
+    }
+}
+
 // the environment's time limit of the tests of tj_bundle_case
 static const std::string env90 = "[runner]\ntimeout = \"90\"\nrun-hang-after = \"8\"\n";
 
