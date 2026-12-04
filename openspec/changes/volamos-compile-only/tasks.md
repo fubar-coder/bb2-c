@@ -34,7 +34,7 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 
 ## 5. Statistics and docs
 
-- [ ] 5.1 `teststats.c`: `snapshot=host` counts as a warm session in the stats and in `testinfo costs`; document the values `machine=volamos`, `snapshot=host` in `statline.h`. Verify: a teststats test with a host line (the scenario of the spec) passes.
+- [x] 5.1 `teststats.c`: `snapshot=host` counts as a warm session in the stats and in `testinfo costs`; document the values `machine=volamos`, `snapshot=host` in `statline.h`. Verify: a teststats test with a host line (the scenario of the spec) passes.
 - [ ] 5.2 Docs: `tests/README.md` ("Running them": a paragraph "Compiles on the host"; "The prev build"; "Test statistics"), `tests/corpus/runner/README.md` (`pass` key, `case`), `corpus.h` key list, `README.md` and `AMIGA-EMULATION-SETUP.md` (volamos as an optional tool, its minimum version, `BB2C_VOLAMOS`), `tools/lib/volamos/README.md`. Verify: `readme_corpusrun` and `help_corpusrun` pass; the docs name the minimum as the header does.
 
 ## 6. Cross-check and measurement

@@ -679,6 +679,13 @@ static int only_served(const struct test *te)
     return te->nruns > 0;
 }
 
+/* a session that started warm: restored from a snapshot, or a compile on
+   the host under volamos (snapshot=host, statline_volamos.h) */
+static int warm_session(const struct statline *s)
+{
+    return !strcmp(s->snapshot, "restored") || !strcmp(s->snapshot, "host");
+}
+
 /* the measured COST of a test, 0 = none (see teststats.h) */
 static unsigned measured_cost(const struct test *te, size_t nfiles, int *bad)
 {
@@ -692,7 +699,7 @@ static unsigned measured_cost(const struct test *te, size_t nfiles, int *bad)
         goto out;
     }
     for (size_t k = 0; k < te->nsess; k++)
-        if (!strcmp(te->sess[k].st.snapshot, "restored") && !served_in(te, te->sess[k].file))
+        if (warm_session(&te->sess[k].st) && !served_in(te, te->sess[k].file))
             warm[nwarm++] = te->sess[k].st.session;
     if (!nwarm)
         goto out;               /* only cold sessions: no measurement */
@@ -707,7 +714,7 @@ static unsigned measured_cost(const struct test *te, size_t nfiles, int *bad)
             continue;
         for (size_t k = 0; k < te->nsess; k++)
             if (te->sess[k].file == f) {
-                sum += !strcmp(te->sess[k].st.snapshot, "restored") ? te->sess[k].st.session : est;
+                sum += warm_session(&te->sess[k].st) ? te->sess[k].st.session : est;
                 any = 1;
             }
         if (any)
