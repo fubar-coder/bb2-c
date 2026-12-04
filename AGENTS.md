@@ -10,7 +10,7 @@ The current coordinator handoff is `~/.local/share/bb2-c-work/decisions/handoff.
 
 ## Decisions
 
-User decisions and their scope are recorded in `~/.local/share/bb2-c-work/decisions/`. Read `decisions/README.md` for the layout and `decisions/decisions.md` first. For a question that is not settled by an applicable active decision, read `process.md` and `catalog.md` completely, then find relevant entries in `areas/`, `tasks/`, `rounds/`, or `archive/` as the README describes. Preserve the user's wording and scope; distinguish active decisions from proposals, and report contradictions instead of silently resolving them. Do not edit these files unless the user specifically asks.
+User decisions and their scope are recorded in `~/.local/share/bb2-c-work/decisions/`. Read `decisions/README.md` for the layout and `decisions/decisions.md` first. For a question that is not settled by an applicable active decision, read `process.md` and `catalog.md` completely, then find relevant entries in `areas/`, `tasks/`, `rounds/`, or `archive/` as the README describes. Proposed general rules that the user has not decided yet are in `decisions/decision-candidates.md`; they apply only to the case they were said for. Preserve the user's wording and scope; distinguish active decisions from proposals, and report contradictions instead of silently resolving them. Do not edit these files unless the user specifically asks.
 
 ## Agent definitions
 
