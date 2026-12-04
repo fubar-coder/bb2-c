@@ -12,6 +12,22 @@ tests are skipped (return value 77). How the test runs use the emulator:
 Amiberry ≥ 8.4 in `PATH`. The configurations of the machines below were
 taken from Amiberry 8.5.0.
 
+## volamos (optional)
+
+volamos, an API-level AmigaOS runtime on the host, is optional: with
+volamos 0.25.0 or later in `PATH` (no upper bound; the minimum is
+`VOLAMOS_VERSION_MIN` in `tools/lib/volamos/volamos.h`), the tests that
+only compile (the comparisons with the prev build of one source, their
+selftests, the compile-only cells of the case tests) compile on the host
+instead of in emulator sessions; nothing runs there. They still need
+Amiberry and the files below when volamos fails or a test needs the
+emulator. Without volamos, with an older one or with the environment
+variable `BB2C_VOLAMOS=0` they compile in the emulator as before.
+volamos keeps no state of yours: every call runs with `--no-config` and
+its `SYS:` in the test's run directory. Details:
+`tools/lib/volamos/README.md`; which tests: `tests/README.md`, "Compiles
+on the host".
+
 ## Machine a1200 (default): Kickstart 3.1, AGA
 
 The a1200 (and the a600, below) run on Amiga Forever 11's Kickstart 3.1

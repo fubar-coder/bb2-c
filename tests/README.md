@@ -1424,6 +1424,38 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   double fault, a jump to no memory: it never runs again) ends at once
   with the state `halt` instead of waiting for its time limit
   (`timeout`) (`tools/lib/amiga_emulation/README.md`, "Session states").
+* **Compiles on the host:** the tests that only compile run their
+  compiles under volamos, an API-level AmigaOS runtime on the host, instead
+  of in emulator sessions, when volamos is usable: an executable `volamos`
+  in `PATH`, version 0.25.0 or later (`VOLAMOS_VERSION_MIN` in
+  `tools/lib/volamos/volamos.h`; no upper bound), and the environment
+  variable `BB2C_VOLAMOS` not `0` (`tools/lib/volamos/README.md`). These
+  are the comparisons with the prev build of one source (`PREFIX_ID_prev`,
+  the old-form `NAME_prev`; "The prev build"), their selftests
+  (`blitz2_selftest_model_*_prev`, `compiler_selftest_*_prev`) and the
+  cells on the side port of case tests whose `end.run` assertion is `not
+  exists` (`tj_compile_only`). No program runs under volamos. A
+  candidate stays in the emulator when it needs what volamos does not
+  model or the emulator gives (a machine other than the default, `uae`,
+  `rtg`, floppies, mounts, the serial port, a compiler through inject, a
+  run from the editor, a `jobline` with `run=`, `remove`, `defaultdbug`,
+  AmiBlitz3's compiler, original material, more than one source:
+  `corpus_host_refusal`); its output names the reason. Both configurations
+  of a comparison run in one runtime: if volamos fails for one of them
+  (exit status 98, a signal, no start), the whole pass compiles again in
+  the emulator; a compile-only cell whose host compile writes the
+  executable after all runs in the emulator, where it would have run.
+  Without a usable volamos (or with `BB2C_VOLAMOS=0`) the tests compile in
+  the emulator as before and say why in one line; a test is skipped (77)
+  only where it was before, without an emulator for a compile that needs
+  one. A host compile prints `corpus: CONFIG: volamos (host)` (`corpusrun
+  case: cN: volamos (host)`) and writes an `@stat` line with
+  `machine=volamos snapshot=host` ("Test statistics"). The tests keep
+  their label `emulator` and time limit: every candidate may fall back.
+  Its tests: `volamos` (the library, a fake volamos), `corpus_runner` and
+  `corpusrun_caserun` (the selection rule, the session groups),
+  `volamos_fallback_98` and `volamos_fallback_exe` (the fallbacks, in the
+  emulator).
 * **Logs:** the presets `emulator`, `all` and `bug-orig` set
   `AMIGA_EMULATION_LOG=1` and `AMIGA_EMULATION_TIMEOUT_STATE=1`: every
   session writes Amiberry's log into `amiberry.log` of its working
@@ -2669,6 +2701,14 @@ passed on the same way. snitch and CLI11 are the build's only
 `FetchContent` dependencies; every build other than a prev build
 downloads them into its own `_deps`. The originals (`archive/cd`, ...)
 are linked from the checkout.
+
+The comparisons of one source with the prev build (`PREFIX_ID_prev`,
+`NAME_prev`, their selftests) carry the pass key `host_compile=on`: with
+a usable volamos both configurations compile on the host instead of in
+two emulator sessions, or both in the emulator ("Running them",
+"Compiles on the host"). The batches (`compiler_prev`, `corpus_cd_prev*`,
+`ab3_bb2_equivalence*`, the corpus passes, `ab3_cli_prev_*`) compile in
+the emulator.
 
 What is compared (without a prev build `prev_results` is skipped, not
 passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
@@ -4151,7 +4191,9 @@ session to their output, after their report:
 
 test (the pass), config (corpus: clib/prev, in the originals runs ref/port; TED: R5/C5/... in the
 bug-orig mode, else the session sNNN; corpusrun cd: the worker), machine, what
-the snapshot mode did (cold, restored, first-save, fallback, single), the session
+the snapshot mode did (cold, restored, first-save, fallback, single; host for a
+compile on the host under volamos, whose machine is `volamos`: "Running
+them", "Compiles on the host"), the session
 time without the wait for an emulator slot, the wait, the part counted
 against the time limit, the limit, the end (done, timeout, halt,
 exited, failed) and the verdict of the config (bug-orig FIXED/REPRODUCED/DIFFERS/
@@ -4185,7 +4227,8 @@ line `NAME COST` per test, sorted by name): the median over the runs of
 the sum of a test's emulator sessions' times without the slot wait, a
 session that did not start from a snapshot (a cold start, a first save:
 once per slot and run, not a property of the test) counted as the test's
-median warm session; a test without a warm session has no entry. The
+median warm session (a compile on the host, `snapshot=host`, is warm); a
+test without a warm session has no entry. The
 build reads it: `cmake/test-cost.cmake` (every CMake test with an entry,
 the list of the long tests for those without), `cmake/bug-orig-order.cmake`
 (the old-form bug-orig tests) and `tools/testreg --costs` (the tests of

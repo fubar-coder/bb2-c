@@ -38,6 +38,11 @@ compiler and libraries.
 * a C and C++ compiler for the host (tools and host tests)
 * for the emulator tests only: Amiberry and your own Kickstart ROM and
   hardfiles (`AMIGA-EMULATION-SETUP.md`)
+* optional: volamos 0.25.0 or later in `PATH` (an AmigaOS runtime on the
+  host): the tests that only compile then compile on the host instead of
+  in the emulator, which saves emulator sessions; without it (or with
+  `BB2C_VOLAMOS=0`) they compile in the emulator (`tests/README.md`,
+  "Compiles on the host")
 
 ## Building
 

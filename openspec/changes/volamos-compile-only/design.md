@@ -301,3 +301,32 @@ prev comparisons, compile-only cases, prev selftests). The "before"
 figures of 6.2 come from the emulator `@stat` lines of existing data
 (`tests/data/test-costs.txt`, compile-share.md), not from a second full
 run.
+
+## Findings of the implementation (2026-12-04)
+
+- hangstub (the prev compiler of the "lost" selftests,
+  `compiler_selftest_lost_*_prev`, `blitz2_selftest_model_differs_prev`,
+  `_intended_prev`) calls `Wait(0)`; volamos 0.25.0 ends that at once with
+  exit status 98 ("Wait(0x00000000) would deadlock: no other task is
+  runnable"), not by `--timeout`. By D7 that is a fallback: the pass
+  compiles both configurations again in the emulator, where hangstub runs
+  into the session's limit as before; the verdicts are the same. The
+  scenario "A compiler that never ends" of `testing/host-compile` (exit 97,
+  `timeout`) is therefore not what these selftests show; the spec is left
+  as it is and the case is reported to the coordinator.
+- `end.run = "not exists"` holds for a compile that fails and for a program
+  that ends before the end entry of its run. Of the 81 cases of
+  compile-share.md, appendix A2, 70 compile on the host; 11 (the nine
+  `blitz2_expr_tsr_div0_trap__*`, `bug_orig_speaklib_finit_without_init`,
+  `regression_wbstartuplib_without_wbstartup`) compile and run a program
+  that stops at a runtime error: their host compile writes the executable,
+  so they run in the emulator (D6). compile-share.md's estimate counts them
+  as saved sessions.
+- `blitz2_selftest_model_local_data_prev` and
+  `_local_data_differs_prev` compile the driver with its data sources in
+  one pass (2 and 3 sources): by D3 they stay in the emulator.
+- volamos ends with exit status 2 when it refuses its argument list (an
+  unknown option); D7 reads that as the compiler's return code 2. The
+  argument lists are fixed in the code and blitz2 never returns 2, so such
+  a run shows as a compile without its RESULT line (a visible failure).
+  `measurement.md`, "volamos 0.25.0".

@@ -82,7 +82,15 @@ DIFFERS.
 
 Runs one pass of the pass file `PASSFILE` and writes the report (to
 `report=` and stdout), then one `@stat` line per emulator session
-(`tests/README.md`, "Test statistics"). With the pass key `record=check`
+(`tests/README.md`, "Test statistics"). A pass with the key
+`host_compile=on` (`run=off`: the comparisons of one source with the prev
+build and their selftests) compiles every configuration on the host under
+volamos (`tools/lib/volamos/README.md`) when volamos is usable and
+`corpus_host_refusal` gives no reason, at most `parallel=` at a time, and
+writes an `@stat` line with `machine=volamos snapshot=host` per
+configuration; otherwise, and when volamos fails for one configuration,
+every configuration compiles in emulator sessions, and the output names
+the reason (`tests/README.md`, "Compiles on the host"). With the pass key `record=check`
 a bug-orig pass (`orig=`) runs only the original and compares its
 observation with the recorded one, `orig=`, which it never writes (the
 compare test `bug_orig_record_ID`; `tests/README.md`, "Recorded
@@ -291,7 +299,16 @@ sets `timeout` to that value. A cell whose program runs
 through inject (`pad`, or a `runwrap` of inject) has inject's report, the
 output's `inject:` lines, as its query `inject`; a cell whose compiler
 runs through inject (a `wrap` of inject) has the `inject:` lines of the
-compiler's output `blitz2.out` as its query `compile.inject`.
+compiler's output `blitz2.out` as its query `compile.inject`. A cell on
+the side port whose effective `end.run` assertion is `not exists` for
+every case of its run (`tj_compile_only`) compiles on the host under
+volamos before the sessions, when volamos is usable and
+`corpus_host_refusal` gives no reason for its pass (`corpusrun case: cN:
+volamos (host)` and an `@stat` line with `machine=volamos snapshot=host`);
+it is in no session group (`cr_session_group`). One for which volamos
+fails, or whose compile writes the executable after all, runs in its
+session group as without volamos (`tests/README.md`, "Compiles on the
+host").
 
 A cell with `editor-run = "on"` (change `basic-test-editor-run`) runs the
 driver from the editor instead of from the shell: its pass has
@@ -371,7 +388,7 @@ whose driver cannot be written fails it), and the test `PREFIX_ID_prev`
 --prev-libs DIR [--intended ENTRY]...`) compiles that driver once per
 combination of `runtime-errors` and `overflow-check` among the cells of
 the side port, a pass of
-`corpus.h` with `run=off`, `clib` and `prev|exe:clib` each (`cr_prev_pass`;
+`corpus.h` with `run=off`, `host_compile=on`, `clib` and `prev|exe:clib` each (`cr_prev_pass`;
 without the keys of a run, also without `editrun` and `defaultdbug`: a
 test that runs from the editor is compiled as any other):
 the compiles `ID` and `ID-runerrs`, with overflow checking `-overflow`
