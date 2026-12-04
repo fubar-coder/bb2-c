@@ -172,3 +172,18 @@ timings above.
 None known that is better than the source of the library having a form
 that makes the compiler emit the `lea` (for example another way to write
 the address, to be tried; not done yet).
+
+Note (not part of the filed report, AmigaPorts/m68k-amigaos-gcc#465):
+bb2-c now has source forms that get the `lea` back at its three places
+(#1255, commit 65965a878), each checked by the disassembly:
+
+* printlib `makelong`: the divisor table stored from the highest value
+  down and walked from its start (`lea _divisors,a2`, `move.l (a2)+`).
+* printlib `_doprint`: the cause there was not the address form. The
+  loop-invariant pass moved `pl+42` out of the argument loop into a
+  register, cse2 built the number buffer as that register + 32, and LRA
+  split it (`-fno-move-loop-invariants` confirms it). `prtype1` now
+  outputs the formatted text itself, which gives `lea _pl+74,a0`.
+* trackerlib `mt_music`: the loop over the voices in frames without a
+  new row runs from voice 3 down to 0; upwards, every counter form
+  either kept the split or replaced the counter by a `cmp.l #imm,An`.
