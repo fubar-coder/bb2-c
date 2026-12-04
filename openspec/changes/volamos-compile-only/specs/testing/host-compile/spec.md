@@ -120,8 +120,12 @@ the compile to the emulator, keeping volamos' messages in the run
 directory.
 
 #### Scenario: A compiler that never ends
-- **WHEN** the prev compiler of `blitz2_selftest_model_differs_prev` (hangstub) runs under volamos
-- **THEN** it ends by the time limit as `timeout` and the test reports the compile without a result, as in the emulator
+- **WHEN** volamos ends the compile of prev at its time limit with exit status 97 (`compiler_selftest_volamos_timeout_prev`, a fake volamos)
+- **THEN** the compile ends as `timeout` and the test reports it without a result, as in the emulator
+
+#### Scenario: A deadlock falls back to the emulator
+- **WHEN** the prev compiler waits for a signal no task can send (hangstub's `Wait(0)` in `blitz2_selftest_model_differs_prev`) and volamos ends it with exit status 98
+- **THEN** both configurations compile in the emulator, where the compile ends by the session's limit as before, and the output names the volamos failure
 
 #### Scenario: An unhandled library call
 - **WHEN** volamos ends a compile with exit status 98

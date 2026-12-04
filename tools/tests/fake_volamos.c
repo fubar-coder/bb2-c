@@ -7,7 +7,10 @@
  *                         "volamos 0.25.0"; "" prints nothing)
  *   FAKE_VOLAMOS_ARGS     a file its arguments are written to, one per line
  *   FAKE_VOLAMOS_MATCH    the variables below act only when an argument
- *                         contains this text (else: exit 0, no output)
+ *                         contains this text (else: exit 0, no output, or
+ *                         FAKE_VOLAMOS_REAL)
+ *   FAKE_VOLAMOS_REAL     the real volamos: a call the match does not hit
+ *                         runs it with the same arguments
  *   FAKE_VOLAMOS_STDOUT   text written to standard output
  *   FAKE_VOLAMOS_STDERR   text written to standard error
  *   FAKE_VOLAMOS_TOUCH    VOLUME:PATH: the file PATH of the volume given
@@ -20,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 /* the host path of VOLUME:PATH through the -V arguments (malloc'd), NULL: none */
 static char *host_path(int argc, char **argv, const char *amiga)
@@ -68,6 +72,12 @@ int main(int argc, char **argv)
     }
     for (int i = 1; !act && i < argc; i++)
         act = strstr(argv[i], match) != NULL;
+    if (!act && (e = getenv("FAKE_VOLAMOS_REAL"))) {
+        argv[0] = (char *)e;
+        execv(e, argv);
+        fprintf(stderr, "fake volamos: cannot run %s\n", e);
+        return 98;
+    }
     if (!act)
         return 0;
     if ((e = getenv("FAKE_VOLAMOS_STDOUT")))

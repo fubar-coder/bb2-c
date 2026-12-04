@@ -206,7 +206,9 @@ plain pass; `host_compile=on` with `run=on` refused by `corpus_parse`.
 deviation only on the side originals, an assertion on what only a run
 shows, `!ExpectError`), a host cell not in any session
 group, the fallback cell back in its group. `teststats`: a `snapshot=host`
-line counted warm. Emulator label (they need Amiberry for the fallback):
+line counted warm. `compiler_selftest_volamos_timeout_prev` (label emulator, no session:
+the fake ends prev with 97, the real volamos compiles clib; skipped
+without volamos). Emulator label (they need Amiberry for the fallback):
 `volamos_fallback_98` (fake exits 98 for `prev`: the pass runs both
 configurations in the emulator and passes), `volamos_fallback_exe` (fake
 writes `out/NAME` for a compile-only case: the cell runs in the emulator).
@@ -325,9 +327,15 @@ run.
   runnable"), not by `--timeout`. By D7 that is a fallback: the pass
   compiles both configurations again in the emulator, where hangstub runs
   into the session's limit as before; the verdicts are the same. The
-  scenario "A compiler that never ends" of `testing/host-compile` (exit 97,
-  `timeout`) is therefore not what these selftests show; the spec is left
-  as it is and the case is reported to the coordinator.
+  user's decision ("Spec anpassen"): the spec gets the scenario "A deadlock
+  falls back to the emulator"; the timeout scenario (97) stays and is
+  checked by `compiler_selftest_volamos_timeout_prev`: a fake volamos
+  (`FAKE_VOLAMOS_REAL` runs the real one for clib) ends prev with 97, the
+  pass reports `session prev: timeout` and the compile without a result
+  (intended), and its `@stat` line has `end=timeout`. hangstub is
+  unchanged. The test sets up its own `PATH` and unsets `BB2C_VOLAMOS`, so
+  it compiles on the host also in a run with `BB2C_VOLAMOS=0`; without a
+  real volamos it is skipped.
 - `end.run = "not exists"` holds for a compile that fails and for a program
   that ends before the end entry of its run. Of the 81 cases of
   compile-share.md, appendix A2, 70 only compile; 11 (the nine
