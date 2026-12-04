@@ -1,0 +1,41 @@
+libs: BL_SETW and BL_SETB through a union
+
+m68k-amigaos-gcc 16.2-rc27's cost model no longer turns
+(r & 0xffff0000) | (UWORD)v into clr.w + or.w (or a move.w into the low
+word) but into moveq/and.l/or.l (AmigaPorts/m68k-amigaos-gcc#459,
+docs/external-bugs/gcc-rc27-setw-or.md). The macros now read the value
+first and write it as the low word/byte through a union; the value of
+the expression stays the new r. No use has side effects in r; v is
+still evaluated once.
+
+At two uses the union form is slower than the old code, both on a hot
+path, and they keep the old instructions: scrolllib's Cls (b_cls: one
+more saved register and moveq + or.l for OR #64) and printlib's digit
+loop of Print (makeval3: move.w/or.w/move.w instead of moveq/or.l).
+makeval3 and the AND #$ffc0 of b_cls are plain long operations now
+(the high word is not touched), the OR #64 of b_cls keeps the old
+expression; scrolllib and printlib are byte-identical to the previous
+commit.
+
+Intended changes (results prev, 75 files): blitz2/acidlibs; 2dlib,
+blitzoslib, datelib, displaylib, iffiolib, medlib, palettelib, polylib,
+rawkeylib, trackerlib with their rwe-1999, rwe-1999-ahi, rwe-1999-eval
+and selftest variants; the RWE userlibs ciatrklib, riamosfunclib,
+riarexxlib, riencryptlib, rigfxlib, rigtmenulib, rilesdebuglib,
+rimapeditorlib, ripacklib, rishapeslib, risoundlib, ritrackdisklib
+(rwe-1999), risoundlib2 (rwe-1999-ahi), rievallib (rwe-1999-eval).
+
+Sizes (text, against the previous commit): acidlibs -360 bytes
+(displaylib -168, blitzoslib -112, polylib -36, palettelib -32, 2dlib
+-16, iffiolib -12, trackerlib -8, medlib -4, datelib +20, rawkeylib +8);
+RWE userlibs -276 (rievallib -68, rimapeditorlib -56, ciatrklib -24,
+riencryptlib -20, rigfxlib -20, rilesdebuglib -20, riarexxlib -16,
+rigtmenulib -12, riamosfunclib -8, rishapeslib -8, risoundlib -8,
+ritrackdisklib -8, ripacklib -4, risoundlib2 -4).
+
+tests/perf (cycles per call, before -> after): bgfx.green 190.4 ->
+164.3 (Red/Green/Blue: getcol_b), budget 167~3 -> 165~5 (seven runs,
+162.2 to 164.3); bgfx.polyf3 46824.9 -> 46739.8 (2dlib's Polyf), still
+over its budget 46670~21 of rc25, not changed here.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

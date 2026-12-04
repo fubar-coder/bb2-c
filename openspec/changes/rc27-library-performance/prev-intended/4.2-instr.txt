@@ -1,0 +1,7 @@
+blitz2/acidlibs
+libs/acidlibs/stringfunclib.obj
+libs/acidlibs/variants/rwe-1999-stringfunclib.obj
+libs/acidlibs/variants/rwe-1999-ahi-stringfunclib.obj
+libs/acidlibs/variants/rwe-1999-eval-stringfunclib.obj
+libs/acidlibs/variants/selftest-renumbered-stringfunclib.obj
+libs/acidlibs/variants/selftest-same-stringfunclib.obj
