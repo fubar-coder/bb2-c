@@ -1172,8 +1172,25 @@ int tj_case_alone(const struct tc_config *conf, const struct tc_matrix *m, const
     return 0;
 }
 
+/* a query that only a run of the program observes: its requesters, its
+   output, its serial data, inject's report of it, a program it started */
+static int run_observation(int kind)
+{
+    switch (kind) {
+    case TC_Q_REQUESTER:
+    case TC_Q_OUTPUT:
+    case TC_Q_SERIAL:
+    case TC_Q_INJECT:
+    case TC_Q_RUN:
+    case TC_Q_RUN_RC:
+    case TC_Q_RUN_OUTPUT:
+        return 1;
+    }
+    return 0;
+}
+
 int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, size_t cell,
-                    const struct tp_source *src, const char *case_name)
+                    const struct tp_source *src, const char *case_name, char *why, size_t len)
 {
     int mode, r, only = 0;
     struct tc_assertions as;
@@ -1202,7 +1219,27 @@ int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, siz
     for (size_t a = 0; a < as.n; a++)
         if (as.a[a].q.kind == TC_Q_END_RUN)
             only = as.a[a].p.op == TC_P_NOT_EXISTS;
+    /* the program runs and stops before the end entry of its run (a runtime
+       error): an assertion on what only a run shows */
+    for (size_t a = 0; only && a < as.n; a++)
+        if (strcmp(as.a[a].at.file, "(default)") && run_observation(as.a[a].q.kind)) {
+            if (why)
+                snprintf(why, len, "the program runs (%s asserted)", as.a[a].query);
+            only = 2;
+        }
     tc_assertions_free(&as);
+    /* an announced runtime error or a started program of the case */
+    for (size_t i = 0; only && i < src->nchecks; i++) {
+        const struct tp_check *k = &src->checks[i];
+
+        if ((k->kind == TP_EXPECTERROR || k->kind == TP_RUNPROGRAM) && k->nskind == TP_NS_CASE
+            && !strcmp(k->ns, case_name)) {
+            if (why)
+                snprintf(why, len, "the program runs (%s in the case)",
+                         k->kind == TP_EXPECTERROR ? "!ExpectError" : "!RunProgram");
+            only = 2;
+        }
+    }
     return only;
 }
 

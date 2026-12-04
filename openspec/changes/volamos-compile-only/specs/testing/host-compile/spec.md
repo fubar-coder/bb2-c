@@ -13,7 +13,8 @@ The runners SHALL consider a host compile only for a pass or cell that its
 registration or runner marks as a candidate: a comparison with the prev
 build of one source (`PREFIX_ID_prev`, `NAME_prev`), its selftests
 (`blitz2_selftest_model_*_prev`, `compiler_selftest_*_prev`), and a cell
-on the side port of a case test that asserts `end.run = "not exists"`.
+on the side port of a case test that asserts `end.run = "not exists"` and
+whose program does not run (the next requirement).
 
 #### Scenario: A batch pass
 - **WHEN** `compiler_prev`, `corpus_cd_prev` or `ab3_bb2_equivalence` runs with volamos in `PATH`
@@ -26,6 +27,17 @@ on the side port of a case test that asserts `end.run = "not exists"`.
 #### Scenario: A case that runs its program
 - **WHEN** a case test whose cell keeps the default `end.run = "exists"` runs
 - **THEN** its cell runs in the emulator
+
+### Requirement: A case whose program runs is no candidate
+A cell SHALL NOT be a candidate when its case asserts, beyond the
+defaults, what only a run of its program shows (the requester, the
+output, the serial data, inject's report, a started program) or announces
+a runtime error or starts a program (`!ExpectError`, `!RunProgram`); the
+output SHALL name the reason.
+
+#### Scenario: A program that stops at a runtime error
+- **WHEN** a case's cell asserts `end.run = "not exists"` and `requester = "contains \"Software Failure\""` (its program stops before the end entry of its run)
+- **THEN** its cell runs in the emulator without a host compile tried and the output names the reason
 
 ### Requirement: A candidate that needs the emulator stays there
 A candidate SHALL compile in the emulator when it has a machine other

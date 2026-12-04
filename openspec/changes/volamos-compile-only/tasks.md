@@ -17,7 +17,7 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 ## 2. The selection rule
 
 - [x] 2.1 Pass key `host_compile=on` in `corpus.h`/`corpus_parse` (refused with `run=on` outside `cell=on`) and `corpus_host_refusal` (D3). Verify: `test_corpus.c` has one broken pass per condition of D3 (each refused naming its reason) and the plain pass (selected); `ctest -R corpus_runner` passes.
-- [x] 2.2 `tj_compile_only` in `tools/lib/testjudge` (the cell's effective `end.run` assertion `not exists`, side port). Verify: cases in the testjudge tests for the default, `not exists` in `asserts`, `not exists` only in a deviation of the side originals, an `[ends]` alternative.
+- [x] 2.2 `tj_compile_only` in `tools/lib/testjudge` (the cell's effective `end.run` assertion `not exists`, side port, and nothing of the case that says its program runs: an assertion other than a default on `requester`, `output`, `serial`, `inject`, `run.*`, or `!ExpectError`/`!RunProgram` in the case; design.md D2). Verify: cases in the testjudge tests for the default, `not exists` in `asserts`, `not exists` only in a deviation of the side originals, an `[ends]` alternative, each run query asserted, `!ExpectError`.
 - [x] 2.3 Write `host_compile=on` in `prev_compile_test` (`cmake/prev.cmake`), `cr_prev_pass` (`caserun.c`) and `compiler_prev_selftest` (`tests/corpus/CMakeLists.txt`), not in `prev_compile_plain_pass`. Verify: with `-DBLITZ2_PREV=ON`, the generated `prev-compile/*.pass` hold the key except `compiler_prev.pass`; `test_caserun.c` checks the key in `cr_prev_pass`'s text.
 
 ## 3. The host path of the passes
@@ -28,7 +28,7 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 
 ## 4. The host path of compile-only cases
 
-- [ ] 4.1 `run_set` (`caserun.c`): candidates (`tj_compile_only` and no refusal of their cell pass) compile under volamos before the session groups, are observed by `cr_observe` as after a session (`session` `done` or `timeout`), and write their `@stat` line; the others keep `tc_session_key` grouping. Verify: `test_caserun.c` checks the split (a host cell in no group); `ctest -R` over the 81 compile-only cases of compile-share.md, appendix A2, passes with volamos and starts no session.
+- [x] 4.1 `run_set` (`caserun.c`): candidates (`tj_compile_only` and no refusal of their cell pass) compile under volamos before the session groups, are observed by `cr_observe` as after a session (`session` `done` or `timeout`), and write their `@stat` line; the others keep `tc_session_key` grouping; a cell whose program runs (`tj_compile_only` 2) is named with its reason. Verify: `test_caserun.c` checks the split (a host cell in no group); `ctest -R` over the 81 cases of compile-share.md, appendix A2, passes with volamos: 70 compile on the host without a session, the 11 whose program stops at a runtime error run in the emulator with the reason named, no fallback of the executable kind.
 - [x] 4.2 The fallbacks of a cell: an executable `out/NAME` after the host compile, exit 98, a signal: the cell joins its session group. Verify: emulator test `volamos_fallback_exe` (fake volamos writes `out/NAME` for a compile-only case) runs the cell in the emulator and gives the emulator's verdict.
 - [x] 4.3 Without a usable volamos the cases run as today. Verify: the A2 cases with `BB2C_VOLAMOS=0` give the same verdicts.
 

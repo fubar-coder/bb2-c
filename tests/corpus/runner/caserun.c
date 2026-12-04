@@ -2964,8 +2964,8 @@ static int set_host(struct ctx *x, struct set *s)
         char why[200], *exe, *name;
         int only = 1, wrote;
 
-        for (size_t j = 0; only && j < s->ncases; j++) {
-            int r = tj_compile_only(&x->conf, &x->m, c->idx, &x->src, s->cases[j]);
+        for (size_t j = 0; only == 1 && j < s->ncases; j++) {
+            int r = tj_compile_only(&x->conf, &x->m, c->idx, &x->src, s->cases[j], why, sizeof why);
 
             if (r < 0) {
                 fprintf(x->log, "corpusrun case: out of memory\n");
@@ -2973,7 +2973,10 @@ static int set_host(struct ctx *x, struct set *s)
             }
             only = r;
         }
-        if (!only)
+        /* end.run not exists, but a run that stops at a runtime error */
+        if (only == 2)
+            fprintf(x->log, "corpusrun case: %s: compiles in the emulator: %s\n", c->tag, why);
+        if (only != 1)
             continue;
         if (corpus_host_refusal(&c->p, why, sizeof why)) {
             fprintf(x->log, "corpusrun case: %s: compiles in the emulator: the cell needs it (%s)\n", c->tag, why);

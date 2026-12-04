@@ -82,7 +82,20 @@ pass is a cell pass, `cell=on`). It is written by `prev_compile_test`
 `prev_compile_plain_pass` (`compiler_prev`) does not write it. A case
 cell is a candidate when it is on the side port and its effective
 `end.run` assertion is `not exists` (a new `tj_compile_only` in
-`tools/lib/testjudge`, beside `tj_bundle_case`).
+`tools/lib/testjudge`, beside `tj_bundle_case`), and nothing of the case
+says that its program runs: no assertion other than a default on what
+only a run shows (`requester`, `output`, `serial`, `inject`,
+`run.NS.NAME` and its `rc` and `output`), no `!ExpectError` and no
+`!RunProgram` in the case. `end.run` `not exists` alone also holds for a
+program that stops at a runtime error before the end entry of its run;
+such a cell is excluded before the host compile is tried (round entry
+"2026-12-04 Findings of the implementation: hangstub and runtime-error
+cases": "Vorab ausschließen"), and the output names the reason. The rule
+comes from the case's own assertions, so no key has to be kept up to date;
+of the 81 cases of compile-share.md, appendix A2, it keeps out exactly the
+11 whose program runs (9 assert the requester "Software Failure", one the
+report of inject, one starts a program). The fallback of D6 for a compile
+that writes the executable stays as a safety net.
 
 Alternative: every `run=off` pass. Rejected: it would take in the site
 example compile groups, `compiler_prev` and the equivalence passes, which
@@ -190,7 +203,8 @@ volume; exit 0, 5, 97, 98, a signal; `rc=N` appended. `test_corpus.c`:
 `corpus_host_refusal` with one broken pass per condition of D3 and the
 plain pass; `host_compile=on` with `run=on` refused by `corpus_parse`.
 `test_caserun.c`: `tj_compile_only` (default `end.run`, `not exists`, a
-deviation only on the side originals), a host cell not in any session
+deviation only on the side originals, an assertion on what only a run
+shows, `!ExpectError`), a host cell not in any session
 group, the fallback cell back in its group. `teststats`: a `snapshot=host`
 line counted warm. Emulator label (they need Amiberry for the fallback):
 `volamos_fallback_98` (fake exits 98 for `prev`: the pass runs both
@@ -316,12 +330,17 @@ run.
   as it is and the case is reported to the coordinator.
 - `end.run = "not exists"` holds for a compile that fails and for a program
   that ends before the end entry of its run. Of the 81 cases of
-  compile-share.md, appendix A2, 70 compile on the host; 11 (the nine
+  compile-share.md, appendix A2, 70 only compile; 11 (the nine
   `blitz2_expr_tsr_div0_trap__*`, `bug_orig_speaklib_finit_without_init`,
   `regression_wbstartuplib_without_wbstartup`) compile and run a program
-  that stops at a runtime error: their host compile writes the executable,
-  so they run in the emulator (D6). compile-share.md's estimate counts them
-  as saved sessions.
+  that stops at a runtime error. The first implementation found them only
+  by the fallback of D6 (their host compile wrote the executable). The
+  user's decision ("Vorab ausschließen") excludes them before the host
+  compile: D2 now also asks that nothing of the case says its program runs.
+  The rerun: 70 on the host, 11 in the emulator with the reason ("the
+  program runs (requester asserted)" 9, "(inject asserted)" 1,
+  "(!RunProgram in the case)" 1), no fallback of the executable kind.
+  compile-share.md's estimate counts the 11 as saved sessions.
 - `blitz2_selftest_model_local_data_prev` and
   `_local_data_differs_prev` compile the driver with its data sources in
   one pass (2 and 3 sources): by D3 they stay in the emulator.

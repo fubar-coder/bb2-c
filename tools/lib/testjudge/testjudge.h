@@ -230,20 +230,28 @@ int tj_case_alone(const struct tc_config *conf, const struct tc_matrix *m, const
                   const struct tp_source *src, const char *case_name);
 
 /**
- * @brief Whether a cell of a case may only compile: the cell is on the
- *        side port (no original material, not AmiBlitz3's), no alternative
- *        end applies to it, and its effective `end.run` assertion, in the
- *        one mode tj_verdict judges the cell in (the defaults, the
- *        assertions, the deviations where they apply), is `not exists`.
- *        That holds for a compile that fails and for a program that ends
- *        before the end entry of its run (a runtime error): the runner of
- *        the case tests compiles such a cell on the host under volamos
- *        (OpenSpec change volamos-compile-only), and one whose compile
- *        writes the executable runs in the emulator.
- * @return 1 compile only, 0 not, -1 out of memory
+ * @brief Whether a cell of a case only compiles: the cell is on the side
+ *        port (no original material, not AmiBlitz3's), no alternative end
+ *        applies to it, and in the one mode tj_verdict judges the cell in
+ *        (the defaults, the assertions, the deviations where they apply)
+ *        its `end.run` assertion is `not exists` and no assertion other
+ *        than a default names what only a run of the program shows
+ *        (requester, output, serial, inject, run.NS.NAME and its rc and
+ *        output), and the case announces no runtime error (!ExpectError)
+ *        and starts no program (!RunProgram).  `end.run` `not exists` alone
+ *        also holds for a program that stops at a runtime error before the
+ *        end entry of its run; such a case asserts the requester or another
+ *        observation of the run and is not compile-only.  The runner of the
+ *        case tests compiles a compile-only cell on the host under volamos
+ *        (OpenSpec change volamos-compile-only); one whose compile writes
+ *        the executable after all runs in the emulator.
+ * @param why  with 2: the reason (may be NULL)
+ * @return 1 compile only; 2 not: `end.run` is `not exists` but the program
+ *         runs (why: "the program runs (requester asserted)", "... (!ExpectError
+ *         in the case)"); 0 not otherwise; -1 out of memory
  */
 int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, size_t cell,
-                    const struct tp_source *src, const char *case_name);
+                    const struct tp_source *src, const char *case_name, char *why, size_t len);
 
 /**
  * @brief The key by which the case tests of a cell are grouped into
