@@ -165,6 +165,41 @@ void volamos_run(const struct volamos_call *c, struct volamos_result *r);
 /** @brief The name of an end: "done", "timeout", "failed", "slow". */
 const char *volamos_end_name(enum volamos_end e);
 
+/**
+ * @name Host slots
+ * The host compiles of all runners of the machine share a number of slots,
+ * as the emulator sessions do theirs (amiga_emulation.h, the same flock
+ * mechanism, amiga_emulation_slot, in a directory of their own): a call
+ * starts only with a slot, so that ctest -j does not run more volamos
+ * calls at once than the machine has room for beside its emulator
+ * sessions.  The wait for a slot is the @stat line's wait.
+ * @{
+ */
+/** @brief The environment variable with the number of host slots (0 = no limit). */
+#define VOLAMOS_MAX_ENV "BB2C_VOLAMOS_MAX"
+/** @brief The number of host slots without VOLAMOS_MAX_ENV and without a file max. */
+#define VOLAMOS_SLOTS_DEFAULT 2u
+
+/** @brief The slot directory: $XDG_RUNTIME_DIR/volamos-slots, else
+           /tmp/volamos-slots-UID (malloc'd; NULL = out of memory). */
+char *volamos_slot_dir(void);
+
+/**
+ * @brief The number of host slots: $BB2C_VOLAMOS_MAX if set (0 = no limit),
+ *        else the number in dir/max (1 to 64, blanks around it), else
+ *        VOLAMOS_SLOTS_DEFAULT.
+ */
+unsigned volamos_slot_max(const char *dir);
+
+/**
+ * @brief Take a host slot of dir (volamos_slot_max of it).
+ * @param wait    1: wait for a free one; 0: -1 with errno EAGAIN if none is free
+ * @param waited  out: the seconds it waited
+ * @return the locked descriptor (close() frees the slot), -1 = none
+ */
+int volamos_slot_take(const char *dir, int wait, double *waited);
+/** @} */
+
 #ifdef __cplusplus
 }
 #endif

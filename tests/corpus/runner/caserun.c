@@ -2951,9 +2951,10 @@ size_t cr_session_group(const char *const *keys, const int *done, size_t n, size
    (volamos not usable, the cell needs the emulator, volamos failed, an
    executable after all) stays for set_sessions, which stages it again.
    0 = ok, 2 = error */
-static int set_host(struct ctx *x, struct set *s)
+static int set_host_cells(struct ctx *x, struct set *s, char **slotsp)
 {
     const struct volamos_probe *vp = NULL;
+    char *slots = NULL;
 
     if (x->o->originals)
         return 0;
@@ -2993,7 +2994,11 @@ static int set_host(struct ctx *x, struct set *s)
         fprintf(x->log, "corpusrun case: %s: volamos (host)\n", c->tag);
         fflush(x->log);
         x->ran = 1;
-        if (!corpus_host_start(&h, &c->p, 0, vp->path))
+        if (!slots && !(slots = *slotsp = volamos_slot_dir())) {
+            fprintf(x->log, "corpusrun case: out of memory\n");
+            return 2;
+        }
+        if (!corpus_host_start(&h, &c->p, 0, vp->path, slots, 1))
             corpus_host_poll(&h, 1);
         if (h.r.end == VOLAMOS_SLOW) {
             fprintf(x->log, "corpusrun case: %s: volamos stopped (%s): the cell runs in the emulator\n", c->tag,
@@ -3026,12 +3031,22 @@ static int set_host(struct ctx *x, struct set *s)
         }
         c->done = 1;
         c->status = h.r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
-        statline_host(&stl, x->base, c->tag, h.seconds, c->p.timeout, volamos_end_name(h.r.end));
+        statline_host(&stl, x->base, c->tag, h.seconds, h.wait, c->p.timeout, volamos_end_name(h.r.end));
         statline_set(stl.verdict, sizeof stl.verdict, h.r.end == VOLAMOS_DONE ? "done" : "ended");
         statline_write(x->log, &stl);
         corpus_host_free(&h);
     }
     return 0;
+}
+
+/* set_host_cells with the host slot directory freed */
+static int set_host(struct ctx *x, struct set *s)
+{
+    char *slots = NULL;
+    int rc = set_host_cells(x, s, &slots);
+
+    free(slots);
+    return rc;
 }
 
 static int set_sessions(struct ctx *x, struct set *s)

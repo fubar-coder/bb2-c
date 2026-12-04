@@ -5,12 +5,17 @@
 // argument lists of a plain compile, a build= part and a cli=ab3 compile,
 // and the ends of a call (exit 0 and 5 with rc=N appended, 97 a timeout,
 // 98, a signal and a program that cannot start: failed; a call still
-// running at its host limit: killed, slow).
+// running at its host limit: killed, slow), and the host slots (the limit
+// from BB2C_VOLAMOS_MAX, the file max or the default; a full set refused
+// without wait, the wait for a freed slot measured).
 #include <sys/stat.h>
 #include <unistd.h>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
+#include <thread>
 #include <string>
 #include <vector>
 #include <snitch/snitch.hpp>
@@ -25,7 +30,7 @@ extern "C" {
 static const char *const fake_vars[] = { "FAKE_VOLAMOS_VERSION", "FAKE_VOLAMOS_ARGS", "FAKE_VOLAMOS_MATCH",
                                          "FAKE_VOLAMOS_STDOUT", "FAKE_VOLAMOS_STDERR", "FAKE_VOLAMOS_TOUCH",
                                          "FAKE_VOLAMOS_SIGNAL", "FAKE_VOLAMOS_EXIT", "FAKE_VOLAMOS_SLEEP",
-                                         VOLAMOS_ENV };
+                                         VOLAMOS_ENV, VOLAMOS_MAX_ENV };
 
 static void clean_env()
 {
@@ -312,5 +317,85 @@ TEST_CASE("the ends of a call", "[volamos]")
     CHECK(access((d + "/made").c_str(), F_OK) == 0);
     for (const char *f : { "/blitz2.out", "/volamos.log", "/args", "/made" })
         unlink((d + f).c_str());
+    rmdir(d.c_str());
+}
+
+TEST_CASE("the host slots", "[volamos]")
+{
+    std::string d = tmpdir(), max = d + "/max";
+    double waited = -1;
+    auto put = [&](const char *text) {
+        FILE *f = fopen(max.c_str(), "w");
+
+        REQUIRE(f != nullptr);
+        fputs(text, f);
+        fclose(f);
+    };
+
+    clean_env();
+    // the limit: the default, the file max, BB2C_VOLAMOS_MAX before it; broken values give the default
+    CHECK(volamos_slot_max(d.c_str()) == VOLAMOS_SLOTS_DEFAULT);
+    put(" 3\n");
+    CHECK(volamos_slot_max(d.c_str()) == 3);
+    for (const char *bad : { "0\n", "x\n", "3 4\n", "65\n" }) {
+        put(bad);
+        CHECK(volamos_slot_max(d.c_str()) == VOLAMOS_SLOTS_DEFAULT);
+    }
+    put("1\n");
+    setenv(VOLAMOS_MAX_ENV, "5", 1);
+    CHECK(volamos_slot_max(d.c_str()) == 5);
+    setenv(VOLAMOS_MAX_ENV, "many", 1);
+    CHECK(volamos_slot_max(d.c_str()) == VOLAMOS_SLOTS_DEFAULT);
+    // 0: no limit, every take succeeds at once
+    setenv(VOLAMOS_MAX_ENV, "0", 1);
+    {
+        int a = volamos_slot_take(d.c_str(), 0, &waited), b = volamos_slot_take(d.c_str(), 0, &waited);
+
+        CHECK(a >= 0);
+        CHECK(b >= 0);
+        close(a);
+        close(b);
+    }
+    unsetenv(VOLAMOS_MAX_ENV);
+    // one slot (the file max): the second take without wait is refused (EAGAIN)
+    {
+        int a = volamos_slot_take(d.c_str(), 0, &waited), b;
+
+        CHECK(a >= 0);
+        CHECK(waited >= 0.0);
+        errno = 0;
+        b = volamos_slot_take(d.c_str(), 0, &waited);
+        CHECK(b == -1);
+        CHECK(errno == EAGAIN);
+        // with wait: the slot freed after 0.5 s by another thread is taken, the wait measured
+        std::thread t([a] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            close(a);
+        });
+        b = volamos_slot_take(d.c_str(), 1, &waited);
+        t.join();
+        CHECK(b >= 0);
+        CHECK(waited >= 0.4);
+        CHECK(waited < 10.0);
+        close(b);
+    }
+    // the default directory names the runtime directory
+    {
+        const char *old = getenv("XDG_RUNTIME_DIR");
+        std::string keep = old ? old : "";
+        char *sd;
+
+        setenv("XDG_RUNTIME_DIR", "/run/user/test", 1);
+        sd = volamos_slot_dir();
+        if (old)
+            setenv("XDG_RUNTIME_DIR", keep.c_str(), 1);
+        else
+            unsetenv("XDG_RUNTIME_DIR");
+        CHECK(sd != nullptr);
+        CHECK(std::string(sd ? sd : "") == "/run/user/test/volamos-slots");
+        free(sd);
+    }
+    unlink(max.c_str());
+    unlink((d + "/slot-0.lock").c_str());
     rmdir(d.c_str());
 }

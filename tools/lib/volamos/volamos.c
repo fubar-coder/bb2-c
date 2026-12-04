@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "amiga_emulation.h"
 #include "volamos.h"
 
 extern char **environ;
@@ -375,4 +376,70 @@ void volamos_run(const struct volamos_call *c, struct volamos_result *r)
 const char *volamos_end_name(enum volamos_end e)
 {
     return e == VOLAMOS_DONE ? "done" : e == VOLAMOS_TIMEOUT ? "timeout" : e == VOLAMOS_SLOW ? "slow" : "failed";
+}
+
+/* ------------------------------------------------------------ host slots */
+
+char *volamos_slot_dir(void)
+{
+    const char *xdg = getenv("XDG_RUNTIME_DIR");
+    size_t n = (xdg && *xdg ? strlen(xdg) : 0) + 64;
+    char *d = malloc(n);
+
+    if (!d)
+        return NULL;
+    if (xdg && *xdg)
+        snprintf(d, n, "%s/volamos-slots", xdg);
+    else
+        snprintf(d, n, "/tmp/volamos-slots-%u", (unsigned)getuid());
+    return d;
+}
+
+unsigned volamos_slot_max(const char *dir)
+{
+    const char *env = getenv(VOLAMOS_MAX_ENV);
+    char buf[32], *e;
+    size_t len = 0, n = strlen(dir) + 8;
+    char *path = malloc(n);
+    FILE *f = NULL;
+    unsigned long v;
+
+    if (env && *env) {
+        free(path);
+        v = strtoul(env, &e, 10);
+        return *e || v > AMIGA_EMULATION_SLOTS_LIMIT ? VOLAMOS_SLOTS_DEFAULT : (unsigned)v;
+    }
+    if (path) {
+        snprintf(path, n, "%s/max", dir);
+        f = fopen(path, "r");
+        free(path);
+    }
+    if (f) {
+        len = fread(buf, 1, sizeof buf - 1, f);
+        /* more than a number fits: not a number of slots */
+        if (fgetc(f) != EOF)
+            len = 0;
+        fclose(f);
+    }
+    buf[len] = 0;
+    e = buf;
+    while (*e == ' ' || *e == '\t' || *e == '\n' || *e == '\r')
+        e++;
+    if (*e < '0' || *e > '9')
+        return VOLAMOS_SLOTS_DEFAULT;
+    v = strtoul(e, &e, 10);
+    while (*e == ' ' || *e == '\t' || *e == '\n' || *e == '\r')
+        e++;
+    return *e || !v || v > AMIGA_EMULATION_SLOTS_LIMIT ? VOLAMOS_SLOTS_DEFAULT : (unsigned)v;
+}
+
+int volamos_slot_take(const char *dir, int wait, double *waited)
+{
+    struct timespec t0;
+    int fd;
+
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    fd = amiga_emulation_slot(dir, volamos_slot_max(dir), wait);
+    *waited = since(&t0);
+    return fd;
 }
