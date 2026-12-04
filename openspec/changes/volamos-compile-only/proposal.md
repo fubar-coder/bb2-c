@@ -6,13 +6,12 @@ An acceptance run with a prev build (`ctest --preset all`,
 `-DBLITZ2_PREV=ON`) spends about 3 to 4 of its roughly 22 minutes on tests
 that only compile: each starts two to eight emulator sessions of 1.4 to
 3.0 s for compiles of 0.2 s. The volamos spike of the round
-volamos-tests (decisions repository,
-`rounds/volamos-tests/spike-report.md`, "1. Compiling") showed that the
+volamos-tests (`reports/spike-report.md`, "1. Compiling") showed that the
 port's blitz2, blitz2-ab3 through ab3cli and BLITZ2 2.10 compile under
 volamos (an API-level AmigaOS runtime on the host) to the same files the
 emulator writes, except for the compile-time addresses behind `TRAP #1` in
 executables with runtime error checking, which are deterministic within
-one runtime. The analysis `rounds/volamos-tests/compile-share.md`
+one runtime. The analysis `reports/compile-share.md`
 estimates 4.5 to 7.5 minutes saved per acceptance run with a prev build,
 nearly all of it from sessions that are no longer needed. The user chose
 "A plus the narrow B" (round entry of 2026-12-04): the tests that only
