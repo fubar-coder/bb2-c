@@ -5,7 +5,9 @@
 ; anim7: an ANIM7 built here (320 x 256 x 5, long data, six deltas, every
 ; plane and column skips 8 to 127 rows, copies 16 longs and runs one long
 ; over 32 rows: 2400 longs per frame), its frames 3 to 7 sixty times.
-; RIPackLib calls RIAmosFuncLib.
+; RIPackLib calls RIAmosFuncLib.  nextframe: NextFrame of acidlibs' animlib
+; (LoadAnim of the same file in Amiga mode, InitAnim on bitmap 0, 1200
+; frames; behind the last delta the op 5 loop starts again).
 ; @rwe rianimlib ripacklib riamosfunclib
 ; @file data/intro.anim|@CD@/BUI9/SHED/IFF/INTRO.ANIM
 DEFTYPE .l
@@ -20,6 +22,7 @@ If ReadFile(0,"CORPUS:data/intro.anim")
 EndIf
 BitMap 0,320,256,3
 BitMap 1,320,256,5
+LoadAnim 0,"CORPUS:data/intro.anim"
 ; the ANIM7: FORM ANIM { FORM ILBM { BMHD, BODY (ByteRun1, zeros) },
 ; six FORM ILBM { ANHD, DLTA } }; the planes of a delta share its op list
 ; and its data list
@@ -83,12 +86,20 @@ For i=1 To 300
 c=RINextAnimFrame(1)
 Next
 Gosub tod : t(3)=tt-t0
+Use BitMap 0 : InitAnim 0
+NextFrame 0
+Gosub tod : t0=tt
+For i=1 To 1200
+NextFrame 0
+Next
+Gosub tod : t(4)=tt-t0
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
 NPrint "emptylong ",t(1)," 150000 1"
 NPrint "anim5 ",t(2)," 1200 1"
 NPrint "anim7 ",t(3)," 300 1"
+NPrint "nextframe ",t(4)," 1200 1"
 End
 tod:
 th=Peek.b($bfd700)&255
