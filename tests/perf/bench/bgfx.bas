@@ -1,7 +1,10 @@
 ; bgfx - perf benchmark: blits, collisions, drawing, Print on a bitmap, Show, RGB
 ; (nprintwv: NPrint of a sum of two Words, type-system-rework task 5.1)
+; sblit to printf: SBlit, Stencil, BBlit under ShowStencil, BlockScroll,
+; CopyBitMap, ShowF and ShowB in a dual playfield slice, ShapeSpriteHit,
+; Print of a Quick and of a Float (a second 320 x 256 bitmap and its stencil)
 DEFTYPE .l
-Dim t(48)
+Dim t(58)
 a=123456 : c=0
 w.w=1234 : v.w=57
 BitMap 0,320,256,3
@@ -29,6 +32,12 @@ Buffer 0,16384
 Queue 0,64
 Dim pts.w(8)
 pts(0)=10:pts(1)=10:pts(2)=60:pts(3)=20:pts(4)=30:pts(5)=50
+BitMap 6,320,256,3
+Use BitMap 6
+Boxf 0,0,319,255,1 : Boxf 40,40,200,200,2 : Boxf 100,60,260,220,4
+Stencil 0,6
+qv.q=123.456
+fv.f=123.456
 VWait 5
 BLITZ
 Poke.b $bfde00,0 : Poke.b $bfdf00,0
@@ -295,6 +304,60 @@ For i=1 To 500
 Locate 0,0 : NPrint w+v
 Next
 Gosub tod : t(48)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 500
+SBlit 0,0,100,100
+Next
+Gosub tod : t(49)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 100
+Stencil 0,6
+Next
+Gosub tod : t(50)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 500
+BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20
+ShowStencil 0,0
+UnBuffer 0
+Next
+Gosub tod : t(51)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 200
+BlockScroll 16,0,288,224,0,0
+Next
+Gosub tod : t(52)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 200
+CopyBitMap 6,0
+Next
+Gosub tod : t(53)=tt-t0
+Slice 1,300,320,32,$FFFA,4,0,8,320,320
+Gosub tod : t0=tt
+For i=1 To 2000
+ShowF 0,8,8
+Next
+Gosub tod : t(54)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+ShowB 6,8,8
+Next
+Gosub tod : t(55)=tt-t0
+Use BitMap 0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=ShapeSpriteHit(0,10,10,0,20,20)
+Next
+Gosub tod : t(56)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 500
+Locate 0,0 : Print qv
+Next
+Gosub tod : t(57)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 500
+Locate 0,0 : Print fv
+Next
+Gosub tod : t(58)=tt-t0
 VWait 2
 AMIGA
 DefaultOutput
@@ -347,6 +410,16 @@ NPrint "clipblitc ",t(45)," 1000 1"
 NPrint "blitex ",t(46)," 2000 1"
 NPrint "clipblitex ",t(47)," 2000 1"
 NPrint "nprintwv ",t(48)," 500 1"
+NPrint "sblit ",t(49)," 500 1"
+NPrint "stencil ",t(50)," 100 1"
+NPrint "bblitst ",t(51)," 500 1"
+NPrint "blockscroll ",t(52)," 200 1"
+NPrint "copybitmap ",t(53)," 200 1"
+NPrint "showf ",t(54)," 2000 1"
+NPrint "showb ",t(55)," 2000 1"
+NPrint "shapespritehit ",t(56)," 2000 1"
+NPrint "printq ",t(57)," 500 1"
+NPrint "printf ",t(58)," 500 1"
 End
 tod:
 th=Peek.b($bfd700)&255
