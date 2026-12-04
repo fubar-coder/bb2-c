@@ -67,7 +67,8 @@ and presets".
    (D-033). A rule you derive
    from a side remark, a counter-question or a guess ("vermutlich") is *proposed*: apply it
    only to the case it was said for and ask before using it elsewhere;
-   collect proposals and show them together. Do not write such a rule
+   collect proposals in `decisions/decision-candidates.md` and show them
+   together; an approved one becomes a D-entry. Do not write such a rule
    into CLAUDE.md, an agent definition or memory without the user's OK
    to the wording. Quote decisions by ID instead of rewording them. Why: rewordings dropped the
    user's qualifications and turned single-case remarks into general rules

@@ -28,7 +28,8 @@ Answer each question in this form:
 * **Question** as the brief asks it.
 * **Recorded decisions** that bear on it: by ID or by the heading and
   date and the file, with the quote; never reworded. Say for
-  each whether it is an `active` or a `proposed` entry of decisions.md
+  each whether it is an `active` or a `proposed` entry of decisions.md,
+  a candidate of `decision-candidates.md` (applies only to its own case)
   or a recorded answer (the entries of `tasks/decisions.md` and of a
   round's decisions file have no status: a later answer for the same
   case replaces an earlier one), and whether the question is inside the
