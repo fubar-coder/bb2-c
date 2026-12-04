@@ -44,6 +44,17 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 - [ ] 6.3 Refresh `tests/data/test-costs.txt` from `junit-all-host.xml` with `testinfo costs --update` as its own commit. Verify: the build reads the file without error.
 - [ ] 6.4 Acceptance by the agent (CLAUDE.md rule 5, D-026): `ctest --preset host`, the tests of groups 1 to 5, `prev_results` with `-DBLITZ2_PREV=ON`; report the commit tested.
 
+## 7. Host limits (rework after 6.1)
+
+Round entries "2026-12-04 Large compiles stay in the emulator; a short host limit as a safety net" and "2026-12-05 A limit on concurrent host compiles".
+
+- [x] 7.1 Measure on a quiet machine a sample over the size range (small, medium, the large `corpus_exprmatrix_*_agree*` with runtime error checking) with volamos and with `BB2C_VOLAMOS=0`, find what predicts the slow ones, name the break-even. Verify: `measurement.md`, "Host limits", has the table, the predictor and the break-even.
+- [x] 7.2 (a) The size limit: `corpus_host_refusal` refuses a source of more than `CORPUS_HOST_MAX_BYTES` (D3). Verify: `test_corpus.c` gives a source at the limit and one byte over it, with and without runtime error checking (`corpus_runner` passes); `corpus_exprmatrix_*_prev` with volamos: the large ones refused with the reason, all pass.
+- [x] 7.3 (b) The host limit: `host_limit` of a volamos call, `VOLAMOS_SLOW`, the pass key `host_limit=` (default `CORPUS_HOST_LIMIT`), the fallback of the whole pass or the cell with one line (D6, D7). Verify: `test_volamos.cpp` (killed at the limit, done before it, a limit at or above `--timeout` not used); emulator test `volamos_fallback_slow` (a fake volamos that waits, `host_limit=2`) passes and shows both configurations in emulator sessions; `compiler_selftest_volamos_timeout_prev` passes unchanged.
+- [x] 7.4 Host slots (D11): `volamos_slot_dir`, `volamos_slot_max`, `volamos_slot_take`, taken by `corpus_host_start`, the wait in the `@stat` line. Verify: `test_volamos.cpp` (the limit from `BB2C_VOLAMOS_MAX`, the file, the default and broken values; a full set refused without wait; the wait for a freed slot); a pass with `BB2C_VOLAMOS_MAX=1` shows the second configuration's wait.
+- [x] 7.5 Docs: `tests/README.md` ("Compiles on the host"), `corpus.h`, `tools/lib/volamos/README.md`, `statline_volamos.h`. Verify: `readme_corpusrun` and `help_corpusrun` pass.
+- [x] 7.6 Acceptance by the agent: `ctest --preset host`, the touched unit tests with `-DHOST_SANITIZE=ON`, the tests of groups 2 to 4 (the 81 A2 cases, the prev selftests, `volamos_*`), all `corpus_exprmatrix_*_prev`, `prev_results` with `-DBLITZ2_PREV=ON`. Verify: all pass; report the commit tested.
+
 ## Workflow follow-up
 
 - The coordinator: the full acceptance with a clean rebuild (`all`,
