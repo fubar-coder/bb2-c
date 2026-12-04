@@ -24,6 +24,7 @@
 #include "runwork.h"
 #include "serial.h"
 #include "statline_emulation.h"
+#include "statline_volamos.h"
 #include "testpp.h"
 #include "util.h"
 #include "warnlist.h"
@@ -2932,35 +2933,134 @@ out:
     return rc;
 }
 
-static int set_sessions(struct ctx *x, struct set *s)
+size_t cr_session_group(const char *const *keys, const int *done, size_t n, size_t *group)
 {
-    /* the sessions: the cells with the same key, in order; again for the cells
-       a session did not reach */
-    for (;;) {
-        struct cell **group = calloc(s->ncells + 1, sizeof *group);
-        size_t n = 0, first;
-        int r;
+    size_t first, k = 0;
 
-        if (!group) {
+    for (first = 0; first < n && done[first]; first++)
+        ;
+    for (size_t i = first; i < n; i++)
+        if (!done[i] && !strcmp(keys[i], keys[first]))
+            group[k++] = i;
+    return k;
+}
+
+/* the cells of s that only compile (tj_compile_only for every case of the
+   set) compiled on the host under volamos, before the sessions: each one
+   that ends there is done (its end, its @stat line); one that falls back
+   (volamos not usable, the cell needs the emulator, volamos failed, an
+   executable after all) stays for set_sessions, which stages it again.
+   0 = ok, 2 = error */
+static int set_host(struct ctx *x, struct set *s)
+{
+    const struct volamos_probe *vp = NULL;
+
+    if (x->o->originals)
+        return 0;
+    for (size_t k = 0; k < s->ncells; k++) {
+        struct cell *c = &s->c[k];
+        struct corpus_host_run h;
+        struct statline stl;
+        char why[200], *exe, *name;
+        int only = 1, wrote;
+
+        for (size_t j = 0; only && j < s->ncases; j++) {
+            int r = tj_compile_only(&x->conf, &x->m, c->idx, &x->src, s->cases[j]);
+
+            if (r < 0) {
+                fprintf(x->log, "corpusrun case: out of memory\n");
+                return 2;
+            }
+            only = r;
+        }
+        if (!only)
+            continue;
+        if (corpus_host_refusal(&c->p, why, sizeof why)) {
+            fprintf(x->log, "corpusrun case: %s: compiles in the emulator: the cell needs it (%s)\n", c->tag, why);
+            continue;
+        }
+        if (!vp)
+            vp = volamos_available();
+        if (!vp->usable) {
+            fprintf(x->log, "corpusrun case: %s: %s: compiles in the emulator\n", c->tag, vp->why);
+            continue;
+        }
+        if (corpus_stage(&c->p, 0, x->log))
+            return 2;
+        fprintf(x->log, "corpusrun case: %s: volamos (host)\n", c->tag);
+        fflush(x->log);
+        x->ran = 1;
+        if (!corpus_host_start(&h, &c->p, 0, vp->path))
+            corpus_host_poll(&h, 1);
+        if (h.r.end == VOLAMOS_FAILED) {
+            fprintf(x->log, "corpusrun case: %s: volamos failed (%s; %s): the cell runs in the emulator\n", c->tag,
+                    h.r.why, h.log ? h.log : "no log");
+            corpus_host_free(&h);
+            continue;
+        }
+        /* an executable after all: in the emulator the cell would run it */
+        name = corpus_source_file(&c->p, 0);
+        exe = name ? str_printf("%s/%s/vol/out/%s", c->p.work, c->tag, name) : NULL;
+        wrote = exe && !access(exe, F_OK);
+        free(name);
+        free(exe);
+        if (!exe) {
+            corpus_host_free(&h);
             fprintf(x->log, "corpusrun case: out of memory\n");
             return 2;
         }
-        for (first = 0; first < s->ncells && s->c[first].done; first++)
-            ;
-        if (first == s->ncells) {
-            free(group);
-            break;
+        if (wrote) {
+            fprintf(x->log, "corpusrun case: %s: the host compile wrote the executable: the cell runs in the "
+                            "emulator\n", c->tag);
+            corpus_host_free(&h);
+            continue;
         }
-        for (size_t i = first; i < s->ncells; i++)
-            if (!s->c[i].done && !strcmp(s->c[i].key, s->c[first].key))
-                group[n++] = &s->c[i];
-        x->ran = 1;
-        r = run_session(group, n, x->base, x->log, &x->nsessions, NULL);
-        free(group);
-        if (r)
-            return r;
+        c->done = 1;
+        c->status = h.r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
+        statline_host(&stl, x->base, c->tag, h.seconds, c->p.timeout, volamos_end_name(h.r.end));
+        statline_set(stl.verdict, sizeof stl.verdict, h.r.end == VOLAMOS_DONE ? "done" : "ended");
+        statline_write(x->log, &stl);
+        corpus_host_free(&h);
     }
     return 0;
+}
+
+static int set_sessions(struct ctx *x, struct set *s)
+{
+    const char **keys = calloc(s->ncells + 1, sizeof *keys);
+    int *done = calloc(s->ncells + 1, sizeof *done);
+    size_t *idx = calloc(s->ncells + 1, sizeof *idx);
+    struct cell **group = calloc(s->ncells + 1, sizeof *group);
+    int r = 0;
+
+    if (!keys || !done || !idx || !group) {
+        fprintf(x->log, "corpusrun case: out of memory\n");
+        r = 2;
+        goto out;
+    }
+    for (size_t i = 0; i < s->ncells; i++)
+        keys[i] = s->c[i].key;
+    /* the sessions: the cells not done with the same key, in order; again for
+       the cells a session did not reach */
+    for (;;) {
+        size_t n;
+
+        for (size_t i = 0; i < s->ncells; i++)
+            done[i] = s->c[i].done;
+        if (!(n = cr_session_group(keys, done, s->ncells, idx)))
+            break;
+        for (size_t i = 0; i < n; i++)
+            group[i] = &s->c[idx[i]];
+        x->ran = 1;
+        if ((r = run_session(group, n, x->base, x->log, &x->nsessions, NULL)))
+            break;
+    }
+out:
+    free(keys);
+    free(done);
+    free(idx);
+    free(group);
+    return r;
 }
 
 static int set_observe(struct ctx *x, struct set *s)
@@ -2980,13 +3080,13 @@ static int set_observe(struct ctx *x, struct set *s)
     return 0;
 }
 
-/* runs s: set_prepare, set_sessions, set_observe.  0 = observed, 2 = error,
+/* runs s: set_prepare, set_host, set_sessions, set_observe.  0 = observed, 2 = error,
    77 = skipped (a file of a cell is missing, no emulator) */
 static int run_set(struct ctx *x, struct set *s)
 {
     int rc;
 
-    if ((rc = set_prepare(x, s)) || (rc = set_sessions(x, s)))
+    if ((rc = set_prepare(x, s)) || (rc = set_host(x, s)) || (rc = set_sessions(x, s)))
         return rc;
     return set_observe(x, s);
 }

@@ -29,8 +29,8 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 ## 4. The host path of compile-only cases
 
 - [ ] 4.1 `run_set` (`caserun.c`): candidates (`tj_compile_only` and no refusal of their cell pass) compile under volamos before the session groups, are observed by `cr_observe` as after a session (`session` `done` or `timeout`), and write their `@stat` line; the others keep `tc_session_key` grouping. Verify: `test_caserun.c` checks the split (a host cell in no group); `ctest -R` over the 81 compile-only cases of compile-share.md, appendix A2, passes with volamos and starts no session.
-- [ ] 4.2 The fallbacks of a cell: an executable `out/NAME` after the host compile, exit 98, a signal: the cell joins its session group. Verify: emulator test `volamos_fallback_exe` (fake volamos writes `out/NAME` for a compile-only case) runs the cell in the emulator and gives the emulator's verdict.
-- [ ] 4.3 Without a usable volamos the cases run as today. Verify: the A2 cases with `BB2C_VOLAMOS=0` give the same verdicts.
+- [x] 4.2 The fallbacks of a cell: an executable `out/NAME` after the host compile, exit 98, a signal: the cell joins its session group. Verify: emulator test `volamos_fallback_exe` (fake volamos writes `out/NAME` for a compile-only case) runs the cell in the emulator and gives the emulator's verdict.
+- [x] 4.3 Without a usable volamos the cases run as today. Verify: the A2 cases with `BB2C_VOLAMOS=0` give the same verdicts.
 
 ## 5. Statistics and docs
 

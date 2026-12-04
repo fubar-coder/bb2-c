@@ -1863,6 +1863,24 @@ static void test_bundle(void)
         free(s);
         free(t);
     }
+    /* the sessions of a set: a cell compiled on the host (done before the
+       sessions) is in no group; one that fell back joins the group of its key */
+    {
+        const char *gkeys[4] = { "k1", "k1", "k2", "k1" };
+        int none[4] = { 0, 0, 0, 0 }, host[4] = { 0, 1, 0, 0 }, first[4] = { 1, 0, 0, 0 }, all[4] = { 1, 1, 1, 1 };
+        size_t g[4];
+
+        CHECK(cr_session_group(gkeys, none, 4, g) == 3 && g[0] == 0 && g[1] == 1 && g[2] == 3);
+        CHECK(cr_session_group(gkeys, host, 4, g) == 2 && g[0] == 0 && g[1] == 3);
+        CHECK(cr_session_group(gkeys, first, 4, g) == 2 && g[0] == 1 && g[1] == 3);
+        CHECK(cr_session_group(gkeys, all, 4, g) == 0);
+        /* the host cell alone with its key: no session for it */
+        {
+            int d2[4] = { 1, 1, 0, 1 };
+
+            CHECK(cr_session_group(gkeys, d2, 4, g) == 1 && g[0] == 2);
+        }
+    }
     /* the hang check: the first cell's run in the bundle's volume */
     {
         struct corpus_pass p;
