@@ -17,7 +17,7 @@ Speed only, every value unchanged: not an original bug, no bug-orig test, no `fi
 
 ## 3. BL_SETW/BL_SETB in the union form
 
-- [ ] 3.1 `libs/include/blitzhelp.h` and every use (28 sources): the union form; perf preset and library sizes on main before, the same after. Verify: `libs_emulator` and the library tests with unchanged expected data, `ctest --preset host`, `ctest --preset perf`; `reports/bl-setw.md` with per-loop cycles before/after and the sizes; every hot-path loop that gets slower is listed and returned to the coordinator for a decision (D-032) before the commit; `prev-intended/3.1-bl-setw.txt`.
+- [x] 3.1 `libs/include/blitzhelp.h` and every use (28 sources): the union form; perf preset and library sizes on main before, the same after. Verify: `libs_emulator` and the library tests with unchanged expected data, `ctest --preset host`, `ctest --preset perf`; `reports/bl-setw.md` with per-loop cycles before/after and the sizes; every hot-path loop that gets slower is listed and returned to the coordinator for a decision (D-032) before the commit; `prev-intended/3.1-bl-setw.txt`. Done (ecc10593b): bgfx.green 190.4 -> 163.0/162.9 with the 32-bit timer, a plain budget 168 (167~3 before; round entry "2026-12-04 bgfx.green budget and closing #1251/#1252": the plain form, its value by the rule); the prev difference exactly the 75 files of `prev-intended/3.1-bl-setw.txt`; no hot-path loop slower from changed code (`reports/bl-setw.md`).
 
 ## 4. stringfunclib Instr
 
