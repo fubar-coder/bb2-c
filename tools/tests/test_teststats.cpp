@@ -353,6 +353,47 @@ TEST_CASE("teststats: the measured COST", "[teststats]")
     teststats_free(t);
 }
 
+// a compile on the host under volamos (machine=volamos snapshot=host,
+// statline_volamos.h): a session of its test without a slot wait, counted
+// warm in the measured COST
+static const char host_run[] =
+    HEAD
+    "\t<testcase name=\"T\" classname=\"T\" time=\"1\" status=\"run\">\n"
+    "\t\t<system-out>corpus: clib: volamos (host)\n"
+    "@stat v=1 test=T config=clib machine=volamos snapshot=host session=0.21 wait=0.00 timed=0.21 limit=90 "
+    "end=done verdict=same\n"
+    "@stat v=1 test=T config=prev machine=volamos snapshot=host session=0.30 wait=0.00 timed=0.30 limit=90 "
+    "end=done verdict=same\n</system-out>\n\t</testcase>\n"
+    TAIL;
+
+TEST_CASE("teststats: a host compile", "[teststats]")
+{
+    struct teststats *t = teststats_new();
+    char *diag, *text, *p = NULL;
+    size_t n = 0;
+    FILE *f;
+
+    REQUIRE(t != NULL);
+    CHECK(add(t, "host.xml", host_run, &diag) == 0 && diag && !*diag);
+    free(diag);
+    text = report(t, 4, 10, 0);
+    REQUIRE(text != NULL);
+    {
+        INFO(static_cast<const char *>(text));
+        CHECK(has_line(text, "T ", " clib 1 host 0.2 0.2 0.0 0 90 same"));
+        CHECK(has_line(text, "T ", " prev 1 host 0.3 0.3 0.0 0 90 same"));
+    }
+    free(text);
+    f = open_memstream(&p, &n);
+    REQUIRE(f != NULL);
+    CHECK(teststats_costs(t, f) == 0);
+    fclose(f);
+    // warm: 0.21 + 0.30 = 0.51, rounded up to 1
+    CHECK(p && !strcmp(p, "T 1\n"));
+    free(p);
+    teststats_free(t);
+}
+
 // served runs (a case test served from its bundle: an @served line, no
 // @stat line; basic-test-bundle-key I7) are no runs of the measured COST and
 // of the durations; the bundle's @stat lines carry its own name (I8).

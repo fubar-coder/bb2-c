@@ -101,7 +101,9 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
 /**
  * @brief The measured COST of the tests (tests/data/test-costs.txt;
  *        testinfo costs): a line "NAME COST" per test that has a session
- *        started warm (snapshot=restored) in the runs, sorted by name.  The
+ *        started warm (snapshot=restored, or snapshot=host: a compile on
+ *        the host under volamos, statline_volamos.h) in the runs, sorted
+ *        by name.  The
  *        COST of a run is the sum of its sessions' times without the slot
  *        wait (`session`), a session that did not start warm (cold,
  *        first-save, fallback: once per emulator slot and ctest run, not a

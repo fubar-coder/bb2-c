@@ -19,10 +19,13 @@
  *             combination (R5, C5, Cc, Rc) in the bug-orig mode (a run per
  *             session), else the session (s001, s002, ...)
  *   machine   the emulated machine (a1200, a500, a500-68010, a500-204,
- *             a600)
+ *             a600); volamos for a compile on the host under volamos
+ *             (statline_volamos.h: no emulator session, one line per
+ *             configuration or cell compiled there)
  *   snapshot  what the snapshot mode did: cold (booted without one),
  *             restored, first-save (booted, saved, restored), fallback
- *             (the snapshot did not work: booted after all)
+ *             (the snapshot did not work: booted after all); host for a
+ *             compile under volamos (counted warm, like restored)
  *   session   seconds from the emulator slot taken to the end of the
  *             session (Amiberry ended by the session's supervisor, not
  *             when the runner joined it; the wait for the slot not
