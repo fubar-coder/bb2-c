@@ -82,9 +82,8 @@ ndk_shadow_headers(${BLITZLIB_NDK_INLINE} ${BLITZLIB_NDK_LIST} ${BLITZLIB_NDK_SA
 #   to 26 cycles more per copy); simple is the plain -Os layout and
 #   keeps them in line (tests/perf: bproc, bstr, bgfx Print and QBlit
 #   faster). The libraries of BLITZLIB_STC_LIBRARIES keep STC: with
-#   simple, rifnslib's FNSPrint and collslib's ShapesHit, SpritesHit
-#   and RectsHit get slower, and 2dlib is 76 bytes larger without a
-#   measured gain
+#   simple, collslib's ShapesHit, SpritesHit and RectsHit get slower,
+#   and 2dlib is 76 bytes larger without a measured gain
 # - speed: -O2 for the compute libraries whose loops -Os makes slow (a
 #   byte copy loop of about 50 instead of 22 cycles on the 68000).
 #   -fno-tree-scev-cprop: the final value replacement of -O2 turns a sum
@@ -93,7 +92,7 @@ ndk_shadow_headers(${BLITZLIB_NDK_INLINE} ${BLITZLIB_NDK_LIST} ${BLITZLIB_NDK_SA
 #   is most of -O2's growth and little of its gain (static inline
 #   functions are still inlined)
 set(BLITZLIB_OPTIMIZE_size -Os -freorder-blocks-algorithm=simple)
-set(BLITZLIB_STC_LIBRARIES 2dlib collslib rifnslib)
+set(BLITZLIB_STC_LIBRARIES 2dlib collslib)
 set(BLITZLIB_OPTIMIZE_speed -O2 -fno-tree-scev-cprop
 	-fno-inline-small-functions -fno-inline-functions)
 
