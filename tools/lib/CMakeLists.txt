@@ -95,6 +95,9 @@
 #   toklist    the compiler's own token list (programs/blitz2/src/toklist.h)
 #              read as text, its BASIC keywords as the website's JSON
 #              (site/data/compiler/blitz2.json, tools/toklist)
+#   volamos    compiles of the tests on the host under volamos, an optional
+#              API-level AmigaOS runtime found through PATH (the tests that
+#              only compile)
 add_subdirectory(hunk)
 add_subdirectory(blitzlib)
 add_subdirectory(biglib)
@@ -141,3 +144,4 @@ add_subdirectory(testreg)
 add_subdirectory(exprmatrix)
 add_subdirectory(exprtype_tables)
 add_subdirectory(toklist)
+add_subdirectory(volamos)

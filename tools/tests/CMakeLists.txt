@@ -12,6 +12,20 @@ foreach(t hunk biglib hunkcheck vasmlisting sha256 checklabels asmcmp mktestdata
 	add_test(NAME ${t} COMMAND test_${t})
 endforeach()
 
+# lib/volamos against a fake volamos (fake_volamos.c, a host program built as `volamos` in a
+# directory of its own; the emulator tests volamos_fallback_* put it first in PATH too):
+# finding it, its version (below the minimum, unreadable: broken input), the argument lists,
+# the ends of a call
+add_executable(fake_volamos fake_volamos.c)
+set_target_properties(fake_volamos PROPERTIES OUTPUT_NAME volamos
+	RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/fake-volamos)
+add_executable(test_volamos test_volamos.cpp)
+target_link_libraries(test_volamos PRIVATE lib_volamos snitch::snitch)
+target_compile_definitions(test_volamos PRIVATE FAKE_VOLAMOS_DIR="${CMAKE_CURRENT_BINARY_DIR}/fake-volamos")
+set_target_properties(test_volamos PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_dependencies(test_volamos fake_volamos)
+add_test(NAME volamos COMMAND test_volamos)
+
 # the expression matrix's model, classes and committed tests (lib/exprmatrix; exprmatrix is
 # in the list above): snitch programs
 foreach(t exprmatrix_model exprmatrix_classify exprmatrix_expect)
