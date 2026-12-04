@@ -951,54 +951,86 @@ BLITZ_ALIAS(ascii, ascii_c);
    to the position and compared signed after the addition: a Startpos near
    $7FFFFFFF made the sum negative, "within the string", and the search
    compared memory far from it until it "found" f$ somewhere or hung).
-   The search: the positions pos+1 .. last are counted (cnt), and a
-   position is compared further only where its character is the first of
-   f$ (the original compares from the first character at each position:
-   the same result, and no other characters are read); CaseSense is
-   tested once, not per character.  Inline in both entries, which save
-   nothing (BLITZ_ENTRYPOINT: the original changes d0-d7/a0-a1 too). */
+   The search: the empty f$ is answered first; the positions pos+1 ..
+   last are counted (cnt), and a position is compared further only where
+   its character is the first of f$ (the original compares from the first
+   character at each position: the same result, and no other characters
+   are read).  CaseSense is tested once, not per character; a one-character
+   f$ has a loop of its own, which only scans.  CaseSense Off scans for the
+   first character in both cases (f0 upper, f1 lower case; f1 = f0 if it
+   is no letter: upcase() of any character equals such an f0 only if the
+   character is f0) and compares the rest equal or equal as upper case.
+   Inline in both entries, which save nothing (BLITZ_ENTRYPOINT: the
+   original changes d0-d7/a0-a1 too). */
+
+/* INSTR_LOADB - c = *p++ with c in a data register: without the empty asm
+   GCC adds 1 to p first and compares the byte at -1(p) in memory, 30
+   instead of 22 cycles per character of a scan loop */
+#define INSTR_LOADB(c, p) do { (c) = *(p)++; __asm__("" : "+d"(c)); } while (0)
 BL_ALWAYS_INLINE ULONG instr(UBYTE *s, const UBYTE *f, LONG start, const ULONG *sp)
 {
     LONG slen, flen, last, cnt, n;
     const UBYTE *p, *a, *b;
-    UBYTE f0;
+    UBYTE f0, f1, c, d;
     LONG pos = start < 1 ? -1 : start - 2;      /* d4; fixed (#287): start <= 0 */
 
     blitz_string = s;                           /* fix string pointer */
     slen = BL_POPL(sp);                         /* length of string 1 */
     flen = BL_POPL(sp);                         /* length of string 2 */
-    last = slen - flen;                         /* fixed (#1030): no overflow */
     pos++;                                      /* instrl */
+    if (!flen)                                  /* 'loop2: BEQ 'found */
+        return pos > slen ? 0 : pos + 1;        /* BGT 'done: behind s$ */
+    last = slen - flen;                         /* fixed (#1030): no overflow */
     if (pos > last)                             /* BGT 'done */
         return 0;                               /* not there */
-    if (!flen)                                  /* 'loop2: BEQ 'found */
-        return pos + 1;
     cnt = last - pos;                           /* the positions after pos */
     p = s + pos;
     if (csense) {                               /* 'norm: CMPM.b (a0)+,(a1)+ */
-        f0 = *f;
-        do {
-            if (*p++ == f0) {
-                a = p;
-                b = f + 1;
-                for (n = flen - 1; n; n--)
-                    if (*a++ != *b++)
-                        break;
-                if (!n)
+        f0 = *f++;
+        if (flen == 1) {
+            do {
+                INSTR_LOADB(c, p);
+                if (c == f0)
                     return p - s;               /* 'found: pos + 1 */
+            } while (--cnt >= 0);
+            return 0;
+        }
+        do {
+            INSTR_LOADB(c, p);
+            if (c == f0) {
+                a = p;
+                b = f;
+                n = flen - 1;
+                while (*a++ == *b++)
+                    if (!--n)
+                        return p - s;
             }
         } while (--cnt >= 0);
     } else {
-        f0 = upcase(*f);
-        do {
-            if (upcase(*p++) == f0) {
-                a = p;
-                b = f + 1;
-                for (n = flen - 1; n; n--)
-                    if (upcase(*a++) != upcase(*b++))
-                        break;
-                if (!n)
+        f0 = upcase(*f++);                      /* the character as upper case */
+        f1 = (UBYTE)(f0 - 'A') <= 'Z' - 'A' ? f0 | 32 : f0;  /* and as lower case */
+        if (flen == 1) {
+            do {
+                INSTR_LOADB(c, p);
+                if (c == f0 || c == f1)
                     return p - s;
+            } while (--cnt >= 0);
+            return 0;
+        }
+        do {
+            INSTR_LOADB(c, p);
+            if (c == f0 || c == f1) {
+                a = p;
+                b = f;
+                n = flen - 1;
+                for (;;) {
+                    c = *a++;
+                    d = *b++;
+                    if (c != d && upcase(c) != upcase(d))
+                        break;
+                    if (!--n)
+                        return p - s;
+                }
             }
         } while (--cnt >= 0);
     }

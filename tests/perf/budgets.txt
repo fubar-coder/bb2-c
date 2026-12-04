@@ -668,6 +668,11 @@
 # (6367001.4), bproc.fstr 10783.6 -> 10114.7 (both), brec.rec20 6534.8 ->
 # 6520.4 (both); the pass compiles with this build's blitz2, so the last
 # two also follow the compiler's work since they were measured.
+# stringfunclib's Instr with a loop of its own for a one-character search
+# (this commit; with gcc 16.2-rc27, whose spill of a compare pointer had
+# put both over their budgets): from two runs of ctest -R perf_bstr after,
+# one before (72a6f98b1): bstr.instr 2337.7 -> 2140.2 (2269 -> 2165),
+# instrv 2392.7 -> 2204.7 (2326 -> 2230).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -945,7 +950,7 @@ bstr.val                     1633     1927.0  c=Val(n$)
 bstr.len                       67      731.0  c=Len(a$)
 bstr.chr                      411      411.0  r$=Chr$(65)
 bstr.asc                      104      797.0  c=Asc(a$)
-bstr.instr                   2269     3513.0  c=Instr(a$,"Blitz")
+bstr.instr                   2165     3513.0  c=Instr(a$,"Blitz")
 bstr.ucase                   2767     3124.0  r$=UCase$(a$)
 bstr.hex                     1074     1570.0  r$=Hex$(a)
 bstr.concat                  2165     2318.5  r$=a$+b$
@@ -969,7 +974,7 @@ bstr.lenel                    724      770.5  c=Len(s$(3)) (an array element, 21
 bstr.ascel                    793      838.5  c=Asc(s$(3))
 bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
 bstr.ascfld                   766      812.5  c=Asc(rr\name)
-bstr.instrv                  2326     3571.1  c=Instr(a$,f$) (f$="Blitz")
+bstr.instrv                  2230     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
