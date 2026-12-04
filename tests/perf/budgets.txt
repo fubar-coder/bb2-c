@@ -294,9 +294,8 @@
 #
 # bfns (a new program: FNSPrint and FNSLength of the RWE userlib rifnslib,
 # header "; @rwe rifnslib riamosfunclib"; the built-in font, a text of 32
-# characters, a 320 x 256 x 3 bitmap).  The timer value is 16 bits of 1000
-# cycles: a loop must stay below 65535 units (a call of FNSPrint costs
-# above 125000 cycles, so its loop runs 200 calls, 25 million cycles).
+# characters, a 320 x 256 x 3 bitmap).  Its loop runs 200 calls of
+# FNSPrint (about 25 million cycles at the original's speed).
 # fnsprint: 205974.1 and 205974.0 (two runs, rc27 build), the original's
 # target 125974.1 both times (two runs of the pass perf_bfns.pass with the
 # tag orig), its budget 208037 (205974.1 plus 1 %, plus 3; user decision
