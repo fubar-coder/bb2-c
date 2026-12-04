@@ -335,6 +335,7 @@
 #include "corpusexpect.h"
 #include "previntended.h"
 #include "amiga_emulation.h"
+#include "volamos.h"
 
 #define CORPUS_FLOPPIES 4
 /* room for corpus_floppy_changes: floppyN and floppyNtype per drive, nr_floppies */
@@ -606,6 +607,36 @@ struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t
    "2 sources"); 0 = the host may compile it.  The keys of a run (launcher,
    runwrap, gate, ...) do not count: the host never runs a program */
 int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len);
+
+/* the host compile of configuration c of a staged pass (corpus_stage) under
+   volamos: the build= parts one after the other, then the compile (the
+   order of the session script), each a volamos call with the files the
+   script would write (blitz2.out with rc=N behind it); volamos' messages
+   in WORK/TAG.volamos.log, beside the configuration's directory, so that
+   they stay when a fallback stages it again */
+struct corpus_host_run {
+    const struct corpus_pass *p;
+    size_t c;
+    const char *volamos;                /* the program (volamos_probe.path) */
+    size_t step, nsteps;                /* the call running, nbuilds + 1 */
+    struct volamos_proc proc;
+    struct volamos_result r;            /* the end (corpus_host_poll gave 1) */
+    double seconds;                     /* the time of all the calls */
+    char *log;                          /* WORK/TAG.volamos.log */
+};
+
+/* starts the first call; 0 = started, -1 = not (h->r: failed and why, also
+   out of memory) */
+int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos);
+
+/* whether the compile has ended (wait: wait for it): 1 = ended, h->r the
+   end (VOLAMOS_DONE: the compile's, VOLAMOS_TIMEOUT: a call's time limit,
+   VOLAMOS_FAILED: a call that failed, the emulator compiles instead),
+   h->seconds the time; 0 = still running */
+int corpus_host_poll(struct corpus_host_run *h, int wait);
+
+/* frees h (after the end) */
+void corpus_host_free(struct corpus_host_run *h);
 
 /* runs the pass: 0 = no differences, 1 = differences (report), 77 = the
    emulator or a file of the pass is missing (skipped), 2 = error; with

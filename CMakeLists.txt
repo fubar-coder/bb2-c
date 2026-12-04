@@ -90,6 +90,7 @@ set(TOKLIST ${HOST_TOOLS_DIR}/toklist/toklist)                  # the compiler's
 set(TEDSRC ${HOST_DIR}/ted-tools/tedsrc/tedsrc)                 # tokenise like TED, show as TED
 set(CORPUSRUN ${HOST_DIR}/corpus-runner/corpusrun)              # corpus passes and the CD in Amiberry
 set(TEDAB ${HOST_DIR}/ted-ab-runner/tedab)                      # the TED A/B tests in Amiberry
+set(FAKE_VOLAMOS_DIR ${HOST_TOOLS_DIR}/tests/fake-volamos)      # a fake volamos (tools/tests/fake_volamos.c)
 option(HOST_SANITIZE "host side with address/undefined behaviour sanitizers" OFF)
 option(HOST_COVERAGE "host side with gcov coverage, the data of each host test apart" OFF)
 # ccache for the m68k and the host side and the prev build (cmake/ccache.cmake)
