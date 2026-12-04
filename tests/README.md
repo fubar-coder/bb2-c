@@ -1434,7 +1434,11 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   the old-form `NAME_prev`; "The prev build"), their selftests
   (`blitz2_selftest_model_*_prev`, `compiler_selftest_*_prev`) and the
   cells on the side port of case tests whose `end.run` assertion is `not
-  exists` (`tj_compile_only`). No program runs under volamos. A
+  exists` and whose program does not run (`tj_compile_only`: a case that
+  asserts its requester, output, serial data, inject's report or a started
+  program, or has an `!ExpectError` or `!RunProgram`, runs a program that
+  stops before the end entry of its run; its cell stays in the emulator
+  and the output names the reason). No program runs under volamos. A
   candidate stays in the emulator when it needs what volamos does not
   model or the emulator gives (a machine other than the default, `uae`,
   `rtg`, floppies, mounts, the serial port, a compiler through inject, a
@@ -1455,7 +1459,8 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   Its tests: `volamos` (the library, a fake volamos), `corpus_runner` and
   `corpusrun_caserun` (the selection rule, the session groups),
   `volamos_fallback_98` and `volamos_fallback_exe` (the fallbacks, in the
-  emulator).
+  emulator), `compiler_selftest_volamos_timeout_prev` (volamos' time
+  limit, exit 97, through a fake volamos; skipped without volamos).
 * **Logs:** the presets `emulator`, `all` and `bug-orig` set
   `AMIGA_EMULATION_LOG=1` and `AMIGA_EMULATION_TIMEOUT_STATE=1`: every
   session writes Amiberry's log into `amiberry.log` of its working

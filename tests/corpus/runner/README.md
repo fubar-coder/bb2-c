@@ -301,7 +301,9 @@ output's `inject:` lines, as its query `inject`; a cell whose compiler
 runs through inject (a `wrap` of inject) has the `inject:` lines of the
 compiler's output `blitz2.out` as its query `compile.inject`. A cell on
 the side port whose effective `end.run` assertion is `not exists` for
-every case of its run (`tj_compile_only`) compiles on the host under
+every case of its run and whose program does not run (`tj_compile_only`;
+a cell whose case asserts what only a run shows is named with the reason
+and stays in the emulator) compiles on the host under
 volamos before the sessions, when volamos is usable and
 `corpus_host_refusal` gives no reason for its pass (`corpusrun case: cN:
 volamos (host)` and an `@stat` line with `machine=volamos snapshot=host`);
