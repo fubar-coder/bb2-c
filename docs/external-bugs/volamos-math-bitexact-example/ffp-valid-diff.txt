@@ -1,0 +1,24 @@
+# op D1 D0: D0 on Kickstart 3.1 | D0 on volamos 0.25.0
+# every pair of the 24 patterns of ffp.c with valid operands (zero, or top bit set and an exponent)
+# where the two differ; unary functions had none
+add 80000041 ffffff41: bfffff42 | c0000042
+div c0000041 ffffff7f: aaaaaa7f | ffffff7f
+add c0000041 ffffff41: dfffff42 | e0000042
+sub a0000042 ffffff41: 800004c0 | 800002c0
+sub 800000c1 ffffff41: bfffff42 | c0000042
+div c00000c1 ffffff7f: aaaaaaff | ffffffff
+div c00000c1 80000001: aaaaab80 | 00000000
+sub c00000c1 ffffff41: dfffff42 | e0000042
+add 80000040 ffffff41: 9fffff42 | a0000042
+mul 80000001 800000c0: 80000080 | 00000000
+div 80000001 800000c0: ffffff7f | ffffffff
+add ffffff41 80000041: bfffff42 | c0000042
+add ffffff41 c0000041: dfffff42 | e0000042
+sub ffffff41 a0000042: 80000440 | 80000240
+sub ffffff41 800000c1: bfffffc2 | c00000c2
+sub ffffff41 c00000c1: dfffffc2 | e00000c2
+add ffffff41 80000040: 9fffff42 | a0000042
+div ffffff41 ffffff7f: 8000007f | ffffff7f
+sub ffffff41 800000c0: 9fffffc2 | a00000c2
+mul 800000c0 80000001: 80000080 | 00000000
+sub 800000c0 ffffff41: 9fffff42 | a0000042

@@ -1,0 +1,7 @@
+$ volamos --no-config --volumes-dir sys trap
+volamos: trap/trap: unexpected CPU stop at 0x00003b7c: Trap { trap_num: 1 }
+exit status 98
+
+$ volamos --no-config --volumes-dir sys trap div
+volamos: trap/trap: continuation stub trapped at 0x00000104 with no pending continuation (guest jumped to the trampoline stub directly, or ContinuationStack bookkeeping is out of sync)
+exit status 98
