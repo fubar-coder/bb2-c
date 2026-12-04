@@ -15,6 +15,8 @@
  *   FAKE_VOLAMOS_STDERR   text written to standard error
  *   FAKE_VOLAMOS_TOUCH    VOLUME:PATH: the file PATH of the volume given
  *                         with -V VOLUME:DIR is created (DIR/PATH)
+ *   FAKE_VOLAMOS_SLEEP    seconds it waits before it ends (a compile
+ *                         that takes long)
  *   FAKE_VOLAMOS_SIGNAL   a signal number it kills itself with
  *   FAKE_VOLAMOS_EXIT     its exit status (default 0)
  */
@@ -96,6 +98,8 @@ int main(int argc, char **argv)
             fprintf(stderr, "fake volamos: cannot create %s\n", e);
         free(p);
     }
+    if ((e = getenv("FAKE_VOLAMOS_SLEEP")))
+        sleep((unsigned)atoi(e));
     if ((e = getenv("FAKE_VOLAMOS_SIGNAL")))
         raise(atoi(e));
     e = getenv("FAKE_VOLAMOS_EXIT");

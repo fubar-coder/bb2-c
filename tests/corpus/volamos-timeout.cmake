@@ -1,6 +1,8 @@
-# volamos-timeout.cmake - the time limit of a host compile (OpenSpec change
-# volamos-compile-only, spec testing/host-compile "A compiler that never
-# ends"): the compile of the configuration prev ends with volamos' exit
+# volamos-timeout.cmake - volamos' own time limit (OpenSpec change
+# volamos-compile-only, spec testing/host-compile "volamos ends a compile
+# at the session's limit"; the runner's shorter host limit is
+# volamos_fallback_slow): the compile of the configuration prev ends with
+# volamos' exit
 # status 97, which the pass judges as an emulator session that hit its
 # limit: the compile has no result, and the pass's intended= entry names it.
 # A fake volamos (tools/tests/fake_volamos.c) gives the 97 for prev and runs
