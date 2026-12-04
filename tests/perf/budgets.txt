@@ -754,6 +754,17 @@
 # T twice the spread (117.5). The target: two runs of perf-original (3910.4,
 # 3925.3). The existing lines in the same runs: vblmod 2174.6 to 2295.6
 # (budget 2418~120), playmed 9782.2 to 9784.2 (9796~7).
+# The ten bgfx lines from sblit to printf and bmod.vblfx again after the rebase
+# onto main 65965a878 (#1255: printlib and trackerlib lea rewrite), five runs
+# of perf_bgfx and eight of perf_bmod (five warm, three with the snapshots made
+# anew): the budgets by the rule from the larger value of each (sblit 2719.4,
+# stencil 189599.9, bblitst 26208.8, blockscroll 85182.9, copybitmap 372516.5,
+# showf 619.1, showb 644.9, shapespritehit 370.4, printq 18792.2, printf
+# 21270.0). bmod.vblfx: 3926.0 to 3990.7 (before #1255: 3831.4 to 3948.9), B 3991,
+# T 130, twice the spread; bmod.vblmod 2270.7 to 2335.8 (before 2174.6 to
+# 2295.6), budget 2418~120 kept. The 48 older bgfx lines all hold
+# (bgfx.printnum 15587.2 to 15587.7, nprintwv 12060.0 to 12061.0, print5
+# 11730.1 to 11730.8: they hold).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -868,16 +879,16 @@ bgfx.colour                    67       62.3  Colour 1
 bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
 bgfx.printnum              15588~8    17797.8  Locate 0,0 : Print a
 bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
-bgfx.sblit                  2747     2709.9  SBlit 0,0,100,100 (a 16x16 shape of 3 planes, the stencil of a 320 x 256 bitmap)
-bgfx.stencil              191552   189216.7  Stencil 0,6 (OR of the 3 planes of a 320 x 256 bitmap)
-bgfx.bblitst               26493    26018.2  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : ShowStencil 0,0 : UnBuffer 0
-bgfx.blockscroll           86040    85216.3  BlockScroll 16,0,288,224,0,0 (3 planes)
-bgfx.copybitmap           376212   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
-bgfx.showf                   630      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
+bgfx.sblit                  2750     2709.9  SBlit 0,0,100,100 (a 16x16 shape of 3 planes, the stencil of a 320 x 256 bitmap)
+bgfx.stencil              191499   189216.7  Stencil 0,6 (OR of the 3 planes of a 320 x 256 bitmap)
+bgfx.bblitst               26474    26018.2  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : ShowStencil 0,0 : UnBuffer 0
+bgfx.blockscroll           86038    85216.3  BlockScroll 16,0,288,224,0,0 (3 planes)
+bgfx.copybitmap           376245   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
+bgfx.showf                   629      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
 bgfx.showb                   655      654.1  ShowB 6,8,8
 bgfx.shapespritehit          378      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
-bgfx.printq                18981    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
-bgfx.printf                21497    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
+bgfx.printq                18984    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
+bgfx.printf                21486    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
 bgfx.show                     595      589.4  Show 0
 bgfx.showxy                   615      595.9  Show 0,8,8
 bgfx.rgb                     181~3      178.8  RGB 1,15,0,0
@@ -982,7 +993,7 @@ bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
 bmod.vblmod                 2418~120   2409.5  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9796~7     9950.0  PlayMed
-bmod.vblfx                3949~236   3925.3  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmod.vblfx                3991~130   3925.3  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
