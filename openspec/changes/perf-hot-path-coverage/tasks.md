@@ -1,18 +1,19 @@
 # Tasks
 
-Measurement only: no library, compiler or TED code changes, no result changes (no `PREV_INTENDED`); not an original bug (no bug-orig test, no `fixed`/`fixed-orig`/`extension` key). Each task is one commit (`tests: ...`) for one program of one step. A new loop gets its line in `tests/perf/budgets.txt` by the budget rule (two runs plus 1 % plus 3; `B~T` from five runs for a loop that waits for the blitter or follows the frame) and its target from `perf-original` or, for an `@rwe` program, its own pass with the tag `orig` after `ctest -R rwe_refbuild`; a loop without a target gets `-` and the reason in a comment. New loops go behind the existing ones; every existing line of the program is measured before and after, and one that leaves its budget stops the task (design.md, P2). A set-up that does not work drops its loop, named in the report (P4). Each task runs `ctest --preset host` and `ctest --preset perf` in the foreground and writes the per-loop values (port, target, ratio) into `reports/stepN.md` of this change; a loop 10 % or more behind its target is listed there for the coordinator (design.md, open question 2).
+Measurement only: no library, compiler or TED code changes, no result changes (no `PREV_INTENDED`); not an original bug (no bug-orig test, no `fixed`/`fixed-orig`/`extension` key). Each task is one commit (`tests: ...`) for one program of one step. A new loop gets its line in `tests/perf/budgets.txt` by the budget rule (two runs plus 1 % plus 3; `B~T` from five runs for a loop that waits for the blitter or follows the frame) and its target from `perf-original` or, for an `@rwe` program, its own pass with the tag `orig` after `ctest -R rwe_refbuild`; a loop without a target gets `-` and the reason in a comment. New loops go behind the existing ones; every existing line of the program is measured before and after, and one that leaves its budget stops the task (design.md, P2). A set-up that does not work drops its loop, named in the report (P4). Each task runs `ctest --preset host` and `ctest --preset perf` in the foreground and writes the per-loop values (port, target, ratio) into `reports/stepN.md` of this change; a loop 10 % or more behind its target is listed there for the coordinator (design.md, "Decisions of the user", 2).
 
 ## 1. Set-up
 
 - [x] 1.1 The report moved into this change (`reports/hot-path-coverage.md`, git mv from the archived `rc27-library-performance`). Verify: the file is in `openspec/changes/perf-hot-path-coverage/reports/`, gone from the archive.
-- [ ] 1.2 The user's answers to design.md's open questions recorded by the coordinator; tasks adjusted with `openspec-update-change` (question 1 may add a `bmod` task to group 2 or 3). Verify: `openspec validate perf-hot-path-coverage --strict`.
+- [x] 1.2 The user's answers to design.md's open questions recorded by the coordinator (design.md, "Decisions of the user"); task 2.4 added. Verify: `openspec validate perf-hot-path-coverage --strict`.
 
 ## 2. Step 1: existing programs (about 12 loops)
 
 - [ ] 2.1 `banim.nextframe`: animlib `LoadAnim` of `CORPUS:data/intro.anim` (Amiga mode, before `BLITZ`), `InitAnim` on a 320 x 256 x 3 bitmap, `NextFrame` per loop iteration over the deltas (AnimLoop as in `anim5`); the value per frame. First check that animlib's `LoadAnim` accepts the file (ANIM5, op 5). Verify: `ctest --preset perf -R perf_banim`, the target from banim's `orig` pass (the CD's animlib), `anim5`/`anim7` within their budgets.
 - [ ] 2.2 `bchunky.p2c320`: richunkylib `PlanarToChunky` of the 320 x 256 x 8 bitmap into the 320 x 256 chunky bitmap the program already has; per call. Verify: `ctest --preset perf -R perf_bchunky`, target from bchunky's `orig` pass, the existing lines within their budgets.
 - [ ] 2.3 `bgfx`: `sblit`, `stencil` (stencillib), `bblitst` (BBlit with a stencil shown, ShowStencil), `blockscroll` (scrolllib), `copybitmap` (bitmaplib), `showf`, `showb` (blitzcoplib, a dual-playfield slice), `shapespritehit` (collslib), `printq`, `printf` (Print of a Quick and a Float on the bitmap); a second 320 x 256 bitmap and the dual-playfield slice as set-up. Verify: `ctest --preset perf -R perf_bgfx` (the existing lines within their budgets, measured before and after), targets from `perf-original`; `bmapshapes` unchanged (its a600 values stay a comment, #1141).
-- [ ] 2.4 `tests/README.md`, "The benchmark": the new loops of `banim`, `bchunky` and `bgfx` described. Verify: the program descriptions name every loop of step 1.
+- [ ] 2.4 `bmod.vblfx`: a second module as a data spec next to `tests/corpus/data/t111_song.mod.spec` (notes on every row in all four voices, effects 0 to 4 and A, a row with B, D and F), played by the VBlank interrupt as `bmod.vblmod`; the value per frame, `B~T` from five runs. Verify: `ctest --preset perf -R perf_bmod`, the target from `perf-original`, the existing `bmod` lines within their budgets.
+- [ ] 2.5 `tests/README.md`, "The benchmark": the new loops of `banim`, `bchunky`, `bgfx` and `bmod` described. Verify: the program descriptions name every loop of step 1.
 
 ## 3. Step 2: new programs for the RWE CPU loops (after group 2)
 
@@ -40,8 +41,8 @@ Measurement only: no library, compiler or TED code changes, no result changes (n
 ## 6. Merge checks and close
 
 - [ ] 6.1 After every rebase onto a main that merged another change's `budgets.txt` lines or bench loops (`original-products-commands`, `console-break-option`): `ctest --preset perf`. Verify: passes, or the failing line is reported with its values.
-- [ ] 6.2 `reports/summary.md`: every new loop with port, target and ratio; the loops 10 % or more behind their target with the library and the form of its code, for the coordinator's issues (design.md, open question 2). Verify: one row per new line of `budgets.txt`.
-- [ ] 6.3 Acceptance as the user decides for a test-only batch (design.md, open question 3). Verify: the presets named there pass.
+- [ ] 6.2 `reports/summary.md`: every new loop with port, target and ratio; the loops 10 % or more behind their target with the library and the form of its code, for the coordinator's issues (design.md, "Decisions of the user", 2). Verify: one row per new line of `budgets.txt`.
+- [ ] 6.3 Acceptance as the user decides for a test-only batch (design.md, "Decisions of the user", 3): `ctest --preset perf`, `ctest --preset host`, a build without warnings. Verify: they pass.
 
 ## Workflow follow-up
 

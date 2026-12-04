@@ -34,11 +34,27 @@ Taken by the planning agent, not the user; the coordinator records them.
 - **P4 A set-up marked "to verify" that does not work drops its loop**, named in the task's report with the reason (e.g. INTRO.ANIM not accepted by animlib's `LoadAnim`, `ClearBitmap` with delay 0 still waiting for frames, a display command the a500's ECS CopList refuses); no workaround in the library. `Point: a loop of the report cannot be built — L2 Possible / I1 Low / E1 Assumption → Monitor`
 - **P5 The spec gets two added requirements** (`testing/performance-budgets`, "The hot path of the libraries has loops", "A hot-path loop has the original's target") rather than a list of commands: the list lives in `tests/README.md`, where the programs are described. `Point: the requirement's wording — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
-## Open questions (for the user)
+## Decisions of the user
 
-1. **trackerlib's playroutine.** `bmod.vblmod` covers `mt_music` per frame with a target (report, section 1, "Input, sound"), but its module `tests/corpus/data/t111_song.mod.spec` has "no effects here" and notes in rows 0, 4 and 8 of two patterns only: the effect paths of `mt_music` (`mt_arpeggio`, `mt_portup`, `mt_portdown`, `mt_myport`, `mt_vib`, `mt_volslide`, `libs/acidlibs/trackerlib.c:322-445`) and the row commands B to F never run in the benchmark; at speed 6, five of six frames take `mt_nop` for every voice. The line's tolerance (2418~120) is also larger than the cost #1255 names for `mt_music` (one `movea.w`/`adda.l` pair, about 12 to 16 cycles per frame). Options: (a) a loop `bmod.vblfx` in step 1 with a second module (a new data spec: notes on every row in all four voices, effects 0 to 4 and A, a B/D/F row), target by `perf-original`; (b) the same loop in step 2 with `btrk`; (c) no new trackerlib loop. Recommendation: (a). Not covered by the round entry's "about 12 loops"; the user's weight on trackerlib comes through the coordinator, not a recorded answer.
-2. **A new loop 10 % or more behind its target.** The precedent (#1251 FNSPrint, #1253 RINextAnimFrame: an issue and an analysis before any decision) was given for those two cases. Options: (a) this change sets the budget from the measurement, lists the loop with port, target and ratio in `reports/`, and the coordinator opens one issue per library for an analysis outside this change; (b) as (a), plus the analysis inside this change (a report per loop, like `fnsprint-analysis.md`); (c) the change stops at each such loop until the user decides. Recommendation: (a).
-3. **Acceptance of a test-only batch.** CLAUDE.md rule 5 asks for `all`, `bug-orig` and `originals` with a clean rebuild once per batch before the push; D-031 relieves a batch that changes one library, not a batch that changes only `tests/perf` (which none of those presets runs). Options: (a) `ctest --preset perf`, `host` and the build without warnings suffice for a batch of this change alone; (b) the full run as for any batch. Recommendation: (a), but the rule does not say so (rule 2: named, not resolved).
+Answered 2026-12-04 (round rc27-toolchain, entry "perf-hot-path-coverage:
+the four open questions"):
+
+1. **trackerlib's playroutine.** `bmod.vblmod` runs a module without
+   effects (`tests/corpus/data/t111_song.mod.spec`): the effect paths of
+   `mt_music` (`libs/acidlibs/trackerlib.c:322-445`) and the row commands
+   B to F never run, and its tolerance (2418~120) is larger than #1255's
+   cost. Step 1 gets a loop `bmod.vblfx` with a second module (a new data
+   spec: notes on every row in all four voices, effects 0 to 4 and A, a
+   B/D/F row), target by `perf-original` (task 2.4).
+2. **A new loop 10 % or more behind its target** gets its budget from the
+   measurement and a row with port, target and ratio in `reports/`; the
+   coordinator opens one issue per library for an analysis outside this
+   change.
+3. **Acceptance of a batch of this change** (only `tests/perf`, docs,
+   OpenSpec): `ctest --preset perf`, `ctest --preset host` and a build
+   without warnings; no full run.
+4. **Steps 3 and 4** (without `bcode`, `bunpack`) stay in this change as
+   groups 4 and 5 (P1).
 
 ## Overlaps
 
