@@ -736,6 +736,15 @@
 # 471504.6 and 471504.1 on main 99c9abd14, the original 210304.3 and 210305.7;
 # the port is 2.24 times the original (plain C byte loops with a per-byte
 # eor test, libs/acidlibs/animlib.c; reported in reports/step1.md).
+# bgfx.sblit to bgfx.printf (new, perf-hot-path-coverage task 2.3): ten loops
+# for SBlit, Stencil, BBlit with ShowStencil, BlockScroll, CopyBitMap, ShowF,
+# ShowB (a dual playfield slice), ShapeSpriteHit and Print of a Quick and a
+# Float, from five runs of main 99c9abd14 plus the task (the budget rule: the
+# larger value plus 1 %, plus 3; none spread by more than the margin: stencil
+# 189330.9 to 189652.4, the others by 4 cycles at most), the targets from two
+# runs of the original (perf_bgfx.pass, tag orig). The 48 lines before them
+# measured before and after (a loop added behind them moved none by more than
+# 2.3 cycles).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -850,6 +859,16 @@ bgfx.colour                    67       62.3  Colour 1
 bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
 bgfx.printnum              15588~8    17797.8  Locate 0,0 : Print a
 bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
+bgfx.sblit                  2747     2709.9  SBlit 0,0,100,100 (a 16x16 shape of 3 planes, the stencil of a 320 x 256 bitmap)
+bgfx.stencil              191552   189216.7  Stencil 0,6 (OR of the 3 planes of a 320 x 256 bitmap)
+bgfx.bblitst               26493    26018.2  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : ShowStencil 0,0 : UnBuffer 0
+bgfx.blockscroll           86040    85216.3  BlockScroll 16,0,288,224,0,0 (3 planes)
+bgfx.copybitmap           376212   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
+bgfx.showf                   630      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
+bgfx.showb                   655      654.1  ShowB 6,8,8
+bgfx.shapespritehit          378      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
+bgfx.printq                18981    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
+bgfx.printf                21497    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
 bgfx.show                     595      589.4  Show 0
 bgfx.showxy                   615      595.9  Show 0,8,8
 bgfx.rgb                     181~3      178.8  RGB 1,15,0,0
