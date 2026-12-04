@@ -300,7 +300,9 @@
 # fnsprint: 205974.1 and 205974.0 (two runs, rc27 build), the original's
 # target 125974.1 both times (two runs of the pass perf_bfns.pass with the
 # tag orig), its budget 208037 (205974.1 plus 1 %, plus 3; user decision
-# 2026-12-03, "Option b").  fnslength from two runs on main e400cbd1 with
+# 2026-12-03, "Option b"); after the clip test once per text line and the
+# 16 pixel row loop in assembler (#1251) 109634.0 and 109649.2 (0.87 of the
+# original), its budget lowered.  fnslength from two runs on main e400cbd1 with
 # the libs test commits of W6 group A (2026-11-19): 4957.6 both times, its
 # target 3686.2 both times.  fnslength 4988.6 after #660-#662; after #657
 # (a code behind the font's glyphs is a space: one compare per character in
@@ -742,7 +744,7 @@ bdisp.dispbitmapxy            718      710.0  DisplayBitMap 0,0,8,8
 bdisp.dispsprite             948~4      965.5  DisplaySprite 0,0,100,100,0
 bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bfns.fnsprint              208037   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
+bfns.fnsprint              110749   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3504     3686.2  c=FNSLength(0,t$) (32 characters)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bgfx.blit16                 2051~2     2108.3  Blit 0,100,100

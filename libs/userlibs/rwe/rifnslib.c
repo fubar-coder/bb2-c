@@ -46,7 +46,8 @@
  *
  * Assembler: the FNSPrint/FNSShadowPrint entries (the test for a bitmap,
  * the short forms' prefs and colour in d4/d5) and FNSVersion (an inline
- * routine); everything else is C behind thunks.
+ * routine); everything else is C behind thunks, with two inline blocks
+ * in FNSPrint: the width count and the glyph rows of a 16 pixel font.
  *
  * Kept on purpose (not fixed, decision):
  *   - BUG(orig) (#658): a depth of 0 (or more than 8) overruns bitstack: 256 (depth) plane
@@ -455,20 +456,34 @@ static inline __attribute__((always_inline)) UWORD countwidth(const UBYTE *font,
     return w;
 }
 
-/* the first glyph row print draws of a line and the rows - 1 from it
-   (fixed, #656: the rows above ymin passed) */
-static UWORD gly, glrows;
+/* the visible glyph rows of a line, computed once per line by print:
+   runs of rows the clip test passes, rows + 1 rows each, at the byte
+   offset off from the line's first glyph row (the first run's at 0, print
+   adds the rows before it to the glyph pointer).  A row is visible as in
+   the original's per-row test, signed at ymin and unsigned at ymax
+   (fixed, #1128: ymax the first row outside); the rows of a character are
+   drawn one below the other from the line's y, a clipped row moving
+   neither the screen row nor - in a 32/48/64 pixel font - the 3rd and 4th
+   word of the glyph (fixed only for the rows above ymin, #656).  With
+   ymin >= 0 (FNSClip's error check, #664) there is one run at most; a
+   negative ymin or a font of more than 32768 rows can give up to three
+   (the visible rows are at most two arcs of the 65536 rows, the line's
+   rows one arc) */
+struct rowrun {
+    ULONG off;
+    UWORD rows;
+};
+static struct rowrun runs[3], *runend;
 
-/* the glyph rows of one character: glrows + 1 rows from row gly (the
-   line's, set by print), rowoff (d7) = the x offset in bytes (+
-   scr_width per row), s = x & 15, the font width fns.fontwidth.  A row
-   of 48 or 64 pixels passes its 3rd (4th) word only when it is drawn:
-   print passes the rows above ymin (fixed, #656).  The line's values are
-   read here, not passed per character (D-007: 6 arguments a character
-   were most of print's per-character work) */
-static void drawchar(const UWORD *g, ULONG rowoff, UWORD s)
+/* the glyph rows of one character: rows + 1 rows from g, rowoff = the
+   offset of the row in the planes (the x offset in bytes + scr_width per
+   row), s = x & 15, the font width fns.fontwidth; returns rowoff behind
+   the last row.  No clip test: print draws the visible rows only.  The
+   16 pixel font comes here only for a line of several runs; print draws
+   one run inline */
+static ULONG drawchar(const UWORD *g, ULONG rowoff, UWORD s, UWORD rows)
 {
-    UWORD y = gly, rows = glrows, fw = fns.fontwidth;
+    UWORD fw = fns.fontwidth;
     ULONG *bs;
     UBYTE *p;
 
@@ -478,8 +493,6 @@ static void drawchar(const UWORD *g, ULONG rowoff, UWORD s)
             UWORD w2 = *g++;
             ULONG b1, b2, m1, m2, b3 = 0, b4 = 0, m3 = 0, m4 = 0;
             UBYTE pl;
-            if ((WORD)y < (WORD)fns.ymin || y >= fns.ymax)     /* fixed (#1128) */
-                goto next;
             b1 = (ULONG)w1 << (16 - s);
             b2 = (ULONG)w2 << (16 - s);
             m1 = ~b1;
@@ -518,12 +531,9 @@ static void drawchar(const UWORD *g, ULONG rowoff, UWORD s)
                     }
                 } while (++pl != fns.bitdepth);
             }
-            rowoff += fns.scr_width;
         } else {                        /* 16 pixels */
             ULONG b, m;
             UWORD col, n;
-            if ((WORD)y < (WORD)fns.ymin || y >= fns.ymax)     /* fixed (#1128) */
-                goto next;
             b = (ULONG)w1 << (16 - s);  /* ROR.l d2,d3:SWAP d3 */
             m = ~b;
             bs = BITSTACK;
@@ -537,13 +547,20 @@ static void drawchar(const UWORD *g, ULONG rowoff, UWORD s)
                     LONGAT(p) &= m;
                 col >>= 1;
             } while (n-- != 0);
-            rowoff += fns.scr_width;
         }
-next:
-        y++;
+        rowoff += fns.scr_width;
     } while (rows-- != 0);
+    return rowoff;
 }
 
+/* the runs of a line (print's slow way: several runs, or none) */
+static void drawruns(const UWORD *g, ULONG rowoff, UWORD s)
+{
+    const struct rowrun *r;
+
+    for (r = runs; r != runend; r++)
+        rowoff = drawchar((const UWORD *)((const UBYTE *)g + r->off), rowoff, s, r->rows);
+}
 
 /* _FNSPrint2 (behind the bitmap check of the entry): fontnum, x, y,
    string, prefs, colour; the result a0 (`result`, the caller's a0
@@ -556,7 +573,8 @@ static UBYTE *print(UWORD fontnum, UWORD x0, UWORD y0, const UBYTE *str, UBYTE p
     UWORD x, y, n, width, lw;
     const UBYTE *glyphs;                /* the glyph of code 32 (+ the rows passed) */
     ULONG yoff;
-    UBYTE c, i, lastg;
+    UWORD gly, glrows;                  /* the line's first glyph row, rows - 1 */
+    UBYTE c, i, lastg, fast;
 
 restart:
     fns.textprefs = prefs;
@@ -575,9 +593,9 @@ restart:
     planes = (UBYTE *)fns.bit_address->Planes;
     fns.ycord = y;
     /* fixed (#656): the glyph rows above ymin are passed here, once per
-       line, with all their words (drawchar's 48/64 pixel loops pass the
-       3rd/4th word of a row only when they draw it); if every row is
-       above ymin, drawchar clips them all as before */
+       line, with all their words (drawchar's 48/64 pixel loops passed the
+       3rd/4th word of a row only when they drew it); if every row is
+       above ymin, the clip test below finds no visible row */
     glyphs = font + 256;
     gly = y;
     glrows = fns.height;
@@ -598,6 +616,49 @@ restart:
     do
         BITSTACK[i] = LONGAT(planes + 4 * i) + yoff, i++;
     while (n-- != 0);
+
+    /* the clip test of the glyph rows, once per line (the original tested
+       every row of every character): the runs of visible rows, the glyph
+       pointer moved to the first one; one run of a 16 pixel font is drawn
+       inline below.  The font width and the clip zone are read here,
+       behind the plane pointers (a depth above 8 writes them over the
+       variables, #658), as the rows read them before */
+    {
+        UWORD fw = fns.fontwidth, bpr = 2, skipb = 2;
+        ULONG off = 0;
+        struct rowrun *r = 0;           /* the run of the last visible row */
+        UBYTE in = 0;
+        if (fw == 32 || fw == 48 || fw == 64) {
+            skipb = 4;                  /* a clipped row: 2 words */
+            bpr = (UWORD)(fw >> 3);
+        }
+        do {
+            if ((WORD)gly >= (WORD)fns.ymin && gly < fns.ymax) {     /* fixed (#1128) */
+                if (!in) {
+                    if (!r) {
+                        glyphs += off;
+                        off = 0;
+                        r = runs;
+                    } else if (r == runs + 2)
+                        break;          /* cannot happen (see runs) */
+                    else
+                        r++;
+                    r->off = off;
+                    r->rows = 0xffff;
+                    in = 1;
+                }
+                r->rows++;
+                off += bpr;
+            } else {
+                off += skipb;
+                in = 0;
+            }
+            gly++;
+        } while (glrows-- != 0);
+        runend = r ? r + 1 : runs;
+        fast = (UBYTE)(r == runs && skipb == 2);
+        glrows = runs[0].rows;
+    }
 
     fns.bold = (fns.textprefs & 2) ? 1 : 0;
     /* the binary had no TST.w d5:BEQ exit here (the source's guard ended
@@ -659,9 +720,51 @@ draw:
             UBYTE w = (UBYTE)(font[c] + fns.bold);
             const UWORD *g = (const UWORD *)(glyphs
                                              + bl_mulu_w(fns.multi, (UBYTE)(c - 32)));
+            ULONG rowoff = (UWORD)((WORD)(xc & 0xfff0) >> 3);
             if ((WORD)(UWORD)(xc + w) >= (WORD)fns.xmax)
                 break;
-            drawchar(g, (UWORD)((WORD)(xc & 0xfff0) >> 3), xc & 15);
+            if (fast) {
+                /* the rows of a 16 pixel glyph (the original's .dloop; D-007:
+                   gcc kept the glyph pointer, the shift and the counters on
+                   the stack, 1.6 times the original's time): the row's word
+                   ROR.l s:SWAP (= << 16 - s), per plane OR.l or AND.l of
+                   its complement by the colour's bit (LSR.w: planes 8 and
+                   on clear, #658), bitdepthminusone + 1 planes, glrows + 1
+                   rows */
+                UWORD rows = glrows, col, cnt;
+                ULONG b, m;
+                ULONG *bs;
+                UBYTE *p;
+                __asm__ volatile(
+                    "1: moveq   #0,%[b]\n"
+                    "   move.w  (%[g])+,%[b]\n"
+                    "   ror.l   %[s],%[b]\n"
+                    "   swap    %[b]\n"
+                    "   move.l  %[b],%[m]\n"
+                    "   not.l   %[m]\n"
+                    "   move.l  %[bsb],%[bs]\n"
+                    "   move.w  %[tc],%[col]\n"
+                    "   move.w  %[nm],%[cnt]\n"
+                    "2: move.l  (%[bs])+,%[p]\n"
+                    "   add.l   %[ro],%[p]\n"
+                    "   lsr.w   #1,%[col]\n"
+                    "   bcs.s   3f\n"
+                    "   and.l   %[m],(%[p])\n"
+                    "   dbf     %[cnt],2b\n"
+                    "   bra.s   4f\n"
+                    "3: or.l    %[b],(%[p])\n"
+                    "   dbf     %[cnt],2b\n"
+                    "4: add.l   %[sw],%[ro]\n"
+                    "   dbf     %[r],1b\n"
+                    : [g] "+a"(g), [ro] "+d"(rowoff), [r] "+d"(rows), [b] "=&d"(b),
+                      [m] "=&d"(m), [col] "=&d"(col), [cnt] "=&d"(cnt), [bs] "=&a"(bs),
+                      [p] "=&a"(p)
+                    : [s] "d"((UWORD)(xc & 15)), [bsb] "a"(BITSTACK),
+                      [tc] "d"((UWORD)fns.tcolour), [nm] "m"(fns.bitdepthminusone),
+                      [sw] "m"(fns.scr_width)
+                    : "cc", "memory");
+            } else
+                drawruns(g, rowoff, xc & 15);
         }
         /* add_xcord */
         c = fns.character;
