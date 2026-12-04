@@ -23,8 +23,8 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 ## 3. The host path of the passes
 
 - [ ] 3.1 `corpus_run`: a candidate pass with a usable volamos and no refusal runs its configurations under volamos (at most `parallel` at a time), prints `corpus: CONFIG: volamos (host)` and one `@stat` line per configuration (D7); the judging code reads the same files as after a session. Verify: `ctest -R '^blitz2_selftest_model_.*_prev$|^compiler_selftest_.*_prev$'` passes with volamos and starts no emulator session (no `snapshot=` other than `host` in the output).
-- [ ] 3.2 One runtime per comparison (D6): a fallback of one configuration re-stages and runs the whole pass in the emulator. Verify: emulator test `volamos_fallback_98` (fake volamos exits 98 for the `prev` compiler only) passes and its output shows both configurations in emulator sessions.
-- [ ] 3.3 Without volamos, below the minimum or with `BB2C_VOLAMOS=0`: one line naming the reason, then the emulator path unchanged. Verify: the selftests of 3.1 with `PATH` without volamos give the same verdicts and `@stat` lines of the emulator.
+- [x] 3.2 One runtime per comparison (D6): a fallback of one configuration re-stages and runs the whole pass in the emulator. Verify: emulator test `volamos_fallback_98` (fake volamos exits 98 for the `prev` compiler only) passes and its output shows both configurations in emulator sessions.
+- [x] 3.3 Without volamos, below the minimum or with `BB2C_VOLAMOS=0`: one line naming the reason, then the emulator path unchanged. Verify: the selftests of 3.1 with `PATH` without volamos give the same verdicts and `@stat` lines of the emulator.
 
 ## 4. The host path of compile-only cases
 

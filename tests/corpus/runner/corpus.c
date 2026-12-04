@@ -4,11 +4,13 @@
 #define _XOPEN_SOURCE 700       /* nftw, strdup, strndup */
 #include <errno.h>
 #include <ftw.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 #include "amiga_emulation.h"
 #include "bugorig.h"
@@ -19,7 +21,9 @@
 #include "rundir.h"
 #include "runwork.h"
 #include "statline_emulation.h"
+#include "statline_volamos.h"
 #include "util.h"
+#include "volamos.h"
 
 #define VOLUME "CORPUS"                 /* the configuration's directory */
 
@@ -1851,6 +1855,244 @@ int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
     return 0;
 }
 
+/* the strings of one volamos call (host_call) */
+struct host_strs {
+    char *sys, *vol, *program, *assign[2], *arg[5], *out;
+};
+
+static void host_strs_free(struct host_strs *s)
+{
+    free(s->sys);
+    free(s->vol);
+    free(s->program);
+    for (size_t i = 0; i < 2; i++)
+        free(s->assign[i]);
+    for (size_t i = 0; i < 5; i++)
+        free(s->arg[i]);
+    free(s->out);
+    memset(s, 0, sizeof *s);
+}
+
+/* the call of step k of h: k < nbuilds the build= part k, else the compile
+   (as compile_part: the job list, or the command line of cli=ab3); 0 = ok,
+   -1 = out of memory */
+static int host_call(const struct corpus_host_run *h, size_t k, struct host_strs *s, struct volamos_call *call)
+{
+    const struct corpus_pass *p = h->p;
+    int bad;
+
+    memset(call, 0, sizeof *call);
+    s->sys = dir_of(p, h->c, "emu/volamos-sys");
+    s->vol = dir_of(p, h->c, "vol");
+    if (!s->sys || !s->vol)
+        return -1;
+    call->nargs = 1;
+    if (k < p->nbuilds) {
+        const char *d = p->builds[k].dir;
+
+        s->program = str_printf("%s/%s/blitz2/blitz2", s->vol, d);
+        s->assign[0] = str_printf("blitz2:" VOLUME ":%s/blitz2", d);
+        s->arg[0] = str_printf(VOLUME ":%s/jobs", d);
+        s->out = str_printf("%s/%s/blitz2.out", s->vol, d);
+        bad = !s->program || !s->assign[0] || !s->arg[0] || !s->out;
+    } else if (p->cli) {
+        char *n = corpus_source_file(p, 0);
+
+        s->program = str_printf("%s/blitz2/blitz2", s->vol);
+        s->assign[0] = strdup("blitz2:" VOLUME ":blitz2");
+        s->assign[1] = strdup("Blitz3:" VOLUME ":Blitz3");
+        s->arg[0] = strdup("-s");
+        s->arg[1] = n ? str_printf(VOLUME ":src/%s%s", n, p->nsources ? cli_ext(p->sources[0]) : "") : NULL;
+        s->arg[2] = strdup("-e");
+        s->arg[3] = n ? str_printf(VOLUME ":out/%s", n) : NULL;
+        s->arg[4] = p->runtime_errors ? NULL : strdup("-r");
+        s->out = str_printf("%s/out/blitz2.out", s->vol);
+        free(n);
+        bad = !s->program || !s->assign[0] || !s->assign[1] || !s->arg[0] || !s->arg[1] || !s->arg[2]
+              || !s->arg[3] || (!p->runtime_errors && !s->arg[4]) || !s->out;
+        call->nargs = p->runtime_errors ? 4 : 5;
+        call->cwd = VOLUME ":src";
+    } else {
+        s->program = str_printf("%s/blitz2/blitz2", s->vol);
+        s->assign[0] = strdup("blitz2:" VOLUME ":blitz2");
+        s->arg[0] = strdup(VOLUME ":jobs");
+        s->out = str_printf("%s/out/blitz2.out", s->vol);
+        bad = !s->program || !s->assign[0] || !s->arg[0] || !s->out;
+    }
+    if (bad)
+        return -1;
+    call->volamos = h->volamos;
+    call->sys_dir = s->sys;
+    call->volume = VOLUME;
+    call->volume_dir = s->vol;
+    call->assigns = (const char *const *)s->assign;
+    call->nassigns = s->assign[1] ? 2 : 1;
+    call->stack = p->stack;
+    call->timeout = p->timeout;
+    call->program = s->program;
+    call->args = (const char *const *)s->arg;
+    call->out = s->out;
+    call->log = h->log;
+    return 0;
+}
+
+/* starts step k of h; 0 = started, -1 = not (h->r) */
+static int host_step(struct corpus_host_run *h, size_t k)
+{
+    struct host_strs s = { 0 };
+    struct volamos_call call;
+    int r;
+
+    h->step = k;
+    if (host_call(h, k, &s, &call)) {
+        host_strs_free(&s);
+        memset(&h->r, 0, sizeof h->r);
+        h->r.end = VOLAMOS_FAILED;
+        snprintf(h->r.why, sizeof h->r.why, "out of memory");
+        return -1;
+    }
+    r = volamos_start(&call, &h->proc, &h->r);
+    host_strs_free(&s);
+    return r;
+}
+
+int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos)
+{
+    memset(h, 0, sizeof *h);
+    h->p = p;
+    h->c = c;
+    h->volamos = volamos;
+    h->nsteps = p->nbuilds + 1;
+    if (!(h->log = str_printf("%s/%s.volamos.log", p->work, p->configs[c].tag))) {
+        h->r.end = VOLAMOS_FAILED;
+        snprintf(h->r.why, sizeof h->r.why, "out of memory");
+        return -1;
+    }
+    return host_step(h, 0);
+}
+
+int corpus_host_poll(struct corpus_host_run *h, int wait)
+{
+    for (;;) {
+        if (!volamos_poll(&h->proc, wait, &h->r))
+            return 0;
+        h->seconds += h->r.seconds;
+        /* the next part after a part that ended normally */
+        if (h->r.end != VOLAMOS_DONE || h->step + 1 >= h->nsteps)
+            return 1;
+        if (host_step(h, h->step + 1))
+            return 1;
+    }
+}
+
+void corpus_host_free(struct corpus_host_run *h)
+{
+    if (h->proc.pid) {
+        struct volamos_result r;
+
+        kill(h->proc.pid, SIGKILL);
+        volamos_poll(&h->proc, 1, &r);
+    }
+    free(h->log);
+    h->log = NULL;
+}
+
+/* prints up to 10 lines of a volamos log, indented */
+static void print_log_head(const char *path, FILE *log)
+{
+    size_t len, n = 0;
+    char *t = (char *)read_file(path, &len), *l = t;
+
+    while (l && *l && n < 10) {
+        size_t k = strcspn(l, "\n");
+
+        fprintf(log, "corpus:   %.*s\n", (int)k, l);
+        l += k + (l[k] == '\n');
+        n++;
+    }
+    free(t);
+}
+
+/* the compiles of every configuration of a staged pass on the host (host_compile=on):
+   at most `parallel` at a time.  1 = done there (st, stl filled), 0 = the
+   emulator compiles them (the reason printed; the configurations must be staged
+   again), 2 = error */
+static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_emulation_status *st,
+                     struct statline *stl, int *ran, FILE *log)
+{
+    const struct volamos_probe *vp;
+    struct corpus_host_run *h;
+    unsigned char *ended;
+    char why[200];
+    size_t next = 0, done = 0, running = 0, c;
+    int fell = 0;
+
+    if (!p->host_compile)
+        return 0;
+    if (corpus_host_refusal(p, why, sizeof why)) {
+        fprintf(log, "corpus: compiles in the emulator: the pass needs it (%s)\n", why);
+        return 0;
+    }
+    vp = volamos_available();
+    if (!vp->usable) {
+        fprintf(log, "corpus: %s: compiles in the emulator\n", vp->why);
+        return 0;
+    }
+    h = calloc(p->nconfigs, sizeof *h);
+    ended = calloc(p->nconfigs, 1);
+    if (!h || !ended) {
+        free(h);
+        free(ended);
+        fprintf(log, "corpus: out of memory\n");
+        return 2;
+    }
+    *ran = 1;
+    while (done < p->nconfigs) {
+        int any = 0;
+
+        while (next < p->nconfigs && running < p->parallel) {
+            fprintf(log, "corpus: %s: volamos (host)\n", p->configs[next].tag);
+            fflush(log);
+            if (corpus_host_start(&h[next], p, next, vp->path)) {
+                ended[next] = 1;
+                done++;
+            } else
+                running++;
+            next++;
+        }
+        for (c = 0; c < next; c++)
+            if (!ended[c] && corpus_host_poll(&h[c], 0)) {
+                ended[c] = 1;
+                done++;
+                running--;
+                any = 1;
+            }
+        if (!any && done < p->nconfigs) {
+            struct timespec ts = { 0, 10 * 1000000L };
+
+            nanosleep(&ts, NULL);
+        }
+    }
+    for (c = 0; c < p->nconfigs; c++)
+        if (h[c].r.end == VOLAMOS_FAILED) {
+            fprintf(log, "corpus: %s: volamos failed (%s; %s): the pass compiles in the emulator\n",
+                    p->configs[c].tag, h[c].r.why, h[c].log ? h[c].log : "no log");
+            if (h[c].log)
+                print_log_head(h[c].log, log);
+            fell = 1;
+        }
+    for (c = 0; !fell && c < p->nconfigs; c++) {
+        st[c] = h[c].r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
+        statline_host(&stl[c], base, p->configs[c].tag, h[c].seconds, p->timeout,
+                      volamos_end_name(h[c].r.end));
+    }
+    for (c = 0; c < p->nconfigs; c++)
+        corpus_host_free(&h[c]);
+    free(h);
+    free(ended);
+    return fell ? 0 : 1;
+}
+
 /* ------------------------------------------------------------ results */
 
 /* the RESULT line of job ID in the session log ("" if none) */
@@ -2579,6 +2821,21 @@ int corpus_run(struct corpus_pass *p, FILE *log)
     for (c = 0; c < p->nconfigs; c++)
         if (corpus_stage(p, c, log))
             goto out;
+    /* host_compile=on: every configuration under volamos, or (a fallback) every
+       one staged again and compiled in the emulator: one runtime per pass */
+    {
+        int host_ran = 0, h = host_pass(p, base, st, stl, &host_ran, log);
+
+        if (h == 2)
+            goto out;
+        if (h == 1)
+            next = done = p->nconfigs;
+        if (host_ran)
+            ran = 1;
+        for (c = 0; h == 0 && host_ran && c < p->nconfigs; c++)
+            if (corpus_stage(p, c, log))
+                goto out;
+    }
     /* at most `parallel` sessions at a time, started in order, each
        collected as soon as it has ended; with serial=on each one with its
        own port and remote end.  No free emulator slot while sessions of
