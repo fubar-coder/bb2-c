@@ -351,7 +351,8 @@ run.
   compile-share.md's estimate counts the 11 as saved sessions.
 - `blitz2_selftest_model_local_data_prev` and
   `_local_data_differs_prev` compile the driver with its data sources in
-  one pass (2 and 3 sources): by D3 they stay in the emulator.
+  one pass (2 and 3 sources): by D3 they stay in the emulator. D3 stands
+  (coordinator, 2026-12-04); task 3.1's check names them as refused.
 - volamos ends with exit status 2 when it refuses its argument list (an
   unknown option); D7 reads that as the compiler's return code 2. The
   argument lists are fixed in the code and blitz2 never returns 2, so such
