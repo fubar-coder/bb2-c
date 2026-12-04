@@ -1445,11 +1445,19 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   model or the emulator gives (a machine other than the default, `uae`,
   `rtg`, floppies, mounts, the serial port, a compiler through inject, a
   run from the editor, a `jobline` with `run=`, `remove`, `defaultdbug`,
-  AmiBlitz3's compiler, original material, more than one source:
-  `corpus_host_refusal`); its output names the reason. Both configurations
+  AmiBlitz3's compiler, original material, more than one source, a source
+  of more than 16384 bytes, where the emulator is faster:
+  `corpus_host_refusal`, `CORPUS_HOST_MAX_BYTES`); its output names the
+  reason. A volamos call still running after 20 s (`CORPUS_HOST_LIMIT`,
+  the pass key `host_limit=`) is stopped and the compile falls back to
+  the emulator (`volamos stopped (longer than the host limit of 20 s)`).
+  The host compiles of all runners share slots of their own (2 at a time;
+  `BB2C_VOLAMOS_MAX`, 0 = no limit, or the file `max` of
+  `$XDG_RUNTIME_DIR/volamos-slots` sets another number), and the wait for
+  one is the `wait` of the `@stat` line. Both configurations
   of a comparison run in one runtime: if volamos fails for one of them
-  (exit status 98, a signal, no start), the whole pass compiles again in
-  the emulator; a compile-only cell whose host compile writes the
+  (exit status 98, a signal, no start, the host limit), the whole pass
+  compiles again in the emulator; a compile-only cell whose host compile writes the
   executable after all runs in the emulator, where it would have run.
   Without a usable volamos (or with `BB2C_VOLAMOS=0`) the tests compile in
   the emulator as before and say why in one line; a test is skipped (77)
@@ -1460,8 +1468,8 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   their label `emulator` and time limit: every candidate may fall back.
   Its tests: `volamos` (the library, a fake volamos), `corpus_runner` and
   `corpusrun_caserun` (the selection rule, the session groups),
-  `volamos_fallback_98` and `volamos_fallback_exe` (the fallbacks, in the
-  emulator), `compiler_selftest_volamos_timeout_prev` (volamos' time
+  `volamos_fallback_98`, `volamos_fallback_slow` and `volamos_fallback_exe`
+  (the fallbacks, in the emulator), `compiler_selftest_volamos_timeout_prev` (volamos' time
   limit, exit 97, through a fake volamos; skipped without volamos).
 * **Logs:** the presets `emulator`, `all` and `bug-orig` set
   `AMIGA_EMULATION_LOG=1` and `AMIGA_EMULATION_TIMEOUT_STATE=1`: every

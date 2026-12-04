@@ -109,7 +109,12 @@ the user's decision does not name and which lose as batches
 `serial=on`, `wrap`, `editrun=on`, a `jobline=` with `run=` (or `menu=`),
 `remove`, `defaultdbug`, `cli=amiblitz3`, a configuration whose compiler
 is not this build's or the prev build's (original material), more than
-one source. The keys of a run (`launcher`, `runwrap`, `gate`, ...) do not
+one source, a source of more than `CORPUS_HOST_MAX_BYTES` (16384) bytes
+(round entry "2026-12-04 Large compiles stay in the emulator; a short
+host limit as a safety net": "(a) mit (b) als Sicherheitsnetz"; the
+break-even of a host compile against a warm emulator session,
+measurement.md, "Host limits"; runtime error checking does not change
+the time per byte, so it has no weight). The keys of a run (`launcher`, `runwrap`, `gate`, ...) do not
 count: the host never runs them. A case cell is first turned into its
 pass (`cr_cell_pass`, as now) and judged by the same function, so the
 rule exists once. `build=` parts (data sources) are allowed: each is one
@@ -117,7 +122,8 @@ more volamos call. Every condition has a case in `test_corpus.c` (D10).
 
 ### D4 The volamos call
 
-Per configuration or cell, in the order of the AmigaDOS script: each
+A call starts only with a host slot (D11). Per configuration or cell, in
+the order of the AmigaDOS script: each
 `build=` part, then the main compile. Arguments: `--no-config
 --volumes-dir RUN/CONFIG/emu/volamos-sys -V CORPUS:RUN/CONFIG/vol -a
 blitz2:CORPUS:blitz2` (a part: `CORPUS:PART/blitz2`) `--stack N --timeout
@@ -148,8 +154,9 @@ volamos is installed or updated without a reconfigure.
 ### D6 Fallback and one runtime per comparison
 
 All configurations of a pass run under volamos or all in the emulator: if
-one ends with a fallback reason (D7), the pass discards every host result,
-re-stages (`corpus_stage`) and runs as today. A case cell falls back
+one ends with a fallback reason (D7), the pass stops the host compiles
+still running, discards every host result, re-stages (`corpus_stage`) and
+runs as today. A case cell falls back
 alone (cells are judged against expectations, not against each other).
 A compile-only cell whose host compile leaves the executable its run
 would start (`out/NAME`) falls back too: in the emulator it would have
@@ -164,10 +171,23 @@ from the emulator path, as today ("Decisions of the user" below).
 | exit 0 to 96, 99 to 255 | `done` | the compiler's rc; `rc=N` behind `blitz2.out` |
 | exit 97 | `timeout` | judged as an emulator timeout (the prev comparison's "no result" path, the hangstub selftests) |
 | exit 98, a signal, exec fails | - | fallback (D6), `volamos.log` kept in the run directory, one line naming it |
+| still running at the host limit | - | killed by the runner (`VOLAMOS_SLOW`), fallback (D6), one line `volamos stopped (longer than the host limit of N s)` |
+
+The host limit is `CORPUS_HOST_LIMIT` (20 s; the pass key `host_limit=`
+sets another, e.g. 2 s in `volamos_fallback_slow`), used only when it is
+below the session's limit: about twice the time the largest source the
+host takes needs under a full run's load (measurement.md, "Host limits";
+round entry "2026-12-04 Large compiles stay in the emulator": "(a) mit
+(b) als Sicherheitsnetz"). It is a kill by the runner, not a lower
+`--timeout` of volamos, so that 97 keeps meaning the session's limit
+(coordinator, 2026-12-05). With the limit below the session's, a host
+compile never ends a test as `timeout`; a compiler that never ends falls
+back and ends in the emulator as before.
 
 One `@stat` line per host compile group (a configuration or a cell):
-`machine=volamos snapshot=host session=T wait=0.00 timed=T limit=L
-end=E`, the verdict as the emulator path writes it. `teststats.c` counts
+`machine=volamos snapshot=host session=T wait=W timed=T limit=L
+end=E` (W: the wait for the host slot, D11), the verdict as the emulator
+path writes it. `teststats.c` counts
 `snapshot=host` like `restored`. A pass prints `corpus: CONFIG: volamos
 (host)` where it now prints `emulator session`. A guest rc of 97 or 98
 cannot be told from volamos' own: blitz2 and tedstub return 0, 5, 10 or
@@ -178,10 +198,10 @@ cannot be told from volamos' own: blitz2 and tedstub return 0, 5, 10 or
 `tc_session_key` is unchanged. `run_set` first runs the host candidates
 of the set, one after the other (0.2 s each), then groups the rest and
 the fallbacks by session key as now. `corpus_run` runs the configurations
-of a host pass at most `parallel` at a time, like sessions, without
-slots. The ctest properties stay (label `emulator`, the time limit with
+of a host pass at most `parallel` at a time, like sessions, with host
+slots of their own (D11). The ctest properties stay (label `emulator`, the time limit with
 `EMULATION_QUEUE_WAIT`): every candidate may fall back. Host compiles are
-bounded by the ctest jobs, not by `AMIGA_EMULATION_MAX`. The measured
+bounded by the host slots (D11), not by `AMIGA_EMULATION_MAX`. The measured
 COST (`tests/data/test-costs.txt`) of the tests that move drops with the
 next refresh (task 6.3); until then ctest only starts them earlier.
 
@@ -211,7 +231,34 @@ the fake ends prev with 97, the real volamos compiles clib; skipped
 without volamos). Emulator label (they need Amiberry for the fallback):
 `volamos_fallback_98` (fake exits 98 for `prev`: the pass runs both
 configurations in the emulator and passes), `volamos_fallback_exe` (fake
-writes `out/NAME` for a compile-only case: the cell runs in the emulator).
+writes `out/NAME` for a compile-only case: the cell runs in the emulator),
+`volamos_fallback_slow` (fake waits 60 s for `prev`, `host_limit=2`: the
+pass falls back as for 98). The rework (group 7): `test_volamos.cpp` with
+the host limit (killed, slow; a limit at or above `--timeout` not used)
+and the host slots (the limit's sources and broken values, a full set
+without wait, the measured wait); `test_corpus.c` with a source at the
+size limit and one byte over it, with and without runtime error checking,
+and `host_limit=`.
+
+### D11 Host slots
+
+Round entry "2026-12-05 A limit on concurrent host compiles" ("Ja,
+begrenzen (Recommended)"): the volamos calls of all runners of the
+machine hold slots of their own, the flock slots of
+`amiga_emulation_slot` in `$XDG_RUNTIME_DIR/volamos-slots` (else
+`/tmp/volamos-slots-UID`): `volamos_slot_take` in `tools/lib/volamos`.
+The limit: `BB2C_VOLAMOS_MAX` (0 = no limit), else the file `max` of that
+directory, else `VOLAMOS_SLOTS_DEFAULT` = 2 (measurement.md, "Host
+slots"). A pass waits for a slot only while none of its configurations
+runs; with one running it takes a free slot or tries again after an end
+(as a runner with emulator sessions does), so it cannot block itself. A
+call frees its slot at its end. The time from a configuration's first
+try to its slot is its `wait`.
+
+Alternative: host compiles take slots of the emulator's directory, so
+that both share one limit within the cores. Rejected: a slot there
+belongs to a session with a supervisor and snapshot directories; a
+volamos call holding one would be a holder that code does not know.
 
 ### Overlaps with open changes
 
@@ -280,7 +327,16 @@ stays open and is not needed here.
   compile is 0.165 s CPU; the prev part adds about 400 to 700 s CPU per
   run (compile-share.md); task 6.2 measures the wall time.
 - [The interplay with the snapshot and slot logic] → host compiles take
-  no slot and no snapshot; fallbacks use the normal path.
+  no emulator slot and no snapshot (slots of their own, D11); fallbacks
+  use the normal path.
+- [A compile that is faster in the emulator runs on the host] → the size
+  limit of D3 keeps the large sources in the emulator; one that is slow
+  anyway (load) is stopped at the host limit (D7) and falls back, the
+  host time spent so far lost (at most 20 s per configuration).
+- [Emulator and host slots together are more than the cores] → 8
+  emulator slots (this machine's `max`) and 2 host slots are 10
+  processes on 8 cores; lowering either `max` file keeps them within
+  (measurement.md, "Host slots").
 
 ## Migration Plan
 
