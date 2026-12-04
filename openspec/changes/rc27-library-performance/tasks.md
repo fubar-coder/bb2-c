@@ -11,8 +11,8 @@ Speed only, every value unchanged: not an original bug, no bug-orig test, no `fi
 
 ## 2. Specs and docs
 
-- [ ] 2.1 The 32-bit perf timer (round entry "2026-12-04 Perf timer: a 32-bit counter from both CIA-B timers"): every `tests/perf/bench/*.bas` sets timer A of CIA-B over its full range on the E clock and timer B counting its underflows, `tod` reads both (high, low, high again until stable); the results tool takes units of 10 cycles; `tests/README.md`, "The benchmark", describes it (the bchunky remark on the 16-bit limit goes). Verify: `emptylong` at 0, `ctest --preset perf` against the budgets, the originals' targets measured again (tag `orig`); a budget or target that moves is set by the budget rule and named in the commit.
-- [ ] 2.2 Loops shortened for the 16-bit limit (bfns 200, bchunky 4 calls per loop) checked: kept or lengthened, decided by the run time of the session. Verify: the choice per loop named in the commit of 2.1 or its own.
+- [x] 2.1 The 32-bit perf timer (1292d97c1; round entry "2026-12-04 Perf timer: a 32-bit counter from both CIA-B timers"): every `tests/perf/bench/*.bas` sets timer A of CIA-B over its full range on the E clock and timer B counting its underflows, `tod` reads both (high, low, high again until stable); the results tool takes units of 10 cycles; `tests/README.md`, "The benchmark", describes it (the bchunky remark on the 16-bit limit goes). Verify: `emptylong` at 0, `ctest --preset perf` against the budgets, the originals' targets measured again (tag `orig`); a budget or target that moves is set by the budget rule and named in the commit.
+- [x] 2.2 Loops shortened for the 16-bit limit (bfns 200, bchunky 4 calls per loop) checked: kept or lengthened, decided by the run time of the session (1292d97c1: both kept). Verify: the choice per loop named in the commit of 2.1 or its own.
 
 ## 3. BL_SETW/BL_SETB in the union form
 
