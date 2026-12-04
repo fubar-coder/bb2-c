@@ -28,6 +28,16 @@ add_test(NAME blitz2_selftest_model_compile_error COMMAND ${CORPUSRUN} case --en
 set_tests_properties(blitz2_selftest_model_compile_error PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${limit} PASS_REGULAR_EXPRESSION
 	"compile error: model-compile-error\\.test\\.bas:7: [^\n]*\n.*model-compile-error\\.test\\.bas: case broken: FAILED")
+# a compile-only cell whose host compile writes the executable after all runs in the emulator
+# (OpenSpec change volamos-compile-only): a fake volamos first in PATH (tools/tests/fake_volamos.c)
+# creates CORPUS:out/test for the compile-only case of stop-off.test.bas, so the cell compiles and
+# runs in an emulator session and the case gets the emulator's verdict
+add_test(NAME volamos_fallback_exe COMMAND ${CORPUSRUN} case --env ${BASIC_TEST_ENV}
+	--source ${CMAKE_CURRENT_SOURCE_DIR}/stop-off.test.bas --case stop_off --side port)
+set_tests_properties(volamos_fallback_exe PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+	TIMEOUT ${limit} PASS_REGULAR_EXPRESSION
+	"c0: volamos \\(host\\)\n.*c0: the host compile wrote the executable: the cell runs in the emulator\n.*emulator session 0: c0\n.*stop-off\\.test\\.bas: case stop_off: PASSED"
+	ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${FAKE_VOLAMOS_DIR};BB2C_VOLAMOS=unset:;FAKE_VOLAMOS_TOUCH=set:CORPUS:out/test")
 # the self test of the checks of the compiled code of the intrinsic tests (intrinsic-*.test.bas
 # count the JSR instructions around a statement): a wrong expectation (selftest/
 # intrinsic-selftest-wrong.test.bas) must come out FAILED, the report naming the check with its

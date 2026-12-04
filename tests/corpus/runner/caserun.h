@@ -694,6 +694,19 @@ size_t cr_session_volumes(const char *bundle, const char *const *dirs, size_t n,
  */
 char *cr_session_script(const char *const *compile, const char *const *run, size_t n, int bundle);
 
+/**
+ * @brief The next emulator session of a set of n cells: the first cell not
+ *        done and every later one not done with its session key
+ *        (tc_session_key).  A cell compiled on the host under volamos is done
+ *        before the sessions (it is in no group); one that falls back to the
+ *        emulator is not, and joins the group of its key.
+ * @param keys   the session key of each cell
+ * @param done   whether each cell is done
+ * @param group  out: the cells of the session (room for n)
+ * @return their number, 0 = every cell done
+ */
+size_t cr_session_group(const char *const *keys, const int *done, size_t n, size_t *group);
+
 #ifdef __cplusplus
 }
 #endif
