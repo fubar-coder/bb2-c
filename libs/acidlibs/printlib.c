@@ -602,7 +602,7 @@ static UBYTE *makeval3(UBYTE *dst, ULONG *value, UWORD n)
     do {
         v = bl_divu_w(v, 10);                   /* DIVU #10,d0 */
         v = BL_SWAP(v);
-        BL_SETW(v, (UWORD)v | 48);              /* OR #48,d0 */
+        v |= 48;                                /* OR #48,d0 */
         *--dst = (UBYTE)v;
         v = BL_SWAP(v & 0xffff0000);            /* CLR d0:SWAP d0 */
     } while (--n != 0xffff);

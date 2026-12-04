@@ -301,7 +301,7 @@ static void b_cls(UBYTE *cb, const struct bb_bitmap *bm, UWORD col)
             if (!part)
                 continue;
             part >>= 1;
-            BL_SETW(part, part & 0xffc0);
+            part &= 0xffffffc0UL;               /* AND #$ffc0 (.w) */
             if ((UWORD)part) {
                 BLITWAIT(cb);
                 CW(cb, 0x58) = part;
@@ -311,7 +311,8 @@ static void b_cls(UBYTE *cb, const struct bb_bitmap *bm, UWORD col)
                     continue;
             }
             left >>= 1;                         /* skip2 */
-            BL_SETW(left, left | 64);
+            /* OR #64 (.w); this form gives or.w, left |= 64 moveq + or.l */
+            left = (left & 0xffff0000UL) | (UWORD)(left | 64);
             BLITWAIT(cb);
             CW(cb, 0x58) = left;
         } while (n-- != 0);                     /* DBF d2 */
