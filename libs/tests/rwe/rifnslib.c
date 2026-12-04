@@ -17,7 +17,8 @@
  *
  * Covered: FNSOutput both forms, depths 1..8; FNSClip/FNSClipOutput;
  * FNSPrint/FNSShadowPrint all forms with all 16 prefs (centred, bold,
- * underlined, right aligned), colours, chr$(1) colour changes, tabs
+ * underlined, right aligned), colours, chr$(1) colour changes, planes on
+ * shared memory (the order of their writes), tabs
  * (FNSSetTab), new lines (also leading and double ones: the binary's
  * missing guard), zero-width characters, codes from 160 (fixed #657: a
  * space; the original ended the text) and behind the font, x on every
@@ -544,6 +545,28 @@ int main(int argc, char **argv)
         }
         stmt1(REMOVE, 0, "RemoveFNS", 8);
     }
+
+    /* planes on shared memory: plane 1 = plane 0, then plane 2 = plane 0
+       + 2 bytes (a row's long writes overlap): the planes of a row are
+       written in their order, so the last plane's write stays; colours
+       whose bits differ between those planes, a colour change inside the
+       line */
+    for (i = 0; i < 2; i++) {
+        static const UWORD cols[] = { 1, 2, 5, 6 };
+        ULONG pa = (ULONG)(bmbuf + GUARD) + (i ? 2 : 0);
+        int k = i ? 2 : 1, c;
+        output(3, 1);
+        bm[4 + 2 * k] = (UWORD)(pa >> 16);
+        bm[5 + 2 * k] = (UWORD)pa;
+        for (f = 0; f <= 1; f++)
+            for (c = 0; c < 4; c++) {
+                clear();
+                print(1, (UWORD)f, (WORD)(5 + 3 * c), (WORD)(10 + c),
+                      i ? "near planes \001\002Ab" : "shared planes \001\005Ab", 0,
+                      cols[c], 0);
+            }
+    }
+    output(4, 1);                       /* the bitmap of the sections before */
 
     /* the settings the run leaves: prefs, ink, tab size, clip zone, the
        output bitmap and fonts in slots 1-15 */

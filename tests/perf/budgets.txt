@@ -302,9 +302,11 @@
 # tag orig), its budget 208037 (205974.1 plus 1 %, plus 3; user decision
 # 2026-12-03, "Option b"); after the clip test once per text line and the
 # 16 pixel row loop in assembler (#1251) 109634.0 and 109649.2 (0.87 of the
-# original), its budget lowered.  fnslength from two runs on main e400cbd1 with
-# the libs test commits of W6 group A (2026-11-19): 4957.6 both times, its
-# target 3686.2 both times.  fnslength 4988.6 after #660-#662; after #657
+# original), its budget lowered; with the planes sorted into set and clear
+# lists per line and colour (two DBF loops without the colour test) 98289.0
+# and 98305.9 (0.78, measured with the 32 bit timer), its budget lowered.  fnslength from two runs on main
+# e400cbd1 with the libs test commits of W6 group A (2026-11-19): 4957.6
+# both times, its target 3686.2 both times.  fnslength 4988.6 after #660-#662; after #657
 # (a code behind the font's glyphs is a space: one compare per character in
 # FNSPrint and FNSLength) 5232.6, its budget going up with it (above its
 # earlier budget of 5011; W6 decision Q2: "Sollte nicht viel Performance
@@ -744,7 +746,7 @@ bdisp.dispbitmapxy            718      710.0  DisplayBitMap 0,0,8,8
 bdisp.dispsprite             948~4      965.5  DisplaySprite 0,0,100,100,0
 bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bfns.fnsprint              110749   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
+bfns.fnsprint               99292   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3504     3686.2  c=FNSLength(0,t$) (32 characters)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bgfx.blit16                 2051~2     2108.3  Blit 0,100,100

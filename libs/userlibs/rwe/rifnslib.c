@@ -562,6 +562,32 @@ static void drawruns(const UWORD *g, ULONG rowoff, UWORD s)
         rowoff = drawchar((const UWORD *)((const UBYTE *)g + r->off), rowoff, s, r->rows);
 }
 
+/* the plane pointers of the line (BITSTACK) by the colour: the planes
+   whose colour bit is set first (nset + 1 of them), then the others
+   (nclr + 1); -1: none.  For print's inline loop: no colour test per
+   plane and row, a plane's OR.l or AND.l in its own DBF loop */
+static ULONG planelist[8];
+static WORD nset, nclr;
+
+/* the planes sorted, for fns.tcolour; bitdepthminusone below 8 */
+static void sortplanes(void)
+{
+    UWORD col = fns.tcolour, n = fns.bitdepthminusone;
+    const ULONG *bs = BITSTACK;
+    WORD k = 0, e = (WORD)(n + 1);
+
+    do {
+        if (col & 1)
+            planelist[k++] = *bs;
+        else
+            planelist[--e] = *bs;       /* from the end: order is free */
+        bs++;
+        col >>= 1;
+    } while (n-- != 0);
+    nset = (WORD)(k - 1);
+    nclr = (WORD)(fns.bitdepthminusone - k);
+}
+
 /* _FNSPrint2 (behind the bitmap check of the entry): fontnum, x, y,
    string, prefs, colour; the result a0 (`result`, the caller's a0
    without a font) */
@@ -656,8 +682,22 @@ restart:
             gly++;
         } while (glrows-- != 0);
         runend = r ? r + 1 : runs;
-        fast = (UBYTE)(r == runs && skipb == 2);
         glrows = runs[0].rows;
+        /* the inline loop takes the planes sorted by the colour: up to 8
+           planes, no two of them closer than the 4 bytes of a row's
+           write (the order of their writes would matter); otherwise
+           drawchar, plane by plane in their order */
+        fast = 0;
+        if (r == runs && skipb == 2 && fns.bitdepthminusone < 8) {
+            UWORD a, b;
+            fast = 1;
+            for (a = 0; a < fns.bitdepthminusone; a++)
+                for (b = (UWORD)(a + 1); b <= fns.bitdepthminusone; b++)
+                    if (BITSTACK[a] - BITSTACK[b] + 3 < 7)
+                        fast = 0;
+            if (fast)
+                sortplanes();
+        }
     }
 
     fns.bold = (fns.textprefs & 2) ? 1 : 0;
@@ -709,6 +749,8 @@ restart:
                 if (c != 1)
                     break;
                 fns.tcolour = *s++;
+                if (fast)               /* the planes sorted anew */
+                    sortplanes();
                 continue;
             }
         }
@@ -724,16 +766,16 @@ draw:
             if ((WORD)(UWORD)(xc + w) >= (WORD)fns.xmax)
                 break;
             if (fast) {
-                /* the rows of a 16 pixel glyph (the original's .dloop; D-007:
-                   gcc kept the glyph pointer, the shift and the counters on
-                   the stack, 1.6 times the original's time): the row's word
-                   ROR.l s:SWAP (= << 16 - s), per plane OR.l or AND.l of
-                   its complement by the colour's bit (LSR.w: planes 8 and
-                   on clear, #658), bitdepthminusone + 1 planes, glrows + 1
-                   rows */
-                UWORD rows = glrows, col, cnt;
+                /* the rows of a 16 pixel glyph (after the original's .dloop;
+                   D-007: gcc kept the glyph pointer, the shift and the
+                   counters on the stack, 1.6 times the original's time):
+                   the row's word ROR.l s:SWAP (= << 16 - s), OR.l into the
+                   planes of the colour's set bits, AND.l of its complement
+                   into the others (planelist, sorted per line and colour),
+                   glrows + 1 rows */
+                UWORD rows = glrows, cnt;
                 ULONG b, m;
-                ULONG *bs;
+                const ULONG *pl;
                 UBYTE *p;
                 __asm__ volatile(
                     "1: moveq   #0,%[b]\n"
@@ -742,26 +784,23 @@ draw:
                     "   swap    %[b]\n"
                     "   move.l  %[b],%[m]\n"
                     "   not.l   %[m]\n"
-                    "   move.l  %[bsb],%[bs]\n"
-                    "   move.w  %[tc],%[col]\n"
-                    "   move.w  %[nm],%[cnt]\n"
-                    "2: move.l  (%[bs])+,%[p]\n"
-                    "   add.l   %[ro],%[p]\n"
-                    "   lsr.w   #1,%[col]\n"
-                    "   bcs.s   3f\n"
-                    "   and.l   %[m],(%[p])\n"
+                    "   move.l  %[lst],%[pl]\n"
+                    "   move.w  %[ns],%[cnt]\n"
+                    "   bmi.s   3f\n"
+                    "2: move.l  (%[pl])+,%[p]\n"
+                    "   or.l    %[b],0(%[p],%[ro].l)\n"
                     "   dbf     %[cnt],2b\n"
-                    "   bra.s   4f\n"
-                    "3: or.l    %[b],(%[p])\n"
-                    "   dbf     %[cnt],2b\n"
-                    "4: add.l   %[sw],%[ro]\n"
+                    "3: move.w  %[nc],%[cnt]\n"
+                    "   bmi.s   5f\n"
+                    "4: move.l  (%[pl])+,%[p]\n"
+                    "   and.l   %[m],0(%[p],%[ro].l)\n"
+                    "   dbf     %[cnt],4b\n"
+                    "5: add.l   %[sw],%[ro]\n"
                     "   dbf     %[r],1b\n"
                     : [g] "+a"(g), [ro] "+d"(rowoff), [r] "+d"(rows), [b] "=&d"(b),
-                      [m] "=&d"(m), [col] "=&d"(col), [cnt] "=&d"(cnt), [bs] "=&a"(bs),
-                      [p] "=&a"(p)
-                    : [s] "d"((UWORD)(xc & 15)), [bsb] "a"(BITSTACK),
-                      [tc] "d"((UWORD)fns.tcolour), [nm] "m"(fns.bitdepthminusone),
-                      [sw] "m"(fns.scr_width)
+                      [m] "=&d"(m), [cnt] "=&d"(cnt), [pl] "=&a"(pl), [p] "=&a"(p)
+                    : [s] "d"((UWORD)(xc & 15)), [lst] "a"(planelist), [ns] "d"(nset),
+                      [nc] "d"(nclr), [sw] "m"(fns.scr_width)
                     : "cc", "memory");
             } else
                 drawruns(g, rowoff, xc & 15);
