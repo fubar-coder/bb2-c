@@ -685,6 +685,11 @@
 # the simple layout anim5 is 249664.5/249662.9 and the library 4 bytes
 # smaller (3852 against 3856; -O2 4060), no gain, so rianimlib keeps the
 # size profile's simple layout.
+# BL_SETW and BL_SETB through a union (rc27 made (r & 0xffff0000) | v a
+# moveq/and.l/or.l): bgfx.green 190.4 -> 163.0; two runs of ctest -R
+# perf_bgfx with the 32-bit timer 163.0/162.9 (seven runs before it 162.2 to
+# 164.3): 167~3 -> 168, a plain budget (larger run +1 %, rounded up, +3):
+# the runs spread little, the B~T form is not needed.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -801,7 +806,7 @@ bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v
 bgfx.show                     595      589.4  Show 0
 bgfx.showxy                   615      595.9  Show 0,8,8
 bgfx.rgb                     181~3      178.8  RGB 1,15,0,0
-bgfx.green                   167~3      167.3  c=Green(1)
+bgfx.green                     168      167.3  c=Green(1)
 bgfx.usebitmap                 74       69.3  Use BitMap 0
 bgfx.useslice                  74       69.3  Use Slice 0
 binput.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
