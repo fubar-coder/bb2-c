@@ -197,16 +197,8 @@ foreach(l IN LISTS RWE_LIBS)
 		set(allow33 ALLOW33)
 		set(ridos_obj ${obj})
 	endif()
-	# rianimlib at -O2 (the speed profile, cmake/BlitzLibrary.cmake): its
-	# delta decoders are the per-frame hot path of a program that plays an
-	# anim; RINextAnimFrame of an ANIM5 runs about three times as fast
-	# (tests/perf banim) for 184 bytes
-	set(optimize)
-	if(name STREQUAL "rianimlib")
-		set(optimize OPTIMIZE speed)
-	endif()
 	blitz_library(${v}-${name} VARIANT ${PROJECT_SOURCE_DIR}/libs/variants/${v} OBJ ${obj}
-		${allow33} ${optimize} CMDREF userlibs/${name} ${name}.c CHECK ${vout}/acidlibs ${vout}/deflibs)
+		${allow33} CMDREF userlibs/${name} ${name}.c CHECK ${vout}/acidlibs ${vout}/deflibs)
 	if(v STREQUAL RWE_VARIANT)
 		list(APPEND objs ${obj})
 	else()
