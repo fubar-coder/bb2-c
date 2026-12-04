@@ -33,7 +33,7 @@ The libraries SHALL be built at `-Os` except those in the speed profile, built a
 ## ADDED Requirements
 
 ### Requirement: The block layout of the size profile
-A library built at `-Os` SHALL use the simple block layout (`-freorder-blocks-algorithm=simple`), which keeps a hot path in line; the toolchain's STC layout merges shared tails and adds taken jumps on hot paths. 2dlib, collslib and rifnslib SHALL keep STC: with simple their commands measure slower or their code larger without a gain. A library changes its layout only after a measurement of its commands and its size.
+A library built at `-Os` SHALL use the simple block layout (`-freorder-blocks-algorithm=simple`), which keeps a hot path in line; the toolchain's STC layout merges shared tails and adds taken jumps on hot paths. 2dlib and collslib SHALL keep STC: with simple their commands measure slower or their code larger without a gain. A library changes its layout only after a measurement of its commands and its size.
 
 #### Scenario: A string copy
 - **WHEN** strings2lib is built at `-Os`
