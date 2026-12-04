@@ -25,8 +25,8 @@
  * frame if AnimLoop is on (the default).  The chunk search is the
  * InitFindChunk/FindChunk code of RIPackLib (Pack-Library9).
  *
- * C behind thunks, the ANIM7 plane decoder an asm block (ANIM7_PLANE:
- * C stayed behind the original).  The thunks keep d1/a0/a1 (GCC the
+ * C behind thunks, the ANIM5 and ANIM7 plane decoders asm blocks (plane5,
+ * ANIM7_PLANE: C stayed behind the original).  The thunks keep d1/a0/a1 (GCC the
  * rest); the original changes d1, d3, d6, d7 and a2 in RIAnimInit, a0/a2
  * in RIAnimDepth/Width/Height, a0/a1 in RIAnimFrameCount.
  *
@@ -638,43 +638,66 @@ ULONG BLITZ_ROUTINE c_CountFrames(void)
 
 /* ---------------------------------------------------------- the deltas */
 
-/* the count of a run or copy: DBRA on the byte count - 1 (0 = 256,
-   BUG(orig) (#508), kept: no encoder writes 0, see the head) */
-#define COUNT(c) ((UWORD)(UBYTE)((c) - 1))
-
-/* ANIM5: one plane, columns of bytes */
-static void plane5(const UBYTE *ops, UBYTE *column, ULONG mod)
+/* ANIM5: one plane, columns of bytes.  Assembler (C stays behind: gcc
+   tests the op loop at its top, keeps a second op pointer in the run and
+   the copy and zero-extends every count, 1.19 times the original's
+   cycles at -Os): the original's loop (UnpackAnim5 'unpackaplane) in the
+   form of ANIM7_PLANE, byte moves, the column step 1; the op's sign as
+   the copy test, its count by SUB.B of $81 (op & $7F - 1 in one step).
+   The counts as the original's (0 = 256, BUG(orig) (#508), kept on
+   purpose, see the head): the byte - 1 in a register that is 0 above it,
+   DBF on the word; the op register is 0 above its byte at every op: each
+   path clears it behind the instruction that sets its upper bits (the
+   skip's MULU, the DBF of a run or copy), so a run takes its count into
+   it as it is. */
+static inline __attribute__((always_inline)) void plane5(const UBYTE *ops, UBYTE *column,
+                                                          ULONG mod)
 {
-    UWORD col = deltacolumns, c;
+    UWORD cols = deltacolumns;
     UBYTE *dst;
-    UBYTE n, op, v;
+    ULONG n, op = 0, v, k81 = 0x81;
 
-    do {
-        dst = column++;
-        n = *ops++;
-        if (!n)
-            continue;
-        do {
-            op = *ops++;
-            if (!op) {                  /* run */
-                c = COUNT(*ops++);
-                v = *ops++;
-                do {
-                    *dst = v;
-                    dst += mod;
-                    __asm__("" : "+a"(dst));    /* no __mulsi3 */
-                } while (c-- != 0);
-            } else if (op & 0x80) {     /* copy */
-                c = COUNT(op & 0x7f);
-                do {
-                    *dst = *ops++;
-                    dst += mod;
-                    __asm__("" : "+a"(dst));    /* no __mulsi3 */
-                } while (c-- != 0);
-            } else                      /* skip */
-                dst += bl_mulu_w(op, (UWORD)mod);
-        } while (--n);
-    } while (col-- != 0);
+    __asm__ volatile(
+        "0: move.b  (%[ops])+,%[n]\n"   /* the column's op count */
+        "   beq.s   8f\n"
+        "   move.l  %[col],%[dst]\n"
+        "1: move.b  (%[ops])+,%[op]\n"
+        "   beq.s   4f\n"
+        "   bmi.s   3f\n"
+        "   mulu.w  %[mod],%[op]\n"     /* skip: op rows */
+        "   add.l   %[op],%[dst]\n"
+        "   moveq   #0,%[op]\n"
+        "   subq.b  #1,%[n]\n"
+        "   bne.s   1b\n"
+        "   addq.l  #1,%[col]\n"
+        "   dbf     %[cols],0b\n"
+        "   bra.s   9f\n"
+        "3: sub.b   %[k81],%[op]\n"     /* copy: op & $7F bytes */
+        "5: move.b  (%[ops])+,(%[dst])\n"
+        "   add.l   %[mod],%[dst]\n"
+        "   dbf     %[op],5b\n"
+        "   moveq   #0,%[op]\n"
+        "   subq.b  #1,%[n]\n"
+        "   bne.s   1b\n"
+        "   addq.l  #1,%[col]\n"
+        "   dbf     %[cols],0b\n"
+        "   bra.s   9f\n"
+        "4: move.b  (%[ops])+,%[op]\n"  /* run: its count, one value */
+        "   subq.b  #1,%[op]\n"
+        "   move.b  (%[ops])+,%[v]\n"
+        "6: move.b  %[v],(%[dst])\n"
+        "   add.l   %[mod],%[dst]\n"
+        "   dbf     %[op],6b\n"
+        "   moveq   #0,%[op]\n"
+        "   subq.b  #1,%[n]\n"
+        "   bne.s   1b\n"
+        "8: addq.l  #1,%[col]\n"
+        "   dbf     %[cols],0b\n"
+        "9:"
+        : [ops] "+a"(ops), [col] "+a"(column), [cols] "+d"(cols), [op] "+d"(op),
+          [dst] "=&a"(dst), [n] "=&d"(n), [v] "=&d"(v)
+        : [mod] "d"(mod), [k81] "d"(k81)
+        : "cc", "memory");
 }
 
 /* ANIM7: one plane, columns of longs (SZ "l", the long form) or words
@@ -682,8 +705,8 @@ static void plane5(const UBYTE *ops, UBYTE *column, ULONG mod)
    a3.  Assembler (C stays behind: gcc keeps the column or the op pointer
    on the stack, a3-a5 are fixed): the original's loop (UnpackAnim7
    'unpackaplane) with the op's sign as the copy test and the column's
-   end behind each op.  The counts as COUNT (0 = 256, #508): the byte - 1
-   in a register that is 0 above it, DBF on the word. */
+   end behind each op.  The counts as plane5's (0 = 256, #508): the byte
+   - 1 in a register that is 0 above it, DBF on the word. */
 #define ANIM7_PLANE(SZ, STEP)                                               \
     __asm__ volatile(                                                       \
         "0: move.b  (%[ops])+,%[n]\n"   /* the column's op count */         \
@@ -752,7 +775,7 @@ static inline __attribute__((always_inline)) void plane7short(const UBYTE *ops, 
 
 /* the planes of an ANIM7 DLTA (body: its data), the decoder of kind
    (DELTA7, DELTA7SHORT) inline: no call per plane; a function of its own,
-   so that unpackanim's ANIM5 loop keeps its registers */
+   so that unpackanim's ANIM5 loop (plane5 inline) keeps its registers */
 static __attribute__((noinline)) void planes7(UBYTE *body, int kind, ULONG mod)
 {
     const ULONG *offsets = (const ULONG *)body;
