@@ -189,6 +189,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
 
     memset(p, 0, sizeof *p);
     p->timeout = 300;
+    p->host_limit = CORPUS_HOST_LIMIT;
     p->parallel = 1;
     p->stack = 40000;
     p->run = 1;
@@ -240,7 +241,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "serial")
             || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
             || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile")
-            || !strcmp(key, "timeout") || !strcmp(key, "parallel")
+            || !strcmp(key, "timeout") || !strcmp(key, "parallel") || !strcmp(key, "host_limit")
             || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")) {
             char *e;
             unsigned long u = strtoul(val, &e, 10);
@@ -275,6 +276,8 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                 p->fixed = (unsigned)u;
             else if (!strcmp(key, "hang_after"))
                 p->hang_after = (unsigned)u;
+            else if (!strcmp(key, "host_limit"))
+                p->host_limit = (unsigned)u;
             else
                 p->stack = (unsigned)u;
             free(val);
@@ -1809,6 +1812,13 @@ static struct amiga_emulation *start(const struct corpus_pass *p, size_t c, cons
 
 /* ------------------------------------------------------------ the host */
 
+unsigned long long corpus_host_source_bytes(const struct corpus_pass *p)
+{
+    struct stat st;
+
+    return p->nsources == 1 && !stat(p->sources[0], &st) ? (unsigned long long)st.st_size : 0;
+}
+
 int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
 {
     size_t i;
@@ -1851,6 +1861,14 @@ int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
     if (p->nsources != 1) {
         snprintf(why, len, "%zu sources", p->nsources);
         return 1;
+    }
+    {
+        unsigned long long bytes = corpus_host_source_bytes(p);
+
+        if (bytes > CORPUS_HOST_MAX_BYTES) {
+            snprintf(why, len, "a source of %llu bytes, over the host's %u", bytes, CORPUS_HOST_MAX_BYTES);
+            return 1;
+        }
     }
     return 0;
 }
@@ -1929,6 +1947,7 @@ static int host_call(const struct corpus_host_run *h, size_t k, struct host_strs
     call->nassigns = s->assign[1] ? 2 : 1;
     call->stack = p->stack;
     call->timeout = p->timeout;
+    call->host_limit = p->host_limit;
     call->program = s->program;
     call->args = (const char *const *)s->arg;
     call->out = s->out;
@@ -2056,6 +2075,7 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
             if (corpus_host_start(&h[next], p, next, vp->path)) {
                 ended[next] = 1;
                 done++;
+                fell = 1;
             } else
                 running++;
             next++;
@@ -2066,27 +2086,39 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
                 done++;
                 running--;
                 any = 1;
+                fell |= h[c].r.end == VOLAMOS_FAILED || h[c].r.end == VOLAMOS_SLOW;
             }
+        /* a fallback: the emulator compiles every configuration, the rest
+           of the host compiles is of no use */
+        if (fell)
+            break;
         if (!any && done < p->nconfigs) {
             struct timespec ts = { 0, 10 * 1000000L };
 
             nanosleep(&ts, NULL);
         }
     }
-    for (c = 0; c < p->nconfigs; c++)
-        if (h[c].r.end == VOLAMOS_FAILED) {
+    /* the reasons of a fallback (a configuration still running is stopped
+       by corpus_host_free) */
+    for (c = 0; c < next; c++) {
+        if (!ended[c])
+            continue;
+        if (h[c].r.end == VOLAMOS_SLOW)
+            fprintf(log, "corpus: %s: volamos stopped (%s): the pass compiles in the emulator\n",
+                    p->configs[c].tag, h[c].r.why);
+        else if (h[c].r.end == VOLAMOS_FAILED) {
             fprintf(log, "corpus: %s: volamos failed (%s; %s): the pass compiles in the emulator\n",
                     p->configs[c].tag, h[c].r.why, h[c].log ? h[c].log : "no log");
             if (h[c].log)
                 print_log_head(h[c].log, log);
-            fell = 1;
         }
+    }
     for (c = 0; !fell && c < p->nconfigs; c++) {
         st[c] = h[c].r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
         statline_host(&stl[c], base, p->configs[c].tag, h[c].seconds, p->timeout,
                       volamos_end_name(h[c].r.end));
     }
-    for (c = 0; c < p->nconfigs; c++)
+    for (c = 0; c < next; c++)
         corpus_host_free(&h[c]);
     free(h);
     free(ended);

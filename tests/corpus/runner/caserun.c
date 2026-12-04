@@ -2995,6 +2995,12 @@ static int set_host(struct ctx *x, struct set *s)
         x->ran = 1;
         if (!corpus_host_start(&h, &c->p, 0, vp->path))
             corpus_host_poll(&h, 1);
+        if (h.r.end == VOLAMOS_SLOW) {
+            fprintf(x->log, "corpusrun case: %s: volamos stopped (%s): the cell runs in the emulator\n", c->tag,
+                    h.r.why);
+            corpus_host_free(&h);
+            continue;
+        }
         if (h.r.end == VOLAMOS_FAILED) {
             fprintf(x->log, "corpusrun case: %s: volamos failed (%s; %s): the cell runs in the emulator\n", c->tag,
                     h.r.why, h.log ? h.log : "no log");

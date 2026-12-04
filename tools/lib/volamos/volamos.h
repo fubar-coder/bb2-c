@@ -23,6 +23,9 @@
  *   exit 98, a signal, a     VOLAMOS_FAILED: the caller compiles in the
  *   failed start             emulator instead; volamos' messages stay in
  *                            the log file
+ *   still running at the     VOLAMOS_SLOW: killed by the caller's own
+ *   call's host_limit        limit (below --timeout); the caller compiles
+ *                            in the emulator instead
  * Every call runs with --no-config and --volumes-dir inside the run
  * directory: the user's ~/.volamos and ~/.volamos.d are neither read nor
  * written.
@@ -96,6 +99,9 @@ struct volamos_call {
     const char *cwd;            /* --cwd, NULL: volamos' default (the volume) */
     unsigned stack;             /* --stack */
     unsigned timeout;           /* --timeout (seconds) */
+    unsigned host_limit;        /* seconds after which the call is killed
+                                   (VOLAMOS_SLOW), 0 = none; only below
+                                   timeout */
     const char *program;        /* the host path of the compiler */
     const char *const *args;    /* its arguments */
     size_t nargs;
@@ -114,7 +120,7 @@ char **volamos_argv(const struct volamos_call *c);
 void volamos_argv_free(char **argv);
 
 /** @brief How a call ended. */
-enum volamos_end { VOLAMOS_DONE, VOLAMOS_TIMEOUT, VOLAMOS_FAILED };
+enum volamos_end { VOLAMOS_DONE, VOLAMOS_TIMEOUT, VOLAMOS_FAILED, VOLAMOS_SLOW };
 
 /** @brief Seconds past --timeout after which a call that has not ended is
            killed (VOLAMOS_FAILED): volamos ends itself at its limit. */
@@ -125,6 +131,7 @@ struct volamos_proc {
     pid_t pid;                  /* 0: not running */
     struct timespec t0;
     unsigned timeout;           /* the call's --timeout */
+    unsigned host_limit;        /* the call's host_limit (0 = none) */
     char *out;                  /* the output file (rc=N is appended) */
 };
 
@@ -134,7 +141,9 @@ struct volamos_result {
     int rc;                     /* VOLAMOS_DONE: the compiler's return code */
     double seconds;             /* wall time from the start */
     char why[200];              /* VOLAMOS_FAILED: "exit 98", "signal 9",
-                                   "cannot start: ...", one line */
+                                   "cannot start: ...", VOLAMOS_SLOW:
+                                   "longer than the host limit of N s",
+                                   one line */
 };
 
 /**
@@ -153,7 +162,7 @@ int volamos_poll(struct volamos_proc *p, int wait, struct volamos_result *r);
 /** @brief volamos_start and volamos_poll with wait: the end in r. */
 void volamos_run(const struct volamos_call *c, struct volamos_result *r);
 
-/** @brief The name of an end: "done", "timeout", "failed". */
+/** @brief The name of an end: "done", "timeout", "failed", "slow". */
 const char *volamos_end_name(enum volamos_end e);
 
 #ifdef __cplusplus

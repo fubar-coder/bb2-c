@@ -269,6 +269,7 @@ int volamos_start(const struct volamos_call *c, struct volamos_proc *p, struct v
     posix_spawn_file_actions_addopen(&fa, 2, c->log, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     clock_gettime(CLOCK_MONOTONIC, &p->t0);
     p->timeout = c->timeout;
+    p->host_limit = c->host_limit && c->host_limit < c->timeout ? c->host_limit : 0;
     e = posix_spawn(&p->pid, c->volamos, &fa, NULL, argv, environ);
     posix_spawn_file_actions_destroy(&fa);
     volamos_argv_free(argv);
@@ -291,6 +292,17 @@ int volamos_poll(struct volamos_proc *p, int wait, struct volamos_result *r)
         got = waitpid(p->pid, &st, WNOHANG);
         if (got < 0 && errno == EINTR)
             continue;
+        if (got == 0 && p->host_limit && since(&p->t0) > (double)p->host_limit) {
+            /* the caller's own limit: the emulator is faster for this compile */
+            kill(p->pid, SIGKILL);
+            while (waitpid(p->pid, &st, 0) < 0 && errno == EINTR)
+                ;
+            memset(r, 0, sizeof *r);
+            r->seconds = since(&p->t0);
+            r->end = VOLAMOS_SLOW;
+            snprintf(r->why, sizeof r->why, "longer than the host limit of %u s", p->host_limit);
+            break;
+        }
         if (got == 0 && since(&p->t0) > (double)p->timeout + VOLAMOS_KILL_GRACE) {
             /* volamos ends itself at --timeout; one that does not is killed */
             kill(p->pid, SIGKILL);
@@ -362,5 +374,5 @@ void volamos_run(const struct volamos_call *c, struct volamos_result *r)
 
 const char *volamos_end_name(enum volamos_end e)
 {
-    return e == VOLAMOS_DONE ? "done" : e == VOLAMOS_TIMEOUT ? "timeout" : "failed";
+    return e == VOLAMOS_DONE ? "done" : e == VOLAMOS_TIMEOUT ? "timeout" : e == VOLAMOS_SLOW ? "slow" : "failed";
 }

@@ -322,6 +322,10 @@
  *                     in emulator sessions as without the key, so both sides
  *                     of a comparison come from one runtime.  The output
  *                     names the reason in one line
+ *   host_limit=SEC    with host_compile=on: a volamos call still running
+ *                     after SEC seconds is stopped and the pass compiles in
+ *                     the emulator, as for exit 98 (default
+ *                     CORPUS_HOST_LIMIT; used only below timeout=)
  * With runtime error checking the 8 byte parameter blocks behind trap #1
  * and trap #4 are zeroed before comparing (the memory address of the
  * editor's line item, depends on the memory layout).
@@ -395,6 +399,7 @@ struct corpus_pass {
     int cli;                            /* cli= (cell=on): enum corpus_cli */
     int host_compile;                   /* host_compile=on: the compiles may run under volamos */
     unsigned timeout, parallel, stack, hang_after;   /* hang_after: 0 = not given */
+    unsigned host_limit;                /* host_limit=: seconds of a host compile (CORPUS_HOST_LIMIT) */
     int hang_from_run;                  /* hang_from=run: the silence counts from the first run */
     unsigned long long min_free;        /* min_free=: MiB, 0 = no check */
     unsigned fixed;                     /* fixed=NNN, 0 = not given */
@@ -604,9 +609,24 @@ struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t
    "rtg", "floppy", "mount", "serial", "wrap", "editrun", "jobline=run=...",
    "remove", "defaultdbug", "cli=amiblitz3", "originals" (a configuration
    compared with the original, exeinfo, or a recorded original, orig=),
-   "2 sources"); 0 = the host may compile it.  The keys of a run (launcher,
+   "2 sources", "a source of N bytes, over the host's M": more than
+   CORPUS_HOST_MAX_BYTES); 0 = the host may compile it.  The keys of a run (launcher,
    runwrap, gate, ...) do not count: the host never runs a program */
 int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len);
+
+/* the limits of the host compiles, from the times measured on a quiet
+   machine and in a full run (OpenSpec change volamos-compile-only,
+   measurement.md, "Host limits"): a source of more bytes compiles in the
+   emulator (the break-even of a host compile against a warm emulator
+   session; runtime error checking does not change the time per byte); a
+   volamos call that runs longer than CORPUS_HOST_LIMIT seconds is stopped
+   and the pass compiles in the emulator (the pass key host_limit=) */
+#define CORPUS_HOST_MAX_BYTES 16384u
+#define CORPUS_HOST_LIMIT 20u
+
+/* the size of the pass's one source in bytes (0: not one source, or not
+   readable) */
+unsigned long long corpus_host_source_bytes(const struct corpus_pass *p);
 
 /* the host compile of configuration c of a staged pass (corpus_stage) under
    volamos: the build= parts one after the other, then the compile (the
@@ -631,7 +651,8 @@ int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, si
 
 /* whether the compile has ended (wait: wait for it): 1 = ended, h->r the
    end (VOLAMOS_DONE: the compile's, VOLAMOS_TIMEOUT: a call's time limit,
-   VOLAMOS_FAILED: a call that failed, the emulator compiles instead),
+   VOLAMOS_FAILED: a call that failed, VOLAMOS_SLOW: a call stopped at the
+   pass's host_limit; for both the emulator compiles instead),
    h->seconds the time; 0 = still running */
 int corpus_host_poll(struct corpus_host_run *h, int wait);
 

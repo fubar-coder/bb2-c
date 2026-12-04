@@ -55,9 +55,14 @@ whose compiles were byte-identical to the emulator's.
 | exit 0 to 96, 99 to 255 | `done` | the compiler's return code, `rc=N` behind its output |
 | exit 97 | `timeout` | judged as an emulator session that hit its time limit |
 | exit 98, a signal, no start | `failed` | the compile runs in the emulator; volamos' standard error stays in the log file |
+| still running at the call's `host_limit` | `slow` | killed; the compile runs in the emulator |
 
-A call that has not ended `VOLAMOS_KILL_GRACE` seconds after its
-`--timeout` is killed and counts as `failed`.
+A call's `host_limit` (seconds, 0 = none) is used only when it is below
+its `--timeout`: the caller's own limit, after which the emulator would
+have been faster (the runners' `host_limit=` pass key, default
+`CORPUS_HOST_LIMIT` in `tests/corpus/runner/corpus.h`). A call that has not
+ended `VOLAMOS_KILL_GRACE` seconds after its `--timeout` is killed and
+counts as `failed`.
 
 ## Tests
 
@@ -66,4 +71,5 @@ A call that has not ended `VOLAMOS_KILL_GRACE` seconds after its
 its behaviour set by environment variables `FAKE_VOLAMOS_*`): finding it,
 the switch, a version below the minimum, at it, above it and an
 unreadable one, the argument lists of a plain compile, a `build=` part
-and a `cli=ab3` compile, the ends of a call.
+and a `cli=ab3` compile, the ends of a call (a fake that waits for the
+host limit included).

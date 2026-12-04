@@ -4,7 +4,8 @@
 // unreadable: the broken inputs give no host compile and their reason), the
 // argument lists of a plain compile, a build= part and a cli=ab3 compile,
 // and the ends of a call (exit 0 and 5 with rc=N appended, 97 a timeout,
-// 98, a signal and a program that cannot start: failed).
+// 98, a signal and a program that cannot start: failed; a call still
+// running at its host limit: killed, slow).
 #include <sys/stat.h>
 #include <unistd.h>
 #include <cstdio>
@@ -23,7 +24,8 @@ extern "C" {
 
 static const char *const fake_vars[] = { "FAKE_VOLAMOS_VERSION", "FAKE_VOLAMOS_ARGS", "FAKE_VOLAMOS_MATCH",
                                          "FAKE_VOLAMOS_STDOUT", "FAKE_VOLAMOS_STDERR", "FAKE_VOLAMOS_TOUCH",
-                                         "FAKE_VOLAMOS_SIGNAL", "FAKE_VOLAMOS_EXIT", VOLAMOS_ENV };
+                                         "FAKE_VOLAMOS_SIGNAL", "FAKE_VOLAMOS_EXIT", "FAKE_VOLAMOS_SLEEP",
+                                         VOLAMOS_ENV };
 
 static void clean_env()
 {
@@ -214,7 +216,8 @@ TEST_CASE("the argument lists", "[volamos]")
 
 // one call of the fake with the variables set (NAME=VALUE...); its end in r
 static void call(const std::string &dir, std::initializer_list<std::pair<const char *, const char *>> vars,
-                 struct volamos_result &r, const char *program = FAKE_VOLAMOS_DIR "/volamos")
+                 struct volamos_result &r, const char *program = FAKE_VOLAMOS_DIR "/volamos",
+                 unsigned host_limit = 0, unsigned timeout = 60)
 {
     const char *const assigns[] = { "blitz2:CORPUS:blitz2" };
     const char *const args[] = { "CORPUS:jobs" };
@@ -231,7 +234,8 @@ static void call(const std::string &dir, std::initializer_list<std::pair<const c
     c.assigns = assigns;
     c.nassigns = 1;
     c.stack = 40000;
-    c.timeout = 60;
+    c.timeout = timeout;
+    c.host_limit = host_limit;
     c.program = "/w/blitz2";
     c.args = args;
     c.nargs = 1;
@@ -280,6 +284,20 @@ TEST_CASE("the ends of a call", "[volamos]")
     call(d, {}, r, "/nonexistent-dir/volamos");
     CHECK(r.end == VOLAMOS_FAILED);
     CHECK(std::string(r.why).rfind("cannot start: ", 0) == 0);
+    // a call still running at its host limit: killed there, slow (the emulator compiles instead)
+    call(d, { { "FAKE_VOLAMOS_SLEEP", "30" }, { "FAKE_VOLAMOS_EXIT", "0" } }, r, FAKE_VOLAMOS_DIR "/volamos", 1);
+    CHECK(r.end == VOLAMOS_SLOW);
+    CHECK(r.seconds >= 1.0);
+    CHECK(r.seconds < 10.0);
+    CHECK(std::string(r.why) == "longer than the host limit of 1 s");
+    CHECK(std::string(volamos_end_name(r.end)) == "slow");
+    // one that ends before its host limit: done as without the limit
+    call(d, { { "FAKE_VOLAMOS_EXIT", "5" } }, r, FAKE_VOLAMOS_DIR "/volamos", 10);
+    CHECK(r.end == VOLAMOS_DONE);
+    CHECK(r.rc == 5);
+    // a host limit at or above --timeout is not used: volamos' own limit ends the call (97)
+    call(d, { { "FAKE_VOLAMOS_SLEEP", "2" }, { "FAKE_VOLAMOS_EXIT", "97" } }, r, FAKE_VOLAMOS_DIR "/volamos", 1, 1);
+    CHECK(r.end == VOLAMOS_TIMEOUT);
     // FAKE_VOLAMOS_MATCH: the settings act only on the call whose arguments hold the text
     call(d, { { "FAKE_VOLAMOS_EXIT", "98" }, { "FAKE_VOLAMOS_MATCH", "/prev/" } }, r);
     CHECK(r.end == VOLAMOS_DONE);

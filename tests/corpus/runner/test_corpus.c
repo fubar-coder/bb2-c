@@ -1297,6 +1297,60 @@ int main(void)
             CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
             corpus_free(&p);
         }
+        /* the size of the source: at the limit the host, one byte over it the
+           emulator, also with runtime error checking (the time per byte is
+           the same) */
+        {
+            char dir[] = "/tmp/test-corpus-hostcost-XXXXXX", text[1200], want[200];
+            char *src = NULL;
+            static const struct { unsigned long long size; const char *runerr; int refused; } sizes[] = {
+                { CORPUS_HOST_MAX_BYTES, "off", 0 },
+                { CORPUS_HOST_MAX_BYTES + 1ull, "off", 1 },
+                { CORPUS_HOST_MAX_BYTES, "on", 0 },
+                { CORPUS_HOST_MAX_BYTES + 1ull, "on", 1 },
+            };
+
+            CHECK(mkdtemp(dir) != NULL);
+            src = str_printf("%s/s.bb2", dir);
+            CHECK(src != NULL);
+            for (size_t i = 0; src && i < sizeof sizes / sizeof sizes[0]; i++) {
+                FILE *f = fopen(src, "wb");
+
+                CHECK(f && ftruncate(fileno(f), (off_t)sizes[i].size) == 0);
+                if (f)
+                    fclose(f);
+                snprintf(text, sizeof text, HOSTPASS "source=%s\nruntime_errors=%s\n", src, sizes[i].runerr);
+                CHECK(corpus_parse(text, &p, err, sizeof err) == 0);
+                why[0] = 0;
+                CHECK(corpus_host_source_bytes(&p) == sizes[i].size);
+                CHECK(corpus_host_refusal(&p, why, sizeof why) == sizes[i].refused);
+                if (sizes[i].refused) {
+                    snprintf(want, sizeof want, "a source of %llu bytes, over the host's %u", sizes[i].size,
+                             CORPUS_HOST_MAX_BYTES);
+                    if (strcmp(why, want)) {
+                        fprintf(stderr, "sizes[%zu]: \"%s\", expected \"%s\"\n", i, why, want);
+                        failures++;
+                    }
+                }
+                corpus_free(&p);
+            }
+            /* a source that cannot be read is no reason (its staging fails as before) */
+            CHECK(corpus_parse(HOSTPASS "source=/nonexistent-dir/s.bb2\n", &p, err, sizeof err) == 0);
+            CHECK(corpus_host_source_bytes(&p) == 0 && corpus_host_refusal(&p, why, sizeof why) == 0);
+            corpus_free(&p);
+            /* host_limit=: the default and a number > 0 */
+            CHECK(corpus_parse(HOSTPASS "source=/s.bb2\n", &p, err, sizeof err) == 0
+                  && p.host_limit == CORPUS_HOST_LIMIT);
+            corpus_free(&p);
+            CHECK(corpus_parse(HOSTPASS "source=/s.bb2\nhost_limit=2\n", &p, err, sizeof err) == 0 && p.host_limit == 2);
+            corpus_free(&p);
+            CHECK(parse(HOSTPASS "source=/s.bb2\nhost_limit=0\n", err, sizeof err) == -1
+                  && strstr(err, "host_limit needs a number > 0"));
+            if (src)
+                unlink(src);
+            rmdir(dir);
+            free(src);
+        }
 #undef HOSTPASS
     }
     return failures != 0;
