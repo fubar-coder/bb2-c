@@ -4,7 +4,7 @@
 
 The library benchmark (`tests/perf`) measures 310 loops, but many commands a game or demo calls per frame, per character or per element (the hot path of D-032) have no loop or no target of the original, so a port that is slower than the original there goes unnoticed. The two CPU loops that got a benchmark late (`bfns.fnsprint`, `banim.anim5`) were both found behind the original only then. The analysis `reports/hot-path-coverage.md` lists the gaps and ranks them.
 
-User decision (2026-12-04, `~/.local/share/bb2-c-work/decisions/rounds/rc27-toolchain/decisions.md`, entry "2026-12-04 RINextAnimFrame and hot-path coverage after the rc27 work"), quoted: "Die Punkte 4-8: Wie empfohlen - allerdings nicht sofort. Nachdem das rc27-Upgrade inklusive der Korrektur der schwerwiegendsten Performance-Einbußen gemacht worden sind, soll das alles in das Handoff." The rc27 work is done (change `rc27-library-performance` archived 2026-12-04); points (4) to (8) of that entry shape this change (design.md, "Decisions by precedent").
+User decision (2026-12-04, `~/.local/share/bb2-c-work/decisions/archive/2026-12-04-rc27-toolchain/decisions.md`, entry "2026-12-04 RINextAnimFrame and hot-path coverage after the rc27 work"), quoted: "Die Punkte 4-8: Wie empfohlen - allerdings nicht sofort. Nachdem das rc27-Upgrade inklusive der Korrektur der schwerwiegendsten Performance-Einbußen gemacht worden sind, soll das alles in das Handoff." The rc27 work is done (change `rc27-library-performance` archived 2026-12-04); points (4) to (8) of that entry shape this change (design.md, "Decisions by precedent").
 
 ## What Changes
 
