@@ -1,0 +1,4 @@
+# rifnslib-negative-ymin.test.bas: the release drawing with a negative ymin
+# (error checks off), kept by the port (judged on the port only; the
+# original also draws row ymax, #1128: tworuns gives $1245678 there)
+rwe = ["rifnslib", "riamosfunclib"]
