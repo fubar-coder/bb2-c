@@ -27,8 +27,8 @@ equal the BSS2 binary (`rwe_declarations_rianimlib`). The BUM/OL
 `RIANIMLIB.OBJ` (4 entries) is the older v1.3. Library number
 `LIB_rianimlib` (57) in the bb2-2.10 libnums.
 
-**C:** `libs/userlibs/rwe/rianimlib.c`, C behind thunks; the ANIM7
-decoder of a plane (long and short data) is an `asm` block.
+**C:** `libs/userlibs/rwe/rianimlib.c`, C behind thunks; the plane
+decoders of ANIM5 and ANIM7 (long and short data) are `asm` blocks.
 UnpackIFF (form 1: d0 source, d1 bitmap#, d2 -1,
 d3 offset) and ILBMPalette (d0 source, d1 palette#) are called through
 ALibJsr; RIPackLib's token list is that of the BSS2 binary. The chunk
@@ -38,16 +38,22 @@ rest): RINextAnimFrame keeps everything but d0, as the original. Not ported,
 without effect: `GetChunkHeader` (called by nothing), `_libfinit` (an
 RTS no header refers to).
 The `MULU`/`DIVU` of the original are `bl_mulu_w`/`bl_divu_w` (DIVU
-with its overflow); the row steps have an `asm` barrier (GCC would
-compute the loops' end pointer with `__mulsi3`, no libgcc in a library).
+with its overflow).
 The ANIM7 plane decoder is assembler (`ANIM7_PLANE`, one block for the
 long and the short form): in C, with a3-a5 fixed, gcc kept the column
 or the op pointer on the stack and the frame of the benchmark `banim`
 took 105761 cycles against the original's 98231. The block is the
 original's loop (`'unpackaplane`) with the op's sign as the copy test and
 the column's end behind each op, inline in `planes7` (no call per
-plane): 97311 cycles, 0.99 of the original. The counts are those of the
-C code (a count of 0 is 256, #508).
+plane): 97311 cycles, 0.99 of the original. The ANIM5 plane decoder is
+assembler in the same form (`plane5`, inline in `unpackanim`'s plane
+loop): in C at `-Os` gcc tested the op loop at its top, kept a second op
+pointer in the run and the copy and zero-extended every count, and a
+frame of `banim` took 249898 cycles against the original's 210123
+(#1253); the block has byte moves, the column step 1, the copy count by
+`SUB.B` of $81 (one instruction for the original's AND and SUBQ):
+196915 cycles, 0.94 of the original. The counts are those of the
+original in both (a count of 0 is 256, #508).
 
 **Fixed** (intended deviations, `docs/libs/deviations.md`, kind F):
 

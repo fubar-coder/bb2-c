@@ -712,10 +712,17 @@
 # pattern", "Fix aufnehmen (Recommended)"; rc27 had kept a third register
 # per level): from two runs of ctest -R perf_bstr, bstr.sort201 80375.3 ->
 # 77746.1/77743.9 (78576 -> 78527; the original's 77694.0).
+# rianimlib's ANIM5 plane decoder in assembler (plane5, the form of
+# ANIM7_PLANE with the copy count by SUB.B of $81; #1253, round entry
+# "2026-12-04 RINextAnimFrame and hot-path coverage after the rc27 work",
+# rule 1): from two runs of ctest -R perf_banim, banim.anim5 249898.1/
+# 249896.6 -> 196915.0/196915.0 (252401 -> 198888; 0.94 of the original's
+# 210123.1), banim.anim7 97478.5/97478.1 -> 97555.8/97555.8 (budget 98288
+# kept; unpackanim saves more registers per frame).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-banim.anim5                252401   210123.1  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
+banim.anim5                198888   210123.1  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
 banim.anim7                 98288    98230.8  c=RINextAnimFrame(1) (320 x 256 x 5, ANIM7 long data, 2400 longs per frame)
 bbblit.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
 bbblit.specialblock          1485     1557.8  SpecialBlock 0,1,96,96 (16x16, 3 planes, 320-pixel bitmap)
