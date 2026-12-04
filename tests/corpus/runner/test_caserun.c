@@ -763,7 +763,7 @@ static void test_prev_pass(void)
             fprintf(stderr, "the prev pass does not parse: %s\n%s", perr, p);
             failures++;
         } else {
-            CHECK(cpp.nconfigs == 2 && !cpp.run && cpp.runtime_errors && cpp.mask_traps);
+            CHECK(cpp.nconfigs == 2 && !cpp.run && cpp.runtime_errors && cpp.mask_traps && cpp.host_compile);
             corpus_free(&cpp);
         }
     }
@@ -771,6 +771,7 @@ static void test_prev_pass(void)
     CHECK(p && has(p, "config=prev|exe:clib|/prev/blitz2|/prev/deflibs|/prev/acidlibs"));
     CHECK(p && has(p, "test=blitz2_x_prev"));
     CHECK(p && has(p, "run=off"));
+    CHECK(p && has(p, "host_compile=on"));
     CHECK(p && has(p, "work=/w/p/x-runerrs"));
     CHECK(p && has(p, "report=/w/p/x-runerrs.txt"));
     CHECK(p && has(p, "source=/w/p/x-runerrs.bb2"));
