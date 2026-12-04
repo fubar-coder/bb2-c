@@ -30,11 +30,14 @@
  * AnimLoop with on, off and a value whose low byte is 0; a second run
  * (init if the set has one, the C build since #1107; as from the editor
  * with the library still loaded): RIAnimFrameCount and RINextAnimFrame
- * before RIAnimInit, the AnimLoop of the run before.
+ * before RIAnimInit, the AnimLoop of the run before; a second width (an
+ * ANIM5 of 32 x 256 on a bitmap of ebwidth 6) with the run counts 1, 127,
+ * 255 and 0 (256 rows, BUG(orig) #508 as the original), the copy counts
+ * 1, 2, 127 and 0 (256 values), skips up to 127 and columns of 256 rows.
  * Not covered: a frame with other chunks before its DLTA (fixed #515; the
  * original returns through its saved d1 - a crash), a chunk with the ID at +8 that is no
  * FORM (fixed #513: -1 instead of a return through a1), odd chunk lengths (fixed #505), depth 0
- * (256 planes), runs of 0 (256 rows), widths below 8 (ANIM5, fixed #507)
+ * (256 planes), widths below 8 (ANIM5, fixed #507)
  * or 32 (ANIM7: 65536 columns in the original, fixed #1115; bug-orig tests
  * rianimlib-delta-columns and rianimlib-anim7-long-columns).
  */
@@ -50,7 +53,7 @@ enum { E_INIT, E_NEXT, E_LOOP, E_COUNT, E_DEPTH, E_WIDTH, E_HEIGHT,
 #define TOK_unpackiff   ((73 << 7) + 3)
 #define TOK_ilbmpalette ((73 << 7) + 4)
 
-#define ANIMSZ 4096
+#define ANIMSZ 8192
 static UBYTE anim[ANIMSZ];              /* the copy of the ANIM */
 
 static struct { ULONG fn, d0, d1, d2, d3; } plog[16];
@@ -157,20 +160,25 @@ static void cmap(UBYTE seed)
     end(c);
 }
 
-/* the first frame: BMHD, CMAP, BODY */
-static void frame1(BOOL withbmhd)
+/* the first frame: BMHD (if withbmhd: w x h, 2 planes), CMAP, BODY */
+static void frame1w(BOOL withbmhd, UWORD w, UWORD h)
 {
     ULONG f = begin("FORM"), c, i;
 
     putid("ILBM");
     if (withbmhd)
-        bmhd(64, 8, 2);
+        bmhd(w, h, 2);
     cmap(0x10);
     c = begin("BODY");
     for (i = 0; i < 128; i++)
         put1(i * 3);
     end(c);
     end(f);
+}
+
+static void frame1(BOOL withbmhd)
+{
+    frame1w(withbmhd, 64, 8);
 }
 
 static void anhd(UBYTE op)
@@ -236,6 +244,57 @@ static void dlta7(void)
     end(c);
 }
 
+/* ANIM5 DLTA of the wide ANIM (32 pixels: 4 byte columns): the run
+   counts 1, 127, 255 and 0 (256 rows, BUG(orig) #508 as the original),
+   the copy counts 1, 2, 127 and 0 ($80: 256 values), skips of 1, 3 and
+   127, an empty column and columns of 256 rows */
+static void dlta5w(void)
+{
+    ULONG c = begin("DLTA"), i, p1;
+
+    put4(64);
+    put4(0);                            /* plane 1's offset, below */
+    for (i = 2; i < 16; i++)
+        put4(0);
+    /* plane 0 */
+    put1(4);                            /* run 1, copy 1, skip 127, run 127 */
+    put1(0x00); put1(1); put1(0xa1);
+    put1(0x81); put1(0xb1);
+    put1(0x7f);
+    put1(0x00); put1(127); put1(0xa2);
+    put1(2);                            /* run 255, copy 1 */
+    put1(0x00); put1(255); put1(0xa3);
+    put1(0x81); put1(0xb2);
+    put1(1);                            /* run 0 (256) */
+    put1(0x00); put1(0); put1(0xa4);
+    put1(1);                            /* copy 0 (256) */
+    put1(0x80);
+    for (i = 0; i < 256; i++)
+        put1(i * 5 + 3);
+    /* plane 1 */
+    p1 = tlen - (c + 4);                /* from the DLTA's body */
+    put1(3);                            /* copy 127, skip 3, run 2 */
+    put1(0xff);
+    for (i = 0; i < 127; i++)
+        put1(i * 3 + 0x40);
+    put1(0x03);
+    put1(0x00); put1(2); put1(0xa5);
+    put1(0);                            /* empty */
+    put1(2);                            /* skip 1, copy 2 */
+    put1(0x01);
+    put1(0x82); put1(0xc1); put1(0xc2);
+    put1(3);                            /* skip 127, skip 127, run 1 */
+    put1(0x7f);
+    put1(0x7f);
+    put1(0x00); put1(1); put1(0xa6);
+    put1(0);                            /* to an even length (no pad byte) */
+    tpl[c + 8] = (UBYTE)(p1 >> 24);
+    tpl[c + 9] = (UBYTE)(p1 >> 16);
+    tpl[c + 10] = (UBYTE)(p1 >> 8);
+    tpl[c + 11] = (UBYTE)p1;
+    end(c);
+}
+
 static void deltaframe(UBYTE op, BOOL withcmap, UBYTE v)
 {
     ULONG f = begin("FORM");
@@ -251,8 +310,19 @@ static void deltaframe(UBYTE op, BOOL withcmap, UBYTE v)
     end(f);
 }
 
+/* the frame of the wide ANIM: ANHD operation 5, dlta5w() */
+static void deltaframew(void)
+{
+    ULONG f = begin("FORM");
+
+    putid("ILBM");
+    anhd(5);
+    dlta5w();
+    end(f);
+}
+
 /* the ANIMs the test uses (offsets in tpl) */
-static ULONG a_full, a_one, a_two, a_nobmhd, a_late, a_noform, a_ilbm, a_noilbm;
+static ULONG a_full, a_one, a_two, a_nobmhd, a_late, a_noform, a_ilbm, a_noilbm, a_wide;
 
 static void build(void)
 {
@@ -316,6 +386,14 @@ static void build(void)
     put4(8);
     putid("NONE");
     put4(0);
+
+    a_wide = tlen;                      /* 32 x 256, two delta frames */
+    a = begin("FORM");
+    putid("ANIM");
+    frame1w(TRUE, 32, 256);
+    deltaframew();
+    deltaframew();
+    end(a);
 }
 
 /* ------------------------------------------------------------ bitmaps */
@@ -338,6 +416,52 @@ static void resetbitmap(void)
     bmobj.w[2] = 2;           /* depth */
     bmobj.l[2] = (ULONG)&planes[0][PLANEAT];
     bmobj.l[3] = (ULONG)&planes[1][PLANEAT];
+}
+
+/* the second bitmap: ebwidth 6 (the wide ANIM's 4 byte columns and 2
+   bytes more), 256 rows, 2 planes */
+#define WMOD 6
+#define WROWS 256
+#define WPLANEAT 32
+#define WPLANESZ (WPLANEAT + WMOD * WROWS + 32)
+static UBYTE wplanes[2][WPLANESZ];
+static union { ULONG l[16]; UWORD w[32]; } wbmobj;
+
+static void resetwide(void)
+{
+    int p, i;
+
+    for (p = 0; p < 2; p++)
+        for (i = 0; i < WPLANESZ; i++)
+            wplanes[p][i] = (UBYTE)(0x80 ^ (i * 7 + p));
+    memset(&wbmobj, 0, sizeof wbmobj);
+    wbmobj.w[0] = WMOD;
+    wbmobj.w[1] = WROWS;
+    wbmobj.w[2] = 2;
+    wbmobj.l[2] = (ULONG)&wplanes[0][WPLANEAT];
+    wbmobj.l[3] = (ULONG)&wplanes[1][WPLANEAT];
+}
+
+/* the wide planes whole (the bytes around them, the 2 bytes behind the
+   columns), then each of the 4 columns of each plane */
+static void wide_state(void)
+{
+    static UBYTE col[WROWS];
+    char buf[32];
+    int p, c, r;
+
+    for (p = 0; p < 2; p++) {
+        sprintf(buf, "wide plane %d", p);
+        OBSBYTES(buf, wplanes[p], WPLANESZ);
+        for (c = 0; c < 4; c++) {
+            for (r = 0; r < WROWS; r++)
+                col[r] = wplanes[p][WPLANEAT + r * WMOD + c];
+            sprintf(buf, "wide plane %d column %d", p, c);
+            OBSBYTES(buf, col, WROWS);
+        }
+    }
+    OBS("RIPackLib calls", nplog);
+    nplog = 0;
 }
 
 static void same_state(void)
@@ -392,6 +516,16 @@ static void next(void)
     DO1(ENT(LIB, E_NEXT, 0), R.d[0] = 0x5a5a5a03; R.a[0] = (ULONG)bmobj.l);
     OBS("d0", R.d[0]);
     same_state();
+}
+
+/* RINextAnimFrame on the second bitmap */
+static void nextwide(const char *what)
+{
+    ROUT = "RINextAnimFrame";
+    sprintf(VEC, "%s", what);
+    DO1(ENT(LIB, E_NEXT, 0), R.d[0] = 0x5a5a5a03; R.a[0] = (ULONG)wbmobj.l);
+    OBS("d0", R.d[0]);
+    wide_state();
 }
 
 static void loop(ULONG on)
@@ -539,6 +673,16 @@ int main(int argc, char **argv)
     init0("second run", a_full);
     for (i = 0; i < 6; i++)
         next();
+
+    /* a second width: the wide ANIM on a bitmap of 6 bytes per row, the
+       counts 1, 127, 255 and 0 (256); the second frame plays the same
+       DLTA again; the first bitmap reset (the second run leaves it as
+       fixed #1107 plays it, unlike the original) */
+    resetbitmap();
+    resetwide();
+    init0("wide", a_wide);
+    nextwide("wide frame 2");
+    nextwide("wide frame 3");
 
     return rwe_done("rianimlib");
 }
