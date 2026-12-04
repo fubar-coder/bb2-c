@@ -14,7 +14,7 @@ The benchmark itself (`testing/performance-budgets`, `tests/README.md` "The benc
 
 ## Decisions by precedent
 
-From the round entry "2026-12-04 RINextAnimFrame and hot-path coverage after the rc27 work" (`rounds/rc27-toolchain/decisions.md`, a recorded answer for this case, "the benchmark coverage"), quoted: points 4-8 as recommended, but not at once:
+From the round entry "2026-12-04 RINextAnimFrame and hot-path coverage after the rc27 work" (`archive/2026-12-04-rc27-toolchain/decisions.md`, a recorded answer for this case, "the benchmark coverage"), points 4 to 8 as recommended, but not at once:
 
 - (4) an OpenSpec change of its own, the report moved here: this change.
 - (5) step 1 first (about 12 loops in existing bench programs, animlib NextFrame among them), step 2 after it: task groups 2 and 3, in that order.
@@ -36,7 +36,7 @@ Taken by the planning agent, not the user; the coordinator records them.
 
 ## Decisions of the user
 
-Answered 2026-12-04 (round rc27-toolchain, entry "perf-hot-path-coverage:
+Answered 2026-12-04 (`archive/2026-12-04-rc27-toolchain/decisions.md`, entry "perf-hot-path-coverage:
 the four open questions"):
 
 1. **trackerlib's playroutine.** `bmod.vblmod` runs a module without
