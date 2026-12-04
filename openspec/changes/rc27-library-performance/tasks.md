@@ -8,6 +8,7 @@ Speed only, every value unchanged: not an original bug, no bug-orig test, no `fi
 - [x] 1.2 bfns.fnsprint with 200 calls per loop (0dd2026bb): port 205974.1/205974.0, target 125974.1, budget 208037. Verify: `ctest --preset perf -R perf_bfns` passes; no other loop reaches 65536 units (highest banim.anim5, 55539 at its target).
 - [x] 1.3 NDK header tests with the size profile's options (8223f25f0). Verify: `ctest --preset host`.
 - [x] 1.4 Size profile with `-freorder-blocks-algorithm=simple`, `BLITZLIB_STC_LIBRARIES` 2dlib collslib rifnslib, rianimlib on the speed profile, 23 budgets tightened, PREV_INTENDED named in the message (592525af4). Verify: `ctest --preset perf`, prev comparison with only the named differences.
+- [x] 1.5 rianimlib back on the size profile (-Os, simple block layout), `banim.anim5` budget 230138 -> 252401 (52af6c85a): the 32-bit timer showed the "three times" of 1.4 was the 16-bit wrap, -O2 gains 9 % for 204 bytes. Verify: `ctest --preset perf` (anim5 249898, anim7 97478), prev comparison with only variants/rwe-1999/userlibs/rwe/rianimlib.obj different.
 
 ## 2. Specs and docs
 
