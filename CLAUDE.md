@@ -118,7 +118,10 @@ and presets".
    enough to catch what the targeted tests miss. A batch that changes
    only one library (plus tests, docs, OpenSpec): that library's tests,
    its `originals` tests and the prev comparison of the programs that
-   link it replace the full run (D-031). After a merge that is a
+   link it replace the full run (D-031). A batch that changes only
+   tests/perf (plus docs, OpenSpec): `ctest --preset perf`, `ctest
+   --preset host` and a build without warnings replace the full run
+   (D-035). After a merge that is a
    fast-forward to exactly the commit the agent tested, the coordinator
    only builds (no warnings) and does not repeat the agent's targeted
    tests; after a cherry-pick or rebase onto a changed main it repeats
