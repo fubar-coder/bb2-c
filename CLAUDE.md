@@ -26,8 +26,9 @@ in a file without them, the issue number or a keyword
 
 ```
 cmake --preset amiga && cmake --build --preset amiga   # result: build/amiga/blitz2/
-ctest --preset host       # without emulator (seconds)
-ctest --preset all        # host and emulator: the acceptance run
+ctest --preset host       # without emulator (seconds), without the site tests
+ctest --preset site       # the website's tests (label site)
+ctest --preset all        # host, site and emulator: the acceptance run
 ctest --preset bug-orig   # open original bugs: fail on purpose
 ctest --preset originals  # comparisons with the originals; needs the CD
 ctest --preset oracle     # AmiBlitz3's compiler checks tests/ab3 (before merging tests/ab3)
@@ -126,7 +127,10 @@ and presets".
    fast-forward to exactly the commit the agent tested, the coordinator
    only builds (no warnings) and does not repeat the agent's targeted
    tests; after a cherry-pick or rebase onto a changed main it repeats
-   them (D-034).
+   them (D-034). `ctest --preset host` leaves out the site tests; a
+   change to the site or to what it reads (`site/`, `cmake/site-*.cmake`,
+   `tests/site-examples/`, `tools/siteexamples/`) also runs `ctest
+   --preset site`; `all` runs them in any case (D-036).
 6. **Only C/C++ and CMake** in the project infrastructure (build, tests,
    tools): what compiler and linker can do themselves without a tool
    (`#embed` + `static_assert`, `strip`); text and control in CMake;
