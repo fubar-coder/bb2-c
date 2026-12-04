@@ -727,8 +727,8 @@
 # -> 15588~8, T as before); bgfx.nprintwv 12123.7-12124.2 -> 12060.9-
 # 12061.5 (budget 12178 kept: the plain rule would give 12186);
 # bgfx.print5 unchanged (11729.7-11730.2). trackerlib's mt_nonew (the
-# same pair, voices now from 3 down): bmod.vblmod 2116.6/2116.6/2151.4
-# before, 2110.2 to 2351.6 after (its spread; budget 2418~120 kept).
+# same pair) keeps the original's voice order and the split: the lea would
+# save 12 cycles per frame, below the spread of bmod.vblmod (#1257).
 # banim.nextframe (new, perf-hot-path-coverage task 2.1): NextFrame of acidlibs'
 # animlib on the same INTRO.ANIM (LoadAnim in Amiga mode, InitAnim on a
 # 320 x 256 x 3 bitmap, the current delta applied per call; behind the last

@@ -574,11 +574,7 @@ static void mt_music(void)
 
     mt_counter++;
     if (mt_counter < mt_speed) {                /* CMP.b mt_speed,d0:BCS (#294) */
-        /* mt_nonew; from voice 3 down (the original goes up; each voice
-           changes only its own state and registers): upwards gcc builds
-           the address of mt_voices in two instructions (move.w #124,a2 /
-           add.l #mt,a2) instead of one lea (#1255) */
-        for (i = 3; i >= 0; i--)
+        for (i = 0; i < 4; i++)                 /* mt_nonew */
             mt_checkcom(&mt_voices[i], 0xdff0a0 + 16 * i);
     } else {
         const UBYTE *sinfo, *order;
