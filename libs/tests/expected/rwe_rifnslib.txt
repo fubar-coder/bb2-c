@@ -1548,8 +1548,11 @@ FNSOutput|kept|depth 1 form 1|1	kept
 FNSOutput|kept|depth 2 form 0|1	kept
 FNSOutput|kept|depth 2 form 1|1	kept
 FNSOutput|kept|depth 3 form 1|1	kept
+FNSOutput|kept|depth 3 form 1|2	kept
+FNSOutput|kept|depth 3 form 1|3	kept
 FNSOutput|kept|depth 4 form 0|1	kept
 FNSOutput|kept|depth 4 form 1|1	kept
+FNSOutput|kept|depth 4 form 1|2	kept
 FNSOutput|kept|depth 5 form 1|1	kept
 FNSOutput|kept|depth 6 form 0|1	kept
 FNSOutput|kept|depth 7 form 1|1	kept
@@ -1558,8 +1561,11 @@ FNSOutput|popped|depth 1 form 1|1	$00000000
 FNSOutput|popped|depth 2 form 0|1	$00000000
 FNSOutput|popped|depth 2 form 1|1	$00000000
 FNSOutput|popped|depth 3 form 1|1	$00000000
+FNSOutput|popped|depth 3 form 1|2	$00000000
+FNSOutput|popped|depth 3 form 1|3	$00000000
 FNSOutput|popped|depth 4 form 0|1	$00000000
 FNSOutput|popped|depth 4 form 1|1	$00000000
+FNSOutput|popped|depth 4 form 1|2	$00000000
 FNSOutput|popped|depth 5 form 1|1	$00000000
 FNSOutput|popped|depth 6 form 0|1	$00000000
 FNSOutput|popped|depth 7 form 1|1	$00000000
@@ -1914,6 +1920,8 @@ FNSPrint|a0|f1 font 0 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 11,3 "" prefs 5 col 13/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	$FFFFFFD2
@@ -1927,6 +1935,8 @@ FNSPrint|a0|f1 font 0 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 14,3 "" prefs 8 col 22/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 145,25 "Prefs AbC\tx" prefs F col 10/0|1	$FFFFFFD2
@@ -1974,6 +1984,8 @@ FNSPrint|a0|f1 font 0 41,15 "tab\there\t!" prefs B col 23/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 42,15 "tab\there\t!" prefs C col 26/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 43,15 "tab\there\t!" prefs D col 29/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 45,30 "" prefs 9 col 3/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 5,30 "" prefs 1 col 3/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 5,40 "\ta\t\tb\t" prefs 4 col 3/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 50,21 "high \xA0 ends" prefs 8 col 10/0|1	$FFFFFFD2
@@ -2000,6 +2012,8 @@ FNSPrint|a0|f1 font 0 71,27 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	$FFF
 FNSPrint|a0|f1 font 0 75,30 "" prefs F col 3/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 0 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 8,3 "" prefs 2 col 4/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 0 81,33 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$FFFFFFD2
@@ -2016,6 +2030,8 @@ FNSPrint|a0|f1 font 1 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 11,4 "" prefs 5 col 13/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	$FFFFFFD2
@@ -2029,6 +2045,8 @@ FNSPrint|a0|f1 font 1 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 14,4 "" prefs 8 col 22/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 145,25 "Prefs AbC\tx" prefs F col 10/0|1	$FFFFFFD2
@@ -2076,6 +2094,8 @@ FNSPrint|a0|f1 font 1 41,16 "tab\there\t!" prefs B col 23/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 42,16 "tab\there\t!" prefs C col 26/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 45,30 "" prefs 9 col 3/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 5,30 "" prefs 1 col 3/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 50,30 "" prefs A col 3/0|1	$FFFFFFD2
@@ -2101,6 +2121,8 @@ FNSPrint|a0|f1 font 1 71,28 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	$FFF
 FNSPrint|a0|f1 font 1 75,30 "" prefs F col 3/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$FFFFFFD2
+FNSPrint|a0|f1 font 1 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 8,4 "" prefs 2 col 4/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$FFFFFFD2
 FNSPrint|a0|f1 font 1 81,34 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$FFFFFFD2
@@ -3115,6 +3137,8 @@ FNSPrint|bitmap|f1 font 0 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	bytes 20992 fn
 FNSPrint|bitmap|f1 font 0 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	bytes 20992 fnv D724EE62
 FNSPrint|bitmap|f1 font 0 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	bytes 20992 fnv 6947E7BB
 FNSPrint|bitmap|f1 font 0 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	bytes 20992 fnv B3CF9505
+FNSPrint|bitmap|f1 font 0 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	bytes 20992 fnv 55B0D0E3
+FNSPrint|bitmap|f1 font 0 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	bytes 20992 fnv 000B3416
 FNSPrint|bitmap|f1 font 0 11,3 "" prefs 5 col 13/0|1 [orig]	bytes 20992 fnv 8C6E09C5
 FNSPrint|bitmap|f1 font 0 11,3 "" prefs 5 col 13/0|1 [fixed #659]	bytes 20992 fnv A57C2945
 FNSPrint|bitmap|f1 font 0 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	bytes 20992 fnv 05535B76
@@ -3131,6 +3155,8 @@ FNSPrint|bitmap|f1 font 0 130,20 "Prefs AbC\tx" prefs A col 15/0|1	bytes 20992 f
 FNSPrint|bitmap|f1 font 0 133,21 "Prefs AbC\tx" prefs B col 14/0|1	bytes 20992 fnv 840F347C
 FNSPrint|bitmap|f1 font 0 136,22 "Prefs AbC\tx" prefs C col 9/0|1	bytes 20992 fnv E6AA1A55
 FNSPrint|bitmap|f1 font 0 139,23 "Prefs AbC\tx" prefs D col 8/0|1	bytes 20992 fnv 240F33B4
+FNSPrint|bitmap|f1 font 0 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	bytes 20992 fnv 3DC39995
+FNSPrint|bitmap|f1 font 0 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	bytes 20992 fnv 5AB9AF00
 FNSPrint|bitmap|f1 font 0 14,3 "" prefs 8 col 22/0|1	bytes 20992 fnv FC461E3D
 FNSPrint|bitmap|f1 font 0 142,24 "Prefs AbC\tx" prefs E col 11/0|1	bytes 20992 fnv 05D962D4
 FNSPrint|bitmap|f1 font 0 145,25 "Prefs AbC\tx" prefs F col 10/0|1	bytes 20992 fnv BECFAE79
@@ -3206,6 +3232,8 @@ FNSPrint|bitmap|f1 font 0 41,15 "tab\there\t!" prefs B col 23/0|1 [fixed #659]	b
 FNSPrint|bitmap|f1 font 0 42,15 "tab\there\t!" prefs C col 26/0|1	bytes 20992 fnv 81CC3C78
 FNSPrint|bitmap|f1 font 0 43,15 "tab\there\t!" prefs D col 29/0|1	bytes 20992 fnv 662D1F2D
 FNSPrint|bitmap|f1 font 0 45,30 "" prefs 9 col 3/0|1	bytes 20992 fnv 7FE47D95
+FNSPrint|bitmap|f1 font 0 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	bytes 20992 fnv D1FF98FA
+FNSPrint|bitmap|f1 font 0 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	bytes 20992 fnv 6F5D89C0
 FNSPrint|bitmap|f1 font 0 5,30 "" prefs 1 col 3/0|1	bytes 20992 fnv D724EE62
 FNSPrint|bitmap|f1 font 0 5,40 "\ta\t\tb\t" prefs 4 col 3/0|1	bytes 20992 fnv F25F7ADF
 FNSPrint|bitmap|f1 font 0 50,21 "high \xA0 ends" prefs 8 col 10/0|1 [orig]	bytes 20992 fnv BB634FE3
@@ -3254,6 +3282,8 @@ FNSPrint|bitmap|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1 [orig]
 FNSPrint|bitmap|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1 [fixed #657]	bytes 20992 fnv 68D6D5F5
 FNSPrint|bitmap|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1 [orig]	bytes 20992 fnv 4743234B
 FNSPrint|bitmap|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1 [fixed #659]	bytes 20992 fnv D9F669BB
+FNSPrint|bitmap|f1 font 0 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	bytes 20992 fnv B08BE0A2
+FNSPrint|bitmap|f1 font 0 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	bytes 20992 fnv D122054B
 FNSPrint|bitmap|f1 font 0 8,3 "" prefs 2 col 4/0|1	bytes 20992 fnv 41149497
 FNSPrint|bitmap|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1 [orig]	bytes 20992 fnv 1DFDBA4C
 FNSPrint|bitmap|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1 [fixed #659]	bytes 20992 fnv 96E8AEAE
@@ -3277,6 +3307,8 @@ FNSPrint|bitmap|f1 font 1 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	bytes 20992 fn
 FNSPrint|bitmap|f1 font 1 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	bytes 20992 fnv DAD78931
 FNSPrint|bitmap|f1 font 1 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	bytes 20992 fnv 7640B81B
 FNSPrint|bitmap|f1 font 1 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	bytes 20992 fnv 5D619AD5
+FNSPrint|bitmap|f1 font 1 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	bytes 20992 fnv EB063822
+FNSPrint|bitmap|f1 font 1 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	bytes 20992 fnv 23E868AA
 FNSPrint|bitmap|f1 font 1 11,4 "" prefs 5 col 13/0|1 [orig]	bytes 20992 fnv F88F4925
 FNSPrint|bitmap|f1 font 1 11,4 "" prefs 5 col 13/0|1 [fixed #659]	bytes 20992 fnv 3A917AA5
 FNSPrint|bitmap|f1 font 1 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	bytes 20992 fnv 825E7CD1
@@ -3293,6 +3325,8 @@ FNSPrint|bitmap|f1 font 1 130,20 "Prefs AbC\tx" prefs A col 15/0|1	bytes 20992 f
 FNSPrint|bitmap|f1 font 1 133,21 "Prefs AbC\tx" prefs B col 14/0|1	bytes 20992 fnv 6155C490
 FNSPrint|bitmap|f1 font 1 136,22 "Prefs AbC\tx" prefs C col 9/0|1	bytes 20992 fnv A54FB5CD
 FNSPrint|bitmap|f1 font 1 139,23 "Prefs AbC\tx" prefs D col 8/0|1	bytes 20992 fnv C77B8E23
+FNSPrint|bitmap|f1 font 1 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	bytes 20992 fnv 686B3602
+FNSPrint|bitmap|f1 font 1 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	bytes 20992 fnv 755D5048
 FNSPrint|bitmap|f1 font 1 14,4 "" prefs 8 col 22/0|1	bytes 20992 fnv 77E5792F
 FNSPrint|bitmap|f1 font 1 142,24 "Prefs AbC\tx" prefs E col 11/0|1	bytes 20992 fnv D969308C
 FNSPrint|bitmap|f1 font 1 145,25 "Prefs AbC\tx" prefs F col 10/0|1	bytes 20992 fnv 4DB04421
@@ -3372,6 +3406,8 @@ FNSPrint|bitmap|f1 font 1 42,16 "tab\there\t!" prefs C col 26/0|1 [fixed #659]	b
 FNSPrint|bitmap|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1 [orig]	bytes 20992 fnv 4E475BB5
 FNSPrint|bitmap|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1 [fixed #659]	bytes 20992 fnv C4FDD031
 FNSPrint|bitmap|f1 font 1 45,30 "" prefs 9 col 3/0|1	bytes 20992 fnv F45D3A55
+FNSPrint|bitmap|f1 font 1 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	bytes 20992 fnv 61F0838A
+FNSPrint|bitmap|f1 font 1 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	bytes 20992 fnv E19D83A2
 FNSPrint|bitmap|f1 font 1 5,30 "" prefs 1 col 3/0|1	bytes 20992 fnv DAD78931
 FNSPrint|bitmap|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1 [orig]	bytes 20992 fnv E216F3B4
 FNSPrint|bitmap|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1 [fixed #659]	bytes 20992 fnv 61B4BE6A
@@ -3419,6 +3455,8 @@ FNSPrint|bitmap|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1 [orig]
 FNSPrint|bitmap|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1 [fixed #659]	bytes 20992 fnv 56EDEF0D
 FNSPrint|bitmap|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1 [orig]	bytes 20992 fnv 1EA00D48
 FNSPrint|bitmap|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1 [fixed #659]	bytes 20992 fnv A0CD7317
+FNSPrint|bitmap|f1 font 1 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	bytes 20992 fnv E7258A23
+FNSPrint|bitmap|f1 font 1 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	bytes 20992 fnv 92159D9D
 FNSPrint|bitmap|f1 font 1 8,4 "" prefs 2 col 4/0|1	bytes 20992 fnv F83F2FEF
 FNSPrint|bitmap|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1 [orig]	bytes 20992 fnv 3EFED87E
 FNSPrint|bitmap|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1 [fixed #659]	bytes 20992 fnv A94E4CAE
@@ -4479,6 +4517,8 @@ FNSPrint|end x|f1 font 0 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$000000C8
 FNSPrint|end x|f1 font 0 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$000000A8
 FNSPrint|end x|f1 font 0 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$000000C9
 FNSPrint|end x|f1 font 0 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$000000A9
+FNSPrint|end x|f1 font 0 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$00000069
+FNSPrint|end x|f1 font 0 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$00000077
 FNSPrint|end x|f1 font 0 11,3 "" prefs 5 col 13/0|1 [orig]	$0000800C
 FNSPrint|end x|f1 font 0 11,3 "" prefs 5 col 13/0|1 [fixed #659]	$0000000B
 FNSPrint|end x|f1 font 0 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$000000C8
@@ -4494,6 +4534,8 @@ FNSPrint|end x|f1 font 0 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$00000089
 FNSPrint|end x|f1 font 0 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$000000C9
 FNSPrint|end x|f1 font 0 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$000000A8
 FNSPrint|end x|f1 font 0 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$000000C8
+FNSPrint|end x|f1 font 0 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$0000006C
+FNSPrint|end x|f1 font 0 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$0000007A
 FNSPrint|end x|f1 font 0 14,3 "" prefs 8 col 22/0|1 [orig]	$0000000F
 FNSPrint|end x|f1 font 0 14,3 "" prefs 8 col 22/0|1 [fixed #659]	$0000000E
 FNSPrint|end x|f1 font 0 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$000000A9
@@ -4548,6 +4590,8 @@ FNSPrint|end x|f1 font 0 42,15 "tab\there\t!" prefs C col 26/0|1	$00000043
 FNSPrint|end x|f1 font 0 43,15 "tab\there\t!" prefs D col 29/0|1	$00000063
 FNSPrint|end x|f1 font 0 45,30 "" prefs 9 col 3/0|1 [orig]	$0000802E
 FNSPrint|end x|f1 font 0 45,30 "" prefs 9 col 3/0|1 [fixed #659]	$0000002D
+FNSPrint|end x|f1 font 0 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$00000063
+FNSPrint|end x|f1 font 0 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$00000071
 FNSPrint|end x|f1 font 0 5,30 "" prefs 1 col 3/0|1 [orig]	$00008006
 FNSPrint|end x|f1 font 0 5,30 "" prefs 1 col 3/0|1 [fixed #659]	$00000005
 FNSPrint|end x|f1 font 0 5,40 "\ta\t\tb\t" prefs 4 col 3/0|1	$0000003F
@@ -4585,6 +4629,8 @@ FNSPrint|end x|f1 font 0 75,30 "" prefs F col 3/0|1 [orig]	$0000804C
 FNSPrint|end x|f1 font 0 75,30 "" prefs F col 3/0|1 [fixed #659]	$0000004B
 FNSPrint|end x|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$0000004F
 FNSPrint|end x|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$0000013C
+FNSPrint|end x|f1 font 0 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$00000066
+FNSPrint|end x|f1 font 0 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$00000074
 FNSPrint|end x|f1 font 0 8,3 "" prefs 2 col 4/0|1	$00000008
 FNSPrint|end x|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$00000051
 FNSPrint|end x|f1 font 0 81,33 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$0000013E
@@ -4602,6 +4648,8 @@ FNSPrint|end x|f1 font 1 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$000000A0
 FNSPrint|end x|f1 font 1 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$00000080
 FNSPrint|end x|f1 font 1 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$000000A1
 FNSPrint|end x|f1 font 1 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$000000A1
+FNSPrint|end x|f1 font 1 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$00000035
+FNSPrint|end x|f1 font 1 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$00000043
 FNSPrint|end x|f1 font 1 11,4 "" prefs 5 col 13/0|1 [orig]	$0000800C
 FNSPrint|end x|f1 font 1 11,4 "" prefs 5 col 13/0|1 [fixed #659]	$0000000B
 FNSPrint|end x|f1 font 1 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$000000A0
@@ -4617,6 +4665,8 @@ FNSPrint|end x|f1 font 1 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$000000A1
 FNSPrint|end x|f1 font 1 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$000000A1
 FNSPrint|end x|f1 font 1 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$000000A0
 FNSPrint|end x|f1 font 1 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$000000A0
+FNSPrint|end x|f1 font 1 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$00000038
+FNSPrint|end x|f1 font 1 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$00000046
 FNSPrint|end x|f1 font 1 14,4 "" prefs 8 col 22/0|1 [orig]	$0000000F
 FNSPrint|end x|f1 font 1 14,4 "" prefs 8 col 22/0|1 [fixed #659]	$0000000E
 FNSPrint|end x|f1 font 1 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$000000A1
@@ -4677,6 +4727,8 @@ FNSPrint|end x|f1 font 1 42,16 "tab\there\t!" prefs C col 26/0|1	$00000040
 FNSPrint|end x|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1	$00000040
 FNSPrint|end x|f1 font 1 45,30 "" prefs 9 col 3/0|1 [orig]	$0000802E
 FNSPrint|end x|f1 font 1 45,30 "" prefs 9 col 3/0|1 [fixed #659]	$0000002D
+FNSPrint|end x|f1 font 1 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$0000002F
+FNSPrint|end x|f1 font 1 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$0000003D
 FNSPrint|end x|f1 font 1 5,30 "" prefs 1 col 3/0|1 [orig]	$00008006
 FNSPrint|end x|f1 font 1 5,30 "" prefs 1 col 3/0|1 [fixed #659]	$00000005
 FNSPrint|end x|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1	$00000033
@@ -4715,6 +4767,8 @@ FNSPrint|end x|f1 font 1 75,30 "" prefs F col 3/0|1 [orig]	$0000804C
 FNSPrint|end x|f1 font 1 75,30 "" prefs F col 3/0|1 [fixed #659]	$0000004B
 FNSPrint|end x|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$0000004F
 FNSPrint|end x|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$00000134
+FNSPrint|end x|f1 font 1 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$00000032
+FNSPrint|end x|f1 font 1 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$00000040
 FNSPrint|end x|f1 font 1 8,4 "" prefs 2 col 4/0|1	$00000008
 FNSPrint|end x|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$0000006F
 FNSPrint|end x|f1 font 1 81,34 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$00000139
@@ -5576,6 +5630,8 @@ FNSPrint|end y|f1 font 0 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$0000000A
 FNSPrint|end y|f1 font 0 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$0000000B
 FNSPrint|end y|f1 font 0 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$0000000C
 FNSPrint|end y|f1 font 0 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$0000000D
+FNSPrint|end y|f1 font 0 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$0000000C
+FNSPrint|end y|f1 font 0 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$0000000C
 FNSPrint|end y|f1 font 0 11,3 "" prefs 5 col 13/0|1	$00000003
 FNSPrint|end y|f1 font 0 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$0000000E
 FNSPrint|end y|f1 font 0 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	$0000000F
@@ -5589,6 +5645,8 @@ FNSPrint|end y|f1 font 0 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$00000014
 FNSPrint|end y|f1 font 0 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$00000015
 FNSPrint|end y|f1 font 0 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$00000016
 FNSPrint|end y|f1 font 0 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$00000017
+FNSPrint|end y|f1 font 0 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$0000000D
+FNSPrint|end y|f1 font 0 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$0000000D
 FNSPrint|end y|f1 font 0 14,3 "" prefs 8 col 22/0|1	$00000003
 FNSPrint|end y|f1 font 0 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$00000018
 FNSPrint|end y|f1 font 0 145,25 "Prefs AbC\tx" prefs F col 10/0|1	$00000019
@@ -5636,6 +5694,8 @@ FNSPrint|end y|f1 font 0 41,15 "tab\there\t!" prefs B col 23/0|1	$0000000F
 FNSPrint|end y|f1 font 0 42,15 "tab\there\t!" prefs C col 26/0|1	$0000000F
 FNSPrint|end y|f1 font 0 43,15 "tab\there\t!" prefs D col 29/0|1	$0000000F
 FNSPrint|end y|f1 font 0 45,30 "" prefs 9 col 3/0|1	$0000001E
+FNSPrint|end y|f1 font 0 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$0000000A
+FNSPrint|end y|f1 font 0 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$0000000A
 FNSPrint|end y|f1 font 0 5,30 "" prefs 1 col 3/0|1	$0000001E
 FNSPrint|end y|f1 font 0 5,40 "\ta\t\tb\t" prefs 4 col 3/0|1	$0000002F
 FNSPrint|end y|f1 font 0 50,21 "high \xA0 ends" prefs 8 col 10/0|1	$00000015
@@ -5662,6 +5722,8 @@ FNSPrint|end y|f1 font 0 71,27 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	$
 FNSPrint|end y|f1 font 0 75,30 "" prefs F col 3/0|1	$0000001E
 FNSPrint|end y|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$00000021
 FNSPrint|end y|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$00000021
+FNSPrint|end y|f1 font 0 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$0000000B
+FNSPrint|end y|f1 font 0 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$0000000B
 FNSPrint|end y|f1 font 0 8,3 "" prefs 2 col 4/0|1	$00000003
 FNSPrint|end y|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$00000021
 FNSPrint|end y|f1 font 0 81,33 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$00000021
@@ -5678,6 +5740,8 @@ FNSPrint|end y|f1 font 1 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$0000000A
 FNSPrint|end y|f1 font 1 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$0000000B
 FNSPrint|end y|f1 font 1 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$0000000C
 FNSPrint|end y|f1 font 1 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$0000000D
+FNSPrint|end y|f1 font 1 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$0000000C
+FNSPrint|end y|f1 font 1 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$0000000C
 FNSPrint|end y|f1 font 1 11,4 "" prefs 5 col 13/0|1	$00000004
 FNSPrint|end y|f1 font 1 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$0000000E
 FNSPrint|end y|f1 font 1 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	$0000000F
@@ -5691,6 +5755,8 @@ FNSPrint|end y|f1 font 1 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$00000014
 FNSPrint|end y|f1 font 1 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$00000015
 FNSPrint|end y|f1 font 1 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$00000016
 FNSPrint|end y|f1 font 1 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$00000017
+FNSPrint|end y|f1 font 1 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$0000000D
+FNSPrint|end y|f1 font 1 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$0000000D
 FNSPrint|end y|f1 font 1 14,4 "" prefs 8 col 22/0|1	$00000004
 FNSPrint|end y|f1 font 1 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$00000018
 FNSPrint|end y|f1 font 1 145,25 "Prefs AbC\tx" prefs F col 10/0|1	$00000019
@@ -5738,6 +5804,8 @@ FNSPrint|end y|f1 font 1 41,16 "tab\there\t!" prefs B col 23/0|1	$00000010
 FNSPrint|end y|f1 font 1 42,16 "tab\there\t!" prefs C col 26/0|1	$00000010
 FNSPrint|end y|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1	$00000010
 FNSPrint|end y|f1 font 1 45,30 "" prefs 9 col 3/0|1	$0000001E
+FNSPrint|end y|f1 font 1 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$0000000A
+FNSPrint|end y|f1 font 1 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$0000000A
 FNSPrint|end y|f1 font 1 5,30 "" prefs 1 col 3/0|1	$0000001E
 FNSPrint|end y|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1	$00000016
 FNSPrint|end y|f1 font 1 50,30 "" prefs A col 3/0|1	$0000001E
@@ -5763,6 +5831,8 @@ FNSPrint|end y|f1 font 1 71,28 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	$
 FNSPrint|end y|f1 font 1 75,30 "" prefs F col 3/0|1	$0000001E
 FNSPrint|end y|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$00000022
 FNSPrint|end y|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$00000022
+FNSPrint|end y|f1 font 1 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$0000000B
+FNSPrint|end y|f1 font 1 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$0000000B
 FNSPrint|end y|f1 font 1 8,4 "" prefs 2 col 4/0|1	$00000004
 FNSPrint|end y|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$00000022
 FNSPrint|end y|f1 font 1 81,34 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$00000022
@@ -6527,6 +6597,8 @@ FNSPrint|kept|f1 font 0 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	kept
 FNSPrint|kept|f1 font 0 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	kept
 FNSPrint|kept|f1 font 0 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	kept
 FNSPrint|kept|f1 font 0 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	kept
+FNSPrint|kept|f1 font 0 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	kept
+FNSPrint|kept|f1 font 0 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	kept
 FNSPrint|kept|f1 font 0 11,3 "" prefs 5 col 13/0|1	kept
 FNSPrint|kept|f1 font 0 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	kept
 FNSPrint|kept|f1 font 0 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	kept
@@ -6540,6 +6612,8 @@ FNSPrint|kept|f1 font 0 130,20 "Prefs AbC\tx" prefs A col 15/0|1	kept
 FNSPrint|kept|f1 font 0 133,21 "Prefs AbC\tx" prefs B col 14/0|1	kept
 FNSPrint|kept|f1 font 0 136,22 "Prefs AbC\tx" prefs C col 9/0|1	kept
 FNSPrint|kept|f1 font 0 139,23 "Prefs AbC\tx" prefs D col 8/0|1	kept
+FNSPrint|kept|f1 font 0 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	kept
+FNSPrint|kept|f1 font 0 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	kept
 FNSPrint|kept|f1 font 0 14,3 "" prefs 8 col 22/0|1	kept
 FNSPrint|kept|f1 font 0 142,24 "Prefs AbC\tx" prefs E col 11/0|1	kept
 FNSPrint|kept|f1 font 0 145,25 "Prefs AbC\tx" prefs F col 10/0|1	kept
@@ -6587,6 +6661,8 @@ FNSPrint|kept|f1 font 0 41,15 "tab\there\t!" prefs B col 23/0|1	kept
 FNSPrint|kept|f1 font 0 42,15 "tab\there\t!" prefs C col 26/0|1	kept
 FNSPrint|kept|f1 font 0 43,15 "tab\there\t!" prefs D col 29/0|1	kept
 FNSPrint|kept|f1 font 0 45,30 "" prefs 9 col 3/0|1	kept
+FNSPrint|kept|f1 font 0 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	kept
+FNSPrint|kept|f1 font 0 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	kept
 FNSPrint|kept|f1 font 0 5,30 "" prefs 1 col 3/0|1	kept
 FNSPrint|kept|f1 font 0 5,40 "\ta\t\tb\t" prefs 4 col 3/0|1	kept
 FNSPrint|kept|f1 font 0 50,21 "high \xA0 ends" prefs 8 col 10/0|1	kept
@@ -6613,6 +6689,8 @@ FNSPrint|kept|f1 font 0 71,27 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	ke
 FNSPrint|kept|f1 font 0 75,30 "" prefs F col 3/0|1	kept
 FNSPrint|kept|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	kept
 FNSPrint|kept|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	kept
+FNSPrint|kept|f1 font 0 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	kept
+FNSPrint|kept|f1 font 0 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	kept
 FNSPrint|kept|f1 font 0 8,3 "" prefs 2 col 4/0|1	kept
 FNSPrint|kept|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	kept
 FNSPrint|kept|f1 font 0 81,33 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	kept
@@ -6629,6 +6707,8 @@ FNSPrint|kept|f1 font 1 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	kept
 FNSPrint|kept|f1 font 1 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	kept
 FNSPrint|kept|f1 font 1 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	kept
 FNSPrint|kept|f1 font 1 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	kept
+FNSPrint|kept|f1 font 1 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	kept
+FNSPrint|kept|f1 font 1 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	kept
 FNSPrint|kept|f1 font 1 11,4 "" prefs 5 col 13/0|1	kept
 FNSPrint|kept|f1 font 1 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	kept
 FNSPrint|kept|f1 font 1 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	kept
@@ -6642,6 +6722,8 @@ FNSPrint|kept|f1 font 1 130,20 "Prefs AbC\tx" prefs A col 15/0|1	kept
 FNSPrint|kept|f1 font 1 133,21 "Prefs AbC\tx" prefs B col 14/0|1	kept
 FNSPrint|kept|f1 font 1 136,22 "Prefs AbC\tx" prefs C col 9/0|1	kept
 FNSPrint|kept|f1 font 1 139,23 "Prefs AbC\tx" prefs D col 8/0|1	kept
+FNSPrint|kept|f1 font 1 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	kept
+FNSPrint|kept|f1 font 1 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	kept
 FNSPrint|kept|f1 font 1 14,4 "" prefs 8 col 22/0|1	kept
 FNSPrint|kept|f1 font 1 142,24 "Prefs AbC\tx" prefs E col 11/0|1	kept
 FNSPrint|kept|f1 font 1 145,25 "Prefs AbC\tx" prefs F col 10/0|1	kept
@@ -6689,6 +6771,8 @@ FNSPrint|kept|f1 font 1 41,16 "tab\there\t!" prefs B col 23/0|1	kept
 FNSPrint|kept|f1 font 1 42,16 "tab\there\t!" prefs C col 26/0|1	kept
 FNSPrint|kept|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1	kept
 FNSPrint|kept|f1 font 1 45,30 "" prefs 9 col 3/0|1	kept
+FNSPrint|kept|f1 font 1 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	kept
+FNSPrint|kept|f1 font 1 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	kept
 FNSPrint|kept|f1 font 1 5,30 "" prefs 1 col 3/0|1	kept
 FNSPrint|kept|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1	kept
 FNSPrint|kept|f1 font 1 50,30 "" prefs A col 3/0|1	kept
@@ -6714,6 +6798,8 @@ FNSPrint|kept|f1 font 1 71,28 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	ke
 FNSPrint|kept|f1 font 1 75,30 "" prefs F col 3/0|1	kept
 FNSPrint|kept|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	kept
 FNSPrint|kept|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	kept
+FNSPrint|kept|f1 font 1 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	kept
+FNSPrint|kept|f1 font 1 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	kept
 FNSPrint|kept|f1 font 1 8,4 "" prefs 2 col 4/0|1	kept
 FNSPrint|kept|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	kept
 FNSPrint|kept|f1 font 1 81,34 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	kept
@@ -7478,6 +7564,8 @@ FNSPrint|popped|f1 font 0 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$00000000
 FNSPrint|popped|f1 font 0 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$00000000
 FNSPrint|popped|f1 font 0 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$00000000
 FNSPrint|popped|f1 font 0 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$00000000
+FNSPrint|popped|f1 font 0 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$00000000
+FNSPrint|popped|f1 font 0 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$00000000
 FNSPrint|popped|f1 font 0 11,3 "" prefs 5 col 13/0|1	$00000000
 FNSPrint|popped|f1 font 0 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$00000000
 FNSPrint|popped|f1 font 0 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	$00000000
@@ -7491,6 +7579,8 @@ FNSPrint|popped|f1 font 0 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$00000000
 FNSPrint|popped|f1 font 0 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$00000000
 FNSPrint|popped|f1 font 0 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$00000000
 FNSPrint|popped|f1 font 0 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$00000000
+FNSPrint|popped|f1 font 0 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$00000000
+FNSPrint|popped|f1 font 0 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$00000000
 FNSPrint|popped|f1 font 0 14,3 "" prefs 8 col 22/0|1	$00000000
 FNSPrint|popped|f1 font 0 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$00000000
 FNSPrint|popped|f1 font 0 145,25 "Prefs AbC\tx" prefs F col 10/0|1	$00000000
@@ -7538,6 +7628,8 @@ FNSPrint|popped|f1 font 0 41,15 "tab\there\t!" prefs B col 23/0|1	$00000000
 FNSPrint|popped|f1 font 0 42,15 "tab\there\t!" prefs C col 26/0|1	$00000000
 FNSPrint|popped|f1 font 0 43,15 "tab\there\t!" prefs D col 29/0|1	$00000000
 FNSPrint|popped|f1 font 0 45,30 "" prefs 9 col 3/0|1	$00000000
+FNSPrint|popped|f1 font 0 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$00000000
+FNSPrint|popped|f1 font 0 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$00000000
 FNSPrint|popped|f1 font 0 5,30 "" prefs 1 col 3/0|1	$00000000
 FNSPrint|popped|f1 font 0 5,40 "\ta\t\tb\t" prefs 4 col 3/0|1	$00000000
 FNSPrint|popped|f1 font 0 50,21 "high \xA0 ends" prefs 8 col 10/0|1	$00000000
@@ -7564,6 +7656,8 @@ FNSPrint|popped|f1 font 0 71,27 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	
 FNSPrint|popped|f1 font 0 75,30 "" prefs F col 3/0|1	$00000000
 FNSPrint|popped|f1 font 0 78,33 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$00000000
 FNSPrint|popped|f1 font 0 79,33 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$00000000
+FNSPrint|popped|f1 font 0 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$00000000
+FNSPrint|popped|f1 font 0 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$00000000
 FNSPrint|popped|f1 font 0 8,3 "" prefs 2 col 4/0|1	$00000000
 FNSPrint|popped|f1 font 0 80,33 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$00000000
 FNSPrint|popped|f1 font 0 81,33 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$00000000
@@ -7580,6 +7674,8 @@ FNSPrint|popped|f1 font 1 100,10 "Prefs AbC\tx" prefs 0 col 5/0|1	$00000000
 FNSPrint|popped|f1 font 1 103,11 "Prefs AbC\tx" prefs 1 col 4/0|1	$00000000
 FNSPrint|popped|f1 font 1 106,12 "Prefs AbC\tx" prefs 2 col 7/0|1	$00000000
 FNSPrint|popped|f1 font 1 109,13 "Prefs AbC\tx" prefs 3 col 6/0|1	$00000000
+FNSPrint|popped|f1 font 1 11,12 "near planes \x01\x02Ab" prefs 0 col 5/0|1	$00000000
+FNSPrint|popped|f1 font 1 11,12 "shared planes \x01\x05Ab" prefs 0 col 5/0|1	$00000000
 FNSPrint|popped|f1 font 1 11,4 "" prefs 5 col 13/0|1	$00000000
 FNSPrint|popped|f1 font 1 112,14 "Prefs AbC\tx" prefs 4 col 1/0|1	$00000000
 FNSPrint|popped|f1 font 1 115,15 "Prefs AbC\tx" prefs 5 col 0/0|1	$00000000
@@ -7593,6 +7689,8 @@ FNSPrint|popped|f1 font 1 130,20 "Prefs AbC\tx" prefs A col 15/0|1	$00000000
 FNSPrint|popped|f1 font 1 133,21 "Prefs AbC\tx" prefs B col 14/0|1	$00000000
 FNSPrint|popped|f1 font 1 136,22 "Prefs AbC\tx" prefs C col 9/0|1	$00000000
 FNSPrint|popped|f1 font 1 139,23 "Prefs AbC\tx" prefs D col 8/0|1	$00000000
+FNSPrint|popped|f1 font 1 14,13 "near planes \x01\x02Ab" prefs 0 col 6/0|1	$00000000
+FNSPrint|popped|f1 font 1 14,13 "shared planes \x01\x05Ab" prefs 0 col 6/0|1	$00000000
 FNSPrint|popped|f1 font 1 14,4 "" prefs 8 col 22/0|1	$00000000
 FNSPrint|popped|f1 font 1 142,24 "Prefs AbC\tx" prefs E col 11/0|1	$00000000
 FNSPrint|popped|f1 font 1 145,25 "Prefs AbC\tx" prefs F col 10/0|1	$00000000
@@ -7640,6 +7738,8 @@ FNSPrint|popped|f1 font 1 41,16 "tab\there\t!" prefs B col 23/0|1	$00000000
 FNSPrint|popped|f1 font 1 42,16 "tab\there\t!" prefs C col 26/0|1	$00000000
 FNSPrint|popped|f1 font 1 43,16 "tab\there\t!" prefs D col 29/0|1	$00000000
 FNSPrint|popped|f1 font 1 45,30 "" prefs 9 col 3/0|1	$00000000
+FNSPrint|popped|f1 font 1 5,10 "near planes \x01\x02Ab" prefs 0 col 1/0|1	$00000000
+FNSPrint|popped|f1 font 1 5,10 "shared planes \x01\x05Ab" prefs 0 col 1/0|1	$00000000
 FNSPrint|popped|f1 font 1 5,30 "" prefs 1 col 3/0|1	$00000000
 FNSPrint|popped|f1 font 1 50,22 "high \xA0 ends" prefs 8 col 10/0|1	$00000000
 FNSPrint|popped|f1 font 1 50,30 "" prefs A col 3/0|1	$00000000
@@ -7665,6 +7765,8 @@ FNSPrint|popped|f1 font 1 71,28 "line one\x0Aline two\x0Ath" prefs 1 col 33/0|1	
 FNSPrint|popped|f1 font 1 75,30 "" prefs F col 3/0|1	$00000000
 FNSPrint|popped|f1 font 1 78,34 "!"#$%&'()*+,-./01234" prefs C col 14/0|1	$00000000
 FNSPrint|popped|f1 font 1 79,34 "!"#$%&'()*+,-./01234" prefs D col 17/0|1	$00000000
+FNSPrint|popped|f1 font 1 8,11 "near planes \x01\x02Ab" prefs 0 col 2/0|1	$00000000
+FNSPrint|popped|f1 font 1 8,11 "shared planes \x01\x05Ab" prefs 0 col 2/0|1	$00000000
 FNSPrint|popped|f1 font 1 8,4 "" prefs 2 col 4/0|1	$00000000
 FNSPrint|popped|f1 font 1 80,34 "!"#$%&'()*+,-./01234" prefs E col 20/0|1	$00000000
 FNSPrint|popped|f1 font 1 81,34 "!"#$%&'()*+,-./01234" prefs F col 23/0|1	$00000000
