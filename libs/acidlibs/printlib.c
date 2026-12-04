@@ -226,9 +226,10 @@ static_assert(sizeof fa == 0x9d4 - 0x872 + 2);
 
 /* ALibJsr #inputoutputlib LSL 7+8: string to the current output, d0 =
    what the handler returns (the length for strprint).  Inline in the
-   entries (Print, Str$): the call may change d2-d7/a2/a6, so every C
-   function around one saves them; with the number conversion and the
-   formatting free of calls, the entries save them once. */
+   entries (Print, Str$) and in prtype1 (formatted numbers): the call may
+   change d2-d7/a2/a6, so every C function around one saves them; with
+   the number conversion free of calls, the entries save them once
+   (prtype1 saves them for its own work anyway). */
 BL_ALWAYS_INLINE ULONG output(const UBYTE *s, ULONG len)
 {
     struct bl_regs r = { .d0 = len, .a0 = (ULONG)s };
@@ -327,9 +328,13 @@ static const UBYTE *fmtround(UBYTE *buf, UWORD size, const UBYTE *num, UWORD *le
 }
 
 /* prtype1 - the number a0 (d0 characters) formatted with the Format
-   string (formlen != 0, prtype2 tests it) into chars; returns the length
-   of the formatted characters (SUB.l a0,a1:MOVE.l a1,d0), which prtype2
-   outputs.  Word arithmetic as in the original. */
+   string (formlen != 0, prtype2 tests it) into chars and output; the
+   length of the formatted characters is SUB.l a0,a1:MOVE.l a1,d0 (the
+   original returns it and prtype2 outputs).  Word arithmetic as in the
+   original.  The output is here and not in prtype2 so that the address of
+   chars is not in the argument loop of doprint: gcc keeps it there in a
+   register and builds the address of numbuff from it in two instructions
+   (move.w #32,a0 / add.l #pl+42,a0) instead of one lea (#1255). */
 static __attribute__((noinline)) ULONG prtype1(const UBYTE *numtext, ULONG len)
 {
     struct ez z;
@@ -485,11 +490,11 @@ askip:
     /* (the original rounds here, in the formatted characters: fmtround) */
 alldone:
     out = z.out;
-    return out - PL_CHARS;                      /* SUB.l a0,a1:MOVE.l a1,d0 */
+    return output(PL_CHARS, out - PL_CHARS);    /* SUB.l a0,a1:MOVE.l a1,d0 */
 }
 
-/* prtype2 - a0 = buffer, null terminated: its length, formatted with the
-   Format string if there is one (prtype1), then output */
+/* prtype2 - a0 = buffer, null terminated: its length, then output,
+   formatted with the Format string if there is one (prtype1) */
 BL_ALWAYS_INLINE ULONG prtype2(const UBYTE *buf)
 {
     const UBYTE *p = buf;
@@ -498,10 +503,8 @@ BL_ALWAYS_INLINE ULONG prtype2(const UBYTE *buf)
     do
         n++;
     while (*p++);
-    if (pl.formlen) {                           /* MOVE formlen(pc),d1:BEQ 'done */
-        n = prtype1(buf, n);
-        buf = PL_CHARS;
-    }
+    if (pl.formlen)                             /* MOVE formlen(pc),d1:BEQ 'done */
+        return prtype1(buf, n);
     return output(buf, n);
 }
 
@@ -635,9 +638,13 @@ static UBYTE *makeval(ULONG value, UWORD n)
     return makeval2(dst, value, n);
 }
 
+/* from the highest down (the original has them the other way round and
+   walks them from the end): the walk from the start of the table gets one
+   lea from gcc, the start address of a walk from the end two instructions
+   (move.w #40,a2 / add.l #divisors,a2, #1255) */
 static const ULONG divisors[10] = {
-    1, 10, 100, 1000, 10000, 100000,
-    1000000, 10000000, 100000000, 1000000000,
+    1000000000, 100000000, 10000000, 1000000, 100000,
+    10000, 1000, 100, 10, 1,
 };
 
 /* makelong - decimal of a long to numbuff (-$80000000 stays negative
@@ -652,7 +659,7 @@ static void makelong(ULONG value)
         *dst++ = '-';
         value = -value;
     }
-    for (i = 9; i >= 0; i--) {
+    for (i = 0; i < 10; i++) {
         UBYTE ch = '0';
 
         while (value >= divisors[i]) {          /* CMP.l:BCS (unsigned) */
