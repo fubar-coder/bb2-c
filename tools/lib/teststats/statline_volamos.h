@@ -2,8 +2,8 @@
  * statline_volamos.h - the @stat line (statline.h) of a compile on the
  * host under volamos (tools/lib/volamos), for the test runners: one line
  * per configuration or cell compiled there, with machine=volamos and
- * snapshot=host, the time of the compile as session and timed, no wait
- * for a slot.  testinfo stats and the measured COST count it as a warm
+ * snapshot=host, the time of the compile as session and timed, the wait
+ * for a host slot (volamos.h) as wait.  testinfo stats and the measured COST count it as a warm
  * session (teststats.h).
  */
 #ifndef STATLINE_VOLAMOS_H
@@ -27,11 +27,12 @@ extern "C" {
  * @param work     the work directory of the pass: its last part is the test
  * @param config   the configuration (or cell)
  * @param seconds  the wall time of the compile
+ * @param wait     the wait for its host slot
  * @param limit    its time limit (seconds)
  * @param end      "done" or "timeout"
  */
 static inline void statline_host(struct statline *s, const char *work, const char *config, double seconds,
-                                 unsigned limit, const char *end)
+                                 double wait, unsigned limit, const char *end)
 {
     const char *base = work ? strrchr(work, '/') : NULL;
 
@@ -42,7 +43,7 @@ static inline void statline_host(struct statline *s, const char *work, const cha
     statline_set(s->snapshot, sizeof s->snapshot, STATLINE_SNAPSHOT_HOST);
     statline_set(s->end, sizeof s->end, end);
     s->session = seconds;
-    s->wait = 0;
+    s->wait = wait;
     s->timed = seconds;
     s->limit = limit;
 }

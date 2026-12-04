@@ -1975,19 +1975,43 @@ static int host_step(struct corpus_host_run *h, size_t k)
     return r;
 }
 
-int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos)
+int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos,
+                      const char *slot_dir, int wait)
 {
     memset(h, 0, sizeof *h);
     h->p = p;
     h->c = c;
     h->volamos = volamos;
     h->nsteps = p->nbuilds + 1;
+    h->slot = -1;
+    if (!slot_dir) {
+        h->r.end = VOLAMOS_FAILED;
+        snprintf(h->r.why, sizeof h->r.why, "no host slot directory (out of memory)");
+        return -1;
+    }
+    if ((h->slot = volamos_slot_take(slot_dir, wait, &h->wait)) < 0) {
+        int e = errno;
+
+        if (!wait && e == EAGAIN)
+            return 1;
+        h->r.end = VOLAMOS_FAILED;
+        snprintf(h->r.why, sizeof h->r.why, "cannot take a host slot in %s: %s", slot_dir, strerror(e));
+        return -1;
+    }
     if (!(h->log = str_printf("%s/%s.volamos.log", p->work, p->configs[c].tag))) {
         h->r.end = VOLAMOS_FAILED;
         snprintf(h->r.why, sizeof h->r.why, "out of memory");
         return -1;
     }
     return host_step(h, 0);
+}
+
+/* frees the host slot of h */
+static void host_slot_free(struct corpus_host_run *h)
+{
+    if (h->slot >= 0)
+        close(h->slot);
+    h->slot = -1;
 }
 
 int corpus_host_poll(struct corpus_host_run *h, int wait)
@@ -1997,10 +2021,10 @@ int corpus_host_poll(struct corpus_host_run *h, int wait)
             return 0;
         h->seconds += h->r.seconds;
         /* the next part after a part that ended normally */
-        if (h->r.end != VOLAMOS_DONE || h->step + 1 >= h->nsteps)
+        if (h->r.end != VOLAMOS_DONE || h->step + 1 >= h->nsteps || host_step(h, h->step + 1)) {
+            host_slot_free(h);
             return 1;
-        if (host_step(h, h->step + 1))
-            return 1;
+        }
     }
 }
 
@@ -2012,6 +2036,7 @@ void corpus_host_free(struct corpus_host_run *h)
         kill(h->proc.pid, SIGKILL);
         volamos_poll(&h->proc, 1, &r);
     }
+    host_slot_free(h);
     free(h->log);
     h->log = NULL;
 }
@@ -2042,9 +2067,10 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
     const struct volamos_probe *vp;
     struct corpus_host_run *h;
     unsigned char *ended;
-    char why[200];
+    char why[200], *slots;
     size_t next = 0, done = 0, running = 0, c;
-    int fell = 0;
+    int fell = 0, pending = 0;
+    struct timespec first = { 0, 0 };
 
     if (!p->host_compile)
         return 0;
@@ -2066,13 +2092,30 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
         return 2;
     }
     *ran = 1;
+    slots = volamos_slot_dir();
     while (done < p->nconfigs) {
         int any = 0;
 
         while (next < p->nconfigs && running < p->parallel) {
+            /* wait for a host slot only while none of this pass runs: one that
+               holds a slot takes a free one or tries again after its own end;
+               the time from the first try is the configuration's wait */
+            struct timespec t;
+            int r;
+
+            if (!pending) {
+                clock_gettime(CLOCK_MONOTONIC, &first);
+                pending = 1;
+            }
+            r = corpus_host_start(&h[next], p, next, vp->path, slots, running == 0);
+            if (r == 1)
+                break;
+            pending = 0;
+            clock_gettime(CLOCK_MONOTONIC, &t);
+            h[next].wait = (double)(t.tv_sec - first.tv_sec) + (double)(t.tv_nsec - first.tv_nsec) / 1e9;
             fprintf(log, "corpus: %s: volamos (host)\n", p->configs[next].tag);
             fflush(log);
-            if (corpus_host_start(&h[next], p, next, vp->path)) {
+            if (r) {
                 ended[next] = 1;
                 done++;
                 fell = 1;
@@ -2115,11 +2158,12 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
     }
     for (c = 0; !fell && c < p->nconfigs; c++) {
         st[c] = h[c].r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
-        statline_host(&stl[c], base, p->configs[c].tag, h[c].seconds, p->timeout,
+        statline_host(&stl[c], base, p->configs[c].tag, h[c].seconds, h[c].wait, p->timeout,
                       volamos_end_name(h[c].r.end));
     }
     for (c = 0; c < next; c++)
         corpus_host_free(&h[c]);
+    free(slots);
     free(h);
     free(ended);
     return fell ? 0 : 1;

@@ -642,12 +642,17 @@ struct corpus_host_run {
     struct volamos_proc proc;
     struct volamos_result r;            /* the end (corpus_host_poll gave 1) */
     double seconds;                     /* the time of all the calls */
+    double wait;                        /* the wait for the host slot */
+    int slot;                           /* the host slot (volamos_slot_take), -1 = none */
     char *log;                          /* WORK/TAG.volamos.log */
 };
 
-/* starts the first call; 0 = started, -1 = not (h->r: failed and why, also
-   out of memory) */
-int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos);
+/* takes a host slot of slot_dir (volamos.h; wait: wait for one) and starts
+   the first call; 0 = started, 1 = no slot free (only without wait; h is
+   free again), -1 = not (h->r: failed and why, also out of memory or no
+   slot directory) */
+int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos,
+                      const char *slot_dir, int wait);
 
 /* whether the compile has ended (wait: wait for it): 1 = ended, h->r the
    end (VOLAMOS_DONE: the compile's, VOLAMOS_TIMEOUT: a call's time limit,
@@ -656,7 +661,8 @@ int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, si
    h->seconds the time; 0 = still running */
 int corpus_host_poll(struct corpus_host_run *h, int wait);
 
-/* frees h (after the end) */
+/* frees h (after the end; a call still running is killed), its slot
+   included */
 void corpus_host_free(struct corpus_host_run *h);
 
 /* runs the pass: 0 = no differences, 1 = differences (report), 77 = the
