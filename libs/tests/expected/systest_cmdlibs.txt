@@ -2202,6 +2202,8 @@ Instr|a3 - string|Off "" "Blitzz"|1	$00000000
 Instr|a3 - string|Off "" "H"|1	$00000000
 Instr|a3 - string|Off "" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|Off "" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|Off "" "O"|1	$00000000
+Instr|a3 - string|Off "" "OF B"|1	$00000000
 Instr|a3 - string|Off "" "WORLD"|1	$00000000
 Instr|a3 - string|Off "" "World"|1	$00000000
 Instr|a3 - string|Off "" "["|1	$00000000
@@ -2225,6 +2227,8 @@ Instr|a3 - string|Off "BLITZ blitz" "Blitzz"|1	$00000000
 Instr|a3 - string|Off "BLITZ blitz" "H"|1	$00000000
 Instr|a3 - string|Off "BLITZ blitz" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|Off "BLITZ blitz" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|Off "BLITZ blitz" "O"|1	$00000000
+Instr|a3 - string|Off "BLITZ blitz" "OF B"|1	$00000000
 Instr|a3 - string|Off "BLITZ blitz" "WORLD"|1	$00000000
 Instr|a3 - string|Off "BLITZ blitz" "World"|1	$00000000
 Instr|a3 - string|Off "BLITZ blitz" "["|1	$00000000
@@ -2338,6 +2342,28 @@ Instr|a3 - string|Off "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	
 Instr|a3 - string|Off "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	$00000000
 Instr|a3 - string|Off "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	$00000000
 Instr|a3 - string|Off "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O"|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 1|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 100|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 13|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 17|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 18|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 2|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 21|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 22|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 23|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "O" from 5|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B"|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 1|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 100|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 13|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 17|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 18|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 2|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 21|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 22|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 23|1	$00000000
+Instr|a3 - string|Off "Hello, World of Blitz" "OF B" from 5|1	$00000000
 Instr|a3 - string|Off "Hello, World of Blitz" "WORLD"|1	$00000000
 Instr|a3 - string|Off "Hello, World of Blitz" "WORLD" from 1|1	$00000000
 Instr|a3 - string|Off "Hello, World of Blitz" "WORLD" from 100|1	$00000000
@@ -2501,6 +2527,8 @@ Instr|a3 - string|Off "aaab" "Blitzz"|1	$00000000
 Instr|a3 - string|Off "aaab" "H"|1	$00000000
 Instr|a3 - string|Off "aaab" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|Off "aaab" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|Off "aaab" "O"|1	$00000000
+Instr|a3 - string|Off "aaab" "OF B"|1	$00000000
 Instr|a3 - string|Off "aaab" "WORLD"|1	$00000000
 Instr|a3 - string|Off "aaab" "World"|1	$00000000
 Instr|a3 - string|Off "aaab" "["|1	$00000000
@@ -2614,6 +2642,28 @@ Instr|a3 - string|Off "abababc" "Hello, World of Blitz" from 21|1	$00000000
 Instr|a3 - string|Off "abababc" "Hello, World of Blitz" from 22|1	$00000000
 Instr|a3 - string|Off "abababc" "Hello, World of Blitz" from 23|1	$00000000
 Instr|a3 - string|Off "abababc" "Hello, World of Blitz" from 5|1	$00000000
+Instr|a3 - string|Off "abababc" "O"|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 1|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 100|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 13|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 17|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 18|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 2|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 21|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 22|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 23|1	$00000000
+Instr|a3 - string|Off "abababc" "O" from 5|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B"|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 1|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 100|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 13|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 17|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 18|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 2|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 21|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 22|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 23|1	$00000000
+Instr|a3 - string|Off "abababc" "OF B" from 5|1	$00000000
 Instr|a3 - string|Off "abababc" "WORLD"|1	$00000000
 Instr|a3 - string|Off "abababc" "WORLD" from 1|1	$00000000
 Instr|a3 - string|Off "abababc" "WORLD" from 100|1	$00000000
@@ -2777,6 +2827,8 @@ Instr|a3 - string|Off "a{z`@[" "Blitzz"|1	$00000000
 Instr|a3 - string|Off "a{z`@[" "H"|1	$00000000
 Instr|a3 - string|Off "a{z`@[" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|Off "a{z`@[" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|Off "a{z`@[" "O"|1	$00000000
+Instr|a3 - string|Off "a{z`@[" "OF B"|1	$00000000
 Instr|a3 - string|Off "a{z`@[" "WORLD"|1	$00000000
 Instr|a3 - string|Off "a{z`@[" "World"|1	$00000000
 Instr|a3 - string|Off "a{z`@[" "["|1	$00000000
@@ -2800,6 +2852,8 @@ Instr|a3 - string|On "" "Blitzz"|1	$00000000
 Instr|a3 - string|On "" "H"|1	$00000000
 Instr|a3 - string|On "" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|On "" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|On "" "O"|1	$00000000
+Instr|a3 - string|On "" "OF B"|1	$00000000
 Instr|a3 - string|On "" "WORLD"|1	$00000000
 Instr|a3 - string|On "" "World"|1	$00000000
 Instr|a3 - string|On "" "["|1	$00000000
@@ -2823,6 +2877,8 @@ Instr|a3 - string|On "BLITZ blitz" "Blitzz"|1	$00000000
 Instr|a3 - string|On "BLITZ blitz" "H"|1	$00000000
 Instr|a3 - string|On "BLITZ blitz" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|On "BLITZ blitz" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|On "BLITZ blitz" "O"|1	$00000000
+Instr|a3 - string|On "BLITZ blitz" "OF B"|1	$00000000
 Instr|a3 - string|On "BLITZ blitz" "WORLD"|1	$00000000
 Instr|a3 - string|On "BLITZ blitz" "World"|1	$00000000
 Instr|a3 - string|On "BLITZ blitz" "["|1	$00000000
@@ -2936,6 +2992,28 @@ Instr|a3 - string|On "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	$
 Instr|a3 - string|On "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	$00000000
 Instr|a3 - string|On "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	$00000000
 Instr|a3 - string|On "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O"|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 1|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 100|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 13|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 17|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 18|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 2|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 21|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 22|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 23|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "O" from 5|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B"|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 1|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 100|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 13|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 17|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 18|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 2|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 21|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 22|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 23|1	$00000000
+Instr|a3 - string|On "Hello, World of Blitz" "OF B" from 5|1	$00000000
 Instr|a3 - string|On "Hello, World of Blitz" "WORLD"|1	$00000000
 Instr|a3 - string|On "Hello, World of Blitz" "WORLD" from 1|1	$00000000
 Instr|a3 - string|On "Hello, World of Blitz" "WORLD" from 100|1	$00000000
@@ -3099,6 +3177,8 @@ Instr|a3 - string|On "aaab" "Blitzz"|1	$00000000
 Instr|a3 - string|On "aaab" "H"|1	$00000000
 Instr|a3 - string|On "aaab" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|On "aaab" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|On "aaab" "O"|1	$00000000
+Instr|a3 - string|On "aaab" "OF B"|1	$00000000
 Instr|a3 - string|On "aaab" "WORLD"|1	$00000000
 Instr|a3 - string|On "aaab" "World"|1	$00000000
 Instr|a3 - string|On "aaab" "["|1	$00000000
@@ -3212,6 +3292,28 @@ Instr|a3 - string|On "abababc" "Hello, World of Blitz" from 21|1	$00000000
 Instr|a3 - string|On "abababc" "Hello, World of Blitz" from 22|1	$00000000
 Instr|a3 - string|On "abababc" "Hello, World of Blitz" from 23|1	$00000000
 Instr|a3 - string|On "abababc" "Hello, World of Blitz" from 5|1	$00000000
+Instr|a3 - string|On "abababc" "O"|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 1|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 100|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 13|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 17|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 18|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 2|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 21|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 22|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 23|1	$00000000
+Instr|a3 - string|On "abababc" "O" from 5|1	$00000000
+Instr|a3 - string|On "abababc" "OF B"|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 1|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 100|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 13|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 17|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 18|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 2|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 21|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 22|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 23|1	$00000000
+Instr|a3 - string|On "abababc" "OF B" from 5|1	$00000000
 Instr|a3 - string|On "abababc" "WORLD"|1	$00000000
 Instr|a3 - string|On "abababc" "WORLD" from 1|1	$00000000
 Instr|a3 - string|On "abababc" "WORLD" from 100|1	$00000000
@@ -3375,6 +3477,8 @@ Instr|a3 - string|On "a{z`@[" "Blitzz"|1	$00000000
 Instr|a3 - string|On "a{z`@[" "H"|1	$00000000
 Instr|a3 - string|On "a{z`@[" "Hello, World of Blitz!"|1	$00000000
 Instr|a3 - string|On "a{z`@[" "Hello, World of Blitz"|1	$00000000
+Instr|a3 - string|On "a{z`@[" "O"|1	$00000000
+Instr|a3 - string|On "a{z`@[" "OF B"|1	$00000000
 Instr|a3 - string|On "a{z`@[" "WORLD"|1	$00000000
 Instr|a3 - string|On "a{z`@[" "World"|1	$00000000
 Instr|a3 - string|On "a{z`@[" "["|1	$00000000
@@ -3398,6 +3502,8 @@ Instr|d0|Off "" "Blitzz"|1	$00000000
 Instr|d0|Off "" "H"|1	$00000000
 Instr|d0|Off "" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|Off "" "Hello, World of Blitz"|1	$00000000
+Instr|d0|Off "" "O"|1	$00000000
+Instr|d0|Off "" "OF B"|1	$00000000
 Instr|d0|Off "" "WORLD"|1	$00000000
 Instr|d0|Off "" "World"|1	$00000000
 Instr|d0|Off "" "["|1	$00000000
@@ -3421,6 +3527,8 @@ Instr|d0|Off "BLITZ blitz" "Blitzz"|1	$00000000
 Instr|d0|Off "BLITZ blitz" "H"|1	$00000000
 Instr|d0|Off "BLITZ blitz" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|Off "BLITZ blitz" "Hello, World of Blitz"|1	$00000000
+Instr|d0|Off "BLITZ blitz" "O"|1	$00000000
+Instr|d0|Off "BLITZ blitz" "OF B"|1	$00000000
 Instr|d0|Off "BLITZ blitz" "WORLD"|1	$00000000
 Instr|d0|Off "BLITZ blitz" "World"|1	$00000000
 Instr|d0|Off "BLITZ blitz" "["|1	$00000000
@@ -3534,6 +3642,28 @@ Instr|d0|Off "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	$00000000
 Instr|d0|Off "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	$00000000
 Instr|d0|Off "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	$00000000
 Instr|d0|Off "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O"|1	$00000005
+Instr|d0|Off "Hello, World of Blitz" "O" from 1|1	$00000005
+Instr|d0|Off "Hello, World of Blitz" "O" from 100|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O" from 13|1	$0000000E
+Instr|d0|Off "Hello, World of Blitz" "O" from 17|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O" from 18|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O" from 2|1	$00000005
+Instr|d0|Off "Hello, World of Blitz" "O" from 21|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O" from 22|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O" from 23|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "O" from 5|1	$00000005
+Instr|d0|Off "Hello, World of Blitz" "OF B"|1	$0000000E
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 1|1	$0000000E
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 100|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 13|1	$0000000E
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 17|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 18|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 2|1	$0000000E
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 21|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 22|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 23|1	$00000000
+Instr|d0|Off "Hello, World of Blitz" "OF B" from 5|1	$0000000E
 Instr|d0|Off "Hello, World of Blitz" "WORLD"|1	$00000008
 Instr|d0|Off "Hello, World of Blitz" "WORLD" from 1|1	$00000008
 Instr|d0|Off "Hello, World of Blitz" "WORLD" from 100|1	$00000000
@@ -3697,6 +3827,8 @@ Instr|d0|Off "aaab" "Blitzz"|1	$00000000
 Instr|d0|Off "aaab" "H"|1	$00000000
 Instr|d0|Off "aaab" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|Off "aaab" "Hello, World of Blitz"|1	$00000000
+Instr|d0|Off "aaab" "O"|1	$00000000
+Instr|d0|Off "aaab" "OF B"|1	$00000000
 Instr|d0|Off "aaab" "WORLD"|1	$00000000
 Instr|d0|Off "aaab" "World"|1	$00000000
 Instr|d0|Off "aaab" "["|1	$00000000
@@ -3810,6 +3942,28 @@ Instr|d0|Off "abababc" "Hello, World of Blitz" from 21|1	$00000000
 Instr|d0|Off "abababc" "Hello, World of Blitz" from 22|1	$00000000
 Instr|d0|Off "abababc" "Hello, World of Blitz" from 23|1	$00000000
 Instr|d0|Off "abababc" "Hello, World of Blitz" from 5|1	$00000000
+Instr|d0|Off "abababc" "O"|1	$00000000
+Instr|d0|Off "abababc" "O" from 1|1	$00000000
+Instr|d0|Off "abababc" "O" from 100|1	$00000000
+Instr|d0|Off "abababc" "O" from 13|1	$00000000
+Instr|d0|Off "abababc" "O" from 17|1	$00000000
+Instr|d0|Off "abababc" "O" from 18|1	$00000000
+Instr|d0|Off "abababc" "O" from 2|1	$00000000
+Instr|d0|Off "abababc" "O" from 21|1	$00000000
+Instr|d0|Off "abababc" "O" from 22|1	$00000000
+Instr|d0|Off "abababc" "O" from 23|1	$00000000
+Instr|d0|Off "abababc" "O" from 5|1	$00000000
+Instr|d0|Off "abababc" "OF B"|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 1|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 100|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 13|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 17|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 18|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 2|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 21|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 22|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 23|1	$00000000
+Instr|d0|Off "abababc" "OF B" from 5|1	$00000000
 Instr|d0|Off "abababc" "WORLD"|1	$00000000
 Instr|d0|Off "abababc" "WORLD" from 1|1	$00000000
 Instr|d0|Off "abababc" "WORLD" from 100|1	$00000000
@@ -3973,6 +4127,8 @@ Instr|d0|Off "a{z`@[" "Blitzz"|1	$00000000
 Instr|d0|Off "a{z`@[" "H"|1	$00000000
 Instr|d0|Off "a{z`@[" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|Off "a{z`@[" "Hello, World of Blitz"|1	$00000000
+Instr|d0|Off "a{z`@[" "O"|1	$00000000
+Instr|d0|Off "a{z`@[" "OF B"|1	$00000000
 Instr|d0|Off "a{z`@[" "WORLD"|1	$00000000
 Instr|d0|Off "a{z`@[" "World"|1	$00000000
 Instr|d0|Off "a{z`@[" "["|1	$00000006
@@ -3996,6 +4152,8 @@ Instr|d0|On "" "Blitzz"|1	$00000000
 Instr|d0|On "" "H"|1	$00000000
 Instr|d0|On "" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|On "" "Hello, World of Blitz"|1	$00000000
+Instr|d0|On "" "O"|1	$00000000
+Instr|d0|On "" "OF B"|1	$00000000
 Instr|d0|On "" "WORLD"|1	$00000000
 Instr|d0|On "" "World"|1	$00000000
 Instr|d0|On "" "["|1	$00000000
@@ -4019,6 +4177,8 @@ Instr|d0|On "BLITZ blitz" "Blitzz"|1	$00000000
 Instr|d0|On "BLITZ blitz" "H"|1	$00000000
 Instr|d0|On "BLITZ blitz" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|On "BLITZ blitz" "Hello, World of Blitz"|1	$00000000
+Instr|d0|On "BLITZ blitz" "O"|1	$00000000
+Instr|d0|On "BLITZ blitz" "OF B"|1	$00000000
 Instr|d0|On "BLITZ blitz" "WORLD"|1	$00000000
 Instr|d0|On "BLITZ blitz" "World"|1	$00000000
 Instr|d0|On "BLITZ blitz" "["|1	$00000000
@@ -4132,6 +4292,28 @@ Instr|d0|On "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	$00000000
 Instr|d0|On "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	$00000000
 Instr|d0|On "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	$00000000
 Instr|d0|On "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O"|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 1|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 100|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 13|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 17|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 18|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 2|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 21|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 22|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 23|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "O" from 5|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B"|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 1|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 100|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 13|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 17|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 18|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 2|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 21|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 22|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 23|1	$00000000
+Instr|d0|On "Hello, World of Blitz" "OF B" from 5|1	$00000000
 Instr|d0|On "Hello, World of Blitz" "WORLD"|1	$00000000
 Instr|d0|On "Hello, World of Blitz" "WORLD" from 1|1	$00000000
 Instr|d0|On "Hello, World of Blitz" "WORLD" from 100|1	$00000000
@@ -4295,6 +4477,8 @@ Instr|d0|On "aaab" "Blitzz"|1	$00000000
 Instr|d0|On "aaab" "H"|1	$00000000
 Instr|d0|On "aaab" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|On "aaab" "Hello, World of Blitz"|1	$00000000
+Instr|d0|On "aaab" "O"|1	$00000000
+Instr|d0|On "aaab" "OF B"|1	$00000000
 Instr|d0|On "aaab" "WORLD"|1	$00000000
 Instr|d0|On "aaab" "World"|1	$00000000
 Instr|d0|On "aaab" "["|1	$00000000
@@ -4408,6 +4592,28 @@ Instr|d0|On "abababc" "Hello, World of Blitz" from 21|1	$00000000
 Instr|d0|On "abababc" "Hello, World of Blitz" from 22|1	$00000000
 Instr|d0|On "abababc" "Hello, World of Blitz" from 23|1	$00000000
 Instr|d0|On "abababc" "Hello, World of Blitz" from 5|1	$00000000
+Instr|d0|On "abababc" "O"|1	$00000000
+Instr|d0|On "abababc" "O" from 1|1	$00000000
+Instr|d0|On "abababc" "O" from 100|1	$00000000
+Instr|d0|On "abababc" "O" from 13|1	$00000000
+Instr|d0|On "abababc" "O" from 17|1	$00000000
+Instr|d0|On "abababc" "O" from 18|1	$00000000
+Instr|d0|On "abababc" "O" from 2|1	$00000000
+Instr|d0|On "abababc" "O" from 21|1	$00000000
+Instr|d0|On "abababc" "O" from 22|1	$00000000
+Instr|d0|On "abababc" "O" from 23|1	$00000000
+Instr|d0|On "abababc" "O" from 5|1	$00000000
+Instr|d0|On "abababc" "OF B"|1	$00000000
+Instr|d0|On "abababc" "OF B" from 1|1	$00000000
+Instr|d0|On "abababc" "OF B" from 100|1	$00000000
+Instr|d0|On "abababc" "OF B" from 13|1	$00000000
+Instr|d0|On "abababc" "OF B" from 17|1	$00000000
+Instr|d0|On "abababc" "OF B" from 18|1	$00000000
+Instr|d0|On "abababc" "OF B" from 2|1	$00000000
+Instr|d0|On "abababc" "OF B" from 21|1	$00000000
+Instr|d0|On "abababc" "OF B" from 22|1	$00000000
+Instr|d0|On "abababc" "OF B" from 23|1	$00000000
+Instr|d0|On "abababc" "OF B" from 5|1	$00000000
 Instr|d0|On "abababc" "WORLD"|1	$00000000
 Instr|d0|On "abababc" "WORLD" from 1|1	$00000000
 Instr|d0|On "abababc" "WORLD" from 100|1	$00000000
@@ -4571,6 +4777,8 @@ Instr|d0|On "a{z`@[" "Blitzz"|1	$00000000
 Instr|d0|On "a{z`@[" "H"|1	$00000000
 Instr|d0|On "a{z`@[" "Hello, World of Blitz!"|1	$00000000
 Instr|d0|On "a{z`@[" "Hello, World of Blitz"|1	$00000000
+Instr|d0|On "a{z`@[" "O"|1	$00000000
+Instr|d0|On "a{z`@[" "OF B"|1	$00000000
 Instr|d0|On "a{z`@[" "WORLD"|1	$00000000
 Instr|d0|On "a{z`@[" "World"|1	$00000000
 Instr|d0|On "a{z`@[" "["|1	$00000006
@@ -4594,6 +4802,8 @@ Instr|kept|Off "" "Blitzz"|1	kept
 Instr|kept|Off "" "H"|1	kept
 Instr|kept|Off "" "Hello, World of Blitz!"|1	kept
 Instr|kept|Off "" "Hello, World of Blitz"|1	kept
+Instr|kept|Off "" "O"|1	kept
+Instr|kept|Off "" "OF B"|1	kept
 Instr|kept|Off "" "WORLD"|1	kept
 Instr|kept|Off "" "World"|1	kept
 Instr|kept|Off "" "["|1	kept
@@ -4617,6 +4827,8 @@ Instr|kept|Off "BLITZ blitz" "Blitzz"|1	kept
 Instr|kept|Off "BLITZ blitz" "H"|1	kept
 Instr|kept|Off "BLITZ blitz" "Hello, World of Blitz!"|1	kept
 Instr|kept|Off "BLITZ blitz" "Hello, World of Blitz"|1	kept
+Instr|kept|Off "BLITZ blitz" "O"|1	kept
+Instr|kept|Off "BLITZ blitz" "OF B"|1	kept
 Instr|kept|Off "BLITZ blitz" "WORLD"|1	kept
 Instr|kept|Off "BLITZ blitz" "World"|1	kept
 Instr|kept|Off "BLITZ blitz" "["|1	kept
@@ -4730,6 +4942,28 @@ Instr|kept|Off "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	kept
 Instr|kept|Off "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	kept
 Instr|kept|Off "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	kept
 Instr|kept|Off "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O"|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 1|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 100|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 13|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 17|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 18|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 2|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 21|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 22|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 23|1	kept
+Instr|kept|Off "Hello, World of Blitz" "O" from 5|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B"|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 1|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 100|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 13|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 17|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 18|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 2|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 21|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 22|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 23|1	kept
+Instr|kept|Off "Hello, World of Blitz" "OF B" from 5|1	kept
 Instr|kept|Off "Hello, World of Blitz" "WORLD"|1	kept
 Instr|kept|Off "Hello, World of Blitz" "WORLD" from 1|1	kept
 Instr|kept|Off "Hello, World of Blitz" "WORLD" from 100|1	kept
@@ -4893,6 +5127,8 @@ Instr|kept|Off "aaab" "Blitzz"|1	kept
 Instr|kept|Off "aaab" "H"|1	kept
 Instr|kept|Off "aaab" "Hello, World of Blitz!"|1	kept
 Instr|kept|Off "aaab" "Hello, World of Blitz"|1	kept
+Instr|kept|Off "aaab" "O"|1	kept
+Instr|kept|Off "aaab" "OF B"|1	kept
 Instr|kept|Off "aaab" "WORLD"|1	kept
 Instr|kept|Off "aaab" "World"|1	kept
 Instr|kept|Off "aaab" "["|1	kept
@@ -5006,6 +5242,28 @@ Instr|kept|Off "abababc" "Hello, World of Blitz" from 21|1	kept
 Instr|kept|Off "abababc" "Hello, World of Blitz" from 22|1	kept
 Instr|kept|Off "abababc" "Hello, World of Blitz" from 23|1	kept
 Instr|kept|Off "abababc" "Hello, World of Blitz" from 5|1	kept
+Instr|kept|Off "abababc" "O"|1	kept
+Instr|kept|Off "abababc" "O" from 1|1	kept
+Instr|kept|Off "abababc" "O" from 100|1	kept
+Instr|kept|Off "abababc" "O" from 13|1	kept
+Instr|kept|Off "abababc" "O" from 17|1	kept
+Instr|kept|Off "abababc" "O" from 18|1	kept
+Instr|kept|Off "abababc" "O" from 2|1	kept
+Instr|kept|Off "abababc" "O" from 21|1	kept
+Instr|kept|Off "abababc" "O" from 22|1	kept
+Instr|kept|Off "abababc" "O" from 23|1	kept
+Instr|kept|Off "abababc" "O" from 5|1	kept
+Instr|kept|Off "abababc" "OF B"|1	kept
+Instr|kept|Off "abababc" "OF B" from 1|1	kept
+Instr|kept|Off "abababc" "OF B" from 100|1	kept
+Instr|kept|Off "abababc" "OF B" from 13|1	kept
+Instr|kept|Off "abababc" "OF B" from 17|1	kept
+Instr|kept|Off "abababc" "OF B" from 18|1	kept
+Instr|kept|Off "abababc" "OF B" from 2|1	kept
+Instr|kept|Off "abababc" "OF B" from 21|1	kept
+Instr|kept|Off "abababc" "OF B" from 22|1	kept
+Instr|kept|Off "abababc" "OF B" from 23|1	kept
+Instr|kept|Off "abababc" "OF B" from 5|1	kept
 Instr|kept|Off "abababc" "WORLD"|1	kept
 Instr|kept|Off "abababc" "WORLD" from 1|1	kept
 Instr|kept|Off "abababc" "WORLD" from 100|1	kept
@@ -5169,6 +5427,8 @@ Instr|kept|Off "a{z`@[" "Blitzz"|1	kept
 Instr|kept|Off "a{z`@[" "H"|1	kept
 Instr|kept|Off "a{z`@[" "Hello, World of Blitz!"|1	kept
 Instr|kept|Off "a{z`@[" "Hello, World of Blitz"|1	kept
+Instr|kept|Off "a{z`@[" "O"|1	kept
+Instr|kept|Off "a{z`@[" "OF B"|1	kept
 Instr|kept|Off "a{z`@[" "WORLD"|1	kept
 Instr|kept|Off "a{z`@[" "World"|1	kept
 Instr|kept|Off "a{z`@[" "["|1	kept
@@ -5192,6 +5452,8 @@ Instr|kept|On "" "Blitzz"|1	kept
 Instr|kept|On "" "H"|1	kept
 Instr|kept|On "" "Hello, World of Blitz!"|1	kept
 Instr|kept|On "" "Hello, World of Blitz"|1	kept
+Instr|kept|On "" "O"|1	kept
+Instr|kept|On "" "OF B"|1	kept
 Instr|kept|On "" "WORLD"|1	kept
 Instr|kept|On "" "World"|1	kept
 Instr|kept|On "" "["|1	kept
@@ -5215,6 +5477,8 @@ Instr|kept|On "BLITZ blitz" "Blitzz"|1	kept
 Instr|kept|On "BLITZ blitz" "H"|1	kept
 Instr|kept|On "BLITZ blitz" "Hello, World of Blitz!"|1	kept
 Instr|kept|On "BLITZ blitz" "Hello, World of Blitz"|1	kept
+Instr|kept|On "BLITZ blitz" "O"|1	kept
+Instr|kept|On "BLITZ blitz" "OF B"|1	kept
 Instr|kept|On "BLITZ blitz" "WORLD"|1	kept
 Instr|kept|On "BLITZ blitz" "World"|1	kept
 Instr|kept|On "BLITZ blitz" "["|1	kept
@@ -5328,6 +5592,28 @@ Instr|kept|On "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	kept
 Instr|kept|On "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	kept
 Instr|kept|On "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	kept
 Instr|kept|On "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	kept
+Instr|kept|On "Hello, World of Blitz" "O"|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 1|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 100|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 13|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 17|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 18|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 2|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 21|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 22|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 23|1	kept
+Instr|kept|On "Hello, World of Blitz" "O" from 5|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B"|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 1|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 100|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 13|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 17|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 18|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 2|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 21|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 22|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 23|1	kept
+Instr|kept|On "Hello, World of Blitz" "OF B" from 5|1	kept
 Instr|kept|On "Hello, World of Blitz" "WORLD"|1	kept
 Instr|kept|On "Hello, World of Blitz" "WORLD" from 1|1	kept
 Instr|kept|On "Hello, World of Blitz" "WORLD" from 100|1	kept
@@ -5491,6 +5777,8 @@ Instr|kept|On "aaab" "Blitzz"|1	kept
 Instr|kept|On "aaab" "H"|1	kept
 Instr|kept|On "aaab" "Hello, World of Blitz!"|1	kept
 Instr|kept|On "aaab" "Hello, World of Blitz"|1	kept
+Instr|kept|On "aaab" "O"|1	kept
+Instr|kept|On "aaab" "OF B"|1	kept
 Instr|kept|On "aaab" "WORLD"|1	kept
 Instr|kept|On "aaab" "World"|1	kept
 Instr|kept|On "aaab" "["|1	kept
@@ -5604,6 +5892,28 @@ Instr|kept|On "abababc" "Hello, World of Blitz" from 21|1	kept
 Instr|kept|On "abababc" "Hello, World of Blitz" from 22|1	kept
 Instr|kept|On "abababc" "Hello, World of Blitz" from 23|1	kept
 Instr|kept|On "abababc" "Hello, World of Blitz" from 5|1	kept
+Instr|kept|On "abababc" "O"|1	kept
+Instr|kept|On "abababc" "O" from 1|1	kept
+Instr|kept|On "abababc" "O" from 100|1	kept
+Instr|kept|On "abababc" "O" from 13|1	kept
+Instr|kept|On "abababc" "O" from 17|1	kept
+Instr|kept|On "abababc" "O" from 18|1	kept
+Instr|kept|On "abababc" "O" from 2|1	kept
+Instr|kept|On "abababc" "O" from 21|1	kept
+Instr|kept|On "abababc" "O" from 22|1	kept
+Instr|kept|On "abababc" "O" from 23|1	kept
+Instr|kept|On "abababc" "O" from 5|1	kept
+Instr|kept|On "abababc" "OF B"|1	kept
+Instr|kept|On "abababc" "OF B" from 1|1	kept
+Instr|kept|On "abababc" "OF B" from 100|1	kept
+Instr|kept|On "abababc" "OF B" from 13|1	kept
+Instr|kept|On "abababc" "OF B" from 17|1	kept
+Instr|kept|On "abababc" "OF B" from 18|1	kept
+Instr|kept|On "abababc" "OF B" from 2|1	kept
+Instr|kept|On "abababc" "OF B" from 21|1	kept
+Instr|kept|On "abababc" "OF B" from 22|1	kept
+Instr|kept|On "abababc" "OF B" from 23|1	kept
+Instr|kept|On "abababc" "OF B" from 5|1	kept
 Instr|kept|On "abababc" "WORLD"|1	kept
 Instr|kept|On "abababc" "WORLD" from 1|1	kept
 Instr|kept|On "abababc" "WORLD" from 100|1	kept
@@ -5767,6 +6077,8 @@ Instr|kept|On "a{z`@[" "Blitzz"|1	kept
 Instr|kept|On "a{z`@[" "H"|1	kept
 Instr|kept|On "a{z`@[" "Hello, World of Blitz!"|1	kept
 Instr|kept|On "a{z`@[" "Hello, World of Blitz"|1	kept
+Instr|kept|On "a{z`@[" "O"|1	kept
+Instr|kept|On "a{z`@[" "OF B"|1	kept
 Instr|kept|On "a{z`@[" "WORLD"|1	kept
 Instr|kept|On "a{z`@[" "World"|1	kept
 Instr|kept|On "a{z`@[" "["|1	kept
@@ -5790,6 +6102,8 @@ Instr|popped|Off "" "Blitzz"|1	$00000000
 Instr|popped|Off "" "H"|1	$00000000
 Instr|popped|Off "" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|Off "" "Hello, World of Blitz"|1	$00000000
+Instr|popped|Off "" "O"|1	$00000000
+Instr|popped|Off "" "OF B"|1	$00000000
 Instr|popped|Off "" "WORLD"|1	$00000000
 Instr|popped|Off "" "World"|1	$00000000
 Instr|popped|Off "" "["|1	$00000000
@@ -5813,6 +6127,8 @@ Instr|popped|Off "BLITZ blitz" "Blitzz"|1	$00000000
 Instr|popped|Off "BLITZ blitz" "H"|1	$00000000
 Instr|popped|Off "BLITZ blitz" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|Off "BLITZ blitz" "Hello, World of Blitz"|1	$00000000
+Instr|popped|Off "BLITZ blitz" "O"|1	$00000000
+Instr|popped|Off "BLITZ blitz" "OF B"|1	$00000000
 Instr|popped|Off "BLITZ blitz" "WORLD"|1	$00000000
 Instr|popped|Off "BLITZ blitz" "World"|1	$00000000
 Instr|popped|Off "BLITZ blitz" "["|1	$00000000
@@ -5926,6 +6242,28 @@ Instr|popped|Off "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	$0000
 Instr|popped|Off "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	$00000000
 Instr|popped|Off "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	$00000000
 Instr|popped|Off "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O"|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 1|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 100|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 13|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 17|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 18|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 2|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 21|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 22|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 23|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "O" from 5|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B"|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 1|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 100|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 13|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 17|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 18|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 2|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 21|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 22|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 23|1	$00000000
+Instr|popped|Off "Hello, World of Blitz" "OF B" from 5|1	$00000000
 Instr|popped|Off "Hello, World of Blitz" "WORLD"|1	$00000000
 Instr|popped|Off "Hello, World of Blitz" "WORLD" from 1|1	$00000000
 Instr|popped|Off "Hello, World of Blitz" "WORLD" from 100|1	$00000000
@@ -6089,6 +6427,8 @@ Instr|popped|Off "aaab" "Blitzz"|1	$00000000
 Instr|popped|Off "aaab" "H"|1	$00000000
 Instr|popped|Off "aaab" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|Off "aaab" "Hello, World of Blitz"|1	$00000000
+Instr|popped|Off "aaab" "O"|1	$00000000
+Instr|popped|Off "aaab" "OF B"|1	$00000000
 Instr|popped|Off "aaab" "WORLD"|1	$00000000
 Instr|popped|Off "aaab" "World"|1	$00000000
 Instr|popped|Off "aaab" "["|1	$00000000
@@ -6202,6 +6542,28 @@ Instr|popped|Off "abababc" "Hello, World of Blitz" from 21|1	$00000000
 Instr|popped|Off "abababc" "Hello, World of Blitz" from 22|1	$00000000
 Instr|popped|Off "abababc" "Hello, World of Blitz" from 23|1	$00000000
 Instr|popped|Off "abababc" "Hello, World of Blitz" from 5|1	$00000000
+Instr|popped|Off "abababc" "O"|1	$00000000
+Instr|popped|Off "abababc" "O" from 1|1	$00000000
+Instr|popped|Off "abababc" "O" from 100|1	$00000000
+Instr|popped|Off "abababc" "O" from 13|1	$00000000
+Instr|popped|Off "abababc" "O" from 17|1	$00000000
+Instr|popped|Off "abababc" "O" from 18|1	$00000000
+Instr|popped|Off "abababc" "O" from 2|1	$00000000
+Instr|popped|Off "abababc" "O" from 21|1	$00000000
+Instr|popped|Off "abababc" "O" from 22|1	$00000000
+Instr|popped|Off "abababc" "O" from 23|1	$00000000
+Instr|popped|Off "abababc" "O" from 5|1	$00000000
+Instr|popped|Off "abababc" "OF B"|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 1|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 100|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 13|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 17|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 18|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 2|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 21|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 22|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 23|1	$00000000
+Instr|popped|Off "abababc" "OF B" from 5|1	$00000000
 Instr|popped|Off "abababc" "WORLD"|1	$00000000
 Instr|popped|Off "abababc" "WORLD" from 1|1	$00000000
 Instr|popped|Off "abababc" "WORLD" from 100|1	$00000000
@@ -6365,6 +6727,8 @@ Instr|popped|Off "a{z`@[" "Blitzz"|1	$00000000
 Instr|popped|Off "a{z`@[" "H"|1	$00000000
 Instr|popped|Off "a{z`@[" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|Off "a{z`@[" "Hello, World of Blitz"|1	$00000000
+Instr|popped|Off "a{z`@[" "O"|1	$00000000
+Instr|popped|Off "a{z`@[" "OF B"|1	$00000000
 Instr|popped|Off "a{z`@[" "WORLD"|1	$00000000
 Instr|popped|Off "a{z`@[" "World"|1	$00000000
 Instr|popped|Off "a{z`@[" "["|1	$00000000
@@ -6388,6 +6752,8 @@ Instr|popped|On "" "Blitzz"|1	$00000000
 Instr|popped|On "" "H"|1	$00000000
 Instr|popped|On "" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|On "" "Hello, World of Blitz"|1	$00000000
+Instr|popped|On "" "O"|1	$00000000
+Instr|popped|On "" "OF B"|1	$00000000
 Instr|popped|On "" "WORLD"|1	$00000000
 Instr|popped|On "" "World"|1	$00000000
 Instr|popped|On "" "["|1	$00000000
@@ -6411,6 +6777,8 @@ Instr|popped|On "BLITZ blitz" "Blitzz"|1	$00000000
 Instr|popped|On "BLITZ blitz" "H"|1	$00000000
 Instr|popped|On "BLITZ blitz" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|On "BLITZ blitz" "Hello, World of Blitz"|1	$00000000
+Instr|popped|On "BLITZ blitz" "O"|1	$00000000
+Instr|popped|On "BLITZ blitz" "OF B"|1	$00000000
 Instr|popped|On "BLITZ blitz" "WORLD"|1	$00000000
 Instr|popped|On "BLITZ blitz" "World"|1	$00000000
 Instr|popped|On "BLITZ blitz" "["|1	$00000000
@@ -6524,6 +6892,28 @@ Instr|popped|On "Hello, World of Blitz" "Hello, World of Blitz" from 21|1	$00000
 Instr|popped|On "Hello, World of Blitz" "Hello, World of Blitz" from 22|1	$00000000
 Instr|popped|On "Hello, World of Blitz" "Hello, World of Blitz" from 23|1	$00000000
 Instr|popped|On "Hello, World of Blitz" "Hello, World of Blitz" from 5|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O"|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 1|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 100|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 13|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 17|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 18|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 2|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 21|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 22|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 23|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "O" from 5|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B"|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 1|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 100|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 13|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 17|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 18|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 2|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 21|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 22|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 23|1	$00000000
+Instr|popped|On "Hello, World of Blitz" "OF B" from 5|1	$00000000
 Instr|popped|On "Hello, World of Blitz" "WORLD"|1	$00000000
 Instr|popped|On "Hello, World of Blitz" "WORLD" from 1|1	$00000000
 Instr|popped|On "Hello, World of Blitz" "WORLD" from 100|1	$00000000
@@ -6687,6 +7077,8 @@ Instr|popped|On "aaab" "Blitzz"|1	$00000000
 Instr|popped|On "aaab" "H"|1	$00000000
 Instr|popped|On "aaab" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|On "aaab" "Hello, World of Blitz"|1	$00000000
+Instr|popped|On "aaab" "O"|1	$00000000
+Instr|popped|On "aaab" "OF B"|1	$00000000
 Instr|popped|On "aaab" "WORLD"|1	$00000000
 Instr|popped|On "aaab" "World"|1	$00000000
 Instr|popped|On "aaab" "["|1	$00000000
@@ -6800,6 +7192,28 @@ Instr|popped|On "abababc" "Hello, World of Blitz" from 21|1	$00000000
 Instr|popped|On "abababc" "Hello, World of Blitz" from 22|1	$00000000
 Instr|popped|On "abababc" "Hello, World of Blitz" from 23|1	$00000000
 Instr|popped|On "abababc" "Hello, World of Blitz" from 5|1	$00000000
+Instr|popped|On "abababc" "O"|1	$00000000
+Instr|popped|On "abababc" "O" from 1|1	$00000000
+Instr|popped|On "abababc" "O" from 100|1	$00000000
+Instr|popped|On "abababc" "O" from 13|1	$00000000
+Instr|popped|On "abababc" "O" from 17|1	$00000000
+Instr|popped|On "abababc" "O" from 18|1	$00000000
+Instr|popped|On "abababc" "O" from 2|1	$00000000
+Instr|popped|On "abababc" "O" from 21|1	$00000000
+Instr|popped|On "abababc" "O" from 22|1	$00000000
+Instr|popped|On "abababc" "O" from 23|1	$00000000
+Instr|popped|On "abababc" "O" from 5|1	$00000000
+Instr|popped|On "abababc" "OF B"|1	$00000000
+Instr|popped|On "abababc" "OF B" from 1|1	$00000000
+Instr|popped|On "abababc" "OF B" from 100|1	$00000000
+Instr|popped|On "abababc" "OF B" from 13|1	$00000000
+Instr|popped|On "abababc" "OF B" from 17|1	$00000000
+Instr|popped|On "abababc" "OF B" from 18|1	$00000000
+Instr|popped|On "abababc" "OF B" from 2|1	$00000000
+Instr|popped|On "abababc" "OF B" from 21|1	$00000000
+Instr|popped|On "abababc" "OF B" from 22|1	$00000000
+Instr|popped|On "abababc" "OF B" from 23|1	$00000000
+Instr|popped|On "abababc" "OF B" from 5|1	$00000000
 Instr|popped|On "abababc" "WORLD"|1	$00000000
 Instr|popped|On "abababc" "WORLD" from 1|1	$00000000
 Instr|popped|On "abababc" "WORLD" from 100|1	$00000000
@@ -6963,6 +7377,8 @@ Instr|popped|On "a{z`@[" "Blitzz"|1	$00000000
 Instr|popped|On "a{z`@[" "H"|1	$00000000
 Instr|popped|On "a{z`@[" "Hello, World of Blitz!"|1	$00000000
 Instr|popped|On "a{z`@[" "Hello, World of Blitz"|1	$00000000
+Instr|popped|On "a{z`@[" "O"|1	$00000000
+Instr|popped|On "a{z`@[" "OF B"|1	$00000000
 Instr|popped|On "a{z`@[" "WORLD"|1	$00000000
 Instr|popped|On "a{z`@[" "World"|1	$00000000
 Instr|popped|On "a{z`@[" "["|1	$00000000

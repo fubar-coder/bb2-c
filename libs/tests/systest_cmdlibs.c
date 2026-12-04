@@ -1735,7 +1735,8 @@ static void test_strstr(void)
 /* Instr(String$,Findstring$[,Startpos]): d0 = String$, d1 = Findstring$,
    d2 = Startpos, the lengths at -4(a2) (String$) and -8(a2); a3 =
    String$ afterwards.  CaseSense On and Off (Off compares "a".."z" as
-   upper case only: "`", "{", "@" and "[" stay), matches at the start, in
+   upper case only: "`", "{", "@" and "[" stay; "O" and "OF B" find a
+   lower case first character), matches at the start, in
    the middle, at the end, cut off by the end, the empty strings, and
    Startpos from 1 to behind the string (Startpos <= 0 and near $7FFFFFFF
    are the fixed bugs #287 and #1030, with bug-orig tests). */
@@ -1762,7 +1763,7 @@ static void test_instr(void)
     static const char *needles[] = { "Blitz", "blitz", "BLITZ", "", "H", "z", "o", "World",
                                      "WORLD", "of B", "xyz", "Blitzz", "aab", "abc", "bab",
                                      "A{Z", "`@", "@[", "[", "{", "a", "Hello, World of Blitz",
-                                     "Hello, World of Blitz!" };
+                                     "Hello, World of Blitz!", "O", "OF B" };
     static const LONG starts[] = { 1, 2, 5, 13, 17, 18, 21, 22, 23, 100 };
     unsigned c, i, j, k;
 
