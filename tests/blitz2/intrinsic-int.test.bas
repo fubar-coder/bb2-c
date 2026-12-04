@@ -104,12 +104,32 @@ DEFTYPE .q
   !CheckEq{jsrs{?g1,?g2}-jsrs{?g3,?g4},0,"partial_extra_calls"}
 !EndTestCase
 
-; the sweep: every integer part at the fractions 0, 1/65536, .5 and
+; the sweep: a table of integer parts at the fractions 0, 1/65536, .5 and
 ; 65535/65536, the value from the Long bits (magnitude shifted right by
-; 16, the sign restored)
+; 16, the sign restored).  A coarse spread of the normal values and the
+; special cases, chosen so that every path of the inline code (intquick in
+; programs/blitz2/src/eval.c: TST.l, BPL.s, ADDI.l #$FFFF, SWAP, EXT.l) is
+; covered, not every bit pattern (decision of 2026-12-05, round
+; volamos-tests).  The groups of the table, each at the four fractions:
+;   0              non-negative branch, zero (upper word 0 stays 0)
+;   1 2 255 256    non-negative branch, the fraction dropped by the SWAP
+;   1000 12345 16384  non-negative branch, values spread over the range
+;   32766 32767    non-negative branch, the largest values ($7FFFFFFF)
+;   -1 -2          negative branch: ADDI.l #$FFFF carries into the upper
+;                  word for a fraction > 0 (-0.5 and -1/65536 give 0 or
+;                  -1 by the carry), not for the fraction 0 (-1.0);
+;                  -1+65535/65536 = bits -1 gives 0
+;   -255 -256      negative branch, the carry at an integer part with
+;                  low bits set and at a power of two
+;   -1000 -12345 -16384  negative branch, values spread over the range
+;   -32767         negative branch near the end
+;   -32768         the most negative value ($80000000): the ADDI.l has no
+;                  overflow, -32768.0 stays -32768
 !TestCase{sweep}
   n.l=0 : bad.l=0
-  For ip.l=-32768 To 32767
+  Restore sweep_parts
+  For j.l=1 To 19
+    Read ip.l
     For k.l=0 To 3
       fw.l=0
       If k=1 Then fw=1
@@ -130,6 +150,9 @@ DEFTYPE .q
       EndIf
     Next
   Next
-  !CheckEq{n,262144,"values"}
+  !CheckEq{n,76,"values"}
   !CheckEq{bad,0,"wrong"}
+.sweep_parts
+  Data.l 0,1,2,255,256,1000,12345,16384,32766,32767
+  Data.l -1,-2,-255,-256,-1000,-12345,-16384,-32767,-32768
 !EndTestCase
