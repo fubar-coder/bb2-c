@@ -25,7 +25,7 @@ truncated towards zero as a Long, bit for bit what the library returns:
 - **THEN** the compiled code holds no call of the `Int` library entry and no push of a type word for it
 
 #### Scenario: Sweep equals the expected value
-- **WHEN** `Int` of a fixed sweep of Quick values (every integer part at three fractions, plus the boundary values) is compared with the value computed from the Long bits of the Quick with integer arithmetic (magnitude shifted right by 16, sign restored)
+- **WHEN** `Int` of a fixed table of Quick values (integer parts spread over the range, both signs and the boundaries 32767, -32767 and -32768, each at the fractions 0, 1/65536, 0.5 and 65535/65536, so that every path of the inline code is taken) is compared with the value computed from the Long bits of the Quick with integer arithmetic (magnitude shifted right by 16, sign restored)
 - **THEN** every result is equal
 
 ### Requirement: Int keeps its error check for other types
