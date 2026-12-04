@@ -2,7 +2,7 @@
 
 ## Context
 
-Facts with file:line: decisions repository, `rounds/literals/1250-facts.md` (#1250) and `rounds/literals/1248-analysis.md` (#1248); the user's decisions: `rounds/literals/decisions.md`, entries of 2026-12-02 and 2026-12-03.
+Facts with file:line: `reports/1250-facts.md` (#1250) and, in the decisions repository, `rounds/literals/1248-analysis.md` (#1248); the user's decisions: `rounds/literals/decisions.md`, entries of 2026-12-02 and 2026-12-03.
 
 - A decimal literal is read by `fetchdec` (`programs/blitz2/src/libcall.c`); since #1239 (change `point-literal-overflow`, commit bc5c2b6c6) it records the digit string beside the Long (`decsig` with at most 19 significant digits, `decdropped`, `decrest`, the fraction digits) and the overflow flags `decshift`/`deccarry`; a whole number without a point still wraps on a carry (#1248).
 - A Quick value of a literal comes from its FFP value cut down at two places: `quickconst` (called by `consttype2`: assignment, `.q` parameters, `Data.q`) and the typing pass (`p5ffpq`, `cls_val` in `exprtyping.c`, `p5encode` in `eval.c`). Folding, 48.16 operands and `Case` immediates take what these produce. The #1188 Byte sizing and `Data.b` also test the FFP value.
