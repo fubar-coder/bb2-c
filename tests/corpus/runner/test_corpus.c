@@ -1208,5 +1208,96 @@ int main(void)
         free(path);
         free(bad);
     }
+    /* host_compile=on (the compiles under volamos): with run=off or cell=on;
+       a pass that runs its programs is refused */
+    {
+#define HOSTPASS "test=t\nwork=/w\nreport=/r\nted=/t\nrcput=/rc\nrun=off\nhost_compile=on\n" \
+                 "config=clib|ref|/b|/d|/a\nconfig=prev|exe:clib|/pb|/pd|/pa\n"
+        CHECK(corpus_parse(HOSTPASS "source=/s.bb2\n", &p, err, sizeof err) == 0 && p.host_compile == 1);
+        corpus_free(&p);
+        CHECK(corpus_parse(HOSTPASS "source=/s.bb2\nhost_compile=off\n", &p, err, sizeof err) == 0
+              && p.host_compile == 0);
+        corpus_free(&p);
+        CHECK(parse(BASE CONFIGS "host_compile=on\nsource=/s\n", err, sizeof err) == -1
+              && strstr(err, "host_compile=on needs run=off (or cell=on)"));
+        CHECK(parse(HOSTPASS "host_compile=yes\nsource=/s.bb2\n", err, sizeof err) == -1
+              && strstr(err, "host_compile=on or host_compile=off"));
+        CHECK(corpus_parse("cell=on\nhost_compile=on\nwork=/w\nreport=/r\nted=/t\nlauncher=/l\n"
+                           "config=c0|ref|/b|/d|/a\nsource=/s.bb2\n", &p, err, sizeof err) == 0);
+        corpus_free(&p);
+    }
+    /* corpus_host_refusal: the plain pass may compile on the host; one broken
+       pass per condition stays in the emulator and names its reason */
+    {
+        static const struct { const char *line, *why; } refused[] = {
+            { "machine=a600\n", "machine=a600" },
+            { "machine=a500\n", "machine=a500" },
+            { "uae=chipmem_size=4\n", "uae" },
+            { "rtg=on\n", "rtg" },
+            { "floppy=1|/disk.adf\n", "floppy" },
+            { "mount=BB2|/cd\n", "mount" },
+            { "wrap=/inject|leaks\n", "wrap" },
+            { "jobline=run=r001|CORPUS:src/x.bb2|CORPUS:out/x.con\n", "jobline=run" },
+            { "jobline=menu=x\n", "jobline=menu" },
+            { "remove=blitz2/ted\n", "remove" },
+            { "defaultdbug=/dd\n", "defaultdbug" },
+            { "config=orig|exeinfo|/ob|/od|/oa\n", "originals" },
+            { "source=/t.bb2\n", "2 sources" },
+        };
+        char why[200];
+
+        CHECK(corpus_parse(HOSTPASS "source=/s.bb2\n", &p, err, sizeof err) == 0);
+        CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
+        corpus_free(&p);
+        /* a jobline without a run and the default machine named are no reason */
+        CHECK(corpus_parse(HOSTPASS "source=/s.bb2\nmachine=a1200\njobline=job=j001|CORPUS:src/x.bb2|CORPUS:out/y\n"
+                           "stack=50000\ntimeout=90\nmask_traps=on\n", &p, err, sizeof err) == 0);
+        CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
+        corpus_free(&p);
+        for (size_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+            char text[600];
+
+            snprintf(text, sizeof text, HOSTPASS "source=/s.bb2\n%s", refused[i].line);
+            if (corpus_parse(text, &p, err, sizeof err)) {
+                fprintf(stderr, "refused[%zu]: %s\n", i, err);
+                failures++;
+                continue;
+            }
+            why[0] = 0;
+            CHECK(corpus_host_refusal(&p, why, sizeof why) == 1);
+            if (strcmp(why, refused[i].why)) {
+                fprintf(stderr, "refused[%zu]: \"%s\", expected \"%s\"\n", i, why, refused[i].why);
+                failures++;
+            }
+            corpus_free(&p);
+        }
+        /* the keys of a cell: serial, a run from the editor, AmiBlitz3's compiler */
+        {
+            static const struct { const char *line, *why; } cells[] = {
+                { "serial=on\n", "serial" }, { "editrun=on\n", "editrun" }, { "cli=amiblitz3\n", "cli=amiblitz3" },
+            };
+
+            for (size_t i = 0; i < sizeof cells / sizeof cells[0]; i++) {
+                char text[600];
+
+                snprintf(text, sizeof text, "cell=on\nwork=/w\nreport=/r\nted=/t\nlauncher=/l\n"
+                         "config=c0|ref|/b|/d|/a\nsource=/s.bb2\n%s", cells[i].line);
+                if (corpus_parse(text, &p, err, sizeof err)) {
+                    fprintf(stderr, "cells[%zu]: %s\n", i, err);
+                    failures++;
+                    continue;
+                }
+                why[0] = 0;
+                CHECK(corpus_host_refusal(&p, why, sizeof why) == 1 && !strcmp(why, cells[i].why));
+                corpus_free(&p);
+            }
+            /* a plain cell (its launcher is a key of the run: no reason) */
+            CHECK(corpus_parse("cell=on\nwork=/w\nreport=/r\nted=/t\nlauncher=/l\nconfig=c0|ref|/b|/d|/a\n"
+                               "source=/s.bb2\nhang_after=8\nhang_from=run\nrunwrap=/i\n", &p, err, sizeof err) == 0);
+            CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
+            corpus_free(&p);
+        }
+#undef HOSTPASS
+    }
     return failures != 0;
 }

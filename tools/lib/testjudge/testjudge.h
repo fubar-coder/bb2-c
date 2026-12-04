@@ -230,6 +230,22 @@ int tj_case_alone(const struct tc_config *conf, const struct tc_matrix *m, const
                   const struct tp_source *src, const char *case_name);
 
 /**
+ * @brief Whether a cell of a case may only compile: the cell is on the
+ *        side port (no original material, not AmiBlitz3's), no alternative
+ *        end applies to it, and its effective `end.run` assertion, in the
+ *        one mode tj_verdict judges the cell in (the defaults, the
+ *        assertions, the deviations where they apply), is `not exists`.
+ *        That holds for a compile that fails and for a program that ends
+ *        before the end entry of its run (a runtime error): the runner of
+ *        the case tests compiles such a cell on the host under volamos
+ *        (OpenSpec change volamos-compile-only), and one whose compile
+ *        writes the executable runs in the emulator.
+ * @return 1 compile only, 0 not, -1 out of memory
+ */
+int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, size_t cell,
+                    const struct tp_source *src, const char *case_name);
+
+/**
  * @brief The key by which the case tests of a cell are grouped into
  *        bundles: its session key (tc_session_key), for a cell of
  *        compiler = "ab3" with the line "compiler=ab3" before it, so the

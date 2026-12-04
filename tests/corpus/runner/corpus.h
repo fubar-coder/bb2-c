@@ -307,6 +307,21 @@
  *                     job bNNN (NNN its number among these lines, from 000)
  *                     of the cell's job list (PART -) or of the part PART
  *                     (the DIR of a build= line); any number
+ *   host_compile=on   the compiles may run on the host under volamos instead of
+ *                     in emulator sessions (tools/lib/volamos; OpenSpec change
+ *                     volamos-compile-only): a comparison with the prev build
+ *                     of one source (cmake/prev.cmake prev_compile_test,
+ *                     caserun.h cr_prev_pass) and its selftests.  Only with
+ *                     run=off (or cell=on, whose host compile the runner of
+ *                     the case tests decides).  corpus_run compiles every
+ *                     configuration under volamos when volamos is usable
+ *                     (volamos_check: in PATH, at least its minimum version,
+ *                     BB2C_VOLAMOS not 0) and corpus_host_refusal gives no
+ *                     reason; else, and when one configuration's call fails
+ *                     (exit 98, a signal, no start), the whole pass compiles
+ *                     in emulator sessions as without the key, so both sides
+ *                     of a comparison come from one runtime.  The output
+ *                     names the reason in one line
  * With runtime error checking the 8 byte parameter blocks behind trap #1
  * and trap #4 are zeroed before comparing (the memory address of the
  * editor's line item, depends on the memory layout).
@@ -377,6 +392,7 @@ struct corpus_pass {
     int cell;                           /* cell=on: a cell of the BASIC test model (caserun.h) */
     int editrun;                        /* editrun=on (cell=on): the program runs from the editor */
     int cli;                            /* cli= (cell=on): enum corpus_cli */
+    int host_compile;                   /* host_compile=on: the compiles may run under volamos */
     unsigned timeout, parallel, stack, hang_after;   /* hang_after: 0 = not given */
     int hang_from_run;                  /* hang_from=run: the silence counts from the first run */
     unsigned long long min_free;        /* min_free=: MiB, 0 = no check */
@@ -580,6 +596,16 @@ unsigned long long corpus_emulator_key(const struct corpus_pass *p);
 struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t c, const char *text,
                                              unsigned port, const struct corpus_volume *vols,
                                              size_t nvols, char *err, size_t errlen);
+
+/* whether the compiles of the pass must stay in the emulator although they
+   could run on the host under volamos (host_compile=on, a compile-only cell
+   of caserun.h): 1 = yes, the first reason in why ("machine=a600", "uae",
+   "rtg", "floppy", "mount", "serial", "wrap", "editrun", "jobline=run=...",
+   "remove", "defaultdbug", "cli=amiblitz3", "originals" (a configuration
+   compared with the original, exeinfo, or a recorded original, orig=),
+   "2 sources"); 0 = the host may compile it.  The keys of a run (launcher,
+   runwrap, gate, ...) do not count: the host never runs a program */
+int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len);
 
 /* runs the pass: 0 = no differences, 1 = differences (report), 77 = the
    emulator or a file of the pass is missing (skipped), 2 = error; with
