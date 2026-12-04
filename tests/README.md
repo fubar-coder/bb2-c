@@ -2543,14 +2543,17 @@ cycle values do not depend on the host's load or on what else runs
   a game: an ANIM5 of the CD (`BUI9/SHED/IFF/INTRO.ANIM`, 320 x 256 x 3,
   its frames 3 to 14 a hundred times) and an ANIM7 the program builds in
   memory (320 x 256 x 5, long data, 2400 longs per frame); the value is
-  the cycles per frame.
+  the cycles per frame. Its loop `nextframe` is `NextFrame` of acidlibs'
+  `animlib` on the same INTRO.ANIM (`LoadAnim` in Amiga mode, `InitAnim` on
+  a 320 x 256 x 3 bitmap), per frame.
   `bfns` measures `FNSPrint` and `FNSLength` of `rifnslib` (a score or
   a message printed per frame): the built-in font, a text of 32
   characters, a 320 x 256 x 3 bitmap; the value is the cycles per call.
   `bchunky` measures `richunkylib`: `RaycastSky`, a ray caster's call per
   screen column, with the heights 1, 10, 100 and 200, and `ChunkyToPlanar`
   of a 320 x 256 chunky bitmap into a 320 x 256 x 8 bitmap (4 calls per
-  loop).
+  loop). `PlanarToChunky` has no loop: the command has no code (an `RTS`,
+  in the original too).
   `bmapshapes` measures `rimapshapeslib`: `BlitMapShape` (a map editor's
   call per tile) of a 16 x 16 and a 32 x 32 map shape, `BlitMapShapeSize`
   and `BlitGroup` of four members, into a window on the Workbench screen.
@@ -2586,6 +2589,21 @@ cycle values do not depend on the host's load or on what else runs
   constant with a point under a Word, a Byte and a Long), the
   routines it calls included. No targets: the original computes these in
   other types.
+  `bgfx` measures blits (Blit, Block, ClipBlit, BBlit, QBlit), the
+  collision commands, drawing, Print and NPrint on a bitmap, Show and
+  RGB. Behind these (`sblit` to `printf`, 320 x 256 x 3 second bitmap
+  with its stencil, a dual playfield slice made after the older loops):
+  `SBlit` and `Stencil` of stencillib, `BBlit` of four objects with
+  `ShowStencil` and `UnBuffer` (`bblitst`), `BlockScroll` of scrolllib,
+  `CopyBitMap` of bitmaplib, `ShowF` and `ShowB` in the dual playfield
+  slice, `ShapeSpriteHit` of collslib, and `Print` of a Quick and of a
+  Float.
+  `bmod` measures the module players: `vblmod` and `vblfx` are the cycles
+  per frame of the PlayModule interrupt, for the corpus module
+  `t111_song.mod` (no effects) and for `bmod_fx.mod`
+  (`tests/perf/data/bmod_fx.mod.spec`: a note in every voice of every
+  row, the effects 0 to 4 and A, and a row with F, D and B), `playmed` is
+  `PlayMed` per call.
 * **The run:** `tests/perf/perf.cmake` (through `cmake/with-workdir.cmake`)
   runs the configuration `clib`, this build's `blitz2` with its C
   libraries, of the pass `build/<preset>/tests/perf/perf_NAME.pass` (the
