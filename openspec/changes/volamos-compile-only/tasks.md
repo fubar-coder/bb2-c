@@ -18,7 +18,7 @@ emulator (design.md, "Decisions of the user"). The user installs volamos
 
 - [x] 2.1 Pass key `host_compile=on` in `corpus.h`/`corpus_parse` (refused with `run=on` outside `cell=on`) and `corpus_host_refusal` (D3). Verify: `test_corpus.c` has one broken pass per condition of D3 (each refused naming its reason) and the plain pass (selected); `ctest -R corpus_runner` passes.
 - [x] 2.2 `tj_compile_only` in `tools/lib/testjudge` (the cell's effective `end.run` assertion `not exists`, side port). Verify: cases in the testjudge tests for the default, `not exists` in `asserts`, `not exists` only in a deviation of the side originals, an `[ends]` alternative.
-- [ ] 2.3 Write `host_compile=on` in `prev_compile_test` (`cmake/prev.cmake`), `cr_prev_pass` (`caserun.c`) and `compiler_prev_selftest` (`tests/corpus/CMakeLists.txt`), not in `prev_compile_plain_pass`. Verify: with `-DBLITZ2_PREV=ON`, the generated `prev-compile/*.pass` hold the key except `compiler_prev.pass`; `test_caserun.c` checks the key in `cr_prev_pass`'s text.
+- [x] 2.3 Write `host_compile=on` in `prev_compile_test` (`cmake/prev.cmake`), `cr_prev_pass` (`caserun.c`) and `compiler_prev_selftest` (`tests/corpus/CMakeLists.txt`), not in `prev_compile_plain_pass`. Verify: with `-DBLITZ2_PREV=ON`, the generated `prev-compile/*.pass` hold the key except `compiler_prev.pass`; `test_caserun.c` checks the key in `cr_prev_pass`'s text.
 
 ## 3. The host path of the passes
 

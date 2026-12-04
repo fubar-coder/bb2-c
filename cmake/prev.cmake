@@ -213,6 +213,7 @@ parallel=${CORPUS_PARALLEL}
 ted=$<TARGET_FILE:tedstub>
 rcput=$<TARGET_FILE:rcput>
 run=off
+host_compile=on
 config=clib|ref|$<TARGET_FILE:blitz2>|${arg_CLIB_DIR}/deflibs|${arg_CLIB_DIR}/acidlibs
 config=prev|exe:clib|${PREV_BLITZ2_DIR}/blitz2|${PREV_BLITZ2_DIR}/deflibs|${PREV_BLITZ2_DIR}/acidlibs
 ${extra}source=${src}

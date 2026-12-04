@@ -638,7 +638,8 @@ int cr_prev_pass(const char *cell_pass, const char *test, const char *name, cons
     int configs = 0, mask = 0;
 
     *text = NULL;
-    text_add(&t, "test=%s\nwork=%s\nreport=%s.txt\nrun=off\nparallel=2\n", test, work, work);
+    /* host_compile=on: the compiles may run under volamos (corpus.h) */
+    text_add(&t, "test=%s\nwork=%s\nreport=%s.txt\nrun=off\nhost_compile=on\nparallel=2\n", test, work, work);
     if (source)
         text_add(&t, "source=%s\n", source);
     while (*l) {
