@@ -13,7 +13,7 @@ Measurement only: no library, compiler or TED code changes; every result stays b
 - **Step 1 (existing bench programs, about 12 loops):** `banim.nextframe` (animlib `NextFrame` on the CD's INTRO.ANIM), `bchunky.p2c320` (richunkylib `PlanarToChunky` of 320 x 256), and in `bgfx` the loops `sblit`, `stencil`, `bblitst` (BBlit under a stencil), `blockscroll`, `copybitmap`, `showf`, `showb`, `shapespritehit`, `printq`, `printf` (Print of a Quick and of a Float). Each with a budget and the original's value as its target.
 - **Step 2 (new programs for the RWE CPU loops), after step 1:** `bfx` (rifxlib, rigfxlib), `btrk` (ciatrklib, ritrackerlib), `bbomb` (blitzbomberslibtwo), `bcopfx` (ricopperfxlib), with their targets from the reference build's pass.
 - **Steps 3 and 4 (breadth), after step 2:** more loops in `bdisp`, `bmisc`, `bstr`, `binput`, `bzone`, `bfns`; new programs `blist` (rilinkedlistlib, riamosfunclib) and `bpoly` (polylib). Taken into this change by the planning agent (design.md, "Decisions of the planning agent", P1); the user may cut them.
-- A loop that comes out 10 % or more behind its target is reported, not fixed here (open question 2 of design.md).
+- A loop that comes out 10 % or more behind its target is reported, not fixed here (design.md, "Decisions of the user", 2).
 - `tests/README.md`, "The benchmark", describes the new loops and programs.
 
 ## Not in scope
@@ -41,5 +41,5 @@ Measurement only: no library, compiler or TED code changes; every result stays b
 - Tests: `tests/perf/bench/banim.bas`, `bchunky.bas`, `bgfx.bas` (step 1); new `tests/perf/bench/bfx.bas`, `btrk.bas`, `bbomb.bas`, `bcopfx.bas` (step 2); `bdisp.bas`, `bmisc.bas`, `bstr.bas`, `binput.bas`, `bzone.bas`, `bfns.bas`, new `blist.bas`, `bpoly.bas` (steps 3 and 4); `tests/perf/budgets.txt`; `tests/perf/CMakeLists.txt` only where a program needs data of its own; `tests/README.md`.
 - Results (rule 3): none change. The bench programs are test programs, not results; no `PREV_INTENDED`.
 - Not an original bug: no bug-orig test, no `fixed`/`fixed-orig`/`extension` key, no fix workflow (rule 4 does not apply).
-- Acceptance: only tests and docs change; `ctest --preset perf`, `ctest --preset host` and the targets (`perf-original`, the `@rwe` passes) per task; no full run is needed for this change alone (D-031 covers a single library; for a test-only batch see design.md, open question 3).
+- Acceptance: only tests and docs change; `ctest --preset perf`, `ctest --preset host` and the targets (`perf-original`, the `@rwe` passes) per task; no full run is needed for this change alone (D-031 covers a single library; for its batches see design.md, "Decisions of the user", 3).
 - Overlaps with open changes: `tests/perf/budgets.txt` with `original-products-commands` (task 4.2, `bmath` lines) and `console-break-option` (task 4.3, an NPrint line whose program is not named yet). design.md, "Overlaps".
