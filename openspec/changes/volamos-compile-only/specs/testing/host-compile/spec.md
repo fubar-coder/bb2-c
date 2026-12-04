@@ -56,16 +56,21 @@ reason, and one plain candidate that is selected for the host.
 - **WHEN** the host test gives a candidate pass with `run=off`, one source and no other key of the list
 - **THEN** the rule selects the host
 
-### Requirement: volamos is found through PATH within a pinned version range
+### Requirement: volamos is found through PATH with a minimum version
 The runners SHALL use the program `volamos` found through `PATH` only if
-its reported version lies in the range the project pins; the environment
+its reported version is at or above the minimum the project sets, with no
+upper bound; the environment
 variable `BB2C_VOLAMOS=0` SHALL turn the host compiles off. The check
-SHALL have tests with a fake `volamos` below, inside and above the range
-and with an unreadable version.
+SHALL have tests with a fake `volamos` below the minimum, at it and above
+it and with an unreadable version.
 
-#### Scenario: A version above the range
-- **WHEN** the `volamos` in `PATH` reports a version at or above the upper bound of the pin
-- **THEN** the candidates compile in the emulator and the output names the version and the range
+#### Scenario: A version below the minimum
+- **WHEN** the `volamos` in `PATH` reports a version below the minimum
+- **THEN** the candidates compile in the emulator and the output names the version and the minimum
+
+#### Scenario: A newer version
+- **WHEN** the `volamos` in `PATH` reports a version above the minimum, of a later minor or major release
+- **THEN** the candidates compile under volamos
 
 #### Scenario: Turned off
 - **WHEN** `BB2C_VOLAMOS=0` is set
@@ -73,8 +78,8 @@ and with an unreadable version.
 
 ### Requirement: Without a usable volamos the tests run as before
 A candidate SHALL compile in the emulator, with the verdict and exit
-status it has without this capability, when volamos is missing, outside
-the range or turned off; the output SHALL say so in one line. A missing
+status it has without this capability, when volamos is missing, below
+the minimum or turned off; the output SHALL say so in one line. A missing
 volamos alone SHALL NOT make a test return 77.
 
 #### Scenario: No volamos

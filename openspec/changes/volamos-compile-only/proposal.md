@@ -22,7 +22,7 @@ no comparison spans two runtimes.
 ## What Changes
 
 - A second runtime for compiles: `tools/lib/volamos` (C) finds `volamos`
-  through `PATH`, checks its version against a pinned range, and runs one
+  through `PATH`, checks its version against a minimum (0.25.0, no upper bound), and runs one
   compile of a staged cell or configuration
   (`volamos --no-config --volumes-dir WORK/sys -V CORPUS:VOL -a blitz2:CORPUS:blitz2 --stack N --timeout T VOL/blitz2/blitz2 CORPUS:jobs`,
   its output to `out/blitz2.out` with the `rc=N` line the AmigaDOS script
@@ -49,7 +49,7 @@ no comparison spans two runtimes.
 - Both configurations of a prev comparison run in the same runtime: if
   one of them cannot finish under volamos, the whole pass runs again in
   the emulator.
-- Fallback: without volamos, with a version outside the range, with
+- Fallback: without volamos, with a version below the minimum, with
   `BB2C_VOLAMOS=0`, on a volamos failure (exit 98, a program that cannot
   start) and when a compile-only case's compile writes an executable
   after all, the compiles run in the emulator as today, and the test's
@@ -61,8 +61,9 @@ no comparison spans two runtimes.
   `machine=volamos snapshot=host`; exit 97 is the session end `timeout`;
   `testinfo stats` and the measured COST count such a line as a warm
   session.
-- A measurement (JUnit of an acceptance run with `BLITZ2_PREV=ON` before
-  and after, `testinfo stats`) in `measurement.md` of this change.
+- A measurement (JUnit of one acceptance run with `BLITZ2_PREV=ON` and
+  volamos, `testinfo stats`, compared with the emulator `@stat` lines of
+  existing data) in `measurement.md` of this change.
 
 ## Capabilities
 

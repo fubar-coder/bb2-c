@@ -115,16 +115,18 @@ arguments of `compile_part` (`-s`, `-e`, `-r`). stdout goes to
 the script's `Echo` does. No `--cpu` and no `--jit`: the spike's
 byte-identical results were made so; task 6.1 checks the rest.
 
-### D5 The version pin
+### D5 The minimum version
 
-`VOLAMOS_VERSION_MIN` 0.25.0 (inclusive) and `VOLAMOS_VERSION_BELOW`
-0.26.0 (exclusive) in `tools/lib/volamos/volamos.h`. The runner runs
-`volamos --version` once per process and parses the first `X.Y.Z` of its
-first line. Below, at or above the bound, or unreadable: no host compile,
-one line `volamos X.Y.Z outside 0.25.0 <= v < 0.26.0: compiles in the
-emulator`. Raising the pin is a commit of its own that repeats task 6.1.
-The exact form of the `--version` output is read from the release in
-task 1.1 (not seen yet: the spike removed the binary).
+`VOLAMOS_VERSION_MIN` 0.25.0 (inclusive) in
+`tools/lib/volamos/volamos.h`; there is no upper bound (round entry
+"2026-12-04 No upper bound for the volamos version": "Umsetzen, aber
+keine Obergrenze"). The runner runs `volamos --version` once per process
+and parses the first `X.Y.Z` of its first line (0.25.0 prints `volamos
+0.25.0`, task 1.1). Below the minimum or unreadable: no host compile,
+one line `volamos X.Y.Z below 0.25.0: compiles in the emulator` (or
+`volamos version unreadable: ...`). A newer release is used as it is;
+the tests in scope show a change of its behaviour as a failure or a
+fallback.
 
 Alternative: check at configure time (CMake). Rejected: `PATH` at test
 time decides, as for Amiberry, and a configure check would go stale when
@@ -139,7 +141,7 @@ alone (cells are judged against expectations, not against each other).
 A compile-only cell whose host compile leaves the executable its run
 would start (`out/NAME`) falls back too: in the emulator it would have
 run, and the verdict must not depend on the runtime. Without volamos,
-outside the pin or with `BB2C_VOLAMOS=0`, nothing is tried. 77 comes only
+below the minimum or with `BB2C_VOLAMOS=0`, nothing is tried. 77 comes only
 from the emulator path, as today ("Decisions of the user" below).
 
 ### D7 Ends and reports
@@ -172,8 +174,8 @@ next refresh (task 6.3); until then ctest only starts them earlier.
 
 ### D9 The switch
 
-`BB2C_VOLAMOS=0` turns host compiles off for one ctest run (the
-measurement's "before", a check of the old path). No cache option: the
+`BB2C_VOLAMOS=0` turns host compiles off for one ctest run (the samples
+of the old path in tasks 3.3, 4.3 and 6.1). No cache option: the
 runtime decides, as for Amiberry.
 
 ### D10 Tests
@@ -181,7 +183,8 @@ runtime decides, as for Amiberry.
 Host (preset `host`): `tools/tests/test_volamos.cpp` with a fake
 `volamos` (`tools/tests/fake_volamos.c`, a host C program whose version,
 exit status, output and a file it writes are set by environment
-variables): not in `PATH`, below, inside, above the range, unreadable,
+variables): not in `PATH`, below the minimum, at it, above it (used),
+unreadable,
 `BB2C_VOLAMOS=0`; the argument list of a plain, a `build=` and a `cli=ab3`
 volume; exit 0, 5, 97, 98, a signal; `rc=N` appended. `test_corpus.c`:
 `corpus_host_refusal` with one broken pass per condition of D3 and the
@@ -225,9 +228,12 @@ does not touch. No order is set (choice below).
 - 97 maps to `timeout` (D7). `Point: a compile that the emulator finishes times out under the slower interpreter — L1 Unlikely / I2 Medium / E3 Proven (0.2 s per small compile against limits of 90 s and more) → Monitor`.
 - A compile-only cell that writes an executable falls back (D6).
   `Point — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`.
-- Pin 0.25.0 <= v < 0.26.0 in a header (D5). `Point: a volamos update makes the candidates fall back until the pin is raised — L3 Likely / I1 Low / E2 Reasoned → Monitor`.
-- The measurement's "before" is the same build with `BB2C_VOLAMOS=0`, so
-  the two runs double as the verdict cross-check (task 6). `Point — L1 Unlikely / I1 Low / E2 Reasoned → Monitor`.
+- Minimum 0.25.0 in a header, no upper bound (D5): the user's decision
+  ("Decisions of the user" below), not a choice of the planning agent.
+- The measurement's "before" comes from the emulator `@stat` lines of
+  existing data (`tests/data/test-costs.txt`, compile-share.md), and the
+  path without volamos is checked by samples with `BB2C_VOLAMOS=0`: the
+  user's decision ("Decisions of the user" below).
 - No order with the overlapping open changes; the second to merge
   rebases (text and header annotations only). `Point — L2 Possible / I2 Medium / E3 Proven (their tasks.md) → Plan`.
 
@@ -244,8 +250,10 @@ stays open and is not needed here.
   limit, volamos' stub intuition answers and the compile goes on] → none
   seen in the spike's compiles; task 6.1 compares the verdicts of every
   test in scope in both runtimes.
-- [volamos is before 1.0 and changes weekly] → the pin (D5); a new
-  release falls back, it never judges unverified.
+- [volamos is before 1.0 and changes weekly; a newer release is used
+  without a check of its own (D5, no upper bound)] → a change of its
+  behaviour shows as a failure or a fallback of the tests in scope;
+  `BB2C_VOLAMOS=0` or an older volamos in `PATH` takes it out.
 - [Executables with runtime error checking differ between runtimes] → one
   runtime per comparison (D6); no committed data hold such an executable
   unmasked (compile-share.md, "Executables compared with recorded data").
@@ -268,7 +276,7 @@ revert the change, or `BB2C_VOLAMOS=0`.
 Round entry "2026-12-04 Without volamos: the emulator; the user installs
 volamos" (decisions repository, `rounds/volamos-tests/decisions.md`):
 
-- Without volamos, or with a version outside the pinned range, the
+- Without volamos, or with a version below the minimum, the
   compile-only tests compile in the emulator; a test returns 77 only when
   neither volamos nor an emulator is there. The user's answer: "Emulator
   (Recommended)" (the plan's option a). The entry "A plus the narrow B"
@@ -277,4 +285,19 @@ volamos" (decisions repository, `rounds/volamos-tests/decisions.md`):
 - The user installs volamos 0.25.0 into `PATH` on this machine ("Ich
   selbst"). Agents do not install it: tasks 1.1 and 6.2 check
   `volamos --version` and stop and report to the coordinator when it is
-  not in the pinned range.
+  below the minimum.
+
+Round entry "2026-12-04 No upper bound for the volamos version": "Umsetzen,
+aber keine Obergrenze". The version check has the minimum 0.25.0 only
+(D5); there is no `VOLAMOS_VERSION_BELOW`, no commit that raises a pin
+and no case of a version above a range.
+
+Round entry "2026-12-04 One full all run, samples without volamos" (the
+user's counter-question: "warum zwei volle all-Läufe? ..."): task 6.1 is
+one full `all` run with volamos (`BLITZ2_PREV=ON`, clean rebuild); the
+path without volamos is checked by samples with `BB2C_VOLAMOS=0` (the
+tests of 3.3 and 4.3 and about 10 candidates of the different kinds:
+prev comparisons, compile-only cases, prev selftests). The "before"
+figures of 6.2 come from the emulator `@stat` lines of existing data
+(`tests/data/test-costs.txt`, compile-share.md), not from a second full
+run.
