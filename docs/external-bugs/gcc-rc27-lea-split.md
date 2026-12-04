@@ -174,8 +174,8 @@ that makes the compiler emit the `lea` (for example another way to write
 the address, to be tried; not done yet).
 
 Note (not part of the filed report, AmigaPorts/m68k-amigaos-gcc#465):
-bb2-c now has source forms that get the `lea` back at its three places
-(#1255, commit 65965a878), each checked by the disassembly:
+bb2-c now has source forms that get the `lea` back at the two printlib
+places (#1255), each checked by the disassembly:
 
 * printlib `makelong`: the divisor table stored from the highest value
   down and walked from its start (`lea _divisors,a2`, `move.l (a2)+`).
@@ -185,5 +185,7 @@ bb2-c now has source forms that get the `lea` back at its three places
   split it (`-fno-move-loop-invariants` confirms it). `prtype1` now
   outputs the formatted text itself, which gives `lea _pl+74,a0`.
 * trackerlib `mt_music`: the loop over the voices in frames without a
-  new row runs from voice 3 down to 0; upwards, every counter form
-  either kept the split or replaced the counter by a `cmp.l #imm,An`.
+  new row gets the `lea` only when it runs from voice 3 down; upwards,
+  every counter form either kept the split or replaced the counter by a
+  `cmp.l #imm,An`. bb2-c keeps the original's order and the split: the
+  `lea` would save 12 cycles per frame.
