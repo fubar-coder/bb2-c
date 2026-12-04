@@ -58,7 +58,7 @@ value 3 stays.
 | `q=-32767.9999`, `-(32767.9999)`, `1-32767.9999` | | `80000000`, `80000001`, `80010001` | `80000007`, `80000007`, `80010007` |
 | `q=32767.99998`, `q=32767.998` | | `7FFFFFFF`, `7FFFFF80` | `7FFFFFFE`, `7FFFFF7C` |
 
-## The literals of the scan (decisions repository, rounds/literals/1250-facts.md §4)
+## The literals of the scan (1250-facts.md §4)
 
 | Literal | Reading | Old | New |
 |---|---|---|---|
