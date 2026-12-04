@@ -729,11 +729,19 @@
 # bgfx.print5 unchanged (11729.7-11730.2). trackerlib's mt_nonew (the
 # same pair, voices now from 3 down): bmod.vblmod 2116.6/2116.6/2151.4
 # before, 2110.2 to 2351.6 after (its spread; budget 2418~120 kept).
+# banim.nextframe (new, perf-hot-path-coverage task 2.1): NextFrame of acidlibs'
+# animlib on the same INTRO.ANIM (LoadAnim in Amiga mode, InitAnim on a
+# 320 x 256 x 3 bitmap, the current delta applied per call; behind the last
+# delta the loop of op 5 starts again), the value per frame, 1200 frames:
+# 471504.6 and 471504.1 on main 99c9abd14, the original 210304.3 and 210305.7;
+# the port is 2.24 times the original (plain C byte loops with a per-byte
+# eor test, libs/acidlibs/animlib.c; reported in reports/step1.md).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 banim.anim5                198888   210123.1  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
 banim.anim7                 98288    98230.8  c=RINextAnimFrame(1) (320 x 256 x 5, ANIM7 long data, 2400 longs per frame)
+banim.nextframe            476223   210305.7  NextFrame 0 (acidlibs animlib on INTRO.ANIM, 320 x 256 x 3: one delta per call)
 bbblit.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
 bbblit.specialblock          1485     1557.8  SpecialBlock 0,1,96,96 (16x16, 3 planes, 320-pixel bitmap)
 bbblit.specialblocko         1399     1450.3  SpecialBlock 0,1,3852 (the offset form)
