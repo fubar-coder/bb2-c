@@ -44,3 +44,26 @@ target; none is `B~T` (spread at most 4 cycles, `stencil` 322 of 189652).
 
 The 48 existing lines of `bgfx` before and after: the largest change is
 2.3 cycles (`polyf3`), all within their budgets. `bmapshapes` unchanged.
+
+## bmod.vblfx
+
+Set-up: `tests/perf/data/bmod_fx.mod.spec` (not next to `t111_song.mod.spec`:
+`tests/corpus/CMakeLists.txt`'s `corpus_data_check` fails the configure for a
+description in `tests/corpus/data` that no corpus source names; `tests/perf/
+CMakeLists.txt` takes the corpus description if there is one, else its own).
+A note in every voice of every row of two patterns, effects 0 to 4 and A in
+turn; row 10 has F06, D04 and B (jump to the other pattern), so the song
+loops through all of them. `LoadModule 1`, played after PlayMed with
+`VWait : PlayModule 1`, the value per frame as `vblmod`.
+
+| Loop | Port | Target | Ratio | Budget |
+|------|------|--------|-------|--------|
+| `bmod.vblfx` | 3831.4 to 3832.2 (5 runs), 3932.5 to 3948.9 (3 runs, snapshots made anew) | 3910.4, 3925.3 | 0.98 / 1.01 | 3949~236 |
+
+Existing lines in the same runs: `vblmod` 2174.6 to 2177.5 and, with the
+snapshot made anew, 2278.9 to 2295.6 (budget 2418~120; the run before the
+new loop was added: 2116.7), `playmed` 9782.2 to 9784.2 (9796~7): all within
+their budgets. The run before the loop was added gave `vblmod` 2116.7, lower
+than the old comments' 2298 to 2328; it is not a layout effect of this task
+(only the staged data file had been added then) but the first run of a new
+build directory's snapshot, which the README names.
