@@ -1,0 +1,59 @@
+# Tasks
+
+Work in a worktree branch; no test in the main checkout. Every group ends
+with `ctest --preset host` and the tests it names, in the foreground, logs
+in the scratchpad. Results (rule 3): no build result changes;
+`prev_results` passes without `PREV_INTENDED` (configure with
+`-DBLITZ2_PREV=ON`). Without a usable volamos the tests fall back to the
+emulator (design.md, "Decisions of the user"). The user installs volamos
+0.25.0 into `PATH`; no agent installs it.
+
+## 1. volamos as a library
+
+- [ ] 1.1 Check that `volamos --version` reports a version in the pinned range (0.25.0 <= v < 0.26.0); if not, stop and report to the coordinator (the user installs it, agents do not). Record the exact output of `volamos --version` and `--help` (exit codes, `--cwd`, `--stack`, `--timeout`, `-a`, `-V`) in a section "volamos 0.25.0" of `openspec/changes/volamos-compile-only/measurement.md`. Verify: the section names the version line D5 parses.
+- [ ] 1.2 `tools/lib/volamos/` (C): find in `PATH`, `BB2C_VOLAMOS=0`, the version check with `VOLAMOS_VERSION_MIN`/`_BELOW` (D5), the argument list of a staged volume, a `build=` part and a `cli=ab3` volume (D4), the run with stdout to a file, stderr to `volamos.log`, `rc=N` appended, the elapsed time, the end mapping of D7; `README.md` there. Verify: builds without warnings.
+- [ ] 1.3 `tools/tests/fake_volamos.c` and `tools/tests/test_volamos.cpp` (snitch) with the cases of D10 (not found, below/inside/above the range, unreadable version, switched off, exit 0, 5, 97, 98, a signal, the three argument lists). Verify: the tests pass, also with `-DHOST_SANITIZE=ON`; each broken input (version outside, unreadable) gives the emulator and its message.
+
+## 2. The selection rule
+
+- [ ] 2.1 Pass key `host_compile=on` in `corpus.h`/`corpus_parse` (refused with `run=on` outside `cell=on`) and `corpus_host_refusal` (D3). Verify: `test_corpus.c` has one broken pass per condition of D3 (each refused naming its reason) and the plain pass (selected); `ctest -R corpus_runner` passes.
+- [ ] 2.2 `tj_compile_only` in `tools/lib/testjudge` (the cell's effective `end.run` assertion `not exists`, side port). Verify: cases in the testjudge tests for the default, `not exists` in `asserts`, `not exists` only in a deviation of the side originals, an `[ends]` alternative.
+- [ ] 2.3 Write `host_compile=on` in `prev_compile_test` (`cmake/prev.cmake`), `cr_prev_pass` (`caserun.c`) and `compiler_prev_selftest` (`tests/corpus/CMakeLists.txt`), not in `prev_compile_plain_pass`. Verify: with `-DBLITZ2_PREV=ON`, the generated `prev-compile/*.pass` hold the key except `compiler_prev.pass`; `test_caserun.c` checks the key in `cr_prev_pass`'s text.
+
+## 3. The host path of the passes
+
+- [ ] 3.1 `corpus_run`: a candidate pass with a usable volamos and no refusal runs its configurations under volamos (at most `parallel` at a time), prints `corpus: CONFIG: volamos (host)` and one `@stat` line per configuration (D7); the judging code reads the same files as after a session. Verify: `ctest -R '^blitz2_selftest_model_.*_prev$|^compiler_selftest_.*_prev$'` passes with volamos and starts no emulator session (no `snapshot=` other than `host` in the output).
+- [ ] 3.2 One runtime per comparison (D6): a fallback of one configuration re-stages and runs the whole pass in the emulator. Verify: emulator test `volamos_fallback_98` (fake volamos exits 98 for the `prev` compiler only) passes and its output shows both configurations in emulator sessions.
+- [ ] 3.3 Without volamos, outside the pin or with `BB2C_VOLAMOS=0`: one line naming the reason, then the emulator path unchanged. Verify: the selftests of 3.1 with `PATH` without volamos give the same verdicts and `@stat` lines of the emulator.
+
+## 4. The host path of compile-only cases
+
+- [ ] 4.1 `run_set` (`caserun.c`): candidates (`tj_compile_only` and no refusal of their cell pass) compile under volamos before the session groups, are observed by `cr_observe` as after a session (`session` `done` or `timeout`), and write their `@stat` line; the others keep `tc_session_key` grouping. Verify: `test_caserun.c` checks the split (a host cell in no group); `ctest -R` over the 81 compile-only cases of compile-share.md, appendix A2, passes with volamos and starts no session.
+- [ ] 4.2 The fallbacks of a cell: an executable `out/NAME` after the host compile, exit 98, a signal: the cell joins its session group. Verify: emulator test `volamos_fallback_exe` (fake volamos writes `out/NAME` for a compile-only case) runs the cell in the emulator and gives the emulator's verdict.
+- [ ] 4.3 Without a usable volamos the cases run as today. Verify: the A2 cases with `BB2C_VOLAMOS=0` give the same verdicts.
+
+## 5. Statistics and docs
+
+- [ ] 5.1 `teststats.c`: `snapshot=host` counts as a warm session in the stats and in `testinfo costs`; document the values `machine=volamos`, `snapshot=host` in `statline.h`. Verify: a teststats test with a host line (the scenario of the spec) passes.
+- [ ] 5.2 Docs: `tests/README.md` ("Running them": a paragraph "Compiles on the host"; "The prev build"; "Test statistics"), `tests/corpus/runner/README.md` (`pass` key, `case`), `corpus.h` key list, `README.md` and `AMIGA-EMULATION-SETUP.md` (volamos as an optional tool, its pin, `BB2C_VOLAMOS`), `tools/lib/volamos/README.md`. Verify: `readme_corpusrun` and `help_corpusrun` pass; the docs name the pin as the header does.
+
+## 6. Cross-check and measurement
+
+- [ ] 6.1 Cross-check of the verdicts (the evidence for the risks of design.md): on the branch with `-DBLITZ2_PREV=ON`, a clean rebuild, then `ctest --preset all --output-junit junit-all-emu.xml` with `BB2C_VOLAMOS=0` and `ctest --preset all --output-junit junit-all-host.xml` with volamos, one after the other on a quiet machine. Verify: `testinfo stats` of both files lists no test in scope whose verdict or ctest result differs; any difference is analysed in `measurement.md` before the change goes on.
+- [ ] 6.2 Measurement in `measurement.md`, after the same `volamos --version` check as in 1.1 (stop and report if it fails): total time of both runs, per test group (the groups of compile-share.md) the slot-seconds and waits from the `@stat` lines, the number of host compiles, of fallbacks by reason and of refusals by reason of D3, host CPU if measurable. Verify: the file compares the figures with compile-share.md's estimate (4.5 to 7.5 min).
+- [ ] 6.3 Refresh `tests/data/test-costs.txt` from `junit-all-host.xml` with `testinfo costs --update` as its own commit. Verify: the build reads the file without error.
+- [ ] 6.4 Acceptance by the agent (CLAUDE.md rule 5, D-026): `ctest --preset host`, the tests of groups 1 to 5, `prev_results` with `-DBLITZ2_PREV=ON`; report the commit tested.
+
+## Workflow follow-up
+
+- The coordinator: the full acceptance with a clean rebuild (`all`,
+  `bug-orig`, `originals`) before the push - the change touches the test
+  infrastructure, so D-031 does not apply; after a fast-forward to the
+  tested commit only a build (D-034). The run 6.1 may serve as the `all`
+  part if it ran on the merged commit.
+- The coordinator records the planning agent's choices (design.md) in
+  `rounds/volamos-tests/coordinator-decisions.md`; the user's two answers are in
+  the round entry named in design.md.
+- Archive with `openspec-archive-change` after the merge; the delta of
+  `testing/basic-test-runner` and the new `testing/host-compile` are
+  synced then.
