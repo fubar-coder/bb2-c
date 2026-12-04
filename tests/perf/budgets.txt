@@ -719,6 +719,16 @@
 # 249896.6 -> 196915.0/196915.0 (252401 -> 198888; 0.94 of the original's
 # 210123.1), banim.anim7 97478.5/97478.1 -> 97555.8/97555.8 (budget 98288
 # kept; unpackanim saves more registers per frame).
+# printlib's addresses of the divisor table and of numbuff as one lea
+# again (#1255: rc27 built them as move.w #k,An / add.l #sym,An; the
+# divisors from the highest down, the formatted output in prtype1): five
+# runs of ctest -R perf_bgfx after, three before (the same build directory,
+# 2026-12-04): bgfx.printnum 15665.6-15666.8 -> 15587.4-15587.8 (15667~8
+# -> 15588~8, T as before); bgfx.nprintwv 12123.7-12124.2 -> 12060.9-
+# 12061.5 (budget 12178 kept: the plain rule would give 12186);
+# bgfx.print5 unchanged (11729.7-11730.2). trackerlib's mt_nonew (the
+# same pair, voices now from 3 down): bmod.vblmod 2116.6/2116.6/2151.4
+# before, 2110.2 to 2351.6 after (its spread; budget 2418~120 kept).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -830,7 +840,7 @@ bgfx.scroll32               8003~17    8075.9  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
 bgfx.colour                    67       62.3  Colour 1
 bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
-bgfx.printnum              15667~8    17797.8  Locate 0,0 : Print a
+bgfx.printnum              15588~8    17797.8  Locate 0,0 : Print a
 bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
 bgfx.show                     595      589.4  Show 0
 bgfx.showxy                   615      595.9  Show 0,8,8
