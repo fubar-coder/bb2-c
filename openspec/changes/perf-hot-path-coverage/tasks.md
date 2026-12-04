@@ -1,0 +1,48 @@
+# Tasks
+
+Measurement only: no library, compiler or TED code changes, no result changes (no `PREV_INTENDED`); not an original bug (no bug-orig test, no `fixed`/`fixed-orig`/`extension` key). Each task is one commit (`tests: ...`) for one program of one step. A new loop gets its line in `tests/perf/budgets.txt` by the budget rule (two runs plus 1 % plus 3; `B~T` from five runs for a loop that waits for the blitter or follows the frame) and its target from `perf-original` or, for an `@rwe` program, its own pass with the tag `orig` after `ctest -R rwe_refbuild`; a loop without a target gets `-` and the reason in a comment. New loops go behind the existing ones; every existing line of the program is measured before and after, and one that leaves its budget stops the task (design.md, P2). A set-up that does not work drops its loop, named in the report (P4). Each task runs `ctest --preset host` and `ctest --preset perf` in the foreground and writes the per-loop values (port, target, ratio) into `reports/stepN.md` of this change; a loop 10 % or more behind its target is listed there for the coordinator (design.md, open question 2).
+
+## 1. Set-up
+
+- [x] 1.1 The report moved into this change (`reports/hot-path-coverage.md`, git mv from the archived `rc27-library-performance`). Verify: the file is in `openspec/changes/perf-hot-path-coverage/reports/`, gone from the archive.
+- [ ] 1.2 The user's answers to design.md's open questions recorded by the coordinator; tasks adjusted with `openspec-update-change` (question 1 may add a `bmod` task to group 2 or 3). Verify: `openspec validate perf-hot-path-coverage --strict`.
+
+## 2. Step 1: existing programs (about 12 loops)
+
+- [ ] 2.1 `banim.nextframe`: animlib `LoadAnim` of `CORPUS:data/intro.anim` (Amiga mode, before `BLITZ`), `InitAnim` on a 320 x 256 x 3 bitmap, `NextFrame` per loop iteration over the deltas (AnimLoop as in `anim5`); the value per frame. First check that animlib's `LoadAnim` accepts the file (ANIM5, op 5). Verify: `ctest --preset perf -R perf_banim`, the target from banim's `orig` pass (the CD's animlib), `anim5`/`anim7` within their budgets.
+- [ ] 2.2 `bchunky.p2c320`: richunkylib `PlanarToChunky` of the 320 x 256 x 8 bitmap into the 320 x 256 chunky bitmap the program already has; per call. Verify: `ctest --preset perf -R perf_bchunky`, target from bchunky's `orig` pass, the existing lines within their budgets.
+- [ ] 2.3 `bgfx`: `sblit`, `stencil` (stencillib), `bblitst` (BBlit with a stencil shown, ShowStencil), `blockscroll` (scrolllib), `copybitmap` (bitmaplib), `showf`, `showb` (blitzcoplib, a dual-playfield slice), `shapespritehit` (collslib), `printq`, `printf` (Print of a Quick and a Float on the bitmap); a second 320 x 256 bitmap and the dual-playfield slice as set-up. Verify: `ctest --preset perf -R perf_bgfx` (the existing lines within their budgets, measured before and after), targets from `perf-original`; `bmapshapes` unchanged (its a600 values stay a comment, #1141).
+- [ ] 2.4 `tests/README.md`, "The benchmark": the new loops of `banim`, `bchunky` and `bgfx` described. Verify: the program descriptions name every loop of step 1.
+
+## 3. Step 2: new programs for the RWE CPU loops (after group 2)
+
+- [ ] 3.1 `bfx` (`; @rwe rifxlib rigfxlib`): `zoomx2`, `zoomx4`, `zoomx8`, `zoomxy`, `reducex2`, `derez`, `clearbitmap`, `fadeinbitmap`, `cpucls`, `mergebitplanes`, `paladjust` on two bitmaps with a pattern the program draws; first check that `ClearBitmap`/`FadeInBitmap` with delay 0 do not wait for frames. Verify: `ctest --preset perf -R perf_bfx`, targets from `perf_bfx.pass` (tag `orig`).
+- [ ] 3.2 `btrk` (`; @rwe ciatrklib ritrackerlib`): `playtracker`, `trackplay` per call (as `bmod.playmed`) on `t111_song.mod`, and the CIA interrupt per frame (as `bmod.vblmod`, the empty loop the one it runs under) if its runs are stable. Verify: `ctest --preset perf -R perf_btrk`, targets from its `orig` pass; the frame loop with `B~T` from five runs, or left out with the spread named.
+- [ ] 3.3 `bbomb` (`; @rwe blitzbomberslibtwo`): `starfield`, `drawbullet`, `erasebullet`, `killinvader` with a star table and sprite data built in memory. Verify: `ctest --preset perf -R perf_bbomb`, targets from its `orig` pass.
+- [ ] 3.4 `bcopfx` (`; @rwe ricopperfxlib`): `docolsplit`, `redocolsplit`, `coppermove` on a CopList with custom space. Verify: `ctest --preset perf -R perf_bcopfx`, targets from its `orig` pass.
+- [ ] 3.5 `tests/README.md`, "The benchmark": the four programs in the list and described. Verify: as 2.4.
+
+## 4. Step 3: breadth in existing programs (after group 3; design.md, P1)
+
+- [ ] 4.1 `bdisp`: `dispscroll`, `disprainbow`, `disprgb`, `customcolors`, `dispcontrols`; first check which of them the a500's ECS CopList accepts. Verify: `ctest --preset perf -R perf_bdisp`, targets from `perf-original`.
+- [ ] 4.2 `bmisc`: `dofade`, `agargb`, `agapalrgb`, `red`, `cyclepalette`, `mixpalette`, `duplicatepalette`, `xflip`, `scale`, `rotate`, `infrontf`, `getasprite`, `qangle`; first check that the palette commands exist in the CD's palettelib. Verify: `ctest --preset perf -R perf_bmisc`.
+- [ ] 4.3 `bstr`: `replace`, `lcase`, `striplead`, `lset`, `centre`, `mkl`/`cvl`, `peeks`, `strq`, `strfmt`, `sortw`, `sorts`, `previtem`, `lastitem`, `addlast`, `pushpop`, `sortlist`. Verify: `ctest --preset perf -R perf_bstr` (the AllocMem-bound lines measured before and after, P2).
+- [ ] 4.4 `binput`: `gameb`, `mouseyspeed`, `blitzkey`; `bzone`: `jfire`, `jvert`, `jhoriz`, `allfire`. Verify: `ctest --preset perf -R 'perf_b(input|zone)'`.
+- [ ] 4.5 `bfns`: `shadowprint`, `fnsclipped`, `fnswidth`. Verify: `ctest --preset perf -R perf_bfns`, targets from its `orig` pass.
+- [ ] 4.6 `tests/README.md`, "The benchmark", for group 4. Verify: as 2.4.
+
+## 5. Step 4 without bcode and bunpack (after group 4; design.md, P1)
+
+- [ ] 5.1 `blist` (`; @rwe rilinkedlistlib riamosfunclib`): `nextlistitem`, `getlistitem`, `addlistitem`/`dellistitem`, `copylong`, `fillmem`, `minmax`. Verify: `ctest --preset perf -R perf_blist`, targets from its `orig` pass.
+- [ ] 5.2 `bpoly` (polylib): `bitmappoly`, `renderpoly`; the Chunky commands only if a CustomChunky CopList works on the a500. Verify: `ctest --preset perf -R perf_bpoly`, targets from `perf-original`.
+- [ ] 5.3 `tests/README.md`, "The benchmark", for group 5. Verify: as 2.4.
+
+## 6. Merge checks and close
+
+- [ ] 6.1 After every rebase onto a main that merged another change's `budgets.txt` lines or bench loops (`original-products-commands`, `console-break-option`): `ctest --preset perf`. Verify: passes, or the failing line is reported with its values.
+- [ ] 6.2 `reports/summary.md`: every new loop with port, target and ratio; the loops 10 % or more behind their target with the library and the form of its code, for the coordinator's issues (design.md, open question 2). Verify: one row per new line of `budgets.txt`.
+- [ ] 6.3 Acceptance as the user decides for a test-only batch (design.md, open question 3). Verify: the presets named there pass.
+
+## Workflow follow-up
+
+- Sync the delta spec and archive the change after group 5 (or the last group the user keeps) is merged and pushed.
