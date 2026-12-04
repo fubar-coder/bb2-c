@@ -285,6 +285,10 @@ TEST_CASE("the ends of a call", "[volamos]")
     CHECK(r.end == VOLAMOS_DONE);
     call(d, { { "FAKE_VOLAMOS_EXIT", "98" }, { "FAKE_VOLAMOS_MATCH", "CORPUS:jobs" } }, r);
     CHECK(r.end == VOLAMOS_FAILED);
+    // FAKE_VOLAMOS_REAL: a call the match does not hit runs that program (here echo)
+    call(d, { { "FAKE_VOLAMOS_MATCH", "/prev/" }, { "FAKE_VOLAMOS_REAL", "/bin/echo" } }, r);
+    CHECK(r.end == VOLAMOS_DONE);
+    CHECK(read_text(out).rfind("--no-config --volumes-dir ", 0) == 0);
     // FAKE_VOLAMOS_TOUCH: a file of the volume
     call(d, { { "FAKE_VOLAMOS_TOUCH", "CORPUS:made" } }, r);
     CHECK(access((d + "/made").c_str(), F_OK) == 0);
