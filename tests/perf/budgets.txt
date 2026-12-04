@@ -693,6 +693,19 @@
 # perf_bgfx with the 32-bit timer 163.0/162.9 (seven runs before it 162.2 to
 # 164.3): 167~3 -> 168, a plain budget (larger run +1 %, rounded up, +3):
 # the runs spread little, the B~T form is not needed.
+# Over-budget lines after the rc27 batch (rc27-library-performance task 6.1,
+# reports/over-budget.md; round entry "2026-12-04 Over-budget lines (task
+# 6.1): budgets, sortlib fix, lea pattern", user decision 2026-12-04, "Anheben
+# wie vorgeschlagen (Recommended)"); no library change, from five runs of
+# ctest -R perf_bgfx on main 0b9460313 (B the highest run, rounded up; T as
+# before): bgfx.blit16 2051~2 -> 2069~2 (2068.2 to 2068.5; rc27 code in
+# blitlib's plane loop), bgfx.polyf3 46670~21 -> 46748~21 (46743.6 to
+# 46747.7; rc27 code in polylib), bgfx.print5 11686~17 -> 11731~17 (11729.9
+# to 11730.8) and bgfx.printnum 15610~8 -> 15667~8 (15665.6 to 15666.4; both
+# rc27 code in printlib and fontlib), bgfx.scroll32 7986~8 -> 8003~17
+# (7995.7 to 8002.5, 8005.4 seen on another build; the spread between
+# builds and sessions of about 20 cycles, not code, T back to its earlier
+# 17).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -765,7 +778,7 @@ bfns.emptylong                  3          -  the empty loop again, 150000 itera
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3504     3686.2  c=FNSLength(0,t$) (32 characters)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bgfx.blit16                 2051~2     2108.3  Blit 0,100,100
+bgfx.blit16                 2069~2     2108.3  Blit 0,100,100
 bgfx.blit16s                 2075     2108.3  Blit 0,105,100
 bgfx.blit32                 4676~4     4723.4  Blit 1,100,100
 bgfx.block16                 1021     1009.9  Block 0,96,96
@@ -799,12 +812,12 @@ bgfx.circle               33070~40    33609.8  Circle 100,100,10,1
 bgfx.circlef              16950~30    17189.8  Circlef 100,100,10,1
 bgfx.cls                84730~1081    84709.9  Cls
 bgfx.poly3                 7365~91     7524.9  Poly 3,&pts(0),1
-bgfx.polyf3               46670~21    46969.8  Polyf 3,&pts(0),1
-bgfx.scroll32               7986~8     8075.9  Scroll 0,0,32,32,100,100
+bgfx.polyf3               46748~21    46969.8  Polyf 3,&pts(0),1
+bgfx.scroll32               8003~17    8075.9  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
 bgfx.colour                    67       62.3  Colour 1
-bgfx.print5                11686~17    13097.9  Locate 0,0 : Print "SCORE"
-bgfx.printnum              15610~8    17797.8  Locate 0,0 : Print a
+bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
+bgfx.printnum              15667~8    17797.8  Locate 0,0 : Print a
 bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
 bgfx.show                     595      589.4  Show 0
 bgfx.showxy                   615      595.9  Show 0,8,8
