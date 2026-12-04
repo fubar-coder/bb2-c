@@ -10,7 +10,7 @@ User decision (2026-12-04, `~/.local/share/bb2-c-work/decisions/rounds/rc27-tool
 
 Every step keeps what every command returns, draws and reports; code, sizes and cycles change. The commits made before this change are its first tasks (tasks.md, group 1).
 
-- **Done:** the gcc code-generation reports (`docs/external-bugs/`, filed upstream); the bfns benchmark with 200 FNSPrint calls per loop, so its timer value no longer wraps (target and budget corrected); the NDK header compile tests with the size profile's options; the size profile with the simple block layout (2dlib, collslib and rifnslib keep STC), rianimlib on the speed profile, 23 budgets tightened.
+- **Done:** the gcc code-generation reports (`docs/external-bugs/`, filed upstream); the bfns benchmark with 200 FNSPrint calls per loop, so its timer value no longer wraps (target and budget corrected); the NDK header compile tests with the size profile's options; the size profile with the simple block layout (2dlib, collslib and rifnslib keep STC), 23 budgets tightened; rianimlib on the size profile (its -O2 gained 9 %, not a factor of three, once the timer no longer wrapped).
 - **BL_SETW/BL_SETB** (`libs/include/blitzhelp.h`) in the union form at every use, measured; a hot-path routine that gets slower is named and decided by D-032.
 - **stringfunclib Instr:** the empty search string checked first, a loop of its own for a one-character search and one for two or more characters, the algorithm improved where the measurement shows it is worth it.
 - **rifnslib FNSPrint (#1251, #1252):** the visible rows computed once per text line, the 16-pixel row loop as an assembler block inline in print's character loop (one commit); the plane pointers sorted into a set list and a clear list with two `dbf` loops (a second commit). Analysis: `reports/fnsprint-analysis.md`.
@@ -31,7 +31,7 @@ Every step keeps what every command returns, draws and reports; code, sizes and 
 
 ### Modified Capabilities
 
-- `libs/performance`: "The speed profile" names rianimlib and the hot-path criterion; a new requirement states the block layout of the size profile and the libraries that keep STC.
+- `libs/performance`: "The speed profile" names the hot-path criterion; a new requirement states the block layout of the size profile and the libraries that keep STC.
 - `testing/performance-budgets`: the benchmark measures with a 32-bit counter of both CIA-B timers (units of 10 cycles) instead of a 16-bit value of 1000-cycle units.
 
 `libs/register-contract` is unchanged: the FNSPrint block lies inside the C entry and keeps its registers under "User-level entries keep the documented registers" (the KEEPS case of `libs/tests/rwe/rifnslib.c`).

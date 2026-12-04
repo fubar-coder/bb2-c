@@ -24,15 +24,11 @@ A hot routine SHALL first be written in C and measured. It MAY be an assembler b
 - **THEN** it is measured faster than the block with the original's algorithm, draws the same as before, and a library test covers a colour change inside a line
 
 ### Requirement: The speed profile
-The libraries SHALL be built at `-Os` except those in the speed profile, built at `-O2` with the profile's flags: the acidlibs of `ACIDLIBS_SPEED` (bitmaplib, medlib, sortlib, stringfunclib, trackerlib, vallib) and the RWE userlib rianimlib. A library joins it only where the measurement shows a gain on its hot path worth its size; strings1lib and strings2lib are not in it (they measured faster at `-Os` after their copy loops were rewritten, design.md Decision 15).
+The libraries SHALL be built at `-Os` except those in the speed profile, built at `-O2` with the profile's flags: the acidlibs of `ACIDLIBS_SPEED` (bitmaplib, medlib, sortlib, stringfunclib, trackerlib, vallib). A library joins it only where the measurement shows a gain on its hot path worth its size; strings1lib and strings2lib are not in it (they measured faster at `-Os` after their copy loops were rewritten, design.md Decision 15).
 
 #### Scenario: The profile list
 - **WHEN** the library build is configured
-- **THEN** the six acidlibs and rianimlib (in every RWE variant) are compiled at `-O2` with the profile's flags and every other library at `-Os`
-
-#### Scenario: A per-frame decoder
-- **WHEN** rianimlib is built on the speed profile
-- **THEN** `RINextAnimFrame` of the benchmark's ANIM5 costs about 9400 cycles per frame instead of 31210 at `-Os`, for 184 bytes more code
+- **THEN** the six acidlibs are compiled at `-O2` with the profile's flags and every other library at `-Os`
 
 ## ADDED Requirements
 
