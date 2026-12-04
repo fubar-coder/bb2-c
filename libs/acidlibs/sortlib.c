@@ -158,8 +158,9 @@ static __attribute__((noinline)) LONG strcmpptr(ULONG pivot, ULONG elem)
    of its type in its scan loops (the original's sortbyte ... sortfloat):
    lo = L, hi = R, both inclusive element addresses; pointer comparisons
    are unsigned (BHI/BLS/BCC).  The pivot is the middle element,
-   lo[(R - L) / 2] (LSR.l #1 of the byte distance, AND.l #-size; fixed
-   (#275): for words read as a word, not with MOVE.l).  As the original,
+   lo[(R - L) / 2] (LSR.l #1 of the byte distance, AND.l #-size, written as
+   that byte offset: GCC would otherwise scale the distance down and up;
+   fixed (#275): for words read as a word, not with MOVE.l).  As the original,
    only the left part is a recursive call; the right part is the next
    round of the outer loop (BRA 'recurs), and sdir is read in every round
    of 'loop0 (MOVE sdir(pc),d1).  The original's j++ before the backward
@@ -168,7 +169,9 @@ static __attribute__((noinline)) LONG strcmpptr(ULONG pivot, ULONG elem)
    loop ends after a swap.  The empty asm after i-- makes GCC step i
    itself instead of keeping i - 1 in another register; the memory
    barrier before the swap makes it read *j again (MOVE.x (a1),(a0)+)
-   instead of keeping the backward scan's element in a register.  So the
+   instead of keeping the backward scan's element in a register; the empty
+   asm on hi before j = hi + 1 keeps GCC from hoisting hi + 1 into a third
+   register of the level (it recomputes it per round).  So the
    integer sorts keep two registers of their own per level, as the
    original pushes two longs. */
 #define SORT_FN(name, T, GT, LT, R)                                         \
@@ -176,8 +179,13 @@ static void name(T *lo BL_REG(a0), T *hi BL_REG(a1), const void *ffp BL_REG(a6))
 {                                                                           \
     (void)ffp;                                                              \
     for (;;) {                                                              \
-        T pivot = lo[(ULONG)(hi - lo) >> 1];                                \
-        T *i = lo, *j = hi + 1;                                             \
+        T pivot = *(T *)((UBYTE *)lo +                                      \
+                         (((ULONG)((UBYTE *)hi - (UBYTE *)lo) >> 1) &       \
+                          -(ULONG)sizeof(T)));                              \
+        T *i = lo, *j;                                                      \
+                                                                            \
+        __asm__("" : "+d"(hi));                                             \
+        j = hi + 1;                                                         \
                                                                             \
         for (;;) {                                      /* 'loop0 */        \
             if (sdir == 0) {                                                \

@@ -1,0 +1,7 @@
+blitz2/acidlibs
+libs/acidlibs/sortlib.obj
+libs/acidlibs/variants/rwe-1999-sortlib.obj
+libs/acidlibs/variants/rwe-1999-ahi-sortlib.obj
+libs/acidlibs/variants/rwe-1999-eval-sortlib.obj
+libs/acidlibs/variants/selftest-renumbered-sortlib.obj
+libs/acidlibs/variants/selftest-same-sortlib.obj
