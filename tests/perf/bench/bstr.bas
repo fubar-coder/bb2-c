@@ -19,200 +19,200 @@ For i=0 To 200 : sa(i)=i*3 : Next
 VWait 5
 BLITZ
 Poke.b $bfde00,0 : Poke.b $bfdf00,0
-Poke.b $bfd400,99 : Poke.b $bfd500,0
+Poke.b $bfd400,$ff : Poke.b $bfd500,$ff
 Poke.b $bfd600,$ff : Poke.b $bfd700,$ff
 Poke.b $bfdf00,$51 : Poke.b $bfde00,$11
 VWait 2
 Gosub tod : t0=tt
 For i=1 To 20000
 Next
-Gosub tod : t(0)=(tt-t0)&65535
+Gosub tod : t(0)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 150000
 Next
-Gosub tod : t(1)=(tt-t0)&65535
+Gosub tod : t(1)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=a$
 Next
-Gosub tod : t(2)=(tt-t0)&65535
+Gosub tod : t(2)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Mid$(a$,3,5)
 Next
-Gosub tod : t(3)=(tt-t0)&65535
+Gosub tod : t(3)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Left$(a$,5)
 Next
-Gosub tod : t(4)=(tt-t0)&65535
+Gosub tod : t(4)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Right$(a$,5)
 Next
-Gosub tod : t(5)=(tt-t0)&65535
+Gosub tod : t(5)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Str$(a)
 Next
-Gosub tod : t(6)=(tt-t0)&65535
+Gosub tod : t(6)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Val(n$)
 Next
-Gosub tod : t(7)=(tt-t0)&65535
+Gosub tod : t(7)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Len(a$)
 Next
-Gosub tod : t(8)=(tt-t0)&65535
+Gosub tod : t(8)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Chr$(65)
 Next
-Gosub tod : t(9)=(tt-t0)&65535
+Gosub tod : t(9)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Asc(a$)
 Next
-Gosub tod : t(10)=(tt-t0)&65535
+Gosub tod : t(10)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Instr(a$,"Blitz")
 Next
-Gosub tod : t(11)=(tt-t0)&65535
+Gosub tod : t(11)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=UCase$(a$)
 Next
-Gosub tod : t(12)=(tt-t0)&65535
+Gosub tod : t(12)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Hex$(a)
 Next
-Gosub tod : t(13)=(tt-t0)&65535
+Gosub tod : t(13)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=a$+b$
 Next
-Gosub tod : t(14)=(tt-t0)&65535
+Gosub tod : t(14)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 If a$=b$ Then c=1
 Next
-Gosub tod : t(15)=(tt-t0)&65535
+Gosub tod : t(15)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=String$("a",20)
 Next
-Gosub tod : t(16)=(tt-t0)&65535
+Gosub tod : t(16)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 Restore dd : Read c,c,c,c
 Next
-Gosub tod : t(17)=(tt-t0)&65535
+Gosub tod : t(17)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 500
 ResetList ll()
 While NextItem(ll())
 Wend
 Next
-Gosub tod : t(18)=(tt-t0)&65535
+Gosub tod : t(18)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 ResetList ll()
 If AddItem(ll()) Then KillItem ll()
 Next
-Gosub tod : t(19)=(tt-t0)&65535
+Gosub tod : t(19)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 ResetList ll()
 Next
-Gosub tod : t(20)=(tt-t0)&65535
+Gosub tod : t(20)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 50
 Sort sa()
 Next
-Gosub tod : t(21)=(tt-t0)&65535
+Gosub tod : t(21)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Bin$(a)
 Next
-Gosub tod : t(22)=(tt-t0)&65535
+Gosub tod : t(22)=tt-t0
 n$="The quick brown fox jumps over the lazy dog, then naps again"
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Mid$(n$,3,40)
 Next
-Gosub tod : t(23)=(tt-t0)&65535
+Gosub tod : t(23)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 r$=Right$(n$,40)
 Next
-Gosub tod : t(24)=(tt-t0)&65535
+Gosub tod : t(24)=tt-t0
 s1$=String$("a",10) : s2$=String$("a",100) : s3$=String$("a",1000)
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Len(s1$)
 Next
-Gosub tod : t(25)=(tt-t0)&65535
+Gosub tod : t(25)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Len(s2$)
 Next
-Gosub tod : t(26)=(tt-t0)&65535
+Gosub tod : t(26)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Len(s3$)
 Next
-Gosub tod : t(27)=(tt-t0)&65535
+Gosub tod : t(27)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Asc(s1$)
 Next
-Gosub tod : t(28)=(tt-t0)&65535
+Gosub tod : t(28)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Asc(s2$)
 Next
-Gosub tod : t(29)=(tt-t0)&65535
+Gosub tod : t(29)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Asc(s3$)
 Next
-Gosub tod : t(30)=(tt-t0)&65535
+Gosub tod : t(30)=tt-t0
 Dim s$(5) : s$(3)="Hello, World of Blitz" : rr.rec\name="Hello, World of Blitz"
 f$="Blitz" : m$=Mki$(1234)
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Len(s$(3))
 Next
-Gosub tod : t(31)=(tt-t0)&65535
+Gosub tod : t(31)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Asc(s$(3))
 Next
-Gosub tod : t(32)=(tt-t0)&65535
+Gosub tod : t(32)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Len(rr\name)
 Next
-Gosub tod : t(33)=(tt-t0)&65535
+Gosub tod : t(33)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Asc(rr\name)
 Next
-Gosub tod : t(34)=(tt-t0)&65535
+Gosub tod : t(34)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Instr(a$,f$)
 Next
-Gosub tod : t(35)=(tt-t0)&65535
+Gosub tod : t(35)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Cvi(m$)
 Next
-Gosub tod : t(36)=(tt-t0)&65535
+Gosub tod : t(36)=tt-t0
 Goto skipdata
 dd:
 Data.l 1,2,3,4
@@ -259,9 +259,15 @@ NPrint "cvi ",t(36)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255
-tl=Peek.b($bfd600)&255
+th=(th LSL 8)+(Peek.b($bfd600)&255)
+tl=Peek.b($bfd500)&255
+tt=Peek.b($bfd400)&255
+t2=Peek.b($bfd500)&255
+If t2<>tl Then tt=Peek.b($bfd400)&255 : tl=t2
+tl=(tl LSL 8)+tt
 t2=Peek.b($bfd700)&255
-If t2<>th Then tl=Peek.b($bfd600)&255 : th=t2
-tt=65535-((th LSL 8)+tl)
+t2=(t2 LSL 8)+(Peek.b($bfd600)&255)
+If t2<>th OR tl<8 OR tl>65527 Then Goto tod
+tt=-1-((th LSL 16)+tl)
 Return
 

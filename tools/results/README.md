@@ -665,25 +665,26 @@ OPTIONS:
                               within its budget
 
 A line "TEST T N PER" of NAME.out is the loop TEST of the program NAME: T units
-of 1000 cycles for N iterations, PER calls per iteration or "frame"; the
-program's empty loop is subtracted. A line "COMMAND BUDGET TARGET TEXT" of FILE
-is the budget of PROGRAM.TEST (BUDGET a whole number, or B~T: a loop whose runs
-vary, B + T the limit; TARGET the original's value, only shown). Exit status 0
-the table written (every command within its budget), 1 a command over its
-budget, without a budget or not measured, 2 usage error, a file that cannot be
-read or a malformed observation or budget file.
+of 10 cycles (E clock ticks) for N iterations, PER calls per iteration or
+"frame"; the program's empty loop is subtracted. A line "COMMAND BUDGET TARGET
+TEXT" of FILE is the budget of PROGRAM.TEST (BUDGET a whole number, or B~T: a
+loop whose runs vary, B + T the limit; TARGET the original's value, only shown).
+Exit status 0 the table written (every command within its budget), 1 a command
+over its budget, without a budget or not measured, 2 usage error, a file that
+cannot be read or a malformed observation or budget file.
 ```
 
 The cycles per call of the library benchmark (`tests/perf`,
 `tests/README.md`, "The benchmark"; `tools/lib/perfbudget`) from the
 observations `NAME.out` that `corpusrun pass --observe` wrote, one per
 benchmark program. Each loop's line gives its time in units of the CIA-B
-cascade (1000 CPU cycles), its iterations and its calls per iteration; the
-program's empty loop (`empty`, cycles per iteration) is subtracted, and a
-`frame` loop gives the cycles per PAL frame (142102 cycles) an interrupt
+counter (one E clock tick, 10 CPU cycles), its iterations and its calls per
+iteration; the program's empty loop (`empty`, cycles per iteration) is
+subtracted, and a `frame` loop gives the cycles per PAL frame (142102 cycles) an interrupt
 handler takes from it. The command is named `PROGRAM.TEST`. An output
-without the empty loop or the runner's `rc=0`, or with another line, is
-refused.
+without the empty loop or the runner's `rc=0`, with a time that is not 0 to
+2147483647 (a negative one: the elapsed value overflowed a Long), or with
+another line, is refused.
 
 With `--budgets FILE` (`tests/perf/budgets.txt`) the table also has each
 command's budget, the original's value (`TARGET`, shown with the factor to

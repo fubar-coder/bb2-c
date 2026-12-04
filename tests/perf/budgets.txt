@@ -653,10 +653,25 @@
 # modlib's domodword, Fixed (#1237) (this commit): the BVS after the
 # DIVS.W, not taken on the normal path, costs 8 cycles; from two runs of
 # ctest --preset perf: bmath.wmod 248.5 -> 256.6 (253 -> 263).
+# The 32-bit timer (rc27-library-performance task 2.1, 2026-12-04): two
+# loops had wrapped the old 16-bit value of 1000-cycle units unnoticed
+# since they were added, their budgets set from the wrapped value. From
+# two runs of ctest --preset perf: banim.anim5 227853.8/227855.5 (budget
+# 9499 -> 230138; rianimlib at -Os, the profile before 592525af4: 249901.0),
+# TARGET 46282.5 -> 210123.1 (two runs of the pass perf_banim.pass with the
+# tag orig: 210123.1, 210122.7); bmapshapes.blitgroup4 44963.6 both (budget
+# 12321 -> 45417). bmisc.fadepalette from five runs: 3008.6, 3008.6, 2990.5,
+# 2990.7, 3010.5 (2990~11 -> 3011~40; the old timer gave 2984.9 on the same
+# build). The targets measured with a program's own pass and the tag orig,
+# two runs each, set anew where both runs moved by more than the old
+# resolution plus 3 cycles: bchunky.c2p320 6366624.2 -> 6367034.1
+# (6367001.4), bproc.fstr 10783.6 -> 10114.7 (both), brec.rec20 6534.8 ->
+# 6520.4 (both); the pass compiles with this build's blitz2, so the last
+# two also follow the compiler's work since they were measured.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-banim.anim5                  9499    46282.5  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
+banim.anim5                230138   210123.1  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
 banim.anim7                 98288    98230.8  c=RINextAnimFrame(1) (320 x 256 x 5, ANIM7 long data, 2400 longs per frame)
 bbblit.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
 bbblit.specialblock          1485     1557.8  SpecialBlock 0,1,96,96 (16x16, 3 planes, 320-pixel bitmap)
@@ -678,7 +693,7 @@ bchunky.raycast1              224      210.7  RaycastSky 0,100,1,37,tx (height 1
 bchunky.raycast10             583      561.7  RaycastSky 0,100,10,37,tx (height 10)
 bchunky.raycast100           4141     4090.7  RaycastSky 0,100,100,37,tx (height 100)
 bchunky.raycast200           8100     8006.7  RaycastSky 0,100,200,37,tx (height 200)
-bchunky.c2p320            6304549  6366624.2  ChunkyToPlanar 0,0 (320 x 256 chunky into 320 x 256 x 8, contiguous planes)
+bchunky.c2p320            6304549  6367034.1  ChunkyToPlanar 0,0 (320 x 256 chunky into 320 x 256 x 8, contiguous planes)
 bcompilerlib.emptylong          3          -  the empty loop again, 150000 iterations (the subtraction)
 bcompilerlib.load              36          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
 bcompilerlib.q48add            91          -  1.5+2.5: SysJsr $D603 (add.l, addx.l)
@@ -789,7 +804,7 @@ bmapshapes.emptylong            3          -  the empty loop again, 150000 itera
 bmapshapes.blitms16         11473          -  BlitMapShape 0,0,180,20 (16x16, 2 planes, into a window on the Workbench screen)
 bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 planes)
 bmapshapes.blitsize         11340          -  BlitMapShapeSize 0,0,240,20,16,8 (16x8 of the 16x16 map shape)
-bmapshapes.blitgroup4       12321          -  BlitGroup 0,160,20 (4 members of 16x16)
+bmapshapes.blitgroup4       45417          -  BlitGroup 0,160,20 (4 members of 16x16)
 bmath.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bmath.asg_l                    36       32.0  c=a
 bmath.lmul                    291      383.0  c=a*b
@@ -864,7 +879,7 @@ bmisc.handle                  134      129.4  Handle 0,0,0
 bmisc.palrgb                  458      653.5  PalRGB 0,1,15,0,0
 bmisc.showpalette            1326     1616.0  ShowPalette 0
 bmisc.usepalette             1369     1660.0  Use Palette 0
-bmisc.fadepalette          2990~11     3044.9  FadePalette 1,2,q1
+bmisc.fadepalette          3011~40     3044.9  FadePalette 1,2,q1
 bmisc.vpos                     79       72.9  c=VPos
 bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
@@ -872,7 +887,7 @@ bmod.vblmod                 2418~120   2409.5  PlayModule playing: its interrupt
 bmod.playmed                9796~7     9950.0  PlayMed
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
-bproc.fstr                    8175     10783.6  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
+bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
 bproc.pgrow                  11141     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
 bq48.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bq48.lmulq                    318          -  r=l*q (l=100, q=2.5: a Long times a Quick under a Long)
@@ -913,7 +928,7 @@ bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 d
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
 bq48.xqmodwrap                622          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
 brec.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-brec.rec20                   5358     6534.8  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
+brec.rec20                   5358     6520.4  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
 bsnow.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bsnow.snowfall              39403    38979.2  LDoSnow 0,rt (snowfall: an empty 320 x 256 x 3 bitmap, a flake per row falling)
 bsnow.snowpile              31282    30934.2  LDoSnow 1,rt (snowpile: a ground in row 200 and obstacles, flakes move aside and stop)

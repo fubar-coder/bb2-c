@@ -31,11 +31,11 @@ TEST_CASE("perfbudget: values", "[perfbudget]")
     const struct perf_meas *m;
     char err[300];
 
-    /* empty: 2520 units for 20000 iterations = 126 cycles per iteration;
-       peekb: 686 units for 2000 = 343, minus 126 = 217; nextitem: 51 calls
+    /* empty: 252000 units of 10 cycles for 20000 iterations = 126 cycles per iteration;
+       peekb: 68600 units for 2000 = 343, minus 126 = 217; nextitem: 51 calls
        per iteration; the lines as NPrint and the runner write them */
-    CHECK(perf_read_out(&r, "bmath", "empty 2520 20000 1\r\npeekb 686 2000 1\n"
-                        "nextitem 7000 500 51\nrc=0\n", err, sizeof err) == 0);
+    CHECK(perf_read_out(&r, "bmath", "empty 252000 20000 1\r\npeekb 68600 2000 1\n"
+                        "nextitem 700000 500 51\nrc=0\n", err, sizeof err) == 0);
     CHECK(r.n == 3);
     m = find(&r, "bmath.empty");
     CHECK(m && m->empty && near(m->value, 126.0));
@@ -45,14 +45,14 @@ TEST_CASE("perfbudget: values", "[perfbudget]")
     CHECK(m && near(m->value, (14000.0 - 126.0) / 51));
     /* a frame test: the loop of 126 cycles takes 128 while the handler
        runs, so the handler takes 2/128 of each frame */
-    CHECK(perf_read_out(&r, "bmod", "empty 2520 20000 1\nvblmod 19200 150000 frame\nrc=0\n",
+    CHECK(perf_read_out(&r, "bmod", "empty 252000 20000 1\nvblmod 1920000 150000 frame\nrc=0\n",
                         err, sizeof err) == 0);
     CHECK(r.n == 5);
     m = find(&r, "bmod.vblmod");
     CHECK(m && m->frame
           && near(m->value, PERF_FRAME_CYCLES * (2.0 / 128.0)));
     /* the same test name in two programs: two commands */
-    CHECK(perf_read_out(&r, "bstr", "empty 2520 20000 1\npeekb 686 2000 2\nrc=0\n", err,
+    CHECK(perf_read_out(&r, "bstr", "empty 252000 20000 1\npeekb 68600 2000 2\nrc=0\n", err,
                         sizeof err) == 0);
     m = find(&r, "bstr.peekb");
     CHECK(m && near(m->value, 108.5));
@@ -77,21 +77,24 @@ static int refused(const char *text, const char *msg)
 
 TEST_CASE("perfbudget: malformed", "[perfbudget]")
 {
-    CHECK(refused("empty 2520 20000 1\n", "no exit status"));
-    CHECK(refused("empty 2520 20000 1\nrc=5\n", "rc=5"));
-    CHECK(refused("empty 2520 20000 1\nrc=x\n", "malformed exit status"));
-    CHECK(refused("peekb 686 2000 1\nrc=0\n", "no empty loop"));
-    CHECK(refused("empty 2520 20000 1\npeekb 686 2000\nrc=0\n", "not \"TEST T N PER\""));
-    CHECK(refused("empty 2520 20000 1\npeekb 686 2000 1 1\nrc=0\n", "not \"TEST T N PER\""));
-    CHECK(refused("empty 2520 20000 1\n** Error\nrc=0\n", "line 2"));
-    CHECK(refused("empty 2520 20000 1\npeekb 65536 2000 1\nrc=0\n", "0 to 65535"));
-    CHECK(refused("empty 2520 20000 1\npeekb -1 2000 1\nrc=0\n", "0 to 65535"));
-    CHECK(refused("empty 2520 20000 1\npeekb 686 0 1\nrc=0\n", "iterations"));
-    CHECK(refused("empty 2520 20000 1\npeekb 686 2000 0\nrc=0\n", "calls per iteration"));
-    CHECK(refused("empty 2520 20000 1\npeekb 686 2000 frames\nrc=0\n", "calls per iteration"));
-    CHECK(refused("empty 2520 20000 frame\nrc=0\n", "one call per iteration"));
-    CHECK(refused("empty 2520 20000 1\npeekb 686 2000 1\npeekb 686 2000 1\nrc=0\n", "twice"));
-    CHECK(refused("empty 2520 20000 1\nrc=0\npeekb 686 2000 1\n", "after the exit status"));
+    CHECK(refused("empty 252000 20000 1\n", "no exit status"));
+    CHECK(refused("empty 252000 20000 1\nrc=5\n", "rc=5"));
+    CHECK(refused("empty 252000 20000 1\nrc=x\n", "malformed exit status"));
+    CHECK(refused("peekb 68600 2000 1\nrc=0\n", "no empty loop"));
+    CHECK(refused("empty 252000 20000 1\npeekb 68600 2000\nrc=0\n", "not \"TEST T N PER\""));
+    CHECK(refused("empty 252000 20000 1\npeekb 68600 2000 1 1\nrc=0\n", "not \"TEST T N PER\""));
+    CHECK(refused("empty 252000 20000 1\n** Error\nrc=0\n", "line 2"));
+    /* the time: at most the largest Long; a negative one is an elapsed value
+       that overflowed the Long the program prints */
+    CHECK(refused("empty 252000 20000 1\npeekb 2147483648 2000 1\nrc=0\n", "0 to 2147483647"));
+    CHECK(refused("empty 252000 20000 1\npeekb 99999999999 2000 1\nrc=0\n", "0 to 2147483647"));
+    CHECK(refused("empty 252000 20000 1\npeekb -1 2000 1\nrc=0\n", "0 to 2147483647"));
+    CHECK(refused("empty 252000 20000 1\npeekb 686 0 1\nrc=0\n", "iterations"));
+    CHECK(refused("empty 252000 20000 1\npeekb 68600 2000 0\nrc=0\n", "calls per iteration"));
+    CHECK(refused("empty 252000 20000 1\npeekb 68600 2000 frames\nrc=0\n", "calls per iteration"));
+    CHECK(refused("empty 252000 20000 frame\nrc=0\n", "one call per iteration"));
+    CHECK(refused("empty 252000 20000 1\npeekb 68600 2000 1\npeekb 68600 2000 1\nrc=0\n", "twice"));
+    CHECK(refused("empty 252000 20000 1\nrc=0\npeekb 68600 2000 1\n", "after the exit status"));
 }
 
 /* the judge's lines for run against budgets, in buf; the number of failures */
@@ -114,9 +117,9 @@ TEST_CASE("perfbudget: budgets", "[perfbudget]")
     char err[300], out[2000], table[4000];
     FILE *f;
 
-    CHECK(perf_read_out(&r, "bmath", "empty 2520 20000 1\npeekb 686 2000 1\n"
-                        "pokeb 650 2000 1\nrc=0\n", err, sizeof err) == 0);
-    CHECK(perf_read_out(&r, "bmod", "empty 2520 20000 1\nvblmod 19200 150000 frame\nrc=0\n",
+    CHECK(perf_read_out(&r, "bmath", "empty 252000 20000 1\npeekb 68600 2000 1\n"
+                        "pokeb 65000 2000 1\nrc=0\n", err, sizeof err) == 0);
+    CHECK(perf_read_out(&r, "bmod", "empty 252000 20000 1\nvblmod 1920000 150000 frame\nrc=0\n",
                         err, sizeof err) == 0);
     /* within the budgets (217.0 against 223, the frame test 2220.3 against
        2300); comments, blank lines, a target without decimals, none (-),
@@ -169,8 +172,8 @@ TEST_CASE("perfbudget: tolerance", "[perfbudget]")
     char err[300], out[2000], table[4000];
     FILE *f;
 
-    CHECK(perf_read_out(&r, "bmath", "empty 2520 20000 1\npeekb 686 2000 1\n"
-                        "pokeb 650 2000 1\nrc=0\n", err, sizeof err) == 0);
+    CHECK(perf_read_out(&r, "bmath", "empty 252000 20000 1\npeekb 68600 2000 1\n"
+                        "pokeb 65000 2000 1\nrc=0\n", err, sizeof err) == 0);
     /* peekb 217.0: within 200 + 18, over 200 + 16; the unmarked pokeb 199.0
        is over a plain 198 */
     CHECK(perf_read_budgets(&b, "bmath.peekb 200~18 - x\nbmath.pokeb 199 - y\n", err,

@@ -2442,9 +2442,23 @@ cycle values do not depend on the host's load or on what else runs
   `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
-  it with a CIA-B cascade: timer A divides the E clock by 100, timer B
-  counts its underflows, so one unit is 1000 CPU cycles (0.5 cycles per
-  call at `N` = 2000). Back in Amiga mode it prints one line per loop,
+  it with a 32-bit counter of the two CIA-B timers: timer A counts the E
+  clock over its full range (latch `$FFFF`, continuous) as the low word,
+  timer B counts timer A's underflows as the high word. The E clock is
+  the CPU clock divided by 10 (500 PAL frames measure 7105076 units,
+  142101.5 cycles per frame against 142102), so one unit is 10 CPU cycles
+  (0.005 cycles per call at `N` = 2000). The subroutine `tod` of each
+  program reads the counter: timer B (high byte, then low byte), timer A
+  (high byte, low byte, high byte again; the low byte read again if the
+  high byte changed), timer B again; it reads anew if timer B changed in
+  between or timer A is within 8 ticks of its underflow (where timer B
+  may take the underflow a tick before or after timer A reloads). Both
+  timers count down, so the reading is -1 minus the 32-bit value; the
+  time of a loop is the difference of two readings, a Long taken modulo
+  2^32, which is right across the counter's wrap as long as the loop
+  takes less than 2^31 units (21 billion cycles, 50 minutes of the A500);
+  a larger value would print as a negative number, which `results perf`
+  refuses. Back in Amiga mode it prints one line per loop,
   `TEST T N PER` (`T` units, `PER` calls per iteration or `frame`). Its
   first loop, `empty`, costs 126 to 130 cycles per iteration; that is
   subtracted, so a value includes the call and argument code the compiler
@@ -2499,7 +2513,7 @@ cycle values do not depend on the host's load or on what else runs
   `bchunky` measures `richunkylib`: `RaycastSky`, a ray caster's call per
   screen column, with the heights 1, 10, 100 and 200, and `ChunkyToPlanar`
   of a 320 x 256 chunky bitmap into a 320 x 256 x 8 bitmap (4 calls per
-  loop: more would overflow the timer's 16 bits).
+  loop).
   `bmapshapes` measures `rimapshapeslib`: `BlitMapShape` (a map editor's
   call per tile) of a 16 x 16 and a 32 x 32 map shape, `BlitMapShapeSize`
   and `BlitGroup` of four members, into a window on the Workbench screen.

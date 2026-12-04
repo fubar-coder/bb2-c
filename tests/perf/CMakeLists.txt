@@ -1,7 +1,7 @@
 # The benchmark of the libraries (spec testing/performance-budgets,
 # tests/README.md "The benchmark"): one For loop per command in the
-# cycle-exact A500, timed with a CIA-B timer cascade, the empty loop
-# subtracted; the cycles per call of the C libraries.
+# cycle-exact A500, timed with a 32-bit counter of the CIA-B timers, the
+# empty loop subtracted; the cycles per call of the C libraries.
 #   bench/    the Blitz sources, one program per area (text, tokenised here
 #             with tedsrc tok like the corpus); a program with the header
 #             line "; @rwe NAME..." uses RWE userlibs (below), one with
