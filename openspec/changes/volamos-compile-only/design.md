@@ -1,0 +1,280 @@
+# Design
+
+## Context
+
+See proposal.md, "Why". The facts this design rests on:
+
+- Every compile of the candidates goes through one staged volume per
+  configuration or cell: `corpus_stage` (`tests/corpus/runner/corpus.c`)
+  copies the compiler, `ted` (tedstub), `deflibs`, `acidlibs`, the files
+  and the sources into `RUN/CONFIG/vol/` and writes the job list
+  `vol/jobs` (`log=`, `defaults=`, `runerr=off`, `overflow=on`, `job=`,
+  `build_job=`, the `jobline=` lines, an editor `run=`). The AmigaDOS
+  script (`compile_part`, `build_parts`) only assigns `blitz2:`, sets the
+  Stack, calls `blitz2:blitz2 CORPUS:jobs >CORPUS:out/blitz2.out` and
+  appends `rc=$RC`. The command-line form (`cli=ab3`) also assigns
+  `Blitz3:` and changes into `CORPUS:src`.
+- A comparison with the prev build is a pass with `run=off` and the
+  configurations `clib` and `prev|exe:clib`, run by `corpus_run`: the
+  model's `PREFIX_ID_prev` through `corpusrun case --prev` (`prev_run`,
+  `cr_prev_pass` in `caserun.c`), the old-form `NAME_prev` and
+  `compiler_prev` through `corpusrun pass` (`cmake/prev.cmake`), the
+  selftests `compiler_selftest_*_prev` through `compiler_prev_selftest`
+  (`tests/corpus/CMakeLists.txt`) and `blitz2_selftest_model_*_prev`
+  through `prev_model_test_command` (`tests/blitz2/CMakeLists.txt`).
+- A case test runs its cells in `run_set` (`caserun.c`): cells are
+  grouped by `tc_session_key` (`tools/lib/testconf/testmatrix.c`: machine,
+  rtg, timeout, hang-after, uae, floppy, mount, own) and each group runs in
+  one session (`run_session`, script `cr_session_script`: compiles first,
+  then runs). Compile-only cases (they assert `end.run`) run alone and
+  are never bundled (`tj_bundle_case`, `tj_case_alone`).
+- Amiberry is found at run time through `PATH` (`find_program` in
+  `tools/lib/amiga_emulation/amiga_emulation.c`); a session ends as
+  `done`, `timeout`, `halt`, `exited` or `failed`, and each session writes
+  an `@stat` line (`tools/lib/teststats/statline.h`: unknown keys are
+  ignored, `machine` and `snapshot` are free values;
+  `teststats.c` counts only `snapshot=restored` as warm).
+- volamos 0.25.0 (spike-report.md): exit status = the guest's rc, 97
+  timeout, 98 a failed run (CPU stop, unhandled library call); no
+  AmigaDOS shell, so the runner does the script's work; `--no-config` and
+  `--volumes-dir` keep the user's `~/.volamos*` out. The spike's command:
+  `volamos --no-config --volumes-dir WORK/sys -V CORPUS:WORK/vol -a blitz2:CORPUS:blitz2 --stack 40000 --timeout 300 WORK/vol/blitz2/blitz2 CORPUS:jobs`.
+
+## Goals / Non-Goals
+
+**Goals:**
+- No emulator session for a candidate that volamos can compile; the same
+  verdict as in the emulator for every test in scope.
+- Nothing changes for a machine without volamos.
+
+**Non-Goals:**
+- A preset of its own (option B of the spike named one, `quick`; the
+  user's choice is the narrow B inside the existing presets).
+- Parallel volamos compiles inside one batch pass (the batches stay).
+- Changing the ctest registration of the tests in scope (names, labels,
+  time limits, fixtures).
+
+## Decisions
+
+### D1 One library, two integration points
+
+`tools/lib/volamos/` (C, rule 6) holds: finding `volamos` in `PATH`, the
+version check (D5), building the argument list from a staged volume
+(D4), running it with its stdout to a file and its stderr to
+`volamos.log`, the time it took, and the mapping of its exit status
+(D7). Two callers: `corpus_run` (all passes of the candidates: the prev
+comparisons and their selftests) and `run_set` in `caserun.c` (the cells
+of compile-only cases). The staging (`corpus_stage`, the job list) is
+used unchanged, so both runtimes read the same volume.
+
+Alternative: a fake "session" behind the `amiga_emulation` API, so that
+`corpus_run` and `run_session` stay as they are. Rejected: that API
+carries an AmigaDOS script, mounts and snapshots; volamos has no shell, and
+the runner would have to parse its own script back.
+
+### D2 Candidates are marked, not guessed
+
+A pass is a candidate only with the new pass key `host_compile=on`
+(`corpus.h`; `corpus_parse` refuses it together with `run=on` unless the
+pass is a cell pass, `cell=on`). It is written by `prev_compile_test`
+(`cmake/prev.cmake`, every `NAME_prev`), `cr_prev_pass` (every model
+`PREFIX_ID_prev`, its selftests included) and `compiler_prev_selftest`.
+`prev_compile_plain_pass` (`compiler_prev`) does not write it. A case
+cell is a candidate when it is on the side port and its effective
+`end.run` assertion is `not exists` (a new `tj_compile_only` in
+`tools/lib/testjudge`, beside `tj_bundle_case`).
+
+Alternative: every `run=off` pass. Rejected: it would take in the site
+example compile groups, `compiler_prev` and the equivalence passes, which
+the user's decision does not name and which lose as batches
+(compile-share.md).
+
+### D3 The selection rule
+
+`corpus_host_refusal(pass)` returns NULL (host) or the first reason:
+`machine` other than the default, `uae`, `rtg`, `floppy`, `mount`,
+`serial=on`, `wrap`, `editrun=on`, a `jobline=` with `run=` (or `menu=`),
+`remove`, `defaultdbug`, `cli=amiblitz3`, a configuration whose compiler
+is not this build's or the prev build's (original material), more than
+one source. The keys of a run (`launcher`, `runwrap`, `gate`, ...) do not
+count: the host never runs them. A case cell is first turned into its
+pass (`cr_cell_pass`, as now) and judged by the same function, so the
+rule exists once. `build=` parts (data sources) are allowed: each is one
+more volamos call. Every condition has a case in `test_corpus.c` (D10).
+
+### D4 The volamos call
+
+Per configuration or cell, in the order of the AmigaDOS script: each
+`build=` part, then the main compile. Arguments: `--no-config
+--volumes-dir RUN/CONFIG/emu/volamos-sys -V CORPUS:RUN/CONFIG/vol -a
+blitz2:CORPUS:blitz2` (a part: `CORPUS:PART/blitz2`) `--stack N --timeout
+T`, the compiler's host path and `CORPUS:jobs` (a part: `CORPUS:PART/jobs`).
+`cli=ab3`: also `-a Blitz3:CORPUS:Blitz3 --cwd CORPUS:src` and the
+arguments of `compile_part` (`-s`, `-e`, `-r`). stdout goes to
+`out/blitz2.out` (a part: `PART/blitz2.out`), then `rc=N` is appended as
+the script's `Echo` does. No `--cpu` and no `--jit`: the spike's
+byte-identical results were made so; task 6.1 checks the rest.
+
+### D5 The version pin
+
+`VOLAMOS_VERSION_MIN` 0.25.0 (inclusive) and `VOLAMOS_VERSION_BELOW`
+0.26.0 (exclusive) in `tools/lib/volamos/volamos.h`. The runner runs
+`volamos --version` once per process and parses the first `X.Y.Z` of its
+first line. Below, at or above the bound, or unreadable: no host compile,
+one line `volamos X.Y.Z outside 0.25.0 <= v < 0.26.0: compiles in the
+emulator`. Raising the pin is a commit of its own that repeats task 6.1.
+The exact form of the `--version` output is read from the release in
+task 1.1 (not seen yet: the spike removed the binary).
+
+Alternative: check at configure time (CMake). Rejected: `PATH` at test
+time decides, as for Amiberry, and a configure check would go stale when
+volamos is installed or updated without a reconfigure.
+
+### D6 Fallback and one runtime per comparison
+
+All configurations of a pass run under volamos or all in the emulator: if
+one ends with a fallback reason (D7), the pass discards every host result,
+re-stages (`corpus_stage`) and runs as today. A case cell falls back
+alone (cells are judged against expectations, not against each other).
+A compile-only cell whose host compile leaves the executable its run
+would start (`out/NAME`) falls back too: in the emulator it would have
+run, and the verdict must not depend on the runtime. Without volamos,
+outside the pin or with `BB2C_VOLAMOS=0`, nothing is tried. 77 comes only
+from the emulator path, as today ("Decisions of the user" below).
+
+### D7 Ends and reports
+
+| volamos | Session end | What happens |
+|---|---|---|
+| exit 0 to 96, 99 to 255 | `done` | the compiler's rc; `rc=N` behind `blitz2.out` |
+| exit 97 | `timeout` | judged as an emulator timeout (the prev comparison's "no result" path, the hangstub selftests) |
+| exit 98, a signal, exec fails | - | fallback (D6), `volamos.log` kept in the run directory, one line naming it |
+
+One `@stat` line per host compile group (a configuration or a cell):
+`machine=volamos snapshot=host session=T wait=0.00 timed=T limit=L
+end=E`, the verdict as the emulator path writes it. `teststats.c` counts
+`snapshot=host` like `restored`. A pass prints `corpus: CONFIG: volamos
+(host)` where it now prints `emulator session`. A guest rc of 97 or 98
+cannot be told from volamos' own: blitz2 and tedstub return 0, 5, 10 or
+20, so this is accepted (risk below).
+
+### D8 Scheduling
+
+`tc_session_key` is unchanged. `run_set` first runs the host candidates
+of the set, one after the other (0.2 s each), then groups the rest and
+the fallbacks by session key as now. `corpus_run` runs the configurations
+of a host pass at most `parallel` at a time, like sessions, without
+slots. The ctest properties stay (label `emulator`, the time limit with
+`EMULATION_QUEUE_WAIT`): every candidate may fall back. Host compiles are
+bounded by the ctest jobs, not by `AMIGA_EMULATION_MAX`. The measured
+COST (`tests/data/test-costs.txt`) of the tests that move drops with the
+next refresh (task 6.3); until then ctest only starts them earlier.
+
+### D9 The switch
+
+`BB2C_VOLAMOS=0` turns host compiles off for one ctest run (the
+measurement's "before", a check of the old path). No cache option: the
+runtime decides, as for Amiberry.
+
+### D10 Tests
+
+Host (preset `host`): `tools/tests/test_volamos.cpp` with a fake
+`volamos` (`tools/tests/fake_volamos.c`, a host C program whose version,
+exit status, output and a file it writes are set by environment
+variables): not in `PATH`, below, inside, above the range, unreadable,
+`BB2C_VOLAMOS=0`; the argument list of a plain, a `build=` and a `cli=ab3`
+volume; exit 0, 5, 97, 98, a signal; `rc=N` appended. `test_corpus.c`:
+`corpus_host_refusal` with one broken pass per condition of D3 and the
+plain pass; `host_compile=on` with `run=on` refused by `corpus_parse`.
+`test_caserun.c`: `tj_compile_only` (default `end.run`, `not exists`, a
+deviation only on the side originals), a host cell not in any session
+group, the fallback cell back in its group. `teststats`: a `snapshot=host`
+line counted warm. Emulator label (they need Amiberry for the fallback):
+`volamos_fallback_98` (fake exits 98 for `prev`: the pass runs both
+configurations in the emulator and passes), `volamos_fallback_exe` (fake
+writes `out/NAME` for a compile-only case: the cell runs in the emulator).
+
+### Overlaps with open changes
+
+| File | Open change |
+|---|---|
+| `tools/lib/teststats/statline.h` (doc comment), `teststats.c`, `teststats.h` | `buffer-access-annotations` (`statline.c` `put_value`, header annotations of `teststats`) |
+| `tools/lib/testjudge/testjudge.h`, `tools/lib/testconf/` headers, the new `tools/lib/volamos/volamos.h` | `buffer-access-annotations` (annotates the headers of `tools/lib/`) |
+| `tools/tests/CMakeLists.txt` | `ab3-libs-variant` (new snitch tests), `buffer-access-annotations` |
+| `tests/README.md` | `ab3-libs-variant`, `ab3-mode-g5`, `blitz-coverage`, `coverage-ted-libs` |
+| `TODO.md` (if a line is added) | `ab3-libs-variant`, `ab3-mode-g5`, `blitz-coverage`, `buffer-access-annotations`, `coverage-ted-libs` |
+
+`ab3-mode-g5` edits `tests/corpus/runner/cmd_cd.cpp`, which this change
+does not touch. No order is set (choice below).
+
+### Choices of the planning agent (D-011 (b); for coordinator-decisions)
+
+- Candidates marked by a pass key and `tj_compile_only` (D2), not every
+  `run=off` pass. `Point: the marking misses a test the user meant — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`.
+- Old-form `NAME_prev` and `compiler_selftest_*_prev` are in scope: the
+  round entry's wording names "the *_prev comparisons" and "the prev
+  selftests" without restricting them to the model. `compiler_prev` is
+  out as a batch. `Point: the user meant only the model's comparisons — L2 Possible / I2 Medium / E2 Reasoned → Plan`.
+- One source per candidate pass (D3). `Point: a one-source rule leaves a small multi-source pass in the emulator that would gain — L2 Possible / I1 Low / E2 Reasoned → Monitor`.
+- Every machine but the default stays, a500-204 included (the round
+  entry lists a500/a500-68010/a600 as examples of "the cells bound to the
+  emulator"; volamos models Kickstart 3.1 only). `Point — L1 Unlikely / I1 Low / E3 Proven (spike-report.md, "What volamos is") → Monitor`.
+- Mounts stay in the emulator (no read-only volume in volamos is known).
+  `Point: many compile-only cells carry a mount and fall back — L2 Possible / I1 Low / E1 Assumption → Monitor` (task 6.2 counts the refusals by reason).
+- 98 falls back instead of mapping to `halt` (D7). `Point — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`.
+- 97 maps to `timeout` (D7). `Point: a compile that the emulator finishes times out under the slower interpreter — L1 Unlikely / I2 Medium / E3 Proven (0.2 s per small compile against limits of 90 s and more) → Monitor`.
+- A compile-only cell that writes an executable falls back (D6).
+  `Point — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`.
+- Pin 0.25.0 <= v < 0.26.0 in a header (D5). `Point: a volamos update makes the candidates fall back until the pin is raised — L3 Likely / I1 Low / E2 Reasoned → Monitor`.
+- The measurement's "before" is the same build with `BB2C_VOLAMOS=0`, so
+  the two runs double as the verdict cross-check (task 6). `Point — L1 Unlikely / I1 Low / E2 Reasoned → Monitor`.
+- No order with the overlapping open changes; the second to merge
+  rebases (text and header annotations only). `Point — L2 Possible / I2 Medium / E3 Proven (their tasks.md) → Plan`.
+
+By precedent (step 1): compiles of library tests on a500, a500-68010 and
+a600 stay in the emulator in this change (round volamos-tests, "A plus the
+narrow B", 2026-12-04: "the cells bound to the emulator (inject, editor
+run, a500/a500-68010/a600, uae settings, TED, ab3_cli, originals) stay in
+the emulator"); whether they may move later (compile-share.md, question 2)
+stays open and is not needed here.
+
+## Risks / Trade-offs
+
+- [A compile that opens a requester: the emulator session hangs until its
+  limit, volamos' stub intuition answers and the compile goes on] → none
+  seen in the spike's compiles; task 6.1 compares the verdicts of every
+  test in scope in both runtimes.
+- [volamos is before 1.0 and changes weekly] → the pin (D5); a new
+  release falls back, it never judges unverified.
+- [Executables with runtime error checking differ between runtimes] → one
+  runtime per comparison (D6); no committed data hold such an executable
+  unmasked (compile-share.md, "Executables compared with recorded data").
+- [A guest rc of 97 or 98 is read as volamos' own] → blitz2 and tedstub
+  never return them; a wrong reading gives `timeout` or a fallback, both
+  visible in the output.
+- [Host CPU: compiles beside 8 to 10 emulators on a notebook] → a small
+  compile is 0.165 s CPU; the prev part adds about 400 to 700 s CPU per
+  run (compile-share.md); task 6.2 measures the wall time.
+- [The interplay with the snapshot and slot logic] → host compiles take
+  no slot and no snapshot; fallbacks use the normal path.
+
+## Migration Plan
+
+Nothing to migrate: without volamos the tests run as before. Rollback:
+revert the change, or `BB2C_VOLAMOS=0`.
+
+## Decisions of the user
+
+Round entry "2026-12-04 Without volamos: the emulator; the user installs
+volamos" (decisions repository, `rounds/volamos-tests/decisions.md`):
+
+- Without volamos, or with a version outside the pinned range, the
+  compile-only tests compile in the emulator; a test returns 77 only when
+  neither volamos nor an emulator is there. The user's answer: "Emulator
+  (Recommended)" (the plan's option a). The entry "A plus the narrow B"
+  names the tool as optional and found through `PATH`; "77 without it" was
+  the coordinator's wording there, not the user's answer.
+- The user installs volamos 0.25.0 into `PATH` on this machine ("Ich
+  selbst"). Agents do not install it: tasks 1.1 and 6.2 check
+  `volamos --version` and stop and report to the coordinator when it is
+  not in the pinned range.
