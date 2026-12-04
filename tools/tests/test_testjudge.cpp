@@ -1393,9 +1393,14 @@ TEST_CASE("testjudge: the cases that run on their own", "[testjudge]")
 }
 
 // whether a cell of case c only compiles
-static int compile_only(const fixture &f, const char *cell, const char *c)
+static int compile_only(const fixture &f, const char *cell, const char *c, std::string *why = nullptr)
 {
-    return tj_compile_only(&f.conf, &f.m, f.cell(cell), &f.src, c);
+    char w[200] = "";
+    int r = tj_compile_only(&f.conf, &f.m, f.cell(cell), &f.src, c, w, sizeof w);
+
+    if (why)
+        *why = w;
+    return r;
 }
 
 TEST_CASE("testjudge: the cells that only compile", "[testjudge]")
@@ -1446,6 +1451,48 @@ TEST_CASE("testjudge: the cells that only compile", "[testjudge]")
 
         CHECK(compile_only(f, "default", "a") == 1);
         CHECK(compile_only(f, "default", "b") == 0);
+    }
+    // end.run not exists with an assertion on what only a run shows: a program that
+    // stops at a runtime error before the end entry of its run (2, the reason named)
+    {
+        static const char *const run_queries[][2] = {
+            { "requester", "contains \\\"Software Failure\\\"" }, { "output", "contains \\\"x\\\"" },
+            { "serial", "contains \\\"x\\\"" }, { "inject", "contains \\\"x\\\"" },
+        };
+
+        for (const auto &q : run_queries) {
+            fixture f("", std::string("[asserts]\n\"end.run\" = \"not exists\"\n") + q[0] + " = \"" + q[1] + "\"\n", "a",
+                      sharedsrc);
+            std::string why;
+
+            INFO(q[0]);
+            CHECK(compile_only(f, "default", "a", &why) == 2);
+            CHECK(why == std::string("the program runs (") + q[0] + " asserted)");
+        }
+    }
+    // an explicit default (requester count == 0 named in the file) counts as well
+    {
+        fixture f("", "[asserts]\n\"end.run\" = \"not exists\"\nrequester = \"count == 0\"\n", "a", sharedsrc);
+
+        CHECK(compile_only(f, "default", "a") == 2);
+    }
+    // the requester only in a deviation of the side originals of a fixed bug: the port's
+    // cell is judged plain, compile only
+    {
+        fixture f("", "fixed-orig = 7\n[matrix]\nlibs = [\"cd\", \"clib\"]\n[asserts]\n\"end.run\" = \"not exists\"\n"
+                      "[deviations.\"libs=cd\"]\nrequester = \"contains \\\"Software Failure\\\"\"\n",
+                  "a", sharedsrc);
+
+        CHECK(compile_only(f, "clib", "a") == 1);
+    }
+    // a case that announces a runtime error
+    {
+        fixture f("", "[asserts]\n\"end.run\" = \"not exists\"\n", "a", sharedsrc);
+        std::string why;
+
+        CHECK(compile_only(f, "default", "e", &why) == 2);
+        CHECK(why == "the program runs (!ExpectError in the case)");
+        CHECK(compile_only(f, "default", "a") == 1);
     }
 }
 
