@@ -1,0 +1,9 @@
+--cpu 68000
+volamos: super/super: unhandled library call: opcode 0xa000 at 0x00000e6a (candidates: ...)
+exit status 98
+--cpu 68010
+volamos: super/super: unhandled library call: opcode 0xa000 at 0x00000e6a (candidates: ...)
+exit status 98
+--cpu 68020
+volamos: super/super: unhandled library call: opcode 0xa000 at 0x00000e6a (candidates: ...)
+exit status 98
