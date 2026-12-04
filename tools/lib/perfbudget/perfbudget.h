@@ -7,17 +7,18 @@
  *
  *   TEST T N PER
  *
- *   T    the time of the loop in units of the CIA-B cascade (timer A divides
- *        the E clock by 100, timer B counts its underflows: one unit is
- *        1000 CPU cycles), 0 to 65535
+ *   T    the time of the loop in units of the 32-bit CIA-B counter (timer A
+ *        counts the E clock over its full range, timer B its underflows:
+ *        one unit is an E clock tick, PERF_UNIT_CYCLES CPU cycles), 0 to
+ *        PERF_TIME_MAX (a larger elapsed value prints as a negative Long)
  *   N    the iterations of the loop
  *   PER  the calls per iteration (a positive number), or "frame": the loop
  *        is empty and runs while an interrupt handler works (PlayModule);
  *        the value is the handler's cycles per PAL frame
  *
  * Every program has the empty loop "empty"; its cycles per iteration E are
- * subtracted: a command costs (T * 1000 / N - E) / PER cycles per call, a
- * frame test PERF_FRAME_CYCLES * (1 - E / (T * 1000 / N)) cycles per frame
+ * subtracted: a command costs (T * 10 / N - E) / PER cycles per call, a
+ * frame test PERF_FRAME_CYCLES * (1 - E / (T * 10 / N)) cycles per frame
  * (the share of the frame the handler takes from the loop).  The output
  * ends with the runner's line "rc=N", which must be rc=0.  The command's
  * name is PROGRAM.TEST, PROGRAM the name of the program.
@@ -34,6 +35,10 @@ extern "C" {
 
 /* the 68000 cycles of a PAL frame: 313 lines of 454 cycles */
 #define PERF_FRAME_CYCLES 142102
+/* the CPU cycles of one unit of T: the A500's E clock is the CPU clock / 10 */
+#define PERF_UNIT_CYCLES 10
+/* the largest T: the largest Long, as the programs print it */
+#define PERF_TIME_MAX 2147483647
 
 struct perf_meas {
     char *name;                         /* PROGRAM.TEST */

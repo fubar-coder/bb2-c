@@ -40,20 +40,23 @@ static size_t split(const char *s, const char *e, const char **f, size_t *len, s
     return n;
 }
 
-/* the decimal number of [s, s+n) without sign: 0 = read (in *v) */
+/* the decimal number of [s, s+n) without sign, at most PERF_TIME_MAX (the
+   largest Long): 0 = read (in *v) */
 static int number(const char *s, size_t n, long *v)
 {
-    long x = 0;
+    unsigned long long x = 0;
     size_t i;
 
-    if (!n || n > 9)
+    if (!n || n > 10)
         return -1;
     for (i = 0; i < n; i++) {
         if (s[i] < '0' || s[i] > '9')
             return -1;
-        x = x * 10 + (s[i] - '0');
+        x = x * 10 + (unsigned)(s[i] - '0');
     }
-    *v = x;
+    if (x > PERF_TIME_MAX)
+        return -1;
+    *v = (long)x;
     return 0;
 }
 
@@ -110,8 +113,8 @@ int perf_read_out(struct perf_run *r, const char *program, const char *text, cha
             if (nf != 4)
                 FAIL("%s: line %zu: not \"TEST T N PER\": \"%.*s\"", program, lineno,
                      (int)(e - s), s);
-            if (number(f[1], len[1], &x.t) || x.t > 65535)
-                FAIL("%s: line %zu: the time \"%.*s\" is not 0 to 65535", program, lineno,
+            if (number(f[1], len[1], &x.t))
+                FAIL("%s: line %zu: the time \"%.*s\" is not 0 to 2147483647", program, lineno,
                      (int)len[1], f[1]);
             if (number(f[2], len[2], &x.n) || x.n <= 0)
                 FAIL("%s: line %zu: the iterations \"%.*s\" are not a positive number",
@@ -136,7 +139,7 @@ int perf_read_out(struct perf_run *r, const char *program, const char *text, cha
                 if (x.per != 1)
                     FAIL("%s: line %zu: the empty loop has one call per iteration", program,
                          lineno);
-                empty = x.t * 1000.0 / x.n;
+                empty = x.t * (double)PERF_UNIT_CYCLES / x.n;
                 have_empty = 1;
             }
         }
@@ -150,7 +153,7 @@ int perf_read_out(struct perf_run *r, const char *program, const char *text, cha
         FAIL("out of memory");
     r->m = m;
     for (i = 0; i < nl; i++) {
-        double it = l[i].t * 1000.0 / l[i].n;
+        double it = l[i].t * (double)PERF_UNIT_CYCLES / l[i].n;
         struct perf_meas *p = &r->m[r->n];
         size_t pl = strlen(program), tl = strlen(l[i].test);
 

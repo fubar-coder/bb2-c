@@ -23,348 +23,348 @@ p=&buf(0)
 VWait 5
 BLITZ
 Poke.b $bfde00,0 : Poke.b $bfdf00,0
-Poke.b $bfd400,99 : Poke.b $bfd500,0
+Poke.b $bfd400,$ff : Poke.b $bfd500,$ff
 Poke.b $bfd600,$ff : Poke.b $bfd700,$ff
 Poke.b $bfdf00,$51 : Poke.b $bfde00,$11
 VWait 2
 Gosub tod : t0=tt
 For i=1 To 20000
 Next
-Gosub tod : t(0)=(tt-t0)&65535
+Gosub tod : t(0)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 150000
 Next
-Gosub tod : t(1)=(tt-t0)&65535
+Gosub tod : t(1)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a
 Next
-Gosub tod : t(2)=(tt-t0)&65535
+Gosub tod : t(2)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a*b
 Next
-Gosub tod : t(3)=(tt-t0)&65535
+Gosub tod : t(3)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a/b
 Next
-Gosub tod : t(4)=(tt-t0)&65535
+Gosub tod : t(4)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a MOD b
 Next
-Gosub tod : t(5)=(tt-t0)&65535
+Gosub tod : t(5)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 w3=w1*w2
 Next
-Gosub tod : t(6)=(tt-t0)&65535
+Gosub tod : t(6)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 w3=w1/w2
 Next
-Gosub tod : t(7)=(tt-t0)&65535
+Gosub tod : t(7)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1
 Next
-Gosub tod : t(8)=(tt-t0)&65535
+Gosub tod : t(8)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1*q2
 Next
-Gosub tod : t(9)=(tt-t0)&65535
+Gosub tod : t(9)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1/q2
 Next
-Gosub tod : t(10)=(tt-t0)&65535
+Gosub tod : t(10)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=f1
 Next
-Gosub tod : t(11)=(tt-t0)&65535
+Gosub tod : t(11)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=f1*f2
 Next
-Gosub tod : t(12)=(tt-t0)&65535
+Gosub tod : t(12)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=f1/f2
 Next
-Gosub tod : t(13)=(tt-t0)&65535
+Gosub tod : t(13)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=f1+f2
 Next
-Gosub tod : t(14)=(tt-t0)&65535
+Gosub tod : t(14)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=f1
 Next
-Gosub tod : t(15)=(tt-t0)&65535
+Gosub tod : t(15)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=a
 Next
-Gosub tod : t(16)=(tt-t0)&65535
+Gosub tod : t(16)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Rnd
 Next
-Gosub tod : t(17)=(tt-t0)&65535
+Gosub tod : t(17)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Rnd(100)
 Next
-Gosub tod : t(18)=(tt-t0)&65535
+Gosub tod : t(18)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Sgn(a)
 Next
-Gosub tod : t(19)=(tt-t0)&65535
+Gosub tod : t(19)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Abs(a)
 Next
-Gosub tod : t(20)=(tt-t0)&65535
+Gosub tod : t(20)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=QAbs(q1)
 Next
-Gosub tod : t(21)=(tt-t0)&65535
+Gosub tod : t(21)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Int(q1)
 Next
-Gosub tod : t(22)=(tt-t0)&65535
+Gosub tod : t(22)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Frac(q1)
 Next
-Gosub tod : t(23)=(tt-t0)&65535
+Gosub tod : t(23)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=QLimit(q1,0,10)
 Next
-Gosub tod : t(24)=(tt-t0)&65535
+Gosub tod : t(24)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=QWrap(q1,0,10)
 Next
-Gosub tod : t(25)=(tt-t0)&65535
+Gosub tod : t(25)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Peek.b(p)
 Next
-Gosub tod : t(26)=(tt-t0)&65535
+Gosub tod : t(26)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Peek.w(p)
 Next
-Gosub tod : t(27)=(tt-t0)&65535
+Gosub tod : t(27)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Peek.l(p)
 Next
-Gosub tod : t(28)=(tt-t0)&65535
+Gosub tod : t(28)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 Poke.b p,1
 Next
-Gosub tod : t(29)=(tt-t0)&65535
+Gosub tod : t(29)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 Poke.w p,1
 Next
-Gosub tod : t(30)=(tt-t0)&65535
+Gosub tod : t(30)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 Poke.l p,1
 Next
-Gosub tod : t(31)=(tt-t0)&65535
+Gosub tod : t(31)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a2/b2
 Next
-Gosub tod : t(32)=(tt-t0)&65535
+Gosub tod : t(32)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a2 MOD b2
 Next
-Gosub tod : t(33)=(tt-t0)&65535
+Gosub tod : t(33)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q4/q5
 Next
-Gosub tod : t(34)=(tt-t0)&65535
+Gosub tod : t(34)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a3/b3
 Next
-Gosub tod : t(35)=(tt-t0)&65535
+Gosub tod : t(35)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 w3=w1 MOD w2
 Next
-Gosub tod : t(36)=(tt-t0)&65535
+Gosub tod : t(36)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1 MOD q2
 Next
-Gosub tod : t(37)=(tt-t0)&65535
+Gosub tod : t(37)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=f1 MOD f2
 Next
-Gosub tod : t(38)=(tt-t0)&65535
+Gosub tod : t(38)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=q1
 Next
-Gosub tod : t(39)=(tt-t0)&65535
+Gosub tod : t(39)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=f1
 Next
-Gosub tod : t(40)=(tt-t0)&65535
+Gosub tod : t(40)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 plocal{a}
 Next
-Gosub tod : t(41)=(tt-t0)&65535
+Gosub tod : t(41)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a4*b4
 Next
-Gosub tod : t(42)=(tt-t0)&65535
+Gosub tod : t(42)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Int(q6)
 Next
-Gosub tod : t(43)=(tt-t0)&65535
+Gosub tod : t(43)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Frac(q6)
 Next
-Gosub tod : t(44)=(tt-t0)&65535
+Gosub tod : t(44)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Sgn(q1)
 Next
-Gosub tod : t(45)=(tt-t0)&65535
+Gosub tod : t(45)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=Abs(q6)
 Next
-Gosub tod : t(46)=(tt-t0)&65535
+Gosub tod : t(46)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=Peek.l(4)
 Next
-Gosub tod : t(47)=(tt-t0)&65535
+Gosub tod : t(47)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a*q2
 Next
-Gosub tod : t(48)=(tt-t0)&65535
+Gosub tod : t(48)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a4/q2
 Next
-Gosub tod : t(49)=(tt-t0)&65535
+Gosub tod : t(49)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a4/q7
 Next
-Gosub tod : t(50)=(tt-t0)&65535
+Gosub tod : t(50)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=b4*q2
 Next
-Gosub tod : t(51)=(tt-t0)&65535
+Gosub tod : t(51)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=q7*4
 Next
-Gosub tod : t(52)=(tt-t0)&65535
+Gosub tod : t(52)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a*q7
 Next
-Gosub tod : t(53)=(tt-t0)&65535
+Gosub tod : t(53)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=q1*q2
 Next
-Gosub tod : t(54)=(tt-t0)&65535
+Gosub tod : t(54)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=q1*q7
 Next
-Gosub tod : t(55)=(tt-t0)&65535
+Gosub tod : t(55)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=q7*q7
 Next
-Gosub tod : t(56)=(tt-t0)&65535
+Gosub tod : t(56)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 500
 f3=f1^f2
 Next
-Gosub tod : t(57)=(tt-t0)&65535
+Gosub tod : t(57)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 500
 f3=f4^f5
 Next
-Gosub tod : t(58)=(tt-t0)&65535
+Gosub tod : t(58)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1+q2
 Next
-Gosub tod : t(59)=(tt-t0)&65535
+Gosub tod : t(59)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=(w4/w5)/w6
 Next
-Gosub tod : t(60)=(tt-t0)&65535
+Gosub tod : t(60)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 f3=(w4/w5)/w6
 Next
-Gosub tod : t(61)=(tt-t0)&65535
+Gosub tod : t(61)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1*q7
 Next
-Gosub tod : t(62)=(tt-t0)&65535
+Gosub tod : t(62)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q7*q7
 Next
-Gosub tod : t(63)=(tt-t0)&65535
+Gosub tod : t(63)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 q3=q1 MOD 16
 Next
-Gosub tod : t(64)=(tt-t0)&65535
+Gosub tod : t(64)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 w3=w1 MOD 16
 Next
-Gosub tod : t(65)=(tt-t0)&65535
+Gosub tod : t(65)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 by3=by1 MOD 16
 Next
-Gosub tod : t(66)=(tt-t0)&65535
+Gosub tod : t(66)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=a MOD 16
 Next
-Gosub tod : t(67)=(tt-t0)&65535
+Gosub tod : t(67)=tt-t0
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
@@ -438,9 +438,15 @@ NPrint "lmod16 ",t(67)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255
-tl=Peek.b($bfd600)&255
+th=(th LSL 8)+(Peek.b($bfd600)&255)
+tl=Peek.b($bfd500)&255
+tt=Peek.b($bfd400)&255
+t2=Peek.b($bfd500)&255
+If t2<>tl Then tt=Peek.b($bfd400)&255 : tl=t2
+tl=(tl LSL 8)+tt
 t2=Peek.b($bfd700)&255
-If t2<>th Then tl=Peek.b($bfd600)&255 : th=t2
-tt=65535-((th LSL 8)+tl)
+t2=(t2 LSL 8)+(Peek.b($bfd600)&255)
+If t2<>th OR tl<8 OR tl>65527 Then Goto tod
+tt=-1-((th LSL 16)+tl)
 Return
 

@@ -20,7 +20,7 @@ Buffer 1,16384
 VWait 5
 BLITZ
 Poke.b $bfde00,0 : Poke.b $bfdf00,0
-Poke.b $bfd400,99 : Poke.b $bfd500,0
+Poke.b $bfd400,$ff : Poke.b $bfd500,$ff
 Poke.b $bfd600,$ff : Poke.b $bfd700,$ff
 Poke.b $bfdf00,$51 : Poke.b $bfde00,$11
 Slice 0,44,320,256,$fff8,3,8,8,320,320
@@ -30,87 +30,87 @@ VWait 2
 Gosub tod : t0=tt
 For i=1 To 20000
 Next
-Gosub tod : t(0)=(tt-t0)&65535
+Gosub tod : t(0)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 150000
 Next
-Gosub tod : t(1)=(tt-t0)&65535
+Gosub tod : t(1)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 SpecialBlock 0,1,96,96
 Next
-Gosub tod : t(2)=(tt-t0)&65535
+Gosub tod : t(2)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 SpecialBlock 0,1,3852
 Next
-Gosub tod : t(3)=(tt-t0)&65535
+Gosub tod : t(3)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 TBlock 0,96,96
 Next
-Gosub tod : t(4)=(tt-t0)&65535
+Gosub tod : t(4)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 500
 BPredatorBlit 0,0,20,20 : BPredatorBlit 0,0,60,20 : BPredatorBlit 0,0,100,20 : BPredatorBlit 0,0,140,20
 UnBuffer 0
 Next
-Gosub tod : t(5)=(tt-t0)&65535
+Gosub tod : t(5)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 SpecialBlockBitmap 0,2,96,96
 Next
-Gosub tod : t(6)=(tt-t0)&65535
+Gosub tod : t(6)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 SpecialBlockBitmap 0,2,3852
 Next
-Gosub tod : t(7)=(tt-t0)&65535
+Gosub tod : t(7)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 c=PredatorBlit(0,100,96)
 Next
-Gosub tod : t(8)=(tt-t0)&65535
+Gosub tod : t(8)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 500
 BColourBlit 0,0,20,20,5 : BColourBlit 0,0,60,20,2
 BColourBlit 0,0,100,20,7 : BColourBlit 0,0,140,20,1
 UnBuffer 0
 Next
-Gosub tod : t(9)=(tt-t0)&65535
+Gosub tod : t(9)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 SetupMapTwo 40
 Next
-Gosub tod : t(10)=(tt-t0)&65535
+Gosub tod : t(10)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 CreateShape 20,10,mem,0
 Next
-Gosub tod : t(11)=(tt-t0)&65535
+Gosub tod : t(11)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 SpecialBlockToShape 0,1,12
 Next
-Gosub tod : t(12)=(tt-t0)&65535
+Gosub tod : t(12)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 2000
 BlockToShape 0,12
 Next
-Gosub tod : t(13)=(tt-t0)&65535
+Gosub tod : t(13)=tt-t0
 Use BitMap 3
 Gosub tod : t0=tt
 For i=1 To 2000
 TBlockImage img,0,96,32
 Next
-Gosub tod : t(14)=(tt-t0)&65535
+Gosub tod : t(14)=tt-t0
 Gosub tod : t0=tt
 For i=1 To 500
 BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0
 BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0
 UnBuffer 1
 Next
-Gosub tod : t(15)=(tt-t0)&65535
+Gosub tod : t(15)=tt-t0
 Use BitMap 0
 VWait 2
 AMIGA
@@ -133,8 +133,14 @@ NPrint "btblockimage4u ",t(15)," 500 1"
 End
 tod:
 th=Peek.b($bfd700)&255
-tl=Peek.b($bfd600)&255
+th=(th LSL 8)+(Peek.b($bfd600)&255)
+tl=Peek.b($bfd500)&255
+tt=Peek.b($bfd400)&255
+t2=Peek.b($bfd500)&255
+If t2<>tl Then tt=Peek.b($bfd400)&255 : tl=t2
+tl=(tl LSL 8)+tt
 t2=Peek.b($bfd700)&255
-If t2<>th Then tl=Peek.b($bfd600)&255 : th=t2
-tt=65535-((th LSL 8)+tl)
+t2=(t2 LSL 8)+(Peek.b($bfd600)&255)
+If t2<>th OR tl<8 OR tl>65527 Then Goto tod
+tt=-1-((th LSL 16)+tl)
 Return
