@@ -745,6 +745,15 @@
 # runs of the original (perf_bgfx.pass, tag orig). The 48 lines before them
 # measured before and after (a loop added behind them moved none by more than
 # 2.3 cycles).
+# bmod.vblfx (new, perf-hot-path-coverage task 2.4): vblmod for the module of
+# tests/perf/data/bmod_fx.mod.spec (a note in every voice of every row,
+# effects 0 to 4 and A, a row with F, D and B), played with PlayModule after
+# PlayMed; B~T from eight runs of main 99c9abd14 plus the task: 3831.4 to
+# 3832.2 in five runs, 3932.5 to 3948.9 in three with the snapshots made
+# anew (as vblmod: 2174.6 to 2177.5 and 2278.9 to 2295.6); B the highest,
+# T twice the spread (117.5). The target: two runs of perf-original (3910.4,
+# 3925.3). The existing lines in the same runs: vblmod 2174.6 to 2295.6
+# (budget 2418~120), playmed 9782.2 to 9784.2 (9796~7).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -973,6 +982,7 @@ bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
 bmod.vblmod                 2418~120   2409.5  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9796~7     9950.0  PlayMed
+bmod.vblfx                3949~236   3925.3  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))

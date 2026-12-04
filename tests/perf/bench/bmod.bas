@@ -1,12 +1,14 @@
 ; bmod - perf benchmark: the PlayModule interrupt per frame, PlayMed per call
 ; (vblmod subtracts the loop lp, the same code, run before PlayModule; the
 ; module starts right after a VWait: the difference does not depend on where
-; the libraries put the program)
+; the libraries put the program); vblfx is vblmod for the module of bmod_fx.mod.spec
+; (effects 0 to 4 and A, B, D and F), played after PlayMed
 DEFTYPE .l
 Dim t(4)
 c=0
 LoadModule 0,"CORPUS:data/t111_song.mod"
 LoadMedModule 0,"CORPUS:data/t112_song.med"
+LoadModule 1,"CORPUS:data/bmod_fx.mod"
 VWait 5
 BLITZ
 Poke.b $bfde00,0 : Poke.b $bfdf00,0
@@ -29,11 +31,17 @@ PlayMed
 Next
 Gosub tod : t(2)=tt-t0
 StopMed
+VWait : PlayModule 1
+Gosub tod : t0=tt
+Gosub lp
+Gosub tod : t(3)=tt-t0
+StopModule
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 150000 1"
 NPrint "vblmod ",t(1)," 150000 frame"
 NPrint "playmed ",t(2)," 2000 1"
+NPrint "vblfx ",t(3)," 150000 frame"
 End
 lp:
 For i=1 To 150000

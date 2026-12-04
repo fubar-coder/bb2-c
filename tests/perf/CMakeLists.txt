@@ -102,15 +102,20 @@ foreach(b IN LISTS bas)
 		VERBATIM)
 	list(APPEND perf_sources ${out})
 endforeach()
-# the modules bmod plays: the corpus's descriptions (tests/corpus/data)
+# the modules bmod plays: the corpus descriptions (tests/corpus/data), else
+# bmod_fx.mod's own (tests/perf/data: no corpus source names it)
 set(PERF_DATA ${CMAKE_CURRENT_BINARY_DIR}/data)
 set(perf_data)
-foreach(name t111_song.mod t112_song.med)
+foreach(name t111_song.mod t112_song.med bmod_fx.mod)
 	set(out ${PERF_DATA}/${name})
+	set(spec ${PROJECT_SOURCE_DIR}/tests/corpus/data/${name}.spec)
+	if(NOT EXISTS ${spec})
+		set(spec ${CMAKE_CURRENT_SOURCE_DIR}/data/${name}.spec)
+	endif()
 	add_custom_command(OUTPUT ${out}
 		COMMAND ${CMAKE_COMMAND} -E make_directory ${PERF_DATA}
-		COMMAND ${MKTESTDATA} ${PROJECT_SOURCE_DIR}/tests/corpus/data/${name}.spec ${out}
-		DEPENDS ${PROJECT_SOURCE_DIR}/tests/corpus/data/${name}.spec ${MKTESTDATA} host_tools
+		COMMAND ${MKTESTDATA} ${spec} ${out}
+		DEPENDS ${spec} ${MKTESTDATA} host_tools
 		COMMENT "Generating perf data ${name}"
 		VERBATIM)
 	list(APPEND perf_data ${out})
