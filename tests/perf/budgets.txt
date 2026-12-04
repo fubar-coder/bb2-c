@@ -706,6 +706,12 @@
 # (7995.7 to 8002.5, 8005.4 seen on another build; the spread between
 # builds and sessions of about 20 cycles, not code, T back to its earlier
 # 17).
+# sortlib's SORT_FN with the pivot as a masked byte offset and a register
+# barrier on hi before j = hi + 1 (rc27-library-performance task 6.4; round
+# entry "2026-12-04 Over-budget lines (task 6.1): budgets, sortlib fix, lea
+# pattern", "Fix aufnehmen (Recommended)"; rc27 had kept a third register
+# per level): from two runs of ctest -R perf_bstr, bstr.sort201 80375.3 ->
+# 77746.1/77743.9 (78576 -> 78527; the original's 77694.0).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -993,7 +999,7 @@ bstr.read4                    261      254.0  Restore dd : Read c,c,c,c
 bstr.nextitem51               219      217.8  ResetList ll() : While NextItem(ll()) : Wend
 bstr.addkill                  783      961.0  ResetList ll() : If AddItem(ll()) Then KillItem ll()
 bstr.resetlist                 87       83.0  ResetList ll()
-bstr.sort201                78576    77694.0  Sort sa()
+bstr.sort201                78527    77694.0  Sort sa()
 bstr.bin                     1711     2119.0  r$=Bin$(a)
 bstr.midlong                 2407     3136.0  r$=Mid$(n$,3,40) (n$ 60 characters)
 bstr.rightlong               2369     3077.0  r$=Right$(n$,40)
