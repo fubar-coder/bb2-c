@@ -1,0 +1,127 @@
+# compiler/library-loading
+
+## Purpose
+
+What of the library files `acidlibs` and `deflibs` blitz2 keeps in
+memory, when it reads a library's code from the file, how it deals with
+the file and with out of memory, and that none of it changes what a
+compile produces.
+
+## ADDED Requirements
+
+### Requirement: Only the headers of acidlibs stay resident
+After the start and between compiles, blitz2 SHALL keep of every library
+in `acidlibs` only its header (structure, token table, max-info block)
+and where its code and relocations lie in the file.
+
+#### Scenario: Start without a source
+- **WHEN** blitz2 has started with `acidlibs` and `deflibs` and shows the editor
+- **THEN** no code of an `acidlibs` library other than the `LIBF_CONSTOK` ones is in memory
+
+### Requirement: Some library code stays resident
+The code SHALL stay resident for a library that constant evaluation runs
+in place (flag `LIBF_CONSTOK`), for the libraries of `deflibs`, for the
+compiler's own library, for the userlibs of `blitz2:userlibs/` and for
+the library files of AB3 mode.
+
+#### Scenario: Constant evaluation
+- **WHEN** a constant expression calls a routine of a `LIBF_CONSTOK` library during the compile
+- **THEN** the routine runs from memory without a read of the file
+
+### Requirement: The library file format stays
+The library files SHALL be read in their existing format; no library
+file is written, converted or required in another layout.
+
+#### Scenario: The original's acidlibs
+- **WHEN** blitz2-c starts with the `acidlibs` of the CD
+- **THEN** it loads and compiles with it as before
+
+### Requirement: A used library's code is read at compile time
+The first use of an `acidlibs` library in a compile pass SHALL read its
+code and relocations from the library file. Nothing read SHALL serve the
+next compile or the next pass of the same compile ("make smallest code",
+the retry after "Not Enough Object Memory"): they read again.
+
+#### Scenario: Two compiles
+- **WHEN** a program that uses a library is compiled twice
+- **THEN** both compiles read that library's code from the file
+
+### Requirement: Direct mode after a compile
+What the direct mode and the calculator need of the libraries the
+compiled program uses SHALL be available after the compile; a further
+read of the file SHALL happen only for code that was not copied into the
+program (the error check area without runtime error checking, a library
+area that ran full).
+
+#### Scenario: Direct mode after a run
+- **WHEN** a program is compiled and run from the editor and a direct mode line calls a command of a library the program uses
+- **THEN** the line compiles and runs as with the previous blitz2
+
+### Requirement: The results do not depend on where the code comes from
+Every executable, every program run from the editor, every resident and
+every file TED writes SHALL be byte-identical to what the previous blitz2
+produces from the same source and options, with and without runtime
+error checking, with "make smallest code", and in BB2 mode of
+`blitz2-ab3`.
+
+#### Scenario: The prev comparison
+- **WHEN** `ctest --preset all` runs with the `prev` build of the commit before the change
+- **THEN** the corpus, the CD corpus, the compiler tests, `ab3_cli`, `ted_ab` and the site examples report no difference
+
+### Requirement: The library file is open only during a compile
+blitz2 SHALL open a library file at the first read of a compile and close
+it when the compile ends, also when it ends with an error or is stopped.
+A read outside a compile (direct mode, help text) SHALL open and close
+the file itself.
+
+#### Scenario: Compile ended by an error
+- **WHEN** a compile that has read a library ends with a syntax error
+- **THEN** the library file is closed
+
+### Requirement: A missing, changed or unreadable library file
+Before the first read of a compile blitz2 SHALL check that the file's
+size and date are those it had when the libraries were loaded. If the
+file cannot be opened, has changed, or a read returns less than asked,
+the compile SHALL end with an error that names the file, at the line
+that needed the library; the editor SHALL stay usable and RELOAD ALL
+LIBS SHALL load the file again.
+
+#### Scenario: The file was deleted after the start
+- **WHEN** `acidlibs` is renamed after the start and a program is compiled
+- **THEN** the compile ends with the error for a library file that cannot be opened, and the cursor is on the line that used the first library
+
+#### Scenario: The file was replaced after the start
+- **WHEN** `acidlibs` is replaced by a file of another size or date after the start and a program is compiled
+- **THEN** the compile ends with the error for a changed library file, and after RELOAD ALL LIBS the same compile succeeds
+
+### Requirement: Out of memory while reading a library
+If the memory for a library's code or for the relocations kept for the
+compile cannot be allocated, the compile SHALL end with the error "Out of
+Memory" at the line that used the library, without a retry.
+
+#### Scenario: No memory for the code
+- **WHEN** a compile uses a library and the allocation for its code fails
+- **THEN** the compile ends with "Out of Memory" and the editor stays usable
+
+### Requirement: Help texts are not kept for an editor that fetches them
+When the editor announces the help call (editor/help-text), the headers
+of `acidlibs` and `deflibs` SHALL be kept without their help texts;
+without the announcement they SHALL be kept as in the file. A library
+whose header offsets cannot be mapped SHALL be kept as in the file.
+
+#### Scenario: TED-C
+- **WHEN** blitz2-c starts with TED-C
+- **THEN** the help texts of the `acidlibs` and `deflibs` tokens are not in memory, and the names are
+
+#### Scenario: The original TED
+- **WHEN** blitz2-c starts with the original TED 1.1
+- **THEN** the token list holds the help texts as before
+
+### Requirement: The token list keeps its layout
+The token list SHALL keep its layout (`next`, number, name, help text,
+even) for every reader (TED, the debugger, `debuglib`); a help text left
+out is the empty string.
+
+#### Scenario: The debugger
+- **WHEN** a program compiled under TED-C stops in `defaultdbug`
+- **THEN** the debugger shows the token names of the source lines as before

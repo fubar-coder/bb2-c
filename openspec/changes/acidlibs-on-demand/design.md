@@ -1,0 +1,384 @@
+# Design
+
+## Context
+
+See proposal.md, "Why". The user's decisions this change carries out
+(decisions repository, `rounds/first-release/decisions.md`; quoted, not
+reworded):
+
+- "2026-12-05 Memory: criterion, on-demand acidlibs, stack, help texts,
+  1.3 crash", status active: Quote (1) "Mindestens wie das Original
+  (Recommended)" (rule: on a 1 MB A500, after start and load and after
+  compiling, at least as much free memory as BB2 2.10); Quote (2) "Ja,
+  ohne Cache (Recommended)" (rule: blitz2 keeps the acidlibs headers
+  resident and reads a used library's code and relocations at compile
+  time; no cache; the file format stays); Quote (4) rule: "help texts
+  loaded on demand; ... DEFAULTDBUG and the object buffers stay loaded at
+  start".
+- "2026-12-05 Memory work in parallel; the library rounds after it",
+  status active: Quote (1) "Alles drei Agents (Recommended)"; Quote (2)
+  "Erst nach Punkt 3 (Recommended)" (the per-library rounds wait until
+  on-demand loading is built and measured).
+
+What the code does today (main, 2570376da):
+
+- `loadlibgroup` (`asmlibs.c:1442`) reads `acidlibs` and `deflibs` whole
+  into one buffer each; `linklibgroup` links the structures in place
+  (each library: file length, 32 bytes of hunk header, the hunk contents:
+  structure, token table, max-info block, code; then `HUNK_RELOC32`).
+  `fixlibs` (`asmlibs.c:1670`) walks the token tables, links the token
+  nodes into the token list and sets `maxinfo` = the end of the max-info
+  block = the start of the code. The help text of a token is the string
+  behind its name in the token node; TED shows it in the screen title on
+  Help (`programs/ted/src/mouse.c` `help`, `help_core`); TED, the debugger
+  and `debuglib` walk the token list (`docs/architecture.md`, 3.1).
+- The code is read in these places: `uselib3a` (`asmlibs.c:1082-1131`: the
+  copy into the program's library area `lib`, the relocation, the
+  `tokejsr` scan `handlejsrs` 1312-1326), `tokecode` (`asmlibs.c:1268`,
+  `1285`: the first word of a routine, `$Axxx`), `doajsr2` and `ajsruse`
+  (`libcall.c:1280-1316`, `1371-1382`: the `$A0xx` prefixes, the `Dc.l` of
+  a Blitz-mode variant, the inline code copied with `pokecode2`), and the
+  constant evaluation (`libcall.c:1276`: `jsr` into the library in
+  memory; only `LIBF_CONSTOK` libraries, `uselib3a` refuses others with
+  `badconerr`). `uselib2` (init/finit dependency lists), `maxit`
+  (`data.c:1751`), `sendmd` (`libcall.c:1520`), `getmaxlib`/`maxjsr`
+  (`tokens1.c`), `libcall.c:1088` read the header.
+- Measured on the built `acidlibs` (282,652 bytes, 84 libraries; a
+  throw-away reader in the planner's scratch, figures reproducible with
+  `blitzlib`'s reader): headers 57,712 bytes (largest 4,482), code 199,844
+  (largest library 16,452), relocations 20,404; help texts 11,121 bytes
+  of text; `LIBF_CONSTOK` libraries 64080, 64735, 64835 with 594 bytes of
+  code. `deflibs` (39 libraries): headers 51,080 (largest 6,750), code
+  1,996, relocations 592, help texts 13,677 bytes. Longest help text 104
+  bytes.
+- Offsets into the header are stored in the file: `initsub`/`finitsub`
+  (+22, +28: 77 of 77 in `acidlibs`, 74 of 74 in `deflibs` point into the
+  header, to a nullsub entry), the five longs of `!libfin` (toke, load,
+  save, use, free: 120 of 120 into the header) and some longs of the
+  12-byte sub records (`Dc.l error1,code,error2`). Every such offset is
+  covered by a `HUNK_RELOC32` entry inside the header: `acidlibs` has
+  1,552 relocations below the code start = 1,304 sub-record code offsets
+  + 77 init/finit + 120 `!libfin` + 51 error-area offsets (+$2C); the 39
+  sub-record longs below the code start that carry no relocation are
+  flags (`error1 = 1`, Blitz-mode only), not offsets. No relocation in
+  the code points into the header.
+- The object buffers (pc, lib, data1, data2) are one allocation of fixed
+  size (`makeallox`, `stmts.c:713`); a compile that overflows them sets
+  `nomemleft`, shows "Not Enough Object Memory" and may run the pass
+  again with larger buffers or "make smallest code" (two passes;
+  `compile.c:241-275`). `resetlibs` clears `LIBF_USED` per pass.
+- `blitz2` and `blitz2-ab3` link the same core (`programs/blitz2/
+  CMakeLists.txt`, `blitz2_core`); AB3 mode loads its four BigLibs with
+  `loadlibgroup` too (`ab3libs.c:52`).
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The resident memory of the libraries is the headers (with
+  TED-C: without help texts) plus the `LIBF_CONSTOK` code, `deflibs`'
+  code and per-library bookkeeping.
+- During a compile at most one library's code is held besides the
+  program buffers (option (a) of Q1), plus the relocations the compile
+  applied.
+- Every result byte-identical; the change is a rework of where blitz2
+  keeps the code, not of what it does with it.
+
+**Non-Goals:**
+
+- Fewer bytes per compile in the program (#1196), smaller libraries (the
+  library rounds), the compiler stack, the Kickstart 1.3 crash,
+  DEFAULTDBUG and object buffers (proposal.md, "Not in scope").
+- AB3 mode: its four library files keep their code resident and their
+  help texts (`ab3cli` does not announce the help call). `blitz2-ab3`
+  shares the code and is affected in BB2 mode exactly as `blitz2`; AB3
+  mode is out of the first release (round rule (1)).
+
+## Decisions
+
+Ratings in the notation of the decisions repository's `catalog.md`.
+Choices marked "planner's choice (Plan/Monitor)" are taken by the
+planning agent (D-011 (b)); the coordinator records them.
+
+**D1. A record per library in front of its structure.** Every library in
+memory gets a small record (where its code is: resident pointer or file
+position and lengths; the file offset of the code start `codeoff`; its
+group; the size of its allocation) placed immediately before its
+`struct blitzlib`. The structure and the token table keep the file's
+layout (the token list, the debugger, `debuglib` read them). For a
+library kept as in the file, `codeoff` equals `maxinfo`; for a compacted
+one (D5) `maxinfo` is the end of the compacted max-info block (used by
+`LIBMAX_E`, `sendmd`) and `codeoff` the file's code start (used by every
+code-offset computation: `off - codeoff + outaddr`, the relocation
+`+= outaddr - codeoff`, `handlejsrs`). For the embedded `compilerlib`
+the record lies in the 32 bytes of hunk header in front of each
+structure; `loadalib` allocates it in front; one shared function frees a
+library (used by `freeblitzlibs` and `ext_loaduserlibs`).
+Alternatives: a separate table looked up by library (a search on every
+`doajsr2`); a flag bit in `flags` (bits other than 14/15 belong to the
+file). Planner's choice.
+`Point: record in front of every library structure — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
+
+**D2. All code reads through one access path.** The places listed in
+"Context" read code only through one function (or macro) that takes the
+library and a file-relative code offset; header reads stay direct. Done
+first with the code still resident (task group 2), so that the prev
+comparison proves the conversion alone before anything is read on demand.
+An audit by grep of every address formed from a library pointer
+(`(UBYTE *)bl +`, `(UBYTE *)l +`, `(ULONG)bl +`, `maxinfo`) is part of
+that task; its list goes into `reports/access-sites.md`.
+`Point: a code read missed by the audit reads a header byte or freed memory — L2 Possible / I5 Critical / E2 Reasoned → Decide` — this is the I5 risk of Q1 (a), see there; the mitigation is the audit list, the host tests of D4 and the prev comparison.
+
+**D3. Where the code is during a compile (open question Q1; recommended
+(a)).** (a) `uselib3a` reads the library's code and relocations from the
+file into a temporary buffer (largest library 16.4 KB + 1.7 KB
+relocations), copies and relocates exactly as now from that buffer, runs
+`handlejsrs` on it, keeps the list of the relocations it applied (as
+code offsets; only those it really applied: not the error-area ones
+without runtime error checking, not those after `nomemleft`), and frees
+the buffer. Later reads (`tokecode`, `doajsr2`, `ajsruse`) take the bytes
+from the copy in the program's library area at `outaddr + off - codeoff`
+and undo the relocation of any applied relocation they overlap (subtract
+`outaddr - codeoff`); bytes that were not copied (error area without
+runtime error checking, past the end of a full library area) are read
+from the file. The kept relocations are freed when the next compile pass
+starts, on RELOAD ALL LIBS and at the end. (b) The code of every used
+library stays in memory from its first use until the next compile (the
+direct mode needs it after the compile); simple, every read as today.
+Consequences: see "Expected saving". (a) is the only variant that keeps
+the compile within the 1 MB A500 for programs that use much library code
+(the analysis: 10-140 KB of code per compile).
+
+**D4. The header walk, the compaction and the help lookup as pure C.**
+One module without AmigaOS calls (compiled into `blitz2_core` and into a
+host snitch test): walk a library's hunk with bounds checks (the walk of
+`fixlibs`, ending at the code start), compact its header (D5), and find
+the help text of the N-th entry in a header as in the file. A second pure
+module holds the read-from-copy logic of D3 (a): given the copy, the
+applied relocations, `outaddr`, `codeoff` and a fallback reader, return
+the original bytes. The host tests run them on every library of the
+built `acidlibs`, `deflibs`, `compilerlib.big` and the RWE variants:
+the compacted header walks to the same entries, names, forms and token
+count; every remapped offset points at the same entry or name; each
+help lookup returns the file's text; the read-from-copy logic returns
+the file's bytes for every offset with runtime error checking on and
+off and with a library area that ran full. Broken input (a header that
+runs past the hunk, a relocation outside the hunk, a truncated reloc
+block): the walk refuses it, and the loader leaves the library out as
+it does for a short file today (#3).
+Planner's choice.
+`Point: pure-C modules tested on the host — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
+
+**D5. Help texts out of the header only under an announcing editor.**
+`begin` (`main.c`) loads the editor before the libraries; if the editor's
+services table announces the help call (D6), blitz2 fills it in and the
+loader compacts each header of `acidlibs` and `deflibs`: every help text
+becomes the empty string (name, 0, 0, padded to even), and every long of
+the header that a relocation inside the header marks and whose value
+lies below the code start is mapped to its new place (value minus the
+bytes removed before it). A library whose known offset fields
+(`initsub`, `finitsub`, the `!libfin` longs) point into the header
+without a relocation is kept as in the file. `LIBF_CONSTOK` libraries are
+kept as in the file (their code runs in place and stays next to its
+header). Without the announcement every header stays as in the file: the
+original TED under blitz2-c behaves as today. Planner's choice:
+keeping the original TED's help unchanged is the behaviour of today; the
+alternative (always compact; the original TED shows the name only)
+changes what a user of the original TED sees.
+`Point: compaction only under an announcing editor, reloc-driven remap — L2 Possible / I2 Medium / E3 Proven (counts above) → Plan`
+
+**D6. The help call.** TED-C's comdata gets one more entry in the block
+announced by `'TEDm'` (`docs/ted/comdata.md`; the count of entries from
+114 grows by one): a data long `helpcall`, 0 at start. blitz2-c, when the
+count covers it, stores there the address of its entry stub
+(registers: d0.w token, a0 buffer, d1.l size; returns d0.l length or 0;
+the stub loads blitz2's a4 like the other callbacks). TED-C's `help`
+calls it when the token's help text in the list is empty and the long is
+not 0; it copies the result as it copies a help text from the list. The
+compiler finds the library by the token's range, opens the group file,
+checks size and date (D7), reads that library's header as in the file
+into a temporary buffer (largest 6.8 KB), walks to the entry, copies the
+text, frees, closes. The edstub announces the entry by default, so the
+corpus, compiler and site tests run with compacted headers; an edstub
+option turns it off for one test of the uncompacted path.
+Alternatives: an `edstruct` extension behind a marker (blitz2 → TED;
+reads past the original's 28 bytes); TED reading the library file itself
+(a second reader of the format).
+`Point: the help call as a comdata entry filled in by blitz2 — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
+**D7. The library file.** At load blitz2 records per group the file's
+size and date (`Examine` of a lock; works on Kickstart 1.3). A compile
+opens a group's file at the first library read of the compile, checks
+size and date with `Lock`/`Examine` before (a mismatch is the "changed"
+error), seeks to the library's code and reads; the handle stays open for
+the rest of the compile (all passes) and is closed by the function that
+ends a compile, on every path (normal end, error through `err`, the
+"Not Enough Object Memory" requester's cancel, STOP). A read in direct
+mode or for the help call opens and closes the file itself. Errors
+(texts: Q2) go through `err` at the current line; out of memory through
+`nomemerr` ("Out of Memory", D-018: a notice, no retry).
+Alternatives: keep the file open from the start (holds a lock on the
+file between compiles; a floppy cannot be swapped without a requester
+when blitz2 reads); no change check (a replaced file gives wrong code).
+`Point: open per compile, size and date check — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
+**D8. What stays resident.** `LIBF_CONSTOK` libraries (whole, as in the
+file); `deflibs`' code (1,996 bytes: one more file open per compile for
+2 KB is not worth it; its help texts are still compacted); `compilerlib`,
+userlibs of `blitz2:userlibs/`, AB3 mode's four files (code resident, as
+today). The group is read at start one library at a time through one
+temporary buffer of the largest library's size (no 282 KB block).
+`Point: deflibs code and AB3 groups resident — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
+
+**D9. Read again per pass.** "Make smallest code" and the retry after
+"Not Enough Object Memory" run `dopass` again; each pass reads the used
+libraries again (keeping them across passes would hold their code during
+the whole compile, the memory (a) saves). Speed only.
+`Point: read per pass — L2 Possible / I1 Low / E2 Reasoned → Monitor`
+
+**D10. The memory test and the timing.** The analysis' driver
+(`memdrv.c`, decisions repository `tasks/memory-analysis.md`) is
+committed under `tests/memory/` (C, built with the Amiga toolchain; rule
+6), with a committed synthetic source of the analysis' size (about 870
+lines, 20 KB tokenised, a typical set of libraries) and a registration
+in CMake. It runs on `amiga_run --machine a500 --cold --set
+chipmem_size=1 --set bogomem_size=2` (512 KB chip + 512 KB slow) for the
+port and for the CD's original (label `originals`); the port's figures
+are compared with the original's. While the port misses the criterion
+the test carries `bug-port` with an issue (spec testing/memory-
+measurement). The timing uses the emulated clock (`DateStamp` ticks of
+the emulated machine) with the ADF in `DF0:` at the real drive speed
+and on the hard file, for the port and the prev build; reported only.
+`Point: the criterion test as bug-port while it fails — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
+## Expected saving (E2, from the analysis' numbers; the measurement of task 6.2 decides)
+
+Free memory on the 1 MB A500 (512 chip + 512 slow), without the
+driver, the analysis' program:
+
+| Point | Original | Port today | Port with this change, Q1 (a) | Q1 (b) |
+|---|---|---|---|---|
+| after start and load | 253 | about 18, load fails | about 266 (+222 code and relocations, +26 help texts, -3 records) | about 266 |
+| lowest point of the compile | (fits) | not reached | about 30-35 (one library's code held) | 266 - 143 - 65 - X: fails for X above about 55 KB |
+| after CREATE EXECUTABLE | 141 | not reached | about 113-118 | about 118 - X |
+
+X is the code of the libraries a compile uses (10-140 KB by the
+analysis). The port's compile itself needs 143.5 KB against the
+original's 112.7 KB (2 MB reference: used memory from "started with
+source" to "after CREATE EXECUTABLE"); its cause is not analysed (likely
+the larger library code in the enlarged object buffers: the executable
+is 170,160 against 140,012 bytes). So with (a) the criterion "after start
+and load" is projected met (about +13 KB), "after compiling" projected
+missed by about 23-28 KB. The remaining levers are outside this change:
+the compiler stack (9-12 KB if a safe smaller value exists, rule (3)),
+the per-library rounds (they wait for this change, rule (2) of the
+second entry), #1196.
+
+Speed (estimate; task 6.3 measures): from floppy each library a compile
+uses is a seek and a read (about 3-15 s per compile by the analysis; a
+"make smallest code" compile reads twice); the help call one seek and a
+read of at most 6.8 KB; the start reads the same bytes as today. From a
+hard disk the cost is a few hundred ms at most.
+
+## Byte-identity, and how it is checked
+
+The change alters what blitz2 holds in memory, not what it emits. Checks:
+the prev build (`cmake --preset amiga -DBLITZ2_PREV=ON`, tests/README.md
+"The prev build") and `ctest --preset all` after each task group that
+touches the compiler (groups 2, 3, 4), no `PREV_INTENDED` for a result;
+`ted_ab` (Cc against Pc, including 27-help) and, before the merge of
+group 4, `ted_ab_originals` (Rc unchanged); the host tests of D4. The
+programs `blitz2`, `blitz2-ab3` and `ted` change (rule 3: checked by the
+tests, named in the commit messages). `acidlibs`, `deflibs` and the
+library files are not touched (`prev_results`).
+
+## Risks / Trade-offs
+
+- [A code read not converted (D2)] → the audit list, the conversion
+  proved alone by the prev comparison, the host test of the read logic.
+- [The copy in the program changed before a later read: a program run
+  from the editor writes into its own library code, the debugger patches
+  it; direct mode then reads the changed bytes] → only prefix words and
+  inline code are read later, which libraries do not write;
+  `Point: later reads see a copy the run changed — L1 Unlikely / I5 Critical / E1 Assumption → Decide` (part of Q1 (a); a short check: grep the libraries' sources for writes into their own code area, and one `ted_ab`-style case "compile, run, direct mode call of an inline routine").
+- [Single-floppy A500: the Blitz2 disk must be in a drive at every compile
+  and Help press] → inherent in decision (2); Q4.
+- [`first-release` scripts time out on the floppy] → its task 4.x time
+  limits are raised by the timing of 6.3 (relation below).
+- [Fragmentation: about 123 header allocations] → measured in 6.2 (the
+  largest free block is in the samples).
+
+## Overlaps with open changes
+
+Files two open changes would edit: `programs/blitz2/src/asmlibs.c`
+(`ab3-mode-g5`: assembler tables; `compiler-function-optimizer`:
+assembler label references; this change: the library functions);
+`programs/blitz2/src/libcall.c` (`console-break-option`: `makelsub3`;
+this change: `doajsr2`, `ajsruse`, `sendmd`); `programs/blitz2/src/
+compile.c` (`blitz-coverage`, `compiler-function-optimizer`,
+`console-break-option`; this change: the end of a compile);
+`programs/blitz2/src/ab3libs.c` (`ab3-libs-variant`: the file list; this
+change: the free call in `ext_loaduserlibs`); `tests/README.md` (most
+open changes, own sections). All in other functions or sections; no
+order needed.
+`Point: merge conflicts in the shared files — L2 Possible / I1 Low / E2 Reasoned → Monitor`
+
+## Relation to first-release
+
+No contradiction found. Points: (1) its emulator tests (tasks 4.2, 4.4,
+4.6) run blitz2 from the ADF in `DF0:`; with this change every compile
+reads from the floppy, so their time limits follow the timing of task
+6.3; (2) its task 4.3 (1 MB chip only, `bogomem_size=0`) measures
+another configuration than the criterion (512 chip + 512 slow) and
+should run after this change; (3) its design D6 still speaks of the
+programs being "about 230 KB larger" (older figure; not this change's to
+edit). `Point: release tests time out on the floppy — L2 Possible / I2 Medium / E2 Reasoned → Plan` (a note for that change's implementer, through the coordinator).
+
+## Open Questions (the user's; also in the planner's report)
+
+Answered by the user on 2026-12-05: (a) for each of Q1-Q4
+(rounds/first-release, entry "acidlibs-on-demand: Q1-Q4"). The options
+are kept below for the reasoning.
+
+**Q1. Where the code of a used library is during and after the compile.**
+(a) Recommended: read into a temporary buffer at the first use, copied
+into the program as today, freed; later reads from the program's copy
+with the relocation undone, the relocations applied kept until the next
+compile (a few KB; they are bookkeeping for that compile's direct mode,
+not a cache: the next compile reads again). (b) The used libraries' code
+stays from its first use until the next compile. Consequences: (a)
+keeps the compile within 1 MB (lowest point about 30 KB free) and gives
+about 113-118 KB after the compile; more code to get right (D2, D3),
+I5 if a read differs (results change), caught by the prev comparison
+for the programs in the tests. (b) is simple and reads exactly as
+today, but holds 10-140 KB more during and after the compile: the
+analysis' program would not compile on the 1 MB A500, and "after
+compiling" falls further below the original. The reading "the kept
+relocations are no cache" is the planner's; it touches the wording of
+rule (2).
+`Point: Q1 (a) — L2 Possible / I5 Critical / E2 Reasoned → Decide`
+Evidence raised by: one emulator run that prints the sum of the code
+sizes of the libraries the analysis' program (and three corpus programs)
+use, X.
+
+**Q2. The texts of the new compile errors.** (a) Recommended: "Library
+file not found: NAME" (the text AB3 mode already uses for a missing file,
+#1210) when the file cannot be opened; "Library file changed: NAME" when
+size or date differ (the user then chooses RELOAD ALL LIBS); "Library
+file not readable: NAME" for a short read. (b) One text for all three
+("Can't read library file: NAME"). (c) Other wording given by the user.
+`Point: Q2 (a) — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+
+**Q3. Help text that cannot be read.** (a) Recommended: the title shows
+the name alone, no message (as an empty help text; the OOM rule's "else
+fail silently" in spirit). (b) The name and a short note, e.g. "(no help
+text)". (c) A beep and the old title.
+`Point: Q3 (a) — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+
+**Q4. The floppy consequence.** With rule (2) a one-drive A500 working
+from a data disk is asked for the Blitz2 disk at every compile (and at a
+Help press on a library token), where the original read it only at the
+start. (a) Recommended: accept it as the consequence of "ohne Cache" and
+name it in the release notes. (b) Revisit rule (2) for floppy users (a
+cache, which the user excluded).
+`Point: Q4 (a) — L3 Likely / I3 Observable / E2 Reasoned → Decide`
