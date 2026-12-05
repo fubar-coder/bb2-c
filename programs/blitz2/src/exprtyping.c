@@ -22,6 +22,9 @@
 
 /* ------------------------------------------------------------ rationals */
 
+/* rq_floor, cv_wrap and cv_q are not inlined: gcc would copy their 64-bit
+   arithmetic, a long sequence on the 68000, into every caller */
+
 /* an exact value num/den (den > 0, lowest terms); ok 0: beyond int64 */
 struct rq {
     int64_t n, d;
@@ -104,7 +107,7 @@ static int rq_isint(struct rq a)
     return a.ok && a.d == 1;
 }
 
-static int64_t rq_floor(struct rq a)
+static __attribute__((noinline)) int64_t rq_floor(struct rq a)
 {
     int64_t q = a.n / a.d;
 
@@ -291,7 +294,7 @@ static int cv_iswhole(unsigned k)
     return k >= ET_BYTE && k <= ET_LONG;
 }
 
-static int64_t cv_wrap(int64_t v, unsigned k)
+static __attribute__((noinline)) int64_t cv_wrap(int64_t v, unsigned k)
 {
     return k == ET_BYTE ? (int8_t)(uint8_t)(uint64_t)v
                         : k == ET_WORD ? (int16_t)(uint16_t)(uint64_t)v : (int32_t)(uint32_t)(uint64_t)v;
@@ -308,7 +311,7 @@ static int64_t cv_whole(const struct cv *a)
 }
 
 /* the value as 48.16 (value * 65536) */
-static int64_t cv_q(const struct cv *a)
+static __attribute__((noinline)) int64_t cv_q(const struct cv *a)
 {
     return cv_iswhole(a->k) ? a->v * 65536 : a->v;
 }
