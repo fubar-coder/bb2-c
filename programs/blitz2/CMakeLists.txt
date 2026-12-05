@@ -17,6 +17,13 @@ option(BLITZ2_BASEREL "address globals relative to a4 (-fbaserel)" ON)
 # the coverage configuration (preset amiga-cov): blitz2 and blitz2-ab3
 # record the functions they execute in TEST:cov (shared/cov/cov.h)
 option(BLITZ2_COVERAGE "blitz2 and blitz2-ab3 with function coverage" OFF)
+# link-time optimisation of the C code (not of the glue: glue*.c with its
+# entry stubs and div64.c, whose routines gcc calls only after LTO has
+# resolved the symbols); off in the coverage configuration
+option(BLITZ2_LTO "blitz2 and blitz2-ab3 with link-time optimisation" ON)
+if(BLITZ2_COVERAGE)
+	set(BLITZ2_LTO OFF)
+endif()
 include(${PROJECT_SOURCE_DIR}/shared/cov/cov.cmake)
 # blitz2_compile(TARGET): the compiler options of the program's sources
 function(blitz2_compile target)
@@ -32,6 +39,9 @@ function(blitz2_compile target)
 	endif()
 	if(BLITZ2_COVERAGE)
 		cov_instrument(${target})
+	endif()
+	if(BLITZ2_LTO)
+		target_compile_options(${target} PRIVATE -flto)
 	endif()
 endfunction()
 
@@ -59,6 +69,9 @@ set_property(SOURCE src/asmlibs.c APPEND PROPERTY OBJECT_DEPENDS ${COMPILERLIB_D
 if(BLITZ2_COVERAGE)
 	cov_exclude(${glue_sources})        # their entry stubs load a4
 endif()
+if(BLITZ2_LTO)
+	set_source_files_properties(${glue_sources} src/div64.c PROPERTIES COMPILE_OPTIONS -fno-lto)
+endif()
 
 # blitz2_program(TARGET SOURCES...): one compiler, the core with the
 # implementation of the extension points in SOURCES
@@ -71,6 +84,12 @@ function(blitz2_program target)
 	endif()
 	if(BLITZ2_BASEREL)
 		target_link_options(${target} PRIVATE -fbaserel)
+	endif()
+	# -flto=auto: the LTRANS jobs of the partitions in parallel (without it
+	# lto-wrapper warns that it compiles them one after the other); the
+	# partitions do not depend on the number of jobs, the result is the same
+	if(BLITZ2_LTO)
+		target_link_options(${target} PRIVATE -flto=auto -Os)
 	endif()
 	# no symbol table in release builds
 	target_link_options(${target} PRIVATE $<$<CONFIG:Release,MinSizeRel>:-s>
