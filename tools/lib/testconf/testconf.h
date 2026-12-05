@@ -491,8 +491,8 @@ int tc_cell_isolated(const struct tc_config *conf, const struct tc_matrix *m, si
  *        session if their keys are the same.
  *
  * The key holds the settings the session takes from its first cell: the
- * cell's values of `machine`, `rtg`, `timeout` and `hang-after` (an unset
- * one as ""), and the elements of the list settings `uae`, `floppy` and
+ * cell's values of `machine`, `rtg`, `timeout`, `hang-after`,
+ * `crash-grace`, `crash-check` and `end-on-alert` (an unset one as ""), and the elements of the list settings `uae`, `floppy` and
  * `mount`, each in the order of the list (the order a
  * configuration gives is the order the emulator gets; the paths are
  * absolute, tc_resolve).  A cell with `serial = "on"` (the remote end of
@@ -508,7 +508,9 @@ int tc_cell_isolated(const struct tc_config *conf, const struct tc_matrix *m, si
  * leaves the time limit to the environment shares a session with one that
  * sets it to the same value; with env NULL or without that value it stays
  * "".  An unset `hang-after` stays "" (a test that sets it is not bundled,
- * tj_bundle_case).
+ * tj_bundle_case), as do the settings of the crash check (`crash-grace`,
+ * `crash-check`, `end-on-alert`: a test that sets one is not bundled
+ * either).
  * @return the key (malloc'd), NULL = out of memory
  */
 char *tc_session_key(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const struct tc_env *env);
@@ -544,7 +546,7 @@ enum tc_qkind {
     TC_Q_OUTPUT,                /* output: the printed output */
     TC_Q_SERIAL,                /* serial: the bytes sent over the serial port */
     TC_Q_INJECT,                /* inject: the report of inject */
-    TC_Q_SESSION,               /* session: done, timeout, halt */
+    TC_Q_SESSION,               /* session: done, timeout, halt, crash */
     TC_Q_END_CASE,              /* end.case: the end entry of the case */
     TC_Q_END_RUN,               /* end.run: the end entry of the run */
     TC_Q_CHECK,                 /* check.NS.NAME[.expected|.actual] */
@@ -566,8 +568,14 @@ enum tc_qkind {
                                    (PLACE NAME TEXT) */
     TC_Q_COMPILE_WARNING,       /* compile.warnings.K: its K-th entry (rest:
                                    K, decimal from 1) */
-    TC_Q_COMPILE_RC             /* compile.rc: the return code of a
+    TC_Q_COMPILE_RC,            /* compile.rc: the return code of a
                                    command-line compile */
+    TC_Q_CRASH_VECTOR,          /* crash.vector: the exception's vector of the
+                                   session's first crash (the crash check) */
+    TC_Q_CRASH_ALERT,           /* crash.alert: its alert code */
+    TC_Q_CRASH_ADDRESS,         /* crash.address: its fault address (a bus or
+                                   address error) */
+    TC_Q_CRASH_TASK             /* crash.task: the name of its task */
 };
 
 /** @brief A parsed query. */

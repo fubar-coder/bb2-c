@@ -29,6 +29,10 @@ static const struct {
     { "serial", TC_Q_SERIAL },
     { "inject", TC_Q_INJECT },
     { "session", TC_Q_SESSION },
+    { "crash.vector", TC_Q_CRASH_VECTOR },
+    { "crash.alert", TC_Q_CRASH_ALERT },
+    { "crash.address", TC_Q_CRASH_ADDRESS },
+    { "crash.task", TC_Q_CRASH_TASK },
     { "end.case", TC_Q_END_CASE },
     { "end.run", TC_Q_END_RUN },
 };
@@ -180,6 +184,10 @@ static unsigned allowed_ops(int qkind)
     case TC_Q_COMPILE_WARNINGS: return TEXT | EX | B(TC_P_COUNT);
     case TC_Q_COMPILE_RC: return CMP | EX;
     case TC_Q_SESSION: return B(TC_P_EQ) | B(TC_P_NE);
+    case TC_Q_CRASH_VECTOR:
+    case TC_Q_CRASH_ALERT:
+    case TC_Q_CRASH_ADDRESS: return CMP | EX;
+    case TC_Q_CRASH_TASK: return TEXT | EX;
     case TC_Q_END_CASE:
     case TC_Q_END_RUN: return EX;
     case TC_Q_CHECK: return CMP | B(TC_P_CONTAINS) | B(TC_P_NOT_CONTAINS) | B(TC_P_MATCHES);
@@ -197,11 +205,17 @@ static const char *allowed_words(int qkind)
     case TC_Q_COMPILE:
     case TC_Q_COMPILE_JOB:
     case TC_Q_DATA: return "ok|none";
-    case TC_Q_SESSION: return "done|timeout|halt";
+    case TC_Q_SESSION: return "done|timeout|halt|crash";
     case TC_Q_CHECK: return "ok|fail|not-run";
     case TC_Q_RUN: return "done|open|not-run";
     }
     return NULL;
+}
+
+/* the crash queries whose value is an integer */
+static int crash_number(int qkind)
+{
+    return qkind == TC_Q_CRASH_VECTOR || qkind == TC_Q_CRASH_ALERT || qkind == TC_Q_CRASH_ADDRESS;
 }
 
 static int word_in(const char *list, const char *w)
@@ -361,9 +375,9 @@ int tc_pred_parse(const char *text, int qkind, struct tc_pred *pr, char *msg, si
             ok = 1;
         else if (op == TC_P_EQ || op == TC_P_NE)
             ok = (pr->vtype == TC_PV_INT && (qkind == TC_Q_RC || qkind == TC_Q_CHECK || qkind == TC_Q_RUN_RC
-                                             || qkind == TC_Q_COMPILE_RC))
+                                             || qkind == TC_Q_COMPILE_RC || crash_number(qkind)))
                  || (pr->vtype == TC_PV_STR && qkind != TC_Q_RC && qkind != TC_Q_SESSION && qkind != TC_Q_RUN
-                     && qkind != TC_Q_RUN_RC && qkind != TC_Q_COMPILE_RC)
+                     && qkind != TC_Q_RUN_RC && qkind != TC_Q_COMPILE_RC && !crash_number(qkind))
                  || (pr->vtype == TC_PV_WORD && word_in(allowed_words(qkind), pr->str));
         else
             ok = pr->vtype == TC_PV_INT;
@@ -483,6 +497,10 @@ static int end_query(int kind)
 {
     switch (kind) {
     case TC_Q_SESSION:
+    case TC_Q_CRASH_VECTOR:
+    case TC_Q_CRASH_ALERT:
+    case TC_Q_CRASH_ADDRESS:
+    case TC_Q_CRASH_TASK:
     case TC_Q_RC:
     case TC_Q_REQUESTER:
     case TC_Q_END_CASE:

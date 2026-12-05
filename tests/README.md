@@ -442,6 +442,9 @@ escapes) is refused with file and line.
 | `overflow-check` | `off`, `on` | the compiler option "overflow checking" (default `off`): blitz2 checks a conversion that may overflow (to a narrower type, and `Int` of a 48.16 value) only when it and runtime error checking are on; `on` is set in the compiler's start options (tedstub `overflow=on`) and refused in a cell of `ab3` or `amiblitz3` (the command line has no switch for it) |
 | `rwe` | list | the RWE user libraries the program needs |
 | `timeout`, `hang-after` | integer | time limit of a session, silence that ends it as a hang (seconds) |
+| `crash-grace` | integer | the seconds the machine runs on after the first crash before the crash check ends the session (at least 1, default 2: the requester's line is still seen) |
+| `crash-check` | `off` | the sessions run without the crash check and end as without it (`timeout`, `halt`): for a job that goes on after a crash (the program suspended, a child crashed); default the check |
+| `end-on-alert` | `any` | a recoverable alert ends the session as a crash too, for a job that waits at its requester (Kickstart 1.3 and 2.04 wait for a click; default: only an untrapped exception and a dead-end alert); `crash-grace`, `crash-check` and `end-on-alert` are part of the session key, and a test that sets one is not bundled |
 | `stack` | integer | the stack of the compiler and the program |
 | `serial`, `rtg`, `pad` | `off`, `on` | the serial peer, the RTG emulator, inject's `pad` (default `off`) |
 | `isolate` | `off`, `on` or a list of selectors | `on`: every cell an emulator session of its own; a list of cell selectors (the grammar of `exclude`): the cells they match (default `off`); no axis |
@@ -599,7 +602,9 @@ name that is no job of the test is refused naming file, line and query.
 | `compile.warnings` | the warnings of the driver's compile, one line per warning in the order the compiler gave them (below); the empty text if it gave none; not captured if the compile did not end. No default. Refused in a cell of `compiler = "amiblitz3"` (its warnings have another form and other names) | `==`/`!=` string, `contains`, `not contains`, `matches`, `exists`, `count CMP integer` (the number of entries) |
 | `compile.warnings.K` | the K-th entry of `compile.warnings` (K from 1) without its newline; beyond the list not captured | as `compile.warnings` but `count` |
 | `compile.rc` | the return code of a compile from the command line (`compiler = "ab3"` or `"amiblitz3"`: the `rc=` line behind the compiler's output); not captured if the compile did not end. No default. Refused in a cell of the editor path (`port`, `orig195`, `orig210`), whose return code is that of the whole job list | `CMP integer`, `exists` |
-| `session` | how the session ended | `==`/`!=` with `done`, `timeout`, `halt` |
+| `session` | how the session ended: `done` the job's end, `timeout` the time limit or the hang check, `halt` the emulated CPU halted, `crash` the crash check (an untrapped exception or a dead-end alert, "Running them"; judged like `timeout` for every other query) | `==`/`!=` with `done`, `timeout`, `halt`, `crash` |
+| `crash.vector`, `crash.alert`, `crash.address` | the session's first crash (the crash check, also of a session that ended `done` in its grace): the exception's vector (5 a division by zero, 3 an address error), the alert's code (`$81000005`), the fault address of a bus or address error; a value the crash does not have (an alert has no vector, an exception no alert code, only a bus or address error an address) and a session without a crash: not captured | `CMP integer` (the code and the address as `$` values, 32 bits), `exists` |
+| `crash.task` | the name of the crash's task (`ln_Name`, e.g. `Initial CLI` for the job's shell; the command's name is not part of it); not captured where it could not be read | `==`/`!=` string, `contains`, `matches`, `exists` |
 | `end.case`, `end.run` | the end entry of the case, of the run | `exists`, `not exists` |
 | `check.NS.NAME` | the check's verdict: `fail` if any of its entries failed, `not-run` without entries; of a named `!ExpectError`: `ok` its requester came, `fail` it did not | `==`/`!=` with `ok`, `fail`, `not-run` |
 | `data.FILE` | the compile of the data source `ID.test/FILE` ([Test-local data](#the-run-configuration)): `ok`, `error LINE MESSAGE` (the line of the data source) or `none`; by default `== ok`, and a result its assertion does not ask for makes the cases of the cell BROKEN | as `compile` |
@@ -749,7 +754,7 @@ deviation declares the original's other error (`== fail` with its
 layout (it returns or hangs, crashes or not) declares its ends in the
 table `ends."SELECTOR"` of the test's own file: a required `reason` and
 under every other key a named alternative, a non-empty list of `QUERY
-PREDICATE` (the grammar above; the queries `session`, `rc`, `requester`,
+PREDICATE` (the grammar above; the queries `session`, `crash.*`, `rc`, `requester`,
 `end.case`, `end.run`, `output`, `check.*`, `run.*`). It is a declared deviation:
 it applies where the deviations apply, counts for `fixed-orig` and
 `extension`, and is refused with `fixed` and in a `tests.toml`. There the
@@ -835,7 +840,7 @@ instead of `any`. Where that needs excessive effort, a stable hang or halt
 is declared as the specific end.
 
 A test keeps a specific end (the requester text, the alert number, a single
-`session == timeout` or `halt`) only if that end is the bug itself and not
+`session == timeout`, `halt` or `crash`) only if that end is the bug itself and not
 a consequence of corrupted memory: an odd address on the 68000, a V36
 call on Kickstart 1.3, a division by zero, a call through a base of 0 (the
 vector table at the low addresses is fixed), an error message, a loop that
@@ -3075,8 +3080,11 @@ memory layout, which the volume changes (`blitzcoplib-maxslice-zero`: a
 time out with it, a halt of the CPU without). A fixed test: only clib,
 nothing of the CD, [Fixed tests](#fixed-tests). What a
 configuration shows (the *observation*) are sections: `[session]`
-(`done`, `timeout` for a crash or hang, `halt` for a crash that halted
-the emulated CPU), `[compile]` (`ok`,
+(`done`, `timeout` for a hang or a crash the crash check does not see,
+`halt` for a crash that halted the emulated CPU, `crash` for one the
+crash check ended: an untrapped exception or a dead-end alert; a test
+whose job goes on after a crash: `; @pass crash_check=off`; one that
+waits at a recoverable alert: `; @pass end_on_alert=any`), `[compile]` (`ok`,
 `error LINE MESSAGE`, `none`), `[run]` (output of the program with
 `rc=N`), `[blitz2]` (what the compiler or the wrapper writes besides
 the log, with `rc=N`), `[log]` (the log of tedstub). The expectation is
@@ -3350,11 +3358,15 @@ sessions of the normal run (open, fixed and regression tests) get
 run, from the file the gate or the first program creates
 (`amiga_emulation_params.hang_arm`), never from the start of the job: the
 compile is silent for long on a loaded host (23 s seen), and a session is
-never ended in it. A program that hangs, or crashes into the alert that
-reboots the machine, ends as a timeout after N seconds, the observation of a
-run to the limit. A compile that hangs keeps the whole limit: no sign separates
-it from a slow compile. A program that computes silently for longer than N
-seconds sets `; @pass hang_after=N`, `; @pass hang_from=run` stays. The
+never ended in it. A program that hangs ends as a timeout after N seconds,
+the observation of a run to the limit. A program that crashes (an untrapped
+exception, a dead-end alert) ends its session by the crash check about 2 s
+after the crash, before the silence ends it, with the observation `crash`
+(the recorded `ID.orig` says `crash` where the original's wait was a crash;
+the verdicts are those of a run to the limit). A compile that hangs keeps the
+whole limit: no sign separates it from a slow compile. A program that
+computes silently for longer than N seconds sets `; @pass hang_after=N`,
+`; @pass hang_from=run` stays. The
 verdict of every test is the same as with the limit alone (checked against all
 tests of the preset `bug-orig`).
 
@@ -3487,7 +3499,7 @@ never in both forms (the registration would take the old one).
 | `; @pass runwrap=@INJECT@\|pad` | `pad = "on"` |
 | `; @pass runwrap=@INJECT@\|OPTIONS` | `runwrap = "@INJECT@\|OPTIONS"` |
 | `; @pass file=DEST\|SRC`, `dirs=`, `remove=`, `mount=`, `floppy=` | `files`, `dirs`, `remove`, `mount`, `floppy` (the same values, a list of strings) |
-| `; @pass timeout=N`, `hang_after=N`, `runtime_errors=on`, `serial=on`, `rtg=on`, `uae=`, `jobline=`, `runargs=`, `launcherargs=` | `timeout`, `hang-after`, `runtime-errors = "on"`, `serial`, `rtg`, `uae`, `jobline`, `runargs`, `launcherargs` |
+| `; @pass timeout=N`, `hang_after=N`, `crash_grace=N`, `crash_check=off`, `end_on_alert=any`, `runtime_errors=on`, `serial=on`, `rtg=on`, `uae=`, `jobline=`, `runargs=`, `launcherargs=` | `timeout`, `hang-after`, `crash-grace`, `crash-check = "off"`, `end-on-alert = "any"`, `runtime-errors = "on"`, `serial`, `rtg`, `uae`, `jobline`, `runargs`, `launcherargs` |
 | `; @rwe NAME...` | `rwe = ["NAME", ...]` |
 | `; @pass jobline=run=r001\|CORPUS:src/ID.bb2\|RAM:con` (the program run from the editor) | `editor-run = "on"`: the driver runs from the editor instead of from the shell; the old shell run (`runargs` and a `NumPars` branch that only printed a line) goes; `[log]`'s `OUTPUT r001 ...` lines become `output`, the console of the run |
 | `; @pass defaultdbug=PATH` | `defaultdbug = "PATH"` (with `editor-run = "on"`) |
@@ -3669,7 +3681,13 @@ cells.
   entry; the checks behind it are not run. Set `hang-after`/`timeout` in
   the test's configuration where the old one had `; @pass
   hang_after=`/`timeout=`. Declare `session == timeout` only for a
-  program that really hangs.
+  program that really hangs. A program that crashes (the guru, "Software
+  Failure", a dead-end alert) ends by the crash check about 2 s after the
+  crash: declare `session = "== crash"` (and, where the crash is the bug
+  itself, `crash.vector` or `crash.alert`); a job that goes on after a
+  crash (a child crashed, the program waits suspended and the job runs
+  on) sets `crash-check = "off"` and keeps its old end; one that waits at
+  a recoverable alert's requester sets `end-on-alert = "any"`.
 * **Slow originals.** The old form had no hang check unless the `.orig`
   said timeout; the model ends a run after 8 s without output. An
   original that computes for longer (`stringfunclib-mid-overflow` copies
@@ -4037,7 +4055,8 @@ observation of the original TED 1.1 under blitz2 2.10 (R5, the
 reference): `ID.orig` next to `ID.drv`, pass key `orig=`
 ([Recorded originals](#recorded-originals)). The
 observation of a run is its result (OK, `FAIL step N ...`, `TIMEOUT`
-for a crash or hang, `HALT` for a crash that halted the emulated CPU) and the expectations it misses
+for a hang or a crash the crash check does not see, `HALT` for a crash
+that halted the emulated CPU, `CRASH` for one the crash check ended) and the expectations it misses
 (file: `[state]` and `[problems]`, the problem lines as the report has
 them); REPRODUCED needs the same observation (the A/B comparison of the
 whole run directories, which a live R5 run allowed, is gone: the
@@ -4052,7 +4071,9 @@ NAME` (that file is loaded), `; @command ARGS` (instead of
 `TEDAB:tools/inject`/`TEDAB:tools/wbrun` in front, or `Execute` of a
 script made with `@file`), `; @expect data NAME "DATA"`, `; @expect
 [no]stdout "TEXT"`, `[no]log` (teddrive's log), `[no]screen DUMP
-"TEXT"` (the decoded dump), `[no]file NAME "TEXT"`. ctest `bug_orig_ID`,
+"TEXT"` (the decoded dump), `[no]file NAME "TEXT"`, and the crash check's
+`; @crash-check off` (a run that goes on after a crash) and `; @end-on-alert
+any` (a run that waits at a recoverable alert ends as `CRASH`). ctest `bug_orig_ID`,
 report `build/<preset>/tests/bug-orig/ID.txt`, the runs in
 `.../ID/run-XXXXXX/sNNN/vol/runs/ID/{R5,C5}` (kept when the test fails); `bug_orig_ted_lint` (host) checks
 the scripts, `bug_orig_ted_selftest_broken` (label `emulator`) must come

@@ -82,7 +82,9 @@ TEST_CASE("testassert: queries", "[testassert]")
                 { "compile.log", TC_Q_COMPILE_LOG }, { "output", TC_Q_OUTPUT }, { "serial", TC_Q_SERIAL },
                 { "inject", TC_Q_INJECT }, { "session", TC_Q_SESSION }, { "end.case", TC_Q_END_CASE },
                 { "end.run", TC_Q_END_RUN }, { "compile.inject", TC_Q_COMPILE_INJECT },
-                { "compile.warnings", TC_Q_COMPILE_WARNINGS }, { "compile.rc", TC_Q_COMPILE_RC } };
+                { "compile.warnings", TC_Q_COMPILE_WARNINGS }, { "compile.rc", TC_Q_COMPILE_RC },
+                { "crash.vector", TC_Q_CRASH_VECTOR }, { "crash.alert", TC_Q_CRASH_ALERT },
+                { "crash.address", TC_Q_CRASH_ADDRESS }, { "crash.task", TC_Q_CRASH_TASK } };
     for (const auto &q : all) {
         INFO(q.t);
         CHECK(query(q.t, &k) == 0);
@@ -222,6 +224,23 @@ TEST_CASE("testassert: the warnings of a compile and its return code", "[testass
     pred_refused("contains \"5\"", TC_Q_COMPILE_RC, "contains is not allowed for this query");
     pred_refused("== \"5\"", TC_Q_COMPILE_RC, "the value does not fit ==");
     pred_refused("count == 1", TC_Q_COMPILE_RC, "count is not allowed for this query");
+    // the crash: vector, alert and address integers, the task a string; the session's word
+    p = pred("== 5", TC_Q_CRASH_VECTOR);
+    CHECK((p.rc == 0 && p.op == TC_P_EQ && p.num == 5));
+    p = pred("== $81000005", TC_Q_CRASH_ALERT);
+    CHECK((p.rc == 0 && p.num == (int32_t)0x81000005u));
+    CHECK(pred("exists", TC_Q_CRASH_ADDRESS).rc == 0);
+    CHECK(pred("not exists", TC_Q_CRASH_VECTOR).rc == 0);
+    CHECK(pred(">= $100", TC_Q_CRASH_ALERT).rc == 0);
+    CHECK(pred("== \"Initial CLI\"", TC_Q_CRASH_TASK).rc == 0);
+    CHECK(pred("contains \"CLI\"", TC_Q_CRASH_TASK).rc == 0);
+    CHECK(pred("exists", TC_Q_CRASH_TASK).rc == 0);
+    CHECK(pred("== crash", TC_Q_SESSION).rc == 0);
+    pred_refused("== 5", TC_Q_CRASH_TASK, "the value does not fit ==");
+    pred_refused("< 5", TC_Q_CRASH_TASK, "< is not allowed for this query");
+    pred_refused("== \"5\"", TC_Q_CRASH_VECTOR, "the value does not fit ==");
+    pred_refused("contains \"5\"", TC_Q_CRASH_ALERT, "contains is not allowed for this query");
+    pred_refused("count == 1", TC_Q_CRASH_ADDRESS, "count is not allowed for this query");
 }
 
 TEST_CASE("testassert: refused predicates", "[testassert]")
@@ -242,8 +261,8 @@ TEST_CASE("testassert: refused predicates", "[testassert]")
     pred_refused("== ok", TC_Q_RC, "the value does not fit ==");
     pred_refused("== maybe", TC_Q_CHECK, "a value of this query expected (ok|fail|not-run)");
     pred_refused("== done", TC_Q_CHECK, "(ok|fail|not-run)");
-    pred_refused("== crash", TC_Q_SESSION, "(done|timeout|halt)");
-    pred_refused("== \"done\"", TC_Q_SESSION, "(done|timeout|halt)");
+    pred_refused("== crashed", TC_Q_SESSION, "(done|timeout|halt|crash)");
+    pred_refused("== \"done\"", TC_Q_SESSION, "(done|timeout|halt|crash)");
     pred_refused("== 3", TC_Q_OUTPUT, "the value does not fit ==");
     pred_refused("contains 3", TC_Q_OUTPUT, "the value does not fit contains");
     pred_refused("< \"a\"", TC_Q_CHECK, "the value does not fit <");

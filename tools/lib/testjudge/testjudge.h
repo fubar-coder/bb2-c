@@ -116,7 +116,15 @@ struct tj_job {
  *        captured, which fails any assertion that queries it.
  */
 struct tj_obs {
-    const char *session;        /* "done", "timeout", "halt" */
+    const char *session;        /* "done", "timeout", "halt", "crash" */
+    /* the session's first crash (the crash check): has_ 0 = not captured
+       (no crash, or the crash has no such value: an alert has no vector,
+       an exception no alert code, only a bus or address error a fault
+       address); the alert code and the address as the predicates read a
+       $ value: 32 bits, signed; crash_task NULL: not captured */
+    int has_crash_vector, has_crash_alert, has_crash_address;
+    long long crash_vector, crash_alert, crash_address;
+    const char *crash_task;
     const char *compile;        /* "ok", "error LINE MESSAGE", "none" */
     const char *compile_log;
     const char *output;         /* the printed output */
@@ -218,7 +226,7 @@ int tj_editor_run_refused(const char *file, const struct tp_source *src, const s
  *        terms matched), an assertion other than a default names an
  *        observation of the whole program (rc, requester, compile,
  *        compile.log, compile.inject, compile.warnings,
- *        compile.rc, output, serial, inject, session,
+ *        compile.rc, output, serial, inject, session, crash.*,
  *        end.run), or the case's namespace holds an
  *        !ExpectError or a !RunProgram (the table of the preprocessor), or
  *        a !RunProgram stands outside every case (a procedure, the batch
@@ -237,7 +245,7 @@ int tj_case_alone(const struct tc_config *conf, const struct tc_matrix *m, const
  *        its `end.run` assertion is `not exists` and no assertion other
  *        than a default names what only a run of the program shows
  *        (requester, output, serial, inject, run.NS.NAME and its rc and
- *        output), and the case announces no runtime error (!ExpectError)
+ *        output, crash.*), and the case announces no runtime error (!ExpectError)
  *        and starts no program (!RunProgram).  `end.run` `not exists` alone
  *        also holds for a program that stops at a runtime error before the
  *        end entry of its run; such a case asserts the requester or another
@@ -270,7 +278,9 @@ char *tj_bundle_key(const struct tc_config *conf, const struct tc_matrix *m, siz
  *        cell of amiblitz3 is not on that side: never bundled), that
  *        cell is not isolated (tc_cell_isolated), its `serial` is not "on",
  *        it does not run from the editor (`editor-run`), the test has no
- *        test-local data (`data`) and sets no `hang-after`, the cell's
+ *        test-local data (`data`) and sets no `hang-after` and none of
+ *        the crash check's settings (`crash-grace`, `crash-check`,
+ *        `end-on-alert`), the cell's
  *        session key (tc_session_key with env) is the key of a
  *        configuration with only `timeout` set to the environment's value,
  *        to 30 or to 60, and the case would not run on its own in the run

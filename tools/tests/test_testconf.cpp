@@ -283,6 +283,15 @@ TEST_CASE("testconf: unknown keys and wrong values", "[testconf]")
     refused(t, "x.test.bas", { ":2: compiler must be one of port|orig195|orig210|ab3|amiblitz3, not \"orig\"" });
     t.write("tests.toml", "root = true\nrwe = \"a\"\n");
     refused(t, "x.test.bas", { ":2: rwe must be a list of strings, not a string" });
+    // the settings of the crash check
+    t.write("tests.toml", "root = true\ncrash-check = \"on\"\n");
+    refused(t, "x.test.bas", { t.path("tests.toml") + ":2: crash-check must be one of off, not \"on\"" });
+    t.write("tests.toml", "root = true\ncrash-grace = 0\n");
+    refused(t, "x.test.bas", { ":2: crash-grace must be at least 1, not 0" });
+    t.write("tests.toml", "root = true\nend-on-alert = \"some\"\n");
+    refused(t, "x.test.bas", { ":2: end-on-alert must be one of any, not \"some\"" });
+    t.write("tests.toml", "root = true\ncrash-grace = \"2\"\n");
+    refused(t, "x.test.bas", { ":2: crash-grace must be an integer, not a string" });
     t.write("tests.toml", "root = 1\n");
     refused(t, "x.test.bas", { ":1: root must be a boolean, not an integer" });
     t.write("tests.toml", "root = true\n[asserts]\nrc = 0\n");

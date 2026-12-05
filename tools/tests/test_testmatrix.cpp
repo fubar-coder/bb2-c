@@ -439,7 +439,8 @@ TEST_CASE("testmatrix: the session key across tests", "[testmatrix]")
     // each setting of the session on its own: another key
     for (const char *s : { "machine = \"a600\"\n", "rtg = \"on\"\n", "timeout = 30\n", "hang-after = 10\n",
                            "uae = [\"cpu_speed=max\"]\n", "floppy = [\"0|/img/a.adf\"]\n",
-                           "mount = [\"BB2|/cd\"]\n" }) {
+                           "mount = [\"BB2|/cd\"]\n", "crash-grace = 5\n", "crash-check = \"off\"\n",
+                           "end-on-alert = \"any\"\n" }) {
         INFO(s);
         two(t, "", s);
         CHECK(!same_session(t));

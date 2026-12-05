@@ -47,6 +47,14 @@
  *                     host and is no hang.  A program that hangs or crashes ends
  *                     its session after hang_after seconds; a compile that does
  *                     not end still takes the whole timeout
+ *   crash_grace=SEC   the seconds the machine runs on after the first crash
+ *                     before the session ends (the crash check,
+ *                     amiga_emulation_params.crash_grace; default 2)
+ *   crash_check=off   the sessions run without the crash check (a job that
+ *                     goes on after a crash: the program suspended, a
+ *                     child crashed)
+ *   end_on_alert=any  a recoverable alert ends the session as a crash too
+ *                     (a job that waits at its requester)
  *   parallel=N        emulator sessions at the same time (1 always works)
  *   stack=N           Stack for blitz2 and the programs
  *   ted=PATH          tedstub (blitz2:ted)
@@ -401,6 +409,9 @@ struct corpus_pass {
     unsigned timeout, parallel, stack, hang_after;   /* hang_after: 0 = not given */
     unsigned host_limit;                /* host_limit=: seconds of a host compile (CORPUS_HOST_LIMIT) */
     int hang_from_run;                  /* hang_from=run: the silence counts from the first run */
+    unsigned crash_grace;               /* crash_grace=: 0 = the library's default */
+    int crash_check_off;                /* crash_check=off */
+    int end_on_alert;                   /* end_on_alert=any */
     unsigned long long min_free;        /* min_free=: MiB, 0 = no check */
     unsigned fixed;                     /* fixed=NNN, 0 = not given */
     struct corpus_config *configs;

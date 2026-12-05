@@ -242,7 +242,8 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
             || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile")
             || !strcmp(key, "timeout") || !strcmp(key, "parallel") || !strcmp(key, "host_limit")
-            || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")) {
+            || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")
+            || !strcmp(key, "crash_grace")) {
             char *e;
             unsigned long u = strtoul(val, &e, 10);
 
@@ -276,6 +277,8 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                 p->fixed = (unsigned)u;
             else if (!strcmp(key, "hang_after"))
                 p->hang_after = (unsigned)u;
+            else if (!strcmp(key, "crash_grace"))
+                p->crash_grace = (unsigned)u;
             else if (!strcmp(key, "host_limit"))
                 p->host_limit = (unsigned)u;
             else
@@ -293,6 +296,17 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                 return fail(p, err, errlen, "line %u: min_free needs a number (MiB, 0 = no check)",
                             no);
             p->min_free = u;
+            continue;
+        }
+        if (!strcmp(key, "crash_check") || !strcmp(key, "end_on_alert")) {
+            int check = !strcmp(key, "crash_check");
+
+            if (strcmp(val, check ? "off" : "any")) {
+                free(val);
+                return fail(p, err, errlen, check ? "line %u: crash_check=off" : "line %u: end_on_alert=any", no);
+            }
+            *(check ? &p->crash_check_off : &p->end_on_alert) = 1;
+            free(val);
             continue;
         }
         if (!strcmp(key, "hang_from")) {
@@ -1774,6 +1788,9 @@ struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t
         ep.script = text;
         ep.timeout = p->timeout;
         ep.hang_after = p->hang_after;
+        ep.crash_check = p->crash_check_off;
+        ep.crash_grace = p->crash_grace;
+        ep.end_on_alert = p->end_on_alert;
         /* from the first program run: the file it creates first (the gate's, else
            the first program's), so that a compile silent for long does not count */
         if (p->hang_from_run) {

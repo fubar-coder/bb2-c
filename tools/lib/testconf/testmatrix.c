@@ -324,7 +324,8 @@ static void key_add(FILE *f, const char *name, const char *text)
 
 char *tc_session_key(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const struct tc_env *env)
 {
-    static const char *const values[] = { "machine", "rtg", "timeout", "hang-after" };
+    static const char *const values[] = { "machine", "rtg", "timeout", "hang-after", "crash-grace", "crash-check",
+                                          "end-on-alert" };
     static const char *const lists[] = { "uae", "floppy", "mount" };
     char *text = NULL, buf[24];
     const char *dflt = NULL;

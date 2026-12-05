@@ -159,6 +159,8 @@ static void test_cell_passes(void)
     CHECK(p && has(p, "machine=a600"));
     CHECK(p && has(p, "hang_after=8"));
     CHECK(p && has(p, "hang_from=run"));
+    /* the crash check: not set, no pass key */
+    CHECK(p && !strstr(p, "crash_grace=") && !strstr(p, "crash_check=") && !strstr(p, "end_on_alert="));
     CHECK(p && has(p, "wrap=/td/w|x y"));
     CHECK(p && has(p, "runargs=a b"));
     CHECK(p && has(p, "launcherargs=-harden"));
@@ -200,6 +202,17 @@ static void test_cell_passes(void)
     p = pass(&t, "orig210,clib", err, sizeof err);
     CHECK(p && has(p, "config=c0|ref|/cd/BLITZ2|/b/deflibs|/b/acidlibs"));
     CHECK(p && has(p, "defaultdbug=/cd/DEFAULTDBUG"));
+    free(p);
+    unload(&t);
+    /* the settings of the crash check: their pass keys */
+    put("cc/tests.toml", "root = true\ntimeout = 60\n");
+    put("cc/y.test.bas", "!TestCase{c}\n!EndTestCase\n");
+    put("cc/y.test.toml", "crash-grace = 5\ncrash-check = \"off\"\nend-on-alert = \"any\"\n");
+    load(&t, "cc/y.test.bas", ENV_RUNNER);
+    p = pass(&t, "default", err, sizeof err);
+    CHECK(p && has(p, "crash_grace=5"));
+    CHECK(p && has(p, "crash_check=off"));
+    CHECK(p && has(p, "end_on_alert=any"));
     free(p);
     unload(&t);
 }
@@ -749,7 +762,8 @@ static void test_prev_pass(void)
     put("p/x.test.bas", "!TestCase{c}\n!EndTestCase\n");
     put("p/x.test.toml", "stack = 20000\nmachine = \"a600\"\nfiles = [\"data/f|/abs/f\"]\nserial = \"on\"\n"
         "runargs = \"a b\"\nlauncherargs = \"-harden\"\nfloppy = [\"1|/abs/d.adf\"]\n"
-        "jobline = [\"run=r002|CORPUS:src/x.bb2|RAM:con\"]\n");
+        "jobline = [\"run=r002|CORPUS:src/x.bb2|RAM:con\"]\ncrash-grace = 5\ncrash-check = \"off\"\n"
+        "end-on-alert = \"any\"\n");
     load(&t, "p/x.test.bas", ENV_RUNNER);
     CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "on"), &t.env, "clib", "/w/x", "/w/x.bb2", &cp, err,
                        sizeof err) == 0);
@@ -792,7 +806,7 @@ static void test_prev_pass(void)
     CHECK(p && has(p, "rcput=/b/rcput"));
     CHECK(p && !strstr(p, "cell=") && !strstr(p, "launcher=") && !strstr(p, "hang_")
           && !strstr(p, "serial=") && !strstr(p, "runargs=") && !strstr(p, "launcherargs=")
-          && !strstr(p, "floppy=") && !strstr(p, "/w/x"));
+          && !strstr(p, "floppy=") && !strstr(p, "/w/x") && !strstr(p, "crash_") && !strstr(p, "end_on_alert"));
     free(p);
     p = NULL;
     /* ON: every compile may differ */
@@ -1509,7 +1523,7 @@ static void test_observe(void)
                        "source=/s/test.bb2\n", &p, err, sizeof err) == 0);
     {
         char *vol = str_printf("%s/ob/sh", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 1 };
+        struct cr_cellrun c = { vol, "done", &p, 0, 1, NULL };
 
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "s.test.bas", &ob) == 0);
         CHECK(ob.o.output && !strcmp(ob.o.output, "hello\n"));
@@ -1539,7 +1553,7 @@ static void test_observe(void)
                        "config=c0|ref|/b|/d|/a\nsource=/s/test.bb2\n", &p, err, sizeof err) == 0);
     {
         char *vol = str_printf("%s/ob/ed", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 0 };
+        struct cr_cellrun c = { vol, "done", &p, 0, 0, NULL };
 
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "s.test.bas", &ob) == 0);
         CHECK(ob.o.output && !strcmp(ob.o.output, "start\n"));
@@ -1596,7 +1610,7 @@ static void test_observe_warnings(void)
                        "source=/s/w.bb2\n", &p, err, sizeof err) == 0);
     {
         char *vol = str_printf("%s/ow/ed", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 0 };
+        struct cr_cellrun c = { vol, "done", &p, 0, 0, NULL };
 
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
         CHECK(ob.o.warnings && !strcmp(ob.o.warnings, "- - Clash in Residents: #c\n- datafrac 2 more\n"));
@@ -1631,7 +1645,7 @@ static void test_observe_warnings(void)
                        "source=/s/w.ab3\n", &p, err, sizeof err) == 0);
     {
         char *vol = str_printf("%s/ow/cl", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 0 };
+        struct cr_cellrun c = { vol, "done", &p, 0, 0, NULL };
 
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
         CHECK(ob.o.has_compile_rc && ob.o.compile_rc == 5);
@@ -1662,7 +1676,7 @@ static void test_observe_warnings(void)
                        "config=c0|ref|/b|/d|/a\nsource=/s/w.ab3\n", &p, err, sizeof err) == 0);
     {
         char *vol = str_printf("%s/ow/cl", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 0 };
+        struct cr_cellrun c = { vol, "done", &p, 0, 0, NULL };
 
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
         CHECK(ob.o.has_compile_rc && ob.o.compile_rc == 0);
@@ -1757,7 +1771,7 @@ static void test_named_jobs(void)
     {
         struct corpus_pass cp;
         char *vol = str_printf("%s/nj/c", work);
-        struct cr_cellrun c = { vol, "done", &cp, 0, 0 };
+        struct cr_cellrun c = { vol, "done", &cp, 0, 0, NULL };
         struct tp_source src = { 0 };
         struct tp_params par = { 0 };
         struct tp_driver drv = { 0 };

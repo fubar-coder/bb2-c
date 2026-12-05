@@ -266,6 +266,18 @@ int main(void)
     CHECK(judge("[session]\nhalt\n", &c, &d) == BUGORIG_BROKEN);
     CHECK(judge("[session]\nhalt\n", &b, &c) == BUGORIG_FIXED);
     CHECK(judge("[session]\nhalt\n", &b, &a) == BUGORIG_DIFFERS);
+    /* a crash (the crash check ended the session) as well: the original's
+       crash recorded as a timeout differs from a port that crashes, and
+       the other way round */
+    bugorig_free(&c);
+    bugorig_free(&d);
+    observe(&c, "crash", LOG_ERR, NULL, NULL);
+    observe(&d, "crash", LOG_ERR, NULL, NULL);
+    CHECK(!strcmp(bugorig_get(&c, "session"), "crash\n"));
+    CHECK(judge("[compile]\nerror 3 Syntax Error\n", &c, &d) == BUGORIG_REPRODUCED);
+    CHECK(judge("[compile]\nerror 3 Syntax Error\n", &b, &d) == BUGORIG_DIFFERS);
+    CHECK(judge("[compile]\nerror 3 Syntax Error\n", &c, &b) == BUGORIG_DIFFERS);
+    CHECK(judge("[session]\ncrash\n", &b, &c) == BUGORIG_FIXED);
     bugorig_free(&c);
     bugorig_free(&d);
     observe(&c, "done", LOG_OK, "rc=0\n", "42\nrc=0\n");

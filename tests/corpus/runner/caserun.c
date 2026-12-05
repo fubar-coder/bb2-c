@@ -479,6 +479,13 @@ int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
         if (hang && *hang && strcmp(hang, "0"))
             text_add(&t, "hang_after=%s\nhang_from=run\n", hang);
     }
+    /* the crash check (amiga_emulation.h): its grace, off, a recoverable alert ends it */
+    if (*(v = val(conf, m, cell, "crash-grace", b2)))
+        text_add(&t, "crash_grace=%s\n", v);
+    if (*val(conf, m, cell, "crash-check", b2))
+        text_add(&t, "crash_check=off\n");
+    if (*val(conf, m, cell, "end-on-alert", b2))
+        text_add(&t, "end_on_alert=any\n");
     if (strcmp(v = val(conf, m, cell, "machine", b2), "a1200"))
         text_add(&t, "machine=%s\n", v);
     if (!strcmp(val(conf, m, cell, "rtg", b2), "on"))
@@ -631,7 +638,8 @@ int cr_prev_pass(const char *cell_pass, const char *test, const char *name, cons
     /* the keys of a run, not of a compile (as prev_compile_test drops them; rcput stays: a compile
        on a Kickstart 1.x machine needs it, elsewhere it does nothing), and
        the ones this pass sets itself */
-    static const char *const drop[] = { "cell", "launcher", "hang_after", "hang_from", "serial",
+    static const char *const drop[] = { "cell", "launcher", "hang_after", "hang_from", "crash_grace",
+                                        "crash_check", "end_on_alert", "serial",
                                         "runwrap", "runargs", "launcherargs", "defaultdbug", "editrun", "floppy",
                                         "parallel", "report", "work", "source", "run", "test", "intended" };
     struct text t = { 0 };
@@ -1569,6 +1577,7 @@ struct cell {
     int done;                   /* observed */
     int retried_timeout;
     enum amiga_emulation_status status;
+    struct cr_crash crash;      /* its session's first crash (the cell that got the session's end) */
     int inject;                 /* the program runs through inject (cr_cell_inject) */
     int wrap_inject;            /* the compiler runs through inject (cr_cell_wrap_inject) */
 };
@@ -1640,7 +1649,10 @@ void cr_obs_free(struct cr_obs *ob)
 
 static const char *status_name(enum amiga_emulation_status st)
 {
-    return st == AMIGA_EMULATION_DONE ? "done" : st == AMIGA_EMULATION_HALT ? "halt" : "timeout";
+    return st == AMIGA_EMULATION_DONE    ? "done"
+           : st == AMIGA_EMULATION_HALT  ? "halt"
+           : st == AMIGA_EMULATION_CRASH ? "crash"
+                                         : "timeout";
 }
 
 /* the compiles of the data sources of a cell (their jobs bNNN, in the order
@@ -1970,6 +1982,16 @@ int cr_observe(const struct cr_cellrun *c, const struct tc_config *conf, const s
         ob->req[i].after = (size_t)-1;
     }
     ob->o.session = c->session;
+    /* the crash check's record: what the crash has */
+    if (c->crash && c->crash->crashed) {
+        ob->o.has_crash_vector = c->crash->vector != 0;
+        ob->o.crash_vector = c->crash->vector;
+        ob->o.has_crash_alert = c->crash->vector == 0;
+        ob->o.crash_alert = (int32_t)(uint32_t)c->crash->alert;
+        ob->o.has_crash_address = c->crash->has_address;
+        ob->o.crash_address = (int32_t)(uint32_t)c->crash->address;
+        ob->o.crash_task = *c->crash->task ? c->crash->task : NULL;
+    }
     ob->o.compile = ob->compile;
     ob->o.compile_log = ob->compile_log;
     ob->o.output = run ? ob->run.output : NULL;
@@ -2079,6 +2101,7 @@ static int run_session(struct cell **cs, size_t n, const char *base, FILE *log, 
     unsigned port = 0;
     struct statline stl;
     enum amiga_emulation_status st;
+    struct cr_crash crash = { 0 };
     size_t nvols, moved = 0;
     int r = 2;
 
@@ -2132,6 +2155,20 @@ static int run_session(struct cell **cs, size_t n, const char *base, FILE *log, 
         }
     }
     st = amiga_emulation_join(e);
+    /* the session's first crash (the crash check): the cell that gets the
+       session's end has it; a session that ended done after a crash in its
+       grace: every cell of it */
+    {
+        struct amiga_emulation_stats es;
+
+        amiga_emulation_get_stats(e, &es);
+        crash.crashed = es.crashed;
+        crash.vector = es.vector;
+        crash.alert = es.alert;
+        crash.has_address = es.has_fault_address;
+        crash.address = es.fault_address;
+        snprintf(crash.task, sizeof crash.task, "%s", es.task);
+    }
     /* the cells' volumes back where their observations read them; one that
        cannot go back is an error (the run's files keep it) */
     {
@@ -2165,6 +2202,8 @@ static int run_session(struct cell **cs, size_t n, const char *base, FILE *log, 
         if (st == AMIGA_EMULATION_DONE || cell_complete(cs[i])) {
             cs[i]->done = 1;
             cs[i]->status = AMIGA_EMULATION_DONE;
+            if (st == AMIGA_EMULATION_DONE)
+                cs[i]->crash = crash;
             continue;
         }
         if (st == AMIGA_EMULATION_TIMEOUT && !bundle &&
@@ -2185,7 +2224,8 @@ static int run_session(struct cell **cs, size_t n, const char *base, FILE *log, 
             }
         }
         cs[i]->done = 1;
-        cs[i]->status = st == AMIGA_EMULATION_HALT ? st : AMIGA_EMULATION_TIMEOUT;
+        cs[i]->status = st == AMIGA_EMULATION_HALT || st == AMIGA_EMULATION_CRASH ? st : AMIGA_EMULATION_TIMEOUT;
+        cs[i]->crash = crash;
         if (i + 1 < n && bundle)
             fprintf(log, "corpusrun case: session ended (%s) in c%zu; the cells behind it run again\n",
                     amiga_emulation_status_name(st), i);
@@ -3092,7 +3132,8 @@ static int set_observe(struct ctx *x, struct set *s)
     for (size_t k = 0; k < s->ncells; k++) {
         const struct cell *c = &s->c[k];
         char *vol = str_printf("%s/%s/vol", c->p.work, c->tag);
-        struct cr_cellrun cr = { vol, status_name(c->status), &c->p, c->inject, c->wrap_inject };
+        struct cr_cellrun cr = { vol, status_name(c->status), &c->p, c->inject, c->wrap_inject,
+                                 c->crash.crashed ? &c->crash : NULL };
         int r = vol ? cr_observe(&cr, &x->conf, &x->src, &s->drv, x->file, &s->ob[k]) : -1;
 
         free(vol);

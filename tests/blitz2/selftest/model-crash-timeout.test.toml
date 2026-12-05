@@ -1,0 +1,10 @@
+# model-crash-timeout.test.bas: broken input, the declaration of before
+# the crash check (session == timeout) for a program that crashes: the
+# case fails naming session and crash
+[asserts]
+session = "== timeout"
+requester = "contains \"Software Failure\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+"check.div0.after" = "== not-run"

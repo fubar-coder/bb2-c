@@ -1,0 +1,14 @@
+# model-crash-off.test.bas: the same program without the crash check: the
+# hang check ends the session (timeout) after 3 s of silence, no crash
+# recorded
+crash-check = "off"
+hang-after = 3
+
+[asserts]
+session = "== timeout"
+"crash.vector" = "not exists"
+requester = "contains \"Software Failure\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+"check.div0.after" = "== not-run"
