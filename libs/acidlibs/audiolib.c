@@ -77,8 +77,10 @@ void dovolume(void), dosdata(void), dopsound(void), audiolib_codeinit(void);
 void audiolib_codefinit(void), dofreesound(void), sndchk(void), dpchk(void);
 void vchk(void), ischk1(void), ischk2(void), sdatachk(void), setpchk(void);
 void doisound2(void), doisound3(void), doisound(void);
-BLITZ_ENTRY_C(doloadsound); BLITZ_ENTRY_C(dosound2); BLITZ_ENTRY_C(dosound); BLITZ_ENTRY_C(dosoundl2); BLITZ_ENTRY_C(dosoundl);
-BLITZ_ENTRY_C(_cludgesound); BLITZ_ENTRY_C(_setperiod);
+void BLITZ_ROUTINE doloadsound(const UBYTE *name BL_REG(d1));
+void BLITZ_ROUTINE _cludgesound(ULONG *p BL_REG(d1));
+void BLITZ_ROUTINE _setperiod(UWORD period BL_REG(d1));
+BLITZ_ENTRY_C(dosound2); BLITZ_ENTRY_C(dosound); BLITZ_ENTRY_C(dosoundl2); BLITZ_ENTRY_C(dosoundl);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
@@ -108,7 +110,7 @@ BLITZ_NAME("DiskBuffer", "Bufferlen");
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD, BL_STRING);
 BLITZ_LIBS(LIB_audiolib, BL_IA3|BL_PD0);
-BLITZ_SUBS(e_doloadsound, 0, 0);
+BLITZ_SUBS(doloadsound, 0, 0);
 BLITZ_NAME("LoadSound", "Sound#,Filename$");
 
 BLITZ_ASTATEMENT();
@@ -168,13 +170,13 @@ BLITZ_NAME("PeekSound", "(Sound#,Offset)");
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD, BL_LONG);
 BLITZ_LIBS(LIB_audiolib, BL_IA3|BL_PD0);
-BLITZ_SUBS(e__cludgesound, 0, 0);
+BLITZ_SUBS(_cludgesound, 0, 0);
 BLITZ_NAME("DecodeSound", "Sound#,MemoryLocation");
 
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD, BL_WORD);
 BLITZ_LIBS(LIB_audiolib, BL_IA3|BL_PD0);
-BLITZ_SUBS(e__setperiod, setpchk, 0);         /* Fixed (#66): own check */
+BLITZ_SUBS(_setperiod, setpchk, 0);         /* Fixed (#66): own check */
 BLITZ_NAME("SetPeriod", "Sound#,Period");
 
 BLITZ_NULLSUB_AT(init, audiolib_codeinit, 0, 0);
