@@ -7,6 +7,9 @@
  *     the generated configuration, Amiberry's XDG directories and log
  *   - its own XDG_RUNTIME_DIR (short path under /tmp: the control socket
  *     $XDG_RUNTIME_DIR/amiberry.sock must fit into sun_path)
+ *   - not the user's ~/Amiberry: AMIBERRY_HOME_DIR is amiberry-home in the
+ *     slot directory (below), the same for all sessions, made once and
+ *     kept, so Amiberry does not scan the user's ROMs at every start
  *   - the hardfile read-only (AMIGA-EMULATION-SETUP.md): the script may
  *     write only to TEST: or RAM:, a write to SYS: blocks on a requester
  * Without `visible`, SDL gets the offscreen video and the dummy audio

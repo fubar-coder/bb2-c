@@ -158,6 +158,7 @@ struct amiga_emulation {
     char *work_dir;
     char *test_dir;
     char *runtime_dir;          /* XDG_RUNTIME_DIR */
+    char *home_dir;             /* AMIBERRY_HOME_DIR (amiberry_home) */
     char *socket_path;
     int own_work_dir;
     int joined;
@@ -754,8 +755,9 @@ static char *make_runtime_dir(void)
     return d;
 }
 
-static void child(const char *work_dir, const char *runtime_dir, const char *amiberry, int visible,
-                  int log_on, const char *statefile, pid_t parent)
+static void child(const char *work_dir, const char *runtime_dir, const char *home_dir,
+                  const char *amiberry, int visible, int log_on, const char *statefile,
+                  pid_t parent)
 {
     static const char *const xdg[][2] = {
         { "XDG_CONFIG_HOME", "xdg/config" }, { "XDG_DATA_HOME", "xdg/data" },
@@ -789,6 +791,7 @@ static void child(const char *work_dir, const char *runtime_dir, const char *ami
             setenv(xdg[i][0], v, 1);
     }
     setenv("XDG_RUNTIME_DIR", runtime_dir, 1);
+    setenv("AMIBERRY_HOME_DIR", home_dir, 1);
     if (!visible) {
         unsetenv("DISPLAY");
         unsetenv("WAYLAND_DISPLAY");
@@ -942,6 +945,24 @@ static char *slots_dir(void)
                        : str_printf("/tmp/amiga-emulation-slots-%u", (unsigned)getuid());
 }
 
+/* AMIBERRY_HOME_DIR of every session: amiberry-home beside the slots,
+   made once and kept.  Without it Amiberry's home is ~/Amiberry, whose
+   ROMs directory it scans (CRC32 and SHA-1 of every file) at every start;
+   in this directory it finds only what it puts there itself on its first
+   start (its AROS ROMs, empty folders).  The sessions name their ROM and
+   media in the configuration, so they need nothing of the user's home. */
+static char *amiberry_home(void)
+{
+    char *dir = slots_dir(), *home = dir ? str_printf("%s/amiberry-home", dir) : NULL;
+
+    if (home && ((mkdir(dir, 0700) && errno != EEXIST) || (mkdir(home, 0700) && errno != EEXIST))) {
+        free(home);
+        home = NULL;
+    }
+    free(dir);
+    return home;
+}
+
 /* a slot for this run: $AMIGA_EMULATION_MAX of them, else the number in
    the slot directory's file max, else 4 (amiga_emulation_slot_max).  The
    limit is hard: every session holds a slot.  Only a process without a
@@ -1007,7 +1028,8 @@ static int launch(struct amiga_emulation *e, const char *statefile, char *err, s
         return -1;
     }
     if (e->pid == 0)
-        child(e->work_dir, e->runtime_dir, e->amiberry, e->visible, e->log_on, statefile, e->parent);
+        child(e->work_dir, e->runtime_dir, e->home_dir, e->amiberry, e->visible, e->log_on,
+              statefile, e->parent);
     setpgid(e->pid, e->pid);
     if (e->sh) {
         atomic_store(&e->sh->pgid, (int)e->pid);
@@ -1044,8 +1066,10 @@ static void set_use(struct amiga_emulation *e, enum amiga_emulation_snapshot_use
    change here makes the states saved before unfit for a restore and the
    key does not see it otherwise (the configuration, the prologue, the
    waiter and the media are in the key already), e.g. a change of the
-   moment of the save or of what the slot's directories hold then. */
-#define SNAP_FORMAT         2
+   moment of the save or of what the slot's directories hold then.
+   3: Amiberry runs with AMIBERRY_HOME_DIR (amiberry_home), not with the
+   user's ~/Amiberry: the states saved before are not restored. */
+#define SNAP_FORMAT         3
 
 /* TEST:run.script of every session in snapshot mode (AmigaDOS 1.3 syntax:
    it also runs under Kickstart 1.3); the state is saved in the waiter */
@@ -2072,6 +2096,11 @@ struct amiga_emulation *amiga_emulation_start(const struct amiga_emulation_param
         set_err(err, errlen, "cannot create the runtime directory");
         goto fail;
     }
+    if (!(e->home_dir = amiberry_home())) {
+        set_err(err, errlen, "cannot create Amiberry's home directory beside the emulator slots: %s",
+                strerror(errno));
+        goto fail;
+    }
 
     if (!(cfg = amiga_emulation_config(p, emulation_dir, e->test_dir, err, errlen)))
         goto fail;
@@ -2985,6 +3014,7 @@ void amiga_emulation_free(struct amiga_emulation *e)
     free(e->mount_dirs);
     free(e->mount_rw);
     free(e->runtime_dir);
+    free(e->home_dir);
     free(e->socket_path);
     if (e->sh)
         munmap(e->sh, sizeof *e->sh);

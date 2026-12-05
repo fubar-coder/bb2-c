@@ -264,6 +264,9 @@ static int fake_amiberry(int argc, char **argv)
             char *job = read_text(path);
 
             ran = 1;
+            /* Amiberry's home directory of this start (own_home) */
+            snprintf(path, sizeof path, "%s/home", test);
+            write_text(path, getenv("AMIBERRY_HOME_DIR") ? getenv("AMIBERRY_HOME_DIR") : "(unset)");
             if (snap[0]) {
                 char started[4200];
 
@@ -968,6 +971,33 @@ out:
     unsetenv("AMIGA_EMULATION_SNAPSHOT");
 }
 
+/* every start, restored or cold, gets amiberry-home beside the slots as
+   AMIBERRY_HOME_DIR (not the user's ~/Amiberry); it stays after the end */
+static void own_home(void)
+{
+    char want[400], path[4200], *s;
+    struct stat st;
+
+    snprintf(want, sizeof want, "%s/amiberry-home", slots);
+    for (int cold = 0; cold < 2; cold++) {
+        struct amiga_emulation *a;
+
+        if (cold)
+            setenv("AMIGA_EMULATION_SNAPSHOT", "0", 1);
+        a = start("ok", 30);
+        CHECK(a && amiga_emulation_join(a) == AMIGA_EMULATION_DONE);
+        if (a) {
+            snprintf(path, sizeof path, "%s/test/home", amiga_emulation_work_dir(a));
+            s = read_text(path);
+            CHECK(s && !strcmp(s, want));
+            free(s);
+        }
+        amiga_emulation_free(a);
+        CHECK(!stat(want, &st) && S_ISDIR(st.st_mode));
+        unsetenv("AMIGA_EMULATION_SNAPSHOT");
+    }
+}
+
 static int rm_entry(const char *path, const struct stat *st, int flag, struct FTW *ftw)
 {
     (void)st; (void)flag; (void)ftw;
@@ -1010,6 +1040,7 @@ TEST_CASE("amiga_emulation_supervisor: sessions without the caller (fake Amiberr
     cold();
     halt();
     slow_close();
+    own_home();
 
     if (!snitch::impl::get_current_test().failures)
         nftw(base, rm_entry, 16, FTW_DEPTH | FTW_PHYS);
