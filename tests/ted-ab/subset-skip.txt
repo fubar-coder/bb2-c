@@ -1,0 +1,30 @@
+# The scripts ted_ab and ted_ab_originals leave out, one name (without .drv)
+# per line, read by cmake/test-subset.cmake: the user's guideline of
+# 2026-12-05 (round test-runtime, decisions.md, "Proposals 1-3, the
+# guideline, the larger rework deferred"; the candidate "tests cover the
+# code paths, not every combination").  -DTED_AB_FULL=ON runs every script;
+# a script named exactly in TED_AB_FILTER runs all the same.
+#
+# The twelve 29-cmp-* scripts are one script, 06-compile, with another
+# program: TED loads the tokenised source, CREATE EXECUTABLE writes it out,
+# and the executable is compared with the corpus run's.  The TED code is
+# the same for every one of them; what differs is the token and control
+# bytes of the source that TED loads and saves (t01..t13 contain 64
+# different ones).  Kept, the four that add the most to what 06-compile
+# (t01_int) and 01b-rt-t08 (t08_tokquirk) have, 14 bytes:
+#   29-cmp-t03_str   strings, string commands   (20 more)
+#   29-cmp-t06_flow  the flow statements        (12 more)
+#   29-cmp-t11_math  the math library           (7 more)
+#   29-cmp-t07_pre   macros, constants, conditional compiling (4 more)
+# together 57 of the 64.  Left out are the eight below; the 7 bytes only
+# they have are tokens of their library commands (t05_proc 2, t12_util 3,
+# t04_arr, t09_memacc and t10_sort 1 each), which no TED path treats
+# differently.
+29-cmp-t02_float
+29-cmp-t04_arr
+29-cmp-t05_proc
+29-cmp-t08_tokquirk
+29-cmp-t09_memacc
+29-cmp-t10_sort
+29-cmp-t12_util
+29-cmp-t13_env

@@ -1930,6 +1930,7 @@ the configuration; tests `test_subset_*`):
 | group | subset | full set |
 |---|---|---|
 | `ab3_bb2_equivalence`, `ab3_bb2_equivalence_runerr`: the sources compiled by blitz2 and blitz2-ab3 and compared | `tests/ab3/equivalence-subset.txt`: 247 of 808 sources (a cover of the functions both compilers enter, of the library tokens the sources use, and the special cases: every family of the bug-orig and expression matrix drivers, the refused cells, which are compile errors) | `-DAB3_EQUIVALENCE_FULL=ON` |
+| `ted_ab`, `ted_ab_originals`: the scripts `29-cmp-t02..t13`, one script with another program each | `tests/ted-ab/subset-skip.txt` names the 8 left out (pass key `skip=`, like `filter=`; an exact name in `TED_AB_FILTER` runs it all the same); 4 stay: `t03_str`, `t06_flow`, `t07_pre`, `t11_math` | `-DTED_AB_FULL=ON` |
 
 A list is chosen with the coverage build (`amiga-cov`, [Coverage](#coverage)):
 every source of the full set compiled alone (`AMIGA_EMULATION_COVERAGE`,
@@ -2418,7 +2419,10 @@ teddrive logs it at `wait freq`, once the requester is idle (`files TITLE
   and so does `ted_ab` (`all`: the port against the port). Tests:
   the cases `exe_info` of `ted_ab_tedab` (`tests/ted-ab/host`).
 
-Selection: `-DTED_AB_FILTER=02-*,29-cmp-*`, sessions at the same time
+Selection: `-DTED_AB_FILTER=02-*,29-cmp-*` (the eight `29-cmp-*` scripts of
+`tests/ted-ab/subset-skip.txt` stay out, "Representative subsets of long
+tests" in "Tests of AB3 mode": name one exactly, or `-DTED_AB_FULL=ON`),
+sessions at the same time
 `-DTED_AB_PARALLEL=N` (default 5, as far as emulator slots are free);
 reports in `build/<preset>/tests/ted-ab/ted_ab.txt` and
 `ted_ab_originals.txt`, about 13 minutes for the four combinations.

@@ -23,6 +23,9 @@
  *   report=PATH        the report (also to stdout)
  *   scripts=DIR        the test scripts (*.drv; gate-*.drv are gate D's)
  *   filter=GLOB,...    only these tests (names without .drv; default all)
+ *   skip=GLOB,...      not these tests (the filter's selection less these; a test the
+ *                      filter names exactly runs all the same); the representative
+ *                      subset of CMake leaves out the 29-cmp-* scripts it does not need
  *   combos=XX,...      the combinations, the reference first (default
  *                      R5,C5,Cc,Rc; P5 and Pc are for the prev build)
  *   src=DIR            the sources of @source E / S
@@ -186,7 +189,7 @@
 static const char *me;          /* "tedab run" or "tedab lint", the prefix of the messages */
 
 struct pass {
-    char *work, *report, *scripts, *filter, *combos, *src, *corpus_src, *corpus_out,
+    char *work, *report, *scripts, *filter, *skip, *combos, *src, *corpus_src, *corpus_out,
          *corpus_out_prev, *run_dir;
     char *expect_dir, *cd, *oracle, *fonts;
     char *teddrive, *teddrivetest, *tedprobe, *reqtrap, *ted_ref, *ted_c, *blitz2_ref, *blitz2_c;
@@ -236,7 +239,7 @@ static int parse(const char *text, char *err, size_t errlen)
         char **dst;
     } strs[] = {
         { "work", &P.work }, { "report", &P.report }, { "scripts", &P.scripts },
-        { "filter", &P.filter }, { "combos", &P.combos }, { "src", &P.src },
+        { "filter", &P.filter }, { "skip", &P.skip }, { "combos", &P.combos }, { "src", &P.src },
         { "corpus_src", &P.corpus_src }, { "corpus_out", &P.corpus_out },
         { "corpus_out_prev", &P.corpus_out_prev }, { "run_dir", &P.run_dir },
         { "expect_dir", &P.expect_dir }, { "cd", &P.cd }, { "oracle", &P.oracle },
@@ -443,18 +446,27 @@ static int by_name(const void *a, const void *b)
     return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
-/* 0 = not selected, 1 = by a glob (or no filter), 2 = by its exact name */
+/* 0 = not selected (or left out by skip=), 1 = by a glob (or no filter), 2 = by its exact name */
 static int selected(const char *name)
 {
     char *f, *w, *save = NULL;
     int hit = 0;
 
-    if (!P.filter || !*P.filter)
-        return 1;
-    f = strdup(P.filter);
-    for (w = f ? strtok_r(f, ",", &save) : NULL; w && !hit; w = strtok_r(NULL, ",", &save))
-        hit = !strcmp(w, name) ? 2 : !fnmatch(w, name, 0);
-    free(f);
+    if (P.filter && *P.filter) {
+        f = strdup(P.filter);
+        for (w = f ? strtok_r(f, ",", &save) : NULL; w && !hit; w = strtok_r(NULL, ",", &save))
+            hit = !strcmp(w, name) ? 2 : !fnmatch(w, name, 0);
+        free(f);
+    } else {
+        hit = 1;
+    }
+    if (hit == 1 && P.skip && *P.skip) {
+        f = strdup(P.skip);
+        for (w = f ? strtok_r(f, ",", &save) : NULL; w && hit; w = strtok_r(NULL, ",", &save))
+            if (!fnmatch(w, name, 0))
+                hit = 0;
+        free(f);
+    }
     return hit;
 }
 
@@ -1777,7 +1789,7 @@ static int run(FILE *log)
             size_t cur = 0;
             const char *e;
 
-            while ((e = prevint_stale(&P.intended, "ted_ab", P.filter && *P.filter, &cur)) != NULL) {
+            while ((e = prevint_stale(&P.intended, "ted_ab", (P.filter && *P.filter) || (P.skip && *P.skip), &cur)) != NULL) {
                 text_add(&rep, "STALE %s: intended, but prev does not differ in it\n", e);
                 all_ok = 0;
             }
