@@ -226,6 +226,8 @@ struct amiga_emulation {
     unsigned crash_grace;
     int end_on_alert;
     int armed;                  /* the exception mask is set in this Amiberry */
+    int resume_pending;         /* paused for the arming, RESUME not answered yet */
+    int mask_set;               /* the exception mask answered OK (arming) */
     int job_pending;            /* SNAP:job.script is written once armed */
     int job_started;            /* the job runs: its stops and alerts count */
     int have_base;              /* alert_base holds the words at the job's start */
@@ -235,6 +237,7 @@ struct amiga_emulation {
     double crash_end;           /* the end of the grace after the crash */
     unsigned stops;             /* stops let go on */
     int told_recoverable, told_status;  /* snapshot.log lines said once */
+    int stop_tries;             /* polls that asked about the current stop */
     struct crash_record crash;
     char *cold_job;             /* TEST:run.script of a session without SNAP: */
     /* amiga_emulation_get_stats */
@@ -1062,6 +1065,8 @@ static int launch(struct amiga_emulation *e, const char *statefile, char *err, s
     e->next_cpu_poll = now() + CPU_POLL;
     /* the crash check: armed anew in this Amiberry; the job starts anew */
     e->armed = 0;
+    e->resume_pending = 0;
+    e->mask_set = 0;
     e->job_started = 0;
     e->have_base = 0;
     e->next_crash_poll = now() + CPU_POLL;
@@ -2767,6 +2772,8 @@ static void alert_check(struct amiga_emulation *e)
 /* a stop at the exception vector of the job: a crash unless the task's
    own trap code takes it.  0, -1 if the exception cannot be read (the
    mode on: the session fails, no silent run without the check) */
+#define STOP_TRIES 3
+
 static int stop_check(struct amiga_emulation *e)
 {
     static const char *const cmd[] = { "MONITOR", "exception", NULL };
@@ -2776,12 +2783,21 @@ static int stop_check(struct amiga_emulation *e)
     unsigned long eb, task = 0, trap = 0;
     int known;
 
-    if (crash_ask(e, cmd, reply, sizeof reply) || amiga_emulation_parse_exception(reply, &x)) {
+    /* an answer that does not come (a busy host): the CPU stays stopped,
+       the next poll asks again (at most STOP_TRIES times, then the task's
+       trap code counts as not read) */
+    int again = ++e->stop_tries < STOP_TRIES;
+
+    if (crash_ask(e, cmd, reply, sizeof reply) && !*reply && again)
+        return 2;
+    if (amiga_emulation_parse_exception(reply, &x)) {
         snap_log(e, "crash check: MONITOR exception not understood: %s", reply);
         return e->crash_mode == CRASH_ON ? -1 : 0;
     }
     known = !peek(e, 4, 4, &eb) && !peek(e, eb + EXEC_THISTASK, 4, &task) && task
             && !peek(e, task + TC_TRAPCODE, 4, &trap);
+    if (!known && again)
+        return 2;
     if (!amiga_emulation_exception_untrapped(x.sr, known, trap)) {
         snap_log(e, "vector %u at PC %08lX: the program's trap code %08lX takes it", x.vector, x.pc, trap);
         return 0;
@@ -2797,38 +2813,40 @@ static int stop_check(struct amiga_emulation *e)
 }
 
 /* arms the crash check in this Amiberry (PAUSE, the exception mask,
-   RESUME) and writes a restore's job then: 1 armed, 0 not yet (no
-   answer), -1 refused (the session fails) */
+   RESUME) and writes a restore's job then: 1 armed, 0 not yet, -1 refused
+   (the session fails).  A command without an answer (no connection yet, or
+   Amiberry busy starting: an empty reply) is tried again in the next turn
+   of the loop; only a reply of the exception mask that is not OK refuses.
+   A RESUME without an answer leaves resume_pending: the next turn sends
+   RESUME first. */
 static int crash_arm(struct amiga_emulation *e)
 {
     static const char *const pause[] = { "PAUSE", NULL }, *const resume[] = { "RESUME", NULL };
     static const char *const mask[] = { "MONITOR", "exception-mask " AMIGA_EMULATION_CRASH_MASK, NULL };
     char reply[256], why[400];
-    const char *what = "PAUSE";
-    int r = crash_ask(e, pause, reply, sizeof reply);
+    int r;
 
-    if (r < 0)
-        return 0;
-    if (!r) {
-        what = "MONITOR exception-mask";
-        if ((r = crash_ask(e, mask, reply, sizeof reply)) < 0) {
-            crash_ask(e, resume, why, sizeof why);
-            return 0;
+    if (!e->resume_pending) {
+        r = crash_ask(e, pause, reply, sizeof reply);
+        if (r)
+            return 0;           /* no answer yet (or not now): again */
+        r = crash_ask(e, mask, reply, sizeof reply);
+        if (r && *reply) {
+            snprintf(why, sizeof why, "the crash check cannot be armed (MONITOR exception-mask: %s); it needs "
+                     "Amiberry 8.5", reply);
+            crash_ask(e, resume, reply, sizeof reply);
+            snap_log(e, "%s", why);
+            fprintf(stderr, "amiga_emulation: %s\n", why);
+            return -1;
         }
+        e->resume_pending = 1;
+        e->mask_set = !r;
     }
-    if (r) {
-        snprintf(why, sizeof why, "the crash check cannot be armed (%s: %s); it needs Amiberry 8.5",
-                 what, reply);
-        crash_ask(e, resume, reply, sizeof reply);
-        snap_log(e, "%s", why);
-        fprintf(stderr, "amiga_emulation: %s\n", why);
-        return -1;
-    }
-    if (crash_ask(e, resume, reply, sizeof reply) && crash_ask(e, resume, reply, sizeof reply)) {
-        snap_log(e, "the crash check: RESUME not answered: %s", reply);
-        fprintf(stderr, "amiga_emulation: the crash check: RESUME not answered: %s\n", reply);
-        return -1;
-    }
+    if (crash_ask(e, resume, reply, sizeof reply))
+        return 0;               /* paused still: RESUME again in the next turn */
+    e->resume_pending = 0;
+    if (!e->mask_set)
+        return 0;               /* the mask was not answered: again */
     e->armed = 1;
     if (e->job_pending) {
         /* the restored machine waits for its job: the alert words of the
@@ -2870,6 +2888,9 @@ static int crash_poll(struct amiga_emulation *e)
             alert_check(e);
         if (k == 1 && e->job_started && !e->crash.crashed)
             r = stop_check(e);
+        if (r == 2)
+            return 1;           /* asked again in the next poll, the CPU held */
+        e->stop_tries = 0;
         if (crash_ask(e, go, reply, sizeof reply) > 0)
             snap_log(e, "crash check: DEBUG_CONTINUE: %s", reply);
         e->stops++;
@@ -3072,7 +3093,7 @@ static void supervise(struct amiga_emulation *e)
         /* the CPU, while the job runs (not while a snapshot is made or
            restored) */
         if (!quit_until && (e->snap == SNAP_OFF || e->snap == SNAP_RUNNING)
-            && now() >= e->next_cpu_poll)
+            && now() >= e->next_cpu_poll && !e->resume_pending)
             poll_cpu(e);
         /* the hang check, only for a job that started (snapshot mode: the cold boot is silent) */
         if (!quit_until && e->hang_after && e->snap == SNAP_RUNNING && now() >= e->next_quiet)
