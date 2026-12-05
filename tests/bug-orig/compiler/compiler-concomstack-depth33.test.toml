@@ -1,0 +1,17 @@
+# compiler-concomstack-depth33.test.bas: the correct result is a failed
+# compile (CNIF/CSIF Nested too Deep at the line of the 33rd CNIF) and
+# nothing runs; the original compiles (the 33rd to 38th level overwrite
+# data behind concomstack without a visible effect) and the case runs
+fixed-orig = 1269
+
+[asserts]
+compile = "== \"error 38 CNIF/CSIF Nested too Deep\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig195"]
+compile = "== ok"
+"end.case" = "exists"
+"end.run" = "exists"
+rc = "== 0"

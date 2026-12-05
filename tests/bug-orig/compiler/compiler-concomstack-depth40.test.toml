@@ -1,0 +1,14 @@
+# compiler-concomstack-depth40.test.bas: the correct result is a failed
+# compile (CNIF/CSIF Nested too Deep at the line of the 33rd CNIF) and
+# nothing runs; the original overwrites firstfor with the 39th and 40th
+# level and refuses with For Without Next at line 1 of the driver
+fixed-orig = 1269
+
+[asserts]
+compile = "== \"error 38 CNIF/CSIF Nested too Deep\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig195"]
+compile = "== \"error driver:1 For Without Next\""

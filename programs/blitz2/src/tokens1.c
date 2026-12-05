@@ -383,6 +383,10 @@ void docsif(UWORD c)
 /* blitz2.s:12339/12340 cifdont / cifdo */
 static void cifdo(WORD flag)
 {
+    /* Fixed (#1269): blitz2.s:12340 pushes without a bound check;
+       the 33rd nested CNIF/CSIF wrote behind concomstack[32] */
+    if (concomsp == concomstack + (sizeof concomstack / sizeof concomstack[0]))
+        cnifdeeperr();
     *concomsp++ = comflag;
     comflag = flag;
     if (!eos(getchar3()))
