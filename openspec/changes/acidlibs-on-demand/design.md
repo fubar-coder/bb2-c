@@ -382,3 +382,48 @@ start. (a) Recommended: accept it as the consequence of "ohne Cache" and
 name it in the release notes. (b) Revisit rule (2) for floppy users (a
 cache, which the user excluded).
 `Point: Q4 (a) — L3 Likely / I3 Observable / E2 Reasoned → Decide`
+
+## Findings of the implementation
+
+**Group 1 (task 1.1, `src/libhdr.c`).** The test
+`blitz2_libhdr_files` prints the figures of each file; on the built
+files of 6d78d4c1b:
+
+- The figures of "Context" are reproduced: `acidlibs` 84 libraries,
+  headers 57,712 (largest 4,482), code 199,844, relocations 20,404 bytes,
+  help texts 11,121 bytes, 1,552 header relocations = 1,304 sub-record
+  code offsets + 77 init/finit + 120 `!libfin` + 51 error area, 77 of 77
+  init/finit into the header, 39 unrelocated sub-record longs,
+  `LIBF_CONSTOK` 64080 (166 bytes of code), 64735 (242), 64835 (186) =
+  594; `deflibs` 39 libraries, headers 51,080 (largest 6,750), code
+  1,996, relocations 592 bytes, help texts 13,677, 74 of 74 init/finit
+  into the header. "Largest library 16,452" is the hunk of that library
+  (header 152 + code 16,300); its code alone is 16,300. Longest help
+  text: 86 in `acidlibs`, 104 in `deflibs`.
+- The compaction saves 11,130 bytes in `acidlibs` and 13,722 in
+  `deflibs` (24,852 together; the table's "+26 help texts" is about 1 KB
+  high). Of the 197 mapped longs of `acidlibs`, 173 point at an entry,
+  24 (the first long of each `!libfin`, "toke") at a token's name.
+- The relocation lists are not sorted (73 of 84 `acidlibs` libraries,
+  also the CD's `ACIDLIBS`): nothing may assume an order.
+- RWE userlibs (e.g. `riintuilib`) have `initsub`/`finitsub` pointing
+  into the code; `uselib2` reads their dependency list at `l + off + 6`.
+  Harmless while userlibs keep their code resident (D8); group 3 must
+  keep it so for any library whose `initsub`/`finitsub` is at or past the
+  code start (none in `acidlibs` and `deflibs`).
+- `uselib3a` reads `W_((UBYTE *)l + reloc)` for every relocation before
+  it skips those in the header (`off < 0`); for a header relocation that
+  is a header word (the high word of a small offset: never negative in
+  the built files). Group 3, reading the code into a buffer, must keep
+  that read on the header or skip header relocations first (the same
+  result while no header long at a relocation is 0x8000 0000 or more).
+- `libhdr_compact` works in place (the loader of 3.1/4.2 reads a library
+  into its temporary buffer, compacts it there and allocates the
+  compacted size). Besides the refusals of D5 it refuses, keeping the
+  library as in the file, a header relocation at an odd offset or in a
+  help text that loses bytes, a mapped long relocated twice or outside
+  struct blitzlib, the sub records and the max-info block (where the
+  walk reads), and a mapped value into a help text; none of the built
+  libraries is refused.
+- Adding the module to `blitz2_core` leaves `blitz2`, `blitz2-ab3`
+  and `ted` byte-identical (nothing calls them yet; the link drops them).
