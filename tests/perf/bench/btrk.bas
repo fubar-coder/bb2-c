@@ -8,6 +8,12 @@
 ; TrackInit: the original's LoadTrackerModule calls OpenFromLock (dos.library
 ; V36), a crash on the A500's Kickstart 1.3 (#1146).  Not here: the CIA
 ; interrupt's value per frame (as bmod's vblmod), #1257.
+; The original's ciatrklib ends at its start on the A500's 68000: its init
+; (SetCIAInt, 'TryTimerA) reads a long at the odd address 1, an address
+; error (#450).  Its orig pass therefore runs the reference with exactly that
+; fix, MOVEQ #0,D0 and two NOPs for the 6 bytes of the read at offset 0xc8a
+; of ciatrklib.obj (the play routine untouched): the target of playtracker.
+; @orig-patch ciatrklib 0xc8a 203900000001 70004e714e71 (#450)
 ; @rwe ciatrklib ritrackerlib
 DEFTYPE .l
 Dim t(4)
