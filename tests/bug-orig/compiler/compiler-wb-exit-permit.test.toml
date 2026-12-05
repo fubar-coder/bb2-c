@@ -3,6 +3,9 @@
 # runs into the overwritten code: wbrun reports that the process did not end
 fixed-orig = 337
 wrap = "@WBRUN@|freeseg"
+# the original's compile goes on after its crash (wbrun reports it, the job
+# ends done): no crash check
+crash-check = "off"
 
 [asserts]
 "compile.log" = "contains \"wbrun: seglist overwritten and freed after the reply\nrc=0\n\""

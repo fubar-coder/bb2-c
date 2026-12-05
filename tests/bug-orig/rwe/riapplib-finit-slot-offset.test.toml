@@ -6,7 +6,7 @@ rwe = ["riapplib"]
 machine = "a600"
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 requester = "contains \"Software Failure\""
 "end.run" = "not exists"
 rc = "not exists"

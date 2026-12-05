@@ -7,6 +7,9 @@
 ; code of a failed start, -1 (#357); the original calls into exec with
 ; a0 = the screen and crashes (the session hangs).  (teddrive does not
 ; log this screen: it never gets its window.)
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
 ; @fixed-orig #382
 ; @source none
 ; @command TEDAB:tools/inject allocfail=3584-3584/chip/1 blitz2:ted

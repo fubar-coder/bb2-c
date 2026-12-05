@@ -3,8 +3,8 @@
 # which fails the check "illegal_instruction" and ends the program, so the
 # case has no end entry) and the program's end then runs into the
 # overwritten code too: a crash with the "Software Failure" requester, the
-# session of its own (each cell with the CD's libraries has one) runs into
-# its time limit.  The code behind the buffer is the code of the libraries
+# session of its own (each cell with the CD's libraries has one) is ended by
+# the crash check.  The code behind the buffer is the code of the libraries
 # the test program links after screenslib (tests/README.md "The original's
 # end follows the link layout"): a change of testlib or the driver can
 # change this end.
@@ -13,7 +13,7 @@ isolate = ["libs=cd"]
 
 [deviations."libs=cd"]
 "check.taglist_overflow.illegal_instruction" = "== fail"
-session = "== timeout"
+session = "== crash"
 "end.case" = "not exists"
 rc = "not exists"
 requester = "contains \"Software Failure\""

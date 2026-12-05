@@ -9,7 +9,7 @@ files = ["one.info|@TESTDATA@/ritooltypeslib-tooltypes-9.info", "none.info|@TEST
 machine = ["a500", "a500-204", "a1200"]
 
 [deviations."compiler=orig210,machine=a500"]
-session = "== timeout"
+session = "== crash"
 requester = "contains \"Software error - task held\""
 rc = "not exists"
 "end.case" = "not exists"

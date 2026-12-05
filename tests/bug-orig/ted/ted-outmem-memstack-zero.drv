@@ -8,6 +8,9 @@
 ; every failed start leaves; the empty text outmem leaves when the first
 ; line fails, #1009, is freed too); the original continues with a7 = 0
 ; and crashes.
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
 ; @fixed-orig #370
 ; @file bo.bas "abcdefghijklmnopqrstuvwxyz0123456789\n"
 ; @source F bo.bas

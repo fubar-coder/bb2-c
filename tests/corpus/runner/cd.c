@@ -553,6 +553,9 @@ static struct amiga_emulation *start_session(unsigned w, const char *script, cha
         ep.script = script;
         ep.timeout = P.timeout;
         ep.work_dir = emu;
+        /* a build session goes on after a program of it crashed (the RWE
+           reference build, rwe_refbuild): no crash check */
+        ep.crash_check = 1;
         e = amiga_emulation_start(&ep, err, errlen);
     }
     free(vol);

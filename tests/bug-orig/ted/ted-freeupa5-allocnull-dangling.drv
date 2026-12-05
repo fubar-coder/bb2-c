@@ -12,6 +12,9 @@
 ; Correct (the fix of the issue): the alert "Not enough memory for
 ; operation!", the line stays and is saved as it is; the original frees
 ; it and saves what the freed memory holds then (or crashes).
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
 ; @fixed-orig #361
 ; @file bo.bas "a\nb"
 ; @source F bo.bas

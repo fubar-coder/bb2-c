@@ -1,5 +1,5 @@
 # ciatrklib-load-no-libs.test.bas: the original jumps through a6 = 1, an
-# address error halts the CPU
+# address error (the crash check ends the session; without it the CPU halts)
 fixed-orig = 443
 rwe = ["ciatrklib"]
 files = ["n.mod|@TESTDATA@/ciatrklib-free-while-playing.mod"]
@@ -7,7 +7,7 @@ files = ["n.mod|@TESTDATA@/ciatrklib-free-while-playing.mod"]
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== halt"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

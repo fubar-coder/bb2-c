@@ -260,6 +260,11 @@ all three runs.
   crash sessions (9 in `all`, 132 in `originals`, none in `bug-orig`);
   11 of them end `done` (ten tests and the RWE reference build of
   `corpusrun cd`): more than the 10 of D6, reported before task 5.2.
+  The user's answer (2026-12-05): the ten tests get the check off
+  (`crash-check = "off"`, `; @crash-check off`), and `corpusrun cd`
+  runs its build sessions without the check (a small addition in
+  `tests/corpus/runner/cd.c`: a CD build goes on after a program of it
+  crashed).
 
 ## Risks / Trade-offs
 

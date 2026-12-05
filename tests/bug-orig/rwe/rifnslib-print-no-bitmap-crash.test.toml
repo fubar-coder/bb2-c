@@ -5,7 +5,7 @@ rwe = ["rifnslib", "riamosfunclib"]
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

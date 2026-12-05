@@ -254,7 +254,7 @@ struct amiga_emulation_params {
 /* the vectors the exception mask watches (MONITOR exception-mask, a bit
    per vector): 2-7, 10, 11 */
 #define AMIGA_EMULATION_CRASH_MASK "cfc"
-#define AMIGA_EMULATION_CRASH_CHECK_DEFAULT "record"
+#define AMIGA_EMULATION_CRASH_CHECK_DEFAULT "on"
 /* the Kickstart ROM (the 256 KB of Kickstart 1.3 are mirrored there) */
 #define AMIGA_EMULATION_ROM_START 0x00F80000ul
 #define AMIGA_EMULATION_ROM_END 0x00FFFFFFul
