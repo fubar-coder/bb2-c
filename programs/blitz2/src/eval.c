@@ -6459,42 +6459,16 @@ static int64_t p5qfloor(struct p5q a)
     return q;
 }
 
-static struct p5q p5qop(struct p5q a, struct p5q b, unsigned op)
-{
-    int64_t x, y, n, d;
-
-    if (!a.ok || !b.ok)
-        return p5qmake(0, 1, FALSE);
-    switch (op) {
-    case ETO_ADD:
-    case ETO_SUB:
-        if (exprarith_mulovf(a.n, b.d, &x) || exprarith_mulovf(b.n, a.d, &y)
-            || exprarith_mulovf(a.d, b.d, &d)
-            || (op == ETO_ADD ? __builtin_add_overflow(x, y, &n) : __builtin_sub_overflow(x, y, &n)))
-            return p5qmake(0, 1, FALSE);
-        return p5qmake(n, d, TRUE);
-    case ETO_MUL:
-        if (exprarith_mulovf(a.n, b.n, &n) || exprarith_mulovf(a.d, b.d, &d))
-            return p5qmake(0, 1, FALSE);
-        return p5qmake(n, d, TRUE);
-    default:                        /* ETO_DIV, b not 0 */
-        if (exprarith_mulovf(a.n, b.d, &n) || exprarith_mulovf(a.d, b.n, &d))
-            return p5qmake(0, 1, FALSE);
-        return p5qmake(n, d, TRUE);
-    }
-}
-
-/* the value of the constant subtree n as the pass folds it: + - * / exact,
-   Mod the floor Mod (#1197: the divisor added to a remainder that is not
-   0 and of the other sign), the bit operators and shifts on the whole parts (rounded
-   down), a comparison -1 or 0.  A classed tree (exprtyping_classify) is
-   folded by its classes, as its variable form computes it
-   (exprtyping_constvalue; type-system-rework task 3.4) */
+/* the value of the constant subtree n as the pass folds it: a classed
+   tree (exprtyping_classify) by its classes, as its variable form
+   computes it (exprtyping_constvalue; type-system-rework task 3.4); a
+   literal under minus signs (a Case's value is read before the tree is
+   classed) exactly.  A tree without classes has no other value: the
+   classes refused it, and the pass refuses what they refuse (the decision
+   of 2026-11-29, Q-A; exprtyping.c's const_value likewise) - p5qval is
+   called on an operator only after exprtyping_classify has classed it */
 static struct p5q p5qval(const struct exprtyping_node *n)
 {
-    struct p5q a, b, t;
-    int64_t x, y;
-
     if (exprtyping_foldcls(n)) {
         int64_t num, den;
         BOOL big = exprtyping_constvalue(n, &num, &den) != 0;
@@ -6503,63 +6477,14 @@ static struct p5q p5qval(const struct exprtyping_node *n)
     }
     if (n->kind == ETN_CONST)
         return p5qmake(n->num, n->den, TRUE);
-    if (n->kind == ETN_NEG)
-        return n->even ? p5qval(n->l) : p5qop(p5qint(0), p5qval(n->l), ETO_SUB);
-    if (n->kind != ETN_BIN)
-        return p5qmake(0, 1, FALSE);
-    a = p5qval(n->l);
-    b = p5qval(n->r);
-    if (!a.ok || !b.ok)
-        return p5qmake(0, 1, FALSE);
-    if (exprtype_iscompare(n->op)) {
-        int s;
-        BOOL r;
+    if (n->kind == ETN_NEG) {
+        struct p5q v = p5qval(n->l);
 
-        t = p5qop(a, b, ETO_SUB);
-        if (!t.ok)
-            return t;
-        s = t.n > 0 ? 1 : t.n < 0 ? -1 : 0;
-        switch (n->op) {
-        case ETO_EQ: r = s == 0; break;
-        case ETO_NE: r = s != 0; break;
-        case ETO_LT: r = s < 0; break;
-        case ETO_LE: r = s <= 0; break;
-        case ETO_GT: r = s > 0; break;
-        default: r = s >= 0; break;
-        }
-        return p5qint(r ? -1 : 0);
+        if (!n->even)
+            v.n = -v.n;             /* not INT64_MIN: p5qmake refuses it */
+        return v;
     }
-    switch (n->op) {
-    case ETO_ADD:
-    case ETO_SUB:
-    case ETO_MUL: return p5qop(a, b, n->op);
-    case ETO_DIV: return b.n ? p5qop(a, b, ETO_DIV) : p5qint(0);
-    case ETO_MOD:
-        if (!b.n)
-            return a;
-        t = p5qop(a, b, ETO_DIV);
-        if (!t.ok)
-            return t;
-        t = p5qop(a, p5qop(b, p5qint(t.n / t.d), ETO_MUL), ETO_SUB);
-        if (t.ok && t.n && (t.n < 0) != (b.n < 0))
-            t = p5qop(t, b, ETO_ADD);
-        return t;
-    default: break;
-    }
-    x = p5qfloor(a);
-    y = p5qfloor(b);
-    switch (n->op) {
-    case ETO_AND:
-    case ETO_AMP: return p5qint(x & y);
-    case ETO_OR:
-    case ETO_BAR: return p5qint(x | y);
-    case ETO_EOR: return p5qint(x ^ y);
-    case ETO_LSL:
-    case ETO_ASL: return p5qint(y >= 0 && y < 32 ? (int64_t)((uint64_t)x << y) : 0);
-    case ETO_LSR:
-    case ETO_ASR: return p5qint(y >= 0 && y < 32 ? x >> y : 0);
-    default: return p5qmake(0, 1, FALSE);
-    }
+    return p5qmake(0, 1, FALSE);
 }
 
 /* the folded constant p as its code writes it in the type E (bit: its
