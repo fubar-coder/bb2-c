@@ -42,3 +42,24 @@ Library for the coordinator's issues: rifxlib (`libs/userlibs/rwe/rifxlib.c`;
 zoomx2, zoomx4, zoomx8, zoomxy, reducex2, derez, fadeinbitmap) and rigfxlib
 (`libs/userlibs/rwe/rigfxlib.c`; cpucls, mergebitplanes). All C, no assembler
 block (hot-path-coverage.md, rank 2).
+
+## bbomb
+
+`tests/perf/bench/bbomb.bas`, header `; @rwe blitzbomberslibtwo`. A
+320 x 256 x 4 bitmap; the star table (64 stars, 6 bytes each: speed 40, 80
+or 120, bit, offset; a negative speed ends it) and the 8 KB sprite image
+(chip memory, eight table entries pointing at it) are built in memory by
+`AllocMem_`. The target has no binary on the CD: it is the reference build
+of the source (`ctest --preset originals -R '^rwe_refbuild$'`, 42 s, makes
+`build/amiga/libs/userlibs/rwe/ref/blitzbomberslibtwo.obj`; without it the
+orig pass is skipped).
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `bbomb.starfield` | 11701.9, 11699.9 | 7499.5, 7499.3 | 1.56 | 11822 | **behind**: `drawstarfield_c` |
+| `bbomb.drawbullet` | 1169.9, 1171.7 | 497.0, 496.8 | 2.36 | 1187 | **behind**: `bullet` (three rows of read-modify-write on four planes) |
+| `bbomb.erasebullet` | 1215.5, 1215.4 | 497.0, 496.8 | 2.45 | 1231 | **behind**: `bullet` |
+| `bbomb.killinvader` | 1773.6, 1773.6 | 1542.3, 1542.2 | 1.15 | 1795 | **behind**: `killinvader_c` |
+
+Library for the coordinator's issue: blitzbomberslibtwo
+(`libs/userlibs/rwe/blitzbomberslibtwo.c`, 207 lines of C, no assembler).
