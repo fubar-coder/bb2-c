@@ -4,6 +4,13 @@
 # compile is slow (a table of 69632 relocations): a long limit
 fixed-orig = 943
 timeout = 180
+# without the JIT: the compiler clears the CPU caches (CacheClearU) before
+# every constant it evaluates by running generated code (flushc in
+# libcall.c:1719, eval.c:1522 and eval.c:2635), and every clear empties
+# Amiberry's JIT cache, so the JIT only costs time here: a session of
+# about 75 s with the JIT, 23 s without it (the original's 110 s and 36 s;
+# measured 2026-12-05 at a load average of 4 to 10)
+uae = ["cachesize=0"]
 
 [deviations."compiler=orig195"]
 compile = "== ok"
