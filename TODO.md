@@ -1018,14 +1018,17 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   constants (Q14), and a constant of a resident keeps not even that. To be
   planned as a change of its own (what a use of the constant is then
   typed and folded as, residents, both modes).
-- [ ] **Three flaky bug-orig tests** (seen 2026-11-07 and 2026-11-09, not
-  worth more effort before the fixes of their areas):
+- [ ] **Four flaky bug-orig tests** (seen 2026-11-07, 2026-11-09 and
+  2026-12-05, not worth more effort before the fixes of their areas):
   `rishapeslib-savecmap-zero-colours` sometimes comes out DIFFERS in the
   clib configuration, `rishapeslib-read-palette-colour-count` too (#820:
   a 768 KB wild write, its end depends on the memory layout; the original
   ends as `halt` or `done` from run to run), and `ted-setdefs-flags-lsl7`
-  sometimes halts in C5. They pass in other runs; look at them again when
-  their bug is fixed.
+  sometimes halts in C5; `bug_orig_record_ted_freeupa5_allocnull_dangling`
+  (the original's record, a dangling pointer) sometimes observes `OK`
+  instead of its recorded `TIMEOUT` (1 of 4 runs, also without the crash
+  check). They pass in other runs; look at them again when their bug is
+  fixed.
 - [ ] **Compile-time warnings** (from the archived change
   `compiler-warnings`, its task 1.3; decided 2026-11-08): the queue that
   collects warnings raised during a compile and shows them after it (the
