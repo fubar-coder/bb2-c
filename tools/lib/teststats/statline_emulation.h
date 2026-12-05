@@ -32,7 +32,8 @@ static inline void statline_session(struct statline *s, const char *work, const 
                                         [AMIGA_EMULATION_TIMEOUT] = "timeout",
                                         [AMIGA_EMULATION_HALT] = "halt",
                                         [AMIGA_EMULATION_EXITED] = "exited",
-                                        [AMIGA_EMULATION_FAILED] = "failed" };
+                                        [AMIGA_EMULATION_FAILED] = "failed",
+                                        [AMIGA_EMULATION_CRASH] = "crash" };
     struct amiga_emulation_stats st;
     const char *base = work ? strrchr(work, '/') : NULL;
 
@@ -44,6 +45,10 @@ static inline void statline_session(struct statline *s, const char *work, const 
     statline_set(s->snapshot, sizeof s->snapshot, amiga_emulation_snapshot_use_name(st.snapshot));
     statline_set(s->end, sizeof s->end,
                  (unsigned)st.status < sizeof ends / sizeof ends[0] ? ends[st.status] : "failed");
+    if (st.crashed && st.vector)
+        snprintf(s->crash, sizeof s->crash, "V%u", st.vector);
+    else if (st.crashed)
+        snprintf(s->crash, sizeof s->crash, "A%08lX", st.alert & 0xFFFFFFFFul);
     s->session = st.session;
     s->wait = st.wait;
     s->timed = st.timed;

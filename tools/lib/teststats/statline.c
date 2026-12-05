@@ -42,6 +42,7 @@ int statline_format(const struct statline *s, char *buf, size_t len)
 {
     char test[sizeof s->test], config[sizeof s->config], machine[sizeof s->machine];
     char snapshot[sizeof s->snapshot], end[sizeof s->end], verdict[sizeof s->verdict];
+    char crash[sizeof s->crash];
     char runs[24] = "";
     int n;
 
@@ -51,13 +52,15 @@ int statline_format(const struct statline *s, char *buf, size_t len)
     put_value(snapshot, sizeof snapshot, s->snapshot);
     put_value(end, sizeof end, s->end);
     put_value(verdict, sizeof verdict, s->verdict);
+    put_value(crash, sizeof crash, s->crash);
     if (s->runs >= 0)
         snprintf(runs, sizeof runs, " runs=%d", s->runs);
     n = snprintf(buf, len,
                  STATLINE_TAG " v=%d test=%s config=%s machine=%s snapshot=%s session=%.2f "
-                 "wait=%.2f timed=%.2f limit=%u end=%s%s%s%s",
+                 "wait=%.2f timed=%.2f limit=%u end=%s%s%s%s%s%s",
                  STATLINE_VERSION, test, config, machine, snapshot, s->session, s->wait, s->timed,
-                 s->limit, end, *s->verdict ? " verdict=" : "", *s->verdict ? verdict : "", runs);
+                 s->limit, end, *s->crash ? " crash=" : "", *s->crash ? crash : "",
+                 *s->verdict ? " verdict=" : "", *s->verdict ? verdict : "", runs);
     return n < 0 || (size_t)n >= len ? -1 : n;
 }
 
@@ -99,6 +102,28 @@ static int seconds(const char *v, size_t n, double *out)
     return 0;
 }
 
+/* a crash: V and a vector 2-255 in decimal, or A and 8 hex digits */
+static int crash_value(const char *v, size_t n)
+{
+    unsigned long x;
+    size_t i;
+
+    if (n == 9 && v[0] == 'A') {
+        for (i = 1; i < n; i++)
+            if (!strchr("0123456789abcdefABCDEF", v[i]))
+                return -1;
+        return 0;
+    }
+    if (n < 2 || n > 4 || v[0] != 'V' || v[1] == '0')
+        return -1;
+    for (x = 0, i = 1; i < n; i++) {
+        if (v[i] < '0' || v[i] > '9')
+            return -1;
+        x = x * 10 + (unsigned long)(v[i] - '0');
+    }
+    return x >= 2 && x <= 255 ? 0 : -1;
+}
+
 static int whole(const char *v, size_t n, unsigned long max, unsigned long *out)
 {
     unsigned long x = 0;
@@ -118,10 +143,10 @@ static int whole(const char *v, size_t n, unsigned long max, unsigned long *out)
 int statline_parse(const char *line, size_t len, struct statline *s, char *err, size_t errlen)
 {
     enum { K_V, K_TEST, K_CONFIG, K_MACHINE, K_SNAPSHOT, K_SESSION, K_WAIT, K_TIMED, K_LIMIT,
-           K_END, K_VERDICT, K_RUNS, K_N };
+           K_END, K_VERDICT, K_RUNS, K_CRASH, K_N };
     static const char *const keys[K_N] = { "v", "test", "config", "machine", "snapshot",
                                            "session", "wait", "timed", "limit", "end",
-                                           "verdict", "runs" };
+                                           "verdict", "runs", "crash" };
     static const unsigned mandatory = (1u << K_VERDICT) - 1;     /* all before verdict */
     const size_t tl = strlen(STATLINE_TAG);
     unsigned seen = 0;
@@ -179,6 +204,11 @@ int statline_parse(const char *line, size_t len, struct statline *s, char *err, 
         case K_SNAPSHOT: TEXT(snapshot); break;
         case K_END: TEXT(end); break;
         case K_VERDICT: TEXT(verdict); break;
+        case K_CRASH:
+            if (crash_value(line + vs, vl))
+                return fail(err, errlen, "crash: not V and a vector or A and 8 hex digits");
+            TEXT(crash);
+            break;
         case K_SESSION:
         case K_WAIT:
         case K_TIMED:

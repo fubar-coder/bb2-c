@@ -266,6 +266,13 @@ add_test(NAME amiga_emulation_waiter_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAK
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/waiter-broken -DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/waiter_broken.cmake
 	-P ${WITH_WORKDIR})
 
+# testinfo stats on a run with sessions ended by the crash check (end=crash, crash=V5) and a
+# broken crash= value (broken input): the crash counted in its column, the broken line reported
+# (exit status 1, "problems", on stderr before the tables), the rest counted
+add_test(NAME testinfo_stats_crash COMMAND testinfo stats ${CMAKE_CURRENT_SOURCE_DIR}/data/testinfo/crash.xml)
+set_tests_properties(testinfo_stats_crash PROPERTIES PASS_REGULAR_EXPRESSION
+	"output line 3: bad @stat line \\(crash: not V and a vector or A and 8 hex digits\\).*problems in 1 of 1 files.*compiler_constdiv_byte +ref +1 +restored +4\\.1 +4\\.1 +0\\.0 +0 +1 +30 +REPRODUCED.*compiler_constdiv_byte +port +1 +restored ")
+
 # amiga_run --purge-snapshots [OWNER] (by hand): without a slot directory
 # it does nothing and succeeds; without OWNER it takes
 # $AMIGA_EMULATION_OWNER, unset the snapshots without owner; an empty

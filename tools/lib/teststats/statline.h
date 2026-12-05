@@ -9,7 +9,7 @@
  * Format: one line, the fields separated by one blank, no other blanks:
  *
  *   @stat v=1 test=T config=C machine=M snapshot=S session=SEC wait=SEC
- *         timed=SEC limit=SEC end=E [verdict=V] [runs=N]
+ *         timed=SEC limit=SEC end=E [crash=X] [verdict=V] [runs=N]
  *
  *   v         the version of the format: 1
  *   test      the runner's pass: the name of its work directory (the
@@ -37,8 +37,13 @@
  *   limit     the time limit of the session (seconds)
  *   end       done (the script ran to its end), timeout (killed at the
  *             limit), halt (killed after the emulated CPU halted, before
- *             the limit), exited (Amiberry ended before the script),
- *             failed
+ *             the limit), crash (ended by the crash check, before the
+ *             limit), exited (Amiberry ended before the script), failed
+ *   crash     optional: the session's first crash (the crash check,
+ *             amiga_emulation.h), also of a session that ended otherwise:
+ *             V and the exception's vector in decimal (V5, a division by
+ *             zero) or A and the alert's code in 8 hex digits
+ *             (A81000005); another value is a broken line
  *   verdict   optional: the result for this config - bug-orig FIXED,
  *             REPRODUCED, DIFFERS, BROKEN, a fixed test REGRESSED
  *             (tedab also NOTRUN), the
@@ -77,6 +82,7 @@ struct statline {
     char machine[32];
     char snapshot[16];
     char end[16];
+    char crash[16];             /* "" = none */
     char verdict[32];           /* "" = none */
     double session, wait, timed;
     unsigned limit;

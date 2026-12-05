@@ -81,16 +81,22 @@ one whose inputs have changed by itself; this is for manual cleanup.
 
 The script is AmigaDOS script text. With `--dir` the work directory has
 the session's files (`test/` = `TEST:`, Amiberry's configuration and,
-after a time limit or a halted CPU, `timeout.png` and `timeout.txt`); the
-program prints `work directory: DIR`. Without `--dir` it prints the
-files of `TEST:`.
+after a time limit, a halted CPU or a crash, `timeout.png` and
+`timeout.txt`); the program prints `work directory: DIR`. Without `--dir`
+it prints the files of `TEST:`. A session whose job crashed (the crash
+check, [`tools/lib/amiga_emulation/README.md`](../lib/amiga_emulation/README.md),
+"The crash check") ends with the state `crash`, and the record follows on
+stderr: `amiga_run: crash: vector 5 at PC 40026782, task "Initial CLI"`
+(an address error adds `, fault address 00000001`; an alert: `crash:
+alert 81000005, task "..."`), also for a session that ended otherwise
+(`AMIGA_EMULATION_CRASH_CHECK=record`).
 
 ## Exit codes
 
 * 0 the script ran to its end (`--purge-snapshots`: always, also without a
   slot directory);
-* 1 the session did not end with the script (time limit, halt, early
-  exit), said on stderr;
+* 1 the session did not end with the script (time limit, halt, crash,
+  early exit), said on stderr;
 * 2 usage error, the script cannot be read;
 * 77 the emulator cannot start (Amiberry or its data missing: skipped).
 
