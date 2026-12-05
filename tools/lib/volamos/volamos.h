@@ -177,8 +177,9 @@ const char *volamos_end_name(enum volamos_end e);
  */
 /** @brief The environment variable with the number of host slots (0 = no limit). */
 #define VOLAMOS_MAX_ENV "BB2C_VOLAMOS_MAX"
-/** @brief The number of host slots without VOLAMOS_MAX_ENV and without a file max. */
-#define VOLAMOS_SLOTS_DEFAULT 2u
+/** @brief The number of host slots without VOLAMOS_MAX_ENV and without a file max
+           (measured, tools/lib/volamos/README.md, "Host slots"). */
+#define VOLAMOS_SLOTS_DEFAULT 4u
 
 /** @brief The slot directory: $XDG_RUNTIME_DIR/volamos-slots, else
            /tmp/volamos-slots-UID (malloc'd; NULL = out of memory). */

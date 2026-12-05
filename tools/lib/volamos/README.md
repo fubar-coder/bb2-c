@@ -64,6 +64,35 @@ have been faster (the runners' `host_limit=` pass key, default
 ended `VOLAMOS_KILL_GRACE` seconds after its `--timeout` is killed and
 counts as `failed`.
 
+## Host slots
+
+The volamos calls of all runners of the machine share host slots, as the
+emulator sessions share theirs (`volamos_slot_take`: the flock slots of
+`amiga_emulation_slot` in `$XDG_RUNTIME_DIR/volamos-slots`); the wait for
+one is the `wait` of the call's `@stat` line. The number:
+`BB2C_VOLAMOS_MAX` (0 = no limit), else the file `max` of that
+directory (1 to 64), else `VOLAMOS_SLOTS_DEFAULT`, 4.
+
+Why 4: at the end of `ctest --preset all` the comparisons with the prev
+build (about 550 tests, nearly all compiled on the host) queue for the
+host slots while the emulator slots are idle. Measured 2026-12-05 with
+the 621 tests that compile only on the host (`ctest -j16`, volamos
+0.25.0, 16 logical CPUs):
+
+| Host slots | Emulator | Wall time | Host compiles (sum) | Longest call |
+|---:|---|---:|---:|---:|
+| 2 | idle, load average 3 to 5 | 185 s | 358 s | 2.6 s |
+| 4 | idle, load average 3 to 8 | 141 s | 546 s | 4.7 s |
+| 6 | idle, load average 8 to 17 | 133 s | 779 s | 3.5 s |
+| 10 | 6 sessions of other work | 145 s | 1425 s | 9.7 s |
+| 4 | saturated (106 emulator tests beside them) | 288 s | 1095 s | 7.3 s |
+| 2 | saturated at first (the emulator tests ended after 106 s) | 410 s | 628 s | 5.5 s |
+
+Beyond 4 slots the wall time hardly falls (the runners' own work per
+test bounds it), while every call gets slower; no call came near the
+host limit of 20 s and none fell back to the emulator. With the 8
+emulator slots of this machine, 12 processes run at most.
+
 ## Tests
 
 `tools/tests/test_volamos.cpp` against a fake volamos
