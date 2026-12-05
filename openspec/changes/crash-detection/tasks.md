@@ -7,9 +7,9 @@ coordinator's full acceptance is group 6.
 
 ## 1. The two limits (no code; may land first, on its own)
 
-- [ ] 1.1 Measure the normal run of `model-local-data.test.bas` (its `@stat` `timed` from the last `all` JUnit file, or three runs of its registration under `ctest --preset all` load) and write the numbers into design.md D7. Verify: design.md names the max `timed`; if it times 3 exceeds 10 s, the file keeps 30 (decision 6, proposal), no report needed.
-- [ ] 1.2 `timeout = 10` in `tests/blitz2/selftest/model-prev.test.toml` (and `model-local-data.test.toml` if 1.1 allows), `timeout=10` in the pass text of `compiler_prev_lost_selftest` (`tests/corpus/CMakeLists.txt`), the comments that name 30 s updated (`tests/blitz2/CMakeLists.txt`, `tests/README.md` where it names them). Verify: `blitz2_selftest_model_*_prev`, `blitz2_selftest_model_local_data*`, `compiler_selftest_lost_*_prev` pass three times; their `@stat` lines show `limit=10`.
-- [ ] 1.3 `timeout = 20` in the eight `tests/bug-orig/rwe/ritrackdisklib-disk-*.test.toml`. Verify: their case tests (`ritrackdisklib_disk_*`, label `originals`) keep their verdicts in three runs with the `originals` preset's parallelism; `@stat` shows `limit=20`.
+- [x] 1.1 Measure the normal run of `model-local-data.test.bas` (its `@stat` `timed` from the last `all` JUnit file, or three runs of its registration under `ctest --preset all` load) and write the numbers into design.md D7. Verify: design.md names the max `timed`; if it times 3 exceeds 10 s, the file keeps 30 (decision 6, proposal), no report needed.
+- [x] 1.2 `timeout = 10` in `tests/blitz2/selftest/model-prev.test.toml` (and `model-local-data.test.toml` if 1.1 allows), `timeout=10` in the pass text of `compiler_prev_lost_selftest` (`tests/corpus/CMakeLists.txt`), the comments that name 30 s updated (`tests/blitz2/CMakeLists.txt`, `tests/README.md` where it names them). Verify: `blitz2_selftest_model_*_prev`, `blitz2_selftest_model_local_data*`, `compiler_selftest_lost_*_prev` pass three times; their `@stat` lines show `limit=10`.
+- [x] 1.3 `timeout = 20` in the eight `tests/bug-orig/rwe/ritrackdisklib-disk-*.test.toml`. Verify: their case tests (`ritrackdisklib_disk_*`, label `originals`) keep their verdicts in three runs with the `originals` preset's parallelism; `@stat` shows `limit=20`.
 
 ## 2. Library: arming, classification, end state
 

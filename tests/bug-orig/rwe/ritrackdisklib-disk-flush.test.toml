@@ -3,7 +3,7 @@
 fixed-orig = 1154
 rwe = ["ritrackdisklib"]
 floppy = ["1|@TESTDATA@/ritrackdisklib-blank.adf"]
-timeout = 60
+timeout = 20
 # the cells share a session per machine and trackdisk.device keeps the tracks
 # the port's cell wrote in its buffer: the original's cells have their own
 isolate = ["compiler=orig210"]

@@ -4,7 +4,7 @@ fixed-orig = 1163
 rwe = ["ritrackdisklib"]
 machine = "a500"
 floppy = ["1|@TESTDATA@/ritrackdisklib-blank.adf"]
-timeout = 60
+timeout = 20
 # the crash ends the session: the original's cell has one of its own
 isolate = ["compiler=orig210"]
 
