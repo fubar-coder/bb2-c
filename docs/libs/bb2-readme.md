@@ -85,7 +85,7 @@ Further macros in `libs/include/blitzlib.h` (details in the comments there):
 | `BLITZ_BASEJSR(base, off, r)` | `JSR off(a6)` with a6 = base to a routine with an open contract (e.g. fontlib's previous input handler): every register but a3-a5/a7 declared changed |
 | `BLITZ_ALIBJSR_CCR(tok, r, "cc")`, `BLITZ_ALIBJSR_CCR_D0A0(tok, "cc", &d0, a0)` | call of a routine that answers in the CCR (iffiolib: Z = ok); result `Scc` directly after the call |
 | `BLITZ_ALIBJSR_D4`, `BLITZ_BLIBJSR_D4(tok, d0, d1, d2, d3)` | call with arguments in d0–d3 (e.g. spriteslib ShowSprite) |
-| `BLITZ_ENTRY_C(f)` | code label as `char e_f[]` for table entries with address arithmetic |
+| `BLITZ_ENTRY_C(f)` | asm label (not a C function) as `char e_f[]` for table entries with address arithmetic |
 | `BLITZ_AMIGAONLY(code)`, `BLITZ_BLITZONLY`, `BLITZ_BLITZONLY_CHK(chk)` | address + 1 in `!subs`: Amiga mode only / Blitz mode only (err1 = 1 or check + 1) |
 | `BLITZ_ERRCHK_AB(entry, blitz, amiga)` | error check with Blitz/Amiga variant (`$a001` prefix) in the error check area |
 | `BLITZ_ERRCHK_THUNK(entry, cfunc, save)` | thunk of an error check in the error check area; `save` = registers that the original check preserves |

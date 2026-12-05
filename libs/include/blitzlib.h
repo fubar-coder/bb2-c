@@ -495,10 +495,12 @@ extern char blitz_errchk_start[];
    Declare the label before the header with BLITZ_ENTRY_DECL(label). */
 #define BLITZ_ENTRY_DECL(label) extern const UWORD label[]
 
-/* BLITZ_ENTRY_C(f) - a code label (routine, thunk, BLITZ_AB_ROUTINE ...)
-   as a char array `e_f`, for table entries that need address arithmetic
-   or an address that C cannot take from a function declaration in a
-   constant initialiser. */
+/* BLITZ_ENTRY_C(f) - a code label that is not a C function (asm label,
+   alias, thunk, BLITZ_AB_ROUTINE ...) as a char array `e_f`, for table
+   entries that need address arithmetic or an address that C cannot take
+   from a function declaration in a constant initialiser.  A C function
+   is not declared with it: forward-declare it with its real prototype
+   and use the function in the table (BLITZ_SUBS(f, ...)). */
 #define BLITZ_ENTRY_C(f) extern char e_##f[] __asm__("_" #f)
 
 /* Code / error check address + 1 in !subs / !nullsub (blitz2.s):

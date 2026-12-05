@@ -95,21 +95,47 @@ void doscreenpens(void), dosviewport(void), freescreen(void);
 void dohidescreen(void), dobeepscreen(void), domovescreen(void);
 void screenslib_doinit(void), modechk(void), prescreen(void), prescreen2(void);
 void loadscreenchk(void), showbmchk0(void), showbmchk(void), stagschk(void);
-/* C routines with register parameters, for the table: e_NAME = NAME */
-BLITZ_ENTRY_C(domode);
-BLITZ_ENTRY_C(domode2);
-BLITZ_ENTRY_C(_screen);
-BLITZ_ENTRY_C(_screen2);
-BLITZ_ENTRY_C(dowbscreen);
-BLITZ_ENTRY_C(dofstoscreen);
-BLITZ_ENTRY_C(dofindscreen);
-BLITZ_ENTRY_C(doloadscreen);
-BLITZ_ENTRY_C(doloadscreen2);
-BLITZ_ENTRY_C(doshowbitmap0);
-BLITZ_ENTRY_C(doshowbitmap1);
-BLITZ_ENTRY_C(doscreentags3);
-BLITZ_ENTRY_C(doscreentags);
-BLITZ_ENTRY_C(doscreentags2);
+struct scrobj;
+struct bb_bitmap;
+/* C routines with register parameters, for the table */
+void BLITZ_ROUTINE domode(UWORD mode BL_REG(d1), const UBYTE *gfx BL_REG(a0),
+    ULONG *ifont BL_REG(a1), WORD used BL_REG(d6),
+    struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE domode2(UWORD mode BL_REG(d1), const UBYTE *title BL_REG(d2),
+    const UBYTE *gfx BL_REG(a0), ULONG *ifont BL_REG(a1),
+    WORD used BL_REG(d6), const ULONG *lens BL_REG(a2),
+    struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE _screen(ULONG viewmode BL_REG(d1), const UBYTE *title BL_REG(d2),
+    UBYTE dpen BL_REG(d3), UBYTE bpen BL_REG(d4),
+    ULONG *ifont BL_REG(a1), WORD used BL_REG(d6),
+    const UBYTE *args BL_REG(a2), struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE _screen2(ULONG viewmode BL_REG(d1), const UBYTE *title BL_REG(d2),
+    UBYTE dpen BL_REG(d3), UBYTE bpen BL_REG(d4),
+    UBYTE *bitmap BL_REG(a0), ULONG *ifont BL_REG(a1),
+    WORD used BL_REG(d6), const UBYTE *args BL_REG(a2),
+    struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE dowbscreen(WORD used BL_REG(d6), struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE dofstoscreen(WORD used BL_REG(d6), struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE dofindscreen(const UBYTE *title BL_REG(d1), WORD used BL_REG(d6),
+    struct IntuitionBase *intui BL_REG(a6));
+void BLITZ_ROUTINE doloadscreen(struct scrobj *obj BL_REG(a0), const UBYTE *name BL_REG(d1));
+void BLITZ_ROUTINE doloadscreen2(struct scrobj *obj BL_REG(a0), const UBYTE *name BL_REG(d1),
+    ULONG pal BL_REG(a1));
+void BLITZ_ROUTINE doshowbitmap0(struct scrobj *obj BL_REG(a1), struct GfxBase *gfx BL_REG(a6));
+void BLITZ_ROUTINE doshowbitmap1(const struct bb_bitmap *bm BL_REG(a0),
+    struct scrobj *obj BL_REG(a1),
+    struct GfxBase *gfx BL_REG(a6));
+ULONG BLITZ_ROUTINE doscreentags3(const UBYTE *title BL_REG(d1), const ULONG *tags BL_REG(d2),
+    ULONG *ifont BL_REG(a1), WORD used BL_REG(d6),
+    const ULONG *lens BL_REG(a2),
+    struct IntuitionBase *intui BL_REG(a6));
+ULONG BLITZ_ROUTINE doscreentags(UWORD n BL_REG(d7), const UBYTE *title BL_REG(d1),
+    ULONG *ifont BL_REG(a1), WORD used BL_REG(d6),
+    const ULONG *lens BL_REG(a2),
+    struct IntuitionBase *intui BL_REG(a6));
+ULONG BLITZ_ROUTINE doscreentags2(const UBYTE *title BL_REG(d1), ULONG *ifont BL_REG(a1),
+    WORD used BL_REG(d6), const ULONG *lens BL_REG(a2),
+    struct IntuitionBase *intui BL_REG(a6));
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(_load);
@@ -125,44 +151,44 @@ BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD, BL_WORD);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_intuifontlib, BL_LA1,
            LIB_screenslib, BL_LD6|BL_USEDOFF, LIB_graphicslib, BL_LA0);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_domode), modechk, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(domode), modechk, 0);
 BLITZ_ARGS(BL_WORD, BL_WORD, BL_STRING);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_intuifontlib, BL_LA1,
            LIB_screenslib, BL_LD6|BL_USEDOFF, LIB_graphicslib, BL_LA0);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_domode2), modechk, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(domode2), modechk, 0);
 BLITZ_ARGS(BL_WORD, 0x42, 0x42, 0x42, 0x42, 0x42, BL_LONG, BL_STRING, BL_WORD, BL_WORD);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_intuifontlib, BL_LA1,
            LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e__screen), prescreen, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(_screen), prescreen, 0);
 BLITZ_ARGS(BL_WORD, 0x42, 0x42, 0x42, 0x42, 0x42, BL_LONG, BL_STRING, BL_WORD, BL_WORD, BL_WORD);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_bitmaplib, BL_IA0|BL_PD5,
            LIB_intuifontlib, BL_LA1, LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e__screen2), prescreen2, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(_screen2), prescreen2, 0);
 BLITZ_NAME_AT(_toke, "Screen",
     "[Screen#,Mode[,Title$]]|[Screen#,X,Y,W,H,D,Viewmode,Title$,Dpen,Bpen[,BitMap#]");
 
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(e_dowbscreen, 0, 0);
+BLITZ_SUBS(dowbscreen, 0, 0);
 BLITZ_NAME("WbToScreen", "Screen#");
 
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD, BL_STRING);
 BLITZ_LIBS(LIB_screenslib, BL_IA0|BL_PD0);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_doloadscreen), loadscreenchk, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(doloadscreen), loadscreenchk, 0);
 BLITZ_ARGS(BL_WORD, BL_STRING, BL_WORD);
 BLITZ_LIBS(LIB_screenslib, BL_IA0|BL_PD0, LIB_palettelib, BL_IA1|BL_PD2);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_doloadscreen2), loadscreenchk, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(doloadscreen2), loadscreenchk, 0);
 BLITZ_NAME("LoadScreen", "Screen#,Filename$[,Palette#]");
 
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(e_dofstoscreen, 0, 0);
+BLITZ_SUBS(dofstoscreen, 0, 0);
 BLITZ_ARGS(BL_WORD, BL_STRING);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(e_dofindscreen, 0, 0);
+BLITZ_SUBS(dofindscreen, 0, 0);
 BLITZ_NAME("FindScreen", "Screen#[,Title$]");
 
 BLITZ_AFUNCTION(BL_WORD);
@@ -201,11 +227,11 @@ BLITZ_NAME("ViewPort", "(Screen#)");
 BLITZ_ASTATEMENT();
 BLITZ_ARGS0();
 BLITZ_LIBS(LIB_graphicslib, BL_LA6, LIB_intuitionlib, BL_LA3, LIB_screenslib, BL_UA1);
-BLITZ_SUBS(e_doshowbitmap0, showbmchk0, 0);
+BLITZ_SUBS(doshowbitmap0, showbmchk0, 0);
 BLITZ_ARGS(BL_WORD);
 BLITZ_LIBS(LIB_graphicslib, BL_LA6, LIB_intuitionlib, BL_LA3, LIB_bitmaplib, BL_IA0|BL_PD0,
            LIB_screenslib, BL_UA1);
-BLITZ_SUBS(e_doshowbitmap1, showbmchk, 0);
+BLITZ_SUBS(doshowbitmap1, showbmchk, 0);
 BLITZ_NAME("ShowBitMap", "[BitMap#]");
 
 BLITZ_ASTATEMENT();
@@ -236,15 +262,15 @@ BLITZ_ACOMMAND(BL_LONG);
 BLITZ_ARGS(BL_WORD, BL_STRING);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_intuifontlib, BL_LA1,
            LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_doscreentags2), 0, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(doscreentags2), 0, 0);
 BLITZ_ARGS(BL_WORD, BL_STRING, BL_LONG);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_intuifontlib, BL_LA1,
            LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_doscreentags3), 0, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(doscreentags3), 0, 0);
 BLITZ_REPARGS(2, 2, BL_WORD, BL_STRING, BL_LONG | BL_PUSH, BL_LONG | BL_PUSH);
 BLITZ_LIBS(LIB_intuitionlib, BL_LA6, LIB_screenslib, BL_IA3|BL_PD0, LIB_intuifontlib, BL_LA1,
            LIB_screenslib, BL_LD6|BL_USEDOFF);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_doscreentags), stagschk, 0);  /* check: fixed #1039 */
+BLITZ_SUBS(BLITZ_AMIGAONLY(doscreentags), stagschk, 0);  /* check: fixed #1039 */
 BLITZ_NAME("ScreenTags", "Screen#,Title$ [&TagList] or [[,Tag,Data]...]");
 
 BLITZ_NULLSUB_AT(init, screenslib_doinit, 0, 0);

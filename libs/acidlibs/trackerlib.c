@@ -89,7 +89,7 @@
 void doplaymod(void), b_doplaymod(void), dostopmod(void), b_dostopmod(void);
 void trackerlib_codefinit(void), freemod(void), freemod_b(void), myint(void);
 void playchk(void);
-BLITZ_ENTRY_C(doloadmod);
+void BLITZ_ROUTINE doloadmod(const UBYTE *name BL_REG(d1), struct DosLibrary *DOSBase BL_REG(a6));
 
 BLITZ_ENTRY_DECL(finit);
 BLITZ_ENTRY_DECL(_load);
@@ -105,7 +105,7 @@ BLITZ_DUMTOKE(_toke, "Module", "A Sound or Noise tracker module");
 BLITZ_ASTATEMENT();
 BLITZ_ARGS(BL_WORD, BL_STRING);
 BLITZ_LIBS(LIB_trackerlib, BL_IA3|BL_PD0, LIB_doslib, BL_LA6);
-BLITZ_SUBS(BLITZ_AMIGAONLY(e_doloadmod), 0, 0);
+BLITZ_SUBS(BLITZ_AMIGAONLY(doloadmod), 0, 0);
 BLITZ_NAME("LoadModule", "Module#,Filename$");
 
 BLITZ_ASTATEMENT();
@@ -628,8 +628,6 @@ static void BLITZ_ROUTINE myint_c(void)
 BLITZ_THUNK(myint, myint_c, "d0-d1/a0-a1");
 
 /* -------------------------------------------------------------- module */
-
-void BLITZ_ROUTINE doloadmod(const UBYTE *name BL_REG(d1), struct DosLibrary *DOSBase BL_REG(a6));
 
 static void freemod2(struct module *m, int blitz);
 
