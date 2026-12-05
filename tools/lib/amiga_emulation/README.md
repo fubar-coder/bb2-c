@@ -33,6 +33,25 @@ unmapped memory as `Illegal bget at ADDRESS PC=...`).
 Requirement: Amiberry ≥ 8.4 in `PATH`, Kickstart ROM and hardfiles in
 `amiga-emulation/` (`AMIGA-EMULATION-SETUP.md`).
 
+Amiberry's home directory: every session runs with `AMIBERRY_HOME_DIR`
+set to `amiberry-home/` in the slot directory (beside the `slot-K/`
+directories, below), one for all sessions, made empty by the first and
+kept. Without it Amiberry uses `~/Amiberry` and computes CRC32 and SHA-1
+of every file in `~/Amiberry/ROMs` at every start (the fresh XDG
+configuration has no `amiberry.conf` that would remember the scan):
+about 40 % of a trivial session, measured 2026-12-05 (below). In its
+own home Amiberry finds only what it puts there on its first start (its
+AROS ROMs, empty folders); the sessions name their ROM and media in the
+configuration and need nothing of the user's home. Two first sessions
+at the same moment may both write the AROS ROMs; the sessions do not use
+them. The snapshots taken with `~/Amiberry` are not restored
+(`SNAP_FORMAT` 3, below).
+
+Measured 2026-12-05 (a1200, restored, `Version >TEST:v.txt` by
+`amiga_run`, load average about 3): 1.0 to 1.1 s with `~/Amiberry` (61
+ROM files), 0.6 s with the own home; six such runs at a time, median 1.4
+s and 1.0 s.
+
 ## Session states
 
 `amiga_emulation_join()` returns the state of a session

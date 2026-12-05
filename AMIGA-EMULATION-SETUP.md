@@ -221,6 +221,15 @@ changed ROM or hardfile that is not noticed), `amiga_run
 --purge-snapshots [BUILDDIR]` clears the snapshots of a build directory;
 `tools/lib/amiga_emulation/README.md` explains the snapshot mode.
 
+The same directory holds `amiberry-home/`, Amiberry's home directory
+(`AMIBERRY_HOME_DIR`) for every test session instead of `~/Amiberry`:
+made empty by the first session and kept; Amiberry puts its AROS ROMs and
+empty folders there on its first start. The sessions thus do not read
+anything of `~/Amiberry` (the ROMs and hardfiles they need come from
+`amiga-emulation/` through their configuration), and Amiberry does not
+checksum every file of `~/Amiberry/ROMs` at every start (about 0.4 s a
+session). It can be removed at any time; the next session makes it anew.
+
 ## Conditions for the hardfiles
 
 * **`user-startup`** executes `TEST:run.script` if `TEST:` is mounted,
