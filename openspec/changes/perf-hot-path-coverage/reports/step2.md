@@ -87,3 +87,38 @@ the source (no binary on the CD; `ctest --preset originals -R
 
 Library for the coordinator's issue: ricopperfxlib
 (`libs/userlibs/rwe/ricopperfxlib.c`, C, no assembler).
+
+## btrk
+
+`tests/perf/bench/btrk.bas`, header `; @rwe ciatrklib ritrackerlib`. The
+module of bmod (`t111_song.mod`, speed 6: a new row every sixth call) is
+read by the program into two chip buffers: the first for ciatrklib
+(`DecodeModule 0,m0`, `ChangeTrackerVBlank`, `StartTracker`; ciatrklib's CIA
+interrupt is switched off because its CIA timer is the benchmark's), the
+second for ritrackerlib (`TrackInit`). `playtracker` and `trackplay` are one
+tick per call, 2000 calls, the value per call (the mean over the ticks).
+
+**Left out (the coordinator's order): the CIA interrupt's per-frame loop**
+(bmod.vblmod's form), because per-frame interrupt lines measure at two
+levels (#1257, open). Task 3.2's second half waits for #1257.
+
+**Set-up that does not work (design.md P4), for the original only:**
+`LoadTrackerModule` (the planned set-up) crashes the original on the a500
+(`OpenFromLock`, dos.library V36, Kickstart 1.3: #1146), so the module is
+read by the program and given to `DecodeModule`. The original's
+`DecodeModule`, `StartTracker`-path and `ChangeTrackerVBlank` also end
+in "Software error - task held" on the a500 (tested one by one:
+`ChangeTrackerVBlank` alone, `DecodeModule` alone; cause not analysed, the
+library has known 68000 and Kickstart 1.3 problems, #450, #1146). So
+ciatrklib's `playtracker` has no target (`-` in `budgets.txt`, as
+`bmapshapes`). With the whole program the original's session is a timeout
+with a requester (900 s, three runs).
+`trackplay`'s target comes from a variant of the program without the
+ciatrklib commands (the same library set, `TrackInit`, `TrackPlay`), orig
+config, two runs: 16024.8, 16024.9; the port in that variant 17219.2, the
+same as in the full program (17219.0 to 17219.3 in seven runs).
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `btrk.playtracker` | 3658.9, 3658.5 | - | - | 3699 | no target (the original's ciatrklib does not run on the a500) |
+| `btrk.trackplay` | 17219.2, 17219.0 | 16024.9 | 1.07 | 17395 | within 10 % (variant of the program for the target) |
