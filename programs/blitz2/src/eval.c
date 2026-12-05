@@ -6082,7 +6082,9 @@ static const struct exprtyping_node *p5literal(const struct exprtyping_node *n, 
     return n->kind == ETN_CONST ? n : NULL;
 }
 
-static BOOL p5fits(int64_t v, UWORD t)
+/* p5fits, p5qquick and p5qfloor are not inlined: gcc would copy their 64-bit
+   arithmetic, a long sequence on the 68000, into every caller */
+static __attribute__((noinline)) BOOL p5fits(int64_t v, UWORD t)
 {
     switch (t) {
     case T_BYTE: return v >= -128 && v <= 127;
@@ -6300,7 +6302,7 @@ static BOOL p5constmodfrac(const struct exprtyping_node *n)
 }
 
 /* the value v in the range of a Quick (-32768 .. 32767) */
-static BOOL p5qquick(struct p5q v)
+static __attribute__((noinline)) BOOL p5qquick(struct p5q v)
 {
     return v.ok && v.n >= -32768 * v.d && v.n <= 32767 * v.d;
 }
@@ -6450,7 +6452,7 @@ static struct p5q p5qint(int64_t v)
     return p5qmake(v, 1, TRUE);
 }
 
-static int64_t p5qfloor(struct p5q a)
+static __attribute__((noinline)) int64_t p5qfloor(struct p5q a)
 {
     int64_t q = a.n / a.d;
 
