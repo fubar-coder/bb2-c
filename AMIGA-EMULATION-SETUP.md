@@ -9,8 +9,11 @@ tests are skipped (return value 77). How the test runs use the emulator:
 
 ## Amiberry
 
-Amiberry ≥ 8.4 in `PATH`. The configurations of the machines below were
-taken from Amiberry 8.5.0.
+Amiberry ≥ 8.5 in `PATH`: the crash check of the emulator sessions needs
+its exception mask (`MONITOR exception-mask`); with an older Amiberry every
+session fails, naming the reply and Amiberry 8.5
+(`tools/lib/amiga_emulation/README.md`, "The crash check"). The
+configurations of the machines below were taken from Amiberry 8.5.0.
 
 ## volamos (optional)
 

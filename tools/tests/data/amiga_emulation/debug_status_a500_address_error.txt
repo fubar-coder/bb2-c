@@ -1,0 +1,1 @@
+OK	active=1	stopped=1	debugging=1	exception_debugging=0	reason=T0awinuae-exception:03;winuae-faultpc:00c169e0;11:00fc081a;

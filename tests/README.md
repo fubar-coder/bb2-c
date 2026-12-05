@@ -1426,6 +1426,15 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   double fault, a jump to no memory: it never runs again) ends at once
   with the state `halt` instead of waiting for its time limit
   (`timeout`) (`tools/lib/amiga_emulation/README.md`, "Session states").
+* **A crashed session:** the supervisor of every session watches the
+  job's exceptions and exec's alerts (Amiberry 8.5's exception mask, a
+  poll once a second); an untrapped exception (the guru, "Software
+  Failure") or a dead-end alert ends the session about 2 s later with the
+  state `crash` instead of waiting for the hang check or the time limit,
+  and the session records the vector or alert code, the PC, the fault
+  address and the task (`tools/lib/amiga_emulation/README.md`, "The crash
+  check"). `AMIGA_EMULATION_CRASH_CHECK=record` only records (the sessions
+  end as without the check), `off` turns it off.
 * **Compiles on the host:** the tests that only compile run their
   compiles under volamos, an API-level AmigaOS runtime on the host, instead
   of in emulator sessions, when volamos is usable: an executable `volamos`
@@ -1475,8 +1484,9 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   `AMIGA_EMULATION_LOG=1` and `AMIGA_EMULATION_TIMEOUT_STATE=1`: every
   session writes Amiberry's log into `amiberry.log` of its working
   directory (in the build directory), and a session that runs into its
-  time limit or halts leaves `timeout.txt` there (how it ended, CPU
-  registers, whether the CPU is halted, its threads) with the machine's
+  time limit, halts or crashes leaves `timeout.txt` there (how it ended,
+  the crash's record, CPU registers, whether the CPU is halted, its
+  threads) with the machine's
   state (`timeout.uss`, `timeout.uae`;
   `tools/lib/amiga_emulation/amiga_emulation.h`).
 

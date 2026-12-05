@@ -987,9 +987,9 @@ TEST_CASE("amiga_emulation: configuration, script, slots and snapshot helpers", 
     p.nmounts = 1;
     CHECK(amiga_emulation_config(&p, "/emu", "/run/test", err, sizeof err) == nullptr && strstr(err, "bad mount"));
 
-    /* the script: FailAt, the text, the end mark */
+    /* the script: the start mark (the crash check), FailAt, the text, the end mark */
     s = amiga_emulation_script("Echo hi");
-    CHECK(s && strstr(s, "FailAt 1000\nEcho hi\nEcho >TEST:run.done \"done\"\n"));
+    CHECK(s && strstr(s, "\nEcho >TEST:run.started \"\"\nFailAt 1000\nEcho hi\nEcho >TEST:run.done \"done\"\n"));
     free(s);
     s = amiga_emulation_script(nullptr);
     CHECK(s && strstr(s, "FailAt 1000\nEcho >TEST:run.done \"done\"\n"));
@@ -1307,4 +1307,167 @@ TEST_CASE("amiga_emulation: configuration, script, slots and snapshot helpers", 
     CHECK(!strcmp(amiga_emulation_snapshot_use_name(AMIGA_EMULATION_SNAP_FALLBACK), "fallback"));
     CHECK(!strcmp(amiga_emulation_snapshot_use_name(AMIGA_EMULATION_SNAP_SINGLE), "single"));
 
+}
+
+/* a recorded reply of Amiberry 8.5 (tools/tests/data/amiga_emulation, the
+   probe of change crash-detection), without its newline */
+static std::string reply(const char *name)
+{
+    std::string path = std::string(AMIGA_EMULATION_REPLIES) + "/" + name, text;
+    FILE *f = fopen(path.c_str(), "rb");
+    char buf[4096];
+    size_t n;
+
+    REQUIRE(f != nullptr);
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0)
+        text.append(buf, n);
+    fclose(f);
+    while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
+        text.pop_back();
+    return text;
+}
+
+TEST_CASE("amiga_emulation: the crash check's replies and rules", "[amiga_emulation]")
+{
+    unsigned v = 0;
+    unsigned long pc = 0, val = 0, code = 0, task = 0;
+    struct amiga_emulation_exception x;
+
+    /* DEBUG_STATUS: running, stopped at an exception (the a1200's division
+       by zero, the a500's address error and its boot's CPU detection, the
+       a500-204's), stopped otherwise */
+    CHECK(amiga_emulation_debug_status(reply("debug_status_running.txt").c_str(), &v, &pc) == 0);
+    CHECK(amiga_emulation_debug_status(reply("debug_status_a1200_div0.txt").c_str(), &v, &pc) == 1);
+    CHECK((v == 5 && pc == 0x40026782ul));
+    CHECK(amiga_emulation_debug_status(reply("debug_status_a500_address_error.txt").c_str(), &v, &pc) == 1);
+    CHECK((v == 3 && pc == 0x00C169E0ul));
+    CHECK(amiga_emulation_debug_status(reply("debug_status_a500_boot.txt").c_str(), &v, nullptr) == 1);
+    CHECK(v == 4);
+    CHECK(amiga_emulation_debug_status(reply("debug_status_a500_204_boot.txt").c_str(), nullptr, &pc) == 1);
+    CHECK(pc == 0x00F80B4Cul);
+    CHECK(amiga_emulation_debug_status("OK\tactive=1\tstopped=1\tdebugging=1\texception_debugging=0"
+                                       "\treason=T05breakpoint:1;", &v, &pc) == 2);
+    /* broken: refused, never a stop at an exception */
+    {
+        static const char *const bad[] = {
+            nullptr, "", "OK", "ERROR\tno", "OK\tactive=1\tstopped=7\treason=",
+            "OK\tactive=1\tstopped=1",                                         /* no reason */
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:",            /* cut */
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:05",          /* cut */
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:05;winuae-faultpc:",
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:5x;winuae-faultpc:40026782;",
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:05;winuae-faultpc:4002678G;",
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:05;winuae-faultpc:140026782;",
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:05;winuae-fault:40026782;",
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:00;winuae-faultpc:40026782;",
+            "OK\tactive=1\tstopped=1\treason=T08winuae-exception:100;winuae-faultpc:40026782;",
+        };
+
+        for (const char *b : bad)
+            CHECK(amiga_emulation_debug_status(b, &v, &pc) == -1);
+    }
+
+    /* MONITOR exception: vector, PC, the SR at the fault, the fault address */
+    CHECK(amiga_emulation_parse_exception(reply("exception_a1200_div0.txt").c_str(), &x) == 0);
+    CHECK((x.vector == 5 && x.pc == 0x40026782ul && x.sr == 0x0002 && !x.has_fault_address));
+    CHECK(amiga_emulation_parse_exception(reply("exception_a500_address_error.txt").c_str(), &x) == 0);
+    CHECK((x.vector == 3 && x.pc == 0x00C169E0ul && x.sr == 0 && x.has_fault_address && x.fault_address == 1));
+    CHECK(amiga_emulation_parse_exception(reply("exception_a500_boot.txt").c_str(), &x) == 0);
+    CHECK((x.vector == 4 && x.sr == 0x2704 && !x.has_fault_address));
+    CHECK(amiga_emulation_parse_exception(reply("exception_a500_204_boot.txt").c_str(), &x) == 0);
+    CHECK((x.vector == 4 && x.pc == 0x00F80B4Cul && x.sr == 0x2704));
+    CHECK(amiga_emulation_parse_exception(reply("exception_none.txt").c_str(), &x) == -1);
+    {
+        std::string good = reply("exception_a500_address_error.txt");
+        auto edit = [&](const char *from, const char *to) {
+            std::string s = good;
+            size_t at = s.find(from);
+
+            REQUIRE(at != std::string::npos);
+            return s.replace(at, strlen(from), to);
+        };
+        const std::string bad[] = {
+            good.substr(0, good.size() / 2),                            /* cut */
+            good.substr(0, good.find("\"memory_fault\"")),              /* cut before the fault */
+            edit("\"vector\":3", "\"vektor\":3"),                       /* wrong field */
+            edit("\"vector\":3", "\"vector\":-3"),
+            edit("\"vector\":3", "\"vector\":0x3"),
+            edit("\"instruction_pc\":12675552", "\"instruction_pc\":99999999999"),
+            edit("\"registers\":[1,", "\"registers\":[x1,"),           /* garbage */
+            edit(",0,12675556]", "]"),                                 /* no SR */
+            edit(",0,12675556]", ",0,12675556,1]"),                    /* 19 registers */
+            edit(",0,12675556]", ",65536,12675556]"),                  /* SR beyond 16 bits */
+            edit("{\"address\":1,", "{\"adress\":1,"),
+            edit("OK\t", "ERROR\t"),
+        };
+
+        for (const std::string &b : bad)
+            CHECK(amiga_emulation_parse_exception(b.c_str(), &x) == -1);
+        CHECK(amiga_emulation_parse_exception(nullptr, &x) == -1);
+    }
+
+    /* READ_MEM */
+    CHECK((amiga_emulation_parse_read_mem(reply("read_mem_long.txt").c_str(), &val) == 0 && val == 0x40000830ul));
+    CHECK((amiga_emulation_parse_read_mem("OK\t4294967295", &val) == 0 && val == 0xFFFFFFFFul));
+    CHECK(amiga_emulation_parse_read_mem("OK\t4294967296", &val) == -1);
+    CHECK(amiga_emulation_parse_read_mem("OK\t12ab", &val) == -1);
+    CHECK(amiga_emulation_parse_read_mem("OK\t", &val) == -1);
+    CHECK(amiga_emulation_parse_read_mem("OK", &val) == -1);
+    CHECK(amiga_emulation_parse_read_mem("ERROR\tbad address", &val) == -1);
+
+    /* the arming's replies: the mask set, refused (not paused, a bad mask,
+       an Amiberry without it) */
+    CHECK(reply("mask_armed.txt") == "OK");
+    CHECK(reply("pause.txt") == "OK");
+    CHECK(reply("resume.txt") == "OK");
+    CHECK(!strncmp(reply("mask_unpaused.txt").c_str(), "ERROR\t", 6));
+    CHECK(!strncmp(reply("mask_refused.txt").c_str(), "ERROR\t", 6));
+    CHECK(!strncmp(reply("mask_unknown.txt").c_str(), "ERROR\t", 6));
+    CHECK(!strncmp(reply("debug_continue.txt").c_str(), "OK\t", 3));
+
+    /* untrapped: supervisor mode, or the task's trap code in ROM or not
+       read; a trap code in RAM is the program's */
+    CHECK(amiga_emulation_exception_untrapped(0x2704, 1, 0x00C10000ul) == 1);
+    CHECK(amiga_emulation_exception_untrapped(0x0002, 1, 0x00F9FAB6ul) == 1);     /* 3.1, dos */
+    CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0x00FF4734ul) == 1);     /* 1.3 */
+    CHECK(amiga_emulation_exception_untrapped(0x0000, 0, 0) == 1);
+    CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0x00C16A38ul) == 0);
+    CHECK(amiga_emulation_exception_untrapped(0x0010, 1, 0x40026800ul) == 0);
+    CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0x01000000ul) == 0);
+
+    /* alerts against the words at the job's start (as the probe saw them) */
+    {
+        const struct amiga_emulation_alert_words base = { 0xFFFFFFFFul, 0, 0, 0, 0 };
+        struct amiga_emulation_alert_words w = base;
+
+        CHECK(amiga_emulation_alert_check(&base, &w, &code, &task) == AMIGA_EMULATION_ALERT_NONE);
+        /* 3.1: "HELP" at 0 on the way through the reset, then LastAlert */
+        w = { 0xFFFFFFFFul, 0, AMIGA_EMULATION_ALERT_HELP, 0x81000005ul, 0x40010AF0ul };
+        CHECK(amiga_emulation_alert_check(&base, &w, &code, &task) == AMIGA_EMULATION_ALERT_DEADEND);
+        CHECK((code == 0x81000005ul && task == 0x40010AF0ul));
+        w = { 0x81000005ul, 0x40010AF0ul, 0, 0, 0 };
+        CHECK(amiga_emulation_alert_check(&base, &w, &code, &task) == AMIGA_EMULATION_ALERT_DEADEND);
+        /* 1.3's bare vector */
+        w = { 0x00000003ul, 0x00C071D0ul, 0, 0, 0 };
+        CHECK(amiga_emulation_alert_check(&base, &w, &code, nullptr) == AMIGA_EMULATION_ALERT_DEADEND);
+        CHECK(code == 3);
+        /* recoverable */
+        w = { 0x0100000Ful, 0x40010AF0ul, AMIGA_EMULATION_ALERT_HELP, 0x0100000Ful, 0x40010AF0ul };
+        CHECK(amiga_emulation_alert_check(&base, &w, &code, nullptr) == AMIGA_EMULATION_ALERT_RECOVERABLE);
+        CHECK(code == 0x0100000Ful);
+        /* an alert from before the job (a restored state that holds one) */
+        {
+            const struct amiga_emulation_alert_words old = { 0x81000005ul, 0x40010AF0ul, 0, 0, 0 };
+
+            w = old;
+            CHECK(amiga_emulation_alert_check(&old, &w, &code, &task) == AMIGA_EMULATION_ALERT_NONE);
+            /* exec cleared it after the guru: no new alert */
+            w = { 0xFFFFFFFFul, 0x40010AF0ul, 0, 0, 0 };
+            CHECK(amiga_emulation_alert_check(&old, &w, &code, &task) == AMIGA_EMULATION_ALERT_NONE);
+        }
+        CHECK(amiga_emulation_alert_check(nullptr, &w, &code, &task) == AMIGA_EMULATION_ALERT_NONE);
+    }
+
+    /* the state's name */
+    CHECK(!strcmp(amiga_emulation_status_name(AMIGA_EMULATION_CRASH), "crash"));
 }

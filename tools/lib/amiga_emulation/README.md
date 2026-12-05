@@ -64,7 +64,10 @@ s and 1.0 s.
   limit; the supervisor asks for the CPU's registers once a second and
   takes three equal answers with interrupt mask 7 for a halt;
 * `exited` (`exited early`): Amiberry ended before the script did;
-* `failed`: the run could not be handled.
+* `failed`: the run could not be handled (also: Amiberry refused the crash
+  check, below);
+* `crash`: ended by the crash check, about `params.crash_grace` seconds
+  after the job's first crash, before the time limit.
 
 Without an executable `amiberry` in `PATH` (or the program that
 `amiberry=` names) `amiga_emulation_start` fails at once with
@@ -72,9 +75,10 @@ Without an executable `amiberry` in `PATH` (or the program that
 missing ROM or hardfile: the runners end such a run as skipped (exit
 status 77), not as a session that `exited early`.
 
-With `AMIGA_EMULATION_TIMEOUT_STATE=1`, a session that ends by `timeout`
-or `halt` leaves `timeout.txt` in its working directory (how it ended,
-CPU registers, whether the CPU is halted, its threads) and the machine's
+With `AMIGA_EMULATION_TIMEOUT_STATE=1`, a session that ends by `timeout`,
+`halt` or `crash` leaves `timeout.txt` in its working directory (how it
+ended, the line `crash:` of a recorded crash, CPU registers, whether the
+CPU is halted, its threads) and the machine's
 state (`timeout.uss`, `timeout.uae`); `AMIGA_EMULATION_LOG=1` (as
 `--log`) writes Amiberry's log into `amiberry.log` there. The test
 presets `emulator`, `all` and `bug-orig` set both.
@@ -97,6 +101,46 @@ job that writes now and then is not a hang; one that computes for longer
 than `hang_after` without writing is: set the time above the longest silence
 of the job plus what a loaded host adds (`tests/README.md`, "Recorded
 originals", uses 6 s for the original's compile and crash).
+
+**The crash check** (needs Amiberry 8.5; `amiga_emulation.h`, "The crash
+check"): the supervisor arms Amiberry's exception mask (`PAUSE`, `MONITOR
+exception-mask cfc`: the vectors 2-7, 10 and 11; `RESUME`) before the job
+can run: after a restore before it writes `SNAP:job.script`, in a booted
+session as soon as Amiberry answers (not in the first-save boot, whose
+saved state must not depend on the debugger). Once a second, with the halt
+check, it asks `DEBUG_STATUS`; at a stop it reads the exception (`MONITOR
+exception`) and the current task's trap code and name (`READ_MEM`) and lets
+the CPU go on (`DEBUG_CONTINUE`). A fault in supervisor mode, or one whose
+task's trap code is in the Kickstart ROM ($F80000-$FFFFFF: the guru, dos's
+"Software Failure" requester), is a crash; a trap code in RAM is the
+program's own handler. A stop before the job has started (`SNAP:started`,
+or `TEST:run.started`, which the script of a session without `SNAP:`
+writes first) is the system's, e.g. the CPU detection of a 68000 boot (one
+illegal instruction). The same second it reads exec's `LastAlert`
+(ExecBase+$202) and the long at 0 (`HELP` while an alert passes through
+the reset, its code at $100) and compares them with their values at the
+job's start: a new alert with bit 31 set, or with a code below $100
+(Kickstart 1.3 stores the bare vector), is a dead-end alert and a crash; a
+recoverable alert (from $100, bit 31 clear) is one only with
+`params.end_on_alert`. The first crash is recorded
+(`amiga_emulation_get_stats`: `crashed`, `vector` or `alert`, `pc`,
+`fault_address` of a bus or address error, `task`, the task's `ln_Name`,
+e.g. `Initial CLI` for a program the job's shell runs), the machine runs on for
+`params.crash_grace` seconds (default `AMIGA_EMULATION_CRASH_GRACE`, 2), so
+that the job's output of the requester is still written, then the session
+is paused and ends with the state `crash`, the screenshot and, with
+`AMIGA_EMULATION_TIMEOUT_STATE=1`, `timeout.txt` (`end: crash` and the line
+`crash: vector 5 at PC 40026782, task "Initial CLI"`). The job's end within
+the grace gives `done` with the record kept; the time limit, the hang check
+or the halt check within it give `crash`. `snapshot.log` has the record and
+the number of stops the session let go on. An Amiberry that refuses the
+exception mask ends the session `failed`, naming its reply and Amiberry
+8.5. `params.crash_check = 1` turns the check off for a session (no mask,
+no poll: the session ends as without it). `AMIGA_EMULATION_CRASH_CHECK`
+sets the mode of the others: `on` (ends sessions), `record` (detects and
+records, the session ends as without the check: for measuring which
+sessions crash, e.g. after an Amiberry update), `off`; unset is
+`AMIGA_EMULATION_CRASH_CHECK_DEFAULT` (`record`).
 
 `params.hang_arm` (the pass key `hang_from=run`) starts the check only when
 a file exists (a host path in a writable mount) and counts the silence from the

@@ -12,6 +12,10 @@ foreach(t hunk biglib hunkcheck vasmlisting sha256 checklabels asmcmp mktestdata
 	add_test(NAME ${t} COMMAND test_${t})
 endforeach()
 
+# the replies of Amiberry 8.5 the crash check reads, recorded (change crash-detection)
+target_compile_definitions(test_amiga_emulation PRIVATE
+	AMIGA_EMULATION_REPLIES="${CMAKE_CURRENT_SOURCE_DIR}/data/amiga_emulation")
+
 # lib/volamos against a fake volamos (fake_volamos.c, a host program built as `volamos` in a
 # directory of its own; the emulator tests volamos_fallback_* put it first in PATH too):
 # finding it, its version (below the minimum, unreadable: broken input), the argument lists,
@@ -149,6 +153,18 @@ set_target_properties(test_amiga_emulation_halt PROPERTIES CXX_STANDARD 20 CXX_S
 add_test(NAME amiga_emulation_halt COMMAND test_amiga_emulation_halt)
 math(EXPR limit "120 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(amiga_emulation_halt PROPERTIES
+	LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
+# the crash check in the mode on: crashing programs (a division by zero, one in the first
+# instruction after a restore, an address error on the a500, a dead-end alert, a recoverable one
+# with end_on_alert) end their sessions as crash soon after; a program's own trap code, a
+# recoverable alert, a session without the check and a job that ends in the grace do not
+add_executable(test_amiga_emulation_crash test_amiga_emulation_crash.cpp)
+target_link_libraries(test_amiga_emulation_crash PRIVATE lib_amiga_emulation lib_hunk snitch::snitch)
+target_compile_options(test_amiga_emulation_crash PRIVATE -Wall -Wextra)
+set_target_properties(test_amiga_emulation_crash PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME amiga_emulation_crash COMMAND test_amiga_emulation_crash)
+math(EXPR limit "400 + 9 * ${EMULATION_QUEUE_WAIT}")
+set_tests_properties(amiga_emulation_crash PROPERTIES
 	LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
 # the hang check (params.hang_after): a program that loops for ever ends its
 # session as a timeout after hang_after seconds of silence; a job that

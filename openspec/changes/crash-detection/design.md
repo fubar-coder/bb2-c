@@ -100,6 +100,58 @@ counted. Only the first crash is recorded; later stops are continued.
 `Point: a RAM library's global trap handler (none seen) makes an untrapped crash look handled — L1 Unlikely / I1 Low / E3 Proven (analysis: 379 sessions, no wrong classification) → Monitor`
 `Point: a program that raises many handled exceptions stalls up to 1 s per stop (1 Hz poll; a faster poll is not in decision (1)) — L1 Unlikely / I1 Low / E2 Reasoned → Monitor` (the count of continued stops goes into `snapshot.log`; the acceptance compares durations).
 
+The replies (task 2.1, probed 2026-12-05 with Amiberry 8.5.0 on the
+a1200 restored, the a500 cold and the a500-204; recorded in
+`tools/tests/data/amiga_emulation/`; fields separated by tabs, shown as
+`\t`):
+
+- `PAUSE`, `MONITOR\texception-mask cfc` (paused), `RESUME`: `OK`.
+- The mask refused: unpaused `ERROR\tmonitor state changes require PAUSE
+  or a stopped debugger`; a bad mask (`exception-mask zz`) `ERROR\tmonitor
+  command failed`; an unknown monitor command (what an Amiberry without
+  the mask is expected to give) `ERROR\tunknown monitor command`.
+- `DEBUG_STATUS` running: `OK\tactive=0\tstopped=0\tdebugging=0\texception_debugging=0\treason=`;
+  stopped: `OK\tactive=1\tstopped=1\tdebugging=1\texception_debugging=0\treason=T08winuae-exception:05;winuae-faultpc:40026782;11:00f80ad4;`.
+  The two hex digits after `T` are a signal number that differs by vector
+  (`T04` for vector 4, `T08` for 5, `T0a` for 3), not always `T04` as the
+  analysis wrote; the parser reads `winuae-exception:` and
+  `winuae-faultpc:` wherever the reason has them.
+- `MONITOR\texception` after the stop: `OK\t{"mask":"0000000000000cfc","last":{"vector":5,"instruction_pc":1073899394,"registers":[0,268474847,...,1073983332,2,1073899396],"cpu_model":68020,"mmu_model":0,"vbr":0,"usp":...,"isp":...,"msp":0,"memory_fault":null}}`;
+  decimal numbers; `registers` are D0-D7, A0-A7 (A7 the stack of the
+  fault's mode), the SR and the PC at the fault (the SR is the 17th);
+  an address error has `"memory_fault":{"address":1,"access":"read","size":2,"function_code":1,"mmu_status":null}`;
+  before any stop `"last":null`.
+- `DEBUG_CONTINUE`: `OK\tExecution continued` (not stopped: `ERROR\tDebugger is not stopped`).
+- `READ_MEM\tADDR\tWIDTH`: `OK\t1073743920`, the value in decimal; it
+  answers while the CPU runs and while the debugger holds it.
+- A `PAUSE` while the debugger holds the CPU answers `OK` and leaves the
+  machine paused after `DEBUG_CONTINUE` (the probe's a500 boot stuck
+  there); the supervisor never sends one then.
+
+What the probe saw besides: the 68000 CPU detection of a cold boot (and
+of the reboot after a dead-end alert on Kickstart 1.3 and 2.04) stops at
+vector 4 in supervisor mode (SR $2704); a CLI program's trap code is in
+ROM ($F9FAB6 on 3.1, $FF4734 on 1.3) and its task is `Initial CLI` on
+both; a dead-end alert on 3.1 writes `HELP` to 0 and the code to $100
+about 0.25 s before `LastAlert` holds it, and a recoverable one does
+the same (`LastAlert` $0100000F, cleared about 11 s later when the job
+goes on). So the alert check takes the code from $100 while 0 holds a
+new `HELP`, else from `LastAlert`; and at a stop it looks at the alerts
+first, so that the reboot's vector 4 after a dead-end alert records the
+alert.
+
+Arming before the job (task 2.4, its check with the arming moved): with
+the restore's job written before the launch (the arming then follows
+when Amiberry answers, about 0.5 s after the launch), the case "a job
+that crashes in its first instruction after a restore" still passed:
+Amiberry's socket answers before the restored machine runs the job
+(`job started` at about 0.75 s) and the job runs `SETCLOCK LOAD` before
+the program. What failed with that edit were the two recoverable-alert
+cases: their alert words at the job's start were taken after the
+alert. The case stays as the check that a first-instruction crash after
+a restore is recorded; the order itself (arm, alert words, then the job)
+is what the alert cases depend on.
+
 ### D4 The end and its precedence
 
 After the first crash the supervisor sets a deadline of `crash_grace`

@@ -1,0 +1,1 @@
+OK	active=1	stopped=1	debugging=1	exception_debugging=0	reason=T08winuae-exception:05;winuae-faultpc:40026782;11:00f80ad4;

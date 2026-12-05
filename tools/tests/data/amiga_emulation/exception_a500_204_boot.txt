@@ -1,0 +1,1 @@
+OK	{"mask":"0000000000000cfc","last":{"vector":4,"instruction_pc":16255820,"registers":[0,4234280711,0,0,0,0,0,0,16253854,1012,16253854,0,14675968,0,0,1012,9988,16255820],"cpu_model":68000,"mmu_model":0,"vbr":0,"usp":0,"isp":1012,"msp":0,"memory_fault":null}}

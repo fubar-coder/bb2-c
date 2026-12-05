@@ -1,0 +1,1 @@
+ERROR	Debugger is not stopped
