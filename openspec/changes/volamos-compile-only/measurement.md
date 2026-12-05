@@ -225,10 +225,12 @@ limits themselves; the third run is the one of the final code.
   `corpus_serial`, `corpus_serial_runerr` and five `site_examples_*`
   (`failed.txt`), all comparing against the prev build's printlib
   executables. The rerun of exactly these 102 with `PREV_INTENDED` (the
-  intended differences named): all passed except `ted_ab`, which failed
-  once in the run under load and passed alone (152 s run of the 3 tests
-  that had failed or timed). No test failed for a verdict that differs
-  from the emulator path.
+  intended differences named): all passed except `ted_ab` (not run in
+  the full run: its fixture `corpus` had failed). Its own comparison
+  showed 14 cases whose compiled executable (`Cc` against `Pc`) differs
+  by printlib; with those named (`ted_ab:CASE:Cc-Pc`) it passed together
+  with `corpus` and `prev_results`. No test failed for a verdict that
+  differs from the emulator path.
 * The `verdict=` of the 1233 host `@stat` lines is `same`, `differs` or
   `done` as the tests expect; there is no test whose host verdict differs
   from its emulator verdict other than the intended prev differences.
