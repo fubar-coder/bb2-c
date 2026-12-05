@@ -1,0 +1,215 @@
+# Design
+
+## Context
+
+See proposal.md for the why and the user's four decisions. The facts this
+design rests on come from the analysis
+(`~/.local/share/bb2-c-work/decisions/tasks/crash-detection-analysis.md`,
+"Probe findings"; Amiberry 8.5.0) and from the code on main 1961846ba:
+
+- The supervisor (`supervise()` in `tools/lib/amiga_emulation/amiga_emulation.c`)
+  loops every 100 ms; it polls `GET_CPU_REGS` once a second for the halt
+  check (three equal answers with interrupt mask 7) and the tree
+  signature for the hang check; it ends the session at `run.done`, at the
+  limit, at a halt or a hang.
+- Snapshot mode writes `SNAP:job.script` before the restore is launched
+  (`snap_write_job()` before `launch()`); the restored waiter
+  (`waitjob.s`) polls for it every 40 ms, so the job may start within 40
+  ms of the restore. A cold session without a slot (`SNAP_OFF`; also the
+  floppy tests, `ep.cold = nflop > 0` in `corpus.c`) runs
+  `TEST:run.script` directly and has no start marker; a session with a
+  slot and no snapshot (`single`) has `SNAP:started`.
+- Amiberry's IPC: one command per connection, no events. The binary
+  lists `PAUSE`, `RESUME`, `DEBUG_STATUS`, `DEBUG_CONTINUE`, `MONITOR
+  <text>`, the stop reason `T04winuae-exception:%02x;winuae-faultpc:%08x;...`
+  and the messages "monitor state changes require PAUSE or a stopped
+  debugger", "Cannot save state while the debugger has the CPU stopped"
+  and "Cannot load state while the debugger has the CPU stopped".
+- The session state is consumed by `statline_emulation.h` (`@stat`
+  `end=`), `caserun.c` (`session` query: `done`/`halt`/else `timeout`),
+  `testjudge.h`, `bugorig.*` and `corpus.c` (old form `[session]`),
+  `tests/ted-ab/runner/run.c` (`TIMEOUT`/`HALT`), `amiga_run`.
+  `statline_parse` skips unknown keys and takes any `end=` text, so
+  `end=crash` and an extra key stay `v=1`.
+- `session` has no default assertion: a test that does not assert it
+  (e.g. `expr-tsr-div0-trap.test.toml`) needs no migration.
+
+## Goals / Non-Goals
+
+**Goals:** the decided detection with no measurable cost per session;
+no session that today ends correctly ends differently unless its test
+says so; every declaration that changes is found by a measured run, not
+by hand.
+
+**Non-Goals:** classifying hangs; finding the crashing source line;
+any change of a product (rule 3).
+
+## Decisions
+
+The choices below are the planning agent's (D-011 (b): Plan or Monitor),
+not the user's; each carries its rating.
+
+### D1 Arming: after the restore, before the job
+
+The supervisor launches the restore without `SNAP:job.script`, waits
+until the control socket answers, sends `PAUSE`, `MONITOR exception-mask
+cfc` (vectors 2-7, 10, 11; not 8: exec's `Supervisor()`), checks the
+reply, `RESUME`, and only then writes the job. In a booted session it
+arms the same way as soon as the socket answers, and every stop before
+the job has started is continued without classification (the 68000 CPU
+detection raises one illegal-instruction stop per boot). The first-save
+boot (`SNAP_CREATING`) is not armed: the saved state must not depend on
+the debugger. The restore grace (15 s to `SNAP:started`) is unchanged and
+counts from the launch. Arming is retried within the restore grace; if it
+never succeeds the session ends `failed` with the reply and "needs
+Amiberry 8.5" (spec, "An emulator without the exception mask is
+refused"); `AMIGA-EMULATION-SETUP.md` names 8.5 as the minimum.
+Alternative: arm after writing the job (the job may run unarmed for 40
+ms: the analysis saw restored machines start within 40 ms) - rejected.
+`Point: arming between restore and job write costs a restore failure (seen once after IPC during a restore on the a500-204) — L2 Possible / I1 Low / E3 Proven → Monitor`
+
+### D2 The job start in a session without `SNAP:`
+
+`SNAP_OFF` has no marker. The generated script (`amiga_emulation_script`)
+gets a first line `Echo >TEST:run.started ""` in sessions that run the
+test's script from `TEST:run.script` (no slot, cold, a fallback), beside
+the existing `run.done`; sessions with `SNAP:` use `SNAP:started`. The
+runners ignore `run.started` as they ignore `run.done`.
+Alternative: classify stops during the boot too - rejected, the CPU
+detection stop is in supervisor mode and would count as a crash.
+`Point: an extra file in TEST: of cold sessions shows in a test that lists TEST: — L2 Possible / I1 Low / E2 Reasoned → Monitor`
+
+### D3 Classification and the poll
+
+In the existing 1 Hz slot of the loop (with `GET_CPU_REGS`): one
+`DEBUG_STATUS`; on `T04winuae-exception:VV;winuae-faultpc:PC`
+the supervisor reads `MONITOR exception` (vector, PC, SR, fault address),
+ExecBase (long at 4), `ThisTask` (ExecBase+$114), its `tc_TrapCode`
+(task+$32) and name (`ln_Name`, task+10) by `READ_MEM`, classifies, and
+`DEBUG_CONTINUE`s in every case. Untrapped: SR bit 13 set, or the trap
+code in `$F80000-$FFFFFF` (the Kickstart ROM; the 256 KB 1.3 ROM is
+mirrored there). Then `LastAlert` (ExecBase+$202, two longs: code and
+task) and the long at 0 are read and compared with their values at the
+job start: a change with bit 31 set or a code below `$100` is a dead-end
+alert; a code from `$100` without bit 31 is recoverable (a crash only
+with `end-on-alert`). The parsing of the replies and the classification
+are pure functions in the library (like `amiga_emulation_cpu_halted`)
+with host tests on recorded reply strings, malformed ones included.
+A halt-check sample taken while the debugger holds the CPU is not
+counted. Only the first crash is recorded; later stops are continued.
+`Point: a RAM library's global trap handler (none seen) makes an untrapped crash look handled — L1 Unlikely / I1 Low / E3 Proven (analysis: 379 sessions, no wrong classification) → Monitor`
+`Point: a program that raises many handled exceptions stalls up to 1 s per stop (1 Hz poll; a faster poll is not in decision (1)) — L1 Unlikely / I1 Low / E2 Reasoned → Monitor` (the count of continued stops goes into `snapshot.log`; the acceptance compares durations).
+
+### D4 The end and its precedence
+
+After the first crash the supervisor sets a deadline of `crash_grace`
+seconds (default 2, `params.crash_grace`). At the deadline: `PAUSE`
+(the state may be saved only when the debugger does not hold the CPU),
+the screenshot, `timeout.txt` with a line `crash:` (vector or alert,
+PC, task, fault address) when `AMIGA_EMULATION_TIMEOUT_STATE=1`, state
+`AMIGA_EMULATION_CRASH`. `run.done` within the grace gives `done` with
+the record kept (`amiga_emulation_get_stats` has it either way); the
+limit, the hang check or the halt check within the grace give `crash`.
+Alternative: let `halt` win - rejected: the halt check needs three
+samples, so the winner would depend on the host's timing.
+`Point: a crash that later halts the CPU ends as crash, not halt (the 4 "ends by halt" crash sessions of the analysis change their declaration) — L4 Certain / I1 Low / E3 Proven → Plan`
+
+### D5 Interfaces
+
+- Library: `params.crash_check` (0 on, 1 off), `params.crash_grace`,
+  `params.end_on_alert`; `enum` value `AMIGA_EMULATION_CRASH` appended
+  after `FAILED` (no renumbering); `struct amiga_emulation_stats` gets
+  `crashed`, `vector`, `alert`, `pc`, `fault_address`, `task[32]`;
+  `amiga_emulation_status_name` gives "crash".
+- `@stat`: `end=crash` and an optional key `crash=V5` or `crash=A81000005`
+  (`v=1` stays: unknown keys are skipped by older readers). `testinfo
+  stats` counts crashes per config apart from timeouts.
+- Corpus runner pass keys `crash_grace=`, `crash_check=off`,
+  `end_on_alert=any`; the test model's keys `crash-grace`, `crash-check`,
+  `end-on-alert` map to them as `hang-after` does to `hang_after`, are
+  part of the session key and keep a case out of shared sessions.
+- tedab: the observation `CRASH` (like `HALT`); a directive for the
+  check off and for `end-on-alert` only if open question 1 opts a TED
+  test in.
+- `crash.task` is the task's `ln_Name` (for a CLI program "Shell
+  Process"/"Background CLI" on 3.1, the command name is not added);
+  `crash.alert` and `crash.task` of an alert-only crash come from
+  `LastAlert` when its task pointer still points at a task, else not
+  captured.
+`Point: crash.task without the CLI command name is less useful for asserts — L2 Possible / I1 Low / E2 Reasoned → Monitor`
+
+### D6 Migration from a recording run
+
+Before the state ends sessions, the library has a recording mode
+(`AMIGA_EMULATION_CRASH_CHECK=record`: detect and record, write the
+record to the output and `@stat`, end as before). One run of `all`,
+`bug-orig` and `originals` in that mode (a measurement, D-026 addition)
+gives the final list: every session with a crash and the state it ended
+with. Then:
+- `timeout` or `halt` with a crash: the declaration moves to `crash`
+  (`session = "== crash"`; an `[ends]` alternative `hangs` that is a crash
+  gets a `crashes` alternative or is renamed, as the observation shows;
+  `.orig`: `TIMEOUT`/`HALT` -> `CRASH` through the record target
+  `bug-orig-record` where one exists);
+- `done` with a crash (the job goes on after it): `crash-check = "off"`
+  (pass key `crash_check=off` in the old form), so the test keeps its
+  observation;
+- no crash.* assertions are added in the migration (they are for new
+  tests and for whoever wants a test stricter).
+The mode stays as a tool for later Amiberry updates.
+`Point: more tests than expected end done after a crash and need crash-check off — L2 Possible / I2 Medium / E1 Assumption → Plan` (the recording run is the measurement that raises the evidence; if it lists more than 10 such tests, the agent reports before migrating).
+
+### D7 The limits (task group 1)
+
+`timeout = 30 -> 10` in `tests/blitz2/selftest/model-prev.test.toml`
+(its cells only compile) and in the generated pass files of
+`compiler_prev_lost_selftest` (`tests/corpus/CMakeLists.txt`);
+`model-local-data.test.toml` only after the measurement of open question
+2. `timeout = 60 -> 20` in the eight `tests/bug-orig/rwe/ritrackdisklib-disk-*.test.toml`
+(cold a500 boot about 3.6 s, the crash at about 5.5 s). The comments
+that name "30 s" follow. ctest TIMEOUTs computed from `30 * 2` stay
+(they are upper bounds).
+`Point: 20 s is too short for the ritrackdisklib cells on a loaded host — L2 Possible / I1 Low / E2 Reasoned → Monitor` (three runs of the eight under the full preset's load).
+
+## Risks / Trade-offs
+
+- [Amiberry 8.5's `MONITOR` reply format is not documented and may change
+  with an update] → the reply parsers are host-tested on recorded replies
+  (`tools/tests`), a reply that does not parse fails the session (no
+  silent run without the check), the recording mode re-measures after an
+  update; the snapshot key already changes with the Amiberry binary.
+- [Arming before the job: a missed stop in the first 40 ms] → D1 writes
+  the job only after the armed reply; the emulator test restores a state
+  whose job crashes in its first instruction.
+- [The restore failure seen once after IPC during a restore] → arming
+  waits for the socket; the fallback (cold boot) exists; `snapshot.log`
+  says "restore failed ... after arming"; more than one such line in the
+  acceptance is reported (Monitor).
+- [Sessions that today pass `done` after a suspended crash] → D6.
+- [A shared run or a bundle session ends early by a crash] → the existing
+  rule "A case open at an unclean end runs again" applies as for a
+  timeout; the selftests of the bundles check it.
+- [Overlap with `buffer-access-annotations`] (`statline.c`, headers of
+  `tools/lib/`) → no order: whichever lands second rebases; new library
+  functions with a buffer and a length follow that change's rule once it
+  is in. `Point: merge conflict in statline.c / amiga_emulation.h — L2 Possible / I1 Low / E3 Proven → Monitor`.
+  `tests/README.md` is edited by `ab3-mode-g5`, `coverage-ted-libs` and
+  `perf-hot-path-coverage` in other sections: textual merges only.
+
+## Migration Plan
+
+Group 1 (limits) lands on its own. Groups 2-4 land together or in order
+without changing any test outcome: the check is armed and records, but
+until group 5 the recording mode is the default (`record`), so every
+session ends as before. Group 5 switches the default to ending sessions
+in the same commit as the migrated declarations. Rollback: setting
+`AMIGA_EMULATION_CRASH_CHECK=record` (or `off`) in the presets restores
+the old ends while the declarations are reverted.
+
+## Acceptance
+
+Infrastructure that every emulator session uses (rule 5, D-026): the
+coordinator's full acceptance with a clean rebuild: `all`, `bug-orig`,
+`originals`; also `oracle` (AmiBlitz3's sessions use the library) and
+`perf` (the overhead claim). Expected: no product byte changes, the
+bug-orig verdicts as before, `originals` about 1500 slot-s shorter.
