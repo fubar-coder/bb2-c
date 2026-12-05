@@ -152,7 +152,7 @@ int bugorig_cliargs_parpath_cli(const char *dir)
             out[r.d[0]] = 0;
         snprintf(buf, sizeof buf,
                  "ParPath$(1,%d) of the CLI argument \"datei.txt\" is empty "
-                 "(BUG(orig) (#107): NameFromLock(0) - got length %ld \"%.200s\")",
+                 "(By design (#107): NameFromLock(0) - got length %ld \"%.200s\")",
                  type, (LONG)r.d[0], r.d[0] < sizeof out ? (char *)out : "?");
         check(buf, r.d[0] == 0);
     }
@@ -489,7 +489,7 @@ int bugorig_crunchlib_crm_minsecdist(const char *dir)
    to longs); what the decruncher then makes of the data is not checked -
    it writes downwards from buffer+OrigLen (up to 16 KB below the buffer,
    LOWABSORB), nothing behind the buffer: the GUARD bytes there stay.
-   BUG(orig) (#115): the copy counts (CrLen>>2) longs with SUBQ/BNE - 0 copies
+   Fixed (#115): the copy counts (CrLen>>2) longs with SUBQ/BNE - 0 copies
    2^32 longs over the whole memory, the system crashes (the line below
    is the last output; the run ends in the emulator's time limit). */
 int bugorig_crunchlib_crm_overlap_4gb(const char *dir)
@@ -526,7 +526,7 @@ int bugorig_crunchlib_crm_overlap_4gb(const char *dir)
         back += buf[blen + i] != GUARDVAL;
     snprintf(msg, sizeof msg,
              "CrMDecrunch buffer with CrLen 0 writes nothing behind the buffer "
-             "(BUG(orig) (#115): copies 4 GB; %lu of the %d guard bytes changed)", back, GUARD);
+             "(the original (#115): copies 4 GB; %lu of the %d guard bytes changed)", back, GUARD);
     check(msg, back == 0);
     FreeMem(arena, alen);
     return failures ? 5 : 0;
@@ -569,7 +569,7 @@ static struct lib *load_crunchlib_guarded(const char *dir, UBYTE **block, ULONG 
    the end) is made 0.  The tables (Tabbs) are static data at the end of
    the library's hunk, as in the original; the library is loaded with
    GUARD bytes behind its hunk.  Correct: corrupt data do not write
-   outside the tables - the guard bytes stay.  BUG(orig) (#117): ReadTab counts
+   outside the tables - the guard bytes stay.  Fixed (#117): ReadTab counts
    with SUBQ/DBF, 0 reads 65536 entries and writes 128 KB behind the
    tables. */
 int bugorig_crunchlib_crm2_readtab(const char *dir)
@@ -623,7 +623,7 @@ int bugorig_crunchlib_crm2_readtab(const char *dir)
         } else {
             snprintf(msg, sizeof msg,
                      "CrMDecrunch of CrM2 data with a ReadTab count of 0 writes nothing "
-                     "behind the library's tables (BUG(orig) (#117): 65536 entries; %lu of the "
+                     "behind the library's tables (the original (#117): 65536 entries; %lu of the "
                      "%d guard bytes behind the hunk changed)", changed, GUARD);
             check(msg, changed == 0);
         }
@@ -641,7 +641,7 @@ int bugorig_crunchlib_crm2_readtab(const char *dir)
    data use) made 0.  Arena: [SRCLOW][source][ABSORB][GUARD][dest][GUARD]
    [ABSORB].  Correct (fix of the issue: efficiency values outside 1-15
    abort before unpacking): the destination and the guard bytes stay
-   unchanged.  BUG(orig) (#118): ReadD1_SUB reads efficiency-1 = 65535 bits
+   unchanged.  Fixed (#118): ReadD1_SUB reads efficiency-1 = 65535 bits
    (8 KB below the read pointer), the bit stream is shifted and garbage is
    unpacked into the destination. */
 int bugorig_crunchlib_pp_readd1(const char *dir)
@@ -692,7 +692,7 @@ int bugorig_crunchlib_pp_readd1(const char *dir)
             changed += dest[i] != GUARDVAL;
         snprintf(msg, sizeof msg,
                  "PPDecrunch of PP20 data with an efficiency value of 0 writes nothing "
-                 "(BUG(orig) (#118): reads 65536 bits and unpacks garbage; %lu of the %d bytes of "
+                 "(the original (#118): reads 65536 bits and unpacks garbage; %lu of the %d bytes of "
                  "the destination and the guard bytes changed)", changed,
                  GUARD + TEXTLEN + GUARD);
         check(msg, changed == 0);
@@ -817,7 +817,7 @@ int bugorig_debuglib_dout2_length(const char *dir)
     r.a[0] = (ULONG)src;
     r.d[0] = 0x77770003UL;
     callregs(douth - 4, &r, 0, 0);                                  /* dout2 */
-    snprintf(msg, sizeof msg, "dout2 of 3 characters leaves doutx at 3 (BUG(orig) (#126): 256; "
+    snprintf(msg, sizeof msg, "dout2 of 3 characters leaves doutx at 3 (the original (#126): 256; "
              "got %u)", *doutx);
     check(msg, *doutx == 3);
     if (*doutx != 3)

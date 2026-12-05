@@ -270,7 +270,7 @@ static void addmenu(LONG id, const char *text, int failit)
     sprintf(VEC, "id %ld%s", id, failit ? " (fails)" : "");
     wbmark();
     DO1(ent(ADDMENU, 0), wbfail = failit; R.d[0] = id; R.d[1] = (ULONG)text);
-    OBS("d0 = item (BUG(orig) #518)", R.d[0] ? R.d[0] - nextobj : 1);
+    OBS("d0 = item (#518)", R.d[0] ? R.d[0] - nextobj : 1);
     wbcompare();
 }
 
@@ -390,7 +390,7 @@ static void test_messages(void)
         OBS("d0 = lock", R.d[0] == (ULONG)args[0].wa_Lock);
         if (i == 0) {
             /* the first argument: "Ram Disk:" ends with ':' - the lock
-               stays; the second is unlocked (BUG(orig), #521) */
+               stays; the second is unlocked (fixed #521) */
             /* AppLock after each: the lock of the argument read last */
             stringfn("NextAppFile", NEXTAPPFILE, 0);
             lockafter("NextAppFile 1");
@@ -632,7 +632,7 @@ int main(int argc, char **argv)
     test_objects();
     test_messages();
 
-    /* finit with no current message: BUG(orig) (#525) - the queue stays */
+    /* finit with no current message: fixed #525 - the queue stays */
     putmsg(4, AMTYPE_APPICON, 1, 0);
     addmenu(0, "m0", 0);
     addmenu(1, "m1", 0);

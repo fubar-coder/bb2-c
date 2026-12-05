@@ -538,10 +538,10 @@ SerialReceiveBlock|vector $64|length 1, SerialStop|1	$00000000
 SerialReceiveBlock|vector $74|2 bytes|1	$00000000
 SerialReceiveBlock|vector $74|6 bytes|1	$00000000
 SerialReceiveBlock|vector $74|length 1, SerialStop|1	$00000000
-SerialSendBlock|200 bytes: slot of byte 1 holds byte 129 (BUG(orig), #983)|200 bytes (ring wraps)|1	$00000001
+SerialSendBlock|200 bytes: slot of byte 1 holds byte 129 (#983)|200 bytes (ring wraps)|1	$00000001
 SerialSendBlock|200 bytes: wbig unchanged|200 bytes (ring wraps)|1 [orig]	$00000001
 SerialSendBlock|200 bytes: wbig unchanged|200 bytes (ring wraps)|1 [fixed #983]	$00000000
-SerialSendBlock|200 bytes: wrend ran 400 on (BUG(orig), #983)|200 bytes (ring wraps)|1	$00000001
+SerialSendBlock|200 bytes: wrend ran 400 on (#983)|200 bytes (ring wraps)|1	$00000001
 SerialSendBlock|CIA-B PRA|200 bytes (ring wraps)|1	$0000005A
 SerialSendBlock|CIA-B PRA|5 bytes|1	$0000005A
 SerialSendBlock|CIA-B PRA|after SerialOpen|1	$0000005A
