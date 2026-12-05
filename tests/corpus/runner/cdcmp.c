@@ -179,7 +179,8 @@ int cdcmp_compare(const char *refname, const char *outname, const char *ref, con
 }
 
 int cdcmp_prev(const char *testname, const char *curname, const char *prevname, const char *cur,
-               const char *prev, struct prevint *intended, char **report, struct cdcmp_stats *st)
+               const char *prev, struct prevint *intended, int partial, char **report,
+               struct cdcmp_stats *st)
 {
     static const char *const fields[] = { "result", "line", "message", "size", "sha256_masked" };
     struct table a, b;
@@ -238,7 +239,7 @@ int cdcmp_prev(const char *testname, const char *curname, const char *prevname, 
         }
         free(what.p);
     }
-    while ((stale = prevint_stale(intended, testname, 0, &cursor)) != NULL) {
+    while ((stale = prevint_stale(intended, testname, partial, &cursor)) != NULL) {
         text_add(&rep, "STALE %s: intended, but prev does not differ in it (or the source is not "
                        "in this table)\n", stale);
         errors++;
@@ -253,4 +254,30 @@ int cdcmp_prev(const char *testname, const char *curname, const char *prevname, 
     free_table(&b);
     *report = rep.p;
     return errors ? 1 : 0;
+}
+
+char *cdcmp_restrict(const char *table, const char *const *paths, size_t n)
+{
+    struct text out = { 0 };
+    const char *line = table;
+    int header = 1;
+
+    while (*line) {
+        const char *eol = strchr(line, '\n'), *sep;
+        size_t len, k, plen;
+        int keep = header;
+
+        if (!eol)
+            eol = line + strlen(line);
+        len = (size_t)(eol - line);
+        sep = memchr(line, '\t', len);
+        plen = sep ? (size_t)(sep - line) : len;
+        for (k = 0; !keep && k < n; k++)
+            keep = strlen(paths[k]) == plen && !memcmp(paths[k], line, plen);
+        if (keep)
+            text_add(&out, "%.*s\n", (int)len, line);
+        header = 0;
+        line = *eol ? eol + 1 : eol;
+    }
+    return out.p ? out.p : calloc(1, 1);
 }

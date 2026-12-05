@@ -3,6 +3,7 @@
 # tokenised source and dummy compiler files:
 #   a source= that is not on the CD   -> exit 2, named, OUT removed
 #   source= without OUT               -> exit 2 (pass file error)
+#   only= that is not on the CD, only= with an OUT -> exit 2 (the same messages)
 #   current=, test=, intended= (the comparison with the prev build) in a wrong combination
 #                                     -> exit 2
 #   cmake -DCORPUSRUN=... -DWORK=... -P check-cdrun-source.cmake
@@ -62,3 +63,8 @@ expect_error(intended_unknown "current=${WORK}/cur.tsv\ntest=corpus_cd_prev\nrep
 	"unknown test")
 expect_error(intended_library "current=${WORK}/cur.tsv\ntest=corpus_cd_prev\nreport=${WORK}/r.txt\nintended=libs/x.obj\n"
 	"is not for the CD")
+
+# only=REL (the representative subset): a source that is not on the CD is the same error as
+# for source=, a REL with an OUT is refused (that is source=)
+expect_error(only_missing "only=sub/a.bb\nonly=sub/nosuch.bb\n" "source sub/nosuch.bb is not below")
+expect_error(only_out "only=sub/a.bb|${WORK}/out/a.obj\n" "only=REL")
