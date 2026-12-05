@@ -1,5 +1,5 @@
-# cliargslib-parpath-cli.test.bas: an open bug; ParPath$ of a CLI argument
-# gives the name of the boot volume
+# cliargslib-parpath-cli.test.bas (#107, closed as-designed, By design):
+# ParPath$ of a CLI argument gives the name of the boot volume
 runargs = "datei.txt"
 
 [deviations."libs=cd"]
