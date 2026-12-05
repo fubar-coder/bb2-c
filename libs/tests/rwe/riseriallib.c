@@ -382,7 +382,7 @@ static void txint(void)
 /* 200 bytes into the 128-word transmit ring, SerialSendBlock in a task
    of its own: while it runs, the test gives one transmit interrupt per
    tick (the task runs only while the test task waits, at a lower
-   priority).  BUG(orig) (#983): _writeser never tests whether the ring is
+   priority).  Fixed (#983): _writeser never tests whether the ring is
    full: the block is in the ring at once, byte 129 overwrote the word of
    byte 1 (the oldest unsent one) and the index wrend ran on; in a real
    run the transmit interrupt sends a byte or two meanwhile and the
@@ -413,10 +413,10 @@ static void ringfull(void)
     BOTH("returned", ret);
     preserve();
     BOTH("200 bytes: wbig unchanged", *(UWORD *)wrp == wbig0);
-    BOTH("200 bytes: wrend ran 400 on (BUG(orig), #983)",
+    BOTH("200 bytes: wrend ran 400 on (#983)",
          *(UWORD *)(wrp + 2) == (UWORD)((wrend0 + 400) & 0xff));
     /* the slot byte 1 went to holds byte 129 (0xC1), not byte 1 (0x41) */
-    BOTH("200 bytes: slot of byte 1 holds byte 129 (BUG(orig), #983)",
+    BOTH("200 bytes: slot of byte 1 holds byte 129 (#983)",
          *(UWORD *)(wrp + 4 + wrend0) == (UWORD)(0x0100 | databuf[128]));
     OBS("transmit interrupts while it ran", i);
     for (i = 0; i < 300 && *(UWORD *)wrp != *(UWORD *)(wrp + 2); i++)

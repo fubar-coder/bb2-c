@@ -453,7 +453,7 @@ static void easyrequest(void)
     BOTH("body", !strcmp((char *)rec.body, "%s\n%ld\n%d\n%d\n%ld\n%ld\n%ld\n%ld\n%s"));
     BOTH("gadget Ok, no title", !strcmp((char *)rec.gad, "Ok")
          && !strcmp((char *)rec.title, "<null>"));
-    ezargs("one (stale end, BUG(orig) #747)", one, 1);
+    ezargs("one (stale end, #747)", one, 1);
     ezsep(",");
     ezargs("separator ,", all, 4);
     ezsep("");
@@ -609,7 +609,7 @@ static void parsing(void)
 
     strcpy(VEC, "before InitArgParse");
     nextarg(1);
-    nextchar(',', 1);                   /* reads address 0, BUG(orig) (#754) */
+    nextchar(',', 1);                   /* reads address 0, fixed #754 */
     for (i = 0; i < sizeof lines / sizeof lines[0]; i++) {
         parseinit(lines[i]);
         nextarg(6);

@@ -259,7 +259,7 @@ static void popup(const char *what, int first, int levels)
     while (GetMsg(replyport))
         ;
     /* the key keeps the original's text; the C build returns the item */
-    BOTH("d0 0 (BUG(orig) #471)", R.d[0] == 0);
+    BOTH("d0 0 (#471)", R.d[0] == 0);
     OBS("d0: the item chosen (its number + 1, 0: none)", itemno(R.d[0]));
     BOTH("the whole script", nsent == nscript);
     OBS("waits", nev);

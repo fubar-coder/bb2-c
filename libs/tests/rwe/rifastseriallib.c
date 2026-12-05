@@ -204,7 +204,7 @@ int main(int argc, char **argv)
     initserialio(19200, 16, INBUF, OUTBUF);
     st = findstate(thelib());
     check("rifastseriallib: state block found", st != NULL);
-    same_state();                       /* inten: $F01C (BUG(orig) #651) */
+    same_state();                       /* inten: $F01C (fixed #651) */
 
     initserialio(9600, 4, 1, 2);                  /* initialised: nothing */
     none(CHECKSERIAL, "CheckSerial", 1);

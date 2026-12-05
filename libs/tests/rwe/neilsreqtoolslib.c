@@ -606,7 +606,7 @@ static void ezrequests(void)
         fk_ret = 7;
         DOREQ(E_FLAGS, 0, strargs("Flags title", "Body", t ? "" : "Ok");
               R.d[3] = 0x00000208);
-        BOTH("no title (BUG(orig) #455)", log_[0].tags[0] == 0x80000014UL
+        BOTH("no title (#455)", log_[0].tags[0] == 0x80000014UL
              && log_[0].tags[1] == 0 && (log_[0].a2 != 0) == !t);
         DOREQ(E_FLAGS, 1, strargs("Flags title", "Body", t ? "" : "Ok");
               R.d[3] = 0x10; R.d[4] = 1);
@@ -639,7 +639,7 @@ static void filereq(int e, int form, const char *what, ULONG tags)
         fk_name = i == 2 ? "" : "chosen.file";
         DOREQ(e, form, strargs("A title", "default.name", NULL); R.d[2] = tags ? tagsat((const ULONG *)tags, 16) : 0);
         STRRES();
-        /* a3 = out + 41: the original's a3, behind the 0 (BUG(orig) #461);
+        /* a3 = out + 41: the original's a3, behind the 0 (fixed #461);
            the fixed library leaves it on the 0, so its case is 0 */
         if (e == E_LOAD && i == 3)
             BOTH("Work:a/b/chosen.file at the title",
@@ -725,7 +725,7 @@ static void multiload(void)
         /* the original returns the address (#462), the fixed library -1: its
            case is 0 */
         if (n == 1)
-            BOTH("the list, not -1 (BUG(orig) #462)", RES.d[0] == (ULONG)aligned);
+            BOTH("the list, not -1 (#462)", RES.d[0] == (ULONG)aligned);
         fk_list = NULL;
         for (k = 0; k < 4; k++) {
             ROUT = "RTNextPathEntry";
@@ -779,7 +779,7 @@ static void others(void)
         DOREQ(E_SM, k & 1, strargs("Screen", NULL, NULL); R.d[1] = 0x12345);
         /* the original calls rtFontRequestA (-96), the fixed library
            rtScreenModeRequestA (-144): its case is 0 (#466) */
-        BOTH("rtFontRequestA (BUG(orig) #466)", nlog == 1 && log_[0].lvo == -96);
+        BOTH("rtFontRequestA (#466)", nlog == 1 && log_[0].lvo == -96);
         if (!(k & 2)) {
             memcpy(res, (UBYTE *)RES.d[0], 16);
             OBSPTRBYTES("the screen mode", res, 16);
@@ -799,7 +799,7 @@ static void others(void)
         fk_long = 1000 + k;
         DOREQ(E_GETLONG, k & 1, strargs("Number", "Enter it", NULL); R.d[2] = 77 + k);
         /* on cancel reqtools leaves the value: the one it was shown */
-        BOTH("the value, also on cancel (BUG(orig) #457)",
+        BOTH("the value, also on cancel (#457)",
              RES.d[0] == (k & 2 ? log_[0].x : 1000 + (ULONG)k));
     }
     ROUT = "RTEZGetLongRange";
