@@ -1,0 +1,42 @@
+# test-subset-test.cmake - the test of test-subset.cmake: a list of keys is
+# read (comments and empty lines left out) and checked against what exists;
+# a key that does not exist and a key listed twice stop the configuration
+# (script mode: FATAL_ERROR), naming the file and the key.
+#   cmake -DSUBSET=test-subset.cmake -DMODE=ok|stale|twice -DWORK=DIR -P test-subset-test.cmake
+foreach(v SUBSET MODE WORK)
+	if(NOT ${v})
+		message(FATAL_ERROR "test-subset-test.cmake: -D${v}=... missing")
+	endif()
+endforeach()
+file(MAKE_DIRECTORY ${WORK})
+set(list "# a comment\na/one\n\n  b/two  \n")
+if(MODE STREQUAL "stale")
+	string(APPEND list "c/gone\n")
+elseif(MODE STREQUAL "twice")
+	string(APPEND list "a/one\n")
+endif()
+file(WRITE ${WORK}/${MODE}.txt "${list}")
+file(WRITE ${WORK}/${MODE}.cmake "
+include(${SUBSET})
+test_subset_keys(keys ${WORK}/${MODE}.txt)
+test_subset_check(\"a source\" ${WORK}/${MODE}.txt \"\${keys}\" \"a/one;b/two;d/three\")
+message(STATUS \"read \${keys}\")
+")
+execute_process(COMMAND ${CMAKE_COMMAND} -P ${WORK}/${MODE}.cmake
+	RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE out)
+# (CMake wraps its messages)
+string(REGEX REPLACE "[ \n]+" " " out "${out}")
+if(MODE STREQUAL "ok")
+	if(NOT rc EQUAL 0 OR NOT out MATCHES "read a/one;b/two")
+		message(FATAL_ERROR "test-subset-test: a good list failed (${rc}): ${out}")
+	endif()
+elseif(MODE STREQUAL "stale")
+	if(rc EQUAL 0 OR NOT out MATCHES "stale.txt: c/gone is not a source")
+		message(FATAL_ERROR "test-subset-test: a stale key was not refused (${rc}): ${out}")
+	endif()
+else()
+	if(rc EQUAL 0 OR NOT out MATCHES "twice.txt: a key is listed twice")
+		message(FATAL_ERROR "test-subset-test: a key listed twice was not refused (${rc}): ${out}")
+	endif()
+endif()
+message("test-subset-test: ${MODE} as expected")
