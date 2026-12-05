@@ -2486,7 +2486,7 @@ cycle values do not depend on the host's load or on what else runs
 ("Speed" below), so the tests need no `RUN_SERIAL`.
 
 * **The programs:** `tests/perf/bench/*.bas`, one per area (`bmath`,
-  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`), tokenised by
+  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bfx`, `bbomb`, `bcopfx`, `btrk`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
   it with a 32-bit counter of the two CIA-B timers: timer A counts the E
@@ -2608,6 +2608,37 @@ cycle values do not depend on the host's load or on what else runs
   `CopyBitMap` of bitmaplib, `ShowF` and `ShowB` in the dual playfield
   slice, `ShapeSpriteHit` of collslib, and `Print` of a Quick and of a
   Float.
+  `bfx` measures the CPU loops of `rifxlib` and `rigfxlib` (a game's
+  per-frame effects over a whole 320 x 256 x 3 bitmap; header `; @rwe
+  rifxlib rigfxlib riamosfunclib`, rigfxlib's token table needs
+  riamosfunclib): `ZoomX2`, `ZoomX4` and `ZoomX8` (160 x 128, 80 x 64 and
+  40 x 32 source pixels into the second bitmap), `ZoomXY` 2,2, `ReduceX2`,
+  `Derez` with the value 4, `ClearBitmap` and `FadeInBitmap` with a delay
+  of 1 (0 is a busy loop of 2^32 turns, #669: the delay counts turns, not
+  frames), `CPUCls`, `MergeBitplanes` (its target is a bitmap object whose
+  word 62 is set to 0 before each call) and `PalAdjust` of 32 colours; the
+  value is the cycles per call.
+  `bbomb` measures `blitzbomberslibtwo`, the four drawing routines of a
+  space invaders game: `DrawStarField` of a table of 64 stars (built in
+  memory) on a plane of a 320 x 256 x 4 bitmap, `DrawBullet` and
+  `EraseBullet`, `KillInvader` of four sprite images of 8 rows. Its
+  targets come from the reference build of the source (no binary on the CD:
+  `ctest --preset originals -R '^rwe_refbuild$'` first).
+  `bcopfx` measures `ricopperfxlib` on a CopList with a custom copper space
+  of 4096 instructions (`InitCopList`, no display shown): `DoColSplit` of
+  50 lines after `CopperReset` (the split appends to the space, so the
+  space starts again per call), `RedoColSplit` of 50 lines and `CopperMove`.
+  `btrk` measures the module players of `ciatrklib` (`PlayTracker`) and
+  `ritrackerlib` (`TrackPlay`) per call, one tick of the play routine, on
+  `t111_song.mod`, read by the program (the program calls them itself:
+  `ChangeTrackerVBlank` removes ciatrklib's CIA interrupt, whose CIA timer
+  is the benchmark's). The original's ciatrklib does not run on the A500
+  (`LoadTrackerModule`, `DecodeModule` and `ChangeTrackerVBlank` end in
+  "Software error - task held"; #1146, #450): `playtracker` has no target,
+  and `trackplay`'s target is measured with a variant of the program
+  without the ciatrklib commands. The CIA interrupt's value per frame, as
+  bmod's `vblmod`, is not measured here: per-frame lines have two levels
+  (#1257).
   `bmod` measures the module players: `vblmod` and `vblfx` are the cycles
   per frame of the PlayModule interrupt, for the corpus module
   `t111_song.mod` (no effects) and for `bmod_fx.mod`

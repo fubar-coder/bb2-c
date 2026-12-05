@@ -22,7 +22,7 @@ Measurement only: no library, compiler or TED code changes, no result changes (n
 - [ ] 3.2a `btrk`: the CIA interrupt per frame (as `bmod.vblmod`), left out for now because per-frame interrupt lines measure at two levels (#1257, open). Verify: after #1257 is decided, as 3.2 asks for the frame loop (`B~T` from five runs, or left out with the spread named).
 - [x] 3.3 `bbomb` (`; @rwe blitzbomberslibtwo`): `starfield`, `drawbullet`, `erasebullet`, `killinvader` with a star table and sprite data built in memory. Verify: `ctest --preset perf -R perf_bbomb`, targets from its `orig` pass.
 - [x] 3.4 `bcopfx` (`; @rwe ricopperfxlib`): `docolsplit`, `redocolsplit`, `coppermove` on a CopList with custom space. Verify: `ctest --preset perf -R perf_bcopfx`, targets from its `orig` pass.
-- [ ] 3.5 `tests/README.md`, "The benchmark": the four programs in the list and described. Verify: as 2.4.
+- [x] 3.5 `tests/README.md`, "The benchmark": the four programs in the list and described. Verify: as 2.4.
 
 ## 4. Step 3: breadth in existing programs (after group 3; design.md, P1)
 
