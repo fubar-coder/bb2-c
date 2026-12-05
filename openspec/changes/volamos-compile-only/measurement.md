@@ -190,3 +190,164 @@ by the size limit, 11 cells whose program runs, 5 fallbacks of exit 98
 (hangstub), 1 of the host limit (`volamos_fallback_slow`), 1 of an
 executable (`volamos_fallback_exe`); the waits for the 2 host slots
 together 127 s, at most 11.5 s for one configuration.
+
+## The full run (tasks 6.1 and 6.2)
+
+`volamos --version` before the measurement: `volamos 0.25.0` (as in 1.1).
+
+### The run
+
+The acceptance run of the final code (main 19f483728, a clean rebuild,
+`-DBLITZ2_PREV=bde5d8b8f`, `ctest --preset all`, volamos on, the size
+limit 16 KiB, the host limit 20 s, 2 host slots, 8 emulator slots,
+ctest `-j16`; 2026-12-05 00:28 to 00:51): `Total Test time (real)` 1296.5 s
+(21.6 min), 3188 tests including the site tests; the data are the JUnit
+file and `all.log` of the coordinator's scratchpad (`accept3/`). The two
+earlier runs with volamos had no limits and another prev commit:
+
+| Run | Contents | Total | Host compiles (sum) | Emulator sessions (sum) |
+|---|---|---:|---|---|
+| 2026-12-04 22:21 (`accept/`) | volamos without limits, prev = HEAD^ | 1460.8 s | not kept | not kept |
+| 2026-12-04 23:10 (`accept2/`) | without limits, 3187 tests | 1231.7 s | 1377, 4269 s | 1084, 7098 s |
+| 2026-12-05 00:28 (`accept3/`), the run of 6.1 | with the limits, 3188 tests | 1296.5 s | 1233, 779 s | 1230, 8273 s |
+
+The runs are not like for like: the machine's load differed (other work
+ran beside the first two), the third has the site tests inside `all`, and
+its prev commit (bde5d8b8f) differs from more results (101 failures, all
+intended printlib executable differences, against 102 and 1), so more
+failure output and a rerun. The totals therefore say little about the
+limits themselves; the third run is the one of the final code.
+
+### 6.1: the verdicts
+
+* The run passes apart from the intended prev differences: 101 failures
+  = 90 `*_prev` tests plus `corpus`, `corpus_runerr`, `corpus_req`,
+  `corpus_serial`, `corpus_serial_runerr` and five `site_examples_*`
+  (`failed.txt`), all comparing against the prev build's printlib
+  executables. The rerun of exactly these 102 with `PREV_INTENDED` (the
+  intended differences named): all passed except `ted_ab`, which failed
+  once in the run under load and passed alone (152 s run of the 3 tests
+  that had failed or timed). No test failed for a verdict that differs
+  from the emulator path.
+* The `verdict=` of the 1233 host `@stat` lines is `same`, `differs` or
+  `done` as the tests expect; there is no test whose host verdict differs
+  from its emulator verdict other than the intended prev differences.
+* The samples without volamos (`BB2C_VOLAMOS=0`: the tests of 3.3 and 4.3,
+  prev selftests, A2 cases, the sample of "Host limits") are those of
+  groups 3, 4 and 7; their verdicts equal the host ones, so no difference
+  needs analysis here.
+* One finding of the full run: `bug_orig_compiler_reloc32_one_block_prev`
+  hit the host limit
+  in both configurations (`volamos stopped (longer than the host limit of
+  20 s)`), compiled in the emulator (session 118.6 s and 137.7 s, test
+  264 s with the slot wait) and passed; the 20 s are the price of the
+  limit for a source the size rule did not catch (a small source, a long
+  compile). That is the one real use of the limit in the run; it did not
+  change a verdict. (In the `originals` run the test
+  `bug_orig_compiler_reloc32_one_block__reloc_block_originals` failed
+  once; that run is the emulator only and not part of this change.)
+
+### 6.2: figures of the run
+
+Host compiles (volamos, `machine=volamos snapshot=host`): 1233 sessions
+(one per configuration of a pass), session sum 779 s, p50 0.44 s, p90
+1.30 s, max 5.74 s (a compile that ends after the host limit has no such
+line). Slot wait for the 2 host slots: sum 2782 s, mean 2.26 s, p50 0.09
+s, p90 6.27 s, max 65.0 s; these waits overlap with other work of the
+runners, they are not 2782 s of the run. 589 clib and 588 prev passes
+announce `volamos (host)`.
+
+Emulator sessions (`@stat` lines of the run), session time by machine:
+
+| Machine, snapshot | Sessions | Sum s | p50 s | p90 s | Wait sum s | Wait mean s | Wait p90 s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| a1200, restored | 1128 | 7767 | 3.12 | 8.15 | 7660 | 6.79 | 14.3 |
+| a1200, first-save | 9 | 119 | 5.56 | 71.4 | 8 | 0.86 | 4.5 |
+| a1200, single | 34 | 171 | 4.61 | 7.15 | 321 | 9.45 | 26.5 |
+| a500, restored / cold / first-save | 34 / 9 / 2 | 82 / 83 / 15 | 2.22 / 8.65 / 7.76 | 3.22 / 12.7 / 7.76 | 61 / 19 / 2 | 1.78 / 2.11 / 0.75 | 4.0 / 18.5 / 1.5 |
+| a500-68010, a600 | 2 + 12 | 36 | 2.8 / 2.2 | - | 49 | - | - |
+| volamos, host | 1233 | 779 | 0.44 | 1.30 | 2782 | 2.26 | 6.27 |
+| emulator, all | 1230 | 8273 | - | - | 8119 | 6.60 | - |
+
+The earlier run without limits (`accept2/`): a1200 restored 989 sessions,
+sum 6613 s, p50 3.41 s, wait sum 4750 s (mean 4.80 s, p90 10.0 s); its 1377
+host compiles had p50 0.91 s, p90 7.57 s and the 65 s one. The size limit
+sends 71 sources back to the emulator (more emulator sessions, 1230 against
+1084) and takes the host compile sum from 4269 s to 779 s: no host
+compile above 5.74 s remains. The emulator wait sums are higher
+(8119 s against 5366 s) with the 8 slots; they are the queue of the
+`-j16` runners, not 8119 s of the run (each wait overlaps the others).
+
+Slot-seconds and waits per test group of the run (the groups of
+compile-share.md by test name; the prev tests are inside their group;
+tests run in parallel, the "test s" is the sum of the tests' own durations):
+
+| Group (by name) | Tests | Test s | Host sessions (s) | Emulator sessions (s) | Emulator wait s |
+|---|---:|---:|---:|---:|---:|
+| `bug_orig_*` | 1606 | 7412 | 520 (247 s) | 584 (2579 s) | 3549 |
+| `ab3_*` (the model's AB3 cases) | 412 | 3282 | 273 (251 s) | 114 (650 s) | 1285 |
+| `blitz2_*` | 592 | 2933 | 279 (168 s) | 298 (1232 s) | 1007 |
+| `corpus_exprmatrix_*` | 194 | 1434 | 108 (98 s) | 94 (639 s) | 537 |
+| `regression*` | 90 | 600 | 40 (14 s) | 58 (202 s) | 311 |
+| `compiler_selftest_*` | 9 | 219 | 13 (2 s) | 4 (69 s) | 146 |
+| `ab3_bb2_equivalence*` | 2 | 849 | 0 | 4 (1538 s) | 10 |
+| `corpus_cd*` | 5 | 837 | 0 | 18 (854 s) | 196 |
+| `corpus`, `corpus_runerr`, ... | 35 | 757 | 0 | 30 (336 s) | 509 |
+| `site_*` | 27 | 760 | 0 | 14 (74 s) | 19 |
+| `ted*` | 20 | 192 | 0 | 7 (90 s) | 545 |
+| `volamos_*` | 3 | 46 | 0 | 5 (10 s) | 6 |
+| libs, the rest | 193 | 1290 | 0 | 0 | 0 |
+| **Total** | **3188** | **20612** | **1233 (779 s)** | **1230 (8273 s)** | **8119** |
+
+(The host sessions of the first columns are per configuration; the batches
+`ab3_bb2_equivalence*`, `corpus_cd*`, `corpus*` and the TED passes stay in
+the emulator by D3, as planned.)
+
+Fallbacks and refusals:
+
+| What | Count | Detail |
+|---|---:|---|
+| Pass refused before the compile (D3), tests | 136 | a source over the host's 16384 bytes 71; compiler through inject (`wrap`) 31; more than one source (2 to 45) 28; machine a500 2; `jobline=run` 2; `jobline=menu` 1; `uae` settings 1 |
+| Fallback, volamos failed (exit 98, the hangstub tests) | 5 | `compiler_selftest_lost_intended_prev`, `_lost_unnamed_prev`, `volamos_fallback_98`, `blitz2_selftest_model_differs_prev`, `_intended_prev` |
+| Fallback, host limit | 3 | `volamos_fallback_slow` (limit 2 s, fake) and `bug_orig_compiler_reloc32_one_block_prev` in both configurations (20 s) |
+
+### Against the estimate
+
+compile-share.md estimates the run with a prev build at about 22.5 min
+without volamos (an estimate, not measured: the measured emulator run had
+no prev build, 17.9 min) and 15 to 18.5 min with it, a saving of 4.5 to 7.5
+min. The measured run is 21.6 min: **below the estimate of the saving by a
+wide margin; the data show about 1 min (5 %) against the estimated
+baseline and nothing that can be told apart from the differences of load
+between the runs** (1231.7 and 1296.5 s for runs without and with the
+limits; 1460.8 s for the first).
+
+Reasons, from the data:
+
+* The emulator slots are still the bound of the run: the emulator
+  sessions add up to 8273 s of 10368 s the 8 slots offer in 1296 s
+  (80 %), and the session p50 is 3.1 s against 1.5 to 1.8 s for the same
+  warm session on a quiet machine (compile-share.md; "Quiet machine"
+  above): the machine is saturated by 8 Amiberry processes, 2 volamos
+  compiles and 16 runners, so every session is about twice as slow as
+  the figure the estimate used (the estimate did not count the slowdown
+  of its remaining sessions).
+* What the host took over was 1233 sessions of 779 s together. The tests
+  that stay in the emulator are the ones with a long run or a batch
+  (`ab3_bb2_equivalence*` 1538 s, `corpus_cd*` 854 s, `bug_orig_*` 2579 s,
+  `blitz2_*` 1232 s): the savings of (a) and (b) in compile-share.md were
+  420 to 980 slot-seconds, which is 5 to 10 % of the 8273 s that remain,
+  consistent with a gain of 1 to 2 min on a run that is bound by its
+  slots and not much more.
+* The host compiles cost CPU that the 8 emulators need: 779 s of host
+  session time on the same 16 threads (the size limit took it down from
+  4269 s), and the 2 host slots hold waits up to 65 s for a pass's first
+  configuration, so the saving shows up as a smaller slot queue rather
+  than as a shorter run.
+* No second full run without volamos exists (the task excludes it), so the
+  saving cannot be given as a measured difference; the figures above are
+  the run's own. What can be said: the 1233 sessions went to the host, the
+  size limit and the host limit removed the pathological cases of the
+  first run (the 65 s compile, the `end=timeout` test), and the total is
+  within the range of the earlier runs; a saving of the estimated size is
+  not visible.
