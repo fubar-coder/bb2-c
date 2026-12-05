@@ -1,8 +1,8 @@
 # The measured COST of the tests (seconds): the median over the runs of the sum of their
 # emulator sessions started warm, without the wait for a slot (testinfo costs; tests/README.md,
 # "The measured COST"). One line "NAME COST" per test, sorted by name.
-ab3_bb2_equivalence 751
-ab3_bb2_equivalence_runerr 788
+ab3_bb2_equivalence 211
+ab3_bb2_equivalence_runerr 224
 ab3_bb2_prev 3
 ab3_bundle_1 9
 ab3_bundle_10 11

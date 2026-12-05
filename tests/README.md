@@ -1917,6 +1917,28 @@ by the query `requester`, AmiBlitz3's "not checked" is its deviation.
 `compile` of such a cell is `ok` if the executable exists, else
 `error LINE MESSAGE` from the compiler's error line.
 
+**Representative subsets of long tests.** Some long emulator test groups
+run a representative subset, not everything, by the user's guideline "tests
+cover the code paths, not every combination" (a coarse spread of the normal
+cases and the important special cases, chosen so that the code paths under
+test are covered; round `test-runtime`, decision of 2026-12-05). Each has a
+checked-in list whose header says how it was chosen, a cache option
+(default `OFF`) that restores the full set, and the checks of
+`cmake/test-subset.cmake` (a key that names nothing or is listed twice stops
+the configuration; tests `test_subset_*`):
+
+| group | subset | full set |
+|---|---|---|
+| `ab3_bb2_equivalence`, `ab3_bb2_equivalence_runerr`: the sources compiled by blitz2 and blitz2-ab3 and compared | `tests/ab3/equivalence-subset.txt`: 247 of 808 sources (a cover of the functions both compilers enter, of the library tokens the sources use, and the special cases: every family of the bug-orig and expression matrix drivers, the refused cells, which are compile errors) | `-DAB3_EQUIVALENCE_FULL=ON` |
+
+A list is chosen with the coverage build (`amiga-cov`, [Coverage](#coverage)):
+every source of the full set compiled alone (`AMIGA_EMULATION_COVERAGE`,
+one `corpusrun pass` run per source and pass), the functions each enters,
+and a greedy cover; the lists' headers give the numbers. After a change of a
+compiler the subsets stay valid as long as the compilers enter the same
+functions: run the full set to check them, and once in a while redo the
+choice.
+
 **Warnings and the return code.** The warnings blitz2-ab3 prints for a
 compile, and the return code with them (5 after a warning), are judged
 with the queries `compile.warnings`, `compile.warnings.K` and

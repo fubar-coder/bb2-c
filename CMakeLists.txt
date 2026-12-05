@@ -28,6 +28,7 @@ include(cmake/emulation-queue.cmake)
 include(cmake/warnings.cmake)          # own_warnings()
 include(cmake/bug-orig-order.cmake)
 include(cmake/test-cost.cmake)
+include(cmake/test-subset.cmake)       # the representative subsets of three long test groups
 # the measured COST of the tests (testinfo costs; tests/README.md, "The measured COST")
 test_costs_load(${PROJECT_SOURCE_DIR}/tests/data/test-costs.txt)
 
@@ -221,6 +222,16 @@ foreach(mode ok ok_prev stale stale_prev malformed)
 	else()
 		set_tests_properties(${t} PROPERTIES PASS_REGULAR_EXPRESSION "test-cost-test: the measured COST is applied")
 	endif()
+endforeach()
+
+# the subset lists of the long test groups (cmake/test-subset.cmake): a list is read, a key
+# that exists no more or is listed twice stops the configuration naming file and key
+# (test-subset-test.cmake, its MODEs)
+foreach(mode ok stale twice)
+	set(t test_subset_${mode})
+	add_test(NAME ${t} COMMAND ${CMAKE_COMMAND} -DSUBSET=${PROJECT_SOURCE_DIR}/cmake/test-subset.cmake
+		-DMODE=${mode} -DWORK=${CMAKE_BINARY_DIR}/${t} -P ${PROJECT_SOURCE_DIR}/cmake/test-subset-test.cmake)
+	set_tests_properties(${t} PROPERTIES PASS_REGULAR_EXPRESSION "test-subset-test: ${mode} as expected")
 endforeach()
 
 # the libraries' shadow headers of the NDK (cmake/ndk-calls.cmake): a

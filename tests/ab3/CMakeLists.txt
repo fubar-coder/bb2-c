@@ -1,8 +1,8 @@
 # The tests of blitz2-ab3 (docs/ab3/variant.md).
 #
-# Equivalence with blitz2 (BB2 mode): every source of the corpus
-# (tests/corpus/tests*/), of the bug-orig tests of the old form
-# (tests/bug-orig/*/), the driver of every test of the BASIC test model
+# Equivalence with blitz2 (BB2 mode): the representative subset (below) of the
+# sources of the corpus (tests/corpus/tests*/), of the bug-orig tests of the
+# old form (tests/bug-orig/*/), the driver of every test of the BASIC test model
 # that the prev build compares (the bug-orig, regression, blitz2 and
 # expression matrix tests) and the data sources of the expression matrix's
 # tests of refused cells is compiled through tedstub once by blitz2 (the
@@ -36,6 +36,44 @@ foreach(n compiler-maxs-libjsr)
 	list(FILTER bug_orig_sources EXCLUDE REGEX "/${n}\\.bb2$")
 	list(FILTER model_drivers EXCLUDE REGEX "/${n}\\.bb2\\|")
 endforeach()
+# Only a representative subset of these sources is compared (the user's
+# guideline "tests cover the code paths, not every combination", round
+# test-runtime of 2026-12-05): tests/ab3/equivalence-subset.txt, chosen by
+# the coverage of both compilers and the library tokens the sources use
+# (its header says how).  AB3_EQUIVALENCE_FULL=ON compares every source.
+set(AB3_EQUIVALENCE_FULL OFF CACHE BOOL
+	"ab3 equivalence: compare every source, not the representative subset (tests/ab3/equivalence-subset.txt)")
+# the key of a source in the list: the part after "|" of a driver, else
+# the last two components of its path
+function(equivalence_key var source)
+	if(source MATCHES "\\|(.+)$")
+		set(${var} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+	elseif(source MATCHES "([^/]+/[^/]+)$")
+		set(${var} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+	else()
+		message(FATAL_ERROR "ab3 equivalence: no key for ${source}")
+	endif()
+endfunction()
+set(equivalence_all)
+foreach(s IN LISTS corpus_sources bug_orig_sources model_drivers exprmatrix_data)
+	equivalence_key(k "${s}")
+	list(APPEND equivalence_all "${k}")
+endforeach()
+set(equivalence_keys)
+test_subset_keys(equivalence_keys ${CMAKE_CURRENT_SOURCE_DIR}/equivalence-subset.txt)
+test_subset_check("a source of the equivalence passes" ${CMAKE_CURRENT_SOURCE_DIR}/equivalence-subset.txt
+	"${equivalence_keys}" "${equivalence_all}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/equivalence-subset.txt)
+function(equivalence_select var)
+	set(out)
+	foreach(s IN LISTS ARGN)
+		equivalence_key(k "${s}")
+		if(AB3_EQUIVALENCE_FULL OR k IN_LIST equivalence_keys)
+			list(APPEND out "${s}")
+		endif()
+	endforeach()
+	set(${var} "${out}" PARENT_SCOPE)
+endfunction()
 set(AB3_EQUIVALENCE_TIMEOUT 600 CACHE STRING
 	"ab3 equivalence: time limit of one emulator session (seconds)")
 
@@ -50,10 +88,8 @@ function(equivalence_pass name runtime_errors)
 		"config=ab3|exe|$<TARGET_FILE:blitz2-ab3>|${BLITZ2_DIR}/deflibs|${BLITZ2_DIR}/acidlibs\n"
 		"file=blitz2/userlibs/bugorig/bugorig.obj|${bug_orig_userlib}\n"
 		"file=blitz2/userlibs/testlib/testlib.obj|${TESTLIB_OBJ}\n")
-	foreach(s IN LISTS corpus_sources bug_orig_sources)
-		string(APPEND text "source=${s}\n")
-	endforeach()
-	foreach(s IN LISTS model_drivers exprmatrix_data)
+	equivalence_select(chosen ${corpus_sources} ${bug_orig_sources} ${model_drivers} ${exprmatrix_data})
+	foreach(s IN LISTS chosen)
 		string(APPEND text "source=${s}\n")
 	endforeach()
 	file(GENERATE OUTPUT ${work}.pass CONTENT "${text}")
