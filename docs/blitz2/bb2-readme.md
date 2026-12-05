@@ -26,6 +26,11 @@ Global variables are addressed a4-relative (`-fbaserel`, option
 `BLITZ2_BASEREL`, on by default): shorter instructions, fewer relocations. All
 entries from outside (editor callbacks, `stopcode`, `trap #15`) load a4 in
 `glue*.c` (`GLUE_LOAD_A4`). Release builds are linked without symbols.
+The C code is linked with link-time optimisation (`-flto`, option
+`BLITZ2_LTO`, on by default, off in the coverage configuration
+`amiga-cov`); `glue*.c` and `src/div64.c` are compiled without it (the
+entry stubs, and the 64-bit division routines gcc calls only after LTO
+has resolved the symbols).
 Size: 96 KB instead of 127 KB (original 2.10: 86 KB); CD reference run and
 test corpus unchanged afterwards.
 

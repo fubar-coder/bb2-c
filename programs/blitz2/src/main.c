@@ -641,12 +641,15 @@ static int blitz2main(int argc, char **argv)
    490 per function call (blitz2.s about 40-50).  The depth the
    original's tables allow (the precedence limit, exprtree.h: 63
    parentheses, "Precedence Stack Overflow"; forthstack: 31 nested
-   elements, "Expression too Complex") needs up to about 25 KB (measured:
-   31 nested calls with 32 parentheses inside, and 63 times "-("), the
-   coverage build (amiga-cov) about 30 % more; the shell's
-   default stack is 4000 bytes.  The editor (TED, ab3cli) is called in
-   this process and runs on the same stack.  The stack size handed to the
-   compiled programs (stackfuck) stays the one of the start. */
+   elements, "Expression too Complex") needs up to about 32 KB (the
+   stack's high-water mark, measured: 32,524 bytes for 31 nested calls
+   with 32 parentheses inside, 29,192 for 63 times "-(" and the error
+   after them; 29,028 and 26,212 without link-time optimisation,
+   BLITZ2_LTO), the coverage build (amiga-cov, without it) about 30 %
+   more; the shell's default stack is 4000 bytes.  The editor (TED,
+   ab3cli) is called in this process and runs on the same stack.  The
+   stack size handed to the compiled programs (stackfuck) stays the one
+   of the start. */
 #define COMPILERSTACK 49152
 static struct StackSwapStruct mystack;  /* while blitz2main runs: the
                                            task's own stack */
@@ -667,8 +670,9 @@ static ULONG mainon(APTR a)
 /* exit() (err without errjmp: parse.h) returns to the startup code's
    stack without passing mainon: give the task its stack back and free
    the compiler's.  In libnix's exit list (run on the startup code's
-   stack, also when main returns), so not static. */
-void mystackexit(void);
+   stack, also when main returns), so not static; used: LTO does not see
+   the reference of the exit list (ADD2EXIT, a linker set) */
+__attribute__((used)) void mystackexit(void);
 void mystackexit(void)
 {
     struct Task *t;
