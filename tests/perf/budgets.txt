@@ -778,6 +778,15 @@
 # 1.05 times the original (reports/step2.md). ClearBitmap and FadeInBitmap
 # with a delay of 1: the delay is a busy loop of 2^32 turns for 0 (#669),
 # not frames, so a delay of 1 measures the loop without a wait.
+# bbomb (a new program: the four drawing routines of the RWE userlib
+# blitzbomberslibtwo, header "; @rwe blitzbomberslibtwo", perf-hot-path-coverage
+# task 3.3) from two runs on main d828b5115 plus the task (2026-12-05):
+# starfield 11701.9/11699.9, drawbullet 1169.9/1171.7, erasebullet
+# 1215.5/1215.4, killinvader 1773.6/1773.6. Their targets from two runs of
+# the pass perf_bbomb.pass with the tag orig (the reference build of the
+# source, ctest --preset originals -R '^rwe_refbuild$' first; no binary
+# exists): 7499.5/7499.3, 497.0/496.8, 497.0/496.8, 1542.3/1542.2. The port
+# is 1.56, 2.36, 2.45 and 1.15 times the original (reports/step2.md).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -799,6 +808,11 @@ bbblit.sblocktoshape         1308     1355.8  SpecialBlockToShape 0,1,12
 bbblit.blocktoshape           679      684.9  BlockToShape 0,12 (16x16, 3 planes)
 bbblit.tblockimage           2547     2696.3  TBlockImage img,0,96,32 (6 planes of a 320-pixel bitmap)
 bbblit.btblockimage4u       33040    33089.8  BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0 : BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0 : UnBuffer 1
+bbomb.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
+bbomb.starfield             11822     7499.5  DrawStarField stars,plane (64 stars, speeds 40 to 120, 320 x 256 plane)
+bbomb.drawbullet             1187      497.0  DrawBullet b,101,50 (a bitmap of 4 planes)
+bbomb.erasebullet            1231      497.0  EraseBullet b,101,50
+bbomb.killinvader            1795     1542.3  KillInvader spr,5,2,112 (four sprite images, 8 rows)
 bchunky.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
 bchunky.raycast1              224      210.7  RaycastSky 0,100,1,37,tx (height 1)
 bchunky.raycast10             583      561.7  RaycastSky 0,100,10,37,tx (height 10)
