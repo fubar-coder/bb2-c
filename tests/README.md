@@ -1451,7 +1451,7 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   reason. A volamos call still running after 20 s (`CORPUS_HOST_LIMIT`,
   the pass key `host_limit=`) is stopped and the compile falls back to
   the emulator (`volamos stopped (longer than the host limit of 20 s)`).
-  The host compiles of all runners share slots of their own (2 at a time;
+  The host compiles of all runners share slots of their own (4 at a time;
   `BB2C_VOLAMOS_MAX`, 0 = no limit, or the file `max` of
   `$XDG_RUNTIME_DIR/volamos-slots` sets another number), and the wait for
   one is the `wait` of the `@stat` line. Both configurations
