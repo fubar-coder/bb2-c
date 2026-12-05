@@ -646,11 +646,18 @@ static int blitz2main(int argc, char **argv)
    with 32 parentheses inside, 29,192 for 63 times "-(" and the error
    after them; 29,028 and 26,212 without link-time optimisation,
    BLITZ2_LTO), the coverage build (amiga-cov, without it) about 30 %
-   more; the shell's default stack is 4000 bytes.  The editor (TED,
+   more; the shell's default stack is 4000 bytes.  The limits together
+   with the typing pass of a long sum inside them need more than
+   COMPILERSTACK (measured up to about 61 KB): the stack check below
+   (#1267) refuses such an expression.  The editor (TED,
    ab3cli) is called in this process and runs on the same stack.  The
    stack size handed to the compiled programs (stackfuck) stays the one
    of the start. */
 #define COMPILERSTACK 49152
+/* what the startup code may have used of a CLI command's stack before
+   main (an estimate; only for a start stack of COMPILERSTACK or more on
+   Kickstart 1.x, whose task bounds are the CLI's) */
+#define STACKSTART 512
 static struct StackSwapStruct mystack;  /* while blitz2main runs: the
                                            task's own stack */
 static APTR mystackmem;
@@ -660,10 +667,56 @@ struct mainargs {
     char **argv;
 };
 
+/* Fixed (#1267, a port defect): the evaluator's recursion checks the
+   stack (stackcheck.h); below stacklimit an expression ends with
+   "Expression too Complex".  The reserve is what may still be needed
+   below a level that passed its check, derived from the frames of the
+   link-time optimised code (-fstack-usage -fcallgraph-info=su,da, the
+   LTRANS partitions of blitz2 and blitz2-ab3, the same figures for both;
+   a frame counts its .su value plus 4 for the return address):
+   * from a check to the entry of err, the deepest path that meets no
+     further check (or a failing one: stackover, conmemerr): 960 bytes,
+     p5apply, p5bin, p5qmod, domylib, qtof2, the library routine used
+     (makelsub3/tokejsr, uselib/findtoke), findlib, err; the recursions
+     of a library using a library (uselib, tokuse, tokejsr) counted three
+     levels deep each (an estimate; each level more adds about 270
+     bytes).  The deepest path without err: 972 bytes, the same path to
+     findlib's hexascii;
+   * err's own path with TED's error requester and its OS calls
+     (OpenWindow, the input loop, CloseWindow), measured: 2,144 bytes
+     from err's entry (A1200, Kickstart 3.1, TED-C; the stack filled with
+     a pattern; a syntax error and an error of this check deep in an
+     expression alike).  ab3cli's error message needs less;
+   * 512 bytes for what was not measured: other Kickstarts and graphics
+     (OS 1.3, 2.04, 3.2, RTG), and exec's own needs on the paths without
+     err (AllocMem of exprtree_getblock).
+   960 + 2,144 + 512 = 3,616.  In direct mode err shows nothing (dirmode):
+   972 + 256 (exec, err's own frames) rounded up to 1,280. */
+#define STACKRESERVE 3616
+#define STACKRESERVEDIR 1280
+unsigned long stacklimit;
+
+/* the limit of the stack in use, the current task's (tc_SPLower; on the
+   compiler's own stack stackcall has set it) plus the reserve, direct
+   mode's (direct) or the compiler's; 0 if the stack pointer is not inside
+   the task's stack (Kickstart 1.x runs a CLI command on a stack of the
+   CLI's) */
+ULONG stackfloor(BOOL direct)
+{
+    struct Task *t = FindTask(NULL);
+    ULONG sp;
+
+    __asm__("move.l %%sp,%0" : "=r"(sp));
+    if (sp <= (ULONG)t->tc_SPLower || sp > (ULONG)t->tc_SPUpper)
+        return 0;
+    return (ULONG)t->tc_SPLower + (direct ? STACKRESERVEDIR : STACKRESERVE);
+}
+
 static ULONG mainon(APTR a)
 {
     struct mainargs *m = a;
 
+    stacklimit = stackfloor(FALSE);
     return (ULONG)(LONG)blitz2main(m->argc, m->argv);
 }
 
@@ -702,8 +755,19 @@ int main(int argc, char **argv)
         cli = BADDR(((struct Process *)t)->pr_CLI);
     size = cli ? (ULONG)cli->cli_DefaultStack * 4
                : (ULONG)t->tc_SPUpper - (ULONG)t->tc_SPLower;
-    if (size >= COMPILERSTACK)
+    if (size >= COMPILERSTACK) {
+        /* without the task's bounds (a CLI command on Kickstart 1.x): its
+           stack of size bytes ends at most STACKSTART above the stack
+           pointer here */
+        stacklimit = stackfloor(FALSE);
+        if (!stacklimit) {
+            ULONG sp;
+
+            __asm__("move.l %%sp,%0" : "=r"(sp));
+            stacklimit = sp + STACKSTART - size + STACKRESERVE;
+        }
         return blitz2main(argc, argv);
+    }
     mystackmem = AllocMem(COMPILERSTACK, MEMF_ANY);
     if (!mystackmem) {
         /* a notice on the console; from the Workbench there is none */

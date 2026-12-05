@@ -79,9 +79,15 @@ stack. What the original did in between is in the walk's hooks in
 "Precedence Stack Overflow" at the 65th counted node (the expression,
 each bracket, each `NOT`, each pending operator), "Expression too
 Complex" at the 33rd pending element (`forthstack`) and for an operand
-beyond d7 (#1185). The host test `blitz2_exprtree` runs the walk with an
-evaluator of its own; `tests/blitz2/expr-limits.test.bas` pins the
-limits.
+beyond d7 (#1185). These limits do not bound the C stack the nesting and
+the typing pass over it need together (up to about 61 KB within all of
+them): every recursion checks the stack where it enters a level
+(`stackcheck.h`, #1267) and ends the expression with "Expression too
+Complex" below a reserve; the pass's walks down a chain's operands loop
+over the left ones like the walk itself. The host test `blitz2_exprtree`
+runs the walk with an evaluator of its own;
+`tests/blitz2/expr-limits.test.bas` pins the limits,
+`tests/blitz2/expr-stack.test.bas` the stack check.
 
 | Original (`blitz2.s`) | What it did | Now |
 |---|---|---|
