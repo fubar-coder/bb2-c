@@ -797,6 +797,20 @@
 # '^rwe_refbuild$' first): 32235.4/32253.4, 25432.2/25432.3, 279.7/277.7
 # (the larger value). The port is 1.56, 1.44 and 1.44 times the original
 # (reports/step2.md).
+# btrk (a new program: the per-call play routines of the RWE userlibs ciatrklib
+# and ritrackerlib, header "; @rwe ciatrklib ritrackerlib", perf-hot-path-coverage
+# task 3.2; the module t111_song.mod read by the program, DecodeModule 0 and
+# TrackInit; 2000 calls) from two runs on main d828b5115 plus the task
+# (2026-12-05): playtracker 3658.9/3658.5, trackplay 17219.2/17219.0.
+# trackplay's target 16024.8/16024.9 (the larger value) from two runs of the
+# pass of a variant of btrk without the ciatrklib commands (the original's
+# ciatrklib does not run on the a500: LoadTrackerModule (#1146),
+# ChangeTrackerVBlank and DecodeModule end in "Software error - task held",
+# the cause of the last two not analysed, #450 is a 68000 address error in
+# SetCIAInt; the port's trackplay in that variant 17219.2); playtracker has
+# no target for that reason (the line keeps "-", as bmapshapes). The CIA interrupt's value per frame (bmod.vblmod's form)
+# is not measured: per-frame lines have two levels, #1257. The port is 1.07
+# times the original for trackplay (reports/step2.md).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1133,6 +1147,9 @@ bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewTy
 bstr.ascfld                   766      812.5  c=Asc(rr\name)
 bstr.instrv                  2230     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
+btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
+btrk.playtracker             3699          -  PlayTracker (ciatrklib, one tick of t111_song.mod; no target: the original's ciatrklib crashes on the a500, below)
+btrk.trackplay              17395    16024.9  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
 bzone.zonerect                291      437.2  r=Zone(5,5) (zone 0, a rectangle)
