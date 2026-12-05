@@ -22,7 +22,7 @@ add_custom_command(OUTPUT ${waiter}
 	COMMENT "Assembling SNAP:waitjob")
 add_custom_target(amiga_emulation_waiter DEPENDS ${waiter})
 
-add_library(lib_amiga_emulation STATIC amiga_emulation.c amiga_emulation_cov.c)
+add_library(lib_amiga_emulation STATIC amiga_emulation.c amiga_emulation_cov.c amiga_emulation_crash.c)
 set_target_properties(lib_amiga_emulation PROPERTIES OUTPUT_NAME amiga_emulation)
 target_include_directories(lib_amiga_emulation PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # the layout of the coverage files (amiga_emulation_cov.c)

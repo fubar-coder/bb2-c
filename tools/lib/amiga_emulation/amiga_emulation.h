@@ -26,7 +26,9 @@
  * hardfiles.  TEST: and the extra mounts are appended.
  *
  * The hardfile's user-startup executes TEST:run.script; the library writes
- * the script with FailAt 1000 in front and `Echo >TEST:run.done` behind it.
+ * the script with `Echo >TEST:run.started` (the job's start for the crash
+ * check, below) and FailAt 1000 in front and `Echo >TEST:run.done` behind
+ * it.
  *
  * Every session has a supervisor: a process amiga_emulation_start forks
  * (no exec; it closes the caller's descriptors from 3 on but its own
@@ -93,13 +95,15 @@
  *   AMIGA_EMULATION_SHOTS=N     a screenshot every N seconds (0.2 too) while
  *                               the session runs, to shots/NNNN.png in the
  *                               work directory
- *   AMIGA_EMULATION_TIMEOUT_STATE=1  at the time limit or a halt, before
+ *   AMIGA_EMULATION_TIMEOUT_STATE=1  at the time limit, a halt or a crash, before
  *                               Amiberry is killed: the emulated machine's
  *                               state
  *                               (timeout.uss with its configuration
  *                               timeout.uae, for Amiberry to load) and
  *                               timeout.txt: how the session ended
- *                               ("end: timeout" or "end: halt"), whether
+ *                               ("end: timeout", "end: halt" or "end:
+ *                               crash"; the crash check's record "crash:
+ *                               ..."), whether
  *                               Amiberry still answered, the emulated
  *                               CPU's registers (GET_CPU_REGS) and
  *                               whether the CPU is halted ("cpu state:
@@ -187,7 +191,113 @@ struct amiga_emulation_params {
                                    the file the first program run creates.  A file
                                    that never appears: no hang check, only the time
                                    limit */
+    int crash_check;            /* 0: the crash check (below) in the mode of
+                                   AMIGA_EMULATION_CRASH_CHECK; 1: off for this
+                                   session, whatever the environment says */
+    unsigned crash_grace;       /* seconds the machine runs on after the first
+                                   crash before the session ends; 0: the default,
+                                   AMIGA_EMULATION_CRASH_GRACE */
+    int end_on_alert;           /* a recoverable alert is a crash too (for a job
+                                   that waits at the requester of one) */
 };
+
+/*
+ * The crash check (needs Amiberry 8.5, its exception mask): the supervisor
+ * makes Amiberry's debugger stop the CPU at the exceptions of the vectors
+ * 2-7, 10 and 11 (bus and address error, illegal instruction, division by
+ * zero, CHK, TRAPV, privilege violation, line A and F; not vector 8, which
+ * exec's Supervisor() takes, nor the traps), before the job can run:
+ * after a restore before SNAP:job.script is written, in a booted session
+ * as soon as Amiberry answers.  Once a second (with the halt check) it
+ * asks DEBUG_STATUS; at a stop it reads the exception (MONITOR exception:
+ * vector, PC, SR, fault address) and the current task's trap code and
+ * name (READ_MEM), and lets the CPU go on (DEBUG_CONTINUE) in every case.
+ * The exception is a crash if it happened in supervisor mode or if the
+ * task's trap code is in the Kickstart ROM (exec's or dos's: the guru or
+ * the "Software Failure" requester); a trap code in RAM is the program's
+ * own handler, and a stop before the job has started (SNAP:started, or
+ * TEST:run.started of a session without SNAP:, which the script of such a
+ * session writes first) is the system's (the CPU detection of a 68000
+ * boot): both go on without a record.  Once a second it also reads exec's
+ * LastAlert and the long at address 0 and compares them with their values
+ * at the job's start: a new alert whose code has bit 31 set or is below
+ * $100 (Kickstart 1.3 stores the bare vector) is a dead-end alert, a crash;
+ * a recoverable one is a crash only with params.end_on_alert.  Only the
+ * first crash is recorded (amiga_emulation_get_stats; timeout.txt with
+ * AMIGA_EMULATION_TIMEOUT_STATE has a line "crash: ..."); the session ends
+ * params.crash_grace seconds later with the state AMIGA_EMULATION_CRASH
+ * (the machine paused, the screenshot timeout.png as at the limit), so the
+ * job's output of the requester is still there.  The job's end within the
+ * grace gives AMIGA_EMULATION_DONE with the record kept; the time limit,
+ * the hang check or the halt check within it give AMIGA_EMULATION_CRASH.
+ * A session whose Amiberry refuses the exception mask ends
+ * AMIGA_EMULATION_FAILED, naming the reply and Amiberry 8.5 (on stderr and
+ * in snapshot.log).  snapshot.log also counts the stops the session let go
+ * on.  The first-save boot of the snapshot mode is not watched (its saved
+ * state must not depend on the debugger).
+ *
+ * AMIGA_EMULATION_CRASH_CHECK in the environment sets the mode of the
+ * sessions whose params.crash_check is 0:
+ *   on      as above
+ *   record  detect and record, but end as without the check (the record
+ *           in the statistics, snapshot.log and timeout.txt): for measuring
+ *           which sessions crash, e.g. after an Amiberry update
+ *   off     no check: no exception mask, no alert poll
+ * Unset or empty: AMIGA_EMULATION_CRASH_CHECK_DEFAULT; another value fails
+ * the start.
+ */
+#define AMIGA_EMULATION_CRASH_GRACE 2u
+/* the vectors the exception mask watches (MONITOR exception-mask, a bit
+   per vector): 2-7, 10, 11 */
+#define AMIGA_EMULATION_CRASH_MASK "cfc"
+#define AMIGA_EMULATION_CRASH_CHECK_DEFAULT "record"
+/* the Kickstart ROM (the 256 KB of Kickstart 1.3 are mirrored there) */
+#define AMIGA_EMULATION_ROM_START 0x00F80000ul
+#define AMIGA_EMULATION_ROM_END 0x00FFFFFFul
+/* "HELP" at address 0: an alert on its way through the reset, its code
+   and task at $100 and $104 */
+#define AMIGA_EMULATION_ALERT_HELP 0x48454C50ul
+
+/* the replies of Amiberry's control socket the crash check reads (pure
+   functions, for tests):
+   DEBUG_STATUS ("OK\tactive=1\tstopped=1\t...\treason=T08winuae-exception:05;
+   winuae-faultpc:40026782;..."): 1 stopped at an exception (*vector, *pc of
+   the faulting instruction; either may be NULL), 2 stopped otherwise (a
+   breakpoint), 0 running, -1 a reply it does not understand */
+int amiga_emulation_debug_status(const char *reply, unsigned *vector, unsigned long *pc);
+/* MONITOR exception ("OK\t{"mask":...,"last":{"vector":5,"instruction_pc":N,
+   "registers":[D0..D7,A0..A7,SR,PC],...,"memory_fault":null or {"address":N,
+   ...}}}", decimal numbers): 0 with *x filled, -1 if it does not understand
+   it or there was no exception ("last":null) */
+struct amiga_emulation_exception {
+    unsigned vector;
+    unsigned long pc;           /* of the faulting instruction */
+    unsigned sr;                /* at the fault */
+    int has_fault_address;      /* a bus or address error */
+    unsigned long fault_address;
+};
+int amiga_emulation_parse_exception(const char *reply, struct amiga_emulation_exception *x);
+/* READ_MEM ("OK\t1073743920", decimal): 0 with *value, else -1 */
+int amiga_emulation_parse_read_mem(const char *reply, unsigned long *value);
+/* whether an exception with the status register sr at the fault is a
+   crash: supervisor mode, or the current task's trap code (trap_known 0:
+   it could not be read) not a handler in RAM: 1 crash, 0 the program's */
+int amiga_emulation_exception_untrapped(unsigned sr, int trap_known, unsigned long trap_code);
+/* exec's alert words: LastAlert (ExecBase+$202: code, task), the long at
+   0, and if that is "HELP", the longs at $100 and $104 (else 0) */
+struct amiga_emulation_alert_words {
+    unsigned long last_alert, last_task, zero, help_alert, help_task;
+};
+enum {
+    AMIGA_EMULATION_ALERT_NONE,         /* no new alert since base */
+    AMIGA_EMULATION_ALERT_DEADEND,      /* bit 31, or a code below $100 */
+    AMIGA_EMULATION_ALERT_RECOVERABLE   /* a code from $100 without bit 31 */
+};
+/* now against the words at the job's start (base): one of the values
+   above, the new alert's code and task in *code and *task (may be NULL) */
+int amiga_emulation_alert_check(const struct amiga_emulation_alert_words *base,
+                                const struct amiga_emulation_alert_words *now,
+                                unsigned long *code, unsigned long *task);
 
 /*
  * Snapshot mode (the default; off with `cold` or AMIGA_EMULATION_SNAPSHOT=0):
@@ -262,7 +372,9 @@ enum amiga_emulation_status {
     AMIGA_EMULATION_HALT,       /* killed after the emulated CPU halted
                                    (see above): before the time limit */
     AMIGA_EMULATION_EXITED,     /* Amiberry ended before the script did */
-    AMIGA_EMULATION_FAILED      /* the run could not be handled */
+    AMIGA_EMULATION_FAILED,     /* the run could not be handled */
+    AMIGA_EMULATION_CRASH       /* ended by the crash check (above) after
+                                   its grace: before the time limit */
 };
 
 struct amiga_emulation;
@@ -339,6 +451,15 @@ struct amiga_emulation_stats {
     enum amiga_emulation_snapshot_use snapshot;
     enum amiga_emulation_status status;     /* of the join; FAILED before it */
     int hung;                   /* the hang check (params.hang_after) ended it */
+    /* the first crash of the job (the crash check above), also of a
+       session that ended otherwise (done in the grace, the mode record) */
+    int crashed;
+    unsigned vector;            /* the exception's vector, 0: an alert */
+    unsigned long alert;        /* the alert's code, 0: an exception */
+    unsigned long pc;           /* of the faulting instruction (an exception) */
+    int has_fault_address;      /* a bus or address error */
+    unsigned long fault_address;
+    char task[32];              /* the task's name (ln_Name), "": not read */
 };
 void amiga_emulation_get_stats(const struct amiga_emulation *e, struct amiga_emulation_stats *s);
 /* "cold", "restored", "first-save", "fallback", "single" */
@@ -368,7 +489,7 @@ struct amiga_emulation_quiet {
 int amiga_emulation_quiet_check(struct amiga_emulation_quiet *q, unsigned long long sig,
                                 double at, double after);
 
-/* "done", "timeout", "halt", "exited early", "failed" */
+/* "done", "timeout", "halt", "exited early", "failed", "crash" */
 const char *amiga_emulation_status_name(enum amiga_emulation_status s);
 
 /* the answers of GET_CPU_REGS ("OK\tD0=...\tPC=...\tSR=...\t...") in a

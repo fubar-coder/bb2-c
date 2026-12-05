@@ -1,0 +1,1 @@
+OK	active=1	stopped=1	debugging=1	exception_debugging=0	reason=T04winuae-exception:04;winuae-faultpc:00f80b4c;11:00f80bd4;

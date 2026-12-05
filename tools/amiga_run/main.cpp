@@ -68,7 +68,7 @@ static char *read_all(FILE *f)
 static int skip_entry(const struct dirent *d)
 {
     return strcmp(d->d_name, ".") && strcmp(d->d_name, "..") && strcmp(d->d_name, "run.script")
-           && strcmp(d->d_name, "run.done");
+           && strcmp(d->d_name, "run.done") && strcmp(d->d_name, "run.started");
 }
 
 static void print_results(const char *dir)
