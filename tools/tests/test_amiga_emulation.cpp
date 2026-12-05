@@ -1434,6 +1434,8 @@ TEST_CASE("amiga_emulation: the crash check's replies and rules", "[amiga_emulat
     CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0x00C16A38ul) == 0);
     CHECK(amiga_emulation_exception_untrapped(0x0010, 1, 0x40026800ul) == 0);
     CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0x01000000ul) == 0);
+    CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0) == 1);               /* no trap code */
+    CHECK(amiga_emulation_exception_untrapped(0x0000, 1, 0x00C16A39ul) == 1);     /* odd */
 
     /* alerts against the words at the job's start (as the probe saw them) */
     {

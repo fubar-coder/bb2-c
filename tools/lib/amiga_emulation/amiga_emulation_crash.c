@@ -155,10 +155,12 @@ int amiga_emulation_exception_untrapped(unsigned sr, int trap_known, unsigned lo
 {
     /* supervisor mode: the system itself (an interrupt, a library in
        Supervisor(), exec's boot); else the task's trap code: exec's or
-       dos's in ROM, or none readable, is the requester or the guru */
+       dos's in ROM, none readable, or none at all (0, an odd address: a
+       task whose structure is gone) is the requester or the guru */
     if (sr & 0x2000)
         return 1;
-    return !trap_known || (trap_code >= AMIGA_EMULATION_ROM_START && trap_code <= AMIGA_EMULATION_ROM_END);
+    return !trap_known || !trap_code || (trap_code & 1)
+           || (trap_code >= AMIGA_EMULATION_ROM_START && trap_code <= AMIGA_EMULATION_ROM_END);
 }
 
 int amiga_emulation_alert_check(const struct amiga_emulation_alert_words *base,
