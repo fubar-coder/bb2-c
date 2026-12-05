@@ -7,7 +7,7 @@ coordinator's full acceptance is group 6.
 
 ## 1. The two limits (no code; may land first, on its own)
 
-- [ ] 1.1 Measure the normal run of `model-local-data.test.bas` (its `@stat` `timed` from the last `all` JUnit file, or three runs of its registration under `ctest --preset all` load) and write the numbers into design.md D7. Verify: design.md names the max `timed`; if it times 3 exceeds 10 s, stop and report open question 2 to the coordinator (the file keeps 30).
+- [ ] 1.1 Measure the normal run of `model-local-data.test.bas` (its `@stat` `timed` from the last `all` JUnit file, or three runs of its registration under `ctest --preset all` load) and write the numbers into design.md D7. Verify: design.md names the max `timed`; if it times 3 exceeds 10 s, the file keeps 30 (decision 6, proposal), no report needed.
 - [ ] 1.2 `timeout = 10` in `tests/blitz2/selftest/model-prev.test.toml` (and `model-local-data.test.toml` if 1.1 allows), `timeout=10` in the pass text of `compiler_prev_lost_selftest` (`tests/corpus/CMakeLists.txt`), the comments that name 30 s updated (`tests/blitz2/CMakeLists.txt`, `tests/README.md` where it names them). Verify: `blitz2_selftest_model_*_prev`, `blitz2_selftest_model_local_data*`, `compiler_selftest_lost_*_prev` pass three times; their `@stat` lines show `limit=10`.
 - [ ] 1.3 `timeout = 20` in the eight `tests/bug-orig/rwe/ritrackdisklib-disk-*.test.toml`. Verify: their case tests (`ritrackdisklib_disk_*`, label `originals`) keep their verdicts in three runs with the `originals` preset's parallelism; `@stat` shows `limit=20`.
 
@@ -37,7 +37,7 @@ coordinator's full acceptance is group 6.
 - [ ] 5.1 The recording run (design D6): `all`, `bug-orig`, `originals` with `AMIGA_EMULATION_CRASH_CHECK=record`; extract every session with a crash record and its end into `openspec/changes/crash-detection/recorded-crashes.md` (test, config, machine, end, vector/alert), compared with `migration.md`. Verify: the file exists; every test of `migration.md`'s crash groups is in it or named as not reproduced; the number of `done` sessions with a crash is stated (more than 10: report before 5.2).
 - [ ] 5.2 Migrate: `session = "== timeout"`/`"== halt"` -> `"== crash"` where the recorded end was a crash; `[ends]` alternatives as observed; TED `.orig` `TIMEOUT`/`HALT` -> `CRASH` by the record target; `crash-check = "off"` (or `; @pass crash_check=off`) for the `done`-with-crash tests; the comments of the changed tomls that say "the session ends in a timeout". Verify: each changed file is listed in `recorded-crashes.md`; nothing outside that list changes (`git diff --stat`).
 - [ ] 5.3 Switch the default to ending (`AMIGA_EMULATION_CRASH_CHECK` unset = on), in the same commit as 5.2. Verify: the migrated tests pass (`ctest -R` over their names, both sides, three runs for the `ritrackdisklib_disk_*` and the a500 ones); `bug-orig` verdicts unchanged against the last acceptance's JUnit file (`testinfo stats` of both); `ctest --preset host`.
-- [ ] 5.4 Only if the user opts in (proposal, open question 1): `end-on-alert = "any"` for the two `compiler_resmacs_*` tests and the tedab directive for the four TED ones, their `.orig` re-recorded. Verify: their verdicts unchanged, their `@stat` `session` below 20 s.
+- [ ] 5.4 `end-on-alert = "any"` (decision 5, proposal) for the two `compiler_resmacs_*` tests and the tedab directive for the four TED ones, their `.orig` re-recorded. Verify: their verdicts unchanged, their `@stat` `session` below 20 s.
 
 ## 6. Acceptance (coordinator)
 
@@ -46,4 +46,4 @@ coordinator's full acceptance is group 6.
 ## Workflow follow-up
 
 - Archive the change after the acceptance; `openspec/specs/testing/crash-detection` is created, `bug-orig` and `basic-test-runner` updated.
-- `TODO.md`: no entry exists for this work; none is added unless the coordinator wants one for open question 1.
+- `TODO.md`: no entry exists for this work; none is added unless the coordinator wants one.

@@ -27,6 +27,24 @@ the machine 9 to 50 times).
 - (4) "Nur per Opt-in je Test (Recommended)": a recoverable alert ends a
   session only with a per-test key (`end-on-alert = "any"`).
 
+Answers to the three questions of this change (2026-12-05,
+`rounds/test-runtime/decisions.md`, "crash-detection: opt-in tests,
+local_data limit, spec split"):
+
+- (5) "Ja, in dieser Change (Recommended)": the six recoverable-alert
+  tests (`compiler_resmacs_textlen_max`, `compiler_resmacs_textlen_sign`,
+  `record_ted_outmem_in_blitz2_call`, `ted_outmem_in_blitz2_call`,
+  `record_ted_screenopen2_ignored`, `record_ted_screenopen2_label_blitz2`)
+  get `end-on-alert = "any"` in this change (task 5.4; `.orig` files
+  re-recorded; a tedab directive for TED).
+- (6) "30 s behalten (Recommended)": if 10 s is too short for the normal
+  run of `model-local-data.test.toml`,
+  `blitz2_selftest_model_local_data_differs_prev` keeps 30 s.
+- (7) "Ja, aufteilen (Recommended)": the requirement "A hanging program
+  ends its session early in the normal run" of `testing/bug-orig` is
+  split in the delta so that `openspec validate --strict` passes (the
+  content kept; the crash scenario changes as the design says).
+
 The rule lines are the coordinator's reading; where they differ, the
 quotes in the decisions file win.
 
@@ -49,6 +67,8 @@ quotes in the decisions file win.
   corpus runner (old-form `[session]`) and of tedab (`CRASH`), and in the
   test model `session == crash` and the queries `crash.vector`,
   `crash.alert`, `crash.address`, `crash.task`.
+- **Opt-in tests** (decision 5): the six recoverable-alert tests get
+  `end-on-alert = "any"` (tedab directive for the four TED ones).
 - **Run settings** of the test model (and pass keys of the runners):
   `crash-grace` (seconds after the detection), `crash-check = "off"`
   (the session ends as before: timeout, halt), `end-on-alert = "any"`
@@ -70,8 +90,7 @@ quotes in the decisions file win.
   the hang check and the halt check stay as they are.
 - Host compiles under volamos (no program runs there).
 - A faster poll than 1 Hz, or a poll that changes its rate after a stop.
-- Making the recoverable-alert tests opt in (open question 1); the key
-  exists, which tests use it is the user's.
+- Opting in recoverable-alert tests other than the six of decision (5).
 - Proposals 6-8 of the runtime analysis (prev in one session, more
   bundles, shorter limits in general) stay deferred; only the two limit
   changes of decision (1) are made.
@@ -88,32 +107,6 @@ observations, and the durations of `originals` (about 10 % shorter) and
 No original bug is fixed: no bug-orig test changes its verdict
 (REPRODUCED stays REPRODUCED, FIXED stays FIXED); the rule-4 workflow
 does not apply.
-
-## Open questions
-
-1. **The six recoverable-alert tests** (`compiler_resmacs_textlen_max`,
-   `compiler_resmacs_textlen_sign`, `record_ted_outmem_in_blitz2_call`,
-   `ted_outmem_in_blitz2_call`, `record_ted_screenopen2_ignored`,
-   `record_ted_screenopen2_label_blitz2`; 490 slot-s, 435 saveable): opt
-   them in with `end-on-alert = "any"` in this change (for the TED ones a
-   tedab directive of the same meaning), or leave them as they are.
-   Worked with: left as they are (tasks 5.4 is conditional).
-2. **`blitz2_selftest_model_local_data_differs_prev`** shares its
-   source's `timeout = 30` with the normal run of
-   `model-local-data.test.bas`, which runs programs in two cells. If that
-   run needs more than 10 s under load, the limit cannot drop for the
-   hangstub test alone without a new runner option. Worked with: measure
-   (task 1.1); 10 s if the normal run's longest counted time times 3 is
-   at most 10 s, otherwise the test keeps 30 s and the question goes to
-   the user.
-
-3. **`openspec validate --strict`** warns about one requirement of the
-   delta: `testing/bug-orig`, "A hanging program ends its session early
-   in the normal run", already longer than 500 characters in the main
-   spec (the main spec fails `--strict` on it today). The OpenSpec rules
-   forbid trimming it under MODIFIED unless the user asks for a split.
-   Worked with: modified whole, the warning left (non-strict validation
-   passes).
 
 ## Capabilities
 

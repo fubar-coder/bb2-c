@@ -129,8 +129,8 @@ samples, so the winner would depend on the host's timing.
   `end-on-alert` map to them as `hang-after` does to `hang_after`, are
   part of the session key and keep a case out of shared sessions.
 - tedab: the observation `CRASH` (like `HALT`); a directive for the
-  check off and for `end-on-alert` only if open question 1 opts a TED
-  test in.
+  check off and for `end-on-alert` for the four TED tests
+  that opt in (decision 5).
 - `crash.task` is the task's `ln_Name` (for a CLI program "Shell
   Process"/"Background CLI" on 3.1, the command name is not added);
   `crash.alert` and `crash.task` of an alert-only crash come from
@@ -164,8 +164,8 @@ The mode stays as a tool for later Amiberry updates.
 `timeout = 30 -> 10` in `tests/blitz2/selftest/model-prev.test.toml`
 (its cells only compile) and in the generated pass files of
 `compiler_prev_lost_selftest` (`tests/corpus/CMakeLists.txt`);
-`model-local-data.test.toml` only after the measurement of open question
-2. `timeout = 60 -> 20` in the eight `tests/bug-orig/rwe/ritrackdisklib-disk-*.test.toml`
+`model-local-data.test.toml` only if the measurement of task 1.1 allows it; otherwise it keeps 30
+(decision 6). `timeout = 60 -> 20` in the eight `tests/bug-orig/rwe/ritrackdisklib-disk-*.test.toml`
 (cold a500 boot about 3.6 s, the crash at about 5.5 s). The comments
 that name "30 s" follow. ctest TIMEOUTs computed from `30 * 2` stay
 (they are upper bounds).
