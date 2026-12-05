@@ -215,7 +215,8 @@ struct amiga_emulation_params {
  * The exception is a crash if it happened in supervisor mode or if the
  * task's trap code is in the Kickstart ROM (exec's or dos's: the guru or
  * the "Software Failure" requester); a trap code in RAM is the program's
- * own handler, and a stop before the job has started (SNAP:started, or
+ * own handler (a trap code of 0 or an odd one is none), and a stop before
+ * the job has started (SNAP:started, or
  * TEST:run.started of a session without SNAP:, which the script of such a
  * session writes first) is the system's (the CPU detection of a 68000
  * boot): both go on without a record.  Once a second it also reads exec's
@@ -223,7 +224,10 @@ struct amiga_emulation_params {
  * at the job's start: a new alert whose code has bit 31 set or is below
  * $100 (Kickstart 1.3 stores the bare vector) is a dead-end alert, a crash;
  * a recoverable one is a crash only with params.end_on_alert.  Only the
- * first crash is recorded (amiga_emulation_get_stats; timeout.txt with
+ * first crash is recorded, and then the exception mask is cleared at the
+ * next stop, so the machine runs on as without the check (a program that
+ * crashed again and again, or halts the CPU, is not held a second per
+ * exception) (amiga_emulation_get_stats; timeout.txt with
  * AMIGA_EMULATION_TIMEOUT_STATE has a line "crash: ..."); the session ends
  * params.crash_grace seconds later with the state AMIGA_EMULATION_CRASH
  * (the machine paused, the screenshot timeout.png as at the limit), so the
@@ -281,7 +285,8 @@ int amiga_emulation_parse_exception(const char *reply, struct amiga_emulation_ex
 int amiga_emulation_parse_read_mem(const char *reply, unsigned long *value);
 /* whether an exception with the status register sr at the fault is a
    crash: supervisor mode, or the current task's trap code (trap_known 0:
-   it could not be read) not a handler in RAM: 1 crash, 0 the program's */
+   it could not be read) not a handler in RAM (in ROM, 0 or odd): 1 crash,
+   0 the program's */
 int amiga_emulation_exception_untrapped(unsigned sr, int trap_known, unsigned long trap_code);
 /* exec's alert words: LastAlert (ExecBase+$202: code, task), the long at
    0, and if that is "HELP", the longs at $100 and $104 (else 0) */

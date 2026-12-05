@@ -238,6 +238,7 @@ struct amiga_emulation {
     unsigned stops;             /* stops let go on */
     int told_recoverable, told_status;  /* snapshot.log lines said once */
     int stop_tries;             /* polls that asked about the current stop */
+    int disarmed;               /* the mask cleared after the first crash */
     struct crash_record crash;
     char *cold_job;             /* TEST:run.script of a session without SNAP: */
     /* amiga_emulation_get_stats */
@@ -1065,6 +1066,7 @@ static int launch(struct amiga_emulation *e, const char *statefile, char *err, s
     e->next_cpu_poll = now() + CPU_POLL;
     /* the crash check: armed anew in this Amiberry; the job starts anew */
     e->armed = 0;
+    e->disarmed = 0;
     e->resume_pending = 0;
     e->mask_set = 0;
     e->job_started = 0;
@@ -2891,6 +2893,17 @@ static int crash_poll(struct amiga_emulation *e)
         if (r == 2)
             return 1;           /* asked again in the next poll, the CPU held */
         e->stop_tries = 0;
+        /* after the first crash the machine runs on as without the check:
+           the mask cleared while the debugger holds the CPU */
+        if (e->crash.crashed && !e->disarmed) {
+            static const char *const off[] = { "MONITOR", "exception-mask 0", NULL };
+            char rep[256];
+
+            if (crash_ask(e, off, rep, sizeof rep))
+                snap_log(e, "crash check: the exception mask not cleared: %s", rep);
+            else
+                e->disarmed = 1;
+        }
         if (crash_ask(e, go, reply, sizeof reply) > 0)
             snap_log(e, "crash check: DEBUG_CONTINUE: %s", reply);
         e->stops++;
