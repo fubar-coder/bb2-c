@@ -9,7 +9,7 @@ the emulator, and the acceptance run on the release commit.
 ## ADDED Requirements
 
 ### Requirement: The packages are read back on the host
-A host test SHALL read the ADF with `hdftool` (`check`, `list`, `cat`) and the LHA archive with the toolchain's `lha` (`t`, then unpacked into the test's work directory) and SHALL compare every file with the staged file; it SHALL fail on a missing, extra or different file. The tests SHALL carry a label `release` and SHALL not be in the presets `host`, `emulator` and `all`, which do not build the packages; a preset `release` SHALL run them.
+A host test SHALL read the ADF with `hdftool` (`check`, `list`, `cat`) and the LHA archive with the toolchain's `lha` (`t`, then unpacked into the test's work directory) and SHALL compare every file with the staged file (the LHA's list being the ADF's plus `Extras/`); it SHALL fail on a missing, extra or different file. The tests SHALL carry a label `release` and SHALL not be in the presets `host`, `emulator` and `all`, which do not build the packages; a preset `release` SHALL run them.
 
 #### Scenario: A damaged package
 - **WHEN** the test reads an ADF with one changed byte in a data block of `deflibs`, or an LHA archive without `ted`
@@ -30,9 +30,44 @@ An emulator test SHALL put the ADF into `DF0:` of the A500 machine (68000, Kicks
 - **WHEN** the test runs on the A1200 machine
 - **THEN** the same steps give the same output and return code
 
+### Requirement: The debugger module works from the ADF
+In the same emulator test a program with a runtime error SHALL be run from the editor with error checking on and the debugger window of `defaultdbug` seen.
+
+#### Scenario: A runtime error
+- **WHEN** the program runs into its error
+- **THEN** the debugger window of `defaultdbug` from the floppy opens
+
+### Requirement: The install scripts are run in the emulator
+An emulator test SHALL run `Install` from the ADF on the A500 machine and on the A1200 machine into `TEST:`, with `S:` assigned to a copy in `TEST:`, and check the copied drawer and the `S:User-Startup` line after two runs (on 1.3 the printed line). `Install-Installer` SHALL be run on the A1200 machine with the Installer of Workbench 3.1 as far as it can be run unattended; where it cannot, the release notes SHALL name it as untested. No test SHALL write to `SYS:` or `DF0:`.
+
+#### Scenario: A second run
+- **WHEN** `Install` runs a second time on the A1200 machine
+- **THEN** `S:User-Startup` still holds one `Assign Blitz2:` line
+
+### Requirement: The licence inventory precedes the release
+The release SHALL not be tagged before the licences of the toolchain code linked into `blitz2` and `ted` (libnix, libgcc, NDK stubs, anything else of the link maps) are listed in `reports/linked-licences.md` of the change and none is GPL-3-incompatible or unclear; anything else SHALL go to the user first.
+
+#### Scenario: An unclear licence
+- **WHEN** the inventory finds a linked part whose licence is unclear
+- **THEN** the release waits and the coordinator brings the finding to the user
+
+### Requirement: A second emulator checks the ADF by hand
+Before the tag, `docs/release.md` SHALL have a step in which the ADF is started on an emulator with another core than Amiberry (vAmigaWeb first; vAmiga or Denise as alternatives) on an A500 configuration with Kickstart 1.3: start blitz2, compile and run one program from the editor. The result SHALL be named in the release notes. It is a manual step; no automated test depends on it.
+
+#### Scenario: The emulator refuses the ROM or the image
+- **WHEN** the second emulator does not accept the Kickstart 1.3 ROM or the ADF
+- **THEN** the step is repeated with another emulator and the failure is reported, not counted as a defect of the release
+
 ### Requirement: The acceptance runs on the release commit
-The release SHALL be made from one commit on which the full acceptance of D-026 (`all`, `bug-orig`, `originals`, a clean rebuild without warnings) and `ctest --preset release` passed, after the packages were built from a fresh clone without fetched material. `docs/release.md` SHALL list these steps; the tag and the GitHub release SHALL name that commit.
+The release SHALL be made from one commit on which the full acceptance of D-026 (`all`, `bug-orig`, `originals`, a clean rebuild without warnings) and `ctest --preset release` passed, after the packages were built from a fresh clone without fetched material and after the licence inventory and the manual check on a second emulator were done. `docs/release.md` SHALL list these steps; the tag and the GitHub release SHALL name that commit.
 
 #### Scenario: A commit after the acceptance
 - **WHEN** a commit lands after the acceptance and before the tag
 - **THEN** the acceptance and the release checks run again on the new commit before it is tagged
+
+### Requirement: The GitHub release is made by the user from local packages
+The GitHub release SHALL be created by the user with `gh release create` from the locally built packages, their `.sha256` files and the release notes; no workflow file builds it. Commits that only change comments, test labels or docs need no acceptance run of their own.
+
+#### Scenario: Publishing
+- **WHEN** the release commit is accepted
+- **THEN** `docs/release.md` gives the `gh release create` command and the Download page of the site links `releases/latest`
