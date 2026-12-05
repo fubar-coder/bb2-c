@@ -36,7 +36,7 @@
  *     not define it, the reference decoders read it as 0 rows - and a
  *     test would cost every run and copy op of RINextAnimFrame, D-007;
  *     user decision W5 Q4 of 2026-11-19).
- *   - BUG(orig) (#1120): the ops of a DLTA's columns (and the ANIM7 data they take) are not
+ *   - BUG(orig) (#1265): the ops of a DLTA's columns (and the ANIM7 data they take) are not
  *     bounded by the chunk: a corrupt op list reads on behind the DLTA and
  *     writes its deltas into the planes or behind them (the part
  *     not fixed: a check per op would cost every delta op of
@@ -815,7 +815,7 @@ static int unpackanim(UBYTE *dlta, int kind)
        the offsets of the planes it plays inside the DLTA, before a plane
        is played (the original took them as they were); for ANIM7 an even
        data list offset (fixed #1121).  The ops of the
-       columns stay unchecked (BUG(orig) (#1120), see the head) */
+       columns stay unchecked (BUG(orig) (#1265), see the head) */
     if (body > nextanimframe || len > (ULONG)(nextanimframe - body))
         return 0;
     {
@@ -941,7 +941,7 @@ static __attribute__((noinline)) UBYTE *nextform(UBYTE *chunk)
  * in the frame, returns 0 (fixed #1117: the original stepped by the
  * length and read the next chunk anywhere).  A DLTA whose plane offsets
  * leave it returns 0 (fixed #1120; the ops inside the columns stay
- * unchecked, BUG(orig) (#1120)), so does an ANIM7 DLTA with an odd data
+ * unchecked, BUG(orig) (#1265)), so does an ANIM7 DLTA with an odd data
  * list offset (fixed #1121).  With runtime error checking nextchk refuses
  * an ANIM7 frame at an odd plane address (fixed #1122).
  * @param bitmap  a0: the bitmap object (!bmap {0,0})

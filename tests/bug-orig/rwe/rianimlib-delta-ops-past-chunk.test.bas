@@ -1,4 +1,4 @@
-; rianimlib-delta-ops-past-chunk (#1120, the part kept) - the ops of a
+; rianimlib-delta-ops-past-chunk (#1265, kept on purpose, wontfix) - the ops of a
 ; DLTA's columns are not bounded by the chunk: a column whose op count
 ; claims more ops than the DLTA holds reads them behind it.  32 x 16, 1
 ; plane: frame 2's column 0 claims 2 ops, the DLTA ends behind the first
