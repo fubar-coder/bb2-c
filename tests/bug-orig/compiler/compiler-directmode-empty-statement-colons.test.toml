@@ -1,0 +1,20 @@
+# compiler-directmode-empty-statement-colons.test.bas: the driver runs from
+# the editor with runtime error checking (the debugger), the scripted
+# debugger module types the lines of
+# compiler-directmode-empty-statement-colons.dbgscript.src at the program
+# start; the original writes the rest of the second line over the program's
+# last debug record, its "End of Program" code and the first bytes of its
+# exit code, where End jumps
+fixed-orig = 1270
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/compiler-directmode-empty-statement-colons.dbgscript"]
+
+[asserts]
+output = "contains \"a=116\n\""
+
+[ends."compiler=orig195"]
+reason = "the original writes a=a+100 and its JMP over the program's end code (#1270): the code End runs is overwritten, so the end is not defined (seen: the program ends without its finits, a=16)"
+ends_early = ["session == done", "end.case exists", "end.run not exists", "check.colons.a == fail", "check.colons.a.actual == 16", "output contains \"a=16\n\""]
+abnormal = ["any", "check.colons.a != ok", "output not contains \"a=116\""]
