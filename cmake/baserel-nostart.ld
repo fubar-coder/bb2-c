@@ -1,5 +1,5 @@
-/* Linker script for the -fbaserel programs without C startup code (ted,
-   ab3cli; -nostartfiles): .bss is stored as zeros in the data hunk.
+/* Linker script for the -fbaserel programs without C startup code (ab3cli;
+   -nostartfiles): .bss is stored as zeros in the data hunk.
 
    Why (#963): with -fbaserel, data and bss are one hunk (a4 addresses
    both, ___a4_init = 0x7ffe into it), so the toolchain's default script
@@ -8,7 +8,9 @@
    1.x's LoadSeg clears only a HUNK_BSS and leaves such a tail as the
    memory was (2.0+ clears it).  libnix's startup (nbcrt0) clears the
    bss at run time, but these programs have none: their uninitialised
-   globals would start with garbage.  Here .bss/COMMON go into .data, so
+   globals would start with garbage.  (ted does not use this script: it
+   keeps the .bss out of the file and clears it in its entry stubs.)
+   Here .bss/COMMON go into .data, so
    the HUNK_DATA block covers the whole hunk (costs the bss size in the
    file) and the hunk stays ONE data hunk for a4-relative addressing.
    `hunkcheck --stored` checks the result after every link.

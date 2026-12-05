@@ -4168,8 +4168,9 @@ the test. Label `bug-port` (with `emulator`): `host`, `emulator` and
 (`ctest --preset bug-orig -L bug-port`: only these; with no open
 defect the label has no test, and ctest reports "No tests were found"
 with success). `tests/bug-port/` (`bug_port_lsclear(... BUG ...)` sets
-the label): `bug_port_963_ted` and `bug_port_963_ab3cli` (#963, fixed:
-no label any more, they run in `emulator` and `all`): `lsclear`
+the label): `bug_port_963_ab3cli` (#963, fixed: no label any more, it runs in
+`emulator` and `all`; ted has no stored tail, its entry stubs clear the
+bss and `hunkcheck start` checks their bytes): `lsclear`
 (`amiga/lsclear.c`, no libc) dirties all free memory with `$AA` on the
 `a500` machine (Kickstart 1.3), loads the program with `LoadSeg` and
 checks that every byte between a hunk's stored block and its header

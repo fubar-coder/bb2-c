@@ -101,10 +101,9 @@ foreach(exe ted ted_sym)
 	# whole archive: every core module is linked
 	target_link_libraries(${exe} PRIVATE -Wl,--whole-archive tedcore -Wl,--no-whole-archive)
 	if(TED_BASEREL)
-		# .bss stored in the data hunk: no startup code clears it, and
-		# Kickstart 1.x's LoadSeg does not (#963, cmake/baserel-nostart.ld)
-		target_link_options(${exe} PRIVATE -fbaserel -T ${BASEREL_NOSTART_LD})
-		set_property(TARGET ${exe} APPEND PROPERTY LINK_DEPENDS ${BASEREL_NOSTART_LD})
+		# the .bss is the unstored tail of the data hunk (the toolchain's
+		# default script); the entry stubs clear it (glue_start.c)
+		target_link_options(${exe} PRIVATE -fbaserel)
 	endif()
 endforeach()
 target_link_options(ted PRIVATE $<$<CONFIG:Release,MinSizeRel>:-s>
@@ -117,17 +116,18 @@ set_target_properties(ted_sym PROPERTIES OUTPUT_NAME ted.sym SUFFIX "")
 #   - hunk layout: blitz2 calls offset 4 of the first hunk (`outside`), DOS
 #     a standalone TED at offset 0: bsr.w edstart ($6100), outside_stub
 #     starts with movem.l ...,-(sp) ($48E7)
-#   - every CODE/DATA hunk stored whole (hunkcheck stored): the .bss is
-#     in the data hunk, Kickstart 1.x's LoadSeg would not clear an
-#     unstored tail (#963)
+#   - the entry stubs clear the .bss (it is not stored in the file and
+#     Kickstart 1.x's LoadSeg leaves such a tail as the memory was, #963):
+#     the outside_stub test of a1, the edstart_stub call and the clear loop
+#     are in the start check (offsets in glue_start.c's layout)
 #   - no libgcc/libnix arithmetic helpers (they need UtilityBase, which TED
 #     never opens) and nothing else from the libraries but string/setjmp code
 #   - every code label of ted.s exactly once as "ted.s:NNN label" in src/
 #     (refcheck labels; a changed comment rebuilds the object, so ted relinks)
 add_dependencies(ted host_tools)
 add_custom_command(TARGET ted POST_BUILD
-	COMMAND ${HUNKCHECK} start $<TARGET_FILE:ted> 0:6100 4:48e7
-	COMMAND ${HUNKCHECK} stored $<TARGET_FILE:ted>
+	COMMAND ${HUNKCHECK} start $<TARGET_FILE:ted> 0:6100 4:48e7fffe20096704
+		0x44:48e7fffe6100 0x70:b1c964064218b1c965fa4e75
 	COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/checklink.cmake
 		${CMAKE_CURRENT_BINARY_DIR}/ted.map
 	COMMAND ${REFCHECK} labels -q ${TED_ORIG_DIR}/ted.s ${CMAKE_CURRENT_SOURCE_DIR}/src

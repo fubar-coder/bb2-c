@@ -63,9 +63,9 @@ file(MAKE_DIRECTORY ${BLITZ2_DIR})
 # shared sources, compiled by each user with its own options
 set(FILEREQ_DIR ${PROJECT_SOURCE_DIR}/shared/filereq)
 
-# the linker script of the -fbaserel programs without C startup code (ted,
-# ab3cli): .bss stored as zeros in the data hunk, as Kickstart 1.x's
-# LoadSeg does not clear an unstored tail (#963; see the script)
+# the linker script of ab3cli (-fbaserel, no C startup code): .bss stored as
+# zeros in the data hunk, as Kickstart 1.x's LoadSeg does not clear an
+# unstored tail (#963; see the script); ted clears its .bss in its entry stubs
 set(BASEREL_NOSTART_LD ${PROJECT_SOURCE_DIR}/cmake/baserel-nostart.ld)
 
 # the host side (host/): the tools (tools/) and the host tests of the
