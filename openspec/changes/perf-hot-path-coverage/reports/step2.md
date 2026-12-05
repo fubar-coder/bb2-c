@@ -63,3 +63,27 @@ orig pass is skipped).
 
 Library for the coordinator's issue: blitzbomberslibtwo
 (`libs/userlibs/rwe/blitzbomberslibtwo.c`, 207 lines of C, no assembler).
+
+## bcopfx
+
+`tests/perf/bench/bcopfx.bas`, header `; @rwe ricopperfxlib`. A CopList
+(`InitCopList 0,44,256,3,8,32,4096`: 4096 custom copper instructions, no
+display is shown; checked once with a temporary program: `GetCCOffset` is
+2000 after 2000 `CopperMove`, the first instruction written is `$180,$fff`),
+a split of 50 lines from `$000000` to `$FF8040`. `docolsplit` is
+`CopperReset 0,0 : DoColSplit` (it appends to the custom space, so the space
+starts again per call; the `CopperReset` is in the value, in the port's and
+the original's alike), `redocolsplit` is `RedoColSplit` at offset 0, which
+writes at a given offset and needs no reset. Targets: the reference build of
+the source (no binary on the CD; `ctest --preset originals -R
+'^rwe_refbuild$'`), the larger of two runs (`docolsplit` 32235.4 and 32253.4,
+`coppermove` 279.7 and 277.7).
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `bcopfx.docolsplit` | 50344.8, 50345.3 | 32253.4 | 1.56 | 50852 | **behind**: `c_docolsplit`, a 24 bit colour step per line |
+| `bcopfx.redocolsplit` | 36744.2, 36743.1 | 25432.3 | 1.44 | 37115 | **behind**: `redocolsplit` |
+| `bcopfx.coppermove` | 401.8, 401.8 | 279.7 | 1.44 | 409 | **behind**: `CustomMove` (a thunk and `getcustom` per call) |
+
+Library for the coordinator's issue: ricopperfxlib
+(`libs/userlibs/rwe/ricopperfxlib.c`, C, no assembler).
