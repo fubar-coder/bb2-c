@@ -10,6 +10,11 @@
 #             cmake/fetch-originals.cmake; @CD@: the CD's directory
 #             archive/cd/ultimate-blitz-basic-2.1; the program is left
 #             out without the file)
+#             a header line "; @orig-patch NAME OFFSET EXPECT REPLACE (#N)"
+#             gives the orig pass the reference of the RWE userlib NAME with
+#             the bytes at OFFSET (hexadecimal EXPECT) replaced (REPLACE),
+#             the target of a loop is then the original with that fix; the
+#             copy is made by tools/bytepatch, which refuses other bytes
 #   budgets.txt the budgets: the highest allowed cycles per call of each
 #             command, and the original's value as the target
 #   perf.cmake  the test script: corpusrun pass --observe, then results perf
@@ -23,6 +28,7 @@ set(TED_TOKENS ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
 file(GLOB bas CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/bench/*.bas)
 set(perf_sources)
 set(perf_rwe_deps)
+set(perf_orig_patched)
 foreach(b IN LISTS bas)
 	get_filename_component(name ${b} NAME_WE)
 	set(out ${PERF_SRC}/${name}.bb2)
@@ -55,6 +61,11 @@ foreach(b IN LISTS bas)
 		continue()
 	endif()
 	file(STRINGS ${b} rwe REGEX "^; @rwe ")
+	file(STRINGS ${b} patch REGEX "^; @orig-patch ")
+	if(patch)
+		string(REGEX MATCH "@orig-patch ([^(]+)" patch "${patch}")
+		string(STRIP "${CMAKE_MATCH_1}" patch)
+	endif()
 	set(tok ${TED_TOKENS})
 	if(rwe)
 		string(REGEX MATCH "@rwe (.+)$" rwe "${rwe}")
@@ -77,8 +88,27 @@ foreach(b IN LISTS bas)
 					"the others for ${variant}")
 			endif()
 			set(variant ${v})
+			# a header line "; @orig-patch NAME OFFSET EXPECT REPLACE" gives the
+			# orig pass a copy of the reference with one named fix: made by
+			# bytepatch, which refuses a file whose bytes at OFFSET are not
+			# EXPECT (target perf_orig_patched, after ctest -R rwe_refbuild)
+			set(origfile ${reffile})
+			if(patch AND patch MATCHES "^${n} ")
+				separate_arguments(pargs UNIX_COMMAND "${patch}")
+				list(GET pargs 1 poff)
+				list(GET pargs 2 pexp)
+				list(GET pargs 3 prep)
+				set(origfile ${CMAKE_CURRENT_BINARY_DIR}/orig-patched/${n}.obj)
+				add_custom_command(OUTPUT ${origfile}
+					COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/orig-patched
+					COMMAND ${BYTEPATCH} ${reffile} ${origfile} ${poff} ${pexp} ${prep}
+					DEPENDS ${reffile} ${BYTEPATCH} host_tools
+					COMMENT "perf ${name}: ${n} of the original with the patch of its header"
+					VERBATIM)
+				list(APPEND perf_orig_patched ${origfile})
+			endif()
 			string(APPEND files "file=blitz2/userlibs/rwe/${n}.obj|${obj}|clib\n"
-				"file=blitz2/userlibs/rwe/${n}.obj|${reffile}|orig\n")
+				"file=blitz2/userlibs/rwe/${n}.obj|${origfile}|orig\n")
 			list(APPEND objs ${obj})
 			list(APPEND perf_rwe_deps ${v}-${n}_obj)
 		endforeach()
@@ -121,6 +151,12 @@ foreach(name t111_song.mod t112_song.med bmod_fx.mod)
 	list(APPEND perf_data ${out})
 endforeach()
 add_custom_target(perf_sources ALL DEPENDS ${perf_sources} ${perf_data})
+# the patched copies of the references (header "; @orig-patch"): not ALL, the
+# reference exists after ctest -R rwe_refbuild only; build it before the orig
+# pass of such a program
+if(perf_orig_patched)
+	add_custom_target(perf_orig_patched DEPENDS ${perf_orig_patched})
+endif()
 if(perf_rwe_deps)
 	list(REMOVE_DUPLICATES perf_rwe_deps)
 	add_dependencies(perf_sources ${perf_rwe_deps})

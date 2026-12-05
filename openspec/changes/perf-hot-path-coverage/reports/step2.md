@@ -105,20 +105,26 @@ levels (#1257, open). Task 3.2's second half waits for #1257.
 **Set-up that does not work (design.md P4), for the original only:**
 `LoadTrackerModule` (the planned set-up) crashes the original on the a500
 (`OpenFromLock`, dos.library V36, Kickstart 1.3: #1146), so the module is
-read by the program and given to `DecodeModule`. The original's
-`DecodeModule`, `StartTracker`-path and `ChangeTrackerVBlank` also end
-in "Software error - task held" on the a500 (tested one by one:
-`ChangeTrackerVBlank` alone, `DecodeModule` alone; cause not analysed, the
-library has known 68000 and Kickstart 1.3 problems, #450, #1146). So
-ciatrklib's `playtracker` has no target (`-` in `budgets.txt`, as
-`bmapshapes`). With the whole program the original's session is a timeout
-with a requester (900 s, three runs).
-`trackplay`'s target comes from a variant of the program without the
-ciatrklib commands (the same library set, `TrackInit`, `TrackPlay`), orig
-config, two runs: 16024.8, 16024.9; the port in that variant 17219.2, the
-same as in the full program (17219.0 to 17219.3 in seven runs).
+read by the program and given to `DecodeModule`.
+
+**The original's ciatrklib ends at its start on the a500: #450.** Its init
+(`_inittrackerlib`, `SetCIAInt`, `'TryTimerA`; `CIATrackerLib1.bb` lines 336,
+718, 748-749, 768) reads a long at address 1 (`2039 0000 0001` at offset
+0xc8a of the reference `ciatrklib.obj`): an address error on a 68000/68010,
+so every program that links the original ciatrklib dies at start
+("Software error - task held"), whichever command the program calls first.
+With only those 6 bytes replaced
+by `MOVEQ #0,D0; NOP; NOP` (`70004e714e71`) the original runs on the a500,
+the whole program included. By the user's decision (perf-follow-ups, entry
+"ciatrklib: a patched original as target, #450 completed") the target of
+`playtracker` is the original with exactly that fix, the play routine
+untouched: the header line `; @orig-patch` of `btrk.bas` gives the orig pass
+a copy made by `tools/bytepatch` (target `perf_orig_patched`; the tool fails
+if the reference's bytes at 0xc8a are not the expected ones). Two runs of the
+pass `perf_btrk.pass` with the tag orig: `playtracker` 2245.8, 2245.9;
+`trackplay` 16025.2, 16025.2 (the whole program).
 
 | Loop | Port | Target | Ratio | Budget | Note |
 |------|------|--------|-------|--------|------|
-| `btrk.playtracker` | 3658.9, 3658.5 | - | - | 3699 | no target (the original's ciatrklib does not run on the a500) |
-| `btrk.trackplay` | 17219.2, 17219.0 | 16024.9 | 1.07 | 17395 | within 10 % (variant of the program for the target) |
+| `btrk.playtracker` | 3658.9, 3658.5 | 2245.9 | 1.63 | 3699 | **behind**: the original with the fix of #450's init (patched reference) |
+| `btrk.trackplay` | 17219.2, 17219.0 | 16025.2 | 1.07 | 17395 | within 10 % |

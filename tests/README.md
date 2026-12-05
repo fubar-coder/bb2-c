@@ -2632,11 +2632,16 @@ cycle values do not depend on the host's load or on what else runs
   `ritrackerlib` (`TrackPlay`) per call, one tick of the play routine, on
   `t111_song.mod`, read by the program (the program calls them itself:
   `ChangeTrackerVBlank` removes ciatrklib's CIA interrupt, whose CIA timer
-  is the benchmark's). The original's ciatrklib does not run on the A500
-  (`LoadTrackerModule`, `DecodeModule` and `ChangeTrackerVBlank` end in
-  "Software error - task held"; #1146, #450): `playtracker` has no target,
-  and `trackplay`'s target is measured with a variant of the program
-  without the ciatrklib commands. The CIA interrupt's value per frame, as
+  is the benchmark's). The original's ciatrklib ends at its start on the
+  A500's 68000 (its init reads a long at the odd address 1: #450), so the
+  targets come from the original with exactly that fix: the header line
+  `; @orig-patch ciatrklib 0xc8a 203900000001 70004e714e71 (#450)` gives the
+  orig pass a copy of the reference `ciatrklib.obj` with the 6 bytes of the
+  read replaced by `MOVEQ #0,D0` and two `NOP`s (the play routine is
+  untouched). `tools/bytepatch` makes the copy (target `perf_orig_patched`,
+  after the reference build) and refuses a reference whose bytes at the
+  offset are not the expected ones. The target is the original with one named
+  fix, as `budgets.txt` says. The CIA interrupt's value per frame, as
   bmod's `vblmod`, is not measured here: per-frame lines have two levels
   (#1257).
   `bmod` measures the module players: `vblmod` and `vblfx` are the cycles
