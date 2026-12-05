@@ -62,6 +62,26 @@ if(PREV_REQUESTED)
 		"${PREV_INTENDED_LINES}")
 endif()
 set(TED_AB_FILTER "" CACHE STRING "ted_ab: only these tests (globs, comma separated)")
+# a representative subset (the user's guideline "tests cover the code paths, not every
+# combination", round test-runtime of 2026-12-05): subset-skip.txt names the scripts left
+# out (the 29-cmp-* ones that only add other programs to the same TED path; its header says
+# which stay and why); TED_AB_FULL runs every one, a script named exactly in TED_AB_FILTER
+# runs all the same
+set(TED_AB_FULL OFF CACHE BOOL "ted_ab, ted_ab_originals: run every script, not the representative subset (subset-skip.txt)")
+file(GLOB subset_scripts CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*.drv)
+set(ted_ab_scripts)
+foreach(f IN LISTS subset_scripts)
+	get_filename_component(n ${f} NAME_WE)
+	list(APPEND ted_ab_scripts ${n})
+endforeach()
+test_subset_keys(ted_ab_skip_keys ${CMAKE_CURRENT_SOURCE_DIR}/subset-skip.txt)
+test_subset_check("a script of ted_ab" ${CMAKE_CURRENT_SOURCE_DIR}/subset-skip.txt
+	"${ted_ab_skip_keys}" "${ted_ab_scripts}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/subset-skip.txt)
+set(ted_ab_skip)
+if(NOT TED_AB_FULL)
+	list(JOIN ted_ab_skip_keys "," ted_ab_skip)
+endif()
 set(TED_AB_TIMEOUT 120 CACHE STRING "ted_ab: time limit of one emulator session (seconds)")
 set(TED_AB_BUDGET 60 CACHE STRING "ted_ab: estimated run time per session (seconds)")
 # its sessions at the same time: more than the corpus passes (ted_ab is the
@@ -79,7 +99,7 @@ set(work ${CMAKE_CURRENT_BINARY_DIR}/ted_ab)
 string(CONCAT common
 	"run_dir=${TEST_RUN_DIR}\n"
 	"scripts=${CMAKE_CURRENT_SOURCE_DIR}/scripts\nsrc=${CMAKE_CURRENT_SOURCE_DIR}/src\n"
-	"filter=${TED_AB_FILTER}\n"
+	"filter=${TED_AB_FILTER}\nskip=${ted_ab_skip}\n"
 	"corpus_src=${CMAKE_BINARY_DIR}/tests/corpus/src/tests\n"
 	"expect_dir=${TED_AB_EXPECT}\n"
 	"cd=${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1\n"
@@ -134,6 +154,19 @@ set_tests_properties(ted_ab_lint_corpus_dash PROPERTIES PASS_REGULAR_EXPRESSION
 add_test(NAME ted_ab_lint_corpus_dash_ok COMMAND ${TEDAB} lint ${work}-lint-dash-ok.pass)
 set_tests_properties(ted_ab_lint_corpus_dash_ok PROPERTIES
 	PASS_REGULAR_EXPRESSION "^tedab lint: 3 tests, 0 problems\n$")
+# skip= leaves tests out of the selection (the three scripts of lint/corpus-dash, one a
+# test: a name, a glob, and a name that the filter names exactly - that one runs all the same)
+foreach(v name|skip=a-expect|2 glob|skip=a-*,b-*|1 exact|filter=a-expect\nskip=a-expect|1)
+	string(REPLACE "|" ";" v "${v}")
+	list(GET v 0 kind)
+	list(GET v 1 keys)
+	list(GET v 2 count)
+	file(GENERATE OUTPUT ${work}-lint-skip-${kind}.pass
+		CONTENT "${text}scripts=${CMAKE_CURRENT_SOURCE_DIR}/lint/corpus-dash\n${keys}\n")
+	add_test(NAME ted_ab_lint_skip_${kind} COMMAND ${TEDAB} lint ${work}-lint-skip-${kind}.pass)
+	set_tests_properties(ted_ab_lint_skip_${kind} PROPERTIES
+		PASS_REGULAR_EXPRESSION "^tedab lint: ${count} tests, 0 problems\n$")
+endforeach()
 # a reader whose input is not there (the corpus run did not run, or another
 # BB2C_TEST_RUN): exit status 2 before any session, the message names the
 # variable (runner-exit.cmake; the second without a run directory at all)
