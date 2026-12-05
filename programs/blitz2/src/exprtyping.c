@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "exprarith.h"
+#include "stackcheck.h"
 
 /* ------------------------------------------------------------ rationals */
 
@@ -166,13 +167,23 @@ static int is_cmp(const struct exprtyping_node *n)
     return n->kind == ETN_BIN && exprtype_iscompare(n->op);
 }
 
+/* Fixed (#1267): it recurses on the right operands only, the left ones
+   (a chain of one precedence, whose length only the line bounds; the
+   compiler calls it for every new operator of a chain) are its loop */
 int exprtyping_isconst(const struct exprtyping_node *n)
 {
-    switch (n->kind) {
-    case ETN_CONST: return 1;
-    case ETN_NEG: return exprtyping_isconst(n->l);
-    case ETN_BIN: return n->op != ETO_POW && exprtyping_isconst(n->l) && exprtyping_isconst(n->r);
-    default: return 0;
+    stackcheck();
+    for (;;) {
+        switch (n->kind) {
+        case ETN_CONST: return 1;
+        case ETN_NEG: break;
+        case ETN_BIN:
+            if (n->op == ETO_POW || !exprtyping_isconst(n->r))
+                return 0;
+            break;
+        default: return 0;
+        }
+        n = n->l;
     }
 }
 
@@ -180,6 +191,7 @@ int exprtyping_isconst(const struct exprtyping_node *n)
 
 static int has_quick(const struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_VAR: return n->type == ET_QUICK;
     case ETN_CONST: return 0;
@@ -194,6 +206,7 @@ static int has_quick(const struct exprtyping_node *n)
    point is a Quick, l/3.0>3.2) */
 static int has_qcls(const struct exprtyping_node *n)
 {
+    stackcheck();
     if (n->cls == ET_QUICK)
         return 1;
     switch (n->kind) {
@@ -207,6 +220,7 @@ static int has_qcls(const struct exprtyping_node *n)
 /* a constant written with a point somewhere in the subtree */
 static int has_point(const struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_VAR: return 0;
     case ETN_CONST: return n->point;
@@ -220,6 +234,7 @@ static int has_point(const struct exprtyping_node *n)
    of expr-tree-5 on bit operators and shifts with fractions) */
 static int shifts_point(const struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_BIN:
         if (is_shift(n->op) && has_point(n->l))
@@ -242,6 +257,7 @@ static int folded(const struct exprtyping_node *n)
    went into comparisons and refused rf.f=vw AND (vq>0.5) */
 static int has_point_operand(const struct exprtyping_node *n)
 {
+    stackcheck();
     if (is_cmp(n))
         return 0;
     switch (n->kind) {
@@ -384,6 +400,7 @@ static struct cv cls_val(const struct exprtyping_node *n)
     struct cv o, a, b;
     unsigned op = n->op, f = 0;
 
+    stackcheck();
     memset(&o, 0, sizeof o);
     o.k = n->cls;
     o.f = rq_int(0);
@@ -557,6 +574,7 @@ static unsigned fold_type(const struct exprtyping_node *n, unsigned want, unsign
    value so before it classes the expression) */
 static struct rq const_value(const struct exprtyping_node *n)
 {
+    stackcheck();
     if (exprtyping_foldcls(n))
         return cls_rq(n);
     if (n->kind == ETN_CONST)
@@ -667,6 +685,7 @@ enum { BIT_NONE, BIT_OPERAND, BIT_COUNT, BIT_SHIFTED };
    fraction is refused, Q-B: also inside a folded subtree, 3 LSL (1.5 Mod 3)) */
 static int counts_whole(const struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_NEG: return counts_whole(n->l);
     case ETN_BIN:
@@ -764,6 +783,7 @@ static unsigned frac_other(struct ctx *c, struct exprtyping_node *n, unsigned wa
 {
     unsigned t;
 
+    stackcheck();
     if (n == c->top)
         c->wrap = wb_width(want);   /* the whole destination wraps at the top */
     t = typed(c, n, want, 0, BIT_NONE);
@@ -777,6 +797,7 @@ static unsigned frac_other(struct ctx *c, struct exprtyping_node *n, unsigned wa
    ETY_CONST a constant) */
 static unsigned frac_side(struct ctx *c, struct exprtyping_node *n, unsigned want, int force, unsigned *from)
 {
+    stackcheck();
     if (folded(n)) {
         *from = ETY_CONST;
         return FW_WHOLE;
@@ -872,6 +893,7 @@ static int q16_wide(struct ctx *c, struct exprtyping_node *n)
 {
     unsigned t;
 
+    stackcheck();
     if (folded(n)) {
         struct rq a = const_value(n);
 
@@ -897,6 +919,7 @@ static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned wa
 {
     unsigned fl, fr, lf, rf, f;
 
+    stackcheck();
     *from = ET_QUICK;
     switch (n->kind) {
     case ETN_VAR:
@@ -964,6 +987,7 @@ static unsigned frac_operand(struct ctx *c, struct exprtyping_node *n, unsigned 
     unsigned from, f, t;
     int bit = c->bittaker;
 
+    stackcheck();
     f = frac_value(c, n, want, 0, &from);
     if (is_cmp(n))
         return ET_WORD;
@@ -1139,6 +1163,7 @@ static unsigned wb_need(const struct exprtyping_node *n)
 {
     unsigned l, r;
 
+    stackcheck();
     if (folded(n)) {
         struct rq a = const_value(n);
 
@@ -1317,6 +1342,7 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
     unsigned lt, rt, T, op, wrap = c->wrap, wt;
     int lc, rc, fast;
 
+    stackcheck();
     /* the type an operation's code may take beyond its operands' (wt; task
        3.1): none but the whole type a destination that wraps reaches it
        with (wb_type: the narrow code of design.md "Optimizations that keep
@@ -1515,6 +1541,7 @@ static int narrow(const struct exprtyping_node *n)
 
 static void fastpaths(struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_BIN:
         fastpaths(n->l);
@@ -1530,6 +1557,7 @@ static void fastpaths(struct exprtyping_node *n)
 
 static void clear(struct exprtyping_node *n)
 {
+    stackcheck();
     n->typed = 0;
     n->t = n->fmt = n->own = n->wide = 0;
     n->o.path = 0;
@@ -1744,6 +1772,7 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
     struct cls a, b;
     unsigned op;
 
+    stackcheck();
     memset(o, 0, sizeof *o);
     switch (n->kind) {
     case ETN_VAR:
@@ -1920,6 +1949,7 @@ static int cls_mark(unsigned dest, struct exprtyping_node *n, unsigned reach, un
 {
     struct cls c;
 
+    stackcheck();
     cls_of(dest, n, reach, sib, &c);
     if (c.refused)
         return 1;
@@ -1953,6 +1983,7 @@ static int cls_mark(unsigned dest, struct exprtyping_node *n, unsigned reach, un
 /* no class in n (a refused tree: exprtyping_type refuses it) */
 static void cls_clear(struct exprtyping_node *n)
 {
+    stackcheck();
     n->cls = n->exc = 0;
     if (n->kind == ETN_BIN) {
         cls_clear(n->l);

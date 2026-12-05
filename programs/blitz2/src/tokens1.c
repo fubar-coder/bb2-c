@@ -15,6 +15,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "blitz2.h"
+#include "stackcheck.h"
 /* a template long (two UWORDs, high first) - avoids type-punned L_() reads
    of UWORD arrays */
 static inline ULONG tl(const UWORD *p)
@@ -335,11 +336,13 @@ void docerr(UWORD c)
     err((const char *)namebuff);
 }
 
-/* blitz2.s:12299 docnif */
+/* blitz2.s:12299 docnif.  Fixed (#1267): a CNIF or CSIF after another on
+   one line recurses (getchar_), its stack is checked (stackcheck.h) */
 void docnif(UWORD c)
 {
     ULONG value;
 
+    stackcheck();
     c = ext_cnifstart(c);
     (void)c;
     value = evalconst(NULL, NULL);
@@ -368,11 +371,12 @@ static UWORD collif(UWORD *c)
     return cond;
 }
 
-/* blitz2.s:12306 docsif */
+/* blitz2.s:12306 docsif (its stack checked as docnif's) */
 void docsif(UWORD c)
 {
     UWORD cond;
 
+    stackcheck();
     getsp(c, namebuff);
     c = getchar3();
     cond = collif(&c);

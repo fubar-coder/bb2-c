@@ -10,6 +10,7 @@
 #include <proto/dos.h>
 #include "blitz2.h"
 #include "exprtree.h"
+#include "stackcheck.h"
 
 /* long read of a UWORD template (asm move.l label,d1); avoids L_() on
    UWORD arrays (strict aliasing) */
@@ -770,6 +771,15 @@ NORETURN void interr5(void) { err("Illegally nested Interrupts"); }             
 NORETURN void interr3(void) { err("Can't use Set/ClrInt in Local Mode"); }                   /* blitz2.s:7311 */
 NORETURN void interr(void) { err("End SetInt without SetInt"); }                             /* blitz2.s:7314 */
 NORETURN void conmemerr(void) { err("Expression too Complex"); }                             /* blitz2.s:7321 */
+
+/* no asm counterpart: Fixed (#1267), the stack check of the evaluator's
+   recursion (stackcheck.h) ends the expression as the original's full
+   tables did */
+void stackover(void)
+{
+    conmemerr();
+}
+
 NORETURN void pserr(void) { err("Precedence Stack Overflow"); }                              /* blitz2.s:7324 */
 NORETURN void clasherr(void) { err("Clash in Residents"); }                                  /* blitz2.s:7327 */
 NORETURN void reserr(void) { err("Can't Load Resident"); }                                   /* blitz2.s:7330 */

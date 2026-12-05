@@ -11,6 +11,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "blitz2.h"
+#include "stackcheck.h"
 
 /* ================================================================ data */
 
@@ -1940,12 +1941,17 @@ ULONG directdo_c(struct m68kregs *r)
 {
     jmp_buf jb, *olderr = errjmp;
     UBYTE *params, *line;
+    ULONG oldlimit = stacklimit;
 
     (void)r;
+    /* Fixed (#1267): the line is compiled on the program's stack, the
+       stack check's limit is that one's (main.c stackfloor) */
+    stacklimit = stackfloor(TRUE);
     errjmp = &jb;               /* asm: errcont = dircont, errstack = a7 */
     if (setjmp(jb)) {
         /* dircont: direct mode error! - d0=error text */
         L_(ret15add - 6) = (ULONG)errmsg;
+        stacklimit = oldlimit;
         errjmp = olderr;        /* DIFF: asm never restored errcont */
         freemlines();           /* Fixed (#1203): not in blitz2.s */
         dirmode = 0;            /* direxit */
@@ -1979,6 +1985,7 @@ ULONG directdo_c(struct m68kregs *r)
        original left it allocated until the next expansion or the next
        compile's first nextline, and for good if blitz2 ended first */
     freemlines();
+    stacklimit = oldlimit;
     errjmp = olderr;
     /* direxit */
     dirmode = 0;

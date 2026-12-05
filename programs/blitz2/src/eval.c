@@ -18,6 +18,7 @@
 #include "exprarith.h"
 #include "exprfold.h"
 #include "exprtyping.h"
+#include "stackcheck.h"
 #include <proto/exec.h>
 #include <string.h>
 
@@ -1172,6 +1173,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     BOOL narrow = FALSE;
     BOOL cond = evalcond, wide = evalwide;  /* #1216: for this evaluation only */
 
+    stackcheck();
     evalcond = evalwide = FALSE;
     if (wide)
         p5wide = p5caseok = FALSE;
@@ -2148,6 +2150,7 @@ unsigned exprtree_operand(void *x, struct exprnode *l, unsigned *op)
 {
     struct evalctx *e = x;
 
+    stackcheck();
     l->aux = codeseq;
     l->value = (ULONG)stateact(startmark, l, 0, 0);
     return eval2(e->type, &e->c, op);
@@ -3505,6 +3508,7 @@ static UWORD element(UWORD c, UWORD *type)
     struct expract *prev = NULL;
     UWORD r;
 
+    stackcheck();
     if (!sub && p5active())
         prev = exprtree_lastact();
     if (!sub)
@@ -5934,29 +5938,43 @@ static void p5binop(struct exprnode *n, struct expract *act)
     p5push(p);
 }
 
-/* a constant with a point in the subtree */
+/* a constant with a point in the subtree.  Fixed (#1267): it recurses on
+   the right operands only, the left ones (a chain of one precedence,
+   l+a+b+..., whose length only the line bounds) are its loop */
 static BOOL p5point(const struct exprtyping_node *n)
 {
-    switch (n->kind) {
-    case ETN_CONST: return n->point;
-    case ETN_BIN: return p5point(n->l) || p5point(n->r);
-    case ETN_VAR: return FALSE;
-    default: return p5point(n->l);
+    stackcheck();
+    for (;;) {
+        switch (n->kind) {
+        case ETN_CONST: return n->point;
+        case ETN_BIN:
+            if (p5point(n->r))
+                return TRUE;
+            break;
+        case ETN_VAR: return FALSE;
+        default: break;
+        }
+        n = n->l;
     }
 }
 
 /* a shift of a constant with a point in the subtree (the pass does not
-   fold it: the shifted constant is a Quick) */
+   fold it: the shifted constant is a Quick; Fixed (#1267): the left
+   operands are its loop, as p5point's) */
 static BOOL p5shpoint(const struct exprtyping_node *n)
 {
-    switch (n->kind) {
-    case ETN_BIN:
-        if (n->op >= ETO_LSL && n->op <= ETO_ASR && p5point(n->l))
-            return TRUE;
-        return p5shpoint(n->l) || p5shpoint(n->r);
-    case ETN_NEG:
-    case ETN_NOT: return p5shpoint(n->l);
-    default: return FALSE;
+    stackcheck();
+    for (;;) {
+        switch (n->kind) {
+        case ETN_BIN:
+            if ((n->op >= ETO_LSL && n->op <= ETO_ASR && p5point(n->l)) || p5shpoint(n->r))
+                return TRUE;
+            break;
+        case ETN_NEG:
+        case ETN_NOT: break;
+        default: return FALSE;
+        }
+        n = n->l;
     }
 }
 
@@ -6019,6 +6037,7 @@ static void p5today(struct p5node *p)
 {
     struct exprnode *x = p->x;
 
+    stackcheck();
     switch (p->t.kind) {
     case ETN_CONST:
         p->tt = (UBYTE)((x->lflags & ELF_FFP) ? T_FLOAT : x->tafter);
@@ -6113,6 +6132,7 @@ static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
     ULONG enc;
     int64_t a, b;
 
+    stackcheck();
     memset(r, 0, sizeof *r);
     if (p->tt < T_BYTE || p->tt > T_QUICK)
         return FALSE;
@@ -6288,6 +6308,7 @@ static BOOL p5constmodfrac(const struct exprtyping_node *n)
 {
     struct p5q a, b;
 
+    stackcheck();
     if (n->kind == ETN_NEG)
         return p5constmodfrac(n->l);
     if (n->kind != ETN_BIN)
@@ -6345,6 +6366,7 @@ static BOOL p5constlowered(const struct p5node *p)
 {
     const struct p5node *l, *r;
 
+    stackcheck();
     switch (p->t.kind) {
     case ETN_NEG:
     case ETN_NOT: return p5constlowered(P5(p->t.l));
@@ -6362,6 +6384,7 @@ static BOOL p5constlowered(const struct p5node *p)
    gives */
 static BOOL p5eq(struct p5node *p, UWORD las)
 {
+    stackcheck();
     las = p5norm(las);
     if (p5folded(&p->t) && (p5constmodfrac(&p->t) || p5constlowered(p)))
         return FALSE;
@@ -6409,6 +6432,7 @@ static BOOL p5same(struct p5node *root, const struct exprtyping_result *res, UWO
 
 static BOOL p5hasstr(const struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_VAR: return n->type == T_STRING;
     case ETN_CONST: return FALSE;
@@ -6471,6 +6495,7 @@ static __attribute__((noinline)) int64_t p5qfloor(struct p5q a)
    called on an operator only after exprtyping_classify has classed it */
 static struct p5q p5qval(const struct exprtyping_node *n)
 {
+    stackcheck();
     if (exprtyping_foldcls(n)) {
         int64_t num, den;
         BOOL big = exprtyping_constvalue(n, &num, &den) != 0;
@@ -8280,6 +8305,7 @@ static void p5shift(const struct p5node *R)
 
 static void p5nopall(struct p5node *p, struct p5node *keep)
 {
+    stackcheck();
     switch (p->t.kind) {
     case ETN_CONST:
         if (p != keep)
@@ -8301,6 +8327,7 @@ static void p5nopall(struct p5node *p, struct p5node *keep)
 /* a node of the subtree that the build's typing refused (P5F_RELAX) */
 static BOOL p5relaxed(const struct exprtyping_node *n)
 {
+    stackcheck();
     switch (n->kind) {
     case ETN_BIN: return (P5(n)->flags & P5F_RELAX) || p5relaxed(n->l) || p5relaxed(n->r);
     case ETN_NEG:
@@ -8539,6 +8566,7 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
     struct exprnode *x = p->x;
     struct p5node *c;
 
+    stackcheck();
     if (p5folded(&p->t)) {
         p5constapply(p, p5norm(take), bit);
         return;
@@ -8738,6 +8766,7 @@ static void p5lowset(struct exprtyping_node *n)
     unsigned char *as[2];
     int i;
 
+    stackcheck();
     k[0] = n->l;
     k[1] = n->r;
     as[0] = &o->las;
@@ -8829,6 +8858,7 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
    value known only at run time does not warn. */
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
+    stackcheck();
     if (n->kind == ETN_CONST)
         return P5(n)->pattern;
     return (!n->l || p5pattern(n->l)) && (!n->r || p5pattern(n->r));
@@ -8838,6 +8868,7 @@ static BOOL p5pattern(const struct exprtyping_node *n)
    classed Quick with its written value (#1250) */
 static BOOL p5wideok(const struct exprtyping_node *n)
 {
+    stackcheck();
     if (n->kind == ETN_CONST)
         return !P5(n)->wide || (n->cls == ET_QUICK && n->qset);
     return (!n->l || p5wideok(n->l)) && (!n->r || p5wideok(n->r));

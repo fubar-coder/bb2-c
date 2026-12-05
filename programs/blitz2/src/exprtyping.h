@@ -17,15 +17,17 @@
  * The pass reads the tree (struct exprtyping_node: the operands, the
  * operators, the variables' types and the constants' values) and writes
  * its decisions into the nodes (the out part) and the result.  It has no
- * state of its own, allocates nothing and calls nothing but itself and
- * memset, so blitz2 and the host test
+ * state of its own, allocates nothing and calls nothing but itself,
+ * memset and the stack check (stackcheck.h: empty outside the 68000
+ * build), so blitz2 and the host test
  * (programs/blitz2/tests/host/test_exprtyping.cpp, which checks every
  * class of exprtyping_classify against the matrix model's EM_RULES_TSR and
  * the decisions of exprtyping_type) compile the same file.  The recursion
  * is as deep as the tree; blitz2's trees are bounded by the precedence
  * stack (exprtree.h, EXPRTREE_PENDING) along a nesting, and along a chain
  * of one precedence the left operand is the deeper one (the tree of
- * l+a+b+... is a chain of left operands).
+ * l+a+b+... is a chain of left operands), bounded only by the line: every
+ * recursive function checks the stack at its entry (Fixed (#1267)).
  *
  * Pure C99 without the compiler's globals or AmigaOS headers.
  */

@@ -164,7 +164,12 @@
    of the start is smaller than the compiler's C recursion needs, main runs
    all this on a stack of its own (main.c, COMPILERSTACK; glue.h
    stackcall). */
-extern struct Task *us;               /* wb:108 our task (Signal target) */
+/* Fixed (#1267): the stack check's limit for the stack in use, the
+   current task's (stackcheck.h, main.c) with the reserve of direct mode
+   (direct) or the compiler's; 0 when the stack pointer is outside the
+   task's bounds */
+ULONG stackfloor(BOOL direct);
+extern struct Task *us;              /* wb:108 our task (Signal target) */
 extern struct WBStartup *wbmess;      /* wb:109 WB message or NULL */
 extern char progfile[192];            /* wb:110 file to edit (also .info buffer) */
 extern WORD returncode;               /* 1285 */
