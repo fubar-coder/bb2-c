@@ -1,7 +1,7 @@
 # capture systest_system 1
 |b_setint||1	"b_setint: s2 0"
 |b_vwait d0||1	"b_vwait d0=0000ffff"
-|calls||1	"calls 90"
+|calls||1	"calls 92"
 |cleanup||1	"cleanup: s0 0 s1 0 s2 0"
 |clrint 5||1	"clrint 5: s0 0 s1 1"
 |datachk a3||1	"datachk a3+2"
@@ -51,7 +51,7 @@
 |int memory back||1	"int memory back: 1"
 |int prefixes||1	"int prefixes a001 a001 a001"
 |newint a5||1	"newint a5=12345678"
-|number of calls||1	$0000005A
+|number of calls||1	$0000005C
 |quit/skip||1	"quit/skip flags bc000000"
 |runerr asm entry|entry 0|1	"runerr asm entry 0: bffa"
 |runerr asm entry|entry 10|1	"runerr asm entry 10: 203c"
@@ -67,6 +67,9 @@
 |runerr trapcode restored||1	"runerr trapcode restored 1"
 |runerr trapcode set||1	"runerr trapcode set 1, trapper 201f 2f7c"
 |sethandler||1	"sethandler old-state=1e tokens=vec1 1"
+|sethandler flag||1	"sethandler flag taken 1 h6 taken 1 h7 taken 1"
+|sethandler no flag||1	"sethandler no flag: flag taken 1 h6 taken 1 h7 taken 1"
+|sethandler no flag default||1	"sethandler no flag: h6 = h7 0 flag word 0 0"
 |sethandler old||1	"sethandler old = tab1 1"
 |setint||1	"setint: s0 1 s1 1"
 |state||1	"state oldmode 0000 flags 20000000 usertext <Interrupted - program start>"
@@ -139,6 +142,8 @@ donewmode|kept||1	kept
 doquit|kept||1	kept
 dosethandler|kept||1	kept
 dosethandler|kept||2	kept
+dosethandler|kept||3	kept
+dosethandler|kept||4	kept
 doskip|kept||1	kept
 dostop|kept||1	kept
 getcpu|kept||1	kept

@@ -459,6 +459,28 @@ static void debugtest(struct set *s)
     call("dosethandler", entry_code(l, 2));
     LOG("sethandler old", "sethandler old = tab1 %d", r.d[0] == (ULONG)tab1);
 
+    /* the procedure flag and the handlers 6 and 7 in the state block
+       (a1 = &oldmode: h6 at +50, h7 at +54, procflag at +976).  A
+       debugger that passes them (the newer module: d0 = &procstatus, eight
+       handlers) gets them; the older module (bblibsrc/dhandler.bb2) passes
+       six handlers, the code behind the table and d0 = $FFFF (#1266) */
+    LOG("sethandler flag", "sethandler flag taken %d h6 taken %d h7 taken %d",
+        L(state + 976) == (ULONG)&pflag, L(state + 50) == (ULONG)nullhandler,
+        L(state + 54) == (ULONG)nullhandler);
+    for (i = 0; i < 6; i++)
+        tab1[i] = nullhandler;
+    tab1[6] = (APTR)0x227affe0;         /* the CD's BLITZ2/DEFAULTDBUG */
+    tab1[7] = (APTR)0xd2faffe0;
+    SETUP(r.d[0] = 0xffff; r.a[0] = (ULONG)tab1);
+    call("dosethandler", entry_code(l, 2));
+    LOG("sethandler no flag", "sethandler no flag: flag taken %d h6 taken %d h7 taken %d",
+        L(state + 976) == 0xffff, L(state + 50) == 0x227affe0, L(state + 54) == 0xd2faffe0);
+    LOG("sethandler no flag default", "sethandler no flag: h6 = h7 %d flag word 0 %d",
+        L(state + 50) == L(state + 54),
+        L(state + 976) != 0xffff && L(state + 976) != 0 && W((UBYTE *)L(state + 976)) == 0);
+    SETUP(r.d[0] = (ULONG)&pflag; r.a[0] = (ULONG)tab2);
+    call("dosethandler", entry_code(l, 2));
+
     /* token list (written into the state block like the editor's) */
     *(ULONG *)tok1 = (ULONG)tok2;
     *(ULONG *)tok2 = (ULONG)tok3;
