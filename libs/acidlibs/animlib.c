@@ -51,6 +51,10 @@
  *     InitAnim decoded whatever followed the block).  Here a missing BODY
  *     is no BODY (length 0, nothing allocated) and InitAnim decodes
  *     nothing.
+ *   - BUG(orig) (#1258): NextFrame counts a run (0, count, value) and a
+ *     copy ($80 | count) with SUBQ #1 on a word : DBF, so a count of 0
+ *     writes 65536 rows of the column (far behind the bitmap), and a copy
+ *     takes 65536 data bytes.  Kept (not fixed yet).
  *   - Not a bug: after the last delta the wrap goes to node 2 (the ANIM
  *     op-5 double-buffer loop convention, the last two deltas lead back
  *     to frames 0/1).
@@ -566,8 +570,9 @@ BLITZ_ALIAS(doinitanim2, doinitanim2_c);
    $81 (op & $7F - 1 in one step).  The op register is 0 above its byte
    at every op: each path clears it behind the instruction that sets its
    upper bits (the skip's MULU, the DBF of a run or a copy).
-   The counts as the original's, a word: the byte - 1, DBF on the word
-   (0 = 65536). */
+   BUG(orig) (#1258): the counts as the original's, a word: the byte - 1,
+   DBF on the word, so a run count of 0 or a copy op of $80 writes 65536
+   rows (far behind the bitmap) and a copy takes 65536 data bytes. */
 #define NEXTFRAME_PLANE(COPY, RUN)                                          \
     __asm__ volatile(                                                       \
         "0: move.b  (%[ops])+,%[n]\n"   /* the column's op count */         \

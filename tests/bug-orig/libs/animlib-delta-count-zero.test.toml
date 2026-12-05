@@ -1,0 +1,13 @@
+# animlib-delta-count-zero.test.bas (#1258, an open bug): the ANIMs are
+# staged as CORPUS:zero.anim and CORPUS:zeroeor.anim; every cell writes
+# the 65536 rows of a count 0 into its own block (row 100 shows them), so
+# the cells without the original's part show the declared deviations too
+files = ["zero.anim|@TESTDATA@/animlib-delta-count-zero.anim", "zeroeor.anim|@TESTDATA@/animlib-delta-count-zero-eor.anim"]
+
+[deviations."libs=cd"]
+"check.same_zero.row_100" = "== fail"
+"check.same_zero.row_100.actual" = "== 255"
+"check.uniq_zero.row_100" = "== fail"
+"check.uniq_zero.row_100.actual" = "== 0"
+"check.eor_same_zero.row_100" = "== fail"
+"check.eor_same_zero.row_100.actual" = "== 170"
