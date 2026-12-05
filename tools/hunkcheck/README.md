@@ -105,7 +105,8 @@ library), a file that cannot be read as `hunkcheck SUB: FILE: message`.
   (`programs/ab3cli/CMakeLists.txt`), `tedoracle`
   (`programs/ted/tests/oracle/CMakeLists.txt`), `tedstub`
   (`tests/corpus/amiga/CMakeLists.txt`).
-* `stored`: POST_BUILD of `ted` and `ab3cli`.
+* `stored`: POST_BUILD of `ab3cli` (`ted` clears its bss in its entry
+  stubs and checks their bytes with `start`).
 * `layout`: `tests/ab3/cli.cmake`, the cases of `tests/ab3/CMakeLists.txt`
   with a hunk layout (`HUNKS`).
 * Tests: `help_hunkcheck`, `readme_hunkcheck`: host tests, registered only
