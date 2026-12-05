@@ -1,0 +1,20 @@
+# compiler-directmode-empty-statement.test.bas: the driver runs from the
+# editor with runtime error checking (the debugger), the scripted debugger
+# module types the lines of compiler-directmode-empty-statement.dbgscript.src
+# (a=a+1, two blank lines) at the program start; the original runs a=a+1
+# once per blank line again (a deterministic result: the blank lines write
+# only over the last debug record of the program, which a program with End
+# never reaches)
+fixed-orig = 1270
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/compiler-directmode-empty-statement.dbgscript"]
+
+[asserts]
+output = "contains \"a=6\n\""
+
+[deviations."compiler=orig195"]
+output = "contains \"a=8\n\""
+"check.empty_lines.a" = "== fail"
+"check.empty_lines.a.actual" = "== 8"

@@ -1178,6 +1178,14 @@ void undodebug(void)
         return;
     if (macmask)
         return;
+    /* Fixed (#1270): not in blitz2.s.  debugstuff writes no record in
+       direct mode, so d_pc is still the program's last record (in front
+       of the "End of Program" code): the original moved pc there, and an
+       empty statement, a label or an assembler line of a direct-mode line
+       had the rest of the line and its JMP written over the program's end
+       while the direct-mode buffer ran with its old content */
+    if (dirmode)
+        return;
     nomemleft = (WORD)d_nomemleft;
     bigpc = d_bigpc;
     pc = d_pc;
