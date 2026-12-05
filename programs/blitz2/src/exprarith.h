@@ -103,6 +103,12 @@ int64_t exprarith_q48_down(unsigned op, int64_t a, int64_t b, unsigned *flags);
  *         bits the sign extension of its low 32 bits (a 16.16 value). */
 int exprarith_narrow(int64_t v);
 
+/** @brief The product a * b into *r; 1 = it does not fit 64 bits (*r then
+ *         wrapped), as __builtin_mul_overflow.  One function, not inlined,
+ *         for the exact arithmetic of the constant folding (gcc inlines
+ *         the 64-bit overflow check, a long sequence on the 68000). */
+int exprarith_mulovf(int64_t a, int64_t b, int64_t *r);
+
 /** @brief The casts.
  *
  * whole -> 48.16 and 16.16 -> 48.16 are exact; 48.16 -> 16.16 keeps the

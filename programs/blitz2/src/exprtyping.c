@@ -67,11 +67,6 @@ static struct rq rq_int(int64_t v)
     return rq_make(v, 1, 1);
 }
 
-static int mul_ovf(int64_t a, int64_t b, int64_t *r)
-{
-    return __builtin_mul_overflow(a, b, r);
-}
-
 static struct rq rq_op(struct rq a, struct rq b, char op)
 {
     int64_t x, y, n, d;
@@ -82,17 +77,17 @@ static struct rq rq_op(struct rq a, struct rq b, char op)
     switch (op) {
     case '+':
     case '-':
-        if (mul_ovf(a.n, b.d, &x) || mul_ovf(b.n, a.d, &y) || mul_ovf(a.d, b.d, &d))
+        if (exprarith_mulovf(a.n, b.d, &x) || exprarith_mulovf(b.n, a.d, &y) || exprarith_mulovf(a.d, b.d, &d))
             return rq_make(0, 1, 0);
         if (op == '+' ? __builtin_add_overflow(x, y, &n) : __builtin_sub_overflow(x, y, &n))
             return rq_make(0, 1, 0);
         return rq_make(n, d, 1);
     case '*':
-        if (mul_ovf(a.n, b.n, &n) || mul_ovf(a.d, b.d, &d))
+        if (exprarith_mulovf(a.n, b.n, &n) || exprarith_mulovf(a.d, b.d, &d))
             return rq_make(0, 1, 0);
         return rq_make(n, d, 1);
     default:                    /* '/', b not 0 */
-        if (mul_ovf(a.n, b.d, &n) || mul_ovf(a.d, b.n, &d))
+        if (exprarith_mulovf(a.n, b.d, &n) || exprarith_mulovf(a.d, b.n, &d))
             return rq_make(0, 1, 0);
         return rq_make(n, d, 1);
     }
@@ -1701,7 +1696,7 @@ static int cls_pcfits(const struct exprtyping_node *n)
 
     if (n->qset)
         return n->q < (int64_t)32768 * 65536;
-    return n->num >= 0 && n->den > 0 && !__builtin_mul_overflow(n->den, (int64_t)32768, &lim) && n->num < lim;
+    return n->num >= 0 && n->den > 0 && !exprarith_mulovf(n->den, (int64_t)32768, &lim) && n->num < lim;
 }
 
 /* exact in 16.16 and in the Quick range: the written value (inexact: not
@@ -1712,7 +1707,7 @@ static int cls_pcexact(const struct exprtyping_node *n)
 
     if (n->qset)
         return !n->inexact && cls_pcfits(n);
-    return !n->inexact && cls_pcfits(n) && !__builtin_mul_overflow(n->num, (int64_t)65536, &s) && !(s % n->den);
+    return !n->inexact && cls_pcfits(n) && !exprarith_mulovf(n->num, (int64_t)65536, &s) && !(s % n->den);
 }
 
 /* a constant with a point (n, NULL: none) that is a Quick-class operand
