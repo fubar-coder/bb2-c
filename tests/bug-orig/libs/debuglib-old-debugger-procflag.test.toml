@@ -1,0 +1,23 @@
+# debuglib-old-debugger-procflag.test.bas: the driver runs from the editor
+# with the debugger, the CD's (older) debugger module in every cell (the
+# cell with the C libraries stays on the side port and is skipped without
+# the CD), on a 68000 with Kickstart 3.1; the cells with the CD's debuglib
+# crash at the Statement's TRAP #4 (an address error at $FFFF in the
+# program's process, the crash check ends the session)
+fixed-orig = 1266
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@CD_BLITZ2@/DEFAULTDBUG"
+machine = "a600"
+
+[asserts]
+session = "== done"
+
+[deviations."libs=cd"]
+session = "== crash"
+"crash.vector" = "== 3"
+"crash.address" = "== $FFFF"
+"crash.task" = "== \"Blitz ][ Program Proc\""
+"check.proc_call.after" = "== not-run"
+"end.case" = "not exists"
+"end.run" = "not exists"
