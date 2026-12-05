@@ -2,7 +2,7 @@
 # its 8192 bytes whatever the option says (#336), so it cannot make the
 # resident ("Macro too Big", in the log of the job r) and the compile of the
 # driver fails at !big; the original also hangs at its exit (the buffer is
-# freed with the option's size), which ends the session at its limit: a
+# freed with the option's size), which the end-on-alert below ends early: a
 # session of its own for the original compiler
 # The end is not defined (memory corruption): the general alternatives of
 # tests/README.md, "Alternative ends".
@@ -10,6 +10,11 @@ fixed-orig = 995
 files = ["r.bb2|@TESTDATA@/compiler-resmacs-textlen-max.res"]
 jobline = ["macrobuf=100000", "resident=r|CORPUS:r.bb2|CORPUS:out/r.res|defaults"]
 timeout = 60
+# the original raises the recoverable alert 0100000F during the compile and
+# hangs at its exit: the alert ends the session as a crash, 15 s after it (the
+# alert shows about 11 s, then the compile result is written)
+end-on-alert = "any"
+crash-grace = 15
 isolate = ["compiler=orig195"]
 
 [deviations."compiler=orig195"]
