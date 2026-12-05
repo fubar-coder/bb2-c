@@ -228,7 +228,7 @@ bitmap# × 64 in RIAnimInit's x,y form overflows (no change) from 64 ×
   rows), and a test would cost every run and copy op of RINextAnimFrame,
   the game path (D-007). The bug-orig test `rianimlib-delta-count-zero`
   stays REPRODUCED.
-* BUG(orig) (#1120, the part not fixed): the ops of a `DLTA`'s columns, and the ANIM7 data they take, are not
+* BUG(orig) (#1265, closed wontfix, the part of #1120 not fixed): the ops of a `DLTA`'s columns, and the ANIM7 data they take, are not
   bounded by the chunk: a corrupt op list reads on behind the `DLTA` and
   writes its deltas into the planes or behind them (user decision "C2 findings" of 2026-11-19: a check per op would
   cost every delta op of RINextAnimFrame, the game path, D-007; bug-orig
