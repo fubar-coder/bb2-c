@@ -823,6 +823,28 @@
 # banim.nextframe 471504.6 -> 196551.7/196552.3 (476223 -> 198521; 0.93 of
 # the original's 210305.7); banim.anim5 196912.9/196914.4 and banim.anim7
 # 97555.4/97555.8 unchanged.
+# #1257: the two levels of the per-frame lines (bmod.vblmod, bmod.vblfx).  The
+# loops themselves are stable; the baseline "empty", the first loop after
+# BLITZ, ran inside a start-up transient of the OS's vertical-blank handling
+# (every frame costs 70 to 300 cycles more for the first 25 to 110 frames) and
+# moved by 900 to 4100 units between snapshots: 5 to 12 % of the value.  Now
+# bmod waits 300 frames after the timer set-up, measures "empty" last (after
+# the final StopModule, printed first) and has the guard line settle (a loop
+# right after the wait: 0 while the transient is over, 70 to 300 if it still
+# runs; budget 5).  The loop count of lp is 147350 (not 150000): a count
+# sweep (bmod.vblmod 2417.7 to 2502.5 over 146000 to 148000, a step of 30 to
+# 80 where a loop gains or loses one interrupt) puts 150000 and 147500 near a
+# step; 147150 to 147550 is one plateau, 147350 its middle.  Measured on main
+# c62c74048 plus the task: 8 runs in 4 fresh-snapshot states and warm,
+# vblmod 2463.5 to 2465.2, vblfx 4146.6 to 4149.0, playmed 9782.6 to 9784.1,
+# settle -0.1 to 2.8 (before: vblmod 2270.7 to 2335.8 and vblfx 3926.0 to 3990.7
+# with the tolerance 120/130; the values rise because the old baseline was
+# inflated).  Budgets 2465~8, 4149~8, 9784~7 (playmed 9796 before) and
+# settle 5; the targets from four runs of the orig pass (perf_bmod.pass, tag
+# orig, two of them fresh snapshots; the larger value): vblmod 2687.2 (before
+# 2409.5), vblfx 4211.5 (3925.3), playmed 9951.0 (9950.0).  The port is 0.92
+# times the original for vblmod, 0.99 for vblfx.  The gain of #1255's lea form
+# (-9 per frame, measured in the analysis) is now above the spread.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1070,9 +1092,10 @@ bmisc.fadepalette          3011~40     3044.9  FadePalette 1,2,q1
 bmisc.vpos                     79       72.9  c=VPos
 bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
-bmod.vblmod                 2418~120   2409.5  PlayModule playing: its interrupt, cycles per frame
-bmod.playmed                9796~7     9950.0  PlayMed
-bmod.vblfx                3991~130   3925.3  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmod.settle                     5          -  the guard: a loop right after the wait of 300 frames, cycles per frame (0 while the start-up transient of #1257 is over)
+bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
+bmod.playmed                9784~7     9951.0  PlayMed
+bmod.vblfx                  4149~8   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))

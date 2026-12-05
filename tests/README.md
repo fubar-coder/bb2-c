@@ -2512,13 +2512,24 @@ cycle values do not depend on the host's load or on what else runs
   generates, and for blits the wait for the blitter. `emptylong` (the
   empty loop again, 150000 iterations) must come out at 0. `bmod.vblmod`
   is the empty loop while PlayModule plays: its value is the cycles per
-  PAL frame (142102 cycles) the interrupt takes. In `bmod` the `empty` loop
-  is the very loop the module plays under (the subroutine `lp`, 150000
-  iterations, run before PlayModule and after a `VWait` while it plays), so
-  the value does not move with the code layout of the libraries (padding
-  medlib by 0 to 18002 bytes: 2298 to 2328; a loop at another address gave
-  2256 to 2423); a session whose snapshot was made anew still varies by
-  about 110.
+  PAL frame (142102 cycles) the interrupt takes. In `bmod` the `empty` loop is
+  the very loop the module plays under (the subroutine `lp`, 147350
+  iterations, run after a `VWait` while it plays), so the value does not move
+  with the code layout of the libraries. The settle pattern (#1257): after `BLITZ` the OS's
+  vertical-blank handling runs a start-up transient (every frame costs 70 to
+  300 cycles more for the first 25 to 110 frames, a length that differs
+  between snapshots), which inflated the baseline when `empty` was the first
+  loop and moved the value by 5 to 12 %. `bmod` therefore waits 300 frames
+  (`VWait 300`) after the timer set-up, measures `empty` last (after the final
+  `StopModule`, with no module playing: a playing module slows the loop by
+  0.23 %) and prints it first, and has the guard line `settle` (a loop right
+  after the wait, printed per frame: 0 while the transient is over, 70 to 300
+  if it still runs; budget 5): a longer transient fails the test instead of
+  shifting the level. The count 147350 is the middle of a plateau of the
+  counts that give the same number of interrupts in the window (147150 to
+  147550; at 150000 a loop sits on a step of 30 to 80 cycles). The values
+  of fresh snapshots now spread by less than 2.5 (tolerance 8). The other
+  programs still have `empty` first.
   `bproc` has the string procedure loops (a Statement and a Function with a
   string parameter and a local string, and a Statement whose local string
   grows: memlib's locfree) in a program of their own: every call

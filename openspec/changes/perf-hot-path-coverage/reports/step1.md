@@ -99,3 +99,15 @@ boot state, not from the player. The fresh-snapshot values, the less
 layout-bound state, did not rise: vblmod 2279 -> 2271, vblfx 3933 -> 3926,
 2.7 % and 0.2 % lower; a gain of the size of #1255's saving (a few cycles
 per voice and frame) is below the loops' two-level spread.
+
+**Resolved (#1257, perf-follow-ups).** The two levels came from the baseline,
+not from the loops: `empty`, the first loop after `BLITZ`, ran inside a
+start-up transient of the OS's vertical-blank handling (every frame 70 to 300
+cycles dearer for the first 25 to 110 frames, a length that differs between
+snapshots). `bmod` now waits 300 frames, measures `empty` last and has the
+guard line `settle`; on main c62c74048 plus the fix, eight runs (warm and four
+fresh-snapshot states) give `vblmod` 2463.5 to 2465.2 and `vblfx` 4146.6 to
+4149.0 (before 2270.7 to 2335.8 and 3926.0 to 3990.7, the baseline having been
+too low), budgets `2465~8` and `4149~8`, targets 2687.2 and 4211.5 from the
+original. The note above on the two levels is superseded; #1255's gain (-9 per
+frame, analysis of #1257) is above the spread now.
