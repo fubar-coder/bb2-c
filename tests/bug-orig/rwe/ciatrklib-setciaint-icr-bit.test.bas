@@ -9,6 +9,9 @@
 ; test of #453) has the event 805 in row 0; the program starts it in CIA
 ; mode and reads the event after 50 frames.
 ; Correct: the CIA interrupt plays the module: the event is 5.
+; On the a500 (68000) the same two reads are an address error: the
+; original ends at its start ("Software error - task held"), the corrected
+; library plays.
 DEFTYPE .l
 
 !TestCase{cia_event}
