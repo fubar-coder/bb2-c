@@ -16,6 +16,7 @@ its logic.
 | [`results`](results/README.md) | a result against its expectation or the previous build: test output against expect files, the library files against the `prev` build, the CD result table, the TED oracle data |
 | [`testinfo`](testinfo/README.md) | records of test runs: statistics from JUnit files, coverage per test, the tests a change can affect |
 | [`mktestdata`](mktestdata/README.md) | binary test data (8SVX, ILBM, modules, `.xtra`, fixed layouts) from a text description |
+| [`bytepatch`](bytepatch/README.md) | a copy of a file with bytes replaced at an offset, only where the file holds the expected bytes (the original library the benchmark measures with one fix) |
 | [`hdftool`](hdftool/README.md) | AmigaDOS hardfiles (RDB or raw partition, OFS/FFS): read and adapt; sets up the Workbench hardfiles from Amiga Forever |
 | [`tedfont`](tedfont/README.md) | TED-C's screen fonts of 256 glyphs: TED 1.1's font files and the glyph text sources joined, and the check of that build step |
 | [`siteexamples`](siteexamples/README.md) | the Blitz Basic examples of the website: every fenced block has an entry in a manifest (run or compiled only, with the reason) and is written as a source for the emulator tests |
@@ -50,7 +51,7 @@ builds only the host side, every tool a target of its own
 
 ## Command line
 
-Every tool has subcommands (except `mktestdata` and `amiga_run`) and
+Every tool has subcommands (except `mktestdata`, `bytepatch` and `amiga_run`) and
 `--help` on every level. Exit status: 0 success, 1 the check failed or
 an error, 2 a wrong command line, 77 skipped (a missing input such as the
 CD or Amiberry); a tool's README names the codes it adds.

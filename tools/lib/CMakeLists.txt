@@ -14,6 +14,8 @@
 #   asmcmp     assembler routines against the original (objdump)
 #   mktestdata  binary test data (8SVX, ILBM, MED and tracker modules) from
 #              a text description (the bug-orig tests)
+#   bytepatch  a checked patch of bytes at an offset of a file (the
+#              original library a benchmark measures with one fix)
 #   bb22       the "BB22" source format of some RWE sources, in TED's format
 #   blitzres   Blitz Basic 2 resident files: constants written, contents
 #              read; the constants of NDK FD files and includes
@@ -110,6 +112,7 @@ add_subdirectory(checklabels)
 add_subdirectory(checkdata)
 add_subdirectory(asmcmp)
 add_subdirectory(mktestdata)
+add_subdirectory(bytepatch)
 add_subdirectory(bb22)
 add_subdirectory(blitzres)
 add_subdirectory(bblines)

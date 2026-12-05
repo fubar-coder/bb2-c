@@ -81,6 +81,7 @@ set(HUNKCHECK ${HOST_TOOLS_DIR}/hunkcheck/hunkcheck)             # checks the fi
 set(TEDFONT ${HOST_TOOLS_DIR}/tedfont/tedfont)                  # TED-C's 256-glyph screen fonts
 set(AMIGA_RUN ${HOST_TOOLS_DIR}/amiga_run/amiga_run)             # runs a script in Amiberry
 set(MKTESTDATA ${HOST_TOOLS_DIR}/mktestdata/mktestdata)         # test data from a description
+set(BYTEPATCH ${HOST_TOOLS_DIR}/bytepatch/bytepatch)           # a file with checked bytes replaced at an offset
 set(BLITZRES ${HOST_TOOLS_DIR}/blitzres/blitzres)               # resident files with constants
 set(RESULTS ${HOST_TOOLS_DIR}/results/results)                  # results against expectations, the prev build
 set(SITEEXAMPLES ${HOST_TOOLS_DIR}/siteexamples/siteexamples)    # the site's Blitz examples against their manifest
