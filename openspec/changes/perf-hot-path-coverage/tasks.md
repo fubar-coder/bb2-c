@@ -17,7 +17,7 @@ Measurement only: no library, compiler or TED code changes, no result changes (n
 
 ## 3. Step 2: new programs for the RWE CPU loops (after group 2)
 
-- [ ] 3.1 `bfx` (`; @rwe rifxlib rigfxlib`): `zoomx2`, `zoomx4`, `zoomx8`, `zoomxy`, `reducex2`, `derez`, `clearbitmap`, `fadeinbitmap`, `cpucls`, `mergebitplanes`, `paladjust` on two bitmaps with a pattern the program draws; first check that `ClearBitmap`/`FadeInBitmap` with delay 0 do not wait for frames. Verify: `ctest --preset perf -R perf_bfx`, targets from `perf_bfx.pass` (tag `orig`).
+- [x] 3.1 `bfx` (`; @rwe rifxlib rigfxlib`): `zoomx2`, `zoomx4`, `zoomx8`, `zoomxy`, `reducex2`, `derez`, `clearbitmap`, `fadeinbitmap`, `cpucls`, `mergebitplanes`, `paladjust` on two bitmaps with a pattern the program draws; first check that `ClearBitmap`/`FadeInBitmap` with delay 0 do not wait for frames. Verify: `ctest --preset perf -R perf_bfx`, targets from `perf_bfx.pass` (tag `orig`).
 - [ ] 3.2 `btrk` (`; @rwe ciatrklib ritrackerlib`): `playtracker`, `trackplay` per call (as `bmod.playmed`) on `t111_song.mod`, and the CIA interrupt per frame (as `bmod.vblmod`, the empty loop the one it runs under) if its runs are stable. Verify: `ctest --preset perf -R perf_btrk`, targets from its `orig` pass; the frame loop with `B~T` from five runs, or left out with the spread named.
 - [ ] 3.3 `bbomb` (`; @rwe blitzbomberslibtwo`): `starfield`, `drawbullet`, `erasebullet`, `killinvader` with a star table and sprite data built in memory. Verify: `ctest --preset perf -R perf_bbomb`, targets from its `orig` pass.
 - [ ] 3.4 `bcopfx` (`; @rwe ricopperfxlib`): `docolsplit`, `redocolsplit`, `coppermove` on a CopList with custom space. Verify: `ctest --preset perf -R perf_bcopfx`, targets from its `orig` pass.

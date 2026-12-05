@@ -765,6 +765,19 @@
 # 2295.6), budget 2418~120 kept. The 48 older bgfx lines all hold
 # (bgfx.printnum 15587.2 to 15587.7, nprintwv 12060.0 to 12061.0, print5
 # 11730.1 to 11730.8: they hold).
+# bfx (a new program: the CPU loops of the RWE userlibs rifxlib and rigfxlib,
+# header "; @rwe rifxlib rigfxlib riamosfunclib", perf-hot-path-coverage task
+# 3.1), from two runs on main d828b5115 plus the task (2026-12-05): zoomx2
+# 812236.1/812229.0, zoomx4 453175.6/453180.0, zoomx8 469793.6/469793.0,
+# zoomxy 24957499.1/24959584.0, reducex2 1064892.1/1064520.0, derez
+# 1510334.1/1509933.0, clearbitmap 2290852.1/2290900.0, fadeinbitmap
+# 3934100.1/3934102.0, cpucls 203025.7/203025.4, mergebitplanes
+# 1242.1/1243.8, paladjust 13720.0/13719.9. Their targets from two runs of
+# the pass perf_bfx.pass with the tag orig (the same values both times).
+# The port is 1.63, 2.17, 2.10, 2.33, 1.69, 1.71, 1.09, 1.17, 2.58, 1.37 and
+# 1.05 times the original (reports/step2.md). ClearBitmap and FadeInBitmap
+# with a delay of 1: the delay is a busy loop of 2^32 turns for 0 (#669),
+# not frames, so a delay of 1 measures the loop without a wait.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -837,6 +850,18 @@ bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3504     3686.2  c=FNSLength(0,t$) (32 characters)
+bfx.emptylong                   3          -  the empty loop again, 150000 iterations (the subtraction)
+bfx.zoomx2                 820362   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
+bfx.zoomx4                 457715   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
+bfx.zoomx8                 474495   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
+bfx.zoomxy               25209183 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
+bfx.reducex2              1075545   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
+bfx.derez                 1525441   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
+bfx.clearbitmap           2313812  2110454.2  ClearBitmap 1,1 (320 x 256 x 3, delay 1: the delay is a busy loop, 0 hangs, #669)
+bfx.fadeinbitmap          3973447  3374912.2  FadeInBitmap 0,1,1 (320 x 256 x 3, delay 1)
+bfx.cpucls                 205059    78694.6  CPUCls 1 (320 x 256 x 3)
+bfx.mergebitplanes           1260      905.7  Poke.w o+62,0 : MergeBitplanes 0,1,2,6 (the Poke makes the target a bitmap without planes again)
+bfx.paladjust              13861    13059.6  PalAdjust 1,0.5 (32 colours)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bgfx.blit16                 2069~2     2108.3  Blit 0,100,100
 bgfx.blit16s                 2075     2108.3  Blit 0,105,100
