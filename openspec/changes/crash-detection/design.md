@@ -266,6 +266,16 @@ all three runs.
   `tests/corpus/runner/cd.c`: a CD build goes on after a program of it
   crashed).
 
+- The opt-ins of decision 5 (task 5.4): the alert of the two
+  `compiler-resmacs-textlen-*` originals comes during the compile, not at
+  the exit: with the default grace of 2 s the session ended before the
+  compile result ("Macro not Found") was written and the tests failed.
+  They set `crash-grace = 15` (3.1 shows the alert about 11 s, then the
+  compile goes on): the session ends after 16.3 s (limit 60, before 62 s),
+  below the 20 s of the task. The TED records end after 12-14 s; their
+  `.orig` say `CRASH` (`ted-screenopen2-label-blitz2.orig` has a wildcard
+  state and stays as it was).
+
 ## Risks / Trade-offs
 
 - [Amiberry 8.5's `MONITOR` reply format is not documented and may change

@@ -38,7 +38,7 @@ coordinator's full acceptance is group 6.
 - [x] 5.2 Migrate: `session = "== timeout"`/`"== halt"` -> `"== crash"` where the recorded end was a crash; `[ends]` alternatives as observed; TED `.orig` `TIMEOUT`/`HALT` -> `CRASH` by the record target; `crash-check = "off"` (or `; @pass crash_check=off`) for the `done`-with-crash tests; the comments of the changed tomls that say "the session ends in a timeout". Verify: each changed file is listed in `recorded-crashes.md`; nothing outside that list changes (`git diff --stat`).
   Addition (the user's answer to the 11 `done` sessions of 5.1, 2026-12-05): the ten tests that end `done` after a crash get `crash-check = "off"` (`compiler-wb-exit-permit.test.toml`) or `; @crash-check off` (the nine TED records' `.drv`), and the build sessions of `corpusrun cd` (`tests/corpus/runner/cd.c`, the fixture `rwe_refbuild`) run without the check.
 - [x] 5.3 Switch the default to ending (`AMIGA_EMULATION_CRASH_CHECK` unset = on), in the same commit as 5.2. Verify: the migrated tests pass (`ctest -R` over their names, both sides, three runs for the `ritrackdisklib_disk_*` and the a500 ones); `bug-orig` verdicts unchanged against the last acceptance's JUnit file (`testinfo stats` of both); `ctest --preset host`.
-- [ ] 5.4 `end-on-alert = "any"` (decision 5, proposal) for the two `compiler_resmacs_*` tests and the tedab directive for the four TED ones, their `.orig` re-recorded. Verify: their verdicts unchanged, their `@stat` `session` below 20 s.
+- [x] 5.4 `end-on-alert = "any"` (decision 5, proposal) for the two `compiler_resmacs_*` tests and the tedab directive for the four TED ones, their `.orig` re-recorded. Verify: their verdicts unchanged, their `@stat` `session` below 20 s.
 
 ## 6. Acceptance (coordinator)
 

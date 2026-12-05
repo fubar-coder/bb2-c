@@ -14,6 +14,9 @@
 ; failed start, -1 (#357), leaving only the 2 allocations a failed start
 ; leaves too (ted-outmem-startfile-freed); the original goes on without
 ; a screen.
+; the original waits at a recoverable alert's requester: the alert ends its
+; session as a crash
+; @end-on-alert any
 ; @fixed-orig #1007
 ; @source none
 ; @command TEDAB:tools/inject alerts track allocfail=20000-45000/chip+1 blitz2:ted
