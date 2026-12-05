@@ -32,6 +32,14 @@ struct cdcmp_stats {
 int cdcmp_compare(const char *refname, const char *outname, const char *ref, const char *out,
                   char **report, struct cdcmp_stats *st);
 
+/*
+ * The rows of the table (a text) whose path (the first field) is one of the n
+ * paths, with the header line: the reference for a run that compiled only
+ * those sources (the pass key only=).  Malloc'd; NULL if out of memory.  A
+ * path that is not in the table gives no row, so the comparison reports the
+ * source as missing from the reference.
+ */
+char *cdcmp_restrict(const char *table, const char *const *paths, size_t n);
 
 #include "previntended.h"
 
@@ -43,12 +51,15 @@ int cdcmp_compare(const char *refname, const char *outname, const char *ref, con
  * row must be in both.  A row that differs is judged against the intended
  * list (previntended.h, TEST = the ctest name testname, NAME = the path of
  * the source): listed, it is reported "(intended)", not listed it is an
- * error; a listed row that does not differ is stale (an error too).  The
+ * error; a listed row that does not differ is stale (an error too, and so is
+ * one that was not compared at all unless partial: the run compiled only
+ * some sources, only=).  The
  * report (malloc'd) ends, if some row differed, with the line
  * `prev differs in: PREV_INTENDED="..."`.  0 = no difference that is not
  * intended and no stale entry, 1 = one, 2 = a table is malformed.
  */
 int cdcmp_prev(const char *testname, const char *curname, const char *prevname, const char *cur,
-               const char *prev, struct prevint *intended, char **report, struct cdcmp_stats *st);
+               const char *prev, struct prevint *intended, int partial, char **report,
+               struct cdcmp_stats *st);
 
 #endif

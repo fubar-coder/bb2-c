@@ -564,8 +564,30 @@ add_test(NAME corpus_cd COMMAND ${CORPUSRUN} cd ${CMAKE_CURRENT_BINARY_DIR}/corp
 math(EXPR limit "3600 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(corpus_cd PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
 # the same with blitz2-ab3 (BB2 mode: the editor is tedstub), against the
-# same table - spec ab3-compat/bb2-equivalence for the CD's sources
+# same table - spec ab3-compat/bb2-equivalence for the CD's sources - for a
+# representative subset of the CD's sources (the user's guideline "tests cover the code
+# paths, not every combination", round test-runtime of 2026-12-05): cd-ab3-subset.txt, chosen
+# by the coverage of blitz2-ab3 (its header says how); CORPUS_CD_AB3_FULL compiles them all.
+# corpus_cd (blitz2) stays complete.  The pass key only= (corpusrun cd) selects them and cuts the
+# table to compare with to them.
+set(CORPUS_CD_AB3_FULL OFF CACHE BOOL
+	"corpus_cd_ab3, corpus_cd_ab3_prev: compile every source of the CD, not the representative subset (cd-ab3-subset.txt)")
+file(READ ${CD_TABLE} cd_table_text)
+string(REGEX MATCHALL "\n[^\t\n]+" cd_table_paths "${cd_table_text}")
+list(TRANSFORM cd_table_paths STRIP)
+test_subset_keys(cd_ab3_subset ${CMAKE_CURRENT_SOURCE_DIR}/cd-ab3-subset.txt)
+test_subset_check("a source of the CD's table" ${CMAKE_CURRENT_SOURCE_DIR}/cd-ab3-subset.txt
+	"${cd_ab3_subset}" "${cd_table_paths}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cd-ab3-subset.txt)
+set(cd_ab3_only)
+if(NOT CORPUS_CD_AB3_FULL)
+	foreach(k IN LISTS cd_ab3_subset)
+		string(APPEND cd_ab3_only "only=${k}\n")
+	endforeach()
+endif()
+set(CD_PASS_EXTRA "${cd_ab3_only}")
 cd_pass(corpus_cd_ab3 $<TARGET_FILE:blitz2-ab3> ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd_ab3.tsv ${CD_TABLE})
+set(CD_PASS_EXTRA)
 add_test(NAME corpus_cd_ab3 COMMAND ${CORPUSRUN} cd ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd_ab3.pass)
 set_tests_properties(corpus_cd_ab3 PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
 
@@ -587,6 +609,9 @@ if(PREV_REQUESTED)
 		set(name corpus_${v}_prev)
 		set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
 		set(CD_PASS_EXTRA "test=${name}\ncurrent=${CMAKE_CURRENT_BINARY_DIR}/corpus_${v}.tsv\nreport=${work}.txt\n${PREV_INTENDED_LINES}")
+		if(v STREQUAL "cd_ab3")
+			string(APPEND CD_PASS_EXTRA "${cd_ab3_only}")
+		endif()
 		cd_pass(${name} ${prev_blitz2} ${work}.tsv)
 		set(CD_PASS_EXTRA)
 		prev_register(${name})

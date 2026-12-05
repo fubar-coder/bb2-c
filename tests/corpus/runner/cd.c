@@ -33,6 +33,12 @@
  *                      is not there is an error, one that does not compile
  *                      gives exit status 1 (the reference build of the RWE
  *                      sources, libs/userlibs/rwe/refbuild.cmake)
+ *   only=REL           only these sources, as source= but no executable is
+ *                      kept and every result is fine: a representative
+ *                      subset of the CD (tests/corpus/cd-ab3-subset.txt).
+ *                      The table of reference= and current= is cut to the
+ *                      listed sources (cdcmp_restrict), so the others are
+ *                      not reported missing
  *   cache=PATH         optional: after a run with exit status 0, a record
  *                      of the inputs and outputs to PATH (cdcache.h); the
  *                      next run with the same inputs (the pass file, the
@@ -96,7 +102,8 @@ struct pass {
     char *blitz2, *deflibs, *acidlibs, *defaultdbug, *ted, *cache;
     char **assign_name, **assign_dir;
     size_t nassigns;
-    char **source_rel, **source_out;    /* source=REL|OUT */
+    char **source_rel, **source_out;    /* source=REL|OUT; only=REL: out is NULL */
+    int only;                           /* an only= was given */
     size_t nsources;
     unsigned timeout, parallel, stack, limit;
 };
@@ -243,6 +250,19 @@ static int parse(const char *text, char *err, size_t errlen)
             P.source_rel[P.nsources] = rel;
             P.source_out[P.nsources++] = out;
             free(val);
+            continue;
+        }
+        if (!strcmp(key, "only")) {
+            P.source_rel = realloc(P.source_rel, (P.nsources + 1) * sizeof(char *));
+            P.source_out = realloc(P.source_out, (P.nsources + 1) * sizeof(char *));
+            if (!*val || strchr(val, '|') || !P.source_rel || !P.source_out) {
+                snprintf(err, errlen, "line %u: only=REL", no);
+                free(val);
+                return -1;
+            }
+            P.source_rel[P.nsources] = val;
+            P.source_out[P.nsources++] = NULL;      /* no executable to keep */
+            P.only = 1;
             continue;
         }
         snprintf(err, errlen, "line %u: unknown key %s", no, key);
@@ -752,7 +772,17 @@ static int compare(const char *mine, FILE *log)
         fprintf(log, "%s: cannot read %s\n", me, refpath);
         return 2;
     }
-    rc = P.current ? cdcmp_prev(P.test, P.current, P.output, ta, mine, &P.intended, &report, &st)
+    if (P.only) {
+        /* only=: the table to compare with is cut to the compiled sources */
+        char *sub = cdcmp_restrict(ta, (const char *const *)P.source_rel, P.nsources);
+
+        free(ta);
+        if (!(ta = sub)) {
+            fprintf(log, "%s: out of memory\n", me);
+            return 2;
+        }
+    }
+    rc = P.current ? cdcmp_prev(P.test, P.current, P.output, ta, mine, &P.intended, P.only, &report, &st)
                    : cdcmp_compare(P.reference, P.output, ta, mine, &report, &st);
     free(ta);
     if (rc == 2) {
@@ -805,6 +835,9 @@ static int copy_sources(FILE *log)
     for (k = 0; k < P.nsources; k++) {
         struct job *j = NULL;
 
+        if (!P.source_out[k])
+            continue;
+
         for (i = 0; i < njobs; i++)
             if (!strcmp(jobs[i].rel, P.source_rel[k]))
                 j = &jobs[i];
@@ -851,7 +884,8 @@ static int cache_outputs(void)
     if (P.report)
         cache_outs[ncache_outs++] = P.report;
     for (i = 0; i < P.nsources; i++)
-        cache_outs[ncache_outs++] = P.source_out[i];
+        if (P.source_out[i])
+            cache_outs[ncache_outs++] = P.source_out[i];
     return 0;
 }
 
@@ -930,7 +964,8 @@ static int run(FILE *log)
     if (P.cache)
         remove(P.cache);
     for (i = 0; i < P.nsources; i++)
-        remove(P.source_out[i]);
+        if (P.source_out[i])
+            remove(P.source_out[i]);
     for (i = 0; i < sizeof files / sizeof files[0]; i++)
         if (access(files[i], R_OK)) {
             fprintf(log, "%s: no %s - skipped\n", me, files[i]);

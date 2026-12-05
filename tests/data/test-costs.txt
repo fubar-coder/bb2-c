@@ -3282,8 +3282,8 @@ compiler_selftest_unlisted_prev 1
 compiler_selftest_volamos_timeout_prev 1
 corpus 83
 corpus_cd 210
-corpus_cd_ab3 227
-corpus_cd_ab3_prev 200
+corpus_cd_ab3 37
+corpus_cd_ab3_prev 25
 corpus_cd_prev 193
 corpus_cd_prev_check 26
 corpus_expect_fixed_regressed 4

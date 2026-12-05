@@ -165,7 +165,11 @@ Compiles every `.bb2`/`.bb` of the CD with one compiler and writes the
 table `output=`; with `reference=` it compares the table with it and
 writes the comparison to `report=` and stdout. With `source=REL|OUT` only
 the named sources are compiled and their executables copied to `OUT` (the
-RWE reference build). With `cache=PATH` a successful run records its
+RWE reference build). With `only=REL` (any number of lines) the same
+selection without the copy (a source of any result is fine) for a
+representative subset of the CD: the table of `reference=` or `current=` is
+cut to the named sources, so the others are not reported as missing. With
+`cache=PATH` a successful run records its
 inputs and outputs; the next run with the same inputs and unchanged
 outputs ends at once without the emulator (`CDRUN_FORCE=1` in the
 environment runs anyway).
