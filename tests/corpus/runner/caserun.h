@@ -463,13 +463,26 @@ int cr_cell_inject(const struct tc_config *conf, const struct tc_matrix *m, size
 int cr_cell_wrap_inject(const struct tc_config *conf, const struct tc_matrix *m, size_t cell,
                         const struct tc_env *env);
 
+/** @brief The first crash of a cell's session (the crash check,
+           amiga_emulation.h): the queries crash.* */
+struct cr_crash {
+    int crashed;
+    unsigned vector;            /* 0: an alert */
+    unsigned long alert;        /* 0: an exception */
+    int has_address;            /* a bus or address error */
+    unsigned long address;
+    char task[32];              /* "": not read */
+};
+
 /** @brief A cell's run as cr_observe reads it. */
 struct cr_cellrun {
     const char *vol;            /* the host directory of its volume CORPUS: */
-    const char *session;        /* how its session ended: done, timeout, halt */
+    const char *session;        /* how its session ended: done, timeout, halt, crash */
     const struct corpus_pass *p;    /* its pass (editrun, the jobs of the data sources) */
     int inject;                 /* the program runs through inject (cr_cell_inject) */
     int wrap_inject;            /* the compiler runs through inject (cr_cell_wrap_inject) */
+    const struct cr_crash *crash;   /* the session's first crash, NULL: none (the
+                                       queries crash.* not captured) */
 };
 
 /** @brief The observation of a cell for the judge (o) and the texts it points to. */

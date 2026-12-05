@@ -97,6 +97,23 @@ set_tests_properties(blitz2_selftest_model_varying_end PROPERTIES LABELS emulato
 set_tests_properties(blitz2_selftest_model_varying_end_one PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${limit} PASS_REGULAR_EXPRESSION
 	"cell hang [^\n]*\n  no alternative end of \\[ends\\.\"compiler=port\"\\] [^\n]* holds:\n    the alternative returns:\n      assertion session == done [^\n]* does not hold: \"timeout\"\n.*model-varying-end-one\\.test\\.bas: case varies: FAILED\n")
+# the crash check (selftest/model-crash*.test.bas, a division by zero without runtime error
+# checking) in the mode that ends sessions: declared session == crash and crash.vector == 5,
+# the requester still seen: passes; the same with crash-check = "off" ends by the hang check
+# (timeout): passes; the declaration of before the check (session == timeout, broken input)
+# fails naming session
+math(EXPR limit "${BASIC_TEST_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+foreach(variant "" -off -timeout)
+	string(REPLACE "-" "_" v "${variant}")
+	add_test(NAME blitz2_selftest_model_crash${v} COMMAND ${CORPUSRUN} case --env ${BASIC_TEST_ENV}
+		--source ${CMAKE_CURRENT_SOURCE_DIR}/selftest/model-crash${variant}.test.bas --case div0)
+	set_tests_properties(blitz2_selftest_model_crash${v} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT ${limit} ENVIRONMENT AMIGA_EMULATION_CRASH_CHECK=on)
+endforeach()
+set_tests_properties(blitz2_selftest_model_crash blitz2_selftest_model_crash_off PROPERTIES
+	PASS_REGULAR_EXPRESSION "model-crash(-off)?\\.test\\.bas: case div0: PASSED\n")
+set_tests_properties(blitz2_selftest_model_crash_timeout PROPERTIES PASS_REGULAR_EXPRESSION
+	"assertion session == timeout [^\n]* does not hold: \"crash\"\n.*model-crash-timeout\\.test\\.bas: case div0: FAILED\n")
 # an announced runtime error judged like a check (selftest/model-expect-error.test.bas): the
 # port shows the announced error, the CD's libraries another one, which a deviation declares;
 # both sides pass, and without the deviation (model-expect-error-removed) the side originals

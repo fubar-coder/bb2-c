@@ -1,0 +1,12 @@
+# model-crash.test.bas: the crash check ends the session about 2 s after
+# the trap with the state crash, its vector 5; the requester's line is
+# still seen
+[asserts]
+session = "== crash"
+"crash.vector" = "== 5"
+"crash.address" = "not exists"
+requester = "contains \"Software Failure\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+"check.div0.after" = "== not-run"

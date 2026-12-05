@@ -574,6 +574,33 @@ static int eval(const struct tj_test *t, struct run *r, const struct tj_obs *obs
             snprintf(got, sizeof got, "%lld", obs->compile_rc);
         }
         break;
+    case TC_Q_CRASH_VECTOR:
+    case TC_Q_CRASH_ALERT:
+    case TC_Q_CRASH_ADDRESS: {
+        int has = a->q.kind == TC_Q_CRASH_VECTOR ? obs->has_crash_vector
+                  : a->q.kind == TC_Q_CRASH_ALERT ? obs->has_crash_alert : obs->has_crash_address;
+        long long v = a->q.kind == TC_Q_CRASH_VECTOR ? obs->crash_vector
+                      : a->q.kind == TC_Q_CRASH_ALERT ? obs->crash_alert : obs->crash_address;
+
+        if (!has) {
+            ok = p->op == TC_P_NOT_EXISTS;
+            snprintf(got, sizeof got, "not captured");
+        } else {
+            ok = p->op == TC_P_EXISTS || (p->op != TC_P_NOT_EXISTS && cmp_int(p->op, v, p->num));
+            if (a->q.kind == TC_Q_CRASH_VECTOR)
+                snprintf(got, sizeof got, "%lld", v);
+            else
+                snprintf(got, sizeof got, "$%08llX", (unsigned long long)v & 0xFFFFFFFFull);
+        }
+        break;
+    }
+    case TC_Q_CRASH_TASK:
+        ok = text_pred(p, obs->crash_task);
+        if (!obs->crash_task)
+            snprintf(got, sizeof got, "not captured");
+        else
+            snprintf(got, sizeof got, "\"%.200s\"", obs->crash_task);
+        break;
     case TC_Q_COMPILE_LOG_JOB:
     case TC_Q_COMPILE_JOB: {
         const char *v = NULL;
@@ -1084,6 +1111,10 @@ static int whole_program(int kind)
     case TC_Q_COMPILE_WARNING:
     case TC_Q_COMPILE_RC:
     case TC_Q_SESSION:
+    case TC_Q_CRASH_VECTOR:
+    case TC_Q_CRASH_ALERT:
+    case TC_Q_CRASH_ADDRESS:
+    case TC_Q_CRASH_TASK:
     case TC_Q_END_RUN:
         return 1;
     }
@@ -1184,6 +1215,10 @@ static int run_observation(int kind)
     case TC_Q_RUN:
     case TC_Q_RUN_RC:
     case TC_Q_RUN_OUTPUT:
+    case TC_Q_CRASH_VECTOR:
+    case TC_Q_CRASH_ALERT:
+    case TC_Q_CRASH_ADDRESS:
+    case TC_Q_CRASH_TASK:
         return 1;
     }
     return 0;
@@ -1297,7 +1332,10 @@ int tj_bundle_case(const struct tc_config *conf, const struct tc_matrix *m, cons
         }
     if (n != 1 || tc_cell_isolated(conf, m, c) || !strcmp(tc_cell_value(conf, m, c, tc_key("serial"), buf), "on")
         || !strcmp(tc_cell_value(conf, m, c, tc_key("editor-run"), buf), "on") || conf->ndata
-        || *tc_cell_value(conf, m, c, tc_key("hang-after"), buf))
+        || *tc_cell_value(conf, m, c, tc_key("hang-after"), buf)
+        || *tc_cell_value(conf, m, c, tc_key("crash-grace"), buf)
+        || *tc_cell_value(conf, m, c, tc_key("crash-check"), buf)
+        || *tc_cell_value(conf, m, c, tc_key("end-on-alert"), buf))
         return 0;
     if (!(key = tc_session_key(conf, m, c, env)))
         return -1;

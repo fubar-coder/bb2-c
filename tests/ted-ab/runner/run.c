@@ -207,6 +207,7 @@ struct run {
     int state, attempts, done, gates_ok;  /* gates_ok: of its last session */
     unsigned session;           /* the last one it was in */
     int halted;                 /* that session ended because the CPU halted */
+    int crashed;                /* that session ended by the crash check */
     char *dir;                  /* its run directory (RUN/sNNN/vol/runs/T/XX) */
     const char *verdict;        /* bug-orig: its verdict ("reference" for the reference) */
     int slow;                   /* how often it went again for a slow session (#1022) */
@@ -922,9 +923,11 @@ static const char *state_text(const struct run *r, char *buf, size_t len)
         break;
     case TEDAB_STARTED:
         /* started, no end: the session ended at its limit, or earlier
-           because the emulated CPU halted */
+           because the emulated CPU halted or the crash check ended it */
         if (r->halted)
             snprintf(buf, len, res && *res ? "HALT (%s)" : "HALT", res);
+        else if (r->crashed)
+            snprintf(buf, len, res && *res ? "CRASH (%s)" : "CRASH", res);
         else
             snprintf(buf, len, res && *res ? "TIMEOUT (%s)" : "TIMEOUT", res);
         break;
@@ -1475,6 +1478,13 @@ static int run(FILE *log)
                 ep.script = s->script;
                 ep.timeout = P.timeout;
                 ep.work_dir = emu;
+                /* the crash check as the runs' scripts say (bug-orig: one run) */
+                for (k = 0; k < s->n; k++) {
+                    const struct tedab_test *tt = runs[s->ids[k]].r.test;
+
+                    ep.crash_check |= tt->crash_off;
+                    ep.end_on_alert |= tt->end_on_alert;
+                }
                 s->e = amiga_emulation_start(&ep, err, sizeof err);
                 started |= s->e != NULL;
             }
@@ -1563,6 +1573,7 @@ static int run(FILE *log)
                 r->state = state[k];
                 r->gates_ok = s->gates_ok;
                 r->halted = st == AMIGA_EMULATION_HALT;
+                r->crashed = st == AMIGA_EMULATION_CRASH;
                 /* the run hit #340 (TED's a0toname, depends on the memory
                    layout), or was skipped because the run it waited for did
                    (tedab_session_waits_for): again, first in a new session.

@@ -968,6 +968,10 @@ TEST_CASE("bug-orig verdict", "[bugorig]")
     // neither
     CHECK(tedab_bugorig_verdict("OK", bad, "OK", bad, 1) == TEDAB_DIFFERS);
     CHECK(tedab_bugorig_verdict("TIMEOUT", "", "FAIL step 3 timeout", "", -1) == TEDAB_DIFFERS);
+    // a crash (the crash check ended the session): a record of TIMEOUT differs, one of CRASH not
+    CHECK(tedab_bugorig_verdict("TIMEOUT", "", "CRASH", "", -1) == TEDAB_DIFFERS);
+    CHECK(tedab_bugorig_verdict("CRASH", "", "CRASH", "", -1) == TEDAB_REPRODUCED);
+    CHECK(tedab_bugorig_verdict("CRASH", "", "TIMEOUT", "", -1) == TEDAB_DIFFERS);
     CHECK(tedab_bugorig_verdict("OK", bad, "OK", "  - expect: x missing\n", 0) == TEDAB_DIFFERS);
     // a wildcard line of the recorded original (behind "# varies: REASON",
     // removed before the verdict): the state line and a problem line
@@ -1127,4 +1131,42 @@ TEST_CASE("session script without the gates", "[script]")
     free(buf);
     free(with);
     free(without);
+}
+
+TEST_CASE("the crash check's directives", "[test]")
+{
+    // only in a bug-orig script (a session per run): @crash-check off, @end-on-alert any
+    {
+        tedab_test t{};
+        char err[300] = "";
+
+        REQUIRE(tedab_test_parse_mode("x", "; @source none\n; @nofiles\n; @crash-check off\n; @end-on-alert any\n",
+                                      &t, err, sizeof err, 1) == 0);
+        CHECK(t.crash_off == 1);
+        CHECK(t.end_on_alert == 1);
+        tedab_test_free(&t);
+    }
+    {
+        tedab_test t{};
+        char err[300] = "";
+
+        REQUIRE(tedab_test_parse_mode("x", "; @source none\n; @nofiles\n", &t, err, sizeof err, 1) == 0);
+        CHECK((t.crash_off == 0 && t.end_on_alert == 0));
+        tedab_test_free(&t);
+    }
+    for (const char *bad : { "; @crash-check on\n", "; @crash-check\n", "; @end-on-alert some\n",
+                             "; @end-on-alert any more\n" }) {
+        tedab_test t{};
+        char err[300] = "";
+        std::string text = std::string("; @source none\n; @nofiles\n") + bad;
+
+        INFO(bad);
+        CHECK(tedab_test_parse_mode("x", text.c_str(), &t, err, sizeof err, 1) == -1);
+        CHECK((strstr(err, "@crash-check off") || strstr(err, "@end-on-alert any")));
+        tedab_test_free(&t);
+    }
+    // not in a script of the A/B tests (sessions of several runs)
+    Test a("; @source none\n; @nofiles\n; @crash-check off\n");
+    CHECK(a.rc == -1);
+    CHECK(strstr(a.err, "@crash-check only in a bug-orig script"));
 }

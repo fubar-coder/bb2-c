@@ -427,6 +427,20 @@ int tedab_test_parse_mode(const char *name, const char *text, struct tedab_test 
                 return -1;
             }
             *(!strcmp(key, "est") ? &t->est : &t->font) = (int)v;
+        } else if (!strcmp(key, "crash-check") || !strcmp(key, "end-on-alert")) {
+            int check = !strcmp(key, "crash-check");
+
+            if (!bugorig) {
+                snprintf(err, errlen, "%s line %u: @%s only in a bug-orig script (a session per run)", name,
+                         no, key);
+                return -1;
+            }
+            if (nw != 1 || strcmp(w[0], check ? "off" : "any")) {
+                snprintf(err, errlen, check ? "%s line %u: @crash-check off" : "%s line %u: @end-on-alert any",
+                         name, no);
+                return -1;
+            }
+            *(check ? &t->crash_off : &t->end_on_alert) = 1;
         } else if (!strcmp(key, "roundtrip")) {
             t->roundtrip = 1;
         } else if (!strcmp(key, "nofiles")) {

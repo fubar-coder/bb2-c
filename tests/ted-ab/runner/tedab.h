@@ -62,6 +62,12 @@
  *                        the same is BROKEN (the fix does not show, the
  *                        directive is stale).  The other pairs are compared
  *                        as before; one line per issue, a pair once
+ * Only for the bug-orig tests (tests/bug-orig/ted, pass key bugorig=1: a
+ * session per run), the settings of the crash check (amiga_emulation.h):
+ *   ; @crash-check off   the session runs without the crash check (a run
+ *                        that goes on after a crash)
+ *   ; @end-on-alert any  a recoverable alert ends the session as a crash
+ *                        too (a run that waits at its requester)
  * Mostly for the bug-orig tests (tests/bug-orig/ted, pass key bugorig=1):
  *   ; @file NAME "DATA"  a file staged in work/ ("..." with \n \t \xHH,
  *                        also \x00); repeated lines append
@@ -143,6 +149,8 @@ struct tedab_test {
     char *file;                 /* its name in work/ (NULL: none) */
     unsigned combos;            /* bit = 1 << TEDAB_R5 ... */
     int norunerr, roundtrip, nofiles, font, est;
+    int crash_off;              /* bug-orig: @crash-check off */
+    int end_on_alert;           /* bug-orig: @end-on-alert any */
     char *opts;                 /* @opts spec, NULL = none */
     char *known;                /* @known REASON, NULL = none */
     unsigned fixed[TEDAB_NPAIRS]; /* @fixed-orig: the issue per tedab_pairs index, 0 =

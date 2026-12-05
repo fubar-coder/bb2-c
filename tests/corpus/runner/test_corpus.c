@@ -86,6 +86,20 @@ int main(void)
     CHECK(parse(BASE CONFIGS "hang_after=soon\nsource=/s\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "hang_after=\nsource=/s\n", err, sizeof err) == -1);
 
+    /* the crash check: crash_grace= seconds > 0, crash_check=off, end_on_alert=any; other
+       values refused */
+    CHECK(corpus_parse(BASE CONFIGS "crash_grace=5\ncrash_check=off\nend_on_alert=any\nsource=/s\n", &p, err,
+                       sizeof err) == 0 && p.crash_grace == 5 && p.crash_check_off && p.end_on_alert);
+    corpus_free(&p);
+    CHECK(corpus_parse(BASE CONFIGS "source=/s\n", &p, err, sizeof err) == 0 && !p.crash_grace
+          && !p.crash_check_off && !p.end_on_alert);
+    corpus_free(&p);
+    CHECK(parse(BASE CONFIGS "crash_grace=0\nsource=/s\n", err, sizeof err) == -1
+          && strstr(err, "crash_grace needs a number > 0"));
+    CHECK(parse(BASE CONFIGS "crash_check=on\nsource=/s\n", err, sizeof err) == -1
+          && strstr(err, "crash_check=off"));
+    CHECK(parse(BASE CONFIGS "end_on_alert=some\nsource=/s\n", err, sizeof err) == -1
+          && strstr(err, "end_on_alert=any"));
     /* hang_from=run: the silence counts from the first program run; only with hang_after= and
        runs, only the value run */
     CHECK(corpus_parse(BASE CONFIGS "hang_after=8\nhang_from=run\nsource=/s\n", &p, err,

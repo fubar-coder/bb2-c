@@ -1558,6 +1558,10 @@ TEST_CASE("testjudge: the cases that may be bundled", "[testjudge]")
     // environment's value
     CHECK(bundled("", "hang-after = 20\n") == 0);
     CHECK(bundled("", "hang-after = 8\n") == 0);
+    // a setting of the crash check
+    CHECK(bundled("", "crash-grace = 5\n") == 0);
+    CHECK(bundled("", "crash-check = \"off\"\n") == 0);
+    CHECK(bundled("end-on-alert = \"any\"\n", "") == 0);
     CHECK(bundled("hang-after = 20\n", "") == 0);
     // another session setting
     CHECK(bundled("", "uae = [\"cpu_speed=max\"]\n") == 0);
@@ -1823,5 +1827,75 @@ TEST_CASE("testjudge: the cases that assert the warnings run on their own", "[te
 
         CHECK(alone_of(f, "b") == 1);
         CHECK(alone_of(f, "a") == 0);
+    }
+}
+
+TEST_CASE("testjudge: the crash queries", "[testjudge]")
+{
+    std::string m;
+    obs o(head + "check|3|ok|$00000010|$00000010\n", 0);
+
+    // session == crash (the old declaration == timeout fails naming both)
+    {
+        fixture f("", "[asserts]\nsession = \"== crash\"\n\"end.case\" = \"not exists\"\n\"end.run\" = \"not exists\"\n"
+                          "rc = \"exists\"\n");
+
+        o.o.session = "crash";
+        CHECK(judge(f, o, m) == TJ_PASS);
+        o.o.session = "timeout";
+        CHECK(judge(f, o, m) == TJ_FAIL);
+        CHECK(has(m, "assertion session == crash") && has(m, "does not hold: \"timeout\""));
+    }
+    {
+        fixture f("", "[asserts]\nsession = \"== timeout\"\n\"end.case\" = \"not exists\"\n\"end.run\" = \"not exists\"\n"
+                          "rc = \"exists\"\n");
+
+        o.o.session = "crash";
+        CHECK(judge(f, o, m) == TJ_FAIL);
+        CHECK(has(m, "assertion session == timeout") && has(m, "does not hold: \"crash\""));
+    }
+    o.o.session = "crash";
+    // a division by zero: the vector, no alert, no address; its task
+    o.o.has_crash_vector = 1;
+    o.o.crash_vector = 5;
+    o.o.crash_task = "Initial CLI";
+    {
+        fixture f("", "[asserts]\n\"crash.vector\" = \"== 5\"\n\"crash.task\" = \"== \\\"Initial CLI\\\"\"\n"
+                          "\"crash.alert\" = \"not exists\"\nsession = \"== crash\"\n\"end.case\" = \"not exists\"\n"
+                          "\"end.run\" = \"not exists\"\nrc = \"exists\"\n");
+
+        CHECK(judge(f, o, m) == TJ_PASS);
+        o.o.crash_vector = 3;
+        CHECK(judge(f, o, m) == TJ_FAIL);
+        CHECK(has(m, "assertion crash.vector == 5") && has(m, "does not hold: 3"));
+        o.o.crash_vector = 5;
+        o.o.crash_task = nullptr;
+        CHECK(judge(f, o, m) == TJ_FAIL);
+        CHECK(has(m, "crash.task") && has(m, "does not hold: not captured"));
+        o.o.crash_task = "Initial CLI";
+    }
+    // not captured: the address of a division by zero
+    {
+        fixture f("", "[asserts]\n\"crash.address\" = \"exists\"\nsession = \"== crash\"\n"
+                          "\"end.case\" = \"not exists\"\n\"end.run\" = \"not exists\"\nrc = \"exists\"\n");
+
+        CHECK(judge(f, o, m) == TJ_FAIL);
+        CHECK(has(m, "assertion crash.address exists") && has(m, "does not hold: not captured"));
+        o.o.has_crash_address = 1;
+        o.o.crash_address = 1;
+        CHECK(judge(f, o, m) == TJ_PASS);
+    }
+    // an alert: the code as a $ value of 32 bits
+    {
+        fixture f("", "[asserts]\n\"crash.alert\" = \"== $81000005\"\nsession = \"== crash\"\n"
+                          "\"end.case\" = \"not exists\"\n\"end.run\" = \"not exists\"\nrc = \"exists\"\n");
+
+        o.o.has_crash_vector = 0;
+        o.o.has_crash_alert = 1;
+        o.o.crash_alert = (int32_t)0x81000005u;
+        CHECK(judge(f, o, m) == TJ_PASS);
+        o.o.crash_alert = 0x0100000F;
+        CHECK(judge(f, o, m) == TJ_FAIL);
+        CHECK(has(m, "does not hold: $0100000F"));
     }
 }

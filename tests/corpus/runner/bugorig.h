@@ -5,10 +5,11 @@
  * *correct* behaviour.
  *
  * Observation: what one configuration showed, as sections
- *   [session]  done | timeout | halt | exited early | failed  (the
- *              emulator session: a crash or a hang of the compiler or the
+ *   [session]  done | timeout | halt | crash | exited early | failed
+ *              (the emulator session: a hang of the compiler or the
  *              program ends in timeout, a crash that halts the emulated
- *              CPU in halt)
+ *              CPU in halt, one the crash check sees (an untrapped
+ *              exception, a dead-end alert) in crash)
  *   [compile]  the result of the job: ok | error LINE MESSAGE |
  *              failed REASON | none (no RESULT line: the compiler did not
  *              get that far)
