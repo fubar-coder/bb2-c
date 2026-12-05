@@ -159,3 +159,21 @@ target_compile_options(test_libhdr PRIVATE -Wall -Wextra)
 own_warnings(test_libhdr)
 set_target_properties(test_libhdr PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_libhdr COMMAND test_libhdr "~[files]")
+
+#   libcode  a library's code read back from its copy in the library area
+#            (src/libcode.c, design D3 (a)): a synthetic copy here
+#            ("~[files]"); every library of the built acidlibs ("[files]",
+#            LIBCODE_FILES) in blitz2_libcode_files, which
+#            programs/blitz2/CMakeLists.txt registers with the file.
+add_library(blitz2_libcode_host STATIC ${BLITZ2_SRC}/libcode.c)
+set_target_properties(blitz2_libcode_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
+target_compile_options(blitz2_libcode_host PRIVATE -Wall -Wextra -pedantic)
+own_warnings(blitz2_libcode_host)
+target_include_directories(blitz2_libcode_host PUBLIC ${BLITZ2_SRC})
+
+add_executable(test_libcode test_libcode.cpp)
+target_link_libraries(test_libcode PRIVATE blitz2_libcode_host blitz2_libhdr_host snitch::snitch)
+target_compile_options(test_libcode PRIVATE -Wall -Wextra)
+own_warnings(test_libcode)
+set_target_properties(test_libcode PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_libcode COMMAND test_libcode "~[files]")
