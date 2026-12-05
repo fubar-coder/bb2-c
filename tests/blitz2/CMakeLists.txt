@@ -212,7 +212,7 @@ set_tests_properties(blitz2_model_readme_example PROPERTIES LABELS emulator SKIP
 # case --prev) with broken input, in a build without a prev build: the driver of
 # selftest/model-prev.test.bas (one compile, model-prev, without runtime error checking) compiled
 # by this build's compiler as "prev", or by hangstub (tests/corpus/amiga/hangstub.c, never ends: a
-# prev compiler whose result differs; the session's time limit is the test's, 30 s):
+# prev compiler whose result differs; the session's time limit is the test's, 10 s):
 #   blitz2_selftest_model_same_prev      the same compiler: passes
 #   blitz2_selftest_model_differs_prev   hangstub: fails, naming the compile
 #   blitz2_selftest_model_intended_prev  hangstub, the compile named: passes, "(intended)"

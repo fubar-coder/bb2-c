@@ -171,6 +171,20 @@ that name "30 s" follow. ctest TIMEOUTs computed from `30 * 2` stay
 (they are upper bounds).
 `Point: 20 s is too short for the ritrackdisklib cells on a loaded host — L2 Possible / I1 Low / E2 Reasoned → Monitor` (three runs of the eight under the full preset's load).
 
+Measured (task 1.1, 2026-12-05, worktree of main 9b552b347): no JUnit
+file of a full `all` run was at hand (the main checkout's were empty), so
+the registrations ran three times with `ctest -j6` and three more with
+`-j8` beside the 16 `ritrackdisklib_disk_*` tests and an analyst's
+sessions: the normal run of `model-local-data.test.bas` (cells and the
+`clib` compiles of its prev comparison, `end=done`) took at most
+`timed` 2.81 s; times 3 is 8.4 s, below 10, so
+`model-local-data.test.toml` takes 10 s as well. The sessions of the
+eight `ritrackdisklib-disk-*` tomls that end `done` (the port's cells:
+a500 cold, a500-204 cold, a1200) took at most `timed` 12.35 s (a500,
+cold, three cells in one session); the originals' a500 sessions that
+crash end at the limit, `timed` 20.3 s; the verdicts were the same in
+all three runs.
+
 ## Risks / Trade-offs
 
 - [Amiberry 8.5's `MONITOR` reply format is not documented and may change
