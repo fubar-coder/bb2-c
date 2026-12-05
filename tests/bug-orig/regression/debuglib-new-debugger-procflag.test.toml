@@ -1,0 +1,10 @@
+# debuglib-new-debugger-procflag.test.bas: the driver runs from the editor
+# with the debugger and the CD's newer debugger module (the cell with the C
+# libraries, skipped without the CD), on a 68000 with Kickstart 3.1
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@CD@/EXTRAS/NEWDEBGGER/DEFAULTDBUG"
+machine = "a600"
+
+[asserts]
+session = "== done"

@@ -101,6 +101,7 @@ extern APTR h6, h7;                     /* docall / procedure handler */
 extern UBYTE *procsp, procstack[];
 extern UBYTE *intsp, intstack[];
 extern UWORD *procflag;                 /* dosethandler d0 */
+extern UWORD noprocflag;                /* a zero word: no procedure handler */
 extern char statehandler_[], superhandler_[], userhandler_[];
 extern char waithandler_[], evalhandler_[];
 extern char mytrap0[], mytrap1[], mytrap2[], mytrap3[], mytrap4[], mytrap5[];
@@ -113,7 +114,7 @@ BLITZ_ASM_BLOCK(data,
 "   .globl  _intsoff,_oldmode,_flags,_tokens,_supertext,_usertext,_evaltext\n"
 "   .globl  _exectext,_handler,_statehandler,_superhandler,_userhandler\n"
 "   .globl  _waithandler,_evalhandler,_h6,_h7,_procsp,_procstack,_intsp\n"
-"   .globl  _intstack,_procflag\n"
+"   .globl  _intstack,_procflag,_noprocflag\n"
 "   .globl  _statehandler_,_superhandler_,_userhandler_,_waithandler_,_evalhandler_\n"
 "_intsoff:      .word   0\n"
 "_oldmode:      .word   0\n"
@@ -138,7 +139,8 @@ BLITZ_ASM_BLOCK(data,
 "               .space  6*32*4\n"       /* Ds.l 6*32 ;procmax  ;maximum proc nest */
 "_intsp:        .long   _intstack\n"
 "_intstack:     .space  2*16*4\n"       /* max interupt nest */
-"_procflag:     .long   0\n"
+"_procflag:     .long   _noprocflag\n"
+"_noprocflag:   .word   0\n"          /* Fixed (#1266): no procedure flag */
 /* default handlers */
 "_statehandler_: cmp.w  d0,d0\n"
 "   rts\n"
@@ -790,6 +792,13 @@ struct handlers {
 };
 static_assert(sizeof(struct handlers) == 8 * 4);
 
+/* an address a debugger passes for the procedure flag or a handler: non
+   zero, even and in memory exec knows (#1266) */
+static int plausible(const void *p)
+{
+    return p && !((ULONG)p & 1) && TypeOfMem((APTR)p) != 0;
+}
+
 /**
  * @brief $D502 dosethandler: installs the debugger front end's handlers.
  *
@@ -798,6 +807,18 @@ static_assert(sizeof(struct handlers) == 8 * 4);
  * word (TRAP #4/#5 call the procedure handler while it is non zero).  The
  * assembler wrapper below also returns a0/a1/a2 (the binary, not the
  * source).
+ *
+ * Fixed (#1266): the flag pointer and the entries 6 and 7 are taken only
+ * from a debugger that passes them: all three non zero, even and in
+ * memory exec knows (TypeOfMem).  The older debugger (bblibsrc/dhandler.bb2,
+ * the CD's BLITZ2/DEFAULTDBUG) passes six handlers and leaves d0 as it
+ * was ($FFFF); the original took both, and the TRAP #4 of the first
+ * procedure read the word at $FFFF (an address error on a 68000) and could
+ * call the code behind the table.  Such a debugger now gets the zero word
+ * `noprocflag` and the default handler (an RTS) for entries 6 and 7: no
+ * procedure handler, as with the source of debuglib.  `procflag` points
+ * to that word from the start too (the original: 0, so the TRAP #4/#5 of
+ * a run without a debugger module read the word at address 0).
  *
  * @param pflag  d0: pointer to the procedure flag word
  * @param tab    a0: the handler table
@@ -808,15 +829,21 @@ static APTR BLITZ_ROUTINE dosethandler_c(UWORD *pflag BL_REG(d0),
 {
     APTR old = handler;
 
-    procflag = pflag;
     handler = (APTR)tab;
     statehandler = tab->state;
     superhandler = tab->super;
     userhandler = tab->user;
     waithandler = tab->wait;
     evalhandler = tab->eval;
-    h6 = tab->call;
-    h7 = tab->proc;
+    if (plausible(pflag) && plausible(tab->call) && plausible(tab->proc)) {
+        procflag = pflag;
+        h6 = tab->call;
+        h7 = tab->proc;
+    } else {
+        procflag = &noprocflag;
+        h6 = evalhandler_;
+        h7 = evalhandler_;
+    }
     return old;
 }
 /* d0 = old table, a0 = trap registers, a1 = &oldmode, a2 = tokens; the
