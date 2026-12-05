@@ -6468,17 +6468,17 @@ static struct p5q p5qop(struct p5q a, struct p5q b, unsigned op)
     switch (op) {
     case ETO_ADD:
     case ETO_SUB:
-        if (__builtin_mul_overflow(a.n, b.d, &x) || __builtin_mul_overflow(b.n, a.d, &y)
-            || __builtin_mul_overflow(a.d, b.d, &d)
+        if (exprarith_mulovf(a.n, b.d, &x) || exprarith_mulovf(b.n, a.d, &y)
+            || exprarith_mulovf(a.d, b.d, &d)
             || (op == ETO_ADD ? __builtin_add_overflow(x, y, &n) : __builtin_sub_overflow(x, y, &n)))
             return p5qmake(0, 1, FALSE);
         return p5qmake(n, d, TRUE);
     case ETO_MUL:
-        if (__builtin_mul_overflow(a.n, b.n, &n) || __builtin_mul_overflow(a.d, b.d, &d))
+        if (exprarith_mulovf(a.n, b.n, &n) || exprarith_mulovf(a.d, b.d, &d))
             return p5qmake(0, 1, FALSE);
         return p5qmake(n, d, TRUE);
     default:                        /* ETO_DIV, b not 0 */
-        if (__builtin_mul_overflow(a.n, b.d, &n) || __builtin_mul_overflow(a.d, b.n, &d))
+        if (exprarith_mulovf(a.n, b.d, &n) || exprarith_mulovf(a.d, b.n, &d))
             return p5qmake(0, 1, FALSE);
         return p5qmake(n, d, TRUE);
     }
@@ -6592,7 +6592,7 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
             *enc = E == T_LONG ? (ULONG)x : (UWORD)x;
             return TRUE;
         }
-        if (__builtin_mul_overflow(v.n, (int64_t)65536, &m))
+        if (exprarith_mulovf(v.n, (int64_t)65536, &m))
             m = v.n < 0 ? INT64_MIN : INT64_MAX;
         else if (p->t.cls == T_FLOAT)
             m /= v.d;
@@ -6623,7 +6623,7 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         }
         /* the magnitude's 16.16 value rounded down, negated (as a literal
            and its minus sign) */
-        if (__builtin_mul_overflow(v.n < 0 ? -v.n : v.n, (int64_t)65536, &m))
+        if (exprarith_mulovf(v.n < 0 ? -v.n : v.n, (int64_t)65536, &m))
             return FALSE;
         m /= v.d;
         *enc = (ULONG)(v.n < 0 ? -m : m);
@@ -8400,7 +8400,7 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         take = v.ok && v.d == 1 && p5fits(v.n, T_LONG) ? T_LONG : T_QUICK;
         /* a value beyond the Quick range (a fraction, 16.16 value beyond
            32 bits): a 48.16 value in a register pair (#1220) */
-        if (take == T_QUICK && v.ok && !__builtin_mul_overflow(v.n, (int64_t)65536, &m)) {
+        if (take == T_QUICK && v.ok && !exprarith_mulovf(v.n, (int64_t)65536, &m)) {
             m /= v.d;
             pair = m < INT32_MIN || m > INT32_MAX;
         }
@@ -8927,7 +8927,7 @@ static BOOL p5case48(struct p5node *p)
     if (!p5literal(&p->t, &negs) || p->t.cls != ET_QUICK)
         return FALSE;
     v = p5qval(&p->t);
-    if (!v.ok || __builtin_mul_overflow(v.n, (int64_t)65536, &m))
+    if (!v.ok || exprarith_mulovf(v.n, (int64_t)65536, &m))
         return FALSE;
     m /= v.d;
     return m < INT32_MIN || m > INT32_MAX;

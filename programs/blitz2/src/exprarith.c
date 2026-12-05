@@ -342,6 +342,11 @@ int exprarith_narrow(int64_t v)
     return v == (int64_t)(int32_t)(uint32_t)(uint64_t)v;
 }
 
+__attribute__((noinline)) int exprarith_mulovf(int64_t a, int64_t b, int64_t *r)
+{
+    return __builtin_mul_overflow(a, b, r);
+}
+
 /* ------------------------------------------------------------- casts */
 
 int64_t exprarith_whole_q48(int32_t v)
