@@ -4,16 +4,24 @@
 # `extension = N` in its ID.test.toml and the original's behaviour as declared deviations.
 # literal-include.inc (text) is the include file of literal-include.test.bas: it is tokenised
 # like TED does (tedsrc tok) into the test data (@TESTDATA@, tests/bug-orig/CMakeLists.txt)
-# and staged as CORPUS:src/literal-include.inc by its `files`.
+# and staged as CORPUS:src/literal-include.inc by its `files`.  So is the
+# script of the scripted debugger module of directmode-lines.test.bas
+# (directmode-lines.dbgscript.src -> directmode-lines.dbgscript, staged as
+# CORPUS:dbgscript).
 set(ted_tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
-set(blitz2_test_data ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/literal-include.inc)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/literal-include.inc)
-add_custom_command(OUTPUT ${blitz2_test_data}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata
-	COMMAND ${TEDSRC} tok ${ted_tokens} ${CMAKE_CURRENT_SOURCE_DIR}/literal-include.inc ${blitz2_test_data}
-	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/literal-include.inc ${ted_tokens} ${TEDSRC} host_tools
-	COMMENT "Tokenising tests/blitz2/literal-include.inc"
-	VERBATIM)
+set(blitz2_test_data)
+foreach(f literal-include.inc directmode-lines.dbgscript.src)
+	string(REGEX REPLACE "\\.src$" "" name "${f}")
+	set(out ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/${name})
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f})
+	add_custom_command(OUTPUT ${out}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata
+		COMMAND ${TEDSRC} tok ${ted_tokens} ${CMAKE_CURRENT_SOURCE_DIR}/${f} ${out}
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f} ${ted_tokens} ${TEDSRC} host_tools
+		COMMENT "Tokenising tests/blitz2/${f}"
+		VERBATIM)
+	list(APPEND blitz2_test_data ${out})
+endforeach()
 add_custom_target(blitz2_test_sources ALL DEPENDS ${blitz2_test_data})
 # the tests of the BASIC test model (ID.test.bas, cmake/basic-test-model.cmake): ctest
 # blitz2_ID__CASE (and _originals for the cells with original material), registered by the build;

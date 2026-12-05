@@ -10,6 +10,22 @@ add_custom_command(TARGET tedstub POST_BUILD
 	COMMAND ${HUNKCHECK} start $<TARGET_FILE:tedstub> 0:7014 4:48e7
 	VERBATIM)
 
+# scriptdbug: a scripted debugger module, blitz2:defaultdbug of a test
+# that types direct-mode lines into a program run from the editor
+# (`defaultdbug = "@SCRIPTDBUG@"`, the lines in CORPUS:dbgscript;
+# scriptdbug.c, tests/README.md "The run configuration").  Loaded and
+# called by dhandlerlib at hunk offset 0, no C runtime: the frame options
+# of tedstub (edstub)
+add_executable(scriptdbug scriptdbug.c)
+target_compile_options(scriptdbug PRIVATE ${EDSTUB_COMPILE_OPTIONS})
+target_link_options(scriptdbug PRIVATE ${EDSTUB_LINK_OPTIONS})
+set_target_properties(scriptdbug PROPERTIES SUFFIX "")
+# hunk layout: +0 jmp sd_main(pc) (the entry dhandlerlib calls)
+add_dependencies(scriptdbug host_tools)
+add_custom_command(TARGET scriptdbug POST_BUILD
+	COMMAND ${HUNKCHECK} start $<TARGET_FILE:scriptdbug> 0:4efa
+	VERBATIM)
+
 # reqtrap COMMAND: AutoRequest/EasyRequestArgs answered at once (texts to
 # stdout); reqclose: the same plus a process that answers modal requesters
 # as ENV:REQCLOSE says (reqclose.h); reqclosetest: proves reqclose (run it

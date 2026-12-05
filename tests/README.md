@@ -451,7 +451,7 @@ escapes) is refused with file and line.
 | `wrap`, `runwrap` | `PATH[\|ARGS]` | the compiler, the program started through PATH |
 | `runargs`, `launcherargs` | string | arguments of the program, options of the launcher |
 | `editor-run` | `off`, `on` | `on`: the program runs from the editor (COMPILE/RUN) instead of from the shell (default `off`; below) |
-| `defaultdbug` | `PATH` | `blitz2:defaultdbug`, the debugger module of a run from the editor (`@CD_BLITZ2@/DEFAULTDBUG`: the CD's); only with `editor-run = "on"` |
+| `defaultdbug` | `PATH` | `blitz2:defaultdbug`, the debugger module of a run from the editor (`@CD_BLITZ2@/DEFAULTDBUG`: the CD's; `@SCRIPTDBUG@`: the scripted module, below); only with `editor-run = "on"` |
 | `files` | list of `DEST\|SRC[\|SELECTOR]` | files staged as `CORPUS:DEST`; with a cell selector as the third field only in the cells it matches |
 | `dirs`, `remove` | list | empty directories, files removed after staging |
 | `mount`, `floppy` | list of `NAME\|DIR`, `N\|SRC` | read-only volumes, disk images |
@@ -491,6 +491,28 @@ a module that is missing (no CD) skips the side (exit status 77). A cell
 with the C libraries and the CD's module stays on the side port. The
 comparison with the prev build compiles the driver as that of any other
 test and runs nothing.
+
+**Direct-mode lines** (the debugger's EXECUTE) are typed by the scripted
+debugger module `tests/corpus/amiga/scriptdbug.c`: `defaultdbug =
+"@SCRIPTDBUG@"` with runtime error checking on (`runtime-errors =
+"on"`: without it the program runs without the debugger). It stops the
+program at its first statement, before the cases run, and has the lines
+of `CORPUS:dbgscript` compiled and run there one by one in direct mode;
+then the program goes on and is not stopped again (a runtime error ends
+it after a few stops, an exception at once). The script is tokenised
+like a source, since tedstub hands a direct-mode line on as it is (TED
+tokenises it): a text `ID.dbgscript.src` beside the test in
+`tests/bug-orig/AREA` becomes `@TESTDATA@/ID.dbgscript` (a further
+source, [Adding a test](#adding-a-test); in `tests/blitz2` the list of
+texts its `CMakeLists.txt` tokenises), staged with `files =
+["dbgscript|@TESTDATA@/ID.dbgscript"]`; each text line is a direct-mode
+line, an empty one too (at most 64 lines). A line may use only the
+libraries the program uses ("Library not Available in Direct Mode"), and
+what it prints goes to the debugger, not to the program's output. The module logs what it does to
+`CORPUS:scriptdbug.log` (`start N`, `exec LINE`, `out TEXT` the output or
+error of a line, `user TEXT` a stop with a message, `super TEXT` an
+exception, `quit`, `end`), kept in the run directory of a failed run.
+The first: `blitz2/directmode-lines`, which the original passes too.
 
 **Test-local data.** A test may bring its own files: the directory
 `ID.test/` beside `ID.test.bas` (change `basic-test-local-data`). Its
