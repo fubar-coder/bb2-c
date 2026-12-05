@@ -1,9 +1,21 @@
-# ciatrklib-setciaint-icr-bit.test.bas: in the original nothing plays in CIA
-# mode (the event stays 0)
+# ciatrklib-setciaint-icr-bit.test.bas: on the A1200 nothing plays in the
+# original's CIA mode (the event stays 0); on the a500 (68000) the original's
+# init reads the long at the odd address 1: an address error at the start of
+# the program ("Software error - task held"), the session ends in a timeout
 fixed-orig = 450
 rwe = ["ciatrklib"]
 files = ["c.mod|@TESTDATA@/ciatrklib-waitevent-no-libs.mod"]
 
-[deviations."compiler=orig210"]
+[matrix]
+machine = ["a1200", "a500"]
+
+[deviations."compiler=orig210,machine=a1200"]
 "check.cia_event.event" = "== fail"
 "check.cia_event.event.actual" = "== 0"
+
+[deviations."compiler=orig210,machine=a500"]
+session = "== timeout"
+requester = "contains \"Software error - task held\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
