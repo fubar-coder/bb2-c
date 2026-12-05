@@ -18,7 +18,7 @@ What the build makes today (`build/amiga/blitz2/`, main `a1ab6c1ea`):
 | `deflibs` | 55824 | yes | yes |
 | `blitz2-ab3` | 235784 | no (rule (1)) | yes |
 | `ab3cli` | 63068 | no (rule (1)) | yes |
-| `variants/rwe-1999*/` (acidlibs, deflibs, 51 RWE userlibs, about 630 KB) | | open (Q5) | yes (C sources in `libs/userlibs/rwe/`, the FNS font in git) |
+| `variants/rwe-1999*/` (acidlibs, deflibs, 51 RWE userlibs, about 630 KB) | | LHA only, as Extras (Q5) | yes (C sources in `libs/userlibs/rwe/`, the FNS font in git) |
 | `variants/bb2-2.10/userlibs/literal/literallib.obj`, `.../testlib/testlib.obj` | | no (below) | yes |
 
 What the original 2.10 had (the CD "Ultimate Blitz Basic 2.1",
@@ -88,7 +88,8 @@ driver, the control socket `amiberry.sock`, the `.uae` templates
 
 **Goals:**
 
-- Two packages (ADF, LHA) with the same files, built by one target from
+- Two packages (ADF, LHA) with the same files (the LHA also holds the
+  drawer `Extras`), built by one target from
   this repository alone, checked on the host and in the emulator.
 - A procedure for the release commit that the next coordinator can follow
   (`docs/release.md`).
@@ -106,8 +107,10 @@ driver, the control socket `amiberry.sock`, the `.uae` templates
 
 ## Decisions
 
-Each choice below is the planning agent's own (D-011 (b)); the
-coordinator records them. Ratings in the notation of `catalog.md`.
+D1 to D8 are the planning agent's own choices (D-011 (b)), recorded by
+the coordinator in `rounds/first-release/coordinator-decisions.md`; D9
+and the questions Q1 to Q10 were put to the user and are answered below,
+"Decisions of the user". Ratings in the notation of `catalog.md`.
 
 **D1. ADF written by `hdftool` (C, `tools/lib/hdf`).** Rule 6 of
 CLAUDE.md puts binary formats into a C tool in `tools/`; the library
@@ -169,17 +172,20 @@ states what was measured.
 The measurement is a task; if it fails, the result goes to the user
 before the ReadMe is written (it is a named limitation of the release).
 
-**D7. Contents decided now.** `blitz2`, `ted`, `acidlibs`, `deflibs` of
-the default variant (rule (2): built here, needed for parity);
-`LICENSE` and `RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §4 and §6: the
-licence text goes with the object code; the Corresponding Source is
-offered by the link to the tagged commit in the ReadMe, §6 (d)); an
-empty `userlibs` drawer (blitz2 reads `blitz2:userlibs/`; the manual's
-step 3); a `ReadMe` in English (CLAUDE.md, "All texts in the repository
-... are English"). The test library `testlib` is test infrastructure
-(`docs/libs/variants.md`: "no part of `acidlibs` or `deflibs`") and stays
-out; the userlib `literallib.obj` is for the original blitz2 (its library
-is already in the port's `acidlibs`) and stays out.
+**D7. Contents.** `blitz2`, `ted`, `acidlibs`, `deflibs` of the default
+variant (rule (2): built here, needed for parity) and, by Q1, `defaultdbug`
+built with the port's `blitz2`; the icons of Q3; `LICENSE` and
+`RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §4 and §6: the licence text goes
+with the object code; the Corresponding Source is offered by the link to
+the tagged commit in the ReadMe, §6 (d)); an empty `userlibs` drawer
+(blitz2 reads `blitz2:userlibs/`; the manual's step 3); the scripts
+`Install` and `Install-Installer` (Q6); a `ReadMe` in English (CLAUDE.md,
+"All texts in the repository ... are English"). The LHA additionally
+holds the drawer `Extras` (Q5). The test library `testlib` is test
+infrastructure (`docs/libs/variants.md`: "no part of `acidlibs` or
+`deflibs`") and stays out; the userlib `literallib.obj` is for the
+original blitz2 (its library is already in the port's `acidlibs`) and
+stays out.
 `Point: literallib.obj left out — L1 Unlikely / I2 Medium / E3 Proven (docs/libs/variants.md) → Monitor`
 
 **D8. Release notes and procedure in the repository.**
@@ -195,18 +201,21 @@ each part before the release; anything not GPL-3-compatible stops the
 release and goes to the user.
 `Point: linked toolchain code under an incompatible licence — L1 Unlikely / I5 Critical / E1 Assumption → Decide`
 To raise the evidence: read the link map of `blitz2` and `ted` (short;
-task 1.4). The matrix gives Decide: the user is asked whether the
-release waits for that check (recommended: yes, it is a task of this
-change).
+task 1.4). The matrix gave Decide; the user answered "D9 yes" (below):
+the release waits for the check.
 
 ## Risks / Trade-offs
 
 - [The A500 with 1 MB does not start the port] → measured in D6; the
   ReadMe names the real requirement.
-- [The ADF does not fit once Q1 or Q3 add files] → the target fails with
+- [The ADF does not fit once Q1 and Q3 add files] → the target fails with
   the missing blocks (spec); about 615 KB of 880 KB are used by the four
-  files, so `defaultdbug` (about 32 KB) and icons fit; the RWE userlibs
-  (about 630 KB) do not (Q5).
+  files, so `defaultdbug` (about 32 KB) and the icons fit; the RWE userlibs
+  (about 630 KB) do not and are in the LHA only (Q5).
+- [`defaultdbug` does not build with the port's `blitz2`, or not under
+  volamos] → the emulator is the build path of the target (Q1); if
+  neither works, the coordinator takes it to the user (the answer to Q1
+  assumes it builds).
 - [Amiberry does not mount an ADF through the job's configuration
   lines] → the task first checks `floppy0=` with an empty ADF; else the
   ADF is attached as a raw hardfile (`hardfile2=...,11,2,2,512` geometry
@@ -220,192 +229,103 @@ change).
 None: the release target is new and outside the default build. Rollback
 is removing the target, the tests and the page.
 
-## Open Questions
+## Decisions of the user
 
-Each with its options, the recommendation, and the rating of the
-recommended option (`catalog.md`). All are "Decide": step 2 of
-`process.md` or the matrix.
+The questions of the planning agent with the user's answers
+(`rounds/first-release/decisions.md`, entries "2026-12-05 first-release:
+the open questions Q1-Q10, D9", "2026-12-05 $VER with the version
+2.10-c1" and "2026-12-05 LhA: the toolchain's lha"). The user's words:
+"Q8: (c)", "Q6: (b)+(c)", "Rest: Wie empfohlen" (the options and the
+recommendations were shown with the questions); for `$VER`: "Ja, $VER mit
+2.10-c1 (Recommended)"; for the LHA: "Die Frage wegen lha stellt sich
+nicht. Es wird von m68k-amigaos-gcc mitgeliefert." The consequences below
+are the planner's reading of those entries; the options are in the round
+file.
 
-**Q1. The debugger module `defaultdbug`.** Without it a program run
-from the editor with runtime error checking ends silently at its first
-runtime error (TODO.md, "`defaultdbug` built by the port"); the original
-had it on the program disk. Its source `bblibsrc/dhandler.bb2` (3912
-bytes, with `dhandler.bb2.xtra`) is in the fetched Aminet archive
-`amibl2src.lha`. Contradiction (named, not resolved): the user decision
-of 2026-11-06 in TODO.md ("so release builds can contain it") and rule
-(2) of the round ("only what this repository builds without a fetch").
-- (a) Leave it out; a named limitation in the ReadMe and on the
-  Download page, with the site's instructions to build it. No test.
-- (b) Put `dhandler.bb2` and its `.xtra` into git as
-  `archive/sources/dhandler-2.10/` (same origin and licence statement as
-  `bb2src.zip`: `amibl2src.readme`, "The Source is under GNU"; a new row
-  of `archive/README.md`, checked by `fetch-originals.cmake` like
-  `ted-1.1`), and build `defaultdbug` in the release target with the
-  port's `blitz2` under volamos (no emulator; the compile path of change
-  `volamos-compile-only`) or in the emulator. Tests: the release
-  emulator check runs a program with a runtime error from the editor
-  and sees the debugger window.
-- (c) Translate the debugger to C (TODO.md: "a project of its own, after
-  the port").
-Recommendation: (b), with volamos as the build path and the emulator as
-the fallback.
-`Point: (b) adds a source to archive/ and a build path through volamos — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+**Q1 (b): `defaultdbug`.** `dhandler.bb2` and `dhandler.bb2.xtra` (from
+`amibl2src.lha`, `bblibsrc/`) go into git as `archive/sources/dhandler-2.10/`
+(origin and the GNU statement of `amibl2src.readme` in a new row of
+`archive/README.md`; checked by `cmake/fetch-originals.cmake` like
+`ted-1.1`). The release target builds `defaultdbug` with the port's
+`blitz2` under volamos (the compile path of change `volamos-compile-only`),
+else in the emulator, and stages it. The release emulator check runs a
+program with a runtime error from the editor and sees the debugger. This
+resolves the contradiction between the decision of 2026-11-06 (TODO.md)
+and rule (2): the source is then in git, not fetched.
 
-**Q2. The online help (`blitz2:help`, `help.dat`).** Acid's program and
-data, only on the CD, no licence statement: not shippable. TED's HELP
-key still shows the syntax in the title bar; Right Amiga + HELP runs
-`blitz2:help NNNN`, which then fails without a message.
-- (a) A named limitation; the ReadMe points to the site's Libraries
-  chapter.
-- (b) A new help viewer in C with data from `site/data` (a project of
-  its own, later).
-- (c) Ship the CD's files: **I5** (material with an unclear licence).
-Recommendation: (a).
-`Point: Right Amiga + HELP does nothing in the release — L2 Possible / I3 Observable / E3 Proven (programs/ted/src/mouse.c helpex) → Decide`
+**Q2 (a): no online help.** `help` and `help.dat` are not shipped
+(unclear licence); a named limitation; the ReadMe and the Download page
+point to the site's Libraries chapter.
 
-**Q3. Icons.** Without `.info` files Workbench 1.3 shows nothing of the
-floppy; a Workbench user cannot double-click blitz2. The CD's icons have
-no licence statement. In git (GNU release of the sources):
-`archive/sources/blitz2-1.95/obj.info` (383 bytes, a tool icon,
-`do_Type` 3: the icon blitz2 writes for compiled programs),
-`archive/sources/ted-1.1/src.info` and `README.info` (project icons).
-- (a) No icons: start from the Shell only (as the ReadMe says).
-- (b) `blitz2.info` = `obj.info` (unchanged bytes, copied by the
-  staging), `ReadMe.info` = `README.info` with its default tool checked
-  (it must name a viewer present on 1.3, e.g. `SYS:Utilities/More`;
-  if it does not, no read-me icon), no disk icon (Workbench shows a
-  default one). The staging copies them; nothing derived is stored.
-- (c) New icons drawn for the port (a C tool that writes `.info` from a
-  description; more work).
-Recommendation: (b).
-`Point: the release's blitz2 icon is the icon of compiled programs — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+**Q3 (b): icons.** `blitz2.info` is `archive/sources/blitz2-1.95/obj.info`
+and `ReadMe.info` is `archive/sources/ted-1.1/README.info`, both copied
+unchanged by the staging; the default tool of `ReadMe.info` is checked
+on 1.3 (if it names no viewer present there, no read-me icon). No disk
+icon.
 
-**Q4. Examples.** The original's examples disk is CD material (not
-shippable). The site's examples (`tests/site-examples/`, every Blitz
-block of the site, extracted by `siteexamples`) are this repository's
-and are compiled by the tests; many are fragments (mode `compile`).
-Rule (1) ("everything") and rule (2) ("only ... 2.10 parity") give
-different readings for content the original had but the port has only
-in another form.
-- (a) No examples; the site links them.
-- (b) The examples of mode `run` as text sources in a drawer `Examples`
-  (size measured; ADF and LHA).
-Recommendation: (a) for the first release.
-`Point: no examples in the release — L2 Possible / I2 Medium / E2 Reasoned → Decide (step 2: reading of rules (1) and (2))`
+**Q4 (a): no examples.** The site links them.
 
-**Q5. The RWE userlibs and their variants.** Built here without a fetch
-(rule (2) holds), not part of 2.10 (the BSS of 1996 and RWE's 1999
-release). Contradiction of readings (named): rule (1) "Alles außer
-AB3-Modus und -Varianten" takes them in; the reason in rule (2) ("nur
-Original BB2 2.10-Parität") leaves them out. They need their own
-`acidlibs`/`deflibs` (`rwe-1999`, `-eval`, `-ahi`) and do not fit the
-ADF next to the 2.10 set.
-- (a) Leave them out of the first release.
-- (b) In the LHA only, as `Blitz2/Extras/rwe-1999/` (and `-eval`,
-  `-ahi`), with the site's how-to "Install the RWE userlibs" as the
-  instructions; the ADF stays the 2.10 set.
-- (c) (b) plus a second ADF `BB2C-RWE` with `rwe-1999`.
-Recommendation: (b).
-`Point: the RWE userlibs only in the LHA — L2 Possible / I2 Medium / E2 Reasoned → Decide (step 2: reading of rules (1) and (2))`
+**Q5 (b): the RWE userlibs.** In the LHA only, as `Blitz2/Extras/rwe-1999/`
+(and `-eval`, `-ahi`), built from `build/amiga/blitz2/variants/rwe-1999*/`;
+the site's how-to "Install the RWE userlibs" is their instruction. The
+ADF is the 2.10 set; the ADF and the LHA therefore differ by exactly the
+drawer `Extras`.
 
-**Q6. Installation (the Installer).**
-What can be said: Commodore's Installer was given to developers to ship
-with their products; the original's CD did so (`INSTALLER`,
-`INSTALLBLITZ2`); its terms came with Commodore's developer material and
-are not in this repository or on the CD; who holds the rights today
-(after Commodore, ESCOM, Amiga Technologies and the later owners of
-AmigaOS 3.1) and whether a new product may ship it is unclear (E1).
-The local Workbench hardfiles: 1.3 and 2.1 have no Installer, 3.1 (from
-Amiga Forever) has `Utilities/Installer` 44.10; AmigaOS 3.2 ships one.
-The 2.10 manual installed by hand (copy, two drawers, two assigns);
-floppy users booted the program disk.
-- (a) A drawer to copy plus the ReadMe's steps (the manual's way): copy
-  the drawer, add `Assign Blitz2: <drawer>` to `S:User-Startup` (2.0
-  and later) or `S:Startup-Sequence` (1.3), or use the floppy with
-  `Assign Blitz2: BB2C:`.
-- (b) (a) plus an AmigaDOS script `Install` (`.key DEST/A`; `MakeDir`,
-  `Copy`, `Search` for an existing `Assign Blitz2:` line, `Echo >>
-  S:User-Startup` on 2.0 and later, on 1.3 only the line printed for
-  the user). It is a file of the product run on the Amiga, not project
-  infrastructure; my reading is that rule 6 (D-002: "build, tests and
-  tools") does not cover it (if the user reads it otherwise, it is
-  (a)). Test: the release emulator check runs it on both machines into
-  `TEST:` with `S:` assigned to a copy in `TEST:`.
-- (c) (b) plus an Installer script for users who have an Installer (no
-  binary shipped). Tested only on 3.1.
-- (d) Ship Commodore's Installer binary: **I5** (code with an unclear
-  licence).
-Recommendation: (b). To raise the evidence on (d) if the user wants it:
-read the readme of Installer 43.3 on Aminet (`util/misc`) and Hyperion's
-current terms (a short web read; not done here).
-`Point: an AmigaDOS install script instead of the Installer — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+**Q6 (b)+(c): installation.** A drawer to copy and the ReadMe's steps,
+plus an AmigaDOS script `Install` (`.key DEST/A`; `MakeDir`, `Copy`,
+`Search` for an existing `Assign Blitz2:` line, `Echo >> S:User-Startup`
+on 2.0 and later, on 1.3 the line is printed for the user) and an
+Installer script `Install-Installer` for users who have Commodore's
+Installer. No Installer binary is shipped. The planner read rule 6 (D-002:
+"build, tests and tools") as not covering the scripts, which are files of
+the product that run on the Amiga; the user chose (b) and (c) on that
+basis. `Install` is tested in the emulator on both machines into `TEST:`
+with `S:` assigned to a copy in `TEST:`; `Install-Installer` on the A1200
+session only, which has the Installer of Workbench 3.1 (`Utilities/Installer`
+44.10), and only as far as that Installer can be run unattended; where it
+cannot, the coordinator is told and the script is named untested in the
+ReadMe. The `Install` script copies the drawer including `Extras`.
 
-**Q7. Assigns.** The port's programs need only `Blitz2:` (table above).
-The original's manual and installer also made `Blitzlibs:` (for the
-residents and libraries of the extras disk, which the port does not
-ship).
-- (a) `Blitz2:` only; the ReadMe says that sources which name
-  `Blitzlibs:` need that assign to the user's own copy of those files.
-- (b) `Blitz2:` and `Blitzlibs:` with an empty drawer `Blitz2:BlitzLibs`,
-  as the manual did.
-- (c) No assign: blitz2 assigns `Blitz2:` to its own drawer when the
-  name is missing (an extension of the program; on 1.3 there is no
-  `AssignLock`, so the DOS list is changed by hand; observable).
-Recommendation: (a).
-`Point: Blitz2: only — L2 Possible / I3 Observable / E3 Proven (grep of programs/: no Blitzlibs: path) → Decide`
+**Q7 (a): `Blitz2:` only.** The ReadMe says that sources which name
+`Blitzlibs:` need that assign to the user's own copy of those files.
 
-**Q8. The version.**
-- (a) A version of the port, `1.0.0` (SemVer), in `project(VERSION)`,
-  the tag `v1.0.0`, the package names `bb2c-1.0.0.adf`/`.lha`; the
-  programs unchanged (the version requester keeps "2.10").
-- (b) (a) plus `$VER:` strings in `blitz2` and `ted`
-  (`$VER: blitz2 2.10 (bb2-c 1.0.0)`), so AmigaDOS `Version` names the
-  release: the programs change (rule 3 allows it, named), their output
-  files do not.
-- (c) A version tied to the original, e.g. `2.10-c1`.
-Recommendation: (b).
-`Point: $VER strings in the programs — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+**Q8 (c): the version `2.10-c1`.** The release version is `2.10-c1`
+(a version tied to the original); package names `bb2c-2.10-c1.adf` and
+`.lha`, tag `v2.10-c1`. `project(VERSION)` takes only numeric
+components, so the release string is a CMake variable of its own that
+`cmake/release.cmake`, the ReadMe and the programs use. With the
+follow-up "$VER mit 2.10-c1": `blitz2` and `ted` get a `$VER:` string
+with that version (the form `$VER: blitz2 2.10-c1`; the planner's
+reading: no build-date field, as `__DATE__` would make the build
+irreproducible), so AmigaDOS `Version` names the release. The programs
+change on purpose (rule 3: `-DPREV_INTENDED`, named in the commit message);
+every file they write, `acidlibs` and `deflibs` stay byte-identical. The
+version requester keeps "2.10". The strings are a program change, not
+documentation: this change plans it; the implementer does it (group 2).
 
-**Q9. A second emulator for a cross-check.** Amiberry is a port of
-WinUAE's emulation core (its CPU cores, chipset and filesystem code
-follow WinUAE releases; the host layer, the JIT on ARM and the GUI are
-Amiberry's); FS-UAE and PUAE (libretro) are also WinUAE derivatives. A
-check with WinUAE (under Wine on Linux) would catch differences of the
-host layer and of the version, hardly of the emulated CPU and chipset.
-More independent (E1 for their current state; not checked here):
-vAmiga (own 68000 core "Moira" and chipset, OCS/ECS, A500/A1000/A2000;
-native for macOS, in a browser as vAmigaWeb), Denise (own cores,
-Amiga OCS/ECS, Linux/Windows/macOS), MAME's Amiga drivers (Musashi
-core, less complete). volamos (an AmigaOS runtime on the host, no
-hardware) already compiles under a second runtime. What a cross-check
-can catch: reliance on UAE's behaviour (uninitialised memory, timing,
-undefined 68000 behaviour, the floppy and trackdisk path of the ADF,
-Kickstart 1.3 details). The project's emulation library is
-Amiberry-specific (control socket, headless driver, `.uae` templates);
-a second backend is a change of its own (large).
-- (a) Amiberry only.
-- (b) A manual smoke check before the release, listed in
-  `docs/release.md`: the ADF on vAmigaWeb (or vAmiga / Denise) with
-  the user's Kickstart 1.3 on an A500 configuration: start blitz2,
-  compile and run one program from the editor. Optional: the same in
-  WinUAE under Wine.
-- (c) A second backend of `tools/lib/amiga_emulation` for automated
-  runs (a change of its own).
-Recommendation: (b), vAmigaWeb first (the most independent core that
-runs on the user's Linux machine).
-`Point: a manual check on vAmigaWeb — L2 Possible / I2 Medium / E1 Assumption → Decide`
-E1: a short check whether vAmigaWeb accepts a user's Kickstart 1.3 ROM
-and an ADF (its documentation) raises the evidence; not done here.
+**Q9 (b): a manual smoke check.** Listed in `docs/release.md` as a release
+step: the ADF on vAmigaWeb (or vAmiga / Denise) with the user's Kickstart
+1.3 on an A500 configuration: start blitz2, compile and run one program
+from the editor. Whether vAmigaWeb accepts a user's Kickstart 1.3 ROM and
+an ADF was not checked (E1); the first run of the step finds out, and a
+failure of the emulator itself is reported, not counted against the
+release.
 
-**Q10. GitHub release and Download page.**
-- (a) The packages built locally (the release procedure), the user
-  creates the GitHub release (`gh release create vVERSION` with the
-  packages, their `.sha256` and the notes file) when pushing the tag;
-  the site's page "Download" links to `releases/latest` and names the
-  version in its text.
-- (b) A GitHub Actions workflow that builds the packages on the tag (a
-  toolchain image; no emulator checks there). Whether a workflow that
-  runs the build is "project infrastructure" in the sense of rule 6 is
-  the user's reading (D-002 exempts only the site and hooks).
-Recommendation: (a).
-`Point: local build and manual GitHub release — L1 Unlikely / I2 Medium / E2 Reasoned → Decide (step 2: publishing is the user's, CLAUDE.md "Git")`
+**Q10 (a): local build, manual release.** The packages are built locally;
+the user runs `gh release create v2.10-c1` with the packages, their
+`.sha256` and the notes file when pushing the tag. No workflow file. The
+site's Download page links `releases/latest` and names the version.
+
+**D9: yes.** The release waits for the licence inventory of the linked
+toolchain code (task 1.4); anything not GPL-3-compatible or unclear goes
+to the user before the release.
+
+**LHA.** The packages are made with the toolchain's `lha` (D3); no own
+encoder.
+
+**No acceptance runs for comment changes.** "BTW: Für die
+Kommentar-Änderungen brauchen wir keine Abnahmeläufe" (decisions entry
+"2026-12-05 No acceptance runs for the comment changes"; proposed for
+other comment-only batches, not a general rule, D-001). Here: the
+BUG(orig) marker commits need only the agent's targeted checks; the
+release commit itself still gets the full acceptance (group 6).
