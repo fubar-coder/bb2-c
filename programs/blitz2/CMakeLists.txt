@@ -57,10 +57,11 @@ endfunction()
 # src/exprtyping.c: the typing pass (classes and types) over an expression's tree,
 # src/div64.c: the 64-bit division, in place of libgcc's four routines,
 # src/libhdr.c: the walk, the compaction and the help text of a library
-# header (change acidlibs-on-demand)
+# header, src/libcode.c: a library's code read back from its copy in the
+# library area (change acidlibs-on-demand)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
 add_library(blitz2_core OBJECT ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c src/exprfold.c
-	src/exprtyping.c src/div64.c src/libhdr.c
+	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c
 	${glue_sources})
 blitz2_compile(blitz2_core)
 # the compiler's own library (libs/compilerlib, #1178), embedded in
@@ -185,18 +186,20 @@ add_test(NAME blitz2_checkcore_broken COMMAND ${CMAKE_COMMAND}
 set_tests_properties(blitz2_checkcore_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/broken\\.c")
 
-# the host test of src/libhdr.c on the built library files
-# (tests/host/CMakeLists.txt builds it; its tests without files run
-# there): blitz2_libhdr_files on acidlibs, deflibs, compilerlib.big and
+# the host tests of src/libhdr.c and src/libcode.c on the built library
+# files (tests/host/CMakeLists.txt builds them; their tests without files
+# run there): blitz2_libhdr_files on acidlibs, deflibs, compilerlib.big and
 # the variants' files (every acidlibs, deflibs and userlib *.obj below
-# build/<preset>/variants: the RWE variants).  The figures of each file in
-# the test's output.
+# build/<preset>/variants: the RWE variants), blitz2_libcode_files on
+# acidlibs.  The figures of each file in the test's output.
 set(blitz2_host_tests ${HOST_DIR}/blitz2-tests-host)
 set(libhdr_files ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${COMPILERLIB_DIR}/compilerlib.big
 	${CMAKE_BINARY_DIR}/variants)
 list(JOIN libhdr_files "$<SEMICOLON>" libhdr_files)
 add_test(NAME blitz2_libhdr_files COMMAND ${CMAKE_COMMAND} -E env "LIBHDR_FILES=${libhdr_files}"
 	${blitz2_host_tests}/test_libhdr "[files]")
+add_test(NAME blitz2_libcode_files COMMAND ${CMAKE_COMMAND} -E env "LIBCODE_FILES=${BLITZ2_DIR}/acidlibs"
+	${blitz2_host_tests}/test_libcode "[files]")
 
 # ------------------------------------------------------- reference build
 # The original blitz2.s v1.95 (archive/sources/blitz2-1.95) assembled with

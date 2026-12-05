@@ -385,7 +385,7 @@ cache, which the user excluded).
 
 ## Findings of the implementation
 
-**Group 1 (task 1.1, `src/libhdr.c`).** The test
+**Group 1 (tasks 1.1, 1.2; `src/libhdr.c`, `src/libcode.c`).** The test
 `blitz2_libhdr_files` prints the figures of each file; on the built
 files of 6d78d4c1b:
 
@@ -425,5 +425,13 @@ files of 6d78d4c1b:
   struct blitzlib, the sub records and the max-info block (where the
   walk reads), and a mapped value into a help text; none of the built
   libraries is refused.
-- Adding the module to `blitz2_core` leaves `blitz2`, `blitz2-ab3`
+- Adding the two modules to `blitz2_core` leaves `blitz2`, `blitz2-ab3`
   and `ted` byte-identical (nothing calls them yet; the link drops them).
+- `blitz2_libcode_files` reads back 556 simulated `uselib3a` copies of
+  the 84 `acidlibs` libraries (error checking on and off, a library area
+  cut at a half, a third and at once, the relocations cut by nomemleft
+  after half of them), 10,129 relocations undone; only 39 `$A000`
+  inline prefixes lie at even code offsets. The fallback is never asked
+  for a copied byte. As in `uselib3a`, a library area that runs full
+  applies no relocation at all, so "applied relocations" are only those
+  of a copy that fit and whose `addoff2` succeeded.
