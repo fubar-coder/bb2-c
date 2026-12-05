@@ -2643,18 +2643,25 @@ cycle values do not depend on the host's load or on what else runs
   `ritrackerlib` (`TrackPlay`) per call, one tick of the play routine, on
   `t111_song.mod`, read by the program (the program calls them itself:
   `ChangeTrackerVBlank` removes ciatrklib's CIA interrupt, whose CIA timer
-  is the benchmark's). The original's ciatrklib ends at its start on the
-  A500's 68000 (its init reads a long at the odd address 1: #450), so the
-  targets come from the original with exactly that fix: the header line
+  is the benchmark's), and `ciaint`, ciatrklib's CIA interrupt itself
+  (`StartTracker` before `ChangeTrackerVBlank`) per frame, as bmod's
+  `vblmod`: the empty loop `lp` (150200 iterations) runs while the interrupt
+  plays the module. It has the settle pattern of `bmod` (`VWait 300`, the
+  guard line `settle`, `empty` last, after `StopTracker`); the interrupt is
+  installed from the start of the program, so `settle` measures the idle
+  interrupt (about 1220 cycles per frame, the original 1315) and its budget
+  `1222~25` fails 70 or more above that. The second `BLITZ` (before
+  `TrackPlay`) waits 300 frames too. The original's ciatrklib ends at its
+  start on the A500's 68000 (its init reads a long at the odd address 1:
+  #450), so the targets come from the original with exactly that fix: the
+  header line
   `; @orig-patch ciatrklib 0xc8a 203900000001 70004e714e71 (#450)` gives the
   orig pass a copy of the reference `ciatrklib.obj` with the 6 bytes of the
   read replaced by `MOVEQ #0,D0` and two `NOP`s (the play routine is
   untouched). `tools/bytepatch` makes the copy (target `perf_orig_patched`,
   after the reference build) and refuses a reference whose bytes at the
   offset are not the expected ones. The target is the original with one named
-  fix, as `budgets.txt` says. The CIA interrupt's value per frame, as
-  bmod's `vblmod`, is not measured here: per-frame lines have two levels
-  (#1257).
+  fix, as `budgets.txt` says.
   `bmod` measures the module players: `vblmod` and `vblfx` are the cycles
   per frame of the PlayModule interrupt, for the corpus module
   `t111_song.mod` (no effects) and for `bmod_fx.mod`

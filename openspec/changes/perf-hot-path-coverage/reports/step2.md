@@ -98,9 +98,21 @@ interrupt is switched off because its CIA timer is the benchmark's), the
 second for ritrackerlib (`TrackInit`). `playtracker` and `trackplay` are one
 tick per call, 2000 calls, the value per call (the mean over the ticks).
 
-**Left out (the coordinator's order): the CIA interrupt's per-frame loop**
-(bmod.vblmod's form), because per-frame interrupt lines measure at two
-levels (#1257, open). Task 3.2's second half waits for #1257.
+**The CIA interrupt's per-frame loop (task 3.2a, #1257):** `btrk.ciaint`
+is bmod.vblmod's form for ciatrklib's CIA interrupt (`StartTracker` before
+`ChangeTrackerVBlank`, the empty loop `lp` of 150200 iterations while the
+interrupt plays `t111_song.mod`), with bmod's settle pattern: `VWait 300`
+after the timer set-up, the guard line `btrk.settle`, `empty` last (after
+`StopTracker`). The interrupt exists from the start of the program, so the
+guard measures the idle interrupt (1218 to 1228 cycles per frame, the original
+1311.5 to 1318.6; budget `1222~25`). The count 150200 is on a plateau
+(150000 is on a step of 50). `btrk.ciaint` 5158.7 to 5163.0 over four
+fresh-snapshot states (budget `5163~10`), the original with the fix of #450's
+init 3529.6, 3529.6, 3529.4: the port is **1.46 times the original, behind**
+(an issue by the round rule for gaps of 10 % or more). `playtracker` 3658.6 to
+3659.0 (budget 3699, target 2246.6, 1.63) and `trackplay` 17193.9 to 17194.2
+(budget 17370, target 15999.6, 1.07; before 17219 and 16025.2) were measured
+again with the new baseline.
 
 **Set-up that does not work (design.md P4), for the original only:**
 `LoadTrackerModule` (the planned set-up) crashes the original on the a500
@@ -126,5 +138,6 @@ pass `perf_btrk.pass` with the tag orig: `playtracker` 2245.8, 2245.9;
 
 | Loop | Port | Target | Ratio | Budget | Note |
 |------|------|--------|-------|--------|------|
-| `btrk.playtracker` | 3658.9, 3658.5 | 2245.9 | 1.63 | 3699 | **behind**: the original with the fix of #450's init (patched reference) |
-| `btrk.trackplay` | 17219.2, 17219.0 | 16025.2 | 1.07 | 17395 | within 10 % |
+| `btrk.ciaint` | 5158.7 to 5163.0 | 3529.6 | 1.46 | 5163~10 | **behind** (per frame; the CIA interrupt of ciatrklib, the original with the fix of #450's init) |
+| `btrk.playtracker` | 3658.6 to 3659.0 | 2246.6 | 1.63 | 3699 | **behind**: the original with the fix of #450's init (patched reference) |
+| `btrk.trackplay` | 17193.9 to 17194.2 | 15999.6 | 1.07 | 17370 | within 10 % |

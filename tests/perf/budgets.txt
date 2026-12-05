@@ -812,10 +812,9 @@
 # 6 bytes at offset 0xc8a of ciatrklib.obj (203900000001 -> MOVEQ #0,D0; NOP;
 # NOP, 70004e714e71; the header line "; @orig-patch" of btrk.bas, made by
 # tools/bytepatch, which refuses a reference whose bytes there are others);
-# the play routine is untouched.  The CIA interrupt's value per frame (bmod's
-# vblmod form) is not measured: per-frame lines have two levels, #1257.  The
-# port is 1.63 times the patched original for playtracker (behind), 1.07 times
-# for trackplay (reports/step2.md).
+# the play routine is untouched.  The port is 1.63 times the patched original
+# for playtracker (behind), 1.07 times for trackplay (reports/step2.md); the
+# lines of the entry on #1257 below replace the values of this entry.
 # animlib's NextFrame plane decoder in assembler (nextplane, the form of
 # rianimlib's plane5 with word counts and the row step by ADDA.W; #1256,
 # round perf-follow-ups, entry "2026-12-05 #1256: the assembler block; an
@@ -845,6 +844,23 @@
 # 2409.5), vblfx 4211.5 (3925.3), playmed 9951.0 (9950.0).  The port is 0.92
 # times the original for vblmod, 0.99 for vblfx.  The gain of #1255's lea form
 # (-9 per frame, measured in the analysis) is now above the spread.
+# btrk.settle, btrk.ciaint (new, perf-hot-path-coverage task 3.2a): ciatrklib's
+# CIA interrupt per frame, the same pattern (VWait 300, the guard, "empty" last
+# after StopTracker: audio DMA of a playing module costs 0.2 %, so the baseline
+# runs without it).  The interrupt is ciatrklib's (StartTracker without
+# ChangeTrackerVBlank) and exists from the start of the program (its init), so
+# the guard measures the idle interrupt: 1218.1 to 1221.5 (the original 1311.5
+# to 1318.6); the budget 1222~25 fails 70 or more above.  Count 150200 (a count
+# sweep: 150000 is on a step, 149950 5082.4 against 150050 5137.6; 150100 to
+# 150300 is the plateau of ciaint and of settle).  From 9 runs in 4 fresh
+# snapshot states: ciaint 5158.7 to 5163.0 (B 5163, T 10), settle 1218.1 to
+# 1227.7 over 150200 and 150250, playtracker 3658.6 to 3659.0, trackplay
+# 17193.9 to 17194.2 (before 17219: the second BLITZ now waits 300 frames; the
+# budget by the rule, 17370).  Targets from three runs of perf_btrk.pass, tag
+# orig (the reference with the fix of #450's init): ciaint 3529.6, 3529.6,
+# 3529.4; playtracker 2246.2, 2246.2, 2246.6; trackplay 15999.5, 15999.5,
+# 15999.6 (before 16025.2).  The port's ciaint is 1.46 times the original,
+# playtracker 1.63, trackplay 1.07.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1183,8 +1199,10 @@ bstr.ascfld                   766      812.5  c=Asc(rr\name)
 bstr.instrv                  2230     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-btrk.playtracker             3699     2245.9  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
-btrk.trackplay              17395    16025.2  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
+btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
+btrk.ciaint               5163~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
+btrk.playtracker             3699     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
+btrk.trackplay              17370    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
 bzone.zonerect                291      437.2  r=Zone(5,5) (zone 0, a rectangle)
