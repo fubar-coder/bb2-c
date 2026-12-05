@@ -13,8 +13,8 @@ session end of their own (the general abnormal end, `[ends]`, or no
 This list is where the migration (tasks.md, group 5) starts, not what it
 ends with: the recording run of task 5.1 gives the final list, and the
 `originals`, `bug-orig` and `all` runs check it. A test of the groups
-"recoverable alert" is migrated only if the user opts it in (proposal,
-open question 1).
+"recoverable alert" is migrated by opting it in with `end-on-alert = "any"` (proposal,
+decision 5; task 5.4).
 
 ### all | ends by hang-check | snap | crash (untrapped exception): 9 sessions, 104 slot-s, 76 s saved with detection + 2 s
 
