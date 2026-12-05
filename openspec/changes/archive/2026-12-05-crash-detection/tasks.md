@@ -42,7 +42,8 @@ coordinator's full acceptance is group 6.
 
 ## 6. Acceptance (coordinator)
 
-- [ ] 6.1 Clean rebuild without warnings, `ctest --preset all`, `bug-orig`, `originals`, `oracle`, `perf` (design, "Acceptance"). Verify: no product byte change (prev comparison passes), bug-orig verdicts as before, perf within budgets, `testinfo stats` over the new `originals` JUnit file shows the crash sessions ending about 2 s after detection and the preset's slot-seconds about 1500 lower than the analysis' baseline; `snapshot.log` lines "restore failed ... after arming" counted (more than one: reported).
+- [x] 6.1 Clean rebuild without warnings, `ctest --preset all`, `bug-orig`, `originals`, `oracle`, `perf` (design, "Acceptance"). Verify: no product byte change (prev comparison passes), bug-orig verdicts as before, perf within budgets, `testinfo stats` over the new `originals` JUnit file shows the crash sessions ending about 2 s after detection and the preset's slot-seconds about 1500 lower than the analysis' baseline; `snapshot.log` lines "restore failed ... after arming" counted (more than one: reported).
+  Replaced for this batch by the targeted acceptance the user decided for this batch only (rounds/test-runtime): every test with a recorded crash session (with its originals variant), the ten crash-check = "off" tests and rwe_refbuild, the six opt-in tests, the model selftests and the emulator library's tests, `ctest --preset host`, `bug-orig`, a build without warnings; 263 of 264 targeted tests passed (the flaky bug_orig_record_ted_freeupa5_allocnull_dangling, in TODO.md), bug-orig 19/26, host 224/224.
 
 ## Workflow follow-up
 
