@@ -237,6 +237,30 @@ cold, three cells in one session); the originals' a500 sessions that
 crash end at the limit, `timed` 20.3 s; the verdicts were the same in
 all three runs.
 
+### Findings of the recording runs (task 5.1)
+
+- Under the load of a full preset (8 sessions), Amiberry accepted the
+  control connection at its start but answered `PAUSE` only after the
+  reply time (2 s): the first run failed every session of `corpus` as
+  "cannot be armed (PAUSE: )". Only a reply of the mask that is not OK
+  refuses now; a command without an answer is asked again in the next
+  turn of the loop (commit "crash check waits for Amiberry's answers").
+- A stop held up to a second at every exception changes what a program
+  does that raises exception after exception: an original that halted
+  the CPU (`rimisclib-openfontprefs-alloc-unchecked`, 31 stops) ran into
+  the limit instead, another lost its "Software Failure" requester
+  (`rianimlib-anim7-odd-data-offset-68000`). After the first crash the
+  mask is now cleared at the next stop (`MONITOR exception-mask 0` while
+  the debugger holds the CPU), so the machine runs on as without the
+  check; with that both tests pass in the mode record.
+- A task whose trap code is 0 (or odd) has no handler: the first of
+  those stops was counted as the program's own; such an exception is a
+  crash now.
+- The final recording (`recorded-crashes.md`, commit e2cd8e9bb): 141
+  crash sessions (9 in `all`, 132 in `originals`, none in `bug-orig`);
+  11 of them end `done` (ten tests and the RWE reference build of
+  `corpusrun cd`): more than the 10 of D6, reported before task 5.2.
+
 ## Risks / Trade-offs
 
 - [Amiberry 8.5's `MONITOR` reply format is not documented and may change
