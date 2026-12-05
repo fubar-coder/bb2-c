@@ -100,6 +100,8 @@ tools/                       host tools (overview: tools/README.md):
                              checklabels (labels of ted.s in the C code),
                              checkdata (data against the reference build),
                              asmcmp (assembler routines against originals),
+                             bytepatch (a checked patch of bytes at an
+                             offset of a file),
                              mktestdata (binary test data from a text
                              description: 8SVX, ILBM, modules),
                              bb22 (the BB22 source format of RWE, in
@@ -143,6 +145,7 @@ tools/                       host tools (overview: tools/README.md):
   blitzres/                  resident files: create, dump, source
   amiga_run/                 runs a script in Amiberry
   mktestdata/                binary test data from a text description
+  bytepatch/                 a checked patch of bytes at an offset
   xtra/                      .xtra files: dump, check, convert
   hdftool/                   AmigaDOS hardfiles: info, list, cat, check,
                              edit
