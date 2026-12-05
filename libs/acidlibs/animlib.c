@@ -205,19 +205,6 @@ struct iffstuff {
         : "d2", "d3", "d4", "d5", "d6", "d7", "a2", "a6", "cc", "memory");  \
     (r).d0 = _d0; (r).d1 = _d1; (r).a0 = _a0; (r).a1 = _a1; _z; })
 
-/* keeps GCC from replacing a pointer walk by a multiplication after the
-   loop (__mulsi3, no libgcc in libraries) */
-#define OPAQUE(x) __asm__("" : "+r"(x))
-
-/* MULU.w as instruction (GCC would call __mulsi3) */
-static inline ULONG mulu16(UWORD a, UWORD b)
-{
-    ULONG r = a;
-
-    __asm__("mulu.w %1,%0" : "+d"(r) : "dmi"(b) : "cc");
-    return r;
-}
-
 static ULONG iffcall(UWORD tok, ULONG count, ULONG buf)
 {
     struct bl_regs r = { .d0 = count, .a0 = buf };
@@ -568,6 +555,78 @@ static void BLITZ_ROUTINE doinitanim2_c(struct anim *anim BL_REG(a0),
 }
 BLITZ_ALIAS(doinitanim2, doinitanim2_c);
 
+/* NextFrame: one plane, columns of bytes; COPY and RUN are the
+   instructions that write a copy's and a run's byte (MOVE or EOR).
+   Assembler (C stays behind, #1256: gcc tests the EOR flag at every
+   byte and keeps the row step, the copy counter and the copy source on
+   the stack or shuttles them, 2.24 times the original's cycles): the
+   original's loop (NextFrame 'loop2) in the form of rianimlib's plane5,
+   the row step by ADDA.W (the bitmap's bytes per row, signed), the op's
+   sign as the copy test, the copy count by SUB.W of a register holding
+   $81 (op & $7F - 1 in one step).  The op register is 0 above its byte
+   at every op: each path clears it behind the instruction that sets its
+   upper bits (the skip's MULU, the DBF of a run or a copy).
+   The counts as the original's, a word: the byte - 1, DBF on the word
+   (0 = 65536). */
+#define NEXTFRAME_PLANE(COPY, RUN)                                          \
+    __asm__ volatile(                                                       \
+        "0: move.b  (%[ops])+,%[n]\n"   /* the column's op count */         \
+        "   beq.s   8f\n"                                                   \
+        "   move.l  %[col],%[dst]\n"                                        \
+        "1: move.b  (%[ops])+,%[op]\n"                                      \
+        "   beq.s   4f\n"                                                   \
+        "   bmi.s   3f\n"                                                   \
+        "   mulu.w  %[mod],%[op]\n"     /* skip: op rows */                 \
+        "   add.l   %[op],%[dst]\n"                                         \
+        "   moveq   #0,%[op]\n"                                             \
+        "   subq.b  #1,%[n]\n"                                              \
+        "   bne.s   1b\n"                                                   \
+        "   addq.l  #1,%[col]\n"                                            \
+        "   dbf     %[cols],0b\n"                                           \
+        "   bra.s   9f\n"                                                   \
+        "3: sub.w   %[k81],%[op]\n"     /* copy: op & $7F bytes */          \
+        "5: " COPY "\n"                                                     \
+        "   add.w   %[mod],%[dst]\n"                                        \
+        "   dbf     %[op],5b\n"                                             \
+        "   moveq   #0,%[op]\n"                                             \
+        "   subq.b  #1,%[n]\n"                                              \
+        "   bne.s   1b\n"                                                   \
+        "   addq.l  #1,%[col]\n"                                            \
+        "   dbf     %[cols],0b\n"                                           \
+        "   bra.s   9f\n"                                                   \
+        "4: move.b  (%[ops])+,%[op]\n"  /* run: its count, one value */     \
+        "   subq.w  #1,%[op]\n"                                             \
+        "   move.b  (%[ops])+,%[v]\n"                                       \
+        "6: " RUN "\n"                                                      \
+        "   add.w   %[mod],%[dst]\n"                                        \
+        "   dbf     %[op],6b\n"                                             \
+        "   moveq   #0,%[op]\n"                                             \
+        "   subq.b  #1,%[n]\n"                                              \
+        "   bne.s   1b\n"                                                   \
+        "8: addq.l  #1,%[col]\n"                                            \
+        "   dbf     %[cols],0b\n"                                           \
+        "9:"                                                                \
+        : [ops] "+a"(ops), [col] "+a"(column), [cols] "+d"(cols),           \
+          [op] "+d"(op), [dst] "=&a"(dst), [n] "=&d"(n), [v] "=&d"(v)       \
+        : [mod] "d"(mod), [k81] "d"(k81)                                    \
+        : "cc", "memory")
+
+/* one plane of a delta: the ops at ops, the plane at column, mod the
+   bitmap's bytes per row, cols the even byte width - 1, eor the anim's
+   EOR flag (tested once per plane) */
+static __attribute__((noinline)) void nextplane(const UBYTE *ops, UBYTE *column, WORD mod,
+                                                UWORD cols, UBYTE eor)
+{
+    UBYTE *dst;
+    ULONG n, op = 0, v, k81 = 0x81;
+
+    if (eor)
+        NEXTFRAME_PLANE("move.b (%[ops])+,%[v]\n eor.b %[v],(%[dst])",
+                        "eor.b %[v],(%[dst])");
+    else
+        NEXTFRAME_PLANE("move.b (%[ops])+,(%[dst])", "move.b %[v],(%[dst])");
+}
+
 /**
  * @brief NextFrame Anim#: apply the current delta to the used bitmap.
  *
@@ -592,8 +651,6 @@ static void BLITZ_ROUTINE donextframe_c(struct anim *anim BL_REG(a0),
        other code */
     struct delta *node = (struct delta *)*(ULONG *)&anim->current;
     ULONG *offs;
-    WORD bpr = bm->bpr;
-    UWORD cols = anim->ebwidth - 1;
     ULONG delta;                        /* d0: the delta offset */
     struct delta *next;                 /* d0: the next node */
 
@@ -602,55 +659,10 @@ static void BLITZ_ROUTINE donextframe_c(struct anim *anim BL_REG(a0),
     offs = (ULONG *)node->dlta;
     do {                                            /* 'loop: planes */
         UBYTE *column = (UBYTE *)*planep++;
-        UBYTE *ops;
-        UWORD colsleft;
 
         delta = *offs++;
-        if (!delta)
-            continue;                               /* 'more */
-        ops = node->dlta + delta;
-        colsleft = cols;
-        do {                                        /* 'loop2: columns */
-            UWORD nops = *ops++;                    /* number of ops */
-
-            if (nops) {
-                UBYTE *col = column;                /* MOVE.l a6,-(a7) */
-
-                nops -= 1;
-                do {
-                    UWORD op = *ops++;
-
-                    if (!op) {                      /* same: count, value */
-                        UWORD count = *ops++ - 1;
-                        UBYTE value = *ops++;
-
-                        do {
-                            if (anim->eor)
-                                *col ^= value;
-                            else
-                                *col = value;
-                            col += bpr;
-                            OPAQUE(col);
-                        } while ((WORD)--count != -1);
-                    } else if (op & 0x80) {         /* uniq: count & 127 bytes */
-                        UWORD n = (op & 127) - 1;
-
-                        do {
-                            UBYTE value = *ops++;
-
-                            if (anim->eor)
-                                *col ^= value;
-                            else
-                                *col = value;
-                            col += bpr;
-                            OPAQUE(col);
-                        } while ((WORD)--n != -1);
-                    } else                          /* skip: MULU d4,d0 */
-                        col += mulu16(op, bpr);
-                } while ((WORD)--nops != -1);
-            }
-            column += 1;                            /* 'more2 */
-        } while ((WORD)--colsleft != -1);
+        if (delta)                                  /* else 'more */
+            nextplane(node->dlta + delta, column, bm->bpr, anim->ebwidth - 1, anim->eor);
     } while ((WORD)--planes != -1);
     next = node->next;
     if (!next) {

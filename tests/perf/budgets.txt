@@ -811,12 +811,19 @@
 # no target for that reason (the line keeps "-", as bmapshapes). The CIA interrupt's value per frame (bmod.vblmod's form)
 # is not measured: per-frame lines have two levels, #1257. The port is 1.07
 # times the original for trackplay (reports/step2.md).
+# animlib's NextFrame plane decoder in assembler (nextplane, the form of
+# rianimlib's plane5 with word counts and the row step by ADDA.W; #1256,
+# round perf-follow-ups, entry "2026-12-05 #1256: the assembler block; an
+# issue for count 0", rule 1): from two runs of ctest -R perf_banim,
+# banim.nextframe 471504.6 -> 196551.7/196552.3 (476223 -> 198521; 0.93 of
+# the original's 210305.7); banim.anim5 196912.9/196914.4 and banim.anim7
+# 97555.4/97555.8 unchanged.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 banim.anim5                198888   210123.1  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
 banim.anim7                 98288    98230.8  c=RINextAnimFrame(1) (320 x 256 x 5, ANIM7 long data, 2400 longs per frame)
-banim.nextframe            476223   210305.7  NextFrame 0 (acidlibs animlib on INTRO.ANIM, 320 x 256 x 3: one delta per call)
+banim.nextframe            198521   210305.7  NextFrame 0 (acidlibs animlib on INTRO.ANIM, 320 x 256 x 3: one delta per call)
 bbblit.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
 bbblit.specialblock          1485     1557.8  SpecialBlock 0,1,96,96 (16x16, 3 planes, 320-pixel bitmap)
 bbblit.specialblocko         1399     1450.3  SpecialBlock 0,1,3852 (the offset form)
