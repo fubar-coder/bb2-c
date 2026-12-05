@@ -58,9 +58,11 @@ be read.
 Every JUnit file is one run (`ctest --preset P` writes
 `build/amiga/junit-P.xml`; keep runs apart with `--output-junit NAME`).
 Reports per test the runs, their results and durations, the emulator
-sessions of the `@stat` lines, flaky results, a suggested time limit (the
-largest timed duration times the factor, at least the floor) and the COST
-value. A run of a case test served from its bundle (a line `@served v=1
+sessions of the `@stat` lines (per config: the sessions that ended by
+timeout and those ended by the crash check, `end=crash`, in columns of
+their own), flaky results, a suggested time limit (the largest timed
+duration of the sessions that ended neither by timeout nor by crash,
+times the factor, at least the floor) and the COST value. A run of a case test served from its bundle (a line `@served v=1
 test=T bundle=B` in its output, `tools/lib/teststats/teststats.h`) is
 counted in the column `served` and left out of the durations and the
 COST; a broken `@served` line is reported as a broken `@stat` line is

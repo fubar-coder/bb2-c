@@ -21,8 +21,8 @@ coordinator's full acceptance is group 6.
 
 ## 3. Statistics and tools
 
-- [ ] 3.1 `statline_emulation.h`: `end=crash` and the key `crash=Vnn`/`crash=Axxxxxxxx`; `statline.h` documents both; `testinfo stats` counts crashes per config; `amiga_run` prints the state and the record. Verify: teststats and testinfo host tests with a line of `end=crash` and the key, and a broken `crash=` value (reported on stderr, exit 1, the rest counted); `ctest --preset host`.
-- [ ] 3.2 `tests/README.md` "Test statistics": `end=crash`, the key, the column. Verify: the example line parses with `testinfo stats` (a host test reads the README's example, or the doc line is copied from the test's input).
+- [x] 3.1 `statline_emulation.h`: `end=crash` and the key `crash=Vnn`/`crash=Axxxxxxxx`; `statline.h` documents both; `testinfo stats` counts crashes per config; `amiga_run` prints the state and the record. Verify: teststats and testinfo host tests with a line of `end=crash` and the key, and a broken `crash=` value (reported on stderr, exit 1, the rest counted); `ctest --preset host`.
+- [x] 3.2 `tests/README.md` "Test statistics": `end=crash`, the key, the column. Verify: the example line parses with `testinfo stats` (a host test reads the README's example, or the doc line is copied from the test's input).
 
 ## 4. Runners and the test model
 

@@ -4285,6 +4285,7 @@ session to their output, after their report:
 
 ```
 @stat v=1 test=audiolib-diskplay-endless config=clib machine=a1200 snapshot=restored session=45.16 wait=0.00 timed=45.15 limit=45 end=timeout verdict=REPRODUCED
+@stat v=1 test=compiler-constdiv-byte config=ref machine=a1200 snapshot=restored session=4.12 wait=0.00 timed=4.11 limit=30 end=crash crash=V5 verdict=REPRODUCED
 ```
 
 test (the pass), config (corpus: clib/prev, in the originals runs ref/port; TED: R5/C5/... in the
@@ -4293,8 +4294,10 @@ the snapshot mode did (cold, restored, first-save, fallback, single; host for a
 compile on the host under volamos, whose machine is `volamos`: "Running
 them", "Compiles on the host"), the session
 time without the wait for an emulator slot, the wait, the part counted
-against the time limit, the limit, the end (done, timeout, halt,
-exited, failed) and the verdict of the config (bug-orig FIXED/REPRODUCED/DIFFERS/
+against the time limit, the limit, the end (done, timeout, halt, crash,
+exited, failed), the session's first crash if the crash check saw one
+(`crash=V5`: the vector of an exception, `crash=A81000005`: the code of an
+alert; "Running them", "A crashed session"; also beside another end) and the verdict of the config (bug-orig FIXED/REPRODUCED/DIFFERS/
 BROKEN, reference; corpus same/differs; TED A/B ok/fail). The format is
 defined in `tools/lib/teststats/statline.h`. `testinfo stats`
 ([`tools/testinfo/README.md`](../tools/testinfo/README.md)) reads one or
@@ -4306,11 +4309,12 @@ build/amiga/host/tools/testinfo/testinfo stats build/amiga/junit-*.xml
 
 It prints per test the runs and their durations (min/median/max), per
 test and config the sessions (max session time, max time counted against
-the limit, max slot wait, timeouts, verdicts), the flaky ones (ctest
+the limit, max slot wait, timeouts, crashes, verdicts), the flaky ones (ctest
 result, verdict or end differs between runs), suggested time limits (max
-timed × factor, default 3, at least the floor, default 30 s; a config
-that ended by timeout in every session of every run is listed as hanging,
-without a number) and a suggested ctest `COST` per test (the median
+timed × factor of the sessions that ended neither by timeout nor by
+crash, default 3, at least the floor, default 30 s; a config that ended
+by timeout or crash in every session of every run is listed as hanging
+or crashing, without a number) and a suggested ctest `COST` per test (the median
 duration; a test's duration includes its waits for emulator slots). A run
 of a case test served from its bundle (a line `@served v=1 test=T
 bundle=B` in its output) is counted as served and left out of the

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)" tests="1" timestamp="2026-12-05T10:00:00">
+	<testcase name="compiler_constdiv_byte" time="9.5" status="run">
+<system-out>@stat v=1 test=compiler-constdiv-byte config=ref machine=a1200 snapshot=restored session=4.12 wait=0.00 timed=4.11 limit=30 end=crash crash=V5 verdict=REPRODUCED
+@stat v=1 test=compiler-constdiv-byte config=port machine=a1200 snapshot=restored session=1.50 wait=0.00 timed=1.50 limit=30 end=done verdict=FIXED
+@stat v=1 test=compiler-constdiv-byte config=port machine=a1200 snapshot=restored session=4 wait=0.00 timed=4 limit=30 end=crash crash=Vx
+</system-out></testcase>
+</testsuite>

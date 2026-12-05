@@ -15,15 +15,16 @@
  *   sessions  per test and config: sessions, how the snapshot mode
  *             started them, max session time (without the slot wait),
  *             max of the time counted against the limit, max slot wait,
- *             sessions ended by timeout, the limit, the verdicts seen
+ *             sessions ended by timeout, sessions ended by the crash
+ *             check (end=crash), the limit, the verdicts seen
  *   flaky     tests whose ctest result differs between runs; tests and
  *             configs whose verdict (the last one of a run) or whose end
  *             (by timeout or not) differs between runs
  *   limits    per test and config: sessions that end normally get max
  *             timed x factor, at least the floor (whole seconds); those
- *             that ended by timeout in every session of every run (the
- *             bug hangs) are listed as such, without a number (the
- *             lines do not tell when the last output came); per test
+ *             that ended by timeout or crash in every session of every
+ *             run (the bug hangs or crashes) are listed as such, without
+ *             a number (the lines do not tell when the last output came); per test
  *             the largest suggestion of its configs
  *   cost      per test: a COST for ctest, the median duration (seconds,
  *             rounded up, at least 1) of the same runs

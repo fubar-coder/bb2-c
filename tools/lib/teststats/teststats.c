@@ -410,10 +410,10 @@ static char *fmt(const char *f, ...)
 
 /* the facts of one group of a test */
 struct gstat {
-    size_t nsess, ntimeout, nrunsseen;
+    size_t nsess, ntimeout, ncrash, nrunsseen;
     double max_session, max_timed, max_wait, max_timed_ok;
     unsigned limit;
-    int all_timeout;            /* every session of every run */
+    int all_timeout;            /* every session of every run by timeout or crash */
     char *snapshots, *verdicts; /* counted lists */
     char *run_verdicts;         /* the last verdict of each run, counted */
     size_t ndistinct_verdicts;  /* among the runs' last verdicts */
@@ -458,6 +458,8 @@ static int gstat_of(const struct test *te, const char *group, size_t nfiles, str
             g->limit = s->limit;
         if (!strcmp(s->end, "timeout"))
             g->ntimeout++;
+        else if (!strcmp(s->end, "crash"))
+            g->ncrash++;
         else if (s->timed > g->max_timed_ok)
             g->max_timed_ok = s->timed;
         if (*s->verdict)
@@ -490,7 +492,7 @@ static int gstat_of(const struct test *te, const char *group, size_t nfiles, str
         }
     }
     g->end_differs = any_to && any_clean;
-    g->all_timeout = g->nsess && g->ntimeout == g->nsess;
+    g->all_timeout = g->nsess && g->ntimeout + g->ncrash == g->nsess;
     g->snapshots = counted(snap, g->nsess);
     g->verdicts = counted(verd, nverd);
     g->run_verdicts = counted(rv, nrv);
@@ -518,7 +520,7 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
                           0, 0, 0 };
     struct table sess = { "sessions", "Emulator sessions per test and config (seconds; "
                           "session without the slot wait, timed: counted against the limit)",
-                          10, 0, 0, 0 };
+                          11, 0, 0, 0 };
     struct table flaky = { "flaky", "Flaky: results that differ between runs", 4, 0, 0, 0 };
     struct table lim = { "limits", NULL, 6, 0, 0, 0 };
     struct table cost = { "cost", "Suggested COST (ctest, seconds: the median duration, served runs "
@@ -537,7 +539,7 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
     lim.title = limtitle;
     row(&tests, "test", "runs", "passed", "failed", "skipped", "served", "min/median/max");
     row(&sess, "test", "config", "sessions", "snapshot", "max session", "max timed",
-        "max wait", "timeouts", "limit", "verdicts");
+        "max wait", "timeouts", "crashes", "limit", "verdicts");
     row(&flaky, "test", "config", "what", "seen");
     row(&lim, "test", "config", "max timed", "limit now", "suggested", "note");
     row(&cost, "test", "runs", "median", "COST");
@@ -590,7 +592,7 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
         }
         for (k = 0; k < ng; k++) {
             struct gstat s;
-            char *n, *ms, *mt, *mw, *to, *li, *mto, *sg = NULL, *note = NULL;
+            char *n, *ms, *mt, *mw, *to, *cr, *li, *mto, *sg = NULL, *note = NULL;
 
             if (gstat_of(te, g[k], t->nfiles, &s)) {
                 bad = 1;
@@ -601,10 +603,11 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
             mt = fmt("%.1f", s.max_timed);
             mw = fmt("%.1f", s.max_wait);
             to = fmt("%zu", s.ntimeout);
+            cr = fmt("%zu", s.ncrash);
             li = fmt("%u", s.limit);
             if (s.limit > now)
                 now = s.limit;
-            row(&sess, te->name, g[k], n, s.snapshots, ms, mt, mw, to, li,
+            row(&sess, te->name, g[k], n, s.snapshots, ms, mt, mw, to, cr, li,
                 *s.verdicts ? s.verdicts : "-");
             if (s.ndistinct_verdicts > 1)
                 row(&flaky, te->name, g[k], "verdict", s.run_verdicts);
@@ -616,9 +619,15 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
             }
             if (s.all_timeout) {
                 mto = strdup("-");
-                note = str_printf("hangs: every session ended by the time limit (sessions %zu, "
-                                  "runs %zu); no data on the last output - no suggestion",
-                                  s.nsess, s.nrunsseen);
+                note = !s.ncrash ? str_printf("hangs: every session ended by the time limit (sessions %zu, "
+                                              "runs %zu); no data on the last output - no suggestion",
+                                              s.nsess, s.nrunsseen)
+                       : !s.ntimeout ? str_printf("crashes: every session ended by the crash check "
+                                                  "(sessions %zu, runs %zu) - no suggestion",
+                                                  s.nsess, s.nrunsseen)
+                       : str_printf("hangs or crashes: every session ended by the time limit or the "
+                                    "crash check (sessions %zu, runs %zu) - no suggestion",
+                                    s.nsess, s.nrunsseen);
             } else {
                 unsigned sug = suggest(s.max_timed_ok, &o);
 
@@ -627,12 +636,15 @@ int teststats_report(const struct teststats *t, const struct teststats_options *
                     best = sug;
                 mto = fmt("%.1f", s.max_timed_ok);
                 sg = fmt("%u", sug);
-                if (s.ntimeout)
-                    note = str_printf("%zu of %zu sessions ended by timeout (not counted)",
-                                      s.ntimeout, s.nsess);
+                if (s.ntimeout && s.ncrash)
+                    note = str_printf("%zu of %zu sessions ended by timeout, %zu by crash (not counted)",
+                                      s.ntimeout, s.nsess, s.ncrash);
+                else if (s.ntimeout || s.ncrash)
+                    note = str_printf("%zu of %zu sessions ended by %s (not counted)",
+                                      s.ntimeout + s.ncrash, s.nsess, s.ntimeout ? "timeout" : "crash");
             }
             row(&lim, te->name, g[k], mto, li, sg ? sg : "-", note ? note : "");
-            free(n), free(ms), free(mt), free(mw), free(to), free(li), free(mto), free(sg);
+            free(n), free(ms), free(mt), free(mw), free(to), free(cr), free(li), free(mto), free(sg);
             free(note);
             gstat_free(&s);
         }

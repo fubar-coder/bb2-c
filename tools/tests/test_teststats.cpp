@@ -252,12 +252,12 @@ TEST_CASE("teststats: report", "[teststats]")
         CHECK(has_line(text, "skip ", " 1 0 0 1 0 -"));
         /* sessions; a line of another pass (run 2): every config of the test
            with its pass */
-        CHECK(has_line(text, "bug_a ", " bug_a:port 3 restored x2, fallback 120.0 120.0 1.5 1 120 "
+        CHECK(has_line(text, "bug_a ", " bug_a:port 3 restored x2, fallback 120.0 120.0 1.5 1 0 120 "
                        "REPRODUCED, FIXED"));
-        CHECK(has_line(text, "bug_a ", " bug_a:ref 3 first-save, restored x2 6.0 6.0 1.5 0 120 "
+        CHECK(has_line(text, "bug_a ", " bug_a:ref 3 first-save, restored x2 6.0 6.0 1.5 0 0 120 "
                        "reference x3"));
-        CHECK(has_line(text, "bug_a ", " other:x 1 cold 2.0 2.0 0.0 0 60 -"));
-        CHECK(has_line(text, "hang ", " ref 2 cold, restored 121.0 120.3 0.0 2 120 reference x2"));
+        CHECK(has_line(text, "bug_a ", " other:x 1 cold 2.0 2.0 0.0 0 0 60 -"));
+        CHECK(has_line(text, "hang ", " ref 2 cold, restored 121.0 120.3 0.0 2 0 120 reference x2"));
         /* flaky */
         CHECK(has_line(text, "bug_a ", " bug_a:port verdict REPRODUCED, FIXED"));
         CHECK(has_line(text, "bug_a ", " bug_a:port end timeout in some of 3 runs"));
@@ -380,8 +380,8 @@ TEST_CASE("teststats: a host compile", "[teststats]")
     REQUIRE(text != NULL);
     {
         INFO(static_cast<const char *>(text));
-        CHECK(has_line(text, "T ", " clib 1 host 0.2 0.2 0.0 0 90 same"));
-        CHECK(has_line(text, "T ", " prev 1 host 0.3 0.3 0.0 0 90 same"));
+        CHECK(has_line(text, "T ", " clib 1 host 0.2 0.2 0.0 0 0 90 same"));
+        CHECK(has_line(text, "T ", " prev 1 host 0.3 0.3 0.0 0 0 90 same"));
     }
     free(text);
     f = open_memstream(&p, &n);
@@ -609,4 +609,52 @@ TEST_CASE("teststats: the file of the measured COST", "[teststats]")
     CHECK(strstr(err, "alpha twice") != nullptr);
     CHECK(tcosts_load("/no/such/test-costs.txt", &c, err, sizeof err) == -1);
     CHECK(strstr(err, "cannot read") != nullptr);
+}
+
+// crashes (end=crash, the crash check): counted apart from the timeouts,
+// not counted for the suggested limit; a broken crash= value is reported
+// and its line left out, the rest counted.  The first line is the
+// example of tests/README.md, "Test statistics".
+static const char crashes[] =
+    HEAD
+    "\t<testcase name=\"compiler_constdiv_byte\" time=\"9.5\" status=\"run\">\n"
+    "<system-out>"
+    "@stat v=1 test=compiler-constdiv-byte config=ref machine=a1200 snapshot=restored session=4.12 "
+    "wait=0.00 timed=4.11 limit=30 end=crash crash=V5 verdict=REPRODUCED\n"
+    "@stat v=1 test=compiler-constdiv-byte config=port machine=a1200 snapshot=restored session=1.50 "
+    "wait=0.00 timed=1.50 limit=30 end=done verdict=FIXED\n"
+    "@stat v=1 test=compiler-constdiv-byte config=port machine=a1200 snapshot=restored session=5.00 "
+    "wait=0.00 timed=5.00 limit=30 end=crash crash=A81000005\n"
+    "@stat v=1 test=compiler-constdiv-byte config=port machine=a1200 snapshot=restored session=31 "
+    "wait=0.00 timed=30.20 limit=30 end=timeout crash=A0100000F\n"
+    "@stat v=1 test=compiler-constdiv-byte config=ref machine=a1200 snapshot=restored session=4 "
+    "wait=0.00 timed=4 limit=30 end=crash crash=V1\n"
+    "</system-out></testcase>\n"
+    TAIL;
+
+TEST_CASE("teststats: crashes", "[teststats]")
+{
+    struct teststats *t = teststats_new();
+    char *diag, *text;
+
+    REQUIRE(t != NULL);
+    CHECK(add(t, "crash.xml", crashes, &diag) == 1);
+    CHECK(diag && strstr(diag, "crash.xml: testcase compiler_constdiv_byte, output line 5: bad @stat "
+                         "line (crash: not V and a vector or A and 8 hex digits)"));
+    free(diag);
+    text = report(t, 3, 10, 0);
+    REQUIRE(text != NULL);
+    {
+        INFO(static_cast<const char *>(text));
+        /* sessions: timeouts, crashes */
+        CHECK(has_line(text, "compiler_constdiv_byte ", " ref 1 restored 4.1 4.1 0.0 0 1 30 REPRODUCED"));
+        CHECK(has_line(text, "compiler_constdiv_byte ", " port 3 restored x3 31.0 30.2 0.0 1 1 30 FIXED"));
+        /* limits: crashes not counted */
+        CHECK(has_line(text, "compiler_constdiv_byte ", " ref - 30 - crashes: every session ended by the "
+                       "crash check (sessions 1, runs 1) - no suggestion"));
+        CHECK(has_line(text, "compiler_constdiv_byte ", " port 1.5 30 10 1 of 3 sessions ended by timeout, "
+                       "1 by crash (not counted)"));
+    }
+    free(text);
+    teststats_free(t);
 }

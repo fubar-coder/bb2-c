@@ -145,8 +145,23 @@ static int run(struct amiga_emulation_params *p, const char *script_path)
         print_results(amiga_emulation_test_dir(e));
     if (st != AMIGA_EMULATION_DONE)
         fprintf(stderr, "amiga_run: %s%s\n", amiga_emulation_status_name(st),
-                (st == AMIGA_EMULATION_TIMEOUT || st == AMIGA_EMULATION_HALT) && p->work_dir
+                (st == AMIGA_EMULATION_TIMEOUT || st == AMIGA_EMULATION_HALT || st == AMIGA_EMULATION_CRASH)
+                        && p->work_dir
                     ? " (screenshot: timeout.png)" : "");
+    /* the crash check's record, also of a session that ended otherwise */
+    {
+        struct amiga_emulation_stats s;
+        char fault[48] = "";
+
+        amiga_emulation_get_stats(e, &s);
+        if (s.has_fault_address)
+            snprintf(fault, sizeof fault, ", fault address %08lX", s.fault_address);
+        if (s.crashed && s.vector)
+            fprintf(stderr, "amiga_run: crash: vector %u at PC %08lX%s, task \"%s\"\n", s.vector, s.pc,
+                    fault, s.task);
+        else if (s.crashed)
+            fprintf(stderr, "amiga_run: crash: alert %08lX, task \"%s\"\n", s.alert, s.task);
+    }
     amiga_emulation_free(e);
     free(script);
     return st == AMIGA_EMULATION_DONE ? 0 : 1;

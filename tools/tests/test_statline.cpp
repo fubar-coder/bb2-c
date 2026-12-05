@@ -53,6 +53,19 @@ TEST_CASE("statline", "[statline]")
     CHECK(!strcmp(r.verdict, "REPRODUCED") && r.runs == 4 && !strcmp(r.config, "a_b_c"));
     CHECK(statline_format(&s, buf, 20) == -1);
 
+    /* the crash: after the end, before the verdict; read back */
+    statline_set(s.crash, sizeof s.crash, "V5");
+    CHECK(statline_format(&s, buf, sizeof buf) > 0);
+    CHECK(strstr(buf, " end=done crash=V5 verdict=REPRODUCED runs=4"));
+    CHECK(parse(buf, &r, err, sizeof err) == 1);
+    CHECK(!strcmp(r.crash, "V5"));
+    statline_set(s.crash, sizeof s.crash, "");
+    CHECK(parse("@stat v=1 test=t config=c machine=m snapshot=cold session=1 wait=0 timed=1 "
+                "limit=9 end=crash crash=A81000005", &r, err, sizeof err) == 1);
+    CHECK((!strcmp(r.end, "crash") && !strcmp(r.crash, "A81000005")));
+    CHECK(parse("@stat v=1 test=t config=c machine=m snapshot=cold session=1 wait=0 timed=1 "
+                "limit=9 end=crash crash=V255", &r, err, sizeof err) == 1);
+
     /* the reader: any order, unknown keys ignored, a newline at the end */
     CHECK(parse("@stat end=timeout limit=60 timed=60.1 wait=2 session=61 snapshot=cold "
                 "machine=a500 config=ref test=corpus v=1 future=x\n", &r, err, sizeof err) == 1);
@@ -90,6 +103,15 @@ TEST_CASE("statline", "[statline]")
         "end=done", "limit: not a whole");
     BAD("@stat v=1" REST " runs=99999999999", "runs: not a whole");
     BAD("@stat v=1 test=t\"x config=c", "bad character");
+    BAD("@stat v=1" REST " crash=V1", "crash: not V");
+    BAD("@stat v=1" REST " crash=V256", "crash: not V");
+    BAD("@stat v=1" REST " crash=V05", "crash: not V");
+    BAD("@stat v=1" REST " crash=V5x", "crash: not V");
+    BAD("@stat v=1" REST " crash=A8100005", "crash: not V");
+    BAD("@stat v=1" REST " crash=A81000005G", "crash: not V");
+    BAD("@stat v=1" REST " crash=A8100000G", "crash: not V");
+    BAD("@stat v=1" REST " crash=5", "crash: not V");
+    BAD("@stat v=1" REST " crash=V5 crash=V5", "crash twice");
     BAD("@stat v=1 test=t\tx config=c", "bad character");
     {
         char longline[400];
