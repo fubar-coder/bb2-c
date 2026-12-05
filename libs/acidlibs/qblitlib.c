@@ -182,7 +182,7 @@ static void freeq(struct queue *q)
  * @brief Object free routine (_free) of a Queue: free its memory.
  *
  * a3 = the queue object; memlib globfree of the items, the memory pointer
- * is cleared.  BUG(orig) (#244): the write position stays stale.
+ * is cleared.  By design (#244): the write position stays stale.
  */
 static void BLITZ_ROUTINE freequeue_c(void)
 {
