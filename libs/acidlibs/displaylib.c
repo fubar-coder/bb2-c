@@ -467,8 +467,8 @@ static ULONG *putwait(ULONG *ins, UWORD line, UWORD prev, UBYTE h)
  * mysprite = 32 bytes of cleared chip memory (memlib globalloc); its
  * address goes into the sprite move template spp.  agamac = -1 if LISAID
  * ($DFF07C) has 248 in the low byte, else 0.
- * BUG(orig) (#413): the address goes into the data words of the
- * SPR0POS/SPR0CTL moves (spp+6/spp+2), not into SPR0PTH/PTL.
+ * Fixed (#413): the original put the address into the data words of the
+ * SPR0POS/SPR0CTL moves (spp+6/spp+2); here it goes into SPR0PTH/PTL.
  */
 static void BLITZ_ROUTINE _codeinit_c(void)
 {

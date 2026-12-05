@@ -1032,7 +1032,7 @@ void BLITZ_ROUTINE showpal_a(APTR *scr BL_REG(a2), struct Library *gfx BL_REG(a6
  * were black, fixed: #224).
  * The palette is in a3.
  *
- * BUG(orig) (#230): with an empty palette the original runs into
+ * Fixed (#230): with an empty palette the original runs into
  * b_showpal and writes nothing (count 0); here it simply returns (DIFF).
  *
  * Errors (debugger only, showpalchk): "Uninitialized Screen".

@@ -349,9 +349,9 @@ void BLITZ_ROUTINE _cludgebitmap(UWORD w BL_REG(d1), UWORD h BL_REG(d2), UWORD d
  *        in own chip memory.
  *
  * Frees the destination, allocates one MEMF_CHIP block (not cleared) and
- * copies plane by plane.  BUG(orig): (bytes per row * rows) / 2 words per
- * plane, 0 words = 4 billion (#78: such a source is refused at its
- * creation with runtime error checking); the size is a long product
+ * copies plane by plane.  (bytes per row * rows) / 2 words per plane,
+ * 0 words = 4 billion; Fixed (#78): such a source is refused at its
+ * creation with runtime error checking; the size is a long product
  * (fixed, #76).  Not a bug: the used bitmap is not set (CopyBitMap is not
  * documented to select it).  Errors (debugger, cbchk): "Can't copy
  * borrowed Bitmap" (the destination is borrowed).

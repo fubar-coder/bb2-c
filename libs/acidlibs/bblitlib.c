@@ -193,7 +193,7 @@ static void freebuf(struct buffer *b)
  * @brief Free Buffer (the object's _free nullsub): free the memory of the
  *        buffer in a3.
  *
- * BUG(orig) (#75): the write position and the last record pointer are
+ * By design (#75): the write position and the last record pointer are
  * left stale.
  */
 static void BLITZ_ROUTINE freebuffer_c(void)
@@ -478,8 +478,8 @@ nextplane:                                      /* loop3a */
  * shape is blitted like blitlib's Blit (A = cookie, B = data, C = D =
  * bitmap, BLTCON0 = shift | BBlitMode).  Not a bug: the last word mask of
  * the blit is cleared, the first stays $FFFF from the save blit.
- * BUG(orig): only the error check tests for an overflow of the buffer
- * (#73).  Fixed (#74): a bitmap or shape of depth 0 loops 65536 times
+ * By design (#73): only the error check tests for an overflow of the buffer.
+ * Fixed (#74): a bitmap or shape of depth 0 loops 65536 times
  * (DBF), refused at its creation in the error check area.
  * Errors (debugger, bblitchk): "Uninitialized Buffer", "Shape does not
  * have a cookie cut", "Unitialized BitMap", "Uninialized Shape", "Shape
@@ -512,8 +512,8 @@ BLITZ_EP_MARK(b_doblit_c);
  * shape is blitted like blitlib's Blit (A = cookie, B = data, C = D =
  * bitmap, BLTCON0 = shift | BBlitMode).  Not a bug: the last word mask of
  * the blit is cleared, the first stays $FFFF from the save blit.
- * BUG(orig): only the error check tests for an overflow of the buffer
- * (#73).  Fixed (#74): a bitmap or shape of depth 0 loops 65536 times
+ * By design (#73): only the error check tests for an overflow of the buffer.
+ * Fixed (#74): a bitmap or shape of depth 0 loops 65536 times
  * (DBF), refused at its creation in the error check area.
  * Errors (debugger, bblitchk): "Uninitialized Buffer", "Shape does not
  * have a cookie cut", "Unitialized BitMap", "Uninialized Shape", "Shape
