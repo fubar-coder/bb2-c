@@ -140,3 +140,22 @@ target_compile_options(test_div64 PRIVATE -Wall -Wextra)
 own_warnings(test_div64)
 set_target_properties(test_div64 PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_div64 COMMAND test_div64)
+
+#   libhdr   the header of a library (src/libhdr.c, change acidlibs-on-
+#            demand, design D4 and D5): the walk, the compaction without
+#            help texts, the help lookup.  Here a synthetic library and its
+#            broken forms ("~[files]"); the built library files ("[files]",
+#            LIBHDR_FILES) in blitz2_libhdr_files, which
+#            programs/blitz2/CMakeLists.txt registers with the files.
+add_library(blitz2_libhdr_host STATIC ${BLITZ2_SRC}/libhdr.c)
+set_target_properties(blitz2_libhdr_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
+target_compile_options(blitz2_libhdr_host PRIVATE -Wall -Wextra -pedantic)
+own_warnings(blitz2_libhdr_host)
+target_include_directories(blitz2_libhdr_host PUBLIC ${BLITZ2_SRC})
+
+add_executable(test_libhdr test_libhdr.cpp)
+target_link_libraries(test_libhdr PRIVATE blitz2_libhdr_host snitch::snitch)
+target_compile_options(test_libhdr PRIVATE -Wall -Wextra)
+own_warnings(test_libhdr)
+set_target_properties(test_libhdr PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_libhdr COMMAND test_libhdr "~[files]")
