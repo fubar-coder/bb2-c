@@ -7,6 +7,9 @@
 ; tab size from the file is clamped to 1, the 100 keeps it, the Tab is
 ; typed (the text is saved), the saved options have tab size 1; the
 ; original traps on the Tab (recorded before the fix: TIMEOUT).
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
 ; @fixed-orig #385
 ; @file bo.bas "x\n"
 ; @source F bo.bas

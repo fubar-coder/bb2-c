@@ -7,6 +7,9 @@
 ; Correct: TED runs without the gradient and ends normally (return code
 ; 0); the original writes through the null pointer (low memory, the
 ; ExecBase pointer at address 4) and crashes.
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
 ; @fixed-orig #366
 ; @source none
 ; @command TEDAB:tools/inject allocfail=12-12/f=10001/1+1 blitz2:ted

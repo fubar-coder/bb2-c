@@ -1,16 +1,16 @@
 # ripacklib-unpackiff-zero-planes.test.bas: the reference library copies 256
 # plane pointers over the variables and the code behind its plane table
 # (tests/README.md "The original's end follows the link layout"): the
-# program ends in a Software Failure and the session of its own runs into
-# its time limit (measured 8 of 8, a change of the driver or of the
+# program ends in a Software Failure and the crash check ends its session of
+# its own (measured 8 of 8, a change of the driver or of the
 # libraries behind the table can change it)
 fixed-orig = 777
 rwe = ["ripacklib", "riamosfunclib"]
-# the hang ends the session: the original's cell has one of its own
+# the crash ends the session: the original's cell has one of its own
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 "end.case" = "not exists"
 "end.run" = "not exists"
 rc = "not exists"

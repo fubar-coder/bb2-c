@@ -1,7 +1,7 @@
 # compiler-incdir-overflow.test.bas: the correct result is a failed compile
 # (Path too Long at the IncDir line) and nothing runs; the original copies the
 # path past its buffer, compiles, and the program it writes crashes when it
-# runs (a Software Failure requester, the session ends at its limit)
+# runs (a Software Failure requester, the crash check ends the session)
 fixed-orig = 16
 timeout = 30
 
@@ -13,5 +13,5 @@ rc = "not exists"
 
 [deviations."compiler=orig195"]
 compile = "== ok"
-session = "== timeout"
+session = "== crash"
 requester = "contains \"Software Failure\""

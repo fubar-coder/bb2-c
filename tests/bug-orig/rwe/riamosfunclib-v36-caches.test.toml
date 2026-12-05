@@ -7,7 +7,7 @@ rwe = ["riamosfunclib"]
 machine = ["a500", "a500-204"]
 
 [deviations."compiler=orig210,machine=a500"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

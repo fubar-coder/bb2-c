@@ -140,7 +140,7 @@ no poll: the session ends as without it). `AMIGA_EMULATION_CRASH_CHECK`
 sets the mode of the others: `on` (ends sessions), `record` (detects and
 records, the session ends as without the check: for measuring which
 sessions crash, e.g. after an Amiberry update), `off`; unset is
-`AMIGA_EMULATION_CRASH_CHECK_DEFAULT` (`record`).
+`AMIGA_EMULATION_CRASH_CHECK_DEFAULT` (`on`).
 
 `params.hang_arm` (the pass key `hang_from=run`) starts the check only when
 a file exists (a host path in a writable mount) and counts the silence from the

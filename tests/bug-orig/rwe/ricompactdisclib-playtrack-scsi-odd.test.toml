@@ -1,6 +1,6 @@
 # ricompactdisclib-playtrack-scsi-odd.test.bas: on the A600 (68000) the
-# original's odd access is an address error; the session of its own ends in
-# the timeout
+# original's odd access is an address error; the crash check ends its
+# session of its own
 fixed-orig = 579
 rwe = ["ricompactdisclib"]
 machine = "a600"
@@ -8,7 +8,7 @@ uae = ["scsi=true", "cdimage0=@TESTDATA@/ricompactdisclib.cue,image"]
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

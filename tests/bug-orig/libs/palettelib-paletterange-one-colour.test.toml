@@ -1,11 +1,11 @@
 # palettelib-paletterange-one-colour.test.bas: the original divides by 0
-# (Guru 8000 0005): a crash ("Software Failure", the session runs into its
-# timeout; each cell with the CD's libraries has its own session)
+# (Guru 8000 0005): a crash ("Software Failure", the crash check ends
+# the session; each cell with the CD's libraries has its own session)
 fixed-orig = 227
 isolate = ["libs=cd"]
 
 [deviations."libs=cd"]
-session = "== timeout"
+session = "== crash"
 requester = "contains \"Software Failure\""
 rc = "not exists"
 "end.case" = "not exists"

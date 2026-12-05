@@ -6,7 +6,7 @@ rwe = ["riapplib"]
 machine = "a500"
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 requester = "contains \"Software error - task held\""
 "end.case" = "not exists"
 "end.run" = "not exists"

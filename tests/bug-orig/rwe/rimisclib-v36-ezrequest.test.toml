@@ -8,7 +8,7 @@ machine = "a500"
 requester = "count == 5"
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 requester = "contains \"Software error - task held\""
 rc = "not exists"
 "end.case" = "not exists"

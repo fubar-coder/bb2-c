@@ -1,5 +1,5 @@
 # ciatrklib-waitevent-no-libs.test.bas: the original jumps through a6 = 1, an
-# address error halts the CPU
+# address error (the crash check ends the session; without it the CPU halts)
 fixed-orig = 453
 rwe = ["ciatrklib"]
 files = ["w.mod|@TESTDATA@/ciatrklib-waitevent-no-libs.mod"]
@@ -7,7 +7,7 @@ files = ["w.mod|@TESTDATA@/ciatrklib-waitevent-no-libs.mod"]
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== halt"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

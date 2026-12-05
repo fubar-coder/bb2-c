@@ -185,3 +185,26 @@ Tests of migration.md without a crash record: `record_ted_outmem_in_blitz2_call`
 
 Recorded, not in migration.md (22): `blitz2_expr_tsr_mod__fractions`, `blitzoslib_addbox_string_narrow__string_narrow`, `compiler_maxs_libjsr__ends_normally`, `compiler_stradd_arg7__string_addition_depth`, `compiler_wb_exit_permit__wb_exit_permit`, `freqlib_node_allocfail__node_fails`, `palettelib_stopcycle_cycon__cycle_stop_cycle`, `record_ted_freeupa5_allocnull_dangling`, `record_ted_makecop_allocmem`, `record_ted_outmem_blitz2_init`, `record_ted_outmem_blitz2_init_verreq`, `record_ted_outmem_memstack_zero`, `record_ted_outmem_startfile_freed`, `record_ted_screenopen_cfail_a6`, `record_ted_tabstop_zero_divide`, `record_ted_wb_exit_permit`, `ricompactdisclib_cdstatus_cdinfo_short__cdinfo`, `rifxlib_depth_zero_derez__depth_zero`, `rifxlib_zoomxy_no_init__no_init`, `rimisclib_openfontprefs_alloc_unchecked__alloc_fails`, `rishapeslib_cludgeshapes_size0__size0`, `rwe_refbuild`.
 
+
+## The migration (tasks 5.2, 5.3)
+
+Every file changed by the migration is in the column "declared in" above
+(a TED record by its `ID.orig`, whose `ID.drv` got the directive): the
+`session` declarations `== timeout` and `== halt` of the crashing cells
+became `== crash` (75 lines in 72 tomls), the alternative `halts` of
+`compiler-fold-buffer-full` became `crashes`, the comments that said how
+the session ends follow; the sessions that end `done` got the check off
+(`compiler-wb-exit-permit.test.toml`, nine `ted/*.drv`, and `corpusrun cd`
+for `rwe_refbuild`). The tests without a `session` declaration of their own
+(`[ends]` with `abnormal = ["any"]`, which takes `crash`, or none) needed no
+change.
+
+The check after the switch (default `on`, commit of 5.2/5.3): the 261 tests
+of the recorded crashes, both sides, with the TED records and the model
+selftests: 263 of 264 passed; the one failure,
+`bug_orig_record_ted_freeupa5_allocnull_dangling`, runs without the check
+and observed `OK` against the recorded `TIMEOUT` once in four runs (the
+other three passed): the original's dangling pointer, not the check. The
+crash sessions took 607 slot-s instead of 2057 in the recording run (1450
+saved). The 41 a500/a600 and `ritrackdisklib_disk_*` tests passed two more
+times; `bug-orig` failed the same 19 of 26 tests as in the recording run.

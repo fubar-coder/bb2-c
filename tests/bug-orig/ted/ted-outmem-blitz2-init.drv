@@ -7,6 +7,9 @@
 ; memory for operation!", the start goes on (version requester), the
 ; compile allocates the buffers and creates the executable, blitz2 ends
 ; normally; the original continues with a7 = 0 and crashes.
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
 ; @fixed-orig #1008
 ; @file bo.bas "NPrint \"hello\"\n"
 ; @source F bo.bas

@@ -13,7 +13,7 @@ machine = ["a500", "a1200"]
 "check.volumes.found" = "== fail"
 
 [deviations."compiler=orig210,machine=a500"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 requester = "contains \"Software error - task held\""
 "end.case" = "not exists"

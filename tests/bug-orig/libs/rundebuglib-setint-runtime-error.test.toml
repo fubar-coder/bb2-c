@@ -7,7 +7,7 @@ runtime-errors = "on"
 "check.setint_error.not_stopped" = "== not-run"
 
 [deviations."libs=cd"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

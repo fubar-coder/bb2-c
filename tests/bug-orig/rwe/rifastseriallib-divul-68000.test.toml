@@ -7,7 +7,7 @@ machine = "a600"
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 requester = "contains \"Software Failure\""
 "end.case" = "not exists"

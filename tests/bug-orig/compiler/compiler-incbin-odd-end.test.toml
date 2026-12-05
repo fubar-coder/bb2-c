@@ -1,6 +1,6 @@
 # compiler-incbin-odd-end.test.bas: the original's End jumps to an odd
 # address: the child prints "before", then the Software Failure requester
-# (address error) and the session ends as a hang
+# (address error) and the crash check ends the session
 fixed-orig = 979
 
 [data]
@@ -11,7 +11,7 @@ fixed-orig = 979
 "run.child.child" = "== open"
 "run.child.child.output" = "== \"before\n\""
 requester = "contains \"Software Failure\""
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

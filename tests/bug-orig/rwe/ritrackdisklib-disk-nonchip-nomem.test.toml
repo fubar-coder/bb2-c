@@ -9,7 +9,7 @@ timeout = 20
 isolate = ["compiler=orig210"]
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 rc = "not exists"
 requester = "contains \"Software error - task held\""
 "end.case" = "not exists"

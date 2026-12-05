@@ -4,14 +4,14 @@
 fixed-orig = 467
 rwe = ["popupwinlib"]
 runwrap = "@INJECT@|allocfail=68-68/f=10001/1+2"
-# the hang ends the session: the original's cell has one of its own
+# the crash ends the session: the original's cell has one of its own
 isolate = ["compiler=orig210"]
 
 [asserts]
 inject = "contains \"inject: allocfail: 1 allocations failed\""
 
 [deviations."compiler=orig210"]
-session = "== timeout"
+session = "== crash"
 inject = "not exists"
 rc = "not exists"
 "end.case" = "not exists"
