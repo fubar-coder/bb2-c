@@ -124,3 +124,19 @@ target_compile_options(test_exprfold PRIVATE -Wall -Wextra)
 own_warnings(test_exprfold)
 set_target_properties(test_exprfold PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_exprfold COMMAND test_exprfold)
+
+#   div64    the 64-bit division (src/div64.c, in place of libgcc's
+#            __divdi3, __udivdi3, __moddi3, __umoddi3) against the host's
+#            native arithmetic: edge values, every bit length, random pairs.
+add_library(blitz2_div64_host STATIC ${BLITZ2_SRC}/div64.c)
+set_target_properties(blitz2_div64_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
+target_compile_options(blitz2_div64_host PRIVATE -Wall -Wextra -pedantic)
+own_warnings(blitz2_div64_host)
+target_include_directories(blitz2_div64_host PUBLIC ${BLITZ2_SRC})
+
+add_executable(test_div64 test_div64.cpp)
+target_link_libraries(test_div64 PRIVATE blitz2_div64_host snitch::snitch)
+target_compile_options(test_div64 PRIVATE -Wall -Wextra)
+own_warnings(test_div64)
+set_target_properties(test_div64 PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_div64 COMMAND test_div64)
