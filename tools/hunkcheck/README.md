@@ -101,13 +101,12 @@ library), a file that cannot be read as `hunkcheck SUB: FILE: message`.
 
 ## Callers
 
-* `start`: POST_BUILD of `ted` (`programs/ted/CMakeLists.txt`), `ab3cli`
-  (`programs/ab3cli/CMakeLists.txt`), `tedoracle`
+* `start`: POST_BUILD of the launcher `blitz2`
+  (`programs/blitz2/CMakeLists.txt`), `tedoracle`
   (`programs/ted/tests/oracle/CMakeLists.txt`), `tedstub`
   (`tests/corpus/amiga/CMakeLists.txt`).
-* `stored`: POST_BUILD of `ab3cli` (`ted` clears its bss in its entry
-  stubs and checks their bytes with `start`).
-* `layout`: `tests/ab3/cli.cmake`, the cases of `tests/ab3/CMakeLists.txt`
+* `stored`: POST_BUILD of the launcher `blitz2`.
+* `layout`: POST_BUILD of the launcher `blitz2`, `tests/ab3/cli.cmake`, the cases of `tests/ab3/CMakeLists.txt`
   with a hunk layout (`HUNKS`).
 * Tests: `help_hunkcheck`, `readme_hunkcheck`: host tests, registered only
   in `build/amiga/host` (in `build/amiga` they run together as the single
