@@ -42,7 +42,7 @@ extern char hello[4];           /* 4212 'ZAP',0 - padding bytes */
 
 /* asm data of every asm mnemonic token (fnum..tnum-1), defined at
    blitz2.s 837 as `ds.l tnum-fnum`, owned here; filled by makeasmtab */
-extern struct asment *asmpnts[];
+extern FAR_BSS struct asment *asmpnts[];
 
 /* ---------------------------------------------- code templates (writable) */
 

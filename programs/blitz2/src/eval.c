@@ -1364,7 +1364,7 @@ struct foldnote {
     UBYTE kind, reg, a, b;          /* FN_*, its register, its types or count */
     UWORD code[FOLDCODE];
 };
-static struct foldnote foldnotes[FOLDNOTES];
+static FAR_BSS struct foldnote foldnotes[FOLDNOTES];
 static UWORD nfoldnotes;
 /* the overflow checks written (overchk): code the fold in C does not run */
 UWORD overchks;
@@ -5652,9 +5652,9 @@ struct p5q {
    Select's type would compute otherwise) */
 static struct p5q p5caseq;
 
-static struct p5node *p5stk[P5STACK];
+static FAR_BSS struct p5node *p5stk[P5STACK];
 static UWORD p5sp;
-static struct {
+static FAR_BSS struct {
     UWORD sp;
     BOOL bad, relax;
     BOOL wide;                      /* a literal of it is refused unless it is a 48.16 constant (#1250) */

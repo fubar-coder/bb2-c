@@ -88,7 +88,7 @@ char hello[4] = "ZAP";
 
 /* blitz2.s:837 asmpnts - ds.l tnum-fnum (defined in chunk 01's range,
    owned here) */
-struct asment *asmpnts[tnum - fnum];
+FAR_BSS struct asment *asmpnts[tnum - fnum];
 
 /* popreturn's local templates (blitz2.s 3414-3422).  .rfix..rfixf is copied
    (10 bytes: Devpac assembled the beq without optimisation as beq.w), the

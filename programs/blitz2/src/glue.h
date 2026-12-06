@@ -7,6 +7,7 @@
 #define BLITZ2_GLUE_H
 
 #include <exec/types.h>
+#include "far.h"
 
 /* Built with -fbaserel, C code addresses its globals relative to a4.  Every
    asm entry point that callers outside the C code reach (editor, exec, trap)
