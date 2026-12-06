@@ -343,7 +343,7 @@ struct token {
 };
 OFFS(token, num, 4); OFFS(token, name, 6);
 
-/* edstruct (blitz2.s 274): the host's (comhost.c) */
+/* edstruct (blitz2.s 274): b2api.h (b2_toklist, b2_menus, b2_chars) */
 
 /* -------------------------------------------------------------- libraries */
 

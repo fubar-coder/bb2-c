@@ -182,7 +182,7 @@ add_test(NAME tokens_cd COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DI
 # (#1018: tests/data/literallib-tokens.txt, named as an addition)
 set(literal_tokens ${PROJECT_SOURCE_DIR}/tests/data/literallib-tokens.txt)
 add_test(NAME tokens_port COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_port.txt
-	"-DFILES=$<TARGET_FILE:blitz2>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
+	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
 	-DADDITION=${literal_tokens} ${tokens_check})
 # the addition with its token $90DF left out (written at configure time):
 # the list then has a token neither file names, the test must fail
@@ -192,7 +192,7 @@ string(REGEX REPLACE "\n90DF [^\n]*\n" "\n" literal_text "${literal_text}")
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt "${literal_text}")
 add_test(NAME tokens_port_addition_broken COMMAND ${CMAKE_COMMAND}
 	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_port_broken.txt
-	"-DFILES=$<TARGET_FILE:blitz2>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
+	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
 	-DADDITION=${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt ${tokens_check})
 set_tests_properties(tokens_port_addition_broken PROPERTIES WILL_FAIL TRUE)
 set_tests_properties(tokens_cd tokens_port PROPERTIES SKIP_RETURN_CODE 77)
@@ -200,7 +200,7 @@ set_tests_properties(tokens_cd tokens_port PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(tokens_cd PROPERTIES LABELS originals)
 # the check itself: without deflibs the list differs, the test must fail
 add_test(NAME tokens_broken COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_broken.txt
-	"-DFILES=$<TARGET_FILE:blitz2>;${BLITZ2_DIR}/acidlibs" ${tokens_check})
+	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs" ${tokens_check})
 set_tests_properties(tokens_broken PROPERTIES WILL_FAIL TRUE)
 # the check in the build (blitzlib numbers, biglib_join CHECK): a library number
 # twice must fail - fadelib once more besides acidlibs

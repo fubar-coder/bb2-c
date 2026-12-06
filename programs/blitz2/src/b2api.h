@@ -2,9 +2,9 @@
  * b2api.h - the calls a host program makes to the compiler library
  * (blitz2_core; design D1 of the change compiler-static-library).
  *
- * A host program (ted, TED with the compiler; blitz2 with the editor
- * loaded through comdata, comhost.c; the programs on the headless editor
- * of shared/edstub) runs the compiler session in this order:
+ * A host program (ted, TED with the compiler; the programs on the
+ * headless editor of shared/edstub) runs the compiler session in this
+ * order:
  *
  *   b2_runonstack(fn, arg, fromcli)     fn on the compiler's stack:
  *     b2_start(stack, debugger)         the compiler's start; calls the

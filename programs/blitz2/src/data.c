@@ -36,7 +36,7 @@ ULONG dirpcat = 0;                      /* 14683 */
 WORD  diropt = 0;                       /* 14684 */
 ULONG dira4 = 0, dira5 = 0, dira6 = 0;  /* 14685 */
 ULONG dirstack = 0;                     /* 14688 */
-/* 14689 comdata: the host's (comhost.c) */
+/* 14689 comdata: the editor's services (b2host.h) */
 
 /* 14693 convtable / 14704 operators: chunk 06 (eval.c).
    14831 modetable: chunk 02 (compile.c). */

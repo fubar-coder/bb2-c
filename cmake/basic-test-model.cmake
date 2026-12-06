@@ -116,9 +116,9 @@ ${rwe}")
 	# the names the driver is tokenised with: blitz2-c's, the default library
 	# sets', the test library's and the bug-orig user library's
 	add_custom_command(OUTPUT ${BASIC_TEST_TOKENS}
-		COMMAND ${BBSRC} tokens -o ${BASIC_TEST_TOKENS} $<TARGET_FILE:blitz2> ${BLITZ2_DIR}/acidlibs
+		COMMAND ${BBSRC} tokens -o ${BASIC_TEST_TOKENS} $<TARGET_FILE:blitz2-compiler> ${BLITZ2_DIR}/acidlibs
 			${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib}
-		DEPENDS blitz2 ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib}
+		DEPENDS blitz2-compiler ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib}
 			userlib-testlib_obj bugorig_userlib_obj ${BBSRC} host_tools
 		COMMENT "Token list of the tests of the BASIC test model"
 		VERBATIM)

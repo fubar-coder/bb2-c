@@ -7,9 +7,6 @@
  * functions.  Each program links one implementation:
  *
  *   ted                  programs/ted/src/host.c and main.c: TED itself
- *   blitz2               comhost.c: the editor loaded by LoadSeg
- *                        (blitz2:ted) and called through its comdata
- *                        table
  *   blitz2-compiler,     shared/edstub (services.c, direct.c): the
  *   blitz2-ab3,          headless editor, with the program's main
  *   tedstub-c,           (edstub_main: clirun.c, the job logic of
@@ -151,14 +148,16 @@ void ed_sleepon(void);
 
 /**
  * @brief A cell of the editor's progress bar of the compile changes
- *        (comdata+102, TED-C, #980); nothing with an editor without it.
+ *        (TED-C, #980); the headless editor draws it into a bitmap of
+ *        its own.
  * @param bar     0 for the main source, 1-3 for the include level
  * @param column  the byte column of the cell
  */
 void ed_progress(UWORD bar, UWORD column);
 
 /** @brief Does ed_nomem show the editor's out of memory alert (TED-C,
- *         #369)?  FALSE for an editor without it (the original TED). */
+ *         #369)?  TRUE for TED; FALSE for the headless editor, which
+ *         reports out of memory as an error of the compiler (ed_error). */
 BOOL ed_hasnomem(void);
 
 /** @brief The editor's out of memory alert (comdata+114, TED-C, #369);

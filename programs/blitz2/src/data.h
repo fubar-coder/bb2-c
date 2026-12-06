@@ -48,7 +48,7 @@ extern ULONG dirpcat;                   /* 14683 direct mode pc */
 extern WORD  diropt;                    /* 14684 */
 extern ULONG dira4, dira5, dira6;       /* 14685 direct mode saved regs */
 extern ULONG dirstack;                  /* 14688 */
-/* 14689 comdata, the editor's table: the host's (b2host.h, comhost.c) */
+/* 14689 comdata, the editor's table: the editor's services (b2host.h) */
 
 /* --- built-in type nodes (14833-14860) ---------------------------
  * alltypes -> bytetype -> wordtype -> longtype -> quicktype -> floattype

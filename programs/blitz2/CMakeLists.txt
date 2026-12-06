@@ -1,6 +1,8 @@
-# blitz2 - the C translation of the Blitz Basic 2 v1.95 compiler (blitz2.s).
-# It calls the editor (blitz2:ted) by register conventions and runs the 68k
-# code it generates, so it only makes sense on AmigaOS.
+# blitz2 - the C translation of the Blitz Basic 2 v1.95 compiler (blitz2.s)
+# as the library blitz2_core, the command-line compilers on it
+# (blitz2-compiler, blitz2-ab3; ted, programs/ted, links it too) and the
+# launcher blitz2 that the user starts.  The compiler runs the 68k code it
+# generates, so it only makes sense on AmigaOS.
 
 # chunk files in source order of blitz2.s, plus the assembler glue;
 # the variables of blitz2_program (below) for the test programs on the
@@ -77,14 +79,11 @@ blitz2_compile(blitz2_core)
 target_compile_options(blitz2_core PRIVATE --embed-dir=${COMPILERLIB_DIR})
 add_dependencies(blitz2_core compilerlib_big)
 set_property(SOURCE src/asmlibs.c APPEND PROPERTY OBJECT_DEPENDS ${COMPILERLIB_DIR}/compilerlib.big)
-# src/comhost.c: the editor services of src/b2host.h for blitz2 and
-# blitz2-ab3, the editor called through its comdata table; with the
-# editor's entry stubs (assembler, like the glue's)
 if(BLITZ2_COVERAGE)
-	cov_exclude(${glue_sources} src/comhost.c)  # their entry stubs load a4
+	cov_exclude(${glue_sources})  # their entry stubs load a4
 endif()
 if(BLITZ2_LTO)
-	set_source_files_properties(${glue_sources} src/div64.c src/comhost.c
+	set_source_files_properties(${glue_sources} src/div64.c
 		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
@@ -160,31 +159,46 @@ function(blitz2_program target)
 			${blitz2_src_files}
 		VERBATIM)
 endfunction()
-blitz2_program(blitz2 src/progmain.c src/comhost.c src/ext_bb2.c src/ext_bb2ed.c)
-# the compiler's keywords for the grammar of the website's code blocks: the
-# TK entries of the token list (src/toklist.h) as the committed
-# site/data/compiler/blitz2.json, checked after every link of blitz2
-# (toklist json --check, tools/toklist; blitz2 relinks after a change of
-# src/ and of the file).  After an intended change of the keywords: build
-# blitz2_keywords_update (writes the committed file) and commit it.
-set(blitz2_keywords_json ${PROJECT_SOURCE_DIR}/site/data/compiler/blitz2.json)
-set(blitz2_toklist ${CMAKE_CURRENT_SOURCE_DIR}/src/toklist.h)
-add_custom_command(TARGET blitz2 POST_BUILD
-	COMMAND ${TOKLIST} json --check ${blitz2_keywords_json} ${blitz2_toklist}
-	VERBATIM)
+# blitz2: the launcher, the program the user starts (spec
+# editor/program-start, design D6/D7 of the change compiler-static-library):
+# it runs Blitz2:ted, or Blitz2:blitz2-compiler for a command line whose
+# first argument begins with '-', in its own process and returns its
+# return code.  No libnix: launcher/start.c is the entry (the first object
+# of the link), launcher/launcher.c the rest; only calls Kickstart 1.3 has.
+add_executable(blitz2 launcher/start.c launcher/launcher.c)
+target_compile_options(blitz2 PRIVATE -Os -fomit-frame-pointer -ffreestanding -fno-builtin
+	-Wall -Wno-pointer-sign)
+own_warnings(blitz2)
+target_link_options(blitz2 PRIVATE -nostartfiles -nostdlib
+	$<$<CONFIG:Release,MinSizeRel>:-s>)
+set_target_properties(blitz2 PROPERTIES SUFFIX "" RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
+# checks after every link; if one fails, blitz2 does not count as built:
+# the entry at the first byte of the only code hunk (hunkcheck start: the
+# first instruction of start.c, move.l 4(sp),-(sp)), one code hunk and a
+# bss hunk (hunkcheck layout), every hunk stored whole (hunkcheck stored:
+# Kickstart 1.x's LoadSeg leaves an unstored tail as it is, #963) and the
+# size of the file (check-size.cmake, LAUNCHER_LIMIT bytes: the launcher
+# stays a few hundred bytes, design D6)
+set(LAUNCHER_LIMIT 1024)
+set(launcher_start 0:2f2f0004)
+set(launcher_layout code,bss)
 add_dependencies(blitz2 host_tools)
-set_property(TARGET blitz2 APPEND PROPERTY LINK_DEPENDS ${blitz2_keywords_json})
-add_custom_target(blitz2_keywords_update
-	COMMAND ${TOKLIST} json -o ${blitz2_keywords_json} ${blitz2_toklist}
-	DEPENDS host_tools
-	COMMENT "Writing site/data/compiler/blitz2.json from programs/blitz2/src/toklist.h"
+add_custom_command(TARGET blitz2 POST_BUILD
+	COMMAND ${HUNKCHECK} start $<TARGET_FILE:blitz2> ${launcher_start}
+	COMMAND ${HUNKCHECK} layout ${launcher_layout} $<TARGET_FILE:blitz2>
+	COMMAND ${HUNKCHECK} stored $<TARGET_FILE:blitz2>
+	COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-size.cmake
+		$<TARGET_FILE:blitz2> ${LAUNCHER_LIMIT}
 	VERBATIM)
-# the check with broken input: a copy of the token list with a changed
-# keyword must fail it, naming the line of the committed file
-add_test(NAME blitz2_keywords_broken COMMAND ${CMAKE_COMMAND} -DTOKLIST=${TOKLIST}
-	-DJSON=${blitz2_keywords_json} -DLIST=${blitz2_toklist} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/keywords-broken
-	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tests/keywords-broken.cmake -P ${WITH_WORKDIR})
-set_tests_properties(blitz2_keywords_broken PROPERTIES PASS_REGULAR_EXPRESSION "keywords-broken: as expected")
+# the checks with broken input: ted (another start, other hunks, too
+# large) must fail each of them
+add_test(NAME blitz2_launcher_start_broken COMMAND ${HUNKCHECK} start $<TARGET_FILE:ted> ${launcher_start})
+add_test(NAME blitz2_launcher_layout_broken COMMAND ${HUNKCHECK} layout ${launcher_layout} $<TARGET_FILE:ted>)
+set_tests_properties(blitz2_launcher_start_broken blitz2_launcher_layout_broken PROPERTIES WILL_FAIL TRUE)
+add_test(NAME blitz2_launcher_size_broken COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-size.cmake
+	$<TARGET_FILE:ted> ${LAUNCHER_LIMIT})
+set_tests_properties(blitz2_launcher_size_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+1024")
 # blitz2-ab3: the AB3 modules; the mode of a source is decided with
 # shared/xtra, the command line (-s SOURCE -e EXE: a command-line run,
 # src/ab3main.c) parsed by shared/ab3job, AmiBlitz3's include names from
@@ -217,6 +231,30 @@ target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS} ${EDSTU
 blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/ext_bb2.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
+# the compiler's keywords for the grammar of the website's code blocks: the
+# TK entries of the token list (src/toklist.h) as the committed
+# site/data/compiler/blitz2.json, checked after every link of
+# blitz2-compiler (toklist json --check, tools/toklist; it relinks after a
+# change of src/ and of the file).  After an intended change of the keywords: build
+# blitz2_keywords_update (writes the committed file) and commit it.
+set(blitz2_keywords_json ${PROJECT_SOURCE_DIR}/site/data/compiler/blitz2.json)
+set(blitz2_toklist ${CMAKE_CURRENT_SOURCE_DIR}/src/toklist.h)
+add_custom_command(TARGET blitz2-compiler POST_BUILD
+	COMMAND ${TOKLIST} json --check ${blitz2_keywords_json} ${blitz2_toklist}
+	VERBATIM)
+add_dependencies(blitz2-compiler host_tools)
+set_property(TARGET blitz2-compiler APPEND PROPERTY LINK_DEPENDS ${blitz2_keywords_json})
+add_custom_target(blitz2_keywords_update
+	COMMAND ${TOKLIST} json -o ${blitz2_keywords_json} ${blitz2_toklist}
+	DEPENDS host_tools
+	COMMENT "Writing site/data/compiler/blitz2.json from programs/blitz2/src/toklist.h"
+	VERBATIM)
+# the check with broken input: a copy of the token list with a changed
+# keyword must fail it, naming the line of the committed file
+add_test(NAME blitz2_keywords_broken COMMAND ${CMAKE_COMMAND} -DTOKLIST=${TOKLIST}
+	-DJSON=${blitz2_keywords_json} -DLIST=${blitz2_toklist} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/keywords-broken
+	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tests/keywords-broken.cmake -P ${WITH_WORKDIR})
+set_tests_properties(blitz2_keywords_broken PROPERTIES PASS_REGULAR_EXPRESSION "keywords-broken: as expected")
 # its a4 area alone below the limit with a reserve (cmake/check-a4-area.cmake;
 # ted's, TED with the compiler: programs/ted/CMakeLists.txt)
 if(BLITZ2_BASEREL)

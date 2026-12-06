@@ -306,9 +306,9 @@ function(bug_orig_test bas name)
 		set(tok ${CMAKE_CURRENT_BINARY_DIR}/tokens/${id}.txt)
 		add_custom_command(OUTPUT ${tok}
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/tokens
-			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2> ${clib_dir}/acidlibs
+			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2-compiler> ${clib_dir}/acidlibs
 				${clib_dir}/deflibs ${objs}
-			DEPENDS ${objs} ${clib_dir}/acidlibs ${clib_dir}/deflibs blitz2 ${BBSRC}
+			DEPENDS ${objs} ${clib_dir}/acidlibs ${clib_dir}/deflibs blitz2-compiler ${BBSRC}
 				host_tools
 			COMMENT "bug-orig ${id}: token list with the RWE userlibs"
 			VERBATIM)
@@ -914,7 +914,7 @@ function(bug_orig_ted_pass scripts id name work combos extra)
 		"tedprobe=$<TARGET_FILE:tedprobe>\nreqtrap=$<TARGET_FILE:reqtrap>\n"
 		"inject=${INJECT}\nwbrun=${WBRUN}\n"
 		"ted_ref=${CMAKE_BINARY_DIR}/programs/ted/ref/ted\nted_c=$<TARGET_FILE:ted>\n"
-		"blitz2_ref=${CD_BLITZ2}/BLITZ2\nblitz2_c=$<TARGET_FILE:ted>\n"
+		"blitz2_ref=${CD_BLITZ2}/BLITZ2\nblitz2_c=$<TARGET_FILE:blitz2>\n"
 		"timeout=${BUG_ORIG_TIMEOUT}\nparallel=${ted_parallel}\nrun_dir=${TEST_RUN_DIR}\n"
 		${extra})
 	file(GENERATE OUTPUT ${work}.pass CONTENT "${text}")

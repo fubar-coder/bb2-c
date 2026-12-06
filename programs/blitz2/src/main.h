@@ -174,7 +174,7 @@ extern WORD b2returncode;               /* 1285 */
 /* ====================================================== editor interface */
 
 /* The editor's services and data: b2host.h (the host program's; the
-   original's comdata table in comhost.c).  comdata+88 extalloc: not
+   original's comdata table, ted.s:6027).  comdata+88 extalloc: not
    called by blitz2-c (doallocmem, stmts.h, #369) */
 
 /* data handed to the editor (b2api.h) */
@@ -183,7 +183,7 @@ extern WORD b2returncode;               /* 1285 */
    of the token list of the program's mode (ext.h): tokimg's in BB2 mode */
 extern struct tokimage tokimg;
 #define tokens (*ext_toklist)
-/* 274 edstruct: the host's (comhost.c), 724 menus: b2_menus (b2api.h) */
+/* 274 edstruct: b2api.h (b2_toklist, b2_menus, b2_chars), 724 menus: b2_menus */
 
 /* called BY the editor: b2_menu (main.c), b2_loadxtra / b2_savextra
    (chunk 10), b2api.h.  Dispatch table menuadds (741) is static in
