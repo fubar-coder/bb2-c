@@ -40,7 +40,7 @@ int main(void)
     CHECK(corpus_parse("# comment\n\n" BASE "runtime_errors=on\ntimeout=90\nparallel=3\n" CONFIGS
                        "config=clib|output|/a2|/b2|/c2\nsource=/s/t01_int.bb2\n"
                        "source=/s/T02_float.BB2\n", &p, err, sizeof err) == 0);
-    CHECK(p.runtime_errors == 1 && p.timeout == 90 && p.parallel == 3 && p.stack == 40000);
+    CHECK(p.runtime_errors == 1 && p.timeout == 90 && p.parallel == 3 && p.stack == 4000);
     CHECK(p.overflow_check == 0);
     CHECK(p.nconfigs == 3 && p.configs[1].expect == CORPUS_EXE
           && p.configs[2].expect == CORPUS_OUTPUT && !strcmp(p.configs[2].acidlibs, "/c2"));
@@ -352,15 +352,15 @@ int main(void)
         CHECK(corpus_parse(ORIG "record=write\nrecord_to=/b/run1\n", &p, err, sizeof err) == 0);
         corpus_select(&p);
         CHECK(p.record == CORPUS_RECORD_WRITE && p.nconfigs == 1 && !strcmp(p.record_to, "/b/run1"));
-        CHECK(corpus_layout(&p, NULL) == 0 && p.stack == 40000);
+        CHECK(corpus_layout(&p, NULL) == 0 && p.stack == 4000);
         corpus_free(&p);
         CHECK(corpus_parse(ORIG "record=write\nrecord_to=/b/run2\nlayout=stack\n", &p, err,
                            sizeof err) == 0);
-        CHECK(corpus_layout(&p, NULL) == 0 && p.stack == 40000 + CORPUS_LAYOUT_STACK);
+        CHECK(corpus_layout(&p, NULL) == 0 && p.stack == 4000 + CORPUS_LAYOUT_STACK);
         {
             char *sc = corpus_script(&p);
 
-            CHECK(sc && strstr(sc, "Stack 56384\n"));
+            CHECK(sc && strstr(sc, "Stack 20384\n"));
             free(sc);
         }
         corpus_free(&p);
@@ -446,7 +446,7 @@ int main(void)
     {
         static const char want20[] =
             "Assign blitz2: CORPUS:blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "CORPUS:wrap fail=3 blitz2:blitz2 CORPUS:jobs >CORPUS:out/blitz2.out\n"
             "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n"
@@ -456,7 +456,7 @@ int main(void)
             "EndIf\n";
         static const char want13[] =
             "Assign blitz2: CORPUS:blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "CORPUS:wrap >CORPUS:out/blitz2.out fail=3 blitz2:blitz2 CORPUS:jobs\n"
             "CORPUS:rcput CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n"
@@ -466,7 +466,7 @@ int main(void)
             "EndIf\n";
         static const char want13plain[] =
             "Assign blitz2: CORPUS:blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "blitz2:blitz2 >CORPUS:out/blitz2.out CORPUS:jobs\n"
             "CORPUS:rcput CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n"
@@ -561,19 +561,19 @@ int main(void)
 #define CELL "cell=on\nwork=/w\nreport=/r\nted=/t\nlauncher=/l\nconfig=c0|ref|/b|/d|/a\nsource=/s/test.bb2\n"
         static const char one[] =
             "Assign blitz2: CORPUS:x.test/.build-1/blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "blitz2:blitz2 CORPUS:x.test/.build-1/jobs >CORPUS:x.test/.build-1/blitz2.out\n"
             "Echo \"rc=$RC\" >>CORPUS:x.test/.build-1/blitz2.out\n"
             "Assign blitz2:\n"
             "Assign blitz2: CORPUS:blitz2\n";
         static const char two13[] =
             "Assign blitz2: CORPUS:x.test/.build-1/blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "blitz2:blitz2 >CORPUS:x.test/.build-1/blitz2.out CORPUS:x.test/.build-1/jobs\n"
             "CORPUS:rcput CORPUS:x.test/.build-1/blitz2.out\n"
             "Assign blitz2:\n"
             "Assign blitz2: CORPUS:x.test/.build-2/blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "blitz2:blitz2 >CORPUS:x.test/.build-2/blitz2.out CORPUS:x.test/.build-2/jobs\n"
             "CORPUS:rcput CORPUS:x.test/.build-2/blitz2.out\n"
             "Assign blitz2:\n"
@@ -777,13 +777,13 @@ int main(void)
     {
         static const char want[] =
             "Assign blitz2: CORPUS:blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "blitz2:blitz2 CORPUS:jobs >CORPUS:out/blitz2.out\n"
             "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n";
         static const char want13[] =
             "Assign blitz2: CORPUS:blitz2\n"
-            "Stack 40000\n"
+            "Stack 4000\n"
             "blitz2:blitz2 >CORPUS:out/blitz2.out CORPUS:jobs\n"
             "CORPUS:rcput CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n";

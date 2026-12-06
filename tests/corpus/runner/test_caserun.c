@@ -278,7 +278,7 @@ static void test_cell_ab3(void)
     CHECK(p && !strstr(p, "file=Blitz3/Amiblitz3"));
     CHECK(p && corpus_parse(p, &cp, err, sizeof err) == 0);
     s = p ? corpus_script_compile(&cp) : NULL;
-    CHECK(s && !strcmp(s, "Assign blitz2: CORPUS:blitz2\nAssign Blitz3: CORPUS:Blitz3\nStack 40000\nCd CORPUS:src\n"
+    CHECK(s && !strcmp(s, "Assign blitz2: CORPUS:blitz2\nAssign Blitz3: CORPUS:Blitz3\nStack 4000\nCd CORPUS:src\n"
                           "blitz2:blitz2 >CORPUS:out/blitz2.out -s CORPUS:src/test.ab3 -e CORPUS:out/test -r\n"
                           "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\nCd SYS:\nAssign blitz2:\n"));
     free(s);
@@ -301,7 +301,7 @@ static void test_cell_ab3(void)
     free(line);
     CHECK(p && corpus_parse(p, &cp, err, sizeof err) == 0);
     s = p ? corpus_script_compile(&cp) : NULL;
-    CHECK(s && !strcmp(s, "Assign blitz2: CORPUS:blitz2\nAssign Blitz3: CORPUS:Blitz3\nStack 40000\nCd CORPUS:src\n"
+    CHECK(s && !strcmp(s, "Assign blitz2: CORPUS:blitz2\nAssign Blitz3: CORPUS:Blitz3\nStack 4000\nCd CORPUS:src\n"
                           "Blitz3:Amiblitz3 >CORPUS:out/blitz2.out -s CORPUS:src/test.ab3 -e CORPUS:out/test\n"
                           "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\nCd SYS:\nAssign blitz2:\n"));
     free(s);

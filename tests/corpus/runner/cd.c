@@ -146,7 +146,7 @@ static int parse(const char *text, char *err, size_t errlen)
 
     P.timeout = 120;
     P.parallel = 1;
-    P.stack = 100000;
+    P.stack = 4000;
     while (*line) {
         const char *eol = strchr(line, '\n'), *v;
         char key[32], *val, **dst = NULL;
