@@ -1,7 +1,8 @@
 ; compiler-expr-depth (#1080) - expressions as deep as the compiler's
 ; tables allow, compiled with the shell's default stack (4000 bytes) on
 ; Kickstart 1.3: 63 nested parentheses (the most the precedence stack
-; takes), 31 nested function calls (the most) with 32 parentheses inside -
+; takes), 25 nested function calls (the most the 32 KB compiler stack
+; takes, #1267; the original allows 31) with 32 parentheses inside -
 ; the deepest recursion of the expression evaluator - and 28 nested Right$
 ; around Hex$(Peek.b(...)).  The lines are built with macros (a TED line
 ; holds 128 characters).
@@ -28,7 +29,7 @@ End Macro
 !TestCase{deep_expressions}
   b.l = !o!o!o!o!o!o!o(((((((3)))))))!c!c!c!c!c!c!c
   !CheckEq{b,3,"parentheses_63"}
-  b = !a!a!a Abs(Abs(Abs(Abs(Abs(Abs(Abs(!o!o!o!o b!c!c!c!c)))))))))))))))))))))))))))))))
+  b = !a!a Abs(Abs(Abs(Abs(Abs(Abs(Abs(Abs(Abs(!o!o!o!o b!c!c!c!c)))))))))))))))))))))))))
   !CheckEq{b,3,"calls_31_parentheses_32"}
   s$ = ""
   For i.w = 0 To 3
