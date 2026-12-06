@@ -1,5 +1,5 @@
 # ted - the C translation of TED 1.1, the Blitz Basic 2 editor (ted.s).
-# blitz2 loads it as blitz2:ted and calls hunk offset 4 (`outside`).
+# It is the program BB2 starts (blitz2 runs it): TED with the compiler.
 
 include(sources.cmake)
 
@@ -73,15 +73,17 @@ foreach(m IN LISTS TED_AMIGA_MODULES)
 	list(APPEND amiga_sources src/${m}.c)
 endforeach()
 file(GLOB glue_sources CONFIGURE_DEPENDS src/glue*.c)
-list(REMOVE_ITEM glue_sources ${CMAKE_CURRENT_SOURCE_DIR}/src/glue_start.c)
 
-# glue_start.c must be the first object: blitz2 calls hunk offset 4
-# (`outside`); no libnix startup code in front of it.  The file requester
-# core shared with freqlib is compiled here with TED's options;
-# src/filereq_env.h is its environment.
-add_library(tedobj OBJECT src/glue_start.c ${amiga_sources} ${glue_sources}
+# TED's objects (without link-time optimisation: the glue's assembler and
+# the data that refcheck data checks by name stay as compiled).  The file
+# requester core shared with freqlib is compiled here with TED's options;
+# src/filereq_env.h is its environment.  The compiler's interfaces
+# (b2api.h, b2host.h) come from programs/blitz2/src, searched after TED's
+# own directories (both have headers of the same names).
+add_library(tedobj OBJECT ${amiga_sources} ${glue_sources}
 	${FILEREQ_DIR}/filereq_core.c)
 target_include_directories(tedobj PRIVATE src src/core ${FILEREQ_DIR})
+target_include_directories(tedobj AFTER PRIVATE ${BLITZ2_SRC_DIR})
 target_compile_options(tedobj PRIVATE
 	-fomit-frame-pointer -fno-strict-aliasing
 	-Wall -Wno-pointer-sign -Wno-parentheses)
@@ -92,57 +94,36 @@ if(TED_BASEREL)
 	target_compile_options(tedobj PRIVATE -fbaserel)
 endif()
 
-# ted: the editor (no symbols in release builds); ted.sym: the same link
-# with symbols, for refcheck data below and for debugging (strip cannot handle
-# the baserel data hunk, so it is linked twice)
-foreach(exe ted ted_sym)
-	add_executable(${exe} $<TARGET_OBJECTS:tedobj>)
-	target_link_options(${exe} PRIVATE -nostartfiles)
-	# whole archive: every core module is linked
-	target_link_libraries(${exe} PRIVATE -Wl,--whole-archive tedcore -Wl,--no-whole-archive)
-	if(TED_BASEREL)
-		# the .bss is the unstored tail of the data hunk (the toolchain's
-		# default script); the entry stubs clear it (glue_start.c)
-		target_link_options(${exe} PRIVATE -fbaserel)
-	endif()
-endforeach()
-target_link_options(ted PRIVATE $<$<CONFIG:Release,MinSizeRel>:-s>
-	-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/ted.map)
-set_target_properties(ted PROPERTIES OUTPUT_NAME ted SUFFIX ""
-	RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
+# ted: the program, TED with the compiler linked in (change
+# compiler-static-library, design D4): blitz2's start (progmain.c: the
+# stack, the arguments of the CLI or the Workbench, b2_start, the editor's
+# main loop, b2_end), the compiler library and TED's objects, which
+# implement the editor's services of b2host.h (src/host.c, src/main.c);
+# libnix13's startup, link-time optimisation of the compiler, one a4 area
+# (blitz2_program, programs/blitz2).  ted.sym: the same link with symbols,
+# for refcheck data below and for debugging (strip cannot handle the
+# baserel data hunk, so it is linked twice).  Every core module is linked
+# (whole archive).
+set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/ext_bb2.c
+	${BLITZ2_SRC_DIR}/ext_bb2ed.c $<TARGET_OBJECTS:tedobj>)
+blitz2_program(ted ${ted_program_sources} LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
+blitz2_program(ted_sym ${ted_program_sources} SYMBOLS LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 set_target_properties(ted_sym PROPERTIES OUTPUT_NAME ted.sym SUFFIX "")
 
-# checks after every link; if one fails, ted does not count as built:
-#   - hunk layout: blitz2 calls offset 4 of the first hunk (`outside`), DOS
-#     a standalone TED at offset 0: bsr.w edstart ($6100), outside_stub
-#     starts with movem.l ...,-(sp) ($48E7)
-#   - the entry stubs clear the .bss (it is not stored in the file and
-#     Kickstart 1.x's LoadSeg leaves such a tail as the memory was, #963):
-#     the outside_stub test of a1, the edstart_stub call and the clear loop
-#     are in the start check (offsets in glue_start.c's layout)
-#   - no libgcc/libnix arithmetic helpers (they need UtilityBase, which TED
-#     never opens) and nothing else from the libraries but string/setjmp code
+# checks after every link besides blitz2_program's (checklink-ks13,
+# checkcore); if one fails, ted does not count as built:
 #   - every code label of ted.s exactly once as "ted.s:NNN label" in src/
 #     (refcheck labels; a changed comment rebuilds the object, so ted relinks)
+#   - the a4 area of the program (TED and the compiler) below the limit
+#     with a reserve (cmake/check-a4-area.cmake)
 add_dependencies(ted host_tools)
 add_custom_command(TARGET ted POST_BUILD
-	COMMAND ${HUNKCHECK} start $<TARGET_FILE:ted> 0:6100 4:48e7fffe20096704
-		0x44:48e7fffe6100 0x70:b1c964064218b1c965fa4e75
-	COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/checklink.cmake
-		${CMAKE_CURRENT_BINARY_DIR}/ted.map
 	COMMAND ${REFCHECK} labels -q ${TED_ORIG_DIR}/ted.s ${CMAKE_CURRENT_SOURCE_DIR}/src
 	VERBATIM)
-# and the a4 areas of blitz2 and ted together below the limit with a
-# reserve (cmake/check-a4-area.cmake; TED and the compiler are to share one
-# a4 area, change compiler-static-library): ted links after blitz2 and
-# again after every link of it, so the check sees both current maps
 if(TED_BASEREL AND BLITZ2_BASEREL)
-	get_target_property(blitz2_bindir blitz2 BINARY_DIR)
-	add_dependencies(ted blitz2)
-	set_property(TARGET ted APPEND PROPERTY LINK_DEPENDS ${BLITZ2_DIR}/blitz2)
 	add_custom_command(TARGET ted POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-a4-area.cmake
-			${blitz2_bindir}/blitz2.map ${CMAKE_CURRENT_BINARY_DIR}/ted.map
+			${CMAKE_CURRENT_BINARY_DIR}/ted.map
 		VERBATIM)
 endif()
 add_subdirectory(tests/oracle)

@@ -914,7 +914,7 @@ function(bug_orig_ted_pass scripts id name work combos extra)
 		"tedprobe=$<TARGET_FILE:tedprobe>\nreqtrap=$<TARGET_FILE:reqtrap>\n"
 		"inject=${INJECT}\nwbrun=${WBRUN}\n"
 		"ted_ref=${CMAKE_BINARY_DIR}/programs/ted/ref/ted\nted_c=$<TARGET_FILE:ted>\n"
-		"blitz2_ref=${CD_BLITZ2}/BLITZ2\nblitz2_c=$<TARGET_FILE:blitz2>\n"
+		"blitz2_ref=${CD_BLITZ2}/BLITZ2\nblitz2_c=$<TARGET_FILE:ted>\n"
 		"timeout=${BUG_ORIG_TIMEOUT}\nparallel=${ted_parallel}\nrun_dir=${TEST_RUN_DIR}\n"
 		${extra})
 	file(GENERATE OUTPUT ${work}.pass CONTENT "${text}")

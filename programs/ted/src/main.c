@@ -13,9 +13,8 @@
 #include <proto/intuition.h>
 #include "ted.h"
 
-struct ExecBase *SysBase;               /* no libnix startup: set from 4 */
-struct DosLibrary *DOSBase;             /* wbheader `dos` */
-struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int` */
+/* SysBase, DOSBase (wbheader `dos`): libnix's startup */
+struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int`, also the compiler's (b2host.h) */
 struct GfxBase *GfxBase;                /* ted.s:33 `gr` */
 
 /* ted.s:306 myint: ln_Type 2 (NT_INTERRUPT), pri 0, no name, is_Data 0 */
@@ -34,13 +33,6 @@ UBYTE dumsleep[88] __attribute__((aligned(2)));
 #define FRAMELEN   (SLEEPLEN / 8)               /* one frame = 88 */
 #define POINTERLEN sizeof(pointer)              /* pointerf - pointer = 64 */
 #define FINISHLEN  (POINTERLEN + sizeof(dumsleep))  /* finish - pointer = 152 */
-
-/* wbheader data */
-static const char wb_infoname[] = ".info";
-static const char wb_dosname[] = "dos.library";
-struct Task *us;                        /* wbheader */
-APTR wbmess;                            /* wbheader */
-char progfile[192];                     /* wbheader */
 
 /* opengr/openint (ted.s:33/35, macros of myoffs) */
 static const char grname[] = "graphics.library";
@@ -223,133 +215,18 @@ struct Gadget specialreqga1 = {NULL, 208, 156, 80, 12, 0, 5, 1, (APTR)&specialre
 
 /* ------------------------------------------------------------ wbheader */
 
-/* wbheader:97 dosopen: OldOpenLibrary("dos.library") -> dos; asm Z=1 on
-   failure (a6 = ExecBase) */
-static struct DosLibrary *dosopen(void)
-{
-    DOSBase = (struct DosLibrary *)OldOpenLibrary((CONST_STRPTR)wb_dosname);
-    return DOSBase;
-}
-
-/* wbheader:88 wb_exit: reply the Workbench message (if any).  Fixed
-   (#357): the caller's d0 (the return code) is kept; the original loaded
-   wbmess into d0 (Z=1 for 0, which blitz2 read as success, survey-01
-   I.1).  Fixed (#387): no Permit after the reply - the Forbid lasts until
-   the process has ended, so the Workbench cannot unload the segment while
-   TED still returns through it (the original called Permit here). */
-static void wb_exit(void)
-{
-    if (wbmess) {
-        Forbid();
-        ReplyMsg((struct Message *)wbmess);
-    }
-}
-
-/* ted.s:136 edstart (wbheader): standalone start, C part in main.c: d0/a0 =
-   CLI arguments.  The stub returns into outside_stub with a1 = 0.
-   DIFF: when dosopen fails, the original returns from wb_exit into
-   outside with an undefined a1 (survey-01 I.2); the stub always clears a1
-   (docs/ted/deviations.md). */
-void edstart_c(struct m68kregs *r)
-{
-    struct Process *proc;
-    struct WBStartup *startup;
-    struct WBArg *wa;
-    UBYTE *src, *dst;
-    const char *s;
-    BPTR fh;
-    ULONG arglen, stack;
-
-    /* wb:4 wb_header */
-    SysBase = *(struct ExecBase **)4;
-    proc = (struct Process *)SysBase->ThisTask; /* 276(a6) */
-    us = (struct Task *)proc;
-    if (proc->pr_CLI)
-        goto fromcli;
-    /* program was run from workbench - somehow, we have to eventually get
-       stacksize into D2! */
-    WaitPort(&proc->pr_MsgPort);
-    wbmess = GetMsg(&proc->pr_MsgPort);
-    startup = (struct WBStartup *)wbmess;
-    if (!dosopen()) {
-        wb_exit();
-        return;
-    }
-    /* Read in the .info file to find stack size! */
-    wa = startup->sm_ArgList;
-    CurrentDir(wa[0].wa_Lock);          /* dir of BLITZ2! */
-    src = (UBYTE *)wa[0].wa_Name;       /* make name+.info */
-    dst = (UBYTE *)progfile;
-    while ((*dst++ = *src++) != 0)
-        ;
-    dst--;
-    for (s = wb_infoname; (*dst++ = *s++) != 0; )
-        ;
-    fh = Open((CONST_STRPTR)progfile, MODE_OLDFILE);
-    if (!fh)
-        goto openfailed;
-    /* Fixed (#389): closed after a short read too (wbheader closed it
-       only after a complete one) */
-    if (Read(fh, progfile, 0x4e) != 0x4e) {
-        Close(fh);
-        goto openfailed;
-    }
-    Close(fh);
-    /* +$4A is do_ToolWindow (do_StackSize is at +$4E, behind the 78
-       bytes read) - without effect: d2 is never used */
-    memcpy(&stack, progfile + 0x4a, 4);
-    if (!stack)
-        goto openfailed;
-    goto openok;
-openfailed:
-    stack = 4000;
-openok:
-    /* Fixed (#388): progfile is cleared when the .info could not be read
-       too (wbheader cleared it only after a complete read: without a
-       project icon TED loaded "<name>.info" or the partial .info bytes as
-       the text) */
-    progfile[0] = 0;
-    (void)stack;                /* the stack size is never used by TED */
-    if ((UWORD)startup->sm_NumArgs < 2) /* cmp #2,$1e(a5): low word */
-        goto wb_allgo;
-    /* .allgo */
-    CurrentDir(wa[1].wa_Lock);
-    src = (UBYTE *)wa[1].wa_Name;
-    dst = (UBYTE *)progfile;
-    while ((*dst++ = *src++) != 0)
-        ;
-    goto wb_allgo;
-
-fromcli:
-    /* wb:73 - d2 = 4(a7) "stacksize" (in TED the return address of the
-       bsr edstart, unused, survey-01 I.3) */
-    wbmess = NULL;
-    arglen = r->d[0];
-    src = (UBYTE *)r->a[0];
-    if (--arglen != 0) {
-        /* copy the argument up to a space or LF (no quote handling, no
-           length check: progfile has 192 bytes) */
-        dst = (UBYTE *)progfile;
-        do
-            *dst++ = *src++;
-        while (dst[-1] != 32 && dst[-1] != 10);
-        dst[-1] = 0;
-    }
-    /* .skip2 */
-    if (!dosopen()) {
-        wb_exit();
-        return;
-    }
-wb_allgo:
-    ;   /* ted.s line 137: sub.l a1,a1 / rts (in the stub) */
-}
+/* ted.s:136 edstart (wbheader): the start of TED alone - the CLI argument
+   or the Workbench's project, dos.library.  DIFF: TED is the program with
+   the compiler linked in (design D4 of the change compiler-static-library,
+   docs/ted/deviations.md): its start is blitz2's, blitz2main
+   (programs/blitz2/src/progmain.c, the stack and the file from the CLI or
+   the Workbench), on libnix's startup, which opens dos.library and replies
+   the Workbench message at the end; the compiler's start (b2_start) calls
+   ed_init where blitz2 called outside, and the program calls ed_main where
+   blitz2 called .tomain (b2host.h). */
 
 /* --------------------------------------------------- start / end */
 
-/* outside and outside.tomain share the init/teardown chain (one asm
-   routine with two entry points): `tomain` = entered at .tomain with
-   a0 = file name (a0toname keeps it whole; the original split it by the
-   caller's d0 there, fixed #340). */
 /* the frame of tedfail (fixed #1007): set from .tomain to the end */
 static jmp_buf *quitstack;
 
@@ -359,56 +236,95 @@ NORETURN void tedfail(void)
     longjmp(*quitstack, 1);
 }
 
-static void outside_run(struct m68kregs *r, BOOL tomain)
-{
-    struct edstruct *eds;
-    UBYTE *name, *fullname;
-    jmp_buf loadjb;                     /* the start file's outmem frame */
-    jmp_buf quitjb;                     /* tedfail's frame */
-    jmp_buf *volatile prevstack;
+/* where the teardown begins: the labels of the fail chain of outside,
+   which the start's failures and the end of .domain share */
+enum { END_ALLOCFAILED, END_OPENFAILED, END_FAIL5, END_FAIL4, END_FAIL3, END_FAIL2 };
 
-    if (tomain) {
-        name = (UBYTE *)r->a[0];
-        goto tomain;
+static void tedend(int from)
+{
+    switch (from) {
+    case END_ALLOCFAILED:
+        /* ted.s:116 allocfailed */
+        quitstack = NULL;
+        screenclose();
+        /* fall through */
+    case END_OPENFAILED:
+        /* ted.s:118 openfailed */
+        FreeMem(dosbuff, doslen + 3 * chcols + 6);
+        /* fall through */
+    case END_FAIL5:
+        /* ted.s:128 fail5 */
+        rawed_finit();          /* bsr rawed+32+8 */
+        /* fall through */
+    case END_FAIL4:
+        /* no console.device (fixed #373): nothing of rawed to close */
+        CloseLibrary((struct Library *)IntuitionBase);
+        /* fall through */
+    case END_FAIL3:
+        /* ted.s:130 fail3 */
+        CloseLibrary((struct Library *)GfxBase);
+        /* fall through */
+    case END_FAIL2:
+        /* ted.s:131 fail2 */
+        /* Fixed (#157): the file requester's CD made its path the current
+           directory and unlocked the one before (the shell's, or
+           blitz2's); it now keeps that one, and the end of TED makes it
+           current again (the directory where TED was started) */
+        filereq_finit();
+        /* closedos: DIFF, dos.library is libnix's */
     }
+    /* ted.s:132 fail1: d0 = ext.l returncode.  Fixed (#357): -1 when the
+       editor could not start, 0 after the editor (the original's wb_exit
+       overwrote it with wbmess, survey-01 I.1); the compiler's start reads
+       ed_init's result */
+}
+
+/* ted.s:24 outside - the editor's init, called by the compiler's start
+   (b2host.h ed_init, where blitz2.s loads blitz2:ted): the 14 words of
+   edstruct are the compiler's (b2api.h), then the libraries, the screen,
+   the empty text, the pointer and the COMPILER menu.  FALSE after a
+   failure, with nothing of the editor left. */
+BOOL ed_init(void)
+{
     returncode = -1;
-    external = (APTR)r->a[1];
-    if (external) {
-        /* the 14 words of edstruct -> tokens..remark */
-        eds = (struct edstruct *)external;
-        tokens = eds->toklist;
-        menitems = eds->menus;
-        loadxtra = eds->loadxtra;
-        savextra = eds->savextra;
-        menurout = eds->menurout;
-        cleanup = eds->cleanup;
-        colon = eds->colon;
-        quote = eds->quote;
-        label = eds->label;
-        remark = eds->remark;
-        if (!dosopen()) {
-            r->d[0] = (ULONG)(LONG)returncode;  /* Fixed (#357) */
-            wb_exit();
-            return;
-        }
-    }
+    /* the 14 words of edstruct -> tokens..remark: the compiler's token
+       list, menu and characters; the callbacks are b2api.h's calls (the
+       pointers mark that there is a compiler, fileopen2 and realsave test
+       them) */
+    tokens = (struct tokennode *)b2_toklist();
+    menitems = (UBYTE *)b2_menus;
+    loadxtra = (APTR)b2_loadxtra;
+    savextra = (APTR)b2_savextra;
+    menurout = (APTR)b2_menu;
+    cleanup = NULL;             /* blitz2's edstruct has none */
+    colon = (UBYTE)b2_chars[0];
+    quote = (UBYTE)b2_chars[1];
+    label = (UBYTE)b2_chars[2];
+    remark = (UBYTE)b2_chars[3];
     /* .skip0 opengr */
     GfxBase = (struct GfxBase *)OldOpenLibrary((CONST_STRPTR)grname);
-    if (!GfxBase)
-        goto fail2;
+    if (!GfxBase) {
+        tedend(END_FAIL2);
+        return FALSE;
+    }
     IntuitionBase = (struct IntuitionBase *)OldOpenLibrary((CONST_STRPTR)intname);
-    if (!IntuitionBase)
-        goto fail3;
-    extint = IntuitionBase;
+    if (!IntuitionBase) {
+        tedend(END_FAIL3);
+        return FALSE;
+    }
 
     /* bsr rawed+32.  Fixed (#373): a failed OpenDevice of console.device
        ends the start (the original went on and crashed in RawKeyConvert) */
-    if (!rawed_init())
-        goto fail4;
+    if (!rawed_init()) {
+        tedend(END_FAIL4);
+        return FALSE;
+    }
 
     dosbuff = AllocMem(doslen + 3 * chcols + 6, MEMF_PUBLIC);
-    if (!dosbuff)
-        goto fail5;
+    if (!dosbuff) {
+        tedend(END_FAIL5);
+        return FALSE;
+    }
     charbuff = dosbuff + doslen;
     charbuff2 = charbuff + chcols + 2;
     charbuff3 = charbuff2 + chcols + 2;
@@ -416,34 +332,51 @@ static void outside_run(struct m68kregs *r, BOOL tomain)
 
     loaddefs();
     defalt = 0;
-    if (!screenopen())
-        goto openfailed;
+    if (!screenopen()) {
+        tedend(END_OPENFAILED);
+        return FALSE;
+    }
 
     /* Fixed (#356): donew reports a failed allocnull, the start fails
        (the original's beq allocfailed was never taken) */
-    if (!donew())
-        goto allocfailed;
+    if (!donew()) {
+        tedend(END_ALLOCFAILED);
+        return FALSE;
+    }
     printmem();
     if (!mouseinit()) {
         /* Fixed (#367): the pointer images got no chip memory - the start
            fails like any other (the original copied them to address 0);
            the empty text of donew is freed */
         freeall();
-        goto allocfailed;
+        tedend(END_ALLOCFAILED);
+        return FALSE;
     }
     pointeron();
     /* jsr flink: DIFF, the file requester is C code (docs/ted/deviations.md) */
-    if (external) {
-        getstuff();
-        r->a[0] = (ULONG)tomain_stub;
-        r->a[1] = (ULONG)comdata;
-        mydata.m_iconflag = (UBYTE *)&defaultreqga9.Flags + 1;  /* low byte */
-        r->d[0] = 0;
-        return;
-    }
-    /* .edmain */
-    name = (UBYTE *)progfile;
-tomain:
+    getstuff();
+    /* comdata+84 (the address of the icon flag, for the original
+       compiler): DIFF, there is no comdata table */
+    return TRUE;
+}
+
+/* blitz2.s:1460 fail3 unloads the editor: TED is part of the program,
+   its teardown is the end of ed_main or of a failed ed_init */
+void ed_exit(void)
+{
+}
+
+/* ted.s:87 .tomain - the editor's main loop with the file name (b2host.h
+   ed_main; a0toname keeps it whole, the original split it by the
+   caller's d0 there, fixed #340), then the teardown.  `.edmain` (ted.s:86,
+   progfile of TED alone) is blitz2main's file. */
+void ed_main(char *file)
+{
+    UBYTE *name = (UBYTE *)file, *fullname;
+    jmp_buf loadjb;                     /* the start file's outmem frame */
+    jmp_buf quitjb;                     /* tedfail's frame */
+    jmp_buf *volatile prevstack;
+
     /* .tomain.  Fixed (#1007): when TED cannot go on (screenopen2 failed
        to reopen its screen; outmem without a text, #1009), tedfail comes
        back here after the alert:
@@ -457,9 +390,8 @@ tomain:
         endfree();
         mousefinit();
         returncode = -1;
-        if (screensopen)
-            goto allocfailed;
-        goto openfailed;
+        tedend(screensopen ? END_ALLOCFAILED : END_OPENFAILED);
+        return;
     }
     a0toname(name);
     if (filename[0]) {
@@ -482,8 +414,7 @@ tomain:
            dispatch of mainedit - before it 0, and the original went on
            with a7 = 0.  The start file is loaded with a frame of its own:
            outmem shows its alert, closes the file and comes back here;
-           the text is freed and the start fails (return code -1, blitz2
-           takes its error exit, #357). */
+           the text is freed and the editor ends (return code -1, #357). */
         prevstack = memstack;
         memstack = &loadjb;
         if (setjmp(loadjb) != 0) {
@@ -493,7 +424,8 @@ tomain:
             freeall();
             mousefinit();
             returncode = -1;
-            goto allocfailed;
+            tedend(END_ALLOCFAILED);
+            return;
         }
         fileopen2(fullname);
         memstack = prevstack;
@@ -507,53 +439,7 @@ tomain:
     returncode = 0;
     if (defalt)
         savedefs();
-allocfailed:
-    /* ted.s:116 allocfailed */
-    quitstack = NULL;
-    screenclose();
-openfailed:
-    /* ted.s:118 openfailed */
-    FreeMem(dosbuff, doslen + 3 * chcols + 6);
-fail5:
-    /* ted.s:128 fail5 */
-    rawed_finit();              /* bsr rawed+32+8 */
-fail4:
-    /* no console.device (fixed #373): nothing of rawed to close */
-    CloseLibrary((struct Library *)IntuitionBase);
-fail3:
-    /* ted.s:130 fail3 */
-    CloseLibrary((struct Library *)GfxBase);
-fail2:
-    /* ted.s:131 fail2 */
-    /* Fixed (#157): the file requester's CD made its path the current
-       directory and unlocked the one before (the shell's, or blitz2's);
-       it now keeps that one, and the end of TED makes it current again
-       (the directory where TED was started, also under blitz2) */
-    filereq_finit();
-    CloseLibrary((struct Library *)DOSBase);
-    /* ted.s:132 fail1: d0 = ext.l returncode.  Fixed (#357): wb_exit keeps
-       it (the original overwrote it with wbmess, survey-01 I.1): -1 (Z=0)
-       when the editor could not start, 0 after the editor */
-    r->d[0] = (ULONG)(LONG)returncode;
-    wb_exit();
-}
-
-/* ted.s:24 outside, C part: r->a[1] = edstruct or 0.  External: sets
-   r->a[0] = tomain_stub, r->a[1] = comdata, r->d[0] = 0 (Z=1) after a
-   successful start, r->d[0] = -1 (Z=0) after a failure (fixed #357).
-   Standalone: runs the whole editor (.edmain -> .tomain) and returns the
-   return code. */
-void outside_c(struct m68kregs *r)
-{
-    SysBase = *(struct ExecBase **)4;   /* external entry: no edstart */
-    outside_run(r, FALSE);
-}
-
-/* outside.tomain (ted.s line 87): blitz2's second call, a0 = file name,
-   d0 = whatever blitz2 had (unused since the fix of #340) */
-void tomain_c(struct m68kregs *r)
-{
-    outside_run(r, TRUE);
+    tedend(END_ALLOCFAILED);
 }
 
 /* ---------------------------------------------- main editor loop */

@@ -1,9 +1,9 @@
 /*
- * structs.h - fixed layouts of the Amiga side: what blitz2 sees of TED
- * (comdata/mydata table, the line list, edstruct) and the dispatch table
- * entries.  Every offset that the original or blitz2 uses as a number is
- * asserted with OFFS()/SIZE() (m68k-amigaos-gcc aligns WORD/LONG/pointers
- * to 2 bytes, like Devpac's `even`).
+ * structs.h - fixed layouts of the Amiga side: what the compiler sees of
+ * TED (the line list, the token list), the data of the original's comdata
+ * table and the dispatch table entries.  Every offset that the original or
+ * blitz2 uses as a number is asserted with OFFS()/SIZE() (m68k-amigaos-gcc
+ * aligns WORD/LONG/pointers to 2 bytes, like Devpac's `even`).
  *
  * Only for the Amiga build (includes NDK headers).  The core layouts
  * (struct item, defblock ...) are defined in src/core/tedcore.h/state.h and
@@ -43,105 +43,17 @@ OFFS(defblock, d_hscmarg, 18); OFFS(defblock, d_tabstop, 22);
 OFFS(defblock, d_palit, 24); OFFS(defblock, d_origscrows, 48);
 SIZE(defblock, 50);
 
-/* -------------------------------------------------------- edstruct */
+/* ---------------------------------------------- the data of comdata */
 
-/* blitz2.s 274 (blitz2-c/src/structs.h struct edstruct): handed to
-   outside in a1; TED copies these 28 bytes (14 words) into
-   tokens..remark (state.h). */
-struct edstruct {
-    struct tokennode *toklist;  /* 0  -> tokens */
-    UBYTE *menus;               /* 4  -> menitems */
-    APTR loadxtra;              /* 8 */
-    APTR savextra;              /* 12 */
-    APTR menurout;              /* 16 */
-    APTR cleanup;               /* 20 */
-    UBYTE colon, quote, label, remark;  /* 24..27 */
-};
-SIZE(edstruct, 28);
-
-/* ---------------------------------------------- mydata / comdata table */
-
-/* ted.s:6027 mydata: service and data table for blitz2.  outside returns
-   a1 = comdata = &mydata + 8; blitz2 also uses -8/-4.  Code entries are the
-   register stubs of src/glue.c (REGSTUB: all registers saved, a4 of TED
-   loaded, result flags from `tst.l d0`).  Data fields double as editor
-   globals (#defines below). */
-struct mydata {
-    APTR m_screenclose;         /* -8  screenclose */
-    APTR m_screenopen2;         /* -4  screenopen2 */
-    APTR m_openreq;             /* 0   openreq      a0 = Requester template */
-    APTR m_closereq;            /* 4   closereq */
-    APTR m_getinput;            /* 8   getinput     -> d7, d6 */
-    APTR m_error;               /* 12  error        a0 = text */
-    APTR m_detokallz;           /* 16  detokallz */
-    APTR m_tokall;              /* 20  tokall */
-    APTR m_ezfreq;              /* 24  ezfreq       a0 path a1 name a2 title */
-    APTR m_refgads;             /* 28  refgads      a0 gadget d0 count */
-    APTR m_getinput2;           /* 32  getinput2    -> d7 (0 = none), d6 */
-    UBYTE *m_combitmap;         /* 36  plane 0 of the screen (data) */
-    struct Screen *m_myscreen;  /* 40  editor screen (data) */
-    struct IntuitionBase *m_extint; /* 44 IntuitionBase (data) */
-    APTR m_colors;              /* 48  colors */
-    APTR m_halfcolors;          /* 52  halfcolors */
-    APTR m_tokone;              /* 56  tokone       a0 = line */
-    APTR m_openio;              /* 60  openio */
-    APTR m_closeio;             /* 64  closeio */
-    APTR m_actgad;              /* 68  actgad       a0 = gadget -> d0 */
-    APTR m_pointeron;           /* 72  pointeron    (keeps registers) */
-    APTR m_sleepon;             /* 76  sleepon      (keeps registers) */
-    struct Window *m_mywindow2; /* 80  editor window (data) */
-    UBYTE *m_iconflag;          /* 84  0; outside: &low byte of
-                                       defaultreqga9.Flags (bit 7 = icons) */
-    APTR m_extalloc;            /* 88  extalloc     d0 size d1 flags -> d0 */
-    UWORD m_bmapmul;            /* 92  bytes per bitplane row (data) */
-    struct Window *m_req_window;/* 94  current requester window (data) */
-    /* TED-C only, behind the original table (#980): the original TED has
-       its own variables here (topskip, botskip at 98), so a compiler uses
-       m_progress only if m_progmark holds TED_PROGMARK. */
-    ULONG m_progmark;           /* 98  TED_PROGMARK (data) */
-    APTR m_progress;            /* 102 progress     d0 bar, d1 column */
-    /* TED-C only, behind the progress call (#369): the out of memory
-       addition.  A TED-C before it has other data at 106, so a compiler
-       uses it only if m_progmark and m_memmark hold their marks;
-       m_memcount entries follow from 114 on (docs/ted/comdata.md). */
-    ULONG m_memmark;            /* 106 TED_MEMMARK (data) */
-    ULONG m_memcount;           /* 110 number of entries from 114 (data) */
-    APTR m_nomem;               /* 114 nomem        the out of memory alert */
-    APTR m_reqfail;             /* 118 reqfail      a requester may fail (#1008) */
-};
-OFFS(mydata, m_openreq, 8);     /* comdata+0 */
-OFFS(mydata, m_combitmap, 8 + 36);
-OFFS(mydata, m_myscreen, 8 + 40);
-OFFS(mydata, m_extint, 8 + 44);
-OFFS(mydata, m_tokone, 8 + 56);
-OFFS(mydata, m_mywindow2, 8 + 80);
-OFFS(mydata, m_iconflag, 8 + 84);
-OFFS(mydata, m_extalloc, 8 + 88);
-OFFS(mydata, m_bmapmul, 8 + 92);
-OFFS(mydata, m_req_window, 8 + 94);
-OFFS(mydata, m_progmark, 8 + 98);
-OFFS(mydata, m_progress, 8 + 102);
-OFFS(mydata, m_memmark, 8 + 106);
-OFFS(mydata, m_memcount, 8 + 110);
-OFFS(mydata, m_nomem, 8 + 114);
-OFFS(mydata, m_reqfail, 8 + 118);
-SIZE(mydata, 8 + 122);
-
-/* 'TEDp': the original TED's word at comdata+98 (topskip) is below 256,
-   so its long there never has this value */
-#define TED_PROGMARK 0x54454470UL
-/* 'TEDm': the out of memory addition (m_memmark) */
-#define TED_MEMMARK 0x5445446dUL
-#define TED_MEMCOUNT 2
-
-extern struct mydata mydata;            /* ted.s:6027 (input.c) */
-#define comdata     ((APTR)((UBYTE *)&mydata + 8))      /* ted.s:6030 */
-#define combitmap   (mydata.m_combitmap)                /* ted.s:6040 */
-#define myscreen    (mydata.m_myscreen)                 /* ted.s:6041 */
-#define extint      (mydata.m_extint)                   /* ted.s:6042 */
-#define mywindow2   (mydata.m_mywindow2)                /* ted.s:6051 */
-#define bmapmul     (mydata.m_bmapmul)                  /* ted.s:6054 */
-#define req_window  (mydata.m_req_window)               /* ted.s:6055 */
+/* ted.s:6027 mydata / 6030 comdata: the table of services and data that
+   TED handed blitz2.  DIFF: there is no table; the compiler calls the
+   services as C functions (b2host.h, host.c) and reads the data through
+   them.  The data fields are TED's globals (input.c). */
+extern UBYTE *combitmap;                /* ted.s:6040 plane 0 of the screen */
+extern struct Screen *myscreen;         /* ted.s:6041 */
+extern struct Window *mywindow2;        /* ted.s:6051 the editor window */
+extern UWORD bmapmul;                   /* ted.s:6054 bytes per bitplane row */
+extern struct Window *req_window;       /* ted.s:6055 the requester window */
 
 /* ------------------------------------------------- dispatch tables */
 

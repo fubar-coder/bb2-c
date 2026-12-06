@@ -88,13 +88,17 @@ if(BLITZ2_LTO)
 		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
-# blitz2_program(TARGET SOURCES... [LIBS LIBRARIES...]): one compiler, the
-# program's start (src/progmain.c, src/climain.c), the editor services
-# (src/b2host.h: src/comhost.c, or the headless ones of shared/edstub,
-# EDSTUB_DIRECT_SOURCES) and the implementation of the extension points in
-# SOURCES with the core and LIBRARIES (in front of libnix13), in
-# build/<preset>/blitz2/ (absolute paths: also called by the test
-# programs tedstub-c and tedstub-ab3, tests/corpus/amiga).  The core is linked whole (--whole-archive): the
+# blitz2_program(TARGET SOURCES... [SYMBOLS] [LIBS LIBRARIES...]): one
+# compiler, the program's start (src/progmain.c, src/climain.c), the
+# editor services (src/b2host.h: TED's, programs/ted/src/host.c, or the
+# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the
+# implementation of the extension points in SOURCES with the core and
+# LIBRARIES (in front of libnix13), in build/<preset>/blitz2/ (absolute
+# paths: also called by ted, programs/ted, and the test programs tedstub-c
+# and tedstub-ab3, tests/corpus/amiga).  SYMBOLS: the same link with its
+# symbol table (also in release builds) in the caller's binary directory,
+# without the checks (they are the program's; ted.sym, for refcheck data).
+# The core is linked whole (--whole-archive): the
 # glue's entry stubs and the exit-list entry mystackexit (main.c) are
 # referenced only from assembler or a linker set, which would not pull
 # their members out of an archive.
@@ -108,7 +112,7 @@ set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE PARENT_SCOPE)
 set(blitz2_checkcore ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake)
 set(blitz2_checkcore ${blitz2_checkcore} PARENT_SCOPE)
 function(blitz2_program target)
-	cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "LIBS")
+	cmake_parse_arguments(PARSE_ARGV 1 arg "SYMBOLS" "" "LIBS")
 	add_executable(${target} ${arg_UNPARSED_ARGUMENTS})
 	blitz2_compile(${target})
 	if(BLITZ2_COVERAGE)
@@ -124,8 +128,10 @@ function(blitz2_program target)
 		target_link_options(${target} PRIVATE -flto=auto -Os)
 	endif()
 	# no symbol table in release builds
-	target_link_options(${target} PRIVATE $<$<CONFIG:Release,MinSizeRel>:-s>
-		-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/${target}.map)
+	if(NOT arg_SYMBOLS)
+		target_link_options(${target} PRIVATE $<$<CONFIG:Release,MinSizeRel>:-s>)
+	endif()
+	target_link_options(${target} PRIVATE -Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/${target}.map)
 	# Kickstart 1.x like the original (#936): libnix13 in front of the driver's
 	# libnix20, whose helpers need Kickstart 2.0 (__udivsi3/__umodsi3 call
 	# utility.library, which the startup code then opens; __nocommandline calls
@@ -134,6 +140,10 @@ function(blitz2_program target)
 	# from libgcc, plain 68000 code, which therefore goes in front of
 	# libnix20 as well: the libgcc the driver adds comes after it.
 	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,blitz2_core>" ${arg_LIBS} nix13 gcc)
+	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
+	if(arg_SYMBOLS)
+		return()
+	endif()
 	set_target_properties(${target} PROPERTIES OUTPUT_NAME ${target} SUFFIX ""
 		RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
 
@@ -149,7 +159,6 @@ function(blitz2_program target)
 		COMMAND ${CMAKE_COMMAND} -P ${blitz2_checkcore}
 			${blitz2_src_files}
 		VERBATIM)
-	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
 endfunction()
 blitz2_program(blitz2 src/progmain.c src/comhost.c src/ext_bb2.c src/ext_bb2ed.c)
 # the compiler's keywords for the grammar of the website's code blocks: the
@@ -209,7 +218,7 @@ blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
 # its a4 area alone below the limit with a reserve (cmake/check-a4-area.cmake;
-# blitz2's together with ted's: programs/ted/CMakeLists.txt)
+# ted's, TED with the compiler: programs/ted/CMakeLists.txt)
 if(BLITZ2_BASEREL)
 	add_custom_command(TARGET blitz2-ab3 POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-a4-area.cmake

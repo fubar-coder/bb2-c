@@ -1,7 +1,7 @@
 /*
  * input.h - chunk 06, Amiga part (ted.s 5253-6285): cursor, status line +
  * props, refresh, the line editor loop getline, IDCMP input (getinput,
- * getinput2, handled0, refme), the comdata table and the dispatch tables.
+ * getinput2, handled0, refme), the data of comdata and the dispatch tables.
  * Core part of chunk 06: src/core/lineedit.h (+ state.c: the data block).
  * Hooks implemented here: refresh, showhprop, showvprop (hooks.h).
  */
@@ -56,8 +56,8 @@ void refme(struct Gadget *gad);
 
 /* ------------------------------------------------------------- data */
 
-/* struct mydata mydata (ted.s:6027, comdata 6030): structs.h, defined in
-   input.c with the stub addresses of glue.h */
+/* the data fields of mydata (ted.s:6027, comdata 6030): structs.h, defined
+   in input.c */
 extern struct Window *mywindow;         /* ted.s:6154 */
 extern struct RastPort *myrast;         /* ted.s:6155 */
 /* ted.s:6171 jumptable (end: code 0), ted.s:6199 menutable (end: 255) */

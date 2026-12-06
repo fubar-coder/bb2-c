@@ -15,22 +15,13 @@
 #include <string.h>
 #include "ted.h"
 
-/* ted.s:6027 mydata / 6030 comdata: the code entries are the register
-   stubs of glue.c; 84 is set by outside (&low byte of defaultreqga9.Flags) */
-struct mydata mydata = {
-    screenclose_stub, screenopen2_stub,
-    openreq_stub, closereq_stub, getinput_stub, error_stub,
-    detokallz_stub, tokall_stub, ezfreq_stub, refgads_stub, getinput2_stub,
-    NULL, NULL, NULL,                   /* combitmap, myscreen, extint */
-    colors_stub, halfcolors_stub, tokone_stub, openio_stub, closeio_stub,
-    actgad_stub, pointeron_stub, sleepon_stub,
-    NULL, NULL,                         /* mywindow2, 84 */
-    extalloc_stub,
-    0, NULL,                            /* bmapmul, req_window */
-    TED_PROGMARK, progress_stub,        /* TED-C: the progress call (#980) */
-    TED_MEMMARK, TED_MEMCOUNT,          /* TED-C: the out of memory addition */
-    nomem_stub, reqfail_stub            /* (#369, #1008) */
-};
+/* ted.s:6027 mydata / 6030 comdata: the data fields of the table (the
+   services are b2host.h's, host.c; structs.h) */
+UBYTE *combitmap;                       /* ted.s:6040 */
+struct Screen *myscreen;                /* ted.s:6041 */
+struct Window *mywindow2;               /* ted.s:6051 */
+UWORD bmapmul;                          /* ted.s:6054 */
+struct Window *req_window;              /* ted.s:6055 */
 struct Window *mywindow;                /* ted.s:6154 */
 struct RastPort *myrast;                /* ted.s:6155 */
 
