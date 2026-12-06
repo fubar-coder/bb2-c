@@ -9345,3 +9345,12 @@ rows:
     short: "With the CD's debugger module, a procedure call no longer crashes a 68000."
     page: libraries/commands/debuglib
     anchor: debugger-fixes
+  - issue: 1269
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "CNIF, CSIF"
+    text: "A 33rd nested `CNIF` or `CSIF` is \"CNIF/CSIF Nested too Deep\"; the original overwrote its own data behind the 32 levels and compiled the program, or stopped with \"For Without Next\" from 39 levels on."
+    short: "More than 32 nested CNIF or CSIF blocks are \"CNIF/CSIF Nested too Deep\"."
+    page: language
+    anchor: cnif-nested-too-deep
