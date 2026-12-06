@@ -1,12 +1,12 @@
 /*
  * main.h - chunk 01, Amiga part (ted.s 1-1015 + wbheader, aboutreq,
  * specialreq): init/teardown (outside, .tomain, fail chain: the editor's
- * session of b2host.h), mainedit/memcont, mouse pointer + busy pointer
+ * session, the master of the compiler: prog_session), mainedit/memcont, mouse pointer + busy pointer
  * (VBlank server), menus on/off, the options requester `defaults`,
  * printing, load/save requesters, about, find/replace requesters.
  * Core part of chunk 01: src/core/loadsave.h.
  * Hooks implemented here: pointeron, sleepon, showfname (hooks.h).
- * b2host.h implemented here: ed_init, ed_main, ed_exit.
+ * progmain.h implemented here: prog_session.
  */
 #ifndef TED_MAIN_H
 #define TED_MAIN_H
@@ -26,14 +26,20 @@ extern struct DosLibrary *DOSBase;          /* asm dos */
 extern struct IntuitionBase *IntuitionBase; /* asm int */
 extern struct GfxBase *GfxBase;             /* asm gr */
 
-/* ---------------------------------------- start / init / end (b2host.h) */
+/* ------------------------------------------- start / init / end (master) */
 
-/* ed_init (ted.s:24 outside), ed_main (ted.s:87 .tomain), ed_exit:
-   b2host.h.  The fail chain allocfailed (ted.s:116), openfailed (118),
+/* prog_session (progmain.h): TED is the master of the compiler (design
+   D1a, D4 of the change compiler-static-library): b2_create, outside
+   (ted.s:24), b2_load, b2_ready, .tomain (ted.s:87) with the teardown,
+   b2_destroy.  The fail chain allocfailed (ted.s:116), openfailed (118),
    fail5 (128), fail3 (130), fail2 (131), fail1 (132) is the teardown in
-   main.c (tedend), shared by the failures of ed_init and the end of
-   ed_main (keep the `ted.s:NNN label` markers).  wbheader's start of TED
+   main.c (tedend), shared by the failures of outside and the end of
+   .tomain (keep the `ted.s:NNN label` markers).  wbheader's start of TED
    alone (edstart, ted.s:136) is blitz2main's (progmain.c). */
+
+/* the compiler instance (b2api.h), from b2_create to b2_destroy: TED's
+   COMPILER menu (extmenu) and the .xtra callbacks (glue.c) */
+extern struct b2 *tedb2;
 
 /* ted.s:142 mainedit: main loop - getline, charstobuff/makeline if anyalt,
    dispatch through jumptable (setjmp = memstack/memcont, ted.s:167), then
@@ -42,7 +48,7 @@ extern struct GfxBase *GfxBase;             /* asm gr */
 void mainedit(void);
 /* Fixed (#1007): TED cannot go on (its screen could not be reopened;
    outmem found no text and could not make an empty one, #1009):
-   longjmp to the frame of ed_main (.tomain), which frees what escape
+   longjmp to the frame of .tomain, which frees what escape
    frees (endfree), closes the screen if it is open and ends TED with
    return code -1, as a failed start (#357).  The caller shows the out of
    memory alert first (doalert, outmem).  Set from .tomain to the end of the

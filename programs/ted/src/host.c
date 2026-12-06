@@ -6,7 +6,8 @@
  * The services of the original's comdata table (ted.s:6027 mydata, the
  * offsets in the comments) as C calls of TED's routines; their results
  * are what the register entries returned to blitz2 (docs/ted/comdata.md).
- * The editor's session (ed_init, ed_main, ed_exit) is in main.c.
+ * The editor's session, the master of the compiler (prog_session), is in
+ * main.c; out of memory is no service (b2api.h B2_NOMEM, D-040).
  */
 #include "ted.h"
 
@@ -156,16 +157,4 @@ void ed_sleepon(void)
 void ed_progress(UWORD bar, UWORD column)
 {
     progress(bar, column);
-}
-
-/* comdata+114 (TED-C, #369): TED shows out of memory with its alert */
-BOOL ed_hasnomem(void)
-{
-    return TRUE;
-}
-
-/* comdata+114 (TED-C, #369): the out of memory alert */
-void ed_nomem(void)
-{
-    doalert();
 }

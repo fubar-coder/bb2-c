@@ -33,9 +33,15 @@ __asm__(
 /* ------------------------------------------------ callbacks into blitz2 */
 
 /* fileopen2 ted.s:710 / realsave ted.s:795: jsr (a5) with d7 = handle,
-   a6 = DOSBase - the compiler's .xtra load and save (b2api.h) */
-void call_loadxtra(tedfh fh) { b2_loadxtra(fh); }
-void call_savextra(tedfh fh) { b2_savextra(fh); }
+   a6 = DOSBase - the compiler's .xtra load and save (b2api.h); out of
+   memory while loading: TED's alert (#369, D-040) */
+void call_loadxtra(tedfh fh)
+{
+    if (b2_loadxtra(tedb2, fh) == B2_NOMEM)
+        doalert();
+}
+
+void call_savextra(tedfh fh) { b2_savextra(tedb2, fh); }
 
 /* ------------------------------------------------------ VBlank server */
 

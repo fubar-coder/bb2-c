@@ -3,12 +3,13 @@
  * (blitz2.s wbheader and mainbit).
  *
  * The compiler itself is the library blitz2_core; this file is the
- * program around it: main runs blitz2main on the compiler's stack
- * (b2_runonstack), blitz2main takes the arguments and the stack size
- * from the CLI or the Workbench, and calls b2_start, the editor's main
- * loop (ed_main) and b2_end (b2api.h).  The editor is the host's
- * (b2host.h: TED's, programs/ted/src/host.c, or the headless
- * one of shared/edstub).
+ * start of the program around it: main runs blitz2main on the compiler's
+ * stack (b2_runonstack), blitz2main takes the arguments and the stack
+ * size from the CLI or the Workbench and hands them to the host, the
+ * master of the compiler (progmain.h prog_session: TED's,
+ * programs/ted/src/main.c, or the headless editor's, shared/edstub/
+ * direct.c), which creates the compiler, runs its editor and ends the
+ * compiler (b2api.h, design D1a and D4).
  */
 #include <string.h>
 #include <proto/exec.h>
@@ -16,6 +17,7 @@
 #include <dos/dosextens.h>
 #include <workbench/startup.h>
 #include "blitz2.h"
+#include "progmain.h"
 
 /* ================================================== wbheader data */
 
@@ -36,8 +38,7 @@ static int blitz2main(int argc, char **argv)
 {
     ULONG stack;
     BPTR fh;
-    int rc;
-    WORD result;
+    int rc, result;
 
     if (argc == 0) {
         /* program was run from workbench - somehow, we have to eventually
@@ -95,14 +96,12 @@ static int blitz2main(int argc, char **argv)
 #if !final
     stack = 4000;
 #endif
-    if (b2_start(stack, TRUE))
-        ed_main(progfile);          /* goto editor with filename! */
-    result = b2_end();
+    result = prog_session(stack, progfile);     /* goto editor with filename! */
     if (ext_result(&rc))
         return rc;
-    /* Fixed (#22): DOS gets returncode, sign-extended as in blitz2.s:1479
-       (wb_exit overwrites d0: 0 from the CLI, from the Workbench whatever
-       ReplyMsg/Permit leave) */
+    /* Fixed (#22): DOS gets the return code, sign-extended as in
+       blitz2.s:1479 (wb_exit overwrites d0: 0 from the CLI, from the
+       Workbench whatever ReplyMsg/Permit leave) */
     return result;
 }
 

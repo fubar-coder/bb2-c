@@ -155,9 +155,10 @@
 
 /* ============================================ startup (wbheader / main) */
 
-/* The program's start (progmain.c: main and blitz2main replace wbheader)
-   calls b2_runonstack, then b2_start, the editor's main loop and b2_end
-   (b2api.h; blitz2.s begin, split where it calls the editor). */
+/* The program's start (progmain.c: main and blitz2main replace wbheader;
+   climain.c) calls b2_runonstack, then the host's session: b2_create,
+   the editor's init, b2_load, b2_ready, the editor, b2_destroy (b2api.h;
+   blitz2.s begin, split where it calls the editor). */
 /* Fixed (#1267): the stack check's limit for the stack in use, the
    current task's (stackcheck.h, main.c) with the reserve of direct mode
    (direct) or the compiler's; 0 when the stack pointer is outside the

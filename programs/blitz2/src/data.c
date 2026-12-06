@@ -1463,11 +1463,12 @@ static const struct { UWORD size; APTR const *addrs; } optspnts[] = {
 static FAR_BSS UBYTE optssave[2 + 14 * 2 + 6 * 4 + sizeof(resbuff) + sizeof(xpathname)];
 
 /* blitz2.s:15345 loadxtra - editor callback: fh the file (asm d7) */
-void b2_loadxtra(BPTR fh)
+B2STATUS b2_loadxtra(struct b2 *h, BPTR fh)
 {
     int g, i;
     jmp_buf jb, *olderr;
 
+    (void)h;
     freeres2();
     for (g = 0; optspnts[g].size; g++)
         for (i = 0; optspnts[g].addrs[i]; i++)
@@ -1510,15 +1511,16 @@ done2:
     makeiallox();
     makemacbuff();                      /* fixed (#336; #1176: the notice) */
     loadres();
-    nomemshow();                        /* fixed (#369) */
+    return nomemstatus();               /* fixed (#369), D-040 */
 }
 
 /* blitz2.s:15412 savextra - editor callback: fh the file (asm d7) */
-void b2_savextra(BPTR fh)
+void b2_savextra(struct b2 *h, BPTR fh)
 {
     struct blitzlib *l;
     int g, i;
 
+    (void)h;
     vers = 1;                           /* .xtra version number... */
     for (g = 0; optspnts[g].size; g++)
         for (i = 0; optspnts[g].addrs[i]; i++)

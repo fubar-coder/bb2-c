@@ -634,7 +634,7 @@ void help(void)
 }
 
 /* ted.s:2771 doclean: jsr (cleanup) if it is set - blitz2's edstruct has
-   none (0, ed_init), so nothing is called */
+   none (0, outside), so nothing is called */
 void doclean(void)
 {
 }
@@ -790,8 +790,9 @@ void printmem(void)
 
 /* ted.s:3049 extalloc - external allocmem (comdata+88): the original
    compiler's AllocMem, which went to outmem on failure.  DIFF: there is
-   no comdata table; the compiler allocates itself and reports out of
-   memory itself (#369, b2host.h ed_nomem) */
+   no comdata table; the compiler allocates itself and returns out of
+   memory as a status, on which TED shows doalert (#369, D-040: b2api.h
+   B2_NOMEM; prog_session, extmenu, call_loadxtra) */
 
 /* ted.s:3057 doalert */
 void doalert(void)

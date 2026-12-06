@@ -1,8 +1,8 @@
 /*
  * main.c - chunk 01: blitz2.s lines 1-1911 (+ include wbheader, asmmac).
  *
- * The start (begin as b2_start/b2_end, the compiler's stack; main and
- * blitz2main in progmain.c), the token list and the menu handed to the
+ * The start (begin as b2_create, b2_load, b2_ready and b2_destroy, the
+ * compiler's stack; main and blitz2main in progmain.c), the token list and the menu handed to the
  * editor (b2api.h), the object-code templates (`objects`), the menu handlers, running the
  * compiled program in its own process, the libs directory scan and the
  * asmmac checker routines of the inline assembler.
@@ -84,8 +84,9 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 /* 274 edstruct: what the editor gets of it is b2api.h's (b2_toklist,
    b2_menus, b2_chars, b2_menu, b2_loadxtra, b2_savextra) */
 
-struct token *b2_toklist(void)
+struct token *b2_toklist(struct b2 *h)
 {
+    (void)h;
     return &tokens;
 }
 
@@ -431,96 +432,24 @@ static char debugname[] = "blitz2:defaultdbug"; /* 1483 */
 
 /* ================================================== begin (1353) */
 
-/* how far b2_start came: b2_end releases from there (the labels of
-   blitz2.s begin's cleanup) */
+/* how far the start came: b2_create and b2_destroy release from there
+   (the labels of blitz2.s begin's cleanup) */
 enum { ST_FAIL0, ST_FAILME, ST_FAIL2, ST_FAIL2A, ST_EDITOR };
-static UBYTE startstage;
 
-/* blitz2.s:1353 actualbegin / 1357 begin - OKAY, Here it is - The actual
-   compiler!  Up to the editor's main loop; the editor is loaded and
-   initialised by ed_init (progmain.c) where blitz2.s loads it. */
-BOOL b2_start(ULONG stack, BOOL debugger)
-{
-    struct token *tok;
-    WORD gadget;
+/* the instance (b2api.h): one, static, so that the start allocates what
+   blitz2.s begin allocates and nothing more (design D1a) */
+struct b2 {
+    UBYTE stage;                        /* how far the start came */
     BOOL veropen;                       /* the version requester (#1008) */
-    UWORD count = 0;
+    BOOL exists;                        /* created, not destroyed */
+};
+static struct b2 b2inst;
 
-    b2us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
-    stackfuck = stack;
-    startstage = ST_FAIL0;
-    /* find out how many system tokens exist */
-    tok = &tokens;
-    for (;;) {
-        count++;                        /* count is not used */
-        if (!tok->next)
-            break;
-        tok = tok->next;
-    }
-    (void)count;
-    lasttoken = (ULONG)tok;
-    makeasmtab();
-    /* @1369 (set before optreqprep: Fixed (#8), without chip memory for
-       the arrow images blitz2 gives up like at the other allocations) */
-    b2returncode = -1;
-    if (!optreqprep())
-        return FALSE;                   /* fail0 */
-    MathBase = OldOpenLibrary((CONST_STRPTR)mathsname);
-    if (!MathBase)
-        return FALSE;                   /* fail0 */
-    startstage = ST_FAILME;
-    /* @1376 */
-    constpcat = (ULONG)AllocMem(constmaxpc, MEMF_PUBLIC);
-    if (!constpcat)
-        return FALSE;                   /* failme */
-    constlibat = constpcat + constmaxpc;
-    startstage = ST_FAIL2;
-    /* @1384: macrolen bytes (8192 here); fixed (#336): later changes of
-       macrolen reallocate it (makemacbuff) */
-    if (!makemacbuff())
-        return FALSE;                   /* fail2 */
-    startstage = ST_FAIL2A;
-    /* @1392 load the editor and call its init (b2host.h; it sets
-       IntuitionBase, @1405) */
-    if (!ed_init())
-        return FALSE;                   /* fail2a */
-    startstage = ST_EDITOR;
-    /* @1405 */
-    b2returncode = 0;
-    veropen = ed_openreq(&verreq);
-    /* @1411 */
-    ed_sleepon();
-    linenumat = -1;
-    makelibs();
-    loadlibs();
-    makeiallox();
-    /* Fixed (#369, the allocation case of #1008): out of memory here
-       gives the notice and the start goes on - without the library that
-       could not be loaded, or without object buffers, which the first
-       compile allocates again (blitz2.s jumped through TED's extalloc to
-       outmem, which continues with a7 = 0 before TED's main loop) */
-    nomemshow();
-    ed_pointeron();
-    /* click cancel of version requester (if it is open, #1008)... */
-    while (veropen && (!ed_getinput(&gadget) || gadget != 1))
-        ;
-    /* grab a panic bit (failure of AllocSignal not checked, as in the
-       original: not observable, #18 closed) */
-    panicbit = (ULONG)(LONG)AllocSignal(-1);
-    panicmask = 1UL << (panicbit & 31);
-    /* loadseg default debugger (blitz2:defaultdbug); not for a run that
-       only creates executables (blitz2-compiler) */
-    if (debugger)
-        dseg = LoadSeg((CONST_STRPTR)debugname);
-    /* goto editor with filename!: the caller (ed_main) */
-    return TRUE;
-}
-
-/* blitz2.s:1448 .skip to 1477 fail0: the cleanup of b2_start, from where
-   it came; returns the asm returncode */
-WORD b2_end(void)
+/* blitz2.s:1448 .skip to 1477 fail0: the cleanup of the start, from the
+   stage reached */
+static void b2_release(UBYTE stage)
 {
-    switch (startstage) {
+    switch (stage) {
     case ST_EDITOR:
         /* @1448 .skip */
         FreeSignal((LONG)panicbit);
@@ -529,8 +458,8 @@ WORD b2_end(void)
         freeemup();
         freeres();
         freelibs();
-        /* fail3 1460 */
-        ed_exit();
+        /* fail3 1460: unloads the editor - the host's teardown, before
+           b2_destroy (b2api.h) */
         /* fall through */
     case ST_FAIL2A:                     /* 1462 */
         freeallox();
@@ -551,6 +480,109 @@ WORD b2_end(void)
         optreqdone();
         flushlibs();
     }
+}
+
+/* blitz2.s:1353 actualbegin / 1357 begin - OKAY, Here it is - The actual
+   compiler!  Up to the macro buffer; the editor is the host's, which
+   loads it after b2_create where blitz2.s loads blitz2:ted (@1392). */
+struct b2 *b2_create(ULONG stack)
+{
+    struct b2 *h = &b2inst;
+    struct token *tok;
+    UWORD count = 0;
+
+    if (h->exists)
+        return NULL;
+    b2us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
+    stackfuck = stack;
+    h->stage = ST_FAIL0;
+    h->veropen = FALSE;
+    /* find out how many system tokens exist */
+    tok = &tokens;
+    for (;;) {
+        count++;                        /* count is not used */
+        if (!tok->next)
+            break;
+        tok = tok->next;
+    }
+    (void)count;
+    lasttoken = (ULONG)tok;
+    makeasmtab();
+    /* @1369 (set before optreqprep: Fixed (#8), without chip memory for
+       the arrow images blitz2 gives up like at the other allocations) */
+    b2returncode = -1;
+    if (!optreqprep())
+        goto fail;                      /* fail0 */
+    MathBase = OldOpenLibrary((CONST_STRPTR)mathsname);
+    if (!MathBase)
+        goto fail;                      /* fail0 */
+    h->stage = ST_FAILME;
+    /* @1376 */
+    constpcat = (ULONG)AllocMem(constmaxpc, MEMF_PUBLIC);
+    if (!constpcat)
+        goto fail;                      /* failme */
+    constlibat = constpcat + constmaxpc;
+    h->stage = ST_FAIL2;
+    /* @1384: macrolen bytes (8192 here); fixed (#336): later changes of
+       macrolen reallocate it (makemacbuff) */
+    if (!makemacbuff())
+        goto fail;                      /* fail2 */
+    h->stage = ST_FAIL2A;
+    h->exists = TRUE;
+    return h;
+fail:
+    b2_release(h->stage);
+    return NULL;
+}
+
+/* blitz2.s:1405 to 1424: after the editor's init (the host's, which sets
+   IntuitionBase, @1405) */
+B2STATUS b2_load(struct b2 *h)
+{
+    h->stage = ST_EDITOR;
+    /* @1405 */
+    b2returncode = 0;
+    h->veropen = ed_openreq(&verreq);
+    /* @1411 */
+    ed_sleepon();
+    linenumat = -1;
+    makelibs();
+    loadlibs();
+    makeiallox();
+    /* Fixed (#369, the allocation case of #1008): out of memory here is
+       returned (D-040) and the start goes on - without the library that
+       could not be loaded, or without object buffers, which the first
+       compile allocates again (blitz2.s jumped through TED's extalloc to
+       outmem, which continues with a7 = 0 before TED's main loop) */
+    return nomemstatus();
+}
+
+/* blitz2.s:1425 to 1446: the end of the start */
+void b2_ready(struct b2 *h, BOOL debugger)
+{
+    WORD gadget;
+
+    ed_pointeron();
+    /* click cancel of version requester (if it is open, #1008)... */
+    while (h->veropen && (!ed_getinput(&gadget) || gadget != 1))
+        ;
+    /* grab a panic bit (failure of AllocSignal not checked, as in the
+       original: not observable, #18 closed) */
+    panicbit = (ULONG)(LONG)AllocSignal(-1);
+    panicmask = 1UL << (panicbit & 31);
+    /* loadseg default debugger (blitz2:defaultdbug); not for a run that
+       only creates executables (blitz2-compiler) */
+    if (debugger)
+        dseg = LoadSeg((CONST_STRPTR)debugname);
+    /* goto editor with filename!: the host's main loop */
+}
+
+/* blitz2.s:1448 .skip to 1477 fail0, after the host's teardown of the
+   editor; returns the asm returncode */
+WORD b2_destroy(struct b2 *h)
+{
+    b2_release(h->stage);
+    h->exists = FALSE;
     return b2returncode;
 }
 
@@ -765,16 +797,18 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 /* ================================================== menu handler */
 
 /* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
-   line (a5), the number of lines (d7); returns menuret (d0.w) */
-UWORD b2_menu(UWORD item, struct editem *first, UWORD n)
+   line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
+   memory as the status */
+B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD *ret)
 {
+    (void)h;
     b2firstitem = first;
     b2numlines = n;
     linenumat = -1;
     menuret = -1;
     menuadds[item]();
-    nomemshow();                        /* fixed (#369) */
-    return (UWORD)menuret;
+    *ret = (UWORD)menuret;
+    return nomemstatus();               /* fixed (#369), D-040 */
 }
 
 static char dtext[] = "Debug module to load";   /* 1509 */

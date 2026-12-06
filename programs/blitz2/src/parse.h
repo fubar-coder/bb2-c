@@ -81,19 +81,18 @@ extern const char *errmsg;
 
 /* Out of memory (fixed #369: blitz2.s allocated through the editor's
    extalloc, which jumped back into TED's main loop over the compiler's
-   frames).  nomemerr: the compile error nomemtext, err's exit and
-   cleanup; with TED-C (ed_hasnomem) err shows no error requester but
-   makes TED's notice pending.  nomemnote: a failure outside an error
-   frame (the object buffers, the libraries) makes the notice pending.
-   nomemshow, where blitz2 returns to the editor (b2_menu, b2_loadxtra, the
-   start): the pending notice - TED-C's out of memory alert (ed_nomem),
-   another editor (TED 1.1, the command line's frame) gets the error
-   nomemtext (ed_error). */
+   frames).  The library shows nothing of it (D-040): nomemerr is the
+   compile error nomemtext, err's exit and cleanup without the error
+   requester; nomemnote: a failure outside an error frame (the object
+   buffers, the libraries).  Both make the status pending; nomemstatus,
+   where blitz2 returns to the editor (b2_menu, b2_loadxtra, b2_load),
+   returns it (B2_NOMEM, b2api.h) and clears it - the host shows it (TED
+   its out of memory alert, the headless editor the error nomemtext). */
 extern const char nomemtext[];
 extern BOOL nomempending;
 NORETURN void nomemerr(void);
 void nomemnote(void);
-void nomemshow(void);
+B2STATUS nomemstatus(void);
 
 /* Warnings (change compiler-warnings, design D1/D2; spec
    compiler/warnings).  Every warning has a number, bit n of a warning
