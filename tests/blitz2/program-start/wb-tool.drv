@@ -1,0 +1,8 @@
+; Workbench start from the icon of blitz2 itself: the editor opens, no file
+timeout 30
+wait screen
+click OKEE DOKEE
+title
+running
+menu 0 9
+wait exit

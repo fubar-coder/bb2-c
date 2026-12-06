@@ -1,0 +1,14 @@
+; CLI start with a file (spec editor/program-start): the version requester,
+; the file in the editor (screen title), the program run from the editor
+; (COMPILER/COMPILE & RUN) with the stack of the CLI, PROJECT/QUIT
+timeout 30
+wait screen
+click OKEE DOKEE
+title
+running
+menu 4 0
+waitfile TEST:out/cli-file.prog
+wait idle
+file TEST:out/cli-file.prog
+menu 0 9
+wait exit

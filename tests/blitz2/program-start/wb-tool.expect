@@ -1,0 +1,6 @@
+screen open
+clicked "OKEE DOKEE"
+screen title: "Blitz Basic 2 - Ted Version 1.1"
+command running: yes
+menu 0 9 sent
+reply received

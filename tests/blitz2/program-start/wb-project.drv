@@ -1,0 +1,14 @@
+; Workbench start with a project icon (default tool Blitz2:blitz2): the editor
+; opens with the project, the program run from the editor has the stack of
+; Blitz2:blitz2.info
+timeout 30
+wait screen
+click OKEE DOKEE
+title
+running
+menu 4 0
+waitfile TEST:out/wb-project.prog
+wait idle
+file TEST:out/wb-project.prog
+menu 0 9
+wait exit

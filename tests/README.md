@@ -2513,6 +2513,51 @@ menu 0 9
 wait exit
 ```
 
+### The launcher tests
+
+`tests/blitz2/program-start/` tests `blitz2`, the launcher the user starts,
+as the spec `editor/program-start` says: it runs `Blitz2:ted` (the editor
+with the compiler), or `Blitz2:blitz2-compiler` for an argument line whose
+first argument begins with `-`, in a process of its own, from the CLI and
+from the Workbench. `ctest -R blitz2_program_start` (label `emulator`): one
+session per machine, `blitz2_program_start_a500` (68000, Kickstart 1.3) and
+`blitz2_program_start_a1200` (Kickstart 3.1), and a twin with broken input
+per case, `blitz2_program_start_broken_CASE` (on the A1200: the check must
+fail, `PASS_REGULAR_EXPRESSION` names the failing line). The script is
+`program-start.cmake` (its head comment lists the cases and their twins); it
+writes the session script in the syntax of AmigaDOS 1.3 (the redirection
+right behind the command name, the return code by `rcput`), so that one
+script runs on both machines, and compares the file `TEST:out/CASE.txt` of
+every case with `CASE.expect` (`results match`).
+
+| Case | What it checks | Twin |
+|---|---|---|
+| `cli-file` | `Blitz2:blitz2 FILE` from the CLI with `Stack 30000`: the version requester (`OKEE DOKEE`), the file in the editor (the screen title `File: ...`), the program run from the editor (COMPILER/COMPILE & RUN) has a stack of 30000 bytes (`tc_SPUpper - tc_SPLower`, `startcli.bas`), `blitz2` returns only after PROJECT/QUIT (`command running: yes` before, then `command returned rc=0`) | another file is started |
+| `wb-project` | the Workbench way with a project icon whose default tool is `Blitz2:blitz2` (icon stack 8000): the editor opens with the project, the program run from it has the stack of `Blitz2:blitz2.info` (20000), the launcher replies the message when the editor ends | `Blitz2:blitz2.info` says 30000 |
+| `wb-tool` | the Workbench way from the icon of `blitz2` itself: the editor opens without a file | a project is started |
+| `ted-missing` | `Blitz2:ted` missing: `blitz2: cannot load Blitz2:ted` on the console, return code 20 | `Blitz2:ted` is there, `blitz2 -h` |
+| `compiler-missing` | `Blitz2:blitz2-compiler` missing, `blitz2 -h`: the same for it | the compiler is there |
+| `compiler-line` | `Blitz2:blitz2 -s ok.bb2 -e RAM:..`: no editor, console output and return code as `blitz2-compiler`'s, the same executable byte for byte | `blitz2-compiler` compiles another source |
+| `compiler-error` | the same with a syntax error: `syntax.bas:12: Syntax Error`, return code 10, no executable | the source without the error |
+
+The editor is driven by `launchdrive` (`launchdrive.c`, linked with libnix13
+like `reqtrap`; usage in its head comment, `launchdrive -h`): it starts the
+program the way the CLI does (`launchdrive [-stack BYTES] SCRIPT LOG COMMAND
+ARGS`: `LoadSeg` and a call in its own process, d0/a0 = the line, the stack
+size at 4(sp), `cli_Module` set, as `run13` of `reqtrap`) or the way the
+Workbench does (`-wbtool SCRIPT LOG TOOL`, `-wbproject SCRIPT LOG PROJECT`:
+the default tool of `PROJECT.info`, a process of its own made with
+`CreateProc` with the stack of the icon, a `WBStartup` message with the tool
+and the project, put into the process's port at once; the driver waits for
+the reply). A second process plays the script against the program's windows
+with synthetic IntuiMessages as `teddrive` does (`click LABEL`, `menu M I`,
+`waitfile`, `file`, `title`, `running`, `wait screen|idle|exit`), but with
+only what Kickstart 1.3 has (`teddrive` needs Kickstart 2.0). Every result is
+a line of the log, without times, so that the log is compared with an
+expectation; a failing step logs `FAIL step N` and a rescue ends the program.
+The icons and the program sources are made in the build (`mktestdata` from
+`*.info.spec`, `tedsrc tok` from `start*.bas`).
+
 ### Reference build of the RWE sources
 
 `rwe_refbuild` (fixture `rwe_refbuild`, about 20 s; `corpusrun cd`,

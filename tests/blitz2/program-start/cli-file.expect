@@ -1,0 +1,9 @@
+screen open
+clicked "OKEE DOKEE"
+screen title: "File: TEST:src/startcli.bb2"
+command running: yes
+menu 4 0 sent
+file TEST:out/cli-file.prog exists
+file TEST:out/cli-file.prog: cli stack=30000
+menu 0 9 sent
+command returned rc=0
