@@ -1,0 +1,9 @@
+screen open
+clicked "OKEE DOKEE"
+screen title: "File: startwb.bb2"
+command running: yes
+menu 4 0 sent
+file TEST:out/wb-project.prog exists
+file TEST:out/wb-project.prog: wb stack=20000
+menu 0 9 sent
+reply received

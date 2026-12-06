@@ -360,3 +360,73 @@ add_test(NAME blitz2_compiler_cli_broken_same COMMAND ${CMAKE_COMMAND} ${ccli_ar
 	-P ${ccli_dir}/compiler-cli.cmake)
 set_tests_properties(blitz2_compiler_cli_broken_same PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit} PASS_REGULAR_EXPRESSION "FAIL relon ref_ok: SAME does not hold")
+
+# The launcher tests (spec editor/program-start; program-start/program-start.cmake, tests/README.md
+# "The launcher tests"): blitz2 (the launcher) started the CLI way and the Workbench way,
+# the editor driven by launchdrive (program-start/launchdrive.c, on Kickstart 1.3 and later),
+# the missing Blitz2:ted and Blitz2:blitz2-compiler, the command line through the launcher.
+# The sources startcli, startwb and startother are tokenised by tedsrc tok (with the .xtra of
+# compiler-cli/ok.xtra.spec: runtime error checking and debugger off), the icons are made by
+# mktestdata from program-start/*.info.spec.  One session per machine runs every case
+# (blitz2_program_start_a500, blitz2_program_start_a1200); each case has a twin with the input
+# of its check broken (blitz2_program_start_broken_CASE, on the a1200: the check must fail).
+# Label emulator.
+add_subdirectory(program-start)
+set(ps_dir ${CMAKE_CURRENT_SOURCE_DIR}/program-start)
+set(ps_gen ${CMAKE_CURRENT_BINARY_DIR}/program-start)
+set(ps_made)
+foreach(n startcli startwb startother)
+	add_custom_command(OUTPUT ${ps_gen}/${n}.bb2
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${ps_gen}
+		COMMAND ${TEDSRC} tok ${ted_tokens} ${ps_dir}/${n}.bas ${ps_gen}/${n}.bb2
+		DEPENDS ${ps_dir}/${n}.bas ${ted_tokens} ${TEDSRC} host_tools
+		COMMENT "Tokenising tests/blitz2/program-start/${n}.bas as ${n}.bb2"
+		VERBATIM)
+	add_custom_command(OUTPUT ${ps_gen}/${n}.bb2.xtra
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${ps_gen}
+		COMMAND ${MKTESTDATA} ${ccli_dir}/ok.xtra.spec ${ps_gen}/${n}.bb2.xtra
+		DEPENDS ${ccli_dir}/ok.xtra.spec ${MKTESTDATA} host_tools
+		COMMENT "BB2 .xtra of ${n}.bb2"
+		VERBATIM)
+	list(APPEND ps_made ${ps_gen}/${n}.bb2 ${ps_gen}/${n}.bb2.xtra)
+endforeach()
+foreach(pair blitz2.info|blitz2.info blitz2-wrong.info|blitz2-wrong.info startwb.bb2.info|project.info)
+	string(REPLACE "|" ";" pair "${pair}")
+	list(GET pair 0 out)
+	list(GET pair 1 in)
+	add_custom_command(OUTPUT ${ps_gen}/${out}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${ps_gen}
+		COMMAND ${MKTESTDATA} ${ps_dir}/${in}.spec ${ps_gen}/${out}
+		DEPENDS ${ps_dir}/${in}.spec ${MKTESTDATA} host_tools
+		COMMENT "Icon ${out}"
+		VERBATIM)
+	list(APPEND ps_made ${ps_gen}/${out})
+endforeach()
+add_custom_target(blitz2_program_start_sources ALL DEPENDS ${ps_made})
+set(BLITZ2_PROGRAM_START_TIMEOUT 300 CACHE STRING
+	"launcher tests: time limit of an emulator session (seconds)")
+math(EXPR ps_limit "${BLITZ2_PROGRAM_START_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+set(ps_args -DAMIGA_RUN=${AMIGA_RUN} -DRESULTS=${RESULTS} -DBLITZ2_DIR=${BLITZ2_DIR}
+	-DDATA=${ps_gen} -DCLI_DATA=${ccli_gen} -DSRC=${ps_dir} -DCLI_SRC=${ccli_dir}
+	-DDRIVE=$<TARGET_FILE:launchdrive> -DRCPUT=$<TARGET_FILE:rcput>
+	-DTIMEOUT=${BLITZ2_PROGRAM_START_TIMEOUT})
+foreach(m a500 a1200)
+	add_test(NAME blitz2_program_start_${m} COMMAND ${CMAKE_COMMAND} ${ps_args}
+		-DMACHINE=${m} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/program-start-run-${m}
+		-P ${ps_dir}/program-start.cmake)
+	set_tests_properties(blitz2_program_start_${m} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT ${ps_limit})
+endforeach()
+foreach(c cli-file wb-project wb-tool ted-missing compiler-missing compiler-line compiler-error)
+	add_test(NAME blitz2_program_start_broken_${c} COMMAND ${CMAKE_COMMAND} ${ps_args}
+		-DONLY=${c} -DBROKEN=ON -DWORK=${CMAKE_CURRENT_BINARY_DIR}/program-start-broken-${c}
+		-P ${ps_dir}/program-start.cmake)
+	set(ps_fail "FAIL ${c}: ")
+	if(c STREQUAL "compiler-line")
+		set(ps_fail "FAIL compiler-line compiler-line-ref: SAME does not hold")
+	elseif(c STREQUAL "compiler-error")
+		set(ps_fail "FAIL compiler-error: ")
+	endif()
+	set_tests_properties(blitz2_program_start_broken_${c} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT ${ps_limit} PASS_REGULAR_EXPRESSION "${ps_fail}")
+endforeach()
