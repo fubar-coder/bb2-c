@@ -60,15 +60,15 @@ the existing "Token Not Found : $10xx." (the word without bit 15). Neither needs
 - **WHEN** blitz2-ab3 compiles a source with `$90 E9` outside a string
 - **THEN** it stops with "Token Not Found : $10E9." and writes no executable
 
-### Requirement: Compiling from the editor and with the original compiler
+### Requirement: Compiling from the editor
 A source that holds literal characters in strings and comments only SHALL
-compile to the same string bytes with blitz2-c and with the original
-compiler when both are called from TED-C (combinations Cc and C5), also
-when the literal characters are in an `Include`d file.
+compile from TED-C (combination Cc) to the string bytes the characters
+show; also when the literal characters are in an `Include`d file, where
+blitz2-c and the original compiler SHALL give the same bytes.
 
-#### Scenario: C5
-- **WHEN** TED-C holds a program with `ß` in a string and compiles it with the original compiler (C5)
-- **THEN** the string in the executable holds the byte $DF, as with blitz2-c (Cc)
+#### Scenario: Cc
+- **WHEN** TED-C holds a program with `ß` in a string and compiles it with its linked compiler (Cc)
+- **THEN** the string in the executable holds the byte $DF
 
 #### Scenario: Include with a literal character
 - **WHEN** an included tokenised file holds a string with `$90 DF`

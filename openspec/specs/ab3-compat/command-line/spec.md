@@ -58,13 +58,6 @@ Options of AmiBlitz3's CLI that this change does not support (`-d`/`-debug`, `-r
 - **WHEN** `blitz2-ab3 -s nosuchfile.ab3 -e RAM:prog` is run
 - **THEN** a message naming the file is printed and the return code is 20
 
-### Requirement: The editor start stays unchanged
-Started without `-s` (from the shell with at most a project name, or from the Workbench), `blitz2-ab3` SHALL start the editor exactly like `blitz2`.
-
-#### Scenario: Start without options
-- **WHEN** `blitz2-ab3` is started from the Workbench
-- **THEN** it loads the editor and behaves as `blitz2` does
-
 ### Requirement: Warnings on the console
 A warning SHALL be printed on the console as `SOURCE: warning: MESSAGE [NAME]` (`SOURCE:LINE: warning: MESSAGE [NAME]` when it has a line) and SHALL NOT change the executable. A warning that is an error SHALL be printed as an error outside the compile (`SOURCE: MESSAGE`) and give the return code 10.
 
