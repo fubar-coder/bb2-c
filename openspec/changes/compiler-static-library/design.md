@@ -744,3 +744,65 @@ Group 3 (task 3.2, D8, Q4 (a)):
   runtime error checking, the same source without `-r` differs); each
   error case has a twin with the input without the error
   (`blitz2_compiler_cli_broken_*`), and so has the comparison.
+
+Group 4 (tasks 4.1-4.5):
+
+- `ted` is linked by `blitz2_program` (programs/blitz2/CMakeLists.txt) like
+  the compiler programs: `progmain.c`, `ext_bb2.c`, `ext_bb2ed.c`, TED's
+  objects (`tedobj`, without link-time optimisation: the glue's
+  assembler, and the data that `refcheck data` checks by name on
+  `ted.sym`), `tedcore` whole, the library whole, libnix13 and libgcc.
+  `blitz2_program` got the option `SYMBOLS` for `ted.sym` (the same link
+  with its symbol table, without the checks). The header search path of
+  TED's objects has `programs/blitz2/src` last (both directories have
+  `main.h`, `glue.h`, `structs.h`, `data.h`).
+- TED's start: `ed_init` is `outside` (ted.s:24) without `dosopen`
+  (libnix's), `ed_main` is `.tomain` with the teardown, `ed_exit` empty
+  (blitz2.s fail3 unloads the editor; TED's teardown is the end of
+  `ed_main` or of a failed `ed_init`). The fail chain is one function
+  (`tedend`, from the stage reached) shared by both. `b2_start` never
+  fails after `ed_init` succeeded, so `ed_main` always follows a
+  successful `ed_init`. The core variables `loadxtra`, `savextra`,
+  `menurout` hold the addresses of `b2_loadxtra`, `b2_savextra`,
+  `b2_menu` (they mark that there is a compiler; core/loadsave.c tests
+  them), `cleanup` is 0 (blitz2's edstruct has none). `extalloc`
+  (comdata+88) and `callregs` are gone from TED; `doclean` does nothing.
+- The services (`programs/ted/src/host.c`): what TED's register entries
+  returned to blitz2-c; a requester window that cannot be opened is the
+  alert and FALSE (#1008: blitz2-c always announced `reqfail`), the error
+  requester the alert. `ed_hasnomem` stays in b2host.h (TRUE for TED,
+  FALSE for the headless editor): without it the headless editor would
+  report out of memory through `ed_nomem` after the cleanup instead of
+  `ed_error` at once, and its logs would change (the case
+  `compiler-macrobuff-nomem` expects "XTRAERR Out of Memory"). Only the
+  comdata host of the library (`comhost.c`) goes.
+- Programs (text/data/bss): `ted` 45,692/26,808/740 -> 184,276/51,908/
+  13,552 (the compiler 141,800/25,484/12,812 was `blitz2`); the a4 area
+  52,292 (blitz2 + ted) -> 51,908. TED's own objects are not under LTO
+  (D12 counted 2-5 KB from it): a possible follow-up, it needs
+  `refcheck data` on symbols LTO may rename or drop.
+- The launcher (task 4.2) is 692 bytes (code 524, bss 12); its checks
+  after every link: `hunkcheck start` (0:2f2f0004, the entry's first
+  instruction), `layout code,bss`, `stored`, and `cmake/check-size.cmake`
+  (1,024 bytes), each with a test on `ted` as broken input. What read
+  the compiler's token list from `blitz2` (bbsrc tokens, tedsrc detok
+  --blitz2) reads `blitz2-compiler` (the same list). The keyword check
+  runs after the link of `blitz2-compiler`.
+- `compiler-wbexit-returncode` (#22) makes the start fail by
+  `inject openlibfail=mathffp.library` (the first open of the start in
+  every compiler); corpusrun has no old form for port compilers any more.
+- The TED scripts that started TED alone (task 4.3): nine start
+  `blitz2:blitz2` with R5's observation unchanged (no ID.orig recorded
+  again, no filter re-targeted). Eleven cannot keep their expectation
+  under the full program and stay open (a decision for the user):
+  #354 and #362 need tokenise off (under blitz2 TED tokenises; the
+  options requester can switch it off), #1006, #361 and #1009
+  (fileopen2-outmem-freed) save tokenised text, #1009
+  (fileopen2-outmem-end), #1007, #370 (two) expect TED's return code -1,
+  which the program does not return (the compiler's b2_end decides, as
+  blitz2 2.10 ignored TED's), #359 and #357 do not show the original's
+  bug under blitz2 2.10 (R5). The three ted-wb-* scripts copy
+  blitz2:ted and start it by wbrun: in the port that is the full program.
+- `blitz2-ab3`'s usage ends with "blitz2-ab3 only compiles; the editor
+  is started with blitz2." (task 4.4, Q7 (a)):
+  `PREV_INTENDED=ab3_cli_prev:warn_unknown`.
