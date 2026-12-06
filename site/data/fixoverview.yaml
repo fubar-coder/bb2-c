@@ -9372,3 +9372,12 @@ rows:
     short: "A string comparison in a printed argument after another string keeps its type."
     page: expressions
     anchor: expressions-and-statements
+  - issue: 1273
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "With Create Debug Info for Executable Files, the executable's symbols are only the labels; the original also wrote every constant of the program and its residents, with a value that changed from compile to compile."
+    short: "Debug info holds only the labels, not every constant with a random value."
+    page: compiled-programs
+    anchor: the-executable
