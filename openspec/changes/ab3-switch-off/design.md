@@ -379,3 +379,27 @@ Rating of the recommendation: what can go wrong is a rule text the user
 words otherwise; undone by an edit of the files. Step 2 makes it the
 user's regardless ("a rule text in CLAUDE.md or an agent definition").
 `Point: Q6 wording as proposed — L2 Possible / I1 Low / E2 Reasoned → Decide (step 2)`
+
+## Findings of group 1
+
+- **The place of a warning in an include (task 1.1).** blitz2-ab3 names
+  the include and its line for a warning or an error inside an include
+  (`warn-datafrac-inc`, `incerr_tok`); `blitz2-compiler` names the
+  `INCLUDE` line of the main source (measured with the model's include
+  tokenised: `warn_datafrac_inc.bas:10: warning: ...` for the include's
+  line 3). Not adjusted: `warn-datafrac-inc` stays a gap with
+  `inctext_bb2` and `incother_bb2` for task 4.7 of
+  `compiler-static-library` (#1276). The table: `reports/switch-off.md`.
+- **D7's sentence on `-w`/`-werr` (task 1.4).** The lists change the
+  source's setting item by item (`set = (set & keep) | add`,
+  `shared/ab3job/ab3args.c` `warnlist`, `clijob.c` `cli_warnsets`):
+  `all` and `none` replace it, `NAME` and `-NAME` add and remove one
+  warning and keep the rest of the source's setting. D7's text ("in
+  place of the source's setting") does not say that; the sentence of the
+  delta of `compiler-static-library` is left unchanged until the
+  coordinator decides, and task 1.4 stays open.
+- **BB2-mode cases of `tests/ab3` beyond D5 (task 1.1):** `incerr_tok`
+  (the finding above), `macrobuf_xtra` (#336, covered by the
+  `compiler-macrobuff-*` tests with `fixed-orig = 336`), and
+  `ab3xtra_tok`, `ab3xtra_tok_r`, `latin1_stray` (AmiBlitz3's `.xtra`
+  format, a message of blitz2-ab3 only).
