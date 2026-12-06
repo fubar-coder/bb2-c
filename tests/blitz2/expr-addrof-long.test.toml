@@ -1,0 +1,7 @@
+# expr-addrof-long.test.bas: a bug of the port (#1271), not of the
+# original: blitz2 1.95 and the CD's blitz2 2.10 give the same values, no
+# deviations
+fixed = 1271
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
