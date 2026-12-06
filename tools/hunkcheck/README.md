@@ -116,7 +116,7 @@ library), a file that cannot be read as `hunkcheck SUB: FILE: message`.
 ## Example
 
 ```
-$ hunkcheck start build/amiga/blitz2/ted 0:6100 4:48e7
+$ hunkcheck start build/amiga/blitz2/blitz2 0:2f2f0004
 $ hunkcheck layout code,bss build/amiga/blitz2/ted
 build/amiga/blitz2/ted: hunk 1 is data, expected bss
 $ echo $?
