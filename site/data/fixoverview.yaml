@@ -9336,3 +9336,12 @@ rows:
     short: "An IFF ANIM with more than 8 bitplanes is refused instead of overwriting memory."
     page: libraries/commands/shapeslib
     anchor: loadshape-anim-planes
+  - issue: 1266
+    severity: 5
+    topic: "System"
+    library: "debuglib"
+    command: ""
+    text: "With a debugger module that passes no flag for procedure calls, such as `BLITZ2/DEFAULTDBUG` of the Blitz Basic 2 CD, a program run from the editor that calls a `Statement` or `Function` runs without a procedure handler; the original crashed with an address error on a 68000 at the first call."
+    short: "With the CD's debugger module, a procedure call no longer crashes a 68000."
+    page: libraries/commands/debuglib
+    anchor: debugger-fixes

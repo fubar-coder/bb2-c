@@ -29,5 +29,17 @@ One more fix of this area changes what an existing program does:
   example right after `Print`, the debugger marked the end of the line;
   it marks the right column in the source
   ([#127](https://github.com/fubar-coder/bb2-c/issues/127)).
+* With the debugger module of the Blitz Basic 2 CD, `BLITZ2/DEFAULTDBUG`,
+  COMPILE AND RUN of a program that calls a `Statement` or `Function`
+  crashed at the first call on a 68000 or 68010, with an address error
+  and a reset of the machine; on a later processor it could jump to a
+  wrong address instead. That module is an older debugger that hands
+  debuglib no flag for procedure calls, and debuglib took whatever was in
+  the register as the flag's address. debuglib takes the flag and the
+  procedure handlers only when the debugger passes them, so with this
+  module the program runs without a procedure handler; the newer module
+  in `EXTRAS/NEWDEBGGER` of the CD, which passes them, works as before.
+  An executable was not affected
+  ([#1266](https://github.com/fubar-coder/bb2-c/issues/1266)).
 
 ::fixed-bugs-library{part="elsewhere"}
