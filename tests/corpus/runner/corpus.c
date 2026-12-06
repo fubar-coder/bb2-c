@@ -59,6 +59,7 @@ void corpus_free(struct corpus_pass *p)
     free(p->test);
     free(p->expect_dir);
     prevint_free(&p->intended);
+    prevint_free(&p->grow);
     for (i = 0; i < p->nunjudged; i++) {
         free(p->unjudged[i].entry);
         free(p->unjudged[i].config);
@@ -241,7 +242,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         }
         if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "debug_info") || !strcmp(key, "serial")
             || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
-            || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile")
+            || !strcmp(key, "notlarger") || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile")
             || !strcmp(key, "timeout") || !strcmp(key, "parallel") || !strcmp(key, "host_limit")
             || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")
             || !strcmp(key, "crash_grace")) {
@@ -251,6 +252,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "debug_info") || !strcmp(key, "serial")
                 || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg")
                 || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps") || !strcmp(key, "cell")
+                || !strcmp(key, "notlarger")
                 || !strcmp(key, "editrun") || !strcmp(key, "host_compile")) {
                 if (strcmp(val, "on") && strcmp(val, "off")) {
                     free(val);
@@ -266,6 +268,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                   : !strcmp(key, "cell") ? &p->cell
                   : !strcmp(key, "editrun") ? &p->editrun
                   : !strcmp(key, "host_compile") ? &p->host_compile
+                  : !strcmp(key, "notlarger") ? &p->notlarger
                   : !strcmp(key, "mask_traps") ? &p->mask_traps : &p->regression)
                     = !strcmp(val, "on");
             } else if (!*val || *e || !u) {
@@ -394,6 +397,15 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             if (r)
                 return fail(p, err, errlen, "line %u: intended=%s", no,
                             r < 0 ? msg : "TEST:NAME or ON (a library path is not for the corpus)");
+            continue;
+        }
+        if (!strcmp(key, "grow")) {
+            char msg[300];
+            int r = prevint_add_grow(&p->grow, val, msg, sizeof msg);
+
+            free(val);
+            if (r)
+                return fail(p, err, errlen, "line %u: grow=%s", no, msg);
             continue;
         }
         if (!strcmp(key, "unjudged")) {
@@ -745,6 +757,10 @@ common:
                     p->machine);
     if ((p->intended.n || p->intended.all) && !p->test)
         return fail(p, err, errlen, "intended= needs test= (the ctest name)");
+    if (p->notlarger && !p->test)
+        return fail(p, err, errlen, "notlarger=on needs test= (the ctest name)");
+    if (p->grow.n && !p->notlarger)
+        return fail(p, err, errlen, "grow= needs notlarger=on");
     /* names: one directory per configuration, AmigaDOS ignores case */
     for (i = 0; i < p->nconfigs; i++)
         for (k = 0; k < i; k++)
@@ -2840,6 +2856,49 @@ static int prev_judge(struct corpus_pass *p, const struct corpus_config *cf, con
     return v == PREVINT_DIFFERS;
 }
 
+enum corpus_size corpus_size_judge(struct corpus_pass *p, const char *tag, const char *name, size_t now,
+                                   size_t prev)
+{
+    int v;
+
+    if (!p->notlarger || !p->test || !name || strcmp(tag, "prev"))
+        return CORPUS_SIZE_OK;
+    v = prevint_judge(&p->grow, p->test, name, NULL, now > prev);
+    return v == PREVINT_SAME ? CORPUS_SIZE_OK : v == PREVINT_INTENDED ? CORPUS_SIZE_GROW : CORPUS_SIZE_GROWN;
+}
+
+const char *corpus_size_stale(const struct corpus_pass *p, size_t *cursor)
+{
+    return p->test ? prevint_stale(&p->grow, p->test, 0, cursor) : NULL;
+}
+
+/* the name of the configuration that configuration cf compares with */
+static const char *base_tag(const struct corpus_pass *p, const struct corpus_config *cf)
+{
+    return cf->base ? cf->base : p->configs[0].tag;
+}
+
+/* The size gate (corpus_size_judge) of the executables rb (the one compared with: this build's)
+   and o (of configuration cf) of source name: a growth goes to list as an entry (TEST:NAME),
+   the report line says by how much.  1 = an error (larger, not listed) */
+static int size_gate(struct corpus_pass *p, const struct corpus_config *cf, const char *name,
+                     const struct outcome *rb, const struct outcome *o, struct text *rep,
+                     struct text *list)
+{
+    enum corpus_size v;
+
+    if (cf->expect != CORPUS_EXE || !rb->exe || !o->exe)
+        return 0;
+    v = corpus_size_judge(p, cf->tag, name, rb->exelen, o->exelen);
+    if (v == CORPUS_SIZE_OK)
+        return 0;
+    text_add(list, "%s%s:%s", list->n ? ";" : "", p->test, name);
+    text_add(rep, v == CORPUS_SIZE_GROW ? ", grown by %zu bytes (intended: PREV_GROW)"
+                                        : ", GROWN by %zu bytes (not in PREV_GROW)",
+             rb->exelen - o->exelen);
+    return v == CORPUS_SIZE_GROWN;
+}
+
 /* unjudged=: the entry of source name in configuration cf, or NULL */
 static struct corpus_unjudged *unjudged_of(struct corpus_pass *p, const struct corpus_config *cf,
                                            const char *name)
@@ -2863,6 +2922,7 @@ int corpus_run(struct corpus_pass *p, FILE *log)
     int *vbad = calloc(p->nconfigs, sizeof *vbad);             /* the verdict "differs" */
     char *text = corpus_script(p), err[300];
     struct text rep = { 0 }, prevdiff = { 0 };   /* prevdiff: the entries of the prev differences */
+    struct text prevgrow = { 0 };       /* the entries of the executables larger than prev's */
     int prev_session_lost = 0;                   /* the session of prev ended without a result */
     size_t c, i, next = 0, done = 0, announced = 0;   /* announced: sessions logged */
     unsigned waiting_port = 0;  /* the port of resp[next] */
@@ -3142,11 +3202,16 @@ int corpus_run(struct corpus_pass *p, FILE *log)
                 if (cf->expect == CORPUS_EXE && (rb->exe || o.exe)) {
                     int same_exe = same(rb->exe, rb->exelen, o.exe, o.exelen);
 
-                    text_add(&rep, same_exe ? ", exe identical" : o.exe && rb->exe ? ", EXE DIFFERS"
-                                   : o.exe ? ", AN EXE" : ", NO EXE");
+                    if (!same_exe && o.exe && rb->exe)
+                        text_add(&rep, ", EXE DIFFERS (%s %zu, %s %zu bytes)", base_tag(p, cf),
+                                 rb->exelen, cf->tag, o.exelen);
+                    else
+                        text_add(&rep, same_exe ? ", exe identical" : o.exe ? ", AN EXE" : ", NO EXE");
                     ok &= same_exe;
                 }
                 ok = !prev_judge(p, cf, name, !ok, &rep, &prevdiff);
+                if (size_gate(p, cf, name, rb, &o, &rep, &prevgrow))
+                    ok = 0;
                 diff |= !ok;
                 vbad[c] |= !ok;
                 free_outcome(&o);
@@ -3197,8 +3262,13 @@ int corpus_run(struct corpus_pass *p, FILE *log)
             } else if (c && cf->expect == CORPUS_EXE) {
                 int ok = same(rb->exe, rb->exelen, o.exe, o.exelen);
 
-                text_add(&rep, ok ? " exe identical," : o.exe ? " EXE DIFFERS," : " NO EXE (%s),",
-                    o.result);
+                if (ok)
+                    text_add(&rep, " exe identical,");
+                else if (o.exe && rb->exe)
+                    text_add(&rep, " EXE DIFFERS (%s %zu, %s %zu bytes),", base_tag(p, cf), rb->exelen,
+                             cf->tag, o.exelen);
+                else
+                    text_add(&rep, o.exe ? " EXE DIFFERS," : " NO EXE (%s),", o.result);
                 cdiff |= !ok;
             }
             if (p->expect_dir && (uj = unjudged_of(p, cf, name)) != NULL) {
@@ -3254,6 +3324,7 @@ int corpus_run(struct corpus_pass *p, FILE *log)
                 }
             }
             cdiff = prev_judge(p, cf, name, cdiff, &rep, &prevdiff);
+            cdiff |= size_gate(p, cf, name, rb, &o, &rep, &prevgrow);
             diff |= cdiff;
             vbad[c] |= cdiff;
             free_outcome(&o);
@@ -3293,6 +3364,20 @@ int corpus_run(struct corpus_pass *p, FILE *log)
                     vbad[c] = 1;
         }
     }
+    /* a stale grow= entry: listed, but the executable is not larger than prev's */
+    {
+        size_t cur = 0;
+        const char *stale;
+
+        while ((stale = corpus_size_stale(p, &cur)) != NULL) {
+            text_add(&rep, "STALE grow=%s: in PREV_GROW, but the executable is not larger than prev's "
+                           "(or the source is not in this pass)\n", stale);
+            bad++;
+            for (c = 0; c < p->nconfigs; c++)
+                if (!strcmp(p->configs[c].tag, "prev"))
+                    vbad[c] = 1;
+        }
+    }
     /* a stale unjudged= entry: the program's output is as expected again */
     for (i = 0; i < p->nunjudged; i++)
         if (p->unjudged[i].seen && p->unjudged[i].matched) {
@@ -3305,6 +3390,8 @@ int corpus_run(struct corpus_pass *p, FILE *log)
         }
     if (prevdiff.n)
         text_add(&rep, "prev differs in: PREV_INTENDED=\"%s\"\n", prevdiff.p);
+    if (prevgrow.n)
+        text_add(&rep, "larger than prev: PREV_GROW=\"%s\"\n", prevgrow.p);
     text_add(&rep, "%zu checks, %ld with differences\n", p->nsources, bad);
     if (rep.bad || write_file(p->report, rep.p, rep.n)) {
         fprintf(log, "corpus: cannot write %s\n", p->report);
@@ -3350,5 +3437,6 @@ out:
     free(text);
     free(rep.p);
     free(prevdiff.p);
+    free(prevgrow.p);
     return rc;
 }

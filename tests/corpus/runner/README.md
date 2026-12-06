@@ -245,6 +245,11 @@ OPTIONS:
           --prev-libs DIR     with --prev: the directory of its deflibs and acidlibs
           --intended ENTRY    with --prev: a PREV_INTENDED entry (TEST:NAME of any test, or ON;
                               any number)
+          --notlarger         with --prev: the size gate (PREV_NOTLARGER): an executable of
+                              this build larger than prev's fails unless --grow names it
+          --grow ENTRY        with --notlarger: a PREV_GROW entry (TEST:NAME of any test; any
+                              number), an executable that may be larger; one that is not is
+                              stale
           --from-bundle NAME Needs: --case --test
                               with --case and --test: the bundle that may have stored the
                               case's verdict; a fresh one is printed and is the exit status,
@@ -404,7 +409,11 @@ the test are compiled in the pass of their settings of runtime error and
 overflow checking (`cr_prev_data`, `source=PATH|NAME`): `ID/FILE`,
 `ID/FILE-runerrs` and so on.
 An entry of the test that names no compile of it is stale
-(`cr_prev_unknown`).
+(`cr_prev_unknown`). With `--notlarger` (the size gate, `PREV_NOTLARGER`)
+each pass gets `notlarger=on` and the `--grow` entries (`PREV_GROW`) of
+its compiles as `grow=` lines (`cr_prev_size`); a `--grow` entry that is
+malformed is an error (exit status 2), one that names no compile of the
+test is stale.
 
 A bundle (`--bundle NAME --member TEST SOURCE CASE ...`; `caserun.h`,
 "The bundles"; change `basic-test-bundle-runner`) runs the cases of

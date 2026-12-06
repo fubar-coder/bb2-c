@@ -209,7 +209,7 @@ function(corpus_pass name)
 				string(APPEND text
 					"config=prev|exe:clib|${PREV_BLITZ2_DIR}/blitz2|${PREV_BLITZ2_DIR}/deflibs|"
 					"${PREV_BLITZ2_DIR}/acidlibs\n")
-				string(APPEND text "${PREV_INTENDED_LINES}")
+				string(APPEND text "${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
 				set(configs 2)
 			endif()
 		else()
@@ -613,7 +613,7 @@ if(PREV_REQUESTED)
 		endif()
 		set(name corpus_${v}_prev)
 		set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
-		set(CD_PASS_EXTRA "test=${name}\ncurrent=${CMAKE_CURRENT_BINARY_DIR}/corpus_${v}.tsv\nreport=${work}.txt\n${PREV_INTENDED_LINES}")
+		set(CD_PASS_EXTRA "test=${name}\ncurrent=${CMAKE_CURRENT_BINARY_DIR}/corpus_${v}.tsv\nreport=${work}.txt\n${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
 		if(v STREQUAL "cd_ab3")
 			string(APPEND CD_PASS_EXTRA "${cd_ab3_only}")
 		endif()
@@ -630,17 +630,24 @@ endif()
 # corpus_cd_prev_check (label emulator, needs the CD; no prev build needed): the comparison
 # with the prev build on broken input - tables made from this build's own compile of one CD
 # source (cd-prev-check.cmake: the same table, a changed hash, a listed difference, a stale
-# entry, a row in one table only)
+# entry, a row in one table only; the size gate: a larger executable, the same listed in
+# PREV_GROW, a stale PREV_GROW entry)
 set(cdprev_source BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2)
 set(cdprev_work ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd_prev_check)
-foreach(kind base ok bad intended stale missing)
+foreach(kind base ok bad intended stale missing grown grow growstale)
 	set(CD_PASS_EXTRA "source=${cdprev_source}|${cdprev_work}/${kind}.exe\n")
 	if(NOT kind STREQUAL "base")
 		string(APPEND CD_PASS_EXTRA "test=corpus_cd_prev_check_prev\ncurrent=${cdprev_work}/cur-${kind}.tsv\n"
 			"report=${cdprev_work}/${kind}.txt\n")
 	endif()
-	if(kind STREQUAL "intended" OR kind STREQUAL "stale")
+	if(kind MATCHES "^(intended|stale|grown|grow)$")
 		string(APPEND CD_PASS_EXTRA "intended=corpus_cd_prev_check_prev:${cdprev_source}\n")
+	endif()
+	if(kind MATCHES "^grow")
+		string(APPEND CD_PASS_EXTRA "notlarger=on\n")
+	endif()
+	if(kind MATCHES "^grow(stale)?$")
+		string(APPEND CD_PASS_EXTRA "grow=corpus_cd_prev_check_prev:${cdprev_source}\n")
 	endif()
 	cd_pass(cd-prevcheck-${kind} $<TARGET_FILE:blitz2> ${cdprev_work}/${kind}.tsv)
 endforeach()
@@ -649,7 +656,7 @@ add_test(NAME corpus_cd_prev_check COMMAND ${CMAKE_COMMAND} -DCORPUSRUN=${CORPUS
 	-DWORK=${cdprev_work} -DPASSES=${CMAKE_CURRENT_BINARY_DIR} -DSOURCE=${cdprev_source}
 	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/cd-prev-check.cmake
 	-P ${WITH_WORKDIR})
-math(EXPR limit "6 * 120 + 120 + 6 * ${EMULATION_QUEUE_WAIT}")
+math(EXPR limit "9 * 120 + 120 + 9 * ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(corpus_cd_prev_check PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${limit} PASS_REGULAR_EXPRESSION "cd-prev-check: all runs as expected")
 
@@ -900,8 +907,15 @@ set_tests_properties(reqtrap_stray reqclose_stray reqtrap_stray_broken PROPERTIE
 #   compiler_selftest_stale_prev    the same include and the source listed: fails, STALE
 #   compiler_selftest_unlisted_prev another source listed (a typo, never judged): fails,
 #                                   the difference unlisted and the entry STALE
+# The size gate (notlarger=on, PREV_NOTLARGER): clib includes prev-include-grown.inc (a longer
+# string), prev prev-include.inc, so this build's executable is the larger one:
+#   compiler_selftest_grown_prev    listed in PREV_INTENDED only: fails, naming the source and
+#                                   both sizes
+#   compiler_selftest_grow_prev     listed in PREV_GROW too: passes, the growth reported
+#   compiler_selftest_grow_stale_prev  the same include, listed in PREV_GROW: fails, STALE
+#   compiler_selftest_grow_malformed_prev  grow=ON: refused before any session (exit 2)
 set(prev_selftest_sources)
-foreach(f prev-include.bas prev-include.inc)
+foreach(f prev-include.bas prev-include.inc prev-include-grown.inc)
 	string(REGEX REPLACE "\\.bas$" ".bb2" out ${f})
 	set(out ${CMAKE_CURRENT_BINARY_DIR}/selftest-src/${out})
 	add_custom_command(OUTPUT ${out}
@@ -913,24 +927,33 @@ foreach(f prev-include.bas prev-include.inc)
 	list(APPEND prev_selftest_sources ${out})
 endforeach()
 add_custom_target(corpus_prev_selftest_sources ALL DEPENDS ${prev_selftest_sources})
+# compiler_prev_selftest(NAME WANT REGEX INTENDED INCLUDE [LINES]): INCLUDE same, other (prev's
+# include another file) or grown (clib's include the longer one); LINES more lines of the pass
 function(compiler_prev_selftest name want regex intended include)
 	set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
 	set(src ${CMAKE_CURRENT_BINARY_DIR}/selftest-src)
+	set(clib_inc ${src}/prev-include.inc)
 	if(include STREQUAL "other")
 		set(prev_inc ${CORPUS_SRC}/tests/t02_float.bb2)
 	else()
 		set(prev_inc ${src}/prev-include.inc)
+	endif()
+	if(include STREQUAL "grown")
+		set(clib_inc ${src}/prev-include-grown.inc)
 	endif()
 	string(CONCAT text "# ${name}: generated by tests/corpus/CMakeLists.txt\ntest=${name}\nwork=${work}\n"
 		"report=${work}.txt\nruntime_errors=off\ntimeout=${CORPUS_TIMEOUT}\nparallel=${CORPUS_PARALLEL}\n"
 		"ted=$<TARGET_FILE:tedstub>\nrun=off\nhost_compile=on\n"
 		"config=clib|ref|$<TARGET_FILE:blitz2>|${BLITZ2_DIR}/deflibs|${BLITZ2_DIR}/acidlibs\n"
 		"config=prev|exe:clib|$<TARGET_FILE:blitz2>|${BLITZ2_DIR}/deflibs|${BLITZ2_DIR}/acidlibs\n"
-		"file=src/prev-include.inc|${src}/prev-include.inc|clib\n"
+		"file=src/prev-include.inc|${clib_inc}|clib\n"
 		"file=src/prev-include.inc|${prev_inc}|prev\n"
 		"source=${src}/prev-include.bb2\n")
 	if(intended)
 		string(APPEND text "intended=${intended}\n")
+	endif()
+	if(ARGC GREATER 5)
+		string(APPEND text "${ARGV5}")
 	endif()
 	file(GENERATE OUTPUT ${work}.pass CONTENT "${text}")
 	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DRUNNER=${CORPUSRUN} -DPASS=${work}.pass
@@ -952,6 +975,19 @@ compiler_prev_selftest(compiler_selftest_stale_prev 1
 compiler_prev_selftest(compiler_selftest_unlisted_prev 1
 	"prev-include[^\n]*DIFFERS[^\n]*\nSTALE compiler_selftest_unlisted_prev:no-such-source: intended[^\n]*\nprev differs in: PREV_INTENDED=\"compiler_selftest_unlisted_prev:prev-include\""
 	"compiler_selftest_unlisted_prev:no-such-source" other)
+compiler_prev_selftest(compiler_selftest_grown_prev 1
+	"prev-include[^\n]*prev: RESULT DIFFERS [^\n]*, EXE DIFFERS \\(clib [0-9]+, prev [0-9]+ bytes\\) \\(intended\\), GROWN by [0-9]+ bytes \\(not in PREV_GROW\\)\nprev differs in: PREV_INTENDED=\"compiler_selftest_grown_prev:prev-include\"\nlarger than prev: PREV_GROW=\"compiler_selftest_grown_prev:prev-include\"\n1 checks, 1 with differences"
+	"compiler_selftest_grown_prev:prev-include" grown "notlarger=on\n")
+compiler_prev_selftest(compiler_selftest_grow_prev 0
+	"prev-include[^\n]*prev: RESULT DIFFERS [^\n]*, EXE DIFFERS \\(clib [0-9]+, prev [0-9]+ bytes\\) \\(intended\\), grown by [0-9]+ bytes \\(intended: PREV_GROW\\)\nprev differs in: [^\n]*\nlarger than prev: PREV_GROW=\"compiler_selftest_grow_prev:prev-include\"\n1 checks, 0 with differences"
+	"compiler_selftest_grow_prev:prev-include" grown "notlarger=on\ngrow=compiler_selftest_grow_prev:prev-include\n")
+compiler_prev_selftest(compiler_selftest_grow_stale_prev 1
+	"prev-include[^\n]*prev: result same, exe identical\nSTALE grow=compiler_selftest_grow_stale_prev:prev-include: in PREV_GROW, but the executable is not larger"
+	"" same "notlarger=on\ngrow=compiler_selftest_grow_stale_prev:prev-include\n")
+compiler_prev_selftest(compiler_selftest_grow_malformed_prev 2
+	"line [0-9]+: grow=PREV_GROW entry \"ON\": not TEST:NAME"
+	"" grown "notlarger=on\ngrow=ON\n")
+set_tests_properties(compiler_selftest_grow_malformed_prev PROPERTIES LABELS "")
 
 # The session of prev that ends without a result (the previous compiler crashes or hangs) is a
 # difference like any other: named in PREV_INTENDED it passes (reported "(intended)"), not named
@@ -1077,6 +1113,26 @@ prev_entries_test(typo "compiler_prevv:a" "entry \"compiler_prevv:a\": no test \
 prev_entries_test(excluded "bug_orig_compiler_maxs_libjsr_prev:x"
 	"entry \"bug_orig_compiler_maxs_libjsr_prev:x\": no test")
 prev_entries_test(site "site_examples_rnu:x" "entry \"site_examples_rnu:x\": no test")
+# the same for PREV_GROW (prev_check_grow and prev_check_entries ... PREV_GROW): the form of an entry
+# (no ON, no library file, no ted_ab entry), its test, and PREV_NOTLARGER
+function(prev_grow_entries_test kind entries notlarger regex)
+	add_test(NAME prev_entries_grow_${kind} COMMAND ${CMAKE_COMMAND} "-DENTRIES=${entries}"
+		"-DREGISTERED=${prev_entries_registered}" -DGROW=ON -DNOTLARGER=${notlarger}
+		-P ${PROJECT_SOURCE_DIR}/cmake/prev-check-entries-test.cmake)
+	if(regex)
+		set_tests_properties(prev_entries_grow_${kind} PROPERTIES PASS_REGULAR_EXPRESSION "${regex}"
+			FAIL_REGULAR_EXPRESSION "all entries name a registered test")
+	else()
+		set_tests_properties(prev_entries_grow_${kind} PROPERTIES
+			PASS_REGULAR_EXPRESSION "all entries name a registered test")
+	endif()
+endfunction()
+prev_grow_entries_test(ok "compiler_prev:a;corpus:t01_int;bug_orig_compiler_x_prev:b" ON "")
+prev_grow_entries_test(on "ON" ON "PREV_GROW entry \"ON\": not TEST:NAME")
+prev_grow_entries_test(library "libs/x.obj" ON "PREV_GROW entry \"libs/x.obj\": not TEST:NAME")
+prev_grow_entries_test(ted_ab "ted_ab:open" ON "PREV_GROW entry \"ted_ab:open\": not TEST:NAME")
+prev_grow_entries_test(typo "compiler_prevv:a" ON "PREV_GROW entry \"compiler_prevv:a\": no test")
+prev_grow_entries_test(notlarger_off "compiler_prev:a" OFF "PREV_GROW=compiler_prev:a: needs PREV_NOTLARGER=ON")
 
 # the bundles of corpusrun case (tests/corpus/runner/caserun.h, "The bundles";
 # bundle-selftest.cmake): a bundle of a passing, a hanging, a failing and a

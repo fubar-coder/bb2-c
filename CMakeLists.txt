@@ -380,10 +380,11 @@ add_subdirectory(site/tests)
 # (after the directories that define the programs and libraries it names)
 basic_test_model_env()
 
-# every PREV_INTENDED entry names a test that compares with the prev build
+# every PREV_INTENDED and PREV_GROW entry names a test that compares with the prev build
 if(PREV_REQUESTED)
 	get_property(prev_tests GLOBAL PROPERTY PREV_TESTS)
 	prev_check_entries("${PREV_INTENDED}" "${prev_tests}")
+	prev_check_entries("${PREV_GROW}" "${prev_tests}" PREV_GROW)
 endif()
 
 # the Blitz sources of the libraries, readable: build/<preset>/bblibsrc/

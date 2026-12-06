@@ -57,6 +57,17 @@ struct prevint {
  *         path), -1 = malformed (message in err) or out of memory
  */
 int prevint_add(struct prevint *pi, const char *entry, char *err, size_t errlen);
+
+/**
+ * @brief Add an entry of PREV_GROW (the size gate, tests/README.md "The prev
+ *        build"): TEST:NAME as in PREV_INTENDED, whose executable may be
+ *        larger than prev's.  Judged with prevint_judge (differs = the
+ *        executable grew) and prevint_stale (listed, but it did not grow).
+ * @return 0 = added, -1 = malformed (message in err, naming PREV_GROW): also
+ *         ON, a library path (no colon) and a ted_ab entry, which name no
+ *         executable
+ */
+int prevint_add_grow(struct prevint *pi, const char *entry, char *err, size_t errlen);
 void prevint_free(struct prevint *pi);
 
 enum { PREVINT_SAME, PREVINT_INTENDED, PREVINT_DIFFERS };

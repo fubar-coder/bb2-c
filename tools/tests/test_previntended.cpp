@@ -1,5 +1,6 @@
 // test_previntended - the PREV_INTENDED entries for the corpus and ted_ab
-// (lib/previntended): listed and different, listed and the same (stale),
+// and the PREV_GROW entries of the size gate (lib/previntended): listed and
+// different, listed and the same (stale),
 // not listed and different, ON, a pair, partial runs and malformed entries.
 #include <cstdio>
 #include <cstdlib>
@@ -134,3 +135,44 @@ TEST_CASE("previntended: malformed", "[previntended]")
     prevint_free(&pi);
 }
 
+
+static int grow_err(const char *e, const char *msg)
+{
+    struct prevint pi = {};
+    char err[300] = "";
+    int r = prevint_add_grow(&pi, e, err, sizeof err);
+
+    prevint_free(&pi);
+    return r == -1 && pi.n == 0 && strstr(err, "PREV_GROW entry") && strstr(err, msg) && strstr(err, e);
+}
+
+TEST_CASE("previntended: grow", "[previntended]")
+{
+    struct prevint pi = {};
+    char err[300];
+    size_t c = 0;
+
+    /* the entries of PREV_GROW: TEST:NAME, judged like PREV_INTENDED (differs = grew) */
+    CHECK(prevint_add_grow(&pi, "corpus:alpha", err, sizeof err) == 0);
+    CHECK(prevint_add_grow(&pi, "corpus_cd_prev:BB2/DIR/X.BB2", err, sizeof err) == 0);
+    CHECK(prevint_add_grow(&pi, "blitz2_x_prev:x-runerrs", err, sizeof err) == 0);
+    CHECK(prevint_judge(&pi, "corpus", "alpha", NULL, 1) == PREVINT_INTENDED);
+    CHECK(prevint_judge(&pi, "corpus", "beta", NULL, 1) == PREVINT_DIFFERS);
+    CHECK(prevint_judge(&pi, "corpus_cd_prev", "BB2/DIR/X.BB2", NULL, 0) == PREVINT_SAME);
+    CHECK(!strcmp(prevint_stale(&pi, "corpus_cd_prev", 0, &c), "corpus_cd_prev:BB2/DIR/X.BB2"));
+    c = 0;
+    CHECK(prevint_stale(&pi, "corpus", 0, &c) == NULL);
+    CHECK(!pi.all);
+    prevint_free(&pi);
+    /* malformed: ON, a library path, ted_ab, and what PREV_INTENDED refuses, named as PREV_GROW */
+    CHECK(grow_err("ON", "not TEST:NAME"));
+    CHECK(grow_err("libs/acidlibs/2dlib.obj", "not TEST:NAME"));
+    CHECK(grow_err("ted_ab:open", "ted_ab compares no executables"));
+    CHECK(grow_err("ted_ab:open:Cc-Pc", "ted_ab compares no executables"));
+    CHECK(grow_err("corpuss:alpha", "unknown test"));
+    CHECK(grow_err("corpus:", "name is empty"));
+    CHECK(grow_err("corpus:alpha:Cc-Pc", "only ted_ab"));
+    CHECK(prevint_add_grow(&pi, "corpus:alpha", err, sizeof err) == 0);
+    CHECK(prevint_add_grow(&pi, "corpus:alpha", err, sizeof err) == -1 && strstr(err, "named twice"));
+    prevint_free(&pi);
+}

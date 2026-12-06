@@ -33,6 +33,8 @@
 #   ab3_cli_prev:CASE            a case of ab3_cli (tests/ab3/cli-prev.cmake)
 # The entries are checked by the tools (tools/lib/previntended).
 #
+# -DPREV_NOTLARGER=ON and -DPREV_GROW=<;-list of TEST:NAME> the size gate (below).
+#
 # Sets PREV_DIR: the directory of the prev build, whether it exists or not
 # (the tests that need it are skipped without it), PREV_BLITZ2_DIR and
 # PREV_RESULTS_DIR (PREV_DIR if a prev build was requested, else a directory
@@ -133,6 +135,29 @@ elseif(PREV_INTENDED AND NOT PREV_INTENDED STREQUAL "OFF")
 	endforeach()
 endif()
 
+# The size gate (tests/README.md "The prev build"): with PREV_NOTLARGER on, the corpus passes and
+# the compile-only comparisons fail for an executable of this build that is larger than the one
+# the prev compiler writes for the same source, unless PREV_GROW lists it (entries TEST:NAME as in
+# PREV_INTENDED; a listed one that is not larger is stale, a malformed one is refused here and by
+# the runners).  The growth is judged besides the difference: a larger executable differs, so it
+# is listed in PREV_INTENDED as well.  For the runners: PREV_SIZE_LINES = "notlarger=on\n" and
+# "grow=ENTRY\n" per entry for a pass file, PREV_SIZE_ARGS the same as arguments of corpusrun case.
+option(PREV_NOTLARGER "the prev comparisons fail for an executable larger than prev's (not in PREV_GROW)" OFF)
+set(PREV_GROW "" CACHE STRING
+	"with PREV_NOTLARGER: a ;-list of the executables that may be larger than prev's (TEST:NAME as in PREV_INTENDED)")
+include(${CMAKE_CURRENT_LIST_DIR}/prev-check-entries.cmake)
+set(PREV_SIZE_LINES)
+set(PREV_SIZE_ARGS)
+prev_check_grow("${PREV_GROW}" "${PREV_NOTLARGER}")
+if(PREV_NOTLARGER)
+	set(PREV_SIZE_LINES "notlarger=on\n")
+	set(PREV_SIZE_ARGS --notlarger)
+	foreach(g IN LISTS PREV_GROW)
+		string(APPEND PREV_SIZE_LINES "grow=${g}\n")
+		list(APPEND PREV_SIZE_ARGS --grow ${g})
+	endforeach()
+endif()
+
 # ----------------------------------- the compile-only comparisons with prev
 # The sources of tests/blitz2 and the bug-orig tests of the compiler (tests/bug-orig/
 # compiler, the compiler's port regression tests) are compiled by the previous
@@ -217,7 +242,7 @@ host_compile=on
 config=clib|ref|$<TARGET_FILE:blitz2>|${arg_CLIB_DIR}/deflibs|${arg_CLIB_DIR}/acidlibs
 config=prev|exe:clib|${PREV_BLITZ2_DIR}/blitz2|${PREV_BLITZ2_DIR}/deflibs|${PREV_BLITZ2_DIR}/acidlibs
 ${extra}source=${src}
-${PREV_INTENDED_LINES}")
+${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
 	add_test(NAME ${test} COMMAND ${CORPUSRUN} pass ${work}.pass)
 	# two sessions, maybe one after the other, each maybe waiting for a slot
 	math(EXPR limit "${arg_TIMEOUT} * 2 + 60 + 2 * ${EMULATION_QUEUE_WAIT}")
@@ -245,7 +270,7 @@ function(prev_compile_plain_pass)
 	foreach(s IN LISTS sources)
 		string(APPEND text "source=${s}\n")
 	endforeach()
-	string(APPEND text "${PREV_INTENDED_LINES}")
+	string(APPEND text "${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
 	file(GENERATE OUTPUT ${work}.pass CONTENT "${text}")
 	prev_register(compiler_prev)
 	add_test(NAME compiler_prev COMMAND ${CORPUSRUN} pass ${work}.pass)
@@ -279,6 +304,7 @@ function(prev_model_test_command var name src driver prev_blitz2 prev_libs)
 			endif()
 		endforeach()
 	endif()
+	list(APPEND cmd ${PREV_SIZE_ARGS})
 	set(${var} ${cmd} PARENT_SCOPE)
 endfunction()
 function(prev_compile_model_test name src driver)
@@ -301,8 +327,8 @@ endfunction()
 
 # The tests that compare with the prev build and take PREV_INTENDED entries (not the corpus
 # passes and ted_ab, which the runners know): prev_register(NAME) where they are made;
-# prev_check_entries (prev-check-entries.cmake) at the end of the top-level CMakeLists.txt
-include(${CMAKE_CURRENT_LIST_DIR}/prev-check-entries.cmake)
+# prev_check_entries (prev-check-entries.cmake, included above) at the end of the top-level
+# CMakeLists.txt
 function(prev_register name)
 	set_property(GLOBAL APPEND PROPERTY PREV_TESTS ${name})
 endfunction()

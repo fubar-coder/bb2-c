@@ -2,6 +2,8 @@
  * test_cdcmp.c - the comparison of a CD result table with the reference
  * (cdcmp.h): a different compile result (result, line, message) or a
  * missing row fails; another size or hash of an ok row is only reported.
+ * The comparison with prev (cdcmp_prev) with its size gate (PREV_NOTLARGER,
+ * PREV_GROW).
  * The tables are built in memory.
  */
 #include <stdio.h>
@@ -107,14 +109,14 @@ int main(void)
             "A/THREE.BB2\tok\t\t\t300\t" H1 "\town\t#940: a note\n";
 
         /* the same: no difference */
-        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &pi, 0, &rep, &st);
+        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &pi, 0, NULL, &rep, &st);
         CHECK(rc == 0 && st.sources == 3 && st.equal == 3 && !st.different);
         CHECK(strstr(rep, "3 sources, 3 the same as prev, 0 different (0 intended), 0 not in both"));
         CHECK(!strstr(rep, "prev differs in"));
         free(rep);
         /* another executable (size and hash): a difference, unlike in the
            comparison with the original; unlisted it fails and names the entry */
-        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, &rep, &st);
+        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, NULL, &rep, &st);
         CHECK(rc == 1 && st.different == 1
               && strstr(rep, "A/ONE.BB2: DIFFERS (prev -> now): size 96 -> 100; sha256_masked "
                           "2222222222222222222222222222222222222222 -> "
@@ -124,13 +126,13 @@ int main(void)
         free(rep);
         /* listed: intended, passes (the row is reported) */
         CHECK(prevint_add(&pi, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
-        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, &rep, &st);
+        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, NULL, &rep, &st);
         CHECK(rc == 0 && strstr(rep, "(intended)") && strstr(rep, "1 different (1 intended)"));
         free(rep);
         prevint_free(&pi);
         CHECK(prevint_add(&pi, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
         /* listed, but the same: stale */
-        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &pi, 0, &rep, &st);
+        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &pi, 0, NULL, &rep, &st);
         CHECK(rc == 1 && strstr(rep, "STALE corpus_cd_prev:A/ONE.BB2"));
         free(rep);
         /* partial (only=): a run that compared one source of the table; the entry of a source it
@@ -142,13 +144,13 @@ int main(void)
             struct prevint p2 = { 0 };
 
             CHECK(prevint_add(&p2, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
-            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", sub, sub, &p2, 0, &rep, &st);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", sub, sub, &p2, 0, NULL, &rep, &st);
             CHECK(rc == 1 && strstr(rep, "STALE corpus_cd_prev:A/ONE.BB2"));
             free(rep);
-            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", sub, sub, &p2, 1, &rep, &st);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", sub, sub, &p2, 1, NULL, &rep, &st);
             CHECK(rc == 0 && st.sources == 1 && !strstr(rep, "STALE"));
             free(rep);
-            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &p2, 1, &rep, &st);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &p2, 1, NULL, &rep, &st);
             CHECK(rc == 1 && strstr(rep, "STALE corpus_cd_prev:A/ONE.BB2"));
             free(rep);
             prevint_free(&p2);
@@ -159,7 +161,7 @@ int main(void)
         rc = cdcmp_prev("corpus_cd_ab3_prev", "cur.tsv", "prev.tsv", REF, HEAD
                         "A/ONE.BB2\terror\t3\tSyntax Error\t\t\town\t\n"
                         "A/TWO.BB2\terror\t7\tSyntax Error\t\t\town\t\n"
-                        "A/FIVE.BB2\tok\t\t\t1\t" H1 "\town\t\n", &pi, 0, &rep, &st);
+                        "A/FIVE.BB2\tok\t\t\t1\t" H1 "\town\t\n", &pi, 0, NULL, &rep, &st);
         CHECK(rc == 1 && st.missing == 2 && st.different == 3);
         CHECK(strstr(rep, "A/ONE.BB2: DIFFERS (prev -> now): result error -> ok;")
               && strstr(rep, "A/THREE.BB2: DIFFERS (prev -> now): not in the prev table")
@@ -168,12 +170,73 @@ int main(void)
         prevint_free(&pi);
         /* ON: every difference is intended */
         CHECK(prevint_add(&pi, "ON", msg, sizeof msg) == 0);
-        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, &rep, &st);
+        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, NULL, &rep, &st);
         CHECK(rc == 0 && st.different == 1);
         free(rep);
         prevint_free(&pi);
+        /* the size gate (PREV_NOTLARGER): the executable of A/ONE.BB2 is 100 bytes now, 96 in
+           exe (prev): listed in PREV_INTENDED only it fails, in PREV_GROW too it passes; a
+           PREV_GROW entry of a row that is not larger is stale */
+        {
+            struct prevint grow = { 0 };
+            struct cdcmp_size gate = { 1, &grow };
+            const char *smaller = HEAD
+                "A/ONE.BB2\tok\t\t\t104\t" H2 "\town\t\n"
+                "A/TWO.BB2\terror\t7\tSyntax Error\t\t\town\t\n"
+                "A/THREE.BB2\tok\t\t\t300\t" H2 "\town\t#940: a note\n";
+
+            CHECK(prevint_add(&pi, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, &gate, &rep, &st);
+            CHECK(rc == 1 && strstr(rep, "A/ONE.BB2: DIFFERS (prev -> now): size 96 -> 100;")
+                  && strstr(rep, "(intended), GROWN by 4 bytes (not in PREV_GROW)\n")
+                  && strstr(rep, "larger than prev: PREV_GROW=\"corpus_cd_prev:A/ONE.BB2\"\n"));
+            free(rep);
+            /* without the gate the same tables pass */
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, NULL, &rep, &st);
+            CHECK(rc == 0 && !strstr(rep, "GROWN") && !strstr(rep, "larger than prev"));
+            free(rep);
+            /* listed in PREV_GROW: passes, reported */
+            CHECK(prevint_add_grow(&grow, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, &gate, &rep, &st);
+            CHECK(rc == 0 && strstr(rep, "(intended), grown by 4 bytes (intended: PREV_GROW)\n")
+                  && strstr(rep, "larger than prev: PREV_GROW=\"corpus_cd_prev:A/ONE.BB2\"\n")
+                  && !strstr(rep, "STALE"));
+            free(rep);
+            prevint_free(&grow);
+            /* smaller (104 in prev), and A/THREE.BB2 of the same size with another hash: both
+               sizes given, nothing grew */
+            CHECK(prevint_add(&pi, "corpus_cd_prev:A/THREE.BB2", msg, sizeof msg) == 0);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, smaller, &pi, 0, &gate, &rep, &st);
+            CHECK(rc == 0 && strstr(rep, "A/ONE.BB2: DIFFERS (prev -> now): size 104 -> 100;")
+                  && strstr(rep, "A/THREE.BB2: DIFFERS (prev -> now): size 300 -> 300; sha256_masked")
+                  && !strstr(rep, "rown by") && !strstr(rep, "larger than prev"));
+            free(rep);
+            prevint_free(&pi);
+            /* stale: listed in PREV_GROW, the same table (and one of a source that is not there) */
+            CHECK(prevint_add_grow(&grow, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
+            CHECK(prevint_add_grow(&grow, "corpus_cd_prev:A/NOSUCH.BB2", msg, sizeof msg) == 0);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &pi, 0, &gate, &rep, &st);
+            CHECK(rc == 1 && strstr(rep, "STALE grow=corpus_cd_prev:A/ONE.BB2: in PREV_GROW, but")
+                  && strstr(rep, "STALE grow=corpus_cd_prev:A/NOSUCH.BB2"));
+            free(rep);
+            /* partial (only=): the entry of a source not compiled is not stale */
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, same, &pi, 1, &gate, &rep, &st);
+            CHECK(rc == 1 && strstr(rep, "STALE grow=corpus_cd_prev:A/ONE.BB2")
+                  && !strstr(rep, "NOSUCH"));
+            free(rep);
+            prevint_free(&grow);
+            /* an error row against an ok row has no size to compare: not judged by its size */
+            CHECK(prevint_add(&pi, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, HEAD
+                            "A/ONE.BB2\terror\t3\tSyntax Error\t\t\town\t\n"
+                            "A/TWO.BB2\terror\t7\tSyntax Error\t\t\town\t\n"
+                            "A/THREE.BB2\tok\t\t\t300\t" H1 "\town\t#940: a note\n", &pi, 0, &gate, &rep, &st);
+            CHECK(rc == 0 && !strstr(rep, "rown by"));
+            free(rep);
+            prevint_free(&pi);
+        }
         /* a malformed table */
-        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, HEAD "A/ONE.BB2\tok\n", &pi, 0, &rep,
+        rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, HEAD "A/ONE.BB2\tok\n", &pi, 0, NULL, &rep,
                         &st);
         CHECK(rc == 2 && strstr(rep, "prev.tsv: line 2: not 8 tab separated fields"));
         free(rep);

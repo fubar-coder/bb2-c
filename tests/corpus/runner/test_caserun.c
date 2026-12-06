@@ -12,8 +12,9 @@
  * the passes of the comparison with the prev build (cr_prev_pass: a
  * compile without the settings of a run, with the configuration prev and
  * the entries of its name; cr_prev_unknown: an entry naming no compile of
- * the test) with broken input (a cell pass without a configuration, with
- * two, an entry of another test, of another name, ON) - and the exit
+ * the test; cr_prev_size: the size gate's lines) with broken input (a cell
+ * pass without a configuration, with two, an entry of another test, of
+ * another name, ON) - and the exit
  * status of a side (cr_side_status: an open bug shown as declared passes
  * on the side originals, fails on the side port; a cell without its
  * declared deviation fails either side).
@@ -852,6 +853,44 @@ static void test_prev_pass(void)
         free(p);
         CHECK(cr_prev_data("blitz2_x_prev", dsrc, dname, 0, dent, 3, &p) == 0 && p && !*p);
         free(p);
+        /* the size gate (PREV_NOTLARGER, PREV_GROW): notlarger=on and the grow= entries of the
+           pass's compiles (the driver's, the data sources'); not another test's or compile's */
+        {
+            static const char *const grow[] = { "blitz2_x_prev:x-runerrs", "blitz2_x_prev:x/child.bas",
+                                                "other_prev:x-runerrs", "blitz2_x_prev:x" };
+            struct corpus_pass cg;
+            char gerr[400];
+
+            CHECK(cr_prev_size("blitz2_x_prev", "x-runerrs", dname, 2, 1, grow, 4, &p) == 0);
+            CHECK(p && !strcmp(p, "notlarger=on\ngrow=blitz2_x_prev:x-runerrs\ngrow=blitz2_x_prev:x/child.bas\n"));
+            free(p);
+            /* a pass of the data alone (no driver) */
+            CHECK(cr_prev_size("blitz2_x_prev", NULL, dname, 1, 1, grow, 4, &p) == 0);
+            CHECK(p && !strcmp(p, "notlarger=on\ngrow=blitz2_x_prev:x/child.bas\n"));
+            free(p);
+            /* without the gate: nothing */
+            CHECK(cr_prev_size("blitz2_x_prev", "x-runerrs", dname, 2, 0, grow, 4, &p) == 0 && p && !*p);
+            free(p);
+            /* the lines parse with the pass (test=, a source of the name) */
+            CHECK(cr_prev_size("blitz2_x_prev", "x", NULL, 0, 1, grow, 4, &p) == 0);
+            {
+                char *all = str_printf("work=/w\nreport=/r\nted=/t\nrun=off\ntest=blitz2_x_prev\n"
+                                       "config=clib|ref|/b|/d|/a\nconfig=prev|exe:clib|/p|/q|/r\nsource=/w/x.bb2\n%s",
+                                       p);
+
+                CHECK(all && corpus_parse(all, &cg, gerr, sizeof gerr) == 0);
+                CHECK(all && cg.notlarger && cg.grow.n == 1);
+                if (all)
+                    corpus_free(&cg);
+                free(all);
+            }
+            free(p);
+            /* a grow entry of the test that names no compile of it is stale (cr_prev_unknown) */
+            cur = 0;
+            stale = cr_prev_unknown("blitz2_x_prev", names, 2, grow, 4, &cur);
+            CHECK(stale && !strcmp(stale, "blitz2_x_prev:x/child.bas"));
+            CHECK(!cr_prev_unknown("blitz2_x_prev", names, 2, grow, 4, &cur));
+        }
         CHECK(cr_prev_pass("config=c0|ref|/b|/d|/a\nsource=/s.bb2\n", "t_prev", "", "/w", NULL, "/p/b", "/p", NULL,
                            0, &p, err, sizeof err) == 0);
         CHECK(p && !strstr(p, "source="));

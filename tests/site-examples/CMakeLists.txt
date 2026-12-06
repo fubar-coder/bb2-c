@@ -151,7 +151,7 @@ function(site_examples_pass kind group)
 		string(REPLACE "${CMAKE_BINARY_DIR}" "${PREV_DIR}" prev_vout "${vout}")
 		string(APPEND text
 			"config=prev|exe:clib|${PREV_BLITZ2_DIR}/blitz2|${prev_vout}/deflibs|"
-			"${prev_vout}/acidlibs\n${PREV_INTENDED_LINES}")
+			"${prev_vout}/acidlibs\n${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
 		set(configs 2)
 	endif()
 	foreach(obj IN LISTS se_objs_${group})
