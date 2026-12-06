@@ -27,7 +27,7 @@ const char ab3args_usage[] =
     "                     divquick, floattop, shiftfrac, shiftwrap,\n"
     "                     longwrap, datafrac, quickwrap\n"
     "  -h, -help          this text\n"
-    "Without options blitz2-ab3 starts the editor like blitz2.\n";
+    "blitz2-ab3 only compiles; the editor is started with blitz2.\n";
 
 const char ab3args_usage_bb2[] =
     "usage: blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]\n"

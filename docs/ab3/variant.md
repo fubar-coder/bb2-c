@@ -343,9 +343,10 @@ v3.14.0's compiler); `-s`/`-source`, `-e`/`-exe`, `-r`/`-release` and
 `-h`/`-help` are supported, `-mode` is this repository's. AmiBlitz3's
 other options (`-d`/`-debug`, `-run`, `-dump`, `-setcom`, `-setdbg`,
 `-strbufsize`, `-stacksize`, `-maxerrors`, `-1`/`-1pass`, `-dform`,
-`-PED`, `-save`, `-v`/`-verbose`) are refused. Without any argument
-starting with `-`, `blitz2-ab3` starts the editor exactly as `blitz2`
-(BB2 mode). Return codes: 0 compiled (or `-h`), 5 compiled with
+`-PED`, `-save`, `-v`/`-verbose`) are refused. `blitz2-ab3` only
+compiles: without `-s` (also from the Workbench) it prints "no source
+given (-s)" and its usage and ends with 20; the editor is started with
+`blitz2`. Return codes: 0 compiled (or `-h`), 5 compiled with
 warnings (AmigaDOS `RETURN_WARN`, change `compiler-warnings`), 10
 compile error (also a missing library file or resident of AB3 mode),
 20 argument or set-up error (assumption, AmiBlitz3's own
