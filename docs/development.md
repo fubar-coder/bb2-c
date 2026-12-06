@@ -265,27 +265,30 @@ names (CLAUDE.md "Acceptance"). The build of the previous commit, the
 ```
 cmake --preset amiga -DBLITZ2_PREV=ON   # once; HEAD~1, or a revision, or a build directory
 cmake --build --preset amiga            # builds build/amiga/prev/ from git archive (the checkout stays untouched)
-ctest --preset all                      # prev_results, corpus (config prev), ted_ab (Pc), the CD, the compiler tests, ab3_cli, the site examples
+ctest --preset all                      # prev_results, corpus (config prev), ted_ab (Pc), the CD, the compiler tests, the site examples
 ```
 
 `prev_results` compares `acidlibs`, `deflibs` and every library file
 byte by byte. The corpus compares the executables of the previous
 compiler with those of the current one, the same for the CD's sources
-(`corpus_cd_prev`, `corpus_cd_ab3_prev`), the sources of `tests/blitz2` and
+(`corpus_cd_prev`), the sources of `tests/blitz2` and
 of the compiler's bug-orig tests (`compiler_prev`, `bug_orig_ID_prev`, ...),
-the cases of `ab3_cli` (`ab3_cli_prev_N`) and the site examples, and `ted_ab` runs the previous
+and the site examples, and `ted_ab` runs the previous
 TED. `-DPREV_INTENDED=ON` or a list names the differences a fix changes,
 each of which must really differ: a library path
 (`libs/acidlibs/2dlib.obj`), `corpus:NAME` (also `corpus_runerr:NAME` and
 the other corpus passes) for a corpus source, `ted_ab:CASE[:Cc-Pc]`
 for a TED A/B case, `corpus_cd_prev:PATH` for a CD source, `compiler_prev:ID` /
-`bug_orig_ID_prev:ID` for a compiler test, `ab3_cli_prev:CASE`, `site_examples_run:NAME`, e.g.
+`bug_orig_ID_prev:ID` for a compiler test, `site_examples_run:NAME`, e.g.
 `-DPREV_INTENDED="libs/acidlibs/2dlib.obj;corpus:t01_int;corpus_runerr:t01_int"`.
 A run that finds differences prints the list to quote in the commit
 message (`prev differs in: PREV_INTENDED="..."`). Options, what is compared and how the
 tests are skipped without a prev build: `tests/README.md`, "The prev
 build". Without the option nothing of this is configured or built;
-`prev_results` is then skipped.
+`prev_results` is then skipped. With `-DBLITZ2_AB3=ON` (AB3 mode, suspended)
+the CD's sources are compared for `blitz2-ab3` too (`corpus_cd_ab3_prev`,
+entry `corpus_cd_ab3_prev:PATH`), and so are the cases of `ab3_cli`
+(`ab3_cli_prev_N`, entry `ab3_cli_prev:CASE`).
 
 ## Checks in the build
 
@@ -367,10 +370,10 @@ again):
   `shared/basictest/check-macros.cmake`): no macro is named like a token
   (compared without case; such a macro is a "Syntax Error" in the
   driver) of any library set of the build - `blitz2` with the default
-  `acidlibs`, `deflibs` and userlibs, `blitz2-ab3`'s AmiBlitz3 list, and
+  `acidlibs`, `deflibs` and userlibs, `blitz2-ab3`'s AmiBlitz3 list (with `-DBLITZ2_AB3=ON`), and
   every variant with its `acidlibs`, `deflibs` and RWE userlibs. ctest
   `basictest_macros_tokens_broken` (macros named `NPrint` and
-  `loadshape`), and `basictest_macros_tokens_ab3` (label `originals`,
+  `loadshape`), and `basictest_macros_tokens_ab3` (with `-DBLITZ2_AB3=ON`; label `originals`,
   skipped without the fetched files): AmiBlitz3 v3.14.0's compiler and
   BigLibs.
 * the command reference of the website (`blitzlib cmdref`, in the same
@@ -424,8 +427,9 @@ again):
   deflibs of its variant): no library number twice (`blitzlib numbers`; deflibs together with
   the acidlibs loaded with it) – two libraries with one number would have
   the same tokens.
-* `ted`, `blitz2-compiler`, `blitz2-ab3` and the test programs on the
-  compiler (`tedstub-c`, `tedstub-ab3`) after every link (POST_BUILD, in
+* `ted`, `blitz2-compiler` and the test program on the compiler
+  (`tedstub-c`; with `-DBLITZ2_AB3=ON` also `blitz2-ab3` and
+  `tedstub-ab3`) after every link (POST_BUILD, in
   `blitz2_program`): `cmake/checklink-ks13.cmake` on the link map - no
   libnix20 member and no base of a library that Kickstart 1.3 lacks
   (`UtilityBase`): the programs start on Kickstart 1.x like the original

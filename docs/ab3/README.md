@@ -1,5 +1,11 @@
 # AmiBlitz3: what it changed relative to Blitz Basic 2.10
 
+**AB3 mode is suspended** until it is taken up again: `blitz2-ab3`,
+`tedstub-ab3` and the tests of AB3 mode (`tests/ab3`) are configured only
+with `cmake --preset amiga -DBLITZ2_AB3=ON`; they are not maintained, are
+not part of the release and may not build. The notes on AB3 mode here
+(`usage.md`, `variant.md`) describe it as it stands in the tree.
+
 AmiBlitz3 (GitHub `AmiBlitz/AmiBlitz3`, before 2016 SourceForge SVN
 `amiblitz3`) is the later development of the same code line. These notes
 record what it changed in the parts this repository ports, as the basis

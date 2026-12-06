@@ -9,8 +9,8 @@ labels select within them.
 | `host` | tools with broken inputs, host tests, declaration comparisons (against committed data), token lists (seconds); not the tests of the website (label `site`) | native compiler |
 | `site` | the tests of the website (label `site`): its build, the checks with broken inputs, links, the fix overview; run it for a change to `site/` or to what the site reads (`cmake/site-*.cmake`, `tests/site-examples/`, `tools/siteexamples/`) | native compiler, Node.js |
 | `emulator` | the C libraries against the committed expected data of the library tests (`libs_emulator`), corpus against the committed expect files, TED A/B (`ted_ab`: TED-C under blitz2-c), the port regression tests, the Blitz examples of the website (`site_examples_run`, `site_examples_compile`, ...; "Site examples"), the fixed bug-orig tests (`; @fixed-orig #N`), the compilation of the CD's sources (`corpus_cd`, `corpus_cd_ab3`) | Amiberry (`AMIGA-EMULATION-SETUP.md`); the CD only for `corpus_cd` and `corpus_cd_ab3` |
-| `all` | `host`, `site` and `emulator`, the acceptance run: it starts no session of an original; without the CD it skips only `corpus_cd` and `corpus_cd_ab3` | Amiberry, native compiler; the CD for the skipped ones |
-| `oracle` | AmiBlitz3 v3.14.0's own compiler against our expectations of `tests/ab3` (label `oracle`, not in `emulator`/`all`): the cells `compiler = "amiblitz3"` of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`), and `ab3_cli_ref_1` … `ab3_cli_ref_N` with their broken-input tests for the command line cases | Amiberry; the fetched AmiBlitz3 files |
+| `all` | `host`, `site` and `emulator`, the acceptance run: it starts no session of an original; without the CD it skips only `corpus_cd` (and `corpus_cd_ab3`, configured only with `-DBLITZ2_AB3=ON`) | Amiberry, native compiler; the CD for the skipped ones |
+| `oracle` | only with `-DBLITZ2_AB3=ON` (AB3 mode is suspended; without it the preset selects no test): AmiBlitz3 v3.14.0's own compiler against our expectations of `tests/ab3` (label `oracle`, not in `emulator`/`all`): the cells `compiler = "amiblitz3"` of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`), and `ab3_cli_ref_1` … `ab3_cli_ref_N` with their broken-input tests for the command line cases | Amiberry; the fetched AmiBlitz3 files |
 | `bug-orig` | original bugs not fixed yet (label `bug-orig`) and known port defects (label `bug-port`): they fail on purpose; a fixed test leaves this preset. A test of the BASIC test model is judged against its declared deviations, a test of the old form against the recorded observation of the original (`ID.orig`); no session of the original | Amiberry; the CD for the TED tests, for `port` and for the few tests that mount `BB2:` |
 | `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference` | Amiberry; the CD (and the reference build for the RWE tests) |
 | `coverage` | `all` and the original bugs with the coverage compilers (`coverage/` per test) | as `all` |
@@ -434,7 +434,7 @@ escapes) is refused with file and line.
 
 | Key | Value | |
 |---|---|---|
-| `compiler` | `port`, `orig195`, `orig210`, `ab3`, `amiblitz3` | blitz2-c (default), blitz2 1.95 (the build of `blitz2.s`), the CD's blitz2 2.10, blitz2-ab3 from the command line, AmiBlitz3 v3.14.0's compiler from the command line (the side `oracle`; [Tests of AB3 mode](#tests-of-ab3-mode)) |
+| `compiler` | `port`, `orig195`, `orig210`, `ab3`, `amiblitz3` | blitz2-c (default), blitz2 1.95 (the build of `blitz2.s`), the CD's blitz2 2.10, blitz2-ab3 from the command line, AmiBlitz3 v3.14.0's compiler from the command line (the side `oracle`; both only with `-DBLITZ2_AB3=ON`, [Tests of AB3 mode](#tests-of-ab3-mode)) |
 | `source-mode` | `ab3`, `bb2` | the mode of the source of a cell of `ab3` or `amiblitz3`: `ab3` (what such a cell reads without the key) the driver `ID.ab3`, `@@` joining lines; `bb2` the driver `ID.bb`, blitz2-ab3's BB2 mode; refused with another compiler, `bb2` with `amiblitz3`, and a side whose cells read the source in both modes |
 | `libs` | `cd`, `clib` | the CD's libraries, the C libraries (default) |
 | `machine` | string | the emulated machine (default `a1200`) |
@@ -1216,7 +1216,7 @@ ctest --preset site       # the tests of the website (label site)
 ctest --preset emulator   # in Amiberry (label emulator)
 ctest --preset all        # both
 ctest --preset bug-orig   # original bugs not fixed yet, known port bugs: fail on purpose
-ctest --preset oracle     # AmiBlitz3's own compiler checks the expectations of tests/ab3
+ctest --preset oracle     # AmiBlitz3's own compiler checks the expectations of tests/ab3 (only with -DBLITZ2_AB3=ON)
 ctest --preset originals  # compare with the originals (writes no file)
 ctest --preset perf       # the benchmark of the libraries: cycles per command against budgets
 ```
@@ -1229,7 +1229,8 @@ run, which has built the fixture, add `-FA '.*'` (`--fixture-exclude-any`:
 fixtures are not added automatically): only the named tests are repeated.
 The fixture must then be in place from the earlier run.
 
-The preset `oracle` (label `oracle`) holds the tests that run the original
+The preset `oracle` (label `oracle`; only with `-DBLITZ2_AB3=ON`, which
+configures `tests/ab3`) holds the tests that run the original
 tool to validate our expectations, in both forms of `tests/ab3`: the
 `amiblitz3` cells of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`,
 one emulator session per case test on the first attempt; AmiBlitz3's
@@ -1921,6 +1922,19 @@ test's `files`.
 
 ### Tests of AB3 mode
 
+AB3 mode is suspended until it is taken up again: `tests/ab3`, the
+programs `blitz2-ab3` and `tedstub-ab3` and the other tests that need
+them (`corpus_cd_ab3`, `corpus_cd_ab3_prev`, `basictest_macros_tokens_ab3`,
+the host test `blitz2_ab3date`, the case c of `corpusrun_bundle`) are
+configured only with `-DBLITZ2_AB3=ON`; what this section describes runs
+only then, without a guarantee that it builds. The BB2-mode cases of
+`tests/ab3` have their tests without it: the type warnings and the
+`*_bb2` errors in `tests/blitz2/compiler-cli` (`blitz2-compiler`), the
+model's BB2-mode tests in `tests/blitz2` (`ptr-word-assign`,
+`string-backslash`, `dcb-backslash`, `proc-name-fast`). The host tests
+of AmiBlitz3's file formats (`xtra_ab3`, `ab3args`, `tokenizer`, `bbsrc
+ab3`, testreg's cells) stay registered.
+
 The run-output cases of blitz2-ab3's AB3 mode are tests of the BASIC test
 model in `tests/ab3/model/` (change `ab3-test-model`; registered by
 `tests/ab3/CMakeLists.txt` with the prefix `ab3_`, the expression matrix's
@@ -1952,9 +1966,9 @@ the configuration; tests `test_subset_*`):
 
 | group | subset | full set |
 |---|---|---|
-| `ab3_bb2_equivalence`, `ab3_bb2_equivalence_runerr`: the sources compiled by blitz2 and blitz2-ab3 and compared | `tests/ab3/equivalence-subset.txt`: 247 of 808 sources (a cover of the functions both compilers enter, of the library tokens the sources use, and the special cases: every family of the bug-orig and expression matrix drivers, the refused cells, which are compile errors) | `-DAB3_EQUIVALENCE_FULL=ON` |
+| `ab3_bb2_equivalence`, `ab3_bb2_equivalence_runerr`: the sources compiled by blitz2 and blitz2-ab3 and compared (only with `-DBLITZ2_AB3=ON`) | `tests/ab3/equivalence-subset.txt`: 247 of 808 sources (a cover of the functions both compilers enter, of the library tokens the sources use, and the special cases: every family of the bug-orig and expression matrix drivers, the refused cells, which are compile errors) | `-DAB3_EQUIVALENCE_FULL=ON` |
 | `ted_ab`, `ted_ab_originals`: the scripts `29-cmp-t02..t13`, one script with another program each | `tests/ted-ab/subset-skip.txt` names the 8 left out (pass key `skip=`, like `filter=`; an exact name in `TED_AB_FILTER` runs it all the same); 4 stay: `t03_str`, `t06_flow`, `t07_pre`, `t11_math` | `-DTED_AB_FULL=ON` |
-| `corpus_cd_ab3`, `corpus_cd_ab3_prev`: the CD's sources compiled by blitz2-ab3 (`corpus_cd` and `corpus_cd_prev`, blitz2, stay complete) | `tests/corpus/cd-ab3-subset.txt`: 70 of 724 sources (pass key `only=`: the table to compare with is cut to them; a cover of the functions, two compiled sources per directory of the CD, the 11 kinds of error, the rows with a note) | `-DCORPUS_CD_AB3_FULL=ON` |
+| `corpus_cd_ab3`, `corpus_cd_ab3_prev`: the CD's sources compiled by blitz2-ab3 (`corpus_cd` and `corpus_cd_prev`, blitz2, stay complete) (only with `-DBLITZ2_AB3=ON`) | `tests/corpus/cd-ab3-subset.txt`: 70 of 724 sources (pass key `only=`: the table to compare with is cut to them; a cover of the functions, two compiled sources per directory of the CD, the 11 kinds of error, the rows with a note) | `-DCORPUS_CD_AB3_FULL=ON` |
 
 A list is chosen with the coverage build (`amiga-cov`, [Coverage](#coverage)):
 every source of the full set compiled alone (`AMIGA_EMULATION_COVERAGE`,
@@ -2908,7 +2922,7 @@ The port's compiler runs a job list in one of two forms, chosen by what
 its directory holds (`corpusrun`, `corpus_direct` in
 `tests/corpus/runner/corpus.h`; design D10 of the change
 `compiler-static-library`): with `tedstub-c` next to `blitz2` (or
-`tedstub-ab3` next to `blitz2-ab3`) that test program - the compiler
+`tedstub-ab3` next to `blitz2-ab3`, with `-DBLITZ2_AB3=ON`) that test program - the compiler
 library with tedstub's job logic on the direct binding of
 `shared/edstub` - is staged as `blitz2:blitz2` and started with the job
 list, and no `blitz2:ted` is staged (the direct form); without it, as
@@ -2970,7 +2984,7 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
   `ab3_cli*` and `corpus_cd_prev_check` through `cmake/with-workdir.cmake`):
   two runs at the same time do not share files, a run that passes leaves
   nothing, a failed one stays and is named:
-  * `corpus_cd_prev`, `corpus_cd_ab3_prev`: the 724 sources of the CD
+  * `corpus_cd_prev`, `corpus_cd_ab3_prev` (with `-DBLITZ2_AB3=ON`): the 724 sources of the CD
     (`corpus_cd`, `corpus_cd_ab3`) compiled with the previous commit's
     `blitz2` / `blitz2-ab3` and the CD's libraries; their table is
     compared row by row with the one `corpus_cd` / `corpus_cd_ab3` wrote
@@ -3054,7 +3068,7 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
     `blitz2_selftest_model_local_data_prev`, and with `hangstub` and the
     driver's compiles named `_differs_prev`: fails naming the data
     sources).
-  * `ab3_cli_prev_N`: the cases of the block `ab3_cli_N` compiled by the
+  * `ab3_cli_prev_N` (with `-DBLITZ2_AB3=ON`): the cases of the block `ab3_cli_N` compiled by the
     previous commit's `blitz2-ab3` (`tests/ab3/cli-prev.cmake`, `cli.cmake`
     with `COMPILE_ONLY`; two emulator sessions at the same time): the
     executables (`results exe-same`: the trap blocks zeroed, as in the
@@ -3085,13 +3099,13 @@ must really exist (a stale entry fails), an unlisted difference fails, and
 | `corpus_runerr:NAME`, `corpus_req:NAME`, `corpus_serial:NAME`, `corpus_serial_runerr:NAME` | the same for the other corpus passes |
 | `ted_ab:CASE` | the `ted_ab` case `CASE`: the pair `Cc-Pc` may differ, it must |
 | `ted_ab:CASE:Cc-Pc` | the pair, named |
-| `corpus_cd_prev:PATH`, `corpus_cd_ab3_prev:PATH` | the CD source `PATH` (below `ultimate-blitz-basic-2.1`, as in `tests/data/blitz2-cd.tsv`): its row may differ from the one of `corpus_cd` / `corpus_cd_ab3` in any field |
+| `corpus_cd_prev:PATH`, `corpus_cd_ab3_prev:PATH` | the CD source `PATH` (below `ultimate-blitz-basic-2.1`, as in `tests/data/blitz2-cd.tsv`): its row may differ from the one of `corpus_cd` / `corpus_cd_ab3` in any field (`corpus_cd_ab3_prev` with `-DBLITZ2_AB3=ON`) |
 | `compiler_prev:ID`, `bug_orig_ID_prev:ID`, `regression_ID_prev:ID`, `blitz2_ID_prev:ID` | the compiler test source `ID` in that compile-only pass (`compiler_prev` for the tests without special needs, else the test's own pass `NAME_prev`): the executable or the compile result of `prev` may differ from `clib`'s |
 | `blitz2_ID_prev:ID`, `blitz2_ID_prev:ID-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) for a test of the BASIC test model | its driver of all cases compiled without, with runtime error checking: the executable or the compile result of `prev` may differ from `clib`'s; with `overflow-check = "on"` the compile `ID-overflow` or `ID-runerrs-overflow` |
 | `blitz2_ID_prev:ID/FILE`, `blitz2_ID_prev:ID/FILE-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) | a data source `ID.test/FILE` of the test compiled without, with runtime error checking: the same |
 | `site_examples_run:NAME`, `site_examples_compile:NAME`, `site_examples_run_rwe_1999:NAME` ... | the site example `NAME` in that pass (the ctest name of the pass, `_` for `-` in the group) |
-| `ab3_cli_prev:CASE` | the case `CASE` of `ab3_cli` (any block; a name that is no case is refused when CMake configures) |
-| `ab3_ID_prev:ID`, `ab3_ID_prev:ID-runerrs` | the driver of the test `ID` of `tests/ab3/model/` compiled by blitz2-ab3 without, with runtime error checking: the same |
+| `ab3_cli_prev:CASE` | the case `CASE` of `ab3_cli` (any block; a name that is no case is refused when CMake configures; with `-DBLITZ2_AB3=ON`) |
+| `ab3_ID_prev:ID`, `ab3_ID_prev:ID-runerrs` | the driver of the test `ID` of `tests/ab3/model/` compiled by blitz2-ab3 without, with runtime error checking: the same (with `-DBLITZ2_AB3=ON`) |
 
 The part before the first colon is the ctest name of the test, so an
 entry says which comparison it is for: the same source is listed once per

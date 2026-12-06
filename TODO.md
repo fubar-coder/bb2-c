@@ -453,9 +453,11 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   line references (C code: determined anew by content) adapted to this
   repository; history of bb2 (plans, logs, reviews) unchanged in content,
   remaining bb2 mentions explained in `docs/README.md`.
-- [ ] **Source compatibility with AmiBlitz3** (user decisions
-  2026-10-31, plan `docs/ab3/variant.md`): `blitz2-ab3` compiles sources
-  recognised as AmiBlitz3's with AmiBlitz3 v3.14.0's binary libraries;
+- [ ] **Source compatibility with AmiBlitz3** (suspended 2026-12-06:
+  `blitz2-ab3` and its tests are configured only with `-DBLITZ2_AB3=ON`;
+  user decisions 2026-10-31, plan `docs/ab3/variant.md`): `blitz2-ab3`
+  compiles sources recognised as AmiBlitz3's with AmiBlitz3 v3.14.0's
+  binary libraries;
   `blitz2`'s results stay byte-identical (rule of 2026-11-01); since
   2026-11-01 both programs share one core (`blitz2_core`, extension
   points in `ext.h`, change `blitz2-ab3-extension-points`).
@@ -1172,19 +1174,20 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   --print-driver`) and gives only the raw entries of the result file; the
   options weighed (a second macro file, `TLBegin ""` to the console, a
   hand driver with a formatter) are not taken.
-- [ ] **TED and ab3cli as libraries (idea of the user, 2026-11-22; an idea
-  only, not planned)**: two readings.
-  - On the Amiga: TED (and ab3cli) as a `.library` with a jump table, so
-    that other programs can tokenise or detokenise without starting the
-    editor. Today blitz2 loads TED and calls offset 4 of its first hunk
-    (`outside`, `programs/ted/CMakeLists.txt`); that interface would have
-    to stay. It would need a library base, reentrant code instead of TED's global state,
-    and no libgcc/libnix helpers or an opened UtilityBase.
-  - On the host: the tokenizer/detokenizer of TED and the core of ab3cli
-    as a host library (static in `tools/lib`, or a `.so`), used natively by
-    host tests, `corpusrun` and `tools/exprmatrix` without the emulator.
-    It would need the computing part separated from the Amiga calls, as
-    `shared/` does for some files; `tedsrc tok` is a start.
+- [ ] **TED and the command-line run as libraries (idea of the user,
+  2026-11-22; an idea only, not planned)**: two readings.
+  - On the Amiga: TED as a `.library` with a jump table, so that other
+    programs can tokenise or detokenise without starting the editor.
+    Today TED is the program `ted`, which the launcher `blitz2` loads with
+    `LoadSeg`. It would need a library base, reentrant code instead of
+    TED's global state, and no libgcc/libnix helpers or an opened
+    UtilityBase.
+  - On the host: the tokenizer/detokenizer of TED and the core of the
+    command-line run (`programs/blitz2/src/clirun.c`) as a host library
+    (static in `tools/lib`, or a `.so`), used natively by host tests,
+    `corpusrun` and `tools/exprmatrix` without the emulator. It would need
+    the computing part separated from the Amiga calls, as `shared/` does
+    for some files; `tedsrc tok` is a start.
 - [ ] **String functions folded on the expression tree** (user decision
   2026-11-24: a candidate for after the expression tree, #1180 step 5):
   with the whole expression built before its code is written, blitz2 can
