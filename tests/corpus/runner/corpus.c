@@ -191,7 +191,8 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
     p->timeout = 300;
     p->host_limit = CORPUS_HOST_LIMIT;
     p->parallel = 1;
-    p->stack = 4000;
+    p->stack = 4000;                    /* the compiler: the shell's default */
+    p->run_stack = CORPUS_RUN_STACK;
     p->run = 1;
     p->min_free = RUNWORK_MIN_FREE_MIB;
     while (*line) {
@@ -282,8 +283,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                 p->crash_grace = (unsigned)u;
             else if (!strcmp(key, "host_limit"))
                 p->host_limit = (unsigned)u;
-            else
+            else {
                 p->stack = (unsigned)u;
+                p->run_stack = (unsigned)u;
+            }
             free(val);
             continue;
         }
@@ -854,6 +857,7 @@ int corpus_layout(struct corpus_pass *p, FILE *log)
     if (!p->layout_stack)
         return 0;
     p->stack += CORPUS_LAYOUT_STACK;
+    p->run_stack += CORPUS_LAYOUT_STACK;
     if (log)
         fprintf(log, "corpus: layout: Stack %u (%u bytes more: the memory of the compiler and "
                 "the program lies elsewhere)\n", p->stack, (unsigned)CORPUS_LAYOUT_STACK);
@@ -1612,6 +1616,9 @@ static void compile_part(const struct corpus_pass *p, struct text *s)
 static void run_part(const struct corpus_pass *p, struct text *s)
 {
     size_t i;
+
+    if (p->run && !p->editrun)
+        text_add(s, "Stack %u\n", p->run_stack);   /* the programs; the compiler ran on p->stack */
 
     if (kick1x(p)) {
         run13(p, s);
