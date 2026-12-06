@@ -1,14 +1,17 @@
 # expr-stack.test.bas: a bug of the port (#1267), not of the original: no
 # deviations.  The data sources, compiled after the driver by the cell's
-# compiler process in this order; the first two end with the stack
-# check's error at the line of their expression
+# compiler process in this order; the first three end with the stack
+# check's error at the line of their expression (the third is the #1080 case,
+# within the original's tables, refused by the 32 KB stack)
 fixed = 1267
 
 [data]
 "minus32-mid15.bas" = "basic-compile"
 "brackets32-calls30-sum64.bas" = "basic-compile"
+"calls31-brackets32.bas" = "basic-compile"
 "after.bas" = "basic-compile"
 
 [asserts]
 "data.minus32-mid15.bas" = "== \"error 21 Expression too Complex\""
 "data.brackets32-calls30-sum64.bas" = "== \"error 20 Expression too Complex\""
+"data.calls31-brackets32.bas" = "== \"error 15 Expression too Complex\""

@@ -646,14 +646,20 @@ static int blitz2main(int argc, char **argv)
    with 32 parentheses inside, 29,192 for 63 times "-(" and the error
    after them; 29,028 and 26,212 without link-time optimisation,
    BLITZ2_LTO), the coverage build (amiga-cov, without it) about 30 %
-   more; the shell's default stack is 4000 bytes.  The limits together
-   with the typing pass of a long sum inside them need more than
-   COMPILERSTACK (measured up to about 61 KB): the stack check below
-   (#1267) refuses such an expression.  The editor (TED,
+   more; the shell's default stack is 4000 bytes.  COMPILERSTACK is
+   32 KB (2026-12-06: no fetched real source needs more, the deepest
+   stack check of 1,648 sources is 6,768 bytes), so the stack check below
+   (#1267) refuses above 29,152 bytes (COMPILERSTACK less STACKRESERVE):
+   the limits together with the typing pass of a long sum inside them
+   need up to about 61 KB, and 31 nested calls around 32 parentheses
+   (about 33 KB, within the original's tables) are refused as well, and
+   64 times "-(" ends with "Expression too Complex" instead of
+   "Precedence Stack Overflow".  The
+   editor (TED,
    ab3cli) is called in this process and runs on the same stack.  The
    stack size handed to the compiled programs (stackfuck) stays the one
    of the start. */
-#define COMPILERSTACK 49152
+#define COMPILERSTACK 32768
 /* what the startup code may have used of a CLI command's stack before
    main (an estimate; only for a start stack of COMPILERSTACK or more on
    Kickstart 1.x, whose task bounds are the CLI's) */

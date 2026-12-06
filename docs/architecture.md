@@ -106,7 +106,7 @@ blitz2  wbheader/mainbit (blitz2.s:253)          main.c main()
 
 | Step | blitz2.s | C port | Contents |
 |---|---|---|---|
-| 0 | – | `main.c main()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (48 KB; the C evaluator's recursion needs up to about 33 KB at the limits of the original's tables alone), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
+| 0 | – | `main.c main()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB; the C evaluator's recursion at the limits of the original's tables alone needs up to about 33 KB, so the stack check refuses the deepest of them, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
 | 1 | `wbheader` (include), `mainbit` 253 | `main.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
 | 2 | `begin` 1357 | `main.c begin()` | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
@@ -403,8 +403,8 @@ program's task while it runs. The stack check (#1267) takes that block's
 bounds, which `stackcall` sets as the task's; the generated code runs on
 the program's stack after the switch back. Nothing is switched when the
 compiler runs on the stack of its start (one of `COMPILERSTACK` or more)
-or when the program's stack has more room. With 48 KB the line gets about
-44 KB (the compiler task waits about 1.2 KB deep); `menu10` restores the
+or when the program's stack has more room. With 32 KB the line gets about
+28 KB (the compiler task waits about 1.2 KB deep); `menu10` restores the
 compiler's stack limit and error exit after the run, also when !PANIC!
 removed the program in the middle of a line.
 
