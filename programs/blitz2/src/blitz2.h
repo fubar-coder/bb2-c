@@ -21,11 +21,13 @@
 #include "tokcode.h"    /* the token numbers and codes (toklist.h) */
 #include "glue.h"
 #include "ext.h"      /* the extension points (ext_bb2.c, ab3*.c) */
+#include "b2api.h"    /* the calls of the host program */
+#include "b2host.h"   /* the editor services of the host program */
 
-/* library bases (asm names: dos, int, maths; exec via 4.w) */
+/* library bases (asm names: dos, int, maths; exec via 4.w); int is
+   b2host.h's IntuitionBase */
 extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
-extern struct IntuitionBase *IntuitionBase;
 extern struct Library *MathBase;
 
 /* chunk headers, in source order of blitz2.s */

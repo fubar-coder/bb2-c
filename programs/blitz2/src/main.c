@@ -2,9 +2,8 @@
  * main.c - chunk 01: blitz2.s lines 1-1911 (+ include wbheader, asmmac).
  *
  * The start (begin as b2_start/b2_end, the compiler's stack; main and
- * blitz2main in progmain.c), the token list, edstruct and
- * menus handed to the editor (blitz2:ted), the editor (comdata) wrappers,
- * the object-code templates (`objects`), the menu handlers, running the
+ * blitz2main in progmain.c), the token list and the menu handed to the
+ * editor (b2api.h), the object-code templates (`objects`), the menu handlers, running the
  * compiled program in its own process, the libs directory scan and the
  * asmmac checker routines of the inline assembler.
  * See notes/survey-01.md.
@@ -21,14 +20,14 @@
 #include <workbench/startup.h>
 #include "blitz2.h"
 
-/* library bases: asm `maths` (1265) and `int` (14866, editor's base).
-   asm `dos` (wbheader:107) is libnix's DOSBase. */
+/* library bases: asm `maths` (1265); `int` (14866) is the editor's
+   (b2host.h IntuitionBase); asm `dos` (wbheader:107) is libnix's
+   DOSBase. */
 struct Library *MathBase;
-struct IntuitionBase *IntuitionBase;
 
 /* ================================================== wbheader data */
 
-struct Task *us;                        /* wb:108 */
+struct Task *b2us;                        /* wb:108 */
 /* wb:109 wbmess, wb:110 progfile, wb:103 wb_infoname: progmain.c */
 
 /* ================================================== edstruct (274) */
@@ -82,19 +81,19 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 
 /* asm label `tokens` = first node: macro in main.h */
 
-/* 274 edstruct: copied (28 bytes) by the editor into its own block */
-struct edstruct edstruct = {
-    (struct token *)&tokimg,      /* tokens */
-    menus,
-    (APTR)loadxtra_stub,        /* load .xtra routine */
-    (APTR)savextra_stub,        /* save .xtra routine */
-    (APTR)menu_stub,            /* Menu Routine */
-    NULL,                       /* cleanup (?) */
-    { ':', '"', '.', ';' }
-};
+/* 274 edstruct: the host's (b2api.h: b2_toklist, b2_menus, b2_chars,
+   b2_menu, b2_loadxtra, b2_savextra; comhost.c) */
+
+struct token *b2_toklist(void)
+{
+    return &tokens;
+}
+
+/* the colon, quote, label and remark characters (edstruct+24) */
+const char b2_chars[4] = { ':', '"', '.', ';' };
 
 /* 724 menus: "COMPILER\0", items "TEXT\0" + shortcut char, 0 */
-const char menus[] =
+const char b2_menus[] =
     "COMPILER" "\0"
     "COMPILE AND RUN        " "\0" "X"
     "RUN                    " "\0" "M"
@@ -113,7 +112,7 @@ const char menus[] =
 
 /* 741 menuadds: menu dispatch (index = editor item number) */
 static void (*const menuadds[])(void) = {
-    menu0, menu10, menu1, menu4, menu5,
+    menu0, menu10, b2menu1, b2menu4, menu5,
     menu6, menu9, menu7, menu8, menu_d,
 #if !final
     menu3,
@@ -121,7 +120,7 @@ static void (*const menuadds[])(void) = {
 };
 
 /* 748 */
-UBYTE undobuffer[128] __attribute__((aligned(4)));
+UBYTE b2undobuffer[128] __attribute__((aligned(4)));
 
 /* 750 */
 char libsdir[] = "blitz2:userlibs/";
@@ -412,16 +411,16 @@ struct type *thistype;                  /* 1271 */
 /* 1272 errstack, 1273 errcont: replaced by errjmp/errmsg (parse.h) */
 WORD linemode;                          /* 1274 0 if norm, 1 if newtype */
 UWORD linesleft;                        /* 1275 */
-struct editem *thisitem;                /* 1276 */
+struct editem *b2thisitem;                /* 1276 */
 struct var *firstvar;                   /* 1277 */
 struct alllocal *alllocals;             /* 1278 */
 struct var *firstlocal;                 /* 1279 */
 struct var *firstglob;                  /* 1280 */
 WORD varoff;                            /* 1281 */
 WORD locvaroff;                         /* 1282 */
-struct editem *firstitem;               /* 1283 */
-UWORD numlines;                         /* 1284 */
-WORD returncode;                        /* 1285 */
+struct editem *b2firstitem;               /* 1283 */
+UWORD b2numlines;                         /* 1284 */
+WORD b2returncode;                        /* 1285 */
 struct ifnode *firstif;                 /* 1286 */
 
 /* 1288 segadd, 1289 segname: the editor's seglist (progmain.c) */
@@ -447,7 +446,7 @@ BOOL b2_start(ULONG stack)
     BOOL veropen;                       /* the version requester (#1008) */
     UWORD count = 0;
 
-    us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
+    b2us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
     stackfuck = stack;
     startstage = ST_FAIL0;
     /* find out how many system tokens exist */
@@ -460,13 +459,10 @@ BOOL b2_start(ULONG stack)
     }
     (void)count;
     lasttoken = (ULONG)tok;
-    /* the editor gets the list of the program's mode (ext.h: decided
-       before begin; blitz2's own in BB2 mode, as initialised) */
-    edstruct.toklist = &tokens;
     makeasmtab();
     /* @1369 (set before optreqprep: Fixed (#8), without chip memory for
        the arrow images blitz2 gives up like at the other allocations) */
-    returncode = -1;
+    b2returncode = -1;
     if (!optreqprep())
         return FALSE;                   /* fail0 */
     MathBase = OldOpenLibrary((CONST_STRPTR)mathsname);
@@ -484,22 +480,16 @@ BOOL b2_start(ULONG stack)
     if (!makemacbuff())
         return FALSE;                   /* fail2 */
     startstage = ST_FAIL2A;
-    /* @1392 load the editor and call its init */
+    /* @1392 load the editor and call its init (b2host.h; it sets
+       IntuitionBase, @1405) */
     if (!ed_init())
         return FALSE;                   /* fail2a */
     startstage = ST_EDITOR;
     /* @1405 */
-    returncode = 0;
-    IntuitionBase = (struct IntuitionBase *)CD_L(CD_EXTINT);
-    /* Fixed (#1008): with TED-C the compiler takes a requester that
-       cannot be opened (ed_openreq returns FALSE after TED's alert); the
-       original's openreq jumped to outmem, before TED's main loop with
-       a7 = 0 */
-    if (ed_memcount() >= 2)
-        ed_reqfail();
+    b2returncode = 0;
     veropen = ed_openreq(&verreq);
     /* @1411 */
-    sleepon();
+    ed_sleepon();
     linenumat = -1;
     makelibs();
     loadlibs();
@@ -510,7 +500,7 @@ BOOL b2_start(ULONG stack)
        compile allocates again (blitz2.s jumped through TED's extalloc to
        outmem, which continues with a7 = 0 before TED's main loop) */
     nomemshow();
-    pointeron();
+    ed_pointeron();
     /* click cancel of version requester (if it is open, #1008)... */
     while (veropen && (!ed_getinput(&gadget) || gadget != 1))
         ;
@@ -559,7 +549,7 @@ WORD b2_end(void)
         optreqdone();
         flushlibs();
     }
-    return returncode;
+    return b2returncode;
 }
 
 /* Fixed (#1080, a port defect): the compiler gets a stack of its own when
@@ -770,206 +760,19 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
     return rc;
 }
 
-/* ================================================== editor interface */
-
-/* blitz2.s:1482 t, 1488 handler: empty labels */
-
-static void ed_call(LONG off, struct m68kregs *r)
-{
-    callregs(CD_FN(off), r);
-}
-
-/* comdata-8 screenclose */
-void ed_screenclose(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(-8, &r);
-}
-
-/* comdata-4 screenopen2 */
-void ed_screenopen2(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(-4, &r);
-}
-
-/* comdata+0 openreq: a0 = requester template.  FALSE: the window could
-   not be opened and TED has shown its alert - only after ed_reqfail
-   (TED-C, #1008); otherwise openreq does not return on failure (outmem)
-   and leaves d0 undefined, so TRUE */
-static BOOL reqfailon;
-
-BOOL ed_openreq(struct Requester *req)
-{
-    struct m68kregs r = {{0}};
-    r.a[0] = (ULONG)req;
-    ed_call(0, &r);
-    return !reqfailon || r.d[0] != 0;
-}
-
-/* comdata+4 closereq */
-void ed_closereq(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(4, &r);
-}
-
-/* comdata+8 getinput: wait for input; d7=-1 gadget (d6 = GadgetID) */
-BOOL ed_getinput(WORD *gadget)
-{
-    struct m68kregs r = {{0}};
-    ed_call(8, &r);
-    *gadget = (WORD)r.d[6];
-    return (WORD)r.d[7] == -1;
-}
-
-/* comdata+12 error: a0 = message, modal requester */
-void ed_error(const char *msg)
-{
-    struct m68kregs r = {{0}};
-    r.a[0] = (ULONG)msg;
-    ed_call(12, &r);
-}
-
-/* comdata+16 detokallz */
-void ed_detokallz(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(16, &r);
-}
-
-/* comdata+20 tokall */
-void ed_tokall(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(20, &r);
-}
-
-/* comdata+24 ezfreq: a0 path, a1 name, a2 title; Z=1 cancel, else d0 */
-char *ed_ezfreq(char *path, char *name, const char *title)
-{
-    struct m68kregs r = {{0}};
-    r.a[0] = (ULONG)path;
-    r.a[1] = (ULONG)name;
-    r.a[2] = (ULONG)title;
-    if (callregs(CD_FN(24), &r) & CCR_Z)
-        return NULL;
-    return (char *)r.d[0];
-}
-
-/* comdata+28 refgads: a0 gadget, d0 number */
-void ed_refgads(struct Gadget *g, WORD n)
-{
-    struct m68kregs r = {{0}};
-    r.a[0] = (ULONG)g;
-    r.d[0] = (ULONG)(LONG)n;
-    ed_call(28, &r);
-}
-
-/* comdata+32 getinput2: poll; returns d7 (0 = nothing), d6 = GadgetID */
-LONG ed_getinput2(WORD *gadget)
-{
-    struct m68kregs r = {{0}};
-    ed_call(32, &r);
-    *gadget = (WORD)r.d[6];
-    return (LONG)r.d[7];
-}
-
-/* comdata+56 tokone: tokenise one line in a0 */
-void ed_tokone(UBYTE *line)
-{
-    struct m68kregs r = {{0}};
-    r.a[0] = (ULONG)line;
-    ed_call(56, &r);
-}
-
-/* comdata+60 openio: open hendrix (program IO window) */
-void ed_openio(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(60, &r);
-}
-
-/* comdata+64 closeio */
-void ed_closeio(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(64, &r);
-}
-
-/* comdata+68 actgad: activate gadget in a0; d0 = ActivateGadget result */
-ULONG ed_actgad(struct Gadget *g)
-{
-    struct m68kregs r = {{0}};
-    r.a[0] = (ULONG)g;
-    ed_call(68, &r);
-    return r.d[0];
-}
-
-/* blitz2.s:1490 pointeron - jmp comdata+72 */
-void pointeron(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(72, &r);
-}
-
-/* blitz2.s:1494 sleepon - jmp comdata+76 */
-void sleepon(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(76, &r);
-}
-
-/* comdata+102 progress (TED-C, not in blitz2.s, #980): d0 = bar, d1 =
-   byte column; the caller checks CD_PROGMARK */
-void ed_progress(UWORD bar, UWORD column)
-{
-    struct m68kregs r = {{0}};
-    r.d[0] = bar;
-    r.d[1] = column;
-    ed_call(CD_PROGRESS, &r);
-}
-
-/* comdata+106.. (TED-C, not in blitz2.s, #369): the out of memory
-   addition; the original TED has its own variables there, so only with
-   both marks */
-ULONG ed_memcount(void)
-{
-    if (CD_L(CD_PROGMARK) != CD_PROGMAGIC || CD_L(CD_MEMMARK) != CD_MEMMAGIC)
-        return 0;
-    return CD_L(CD_MEMCOUNT);
-}
-
-/* comdata+114: TED's out of memory alert, returns */
-void ed_nomem(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(CD_NOMEM, &r);
-}
-
-/* comdata+118: from now on a requester window that cannot be opened is
-   TED's alert and a return (ed_openreq FALSE), not outmem (#1008) */
-void ed_reqfail(void)
-{
-    struct m68kregs r = {{0}};
-    ed_call(CD_REQFAIL, &r);
-    reqfailon = TRUE;
-}
-
 /* ================================================== menu handler */
 
-/* blitz2.s:1498 menu - called by the editor (menu_stub): d6 = item,
-   a5 = first line, d7 = number of lines; returns d0 = menuret */
-void menu_c(struct m68kregs *r)
+/* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
+   line (a5), the number of lines (d7); returns menuret (d0.w) */
+UWORD b2_menu(UWORD item, struct editem *first, UWORD n)
 {
-    firstitem = (struct editem *)r->a[5];
-    numlines = (UWORD)r->d[7];
+    b2firstitem = first;
+    b2numlines = n;
     linenumat = -1;
     menuret = -1;
-    menuadds[(UWORD)r->d[6]]();
+    menuadds[item]();
     nomemshow();                        /* fixed (#369) */
-    /* asm: move menuret,d0 (word, upper half of d0 untouched) */
-    r->d[0] = (r->d[0] & 0xffff0000UL) | (UWORD)menuret;
+    return (UWORD)menuret;
 }
 
 static char dtext[] = "Debug module to load";   /* 1509 */
@@ -997,7 +800,7 @@ void loaddmod(const char *name)
     BPTR seg;
 
     dname2 = name;
-    sleepon();
+    ed_sleepon();
     errjmp = &jb;                       /* errstack=a7, errcont=nodload */
     if (setjmp(jb)) {
         errjmp = olderr;
@@ -1011,7 +814,7 @@ void loaddmod(const char *name)
         UnLoadSeg(dseg);
     /* Fixed (#23): the busy pointer goes off without an old dseg too
        (blitz2.s calls pointeron only after UnLoadSeg) */
-    pointeron();
+    ed_pointeron();
     dseg = seg;
     errjmp = olderr;                    /* DIFF: asm never restored errstack */
     nodload();
@@ -1033,7 +836,7 @@ FAR_BSS char xpathname[384];            /* 1552 xpath, 1553 xname (see main.h) *
 char *execname;                         /* 1554 */
 
 /* blitz2.s:1556 menu1 - compile/save */
-void menu1(void)
+void b2menu1(void)
 {
     char *name = ed_ezfreq(xpath, xname, xtext);
     UWORD saved;
@@ -1174,7 +977,7 @@ void menu10(void)
     if (closeed)
         ed_screenopen2();
     /* .noopen */
-    ActivateWindow((struct Window *)CD_L(CD_MYWINDOW2));
+    ActivateWindow(ed_window());
 }
 
 /* blitz2.s:1688 runtheprog - runs as the new process (procstart) */
@@ -1214,7 +1017,7 @@ static __saveds void runtheprog(void)
     if (!nocli)
         ed_closeio();                   /* close the Hendrix IO Window */
     stopit = 1;                         /* ended OK! */
-    Signal(us, panicmask);
+    Signal(b2us, panicmask);
 }
 
 /* blitz2.s:1734 calcvbr */
@@ -1238,7 +1041,7 @@ ULONG calcvbr(void)
 }
 
 /* blitz2.s:1751 flash - debug: flicker COLOR00 */
-void flash(void)
+void b2flash(void)
 {
     UWORD count = 0xffff;
 
@@ -1268,7 +1071,7 @@ void flushlibs(void)
         FreeMem(m, 1024 * 1024 * 256);
 }
 
-char defname[] = "blitz2:deflibs";      /* 1770 */
+char b2defname[] = "blitz2:deflibs";      /* 1770 */
 ULONG deflibs;                          /* 1772 */
 char acidname[] = "blitz2:acidlibs";    /* 1774 */
 ULONG acidlibs;                         /* 1776 */
@@ -1276,11 +1079,11 @@ ULONG acidlibs;                         /* 1776 */
 /* blitz2.s:1778 menu8 - reload all libs */
 void menu8(void)
 {
-    sleepon();
+    ed_sleepon();
     freeblitzlibs();
     makeblitzlibs();
     loadblitzlibs();
-    pointeron();
+    ed_pointeron();
 }
 
 /* blitz2.s:1784 checklib - size of file `name`, 0 if it can't be locked */
@@ -1309,7 +1112,7 @@ BOOL makelibs(void)
 
     if (ext_makelibs(&ok))
         return ok;
-    deflibs = checklib(defname);
+    deflibs = checklib(b2defname);
     acidlibs = checklib(acidname);
     return makeblitzlibs();             /* falls through */
 }

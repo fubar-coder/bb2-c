@@ -24,10 +24,8 @@
 
 UWORD smallpass = 0;            /* blitz2.s:1915 */
 UWORD riteend = 0;              /* blitz2.s:2034 right end of include strip */
-/* Fixed (#980): instead of bmapmul (blitz2.s:2032) and botline (2033):
-   TRUE if the editor has the progress call (comdata+98 holds
-   CD_PROGMAGIC: TED-C), set by compile */
-static BOOL edprogress;
+/* Fixed (#980): bmapmul (blitz2.s:2032) and botline (2033) are gone:
+   the progress call of the editor (ed_progress, b2host.h) */
 WORD  macmask = 0;              /* blitz2.s:2036 */
 
 jmp_buf *passjmp = NULL;        /* asm passstack/passnxt, see compile.h */
@@ -127,7 +125,7 @@ tokhandler *const atokens[NATOKENS] = {
     dodefault, eos_,                                        /* 16 */
     doxinclude, doinclude, syntaxerr_t,                     /* 18 */
     doshared, dofor, donext, syntaxerr_t, syntaxerr_t,      /* 21 */
-    dodata, doread,                                         /* 26 */
+    dodata, b2doread,                                         /* 26 */
     /* the folowing should all be intercepted by getchar */
     syntaxerr_t, syntaxerr_t, syntaxerr_t, syntaxerr_t,     /* 28 */
     docerr, dothen, doelse, doeven4, doeven8,               /* 32 */
@@ -196,7 +194,7 @@ void compile(void)
     concomsp = concomstack;
     /* racing stripe stuff... */
     {
-        UWORD w = W_(CD_L(CD_MYWINDOW2) + 8);
+        UWORD w = ed_window()->Width;
         ULONG dividend;
         UWORD q;
 
@@ -205,10 +203,10 @@ void compile(void)
         /* divu numlines,d0.  DIFF: numlines==0 would trap in the asm.
            On overflow (quotient > $ffff) divu leaves d0 unchanged, whose
            low word is 0 -> -1 below, as in the asm. */
-        if (numlines == 0 || dividend / numlines > 0xffff)
+        if (b2numlines == 0 || dividend / b2numlines > 0xffff)
             q = 0;
         else
-            q = (UWORD)(dividend / numlines);
+            q = (UWORD)(dividend / b2numlines);
         if (q == 0)
             q = 0xffff;
         titleadd[0] = (WORD)q;
@@ -219,8 +217,8 @@ void compile(void)
        offset as a signed word: from 3641 bytes per row (RTG screens) it
        wrote about 28 KB before the bitmap.  The stripe is the editor's
        now: nextline reports its cells through the progress call
-       (comdata+102) if the editor announces it, else draws nothing. */
-    edprogress = CD_L(CD_PROGMARK) == CD_PROGMAGIC;
+       (comdata+102, b2host.h ed_progress) if the editor announces it,
+       else draws nothing. */
 
     /* sne debugga: only the high byte is written */
     debugga = (debugga & 0x00ff) |
@@ -353,8 +351,7 @@ BOOL nextline(void)
             if (col < riteend) {
                 titleadd[inc]++;
                 /* Fixed (#980): asm XORs byte col of rows inc and 9 - inc */
-                if (edprogress)
-                    ed_progress(inc, col);
+                ed_progress(inc, col);
             }
         }
         ext_nextline();
@@ -366,7 +363,7 @@ BOOL nextline(void)
         WORD hi = (WORD)(newat >> 16);
 
         /* Fixed (#980): asm XORs byte hi - 1 of rows 0 and 9 */
-        if ((UWORD)hi != (UWORD)(titleat >> 16) && edprogress)
+        if ((UWORD)hi != (UWORD)(titleat >> 16))
             ed_progress(0, (UWORD)(hi - 1));
         titleat = newat;
     }
@@ -374,12 +371,12 @@ BOOL nextline(void)
     linedone = 0;
     if (--linesleft == 0)
         return FALSE;
-    thisitem = thisitem->next;
-    srcptr = (UBYTE *)thisitem + 9;     /* lea 9(a0),a5 */
-    if (thisitem)
+    b2thisitem = b2thisitem->next;
+    srcptr = (UBYTE *)b2thisitem + 9;     /* lea 9(a0),a5 */
+    if (b2thisitem)
         ext_nextline();
     /* review: asm returns the Z flag of `move.l a0,thisitem` */
-    return thisitem != NULL;
+    return b2thisitem != NULL;
 }
 
 /* blitz2.s:2105 hexascii - convert d1.w to ascii at a0 */
@@ -725,7 +722,7 @@ void stopcode_c(struct m68kregs *r)
     if (!(sigs & (1UL << (stopbit & 31))))     /* btst d1,d0 */
         return;
     stopit = -1;
-    Signal(us, panicmask);
+    Signal(b2us, panicmask);
 }
 
 /* blitz2.s:2469 endstop */
@@ -735,8 +732,8 @@ void endstop(void)
         return;
     ed_closereq();              /* turn off the requester */
     clrreq = ~clrreq;
-    us->tc_SigExcept = 0;
-    us->tc_ExceptCode = NULL;
+    b2us->tc_SigExcept = 0;
+    b2us->tc_ExceptCode = NULL;
 }
 
 /* blitz2.s:2482 setcvars */
@@ -801,13 +798,13 @@ void openstopreq(const char *strs)
     }
     stopit = 0;
 
-    us->tc_ExceptCode = (APTR)stopcode_stub;
-    win = (struct Window *)CD_L(CD_REQWINDOW);  /* window */
+    b2us->tc_ExceptCode = (APTR)stopcode_stub;
+    win = ed_reqwindow();                       /* window */
     port = win->UserPort;                       /* user MsgPort */
     sig = port->mp_SigBit;                      /* Sig Bits. */
     stopbit = (stopbit & 0xff00) | sig;         /* move.b d1,stopbit+1 */
     /* the asm pokes tc_SigExcept directly (no SetExcept) */
-    us->tc_SigExcept = 1UL << (sig & 63);       /* Signal Bits */
+    b2us->tc_SigExcept = 1UL << (sig & 63);       /* Signal Bits */
 }
 
 /* ===================================================== a pass */
@@ -819,15 +816,15 @@ void dopass(void)
     int i;
 
     openstopreq(compiling);
-    sleepon();
+    ed_sleepon();
     setcvars();
 
     varoff = (WORD)0x8000;
     defaulttype = &quicktype;
 
     /* asm: passstack = a7 */
-    thisitem = (struct editem *)&firstitem;
-    linesleft = numlines + 1;
+    b2thisitem = (struct editem *)&b2firstitem;
+    linesleft = b2numlines + 1;
     linenumat = -1;
 
     resetlibs();
@@ -928,7 +925,7 @@ void dopass(void)
     asmfixer();
 
     endstop();
-    pointeron();
+    ed_pointeron();
 }
 
 /* blitz2.s:2688 pointchk */
@@ -1127,7 +1124,7 @@ void chkstop(void)
 void gostop(void)
 {
     endstop();
-    pointeron();
+    ed_pointeron();
     /* asm: a7 = errstack, jmp (errcont) */
     anyerrs = -1;
     longjmp(*errjmp, 1);
@@ -1166,8 +1163,8 @@ void debugstuff(void)
         W_(prev + 6) = (UWORD)(here - prev);
         lastcontlink = prev;
     }
-    pokel((ULONG)thisitem);
-    pokewd((UWORD)(srcptr - (UBYTE *)thisitem));
+    pokel((ULONG)b2thisitem);
+    pokewd((UWORD)(srcptr - (UBYTE *)b2thisitem));
     pokewd(0);                  /* next cont goes here! */
 }
 
@@ -1492,7 +1489,7 @@ static void handletoken(UWORD c)
     idx = (UWORD)((tok - 1) << 2);
     if (idx >= NATOKENS * 4) {
         /* Freaked out Token! */
-        flash();
+        b2flash();
         return;
     }
     /* asm: push handler, bra getchar3 */
@@ -1503,7 +1500,7 @@ static void handletoken(UWORD c)
 static void handlelib(UWORD tok)
 {
     struct blitzlib *blib;
-    UBYTE *sub = findtoke(tok, &blib);  /* toke stuff in a3 */
+    UBYTE *sub = b2findtoke(tok, &blib);  /* toke stuff in a3 */
     UWORD n;
 
     if (sub[1] & 4) {

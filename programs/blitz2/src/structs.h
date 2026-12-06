@@ -343,18 +343,7 @@ struct token {
 };
 OFFS(token, num, 4); OFFS(token, name, 6);
 
-/* edstruct (blitz2.s 274): handed to the editor's init in a1; ted copies
-   these 28 bytes into its own `tokens..remark` block */
-struct edstruct {
-    struct token *toklist;  /* 0  token list (asm: tokens) */
-    const char *menus;      /* 4  menu text (see main.c menus) */
-    APTR loadxtra;          /* 8  .xtra load callback (register based stub) */
-    APTR savextra;          /* 12 .xtra save callback */
-    APTR menu;              /* 16 menu callback (menu_stub) */
-    APTR cleanup;           /* 20 cleanup callback (0) */
-    char chars[4];          /* 24 colon, quote, label, remark chars ':".;' */
-};
-SIZE(edstruct, 28);
+/* edstruct (blitz2.s 274): the host's (comhost.c) */
 
 /* -------------------------------------------------------------- libraries */
 

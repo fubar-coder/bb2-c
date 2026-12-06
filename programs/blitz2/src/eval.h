@@ -310,7 +310,7 @@ extern struct opentry operators[];
 #define opge (&operators[20])
 
 ophandler doeqb, doneb, doltb, doleb, dogtb, dogeb;
-ophandler doeqw, donew, doltw, dolew, dogtw, dogew;
+ophandler doeqw, b2donew, doltw, dolew, dogtw, dogew;
 ophandler doeql, donel, doltl, dolel, dogtl, dogel;
 ophandler doeqf, donef, doltf, dolef, dogtf, dogef;
 ophandler doeqs, dones, dolts, doles, dogts, doges;

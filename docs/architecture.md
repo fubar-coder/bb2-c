@@ -72,8 +72,8 @@ blitz2** – TED is not a task of its own, but code in the same process.
 CLI/WB
   │
   ▼
-blitz2  wbheader/mainbit (blitz2.s:253)          main.c main()
-  │     actualbegin/begin (blitz2.s:1353)        main.c begin()
+blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
+  │     actualbegin/begin (blitz2.s:1353)        main.c b2_start()/b2_end()
   │       LoadSeg("blitz2:ted")
   │       jsr BADDR(seg)+8  ──────────────►  TED outside (ted.s:24)
   │          a1 = &edstruct                     copies edstruct (28 bytes),
@@ -99,16 +99,18 @@ blitz2  wbheader/mainbit (blitz2.s:253)          main.c main()
 * TED answers with a0 = main entry `.tomain`, a1 = `comdata`
   (table of the editor services, section 3.2) and Z=1 (`moveq #0,d0`).
 * C port: `callregs()` in `glue.c` loads the registers, calls and reads them
-  back; the callbacks of the editor go via register stubs
-  (`REGSTUB(menu)`, `loadxtra`, `savextra`, `stopcode` in `glue.c`).
+  back; the load and init of the editor is `comhost.c ed_init()`, which
+  `b2_start` calls at this point; the callbacks of the editor go via
+  register stubs (`REGSTUB(menu)`, `loadxtra`, `savextra` in `comhost.c`,
+  `stopcode` in `glue.c`).
 
 ### 2.2 Start in detail [S]
 
 | Step | blitz2.s | C port | Contents |
 |---|---|---|---|
-| 0 | – | `main.c main()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB; the C evaluator's recursion at the limits of the original's tables alone needs up to about 33 KB, so the stack check refuses the deepest of them, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
-| 1 | `wbheader` (include), `mainbit` 253 | `main.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
-| 2 | `begin` 1357 | `main.c begin()` | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
+| 0 | – | `progmain.c main()`, `main.c b2_runonstack()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB; the C evaluator's recursion at the limits of the original's tables alone needs up to about 33 KB, so the stack check refuses the deepest of them, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
+| 1 | `wbheader` (include), `mainbit` 253 | `progmain.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
+| 2 | `begin` 1357 | `main.c b2_start()` | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
 | 4 | 1392 | | `LoadSeg("blitz2:ted")`, init call (2.1) |
 | 5 | 1405–1416 | | `int` = IntuitionBase of the editor (`comdata+44`), version requester via `comdata+0`; `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
@@ -150,7 +152,7 @@ blitz2, table of the editor services).
 
 ### 3.1 `edstruct` [S]
 
-`blitz2.s:274 edstruct`, C: `main.c edstruct`. TED copies the 28 bytes into
+`blitz2.s:274 edstruct`, C: `comhost.c edstruct` (its contents from `b2api.h`). TED copies the 28 bytes into
 its variables from `tokens` on (`ted.s:6269`).
 
 | Offset | Contents | Use in TED |
@@ -170,8 +172,8 @@ directly; the layout must therefore be byte-exact.
 
 ### 3.2 `comdata`: services of the editor [S]
 
-`ted.s:6030 comdata`; C wrappers `ed_*()` in `main.c`, offsets `CD_*` in
-`main.h`. Call always `move.l comdata,aX / move.l off(aX),aX / jsr (aX)`.
+`ted.s:6030 comdata`; the services `ed_*()` of `b2host.h`, implemented
+for the comdata table in `comhost.c` (with the offsets `CD_*`). Call always `move.l comdata,aX / move.l off(aX),aX / jsr (aX)`.
 
 | Off. | TED | Purpose for blitz2 |
 |---|---|---|
@@ -203,7 +205,7 @@ For an item of the menu "COMPILER", TED calls `extmenu` (`ted.s:1542`):
 
 ```
 d6 = menu item (0 …)         a5 = firstitem (first source line)
-d7 = number of lines         jsr menu   (blitz2.s:1498, C: main.c menu_c())
+d7 = number of lines         jsr menu   (blitz2.s:1498, C: comhost.c menu_c() → main.c b2_menu())
 → d0.w = -1  cursor stays
          -2  redraw everything
          n   cursor to line n (error line, counted from 0)
@@ -216,8 +218,8 @@ via the table `menuadds` (`blitz2.s:741`):
 |---|---|---|---|
 | 0 | COMPILE AND RUN | `menu0` 1595 → `compile`, then `menu10` | `main.c menu0()` |
 | 1 | RUN | `menu10` 1605 | `main.c menu10()` |
-| 2 | CREATE EXECUTABLE | `menu1` 1556 → `compile`, `savefile` | `main.c menu1()` |
-| 3 | COMPILER OPTIONS | `menu4` 15456 | `data.c menu4()` |
+| 2 | CREATE EXECUTABLE | `menu1` 1556 → `compile`, `savefile` | `main.c b2menu1()` |
+| 3 | COMPILER OPTIONS | `menu4` 15456 | `data.c b2menu4()` |
 | 4 | CREATE RESIDENT | `menu5` 4105 | `stmts.c menu5()` |
 | 5 | VIEW NEWTYPES | `menu6` 15165 | `data.c menu6()` |
 | 6 | CLI ARGUMENT | `menu9` 15979 | `data.c menu9()` |
@@ -230,7 +232,7 @@ via the table `menuadds` (`blitz2.s:741`):
 After loading a source, TED opens `NAME.xtra` and calls `loadxtra` with
 **d7 = file handle, a6 = DOSBase** (`ted.s:710`), after saving
 correspondingly `savextra` (`ted.s:795`). `loadxtra` (`blitz2.s:15345`,
-C: `data.c loadxtra_c()`) reads the options directly into the
+C: `data.c b2_loadxtra()`) reads the options directly into the
 gadget structures of the options requester (the flags of the gadgets *are* the
 option storage), the CLI argument, the maximum values per object library,
 reallocates the object buffer (`makeiallox`) and loads the residents

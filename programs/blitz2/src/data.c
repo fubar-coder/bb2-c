@@ -2,7 +2,7 @@
  * data.c - chunk 10 (blitz2.s 14656-16015 + options2.src.new, typereq,
  * options.src, calcreq): the `mydata` globals, the built-in type nodes,
  * the Intuition requesters (as real NDK structs), the Type-Info browser
- * (menu6), .xtra load/save (loadxtra_c/savextra_c), the Options requester
+ * (menu6), .xtra load/save (b2_loadxtra/b2_savextra), the Options requester
  * (menu4), the Calculator (menu7) and the CLI argument requester (menu9).
  * See notes/survey-10.md.
  */
@@ -36,7 +36,7 @@ ULONG dirpcat = 0;                      /* 14683 */
 WORD  diropt = 0;                       /* 14684 */
 ULONG dira4 = 0, dira5 = 0, dira6 = 0;  /* 14685 */
 ULONG dirstack = 0;                     /* 14688 */
-APTR *comdata = NULL;                   /* 14689 */
+/* 14689 comdata: the host's (comhost.c) */
 
 /* 14693 convtable / 14704 operators: chunk 06 (eval.c).
    14831 modetable: chunk 02 (compile.c). */
@@ -819,7 +819,7 @@ static struct Gadget typereqga1 = {(struct Gadget *)&typereqga2, 247, 28, 10, 92
 static struct Image typereqla17 = {0};
 static struct PropInfo typereqvp1 = {13, (UWORD)-1, 0, (UWORD)-1, 32768, 0, 0, 0, 0, 0, 0};
 static struct Gadget typereqga2 = {(struct Gadget *)&typereqga3, 76, 138, 176, 8, 0, 1, 4, NULL, NULL, NULL, 0, (APTR)&typereqsg1, 2, NULL};
-static struct StringInfo typereqsg1 = {(UBYTE *)typereqla21, (UBYTE *)undobuffer, 0, 32, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo typereqsg1 = {(UBYTE *)typereqla21, (UBYTE *)b2undobuffer, 0, 32, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 static UBYTE typereqla21[32] = "";
 static struct Gadget typereqga3 = {(struct Gadget *)&typereqga4, 16, 136, 48, 12, 0, 1, 1, (APTR)&typereqbo7, NULL, (struct IntuiText *)&typereqin2, 0, NULL, 3, NULL};
 static struct Gadget typereqga4 = {(struct Gadget *)&typereqga5, 96, 156, 88, 12, 0, 5, 1, (APTR)&typereqbo8, NULL, (struct IntuiText *)&typereqin3, 0, NULL, 4, NULL};
@@ -991,28 +991,28 @@ static UBYTE optreqla110[22] = "                     ";
 static struct IntuiText optreqin37 = {1, 0, 1, 0, 0, NULL, (UBYTE *)optreqla111, NULL};
 static UBYTE optreqla111[22] = "                     ";
 struct Gadget optreqga1 = {(struct Gadget *)&optreqga2, 140, 78, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg1, 1, NULL};
-struct StringInfo optreqsg1 = {(UBYTE *)optreqla48, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 16384, NULL};
+struct StringInfo optreqsg1 = {(UBYTE *)optreqla48, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 16384, NULL};
 static UBYTE optreqla48[12] = "16384";
 struct Gadget optreqga2 = {(struct Gadget *)&optreqga3, 348, 78, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg2, 2, NULL};
-struct StringInfo optreqsg2 = {(UBYTE *)optreqla49, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 32768, NULL};
+struct StringInfo optreqsg2 = {(UBYTE *)optreqla49, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 32768, NULL};
 static UBYTE optreqla49[12] = "16384";
 struct Gadget optreqga3 = {(struct Gadget *)&optreqga4, 140, 90, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg3, 3, NULL};
-struct StringInfo optreqsg3 = {(UBYTE *)optreqla50, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 4096, NULL};
+struct StringInfo optreqsg3 = {(UBYTE *)optreqla50, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 4096, NULL};
 static UBYTE optreqla50[12] = "4096";
 struct Gadget optreqga4 = {(struct Gadget *)&optreqga5, 348, 90, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg4, 4, NULL};
-struct StringInfo optreqsg4 = {(UBYTE *)optreqla51, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 4096, NULL};
+struct StringInfo optreqsg4 = {(UBYTE *)optreqla51, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 4096, NULL};
 static UBYTE optreqla51[12] = "4096";
 struct Gadget optreqga5 = {(struct Gadget *)&optreqga6, 140, 102, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg5, 5, NULL};
-struct StringInfo optreqsg5 = {(UBYTE *)optreqla52, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 8192, NULL};
+struct StringInfo optreqsg5 = {(UBYTE *)optreqla52, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 8192, NULL};
 static UBYTE optreqla52[12] = "8192";
 struct Gadget optreqga6 = {(struct Gadget *)&optreqga7, 348, 102, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg6, 6, NULL};
-struct StringInfo optreqsg6 = {(UBYTE *)optreqla53, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 10240, NULL};
+struct StringInfo optreqsg6 = {(UBYTE *)optreqla53, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 10240, NULL};
 static UBYTE optreqla53[12] = "10240";
 struct Gadget optreqga7 = {(struct Gadget *)&optreqga8, 132, 130, 40, 8, 0, 2051, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg7, 7, NULL};
-struct StringInfo optreqsg7 = {(UBYTE *)optreqla54, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 100, NULL};
+struct StringInfo optreqsg7 = {(UBYTE *)optreqla54, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 100, NULL};
 static UBYTE optreqla54[12] = "100";
 struct Gadget optreqga8 = {(struct Gadget *)&optreqga9, 132, 138, 40, 8, 0, 2051, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg8, 8, NULL};
-struct StringInfo optreqsg8 = {(UBYTE *)optreqla55, (UBYTE *)undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 20, NULL};
+struct StringInfo optreqsg8 = {(UBYTE *)optreqla55, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 20, NULL};
 static UBYTE optreqla55[12] = "20";
 struct Gadget optreqga9 = {(struct Gadget *)&optreqga10, 384, 24, 24, 12, 128, 257, 1, (APTR)&optreqbo11, NULL, (struct IntuiText *)&optreqin18, 0, NULL, 9, NULL};
 struct Gadget optreqga10 = {(struct Gadget *)&optreqga15, 384, 36, 24, 12, 128, 257, 1, (APTR)&optreqbo12, NULL, (struct IntuiText *)&optreqin19, 0, NULL, 10, NULL};
@@ -1033,9 +1033,9 @@ struct Gadget optreqga24 = {(struct Gadget *)&optreqga25, 388, 138, 16, 8, 4, 1,
 struct Gadget optreqga25 = {(struct Gadget *)&optreqga26, 20, 130, 112, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&optreqin34, 0, NULL, 25, NULL};
 struct Gadget optreqga26 = {(struct Gadget *)&optreqga27, 20, 138, 112, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&optreqin35, 0, NULL, 26, NULL};
 struct Gadget optreqga27 = {(struct Gadget *)&optreqga28, 220, 130, 168, 8, 0, 3, 4, NULL, NULL, NULL, 0, (APTR)&optreqsgz, 27, NULL};
-struct StringInfo optreqsgz = {(UBYTE *)((UBYTE *)resbuff), (UBYTE *)undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+struct StringInfo optreqsgz = {(UBYTE *)((UBYTE *)resbuff), (UBYTE *)b2undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 struct Gadget optreqga28 = {NULL, 220, 138, 168, 8, 0, 3, 4, NULL, NULL, NULL, 0, (APTR)&optreqsgy, 28, NULL};
-struct StringInfo optreqsgy = {(UBYTE *)((UBYTE *)resbuff+68), (UBYTE *)undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+struct StringInfo optreqsgy = {(UBYTE *)((UBYTE *)resbuff+68), (UBYTE *)b2undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 struct Requester calcreq = {NULL, 100, 34, 376, 84, 0, 0, (struct Gadget *)&calcreqga1, (struct Border *)&calcreqbo1, (struct IntuiText *)&calcreqin1};
 static struct Border calcreqbo1 = {0, 0, 2, 1, 1, 3, (WORD *)calcreqla1, (struct Border *)&calcreqla2};
 static WORD calcreqla1[6] = {351, 28, 120, 28, 120, 39};
@@ -1082,7 +1082,7 @@ static UBYTE calcreqla27[6] = " HEX ";
 static struct IntuiText calcreqin6 = {1, 0, 1, 4, 2, NULL, (UBYTE *)calcreqla31, NULL};
 static UBYTE calcreqla31[10] = " BYE BYE ";
 static struct Gadget calcreqga1 = {(struct Gadget *)&calcreqga2, 124, 30, 224, 8, 0, 1, 0x1004, NULL, NULL, NULL, 0, (APTR)&calcreqsg1, 1, NULL};
-static struct StringInfo calcreqsg1 = {(UBYTE *)calcreqla15, (UBYTE *)undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo calcreqsg1 = {(UBYTE *)calcreqla15, (UBYTE *)b2undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 static UBYTE calcreqla15[128] = "";
 static struct Gadget calcreqga2 = {(struct Gadget *)&calcreqga3, 16, 48, 48, 12, 128, 257, 1, (APTR)&calcreqbo5, NULL, (struct IntuiText *)&calcreqin3, 0, NULL, 2, NULL};
 static struct Gadget calcreqga3 = {(struct Gadget *)&calcreqga4, 312, 48, 48, 12, 0, 257, 1, (APTR)&calcreqbo6, NULL, (struct IntuiText *)&calcreqin4, 0, NULL, 3, NULL};
@@ -1112,7 +1112,7 @@ static UBYTE argreqla12[5] = " OK ";
 static struct IntuiText argreqin3 = {1, 0, 1, 4, 2, NULL, (UBYTE *)argreqla16, NULL};
 static UBYTE argreqla16[9] = " CANCEL ";
 static struct Gadget argreqga1 = {(struct Gadget *)&argreqga2, 12, 22, 384, 8, 0, 5, 4, NULL, NULL, NULL, 0, (APTR)&argreqsg1, 1, NULL};
-static struct StringInfo argreqsg1 = {(UBYTE *)argreqla8, (UBYTE *)undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo argreqsg1 = {(UBYTE *)argreqla8, (UBYTE *)b2undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 UBYTE argreqla8[128] = "";
 static struct Gadget argreqga2 = {(struct Gadget *)&argreqga3, 8, 40, 40, 12, 0, 5, 1, (APTR)&argreqbo3, NULL, (struct IntuiText *)&argreqin2, 0, NULL, 2, NULL};
 static struct Gadget argreqga3 = {NULL, 328, 40, 72, 12, 0, 5, 1, (APTR)&argreqbo4, NULL, (struct IntuiText *)&argreqin3, 0, NULL, 3, NULL};
@@ -1298,7 +1298,7 @@ static void allofem(struct typelist *tl)
 /* beep: DisplayBeep on the editor screen (comdata+40) */
 static void typebeep(void)
 {
-    DisplayBeep((struct Screen *)CD_L(CD_MYSCREEN));
+    DisplayBeep(ed_screen());
 }
 
 /* blitz2.s:15165 menu6 - Flashy Type Information.... */
@@ -1462,11 +1462,9 @@ static const struct { UWORD size; APTR const *addrs; } optspnts[] = {
 /* 15339 optssave: 2*1 + 14*2 + 6*4 + 544 + 384 = 982 bytes */
 static FAR_BSS UBYTE optssave[2 + 14 * 2 + 6 * 4 + sizeof(resbuff) + sizeof(xpathname)];
 
-/* blitz2.s:15345 loadxtra - editor callback: r->d[7] file handle,
-   r->a[6] DOSBase */
-void loadxtra_c(struct m68kregs *r)
+/* blitz2.s:15345 loadxtra - editor callback: fh the file (asm d7) */
+void b2_loadxtra(BPTR fh)
 {
-    BPTR fh = (BPTR)r->d[7];
     int g, i;
     jmp_buf jb, *olderr;
 
@@ -1515,10 +1513,9 @@ done2:
     nomemshow();                        /* fixed (#369) */
 }
 
-/* blitz2.s:15412 savextra - editor callback: r->d[7] file handle */
-void savextra_c(struct m68kregs *r)
+/* blitz2.s:15412 savextra - editor callback: fh the file (asm d7) */
+void b2_savextra(BPTR fh)
 {
-    BPTR fh = (BPTR)r->d[7];
     struct blitzlib *l;
     int g, i;
 
@@ -1553,7 +1550,7 @@ static void optsnap(int save)
 }
 
 /* blitz2.s:15456 menu4 - options requester */
-void menu4(void)
+void b2menu4(void)
 {
     int i;
     optsnap(1);
@@ -1659,7 +1656,7 @@ void optsdone(UWORD gadget, WORD allchg, WORD reschg)
     if (gadget == 18)
         menu0();                        /* jmp menu0 */
     else if (gadget == 19)
-        menu1();                        /* jmp menu1 */
+        b2menu1();                        /* jmp menu1 */
 }
 
 /* blitz2.s:15612 menu4canc - cancel */

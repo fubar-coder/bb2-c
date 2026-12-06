@@ -1229,7 +1229,7 @@ static ULONG tokechx(const UBYTE *before)
 ULONG tokecode(UWORD tok, UWORD form)
 {
     struct blitzlib *bl;
-    UBYTE *sub = findtoke(tok, &bl);
+    UBYTE *sub = b2findtoke(tok, &bl);
     WORD formsleft;
     ULONG off;
 
@@ -1242,9 +1242,9 @@ ULONG tokecode(UWORD tok, UWORD form)
     if (W_(sub) == 0)
         goto simple;
     if (B_(sub + 1) & 0x04)
-        tokeerr();
+        b2tokeerr();
     if (B_(sub + 1) & 0x08)
-        tokeerr();
+        b2tokeerr();
 
     /* OK, it's a complex sorta token... */
     sub += 6;                           /* skip node */
@@ -1252,7 +1252,7 @@ ULONG tokecode(UWORD tok, UWORD form)
         UWORD info = W_(sub);
         sub += 2;
         if ((WORD)info < 0)
-            tokeerr();
+            b2tokeerr();
         sub = (UBYTE *)(((ULONG)sub + (info & 255) + 1) & ~1UL);
         if (--formsleft < 0)
             break;
@@ -1274,7 +1274,7 @@ go4it:
 
 simple:
     if (formsleft)
-        tokeerr();
+        b2tokeerr();
     if (W_(sub + 6))
         goto be4it;
     if (tokechx(sub + 8))
@@ -1350,7 +1350,7 @@ UBYTE *maketjsr(ULONG addr, UWORD tok, UWORD form, struct blitzlib **libp)
     o->addr = addr;
     o->next = t->offs;
     t->offs = o;
-    sub = findtoke(tok, &l);            /* use this library - NOW! */
+    sub = b2findtoke(tok, &l);            /* use this library - NOW! */
     if (libp)
         *libp = l;
     return sub;
@@ -1424,7 +1424,7 @@ UBYTE *looktoke(UWORD tok, struct blitzlib **libp)
 
 /* blitz2.s:6277 findtoke - d1=token. return a2.l=lib, a3.l=sub.  The
    lookup is looktoke, .found's use of the lib is here. */
-UBYTE *findtoke(UWORD tok, struct blitzlib **libp)
+UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp)
 {
     struct blitzlib *l;
     UBYTE *sub = looktoke(tok, &l);
@@ -1514,7 +1514,7 @@ void loadlibs(void)
     linklibgroup(compilerlibs, &tail);
     if (!ext_loadlibs(&tail)) {
         acidlibsat = loadlibgroup(acidlibs, acidname, &tail);
-        deflibsat = loadlibgroup(deflibs, defname, &tail);
+        deflibsat = loadlibgroup(deflibs, b2defname, &tail);
     }
     /* all libs read in, now to link 'em up. */
     tail->next = NULL;
@@ -1525,7 +1525,7 @@ void loadlibs(void)
 /* blitz2.s:6392 loadblitzlibs - load in blitz libs only! */
 void loadblitzlibs(void)
 {
-    UBYTE *dst = undobuffer;
+    UBYTE *dst = b2undobuffer;
     const char *src = libsdir;
     UBYTE *namepos;
     struct node *node = (struct node *)&libslist; /* lib names! */
@@ -1539,7 +1539,7 @@ void loadblitzlibs(void)
         ;
     if (!libsdir[0]) {
         /* asm: a0 == undobuffer after reading undobuffer[-1] */
-        dst = undobuffer;
+        dst = b2undobuffer;
     } else {
         dst -= 2;
         /* DIFF: '/' as in the compiler of the CD (2.10, docs/v2.10, #2);
@@ -1569,7 +1569,7 @@ void loadblitzlibs(void)
         while ((*dst++ = *src++) != 0)
             ;
         fpos = dst;                     /* pointer for lib name */
-        lk = Lock((STRPTR)undobuffer, ACCESS_READ);
+        lk = Lock((STRPTR)b2undobuffer, ACCESS_READ);
         if (!lk)
             continue;                   /* .exdone2 */
         fpos[-1] = '/';
@@ -1586,7 +1586,7 @@ void loadblitzlibs(void)
                 d = fpos;
                 while ((*d++ = *s++) != 0)
                     ;
-                loadalib((STRPTR)undobuffer, &tail);
+                loadalib((STRPTR)b2undobuffer, &tail);
             }
         }
         UnLock(lk);                     /* .exdone */

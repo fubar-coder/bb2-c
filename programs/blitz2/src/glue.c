@@ -51,29 +51,6 @@ __asm__(
 "   rts\n"
 );
 
-/* Entry stubs for code that is called with register arguments by the
-   editor or by exec.  The stack frame after the movem is a struct
-   m68kregs; the C handler may change it, the changes become the return
-   registers. */
-#define REGSTUB(name)                                   \
-__asm__(                                                \
-"   .text\n"                                            \
-"   .even\n"                                            \
-"   .globl  _" #name "_stub\n"                          \
-"_" #name "_stub:\n"                                    \
-"   movem.l d0-d7/a0-a6,-(sp)\n"                        \
-GLUE_LOAD_A4                                            \
-"   move.l  sp,-(sp)\n"                                 \
-"   jsr     _" #name "_c\n"                             \
-"   addq.l  #4,sp\n"                                    \
-"   movem.l (sp)+,d0-d7/a0-a6\n"                        \
-"   tst.l   d0\n"                                       \
-"   rts\n"                                              \
-)
-
-REGSTUB(menu);
-REGSTUB(loadxtra);
-REGSTUB(savextra);
 REGSTUB(stopcode);
 
 ULONG ffpcall(WORD lvo, ULONG arg1, ULONG arg2, UWORD *ccr)

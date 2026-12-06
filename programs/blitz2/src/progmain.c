@@ -1,14 +1,13 @@
 /*
  * progmain.c - the start of the programs blitz2 and blitz2-ab3 (blitz2.s
- * wbheader and mainbit, the editor's load of begin).
+ * wbheader and mainbit).
  *
  * The compiler itself is the library blitz2_core; this file is the
  * program around it: main runs blitz2main on the compiler's stack
  * (b2_runonstack), blitz2main takes the arguments and the stack size
  * from the CLI or the Workbench, and calls b2_start, the editor's main
- * loop and b2_end.  The editor (blitz2:ted, or what ext_editor names) is
- * loaded and initialised by ed_init, which b2_start calls where blitz2.s
- * loads it, and released by ed_exit (b2_end).
+ * loop (ed_main) and b2_end (b2api.h).  The editor is the host's
+ * (b2host.h, comhost.c).
  */
 #include <string.h>
 #include <proto/exec.h>
@@ -26,49 +25,6 @@ static const char wb_infoname[] = ".info";      /* wb:103 */
 
 /* libnix: WBStartup message when started from Workbench */
 extern struct WBStartup *_WBenchMsg;
-
-/* ================================================== the editor */
-
-static BPTR segadd;                     /* blitz2.s:1288 */
-static char segname[] = "blitz2:ted";   /* 1289 */
-static APTR edmain;                     /* the editor's main entry */
-
-/* blitz2.s:1392 load the editor and call its init (seg+8 = ted
-   `outside`): a1=edstruct in; Z=1 ok, a0=editor main entry, a1=comdata
-   out */
-BOOL ed_init(void)
-{
-    struct m68kregs r;
-
-    segadd = LoadSeg((CONST_STRPTR)ext_editor(segname));
-    if (!segadd)
-        return FALSE;                   /* fail2a */
-    memset(&r, 0, sizeof(r));
-    r.a[1] = (ULONG)&edstruct;
-    if (!(callregs((UBYTE *)BADDR(segadd) + 8, &r) & CCR_Z)) {
-        UnLoadSeg(segadd);              /* fail3 1460 */
-        return FALSE;
-    }
-    edmain = (APTR)r.a[0];              /* asm: move.l a0,-(a7) */
-    comdata = (APTR *)r.a[1];
-    return TRUE;
-}
-
-/* blitz2.s:1460 fail3 */
-void ed_exit(void)
-{
-    UnLoadSeg(segadd);
-}
-
-/* goto editor with filename! (returns when the user quits) */
-static void ed_main(void)
-{
-    struct m68kregs r;
-
-    memset(&r, 0, sizeof(r));
-    r.a[0] = (ULONG)ext_editorarg(progfile);
-    callregs(edmain, &r);
-}
 
 /* ================================================== main (wbheader) */
 
@@ -141,7 +97,7 @@ static int blitz2main(int argc, char **argv)
     stack = 4000;
 #endif
     if (b2_start(stack))
-        ed_main();
+        ed_main(progfile);          /* goto editor with filename! */
     result = b2_end();
     if (ext_result(&rc))
         return rc;

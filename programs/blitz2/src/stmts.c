@@ -378,19 +378,19 @@ UWORD gettokeps(UWORD c, UWORD *toke, UWORD *form)
 
     if (c & 0x8000) {                   /* asm: bpl .evaltoke (N of d0) */
         if (!(c & userand))
-            tokeerr();
+            b2tokeerr();
         tk = c & 0x7fff;                /* got toke number */
         c = getchar3();
     } else {
         value = evalconst(&c, &isfloat);
         if (value > 65535 || isfloat)
-            tokeerr();
+            b2tokeerr();
         tk = (UWORD)value;
     }
     if (c == ',') {
         value = evalconst2(&c, &isfloat);
         if (value > 65535 || isfloat)
-            tokeerr();
+            b2tokeerr();
         fm = (UWORD)value;
     }
     *toke = tk;
@@ -426,7 +426,7 @@ void dosysjsr(UWORD c)
     ULONG toke = evalconst(&c, NULL);
 
     if (toke >= 0x10000)
-        tokeerr();
+        b2tokeerr();
     tokejsr((UWORD)toke);
 }
 
@@ -822,7 +822,7 @@ void freeallox(void)
    cannot be allocated the old one and its limit stay, macrolen keeps the
    user's value, and the out of memory notice is made pending (fixed
    #1176: it failed silently; nomemnote, shown where blitz2 returns to the
-   editor: loadxtra_c, menu_c for optsdone).  The next change of the
+   editor: b2_loadxtra, b2_menu for optsdone).  The next change of the
    options tries again; at the start there is no old buffer and blitz2
    gives up. */
 #define MACROMIN 8192                   /* blitz2.s optreqsg5's default */
@@ -1114,7 +1114,7 @@ void menu5(void)
     if (!fh)
         return;
     wr.fh = fh;
-    sleepon();
+    ed_sleepon();
     killoffs();
     Write(fh, tsthead, 32);             /* header */
     wr.pos = 0;                         /* offset from start of file! */
@@ -1140,7 +1140,7 @@ void menu5(void)
     Seek(fh, 28, OFFSET_BEGINNING);
     Write(fh, &hunksize, 4);
     Close(fh);
-    pointeron();
+    ed_pointeron();
 }
 
 /* blitz2.s:4483 fixconsts.

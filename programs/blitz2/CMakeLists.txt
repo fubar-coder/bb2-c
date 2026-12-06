@@ -71,16 +71,20 @@ blitz2_compile(blitz2_core)
 target_compile_options(blitz2_core PRIVATE --embed-dir=${COMPILERLIB_DIR})
 add_dependencies(blitz2_core compilerlib_big)
 set_property(SOURCE src/asmlibs.c APPEND PROPERTY OBJECT_DEPENDS ${COMPILERLIB_DIR}/compilerlib.big)
+# src/comhost.c: the editor services of src/b2host.h for blitz2 and
+# blitz2-ab3, the editor called through its comdata table; with the
+# editor's entry stubs (assembler, like the glue's)
 if(BLITZ2_COVERAGE)
-	cov_exclude(${glue_sources})        # their entry stubs load a4
+	cov_exclude(${glue_sources} src/comhost.c)  # their entry stubs load a4
 endif()
 if(BLITZ2_LTO)
-	set_source_files_properties(${glue_sources} src/div64.c PROPERTIES COMPILE_OPTIONS -fno-lto)
+	set_source_files_properties(${glue_sources} src/div64.c src/comhost.c
+		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
 # blitz2_program(TARGET SOURCES...): one compiler, the program's start
-# (src/progmain.c) and the implementation of the extension points in
-# SOURCES with the core.  The core is linked whole (--whole-archive): the
+# (src/progmain.c), the editor services (src/comhost.c) and the
+# implementation of the extension points in SOURCES with the core.  The core is linked whole (--whole-archive): the
 # glue's entry stubs and the exit-list entry mystackexit (main.c) are
 # referenced only from assembler or a linker set, which would not pull
 # their members out of an archive.
@@ -90,7 +94,7 @@ set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE
 	"LINKER:--whole-archive" "<LINK_ITEM>" "LINKER:--no-whole-archive")
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE)
 function(blitz2_program target)
-	add_executable(${target} src/progmain.c ${ARGN})
+	add_executable(${target} src/progmain.c src/comhost.c ${ARGN})
 	blitz2_compile(${target})
 	if(BLITZ2_COVERAGE)
 		cov_link(${target} ${target})

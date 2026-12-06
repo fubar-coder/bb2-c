@@ -611,3 +611,39 @@ Group 2 (task 2.1, D3, D5), measured on 30b323aa8:
 - a4 areas: blitz2 25,476 -> 25,480, blitz2-ab3 39,124 -> 39,128; the
   prev comparison (`_prev`, `ab3_cli_N`, 727 tests) identical, also
   `blitz2_expr_limits_prev` (minus64 unchanged).
+
+Group 2 (task 2.2, D1, D4):
+
+- `b2api.h`: `b2_runonstack`, `b2_start`, `b2_end`, `b2_menu(item,
+  first, numlines)` (returns menuret), `b2_loadxtra(fh)`,
+  `b2_savextra(fh)`, `b2_toklist()`, `b2_menus`, `b2_chars`.
+  `b2host.h`: `ed_init`, `ed_exit`, `ed_main(file)` (the session; the
+  program calls `ed_main`), the data `IntuitionBase`, `ed_screen`,
+  `ed_window`, `ed_reqwindow`, and the services (`ed_openreq` ...
+  `ed_pointeron`, `ed_sleepon`, `ed_progress`, `ed_nomem`). Not given:
+  `combitmap` and the bitmap row size (not used since #980), colours
+  (the compiler reads none).
+- `src/comhost.c` (blitz2, blitz2-ab3; `-fno-lto` like the glue, for its
+  entry stubs) holds `edstruct`, `REGSTUB(menu/loadxtra/savextra)`, the
+  `CD_*` offsets and the `callregs` wrappers. The marks of TED-C's
+  additions stay a matter of this host while C5 and Rc exist: it asks
+  for failing requesters in `ed_init`, `ed_progress` does nothing
+  without 'TEDp'. `ed_hasnomem` stays in `b2host.h` (parse.c chooses
+  TED's alert or the error requester by it) until the comdata host
+  goes (group 4: always TRUE).
+- The 20 symbols: `IntuitionBase` is the host's (defined in
+  `comhost.c`, the library uses it); `callregs` stays the library's
+  (`glue.c`), TED's copy goes in group 4; `progfile` and `wbmess` are
+  static in `progmain.c`; `pointeron`/`sleepon` are the services
+  `ed_pointeron`/`ed_sleepon`; the other 14 are renamed on the compiler
+  side with the prefix `b2` (`b2undobuffer`, `b2menu1`, `b2menu4`,
+  `b2returncode`, `b2us`, `b2defname`, `b2donew`, `b2doread`,
+  `b2findtoke`, `b2firstitem`, `b2numlines`, `b2thisitem`, `b2flash`,
+  `b2tokeerr`; comments naming the blitz2.s labels unchanged). Checked
+  with `nm` of the non-LTO objects: of the 20 only `callregs` and
+  `IntuitionBase` are defined.
+- Programs: blitz2 text 141,436 -> 141,840 (+404, the wrappers no
+  longer inlined by LTO), blitz2-ab3 162,028 -> 162,376; a4 areas
+  25,480 (blitz2, unchanged) and 39,128 -> 39,136 (blitz2-ab3).
+  Prev comparison (`_prev`, `ab3_cli_N`), `ted_ab` and
+  `ted_ab_originals` (C5 and Rc included) identical.
