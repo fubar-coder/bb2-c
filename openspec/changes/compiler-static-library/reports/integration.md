@@ -141,3 +141,14 @@ Logs and the driver sources: in the scratchpad of the measuring agent
 ## Acceptance
 
 Clean rebuild of main without warnings; prev 30b323aa8, no PREV_INTENDED. `ctest --preset all`: 2870 of 2870 passed (1050 s). `ctest --preset bug-orig`: 19 failing on purpose (REPRODUCED or libs tests that fail by design), none in the areas this batch changed. `ctest --preset originals`: 1737 of 1739; `bug_orig_riseriallib_receiveblock_stop__receiveblock_stop_originals` passed on rerun; `bug_orig_freqlib_64_lines__tall_screen_originals` fails deterministically (the original's cell crashes, V4) and is being analysed.
+
+### The freqlib case, settled
+
+`bug_orig_freqlib_64_lines__tall_screen_originals` was not caused by this
+batch: the tools of 30b323aa8 fail and pass exactly as main's. The
+original overwrites the test driver's code (#160), and its end depends on
+the saved machine state of the emulator session. The test and
+`riseriallib-receiveblock-stop`, of the same class, now declare the end as
+not defined (`abnormal = ["any"]`, tests/README.md "An original that
+corrupts memory"), commit ea02f6b73; both sides pass, also on fresh
+machine states.
