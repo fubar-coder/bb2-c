@@ -1885,9 +1885,9 @@ The bugs the rework fixes keep the fix workflow:
 `tests/bug-orig/compiler/compiler-point-whole-div` (#1231,
 `fixed-orig = 1231`) and `tests/blitz2/select-case-exact` (#1238,
 `fixed-orig = 1238`).
-The type warnings are judged by the tests of `tests/ab3` (`warn-*` in
-`tests/ab3/model`, `typewarn*.expect` in `tests/ab3/cli`), not by
-`expr-tsr-*`. A test on which the original agrees
+The type warnings are judged on the console of `blitz2-compiler`
+(`tests/blitz2/compiler-cli`, the cases `warn_*` and `typewarn_*`; the
+editor shows none, `warn-types`), not by `expr-tsr-*`. A test on which the original agrees
 (`literal-strings`, `literal-include`, `stop-off`) has the same
 assertions in both cells, without a key. Where a test judges the printed
 output (`output`) or the compile result (`compile`) it is the expectation of the correct

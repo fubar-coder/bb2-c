@@ -1,0 +1,8 @@
+[compile]
+warn_longwrap.bas:15: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:16: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:17: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:18: warning: Float beyond the Long range wraps [longwrap]
+rc=5
+[executable]
+yes

@@ -1,0 +1,19 @@
+; warn_datafrac_many - 10 places of the warning datafrac: on the console
+; every place, its line each (the editor shows none);
+; the executable is written.
+; the case datafrac_many
+  Restore dfm_d
+  Read a.b
+  NPrint a
+End
+.dfm_d
+Data.b 1.5
+Data.b 2.5
+Data.b 3.5
+Data.b 4.5
+Data.b 5.5
+Data.b 6.5
+Data.b 7.5
+Data.b 8.5
+Data.b 9.5
+Data.b 10.5

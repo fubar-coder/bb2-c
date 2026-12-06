@@ -1,0 +1,6 @@
+[compile]
+typewarn_err.bas:5: warning: Whole division keeps its fraction [divfrac]
+typewarn_err.bas:6: Illegal Operator for Type
+rc=10
+[executable]
+no

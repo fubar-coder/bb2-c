@@ -1,6 +1,6 @@
 ; warn-types - one place of each type warning in the editor (change
 ; type-system-rework, spec compiler/warnings): the editor shows none (no
-; requesters; the console prints each: tests/ab3/cli/typewarn_r).
+; requesters; the console prints each: compiler-cli/typewarn_r).
 ; divfrac (a whole
 ; division under a Quick destination), divquick (beside a Quick, without a
 ; destination), floattop (the top operation with a Quick under a Float

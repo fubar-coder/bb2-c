@@ -1,0 +1,14 @@
+[compile]
+warn_datafrac_many.bas:10: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:11: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:12: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:13: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:14: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:15: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:16: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:17: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:18: warning: Fraction of a Data.b value discarded [datafrac]
+warn_datafrac_many.bas:19: warning: Fraction of a Data.b value discarded [datafrac]
+rc=5
+[executable]
+yes
