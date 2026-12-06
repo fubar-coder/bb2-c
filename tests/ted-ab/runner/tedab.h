@@ -24,7 +24,8 @@
  *   ; @font 6            decode the dumps with the 6 pixel font
  *   ; @xtra norunerr     .xtra with runtime errors / debugger off (the
  *                        source's own, else the corpus ref run's defaults)
- *   ; @combos R5 Cc     the combinations the test runs in (default R5 Cc)
+ *   ; @combos R5 Cc     the combinations the test runs in (default: every one
+ *                        the pass names: R5, Cc, and Pc with the prev build)
  *   ; @est SEC           estimated run time (default 5)
  *   ; @roundtrip         = @expect same FILE, @expect bak FILE.bak
  *   ; @expect KIND ARGS  checked on the host after the run (in work/; the

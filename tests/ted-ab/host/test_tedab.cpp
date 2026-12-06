@@ -73,7 +73,7 @@ TEST_CASE("directives", "[test]")
     Test k("; @source K internet/demos/memo.bb2\n; @expect tedsave memo.bb2 internet/demos/memo.bb2\n");
     REQUIRE(k.rc == 0);
     CHECK(std::string(k.t.file) == "memo.bb2");
-    CHECK(k.t.combos == ((1u << TEDAB_R5) | (1u << TEDAB_CC)));   // R5 and Cc, not Pc
+    CHECK(k.t.combos == ((1u << TEDAB_NCOMBOS) - 1));   // every combination the pass names
 
     Test none("; @source none\n; @nofiles\n");
     REQUIRE(none.rc == 0);
