@@ -124,11 +124,12 @@ BOOL findcase(void);
 
 /* --------------------------------------------------- blitz2 callbacks */
 
-/* ted.s:2771 doclean (chunk 03, src/mouse.c): calls `cleanup` (if != 0)
-   with all registers saved.  Host: counts. */
+/* ted.s:2771 doclean (chunk 03, src/mouse.c): calls `cleanup` (if != 0;
+   the compiler sets none).  Host: counts. */
 void doclean(void);
 /* `loadxtra`/`savextra` (fileopen2 ted.s:710, realsave ted.s:795): jsr with
-   d7 = file handle, a6 = DOSBase (src/glue.c via callregs; host: counts).
+   d7 = file handle, a6 = DOSBase (Amiga: the compiler's b2_loadxtra and
+   b2_savextra, src/glue.c; the command-line run's hooks; host: counts).
    Only called when the pointer is != 0. */
 void call_loadxtra(tedfh fh);
 void call_savextra(tedfh fh);

@@ -18,6 +18,9 @@
 #include "keymap.h"
 #include "literal.h"
 
+#include "b2api.h"               /* the compiler (programs/blitz2/src) */
+#include "b2host.h"
+
 #include "structs.h"
 #include "glue.h"
 #include "main.h"

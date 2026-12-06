@@ -120,10 +120,10 @@ void extmenu(UWORD code)
 
     if (!menurout)
         return;                                 /* .skip */
-    /* lsr #4,d6; a5 = firstitem, d7 = numlines (glue.c).  The original
-       compiler may call extalloc -> outmem: longjmp over its frames (as
-       ted.s; blitz2-c allocates itself and cleans up, fixed #369). */
-    line = call_menurout((UWORD)(code >> 4));
+    /* lsr #4,d6; a5 = firstitem, d7 = numlines: the compiler's menu
+       (b2api.h, the item, the first line and the number of lines; it
+       allocates itself and cleans up, fixed #369) */
+    line = (WORD)b2_menu((UWORD)(code >> 4), (struct editem *)firstitem, numlines);
     showme();
     /* move.l thisitem,a4: gotolined0 starts from thisitem */
     if (line == -2) {

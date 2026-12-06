@@ -3,9 +3,10 @@
  *
  * Mouse selection (mousedown, gomouse), the goto requester, Workbench
  * open/close, the console window for running programs (openio/closeio,
- * comdata+60/64), the gadget services for blitz2 (actgad, refgads), the
- * help key display, the COMPILER menu (getstuff), the label column
- * (showmice), printmem, outmem/extalloc/doalert, doclean.
+ * services of the compiler, b2host.h), the gadget services for the
+ * compiler (actgad, refgads), the help key display, the COMPILER menu
+ * (getstuff), the label column (showmice), printmem, outmem/doalert,
+ * doclean.
  *
  * The asm keeps its state in registers across calls; the C locals are
  * named after what they hold (the register in the comments).  Where a
@@ -632,11 +633,10 @@ void help(void)
     Execute((STRPTR)helpex, 0, 0);              /* jmp execute(a6) */
 }
 
-/* ted.s:2771 doclean */
+/* ted.s:2771 doclean: jsr (cleanup) if it is set - blitz2's edstruct has
+   none (0, ed_init), so nothing is called */
 void doclean(void)
 {
-    if (cleanup)
-        call_cleanup();                         /* all registers saved */
 }
 
 /* ted.s:2781 getstuff */
@@ -788,26 +788,10 @@ void printmem(void)
 
 /* ----------------------------------------------- memory errors */
 
-/* ted.s:3049 extalloc - external allocmem */
-APTR extalloc(ULONG size, ULONG flags)
-{
-    APTR p = AllocMem(size, flags);
-
-    if (p)
-        return p;
-    if (!memstack) {
-        /* Fixed (#1008): before TED's main loop (the compiler's start)
-           outmem has no frame to go to (the asm continued with a7 = 0):
-           the alert, and 0 to the compiler, whose requester stays open */
-        doalert();
-        return NULL;
-    }
-    /* survey-03 I.7: leaves the compiler in the middle of its run - kept
-       for the original compiler, which does not test the result;
-       blitz2-c allocates itself (fixed #369) */
-    closereq();
-    outmem();
-}
+/* ted.s:3049 extalloc - external allocmem (comdata+88): the original
+   compiler's AllocMem, which went to outmem on failure.  DIFF: there is
+   no comdata table; the compiler allocates itself and reports out of
+   memory itself (#369, b2host.h ed_nomem) */
 
 /* ted.s:3057 doalert */
 void doalert(void)
@@ -839,12 +823,12 @@ NORETURN void outmem(void)
        mainedit (DIFF in docs/ted/deviations.md: outmem/memcont).
        memstack is 0 before the first dispatch.  The start file's load has
        its own frame (main.c, fixed #370).  Fixed (#1008, O1, survey-03
-       I.6): what the compiler calls before TED's main loop (extalloc,
-       openreq, error) does not come here with memstack == 0 - the
-       comdata entries show the alert and return the failure (glue.c,
-       extalloc); the asm continued memcont with a7 = 0 and crashed.  No
-       other caller runs before the main loop; should one, TED ends
-       (tedfail) instead of jumping through 0. */
+       I.6): what the compiler calls before TED's main loop (openreq,
+       error) does not come here with memstack == 0 - the services show
+       the alert and return the failure (host.c); the asm continued
+       memcont with a7 = 0 and crashed.  No other caller runs before the
+       main loop; should one, TED ends (tedfail) instead of jumping
+       through 0. */
     if (!memstack)
         tedfail();
     longjmp(*memstack, 1);

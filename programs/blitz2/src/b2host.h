@@ -6,6 +6,7 @@
  * offsets in the comments), their data and the editor's session as C
  * functions.  Each program links one implementation:
  *
+ *   ted                  programs/ted/src/host.c and main.c: TED itself
  *   blitz2               comhost.c: the editor loaded by LoadSeg
  *                        (blitz2:ted) and called through its comdata
  *                        table

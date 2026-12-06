@@ -7,13 +7,12 @@
 # for future tests.
 #
 # #963  (fixed) Kickstart 1.x's LoadSeg does not clear the tail of a
-#       CODE/DATA hunk beyond the stored block, where the baserel program
-#       ted (no C startup) has its .bss; it is cleared by its entry stubs
-#       (programs/ted/src/glue_start.c).  lsclear (amiga/lsclear.c) dirties
+#       CODE/DATA hunk beyond the stored block, where a baserel program
+#       has its .bss; the startup code of libnix clears it (ted, the
+#       compilers).  lsclear (amiga/lsclear.c) dirties
 #       the memory of the a500 machine (Kickstart 1.3), loads a program
 #       with LoadSeg and checks that every byte between the stored block
-#       and the hunk size is 0; no program of the port stores such a tail
-#       now (ted's is not stored), the checker and its self tests stay.
+#       and the hunk size is 0; the checker and its self tests stay.
 #
 # The checker itself (no label: it must pass): lsclear -gen writes three
 # load files in the emulator, one with an unstored tail, one with the tail

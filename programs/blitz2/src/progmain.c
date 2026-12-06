@@ -1,5 +1,5 @@
 /*
- * progmain.c - the start of the programs blitz2, tedstub-c and
+ * progmain.c - the start of the programs ted, blitz2, tedstub-c and
  * tedstub-ab3 (blitz2.s wbheader and mainbit).
  *
  * The compiler itself is the library blitz2_core; this file is the
@@ -7,7 +7,8 @@
  * (b2_runonstack), blitz2main takes the arguments and the stack size
  * from the CLI or the Workbench, and calls b2_start, the editor's main
  * loop (ed_main) and b2_end (b2api.h).  The editor is the host's
- * (b2host.h: comhost.c, or the headless one of shared/edstub).
+ * (b2host.h: TED's, programs/ted/src/host.c; comhost.c; or the headless
+ * one of shared/edstub).
  */
 #include <string.h>
 #include <proto/exec.h>

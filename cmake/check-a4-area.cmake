@@ -1,18 +1,16 @@
 # cmake -P check-a4-area.cmake MAP... - do the a4 areas of the programs
 # whose link maps are given fit, together, into one a4 area with a reserve?
-# Runs after every link of ted with the maps of blitz2 and ted (ted links
-# after blitz2 and again after every link of it, programs/ted/CMakeLists.txt)
-# and after every link of blitz2-ab3 with its own map
-# (programs/blitz2/CMakeLists.txt); programs/blitz2/tests/a4area/ has maps
-# that must fail it.
+# Runs after every link of ted (TED with the compiler linked in,
+# programs/ted/CMakeLists.txt) and of blitz2-ab3
+# (programs/blitz2/CMakeLists.txt), each with its own map;
+# programs/blitz2/tests/a4area/ has maps that must fail it.
 #
 # Built with -fbaserel, a program's data and bss are one hunk that a4
 # addresses with 16-bit offsets from ___a4_init (base + 0x7ffe): at most
-# 65,534 bytes, the linker refuses more.  TED and the compiler are to become
-# one program (change compiler-static-library, design D2), so the sum of
-# their areas must stay below that limit, here with a reserve of 4 KB that
-# catches growth before the linker does.  blitz2-ab3 is checked alone
-# against the same limit (AB3 mode has no editor).  The size of an area is
+# 65,534 bytes, the linker refuses more.  The check keeps a reserve of
+# 4 KB below that limit, which catches growth before the linker does
+# (change compiler-static-library, design D2).  Several maps are added up
+# (the areas of programs that are to become one).  The size of an area is
 # the map's ___data_size (SIZEOF(.data) + SIZEOF(.bss) of the toolchain's
 # -fbaserel script); the __far objects (.bssfar, .fardata) are hunks of
 # their own and not part of it.
