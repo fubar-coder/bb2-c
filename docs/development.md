@@ -433,6 +433,16 @@ again):
   (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
   `corpus_helpers_checklink_broken` with the map of reqtrap linked without
   libgcc).
+* the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
+  after every link of `ted` the areas of `blitz2` and `ted` together, after
+  every link of `blitz2-ab3` its own, at most 65,534 bytes less a reserve
+  of 4 KB (TED and the compiler are to share one area, change
+  `compiler-static-library`; `ted` links after `blitz2` and again after
+  every link of it). Large zero-initialised buffers are `FAR_BSS`
+  (`programs/blitz2/src/far.h`, TED's `src/core/tedtypes.h`): a hunk of
+  their own outside the area. ctest `blitz2_a4area_broken` with blitz2's
+  map before they moved, `blitz2_a4area_nodatasize` with a map without
+  the size, `blitz2_a4area_fits`.
 * reference build of blitz2: the original
   `archive/sources/blitz2-1.95/blitz2.s` with vasm to
   `build/amiga/programs/blitz2/ref/` (`blitz2`, listing, `blitz2.map`,

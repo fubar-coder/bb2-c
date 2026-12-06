@@ -132,6 +132,19 @@ add_custom_command(TARGET ted POST_BUILD
 		${CMAKE_CURRENT_BINARY_DIR}/ted.map
 	COMMAND ${REFCHECK} labels -q ${TED_ORIG_DIR}/ted.s ${CMAKE_CURRENT_SOURCE_DIR}/src
 	VERBATIM)
+# and the a4 areas of blitz2 and ted together below the limit with a
+# reserve (cmake/check-a4-area.cmake; TED and the compiler are to share one
+# a4 area, change compiler-static-library): ted links after blitz2 and
+# again after every link of it, so the check sees both current maps
+if(TED_BASEREL AND BLITZ2_BASEREL)
+	get_target_property(blitz2_bindir blitz2 BINARY_DIR)
+	add_dependencies(ted blitz2)
+	set_property(TARGET ted APPEND PROPERTY LINK_DEPENDS ${BLITZ2_DIR}/blitz2)
+	add_custom_command(TARGET ted POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-a4-area.cmake
+			${blitz2_bindir}/blitz2.map ${CMAKE_CURRENT_BINARY_DIR}/ted.map
+		VERBATIM)
+endif()
 add_subdirectory(tests/oracle)
 
 # the data of the C build against the reference build of ted.s, after every
