@@ -7841,6 +7841,30 @@ static BOOL p5modpow2const(const struct p5node *R, LONG *m)
     return TRUE;
 }
 
+/* a Mod of whole numbers in the type t whose divisor R is a constant
+   2^k or -2^k: *m its value, in the range modpow2right gives the build's
+   Mod (perf-fastpaths design decision 3; never in AB3 mode) */
+static BOOL p5modpow2whole(const struct p5node *R, UWORD t, LONG *m)
+{
+    struct p5q v;
+    int64_t a;
+    WORD k = 0;
+
+    if (!p5folded(&R->t) || R->df != ETF_TYPE)
+        return FALSE;
+    v = p5qval(&R->t);
+    if (!v.ok || v.d != 1 || !v.n || v.n < -((int64_t)1 << 30) || v.n > (int64_t)1 << 30)
+        return FALSE;
+    a = v.n < 0 ? -v.n : v.n;
+    if (a & (a - 1))
+        return FALSE;
+    while (a > 1) {
+        a >>= 1;
+        k++;
+    }
+    return modpow2right(v.n < 0 ? (WORD)-(k + 1) : (WORD)(k + 1), t, m);
+}
+
 /* the Mod of D(r) by the constant m = 2^k or -2^k (p5modpow2const,
    modpow2right) in the type t: the floor Mod by a positive power of two
    is the low k bits of the two's-complement value, andi #|m|-1 (.w for a Byte or Word,
@@ -7954,6 +7978,7 @@ static UWORD p5scc(unsigned op)
 
 static void p5bin(struct p5node *p, UWORD r)
 {
+    LONG k2;
     const struct exprtyping_op *o = &p->t.o;
     struct p5node *L = P5(p->t.l), *R = P5(p->t.r);
     UWORD q = r + 1 + (L->df == ETF_Q48), lt = p5norm(L->dt), rt = p5norm(R->dt), T;
@@ -8196,6 +8221,22 @@ static void p5bin(struct p5node *p, UWORD r)
                 tokuse(mathq * 128 + 1);
             else
                 domylib(mathq * 128 + 1);
+            break;
+        }
+        if (op == ETO_MOD && o->path == ETY_PLAIN && L->df == ETF_TYPE && p5modpow2whole(R, T, &k2)) {
+            /* W3 (single-expression-emitter task 2.2): a whole Mod by
+               +-2^k as operate writes it (modpow2right: the range of the
+               type; in AB3 mode modlib), andi on the left operand; the
+               divisor is not loaded (decided at the preparation, before
+               any code) */
+            if (p5prep) {
+                if (!(R->flags & P5F_KEEP) || R->t.kind == ETN_CONST)
+                    p5nopall(R, NULL);
+                break;
+            }
+            regat = r;
+            p5conv(L->dt, L->df, T, FALSE);
+            p5modpow2(r, T, k2);
             break;
         }
         p5operands(L, R, r, q, T, o->path == ETY_Q16 ? T_QUICK : o->ras);

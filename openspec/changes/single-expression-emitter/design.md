@@ -434,3 +434,11 @@ walks have other frames than the build's code.
   `q=30000.3+0`: $75304D00 against $75304CCC), both the build's reading
   in main; `p5constbuild` gives main's values. Not covered by a test
   before; `const-consumer` and the host test cover the literals only.
+- Task 2.2 (W3). `p5bin`'s Mod of whole numbers by a constant 2^k or
+  -2^k (`p5modpow2whole`, the range of `modpow2right`, never in AB3 mode)
+  is `p5modpow2`'s andi; the divisor is not loaded (the build loads it in
+  front of its andi), so the pass's code is 6 bytes shorter than main's
+  build code: with `p5same` off bmath.lmod16 49.0 (main 63.0), bmod16
+  39.0 (45.1), wmod16 33.0 (40.9), bexpr.lmod256 50.7 (61.1). The AB3 Mod
+  tests are not built (AB3 mode suspended); `ext_modpow2` keeps modlib
+  there.
