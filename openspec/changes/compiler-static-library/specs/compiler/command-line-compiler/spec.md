@@ -31,6 +31,10 @@ written and the return code SHALL be 10.
 - **WHEN** a source with a syntax error in line 12 is compiled
 - **THEN** the console shows the file name, line 12 and "Syntax Error", no executable exists, and the return code is 10
 
+#### Scenario: Out of memory during a compile
+- **WHEN** an allocation of the compiler fails while a source is compiled
+- **THEN** the compile ends, the console shows the file name, the line and "Out of Memory", no executable exists, and the return code is 10
+
 ### Requirement: Warnings on the console
 A warning SHALL be printed on the console with the file name, the line
 and the warning's name; a compile with warnings and no error SHALL end

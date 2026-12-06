@@ -49,8 +49,15 @@ today; only the way of the calls changes.
 
 **Non-Goals:**
 - A `.library`, a second process, messages between editor and compiler.
-- Several compiles at once (the compiler's globals stay globals, no
-  context structure: B-full of the analysis).
+- Several compiles at once. `b2api.h` takes an opaque handle (D1), but
+  one instance at a time; the compiler's globals stay globals. Moving
+  them into the context (B-full of the analysis) is meta issue #1277,
+  after 2.10-c1 (entry "2026-12-06 Compiler instances: handle API and TED
+  as master now, context later").
+- The full separation of the compiler from the UI (the requesters,
+  errors as a returned list, options as data, the COMPILER menu in TED,
+  progress without UI): meta issue #1278, after 2.10-c1 (D-040). Of
+  D-040 this change does out of memory as a returned status (D1).
 - Memory savings; the criterion's levers are elsewhere (analysis,
   "Memory").
 - AB3 mode in the release.
@@ -58,6 +65,15 @@ today; only the way of the calls changes.
 ## Decisions
 
 ### D1. The boundary: two C headers, link-time binding
+
+The headers as built in group 2 (below and "Findings") are revised by
+task 4.6 for two decisions of 2026-12-06 (decisions repository,
+`rounds/first-release/decisions.md`): "Compiler instances: handle API
+and TED as master now, context later", which supersedes the lifecycle
+part of "compiler-static-library: the split of begin()" (ed_init/ed_exit
+inside b2_start/b2_end), and D-040 ("The compiler library has no UI; out
+of memory is a returned status"). The revised interface is "D1a" below;
+the text up to it is the interface of groups 2-3.
 
 The compiler library (`programs/blitz2/`, today's `blitz2_core` sources)
 gets two headers:
@@ -88,6 +104,101 @@ Alternative: a function-pointer table filled at start (a C `comdata`).
 Rejected: it keeps a run-time interface nobody needs and hides the calls
 from LTO. Rating (planning agent's choice):
 `Point: link-time binding of the host services — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
+
+### D1a. The handle API, the host as master, out of memory as a status (task 4.6)
+
+The rules are the user's (entry "Compiler instances: handle API and TED
+as master now, context later"; D-040); quoted there, not repeated here.
+What follows is how the current code (branch `csl-group4`, after
+6990a4c90 and 620d881eb) gets there; the names are the planning agent's
+proposal (Plan), the implementer may adjust a name, not the order.
+
+Today: `b2_start(stack, debugger)` (main.c) runs blitz2.s begin up to
+the editor's main loop and calls the host's `ed_init` in it (where
+blitz2.s loads `blitz2:ted`, after the macro buffer, before the version
+requester); the program calls the host's `ed_main(file)`; `b2_end()`
+cleans up from the stage reached (`startstage`) and calls the host's
+`ed_exit` at fail3. Every host has the three: TED (`programs/ted/src/
+main.c`: `ed_init` = `outside`, `ed_main` = `.tomain` with the teardown,
+`ed_exit` empty), the headless editor (`shared/edstub/direct.c`), and
+the masters are `progmain.c` (`ted`, `tedstub-c`: `blitz2main`) and
+`climain.c` (`blitz2-compiler`, `blitz2-ab3`).
+
+**`b2api.h`, revised.** An opaque handle `struct b2 *`; every call of an
+instance takes it:
+
+| Call | What it does (blitz2.s begin, main.c today) |
+|---|---|
+| `struct b2 *b2_create(ULONG stack)` | the token count, `makeasmtab`, `optreqprep`, `mathffp.library`, the constant buffer, the macro buffer (stages fail0-fail2a); `stackfuck`; NULL when it fails or when an instance exists |
+| `B2STATUS b2_load(struct b2 *)` | after the host's init: the version requester (`ed_openreq`), `sleepon`, `makelibs`, `loadlibs`, `makeiallox`; returns `B2_NOMEM` where `nomemshow` is today (the start goes on, #369/#1008) |
+| `void b2_ready(struct b2 *, BOOL debugger)` | `pointeron`, the wait for the version requester's cancel, the panic signal, `defaultdbug` (FALSE: `blitz2-compiler`) |
+| `B2STATUS b2_menu(struct b2 *, UWORD item, struct editem *first, UWORD numlines, UWORD *menuret)` | today's `b2_menu`; `menuret` by pointer; `B2_NOMEM` where `nomemshow` is today |
+| `B2STATUS b2_loadxtra(struct b2 *, BPTR fh)` | today's; `B2_NOMEM` where `nomemshow` is today (#336, #1176) |
+| `void b2_savextra(struct b2 *, BPTR fh)` | today's (no out of memory notice there today) |
+| `struct token *b2_toklist(struct b2 *)` | today's (the list grows by the instance's libraries) |
+| `WORD b2_destroy(struct b2 *)` | today's `b2_end` without `ed_exit`: from the stage reached (the signal, `defaultdbug`, `freeemup`, `freeres`, `freelibs`, then `freeallox`, the macro buffer, the constant buffer, `mathffp`, `optreqdone`, `flushlibs`); returns the compiler's return code |
+
+`B2STATUS`: `B2_OK`, `B2_NOMEM`. Outside an instance: `b2_runonstack`
+(D5; runs before `b2_create`, it sets up the process's stack, no
+instance), `b2_menus` and `b2_chars` (constant data, the same for every
+instance; no call). The split of the start into `b2_load` and
+`b2_ready` is where out of memory is reported today (`nomemshow` in
+`b2_start`, before the version requester's wait): the host's alert
+comes at the same moment as today (D4).
+
+**One instance at a time:** the instance is a static object of the
+library (`b2_create` allocates nothing), so the allocations of the start
+are the same in number and order as today and the TED tests that inject
+failures by size and count hit the same allocation (D4).
+`Point: static instance, no allocation for the handle — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
+
+**`b2host.h`, revised:** `ed_init`, `ed_exit`, `ed_main`,
+`ed_hasnomem` and `ed_nomem` go. Init, main loop and teardown are the
+host's own functions, called by its `main` (TED: today's `ed_init` as
+`outside`, `ed_main` as `.tomain`, made static or renamed; the headless
+editor: `edstub_open`/`edstub_init`, `edstub_run`, `edstub_close` called
+by `climain.c` and `tedstub-c`'s main). The other services stay until
+#1278.
+
+**Out of memory (D-040).** Where the compiler shows out of memory today
+(grep `ed_nomem`, `ed_hasnomem`, `nomemshow` on the branch):
+
+- `parse.c` `err()`: with `msg == nomemtext` it sets `nomempending =
+  ed_hasnomem()` and calls `ed_error` only when nothing is pending (the
+  headless editor: the error requester at once, TED: nothing, the alert
+  later). Callers: `nomemerr` (compile.c:193, tokens2.c:547, stmts.c:220,
+  eval.c:2349).
+- `nomemnote` (no UI, sets the pending flag): asmlibs.c:1457/1622/1654,
+  stmts.c:759/775/840, main.c:1150.
+- `parse.c` `nomemshow()`: `ed_nomem` (TED: `doalert`, host.c:168) or
+  `ed_error(nomemtext)` (headless). Called at main.c:502 (`b2_start`),
+  main.c:776 (`b2_menu`), data.c:1513 (`b2_loadxtra`).
+
+Revised: `err()` with `nomemtext` shows nothing and makes the status
+pending; the compile ends through `err`'s frame and cleanup as today;
+the three `nomemshow` sites return `B2_NOMEM` instead (and clear the
+flag). The hosts: TED calls `doalert` on `B2_NOMEM` (the alert "Not
+enough memory for operation!", as today, at the same moment); the
+headless driver (`clirun.c`) reports "Out of Memory" through the path
+of a compile error (`errpending`, printed with the file and the line,
+`menuret`/the position of `ext_errpos`), at the start as a set-up error
+(`cli_report`, no line: there is no source line) as today;
+`tedstub-c`'s job logic writes the log line it writes today
+(`ERROR`/`XTRAERR ... Out of Memory`).
+`Point: the headless hosts write today's text from the status — L2 Possible / I1 Low / E2 Reasoned → Monitor`
+(a log line that moves in a `tedstub-c` log is a test expectation,
+named in the commit; no executable changes.)
+
+Results that could change: none of rule 3 (out of memory writes no
+executable; TED's files unchanged). Tests whose expectations must stay
+as they are and are run by task 4.6: `ted-outmem-blitz2-init` and
+`ted-outmem-blitz2-init-verreq` (#1008), `ted-outmem-in-blitz2-call`
+(#369), `compiler-newallox-fallback` (#32), `compiler-macrobuff-nomem`
+and `compiler-macrobuff-nomem-limit` (#336/#1176, "XTRAERR Out of
+Memory"), the `compiler-macrobuff-*` tests of #336. TED's own out of
+memory (`outmem`, #1009, #1007) is TED's, not the compiler's, and is
+not touched by this; its scripts are task 4.3 (decision "The TED-alone
+bug-orig scripts under TED as master").
 
 ### D2. The a4 area: two options, chosen with the analyst's report
 
@@ -162,6 +273,34 @@ allocation failures by size and count (`TEDAB:tools/inject
 allocfail=...`), and the same order keeps them hitting the same
 allocation. IntuitionBase: one, TED's (today `comdata+44`).
 `Point: the original start order kept — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
+With TED as master (task 4.6, D1a) the order stays the original's
+(checked against `blitz2.s` begin, `archive/sources/blitz2-1.95/
+blitz2.s` from `jsr allocmem` of the macro buffer to `fail0`): TED's
+`main` (on `b2_runonstack`, with `blitz2main`'s arguments and stack)
+calls
+
+1. `b2_create(stack)`: up to the macro buffer (blitz2.s up to `move.l
+   d0,macrobufff`); NULL: the program ends with -1 (fail0-fail2);
+2. TED's init (`outside`, today's `ed_init`; where blitz2.s `LoadSeg`s
+   `blitz2:ted` and calls `8(a2)`); failed: `b2_destroy` (fail3 ->
+   fail2a), return code -1;
+3. `b2_load(h)`: `clr returncode`, the version requester, `sleepon`,
+   `makelibs`, `loadlibs`, `makeiallox`; on `B2_NOMEM` TED's alert;
+4. `b2_ready(h, TRUE)`: `pointeron`, `.vloop`, the panic signal,
+   `defaultdbug`;
+5. TED's main loop with `progfile` and TED's teardown (today's
+   `ed_main`: blitz2.s `jsr (a1)`, the teardown is the end of TED's
+   main);
+6. `b2_destroy(h)`: `.skip` to `fail0` (the editor's `UnLoadSeg` at fail3
+   has no counterpart).
+
+The return code: TED's failure code when the editor fails (-1 as the
+#357 fix defines), the compiler's otherwise (`b2_destroy`), as the entry
+"The TED-alone bug-orig scripts under TED as master", (A), decides.
+`blitz2-compiler`, `blitz2-ab3` and `tedstub-c` run the same sequence
+with the headless editor's open/init/run/close in place of TED's.
+`Point: the original order kept with TED as master (steps 1-6) — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
 
 The 20 symbols defined on both sides (Context) are renamed on the
 compiler side where both are globals of their own (`progfile`,
@@ -242,6 +381,11 @@ driver of a command-line run. Linked:
   (`ab3_cli`, `ab3_cli_prev`, the `tests/ab3` model cells, the oracle
   preset untouched).
 
+With task 4.6 the driver (`climain.c`) is the master of the instance
+(D1a, D4 steps 1-6, the headless editor's open/init/run/close in place
+of `ed_init`/`ed_main`/`ed_exit`) and reports out of memory from the
+returned status (D-040).
+
 ### D9. AB3 mode in the editor
 
 `blitz2-ab3` without `-s` starts the editor today through `comdata`, a
@@ -301,10 +445,15 @@ the a4 area 79,468 → D2 must cover it).
   original's observation. Their expectations (the correct behaviour)
   stay.
   `Point: TED-alone scripts moved to the full start — L3 Likely / I2 Medium / E3 Proven → Plan`
-- **`teddrive`, `memdrv`, the release start tests**: they start
-  `Blitz2:blitz2 FILE`, now the launcher: unchanged scripts; the program
-  runs in the same process, so `teddrive`'s window and task detection is
-  unaffected.
+  Group 4 found eleven scripts and the three `ted-wb-*` scripts that
+  cannot keep this plan ("Findings", group 4); the user decided them in
+  the entry "2026-12-06 The TED-alone bug-orig scripts under TED as
+  master", (A) to (D), which task 4.3 carries.
+- **`teddrive`, the release start tests**: they start `Blitz2:blitz2
+  FILE`, now the launcher: unchanged scripts; the program runs in the
+  same process, so `teddrive`'s window and task detection is
+  unaffected. (`memdrv`, named here before, does not exist: the memory
+  measurement of task 5.1 is made by hand.)
 - **Host tests and checks**: the `blitz2` checks (`checklink-ks13`,
   `checkcore`, `toklist json --check`) move to the programs that link
   the library; TED's checks (`checklink.cmake` "no arithmetic helpers",
@@ -325,7 +474,7 @@ compared against a prev build in which the other side is unchanged.
 | 1 | a4 area made to fit (D2), the budget check | `blitz2`, `ted`, `blitz2-ab3` | 1 task |
 | 2 | static library, `b2api.h`/`b2host.h`, `main.c` split, symbol renames; `comdata` is the host implementation of `blitz2` and `blitz2-ab3` (D1, D3) | `blitz2`, `blitz2-ab3` | 2 tasks |
 | 3 | headless host: `blitz2-compiler`, `blitz2-ab3` with `ab3cli` merged, `tedstub-c`; the port cells moved (D8, D10) | `blitz2-ab3`, new `blitz2-compiler`, `tedstub-c`; `ab3cli` removed | 3 tasks |
-| 4 | `ted` with the library as the started program, the launcher, `comdata` removed from TED and the library, `ted_ab` C5/Rc and the TED scripts (D4-D7, D10), `ted-ab3` if Q7 (b) | `ted`, `blitz2` | 3-4 tasks |
+| 4 | `ted` with the library as the started program, the launcher, `comdata` removed from TED and the library, `ted_ab` C5/Rc and the TED scripts (D4-D7, D10), `ted-ab3` if Q7 (b); the handle API with the host as master and out of memory as a status (D1a, task 4.6) | `ted`, `blitz2`, `blitz2-compiler`, `blitz2-ab3`, `tedstub-c` | 3-4 tasks + 4.6 |
 | 5 | integration: clean rebuild, `all`, `bug-orig`, `originals`, memory measurement, docs check | none | 1 task |
 
 Effort: 10-11 implementer tasks, one after another (each group needs the
@@ -360,7 +509,7 @@ and the library rounds. One new point: the code hunk of `ted` is one
 block of about 185 KB (today 140 + 46 in two hunks); `LoadSeg` needs it
 in one piece. On a 1 MB A500 after boot the largest free block is far
 larger (E2: 512 KB slow memory, nearly free); group 5 measures it
-(`memdrv`'s largest blocks).
+(the largest free block, by hand: task 5.1).
 
 ### D13. Floppy layout (derived)
 
@@ -432,7 +581,8 @@ Files that this change and another open change both edit:
   return); release start tests from the Workbench on the A500 (1.3) and
   the A1200 (3.1), `first-release` 4.2.
 - [A TED test that injects an allocation failure hits another
-  allocation after the new start] → D4 (original order kept); group 4
+  allocation after the new start] → D4 (original order kept, also with
+  TED as master: steps 1-6; the instance allocates nothing, D1a); group 4
   runs every TED bug-orig test and `ted_ab`; a moved allocation is
   re-targeted in its script, not hidden.
 - [The prev comparison cannot run across the switch] → D10 (both forms
@@ -602,7 +752,10 @@ Group 2 (task 2.1, D3, D5), measured on 30b323aa8:
   `b2_start` and `b2_end` (`ed_main`). The literal reading of task 2.1
   (`b2_start` only up to the load) would leave the version requester,
   `makelibs` ... `defaultdbug` to each host; not taken (the user's choice
-  of 2026-12-06, rounds/first-release/decisions.md).
+  of 2026-12-06, rounds/first-release/decisions.md). Its lifecycle part
+  (`ed_init`/`ed_exit` inside `b2_start`/`b2_end`) is superseded by the
+  entry "Compiler instances: handle API and TED as master now, context
+  later"; task 4.6 replaces it (D1a, D4).
 - `b2_runonstack(fn, arg, fromcli)`: `fromcli` replaces main's `argc`
   (the CLI stack or the Workbench process's). `blitz2main` and `main`
   are in `src/progmain.c`, linked by `blitz2` and `blitz2-ab3`.
@@ -806,3 +959,19 @@ Group 4 (tasks 4.1-4.5):
 - `blitz2-ab3`'s usage ends with "blitz2-ab3 only compiles; the editor
   is started with blitz2." (task 4.4, Q7 (a)):
   `PREV_INTENDED=ab3_cli_prev:warn_unknown`.
+
+After group 4's report (decisions of 2026-12-06: "Compiler instances:
+handle API and TED as master now, context later", "The TED-alone
+bug-orig scripts under TED as master", D-040):
+
+- `b2api.h`/`b2host.h` as built (groups 2-4, above) are revised by task
+  4.6 (D1a): the handle, the host as master, `ed_init`, `ed_exit`,
+  `ed_main`, `ed_hasnomem` and `ed_nomem` gone, out of memory returned
+  as `B2_NOMEM`. The two `ed_hasnomem` notes above (group 2, task 2.2;
+  group 4, the services) describe the state before 4.6: the headless
+  editor keeps its error text by writing it from the status, not by
+  `ed_hasnomem`.
+- The eleven scripts and the three `ted-wb-*` scripts of task 4.3 follow
+  the decisions (A) to (D) of "The TED-alone bug-orig scripts under TED
+  as master"; the return code of (A) is set by the master's sequence
+  (D4) in task 4.6.
