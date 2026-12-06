@@ -1127,6 +1127,14 @@ static void evalexit(struct expract *a)
     else if (e->lflags & EVF_CONV)
         convtype(e->tbefore, t);    /* exg d2,d3 / convtype */
     pushflag = (WORD)a->y;
+    if (t != T_STRING && (UWORD)sbgot >= 2) {
+        /* Fixed (#1272): the string work pointer a comparison left on the
+           stack (makesbase) goes before the type word is pushed; the
+           original removes it after (.notst, blitz2.s:8940-8944), so its
+           type word is lost and the library reads the pointer's low word */
+        pokewd(ststfix[0]);
+        sbgot = 0;
+    }
     if (pushflag > 0) {
         /* push the type got. */
         UWORD regfield = regat << 9;

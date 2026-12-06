@@ -1,0 +1,32 @@
+# expr-print-cmp-typeword.test.bas: a bug of the original (#1272); its
+# printed text is what the cases judge (`output`), the original's text the
+# declared deviations of compiler=orig195; without and with runtime error
+# checking
+fixed-orig = 1272
+exclude = ["compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[asserts."case=print_word"]
+output = "== \"w -300|end\n\""
+[asserts."case=print_long"]
+output = "== \"l -100000|end\n\""
+[asserts."case=print_float"]
+output = "== \"f -1.5|end\n\""
+[asserts."case=print_str"]
+output = "== \"s -300|end\n\""
+[asserts."case=print_pure"]
+output = "== \"c -1|-1|0|end\n\""
+
+# the original's text (blitz2 1.95 with the CD's libraries), as measured
+[deviations."compiler=orig195,case=print_word"]
+output = "== \"w -447\n\""
+[deviations."compiler=orig195,case=print_long"]
+output = "== \"l 967\n\""
+[deviations."compiler=orig195,case=print_float"]
+output = "== \"f -637\n\""
+[deviations."compiler=orig195,case=print_str"]
+output = "== \"s -44|end\n\""
