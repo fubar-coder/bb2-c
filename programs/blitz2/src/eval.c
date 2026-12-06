@@ -3925,12 +3925,14 @@ static void varleaf(struct exprnode *l, unsigned kind, UWORD tsf)
    makes it at first sight) and reads its path (varparse: an array's
    indexes, a pointer's or a path's address code recorded as they are
    read); its variable node becomes the leaf, with calcvar's type, the
-   offset and what ext_evalvalue reports.  *type is calcvar's type (with
-   its flags). */
+   offset and what ext_evalvalue reports.  The leaf's value, the address,
+   is a Long (ampersand's d2 = 3); *type is calcvar's type (with its
+   flags), which handlevara checks. */
 UWORD ampersand2(UWORD *type)
 {
     UWORD namelen;          /* asm d2 after getvname */
     UWORD c;
+    UWORD vtype;
     struct var *v;
     struct type *t;
     struct exprnode *l;
@@ -3940,10 +3942,11 @@ UWORD ampersand2(UWORD *type)
     v = fetchvar(namelen, &t, &c);
     l = varparse(v, t, &c);
     varleaf(l, ELK_ADDROF, *type);
-    l->own = (UBYTE)l->vtype;
-    l->tafter = l->vtype;
+    vtype = l->vtype;
+    l->own = l->tafter = T_LONG;    /* Fixed (#1271): not the variable's type */
     emitact(addrofemit, l, 0, 0);
     leafdone(l, type);
+    *type = vtype;
     return c;
 }
 
