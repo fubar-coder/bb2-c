@@ -172,8 +172,8 @@ deliberately"; spec `testing/bug-fix-workflow`). A fix delivers:
    `commands/`, `userlibs/` and `amigaos.md`: a row in its group's table
    (What was wrong | Now | Issue) or a one-sentence entry; a fix of level 3
    or 4 is an entry of its own with the program (the original's and the
-   port's comments) and "What to change"; a source the port refuses or
-   compiles differently also goes to "Forms the original refused" on
+   port's comments) and "What to change"; a source the original refused
+   and the port accepts also goes to "Forms the original refused" on
    `extensions.md`),
    and the issue's row in the overview of fixed bugs
    (`site/data/fixoverview.yaml`: severity by the level texts at the top
