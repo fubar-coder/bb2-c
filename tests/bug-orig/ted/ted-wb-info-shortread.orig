@@ -2,4 +2,4 @@
 [state]
 OK
 [problems]
-  - expect: stdout lacks "wbrun: not in use: TEDRUN:work/ted.info"
+  - expect: stdout lacks "wbrun: not in use: TEDRUN:work/blitz2.info"

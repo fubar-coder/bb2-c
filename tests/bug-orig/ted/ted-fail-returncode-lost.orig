@@ -1,5 +1,5 @@
 # TED 1.1 (the original, ted.s) under the CD's blitz2 2.10 (R5)
 [state]
-OK
+CRASH
 [problems]
-  - expect: stdout has "inject: rc=0"
+  - expect: stdout lacks "inject: openlibfail: 1 opens failed"
