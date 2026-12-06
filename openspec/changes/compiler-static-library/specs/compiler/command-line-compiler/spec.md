@@ -38,8 +38,10 @@ written and the return code SHALL be 10.
 ### Requirement: Warnings on the console
 A warning SHALL be printed on the console with the file name, the line
 and the warning's name; a compile with warnings and no error SHALL end
-with return code 5. `-w` and `-werr` SHALL select the warnings as in
-`blitz2-ab3`.
+with return code 5. `-w LIST` SHALL change the warnings shown and `-werr LIST` the warnings
+that are errors from the source's setting; LIST SHALL be `all` or `none`
+(the whole set), `NAME` (added) or `-NAME` (removed), comma-separated,
+read left to right.
 
 #### Scenario: A warning
 - **WHEN** a source with a `Data.b` value that has a fraction is compiled
