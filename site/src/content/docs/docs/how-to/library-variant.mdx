@@ -77,8 +77,8 @@ command runs on the host, from the repository's root.
    cmake --install build/amiga --prefix ~/bb2-rwe
    ```
 
-   The result is `~/bb2-rwe/blitz2/` with `blitz2`, `ted`, `blitz2-ab3`,
-   `ab3cli`, `acidlibs` and `deflibs`.
+   The result is `~/bb2-rwe/blitz2/` with `blitz2`, `ted`,
+   `blitz2-compiler`, `acidlibs` and `deflibs`.
 
 1. ### Replace the libraries
 
@@ -146,11 +146,11 @@ NPrint Flip$("Hello")
 End
 ```
 
-Compile and run it from the Shell with blitz2-ab3, which compiles a
-Blitz Basic 2 source exactly as blitz2 does:
+Compile and run it from the Shell with blitz2-compiler, which compiles a
+source as CREATE EXECUTABLE in the editor does:
 
 ```
-1> blitz2:blitz2-ab3 -s flip.bb -e RAM:flip
+1> blitz2:blitz2-compiler -s flip.bb -e RAM:flip
 1> RAM:flip
 olleH
 ```
@@ -159,7 +159,7 @@ With the default libraries the compiler does not know `Flip$` and takes
 it for an array:
 
 ```
-1> blitz2:blitz2-ab3 -s flip.bb -e RAM:flip
+1> blitz2:blitz2-compiler -s flip.bb -e RAM:flip
 flip.bb:1: Array not yet Dim'd
 ```
 
@@ -170,7 +170,7 @@ With `flip.bb` and this `run.script` in a directory `mysources`:
 ```
 Assign blitz2: BB2C:
 Cd SRC:
-blitz2:blitz2-ab3 >TEST:out.txt -s flip.bb -e RAM:flip
+blitz2:blitz2-compiler >TEST:out.txt -s flip.bb -e RAM:flip
 RAM:flip >>TEST:out.txt
 ```
 

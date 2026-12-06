@@ -571,7 +571,7 @@ the end; one that is not exact, such as .8 beside a whole number, is a
 Float, and the result is cut towards zero. Both lines give 3, as under a
 Word. A whole-valued constant written with a point, such as
 `rb.b=2.0`, and a value of `Data.b` (`Data.b 1.5` is 1, which
-blitz2-ab3 names with the warning `datafrac`) give the original's
+blitz2-compiler names with the warning `datafrac`) give the original's
 results. `AND`, `OR`, `EOR` and `NOT` take the whole part of
 such a constant, rounded down: `rb.b=1.5 AND vb` is `1 AND vb`, as in the
 original, but `rb.b=NOT -1.5` is 1 where the original, which cut -1.5 to

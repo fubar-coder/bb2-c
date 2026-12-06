@@ -1,7 +1,7 @@
 ---
 title: The editor and the compiler
-description: How blitz2 and its editor TED share one program, and what each item
-  of the COMPILER menu does.
+description: How blitz2 and its editor TED share one program, what each item
+  of the COMPILER menu does, and how blitz2-compiler compiles from the Shell.
 sidebar:
   order: 1
 prev:
@@ -151,8 +151,8 @@ around in a Long, `quickwrap` a whole constant that loses bits in a
 Quick, and `datafrac` a `Data.b` value that loses its fraction
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 The editor does not show them; the compiler prints them only when you
-compile from the Shell, with blitz2-ab3
-([Warnings](/docs/ab3-mode/command-line/#warnings)).
+compile from the Shell, with blitz2-compiler
+([Warnings on the console](#warnings-on-the-console)).
 
 The setting **WARNINGS** chooses what happens with warnings. It is in the
 requester Runtime Error Options, which opens when you switch on
@@ -170,8 +170,8 @@ file, in a word that Blitz Basic 2 writes but never uses. The original
 therefore reads such a file as before, an `.xtra` file written by the
 original means ON, and the file of a source whose setting you leave
 alone stays exactly the same.
-From the Shell, the AB3-mode compiler changes the setting with options
-of its own ([Compiling from the command line](/docs/ab3-mode/command-line/#warnings)).
+From the Shell, blitz2-compiler changes the setting with options of
+its own ([Warnings on the console](#warnings-on-the-console)).
 
 ## Creating an executable
 
@@ -183,3 +183,127 @@ exactly that size, so the file contains no unused space. The result is a
 normal AmigaOS executable that runs without blitz2. If the option
 **Create Icons for Executable Files** is on, an icon is written next to
 it.
+
+## Compiling from the Shell
+
+blitz2-compiler compiles a source from the Shell, without the editor and
+without a window. It writes the same executable that CREATE EXECUTABLE
+writes for the source in the editor:
+
+```
+1> blitz2:blitz2-compiler -s hello.bb -e RAM:hello
+1> RAM:hello
+```
+
+The source can be a text file, written with any editor, or a source saved
+tokenised by the editor. A text file is tokenised as it is loaded, the
+same way the editor does it. The compiler options come from the source's
+`.xtra` file; a source without one is compiled with the compiler's
+default options.
+Relative file names are relative to the Shell's current directory.
+
+blitz2 itself starts blitz2-compiler when its first argument begins with
+a minus, so `blitz2:blitz2 -s hello.bb -e RAM:hello` does the same. A
+file name that begins with a minus is then written `./-name`. Every
+other start of blitz2 opens the editor.
+
+### The options
+
+```
+blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
+```
+
+| Option | Meaning |
+|---|---|
+| `-s`, `-source` *file* | The source to compile: a text file, or a source tokenised by the editor. |
+| `-e`, `-exe` *file* | The executable to write. |
+| `-r`, `-release` | A release executable: no runtime error checking, no debugger, no debug information, whatever the `.xtra` file says. |
+| `-w` *list* | The warnings that are shown ([Warnings on the console](#warnings-on-the-console)). |
+| `-werr` *list* | The warnings that are errors ([Warnings on the console](#warnings-on-the-console)). |
+| `-h`, `-help` | Show the options. |
+
+Any other option or argument is refused with a message that names it,
+followed by the list of options; nothing is compiled, and the return code
+is 20.
+
+### Errors and return codes
+
+A compile error is printed with the file name, the line and the
+compiler's message, and no executable is written. For a source
+`broken.bb` with a syntax error in its second line:
+
+```
+1> blitz2:blitz2-compiler -s broken.bb -e RAM:broken
+broken.bb:2: Syntax Error
+```
+
+As in the editor, only the first error is reported. The return code
+tells a script what happened:
+
+| Return code | Meaning |
+|---|---|
+| 0 | Compiled, the executable is written. |
+| 5 | Compiled with warnings, the executable is written. |
+| 10 | The source did not compile: an error in it, or a warning that is an error. |
+| 20 | Wrong options, or a source file that does not exist. |
+
+:::caution
+Two things about included files do not work yet. An `INCLUDE` of a text
+file is not supported: include a source saved tokenised by the editor.
+And a warning or an error inside an included file is reported at the
+line of the `INCLUDE` in the main source, not at its own line.
+:::
+
+### Warnings on the console
+
+blitz2-compiler prints every warning on the console: the name of the
+source, the line, the word `warning`, the text and, at the end, the name
+of the warning
+([Warnings](#warnings)). For a source `prog.bb` whose first two lines
+are `w.w=200` and `x.q=w/9`, a division of two whole numbers under a
+Quick destination:
+
+```
+1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog
+prog.bb:2: warning: Whole division keeps its fraction [divfrac]
+```
+
+The executable is written, and the return code is 5, the AmigaDOS code
+for a warning. A script continues after it with the Shell's default
+`FailAt 10`; one that sets `FailAt 5` or lower stops there. A clash of
+residents has no line; it names the two resident files instead.
+
+Which warnings are shown, and which of them are errors, starts from the
+source's setting **WARNINGS**; a source without that setting shows all
+warnings and makes none of them an error. Two options change it for this
+compile:
+
+* `-w` *list* chooses the warnings that are shown.
+* `-werr` *list* chooses the warnings that are errors. A warning that is
+  not shown is never an error.
+
+A list is made of items separated by commas, applied from left to right:
+`all` and `none` replace the set, a name adds that warning to it, and a
+name with a minus in front, such as `-resclash`, removes it. Several
+`-w` or `-werr` options are applied one after the other. The names are
+`resclash`, `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
+`longwrap`, `datafrac` and `quickwrap`. For example:
+
+| Options | Effect |
+|---|---|
+| `-w -resclash` or `-w all,-resclash` | The clash of residents is not reported. |
+| `-w none` | No warnings are reported. |
+| `-werr divfrac` | A division that keeps its fraction is an error. |
+| `-werr all` | Every warning that is shown is an error. |
+
+A warning that is an error is printed like an error, and nothing is
+compiled; the return code is 10:
+
+```
+1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog -werr divfrac
+prog.bb:2: Whole division keeps its fraction
+```
+
+An unknown name or an empty item in a list is an option error, with
+return code 20: blitz2-compiler names the item, lists the known names
+and shows its options.

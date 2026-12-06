@@ -33,7 +33,7 @@ they are here, together with the compiler and the libraries they need:
 ```
 build/amiga/host/tools/bbsrc/bbsrc            bbsrc
 build/amiga/host/ted-tools/tedsrc/tedsrc      tedsrc
-build/amiga/blitz2/                           blitz2, blitz2-ab3, acidlibs, deflibs
+build/amiga/blitz2/                           blitz2, ted, blitz2-compiler, acidlibs, deflibs
 build/amiga/variants/                         the library variants and their userlibs
 ```
 
@@ -278,11 +278,12 @@ source keeps hundreds of unknown tokens, and some of the compiler's
 built-in words read wrong (`Jimi` instead of `Syntax`), since AmiBlitz 2
 numbered them differently too.
 
-**AmiBlitz3 v3.14.0** sources use the token list of the port's second
-compiler, blitz2-ab3, with AmiBlitz3's four BigLib files `baseLibs`,
+**AmiBlitz3 v3.14.0** sources use the token list of blitz2-ab3, the
+compiler of AB3 mode, with AmiBlitz3's four BigLib files `baseLibs`,
 `utilLibs`, `OsLibs` and `csLibs` (also downloaded by
 `fetch-originals.cmake`, into `archive/amiblitz3/github-58a11658/BlitzLibs/`;
-see [AB3 mode](/docs/ab3-mode/)). blitz2-ab3 holds two
+see [AB3 mode](/docs/ab3-mode/)). AB3 mode is suspended, and only a
+build configured with `-DBLITZ2_AB3=ON` makes blitz2-ab3. It holds two
 lists of built-in words, one for each of its modes. `--last 80DB` before
 `--blitz2` picks AmiBlitz3's, the one whose last word has the token
 `$80DB`; without it bbsrc refuses the compiler:
