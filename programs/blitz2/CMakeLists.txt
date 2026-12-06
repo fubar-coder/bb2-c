@@ -42,6 +42,14 @@ function(blitz2_compile target)
 		-fno-strict-aliasing                # raw W_()/L_() accesses to patched templates and loaded images
 		-Wall -Wno-pointer-sign -Wno-parentheses)
 	own_warnings(${target})
+	# the form of the AB3-specific extension points (src/ext.h, the only
+	# file with the define): 0 static inline from src/ext_bb2.h, 1 out of
+	# line (src/ext_bb2.c, the AB3 modules)
+	if(BLITZ2_AB3)
+		target_compile_definitions(${target} PRIVATE BLITZ2_AB3=1)
+	else()
+		target_compile_definitions(${target} PRIVATE BLITZ2_AB3=0)
+	endif()
 	if(BLITZ2_BASEREL)
 		target_compile_options(${target} PRIVATE -fbaserel)
 	endif()

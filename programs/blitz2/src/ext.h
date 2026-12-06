@@ -2,19 +2,31 @@
  * ext.h - the extension points of the compiler's core (design D1/D2 of
  * the change blitz2-ab3-extension-points).
  *
- * The chunk files (the translation of blitz2.s) are the same for blitz2
- * and blitz2-ab3.  Where blitz2-ab3's AB3 mode differs, they call one of
- * these functions or read one of these objects; each program links one
- * implementation:
+ * The chunk files (the translation of blitz2.s) are the same for every
+ * program on the compiler.  Where blitz2-ab3's AB3 mode differs, they call
+ * one of these functions or read one of these objects.  A point that
+ * stands for a part of a chunk function returns whether it handled the
+ * case (TRUE: the chunk file skips its own code, which is blitz2's); the
+ * other points are notifications.  The BB2 behaviour stays in the chunk
+ * files: an implementation that handles nothing gives blitz2's results.
  *
- *   blitz2      ext_bb2.c  BB2 only: nothing handled, BB2's data
- *   blitz2-ab3  ab3*.c     BB2 and AB3 mode (docs/ab3/variant.md)
+ * Two kinds of points:
  *
- * A point that stands for a part of a chunk function returns whether it
- * handled the case (TRUE: the chunk file skips its own code, which is
- * blitz2's); the other points are notifications.  The BB2 behaviour stays
- * in the chunk files: an implementation that handles nothing gives
- * blitz2's results.
+ *   used by a remaining program (the includes, the errors and warnings,
+ *   first below): functions out of line, implemented by ext_bb2ed.c (ted,
+ *   tedstub-c) or compargs.c and cliinc.c (blitz2-compiler), and by the
+ *   AB3 modules (ab3*.c) for blitz2-ab3
+ *
+ *   AB3-specific (the rest): their form depends on the define BLITZ2_AB3,
+ *   set by the build from the option of the same name (AB3 mode is
+ *   suspended, the option is off by default):
+ *     0  ext_bb2.h, included here: BB2's bodies as static inline functions
+ *        and static const objects, compiled into the chunk files
+ *     1  declared here; each program links one implementation:
+ *          blitz2-compiler, ted  ext_bb2.c  (ext_bb2.h out of line)
+ *          blitz2-ab3            ab3*.c     BB2 and AB3 mode
+ *                                           (docs/ab3/variant.md)
+ *   This file is the only one of src/ with the define (checkcore.cmake).
  */
 #ifndef EXT_H
 #define EXT_H
@@ -31,6 +43,56 @@ struct var;
 struct proc;
 struct ab3job;
 struct xtra;
+
+/* ============ used by a remaining program: includes */
+
+/** @brief doinc2 (tokens1.c) opened the include inc (its name in
+ *         namebuff); may stop the compile with err(). */
+void ext_incopen(struct include *inc);
+
+/**
+ * @brief readinc (libcall.c): read up to len bytes of inc into dst.
+ * @param got  the bytes read if handled (-1: error)
+ * @return TRUE if handled: the file is not read
+ */
+BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got);
+
+/** @brief readinc took the next line of inc. */
+void ext_incline(struct include *inc);
+
+/** @brief The include inc is closed or freed (closeinc, freeincs). */
+void ext_incdone(struct include *inc);
+
+/* ============ used by a remaining program: errors, warnings */
+
+/** @brief err (parse.c): a compile error, before the editor is told. */
+void ext_errpos(void);
+
+/**
+ * @brief warnsets (parse.c): may change the warning sets of the editor's
+ *        setting (bit W_* of parse.h), e.g. by a command line.
+ */
+void ext_warnsets(ULONG *enabled, ULONG *errors);
+
+/**
+ * @brief warn, typewarn (parse.c): warning w with the text msg (detail or
+ *        NULL: more for the console) is shown (error FALSE) or is an error
+ *        (TRUE: err follows).  line: the line being compiled (linenumat,
+ *        from 0) of a warning at a place of the source (typewarn), -1 for
+ *        one without a line (warn).
+ * @return TRUE if it was shown (the editor's requester is not used); not
+ *         looked at for an error
+ */
+BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
+
+/* ================================================ AB3-specific */
+
+#if BLITZ2_AB3
+
+/* out of line: ext_bb2.c includes ext_bb2.h with empty storage classes */
+#define EXT_BB2
+#define EXT_BB2_DATA
+#define EXT_BB2_CONST
 
 /* ================================================ the data of the mode */
 
@@ -93,7 +155,7 @@ BOOL ext_loadres(struct resentry *res);
 /** @brief compile (compile.c) starts the passes: may stop it with err(). */
 void ext_compilestart(void);
 
-/* ========================================================= includes */
+/* ============================================= AB3 include names */
 
 /**
  * @brief makeiname (libcall.c): an IncDir path is set and the name from
@@ -120,44 +182,7 @@ UWORD ext_incname(UWORD len);
  */
 BOOL ext_xinclude(UWORD len);
 
-/** @brief doinc2 (tokens1.c) opened the include inc (its name in
- *         namebuff); may stop the compile with err(). */
-void ext_incopen(struct include *inc);
-
-/**
- * @brief readinc (libcall.c): read up to len bytes of inc into dst.
- * @param got  the bytes read if handled (-1: error)
- * @return TRUE if handled: the file is not read
- */
-BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got);
-
-/** @brief readinc took the next line of inc. */
-void ext_incline(struct include *inc);
-
-/** @brief The include inc is closed or freed (closeinc, freeincs). */
-void ext_incdone(struct include *inc);
-
-/* =================================================== errors, tokens */
-
-/** @brief err (parse.c): a compile error, before the editor is told. */
-void ext_errpos(void);
-
-/**
- * @brief warnsets (parse.c): may change the warning sets of the editor's
- *        setting (bit W_* of parse.h), e.g. by a command line.
- */
-void ext_warnsets(ULONG *enabled, ULONG *errors);
-
-/**
- * @brief warn, typewarn (parse.c): warning w with the text msg (detail or
- *        NULL: more for the console) is shown (error FALSE) or is an error
- *        (TRUE: err follows).  line: the line being compiled (linenumat,
- *        from 0) of a warning at a place of the source (typewarn), -1 for
- *        one without a line (warn).
- * @return TRUE if it was shown (the editor's requester is not used); not
- *         looked at for an error
- */
-BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
+/* ========================================================== tokens */
 
 /** @brief A built-in token tok (without bit 15) is compiled as a
  *         statement or a function; may stop the compile with err(). */
@@ -506,5 +531,15 @@ BOOL ext_procdefaults(const struct proc *p, UWORD n);
  *         into D(regat) is written next to here; may write code that
  *         leaves the registers alone. */
 void ext_strpointer(void);
+
+#else
+
+/* compiled into the callers: BB2's bodies */
+#define EXT_BB2 static inline
+#define EXT_BB2_DATA static
+#define EXT_BB2_CONST const
+#include "ext_bb2.h"
+
+#endif
 
 #endif

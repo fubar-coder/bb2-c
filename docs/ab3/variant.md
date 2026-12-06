@@ -496,7 +496,7 @@ chunk file (`if (ext_loadres(res)) … else` blitz2's way), so an
 implementation that handles nothing gives blitz2's results.
 
 **Rule for G2 and later:** new AB3 behaviour is added behind an
-extension point – declared in `ext.h`, its BB2 answer in `ext_bb2.c`
+extension point – declared in `ext.h`, its BB2 answer in `ext_bb2.h`
 (nothing handled), its AB3 code in an `ab3*.c` module – not in the
 chunk files; a chunk file does not ask for the mode (`progmode` is AB3
 state), it calls a point named after the behaviour (e.g.
