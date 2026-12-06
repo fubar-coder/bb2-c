@@ -199,7 +199,9 @@ The source can be a text file, written with any editor, or a source saved
 tokenised by the editor. A text file is tokenised as it is loaded, the
 same way the editor does it. The compiler options come from the source's
 `.xtra` file; a source without one is compiled with the compiler's
-default options.
+default options. An `INCLUDE` may name a text file as well: it is
+tokenised the same way before it is compiled. The editor itself only
+includes files saved tokenised, as Blitz Basic 2 always did.
 Relative file names are relative to the Shell's current directory.
 
 blitz2 itself starts blitz2-compiler when its first argument begins with
@@ -237,6 +239,19 @@ compiler's message, and no executable is written. For a source
 broken.bb:2: Syntax Error
 ```
 
+A warning or an error inside an included file is printed with the name
+of that file, as the `INCLUDE` gives it (with the `INCDIR` path in
+front, if one is set), and its own line. If
+`broken.bb` has `INCLUDE "parts.bb2"` and the third line of `parts.bb2`
+has the syntax error, the message is:
+
+```
+parts.bb2:3: Syntax Error
+```
+
+The editor, like the original Blitz Basic 2, shows such an error at the
+line of the `INCLUDE` in the main source.
+
 As in the editor, only the first error is reported. The return code
 tells a script what happened:
 
@@ -246,13 +261,6 @@ tells a script what happened:
 | 5 | Compiled with warnings, the executable is written. |
 | 10 | The source did not compile: an error in it, or a warning that is an error. |
 | 20 | Wrong options, or a source file that does not exist. |
-
-:::caution
-Two things about included files do not work yet. An `INCLUDE` of a text
-file is not supported: include a source saved tokenised by the editor.
-And a warning or an error inside an included file is reported at the
-line of the `INCLUDE` in the main source, not at its own line.
-:::
 
 ### Warnings on the console
 

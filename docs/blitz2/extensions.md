@@ -122,6 +122,34 @@ the branch is 2 bytes shorter. Of the CD's sources only
 `EXTRAS/LIBSDEV/USERLIBSRC/ROMULUSCRUNCHLIB.BB` has one (32 of them; all
 in range, the executable is 64 bytes shorter).
 
+## Includes in blitz2-compiler
+
+Two extensions of the command-line compiler `blitz2-compiler`; the
+editor keeps the original's rules.
+
+* **The place of a message inside an include** (#1276). The original
+  keeps no line count per include (`blitz2.s:2044` `nextline` counts only
+  the main source's lines), so an error or a warning inside an include is
+  reported at the line of the `INCLUDE` in the main source.
+  `blitz2-compiler` counts the lines of every open include and prints
+  the include's name, as the compiler opened it (`INCDIR` and the name of
+  the statement), and its line: `inc.bb2:3: Syntax Error`. In a nested
+  include the innermost one that has a line read is named (up to 16 open
+  includes; a deeper one is placed at the next outer one). Out of memory
+  inside an include is placed the same way.
+* **An `INCLUDE` of a text file** (#1281). The original reads every
+  include as tokenised lines ("ascii files may not be INCLUDE'd",
+  `docs/documentation.md`); a text file stops the compile with an error
+  at the `INCLUDE` line (measured with the port before #1281: "Garbage at
+  End of Line"). `blitz2-compiler` tokenises an include that is
+  neither TED's tokenised form nor a BB22 source (judged by its contents)
+  first, as TED loads a source, and compiles it as the same file
+  tokenised.
+
+The executables are the ones the original writes where it compiles the
+source; only the console output differs, and sources with text includes
+compile.
+
 ## Tests
 
 * `blitz2_debug_on__debug`, `blitz2_debug_off__release`, `blitz2_stop_off__stop_off`
@@ -149,3 +177,10 @@ in range, the executable is 64 bytes shorter).
   BB2 mode `asm_short_s_bb2`, `asm_short_range_bb2`, `asm_short_zero_bb2`
   and `asm_bra_l_bb2` of `ab3_cli`; AB3 mode's word branches:
   `asm_short_s` of `ab3_cli`, confirmed by `ab3_cli_ref`.
+* the includes of `blitz2-compiler`: the cases `incerr`, `incwarn`,
+  `incnest`, `incnest_out` (#1276) and `inctext_err`, `inctext_warn`
+  (#1281; `inctext_warn` gives the executable of `incwarn`) of
+  `blitz2_compiler_cli`, each with its twin
+  `blitz2_compiler_cli_broken_NAME` (`tests/blitz2/compiler-cli/`; the
+  original's behaviour is named in each source's header, the harness has
+  no cell of the original).
