@@ -1,5 +1,7 @@
 # Proposal
 
+Paused: AB3 mode is suspended (ab3-switch-off) until it is taken up again.
+
 ## Why
 
 AB3 mode is to run with this repository's libraries (D-030). For that the
