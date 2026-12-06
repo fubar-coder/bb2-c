@@ -601,7 +601,8 @@ Group 2 (task 2.1, D3, D5), measured on 30b323aa8:
   `ed_exit` empty. The program calls the editor's main loop between
   `b2_start` and `b2_end` (`ed_main`). The literal reading of task 2.1
   (`b2_start` only up to the load) would leave the version requester,
-  `makelibs` ... `defaultdbug` to each host; not taken.
+  `makelibs` ... `defaultdbug` to each host; not taken (the user's choice
+  of 2026-12-06, rounds/first-release/decisions.md).
 - `b2_runonstack(fn, arg, fromcli)`: `fromcli` replaces main's `argc`
   (the CLI stack or the Workbench process's). `blitz2main` and `main`
   are in `src/progmain.c`, linked by `blitz2` and `blitz2-ab3`.
