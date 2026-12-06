@@ -586,3 +586,28 @@ Group 1 (task 1.1, D2 option (A)), measured on 841e9cfc6:
   COMPILERSTACK) and is below it with the smaller frames of this build.
   The case sits on the bound and will flip again with groups 2-4; named
   with `PREV_INTENDED=blitz2_expr_limits_prev:expr-limits/minus64.bas`.
+
+Group 2 (task 2.1, D3, D5), measured on 30b323aa8:
+
+- `begin()` is split as D1 describes (before and after the editor's main
+  loop), and the editor's load stays in the program as task 2.1 says:
+  `b2_start` does everything up to the main loop and calls the host's
+  `ed_init` where blitz2.s loads `blitz2:ted` (after the macro buffer,
+  before the version requester); `b2_end` releases from where
+  `b2_start` came (a stage instead of the goto ladder) and calls the
+  host's `ed_exit` where blitz2.s unloads the editor (fail3). So the
+  order of the start (D4) and of the cleanup stays the original's for
+  every host; TED (group 4) implements `ed_init` with its init and
+  `ed_exit` empty. The program calls the editor's main loop between
+  `b2_start` and `b2_end` (`ed_main`). The literal reading of task 2.1
+  (`b2_start` only up to the load) would leave the version requester,
+  `makelibs` ... `defaultdbug` to each host; not taken.
+- `b2_runonstack(fn, arg, fromcli)`: `fromcli` replaces main's `argc`
+  (the CLI stack or the Workbench process's). `blitz2main` and `main`
+  are in `src/progmain.c`, linked by `blitz2` and `blitz2-ab3`.
+- The toolchain file's platform defines no `WHOLE_ARCHIVE` feature of
+  `$<LINK_LIBRARY>`; `programs/blitz2/CMakeLists.txt` defines GNU ld's.
+  `CMAKE_AR` is already the toolchain's `gcc-ar`.
+- a4 areas: blitz2 25,476 -> 25,480, blitz2-ab3 39,124 -> 39,128; the
+  prev comparison (`_prev`, `ab3_cli_N`, 727 tests) identical, also
+  `blitz2_expr_limits_prev` (minus64 unchanged).

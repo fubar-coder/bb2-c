@@ -334,22 +334,25 @@ void ext_assigncheck(UWORD vartype);
 /* ======================================= the command line, the editor */
 
 /**
- * @brief main: the program's arguments, before anything is loaded.
+ * @brief blitz2main (progmain.c): the program's arguments, before
+ *        anything is loaded.
  * @param argc  main's argc (0: started from the Workbench)
  * @param rc    the return code of the program if handled
  * @return TRUE if handled: the program ends with *rc
  */
 BOOL ext_cmdline(int argc, char **argv, int *rc);
 
-/** @brief begin (main.c): the editor to load instead of name (blitz2:ted). */
+/** @brief ed_init (progmain.c): the editor to load instead of name
+ *         (blitz2:ted). */
 const char *ext_editor(const char *name);
 
-/** @brief begin: the editor's argument (a0) instead of arg (the file to
- *         edit). */
+/** @brief ed_main (progmain.c): the editor's argument (a0) instead of
+ *         arg (the file to edit). */
 APTR ext_editorarg(APTR arg);
 
 /**
- * @brief main: the compiler is done (begin returned).
+ * @brief blitz2main (progmain.c): the compiler is done (b2_end
+ *        returned).
  * @param rc  the return code of the program if handled
  * @return TRUE if handled, else main returns returncode (#22)
  */

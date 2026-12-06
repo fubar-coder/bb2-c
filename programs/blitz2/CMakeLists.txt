@@ -45,8 +45,10 @@ function(blitz2_compile target)
 	endif()
 endfunction()
 
-# blitz2_core: the chunk files and the glue, compiled once and linked by
-# both programs (docs/ab3/variant.md, "Structure").  Where blitz2-ab3's
+# blitz2_core: the compiler as a static library, the chunk files and the
+# glue, compiled once and linked by both programs (docs/ab3/variant.md,
+# "Structure"); the archive is made with the toolchain's gcc-ar (CMAKE_AR,
+# cmake/m68k-amigaos.cmake), so its members keep their LTO data.  Where blitz2-ab3's
 # AB3 mode differs, they call the extension points of src/ext.h, which
 # each program implements: blitz2 with src/ext_bb2.c (BB2 only, nothing
 # handled), blitz2-ab3 with the AB3 modules src/ab3*.c.
@@ -60,7 +62,7 @@ endfunction()
 # header, src/libcode.c: a library's code read back from its copy in the
 # library area (change acidlibs-on-demand)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
-add_library(blitz2_core OBJECT ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c src/exprfold.c
+add_library(blitz2_core STATIC ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c src/exprfold.c
 	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c
 	${glue_sources})
 blitz2_compile(blitz2_core)
@@ -76,11 +78,19 @@ if(BLITZ2_LTO)
 	set_source_files_properties(${glue_sources} src/div64.c PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
-# blitz2_program(TARGET SOURCES...): one compiler, the core with the
-# implementation of the extension points in SOURCES
+# blitz2_program(TARGET SOURCES...): one compiler, the program's start
+# (src/progmain.c) and the implementation of the extension points in
+# SOURCES with the core.  The core is linked whole (--whole-archive): the
+# glue's entry stubs and the exit-list entry mystackexit (main.c) are
+# referenced only from assembler or a linker set, which would not pull
+# their members out of an archive.
+# (The platform of the toolchain file defines no WHOLE_ARCHIVE feature of
+# $<LINK_LIBRARY>; GNU ld's options.)
+set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE
+	"LINKER:--whole-archive" "<LINK_ITEM>" "LINKER:--no-whole-archive")
+set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE)
 function(blitz2_program target)
-	# the core's objects first, in the order of the chunks
-	add_executable(${target} $<TARGET_OBJECTS:blitz2_core> ${ARGN})
+	add_executable(${target} src/progmain.c ${ARGN})
 	blitz2_compile(${target})
 	if(BLITZ2_COVERAGE)
 		cov_link(${target} ${target})
@@ -104,7 +114,7 @@ function(blitz2_program target)
 	# multiply and divide helpers (__mulsi3, __divsi3, __udivsi3 ...) come
 	# from libgcc, plain 68000 code, which therefore goes in front of
 	# libnix20 as well: the libgcc the driver adds comes after it.
-	target_link_libraries(${target} PRIVATE nix13 gcc)
+	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,blitz2_core>" nix13 gcc)
 	set_target_properties(${target} PROPERTIES OUTPUT_NAME ${target} SUFFIX ""
 		RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
 
@@ -112,7 +122,7 @@ function(blitz2_program target)
 	# built: no libnix20 member, no base of a library Kickstart 1.3 does not
 	# have (UtilityBase) - cmake/checklink-ks13.cmake; no BLITZ2_AB3 in the
 	# sources of the core and its extensions, src/ - checkcore.cmake (CMake runs no
-	# POST_BUILD for an object library: the programs check the core they
+	# POST_BUILD for a library: the programs check the core they
 	# link, and relink after a change of any file of src/)
 	add_custom_command(TARGET ${target} POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
