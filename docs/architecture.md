@@ -106,7 +106,7 @@ blitz2  wbheader/mainbit (blitz2.s:253)          main.c main()
 
 | Step | blitz2.s | C port | Contents |
 |---|---|---|---|
-| 0 | – | `main.c main()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (48 KB; the C evaluator's recursion needs up to about 33 KB at the limits of the original's tables alone), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex" |
+| 0 | – | `main.c main()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (48 KB; the C evaluator's recursion needs up to about 33 KB at the limits of the original's tables alone), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
 | 1 | `wbheader` (include), `mainbit` 253 | `main.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
 | 2 | `begin` 1357 | `main.c begin()` | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
@@ -136,7 +136,7 @@ it (fixed, #22).
 |---|---|---|
 | TED, compiler, `savefile` | process of blitz2 | the compiler runs only within the callbacks `menu`, `loadxtra`, `savextra` |
 | Compiled program on "RUN"/"COMPILE AND RUN" | own process "Blitz ][ Program Proc" (`CreateProc`, `blitz2.s:1605 menu10`) | code runs directly in the object buffer of the compiler |
-| `directtrap`/`directdo` (direct mode of the debugger, evaluate expression) | in the **program** process | the debugger triggers `trap #15`, the compiler compiles the input in the context of the program (3.7) |
+| `directtrap`/`directdo` (direct mode of the debugger, evaluate expression) | in the **program** process | the debugger triggers `trap #15`, the compiler compiles the input in the context of the program, on the idle part of the compiler's own stack (port, #1268; 3.7) |
 | `stopcode` | Exec exception of the blitz2 process | STOP/PANIC button (3.8) |
 | Constant evaluation `evalconst2` | process of blitz2 | generated code is executed **in the compiler** (5.4) |
 
@@ -388,6 +388,25 @@ return address to `directdo` (3819, `stmts.c directdo_c()`): the
 `comdata+56`, compiles it with `doline` behind the program (`dirpcat`),
 appends `jmp ret15add` and jumps into it. Errors go back to the program as text via
 `errcont = dircont`.
+
+The stack of direct mode (port only, #1268): the original compiles the
+line on the program's stack (4000 bytes from a default shell), which its
+evaluator's 40-50 bytes per level always fit. The port's C evaluator needs
+several hundred per level, so `directdo_c` compiles the line through
+`stackcall` on the idle part of the compiler's own stack (main.c
+`dirmodestack`): `menu10` records its stack pointer before `CreateProc`,
+and the block from the compiler stack's lower end up to that pointer less
+`DIRWAITRESERVE` (2048 bytes: what the waiting compiler task still uses
+there - its Wait, the stop requester's exception, `chkrealstop` with TED's
+getinput2, RemTask at !PANIC!; measured at most 728) is lent to the
+program's task while it runs. The stack check (#1267) takes that block's
+bounds, which `stackcall` sets as the task's; the generated code runs on
+the program's stack after the switch back. Nothing is switched when the
+compiler runs on the stack of its start (one of `COMPILERSTACK` or more)
+or when the program's stack has more room. With 48 KB the line gets about
+44 KB (the compiler task waits about 1.2 KB deep); `menu10` restores the
+compiler's stack limit and error exit after the run, also when !PANIC!
+removed the program in the middle of a line.
 
 ### 3.8 STOP and PANIC (`stopcode`) [S]
 

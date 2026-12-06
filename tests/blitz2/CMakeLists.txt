@@ -4,13 +4,13 @@
 # `extension = N` in its ID.test.toml and the original's behaviour as declared deviations.
 # literal-include.inc (text) is the include file of literal-include.test.bas: it is tokenised
 # like TED does (tedsrc tok) into the test data (@TESTDATA@, tests/bug-orig/CMakeLists.txt)
-# and staged as CORPUS:src/literal-include.inc by its `files`.  So is the
-# script of the scripted debugger module of directmode-lines.test.bas
-# (directmode-lines.dbgscript.src -> directmode-lines.dbgscript, staged as
-# CORPUS:dbgscript).
+# and staged as CORPUS:src/literal-include.inc by its `files`.  So are the
+# scripts of the scripted debugger module of directmode-lines.test.bas and
+# directmode-stack.test.bas (directmode-lines.dbgscript.src ->
+# directmode-lines.dbgscript, staged as CORPUS:dbgscript).
 set(ted_tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
 set(blitz2_test_data)
-foreach(f literal-include.inc directmode-lines.dbgscript.src)
+foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src)
 	string(REGEX REPLACE "\\.src$" "" name "${f}")
 	set(out ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/${name})
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f})

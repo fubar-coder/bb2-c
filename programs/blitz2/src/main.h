@@ -169,6 +169,11 @@
    (direct) or the compiler's; 0 when the stack pointer is outside the
    task's bounds */
 ULONG stackfloor(BOOL direct);
+/* Fixed (#1268): the stack a direct-mode line is compiled on while a
+   program runs (stmts.c directdo_c, for stackcall): the idle part of the
+   compiler's own stack, if it has more room than the program's; FALSE:
+   the program's own (main.c) */
+BOOL dirmodestack(struct StackSwapStruct *s);
 extern struct Task *us;              /* wb:108 our task (Signal target) */
 extern struct WBStartup *wbmess;      /* wb:109 WB message or NULL */
 extern char progfile[192];            /* wb:110 file to edit (also .info buffer) */

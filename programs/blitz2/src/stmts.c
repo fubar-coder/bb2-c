@@ -1930,22 +1930,22 @@ notccr:
 
 /* ========================================================== direct mode */
 
-/* blitz2.s:3819 directdo (C part) / 3871 dircont.
-   Entered from the asm stub in glue_direct.c after trap #15 (directtrap):
-   the parameter block lies before ret15add:
+/* blitz2.s:3819 directdo (C part) / 3871 dircont: the compile of the
+   line.  The parameter block lies before ret15add:
      -18 code.l, -14 firstlocal.l, -10 firstglobal.l, -6 returned.l,
      -2 blitz mode status.w
    Returns the address to continue at (generated code), or 0 to return to
-   ret15add (error: text pointer stored in the "returned" long). */
-ULONG directdo_c(struct m68kregs *r)
+   ret15add (error: text pointer stored in the "returned" long).  setjmp
+   and every err of the line lie on the stack directdo_c chose. */
+static ULONG directcompile(APTR unused)
 {
     jmp_buf jb, *olderr = errjmp;
     UBYTE *params, *line;
     ULONG oldlimit = stacklimit;
 
-    (void)r;
-    /* Fixed (#1267): the line is compiled on the program's stack, the
-       stack check's limit is that one's (main.c stackfloor) */
+    (void)unused;
+    /* Fixed (#1267, #1268): the stack check's limit is the one of the
+       stack the line is compiled on (main.c stackfloor) */
     stacklimit = stackfloor(TRUE);
     errjmp = &jb;               /* asm: errcont = dircont, errstack = a7 */
     if (setjmp(jb)) {
@@ -1991,4 +1991,19 @@ ULONG directdo_c(struct m68kregs *r)
     dirmode = 0;
     flushc();   /* DIFF: asm did this after restoring the registers */
     return dirpcat;                     /* install code address */
+}
+
+/* blitz2.s:3819 directdo (C part).  Entered from the asm stub in
+   glue_direct.c after trap #15 (directtrap), on the program's stack.
+   Fixed (#1268, a bug of the port): the line is compiled on the idle part
+   of the compiler's stack when that has more room (main.c dirmodestack);
+   the generated code runs on the program's stack after the return. */
+ULONG directdo_c(struct m68kregs *r)
+{
+    struct StackSwapStruct s;
+
+    (void)r;
+    if (dirmodestack(&s))
+        return stackcall(directcompile, NULL, &s);
+    return directcompile(NULL);
 }
