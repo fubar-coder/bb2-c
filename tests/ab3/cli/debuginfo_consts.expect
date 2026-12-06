@@ -1,0 +1,9 @@
+[compile]
+rc=0
+[run]
+lab: 1
+lab2: 1
+answer: 0
+big: 0
+outside: 0
+rc=0

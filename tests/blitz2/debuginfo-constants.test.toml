@@ -1,0 +1,24 @@
+# debuginfo-constants.test.bas: a bug of the original (blitz2 1.95 and
+# 2.10): with "Create Debug Info" the symbol block of the executable holds
+# every #constant too, with its value minus the address of the compiler's
+# object buffer; what the original writes instead is the declared
+# deviation of compiler=orig195 (its values are not asserted: they change
+# with the compiler's memory layout)
+fixed-orig = 1273
+exclude = ["compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data."consts.bas"]
+action = "basic-compile"
+debug-info = "on"
+
+[deviations."compiler=orig195"]
+"check.symbols.names" = "== fail"
+"check.symbols.count" = "== fail"
+"check.symbols.count.actual" = "== 4"
+"check.symbols.outside" = "== fail"
+"check.symbols.outside.actual" = "== 2"
