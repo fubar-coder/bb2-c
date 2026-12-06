@@ -56,6 +56,15 @@ if(BLITZ2_CLANGD AND NOT EXISTS ${PROJECT_SOURCE_DIR}/.clangd)
 	configure_file(cmake/clangd.in ${PROJECT_SOURCE_DIR}/.clangd @ONLY)
 endif()
 
+# AB3 mode (docs/ab3/): the programs blitz2-ab3 and tedstub-ab3 and the
+# tests of AB3 mode (tests/ab3 and the others that need blitz2-ab3) are
+# configured only with this option; their sources stay in the tree
+option(BLITZ2_AB3 "blitz2-ab3, tedstub-ab3 and the AB3 tests; AB3 mode is suspended until it is taken up again, not maintained, may not build" OFF)
+if(BLITZ2_AB3)
+	message(STATUS "BLITZ2_AB3: blitz2-ab3, tedstub-ab3 and the AB3 tests; AB3 mode is suspended "
+		"until it is taken up again, not maintained, may not build")
+endif()
+
 # build/<preset>/blitz2/ is the result: blitz2, ted, acidlibs, deflibs as
 # they belong into the blitz2: directory
 set(BLITZ2_DIR ${CMAKE_BINARY_DIR}/blitz2)
@@ -106,6 +115,7 @@ ExternalProject_Add(host_tools
 		-DAMIGA_EMULATION_VASM=${VASM}
 		-DHOST_SANITIZE=${HOST_SANITIZE}
 		-DHOST_COVERAGE=${HOST_COVERAGE}
+		-DBLITZ2_AB3=${BLITZ2_AB3}
 		-DAMIGA_EMULATION_OWNER=${CMAKE_BINARY_DIR}
 		-DFETCHCONTENT_SOURCE_DIR_SNITCH=$<TARGET_PROPERTY:snitch,SOURCE_DIR>
 		-DFETCHCONTENT_SOURCE_DIR_CLI11=${cli11_SOURCE_DIR}
@@ -361,7 +371,9 @@ add_subdirectory(tests/perf)
 add_subdirectory(tests/bug-orig)
 add_subdirectory(tests/bug-port)
 add_subdirectory(tests/blitz2)
-add_subdirectory(tests/ab3)
+if(BLITZ2_AB3)
+	add_subdirectory(tests/ab3)
+endif()
 add_subdirectory(tests/ted-ab)
 add_subdirectory(site/tests)
 # the environment file and the token list of the tests of the BASIC test model
@@ -384,7 +396,10 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 	set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install CACHE PATH "" FORCE)
 endif()
 install(PROGRAMS ${BLITZ2_DIR}/blitz2 ${BLITZ2_DIR}/ted
-	${BLITZ2_DIR}/blitz2-compiler ${BLITZ2_DIR}/blitz2-ab3 DESTINATION blitz2)
+	${BLITZ2_DIR}/blitz2-compiler DESTINATION blitz2)
+if(BLITZ2_AB3)
+	install(PROGRAMS ${BLITZ2_DIR}/blitz2-ab3 DESTINATION blitz2)
+endif()
 install(FILES ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs DESTINATION blitz2)
 
 # -h / --help of the Amiga test tools, in Amiberry

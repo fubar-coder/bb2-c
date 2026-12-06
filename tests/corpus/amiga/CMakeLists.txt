@@ -14,15 +14,17 @@ add_custom_command(TARGET tedstub POST_BUILD
 # frame (shared/edstub/direct.c), linked with the compiler library and
 # ext_bb2.c like blitz2 (blitz2_program, programs/blitz2/CMakeLists.txt):
 # the port's compiler of the test runs, started as `tedstub-c JOBLIST`;
-# tedstub-ab3 the same with blitz2-ab3's AB3 modules.  Next to blitz2 in
+# tedstub-ab3 (only with BLITZ2_AB3) the same with blitz2-ab3's AB3 modules.  Next to blitz2 in
 # build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
 blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_SRC_DIR}/ext_bb2.c
 	${BLITZ2_SRC_DIR}/ext_bb2ed.c tedstub.c)
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
-blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
-	tedstub.c)
-target_include_directories(tedstub-ab3 PRIVATE ${EDSTUB_DIR} ${BLITZ2_AB3_INCLUDE_DIRS})
+if(BLITZ2_AB3)
+	blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
+		tedstub.c)
+	target_include_directories(tedstub-ab3 PRIVATE ${EDSTUB_DIR} ${BLITZ2_AB3_INCLUDE_DIRS})
+endif()
 
 # scriptdbug: a scripted debugger module, blitz2:defaultdbug of a test
 # that types direct-mode lines into a program run from the editor

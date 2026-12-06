@@ -1,6 +1,6 @@
 # blitz2 - the C translation of the Blitz Basic 2 v1.95 compiler (blitz2.s)
 # as the library blitz2_core, the command-line compilers on it
-# (blitz2-compiler, blitz2-ab3; ted, programs/ted, links it too) and the
+# (blitz2-compiler, blitz2-ab3 with BLITZ2_AB3; ted, programs/ted, links it too) and the
 # launcher blitz2 that the user starts.  The compiler runs the 68k code it
 # generates, so it only makes sense on AmigaOS.
 
@@ -21,13 +21,13 @@ set(blitz2_src_files ${blitz2_src_files} PARENT_SCOPE)
 # (data + bss must stay below 64 KB - the linker refuses a 16-bit a4
 # offset beyond it; entry stubs in glue*.c load a4)
 option(BLITZ2_BASEREL "address globals relative to a4 (-fbaserel)" ON)
-# the coverage configuration (preset amiga-cov): blitz2 and blitz2-ab3
+# the coverage configuration (preset amiga-cov): the programs on the compiler
 # record the functions they execute in TEST:cov (shared/cov/cov.h)
-option(BLITZ2_COVERAGE "blitz2 and blitz2-ab3 with function coverage" OFF)
+option(BLITZ2_COVERAGE "the programs on the compiler with function coverage" OFF)
 # link-time optimisation of the C code (not of the glue: glue*.c with its
 # entry stubs and div64.c, whose routines gcc calls only after LTO has
 # resolved the symbols); off in the coverage configuration
-option(BLITZ2_LTO "blitz2 and blitz2-ab3 with link-time optimisation" ON)
+option(BLITZ2_LTO "the programs on the compiler with link-time optimisation" ON)
 if(BLITZ2_COVERAGE)
 	set(BLITZ2_LTO OFF)
 	set(BLITZ2_LTO OFF PARENT_SCOPE)
@@ -54,12 +54,12 @@ function(blitz2_compile target)
 endfunction()
 
 # blitz2_core: the compiler as a static library, the chunk files and the
-# glue, compiled once and linked by both programs (docs/ab3/variant.md,
+# glue, compiled once and linked by the programs (docs/ab3/variant.md,
 # "Structure"); the archive is made with the toolchain's gcc-ar (CMAKE_AR,
 # cmake/m68k-amigaos.cmake), so its members keep their LTO data.  Where blitz2-ab3's
 # AB3 mode differs, they call the extension points of src/ext.h, which
 # each program implements: blitz2 with src/ext_bb2.c (BB2 only, nothing
-# handled), blitz2-ab3 with the AB3 modules src/ab3*.c.
+# handled), blitz2-ab3 (with BLITZ2_AB3) with the AB3 modules src/ab3*.c.
 # src/exprtype.c: the type decisions of an expression, src/exprtree.c:
 # the nodes of an expression and the walk over them, src/exprarith.c: the
 # arithmetic of whole numbers, 16.16 and 48.16 for the constant folding,
@@ -94,7 +94,7 @@ endif()
 # implementation of the extension points in SOURCES with the core and
 # LIBRARIES (in front of libnix13), in build/<preset>/blitz2/ (absolute
 # paths: also called by ted, programs/ted, and the test programs tedstub-c
-# and tedstub-ab3, tests/corpus/amiga).  SYMBOLS: the same link with its
+# and tedstub-ab3 (with BLITZ2_AB3), tests/corpus/amiga).  SYMBOLS: the same link with its
 # symbol table (also in release builds) in the caller's binary directory,
 # without the checks (they are the program's; ted.sym, for refcheck data).
 # The core is linked whole (--whole-archive): the
@@ -199,35 +199,39 @@ add_test(NAME blitz2_launcher_size_broken COMMAND ${CMAKE_COMMAND} -P ${PROJECT_
 	$<TARGET_FILE:ted> ${LAUNCHER_LIMIT})
 set_tests_properties(blitz2_launcher_size_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+1024")
-# blitz2-ab3: the AB3 modules; the mode of a source is decided with
-# shared/xtra, the command line (-s SOURCE -e EXE: a command-line run,
-# src/ab3main.c) parsed by shared/ab3job, AmiBlitz3's include names from
-# shared/tokenizer
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
 set(ab3job_dir ${PROJECT_SOURCE_DIR}/shared/ab3job)
 set(tokenizer_dir ${PROJECT_SOURCE_DIR}/shared/tokenizer)
+# blitz2-ab3 (only with BLITZ2_AB3, AB3 mode is suspended): the AB3
+# modules; the mode of a source is decided with shared/xtra, the command
+# line (-s SOURCE -e EXE: a command-line run, src/ab3main.c) parsed by
+# shared/ab3job, AmiBlitz3's include names from shared/tokenizer
 # (BLITZ2_AB3_SOURCES, BLITZ2_AB3_INCLUDE_DIRS: also for tedstub-ab3)
-set(BLITZ2_AB3_SOURCES ab3main ab3libs ab3res ab3inc ab3tok ab3dir ab3syn ab3sect ab3type
-	ab3str ab3date ab3proc ab3chr clijob)
-list(TRANSFORM BLITZ2_AB3_SOURCES PREPEND ${BLITZ2_SRC_DIR}/)
-list(TRANSFORM BLITZ2_AB3_SOURCES APPEND .c)
-list(APPEND BLITZ2_AB3_SOURCES ${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${xtra_dir}/xtra_mode.c
-	${ab3job_dir}/ab3args.c ${tokenizer_dir}/tokenizer.c)
-set(BLITZ2_AB3_INCLUDE_DIRS ${xtra_dir} ${ab3job_dir} ${tokenizer_dir})
-set(BLITZ2_AB3_SOURCES ${BLITZ2_AB3_SOURCES} PARENT_SCOPE)
-set(BLITZ2_AB3_INCLUDE_DIRS ${BLITZ2_AB3_INCLUDE_DIRS} PARENT_SCOPE)
-# a command-line run (BLITZ2_CLI_SOURCES, also for blitz2-compiler): the
-# start (src/climain.c), the run of the job (src/clirun.c, the AB3 parts in
-# src/ab3cli.c) with TED's core (tedcore: loading and tokenising a source
-# as TED does; src/clihooks.c, its hooks without a screen) on the headless
-# editor (shared/edstub, the direct binding); shared/xtra for -r
+if(BLITZ2_AB3)
+	set(BLITZ2_AB3_SOURCES ab3main ab3libs ab3res ab3inc ab3tok ab3dir ab3syn ab3sect ab3type
+		ab3str ab3date ab3proc ab3chr clijob)
+	list(TRANSFORM BLITZ2_AB3_SOURCES PREPEND ${BLITZ2_SRC_DIR}/)
+	list(TRANSFORM BLITZ2_AB3_SOURCES APPEND .c)
+	list(APPEND BLITZ2_AB3_SOURCES ${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${xtra_dir}/xtra_mode.c
+		${ab3job_dir}/ab3args.c ${tokenizer_dir}/tokenizer.c)
+	set(BLITZ2_AB3_INCLUDE_DIRS ${xtra_dir} ${ab3job_dir} ${tokenizer_dir})
+	set(BLITZ2_AB3_SOURCES ${BLITZ2_AB3_SOURCES} PARENT_SCOPE)
+	set(BLITZ2_AB3_INCLUDE_DIRS ${BLITZ2_AB3_INCLUDE_DIRS} PARENT_SCOPE)
+endif()
+# a command-line run (BLITZ2_CLI_SOURCES, blitz2-compiler and blitz2-ab3):
+# the start (src/climain.c), the run of the job (src/clirun.c, the AB3
+# parts in src/ab3cli.c) with TED's core (tedcore: loading and tokenising a
+# source as TED does; src/clihooks.c, its hooks without a screen) on the
+# headless editor (shared/edstub, the direct binding); shared/xtra for -r
 set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
 	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES})
-blitz2_program(blitz2-ab3 ${BLITZ2_CLI_SOURCES} src/ab3cli.c ${BLITZ2_AB3_SOURCES} LIBS tedcore)
-target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS} ${EDSTUB_DIR})
+if(BLITZ2_AB3)
+	blitz2_program(blitz2-ab3 ${BLITZ2_CLI_SOURCES} src/ab3cli.c ${BLITZ2_AB3_SOURCES} LIBS tedcore)
+	target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS} ${EDSTUB_DIR})
+endif()
 # blitz2-compiler: the command-line compiler of Blitz Basic 2 (spec
-# compiler/command-line-compiler): the run of blitz2-ab3 in BB2 mode only,
-# its command line (src/compargs.c) without -mode
+# compiler/command-line-compiler): a command-line run in BB2 mode only,
+# its command line (src/compargs.c) without the -mode of blitz2-ab3
 blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/ext_bb2.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})

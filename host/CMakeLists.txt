@@ -13,6 +13,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # for clangd (host side in .clangd)
 # (CMake's default; its -fmodules-ts compilations ccache does not cache)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+# the host test of blitz2-ab3's code (blitz2_ab3date): the option of the
+# top-level CMakeLists.txt, handed down (AB3 mode is suspended)
+option(BLITZ2_AB3 "the host test of blitz2-ab3's code (blitz2_ab3date)" OFF)
+
 option(HOST_SANITIZE "address and undefined behaviour sanitizers for all host code" OFF)
 if(HOST_SANITIZE)
 	add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)

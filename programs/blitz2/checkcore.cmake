@@ -1,12 +1,12 @@
 # cmake -P checkcore.cmake FILE... - are the compiler's sources free of a
-# build switch for the AB3 mode?  Runs after every link of blitz2 and
-# blitz2-ab3 (POST_BUILD, CMakeLists.txt; they relink after a change of
+# build switch for the AB3 mode?  Runs after every link of the programs on
+# the compiler (blitz2_program, POST_BUILD, CMakeLists.txt; they relink after a change of
 # any file of src/) over every file of src/; tests/checkcore/ has a file
 # that must fail it.
 #
-# The chunk files are compiled once for blitz2 and blitz2-ab3; where AB3
+# The chunk files are compiled once for every program; where AB3
 # mode differs they call an extension point (src/ext.h), implemented by
-# ext_bb2.c for blitz2 and by the AB3 modules ab3*.c for blitz2-ab3
+# ext_bb2.c for blitz2 and by the AB3 modules ab3*.c for blitz2-ab3 (with BLITZ2_AB3)
 # (docs/ab3/variant.md, "Structure").  The define of the former second
 # build, BLITZ2_AB3, must not come back in any of them.
 cmake_minimum_required(VERSION 4.3)
