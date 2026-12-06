@@ -9,10 +9,10 @@
  *   blitz2               comhost.c: the editor loaded by LoadSeg
  *                        (blitz2:ted) and called through its comdata
  *                        table
- *   blitz2-ab3,          shared/edstub (services.c, direct.c): the
- *   tedstub-c,           headless editor, with the program's main
- *   tedstub-ab3          (edstub_main: clirun.c, the job logic of
- *                        tedstub)
+ *   blitz2-compiler,     shared/edstub (services.c, direct.c): the
+ *   blitz2-ab3,          headless editor, with the program's main
+ *   tedstub-c,           (edstub_main: clirun.c, the job logic of
+ *   tedstub-ab3          tedstub)
  *
  * The binding is made by the linker; there is no table of functions.
  */

@@ -1,6 +1,6 @@
 /*
- * clirun.c - a command-line run of the compiler (blitz2-ab3; design D8
- * of the change compiler-static-library): the
+ * clirun.c - a command-line run of the compiler (blitz2-compiler,
+ * blitz2-ab3; design D8 of the change compiler-static-library): the
  * program on the headless editor (shared/edstub, the direct binding) that
  * compiles the job the command line made (clijob, the program's cli_args).  It
  *   - loads SOURCE with TED's core as TED does (fileopen2: a text source

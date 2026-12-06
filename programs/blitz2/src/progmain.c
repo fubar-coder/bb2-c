@@ -94,7 +94,7 @@ static int blitz2main(int argc, char **argv)
 #if !final
     stack = 4000;
 #endif
-    if (b2_start(stack))
+    if (b2_start(stack, TRUE))
         ed_main(progfile);          /* goto editor with filename! */
     result = b2_end();
     if (ext_result(&rc))

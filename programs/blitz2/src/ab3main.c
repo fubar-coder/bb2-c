@@ -24,6 +24,9 @@
 
 struct ab3job *ab3job;                  /* ab3.h */
 static struct ab3job job;
+/* a command-line run loads blitz2:defaultdbug as the editor session
+   does (b2_start) */
+const BOOL cli_debugger = TRUE;
 UBYTE ab3version[3];                    /* ab3.h */
 ULONG ab3builds;
 ULONG ab3hdrlines;

@@ -439,7 +439,7 @@ static UBYTE startstage;
 /* blitz2.s:1353 actualbegin / 1357 begin - OKAY, Here it is - The actual
    compiler!  Up to the editor's main loop; the editor is loaded and
    initialised by ed_init (progmain.c) where blitz2.s loads it. */
-BOOL b2_start(ULONG stack)
+BOOL b2_start(ULONG stack, BOOL debugger)
 {
     struct token *tok;
     WORD gadget;
@@ -508,8 +508,10 @@ BOOL b2_start(ULONG stack)
        original: not observable, #18 closed) */
     panicbit = (ULONG)(LONG)AllocSignal(-1);
     panicmask = 1UL << (panicbit & 31);
-    /* loadseg default debugger (blitz2:defaultdbug) */
-    dseg = LoadSeg((CONST_STRPTR)debugname);
+    /* loadseg default debugger (blitz2:defaultdbug); not for a run that
+       only creates executables (blitz2-compiler) */
+    if (debugger)
+        dseg = LoadSeg((CONST_STRPTR)debugname);
     /* goto editor with filename!: the caller (ed_main) */
     return TRUE;
 }

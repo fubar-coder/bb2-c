@@ -1,0 +1,5 @@
+[compile]
+syntax.bas:12: Syntax Error
+rc=10
+[executable]
+no

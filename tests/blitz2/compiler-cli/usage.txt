@@ -1,0 +1,13 @@
+usage: blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
+  -s, -source FILE   the Blitz Basic 2 source to compile (text or
+                     tokenised)
+  -e, -exe FILE      the executable to write
+  -r, -release       release executable: no runtime error checking,
+                     no debugger, no debug information
+  -w LIST            the warnings shown (default: the source's setting)
+  -werr LIST         the warnings that are errors
+                     LIST: all, none, NAME, -NAME, comma-separated,
+                     left to right; NAME: resclash, divfrac,
+                     divquick, floattop, shiftfrac, shiftwrap,
+                     longwrap, datafrac, quickwrap
+  -h, -help          this text

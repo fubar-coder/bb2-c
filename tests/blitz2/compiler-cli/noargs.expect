@@ -1,0 +1,6 @@
+[compile]
+blitz2-compiler: no source given (-s)
+@USAGE@
+rc=20
+[executable]
+no

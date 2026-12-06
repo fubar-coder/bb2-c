@@ -1,0 +1,6 @@
+[compile]
+blitz2-compiler: option -mode is not supported by blitz2-compiler
+@USAGE@
+rc=20
+[executable]
+no

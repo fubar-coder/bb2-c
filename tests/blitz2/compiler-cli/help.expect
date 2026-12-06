@@ -1,0 +1,5 @@
+[compile]
+@USAGE@
+rc=0
+[executable]
+no

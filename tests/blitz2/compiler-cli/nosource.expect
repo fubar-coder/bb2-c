@@ -1,0 +1,6 @@
+[compile]
+blitz2-compiler: cannot read the source nosuch.bas
+@USAGE@
+rc=20
+[executable]
+no

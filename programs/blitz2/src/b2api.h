@@ -7,7 +7,7 @@
  * the compiler session in this order:
  *
  *   b2_runonstack(fn, arg, fromcli)     fn on the compiler's stack:
- *     b2_start(stack)                   the compiler's start; calls the
+ *     b2_start(stack, debugger)         the compiler's start; calls the
  *                                       host's ed_init (b2host.h)
  *     the editor's main loop            the host's, with b2_menu,
  *                                       b2_loadxtra, b2_savextra
@@ -55,11 +55,14 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli);
  * version requester, the library files, the object buffers, the panic
  * signal and blitz2:defaultdbug.
  *
- * @param stack  the stack size of the compiled programs (asm stackfuck)
+ * @param stack     the stack size of the compiled programs (asm stackfuck)
+ * @param debugger  load blitz2:defaultdbug (FALSE: a host that only
+ *                  creates executables, blitz2-compiler; COMPILE/RUN has
+ *                  no debugger then)
  * @return TRUE: the host runs the editor's main loop now; FALSE: the start
  *         failed.  b2_end follows in either case.
  */
-BOOL b2_start(ULONG stack);
+BOOL b2_start(ULONG stack, BOOL debugger);
 
 /**
  * @brief Ends the compiler session: blitz2.s begin's cleanup after the
