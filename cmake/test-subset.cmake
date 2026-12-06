@@ -5,8 +5,9 @@
 # decision of 2026-12-05, round test-runtime, "Proposals 1-3, the guideline,
 # the larger rework deferred").  A subset is a checked-in list of keys,
 # one per line, '#' comments; each group has a cache option (default OFF)
-# that restores its full set: AB3_EQUIVALENCE_FULL (tests/ab3),
-# TED_AB_FULL (tests/ted-ab), CORPUS_CD_AB3_FULL (tests/corpus).
+# that restores its full set: AB3_EQUIVALENCE_FULL (tests/ab3, only with
+# BLITZ2_AB3), TED_AB_FULL (tests/ted-ab), CORPUS_CD_AB3_FULL (tests/corpus,
+# only with BLITZ2_AB3).
 #
 # test_subset_keys(OUT FILE)
 #   the keys of FILE; a key twice stops the configuration

@@ -62,6 +62,12 @@ function(basic_test_model_env)
 	# and the Blitz3: tree of the cells of ab3 and amiblitz3 (change
 	# ab3-test-model)
 	set(ab3 ${PROJECT_SOURCE_DIR}/archive/amiblitz3/github-58a11658)
+	# the key ab3 (blitz2-ab3) only with BLITZ2_AB3: the program is not
+	# built without it
+	set(ab3_runner "")
+	if(BLITZ2_AB3)
+		set(ab3_runner "ab3 = \"$<TARGET_FILE:blitz2-ab3>\"\n")
+	endif()
 	set(rwe "")
 	get_property(names GLOBAL PROPERTY RWE_LIB_NAMES)
 	foreach(n IN LISTS names)
@@ -89,8 +95,7 @@ CD_BLITZ2 = \"${cd}/BLITZ2\"
 [runner]
 blitz2 = \"$<TARGET_FILE:blitz2>\"
 blitz2-compiler = \"$<TARGET_FILE:blitz2-compiler>\"
-ab3 = \"$<TARGET_FILE:blitz2-ab3>\"
-amiblitz3 = \"${ab3}/Amiblitz3\"
+${ab3_runner}amiblitz3 = \"${ab3}/Amiblitz3\"
 ab3-tree = \"${ab3}\"
 orig195 = \"${CMAKE_BINARY_DIR}/programs/blitz2/ref/blitz2\"
 orig210 = \"${cd}/BLITZ2/BLITZ2\"

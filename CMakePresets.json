@@ -77,7 +77,7 @@
 		  "environment": { "AMIGA_EMULATION_TIMEOUT_STATE": "1", "AMIGA_EMULATION_LOG": "1" },
 		  "execution": { "jobs": "" },
 		  "filter": { "exclude": { "label": "oracle|originals|bug-orig|bug-port|perf" } } },
-		{ "name": "oracle", "displayName": "AmiBlitz3's own compiler as oracle for the expect files of tests/ab3 (ab3_cli_ref)",
+		{ "name": "oracle", "displayName": "AmiBlitz3's own compiler as oracle for the expect files of tests/ab3 (ab3_cli_ref); only with -DBLITZ2_AB3=ON (AB3 mode suspended)",
 		  "configurePreset": "amiga",
 		  "output": { "outputOnFailure": true, "outputJUnitFile": "junit-oracle.xml",
 		              "maxPassedTestOutputSize": 1048576, "maxFailedTestOutputSize": 1048576,
