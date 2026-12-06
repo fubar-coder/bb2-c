@@ -75,6 +75,8 @@ End Function
   If ReadFile(0,"CORPUS:c1.pack410") Then ReadMem 0,f,64892 : CloseFile 0
   For v=0 To 4
     CopyMem_ f,w,64892
+    ; the byte behind the packed data: the original reads it for the odd length (#833)
+    fill{w+64892,4,$FFFFFFFF}
     Select v
       Case 0 : Poke.w w+12+Peek.l(w+12),17
       Case 1 : Poke.l w+12,Peek.l(w+12)+1
