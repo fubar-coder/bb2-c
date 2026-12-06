@@ -311,7 +311,10 @@ prev_compile_plain_pass()
 # oominc.bb2 (the include of oom.bas) are made by tedsrc tok, their .xtra by mktestdata.  The type
 # warnings on the console (spec compiler/warnings): warn_*, typewarn_* (typewarn_off with
 # -w none gives the executable of typewarn_r); *_bb2: the errors of the BB2 rules that AB3
-# mode changes.
+# mode changes.  The includes: inc* a message inside a tokenised include (incerr_inc.bb2,
+# incwarn_inc.bb2, incnest_inc.bb2, incnest_out_inc.bb2, made by tedsrc tok) placed at its
+# name and line (#1276), inctext_* an include of text tokenised first (#1281; inctext_warn
+# gives the executable of incwarn).
 # oom runs under inject: an allocation of the compile fails ("Out of Memory" with the line,
 # D-040).  Each case with an error has a twin with broken input
 # (blitz2_compiler_cli_broken_NAME: the input without the error, the case's expectation
@@ -319,7 +322,8 @@ prev_compile_plain_pass()
 set(ccli_dir ${CMAKE_CURRENT_SOURCE_DIR}/compiler-cli)
 set(ccli_gen ${CMAKE_CURRENT_BINARY_DIR}/compiler-cli)
 set(ccli_made)
-foreach(pair ok|ok rel|ok text|text oominc|oominc)
+foreach(pair ok|ok rel|ok text|text oominc|oominc incerr_inc|incerr_inc incwarn_inc|incwarn_inc
+		incnest_inc|incnest_inc incnest_out_inc|incnest_out_inc)
 	string(REPLACE "|" ";" pair "${pair}")
 	list(GET pair 0 out)
 	list(GET pair 1 in)
@@ -348,14 +352,15 @@ set(ccli_args -DAMIGA_RUN=${AMIGA_RUN} -DRESULTS=${RESULTS} -DBLITZ2_DIR=${BLITZ
 	-DDATA=${ccli_gen} -DSRC=${ccli_dir} -DCASES=${ccli_dir}/cases.txt
 	-DTIMEOUT=${BLITZ2_COMPILER_CLI_TIMEOUT} -DINJECT=$<TARGET_FILE:inject>)
 add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
-	-DSAME=ok=ref_ok,text=ref_text,rel=ok,typewarn_off=typewarn_r -DDIFFER=relon=ok
+	-DSAME=ok=ref_ok,text=ref_text,rel=ok,typewarn_off=typewarn_r,inctext_warn=incwarn -DDIFFER=relon=ok
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-run -P ${ccli_dir}/compiler-cli.cmake)
 set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit})
 foreach(c syntax datafrac mode nosource noexe noargs oom warn_datafrac_many
 		warn_divfrac warn_divfrac_many warn_divquick warn_floattop warn_longwrap warn_quickwrap
 		warn_shift warn_none typewarn_r typewarn_off typewarn_werr typewarn_err asm_bra_l_bb2 chr_bb2
-		funcstmt_bb2 macthen_bb2 proc_bb2_at proc_bb2_ntret proc_bb2_seven)
+		funcstmt_bb2 macthen_bb2 proc_bb2_at proc_bb2_ntret proc_bb2_seven incerr incwarn incnest
+		incnest_out inctext_err inctext_warn)
 	add_test(NAME blitz2_compiler_cli_broken_${c} COMMAND ${CMAKE_COMMAND} ${ccli_args}
 		-DONLY=${c} -DBROKEN=ON -DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-broken-${c}
 		-P ${ccli_dir}/compiler-cli.cmake)

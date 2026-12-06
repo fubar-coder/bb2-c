@@ -15,6 +15,17 @@ noexe|-s ok.bb2|-s ok.bb2 -e @EXE@
 noargs||-s ok.bas -e @EXE@
 help|-h|
 oom|-s oom.bas -e @EXE@|-s oom.bas -e @EXE@|@INJECT@ allocfail=211-211/1
+# The includes (spec compiler/command-line-compiler): a message inside an
+# include is placed at the include's name and line (inc*: tokenised
+# includes, made by tedsrc tok; extension #1276, the original names the
+# INCLUDE line of the main source), an include of text is tokenised first
+# (inctext_*: extension #1281, the original refuses it)
+incerr|-s incerr.bas -e @EXE@|-s ok.bas -e @EXE@
+incwarn|-s incwarn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
+incnest|-s incnest.bas -e @EXE@|-s ok.bas -e @EXE@
+incnest_out|-s incnest_out.bas -e @EXE@|-s ok.bas -e @EXE@
+inctext_err|-s inctext_err.bas -e @EXE@|-s ok.bas -e @EXE@
+inctext_warn|-s inctext_warn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
 # The type warnings on the console (spec compiler/warnings): warn_* the
 # places of one warning each, warn_none none (its twin compiles a source with
 # a warning), typewarn_* one place of each with -r, -w none (the executable

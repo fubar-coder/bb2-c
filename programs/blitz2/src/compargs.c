@@ -3,7 +3,9 @@
  * spec compiler/command-line-compiler, design D8 and Q4 (a) of the change
  * compiler-static-library): the options of blitz2-ab3 without -mode,
  * parsed with shared/ab3job; the source is compiled in Blitz Basic 2
- * mode.
+ * mode.  A message inside an include is placed at the include's name
+ * and line, and an include of text is tokenised first (cliinc.c, an
+ * extension: the original names the INCLUDE line and refuses text).
  *
  *   blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
  */
@@ -81,8 +83,35 @@ void ext_warnsets(ULONG *enabled, ULONG *errors)
     cli_warnsets(&job, enabled, errors);
 }
 
-/* every warning on the console (clijob.c), the line of the source */
+/* every warning on the console (clijob.c): the line of the source, the
+   place as the run gives an error's (inside an include its name and
+   line); a warning that is an error is printed by the run as the error
+   that follows */
 BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error)
 {
-    return cli_warning(&job, w, msg, detail, line, error, NULL, 0);
+    const char *inc = NULL;
+    ULONG incline = 0;
+
+    if (!error && line >= 0)
+        inc = cli_incplace(&incline);
+    return cli_warning(&job, w, msg, detail, line, error, inc, incline);
+}
+
+/* an include: its lines are counted (cliinc.c); of text or tokenised by
+   its contents (xtra_detect of its first INCLEN bytes, as a source):
+   only TED's tokenised form and BB22's are read as they are, any other
+   file is tokenised first.  The file position is the start again. */
+void ext_incopen(struct include *inc)
+{
+    LONG got;
+    int type;
+
+    cli_incopen(inc);
+    got = Read(inc->fh, inc->buf, INCLEN);
+    if (got < 0)
+        readerr();
+    Seek(inc->fh, 0, OFFSET_BEGINNING);
+    type = xtra_detect(inc->buf, (size_t)got, (const char *)namebuff);
+    if (type != XTRA_T_TED && type != XTRA_T_BB22)
+        cli_inctext(inc, (const char *)namebuff);
 }
