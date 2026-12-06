@@ -107,6 +107,10 @@ struct caserun_opts {
     const char *const *intended;    /* with prev: the PREV_INTENDED entries (TEST:NAME
                                        of any test, or ON) */
     size_t nintended;
+    int notlarger;              /* with prev: the size gate (PREV_NOTLARGER) */
+    const char *const *grow;    /* with prev and notlarger: the PREV_GROW entries
+                                   (TEST:NAME of any test) */
+    size_t ngrow;
     const char *from_bundle;    /* with case_name and test: the bundle that
                                    may have stored the case's verdict (the
                                    served case, below) */
@@ -168,6 +172,18 @@ int cr_prev_pass(const char *cell_pass, const char *test, const char *name, cons
  */
 int cr_prev_data(const char *test, const char *const *sources, const char *const *names, size_t n,
                  const char *const *entries, size_t nentries, char **text);
+
+/**
+ * @brief The size gate of a pass of the comparison (PREV_NOTLARGER,
+ *        PREV_GROW; tests/README.md "The prev build"): with notlarger the
+ *        line notlarger=on and the entries of grow[] that name a compile
+ *        of the pass (TEST:DRIVER, DRIVER NULL: none, or TEST:NAMES[i]) as
+ *        grow= lines; without it nothing.
+ * @param text  the lines (malloc'd)
+ * @return 0, -2 = out of memory
+ */
+int cr_prev_size(const char *test, const char *driver, const char *const *names, size_t n, int notlarger,
+                 const char *const *grow, size_t ngrow, char **text);
 
 /**
  * @brief The next entry of test that names none of the compiles names[]

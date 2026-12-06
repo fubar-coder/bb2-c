@@ -3149,6 +3149,56 @@ by `test_previntended` (listed and different, listed and the same, not
 listed and different, `ON`, a pair, malformed entries), the pass file keys
 by `corpus_runner` and `ted_ab_tedab`.
 
+### The size gate
+
+A change that should make no executable larger (the compiler's code
+generation reworked, design D8 of the change `single-expression-emitter`)
+turns on the size gate:
+
+```
+cmake --preset amiga -DBLITZ2_PREV=<commit> -DPREV_NOTLARGER=ON \
+      -DPREV_INTENDED="corpus:t01_int;compiler_prev:compiler-x" \
+      -DPREV_GROW="compiler_prev:compiler-x"
+```
+
+With `PREV_NOTLARGER` on (default `OFF`), the corpus passes, the
+compile-only comparisons (`compiler_prev`, `NAME_prev`, `PREFIX_ID_prev`,
+`corpus_cd_prev`) and the site examples' passes fail for an executable of
+this build that is larger than the one the prev compiler writes for the
+same source and configuration, unless `PREV_GROW` lists it. The entries of
+`PREV_GROW` have the form of those of `PREV_INTENDED` (`TEST:NAME`, the
+same tests and names) but name an executable: `ON`, a library file and a
+`ted_ab` entry are refused when CMake configures, as is an entry whose
+test does not compare with the prev build and `PREV_GROW` without
+`PREV_NOTLARGER` (tests `prev_entries_grow_*`); the runners refuse a
+malformed entry as well. A listed executable that is not larger is
+stale: the pass fails. The gate is judged besides the difference: a
+larger executable differs from prev's, so it is listed in
+`PREV_INTENDED` too. A smaller one passes the gate.
+
+The report line of a differing executable gives both sizes, the gate's
+verdict behind it, and a run with growths ends with a line to quote:
+
+```
+compiler-x  compiles; prev: RESULT DIFFERS (ok 9632 / ok 9572), EXE DIFFERS (clib 9632, prev 9572 bytes) (intended), GROWN by 60 bytes (not in PREV_GROW)
+larger than prev: PREV_GROW="compiler_prev:compiler-x"
+```
+
+(listed: `grown by 60 bytes (intended: PREV_GROW)`; `corpus_cd_prev`:
+`size 9572 -> 9632; ...` in its row, the size column of its table). A
+stale entry reads `STALE grow=compiler_prev:compiler-x: ...`. The options reach
+the runners as the pass file keys `notlarger=on` and `grow=ENTRY`
+(`corpusrun pass`, `corpusrun cd` with `current=`) and as `--notlarger`
+and `--grow ENTRY` of `corpusrun case --prev`. Tests with broken input:
+`compiler_selftest_grown_prev` (clib's include makes a larger executable,
+listed in `PREV_INTENDED` only: fails, naming the source and both sizes),
+`compiler_selftest_grow_prev` (listed in `PREV_GROW` too: passes),
+`compiler_selftest_grow_stale_prev` (the same executable, listed: fails,
+STALE), `compiler_selftest_grow_malformed_prev` (`grow=ON`: refused before
+any session); `corpus_cd_prev_check` (the cases `grown`, `grow`,
+`growstale`); the host tests `corpus_runner`, `cdrun_compare`,
+`corpusrun_caserun` and `test_previntended`.
+
 ## bug-orig tests
 
 Tests of original bugs (`BUG(orig)`). A bug-orig test whose program runs

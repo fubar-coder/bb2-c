@@ -722,6 +722,31 @@ int cr_prev_data(const char *test, const char *const *sources, const char *const
     return *text ? 0 : -2;
 }
 
+int cr_prev_size(const char *test, const char *driver, const char *const *names, size_t n, int notlarger,
+                 const char *const *grow, size_t ngrow, char **text)
+{
+    struct text t = { 0 };
+
+    *text = NULL;
+    if (notlarger)
+        text_add(&t, "notlarger=on\n");
+    for (size_t k = 0; notlarger && k < ngrow; k++) {
+        const char *e = entry_name(grow[k], test);
+        int named = e && driver && !strcmp(e, driver);
+
+        for (size_t i = 0; e && !named && i < n; i++)
+            named = !strcmp(e, names[i]);
+        if (named)
+            text_add(&t, "grow=%s\n", grow[k]);
+    }
+    if (t.bad) {
+        free(t.p);
+        return -2;
+    }
+    *text = t.p ? t.p : strdup("");
+    return *text ? 0 : -2;
+}
+
 const char *cr_prev_unknown(const char *test, const char *const *names, size_t nnames, const char *const *entries,
                             size_t nentries, size_t *cursor)
 {
@@ -2582,6 +2607,23 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
         free(names);
         return 2;
     }
+    /* the size gate: every PREV_GROW entry well-formed (also one of another test), and only with it on */
+    if (o->ngrow && !o->notlarger) {
+        fprintf(log, "corpusrun case: --grow needs --notlarger\n");
+        free(names);
+        return 2;
+    }
+    for (size_t k = 0; k < o->ngrow; k++) {
+        struct prevint pg = { 0 };
+        int r = prevint_add_grow(&pg, o->grow[k], err, sizeof err);
+
+        prevint_free(&pg);
+        if (r) {
+            fprintf(log, "corpusrun case: %s\n", err);
+            free(names);
+            return 2;
+        }
+    }
     if (rwe && rwe->nlist) {
         fprintf(log, "corpusrun case: %s: a test with RWE user libraries is not compared with the prev build\n",
                 conf->id);
@@ -2609,7 +2651,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
     }
     for (size_t v = 0; v < 8; v++) {
         const char *re_v = values[v & 1], *ov_v = values[(v >> 1) & 1], *di_v = values[v >> 2];
-        char b[24], b2[24], *src = NULL, *wdir = NULL, *cp = NULL, *pt = NULL, *dt = NULL;
+        char b[24], b2[24], *src = NULL, *wdir = NULL, *cp = NULL, *pt = NULL, *dt = NULL, *zt = NULL;
         const char **dsrc = calloc(conf->ndata + 1, sizeof *dsrc), **dname = calloc(conf->ndata + 1, sizeof *dname);
         size_t cell, nd = 0;
         const char *drvname = NULL;
@@ -2676,7 +2718,8 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
                    || (r = cr_prev_pass(cp, o->test, drvname ? drvname : "", wdir, drvname ? src : NULL,
                                         o->prev_blitz2, o->prev_libs, o->intended, o->nintended, &pt, err,
                                         sizeof err))
-                   || (r = cr_prev_data(o->test, dsrc, dname, nd, o->intended, o->nintended, &dt))) {
+                   || (r = cr_prev_data(o->test, dsrc, dname, nd, o->intended, o->nintended, &dt))
+                   || (r = cr_prev_size(o->test, drvname, dname, nd, o->notlarger, o->grow, o->ngrow, &zt))) {
             fprintf(log, "corpusrun case: %s\n", r == -2 ? "out of memory" : err);
             r = 2;
         } else {
@@ -2689,7 +2732,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
                              : NULL;
             char *pcli = pab3 && !access(pab3, R_OK) ? str_printf("file=blitz2/ab3cli|%s|prev\n", pab3)
                                                       : strdup("");
-            char *all = pcli ? str_printf("%s%s%s", pt, dt, pcli) : NULL;
+            char *all = pcli ? str_printf("%s%s%s%s", pt, dt, zt, pcli) : NULL;
 
             free(pcli);
             free(pab3);
@@ -2721,6 +2764,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
         free(cp);
         free(pt);
         free(dt);
+        free(zt);
         free(dsrc);
         free(dname);
         if (r == 77)
@@ -2736,6 +2780,16 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
     while ((stale = cr_prev_unknown(o->test, (const char *const *)names, nnames, o->intended, o->nintended, &cur))
            != NULL) {
         fprintf(log, "STALE %s: intended, but the test has no such compile (its compiles:", stale);
+        for (size_t i = 0; i < nnames; i++)
+            fprintf(log, " %s", names[i]);
+        fprintf(log, ")\n");
+        if (rc < 1)
+            rc = 1;
+    }
+    /* a PREV_GROW entry of the test that names no compile of it: stale too */
+    cur = 0;
+    while ((stale = cr_prev_unknown(o->test, (const char *const *)names, nnames, o->grow, o->ngrow, &cur)) != NULL) {
+        fprintf(log, "STALE grow=%s: in PREV_GROW, but the test has no such compile (its compiles:", stale);
         for (size_t i = 0; i < nnames; i++)
             fprintf(log, " %s", names[i]);
         fprintf(log, ")\n");

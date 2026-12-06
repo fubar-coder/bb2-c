@@ -141,6 +141,18 @@
  *                     all of them with ON; each listed one must differ
  *                     (else STALE, the pass fails), an unlisted difference
  *                     fails; needs test=
+ *   notlarger=on|off  on: the size gate (PREV_NOTLARGER, tests/README.md "The
+ *                     prev build"): an executable of the configuration it
+ *                     compares with (this build's) that is larger than the
+ *                     one of the configuration tagged prev fails, unless a
+ *                     grow= entry names the source (corpus_size_judge); the
+ *                     report says by how much; needs test=
+ *   grow=ENTRY        a PREV_GROW entry (TEST:NAME as for intended=, no ON;
+ *                     any number; entries of other tests are ignored): the
+ *                     executable of source NAME may be larger than prev's;
+ *                     each listed one must be larger (else STALE, the pass
+ *                     fails); a malformed entry is an error; needs
+ *                     notlarger=on
  *   unjudged=TEST:CONFIG:NAME|REASON
  *                     with expect_dir=: the output (and serial data) of
  *                     source NAME in the configuration CONFIG is not judged
@@ -400,6 +412,8 @@ struct corpus_pass {
     size_t nfix;
     char *observe_to;                   /* corpus_observe: the directory of the observations */
     struct prevint intended;            /* intended=: PREV_INTENDED, for the config "prev" */
+    int notlarger;                      /* notlarger=on: the size gate */
+    struct prevint grow;                /* grow=: PREV_GROW, for the config "prev" */
     struct corpus_unjudged *unjudged;   /* unjudged= */
     size_t nunjudged;
     int record;                         /* record=: enum corpus_record */
@@ -479,6 +493,18 @@ size_t corpus_floppy_changes(const struct corpus_pass *p, size_t c,
 /* 0 = ok, -1 = error (message in err) */
 int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errlen);
 void corpus_free(struct corpus_pass *p);
+
+/* The size gate (notlarger=, grow=) of source name in the configuration tagged tag: now = the
+   size of the executable of the configuration it compares with (this build's), prev = the
+   size of its own.  CORPUS_SIZE_OK: not larger, no gate, or not the configuration prev;
+   CORPUS_SIZE_GROW: larger and listed in grow=; CORPUS_SIZE_GROWN: larger and not listed (an
+   error).  The grow= entries are marked as judged (corpus_size_stale). */
+enum corpus_size { CORPUS_SIZE_OK, CORPUS_SIZE_GROW, CORPUS_SIZE_GROWN };
+enum corpus_size corpus_size_judge(struct corpus_pass *p, const char *tag, const char *name, size_t now,
+                                   size_t prev);
+/* the next stale grow= entry of the pass (listed, never larger); cursor 0 at the start, NULL = no
+   more */
+const char *corpus_size_stale(const struct corpus_pass *p, size_t *cursor);
 
 /* the configurations a bug-orig pass (orig=) runs: the compare test of the
    recorded original (record=) keeps only the reference, the normal run

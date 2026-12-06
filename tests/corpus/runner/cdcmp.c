@@ -178,13 +178,25 @@ int cdcmp_compare(const char *refname, const char *outname, const char *ref, con
     return rc;
 }
 
+/* the size of an executable (the field of an ok row), -1 if the row has none */
+static long long exe_size(const struct row *r)
+{
+    char *e;
+    long long n;
+
+    if (strcmp(r->f[F_RESULT], "ok") || !*r->f[F_SIZE])
+        return -1;
+    n = strtoll(r->f[F_SIZE], &e, 10);
+    return *e || n < 0 ? -1 : n;
+}
+
 int cdcmp_prev(const char *testname, const char *curname, const char *prevname, const char *cur,
-               const char *prev, struct prevint *intended, int partial, char **report,
-               struct cdcmp_stats *st)
+               const char *prev, struct prevint *intended, int partial, const struct cdcmp_size *size,
+               char **report, struct cdcmp_stats *st)
 {
     static const char *const fields[] = { "result", "line", "message", "size", "sha256_masked" };
     struct table a, b;
-    struct text rep = { 0 }, list = { 0 };
+    struct text rep = { 0 }, list = { 0 }, grown = { 0 };
     size_t i, bad, cursor = 0, errors = 0, intended_n = 0;
     const char *stale;
 
@@ -209,6 +221,8 @@ int cdcmp_prev(const char *testname, const char *curname, const char *prevname, 
         const struct row *y = i < a.n ? find(&b, x->f[F_PATH]) : find(&a, x->f[F_PATH]);
         int differs = 0, v, f;
         struct text what = { 0 };
+        int gate = PREVINT_SAME;        /* the size gate's verdict on the row */
+        long long growth = 0;
 
         if (i >= a.n && y)
             continue;               /* a row of prev that cur has: judged above */
@@ -217,20 +231,40 @@ int cdcmp_prev(const char *testname, const char *curname, const char *prevname, 
             differs = 1;
             text_add(&what, " %s", i < a.n ? "not in the prev table" : "only in the prev table");
         } else {
+            /* the size of a differing executable is given, the same or not */
+            int exe_differs = strcmp(x->f[F_SIZE], y->f[F_SIZE]) || strcmp(x->f[F_SHA], y->f[F_SHA]);
+
             for (f = F_RESULT; f <= F_SHA; f++)
-                if (strcmp(x->f[f], y->f[f])) {
+                if (strcmp(x->f[f], y->f[f]) || (f == F_SIZE && exe_differs && *x->f[f])) {
                     differs = 1;
                     text_add(&what, " %s %.40s -> %.40s;", fields[f - F_RESULT], y->f[f],
                              x->f[f]);
                 }
+            /* the size gate: the executable of this build larger than prev's */
+            if (size && size->notlarger) {
+                long long nnow = exe_size(x), nprev = exe_size(y);
+
+                growth = nnow >= 0 && nprev >= 0 ? nnow - nprev : 0;
+                v = prevint_judge(size->grow, testname, x->f[F_PATH], NULL, growth > 0);
+                gate = v;
+                if (v != PREVINT_SAME)
+                    text_add(&grown, "%s%s:%s", grown.n ? ";" : "", testname, x->f[F_PATH]);
+                if (v == PREVINT_DIFFERS)
+                    errors++;
+            }
         }
         v = prevint_judge(intended, testname, x->f[F_PATH], NULL, differs);
         if (v == PREVINT_SAME) {
             st->equal++;
         } else {
             st->different++;
-            text_add(&rep, "   %s: DIFFERS (prev -> now):%s%s\n", x->f[F_PATH], what.p ? what.p : "",
+            text_add(&rep, "   %s: DIFFERS (prev -> now):%s%s", x->f[F_PATH], what.p ? what.p : "",
                      v == PREVINT_INTENDED ? " (intended)" : "");
+            if (gate != PREVINT_SAME)
+                text_add(&rep, gate == PREVINT_INTENDED ? ", grown by %lld bytes (intended: PREV_GROW)"
+                                                        : ", GROWN by %lld bytes (not in PREV_GROW)",
+                         growth);
+            text_add(&rep, "\n");
             text_add(&list, "%s%s:%s", list.n ? ";" : "", testname, x->f[F_PATH]);
             if (v == PREVINT_INTENDED)
                 intended_n++;
@@ -244,12 +278,22 @@ int cdcmp_prev(const char *testname, const char *curname, const char *prevname, 
                        "in this table)\n", stale);
         errors++;
     }
+    cursor = 0;
+    while (size && size->notlarger
+           && (stale = prevint_stale(size->grow, testname, partial, &cursor)) != NULL) {
+        text_add(&rep, "STALE grow=%s: in PREV_GROW, but the executable is not larger than prev's (or "
+                       "the source is not in this table)\n", stale);
+        errors++;
+    }
     if (list.n)
         text_add(&rep, "prev differs in: PREV_INTENDED=\"%s\"\n", list.p);
+    if (grown.n)
+        text_add(&rep, "larger than prev: PREV_GROW=\"%s\"\n", grown.p);
     text_add(&rep, "%zu sources, %zu the same as prev, %zu different (%zu intended), %zu not in "
                    "both tables\n", st->sources, st->equal, st->different, intended_n,
              st->missing);
     free(list.p);
+    free(grown.p);
     free_table(&a);
     free_table(&b);
     *report = rep.p;

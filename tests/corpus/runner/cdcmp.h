@@ -55,11 +55,21 @@ char *cdcmp_restrict(const char *table, const char *const *paths, size_t n);
  * one that was not compared at all unless partial: the run compiled only
  * some sources, only=).  The
  * report (malloc'd) ends, if some row differed, with the line
- * `prev differs in: PREV_INTENDED="..."`.  0 = no difference that is not
- * intended and no stale entry, 1 = one, 2 = a table is malformed.
+ * `prev differs in: PREV_INTENDED="..."`.  A row whose executable differs
+ * gives both sizes.  With size->notlarger (the size gate, PREV_NOTLARGER) a
+ * row of cur whose executable is larger than prev's (the size column of two
+ * ok rows) is an error unless size->grow lists it (PREV_GROW, judged like
+ * intended: a listed row that is not larger is stale); such rows are
+ * listed in a line `larger than prev: PREV_GROW="..."`.  size NULL: no
+ * gate.  0 = no difference that is not intended and no stale entry, 1 =
+ * one, 2 = a table is malformed.
  */
+struct cdcmp_size {
+    int notlarger;              /* the size gate is on */
+    struct prevint *grow;       /* the PREV_GROW entries */
+};
 int cdcmp_prev(const char *testname, const char *curname, const char *prevname, const char *cur,
-               const char *prev, struct prevint *intended, int partial, char **report,
-               struct cdcmp_stats *st);
+               const char *prev, struct prevint *intended, int partial, const struct cdcmp_size *size,
+               char **report, struct cdcmp_stats *st);
 
 #endif

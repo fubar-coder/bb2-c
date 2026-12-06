@@ -34,9 +34,10 @@ static int model_prev(const char *test)
                || !strncmp(test, "corpus_exprmatrix_", 18));
 }
 
-static int bad(char *err, size_t errlen, const char *entry, const char *why)
+/* list: the name of the list the entry is from (PREV_INTENDED, PREV_GROW) */
+static int bad(char *err, size_t errlen, const char *list, const char *entry, const char *why)
 {
-    snprintf(err, errlen, "PREV_INTENDED entry \"%s\": %s", entry, why);
+    snprintf(err, errlen, "%s entry \"%s\": %s", list, entry, why);
     return -1;
 }
 
@@ -52,7 +53,7 @@ static int name_ok(const char *s, int path)
     return n > 0;
 }
 
-int prevint_add(struct prevint *pi, const char *entry, char *err, size_t errlen)
+static int add(struct prevint *pi, const char *entry, const char *list, char *err, size_t errlen)
 {
     const char *c = strchr(entry, ':'), *c2, *why = NULL;
     struct prevint_entry *v = NULL, x = { 0 };
@@ -94,11 +95,26 @@ int prevint_add(struct prevint *pi, const char *entry, char *err, size_t errlen)
         free(x.name);
         free(x.pair);
         free(x.text);
-        return bad(err, errlen, entry, why);
+        return bad(err, errlen, list, entry, why);
     }
     pi->e = v;
     pi->e[pi->n++] = x;
     return 0;
+}
+
+int prevint_add(struct prevint *pi, const char *entry, char *err, size_t errlen)
+{
+    return add(pi, entry, "PREV_INTENDED", err, errlen);
+}
+
+int prevint_add_grow(struct prevint *pi, const char *entry, char *err, size_t errlen)
+{
+    if (!strcmp(entry, "ON") || !strchr(entry, ':'))
+        return bad(err, errlen, "PREV_GROW", entry,
+                   "not TEST:NAME (no ON and no library file: only an executable is judged by its size)");
+    if (!strncmp(entry, "ted_ab:", 7))
+        return bad(err, errlen, "PREV_GROW", entry, "ted_ab compares no executables");
+    return add(pi, entry, "PREV_GROW", err, errlen);
 }
 
 void prevint_free(struct prevint *pi)

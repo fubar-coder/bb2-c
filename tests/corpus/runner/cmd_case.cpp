@@ -7,6 +7,7 @@
  *   corpusrun case --env FILE --source ID.test.bas --write-driver NAME.bb2
  *   corpusrun case --env FILE --source ID.test.bas --prev --driver NAME.bb2 --test TEST
  *                  --prev-blitz2 FILE --prev-libs DIR [--intended ENTRY]...
+ *                  [--notlarger [--grow ENTRY]...]
  *   corpusrun case --env FILE --source ID.test.bas --case CASE --test TEST --from-bundle NAME
  *   corpusrun case --env FILE [--require-deviation] --bundle NAME --member TEST SOURCE CASE...
  *
@@ -29,8 +30,8 @@ extern "C" {
 struct case_options {
     std::string env, source, case_name, side = "port", write_driver, driver, test, prev_blitz2, prev_libs;
     std::string from_bundle, bundle;
-    std::vector<std::string> intended, member;
-    bool require_deviation = false, print_config = false, print_driver = false, prev = false;
+    std::vector<std::string> intended, grow, member;
+    bool require_deviation = false, print_config = false, print_driver = false, prev = false, notlarger = false;
 };
 
 void cmd_case(CLI::App &app, int &status)
@@ -81,6 +82,13 @@ void cmd_case(CLI::App &app, int &status)
     cli::add_repeated(*sub, "--intended", o->intended, 1,
                       "with --prev: a PREV_INTENDED entry (TEST:NAME of any test, or ON; any number)")
         ->type_name("ENTRY");
+    sub->add_flag("--notlarger", o->notlarger,
+                  "with --prev: the size gate (PREV_NOTLARGER): an executable of this build larger than prev's "
+                  "fails unless --grow names it");
+    cli::add_repeated(*sub, "--grow", o->grow, 1,
+                      "with --notlarger: a PREV_GROW entry (TEST:NAME of any test; any number), an executable "
+                      "that may be larger; one that is not is stale")
+        ->type_name("ENTRY");
     sub->add_option("--from-bundle", o->from_bundle,
                     "with --case and --test: the bundle that may have stored the case's verdict; a fresh one is "
                     "printed and is the exit status, else the case runs alone")
@@ -113,10 +121,12 @@ void cmd_case(CLI::App &app, int &status)
                 "(no emulator, no member that can run), 2 an error of the bundle.");
     sub->callback([o, &status] {
         caserun_opts co = {};
-        std::vector<const char *> intended;
+        std::vector<const char *> intended, grow;
 
         for (const auto &e : o->intended)
             intended.push_back(e.c_str());
+        for (const auto &e : o->grow)
+            grow.push_back(e.c_str());
         if (!o->bundle.empty()) {
             std::vector<const char *> tests, sources, cases;
             cr_bundle b = {};
@@ -155,6 +165,9 @@ void cmd_case(CLI::App &app, int &status)
         co.prev_libs = o->prev_libs.empty() ? nullptr : o->prev_libs.c_str();
         co.intended = intended.data();
         co.nintended = intended.size();
+        co.notlarger = o->notlarger;
+        co.grow = grow.data();
+        co.ngrow = grow.size();
         co.from_bundle = o->from_bundle.empty() ? nullptr : o->from_bundle.c_str();
         status = caserun(&co, stdout);
     });

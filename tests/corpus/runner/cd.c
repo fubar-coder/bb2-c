@@ -13,6 +13,9 @@
  *   output=PATH        the table to write
  *   reference=PATH     optional: compare with this table (report=PATH)
  *   report=PATH        the comparison (also to stdout)
+ *   notlarger=on|off   with current= (the comparison with prev, cdcmp_prev):
+ *                      the size gate, PREV_NOTLARGER
+ *   grow=TEST:PATH     a PREV_GROW entry (any number; needs notlarger=on)
  *   cd=DIR             the CD (archive/cd/ultimate-blitz-basic-2.1)
  *   tokens=PATH        the token list (tests/data/ted-tokens.txt), for
  *                      finding the INCLUDEs of a source
@@ -101,6 +104,8 @@ static const char *me;          /* "corpusrun cd", the prefix of the messages */
 struct pass {
     char *work, *output, *reference, *current, *test, *report, *cd, *tokens;
     struct prevint intended;
+    struct prevint grow;                /* grow=: PREV_GROW */
+    int notlarger;                      /* notlarger=on: the size gate */
     char *blitz2, *deflibs, *acidlibs, *defaultdbug, *ted, *cache;
     char *direct;                       /* corpus_direct: blitz2:blitz2, no ted */
     char **assign_name, **assign_dir;
@@ -222,6 +227,29 @@ static int parse(const char *text, char *err, size_t errlen)
             }
             continue;
         }
+        if (!strcmp(key, "grow")) {
+            char msg[200];
+            int r = prevint_add_grow(&P.grow, val, msg, sizeof msg);
+
+            free(val);
+            if (r) {
+                snprintf(err, errlen, "line %u: grow=%s", no, msg);
+                return -1;
+            }
+            continue;
+        }
+        if (!strcmp(key, "notlarger")) {
+            int on = !strcmp(val, "on");
+
+            if (!on && strcmp(val, "off")) {
+                snprintf(err, errlen, "line %u: notlarger=on or notlarger=off", no);
+                free(val);
+                return -1;
+            }
+            P.notlarger = on;
+            free(val);
+            continue;
+        }
         if (!strcmp(key, "assign")) {
             const char *s = val;
             char *name = field(&s), *dir = field(&s);
@@ -285,6 +313,10 @@ static int parse(const char *text, char *err, size_t errlen)
     }
     if ((P.current != NULL) != (P.test != NULL) || ((P.intended.n || P.intended.all) && !P.current)) {
         snprintf(err, errlen, "current= and test= belong together; intended= needs them");
+        return -1;
+    }
+    if ((P.notlarger && !P.current) || (P.grow.n && !P.notlarger)) {
+        snprintf(err, errlen, "notlarger=on needs current=; grow= needs notlarger=on");
         return -1;
     }
     return 0;
@@ -775,6 +807,7 @@ static int compare(const char *mine, FILE *log)
     const char *refpath = P.current ? P.current : P.reference;
     char *ta = (char *)read_file(refpath, &len), *report = NULL;
     struct cdcmp_stats st;
+    struct cdcmp_size gate;
     int rc;
 
     if (!ta) {
@@ -791,7 +824,9 @@ static int compare(const char *mine, FILE *log)
             return 2;
         }
     }
-    rc = P.current ? cdcmp_prev(P.test, P.current, P.output, ta, mine, &P.intended, P.only, &report, &st)
+    gate.notlarger = P.notlarger;
+    gate.grow = &P.grow;
+    rc = P.current ? cdcmp_prev(P.test, P.current, P.output, ta, mine, &P.intended, P.only, &gate, &report, &st)
                    : cdcmp_compare(P.reference, P.output, ta, mine, &report, &st);
     free(ta);
     if (rc == 2) {

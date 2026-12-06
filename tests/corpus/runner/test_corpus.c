@@ -1,5 +1,6 @@
 /*
- * test_corpus.c - the pass file (valid and broken), the masking of the
+ * test_corpus.c - the pass file (valid and broken), the size gate
+ * (notlarger=, grow=: corpus_size_judge), the masking of the
  * trap #1 / trap #4 parameter blocks and the compare of the recorded
  * original (record=check: it reads the file and never writes it) (the
  * emulator part runs in the corpus_* ctests).
@@ -156,6 +157,55 @@ int main(void)
           && strstr(err, "library path"));
     CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nintended=corpuz:a\n", err, sizeof err) == -1
           && strstr(err, "unknown test"));
+
+    /* the size gate (PREV_NOTLARGER, PREV_GROW): notlarger=on, grow= entries */
+    {
+        size_t cur = 0;
+        const char *st;
+
+        CHECK(corpus_parse(BASE CONFIGS "config=prev|exe:port|/p|/q|/r\nsource=/s\ntest=compiler_prev\n"
+                           "notlarger=on\ngrow=compiler_prev:listed\ngrow=compiler_prev:stale\n"
+                           "grow=compiler_prev:unseen\ngrow=corpus:other\n", &p, err, sizeof err) == 0);
+        CHECK(p.notlarger && p.grow.n == 4);
+        /* a grown executable fails, the same one listed passes */
+        CHECK(corpus_size_judge(&p, "prev", "grown", 1240, 1236) == CORPUS_SIZE_GROWN);
+        CHECK(corpus_size_judge(&p, "prev", "listed", 1240, 1236) == CORPUS_SIZE_GROW);
+        /* not larger: smaller or the same */
+        CHECK(corpus_size_judge(&p, "prev", "smaller", 1232, 1236) == CORPUS_SIZE_OK);
+        CHECK(corpus_size_judge(&p, "prev", "stale", 1236, 1236) == CORPUS_SIZE_OK);
+        /* only the configuration prev is judged */
+        CHECK(corpus_size_judge(&p, "port", "grown", 1240, 1236) == CORPUS_SIZE_OK);
+        /* stale: listed and not larger, listed and never judged; not the other test's entry */
+        CHECK((st = corpus_size_stale(&p, &cur)) && !strcmp(st, "compiler_prev:stale"));
+        CHECK((st = corpus_size_stale(&p, &cur)) && !strcmp(st, "compiler_prev:unseen"));
+        CHECK(corpus_size_stale(&p, &cur) == NULL);
+        corpus_free(&p);
+        /* without notlarger=on no executable is judged by its size */
+        CHECK(corpus_parse(BASE CONFIGS "config=prev|exe:port|/p|/q|/r\nsource=/s\ntest=compiler_prev\n",
+                           &p, err, sizeof err) == 0 && !p.notlarger);
+        CHECK(corpus_size_judge(&p, "prev", "grown", 1240, 1236) == CORPUS_SIZE_OK);
+        cur = 0;
+        CHECK(corpus_size_stale(&p, &cur) == NULL);
+        corpus_free(&p);
+    }
+    /* broken: a malformed grow= entry, grow= without notlarger=on, notlarger= without test= or
+       with another value */
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nnotlarger=on\ngrow=ON\n", err, sizeof err) == -1
+          && strstr(err, "line") && strstr(err, "PREV_GROW entry \"ON\""));
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nnotlarger=on\ngrow=libs/a.obj\n", err, sizeof err) == -1
+          && strstr(err, "PREV_GROW entry \"libs/a.obj\""));
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nnotlarger=on\ngrow=corpus:\n", err, sizeof err) == -1
+          && strstr(err, "name is empty"));
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nnotlarger=on\ngrow=ted_ab:x\n", err, sizeof err) == -1
+          && strstr(err, "no executables"));
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nnotlarger=on\ngrow=corpus:a\ngrow=corpus:a\n", err,
+                sizeof err) == -1 && strstr(err, "named twice"));
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\ngrow=corpus:a\n", err, sizeof err) == -1
+          && strstr(err, "grow= needs notlarger=on"));
+    CHECK(parse(BASE CONFIGS "source=/s\nnotlarger=on\n", err, sizeof err) == -1
+          && strstr(err, "notlarger=on needs test="));
+    CHECK(parse(BASE CONFIGS "source=/s\ntest=corpus\nnotlarger=yes\n", err, sizeof err) == -1
+          && strstr(err, "notlarger=on or notlarger=off"));
 
     /* unjudged=TEST:CONFIG:NAME|REASON: an entry of this pass, its configuration and source */
 #define UJ BASE CONFIGS "source=/s/t01_int.bb2\ntest=corpus_x\nexpect_dir=/e\n"
