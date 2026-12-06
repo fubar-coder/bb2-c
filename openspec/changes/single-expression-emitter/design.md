@@ -442,3 +442,17 @@ walks have other frames than the build's code.
   39.0 (45.1), wmod16 33.0 (40.9), bexpr.lmod256 50.7 (61.1). The AB3 Mod
   tests are not built (AB3 mode suspended); `ext_modpow2` keeps modlib
   there.
+- Task 2.3 (W4). A later index without runtime error checking that the
+  pass writes is narrowed as `idxnarrow` narrows the build's
+  (`p5idxnarrow`, after `p5apply` in `p5end`, also under `ETC_FLOOR`: a
+  Quick element): one constant whose code stays the build's gets
+  `ELF_NARROW` (move.w), one Byte, Word or Quick element is fetched with
+  `ELF_CONV | ELF_NARROW` (no ext.l, a Quick's clr.w and swap only) and
+  is the Long the index is taken as. `p5bin` passes the build's
+  `BNF_WORDS` to `doop` for a Long * or / of two Word-range operands
+  (`p5wordval`): muls.w and divs.w inline. `p5apply` still clears
+  `ELF_NARROW` of a leaf (the flag is set only after it, by
+  `p5idxnarrow`; that is how the design's "keeps" is done). On the commit
+  no executable changes (the pass writes no later index today: empty
+  list). With `p5same` off `blitz2_array_index_code` passes and idx2* are
+  main's values (idx2w 446.9 -> 307.5).
