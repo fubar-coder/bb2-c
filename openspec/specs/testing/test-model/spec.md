@@ -9,7 +9,7 @@ all such suites; it is implemented for the library tests, the bug-orig tests (ch
 bug-orig-test-model), the corpus (change corpus-test-model) and the site
 examples (one expected file per example, in the machinery of the corpus).
 TED already splits fixed tests this way (the `; @fixed #N` tests run with
-combination Cc in `all` and with C5 in `originals`, task 9.9 of the
+combination Cc in `all`, task 9.9 of the
 archived change `2026-11-12-expected-results-testing`).
 
 The model has a table form: a table with one row per case, in which a note
