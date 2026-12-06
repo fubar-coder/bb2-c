@@ -401,3 +401,36 @@ walks have other frames than the build's code.
   `cfetchmode` (Context).
 - The analysis: "the build's typing stays for the errors and the library
   order"; D7 moves the library use to the pass (the errors stay).
+- The delta `compiler/expression-types`, scenario "A literal with a point
+  under a Long destination", says `m.l=-1.9` is -2 "as before"; the
+  previous compiler gives -1 (FFP 1.9, SPNeg, f2l cut towards zero:
+  measured on e80cc740a), and the requirement's own text ("the value the
+  run-time conversion of the previous compiler gave") gives -1. D2's
+  "floor for a Long" is the same slip: a Float is cut towards zero. Task
+  2.1 keeps -1 (D-003); the scenario is left for the coordinator.
+
+## Findings of slice 1
+
+- Task 2.1 (D2). Where the pass writes a folded constant whose value a
+  wanted type takes (`p5end`), it writes that type's value
+  (`p5constset`): a literal with its minus signs by `exprarith_lit_conv`
+  (to a Quick its digits, #1250; to a Float its FFP value; to a whole type
+  a Float-class literal cut towards zero, a Quick-class one rounded down),
+  any other constant as its run-time conversion gives it
+  (`p5constconv`), and a Float-class constant the build reads as a Quick
+  by the build's own fold (`p5constbuild`, `p5buildval` now reads a
+  literal under a Quick by its digits: `q=1-32767.9999` is $80010007).
+  Only where the value fits the wanted type (else the conversion, and the
+  overflow check of runtime error checking, stay), not in a constant
+  evaluation (`cfetchmode`). With `p5same` still present the pass also
+  takes a literal whose build code has run-time work left (a minus sign
+  or a conversion to or from a Quick or a Float: `p5litbuild`), with the
+  build's value; that is the commit's change (`l=1.9`, `f=-2.5`, `l=-1`
+  one move each). `p5constapply` no longer keeps the build's code of a
+  negated literal (B1 inside an operation).
+- With `p5same` off two values of folded non-literal Float-class
+  constants under a Quick still came from the pass's FFP reading and
+  differed from main (`q=0.1*3`: $4CCC against main's $4CCB,
+  `q=30000.3+0`: $75304D00 against $75304CCC), both the build's reading
+  in main; `p5constbuild` gives main's values. Not covered by a test
+  before; `const-consumer` and the host test cover the literals only.

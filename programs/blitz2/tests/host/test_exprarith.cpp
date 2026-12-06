@@ -2622,3 +2622,123 @@ TEST_CASE("exprarith: a decimal number to 48.16 cut down (#1250)", "[exprarith]"
     CHECK(exprarith_dec_q48(140737488355328u, 0u, 0, 0, &f) == 0);
     CHECK(f == EXA_OVF);
 }
+
+// ------------------------------- a literal as its consumer's value (D2)
+// exprarith_lit_conv (OpenSpec change single-expression-emitter, design D2,
+// task 2.1): a literal under its minus signs as the value of the wanted
+// type when the program is compiled, against the run-time conversion of
+// the literal as the matrix's model computes it (EM_RULES_TSR: the value
+// the code gives where the conversion stays), for the constants of the
+// matrix's value sets (cb, cw, cl, cf of the sets A, B, I and J and their
+// counts) in the destinations db, dw, dl, dq and df; a value that does not
+// fit the destination is not converted at compile time (0).
+
+namespace {
+
+// the literal text (digits, perhaps a point) as the compiler reads it
+struct exprarith_lit lit_of(const std::string &t)
+{
+    struct exprarith_lit k = {};
+    size_t p = t.find('.');
+    unsigned f = 0;
+
+    k.point = p != std::string::npos;
+    if (!k.point) {
+        k.whole = (uint32_t)std::stoul(t);
+        return k;
+    }
+    std::string w = t.substr(0, p), fr = t.substr(p + 1);
+    uint64_t whole = std::stoull(w), frac = fr.empty() ? 0 : std::stoull(fr);
+
+    k.ffp = exprarith_dec_ffp(std::stoull(w + fr), -(int)fr.size(), 0, &f);
+    k.q = exprarith_dec_q48(whole, frac, (int)fr.size(), 0, &f);
+    k.qset = 1;
+    k.quick = !(f & EXA_INEXACT) && k.q < (int64_t)32768 * 65536;
+    return k;
+}
+
+int litconv(const char *t, int neg, unsigned want, uint32_t *v)
+{
+    struct exprarith_lit k = lit_of(t);
+
+    return exprarith_lit_conv(&k, neg, want, v);
+}
+
+} // namespace
+
+TEST_CASE("exprarith: a literal as its consumer's value (D2)", "[exprarith]")
+{
+    const char *lits[] = {"3", "1000", "100000", "1.5", "200", "40000", "2", "2.5", "3.5", "20", "30"};
+    const enum em_ctx ctxs[] = {EM_DB, EM_DW, EM_DL, EM_DQ, EM_DF};
+    const unsigned want[] = {ET_BYTE, ET_WORD, ET_LONG, ET_QUICK, ET_FLOAT};
+    int folded = 0, kept = 0;
+
+    for (const char *l : lits)
+        for (int neg = 0; neg < 2; neg++) {
+            std::string text = std::string(neg ? "-" : "") + l;
+            struct exprarith_lit k = lit_of(l);
+
+            for (int i = 0; i < 5; i++) {
+                uint32_t v = 0xdeadbeef;
+                int ok = exprarith_lit_conv(&k, neg, want[i], &v);
+                std::string m = model(text.c_str(), "", ctxs[i], TSR);
+
+                CAPTURE(text, i, m);
+                // the ideal value fits the destination: converted at compile time
+                double x = std::stod(text);
+                bool fits = want[i] == ET_FLOAT || (want[i] == ET_QUICK ? x >= -32768 && x < 32768
+                                                    : want[i] == ET_BYTE ? x >= -128 && x < 128
+                                                    : want[i] == ET_WORD ? x >= -32768 && x < 32768
+                                                                         : true);
+                CHECK(ok == (fits ? 1 : 0));
+                if (ok) {
+                    CHECK(dest(ctxs[i], (int32_t)v, 0) == m);
+                    folded++;
+                } else {
+                    CHECK(v == 0xdeadbeef);
+                    kept++;
+                }
+            }
+        }
+    CHECK(folded > 80);
+    CHECK(kept > 0);
+}
+
+// the scenarios of the spec delta compiler/expression-types, "A constant is
+// converted to its consumer when the program is compiled" (single-
+// expression-emitter): a Quick literal by its digits (#1250), a Float one
+// as its FFP value, a Long one of Float class cut towards zero (m.l=-1.9
+// is -1, as the previous compiler's f2l gives it)
+TEST_CASE("exprarith: the literals of the D2 scenarios", "[exprarith]")
+{
+    uint32_t v = 0;
+
+    CHECK(litconv("0.9", 0, ET_QUICK, &v) == 1);
+    CHECK(v == 0x0000e666u);
+    CHECK(litconv("30000.3", 0, ET_QUICK, &v) == 1);
+    CHECK(v == 0x75304cccu);
+    CHECK(litconv("32767.9999", 0, ET_QUICK, &v) == 1);
+    CHECK(v == 0x7ffffff9u);
+    CHECK(litconv("32767.9999", 1, ET_QUICK, &v) == 1);
+    CHECK(v == 0x80000007u);
+    CHECK(litconv("0.5", 0, ET_FLOAT, &v) == 1);
+    CHECK(v == 0x80000040u);
+    CHECK(litconv("2.5", 1, ET_FLOAT, &v) == 1);
+    CHECK(v == 0xa00000c2u);
+    CHECK(litconv("1.9", 0, ET_LONG, &v) == 1);
+    CHECK(v == 1u);
+    CHECK(litconv("1.9", 1, ET_LONG, &v) == 1);
+    CHECK(v == (uint32_t)-1);
+    // -1.5 is of Quick class: rounded down; 0 as a Float stays 0 negated
+    CHECK(litconv("1.5", 1, ET_LONG, &v) == 1);
+    CHECK(v == (uint32_t)-2);
+    CHECK(litconv("0.0", 1, ET_FLOAT, &v) == 1);
+    CHECK(v == 0u);
+    // beyond the destination: the conversion stays (40000.5 saturates at
+    // run time, 1e10 wraps, 200 is no Byte)
+    v = 7;
+    CHECK(litconv("40000.5", 0, ET_QUICK, &v) == 0);
+    CHECK(litconv("10000000000.0", 0, ET_LONG, &v) == 0);
+    CHECK(litconv("200", 0, ET_BYTE, &v) == 0);
+    CHECK(v == 7u);
+}
