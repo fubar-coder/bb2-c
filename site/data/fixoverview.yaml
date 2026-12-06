@@ -9363,3 +9363,12 @@ rows:
     short: "A blank line, label or assembler line in direct mode compiles to nothing."
     page: language
     anchor: statements
+  - issue: 1272
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Print, NPrint, Str$"
+    text: "A string comparison inside an argument of `Print`, `NPrint` or `Str$` keeps the argument's type after another string of the statement: `NPrint \"B \",(a$<b$)*300` prints `B -300`. The original lost the type and printed `B -447`, dropping the rest of the line."
+    short: "A string comparison in a printed argument after another string keeps its type."
+    page: expressions
+    anchor: expressions-and-statements
