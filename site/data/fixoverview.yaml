@@ -37,7 +37,9 @@ topics:
 
 # Issues linked on the pages of fixed bugs that are not a row of their own,
 # each with the reason.
-notRows: []
+notRows:
+  - issue: 1267
+    reason: "A bug of the port, not of the original: its fix makes the port refuse an expression nested deeper than its 32 KB compiler stack allows, which the original compiled; that refusal is the visible deviation (D-038), described on Expressions under \"An expression nested too deep for the compiler's stack\"."
 
 rows:
   - issue: 1

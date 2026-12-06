@@ -679,6 +679,38 @@ Issues:
 and for the expressions with a Quick and a Long,
 [The type of an operation depends on the order of its operands and its place in a chain (#1216)](https://github.com/fubar-coder/bb2-c/issues/1216).
 
+#### An expression nested too deep for the compiler's stack {#expression-stack}
+
+This entry is not a bug of the original but a limit of the port. The
+port's compiler needs far more stack for each level of an expression than
+the original: about 270 bytes for a level of brackets and 490 for a
+function call, against 40 to 50 bytes in the original. It runs with a
+stack of 32 KB and checks it while it works through an expression. An
+expression nested so deep that it does not fit is refused with
+"Expression too Complex" at its line, where the original compiled it.
+
+Only extreme nesting reaches this limit: for example 31 function calls
+inside each other with 32 levels of brackets inside the innermost one, or
+30 nested calls around a sum of 64 constants. None of 1,648 programs from
+the Blitz Basic 2 CD and Aminet comes near it; the deepest needs less than
+a quarter of the stack. A long expression without nesting is not
+affected: a sum of 3000 terms, `1+1+1+...`, compiles.
+
+The same check applies to a line typed in the debugger's direct mode,
+which is compiled on a part of the compiler's stack of about 28 KB. A line
+that does not fit ends with "Expression too Complex", and the debugging
+session goes on.
+
+**What to change:** split the expression. Assign an inner part to a
+variable first and use the variable in the outer part:
+
+```
+inner.l=Abs(Abs(Abs(b)))
+b=Abs(Abs(Abs(inner)))
+```
+
+Issue: [The expression evaluator overruns the compiler stack on deep expressions (#1267)](https://github.com/fubar-coder/bb2-c/issues/1267).
+
 #### A comparison as the right operand {#float-bit-operator-comparison}
 
 A comparison as the right operand of an operator, such as
