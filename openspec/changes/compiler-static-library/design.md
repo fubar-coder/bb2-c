@@ -887,7 +887,7 @@ Group 3 (task 3.2, D8, Q4 (a)):
   tedstub-c). No `defaultdbug`: `b2_start(stack, debugger)` got the
   argument (FALSE for blitz2-compiler; blitz2-ab3 keeps loading it).
 - A warning or error inside an include is printed at the main source's
-  line (blitz2-ab3 places it in the include by AB3 mode's line count,
+  line until task 4.7 (blitz2-ab3 places it in the include by AB3 mode's line count,
   `ab3inc.c`, which blitz2-compiler does not link).
 - Tests (`tests/blitz2/compiler-cli/`, `blitz2_compiler_cli`, label
   emulator): one session, the spec's scenarios, the executables of the
@@ -1067,3 +1067,54 @@ TED as master", (A) to (D)):
   `ted-freeonly-allocnull-dangling`'s compare run once observed HALT
   instead of OK; the recording (two runs) and the next compare run gave
   OK: its file is unchanged.
+
+Group 4 (task 4.7, #1276, #1281; decisions "#1217 and #1176 inside F
+rows; include lines of blitz2-compiler" (2) and "#1276: text includes,
+the shared module, a task of compiler-static-library"):
+
+- `programs/blitz2/src/cliinc.c` (linked by `blitz2-compiler`): the
+  table of the open includes and `ext_readinc`, `ext_incline`,
+  `ext_incdone`, `ext_errpos` of `ab3inc.c`, with `clijob` in place of
+  `ab3job`; `cli_incopen`, `cli_inctext`, `cli_incplace` (`clirun.h`).
+  `compargs.c` has `ext_incopen` (the slot; text by the contents,
+  `xtra_detect` of the first `INCLEN` bytes: anything but TED's
+  tokenised form and BB22 is tokenised through the job's `tokfile`) and
+  places a warning with `cli_incplace`. `ext_bb2.c`'s five empty include
+  points moved to `ext_bb2ed.c` (TED, `tedstub-c`), which already held
+  the editor's two warning points; no new file, no CMake change for the
+  editor programs.
+- No AB3 part (ab3-switch-off D1: "no accessor in `ab3inc.c`, `cliinc`
+  not in `BLITZ2_AB3_SOURCES`"): `ab3inc.c` is unchanged and keeps its
+  own copy of the counting (with AB3 mode's header lines) until AB3 mode
+  is taken up again, when `blitz2-ab3` links `cliinc.c` (the decision's
+  "and blitz2-ab3 when it is built again"). Checked: `blitz2-ab3` and
+  `tedstub-ab3` build with `-DBLITZ2_AB3=ON` without warnings. The
+  five include points stay real points of `ext.h`.
+- Out of memory inside an include gets the include's place through
+  `ext_errpos` (D1a): the case `oom` now shows `oominc.bb2:4: Out of
+  Memory` (the `End Macro` line of the include) instead of the
+  `Include` line `oom.bas:6`; its expectation changed with the commit.
+- Tests (`blitz2_compiler_cli`, each with its twin
+  `blitz2_compiler_cli_broken_NAME`, the twin compiling `ok.bas`):
+  `incerr`, `incwarn` (`-r`), `incnest` (the error in the inner
+  include), `incnest_out` (the error in the outer include after the
+  inner one ended; the inner one's warning first), `inctext_err`,
+  `inctext_warn` (`-r`; SAME `inctext_warn=incwarn`: a text include
+  compiles to the executable of the same file tokenised; without `-r`
+  the executables differ by the debugger's line addresses).
+  The harness has no `ID.test.toml`: the key `extension = 1276` /
+  `1281` of the task and the original's behaviour (its declared
+  deviation) are written in each source's header and in `cases.txt`;
+  nothing in fix-scope counts them.
+- The cases ab3-switch-off group 1 left open: `warn-datafrac-inc`
+  (model) is covered by `incwarn` (tokenised) and `inctext_warn` (text,
+  as the model's include); `inctext_bb2` (cli) by `inctext_err` and
+  `inctext_warn` for the text include itself - its AmiBlitz3 embedded
+  header in the include is AB3 data and not covered (`blitz2-compiler`
+  reads such a header as comment lines, no header-line count);
+  `incother_bb2` (cli, a tokenised include with AmiBlitz3's `.xtra`) is
+  not covered: `blitz2-compiler` does not judge the mode of a tokenised
+  include, as the editor does not (the decision's C2: no AB3 check).
+- Programs that change: `blitz2-compiler` (new code), `ted` and
+  `tedstub-c` (the points moved from `ext_bb2.c` to `ext_bb2ed.c`, same
+  code). No result of rule 3 changes.
