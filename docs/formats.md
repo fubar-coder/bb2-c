@@ -233,7 +233,7 @@ extensions); no product links it yet. Design of 2026-10-30 (rework):
   with 14 words (e.g. the 1296 bytes of `68k_crash_newtype.xtra`) is not
   recognised (host test `xtra_ab3_binary`). It is not loaded:
   `blitz2-ab3` takes only the mode from it and ignores its options
-  (`ab3cli` prints a note, `docs/ab3/variant.md`), because AmiBlitz3
+  (`blitz2-ab3` prints a note, `docs/ab3/variant.md`), because AmiBlitz3
   drops loading tokenised sources – the only sources with such a
   companion – and no loader is written for it.
 

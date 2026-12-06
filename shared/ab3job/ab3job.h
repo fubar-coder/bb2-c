@@ -1,17 +1,14 @@
 /*
  * ab3job.h - a compile from the shell with blitz2-ab3 (spec
  * ab3-compat/command-line, docs/ab3/variant.md): the command line, modelled
- * on AmiBlitz3's CLI mode, and the job blitz2-ab3 hands to its headless
- * editor ab3cli.
+ * on AmiBlitz3's CLI mode, and the job of the run.
  *
  *   blitz2-ab3 -s SOURCE -e EXE [-r] [-mode ab3|bb2] [-w LIST] [-werr LIST]
  *
- * blitz2-ab3 parses its arguments with ab3args_parse, decides the mode of
- * the source, loads PROGDIR:ab3cli instead of blitz2:ted and calls its main
- * entry with a0 = the job (instead of the file name an editor gets);
- * ab3cli loads and compiles the source and leaves its return code in the
- * job.  The job is plain data, so both sides - compiled in their own
- * worlds - share this layout.
+ * blitz2-ab3 parses its arguments with ab3args_parse and decides the mode
+ * of the source; the run on its headless editor (programs/blitz2/src/
+ * clirun.c) loads and compiles the source and leaves its return code in
+ * the job.  The job is plain data (the host tests parse into it too).
  *
  * Shared code like shared/xtra: every user compiles ab3args.c itself (the
  * host tests in tools/lib/ab3job, blitz2-ab3).  C99 on the freestanding
@@ -28,13 +25,13 @@
 extern "C" {
 #endif
 
-/** @brief The job's first bytes: what ab3cli checks before it trusts a0. */
+/** @brief The job's first bytes. */
 #define AB3JOB_MAGIC "AB3JOB1"
 /** @brief Bytes of a file name in the job (with its 0). */
 #define AB3JOB_PATHLEN 256
 
 /** @brief The return codes of a command line run (design D6): those of
- *         the NDK's dos/dos.h (ab3cli checks that they agree; the host
+ *         the NDK's dos/dos.h (clirun.c checks that they agree; the host
  *         has no dos/dos.h). */
 enum ab3job_rc {
     AB3JOB_RC_OK = 0,           /* RETURN_OK: compiled without warnings
@@ -69,7 +66,7 @@ extern const char *const ab3args_warnings[];
  *
  * Filled by ab3args_parse (force, release_exe, source, exe, the warning
  * lists), by blitz2-ab3 (mode, the error's place, warnerrs, warnings) and
- * by ab3cli (started, result, tokfile).
+ * by the run (started, result, tokfile).
  */
 struct ab3job {
     char magic[8];              /* AB3JOB_MAGIC with its 0 */
@@ -79,21 +76,20 @@ struct ab3job {
                                    XTRA_MODE_AB3), decided by blitz2-ab3 */
     uint8_t release_exe;        /* -r: no runtime error checking, no
                                    debugger, no debug information */
-    uint8_t started;            /* ab3cli ran the job */
-    uint8_t result;             /* enum ab3job_rc, set by ab3cli */
+    uint8_t started;            /* the run ran the job */
+    uint8_t result;             /* enum ab3job_rc, set by the run */
     uint8_t pad;
-    /* ab3cli's service for a text include, set by ab3cli: an entry with
-       the registers of an editor service (blitz2 callregs) - a0 = the
-       include's name; out d0 = its lines as the editor loads them (TED's
-       readline: tokenised with the program's token list), each ending in
-       its 0, in AllocMem(d1 + 1, MEMF_PUBLIC) memory the caller frees;
-       d1 = their length; d2 = the empty lines its embedded header became
-       (AB3 mode; 0 without a header and in BB2 mode); d0 = 0: the file
-       cannot be read (reported) */
-    void *tokfile;
+    /* the run's service for a text include, set by the run: the lines of
+       the include name as the editor loads them (TED's readline:
+       tokenised with the program's token list), each ending in its 0, in
+       AllocMem(*len + 1, MEMF_PUBLIC) memory the caller frees; *len their
+       length; *nh the empty lines its embedded header became (AB3 mode; 0
+       without a header and in BB2 mode); NULL: the file cannot be read
+       (reported) */
+    unsigned char *(*tokfile)(const char *name, unsigned long *len, unsigned long *nh);
     char source[AB3JOB_PATHLEN];        /* -s */
     char exe[AB3JOB_PATHLEN];           /* -e */
-    /* the place of a compile error inside an include (task 3.6): ab3cli
+    /* the place of a compile error inside an include (task 3.6): the run
        clears errset before the compile; blitz2-ab3 places the first error
        (errset = 1): errline > 0 - line errline of the include errfile
        (the innermost one that has a line read), 0 - the compiler's line
@@ -108,7 +104,7 @@ struct ab3job {
        the option keep = AB3JOB_W_ALL, add = 0 */
     uint32_t warn_keep, warn_add;
     uint32_t werr_keep, werr_add;
-    /* the warnings that became errors (blitz2-ab3, ext_warning): ab3cli
+    /* the warnings that became errors (blitz2-ab3, ext_warning): the run
        ends with AB3JOB_RC_ERROR when they were all its set-up errors */
     uint8_t warnerrs;
     /* the warnings printed (blitz2-ab3, ext_warning; at most 255): a
@@ -119,7 +115,7 @@ struct ab3job {
 
 /**
  * @brief The return code at the end of a compile (design D6 of the change
- *        compiler-warnings), what ab3cli leaves in the job.
+ *        compiler-warnings), what the run leaves in the job.
  *
  * A set-up error (an error the compiler reports outside the compile, e.g.
  * BB2 mode's start-up lookup of memlib without deflibs: "Library not

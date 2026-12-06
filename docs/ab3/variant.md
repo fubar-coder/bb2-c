@@ -351,13 +351,14 @@ compile error (also a missing library file or resident of AB3 mode),
 20 argument or set-up error (assumption, AmiBlitz3's own
 are not documented).
 
-How it works (`shared/ab3job`, `programs/blitz2/src/ab3main.c` and
-`ab3inc.c`, `programs/ab3cli`): `blitz2-ab3` parses the arguments,
-reads the source and its companion `.xtra` and decides the mode (`xtra_mode`, §1) before
-it loads anything; then it runs as for the editor, but loads
-`PROGDIR:ab3cli` instead of `blitz2:ted` and hands it the job instead
-of a file name. `ab3cli` is a headless editor on the edstub frame with
-TED's core: it loads the source as TED does (a text source tokenised
+How it works (`shared/ab3job`, `programs/blitz2/src/ab3main.c`,
+`ab3inc.c`, `climain.c`, `clirun.c` and `ab3cli.c`): `blitz2-ab3` parses
+the arguments, reads the source and its companion `.xtra` and decides
+the mode (`xtra_mode`, §1) before it loads anything; then the compiler
+starts as for the editor, with the run of the job as its editor: a
+headless editor linked into the program (the services of
+`shared/edstub` without a screen) with TED's core. The run loads the
+source as TED does (a text source tokenised
 with the token list of the program's mode; in AB3 mode, since G2, with
 AmiBlitz3's tokeniser, below), hands the compiler the
 options (AmiBlitz3's embedded header as a Blitz 2 `.xtra` image, else
@@ -367,9 +368,8 @@ CREATE EXECUTABLE and prints errors as `FILE:LINE: MESSAGE`.
 
 Includes: blitz2 only reads tokenised includes (`readinc`, design D4 of
 the change). In a command line run an include of text is therefore
-tokenised by `ab3cli` first – the mode's way of loading a source, with
-the program's token list – and `readinc` reads those lines; an editor
-session reads includes exactly as `blitz2`. Whether an include is text:
+tokenised by the run first – the mode's way of loading a source, with
+the program's token list – and `readinc` reads those lines. Whether an include is text:
 in BB2 mode by its contents, in AB3 mode since G2 by its name (below,
 "Includes of AB3 mode"). A tokenised include of the
 other mode is refused ("Include of another mode: NAME"). A compile error
@@ -377,7 +377,7 @@ inside an include is printed with the include's name and line
 (`INC:LINE: MESSAGE`): `blitz2-ab3` counts the lines `readinc` takes of
 every open include and places the first error of the compile at the
 innermost include that has a line read (an error of opening an include,
-or of its mode, at the `INCLUDE` line outside); `ab3cli` prints that
+or of its mode, at the `INCLUDE` line outside); the run prints that
 place (job fields `errline`/`errfile`).
 
 Limits of G1, found on the way:
@@ -387,7 +387,7 @@ Limits of G1, found on the way:
   `.xtra` names the library by number; mapping needs the libraries):
   the compiler's maximums apply.
 * A companion `.xtra` in AmiBlitz3's binary format (15 switch words,
-  `xtra_is_ab3_xtra`) only gives the mode: `ab3cli` does not use its
+  `xtra_is_ab3_xtra`) only gives the mode: `blitz2-ab3` does not use its
   options and prints `NAME.xtra: AmiBlitz3's format, its options are not
   used`; the compiler's own options apply (with `-r` as above). Handed
   to `loadxtra` its buffer sizes would be read 2 bytes late (16384 →
@@ -454,7 +454,8 @@ implementation:
 | Program | Implementation of `ext.h` | |
 |---|---|---|
 | `blitz2` | `ext_bb2.c` | BB2 only: every point handles nothing, the data are BB2's (no logic) |
-| `blitz2-ab3` | `ab3main.c` | the command line, the editor (`ab3cli`) and the return code of a command line run |
+| `blitz2-ab3` | `ab3main.c` | the command line and the return code of a command line run |
+| | `ab3cli.c` | AB3 mode in the run of a command line (`clirun.c`): the main source, the options of the embedded header, includes of text |
 | | `ab3libs.c` | AmiBlitz3's BigLibs and flat userlibs directory |
 | | `ab3res.c` | AmiBlitz3's residents directory, the set-up errors of a compile |
 | | `ab3inc.c` | the mode of a tokenised include, includes of text, the place of an error |
@@ -509,7 +510,7 @@ corpus, the bug-orig tests and the CD's sources stay byte-identical.
 
 ## AB3 mode's tokeniser (G2, 2026-11-01)
 
-In AB3 mode `ab3cli` tokenises a text main source and the includes of
+In AB3 mode `blitz2-ab3` tokenises a text main source and the includes of
 text with `shared/tokenizer` (change `ab3-mode-g2`, design D2/D3), which
 follows AmiBlitz3 v3.14.0's `preproc_Tokenize`
 (`Shared/preprocessor.include.ab3:358` at `@58a11658`), with the token
@@ -543,9 +544,9 @@ A tokenised source and BB2 mode keep TED's way of loading (TED's own
 tokeniser stays for TED, a later change).
 
 **Latin-1 in strings and comments** (#1018, change `literal-characters`, spec
-`ab3-compat/strings`): `ab3cli` tokenises with the rule set
+`ab3-compat/strings`): `blitz2-ab3` tokenises with the rule set
 `TOKENIZER_RULES_AB3_LIT` (`shared/tokenizer/tokenizer.h`;
-`programs/ab3cli/src/main.c`, `ab3_tokenizer`): AmiBlitz3's rules, and
+`programs/blitz2/src/ab3cli.c`, `ab3_tokenizer`): AmiBlitz3's rules, and
 inside a string or a comment every byte from `$80`, the umlauts too, is
 stored as the literal character `$90 cc` (`docs/formats.md` §3.2), not as
 TED's codes 26-31, which AB3's `gs` maps to other characters (ä and ö
@@ -597,7 +598,7 @@ v3.14.0 does it (change `ab3-mode-g2`, design D4; `ab3inc.c` behind
   messages;
 * by the last three characters of that name, case-sensitively
   (`processInclude`, 20754): `ab3`, `AB3`, `ab2` are tokenised as text
-  (by `ab3cli`, AmiBlitz3's tokeniser), `bb2` and `.bb` are read as
+  (by `blitz2-ab3`, AmiBlitz3's tokeniser), `bb2` and `.bb` are read as
   tokenised - a text file of such a name is one comment "line" -, any
   other name stops the compile with "You can only include tokenized
   files (.bb2 |.bb)" (also when no such file is there; a name like

@@ -11,8 +11,6 @@ cmake/warnings.cmake         own_warnings(): the warnings of the own targets
 programs/blitz2/             compiler (src/: sections of blitz2.s + glue)
 programs/ted/                editor (src/: Amiga part, src/core/: OS-free
                              core)
-programs/ab3cli/             headless editor of blitz2-ab3's command line
-                             (edstub frame + TED's core + shared/xtra)
 libs/include/                blitzlib.h & co. (conventions of the libraries)
 libs/variants/               the variants of the libraries (NAME/libnums.h:
                              the library numbers; bb2-2.10 the default)
@@ -31,15 +29,17 @@ libs/tests/                  libs_tests: the libraries against their
                              variants/: the test variants, check.cmake
 shared/filereq/              file requester of freqlib and TED (one source,
                              compiled by both with their own options)
-shared/edstub/               frame for programs that blitz2 loads as
-                             blitz2:ted (entry points, comdata, no screen)
-shared/ab3job/               the command line of blitz2-ab3 and the job it
-                             hands to ab3cli (C99, no libc)
+shared/edstub/               a headless editor: the services of b2host.h
+                             without a screen, bound to blitz2 as
+                             blitz2:ted (comdata) or linked with the
+                             compiler (direct: blitz2-ab3, tedstub-c)
+shared/ab3job/               the command line of blitz2-ab3 and the job of
+                             its run (C99, no libc)
 shared/xtra/                 the companion settings of a source (.xtra)
                              as one structure: Blitz 2 .xtra, BB22
                              header, AmiBlitz3 embedded header (C99, no
                              libc; compiled by each user: blitz2-ab3,
-                             ab3cli, the host tools)
+                             the host tools)
 Doxyfile                     the API reference (Doxygen, Pages workflow;
                              docs/development.md)
 site/                        the website (Astro Starlight, site/README.md); data/
@@ -48,8 +48,8 @@ site/                        the website (Astro Starlight, site/README.md); data
 shared/tokenizer/            source text to tokenised lines with a rule
                              set (AmiBlitz3's), the ends of AmiBlitz3's
                              embedded headers, its 250-character lines
-                             (C99, no libc; compiled by each user: ab3cli,
-                             the host tools)
+                             (C99, no libc; compiled by each user:
+                             blitz2-ab3, the host tools)
 shared/basictest/            the result file of the Blitz test library:
                              writer and reader of its entries, the CRC32
                              of its string values (C99, no libc, no

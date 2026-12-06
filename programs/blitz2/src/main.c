@@ -574,7 +574,7 @@ WORD b2_end(void)
    "Precedence Stack Overflow" as in the original since the large
    buffers left the a4 area (far.h; "Expression too Complex" before).
    The editor (TED,
-   ab3cli) is called in this process and runs on the same stack.  The
+   the headless one) is called in this process and runs on the same stack.  The
    stack size handed to the compiled programs (stackfuck) stays the one
    of the start. */
 #define COMPILERSTACK 32768
@@ -611,7 +611,7 @@ struct runon {
      (OpenWindow, the input loop, CloseWindow), measured: 2,144 bytes
      from err's entry (A1200, Kickstart 3.1, TED-C; the stack filled with
      a pattern; a syntax error and an error of this check deep in an
-     expression alike).  ab3cli's error message needs less;
+     expression alike).  A command-line run's error message needs less;
    * 512 bytes for what was not measured: other Kickstarts and graphics
      (OS 1.3, 2.04, 3.2, RTG), and exec's own needs on the paths without
      err (AllocMem of exprtree_getblock).

@@ -11,8 +11,9 @@
 # One emulator session compiles every case of CASES and runs the program
 # through reqtrap (tests/corpus/amiga: a requester is printed and answered
 # at once, nothing waits for a click):
-#   exe  blitz2-ab3 -s SOURCE -e RAM:NAME ARGS (BLITZ2_DIR: blitz2-ab3,
-#        ab3cli and BB2's libraries as blitz2:)
+#   exe  blitz2-ab3 -s SOURCE -e RAM:NAME ARGS (BLITZ2_DIR: blitz2-ab3 and
+#        BB2's libraries as blitz2:; a prev build's ab3cli beside its
+#        blitz2-ab3 too, if it has one)
 #   ref  AmiBlitz3 v3.14.0's own compiler, Blitz3:Amiblitz3 -s SOURCE
 #        -e RAM:NAME (CLI mode)
 # TEST:src holds SOURCES and AmiBlitz3's test programs (AB3/Sourcecodes/
@@ -32,7 +33,8 @@
 # datestamp=DATE ", the program is run as "TEST:reqtrap TEST:inject
 # datestamp=DATE PROGRAM" (inject, tests/bug-orig/amiga/inject.c:
 # dos.library's DateStamp gives that date to the command, so a compile-time
-# resp. a run-time date is fixed; blitz2-ab3 finds ab3cli as TEST:ab3cli).  Then
+# resp. a run-time date is fixed; a prev blitz2-ab3 finds its ab3cli as
+# TEST:ab3cli).  Then
 # inject's own lines ("inject: datestamp: N calls answered", "inject:
 # rc=N") are part of [compile] resp. [run], and the "rc=" line behind
 # is inject's (0): the command's return code is the "inject: rc=" line.
@@ -83,13 +85,20 @@ file(REMOVE_RECURSE ${WORK})
 file(MAKE_DIRECTORY ${test}/out ${test}/src ${test}/blitz2)
 
 # blitz2: and the Blitz3: trees
-foreach(f blitz2-ab3 ab3cli acidlibs deflibs)
+foreach(f blitz2-ab3 acidlibs deflibs)
 	file(COPY_FILE ${BLITZ2_DIR}/${f} ${test}/blitz2/${f})
 endforeach()
+# the headless editor of a prev build's blitz2-ab3 (PROGDIR:ab3cli, before
+# the change compiler-static-library)
+if(EXISTS ${BLITZ2_DIR}/ab3cli)
+	file(COPY_FILE ${BLITZ2_DIR}/ab3cli ${test}/blitz2/ab3cli)
+endif()
 file(COPY_FILE ${REQTRAP} ${test}/reqtrap)
 file(COPY_FILE ${INJECT} ${test}/inject)
-# blitz2-ab3 under inject (datestamp=): its PROGDIR: is inject's
-file(COPY_FILE ${BLITZ2_DIR}/ab3cli ${test}/ab3cli)
+# a prev blitz2-ab3 under inject (datestamp=): its PROGDIR: is inject's
+if(EXISTS ${BLITZ2_DIR}/ab3cli)
+	file(COPY_FILE ${BLITZ2_DIR}/ab3cli ${test}/ab3cli)
+endif()
 file(GLOB ab3_includes ${AB3}/Sourcecodes/Includes/*.ab3)
 foreach(tree Blitz3 Blitz3-nolib Blitz3-nobase Blitz3-userlib)
 	set(libs ${test}/${tree}/BlitzLibs)

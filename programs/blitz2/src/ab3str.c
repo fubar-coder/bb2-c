@@ -135,7 +135,7 @@ static const struct escname *findname(const UBYTE *p, UWORD *n)
 
 /* the lines of the program read in this pass: main source and includes in
    compile order, from 1 (AmiBlitz3's globallinecount, AmiBlitz3.ab3:2697,
-   reset per pass at 27227).  The empty lines ab3cli made of an embedded
+   reset per pass at 27227).  The empty lines the run made of an embedded
    header are not counted: AmiBlitz3 has no such lines (it removes the
    header of the main source and of a text include). */
 static ULONG codeline;

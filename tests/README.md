@@ -4273,15 +4273,14 @@ the test. Label `bug-port` (with `emulator`): `host`, `emulator` and
 (`ctest --preset bug-orig -L bug-port`: only these; with no open
 defect the label has no test, and ctest reports "No tests were found"
 with success). `tests/bug-port/` (`bug_port_lsclear(... BUG ...)` sets
-the label): `bug_port_963_ab3cli` (#963, fixed: no label any more, it runs in
-`emulator` and `all`; ted has no stored tail, its entry stubs clear the
-bss and `hunkcheck start` checks their bytes): `lsclear`
+the label). #963 (fixed) has no program to check any more: ted has no
+stored tail, its entry stubs clear the bss and `hunkcheck start` checks
+their bytes. `lsclear`
 (`amiga/lsclear.c`, no libc) dirties all free memory with `$AA` on the
 `a500` machine (Kickstart 1.3), loads the program with `LoadSeg` and
 checks that every byte between a hunk's stored block and its header
-size is 0 (Kickstart 1.x clears only `HUNK_BSS`; the baserel programs
-without startup code have their `.bss` in the data hunk, which
-`cmake/baserel-nostart.ld` stores whole). The checker has tests of its own (label
+size is 0 (Kickstart 1.x clears only `HUNK_BSS`; a baserel program
+without startup code has its `.bss` in the data hunk). The checker has tests of its own (label
 `emulator`, they pass): `lsclear_selftest_a500` / `_a1200` (generated
 load files with an unstored tail, a stored zero tail and a `HUNK_BSS`:
 on Kickstart 1.3 only the first is FAIL, with counted bytes; all PASS

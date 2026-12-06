@@ -18,7 +18,7 @@ foreach(v AMIGA_RUN RESULTS REQTRAP INJECT CASES BLITZ2_DIR PREV_BLITZ2_DIR AB3 
 		message(FATAL_ERROR "cli-prev.cmake: -D${v}=... missing")
 	endif()
 endforeach()
-foreach(f blitz2-ab3 ab3cli acidlibs deflibs)
+foreach(f blitz2-ab3 acidlibs deflibs)
 	if(NOT EXISTS ${PREV_BLITZ2_DIR}/${f})
 		message(STATUS "cli-prev.cmake: no ${PREV_BLITZ2_DIR}/${f} - skipped")
 		cmake_language(EXIT 77)

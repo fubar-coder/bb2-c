@@ -1,22 +1,20 @@
 /*
- * hooks.c - TED's core (programs/ted/src/core, hooks.h) without a screen:
- * memory and files are exec and DOS, the drawing and pointer routines do
- * nothing, error() keeps the message for ab3cli (main.c), outmem() ends the
- * job.  The Amiga counterpart of the host stubs
- * (programs/ted/tests/host/stubs.c).
+ * clihooks.c - TED's core (programs/ted/src/core, hooks.h) without a
+ * screen, for a command-line run (clirun.c): memory and files are exec
+ * and DOS, the drawing and pointer routines do nothing, error() keeps the
+ * message for the run, outmem() ends the job.  The Amiga counterpart of
+ * the host stubs (programs/ted/tests/host/stubs.c).
  */
 #include <exec/memory.h>
 #include <dos/dos.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "edstub.h"
-#include "ab3cli.h"
+#include "clirun.h"
 #include "fileio.h"
 #include "hooks.h"
 #include "state.h"
 #include "tokit.h"
-
-extern struct DosLibrary *DOSBase;
 
 /* ------------------------------------------------------------ memory */
 
@@ -37,7 +35,7 @@ NORETURN void outmem(void)
         ted_close(filehand);
         filehand = 0;
     }
-    ab3cli_fatal("out of memory");
+    cli_fatal("out of memory");
 }
 
 /* -------------------------------------------------------------- files */
@@ -87,7 +85,7 @@ void ted_unlock(tedfh lock)
 /* TED's error requester: the message of loading a file */
 void error(const char *msg)
 {
-    ab3cli_loaderror(msg);
+    cli_loaderror(msg);
 }
 
 UBYTE *getbname(const char *title)
@@ -130,41 +128,21 @@ void setdefs(struct defblock *defs)
 BOOL icongad(void) { return FALSE; }
 BOOL findcase(void) { return FALSE; }
 
-/* --------------------------------------------------- blitz2 callbacks */
+/* --------------------------------------------------- the compiler's calls */
 
-static void call(APTR fn, tedfh fh)
-{
-    struct regs r;
-
-    memset(&r, 0, sizeof r);
-    r.d[7] = (ULONG)fh;
-    r.a[6] = (ULONG)DOSBase;
-    edstub_callregs(fn, &r);
-}
-
-/* ted.s:2771 doclean: the compiler's cleanup (all registers saved) */
+/* ted.s:2771 doclean: the compiler's cleanup - none (blitz2.s edstruct+20
+   is 0) */
 void doclean(void)
 {
-    if (cleanup)
-        call(cleanup, 0);
 }
 
-void call_loadxtra(tedfh fh) { call(loadxtra, fh); }
-void call_savextra(tedfh fh) { call(savextra, fh); }
-
-/* ------------------------------------------------------------- libc */
-
-/* the core is compiled as TED is (with builtins): gcc may call strlen for
-   a loop (tokone); no C library in this link - the frame's */
-size_t strlen(const char *s)
-{
-    return edstub_strlen(s);
-}
+void call_loadxtra(tedfh fh) { edstub_loadxtra((BPTR)fh); }
+void call_savextra(tedfh fh) { edstub_savextra((BPTR)fh); }
 
 /* ------------------------------------------------------------- DIVU.W */
 
 /* ULONG divu_w(ULONG d0, UWORD src) (core/fileio.h): the 68000's
-   `divu.w src,d0`, as in TED (programs/ted/src/glue.c) - no libgcc */
+   `divu.w src,d0`, as in TED (programs/ted/src/glue.c) */
 __asm__(
 "   .text\n"
 "   .even\n"

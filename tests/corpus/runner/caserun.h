@@ -363,8 +363,9 @@ int cr_plan_worst(const struct cr_plan *p);
  *        A cell of compiler = "ab3" or "amiblitz3" (change ab3-test-model)
  *        compiles from the command line (cli=, corpus.h): the source is
  *        its text driver (NAME.ab3, NAME.bb with source-mode = "bb2"); ab3
- *        with the runner's `ab3` (blitz2-ab3) as blitz2:blitz2 and its
- *        `ab3cli` as blitz2:ab3cli, amiblitz3 with AmiBlitz3's compiler of
+ *        with the runner's `ab3` (blitz2-ab3) as blitz2:blitz2 (a prev
+ *        build's with its ab3cli as blitz2:ab3cli if it has one beside
+ *        it), amiblitz3 with AmiBlitz3's compiler of
  *        the tree and the emulator without the JIT (uae=cachesize=0,
  *        #976); both with the default Blitz3: tree (cr_blitz3_pass of the
  *        runner's `ab3-tree`) in the cell's volume.

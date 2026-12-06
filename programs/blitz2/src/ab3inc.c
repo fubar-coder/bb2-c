@@ -6,8 +6,8 @@
  * In both modes a tokenised include of the other mode is refused.  In a
  * command line run the lines readinc takes of every open include are
  * counted (the place of an error), and an include of text is tokenised by
- * ab3cli first (readinc takes only tokenised lines); an editor session
- * reads includes as blitz2 does.  In AB3 mode (change ab3-mode-g2, design
+ * the run first (clirun.c, readinc takes only tokenised lines); a run
+ * without a job (tedstub-ab3) reads includes as blitz2 does.  In AB3 mode (change ab3-mode-g2, design
  * D4) the name of an include is found and judged as AmiBlitz3 does it:
  * searched in its four places with its extension fallback, of text or
  * tokenised by its name, other names refused, an XINCLUDE skipped by its
@@ -75,9 +75,9 @@ static struct {
     ULONG line;                         /* its lines read so far */
     ULONG hdr;                          /* its first hdr lines are the
                                            empty lines of its embedded
-                                           header (ab3cli, AB3 mode) */
+                                           header (the run, AB3 mode) */
     UBYTE *mem;                         /* a text include: its lines,
-                                           AllocMem(len + 1) by ab3cli */
+                                           AllocMem(len + 1) by the run */
     ULONG len, pos;
 } incs[MAXINC];
 
@@ -91,26 +91,24 @@ static int incslot(const struct include *inc)
     return i;
 }
 
-/* a text include in a command line run: ab3cli tokenises it first, as TED
-   loads a source, with the program's token list (job tokfile); readinc
-   then reads those lines (ext_readinc) instead of the file.  An error
-   stops the compile. */
+/* a text include in a command line run: the run tokenises it first, as
+   TED loads a source, with the program's token list (job tokfile);
+   readinc then reads those lines (ext_readinc) instead of the file.  An
+   error stops the compile. */
 static void textinc(struct include *inc, const char *name)
 {
     static char msg[] = "Can't read include";
-    struct m68kregs r;
+    ULONG len = 0, nh = 0;
+    UBYTE *mem;
     int i = incslot(inc);
 
     if (i == MAXINC)
         err("Too many includes of text");
-    memset(&r, 0, sizeof r);
-    r.a[0] = (ULONG)name;
-    callregs(ab3job->tokfile, &r);
-    if (!r.d[0])
-        err(msg);                       /* ab3cli printed why */
-    incs[i].mem = (UBYTE *)r.d[0];
-    incs[i].len = r.d[1];
-    incs[i].hdr = r.d[2];
+    if (!(mem = ab3job->tokfile(name, &len, &nh)))
+        err(msg);                       /* the run printed why */
+    incs[i].mem = mem;
+    incs[i].len = len;
+    incs[i].hdr = nh;
     incs[i].pos = 0;
 }
 
@@ -321,11 +319,11 @@ void ext_incdone(struct include *inc)
     incs[i].mem = NULL;
 }
 
-/* a compile error: its place for ab3cli in the job - the first error of a
+/* a compile error: its place for the run in the job - the first error of a
    compile only.  Inside an include: its name and the line read last (the
    innermost include that has a line read), else line 0 (the compiler's
-   line of the source, the editor's line number).  Nothing in an editor
-   session. */
+   line of the source, the editor's line number).  Nothing without a
+   job. */
 void ext_errpos(void)
 {
     const char *name;

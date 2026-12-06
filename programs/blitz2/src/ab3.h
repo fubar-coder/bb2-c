@@ -54,7 +54,7 @@ UWORD ab3_incdepth(void);
 /* ---- the line counter and the current include (change ab3-mode-g3, D5) */
 
 /** @brief The empty lines the main source's embedded header became
- *         (ab3cli keeps them, AmiBlitz3 has no such lines), 0 without
+ *         (the run keeps them, AmiBlitz3 has no such lines), 0 without
  *         (ab3main.c): \\__CODELINE does not count them. */
 extern ULONG ab3hdrlines;
 

@@ -689,3 +689,35 @@ Group 3 (task 3.3, D10), measured on 8a84c2eb8 with the prev build of
 - Prev comparison: `ctest --preset emulator` (2,989 tests, the `_prev`
   ones among them) all passed with the prev build of the old form; no
   `PREV_INTENDED`.
+
+Group 3 (task 3.1, D8):
+
+- `ab3cli`'s `main.c`/`hooks.c` are the run of a command line in
+  `programs/blitz2/src/`: `clirun.c` (the job: loading, options, compile,
+  console, return code), `clihooks.c` (TED's core without a screen),
+  `climain.c` (`main`: the program's `cli_args`, the stack, `b2_start`,
+  `ed_main`, `b2_end`), `clijob.c` (the job and the console warnings of
+  `-w`/`-werr`, also in `tedstub-ab3`); `tedcore` is linked in front of
+  libnix13. The parts only AB3 mode has (AmiBlitz3's tokeniser for a
+  text main source and text includes, the options of the embedded
+  header, the note on an `.xtra` in AmiBlitz3's format) are in
+  `ab3cli.c` behind new points of `ext.h` (`ext_cliload`,
+  `ext_clioptions`, `ext_clitokfile`, `ext_clidone`; `ext_bb2.c`:
+  TED's way). The job's `tokfile` is a C function pointer now (no
+  register call). `ext_cmdline`, `ext_editor`, `ext_editorarg` are gone
+  (`progmain.c` has no command line, `comhost.c` loads `blitz2:ted`
+  only); `PROGDIR:ab3cli`, the target and `cmake/baserel-nostart.ld`
+  are gone; `bug_port_963_ab3cli` (lsclear of ab3cli, #963) has no
+  subject any more and goes, the checker and its self tests stay.
+- `blitz2-ab3` without options (and from the Workbench) has no editor
+  to start: it prints "no source given (-s)" and the usage, return code
+  20 (Q7 (a)). The requirement "The editor start stays unchanged" of
+  `ab3-compat/command-line` is removed only by task 4.4 (a); until then
+  it is not met. The usage's last line ("Without options blitz2-ab3
+  starts the editor like blitz2.") is left as it is: changing it changes
+  the console output of the case `warn_unknown` against the prev build
+  (`ab3_cli_prev`), which this group may not; it goes with 4.4.
+- The console output of every `ab3_cli` case is the same as prev's; the
+  only text changed is the message of a start that fails before the run
+  ("the compiler did not start", without `PROGDIR:ab3cli`), which no
+  case reaches.

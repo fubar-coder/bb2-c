@@ -7,13 +7,13 @@
 # for future tests.
 #
 # #963  (fixed) Kickstart 1.x's LoadSeg does not clear the tail of a
-#       CODE/DATA hunk beyond the stored block, where the baserel programs
-#       ted and ab3cli (no C startup) have their .bss; ab3cli's is stored
-#       by cmake/baserel-nostart.ld, ted's is cleared by its entry stubs
+#       CODE/DATA hunk beyond the stored block, where the baserel program
+#       ted (no C startup) has its .bss; it is cleared by its entry stubs
 #       (programs/ted/src/glue_start.c).  lsclear (amiga/lsclear.c) dirties
-#       the memory of the a500 machine (Kickstart 1.3), loads the program
+#       the memory of the a500 machine (Kickstart 1.3), loads a program
 #       with LoadSeg and checks that every byte between the stored block
-#       and the hunk size is 0 (ab3cli; ted's tail is not stored).
+#       and the hunk size is 0; no program of the port stores such a tail
+#       now (ted's is not stored), the checker and its self tests stay.
 #
 # The checker itself (no label: it must pass): lsclear -gen writes three
 # load files in the emulator, one with an unstored tail, one with the tail
@@ -46,10 +46,6 @@ function(bug_port_lsclear name)
 	set_tests_properties(${name} PROPERTIES LABELS "${labels}" SKIP_RETURN_CODE 77 WILL_FAIL ${arg_WILL_FAIL}
 		TIMEOUT ${bug_port_limit})
 endfunction()
-
-# #963: ab3cli on the a500 (Kickstart 1.3); ted clears its bss in its entry
-# stubs and has no stored tail to check here
-bug_port_lsclear(bug_port_963_ab3cli MACHINE a500 FILES $<TARGET_FILE:ab3cli>)
 
 # the checker's self test
 bug_port_lsclear(lsclear_selftest_a500 GEN MACHINE a500

@@ -89,7 +89,6 @@ CD_BLITZ2 = \"${cd}/BLITZ2\"
 [runner]
 blitz2 = \"$<TARGET_FILE:blitz2>\"
 ab3 = \"$<TARGET_FILE:blitz2-ab3>\"
-ab3cli = \"$<TARGET_FILE:ab3cli>\"
 amiblitz3 = \"${ab3}/Amiblitz3\"
 ab3-tree = \"${ab3}\"
 orig195 = \"${CMAKE_BINARY_DIR}/programs/blitz2/ref/blitz2\"

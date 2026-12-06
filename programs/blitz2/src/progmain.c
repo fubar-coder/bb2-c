@@ -1,13 +1,13 @@
 /*
- * progmain.c - the start of the programs blitz2 and blitz2-ab3 (blitz2.s
- * wbheader and mainbit).
+ * progmain.c - the start of the programs blitz2, tedstub-c and
+ * tedstub-ab3 (blitz2.s wbheader and mainbit).
  *
  * The compiler itself is the library blitz2_core; this file is the
  * program around it: main runs blitz2main on the compiler's stack
  * (b2_runonstack), blitz2main takes the arguments and the stack size
  * from the CLI or the Workbench, and calls b2_start, the editor's main
  * loop (ed_main) and b2_end (b2api.h).  The editor is the host's
- * (b2host.h, comhost.c).
+ * (b2host.h: comhost.c, or the headless one of shared/edstub).
  */
 #include <string.h>
 #include <proto/exec.h>
@@ -38,8 +38,6 @@ static int blitz2main(int argc, char **argv)
     int rc;
     WORD result;
 
-    if (ext_cmdline(argc, argv, &rc))
-        return rc;
     if (argc == 0) {
         /* program was run from workbench - somehow, we have to eventually
            get stacksize into D2!  DIFF: libnix already got the message

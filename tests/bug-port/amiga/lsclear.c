@@ -7,7 +7,7 @@
  * Kickstart 1.x's LoadSeg clears only HUNK_BSS; the part of a CODE/DATA
  * hunk between the end of its stored block and the size in the hunk
  * header is left as the memory was.  A program linked with -fbaserel and
- * -nostartfiles (ted, ab3cli) has its .bss there and never clears it.
+ * -nostartfiles (ted) has its .bss there and never clears it.
  *
  * For every FILE the program dirties all free memory (chip and any) with
  * $AA, parses the hunk sizes of the load file itself, loads it with
