@@ -149,9 +149,10 @@ function(blitz2_program target)
 	# check after every link; if it fails, the program does not count as
 	# built: no libnix20 member, no base of a library Kickstart 1.3 does not
 	# have (UtilityBase) - cmake/checklink-ks13.cmake; no BLITZ2_AB3 in the
-	# sources of the core and its extensions, src/ - checkcore.cmake (CMake runs no
-	# POST_BUILD for a library: the programs check the core they
-	# link, and relink after a change of any file of src/)
+	# sources of the core and its extensions, src/, except src/ext.h -
+	# checkcore.cmake (CMake runs no POST_BUILD for a library: the
+	# programs check the core they link, and relink after a change of any
+	# file of src/)
 	add_custom_command(TARGET ${target} POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
 			${CMAKE_CURRENT_BINARY_DIR}/${target}.map ${target}
@@ -309,6 +310,15 @@ add_test(NAME blitz2_checkcore_broken COMMAND ${CMAKE_COMMAND}
 	${CMAKE_CURRENT_SOURCE_DIR}/tests/checkcore/broken.c)
 set_tests_properties(blitz2_checkcore_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/broken\\.c")
+# and a copy of ext_bb2.c with the define must fail it, named in the
+# message; the real src/ext.h next to it, the only file allowed to have
+# the define, must not be named
+add_test(NAME blitz2_checkcore_broken_extbb2 COMMAND ${CMAKE_COMMAND}
+	-P ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ext.h ${CMAKE_CURRENT_SOURCE_DIR}/tests/checkcore/ext_bb2.c)
+set_tests_properties(blitz2_checkcore_broken_extbb2 PROPERTIES
+	PASS_REGULAR_EXPRESSION "BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/ext_bb2\\.c"
+	FAIL_REGULAR_EXPRESSION "/src/ext\\.h")
 
 # the host tests of src/libhdr.c and src/libcode.c on the built library
 # files (tests/host/CMakeLists.txt builds them; their tests without files

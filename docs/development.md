@@ -442,7 +442,10 @@ again):
   libgcc).
 * `checkcore.cmake` (`programs/blitz2/`) after every link of those
   programs: no `BLITZ2_AB3` in the sources of the library and its
-  extensions in `programs/blitz2/src/` (ctest `blitz2_checkcore_broken`).
+  extensions in `programs/blitz2/src/` except `src/ext.h`, which chooses
+  the form of the AB3-specific extension points with it (ctest
+  `blitz2_checkcore_broken`, a chunk file with the define, and
+  `blitz2_checkcore_broken_extbb2`, a copy of `ext_bb2.c` with it).
 * the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
   after every link of `ted` (TED and the compiler share one area) and of
   `blitz2-compiler`, each its own, at most 65,534 bytes less a reserve of 4 KB
