@@ -59,10 +59,13 @@ Q1: "Own change, after 4.6 (Recommended)". Group 1 after task 4.6 of
 `compiler-static-library` (merged) and before its task 4.7; group 2
 after 4.7. Group 1 includes the edit of `compiler-static-library` that
 its task 5.1 and its delta need (D7). Task 4.7, when the coordinator
-writes it into `compiler-static-library/tasks.md`, has no AB3 part: no
-accessor in `ab3inc.c`, `cliinc` not in `BLITZ2_AB3_SOURCES`, no
-`ab3_cli`/`ab3_cli_prev` checks (the #1276 entry: "and blitz2-ab3 when it
-is built again").
+writes it into `compiler-static-library/tasks.md`, has no AB3 tests: no
+`ab3_cli`/`ab3_cli_prev` checks, only a build with `-DBLITZ2_AB3=ON`.
+`ab3inc.c` uses the shared module `cliinc.c` (its copy of the include
+line counting goes, `cliinc` is in `BLITZ2_AB3_SOURCES`): the user's
+decision "Task 4.7: ab3inc.c on the shared module; extension marks",
+(1), which takes precedence over the earlier "no accessor in `ab3inc.c`,
+`cliinc` not in `BLITZ2_AB3_SOURCES`" of this paragraph.
 
 ### D2 The option (P1)
 

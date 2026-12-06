@@ -1083,13 +1083,16 @@ the shared module, a task of compiler-static-library"):
   points moved to `ext_bb2ed.c` (TED, `tedstub-c`), which already held
   the editor's two warning points; no new file, no CMake change for the
   editor programs.
-- No AB3 part (ab3-switch-off D1: "no accessor in `ab3inc.c`, `cliinc`
-  not in `BLITZ2_AB3_SOURCES`"): `ab3inc.c` is unchanged and keeps its
-  own copy of the counting (with AB3 mode's header lines) until AB3 mode
-  is taken up again, when `blitz2-ab3` links `cliinc.c` (the decision's
-  "and blitz2-ab3 when it is built again"). Checked: `blitz2-ab3` and
-  `tedstub-ab3` build with `-DBLITZ2_AB3=ON` without warnings. The
-  five include points stay real points of `ext.h`.
+- `ab3inc.c` on the module (decision "Task 4.7: ab3inc.c on the shared
+  module; extension marks", (1), which takes precedence over
+  ab3-switch-off D1's "no accessor in `ab3inc.c`" for this point): its
+  copy of the counting went; its `ext_incopen` calls `cli_incopen` and
+  `cli_inctext`, `ab3_incplace` and `ab3_incheaderline` call
+  `cli_incplace` and `cli_incheaderline` (the header lines of AB3 mode,
+  `hdr`, are kept in `cliinc.c`'s table); `cliinc` is in
+  `BLITZ2_AB3_SOURCES`. Checked: `blitz2-ab3` and `tedstub-ab3` build
+  with `-DBLITZ2_AB3=ON` without warnings (no AB3 tests run, AB3 mode is
+  out of build). The five include points stay real points of `ext.h`.
 - Out of memory inside an include gets the include's place through
   `ext_errpos` (D1a): the case `oom` now shows `oominc.bb2:4: Out of
   Memory` (the `End Macro` line of the include) instead of the
@@ -1104,8 +1107,9 @@ the shared module, a task of compiler-static-library"):
   the executables differ by the debugger's line addresses).
   The harness has no `ID.test.toml`: the key `extension = 1276` /
   `1281` of the task and the original's behaviour (its declared
-  deviation) are written in each source's header and in `cases.txt`;
-  nothing in fix-scope counts them.
+  deviation) are written in each source's header and in `cases.txt`,
+  no marker for fix-scope (decision "Task 4.7: ab3inc.c on the shared
+  module; extension marks", (2)).
 - The cases ab3-switch-off group 1 left open: `warn-datafrac-inc`
   (model) is covered by `incwarn` (tokenised) and `inctext_warn` (text,
   as the model's include); `inctext_bb2` (cli) by `inctext_err` and
@@ -1115,6 +1119,7 @@ the shared module, a task of compiler-static-library"):
   `incother_bb2` (cli, a tokenised include with AmiBlitz3's `.xtra`) is
   not covered: `blitz2-compiler` does not judge the mode of a tokenised
   include, as the editor does not (the decision's C2: no AB3 check).
-- Programs that change: `blitz2-compiler` (new code), `ted` and
+- Programs that change: `blitz2-compiler` (new code; `blitz2-ab3` and
+  `tedstub-ab3` with AB3 on, the code moved), `ted` and
   `tedstub-c` (the points moved from `ext_bb2.c` to `ext_bb2ed.c`, same
   code). No result of rule 3 changes.
