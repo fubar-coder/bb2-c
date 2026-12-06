@@ -632,7 +632,7 @@ static const struct {
     int lo, hi;
 } drv_commands[] = {
     { "timeout", 1, 1 }, { "key", 1, 2 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
-    { "str", 2, 2 }, { "freq", 1, 3 }, { "dump", 1, 1 }, { "mem", 1, 1 }, { "log", 0, 99 },
+    { "toggle", 1, 1 }, { "str", 2, 2 }, { "freq", 1, 3 }, { "dump", 1, 1 }, { "mem", 1, 1 }, { "log", 0, 99 },
 }, drv_waits[] = {
     { "screen", 0, 0 }, { "req", 1, 20 }, { "freq", 1, 1 }, { "gone", 0, 0 }, { "idle", 0, 0 },
     { "exit", 0, 0 },
@@ -737,7 +737,7 @@ int tedab_lint(const char *text, FILE *out)
             errors++;
         }
         if (!strcmp(cmd, "key") || !strcmp(cmd, "menu") || !strcmp(cmd, "gad")
-            || !strcmp(cmd, "timeout") || !strcmp(cmd, "str")) {
+            || !strcmp(cmd, "toggle") || !strcmp(cmd, "timeout") || !strcmp(cmd, "str")) {
             int m = !strcmp(cmd, "str") ? (nargs ? 1 : 0) : nargs, base = !strcmp(cmd, "key") ? 16 : 10;
 
             for (k = 0; k < (size_t)m; k++)

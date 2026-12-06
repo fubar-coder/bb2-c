@@ -330,6 +330,9 @@ TEST_CASE("lint", "[lint]")
     CHECK(lint("freq ok \"a.bb2\"\n", &n).find("relative name without PATH") != std::string::npos);
     CHECK(lint("freq ok \"a\" \"TEDRUN:work\"\n", &n) == "");
     CHECK(lint("gad x\n", &n) == "line 1: gad: bad number 'x'\n");
+    CHECK(lint("toggle 8\n", &n) == "");
+    CHECK(lint("toggle x\n", &n) == "line 1: toggle: bad number 'x'\n");
+    CHECK(lint("toggle\n", &n) == "line 1: toggle: 0 arguments\n");
     CHECK(lint("key 4G\n", &n) == "line 1: key: bad number '4G'\n");
     CHECK(lint("key 45\nmenu $1 2\n", &n) == "");     // key: hex, "$" = hex
     CHECK(lint("expectfail\n", &n) == "line 1: expectfail without command\n");
