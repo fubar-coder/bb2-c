@@ -7891,6 +7891,20 @@ static void p5modpow2(UWORD r, UWORD t, LONG m)
         pokewd((word ? 0x4440 : 0x4480) | r);     /* neg.w / neg.l Dr */
 }
 
+/* the operand p is a value of the Word range as the pass writes it: a
+   Byte or Word value, a whole constant from -32768 to 32767 */
+static BOOL p5wordval(const struct p5node *p)
+{
+    struct p5q v;
+
+    if (p->df != ETF_TYPE)
+        return FALSE;
+    if (!p5folded(&p->t))
+        return p->dt == T_BYTE || p->dt == T_WORD;
+    v = p5qval(&p->t);
+    return v.ok && v.d == 1 && p5fits(v.n, T_WORD);
+}
+
 /* a whole number in one register (p5bin's type of an operand) */
 static BOOL p5whole1(UWORD t)
 {
@@ -8240,7 +8254,13 @@ static void p5bin(struct p5node *p, UWORD r)
             break;
         }
         p5operands(L, R, r, q, T, o->path == ETY_Q16 ? T_QUICK : o->ras);
-        p5doop(op, T, o->path == ETY_PLAIN && o->fast);
+        /* W4 (task 2.3): a * or / of two Word values in a later index
+           (BNF_WORDS, the build's #1179) inline as the build writes it */
+        p5doop(op, T,
+               o->path == ETY_PLAIN
+                   && (o->fast
+                       || ((p->x->lflags & BNF_WORDS) && T == T_LONG && (op == ETO_MUL || op == ETO_DIV)
+                           && p5wordval(L) && p5wordval(R))));
         break;
     }
     regat = s;
@@ -9123,6 +9143,31 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
 /* the evaluation is built (asked: the type asked for, unk: none): the
    typing pass; TRUE: its code is the pass's, *type the type it gets
    (e: the evaluation's node) */
+/* W4 (single-expression-emitter task 2.3): a later index without runtime
+   error checking that is one element, written by the pass, is narrowed
+   as idxnarrow narrows the build's (#1179: makelmul reads only the low
+   word): one integer constant whose code stays the build's (ELF_NARROW:
+   a move.w), one Byte, Word or Quick value fetched in its own type
+   (ELF_NARROW: the conversion to Long without its ext.l); root->dt the
+   Long the index is taken as */
+static void p5idxnarrow(struct p5node *root)
+{
+    struct exprnode *x = root->x;
+
+    if (root->t.kind == ETN_CONST) {
+        if ((root->flags & P5F_KEEP) && (x->tafter == T_LONG || x->tafter == T_QUICK)
+            && !(x->lflags & ELF_FFP))
+            x->lflags |= ELF_NARROW;
+        return;
+    }
+    if (root->t.kind != ETN_VAR || root->lkind != P5L_CONT
+        || (root->dt != T_BYTE && root->dt != T_WORD && root->dt != T_QUICK))
+        return;
+    x->tafter = T_LONG;
+    x->lflags = (x->lflags & ~(ELF_RAW | ELF_DROP)) | ELF_CONV | ELF_NARROW;
+    root->dt = T_LONG;
+}
+
 static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide)
 {
     struct p5node *root = NULL;
@@ -9247,8 +9292,12 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         p5constapply(root, 0, FALSE);   /* its pair (take 0) */
     else if (kfold)
         p5constset(root, kv, want);
-    else
+    else {
         p5apply(root, res.t, FALSE, want);
+        if (laterindex && !(debugga >> 8) && want == T_LONG && root->df == ETF_TYPE
+            && (res.consumer == ETC_TYPE || res.consumer == ETC_FLOOR))
+            p5idxnarrow(root);
+    }
     switch (res.consumer) {
     case ETC_BOOL: S = T_WORD; break;
     case ETC_FLOOR: S = root->df == ETF_Q48 ? T_LONG : root->dt; break;
