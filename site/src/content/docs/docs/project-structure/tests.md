@@ -33,11 +33,11 @@ All tests run with CTest, from the repository's root, in these presets:
 | Preset | Runs | Needs |
 |---|---|---|
 | `host` | the tools with deliberately broken inputs, the tests of the editor's core, the comparison of every library's declarations with the committed data of the original, the token lists | your machine |
-| `emulator` | the libraries, the corpus, the editor, AB3 mode, the extensions and the fixed tests of the original's bugs, each against its expected data | Amiberry and the emulator setup; the CD only for the compilation of the CD's own sources |
+| `emulator` | the libraries, the corpus, the editor, the extensions and the fixed tests of the original's bugs, each against its expected data | Amiberry and the emulator setup; the CD only for the compilation of the CD's own sources |
 | `all` | both of the above: the run for every change | both |
 | `originals` | the same scenarios with the original compiler, editor and libraries, against the same expected data, and the recordings | Amiberry and the CD |
 | `bug-orig` | the tests of the original's bugs not fixed yet and of known defects of the port, which fail until the bug is fixed | as `emulator`; the CD for the TED tests, for the configuration `port` and for the tests that mount `BB2:` |
-| `oracle` | AmiBlitz3's own compiler, run on the test programs of AB3 mode, to check that their expected results are right | Amiberry and the AmiBlitz3 files of the original material |
+| `oracle` | AmiBlitz3's own compiler, run on the test programs of AB3 mode, to check that their expected results are right; only in a build configured with `-DBLITZ2_AB3=ON`, since AB3 mode is suspended, and otherwise no test | Amiberry and the AmiBlitz3 files of the original material |
 
 ```
 ctest --preset host
@@ -86,7 +86,8 @@ correctly.
   other.
 * **AB3 mode** compiles test programs from the command line and compares
   their output with expected files; the `oracle` run checks those files
-  with AmiBlitz3's own compiler.
+  with AmiBlitz3's own compiler. AB3 mode is suspended: only a build
+  configured with `-DBLITZ2_AB3=ON` has these tests.
 * **The fixed bugs** nearly all have a test program with the correct
   behaviour as its expectation. The port, with its own libraries, must
   show that behaviour, which needs no original material; the `originals`
@@ -220,7 +221,7 @@ with the program `hello.bb` and this `run.script` in the directory
 ```
 Assign blitz2: BB2C:
 Cd SRC:
-blitz2:blitz2-ab3 >TEST:out.txt -s hello.bb -e RAM:hello
+blitz2:blitz2-compiler >TEST:out.txt -s hello.bb -e RAM:hello
 RAM:hello >>TEST:out.txt
 ```
 

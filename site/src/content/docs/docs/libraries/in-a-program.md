@@ -276,7 +276,9 @@ uses its functions
 
 ## In AB3 mode
 
-In AB3 mode blitz2-ab3 loads AmiBlitz3's four library files and its
+AB3 mode is suspended and not part of the release
+([AB3 mode](/docs/ab3-mode/)). In AB3 mode blitz2-ab3 loads AmiBlitz3's
+four library files and its
 userlibs instead of `acidlibs` and `deflibs`, and a userlib replaces a
 loaded library with the same number
 ([Libraries, tokens and includes](/docs/ab3-compared/libraries-and-includes/)).

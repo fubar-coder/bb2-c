@@ -14,6 +14,16 @@ next:
 
 import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
+:::caution[AB3 mode is suspended]
+AB3 mode is suspended until it is taken up again. It is not maintained and
+not part of the release, and the standard build does not make
+blitz2-ab3. Configuring the build with `cmake --preset amiga -DBLITZ2_AB3=ON`
+adds it again, without a guarantee that it builds. The pages of this
+chapter describe AB3 mode as it is in the sources. To compile a Blitz
+Basic 2 source from the Shell, use blitz2-compiler
+([Compiling from the Shell](/docs/how-blitz2-works/editor-and-compiler/#compiling-from-the-shell)).
+:::
+
 AmiBlitz3 grew out of Blitz Basic 2, so most of a Blitz Basic 2 program
 is also an AmiBlitz3 program. But over the years AmiBlitz3 added to the
 language, renumbered and extended the libraries, and changed some rules.

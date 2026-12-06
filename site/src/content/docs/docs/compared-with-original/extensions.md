@@ -65,8 +65,8 @@ Some details:
   both ways can put its `Stop` between `CNIF #__debug` and `CEND`.
 
 The name and the values are those of AmiBlitz3, so a source that uses
-`#__debug` means the same with both. blitz2-ab3 knows it in both of its
-modes ([AB3 mode](/docs/ab3-mode/)).
+`#__debug` means the same with both. AB3 mode, which is suspended, knows
+it as well ([AB3 mode](/docs/ab3-mode/)).
 
 ## Faster Int, Frac, Len and Asc
 
@@ -313,5 +313,5 @@ The setting **WARNINGS** in the compiler options turns warnings off,
 shows them (the default), or makes every warning an error. It is
 described with the other options on the page
 [The editor and the compiler](/docs/how-blitz2-works/editor-and-compiler/#warnings);
-from the Shell, blitz2-ab3 has the options `-w` and `-werr`
-([Compiling from the command line](/docs/ab3-mode/command-line/#warnings)).
+from the Shell, blitz2-compiler has the options `-w` and `-werr`
+([Warnings on the console](/docs/how-blitz2-works/editor-and-compiler/#warnings-on-the-console)).

@@ -77,17 +77,19 @@ the original
 [blitz2.s](https://github.com/fubar-coder/bb2-c/blob/main/archive/sources/blitz2-1.95/blitz2.s)
 on GitHub.
 
-## blitz2 and blitz2-ab3
+## The compiler and AB3 mode
 
-blitz2 and blitz2-ab3 are built from one core: the translated files above,
-compiled once. Wherever AB3 mode behaves differently, the core calls an
-*extension point*, a function with a fixed contract. blitz2 links a
-version of these functions that does nothing and leaves everything to
-Blitz Basic 2's code. blitz2-ab3 links the AB3 mode files, which handle a
-case when the program is in AB3 mode and leave it otherwise. The build
-checks that no AB3 code is in the core itself. That is how blitz2 stays
-exactly Blitz Basic 2, and how blitz2-ab3 in BB2 mode gives the same
-executables as blitz2.
+The compiler is built as one core: the translated files above, compiled
+once, which the editor and blitz2-compiler both link. Wherever AB3 mode
+behaves differently, the core calls an *extension point*, a function
+with a fixed contract. The editor and blitz2-compiler link a version of
+these functions that does nothing and leaves everything to Blitz Basic
+2's code. blitz2-ab3, the compiler of AB3 mode, links the AB3 mode files
+instead, which handle a case when the program is in AB3 mode and leave it
+otherwise. The build checks that no AB3 code is in the core itself. That
+is how the compiler stays exactly Blitz Basic 2. AB3 mode is suspended,
+and the standard build does not make blitz2-ab3
+([AB3 mode](/docs/ab3-mode/)).
 
 ## The editor
 

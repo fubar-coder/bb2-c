@@ -22,7 +22,6 @@ you would go there:
 - programs
   - blitz2/
   - ted/
-  - ab3cli/
 - libs
   - acidlibs/
   - deflibs/
@@ -45,15 +44,13 @@ you would go there:
 ## The programs
 
 * **[programs/blitz2](https://github.com/fubar-coder/bb2-c/tree/main/programs/blitz2)**:
-  the compiler. Its source is shared by blitz2 and blitz2-ab3; the files
-  of AB3 mode are the ones whose names begin with `ab3`
+  the compiler, which ted and blitz2-compiler link, and blitz2, the
+  small program that starts one of them. The files of AB3 mode, which is
+  suspended, are the ones whose names begin with `ab3`
   ([Inside the compiler source](/docs/blitz2-internals/compiler-source/)).
 * **[programs/ted](https://github.com/fubar-coder/bb2-c/tree/main/programs/ted)**:
   the editor, with its operating-system-free core in a directory of its
   own, the host tests of that core, and the host tools built on it.
-* **[programs/ab3cli](https://github.com/fubar-coder/bb2-c/tree/main/programs/ab3cli)**:
-  the helper that blitz2-ab3 uses in place of the editor when it compiles
-  from the Shell.
 
 ## The libraries
 

@@ -202,18 +202,19 @@ only while the program runs, such as `fl=l` or `y.q=w LSL 4`, does not
 warn.
 
 A warning does not stop the compile and does not change the executable.
-blitz2-ab3 prints every place on the console, with the source, the line,
-the text and the name of the warning:
+blitz2-compiler, the compiler for the Shell, prints every place on the
+console, with the source, the line, the text and the name of the
+warning:
 
 ```
-1> blitz2:blitz2-ab3 -s prog.ab3 -e RAM:prog
-prog.ab3:3: warning: Left shift wraps instead of saturating [shiftwrap]
+1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog
+prog.bb:3: warning: Left shift wraps instead of saturating [shiftwrap]
 ```
 
 The editor does not show these warnings. The options `-w` and `-werr`
-of blitz2-ab3 choose the warnings that are shown and those that are
+of blitz2-compiler choose the warnings that are shown and those that are
 errors
-([Warnings](/docs/ab3-mode/command-line/#warnings)); with the setting
+([Warnings on the console](/docs/how-blitz2-works/editor-and-compiler/#warnings-on-the-console)); with the setting
 **WARNINGS** on ERRORS, a warning is an error in the editor too, and the
 compile stops at it.
 

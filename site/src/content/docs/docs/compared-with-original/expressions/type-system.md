@@ -102,7 +102,7 @@ Float destination (`x.q=1/16` is 0.0625) and beside a Quick
 computed in Float; and under a Quick destination a right shift of a
 whole number, as the whole expression or inside a `+`/`-` chain, is
 computed with fraction bits (`x.q=1 LSR 7` is 1/128), and a left shift
-of a Quick wraps around. The command-line compiler blitz2-ab3 names each
+of a Quick wraps around. The command-line compiler blitz2-compiler names each
 such place with a warning on the console; the editor does not show these
 warnings
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
@@ -275,7 +275,7 @@ z.q=l : NPrint Hex$(Peek.l(&z))        ; original: 86A00000      port: 86A00000
 the original cut it towards zero. A Float beyond
 the Long range wraps around to its low 32 bits, as a Long calculation
 does; the original stopped at the largest Long. Where the compiler sees
-this at compile time, as in `r.l=1e10`, blitz2-ab3 gives the warning
+this at compile time, as in `r.l=1e10`, blitz2-compiler gives the warning
 `longwrap`.
 
 A Long of 100000 does not fit a Quick, and in both it wraps around to
@@ -306,7 +306,7 @@ quotient is 30000. The product 40000 alone is kept at the largest Quick
 (`NPrint` shows 32767.99998 rounded, as 32768); with 0.5 added, the sum
 40000.5 wraps to -25535.5.
 
-Where a constant loses bits in a Quick, blitz2-ab3 gives the warning
+Where a constant loses bits in a Quick, blitz2-compiler gives the warning
 `quickwrap`: for a number written with `$` or `%` that needs more than
 16 bits (`fl.q=$10000` is 0), and for any other one beyond -32768 to
 32767 (`fl.q=40000` is -25536). `fl.q=$8000` is -32768 without a

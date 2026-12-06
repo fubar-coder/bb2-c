@@ -119,13 +119,13 @@ The whole COMPILER menu is described in
 
 ## Compiling from the Shell
 
-blitz2-ab3 compiles a source without the editor. The source can be a
+blitz2-compiler compiles a source without the editor. The source can be a
 text file, written with any editor on your host, in a directory the
 emulator shows as a drive. With a file `hello.bb` that holds the lines
 `a$="Hello"`, `NPrint Left$(a$,2)` and `End`:
 
 ```
-1> blitz2:blitz2-ab3 -s hello.bb -e RAM:hello
+1> blitz2:blitz2-compiler -s hello.bb -e RAM:hello
 1> RAM:hello
 He
 ```
@@ -134,16 +134,15 @@ The text is tokenised when it is loaded, as the editor would do it. A
 compile error is printed with the file name and the line:
 
 ```
-1> blitz2:blitz2-ab3 -s broken.bb -e RAM:broken
+1> blitz2:blitz2-compiler -s broken.bb -e RAM:broken
 broken.bb:2: Syntax Error
 ```
 
-The return code is 0 when the program compiled, 10 for a compile error
-and 20 for wrong options, so it can be used in scripts. Two things are
-needed for this: Kickstart 2.0 or newer, and the program `ab3cli` in the
-same directory as blitz2-ab3, as it is in the build's `blitz2` directory.
-The options are described in
-[Compiling from the command line](/docs/ab3-mode/command-line/).
+The return code is 0 when the program compiled, 5 when it compiled with
+warnings, 10 for a compile error
+and 20 for wrong options, so it can be used in scripts. The options are
+described in
+[Compiling from the Shell](/docs/how-blitz2-works/editor-and-compiler/#compiling-from-the-shell).
 
 :::note
 Try it: run the program from the editor, save it, quit, start blitz2

@@ -111,8 +111,9 @@ A source does not store the name `Print`. It stores "command 1 of library
 
 ## Text sources
 
-The compiler itself always works on tokenised lines. The command line of
-blitz2-ab3 can also compile a source saved as plain text: it tokenises
-the text while loading, the same way the editor does, with the names of
-the libraries it has loaded. In the editor, a source is always kept
+The compiler itself always works on tokenised lines. blitz2-compiler,
+the compiler for the Shell, can also compile a source saved as plain
+text: it tokenises the text while loading, the same way the editor does,
+with the names of the libraries it has loaded
+([Compiling from the Shell](/docs/how-blitz2-works/editor-and-compiler/#compiling-from-the-shell)). In the editor, a source is always kept
 tokenised.

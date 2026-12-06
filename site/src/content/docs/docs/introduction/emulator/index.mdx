@@ -70,8 +70,7 @@ flowchart LR
 * The build of the port, for its tool that prepares the hardfile.
 
 The machine used here is an A1200 with Kickstart 3.1 and Workbench 3.1.
-blitz2 and its editor also run on Kickstart 1.3; the command line of
-blitz2-ab3 needs Kickstart 2.0 or newer.
+blitz2 and its editor also run on Kickstart 1.3.
 
 <Steps>
 
@@ -175,7 +174,7 @@ source in the archive of the original sources:
 
    ```
    Cd ORIG:
-   blitz2:blitz2-ab3 -s dhandler.bb2 -e blitz2:defaultdbug
+   blitz2:blitz2-compiler -s dhandler.bb2 -e blitz2:defaultdbug
    ```
 
 </Steps>
@@ -193,5 +192,3 @@ COMPILER menu loads a module from another place, also while blitz2 runs.
   configuration.
 * **`blitz2:` is not known:** the `Assign` was not made in this Shell or
   since the last start, or the drive is not called `BB2C`.
-* **blitz2-ab3 from the Shell does nothing useful on an old machine:**
-  its command line needs Kickstart 2.0 or newer.
