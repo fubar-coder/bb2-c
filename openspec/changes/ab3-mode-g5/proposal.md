@@ -1,5 +1,7 @@
 # Proposal
 
+Paused: AB3 mode is suspended (ab3-switch-off) until it is taken up again.
+
 ## Why
 
 A survey of 2026-11-16 (main `f7960476`, compile only, v3.14.0 sources)
