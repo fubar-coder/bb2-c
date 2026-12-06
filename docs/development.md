@@ -441,7 +441,7 @@ again):
   extensions in `programs/blitz2/src/` (ctest `blitz2_checkcore_broken`).
 * the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
   after every link of `ted` (TED and the compiler share one area) and of
-  `blitz2-ab3`, each its own, at most 65,534 bytes less a reserve of 4 KB
+  `blitz2-compiler`, each its own, at most 65,534 bytes less a reserve of 4 KB
   (change `compiler-static-library`). Large zero-initialised buffers are `FAR_BSS`
   (`programs/blitz2/src/far.h`, TED's `src/core/tedtypes.h`): a hunk of
   their own outside the area. ctest `blitz2_a4area_broken` with blitz2's

@@ -1,7 +1,7 @@
 # cmake -P check-a4-area.cmake MAP... - do the a4 areas of the programs
 # whose link maps are given fit, together, into one a4 area with a reserve?
 # Runs after every link of ted (TED with the compiler linked in,
-# programs/ted/CMakeLists.txt) and of blitz2-ab3
+# programs/ted/CMakeLists.txt) and of blitz2-compiler
 # (programs/blitz2/CMakeLists.txt), each with its own map;
 # programs/blitz2/tests/a4area/ has maps that must fail it.
 #
