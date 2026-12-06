@@ -6,8 +6,9 @@
  * In both modes a tokenised include of the other mode is refused.  In a
  * command line run the lines readinc takes of every open include are
  * counted (the place of an error), and an include of text is tokenised by
- * the run first (clirun.c, readinc takes only tokenised lines); a run
- * without a job (tedstub-ab3) reads includes as blitz2 does.  In AB3 mode (change ab3-mode-g2, design
+ * the run first (cliinc.c, shared with blitz2-compiler; readinc takes only
+ * tokenised lines); a run without a job (tedstub-ab3) reads includes as
+ * blitz2 does.  In AB3 mode (change ab3-mode-g2, design
  * D4) the name of an include is found and judged as AmiBlitz3 does it:
  * searched in its four places with its extension fallback, of text or
  * tokenised by its name, other names refused, an XINCLUDE skipped by its
@@ -20,6 +21,7 @@
 #include "blitz2.h"
 #include "ab3.h"
 #include "tokenizer.h"
+#include "clirun.h"
 
 /* a tokenised include (TED's or BB22) has the mode of its own (xtra_mode:
    by its companion .xtra, as a main source); if that is not the program's,
@@ -69,60 +71,15 @@ static int checkincmode(BPTR fh, UBYTE *buf)
 
 /* ------------------------------------ the includes of a command line run */
 
-#define MAXINC 16                       /* open at the same time (nested) */
-static struct {
-    struct include *inc;                /* NULL: a free slot */
-    ULONG line;                         /* its lines read so far */
-    ULONG hdr;                          /* its first hdr lines are the
-                                           empty lines of its embedded
-                                           header (the run, AB3 mode) */
-    UBYTE *mem;                         /* a text include: its lines,
-                                           AllocMem(len + 1) by the run */
-    ULONG len, pos;
-} incs[MAXINC];
-
-/* the slot of inc (NULL: a free one); MAXINC if there is none */
-static int incslot(const struct include *inc)
-{
-    int i;
-
-    for (i = 0; i < MAXINC && incs[i].inc != inc; i++)
-        ;
-    return i;
-}
-
-/* a text include in a command line run: the run tokenises it first, as
-   TED loads a source, with the program's token list (job tokfile);
-   readinc then reads those lines (ext_readinc) instead of the file.  An
-   error stops the compile. */
-static void textinc(struct include *inc, const char *name)
-{
-    static char msg[] = "Can't read include";
-    ULONG len = 0, nh = 0;
-    UBYTE *mem;
-    int i = incslot(inc);
-
-    if (i == MAXINC)
-        err("Too many includes of text");
-    if (!(mem = ab3job->tokfile(name, &len, &nh)))
-        err(msg);                       /* the run printed why */
-    incs[i].mem = mem;
-    incs[i].len = len;
-    incs[i].hdr = nh;
-    incs[i].pos = 0;
-}
-
-/* up to 16 nested includes are counted; the errors of a deeper one are
-   placed at the next outer one.  Of text or tokenised: in AB3 mode by the
-   name (ext_incname), else by the contents. */
+/* the lines of the include are counted by the run (cliinc.c), up to 16
+   nested includes.  Of text or tokenised: in AB3 mode by the name
+   (ext_incname), else by the contents; a text include is tokenised by the
+   run first (cli_inctext). */
 void ext_incopen(struct include *inc)
 {
-    int i, text;
+    int text;
 
-    if (ab3job && (i = incslot(NULL)) < MAXINC) {
-        memset(&incs[i], 0, sizeof incs[i]);
-        incs[i].inc = inc;
-    }
+    cli_incopen(inc);
     if (progmode == XTRA_MODE_AB3) {
         text = tokenizer_ab3_inctype((const char *)namebuff, strlen((const char *)namebuff))
                == TOKENIZER_AB3_TEXT;
@@ -130,8 +87,8 @@ void ext_incopen(struct include *inc)
             checkincmode(inc->fh, inc->buf);    /* read as it is */
     } else
         text = checkincmode(inc->fh, inc->buf);
-    if (text && ab3job && ab3job->tokfile)
-        textinc(inc, (const char *)namebuff);
+    if (text)
+        cli_inctext(inc, (const char *)namebuff);
 }
 
 /* ------------------------------------------ AmiBlitz3's include names */
@@ -267,11 +224,7 @@ UWORD ab3_incdepth(void)
 
 BOOL ab3_incheaderline(void)
 {
-    int i;
-
-    if (!numincs || !firstinc || (i = incslot(firstinc)) == MAXINC)
-        return FALSE;
-    return incs[i].line <= incs[i].hdr;
+    return cli_incheaderline();
 }
 
 const char *ab3_incfile(void)
@@ -281,76 +234,7 @@ const char *ab3_incfile(void)
     return (const char *)FilePart((CONST_STRPTR)firstinc->name);
 }
 
-/* the tokenised lines of a text include, else the file (not handled) */
-BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got)
-{
-    ULONG n;
-    int i = incslot(inc);
-
-    if (i == MAXINC || !incs[i].mem)
-        return FALSE;
-    n = incs[i].len - incs[i].pos;
-    if (n > (ULONG)len)
-        n = (ULONG)len;
-    memcpy(dst, incs[i].mem + incs[i].pos, n);
-    incs[i].pos += n;
-    *got = (LONG)n;
-    return TRUE;
-}
-
-void ext_incline(struct include *inc)
-{
-    int i = incslot(inc);
-
-    if (i < MAXINC)
-        incs[i].line++;
-}
-
-/* its tokenised lines go */
-void ext_incdone(struct include *inc)
-{
-    int i;
-
-    if (!inc || (i = incslot(inc)) == MAXINC)
-        return;
-    if (incs[i].mem)
-        FreeMem(incs[i].mem, incs[i].len + 1);
-    incs[i].inc = NULL;
-    incs[i].mem = NULL;
-}
-
-/* a compile error: its place for the run in the job - the first error of a
-   compile only.  Inside an include: its name and the line read last (the
-   innermost include that has a line read), else line 0 (the compiler's
-   line of the source, the editor's line number).  Nothing without a
-   job. */
-void ext_errpos(void)
-{
-    const char *name;
-    ULONG line;
-
-    if (!ab3job || ab3job->errset)
-        return;
-    ab3job->errset = 1;
-    ab3job->errline = 0;
-    if ((name = ab3_incplace(&line))) {
-        strncpy(ab3job->errfile, name, AB3JOB_PATHLEN - 1);
-        ab3job->errfile[AB3JOB_PATHLEN - 1] = 0;
-        ab3job->errline = line;
-    }
-}
-
-/* the innermost include with a line read; one just opened (an error in
-   opening it, or of its kind) belongs to the INCLUDE line outside */
 const char *ab3_incplace(ULONG *line)
 {
-    struct include *inc;
-    int i;
-
-    for (inc = firstinc; inc; inc = inc->next)
-        if ((i = incslot(inc)) < MAXINC && incs[i].line) {
-            *line = incs[i].line;
-            return (const char *)inc->name;
-        }
-    return NULL;
+    return cli_incplace(line);
 }

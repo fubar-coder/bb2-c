@@ -78,6 +78,11 @@ void cli_inctext(struct include *inc, const char *name);
  */
 const char *cli_incplace(ULONG *line);
 
+/** @brief Is the line just read one of the empty lines the embedded
+ *         header of the innermost include became (cliinc.c, AB3 mode's
+ *         escapes)? */
+BOOL cli_incheaderline(void);
+
 /** @brief Load blitz2:defaultdbug at the start (b2_ready): the program's
  *         choice (compargs.c, ab3main.c). */
 extern const BOOL cli_debugger;

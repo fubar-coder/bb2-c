@@ -15,10 +15,10 @@
  *   - compiles with CREATE EXECUTABLE into EXE,
  *   - prints what went wrong on the console - a compile error as
  *     "FILE:LINE: MESSAGE", inside an include with the include's name and
- *     line (ext_errpos places it in the job: cliinc.c, in blitz2-ab3
- *     ab3inc.c) - and leaves the return code in the job (ab3job_rc): 0
- *     compiled, 5 compiled with warnings, 10 compile error (or a warning
- *     that is an error), 20 set-up error.
+ *     line (ext_errpos places it in the job, cliinc.c) - and leaves the
+ *     return code in the job (ab3job_rc): 0 compiled, 5 compiled with
+ *     warnings, 10 compile error (or a warning that is an error), 20
+ *     set-up error.
  * Relative names (source, executable, includes) are relative to the
  * shell's current directory.
  */

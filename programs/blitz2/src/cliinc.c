@@ -1,6 +1,6 @@
 /*
- * cliinc.c - the includes of a command-line run of blitz2-compiler
- * (clirun.h): the place of a message inside an include and the
+ * cliinc.c - the includes of a command-line run (blitz2-compiler,
+ * blitz2-ab3; clirun.h): the place of a message inside an include and the
  * includes of text.  The original keeps no line count per include
  * (blitz2.s:2044 nextline counts only the main source's lines), so its
  * messages name the line of the INCLUDE in the main source; a run counts
@@ -9,11 +9,9 @@
  * here) and places a message at the innermost include's name and line.
  * readinc takes only tokenised lines; an include of text is tokenised by
  * the run first (cli_inctext, the job's tokfile).  The program's
- * ext_incopen (compargs.c) takes the slot of an include
- * (cli_incopen) and decides whether it is text.  Nothing without a job:
- * includes are read as blitz2 reads them.  blitz2-ab3 (AB3 mode is
- * suspended) has its own copy of this in ab3inc.c, with the header lines
- * of AB3 mode; it links this module when AB3 mode is taken up again.
+ * ext_incopen (compargs.c, ab3inc.c) takes the slot of an include
+ * (cli_incopen) and decides whether it is text.  Nothing without a job
+ * (tedstub-ab3): includes are read as blitz2 reads them.
  */
 #include <string.h>
 #include <exec/memory.h>
@@ -26,6 +24,9 @@
 static struct {
     struct include *inc;                /* NULL: a free slot */
     ULONG line;                         /* its lines read so far */
+    ULONG hdr;                          /* its first hdr lines are the
+                                           empty lines of its embedded
+                                           header (the run, AB3 mode) */
     UBYTE *mem;                         /* a text include: its lines,
                                            AllocMem(len + 1) by the run */
     ULONG len, pos;
@@ -59,7 +60,7 @@ void cli_incopen(struct include *inc)
 void cli_inctext(struct include *inc, const char *name)
 {
     static char msg[] = "Can't read include";
-    ULONG len = 0, nh = 0;              /* nh: AB3 mode's header lines */
+    ULONG len = 0, nh = 0;
     UBYTE *mem;
     int i;
 
@@ -71,7 +72,17 @@ void cli_inctext(struct include *inc, const char *name)
         err(msg);                       /* the run printed why */
     incs[i].mem = mem;
     incs[i].len = len;
+    incs[i].hdr = nh;
     incs[i].pos = 0;
+}
+
+BOOL cli_incheaderline(void)
+{
+    int i;
+
+    if (!numincs || !firstinc || (i = incslot(firstinc)) == MAXINC)
+        return FALSE;
+    return incs[i].line <= incs[i].hdr;
 }
 
 /* the tokenised lines of a text include, else the file (not handled) */
