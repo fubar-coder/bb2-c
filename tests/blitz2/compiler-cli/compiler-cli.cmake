@@ -2,14 +2,17 @@
 # compiler/command-line-compiler; tests/blitz2/CMakeLists.txt):
 #   cmake -DAMIGA_RUN=... -DRESULTS=... -DBLITZ2_DIR=DIR -DDATA=DIR -DSRC=DIR
 #         -DCASES=FILE -DWORK=DIR [-DONLY=NAME] [-DBROKEN=ON] [-DSAME=A=B,...]
-#         [-DDIFFER=A=B,...] [-DTIMEOUT=SEC] -P compiler-cli.cmake
+#         [-DDIFFER=A=B,...] [-DTIMEOUT=SEC] [-DINJECT=FILE] -P compiler-cli.cmake
 # One emulator session runs every case of CASES (or only ONLY), each
 #   blitz2:blitz2-compiler -s ... ARGS
 # in TEST:src (SRC: the sources of git, DATA: those the build made), and
 # then the reference: tedstub-c with the job list of the cases' REF jobs,
 # CREATE EXECUTABLE as from the editor (BLITZ2_DIR: blitz2-compiler,
 # tedstub-c and BB2's libraries as blitz2:).
-# CASES: one line per case, NAME|ARGS|BROKEN_ARGS; NAME.expect (in SRC)
+# CASES: one line per case, NAME|ARGS|BROKEN_ARGS[|WRAP]; WRAP is a
+# command in front of blitz2-compiler (@INJECT@: INJECT, tests/bug-orig/
+# amiga/inject, staged as blitz2:inject), not used by the twin (BROKEN);
+# NAME.expect (in SRC)
 # is the output TEST:out/NAME.txt:
 #   [compile]     the compiler's console output, rc=RC
 #   [executable]  yes or no (EXE: RAM:NAME)
@@ -39,6 +42,9 @@ file(MAKE_DIRECTORY ${test}/out ${test}/src ${test}/blitz2)
 foreach(f blitz2-compiler tedstub-c acidlibs deflibs)
 	file(COPY_FILE ${BLITZ2_DIR}/${f} ${test}/blitz2/${f})
 endforeach()
+if(INJECT)
+	file(COPY_FILE ${INJECT} ${test}/blitz2/inject)
+endif()
 file(GLOB sources ${SRC}/*.bas ${DATA}/*)
 foreach(f IN LISTS sources)
 	get_filename_component(n ${f} NAME)
@@ -65,13 +71,26 @@ foreach(c IN LISTS cases)
 	string(REPLACE "|" ";" c "${c}")
 	list(GET c 0 name)
 	list(GET c 1 args)
+	set(wrap)
+	list(LENGTH c n)
+	if(n GREATER 3)
+		list(GET c 3 wrap)
+		string(REPLACE "@INJECT@" "blitz2:inject" wrap "${wrap}")
+	endif()
 	if(BROKEN)
 		list(GET c 2 args)
+		set(wrap)
 	endif()
 	string(REPLACE "@EXE@" "RAM:${name}" args "${args}")
 	set(out TEST:out/${name}.txt)
+	# the redirection behind the first word of the command line
+	if(wrap MATCHES "^([^ ]+) (.*)$")
+		set(cmd "${CMAKE_MATCH_1} >>${out} ${CMAKE_MATCH_2} blitz2:blitz2-compiler ${args}")
+	else()
+		set(cmd "blitz2:blitz2-compiler >>${out} ${args}")
+	endif()
 	string(APPEND script
-		"Echo \"[compile]\" >${out}\nblitz2:blitz2-compiler >>${out} ${args}\n"
+		"Echo \"[compile]\" >${out}\n${cmd}\n"
 		"Echo \"rc=$RC\" >>${out}\nEcho \"[executable]\" >>${out}\n"
 		"If EXISTS RAM:${name}\n  Echo \"yes\" >>${out}\n"
 		"  Copy RAM:${name} TEST:out/${name}.exe QUIET\n"

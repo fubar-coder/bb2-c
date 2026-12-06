@@ -307,14 +307,16 @@ prev_compile_plain_pass()
 # sources; the console output, the return code and whether an executable was written are
 # compared with compiler-cli/NAME.expect, the executables of the editor and of the command
 # line must be the same (ok, text; rel: -r gives the executable without runtime error
-# checking) and relon (with it) another one.  The sources ok.bb2, rel.bb2, text.bb2 are
-# made by tedsrc tok, their .xtra by mktestdata.  Each case with an error has a twin with
-# broken input (blitz2_compiler_cli_broken_NAME: the input without the error, the case's
-# expectation must fail), and so has the comparison of the executables.  Label emulator.
+# checking) and relon (with it) another one.  The sources ok.bb2, rel.bb2, text.bb2 and
+# oominc.bb2 (the include of oom.bas) are made by tedsrc tok, their .xtra by mktestdata.
+# oom runs under inject: an allocation of the compile fails ("Out of Memory" with the line,
+# D-040).  Each case with an error has a twin with broken input
+# (blitz2_compiler_cli_broken_NAME: the input without the error, the case's expectation
+# must fail), and so has the comparison of the executables.  Label emulator.
 set(ccli_dir ${CMAKE_CURRENT_SOURCE_DIR}/compiler-cli)
 set(ccli_gen ${CMAKE_CURRENT_BINARY_DIR}/compiler-cli)
 set(ccli_made)
-foreach(pair ok|ok rel|ok text|text)
+foreach(pair ok|ok rel|ok text|text oominc|oominc)
 	string(REPLACE "|" ";" pair "${pair}")
 	list(GET pair 0 out)
 	list(GET pair 1 in)
@@ -341,13 +343,13 @@ set(BLITZ2_COMPILER_CLI_TIMEOUT 300 CACHE STRING
 math(EXPR ccli_limit "${BLITZ2_COMPILER_CLI_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
 set(ccli_args -DAMIGA_RUN=${AMIGA_RUN} -DRESULTS=${RESULTS} -DBLITZ2_DIR=${BLITZ2_DIR}
 	-DDATA=${ccli_gen} -DSRC=${ccli_dir} -DCASES=${ccli_dir}/cases.txt
-	-DTIMEOUT=${BLITZ2_COMPILER_CLI_TIMEOUT})
+	-DTIMEOUT=${BLITZ2_COMPILER_CLI_TIMEOUT} -DINJECT=$<TARGET_FILE:inject>)
 add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
 	-DSAME=ok=ref_ok,text=ref_text,rel=ok -DDIFFER=relon=ok
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-run -P ${ccli_dir}/compiler-cli.cmake)
 set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit})
-foreach(c syntax datafrac mode nosource noexe noargs)
+foreach(c syntax datafrac mode nosource noexe noargs oom)
 	add_test(NAME blitz2_compiler_cli_broken_${c} COMMAND ${CMAKE_COMMAND} ${ccli_args}
 		-DONLY=${c} -DBROKEN=ON -DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-broken-${c}
 		-P ${ccli_dir}/compiler-cli.cmake)
