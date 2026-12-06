@@ -30,7 +30,9 @@ pages next to the one you write.
   and commit hashes do not belong in page texts. Where a developer
   needs the source, link the file on GitHub with its full URL.
 * **The name:** the site calls the project "BB2 C port", the original
-  "Blitz Basic 2" and the AmiBlitz3 support "AB3 mode".
+  "Blitz Basic 2" and the AmiBlitz3 support "AB3 mode". AB3 mode is
+  suspended: it is not built and not part of the release; pages name it
+  only as suspended.
 * **Facts only:** take them from the repository's code, tests and
   `docs/`, and check every claim there. Write the current state, with no
   history notes ("formerly", "was changed", "now").

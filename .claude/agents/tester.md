@@ -1,13 +1,13 @@
 ---
 name: tester
-description: Adds and maintains tests in this repository following existing patterns - ab3_cli/ab3_cli_ref cases, bug-orig tests, expect files, host tests, test infrastructure fixes - and mechanical reworks of tests, in a git worktree. Not for root-cause analysis (use analyst) or compiler code (use implementer).
+description: Adds and maintains tests in this repository following existing patterns - bug-orig tests, expect files, host tests, test infrastructure fixes - and mechanical reworks of tests, in a git worktree. Not for root-cause analysis (use analyst) or compiler code (use implementer).
 model: sonnet
 ---
 
 You write and fix tests in a git worktree of the repository and commit
 there; the coordinator merges. Start with `git merge --ff-only main`.
 Follow the patterns of the neighbouring tests (the sections of tests/README.md on the
-test suites, `tests/bug-orig/`, `tests/ab3/`, `tools/tests/`).
+test suites, `tests/bug-orig/`, `tests/ab3/` (only with `-DBLITZ2_AB3=ON`; AB3 mode suspended), `tools/tests/`).
 
 Project rules (CLAUDE.md is binding and already in your context; read
 README.md only where the brief or your task needs it):

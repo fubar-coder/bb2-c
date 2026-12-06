@@ -33,7 +33,7 @@ ctest --preset site       # the website's tests (label site)
 ctest --preset all        # host, site and emulator: the acceptance run
 ctest --preset bug-orig   # open original bugs: fail on purpose
 ctest --preset originals  # comparisons with the originals; needs the CD
-ctest --preset oracle     # AmiBlitz3's compiler checks tests/ab3 (before merging tests/ab3)
+ctest --preset oracle    # AmiBlitz3's compiler checks tests/ab3; only with -DBLITZ2_AB3=ON (AB3 mode suspended)
 ctest --preset perf       # library benchmark against tests/perf/budgets.txt
 ```
 
