@@ -8,9 +8,14 @@ cmake/m68k-amigaos.cmake     toolchain (the only one)
 cmake/BlitzLibrary.cmake     blitz_library(), biglib_join()
 cmake/warnings.cmake         own_warnings(): the warnings of the own targets
                              on top of their -Wall (-Wshadow)
-programs/blitz2/             compiler (src/: sections of blitz2.s + glue)
-programs/ted/                editor (src/: Amiga part, src/core/: OS-free
-                             core)
+programs/blitz2/             the compiler library blitz2_core (src/: sections of
+                             blitz2.s + glue; b2api.h, b2host.h: the boundary
+                             to the programs), the launcher blitz2
+                             (launcher/) and the command-line compilers
+                             blitz2-compiler and blitz2-ab3 (src/clirun.c ...)
+programs/ted/                the editor, linked with the compiler library into
+                             the program ted (src/: Amiga part and the
+                             services of b2host.h, src/core/: OS-free core)
 libs/include/                blitzlib.h & co. (conventions of the libraries)
 libs/variants/               the variants of the libraries (NAME/libnums.h:
                              the library numbers; bb2-2.10 the default)
@@ -30,9 +35,10 @@ libs/tests/                  libs_tests: the libraries against their
 shared/filereq/              file requester of freqlib and TED (one source,
                              compiled by both with their own options)
 shared/edstub/               a headless editor: the services of b2host.h
-                             without a screen, bound to blitz2 as
-                             blitz2:ted (comdata) or linked with the
-                             compiler (direct: blitz2-ab3, tedstub-c)
+                             without a screen, linked with the compiler
+                             (direct: blitz2-compiler, blitz2-ab3,
+                             tedstub-c) or loaded by the original compilers
+                             as blitz2:ted (comdata: tedstub)
 shared/ab3job/               the command line of blitz2-ab3 and the job of
                              its run (C99, no libc)
 shared/xtra/                 the companion settings of a source (.xtra)
@@ -78,7 +84,9 @@ tests/ted-ab/                TED A/B: original TED against TED-C in the
                              screen dumps, runner/README.md); host/: tests
 tests/corpus/                corpus: blitz2-c against blitz2 2.10 in the
                              emulator; amiga/: tedstub (blitz2:ted for
-                             batch runs), reqtrap, reqclose, reqclosetest,
+                             the original compilers), tedstub-c and
+                             tedstub-ab3 (the port's compiler on the job
+                             lists of the tests), reqtrap, reqclose, reqclosetest,
                              patchblocktest (patchblock.h: the patches of
                              reqtrap, teddrive, bug-orig inject and wbrun),
                              reqtraptest

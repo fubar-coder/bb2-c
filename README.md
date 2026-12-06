@@ -7,8 +7,9 @@ compiler, apart from documented fixes of original bugs
 
 | Part | What it is |
 |---|---|
-| **blitz2** | the compiler, Blitz Basic 2 v2.10 (`docs/v2.10/`) |
-| **ted** | the editor, TED 1.1 |
+| **blitz2** | the program the user starts: it runs `ted`, or `blitz2-compiler` for a command line that begins with `-` |
+| **ted** | the editor TED 1.1 with the compiler, Blitz Basic 2 v2.10 (`docs/v2.10/`), linked in: the program BB2 is |
+| **blitz2-compiler** | the compiler on the command line, without the editor |
 | **acidlibs**, **deflibs** | the libraries blitz2 reads at startup: the command libraries and the declarations of the AmigaOS calls |
 | **blitz2-ab3** | blitz2 with an additional mode for AmiBlitz3 sources |
 
@@ -55,12 +56,14 @@ cmake --install build/amiga        # optional: build/amiga/install/blitz2/
 The result in `build/amiga/blitz2/` is the contents of the `blitz2:`
 directory; `cmake --install` copies all of it but the test programs
 `tedstub-c` and `tedstub-ab3` (the compiler running the job lists of
-the tests, `tests/README.md`, "The prev build"):
+the tests, `tests/README.md`, "The prev build"). The compiler is linked
+into `ted` and `blitz2-compiler` (the library `blitz2_core`,
+`docs/architecture.md`, 1.2):
 
 | File | Contents |
 |---|---|
-| `blitz2` | the compiler |
-| `ted` | the editor (blitz2 loads it as `blitz2:ted`) |
+| `blitz2` | the launcher, a few hundred bytes: runs `Blitz2:ted`, or `Blitz2:blitz2-compiler` when the first argument of a CLI command line begins with `-` (a file name that begins with `-` is written `./-name`) |
+| `ted` | the editor with the compiler |
 | `acidlibs` | the command libraries |
 | `deflibs` | the declaration libraries of the AmigaOS calls |
 | `blitz2-compiler` | the command-line compiler: `blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]` |

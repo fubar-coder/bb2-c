@@ -2420,7 +2420,8 @@ source that does not compile must fail a compile pass), `corpus_runner`
 
 `tests/ted-ab/`: the scripts `tests/ted-ab/scripts/*.drv` played with
 `teddrive` against TED in the combinations R5 (original TED + blitz2
-2.10) and Cc (TED-C + blitz2-c); every run is checked against the
+2.10) and Cc (the port's `ted`, the compiler linked in, started as
+`blitz2:blitz2`); every run is checked against the
 expectations of the script, and the runs of a script are compared
 (result, requesters, screen dumps, files). The requesters are compared as teddrive logged them
 when it first saw their window (title and gadget labels), without the
@@ -4119,7 +4120,7 @@ the extensions' suite.
 **bug-orig tests of TED** (`tests/bug-orig/ted/ID.drv`): a TED A/B
 script (`tests/ted-ab`, directives in `runner/tedab.h`) whose
 expectations are the correct behaviour. `tedab` in its bug-orig mode
-(pass key `bugorig=1`) plays it with TED-C under blitz2-c (Cc, with the
+(pass key `bugorig=1`) plays it with the port's `ted` (Cc, with the
 libraries of the build: pass key `libs=`) in an
 emulator session of its own and gives the verdict like corpusrun (FIXED,
 REPRODUCED, BROKEN, DIFFERS; same exit status) against the recorded
@@ -4139,7 +4140,10 @@ before any session. The compare test `bug_orig_record_ID` (label
 `record=write`, two runs, the second with a larger Stack). Made for these tests: `; @file NAME "DATA"` (a file in `work/`,
 `"..."` with `\n`, `\t`, `\xHH`, repeated lines append), `; @source F
 NAME` (that file is loaded), `; @command ARGS` (instead of
-`blitz2:blitz2 FILE`: e.g. `blitz2:ted @FILE@` for TED alone, or with
+`blitz2:blitz2 FILE`: e.g. `blitz2:ted @FILE@`, which starts the file `ted`
+without the launcher: in R5 TED alone, in Cc the whole program (the
+version requester and the libraries load there, as under `blitz2:blitz2`;
+a script that needs the same steps in both starts `blitz2:blitz2`), or with
 `TEDAB:tools/inject`/`TEDAB:tools/wbrun` in front, or `Execute` of a
 script made with `@file`), `; @expect data NAME "DATA"`, `; @expect
 [no]stdout "TEXT"`, `[no]log` (teddrive's log), `[no]screen DUMP
@@ -4192,7 +4196,7 @@ expectation is missed) or REGRESSED (1: the report says `bug-orig Cc:
 REGRESSED: bug #N is fixed, but the expected behaviour does not show` and
 lists what is missing). ctest `bug_orig_ID` (label
 `emulator` only: it runs in `emulator` and `all`, not in `bug-orig`)
-runs Cc, TED-C under blitz2-c with the libraries of the build (pass key
+runs Cc, the port's `ted` with the libraries of the build (pass key
 `libs=`), and needs no CD. Its compare test `bug_orig_record_ID` (label `originals`) runs R5 as
 an open test's does. The directive with a pair
 (`@fixed-orig #N R5-Cc`, the `tests/ted-ab` form) and the one with a

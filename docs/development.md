@@ -424,21 +424,25 @@ again):
   deflibs of its variant): no library number twice (`blitzlib numbers`; deflibs together with
   the acidlibs loaded with it) – two libraries with one number would have
   the same tokens.
-* `blitz2` and `blitz2-ab3` after every link (POST_BUILD):
-  `cmake/checklink-ks13.cmake` on the link map - no libnix20 member and no
-  base of a library that Kickstart 1.3 lacks (`UtilityBase`): blitz2
-  starts on Kickstart 1.x like the original (#936; ctest
+* `ted`, `blitz2-compiler`, `blitz2-ab3` and the test programs on the
+  compiler (`tedstub-c`, `tedstub-ab3`) after every link (POST_BUILD, in
+  `blitz2_program`): `cmake/checklink-ks13.cmake` on the link map - no
+  libnix20 member and no base of a library that Kickstart 1.3 lacks
+  (`UtilityBase`): the programs start on Kickstart 1.x like the original
+  (#936; for `ted` that includes TED's arithmetic helpers: `divu_w` is
+  the instruction, the others come from libgcc; ctest
   `blitz2_checklink_broken_*` with the map of the earlier link). The same
   check after every link of the corpus helpers that run on Kickstart 1.x
   (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
   `corpus_helpers_checklink_broken` with the map of reqtrap linked without
   libgcc).
+* `checkcore.cmake` (`programs/blitz2/`) after every link of those
+  programs: no `BLITZ2_AB3` in the sources of the library and its
+  extensions in `programs/blitz2/src/` (ctest `blitz2_checkcore_broken`).
 * the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
-  after every link of `ted` the areas of `blitz2` and `ted` together, after
-  every link of `blitz2-ab3` its own, at most 65,534 bytes less a reserve
-  of 4 KB (TED and the compiler are to share one area, change
-  `compiler-static-library`; `ted` links after `blitz2` and again after
-  every link of it). Large zero-initialised buffers are `FAR_BSS`
+  after every link of `ted` (TED and the compiler share one area) and of
+  `blitz2-ab3`, each its own, at most 65,534 bytes less a reserve of 4 KB
+  (change `compiler-static-library`). Large zero-initialised buffers are `FAR_BSS`
   (`programs/blitz2/src/far.h`, TED's `src/core/tedtypes.h`): a hunk of
   their own outside the area. ctest `blitz2_a4area_broken` with blitz2's
   map before they moved, `blitz2_a4area_nodatasize` with a map without
@@ -464,14 +468,21 @@ again):
   `ted_checkdata_reference` (preset `originals`) checks that a fresh
   reference build gives them byte for byte (with broken input:
   `ted_checkdata_reference_check_wrong`).
-* `ted` after every link (POST_BUILD): hunk layout (`hunkcheck start`,
-  [`tools/hunkcheck`](../tools/hunkcheck/README.md): offset 0 `bsr.w`,
-  offset 4 `outside`; `hunkcheck stored`: every hunk stored
-  whole, as `ted` has its `.bss` in the data hunk and Kickstart 1.x's
-  `LoadSeg` would not clear an unstored tail, #963) and
-  `programs/ted/checklink.cmake`
-  (no libgcc/libnix helper functions that would need `UtilityBase`) and
-  `refcheck labels`: every code label of `ted.s` exactly once as
+* the launcher `blitz2` after every link (POST_BUILD,
+  `programs/blitz2/CMakeLists.txt`): the entry at the first byte of the
+  only code hunk (`hunkcheck start`,
+  [`tools/hunkcheck`](../tools/hunkcheck/README.md): the first
+  instruction of `launcher/start.c`), one code hunk and one bss hunk
+  (`hunkcheck layout code,bss`), every hunk stored whole (`hunkcheck
+  stored`: Kickstart 1.x's `LoadSeg` would not clear an unstored tail,
+  #963) and the size of the file (`cmake/check-size.cmake`, at most 1,024
+  bytes). Each has a test with broken input that must fail
+  (`blitz2_launcher_start_broken`, `blitz2_launcher_layout_broken`,
+  `blitz2_launcher_size_broken`: `ted` as the file). `ted` has no hunk
+  check of its own: it is an ordinary libnix program with no entry
+  at a fixed offset.
+* `ted` after every link (POST_BUILD, besides those of `blitz2_program`
+  above): `refcheck labels`: every code label of `ted.s` exactly once as
   `ted.s:NNN label` in `programs/ted/src/` (completeness of the
   translation; a changed comment line rebuilds the object, so the check
   runs then as well).
