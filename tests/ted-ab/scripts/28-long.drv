@@ -7,9 +7,9 @@
 ; after 127 (#375), and it loads each Latin-1 byte of the text file as one
 ; character - the umlauts as typing stores them (26-31), the others with
 ; bit 7 cleared by the tokeniser - where the original took it and the
-; byte behind it as a token pair (#374; R5-C5 and Rc-Cc are named for #376
+; byte behind it as a token pair (#374; the pair R5-Cc is named for #376
 ; already).
-; @fixed-orig #376 R5-C5 Rc-Cc
+; @fixed-orig #376 R5-Cc
 ; @source E long_umlaut
 ; @expect bak long_umlaut.bb2.bak
 ; @expect exists long_umlaut.bb2

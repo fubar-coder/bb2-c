@@ -72,11 +72,8 @@ written (the compare test `bug_orig_record_ID`); with `record=write` it is
 written to `record_to=` in the build directory (a recording run of the
 target `bug-orig-record`). With `fixed=1`
 in place of `orig=` the scripts are fixed tests (`; @fixed-orig #NNN`, no
-pair): every combination (the pass names C5) is judged by the script's
-expectations alone, FIXED (exit status 0) or REGRESSED (1). A script with
-`; @fixed-orig #NNN Cc` is fixed in the port's combination only: a `fixed=1`
-pass may name Cc alone (exit status 2 otherwise); C5 runs like an open
-test, in a pass with `orig=` and without `fixed=1`.
+pair): every combination of the pass (Cc) is judged by the script's
+expectations alone, FIXED (exit status 0) or REGRESSED (1).
 
 ### lint
 
@@ -182,7 +179,7 @@ run's results in the run directory (`BB2C_TEST_RUN`, else `run_dir=`;
 message that names the variable, `corpus_out=-` a pass without a corpus
 run. With `libs=DIR` the libraries come from `DIR`
 instead of the CD (`libs_prev=` for Pc; `corpus_out_prev=` is the corpus run
-with the prev build, with which Pc and P5 compare `@expect corpus`, so
+with the prev build, with which Pc compares `@expect corpus`, so
 an intended change of a library shows in the pair comparison only) and the
 CD is optional: without
 it the scripts that read it (`@source K`, `@expect cd`) are left out,

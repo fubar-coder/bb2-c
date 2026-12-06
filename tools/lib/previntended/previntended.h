@@ -9,9 +9,9 @@
  *                      TEST (corpus, corpus_runerr, corpus_req,
  *                      corpus_serial, corpus_serial_runerr): the prev
  *                      configuration may differ from clib in it
- *   ted_ab:CASE        the test CASE of ted_ab: the pairs C5-P5 and Cc-Pc
- *                      may differ (at least one must)
- *   ted_ab:CASE:PAIR   only that pair (C5-P5 or Cc-Pc) may differ
+ *   ted_ab:CASE        the test CASE of ted_ab: the pair Cc-Pc
+ *                      may differ (it must)
+ *   ted_ab:CASE:PAIR   the pair Cc-Pc, named, may differ
  *   TEST:NAME          also for the compile-only comparisons with the prev build:
  *                      corpus_cd_prev / corpus_cd_ab3_prev (NAME = the path of the
  *                      source on the CD), compiler_prev (the tests/blitz2 and

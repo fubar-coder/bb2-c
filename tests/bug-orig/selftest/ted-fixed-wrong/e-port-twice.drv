@@ -1,4 +1,4 @@
-; broken on purpose: Cc named twice after @fixed-orig #N
+; broken on purpose: two combinations after @fixed-orig #N
 ; @source none
 ; @nofiles
 ; @fixed-orig #123 Cc Cc

@@ -1,7 +1,7 @@
 ; broken on purpose: @fixed-orig with a pair whose combination R5 does not run
 ; @source none
 ; @nofiles
-; @combos C5 Cc
-; @fixed-orig #123 R5-C5
+; @combos Cc
+; @fixed-orig #123 R5-Cc
 timeout 10
 wait exit

@@ -4,7 +4,7 @@
 ; On the sessions' Workbench (640x256) the font 6 screen fits.  On a 512
 ; row Workbench the original's calcscreen made it 513 rows and OpenWindow
 ; failed (fixed in TED-C, #351: core/tokit.c calcrows, host test
-; test_calcrows.cpp); R5/Rc would fail there.
+; test_calcrows.cpp); R5 would fail there.
 ; @source T t01_int
 ; @opts fonthite=6,fonthite2=5,fontmul=960
 ; @font 6

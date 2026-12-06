@@ -16,7 +16,7 @@
  *             ctest name for the corpus and the bug-orig passes)
  *   config    what the session ran: corpusrun the configuration (ref,
  *             port, clib); cdrun the worker (w0, w1, ...); tedab the
- *             combination (R5, C5, Cc, Rc) in the bug-orig mode (a run per
+ *             combination (R5, Cc) in the bug-orig mode (a run per
  *             session), else the session (s001, s002, ...)
  *   machine   the emulated machine (a1200, a500, a500-68010, a500-204,
  *             a600); volamos for a compile on the host under volamos

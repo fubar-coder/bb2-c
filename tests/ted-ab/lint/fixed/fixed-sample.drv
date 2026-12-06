@@ -1,9 +1,9 @@
 ; Round trip of t08_tokquirk after a fix of TED bug #123 (the issue number
-; of the example): the original TED (R5, Rc) and TED-C (C5, Cc) now differ,
-; so the pairs R5-C5 and Rc-Cc must differ; R5-Rc and C5-Cc stay the same.
+; of the example): the original compiler under the original TED (R5) and
+; blitz2-c under TED-C (Cc) now differ, so the pair R5-Cc must differ.
 ; @source T t08_tokquirk
 ; @roundtrip
-; @fixed-orig #123 R5-C5 Rc-Cc
+; @fixed-orig #123 R5-Cc
 timeout 10
 wait req "OKEE DOKEE"
 gad 1

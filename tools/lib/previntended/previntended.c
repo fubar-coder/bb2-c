@@ -5,7 +5,7 @@
 
 static const char *const tests[] = { "corpus", "corpus_runerr", "corpus_req", "corpus_serial",
                                      "corpus_serial_runerr", "ted_ab" };
-static const char *const pairs[] = { "C5-P5", "Cc-Pc" };
+static const char *const pairs[] = { "Cc-Pc" };
 
 /* the names ending in _prev (the compile-only comparisons: corpus_cd_prev,
    compiler_prev, bug_orig_ID_prev, ab3_cli_prev ...) and the passes of the
@@ -79,7 +79,7 @@ int prevint_add(struct prevint *pi, const char *entry, char *err, size_t errlen)
     else if (x.pair && strcmp(x.test, "ted_ab"))
         why = "only ted_ab entries have a pair";
     else if (x.pair) {
-        why = "the pair is C5-P5 or Cc-Pc";
+        why = "the pair is Cc-Pc";
         for (i = 0; i < sizeof pairs / sizeof pairs[0]; i++)
             if (!strcmp(x.pair, pairs[i]))
                 why = NULL;

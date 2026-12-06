@@ -15,10 +15,9 @@
 #include "sha256.h"
 #include "util.h"
 
-const char *const tedab_combo_names[TEDAB_NCOMBOS] = { "R5", "C5", "Cc", "Rc", "P5", "Pc" };
+const char *const tedab_combo_names[TEDAB_NCOMBOS] = { "R5", "Cc", "Pc" };
 const int tedab_pairs[TEDAB_NPAIRS][2] = {
-    { TEDAB_R5, TEDAB_C5 }, { TEDAB_RC, TEDAB_CC }, { TEDAB_R5, TEDAB_RC }, { TEDAB_C5, TEDAB_CC },
-    { TEDAB_C5, TEDAB_P5 }, { TEDAB_CC, TEDAB_PC }
+    { TEDAB_R5, TEDAB_CC }, { TEDAB_CC, TEDAB_PC }
 };
 
 int tedab_combo(const char *name)
@@ -60,7 +59,7 @@ int tedab_pair_prev(struct prevint *pi, const struct tedab_test *t, int k, int v
     char pair[16];
 
     if (k < 0 || k >= TEDAB_NPAIRS
-        || (tedab_pairs[k][1] != TEDAB_P5 && tedab_pairs[k][1] != TEDAB_PC)
+        || tedab_pairs[k][1] != TEDAB_PC
         || (verdict != TEDAB_PAIR_SAME && verdict != TEDAB_PAIR_DIFF))
         return verdict;
     snprintf(pair, sizeof pair, "%s-%s", tedab_combo_names[tedab_pairs[k][0]],
@@ -219,7 +218,7 @@ int tedab_test_parse_mode(const char *name, const char *text, struct tedab_test 
 
     memset(t, 0, sizeof *t);
     t->name = strdup(name);
-    t->combos = (1u << TEDAB_NCOMBOS) - 1;
+    t->combos = 1u << TEDAB_R5 | 1u << TEDAB_CC;
     t->font = 8;
     t->est = 5;
     if (!t->name)
@@ -372,16 +371,15 @@ int tedab_test_parse_mode(const char *name, const char *text, struct tedab_test 
                 snprintf(err, errlen,
                          bugorig ? "%s line %u: @fixed-orig #NNN (no pair: a bug-orig script is "
                                    "judged by its expectations alone)"
-                                 : "%s line %u: @fixed-orig #NNN PAIR... (PAIR e.g. R5-C5)",
+                                 : "%s line %u: @fixed-orig #NNN PAIR... (PAIR e.g. R5-Cc)",
                          name, no);
                 return -1;
             }
             if (bugorig) {
-                if (nw != 1 && !(nw == 2 && !strcmp(w[1], "Cc"))) {
-                    snprintf(err, errlen, "%s line %u: @fixed-orig #NNN (no pair: a bug-orig "
-                                          "script is judged by its expectations alone; only the "
-                                          "word Cc may follow, for a fix of the port's compiler)",
-                             name, no);
+                if (nw != 1) {
+                    snprintf(err, errlen, "%s line %u: @fixed-orig #NNN (no pair, no combination: "
+                                          "a bug-orig script is judged by its expectations "
+                                          "alone)", name, no);
                     return -1;
                 }
                 if (t->fixed_bug) {
@@ -389,7 +387,6 @@ int tedab_test_parse_mode(const char *name, const char *text, struct tedab_test 
                     return -1;
                 }
                 t->fixed_bug = (unsigned)issue;
-                t->fixed_port = nw == 2;
                 continue;
             }
             for (k = 1; k < nw; k++) {
@@ -397,8 +394,8 @@ int tedab_test_parse_mode(const char *name, const char *text, struct tedab_test 
 
                 if (pr < 0) {
                     snprintf(err, errlen,
-                             "%s line %u: @fixed-orig: %s is no compared pair (R5-C5 Rc-Cc R5-Rc "
-                             "C5-Cc C5-P5 Cc-Pc)", name, no, w[k]);
+                             "%s line %u: @fixed-orig: %s is no compared pair (R5-Cc Cc-Pc)",
+                             name, no, w[k]);
                     return -1;
                 }
                 if (t->fixed[pr]) {
@@ -1858,13 +1855,12 @@ int tedab_check_expects(const struct tedab_test *t, const char *rundir,
             wanted = 1;
             bad = !want;
         } else if (!strcmp(e->kind, "corpus")) {
-            /* the prev combinations carry the previous commit's libraries:
+            /* the prev combination carries the previous commit's libraries:
                their executable is compared with what the corpus made with
                them, so an intended change of a library shows in the pair
                comparison (PREV_INTENDED) and not here */
             int prev = src->corpus_out_prev && src->combo
-                       && (!strcmp(src->combo, tedab_combo_names[TEDAB_P5])
-                           || !strcmp(src->combo, tedab_combo_names[TEDAB_PC]));
+                       && !strcmp(src->combo, tedab_combo_names[TEDAB_PC]);
             char *q = str_printf("%s/%s", prev ? src->corpus_out_prev : src->corpus_out, e->b);
 
             want = q ? read_file(q, &wlen) : NULL;

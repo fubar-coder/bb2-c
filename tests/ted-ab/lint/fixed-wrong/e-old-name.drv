@@ -1,6 +1,6 @@
 ; broken on purpose: the directive under its old name (now @fixed-orig)
 ; @source none
 ; @nofiles
-; @fixed #123 R5-C5
+; @fixed #123 R5-Cc
 timeout 10
 wait exit

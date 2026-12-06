@@ -9,7 +9,7 @@
 ; compares the two).
 ; @file typed.bas "\n"
 ; @source F typed.bas
-; @combos C5 Cc
+; @combos Cc
 ; @expect exists typed.bas
 ; @expect file typed.bas "Gr\x1b\x90\xdfe \x90\xa7\x90\xb0"
 ; @expect screen typing "  0 |a$=\"Gr\xc3\xb6\xc3\x9fe \xc2\xa7\xc2\xb0\""

@@ -1,4 +1,4 @@
-; broken on purpose: only Cc may follow @fixed-orig #N, not C5
+; broken on purpose: a crossed combination (C5) after @fixed-orig #N
 ; @source none
 ; @nofiles
 ; @fixed-orig #123 C5

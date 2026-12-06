@@ -33,7 +33,7 @@ function(bug_orig_fixed_orig_check root)
 	endforeach()
 	if(old)
 		message(FATAL_ERROR "the header \"; @fixed #N\" of a fixed bug-orig test is now "
-			"\"; @fixed-orig #N\" (a TED script: \"; @fixed-orig #N\" or \"; @fixed-orig #N Cc\"):${old}")
+			"\"; @fixed-orig #N\":${old}")
 	endif()
 	if(missing)
 		message(FATAL_ERROR "a fixed bug-orig test keeps its recorded original; record it with the "

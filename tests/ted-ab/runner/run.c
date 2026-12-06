@@ -27,7 +27,7 @@
  *                      filter names exactly runs all the same); the representative
  *                      subset of CMake leaves out the 29-cmp-* scripts it does not need
  *   combos=XX,...      the combinations, the reference first (default
- *                      R5,C5,Cc,Rc; P5 and Pc are for the prev build)
+ *                      R5,Cc; Pc is for the prev build)
  *   src=DIR            the sources of @source E / S
  *   corpus_src=DIR     the tokenised corpus tests (@source T: NAME.bb2)
  *   corpus_out=DIR     the corpus ref run's results: its executables
@@ -40,13 +40,13 @@
  *                      has no corpus; a script with @expect corpus or
  *                      @xtra norunerr is a problem then (also in lint)
  *   exe_info=1         corpus_out is the original's (the pass compares with the
- *                      original): the executable of Cc and Rc (the port's
+ *                      original): the executable of Cc (the port's
  *                      compiler) that differs from it (@expect corpus), and a
- *                      file of that kind in the pairs R5-Rc and C5-Cc, is
+ *                      file of that kind in the pair R5-Cc, is
  *                      reported and no failure: against the original only
  *                      results count (the others stay strict)
  *   corpus_out_prev=DIR  the same of the corpus run with the prev build: the
- *                      combinations P5 and Pc compare their executables
+ *                      combination Pc compares its executables
  *                      (@expect corpus) with it (default corpus_out)
  *   run_dir=DIR        the run directory when BB2C_TEST_RUN is not set
  *                      (rundir.h); a run that fails marks the fixtures it
@@ -70,11 +70,11 @@
  *   ted_ref=, ted_c=, blitz2_ref=, blitz2_c=PATH        R/C and 5/c (a
  *                      program no combination of combos= uses may be "-")
  *   ted_prev=, blitz2_prev=PATH   P and c of the previous commit (the
- *                      combinations P5, Pc; needed only when combos= names
- *                      them: P5 needs ted_prev, Pc both)
+ *                      combination Pc; needed only when combos= names it:
+ *                      it needs both)
  *   intended=ENTRY     a PREV_INTENDED entry (ted_ab:CASE[:PAIR], or ON; any
  *                      number; entries of other tests are ignored): the
- *                      pairs C5-P5 and Cc-Pc of that case may differ, of all
+ *                      pair Cc-Pc of that case may differ, of all
  *                      cases with ON; a listed case must differ in one (else
  *                      STALE and the pass fails), an unlisted difference
  *                      fails
@@ -112,9 +112,7 @@
  *                      BROKEN, 4 = DIFFERS (the worst of them: 3 before 4
  *                      before 1), 2 = error
  *   fixed=1            with bugorig=1: the scripts are fixed tests (; @fixed-orig
- *                      #NNN, no pair; with "Cc" after the number only the
- *                      combination Cc may be named: the other combinations
- *                      are run without fixed=1, as open bugs); every
+ *                      #NNN, no pair); every
  *                      combination is judged by the
  *                      script's expectations alone: FIXED (exit status 0)
  *                      or REGRESSED (1, the report names the bug); the
@@ -193,7 +191,7 @@ struct pass {
          *corpus_out_prev, *run_dir;
     char *expect_dir, *cd, *oracle, *fonts;
     char *teddrive, *teddrivetest, *tedprobe, *reqtrap, *ted_ref, *ted_c, *blitz2_ref, *blitz2_c;
-    char *ted_prev, *blitz2_prev;       /* the previous commit: P5, Pc */
+    char *ted_prev, *blitz2_prev;       /* the previous commit: Pc */
     char *libs, *libs_prev;             /* the libraries instead of the CD's */
     char *userlib;                      /* a file for blitz2:userlibs */
     char *inject, *wbrun, *gates, *gates_from;
@@ -371,7 +369,7 @@ static int parse(const char *text, char *err, size_t errlen)
     }
     /* the combinations */
     {
-        char *c = strdup(P.combos ? P.combos : "R5,C5,Cc,Rc"), *w, *save = NULL;
+        char *c = strdup(P.combos ? P.combos : "R5,Cc"), *w, *save = NULL;
 
         for (w = c ? strtok_r(c, ",", &save) : NULL; w; w = strtok_r(NULL, ",", &save)) {
             int k = tedab_combo(w);
@@ -381,7 +379,7 @@ static int parse(const char *text, char *err, size_t errlen)
                 free(c);
                 return -1;
             }
-            if ((k == TEDAB_P5 || k == TEDAB_PC) && !P.ted_prev) {
+            if (k == TEDAB_PC && !P.ted_prev) {
                 snprintf(err, errlen, "combos: %s needs ted_prev=", w);
                 free(c);
                 return -1;
@@ -755,10 +753,10 @@ static int stage_session(unsigned s, const struct tedab_run *rs, size_t n, FILE 
         dir = str_printf("%s/combo/%s/blitz2", vol, tedab_combo_names[c]);
         r = dir && !mkdir_p(dir) ? 0 : -1;
         if (!r)
-            r = copy_to(c == TEDAB_R5 || c == TEDAB_C5 || c == TEDAB_P5 ? P.blitz2_ref
+            r = copy_to(c == TEDAB_R5 ? P.blitz2_ref
                         : c == TEDAB_PC ? P.blitz2_prev : P.blitz2_c, dir, "blitz2")
-                || copy_to(c == TEDAB_R5 || c == TEDAB_RC ? P.ted_ref
-                           : c == TEDAB_P5 || c == TEDAB_PC ? P.ted_prev : P.ted_c, dir, "ted")
+                || copy_to(c == TEDAB_R5 ? P.ted_ref
+                           : c == TEDAB_PC ? P.ted_prev : P.ted_c, dir, "ted")
                 ? -1 : 0;
         for (k = 0; !r && k < sizeof libs / sizeof libs[0]; k++) {
             const char *ldir = c == TEDAB_PC && P.libs_prev ? P.libs_prev : P.libs;
@@ -1312,10 +1310,9 @@ static int run(FILE *log)
         used |= 1u << combo_order[cu];
     const char *files[] = { P.teddrive, P.teddrivetest, P.tedprobe, P.reqtrap,
                             (P.orig && !record) || P.fixed ? P.ted_c
-                            : used & (1u << TEDAB_R5 | 1u << TEDAB_RC) ? P.ted_ref : NULL,
+                            : used & (1u << TEDAB_R5) ? P.ted_ref : NULL,
                             P.ted_c,
-                            used & (1u << TEDAB_R5 | 1u << TEDAB_C5 | 1u << TEDAB_P5)
-                            ? P.blitz2_ref : NULL,
+                            used & (1u << TEDAB_R5) ? P.blitz2_ref : NULL,
                             P.blitz2_c, P.oracle, P.ted_prev, P.blitz2_prev };
     struct session *ss = NULL;
     size_t *queue = NULL, nq = 0, i, k;
@@ -1751,7 +1748,7 @@ static int run(FILE *log)
                                                           P.exe_info && tedab_pair_mixed(k)
                                                           ? &tests[i] : NULL, &d));
                 v = tedab_pair_prev(&P.intended, &tests[i], k, v);
-                if (v == TEDAB_PAIR_INTENDED || (b >= TEDAB_P5 && v == TEDAB_PAIR_DIFF))
+                if (v == TEDAB_PAIR_INTENDED || (b >= TEDAB_PC && v == TEDAB_PAIR_DIFF))
                     text_add(&pdiff, "%sted_ab:%s:%s-%s", pdiff.n ? ";" : "", tests[i].name,
                              tedab_combo_names[a], tedab_combo_names[b]);
                 text_add(&rep, "  %s<->%s: %s", tedab_combo_names[a], tedab_combo_names[b],
@@ -1875,13 +1872,7 @@ int tedab_start(const char *prog, const char *passfile, int lint)
         if (P.fixed && !tests[i].fixed_bug) {
             printf("%s: fixed=1, but the script has no @fixed-orig #NNN\n", tests[i].name);
             bad++;
-        } else if (P.fixed && tests[i].fixed_port && (ncombo_order != 1
-                                                       || combo_order[0] != TEDAB_CC)) {
-            printf("%s: @fixed-orig #%u Cc: fixed in the port's combination Cc only; a fixed=1 "
-                   "pass judges only Cc (C5 keeps the bug: it is run like an open test, "
-                   "against orig=)\n", tests[i].name, tests[i].fixed_bug);
-            bad++;
-        } else if (!P.fixed && tests[i].fixed_bug && !tests[i].fixed_port) {
+        } else if (!P.fixed && tests[i].fixed_bug) {
             printf("%s: @fixed-orig #%u: a fixed test is run with fixed=1 (an open bug has no "
                    "@fixed-orig)\n", tests[i].name, tests[i].fixed_bug);
             bad++;
