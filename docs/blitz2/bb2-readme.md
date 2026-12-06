@@ -25,7 +25,11 @@ cmake --build --preset amiga --target blitz2_ref # reference build and vasm list
 Global variables are addressed a4-relative (`-fbaserel`, option
 `BLITZ2_BASEREL`, on by default): shorter instructions, fewer relocations. All
 entries from outside (editor callbacks, `stopcode`, `trap #15`) load a4 in
-`glue*.c` (`GLUE_LOAD_A4`). Release builds are linked without symbols.
+`glue*.c` (`GLUE_LOAD_A4`). The a4 area (data and bss, at most 65,534
+bytes) leaves out the large zero-initialised buffers: they are `FAR_BSS`
+(`src/far.h`, `__far`), a HUNK_BSS of their own addressed absolutely; the
+build checks the size (`docs/development.md`, "the a4 areas"). Release
+builds are linked without symbols.
 The C code is linked with link-time optimisation (`-flto`, option
 `BLITZ2_LTO`, on by default, off in the coverage configuration
 `amiga-cov`); `glue*.c` and `src/div64.c` are compiled without it (the

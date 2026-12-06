@@ -1,0 +1,9 @@
+.data           0x00022790     0x6110
+                0x00022790                        __sdata = .
+
+.bss            0x000288a0     0x7a8
+                0x000288a0                        __bss_start = .
+
+                0x000068b8                        ___data_size = (SIZEOF (.data) + SIZEOF (.bss))
+                0x00000000                        ___bss_size = 0x0
+                0x000007a8                        ___bss_init_size = SIZEOF (.bss)

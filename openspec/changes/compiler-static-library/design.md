@@ -553,3 +553,36 @@ With (a), a delta removing the requirement is added to this change.
 - `testing/test-model`'s Purpose names "C5 in `originals`" for TED's
   fixed tests: a Purpose is not changed by a delta; the archive step
   edits it (tasks.md, "Workflow follow-up").
+
+## Findings of the implementation
+
+Group 1 (task 1.1, D2 option (A)), measured on 841e9cfc6:
+
+- Step 1 alone suffices: `FAR_BSS` (`__far`) on the zero-initialised
+  buffers of 256 bytes or more (blitz2: `arena`, `foldnotes`, `optssave`,
+  `p5stk`, `resbuff`, `asmpnts`, `xpathname`, `p5mk`, `namebuff`,
+  `varcode`, `varcode2`, `pendrelocs`; ted: `scdata`, `litbuffmark`)
+  takes the a4 areas (`___data_size` of the maps) from blitz2 38,284 +
+  ted 27,544 = 65,828 to 25,476 + 26,808 = 52,284 bytes (limit with the
+  reserve 61,438); blitz2-ab3 51,932 to 39,124. No `const` and no far
+  data was needed; `tokimg`, `compilerlibs`, `fq` stay in the area.
+- `varcode`/`varcode2` occupy nothing in the LTO link (LTO drops them;
+  their symbols land in `.text`); the move is kept for the non-LTO
+  builds. The analysis' non-LTO sum 13,324 is 12,812 in the LTO link.
+- gcc (AmigaDev 16.2-rc27) warns "ignoring attributes applied to 'struct
+  Screen' after definition" for `__far` on an object of an already
+  defined struct type, and still places and addresses it far; `scdata`
+  switches off `-Wattributes` around its two declarations (a possible
+  toolchain report).
+- The check (`cmake/check-a4-area.cmake`) runs after the link of `ted`,
+  which now depends on `blitz2` and relinks after every link of it
+  (LINK_DEPENDS on the program), so it always sees both current maps;
+  `blitz2-ab3` is checked alone. TED's `checkdata.tsv` lists none of the
+  moved symbols: unchanged.
+- One result changed: `tests/blitz2/expr-limits` `minus64.bas` (64 times
+  `-(`) ends with "Precedence Stack Overflow" (the original's message)
+  instead of "Expression too Complex": its stack need was 40 bytes above
+  the bound of the stack check (29,192 against 29,152, main.c
+  COMPILERSTACK) and is below it with the smaller frames of this build.
+  The case sits on the bound and will flip again with groups 2-4; named
+  with `PREV_INTENDED=blitz2_expr_limits_prev:expr-limits/minus64.bas`.

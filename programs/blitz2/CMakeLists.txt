@@ -162,6 +162,31 @@ blitz2_program(blitz2-ab3 src/ab3main.c src/ab3libs.c src/ab3res.c src/ab3inc.c 
 target_include_directories(blitz2-ab3 PRIVATE ${xtra_dir} ${ab3job_dir} ${tokenizer_dir})
 # PROGDIR:ab3cli belongs to it
 add_dependencies(blitz2-ab3 ab3cli)
+# its a4 area alone below the limit with a reserve (cmake/check-a4-area.cmake;
+# blitz2's together with ted's: programs/ted/CMakeLists.txt)
+if(BLITZ2_BASEREL)
+	add_custom_command(TARGET blitz2-ab3 POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-a4-area.cmake
+			${CMAKE_CURRENT_BINARY_DIR}/blitz2-ab3.map
+		VERBATIM)
+endif()
+# the check itself, on maps cut down to the lines it reads: blitz2's before
+# its large buffers moved out of the a4 area (FAR_BSS, src/far.h) with
+# ted's must fail it, today's pass; a map without ___data_size fails
+set(a4area_maps ${CMAKE_CURRENT_SOURCE_DIR}/tests/a4area)
+set(a4area_check ${PROJECT_SOURCE_DIR}/cmake/check-a4-area.cmake)
+add_test(NAME blitz2_a4area_broken COMMAND ${CMAKE_COMMAND} -P ${a4area_check}
+	${a4area_maps}/blitz2-before.map ${a4area_maps}/ted.map)
+set_tests_properties(blitz2_a4area_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"a4 area too large: blitz2-before 38284 \\+ ted 26808 = 65092 bytes,[ \n]+limit[ \n]+61438")
+add_test(NAME blitz2_a4area_nodatasize COMMAND ${CMAKE_COMMAND} -P ${a4area_check}
+	${a4area_maps}/blitz2.map ${a4area_maps}/nodatasize.map)
+set_tests_properties(blitz2_a4area_nodatasize PROPERTIES PASS_REGULAR_EXPRESSION
+	"a4 area: no ___data_size in[ \n]+[^ ]*/nodatasize\\.map")
+add_test(NAME blitz2_a4area_fits COMMAND ${CMAKE_COMMAND} -P ${a4area_check}
+	${a4area_maps}/blitz2.map ${a4area_maps}/ted.map)
+set_tests_properties(blitz2_a4area_fits PROPERTIES PASS_REGULAR_EXPRESSION
+	"a4 area: blitz2 25476 \\+ ted 26808 = 52284 bytes, limit 61438")
 
 # the check itself: the map of blitz2 linked without libnix13 (before #936)
 # must fail it, once for each rule
