@@ -1,0 +1,17 @@
+# directmode-stack.test.bas: a bug of the port (#1268), not of the
+# original.  The driver runs from the editor with runtime error checking
+# (the debugger) and the scripted debugger module, whose script
+# directmode-stack.dbgscript.src the build tokenises; the shell's Stack is
+# 4000 bytes, the program's stack.  The port only: a test of a bug that is
+# not in the original takes no declared deviation, and the original 1.95
+# compiles g's line too (it needs at most 2.8 KB below the trap for these
+# lines with the CD's libraries, measured for #1268).
+fixed = 1268
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+stack = 4000
+files = ["dbgscript|@TESTDATA@/directmode-stack.dbgscript"]
+
+[asserts]
+output = "contains \"out Expression too Complex\""

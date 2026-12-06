@@ -17,8 +17,9 @@
  * stacklimit is the lower bound of the stack in use plus a reserve
  * (main.c STACKRESERVE, STACKRESERVEDIR), 0 for no check; set where the
  * compiler's stack begins to be used (main.c: mainon on the compiler's
- * own stack, main without one) and for direct mode (stmts.c directdo_c:
- * the program's stack).
+ * own stack, main without one) and for direct mode (stmts.c
+ * directcompile: the stack the line is compiled on, the part of the
+ * compiler's stack lent to it, #1268, or the program's own).
  *
  * Pure C without the compiler's headers, so that exprtyping.c can use it;
  * outside the 68000 build (the host tests of exprtyping.c and exprtree.c)

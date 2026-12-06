@@ -712,6 +712,52 @@ ULONG stackfloor(BOOL direct)
     return (ULONG)t->tc_SPLower + (direct ? STACKRESERVEDIR : STACKRESERVE);
 }
 
+/* Fixed (#1268, a port defect): a direct-mode line (the debugger's
+   EXECUTE, stmts.c directdo_c) is compiled on the idle part of the
+   compiler's own stack, not on the debugged program's (4000 bytes from a
+   default shell, of which a line beyond a simple assignment needs more).
+   While the program runs, the compiler task waits in menu10: the part of
+   its stack below the stack pointer menu10 records, minus DIRWAITRESERVE
+   for what the waiting task still uses there, is lent to the program's
+   task for the compile (glue.h stackcall); the generated code runs on the
+   program's stack as before.  Two tasks share the block: sound only while
+   the waiting task stays within the reserve.  Measured below menu10's
+   stack pointer (A1200, Kickstart 3.1, 68020; the reserve filled with a
+   pattern before CreateProc, read after the run): with TED-C 248 bytes
+   for a normal end, also with direct-mode lines compiled meanwhile (TED
+   tokenising them), 404 with three keys at the stop requester (its task
+   exception, chkrealstop with TED's getinput2) and then !PANIC! (RemTask);
+   with tedstub 728 for !PANIC!.  The reserve: 2048, the deepest of these
+   with room for what was not measured (other Kickstarts, the FPU state
+   exec saves at a task switch on a 68881 or later).  The stack check
+   (stackcheck.h) takes the lent region's bounds (stackcall sets them as
+   the task's).  Only with a stack of the compiler's own (a start stack
+   below COMPILERSTACK): with a larger one the program has that size
+   too.  menu10 stands about 1.2 KB deep in the compiler's stack (TED-C),
+   so a line gets COMPILERSTACK less about 3.3 KB, less STACKRESERVEDIR
+   below its last check. */
+#define DIRWAITRESERVE 2048
+/* the top of the lent region while a program runs; 0: none */
+static ULONG dirtop;
+
+BOOL dirmodestack(struct StackSwapStruct *s)
+{
+    struct Task *t = FindTask(NULL);
+    ULONG sp, top = dirtop;
+
+    if (!top)
+        return FALSE;
+    /* the program's own stack, if it has more room: no switch */
+    __asm__("move.l %%sp,%0" : "=r"(sp));
+    if (sp > (ULONG)t->tc_SPLower && sp <= (ULONG)t->tc_SPUpper
+        && sp - (ULONG)t->tc_SPLower >= top - (ULONG)mystackmem)
+        return FALSE;
+    s->stk_Lower = mystackmem;
+    s->stk_Upper = top;
+    s->stk_Pointer = (APTR)top;
+    return TRUE;
+}
+
 static ULONG mainon(APTR a)
 {
     struct mainargs *m = a;
@@ -1129,6 +1175,9 @@ void menu0(void)
 /* blitz2.s:1605 menu10 - run */
 void menu10(void)
 {
+    ULONG oldlimit;
+    jmp_buf *olderr;
+
     if (anyerrs)
         return;                         /* dontrun */
     if (closeed)
@@ -1139,6 +1188,19 @@ void menu10(void)
     tasklock = CurrentDir(0);
     CurrentDir(tasklock);
     panictask = NULL;
+    /* Fixed (#1268): lend the stack below here to direct mode (dirmodestack),
+       when there is more than the direct compile's own reserve */
+    oldlimit = stacklimit;
+    olderr = errjmp;
+    dirtop = 0;
+    if (mystackmem) {
+        ULONG sp;
+
+        __asm__("move.l %%sp,%0" : "=r"(sp));
+        sp = (sp - DIRWAITRESERVE) & ~3UL;
+        if (sp > (ULONG)mystackmem + 2 * STACKRESERVEDIR)
+            dirtop = sp;
+    }
     if (CreateProc((CONST_STRPTR)procname, 0, MKBADDR(&procstart.next),
                    (LONG)stackfuck)) {
         /* OK, task should be running here! see if we get a panic! */
@@ -1160,6 +1222,12 @@ void menu10(void)
             break;
         }
     }
+    /* Fixed (#1268): the program has ended or is removed (!PANIC!, also
+       in the middle of a direct-mode line, which leaves the stack limit
+       of the lent region and its error exit set) */
+    dirtop = 0;
+    stacklimit = oldlimit;
+    errjmp = olderr;
     /* .notpanic.  Fixed (#25): also when CreateProc fails (blitz2.s jumps
        to .fatal, past endstop: the stop requester stayed open, its
        exception code installed) */
