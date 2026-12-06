@@ -612,6 +612,10 @@ Issue: [A ~ inside a string literal started a constant expression (#966)](https:
 
 ### Statements {#statements}
 
+| What was wrong | Now | Issue |
+|---|---|---|
+| In a line typed in the debugger's direct mode (EXECUTE), an empty statement (a blank line, a `:` or a doubled colon), a label or an assembler instruction made the compiler write the rest of the line over the end of the program. What then ran was the part of the line before that statement, followed by what the previous line had left: a blank line ran the previous line again, and `a=a+10::a=a+100` never added 100. As the first line, such a statement ran the memory behind the program, which crashed. After that, a program that ran off its end no longer stopped with "End of Program". | Such a statement compiles to nothing, and the line runs as typed: after `a=a+1`, two blank lines leave `a` alone, where the original added 2 more. | [#1270](https://github.com/fubar-coder/bb2-c/issues/1270) |
+
 #### `For` with a string variable {#for-string}
 
 The original refused a local string variable as the variable of a `For`
