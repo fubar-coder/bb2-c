@@ -106,7 +106,8 @@ void progress(UWORD bar, UWORD column);
    16.2-rc27) warns "ignoring attributes applied to struct Screen after
    definition" and still puts the object into .bssfar and addresses it
    absolutely (checked with the map and the code); the warning alone is
-   switched off here */
+   switched off here.  Reported as AmigaPorts/m68k-amigaos-gcc#474: drop
+   the pragmas once a toolchain with the fix is adopted */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 extern struct Screen FAR_BSS scdata; /* ted.s:4617 ds.b 84: GetScreenData copy of

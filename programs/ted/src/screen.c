@@ -17,7 +17,7 @@
 #include "ted.h"
 
 #pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wattributes"   /* see screen.h */
+#pragma GCC diagnostic ignored "-Wattributes"   /* see screen.h; AmigaPorts/m68k-amigaos-gcc#474 */
 struct Screen FAR_BSS scdata;           /* ted.s:4617 ds.b 84 (GetScreenData) */
 #pragma GCC diagnostic pop
 UWORD blitmod;                          /* ted.s:4666 */
