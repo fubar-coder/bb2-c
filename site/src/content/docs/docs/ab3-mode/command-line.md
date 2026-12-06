@@ -62,9 +62,6 @@ blitz2-ab3 -s SOURCE -e EXE [-r] [-mode ab3|bb2] [-w LIST] [-werr LIST]
 AmiBlitz3's other options, such as `-d`, `-run`, `-dump` or `-save`, are
 refused with a message that names the option; nothing is compiled.
 
-Started without options, or with only a file name, blitz2-ab3 opens the
-editor, exactly like blitz2, and the editor works in BB2 mode.
-
 The command line needs Kickstart 2.0 or newer.
 
 ## How the mode is chosen
