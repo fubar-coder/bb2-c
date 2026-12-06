@@ -63,7 +63,8 @@
  *   parallel=N        emulator sessions at the same time (1 always works)
  *   stack=N           Stack for blitz2 and the programs (default: 4000 for
  *                     blitz2, CORPUS_RUN_STACK for the programs)
- *   ted=PATH          tedstub (blitz2:ted)
+ *   ted=PATH          tedstub (blitz2:ted; the direct form of a port
+ *                     compiler stages none, corpus_direct)
  *   launcher=PATH     starts every program: reqtrap or reqclose (not
  *                     needed with run=off)
  *   run=on|off        off: the programs are only compiled, not run (no
@@ -583,6 +584,25 @@ char *corpus_script(const struct corpus_pass *p);
    model (caserun.h) puts the halves of several passes into one session */
 char *corpus_script_compile(const struct corpus_pass *p);
 char *corpus_script_run(const struct corpus_pass *p);
+
+/**
+ * @brief The direct form of a port compiler (design D10 of the change
+ *        compiler-static-library): the test program that runs a job list
+ *        itself, next to the compiler in its directory - tedstub-c beside
+ *        blitz2, tedstub-ab3 beside blitz2-ab3.
+ *
+ * The form is chosen by what the compiler's directory holds: with the
+ * program, it is staged as blitz2:blitz2 and started with the job list,
+ * blitz2:ted is not staged; without (the original compilers, the prev
+ * build of a commit before the direct form), the compiler and the pass's
+ * ted (tedstub) as blitz2:blitz2 and blitz2:ted.  Only for tedstub as ted
+ * (not TED itself).
+ *
+ * @param blitz2  the compiler of the configuration
+ * @param ted     the pass's ted= (NULL: none)
+ * @return the program (malloc), NULL for the old form
+ */
+char *corpus_direct(const char *blitz2, const char *ted);
 
 /* stages configuration c: WORK/TAG/vol (CORPUS: with blitz2/, src/, out/,
    the job list and the files of the pass) and WORK/TAG/emu; 0 = ok, -1 =

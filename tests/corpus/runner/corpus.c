@@ -1293,6 +1293,40 @@ static int mkdir_sub(const struct corpus_pass *p, size_t c, const char *sub)
     return r;
 }
 
+char *corpus_direct(const char *blitz2, const char *ted)
+{
+    const char *b = strrchr(blitz2, '/'), *t, *prog;
+    struct stat st;
+    char *path;
+
+    b = b ? b + 1 : blitz2;
+    if (!ted || strcmp((t = strrchr(ted, '/')) ? t + 1 : ted, "tedstub"))
+        return NULL;
+    if (!strcmp(b, "blitz2"))
+        prog = "tedstub-c";
+    else if (!strcmp(b, "blitz2-ab3"))
+        prog = "tedstub-ab3";
+    else
+        return NULL;
+    path = str_printf("%.*s%s", (int)(b - blitz2), blitz2, prog);
+    if (path && (stat(path, &st) || !S_ISREG(st.st_mode))) {
+        free(path);
+        path = NULL;
+    }
+    return path;
+}
+
+/* the direct form of a configuration's compiler (corpus_direct), NULL the
+   old form; a pass that removes blitz2:ted (a case of the compiler that
+   cannot load its editor) keeps the old form */
+static char *pass_direct(const struct corpus_pass *p, const char *blitz2)
+{
+    for (size_t i = 0; i < p->nremoves; i++)
+        if (!strcmp(p->removes[i], "blitz2/ted"))
+            return NULL;
+    return corpus_direct(blitz2, p->ted);
+}
+
 /* copies from to vol/rel (its parent directories made); 0 = ok */
 static int copy_into(const char *from, const char *vol, const char *rel)
 {
@@ -1318,8 +1352,9 @@ static int stage_builds(const struct corpus_pass *p, const char *vol, struct tex
 {
     for (size_t k = 0; k < p->nbuilds; k++) {
         const struct corpus_build *b = &p->builds[k];
+        char *direct = pass_direct(p, b->blitz2);
         struct { const char *from, *to; } files[] = {
-            { b->blitz2, "blitz2/blitz2" }, { p->ted, "blitz2/ted" },
+            { direct ? direct : b->blitz2, "blitz2/blitz2" }, { direct ? NULL : p->ted, "blitz2/ted" },
             { b->deflibs, "blitz2/deflibs" }, { b->acidlibs, "blitz2/acidlibs" },
         };
         struct text pj = { 0 };
@@ -1327,15 +1362,20 @@ static int stage_builds(const struct corpus_pass *p, const char *vol, struct tex
         int bad;
 
         for (size_t i = 0; i < sizeof files / sizeof files[0]; i++) {
-            char *rel = str_printf("%s/%s", b->dir, files[i].to);
+            char *rel;
 
+            if (!files[i].from)
+                continue;
+            rel = str_printf("%s/%s", b->dir, files[i].to);
             bad = !rel || copy_into(files[i].from, vol, rel);
             free(rel);
             if (bad) {
                 fprintf(log, "corpus: cannot copy %s to %s\n", files[i].from, b->dir);
+                free(direct);
                 return -1;
             }
         }
+        free(direct);
         if (!(d = str_printf("%s/%s/blitz2/userlibs", vol, b->dir)) || mkdir_p(d)) {
             free(d);
             fprintf(log, "corpus: cannot create %s\n", b->dir);
@@ -1389,8 +1429,10 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
 {
     const struct corpus_config *cf = &p->configs[c];
     char *root = str_printf("%s/%s", p->work, cf->tag), *vol = dir_of(p, c, "vol");
+    /* the command-line compile (cli=) has no job list */
+    char *direct = p->cli ? NULL : pass_direct(p, cf->blitz2);
     struct { const char *from, *to; } files[] = {
-        { cf->blitz2, "blitz2/blitz2" }, { p->ted, "blitz2/ted" },
+        { direct ? direct : cf->blitz2, "blitz2/blitz2" }, { direct ? NULL : p->ted, "blitz2/ted" },
         { cf->deflibs, "blitz2/deflibs" }, { cf->acidlibs, "blitz2/acidlibs" },
         { p->defaultdbug, "blitz2/defaultdbug" }, { p->launcher, "run" },
         { p->gate, "gate" }, { p->wrap, "wrap" }, { p->runwrap, "runwrap" },
@@ -1517,6 +1559,7 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
     }
 out:
     free(jobs.p);
+    free(direct);
     free(root);
     free(vol);
     return r;

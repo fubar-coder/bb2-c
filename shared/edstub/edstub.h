@@ -1,22 +1,28 @@
 /*
- * edstub.h - frame of a headless editor that blitz2 loads as blitz2:ted
- * (from bb2 compilerlauf/tedstub).  A program on this frame gets the
- * compiler's edstruct (token list, xtra hooks, menu callback) and runs its
- * own main instead of an editor; when that returns, blitz2 quits.
+ * edstub.h - a headless editor for the compiler (from bb2
+ * compilerlauf/tedstub): the services of programs/blitz2/src/b2host.h
+ * without a screen, and two bindings of them to a compiler.
  *
- * Interface (ted.s 1.1, blitz2.s 1.95): blitz2 LoadSeg()s blitz2:ted and
- * calls hunk+4 (`outside`, start.c) with a1 = edstruct; it gets a0 = main
- * entry, a1 = comdata (the table of editor services the compiler calls,
- * edstub.c).  Then it calls main (a0 = its argument, the file name).
+ *   services.c   the services (b2host.h): requesters are remembered but
+ *                never shown, getinput answers the known ones (the version
+ *                requester, "Not Enough Object Memory"), DOS requesters
+ *                are off; the log, the racing stripe, small helpers
+ *   comdata.c,   the comdata binding: a load file that blitz2 loads as
+ *   start.c      blitz2:ted (ted.s 1.1, blitz2.s 1.95): blitz2 LoadSeg()s
+ *                it and calls hunk+4 (`outside`, start.c) with a1 =
+ *                edstruct; it gets a0 = main entry, a1 = comdata (the
+ *                table of the services), then calls main (a0 = its
+ *                argument, the file name).  For the original compilers
+ *                (tedstub) and TED's oracle.  Built without any C runtime
+ *                (-nostdlib, -ffreestanding): no startup code, no libc, no
+ *                libgcc - no 32 bit multiplication or division
+ *   direct.c     the direct binding: linked with the compiler library
+ *                (b2api.h) into one program, ed_init, ed_main and ed_exit
+ *                of b2host.h (tedstub-c, blitz2-compiler, blitz2-ab3)
  *
- * The frame answers the compiler's services without a screen: requesters
- * are remembered but never shown, getinput answers the known ones (the
- * version requester, "Not Enough Object Memory"), DOS requesters are off.
- *
- * Built without any C runtime (-nostdlib, -ffreestanding): no startup
- * code, no libc, no libgcc - no 32 bit multiplication or division.  A
- * program on TED's core (ab3cli) compiles the frame itself with TED's
- * -fbaserel (the entries load its a4, start.c) and EDSTUB_INIT.
+ * A program on a binding gets the compiler's token list and calls (the
+ * compiler's calls below) and runs its own main (edstub_main) instead of
+ * an editor; when that returns, the compiler quits.
  *
  * Runs on Kickstart 1.2 (V33) and later: only functions of V33 (no
  * CreateMsgPort, CreateIORequest, AllocDosObject ...; the helpers below
@@ -27,74 +33,119 @@
 
 #include <stddef.h>
 #include <exec/types.h>
+#include <dos/dos.h>
+#include "b2host.h"
+
+/* ================================================ the program's part */
 
 /**
- * @brief The register frame of the stubs in start.c (movem d0-d7/a0-a6).
- */
-struct regs {
-    ULONG d[8];
-    ULONG a[7];
-};
-
-/**
- * @brief The compiler's edstruct (blitz2.s 274; ted.s `outside` copies its
- *        14 words).
- */
-struct edstruct {
-    APTR tokens;                /* first node: next.l, word.w, name */
-    APTR menus;
-    APTR loadxtra;              /* d7 = file handle, a6 = DOSBase */
-    APTR savextra;
-    APTR menu;                  /* menu callback: d6 = item */
-    APTR cleanup;
-    UBYTE colon, quote, label, remark;
-};
-
-/** @brief The edstruct blitz2 passed to `outside` (a1). */
-extern struct edstruct *edstub_ed;
-
-/**
- * @brief The program part, provided by the program on this frame.
+ * @brief The program part, provided by the program on the frame.
  *
- * Called by the main entry; when it returns, the frame closes everything
- * and blitz2 quits.
+ * Called by the editor's main entry (ed_main); when it returns, the frame
+ * closes everything and the compiler quits.
  *
- * @param arg  the argument blitz2 got (a0 of the main entry: the file name)
+ * @param arg  the editor's argument (the file name the compiler got)
  */
 void edstub_main(const char *arg);
 
-#ifdef EDSTUB_INIT
 /**
- * @brief The program's set-up, provided by a program whose frame is
- *        compiled with EDSTUB_INIT defined (ab3cli).
+ * @brief The program's set-up, provided by the program on the frame.
  *
- * Called by the init entry once the frame is ready, before the compiler
- * goes on (loads its libraries, opens the version requester): the place to
- * set the hooks and edstub_quiet for what comes before edstub_main.
+ * Called once the frame is ready, before the compiler goes on (loads its
+ * libraries, opens the version requester): the place to set the hooks and
+ * edstub_quiet for what comes before edstub_main.
  */
 void edstub_init(void);
-#endif
+
+/* ======================================== the compiler's calls (binding) */
 
 /**
- * @brief Call code that may change every register (compiler callbacks, TED
- *        routines).
- *
- * Loads d0-d7/a0-a6 from *r, calls fn and stores all registers back into
- * *r.
- *
- * @param fn  the routine to call
- * @param r   the registers: in before the call, out after it
- * @return d0 after the call
+ * @brief An item of the compiler's COMPILER menu (blitz2.s menu).
+ * @param item      the item (blitz2.s menuadds: 0 COMPILE/RUN, 2 CREATE
+ *                  EXECUTABLE ...)
+ * @param first     the first line of the source (TED's line item)
+ * @param numlines  the number of lines
+ * @return the line of an error (menuret, 0-based), else -1
  */
-ULONG edstub_callregs(APTR fn, struct regs *r);
+WORD edstub_menu(UWORD item, APTR first, UWORD numlines);
 
 /**
- * @brief Back to the compiler as if the editor had quit.
+ * @brief The compiler's loadxtra: its options from the .xtra file fh.
+ * @param fh  the open file
+ */
+void edstub_loadxtra(BPTR fh);
+
+/**
+ * @brief The compiler's savextra: its options into the .xtra file fh.
+ * @param fh  the open file
+ */
+void edstub_savextra(BPTR fh);
+
+/**
+ * @brief The compiler's token list: the first node (next.l, word.w,
+ *        name), the libraries' tokens behind the compiler's own.
+ * @return the first node
+ */
+APTR edstub_tokens(void);
+
+/**
+ * @brief The compiler's four characters of the source: colon, quote,
+ *        label and remark.
+ * @param chars  the four characters
+ */
+void edstub_chars(UBYTE chars[4]);
+
+/**
+ * @brief Back to the compiler as if the editor had quit (the binding's).
  *
- * Drops everything below the main entry's frame (the stack pointer kept
- * by the main entry).  Only inside main.
+ * Drops everything below the main entry's frame.  Only inside main.
  */
 void edstub_abort(void) __attribute__((noreturn));
+
+/**
+ * @brief Announce TED-C's progress call to the compiler or not (the
+ *        binding's).
+ *
+ * The comdata binding announces it (comdata+98 = 'TEDp') or not (0); the
+ * direct binding has no announcement, its compiler always calls
+ * ed_progress (no effect).
+ */
+void edstub_set_progress(int on);
+
+/**
+ * @brief The bitmap of the racing stripe changed (the binding's): the
+ *        comdata binding hands it to the compiler (comdata+36, +92).
+ * @param bitmap   plane 0 of the bitmap
+ * @param bmapmul  bytes per row
+ */
+void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
+
+/* ============================================ the frame (services.c) */
+
+/**
+ * @brief Opens the frame: intuition.library (IntuitionBase), the bitmap,
+ *        the port of the requester window; DOS requesters off.
+ * @return 1, or 0 if something is missing (nothing left open then)
+ */
+int edstub_open(void);
+
+/**
+ * @brief Runs edstub_main inside the editor's main entry and closes the
+ *        frame behind it; an abort inside it ends up behind this call.
+ * @param arg  the editor's argument
+ */
+void edstub_run(const char *arg);
+
+/** @brief Closes what edstub_open opened (again: nothing). */
+void edstub_close(void);
+
+/**
+ * @brief The job cannot go on: log "ABORT: why", the program's abort
+ *        hook, then back to the compiler (edstub_abort) inside main,
+ *        before main the process exits.
+ * @param why  the reason
+ */
+void edstub_fail(const char *why) __attribute__((noreturn));
 
 /**
  * @name Hooks of the program
@@ -182,9 +233,10 @@ void edstub_reset_requests(void);
  * @name The racing stripe (#980)
  * The compiler's progress bar.  The original compiler XORs it into the
  * editor's bitmap (comdata+36, rows 0 to 9, comdata+92 bytes per row);
- * blitz2-c reports its cells through TED-C's progress call (comdata+98
- * marker 'TEDp', +102 entry: d0 bar, d1 byte column).  By default the frame
- * has a bitmap of 80 bytes per row and does not announce the call.
+ * blitz2-c reports its cells through TED-C's progress call (ed_progress;
+ * through the comdata binding comdata+98 marker 'TEDp', +102 entry: d0
+ * bar, d1 byte column).  By default the frame has a bitmap of 80 bytes
+ * per row.
  * @{
  */
 /**
@@ -196,14 +248,6 @@ void edstub_reset_requests(void);
  * @return 1, or 0 if out of memory (the bitmap stays as it was)
  */
 int edstub_set_bitmap(UWORD bmapmul, ULONG guard);
-
-/**
- * @brief Announce the progress call (comdata+98 = 'TEDp') or not (0).
- *
- * A call toggles the cell as the original compiler XORs it (the byte
- * column of rows bar and 9 - bar of the bitmap) and is counted.
- */
-void edstub_set_progress(int on);
 
 /**
  * @brief After a compile: log the stripe, then clear the bitmap, refill
@@ -258,12 +302,10 @@ struct IORequest *edstub_create_ioreq(struct MsgPort *port, ULONG size);
 void edstub_delete_ioreq(struct IORequest *io);
 
 /**
- * @name Small libc replacements
- * memset/memcpy for the compiler as well.
+ * @name Small string helpers
+ * No C library in the comdata binding; the same helpers in both.
  * @{
  */
-void *memset(void *d, int c, size_t n);
-void *memcpy(void *d, const void *s, size_t n);
 /** @brief The length of the string s. */
 ULONG edstub_strlen(const char *s);
 /** @brief 1 if the strings are equal, else 0. */
@@ -299,5 +341,54 @@ void sbn(struct sb *b, LONG v);
 void sbx(struct sb *b, ULONG v, int digits);
 /** @brief Append s quoted, controls (< 32 and 127) as \\xNN. */
 void sbq(struct sb *b, const char *s);
+
+/* ================================= the comdata binding only (comdata.c) */
+
+/**
+ * @brief The register frame of the stubs in start.c (movem d0-d7/a0-a6).
+ */
+struct regs {
+    ULONG d[8];
+    ULONG a[7];
+};
+
+/**
+ * @brief The compiler's edstruct (blitz2.s 274; ted.s `outside` copies its
+ *        14 words).
+ */
+struct edstruct {
+    APTR tokens;                /* first node: next.l, word.w, name */
+    APTR menus;
+    APTR loadxtra;              /* d7 = file handle, a6 = DOSBase */
+    APTR savextra;
+    APTR menu;                  /* menu callback: d6 = item */
+    APTR cleanup;
+    UBYTE colon, quote, label, remark;
+};
+
+/** @brief The edstruct blitz2 passed to `outside` (a1). */
+extern struct edstruct *edstub_ed;
+
+/**
+ * @brief Call code that may change every register (compiler callbacks, TED
+ *        routines).
+ *
+ * Loads d0-d7/a0-a6 from *r, calls fn and stores all registers back into
+ * *r.
+ *
+ * @param fn  the routine to call
+ * @param r   the registers: in before the call, out after it
+ * @return d0 after the call
+ */
+ULONG edstub_callregs(APTR fn, struct regs *r);
+
+/**
+ * @name Small libc replacements of the comdata binding
+ * memset/memcpy for the compiler as well.
+ * @{
+ */
+void *memset(void *d, int c, size_t n);
+void *memcpy(void *d, const void *s, size_t n);
+/** @} */
 
 #endif

@@ -674,7 +674,8 @@ compiler prints it (`CORPUS:ID.test/inc.ab3:3`; the session's volume
 `NAME` the warning's name (`shared/ab3job/warnlist.h`) or `-` where the
 compiler names none; `TEXT` the message. In the editor path (blitz2
 through tedstub, BB2 mode: `port`, `orig195`, `orig210`) the entries are
-the `WARNING` lines of the block of `j000`: `Warning: TEXT`
+the `WARNING` lines of the block of `j000` (`port`: `tedstub-c`,
+"The prev build"): `Warning: TEXT`
 (`Clash in Residents: #NAME`) as the entry `- - TEXT` (the editor shows
 no type warning; the runner still reads the old forms `Warning: line N:
 TEXT [NAME]` and `Warning: NAME: K more`); the original compilers give none, so their list is empty. On the
@@ -2026,7 +2027,9 @@ without runtime error checking), `corpus_runerr` (135 with), `corpus_req`
 `corpus_serial` / `corpus_serial_runerr` (a program that talks over the
 emulated serial port to a peer on the host; the bytes it sends over the
 serial port are compared as well). Every pass is two ctest tests that
-compile the same sources in several configurations and run the programs:
+compile the same sources in several configurations and run the programs
+(the port's compiler as `tedstub-c`, the original's through `tedstub`,
+"The prev build"):
 
 * `NAME` (`corpus`, `corpus_runerr`, ...; in `emulator` and `all`):
   clib (blitz2-c with the C libraries of the build) and, with a prev
@@ -2856,6 +2859,21 @@ passed on the same way. snitch and CLI11 are the build's only
 downloads them into its own `_deps`. The originals (`archive/cd`, ...)
 are linked from the checkout.
 
+The port's compiler runs a job list in one of two forms, chosen by what
+its directory holds (`corpusrun`, `corpus_direct` in
+`tests/corpus/runner/corpus.h`; design D10 of the change
+`compiler-static-library`): with `tedstub-c` next to `blitz2` (or
+`tedstub-ab3` next to `blitz2-ab3`) that test program - the compiler
+library with tedstub's job logic on the direct binding of
+`shared/edstub` - is staged as `blitz2:blitz2` and started with the job
+list, and no `blitz2:ted` is staged (the direct form); without it, as
+in the build of a commit before the change, `blitz2` and `tedstub` are
+`blitz2:blitz2` and `blitz2:ted` (the old form, the original
+compilers' too). So a prev build of the old form is compared with the
+current build of the direct form, and every executable must be the
+same. A pass that removes `blitz2:ted` (a case of the compiler without
+its editor) keeps the old form.
+
 The comparisons of one source with the prev build (`PREFIX_ID_prev`,
 `NAME_prev`, their selftests) carry the pass key `host_compile=on`: with
 a usable volamos both configurations compile on the host instead of in
@@ -3277,7 +3295,9 @@ row with GUARD bytes before and after it and logs after every job the
 progress calls, the stripe and the guards (`PROGRESS`, `STRIPE`,
 `GUARD` lines, `shared/edstub/edstub.h`); `progress=on|off` (in the
 order of the jobs, e.g. before a further `job=`) announces TED-C's
-progress call or not (#980, `compiler-racing-stripe-wide`). All as
+progress call to an original compiler or not (#980,
+`compiler-racing-stripe-wide`; `tedstub-c` accepts it without effect:
+the port's compiler always calls it). All as
 `; @pass jobline=...`.
 
 ### Adding a test

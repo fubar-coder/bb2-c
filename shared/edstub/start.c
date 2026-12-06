@@ -41,7 +41,7 @@ EDSTUB_LOAD_A4
 "   tst.l   d0\n"                       /* d0 = 0: Z=1 = ok */
 "   rts\n"
 
-/* main entry (a0 = file name).  Keeps the stack pointer for edstub_abort(). */
+/* main entry (a0 = file name).  Keeps the stack pointer for edstub_unwind(). */
 "   .even\n"
 "   .globl  _edstub_tomain\n"
 "_edstub_tomain:\n"
@@ -55,11 +55,11 @@ EDSTUB_LOAD_A4
 "   movem.l (sp)+,d0-d7/a0-a6\n"
 "   rts\n"
 
-/* void edstub_abort(void): drop everything below the main entry frame and
-   return to the compiler as if the editor had quit. */
+/* void edstub_unwind(void): drop everything below the main entry frame and
+   return to the compiler as if the editor had quit (edstub_abort). */
 "   .even\n"
-"   .globl  _edstub_abort\n"
-"_edstub_abort:\n"
+"   .globl  _edstub_unwind\n"
+"_edstub_unwind:\n"
 "   move.l  _edstub_abort_sp,sp\n"
 "   bra     main_out\n"
 

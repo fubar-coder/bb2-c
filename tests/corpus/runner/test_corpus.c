@@ -715,6 +715,101 @@ int main(void)
         rm_tree(dir);
     }
 
+    /* the form of a compiler directory (corpus_direct, design D10 of the
+       change compiler-static-library): tedstub-c beside blitz2 or
+       tedstub-ab3 beside blitz2-ab3 with tedstub as ted - the direct form,
+       that program as blitz2:blitz2 and no blitz2:ted; the old form (the
+       compiler and tedstub) without it, with TED as ted and in a pass that
+       removes blitz2:ted */
+    {
+        char dir[] = "/tmp/test-corpus-form-XXXXXX";
+        const char *names[] = { "new/blitz2", "new/blitz2-ab3", "new/tedstub-c", "new/tedstub-ab3",
+                                "new/deflibs", "new/acidlibs", "old/blitz2", "old/deflibs", "old/acidlibs",
+                                "in/tedstub", "in/ted", "in/drv.bb2" };
+        char *pt, *f, *a, *b, *got;
+        size_t len;
+
+        CHECK(mkdtemp(dir) != NULL);
+        for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+            f = str_printf("%s/%s", dir, names[i]);
+            a = f ? strrchr(f, '/') : NULL;
+            if (a) {
+                *a = 0;
+                CHECK(mkdir_p(f) == 0);
+                *a = '/';
+            }
+            CHECK(f && write_file(f, names[i], strlen(names[i])) == 0);
+            free(f);
+        }
+        a = str_printf("%s/new/blitz2", dir);
+        b = str_printf("%s/in/tedstub", dir);
+        got = a && b ? corpus_direct(a, b) : NULL;
+        f = str_printf("%s/new/tedstub-c", dir);
+        CHECK(got && f && !strcmp(got, f));
+        free(got);
+        free(f);
+        free(a);
+        a = str_printf("%s/new/blitz2-ab3", dir);
+        got = a ? corpus_direct(a, b) : NULL;
+        f = str_printf("%s/new/tedstub-ab3", dir);
+        CHECK(got && f && !strcmp(got, f));
+        free(got);
+        free(f);
+        free(a);
+        a = str_printf("%s/old/blitz2", dir);
+        CHECK(a && !corpus_direct(a, b));
+        free(a);
+        free(b);
+        a = str_printf("%s/new/blitz2", dir);
+        b = str_printf("%s/in/ted", dir);
+        CHECK(a && b && !corpus_direct(a, b) && !corpus_direct(a, NULL));
+        free(a);
+        free(b);
+        a = str_printf("%s/new/tedstub-c", dir);
+        b = str_printf("%s/in/tedstub", dir);
+        CHECK(a && b && !corpus_direct(a, b));
+        free(a);
+        free(b);
+
+        /* staged: the prev build of the old form against the current one */
+        pt = str_printf("work=%s/w\nreport=%s/w/r.txt\nted=%s/in/tedstub\nrun=off\n"
+                        "config=prev|ref|%s/old/blitz2|%s/old/deflibs|%s/old/acidlibs\n"
+                        "config=cur|exe|%s/new/blitz2|%s/new/deflibs|%s/new/acidlibs\n"
+                        "source=%s/in/drv.bb2\n", dir, dir, dir, dir, dir, dir, dir, dir, dir, dir);
+        CHECK(pt && corpus_parse(pt, &p, err, sizeof err) == 0);
+        CHECK(corpus_stage(&p, 0, stderr) == 0 && corpus_stage(&p, 1, stderr) == 0);
+        corpus_free(&p);
+        {
+            static const struct { const char *path, *text; } want[] = {
+                { "prev/vol/blitz2/blitz2", "old/blitz2" }, { "prev/vol/blitz2/ted", "in/tedstub" },
+                { "cur/vol/blitz2/blitz2", "new/tedstub-c" }, { "cur/vol/blitz2/ted", NULL },
+            };
+
+            for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
+                f = str_printf("%s/w/%s", dir, want[i].path);
+                got = f ? (char *)read_file(f, &len) : NULL;
+                CHECK(want[i].text ? got && !strcmp(got, want[i].text) : !got);
+                free(got);
+                free(f);
+            }
+        }
+        /* a pass that removes blitz2:ted: the old form */
+        free(pt);
+        pt = str_printf("work=%s/w\nreport=%s/w/r.txt\nted=%s/in/tedstub\nrun=off\nmust_compile=on\nremove=blitz2/ted\n"
+                        "config=cur|ref|%s/new/blitz2|%s/new/deflibs|%s/new/acidlibs\n"
+                        "source=%s/in/drv.bb2\n", dir, dir, dir, dir, dir, dir, dir);
+        CHECK(pt && corpus_parse(pt, &p, err, sizeof err) == 0);
+        CHECK(corpus_stage(&p, 0, stderr) == 0);
+        corpus_free(&p);
+        f = str_printf("%s/w/cur/vol/blitz2/blitz2", dir);
+        got = f ? (char *)read_file(f, &len) : NULL;
+        CHECK(got && !strcmp(got, "new/blitz2"));
+        free(got);
+        free(f);
+        free(pt);
+        rm_tree(dir);
+    }
+
     /* editrun=on (cell=on; change basic-test-editor-run): the run= line
        behind the job list, no run of the program in the second half, the
        refusals */

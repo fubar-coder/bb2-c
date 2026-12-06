@@ -1,10 +1,19 @@
 /*
- * tedstub.c - headless TED for batch runs of blitz2 (from bb2
- * compilerlauf/tedstub): blitz2 loads it as blitz2:ted (edstub frame) and
- * calls main with the name of a job list; the stub compiles every job in
- * this one compiler session, like TED loading files one after the other.
+ * tedstub.c - headless TED for batch runs of a compiler (from bb2
+ * compilerlauf/tedstub): the job logic, on one of the two bindings of the
+ * edstub frame (shared/edstub/edstub.h):
  *
- * Job list (the argument blitz2 got), lines KEY=VALUE:
+ *   tedstub      the comdata binding: an original compiler (blitz2 1.95,
+ *                2.10) loads it as blitz2:ted and calls main with the
+ *                name of a job list (`blitz2 JOBLIST`)
+ *   tedstub-c    the direct binding: linked with the port's compiler
+ *                library (b2api.h), started as `tedstub-c JOBLIST`;
+ *                tedstub-ab3 the same with blitz2-ab3's AB3 modules
+ *
+ * The stub compiles every job in this one compiler session, like TED
+ * loading files one after the other.
+ *
+ * Job list (the argument the compiler got), lines KEY=VALUE:
  *   log=PATH        log (tab separated lines, see below)
  *   defaults=PATH   the compiler's start options are saved there with
  *                   savextra before the first job and loaded for every job
@@ -68,7 +77,9 @@
  *                   port: the stop requester's signal, then getinput2
  *                   reports gadget 1 once).
  *   progress=on|off  from here on the editor announces TED-C's progress
- *                   call (comdata+98 'TEDp', +102) or not (default off)
+ *                   call (comdata+98 'TEDp', +102) or not (default off);
+ *                   accepted without effect by tedstub-c and tedstub-ab3,
+ *                   whose compiler always calls it
  * Jobs, menu items, runs and progress= go in the order of the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
  * INCLUDE/INCBIN), load the source like TED's readline/allocline,
@@ -112,8 +123,6 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "edstub.h"
-
-extern struct DosLibrary *DOSBase;
 
 #define PATHLEN EDSTUB_PATHLEN
 static char srcname[PATHLEN], outname[PATHLEN], xtraname[PATHLEN], defname[PATHLEN];
@@ -335,7 +344,7 @@ static void detok(struct sb *b, const UBYTE *s)
 
         if (c & 0x80) {
             UWORD n = ((c << 8) | *s) & 0x7fff;
-            UBYTE *t = edstub_ed->tokens;
+            UBYTE *t = edstub_tokens();
 
             if (*s)
                 s++;
@@ -365,25 +374,14 @@ static void tsv(struct sb *b, const char *s)    /* field without tabs/newlines *
 /* ---------------------------------------------------------------------
  * the compiler's callbacks
  * ------------------------------------------------------------------- */
-/* ted: d7 = file handle, a6 = dos */
-static void call_xtra(APTR fn, BPTR fh)
-{
-    struct regs cr;
-
-    memset(&cr, 0, sizeof cr);
-    cr.d[7] = fh;
-    cr.a[6] = (ULONG)DOSBase;
-    edstub_callregs(fn, &cr);
-}
-
 static void call_loadxtra(void)
 {
     BPTR fh;
 
-    if (edstub_streq(xtraname, "none") || !edstub_ed->loadxtra)
+    if (edstub_streq(xtraname, "none"))
         return;
     if ((fh = Open(xtraname, MODE_OLDFILE))) {
-        call_xtra(edstub_ed->loadxtra, fh);
+        edstub_loadxtra(fh);
         Close(fh);
     }
 }
@@ -395,13 +393,13 @@ static void write_defaults(char *name, int residents)
     BPTR fh;
     int i;
 
-    if (!name[0] || !edstub_ed->savextra)
+    if (!name[0])
         return;
     if (!(fh = Open(name, MODE_NEWFILE))) {
         name[0] = 0;
         return;
     }
-    call_xtra(edstub_ed->savextra, fh);
+    edstub_savextra(fh);
     if (runerr_off) {
         static const UBYTE off[4];
 
@@ -470,21 +468,16 @@ static void save_defaults(void)
 
 #define MENU_CREATE_EXECUTABLE 2        /* blitz2.s menuadds: menu0,menu10,menu1 */
 
-/* the compiler's menu callback: d6 = item, a5 = first line, d7 = lines;
-   returns d0 = the line of the error (menuret) */
+/* the compiler's menu item; returns the line of the error (menuret) */
 static WORD call_menu(UWORD item)
 {
-    struct regs cr;
+    WORD ret;
 
     errpending = 0;
-    memset(&cr, 0, sizeof cr);
-    cr.d[6] = item;
-    cr.d[7] = numlines;
-    cr.a[5] = (ULONG)firstitem;
     in_menu = 1;
-    edstub_callregs(edstub_ed->menu, &cr);
+    ret = edstub_menu(item, firstitem, numlines);
     in_menu = 0;
-    return (WORD)cr.d[0];
+    return ret;
 }
 
 static LONG filesize(const char *name)
@@ -905,6 +898,12 @@ static char *field(char **p)
     if (**p)
         *(*p)++ = 0;
     return f;
+}
+
+/* the hooks are set in edstub_main: what comes before it (the version
+   requester) is logged by the frame */
+void edstub_init(void)
+{
 }
 
 void edstub_main(const char *arg)
