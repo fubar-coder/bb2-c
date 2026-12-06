@@ -415,8 +415,9 @@ static void tomain(char *file)
         if (setjmp(loadjb) != 0) {
             memstack = prevstack;
             /* the text loaded so far, or the empty text outmem left when
-               the first line failed (fixed #1009) */
-            freeall();
+               the first line failed (fixed #1009), the COMPILER menu
+               and the mice as on the quitjb path (fixed #1279) */
+            endfree();
             mousefinit();
             returncode = -1;
             tedend(END_ALLOCFAILED);

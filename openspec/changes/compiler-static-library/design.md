@@ -1035,7 +1035,8 @@ TED as master", (A) to (D)):
   of memory path of the start file in `.tomain` (the frame `loadjb`) does
   not free (`endfree` frees it on the other ways out); under TED alone it
   was the 30-byte menu alone, counted in the old figure. A port defect of
-  the #370 fix, reported, not fixed here. `ted-screenopen2-ignored`
+  the #370 fix (#1279: fixed afterwards, `endfree` on that path; the
+  figure is 2 allocations, 302 bytes again). `ted-screenopen2-ignored`
   keeps "2 allocations left, 302 bytes" (now 10 and 292 bytes).
   `ted-screenopen2-label-blitz2` (#1007, already under blitz2) expected
   `rc=0` (blitz2 2.10 ignored TED's code); by (A) the program returns
