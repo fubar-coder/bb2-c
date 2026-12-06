@@ -112,3 +112,90 @@ Toolchain m68k-amigaos-gcc 16.2-rc27.
   20 of 20 passed.
 - Programs unchanged except that `blitz2-ab3` and `tedstub-ab3` are no
   longer built in the default build.
+
+## The split of the extension points (task 2.1, design D9)
+
+On the state after task 4.7 of `compiler-static-library` (main
+`bb5fc60f3`). The points are those `src/ext.h` declared; a point is kept
+when a remaining program (`blitz2-compiler`, `ted`, `tedstub-c`) links an
+implementation of it other than `ext_bb2.c`.
+
+**Kept, out of line (7)**, used by a remaining program:
+
+| Point | Implementations |
+|---|---|
+| `ext_incopen` | `ext_bb2ed.c` (ted, tedstub-c), `compargs.c` (blitz2-compiler), `ab3inc.c` |
+| `ext_readinc`, `ext_incline`, `ext_incdone`, `ext_errpos` | `ext_bb2ed.c`, `cliinc.c` (blitz2-compiler; also blitz2-ab3) |
+| `ext_warnsets`, `ext_warning` | `ext_bb2ed.c`, `compargs.c`, `ab3main.c` |
+
+No other point has an implementation outside `ext_bb2.c` and the AB3
+modules.
+
+**AB3-specific (61 functions, 2 data objects)**: their bodies moved
+verbatim from `ext_bb2.c` to `src/ext_bb2.h`, `static inline` (functions)
+and `static const` (data) with `BLITZ2_AB3=0`, out of line from
+`ext_bb2.c` with `BLITZ2_AB3=1`:
+
+- data: `ext_toklist` (`(struct token *)&tokimg`), `ext_mathq` (`247-55`);
+  no site outside the AB3 modules writes them, so they are `const` objects
+  when off;
+- libraries and residents: `ext_makelibs`, `ext_loadlibs`,
+  `ext_loaduserlibs`, `ext_freelibs`, `ext_libsmissing`, `ext_resbegin`,
+  `ext_loadres`;
+- compile: `ext_compilestart`, `ext_passstart`, `ext_passend`,
+  `ext_nextline`, `ext_savefile`, `ext_result`;
+- AB3 include names: `ext_incdevice` (TRUE), `ext_incname` (returns
+  `len`), `ext_xinclude`;
+- tokens and syntax: `ext_newtoken`, `ext_funcstmt`, `ext_token`,
+  `ext_newsyntax`, `ext_macargs`, `ext_namelabel`, `ext_dotlabel`,
+  `ext_stmtprefix` (returns `c`), `ext_comment`, `ext_letter`,
+  `ext_cnifstart` (returns `c`), `ext_cnifend`, `ext_shared`,
+  `ext_sharedvar`, `ext_asmshortbra` (TRUE), `ext_modpow2` (TRUE),
+  `ext_constant`;
+- command-line run: `ext_cliload`, `ext_clioptions`, `ext_clitokfile`,
+  `ext_clidone`;
+- strings, types, character literals: `ext_strescape`, `ext_dcbescape`,
+  `ext_assignstart`, `ext_evalvalue`, `ext_assigncheck`, `ext_element`,
+  `ext_strpointer`;
+- macros: `ext_macrodef`, `ext_macrotoken`, `ext_macrolineend`;
+- procedures: `ext_procrettype`, `ext_procfast`, `ext_procdef`,
+  `ext_procoptional` (returns `c`), `ext_procmax` (7), `ext_procparam`,
+  `ext_procentry`, `ext_procstackbytes` (`(p->nparams >> 4) << 2`),
+  `ext_procclrloc` (TRUE), `ext_procstatics`, `ext_proctype`
+  (`(UBYTE)p->rettype`), `ext_procnoargs`, `ext_procargs`,
+  `ext_procdefaults`.
+
+Besides the seven data-carrying points of the design's risk list,
+`ext_incdevice`, `ext_asmshortbra`, `ext_modpow2` (TRUE), `ext_incname`,
+`ext_stmtprefix` and `ext_cnifstart` (their argument) carry a BB2 value;
+all are moved verbatim like the rest.
+
+The form: `ext.h` declares the kept points first, then under
+`#if BLITZ2_AB3` the AB3-specific ones as before with the storage-class
+macros `EXT_BB2`, `EXT_BB2_DATA`, `EXT_BB2_CONST` empty, and under
+`#else` the macros `static inline`, `static`, `const` and
+`#include "ext_bb2.h"`. `ext_bb2.h` includes `structs.h` (the bodies of
+`ext_procstackbytes` and `ext_proctype` read `struct proc`) and declares
+`tokimg` (main.h's declaration), so it also compiles in `clirun.c`, which
+includes `ext.h` without `blitz2.h`. `ext_bb2.c` includes `blitz2.h` and
+`ext_bb2.h` and has no switch; with the option off it defines nothing.
+The define `BLITZ2_AB3=0|1` is set by `blitz2_compile`
+(`programs/blitz2/CMakeLists.txt`), that is on `blitz2_core` and every
+`blitz2_program` (blitz2-compiler, ted, ted_sym, tedstub-c, with the
+option blitz2-ab3 and tedstub-ab3); no other target compiles a file that
+includes `ext.h` (TED's `tedobj` does not).
+
+The check (task 2.1): `nm` of the core's objects built without LTO
+(`-DBLITZ2_LTO=OFF`, target `blitz2_core`) references `ext_errpos`,
+`ext_incdone`, `ext_incline`, `ext_incopen`, `ext_readinc`,
+`ext_warning`, `ext_warnsets` and no other `ext_*` symbol, neither
+undefined nor as a local copy (before: 69 `ext_*` symbols); `gcc-nm` of
+the LTO objects of the default build shows the same seven. The sizes
+(Release, LTO, m68k-amigaos-gcc 16.2-rc27):
+
+| Program | before (`bb5fc60f3`) | after | difference |
+|---|---:|---:|---:|
+| `ted` | 247,476 | 247,224 | -252 |
+| `blitz2-compiler` | 213,568 | 213,460 | -108 |
+| `tedstub-c` | 183,108 | 183,096 | -12 |
+| `blitz2` (launcher) | 724 | 724 | 0 (byte-identical) |
