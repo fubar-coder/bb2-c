@@ -67,7 +67,9 @@ The comparison takes `=`, `<>`, `<`, `>`, `<=` and `>=`, and both sides
 must be constants or numbers: a variable is the compile error "Illegal
 Constant Expression". `CSIF` compares two strings in quotes the same way,
 which is useful for the parameters of macros (below). `CNIF` and `CSIF`
-blocks can be nested.
+blocks can be nested 32 deep; a 33rd is the compile error "CNIF/CSIF
+Nested too Deep"
+([More than 32 nested `CNIF` or `CSIF`](/docs/compared-with-original/language/#cnif-nested-too-deep)).
 
 Unlike an `If` in the program, the part that is left out does not exist
 in the executable at all. A typical use is a debugging part that is

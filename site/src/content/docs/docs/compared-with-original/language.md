@@ -661,6 +661,35 @@ own memory.
 
 Issue: [Dcb with a count of 0 made 2^32 copies (#37)](https://github.com/fubar-coder/bb2-c/issues/37).
 
+### Conditional compiling {#conditional-compiling}
+
+#### More than 32 nested `CNIF` or `CSIF` {#cnif-nested-too-deep}
+
+`CNIF` and `CSIF` blocks can be nested 32 deep. The original did not
+check the depth, and a 33rd nested `CNIF` or `CSIF` overwrote the
+compiler's own data behind its list of open blocks. The port stops the
+compile with "CNIF/CSIF Nested too Deep" at the line of the 33rd.
+
+```
+CNIF 1=1        ; level 1
+...             ; levels 2 to 32: 31 more lines CNIF 1=1
+; original: compiles    port: "CNIF/CSIF Nested too Deep"
+CNIF 1=1        ; level 33
+NPrint "ok"
+CEND
+...             ; 32 more lines CEND
+End
+```
+
+With 33 to 38 levels the original compiled such a program with its data
+overwritten; with 39 levels and more it stopped with "For Without Next"
+at the first line. Only a block that is compiled counts: a `CNIF` or
+`CSIF` inside a part that a false condition leaves out does not.
+
+**What to change:** nest at most 32 `CNIF` and `CSIF` blocks.
+
+Issue: [A 33rd nested CNIF/CSIF writes behind the 32-entry stack (#1269)](https://github.com/fubar-coder/bb2-c/issues/1269).
+
 ### NewTypes
 
 #### A NewType that contains itself {#newtype-contains-itself}
