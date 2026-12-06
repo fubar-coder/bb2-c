@@ -7,7 +7,9 @@
  * again: the original's compiler crashes); a script that keeps writing for longer than hang_after
  * is not a hang and runs to its end; without hang_after the same loop runs
  * to the time limit.  The program is a hunk file from memory, put into
- * TEST: before the start.  The check needs the snapshot mode (a cold boot
+ * TEST: before the start.  The sessions run with params.crash_check 1 (off): the
+ * crash check, on by default, would end the alert session as a crash first
+ * (test_amiga_emulation_crash tests that).  The check needs the snapshot mode (a cold boot
  * is silent): exit 77 (skipped) without Amiberry or the emulation data, or
  * where the session has no slot (AMIGA_EMULATION_MAX=0).  hang_arm: the check
  * counts from the second a file is there (a compile that is silent for long is
@@ -98,7 +100,7 @@ static int rm_entry(const char *path, const struct stat *st, int flag, struct FT
 static int run(const char *script, unsigned hang_after, const char *arm, unsigned timeout,
                const struct prog *pr,
                enum amiga_emulation_status want, int want_hung, double max_timed, double min_timed,
-               const char *what)
+               const char *what, int crash_check = 1)
 {
     struct amiga_emulation_params p = {};
     struct amiga_emulation_stats st;
@@ -119,6 +121,7 @@ static int run(const char *script, unsigned hang_after, const char *arm, unsigne
     p.script = script;
     p.timeout = timeout;
     p.hang_after = hang_after;
+    p.crash_check = crash_check;
     snprintf(armpath, sizeof armpath, "%s/test/%s", work, arm ? arm : "");
     p.hang_arm = arm ? armpath : nullptr;
     p.work_dir = work;
@@ -177,7 +180,9 @@ TEST_CASE("amiga_emulation_hang: the hang check", "[amiga_emulation_hang]")
         std::exit(77);          // skipped (the exit status of ctest SKIP_RETURN_CODE)
     /* the same loop without hang_after: the whole limit (not hung) */
     run(hang_script, 0, NULL, 14, &loop, AMIGA_EMULATION_TIMEOUT, 0, 40, 13, "no hang_after");
-    /* a dead-end alert: silent in the alert, before the reboot */
+    /* a dead-end alert: silent in the alert, before the reboot; the crash check is
+       off (by default it ends the session as a crash, tested in
+       test_amiga_emulation_crash), so the hang check is what catches it */
     run(hang_script, 6, NULL, 90, &alert, AMIGA_EMULATION_TIMEOUT, 1, 45, 0, "dead-end alert");
     /* broken on purpose: a job that is silent less than hang_after at a time
        is no hang, though it runs longer than hang_after */
