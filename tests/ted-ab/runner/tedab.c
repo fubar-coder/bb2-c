@@ -218,7 +218,7 @@ int tedab_test_parse_mode(const char *name, const char *text, struct tedab_test 
 
     memset(t, 0, sizeof *t);
     t->name = strdup(name);
-    t->combos = 1u << TEDAB_R5 | 1u << TEDAB_CC;
+    t->combos = (1u << TEDAB_NCOMBOS) - 1;   /* every one the pass names */
     t->font = 8;
     t->est = 5;
     if (!t->name)
