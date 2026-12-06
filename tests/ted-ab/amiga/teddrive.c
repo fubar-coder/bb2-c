@@ -66,6 +66,8 @@
  *   menu M I [S]             MENUPICK FULLMENUNUM(M, I, S; S default none)
  *   gad ID                   GADGETUP on the gadget with this GadgetID in the
  *                            target window
+ *   toggle ID                a click on a toggle gadget: its GFLG_SELECTED
+ *                            flipped (RefreshGList), then GADGETUP as gad
  *   str ID "TEXT"            fill a string gadget of the target (Buffer,
  *                            NumChars, BufferPos/DispPos 0, LongInt if
  *                            GACT_LONGINT), RefreshGList; no message
@@ -991,7 +993,8 @@ static int td_command(int ac, char **av)
         if (!td_wait(W_IDLE, 0, 0)) return 0;
         return td_input(IDCMP_MENUPICK, (m & 31) | (i & 63) << 5 | (s & 31) << 11, 0, 0, 0, 0);
     }
-    if ((!strcmp(av[0], "gad") && ac == 2) || (!strcmp(av[0], "str") && ac == 3)) {
+    if (((!strcmp(av[0], "gad") || !strcmp(av[0], "toggle")) && ac == 2)
+        || (!strcmp(av[0], "str") && ac == 3)) {
         struct Gadget *g = 0;
         ULONG lock;
         if (!td_wait(W_IDLE, 0, 0)) return 0;
@@ -1016,6 +1019,13 @@ static int td_command(int ac, char **av)
             int r = td_str(w, title, g, av[2]);
             td_logstrings(w, title);
             return r;
+        }
+        if (av[0][0] == 't') {
+            /* what Intuition does on a click of a GACT_TOGGLESELECT gadget */
+            lock = LockIBase(0);
+            g->Flags ^= GFLG_SELECTED;
+            UnlockIBase(lock);
+            RefreshGList(g, w, 0, 1);
         }
         return td_input(IDCMP_GADGETUP, 0, 0, g, w, title);
     }
