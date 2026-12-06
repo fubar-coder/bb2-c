@@ -17,7 +17,7 @@ In both modes the constant `#__debug` SHALL be predefined with the value −1 wh
 - **THEN** it prints -1
 
 #### Scenario: Release build
-- **WHEN** the same program is compiled without runtime error checking (e.g. `blitz2-ab3 -r`)
+- **WHEN** the same program is compiled without runtime error checking (e.g. `blitz2-compiler -r`)
 - **THEN** it prints 0
 
 #### Scenario: Debug-only code

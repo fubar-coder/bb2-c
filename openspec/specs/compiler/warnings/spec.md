@@ -47,15 +47,15 @@ The setting SHALL be stored in the `.xtra` file in the word that was unused befo
 - **THEN** the setting is on, and saving it writes the same file
 
 ### Requirement: The user sees a warning
-In the editor an enabled warning SHALL be shown through the editor's message requester with the prefix `Warning: `, without aborting the compile or the load. In a `blitz2-ab3 -s ... -e ...` run it SHALL be printed on the console as `SOURCE: warning: MESSAGE [NAME]` (with `:LINE` after the source name when it has a line).
+In the editor an enabled warning SHALL be shown through the editor's message requester with the prefix `Warning: `, without aborting the compile or the load. In a command-line run (`blitz2-compiler -s ... -e ...`) it SHALL be printed on the console as `SOURCE: warning: MESSAGE [NAME]` (with `:LINE` after the source name when it has a line).
 
 #### Scenario: Editor
 - **WHEN** a warning is raised outside a compile
 - **THEN** the requester shows `Warning: MESSAGE`; after OK the load goes on
 
 #### Scenario: Command line
-- **WHEN** a source with clashing residents is compiled with `blitz2-ab3 -s prog.ab3 -e RAM:prog`
-- **THEN** the console shows `prog.ab3: warning: Clash in Residents: #NAME (...) [resclash]`, the executable is written and the return code is 5
+- **WHEN** a source with clashing residents is compiled with `blitz2-compiler -s prog.bas -e RAM:prog`
+- **THEN** the console shows `prog.bas: warning: Clash in Residents: #NAME (...) [resclash]`, the executable is written and the return code is 5
 
 ### Requirement: Clashing resident constants warn
 After the residents are loaded, a constant name defined more than once in the residents with a value different from its first definition SHALL give the warning `resclash` with the text `Clash in Residents: #NAME`, once per name, at most 8 names followed by one `Clash in Residents: N more`; a name defined again with the same value SHALL NOT warn. The first definition SHALL stay the one the compiler uses. Types and macros SHALL keep the error "Clash in Residents".
@@ -99,8 +99,8 @@ Each place where a type exception of `compiler/expression-types` gives another t
 The type warnings SHALL have these texts: `divfrac` `Whole division keeps its fraction`, `divquick` `Whole division beside a Quick keeps its fraction`, `floattop` `Quick operation computed in Float`, `shiftfrac` `Whole shift computed with fraction bits`, `shiftwrap` `Left shift wraps instead of saturating`.
 
 #### Scenario: The text on the console
-- **WHEN** line 3 of `prog.ab3` is `x.q=q LSL 2` and it is compiled with `blitz2-ab3 -s prog.ab3 -e RAM:prog`
-- **THEN** the console shows `prog.ab3:3: warning: Left shift wraps instead of saturating [shiftwrap]`
+- **WHEN** line 3 of `prog.bas` is `x.q=q LSL 2` and it is compiled with `blitz2-compiler -s prog.bas -e RAM:prog`
+- **THEN** the console shows `prog.bas:3: warning: Left shift wraps instead of saturating [shiftwrap]`
 
 ### Requirement: A Float conversion that wraps warns
 A conversion of a Float to a Long that the compiler can tell at compile time wraps beyond the Long range SHALL give the warning `longwrap` with the text `Float beyond the Long range wraps`; a conversion known only at run time SHALL NOT warn.
@@ -147,5 +147,5 @@ In the editor, the warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shi
 - **THEN** no requester names a type warning and the executable is written
 
 #### Scenario: Many places on the console
-- **WHEN** the same source is compiled with `blitz2-ab3 -s prog.ab3 -e RAM:prog`
+- **WHEN** the same source is compiled with `blitz2-compiler -s prog.bas -e RAM:prog`
 - **THEN** the console shows 10 warning lines, the executable is written and the return code is 5
