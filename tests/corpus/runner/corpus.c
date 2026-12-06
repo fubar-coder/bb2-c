@@ -1316,17 +1316,6 @@ char *corpus_direct(const char *blitz2, const char *ted)
     return path;
 }
 
-/* the direct form of a configuration's compiler (corpus_direct), NULL the
-   old form; a pass that removes blitz2:ted (a case of the compiler that
-   cannot load its editor) keeps the old form */
-static char *pass_direct(const struct corpus_pass *p, const char *blitz2)
-{
-    for (size_t i = 0; i < p->nremoves; i++)
-        if (!strcmp(p->removes[i], "blitz2/ted"))
-            return NULL;
-    return corpus_direct(blitz2, p->ted);
-}
-
 /* copies from to vol/rel (its parent directories made); 0 = ok */
 static int copy_into(const char *from, const char *vol, const char *rel)
 {
@@ -1352,7 +1341,7 @@ static int stage_builds(const struct corpus_pass *p, const char *vol, struct tex
 {
     for (size_t k = 0; k < p->nbuilds; k++) {
         const struct corpus_build *b = &p->builds[k];
-        char *direct = pass_direct(p, b->blitz2);
+        char *direct = corpus_direct(b->blitz2, p->ted);
         struct { const char *from, *to; } files[] = {
             { direct ? direct : b->blitz2, "blitz2/blitz2" }, { direct ? NULL : p->ted, "blitz2/ted" },
             { b->deflibs, "blitz2/deflibs" }, { b->acidlibs, "blitz2/acidlibs" },
@@ -1430,7 +1419,7 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
     const struct corpus_config *cf = &p->configs[c];
     char *root = str_printf("%s/%s", p->work, cf->tag), *vol = dir_of(p, c, "vol");
     /* the command-line compile (cli=) has no job list */
-    char *direct = p->cli ? NULL : pass_direct(p, cf->blitz2);
+    char *direct = p->cli ? NULL : corpus_direct(cf->blitz2, p->ted);
     struct { const char *from, *to; } files[] = {
         { direct ? direct : cf->blitz2, "blitz2/blitz2" }, { direct ? NULL : p->ted, "blitz2/ted" },
         { cf->deflibs, "blitz2/deflibs" }, { cf->acidlibs, "blitz2/acidlibs" },
