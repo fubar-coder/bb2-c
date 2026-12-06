@@ -21,7 +21,7 @@ are, are a different requester in the COMPILER menu
 | Setting | Default | What it does |
 |---|---|---|
 | Use Small Font | off | Uses a font 6 pixels high instead of 8, so that more lines fit on the screen. |
-| Tokenise | on under blitz2 | Keeps the lines tokenised. Only under blitz2; in the editor on its own it is off and cannot be switched on. |
+| Tokenise | on | Keeps the lines tokenised. |
 | Create Icons | on | SAVE writes an icon next to a source that has none ([Files](/docs/editor/files/#what-save-writes)). |
 | Horizontal Scroll Margin | 12 | How many columns the cursor keeps from the left and the right edge before the text scrolls sideways, 0 to 31. |
 | Vertical Scroll Margin | 6 | How many rows the cursor keeps from the top and the bottom edge before the text scrolls, 0 to 9. |
@@ -32,7 +32,7 @@ number when you leave the field with Return, not when you click OK. A
 number outside its range is refused with a beep; a scroll margin then
 becomes 0, and the tab stop keeps its previous value.
 
-Switching **Tokenise** off under blitz2 turns every line into plain
+Switching **Tokenise** off turns every line into plain
 text: the commands are shown in the text colour, the HELP key beeps,
 and SAVE writes plain text. Switching it on tokenises all lines again.
 Whatever you choose, Tokenise is on again at the next start of blitz2.
@@ -61,7 +61,7 @@ again with the new number of rows. **CANCEL** puts back the settings
 the requester opened with.
 
 The editor stores its options in the file `L:blitzeditor.opts` and
-reads them from there at every start, under blitz2 and on its own. It
+reads them from there at every start. It
 writes the file when you quit the editor, if you clicked OK in DEFAULTS
 during the session. To go back to the defaults of this page, delete the
 file before starting the editor.

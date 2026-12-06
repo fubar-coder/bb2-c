@@ -304,10 +304,14 @@ Issue: [Character codes from 160 on end the text (sign test after CMPI.b #32) (#
 ## Warnings
 
 The compiler of the port can warn about a source without refusing it. A
-warning never changes the program that is compiled. There is one so far:
-two residents that define the same constant with different values give
-the warning "Clash in Residents", where the original said nothing. The
-value of the first resident is used, by the original and by the port.
+warning never changes the program that is compiled. There are nine. Two
+residents that define the same constant with different values give the
+warning "Clash in Residents", where the original said nothing; the value
+of the first resident is used, by the original and by the port. This is
+the only warning the editor shows. The other eight concern the type of
+an expression, and the compiler prints them only when you compile from
+the Shell
+([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)).
 
 The setting **WARNINGS** in the compiler options turns warnings off,
 shows them (the default), or makes every warning an error. It is

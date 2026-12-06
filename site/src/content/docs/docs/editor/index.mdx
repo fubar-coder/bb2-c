@@ -19,40 +19,23 @@ Before this page you should have typed and run a program in the editor
 ([Your first program](/docs/introduction/first-program/)).
 
 The editor of the BB2 C port is TED 1.1, the editor of Blitz Basic 2.
-Under blitz2 it is the whole user interface: you write the program in
-it, compile and run it from its COMPILER menu, and come back to it when
-the program ends. It also runs on its own, as a plain text editor. This
-chapter describes the editor itself: how to type and move around, how to
-work with blocks of text, how to search and replace, which files it
-writes, and how to set it up. The COMPILER menu, which blitz2 adds, is
+It is the whole user interface of blitz2: you write the program in it,
+compile and run it from its COMPILER menu, and come back to it when the
+program ends. This chapter describes the editor itself: how to type and
+move around, how to work with blocks of text, how to search and replace,
+which files it writes, and how to set it up. The COMPILER menu is
 described in
 [The editor and the compiler](/docs/how-blitz2-works/editor-and-compiler/).
 
-## Two ways to start it
+## Tokenised lines
 
-**Under blitz2**, which is the normal case, blitz2 loads the editor and
-gives it the list of all commands of the loaded libraries. The editor
-then keeps every line *tokenised*: when you leave a line, it turns the
-keywords and commands into short numbers and shows them in the token
-colour
+The editor knows all commands of the loaded libraries and keeps every
+line *tokenised*: when you leave a line, it turns the keywords and
+commands into short numbers and shows them in the token colour
 ([Tokenised sources](/docs/how-blitz2-works/tokens/)).
-This is also what makes the HELP key work, the label column at the right
-edge of the screen, and the `.xtra` file with the compiler options next
-to each saved source.
-
-**On its own**, the editor is started from the Shell as `blitz2:ted`,
-with the name of a file to edit if you like:
-
-```
-1> blitz2:ted RAM:notes.txt
-```
-
-The name ends at the first space; a name with spaces cannot be given
-here, but LOAD can open such a file. Without blitz2 there is no COMPILER
-menu and no list of commands, so the editor keeps the text as it is:
-the option "Tokenise" is off and cannot be switched on, the HELP key
-only beeps, and there is no label column. Everything else in this
-chapter works the same way in both cases.
+This is also what makes the HELP key work. With the option "Tokenise"
+switched off ([Options](/docs/editor/options/)), the editor keeps the
+text as it is, and the HELP key only beeps.
 
 ## The screen
 
@@ -68,7 +51,7 @@ top to bottom it shows:
   text sideways as the cursor comes near the edge. To the right of the
   text is the vertical scroll bar, below it the horizontal one; drag
   them to move through the source.
-* **The label column**, under blitz2, at the right edge of the screen.
+* **The label column** at the right edge of the screen.
   It appears as soon as the source has a label, a line that starts with
   a `.`, and lists the labels in the order they appear in the source.
   Click a label to go to its line

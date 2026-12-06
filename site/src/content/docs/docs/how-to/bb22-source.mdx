@@ -87,7 +87,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
    ```
    v=build/amiga/variants/rwe-1999
    build/amiga/host/ted-tools/tedsrc/tedsrc detok \
-       --blitz2 build/amiga/blitz2/blitz2 \
+       --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib $v/acidlibs --lib $v/deflibs \
        applib3.bb applib3.txt
    ```
@@ -114,7 +114,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
 
    ```
    $ build/amiga/host/tools/bbsrc/bbsrc bb22 $R/shapeslib/RIShapesLib2.bb RIShapesLib2.bb
-   $ build/amiga/host/ted-tools/tedsrc/tedsrc detok --blitz2 build/amiga/blitz2/blitz2 \
+   $ build/amiga/host/ted-tools/tedsrc/tedsrc detok --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib $v/acidlibs --lib $v/deflibs RIShapesLib2.bb rishapeslib2.txt
    tedsrc detok: RIShapesLib2.bb:785: unknown token $A488
    tedsrc detok: RIShapesLib2.bb:958: unknown token $A481
@@ -127,7 +127,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
    With that library added after `deflibs`, every token is known:
 
    ```
-   build/amiga/host/ted-tools/tedsrc/tedsrc detok --blitz2 build/amiga/blitz2/blitz2 \
+   build/amiga/host/ted-tools/tedsrc/tedsrc detok --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib $v/acidlibs --lib $v/deflibs --lib $v/userlibs/rwe/ripacklib.obj \
        RIShapesLib2.bb rishapeslib2.txt
    ```

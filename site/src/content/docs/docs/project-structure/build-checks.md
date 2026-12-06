@@ -22,8 +22,8 @@ directory that contains a file that failed a check.
 |---|---|---|
 | The library format | every library file | a file with more than one hunk, relocations outside its hunk, a damaged header or table of commands, or a reference from the normal code into the error check area |
 | Library numbers | `acidlibs`, `deflibs` of every variant, every userlib | two libraries with the same number in the set that is loaded together |
-| The compiler's link | blitz2 | anything that would keep it from starting on Kickstart 1.3, as the original does |
-| The editor's link | ted | a wrong layout of the program file, parts of the program file that Kickstart 1.3 would not clear, and helpers that need a newer Kickstart |
+| The link of blitz2 | blitz2 | a program file that Kickstart 1.3 would not load as intended (the start not at its first byte, more than one part of code and one of cleared memory, a part not stored whole), and a file larger than 1,024 bytes |
+| The programs' link | ted, blitz2-compiler | helpers that need a newer Kickstart than 1.3, and data that leaves less than 4 KB free of the 64 KB the program addresses through its base register |
 | The editor's data | ted | data (fonts, menus, requesters, texts) that differs from the reference build of the original editor |
 | The editor's code labels | ted | a code label of the original editor that is not in the C code exactly once |
 | The reference builds | the original compiler and editor, assembled | a listing that does not match the assembled program |

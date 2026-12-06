@@ -79,7 +79,7 @@ Any source of your own works the same way.
 
    `--blitz2` names the compiler whose built-in words are read, each `--lib`
    a library file. For a source written with the libraries of Blitz Basic 2,
-   these are the port's own `blitz2`, `acidlibs` and `deflibs`.
+   these are the port's own `blitz2-compiler`, `acidlibs` and `deflibs`.
 
 1. ### Run tedsrc
 
@@ -88,7 +88,7 @@ Any source of your own works the same way.
    ```
    CD=archive/cd/ultimate-blitz-basic-2.1
    build/amiga/host/ted-tools/tedsrc/tedsrc detok \
-       --blitz2 build/amiga/blitz2/blitz2 \
+       --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib build/amiga/blitz2/acidlibs --lib build/amiga/blitz2/deflibs \
        $CD/BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2 zombies.txt
    ```
@@ -116,7 +116,7 @@ Any source of your own works the same way.
 
    ```
    build/amiga/host/tools/bbsrc/bbsrc detok \
-       --blitz2 build/amiga/blitz2/blitz2 \
+       --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib build/amiga/blitz2/acidlibs --lib build/amiga/blitz2/deflibs \
        $CD/BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2 | less
    ```
@@ -159,7 +159,7 @@ leaves out the text itself:
 ```
 f=$CD/BSS1/REDSHAPEZ/DOCUMENTATION/EXAMPLES/SERVER_WBICON.BB2
 build/amiga/host/tools/bbsrc/bbsrc detok --unknown \
-    --blitz2 build/amiga/blitz2/blitz2 \
+    --blitz2 build/amiga/blitz2/blitz2-compiler \
     --lib build/amiga/blitz2/acidlibs --lib build/amiga/blitz2/deflibs \
     $f > /dev/null
 ```
@@ -198,7 +198,7 @@ still unknown:
 ```
 v=build/amiga/variants/rwe-1999
 build/amiga/host/tools/bbsrc/bbsrc detok --strict \
-    --blitz2 build/amiga/blitz2/blitz2 \
+    --blitz2 build/amiga/blitz2/blitz2-compiler \
     --lib $v/acidlibs --lib $v/deflibs \
     --lib $v/userlibs/rwe/rishapeslib.obj --lib $v/userlibs/rwe/neilsreqtoolslib.obj \
     --lib $v/userlibs/rwe/ritooltypeslib.obj --lib $v/userlibs/rwe/riarexxlib.obj \
@@ -232,7 +232,7 @@ files go in the same order:
 ```
 v=build/amiga/variants/rwe-1999
 build/amiga/host/tools/bbsrc/bbsrc tokens -o rwe-tokens.txt \
-    build/amiga/blitz2/blitz2 $v/acidlibs $v/deflibs $v/userlibs/rwe/*.obj
+    build/amiga/blitz2/blitz2-compiler $v/acidlibs $v/deflibs $v/userlibs/rwe/*.obj
 ```
 
 The file begins with the compiler's own words:
@@ -273,7 +273,7 @@ build/amiga/host/tools/bbsrc/bbsrc detok \
     archive/sources/amiblitz2-2.41/ped.bb2 ped.txt
 ```
 
-With the port's `blitz2`, `acidlibs` and `deflibs` instead, the same
+With the port's `blitz2-compiler`, `acidlibs` and `deflibs` instead, the same
 source keeps hundreds of unknown tokens, and some of the compiler's
 built-in words read wrong (`Jimi` instead of `Syntax`), since AmiBlitz 2
 numbered them differently too.

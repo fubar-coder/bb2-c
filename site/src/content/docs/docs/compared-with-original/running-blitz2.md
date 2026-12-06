@@ -79,8 +79,8 @@ When memory runs out during a compile from the editor, the compiler of
 the port stops as it does at a compile error: it closes the include
 files, frees the memory of the compile, and returns to the editor, which
 then shows its alert "Not enough memory for operation!". The next compile
-starts afresh. When the port's compiler runs under the editor of Blitz Basic 2,
-or from the Shell, it reports the error "Out of Memory" instead.
+starts afresh. From the Shell, with blitz2-compiler, it reports the
+error "Out of Memory" instead.
 
 * The original compiler got its memory from the editor, which on failure
   showed its alert and jumped straight back into its own main loop: the
