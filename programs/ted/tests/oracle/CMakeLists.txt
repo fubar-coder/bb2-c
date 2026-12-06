@@ -20,7 +20,7 @@ add_custom_command(
 # not ALL: only the target ted-oracle and ctest ted_oracle_reference use it
 # (ctest originals_refbuild builds it)
 add_executable(tedoracle EXCLUDE_FROM_ALL $<TARGET_OBJECTS:edstub> oracle.c ${gen}/ted_labels.h)
-target_include_directories(tedoracle PRIVATE ${gen} ${EDSTUB_DIR})
+target_include_directories(tedoracle PRIVATE ${gen} ${EDSTUB_INCLUDE_DIRS})
 target_compile_options(tedoracle PRIVATE ${EDSTUB_COMPILE_OPTIONS})
 target_link_options(tedoracle PRIVATE ${EDSTUB_LINK_OPTIONS})
 set_target_properties(tedoracle PROPERTIES SUFFIX "")

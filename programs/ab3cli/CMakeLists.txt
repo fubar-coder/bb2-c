@@ -9,14 +9,15 @@
 # shared/filereq for TED): with TED's -fbaserel the frame's entries load
 # a4 (start.c), EDSTUB_INIT: ab3cli sets its hooks before main
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
-add_library(ab3cli_frame OBJECT ${EDSTUB_DIR}/start.c ${EDSTUB_DIR}/edstub.c)
+add_library(ab3cli_frame OBJECT ${EDSTUB_DIR}/start.c ${EDSTUB_DIR}/comdata.c ${EDSTUB_DIR}/services.c)
+target_include_directories(ab3cli_frame PRIVATE ${EDSTUB_INCLUDE_DIRS})
 target_compile_options(ab3cli_frame PRIVATE ${EDSTUB_COMPILE_OPTIONS})
 target_compile_definitions(ab3cli_frame PRIVATE EDSTUB_INIT=1)
 
 set(tokenizer_dir ${PROJECT_SOURCE_DIR}/shared/tokenizer)
 add_executable(ab3cli $<TARGET_OBJECTS:ab3cli_frame> src/main.c src/hooks.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${tokenizer_dir}/tokenizer.c)
-target_include_directories(ab3cli PRIVATE src ${EDSTUB_DIR} ${xtra_dir}
+target_include_directories(ab3cli PRIVATE src ${EDSTUB_INCLUDE_DIRS} ${xtra_dir}
 	${PROJECT_SOURCE_DIR}/shared/ab3job ${tokenizer_dir})
 target_compile_definitions(ab3cli PRIVATE EDSTUB_INIT=1)
 target_compile_options(ab3cli PRIVATE -fomit-frame-pointer -fno-strict-aliasing -ffreestanding

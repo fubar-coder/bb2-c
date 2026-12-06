@@ -648,3 +648,44 @@ Group 2 (task 2.2, D1, D4):
   25,480 (blitz2, unchanged) and 39,128 -> 39,136 (blitz2-ab3).
   Prev comparison (`_prev`, `ab3_cli_N`), `ted_ab` and
   `ted_ab_originals` (C5 and Rc included) identical.
+
+Group 3 (task 3.3, D10), measured on 8a84c2eb8 with the prev build of
+30b323aa8 (the old form):
+
+- `shared/edstub` is split into the services (`services.c`: b2host.h
+  without a screen, the log, the racing stripe) and two bindings:
+  `comdata.c` + `start.c` (the load file `blitz2:ted`, for `tedstub` with
+  the original compilers and TED's oracle) and `direct.c` (`ed_init`,
+  `ed_main`, `ed_exit` of b2host.h and the compiler's calls through
+  b2api.h; an abort leaves the job by `longjmp` where the comdata binding
+  drops the stack). `tedstub.c` is the job logic on either binding
+  (`edstub_menu`, `edstub_loadxtra`, `edstub_savextra`,
+  `edstub_tokens`); `tedstub-c` = `progmain.c` + library + `ext_bb2.c` +
+  the services + `direct.c` + `tedstub.c`, built next to `blitz2`.
+- Not in D10, needed: `tedstub-ab3` (the same with the AB3 modules), next
+  to `blitz2-ab3`. `ab3_bb2_equivalence(_runerr)` compiles every source
+  through `blitz2-ab3` + `tedstub`; once `blitz2-ab3` has no comdata host
+  (task 3.1) that needs a direct form of `blitz2-ab3` too.
+- The form is chosen in `corpusrun` (`corpus_direct`): `tedstub-c`
+  (`tedstub-ab3`) next to the configuration's `blitz2` (`blitz2-ab3`) and
+  `tedstub` as `ted=` -> that program is staged as `blitz2:blitz2` and no
+  `blitz2:ted`. Staged under the name `blitz2` so that the scripts
+  (`wrap=`, `inject`, `wbrun` with `blitz2:blitz2.info`, the stack from
+  the tool's icon by `wa[0].wa_Name`) stay as they are; the command is
+  `tedstub-c JOBLIST` under that name. All runners go through it (the
+  model's cells, the corpus passes, `libs_emulator`, the site examples,
+  `compiler_prev`, `corpus_cd*` through `corpusrun cd`).
+- A pass that removes `blitz2:ted` keeps the old form:
+  `compiler-wbexit-returncode` (#22) makes the start fail by removing the
+  editor, which the direct form does not load. Group 4 (the launcher)
+  has to give that test another way to fail the start.
+- `progress=off` has no effect in `tedstub-c` (D10): the job j000 of
+  `compiler-racing-stripe-wide` (#980), before `progress=on`, now gets the
+  progress calls too; its port expectation for j000 is that of j001 (the
+  original's deviation unchanged).
+- `ed_hasnomem` of the headless services is FALSE (the comdata frame has
+  no 'TEDm'), so out of memory stays the compiler's error requester as
+  in the old form.
+- Prev comparison: `ctest --preset emulator` (2,989 tests, the `_prev`
+  ones among them) all passed with the prev build of the old form; no
+  `PREV_INTENDED`.

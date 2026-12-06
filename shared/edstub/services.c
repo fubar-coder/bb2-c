@@ -1,7 +1,8 @@
 /*
- * edstub.c - the frame of a headless editor, see edstub.h: init entry,
- * comdata (the services the compiler calls), main entry, log and small
- * libc replacements.
+ * services.c - the services of a headless editor (edstub.h): b2host.h
+ * without a screen, the frame's log, the racing stripe, ports and small
+ * helpers.  Compiled by each binding with its own options: comdata.c (no
+ * C runtime) and direct.c (with the compiler library and libnix).
  */
 #include <exec/memory.h>
 #include <exec/ports.h>
@@ -14,11 +15,8 @@
 #include <proto/dos.h>
 #include "edstub.h"
 
-struct ExecBase *SysBase;
-struct DosLibrary *DOSBase;
-struct IntuitionBase *IntuitionBase;
+struct IntuitionBase *IntuitionBase;    /* b2host.h */
 
-struct edstruct *edstub_ed;
 const char *(*edstub_ezfreq_hook)(const char *title);
 void (*edstub_error_hook)(const char *msg);
 void (*edstub_tokone_hook)(UBYTE *line);
@@ -29,125 +27,23 @@ UWORD (*edstub_getinput2_hook)(void);
 char edstub_logname[EDSTUB_PATHLEN];
 int edstub_quiet;
 
-void edstub_tomain(void);
-ULONG edstub_abort_sp;
-
-#define STUB(n) extern void n##_stub(void)
-STUB(screenclose); STUB(screenopen2); STUB(openreq); STUB(closereq);
-STUB(getinput); STUB(error); STUB(detokallz); STUB(tokall); STUB(ezfreq);
-STUB(refgads); STUB(getinput2); STUB(tokone); STUB(openio); STUB(closeio);
-STUB(actgad); STUB(pointeron); STUB(sleepon); STUB(extalloc);
-STUB(progress);
-
-/* ---------------------------------------------------------------------
- * The table.  comdata (what blitz2 gets in a1) is &cd.openreq; the two
- * longwords before it are screenclose (-8) and screenopen2 (-4).
- * Alignment of longs on m68k is 2, so 92 (word) / 94 (long) need no
- * packing; the asserts check every offset against ted.s.
- * ------------------------------------------------------------------- */
-struct comdata_s {
-    APTR screenclose;   /* -8 */
-    APTR screenopen2;   /* -4 */
-    APTR openreq;       /*  0 a0 = requester template */
-    APTR closereq;      /*  4 */
-    APTR getinput;      /*  8 out d7 = -1, d6 = gadget id */
-    APTR error;         /* 12 a0 = message */
-    APTR detokallz;     /* 16 */
-    APTR tokall;        /* 20 */
-    APTR ezfreq;        /* 24 a0 path, a1 name, a2 title -> d0, Z */
-    APTR refgads;       /* 28 */
-    APTR getinput2;     /* 32 poll: d7 = 0 nothing */
-    APTR combitmap;     /* 36 plane memory for the racing stripe */
-    APTR myscreen;      /* 40 */
-    APTR extint;        /* 44 IntuitionBase */
-    APTR colors;        /* 48 */
-    APTR halfcolors;    /* 52 */
-    APTR tokone;        /* 56 a0 = line */
-    APTR openio;        /* 60 */
-    APTR closeio;       /* 64 */
-    APTR actgad;        /* 68 */
-    APTR pointeron;     /* 72 */
-    APTR sleepon;       /* 76 */
-    APTR mywindow2;     /* 80 editor window (Width at +8) */
-    APTR flag84;        /* 84 ted: &defaultreqga9+13 */
-    APTR extalloc;      /* 88 d0 size, d1 flags, a6 exec -> d0 */
-    UWORD bmapmul;      /* 92 bytes per plane row */
-    APTR req_window;    /* 94 window, +86 = UserPort */
-    ULONG progmark;     /* 98 TED-C: 'TEDp' = the progress call is there */
-    APTR progress;      /* 102 TED-C: d0 bar, d1 column (#980) */
-    ULONG memmark;      /* 106 TED-C: 'TEDm' = the out of memory addition;
-                           0: blitz2-c reports out of memory as an error (#369) */
-};
-#define PROGMARK 0x54454470UL           /* 'TEDp' */
-#define CDOFF(m) (offsetof(struct comdata_s, m) - 8)
-static_assert(CDOFF(openreq) == 0, "openreq");
-static_assert(CDOFF(getinput2) == 32, "getinput2");
-static_assert(CDOFF(combitmap) == 36, "combitmap");
-static_assert(CDOFF(extint) == 44, "extint");
-static_assert(CDOFF(tokone) == 56, "tokone");
-static_assert(CDOFF(pointeron) == 72, "pointeron");
-static_assert(CDOFF(mywindow2) == 80, "mywindow2");
-static_assert(CDOFF(extalloc) == 88, "extalloc");
-static_assert(CDOFF(bmapmul) == 92, "bmapmul");
-static_assert(CDOFF(req_window) == 94, "req_window");
-static_assert(CDOFF(progmark) == 98, "progmark");
-static_assert(CDOFF(progress) == 102, "progress");
-static_assert(CDOFF(memmark) == 106, "memmark");
-static_assert(offsetof(struct Window, UserPort) == 86, "UserPort");
-static_assert(offsetof(struct Window, Width) == 8, "Width");
-static_assert(offsetof(struct edstruct, colon) == 24, "edstruct");
-static_assert(sizeof(struct edstruct) == 28, "edstruct: 14 words");
-
-static struct comdata_s cd = {
-    screenclose_stub, screenopen2_stub,
-    openreq_stub, closereq_stub, getinput_stub, error_stub,
-    detokallz_stub, tokall_stub, ezfreq_stub, refgads_stub, getinput2_stub,
-    0, 0, 0, 0, 0,
-    tokone_stub, openio_stub, closeio_stub, actgad_stub,
-    pointeron_stub, sleepon_stub,
-    0, 0, extalloc_stub, 0, 0,
-    0, progress_stub,                   /* not announced: edstub_set_progress */
-    0                                   /* no out of memory addition */
-};
-
-static UWORD colors[32], halfcolors[32];
-static UBYTE flag84;
-
 /* fake editor window / bitmap */
 #define WIN_WIDTH   640
 #define BMAPMUL     80                  /* bytes per row of a 640 pixel plane */
 #define BITMAP_ROWS 16                  /* stripe uses rows 0..9 */
 static struct Window fakewin;
 static struct MsgPort *winport;
-static UBYTE *bitmap;                   /* = cd.combitmap, in bitmap_mem */
+static UBYTE *bitmap;                   /* the compiler's, in bitmap_mem */
+static UWORD bmapmul;                   /* its bytes per row */
 static UBYTE *bitmap_mem;               /* guard, bitmap, guard */
 static ULONG bitmap_size, guard_size;   /* of bitmap_mem, of each guard */
 static void stripe_check(void);         /* bitmap= checkpoint (#980) */
 static APTR old_winptr;
-static int in_main;
+static int opened, in_main;
 
 /* ---------------------------------------------------------------------
- * small libc replacements
+ * small helpers
  * ------------------------------------------------------------------- */
-void *memset(void *d, int c, size_t n)
-{
-    UBYTE *p = d;
-
-    while (n--)
-        *p++ = c;
-    return d;
-}
-
-void *memcpy(void *d, const void *s, size_t n)
-{
-    UBYTE *p = d;
-    const UBYTE *q = s;
-
-    while (n--)
-        *p++ = *q++;
-    return d;
-}
-
 ULONG edstub_strlen(const char *s)
 {
     ULONG n = 0;
@@ -316,8 +212,39 @@ static char lbuf[600];
 #define LOG_BEGIN struct sb L = { lbuf, 0, sizeof lbuf }; lbuf[0] = 0
 #define LOG_END   edstub_log(lbuf)
 
-static void closeall(void)
+/* ---------------------------------------------------------------------
+ * the frame
+ * ------------------------------------------------------------------- */
+int edstub_open(void)
 {
+    struct Process *me = (struct Process *)FindTask(0);
+
+    old_winptr = me->pr_WindowPtr;
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
+    bitmap_size = (ULONG)BMAPMUL * BITMAP_ROWS;
+    bitmap = bitmap_mem = AllocMem(bitmap_size, MEMF_PUBLIC | MEMF_CLEAR);
+    bmapmul = BMAPMUL;
+    winport = edstub_create_port();     /* real port: blitz2 reads mp_SigBit */
+    opened = 1;
+    if (!IntuitionBase || !bitmap || !winport) {
+        edstub_close();
+        return 0;
+    }
+    fakewin.Width = WIN_WIDTH;
+    fakewin.Height = 256;
+    fakewin.UserPort = winport;
+    edstub_bind_bitmap(bitmap, bmapmul);
+
+    /* no DOS requesters ("Please insert volume ...") - they would wait */
+    me->pr_WindowPtr = (APTR)-1;
+    return 1;
+}
+
+void edstub_close(void)
+{
+    if (!opened)
+        return;
+    opened = 0;
     ((struct Process *)FindTask(0))->pr_WindowPtr = old_winptr;
     if (winport) {
         edstub_delete_port(winport);
@@ -331,19 +258,22 @@ static void closeall(void)
         CloseLibrary((struct Library *)IntuitionBase);
         IntuitionBase = 0;
     }
-    if (DOSBase) {
-        CloseLibrary((struct Library *)DOSBase);
-        DOSBase = 0;
-    }
 }
 
-/* abort: inside main return to the compiler as if the editor had quit
-   (ted's outmem went back to the editor loop); before main there is no
-   way back, so the process exits. */
-static void abort_job(const char *why) __attribute__((noreturn));
+void edstub_run(const char *arg)
+{
+    in_main = 1;
+    edstub_main(arg);
+    in_main = 0;
+    edstub_close();
+}
+
+/* inside main return to the compiler as if the editor had quit (ted's
+   outmem went back to the editor loop); before main there is no way
+   back, so the process exits. */
 static int reqdepth;
 
-static void abort_job(const char *why)
+void edstub_fail(const char *why)
 {
     struct Task *me = FindTask(0);
     LOG_BEGIN;
@@ -358,12 +288,30 @@ static void abort_job(const char *why)
         if (edstub_abort_hook)
             edstub_abort_hook(why);
         in_main = 0;
-        closeall();
+        edstub_close();
         edstub_abort();
     }
     Exit(20);
     for (;;)
         ;
+}
+
+/* ---------------------------------------------------------------------
+ * the editor's data (b2host.h)
+ * ------------------------------------------------------------------- */
+struct Screen *ed_screen(void)
+{
+    return 0;
+}
+
+struct Window *ed_window(void)
+{
+    return &fakewin;
+}
+
+struct Window *ed_reqwindow(void)
+{
+    return &fakewin;
 }
 
 /* ---------------------------------------------------------------------
@@ -398,45 +346,45 @@ static void popreq(void)
         reqstack[--reqdepth] = 0;
 }
 
-void screenclose_c(struct regs *r) { (void)r; }
-void screenopen2_c(struct regs *r) { (void)r; }
-void detokallz_c(struct regs *r) { (void)r; }
-void tokall_c(struct regs *r) { (void)r; }
-void refgads_c(struct regs *r) { (void)r; }
-void openio_c(struct regs *r)
+void ed_screenclose(void) {}
+void ed_screenopen2(void) {}
+void ed_detokallz(void) {}
+void ed_tokall(void) {}
+void ed_refgads(struct Gadget *g, WORD n) { (void)g; (void)n; }
+
+void ed_openio(void)
 {
-    (void)r;
     if (edstub_openio_hook)
         edstub_openio_hook();
 }
 
-void closeio_c(struct regs *r)
+void ed_closeio(void)
 {
-    (void)r;
     if (edstub_closeio_hook)
         edstub_closeio_hook();
 }
-int edstub_busy;
-void pointeron_c(struct regs *r) { (void)r; edstub_busy = 0; }
-void sleepon_c(struct regs *r) { (void)r; edstub_busy = 1; }
-void actgad_c(struct regs *r) { r->d[0] = 1; }      /* ActivateGadget() TRUE */
 
-void tokone_c(struct regs *r)
+int edstub_busy;
+void ed_pointeron(void) { edstub_busy = 0; }
+void ed_sleepon(void) { edstub_busy = 1; }
+ULONG ed_actgad(struct Gadget *g) { (void)g; return 1; }    /* ActivateGadget() TRUE */
+
+void ed_tokone(UBYTE *line)
 {
     LOG_BEGIN;
 
     if (edstub_tokone_hook) {
-        edstub_tokone_hook((UBYTE *)r->a[0]);
+        edstub_tokone_hook(line);
         return;
     }
     sbs(&L, "tokone (not implemented, line left as is): ");
-    sbq(&L, (const char *)r->a[0]);
+    sbq(&L, (const char *)line);
     LOG_END;
 }
 
-void openreq_c(struct regs *r)
+/* the window is always "opened" (ted: d0 = the window) */
+BOOL ed_openreq(struct Requester *q)
 {
-    struct Requester *q = (struct Requester *)r->a[0];
     LOG_BEGIN;
 
     if (reqdepth < MAXREQ)
@@ -444,26 +392,25 @@ void openreq_c(struct regs *r)
     sbs(&L, "openreq ");
     sbq(&L, reqtext(q));
     LOG_END;
-    r->d[0] = (ULONG)cd.req_window;     /* ted: window opened */
     stripe_check();
+    return TRUE;
 }
 
-void closereq_c(struct regs *r)
+void ed_closereq(void)
 {
-    (void)r;
     popreq();
     stripe_check();
 }
 
-/* getinput2: the gadget the program's hook reports as hit (d7 = -1, d6 =
-   its id), else nothing (d7 = 0: STOP never hit) */
-void getinput2_c(struct regs *r)
+/* getinput2: the gadget the program's hook reports as hit (-1, *gadget =
+   its id), else nothing (0: STOP never hit) */
+LONG ed_getinput2(WORD *gadget)
 {
     UWORD id = edstub_getinput2_hook ? edstub_getinput2_hook() : 0;
 
-    r->d[7] = id ? (ULONG)-1 : 0;
     if (id)
-        r->d[6] = id;
+        *gadget = id;
+    return id ? -1 : 0;
 }
 
 int edstub_open_requests(void)
@@ -478,7 +425,7 @@ struct MsgPort *edstub_req_port(void)
 
 /* getinput: answer the topmost requester.  An ENDGADGET closes it, like
    ted's handled0 does. */
-void getinput_c(struct regs *r)
+BOOL ed_getinput(WORD *gadget)
 {
     struct Requester *q = reqdepth ? reqstack[reqdepth - 1] : 0;
     struct Gadget *g, *pick = 0, *lastend = 0;
@@ -524,12 +471,11 @@ void getinput_c(struct regs *r)
         sbn(&L, pick->GadgetID);
         sbc(&L, ' ');
         sbq(&L, gadtext(pick));
-        r->d[6] = pick->GadgetID;
+        *gadget = pick->GadgetID;
     } else {
         sbs(&L, " -> gadget 1 (none there)");
-        r->d[6] = 1;
+        *gadget = 1;
     }
-    r->d[7] = (ULONG)-1;
     sbs(&L, " (");
     sbs(&L, why);
     sbc(&L, ')');
@@ -538,51 +484,31 @@ void getinput_c(struct regs *r)
         popreq();
 
     if (unexpected > 20)
-        abort_job("compiler keeps waiting for input");
+        edstub_fail("compiler keeps waiting for input");
+    return TRUE;
 }
 
-/* ezfreq: a file name from the program's hook, else cancelled.
-   out: d0 = name, Z=0 (the stub does tst.l d0). */
-void ezfreq_c(struct regs *r)
+/* ezfreq: a file name from the program's hook, else cancelled (NULL) */
+char *ed_ezfreq(char *path, char *name, const char *title)
 {
-    const char *title = (const char *)r->a[2];
-    const char *name = edstub_ezfreq_hook ? edstub_ezfreq_hook(title) : 0;
+    const char *f = edstub_ezfreq_hook ? edstub_ezfreq_hook(title) : 0;
     LOG_BEGIN;
 
+    (void)path;
+    (void)name;
     sbs(&L, "ezfreq ");
     sbq(&L, title);
-    r->d[0] = (ULONG)name;
-    if (name) {
+    if (f) {
         sbs(&L, " -> ");
-        sbs(&L, name);
+        sbs(&L, f);
     } else
         sbs(&L, " -> cancelled");
     LOG_END;
+    return (char *)f;
 }
 
-/* extalloc: AllocMem; on failure log and abort (ted: outmem).  Only the
-   original compiler calls it: blitz2-c allocates itself (#369) */
-void extalloc_c(struct regs *r)
+void ed_error(const char *m)
 {
-    ULONG size = r->d[0], flags = r->d[1];
-    APTR m = AllocMem(size, flags);
-
-    r->d[0] = (ULONG)m;
-    if (!m) {
-        LOG_BEGIN;
-        sbs(&L, "extalloc AllocMem(");
-        sbn(&L, size);
-        sbs(&L, ", $");
-        sbx(&L, flags, 8);
-        sbs(&L, ") failed");
-        LOG_END;
-        abort_job("extalloc failed");
-    }
-}
-
-void error_c(struct regs *r)
-{
-    const char *m = (const char *)r->a[0];
     LOG_BEGIN;
 
     if (edstub_error_hook) {
@@ -592,6 +518,18 @@ void error_c(struct regs *r)
     sbs(&L, "ERROR ");
     sbq(&L, m);
     LOG_END;
+}
+
+/* no out of memory alert of TED-C (#369): the compiler reports out of
+   memory as an error */
+BOOL ed_hasnomem(void)
+{
+    return FALSE;
+}
+
+void ed_nomem(void)
+{
+    edstub_log("nomem");
 }
 
 /* ---------------------------------------------------------------------
@@ -615,7 +553,7 @@ static ULONG rowoff(UWORD row)
     ULONG off = 0;
 
     while (row--)
-        off += cd.bmapmul;
+        off += bmapmul;
     return off;
 }
 
@@ -645,7 +583,7 @@ static void stripe_check(void)
     for (row = 0; row < BITMAP_ROWS; row++) {
         UBYTE *p = bitmap + rowoff(row);
 
-        for (n = 0; n < PROGCOLS && n < cd.bmapmul; n++)
+        for (n = 0; n < PROGCOLS && n < bmapmul; n++)
             if (p[n])
                 set++;
     }
@@ -654,7 +592,7 @@ static void stripe_check(void)
         for (row = 0; row < BITMAP_ROWS; row++) {
             UBYTE *p = bitmap + rowoff(row);
 
-            for (n = 0; n < PROGCOLS && n < cd.bmapmul; n++)
+            for (n = 0; n < PROGCOLS && n < bmapmul; n++)
                 snap[row][n] = p[n];
         }
     }
@@ -670,15 +608,15 @@ static void stripe_check(void)
         guard_after = after;
 }
 
-int edstub_set_bitmap(UWORD bmapmul, ULONG guard)
+int edstub_set_bitmap(UWORD mul, ULONG guard)
 {
     ULONG size = 2 * guard, i;
     UBYTE *mem;
 
-    if (bmapmul < BMAPMUL)
+    if (mul < BMAPMUL)
         return 0;
     for (i = 0; i < BITMAP_ROWS; i++)
-        size += bmapmul;
+        size += mul;
     if (!(mem = AllocMem(size, MEMF_PUBLIC)))
         return 0;
     if (bitmap_mem)
@@ -687,25 +625,18 @@ int edstub_set_bitmap(UWORD bmapmul, ULONG guard)
     bitmap_size = size;
     guard_size = guard;
     bitmap = mem + guard;
-    cd.combitmap = bitmap;
-    cd.bmapmul = bmapmul;
+    bmapmul = mul;
+    edstub_bind_bitmap(bitmap, bmapmul);
     stripe_on = 1;
     stripe_reset();
     return 1;
 }
 
-void edstub_set_progress(int on)
+/* the progress call: toggled as the original XORs */
+void ed_progress(UWORD bar, UWORD col)
 {
-    cd.progmark = on ? PROGMARK : 0;
-}
-
-/* comdata+102: d0.w bar, d1.w column; toggled as the original XORs */
-void progress_c(struct regs *r)
-{
-    UWORD bar = (UWORD)r->d[0], col = (UWORD)r->d[1];
-
     progcalls++;
-    if (bar > 3 || col >= cd.bmapmul || col >= PROGCOLS) {
+    if (bar > 3 || col >= bmapmul || col >= PROGCOLS) {
         progbad++;
         return;
     }
@@ -845,60 +776,4 @@ void edstub_delete_ioreq(struct IORequest *io)
     io->io_Message.mn_Node.ln_Succ = (struct Node *)-1;     /* as DeleteIORequest */
     io->io_Device = (struct Device *)-1;
     FreeMem(io, io->io_Message.mn_Length);
-}
-
-/* ---------------------------------------------------------------------
- * entries
- * ------------------------------------------------------------------- */
-void edstub_init_c(struct regs *r)
-{
-    struct Process *me;
-
-    SysBase = *(struct ExecBase **)4;
-    edstub_ed = (struct edstruct *)r->a[1];
-    r->d[0] = 1;                        /* fail unless everything is there */
-    if (!edstub_ed || SysBase->LibNode.lib_Version < 33)
-        return;
-    DOSBase = (struct DosLibrary *)OpenLibrary("dos.library", 33);
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
-    bitmap_size = (ULONG)BMAPMUL * BITMAP_ROWS;
-    bitmap = bitmap_mem = AllocMem(bitmap_size, MEMF_PUBLIC | MEMF_CLEAR);
-    winport = edstub_create_port();     /* real port: blitz2 reads mp_SigBit */
-    if (!DOSBase || !IntuitionBase || !bitmap || !winport) {
-        closeall();
-        return;
-    }
-
-    fakewin.Width = WIN_WIDTH;
-    fakewin.Height = 256;
-    fakewin.UserPort = winport;
-    cd.combitmap = bitmap;
-    cd.myscreen = 0;
-    cd.extint = IntuitionBase;
-    cd.colors = colors;
-    cd.halfcolors = halfcolors;
-    cd.mywindow2 = &fakewin;
-    cd.flag84 = &flag84;
-    cd.bmapmul = BMAPMUL;
-    cd.req_window = &fakewin;
-
-    /* no DOS requesters ("Please insert volume ...") - they would wait */
-    me = (struct Process *)FindTask(0);
-    old_winptr = me->pr_WindowPtr;
-    me->pr_WindowPtr = (APTR)-1;
-
-#ifdef EDSTUB_INIT
-    edstub_init();
-#endif
-    r->a[0] = (ULONG)edstub_tomain;
-    r->a[1] = (ULONG)&cd.openreq;
-    r->d[0] = 0;
-}
-
-void edstub_main_c(struct regs *r)
-{
-    in_main = 1;
-    edstub_main((const char *)r->a[0]);
-    in_main = 0;
-    closeall();
 }

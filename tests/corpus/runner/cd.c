@@ -17,7 +17,9 @@
  *   tokens=PATH        the token list (tests/data/ted-tokens.txt), for
  *                      finding the INCLUDEs of a source
  *   blitz2=, deflibs=, acidlibs=, defaultdbug=, ted=PATH   the blitz2:
- *                      directory (ted = tedstub)
+ *                      directory (ted = tedstub); with tedstub-c next to
+ *                      blitz2 that one as blitz2:blitz2 and no ted (the
+ *                      direct form, corpus_direct)
  *   assign=NAME|DIR    an assign to a directory of the CD (DIR relative,
  *                      "." = the CD); a name again is added (Assign ADD);
  *                      blitz2: is the compiler directory, then these
@@ -100,6 +102,7 @@ struct pass {
     char *work, *output, *reference, *current, *test, *report, *cd, *tokens;
     struct prevint intended;
     char *blitz2, *deflibs, *acidlibs, *defaultdbug, *ted, *cache;
+    char *direct;                       /* corpus_direct: blitz2:blitz2, no ted */
     char **assign_name, **assign_dir;
     size_t nassigns;
     char **source_rel, **source_out;    /* source=REL|OUT; only=REL: out is NULL */
@@ -275,6 +278,7 @@ static int parse(const char *text, char *err, size_t errlen)
                               "defaultdbug, ted are needed (report with reference or current)");
         return -1;
     }
+    P.direct = corpus_direct(P.blitz2, P.ted);
     if (P.reference && P.current) {
         snprintf(err, errlen, "reference= and current= exclude each other");
         return -1;
@@ -476,14 +480,19 @@ static char *worker_dir(unsigned w, const char *sub)
 
 static int stage_worker(unsigned w, FILE *log)
 {
-    const char *from[] = { P.blitz2, P.ted, P.deflibs, P.acidlibs, P.defaultdbug };
+    const char *from[] = { P.direct ? P.direct : P.blitz2, P.direct ? NULL : P.ted, P.deflibs,
+                           P.acidlibs, P.defaultdbug };
     const char *to[] = { "blitz2", "ted", "deflibs", "acidlibs", "defaultdbug" };
     char *d = worker_dir(w, "vol/blitz2/userlibs"), *o = worker_dir(w, "vol/out");
     size_t i;
     int r = d && o && !mkdir_p(d) && !mkdir_p(o) ? 0 : -1;
 
     for (i = 0; !r && i < 5; i++) {
-        char *t = str_printf("%s/w%u/vol/blitz2/%s", P.work, w, to[i]);
+        char *t;
+
+        if (!from[i])
+            continue;
+        t = str_printf("%s/w%u/vol/blitz2/%s", P.work, w, to[i]);
 
         r = t && !copy_file(from[i], t) ? 0 : -1;
         free(t);
@@ -908,6 +917,8 @@ static int cache_digest(const char *text, char hex[65])
     files[nfiles++] = P.acidlibs;
     files[nfiles++] = P.defaultdbug;
     files[nfiles++] = P.ted;
+    if (P.direct)
+        files[nfiles++] = P.direct;
     files[nfiles++] = P.tokens;
     if (P.reference)
         files[nfiles++] = P.reference;

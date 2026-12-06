@@ -391,6 +391,11 @@ static void job(ULONG index, char *src, BPTR idx)
     }
 }
 
+/* nothing before main */
+void edstub_init(void)
+{
+}
+
 void edstub_main(const char *arg)
 {
     ULONG size, index = 0;
