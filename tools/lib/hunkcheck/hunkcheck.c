@@ -138,3 +138,12 @@ int hunk_stored(const struct loadfile *lf, const char *name, FILE *out)
     }
     return bad;
 }
+
+int hunk_kick1(const struct loadfile *lf, const char *name, FILE *out)
+{
+    if (!lf->newtype)
+        return 0;
+    fprintf(out, "%s: hunk type $%X at offset $%zX: Kickstart 1.x's LoadSeg does not know it "
+            "(assemble with -kick1hunks)\n", name, (unsigned)lf->newtype, lf->newtype_at);
+    return 1;
+}

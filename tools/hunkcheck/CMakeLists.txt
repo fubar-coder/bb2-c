@@ -1,5 +1,5 @@
 # hunkcheck: checks of the hunks of a load file (README.md)
-set(HUNKCHECK_SUBCOMMANDS start layout stored)
+set(HUNKCHECK_SUBCOMMANDS start layout stored kick1)
 add_executable(hunkcheck main.cpp cmd_check.cpp)
 target_link_libraries(hunkcheck PRIVATE lib_cli lib_hunkcheck)
 set_target_properties(hunkcheck PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)

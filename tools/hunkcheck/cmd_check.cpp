@@ -1,10 +1,11 @@
 /*
- * hunkcheck start, layout, stored - checks of the hunks of a load file
+ * hunkcheck start, layout, stored, kick1 - checks of the hunks of a load file
  * (see hunkcheck.h).
  *
  *   hunkcheck start FILE SPEC...       e.g. hunkcheck start ted 0:6100 4:48e7
  *   hunkcheck layout LAYOUT FILE       e.g. hunkcheck layout code,bss exe
  *   hunkcheck stored FILE              every CODE/DATA hunk stored whole
+ *   hunkcheck kick1 FILE               only hunk types Kickstart 1.x knows
  *
  * Silent if everything is right; exit status 1 otherwise.
  */
@@ -98,6 +99,22 @@ void cmd_stored(CLI::App &app, int &status)
         if ((status = read_file(cli::name(*sub), *file, &lf)))
             return;
         status = hunk_stored(&lf, file->c_str(), stderr);
+        load_free(&lf);
+    });
+}
+
+void cmd_kick1(CLI::App &app, int &status)
+{
+    auto file = std::make_shared<std::string>();
+    CLI::App *sub = app.add_subcommand("kick1", "the load file has only hunk types Kickstart 1.x's LoadSeg knows");
+    sub->add_option("FILE", *file, "the load file")->required();
+    sub->footer(footer);
+    sub->callback([sub, file, &status] {
+        struct loadfile lf;
+
+        if ((status = read_file(cli::name(*sub), *file, &lf)))
+            return;
+        status = hunk_kick1(&lf, file->c_str(), stderr);
         load_free(&lf);
     });
 }

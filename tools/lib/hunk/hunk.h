@@ -67,6 +67,11 @@ struct loadfile {
     uint32_t table_size;        /* number of hunks in the header */
     uint32_t nhunks;            /* hunks found in the file */
     struct hunk *hunks;
+    uint32_t newtype;           /* the first hunk type in the file that
+                                   Kickstart 1.x's LoadSeg does not know
+                                   (HUNK_DREL32, HUNK_RELOC32SHORT,
+                                   HUNK_RELRELOC32), 0 = none */
+    size_t newtype_at;          /* its offset in the file */
 };
 
 /** @brief The big-endian word at p. */

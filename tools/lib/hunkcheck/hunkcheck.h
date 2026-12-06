@@ -3,7 +3,8 @@
  * be code and contain the given bytes at the given offsets.  For TED:
  * blitz2 calls offset 4 of the first hunk (`outside`), DOS a standalone
  * TED at offset 0 (bsr.w edstart).  Also: the layout of the hunks, and
- * that the CODE/DATA hunks are stored whole (no tail LoadSeg must clear).
+ * that the CODE/DATA hunks are stored whole (no tail LoadSeg must clear),
+ * and that it has only hunk types Kickstart 1.x knows.
  */
 #ifndef HUNKCHECK_H
 #define HUNKCHECK_H
@@ -55,6 +56,18 @@ int hunk_layout(const struct loadfile *lf, const char *layout, const char *name,
  */
 int hunk_stored(const struct loadfile *lf, const char *name, FILE *out);
 
+/**
+ * @brief Check that the load file has only hunk types Kickstart 1.x's
+ *        LoadSeg knows: no HUNK_DREL32 ($3F7), HUNK_RELOC32SHORT ($3FC)
+ *        or HUNK_RELRELOC32 ($3FD) (vasm writes relocations so without
+ *        -kick1hunks); LoadSeg of Kickstart 1.3 refuses such a file with
+ *        IoErr 121.
+ * @param lf    the load file
+ * @param name  the prefix of the messages
+ * @param out   the messages
+ * @return 0 = ok, 1 = a hunk type of Kickstart 2.0 or later
+ */
+int hunk_kick1(const struct loadfile *lf, const char *name, FILE *out);
 
 #ifdef __cplusplus
 }

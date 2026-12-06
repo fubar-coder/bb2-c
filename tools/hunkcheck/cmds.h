@@ -10,5 +10,6 @@
 void cmd_start(CLI::App &app, int &status);
 void cmd_layout(CLI::App &app, int &status);
 void cmd_stored(CLI::App &app, int &status);
+void cmd_kick1(CLI::App &app, int &status);
 
 #endif

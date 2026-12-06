@@ -1,7 +1,8 @@
 // test_hunkcheck - hunk_check: match, mismatch, first hunk not code,
 // check behind the hunk, bad spec; hunk_layout: match, another type, a
 // missing chip flag, too few and too many hunks, bad layout; hunk_stored:
-// hunks stored whole, a data and a code hunk with an unstored tail.
+// hunks stored whole, a data and a code hunk with an unstored tail;
+// hunk_kick1: RELOC32 passes, each relocation hunk type of Kickstart 2.0 fails.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -110,6 +111,49 @@ static int stored(uint32_t code_size, uint32_t data_size, char *msg, size_t len)
     return r;
 }
 
+/* hunk_kick1: a code hunk with one relocation block of type `reloc` (RELOC32 as
+   longs, the others in the word format) */
+static int kick1(uint32_t reloc, char *msg, size_t len)
+{
+    buf f;
+    struct loadfile lf;
+    char err[200];
+    FILE *out = tmpfile();
+    int r;
+
+    REQUIRE(out != NULL);
+    put32(f, HUNK_HEADER);
+    put32(f, 0);
+    put32(f, 1);
+    put32(f, 0);
+    put32(f, 0);
+    put32(f, 2);
+    put32(f, HUNK_CODE);
+    put32(f, 2);
+    put32(f, 0x00000004);
+    put32(f, 0x4e754e75);
+    put32(f, reloc);
+    if (reloc == HUNK_RELOC32) {
+        put32(f, 1);
+        put32(f, 0);
+        put32(f, 0);
+        put32(f, 0);
+    } else {
+        put16(f, 1);
+        put16(f, 0);
+        put16(f, 0);
+        put16(f, 0);                    /* the end; 8 bytes: no padding */
+    }
+    put32(f, HUNK_END);
+    REQUIRE(load_parse(f.data(), f.size(), &lf, err, sizeof err) == 0);
+    r = hunk_kick1(&lf, "ted", out);
+    rewind(out);
+    msg[fread(msg, 1, len - 1, out)] = 0;
+    fclose(out);
+    load_free(&lf);
+    return r;
+}
+
 TEST_CASE("hunkcheck", "[hunkcheck]")
 {
     char msg[500];
@@ -149,4 +193,11 @@ TEST_CASE("hunkcheck", "[hunkcheck]")
     CHECK(stored(2, 1, msg, sizeof msg) == 1
           && strstr(msg, "ted: hunk 0 (code) has $8 bytes, only $4 stored")
           && !strstr(msg, "hunk 1"));
+
+    /* only HUNK_RELOC32: Kickstart 1.x loads it; the word formats of 2.0 fail */
+    CHECK(kick1(HUNK_RELOC32, msg, sizeof msg) == 0 && !*msg);
+    CHECK(kick1(HUNK_DREL32, msg, sizeof msg) == 1
+          && strstr(msg, "ted: hunk type $3F7 at offset $") && strstr(msg, "-kick1hunks"));
+    CHECK(kick1(HUNK_RELOC32SHORT, msg, sizeof msg) == 1 && strstr(msg, "hunk type $3FC"));
+    CHECK(kick1(HUNK_RELRELOC32, msg, sizeof msg) == 1 && strstr(msg, "hunk type $3FD"));
 }

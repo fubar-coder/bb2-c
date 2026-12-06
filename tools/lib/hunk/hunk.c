@@ -187,6 +187,10 @@ int load_parse(const uint8_t *buf, size_t size, struct loadfile *lf, char *err, 
         case HUNK_RELOC32SHORT:
         case HUNK_DREL32:
         case HUNK_RELRELOC32:
+            if (!lf->newtype) {
+                lf->newtype = t;
+                lf->newtype_at = at;
+            }
             if (cur < 0)
                 return fail(lf, err, errlen, "relocation hunk $%X at %zu outside a hunk", t, at);
             while ((n = rd16(&r)) != 0 && !r.bad) {

@@ -351,7 +351,8 @@ add_test(NAME blitz2_libcode_files COMMAND ${CMAKE_COMMAND} -E env "LIBCODE_FILE
 #   blitz2.lst     vasm listing (addresses + opcodes)
 #   blitz2.map     TSV address -> file:line, bytes, source
 #   blitz2.labels  TSV address, label, file:line
-# The same step checks that listing and binary agree (refcheck listing-verify).
+# The same step checks that listing and binary agree (refcheck listing-verify)
+# and that the file has only hunk types Kickstart 1.x knows (hunkcheck kick1).
 # -kick1hunks: the relocations as HUNK_RELOC32 like Devpac, not vasm's
 # short form (HUNK_DREL32), which LoadSeg only knows from Kickstart 2.0
 # on - the reference runs on the A500 with Kickstart 1.3 as well
@@ -374,7 +375,8 @@ add_custom_command(
 	COMMAND ${REFCHECK} listing-map ${ref}.lst > ${ref}.map
 	COMMAND ${REFCHECK} listing-labels ${ref}.lst > ${ref}.labels
 	COMMAND ${REFCHECK} listing-verify ${ref}.lst ${ref}
-	DEPENDS ${BLITZ2_REF_INPUTS} ${REFCHECK} host_tools
+	COMMAND ${HUNKCHECK} kick1 ${ref}
+	DEPENDS ${BLITZ2_REF_INPUTS} ${REFCHECK} ${HUNKCHECK} host_tools
 	WORKING_DIRECTORY ${BLITZ2_ORIG_DIR}
 	COMMENT "Assembling the original blitz2.s (reference)"
 	VERBATIM)

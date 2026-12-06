@@ -46,7 +46,7 @@ static int run_intended(const char *table, const char *intended, const uint8_t *
         { HUNK_DATA, cdata, csize, 0, NULL, NULL, 3, data_syms, 0, 0 },
         { HUNK_BSS, NULL, 16, 0, NULL, NULL, 1, bss_syms, 0, 0 },
     };
-    struct loadfile c = { NULL, 0, NULL, 2, 2, hunks };
+    struct loadfile c = { NULL, 0, NULL, 2, 2, hunks, 0, 0 };
     struct checkdata_table t;
     struct checkdata_intended in = { NULL, 0 };
     char err[200];
@@ -231,7 +231,7 @@ TEST_CASE("checkdata: checks", "[checkdata]")
         static const uint8_t cd[4] = { 'A', 'B', 'C', 'D' };
         struct hunk_symbol syms[] = { { "_abcd", 5, 0 } };
         struct hunk h = { HUNK_DATA, cd, 4, 0, NULL, NULL, 1, syms, 0, 0 };
-        struct loadfile c = { NULL, 0, NULL, 1, 1, &h };
+        struct loadfile c = { NULL, 0, NULL, 1, 1, &h, 0, 0 };
         char err[200], report[400];
         FILE *out = tmpfile();
         REQUIRE(out != NULL);

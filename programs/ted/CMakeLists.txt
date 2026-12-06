@@ -42,7 +42,8 @@ add_custom_command(
 	COMMAND ${REFCHECK} listing-map ${REF_DIR}/ted.lst > ${REF_DIR}/ted.map
 	COMMAND ${REFCHECK} listing-labels ${REF_DIR}/ted.lst > ${REF_DIR}/ted.labels
 	COMMAND ${REFCHECK} listing-verify ${REF_DIR}/ted.lst ${REF_DIR}/ted
-	DEPENDS ${REF_INPUTS} ${REFCHECK} host_tools
+	COMMAND ${HUNKCHECK} kick1 ${REF_DIR}/ted
+	DEPENDS ${REF_INPUTS} ${REFCHECK} ${HUNKCHECK} host_tools
 	WORKING_DIRECTORY ${TED_ORIG_DIR}
 	COMMENT "Assembling the original ted.s (reference)"
 	VERBATIM)
@@ -51,6 +52,15 @@ add_custom_command(
 # originals_refbuild builds it for the preset originals) and the target
 # ted-checkdata that writes the reference data of checkdata below
 add_custom_target(ted_ref DEPENDS ${REF_DIR}/ted)
+# the check "hunkcheck kick1" of the build step (here and of blitz2_ref) with
+# an input assembled with and without -kick1hunks: the second must fail
+foreach(k ON OFF)
+	add_test(NAME hunkcheck_kick1_${k} COMMAND ${CMAKE_COMMAND} -DVASM=${VASM} -DHUNKCHECK=${HUNKCHECK}
+		-DSRC=${PROJECT_SOURCE_DIR}/tools/tests/data/kick1hunks.s
+		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/kick1hunks-${k}.bin -DKICK1HUNKS=${k}
+		-P ${PROJECT_SOURCE_DIR}/cmake/check-kick1hunks.cmake)
+endforeach()
+set_tests_properties(hunkcheck_kick1_OFF PROPERTIES WILL_FAIL TRUE)
 
 # TED-C's screen fonts of 256 glyphs (fonts/fonts.cmake, spec
 # tooling/ted-font): TED 1.1's chars8.b / chars.b and the glyph sources
