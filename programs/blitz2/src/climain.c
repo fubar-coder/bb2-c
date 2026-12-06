@@ -5,14 +5,16 @@
  * main runs climain on the compiler's stack (b2_runonstack); climain
  * takes the command line (cli_args of the program: compargs.c,
  * ab3main.c), the stack size of the compiled programs from the CLI as
- * blitz2 does (progmain.c), and calls b2_start, the run of the job on the
- * headless editor (ed_main: clirun.c) and b2_end (b2api.h).  The return
- * code is the job's (ab3job.h).
+ * blitz2 does (progmain.c), and runs the session of the headless editor,
+ * the master of the compiler (edstub_session: b2_create ... b2_destroy of
+ * b2api.h around the run of the job, clirun.c).  The return code is the
+ * job's (ab3job.h).
  */
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <dos/dosextens.h>
 #include "blitz2.h"
+#include "edstub.h"
 #include "ab3job.h"
 #include "clirun.h"
 
@@ -36,9 +38,7 @@ static int climain(APTR a)
 #if !final
     stack = 4000;
 #endif
-    if (b2_start(stack, cli_debugger))
-        ed_main("");                    /* the run of clijob */
-    b2_end();
+    edstub_session(stack, cli_debugger, "");    /* the run of clijob */
     if (ext_result(&rc))
         return rc;
     return clijob && clijob->started ? clijob->result : RETURN_FAIL;

@@ -3,12 +3,15 @@
  * by the host program (design D1 of the change compiler-static-library).
  *
  * The services of the original's comdata table (ted.s comdata, the
- * offsets in the comments), their data and the editor's session as C
- * functions.  Each program links one implementation:
+ * offsets in the comments) and their data as C functions.  The editor's
+ * session (init, main loop, teardown) is not here: the host is the
+ * master and runs it itself around the calls of b2api.h (design D1a,
+ * D4).  Out of memory is no service: the compiler returns it as a status
+ * (b2api.h B2_NOMEM, D-040).  Each program links one implementation:
  *
- *   ted                  programs/ted/src/host.c and main.c: TED itself
+ *   ted                  programs/ted/src/host.c: TED itself
  *   blitz2-compiler,     shared/edstub (services.c, direct.c): the
- *   blitz2-ab3,          headless editor, with the program's main
+ *   blitz2-ab3,          headless editor, with the program's run
  *   tedstub-c,           (edstub_main: clirun.c, the job logic of
  *   tedstub-ab3          tedstub)
  *
@@ -25,34 +28,10 @@ struct Screen;
 struct Window;
 struct IntuitionBase;
 
-/* ================================================ the editor's session */
-
-/**
- * @brief Loads and initialises the editor, where blitz2.s loads
- *        blitz2:ted (b2_start, blitz2.s:1392).
- *
- * Hands the editor the compiler's token list, menu and characters
- * (b2api.h) and sets IntuitionBase.
- *
- * @return FALSE if the editor cannot be loaded or its init fails (then
- *         nothing of it is left)
- */
-BOOL ed_init(void);
-
-/** @brief Releases the editor (b2_end, blitz2.s:1460 fail3). */
-void ed_exit(void);
-
-/**
- * @brief Runs the editor's main loop until the user quits; called by the
- *        program between b2_start and b2_end, not by the library.
- * @param file  the file to edit (empty: none)
- */
-void ed_main(char *file);
-
 /* ================================================ the editor's data */
 
 /** @brief The editor's IntuitionBase (comdata+44), which the compiler
- *         uses as its own; set by ed_init. */
+ *         uses as its own; set by the editor's init, before b2_load. */
 extern struct IntuitionBase *IntuitionBase;
 
 /** @brief The editor's screen (comdata+40). */
@@ -154,14 +133,5 @@ void ed_sleepon(void);
  * @param column  the byte column of the cell
  */
 void ed_progress(UWORD bar, UWORD column);
-
-/** @brief Does ed_nomem show the editor's out of memory alert (TED-C,
- *         #369)?  TRUE for TED; FALSE for the headless editor, which
- *         reports out of memory as an error of the compiler (ed_error). */
-BOOL ed_hasnomem(void);
-
-/** @brief The editor's out of memory alert (comdata+114, TED-C, #369);
- *         only if ed_hasnomem. */
-void ed_nomem(void);
 
 #endif

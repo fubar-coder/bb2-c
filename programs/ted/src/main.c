@@ -12,6 +12,7 @@
 #include <proto/dos.h>
 #include <proto/intuition.h>
 #include "ted.h"
+#include "progmain.h"
 
 /* SysBase, DOSBase (wbheader `dos`): libnix's startup */
 struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int`, also the compiler's (b2host.h) */
@@ -221,9 +222,9 @@ struct Gadget specialreqga1 = {NULL, 208, 156, 80, 12, 0, 5, 1, (APTR)&specialre
    docs/ted/deviations.md): its start is blitz2's, blitz2main
    (programs/blitz2/src/progmain.c, the stack and the file from the CLI or
    the Workbench), on libnix's startup, which opens dos.library and replies
-   the Workbench message at the end; the compiler's start (b2_start) calls
-   ed_init where blitz2 called outside, and the program calls ed_main where
-   blitz2 called .tomain (b2host.h). */
+   the Workbench message at the end; TED is the master of the compiler
+   (prog_session, below): it calls outside and .tomain where blitz2 called
+   them, between the calls of b2api.h. */
 
 /* --------------------------------------------------- start / end */
 
@@ -274,24 +275,24 @@ static void tedend(int from)
         /* closedos: DIFF, dos.library is libnix's */
     }
     /* ted.s:132 fail1: d0 = ext.l returncode.  Fixed (#357): -1 when the
-       editor could not start, 0 after the editor (the original's wb_exit
-       overwrote it with wbmess, survey-01 I.1); the compiler's start reads
-       ed_init's result */
+       editor could not start or could not go on, 0 after the editor (the
+       original's wb_exit overwrote it with wbmess, survey-01 I.1); the
+       program's return code then (prog_session) */
 }
 
-/* ted.s:24 outside - the editor's init, called by the compiler's start
-   (b2host.h ed_init, where blitz2.s loads blitz2:ted): the 14 words of
-   edstruct are the compiler's (b2api.h), then the libraries, the screen,
-   the empty text, the pointer and the COMPILER menu.  FALSE after a
-   failure, with nothing of the editor left. */
-BOOL ed_init(void)
+/* ted.s:24 outside - the editor's init, called by prog_session after
+   b2_create (where blitz2.s loads blitz2:ted): the 14 words of edstruct
+   are the compiler's (b2api.h), then the libraries, the screen, the empty
+   text, the pointer and the COMPILER menu.  FALSE after a failure, with
+   nothing of the editor left. */
+static BOOL outside(void)
 {
     returncode = -1;
     /* the 14 words of edstruct -> tokens..remark: the compiler's token
        list, menu and characters; the callbacks are b2api.h's calls (the
        pointers mark that there is a compiler, fileopen2 and realsave test
        them) */
-    tokens = (struct tokennode *)b2_toklist();
+    tokens = (struct tokennode *)b2_toklist(tedb2);
     menitems = (UBYTE *)b2_menus;
     loadxtra = (APTR)b2_loadxtra;
     savextra = (APTR)b2_savextra;
@@ -360,17 +361,11 @@ BOOL ed_init(void)
     return TRUE;
 }
 
-/* blitz2.s:1460 fail3 unloads the editor: TED is part of the program,
-   its teardown is the end of ed_main or of a failed ed_init */
-void ed_exit(void)
-{
-}
-
-/* ted.s:87 .tomain - the editor's main loop with the file name (b2host.h
-   ed_main; a0toname keeps it whole, the original split it by the
-   caller's d0 there, fixed #340), then the teardown.  `.edmain` (ted.s:86,
-   progfile of TED alone) is blitz2main's file. */
-void ed_main(char *file)
+/* ted.s:87 .tomain - the editor's main loop with the file name
+   (a0toname keeps it whole, the original split it by the caller's d0
+   there, fixed #340), then the teardown.  `.edmain` (ted.s:86, progfile
+   of TED alone) is blitz2main's file. */
+static void tomain(char *file)
 {
     UBYTE *name = (UBYTE *)file, *fullname;
     jmp_buf loadjb;                     /* the start file's outmem frame */
@@ -440,6 +435,40 @@ void ed_main(char *file)
     if (defalt)
         savedefs();
     tedend(END_ALLOCFAILED);
+}
+
+/* the master of the compiler (progmain.h; design D4 of the change
+   compiler-static-library, decision "Compiler instances: handle API and
+   TED as master now, context later"): blitz2.s begin's order with TED's
+   init and main loop where blitz2 loaded and called blitz2:ted */
+struct b2 *tedb2;
+
+int prog_session(ULONG stack, char *file)
+{
+    WORD rc;
+
+    /* blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
+    if (!(tedb2 = b2_create(stack)))
+        return -1;
+    /* @1392: TED's init where blitz2.s loads blitz2:ted; failed: fail2a */
+    if (!outside()) {
+        b2_destroy(tedb2);
+        tedb2 = NULL;
+        return returncode;
+    }
+    /* the version requester, the libraries, the object buffers; out of
+       memory on the way: TED's alert (#369, D-040) */
+    if (b2_load(tedb2) == B2_NOMEM)
+        doalert();
+    b2_ready(tedb2, TRUE);
+    /* jsr (a1): the main loop with the file, then TED's teardown */
+    tomain(file);
+    rc = b2_destroy(tedb2);
+    tedb2 = NULL;
+    /* the return code: TED's failure code when the editor fails (-1,
+       #357), the compiler's otherwise - decision "The TED-alone bug-orig
+       scripts under TED as master", (A) */
+    return returncode ? returncode : rc;
 }
 
 /* ---------------------------------------------- main editor loop */

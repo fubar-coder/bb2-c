@@ -95,22 +95,34 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
 **The boundary between the library and a program** is two C headers
 (`programs/blitz2/src/`), bound at link time, no function table:
 
-* `b2api.h`, what the program calls: `b2_runonstack` (runs the session on
-  a compiler stack of 32 KB when the start stack is smaller, #1080),
-  `b2_start(stack, debugger)` and `b2_end()` (the compiler's `begin` before
-  and after the editor's main loop), `b2_menu(item, firstline, numlines)`
-  (the callback `menu`), `b2_loadxtra(fh)`, `b2_savextra(fh)`, the token
-  list `b2_toklist()`, the menu texts `b2_menus` and the four separator
-  characters `b2_chars` (the contents of the original's `edstruct`).
-* `b2host.h`, what the program implements: `ed_init`, `ed_exit` and
-  `ed_main(file)` (the editor's session) and the services of the original's
+* `b2api.h`, what the program calls, with the handle of a compiler
+  instance (`struct b2 *`; one instance at a time, a static object of the
+  library): `b2_create(stack)`, `b2_load`, `b2_ready(debugger)` and
+  `b2_destroy` (the compiler's `begin` before the editor's init, between
+  it and the main loop, and the cleanup after it),
+  `b2_menu(item, firstline, numlines, &menuret)` (the callback `menu`),
+  `b2_loadxtra(fh)`, `b2_savextra(fh)`, the token list `b2_toklist`;
+  outside an instance `b2_runonstack` (runs the session on a compiler
+  stack of 32 KB when the start stack is smaller, #1080), the menu texts
+  `b2_menus` and the four separator characters `b2_chars` (the contents
+  of the original's `edstruct`). Out of memory is a status the calls
+  return (`B2_NOMEM`); the library shows nothing of its own (D-040).
+* `b2host.h`, what the program implements: the services of the original's
   `comdata` table as C functions with C arguments (`ed_openreq`,
   `ed_getinput`, `ed_error`, `ed_ezfreq`, `ed_tokone`, `ed_openio`,
-  `ed_progress`, `ed_nomem` ...), plus the editor's data
+  `ed_progress` ...), plus the editor's data
   (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
   implements them in `programs/ted/src/host.c`, the headless editor in
   `shared/edstub/services.c`. The correspondence to the offsets of the
   original's table: [ted/comdata.md](ted/comdata.md), section 2.
+
+**The host is the master.** The program creates the compiler, runs its
+editor and ends the compiler: TED (`prog_session` in
+`programs/ted/src/main.c`), the headless editor (`edstub_session` in
+`shared/edstub/direct.c`, called by `climain.c` and, for `tedstub-c`, by
+`progmain.c`). On `B2_NOMEM` TED shows its out of memory alert, the
+headless editor reports the error "Out of Memory" (on the command line
+with the file and the line, at the start as a set-up error).
 
 Not part of the port: a `comdata` table, register stubs, a second
 program loaded by the compiler. The original interface exists in the port
@@ -119,20 +131,22 @@ only between the original compilers and `tedstub` (`shared/edstub/`,
 in the tests.
 
 **The start order** is the original's (2.2), with the editor's load
-replaced by `ed_init`: the launcher runs `ted`, libnix13's startup calls
+replaced by TED's init: the launcher runs `ted`, libnix13's startup calls
 `main` (`progmain.c`), which runs `blitz2main` on the compiler's stack
 (`b2_runonstack`: the CLI argument or the Workbench project, the stack of
 the compiled programs from the CLI or the tool's `.info`, `progfile`);
-`blitz2main` calls `b2_start` (the compiler's first allocations,
-`mathffp.library`, the constant and macro buffers, then the host's
-`ed_init`: TED's screen, window and fonts; then the version requester,
-`makelibs`, `loadlibs`, `makeiallox`, "OKEE DOKEE", the panic signal,
-`defaultdbug`), `ed_main(progfile)` (TED's main loop, which calls
-`b2_menu`, `b2_loadxtra` and `b2_savextra`) and `b2_end` (the cleanup in
-the original's order, the host's `ed_exit`); the return code is the
-compiler's (#22). The order is the original's so that the tests that
-make allocations fail by size and count (`tools/inject`) still hit the
-same allocation.
+`blitz2main` calls TED's `prog_session`, which calls `b2_create` (the
+compiler's first allocations, `mathffp.library`, the constant and macro
+buffers), TED's init (`outside`: screen, window and fonts), `b2_load`
+(the version requester, `makelibs`, `loadlibs`, `makeiallox`),
+`b2_ready` ("OKEE DOKEE", the panic signal, `defaultdbug`), TED's main
+loop with `progfile` and its teardown (`.tomain`; the main loop calls
+`b2_menu`, `b2_loadxtra` and `b2_savextra`) and `b2_destroy` (the
+compiler's cleanup in the original's order). The return code is TED's
+failure code (-1, #357) when the editor fails, the compiler's otherwise
+(#22). The order is the original's so that the tests that make
+allocations fail by size and count (`tools/inject`) still hit the same
+allocation.
 
 **The a4 area.** `ted` holds TED's and the compiler's data in one
 `-fbaserel` area of at most 65,534 bytes. Zero-initialised buffers of
@@ -168,7 +182,7 @@ CLI/WB
   │
   ▼
 blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
-  │     actualbegin/begin (blitz2.s:1353)        main.c b2_start()/b2_end()
+  │     actualbegin/begin (blitz2.s:1353)        main.c b2_create() ... b2_destroy()
   │       LoadSeg("blitz2:ted")
   │       jsr BADDR(seg)+8  ──────────────►  TED outside (ted.s:24)
   │          a1 = &edstruct                     copies edstruct (28 bytes),
@@ -193,8 +207,9 @@ blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
   first instruction. `outside` recognises the compiler by a1 ≠ 0 (`external`).
 * TED answers with a0 = main entry `.tomain`, a1 = `comdata`
   (table of the editor services, section 3.2) and Z=1 (`moveq #0,d0`).
-* C port: no load and no register calls: `b2_start` calls the host's
-  `ed_init()` (`b2host.h`) at this point, TED's main loop calls
+* C port: no load and no register calls: TED is the master and calls its
+  init (`outside`) at this point, between `b2_create` and `b2_load`
+  (`b2api.h`, 1.2); TED's main loop calls
   `b2_menu`, `b2_loadxtra` and `b2_savextra` (`b2api.h`); `stopcode` is
   the Exec exception handler (`glue.c`) as in the original. The register
   interface of the original exists only between the original compilers
@@ -209,12 +224,12 @@ The column "C port" gives the function that does the step in the port
 |---|---|---|---|
 | 0 | – | `progmain.c main()`, `main.c b2_runonstack()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB; the C evaluator's recursion at the limits of the original's tables alone needs up to about 33 KB, so the stack check refuses the deepest of them, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
 | 1 | `wbheader` (include), `mainbit` 253 | `progmain.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
-| 2 | `begin` 1357 | `main.c b2_start()` | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
+| 2 | `begin` 1357 | `main.c b2_create()` (called by TED's `prog_session`) | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
-| 4 | 1392 | `host ed_init()` | `LoadSeg("blitz2:ted")`, init call (2.1); in the port TED is linked in and `ed_init` is its init (screen, window, fonts) |
-| 5 | 1405–1416 | | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: `ed_openreq`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
-| 6 | 1418–1440 | | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg` |
-| 7 | 1441 | `ed_main(progfile)` (`progmain.c`) | `jsr (a0)` = editor main loop with a0 = `progfile` |
+| 4 | 1392 | TED `outside()` (the host's init) | `LoadSeg("blitz2:ted")`, init call (2.1); in the port TED is linked in and the master: its `prog_session` calls its init (screen, window, fonts) |
+| 5 | 1405–1416 | `main.c b2_load()` | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: `ed_openreq`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
+| 6 | 1418–1440 | `main.c b2_ready()` | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg` |
+| 7 | 1441 | TED `.tomain` (`prog_session`) | `jsr (a0)` = editor main loop with a0 = `progfile` |
 
 The `.xtra` file is **not** read by blitz2 at startup, but by TED when loading
 a source, via the callback `loadxtra` (3.4). Residents are loaded
@@ -225,7 +240,7 @@ along with it.
 When the editor main loop returns (`blitz2.s:1448 .skip`):
 `FreeSignal`, `UnLoadSeg(dseg)`, `freeemup` (compiler lists), `freeres`
 (residents), `freelibs`, then the failure chain `fail3` … `fail0`
-(`UnLoadSeg` TED (port: `ed_exit`), object buffer, macro buffer, dos, constant buffer,
+(`UnLoadSeg` TED (port: TED's teardown, before `b2_destroy`), object buffer, macro buffer, dos, constant buffer,
 mathffp), `flushlibs` (AllocMem of more than 256 MB, so that Exec removes unused
 libraries). In the original the return value set in `returncode`
 is lost in `wb_exit` (d0 is overwritten, survey-01); the port returns

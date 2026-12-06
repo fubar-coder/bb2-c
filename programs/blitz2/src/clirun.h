@@ -50,7 +50,7 @@ void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
 BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detail, WORD line,
                  BOOL error, const char *inc, ULONG incline);
 
-/** @brief Load blitz2:defaultdbug at the start (b2_start): the program's
+/** @brief Load blitz2:defaultdbug at the start (b2_ready): the program's
  *         choice (compargs.c, ab3main.c). */
 extern const BOOL cli_debugger;
 

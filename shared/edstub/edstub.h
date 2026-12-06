@@ -17,8 +17,9 @@
  *                (-nostdlib, -ffreestanding): no startup code, no libc, no
  *                libgcc - no 32 bit multiplication or division
  *   direct.c     the direct binding: linked with the compiler library
- *                (b2api.h) into one program, ed_init, ed_main and ed_exit
- *                of b2host.h (tedstub-c, blitz2-compiler, blitz2-ab3)
+ *                (b2api.h) into one program, the master of the compiler
+ *                (edstub_session; tedstub-c, tedstub-ab3, blitz2-compiler,
+ *                blitz2-ab3)
  *
  * A program on a binding gets the compiler's token list and calls (the
  * compiler's calls below) and runs its own main (edstub_main) instead of
@@ -41,7 +42,7 @@
 /**
  * @brief The program part, provided by the program on the frame.
  *
- * Called by the editor's main entry (ed_main); when it returns, the frame
+ * Called by the editor's main entry (edstub_run); when it returns, the frame
  * closes everything and the compiler quits.
  *
  * @param arg  the editor's argument (the file name the compiler got)
@@ -119,6 +120,19 @@ void edstub_set_progress(int on);
  * @param bmapmul  bytes per row
  */
 void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
+
+/**
+ * @brief The session of the direct binding (direct.c), the master of the
+ *        compiler: b2_create, edstub_open and edstub_init, b2_load,
+ *        b2_ready, edstub_run, edstub_close, b2_destroy (b2api.h, design
+ *        D4).  Out of memory returned by the compiler is the error
+ *        "Out of Memory" (ed_error).
+ * @param stack     the stack size of the compiled programs
+ * @param debugger  load blitz2:defaultdbug (b2_ready)
+ * @param file      edstub_main's argument
+ * @return the compiler's return code (b2_destroy), -1 if the start failed
+ */
+int edstub_session(ULONG stack, BOOL debugger, const char *file);
 
 /* ============================================ the frame (services.c) */
 

@@ -520,18 +520,6 @@ void ed_error(const char *m)
     LOG_END;
 }
 
-/* no out of memory alert of TED-C (#369): the compiler reports out of
-   memory as an error */
-BOOL ed_hasnomem(void)
-{
-    return FALSE;
-}
-
-void ed_nomem(void)
-{
-    edstub_log("nomem");
-}
-
 /* ---------------------------------------------------------------------
  * the racing stripe (#980, edstub.h): the bitmap with guards, the
  * progress call of TED-C.  No multiplication (no libgcc): row offsets by

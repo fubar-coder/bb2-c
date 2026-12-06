@@ -582,10 +582,11 @@ void err(const char *msg)
             endstop();
         }
         ext_errpos();
-        if (msg == nomemtext)               /* Fixed (#369) */
-            nomempending = ed_hasnomem();   /* TED-C's notice after the
-                                               cleanup, else the error now */
-        if (!nomempending || msg != nomemtext)
+        /* Fixed (#369): out of memory is no error requester; the compile
+           ends here and the menu call returns it as its status (D-040) */
+        if (msg == nomemtext)
+            nomempending = TRUE;
+        else
             ed_error(msg);                  /* comdata+12, a0 = msg */
     }
     /* .quiet: d0 = msg */
@@ -609,15 +610,12 @@ void nomemnote(void)
     nomempending = TRUE;
 }
 
-void nomemshow(void)
+B2STATUS nomemstatus(void)
 {
     if (!nomempending)
-        return;
+        return B2_OK;
     nomempending = FALSE;
-    if (ed_hasnomem())
-        ed_nomem();
-    else
-        ed_error(nomemtext);
+    return B2_NOMEM;
 }
 
 /* warnings (parse.h; change compiler-warnings, design D1/D2) */

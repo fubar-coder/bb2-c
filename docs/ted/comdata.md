@@ -73,8 +73,8 @@ has two of its own for tests of the original compilers:
   (`programs/ted/src/screen.c`), the headless host writes it to its log
   (`shared/edstub/services.c`).
 * 106 the marker `'TEDm'`, which `tedstub` keeps 0: no out of memory
-  addition (the notice of the failure is the compiler's own, `ed_nomem`,
-  where the host has it: `ed_hasnomem`).
+  addition (the port's compiler returns out of memory as a status,
+  `B2_NOMEM` of b2api.h, and the host shows it, D-040).
 
 Offsets asserted in `shared/edstub/comdata.c`.
 

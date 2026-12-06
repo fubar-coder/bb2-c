@@ -96,9 +96,10 @@ endif()
 
 # ted: the program, TED with the compiler linked in (change
 # compiler-static-library, design D4): blitz2's start (progmain.c: the
-# stack, the arguments of the CLI or the Workbench, b2_start, the editor's
-# main loop, b2_end), the compiler library and TED's objects, which
-# implement the editor's services of b2host.h (src/host.c, src/main.c);
+# stack, the arguments of the CLI or the Workbench), TED as the master of
+# the compiler (src/main.c prog_session: b2_create ... b2_destroy around
+# its init and main loop), the compiler library and TED's objects, which
+# implement the editor's services of b2host.h (src/host.c);
 # libnix13's startup, link-time optimisation of the compiler, one a4 area
 # (blitz2_program, programs/blitz2).  ted.sym: the same link with symbols,
 # for refcheck data below and for debugging (strip cannot handle the

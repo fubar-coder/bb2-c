@@ -336,7 +336,7 @@ void ext_assigncheck(UWORD vartype);
 /* ================================= the end of the program, a command line */
 
 /**
- * @brief The compiler is done (b2_end returned): blitz2main (progmain.c),
+ * @brief The compiler is done (b2_destroy returned): blitz2main (progmain.c),
  *        climain (climain.c).
  * @param rc  the return code of the program if handled
  * @return TRUE if handled, else the program's own return code (blitz2main:

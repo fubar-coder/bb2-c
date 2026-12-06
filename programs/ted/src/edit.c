@@ -116,14 +116,18 @@ void gadget(const struct tedevent *ev)
    showall */
 void extmenu(UWORD code)
 {
+    UWORD ret;
     WORD line;
 
     if (!menurout)
         return;                                 /* .skip */
     /* lsr #4,d6; a5 = firstitem, d7 = numlines: the compiler's menu
        (b2api.h, the item, the first line and the number of lines; it
-       allocates itself and cleans up, fixed #369) */
-    line = (WORD)b2_menu((UWORD)(code >> 4), (struct editem *)firstitem, numlines);
+       allocates itself and cleans up, fixed #369); out of memory on the
+       way: TED's alert (D-040) */
+    if (b2_menu(tedb2, (UWORD)(code >> 4), (struct editem *)firstitem, numlines, &ret) == B2_NOMEM)
+        doalert();
+    line = (WORD)ret;
     showme();
     /* move.l thisitem,a4: gotolined0 starts from thisitem */
     if (line == -2) {

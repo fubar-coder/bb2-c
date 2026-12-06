@@ -1,41 +1,72 @@
 /*
  * direct.c - the direct binding of the headless editor (edstub.h): the
  * services (services.c) linked with the compiler library into one
- * program.  The editor's session of b2host.h (ed_init, ed_main,
- * ed_exit) and the compiler's calls as calls of b2api.h.  Compiled with
- * the compiler's options and linked with libnix (tedstub-c,
- * blitz2-compiler, blitz2-ab3).
+ * program.  The headless editor is the master of the compiler (design
+ * D1a and D4 of the change compiler-static-library): edstub_session
+ * creates it, opens, initialises, runs and closes the editor and ends
+ * it; the compiler's calls go to b2api.h with the instance, and out of
+ * memory, a status of the calls (D-040), is reported as the error
+ * nomemtext through ed_error, as the headless editor got it before.
+ * Compiled with the compiler's options and linked with libnix
+ * (tedstub-c, tedstub-ab3, blitz2-compiler, blitz2-ab3).
  */
 #include <setjmp.h>
 #include <string.h>
 #include <exec/types.h>
 #include "b2api.h"
 #include "edstub.h"
+#include "progmain.h"
 
 /* the main entry's frame for edstub_abort */
 static jmp_buf mainjmp;
 
-/* where blitz2.s loads blitz2:ted: the frame instead, then the
-   program's set-up */
-BOOL ed_init(void)
+/* the compiler instance of the session */
+static struct b2 *b2h;
+
+/* the compiler's error text of out of memory (parse.c nomemtext) */
+static const char nomemtext[] = "Out of Memory";
+
+/* out of memory: the error of the compiler, during a menu item kept by
+   the program's error hook with the line of menuret, else a set-up
+   error (the start, loadxtra) */
+static void nomem(B2STATUS st)
 {
-    if (!edstub_open())
-        return FALSE;
+    if (st == B2_NOMEM)
+        ed_error(nomemtext);
+}
+
+int edstub_session(ULONG stack, BOOL debugger, const char *file)
+{
+    WORD rc;
+
+    /* blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
+    if (!(b2h = b2_create(stack)))
+        return -1;
+    /* where blitz2.s loads blitz2:ted: the frame, then the program's
+       set-up */
+    if (!edstub_open()) {
+        rc = b2_destroy(b2h);
+        b2h = 0;
+        return rc;
+    }
     edstub_init();
-    return TRUE;
-}
-
-/* the frame is closed behind main (or by an abort); nothing is left */
-void ed_exit(void)
-{
-    edstub_close();
-}
-
-/* the editor's main loop: the program's main */
-void ed_main(char *file)
-{
+    nomem(b2_load(b2h));
+    b2_ready(b2h, debugger);
+    /* the editor's main loop: the program's main */
     if (!setjmp(mainjmp))
         edstub_run(file);
+    /* the frame is closed behind main or by an abort; a program's own
+       abort (cli_fatal) leaves it open */
+    edstub_close();
+    rc = b2_destroy(b2h);
+    b2h = 0;
+    return rc;
+}
+
+/* the session of tedstub-c and tedstub-ab3 (progmain.c) */
+int prog_session(ULONG stack, char *file)
+{
+    return edstub_session(stack, TRUE, file);
 }
 
 void edstub_abort(void)
@@ -61,22 +92,25 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
  * ------------------------------------------------------------------- */
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
 {
-    return (WORD)b2_menu(item, (struct editem *)first, numlines);
+    UWORD ret;
+
+    nomem(b2_menu(b2h, item, (struct editem *)first, numlines, &ret));
+    return (WORD)ret;
 }
 
 void edstub_loadxtra(BPTR fh)
 {
-    b2_loadxtra(fh);
+    nomem(b2_loadxtra(b2h, fh));
 }
 
 void edstub_savextra(BPTR fh)
 {
-    b2_savextra(fh);
+    b2_savextra(b2h, fh);
 }
 
 APTR edstub_tokens(void)
 {
-    return b2_toklist();
+    return b2_toklist(b2h);
 }
 
 void edstub_chars(UBYTE chars[4])
