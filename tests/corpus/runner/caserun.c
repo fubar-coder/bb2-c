@@ -230,6 +230,7 @@ static void cell_config(const struct tc_config *conf, const struct tc_matrix *m,
     v[TC_DO_LIBS] = val(conf, m, cell, "libs", buf[1]);
     v[TC_DO_RUNERR] = val(conf, m, cell, "runtime-errors", buf[2]);
     v[TC_DO_OVERFLOW] = val(conf, m, cell, "overflow-check", buf[3]);
+    v[TC_DO_DEBUGINFO] = "off";         /* no cell option: only a data source sets it */
 }
 
 char *cr_data_staged(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const char *file)
@@ -290,8 +291,8 @@ int cr_data_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
                 r = -1;
                 goto out;
             }
-            text_add(&t, "build=%s.test/.build-%zu|%s|%s|%s|%s|%s\n", conf->id, k, blitz2, def, acid,
-                     o[TC_DO_RUNERR], o[TC_DO_OVERFLOW]);
+            text_add(&t, "build=%s.test/.build-%zu|%s|%s|%s|%s|%s|%s\n", conf->id, k, blitz2, def, acid,
+                     o[TC_DO_RUNERR], o[TC_DO_OVERFLOW], o[TC_DO_DEBUGINFO]);
             free(def);
             free(acid);
         }
@@ -2495,19 +2496,23 @@ out:
     return r;
 }
 /* the suffix of the compile of combination v of prev_run: bit 0 runtime
-   error checking, bit 1 overflow checking */
+   error checking, bit 1 overflow checking, bit 2 debug info */
 static const char *prev_suffix(size_t v)
 {
-    static const char *const s[] = { "", CR_PREV_RUNERRS, CR_PREV_OVERFLOW, CR_PREV_RUNERRS CR_PREV_OVERFLOW };
+    static const char *const s[] = {
+        "", CR_PREV_RUNERRS, CR_PREV_OVERFLOW, CR_PREV_RUNERRS CR_PREV_OVERFLOW,
+        CR_PREV_DEBUGINFO, CR_PREV_RUNERRS CR_PREV_DEBUGINFO, CR_PREV_OVERFLOW CR_PREV_DEBUGINFO,
+        CR_PREV_RUNERRS CR_PREV_OVERFLOW CR_PREV_DEBUGINFO
+    };
 
     return s[v];
 }
 
-/* whether data entry d is compiled with the settings re (runtime-errors)
-   and ov (overflow-check) in some cell of the side port: its fixed option,
-   else the cell's value */
+/* whether data entry d is compiled with the settings re (runtime-errors),
+   ov (overflow-check) and di (debug-info) in some cell of the side port:
+   its fixed option, else the cell's value (debug info is off in a cell) */
 static int prev_data_in(const struct tc_config *conf, const struct tc_matrix *m, const struct tc_data *d,
-                        const char *re, const char *ov)
+                        const char *re, const char *ov, const char *di)
 {
     for (size_t c = 0; c < m->ncells; c++) {
         char b1[24], b2[24];
@@ -2515,10 +2520,23 @@ static int prev_data_in(const struct tc_config *conf, const struct tc_matrix *m,
                                                               : val(conf, m, c, "runtime-errors", b1);
         const char *o = strcmp(d->opt[TC_DO_OVERFLOW], "same") ? d->opt[TC_DO_OVERFLOW]
                                                                 : val(conf, m, c, "overflow-check", b2);
+        const char *g = strcmp(d->opt[TC_DO_DEBUGINFO], "same") ? d->opt[TC_DO_DEBUGINFO] : "off";
 
-        if (!m->cells[c].originals && !m->cells[c].oracle && !strcmp(r, re) && !strcmp(o, ov))
+        if (!m->cells[c].originals && !m->cells[c].oracle && !strcmp(r, re) && !strcmp(o, ov) && !strcmp(g, di))
             return 1;
     }
+    return 0;
+}
+
+/* the line LINE ("KEY=VALUE\n") added to the pass text *all; 0 = ok, -2 out of memory */
+static int prev_add(char **all, const char *line)
+{
+    char *more = str_printf("%s%s", *all, line);
+
+    if (!more)
+        return -2;
+    free(*all);
+    *all = more;
     return 0;
 }
 
@@ -2548,7 +2566,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
 {
     static const char *const values[] = { "off", "on" };
     char err[800], *dir = NULL, *testdir = NULL;
-    char **names = calloc(4 * conf->ndata + 5, sizeof *names);
+    char **names = calloc(8 * conf->ndata + 9, sizeof *names);
     const char *work = need(env, "work", err, sizeof err);
     const struct tt_value *rwe = list(conf, "rwe");
     struct dctx dx = { conf, env, NULL, NULL, log, NULL };
@@ -2590,8 +2608,8 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
             goto done;
         }
     }
-    for (size_t v = 0; v < 4; v++) {
-        const char *re_v = values[v & 1], *ov_v = values[v >> 1];
+    for (size_t v = 0; v < 8; v++) {
+        const char *re_v = values[v & 1], *ov_v = values[(v >> 1) & 1], *di_v = values[v >> 2];
         char b[24], b2[24], *src = NULL, *wdir = NULL, *cp = NULL, *pt = NULL, *dt = NULL;
         const char **dsrc = calloc(conf->ndata + 1, sizeof *dsrc), **dname = calloc(conf->ndata + 1, sizeof *dname);
         size_t cell, nd = 0;
@@ -2608,14 +2626,14 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
         }
         for (cell = 0; cell < m->ncells; cell++)
             if (!m->cells[cell].originals && !m->cells[cell].oracle
-                && !strcmp(val(conf, m, cell, "runtime-errors", b), re_v)
+                && !(v >> 2) && !strcmp(val(conf, m, cell, "runtime-errors", b), re_v)
                 && !strcmp(val(conf, m, cell, "overflow-check", b2), ov_v))
                 break;
         /* the data sources compiled with these settings in a cell: the cell's, or fixed ones */
         for (size_t i = 0; i < conf->ndata; i++) {
             const struct tc_data *d = &conf->data[i];
 
-            if (d->action != TC_DA_BASIC_COMPILE || !prev_data_in(conf, m, d, re_v, ov_v))
+            if (d->action != TC_DA_BASIC_COMPILE || !prev_data_in(conf, m, d, re_v, ov_v, di_v))
                 continue;
             if (!(names[nnames] = str_printf("%s/%s%s", conf->id, d->file, prev_suffix(v)))) {
                 r = -2;
@@ -2675,7 +2693,8 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
 
             /* a pass of the data alone takes these settings of runtime error and overflow checking */
             if (all && !drvname
-                && (prev_set(&all, "runtime_errors", re_v) || prev_set(&all, "overflow_check", ov_v))) {
+                && (prev_set(&all, "runtime_errors", re_v) || prev_set(&all, "overflow_check", ov_v)
+                    || (v >> 2 && prev_add(&all, "debug_info=on\n")))) {
                 free(all);
                 all = NULL;
             }

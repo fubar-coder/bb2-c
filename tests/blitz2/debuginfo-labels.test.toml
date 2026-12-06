@@ -1,0 +1,11 @@
+# debuginfo-labels.test.bas: the first test of the compiler option "Create
+# Debug Info for executables" (the data option debug-info = "on"); the
+# original writes the labels the same way, so no deviation: all cells of
+# the side port, without and with runtime error checking (the offsets
+# change)
+[matrix]
+runtime-errors = ["off", "on"]
+
+[data."consts.bas"]
+action = "basic-compile"
+debug-info = "on"
