@@ -28,9 +28,9 @@ README.md only where the brief or your task needs it):
   as the brief names them. A newly found original bug gets a
   `BUG(orig)` note and a bug-orig test that comes out REPRODUCED, and
   is reported (the coordinator files the issue). The report gives its
-  class by D-021 with the reason: (a) hit with valid data or in normal
+  class by D-045 with the reason: (a) hit with valid data or in normal
   use; (b) only with broken or hand-made files, saying whether it
-  crashes or overwrites memory; (c) programming error (D-005). Do not
+  crashes or overwrites memory; (c) programming error (D-055). Do not
   fix it unless the brief says so. An extension of the port gets its test
   with `extension = N` (not `fixed-orig`); there is no `BUG(orig)` for it.
 * AB3 mode: an AB3 extension (behaviour only AB3 mode has, compared with

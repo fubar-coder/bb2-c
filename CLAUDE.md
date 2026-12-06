@@ -11,11 +11,13 @@ original bug), `tests/README.md` (tests and presets). Open items:
 `TODO.md` (`- [ ] **Title** …` open, `- [x] **Title** done (date): …`;
 no strikethrough). The user's decisions:
 `~/.local/share/bb2-c-work/decisions/` (a local git repository; layout in
-its `README.md`): `decisions.md` (D-NNN); what the handoff needs is
-committed in a repository (D-028): working data of an OpenSpec change
+its `README.md`): `decisions.md` (only what the user made general, D-042
+on; the earlier register in `archive/2026-12-06-register/` is not used for
+decisions); what the handoff needs is
+committed in a repository (D-050): working data of an OpenSpec change
 (reports, analyses, PREV_INTENDED lists) in `openspec/changes/NAME/`, of
 work without a change in `decisions/tasks/`; only disposable data stays
-local; the decision process (D-011):
+local; the decision process (D-043):
 `process.md` and `catalog.md` there, read whole when a question is open.
 Read the files of the user's answers (`decisions.md`, `areas/`, `tasks/`,
 `rounds/`, `archive/`) by entry: grep the headings (`grep -rn '^## '`) or,
@@ -58,22 +60,20 @@ and presets".
 
 ## Rules, in order of weight
 
-1. **The user's statements.** An answer to a concrete question with the
-   options shown is a decision; record every such answer with the quote,
-   date and scope. It goes to `decisions.md` only if it is to serve as
-   precedent for other, future tasks; otherwise to the round's
-   `rounds/NAME/decisions.md`, or outside a round to `tasks/decisions.md`
-   (both in `~/.local/share/bb2-c-work/decisions/`); **before** writing to
-   `tasks/decisions.md`, ask whether the work should become a named round
-   (D-033). A rule you derive
-   from a side remark, a counter-question or a guess ("vermutlich") is *proposed*: apply it
-   only to the case it was said for and ask before using it elsewhere;
-   collect proposals in `decisions/decision-candidates.md` and show them
-   together; an approved one becomes a D-entry. Do not write such a rule
-   into CLAUDE.md, an agent definition or memory without the user's OK
-   to the wording. Quote decisions by ID instead of rewording them. Why: rewordings dropped the
-   user's qualifications and turned single-case remarks into general rules
-   (decisions.md, D-001).
+1. **The user's statements.** Record every answer of the user with the
+   quote, date and case in the decisions file of the round
+   (`rounds/NAME/decisions.md` in `~/.local/share/bb2-c-work/decisions/`);
+   outside a round, ask first whether the work becomes a named round.
+   `decisions.md` holds only what the user explicitly made general, and
+   nothing that holds only for a time or a phase (D-042). What you read out
+   of a side remark, a counter-question or a guess ("vermutlich") applies
+   only to the case it was said for: ask before using it elsewhere, and
+   collect such proposals in `decisions/decision-candidates.md`. Do not
+   write a rule into CLAUDE.md, an agent definition or memory without the
+   user's OK to the wording. Quote the user instead of rewording, and word
+   a recorded rule as narrowly and softly as the quote. Why: rewordings
+   dropped the user's qualifications and turned single-case remarks into
+   general, too absolute rules (D-042).
 2. **Conflicts are reported.** If two rules contradict each other, or a
    rule does not fit the case, say so (agents: in the report) instead of
    resolving it silently or adding a workaround next to it. Why: a
@@ -89,7 +89,7 @@ and presets".
    rework. Why: the byte comparison is the only check that catches an
    unintended change in hundreds of results.
 4. **Original bugs are fixed deliberately**; the goal is functional BB2
-   compatibility with the bugs fixed (D-003), not identical executables.
+   compatibility with the bugs fixed (D-044), not identical executables.
    Every fix follows `docs/development.md`, "Fixing an original bug" (spec
    `testing/bug-fix-workflow`): one issue per bug; one fix commit with the
    code change, the test of the expected behaviour (FIXED; in a test of the BASIC test
@@ -97,7 +97,7 @@ and presets".
    old form the header `; @fixed-orig #N`)
    — for a library bug that no Blitz program can show (it needs a fake
    library or scripted messages), the `[orig]`/`[fixed #N]` pair in
-   `libs_emulator` is that test (D-019) —, `Fixed (#N)`, the kind-F entry in `docs/*/deviations.md`, the changed
+   `libs_emulator` is that test (D-045) —, `Fixed (#N)`, the kind-F entry in `docs/*/deviations.md`, the changed
    results named and a line `Fixes #N`; fix-scope run by the agent and
    again by the coordinator before the merge. Agents propose the severity
    (by the level texts in `site/data/fixoverview.yaml`) and the topic; the
@@ -105,42 +105,36 @@ and presets".
    check after the push are the coordinator's. A bug not fixed yet:
    `BUG(orig) (#N)` and a bug-orig test that comes out REPRODUCED; checked
    only in the error check area on purpose: `By design (#N)`, label
-   `as-designed`. Which bugs get fixed and how: decisions.md (D-005 to
-   D-007). A fix of a bug that is
+   `as-designed`. Where a check belongs and what a fix may cost: D-055,
+   D-056 (guidelines, weighed per bug). A fix of a bug that is
    not in the original sets `fixed = N` instead; the test of an extension of
    the port (behaviour the original does not have) sets `extension = N`, its
    declared deviations being what the original does instead.
-5. **Testing an agent's work:** agents run the tests their brief names,
-   the tests of what they touched and `ctest --preset host`, in the
-   foreground; the coordinator runs the targeted checks after each merge
-   (the agent's check, fix-scope again for a fix, the affected tests) and
-   `all`, `bug-orig` and `originals` with a clean rebuild once for
-   everything merged since the last push, before the user pushes (D-010,
-   D-026). Why: a full run takes 20 to 25 minutes; once per batch is
-   enough to catch what the targeted tests miss. A batch that changes
-   only one library (plus tests, docs, OpenSpec): that library's tests,
-   its `originals` tests and the prev comparison of the programs that
-   link it replace the full run (D-031). A batch that changes only
-   tests/perf (plus docs, OpenSpec): `ctest --preset perf`, `ctest
-   --preset host` and a build without warnings replace the full run
-   (D-035). After a merge that is a
-   fast-forward to exactly the commit the agent tested, the coordinator
-   only builds (no warnings) and does not repeat the agent's targeted
-   tests; after a cherry-pick or rebase onto a changed main it repeats
-   them (D-034). `ctest --preset host` leaves out the site tests; a
-   change to the site or to what it reads (`site/`, `cmake/site-*.cmake`,
-   `tests/site-examples/`, `tools/siteexamples/`) also runs `ctest
-   --preset site`; `all` runs them in any case (D-036).
+5. **Testing an agent's work:** test in proportion to the change (D-047).
+   Agents run the tests their brief names, the tests of what they touched
+   and `ctest --preset host`, in the foreground. After each merge the
+   coordinator runs targeted checks (the agent's check, fix-scope again for
+   a fix, the affected tests); after a fast-forward to exactly the commit
+   the agent tested, a build without warnings is enough. Once per batch,
+   before the user pushes: `all`, `bug-orig` and `originals` with a clean
+   rebuild; when the batch is confined (for example one library, only
+   tests/perf, only the site), the tests that cover it can take its place.
+   `ctest --preset host` leaves out the site tests; a change to the site or
+   to what it reads (`site/`, `cmake/site-*.cmake`, `tests/site-examples/`,
+   `tools/siteexamples/`) also runs `ctest --preset site`. When something
+   looks wrong, run more and say so. Why: a full run takes 20 to 25
+   minutes; once per batch is enough to catch what the targeted tests miss.
 6. **Only C/C++ and CMake** in the project infrastructure (build, tests,
    tools): what compiler and linker can do themselves without a tool
    (`#embed` + `static_assert`, `strip`); text and control in CMake;
    binary formats and logic as a C tool in `tools/` (logic in
    `tools/lib/`, tests in `tools/tests/`). Why: a script written once
-   tends to become infrastructure without anyone deciding it (D-002).
-   Claude Code hooks are exempt (any language), but nothing in the
+   tends to become infrastructure without anyone deciding it (D-051).
+   A one-off analysis in the scratchpad may use any language. Claude Code
+   hooks are exempt (any language), but nothing in the
    project may depend on them. The website (`site/`) and its static
    site generator are exempt: they may use the generator's language,
-   e.g. TypeScript (D-002).
+   e.g. TypeScript (D-051).
 7. **`archive/`** holds unchanged originals: never edit; a new state is a
    new directory with a version number, its origin in `archive/README.md`.
    Derived data goes to the build directory or `tests/data/`. Material
