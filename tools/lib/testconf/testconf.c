@@ -883,9 +883,10 @@ static int merge(struct tc_config *c, struct cfile *files, size_t nfiles, const 
 /* ------------------------------------------------------------ test-local data */
 
 static const char *const dactions[] = { "basic-compile", "copy", "mktestdata" };
-static const char *const dopts[TC_DO_N] = { "compiler", "libs", "runtime-errors", "overflow-check" };
+static const char *const dopts[TC_DO_N] = { "compiler", "libs", "runtime-errors", "overflow-check",
+                                              "debug-info" };
 static const char *const dvalues[TC_DO_N] = { "same|port|orig195|orig210", "same|cd|clib", "same|on|off",
-                                               "same|on|off" };
+                                               "same|on|off", "same|on|off" };
 
 const char *tc_daction_name(int action)
 {
@@ -1045,7 +1046,7 @@ static int collect_data(struct tc_config *c, const struct cfile *f, char *err, s
             ;
         if (k == TC_DO_N)
             return tc_err(err, errlen, "%s:%u: data \"%s\": unknown option %s (action, compiler, libs, "
-                          "runtime-errors, overflow-check)", d->file, e->line, dt->file, e->key);
+                          "runtime-errors, overflow-check, debug-info)", d->file, e->line, dt->file, e->key);
         if (!in_values(dvalues[k], e->value.str))
             return tc_err(err, errlen, "%s:%u: data \"%s\": %s must be one of %s, not \"%s\"", d->file, e->line,
                           dt->file, e->key, dvalues[k], e->value.str);

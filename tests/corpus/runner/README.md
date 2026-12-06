@@ -342,7 +342,7 @@ gets them (`cr_data_pass`): a file as `file=ID.test/NAME|...`, a data
 source of the cell's own build configuration (compiler, libraries,
 runtime error checking) as a job of the cell's job list
 (`build_job=-|SRC|ID.test/NAME`), and every other build configuration as
-a compile part of its own (`build=ID.test/.build-N|BLITZ2|DEFLIBS|ACIDLIBS|on|off`:
+a compile part of its own (`build=ID.test/.build-N|BLITZ2|DEFLIBS|ACIDLIBS|on|off|on|off|on|off`:
 its compiler, `ted` and libraries in `CORPUS:ID.test/.build-N/blitz2/`,
 its job list and log there, compiled before the cell's compile in the
 cell's session) with its jobs (`build_job=ID.test/.build-N|SRC|ID.test/NAME`).

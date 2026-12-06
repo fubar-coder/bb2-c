@@ -526,7 +526,7 @@ registration. Each cell finds the built files under `CORPUS:ID.test/`
 
 | Action | The file | What the cell gets | Options |
 |---|---|---|---|
-| `basic-compile` | `NAME.bas`, a Blitz source | the executable `CORPUS:ID.test/NAME`, compiled in the cell's emulator session before the driver | `compiler` (`same`, `port`, `orig195`, `orig210`), `libs` (`same`, `cd`, `clib`), `runtime-errors` (`same`, `on`, `off`), `overflow-check` (`same`, `on`, `off`); `same`, the cell's value, by default |
+| `basic-compile` | `NAME.bas`, a Blitz source | the executable `CORPUS:ID.test/NAME`, compiled in the cell's emulator session before the driver | `compiler` (`same`, `port`, `orig195`, `orig210`), `libs` (`same`, `cd`, `clib`), `runtime-errors` (`same`, `on`, `off`), `overflow-check` (`same`, `on`, `off`), `debug-info` (`same`, `on`, `off`: the compiler option "Create Debug Info for executables"; no cell sets it, `same` is `off`; tedstub `debuginfo=on`); `same`, the cell's value, by default |
 | `copy` | any file | the file as it is | none |
 | `mktestdata` | `NAME.spec` | `NAME`, made on the host by `tools/mktestdata` | none |
 
@@ -2988,7 +2988,7 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
     (the cell's, or the ones their options fix; a pass of their own when
     no cell of the side has them), named `ID/FILE` and, with runtime error
     checking, `ID/FILE-runerrs`, with overflow checking `-overflow`
-    appended (`selftest/model-local-data.test.bas`:
+    appended, with debug info `-debuginfo` after those (`debug-info = "on"`: a pass of its own, no cell has it) (`selftest/model-local-data.test.bas`:
     `blitz2_selftest_model_local_data_prev`, and with `hangstub` and the
     driver's compiles named `_differs_prev`: fails naming the data
     sources).

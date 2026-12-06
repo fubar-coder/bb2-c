@@ -130,6 +130,7 @@ struct caserun_opts {
  */
 #define CR_PREV_RUNERRS "-runerrs"
 #define CR_PREV_OVERFLOW "-overflow"
+#define CR_PREV_DEBUGINFO "-debuginfo"
 
 /**
  * @brief The pass file text of one compile of the comparison: the cell's
@@ -159,6 +160,9 @@ int cr_prev_pass(const char *cell_pass, const char *test, const char *name, cons
  *        fix; a pass of its own with the settings of the first cell of the
  *        side port if no cell has them), named ID/FILE, with runtime error
  *        checking ID/FILE-runerrs, with overflow checking -overflow appended.
+ *        With debug-info = "on" the pass of a data source alone has debug_info=on and
+ *        -debuginfo is appended (ID/FILE-debuginfo, -runerrs-overflow-debuginfo ...); a cell
+ *        never has debug info.
  * @param text  the lines (malloc'd)
  * @return 0, -2 = out of memory
  */
@@ -397,11 +401,11 @@ char *cr_blitz3_pass(const char *ab3, const char *testlib, int amiblitz3, const 
  * @brief The pass lines of the test-local data of a cell (change
  *        basic-test-local-data, D3): for a file of copy or mktestdata
  *        file=ID.test/NAME|BUILT; for a data source (basic-compile) whose
- *        build configuration (compiler, libraries, runtime error checking,
+ *        build configuration (compiler, libraries, runtime error checking, overflow checking, debug info,
  *        "same" the cell's value) is the cell's a job of the cell's job
  *        list, build_job=-|BUILT|ID.test/NAME, and for every other build
  *        configuration, in the order the data name them, a compile part
- *        build=ID.test/.build-N|BLITZ2|DEFLIBS|ACIDLIBS|on|off (N from 1)
+ *        build=ID.test/.build-N|BLITZ2|DEFLIBS|ACIDLIBS|on|off|on|off|on|off (N from 1)
  *        with the jobs build_job=ID.test/.build-N|BUILT|ID.test/NAME.
  *        NAME is tc_data_result's; the build_job= lines come in the order
  *        of the data sources, so job bNNN is the NNN-th data source.

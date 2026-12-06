@@ -616,8 +616,10 @@ int main(void)
         CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|maybe\n", err, sizeof err) == -1
               && strstr(err, "build=DIR"));
         CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|on|maybe\n", err, sizeof err) == -1
-              && strstr(err, "build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off]"));
-        CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|on|on|on\n", err, sizeof err) == -1
+              && strstr(err, "build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off[|on|off]]"));
+        CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|on|on|on|on\n", err, sizeof err) == -1
+              && strstr(err, "build=DIR"));
+        CHECK(parse(CELL "build=x.test/.b|/o/b|/o/d|/o/a|on|on|maybe\n", err, sizeof err) == -1
               && strstr(err, "build=DIR"));
         CHECK(parse(CELL "build=../b|/o/b|/o/d|/o/a|on\n", err, sizeof err) == -1 && strstr(err, "inside the volume"));
         CHECK(parse(CELL "build=x.test/.b||/o/d|/o/a|on\n", err, sizeof err) == -1);
@@ -657,12 +659,13 @@ int main(void)
         }
         pt = str_printf("cell=on\nwork=%s/w\nreport=%s/w/r.txt\nted=%s/in/ted\nlauncher=%s/in/run\n"
                         "config=c0|ref|%s/in/blitz2|%s/in/def|%s/in/acid\nsource=%s/in/drv.bb2\n"
-                        "build=x.test/.build-1|%s/in/ob2|%s/in/def|%s/in/acid|on|on\noverflow_check=on\n"
+                        "build=x.test/.build-1|%s/in/ob2|%s/in/def|%s/in/acid|on|on|on\noverflow_check=on\ndebug_info=on\n"
                         "build_job=x.test/.build-1|%s/in/b0.bb2|x.test/child\nbuild_job=-|%s/in/b1.bb2|x.test/sub/own\n",
                         dir, dir, dir, dir, dir, dir, dir, dir, dir, dir, dir, dir, dir);
         CHECK(pt && corpus_parse(pt, &p, err, sizeof err) == 0);
         free(pt);
-        CHECK(p.overflow_check == 1 && p.nbuilds == 1 && p.builds[0].overflow_check == 1);
+        CHECK(p.overflow_check == 1 && p.nbuilds == 1 && p.builds[0].overflow_check == 1
+          && p.debug_info == 1 && p.builds[0].debug_info == 1);
         CHECK(corpus_stage(&p, 0, stderr) == 0);
         {
             static const struct { const char *path, *text; } want[] = {
@@ -671,9 +674,9 @@ int main(void)
                 { "x.test/.build-1/src/b000.bb2", "b0.bb2" }, { "src/b001.bb2", "b1.bb2" },
                 { "x.test/.build-1/jobs",
                   "log=CORPUS:x.test/.build-1/session.log\ndefaults=CORPUS:x.test/.build-1/defaults.xtra\n"
-                  "overflow=on\njob=b000|CORPUS:x.test/.build-1/src/b000.bb2|CORPUS:x.test/child\n" },
+                  "overflow=on\ndebuginfo=on\njob=b000|CORPUS:x.test/.build-1/src/b000.bb2|CORPUS:x.test/child\n" },
                 { "jobs",
-                  "log=CORPUS:out/session.log\ndefaults=CORPUS:out/defaults.xtra\nrunerr=off\noverflow=on\n"
+                  "log=CORPUS:out/session.log\ndefaults=CORPUS:out/defaults.xtra\nrunerr=off\noverflow=on\ndebuginfo=on\n"
                   "job=j000|CORPUS:src/drv.bb2|CORPUS:out/drv\n"
                   "job=b001|CORPUS:src/b001.bb2|CORPUS:x.test/sub/own\n" },
             };

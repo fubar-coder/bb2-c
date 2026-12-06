@@ -34,6 +34,11 @@
  *                     "overflow checking" on - tedstub overflow=on; it
  *                     acts only with runtime error checking; default off;
  *                     not with cli=)
+ *   debug_info=on|off
+ *                     the option "Create Debug Info for executables" of the
+ *                     sources (no .xtra: with on the compiler's start options
+ *                     with it on - tedstub debuginfo=on); default off; not
+ *                     with cli=)
  *   timeout=SEC       per emulator session (boot, compiles, runs)
  *   hang_after=SEC    a session whose job (the compile, the programs) has changed
  *                     no file of the volumes for SEC seconds is ended as a
@@ -298,7 +303,7 @@
  *                     CORPUS:out/NAME, with -r when runtime_errors=off;
  *                     rc=N behind the output.  The program runs as any
  *                     cell's
- *   build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off]
+ *   build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off[|on|off]]
  *                     with cell=on: a compile part of the cell's own (the
  *                     data of a test that another build configuration
  *                     compiles, change basic-test-local-data): BLITZ2, the
@@ -399,6 +404,7 @@ struct corpus_pass {
     int layout_stack;                   /* layout=stack */
     int runtime_errors, serial, regression, run;   /* run: 0 = compile only (run=off) */
     int overflow_check;                 /* overflow_check=on: tedstub overflow=on */
+    int debug_info;                     /* debug_info=on: tedstub debuginfo=on */
     int rtg;                            /* rtg=on: amiga_emulation_rtg */
     int mask_traps;                     /* mask_traps=on: the trap blocks of the executables are masked as with runtime_errors */
     int must_compile;                   /* must_compile=on (run=off): a source that does not compile fails */
@@ -434,11 +440,11 @@ struct corpus_pass {
     size_t nbjobs;
 };
 
-/* build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off] (cell=on): a compile part of its
+/* build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off[|on|off]] (cell=on): a compile part of its
    own before the cell's compile, its compiler in CORPUS:DIR/blitz2/ */
 struct corpus_build {
     char *dir, *blitz2, *deflibs, *acidlibs;
-    int runtime_errors, overflow_check;
+    int runtime_errors, overflow_check, debug_info;
 };
 
 /* build_job=PART|SRC|DEST (cell=on): the tokenised source SRC compiled to

@@ -681,6 +681,16 @@ TEST_CASE("testconf: test-local data", "[testconf]")
     refused(t, "x.test.bas", { own + ":3: data \"child.bas\": overflow-check must be one of same|on|off, not \"yes\"" });
     t.write("x.test.toml", "[data.\"in.txt\"]\naction = \"copy\"\noverflow-check = \"on\"\n");
     refused(t, "x.test.bas", { own + ":3: data \"in.txt\": the action copy takes no option overflow-check" });
+    t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\ndebug-info = \"on\"\n");
+    REQUIRE(resolve(t, "x.test.bas", &c, &e) == 0);
+    CHECK(!strcmp(c.data[0].opt[TC_DO_DEBUGINFO], "on"));
+    CHECK(c.data[0].optline[TC_DO_DEBUGINFO] == 3);
+    CHECK(!strcmp(c.data[0].opt[TC_DO_OVERFLOW], "same"));
+    tc_free(&c);
+    t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\ndebug-info = \"yes\"\n");
+    refused(t, "x.test.bas", { own + ":3: data \"child.bas\": debug-info must be one of same|on|off, not \"yes\"" });
+    t.write("x.test.toml", "[data.\"in.txt\"]\naction = \"copy\"\ndebug-info = \"on\"\n");
+    refused(t, "x.test.bas", { own + ":3: data \"in.txt\": the action copy takes no option debug-info" });
     t.write("x.test.toml", "[data.\"child.bas\"]\naction = \"basic-compile\"\nlibs = 1\n");
     refused(t, "x.test.bas", { own + ":3: data \"child.bas\": libs must be a string, not an integer" });
     t.write("x.test.toml", "[data.\"in.txt\"]\naction = \"copy\"\n\nruntime-errors = \"on\"\n");

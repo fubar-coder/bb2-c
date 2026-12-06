@@ -193,8 +193,9 @@ const char *tc_env_runner(const struct tc_env *env, const char *key);
  *     libs = "same"                   # same | cd | clib
  *     runtime-errors = "same"         # same | on | off
  *     overflow-check = "same"         # same | on | off
+ *     debug-info = "same"             # same | on | off (the cell's: off)
  *
- * basic-compile takes the four options (same: the cell's value), copy and
+ * basic-compile takes the five options (same: the cell's value), copy and
  * mktestdata none.  A file named in both forms, an unknown action or
  * option, an option the action does not take and a value that is none of
  * the option's are errors naming file, line and key.  A fixed option that
@@ -215,6 +216,7 @@ enum tc_dopt {
     TC_DO_LIBS,
     TC_DO_RUNERR,
     TC_DO_OVERFLOW,
+    TC_DO_DEBUGINFO,
     TC_DO_N
 };
 
