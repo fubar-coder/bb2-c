@@ -7,5 +7,6 @@ serial = "on"
 isolate = ["compiler=orig210"]
 
 [ends."compiler=orig210"]
-reason = "SerialReceiveBlock returns to the long above its return address (#803); what the program does from there depends on what it finds, and so on the layout of the test program including testlib and the driver: measured: the program ends normally without the end of the case, the check behind the call is not run, and the end is the same on every run"
+reason = "SerialReceiveBlock returns to the long above its return address (#803); what the program does from there depends on what it finds, and so on the layout of the test program including testlib and the driver, and the layout on the saved machine state of the session: the program mostly ends normally without the end of the case and the check behind the call is not run, but under load it was seen to crash (vector 6): the end is not defined"
+abnormal = ["any"]
 wrong_return = ["session == done", "rc == 0", "end.case not exists", "end.run exists", "check.receiveblock_stop.returned == not-run"]
