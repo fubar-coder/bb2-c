@@ -11,8 +11,8 @@ cmake/warnings.cmake         own_warnings(): the warnings of the own targets
 programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              blitz2.s + glue; b2api.h, b2host.h: the boundary
                              to the programs), the launcher blitz2
-                             (launcher/) and the command-line compilers
-                             blitz2-compiler and blitz2-ab3 (src/clirun.c ...)
+                             (launcher/) and the command-line compiler
+                             blitz2-compiler (src/clirun.c ...)
 programs/ted/                the editor, linked with the compiler library into
                              the program ted (src/: Amiga part and the
                              services of b2host.h, src/core/: OS-free core)
@@ -36,15 +36,15 @@ shared/filereq/              file requester of freqlib and TED (one source,
                              compiled by both with their own options)
 shared/edstub/               a headless editor: the services of b2host.h
                              without a screen, linked with the compiler
-                             (direct: blitz2-compiler, blitz2-ab3,
+                             (direct: blitz2-compiler,
                              tedstub-c) or loaded by the original compilers
                              as blitz2:ted (comdata: tedstub)
-shared/ab3job/               the command line of blitz2-ab3 and the job of
+shared/ab3job/               the command line of blitz2-compiler and the job of
                              its run (C99, no libc)
 shared/xtra/                 the companion settings of a source (.xtra)
                              as one structure: Blitz 2 .xtra, BB22
                              header, AmiBlitz3 embedded header (C99, no
-                             libc; compiled by each user: blitz2-ab3,
+                             libc; compiled by each user: blitz2-compiler,
                              the host tools)
 Doxyfile                     the API reference (Doxygen, Pages workflow;
                              docs/development.md)
@@ -55,7 +55,7 @@ shared/tokenizer/            source text to tokenised lines with a rule
                              set (AmiBlitz3's), the ends of AmiBlitz3's
                              embedded headers, its 250-character lines
                              (C99, no libc; compiled by each user:
-                             blitz2-ab3, the host tools)
+                             AB3 mode's compiler, the host tools)
 shared/basictest/            the result file of the Blitz test library:
                              writer and reader of its entries, the CRC32
                              of its string values (C99, no libc, no
@@ -84,8 +84,8 @@ tests/ted-ab/                TED A/B: original TED against TED-C in the
                              screen dumps, runner/README.md); host/: tests
 tests/corpus/                corpus: blitz2-c against blitz2 2.10 in the
                              emulator; amiga/: tedstub (blitz2:ted for
-                             the original compilers), tedstub-c and
-                             tedstub-ab3 (the port's compiler on the job
+                             the original compilers), tedstub-c
+                             (the port's compiler on the job
                              lists of the tests), reqtrap, reqclose, reqclosetest,
                              patchblocktest (patchblock.h: the patches of
                              reqtrap, teddrive, bug-orig inject and wbrun),

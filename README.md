@@ -11,7 +11,6 @@ compiler, apart from documented fixes of original bugs
 | **ted** | the editor TED 1.1 with the compiler, Blitz Basic 2 v2.10 (`docs/v2.10/`), linked in: the program BB2 is |
 | **blitz2-compiler** | the compiler on the command line, without the editor |
 | **acidlibs**, **deflibs** | the libraries blitz2 reads at startup: the command libraries and the declarations of the AmigaOS calls |
-| **blitz2-ab3** | blitz2 with an additional mode for AmiBlitz3 sources |
 
 The repository also holds the build, the reference builds of the original
 sources, the tests and the notes on the translation in `docs/`.
@@ -55,7 +54,7 @@ cmake --install build/amiga        # optional: build/amiga/install/blitz2/
 
 The result in `build/amiga/blitz2/` is the contents of the `blitz2:`
 directory; `cmake --install` copies all of it but the test programs
-`tedstub-c` and `tedstub-ab3` (the compiler running the job lists of
+`tedstub-c` (the compiler running the job lists of
 the tests, `tests/README.md`, "The prev build"). The compiler is linked
 into `ted` and `blitz2-compiler` (the library `blitz2_core`,
 `docs/architecture.md`, 1.2):
@@ -67,7 +66,6 @@ into `ted` and `blitz2-compiler` (the library `blitz2_core`,
 | `acidlibs` | the command libraries |
 | `deflibs` | the declaration libraries of the AmigaOS calls |
 | `blitz2-compiler` | the command-line compiler: `blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]` |
-| `blitz2-ab3` | the command-line compiler with AmiBlitz3's mode as well |
 
 The build checks its results itself; if a check fails, the result counts
 as not built. Other presets, the checks and using an IDE:
@@ -96,29 +94,14 @@ CD's compiler, apart from the documented bug fixes. Its extensions only
 give a meaning to sources the original refuses, except the short branch
 of `Bcc.b` in the inline assembler: `docs/blitz2/extensions.md`.
 
-## blitz2-ab3: AmiBlitz3 sources
+## AmiBlitz3 sources: AB3 mode, suspended
 
-`blitz2-ab3` compiles Blitz Basic 2 sources exactly as `blitz2` and, from
-the shell without the editor, AmiBlitz3 sources with AmiBlitz3's token
-list and binary libraries (AB3 mode). It needs AmiBlitz3's files under
-`Blitz3:`. Example: a text file `hello.ab3` with
-
-```
-a$ = Trim$("  Hello  ")
-NPrint "[", a$, "]"
-End
-```
-
-(`Trim$` exists only in AmiBlitz3's libraries) is compiled and run with
-
-```
-blitz2:blitz2-ab3 -s hello.ab3 -e RAM:hello
-RAM:hello
-```
-
-Usage, the supported AmiBlitz3 version and the tests:
-`docs/ab3/usage.md`; what AmiBlitz3 changed relative to Blitz Basic 2:
-`docs/ab3/`.
+`blitz2-ab3`, the compiler that also compiles AmiBlitz3 sources from the
+shell (AB3 mode), is suspended until it is taken up again: it is not
+maintained and not part of the release, and the default build neither
+builds nor tests it. `cmake --preset amiga -DBLITZ2_AB3=ON` configures it
+and its tests again, without a guarantee that they build. The notes on
+AmiBlitz3 and AB3 mode stay in `docs/ab3/`.
 
 ## Directories
 
@@ -146,7 +129,7 @@ The full listing: `docs/structure.md`.
 * `docs/README.md`: index of the documentation
 * `tests/README.md`: the test suites and how to run them
 * `AMIGA-EMULATION-SETUP.md`: setting up the emulator tests locally
-* `docs/ab3/`: AmiBlitz3's changes and the AB3 mode
+* `docs/ab3/`: AmiBlitz3's changes and the AB3 mode (suspended)
 * `TODO.md`: open items; `CLAUDE.md`: working rules of the repository
 * `archive/README.md`: the originals and their licenses
 

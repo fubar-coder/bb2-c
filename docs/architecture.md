@@ -75,7 +75,6 @@ the services between them are C calls.
   ├── blitz2           the launcher: what the user starts          < 1 KB
   ├── ted              TED with the compiler library linked in
   ├── blitz2-compiler  the command-line compiler, no editor
-  ├── blitz2-ab3       the command-line compiler with AmiBlitz3's mode
   ├── acidlibs, deflibs, userlibs/, defaultdbug   as in the original
 ```
 
@@ -84,10 +83,9 @@ the services between them are C calls.
 | `blitz2` | the launcher: loads `Blitz2:ted`, or `Blitz2:blitz2-compiler` when the first argument of a CLI command line begins with `-`, with `LoadSeg`, calls it in its own process with the argument line and the stack size unchanged, and returns its return code. A program that cannot be loaded: the message "blitz2: cannot load NAME" on the console (CLI), return code 20. No startup code of libnix (its own entry, `-nostartfiles`), only calls that Kickstart 1.3 has. From the Workbench it runs `Blitz2:ted`: it takes the Workbench message from its port before `LoadSeg` (DOS waits for packets there) and puts it back after the load, so the started program's startup finds it as if it had been started itself and replies it at its end | `programs/blitz2/launcher/` |
 | `ted` | the editor TED (the translation of `ted.s`), the compiler library and the start of the compiler (`progmain.c`); the program BB2 is | `programs/ted/src/` (services: `host.c`, the session: `main.c`), `programs/blitz2/src/progmain.c` |
 | `blitz2-compiler` | `blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]`: the compiler on a headless editor (TED's core without a screen, `shared/edstub/`), the same executable as CREATE EXECUTABLE writes | `programs/blitz2/src/climain.c`, `clirun.c`, `compargs.c`, `clijob.c` |
-| `blitz2-ab3` | the same with the modules of AmiBlitz3's mode (`ab3*.c`); no editor start: without `-s` it prints the usage ([ab3/usage.md](ab3/usage.md)) | `programs/blitz2/src/` |
 
-The tests use two more programs of the same shape, `tedstub-c` and
-`tedstub-ab3` (`tests/corpus/amiga/`): the library on the headless editor
+The tests use one more program of the same shape, `tedstub-c`
+(`tests/corpus/amiga/`): the library on the headless editor
 with the job logic of `tedstub` (job lists, logs, `menu=`, `run=`), started
 under the name `blitz2` in the test directory ([../tests/README.md](../tests/README.md),
 "The prev build").
@@ -415,7 +413,7 @@ the enabled warnings and the ones that are errors: from the editor's
 setting `warnopt` (`.xtra` word +24: off, on, errors; the button
 "WARNINGS:" of the second options requester, `runerropts`, steps it
 off -> on -> errors), changed by `ext_warnsets` (the `-w`/`-werr` lists
-of a `blitz2-ab3` command line run); a disabled warning is never an
+of a `blitz2-compiler` command line run); a disabled warning is never an
 error. `warn` is silent in direct mode and for a disabled warning; for
 a warning that is an error it calls `err(msg)` (all of the above);
 otherwise it shows `Warning: MSG` through the same editor service
@@ -1159,7 +1157,7 @@ debug block:
 
 * `defaultdbug` is the compiled `bblibsrc/dhandler.bb2` of the Aminet
   sources (the debugger window: END, STOP, RUN, STEP, TRACE, SHOW ALL,
-  EVALUATE); the port's `blitz2-ab3` compiles it in BB2 mode to a working
+  EVALUATE); the port's compiler compiles it to a working
   module (TODO.md, "`defaultdbug` built by the port"). `dhandlerlib`
   (lib 1) is ported and described in `docs/libs/cmdlibs-port.md`: it
   starts the program at `dseg` as the debugger process and connects it
