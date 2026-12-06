@@ -109,7 +109,7 @@ string(CONCAT common
 	"tedprobe=$<TARGET_FILE:tedprobe>\nreqtrap=$<TARGET_FILE:reqtrap>\n"
 	"ted_ref=${CMAKE_BINARY_DIR}/programs/ted/ref/ted\nted_c=$<TARGET_FILE:ted>\n"
 	"blitz2_ref=${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1/BLITZ2/BLITZ2\n"
-	"blitz2_c=$<TARGET_FILE:ted>\nparallel=${TED_AB_PARALLEL}\n")
+	"blitz2_c=$<TARGET_FILE:blitz2>\nparallel=${TED_AB_PARALLEL}\n")
 # the combinations of one test stay together in a session (four in
 # ted_ab_originals, one or two in ted_ab): TED_AB_BUDGET and TED_AB_TIMEOUT
 # are those of four

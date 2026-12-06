@@ -3,7 +3,7 @@
 #         BLITZ2_DIR, PREV_BLITZ2_DIR, INTENDED) -DBLITZ2_DIR=DIR -DWORK=DIR -P cli-prev-test.cmake
 # MODE
 #   same      prev is this build's directory: passes, nothing differs
-#   differs   prev's blitz2-ab3 is another program (blitz2): the compiler's output differs and
+#   differs   prev's blitz2-ab3 is another program (blitz2-compiler): the compiler's output differs and
 #             there is no executable: fails, naming the case and the line to quote in the commit
 #   intended  the same, the case listed (ab3_cli_prev:atoi): passes
 #   stale     prev is this build's directory and the case is listed: fails, STALE
@@ -20,7 +20,7 @@ file(MAKE_DIRECTORY ${other})
 foreach(f acidlibs deflibs)
 	file(COPY_FILE ${BLITZ2_DIR}/${f} ${other}/${f})
 endforeach()
-file(COPY_FILE ${BLITZ2_DIR}/blitz2 ${other}/blitz2-ab3 ONLY_IF_DIFFERENT)
+file(COPY_FILE ${BLITZ2_DIR}/blitz2-compiler ${other}/blitz2-ab3 ONLY_IF_DIFFERENT)
 if(MODE STREQUAL "differs" OR MODE STREQUAL "intended")
 	set(prev ${other})
 else()

@@ -93,9 +93,9 @@ foreach(g IN LISTS se_groups)
 	else()
 		set(tok ${CMAKE_CURRENT_BINARY_DIR}/tokens-${g}.txt)
 		add_custom_command(OUTPUT ${tok}
-			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2> ${se_vout_${g}}/acidlibs
+			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2-compiler> ${se_vout_${g}}/acidlibs
 				${se_vout_${g}}/deflibs ${se_objs_${g}}
-			DEPENDS ${se_objs_${g}} ${se_vout_${g}}/acidlibs ${se_vout_${g}}/deflibs blitz2
+			DEPENDS ${se_objs_${g}} ${se_vout_${g}}/acidlibs ${se_vout_${g}}/deflibs blitz2-compiler
 				${BBSRC} host_tools
 			COMMENT "Token list of the site examples with the userlibs of ${g}"
 			VERBATIM)

@@ -118,9 +118,9 @@ foreach(b IN LISTS bas)
 		set(tok ${PERF_SRC}/${name}-tokens.txt)
 		add_custom_command(OUTPUT ${tok}
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${PERF_SRC}
-			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2> ${vout}/acidlibs
+			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2-compiler> ${vout}/acidlibs
 				${vout}/deflibs ${objs}
-			DEPENDS ${objs} ${vout}/acidlibs ${vout}/deflibs blitz2 ${BBSRC} host_tools
+			DEPENDS ${objs} ${vout}/acidlibs ${vout}/deflibs blitz2-compiler ${BBSRC} host_tools
 			COMMENT "perf ${name}: token list with the RWE userlibs"
 			VERBATIM)
 	endif()

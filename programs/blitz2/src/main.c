@@ -81,8 +81,8 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 
 /* asm label `tokens` = first node: macro in main.h */
 
-/* 274 edstruct: the host's (b2api.h: b2_toklist, b2_menus, b2_chars,
-   b2_menu, b2_loadxtra, b2_savextra; comhost.c) */
+/* 274 edstruct: what the editor gets of it is b2api.h's (b2_toklist,
+   b2_menus, b2_chars, b2_menu, b2_loadxtra, b2_savextra) */
 
 struct token *b2_toklist(void)
 {
