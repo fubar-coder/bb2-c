@@ -718,9 +718,9 @@ int main(void)
     /* the form of a compiler directory (corpus_direct, design D10 of the
        change compiler-static-library): tedstub-c beside blitz2 or
        tedstub-ab3 beside blitz2-ab3 with tedstub as ted - the direct form,
-       that program as blitz2:blitz2 and no blitz2:ted; the old form (the
-       compiler and tedstub) without it, with TED as ted and in a pass that
-       removes blitz2:ted */
+       that program as blitz2:blitz2 and no blitz2:ted, also in a pass that
+       removes blitz2:ted; the old form (the compiler and tedstub) without
+       it and with TED as ted */
     {
         char dir[] = "/tmp/test-corpus-form-XXXXXX";
         const char *names[] = { "new/blitz2", "new/blitz2-ab3", "new/tedstub-c", "new/tedstub-ab3",
@@ -793,7 +793,7 @@ int main(void)
                 free(f);
             }
         }
-        /* a pass that removes blitz2:ted: the old form */
+        /* a pass that removes blitz2:ted: the direct form as well */
         free(pt);
         pt = str_printf("work=%s/w\nreport=%s/w/r.txt\nted=%s/in/tedstub\nrun=off\nmust_compile=on\nremove=blitz2/ted\n"
                         "config=cur|ref|%s/new/blitz2|%s/new/deflibs|%s/new/acidlibs\n"
@@ -803,7 +803,7 @@ int main(void)
         corpus_free(&p);
         f = str_printf("%s/w/cur/vol/blitz2/blitz2", dir);
         got = f ? (char *)read_file(f, &len) : NULL;
-        CHECK(got && !strcmp(got, "new/blitz2"));
+        CHECK(got && !strcmp(got, "new/tedstub-c"));
         free(got);
         free(f);
         free(pt);
