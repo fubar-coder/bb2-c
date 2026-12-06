@@ -2,7 +2,8 @@
 
 Checks the hunks of an AmigaDOS load file that the build or a test made:
 the bytes at offsets of the first hunk (`start`), the layout of the hunks
-(`layout`), and that every CODE/DATA hunk is stored whole (`stored`). The
+(`layout`), that every CODE/DATA hunk is stored whole (`stored`) and that
+the file has only hunk types Kickstart 1.x knows (`kick1`). The
 logic is `tools/lib/hunkcheck` (`hunkcheck.h`, on `tools/lib/hunk`),
 tested by `tools/tests/test_hunkcheck.cpp`.
 
@@ -20,6 +21,7 @@ SUBCOMMANDS:
   start                       the bytes at offsets of the first hunk of a load file
   layout                      the hunks of a load file: number, types and chip flags
   stored                      no CODE/DATA hunk of a load file is larger than its stored block
+  kick1                       the load file has only hunk types Kickstart 1.x's LoadSeg knows
 ```
 
 ```
@@ -72,6 +74,21 @@ Exit status: 0 every check holds, 1 a check fails or FILE cannot be read (a
 message on stderr), 2 usage error.
 ```
 
+```
+Usage: hunkcheck kick1 [OPTIONS] FILE
+
+the load file has only hunk types Kickstart 1.x's LoadSeg knows
+
+POSITIONALS:
+  FILE TEXT REQUIRED          the load file
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+
+Exit status: 0 every check holds, 1 a check fails or FILE cannot be read (a
+message on stderr), 2 usage error.
+```
+
 * `start`: each `SPEC`, `OFFSET:HEXBYTES` (an offset into the first hunk,
   decimal or hexadecimal with `0x`, and the bytes expected there in
   hexadecimal), must hold; the first hunk must be code.
@@ -84,6 +101,10 @@ message on stderr), 2 usage error.
 * `stored`: no CODE or DATA hunk is larger than the block stored for it
   in the file (Kickstart 1.x's `LoadSeg` does not clear an unstored tail,
   #963).
+* `kick1`: the file has no relocation hunk that Kickstart 1.x's `LoadSeg`
+  does not know (`HUNK_DREL32` `$3F7`, `HUNK_RELOC32SHORT` `$3FC`,
+  `HUNK_RELRELOC32` `$3FD`); it refuses such a file (`IoErr` 121). vasm
+  writes them so unless it is run with `-kick1hunks`.
 
 ## Inputs and outputs
 
@@ -106,6 +127,11 @@ library), a file that cannot be read as `hunkcheck SUB: FILE: message`.
   (`programs/ted/tests/oracle/CMakeLists.txt`), `tedstub`
   (`tests/corpus/amiga/CMakeLists.txt`).
 * `stored`: POST_BUILD of the launcher `blitz2`.
+* `kick1`: the build steps of `ted_ref` and `blitz2_ref`
+  (`programs/ted/CMakeLists.txt`, `programs/blitz2/CMakeLists.txt`); its
+  tests `hunkcheck_kick1_ON` and `hunkcheck_kick1_OFF` (must fail: assembled
+  without `-kick1hunks`) run `cmake/check-kick1hunks.cmake` on
+  `tools/tests/data/kick1hunks.s`.
 * `layout`: POST_BUILD of the launcher `blitz2`, `tests/ab3/cli.cmake`, the cases of `tests/ab3/CMakeLists.txt`
   with a hunk layout (`HUNKS`).
 * Tests: `help_hunkcheck`, `readme_hunkcheck`: host tests, registered only
