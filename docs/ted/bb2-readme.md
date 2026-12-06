@@ -39,7 +39,7 @@ ctest --preset emulator -R ted_ab      # phase 3: TED A/B (tests/ted-ab/), inste
 | `PHASE2B-BRIEF.md` | brief phase 2b: ownership, check, split, open decisions (bb2 only, not taken over) |
 | [deviations.md](deviations.md) | all `DIFF:` locations |
 | [changes.md](changes.md) | changes to shared headers |
-| [comdata.md](comdata.md) | register interface comdata/callbacks: original ↔ glue ↔ C |
+| [comdata.md](comdata.md) | the original's register interface comdata/callbacks (used by `tedstub` only) |
 | [review-2c.md](review-2c.md) | phase 2c: sample at instruction level, results |
 | [PHASE3-PLAN.md](PHASE3-PLAN.md) | plan of the emulator A/B tests |
 | [PHASE3-LOG.md](PHASE3-LOG.md) | log phase 3 (tools, emulator runs, deviations from the plan) |
@@ -47,10 +47,10 @@ ctest --preset emulator -R ted_ab      # phase 3: TED A/B (tests/ted-ab/), inste
 | Directory | Contents |
 |---|---|
 | `programs/ted/src/core/` | core without AmigaOS headers (also host): `tedtypes.h`, `tedcore.h`, `hooks.h`, `state.h/.c`, per chunk `loadsave`, `lines`, `services`, `fileio`, `tokit`, `lineedit`, `keymap` |
-| `programs/ted/src/` | Amiga part: `ted.h`, `structs.h`, `glue.h`, `glue_start.c`, `glue.c`, per chunk `main`, `edit`, `mouse`, `reqs`, `screen`, `input`, `data`, plus `rawkey`, `filereq` (core `shared/filereq/filereq_core.c`, environment `filereq_env.h`) |
+| `programs/ted/src/` | Amiga part: `ted.h`, `structs.h`, `glue.h`, `glue.c`, `host.c` (the services of `b2host.h`), per chunk `main`, `edit`, `mouse`, `reqs`, `screen`, `input`, `data`, plus `rawkey`, `filereq` (core `shared/filereq/filereq_core.c`, environment `filereq_env.h`) |
 | `programs/ted/tests/host/` | host tests (snitch, `test_*.cpp`; bb2: `test_*.c`), stubs of the hooks, fixture generation |
 | `tests/ted-ab/amiga/` | phase 3: `teddrive` (driver, route D), `teddrivetest` (gate D), `tedprobe` (gate 0), `tdscript.h` (script syntax) |
 | `tests/ted-ab/scripts/` | phase 3: test scripts `*.drv` (teddrive); bb2's gate scripts not taken over |
 | `tests/ted-ab/host/` | host tests of `lib_tedab`/`lib_teddump` (bb2: `tedab.py`/`teddump.py`) and the script syntax |
 | `results/ted-ab/` | phase 3: results in bb2 (not taken over); here the report `build/<preset>/tests/ted-ab/ted_ab.txt` |
-| `tools/` | bb2: `tedlisting.py`, `xrefs.py`, `checkhunk.py`, `checkdata.py`, `checklabels.py`, `checklink.cmake`; here `tools/refcheck`, `tools/hunkcheck`, `programs/ted/checklink.cmake`; phase 3: `tests/ted-ab/runner/` `tedab` (runner and screen dumps, `README.md` there) |
+| `tools/` | bb2: `tedlisting.py`, `xrefs.py`, `checkhunk.py`, `checkdata.py`, `checklabels.py`, `checklink.cmake`; here `tools/refcheck`, `tools/hunkcheck`, `cmake/checklink-ks13.cmake`; phase 3: `tests/ted-ab/runner/` `tedab` (runner and screen dumps, `README.md` there) |

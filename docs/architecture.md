@@ -1,6 +1,6 @@
 # Architecture of Blitz Basic 2: blitz2, TED and the way to the executable
 
-> As of 26.10.2026. Audience: developers who compare BB2 with AmiBlitz3
+> As of 26.10.2026; the structure of the port (1.2) as of 06.12.2026. Audience: developers who compare BB2 with AmiBlitz3
 > and know 68k/AmigaOS, but not the internals of BB2.
 >
 > Basis: compiler `blitz2.s` v1.95 and editor `ted.s` (TED 1.1) from
@@ -16,6 +16,11 @@
 > or a test run in Amiberry (example in section 6),
 > **[Schluss]** inferred. What was neither read nor tried out is marked as
 > "not checked".
+>
+> Sections 2 and 3 describe the original (`blitz2.s`, `ted.s`): the
+> compiler as the main program that loads the editor as a segment, and
+> their register interface. The port is built differently (1.2); where
+> a sentence in 2 and 3 is about the port, it says "port" or "C".
 >
 > The BigLib format is summarised in section 4.6; the layout is defined by
 > `blitz2.s` `fixlibs` and the library macros (`libs/include/blitzlib.h`).
@@ -34,6 +39,8 @@
 ---
 
 ## 1 Overview
+
+### 1.1 The original
 
 Blitz 2 consists of a compiler program (`blitz2`) that loads the editor
 (`ted`) as a code segment. The editor is the user interface, the
@@ -56,9 +63,97 @@ code hunk – or runs it directly in memory.
   *.res  (residents: precompiled NewTypes, macros, constants)
 ```
 
+### 1.2 The port: three programs and a library
+
+The port does not load the editor as a segment: the compiler is a static
+library (`blitz2_core`, `programs/blitz2/`) that the programs link, so
+the editor and the compiler are one program with one memory image and
+the services between them are C calls.
+
+```
+  blitz2:  (the install directory, build/amiga/blitz2/)
+  ├── blitz2           the launcher: what the user starts          < 1 KB
+  ├── ted              TED with the compiler library linked in
+  ├── blitz2-compiler  the command-line compiler, no editor
+  ├── blitz2-ab3       the command-line compiler with AmiBlitz3's mode
+  ├── acidlibs, deflibs, userlibs/, defaultdbug   as in the original
+```
+
+| Program | Contents | Source |
+|---|---|---|
+| `blitz2` | the launcher: loads `Blitz2:ted`, or `Blitz2:blitz2-compiler` when the first argument of a CLI command line begins with `-`, with `LoadSeg`, calls it in its own process with the argument line and the stack size unchanged, and returns its return code. A program that cannot be loaded: the message "blitz2: cannot load NAME" on the console (CLI), return code 20. No startup code of libnix (its own entry, `-nostartfiles`), only calls that Kickstart 1.3 has. From the Workbench it runs `Blitz2:ted` and does not touch the Workbench message: the started program's startup finds it as if it had been started itself and replies it at its end | `programs/blitz2/launcher/` |
+| `ted` | the editor TED (the translation of `ted.s`), the compiler library and the start of the compiler (`progmain.c`); the program BB2 is | `programs/ted/src/` (services: `host.c`, the session: `main.c`), `programs/blitz2/src/progmain.c` |
+| `blitz2-compiler` | `blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]`: the compiler on a headless editor (TED's core without a screen, `shared/edstub/`), the same executable as CREATE EXECUTABLE writes | `programs/blitz2/src/climain.c`, `clirun.c`, `compargs.c`, `clijob.c` |
+| `blitz2-ab3` | the same with the modules of AmiBlitz3's mode (`ab3*.c`); no editor start: without `-s` it prints the usage ([ab3/usage.md](ab3/usage.md)) | `programs/blitz2/src/` |
+
+The tests use two more programs of the same shape, `tedstub-c` and
+`tedstub-ab3` (`tests/corpus/amiga/`): the library on the headless editor
+with the job logic of `tedstub` (job lists, logs, `menu=`, `run=`), started
+under the name `blitz2` in the test directory ([../tests/README.md](../tests/README.md),
+"The prev build").
+
+**The boundary between the library and a program** is two C headers
+(`programs/blitz2/src/`), bound at link time, no function table:
+
+* `b2api.h`, what the program calls: `b2_runonstack` (runs the session on
+  a compiler stack of 32 KB when the start stack is smaller, #1080),
+  `b2_start(stack, debugger)` and `b2_end()` (the compiler's `begin` before
+  and after the editor's main loop), `b2_menu(item, firstline, numlines)`
+  (the callback `menu`), `b2_loadxtra(fh)`, `b2_savextra(fh)`, the token
+  list `b2_toklist()`, the menu texts `b2_menus` and the four separator
+  characters `b2_chars` (the contents of the original's `edstruct`).
+* `b2host.h`, what the program implements: `ed_init`, `ed_exit` and
+  `ed_main(file)` (the editor's session) and the services of the original's
+  `comdata` table as C functions with C arguments (`ed_openreq`,
+  `ed_getinput`, `ed_error`, `ed_ezfreq`, `ed_tokone`, `ed_openio`,
+  `ed_progress`, `ed_nomem` ...), plus the editor's data
+  (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
+  implements them in `programs/ted/src/host.c`, the headless editor in
+  `shared/edstub/services.c`. The correspondence to the offsets of the
+  original's table: [ted/comdata.md](ted/comdata.md), section 2.
+
+Not part of the port: a `comdata` table, register stubs, a second
+program loaded by the compiler. The original interface exists in the port
+only between the original compilers and `tedstub` (`shared/edstub/`,
+`start.c` and `comdata.c`), which runs the original compilers
+in the tests.
+
+**The start order** is the original's (2.2), with the editor's load
+replaced by `ed_init`: the launcher runs `ted`, libnix13's startup calls
+`main` (`progmain.c`), which runs `blitz2main` on the compiler's stack
+(`b2_runonstack`: the CLI argument or the Workbench project, the stack of
+the compiled programs from the CLI or the tool's `.info`, `progfile`);
+`blitz2main` calls `b2_start` (the compiler's first allocations,
+`mathffp.library`, the constant and macro buffers, then the host's
+`ed_init`: TED's screen, window and fonts; then the version requester,
+`makelibs`, `loadlibs`, `makeiallox`, "OKEE DOKEE", the panic signal,
+`defaultdbug`), `ed_main(progfile)` (TED's main loop, which calls
+`b2_menu`, `b2_loadxtra` and `b2_savextra`) and `b2_end` (the cleanup in
+the original's order, the host's `ed_exit`); the return code is the
+compiler's (#22). The order is the original's so that the tests that
+make allocations fail by size and count (`tools/inject`) still hit the
+same allocation.
+
+**The a4 area.** `ted` holds TED's and the compiler's data in one
+`-fbaserel` area of at most 65,534 bytes. Zero-initialised buffers of
+256 bytes or more are `FAR_BSS` (hunks of their own, outside the area);
+`cmake/check-a4-area.cmake` keeps a reserve of 4 KB
+([development.md](development.md), "Checks in the build").
+
+**Other checks and test forms.** Every program is linked with libnix13
+and libgcc in front of libnix20 (`cmake/checklink-ks13.cmake`: it runs on
+Kickstart 1.3), the library's sources contain no AB3 code
+(`programs/blitz2/checkcore.cmake`); the launcher has checks of its own
+(development.md). The tests of the compiler run through `tedstub-c`;
+TED's tests start `ted` (`tests/README.md`, "TED A/B").
+
 ---
 
 ## 2 Process structure: who starts whom
+
+This section describes the original. The port's structure is 1.2; in the
+port there is no `LoadSeg` of the editor, the editor and the compiler are
+one program.
 
 ### 2.1 blitz2 is the main program, TED a loaded segment [S]
 
@@ -98,13 +193,17 @@ blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
   first instruction. `outside` recognises the compiler by a1 ≠ 0 (`external`).
 * TED answers with a0 = main entry `.tomain`, a1 = `comdata`
   (table of the editor services, section 3.2) and Z=1 (`moveq #0,d0`).
-* C port: `callregs()` in `glue.c` loads the registers, calls and reads them
-  back; the load and init of the editor is `comhost.c ed_init()`, which
-  `b2_start` calls at this point; the callbacks of the editor go via
-  register stubs (`REGSTUB(menu)`, `loadxtra`, `savextra` in `comhost.c`,
-  `stopcode` in `glue.c`).
+* C port: no load and no register calls: `b2_start` calls the host's
+  `ed_init()` (`b2host.h`) at this point, TED's main loop calls
+  `b2_menu`, `b2_loadxtra` and `b2_savextra` (`b2api.h`); `stopcode` is
+  the Exec exception handler (`glue.c`) as in the original. The register
+  interface of the original exists only between the original compilers
+  and `tedstub` ([ted/comdata.md](ted/comdata.md)).
 
 ### 2.2 Start in detail [S]
+
+The column "C port" gives the function that does the step in the port
+(1.2).
 
 | Step | blitz2.s | C port | Contents |
 |---|---|---|---|
@@ -112,10 +211,10 @@ blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
 | 1 | `wbheader` (include), `mainbit` 253 | `progmain.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
 | 2 | `begin` 1357 | `main.c b2_start()` | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
-| 4 | 1392 | | `LoadSeg("blitz2:ted")`, init call (2.1) |
-| 5 | 1405–1416 | | `int` = IntuitionBase of the editor (`comdata+44`), version requester via `comdata+0`; `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
+| 4 | 1392 | `host ed_init()` | `LoadSeg("blitz2:ted")`, init call (2.1); in the port TED is linked in and `ed_init` is its init (screen, window, fonts) |
+| 5 | 1405–1416 | | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: `ed_openreq`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
 | 6 | 1418–1440 | | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg` |
-| 7 | 1441 | | `jsr (a0)` = editor main loop with a0 = `progfile` |
+| 7 | 1441 | `ed_main(progfile)` (`progmain.c`) | `jsr (a0)` = editor main loop with a0 = `progfile` |
 
 The `.xtra` file is **not** read by blitz2 at startup, but by TED when loading
 a source, via the callback `loadxtra` (3.4). Residents are loaded
@@ -126,7 +225,7 @@ along with it.
 When the editor main loop returns (`blitz2.s:1448 .skip`):
 `FreeSignal`, `UnLoadSeg(dseg)`, `freeemup` (compiler lists), `freeres`
 (residents), `freelibs`, then the failure chain `fail3` … `fail0`
-(`UnLoadSeg` TED, object buffer, macro buffer, dos, constant buffer,
+(`UnLoadSeg` TED (port: `ed_exit`), object buffer, macro buffer, dos, constant buffer,
 mathffp), `flushlibs` (AllocMem of more than 256 MB, so that Exec removes unused
 libraries). In the original the return value set in `returncode`
 is lost in `wb_exit` (d0 is overwritten, survey-01); the port returns
@@ -146,13 +245,19 @@ it (fixed, #22).
 
 ## 3 Interface TED ↔ blitz2
 
+This section describes the original's interface. In the port it is the two
+headers `b2api.h` and `b2host.h` (1.2); the original's register interface
+is kept for the original compilers in `tedstub` only
+([ted/comdata.md](ted/comdata.md)). Where a line below names the port, it
+names the function that does the same.
+
 The interface has two directions: `edstruct` (blitz2 → TED, passed at init;
 also contains the callbacks into the compiler) and `comdata` (TED →
 blitz2, table of the editor services).
 
 ### 3.1 `edstruct` [S]
 
-`blitz2.s:274 edstruct`, C: `comhost.c edstruct` (its contents from `b2api.h`). TED copies the 28 bytes into
+`blitz2.s:274 edstruct`, C: the contents are `b2_toklist()`, `b2_menus`, `b2_chars` of `b2api.h`, which TED reads. TED copies the 28 bytes into
 its variables from `tokens` on (`ted.s:6269`).
 
 | Offset | Contents | Use in TED |
@@ -173,7 +278,7 @@ directly; the layout must therefore be byte-exact.
 ### 3.2 `comdata`: services of the editor [S]
 
 `ted.s:6030 comdata`; the services `ed_*()` of `b2host.h`, implemented
-for the comdata table in `comhost.c` (with the offsets `CD_*`). Call always `move.l comdata,aX / move.l off(aX),aX / jsr (aX)`.
+for the original's comdata table (`shared/edstub/comdata.c` for `tedstub`; the port's TED has no table, its services are linked). Call always `move.l comdata,aX / move.l off(aX),aX / jsr (aX)`.
 
 | Off. | TED | Purpose for blitz2 |
 |---|---|---|
@@ -191,13 +296,9 @@ for the comdata table in `comhost.c` (with the offsets `CD_*`). Call always `mov
 | 68 | `actgad` | activate string gadget |
 | 72/76 | `pointeron`/`sleepon` | mouse pointer normal/busy |
 | 80 | data `mywindow2` | editor window |
-| 88 | `extalloc` (`ted.s:3049`) | **AllocMem** for the original compiler (`doallocmem`, `blitz2.s:3379`); on failure TED jumps into its out-of-memory handling and does not return. blitz2-c allocates itself (#369) |
+| 88 | `extalloc` (`ted.s:3049`) | **AllocMem** for the original compiler (`doallocmem`, `blitz2.s:3379`); on failure TED jumps into its out-of-memory handling and does not return. the port's compiler allocates itself (#369) |
 | 92/94 | data | bytes per bitplane row, requester window (its UserPort signal for STOP, 3.8) |
-| 98 | data (TED-C only) | the marker `'TEDp'` ($54454470): the entry 102 is there. The original TED has its own words here (`topskip` < 256, `botskip`), never equal to the marker |
-| 102 | `progress` (TED-C only) | toggle a cell of the progress bar: d0.w = bar (0 main, 1-3 include level), d1.w = byte column; TED-C draws it in plane 0, pixel rows `bar` and 9 − bar, only while its screen is open ([ted/comdata.md](ted/comdata.md), #980). Called only if 98 holds the marker |
-| 106/110 | data (TED-C only) | the marker `'TEDm'` ($5445446d) and the number of the entries from 114 on: the out of memory addition ([ted/comdata.md](ted/comdata.md), #369, #1008). Used only if 98 holds its marker too |
-| 114 | `nomem` (TED-C only) | TED's out of memory alert, returns: blitz2-c's notice after its own cleanup |
-| 118 | `reqfail` (TED-C only) | the compiler takes a requester window that cannot be opened: `openreq` returns d0 = 0 and `error` returns, after TED's alert (#1008) |
+| 98 | – | not in the original table (the original TED has its own words there); `tedstub` puts the marker `'TEDp'` there for the progress call at 102 ([ted/comdata.md](ted/comdata.md)) |
 
 ### 3.3 The menu callback `menu` [S]
 
@@ -205,7 +306,7 @@ For an item of the menu "COMPILER", TED calls `extmenu` (`ted.s:1542`):
 
 ```
 d6 = menu item (0 …)         a5 = firstitem (first source line)
-d7 = number of lines         jsr menu   (blitz2.s:1498, C: comhost.c menu_c() → main.c b2_menu())
+d7 = number of lines         jsr menu   (blitz2.s:1498, C: `b2_menu()`, main.c)
 → d0.w = -1  cursor stays
          -2  redraw everything
          n   cursor to line n (error line, counted from 0)
@@ -437,12 +538,15 @@ and signals `panicmask`.
 
 ### 3.9 What of this is really needed: tedstub [B]
 
-`tests/corpus/amiga/tedstub.c` replaces TED without a screen and compiles
-all 724 CD sources with it. It shows the minimum: init entry at hunk+4,
-`comdata` with meaningful `openreq`/`getinput`/`error`/`ezfreq`/`extalloc`
-and data (`combitmap`, window with UserPort), line list as in TED,
-`loadxtra` with d7/a6 and `menu` with d6 = 2. All other entries may
-be empty (table `struct comdata_s` in [`shared/edstub/edstub.c`](../shared/edstub/edstub.c)).
+`tests/corpus/amiga/tedstub.c` with `shared/edstub/` replaces TED without
+a screen for the original compilers and compiles all 724 CD sources with
+it. It shows the minimum: init entry at hunk+4, `comdata` with meaningful
+`openreq`/`getinput`/`error`/`ezfreq`/`extalloc` and data (`combitmap`,
+window with UserPort), line list as in TED, `loadxtra` with d7/a6 and
+`menu` with d6 = 2. All other entries may be empty (table `struct
+comdata_s` in [`shared/edstub/comdata.c`](../shared/edstub/comdata.c)).
+The port's compiler runs on the same job logic as `tedstub-c`, linked
+instead of loaded (1.2).
 
 ---
 
