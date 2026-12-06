@@ -9,15 +9,15 @@ it is explicitly not the subject here.
 
 ```
 cmake --build --preset amiga --target ted_ref
-→ build/amiga/programs/ted/ref/ted        vasm build (hunk executable, 57060 bytes)
+→ build/amiga/programs/ted/ref/ted        vasm build (hunk executable, 59556 bytes)
 → build/amiga/programs/ted/ref/ted.lst    vasm listing (-Lall)
 → build/amiga/programs/ted/ref/ted.map    TSV: address  file:line  bytes  source (7280 lines)
 → build/amiga/programs/ted/ref/ted.labels TSV: address  label  file:line (1103 symbols)
 ```
 
 Invocation as for the compiler (`blitz2_ref`, `build/amiga/programs/blitz2/ref/blitz2`):
-`vasmm68k_mot -quiet -devpac -nocase -m68000 -Fhunkexe` (`-nocase` like
-`GenAm.opts`), warnings 40/41/51/62 off as in the listing of blitz2-c (CMake target `blitz2_ref`).
+`vasmm68k_mot -quiet -devpac -nocase -m68000 -Fhunkexe -kick1hunks` (`-nocase` like
+`GenAm.opts`; `-kick1hunks` writes the relocations as Devpac did, so Kickstart 1.x's `LoadSeg` loads the file), warnings 40/41/51/62 off as in the listing of blitz2-c (CMake target `blitz2_ref`).
 What gets assembled is `tedt/ted.s` (here `archive/sources/ted-1.1/ted.s`): it differs from `ted.s` only in the
 include paths (line 12 `e:myoffs`, line 136 `e:wbheader` – `e:` was a
 Devpac assign); all includes and binary files in `tedt/` are equal to those
@@ -25,7 +25,7 @@ in `bb2src.zip.dir/` (`archive/aminet/amibl2src/bb2src/`), the line numbers are 
 `ted.s:NNN`).
 
 Result: one hunk (HUNK_CODE, section `CODE` 0–`$D4FA`, `$353F`
-longwords), 1245 relocations (vasm writes them as `HUNK_RELOC32SHORT`),
+longwords), 1245 relocations (`HUNK_RELOC32` with `-kick1hunks`),
 no errors. Listing and binary match (`tedlisting.py verify`, here `refcheck listing-verify`, `tools/refcheck`:
 7280 lines, 0 deviations; runs in the build step of `ted_ref`, bb2: `ctest` `ref_verify`).
 
