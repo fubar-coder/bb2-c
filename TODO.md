@@ -1316,6 +1316,13 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   drive direct mode; `defaultdbug = "@SCRIPTDBUG@"` (tests/README.md,
   "Direct-mode lines") now can. Add the test and correct the row.
 
+- [ ] **The coverage build's stack at 32 KB**: the `amiga-cov` compilers
+  need about 30 % more stack than the normal build, so with
+  `COMPILERSTACK` 32 KB they refuse expressions the normal build
+  compiles (expr-stack, expr-depth). Check `ctest --preset coverage`
+  before the next coverage run; a larger `COMPILERSTACK` for the coverage
+  configuration only is one way.
+
 ## 3 Only once §1 is done
 
 - [x] **C23** done (2026-10-29): `gnu23` instead of `gnu11` on both
