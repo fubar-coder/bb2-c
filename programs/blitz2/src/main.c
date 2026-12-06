@@ -1,7 +1,8 @@
 /*
  * main.c - chunk 01: blitz2.s lines 1-1911 (+ include wbheader, asmmac).
  *
- * Startup (main() replaces wbheader + begin), the token list, edstruct and
+ * The start (begin as b2_start/b2_end, the compiler's stack; main and
+ * blitz2main in progmain.c), the token list, edstruct and
  * menus handed to the editor (blitz2:ted), the editor (comdata) wrappers,
  * the object-code templates (`objects`), the menu handlers, running the
  * compiled program in its own process, the libs directory scan and the
@@ -28,13 +29,7 @@ struct IntuitionBase *IntuitionBase;
 /* ================================================== wbheader data */
 
 struct Task *us;                        /* wb:108 */
-struct WBStartup *wbmess;               /* wb:109 */
-char progfile[192];                     /* wb:110 */
-static const char wb_infoname[] = ".info";      /* wb:103 */
-/* wb:105 wb_dosname "dos.library": DIFF: libnix opens dos.library */
-
-/* libnix: WBStartup message when started from Workbench */
-extern struct WBStartup *_WBenchMsg;
+/* wb:109 wbmess, wb:110 progfile, wb:103 wb_infoname: progmain.c */
 
 /* ================================================== edstruct (274) */
 
@@ -429,8 +424,7 @@ UWORD numlines;                         /* 1284 */
 WORD returncode;                        /* 1285 */
 struct ifnode *firstif;                 /* 1286 */
 
-BPTR segadd;                            /* 1288 */
-static char segname[] = "blitz2:ted";   /* 1289 */
+/* 1288 segadd, 1289 segname: the editor's seglist (progmain.c) */
 static char mathsname[] = "mathffp.library";    /* 1291 */
 static char debugname[] = "blitz2:defaultdbug"; /* 1483 */
 
@@ -438,17 +432,24 @@ static char debugname[] = "blitz2:defaultdbug"; /* 1483 */
 
 /* ================================================== begin (1353) */
 
+/* how far b2_start came: b2_end releases from there (the labels of
+   blitz2.s begin's cleanup) */
+enum { ST_FAIL0, ST_FAILME, ST_FAIL2, ST_FAIL2A, ST_EDITOR };
+static UBYTE startstage;
+
 /* blitz2.s:1353 actualbegin / 1357 begin - OKAY, Here it is - The actual
-   compiler!  Returns the asm returncode (see main for what DOS gets). */
-static WORD begin(void)
+   compiler!  Up to the editor's main loop; the editor is loaded and
+   initialised by ed_init (progmain.c) where blitz2.s loads it. */
+BOOL b2_start(ULONG stack)
 {
-    struct m68kregs r;
     struct token *tok;
-    APTR edmain;
     WORD gadget;
     BOOL veropen;                       /* the version requester (#1008) */
     UWORD count = 0;
 
+    us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
+    stackfuck = stack;
+    startstage = ST_FAIL0;
     /* find out how many system tokens exist */
     tok = &tokens;
     for (;;) {
@@ -467,30 +468,26 @@ static WORD begin(void)
        the arrow images blitz2 gives up like at the other allocations) */
     returncode = -1;
     if (!optreqprep())
-        goto fail0;
+        return FALSE;                   /* fail0 */
     MathBase = OldOpenLibrary((CONST_STRPTR)mathsname);
     if (!MathBase)
-        goto fail0;
+        return FALSE;                   /* fail0 */
+    startstage = ST_FAILME;
     /* @1376 */
     constpcat = (ULONG)AllocMem(constmaxpc, MEMF_PUBLIC);
     if (!constpcat)
-        goto failme;
+        return FALSE;                   /* failme */
     constlibat = constpcat + constmaxpc;
+    startstage = ST_FAIL2;
     /* @1384: macrolen bytes (8192 here); fixed (#336): later changes of
        macrolen reallocate it (makemacbuff) */
     if (!makemacbuff())
-        goto fail2;
-    /* @1392 load the editor and call its init (seg+8 = ted `outside`):
-       a1=edstruct in; Z=1 ok, a0=editor main entry, a1=comdata out */
-    segadd = LoadSeg((CONST_STRPTR)ext_editor(segname));
-    if (!segadd)
-        goto fail2a;
-    memset(&r, 0, sizeof(r));
-    r.a[1] = (ULONG)&edstruct;
-    if (!(callregs((UBYTE *)BADDR(segadd) + 8, &r) & CCR_Z))
-        goto fail3;
-    edmain = (APTR)r.a[0];              /* asm: move.l a0,-(a7) */
-    comdata = (APTR *)r.a[1];
+        return FALSE;                   /* fail2 */
+    startstage = ST_FAIL2A;
+    /* @1392 load the editor and call its init */
+    if (!ed_init())
+        return FALSE;                   /* fail2a */
+    startstage = ST_EDITOR;
     /* @1405 */
     returncode = 0;
     IntuitionBase = (struct IntuitionBase *)CD_L(CD_EXTINT);
@@ -523,116 +520,46 @@ static WORD begin(void)
     panicmask = 1UL << (panicbit & 31);
     /* loadseg default debugger (blitz2:defaultdbug) */
     dseg = LoadSeg((CONST_STRPTR)debugname);
-    /* goto editor with filename! (returns when the user quits) */
-    memset(&r, 0, sizeof(r));
-    r.a[0] = (ULONG)ext_editorarg(progfile);
-    callregs(edmain, &r);
-    /* @1448 .skip */
-    FreeSignal((LONG)panicbit);
-    if (dseg)
-        UnLoadSeg(dseg);
-    freeemup();
-    freeres();
-    freelibs();
-fail3:                                  /* 1460 */
-    UnLoadSeg(segadd);
-fail2a:                                 /* 1462 */
-    freeallox();
-    /* fail2b 1463 - Fixed (#336): freed with the size of the allocation
-       (macrobuffsize); the original takes the current macrolen, which
-       options loaded later (an .xtra) change */
-    FreeMem(macrobuff, macrobuffsize);
-fail2:                                  /* 1467 closedos */
-    /* DIFF: asm closes dos.library here; libnix owns DOSBase and closes
-       it at exit.  fail1a/fail1 (1468/1469): */
-    FreeMem((APTR)constpcat, constmaxpc);
-failme:                                 /* 1474 */
-    CloseLibrary(MathBase);
-fail0:                                  /* 1477 */
-    optreqdone();
-    flushlibs();
-    return returncode;
+    /* goto editor with filename!: the caller (ed_main) */
+    return TRUE;
 }
 
-/* ================================================== main (wbheader) */
-
-/* wbheader:4 wb_header / fromcli / wb_exit + blitz2.s 253-261 mainbit:
-   to be included to allow things to be run from WBENCH.  Gets the stack
-   size (into asm d2 -> stackfuck) and the file to edit (progfile). */
-static int blitz2main(int argc, char **argv)
+/* blitz2.s:1448 .skip to 1477 fail0: the cleanup of b2_start, from where
+   it came; returns the asm returncode */
+WORD b2_end(void)
 {
-    ULONG stack;
-    BPTR fh;
-    int rc;
-    WORD result;
-
-    us = FindTask(NULL);                /* asm: 276(execbase) = ThisTask */
-    if (ext_cmdline(argc, argv, &rc))
-        return rc;
-    if (argc == 0) {
-        /* program was run from workbench - somehow, we have to eventually
-           get stacksize into D2!  DIFF: libnix already got the message
-           (asm: WaitPort/GetMsg on pr_MsgPort) and replies it at exit. */
-        struct WBArg *wa;
-
-        wbmess = _WBenchMsg;
-        wa = wbmess->sm_ArgList;
-        /* Read in the .info file to find stack size! */
-        CurrentDir(wa[0].wa_Lock);      /* dir of BLITZ2! */
-        strcpy(progfile, (char *)wa[0].wa_Name);    /* make name+.info */
-        strcat(progfile, wb_infoname);
-        fh = Open((CONST_STRPTR)progfile, MODE_OLDFILE);
-        stack = 0;
-        if (fh) {
-            if (Read(fh, progfile, 0x4e) == 0x4e)
-                stack = L_(progfile + 0x4a);        /* do_StackSize */
-            /* Fixed (#19): closed after a short read too (wbheader closes
-               it only after a complete one) */
-            Close(fh);
-        }
-        /* Fixed (#20): progfile is cleared when the .info could not be
-           read too (wbheader leaves "<name>.info" or the partial .info
-           bytes in it, and the editor is asked to load them) */
-        progfile[0] = 0;
-        if (!stack)
-            stack = 4000;               /* .openfailed */
-        /* .openok: a project icon given? (asm: word at sm_NumArgs+2) */
-        if ((UWORD)wbmess->sm_NumArgs >= 2) {
-            CurrentDir(wa[1].wa_Lock);
-            /* Fixed (#21): blitz2 itself drops the old current dir lock
-               as the original did; libnix's startup code restores the
-               directory it saved before main at exit, so the port ends
-               in the start directory, the original in the project's (or
-               blitz2's) directory */
-            strcpy(progfile, (char *)wa[1].wa_Name);
-        }
-    } else {
-        /* fromcli: stacksize from CLI (asm: 4(a7) at entry) */
-        struct Process *pr = (struct Process *)us;
-        struct CommandLineInterface *cli = BADDR(pr->pr_CLI);
-
-        stack = cli ? (ULONG)cli->cli_DefaultStack * 4 : 4000;
-        wbmess = NULL;
-        /* DIFF: asm copied the raw argument line up to the first space or
-           LF; libnix splits (and unquotes) it into argv */
-        if (argc > 1) {
-            strncpy(progfile, argv[1], sizeof(progfile) - 1);
-            progfile[sizeof(progfile) - 1] = 0;
-        }
+    switch (startstage) {
+    case ST_EDITOR:
+        /* @1448 .skip */
+        FreeSignal((LONG)panicbit);
+        if (dseg)
+            UnLoadSeg(dseg);
+        freeemup();
+        freeres();
+        freelibs();
+        /* fail3 1460 */
+        ed_exit();
+        /* fall through */
+    case ST_FAIL2A:                     /* 1462 */
+        freeallox();
+        /* fail2b 1463 - Fixed (#336): freed with the size of the
+           allocation (macrobuffsize); the original takes the current
+           macrolen, which options loaded later (an .xtra) change */
+        FreeMem(macrobuff, macrobuffsize);
+        /* fall through */
+    case ST_FAIL2:                      /* 1467 closedos */
+        /* DIFF: asm closes dos.library here; libnix owns DOSBase and
+           closes it at exit.  fail1a/fail1 (1468/1469): */
+        FreeMem((APTR)constpcat, constmaxpc);
+        /* fall through */
+    case ST_FAILME:                     /* 1474 */
+        CloseLibrary(MathBase);
+        /* fall through */
+    case ST_FAIL0:                      /* 1477 */
+        optreqdone();
+        flushlibs();
     }
-    /* DIFF: dosopen (wb:97) - libnix opens dos.library */
-    /* wb_allgo / mainbit */
-#if !final
-    stack = 4000;
-#endif
-    stackfuck = stack;
-    result = begin();
-    if (ext_result(&rc))
-        return rc;
-    /* Fixed (#22): DOS gets returncode, sign-extended as in blitz2.s:1479
-       (wb_exit overwrites d0: 0 from the CLI, from the Workbench whatever
-       ReplyMsg/Permit leave) */
-    return result;
+    return returncode;
 }
 
 /* Fixed (#1080, a port defect): the compiler gets a stack of its own when
@@ -665,13 +592,14 @@ static int blitz2main(int argc, char **argv)
    main (an estimate; only for a start stack of COMPILERSTACK or more on
    Kickstart 1.x, whose task bounds are the CLI's) */
 #define STACKSTART 512
-static struct StackSwapStruct mystack;  /* while blitz2main runs: the
-                                           task's own stack */
+static struct StackSwapStruct mystack;  /* while the program's function
+                                           runs: the task's own stack */
 static APTR mystackmem;
 
-struct mainargs {
-    int argc;
-    char **argv;
+/* the program's function on the compiler's stack (b2_runonstack) */
+struct runon {
+    int (*fn)(APTR);
+    APTR arg;
 };
 
 /* Fixed (#1267, a port defect): the evaluator's recursion checks the
@@ -765,16 +693,16 @@ BOOL dirmodestack(struct StackSwapStruct *s)
     return TRUE;
 }
 
-static ULONG mainon(APTR a)
+static ULONG runon(APTR a)
 {
-    struct mainargs *m = a;
+    struct runon *r = a;
 
     stacklimit = stackfloor(FALSE);
-    return (ULONG)(LONG)blitz2main(m->argc, m->argv);
+    return (ULONG)(LONG)r->fn(r->arg);
 }
 
 /* exit() (err without errjmp: parse.h) returns to the startup code's
-   stack without passing mainon: give the task its stack back and free
+   stack without passing runon: give the task its stack back and free
    the compiler's.  In libnix's exit list (run on the startup code's
    stack, also when main returns), so not static; used: LTO does not see
    the reference of the exit list (ADD2EXIT, a linker set) */
@@ -793,18 +721,18 @@ void mystackexit(void)
 }
 ADD2EXIT(mystackexit, 0);
 
-int main(int argc, char **argv)
+int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 {
     struct Task *t = FindTask(NULL);
     struct CommandLineInterface *cli = NULL;
-    struct mainargs m;
+    struct runon r;
     ULONG size;
     int rc;
 
     /* the stack of the start: from the CLI the command's stack (Kickstart
        1.x runs a command on a stack of the CLI's; tc_SPLower/tc_SPUpper
        are the CLI process's), from the Workbench the process's */
-    if (argc)
+    if (fromcli)
         cli = BADDR(((struct Process *)t)->pr_CLI);
     size = cli ? (ULONG)cli->cli_DefaultStack * 4
                : (ULONG)t->tc_SPUpper - (ULONG)t->tc_SPLower;
@@ -819,13 +747,13 @@ int main(int argc, char **argv)
             __asm__("move.l %%sp,%0" : "=r"(sp));
             stacklimit = sp + STACKSTART - size + STACKRESERVE;
         }
-        return blitz2main(argc, argv);
+        return fn(arg);
     }
     mystackmem = AllocMem(COMPILERSTACK, MEMF_ANY);
     if (!mystackmem) {
         /* a notice on the console; from the Workbench there is none */
         static const char msg[] = "Not enough memory for the compiler's stack\n";
-        BPTR out = argc ? Output() : 0;
+        BPTR out = fromcli ? Output() : 0;
 
         if (out)
             Write(out, (APTR)msg, sizeof(msg) - 1);
@@ -834,9 +762,9 @@ int main(int argc, char **argv)
     mystack.stk_Lower = mystackmem;
     mystack.stk_Upper = (ULONG)mystackmem + COMPILERSTACK;
     mystack.stk_Pointer = (APTR)mystack.stk_Upper;
-    m.argc = argc;
-    m.argv = argv;
-    rc = (int)(LONG)stackcall(mainon, &m, &mystack);
+    r.fn = fn;
+    r.arg = arg;
+    rc = (int)(LONG)stackcall(runon, &r, &mystack);
     FreeMem(mystackmem, COMPILERSTACK);
     mystackmem = NULL;
     return rc;

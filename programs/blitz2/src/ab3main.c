@@ -9,9 +9,9 @@
  * The arguments are parsed with shared/ab3job; the mode of the program is
  * decided before the compiler loads anything (progmode, shared/xtra
  * xtra_mode: -mode, AmiBlitz3's embedded header or a .ab3 name, the
- * companion .xtra of a tokenised source); then begin() runs as for the
- * editor, but with PROGDIR:ab3cli as the editor and the job as its
- * argument (main.c begin, ext_editor/ext_editorarg).
+ * companion .xtra of a tokenised source); then the compiler starts as for
+ * the editor, but with PROGDIR:ab3cli as the editor and the job as its
+ * argument (progmain.c ed_init and ed_main, ext_editor/ext_editorarg).
  */
 #include <string.h>
 #include <exec/memory.h>

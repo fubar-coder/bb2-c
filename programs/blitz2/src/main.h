@@ -156,14 +156,31 @@
 
 /* ============================================ startup (wbheader / main) */
 
-/* main() replaces wbheader + begin.  Stack size logic kept: from CLI the
-   stack of this process (asm: 4(a7) at entry; C: pr_CLI->cli_DefaultStack*4),
-   from WB do_StackSize of <tool>.info (read 0x4e bytes), 4000 on failure;
-   result -> stackfuck (data.h).  progfile = first CLI arg (up to ' '/LF) or
-   2nd WBArg name (CurrentDir to its lock).  Fixed (#1080): when the stack
-   of the start is smaller than the compiler's C recursion needs, main runs
-   all this on a stack of its own (main.c, COMPILERSTACK; glue.h
-   stackcall). */
+/* The program's start (progmain.c: main and blitz2main replace wbheader)
+   calls b2_runonstack, then b2_start, the editor's main loop and b2_end
+   (blitz2.s begin, split where it calls the editor). */
+
+/* Fixed (#1080): run fn(arg) on a stack of the compiler's own when the
+   stack of the start (the CLI command's, fromcli, or the process's) is
+   smaller than the compiler's C recursion needs (main.c, COMPILERSTACK;
+   glue.h stackcall); sets the stack check's limit (stacklimit).  Returns
+   fn's result, RETURN_FAIL if the stack cannot be allocated. */
+int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli);
+/* blitz2.s:1353 begin up to the editor's main loop: the compiler's
+   allocations, the editor (ed_init), the version requester, the
+   libraries, defaultdbug; stack = the stack size of the compiled
+   programs (stackfuck).  FALSE: failed, the editor is not to be run;
+   b2_end follows in either case */
+BOOL b2_start(ULONG stack);
+/* blitz2.s:1448-1477 begin's cleanup after the editor's main loop (or a
+   failed b2_start); returns returncode (1285) */
+WORD b2_end(void);
+/* the editor, loaded and initialised where blitz2.s loads it (b2_start,
+   @1392): seglist, init, comdata; FALSE if it cannot be loaded or its
+   init fails (then nothing of it is left).  ed_exit releases it (b2_end,
+   fail3).  Both in progmain.c */
+BOOL ed_init(void);
+void ed_exit(void);
 /* Fixed (#1267): the stack check's limit for the stack in use, the
    current task's (stackcheck.h, main.c) with the reserve of direct mode
    (direct) or the compiler's; 0 when the stack pointer is outside the
@@ -175,8 +192,6 @@ ULONG stackfloor(BOOL direct);
    the program's own (main.c) */
 BOOL dirmodestack(struct StackSwapStruct *s);
 extern struct Task *us;              /* wb:108 our task (Signal target) */
-extern struct WBStartup *wbmess;      /* wb:109 WB message or NULL */
-extern char progfile[192];            /* wb:110 file to edit (also .info buffer) */
 extern WORD returncode;               /* 1285 */
 
 /* ====================================================== editor interface */
@@ -457,7 +472,6 @@ extern WORD locvaroff;                /* 1282 local var offset (a4) */
 extern struct editem *firstitem;      /* 1283 first editor line (pseudo node) */
 extern UWORD numlines;                /* 1284 */
 extern struct ifnode *firstif;        /* 1286 */
-extern BPTR segadd;                   /* 1288 editor seglist */
 
 extern BPTR dseg;                     /* 1485 debugger seglist */
 extern FAR_BSS char xpathname[384];   /* 1552 xpath + 1553 xname: one block,

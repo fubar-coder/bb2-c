@@ -16,8 +16,8 @@
  *
  * stacklimit is the lower bound of the stack in use plus a reserve
  * (main.c STACKRESERVE, STACKRESERVEDIR), 0 for no check; set where the
- * compiler's stack begins to be used (main.c: mainon on the compiler's
- * own stack, main without one) and for direct mode (stmts.c
+ * compiler's stack begins to be used (main.c b2_runonstack: runon on the
+ * compiler's own stack, directly without one) and for direct mode (stmts.c
  * directcompile: the stack the line is compiled on, the part of the
  * compiler's stack lent to it, #1268, or the program's own).
  *
