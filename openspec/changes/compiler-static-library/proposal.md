@@ -41,6 +41,16 @@ writes and every library file stay byte-identical (CLAUDE.md rule 3).
   compiler command line) in its own process, passes the arguments on,
   waits for the program and returns its return code; Kickstart 1.3
   compatible, CLI and Workbench.
+- The calls of a host take an opaque handle of the compiler (create,
+  destroy; one instance at a time, the compiler's globals stay global)
+  and the host program is the master: TED's `main` creates and ends the
+  compiler, the editor is no longer called from inside the compiler's
+  start (decisions repository, `rounds/first-release/decisions.md`,
+  entry "2026-12-06 Compiler instances: handle API and TED as master
+  now, context later"). Out of memory ends the compile cleanly and is
+  returned as a status; TED shows its alert, the command-line compilers
+  print the error (`decisions.md` D-040). The globals in the instance
+  (#1277) and the rest of D-040 (#1278) come after 2.10-c1.
 - New program `blitz2-compiler`: the command-line compiler (BB2 mode),
   the compiler library with the headless source loader that `ab3cli`
   has today; same command-line syntax as `blitz2-ab3` without `-mode`
