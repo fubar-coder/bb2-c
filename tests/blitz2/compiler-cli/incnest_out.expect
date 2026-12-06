@@ -1,0 +1,6 @@
+[compile]
+incwarn_inc.bb2:3: warning: Fraction of a Data.b value discarded [datafrac]
+incnest_out_inc.bb2:4: Syntax Error
+rc=10
+[executable]
+no

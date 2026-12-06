@@ -3,8 +3,9 @@
  * BB2 mode only.  No logic: every point handles nothing, so the chunk
  * files do what blitz2.s does; the data are BB2's.  blitz2-ab3 links the
  * AB3 modules (ab3*.c) instead.  The warnings (ext_warnsets, ext_warning)
- * are the editor's (ext_bb2ed.c) or the command line's of blitz2-compiler
- * (compargs.c).
+ * and the includes (ext_incopen, ext_readinc, ext_incline, ext_incdone,
+ * ext_errpos) are the editor's (ext_bb2ed.c) or the command line's of
+ * blitz2-compiler (compargs.c, cliinc.c).
  */
 #include "blitz2.h"
 
@@ -61,27 +62,6 @@ UWORD ext_incname(UWORD len)
 BOOL ext_xinclude(UWORD len)
 {
     return FALSE;
-}
-
-void ext_incopen(struct include *inc)
-{
-}
-
-BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got)
-{
-    return FALSE;
-}
-
-void ext_incline(struct include *inc)
-{
-}
-
-void ext_incdone(struct include *inc)
-{
-}
-
-void ext_errpos(void)
-{
 }
 
 void ext_newtoken(UWORD tok)

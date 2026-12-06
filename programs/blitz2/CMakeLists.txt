@@ -231,8 +231,11 @@ if(BLITZ2_AB3)
 endif()
 # blitz2-compiler: the command-line compiler of Blitz Basic 2 (spec
 # compiler/command-line-compiler): a command-line run in BB2 mode only,
-# its command line (src/compargs.c) without the -mode of blitz2-ab3
-blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/ext_bb2.c
+# its command line (src/compargs.c) without the -mode of blitz2-ab3, the
+# includes of a command-line run (src/cliinc.c: the place of a message
+# inside an include, the includes of text; blitz2-ab3 has its own in
+# src/ab3inc.c until AB3 mode is taken up again)
+blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c src/ext_bb2.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
 # the compiler's keywords for the grammar of the website's code blocks: the

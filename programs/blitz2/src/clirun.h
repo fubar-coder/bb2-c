@@ -41,7 +41,7 @@ void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
  * @brief A warning of the compile (ext_warning; clijob.c): "SOURCE:
  *        warning: MSG (DETAIL) [NAME]" on the console ("SOURCE:LINE: ..."
  *        for a warning with a line, "INC:INCLINE: ..." inside an include
- *        the program places), counted in the job; a warning that is an
+ *        the program places, cli_incplace), counted in the job; a warning that is an
  *        error is only counted (the run prints the error that follows).
  * @param inc      the include of a warning with a line (NULL: the source)
  * @param incline  its line
@@ -49,6 +49,34 @@ void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
  */
 BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detail, WORD line,
                  BOOL error, const char *inc, ULONG incline);
+
+struct include;
+
+/**
+ * @brief The program's ext_incopen opened the include inc: its lines are
+ *        counted from now on, for the place of a message inside it
+ *        (cliinc.c; nothing without a job, up to 16 nested includes).
+ * @param inc  the include
+ */
+void cli_incopen(struct include *inc);
+
+/**
+ * @brief The include inc (after cli_incopen) is text: the run tokenises
+ *        it first (the job's tokfile) and readinc reads those lines; an
+ *        error stops the compile (err).  Nothing without a job.
+ * @param inc   the include
+ * @param name  its file
+ */
+void cli_inctext(struct include *inc, const char *name);
+
+/**
+ * @brief The place of a message inside an include (cliinc.c): the
+ *        innermost include that has a line read.
+ * @param line  that line (from 1)
+ * @return the include's name as the compiler opened it; NULL in the main
+ *         source
+ */
+const char *cli_incplace(ULONG *line);
 
 /** @brief Load blitz2:defaultdbug at the start (b2_ready): the program's
  *         choice (compargs.c, ab3main.c). */

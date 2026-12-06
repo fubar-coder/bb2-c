@@ -1,5 +1,5 @@
 [compile]
-oom.bas:6: Out of Memory
+oominc.bb2:4: Out of Memory
 inject: allocfail: 1 allocations failed
 inject: rc=10
 rc=0

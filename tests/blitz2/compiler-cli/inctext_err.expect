@@ -1,0 +1,5 @@
+[compile]
+inctext_err_inc.bas:3: Syntax Error
+rc=10
+[executable]
+no

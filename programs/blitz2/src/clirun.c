@@ -15,9 +15,10 @@
  *   - compiles with CREATE EXECUTABLE into EXE,
  *   - prints what went wrong on the console - a compile error as
  *     "FILE:LINE: MESSAGE", inside an include with the include's name and
- *     line (blitz2-ab3 places it in the job) - and leaves the return code
- *     in the job (ab3job_rc): 0 compiled, 5 compiled with warnings, 10
- *     compile error (or a warning that is an error), 20 set-up error.
+ *     line (ext_errpos places it in the job: cliinc.c, in blitz2-ab3
+ *     ab3inc.c) - and leaves the return code in the job (ab3job_rc): 0
+ *     compiled, 5 compiled with warnings, 10 compile error (or a warning
+ *     that is an error), 20 set-up error.
  * Relative names (source, executable, includes) are relative to the
  * shell's current directory.
  */
@@ -358,11 +359,11 @@ out:
 }
 
 /* ---------------------------------------------------------------------
- * text includes: blitz2-ab3 reads an include raw and takes its
- * 0-terminated pieces as tokenised lines (readinc, ab3inc.c); a text
- * include is therefore handed to us first (job tokfile) and comes back as
- * the editor would load it - TED's readline, tokenised with the program's
- * token list - or as the mode loads it (ext_clitokfile)
+ * text includes: the compiler reads an include raw and takes its
+ * 0-terminated pieces as tokenised lines (readinc); a text include
+ * (cliinc.c, ab3inc.c) is therefore handed to us first (job tokfile) and
+ * comes back as the editor would load it - TED's readline, tokenised with
+ * the program's token list - or as the mode loads it (ext_clitokfile)
  * ------------------------------------------------------------------- */
 /* the lines of the file, each with its 0; *len their bytes; NULL if the
    file cannot be read (reported) */
@@ -475,7 +476,7 @@ static int run(void)
         goto out;
     }
     DeleteFile((CONST_STRPTR)job->exe); /* no stale executable */
-    job->errset = 0;                    /* blitz2-ab3 places the first error */
+    job->errset = 0;                    /* ext_errpos places the first error */
     job->errline = 0;
     ret = call_menu(MENU_CREATE_EXECUTABLE);
     if (errpending) {

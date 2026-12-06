@@ -1,0 +1,5 @@
+[compile]
+incerr_inc.bb2:3: Syntax Error
+rc=10
+[executable]
+no
