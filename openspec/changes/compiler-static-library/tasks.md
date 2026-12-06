@@ -6,7 +6,7 @@ every library file stay byte-identical; the programs change, and each
 group's commits name the programs that change. Every task's check
 includes a clean rebuild without warnings and `ctest --preset host`;
 "prev identical" means `cmake --preset amiga -DBLITZ2_PREV=<commit
-before the group>` and `ctest -R 'prev|corpus|compiler_|ab3_cli|site_examples|ted_ab'`
+before the group>` and `ctest -R 'prev|corpus|compiler_|site_examples|ted_ab'`
 with no difference and no `PREV_INTENDED`. Groups depend on each other
 in order; the tasks inside a group in the order given. Start after
 #1267, #1268 and #1270 are merged (design.md D14) and after the user's
@@ -38,7 +38,7 @@ answers to Q1, Q3-Q7 of design.md.
 
 ## 5. Integration
 
-- [ ] 5.1 After groups 1-4: clean rebuild without warnings; `ctest --preset all`, `bug-orig`, `originals` with the prev build of origin/main 30b323aa8 (group 1, commits c1e48c9ac and f2aa97ac8, accepted with the full run of the entry "2026-12-06 The full acceptance together with compiler-static-library group 1") and `PREV_INTENDED=ab3_cli_prev:warn_unknown` (group 4, task 4.4, commit 620d881eb: `blitz2-ab3`'s usage line), the only intended change since then; another difference goes to the coordinator. The memory measurement by hand (there is no `memdrv`; acidlibs-on-demand task 6.1 is not built): free memory after start and load and after CREATE EXECUTABLE on the 1 MB A500, against the prev build, and the largest free block before `ted` is loaded (design D12). Verify: the logs' summaries and the memory figures (port, prev, original) in `openspec/changes/compiler-static-library/reports/integration.md`; a difference of more than 3 KB against prev goes to the coordinator.
+- [ ] 5.1 After groups 1-4: clean rebuild without warnings; `ctest --preset all`, `bug-orig`, `originals` with the prev build of origin/main 30b323aa8 (group 1, commits c1e48c9ac and f2aa97ac8, accepted with the full run of the entry "2026-12-06 The full acceptance together with compiler-static-library group 1") and no `PREV_INTENDED`: group 4's only intended change since then (`blitz2-ab3`'s usage line, task 4.4, commit 620d881eb) is in a program that the change `ab3-switch-off` no longer builds; any difference goes to the coordinator. The memory measurement by hand (there is no `memdrv`; acidlibs-on-demand task 6.1 is not built): free memory after start and load and after CREATE EXECUTABLE on the 1 MB A500, against the prev build, and the largest free block before `ted` is loaded (design D12). Verify: the logs' summaries and the memory figures (port, prev, original) in `openspec/changes/compiler-static-library/reports/integration.md`; a difference of more than 3 KB against prev goes to the coordinator.
 
 ## Workflow follow-up
 
