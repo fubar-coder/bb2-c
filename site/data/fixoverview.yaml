@@ -9354,3 +9354,12 @@ rows:
     short: "More than 32 nested CNIF or CSIF blocks are \"CNIF/CSIF Nested too Deep\"."
     page: language
     anchor: cnif-nested-too-deep
+  - issue: 1270
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "In a line typed in the debugger's direct mode, a blank line, a `:`, a label or an assembler instruction compiles to nothing; the original wrote the rest of the line over the end of the program and ran the previous line again, or crashed."
+    short: "A blank line, label or assembler line in direct mode compiles to nothing."
+    page: language
+    anchor: statements
