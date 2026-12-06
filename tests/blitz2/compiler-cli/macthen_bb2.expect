@@ -1,0 +1,5 @@
+[compile]
+macthen_bb2.bas:11: Illegaly nested Condition
+rc=10
+[executable]
+no

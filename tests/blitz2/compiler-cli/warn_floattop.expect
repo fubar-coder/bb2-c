@@ -1,0 +1,6 @@
+[compile]
+warn_floattop.bas:11: warning: Quick operation computed in Float [floattop]
+warn_floattop.bas:12: warning: Quick operation computed in Float [floattop]
+rc=5
+[executable]
+yes

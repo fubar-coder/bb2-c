@@ -1,0 +1,10 @@
+[compile]
+typewarn.bas:5: warning: Whole division keeps its fraction [divfrac]
+typewarn.bas:6: warning: Whole division beside a Quick keeps its fraction [divquick]
+typewarn.bas:7: warning: Quick operation computed in Float [floattop]
+typewarn.bas:8: warning: Whole shift computed with fraction bits [shiftfrac]
+typewarn.bas:9: warning: Whole constant wraps in a Quick [quickwrap]
+typewarn.bas:10: warning: Float beyond the Long range wraps [longwrap]
+rc=5
+[executable]
+yes

@@ -1,0 +1,7 @@
+[compile]
+warn_divfrac.bas:12: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac.bas:13: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac.bas:14: warning: Whole division keeps its fraction [divfrac]
+rc=5
+[executable]
+yes

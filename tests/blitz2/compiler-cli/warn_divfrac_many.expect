@@ -1,0 +1,14 @@
+[compile]
+warn_divfrac_many.bas:8: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:9: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:10: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:11: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:12: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:13: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:14: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:15: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:16: warning: Whole division keeps its fraction [divfrac]
+warn_divfrac_many.bas:17: warning: Whole division keeps its fraction [divfrac]
+rc=5
+[executable]
+yes

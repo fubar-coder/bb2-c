@@ -1,0 +1,7 @@
+[compile]
+warn_divquick.bas:12: warning: Whole division keeps its fraction [divfrac]
+warn_divquick.bas:13: warning: Whole division beside a Quick keeps its fraction [divquick]
+warn_divquick.bas:15: warning: Whole division beside a Quick keeps its fraction [divquick]
+rc=5
+[executable]
+yes

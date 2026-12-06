@@ -1,0 +1,8 @@
+[compile]
+warn_shift.bas:11: warning: Whole shift computed with fraction bits [shiftfrac]
+warn_shift.bas:12: warning: Left shift wraps instead of saturating [shiftwrap]
+warn_shift.bas:13: warning: Whole shift computed with fraction bits [shiftfrac]
+warn_shift.bas:15: warning: Whole constant wraps in a Quick [quickwrap]
+rc=5
+[executable]
+yes

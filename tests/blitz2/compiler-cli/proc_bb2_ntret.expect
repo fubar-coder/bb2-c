@@ -1,0 +1,5 @@
+[compile]
+proc_bb2_ntret.bas:5: Illegal Type
+rc=10
+[executable]
+no

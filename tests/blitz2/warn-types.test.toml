@@ -1,9 +1,10 @@
 # warn-types.test.bas: the editor shows no type warning (design 3.5: no
 # requesters until a non-blocking display is specified; the console of
-# blitz2-ab3 prints them: tests/ab3/cli/typewarn_r). The compile.warnings
-# entries (tedstub's WARNING lines of the job j000) are none; the values
-# are the exceptions' (the original's), so the cells compare. No test of
-# the extension (#1235) as such: the original gives no warning either.
+# blitz2-compiler prints them: tests/blitz2/compiler-cli, the cases warn_*
+# and typewarn_*). The compile.warnings entries (tedstub's WARNING lines of
+# the job j000) are none; the values are the exceptions' (the original's),
+# so the cells compare. No test of the extension (#1235) as such: the
+# original gives no warning either.
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 
 [matrix]
