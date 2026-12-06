@@ -191,7 +191,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
     p->timeout = 300;
     p->host_limit = CORPUS_HOST_LIMIT;
     p->parallel = 1;
-    p->stack = 40000;
+    p->stack = 4000;
     p->run = 1;
     p->min_free = RUNWORK_MIN_FREE_MIB;
     while (*line) {
