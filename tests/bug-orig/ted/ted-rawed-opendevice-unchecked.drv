@@ -1,12 +1,12 @@
 ; ted-rawed-opendevice-unchecked (#373): the key conversion (rawed.obj)
 ; opens console.device without testing the result and converts keys
-; through the device base.  TED alone under inject: OpenDevice of
-; console.device fails.  Correct: TED ends with a return code other
-; than 0 (#357); the original calls RawKeyConvert through a null base and
-; crashes.
+; through the device base.  blitz2 (it starts TED) under inject:
+; OpenDevice of console.device fails.  Correct: TED ends with a return
+; code other than 0 (#357); the original calls RawKeyConvert through
+; a null base and crashes.
 ; @fixed-orig #373
 ; @source none
-; @command TEDAB:tools/inject opendevfail=console.device blitz2:ted
+; @command TEDAB:tools/inject opendevfail=console.device blitz2:blitz2
 ; @expect stdout "inject: opendevfail: 1 opens failed"
 ; @expect nostdout "inject: rc=0"
 timeout 20
