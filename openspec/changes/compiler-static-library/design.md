@@ -975,3 +975,47 @@ bug-orig scripts under TED as master", D-040):
   the decisions (A) to (D) of "The TED-alone bug-orig scripts under TED
   as master"; the return code of (A) is set by the master's sequence
   (D4) in task 4.6.
+
+Group 4 (task 4.6, D1a, D4), on 45bd17c34 (commit 3917d4654):
+
+- `b2api.h` as D1a: `b2_create(stack)`, `b2_load`, `b2_ready(debugger)`,
+  `b2_destroy`, `b2_menu(h, item, first, numlines, &menuret)`,
+  `b2_loadxtra(h, fh)` (status), `b2_savextra(h, fh)`, `b2_toklist(h)`;
+  `B2STATUS` is `B2_OK`/`B2_NOMEM`. The instance is a static `struct b2`
+  in main.c (the stage reached, the version requester's flag); a failed
+  `b2_create` releases what it got itself (the same cleanup as
+  `b2_destroy`, `b2_release`) and returns NULL. `b2host.h` lost `ed_init`,
+  `ed_exit`, `ed_main`, `ed_hasnomem`, `ed_nomem`; `nm` of
+  `libblitz2_core.a`: none of them referenced.
+- The master: `progmain.c` keeps `main` and `blitz2main` (the arguments,
+  the stack) and calls the host's `prog_session(stack, file)` (new header
+  `progmain.h`): TED's in `programs/ted/src/main.c` (D4 steps 1-6, TED's
+  init `outside` and `.tomain` static there; the handle in `tedb2` for
+  the COMPILER menu and the .xtra callbacks), the headless editor's in
+  `shared/edstub/direct.c` (`edstub_session`, also called by `climain.c`).
+  The return code of `ted`: `returncode ? returncode : b2_destroy's`
+  (decision "The TED-alone bug-orig scripts under TED as master", (A)).
+- Out of memory: `err` with `nomemtext` only makes the status pending;
+  `nomemshow` is `nomemstatus` (returns and clears it). TED calls
+  `doalert` on `B2_NOMEM` after `b2_load`, `b2_menu` (extmenu) and
+  `b2_loadxtra` (glue.c), at the moments of before. The headless binding
+  (`direct.c`) turns `B2_NOMEM` into `ed_error("Out of Memory")`, so the
+  programs' error hooks (clirun.c: during a menu item the error with the
+  line of menuret, else a set-up error; tedstub: `ERROR`/`XTRAERR`) write
+  what they wrote before; no log line moved in the tests run. The text
+  comes later than before for an `err(nomemtext)` (after the compile's
+  cleanup instead of inside `err`); the hooks only keep it during a menu
+  item, so no output changes.
+- Order: the headless editor's frame is closed before `b2_destroy`
+  (before: `ed_exit` between `freelibs` and `freeallox`); TED's teardown
+  was already before the cleanup (its `ed_exit` was empty).
+- The new `blitz2_compiler_cli` case `oom` (and `_broken_oom`) runs
+  `blitz2-compiler` under inject (`allocfail=211-211/1`: the text of a
+  macro of the tokenised include `oominc.bb2`; a macro of the main source
+  is not copied, and TED lines are at most 128 characters, so the macro
+  has two lines): "oom.bas:6: Out of Memory", inject's `rc=10`, no
+  executable. The line is the `Include`'s (blitz2-compiler places a
+  message inside an include at the main source's line; the enhancement
+  issue of "#1217 and #1176 inside F rows; include lines of
+  blitz2-compiler", (2)). `compiler-cli.cmake` got the fourth field WRAP
+  of a case (`@INJECT@`), not used by the twin.

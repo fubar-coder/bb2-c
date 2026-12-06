@@ -1,6 +1,8 @@
-# the cases of compiler-cli.cmake: NAME|ARGS|BROKEN_ARGS (@EXE@: RAM:NAME;
-# BROKEN_ARGS: the twin's input, without the error NAME expects), and the
-# references REF|NAME|SOURCE (tedstub-c, CREATE EXECUTABLE)
+# the cases of compiler-cli.cmake: NAME|ARGS|BROKEN_ARGS[|WRAP] (@EXE@:
+# RAM:NAME; BROKEN_ARGS: the twin's input, without the error NAME expects;
+# WRAP: a command in front of blitz2-compiler, @INJECT@ = inject, not in
+# the twin), and the references REF|NAME|SOURCE (tedstub-c, CREATE
+# EXECUTABLE)
 ok|-s ok.bb2 -e @EXE@|
 text|-s text.bas -e @EXE@ -r|
 rel|-s rel.bb2 -e @EXE@ -r|
@@ -12,5 +14,6 @@ nosource|-s nosuch.bas -e @EXE@|-s ok.bas -e @EXE@
 noexe|-s ok.bb2|-s ok.bb2 -e @EXE@
 noargs||-s ok.bas -e @EXE@
 help|-h|
+oom|-s oom.bas -e @EXE@|-s oom.bas -e @EXE@|@INJECT@ allocfail=211-211/1
 REF|ref_ok|ok.bb2
 REF|ref_text|text.bb2
