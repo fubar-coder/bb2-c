@@ -130,7 +130,7 @@ mistook them for something else:
 * PRINT took every such character for a keyword token in the same way,
   and printed the keyword name in bold.
 
-Since the editor on its own has no keywords, the name was `?????` or a
+Since the original editor on its own had no keyword list, the name was `?????` or a
 garbage word read from memory.
 
 **What happened**
@@ -522,9 +522,11 @@ Each point says first what the original did, then what the port does.
   `nt` at the start of the next line became the keyword `Print`; the end
   of the line ends the word
   ([#386](https://github.com/fubar-coder/bb2-c/issues/386)).
-* Without a keyword list, as in the editor on its own, the editor looked
+* When the original editor ran without a keyword list, it looked
   keywords up through memory at address 0, which gave a garbage keyword
-  name or a crash; it finds no keyword there
+  name or a crash. In the port the editor always has the compiler's
+  keyword list, so this case cannot occur; the code still finds no
+  keyword without a list, as protection
   ([#359](https://github.com/fubar-coder/bb2-c/issues/359)).
 
 ### Loading and saving
