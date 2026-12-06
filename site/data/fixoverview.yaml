@@ -2551,8 +2551,8 @@ rows:
     topic: "Editor"
     library: "TED"
     command: ""
-    text: "Without a keyword list, as in the editor on its own, no keyword is found; the original looked keywords up at address 0, giving garbage or a crash."
-    short: "Without a keyword list, as in the editor on its own, no keyword is found."
+    text: "The original looked keywords up at address 0 when it ran without a keyword list, giving garbage or a crash. In the port the editor always has the compiler's keyword list, so this cannot occur; the code finds no keyword without a list, as protection."
+    short: "The editor always has its keyword list; the original read keywords from address 0 without one."
     page: editor
     anchor: long-lines-and-keywords
   - issue: 361
