@@ -1311,6 +1311,11 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   `tests/site-examples/examples.txt` (site/README.md, "Blitz Basic
   examples").
 
+- [ ] **A test of #1204 with the scripted debugger module**: the row
+  of #1204 in `docs/blitz2/deviations.md` says the test model cannot
+  drive direct mode; `defaultdbug = "@SCRIPTDBUG@"` (tests/README.md,
+  "Direct-mode lines") now can. Add the test and correct the row.
+
 ## 3 Only once §1 is done
 
 - [x] **C23** done (2026-10-29): `gnu23` instead of `gnu11` on both
