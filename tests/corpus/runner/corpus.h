@@ -61,7 +61,8 @@
  *   end_on_alert=any  a recoverable alert ends the session as a crash too
  *                     (a job that waits at its requester)
  *   parallel=N        emulator sessions at the same time (1 always works)
- *   stack=N           Stack for blitz2 and the programs
+ *   stack=N           Stack for blitz2 and the programs (default: 4000 for
+ *                     blitz2, CORPUS_RUN_STACK for the programs)
  *   ted=PATH          tedstub (blitz2:ted)
  *   launcher=PATH     starts every program: reqtrap or reqclose (not
  *                     needed with run=off)
@@ -363,6 +364,7 @@ enum corpus_expect { CORPUS_REF, CORPUS_EXE, CORPUS_EXEINFO, CORPUS_OUTPUT };
 enum corpus_cli { CORPUS_CLI_NONE, CORPUS_CLI_AB3, CORPUS_CLI_AMIBLITZ3 };
 enum corpus_record { CORPUS_RECORD_NONE, CORPUS_RECORD_CHECK, CORPUS_RECORD_WRITE };
 enum { CORPUS_LAYOUT_STACK = 16384 };     /* layout=stack: bytes more of Stack */
+enum { CORPUS_RUN_STACK = 40000 };        /* Stack of the test programs */
 /* corpus_update: the outputs from the configuration */
 enum corpus_update { CORPUS_UPDATE_NONE, CORPUS_UPDATE_OUT };
 
@@ -413,6 +415,7 @@ struct corpus_pass {
     int cli;                            /* cli= (cell=on): enum corpus_cli */
     int host_compile;                   /* host_compile=on: the compiles may run under volamos */
     unsigned timeout, parallel, stack, hang_after;   /* hang_after: 0 = not given */
+    unsigned run_stack;                 /* Stack of the programs (stack= sets it too) */
     unsigned host_limit;                /* host_limit=: seconds of a host compile (CORPUS_HOST_LIMIT) */
     int hang_from_run;                  /* hang_from=run: the silence counts from the first run */
     unsigned crash_grace;               /* crash_grace=: 0 = the library's default */

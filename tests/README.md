@@ -445,7 +445,7 @@ escapes) is refused with file and line.
 | `crash-grace` | integer | the seconds the machine runs on after the first crash before the crash check ends the session (at least 1, default 2: the requester's line is still seen) |
 | `crash-check` | `off` | the sessions run without the crash check and end as without it (`timeout`, `halt`): for a job that goes on after a crash (the program suspended, a child crashed); default the check |
 | `end-on-alert` | `any` | a recoverable alert ends the session as a crash too, for a job that waits at its requester (Kickstart 1.3 and 2.04 wait for a click; default: only an untrapped exception and a dead-end alert); `crash-grace`, `crash-check` and `end-on-alert` are part of the session key, and a test that sets one is not bundled |
-| `stack` | integer | the stack of the compiler and the program |
+| `stack` | integer | the stack of the compiler and the program (default: 4000 for the compiler, 40000 for the program) |
 | `serial`, `rtg`, `pad` | `off`, `on` | the serial peer, the RTG emulator, inject's `pad` (default `off`) |
 | `isolate` | `off`, `on` or a list of selectors | `on`: every cell an emulator session of its own; a list of cell selectors (the grammar of `exclude`): the cells they match (default `off`); no axis |
 | `wrap`, `runwrap` | `PATH[\|ARGS]` | the compiler, the program started through PATH |

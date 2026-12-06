@@ -361,6 +361,7 @@ int main(void)
             char *sc = corpus_script(&p);
 
             CHECK(sc && strstr(sc, "Stack 20384\n"));
+            CHECK(p.run_stack == CORPUS_RUN_STACK + CORPUS_LAYOUT_STACK);
             free(sc);
         }
         corpus_free(&p);
@@ -450,6 +451,7 @@ int main(void)
             "CORPUS:wrap fail=3 blitz2:blitz2 CORPUS:jobs >CORPUS:out/blitz2.out\n"
             "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n"
+            "Stack 40000\n"
             "If EXISTS CORPUS:out/t01\n"
             "  CORPUS:run CORPUS:runwrap sig CORPUS:out/t01 a b >CORPUS:out/t01.run\n"
             "  Echo \"rc=$RC\" >>CORPUS:out/t01.run\n"
@@ -460,6 +462,7 @@ int main(void)
             "CORPUS:wrap >CORPUS:out/blitz2.out fail=3 blitz2:blitz2 CORPUS:jobs\n"
             "CORPUS:rcput CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n"
+            "Stack 40000\n"
             "If EXISTS CORPUS:out/t01\n"
             "  CORPUS:run >CORPUS:out/t01.run CORPUS:runwrap sig CORPUS:out/t01 a b\n"
             "  CORPUS:rcput CORPUS:out/t01.run\n"
@@ -470,6 +473,7 @@ int main(void)
             "blitz2:blitz2 >CORPUS:out/blitz2.out CORPUS:jobs\n"
             "CORPUS:rcput CORPUS:out/blitz2.out\n"
             "Assign blitz2:\n"
+            "Stack 40000\n"
             "If EXISTS CORPUS:out/t01\n"
             "  CORPUS:run >CORPUS:out/t01.run CORPUS:out/t01\n"
             "  CORPUS:rcput CORPUS:out/t01.run\n"
@@ -1270,6 +1274,8 @@ int main(void)
         CHECK(corpus_parse(HOSTPASS "source=/s.bb2\nmachine=a1200\njobline=job=j001|CORPUS:src/x.bb2|CORPUS:out/y\n"
                            "stack=50000\ntimeout=90\nmask_traps=on\n", &p, err, sizeof err) == 0);
         CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
+        /* stack=: the compiler's and the programs' Stack */
+        CHECK(p.stack == 50000 && p.run_stack == 50000);
         corpus_free(&p);
         for (size_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
             char text[600];
