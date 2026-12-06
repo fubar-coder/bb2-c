@@ -289,8 +289,15 @@ void savefile(void)
         struct label *l;
         mywrite(fh, (APTR)&sysdebug, 4);
         for (l = firstlabel; l; l = l->next) {
-            if (((ULONG)l->refs & 1) && (ULONG)l->refs != 1)
-                continue;                   /* used as constant, not #const */
+            /* Fixed (#1273): only address labels. The original let the
+               #constants (refs == 1) through (blitz2.s:6890 `cmp.l #1,4(a2)`)
+               and wrote their value minus pcat and noinits, which for a
+               constant is its value minus the address of the object buffer:
+               a heap address that changes from compile to compile, far
+               outside the hunk. A label used as a constant (refs bit 0 with
+               a reference list) has no address either. */
+            if ((ULONG)l->refs & 1)
+                continue;
             {
                 UWORD padlen = ((UWORD)l->len - 19 + 3) & 0xfffc; /* long align */
                 UWORD nbytes = (padlen >> 2) << 2;              /* #bytes */

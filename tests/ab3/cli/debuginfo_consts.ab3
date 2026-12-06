@@ -1,0 +1,73 @@
+; XTRA
+; DebugInfo = 1
+; /XTRA
+; The option DebugInfo of the header (#1273): the executable has a
+; HUNK_SYMBOL block with the address labels lab and lab2 only, not with
+; the two #constants (AmiBlitz3 writes none: "only addr labels").  The
+; program reads its own executable (RAM:debuginfo_consts), walks its hunks
+; to the symbol block, and counts the symbols named lab, lab2, answer and
+; big (by the first four characters of the name taken as a long) and the
+; values outside the code hunk.  AmiBlitz3 writes the labels of its
+; libraries too (strcpy__ ...), which the case ignores.
+DEFTYPE .l
+#answer = 42
+#big = $12345678
+.lab
+Gosub lab2
+m = AllocMem_(65536, 1)
+fh = Open_("RAM:debuginfo_consts", 1005)
+n = Read_(fh, m, 65536)
+Close_ fh
+p = m + 20 + (Peek.l(m + 16) - Peek.l(m + 12) + 1) * 4
+codelen = (Peek.l(p + 4) & $3FFFFFFF) * 4
+haslab = 0
+haslab2 = 0
+hasanswer = 0
+hasbig = 0
+outside = 0
+done = 0
+Repeat
+  t = Peek.l(p)
+  Select t
+    Case $3E9
+      p = p + 8 + (Peek.l(p + 4) & $3FFFFFFF) * 4
+    Case $3EC
+      p = p + 4
+      Repeat
+        c = Peek.l(p)
+        p = p + 4
+        If c <> 0 Then p = p + 4 + c * 4
+      Until c = 0
+    Case $3F0
+      p = p + 4
+      Repeat
+        w = Peek.l(p)
+        p = p + 4
+        If w <> 0
+          s = Peek.l(p)
+          If s = 1818321408 Then haslab = haslab + 1
+          If s = 1818321458 Then haslab2 = haslab2 + 1
+          If s = 1634628471 Then hasanswer = hasanswer + 1
+          If s = 1651074816 Then hasbig = hasbig + 1
+          p = p + w * 4
+          v = Peek.l(p)
+          p = p + 4
+          If v < 0 OR v >= codelen Then outside = outside + 1
+        EndIf
+      Until w = 0
+    Case $3F2
+      done = 1
+    Default
+      NPrint "unknown hunk type ", t
+      done = 1
+  End Select
+Until done = 1
+FreeMem_ m, 65536
+NPrint "lab: ", haslab
+NPrint "lab2: ", haslab2
+NPrint "answer: ", hasanswer
+NPrint "big: ", hasbig
+NPrint "outside: ", outside
+End
+.lab2
+Return
