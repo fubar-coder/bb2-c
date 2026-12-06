@@ -84,8 +84,8 @@ extension point declared in `src/ext.h`: `blitz2` links `src/ext_bb2.c`
 residents, `ab3inc.c` includes, `ab3tok.c` mode and token list; their
 shared state in `ab3.h`) with `shared/xtra` and `shared/ab3job`. New AB3
 behaviour (G2 on) goes behind such a point, not into the chunk files;
-the link of both programs refuses `BLITZ2_AB3` in `src/`
-(`programs/blitz2/checkcore.cmake`).
+the link of both programs refuses `BLITZ2_AB3` in `src/` except in
+`src/ext.h` (`programs/blitz2/checkcore.cmake`).
 
 AB3 mode needs AmiBlitz3's files under `Blitz3:` (`BlitzLibs/baseLibs`,
 `utilLibs`, `OsLibs`, `csLibs`, `BlitzLibs/UserLibs/`,

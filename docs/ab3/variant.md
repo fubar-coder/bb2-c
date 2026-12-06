@@ -502,9 +502,12 @@ chunk files; a chunk file does not ask for the mode (`progmode` is AB3
 state), it calls a point named after the behaviour (e.g.
 `if (ext_newsyntax()) …` for a parser branch). The chunk files keep
 every BB2 behaviour and stay translations of blitz2.s. No source of
-`programs/blitz2/src` may contain `BLITZ2_AB3`, the define of the
-earlier second build: the link of both programs checks it
-(`programs/blitz2/checkcore.cmake`; ctest `blitz2_checkcore_broken`).
+`programs/blitz2/src` except `ext.h` may contain `BLITZ2_AB3`: `ext.h`
+uses it to choose the form of the AB3-specific points (out of line, or
+BB2's bodies from `ext_bb2.h` as static inline functions while AB3 mode
+is off); the link of the programs checks it
+(`programs/blitz2/checkcore.cmake`; ctest `blitz2_checkcore_broken`,
+`blitz2_checkcore_broken_extbb2`).
 `blitz2` itself may change with such a rework, its results may not
 (CLAUDE.md, rule of 2026-11-01): the executables it writes for the
 corpus, the bug-orig tests and the CD's sources stay byte-identical.
