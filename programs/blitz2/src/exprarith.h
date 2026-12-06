@@ -200,6 +200,42 @@ uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags);
  * then 0). */
 int64_t exprarith_dec_q48(uint64_t whole, uint64_t frac, int fracdigits, int rest, unsigned *flags);
 
+/** @brief A literal as the compiler reads it (exprarith_lit_conv). */
+struct exprarith_lit {
+    int point;                  /* written with a point or an exponent */
+    int quick;                  /* with a point: Quick class (its written value exact in 16.16), read
+                                   by its digits; else Float class, read as its FFP value */
+    int qset;                   /* q is set */
+    int64_t q;                  /* with a point: its written value as 48.16, the magnitude cut down
+                                   to 1/65536 (#1250, exprarith_dec_q48) */
+    uint32_t ffp;               /* with a point: its FFP value (exprarith_dec_ffp) */
+    uint32_t whole;             /* without a point: its Long */
+};
+
+/** @brief A literal under a run of minus signs (neg: an odd number of
+ *         them) as the value of its consumer's type want (ET_BYTE ..
+ *         ET_FLOAT), when the program is compiled (OpenSpec change
+ *         single-expression-emitter, design D2): the value the run-time
+ *         conversion of the literal gives, without the conversion.
+ *
+ * To a Quick a literal with a point is its written value read from its
+ * digits (q), negated; a whole one its Long, negated, as the integer part.
+ * To a Float a literal with a point is its FFP value, the sign bit flipped
+ * by the minus (as SPNeg: 0 stays 0); a whole one its Long, negated, as
+ * SPFlt converts it.  To a Byte, Word or Long a literal with a point of
+ * Float class is its FFP value, negated, cut towards zero (f2l); one of
+ * Quick class its written value, negated, rounded down (as a Quick is
+ * converted to a whole number); a whole one its Long, negated, the bits
+ * of the type kept.  A minus negates in 32 bits.
+ *
+ * Returns 1 with the value in *v (a Byte or Word sign-extended, a Quick
+ * its 16.16 bits, a Float its FFP value) where the value fits want, so
+ * that no conversion could have saturated, wrapped or raised an overflow
+ * error of runtime error checking; else 0, *v unchanged: the conversion
+ * stays in the code.  A literal with a point without q under a Quick is
+ * 0 as well. */
+int exprarith_lit_conv(const struct exprarith_lit *k, int neg, unsigned want, uint32_t *v);
+
 #ifdef __cplusplus
 }
 #endif

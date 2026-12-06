@@ -578,3 +578,51 @@ int64_t exprarith_dec_q48(uint64_t whole, uint64_t frac, int fracdigits, int res
         *flags |= EXA_INEXACT;
     return (int64_t)((whole << 16) | q);
 }
+
+/* ------------------------------- a literal as its consumer's value (D2) */
+
+int exprarith_lit_conv(const struct exprarith_lit *k, int neg, unsigned want, uint32_t *v)
+{
+    unsigned fl = 0;
+    int64_t x;
+    int32_t r;
+
+    if (want < ET_BYTE || want > ET_FLOAT)
+        return 0;
+    if (!k->point) {
+        /* the Long, negated in 32 bits */
+        x = (int32_t)(neg ? (uint32_t)0 - k->whole : k->whole);
+        switch (want) {
+        case ET_QUICK:
+            r = exprarith_whole_q16((int32_t)x, &fl);
+            break;
+        case ET_FLOAT:
+            *v = exprarith_dec_ffp((uint64_t)(x < 0 ? -x : x), 0, 0, &fl);
+            if (x < 0 && *v)
+                *v |= 0x80;
+            return 1;
+        default:
+            r = keep(x, want, &fl);
+            break;
+        }
+    } else if (want == ET_FLOAT) {
+        *v = neg && k->ffp ? k->ffp ^ 0x80 : k->ffp;
+        return 1;
+    } else if (want == ET_QUICK || k->quick) {
+        /* the written value: as a Quick, or rounded down */
+        if (!k->qset)
+            return 0;
+        x = neg ? -k->q : k->q;
+        if (want == ET_QUICK) {
+            if (x < INT32_MIN || x > INT32_MAX)
+                return 0;
+            r = (int32_t)x;
+        } else
+            r = keep(floor16(x), want, &fl);
+    } else
+        r = exprarith_ffp_whole(neg && k->ffp ? k->ffp ^ 0x80 : k->ffp, want, &fl);
+    if (fl & EXA_OVF)
+        return 0;
+    *v = (uint32_t)r;
+    return 1;
+}

@@ -6149,6 +6149,13 @@ static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
         return FALSE;
     switch (p->t.kind) {
     case ETN_CONST:
+        if (p->tt == T_QUICK && p->t.point && p->t.qset) {
+            /* the build reads a literal as a Quick by its digits (#1250) */
+            if (p->t.q > INT32_MAX)
+                return FALSE;
+            exprfold_setl(r, (ULONG)p->t.q);
+            return TRUE;
+        }
         if (!p5encode(p, p->tt, FALSE, &enc))
             return FALSE;
         if (p->tt < T_LONG)
@@ -8347,15 +8354,170 @@ static BOOL p5relaxed(const struct exprtyping_node *n)
     }
 }
 
+/* single-expression-emitter design D2: the folded constant p, a literal
+   under its minus signs, as the value of the type want, read as cls says
+   (a literal with a point: T_QUICK by its digits, T_FLOAT as its FFP
+   value; exprarith_lit_conv); FALSE: no literal, or the value does not
+   fit want (the conversion stays) */
+static BOOL p5litconv(const struct p5node *p, UWORD cls, UWORD want, ULONG *v)
+{
+    const struct exprtyping_node *k;
+    struct exprarith_lit l;
+    uint32_t r;
+    int negs;
+
+    k = p5literal(&p->t, &negs);
+    if (!k)
+        return FALSE;
+    l.point = k->point;
+    l.quick = cls == T_QUICK;
+    l.qset = k->qset;
+    l.q = k->q;
+    l.ffp = P5(k)->ffp;
+    l.whole = P5(k)->whole;
+    if (!exprarith_lit_conv(&l, negs & 1, want, &r))
+        return FALSE;
+    *v = r;
+    return TRUE;
+}
+
+/* the build's code of the literal p (under its minus signs) as the type
+   want, read as the build reads it (its type p->tt: a literal with a
+   point a Quick by its digits or a Float, a whole one a whole number):
+   the value its code gives, when that code has work left for run time -
+   a minus sign it writes (not one in a literal's FFP value, #1186) or a
+   conversion to or from a Quick or a Float (not from a Float to a Quick,
+   whose literal the build reads by its digits where it fits) */
+static BOOL p5litbuild(const struct p5node *p, UWORD want, ULONG *v)
+{
+    const struct p5node *n;
+    const struct exprtyping_node *k;
+    UWORD tt = p->tt;
+    BOOL neg = FALSE;
+    int negs;
+
+    k = p5literal(&p->t, &negs);
+    if (!k || (k->point ? tt != T_QUICK && tt != T_FLOAT : tt < T_BYTE || tt > T_FLOAT))
+        return FALSE;
+    /* a whole literal the build reads as a Quick or a Float: its Long where
+       that reading is exact (the integer part of a Quick, 24 bits of FFP
+       mantissa) */
+    if (!k->point && ((tt == T_QUICK && !p5fits((LONG)P5(k)->whole, T_QUICK))
+                      || (tt == T_FLOAT && !p5fits((LONG)P5(k)->whole, T_FLOAT))))
+        return FALSE;
+    for (n = p; n->t.kind == ETN_NEG; n = P5(n->t.l)) {
+        if (n->x->flags & EXF_ABSORBED)
+            return FALSE;
+        neg = TRUE;
+    }
+    if (tt == T_FLOAT && want == T_QUICK)
+        return FALSE;
+    if (!neg && (tt == want || (tt < T_QUICK && want < T_QUICK)))
+        return FALSE;
+    return p5litconv(p, tt, want, v);
+}
+
+static BOOL p5constkeep(struct p5node *p, UWORD take, BOOL ok);
+
+/* the folded constant p of the pass's type cls (not a literal: that is
+   p5litconv's) as the value of the type want: the pass's own value in
+   cls, converted as the run-time conversion converts it (a Float by its
+   FFP value cut towards zero, to a Quick to 1/65536; a Quick rounded
+   down; a whole number to a Quick); FALSE where the pass keeps the build's
+   code, the conversion is none of these or the value does not fit want */
+static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
+{
+    ULONG enc;
+    unsigned fl = 0;
+    int32_t r;
+    BOOL ok = p5encode(p, cls, FALSE, &enc);
+
+    if (!ok || p5constkeep(p, cls, ok))
+        return FALSE;
+    switch (cls) {
+    case T_FLOAT:
+        if (want == T_QUICK)
+            r = exprarith_ffp_quick(enc, &fl);
+        else if (want <= T_LONG)
+            r = exprarith_ffp_whole(enc, want, &fl);
+        else
+            return FALSE;
+        break;
+    case T_QUICK:
+        if (want > T_LONG)
+            return FALSE;
+        r = exprarith_q16_floor((int32_t)enc, want, &fl);
+        break;
+    case T_BYTE:
+    case T_WORD:
+    case T_LONG:
+        if (want != T_QUICK)
+            return FALSE;
+        r = exprarith_whole_q16(cls < T_LONG ? (int16_t)enc : (int32_t)enc, &fl);
+        break;
+    default: return FALSE;
+    }
+    if (fl & EXA_OVF)
+        return FALSE;
+    *v = (ULONG)r;
+    return TRUE;
+}
+
+/* the folded constant p of Float class (not a literal) whose value a
+   wanted Quick takes, which the build reads as a Quick (its literals by
+   their digits, #1250: q=1-32767.9999 is $80010007): the build's value
+   (p5buildval), not the Quick of the pass's FFP value; FALSE where the
+   pass computes another value on purpose (#1227, a Mod with a fraction)
+   or the build's value is not known here */
+static BOOL p5constbuild(struct p5node *p, ULONG *v)
+{
+    struct exprfold_reg r;
+    uint32_t b;
+
+    if (p5constmodfrac(&p->t) || p5constlowered(p) || !p5buildval(p, &r) || !exprfold_value(&r, T_QUICK, &b))
+        return FALSE;
+    *v = b;
+    return TRUE;
+}
+
+/* the folded constant p written as the value enc of the type t: by its
+   first constant, the others' code none */
+static void p5constset(struct p5node *p, ULONG enc, UWORD t)
+{
+    struct p5node *k = p;
+    struct expract *a;
+
+    p->enc = enc;
+    p->dt = (UBYTE)t;
+    p->df = ETF_TYPE;
+    while (k->t.kind != ETN_CONST)
+        k = P5(k->t.l);             /* the first constant writes the value */
+    p5nopall(p, k);
+    k->act->fn = p5constact;
+    k->act->x = (ULONG)p;
+    /* getelement's spill of a constant after the first one (the spill of
+       the first one, at d7, lies around the subtree's code) */
+    P5ACTS(a, p) {
+        if (a->fn == spillact)
+            a->fn = p5nop;
+    }
+}
+
+/* p5constapply keeps the build's code of the folded constant p taken in
+   take (ok: p5encode gave its value): today's value in its type */
+static BOOL p5constkeep(struct p5node *p, UWORD take, BOOL ok)
+{
+    return !p5relaxed(&p->t) && ((p->tt == take && p5consteq(p, take)) || !ok)
+           && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p)));
+}
+
 /* the folded constant p taken in the type take (0: as an operand of a
    48.16 operation, a whole number a Long, else a Quick); bit: its whole
    part */
 static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
 {
-    struct p5node *k = p;
-    struct expract *a;
     ULONG enc = 0;
-    BOOL ok, relax;
+    BOOL ok;
     BOOL pair = FALSE;
     int64_t m = 0;
 
@@ -8371,39 +8533,28 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         }
     }
     if (pair) {
-        p->enc = (ULONG)(uint64_t)m;
+        p5constset(p, (ULONG)(uint64_t)m, T_LONG);
         p->enc2 = (ULONG)((uint64_t)m >> 32);
-        p->dt = T_LONG;
         p->df = ETF_Q48;
-        goto place;
+        return;
     }
     ok = p5encode(p, take, bit, &enc);
-    relax = p5relaxed(&p->t);
-    if (!ok && relax)
+    if (!ok && p5relaxed(&p->t))
         illoperr();                 /* a value beyond the pass (an overflow) */
-    if (!relax && ((p->tt == take && p5consteq(p, take)) || !ok)
-        && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p)))) {
+    if (p5constkeep(p, take, ok)) {
+        /* a literal whose minus signs the build's code writes: the value
+           that code gives (single-expression-emitter design D2) */
+        if (!bit && p->tt == take && p5litbuild(p, take, &enc)) {
+            p5constset(p, enc, take);
+            return;
+        }
         /* the build's code: today's value in its type */
         p->flags |= P5F_KEEP;
         p->dt = p->tt;
         p->df = ETF_TYPE;
         return;
     }
-    p->enc = enc;
-    p->dt = (UBYTE)take;
-    p->df = ETF_TYPE;
-place:
-    while (k->t.kind != ETN_CONST)
-        k = P5(k->t.l);             /* the first constant writes the value */
-    p5nopall(p, k);
-    k->act->fn = p5constact;
-    k->act->x = (ULONG)p;
-    /* getelement's spill of a constant after the first one (the spill of
-       the first one, at d7, lies around the subtree's code) */
-    P5ACTS(a, p) {
-        if (a->fn == spillact)
-            a->fn = p5nop;
-    }
+    p5constset(p, enc, take);
 }
 
 static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want);
@@ -8938,6 +9089,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     struct expract *a;
     BOOL relax, pair, bigs, case48;
     UWORD want, S;
+    BOOL kfold;                     /* the constant as the wanted type's value (D2) */
+    ULONG kv = 0;
 
     if (p5over) {
         p5over--;
@@ -9003,6 +9156,13 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        Long converts wrapped, not saturated */
     if (want == T_QUICK && (root->t.exc & ETX_SHIFTWRAP))
         e->lflags |= EVF_QWRAP;
+    /* single-expression-emitter design D2: a folded constant whose value
+       a wanted type takes is written as that type's value, without its
+       conversion or minus signs at run time, where it fits that type
+       (kfold).  Not in a constant evaluation (cfetchmode: its code and
+       the libraries it may use stay) */
+    kfold = !relax && !pair && !cfetchmode && want >= T_BYTE && want <= T_FLOAT && res.fmt != ETF_Q48
+            && res.consumer != ETC_BOOL && p5folded(&root->t);
     /* a Float value under a wanted Quick converts at the end, saturated
        (type-system-rework task 4.2): not the build's code; a whole value
        wraps (Q12), as the build's code converts it; a constant keeps the
@@ -9010,8 +9170,20 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        32768: a Float class, the build's Quick saturated alike) */
     if (!relax && !pair
         && !(want == T_QUICK && res.t == T_FLOAT && !p5folded(&root->t))
-        && p5same(root, &res, want))
-        return FALSE;
+        && p5same(root, &res, want)) {
+        /* the build's code; a literal whose code has work left for run
+           time: the value that code gives (p5litbuild), written by the pass */
+        if (!kfold || !p5litbuild(root, want, &kv))
+            return FALSE;
+    } else if (kfold) {
+        /* the pass's value as its conversion gives it */
+        int negs;
+
+        kfold = p5norm(res.t) != want
+                && (p5literal(&root->t, &negs) ? p5litconv(root, res.t, want, &kv)
+                    : want == T_QUICK && root->tt == T_QUICK && res.t == T_FLOAT ? p5constbuild(root, &kv)
+                                                                                 : p5constconv(root, res.t, want, &kv));
+    }
     /* the pass's code: the conversions of the raw Quicks (#1178) and
        getelement's spills of this evaluation whole longs */
     P5ACTS(a, root) {
@@ -9032,6 +9204,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        consumer's cut once) */
     if (case48)
         p5constapply(root, 0, FALSE);   /* its pair (take 0) */
+    else if (kfold)
+        p5constset(root, kv, want);
     else
         p5apply(root, res.t, FALSE, want);
     switch (res.consumer) {
