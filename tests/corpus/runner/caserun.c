@@ -441,16 +441,14 @@ int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
            AmiBlitz3 without the JIT (#976) */
         if (!strcmp(compiler, "ab3") || !strcmp(compiler, "amiblitz3")) {
             int ami = !strcmp(compiler, "amiblitz3");
-            const char *tree = need(env, "ab3-tree", err, errlen), *ab3cli = NULL;
+            const char *tree = need(env, "ab3-tree", err, errlen);
             char *tr;
 
-            if (!tree || (!ami && !(ab3cli = need(env, "ab3cli", err, errlen)))) {
+            if (!tree) {
                 free(t.p);
                 return -1;
             }
             text_add(&t, "cli=%s\n", compiler);
-            if (ab3cli)
-                text_add(&t, "file=blitz2/ab3cli|%s\n", ab3cli);
             if (ami)
                 text_add(&t, "uae=cachesize=0\n");
             if (!(tr = cr_blitz3_pass(tree, testlib, ami, "Blitz3"))) {
@@ -2681,15 +2679,19 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
             fprintf(log, "corpusrun case: %s\n", r == -2 ? "out of memory" : err);
             r = 2;
         } else {
-            /* blitz2-ab3 of the prev build with its own ab3cli (PROGDIR:ab3cli) */
+            /* blitz2-ab3 of a prev build that has its headless editor
+               ab3cli beside it (PROGDIR:ab3cli; before the change
+               compiler-static-library) with it */
             const char *ps = strrchr(o->prev_blitz2, '/');
-            char *pcli = cell_cli(conf, m, cell) && ps
-                             ? str_printf("file=blitz2/ab3cli|%.*s/ab3cli|prev\n", (int)(ps - o->prev_blitz2),
-                                          o->prev_blitz2)
-                             : strdup("");
+            char *pab3 = cell_cli(conf, m, cell) && ps
+                             ? str_printf("%.*s/ab3cli", (int)(ps - o->prev_blitz2), o->prev_blitz2)
+                             : NULL;
+            char *pcli = pab3 && !access(pab3, R_OK) ? str_printf("file=blitz2/ab3cli|%s|prev\n", pab3)
+                                                      : strdup("");
             char *all = pcli ? str_printf("%s%s%s", pt, dt, pcli) : NULL;
 
             free(pcli);
+            free(pab3);
 
             /* a pass of the data alone takes these settings of runtime error and overflow checking */
             if (all && !drvname

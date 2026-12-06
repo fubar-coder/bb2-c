@@ -64,11 +64,6 @@ file(MAKE_DIRECTORY ${BLITZ2_DIR})
 # shared sources, compiled by each user with its own options
 set(FILEREQ_DIR ${PROJECT_SOURCE_DIR}/shared/filereq)
 
-# the linker script of ab3cli (-fbaserel, no C startup code): .bss stored as
-# zeros in the data hunk, as Kickstart 1.x's LoadSeg does not clear an
-# unstored tail (#963; see the script); ted clears its .bss in its entry stubs
-set(BASEREL_NOSTART_LD ${PROJECT_SOURCE_DIR}/cmake/baserel-nostart.ld)
-
 # the host side (host/): the tools (tools/) and the host tests of the
 # components, built with the native compiler before the tools are used.
 # The target keeps its name host_tools (the m68k steps depend on it).
@@ -360,7 +355,6 @@ add_subdirectory(shared/basictest)
 add_subdirectory(libs)
 add_subdirectory(programs/blitz2)
 add_subdirectory(programs/ted)
-add_subdirectory(programs/ab3cli)
 add_subdirectory(tests/corpus)
 add_subdirectory(tests/site-examples)
 add_subdirectory(tests/perf)
@@ -385,13 +379,12 @@ include(programs/ted/tools/tedsrc/bblibsrc.cmake)
 # the source snapshots of archive/sources/ as text: build/<preset>/archive-text/
 include(tools/bbsrc/detok-archive-text.cmake)
 
-# cmake --install: a blitz2: directory (default build/<preset>/install/blitz2);
-# ab3cli next to blitz2-ab3, which loads it as PROGDIR:ab3cli
+# cmake --install: a blitz2: directory (default build/<preset>/install/blitz2)
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 	set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install CACHE PATH "" FORCE)
 endif()
 install(PROGRAMS ${BLITZ2_DIR}/blitz2 ${BLITZ2_DIR}/ted
-	${BLITZ2_DIR}/blitz2-ab3 ${BLITZ2_DIR}/ab3cli DESTINATION blitz2)
+	${BLITZ2_DIR}/blitz2-ab3 DESTINATION blitz2)
 install(FILES ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs DESTINATION blitz2)
 
 # -h / --help of the Amiga test tools, in Amiberry

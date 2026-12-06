@@ -82,15 +82,6 @@ void ext_errpos(void)
 {
 }
 
-void ext_warnsets(ULONG *enabled, ULONG *errors)
-{
-}
-
-BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error)
-{
-    return FALSE;
-}
-
 void ext_newtoken(UWORD tok)
 {
 }
@@ -190,22 +181,40 @@ BOOL ext_savefile(void)
     return FALSE;
 }
 
-BOOL ext_cmdline(int argc, char **argv, int *rc)
+void ext_warnsets(ULONG *enabled, ULONG *errors)
+{
+}
+
+BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error)
 {
     return FALSE;
 }
 
-const char *ext_editor(const char *name)
-{
-    return name;
-}
-
-APTR ext_editorarg(APTR arg)
-{
-    return arg;
-}
-
 BOOL ext_result(int *rc)
+{
+    return FALSE;
+}
+
+/* a command-line run: as TED */
+
+BOOL ext_cliload(const struct ab3job *job, int *ok)
+{
+    return FALSE;
+}
+
+int ext_clioptions(const struct ab3job *job, const UBYTE *src, LONG slen, int type,
+                   const UBYTE *xb, LONG xlen, const char *xtraname, struct xtra *x)
+{
+    return 0;
+}
+
+BOOL ext_clitokfile(const struct ab3job *job, const char *name, ULONG *len, ULONG *nh,
+                    UBYTE **lines)
+{
+    return FALSE;
+}
+
+BOOL ext_clidone(const struct ab3job *job)
 {
     return FALSE;
 }

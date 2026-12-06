@@ -1,15 +1,14 @@
 /*
- * comhost.c - the editor services of b2host.h for blitz2 and blitz2-ab3:
- * the editor loaded with LoadSeg and called through the original's
- * register interface (docs/ted/comdata.md).
+ * comhost.c - the editor services of b2host.h for blitz2: the editor
+ * loaded with LoadSeg and called through the original's register
+ * interface (docs/ted/comdata.md).
  *
  * blitz2.s hands the editor's init the block edstruct (the token list,
  * the menu, the entries of the menu and of the .xtra load and save, the
  * characters) and gets the editor's main entry and its table comdata
  * back; the services are register calls into that table (callregs), the
  * editor calls the compiler through the entry stubs below.  The editor is
- * blitz2:ted, or what ext_editor names (blitz2-ab3: ab3cli for a command
- * line run).  The marks of TED-C's additions behind the original table
+ * blitz2:ted.  The marks of TED-C's additions behind the original table
  * ('TEDp', 'TEDm': the progress call, the out of memory alert, requesters
  * that may fail) are looked at here; with the original TED they are not
  * there.
@@ -21,7 +20,6 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "glue.h"
-#include "ext.h"
 #include "b2api.h"
 #include "b2host.h"
 
@@ -140,7 +138,7 @@ BOOL ed_init(void)
        before b2_start; blitz2's own in BB2 mode) */
     edstruct.toklist = b2_toklist();
     memcpy(edstruct.chars, b2_chars, sizeof(edstruct.chars));
-    segadd = LoadSeg((CONST_STRPTR)ext_editor(segname));
+    segadd = LoadSeg((CONST_STRPTR)segname);
     if (!segadd)
         return FALSE;                   /* fail2a */
     memset(&r, 0, sizeof(r));
@@ -178,7 +176,7 @@ void ed_main(char *file)
     struct m68kregs r;
 
     memset(&r, 0, sizeof(r));
-    r.a[0] = (ULONG)ext_editorarg(file);
+    r.a[0] = (ULONG)file;
     callregs(edmain, &r);
 }
 

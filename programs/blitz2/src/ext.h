@@ -29,6 +29,8 @@ struct resentry;
 struct macro;
 struct var;
 struct proc;
+struct ab3job;
+struct xtra;
 
 /* ================================================ the data of the mode */
 
@@ -331,32 +333,54 @@ void ext_evalvalue(ULONG code, UWORD flags);
  *         compile with err(). */
 void ext_assigncheck(UWORD vartype);
 
-/* ======================================= the command line, the editor */
+/* ================================= the end of the program, a command line */
 
 /**
- * @brief blitz2main (progmain.c): the program's arguments, before
- *        anything is loaded.
- * @param argc  main's argc (0: started from the Workbench)
- * @param rc    the return code of the program if handled
- * @return TRUE if handled: the program ends with *rc
- */
-BOOL ext_cmdline(int argc, char **argv, int *rc);
-
-/** @brief ed_init (progmain.c): the editor to load instead of name
- *         (blitz2:ted). */
-const char *ext_editor(const char *name);
-
-/** @brief ed_main (progmain.c): the editor's argument (a0) instead of
- *         arg (the file to edit). */
-APTR ext_editorarg(APTR arg);
-
-/**
- * @brief blitz2main (progmain.c): the compiler is done (b2_end
- *        returned).
+ * @brief The compiler is done (b2_end returned): blitz2main (progmain.c),
+ *        climain (climain.c).
  * @param rc  the return code of the program if handled
- * @return TRUE if handled, else main returns returncode (#22)
+ * @return TRUE if handled, else the program's own return code (blitz2main:
+ *         returncode, #22; climain: the job's)
  */
 BOOL ext_result(int *rc);
+
+/**
+ * @brief load_source (clirun.c): the main source of a command-line run
+ *        as the mode loads it (firstitem, numlines of TED's core).
+ * @param ok  1 if loaded, 0 on an error (reported) if handled
+ * @return TRUE if handled: TED's fileopen2 does not load it
+ */
+BOOL ext_cliload(const struct ab3job *job, int *ok);
+
+/**
+ * @brief load_options (clirun.c): the options of the main source src
+ *        (slen bytes, shared/xtra type), its companion .xtra xb (xlen
+ *        bytes, NULL: none; its name xtraname) of a command-line run.
+ * @return 0: not handled (the companion .xtra, else the compiler's own);
+ *         1: the options in *x; 2: the compiler's own; -1: an error
+ *         (printed)
+ */
+int ext_clioptions(const struct ab3job *job, const UBYTE *src, LONG slen, int type,
+                   const UBYTE *xb, LONG xlen, const char *xtraname, struct xtra *x);
+
+/**
+ * @brief The job's tokfile (clirun.c): the lines of the include of text
+ *        name as the mode loads it.
+ * @param len    the length of the lines if handled
+ * @param nh     the empty lines its embedded header became if handled
+ * @param lines  the lines (AllocMem(*len + 1)), NULL on an error
+ *               (reported), if handled
+ * @return TRUE if handled: not TED's readline
+ */
+BOOL ext_clitokfile(const struct ab3job *job, const char *name, ULONG *len, ULONG *nh,
+                    UBYTE **lines);
+
+/**
+ * @brief The end of a command-line run (clirun.c): free what ext_cliload
+ *        and ext_clitokfile hold.
+ * @return TRUE if the lines of ext_cliload were freed: not TED's freeall
+ */
+BOOL ext_clidone(const struct ab3job *job);
 
 /* ============= AB3 mode's character literals (change ab3-mode-g3) */
 

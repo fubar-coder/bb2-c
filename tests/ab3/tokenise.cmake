@@ -3,7 +3,7 @@
 # task 1.3).  One emulator session lets AmiBlitz3 v3.14.0's own compiler
 # load every source and write its lines (CLI mode, Blitz3:Amiblitz3 -s
 # SOURCE -save TEST:out/NAME.bb2: the editor's lines, each with its 0);
-# on the host bbsrc ab3-cmp (shared/tokenizer, the code ab3cli tokenises with)
+# on the host bbsrc ab3-cmp (shared/tokenizer, the code blitz2-ab3 tokenises with)
 # loads the same source with the token list of AB3 mode - blitz2-ab3's
 # AmiBlitz3 list followed by AmiBlitz3's BigLibs (bbsrc tokens, as the
 # test ab3_tokens has it equal to AmiBlitz3's) - and compares.

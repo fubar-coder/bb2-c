@@ -83,7 +83,7 @@ message on stderr), 2 usage error.
   flags.
 * `stored`: no CODE or DATA hunk is larger than the block stored for it
   in the file (Kickstart 1.x's `LoadSeg` does not clear an unstored tail,
-  #963; `cmake/baserel-nostart.ld`).
+  #963).
 
 ## Inputs and outputs
 

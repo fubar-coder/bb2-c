@@ -49,8 +49,8 @@ For host-side sanitizer checks, configure with `-DHOST_SANITIZE=ON`.
 - `acidlibs` contains Blitz command libraries and runtime/system libraries;
   `deflibs` contains OS-call libraries and declarations. The compiler loads
   these BigLib libraries and appends their tokens to the language token list.
-  `blitz2-ab3` adds AmiBlitz3 source support; `ab3cli` is its headless editor
-  companion.
+  `blitz2-ab3` adds AmiBlitz3 source support as a command-line compiler
+  (its run on the headless editor of `shared/edstub`).
 - TED separates its Amiga UI (`programs/ted/src/`) from its OS-independent,
   host-testable core (`programs/ted/src/core/`). Code under `shared/` is
   reused by programs and/or host tools; each build side compiles it with its

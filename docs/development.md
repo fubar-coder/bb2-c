@@ -467,10 +467,9 @@ again):
 * `ted` after every link (POST_BUILD): hunk layout (`hunkcheck start`,
   [`tools/hunkcheck`](../tools/hunkcheck/README.md): offset 0 `bsr.w`,
   offset 4 `outside`; `hunkcheck stored`: every hunk stored
-  whole, as `ted` and `ab3cli` have their `.bss` in the data hunk and
-  Kickstart 1.x's `LoadSeg` would not clear an unstored tail, #963 – the
-  linker script `cmake/baserel-nostart.ld` stores it as zeros; the same
-  for `ab3cli`) and `programs/ted/checklink.cmake`
+  whole, as `ted` has its `.bss` in the data hunk and Kickstart 1.x's
+  `LoadSeg` would not clear an unstored tail, #963) and
+  `programs/ted/checklink.cmake`
   (no libgcc/libnix helper functions that would need `UtilityBase`) and
   `refcheck labels`: every code label of `ted.s` exactly once as
   `ted.s:NNN label` in `programs/ted/src/` (completeness of the

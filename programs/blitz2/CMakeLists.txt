@@ -88,10 +88,11 @@ if(BLITZ2_LTO)
 		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
-# blitz2_program(TARGET SOURCES...): one compiler, the program's start
-# (src/progmain.c), the editor services (src/b2host.h: src/comhost.c, or
-# the headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the
-# implementation of the extension points in SOURCES with the core, in
+# blitz2_program(TARGET SOURCES... [LIBS LIBRARIES...]): one compiler, the
+# program's start (src/progmain.c, src/climain.c), the editor services
+# (src/b2host.h: src/comhost.c, or the headless ones of shared/edstub,
+# EDSTUB_DIRECT_SOURCES) and the implementation of the extension points in
+# SOURCES with the core and LIBRARIES (in front of libnix13), in
 # build/<preset>/blitz2/ (absolute paths: also called by the test
 # programs tedstub-c and tedstub-ab3, tests/corpus/amiga).  The core is linked whole (--whole-archive): the
 # glue's entry stubs and the exit-list entry mystackexit (main.c) are
@@ -107,7 +108,8 @@ set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE PARENT_SCOPE)
 set(blitz2_checkcore ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake)
 set(blitz2_checkcore ${blitz2_checkcore} PARENT_SCOPE)
 function(blitz2_program target)
-	add_executable(${target} ${BLITZ2_SRC_DIR}/progmain.c ${ARGN})
+	cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "LIBS")
+	add_executable(${target} ${arg_UNPARSED_ARGUMENTS})
 	blitz2_compile(${target})
 	if(BLITZ2_COVERAGE)
 		cov_link(${target} ${target})
@@ -131,7 +133,7 @@ function(blitz2_program target)
 	# multiply and divide helpers (__mulsi3, __divsi3, __udivsi3 ...) come
 	# from libgcc, plain 68000 code, which therefore goes in front of
 	# libnix20 as well: the libgcc the driver adds comes after it.
-	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,blitz2_core>" nix13 gcc)
+	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,blitz2_core>" ${arg_LIBS} nix13 gcc)
 	set_target_properties(${target} PROPERTIES OUTPUT_NAME ${target} SUFFIX ""
 		RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
 
@@ -149,7 +151,7 @@ function(blitz2_program target)
 		VERBATIM)
 	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
 endfunction()
-blitz2_program(blitz2 src/comhost.c src/ext_bb2.c)
+blitz2_program(blitz2 src/progmain.c src/comhost.c src/ext_bb2.c)
 # the compiler's keywords for the grammar of the website's code blocks: the
 # TK entries of the token list (src/toklist.h) as the committed
 # site/data/compiler/blitz2.json, checked after every link of blitz2
@@ -175,15 +177,15 @@ add_test(NAME blitz2_keywords_broken COMMAND ${CMAKE_COMMAND} -DTOKLIST=${TOKLIS
 	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tests/keywords-broken.cmake -P ${WITH_WORKDIR})
 set_tests_properties(blitz2_keywords_broken PROPERTIES PASS_REGULAR_EXPRESSION "keywords-broken: as expected")
 # blitz2-ab3: the AB3 modules; the mode of a source is decided with
-# shared/xtra, the command line (-s SOURCE -e EXE: a compile with ab3cli
-# as the editor, src/ab3main.c) parsed by shared/ab3job, AmiBlitz3's
-# include names from shared/tokenizer
+# shared/xtra, the command line (-s SOURCE -e EXE: a command-line run,
+# src/ab3main.c) parsed by shared/ab3job, AmiBlitz3's include names from
+# shared/tokenizer
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
 set(ab3job_dir ${PROJECT_SOURCE_DIR}/shared/ab3job)
 set(tokenizer_dir ${PROJECT_SOURCE_DIR}/shared/tokenizer)
 # (BLITZ2_AB3_SOURCES, BLITZ2_AB3_INCLUDE_DIRS: also for tedstub-ab3)
 set(BLITZ2_AB3_SOURCES ab3main ab3libs ab3res ab3inc ab3tok ab3dir ab3syn ab3sect ab3type
-	ab3str ab3date ab3proc ab3chr)
+	ab3str ab3date ab3proc ab3chr clijob)
 list(TRANSFORM BLITZ2_AB3_SOURCES PREPEND ${BLITZ2_SRC_DIR}/)
 list(TRANSFORM BLITZ2_AB3_SOURCES APPEND .c)
 list(APPEND BLITZ2_AB3_SOURCES ${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${xtra_dir}/xtra_mode.c
@@ -191,10 +193,15 @@ list(APPEND BLITZ2_AB3_SOURCES ${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${xtra_
 set(BLITZ2_AB3_INCLUDE_DIRS ${xtra_dir} ${ab3job_dir} ${tokenizer_dir})
 set(BLITZ2_AB3_SOURCES ${BLITZ2_AB3_SOURCES} PARENT_SCOPE)
 set(BLITZ2_AB3_INCLUDE_DIRS ${BLITZ2_AB3_INCLUDE_DIRS} PARENT_SCOPE)
-blitz2_program(blitz2-ab3 src/comhost.c ${BLITZ2_AB3_SOURCES})
-target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS})
-# PROGDIR:ab3cli belongs to it
-add_dependencies(blitz2-ab3 ab3cli)
+# a command-line run (BLITZ2_CLI_SOURCES): the
+# start (src/climain.c), the run of the job (src/clirun.c, the AB3 parts in
+# src/ab3cli.c) with TED's core (tedcore: loading and tokenising a source
+# as TED does; src/clihooks.c, its hooks without a screen) on the headless
+# editor (shared/edstub, the direct binding); shared/xtra for -r
+set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
+	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES})
+blitz2_program(blitz2-ab3 ${BLITZ2_CLI_SOURCES} src/ab3cli.c ${BLITZ2_AB3_SOURCES} LIBS tedcore)
+target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS} ${EDSTUB_DIR})
 # its a4 area alone below the limit with a reserve (cmake/check-a4-area.cmake;
 # blitz2's together with ted's: programs/ted/CMakeLists.txt)
 if(BLITZ2_BASEREL)

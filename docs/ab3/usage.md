@@ -1,12 +1,12 @@
 # blitz2-ab3: AmiBlitz3 sources
 
-`blitz2-ab3` (in `build/<preset>/blitz2/`, with `ab3cli` next to it) is
-the compiler extended by AmiBlitz3's mode (docs/ab3/variant.md): it
-compiles a Blitz Basic 2 source exactly as `blitz2` and an AmiBlitz3
-source with AmiBlitz3 v3.14.0's token list and its binary libraries (AB3 mode). Started
-without options it is the editor session of `blitz2` (always BB2 mode);
-from the shell it compiles one source without the editor, with the
-option names of AmiBlitz3's CLI mode:
+`blitz2-ab3` (in `build/<preset>/blitz2/`) is the compiler extended by
+AmiBlitz3's mode (docs/ab3/variant.md): it compiles a Blitz Basic 2
+source exactly as `blitz2` and an AmiBlitz3 source with AmiBlitz3
+v3.14.0's token list and its binary libraries (AB3 mode). It is a
+command-line compiler: from the shell it compiles one source without
+the editor, with the option names of AmiBlitz3's CLI mode (started
+without options it prints the usage, return code 20):
 
 ```
 blitz2-ab3 -s SOURCE -e EXE [-r] [-mode ab3|bb2] [-w LIST] [-werr LIST]
@@ -101,11 +101,10 @@ blitz2:blitz2-ab3 -s Sourcecodes/Amiblitz3/Tests/atoi.ab3 -e RAM:atoi
 RAM:atoi
 ```
 
-`ab3cli` is the headless editor of such a run (`programs/ab3cli`: the
-edstub frame, TED's core for loading and tokenising, `shared/xtra` for
-the header); `blitz2-ab3` loads it as `PROGDIR:ab3cli` instead of
-`blitz2:ted`. It needs Kickstart 2.0 (`PROGDIR:`), the editor session
-does not.
+The run (`programs/blitz2/src/clirun.c`, AB3 mode's parts in
+`ab3cli.c`) is a headless editor linked into `blitz2-ab3`: the services
+of `shared/edstub` without a screen, TED's core for loading and
+tokenising, `shared/xtra` for the header.
 
 The emulator tests `ab3_cli_1` … `ab3_cli_N` (`tests/ab3/cli.cmake`, in
 blocks of cases) compile AmiBlitz3's

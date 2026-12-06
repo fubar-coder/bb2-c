@@ -402,7 +402,7 @@ ab3_cli_case(incerr_tok incerr_tok.bb)
 # 68k_crash_newtype: blitz2 frees macrobuff with the allocated size (#336)
 ab3_cli_case(macrobuf_xtra macrobuf_xtra.bb2)
 # a tokenised main source whose companion .xtra has AmiBlitz3's binary
-# format (AB3 mode): ab3cli does not use it - loadxtra would read its
+# format (AB3 mode): blitz2-ab3 does not use it - loadxtra would read its
 # buffer sizes 2 bytes late, xtra_load (-r) refuses it - and says so; the
 # compiler's own options (docs/formats.md 7)
 ab3_cli_case(ab3xtra_tok ab3xtra_tok.bb2)
@@ -862,7 +862,7 @@ set_tests_properties(${cli_ref_tests} ab3_cli_ref_broken ab3_cli_ref_broken_date
 # AB3 mode's tokens against AmiBlitz3's (spec ab3-compat/tokenizer,
 # tokenise.cmake): AmiBlitz3 v3.14.0 loads every source in CLI mode and
 # writes its lines (-save NAME.bb2), bbsrc ab3-cmp (shared/tokenizer, as
-# ab3cli) loads it with AB3 mode's token list, the lines must be equal.  Sources:
+# blitz2-ab3) loads it with AB3 mode's token list, the lines must be equal.  Sources:
 # AmiBlitz3's test programs, those of cli/ and tokens/ (edge cases).
 # Label emulator; skipped (77) without Amiberry or the fetched files.
 file(GLOB tokenise_sources CONFIGURE_DEPENDS ${cli_dir}/*.ab3

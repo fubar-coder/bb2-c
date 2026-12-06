@@ -53,7 +53,9 @@ cmake --install build/amiga        # optional: build/amiga/install/blitz2/
 ```
 
 The result in `build/amiga/blitz2/` is the contents of the `blitz2:`
-directory; `cmake --install` copies all of it:
+directory; `cmake --install` copies all of it but the test programs
+`tedstub-c` and `tedstub-ab3` (the compiler running the job lists of
+the tests, `tests/README.md`, "The prev build"):
 
 | File | Contents |
 |---|---|
@@ -61,8 +63,7 @@ directory; `cmake --install` copies all of it:
 | `ted` | the editor (blitz2 loads it as `blitz2:ted`) |
 | `acidlibs` | the command libraries |
 | `deflibs` | the declaration libraries of the AmigaOS calls |
-| `blitz2-ab3` | the compiler with AmiBlitz3's mode as well |
-| `ab3cli` | the headless editor of a command line run of `blitz2-ab3` (loaded as `PROGDIR:ab3cli`, so it stays next to `blitz2-ab3`) |
+| `blitz2-ab3` | the command-line compiler with AmiBlitz3's mode as well |
 
 The build checks its results itself; if a check fails, the result counts
 as not built. Other presets, the checks and using an IDE:
@@ -118,7 +119,7 @@ Usage, the supported AmiBlitz3 version and the tests:
 ## Directories
 
 ```
-programs/           the compiler, the editor and ab3cli
+programs/           the compiler and the editor
 libs/               the libraries
 shared/             code compiled by several programs
 host/               the host side: tools and host tests

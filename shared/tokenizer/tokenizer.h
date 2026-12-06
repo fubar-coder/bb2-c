@@ -24,7 +24,7 @@
  * lines of a tokenised main source, cut at 250 characters.
  *
  * Shared code like shared/xtra: every user compiles tokenizer.c itself
- * with its own options (ab3cli with TED's, the host tools natively).  C99
+ * with its own options (blitz2-ab3 with blitz2's, the host tools natively).  C99
  * on the freestanding headers: no libc, no libgcc (no 32-bit multiply or
  * divide on the 68000), no writable static data, no allocation - the
  * caller gives the memory of the object.

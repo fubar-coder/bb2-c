@@ -233,7 +233,7 @@ static void test_cell_ab3(void)
         "runtime-errors = [\"on\", \"off\"]\n");
     put("ab3/q.test.bas", "!TestCase{c}\n!EndTestCase\n");
     {
-        char *env = str_printf("%sab3 = \"/b/blitz2-ab3\"\nab3cli = \"/b/ab3cli\"\namiblitz3 = \"%s/Amiblitz3\"\n"
+        char *env = str_printf("%sab3 = \"/b/blitz2-ab3\"\namiblitz3 = \"%s/Amiblitz3\"\n"
                                "ab3-tree = \"%s\"\n", ENV_RUNNER, tree, tree);
 
         load(&t, "ab3/q.test.bas", env);
@@ -265,13 +265,13 @@ static void test_cell_ab3(void)
     free(s);
     free(line);
 
-    /* blitz2-ab3: blitz2:blitz2 with ab3cli beside it, the tree, its text
+    /* blitz2-ab3: blitz2:blitz2 (nothing beside it), the tree, its text
        driver; -r only without runtime error checking */
     CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "ab3,off"), &t.env, "c0", "/w/run", "/w/run/test.ab3", &p, err,
                        sizeof err) == 0);
     CHECK(p && has(p, "config=c0|ref|/b/blitz2-ab3|/b/deflibs|/b/acidlibs"));
     CHECK(p && has(p, "cli=ab3"));
-    CHECK(p && has(p, "file=blitz2/ab3cli|/b/ab3cli"));
+    CHECK(p && !strstr(p, "ab3cli"));
     CHECK(p && has(p, "file=Blitz3/BlitzLibs/UserLibs/testlib.obj|/b/testlib.obj"));
     CHECK(p && has(p, "source=/w/run/test.ab3"));
     CHECK(p && !strstr(p, "uae=cachesize=0"));

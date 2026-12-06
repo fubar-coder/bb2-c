@@ -6,12 +6,13 @@
  * offsets in the comments), their data and the editor's session as C
  * functions.  Each program links one implementation:
  *
- *   blitz2, blitz2-ab3   comhost.c: the editor loaded by LoadSeg
- *                        (blitz2:ted, or ab3cli for a command line run)
- *                        and called through its comdata table
- *   tedstub-c,           shared/edstub (services.c, direct.c): the
- *   tedstub-ab3          headless editor with tedstub's job logic (test
- *                        programs)
+ *   blitz2               comhost.c: the editor loaded by LoadSeg
+ *                        (blitz2:ted) and called through its comdata
+ *                        table
+ *   blitz2-ab3,          shared/edstub (services.c, direct.c): the
+ *   tedstub-c,           headless editor, with the program's main
+ *   tedstub-ab3          (edstub_main: clirun.c, the job logic of
+ *                        tedstub)
  *
  * The binding is made by the linker; there is no table of functions.
  */

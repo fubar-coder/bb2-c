@@ -17,9 +17,11 @@ add_custom_command(TARGET tedstub POST_BUILD
 # tedstub-ab3 the same with blitz2-ab3's AB3 modules.  Next to blitz2 in
 # build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
-blitz2_program(tedstub-c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_SRC_DIR}/ext_bb2.c tedstub.c)
+blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_SRC_DIR}/ext_bb2.c
+	tedstub.c)
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
-blitz2_program(tedstub-ab3 ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES} tedstub.c)
+blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
+	tedstub.c)
 target_include_directories(tedstub-ab3 PRIVATE ${EDSTUB_DIR} ${BLITZ2_AB3_INCLUDE_DIRS})
 
 # scriptdbug: a scripted debugger module, blitz2:defaultdbug of a test
