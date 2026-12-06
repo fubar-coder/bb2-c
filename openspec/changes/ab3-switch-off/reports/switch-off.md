@@ -199,3 +199,22 @@ the LTO objects of the default build shows the same seven. The sizes
 | `blitz2-compiler` | 213,568 | 213,460 | -108 |
 | `tedstub-c` | 183,108 | 183,096 | -12 |
 | `blitz2` (launcher) | 724 | 724 | 0 (byte-identical) |
+
+## Group 2 acceptance (task 2.3)
+
+State: commit `e89ec79e9` (task 2.1; task 2.2 in `8bb3d3b05`).
+Toolchain m68k-amigaos-gcc 16.2-rc27.
+
+- **`-DBLITZ2_AB3=ON`** (own build directory, no test run): configures
+  and builds (4293 steps, return code 0, no warning); `blitz2-ab3` and
+  `tedstub-ab3` are built, and `ted`, `blitz2-compiler`, `tedstub-c` are
+  byte-identical to those of `bb5fc60f3` (the points out of line as
+  before).
+- **Default build** (`cmake --preset amiga -DBLITZ2_PREV=30b323aa8
+  -DTED_AB_COMBOS=R5,Cc`, no `PREV_INTENDED`): builds, no warning; the
+  checkcore run passes on the real `src/`.
+- `ctest -R 'prev|corpus|site_examples|ted_ab|^blitz2_compiler_cli|libs'
+  -E 'bug_orig|originals'`: 492 of 492 passed, no difference to the prev
+  build.
+- `blitz2_checkcore_broken`, `blitz2_checkcore_broken_extbb2`: passed.
+- `ctest --preset host`: 234 of 234 passed.
