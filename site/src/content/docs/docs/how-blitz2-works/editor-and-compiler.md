@@ -11,23 +11,21 @@ prev:
 
 Before this page you should have started blitz2 once and seen its editor.
 
-blitz2 and its editor TED are two files, but at run time they are one
-program. This page explains how they work together and what the items of
+The editor TED and the compiler of blitz2 are one program. This page
+explains how they work together and what the items of
 the editor's COMPILER menu do.
 
 ## One program, two parts
 
-What you start is blitz2, from the Shell or from the Workbench. blitz2
-does not draw a single window itself: it loads the editor from the file
-`blitz2:ted` and calls it. The editor opens its screen, and from then on
-it is the user interface. The compiler runs only when the editor calls
-it, for an item of the COMPILER menu, and when the editor loads or saves
-a source. Both parts run in the same process; the editor is code that
-blitz2 has loaded, not a program of its own.
+What you start is blitz2, from the Shell or from the Workbench. The
+editor opens its screen, and from then on it is the user interface. The
+compiler runs only when the editor calls it, for an item of the COMPILER
+menu, and when the editor loads or saves a source. Both parts run in the
+same process.
 
 When blitz2 starts, these things happen in order:
 
-1. blitz2 loads the editor, and the editor opens its screen.
+1. The editor opens its screen.
 2. blitz2 loads its libraries: the two library files `blitz2:acidlibs`
    and `blitz2:deflibs`, then every library file in the directories
    under `blitz2:userlibs/`. The names of all commands go into the list
@@ -35,12 +33,11 @@ When blitz2 starts, these things happen in order:
 3. blitz2 shows its version requester and waits until you close it.
 4. blitz2 loads the debugger module `blitz2:defaultdbug`, if there is
    one.
-5. blitz2 hands control to the editor, with the file name you gave on the
-   command line, if any. When you leave the editor, blitz2 cleans up and
+5. The editor takes over, with the file name you gave on the command
+   line, if any. When you leave the editor, blitz2 cleans up and
    ends.
 
-The editor can also be started alone, as `blitz2:ted`. It is then a plain
-text editor without the COMPILER menu. The editor itself, its menus,
+The editor itself, its menus,
 keys and options, is described in the chapter
 [The editor](/docs/editor/).
 

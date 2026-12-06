@@ -13,11 +13,10 @@ aliases:
   - /docs/compared-with-original/fixed-bugs/editor/
 ---
 
-These bugs are in TED, the editor of Blitz Basic 2 that blitz2 loads and
-that also runs on its own as a text editor. They concern what the editor
-does with the text in memory and in the files it saves, and whether it
-starts and runs at all, not the programs that are compiled from it. The
-first sections show the ones an ordinary user can run into, each with a
+These bugs are in TED, the editor of Blitz Basic 2. They concern what
+the editor does with the text in memory and in the files it saves, and
+whether it starts and runs at all, not the programs that are compiled
+from it. The first sections show the ones an ordinary user can run into, each with a
 short example; the other fixes follow as a list of short points, each
 with a link to its issue.
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
@@ -28,8 +27,8 @@ BLOCK TAB, COPY, KILL, BLOCK TO DISK, JOIN and DELETE LINE are in the
 EDIT menu; LOAD, SAVE, DEFAULTS, PRINT and CLI are in the PROJECT menu.
 "Tokenise" and "Tab Stop" are settings of the editor's default options
 (DEFAULTS), which the editor keeps in the file `L:blitzeditor.opts`.
-When the editor runs under blitz2, "Tokenise" is on and the editor keeps
-the lines of a source as tokens; on its own, it keeps them as text.
+With "Tokenise" on, the normal case, the editor keeps the lines of a
+source as tokens; with it off, it keeps them as text.
 
 ## Block commands
 
@@ -116,9 +115,10 @@ Issue: [JOIN of two lines longer than 128 characters together silently dropped t
 
 ### Accented letters broke saved blocks, copied blocks and printouts {#latin1-without-tokenise}
 
-Without tokenising, as always in the editor on its own, a line holds
-plain text, and characters like ä, ö, ü, ß or é are ordinary characters
-of it (Latin-1 characters, with codes of 128 and more). The original
+Without tokenising ("Tokenise" off, and in the original always in the
+editor started on its own), a line holds plain text, and characters
+like ä, ö, ü, ß or é are ordinary characters of it (Latin-1 characters,
+with codes of 128 and more). The original
 mistook them for something else:
 
 * COPY took the first such character of the block for the end of the
@@ -135,7 +135,7 @@ garbage word read from memory.
 
 **What happened**
 
-In the editor on its own, with the lines
+In the original editor on its own, with the lines
 
 ```
 x
@@ -163,7 +163,7 @@ and `e`.
 Without tokenising, BLOCK TO DISK and COPY take the whole block, and
 BLOCK TO DISK and PRINT write every line as it is: the saved block holds
 `a$="Größe":NPrint a$` and `; Größe`, and the printout shows `; Größe`.
-With "Tokenise" on, as under blitz2, the commands work as in the original;
+With "Tokenise" on, the commands work as in the original;
 how PRINT handles the umlauts there is described in
 [PRINT sent umlauts to the printer as control characters](#print-umlauts).
 
@@ -177,7 +177,7 @@ Issues: [a character of 128 or more ended the block in BLOCK TO DISK and COPY (#
 
 The editor loads plain text as well as tokenised sources: a source
 written with another editor, or saved as text, is tokenised line by line
-while it is loaded, if "Tokenise" is on (which it is under blitz2). The
+while it is loaded, if "Tokenise" is on. The
 original tokenised only the lines that end with a line feed. Many text
 files have no line feed after their last line, and that line stayed text.
 The same happened to a line too long for the editor, more than 127
@@ -237,8 +237,8 @@ line is joined to it.
 
 A byte of 128 or more in a text source is one character. The umlauts
 ä ö ü Ä Ö Ü become the same characters as when you type them, so the
-editor shows them and blitz2 puts them into the string. Without
-tokenising, as in the editor on its own, every character is kept and
+editor shows them and blitz2 puts them into the string. With
+"Tokenise" off, every character is kept and
 the file is saved byte for byte as it was loaded.
 
 Other accented letters, such as ß or é, are kept too, in strings and
@@ -354,7 +354,7 @@ only in strings and comments.
 
 ### PRINT sent umlauts to the printer as control characters {#print-umlauts}
 
-With "Tokenise" on, as under blitz2, the editor keeps the umlauts
+With "Tokenise" on, the editor keeps the umlauts
 ä ö ü Ä Ö Ü that you type or load as six codes of their own, 26 to 31
 (ä 26, ö 27, ü 28, Ä 29, Ö 30, Ü 31). The screen shows them as the
 umlauts, and the compiler turns them back into the Latin-1 umlauts in
@@ -367,7 +367,7 @@ printout of a source with umlauts was affected.
 
 **What happened**
 
-Under blitz2, print a source with the two lines
+With "Tokenise" on, print a source with the two lines
 
 ```
 a$="Köln"
@@ -475,7 +475,8 @@ Each point says first what the original did, then what the port does.
   the end of the block past column 127. In the port, the block keeps its
   end
   ([#349](https://github.com/fubar-coder/bb2-c/issues/349)).
-* BLOCK TAB without tokenising, as in the editor on its own, added an
+* BLOCK TAB without tokenising ("Tokenise" off, and in the original
+  always in the editor started on its own) added an
   invisible 0 byte to the end of every line of the block. When the file
   was saved and loaded again, it showed up as an extra empty line after
   each of them. In the port, the lines get only their indentation
@@ -609,8 +610,7 @@ change what users of the editor see:
   ([#340](https://github.com/fubar-coder/bb2-c/issues/340)).
 * When the editor could not start, it reported success: blitz2 then went
   on as if the editor were running and crashed, and the editor on its own
-  returned 0; blitz2 takes its error exit, and the editor on its own
-  returns -1
+  returned 0; in the port, blitz2 takes its error exit and returns -1
   ([#357](https://github.com/fubar-coder/bb2-c/issues/357)).
 * The editor started from the Workbench let the Workbench unload it while
   its last instructions were still running, which could crash it at its

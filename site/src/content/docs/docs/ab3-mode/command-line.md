@@ -65,9 +65,7 @@ refused with a message that names the option; nothing is compiled.
 Started without options, or with only a file name, blitz2-ab3 opens the
 editor, exactly like blitz2, and the editor works in BB2 mode.
 
-The command line needs Kickstart 2.0 or newer, and the program `ab3cli`
-must be in the same directory as blitz2-ab3. Both are in the port's
-`blitz2` directory after the build.
+The command line needs Kickstart 2.0 or newer.
 
 ## How the mode is chosen
 

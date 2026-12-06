@@ -31,7 +31,7 @@ flowchart LR
     W["Kickstart ROM,<br/>first drive: the Workbench"]
     D["Second drive<br/>the volume BB2C:"]
     A["Shell<br/>Assign blitz2: BB2C:"]
-    S["blitz2:blitz2<br/>loads blitz2:ted,<br/>blitz2:acidlibs, blitz2:deflibs"]
+    S["blitz2:blitz2<br/>starts blitz2:ted, which loads<br/>blitz2:acidlibs, blitz2:deflibs"]
     D --> A --> S
   end
   F -- "copied by the setup script" --> W
@@ -132,7 +132,8 @@ blitz2 and its editor also run on Kickstart 1.3.
    blitz2:blitz2
    ```
 
-   blitz2 loads its editor and libraries and shows its version requester:
+   blitz2 opens its editor, loads its libraries and shows its version
+   requester:
 
    ![The editor's screen with blitz2's version requester](blitz2-start.png)
 

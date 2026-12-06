@@ -71,8 +71,7 @@ The items marked with a star need a block and are ghosted without one.
 
 ## COMPILER
 
-blitz2 adds this menu; the editor on its own does not have it. Its
-items are described in
+The items of this menu are described in
 [The editor and the compiler](/docs/how-blitz2-works/editor-and-compiler/#the-compiler-menu).
 
 | Item | Key |

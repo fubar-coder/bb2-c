@@ -25,16 +25,16 @@ Continue?"; CANCEL keeps the text.
 The editor reads two kinds of files and tells them apart by their
 content, not by their name:
 
-* **A source saved by the editor under blitz2**, which is tokenised:
+* **A source saved by the editor**, which is tokenised:
   its lines hold the tokens of the commands, each line ended with a 0
   byte. It is loaded as it is.
 * **Plain text**, with lines ended by line feeds, as any other editor
-  writes it. Under blitz2, each line is tokenised as it is loaded, so
+  writes it. With "Tokenise" on, each line is tokenised as it is loaded, so
   the source can be compiled at once. A TAB becomes spaces up to the
   next tab stop, a line longer than 128 characters is split into lines
   of up to 128, and accented letters are kept.
 
-Under blitz2, LOAD also reads the source's `.xtra` file, if there is
+LOAD also reads the source's `.xtra` file, if there is
 one, and so sets the compiler options that were saved with the source.
 After loading, the title bar shows the file name, and the cursor is at
 the start of the first line.
@@ -48,8 +48,8 @@ with last. For a source `hello.bb2`, SAVE then writes up to four files:
 | File | When | What it is |
 |---|---|---|
 | `hello.bb2.bak` | when `hello.bb2` exists | The previous version: the old file is renamed, and an older `.bak` deleted. |
-| `hello.bb2` | always | The source: tokenised with "Tokenise" on, as under blitz2; plain text with it off, as in the editor on its own. |
-| `hello.bb2.xtra` | under blitz2 | The compiler options of this source ([Residents and the .xtra file](/docs/how-blitz2-works/residents/)). |
+| `hello.bb2` | always | The source: tokenised with "Tokenise" on; plain text with it off. |
+| `hello.bb2.xtra` | always | The compiler options of this source ([Residents and the .xtra file](/docs/how-blitz2-works/residents/)). |
 | `hello.bb2.info` | with "Create Icons" on, and no icon yet | An icon for the source, whose default tool is `blitz2:blitz2`. An existing icon is never overwritten. |
 
 The `.bak` file is the only way back to the version before the last
@@ -58,7 +58,7 @@ for example because the disk is full, the editor shows "Error writing
 file!", and it writes neither the `.xtra` file nor the icon. The
 previous version is still there as the `.bak` file.
 
-To save a source under blitz2 as plain text, for another editor or a
+To save a source as plain text, for another editor or a
 program on your host, switch "Tokenise" off in DEFAULTS before saving
 and on again afterwards
 ([Options](/docs/editor/options/)), or mark the whole
@@ -98,7 +98,7 @@ too long" in the title bar.
 
 **PRINT** sends the whole source to the printer. A requester "Print
 Text" asks for the device, `PRT:` at first; PRINT starts, CANCEL does
-not. Under blitz2 the commands are printed in bold, with the printer's
+not. With "Tokenise" on the commands are printed in bold, with the printer's
 codes for bold on and off around each one. The device can also be a
 file name, such as `RAM:listing.txt`; the file then holds the text with
 those codes.
@@ -112,7 +112,7 @@ those codes.
 | CLI | Amiga-Z | Opens a Shell in a window of its own, "Blitz 2 CLI Window". Type `EndCLI` to close it and get back to the editor. |
 | CLOSE WORKBENCH | | Closes the Workbench screen, if no program has a window on it, to free its memory. |
 | OPEN WORKBENCH | | Opens the Workbench screen again. |
-| QUIT | Amiga-Q | Leaves the editor; under blitz2 it ends blitz2 as well. If the text has changed since it was saved, it first asks, as LOAD does. |
+| QUIT | Amiga-Q | Leaves the editor and ends blitz2. If the text has changed since it was saved, it first asks, as LOAD does. |
 
 When you quit, the editor also saves its options, if you changed them
 in DEFAULTS during this session.

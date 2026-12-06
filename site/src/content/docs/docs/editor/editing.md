@@ -24,7 +24,7 @@ the cursor, and the rest of the line moves one column to the right.
 A line holds up to 128 characters; a character that typing pushes past
 the last column is lost.
 
-Under blitz2, the editor tokenises a line when you leave it: keywords
+With "Tokenise" on, the editor tokenises a line when you leave it: keywords
 and commands are stored as tokens and shown in the token colour, the
 rest stays text. So a command shows its colour only once the cursor is
 on another line. A command that keeps the text colour is not known to
@@ -114,7 +114,7 @@ Searching for a text is another way to get to a place
 
 ### The label column
 
-Under blitz2, every line whose first character other than a space is a
+Every line whose first character other than a space is a
 `.` is a label, as `.mainloop` in this source:
 
 ```
@@ -133,7 +133,7 @@ away again.
 
 ## The HELP key
 
-Under blitz2, the HELP key shows the command at the cursor in the title
+With "Tokenise" on, the HELP key shows the command at the cursor in the title
 bar of the screen, with the arguments it takes as its library declares
 them: with the cursor on `NPrint`, the title bar shows
 `NPrint Expression[,Expression...]`. Square brackets mark optional
