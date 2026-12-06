@@ -83,7 +83,7 @@ beyond d7 (#1185). These limits do not bound the C stack the nesting and
 the typing pass over it need together (up to about 61 KB within all of
 them): every recursion checks the stack where it enters a level
 (`stackcheck.h`, #1267) and ends the expression with "Expression too
-Complex" below a reserve; the pass's walks down a chain's operands loop
+Complex" below a reserve (the compiler's stack is 32 KB, the check refuses below 29,152 bytes of it: 31 calls around 32 parentheses, about 33 KB, are refused; no fetched real source comes near it, the deepest check of 1,648 sources is 6,768 bytes); the pass's walks down a chain's operands loop
 over the left ones like the walk itself. The host test `blitz2_exprtree`
 runs the walk with an evaluator of its own;
 `tests/blitz2/expr-limits.test.bas` pins the limits,
