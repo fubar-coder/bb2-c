@@ -1,21 +1,18 @@
 /*
  * tedab.h - the TED A/B tests (bb2 ted-c/tools/tedab.py): test scripts
  * scripts/NAME.drv (teddrive syntax, amiga/teddrive.c) with directives in
- * comments, run in four combinations
+ * comments, run in two combinations
  *
  *   R5  reference TED (ref/ted)  + blitz2 2.10 (BLITZ2/BLITZ2 of the CD)
- *   C5  TED-C                    + blitz2 2.10
  *   Cc  TED-C                    + blitz2-c
- *   Rc  reference TED            + blitz2-c
  *
- * and compared pairwise (R5-C5, Rc-Cc, R5-Rc, C5-Cc).  Two more
- * combinations are for the prev build (the previous commit,
- * cmake/prev.cmake), only run when the pass names them:
+ * and compared (R5-Cc: the original's compiler against the port's).  One more
+ * combination is for the prev build (the previous commit,
+ * cmake/prev.cmake), only run when the pass names it:
  *
- *   P5  TED of the previous commit + blitz2 2.10
  *   Pc  TED of the previous commit + blitz2 of the previous commit
  *
- * compared with TED-C (C5-P5, Cc-Pc): a commit that changes what TED does
+ * compared with TED-C (Cc-Pc): a commit that changes what TED does
  * shows there.  Directives:
  *   ; @source T NAME     tests/corpus/tests/NAME.bas, tokenised (tedsrc tok)
  *   ; @source E NAME     tests/ted-ab/src/NAME.bas as text (TED tokenises it
@@ -27,7 +24,7 @@
  *   ; @font 6            decode the dumps with the 6 pixel font
  *   ; @xtra norunerr     .xtra with runtime errors / debugger off (the
  *                        source's own, else the corpus ref run's defaults)
- *   ; @combos R5 C5 ...  the combinations the test runs in (default all)
+ *   ; @combos R5 Cc     the combinations the test runs in (default R5 Cc)
  *   ; @est SEC           estimated run time (default 5)
  *   ; @roundtrip         = @expect same FILE, @expect bak FILE.bak
  *   ; @expect KIND ARGS  checked on the host after the run (in work/; the
@@ -51,13 +48,8 @@
  *   ; @fixed-orig #NNN   (only in tests/bug-orig/ted, no pair) TED bug NNN is
  *                        fixed: the script is judged by its expectations
  *                        alone (FIXED, or REGRESSED), no recorded original
- *   ; @fixed-orig #NNN Cc  (only in tests/bug-orig/ted) the same, fixed in the
- *                        port's combination only: the fix is in blitz2-c, TED-C
- *                        under the original compiler (C5) keeps the bug.  Cc
- *                        is judged by the expectations (FIXED, REGRESSED), C5
- *                        like an open bug against the recorded original
  *   ; @fixed-orig #NNN PAIR...  TED bug NNN (the issue) is fixed: the named
- *                        pairs (R5-C5, Rc-Cc, R5-Rc, C5-Cc, C5-P5, Cc-Pc; both combinations
+ *                        pair (R5-Cc, Cc-Pc; both combinations
  *                        in @combos) must differ, FIXED; a named pair that is
  *                        the same is BROKEN (the fix does not show, the
  *                        directive is stale).  The other pairs are compared
@@ -118,14 +110,14 @@
 #define TEDAB_GATE_X1 47
 #define TEDAB_GATE_Y1 39
 
-enum { TEDAB_R5, TEDAB_C5, TEDAB_CC, TEDAB_RC, TEDAB_P5, TEDAB_PC, TEDAB_NCOMBOS };
+enum { TEDAB_R5, TEDAB_CC, TEDAB_PC, TEDAB_NCOMBOS };
 extern const char *const tedab_combo_names[TEDAB_NCOMBOS];
 /* the compared pairs, as combination indexes */
-#define TEDAB_NPAIRS 6
+#define TEDAB_NPAIRS 2
 extern const int tedab_pairs[TEDAB_NPAIRS][2];
 /* index of a combination name, -1 = unknown */
 int tedab_combo(const char *name);
-/* index in tedab_pairs of a pair name "R5-C5", -1 = no compared pair */
+/* index in tedab_pairs of a pair name "R5-Cc", -1 = no compared pair */
 int tedab_pair(const char *name);
 
 struct tedab_expect {
@@ -156,8 +148,6 @@ struct tedab_test {
     unsigned fixed[TEDAB_NPAIRS]; /* @fixed-orig: the issue per tedab_pairs index, 0 =
                                    the pair must be the same */
     unsigned fixed_bug;         /* bug-orig: @fixed-orig #NNN without a pair, 0 = an open bug */
-    int fixed_port;             /* bug-orig: @fixed-orig #NNN Cc, fixed in the port's combination
-                                   only (C5 keeps the bug) */
     char *command;              /* @command, NULL = blitz2:blitz2 [FILE] */
     struct tedab_file *files;   /* @file */
     size_t nfiles;
@@ -282,7 +272,7 @@ int tedab_pair_mixed(int k);
 enum { TEDAB_PAIR_SAME, TEDAB_PAIR_DIFF, TEDAB_PAIR_FAIL, TEDAB_PAIR_FIXED, TEDAB_PAIR_BROKEN,
        TEDAB_PAIR_INTENDED };
 int tedab_pair_verdict(const struct tedab_test *t, int k, int compare);
-/* The verdict of a pair with the prev build (C5-P5, Cc-Pc) against the
+/* The verdict of a pair with the prev build (Cc-Pc) against the
    PREV_INTENDED entries (previntended.h): a DIFF listed there (ted_ab:CASE,
    ted_ab:CASE:PAIR) or with ON is INTENDED (passes), other verdicts and
    pairs stay as they are.  Marks the entries judged. */
@@ -299,11 +289,11 @@ struct tedab_sources {
     const char *corpus_out;     /* corpus: the executables of the corpus ref run */
     const char *cd;             /* cd */
     const char *oracle;         /* tedsave: the TED oracle manifest */
-    const char *corpus_out_prev; /* corpus, combinations P5 and Pc: the executables of the
+    const char *corpus_out_prev; /* corpus, combination Pc: the executables of the
                                     corpus run with the prev build (NULL: corpus_out) */
     int exe_info;               /* corpus_out is the original's (the pass compares with the
                                    original): the executable of a combination with the
-                                   port's compiler (Cc, Rc) that differs from it is reported,
+                                   port's compiler (Cc) that differs from it is reported,
                                    not a problem (an executable is no result against the
                                    original) */
 };

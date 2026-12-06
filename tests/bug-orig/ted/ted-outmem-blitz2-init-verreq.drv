@@ -6,14 +6,13 @@
 ; window of the process) fails; then CREATE EXECUTABLE, QUIT.  Correct:
 ; the alert "Not enough memory for operation!", the start goes on without
 ; the version requester, the compile creates the executable and blitz2
-; ends normally; the original continues with a7 = 0 and crashes, blitz2
-; 2.10 under TED-C waits for the version requester's gadget (hangs).  The
+; ends normally; the original continues with a7 = 0 and crashes.  The
 ; first two waits are longer than the session (90 s): a hang ends as the
 ; crash does, a session timeout.
 ; the original's run goes on after its crash (the job ends done): its session
 ; runs without the crash check
 ; @crash-check off
-; @fixed-orig #1008 Cc
+; @fixed-orig #1008
 ; @file bo.bas "NPrint \"hello\"\n"
 ; @source F bo.bas
 ; @command TEDAB:tools/inject alerts openwindowfail=2 blitz2:blitz2 @FILE@

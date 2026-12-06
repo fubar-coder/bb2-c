@@ -21,8 +21,8 @@
 #   corpus:NAME                  the source NAME in the pass corpus, likewise
 #   corpus_runerr:NAME           corpus_req, corpus_serial,
 #   ...                          corpus_serial_runerr
-#   ted_ab:CASE[:C5-P5|:Cc-Pc]   the test CASE of ted_ab (one of its two pairs
-#                                with P5/Pc, or either)
+#   ted_ab:CASE[:Cc-Pc]          the test CASE of ted_ab (its pair
+#                                with Pc)
 #   corpus_cd_prev:PATH          a source of the CD (corpus_cd_ab3_prev: likewise)
 #   compiler_prev:ID             a compiler test source (tests/blitz2, the compiler's
 #   bug_orig_ID_prev:ID          bug-orig tests: prev_compile_test below)

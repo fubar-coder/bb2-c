@@ -3,7 +3,7 @@
 ; screen with the source, menu PROJECT/QUIT (no changes: no erase
 ; requester).  Compared: dump "start", requester sequence, rc.
 ; @source T t01_int
-; @combos R5 C5 Rc Cc
+; @combos R5 Cc
 ; @est 3
 ; @nofiles
 timeout 10

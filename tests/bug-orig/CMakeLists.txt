@@ -873,22 +873,22 @@ endif()
 # runner/tedab.h; @file, @command and the @expect kinds data, stdout, log,
 # screen are made for these tests) whose expectations are the correct
 # behaviour.  tedab in its bug-orig mode plays it against the original TED
-# (R5: TED 1.1 under blitz2 2.10, the reference) and TED-C (C5), each run in
-# an emulator session of its own, and gives the verdict like corpusrun
-# (exit status 0 FIXED, 1 REPRODUCED, 3 BROKEN, 4 DIFFERS); report
-# ID/report.txt, the runs of a test that fails in ID/run-XXXXXX/sNNN/vol/runs/ID/XX
-# (the runner prints the directory; tests/corpus/runner/runwork.h).  ctest bug_orig_ID,
-# labels bug-orig and emulator, skipped (77) without Amiberry or the CD.
-# A fixed test has the header "; @fixed-orig #N" (no pair; the bug is fixed in
-# TED-C): it keeps its ID.orig (checked before any session, BROKEN), no
-# session of the original, judged by the script's expectations alone (pass key fixed=1: FIXED, or REGRESSED naming the
-# bug).  It is two tests: bug_orig_ID (label emulator, so the presets
-# emulator and all) runs Cc, TED-C under blitz2-c with the libraries of the
-# build (libs=), and needs no CD; bug_orig_ID_originals (label originals)
-# runs C5, TED-C under the CD's blitz2 2.10 with the CD's libraries.
-# A fixed test "@fixed-orig #N Cc" is fixed in the port's pair only (the fix is in
-# blitz2-c): bug_orig_ID as above, bug_orig_ID_originals runs C5 like an
-# open test against ID.orig and wants REPRODUCED.
+# (R5: TED 1.1 under blitz2 2.10, the reference) and TED-C under blitz2-c
+# (Cc), each run in an emulator session of its own, and gives the verdict
+# like corpusrun (exit status 0 FIXED, 1 REPRODUCED, 3 BROKEN, 4 DIFFERS);
+# report ID/report.txt, the runs of a test that fails in
+# ID/run-XXXXXX/sNNN/vol/runs/ID/XX (the runner prints the directory;
+# tests/corpus/runner/runwork.h).  ctest bug_orig_ID, labels bug-orig and
+# emulator, skipped (77) without Amiberry or the CD.  An open test runs Cc
+# with the libraries of the build (libs=) against the recorded original
+# ID.orig; the original TED itself only runs for the compare test of the
+# recorded original (bug_orig_record_ID, label originals).
+# A fixed test has the header "; @fixed-orig #N" (no pair, no combination;
+# the bug is fixed in the port): it keeps its ID.orig (checked before any
+# session, BROKEN), no session of the original, judged by the script's
+# expectations alone (pass key fixed=1: FIXED, or REGRESSED naming the
+# bug).  bug_orig_ID (label emulator, so the presets emulator and all) runs
+# Cc with the libraries of the build (libs=) and needs no CD.
 # The scripts without the emulator: ctest bug_orig_ted_lint (host).
 set(ted_scripts ${CMAKE_CURRENT_SOURCE_DIR}/ted)
 # the two runs of a test in parallel, unless CORPUS_PARALLEL says 1
@@ -920,7 +920,7 @@ function(bug_orig_ted_pass scripts id name work combos extra)
 	file(GENERATE OUTPUT ${work}.pass CONTENT "${text}")
 endfunction()
 function(bug_orig_ted_test scripts id name)
-	cmake_parse_arguments(PARSE_ARGV 3 arg "" "WANT;WANT_ORIGINALS" "")
+	cmake_parse_arguments(PARSE_ARGV 3 arg "" "WANT" "")
 	set(work ${CMAKE_CURRENT_BINARY_DIR}/${id})
 	# a fixed test: the directive "@fixed-orig #N" alone (the runner refuses a pair)
 	file(READ ${scripts}/${id}.drv drv_text)
@@ -928,32 +928,20 @@ function(bug_orig_ted_test scripts id name)
 	set(orig_keys "orig=${scripts}/${id}.orig\norig_by=TED 1.1 (the original, ted.s) under the CD's blitz2 2.10 (R5)\n")
 	# the gates were checked once for the whole ctest run (the fixture ted_gates)
 	set(gates_key "gates_from=ted_gates\n")
-	# "@fixed-orig #N Cc": fixed in the port's combination only (the fix is in
-	# blitz2-c; C5 keeps the bug, it is run like an open test)
-	set(port_only FALSE)
-	if(drv_text MATCHES "(^|\n)<semicolon> @fixed-orig #[1-9][0-9]*[ \t]+Cc[ \t\r]*(\n|$)")
-		set(port_only TRUE)
-	endif()
-	if(drv_text MATCHES "(^|\n)<semicolon> @fixed-orig #[1-9][0-9]*([ \t]+Cc)?[ \t\r]*(\n|$)")
+	if(drv_text MATCHES "(^|\n)<semicolon> @fixed-orig #[1-9][0-9]*[ \t\r]*(\n|$)")
 		set(fixed_test TRUE)
-		# Cc with the build's libraries (all), C5 with the CD's (originals)
+		# Cc with the libraries of the build
 		bug_orig_ted_pass(${scripts} ${id} ${name} ${work} Cc
 			"fixed=1\norig=${scripts}/${id}.orig\nlibs=${BLITZ2_DIR}\n${gates_key}")
-		if(port_only)
-			# C5: the recorded original's observation again (REPRODUCED)
-			bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_originals R5,C5
-				"${orig_keys}${gates_key}")
-		else()
-			bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_originals C5
-				"fixed=1\norig=${scripts}/${id}.orig\n${gates_key}")
-		endif()
 	else()
 		set(fixed_test FALSE)
-		bug_orig_ted_pass(${scripts} ${id} ${name} ${work} R5,C5 "${orig_keys}${gates_key}")
+		# Cc with the libraries of the build, against the recorded original
+		bug_orig_ted_pass(${scripts} ${id} ${name} ${work} R5,Cc
+			"${orig_keys}libs=${BLITZ2_DIR}\n${gates_key}")
 		# the compare test of the recorded original (record=check): only
 		# the reference run (R5), compared with ID.orig, writes no file of
 		# the source tree
-		bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_record R5,C5 "${orig_keys}record=check\n${gates_key}")
+		bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_record R5,Cc "${orig_keys}record=check\n${gates_key}")
 	endif()
 	# the recording runs of the target bug-orig-record (record=write, the
 	# observation of R5 into the build directory), open or fixed, not for a
@@ -962,7 +950,7 @@ function(bug_orig_ted_test scripts id name)
 	if(NOT DEFINED arg_WANT)
 		set(layout "")
 		foreach(k 1 2)
-			bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_rec${k} R5,C5
+			bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_rec${k} R5,Cc
 				"${orig_keys}record=write\nrecord_to=${work}_rec${k}.orig\n${layout}")
 			set(layout "stack=56384\n")
 		endforeach()
@@ -974,7 +962,7 @@ function(bug_orig_ted_test scripts id name)
 	# written by hand, no compare test)
 	if(NOT fixed_test OR NOT DEFINED arg_WANT)
 		if(fixed_test)
-			bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_record R5,C5
+			bug_orig_ted_pass(${scripts} ${id} ${name} ${work}_record R5,Cc
 				"${orig_keys}record=check\n")
 		endif()
 		string(REGEX REPLACE "^bug_orig_" "bug_orig_record_" rec_name "${name}")
@@ -984,44 +972,21 @@ function(bug_orig_ted_test scripts id name)
 		set_tests_properties(${rec_name} PROPERTIES LABELS originals SKIP_RETURN_CODE 77
 			TIMEOUT ${rec_limit} FIXTURES_REQUIRED originals_refbuild)
 	endif()
-	# one session (C5 or Cc; the reference R5 only for the recording),
-	# maybe repeated once (gates failed), maybe waiting for a slot
+	# one session (Cc; the reference R5 only for the recording), maybe
+	# repeated once (gates failed), maybe waiting for a slot
 	math(EXPR limit "${BUG_ORIG_TIMEOUT} * 2 + 120 + 2 * ${EMULATION_QUEUE_WAIT}")
 	# the order (see bug_orig_test): the limit of the session
 	set(cost ${BUG_ORIG_TIMEOUT})
 	if(DEFINED arg_WANT)
-		foreach(suffix "" _originals)
-			set(want ${arg_WANT})
-			if(port_only AND suffix STREQUAL "_originals")
-				set(want ${arg_WANT_ORIGINALS})
-			endif()
-			add_test(NAME ${name}${suffix} COMMAND ${CMAKE_COMMAND} -DRUNNER=${TEDAB} -DSUB=run
-				-DPASS=${work}${suffix}.pass -DWANT=${want}
-				-P ${CMAKE_CURRENT_SOURCE_DIR}/want.cmake)
-			set_tests_properties(${name}${suffix} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
-				TIMEOUT ${limit} COST ${cost})
-			if(NOT fixed_test)
-				break()
-			endif()
-		endforeach()
-		if(fixed_test)
-			set_tests_properties(${name}_originals PROPERTIES LABELS originals)
-		endif()
-	elseif(fixed_test)
-		# it passes (ctest learns its cost): Cc in all (label emulator), C5
-		# in originals
-		add_test(NAME ${name} COMMAND ${TEDAB} run ${work}.pass)
+		add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DRUNNER=${TEDAB} -DSUB=run
+			-DPASS=${work}.pass -DWANT=${arg_WANT}
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/want.cmake)
 		set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 			TIMEOUT ${limit} COST ${cost})
-		if(port_only)
-			# REPRODUCED (1): the original compiler still has the bug
-			add_test(NAME ${name}_originals COMMAND ${CMAKE_COMMAND} -DRUNNER=${TEDAB} -DSUB=run
-				-DPASS=${work}_originals.pass -DWANT=1
-				-P ${CMAKE_CURRENT_SOURCE_DIR}/want.cmake)
-		else()
-			add_test(NAME ${name}_originals COMMAND ${TEDAB} run ${work}_originals.pass)
-		endif()
-		set_tests_properties(${name}_originals PROPERTIES LABELS originals SKIP_RETURN_CODE 77
+	elseif(fixed_test)
+		# it passes (ctest learns its cost): Cc in all (label emulator)
+		add_test(NAME ${name} COMMAND ${TEDAB} run ${work}.pass)
+		set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 			TIMEOUT ${limit} COST ${cost})
 	else()
 		bug_orig_add_test(${name} COST ${cost} COMMAND ${TEDAB} run ${work}.pass
@@ -1031,7 +996,7 @@ function(bug_orig_ted_test scripts id name)
 	# the gates of the sessions are checked once per ctest run (the fixture
 	# ted_gates below, the pass key gates_from=): the tests of the originals
 	# and the fixed ones require it here, the open ones above
-	foreach(t ${name} ${name}_originals ${rec_name})
+	foreach(t ${name} ${rec_name})
 		if(TEST ${t})
 			set_property(TEST ${t} APPEND PROPERTY FIXTURES_REQUIRED ted_gates)
 		endif()
@@ -1093,7 +1058,7 @@ bug_orig_ted_test(${CMAKE_CURRENT_SOURCE_DIR}/selftest ted-bug-orig-selftest-bro
 # its compare test against a recorded original with a changed state
 # (bug_orig_ted_record_changed, label originals) must fail naming the line
 bug_orig_ted_pass(${CMAKE_CURRENT_SOURCE_DIR}/selftest ted-bug-orig-selftest-broken
-	bug_orig_ted_record_changed ${CMAKE_CURRENT_BINARY_DIR}/ted-bug-orig-selftest-broken_changed R5,C5
+	bug_orig_ted_record_changed ${CMAKE_CURRENT_BINARY_DIR}/ted-bug-orig-selftest-broken_changed R5,Cc
 	"orig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/ted-record-changed.orig\norig_by=TED 1.1\nrecord=check\n")
 add_test(NAME bug_orig_ted_record_changed COMMAND ${CMAKE_COMMAND} -DRUNNER=${TEDAB} -DSUB=run
 	-DPASS=${CMAKE_CURRENT_BINARY_DIR}/ted-bug-orig-selftest-broken_changed.pass -DWANT=1
@@ -1110,34 +1075,11 @@ bug_orig_ted_test(${CMAKE_CURRENT_SOURCE_DIR}/selftest ted-fixed-selftest-fixed
 	bug_orig_ted_fixed_selftest_fixed WANT 0)
 bug_orig_ted_test(${CMAKE_CURRENT_SOURCE_DIR}/selftest ted-fixed-selftest-regressed
 	bug_orig_ted_fixed_selftest_regressed WANT 1)
-# the port-only form (@fixed-orig #N Cc, the fix is in blitz2-c): Cc is judged by
-# the expectations as above; C5 like an open test against the recorded
-# original: the same observation is REPRODUCED (1, what a real test wants:
-# the bug the original compiler keeps), one that shows the expected
-# behaviour where the original shows the bug is FIXED (0): the real test's
-# check (WANT 1) must fail on it, naming the status
-bug_orig_ted_test(${CMAKE_CURRENT_SOURCE_DIR}/selftest ted-fixed-port-selftest-fixed
-	bug_orig_ted_fixed_port_selftest_fixed WANT 0 WANT_ORIGINALS 1)
-bug_orig_ted_test(${CMAKE_CURRENT_SOURCE_DIR}/selftest ted-fixed-port-selftest-regressed
-	bug_orig_ted_fixed_port_selftest_regressed WANT 1 WANT_ORIGINALS 1)
-set_tests_properties(bug_orig_ted_fixed_port_selftest_fixed PROPERTIES
-	PASS_REGULAR_EXPRESSION "Cc: FIXED #99999")
-set_tests_properties(bug_orig_ted_fixed_port_selftest_regressed PROPERTIES
+# the verdict of the combination Cc names the bug
+set_tests_properties(bug_orig_ted_fixed_selftest_regressed PROPERTIES
 	PASS_REGULAR_EXPRESSION "Cc: REGRESSED: bug #99999 is fixed")
-set_tests_properties(bug_orig_ted_fixed_port_selftest_fixed_originals PROPERTIES
-	PASS_REGULAR_EXPRESSION "returned 0, expected 1")
-set_tests_properties(bug_orig_ted_fixed_port_selftest_regressed_originals PROPERTIES
-	PASS_REGULAR_EXPRESSION "bug-orig C5 against the recorded original: REPRODUCED")
-# the regular expressions per combination: Cc in all, C5 in originals
-foreach(suffix combo IN ZIP_LISTS "<none>;_originals" "Cc;C5")
-	if(suffix STREQUAL "<none>")
-		set(suffix "")
-	endif()
-	set_tests_properties(bug_orig_ted_fixed_selftest_regressed${suffix} PROPERTIES
-		PASS_REGULAR_EXPRESSION "${combo}: REGRESSED: bug #99999 is fixed")
-	set_tests_properties(bug_orig_ted_fixed_selftest_fixed${suffix} PROPERTIES
-		PASS_REGULAR_EXPRESSION "${combo}: FIXED #99999")
-endforeach()
+set_tests_properties(bug_orig_ted_fixed_selftest_fixed PROPERTIES
+	PASS_REGULAR_EXPRESSION "Cc: FIXED #99999")
 
 # the recorded original of a TED test with broken input, before any session
 # (no emulator): missing, not an observation or a wildcard line without a
@@ -1147,7 +1089,7 @@ function(bug_orig_ted_orig_test name orig)
 	string(CONCAT text
 		"work=${CMAKE_CURRENT_BINARY_DIR}/${name}\nreport=${CMAKE_CURRENT_BINARY_DIR}/${name}.txt\n"
 		"scripts=${CMAKE_CURRENT_SOURCE_DIR}/selftest\nsrc=${PROJECT_SOURCE_DIR}/tests/ted-ab/src\n"
-		"combos=R5,C5\nbugorig=1\norig=${orig}\nfilter=ted-bug-orig-selftest-broken\n"
+		"combos=R5,Cc\nbugorig=1\norig=${orig}\nfilter=ted-bug-orig-selftest-broken\n"
 		"corpus_src=-\ncorpus_out=-\nexpect_dir=-\ncd=-\noracle=-\nfonts=-\n"
 		"teddrive=-\nteddrivetest=-\ntedprobe=-\nreqtrap=-\nted_ref=-\nted_c=-\n"
 		"blitz2_ref=-\nblitz2_c=-\n")
@@ -1173,7 +1115,7 @@ function(bug_orig_ted_pass_test name filter keys regex)
 	string(CONCAT text
 		"work=${CMAKE_CURRENT_BINARY_DIR}/${name}\nreport=${CMAKE_CURRENT_BINARY_DIR}/${name}.txt\n"
 		"scripts=${CMAKE_CURRENT_SOURCE_DIR}/selftest\nsrc=${PROJECT_SOURCE_DIR}/tests/ted-ab/src\n"
-		"combos=C5\nfilter=${filter}\n${keys}"
+		"combos=Cc\nfilter=${filter}\n${keys}"
 		"corpus_src=-\ncorpus_out=-\nexpect_dir=-\ncd=-\noracle=-\nfonts=-\n"
 		"teddrive=-\nteddrivetest=-\ntedprobe=-\nreqtrap=-\nted_ref=-\nted_c=-\n"
 		"blitz2_ref=-\nblitz2_c=-\n")
@@ -1185,7 +1127,7 @@ endfunction()
 bug_orig_ted_pass_test(bug_orig_ted_fixed_open_script ted-bug-orig-selftest-broken
 	"bugorig=1\nfixed=1\n" "fixed=1, but the script has no @fixed-orig #NNN")
 bug_orig_ted_pass_test(bug_orig_ted_open_fixed_script ted-fixed-selftest-fixed
-	"combos=R5,C5\nbugorig=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\n"
+	"combos=R5,Cc\nbugorig=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\n"
 	"@fixed-orig #99999: a fixed test is run with fixed=1")
 bug_orig_ted_pass_test(bug_orig_ted_fixed_with_record ted-fixed-selftest-fixed
 	"bugorig=1\nfixed=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\nrecord=check\n"
@@ -1197,7 +1139,7 @@ string(CONCAT text
 	"work=${CMAKE_CURRENT_BINARY_DIR}/bug_orig_ted_fixed_equal_broken\n"
 	"report=${CMAKE_CURRENT_BINARY_DIR}/bug_orig_ted_fixed_equal_broken.txt\n"
 	"scripts=${CMAKE_CURRENT_SOURCE_DIR}/selftest\nsrc=${PROJECT_SOURCE_DIR}/tests/ted-ab/src\n"
-	"combos=C5\nbugorig=1\nfixed=1\n"
+	"combos=Cc\nbugorig=1\nfixed=1\n"
 	"orig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/ted-bug-orig-selftest-broken.orig\n"
 	"filter=ted-fixed-selftest-fixed\n"
 	"corpus_src=-\ncorpus_out=-\nexpect_dir=-\ncd=-\noracle=-\nfonts=-\n"
@@ -1207,20 +1149,15 @@ file(WRITE ${pass} "${text}")
 add_test(NAME bug_orig_ted_fixed_equal_broken COMMAND ${CMAKE_COMMAND} -DRUNNER=${TEDAB} -DSUB=run
 	-DPASS=${pass} -DWANT=3 -P ${CMAKE_CURRENT_SOURCE_DIR}/want.cmake)
 set_tests_properties(bug_orig_ted_fixed_equal_broken PROPERTIES PASS_REGULAR_EXPRESSION "BROKEN TEST")
-# the port-only form (@fixed-orig #N Cc) with a fixed=1 pass that names C5: the
-# fixed pass judges Cc alone
-bug_orig_ted_pass_test(bug_orig_ted_fixed_port_c5 ted-fixed-port-selftest-fixed
-	"bugorig=1\nfixed=1\n"
-	"@fixed-orig #99999 Cc: fixed in the port's combination Cc only; a fixed=1 pass judges only Cc")
 bug_orig_ted_pass_test(bug_orig_ted_fixed_no_bugorig ted-fixed-selftest-fixed
 	"fixed=1\n" "fixed=1 belongs to bugorig=1")
 bug_orig_ted_pass_test(bug_orig_ted_no_orig_no_fixed ted-fixed-selftest-fixed
 	"bugorig=1\n" "bugorig=1 needs orig=")
 bug_orig_ted_pass_test(bug_orig_ted_record_no_to ted-bug-orig-selftest-broken
-	"combos=R5,C5\nbugorig=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\nrecord=write\n"
+	"combos=R5,Cc\nbugorig=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\nrecord=write\n"
 	"record=write and record_to=PATH belong together")
 bug_orig_ted_pass_test(bug_orig_ted_record_bad ted-bug-orig-selftest-broken
-	"combos=R5,C5\nbugorig=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\nrecord=yes\n"
+	"combos=R5,Cc\nbugorig=1\norig=${CMAKE_CURRENT_SOURCE_DIR}/selftest/garbage.orig\nrecord=yes\n"
 	"record=check or record=write, with orig=")
 set(lint ${CMAKE_CURRENT_BINARY_DIR}/ted_fixed_wrong_lint.pass)
 string(CONCAT text
@@ -1233,7 +1170,7 @@ string(CONCAT text
 file(WRITE ${lint} "${text}")
 add_test(NAME bug_orig_ted_fixed_wrong_lint COMMAND ${TEDAB} lint ${lint})
 set_tests_properties(bug_orig_ted_fixed_wrong_lint PROPERTIES PASS_REGULAR_EXPRESSION
-	"^a-pair line 4: @fixed-orig #NNN \\(no pair[^\n]*\nb-twice line 5: @fixed-orig twice\nc-noissue line 4: @fixed-orig #NNN \\(no pair[^\n]*\ne-port-twice line 4: @fixed-orig #NNN \\(no pair[^\n]*Cc may follow[^\n]*\nf-port-c5 line 4: @fixed-orig #NNN \\(no pair[^\n]*Cc may follow[^\n]*\nh-old-name line 4: @fixed is now @fixed-orig \\(@fixed-orig #NNN\\)\ntedab lint: 2 tests, 6 problems\n$")
+	"^a-pair line 4: @fixed-orig #NNN \\(no pair[^\n]*\nb-twice line 5: @fixed-orig twice\nc-noissue line 4: @fixed-orig #NNN \\(no pair[^\n]*\ne-port-twice line 4: @fixed-orig #NNN \\(no pair, no combination[^\n]*\nf-port-c5 line 4: @fixed-orig #NNN \\(no pair, no combination[^\n]*\ng-port-cc line 5: @fixed-orig #NNN \\(no pair, no combination[^\n]*\nh-old-name line 4: @fixed is now @fixed-orig \\(@fixed-orig #NNN\\)\ntedab lint: 1 tests, 7 problems\n$")
 
 # The recorded originals (ID.orig) written by the target bug-orig-record
 # (record.cmake; not ALL, not a test, reviewed with git diff tests/bug-orig):
@@ -1349,5 +1286,5 @@ add_test(NAME bug_orig_fixed_old_name_broken COMMAND ${CMAKE_COMMAND}
 	-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/selftest/fixed-old-name
 	-P ${CMAKE_CURRENT_SOURCE_DIR}/check-fixed-orig.cmake)
 set_tests_properties(bug_orig_fixed_old_name_broken PROPERTIES PASS_REGULAR_EXPRESSION
-	"\". @fixed #N\" of a fixed bug-orig test is now[ \n]+\". @fixed-orig #N\".*compiler/old-name\\.bas[ \n]+[^\n]*ted/ted-old-name\\.drv"
+	"\". @fixed #N\" of a fixed bug-orig test is now[ \n]+\". @fixed-orig[ \n]+#N\":[ \n]+[^\n]*compiler/old-name\\.bas[ \n]+[^\n]*ted/ted-old-name\\.drv"
 	FAIL_REGULAR_EXPRESSION "new-name|every fixed test")

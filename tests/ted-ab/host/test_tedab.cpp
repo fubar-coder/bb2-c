@@ -56,13 +56,13 @@ std::vector<std::string> requesters(const char *log)
 TEST_CASE("directives", "[test]")
 {
     Test a("; @source T t01_int\n; @roundtrip\n; @expect absent t01_int.bb2.xtra\n"
-           "; @xtra norunerr\n; @est 4\n; @combos R5 C5\ntimeout 10\n");
+           "; @xtra norunerr\n; @est 4\n; @combos R5 Cc\ntimeout 10\n");
     REQUIRE(a.rc == 0);
     CHECK(a.t.src_kind == 'T');
     CHECK(std::string(a.t.file) == "t01_int.bb2");
     CHECK(a.t.norunerr == 1);
     CHECK(a.t.est == 4);
-    CHECK(a.t.combos == ((1u << TEDAB_R5) | (1u << TEDAB_C5)));
+    CHECK(a.t.combos == ((1u << TEDAB_R5) | (1u << TEDAB_CC)));
     // @roundtrip's expectations first
     REQUIRE(a.t.nexpects == 3);
     CHECK(std::string(a.t.expects[0].kind) == "same");
@@ -73,7 +73,7 @@ TEST_CASE("directives", "[test]")
     Test k("; @source K internet/demos/memo.bb2\n; @expect tedsave memo.bb2 internet/demos/memo.bb2\n");
     REQUIRE(k.rc == 0);
     CHECK(std::string(k.t.file) == "memo.bb2");
-    CHECK(k.t.combos == (1u << TEDAB_NCOMBOS) - 1);   // all, also P5 and Pc
+    CHECK(k.t.combos == ((1u << TEDAB_R5) | (1u << TEDAB_CC)));   // R5 and Cc, not Pc
 
     Test none("; @source none\n; @nofiles\n");
     REQUIRE(none.rc == 0);
@@ -123,26 +123,23 @@ TEST_CASE("the tests that read the CD", "[test]")
 
 TEST_CASE("@fixed-orig: the directive", "[fixed]")
 {
-    CHECK(tedab_pair("R5-C5") == 0);
-    CHECK(tedab_pair("Rc-Cc") == 1);
-    CHECK(tedab_pair("R5-Rc") == 2);
-    CHECK(tedab_pair("C5-Cc") == 3);
-    CHECK(tedab_pair("C5-P5") == 4);      // the prev build's combinations
-    CHECK(tedab_pair("Cc-Pc") == 5);
-    CHECK(tedab_pair("P5-C5") == -1);
-    CHECK(tedab_pair("Cc-P5") == -1);
-    CHECK(tedab_combo("P5") == TEDAB_P5);
+    CHECK(tedab_pair("R5-Cc") == 0);
+    CHECK(tedab_pair("Cc-Pc") == 1);      // the prev build's combination
+    CHECK(tedab_combo("R5") == TEDAB_R5);
+    CHECK(tedab_combo("Cc") == TEDAB_CC);
     CHECK(tedab_combo("Pc") == TEDAB_PC);
-    CHECK(tedab_pair("C5-R5") == -1);       // the pairs as the report names them
-    CHECK(tedab_pair("R5-Cc") == -1);       // not compared
+    CHECK(tedab_combo("C5") == -1);         // no crossed combinations
+    CHECK(tedab_combo("Rc") == -1);
+    CHECK(tedab_combo("P5") == -1);
+    CHECK(tedab_pair("Pc-Cc") == -1);       // the pairs as the report names them
+    CHECK(tedab_pair("C5-Cc") == -1);
+    CHECK(tedab_pair("R5-Pc") == -1);       // not compared
     CHECK(tedab_pair("R5") == -1);
 
-    Test a("; @source none\n; @nofiles\n; @fixed-orig #123 R5-C5 Rc-Cc\n; @fixed-orig #7 R5-Rc\n");
+    Test a("; @source none\n; @nofiles\n; @fixed-orig #123 R5-Cc\n");
     REQUIRE(a.rc == 0);
     CHECK(a.t.fixed[0] == 123u);
-    CHECK(a.t.fixed[1] == 123u);
-    CHECK(a.t.fixed[2] == 7u);
-    CHECK(a.t.fixed[3] == 0u);
+    CHECK(a.t.fixed[1] == 0u);
 
     Test none("; @source none\n; @nofiles\n");
     REQUIRE(none.rc == 0);
@@ -150,13 +147,12 @@ TEST_CASE("@fixed-orig: the directive", "[fixed]")
         CHECK(none.t.fixed[k] == 0u);
 
     // a fix of TED shows in the comparison with the previous commit
-    Test p("; @source none\n; @nofiles\n; @fixed-orig #5 Cc-Pc C5-P5\n");
+    Test p("; @source none\n; @nofiles\n; @combos Cc Pc\n; @fixed-orig #5 Cc-Pc\n");
     REQUIRE(p.rc == 0);
-    CHECK(p.t.fixed[4] == 5u);
-    CHECK(p.t.fixed[5] == 5u);
+    CHECK(p.t.fixed[1] == 5u);
 
     // the named pair's combinations must run
-    CHECK(Test("; @source none\n; @nofiles\n; @combos R5 C5\n; @fixed-orig #1 R5-C5\n").rc == 0);
+    CHECK(Test("; @source none\n; @nofiles\n; @combos R5 Cc\n; @fixed-orig #1 R5-Cc\n").rc == 0);
 }
 
 TEST_CASE("@fixed-orig: refused", "[fixed]")
@@ -171,30 +167,31 @@ TEST_CASE("@fixed-orig: refused", "[fixed]")
 
     refused("; @fixed-orig", "@fixed-orig #NNN PAIR");
     refused("; @fixed-orig #123", "@fixed-orig #NNN PAIR");             // no pair
-    refused("; @fixed-orig 123 R5-C5", "@fixed-orig #NNN PAIR");        // no #
-    refused("; @fixed-orig #0 R5-C5", "@fixed-orig #NNN PAIR");
-    refused("; @fixed-orig #012 R5-C5", "@fixed-orig #NNN PAIR");       // leading zero
-    refused("; @fixed-orig #12a R5-C5", "@fixed-orig #NNN PAIR");
-    refused("; @fixed-orig #R5-C5", "@fixed-orig #NNN PAIR");
-    refused("; @fixed-orig #12 R5C5", "R5C5 is no compared pair");
-    refused("; @fixed-orig #12 C5-R5", "C5-R5 is no compared pair");
-    refused("; @fixed-orig #12 R5-Cc", "R5-Cc is no compared pair");
-    refused("; @fixed-orig #12 Cc-P5", "Cc-P5 is no compared pair");
-    refused("; @combos Cc C5\n; @fixed-orig #12 Cc-Pc", "the pair is never compared");
-    refused("; @fixed-orig #12 R5-C5 R5-C5", "pair R5-C5 named twice");
-    refused("; @fixed-orig #12 R5-C5\n; @fixed-orig #13 R5-C5", "pair R5-C5 named twice");
-    refused("; @combos R5 C5\n; @fixed-orig #12 Rc-Cc", "the pair is never compared");
-    refused("; @combos C5 Cc\n; @fixed-orig #12 R5-C5", "the pair is never compared");
+    refused("; @fixed-orig 123 R5-Cc", "@fixed-orig #NNN PAIR");        // no #
+    refused("; @fixed-orig #0 R5-Cc", "@fixed-orig #NNN PAIR");
+    refused("; @fixed-orig #012 R5-Cc", "@fixed-orig #NNN PAIR");       // leading zero
+    refused("; @fixed-orig #12a R5-Cc", "@fixed-orig #NNN PAIR");
+    refused("; @fixed-orig #R5-Cc", "@fixed-orig #NNN PAIR");
+    refused("; @fixed-orig #12 R5Cc", "R5Cc is no compared pair");
+    refused("; @fixed-orig #12 Cc-R5", "Cc-R5 is no compared pair");
+    refused("; @fixed-orig #12 R5-Pc", "R5-Pc is no compared pair");
+    refused("; @fixed-orig #12 R5-C5", "R5-C5 is no compared pair");     // crossed pairs
+    refused("; @fixed-orig #12 Rc-Cc", "Rc-Cc is no compared pair");
+    refused("; @fixed-orig #12 C5-P5", "C5-P5 is no compared pair");
+    refused("; @combos Cc\n; @fixed-orig #12 Cc-Pc", "the pair is never compared");
+    refused("; @fixed-orig #12 R5-Cc R5-Cc", "pair R5-Cc named twice");
+    refused("; @fixed-orig #12 R5-Cc\n; @fixed-orig #13 R5-Cc", "pair R5-Cc named twice");
+    refused("; @combos Cc\n; @fixed-orig #12 R5-Cc", "the pair is never compared");
     // the old name of the directive: refused with the new one
-    refused("; @fixed #12 R5-C5", "@fixed is now @fixed-orig (@fixed-orig #NNN PAIR...)");
+    refused("; @fixed #12 R5-Cc", "@fixed is now @fixed-orig (@fixed-orig #NNN PAIR...)");
     refused("; @fixed", "@fixed is now @fixed-orig");
     // a word that only begins with the name is text, as before
-    CHECK(Test("; @source none\n; @nofiles\n; @fixed-origin #12 R5-C5\n").rc == 0);
+    CHECK(Test("; @source none\n; @nofiles\n; @fixed-origin #12 R5-Cc\n").rc == 0);
 }
 
 TEST_CASE("@fixed-orig: verdict of a pair", "[fixed]")
 {
-    Test t("; @source none\n; @nofiles\n; @fixed-orig #123 R5-C5\n");
+    Test t("; @source none\n; @nofiles\n; @fixed-orig #123 R5-Cc\n");
     REQUIRE(t.rc == 0);
 
     // the named pair: it must differ; the same is BROKEN (stale)
@@ -220,46 +217,45 @@ TEST_CASE("PREV_INTENDED: verdict of a pair with the prev build", "[prev]")
 {
     Test t("; @source none\n; @nofiles\n", "open");
     REQUIRE(t.rc == 0);
-    const int c5p5 = tedab_pair("C5-P5"), ccpc = tedab_pair("Cc-Pc");
-    REQUIRE(c5p5 >= 0);
+    const int r5cc = tedab_pair("R5-Cc"), ccpc = tedab_pair("Cc-Pc");
+    REQUIRE(r5cc >= 0);
     REQUIRE(ccpc >= 0);
     char err[300];
 
     // no entry: a difference stays DIFF (fails), the same stays SAME
     {
         prevint pi{};
-        CHECK(tedab_pair_prev(&pi, &t.t, c5p5, TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
-        CHECK(tedab_pair_prev(&pi, &t.t, c5p5, TEDAB_PAIR_SAME) == TEDAB_PAIR_SAME);
-        CHECK(tedab_pair_prev(&pi, &t.t, c5p5, TEDAB_PAIR_FAIL) == TEDAB_PAIR_FAIL);
+        CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
+        CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_SAME) == TEDAB_PAIR_SAME);
+        CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_FAIL) == TEDAB_PAIR_FAIL);
         prevint_free(&pi);
     }
-    // the case listed: either pair may differ, INTENDED passes
+    // the case listed: the pair may differ, INTENDED passes; R5-Cc is no prev pair and stays
     {
         prevint pi{};
         REQUIRE(prevint_add(&pi, "ted_ab:open", err, sizeof err) == 0);
         CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_DIFF) == TEDAB_PAIR_INTENDED);
         CHECK(tedab_pair_passes(TEDAB_PAIR_INTENDED));
         CHECK(std::string(tedab_pair_verdict_name(TEDAB_PAIR_INTENDED)) == "INTENDED");
-        CHECK(tedab_pair_prev(&pi, &t.t, c5p5, TEDAB_PAIR_SAME) == TEDAB_PAIR_SAME);
+        CHECK(tedab_pair_prev(&pi, &t.t, r5cc, TEDAB_PAIR_SAME) == TEDAB_PAIR_SAME);
         size_t cur = 0;
         CHECK(prevint_stale(&pi, "ted_ab", 0, &cur) == nullptr);
         prevint_free(&pi);
     }
-    // the case listed, but the pairs are the same: stale
+    // the case listed, but the pair is the same: stale
     {
         prevint pi{};
         REQUIRE(prevint_add(&pi, "ted_ab:open", err, sizeof err) == 0);
-        CHECK(tedab_pair_prev(&pi, &t.t, c5p5, TEDAB_PAIR_SAME) == TEDAB_PAIR_SAME);
         CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_SAME) == TEDAB_PAIR_SAME);
         size_t cur = 0;
         CHECK(std::string(prevint_stale(&pi, "ted_ab", 0, &cur)) == "ted_ab:open");
         prevint_free(&pi);
     }
-    // one pair listed: the other one still fails; another case is not listed
+    // the pair listed; R5-Cc still fails; another case is not listed
     {
         prevint pi{};
         REQUIRE(prevint_add(&pi, "ted_ab:open:Cc-Pc", err, sizeof err) == 0);
-        CHECK(tedab_pair_prev(&pi, &t.t, c5p5, TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
+        CHECK(tedab_pair_prev(&pi, &t.t, r5cc, TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
         CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_DIFF) == TEDAB_PAIR_INTENDED);
         Test other("; @source none\n; @nofiles\n", "save");
         CHECK(tedab_pair_prev(&pi, &other.t, ccpc, TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
@@ -270,7 +266,7 @@ TEST_CASE("PREV_INTENDED: verdict of a pair with the prev build", "[prev]")
         prevint pi{};
         REQUIRE(prevint_add(&pi, "ON", err, sizeof err) == 0);
         CHECK(tedab_pair_prev(&pi, &t.t, ccpc, TEDAB_PAIR_DIFF) == TEDAB_PAIR_INTENDED);
-        CHECK(tedab_pair_prev(&pi, &t.t, tedab_pair("R5-C5"), TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
+        CHECK(tedab_pair_prev(&pi, &t.t, tedab_pair("R5-Cc"), TEDAB_PAIR_DIFF) == TEDAB_PAIR_DIFF);
         prevint_free(&pi);
     }
 }
@@ -287,7 +283,7 @@ TEST_CASE("@fixed-orig: stale pair of two runs", "[fixed]")
         fwrite(data.data(), 1, data.size(), f);
         fclose(f);
     };
-    for (const char *c : { "R5", "C5" }) {
+    for (const char *c : { "R5", "Cc" }) {
         mkdir((d + "/" + c).c_str(), 0755);
         mkdir((d + "/" + c + "/out").c_str(), 0755);
         mkdir((d + "/" + c + "/work").c_str(), 0755);
@@ -296,20 +292,20 @@ TEST_CASE("@fixed-orig: stale pair of two runs", "[fixed]")
         put(std::string(c) + "/out/log", "step 1\n");
         put(std::string(c) + "/work/a.bb2", "same\n");
     }
-    Test t("; @source none\n; @nofiles\n; @combos R5 C5\n; @fixed-orig #123 R5-C5\n");
+    Test t("; @source none\n; @nofiles\n; @combos R5 Cc\n; @fixed-orig #123 R5-Cc\n");
     REQUIRE(t.rc == 0);
     auto verdict = [&] {
         text out = {};
-        int v = tedab_compare_runs((d + "/R5").c_str(), (d + "/C5").c_str(), "R5", "C5", nullptr,
+        int v = tedab_compare_runs((d + "/R5").c_str(), (d + "/Cc").c_str(), "R5", "Cc", nullptr,
                                    8, nullptr, &out);
         free(out.p);
-        return tedab_pair_verdict(&t.t, tedab_pair("R5-C5"), v);
+        return tedab_pair_verdict(&t.t, tedab_pair("R5-Cc"), v);
     };
 
     CHECK(verdict() == TEDAB_PAIR_BROKEN);
-    put("C5/work/a.bb2", "fixed\n");
+    put("Cc/work/a.bb2", "fixed\n");
     CHECK(verdict() == TEDAB_PAIR_FIXED);
-    for (const char *c : { "R5", "C5" }) {
+    for (const char *c : { "R5", "Cc" }) {
         for (const char *f : { "/out/result", "/out/stdout", "/out/log", "/work/a.bb2" })
             remove((d + "/" + c + f).c_str());
         rmdir((d + "/" + c + "/out").c_str());
@@ -390,7 +386,7 @@ TEST_CASE("session script", "[script]")
     Test b("; @source none\n; @nofiles\n", "00-start");
     REQUIRE(a.rc == 0);
     REQUIRE(b.rc == 0);
-    tedab_run runs[3] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_C5 }, { &b.t, TEDAB_R5 } };
+    tedab_run runs[3] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_CC }, { &b.t, TEDAB_R5 } };
     char *s = tedab_session_script(runs, 3, 40000, 1);
 
     REQUIRE(s != nullptr);
@@ -406,7 +402,7 @@ TEST_CASE("session script", "[script]")
     // session's first run
     CHECK(sc.find("If EXISTS TEDAB:runs/01a-rt-t01/R5/out/ok\n") != std::string::npos);
     CHECK(sc.find("skipped (01a-rt-t01 R5 not OK)") != std::string::npos);
-    CHECK(sc.find("Assign blitz2: TEDAB:combo/C5/blitz2\n") != std::string::npos);
+    CHECK(sc.find("Assign blitz2: TEDAB:combo/Cc/blitz2\n") != std::string::npos);
     CHECK(sc.find("TEDAB:gate/out/gr. TEDAB:tools/teddrivetest rescue >TEDAB:gate/out/gr.stdout")
           != std::string::npos);
 
@@ -425,8 +421,8 @@ TEST_CASE("session waits for", "[script]")
     // other combinations, then the next test
     Test a("; @source none\n; @nofiles\n", "28-long");
     Test b("; @source none\n; @nofiles\n", "29-cmp-t02_float");
-    tedab_run runs[5] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_C5 }, { &a.t, TEDAB_CC },
-                          { &b.t, TEDAB_R5 }, { &b.t, TEDAB_C5 } };
+    tedab_run runs[5] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_CC }, { &a.t, TEDAB_PC },
+                          { &b.t, TEDAB_R5 }, { &b.t, TEDAB_CC } };
 
     CHECK(tedab_session_waits_for(runs, 0) == 0);
     CHECK(tedab_session_waits_for(runs, 1) == 0);
@@ -439,7 +435,7 @@ TEST_CASE("session waits for", "[script]")
     REQUIRE(s != nullptr);
     std::string sc(s);
     CHECK(sc.find("RUN 29-cmp-t02_float R5 skipped (28-long R5 not OK)") != std::string::npos);
-    CHECK(sc.find("RUN 29-cmp-t02_float C5 skipped (29-cmp-t02_float R5 not OK)")
+    CHECK(sc.find("RUN 29-cmp-t02_float Cc skipped (29-cmp-t02_float R5 not OK)")
           != std::string::npos);
     free(s);
 }
@@ -465,13 +461,13 @@ TEST_CASE("session log", "[log]")
 {
     Test a("; @source none\n; @nofiles\n", "00-start");
     Test b("; @source none\n; @nofiles\n", "02-type");
-    tedab_run runs[4] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_C5 }, { &b.t, TEDAB_R5 },
-                          { &b.t, TEDAB_C5 } };
+    tedab_run runs[4] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_CC }, { &b.t, TEDAB_R5 },
+                          { &b.t, TEDAB_CC } };
     int st[4];
     text ev{};
 
     CHECK(tedab_session_log("SESSION start\nGATE0 OK\nGATED OK\nRUN 00-start R5 start\n"
-                            "RUN 00-start R5 end\nRUN 00-start C5 start\n"
+                            "RUN 00-start R5 end\nRUN 00-start Cc start\n"
                             "RUN 02-type R5 skipped (00-start R5 not OK)\n", runs, 4, st, &ev) == 4);
     CHECK(st[0] == TEDAB_ENDED);
     CHECK(st[1] == TEDAB_STARTED);
@@ -821,13 +817,11 @@ TEST_CASE("expectation corpus: the prev combinations use the prev corpus output"
     // differs from the current one
     put("work/t", "previous");
     CHECK(check("Pc", true) == 0);
-    CHECK(check("P5", true) == 0);
     // broken on purpose: a prev executable that is not the prev corpus
     // output, a current executable that is the prev one
     put("work/t", "something else");
     CHECK(check("Pc", true, &rep) == 1);
     CHECK(rep == "  Pc expect: t differs from the expected contents (corpus)\n");
-    CHECK(check("P5", true) == 1);
     CHECK(check("Cc", true) == 1);
     // without corpus_out_prev the current output is the reference
     put("work/t", "previous");
@@ -876,12 +870,10 @@ TEST_CASE("exe_info: an executable is information against the original", "[test]
     // the port's compiler: another executable is reported, not counted
     CHECK(check("Cc", 1, &rep) == 0);
     CHECK(rep.find("t differs from the expected contents (corpus; informational") != std::string::npos);
-    CHECK(check("Rc", 1) == 0);
     // broken on purpose: without exe_info (the pass of all) it is a problem
     CHECK(check("Cc", 0) == 1);
     // the original's compiler and TED: its executable must be the corpus'
     CHECK(check("R5", 1) == 1);
-    CHECK(check("C5", 1) == 1);
     // a missing executable stays a problem
     remove((d + "/work/t").c_str());
     CHECK(check("Cc", 1) == 1);
@@ -901,7 +893,7 @@ TEST_CASE("exe_info: the files of two runs with different compilers", "[test]")
         fwrite(data.data(), 1, data.size(), f);
         fclose(f);
     };
-    for (const char *c : { "R5", "Rc" }) {
+    for (const char *c : { "R5", "Cc" }) {
         mkdir((d + "/" + c).c_str(), 0755);
         mkdir((d + "/" + c + "/out").c_str(), 0755);
         mkdir((d + "/" + c + "/work").c_str(), 0755);
@@ -911,12 +903,12 @@ TEST_CASE("exe_info: the files of two runs with different compilers", "[test]")
         put(std::string(c) + "/work/a.bb2", "same\n");
     }
     put("R5/work/t", "the original's executable");
-    put("Rc/work/t", "the port's executable");
+    put("Cc/work/t", "the port's executable");
     Test t("; @source none\n; @expect corpus t t\n");
     REQUIRE(t.rc == 0);
     auto compare = [&](const tedab_test *info, std::string *rep) {
         text out = {};
-        int v = tedab_compare_runs((d + "/R5").c_str(), (d + "/Rc").c_str(), "R5", "Rc", nullptr,
+        int v = tedab_compare_runs((d + "/R5").c_str(), (d + "/Cc").c_str(), "R5", "Cc", nullptr,
                                    8, info, &out);
         if (rep)
             *rep = out.p ? out.p : "";
@@ -925,10 +917,7 @@ TEST_CASE("exe_info: the files of two runs with different compilers", "[test]")
     };
     std::string rep;
 
-    CHECK(tedab_pair_mixed(tedab_pair("R5-Rc")));
-    CHECK(tedab_pair_mixed(tedab_pair("C5-Cc")));
-    CHECK(!tedab_pair_mixed(tedab_pair("R5-C5")));
-    CHECK(!tedab_pair_mixed(tedab_pair("Rc-Cc")));
+    CHECK(tedab_pair_mixed(tedab_pair("R5-Cc")));
     CHECK(!tedab_pair_mixed(tedab_pair("Cc-Pc")));
     // the executable differs: information only
     CHECK(compare(&t.t, &rep) == 0);
@@ -937,10 +926,10 @@ TEST_CASE("exe_info: the files of two runs with different compilers", "[test]")
     CHECK(compare(nullptr, &rep) == 1);
     CHECK(rep.find("file work.t differs\n") != std::string::npos);
     // another file that differs still counts, also with exe_info
-    put("Rc/work/a.bb2", "other\n");
+    put("Cc/work/a.bb2", "other\n");
     CHECK(compare(&t.t, &rep) == 1);
     CHECK(rep.find("file work.a.bb2 differs\n") != std::string::npos);
-    for (const char *c : { "R5", "Rc" }) {
+    for (const char *c : { "R5", "Cc" }) {
         for (const char *f : { "/out/result", "/out/stdout", "/out/log", "/work/a.bb2", "/work/t" })
             remove((d + "/" + c + f).c_str());
         rmdir((d + "/" + c + "/out").c_str());
@@ -990,7 +979,6 @@ TEST_CASE("fixed bug-orig test: @fixed-orig #N without a pair", "[bugorig][fixed
 {
     // tests/bug-orig/ted: the mode flag of tedab_test_parse_mode (bugorig 1)
     const char *head = "; @source none\n; @nofiles\n";
-    int port = -1;
     auto parse = [&](const char *directive, int bugorig, unsigned *bug = nullptr) {
         std::string s = std::string(head) + directive + "\n";
         tedab_test t;
@@ -999,7 +987,6 @@ TEST_CASE("fixed bug-orig test: @fixed-orig #N without a pair", "[bugorig][fixed
 
         if (bug)
             *bug = t.fixed_bug;
-        port = t.fixed_port;
         tedab_test_free(&t);
         return rc ? std::string(err) : std::string();
     };
@@ -1011,24 +998,19 @@ TEST_CASE("fixed bug-orig test: @fixed-orig #N without a pair", "[bugorig][fixed
     CHECK(bug == 0u);
     // the mode 0 form is the one of the A/B scripts: a pair is needed
     CHECK(parse("; @fixed-orig #123", 0).find("@fixed-orig #NNN PAIR") != std::string::npos);
-    CHECK(parse("; @fixed-orig #123 R5-C5", 0).empty());
+    CHECK(parse("; @fixed-orig #123 R5-Cc", 0).empty());
     // broken on purpose: a pair, twice, no #, no issue, leading zero
-    CHECK(parse("; @fixed-orig #123 R5-C5", 1).find("no pair") != std::string::npos);
+    CHECK(parse("; @fixed-orig #123 R5-Cc", 1).find("no pair") != std::string::npos);
     CHECK(parse("; @fixed-orig #1\n; @fixed-orig #2", 1).find("@fixed-orig twice") != std::string::npos);
     CHECK(parse("; @fixed-orig 123", 1).find("@fixed-orig #NNN (no pair") != std::string::npos);
     CHECK(parse("; @fixed-orig", 1).find("@fixed-orig #NNN (no pair") != std::string::npos);
     CHECK(parse("; @fixed-orig #012", 1).find("@fixed-orig #NNN (no pair") != std::string::npos);
     CHECK(parse("; @fixed-orig #0", 1).find("@fixed-orig #NNN (no pair") != std::string::npos);
-    // the port-only form: Cc after the number (the fix is in blitz2-c)
-    CHECK(parse("; @fixed-orig #123", 1, &bug).empty());
-    CHECK(port == 0);
-    CHECK(parse("; @fixed-orig #123 Cc", 1, &bug).empty());
-    CHECK(bug == 123u);
-    CHECK(port == 1);
-    CHECK(parse("; @fixed-orig #123 C5", 1).find("only the word Cc may follow") != std::string::npos);
-    CHECK(parse("; @fixed-orig #123 Cc Cc", 1).find("only the word Cc may follow") != std::string::npos);
-    CHECK(parse("; @fixed-orig #123 cc", 1).find("only the word Cc may follow") != std::string::npos);
-    CHECK(parse("; @fixed-orig #123 Cc-Pc", 1).find("only the word Cc may follow") != std::string::npos);
+    // no combination after the number: the form "#N Cc" is refused too
+    CHECK(parse("; @fixed-orig #123 Cc", 1).find("no pair, no combination") != std::string::npos);
+    CHECK(parse("; @fixed-orig #123 C5", 1).find("no pair, no combination") != std::string::npos);
+    CHECK(parse("; @fixed-orig #123 Cc Cc", 1).find("no pair, no combination") != std::string::npos);
+    CHECK(parse("; @fixed-orig #123 Cc-Pc", 1).find("no pair, no combination") != std::string::npos);
     CHECK(parse("; @fixed-orig #123 Cc", 0).find("Cc is no compared pair") != std::string::npos);
     // the old name of the directive: refused with the new one
     CHECK(parse("; @fixed #123", 1).find("@fixed is now @fixed-orig (@fixed-orig #NNN)") != std::string::npos);
@@ -1103,7 +1085,7 @@ TEST_CASE("session script without the gates", "[script]")
     // guard directly, the script stays balanced; tedprobe still runs once,
     // unchecked (no If WARN): the tests' memory layout depends on it (#340)
     Test a("; @source T t01_int\n; @roundtrip\n", "01a-rt-t01");
-    tedab_run runs[2] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_C5 } };
+    tedab_run runs[2] = { { &a.t, TEDAB_R5 }, { &a.t, TEDAB_CC } };
     char *with = tedab_session_script(runs, 2, 40000, 1);
     char *without = tedab_session_script(runs, 2, 40000, 0);
 

@@ -61,7 +61,7 @@ TEST_CASE("previntended: on", "[previntended]")
 
     CHECK(add(&pi, "ON") == 0);
     CHECK(prevint_judge(&pi, "corpus", "anything", NULL, 1) == PREVINT_INTENDED);
-    CHECK(prevint_judge(&pi, "ted_ab", "x", "C5-P5", 1) == PREVINT_INTENDED);
+    CHECK(prevint_judge(&pi, "ted_ab", "x", "Cc-Pc", 1) == PREVINT_INTENDED);
     CHECK(prevint_judge(&pi, "corpus", "anything", NULL, 0) == PREVINT_SAME);
     CHECK(prevint_stale(&pi, "corpus", 0, &c) == NULL);
     prevint_free(&pi);
@@ -74,11 +74,11 @@ TEST_CASE("previntended: pair", "[previntended]")
 
     CHECK(add(&pi, "ted_ab:open") == 0);
     CHECK(add(&pi, "ted_ab:save:Cc-Pc") == 0);
-    /* a case without pair: either pair may differ, one is enough */
-    CHECK(prevint_judge(&pi, "ted_ab", "open", "C5-P5", 1) == PREVINT_INTENDED);
+    /* a case without pair: its difference is intended */
+    CHECK(prevint_judge(&pi, "ted_ab", "open", "Cc-Pc", 1) == PREVINT_INTENDED);
     CHECK(prevint_judge(&pi, "ted_ab", "open", "Cc-Pc", 0) == PREVINT_SAME);
-    /* a case with a pair: only that one */
-    CHECK(prevint_judge(&pi, "ted_ab", "save", "C5-P5", 1) == PREVINT_DIFFERS);
+    /* a case with a pair: only that one (a name that is not the pair differs) */
+    CHECK(prevint_judge(&pi, "ted_ab", "save", "R5-Cc", 1) == PREVINT_DIFFERS);
     CHECK(prevint_judge(&pi, "ted_ab", "save", "Cc-Pc", 0) == PREVINT_SAME);
     CHECK(!strcmp(prevint_stale(&pi, "ted_ab", 0, &c), "ted_ab:save:Cc-Pc"));
     CHECK(prevint_stale(&pi, "ted_ab", 0, &c) == NULL);
@@ -123,10 +123,11 @@ TEST_CASE("previntended: malformed", "[previntended]")
     CHECK(prevint_judge(&pi, "corpus_exprmatrix_dl_a_agree_01_prev", "dl-a-agree-01", NULL, 1) == PREVINT_INTENDED);
     CHECK(pi.n == 8);
     prevint_free(&pi);
-    CHECK(add_err("corpus:alpha:C5-P5", "only ted_ab"));
-    CHECK(add_err("ted_ab:x:C5-C5", "the pair is"));
+    CHECK(add_err("corpus:alpha:Cc-Pc", "only ted_ab"));
+    CHECK(add_err("ted_ab:x:Cc-Cc", "the pair is"));
+    CHECK(add_err("ted_ab:x:C5-P5", "the pair is"));   // no crossed combinations
     CHECK(add_err("ted_ab:x:", "the pair is"));
-    CHECK(add_err("ted_ab::C5-P5", "name is empty"));
+    CHECK(add_err("ted_ab::Cc-Pc", "name is empty"));
     CHECK(add(&pi, "corpus:alpha") == 0);
     CHECK(add(&pi, "corpus:alpha") == -1);
     CHECK(pi.n == 1);

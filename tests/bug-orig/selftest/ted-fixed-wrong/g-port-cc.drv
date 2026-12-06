@@ -1,0 +1,7 @@
+; broken on purpose: a combination after @fixed-orig #N (a fixed test is
+; judged by the port's combination alone, no combination is named)
+; @source none
+; @nofiles
+; @fixed-orig #123 Cc
+timeout 10
+wait exit

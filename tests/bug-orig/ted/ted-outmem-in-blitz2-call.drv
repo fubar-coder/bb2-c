@@ -13,7 +13,7 @@
 ; the original waits at a recoverable alert's requester: the alert ends its
 ; session as a crash
 ; @end-on-alert any
-; @fixed-orig #369 Cc
+; @fixed-orig #369
 ; @file inc.bb2 "\x80\x0d m\x00a$=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\x00\x80\x02 \x80\x0d\x00"
 ; @file bo.bas "Include \"TEDRUN:work/inc.bb2\"\n!m\nNPrint a$\n"
 ; @source F bo.bas

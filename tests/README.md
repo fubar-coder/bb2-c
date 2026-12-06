@@ -12,7 +12,7 @@ labels select within them.
 | `all` | `host`, `site` and `emulator`, the acceptance run: it starts no session of an original; without the CD it skips only `corpus_cd` and `corpus_cd_ab3` | Amiberry, native compiler; the CD for the skipped ones |
 | `oracle` | AmiBlitz3 v3.14.0's own compiler against our expectations of `tests/ab3` (label `oracle`, not in `emulator`/`all`): the cells `compiler = "amiblitz3"` of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`), and `ab3_cli_ref_1` … `ab3_cli_ref_N` with their broken-input tests for the command line cases | Amiberry; the fetched AmiBlitz3 files |
 | `bug-orig` | original bugs not fixed yet (label `bug-orig`) and known port defects (label `bug-port`): they fail on purpose; a fixed test leaves this preset. A test of the BASIC test model is judged against its declared deviations, a test of the old form against the recorded observation of the original (`ID.orig`); no session of the original | Amiberry; the CD for the TED tests, for `port` and for the few tests that mount `BB2:` |
-| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the fixed TED bug-orig tests with the original compiler (`bug_orig_ID_originals`), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference` | Amiberry; the CD (and the reference build for the RWE tests) |
+| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference` | Amiberry; the CD (and the reference build for the RWE tests) |
 | `coverage` | `all` and the original bugs with the coverage compilers (`coverage/` per test) | as `all` |
 
 Setting up the emulator (ROMs, hardfiles, slot limit):
@@ -2420,10 +2420,9 @@ source that does not compile must fail a compile pass), `corpus_runner`
 
 `tests/ted-ab/`: the scripts `tests/ted-ab/scripts/*.drv` played with
 `teddrive` against TED in the combinations R5 (original TED + blitz2
-2.10), C5 (TED-C + 2.10), Cc (TED-C + blitz2-c) and Rc (original TED +
-blitz2-c); every run is checked against the expectations of the script,
-and the runs of a script are compared pairwise (result, requesters,
-screen dumps, files). The requesters are compared as teddrive logged them
+2.10) and Cc (TED-C + blitz2-c); every run is checked against the
+expectations of the script, and the runs of a script are compared
+(result, requesters, screen dumps, files). The requesters are compared as teddrive logged them
 when it first saw their window (title and gadget labels), without the
 file requester's lines (gadgets with id 0): the requester adds one per
 directory entry while it reads the directory, so their number at that
@@ -2436,14 +2435,14 @@ teddrive logs it at `wait freq`, once the requester is idle (`files TITLE
   the corpus programs and `defaults.xtra` from the clib run of `corpus`
   (fixture, "Fixtures and the run directory" above). Needs no CD: without it the scripts that read it (`@source
   K`, `@expect cd`) are left out and listed as `NOCD` in the report;
-* `ted_ab_originals` (label `originals`): the four combinations
-  (`-DTED_AB_COMBOS=R5,C5`, the reference first) with the CD's libraries
+* `ted_ab_originals` (label `originals`): the two combinations
+  (`-DTED_AB_COMBOS=R5,Cc`, the reference first) with the CD's libraries
   and the ref run of `corpus_originals` (fixture); needs the CD and the
   reference build of `ted.s`. Against the original only results count
   (`exe_info=1` in its pass file): the executable of the port's compiler
-  (`Cc`, `Rc`) that differs from the corpus' (`@expect corpus`), and such
-  a file in the pairs `R5-Rc` and `C5-Cc`, is reported
-  (`informational`) and does not fail; `R5` and `C5` (the original's
+  (`Cc`) that differs from the corpus' (`@expect corpus`), and such
+  a file in the pair `R5-Cc`, is reported
+  (`informational`) and does not fail; `R5` (the original's
   compiler), every other file, the dumps and the return codes stay strict,
   and so does `ted_ab` (`all`: the port against the port). Tests:
   the cases `exe_info` of `ted_ab_tedab` (`tests/ted-ab/host`).
@@ -2454,7 +2453,7 @@ tests" in "Tests of AB3 mode": name one exactly, or `-DTED_AB_FULL=ON`),
 sessions at the same time
 `-DTED_AB_PARALLEL=N` (default 5, as far as emulator slots are free);
 reports in `build/<preset>/tests/ted-ab/ted_ab.txt` and
-`ted_ab_originals.txt`, about 13 minutes for the four combinations.
+`ted_ab_originals.txt`, about 13 minutes for the two combinations.
 `-DTED_AB_TIMEOUT=SEC` (default 120) limits a session in wall-clock
 time; on a host under load the emulator runs several times slower, and
 the limit can hit a script that is still running. A run the limit cuts
@@ -2479,10 +2478,10 @@ ends with exit status 2 and names `BB2C_TEST_RUN`
 issue of the bug): once TED-C no longer shows a bug of the original TED,
 the runs of the original and of TED-C differ. The commit that fixes the
 bug adds the line to the scripts that show it, naming the pairs that now
-differ, as the report names them (`R5-C5`, `Rc-Cc`, `R5-Rc`, `C5-Cc`;
-judged where both combinations run, `ted_ab_originals`).
+differ, as the report names them (`R5-Cc`, `Cc-Pc`;
+`R5-Cc` is judged where both combinations run, `ted_ab_originals`).
 A named pair must differ: FIXED, in the report
-`R5<->C5: FIXED #NNN (differs)` with the differences below it. A named
+`R5<->Cc: FIXED #NNN (differs)` with the differences below it. A named
 pair that is the same is BROKEN (the fix does not show, or it was undone:
 the directive is stale) and fails the test. The pairs not named are
 compared as before: they must be the same. One line per issue, a pair
@@ -2494,11 +2493,11 @@ purpose):
 
 ```
 ; Round trip of t08_tokquirk after a fix of TED bug #123 (the issue number
-; of the example): the original TED (R5, Rc) and TED-C (C5, Cc) now differ,
-; so the pairs R5-C5 and Rc-Cc must differ; R5-Rc and C5-Cc stay the same.
+; of the example): the original (R5) and TED-C under blitz2-c (Cc) now
+; differ, so the pair R5-Cc must differ.
 ; @source T t08_tokquirk
 ; @roundtrip
-; @fixed-orig #123 R5-C5 Rc-Cc
+; @fixed-orig #123 R5-Cc
 timeout 10
 wait req "OKEE DOKEE"
 gad 1
@@ -2914,8 +2913,7 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
 * `ted_ab`: the combination `Pc` (TED, blitz2 and libraries of the
   previous commit) is added to `Cc` and compared with it (the pair
   `Cc-Pc`, reported like the others). A change of what TED does shows
-  there. (The pair `C5-P5`, P5 the previous commit's TED with blitz2
-  2.10, runs only where a pass names P5 in its combinations.)
+  there.
 * the sources of the compiler tests, compiled (not run) by the previous
   commit's compiler as well: its executable, or its error, must be the one
   this build's compiler gives, like the corpus's `prev` configuration but
@@ -3039,8 +3037,8 @@ must really exist (a stale entry fails), an unlisted difference fails, and
 | `libs/acidlibs/2dlib.obj` | a library file (`prev_results`), path relative to `build/<preset>` |
 | `corpus:NAME` | the source `NAME` (without `.bb2`) in the pass `corpus`: its `prev` configuration may differ from `clib` (executable) and from the expected output or serial data |
 | `corpus_runerr:NAME`, `corpus_req:NAME`, `corpus_serial:NAME`, `corpus_serial_runerr:NAME` | the same for the other corpus passes |
-| `ted_ab:CASE` | the `ted_ab` case `CASE`: the pairs `C5-P5` and `Cc-Pc` may differ, at least one must |
-| `ted_ab:CASE:C5-P5`, `ted_ab:CASE:Cc-Pc` | only that pair |
+| `ted_ab:CASE` | the `ted_ab` case `CASE`: the pair `Cc-Pc` may differ, it must |
+| `ted_ab:CASE:Cc-Pc` | the pair, named |
 | `corpus_cd_prev:PATH`, `corpus_cd_ab3_prev:PATH` | the CD source `PATH` (below `ultimate-blitz-basic-2.1`, as in `tests/data/blitz2-cd.tsv`): its row may differ from the one of `corpus_cd` / `corpus_cd_ab3` in any field |
 | `compiler_prev:ID`, `bug_orig_ID_prev:ID`, `regression_ID_prev:ID`, `blitz2_ID_prev:ID` | the compiler test source `ID` in that compile-only pass (`compiler_prev` for the tests without special needs, else the test's own pass `NAME_prev`): the executable or the compile result of `prev` may differ from `clib`'s |
 | `blitz2_ID_prev:ID`, `blitz2_ID_prev:ID-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) for a test of the BASIC test model | its driver of all cases compiled without, with runtime error checking: the executable or the compile result of `prev` may differ from `clib`'s; with `overflow-check = "on"` the compile `ID-overflow` or `ID-runerrs-overflow` |
@@ -3054,8 +3052,7 @@ entry says which comparison it is for: the same source is listed once per
 pass it differs in (`corpus` and `corpus_runerr` run the same sources),
 and a source that is not in the pass (a typo) is stale. Entries without a
 colon are library files, others are checked for their syntax by every
-runner (an unknown test, an empty name, a pair that is no `C5-P5` or
-`Cc-Pc` are errors). For the tests of the compile-only comparisons the
+runner (an unknown test, an empty name, a pair that is not `Cc-Pc` are errors). For the tests of the compile-only comparisons the
 configure step checks the name as well: the test part of an entry must be a
 corpus pass, `ted_ab` or a comparison that is made (`prev_register` in
 `cmake/prev.cmake`; a mistyped name or a test that is left out, like
@@ -3064,7 +3061,7 @@ tests `prev_entries_*`).
 `PREV_INTENDED` is passed to the runners as `intended=ENTRY` lines of
 their pass files; a `ted_ab` run with `TED_AB_FILTER` does not call a
 case it did not run stale. In the reports a difference reads
-`prev: EXE DIFFERS (intended)` (corpus) or `C5<->P5: INTENDED` (`ted_ab`),
+`prev: EXE DIFFERS (intended)` (corpus) or `Cc<->Pc: INTENDED` (`ted_ab`),
 a stale entry `STALE corpus:NAME: ...`, and every run with differences
 ends with a line to quote in the commit message:
 
@@ -4122,7 +4119,8 @@ the extensions' suite.
 **bug-orig tests of TED** (`tests/bug-orig/ted/ID.drv`): a TED A/B
 script (`tests/ted-ab`, directives in `runner/tedab.h`) whose
 expectations are the correct behaviour. `tedab` in its bug-orig mode
-(pass key `bugorig=1`) plays it with TED-C under blitz2 2.10 (C5) in an
+(pass key `bugorig=1`) plays it with TED-C under blitz2-c (Cc, with the
+libraries of the build: pass key `libs=`) in an
 emulator session of its own and gives the verdict like corpusrun (FIXED,
 REPRODUCED, BROKEN, DIFFERS; same exit status) against the recorded
 observation of the original TED 1.1 under blitz2 2.10 (R5, the
@@ -4149,7 +4147,7 @@ script made with `@file`), `; @expect data NAME "DATA"`, `; @expect
 `; @crash-check off` (a run that goes on after a crash) and `; @end-on-alert
 any` (a run that waits at a recoverable alert ends as `CRASH`). ctest `bug_orig_ID`,
 report `build/<preset>/tests/bug-orig/ID.txt`, the runs in
-`.../ID/run-XXXXXX/sNNN/vol/runs/ID/{R5,C5}` (kept when the test fails); `bug_orig_ted_lint` (host) checks
+`.../ID/run-XXXXXX/sNNN/vol/runs/ID/{R5,Cc}` (kept when the test fails); `bug_orig_ted_lint` (host) checks
 the scripts, `bug_orig_ted_selftest_broken` (label `emulator`) must come
 out BROKEN on a recorded file. Adding a test: `ted/ID.drv`, found by a
 glob, and `ted/ID.orig` from the target `bug-orig-record`
@@ -4164,7 +4162,7 @@ runs them once: its setup test (`ted_gates`, label `emulator`, pass key
 `gates_only=1`) is one session without a test; when both gates are OK it
 publishes its run directory as `ted_gates` in the run directory
 (`rundir.h`) with the file `gates-ok`, and `ted_gates_cleanup` removes it
-after the last reader. Every TED bug-orig test (open, fixed, `_originals`,
+after the last reader. Every TED bug-orig test (open, fixed,
 `bug_orig_record_ID`, the self tests) requires the fixture, stays one ctest
 entry and has `gates_from=ted_gates` in its pass file: with `gates-ok`
 its sessions run no gate D and do not evaluate gate 0 (the session log
@@ -4192,14 +4190,13 @@ only, no session of the original, and is judged by the script's
 expectations alone: FIXED (exit status 0: the run is OK and no
 expectation is missed) or REGRESSED (1: the report says `bug-orig Cc:
 REGRESSED: bug #N is fixed, but the expected behaviour does not show` and
-lists what is missing). It is two tests: ctest `bug_orig_ID` (label
+lists what is missing). ctest `bug_orig_ID` (label
 `emulator` only: it runs in `emulator` and `all`, not in `bug-orig`)
 runs Cc, TED-C under blitz2-c with the libraries of the build (pass key
-`libs=`), and needs no CD; `bug_orig_ID_originals` (label `originals`)
-runs C5, TED-C under the CD's blitz2 2.10 with the CD's libraries.
-Its compare test `bug_orig_record_ID` (label `originals`) runs R5 as
+`libs=`), and needs no CD. Its compare test `bug_orig_record_ID` (label `originals`) runs R5 as
 an open test's does. The directive with a pair
-(`@fixed-orig #N R5-C5`, the `tests/ted-ab` form) is refused in
+(`@fixed-orig #N R5-Cc`, the `tests/ted-ab` form) and the one with a
+combination (`@fixed-orig #N Cc`) are refused in
 `tests/bug-orig/ted`, and the form without a pair outside it (`tedab`
 parses the scripts of a `bugorig=1` pass in the bug-orig form,
 `bug_orig_ted_lint` too); a `fixed=1` pass over a script without
@@ -4212,33 +4209,12 @@ naming the bug; label `emulator`), the refusals
 `bug_orig_ted_fixed_with_record`, `bug_orig_ted_fixed_no_bugorig`,
 `bug_orig_ted_no_orig_no_fixed`, `bug_orig_ted_record_no_to`,
 `bug_orig_ted_record_bad` and `bug_orig_ted_fixed_wrong_lint`
-(scripts of `selftest/ted-fixed-wrong/`: a pair, twice, no `#`, the old
-name `@fixed`; host),
+(scripts of `selftest/ted-fixed-wrong/`: a pair, a combination, twice, no
+`#`, the old name `@fixed`; host),
 `bug_orig_ted_fixed_equal_broken` (a fixed test whose `ID.orig` says OK:
 BROKEN; host); the
 verdicts in the host test `tedab_bugorig_verdict` ("fixed bug-orig test"
 case of `tests/ted-ab/host/test_tedab.cpp`).
-
-**A TED bug-orig test fixed in the port's pair only** (`; @fixed-orig #N Cc`:
-the word `Cc` after the number): for a bug whose fix is in blitz2-c, so
-that TED-C under the CD's blitz2 2.10 (C5) cannot have it and keeps the
-bug. The Cc test is the one above (`bug_orig_ID`, label `emulator`, pass
-key `fixed=1` with the combination Cc alone: FIXED or REGRESSED by the
-script's expectations). `bug_orig_ID_originals` (label `originals`) is no
-fixed run: it runs C5 like an open test, judged against `ID.orig`, and
-passes when that is REPRODUCED (exit status 1, checked by `want.cmake`
-with `WANT=1`); a C5 that shows the expected behaviour (FIXED, 0) or
-another observation (DIFFERS, 4) fails it, which says the original has
-changed or `ID.orig` is stale. Only `Cc` may follow the number (a pair, a
-word twice, `C5` are refused by the lint and the runner); a `fixed=1`
-pass that names C5 over such a script ends with exit status 2 before any
-session. Self tests: `bug_orig_ted_fixed_port_selftest_fixed` and
-`..._regressed` (Cc FIXED, REGRESSED; the `_originals` run of the second
-REPRODUCED, that of the first FIXED, so that the real test's check fails:
-`returned 0, expected 1`), `bug_orig_ted_fixed_port_c5` (before any
-session), the lint scripts `e-port-twice`, `f-port-c5`, `g-port-ok` of
-`selftest/ted-fixed-wrong/`, and the parse cases of the host test "fixed
-bug-orig test: @fixed-orig #N without a pair" (`test_tedab`).
 
 ### Order of the bug-orig tests
 
@@ -4382,7 +4358,7 @@ session to their output, after their report:
 @stat v=1 test=compiler-constdiv-byte config=ref machine=a1200 snapshot=restored session=4.12 wait=0.00 timed=4.11 limit=30 end=crash crash=V5 verdict=REPRODUCED
 ```
 
-test (the pass), config (corpus: clib/prev, in the originals runs ref/port; TED: R5/C5/... in the
+test (the pass), config (corpus: clib/prev, in the originals runs ref/port; TED: R5/Cc in the
 bug-orig mode, else the session sNNN; corpusrun cd: the worker), machine, what
 the snapshot mode did (cold, restored, first-save, fallback, single; host for a
 compile on the host under volamos, whose machine is `volamos`: "Running
