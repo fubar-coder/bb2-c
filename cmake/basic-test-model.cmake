@@ -88,6 +88,7 @@ CD = \"${cd}\"
 CD_BLITZ2 = \"${cd}/BLITZ2\"
 [runner]
 blitz2 = \"$<TARGET_FILE:blitz2>\"
+blitz2-compiler = \"$<TARGET_FILE:blitz2-compiler>\"
 ab3 = \"$<TARGET_FILE:blitz2-ab3>\"
 amiblitz3 = \"${ab3}/Amiblitz3\"
 ab3-tree = \"${ab3}\"

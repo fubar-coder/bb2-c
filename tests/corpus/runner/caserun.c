@@ -2293,7 +2293,8 @@ static int missing(const struct corpus_pass *p, FILE *log)
 }
 
 /* the token list of the cells: the build's, or one with the RWE user libraries
-   (bbsrc tokens), written to dir/tokens.txt */
+   (bbsrc tokens, read from blitz2-compiler: the launcher blitz2 holds no token
+   table), written to dir/tokens.txt */
 static char *token_list(const struct tc_config *conf, const struct tc_env *env, const char *dir, FILE *log,
                         char *err, size_t errlen)
 {
@@ -2309,7 +2310,7 @@ static char *token_list(const struct tc_config *conf, const struct tc_env *env, 
         return NULL;
     if (!l || !l->nlist)
         return strdup(tokens);
-    if (!(bbsrc = need(env, "bbsrc", err, errlen)) || !(blitz2 = need(env, "blitz2", err, errlen))
+    if (!(bbsrc = need(env, "bbsrc", err, errlen)) || !(blitz2 = need(env, "blitz2-compiler", err, errlen))
         || !(testlib = need(env, "testlib", err, errlen)))
         return NULL;
     if (!(out = str_printf("%s/tokens.txt", dir)) || !(argv = calloc(l->nlist + 10, sizeof *argv))) {
