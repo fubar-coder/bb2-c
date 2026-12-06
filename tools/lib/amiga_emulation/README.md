@@ -353,8 +353,8 @@ under Kickstart 1.x.
   text), only `If WARN`/`ERROR`/`FAIL` for the return code. The end mark
   of `amiga_emulation` is written in this form.
 * **What runs there** (checked 2026-10-30): the CD's blitz2 2.10 with
-  TED 1.1 starts, and so does the reference blitz2 1.95 (assembled with
-  `-kick1hunks`: Kickstart 1.x's LoadSeg knows no HUNK_DREL32, vasm's
+  TED 1.1 starts, and so do the reference blitz2 1.95 and the reference
+  TED 1.1 (assembled with `-kick1hunks`: Kickstart 1.x's LoadSeg knows no HUNK_DREL32, vasm's
   default for relocations); programs compiled elsewhere (e.g. by a
   bug-orig run on the A1200) run. The port's `blitz2` starts too since
   #936 (before, it stopped with "utility.library failed to load":

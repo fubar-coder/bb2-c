@@ -61,9 +61,9 @@ without menu shortcuts for most functions [S].
 |---|---|---|
 | hunks | 1 × HUNK_CODE | 1 × HUNK_CODE |
 | code size | `$D4FC` = 54 524 bytes | `$D4FC` = 54 524 bytes |
-| relocations | 1245 (HUNK_RELOC32SHORT) | 1245 (HUNK_RELOC32), **same offsets** |
+| relocations | 1245 (HUNK_RELOC32) | 1245 (HUNK_RELOC32), **same offsets** |
 | differing bytes | – | 98 bytes (46 contiguous places, 49 instructions/data words) |
-| file size | 57 060 | 59 556 (relocation format only) |
+| file size | 59 556 | 59 556 |
 
 All of them are assembler encodings (48 instructions) or padding (1 word) [B]:
 

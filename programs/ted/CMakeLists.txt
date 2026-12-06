@@ -25,6 +25,10 @@ list(TRANSFORM RES_FILES PREPEND ${RES_DIR}/)
 if(NOT VASM)
 	find_program(VASM vasmm68k_mot REQUIRED)
 endif()
+# -kick1hunks: the relocations as HUNK_RELOC32 like Devpac, not vasm's
+# short form (HUNK_DREL32), which LoadSeg only knows from Kickstart 2.0
+# on - the reference runs on the A500 with Kickstart 1.3 as well
+# (AMIGA-EMULATION-SETUP.md, "A500 machine").
 set(REF_DIR ${CMAKE_CURRENT_BINARY_DIR}/ref)
 set(REF_INPUTS ted.s myoffs wbheader aboutreq specialreq
 	sleep.bin pointer.bin src.info rawed.obj filereq chars.b chars8.b)
@@ -32,7 +36,7 @@ list(TRANSFORM REF_INPUTS PREPEND ${TED_ORIG_DIR}/)
 add_custom_command(
 	OUTPUT ${REF_DIR}/ted ${REF_DIR}/ted.lst ${REF_DIR}/ted.map ${REF_DIR}/ted.labels
 	COMMAND ${CMAKE_COMMAND} -E make_directory ${REF_DIR}
-	COMMAND ${VASM} -quiet -devpac -nocase -m68000 -Fhunkexe
+	COMMAND ${VASM} -quiet -devpac -nocase -m68000 -Fhunkexe -kick1hunks
 		-nowarn=62 -nowarn=40 -nowarn=41 -nowarn=51
 		-o ${REF_DIR}/ted -L ${REF_DIR}/ted.lst -Lall ted.s > /dev/null
 	COMMAND ${REFCHECK} listing-map ${REF_DIR}/ted.lst > ${REF_DIR}/ted.map

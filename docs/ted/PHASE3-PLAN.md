@@ -26,7 +26,7 @@ step), performance measurement.
 
 | Component | Path | State |
 |---|---|---|
-| Reference TED | `build/amiga/programs/ted/ref/ted` (57060 bytes) + `ted.lst`/`ted.map`/`ted.labels` | present, `ref_verify` green |
+| Reference TED | `build/amiga/programs/ted/ref/ted` (59556 bytes) + `ted.lst`/`ted.map`/`ted.labels` | present, `ref_verify` green |
 | TED-C | `build/amiga/blitz2/ted` (69432 bytes), link map `build/amiga/programs/ted/ted.map`, symbols `build/amiga/programs/ted/ted.sym` | built, untested |
 | blitz2 v1.95 (vasm) | `compilerlauf/blitz2-195` (here `build/amiga/programs/blitz2/ref/blitz2`) | proven in the corpus |
 | blitz2-c | `build/amiga/blitz2/blitz2` | byte-equal with 1.95 in the corpus (724/724) |

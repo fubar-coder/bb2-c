@@ -4029,9 +4029,9 @@ machine code programs, not the BCPL commands of `C:`). reqtrap and
 rcput are linked with libnix13 and libgcc (libnix20, the toolchain's
 default, does not start on Kickstart 1.x); `cmake/checklink-ks13.cmake`
 checks their link maps after every link like blitz2's (ctest
-`corpus_helpers_checklink_broken`). The reference blitz2 1.95 is
-assembled with `-kick1hunks` (HUNK_RELOC32: Kickstart 1.x's LoadSeg
-knows no HUNK_DREL32). Not there on Kickstart 1.x: `gate=`
+`corpus_helpers_checklink_broken`). The reference blitz2 1.95 and the
+reference TED 1.1 are assembled with `-kick1hunks` (HUNK_RELOC32:
+Kickstart 1.x's LoadSeg knows no HUNK_DREL32). Not there on Kickstart 1.x: `gate=`
 (reqclosetest, reqclose), `@INJECT@`, `@WBRUN@` (V36 functions).
 blitz2-c starts there since #936 (linked with libnix13). A crash on Kickstart 1.3 ends in the requester
 "Software error - task held", which reqtrap answers with Cancel: a
