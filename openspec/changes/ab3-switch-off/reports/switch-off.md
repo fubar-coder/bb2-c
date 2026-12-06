@@ -92,3 +92,23 @@ the type-system rework).
   `compiler-macrobuff-freemem`, `fixed-orig = 336`), and `ab3xtra_tok`, `ab3xtra_tok_r`,
   `latin1_stray` (a tokenised source with AmiBlitz3's `.xtra` format:
   `blitz2-ab3`'s own message, AB3-specific).
+
+## Group 1 acceptance (task 1.9)
+
+State: commit `ecc2f227f` (group 1's last commit before this report).
+Toolchain m68k-amigaos-gcc 16.2-rc27.
+
+- **`-DBLITZ2_AB3=ON`** (own build directory, no test run): configures
+  and builds (4286 steps, return code 0, no warning); `blitz2-ab3` and
+  `tedstub-ab3` are built.
+- **Clean default build** (`build/amiga` removed;
+  `cmake --preset amiga -DBLITZ2_PREV=30b323aa8 -DTED_AB_COMBOS=R5,Cc`,
+  no `PREV_INTENDED`): builds, no warning.
+- `ctest -R 'prev|corpus|compiler_|site_examples|ted_ab|libs'` with the
+  `bug_orig` and `originals` tests left out (the pattern `compiler_` also
+  matches the bug-orig tests, which belong to the presets `bug-orig` and
+  `originals`): 518 of 518 passed, no difference to the prev build.
+- `ctest --preset host`: 233 of 233 passed. `ctest --preset site`:
+  20 of 20 passed.
+- Programs unchanged except that `blitz2-ab3` and `tedstub-ab3` are no
+  longer built in the default build.
