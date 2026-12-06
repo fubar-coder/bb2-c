@@ -255,12 +255,12 @@ add_test(NAME blitz2_keywords_broken COMMAND ${CMAKE_COMMAND} -DTOKLIST=${TOKLIS
 	-DJSON=${blitz2_keywords_json} -DLIST=${blitz2_toklist} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/keywords-broken
 	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tests/keywords-broken.cmake -P ${WITH_WORKDIR})
 set_tests_properties(blitz2_keywords_broken PROPERTIES PASS_REGULAR_EXPRESSION "keywords-broken: as expected")
-# its a4 area alone below the limit with a reserve (cmake/check-a4-area.cmake;
-# ted's, TED with the compiler: programs/ted/CMakeLists.txt)
+# blitz2-compiler: its a4 area alone below the limit with a reserve
+# (cmake/check-a4-area.cmake; ted's, TED with the compiler: programs/ted/CMakeLists.txt)
 if(BLITZ2_BASEREL)
-	add_custom_command(TARGET blitz2-ab3 POST_BUILD
+	add_custom_command(TARGET blitz2-compiler POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-a4-area.cmake
-			${CMAKE_CURRENT_BINARY_DIR}/blitz2-ab3.map
+			${CMAKE_CURRENT_BINARY_DIR}/blitz2-compiler.map
 		VERBATIM)
 endif()
 # the check itself, on maps cut down to the lines it reads: blitz2's before
