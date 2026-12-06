@@ -34,6 +34,21 @@ typedef int16_t   BOOL;        /* exec: short */
 /* functions that never return (outmem: longjmp into mainedit) */
 #define NORETURN __attribute__((noreturn))
 
+/* a zero-initialised global outside the a4 area (-fbaserel: data and bss
+   are one hunk of at most 65,534 bytes, which TED and the compiler are to
+   share, change compiler-static-library design D2): __far puts it into a
+   HUNK_BSS of its own (LoadSeg clears it, also on Kickstart 1.x), addressed
+   absolutely.  For the buffers of 256 bytes or more; their declarations
+   carry it too (the linker refuses an a4-relative use).  Empty without
+   -fbaserel and on the host.  Not for an initialised object (gcc puts it
+   into .bssfar as well and the assembler refuses it).  The build checks
+   the sum of the a4 areas (cmake/check-a4-area.cmake). */
+#ifdef __baserel__
+#define FAR_BSS __far
+#else
+#define FAR_BSS
+#endif
+
 /* AmigaDOS file handles/locks are BPTRs (LONG); the core only passes them
    on to the file hooks.  0 = no file. */
 typedef LONG tedfh;

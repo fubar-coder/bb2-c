@@ -916,7 +916,7 @@ struct blitzlib *uselib(UWORD libnum)
    freed at the end of the expression, as cmpownleft freed them
    (relocdrop). */
 #define NPENDLIBS 32
-static struct {
+static FAR_BSS struct {
     struct blitzlib *lib;
     struct offnode *first;
 } pendrelocs[NPENDLIBS];

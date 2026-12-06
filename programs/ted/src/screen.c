@@ -16,7 +16,10 @@
 #include <string.h>
 #include "ted.h"
 
-struct Screen scdata;                   /* ted.s:4617 ds.b 84 (GetScreenData) */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wattributes"   /* see screen.h */
+struct Screen FAR_BSS scdata;           /* ted.s:4617 ds.b 84 (GetScreenData) */
+#pragma GCC diagnostic pop
 UWORD blitmod;                          /* ted.s:4666 */
 APTR oldmywindow;                       /* ted.s:4811 */
 UWORD screensopen;                      /* ted.s:4812 */

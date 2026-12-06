@@ -652,10 +652,11 @@ static int blitz2main(int argc, char **argv)
    (#1267) refuses above 29,152 bytes (COMPILERSTACK less STACKRESERVE):
    the limits together with the typing pass of a long sum inside them
    need up to about 61 KB, and 31 nested calls around 32 parentheses
-   (about 33 KB, within the original's tables) are refused as well, and
-   64 times "-(" ends with "Expression too Complex" instead of
-   "Precedence Stack Overflow".  The
-   editor (TED,
+   (about 33 KB, within the original's tables) are refused as well; 64
+   times "-(" lies within a few dozen bytes of that bound and ends with
+   "Precedence Stack Overflow" as in the original since the large
+   buffers left the a4 area (far.h; "Expression too Complex" before).
+   The editor (TED,
    ab3cli) is called in this process and runs on the same stack.  The
    stack size handed to the compiled programs (stackfuck) stays the one
    of the start. */
@@ -1100,7 +1101,7 @@ void dloaderr(void)
 }
 
 static char xtext[] = "Name of Executable to create";  /* 1550 */
-char xpathname[384];                    /* 1552 xpath, 1553 xname (see main.h) */
+FAR_BSS char xpathname[384];            /* 1552 xpath, 1553 xname (see main.h) */
 char *execname;                         /* 1554 */
 
 /* blitz2.s:1556 menu1 - compile/save */

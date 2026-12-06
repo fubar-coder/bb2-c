@@ -140,8 +140,8 @@ extern ULONG lastoffset;                /* 14956 last offset in calcvar */
 extern WORD  linenumat;                 /* 14957 =-1 line being processed */
 extern WORD  menuret;                   /* 14958 =-1 menu return code */
 extern WORD  optresoff;                 /* 14959 */
-extern UBYTE varcode[vcodelen];         /* 14960 code of last var access */
-extern UBYTE varcode2[vcodelen];        /* 14962 above for let */
+extern FAR_BSS UBYTE varcode[vcodelen];  /* 14960 code of last var access */
+extern FAR_BSS UBYTE varcode2[vcodelen]; /* 14962 above for let */
 extern WORD  varcodelen, varcodelen2;   /* 14963 */
 extern WORD  oldvcodelen;               /* 14965 */
 extern ULONG procjmppc;                 /* 14967 pc of jmp of proc */
@@ -188,7 +188,7 @@ extern WORD  nonew;                     /* 15009 1 = inhibit new variable */
    ds.b 8 "for fileinfoblock".  One long-aligned 264 byte block; Examine /
    ExNext use it as a struct FileInfoBlock (260 bytes).
    NB: sizeof(namebuff2) is not 128 - it is a pointer macro. */
-extern UBYTE namebuff[264] __attribute__((aligned(4)));
+extern FAR_BSS UBYTE namebuff[264] __attribute__((aligned(4)));
 #define namebuff2   (namebuff + 128)
 #define namebufffib ((struct FileInfoBlock *)namebuff)
 extern UBYTE optstuff[64];              /* 15016 temp opt make buffer */
@@ -259,7 +259,7 @@ extern struct StringInfo optreqsg1, optreqsg2, optreqsg3, optreqsg4,
 #define macrolen   (optreqsg5.LongInt)  /* Macro Buffer, 8192 */
 #define stringwork (optreqsg6.LongInt)  /* String Buffer, 10240 */
 
-extern struct resentry resbuff[MOSTRES];  /* options.src: 8 residents */
+extern FAR_BSS struct resentry resbuff[MOSTRES]; /* options.src: 8 residents */
 
 BOOL optreqprep(void);                  /* options.src: chip copy of arrow images (FALSE: no chip memory, #8) */
 void optreqdone(void);                  /* options.src: free it */

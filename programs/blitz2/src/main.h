@@ -460,7 +460,7 @@ extern struct ifnode *firstif;        /* 1286 */
 extern BPTR segadd;                   /* 1288 editor seglist */
 
 extern BPTR dseg;                     /* 1485 debugger seglist */
-extern char xpathname[384];           /* 1552 xpath + 1553 xname: one block,
+extern FAR_BSS char xpathname[384];   /* 1552 xpath + 1553 xname: one block,
                                          loadxtra/savextra transfer both at once */
 #define xpath (xpathname)              /* 1552 exe requester path (192) */
 #define xname (xpathname + 192)        /* 1553 exe requester name (192) */

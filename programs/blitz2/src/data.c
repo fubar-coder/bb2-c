@@ -133,8 +133,8 @@ ULONG lastoffset = 0;                   /* 14956 last offset in calcvar! */
 WORD  linenumat = -1;                   /* 14957 line being processed */
 WORD  menuret = -1;                     /* 14958 menu return code */
 WORD  optresoff = 0;                    /* 14959 opt reset offset */
-UBYTE varcode[vcodelen];                /* 14960 code used to generate last var access */
-UBYTE varcode2[vcodelen];               /* 14962 above for let..... */
+FAR_BSS UBYTE varcode[vcodelen];        /* 14960 code used to generate last var access */
+FAR_BSS UBYTE varcode2[vcodelen];       /* 14962 above for let..... */
 WORD  varcodelen = 0;                   /* 14963 and length */
 WORD  varcodelen2 = 0;                  /* 14964 */
 WORD  oldvcodelen = 0;                  /* 14965 old varcodelen */
@@ -175,7 +175,7 @@ WORD  added = 0;                        /* 15008 flag for seeing if variable was
 WORD  nonew = 0;                        /* 15009 1 to inhibit new variable creation */
 /* 15010 temp1, 15011 temp2: scratch, locals of their users in C */
 /* 15012 cnop 0,4 / namebuff 128 / namebuff2 128 / 8 for fileinfoblock */
-UBYTE namebuff[264] __attribute__((aligned(4)));
+FAR_BSS UBYTE namebuff[264] __attribute__((aligned(4)));
 UBYTE optstuff[64];                     /* 15016 temp opt make buffer */
 
 /* ===================================================================
@@ -199,7 +199,7 @@ static struct Image downimage = {0, 0, 16, 8, 2, NULL, 3, 0, NULL};
 #define uimageloc (upimage.ImageData)
 #define dimageloc (downimage.ImageData)
 
-struct resentry resbuff[MOSTRES];       /* options.src: dcb.b 8*68,0 ;8 res max */
+FAR_BSS struct resentry resbuff[MOSTRES];      /* options.src: dcb.b 8*68,0 ;8 res max */
 
 /* ===================================================================
  * Requester data (options2.src.new, typereq, options.src, calcreq,
@@ -1460,7 +1460,7 @@ static const struct { UWORD size; APTR const *addrs; } optspnts[] = {
 };
 
 /* 15339 optssave: 2*1 + 14*2 + 6*4 + 544 + 384 = 982 bytes */
-static UBYTE optssave[2 + 14 * 2 + 6 * 4 + sizeof(resbuff) + sizeof(xpathname)];
+static FAR_BSS UBYTE optssave[2 + 14 * 2 + 6 * 4 + sizeof(resbuff) + sizeof(xpathname)];
 
 /* blitz2.s:15345 loadxtra - editor callback: r->d[7] file handle,
    r->a[6] DOSBase */

@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "exprtree.h"
+#include "far.h"
 
 /* the alignment of a node: every allocation is a multiple of it */
 #define ALIGN (offsetof(struct { char c; struct exprnode n; }, n))
@@ -19,7 +20,7 @@ struct block {
 };
 #define BLOCKSPACE (ROUND(sizeof(struct block)))
 
-static struct exprnode arena[EXPRTREE_NODES];   /* the static block */
+static FAR_BSS struct exprnode arena[EXPRTREE_NODES];   /* the static block */
 static struct block *blocks = NULL;             /* the further blocks, in order */
 static unsigned nblocks = 0;                    /* how many */
 static struct block *cur = NULL;                /* the block in use (NULL: the static one) */

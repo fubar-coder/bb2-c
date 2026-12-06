@@ -25,7 +25,7 @@ static const char litnames[128][2] = {
 static_assert(sizeof litnames == 256, "128 names of 2 bytes");
 
 BOOL littrunc;
-static UBYTE litbuffmark[LITBUFF];      /* beside charbuff..charbuff4 */
+static FAR_BSS UBYTE litbuffmark[LITBUFF]; /* beside charbuff..charbuff4 */
 UBYTE litscratch[LITCOLS + 2];
 static UBYTE litscratchmark[LITCOLS + 2];
 UBYTE *litmap;                          /* beside chmap (literal.h) */
