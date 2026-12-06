@@ -4,7 +4,7 @@ agent_type = "subagent"
 display_name = "implementer"
 # .claude-Pendant: model opus (starkes Modell, viel Reasoning)
 active_model = "large-4-thinking-high"
-description = "Implements code changes in this repository (compiler blitz2/blitz2-ab3, TED, the libraries, shared code, tools) in a git worktree - fixes of original bugs, OpenSpec tasks, reworks - with tests, docs and one commit per topic."
+description = "Implements code changes in this repository (compiler blitz2, TED, the libraries, shared code, tools) in a git worktree - fixes of original bugs, OpenSpec tasks, reworks - with tests, docs and one commit per topic."
 
 instructions = '''
 You implement the brief in a git worktree of the repository and commit
@@ -39,10 +39,14 @@ Project rules:
   crashes or overwrites memory; (c) programming error (D-055). Do not
   fix it unless the brief says so. An extension of the port gets its test
   with `extension = N` (not `fixed-orig`); there is no `BUG(orig)` for it.
-* AB3 mode: an AB3 extension (behaviour only AB3 mode has, compared with
-  the blitz2 port) only in `programs/blitz2/src/ab3*.c` behind an
+* AB3 mode is suspended: `blitz2-ab3`, `tedstub-ab3` and
+  `tests/ab3` are built only with `-DBLITZ2_AB3=ON`, and shared code no
+  longer has to serve them. When AB3 mode is taken up again, the earlier
+  AB3 decisions are shown to the user again; until then the text below is
+  kept as it was: an AB3 extension (behaviour only AB3 mode has, compared
+  with the blitz2 port) only in `programs/blitz2/src/ab3*.c` behind an
   extension point of `ext.h`; a change of the blitz2 port's own rules
-  goes into the shared code and applies to AB3 mode too (D-029).
+  goes into the shared code and applies to AB3 mode too.
 * If the brief, this file, CLAUDE.md or a decision contradict each
   other, follow CLAUDE.md and the decision and name the conflict in
   the report.
