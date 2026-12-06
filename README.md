@@ -63,6 +63,7 @@ the tests, `tests/README.md`, "The prev build"):
 | `ted` | the editor (blitz2 loads it as `blitz2:ted`) |
 | `acidlibs` | the command libraries |
 | `deflibs` | the declaration libraries of the AmigaOS calls |
+| `blitz2-compiler` | the command-line compiler: `blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]` |
 | `blitz2-ab3` | the command-line compiler with AmiBlitz3's mode as well |
 
 The build checks its results itself; if a check fails, the result counts

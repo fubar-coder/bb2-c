@@ -721,3 +721,26 @@ Group 3 (task 3.1, D8):
   only text changed is the message of a start that fails before the run
   ("the compiler did not start", without `PROGDIR:ab3cli`), which no
   case reaches.
+
+Group 3 (task 3.2, D8, Q4 (a)):
+
+- `blitz2-compiler` = `climain.c` + the run + `compargs.c` (its command
+  line: `ab3args_parse_bb2`, the usage `ab3args_usage_bb2`; `-mode` is
+  refused as AmiBlitz3's other options are; every argument error prints
+  the message and the usage) + `clijob.c` + `ext_bb2.c` + shared/xtra
+  (for `-r`) + the headless editor. The warnings of the console
+  (`ext_warnsets`, `ext_warning`) are its own (`compargs.c`), so
+  `ext_bb2.c`'s two editor ones moved to `ext_bb2ed.c` (blitz2,
+  tedstub-c). No `defaultdbug`: `b2_start(stack, debugger)` got the
+  argument (FALSE for blitz2-compiler; blitz2-ab3 keeps loading it).
+- A warning or error inside an include is printed at the main source's
+  line (blitz2-ab3 places it in the include by AB3 mode's line count,
+  `ab3inc.c`, which blitz2-compiler does not link).
+- Tests (`tests/blitz2/compiler-cli/`, `blitz2_compiler_cli`, label
+  emulator): one session, the spec's scenarios, the executables of the
+  command line against `tedstub-c`'s CREATE EXECUTABLE (a tokenised
+  source with its `.xtra`; an ASCII source with `-r` against its tedsrc
+  tokenisation with `runerr=off`; `-r` against an `.xtra` without
+  runtime error checking, the same source without `-r` differs); each
+  error case has a twin with the input without the error
+  (`blitz2_compiler_cli_broken_*`), and so has the comparison.

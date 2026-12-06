@@ -1,0 +1,6 @@
+[compile]
+blitz2-compiler: no executable given (-e)
+@USAGE@
+rc=20
+[executable]
+no

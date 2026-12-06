@@ -2,7 +2,9 @@
  * ext_bb2.c - blitz2's implementation of the extension points (ext.h):
  * BB2 mode only.  No logic: every point handles nothing, so the chunk
  * files do what blitz2.s does; the data are BB2's.  blitz2-ab3 links the
- * AB3 modules (ab3*.c) instead.
+ * AB3 modules (ab3*.c) instead.  The warnings (ext_warnsets, ext_warning)
+ * are the editor's (ext_bb2ed.c) or the command line's of blitz2-compiler
+ * (compargs.c).
  */
 #include "blitz2.h"
 
@@ -181,21 +183,12 @@ BOOL ext_savefile(void)
     return FALSE;
 }
 
-void ext_warnsets(ULONG *enabled, ULONG *errors)
-{
-}
-
-BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error)
-{
-    return FALSE;
-}
-
 BOOL ext_result(int *rc)
 {
     return FALSE;
 }
 
-/* a command-line run: as TED */
+/* a command-line run (blitz2-compiler): as TED */
 
 BOOL ext_cliload(const struct ab3job *job, int *ok)
 {

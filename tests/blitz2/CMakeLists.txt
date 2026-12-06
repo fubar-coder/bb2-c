@@ -300,3 +300,63 @@ set_tests_properties(blitz2_selftest_model_driver_broken PROPERTIES PASS_REGULAR
 # the sources of the compiler that need nothing special, compiled by the prev build (the
 # compiler's bug-orig tests, tests/bug-orig, were added before)
 prev_compile_plain_pass()
+
+# blitz2-compiler, the command-line compiler (spec compiler/command-line-compiler,
+# compiler-cli/compiler-cli.cmake): one emulator session compiles the cases of
+# compiler-cli/cases.txt and, as the reference, tedstub-c's CREATE EXECUTABLE of the same
+# sources; the console output, the return code and whether an executable was written are
+# compared with compiler-cli/NAME.expect, the executables of the editor and of the command
+# line must be the same (ok, text; rel: -r gives the executable without runtime error
+# checking) and relon (with it) another one.  The sources ok.bb2, rel.bb2, text.bb2 are
+# made by tedsrc tok, their .xtra by mktestdata.  Each case with an error has a twin with
+# broken input (blitz2_compiler_cli_broken_NAME: the input without the error, the case's
+# expectation must fail), and so has the comparison of the executables.  Label emulator.
+set(ccli_dir ${CMAKE_CURRENT_SOURCE_DIR}/compiler-cli)
+set(ccli_gen ${CMAKE_CURRENT_BINARY_DIR}/compiler-cli)
+set(ccli_made)
+foreach(pair ok|ok rel|ok text|text)
+	string(REPLACE "|" ";" pair "${pair}")
+	list(GET pair 0 out)
+	list(GET pair 1 in)
+	add_custom_command(OUTPUT ${ccli_gen}/${out}.bb2
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${ccli_gen}
+		COMMAND ${TEDSRC} tok ${ted_tokens} ${ccli_dir}/${in}.bas ${ccli_gen}/${out}.bb2
+		DEPENDS ${ccli_dir}/${in}.bas ${ted_tokens} ${TEDSRC} host_tools
+		COMMENT "Tokenising tests/blitz2/compiler-cli/${in}.bas as ${out}.bb2"
+		VERBATIM)
+	list(APPEND ccli_made ${ccli_gen}/${out}.bb2)
+endforeach()
+foreach(x ok rel)
+	add_custom_command(OUTPUT ${ccli_gen}/${x}.bb2.xtra
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${ccli_gen}
+		COMMAND ${MKTESTDATA} ${ccli_dir}/${x}.xtra.spec ${ccli_gen}/${x}.bb2.xtra
+		DEPENDS ${ccli_dir}/${x}.xtra.spec ${MKTESTDATA} host_tools
+		COMMENT "BB2 .xtra of ${x}.bb2"
+		VERBATIM)
+	list(APPEND ccli_made ${ccli_gen}/${x}.bb2.xtra)
+endforeach()
+add_custom_target(blitz2_compiler_cli_sources ALL DEPENDS ${ccli_made})
+set(BLITZ2_COMPILER_CLI_TIMEOUT 300 CACHE STRING
+	"blitz2-compiler tests: time limit of an emulator session (seconds)")
+math(EXPR ccli_limit "${BLITZ2_COMPILER_CLI_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+set(ccli_args -DAMIGA_RUN=${AMIGA_RUN} -DRESULTS=${RESULTS} -DBLITZ2_DIR=${BLITZ2_DIR}
+	-DDATA=${ccli_gen} -DSRC=${ccli_dir} -DCASES=${ccli_dir}/cases.txt
+	-DTIMEOUT=${BLITZ2_COMPILER_CLI_TIMEOUT})
+add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
+	-DSAME=ok=ref_ok,text=ref_text,rel=ok -DDIFFER=relon=ok
+	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-run -P ${ccli_dir}/compiler-cli.cmake)
+set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+	TIMEOUT ${ccli_limit})
+foreach(c syntax datafrac mode nosource noexe noargs)
+	add_test(NAME blitz2_compiler_cli_broken_${c} COMMAND ${CMAKE_COMMAND} ${ccli_args}
+		-DONLY=${c} -DBROKEN=ON -DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-broken-${c}
+		-P ${ccli_dir}/compiler-cli.cmake)
+	set_tests_properties(blitz2_compiler_cli_broken_${c} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT ${ccli_limit} PASS_REGULAR_EXPRESSION "FAIL ${c}: ")
+endforeach()
+# the comparison of the executables with a pair that differs
+add_test(NAME blitz2_compiler_cli_broken_same COMMAND ${CMAKE_COMMAND} ${ccli_args}
+	-DSAME=relon=ref_ok -DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-broken-same
+	-P ${ccli_dir}/compiler-cli.cmake)
+set_tests_properties(blitz2_compiler_cli_broken_same PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+	TIMEOUT ${ccli_limit} PASS_REGULAR_EXPRESSION "FAIL relon ref_ok: SAME does not hold")

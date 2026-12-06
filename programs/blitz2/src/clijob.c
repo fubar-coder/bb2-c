@@ -1,9 +1,10 @@
 /*
- * clijob.c - the job of a command-line run (blitz2-ab3; clirun.h): the job the command line made, and its warnings (design D4
+ * clijob.c - the job of a command-line run (blitz2-compiler, blitz2-ab3;
+ * clirun.h): the job the command line made, and its warnings (design D4
  * of the change compiler-warnings): -w and -werr change the setting of
  * the source, every warning is printed on the console and counted in the
  * job.  Behind the extension points ext_warnsets and ext_warning of the
- * program (ab3main.c); also in tedstub-ab3 (no job).
+ * programs (compargs.c, ab3main.c); also in tedstub-ab3 (no job).
  */
 #include <string.h>
 #include <dos/dos.h>

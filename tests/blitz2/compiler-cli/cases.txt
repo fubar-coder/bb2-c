@@ -1,0 +1,16 @@
+# the cases of compiler-cli.cmake: NAME|ARGS|BROKEN_ARGS (@EXE@: RAM:NAME;
+# BROKEN_ARGS: the twin's input, without the error NAME expects), and the
+# references REF|NAME|SOURCE (tedstub-c, CREATE EXECUTABLE)
+ok|-s ok.bb2 -e @EXE@|
+text|-s text.bas -e @EXE@ -r|
+rel|-s rel.bb2 -e @EXE@ -r|
+relon|-s rel.bb2 -e @EXE@|
+syntax|-s syntax.bas -e @EXE@|-s ok.bas -e @EXE@
+datafrac|-s datafrac.bas -e @EXE@|-s ok.bas -e @EXE@
+mode|-s ok.bb2 -e @EXE@ -mode ab3|-s ok.bb2 -e @EXE@
+nosource|-s nosuch.bas -e @EXE@|-s ok.bas -e @EXE@
+noexe|-s ok.bb2|-s ok.bb2 -e @EXE@
+noargs||-s ok.bas -e @EXE@
+help|-h|
+REF|ref_ok|ok.bb2
+REF|ref_text|text.bb2

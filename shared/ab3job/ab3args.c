@@ -1,8 +1,9 @@
 /*
- * ab3args.c - the command line of blitz2-ab3 (ab3job.h; spec
- * ab3-compat/command-line).  The option names are AmiBlitz3's (its CLI
- * mode, the help text of AmiBlitz3 v3.14.0's compiler); -mode is this
- * repository's.  C99, freestanding.
+ * ab3args.c - the command lines of blitz2-ab3 and blitz2-compiler
+ * (ab3job.h; specs ab3-compat/command-line, compiler/command-line-compiler).
+ * The option names are AmiBlitz3's (its CLI mode, the help text of
+ * AmiBlitz3 v3.14.0's compiler); -mode is this repository's, blitz2-ab3's
+ * only.  C99, freestanding.
  */
 #include "ab3job.h"
 
@@ -27,6 +28,21 @@ const char ab3args_usage[] =
     "                     longwrap, datafrac, quickwrap\n"
     "  -h, -help          this text\n"
     "Without options blitz2-ab3 starts the editor like blitz2.\n";
+
+const char ab3args_usage_bb2[] =
+    "usage: blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]\n"
+    "  -s, -source FILE   the Blitz Basic 2 source to compile (text or\n"
+    "                     tokenised)\n"
+    "  -e, -exe FILE      the executable to write\n"
+    "  -r, -release       release executable: no runtime error checking,\n"
+    "                     no debugger, no debug information\n"
+    "  -w LIST            the warnings shown (default: the source's setting)\n"
+    "  -werr LIST         the warnings that are errors\n"
+    "                     LIST: all, none, NAME, -NAME, comma-separated,\n"
+    "                     left to right; NAME: resclash, divfrac,\n"
+    "                     divquick, floattop, shiftfrac, shiftwrap,\n"
+    "                     longwrap, datafrac, quickwrap\n"
+    "  -h, -help          this text\n";
 
 /* the names by number (enum ab3job_warning, warnlist.h); the usage text
    lists them (a host test checks it) */
@@ -176,8 +192,10 @@ static int setname(char *dst, const char *src)
     return 1;
 }
 
-int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap)
+/* the parse of both programs; bb2: blitz2-compiler's (no -mode) */
+static int parse(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap, int bb2)
 {
+    const char *prog = bb2 ? "blitz2-compiler" : "blitz2-ab3";
     struct out o = { msg, 0, cap };
     const char *magic = AB3JOB_MAGIC;
     unsigned char *p = (unsigned char *)job;
@@ -211,7 +229,7 @@ int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, s
             continue;
         }
         if (eq(opt, "s") || eq(opt, "source") || eq(opt, "e") || eq(opt, "exe")
-            || eq(opt, "mode") || eq(opt, "w") || eq(opt, "werr")) {
+            || (!bb2 && eq(opt, "mode")) || eq(opt, "w") || eq(opt, "werr")) {
             const char *v = i + 1 < argc ? argv[i + 1] : 0;
 
             if (!v || !v[0])
@@ -235,9 +253,11 @@ int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, s
             continue;
         }
         for (k = 0; unsupported[k]; k++)
-            if (eq(opt, unsupported[k]))
-                return fail(&o, AB3ARGS_UNSUPPORTED, "option ", a,
-                            " is not supported by blitz2-ab3");
+            if (eq(opt, unsupported[k]) || (bb2 && eq(opt, "mode"))) {
+                fail(&o, AB3ARGS_UNSUPPORTED, "option ", a, " is not supported by ");
+                put(&o, prog);
+                return AB3ARGS_UNSUPPORTED;
+            }
         return fail(&o, AB3ARGS_FAIL, "unknown option ", a, 0);
     }
     if (!job->source[0])
@@ -245,6 +265,16 @@ int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, s
     if (!job->exe[0])
         return fail(&o, AB3ARGS_FAIL, "no executable given (-e)", 0, 0);
     return AB3ARGS_COMPILE;
+}
+
+int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap)
+{
+    return parse(argc, argv, job, msg, cap, 0);
+}
+
+int ab3args_parse_bb2(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap)
+{
+    return parse(argc, argv, job, msg, cap, 1);
 }
 
 int ab3args_rc(int result)

@@ -1,0 +1,5 @@
+[compile]
+datafrac.bas:8: warning: Fraction of a Data.b value discarded [datafrac]
+rc=5
+[executable]
+yes

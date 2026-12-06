@@ -1,8 +1,10 @@
 /*
- * climain.c - the start of the command-line compiler blitz2-ab3 (design D8 of the change compiler-static-library).
+ * climain.c - the start of the command-line compilers blitz2-compiler and
+ * blitz2-ab3 (design D8 of the change compiler-static-library).
  *
  * main runs climain on the compiler's stack (b2_runonstack); climain
- * takes the command line (cli_args of the program: ab3main.c), the stack size of the compiled programs from the CLI as
+ * takes the command line (cli_args of the program: compargs.c,
+ * ab3main.c), the stack size of the compiled programs from the CLI as
  * blitz2 does (progmain.c), and calls b2_start, the run of the job on the
  * headless editor (ed_main: clirun.c) and b2_end (b2api.h).  The return
  * code is the job's (ab3job.h).
@@ -34,7 +36,7 @@ static int climain(APTR a)
 #if !final
     stack = 4000;
 #endif
-    if (b2_start(stack))
+    if (b2_start(stack, cli_debugger))
         ed_main("");                    /* the run of clijob */
     b2_end();
     if (ext_result(&rc))

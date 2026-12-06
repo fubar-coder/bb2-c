@@ -151,7 +151,7 @@ function(blitz2_program target)
 		VERBATIM)
 	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
 endfunction()
-blitz2_program(blitz2 src/progmain.c src/comhost.c src/ext_bb2.c)
+blitz2_program(blitz2 src/progmain.c src/comhost.c src/ext_bb2.c src/ext_bb2ed.c)
 # the compiler's keywords for the grammar of the website's code blocks: the
 # TK entries of the token list (src/toklist.h) as the committed
 # site/data/compiler/blitz2.json, checked after every link of blitz2
@@ -193,7 +193,7 @@ list(APPEND BLITZ2_AB3_SOURCES ${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${xtra_
 set(BLITZ2_AB3_INCLUDE_DIRS ${xtra_dir} ${ab3job_dir} ${tokenizer_dir})
 set(BLITZ2_AB3_SOURCES ${BLITZ2_AB3_SOURCES} PARENT_SCOPE)
 set(BLITZ2_AB3_INCLUDE_DIRS ${BLITZ2_AB3_INCLUDE_DIRS} PARENT_SCOPE)
-# a command-line run (BLITZ2_CLI_SOURCES): the
+# a command-line run (BLITZ2_CLI_SOURCES, also for blitz2-compiler): the
 # start (src/climain.c), the run of the job (src/clirun.c, the AB3 parts in
 # src/ab3cli.c) with TED's core (tedcore: loading and tokenising a source
 # as TED does; src/clihooks.c, its hooks without a screen) on the headless
@@ -202,6 +202,12 @@ set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
 	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES})
 blitz2_program(blitz2-ab3 ${BLITZ2_CLI_SOURCES} src/ab3cli.c ${BLITZ2_AB3_SOURCES} LIBS tedcore)
 target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS} ${EDSTUB_DIR})
+# blitz2-compiler: the command-line compiler of Blitz Basic 2 (spec
+# compiler/command-line-compiler): the run of blitz2-ab3 in BB2 mode only,
+# its command line (src/compargs.c) without -mode
+blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/ext_bb2.c
+	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
+target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
 # its a4 area alone below the limit with a reserve (cmake/check-a4-area.cmake;
 # blitz2's together with ted's: programs/ted/CMakeLists.txt)
 if(BLITZ2_BASEREL)

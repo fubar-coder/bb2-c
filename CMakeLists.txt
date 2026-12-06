@@ -384,7 +384,7 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 	set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install CACHE PATH "" FORCE)
 endif()
 install(PROGRAMS ${BLITZ2_DIR}/blitz2 ${BLITZ2_DIR}/ted
-	${BLITZ2_DIR}/blitz2-ab3 DESTINATION blitz2)
+	${BLITZ2_DIR}/blitz2-compiler ${BLITZ2_DIR}/blitz2-ab3 DESTINATION blitz2)
 install(FILES ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs DESTINATION blitz2)
 
 # -h / --help of the Amiga test tools, in Amiberry

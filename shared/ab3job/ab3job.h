@@ -154,8 +154,12 @@ enum ab3args_result {
                                    the usage, 20 */
 };
 
-/** @brief The usage (several lines, each ending in LF). */
+/** @brief The usage of blitz2-ab3 (several lines, each ending in LF). */
 extern const char ab3args_usage[];
+
+/** @brief The usage of blitz2-compiler (several lines, each ending in
+ *         LF): the options of blitz2-ab3 without -mode. */
+extern const char ab3args_usage_bb2[];
 
 /**
  * @brief Parse the command line of blitz2-ab3.
@@ -182,6 +186,21 @@ extern const char ab3args_usage[];
  * @return an enum ab3args_result
  */
 int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap);
+
+/**
+ * @brief Parse the command line of blitz2-compiler (spec
+ *        compiler/command-line-compiler): as ab3args_parse, but -mode is
+ *        refused like AmiBlitz3's other options (AB3ARGS_UNSUPPORTED,
+ *        "option -mode is not supported by blitz2-compiler"); the mode of
+ *        the job is left to the caller (Blitz Basic 2).
+ * @param argc  the number of arguments with the program's name
+ * @param argv  the arguments; argv[0] is the program's name
+ * @param job   the job: initialised (magic, defaults) and filled
+ * @param msg   the message for AB3ARGS_UNSUPPORTED and AB3ARGS_FAIL
+ * @param cap   the size of msg in bytes (> 0)
+ * @return an enum ab3args_result
+ */
+int ab3args_parse_bb2(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap);
 
 /**
  * @brief The return code that goes with a result of ab3args_parse.

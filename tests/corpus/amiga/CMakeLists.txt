@@ -18,7 +18,7 @@ add_custom_command(TARGET tedstub POST_BUILD
 # build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
 blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_SRC_DIR}/ext_bb2.c
-	tedstub.c)
+	${BLITZ2_SRC_DIR}/ext_bb2ed.c tedstub.c)
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
 blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
 	tedstub.c)

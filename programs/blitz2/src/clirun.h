@@ -20,7 +20,8 @@ extern struct ab3job *clijob;
 extern const char *cliname;
 
 /**
- * @brief The program's command line (blitz2-ab3: ab3main.c): parse it, print the usage and the
+ * @brief The program's command line (blitz2-compiler: compargs.c,
+ *        blitz2-ab3: ab3main.c): parse it, print the usage and the
  *        messages of argument errors, decide the mode and set clijob.
  * @param argc  the number of arguments with the program's name (0: from
  *              the Workbench)
@@ -48,6 +49,10 @@ void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
  */
 BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detail, WORD line,
                  BOOL error, const char *inc, ULONG incline);
+
+/** @brief Load blitz2:defaultdbug at the start (b2_start): the program's
+ *         choice (compargs.c, ab3main.c). */
+extern const BOOL cli_debugger;
 
 /**
  * @brief The job cannot go on: print "FILE: why" (FILE = the file being
