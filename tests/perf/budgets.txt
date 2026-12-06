@@ -1212,3 +1212,25 @@ bzone.rect1hit                357      393.2  r=ZoneTest(3,65,35) (a rectangle, 
 bzone.rect1miss               358      392.7  r=ZoneTest(3,300,10) (a rectangle, outside)
 bzone.circle1hit              442      524.7  r=ZoneTest(13,245,125) (a circle, inside)
 bzone.circle1miss             469      556.7  r=ZoneTest(13,300,10) (a circle, outside)
+# bexpr (new, single-expression-emitter task 1.1, the gate of design D8): the
+# loops of the analysis of the single expression emitter (qconst to qparm) and
+# fmul2 (f=2*f1), idx2w (a Word product as index); from two runs of main
+# c60fda8f6 (2026-12-06), the larger value plus 1 %, rounded up, plus 3;
+# targets from perf-original (bexpr.qaddf: the original needs 2078.1).
+bexpr.emptylong                    3         -  the empty loop again, 150000 iterations
+bexpr.qconst                      34      30.1  q=0.9
+bexpr.fconst                      34      29.9  f=0.5
+bexpr.fnegconst                  120     115.2  f=-2.5
+bexpr.lconstf                    201     195.0  l=1.9
+bexpr.lmulf                     1003     989.4  f=l*f1
+bexpr.qaddf                      615    2078.1  f=x+f1
+bexpr.idx2                       255     247.2  c=a2(w1,w2)
+bexpr.idx2c                      245     240.9  c=a2(1,2)
+bexpr.idx2l                      257     250.9  c=a2(l1,l2)
+bexpr.idx2e                      299     292.7  c=a2(w1+1,w2+1)
+bexpr.wneg                        39      35.3  l=-1
+bexpr.wplusl                      63      58.9  l=w1+l1
+bexpr.lmod256                     67      61.0  c=l MOD 256
+bexpr.qparm                      128     125.1  q=QLimit(0.9,0,1)
+bexpr.fmul2                      588     578.4  f=2*f1
+bexpr.idx2w                      314     307.5  c=a2(1,jw*kw)

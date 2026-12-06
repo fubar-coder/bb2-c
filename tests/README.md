@@ -2615,7 +2615,7 @@ cycle values do not depend on the host's load or on what else runs
 ("Speed" below), so the tests need no `RUN_SERIAL`.
 
 * **The programs:** `tests/perf/bench/*.bas`, one per area (`bmath`,
-  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bfx`, `bbomb`, `bcopfx`, `btrk`), tokenised by
+  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
   it with a 32-bit counter of the two CIA-B timers: timer A counts the E
@@ -2739,6 +2739,20 @@ cycle values do not depend on the host's load or on what else runs
   constant with a point under a Word, a Byte and a Long), the
   routines it calls included. No targets: the original computes these in
   other types.
+  `bexpr` measures the forms of expression the code of the single
+  expression emitter (OpenSpec change `single-expression-emitter`, the gate
+  of its design D8) changes; the emitter's steps tighten these budgets. One
+  loop per form, in this order, `q`, `f`, `l`, `c` Quick, Float, Long and
+  Long variables, `w1`, `w2` Words, `l1`, `l2` Longs, `a2` a Long array
+  of two dimensions: `qconst` (`q=0.9`), `fconst` (`f=0.5`), `fnegconst`
+  (`f=-2.5`), `lconstf` (`l=1.9`: a constant with a point under a Long),
+  `lmulf` (`f=l*f1`), `qaddf` (`f=x+f1`, `x` a Quick), `idx2`
+  (`c=a2(w1,w2)`), `idx2c` (`c=a2(1,2)`), `idx2l` (`c=a2(l1,l2)`), `idx2e`
+  (`c=a2(w1+1,w2+1)`), `wneg` (`l=-1`), `wplusl` (`l=w1+l1`), `lmod256`
+  (`c=l MOD 256`), `qparm` (`q=QLimit(0.9,0,1)`), `fmul2` (`f=2*f1`) and
+  `idx2w` (`c=a2(1,jw*kw)`, a Word product as index). The Word and Byte
+  `Mod` by 16 are `bmath.wmod16` and `bmath.bmod16`. Its targets come from
+  `perf-original` like those of `bmath`.
   `bgfx` measures blits (Blit, Block, ClipBlit, BBlit, QBlit), the
   collision commands, drawing, Print and NPrint on a bitmap, Show and
   RGB. Behind these (`sblit` to `printf`, 320 x 256 x 3 second bitmap
