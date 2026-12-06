@@ -1019,3 +1019,50 @@ Group 4 (task 4.6, D1a, D4), on 45bd17c34 (commit 3917d4654):
   issue of "#1217 and #1176 inside F rows; include lines of
   blitz2-compiler", (2)). `compiler-cli.cmake` got the fourth field WRAP
   of a case (`@INJECT@`), not used by the twin.
+
+Group 4 (task 4.3, D10; decision "The TED-alone bug-orig scripts under
+TED as master", (A) to (D)):
+
+- The crossed combinations, the pairs and the five `@fixed-orig` lines
+  were done before (9a9850ceb), the nine scripts that keep R5's
+  observation too (fb255653c); what 4.3 still had were the eleven and the
+  three `ted-wb-*` scripts.
+- (A): with the return code of task 4.6 the five scripts pass with their
+  expectations under `blitz2:blitz2` (the version requester answered
+  first); re-derived: `ted-outmem-memstack-zero` "13 allocations left,
+  872 bytes" (was 2, 302 under TED alone). The 11 beyond the two of every
+  run are the COMPILER menu (30 bytes and 10 items of 54), which the out
+  of memory path of the start file in `.tomain` (the frame `loadjb`) does
+  not free (`endfree` frees it on the other ways out); under TED alone it
+  was the 30-byte menu alone, counted in the old figure. A port defect of
+  the #370 fix, reported, not fixed here. `ted-screenopen2-ignored`
+  keeps "2 allocations left, 302 bytes" (now 10 and 292 bytes).
+  `ted-screenopen2-label-blitz2` (#1007, already under blitz2) expected
+  `rc=0` (blitz2 2.10 ignored TED's code); by (A) the program returns
+  TED's -1: its expectation is `rc=-1`.
+- (B): teddrive has no click; its new command `toggle ID` flips a toggle
+  gadget's `GFLG_SELECTED` and sends the GADGETUP (lint and
+  `test_tedab` know it). Loaded with tokenise on, tokit clears bit 7 of
+  the text, so #354 and #362 start without a file, switch Tokenise off in
+  DEFAULTS and then Open the file; their expectations are unchanged.
+- (C): the saved files are expected as TED saves them tokenised: lines
+  ending in a 0 byte (`a\0`, `ab\0`, `q\0`).
+- (D): #359's script and `ID.orig` are removed (the row in
+  `docs/ted/deviations.md` says the case is not reachable in the port).
+  #387, #388, #389 copy `blitz2:blitz2` (in R5 the CD's blitz2 2.10,
+  which loads the original TED) into `work/` and start it by wbrun, with
+  `blitz2.info`; #388 stays without a project (its bug needs none, a
+  project hides it) - a reading of "with the project" named in the
+  report. The script is the same in both combinations: R5's comparison
+  is the original TED under the original blitz2.
+- `ID.orig` recorded again (`bug-orig-record`, two agreeing runs each),
+  where R5's observation changed under `blitz2:blitz2`:
+  `ted-fail-returncode-lost` (OK -> CRASH: blitz2 2.10 jumps through
+  what TED's failed start left), `ted-fileopen2-outmem-end` and
+  `ted-wb-info-progfile` (the failing step two later: the version
+  requester), `ted-freeupa5-allocnull-dangling` (TIMEOUT -> OK with the
+  empty file saved), `ted-outmem-memstack-zero` (the re-derived figure in
+  the problem line), `ted-wb-info-shortread` (the icon's name).
+  `ted-freeonly-allocnull-dangling`'s compare run once observed HALT
+  instead of OK; the recording (two runs) and the next compare run gave
+  OK: its file is unchanged.

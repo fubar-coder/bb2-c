@@ -1,17 +1,29 @@
 ; ted-getbchar-latin1-block-end (#362): without tokenising, getbchar
 ; returns a character >= $80 sign-extended, and Block Save takes it as the
-; end of the block.  TED alone (no token list: tokenise off; under blitz2
-; TED tokenises, and tokit clears bit 7 of the text), lines "x",
+; end of the block.  blitz2 (it starts TED) without a file; DEFAULTS:
+; Tokenise switched off (gadget 8, decision "The TED-alone bug-orig
+; scripts under TED as master", (B): loaded with tokenise on, tokit would
+; clear bit 7 of the text), OK; Open of the lines "x",
 ; a$="Größe":NPrint a$, "b"; block from the start of line 1 (F1) to the
 ; end of line 2 (BOTTOM, F2 at the start of line 3), Block Save.
 ; Correct: both lines with their LF in the file; the original ends the
 ; file after a$="Gr.  Fixed in TED-C: getbchar2 zero-extends the byte.
 ; @fixed-orig #362
 ; @file bo.bas "x\na$=\"Gr\xf6\xdfe\":NPrint a$\nb"
-; @source F bo.bas
-; @command blitz2:ted @FILE@
+; @source none
 ; @expect data blk.txt "x\na$=\"Gr\xf6\xdfe\":NPrint a$\n"
-timeout 10
+timeout 15
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 0 3
+wait req "OK" "CANCEL"
+toggle 8
+gad 26
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/bo.bas"
 wait screen
 key 50
 menu 2 1

@@ -3,28 +3,32 @@
 ; look at the result of screenopen: after a failed OpenScreen it prints
 ; into the freed bit planes, refreshes the gadgets of the closed window
 ; and blits the freed character map, and its caller goes on with the
-; closed window.  TED alone under inject (alerts answered): menu OPTIONS
+; closed window.  blitz2 (it starts TED) under inject (alerts answered):
+; menu OPTIONS
 ; closes the screen and reopens it; the bit planes of that second
 ; OpenScreen are not allocated (the chip allocations of 20000..45000
 ; bytes after the start's one: its interleaved bit map, and the separate
 ; planes graphics falls back to - 5 in all on the sessions' Kickstart);
 ; track: the allocations left when TED ends.
 ; Correct (the fix of the issue): the alert "Not enough memory for
-; operation!", TED frees its text and ends with the return code of a
-; failed start, -1 (#357), leaving only the 2 allocations a failed start
-; leaves too (ted-outmem-startfile-freed); the original goes on without
-; a screen.
+; operation!", TED frees its text and the program ends with TED's return
+; code of a failed start, -1 (#357; decision "The TED-alone bug-orig
+; scripts under TED as master", (A)), leaving only the 2 allocations
+; every run of the program leaves (10 and 292 bytes); the original goes
+; on without a screen.
 ; the original waits at a recoverable alert's requester: the alert ends its
 ; session as a crash
 ; @end-on-alert any
 ; @fixed-orig #1007
 ; @source none
-; @command TEDAB:tools/inject alerts track allocfail=20000-45000/chip+1 blitz2:ted
+; @command TEDAB:tools/inject alerts track allocfail=20000-45000/chip+1 blitz2:blitz2
 ; @expect stdout "inject: allocfail: 5 allocations failed"
 ; @expect stdout "inject: alert: Not enough memory for operation!"
 ; @expect stdout "inject: rc=-1"
 ; @expect stdout "inject: track: 2 allocations left, 302 bytes"
 timeout 20
+wait req "OKEE DOKEE"
+gad 1
 wait screen
 menu 0 3
 wait exit

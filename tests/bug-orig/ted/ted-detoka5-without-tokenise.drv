@@ -1,18 +1,30 @@
 ; ted-detoka5-without-tokenise (#354): Block Save writes the middle lines
 ; of a block through detoka5 even without tokenising, so a Latin-1
-; character and the byte behind it become a token name.  TED alone (no
-; token list: tokenise off; under blitz2 TED tokenises, and tokit clears
-; bit 7 of the text), lines "a", "; Größe", "b", "c"; block from the start
-; of line 1 (F1) to the end of line 3 (BOTTOM, F2 at the start of line 4),
-; Block Save.  Correct: the three lines as they are; the original writes a
+; character and the byte behind it become a token name.  blitz2 (it
+; starts TED) without a file; DEFAULTS: Tokenise switched off (gadget 8,
+; decision "The TED-alone bug-orig scripts under TED as master", (B):
+; loaded with tokenise on, tokit would clear bit 7 of the text), OK; Open
+; of the lines "a", "; Größe", "b", "c"; block from the start of line 1
+; (F1) to the end of line 3 (BOTTOM, F2 at the start of line 4), Block
+; Save.  Correct: the three lines as they are; the original writes a
 ; token name for ö and ß.  Fixed in TED-C: without tokenise the middle
 ; lines are written from the line as they are.
 ; @fixed-orig #354
 ; @file bo.bas "a\n; Gr\xf6\xdfe\nb\nc"
-; @source F bo.bas
-; @command blitz2:ted @FILE@
+; @source none
 ; @expect data blk.txt "a\n; Gr\xf6\xdfe\nb\n"
-timeout 10
+timeout 15
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 0 3
+wait req "OK" "CANCEL"
+toggle 8
+gad 26
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/bo.bas"
 wait screen
 key 50
 menu 2 1
