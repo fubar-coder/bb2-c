@@ -346,7 +346,7 @@ static void useact(struct expract *a)
 
 UBYTE *findtokeact(UWORD tok, struct blitzlib **libp)
 {
-    UBYTE *sub = findtoke(tok, libp);
+    UBYTE *sub = b2findtoke(tok, libp);
 
     stateact(useact, *libp, (*libp)->libnum, 0);
     return sub;
@@ -2771,7 +2771,7 @@ UWORD doleb(UWORD t) { (void)t; return dolecmp2(*cmp0); }
 UWORD dogtb(UWORD t) { (void)t; return dogtcmp2(*cmp0); }
 UWORD dogeb(UWORD t) { (void)t; return dogecmp2(*cmp0); }
 UWORD doeqw(UWORD t) { (void)t; return doeqcmp2(*cmp1); }
-UWORD donew(UWORD t) { (void)t; return donecmp2(*cmp1); }
+UWORD b2donew(UWORD t) { (void)t; return donecmp2(*cmp1); }
 UWORD doltw(UWORD t) { (void)t; return doltcmp2(*cmp1); }
 UWORD dolew(UWORD t) { (void)t; return dolecmp2(*cmp1); }
 UWORD dogtw(UWORD t) { (void)t; return dogtcmp2(*cmp1); }
@@ -3243,7 +3243,7 @@ struct opentry operators[] = {
     { TOK_MOD, { domodb, domodw, domodl, domodq, domodf, 0, 0 }, 5000 },
     { '^', { dopow, dopow, dopow, dopow, dopow, 0, 0 }, 7000 },
     /* [15] opeq */ { '=', { doeqb, doeqw, doeql, doeql, doeqf, doeql, doeqs }, 2000 },
-    /* [16] opne */ { 0x3c3e, { doneb, donew, donel, donel, donef, donel, dones }, 2000 },
+    /* [16] opne */ { 0x3c3e, { doneb, b2donew, donel, donel, donef, donel, dones }, 2000 },
     /* [17] oplt */ { '<', { doltb, doltw, doltl, doltl, doltf, doltl, dolts }, 2000 },
     /* [18] ople */ { 0x3c3d, { doleb, dolew, dolel, dolel, dolef, dolel, doles }, 2000 },
     /* [19] opgt */ { '>', { dogtb, dogtw, dogtl, dogtl, dogtf, dogtl, dogts }, 2000 },

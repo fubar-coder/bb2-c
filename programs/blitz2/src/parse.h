@@ -85,7 +85,7 @@ extern const char *errmsg;
    cleanup; with TED-C (ed_hasnomem) err shows no error requester but
    makes TED's notice pending.  nomemnote: a failure outside an error
    frame (the object buffers, the libraries) makes the notice pending.
-   nomemshow, where blitz2 returns to the editor (menu_c, loadxtra_c, the
+   nomemshow, where blitz2 returns to the editor (b2_menu, b2_loadxtra, the
    start): the pending notice - TED-C's out of memory alert (ed_nomem),
    another editor (TED 1.1, the command line's frame) gets the error
    nomemtext (ed_error). */
@@ -183,7 +183,7 @@ NORETURN void defaerr(void);       /* "Default without Select" */
 NORETURN void eselerr(void);       /* "End Select without Select" */
 NORETURN void cbraerr(void);       /* "Previous Case Block too Large" */
 NORETURN void caseerr(void);       /* "Case Without Select" */
-NORETURN void tokeerr(void);       /* "Illegal TokeJsr token number" */
+NORETURN void b2tokeerr(void);       /* "Illegal TokeJsr token number" */
 NORETURN void opterr(void);        /* "Optimizer Error! - $ffff,$ffff." (opchars/opchars2 never patched) */
 NORETURN void blitzerr(void);      /* "Only Available in Blitz mode" */
 NORETURN void amigaerr(void);      /* "Only Available in Amiga mode" */

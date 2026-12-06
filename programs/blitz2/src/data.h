@@ -48,11 +48,7 @@ extern ULONG dirpcat;                   /* 14683 direct mode pc */
 extern WORD  diropt;                    /* 14684 */
 extern ULONG dira4, dira5, dira6;       /* 14685 direct mode saved regs */
 extern ULONG dirstack;                  /* 14688 */
-/* 14689 editor callback table (ted.s comdata): longword slots, mostly
-   code pointers (0 openreq, 8 getinput, 28 refgads, 32 getinput2,
-   56 tokone, 68 actgad ...), some data (40 = myscreen).  Index = off/4.
-   Use the ed_*() wrappers of main.h. */
-extern APTR *comdata;
+/* 14689 comdata, the editor's table: the host's (b2host.h, comhost.c) */
 
 /* --- built-in type nodes (14833-14860) ---------------------------
  * alltypes -> bytetype -> wordtype -> longtype -> quicktype -> floattype
@@ -266,10 +262,9 @@ void optreqdone(void);                  /* options.src: free it */
 
 extern UBYTE vers;                      /* 15343 .xtra version (asm word, used as byte) */
 
-/* 15345/15412: called by the editor through edstruct via loadxtra_stub /
-   savextra_stub (glue.h): r->d[7] = file handle, r->a[6] = DOSBase.
-   loadxtra_c and savextra_c are declared in glue.h. */
-void menu4(void);                       /* 15456 menu: compiler options */
+/* 15345/15412 loadxtra, savextra: b2_loadxtra and b2_savextra
+   (b2api.h), called by the editor */
+void b2menu4(void);                       /* 15456 menu: compiler options */
 void menu4c(void);                      /* 15483 (menu4 fallthrough) */
 /* 15592 gadget 17 ok / 18 -> menu0 / 19 -> menu1; allchg/reschg: menu4c's
    change flags (asm globals) */

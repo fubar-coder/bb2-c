@@ -220,7 +220,7 @@ void savefile(void)
         return;
     }
 
-    sleepon();
+    ed_sleepon();
     anyerrs = -1;                           /* forces a recompile before Run */
     if (ext_savefile())
         goto l_icon;
@@ -340,7 +340,7 @@ l_icon:
         }
         *end = 0;
     }
-    pointeron();
+    ed_pointeron();
     errjmp = olderr;                        /* DIFF: see above */
 }
 
@@ -569,7 +569,7 @@ UWORD resloc(void)
 void err(const char *msg)
 {
     if (!dirmode) {
-        pointeron();
+        ed_pointeron();
         if (!ezerr) {
             if (cfetchmode)
                 libat = oldlibat;           /* fix up lib thing. */
@@ -770,7 +770,7 @@ NORETURN void defaerr(void) { err("Default without Select"); }                  
 NORETURN void eselerr(void) { err("End Select without Select"); }                            /* blitz2.s:7282 */
 NORETURN void cbraerr(void) { err("Previous Case Block too Large"); }                        /* blitz2.s:7285 */
 NORETURN void caseerr(void) { err("Case Without Select"); }                                  /* blitz2.s:7288 */
-NORETURN void tokeerr(void) { err("Illegal TokeJsr token number"); }                         /* blitz2.s:7291 */
+NORETURN void b2tokeerr(void) { err("Illegal TokeJsr token number"); }                         /* blitz2.s:7291 */
 NORETURN void blitzerr(void) { err("Only Available in Blitz mode"); }                        /* blitz2.s:7299 */
 NORETURN void amigaerr(void) { err("Only Available in Amiga mode"); }                        /* blitz2.s:7302 */
 NORETURN void interr4(void) { err("Illegal Interrupt Number"); }                             /* blitz2.s:7305 */

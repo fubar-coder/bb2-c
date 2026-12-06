@@ -1,8 +1,7 @@
 /*
  * main.h - chunk 01 (blitz2.s 1-1911 + wbheader, options2.src.new data
- * is chunk 10, asmmac): startup (main() replaces wbheader), equates, the
- * token list / edstruct / menus handed to the editor, editor (comdata)
- * wrappers, object-code templates (`objects`), menu handlers, running the
+ * is chunk 10, asmmac): the compiler's start and end (b2api.h), equates,
+ * the token list and menu handed to the editor, object-code templates (`objects`), menu handlers, running the
  * compiled program, libs directory scan, asmmac checker routines.
  * See notes/survey-01.md.
  *
@@ -158,29 +157,7 @@
 
 /* The program's start (progmain.c: main and blitz2main replace wbheader)
    calls b2_runonstack, then b2_start, the editor's main loop and b2_end
-   (blitz2.s begin, split where it calls the editor). */
-
-/* Fixed (#1080): run fn(arg) on a stack of the compiler's own when the
-   stack of the start (the CLI command's, fromcli, or the process's) is
-   smaller than the compiler's C recursion needs (main.c, COMPILERSTACK;
-   glue.h stackcall); sets the stack check's limit (stacklimit).  Returns
-   fn's result, RETURN_FAIL if the stack cannot be allocated. */
-int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli);
-/* blitz2.s:1353 begin up to the editor's main loop: the compiler's
-   allocations, the editor (ed_init), the version requester, the
-   libraries, defaultdbug; stack = the stack size of the compiled
-   programs (stackfuck).  FALSE: failed, the editor is not to be run;
-   b2_end follows in either case */
-BOOL b2_start(ULONG stack);
-/* blitz2.s:1448-1477 begin's cleanup after the editor's main loop (or a
-   failed b2_start); returns returncode (1285) */
-WORD b2_end(void);
-/* the editor, loaded and initialised where blitz2.s loads it (b2_start,
-   @1392): seglist, init, comdata; FALSE if it cannot be loaded or its
-   init fails (then nothing of it is left).  ed_exit releases it (b2_end,
-   fail3).  Both in progmain.c */
-BOOL ed_init(void);
-void ed_exit(void);
+   (b2api.h; blitz2.s begin, split where it calls the editor). */
 /* Fixed (#1267): the stack check's limit for the stack in use, the
    current task's (stackcheck.h, main.c) with the reserve of direct mode
    (direct) or the compiler's; 0 when the stack pointer is outside the
@@ -191,89 +168,26 @@ ULONG stackfloor(BOOL direct);
    compiler's own stack, if it has more room than the program's; FALSE:
    the program's own (main.c) */
 BOOL dirmodestack(struct StackSwapStruct *s);
-extern struct Task *us;              /* wb:108 our task (Signal target) */
-extern WORD returncode;               /* 1285 */
+extern struct Task *b2us;              /* wb:108 our task (Signal target) */
+extern WORD b2returncode;               /* 1285 */
 
 /* ====================================================== editor interface */
 
-/* comdata (data.h: APTR *comdata) = ted.s `comdata` table.  Raw slots: */
-#define CD_L(off)  (*(ULONG *)((UBYTE *)comdata + (off)))
-#define CD_W(off)  (*(UWORD *)((UBYTE *)comdata + (off)))
-#define CD_FN(off) ((APTR)CD_L(off))
-/* data fields */
-#define CD_COMBITMAP 36   /* L: plane 0 of the editor screen (the original
-                             compiler's racing stripe; not used, #980) */
-#define CD_MYSCREEN  40   /* L: editor screen */
-#define CD_EXTINT    44   /* L: editor's IntuitionBase */
-#define CD_MYWINDOW2 80   /* L: editor window */
-#define CD_BMAPMUL   92   /* W: bytes per bitplane row (not used, #980) */
-#define CD_REQWINDOW 94   /* L: requester window (UserPort for stop signal) */
-/* behind the original table, TED-C only (#980; docs/ted/comdata.md): the
-   original TED has its words topskip (< 256) and botskip at 98, so the
-   long there is never CD_PROGMAGIC */
-#define CD_PROGMARK  98   /* L: CD_PROGMAGIC if the editor has 102 */
-#define CD_PROGRESS  102  /* L: the progress call (ed_progress) */
-#define CD_PROGMAGIC 0x54454470UL   /* 'TEDp' */
-/* TED-C only, behind the progress call (#369, docs/ted/comdata.md):
-   valid if CD_PROGMARK and CD_MEMMARK hold their magic; CD_MEMCOUNT
-   entries follow from CD_MEMENTRY on */
-#define CD_MEMMARK   106  /* L: CD_MEMMAGIC */
-#define CD_MEMMAGIC  0x5445446dUL   /* 'TEDm' */
-#define CD_MEMCOUNT  110  /* L: number of entries from 114 on */
-#define CD_NOMEM     114  /* entry 0: TED's out of memory alert (ed_nomem) */
-#define CD_REQFAIL   118  /* entry 1: requesters may fail (ed_reqfail, #1008) */
+/* The editor's services and data: b2host.h (the host program's; the
+   original's comdata table in comhost.c).  comdata+88 extalloc: not
+   called by blitz2-c (doallocmem, stmts.h, #369) */
 
-/* typed wrappers, all via callregs(); asm register usage in comments */
-void  ed_screenclose(void);                 /* -8  close editor screen */
-void  ed_screenopen2(void);                 /* -4  reopen it */
-BOOL  ed_openreq(struct Requester *req);    /* 0   a0=req template; FALSE: not opened
-                                                   (only after ed_reqfail, #1008) */
-void  ed_closereq(void);                    /* 4 */
-BOOL  ed_getinput(WORD *gadget);            /* 8   wait; TRUE if d7==-1 (gadget),
-                                                   *gadget = GadgetID (d6, or menu code) */
-void  ed_error(const char *msg);            /* 12  a0=msg, modal, waits OK */
-void  ed_detokallz(void);                   /* 16 */
-void  ed_tokall(void);                      /* 20 */
-char *ed_ezfreq(char *path, char *name, const char *title);
-                                            /* 24  a0 path,a1 name,a2 title;
-                                                   Z=1 cancel -> NULL, else d0 */
-void  ed_refgads(struct Gadget *g, WORD n); /* 28  a0 gadget, d0 count */
-LONG  ed_getinput2(WORD *gadget);           /* 32  poll: returns d7 (0 = no
-                                                   input, -1 gadget, *gadget id) */
-void  ed_tokone(UBYTE *line);               /* 56  a0 line, tokenise in place */
-void  ed_openio(void);                      /* 60  open program IO window */
-void  ed_closeio(void);                     /* 64 */
-ULONG ed_actgad(struct Gadget *g);          /* 68  a0 gadget; returns d0 (0 = failed) */
-void  pointeron(void);                      /* 1490 comdata+72 normal pointer */
-void  sleepon(void);                        /* 1494 comdata+76 busy pointer */
-void  ed_progress(UWORD bar, UWORD column); /* 102 d0 bar (0 main, 1-3 include
-                                                   level), d1 byte column: toggle
-                                                   that cell of the progress bar;
-                                                   only if CD_PROGMARK (#980) */
-/* number of the entries of the out of memory addition (CD_MEMCOUNT), 0
-   for an editor without it (the original TED, the command line's frame) */
-ULONG ed_memcount(void);
-#define ed_hasnomem() (ed_memcount() >= 1)
-void  ed_nomem(void);                       /* 114 TED's out of memory alert;
-                                                   only if ed_hasnomem() (#369) */
-void  ed_reqfail(void);                     /* 118 a requester that cannot be opened:
-                                                   the alert, openreq returns d0 = 0,
-                                                   error returns; only if
-                                                   ed_memcount() >= 2 (#1008) */
-/* comdata+88 extalloc: not called by blitz2-c (doallocmem, stmts.h, #369) */
-
-/* data handed to the editor (exact byte layout, see structs.h) */
+/* data handed to the editor (b2api.h) */
 /* 283 first token; list ends at toktnum33.  The nodes are members of one
    object (struct tokimage, defined in main.c).  `tokens` is the first node
    of the token list of the program's mode (ext.h): tokimg's in BB2 mode */
 extern struct tokimage tokimg;
 #define tokens (*ext_toklist)
-extern struct edstruct edstruct;      /* 274 */
-extern const char menus[];            /* 724 "COMPILER\0" + items "TEXT\0" key, 0 */
+/* 274 edstruct: the host's (comhost.c), 724 menus: b2_menus (b2api.h) */
 
-/* callbacks called BY the editor: menu_stub/menu_c (glue.h), loadxtra_c /
-   savextra_c (chunk 10).  menu_c: in d6 item, a5 firstitem, d7 numlines;
-   out d0 = menuret.  Dispatch table menuadds (741) is static in main.c. */
+/* called BY the editor: b2_menu (main.c), b2_loadxtra / b2_savextra
+   (chunk 10), b2api.h.  Dispatch table menuadds (741) is static in
+   main.c. */
 
 /* ============================================= object-code templates */
 
@@ -450,7 +364,7 @@ extern struct Requester verreq;       /* 839 version box, gadget id 1 OK */
 
 /* ======================================================= globals */
 
-extern UBYTE undobuffer[128];         /* 748 long aligned; lib path buffer,
+extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer,
                                          argreq string gadget undo buffer */
 extern char libsdir[];                /* 750 "blitz2:userlibs/" */
 extern UWORD regat;                   /* 1266 register being used */
@@ -461,7 +375,7 @@ extern UWORD lastchar;                /* 1270 */
 extern struct type *thistype;         /* 1271 NEWTYPE being built */
 extern WORD linemode;                 /* 1274 0 normal, else NEWTYPE mode */
 extern UWORD linesleft;               /* 1275 */
-extern struct editem *thisitem;       /* 1276 current line (starts at
+extern struct editem *b2thisitem;       /* 1276 current line (starts at
                                          (struct editem *)&firstitem) */
 extern struct var *firstvar;          /* 1277 */
 extern struct alllocal *alllocals;    /* 1278 */
@@ -469,8 +383,8 @@ extern struct var *firstlocal;        /* 1279 */
 extern struct var *firstglob;         /* 1280 */
 extern WORD varoff;                   /* 1281 global var offset (a5) */
 extern WORD locvaroff;                /* 1282 local var offset (a4) */
-extern struct editem *firstitem;      /* 1283 first editor line (pseudo node) */
-extern UWORD numlines;                /* 1284 */
+extern struct editem *b2firstitem;      /* 1283 first editor line (pseudo node) */
+extern UWORD b2numlines;                /* 1284 */
 extern struct ifnode *firstif;        /* 1286 */
 
 extern BPTR dseg;                     /* 1485 debugger seglist */
@@ -485,7 +399,7 @@ extern volatile BPTR tasklock;        /* 1675 cwd for the program (borrowed) */
 extern struct Task * volatile panictask; /* 1676 program process */
 extern ULONG panicbit;                /* 1677 */
 extern ULONG panicmask;               /* 1678 1<<panicbit */
-extern char defname[];                /* 1770 "blitz2:deflibs" */
+extern char b2defname[];                /* 1770 "blitz2:deflibs" */
 extern ULONG deflibs;                 /* 1772 its size (0 = absent) */
 extern char acidname[];               /* 1774 "blitz2:acidlibs" */
 extern ULONG acidlibs;                /* 1776 */
@@ -494,7 +408,7 @@ extern ULONG acidlibs;                /* 1776 */
 
 void menu0(void);          /* 1595 compile and run (falls into menu10) */
 void menu10(void);         /* 1605 run */
-void menu1(void);          /* 1556 create executable */
+void b2menu1(void);          /* 1556 create executable */
 void menu8(void);          /* 1778 reload all libs */
 void menu_d(void);         /* 1518 load debug module */
 void loaddmod(const char *name); /* 1528 errjmp -> nodload on failure */
@@ -506,7 +420,7 @@ void flushc(void);         /* 1587 CacheClearU if exec has it (NegSize>=636) */
 ULONG calcvbr(void);       /* 1734 vbr = (AttnFlags highest bit >= 010) ?
                               getvbr() : 0; also returned.  Fixed (#42):
                               the original 0 on a 68010 */
-void flash(void);          /* 1751 debug: COLOR00 flicker */
+void b2flash(void);          /* 1751 debug: COLOR00 flicker */
 void flash2(void);         /* 1758 */
 void flushlibs(void);      /* 1765 AllocMem(256MB) to expunge libs */
 ULONG checklib(const char *name); /* 1784 file size via Examine, 0 if no lock */

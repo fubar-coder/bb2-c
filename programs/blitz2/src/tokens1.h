@@ -28,7 +28,7 @@ NORETURN void docerr(UWORD c);  /* 12293 CERR "text" -> err(namebuff) */
 tokhandler docnif;      /* 12299 CNIF const (called by getchar cond-compile, 05) */
 tokhandler docsif;      /* 12306 CSIF "a" op "b" (ditto) */
 tokhandler dorestore;   /* 12351 Restore [label] */
-tokhandler doread;      /* 12384 Read v,... */
+tokhandler b2doread;      /* 12384 Read v,... */
 tokhandler dodcb;       /* 12501 Dcb.s n,v  (asm: dodcb = dodcb2) */
 #define dodcb2 dodcb
 tokhandler dods;        /* 12532 Ds.s n (the storage written as 0, #969) */

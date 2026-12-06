@@ -451,7 +451,7 @@ void dorestore(UWORD c)
 }
 
 /* blitz2.s:12384 doread */
-void doread(UWORD c)
+void b2doread(UWORD c)
 {
     UWORD namelen;          /* asm d2 after getvname */
     struct var *v;

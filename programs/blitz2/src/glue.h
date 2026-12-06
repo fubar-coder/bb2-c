@@ -56,12 +56,32 @@ ULONG ffpcall(WORD lvo, ULONG arg1, ULONG arg2, UWORD *ccr);
 /* Asm entry stubs: save all registers, call the C handler with the saved
    frame (the handler reads/modifies r->d[]/r->a[]), restore all registers
    (with the handler's modifications) and return with `tst.l d0` flags.
-   The stubs' addresses go into edstruct.
+   REGSTUB(name) defines name_stub calling name_c, in a file compiled
+   without link-time optimisation (glue*.c, comhost.c): the handler is
+   named by the assembler only.
      menu_stub     -> menu_c     (in: d6 item, a5 first line, d7 numlines;
                                   out: d0.w menu return code)
      loadxtra_stub -> loadxtra_c (in: d7 file handle, a6 DOSBase)
      savextra_stub -> savextra_c (in: d7 file handle, a6 DOSBase)
-   stopcode_stub is an exec tc_ExceptCode: in d0 = signals, out d0. */
+   are the editor's (comhost.c, their addresses in edstruct);
+   stopcode_stub (glue.c) is an exec tc_ExceptCode: in d0 = signals, out
+   d0.  The stack frame after the movem is a struct m68kregs; the C
+   handler may change it, the changes become the return registers. */
+#define REGSTUB(name)                                   \
+__asm__(                                                \
+"   .text\n"                                            \
+"   .even\n"                                            \
+"   .globl  _" #name "_stub\n"                          \
+"_" #name "_stub:\n"                                    \
+"   movem.l d0-d7/a0-a6,-(sp)\n"                        \
+GLUE_LOAD_A4                                            \
+"   move.l  sp,-(sp)\n"                                 \
+"   jsr     _" #name "_c\n"                             \
+"   addq.l  #4,sp\n"                                    \
+"   movem.l (sp)+,d0-d7/a0-a6\n"                        \
+"   tst.l   d0\n"                                       \
+"   rts\n"                                              \
+)
 extern void menu_stub(void), loadxtra_stub(void), savextra_stub(void);
 extern void stopcode_stub(void);
 void menu_c(struct m68kregs *r);

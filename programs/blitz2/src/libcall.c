@@ -1153,7 +1153,7 @@ struct blitzlib *tokejsr2(UWORD token)
 struct blitzlib *tokejsr(UWORD token)
 {
     struct blitzlib *bl;
-    UBYTE *sub = findtoke(token, &bl);
+    UBYTE *sub = b2findtoke(token, &bl);
 
     return makelibsub(bl, (ULONG)(sub - (UBYTE *)bl));
 }
@@ -1454,7 +1454,7 @@ static void jsruse3(struct blitzlib *bl, UBYTE *sub)
 void tokuse(UWORD token)
 {
     struct blitzlib *bl;
-    UBYTE *sub = findtoke(token, &bl);
+    UBYTE *sub = b2findtoke(token, &bl);
 
     jsruse3(bl, sub + 6);
 }
