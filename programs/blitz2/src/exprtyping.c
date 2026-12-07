@@ -944,6 +944,9 @@ static unsigned frac_shift_post(struct ctx *c, struct exprtyping_node *n, unsign
     return FW_48;
 }
 
+/* a shift n of the fractional world: its left operand by the fractional
+   world if it is a Quick, else by the operand typing (the shift
+   exception); the format by frac_shift_post */
 static unsigned frac_shift(struct ctx *c, struct exprtyping_node *n, unsigned want)
 {
     unsigned lt, lf = ET_QUICK, fl = FW_WHOLE;
@@ -1124,6 +1127,10 @@ static __attribute__((noinline)) int frac_pre(struct ctx *c, struct exprtyping_n
     return 0;
 }
 
+/* the fractional world's value format of the subtree top under want
+   (force: a 48.16 operation above): down the left operands (frac_pre),
+   up again by the links the way down set (frac_post); *from is ET_QUICK
+   (the left operand's type of a Quick chain) */
 static unsigned frac_value(struct ctx *c, struct exprtyping_node *top, unsigned want, int force, unsigned *from)
 {
     struct exprtyping_node *n = top;
@@ -1822,6 +1829,10 @@ static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, 
     return 0;
 }
 
+/* the type of the subtree top by the operand typing under want, beside the
+   type of a sibling and in role: down the left operands (typed_pre), up
+   again by the links the way down set (typed_post); a right operand is
+   typed by recursion inside typed_post */
 static unsigned typed(struct ctx *c, struct exprtyping_node *top, unsigned want, unsigned beside, int role)
 {
     struct exprtyping_node *n = top;
@@ -2386,6 +2397,8 @@ static int cls_known(const struct exprtyping_node *n, unsigned reach, unsigned s
     return 1;
 }
 
+/* the class *o of k reached as reach and sib, kept in k for this
+   classification (cls_known) */
 static void cls_keep(const struct exprtyping_node *k, unsigned reach, unsigned sib, const struct cls *o)
 {
     struct exprtyping_node *n = (struct exprtyping_node *)k;
