@@ -376,6 +376,8 @@ if(BLITZ2_AB3)
 endif()
 add_subdirectory(tests/ted-ab)
 add_subdirectory(site/tests)
+# the generator of the mathffp reference data (m68k, not ALL: the target ffp-rom-reference)
+add_subdirectory(tools/ffpref/amiga)
 # the environment file and the token list of the tests of the BASIC test model
 # (after the directories that define the programs and libraries it names)
 basic_test_model_env()

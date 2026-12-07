@@ -4467,6 +4467,26 @@ reference build into the build directory and compares it with the
 committed file byte for byte; `ted_checkdata_reference_check_wrong` (a
 changed byte must fail) and `_check_right` check that comparison.
 
+## The FFP reference data
+
+`tests/data/ffp-rom-reference.bin` holds the results of the Kickstart
+ROM's `mathffp.library` (40.1, the a1200) for 366 operands, 39,400 pairs
+and 901 whole numbers, each with the condition codes of its call
+(`SPFix`, `SPFlt`, `SPCmp`, `SPTst`, `SPAbs`, `SPNeg`, `SPAdd`, `SPSub`,
+`SPMul`, `SPDiv`, `SPFloor`, `SPCeil`; derived data, results of
+arithmetic). The tests read only this file. It is made again only on
+demand, by hand, in the emulator:
+
+```
+cmake --build --preset amiga --target ffp-rom-reference
+```
+
+(the generator `tools/ffpref/amiga/ffpgen.c` in `amiga_run`, its text
+through `ffpref convert`; the operands, the text and the file's format:
+[`tools/ffpref`](../tools/ffpref/README.md)). A changed file is a changed
+reference and is committed with its reason. The converter's test with
+broken input lines: `ffpref` (`tools/tests/test_ffpref.cpp`).
+
 ## Test statistics
 
 Every test preset writes a JUnit file of its run into the build

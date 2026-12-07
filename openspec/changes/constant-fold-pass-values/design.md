@@ -355,6 +355,22 @@ becomes an emulator test (`amiga_run`) that regenerates the results and
 compares them with the file, so the file's origin is checkable.
 `Point: 0.6 MB of reference data in tests/data — L2 Possible / I1 Low / E2 Reasoned → Monitor`
 
+Findings of task 1.4 (2026-12-07). The user changed the plan of the
+paragraph above (round first-release, "FFP reference data: regenerated
+only on demand"): no registered emulator test; the generator
+(`tools/ffpref/amiga/ffpgen.c`, from `t.c`) runs by hand through the
+target `ffp-rom-reference`, and the tests read the stored file. The
+generator's run in the emulator reproduced the tester's results exactly,
+except `t.c`'s `tst` column: `t.c` passed `SPTst`'s operand in d0, the
+LVO reads d1, so that column had no meaning; `ffpgen` passes d1. It adds
+the condition codes N, Z, V, C of every call (one hex digit; X is not
+read), `SPFloor` and `SPCeil` (in the same run, the U lines). A division
+by 0 is not in the data: the ROM's `SPDiv` traps on it (divide by zero,
+vector 5; the first run crashed there). The file is a compact binary of
+964,717 bytes (366 operands, 39,400 different pairs of the 43,720 lines,
+901 `SPFlt` values; 24 bytes a pair: four results, the compare, the
+condition codes), not 0.6 MB: that figure was the gzip'd text.
+
 `Point: the host FFP differs from the ROM for operands outside the reference data — L2 Possible / I2 Medium / E2 Reasoned → Plan` (it is a test model now, not the compiler: a difference shows as a model or host-compile mismatch and is corrected in the test infrastructure)
 
 ### D5. "Division by Zero" of two constants (answer (a): A1)
