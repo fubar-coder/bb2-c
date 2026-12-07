@@ -1349,6 +1349,8 @@ static unsigned wb_need1(const struct exprtyping_node *n)
         return n->typed && n->fmt != ETF_Q48 && n->t == ET_QUICK ? 16 : 32;
     switch (n->kind) {
     case ETN_VAR:
+        if (n->boolv)
+            return 1;       /* a comparison's -1 or 0 */
         switch (n->type) {
         case ET_BYTE: return 8;
         case ET_WORD:
@@ -1572,6 +1574,12 @@ static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprty
             T = ET_QUICK;
         } else {
             T = tmax(wt, tmax(lt, rt));
+            /* single-expression-emitter task 5.3: a * of two Byte or Word
+               operands under a Long destination is muls.w (its product a
+               Long, exact), not the Long product of the destination's
+               width */
+            if (op == ETO_MUL && wt == ET_LONG && lt >= ET_BYTE && lt <= ET_WORD && rt >= ET_BYTE && rt <= ET_WORD)
+                T = ET_WORD;
         }
     } else if (op == ETO_POW) {
         /* dopow: each operand straight to Float (task 3.1) */
@@ -1588,6 +1596,13 @@ static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprty
             T = tmax(wt, tmax(lt, rt));
         if (T == ET_QUICK && wt == ET_LONG)
             T = ET_LONG;        /* the Quick rounded down, as under today's Long */
+        /* single-expression-emitter task 5.3: AND, OR and EOR of two Byte or
+           Word operands under a Long destination in a Word (the bits of the
+           sign-extended operands are those of the Word's, extended once
+           at the end) */
+        if ((op == ETO_AND || op == ETO_OR || op == ETO_EOR || op == ETO_AMP || op == ETO_BAR) && wt == ET_LONG
+            && lt >= ET_BYTE && lt <= ET_WORD && rt >= ET_BYTE && rt <= ET_WORD)
+            T = ET_WORD;
         if ((is_bit(op) || is_shift(op)) && T == ET_FLOAT)
             return refuse(c);
         if (op == ETO_MOD && (T == ET_QUICK || T == ET_FLOAT)
@@ -1826,6 +1841,78 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *top, unsigned want,
 
 /* ------------------------------------------------------------ the root */
 
+/* the exact range of the value of n as 16.16 (lo, hi: the value times
+   65536) where it is known from n alone: a Byte or Word variable, a
+   comparison (-1 or 0), a folded constant exact in 16.16; *whole: every
+   value whole */
+static int q16_range(const struct exprtyping_node *n, int64_t *lo, int64_t *hi, int *whole)
+{
+    if (folded(n)) {
+        struct rq a = const_value(n);
+        int64_t m;
+
+        if (!a.ok || exprarith_mulovf(a.n, (int64_t)65536, &m) || m % a.d)
+            return 0;
+        *lo = *hi = m / a.d;
+        *whole = a.d == 1;
+        return 1;
+    }
+    *whole = 1;
+    if (is_cmp(n) || (n->kind == ETN_VAR && n->boolv)) {
+        *lo = -65536;
+        *hi = 0;
+        return 1;
+    }
+    if (n->kind == ETN_VAR && (n->type == ET_BYTE || n->type == ET_WORD)) {
+        *lo = n->type == ET_BYTE ? -128 * 65536 : -32768 * 65536;
+        *hi = n->type == ET_BYTE ? 127 * 65536 : 32767 * 65536;
+        return 1;
+    }
+    return 0;
+}
+
+/* single-expression-emitter task 5.3 (the user's decision of 2026-12-07):
+   a 48.16 + - or * at the top whose operands' ranges are known
+   (q16_range) and whose every value is exact in 16.16 (a product with a
+   whole operand) and in the Quick range is the 16.16 operation: the same
+   value without the pair, the run-time fit or the saturation */
+static int q16_narrow(struct exprtyping_node *n)
+{
+    int64_t a0, a1, b0, b1, c[4], lo, hi;
+    int aw, bw, i;
+
+    if (n->kind != ETN_BIN || n->o.path != ETY_Q48 || (n->op != ETO_ADD && n->op != ETO_SUB && n->op != ETO_MUL)
+        || !q16_range(n->l, &a0, &a1, &aw) || !q16_range(n->r, &b0, &b1, &bw))
+        return 0;
+    if (n->op == ETO_MUL) {
+        if (!aw && !bw)
+            return 0;
+        /* a whole operand: the product of the raw values divided by 65536 exactly */
+        c[0] = a0 * b0 / 65536;
+        c[1] = a0 * b1 / 65536;
+        c[2] = a1 * b0 / 65536;
+        c[3] = a1 * b1 / 65536;
+    } else {
+        c[0] = c[1] = n->op == ETO_ADD ? a0 + b0 : a0 - b1;
+        c[2] = c[3] = n->op == ETO_ADD ? a1 + b1 : a1 - b0;
+    }
+    lo = hi = c[0];
+    for (i = 1; i < 4; i++) {
+        lo = c[i] < lo ? c[i] : lo;
+        hi = c[i] > hi ? c[i] : hi;
+    }
+    if (lo < INT32_MIN || hi > INT32_MAX)
+        return 0;
+    n->o.path = ETY_Q16;
+    n->o.las = n->o.ras = ET_QUICK;
+    n->o.lwide = n->o.rwide = 0;
+    n->o.result = ET_QUICK;
+    n->o.fast = 0;
+    n->t = ET_QUICK;
+    n->fmt = ETF_Q16;
+    return 1;
+}
+
 /* the fast path of a 48.16 operation: both operands narrow, their 48.16
    value the sign extension of a 16.16 one (a Quick, a Byte or Word value,
    a comparison's Word, a constant in the Quick range, a 16.16 result) */
@@ -1906,6 +1993,8 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
            in 16.16 or 48.16 as frac_shift decides */
         unsigned from, f = frac_value(&c, root, want == ET_FLOAT ? 0 : want, 0, &from);
 
+        if (f == FW_48 && !c.refused && !c.dry && (!want || want == ET_QUICK) && q16_narrow(root))
+            f = FW_16;
         res->fmt = f == FW_48 ? ETF_Q48 : ETF_Q16;
         if (c.refused)
             ;

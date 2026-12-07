@@ -5559,6 +5559,20 @@ static void p5binop(struct exprnode *n, struct expract *act)
     l = r ? p5pop() : NULL;
     if (!l)
         return;
+    if (exprtype_iscompare(n->op) && n->tbefore == T_STRING) {
+        /* single-expression-emitter task 5.3 (design D1): a comparison of
+           strings is a leaf of the pass, its Word, its code the build's
+           (from the left operand's first action to the comparison's) */
+        p = p5new(ETN_VAR);
+        p->t.type = T_WORD;
+        p->t.boolv = 1;
+        p->lkind = P5L_OTHER;
+        p->x = n;
+        p->prev = l->prev;
+        p->last = act;
+        p5push(p);
+        return;
+    }
     p = p5new(ETN_BIN);
     p->t.op = (UBYTE)n->op;
     p->t.l = &l->t;
@@ -9372,7 +9386,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     if (!p5mk[p5nm].bad && p5sp == p5mk[p5nm].sp + 1)
         root = p5stk[p5sp - 1];
     p5sp = p5mk[p5nm].sp;
-    if (!root || constmode || root->depth > P5DEPTH || asked > T_FLOAT || (unk && asked) || p5hasstr(&root->t)) {
+    if (!root || constmode || root->depth > P5DEPTH || asked == T_STRING || p5hasstr(&root->t)) {
         if (bigs)
             overerr();              /* #1250: no 48.16 constant without the pass */
         if (relax)
@@ -9385,7 +9399,9 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         }
         return FALSE;
     }
-    want = unk ? 0 : asked;
+    /* an address asked for is a Long (single-expression-emitter design D6;
+       no caller asks for one); no type asked (unk) wants none */
+    want = unk ? 0 : asked == T_ADDR ? T_LONG : asked;
     root->t.case48 = (UBYTE)(wide && evalcase48);
     if (wide) {
         /* a Case: whether it is a plain constant (selcasefits, #1238) */
