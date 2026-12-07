@@ -385,6 +385,67 @@ TEST_CASE("exprfold: what is not folded here", "[exprfold]")
     CHECK(!ok);
 }
 
+namespace {
+
+uint32_t model_op(unsigned op, uint32_t a, uint32_t b)
+{
+    switch (op) {
+    case ETO_ADD: return em_ffp_add(a, b);
+    case ETO_SUB: return em_ffp_sub(a, b);
+    case ETO_MUL: return em_ffp_mul(a, b);
+    default: return em_ffp_div(a, b);
+    }
+}
+
+// the Float fold with the matrix's model of mathffp (blitz2: mathffp's
+// routines through MathBase)
+const exprfold_ffp model_ffp = { em_ffp_flt, model_op };
+
+uint32_t ffpop(unsigned op, uint32_t a, uint32_t b)
+{
+    uint32_t r = 0;
+
+    REQUIRE(exprfold_ffpbin(&model_ffp, op, a, b, &r));
+    return r;
+}
+
+uint32_t ffpfrom(unsigned t, uint32_t v)
+{
+    uint32_t r = 0;
+
+    REQUIRE(exprfold_ffpfrom(&model_ffp, t, v, &r));
+    return r;
+}
+
+} // namespace
+
+// the values of tests/blitz2/const-fold.test.bas, measured in the emulator
+// (mathffp): each operation one routine call, a whole operand by SPFlt
+TEST_CASE("exprfold: the Float fold, one routine per operation", "[exprfold]")
+{
+    const uint32_t f01 = 0xCCCCCD3Du, f05 = 0x80000040u, f25 = 0xA0000042u, f15 = 0xC0000041u;
+
+    CHECK(ffpfrom(ET_WORD, 3) == 0xC0000042u);
+    CHECK(ffpfrom(ET_BYTE, 0xff) == 0x800000C1u);         // -1
+    CHECK(ffpfrom(ET_LONG, 300000) == 0x927C0053u);
+    CHECK(ffpfrom(ET_QUICK, 0x00018000u) == f15);          // the Quick 1.5
+    CHECK(ffpop(ETO_MUL, f01, ffpfrom(ET_WORD, 3)) == 0x99999A3Fu);           // 0.1*3
+    CHECK(ffpop(ETO_MUL, f15, ffpfrom(ET_WORD, 3)) == 0x90000043u);           // 1.5*3
+    CHECK(ffpop(ETO_DIV, ffpfrom(ET_WORD, 1), ffpfrom(ET_WORD, 3)) == 0xAAAAAB3Fu);  // 1/3
+    CHECK(ffpop(ETO_SUB, f25, ffpop(ETO_MUL, f05, ffpfrom(ET_WORD, 3))) == 0x80000041u);  // 2.5-0.5*3
+    {
+        uint32_t t = ffpop(ETO_DIV, ffpfrom(ET_WORD, 1), ffpfrom(ET_WORD, 3));
+
+        CHECK(ffpop(ETO_ADD, t, t) == 0xAAAAAB40u);       // 1.0/3+1.0/3
+    }
+    CHECK(ffpop(ETO_MUL, ffpop(ETO_MUL, f01, ffpfrom(ET_WORD, 3)), ffpfrom(ET_WORD, 10)) == 0xC0000142u);
+    uint32_t r = 0;
+
+    CHECK(!exprfold_ffpbin(&model_ffp, ETO_MOD, f15, f15, &r));
+    CHECK(!exprfold_ffpfrom(&model_ffp, ET_QUICK, 0x01000000u, &r));   // 256.0: beyond 2^24/65536
+    CHECK(!exprfold_ffpfrom(&model_ffp, ET_FLOAT, f15, &r));
+}
+
 TEST_CASE("exprfold: Mod is the floor Mod", "[exprfold]")
 {
     int ok;

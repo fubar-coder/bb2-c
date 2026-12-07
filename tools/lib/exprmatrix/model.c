@@ -374,6 +374,12 @@ static uint32_t ffp_div(uint32_t a, uint32_t b)
     return ffp_pack(q, ea - 40 - eb, na != nb, (num % mb) != 0);
 }
 
+uint32_t em_ffp_flt(int32_t v) { return ffp_flt(v); }
+uint32_t em_ffp_add(uint32_t a, uint32_t b) { return ffp_add(a, b, 0); }
+uint32_t em_ffp_sub(uint32_t a, uint32_t b) { return ffp_add(a, b, 1); }
+uint32_t em_ffp_mul(uint32_t a, uint32_t b) { return ffp_mul(a, b); }
+uint32_t em_ffp_div(uint32_t a, uint32_t b) { return ffp_div(a, b); }
+
 static struct rat ffp_rat(uint32_t f)
 {
     uint64_t m;

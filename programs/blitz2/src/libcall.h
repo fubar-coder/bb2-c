@@ -117,6 +117,9 @@ void chkstak(void);
    tokejsr2 (11427) = lasta6 = -1, then tokejsr. */
 struct blitzlib *tokejsr(UWORD token);
 struct blitzlib *tokejsr2(UWORD token);
+/* no asm counterpart: the entry of the routine of `token` in the library
+   loaded (what a constant evaluation's jsr calls) */
+APTR tokeroutine(UWORD token);
 
 /* no asm counterpart: what tokejsr(token) and userjsr(bl, params) use
    (the libraries, the blitz mode flag) and the mode errors they raise, in

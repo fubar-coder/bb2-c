@@ -572,3 +572,60 @@ walks have other frames than the build's code.
   the CD's lmullib gives 1603272705 for `196608*30000`); a `#` constant
   and an expression give the product modulo 2^32 with either library.
   `Data` takes one literal and is no constant evaluation.
+- Task 4.2 (D4). The build's fold is gone (`constfold`, `foldnote`,
+  `foldregs`, `foldoperands`, `foldnotes`, `foldat`, `overchks`,
+  `foldmodtrap`; the notes branch of `divzerochk`, which runs the
+  divisor's code until task 4.3). Where the pass took the build's code of
+  a folded constant (`P5F_KEEP`) it now writes the value that code gave,
+  computed in C: `p5buildval` (whole and Quick: exprfold on the build's
+  decisions; a product of lmullib beyond the Long range by the routine
+  of the library the compiler loaded, `p5libmul` through `tokeroutine`;
+  #1219's Quick Mod by a divisor below 1 is 0; Not) and `p5ffpbuild`
+  (Float: mathffp's routines through `MathBase` by the fold's FFP table,
+  `exprfold_ffp`, whose host test runs the matrix model's FFP,
+  `em_ffp_*`, against the values measured in the emulator). The build's
+  code stays (`P5F_BUILD`, the renamed `P5F_KEEP`) for a lone constant
+  (its leaf's code, `constemit`: no fold) and for a kept subtree with an
+  operator the build does not fold (`BNF_NOFOLD`, `p5nofold`: a Long or
+  Float Mod), whose other folds `p5foldbuild` makes: a Long Mod is
+  modlib's when the program runs, and the CD's modlib gives other values
+  (`compiler-expr-1235-dl-b-01`, `-pl-b-01` with the CD's libraries: a
+  first try wrote the port's floor Mod there and their declared
+  deviations no longer held). The decision which value is taken
+  (`p5constkeep` with `p5consteq`, `p5constlowered`, `p5raised`,
+  `p5constmodfrac`, `p5today`, `p5todaybin`) stays: it keeps the values
+  of the previous commit (#1250's Quick reading of a Float-class
+  constant, the build's FFP fold), so these are not removed (tasks.md:
+  "if nothing else uses them"). A scratch probe on b114a2b29 (an error
+  where `constfold` met a kept subtree whose value `p5buildval`/
+  `p5ffpbuild` do not know) found none over the 561 prev comparisons and
+  the CD sources.
+- The evaluations the pass refuses had their folds from `constfold`
+  too: in the tests `expr-build`'s `arr(3+4,1+1) = 9` and `expr-stack`'s
+  sums of 3000 constants (deeper than `P5DEPTH`), and every operand of the
+  inline assembler (`compiler-copyconst-limit`'s operand of 131 terms was
+  "Expression too Complex" without the fold: its code no longer fit the
+  constant buffer). `p5foldbuild` folds them from the pass's tree at
+  `p5end`'s refusal: each largest subtree of operators of two constants
+  (`BNF_FOLD`) one move of the build's value. The pass now records the
+  tree of an assembler operand (`constmode`) and refuses it at `p5end`;
+  `p5takesconst`, `p5relaxbin` and `p5relaxnot` stay off there, so its
+  errors keep their place. The walks along a chain's left operands are
+  loops (`p5today`, `p5nopall`, `p5foldbuild`, `p5nofold`; `p5foldchain`
+  computes a chain's values from its bottom with the left links turned
+  on the way down and back on the way up, and `p5buildval`/`p5ffpbuild`
+  keep each node's value). A first try took an array of the chain from
+  the arena (`exprtree_alloc` of 12 KB, more than a block): it wrote
+  behind the block, and the driver of `expr-stack` crashed (vector 5)
+  when it ran after its compile in the same session.
+- Not of a constant is a constant of the pass (`p5const`, used by
+  `p5folded`; its value by the classes, `exprtyping_constvalue`):
+  `a = 3-Not 0` is `move.l #4` again (expr-build, slice 2's
+  `PREV_GROW`). A whole constant beyond the Quick range under a wanted
+  Quick is written wrapped (the `swap ; clr.w` of the run-time
+  conversion) where that conversion has no overflow check (runtime error
+  checking with overflow checking keeps it): `fq{1 LSL 16}`,
+  `yq.q=1 LSL 16` (expr-tsr-destination, expr-tsr-shift-top).
+- The zero padding behind the code that the fold's run left near a
+  program's end (`bigpc`, slice 1's finding of 2.6) is gone, e.g.
+  expr-stack's driver 58,040 -> 34,048 bytes.
