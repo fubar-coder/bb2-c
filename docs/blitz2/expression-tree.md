@@ -419,14 +419,14 @@ from what it has read and recorded:
 
 | Decision | Original | Now |
 |---|---|---|
-| a constant fold (#1049, #1190) | `forthstack`'s `constgot` of the two operands, `nocando` in `dopow`, `domodl`, `domodf`, `mixedop`; the fold ran from the left operand's `forthstack` entry (its code's position, the relocations and `lasta6` then) | the build's forthstack (`bforth`: `constgot`, `wordval` per pending element) gives the BINOP `BNF_FOLD`, the nocando cases `BNF_NOFOLD`; the value is computed when the code is written (`constfold`): in C (`exprfold.c`, with `exprarith.c`'s operations and `exprtype_binop`'s decision) from the notes of the operands' code (`foldnote`: a constant's or a fold's move, the minus signs, `Not`, the conversions, getelement's push and pull of d6) where they cover the code from the start of the left operand to the operation without a gap; otherwise (a Float, code that is not noted, an overflow check of the debugger, the CPU's trap of a Quick `Mod` by a divisor below 1, a Long or Quick `*` of lmullib, whose overflow depends on the library loaded: the port's, #199 fixed, the CD's or AmiBlitz3's) by running the code, from the start of the left operand's code, whose first action (`startmark`) keeps the relocations and `lasta6` of that place; `divzerochk` takes the divisor the same way; the emitter has no forthstack |
-| "Division by Zero" of two constants | `divzerochk` when the operator is emitted | `divzerobuild`: the operands' actions and the operation up to the check are run behind `pc` while the expression is built, at that moment, and everything they changed is set back |
+| a constant fold (#1049, #1190) | `forthstack`'s `constgot` of the two operands, `nocando` in `dopow`, `domodl`, `domodf`, `mixedop`; the fold ran from the left operand's `forthstack` entry (its code's position, the relocations and `lasta6` then) | the typing pass folds: `p5end` takes a folded constant subtree as one value of its consumer's type (`p5constapply`, `p5constset`), from the classes (`cls_val`) by the rule table in C (`exprfold.c` with `exprarith.c`'s operations); a Float operation by the mathffp.library routine the code would call, through `MathBase` from C (`exprfold_ffpbin`, `p5spop`: `SPAdd`, `SPSub`, `SPMul`, `SPDiv`, `SPNeg`, `SPFlt`, `SPFix`, `SPCmp`); a Long or Quick `*`, a Long `Mod` and a Float `Mod` by the port's rule in C (`exprarith`: the product modulo 2^32, the floor `Mod`, a Float `Mod` by `SPFix` of both operands first), whichever library the compiler loaded; no code is written or run. The build's own value of such a subtree (`p5buildval`, `p5ffpbuild`, `p5buildvalue`, `p5foldbuild`: the fold of its records in `bforth`) is still computed for "Division by Zero", for the evaluations the pass refuses (an operand of the inline assembler, a string, no type asked for) and for the value the pass keeps; `docs/blitz2/expression-types.md`, "Constant expressions" |
+| "Division by Zero" of two constants | `divzerochk` when the operator is emitted | `p5divzero`: when the operator is built (`binopbuild`), from the value of the right operand's subtree of the pass, converted as the operation's code converts it before it divides; nothing is written or run |
 | a Word value of a later index (#1179) | `forthent.wordval`, set by `varcont` and the constants' code (`iswordconst`) | `bforth.wordval` from `contleaf` (`ELF_WORD`) and `constword` (a `move.l` of 0..32767), the BINOP's `BNF_WORDS` |
 | a raw Quick (#1178), a lowered comparison (#1182) | `rawq` set by `varcont`'s code | `rawq` set when the value's code is recorded (`contrecord`), the BINOP's `BNF_LRAW`, `BNF_RRAW`, `BNF_RCMP` |
 | a comparison's left operand gets its own type back (#1177, #1186) | `cmpownleft`: the operand's code ends in the conversion `varcont` made (`conv.end`): the conversion's code rewound with its relocations, `lasta6` set back; or it is a literal made a whole number with only its `neg.w` after it (`fraclitfloat`): rewritten as its FFP value | `ownleft`: the conversion's action is the last one that writes code since the operand began (`bconv`): the conversion is not written (`ELF_DROP`), the relocations of the libraries its routine used first are freed (`relocforget`), the libraries stay (decision 4); or the literal's is with only minus signs of a Byte or Word after it (`blit`): the literal writes its FFP value with the signs in it (`ELF_FFP`), the minus signs nothing (`EXF_ABSORBED`) |
 | #978: an equality comparison of one byte value with one constant from 128 to 255 | `bytevalend`, `isbyteconst` of the written code, `byteconstext` patched the constant | the operands' facts when they are read (`exprtree_left`: the action of a value ending in the byte's `ext.w`, or of the constant, is the operand's last or only code: `EXF_BYTEVAL`, `EXF_BYTECONST`), `exprtype_binop` in `binopbuild`; the constant writes the sign-extended byte (`ELF_SIGNEXT`, `constemit`) |
 | the string base (`sbasegot`) | set by `makesbase`'s code | `bsbase`: got before the unit, or a `makesbase` recorded in it |
-| a later array index without runtime error checking (#1179) | evaluated as a Word (`sharreval`): a constant is a `move.w`, one Byte or Word element has no `ext.l` | evaluated as a Long and narrowed to its low word where its code is the original's: `idxnarrow` in `evalbuild` decides when the index is built, from the build's records: the constant that is the index's only code (`bcst`) gets `ELF_NARROW` (`constemit` writes the `move.w`), the conversion of one Byte, Word or Quick element that is its last code (`bconv`) gets `ELF_NARROW` (`contcode` writes it without the `ext.l`), the rounding of a raw Quick (`rawq`) is recorded without it (`rawcutact`) |
+| a later array index without runtime error checking (#1179) | evaluated as a Word (`sharreval`): a constant is a `move.w`, one Byte or Word element has no `ext.l` | evaluated as a Long and narrowed to its low word by the typing pass: `exprtyping_type` types every later index so, and `p5idxnarrow` (`p5end`) gives the leaf the flag `ELF_NARROW` where its code is the build's: an integer constant that is the index's only code (`constemit` writes the `move.w`), the conversion of one Byte, Word or Quick element (`contcode` writes it without the `ext.l`) |
 | an intrinsic compiled inline | `intrinsic_code` in `libjsrcode` (`INTR_DONE`) | `intrstate` is `INTR_QUICK` after the argument is built (`maineval2`, `intrinsic_quick`); `libexit` hands it to `libjsrcode` |
 | the errors of the code | raised where the code was written: "Can't Convert Types" (`noconerr` in `convtable`), "Illegal Operator for Type" (`doop`, `negate`, `notit`), "Type Mismatch" (`constemit`), "Only Available in Blitz mode" and "Only Available in Amiga mode" (`makelsub3`) | raised where the code is recorded, in the same order (`convprep`, `opprep`, `binopprep`, `tokuse`, `userjsruse`) |
 
@@ -453,16 +453,16 @@ elements start again behind it.
 
 | Original (`blitz2.s`) | What it did | Now |
 |---|---|---|
-| 8879-8962 `maineval2` | the evaluation: the saves, `eval3`, the conversion, the pushes, the restores | `maineval2` (a unit outside an expression), `evalbuild`, the actions `evalenter`, `rawcutact`, `evalexit` |
+| 8879-8962 `maineval2` | the evaluation: the saves, `eval3`, the conversion, the pushes, the restores | `maineval2` (a unit outside an expression), `evalbuild`, the actions `evalenter`, `evalexit` |
 | 8968 `eval3`'s `sub.l #18,forthsp` | the expression's forthstack entry dropped | `eval3` (the build's forthstack) |
-| 8983-9083 `eval5` | the operand, the operator's conversions and handler, the fold | `exprtree_climb` with the hooks: `exprtree_operand` (`startmark`), `exprtree_left` (`endmark`, `cutact`), `exprtree_pre` (`ownleft`), `exprtree_emit` (`binopbuild`; the action `binopact`: `operate`, `constfold`) |
+| 8983-9083 `eval5` | the operand, the operator's conversions and handler, the fold | `exprtree_climb` with the hooks: `exprtree_operand` (`startmark`), `exprtree_left` (`endmark`, `cutact`), `exprtree_pre` (`ownleft`), `exprtree_emit` (`binopbuild`; the action `binopact`: `operate` for the operators of strings, the pass's code for every numeric one) |
 | 9741-9752 `getelement2`'s forthstack entry | the element's code position, relocations and `lasta6`; `constgot` | `element` (`bforth`); the position, relocations and `lasta6` of the left operand of a fold: `startmark` |
 | 9643 `getelement`'s spill | `move.x d6,-(a7)` before, `move.x d6,d7`, `move.x (a7)+,d6` after | `pokeact` actions |
 | 9667 `negate`, 9688 `notit` | the `neg`s, the `not` | the actions `negemit`, `notemit` |
 | 10860 `fetchnum3`, 9700 `fetchpi`, 9941 `doern`, 9993 `doused`, 10069 `doaddr`, 9915 `ampersand2`, 10409 `qmark`, 10478 `variable`, 10391 `makelit`, 10617 `stvar` | the elements' code | the actions `constemit`, `piemit`, `errnumemit`, `usedemit`, `addremit`, `addrofemit`, `labelemit`, `varemit`, `litbase` and `litemit`, `contemit` (a call's value) |
 | 10183 `amigalib`, 10112 `libfunction`, 10522 `afunction` | the calls' code | the actions `osenter`, `osexit`, `stackact`; `libenter`, `pokeact` (a size specifier), `stacksave`, `libexit`, `stackrestore`, `libresult`; `procenter`, `procexit`, `procresult` |
 | 8170 `calcvar`'s code | the path's steps | `stepdone` records `stepemit` (regat counted down and up by the build) |
-| 8809 `arrevalchk` | a later index narrowed | `idxnarrow` (`evalbuild`), the leaves' `ELF_NARROW`, `rawcutact` |
+| 8809 `arrevalchk` | a later index narrowed | `p5idxnarrow` (`p5end`), the leaves' `ELF_NARROW` |
 | 5679 `pushap`, 5698 `handlevara`, 5742 `sendtype`, 5759 `baseadd`, 5781 `highadd` | a parameter's push | the actions `pushapact`, `ptypeact`, `pokeact`, `highaddact` |
 | 12196 `getmaxel` | the index of an object scaled | the action `maxelact` |
 | 3217 `dolibtoke` (`libparams`) | `stackuse` 0 for the parameters | the action `stackzero` |
@@ -471,7 +471,7 @@ elements start again behind it.
 ## Step 4b: decisions on the nodes (`expr-tree-4b-lookaheads`)
 
 The narrowing of a later array index is decided when the index is built
-(`idxnarrow`, table of step 4a); the code of `Select`'s expression is
+(`p5idxnarrow`, table of step 4a); the code of `Select`'s expression is
 written in its place, and the code of an assignment's left side in the
 order it runs:
 
@@ -496,6 +496,70 @@ function in the source before they are read (its form, chosen by their
 number, gives each parameter the type it is read in); the intrinsics
 `Frac` and `Len`/`Asc` look at the source behind the call and at the
 argument (`fracend`, `intrstrvar`).
+
+## Step 5: one emitter (`single-expression-emitter`)
+
+Every numeric expression is typed by the pass of `exprtyping.c` and its code
+is written from the pass's decisions (`p5end`, `eval.c`), where the build
+used to write it too and the pass's code was used only where it equalled the
+build's. The pass works on any length of expression: every walk descends the
+left operands in a loop and recurses only into right operands, so a chain of
+one precedence uses no stack in proportion to its length (`P5DEPTH` counts
+the nesting of right operands; the stack check stays at each recursion). A
+folded constant is the pass's value, written as its consumer's value; a
+constant evaluation (`evalconst2`, an operand of the inline assembler) takes
+that value and writes and runs no code (`constknown`, `constvalue`; a value
+the pass does not know is "Illegal Constant Expression", `evalunit`).
+
+What the build still records and writes:
+
+* The operators of strings: `operate` writes `doop`'s code of a string `+`
+  and of a string comparison (a leaf of the pass whose value is a Word); the
+  build's types of strings (`exprtype.c`) decide them. The string
+  elements' code is the build's (`expr-tree-3e-strings`).
+* The shaping of a leaf: `cmpconst` (the constant of a comparison in the
+  compared type) and `ownleft` (a comparison's left operand gets its own
+  type back) are still the build's, applied to leaves when the operation is
+  built.
+* The use of libraries: `convprep` and `opprep` still use the libraries of
+  the conversion and operator routines at the original's moment, so the
+  libraries and their order are the build's, and keep the errors "Can't
+  Convert Types" and "Illegal Operator for Type". A later change moves the
+  pass to its own decisions of libraries (design D7 of
+  `single-expression-emitter`).
+* Elements read outside an expression: a statement's own parse that reads
+  an element without a unit (`recordact` runs at once) writes its code
+  through `negemit`, `notemit`, `cutact` and `rawcut`.
+* `mixedop`'s switch (the operators of `ETP_MIXED`: a raw Quick under a Long
+  type so far, #1178) and `cmplq` (the exact comparison of a Long and a
+  Quick, #1177) are the pass's own code, written by `p5bin`.
+* The build's values (`p5buildval`, `p5ffpbuild`, `p5buildvalue`,
+  `p5foldbuild`, `p5foldchain`, `p5constbuild`, the flag `P5F_BUILD`): the
+  value the build's code gives for a folded subtree, still used for the
+  value a folded constant takes in some forms, for "Division by Zero" and
+  for the refused evaluations. The change `constant-fold-pass-values`
+  removes this block.
+
+The routines the change removed, by slice (verified absent from
+`programs/blitz2/src/` by a search for each name):
+
+| Slice (tasks) | Removed | Took their place |
+|---|---|---|
+| 2 (3.1) | `p5same`, `p5eq`, `p5eqbin`, `p5result`, `p5lossless` (the build's code used where it equalled the pass's) | the pass's code always |
+| 3 (4.2) | `constfold`, `foldnote`, `foldregs`, `foldoperands`, `foldat`; the note table `foldnotes` (1,024 bytes of far BSS); `overchks` and `foldmodtrap` (the folds run in the build's code and their traps) | the pass's fold (row "a constant fold" of step 4a); `p5foldbuild`, `p5buildvalue` |
+| 3 (4.3) | `divzerobuild`, `divzerochk` (as a routine of `blitz2`), `emitkeep`, `emitback`, `foldfrom` | `p5divzero` |
+| 3, 4 (4.4, 5.4) | `constpcat`, the 1,024-byte buffer of the constant evaluations' code | `constknown`/`constvalue` (`p5constresult`) |
+| 4 (5.2) | `p5binapply` | the walks `p5applypre`/`p5applypost`, `p5binpre`/`p5binpost` |
+| 4 (5.4 E1) | `idxnarrow`, `rawcutact` | `p5idxnarrow`; the pass narrows every later index |
+| 4 (5.4 E3) | `p5libmul`, `exprfold_libdep`, `tokeroutine`'s fold use, `p5nofold` (the fold of a loaded library's product and `Mod` by calling the library's routine) | the port's rule in C (`exprarith`) |
+| 4 (5.4 E2) | `compareop`; `operate`'s numeric part; `mixedop`'s handler part | `operate` writes the operators of strings only; `mixedop`'s switch and `cmplq` stay as the pass's own code |
+
+What still exists, among the names the change worked on: `operate` (the
+operators of strings), `mixedop` (the switch), `cmplq`, `negemit`,
+`notemit`, `cutact`, `rawcut`, `cmpconst`, `ownleft`, `convprep`, `opprep`,
+`p5today`, `p5buildval` and its helpers. The names `constfold`,
+`divzerochk`, `constpcat` and `compareop` remain only in comments that say
+what the original or an earlier form did.
 
 ## Node bound
 

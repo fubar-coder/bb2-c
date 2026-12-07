@@ -2753,9 +2753,14 @@ cycle values do not depend on the host's load or on what else runs
   `idx2w` (`c=a2(1,jw*kw)`, a Word product as index), and for the whole
   division by a constant (#1285, `ln` a Long and `wn` a Word, both -1000,
   `w` a Word) `ldiv16` (`c=ln/16`), `wdiv16` (`w=wn/16`), `wldiv16`
-  (`c=wn/16`) and `wldiv10` (`c=wn/10`). The Word and Byte
+  (`c=wn/16`) and `wldiv10` (`c=wn/10`), and, with `sa$`, `sb$` strings
+  and `bb` a Byte, `strcmpq` (`q=(sa$<sb$)*1.5`: a string comparison as a
+  leaf of the typing pass, times a Quick constant) and `bytemulq`
+  (`q=bb*1.25`: the 16.16 operation where the range of the values is
+  known). The Word and Byte
   `Mod` by 16 are `bmath.wmod16` and `bmath.bmod16`. Its targets come from
-  `perf-original` like those of `bmath`.
+  `perf-original` like those of `bmath`; `strcmpq` and `bytemulq` have no
+  target (`-` in `tests/perf/budgets.txt`).
   `bgfx` measures blits (Blit, Block, ClipBlit, BBlit, QBlit), the
   collision commands, drawing, Print and NPrint on a bitmap, Show and
   RGB. Behind these (`sblit` to `printf`, 320 x 256 x 3 second bitmap
