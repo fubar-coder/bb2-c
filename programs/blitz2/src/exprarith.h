@@ -214,8 +214,7 @@ struct exprarith_lit {
 
 /** @brief A literal under a run of minus signs (neg: an odd number of
  *         them) as the value of its consumer's type want (ET_BYTE ..
- *         ET_FLOAT), when the program is compiled (OpenSpec change
- *         single-expression-emitter, design D2): the value the run-time
+ *         ET_FLOAT), when the program is compiled): the value the run-time
  *         conversion of the literal gives, without the conversion.
  *
  * To a Quick a literal with a point is its written value read from its

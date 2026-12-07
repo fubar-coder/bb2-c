@@ -166,9 +166,8 @@ struct exprtyping_node {
     unsigned char cls;          /* ET_BYTE, ET_WORD, ET_LONG a whole number of that width,
                                    ET_QUICK 48.16, ET_FLOAT */
     unsigned char exc;          /* ETX_*: the exception that gives this node another type */
-    /* the walks along a chain's left operands (single-expression-emitter
-       design D5: a chain of one precedence uses no stack in proportion to
-       its length): the node above while a walk goes down through this
+    /* the walks along a chain's left operands (a chain of one precedence uses no stack in
+       proportion to its length): the node above while a walk goes down through this
        one, and what the walk keeps of this node until it comes back up */
     struct exprtyping_node *up;
     unsigned char fr[6];
