@@ -384,9 +384,6 @@ static UWORD eval2(UWORD *type, UWORD *c, unsigned *op);
 static UWORD doop(struct opentry *op, UWORD type, BOOL words);
 static void mixedop(struct opentry *op, const struct exprtype_bin *d);
 static void doplus2(UWORD opcode);
-/* the operator operate emits has two constants (BNF_FOLD) */
-static BOOL foldnow = FALSE;
-static void compareop(struct opentry *op, UWORD left, const struct exprtype_bin *d);
 static UWORD getelement(UWORD *type);
 static UWORD getelement2(UWORD *type);
 static void domylib(UWORD tok);
@@ -1397,49 +1394,18 @@ static BOOL modpow2right(WORD note, UWORD t, LONG *m)
 
 static UWORD operate(struct exprnode *n)
 {
-    struct opentry *op = &operators[n->op];
-    UWORD left = n->tbefore, right = n->vtype;
     struct exprtype_binfacts f;
     struct exprtype_bin d;
-    LONG m;
 
-    f.lraw = (n->lflags & BNF_LRAW) != 0;
-    f.rraw = (n->lflags & BNF_RRAW) != 0;
-    f.rcmp = (n->lflags & BNF_RCMP) != 0;
-    f.lbyte = f.lconst = f.rbyte = f.rconst = 0;   /* #978: binopbuild */
-    /* Fixed (#1179): a later index, both operands Word values */
-    f.words = (n->lflags & BNF_WORDS) != 0;
-    d = exprtype_binop(n->op, left, right, &f);
-    /* Fixed (#1182): a right operand that a comparison lowered below the
-       left operand's type (the comparison's boolean, a Word, or a value
-       computed from it) is converted up to the left one's type and the
-       operation done in that type.  The original converted the left
-       operand down (convtypef below, blitz2.s:8998): with lw=65537
-       rl.l=lw AND (l1=l1) gave 1, with fh=0.5 rf.f=fh+(l1=l1) -1.  A
-       Float left of AND, OR, EOR or a shift is refused now, as any Float
-       there.  Not a Long under a Quick left (the late cut of #1178
-       stays): a Long may lie beyond the Quick range.  (A comparison
-       converts its right operand up in compareop.) */
-    if (d.path != ETP_COMPARE && d.rup_from) {
-        regat++;
-        convtype(d.rup_from, d.rup_to);
-        regat--;
-    }
-    foldnow = (n->lflags & BNF_FOLD) != 0;
-    if (d.path == ETP_COMPARE || d.path == ETP_CMPLQ) {
-        if (d.rcut)                 /* not reached: the right starts at 0 */
-            rawcut(regat + 1);
-        compareop(op, left, &d);
-    } else if (d.path == ETP_MIXED)
-        mixedop(op, &d);
-    else {
-        if (d.lconv_from)
-            convtypef(d.lconv_from, d.lconv_to); /* could possibly fuck regat+1 ! */
-        if (op == opmod && !foldnow && d.path == ETP_PLAIN && modpow2right(n->off, d.handler, &m))
-            p5modpow2(regat, d.handler, m);     /* a Mod by +-2^k: andi */
-        else
-            doop(op, d.handler, d.wordop);
-    }
+    /* single-expression-emitter task 5.4: only the operators of strings
+       (+, the comparison of a string comparison's leaf); every numeric
+       operator's code is the typing pass's (p5binopact), every folded
+       constant its value */
+    memset(&f, 0, sizeof f);
+    d = exprtype_binop(n->op, n->tbefore, n->vtype, &f);
+    if (d.handler != T_STRING)
+        interr2();                  /* not reached: the pass writes it */
+    doop(&operators[n->op], T_STRING, FALSE);
     return d.result;
 }
 
@@ -2133,26 +2099,6 @@ void mixedop(struct opentry *op, const struct exprtype_bin *d)
     UWORD r = regat;
     BOOL lq = d->lq, rq = d->rq;
 
-    if (d->handler) {
-        /* a Float (or another) type so far set by the right side (the
-           right operand is of that type already: the Quick converted
-           with its fraction), ^ (both to Float with their fractions),
-           or an operator that takes the Quick rounded down: the
-           conversions, then the handler */
-        if (d->lcut)
-            rawcut(r);
-        if (d->rcut)
-            rawcut(r + 1);
-        if (d->lconv_from)
-            convtypef(d->lconv_from, d->lconv_to);
-        if (d->rconv_from) {
-            regat++;
-            convtype(d->rconv_from, d->rconv_to);
-            regat--;
-        }
-        doop(op, d->handler, FALSE);
-        return;
-    }
     switch (op->op) {
     case '+':
         if (lq && rq) {
@@ -2305,29 +2251,6 @@ static UWORD cmplq(struct opentry *op, UWORD left)
         sc = op == opeq ? *mseq : *msne;
     }
     return cpoke(sc);
-}
-
-/* Fixed (#1177), no asm counterpart: the comparison of a left operand of
-   type left in D(regat) with a right one of its own type right in
-   D(regat+1).  A Long and a Quick are compared exactly (cmplq); otherwise
-   the lower of the two is converted up (the right one here, the left one by
-   convtypef as operate does) and the handler of the common type compares.
-   d: exprtype_binop's decision (ETP_CMPLQ or ETP_COMPARE). */
-static __attribute__((noinline))
-void compareop(struct opentry *op, UWORD left, const struct exprtype_bin *d)
-{
-    if (d->path == ETP_CMPLQ) {
-        cmplq(op, left);
-        return;
-    }
-    if (d->rup_from) {
-        regat++;
-        convtype(d->rup_from, d->rup_to);
-        regat--;
-    }
-    if (d->lconv_from)
-        convtypef(d->lconv_from, d->lconv_to);  /* could possibly fuck regat+1 ! */
-    doop(op, d->handler, FALSE);
 }
 
 /* blitz2.s:9189-9226 byte/word/long compares */
