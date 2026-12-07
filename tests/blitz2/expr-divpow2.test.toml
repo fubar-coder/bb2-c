@@ -1,0 +1,10 @@
+# expr-divpow2.test.bas: the values of a whole division by a constant
+# power of two and of a Word by a constant under a Long (single-expression-
+# emitter task 3.2, #1285), equal to the variable-divisor form; without
+# and with runtime error checking. No compiler matrix: blitz2 1.95 and
+# 2.10 give the same values in every case but one comparison of the case
+# long, cq=al/65536 against al/el under a Quick destination, where the
+# original converts the variable divisor 65536 to a Quick (0: "Division
+# by Zero" with runtime error checking)
+[matrix]
+runtime-errors = ["off", "on"]
