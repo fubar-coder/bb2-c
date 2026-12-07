@@ -9266,6 +9266,15 @@ rows:
     short: "A Quick number such as `x.q=30000.3` is its written value, not a rounded Float."
     page: expressions
     anchor: numbers
+  - issue: 1292
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A calculation of numbers with a point that the compiler works out itself uses the decimals as written and rounds once, as in `q.q=0.7*10` (7) and `f.f=0.1*3*10` (exactly 3.0); the original used each number's binary value and gave 6.99997 and a Float a little off 3."
+    short: "A constant calculation with a point, such as `q.q=0.7*10`, is 7, not 6.99997."
+    page: expressions
+    anchor: numbers
   - issue: 1248
     severity: 4
     topic: "Compiler"
