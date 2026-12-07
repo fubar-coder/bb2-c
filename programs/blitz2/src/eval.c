@@ -413,6 +413,7 @@ static void p5begin(void);
 static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide);
 static BOOL p5caseok;        /* the Case evaluated is a constant (selcasefits) */
 static void p5leaf(struct exprnode *l, unsigned kind);
+static void p5pileaf(struct exprnode *l);
 static void p5elemdone(struct expract *prev);
 static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, struct expract *act);
 static void p5binop(struct exprnode *n, struct expract *act);
@@ -3456,6 +3457,8 @@ static void leafdone(struct exprnode *l, UWORD *type)
     exprtree_release(l);
 }
 
+#define P5_PI 0xc90fda42UL          /* Pi as FFP */
+
 /* no asm counterpart; replaces blitz2.s:9700 fetchpi's code - move.l
    #Pi,D(regat) */
 static void piemit(struct expract *a)
@@ -3464,7 +3467,7 @@ static void piemit(struct expract *a)
 
     l->start = pc;
     pokewd((regat << 9) | 0x203c);  /* move.l #x,dn */
-    pokel(0xc90fda42);
+    pokel(P5_PI);
     l->end = pc;
 }
 
@@ -3476,6 +3479,7 @@ static UWORD fetchpi(UWORD *type)
 
     l->own = l->tafter = T_FLOAT;
     emitact(piemit, l, 0, 0);
+    p5pileaf(l);                    /* the typing pass: a constant */
     leafdone(l, type);
     return getchar3();
 }
@@ -5664,7 +5668,7 @@ static UWORD p5nm, p5over;
 static struct exprnode *p5leafx;    /* the last leaf an element made */
 static UBYTE p5leafk;
 static UWORD p5leafd;               /* its evaldepth */
-static BOOL p5cpoint, p5cinexact, p5cpattern;   /* the last constant's facts (p5constleaf) */
+static BOOL p5cpoint, p5cinexact, p5cpattern, p5cflt;  /* the last constant's facts (p5constleaf) */
 static ULONG p5cwhole, p5cffp;
 static struct p5lit p5clit;
 BOOL evalcase48 = FALSE;
@@ -5798,6 +5802,7 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
     p5cpoint = point;
     p5cinexact = inexact;
     p5cpattern = pattern;
+    p5cflt = FALSE;
     p5cwhole = whole;
     p5cffp = ffp;
     p5clit = *lit;
@@ -5809,6 +5814,17 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
 BOOL p5takesconst(void)
 {
     return p5active();
+}
+
+/* single-expression-emitter task 2.6: Pi (fetchpi, its leaf l) a constant
+   of the pass, its FFP value, a Float beside every operand (exprtyping's
+   flt), as the build folds it (constfold: Pi keeps constgot) */
+static void p5pileaf(struct exprnode *l)
+{
+    static const struct p5lit lit = { 0, FALSE, FALSE };
+
+    p5constleaf(l, TRUE, TRUE, FALSE, P5_PI, P5_PI, &lit);
+    p5cflt = TRUE;
 }
 
 /* the exact value of the FFP number f as num/den (FALSE: beyond the
@@ -5860,6 +5876,7 @@ static void p5elemdone(struct expract *prev)
         p->ffp = p5cffp;
         p->t.point = (UBYTE)p5cpoint;
         p->t.inexact = (UBYTE)p5cinexact;
+        p->t.flt = (UBYTE)p5cflt;
         p->pattern = (UBYTE)p5cpattern;
         p->t.q = p5clit.q;
         p->t.qset = (UBYTE)p5clit.qset;
@@ -6201,6 +6218,102 @@ static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
         return p5norm(d.result) == p->tt;
     }
     return exprfold_binop(x->op, &d, x->tbefore, r, &rr) && p5norm(d.result) == p->tt;
+}
+
+/* Pi (exprtyping's flt) in the constant subtree n */
+static BOOL p5hasflt(const struct exprtyping_node *n)
+{
+    stackcheck();
+    for (;;) {
+        switch (n->kind) {
+        case ETN_CONST: return n->flt;
+        case ETN_BIN:
+            if (p5hasflt(n->r))
+                return TRUE;
+            break;
+        case ETN_NEG:
+        case ETN_NOT: break;
+        default: return FALSE;
+        }
+        n = n->l;
+    }
+}
+
+/* single-expression-emitter task 2.6: the FFP value the build's code of
+   the constant subtree p gives as a Float, as constfold computes it by
+   running that code: each operation of its Float nodes by mathffp's
+   routine (SPAdd, SPSub, SPMul, SPDiv, SPNeg) called here, a whole
+   operand converted by SPFlt, a Quick one exactly (its 16.16 value below
+   2^24); the other nodes by p5buildval.  FALSE: not known here (another
+   operation or conversion, a raw Quick, a value p5buildval does not
+   know) */
+static BOOL p5ffpbuild(struct p5node *p, ULONG *f)
+{
+    const struct exprnode *x = p->x;
+    struct p5node *L, *R;
+    struct exprfold_reg r;
+    struct exprtype_bin d;
+    uint32_t b;
+    ULONG a, c;
+    WORD lvo;
+
+    stackcheck();
+    if (p->flags & P5F_RAW)
+        return FALSE;
+    if (p->tt != T_FLOAT) {
+        /* a whole or Quick value of the build, converted at its operation */
+        if (!p5buildval(p, &r) || !exprfold_value(&r, p->tt, &b))
+            return FALSE;
+        switch (p->tt) {
+        case T_BYTE: *f = ffpcall(P5_SPFLT, (ULONG)(LONG)(int8_t)b, 0, NULL); return TRUE;
+        case T_WORD: *f = ffpcall(P5_SPFLT, (ULONG)(LONG)(int16_t)b, 0, NULL); return TRUE;
+        case T_LONG: *f = ffpcall(P5_SPFLT, b, 0, NULL); return TRUE;
+        case T_QUICK:
+            if ((int32_t)b >= 0x1000000 || (int32_t)b <= -0x1000000)
+                return FALSE;
+            *f = ffpcall(P5_SPDIV, ffpcall(P5_SPFLT, b, 0, NULL), 0x80000051UL, NULL);   /* / 65536 */
+            return TRUE;
+        default: return FALSE;
+        }
+    }
+    switch (p->t.kind) {
+    case ETN_CONST:
+        *f = p->t.flt ? P5_PI : (x->lflags & ELF_FFP) ? x->aux : x->value;
+        return TRUE;
+    case ETN_NEG:
+        L = P5(p->t.l);
+        if (!p5ffpbuild(L, f))
+            return FALSE;
+        if (!(x->flags & EXF_ABSORBED) && !p->t.even)
+            *f = ffpcall(P5_SPNEG, *f, 0, NULL);
+        return TRUE;
+    case ETN_BIN: break;
+    default: return FALSE;
+    }
+    L = P5(p->t.l);
+    R = P5(p->t.r);
+    d = p5todaybin(x);
+    switch (x->op) {
+    case ETO_ADD: lvo = P5_SPADD; break;
+    case ETO_SUB: lvo = P5_SPSUB; break;
+    case ETO_MUL: lvo = P5_SPMUL; break;
+    case ETO_DIV: lvo = P5_SPDIV; break;
+    default: return FALSE;
+    }
+    if (d.path != ETP_PLAIN || d.handler != T_FLOAT || d.lcut || d.rcut || R->tt != T_FLOAT
+        || L->tt != p5norm(x->tbefore) || R->tt != p5norm(x->vtype) || !p5ffpbuild(L, &a) || !p5ffpbuild(R, &c))
+        return FALSE;
+    *f = ffpcall(lvo, a, c, NULL);
+    return TRUE;
+}
+
+/* the folded constant subtree p with Pi whose value the pass writes from
+   the build's FFP fold (p5ffpbuild), not the build's code: constfold's
+   run would leave its code's room in the program (bigpc), and the pass
+   writes the value in the type its consumer takes (v: the value) */
+static BOOL p5pifold(struct p5node *p, ULONG *v)
+{
+    return p->tt == T_FLOAT && p5hasflt(&p->t) && p5ffpbuild(p, v);
 }
 
 /* the build's code of the constant subtree p, of type las, gives the bits
@@ -6545,6 +6658,19 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
 
     if (!v.ok)
         return FALSE;
+    if (!bit && E >= T_BYTE && E <= T_FLOAT && p5pifold(p, enc)) {
+        /* with Pi: the build's FFP value, converted as its run-time
+           conversion converts it (single-expression-emitter task 2.6) */
+        unsigned fl = 0;
+
+        if (E == T_QUICK)
+            *enc = (ULONG)exprarith_ffp_quick(*enc, &fl);
+        else if (E != T_FLOAT)
+            *enc = (ULONG)exprarith_ffp_whole(*enc, E, &fl);
+        if (E < T_LONG)
+            *enc = (UWORD)*enc;
+        return !(fl & EXA_OVF);
+    }
     if (bit)
         v = p5qint(p5qfloor(v));
     x = p5qfloor(v);
@@ -8614,8 +8740,10 @@ static void p5constset(struct p5node *p, ULONG enc, UWORD t)
    take (ok: p5encode gave its value): today's value in its type */
 static BOOL p5constkeep(struct p5node *p, UWORD take, BOOL ok)
 {
+    ULONG f;
+
     return !p5relaxed(&p->t) && ((p->tt == take && p5consteq(p, take)) || !ok)
-           && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p)));
+           && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p) || p5pifold(p, &f)));
 }
 
 /* the folded constant p taken in the type take (0: as an operand of a

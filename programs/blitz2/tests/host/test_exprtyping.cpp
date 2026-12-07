@@ -1119,6 +1119,28 @@ TEST_CASE("exprtyping: a constant with a point is judged on its written value (t
     CHECK(mine_cmp(t.root, ET_NONE) == "div L>L k>L p L;gt L>F k>F c W; =t");
 }
 
+TEST_CASE("exprtyping: Pi is a Float beside a Quick (single-expression-emitter task 2.6)", "[exprtyping][tsr]")
+{
+    // blitz2 gives Pi its FFP value $C90FDA42 (6588397/2^21) as a constant
+    // with a point and marks it flt: a constant with a point beside the
+    // Quick q is a Quick, Pi stays a Float and makes the product a Float
+    tree t("q*3.14", "q.q=1");
+    unsigned warn = 0;
+
+    REQUIRE(t.root);
+    REQUIRE(t.root->r->kind == ETN_CONST);
+    t.root->r->num = 6588397;
+    t.root->r->den = 2097152;
+    t.root->r->inexact = 1;
+    CHECK(exprtyping_classify(t.root, ET_NONE, &warn) == 0);
+    CHECK(t.root->r->cls == ET_QUICK);
+    CHECK(t.root->cls == ET_QUICK);
+    t.root->r->flt = 1;
+    CHECK(exprtyping_classify(t.root, ET_NONE, &warn) == 0);
+    CHECK(t.root->r->cls == ET_FLOAT);
+    CHECK(t.root->cls == ET_FLOAT);
+}
+
 // ------------------------- the fold by the classes (TSR, task 3.4)
 
 namespace {

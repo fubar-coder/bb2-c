@@ -1712,12 +1712,13 @@ static unsigned cls_wider(unsigned n)
     return n == 8 ? 16 : 32;
 }
 
-/* a constant with a point, also under unary minuses; else NULL */
+/* a constant with a point that its operands may read as a Quick (not
+   flt), also under unary minuses; else NULL */
 static const struct exprtyping_node *cls_pc(const struct exprtyping_node *n)
 {
     while (n->kind == ETN_NEG)
         n = n->l;
-    return n->kind == ETN_CONST && n->point ? n : NULL;
+    return n->kind == ETN_CONST && n->point && !n->flt ? n : NULL;
 }
 
 /* the literal's value (no sign) is below 32768: it fits a Quick */
@@ -1785,7 +1786,9 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
             o->refused = 1;
         return;
     case ETN_CONST:
-        if (!n->point && n->qset && sib == CS_Q48)
+        if (n->flt)
+            o->k = CK_F;        /* Pi: a Float beside every operand */
+        else if (!n->point && n->qset && sib == CS_Q48)
             o->k = CK_Q;        /* beyond the Long range beside a Quick: 48.16 (#1250) */
         else if (!n->point) {
             o->k = CK_W;

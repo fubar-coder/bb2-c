@@ -470,3 +470,43 @@ walks have other frames than the build's code.
   (`expr-constmod-larger` grew by 112 bytes, caught by the size gate).
   With `p5same` off bexpr.lmulf 987.6, qaddf 607.2, bmath.fndiv 2760.4
   (main's values) and the expression matrix passes.
+- Task 2.6 (Pi). `Pi` is the only constant token the build folds that
+  the pass did not take as a constant (`SizeOf`, `On`, `Off`, `#name`,
+  `$` and `%` already come through `p5constleaf`): `fetchpi` makes it a
+  constant of the pass (`p5pileaf`), its FFP value, marked `flt` in
+  `exprtyping_node`: a Float beside every operand, never a Quick beside
+  one (`cls_of`, `cls_pc`), as the build fetches it. A folded subtree
+  with `Pi` is written by the pass from the build's FFP value
+  (`p5ffpbuild`: mathffp's routines called in the compiler for each
+  Float operation, a whole operand converted by SPFlt, a Quick one
+  exactly; the other nodes by `p5buildval`; `p5pifold` in `p5encode` and
+  `p5constkeep`), not kept as the build's code. A first try kept the
+  build's code (`P5F_KEEP`): its `constfold` writes the operands' code
+  before it takes it back, which near the end of a program raises
+  `bigpc`, and the code area of the executable is sized by `bigpc` (zero
+  bytes before the strings): SCROLL.BB2 +36 and LINE_TORUS6.BB2 +68
+  bytes against main, though their code was shorter. The same padding
+  follows every constant fold near the end of a program in main (and in
+  the original, whose fold runs the code the same way); only the folds
+  with `Pi` avoid it now. On the commit `l.l=Pi` and the other lone `Pi`
+  under another type are one move (expr-leaves), and the folds with `Pi`
+  the build computed at run time (`eh=2*Pi` under a Quick, `Pi/180`
+  beside a Quick) are one move.
+- Task 2.6 (the other forms). The worse sites of slice1.md for the Word
+  arguments of a library call (expr-libcalls), `expr-pair-call` and the
+  index conversions with runtime error checking are sites of the
+  analysis's pairing, not losses: `r=1+(2+(3+(4+(5+Len(a$+"d")))))` is
+  five `move.w #K ; ext.l` (the `ext.l` at the additions) in main and
+  five `move.l #K` with `p5same` off (30 bytes and 60 cycles both);
+  `l1=q1+(q2+q4*Abs(q5*q6))` converts the three Quicks before the call
+  (W5) instead of after it (seven calls both, 8 bytes and one movem pair
+  fewer); in an index the left operand's `ext.l` is written after the
+  right operand's load (the same instructions). The addendum of
+  reports/slice1.md counts them per program.
+- Found in task 2.6: a program compiled under volamos folds a comparison
+  with `Pi` (`If Pi>3.14`) wrongly in main (`constfold` runs the
+  comparison's code through `callregs`; cause in volamos not analysed); compiled in the emulator
+  the same compiler gives the right value, as the originals 1.95 and 2.10
+  do. With task 2.6 the pass folds it (exactly), so the executables no
+  longer depend on it; the difference of volamos is reported, not
+  changed here.
