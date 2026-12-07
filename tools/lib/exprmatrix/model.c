@@ -267,14 +267,14 @@ static void ffp_unpack(uint32_t f, uint64_t *m, int *e, int *neg)
 /* mathffp's routines: the C FFP of tools/lib/ffp (the ROM's results) */
 static uint32_t mf_flt(int32_t v)
 {
-    return ffp_flt(v, NULL);
+    return ffp_flt(v, NULL).bits;
 }
 
 /* towards zero; out of range: $7FFFFFFF / $80000000 (*ovf set) */
 static int32_t mf_fix(uint32_t f, int *ovf)
 {
     unsigned cc;
-    int32_t r = ffp_fix(f, &cc);
+    int32_t r = ffp_fix((ffp_t){ f }, &cc);
 
     if (ovf)
         *ovf = (cc & FFP_V) != 0;
@@ -283,23 +283,25 @@ static int32_t mf_fix(uint32_t f, int *ovf)
 
 static uint32_t mf_neg(uint32_t f)
 {
-    return ffp_neg(f, NULL);
+    return ffp_neg((ffp_t){ f }, NULL).bits;
 }
 
 /* a + b (sub: a - b) */
 static uint32_t mf_add(uint32_t a, uint32_t b, int sub)
 {
-    return sub ? ffp_sub(a, b, NULL) : ffp_add(a, b, NULL);
+    ffp_t fa = { a }, fb = { b };
+
+    return (sub ? ffp_sub(fa, fb, NULL) : ffp_add(fa, fb, NULL)).bits;
 }
 
 static uint32_t mf_mul(uint32_t a, uint32_t b)
 {
-    return ffp_mul(a, b, NULL);
+    return ffp_mul((ffp_t){ a }, (ffp_t){ b }, NULL).bits;
 }
 
 static uint32_t mf_div(uint32_t a, uint32_t b)
 {
-    return ffp_div(a, b, NULL);
+    return ffp_div((ffp_t){ a }, (ffp_t){ b }, NULL).bits;
 }
 
 uint32_t em_ffp_flt(int32_t v) { return mf_flt(v); }
@@ -327,7 +329,7 @@ static struct rat ffp_rat(uint32_t f)
 
 static int mf_cmp(uint32_t a, uint32_t b)
 {
-    return ffp_cmp(a, b, NULL);
+    return ffp_cmp((ffp_t){ a }, (ffp_t){ b }, NULL);
 }
 
 /* the FFP value of an exact rational (rounded) */
