@@ -29,17 +29,17 @@
 !EndTestCase
 
 !TestCase{overflow_forms}
-  ; the forms whose exact decimal value leaves 64 bits (D2.2: the fallback,
-  ; the variable form bit for bit; of1 underflows to 0 in FFP)
-  of1.f=1E-6*1E-6*1E-6*1E-6 : of2.f=0.1*0.1*0.1 : of3.f=0.001*0.001
-  oa.f=1E-6 : ob.f=0.1 : oc.f=0.001
-  ov1.f=oa*oa*oa*oa : ov2.f=ob*ob*ob : ov3.f=oc*oc
+  ; of1's exact decimal value leaves 64 bits (D2.2: the fallback, the
+  ; variable form bit for bit; it underflows to 0 in FFP); of2's is 1/1000,
+  ; whose nearest Float the FFP product gives too (0.001*0.001, which moves,
+  ; is in const-fold-values-point-literals, case small_product)
+  of1.f=1E-6*1E-6*1E-6*1E-6 : of2.f=0.1*0.1*0.1
+  oa.f=1E-6 : ob.f=0.1
+  ov1.f=oa*oa*oa*oa : ov2.f=ob*ob*ob
   !CheckEq{Peek.l(&of1),0,"of1"}
   !CheckEq{Peek.l(&of2),$83126F37,"of2"}
-  !CheckEq{Peek.l(&of3),$8637BE2D,"of3"}
   !CheckEq{Peek.l(&ov1),0,"ov1"}
   !CheckEq{Peek.l(&ov2),$83126F37,"ov2"}
-  !CheckEq{Peek.l(&ov3),$8637BE2D,"ov3"}
 !EndTestCase
 
 !TestCase{literal_forms}
