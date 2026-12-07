@@ -613,32 +613,107 @@ Folding gives, for every operator, operand order and destination, the value
 of the same expression with each constant replaced by a variable of the
 constant's type (a whole constant its smallest type, a constant with a point
 as above): the fold uses the same rule table as the typing pass
-(`exprfold.c`, `exprarith.c`). So `x.l=1-1.25/3` and `y.l=1-q/3` with
+(`exprtyping.c`, `exprarith.c`). So `x.l=1-1.25/3` and `y.l=1-q/3` with
 `q=1.25` are both 0, `x.l=(7/-3) Mod 3` is 1 and `y.l=100 Mod (7/3)` is 0 as
 with variables, and `NPrint (-8 ASR 40)+qh` and `NPrint (bn ASR b40)+qh`
 with `qh=0.5`, `bn.b=-8`, `b40.b=40` both print -.5 (a constant shift is the
 68000's, #1233). A constant divisor 0 is the compile error "Division by
-Zero".
+Zero" ([Division by Zero](#division-by-zero-of-two-constants)).
 
 The compiler folds without running code. The pass computes the value of a
-constant subtree from the classes (`exprfold.c`, `exprarith.c`), writes it as
-the value of its consumer's type, and a constant evaluation (a `~` constant,
-`CNIF`, an operand of the inline assembler) takes that value; a value the
-pass does not know is "Illegal Constant Expression". A Float operation of
-constants is computed by the mathffp.library routine the code would call,
-so every value is the one the run-time code gives. The operations whose
-result depends on the library the compiler loaded (a Long or Quick `*`, a
-Long or Float `Mod`) are folded by the port's rule, whichever library is
-loaded: the product modulo 2^32, the floor `Mod`, a Float `Mod` by the
-`SPFix` of both operands. The port's libraries are the reference; a build
-with the CD's `acidlibs` is supported without a promise of full
-compatibility, and a folded constant `Mod` gives the original's result
-except where the port fixes the original's modlib (#1197, #1198). The
-build's own value of a folded subtree (`p5buildval`, `p5ffpbuild` in
-`eval.c`) is still computed beside the pass's for "Division by Zero", for
-the evaluations the pass refuses and for the value of a Float-class
-constant under a Quick; the change `constant-fold-pass-values` removes this
-block.
+constant subtree from the classes (`exprtyping.c`, `exprarith.c`), writes it
+as the value of its consumer's type, and a constant evaluation (a `~`
+constant, `CNIF`, an operand of the inline assembler) takes that value; a
+value the pass does not know is "Illegal Constant Expression". No second
+value is computed: the pass's is the only one (the value the old build's
+code gave of a folded subtree, `p5buildval` and its block, is gone).
+
+The value by the classes:
+
+* A whole subtree is computed in the whole rules (`exprarith_whole`), a
+  Quick-class subtree in 48.16 and cut to 16.16 by its class, as its
+  variable form. A Long or Quick `*` and a Long or Float `Mod` are the
+  port's rule whichever library the compiler loaded: the product modulo
+  2^32, the floor `Mod`, a Float `Mod` by the `SPFix` of both operands. The
+  port's libraries are the reference; a build with the CD's `acidlibs` is
+  supported without a promise of full compatibility, and a folded constant
+  `Mod` gives the original's result except where the port fixes the
+  original's modlib (#1197, #1198).
+* A subtree of Float class is computed exactly with the written decimal
+  values of its literals (`0.1` is 1/10, `1E-6` and `.25` likewise; `Pi` its
+  FFP number) and converted once, at its consumer: to a Float the nearest
+  FFP value (rounded as `SPFlt` rounds a Long, in integers, `exprarith_q_ffp`;
+  one rounding, the same on every host), to a Quick cut towards zero to
+  1/65536, to a whole number cut towards zero. So `f=0.1*3*10` is 3.0
+  (`$C0000042`) where the variable form `a=0.1 : f=a*3*10`, which computes
+  in FFP, is `$C0000142`, and `f=1.3+0` is `$A6666641` (the nearest Float of
+  1.3) where the lone literal `f=1.3` stays its reading `$A6666741`
+  (#1239). Under a Quick `q=0.7*10` is `$70000`, `q=0.1*3` `$4CCC` and
+  CHECKBOARD.BB2's `352/(260*0.05)` `$1B13B1`, the values of their variable
+  forms. A constant with a point is never cut to a whole number before its
+  operation (`-1.3*l` under a Long is not `-1*l`). Quick-class and whole
+  subtrees keep their class's value (`f=1.0/3+1.0/3` is the Quick `$AAAA`
+  before it is converted, `$AAAA0040`).
+* The fallback: where the exact value of a Float-class subtree leaves 64-bit
+  integers (`1E-6*1E-6*1E-6*1E-6`, a literal of more than 19 significant
+  digits) it is computed in FFP as its variable form, each operation in the
+  order of the classes through the mathffp.library the compiler loaded
+  (`p5ffpfall`: `SPAdd`, `SPSub`, `SPMul`, `SPDiv`, `SPNeg`; a whole or Quick
+  operand converted as the run-time conversion converts it), a Float `Mod`
+  by the steps of the run-time Float `Mod` (`p5ffpmod`). A lone literal the
+  pass has no exact value for (`f=-2.5E-12`, `9E+18`) is its FFP value with
+  its minus signs; where its conversion overflows (`r.l=-9E+18`) it is
+  written as the Float and converted when the program runs. The fallback is
+  the only place the compiler calls mathffp for a value.
+* A folded comparison compares the exact values: `If 0.1*3=0.3` is true,
+  where the comparison of two variables compares two FFP values (#1293: the
+  original's FFP values are equal there too). Where the exact difference of
+  its two Float operands leaves 64 bits the classes do not know the result
+  and `p5cmpfall` compares the FFP values as the code does (`SPCmp` and the
+  operator's Scc).
+
+A fold of Float class can therefore differ from its variable form in the
+last bit; the user accepted this deviation for decimal values (kind B,
+`docs/blitz2/deviations.md`). A Quick destination does not change it: the
+exact value is cut once. Where the original's values are the ones that
+move, they are in `docs/blitz2/deviations.md` (the rows of #1292 and
+"A constant expression with a point is computed with its written decimal
+values").
+
+### Division by Zero of two constants
+
+A `/` or `Mod` of two constants whose divisor is computed as 0 is the
+compile error "Division by Zero", in every type (FFP has no infinity). The
+divisor is the pass's value in the division's class: a Float-class divisor
+by the written decimal values, so `x.f=1/(0.1*3*10-3)` is "Division by
+Zero" (0 exactly; in FFP 0.1*3*10 is 3.0000002, so the originals compile it
+and divide by 0.0000002; the user decided that an exact 0 is an error, kind
+B), and so are the Quick and `Mod` forms of it; a divisor without an exact
+value is 0 by its FFP value of the fallback or, for a comparison, by `SPCmp`.
+
+The error is reported when the operator is built where the divisor's value
+cannot depend on the types: whole constants under `+ - *`, `AND OR EOR`, `Not`,
+minus signs and comparisons, every value within -128..127, at most 64 nodes
+(`p5divearly`, called from `p5divzero`): `a.l=1/(2-2)+nofunc{}` is "Division by Zero"
+at once, before what is read after the operator. Every other divisor is
+decided at the end of the expression, before any code is written
+(`p5divcheck`, `exprtyping_divzero`), so an error read before that end wins:
+`a.l=1/(1/2)+nofunc{}` (the divisor is 0 only under a whole division),
+`a.l=1/(100+28-128)+nofunc{}` (an intermediate value beyond 127) and
+`x.f=1/(0.1*3-0.3)+nofunc{}` are "Procedure not found". In a tree the classes
+do not type (a string in it) each division of two constants is classed as
+an evaluation of its own (`If a$="x" AND 1/(1/2) Then End`). A divisor the
+pass does not fold (a shifted constant with a point) is computed at run time
+as its variable form: `x.f=1/(0.5 LSL 1 - 1)` compiles and stops at run time
+with the CPU's division trap.
+
+### The depth of a constant tree
+
+The typing pass takes an expression up to `P5DEPTH` (64) levels deep: the
+operand is one level, each `NOT`, each run of minus signs around it and each
+right operand one more. 64 levels compile; one more is "Expression too
+Complex" (`tests/blitz2/expr-limits.test/nesting65.bas`: 32 times `NOT -`
+around a variable). The original (blitz2 1.95) compiles that source.
 
 ## Mod
 
@@ -990,18 +1065,23 @@ operand of a bit operator or a shift, a constant with a point as a count).
   `exprtyping.c` (the class of a constant with a point), `litinexact`,
   `fetchnum` and `fetchpoint2` in `libcall.c` (the literal read as FFP and
   cut down to a Quick).
-* The fold: `exprfold.c` and `exprarith.c` (`exprarith_whole`,
-  `exprarith_q48`: the rule table on `int32_t` and `int64_t`) and
-  `cls_val` / `exprtyping_constvalue` in `exprtyping.c`, so that a constant
-  expression is its variable form; `p5constapply` and `p5constkeep` in `eval.c`
-  compare the value. No code is written or run for a constant: `p5constset`
-  writes the value, `p5constresult` hands it to a constant evaluation
-  (`evalconst2`, `constknown`, `constvalue`), `p5divzero` decides "Division
-  by Zero" of two constants. Float operations call mathffp through
-  `MathBase` (`exprfold_ffpbin`, `p5spop`); a Long or Quick `*` and a Long or
-  Float `Mod` take the port's rule in `exprarith.c`. The build-value block
-  (`p5buildval`, `p5ffpbuild`, `p5foldbuild`) stays until the change
-  `constant-fold-pass-values`.
+* The fold: `exprarith.c` (`exprarith_whole`, `exprarith_q48`: the rule
+  table on `int32_t` and `int64_t`; `exprarith_dec_ffp` and
+  `exprarith_q_ffp`: a decimal or an exact rational to the nearest Float in
+  64-bit integers) and `cls_val` / `exprtyping_constvalue` (the classes'
+  value), `exprtyping_constvalue_dec` (the decimal values of the literals,
+  a mode of `cv_node`) and `exprtyping_divzero` in `exprtyping.c`, so that a
+  constant expression is its variable form. The literal node keeps the
+  digits and the decimal exponent of its literal (`p5decval`, from
+  `fetchnum3` in `libcall.c`). `p5encode` (with `p5qdec`, `p5constconv`)
+  writes the value in the consumer's type, `p5constapply` and `p5constset`
+  put it in the code's place, `p5constresult` hands it to a constant
+  evaluation (`evalconst2`, `constknown`, `constvalue`). `p5divzero`,
+  `p5divearly` and `p5divcheck` decide "Division by Zero" of two constants.
+  Only the fallback calls mathffp, through `MathBase` (`p5ffpfall`,
+  `p5ffpmod`, `p5cmpfall`; `p5spflt`, `p5spop`); a Long or Quick `*` and a
+  Long or Float `Mod` take the port's rule in `exprarith.c`. A lone
+  constant's leaf type is `p5leaft`.
 * Conversions: `floattolong2` in `eval.c` calls compilerlib's `f2l`
   ($D613), `f2q` ($D614) and `q48sat` ($D612) convert to a Quick,
   `q48floor` and `q48trunc` to a Long. The routines of the 48.16 formats are
