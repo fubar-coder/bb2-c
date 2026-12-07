@@ -1694,7 +1694,7 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     s_cfetchmode = cfetchmode;
     if (s_cfetchmode == 0)
         oldlibat = libat;
-    /* single-expression-emitter task 5.4: no code is written (the
+    /* no code is written (the
        original wrote it into the constant buffer and ran it) */
     nomemleft = 0;
     lasta6 = -1;
@@ -1706,7 +1706,7 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     litany = s_litany || litany;
     litdecimal = s_litdecimal || litdecimal;
 
-    /* single-expression-emitter tasks 4.4, 5.4: the value the typing pass
+    /* the value the typing pass
        folded (evalunit refuses one it does not know); no code is written
        or run (numfloat stays the last number's, as the code left d6) */
     numval = constvalue;

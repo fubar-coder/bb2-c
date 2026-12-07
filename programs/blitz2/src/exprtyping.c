@@ -204,7 +204,7 @@ int exprtyping_isconst(const struct exprtyping_node *top)
 
 /* The walks below recurse on the right operands only; the left ones (a
    chain of one precedence, whose length only the line bounds) are their
-   loop (single-expression-emitter design D5) */
+   loop */
 static int has_quick(const struct exprtyping_node *n)
 {
     stackcheck();
@@ -1581,7 +1581,7 @@ static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprty
             T = ET_QUICK;
         } else {
             T = tmax(wt, tmax(lt, rt));
-            /* single-expression-emitter task 5.3: a * of two Byte or Word
+            /* a * of two Byte or Word
                operands under a Long destination is muls.w (its product a
                Long, exact), not the Long product of the destination's
                width */
@@ -1603,7 +1603,7 @@ static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprty
             T = tmax(wt, tmax(lt, rt));
         if (T == ET_QUICK && wt == ET_LONG)
             T = ET_LONG;        /* the Quick rounded down, as under today's Long */
-        /* single-expression-emitter task 5.3: AND, OR and EOR of two Byte or
+        /* AND, OR and EOR of two Byte or
            Word operands under a Long destination in a Word (the bits of the
            sign-extended operands are those of the Word's, extended once
            at the end) */
@@ -1882,8 +1882,7 @@ static int q16_range(const struct exprtyping_node *n, int64_t *lo, int64_t *hi, 
     return 0;
 }
 
-/* single-expression-emitter task 5.3 (the user's decision of 2026-12-07):
-   a 48.16 + - or * at the top whose operands' ranges are known
+/* a 48.16 + - or * at the top whose operands' ranges are known
    (q16_range) and whose every value is exact in 16.16 (a product with a
    whole operand) and in the Quick range is the 16.16 operation: the same
    value without the pair, the run-time fit or the saturation */

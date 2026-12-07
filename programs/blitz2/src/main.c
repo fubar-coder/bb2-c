@@ -517,7 +517,7 @@ struct b2 *b2_create(ULONG stack)
         goto fail;                      /* fail0 */
     h->stage = ST_FAILME;
     /* @1376 */
-    /* DIFF (single-expression-emitter task 5.4): no buffer for the
+    /* DIFF: no buffer for the
        constant evaluations' code (constpcat, @1376): the typing pass
        gives their values */
     h->stage = ST_FAIL2;

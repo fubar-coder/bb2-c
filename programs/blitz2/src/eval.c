@@ -1136,7 +1136,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     /* the typing pass (#1216, #1183): its decisions written into the
        actions, t the type it gives, or the code as built (strings, the
        assembler's operands: neither has a raw Quick, #1178, nor a later
-       index, #1179; single-expression-emitter task 5.4) */
+       index, #1179) */
     if (!p5end(asked, unk, &t, e, push, cond, wide) && rawq)
         interr2();                  /* not reached */
     rawq = s_rawq;
@@ -1401,7 +1401,7 @@ static UWORD operate(struct exprnode *n)
     struct exprtype_binfacts f;
     struct exprtype_bin d;
 
-    /* single-expression-emitter task 5.4: only the operators of strings
+    /* only the operators of strings
        (+, the comparison of a string comparison's leaf); every numeric
        operator's code is the typing pass's (p5binopact), every folded
        constant its value */
@@ -1414,7 +1414,7 @@ static UWORD operate(struct exprnode *n)
 }
 
 /* no asm counterpart; replaces blitz2.s:9001-9083 eval5 after doop - the
-   code of the operator n.  DIFF (single-expression-emitter task 4.2): the
+   code of the operator n.  DIFF: the
    original folded two constants here by running their code
    (blitz2.s:9007-9083); the typing pass writes every folded constant of
    an expression it takes (p5constapply) and the build's folds of one it
@@ -5300,7 +5300,7 @@ BOOL p5takesconst(void)
     return p5active() && !constmode;
 }
 
-/* single-expression-emitter task 2.6: Pi (fetchpi, its leaf l) a constant
+/* Pi (fetchpi, its leaf l) a constant
    of the pass, its FFP value, a Float beside every operand (exprtyping's
    flt), as the build's code computed it (Pi keeps constgot) */
 static void p5pileaf(struct exprnode *l)
@@ -5370,8 +5370,8 @@ static void p5elemdone(struct expract *prev)
                 /* beyond the range of num/den (an FFP value from 2^60 on
                    or below 2^-60): a Float of no exact value (den 0, its
                    value unknown to the classes), its FFP value the
-                   build's (single-expression-emitter task 5.2: the
-                   evaluation has a tree, its Division by Zero too) */
+                   build's (the evaluation has a tree, its Division
+                   by Zero too) */
                 p->t.num = 0;
                 p->t.den = 0;
                 p->t.inexact = 1;
@@ -5443,7 +5443,7 @@ static void p5binop(struct exprnode *n, struct expract *act)
     if (!l)
         return;
     if (exprtype_iscompare(n->op) && n->tbefore == T_STRING) {
-        /* single-expression-emitter task 5.3 (design D1): a comparison of
+        /* a comparison of
            strings is a leaf of the pass, its Word, its code the build's
            (from the left operand's first action to the comparison's) */
         p = p5new(ETN_VAR);
@@ -5463,8 +5463,7 @@ static void p5binop(struct exprnode *n, struct expract *act)
     p->x = n;
     p->prev = l->prev;
     p->act = p->last = act;
-    /* the depth of the right operands (single-expression-emitter design
-       D5: the walks loop along the left ones) */
+    /* the depth of the right operands (the walks loop along the left ones) */
     p->depth = (UBYTE)(l->depth > r->depth ? l->depth : r->depth + 1);
     if (p->depth > P5DEPTH)
         p->depth = P5DEPTH + 1;
@@ -5514,8 +5513,7 @@ static BOOL p5shpoint(const struct exprtyping_node *n)
 }
 
 /* a constant subtree of the pass: exprtyping's (a constant, its minus
-   signs, an operation of two) and Not of one (single-expression-emitter
-   task 4.2: its value by the classes, exprtyping_constvalue).  It
+   signs, an operation of two) and Not of one (its value by the classes, exprtyping_constvalue).  It
    recurses on the right operands only, as exprtyping_isconst */
 static BOOL p5const(const struct exprtyping_node *n)
 {
@@ -5674,7 +5672,7 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc);
    its type p->tt: the fold in C of each of its operations (exprfold, on
    the decisions of the build, p5todaybin; a product beyond the Long
    range modulo 2^32, a Long or Float Mod the port's floor Mod: the port's
-   rule in C, single-expression-emitter task 5.4), as the build's code
+   rule in C), as the build's code
    computes them.  FALSE: not known here (a Float, a value converted
    between two of its nodes, a fold exprfold does not do) */
 /* p5buildval: once per node (P5V_REG), the value kept (the left operands
@@ -5755,7 +5753,7 @@ static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r)
         && p5norm(x->vtype) == T_FLOAT) {
         /* a Float Mod of constants as domodfloat computes it: both cut by
            SPFix (mathffp's, through MathBase), the Long floor Mod by the
-           port's rule (single-expression-emitter task 5.4) */
+           port's rule */
         ULONG fa, fb;
         unsigned f = 0;
         LONG a32, b32;
@@ -5775,8 +5773,8 @@ static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r)
     d = p5todaybin(x);
     if (x->op == ETO_MOD && d.path == ETP_PLAIN && d.handler == T_LONG) {
         /* a Long Mod of constants by the port's rule, domodlong's floor
-           Mod (single-expression-emitter task 5.4: the user's decision of
-           2026-12-07, also with the CD's modlib) */
+           Mod (the user's decision of 2026-12-07, also with the CD's
+           modlib) */
         struct exprfold_reg l2 = *r, r2 = rr;
         unsigned f = 0;
 
@@ -5833,7 +5831,7 @@ static uint32_t p5spop(unsigned op, uint32_t a, uint32_t b)
 
 static const struct exprfold_ffp p5mathffp = { p5spflt, p5spop };
 
-/* single-expression-emitter tasks 2.6 and 4.2: the FFP value the build's
+/* the FFP value the build's
    code of the constant subtree p gives as a Float, as its run gave it:
    each operation of its Float nodes by mathffp's routine (SPAdd, SPSub,
    SPMul, SPDiv: exprfold_ffpbin; SPNeg), a whole operand converted by
@@ -6153,7 +6151,7 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         return FALSE;
     if (!bit && E >= T_BYTE && E <= T_FLOAT && p5pifold(p, enc)) {
         /* with Pi: the build's FFP value, converted as its run-time
-           conversion converts it (single-expression-emitter task 2.6) */
+           conversion converts it */
         unsigned fl = 0;
 
         if (E == T_QUICK)
@@ -7512,7 +7510,7 @@ static void p5modpow2(UWORD r, UWORD t, LONG m)
         pokewd((word ? 0x4440 : 0x4480) | r);     /* neg.w / neg.l Dr */
 }
 
-/* #1285 (single-expression-emitter task 3.2): a whole division in the
+/* #1285: a whole division in the
    type t (a Byte, Word or Long) whose divisor R is a constant 2^k, k from
    1 to the type's largest power (a Byte 2^6, a Word 2^14, a Long 2^30):
    *k.  Never in AB3 mode (ext_modpow2, as a whole Mod by 2^k) */
@@ -7593,7 +7591,7 @@ static void p5lconvact(struct expract *a)
     p5conv(a->y, ETF_TYPE, (UWORD)a->x, FALSE);
 }
 
-/* W5 (single-expression-emitter task 2.4): the conversion of the left
+/* W5: the conversion of the left
    operand L (in D(r)) to the type to as an action of its own after L's
    last action, before the right operand R's code; the operation
    converts it no more (P5F_CONVED, p5operands) */
@@ -7967,7 +7965,7 @@ static void p5bin(struct p5node *p, UWORD r)
             break;
         }
         if (op == ETO_MOD && o->path == ETY_PLAIN && L->df == ETF_TYPE && p5modpow2whole(R, T, &k2)) {
-            /* W3 (single-expression-emitter task 2.2): a whole Mod by
+            /* W3: a whole Mod by
                +-2^k as operate writes it (modpow2right: the range of the
                type; in AB3 mode modlib), andi on the left operand; the
                divisor is not loaded (decided at the preparation, before
@@ -8188,7 +8186,7 @@ static BOOL p5relaxed(const struct exprtyping_node *n)
     }
 }
 
-/* single-expression-emitter design D2: the folded constant p, a literal
+/* the folded constant p, a literal
    under its minus signs, as the value of the type want, read as cls says
    (a literal with a point: T_QUICK by its digits, T_FLOAT as its FFP
    value; exprarith_lit_conv); FALSE: no literal, or the value does not
@@ -8288,7 +8286,7 @@ static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
         if (want != T_QUICK)
             return FALSE;
         r = exprarith_whole_q16(cls < T_LONG ? (int16_t)enc : (int32_t)enc, &fl);
-        /* single-expression-emitter task 4.2: beyond the Quick range the
+        /* beyond the Quick range the
            conversion (swap ; clr.w) wraps where it has no overflow check
            (overchk: runtime error checking with overflow checking) */
         if (!((debugga >> 8) && (optreq2ga4.Flags & GFLG_SELECTED)))
@@ -8380,7 +8378,7 @@ static void p5foldchain(struct p5node *p)
     }
 }
 
-/* single-expression-emitter task 4.2: the folds of the build's code of an
+/* the folds of the build's code of an
    evaluation the pass refuses (p5end: an operand of the inline assembler,
    deeper than P5DEPTH, an address or a string asked for, no type asked, a
    string in it), which the build's
@@ -8413,7 +8411,7 @@ static void p5foldbuild(struct p5node *p)
     }
 }
 
-/* single-expression-emitter task 4.3: "Division by Zero" of a / or Mod
+/* "Division by Zero" of a / or Mod
    of two constants (BNF_FOLD; Fixed #1044), decided when the operator n
    is built (binopbuild, before what is read after it, where the original
    folded it), from the right operand's subtree of the pass (its value
@@ -8457,7 +8455,7 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
         divzeroerr();
 }
 
-/* single-expression-emitter task 4.4: the value of a constant evaluation
+/* the value of a constant evaluation
    (cfetchmode: evalconst2; constmode: an operand of the inline assembler)
    as the Long its code would have left, where the root of its tree is
    one constant of a whole type: the pass's or the build's value
@@ -8560,12 +8558,12 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         illoperr();                 /* a value beyond the pass (an overflow) */
     if (p5constkeep(p, take, ok)) {
         /* a literal whose minus signs the build's code writes: the value
-           that code gives (single-expression-emitter design D2) */
+           that code gives */
         if (!bit && p->tt == take && p5litbuild(p, take, &enc)) {
             p5constset(p, enc, take);
             return;
         }
-        /* single-expression-emitter task 4.2: the value the build's code
+        /* the value the build's code
            gives in its type, as its run gave it (the build's fold,
            constfold, is gone), written by the pass.  The build's code
            stays (P5F_BUILD) for a lone constant (its leaf's, constemit)
@@ -9189,7 +9187,7 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
     }
 }
 
-/* W4 (single-expression-emitter task 2.3): a later index without runtime
+/* W4: a later index without runtime
    error checking that is one element, written by the pass, is narrowed
    (#1179: makelmul reads only the low
    word): one integer constant whose code stays the build's (ELF_NARROW:
@@ -9253,8 +9251,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         }
         return FALSE;
     }
-    /* an address asked for is a Long (single-expression-emitter design D6;
-       no caller asks for one); no type asked (unk) wants none */
+    /* an address asked for is a Long (no caller asks for one); no type asked (unk) wants none */
     want = unk ? 0 : asked == T_ADDR ? T_LONG : asked;
     root->t.case48 = (UBYTE)(wide && evalcase48);
     if (wide) {
@@ -9300,7 +9297,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        Long converts wrapped, not saturated */
     if (want == T_QUICK && (root->t.exc & ETX_SHIFTWRAP))
         e->lflags |= EVF_QWRAP;
-    /* single-expression-emitter design D2: a folded constant whose value
+    /* a folded constant whose value
        a wanted type takes is written as that type's value, without its
        conversion or minus signs at run time, where it fits that type
        (kfold).  Not in a constant evaluation (cfetchmode: its code and
