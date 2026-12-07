@@ -343,7 +343,7 @@
  *                     the case tests decides).  corpus_run compiles every
  *                     configuration under volamos when volamos is usable
  *                     (volamos_check: in PATH, at least its minimum version,
- *                     BB2C_VOLAMOS not 0) and corpus_host_refusal gives no
+ *                     BB2C_VOLAMOS not 0, the port's mathffp.library built) and corpus_host_refusal gives no
  *                     reason; else, and when one configuration's call fails
  *                     (exit 98, a signal, no start), the whole pass compiles
  *                     in emulator sessions as without the key, so both sides
@@ -704,6 +704,7 @@ struct corpus_host_run {
     const struct corpus_pass *p;
     size_t c;
     const char *volamos;                /* the program (volamos_probe.path) */
+    const char *libs_dir;               /* --libs-dir (volamos_probe.libs_dir) */
     size_t step, nsteps;                /* the call running, nbuilds + 1 */
     struct volamos_proc proc;
     struct volamos_result r;            /* the end (corpus_host_poll gave 1) */
@@ -714,11 +715,12 @@ struct corpus_host_run {
 };
 
 /* takes a host slot of slot_dir (volamos.h; wait: wait for one) and starts
-   the first call; 0 = started, 1 = no slot free (only without wait; h is
+   the first call (vp: the usable probe, volamos and the port's
+   mathffp.library); 0 = started, 1 = no slot free (only without wait; h is
    free again), -1 = not (h->r: failed and why, also out of memory or no
    slot directory) */
-int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos,
-                      const char *slot_dir, int wait);
+int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c,
+                      const struct volamos_probe *vp, const char *slot_dir, int wait);
 
 /* whether the compile has ended (wait: wait for it): 1 = ended, h->r the
    end (VOLAMOS_DONE: the compile's, VOLAMOS_TIMEOUT: a call's time limit,

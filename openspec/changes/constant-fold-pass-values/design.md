@@ -395,6 +395,26 @@ its committed tests did not change with the move (`exprmatrix_committed`).
 `f=0.1*3*10`'s product chain gives $C0000142 in the C FFP, the emulator's
 value.
 
+Findings of task 2.2 (2026-12-07). `tools/mathffplib` builds
+`build/amiga/tools/mathffplib/libs/mathffp.library` (4,040 bytes, one code
+hunk of 2,940; version 40.1, the ROM's numbers, so that the reference
+data's `ver` line stays). volamos 0.25.0 (the minimum, unchanged) takes it
+with `--libs-dir`. Checked once by hand: `ffpgen` under volamos with the
+library wrote the ROM's 45,023 lines exactly (results and condition codes;
+with the built-in mathffp 44,948 lines differ, nearly all in the condition
+codes). The one-off measurement of the plan: the drivers of `const-fold`,
+`const-pi`, `const-consumer`, `expr-tsr-const-point`, `const-eval` and
+`const-eval-errors` (1.1 and 1.2 are not written yet) compiled under
+volamos with the library and in the emulator: every executable
+byte-identical; `const-fold` under volamos without the library differs in
+one byte (offset 423, `f8 = 0.1*3*10`: $C0000042 against the emulator's
+$C0000142). `ctest -R '_prev'` against bb7eaa7f0 (PREV_NOTLARGER): 569
+passed, no executable differed, the list `prev-intended/2.2.txt` is empty:
+both sides of a comparison compile in one runtime, so the library moves
+both alike. That a task's list no longer depends on volamos (the reason of
+this paragraph's plan) shows in later tasks, where only the current side's
+compiler changes.
+
 `Point: the host FFP differs from the ROM for operands outside the reference data — L2 Possible / I2 Medium / E2 Reasoned → Plan` (it is a test model now, not the compiler: a difference shows as a model or host-compile mismatch and is corrected in the test infrastructure)
 
 ### D5. "Division by Zero" of two constants (answer (a): A1)
