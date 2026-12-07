@@ -61,8 +61,9 @@
 # divisor without an exact value, 0 in FFP: the fallback), div0-compare (a
 # comparison without an exact difference, false by SPCmp; the commit
 # before gave "Illegal Operator for Type", the constant having no value),
-# div0-string-tree (a tree with a string, which the classes do not type:
-# the divisor's value of the build's code).  The others stay:
+# div0-string-tree (a string comparison beside the division: the
+# comparison is a Word leaf of the tree, which the classes type).  The
+# others stay:
 # first-div0-type-hash (a constant evaluation), first-type-quick and
 # first-type-float (1/2 keeps its fraction under a Quick or Float
 # destination: no error of the division), div0-point.

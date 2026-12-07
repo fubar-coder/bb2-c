@@ -7,6 +7,7 @@
 "operand-d8.bas" = "basic-compile"
 "right30.bas" = "basic-compile"
 "minus64.bas" = "basic-compile"
+"nesting65.bas" = "basic-compile"
 
 [asserts]
 "data.brackets64.bas" = "== \"error 10 Precedence Stack Overflow\""
@@ -15,3 +16,4 @@
 "data.operand-d8.bas" = "== \"error 4 Expression too Complex\""
 "data.right30.bas" = "== \"error 11 Expression too Complex\""
 "data.minus64.bas" = "== \"error 12 Precedence Stack Overflow\""
+"data.nesting65.bas" = "== \"error 8 Expression too Complex\""

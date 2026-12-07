@@ -625,6 +625,49 @@ Findings of task 4.1 (2026-12-07; `reports/slice3.md`):
 `Point: a refused numeric tree becomes "Expression too Complex" — L1 Unlikely / I3 Observable / E2 Reasoned → Plan`
 `Point: an assembler operand's value by the classes — L1 Unlikely / I3 Observable / E2 Reasoned → Plan` (with the stop rule; without the inventory L2, Decide)
 
+Findings of task 5.1 (2026-12-07; `reports/slice4.md`):
+
+- **A deep tree can be written.** A NOT takes one entry of the
+  precedence stack, a minus sign none, and each is a level of the tree:
+  32 times `NOT -` around a variable is 65 levels within every other limit
+  (`expr-limits.test/nesting65.bas`). Before this task such a tree
+  compiled with the build's code where it held only leaves, minus signs
+  and Nots; with an operator in it the compile ended with a misplaced
+  error ("SetInt without End SetInt": the build writes no numeric
+  operator since `single-expression-emitter` E2). It is now "Expression
+  too Complex" at its line, before anything else of `p5end` (D6's plan);
+  no source of the sets reaches it (task 1.3). 64 levels, the operand
+  counted, still compile (case `nesting_64`); the data source is one
+  level beyond, as the other data sources of `expr-limits` (tasks.md's
+  "66 levels" counted otherwise).
+- **The assembler operand** is classed under a wanted Long
+  (`exprtyping_classify`); its "Division by Zero" is decided by the
+  classes (`p5divcheck`), its value is the pass's value in its class
+  (`p5encode`) widened as the evaluation's end widens it (`p5constresult`:
+  a Quick rounded down, a Float cut). A Float operation or a minus sign
+  on a literal with a point in an operand is "Illegal Constant
+  Expression" before (mathffp's library in a constant evaluation), so
+  only whole and Quick trees reach the value. A tree the classes refuse
+  has no value ("Illegal Constant Expression"); none of the sets.
+- **A string in the tree**: each `/` or `Mod` of two constants is classed
+  as an evaluation of its own (no destination) and decided as above. No
+  source reaches it before another error: `a$=1/(1/2)`,
+  `a$=1/(0.1*3*10-3)` are "Type Mismatch" before and after; a numeric
+  operand in a string comparison (`If a$="x" AND 1/(1/2)`) is a tree of
+  the pass (the comparison is its leaf).
+- **A divisor the pass does not fold** (a shifted constant with a
+  point): no compile-time check, as before. `x.f=1/(0.5 LSL 1 - 1)`: the
+  classes give the divisor 0 (`0.5 LSL 1` is the Quick 1.0); the pass
+  writes the code, and the program stops at run time with the CPU's
+  division trap ("Software Failure"), as its variable form `h.q=0.5 :
+  y.f=1/(h LSL 1 - 1)` does. No error is invented.
+- **Moved from 5.2:** with `p5foldbuild`, `p5foldchain`, `p5known`,
+  `p5buildvalue` and the build's divisor value (`p5divbuild`, the `div0`
+  field) gone, `p5buildval`, `p5buildval1`, `p5ffpbuild`, `p5ffpbuild1`,
+  `p5todaybin` and the fields `bvr`, `bvf`, `bvk` have no caller and go in
+  this task (an unused static function warns; `p5buildval` without
+  `p5foldchain` would recurse along a chain).
+
 ### D7. A lone `Pi`
 
 `#p=Pi` (a constant evaluation) and `Pi` in a folded expression take

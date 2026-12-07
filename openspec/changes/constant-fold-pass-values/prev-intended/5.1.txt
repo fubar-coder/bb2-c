@@ -1,0 +1,11 @@
+# PREV_INTENDED of task 5.1 (refused trees by the classes, design D6)
+#
+# prev = 38fc0648c with PREV_NOTLARGER=ON; `ctest -R
+# 'prev|corpus|compiler_|site_examples|ted_ab'` (1,591 tests) on 2026-12-07.
+# No executable grew or changed (the expr-limits program with its new case
+# nesting_64 is identical to the prev compiler's); no library and no file
+# TED writes differs (prev_results passed); corpus_cd_prev, the corpus and
+# the site examples unchanged; no assembler operand value moved. Only the
+# new data source nesting65 (an expression 65 levels deep), which the prev
+# compiler compiles, is now "Expression too Complex".
+blitz2_expr_limits_prev:expr-limits/nesting65.bas

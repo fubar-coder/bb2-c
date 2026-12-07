@@ -14,8 +14,13 @@
 ; operands): a sum of 3000 Quick terms with a Float factor at its end is
 ; computed in 48.16 (59,980 beyond the Quick range) and its last term in
 ; Float (spec compiler/expression-limits, "A long chain of Quick
-; terms").  The long lines are built with macros (a TED line holds 128
-; characters); the NOTs stand in the line itself.
+; terms").  One limit is the typing pass's own (OpenSpec change
+; constant-fold-pass-values, design D6): an expression 64 levels deep
+; still compiles (the operand is one level, each NOT and each run of minus
+; signs around it one more, as is each right operand), one level more is
+; "Expression too Complex".
+; The long lines are built with macros (a TED line holds 128
+; characters); the NOTs stand in the line itself, except in the nesting.
 ; Correct: every case compiles and gives the values of its checks.
 Macro o
 ((((((((
@@ -52,6 +57,9 @@ Macro m16
 End Macro
 Macro mb
 -(-(-(-(-(-(-(-(
+End Macro
+Macro nm
+NOT -NOT -NOT -NOT -NOT -NOT -NOT -NOT -
 End Macro
 
 !TestCase{brackets_63}
@@ -119,4 +127,12 @@ End Macro
   !CheckEq{r,-3,"brackets_63"}
   r = 10 - -b * - -2
   !CheckEq{r,16,"operands"}
+!EndTestCase
+
+!TestCase{nesting_64}
+  ; b under 31 times NOT and a minus sign (each pair is b-1) and a NOT,
+  ; 64 levels with b
+  b.l = 3
+  r.l = NOT !nm!nm!nm NOT -NOT -NOT -NOT -NOT -NOT -NOT - b
+  !CheckEq{r,27,"nesting"}
 !EndTestCase
