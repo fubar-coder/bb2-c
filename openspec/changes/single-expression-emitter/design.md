@@ -553,3 +553,22 @@ walks have other frames than the build's code.
   user's choice (2026-12-07). The original compilers give the values of
   `expr-divpow2` except where they convert a variable divisor 65536 to a
   Quick under a Quick destination (0, "Division by Zero").
+
+## Findings of slice 3
+
+- Task 4.1 (reports/constants.md). A constant evaluation may use only
+  the libraries with `LIBF_CONSTOK` (lmullib, ldivlib, floatquicklib):
+  every Float operation (mathffp's library), a whole `Mod` (modlib) and
+  a 48.16 operation (compilerlib) is "Illegal Constant Expression", so a
+  constant evaluation computes whole numbers only; the Float folds are
+  those of expressions (`constfold` of the build's code the pass keeps,
+  `P5F_KEEP`). The message is "Illegal Constant Expression", not
+  "Can't use this Library!" (D4 and the spec delta's scenario quote
+  the comment at blitz2.s:5846); the spec delta's scenario "A constant
+  computed in Float" (`#c=1.5*3`) is that error with the previous
+  compiler, not a value. Both named, not changed (rule 2). A product of
+  two constants beyond 32 bits depends on the loaded lmullib only in an
+  operand of the inline assembler (`constmode`: the build's code run;
+  the CD's lmullib gives 1603272705 for `196608*30000`); a `#` constant
+  and an expression give the product modulo 2^32 with either library.
+  `Data` takes one literal and is no constant evaluation.
