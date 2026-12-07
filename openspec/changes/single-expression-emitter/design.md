@@ -521,3 +521,35 @@ walks have other frames than the build's code.
   end of the left operand, 8 bytes and a saved register fewer. Every
   program with one of them is smaller or the same with `p5same` off
   (reports/slice1.md, task 2.7 addendum).
+
+## Findings of slice 2
+
+- Task 3.1. Without `p5same` the pass writes every expression it takes;
+  only `p5same`, `p5eq`, `p5eqbin`, `p5result` and `p5lossless` became
+  dead. `p5consteq`, `p5constlowered`, `p5raised`, `p5constmodfrac`,
+  `p5todaybin` and `p5today` stay: `P5F_KEEP` (`p5constkeep`),
+  `p5constbuild`, `p5buildval` and `p5ffpbuild` use them (they go with
+  `P5F_KEEP` in task 4.2; tasks.md changed by the coordinator). Two forms
+  grow and are slice 3's (`PREV_GROW`, the user's decisions of
+  2026-12-07): the whole constant converted at run time
+  (expr-tsr-destination, expr-tsr-shift-top, +4 bytes) and `Not` of a
+  constant, which `exprtyping_isconst` does not count as a constant, so
+  `a = 3-Not 0` is `move.l #3 ; move.l #0 ; not.l ; sub.l` where the
+  build's `constfold` wrote `move.l #4` (expr-build +8, -runerrs +12).
+- Task 3.2 (#1285). `p5bin` writes a whole `/` by a constant 2^k (a
+  Byte up to 2^6, a Word up to 2^14, a Long up to 2^30) as `tst`,
+  `bpl.s`, `addq`/`addi` of 2^k-1, `asr` (`p5divshift`; a shift over 8
+  bits as `asr #8` and the rest, a Long by 16 or more `swap ; ext.l`
+  first: no scratch register, also when the dividend is in D7), the divisor
+  not loaded (as `p5modpow2whole`'s Mod); a Long `/` of a value of the
+  Word range (`o->fast`, or a Byte or Word operand: the typing gives a
+  Word by a constant under a Long destination the type Long without
+  `o->fast`) by a constant of the Word range other than 0, 1 and -1 is
+  `divs.w ; ext.l` (`p5divwordconst`). Both behind `ext_modpow2` (AB3
+  mode keeps the library division). The shift of a Word by 2^k with
+  k >= 4 is 10 bytes against the build's `move.w #K ; ext.l ; divs.w` (8
+  bytes), about 30 cycles against 150: FUN_EXAMPLE9 (`ox/16,oy/16,oz/16`
+  in its per-object loop) grows by 8 bytes, a `PREV_GROW` entry by the
+  user's choice (2026-12-07). The original compilers give the values of
+  `expr-divpow2` except where they convert a variable divisor 65536 to a
+  Quick under a Quick destination (0, "Division by Zero").
