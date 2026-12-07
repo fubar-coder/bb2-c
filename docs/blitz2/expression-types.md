@@ -620,6 +620,26 @@ with `qh=0.5`, `bn.b=-8`, `b40.b=40` both print -.5 (a constant shift is the
 68000's, #1233). A constant divisor 0 is the compile error "Division by
 Zero".
 
+The compiler folds without running code. The pass computes the value of a
+constant subtree from the classes (`exprfold.c`, `exprarith.c`), writes it as
+the value of its consumer's type, and a constant evaluation (a `~` constant,
+`CNIF`, an operand of the inline assembler) takes that value; a value the
+pass does not know is "Illegal Constant Expression". A Float operation of
+constants is computed by the mathffp.library routine the code would call,
+so every value is the one the run-time code gives. The operations whose
+result depends on the library the compiler loaded (a Long or Quick `*`, a
+Long or Float `Mod`) are folded by the port's rule, whichever library is
+loaded: the product modulo 2^32, the floor `Mod`, a Float `Mod` by the
+`SPFix` of both operands. The port's libraries are the reference; a build
+with the CD's `acidlibs` is supported without a promise of full
+compatibility, and a folded constant `Mod` gives the original's result
+except where the port fixes the original's modlib (#1197, #1198). The
+build's own value of a folded subtree (`p5buildval`, `p5ffpbuild` in
+`eval.c`) is still computed beside the pass's for "Division by Zero", for
+the evaluations the pass refuses and for the value of a Float-class
+constant under a Quick; the change `constant-fold-pass-values` removes this
+block.
+
 ## Mod
 
 `Mod` gives `a-b*floor(a/b)`: the remainder has the divisor's sign, computed
@@ -958,9 +978,11 @@ Float) from its operator and its operands and applies the named exceptions
 of the destination (`cls_mark` sets the warnings, `p5typewarn` in `eval.c`
 raises them), and `exprtyping_type` decides, by those classes, the code of
 every operation, the conversions of its operands and how its value is taken
-at the consumer. Where its decision is the code the build wrote, that code
-stays; otherwise the code is written from the decisions (the errors are
-still found while the expression is read, as in the original). The classes
+at the consumer. The code of every numeric operation, conversion and
+constant is written from the decisions (`p5bin`, `p5apply`, `p5constapply`
+in `eval.c`); the build writes only the code of strings and of the leaves it
+shapes itself, and still finds the errors while the expression is read, as
+in the original. The classes
 refuse what the rules refuse ("Illegal Operator for Type" for a Float
 operand of a bit operator or a shift, a constant with a point as a count).
 
@@ -972,7 +994,14 @@ operand of a bit operator or a shift, a constant with a point as a count).
   `exprarith_q48`: the rule table on `int32_t` and `int64_t`) and
   `cls_val` / `exprtyping_constvalue` in `exprtyping.c`, so that a constant
   expression is its variable form; `p5constapply` and `p5constkeep` in `eval.c`
-  compare the value.
+  compare the value. No code is written or run for a constant: `p5constset`
+  writes the value, `p5constresult` hands it to a constant evaluation
+  (`evalconst2`, `constknown`, `constvalue`), `p5divzero` decides "Division
+  by Zero" of two constants. Float operations call mathffp through
+  `MathBase` (`exprfold_ffpbin`, `p5spop`); a Long or Quick `*` and a Long or
+  Float `Mod` take the port's rule in `exprarith.c`. The build-value block
+  (`p5buildval`, `p5ffpbuild`, `p5foldbuild`) stays until the change
+  `constant-fold-pass-values`.
 * Conversions: `floattolong2` in `eval.c` calls compilerlib's `f2l`
   ($D613), `f2q` ($D614) and `q48sat` ($D612) convert to a Quick,
   `q48floor` and `q48trunc` to a Long. The routines of the 48.16 formats are
@@ -997,13 +1026,19 @@ operand of a bit operator or a shift, a constant with a point as a count).
 * `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in
   `eval.c` and `docase` in `tokens1.c`.
 * The constant of a comparison in the compared type: `cmpconst` in
-  `eval.c` (called by `binopbuild`; test `tests/blitz2/expr-tsr-cmp-const`).
-* The flow of the type so far, which the build still uses for the errors and
-  the strings, is `programs/blitz2/src/exprtype.c` (issue #1180):
+  `eval.c` (called by `binopbuild`; test `tests/blitz2/expr-tsr-cmp-const`);
+  it and `ownleft` still shape the leaves the build records, until the later
+  change that lets the pass write them.
+* The flow of the type so far, which the build still uses for the errors, the
+  strings and the leaves, is `programs/blitz2/src/exprtype.c` (issue #1180):
   `exprtype_binop`, `exprtype_element`, `exprtype_optype`. The evaluator
-  (`exprtree_pre`, `operate`, `doop`, `compareop`, `mixedop`, `ownleft`,
-  `binopbuild`, `contleaf`, `consttype2`) asks them and emits what they
-  return.
+  (`exprtree_pre`, `operate` for the operators of strings, `doop`,
+  `ownleft`, `binopbuild`, `contleaf`, `consttype2`; `convprep` and `opprep`
+  for the errors and the libraries) asks them. The code of every numeric
+  operator is written by the pass (`p5bin`; `mixedop`'s switch and `cmplq`
+  are its code for a raw Quick under a Long and for the exact Long and Quick
+  comparison); what was removed is listed in
+  [expression-tree.md](expression-tree.md), "Step 5: one emitter".
 
 The pass is pinned by the host test `blitz2_exprtyping`
 (`programs/blitz2/tests/host/test_exprtyping.cpp`), which checks every class
