@@ -1,7 +1,7 @@
 ; expr-stack.test/calls31-brackets32.bas: 31 nested calls of Abs around 32
 ; parentheses (the #1080 case): within the original's tables, which
-; compile it; about 33 KB of the compiler's stack, more than the 29,152
-; bytes its 32 KB stack allows (#1267)
+; compile it; the port too since single-expression-emitter task 5.4
+; (refused by the 32 KB stack before: about 33 KB)
 Macro o
 ((((((((
 End Macro

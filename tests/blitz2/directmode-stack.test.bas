@@ -9,11 +9,13 @@
 ; h = 25 nested Abs around b (the longest line of 128 characters), e = 30
 ; nested Abs around b (written with the macros below), g = 7 times -(
 ; around 30 Abs around a sum of 64 ones (the 270 bytes of the longest line
-; debuglib takes; deeper than the stack the line is compiled on), then
-; f=7.  The case prints the module's log.
-; Correct: every line but g's is compiled and run (a=5, c=-4, d=16, h=5,
-; e=5, f=7); g's ends with "Expression too Complex" in the debugger, g
-; stays 0, and the session goes on.
+; debuglib takes), then f=7.  The case prints the module's log.  g's line
+; ended with "Expression too Complex" until single-expression-emitter
+; task 5.2 (the typing pass's walks take less stack per level); it is
+; compiled now, as the original 1.95 compiles it (the user's decision of
+; 2026-12-07).
+; Correct: every line is compiled and run (a=5, c=-4, d=16, h=5, e=5,
+; g=-64, f=7), no "Expression too Complex", and the session goes on.
 DEFTYPE .l
 Macro nest10
 Abs(Abs(Abs(Abs(Abs(Abs(Abs(Abs(Abs(Abs(
@@ -35,9 +37,9 @@ End Macro
   !CheckEq{d,16,"sum16"}
   !CheckEq{h,5,"abs25"}
   !CheckEq{e,5,"abs30"}
-  !CheckEq{g,0,"too_deep"}
+  !CheckEq{g,-64,"deep"}
   !CheckEq{f,7,"after"}
-  ; the module's log: the error text of g's line
+  ; the module's log
   Dim lg.b(4100)
   l=0
   If ReadFile(0,"CORPUS:scriptdbug.log")
