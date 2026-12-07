@@ -668,3 +668,32 @@ walks have other frames than the build's code.
   (the assembler's product with the CD's lmullib is 1603272705 through
   `p5libmul`) are unchanged, and no executable of the prev comparisons
   differs.
+
+## Findings of slice 4
+
+- Task 5.1 (reports/fallbacks.md). Over the 4,389 compiles of `ctest
+  --preset all` and `bug-orig` (the CD, the corpus with and without
+  runtime error checking, the site examples, the tests) the pass refuses
+  the assembler's operands, string expressions, a string comparison in a
+  numeric expression (3,307 evaluations), chains deeper than `P5DEPTH`
+  (34) and a literal beyond its range (an FFP value from 2^60 on or below
+  2^-60, which `p5ffpq` cannot hold as num/den: 36, the mark `bad`). The
+  other refusals cannot occur: more than `P5MARKS` nested evaluations and
+  a `P5STACK` overflow (an evaluation nests only as an element, the build
+  allows 31 pending elements: 30 nested arrays compile, 31 are
+  "Expression too Complex"; D6's "63 arrays nested in their indexes" does
+  not hold), an evaluation outside a unit, `asked == T_ADDR` and `unk &&
+  asked` (no caller). `constpcat` is reached by no compile of the sets;
+  it is reached by the literal beyond the pass's range in a constant
+  evaluation (const-eval, case beyond_pass: the value 0 with the port and
+  the original compilers).
+- The test of a constant "Division by Zero" without a pass tree cannot
+  take the route tasks.md and the round entry of 2026-12-07 name (more
+  than `P5MARKS` nested evaluations or a `P5STACK` overflow: not
+  reachable); it takes the literal beyond the pass's range, which leaves
+  the evaluation without a tree (expr-div0-notree, label `bug-port`:
+  `x.f = 5000000000000000000.0 + 1/0` compiles without an error; in a
+  constant evaluation the literal's operator is a Float operation,
+  "Illegal Constant Expression" before the division, as with any Float
+  literal). So task 5.2 gives that literal a tree, beside the walks
+  and the marks.
