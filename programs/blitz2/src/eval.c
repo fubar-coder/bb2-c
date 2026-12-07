@@ -910,7 +910,7 @@ void sbtolong(void)
    dodivl), in both builds.
    The size check (arrszchk) stays the checked build's.  Without it only
    the low word of a later index is read (makelmul, parse.c: mulu.w), so
-   the upper word is not built (idxnarrow, decided while the index is
+   the upper word is not built (p5idxnarrow, decided when the index is
    built): a constant index is loaded with move.w, and the final ext.l of
    an index that is one Byte, Word or Quick element (its conversion to
    Long at the index's evaldepth) is left out - the code of a(i,j),
@@ -1055,48 +1055,6 @@ static void evalenter(struct expract *a)
     sbgot = 0;                      /* not pushed yet */
 }
 
-/* no asm counterpart; replaces blitz2.s:8879 maineval2's rawq cut (Fixed
-   (#1178), #1179) - a raw Quick at the end rounded down; a->y: the end of
-   a narrowed later index, its ext.l left out (idxnarrow) */
-static void rawcutact(struct expract *a)
-{
-    if (a->y)
-        quicktob2();
-    else
-        quicktolong();
-}
-
-/* Fixed (#1179), no asm counterpart; replaces the decisions of
-   arrevalchk's narrowing after the index (the original's sharreval
-   evaluated a later index as a Word) - is the later index just built
-   (its code recorded after the action number from, rawq: it ends in a
-   raw Quick) narrowed to its low word?  The index's last code is the
-   one narrowed: one integer constant that is its only code (a move.l:
-   ELF_NARROW, written as a move.w), the conversion to Long of one Byte,
-   Word or Quick element at the index's evaldepth (ELF_NARROW: without
-   its ext.l), or the rounding of a raw Quick (TRUE: rawcutact without
-   its ext.l).  Not with runtime error checking (arrszchk reads the whole
-   Long). */
-static BOOL idxnarrow(ULONG from, BOOL raw)
-{
-    struct exprnode *l;
-
-    if (debugga >> 8)
-        return FALSE;
-    l = bcst.leaf;
-    if (bcst.seq && bcst.seq == codeseq && bcst.before == from
-        && (l->tafter == T_LONG || l->tafter == T_QUICK) && !(l->lflags & ELF_FFP)) {
-        l->lflags |= ELF_NARROW;
-        return FALSE;
-    }
-    if (raw)
-        return TRUE;
-    if (bconv.seq && bconv.seq == codeseq && bconv.depth == evaldepth && bconv.to == T_LONG
-        && (bconv.from == T_BYTE || bconv.from == T_WORD || bconv.from == T_QUICK))
-        bconv.leaf->lflags |= ELF_NARROW;
-    return FALSE;
-}
-
 /* no asm counterpart; replaces blitz2.s:8893-8962 maineval2 after eval3
    (the conversion, .hi1, .skipme, .notst, .skip) - the exit action of the
    evaluation e: the value converted from e->tbefore to e->tafter
@@ -1165,8 +1123,6 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     BOOL s_rawq = rawq;
     BOOL s_cmpres = cmpres;
     BOOL s_laterindex = laterindex;
-    ULONG from;
-    BOOL narrow = FALSE;
     BOOL cond = evalcond, wide = evalwide;  /* #1216: for this evaluation only */
 
     stackcheck();
@@ -1178,17 +1134,14 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     stateact(evalenter, e, 0, (UWORD)push);
     evaldepth++;
     rawq = FALSE;
-    from = codeseq;
     p5begin();
     c = eval3(&t);
-    /* the typing pass (#1216, #1183): its decisions written
-       into the actions, t the type it gives, or the code as built */
-    if (p5end(asked, unk, &t, e, push, cond, wide))
-        rawq = FALSE;
-    else if (laterindex)            /* Fixed (#1179): narrowed? */
-        narrow = idxnarrow(from, rawq);
-    if (rawq)                       /* Fixed (#1178): a raw Quick, floor */
-        emitact(rawcutact, NULL, 0, (UWORD)narrow);
+    /* the typing pass (#1216, #1183): its decisions written into the
+       actions, t the type it gives, or the code as built (strings, the
+       assembler's operands: neither has a raw Quick, #1178, nor a later
+       index, #1179; single-expression-emitter task 5.4) */
+    if (!p5end(asked, unk, &t, e, push, cond, wide) && rawq)
+        interr2();                  /* not reached */
     rawq = s_rawq;
     cmpres = s_cmpres;              /* Fixed (#1182) */
     evaldepth--;
@@ -4916,7 +4869,7 @@ static void contcode(struct exprnode *l)
     if ((l->lflags & (ELF_RAW | ELF_CONV | ELF_DROP)) != ELF_CONV)
         return;
     /* Fixed (#1179): the conversion that ends a narrowed later index
-       (idxnarrow) leaves out the ext.l of a Byte's, Word's or Quick's
+       (p5idxnarrow) leaves out the ext.l of a Byte's, Word's or Quick's
        conversion to Long (bytetolong, wordtolong, quicktolong) */
     if (l->lflags & ELF_NARROW) {
         if (l->own == T_QUICK)
@@ -9344,7 +9297,7 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
    (e: the evaluation's node) */
 /* W4 (single-expression-emitter task 2.3): a later index without runtime
    error checking that is one element, written by the pass, is narrowed
-   as idxnarrow narrows the build's (#1179: makelmul reads only the low
+   (#1179: makelmul reads only the low
    word): one integer constant whose code stays the build's (ELF_NARROW:
    a move.w), one Byte, Word or Quick value fetched in its own type
    (ELF_NARROW: the conversion to Long without its ext.l); root->dt the
