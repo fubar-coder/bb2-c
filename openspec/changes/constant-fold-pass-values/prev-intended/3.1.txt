@@ -1,0 +1,35 @@
+# PREV_INTENDED of task 3.1 (the build's value decision removed)
+#
+# prev = 16337f93d with PREV_NOTLARGER=ON; `ctest --preset all -R
+# 'prev|corpus|compiler_|site_examples|ted_ab'` (1,149 tests) on 2026-12-07.
+# No executable grew; no library and no file TED writes differs; no CD
+# executable, corpus program or site example changed (the 810 trees of the
+# inventory, a minus sign absorbed into a whole literal, give the same
+# bytes from the pass).
+#
+# Smaller, the same values: a constant the block kept for its build code
+#   is written in the wanted type by the pass (`fl.q=$FF00 OR $FF`:
+#   `move.l #$FFFF0000,d0`
+#   instead of `move.l #65535,d0 : swap d0 : clr.w d0`): expr-tsr-conv-quick
+#   (4 bytes), the matrix sources dq-a, dq-b, pq-a, pq-b (124 bytes each).
+# The same size, the same values: a constant with a point under a bit
+#   operator is written with its whole part (the pass's value, -1.5 as
+#   $FFFE0000), not the build's $FFFE8000; the operator's result clears the
+#   fraction either way: compiler-expr-1209-dq-b-01, -pq-b-01, -print-b-01
+#   and the matrix sources db-b, dw-b, if-b, print-b, pw-b.
+# New test: const-fold-values-fallback, which the prev compiler does not
+#   compile (an error from the build code it hands a numeric tree to).
+blitz2_const_fold_values_fallback_prev:const-fold-values-fallback
+blitz2_expr_tsr_conv_quick_prev:expr-tsr-conv-quick
+bug_orig_compiler_expr_1209_dq_b_01_prev:compiler-expr-1209-dq-b-01
+bug_orig_compiler_expr_1209_pq_b_01_prev:compiler-expr-1209-pq-b-01
+bug_orig_compiler_expr_1209_print_b_01_prev:compiler-expr-1209-print-b-01
+corpus_exprmatrix_db_b_base_01_prev:db-b-base-01
+corpus_exprmatrix_dq_a_base_01_prev:dq-a-base-01
+corpus_exprmatrix_dq_b_base_01_prev:dq-b-base-01
+corpus_exprmatrix_dw_b_base_01_prev:dw-b-base-01
+corpus_exprmatrix_if_b_base_01_prev:if-b-base-01
+corpus_exprmatrix_pq_a_base_01_prev:pq-a-base-01
+corpus_exprmatrix_pq_b_base_01_prev:pq-b-base-01
+corpus_exprmatrix_print_b_base_01_prev:print-b-base-01
+corpus_exprmatrix_pw_b_base_01_prev:pw-b-base-01

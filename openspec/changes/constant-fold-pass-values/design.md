@@ -626,6 +626,33 @@ comparison: `DEFENDER.BB2:409` `k<>-1`, `ZOMBIES.BB2:513`,
 `SCROLL.BB2:161`) is the pass's from task 3.1 on: the values written are
 the same, the CD executables change.
 
+Findings of task 3.1 (2026-12-07; `reports/slice2.md`):
+
+- **The 810 trees give the same bytes.** The pass writes an absorbed
+  minus sign on a whole literal with the same instruction and value as the
+  leaf's code; no CD executable, corpus program or site example changed
+  (the sentence "the CD executables change" above does not hold).
+- **Where the pass has no value** (the coordinator's choice of
+  2026-12-07): a lone literal with a point whose FFP value has no exact
+  value in the pass (`p5ffpq`: the denominator beyond 2^60, `-2.5E-12`, or
+  the value from 2^60 on) is its FFP value with its minus signs, as `Pi`;
+  where its conversion to the taken type overflows (`r.l=-9E+18`) it is
+  written as its Float and converted at run time; a lone constant taken in
+  its leaf's own type, or without a value, keeps its leaf's code; any other
+  constant without a value is "Illegal Operand", which no source of the
+  sets reaches. The fallback computes a Float `Mod` (the steps of the
+  run-time `p5fmod` in C, `p5ffpmod`) and a comparison (`SPCmp` and the
+  operator's Scc, `p5cmpfall`).
+- **A comparison with an unknown exact difference.** `cv_node` read the
+  difference of two Float values that left int64_t as 0, "equal"; with
+  D2f's 10^k denominators reachable by 8-digit literals
+  (`If 0.12345678=0.12345678*0.22345678` true, the variable form false).
+  `exprtyping_constvalue` now reports it as not known (`cv_cmpbad`) and the
+  pass compares by the fallback.
+- **The lone constant's rule.** A lone constant keeps its leaf's code
+  where it is taken in its leaf's type (`p->tt`, the leaf's own type) or
+  has no value; task 5.2 decides whether `tt` stays for it.
+
 ### D9. Order and overlaps
 
 - `single-expression-emitter` first (the user's entry "The build-value

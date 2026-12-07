@@ -304,7 +304,8 @@ int exprtyping_isconst(const struct exprtyping_node *n);
  * fraction bits), a division by 0 0.  The value is the node's class's,
  * before any conversion to a destination.  Returns 0, or 1 when the value
  * is beyond the exact range of the pass (int64_t numerator and
- * denominator), or has none. */
+ * denominator; also a comparison with a Float whose difference is beyond
+ * it), or has none. */
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
 /** @brief The value of a constant subtree with the decimal values of its

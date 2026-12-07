@@ -1783,6 +1783,9 @@ TEST_CASE("exprtyping: the decimal value of a Float-class fold (D2f)", "[exprtyp
         { "0.1 * 3 = 0.3", ET_LONG, -1, 1 },   // #1293: the decimal values compared
         { "-1.3 * 10", ET_LONG, -13, 1 },
         { "1 / (0.1 * 3 * 10 - 3)", ET_FLOAT, 0, 0 },     // the divisor exactly 0: not known
+        // a comparison whose exact difference leaves int64_t: not known,
+        // not "equal" (the fallback compares it, task 3.1)
+        { "0.12345678 = 0.12345678 * 0.22345678", ET_LONG, 0, 0 },
     };
 
     for (const auto &c : cases) {
