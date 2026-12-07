@@ -1392,6 +1392,10 @@ static BOOL modpow2right(WORD note, UWORD t, LONG *m)
     return TRUE;
 }
 
+/* blitz2.s:9001 eval5's operator: the operator n of two strings (+ or
+   the comparison of a string comparison's leaf) as doop writes it; the
+   result type of the decision.  Every numeric operator is written by the
+   typing pass (p5binopact) */
 static UWORD operate(struct exprnode *n)
 {
     struct exprtype_binfacts f;
@@ -8458,8 +8462,8 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
    as the Long its code would have left, where the root of its tree is
    one constant of a whole type: the pass's or the build's value
    (p5constset, a lone constant's leaf) widened as the code at its end
-   widens it (ext.w, ext.l); constknown FALSE otherwise (evalconst2 then
-   writes and runs the code) */
+   widens it (ext.w, ext.l); constknown FALSE otherwise (evalunit then
+   refuses it: "Illegal Constant Expression") */
 BOOL constknown = FALSE;
 ULONG constvalue;
 
@@ -8840,6 +8844,9 @@ static __attribute__((noinline)) void p5applypost(struct p5node *p)
     }
 }
 
+/* the subtree p applied (p5applypre, p5applypost): down the left operands,
+   each right operand by recursion with the take, the bit flag and the
+   wanted type p5binpre kept, up again by the links the way down set */
 static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
 {
     struct p5node *top = p;
@@ -9182,9 +9189,6 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
     }
 }
 
-/* the evaluation is built (asked: the type asked for, unk: none): the
-   typing pass; TRUE: its code is the pass's, *type the type it gets
-   (e: the evaluation's node) */
 /* W4 (single-expression-emitter task 2.3): a later index without runtime
    error checking that is one element, written by the pass, is narrowed
    (#1179: makelmul reads only the low
@@ -9210,6 +9214,9 @@ static void p5idxnarrow(struct p5node *root)
     root->dt = T_LONG;
 }
 
+/* the evaluation is built (asked: the type asked for, unk: none): the
+   typing pass; TRUE: its code is the pass's, *type the type it gets
+   (e: the evaluation's node) */
 static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide)
 {
     struct p5node *root = NULL;
