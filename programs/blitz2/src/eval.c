@@ -196,9 +196,7 @@ static BOOL negnext;
    what it has read and recorded: the records below. */
 
 /* the forthstack (blitz2.s:9715) as the build has it: per pending element
-   whether it is a constant (constgot 0) and a Byte or Word value (#1179);
-   the check of a division by zero runs from the start of its left
-   operand's code (divzerochk) */
+   whether it is a constant (constgot 0) and a Byte or Word value (#1179) */
 static struct {
     UWORD constgot;
     UBYTE wordval;
@@ -384,14 +382,11 @@ static BOOL intrinsic_quick(UWORD type);
 static UWORD intrinsic_q48(void);
 static UWORD eval2(UWORD *type, UWORD *c, unsigned *op);
 static UWORD doop(struct opentry *op, UWORD type, BOOL words);
-static void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly);
+static void mixedop(struct opentry *op, const struct exprtype_bin *d);
 static void doplus2(UWORD opcode);
 /* the operator operate emits has two constants (BNF_FOLD) */
 static BOOL foldnow = FALSE;
-/* where its left operand's code begins (divzerochk) */
-static ULONG foldfrom = 0;
 static void compareop(struct opentry *op, UWORD left, const struct exprtype_bin *d);
-static void divzerochk(const struct opentry *op, UWORD type);
 static UWORD getelement(UWORD *type);
 static UWORD getelement2(UWORD *type);
 static void domylib(UWORD tok);
@@ -415,6 +410,7 @@ static void p5pileaf(struct exprnode *l);
 static void p5elemdone(struct expract *prev);
 static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, struct expract *act);
 static void p5binop(struct exprnode *n, struct expract *act);
+static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d);
 static BOOL p5relaxbin(const struct exprnode *n, struct exprtype_bin *d);
 static BOOL p5relaxnot(UWORD t);
 static BOOL p5active(void);
@@ -1359,10 +1355,7 @@ static unsigned opindex(const struct opentry *op)
    n->vtype, in D(regat+1) (n->left->start, n->start: where their code
    begins; the facts of the build in n->lflags, those of the code before
    it in n->flags and the emitter's state).  exprtype_binop decides, this
-   emits what it returns; zeroonly: only the code up to the check of a
-   division by zero (divzerobuild).  Returns the type so far.
-   Fixed (#1215): zeroonly is a parameter, so that a "Division by Zero"
-   the check raises leaves nothing set for the next compile. */
+   emits what it returns.  Returns the type so far. */
 static void p5modpow2(UWORD r, UWORD t, LONG m);
 
 /* perf-fastpaths design decision 3 in the build's code (a Mod of whole
@@ -1429,9 +1422,8 @@ static BOOL modpow2right(WORD note, UWORD t, LONG *m)
     return TRUE;
 }
 
-static UWORD operate(struct exprnode *n, BOOL zeroonly)
+static UWORD operate(struct exprnode *n)
 {
-    struct exprnode *l = n->left;
     struct opentry *op = &operators[n->op];
     UWORD left = n->tbefore, right = n->vtype;
     struct exprtype_binfacts f;
@@ -1461,19 +1453,15 @@ static UWORD operate(struct exprnode *n, BOOL zeroonly)
         regat--;
     }
     foldnow = (n->lflags & BNF_FOLD) != 0;
-    foldfrom = ((const struct exprnode *)((const struct expract *)l->value)->p)->start;
     if (d.path == ETP_COMPARE || d.path == ETP_CMPLQ) {
         if (d.rcut)                 /* not reached: the right starts at 0 */
             rawcut(regat + 1);
         compareop(op, left, &d);
     } else if (d.path == ETP_MIXED)
-        mixedop(op, &d, zeroonly);
+        mixedop(op, &d);
     else {
         if (d.lconv_from)
             convtypef(d.lconv_from, d.lconv_to); /* could possibly fuck regat+1 ! */
-        divzerochk(op, d.handler);
-        if (zeroonly)
-            return d.result;
         if (op == opmod && !foldnow && d.path == ETP_PLAIN && modpow2right(n->off, d.handler, &m))
             p5modpow2(regat, d.handler, m);     /* a Mod by +-2^k: andi */
         else
@@ -1492,92 +1480,8 @@ static void binopact(struct expract *a)
 {
     struct exprnode *n = a->p;
 
-    if (operate(n, FALSE) != n->tafter)
+    if (operate(n) != n->tafter)
         interr2();                  /* not reached: typed when it was built */
-}
-
-/* no asm counterpart: the emitter's state, kept around the code written
-   for divzerobuild's check */
-struct emitsave {
-    ULONG pc, bigpc;
-    WORD nomemleft, a6, stackuse, sbgot, thisstuse, pushflag, fuckpos;
-    struct offnode *firstoff;
-    ULONG numoffs;
-    BOOL foldnow;
-};
-
-static void emitkeep(struct emitsave *s)
-{
-    s->pc = pc;
-    s->bigpc = bigpc;
-    s->nomemleft = nomemleft;
-    s->a6 = lasta6;
-    s->stackuse = stackuse;
-    s->sbgot = sbgot;
-    s->thisstuse = thisstuse;
-    s->pushflag = pushflag;
-    s->fuckpos = fuckpos;
-    s->firstoff = firstoff;
-    s->numoffs = numoffs;
-    s->foldnow = foldnow;
-}
-
-static void emitback(const struct emitsave *s)
-{
-    struct offnode *node;
-
-    while (firstoff != s->firstoff) {       /* the code's relocations */
-        node = firstoff;
-        firstoff = node->next;
-        FreeMem(node, 8);
-    }
-    numoffs = s->numoffs;
-    pc = s->pc;
-    condcmppc = 0;                          /* the code is taken back */
-    bigpc = s->bigpc;
-    nomemleft = s->nomemleft;
-    lasta6 = s->a6;
-    stackuse = s->stackuse;
-    sbgot = s->sbgot;
-    thisstuse = s->thisstuse;
-    pushflag = s->pushflag;
-    fuckpos = s->fuckpos;
-    foldnow = s->foldnow;
-}
-
-/* no asm counterpart: the check of a division of two constants by zero
-   (divzerochk: "Division by Zero"), made while the expression is built,
-   where the original made it, before what is read after the operator n:
-   the code of its operands (the actions from the left operand's first,
-   l->value, to the last one recorded) and of the operation up to the
-   check is written behind pc and run, then everything it changed is set
-   back.  The code is written again later, the check then finds the same
-   divisor. */
-static void divzerobuild(struct exprnode *n, const struct exprtype_bin *d)
-{
-    struct expract *a = (struct expract *)n->left->value, *last = exprtree_lastact();
-    struct exprunit outer;
-    struct emitsave s;
-    UWORD s_regat = regat, s_depth = evaldepth;
-    WORD s_varmode = varmode;
-
-    if ((n->op != ETO_DIV && n->op != ETO_MOD) || d->handler < T_BYTE || d->handler > T_FLOAT
-        || (d->path != ETP_PLAIN && d->path != ETP_MIXED) || !a || nomemleft)
-        return;
-    emitkeep(&s);
-    exprtree_begin(&outer);         /* nothing is recorded while it runs */
-    for (;; a = a->next) {
-        exprtree_runact(a);
-        if (a == last)
-            break;
-    }
-    regat = n->reg;
-    operate(n, TRUE);
-    exprtree_end(&outer);
-    emitback(&s);
-    regat = s_regat;
-    varmode = s_varmode;
-    evaldepth = s_depth;
 }
 
 /* no asm counterpart: what the code of a conversion from -> to needs
@@ -1866,7 +1770,7 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
     if (!(bforth[nbforth - 2].constgot | bforth[nbforth - 1].constgot))
         n->lflags |= BNF_FOLD;
     if ((n->lflags & (BNF_FOLD | BNF_P5)) == BNF_FOLD)
-        divzerobuild(n, &d);       /* "Division by Zero" before the next element */
+        p5divzero(n, &d);          /* "Division by Zero" before the next element */
     if (n->op == ETO_POW || (n->op == ETO_MOD && (d.handler == T_LONG || d.handler == T_FLOAT))
         || (d.path == ETP_MIXED && !d.handler && (n->op == ETO_MUL || n->op == ETO_DIV))
         || (n->lflags & BNF_P5)) {
@@ -1893,7 +1797,7 @@ struct evalctx {
 
 /* no asm counterpart: the marks of an operand's code (its start and end
    in the leaf of the walk; the start keeps the relocations and lasta6 of
-   that place in its action, for divzerochk) */
+   that place in its action) */
 static void startmark(struct expract *a)
 {
     ((struct exprnode *)a->p)->start = pc;
@@ -2250,9 +2154,9 @@ static UWORD doop(struct opentry *op, UWORD type, BOOL words)
    takes the Quick with its fraction (quicktofloat), ^ both operands with
    theirs; the other operators take the Quick rounded down, as the original does.
    d: exprtype_binop's decision (ETP_MIXED); the operation computes in
-   d->result; zeroonly: as operate's. */
+   d->result. */
 static __attribute__((noinline))
-void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly)
+void mixedop(struct opentry *op, const struct exprtype_bin *d)
 {
     UWORD r = regat;
     BOOL lq = d->lq, rq = d->rq;
@@ -2274,9 +2178,6 @@ void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly)
             convtype(d->rconv_from, d->rconv_to);
             regat--;
         }
-        divzerochk(op, d->handler);
-        if (zeroonly)
-            return;
         doop(op, d->handler, FALSE);
         return;
     }
@@ -2353,58 +2254,6 @@ void mixedop(struct opentry *op, const struct exprtype_bin *d, BOOL zeroonly)
        at fetch already) */
 }
 
-/* Fixed (#1044): not in blitz2.s - a division or Mod by a constant 0.
-   When both operands are constants, eval5 folds the operation by running
-   the code just generated in the compiler's own process (blitz2.s:9007),
-   without looking at the divisor: a Byte or Word division and Mod
-   (DIVS.W, modlib) and a Float division (mathffp SPDiv) by 0 raised the
-   CPU's division trap in the compiler (exec's alert 8000 0005, no
-   result), a Long or Quick one gave ldivlib's $7FFFFFFF, a Long Mod the
-   dividend.  Before doop, with both operands constant (also in cfetchmode:
-   #c=..., Dim, CNIF), the operands' code is run up to the divisor (the
-   right operand, D(regat+1), already of the operation's type) and a
-   divisor 0 is "Division by Zero": the low word for Byte and Word (what
-   DIVS.W divides by), the long for Long and Quick, a mantissa 0 for Float
-   (FFP zero).  The two instructions poked for the run are overwritten by
-   doop: pc, bigpc and nomemleft are restored, no code changes. */
-static void divzerochk(const struct opentry *op, UWORD type)
-{
-    struct m68kregs r;
-    ULONG at = pc, big = bigpc, value;
-    WORD s_nomemleft = nomemleft;
-    BOOL divzero;
-
-    if ((op != opdiv && op != opmod) || type < T_BYTE || type > T_FLOAT)
-        return;                     /* doop refuses the other types */
-    if (!foldnow || nomemleft)
-        return;                     /* not folded: the program divides */
-    pokewd(0x2000 | (regat + 1));   /* move.l D(regat+1),d0 */
-    pokewd(0x4e75);                 /* rts */
-    if (nomemleft) {                /* doop's code reaches as far */
-        pc = at;
-        condcmppc = 0;
-        bigpc = big;
-        nomemleft = s_nomemleft;
-        return;
-    }
-    memset(&r, 0, sizeof(r));       /* the registers of the fold */
-    r.a[6] = (ULONG)MathBase;
-    r.a[5] = (ULONG)&MathBase - (LONG)ffplib->varoff;
-    flushc();
-    callregs((APTR)foldfrom, &r);
-    value = r.d[0];
-    pc = at;
-    condcmppc = 0;                  /* the divisor's code is taken back */
-    bigpc = big;
-    if (type < T_LONG)
-        divzero = (UWORD)value == 0;
-    else if (type == T_FLOAT)
-        divzero = (value >> 8) == 0;
-    else
-        divzero = value == 0;
-    if (divzero)
-        divzeroerr();
-}
 
 /* ============================================ PLUS / compare operators */
 
@@ -5927,6 +5776,8 @@ static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r);
 
 static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
 {
+    if (p->t.kind == ETN_CONST)
+        return p5buildval1(p, r);   /* its byte sign-extended is set later (#978) */
     if (!(p->bvk & P5V_REG)) {
         p->bvk |= P5V_REG;
         if (p5buildval1(p, &p->bvr))
@@ -8139,7 +7990,7 @@ static void p5bin(struct p5node *p, UWORD r)
             else if (op == ETO_DIV)
                 tokuse(d.rq && !d.lq ? lqdiv : longdiv);
         } else
-            mixedop(&operators[op], &d, FALSE);
+            mixedop(&operators[op], &d);
         break;
     }
     default:
@@ -8641,6 +8492,50 @@ static void p5foldbuild(struct p5node *p)
         }
         p = P5(p->t.l);
     }
+}
+
+/* single-expression-emitter task 4.3: "Division by Zero" of a / or Mod
+   of two constants (BNF_FOLD; Fixed #1044), decided when the operator n
+   is built (binopbuild, before what is read after it, where the original
+   folded it), from the right operand's subtree of the pass (its value
+   the build's, p5buildval, p5ffpbuild) converted as the operation's code
+   converts it before it divides (operate's rup, mixedop's rcut and
+   rconv; d: the decision): 0 as the division takes it, the low word for
+   a Byte or Word handler, the long for a Long or a Quick one, a mantissa
+   0 for a Float.  Nothing is written or run */
+static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
+{
+    struct p5node *R;
+    struct exprfold_reg r;
+    ULONG f;
+    uint32_t b;
+
+    if ((n->op != ETO_DIV && n->op != ETO_MOD) || d->handler < T_BYTE || d->handler > T_FLOAT
+        || (d->path != ETP_PLAIN && d->path != ETP_MIXED) || !p5nm || p5over || p5mk[p5nm - 1].bad
+        || p5sp < p5mk[p5nm - 1].sp + 2)
+        return;
+    R = p5stk[p5sp - 1];
+    p5today(R);
+    if (R->tt != p5norm(n->vtype))
+        return;                     /* not reached: the right operand's type so far */
+    if (d->handler == T_FLOAT) {
+        if (R->tt == T_FLOAT) {
+            if (p5ffpbuild(R, &f) && !(f >> 8))
+                divzeroerr();
+        } else if (p5buildval(R, &r) && exprfold_value(&r, R->tt, &b) && !b)
+            divzeroerr();           /* SPFlt of 0: the Float 0 */
+        return;
+    }
+    if (!p5buildval(R, &r))
+        return;
+    if (d->rup_from && !exprfold_conv(&r, d->rup_from, d->rup_to))
+        return;
+    if (d->path == ETP_MIXED
+        && (!d->handler || (d->rcut && !exprfold_conv(&r, T_QUICK, T_LONG))
+            || (d->rconv_from && !exprfold_conv(&r, d->rconv_from, d->rconv_to))))
+        return;
+    if (exprfold_divzero(n->op, d, &r) > 0)
+        divzeroerr();
 }
 
 /* p5constapply takes the build's value of the folded constant p taken in

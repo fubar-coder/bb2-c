@@ -629,3 +629,17 @@ walks have other frames than the build's code.
 - The zero padding behind the code that the fold's run left near a
   program's end (`bigpc`, slice 1's finding of 2.6) is gone, e.g.
   expr-stack's driver 58,040 -> 34,048 bytes.
+- Task 4.3. "Division by Zero" of a `/` or `Mod` of two constants is
+  decided in `binopbuild`, where `divzerobuild` ran the operands' code
+  (before what is read after the operator: the first of two errors stays
+  the first), from the right operand's subtree of the pass (`p5divzero`:
+  the build's value, `p5buildval`/`p5ffpbuild`, converted as the
+  operation converts its divisor before it divides; nothing written or
+  run). `divzerobuild`, `divzerochk` (and its second check when the code
+  is written), `emitkeep`/`emitback`, `operate`'s and `mixedop`'s
+  `zeroonly` and `foldfrom` are gone. The operands of the inline
+  assembler have the pass's tree since task 4.2, so `MOVEQ #1/0,d0` is
+  still "Division by Zero". Without a tree (more than `P5MARKS` nested
+  evaluations, `P5STACK` pending nodes) a division of two constants by 0
+  is not reported when the program is compiled; it divides when it runs
+  (not reached by any source of the sets).
