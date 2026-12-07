@@ -384,8 +384,9 @@ static struct cv cls_val(const struct exprtyping_node *n);
 
 /* exprtyping_constvalue_dec: the walk takes a Float-class literal with a
    point by its decimal value (cv_dec); cv_decbad: a node of Float class
-   had no exact value then */
-static unsigned char cv_dec, cv_decbad;
+   had no exact value then; cv_cmpbad: a comparison of a Float had no
+   exact difference (its value not known) */
+static unsigned char cv_dec, cv_decbad, cv_cmpbad;
 
 /* the shift n of the values a and b of its operands */
 static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o, struct cv a, const struct cv *bp)
@@ -491,6 +492,8 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
         if (a.k == ET_FLOAT || b.k == ET_FLOAT) {
             struct rq d = rq_op(cv_rq(&a), cv_rq(&b), '-');
 
+            if (!d.ok)
+                cv_cmpbad = 1;      /* not known (not "equal") */
             c = d.n > 0 ? 1 : d.n < 0 ? -1 : 0;
         } else {
             int64_t x = cv_q(&a), y = cv_q(&b);
@@ -666,11 +669,14 @@ static struct rq const_value(const struct exprtyping_node *n)
 
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den)
 {
-    struct rq a = const_value(n);
+    struct rq a;
+
+    cv_cmpbad = 0;
+    a = const_value(n);
 
     *num = a.n;
     *den = a.d;
-    return !a.ok;
+    return !a.ok || cv_cmpbad;
 }
 
 int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den)
