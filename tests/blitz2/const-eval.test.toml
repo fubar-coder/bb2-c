@@ -1,0 +1,5 @@
+# const-eval.test.bas: the port with the C libraries and with the CD's
+# libraries (a constant evaluation calls the libraries the compiler
+# loaded: lmullib, ldivlib)
+[matrix]
+libs = ["clib", "cd"]
