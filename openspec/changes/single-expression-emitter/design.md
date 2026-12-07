@@ -757,3 +757,32 @@ walks have other frames than the build's code.
   CD's DEFLIBS and ACIDLIBS, no assigns: 48 compile) give the same
   result, line, message and size with the compiler of 5.2 and the one
   before it. No source is lost.
+- Task 5.3 (D1, D6). A comparison of strings is a leaf of the pass
+  (`p5binop`: a Word, `boolv`, its code the build's), so a numeric
+  expression with one is the pass's; `T_ADDR` is wanted as a Long and
+  `unk && asked` wants no type (no caller has either), an evaluation
+  outside a unit cannot occur (task 5.1). With the pass's rules the leaf
+  first grew three test programs (`NPrint (a$<b$)*1.5`: a 48.16 product
+  printed through the run-time fit, compilerlib linked, +2,648 bytes;
+  `(a$<b$)*3` under a Long: lmullib's Long product; AND/OR under a Long:
+  `ext.l` of both operands). By the user's decision of 2026-12-07 ("where
+  the constant or the range is known, a 16.16 Quick operation") these
+  narrowings, values and printed forms unchanged:
+  * `q16_narrow`: a 48.16 + - or * at the top under no wanted type or a
+    wanted Quick whose operands' ranges are known (a Byte or Word
+    variable, a comparison's -1 or 0, a constant exact in 16.16;
+    `q16_range`) and whose every value is exact in 16.16 (a product with
+    a whole operand) and in the Quick range is the 16.16 operation;
+  * a * of two Byte or Word operands under a Long destination is
+    `muls.w` (the Word handler, its product a Long), not the Long
+    product;
+  * AND, OR, EOR of two Byte or Word operands under a Long destination
+    in a Word (extended once at the end);
+  * `wb_need` of the comparison leaf is 1 bit.
+  They apply to numeric expressions too: 140 executables differ (29
+  corpus programs in each runtime-error setting, 8 CD sources, the rest
+  tests; prev-intended/slice4-5.3.txt), 125 smaller (-5,948 bytes in
+  sum), 15 of the same size, none larger. bexpr: `q=(sa$<sb$)*1.5` 2050.0
+  -> 1255.9 cycles, `q=bb*1.25` 411.4 -> 411.8 (noise; lmullib's Quick
+  product instead of the 48.16 one, the executable 2,592 bytes smaller).
+  expr-q16-narrow tests the narrowing at the edges of the ranges.

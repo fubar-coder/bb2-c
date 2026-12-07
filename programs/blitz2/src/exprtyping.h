@@ -151,6 +151,8 @@ struct exprtyping_node {
     unsigned char qset;         /* CONST: q is set (a literal with a point below 2^47; a whole
                                    literal from 2^31 to 2^47-1, which is Quick class, a 48.16
                                    constant, beside a Quick-class operand) */
+    unsigned char boolv;        /* VAR: a Word that is -1 or 0 (a comparison of strings, the
+                                   compiler's leaf) */
     unsigned char case48;       /* the root: a Case of a 48.16 Select (a literal there is read as
                                    beside a Quick-class operand) */
     struct exprtyping_node *l, *r;
