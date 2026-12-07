@@ -5,7 +5,9 @@
 # 4000 bytes, the program's stack.  The port only: a test of a bug that is
 # not in the original takes no declared deviation, and the original 1.95
 # compiles g's line too (it needs at most 2.8 KB below the trap for these
-# lines with the CD's libraries, measured for #1268).
+# lines with the CD's libraries, measured for #1268), and so does the port
+# since single-expression-emitter task 5.2 (the smaller frames of the
+# typing pass's walks; the user's decision of 2026-12-07).
 fixed = 1268
 editor-run = "on"
 runtime-errors = "on"
@@ -14,4 +16,4 @@ stack = 4000
 files = ["dbgscript|@TESTDATA@/directmode-stack.dbgscript"]
 
 [asserts]
-output = "contains \"out Expression too Complex\""
+output = "not contains \"Expression too Complex\""

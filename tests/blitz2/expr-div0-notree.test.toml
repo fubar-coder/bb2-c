@@ -1,0 +1,13 @@
+# expr-div0-notree.test.bas: the data sources, each with a division of two
+# constants by 0 beside a literal beyond the num/den of the typing pass; each
+# compile ends with "Division by Zero" at the division's line (a defect of the
+# port between single-expression-emitter tasks 4.3 and 5.2, #1288, not the original's)
+fixed = 1288
+
+[data]
+"expression.bas" = "basic-compile"
+"tiny.bas" = "basic-compile"
+
+[asserts]
+"data.expression.bas" = "== \"error 2 Division by Zero\""
+"data.tiny.bas" = "== \"error 2 Division by Zero\""

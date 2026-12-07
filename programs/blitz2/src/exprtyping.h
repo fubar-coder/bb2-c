@@ -151,6 +151,8 @@ struct exprtyping_node {
     unsigned char qset;         /* CONST: q is set (a literal with a point below 2^47; a whole
                                    literal from 2^31 to 2^47-1, which is Quick class, a 48.16
                                    constant, beside a Quick-class operand) */
+    unsigned char boolv;        /* VAR: a Word that is -1 or 0 (a comparison of strings, the
+                                   compiler's leaf) */
     unsigned char case48;       /* the root: a Case of a 48.16 Select (a literal there is read as
                                    beside a Quick-class operand) */
     struct exprtyping_node *l, *r;
@@ -164,6 +166,19 @@ struct exprtyping_node {
     unsigned char cls;          /* ET_BYTE, ET_WORD, ET_LONG a whole number of that width,
                                    ET_QUICK 48.16, ET_FLOAT */
     unsigned char exc;          /* ETX_*: the exception that gives this node another type */
+    /* the walks along a chain's left operands (single-expression-emitter
+       design D5: a chain of one precedence uses no stack in proportion to
+       its length): the node above while a walk goes down through this
+       one, and what the walk keeps of this node until it comes back up */
+    struct exprtyping_node *up;
+    unsigned char fr[6];
+    unsigned char wbn;          /* exprtyping_type: wb_need of the node plus 1, 0 not known yet */
+    unsigned char isc;          /* exprtyping_isconst plus 1, 0 not known yet (a subtree does not
+                                   change once built) */
+    unsigned short cgen;        /* exprtyping_classify: the class below, of the classification
+                                   cgen, for the node reached as cargs says */
+    unsigned char cargs[2];
+    unsigned char cmemo[10];
 };
 
 /** @brief The result of the pass. */

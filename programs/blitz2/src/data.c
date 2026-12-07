@@ -20,9 +20,6 @@ ULONG vbr = 0;                          /* 14660 */
 WORD  cfetchmode = 0;                   /* 14664 1=fetching a constant; intercept uselib! */
 UWORD constlibs[numclibs] = {64935, 64735, 64835};  /* 14667 */
 /* below is a PC for the constant evaluation routine */
-ULONG constpcat = 0;                    /* 14671 */
-ULONG constlibat = 0;                   /* 14672 */
-ULONG constmaxpc = 1024;                /* 14673 */
 ULONG stackfuck = 0;                    /* 14675 */
 struct label *lastrescon  = (struct label *)&firstlabel;   /* 14676 dc.l firstlabel */
 struct macro *lastresmac  = (struct macro *)&firstmacro;   /* 14677 dc.l firstmacro */

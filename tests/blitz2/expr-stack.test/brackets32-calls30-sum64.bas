@@ -1,6 +1,7 @@
 ; expr-stack.test/brackets32-calls30-sum64.bas: 32 parentheses around 30
 ; nested calls of Abs around a sum of 64 constants (about 57 KB of the
-; compiler's stack)
+; compiler's stack before single-expression-emitter tasks 5.2 and 5.4; it
+; compiles now)
 Macro ko
 Abs(Abs(Abs(Abs(Abs(Abs(Abs(Abs(
 End Macro

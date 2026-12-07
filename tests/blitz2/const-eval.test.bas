@@ -11,7 +11,11 @@
 ; cut towards zero (1.9 is 1, Pi is 3), under a whole operation of the
 ; pass its value in that operation (1.5 LSL 2 is 6).  The errors:
 ; const-eval-errors.  A product beyond 32 bits with the CD's libraries
-; (lmullib's #199): libs/lmullib-cross-swap.
+; (lmullib's #199): libs/lmullib-cross-swap.  A literal beyond the
+; num/den of the typing pass (an FFP value from 2^60 on, or below 2^-60;
+; OpenSpec change single-expression-emitter, reports/fallbacks.md): the
+; value of both is 0, as with the original compilers, whose code ran
+; SPFix on it.
 ; Correct: the values of the checks, those of the previous compiler.
 #w1=3*4-10/3
 #w2=-7/2
@@ -38,6 +42,8 @@
 #m1=196608*30000
 #m2=-196608*30000
 #m3=196608*30000/1000
+#b1=5000000000000000000.0
+#b2=0.0000000000000000001
 NEWTYPE .t
 a.w[2*3+1]
 b.l
@@ -75,6 +81,14 @@ End NEWTYPE
   !CheckEq{#m1,1603272704,"m1"}
   !CheckEq{#m2,-1603272704,"m2"}
   !CheckEq{#m3,1603272,"m3"}
+!EndTestCase
+
+!TestCase{beyond_pass}
+  !CheckEq{#b1,0,"b1"}
+  !CheckEq{#b2,0,"b2"}
+  MOVE.l #5000000000000000000.0,d0
+  PutReg d0,a.l
+  !CheckEq{a,0,"assembler"}
 !EndTestCase
 
 !TestCase{sizes}

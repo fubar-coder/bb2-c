@@ -20,7 +20,7 @@ A constant, a negated constant or a folded constant expression whose value goes 
 - **THEN** q is $0000E666 and the code passes the constant without a conversion routine
 
 ### Requirement: A constant evaluation keeps its values and errors
-A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, an operand of the inline assembler) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives, also when its value depends on the libraries loaded (a `*` of `lmullib`). A constant evaluation computes whole numbers only, as before; a Float operation in it is refused.
+A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, an operand of the inline assembler) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives. It computes whole numbers only, as before; a Float operation in it is refused.
 
 #### Scenario: A constant computed in Float
 - **WHEN** a source has `#c=1.5*3`
@@ -33,3 +33,11 @@ A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` va
 #### Scenario: Division by zero of two constants
 - **WHEN** a source has `x=1/(2-2)+nofunc{}`
 - **THEN** the compile stops with the error the previous commit's compiler gives first, at that line
+
+### Requirement: A library-dependent constant takes the port's rule
+Where a constant's value depends on the library loaded (a `*` of `lmullib`, a `Mod` of `modlib`), the compiler SHALL fold it by the port's rule in C, the value of the port's libraries, also with another library set (the user's decisions of 2026-12-07).
+
+#### Scenario: A constant product beyond 32 bits
+- **WHEN** an operand of the inline assembler is `196608*30000`
+- **THEN** its value is 1603272704, the product modulo 2^32, with the port's and with the CD's lmullib
+

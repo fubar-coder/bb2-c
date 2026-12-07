@@ -964,10 +964,12 @@ TEST_CASE("exprmatrix model: TSR, the libraries of the port and of the original"
     CHECK(tsr("w^c", "w.w=-1000 c.w=3", EM_DQ) == "80000000");
     CHECK(expr("w^c", "w.w=-1000 c.w=3").value(EM_DQ, pcd) == "7FFFFFFF");
     // a whole Mod calls modlib: the CD's sign rule with the CD's libraries;
-    // a constant Long Mod is not folded under a Long destination only
+    // a constant Mod is folded by the port's floor Mod, also a Long one
+    // under a Long destination (single-expression-emitter task 5.4)
     CHECK(tsr("w MOD b", "w.w=-7 b.b=-3", EM_DL) == "-1");
     CHECK(expr("w MOD b", "w.w=-7 b.b=-3").value(EM_DL, pcd) == "-4");
-    CHECK(expr("-1000 MOD -3", "").value(EM_DL, pcd) == "-4");
+    CHECK(expr("-1000 MOD -3", "").value(EM_DL, pcd) == "-1");
+    CHECK(expr("-1000 MOD 3", "").value(EM_DL, pcd) == "2");
     CHECK(expr("-1000 MOD -3", "").value(EM_DW, pcd) == "-1");
     CHECK(expr("-3 MOD -3", "").value(EM_DW, pcd) == "0");
     // a bit operator of a Quick held as a Quick: the CD's quicktofloat
