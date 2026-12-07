@@ -174,6 +174,10 @@ struct p5lit {
     BOOL qset;                  /* q is set (exprtyping_node.qset) */
     BOOL wide;                  /* a whole literal the reader refuses unless it is a 48.16
                                    constant (its shifts overflowed: "Numeric Over Flow") */
+    BOOL dset;                  /* a literal with a point whose written value is exactly
+                                   dsig * 10^dexp (its digits kept, none dropped that was not 0) */
+    int dexp;
+    uint64_t dsig;
 };
 void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp,
                  const struct p5lit *lit);

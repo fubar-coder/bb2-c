@@ -305,6 +305,67 @@ A subtree that becomes
 
 `Point: the literal node keeps n and k of its digits — a literal whose digits the reader does not keep (an exponent form, a reading through the old path) has no exact decimal value — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.3: such a literal takes the fallback; the value tests of 1.1 include `1E-6`, `1.5E3`, `.25`; the inventory found 32 folds with an exponent literal (`warn_longwrap`, `blitz2_bundle_11`) whose reader keeps `decsig` and `litexp`: if 2.3 gives them no exact value these 32 take the fallback, otherwise none of the sets does)
 
+Findings of task 2.3 (2026-12-07):
+
+- **The decimal value.** `fetchnum3` (libcall.c) hands the digits and the
+  decimal exponent of a literal with a point (`decsig`, `litexp -
+  litdigits + decdropped`; none when a dropped digit was not 0) to the
+  pass, `p5elemdone` keeps them as `dnum`/`dden` of the node (`p5decval`:
+  where both fit int64_t). Literals with an exponent and without a whole
+  part have them (the coordinator's choice: `1E-6`, `1.5E3`, `.25` fold by
+  their decimal values), so the 32 folds with an exponent literal take no
+  fallback; none of their executables changed.
+- **Types stay.** The classes keep the FFP values for every decision
+  (`exprtyping_constvalue`, `p5qval`: types, fast paths, the Quick or Long
+  choice of a 48.16 operand); only the value written takes the decimal
+  values (`exprtyping_constvalue_dec`, a mode of `cv_node`; `p5qdec` in
+  `p5encode`). A lone literal keeps its reading (`p5encode` takes
+  `p5qval` for it).
+- **R1.** `exprarith_q_ffp`: the quotient's bits divided out one by one
+  until 64 are known, then `exprarith_dec_ffp`'s rounding (shared,
+  `ffpround`). Checked once in the scratchpad against an exact 128-bit
+  quotient (2,000,000 random pairs) and against `exprarith_dec_ffp` on
+  n/10^k: no difference; host test `exprarith: an exact rational to the
+  nearest Float (R1)`.
+- **The fallback** (`p5ffpfall`): the pass's tree in the classes' order,
+  the left operands a loop, + - * / and minus signs through `p5mathffp`
+  and `SPNeg`, a literal or `Pi` its FFP value, a whole or Quick-class
+  operand its class value by `SPFlt` (a Quick by `exprfold_ffpfrom`).
+  Reached only by the value tests: `1E-6*1E-6*1E-6*1E-6` (0),
+  `0.12345678901234567890123+0.5` ($9F9ADD40) and the exact-0 divisor
+  below, each its variable form's value. Where it computes nothing (a Mod
+  of Float class, a Quick beyond 2^24) the classes' value of the FFP values
+  is taken as before.
+- **An exact-0 Float divisor until task 4.1.** The decimal walk marks a
+  Float-class / or Mod by 0 as having no exact value, so `x.f=1/(0.1*3*10-3)`
+  takes the fallback: the FFP quotient $80000057 (about 4194304), the value
+  of the commit before and of the originals, not a silent 0; task 4.1 makes
+  it "Division by Zero".
+- **Where the build's value went.** `p5constsame` gives no Float-class
+  subtree to the build any more; `p5constbuild` (a wanted Quick the build
+  reads as a Quick) takes `p5encode`'s exact cut for a subtree of Float
+  class and the build's value for another class (it goes with task 3.1);
+  `p5constconv` converts a Float-class subtree to a Quick or a whole
+  number by its exact value cut once (D2.1), the overflow still judged on
+  its FFP value. A lone `Pi` is written as `p5pifold` wrote it (its FFP
+  number converted as the run-time conversion converts it), and
+  `p5constkeep` never keeps it for the build (the condition `p5pifold`
+  carried; without it `#p=Pi` was 0). Side effect: a Float-class constant
+  whose build type is Float under a whole destination is written as the
+  destination's constant, not as its Float and the run-time conversion
+  (the guard's constant forms under a Long and a Word in
+  `const-fold-values`: the same values, a smaller executable).
+- **What moved** (prev list `prev-intended/2.3.txt`): D2.4's rows of the
+  sets (CHECKBOARD.BB2 z1 and z2, LINE_TORUS1-6, `0.001*0.001` of
+  `t02_float`, whose output stays `.000001`), the tests of the change;
+  nothing else of the sets, the corpus, the CD, the matrix or the site
+  examples. The guard's Long and Word values are unchanged, its three
+  Quick constant forms take $FFFC199A, $FFF30000, $000D0000.
+- **Size**: `blitz2-compiler` 218,296 to 219,684 bytes (+1,388), above the
+  estimate of the three parts (+350 to +800): the 64-bit arithmetic of
+  `p5decval`, `exprarith_q_ffp` and the decimal walk on the 68000
+  (`reports/slice1.md`).
+
 ### D3. The order of the conversions in the fallback
 
 A Quick-class subtree under a Float-class operation of the fallback is

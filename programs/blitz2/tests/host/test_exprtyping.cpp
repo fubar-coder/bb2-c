@@ -1745,3 +1745,79 @@ TEST_CASE("exprtyping: what the classes refuse is refused, Q-B's constants compi
         CHECK(den == 1);
     }
 }
+
+namespace {
+
+// a literal with a point as the reader keeps it beside its FFP value (D2f):
+// its written decimal value, the parser's num/den before fold_ffp
+void fold_dec(exprtyping_node *n)
+{
+    if (n->kind == ETN_BIN || n->kind == ETN_NEG || n->kind == ETN_NOT) {
+        fold_dec(n->l);
+        if (n->kind == ETN_BIN)
+            fold_dec(n->r);
+        return;
+    }
+    if (n->kind != ETN_CONST || !n->point)
+        return;
+    n->dnum = n->num;
+    n->dden = n->den;
+    n->dset = 1;
+}
+
+} // namespace
+
+// exprtyping_constvalue_dec (change constant-fold-pass-values, design
+// D2.1, D2f): a literal with a point in Float class is its decimal value;
+// the classes, and exprtyping_constvalue's value of the FFP values, stay
+TEST_CASE("exprtyping: the decimal value of a Float-class fold (D2f)", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        int64_t num, den;               // the decimal value; den 0: not known
+    } cases[] = {
+        { "0.1 * 3 * 10", ET_FLOAT, 3, 1 },
+        { "0.001 * 0.001", ET_FLOAT, 1, 1000000 },
+        { "0.7 * 10", ET_QUICK, 7, 1 },
+        { "0.1 * 3 = 0.3", ET_LONG, -1, 1 },   // #1293: the decimal values compared
+        { "-1.3 * 10", ET_LONG, -13, 1 },
+        { "1 / (0.1 * 3 * 10 - 3)", ET_FLOAT, 0, 0 },     // the divisor exactly 0: not known
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "");
+        unsigned w;
+        int64_t num, den, fnum, fden;
+
+        INFO(c.text);
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        if (!c.den) {
+            CHECK(exprtyping_constvalue_dec(t.root, &num, &den) != 0);
+            continue;
+        }
+        REQUIRE(exprtyping_constvalue_dec(t.root, &num, &den) == 0);
+        CHECK(num == c.num);
+        CHECK(den == c.den);
+        // the value of the FFP values is another one, or none (0.001 *
+        // 0.001: a denominator beyond int64_t)
+        CHECK((exprtyping_constvalue(t.root, &fnum, &fden) != 0 || fnum != num || fden != den));
+    }
+
+    // a literal without its decimal value (dset 0, as one of more than 19
+    // digits): not known; the value of the FFP values is
+    {
+        tree t("0.25 * 0.1", "");
+        unsigned w;
+        int64_t num, den;
+
+        REQUIRE(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, ET_FLOAT, &w) == 0);
+        CHECK(exprtyping_constvalue_dec(t.root, &num, &den) != 0);
+        CHECK(exprtyping_constvalue(t.root, &num, &den) == 0);
+    }
+}

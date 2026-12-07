@@ -5341,6 +5341,29 @@ static BOOL p5ffpq(ULONG f, int64_t *num, int64_t *den)
     return TRUE;
 }
 
+/* the literal n's written value sig * 10^dexp as its decimal value
+   dnum/dden (design D2.1), where both fit int64_t (dset) */
+static void p5decval(struct exprtyping_node *n, uint64_t sig, int dexp)
+{
+    int64_t v, p = 1;
+
+    while (dexp < 0 && sig && !(sig % 10)) {
+        sig /= 10;
+        dexp++;
+    }
+    if (sig > INT64_MAX)
+        return;
+    for (v = (int64_t)sig; dexp > 0; dexp--)
+        if (exprarith_mulovf(v, 10, &v))
+            return;
+    for (; dexp < 0; dexp++)
+        if (exprarith_mulovf(p, 10, &p))
+            return;
+    n->dnum = v;
+    n->dden = p;
+    n->dset = 1;
+}
+
 /* the element is built (prev: the action before its code): its leaf */
 static void p5elemdone(struct expract *prev)
 {
@@ -5376,6 +5399,8 @@ static void p5elemdone(struct expract *prev)
                 p->t.den = 0;
                 p->t.inexact = 1;
             }
+            if (p5clit.dset)
+                p5decval(&p->t, p5clit.dsig, p5clit.dexp);
         } else {
             p->t.num = (LONG)p5cwhole;
             p->t.den = 1;
@@ -5796,25 +5821,6 @@ static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r)
     return exprfold_binop(x->op, &d, x->tbefore, r, &rr) && p5norm(d.result) == p->tt;
 }
 
-/* Pi (exprtyping's flt) in the constant subtree n */
-static BOOL p5hasflt(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;;) {
-        switch (n->kind) {
-        case ETN_CONST: return n->flt;
-        case ETN_BIN:
-            if (p5hasflt(n->r))
-                return TRUE;
-            break;
-        case ETN_NEG:
-        case ETN_NOT: break;
-        default: return FALSE;
-        }
-        n = n->l;
-    }
-}
-
 /* the Float fold's routines (exprfold_ffp): mathffp's, called here
    through MathBase, the routines the build's code calls */
 static uint32_t p5spflt(int32_t v)
@@ -5898,28 +5904,19 @@ static BOOL p5ffpbuild1(struct p5node *p, ULONG *f)
     return TRUE;
 }
 
-/* the folded constant subtree p with Pi whose value the pass writes from
-   the build's FFP fold (p5ffpbuild), in the type its consumer takes (v:
-   the value) */
-static BOOL p5pifold(struct p5node *p, ULONG *v)
-{
-    return p->tt == T_FLOAT && p5hasflt(&p->t) && p5ffpbuild(p, v);
-}
-
 /* the build's code of the constant subtree p, of type las, gives the bits
    the pass writes for its value (p5encode): the fold compared by its
    value, not only by its type (type-system-rework task 3.4, #1236).  A
-   subtree of Float class keeps the build's FFP fold (as before); a lone
-   literal is its reading, not a fold (compared by the caller) */
+   subtree of Float class is the pass's (its decimal value, design D2f,
+   #1292); a lone literal is its reading, not a fold (compared by the
+   caller) */
 static BOOL p5constsame(struct p5node *p, UWORD las)
 {
     struct exprfold_reg r;
     ULONG enc, b;
 
-    if (p->tt != las)
+    if (p->tt != las || p->t.cls == T_FLOAT)
         return FALSE;
-    if (p->t.cls == T_FLOAT)
-        return TRUE;
     if (!p5buildval(p, &r) || !p5encode(p, las, FALSE, &enc) || !exprfold_value(&r, las, &b))
         return FALSE;
     return las < T_LONG ? (UWORD)enc == (UWORD)b : enc == b;
@@ -6137,23 +6134,103 @@ static struct p5q p5qval(const struct exprtyping_node *n)
     return p5qmake(0, 1, FALSE);
 }
 
+/* the value of the constant subtree n, not a lone literal, as its
+   consumer takes it: a classed tree by its classes with the decimal value
+   of each literal with a point in Float class (D2f, design D2.1:
+   exprtyping_constvalue_dec; not known: also a literal without its
+   decimal value or a Float-class division by 0) */
+static struct p5q p5qdec(const struct exprtyping_node *n)
+{
+    int64_t num, den;
+    BOOL bad;
+
+    if (!exprtyping_foldcls(n))
+        return p5qval(n);
+    bad = exprtyping_constvalue_dec(n, &num, &den) != 0;
+    return p5qmake(num, den, !bad);
+}
+
+/* the FFP value of the constant subtree n of Float class whose decimal
+   value is not known (the fallback, design D2.2 and D3): each of its
+   operations + - * / in FFP in the order of the classes through mathffp
+   (p5mathffp), its minus signs SPNeg; a literal with a point or Pi its
+   FFP value, an operand of whole or Quick class its class's value
+   converted as the run-time conversion converts it (SPFlt; a Quick's
+   16.16 value below 2^24).  The left operands are a loop.  FALSE: not
+   computed here (another operation, a divisor 0 in FFP, a value beyond
+   those conversions) */
+static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
+{
+    struct exprtyping_node *n = (struct exprtyping_node *)top;
+    ULONG a;
+    uint32_t b;
+
+    stackcheck();
+    while (n->cls == ET_FLOAT && (n->kind == ETN_NEG || n->kind == ETN_BIN)) {
+        n->l->up = n;
+        n = n->l;
+    }
+    if (n->cls == ET_FLOAT) {
+        if (n->kind != ETN_CONST)
+            return FALSE;
+        a = n->point ? P5(n)->ffp : p5spflt((int32_t)P5(n)->whole);
+    } else {
+        struct p5q v = p5qval(n);
+        int64_t m;
+
+        if (!v.ok || !exprtyping_foldcls(n))
+            return FALSE;
+        if (n->cls == ET_QUICK) {
+            if (exprarith_mulovf(v.n, (int64_t)65536, &m) || (m % v.d) || m / v.d < INT32_MIN
+                || m / v.d > INT32_MAX || !exprfold_ffpfrom(&p5mathffp, T_QUICK, (uint32_t)(m / v.d), &b))
+                return FALSE;
+            a = b;
+        } else {
+            if (v.d != 1 || !p5fits(v.n, T_LONG))
+                return FALSE;
+            a = p5spflt((int32_t)v.n);
+        }
+    }
+    while (n != top) {
+        n = n->up;
+        if (n->kind == ETN_NEG) {
+            if (!n->even)
+                a = ffpcall(P5_SPNEG, a, 0, NULL);
+            continue;
+        }
+        if ((n->op != ETO_ADD && n->op != ETO_SUB && n->op != ETO_MUL && n->op != ETO_DIV) || !p5ffpfall(n->r, &b)
+            || (n->op == ETO_DIV && !(b >> 8)))
+            return FALSE;
+        a = p5spop(n->op, a, b);
+    }
+    *f = a;
+    return TRUE;
+}
+
 /* the folded constant p as its code writes it in the type E (bit: its
    whole part, rounded down; signext: a byte from 128 to 255 compared
-   with a byte value, sign-extended, #978); FALSE: not here */
+   with a byte value, sign-extended, #978); FALSE: not here.  A fold (not
+   a lone literal) has the value of p5qdec: Fixed (#1292, #1293), a fold
+   of Float class computed with its literals' decimal values, converted
+   once (design D2f; to a Float by exprarith_q_ffp, R1); without one, a
+   Float-class fold is computed in FFP (p5ffpfall, D2.2), another fold
+   takes its classes' value (p5qval) */
 static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
 {
-    const struct exprtyping_node *k;
-    struct p5q v = p5qval(&p->t);
-    int64_t x, m;
     int negs;
+    const struct exprtyping_node *k = p5literal(&p->t, &negs);
+    struct p5q v = k ? p5qval(&p->t) : p5qdec(&p->t);
+    int64_t x, m;
 
-    if (!v.ok)
-        return FALSE;
-    if (!bit && E >= T_BYTE && E <= T_FLOAT && p5pifold(p, enc)) {
-        /* with Pi: the build's FFP value, converted as its run-time
-           conversion converts it */
+    if (!bit && E >= T_BYTE && E <= T_FLOAT
+        && (k ? k->flt : !v.ok && p->t.cls == ET_FLOAT && p5ffpfall(&p->t, enc))) {
+        /* Pi alone (design D7: its FFP number, with its minus signs), and
+           the fallback (design D2.2: the FFP fold): converted as the
+           run-time conversion converts an FFP value */
         unsigned fl = 0;
 
+        if (k)
+            *enc = (negs & 1) ? P5_PI ^ 0x80 : P5_PI;
         if (E == T_QUICK)
             *enc = (ULONG)exprarith_ffp_quick(*enc, &fl);
         else if (E != T_FLOAT)
@@ -6162,10 +6239,14 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
             *enc = (UWORD)*enc;
         return !(fl & EXA_OVF);
     }
+    if (!v.ok && !k)
+        v = p5qval(&p->t);          /* no fallback: the classes' value of the FFP values */
+    if (!v.ok)
+        return FALSE;
     if (bit)
         v = p5qint(p5qfloor(v));
     x = p5qfloor(v);
-    if (exprtyping_foldcls(&p->t) && !bit && !p5literal(&p->t, &negs) && E >= T_BYTE && E <= T_QUICK) {
+    if (exprtyping_foldcls(&p->t) && !bit && !k && E >= T_BYTE && E <= T_QUICK) {
         /* a classed constant subtree (type-system-rework task 3.4): its
            value converted as its class's value converts (spec delta
            compiler/expression-types, the conversion requirements): to a
@@ -6216,8 +6297,9 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         m /= v.d;
         *enc = (ULONG)(v.n < 0 ? -m : m);
         return TRUE;
-    case T_FLOAT:
-        k = p5literal(&p->t, &negs);
+    case T_FLOAT: {
+        unsigned fl = 0;
+
         if (k && k->point && !bit) {
             /* a literal: its FFP value, with its minus signs */
             *enc = P5(k)->ffp;
@@ -6225,23 +6307,11 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
                 *enc ^= 0x80;
             return TRUE;
         }
-        if (v.d == 1 && x >= INT32_MIN && x <= INT32_MAX) {
-            *enc = ffpcall(P5_SPFLT, (ULONG)(LONG)x, 0, NULL);
-            return TRUE;
-        }
-        {
-            int64_t n = v.n, d = v.d;
-
-            while (n > INT32_MAX || n < -INT32_MAX || d > INT32_MAX) {
-                n /= 2;
-                d /= 2;
-            }
-            if (!d)
-                return FALSE;
-            *enc = ffpcall(P5_SPDIV, ffpcall(P5_SPFLT, (ULONG)(LONG)n, 0, NULL),
-                           ffpcall(P5_SPFLT, (ULONG)(LONG)d, 0, NULL), NULL);
-            return TRUE;
-        }
+        /* the exact value rounded once to the nearest Float (design D2.5,
+           R1) */
+        *enc = exprarith_q_ffp(v.n, v.d, &fl);
+        return !(fl & EXA_OVF);
+    }
     default: return FALSE;
     }
 }
@@ -8255,8 +8325,10 @@ static BOOL p5constkeep(struct p5node *p, UWORD take, BOOL ok);
    p5litconv's) as the value of the type want: the pass's own value in
    cls, converted as the run-time conversion converts it (a Float by its
    FFP value cut towards zero, to a Quick to 1/65536; a Quick rounded
-   down; a whole number to a Quick); FALSE where the pass takes the build's
-   value, the conversion is none of these or the value does not fit want */
+   down; a whole number to a Quick), a subtree of Float class by its
+   exact value cut once (D2f, design D2.1; p5encode); FALSE where the pass
+   takes the build's value, the conversion is none of these or the value
+   does not fit want (by its FFP value) */
 static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
 {
     ULONG enc;
@@ -8274,6 +8346,8 @@ static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
             r = exprarith_ffp_whole(enc, want, &fl);
         else
             return FALSE;
+        if (!(fl & EXA_OVF) && p->t.cls == ET_FLOAT && p5encode(p, want, FALSE, &enc))
+            r = want >= T_LONG ? (int32_t)enc : (int16_t)enc;
         break;
     case T_QUICK:
         if (want > T_LONG)
@@ -8300,18 +8374,24 @@ static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
     return TRUE;
 }
 
-/* the folded constant p of Float class (not a literal) whose value a
-   wanted Quick takes, which the build reads as a Quick (its literals by
-   their digits, #1250: q=1-32767.9999 is $80010007): the build's value
-   (p5buildval), not the Quick of the pass's FFP value; FALSE where the
-   pass computes another value on purpose (#1227, a Mod with a fraction)
-   or the build's value is not known here */
+/* the folded constant p of the pass's type Float (not a literal) whose
+   value a wanted Quick takes, which the build reads as a Quick: of Float
+   class its exact value (the decimal values of its literals, D2f, #1292)
+   cut towards zero to 1/65536 and saturated (p5encode; #1250's
+   q=1-32767.9999 is $80010007), not the Quick of an FFP value; of another
+   class the build's value (p5buildval); FALSE where the pass computes
+   another value on purpose (#1227, a Mod with a fraction) or the value is
+   not known here */
 static BOOL p5constbuild(struct p5node *p, ULONG *v)
 {
     struct exprfold_reg r;
     uint32_t b;
 
-    if (p5constmodfrac(&p->t) || p5constlowered(p) || !p5buildval(p, &r) || !exprfold_value(&r, T_QUICK, &b))
+    if (p5constmodfrac(&p->t) || p5constlowered(p))
+        return FALSE;
+    if (p->t.cls == ET_FLOAT)
+        return p5encode(p, T_QUICK, FALSE, v);
+    if (!p5buildval(p, &r) || !exprfold_value(&r, T_QUICK, &b))
         return FALSE;
     *v = b;
     return TRUE;
@@ -8520,10 +8600,11 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL refused)
    take (ok: p5encode gave its value): today's value in its type */
 static BOOL p5constkeep(struct p5node *p, UWORD take, BOOL ok)
 {
-    ULONG f;
+    int negs;
+    const struct exprtyping_node *k = p5literal(&p->t, &negs);
 
     return !p5relaxed(&p->t) && ((p->tt == take && p5consteq(p, take)) || !ok)
-           && !(ok && (p5constmodfrac(&p->t) || p5constlowered(p) || p5pifold(p, &f)));
+           && !(ok && ((k && k->flt) || p5constmodfrac(&p->t) || p5constlowered(p)));
 }
 
 /* the folded constant p taken in the type take (0: as an operand of a
@@ -9305,9 +9386,10 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     kfold = !relax && !pair && !cfetchmode && want >= T_BYTE && want <= T_FLOAT && res.fmt != ETF_Q48
             && res.consumer != ETC_BOOL && p5folded(&root->t);
     if (kfold) {
-        /* the pass's value as its conversion gives it; a Float-class
-           constant under a wanted Quick the build's reading of it
-           (p5constbuild: #1070's literal near 32768, the Quick saturated) */
+        /* the pass's value as its conversion gives it; a constant of the
+           pass's type Float under a wanted Quick that the build reads as a
+           Quick by p5constbuild (#1070's literal near 32768, the Quick
+           saturated) */
         int negs;
 
         kfold = p5norm(res.t) != want
