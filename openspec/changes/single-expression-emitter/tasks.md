@@ -8,7 +8,8 @@ the main checkout. "prev" means `cmake --preset amiga -DBLITZ2_PREV=<commit
 before the task>` and every prev comparison (`ctest -R
 'prev|corpus|compiler_|ab3_|site_examples|ted_ab'`); "the list" is the
 `PREV_INTENDED` the run prints, written to
-`openspec/changes/single-expression-emitter/prev-intended/sliceN.txt` and
+`openspec/changes/single-expression-emitter/prev-intended/sliceN-TASK.txt` (one file per task:
+each task has its own prev) and
 quoted in the commit message (CLAUDE.md rule 3); never `PREV_INTENDED=ON`.
 Libraries and the files TED writes never differ (`prev_results` without
 entries). From task 2.1 on every emitter task runs with
@@ -35,6 +36,7 @@ named tests and bench loops must pass.
 - [x] 2.3 W4: `p5apply`/`p5bin` keep `ELF_NARROW` and the Word operation of a later index. Verify: scratch: `blitz2_array_index_code` passes; bexpr `idx2*` within their budgets; prev with the list.
 - [x] 2.4 W5: a left operand's library conversion written at the end of the operand (design D3). Verify: scratch: `bmath.fndiv`, bexpr `lmulf`, `qaddf` within their budgets; the expression matrix (`corpus_exprmatrix_*`) passes; prev with the list.
 - [x] 2.5 The scratch build with `p5same` off measured as the analysis did (every set of its table "Size per program" and "Kinds of difference"): no "worse" site left on the corpus, the perf sources and the site examples; every remaining one in the other sets listed with its form. Verify: `reports/slice1.md`; a remaining hot-path loss goes to the coordinator before slice 2.
+- [ ] 2.6 The losses `reports/slice1.md` lists with `p5same` off, except the shifts of two constants and the expr-build fold (slice 3), by the user's choice (round entry "single-expression-emitter: slice 1's remaining losses before slice 2", 2026-12-07): `Pi` and the other constant tokens as a folded constant in the pass (`theta*(Pi/180.0)`, `Sin((2*Pi)*n/3600)`: one `move.l #FFP` as main); the Word arguments of a library call; `expr-pair-call`; the index conversions with runtime error checking. Verify: scratch (`p5same` off): none of these forms worse than main on the CD sources and the sets of 2.5 (an addendum to `reports/slice1.md`), the 23 CD sources with `Pi` not larger than main; a test for the `Pi` form (value and no library call); `perf` within budgets; commit: prev with the list (`prev-intended/slice1-2.6.txt`), `PREV_NOTLARGER` on.
 
 ## 3. Slice 2: p5same removed
 

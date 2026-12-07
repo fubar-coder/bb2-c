@@ -102,7 +102,7 @@ At the exit of an evaluation (`p5exit`, `p5constapply`) and at an operand
 whose conversion is a constant's, a folded constant is converted when it is
 compiled, from the value the run-time conversion takes: a constant read by
 its digits (Quick, 48.16, whole) from `p5qval`; a constant read as a Float
-from its FFP value (floor for a Long, the saturation of `f2q` for a Quick);
+from its FFP value (cut towards zero for a Long, the saturation of `f2q` for a Quick);
 a negated constant negated in that reading. This removes W1 (`q=0.9`: today's
 `move.l #58982`, no `f2q` and no 2.5 KB of compilerlib), W2 (`f=0.5`), and
 two run-time conversions both emitters write today (`l=1.9`: 195 cycles,
@@ -121,8 +121,9 @@ cases of the expression matrix against the run-time conversion's model.
   `p5modpow2` (`andi`), as `operate` does (`eval.c` 1700). In AB3 mode a
   `Mod` of two whole operands keeps AmiBlitz3's modlib
   (`compiler/fast-paths`, "Mod by a constant power of two": precedent).
-- W4: `p5apply` keeps `ELF_NARROW` and the Word operation (`BNF_WORDS`) of a
-  later index (it clears them at `eval.c` 8552); prescribed by
+- W4: the pass keeps `ELF_NARROW` (set by `p5idxnarrow` after `p5apply`,
+  which clears it at `eval.c` 8552) and the Word operation (`BNF_WORDS`) of a
+  later index; prescribed by
   `compiler/expression-types`, "The index code of a plain later index does
   not grow" (precedent; V1 violates it).
 - W5: the library conversion of a left operand (`SPFlt` of a Long under a
@@ -407,7 +408,9 @@ walks have other frames than the build's code.
   measured on e80cc740a), and the requirement's own text ("the value the
   run-time conversion of the previous compiler gave") gives -1. D2's
   "floor for a Long" is the same slip: a Float is cut towards zero. Task
-  2.1 keeps -1 (D-003); the scenario is left for the coordinator.
+  2.1 keeps -1 (D-003). Corrected by the user on 2026-12-07 (round
+  entry "single-expression-emitter: the -1.9 scenario of the spec
+  delta"): the scenario and D2 say -1.
 
 ## Findings of slice 1
 
