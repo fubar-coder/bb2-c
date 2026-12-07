@@ -6,15 +6,26 @@
 
 #define MANT 0xffffff00u
 
-static uint32_t res(uint32_t r, unsigned v, unsigned *cc)
+static inline ffp_t mk(uint32_t bits)
+{
+    ffp_t f = { bits };
+    return f;
+}
+
+/* the mantissa in place (bits 31-8), the sign bit 7, the exponent bits 6-0 */
+static inline uint32_t mant(ffp_t f) { return f.bits & MANT; }
+static inline unsigned sgn(ffp_t f) { return f.bits & 0x80; }
+static inline int expo(ffp_t f) { return (int)(f.bits & 0x7f); }
+
+static ffp_t res(uint32_t r, unsigned v, unsigned *cc)
 {
     if (cc)
         *cc = (r & 0x80 ? FFP_N : 0) | (r & MANT ? 0 : FFP_Z) | (v ? FFP_V : 0);
-    return r;
+    return mk(r);
 }
 
 /* the result of m (bit 31 set, the low byte cleared), e, sign */
-static uint32_t fin(uint32_t m, int e, unsigned sign, unsigned *cc)
+static ffp_t fin(uint32_t m, int e, unsigned sign, unsigned *cc)
 {
     if (e > 127)
         return res(0xffffff7fu | sign, 1, cc);
@@ -24,7 +35,7 @@ static uint32_t fin(uint32_t m, int e, unsigned sign, unsigned *cc)
 }
 
 /* m (bit 31 set) rounded: +$80 and the low byte cleared */
-static uint32_t round_fin(uint32_t m, int e, unsigned sign, unsigned *cc)
+static ffp_t round_fin(uint32_t m, int e, unsigned sign, unsigned *cc)
 {
     uint32_t r = m + 0x80;
 
@@ -35,7 +46,7 @@ static uint32_t round_fin(uint32_t m, int e, unsigned sign, unsigned *cc)
     return fin(r, e, sign, cc);
 }
 
-uint32_t ffp_flt(int32_t v, unsigned *cc)
+ffp_t ffp_flt(int32_t v, unsigned *cc)
 {
     uint32_t m;
     unsigned sign = 0;
@@ -55,10 +66,10 @@ uint32_t ffp_flt(int32_t v, unsigned *cc)
     return round_fin(m, e, sign, cc);
 }
 
-int32_t ffp_fix(uint32_t f, unsigned *cc)
+int32_t ffp_fix(ffp_t f, unsigned *cc)
 {
-    int e = (int)(f & 0x7f) - 64;
-    uint32_t m = f & MANT, u;
+    int e = expo(f) - 64;
+    uint32_t m = mant(f), u;
     unsigned c = 0;
 
     if (!m || e <= 0) {
@@ -66,10 +77,10 @@ int32_t ffp_fix(uint32_t f, unsigned *cc)
             *cc = FFP_Z;
         return 0;
     }
-    if (e > 32 || (e == 32 && !(f & 0x80 && m == 0x80000000u))) {
+    if (e > 32 || (e == 32 && !(sgn(f) && m == 0x80000000u))) {
         if (cc)
-            *cc = f & 0x80 ? FFP_Z | FFP_V : FFP_V | FFP_C;
-        return f & 0x80 ? INT32_MIN : INT32_MAX;
+            *cc = sgn(f) ? FFP_Z | FFP_V : FFP_V | FFP_C;
+        return sgn(f) ? INT32_MIN : INT32_MAX;
     }
     if (e == 32) {
         if (cc)
@@ -78,7 +89,7 @@ int32_t ffp_fix(uint32_t f, unsigned *cc)
     }
     c = (m >> (31 - e)) & 1;
     u = m >> (32 - e);
-    if (f & 0x80) {
+    if (sgn(f)) {
         if (cc)
             *cc = FFP_N | FFP_C;
         return (int32_t)(0u - u);
@@ -88,40 +99,40 @@ int32_t ffp_fix(uint32_t f, unsigned *cc)
     return (int32_t)u;
 }
 
-uint32_t ffp_neg(uint32_t f, unsigned *cc)
+ffp_t ffp_neg(ffp_t f, unsigned *cc)
 {
-    return res(f & MANT ? f ^ 0x80 : 0, 0, cc);
+    return res(mant(f) ? f.bits ^ 0x80 : 0, 0, cc);
 }
 
-uint32_t ffp_abs(uint32_t f, unsigned *cc)
+ffp_t ffp_abs(ffp_t f, unsigned *cc)
 {
-    return res(f & ~0x80u, 0, cc);
+    return res(f.bits & ~0x80u, 0, cc);
 }
 
-uint32_t ffp_add(uint32_t a, uint32_t b, unsigned *cc)
+ffp_t ffp_add(ffp_t a, ffp_t b, unsigned *cc)
 {
     uint32_t ma, mb;
     uint64_t s;
     int e, d;
     unsigned sign;
 
-    if (!(a & MANT))
-        return res(b, 0, cc);
-    if (!(b & MANT))
-        return res(a, 0, cc);
-    if ((a & 0x7f) < (b & 0x7f) || ((a & 0x7f) == (b & 0x7f) && (a & MANT) < (b & MANT))) {
-        uint32_t t = a;
+    if (!mant(a))
+        return res(b.bits, 0, cc);
+    if (!mant(b))
+        return res(a.bits, 0, cc);
+    if (expo(a) < expo(b) || (expo(a) == expo(b) && mant(a) < mant(b))) {
+        ffp_t t = a;
         a = b;
         b = t;
     }
-    e = a & 0x7f;
-    d = e - (int)(b & 0x7f);
+    e = expo(a);
+    d = e - expo(b);
     if (d >= 24)
-        return res(a, 0, cc);
-    ma = a & MANT;
-    mb = (b & MANT) >> d;
-    sign = a & 0x80;
-    if ((a ^ b) & 0x80) {
+        return res(a.bits, 0, cc);
+    ma = mant(a);
+    mb = mant(b) >> d;
+    sign = sgn(a);
+    if ((a.bits ^ b.bits) & 0x80) {
         s = ma - mb;
         if (!s)
             return res(0, 0, cc);
@@ -139,22 +150,22 @@ uint32_t ffp_add(uint32_t a, uint32_t b, unsigned *cc)
     return fin((uint32_t)s, e, sign, cc);
 }
 
-uint32_t ffp_sub(uint32_t a, uint32_t b, unsigned *cc)
+ffp_t ffp_sub(ffp_t a, ffp_t b, unsigned *cc)
 {
-    return ffp_add(a, b & MANT ? b ^ 0x80 : b, cc);
+    return ffp_add(a, mant(b) ? mk(b.bits ^ 0x80) : b, cc);
 }
 
-uint32_t ffp_mul(uint32_t a, uint32_t b, unsigned *cc)
+ffp_t ffp_mul(ffp_t a, ffp_t b, unsigned *cc)
 {
     uint64_t p;
     int e;
     uint32_t m;
-    unsigned sign = (a ^ b) & 0x80;
+    unsigned sign = (a.bits ^ b.bits) & 0x80;
 
-    if (!(a & MANT) || !(b & MANT))
+    if (!mant(a) || !mant(b))
         return res(0, 0, cc);
-    p = (uint64_t)(a & MANT) * (b & MANT);
-    e = (int)(a & 0x7f) + (int)(b & 0x7f) - 64;
+    p = (uint64_t)mant(a) * mant(b);
+    e = expo(a) + expo(b) - 64;
     if (e > 127)
         return res(0xffffff7fu | sign, 1, cc);
     m = (uint32_t)(p >> 32);
@@ -165,26 +176,26 @@ uint32_t ffp_mul(uint32_t a, uint32_t b, unsigned *cc)
     return round_fin(m, e, sign, cc);
 }
 
-uint32_t ffp_div(uint32_t a, uint32_t b, unsigned *cc)
+ffp_t ffp_div(ffp_t a, ffp_t b, unsigned *cc)
 {
-    uint32_t A, B = b & MANT, bh = B >> 16, q1, q2, q, rt;
+    uint32_t A, B = mant(b), bh = B >> 16, q1, q2, q, rt;
     int64_t r;
     int e;
-    unsigned sign = (a ^ b) & 0x80;
+    unsigned sign = (a.bits ^ b.bits) & 0x80;
 
     if (!B)
         return res(0xffffff7fu | sign, 1, cc);
-    if (!(a & MANT))
+    if (!mant(a))
         return res(0, 0, cc);
-    e = (int)(a & 0x7f) - (int)(b & 0x7f) + 64;
-    A = a & MANT;
+    e = expo(a) - expo(b) + 64;
+    A = mant(a);
     if (A >= B) {
         if (e < 0)
             return res(0, 0, cc);
         A >>= 1;
         e++;
         if (e == 128)
-            sign ^= a & 0x80;
+            sign ^= sgn(a);
     }
     q1 = A / bh;
     if (q1 > 0xffff)
@@ -204,10 +215,10 @@ uint32_t ffp_div(uint32_t a, uint32_t b, unsigned *cc)
     return round_fin(q, e, sign, cc);
 }
 
-int ffp_cmp(uint32_t a, uint32_t b, unsigned *cc)
+int ffp_cmp(ffp_t fa, ffp_t fb, unsigned *cc)
 {
     int r;
-    uint32_t x = a, y = b;
+    uint32_t a = fa.bits, b = fb.bits, x = a, y = b;
 
     if ((a & 0x80) && (b & 0x80)) {
         x = b;
@@ -241,36 +252,36 @@ int ffp_cmp(uint32_t a, uint32_t b, unsigned *cc)
     return r;
 }
 
-int ffp_tst(uint32_t f, unsigned *cc)
+int ffp_tst(ffp_t f, unsigned *cc)
 {
-    int r = !(f & MANT) ? 0 : (f & 0x80) ? -1 : 1;
+    int r = !mant(f) ? 0 : sgn(f) ? -1 : 1;
 
     if (cc)
         *cc = (r < 0 ? FFP_N : 0) | (r ? 0 : FFP_Z);
     return r;
 }
 
-uint32_t ffp_floor(uint32_t f, unsigned *cc)
+ffp_t ffp_floor(ffp_t f, unsigned *cc)
 {
-    int e = (int)(f & 0x7f) - 64;
-    uint32_t m = f & MANT, frac, t;
+    int e = expo(f) - 64;
+    uint32_t m = mant(f), frac, t;
 
     if (!m || e >= 24)
-        return res(f, 0, cc);
+        return res(f.bits, 0, cc);
     if (e <= 0)
-        return res(f & 0x80 ? 0x800000c1u : 0, 0, cc);
+        return res(sgn(f) ? 0x800000c1u : 0, 0, cc);
     frac = m & (0xffffffffu >> e);
     t = m & ~frac;
-    if (frac && (f & 0x80)) {
+    if (frac && sgn(f)) {
         uint32_t u = t + (0x80000000u >> (e - 1));
         if (u < t)
             return res(0x80000000u | 0x80 | (uint32_t)(e + 65), 0, cc);
         t = u;
     }
-    return res(t | (f & 0xff), 0, cc);
+    return res(t | (f.bits & 0xff), 0, cc);
 }
 
-uint32_t ffp_ceil(uint32_t f, unsigned *cc)
+ffp_t ffp_ceil(ffp_t f, unsigned *cc)
 {
     return ffp_neg(ffp_floor(ffp_neg(f, 0), 0), cc);
 }

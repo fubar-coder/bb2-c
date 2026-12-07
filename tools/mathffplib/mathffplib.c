@@ -101,7 +101,7 @@ uint64_t mfl_ceil(uint32_t r0);
 uint64_t mfl_fix(uint32_t r0)
 {
     unsigned cc;
-    int32_t r = ffp_fix(r0, &cc);
+    int32_t r = ffp_fix((ffp_t){ r0 }, &cc);
 
     return pair((uint32_t)r, cc);
 }
@@ -109,15 +109,15 @@ uint64_t mfl_fix(uint32_t r0)
 uint64_t mfl_flt(uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_flt((int32_t)r0, &cc);
+    ffp_t r = ffp_flt((int32_t)r0, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_cmp(uint32_t r1, uint32_t r0)
 {
     unsigned cc;
-    int r = ffp_cmp(r1, r0, &cc);
+    int r = ffp_cmp((ffp_t){ r1 }, (ffp_t){ r0 }, &cc);
 
     return pair((uint32_t)r, cc);
 }
@@ -125,7 +125,7 @@ uint64_t mfl_cmp(uint32_t r1, uint32_t r0)
 uint64_t mfl_tst(uint32_t r1)
 {
     unsigned cc;
-    int r = ffp_tst(r1, &cc);
+    int r = ffp_tst((ffp_t){ r1 }, &cc);
 
     return pair((uint32_t)r, cc);
 }
@@ -133,65 +133,65 @@ uint64_t mfl_tst(uint32_t r1)
 uint64_t mfl_abs(uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_abs(r0, &cc);
+    ffp_t r = ffp_abs((ffp_t){ r0 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_neg(uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_neg(r0, &cc);
+    ffp_t r = ffp_neg((ffp_t){ r0 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_add(uint32_t r1, uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_add(r1, r0, &cc);
+    ffp_t r = ffp_add((ffp_t){ r1 }, (ffp_t){ r0 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_sub(uint32_t r1, uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_sub(r0, r1, &cc);
+    ffp_t r = ffp_sub((ffp_t){ r0 }, (ffp_t){ r1 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_mul(uint32_t r1, uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_mul(r1, r0, &cc);
+    ffp_t r = ffp_mul((ffp_t){ r1 }, (ffp_t){ r0 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_div(uint32_t r1, uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_div(r0, r1, &cc);
+    ffp_t r = ffp_div((ffp_t){ r0 }, (ffp_t){ r1 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_floor(uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_floor(r0, &cc);
+    ffp_t r = ffp_floor((ffp_t){ r0 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 uint64_t mfl_ceil(uint32_t r0)
 {
     unsigned cc;
-    uint32_t r = ffp_ceil(r0, &cc);
+    ffp_t r = ffp_ceil((ffp_t){ r0 }, &cc);
 
-    return pair(r, cc);
+    return pair(r.bits, cc);
 }
 
 STUB1(mathffplib_SPFix, mfl_fix);

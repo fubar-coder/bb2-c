@@ -18,7 +18,7 @@ A target of the `amiga` preset (`CMakeLists.txt` here, part of ALL):
 `build/<preset>/tools/mathffplib/libs/mathffp.library`, the directory the
 host side's `VOLAMOS_LIBS_DIR` names. `-Os`, no C runtime
 (`-nostartfiles -nostdlib`), libgcc for the 32-bit division and the
-64-bit multiplication of the 68000; 4,040 bytes (one code hunk of 2,940
+64-bit multiplication of the 68000; 4,012 bytes (one code hunk of 2,912
 bytes). After the link `hunkcheck start` checks the first bytes: `moveq
 #-1,d0; rts` (run as a program it ends) and the resident tag's match word
 at +4; a library that fails it does not count as built.

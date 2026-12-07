@@ -48,36 +48,41 @@
 extern "C" {
 #endif
 
+/** @brief An FFP number (the 32 bits as above). */
+typedef struct {
+    uint32_t bits;
+} ffp_t;
+
 /** @brief The condition code bits of *cc. */
 enum { FFP_C = 1, FFP_V = 2, FFP_Z = 4, FFP_N = 8 };
 
 /** @brief SPFlt: v as FFP number (rounded). */
-uint32_t ffp_flt(int32_t v, unsigned *cc);
+ffp_t ffp_flt(int32_t v, unsigned *cc);
 /** @brief SPFix: f towards 0 as whole number (out of range: see above). */
-int32_t ffp_fix(uint32_t f, unsigned *cc);
+int32_t ffp_fix(ffp_t f, unsigned *cc);
 /** @brief SPNeg: -f (0 stays 0). */
-uint32_t ffp_neg(uint32_t f, unsigned *cc);
+ffp_t ffp_neg(ffp_t f, unsigned *cc);
 /** @brief SPAbs: f without its sign bit. */
-uint32_t ffp_abs(uint32_t f, unsigned *cc);
+ffp_t ffp_abs(ffp_t f, unsigned *cc);
 /** @brief SPAdd: a + b. */
-uint32_t ffp_add(uint32_t a, uint32_t b, unsigned *cc);
+ffp_t ffp_add(ffp_t a, ffp_t b, unsigned *cc);
 /** @brief SPSub: a - b (the LVO's d0 - d1). */
-uint32_t ffp_sub(uint32_t a, uint32_t b, unsigned *cc);
+ffp_t ffp_sub(ffp_t a, ffp_t b, unsigned *cc);
 /** @brief SPMul: a * b. */
-uint32_t ffp_mul(uint32_t a, uint32_t b, unsigned *cc);
+ffp_t ffp_mul(ffp_t a, ffp_t b, unsigned *cc);
 /** @brief SPDiv: a / b (the LVO's d0 / d1). */
-uint32_t ffp_div(uint32_t a, uint32_t b, unsigned *cc);
+ffp_t ffp_div(ffp_t a, ffp_t b, unsigned *cc);
 /**
  * @brief SPCmp with a in d1, b in d0: 1 if a > b, -1 if a < b, 0 if equal;
  *        the condition codes as a compare of b with a (GT: b > a).
  */
-int ffp_cmp(uint32_t a, uint32_t b, unsigned *cc);
+int ffp_cmp(ffp_t a, ffp_t b, unsigned *cc);
 /** @brief SPTst: 1, -1 or 0 by the sign of f. */
-int ffp_tst(uint32_t f, unsigned *cc);
+int ffp_tst(ffp_t f, unsigned *cc);
 /** @brief SPFloor: the largest whole number not above f. */
-uint32_t ffp_floor(uint32_t f, unsigned *cc);
+ffp_t ffp_floor(ffp_t f, unsigned *cc);
 /** @brief SPCeil: the smallest whole number not below f (-floor(-f)). */
-uint32_t ffp_ceil(uint32_t f, unsigned *cc);
+ffp_t ffp_ceil(ffp_t f, unsigned *cc);
 
 #ifdef __cplusplus
 }
