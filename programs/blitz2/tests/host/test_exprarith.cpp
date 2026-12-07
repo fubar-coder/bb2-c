@@ -2667,7 +2667,7 @@ TEST_CASE("exprarith: a decimal number to the nearest Float (#1239)", "[exprarit
     CHECK(f == 0);
 
     // ties: 16777217 and 16777219 round up, as SPFlt rounds the Longs
-    // ($80000159, $80000259: measured, task 1.2); also from 167772170e-1
+    // ($80000159, $80000259: measured); also from 167772170e-1
     CHECK(exprarith_dec_ffp(16777217u, 0, 0, &f) == 0x80000159u);
     CHECK(exprarith_dec_ffp(16777219u, 0, 0, &f) == 0x80000259u);
     CHECK(exprarith_dec_ffp(167772170u, -1, 0, &f) == 0x80000159u);
@@ -2688,7 +2688,7 @@ TEST_CASE("exprarith: a decimal number to the nearest Float (#1239)", "[exprarit
     CHECK(f == EXA_OVF);
 }
 
-// exprarith_q_ffp (change constant-fold-pass-values, design D2.5 R1): an
+// exprarith_q_ffp: an
 // exact rational as the nearest FFP value, rounded once by SPFlt's rule;
 // the patterns as exprarith_dec_ffp gives them for the same decimal values,
 // the others computed by hand from the exact value

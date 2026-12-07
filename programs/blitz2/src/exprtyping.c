@@ -460,7 +460,7 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
                value num/den cut down) */
             o.v = n->qset ? n->q : rq_floor(rq_op(rq_make(n->num, n->den, 1), rq_int(65536), '*'));
         else if (cv_dec && n->point && !n->flt)
-            /* its written decimal value (D2f; without one: none) */
+            /* its written decimal value (without one: none) */
             o.f = rq_make(n->dnum, n->dden, n->dset);
         else
             o.f = rq_make(n->num, n->den, 1);
