@@ -3334,11 +3334,12 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
                original's sign rule, the divisor added to a negative
                remainder (#1197; the port with the CD's libraries, as AB3
                mode with AmiBlitz3's: "2026-11-28 type-system-rework 4.8:
-               the whole Mod in AB3 mode"); a constant Long Mod is not
-               folded under a Long destination (nocando), folded elsewhere
-               (measured with the CD's libraries: -1000 Mod -3 -4 under
-               .l, -1 under .w, .q, .f and in Print) */
-            if (t->e->cd && ((ty.n == 32 && t->dest == TL) || !is_consttree(n))) {
+               the whole Mod in AB3 mode"); a constant Mod is folded by
+               the port's floor Mod, also a Long one under a Long
+               destination (single-expression-emitter task 5.4, the user's
+               decision of 2026-12-07; the original's nocando left it to
+               modlib) */
+            if (t->e->cd && !is_consttree(n)) {
                 r = ty.n == 32 ? (int32_t)lib_modl((uint32_t)x, (uint32_t)y, 1, 0)
                                : (int16_t)lib_modw((uint32_t)x, (uint32_t)y, 1, 0);
                 break;
