@@ -38,6 +38,31 @@
 "first-literal-div0.bas" = "basic-compile"
 "first-div0-func.bas" = "basic-compile"
 "first-div0-float-expr.bas" = "basic-compile"
+# the divisors of OpenSpec change constant-fold-pass-values (task 1.2: the
+# expectations are today's; the division's own error is "Division by Zero"
+# and the other error of the line follows it).  Answer A1 (task 4.1) moves
+# the cases first-div0-type, first-div0-wholetype, first-div0-beyond and
+# first-div0-point to the error of the unknown Function ("Procedure not
+# found"): their divisor holds a division, a point, or an intermediate
+# beyond -128..127, and is decided at the end of the expression.  (first-div0-beyond
+# by design D5's criterion; the spec delta's wording "0 only in the type"
+# does not cover it: open point of task 4.1.)  The others
+# stay: first-div0-type-hash (a constant evaluation), first-point-exact-zero
+# (no divisor 0 in FFP: compiles, the Function is the error), first-type-quick
+# and first-type-float (1/2 keeps its fraction under a Quick or Float
+# destination: no error of the division), div0-point and div0-point-exact.
+"first-div0-type.bas" = "basic-compile"
+"first-div0-wholetype.bas" = "basic-compile"
+"first-div0-beyond.bas" = "basic-compile"
+"first-div0-point.bas" = "basic-compile"
+"first-point-exact-zero.bas" = "basic-compile"
+"first-div0-type-hash.bas" = "basic-compile"
+"div0-asm-not.bas" = "basic-compile"
+"div0-point.bas" = "basic-compile"
+"div0-point-exact.bas" = "basic-compile"
+"first-type-quick.bas" = "basic-compile"
+"first-type-float.bas" = "basic-compile"
+"div0-type-long.bas" = "basic-compile"
 
 [asserts]
 "data.lib-float.bas" = "== \"error 2 Illegal Constant Expression\""
@@ -77,3 +102,15 @@
 "data.first-literal-div0.bas" = "== \"error 2 Division by Zero\""
 "data.first-div0-func.bas" = "== \"error 2 Division by Zero\""
 "data.first-div0-float-expr.bas" = "== \"error 2 Division by Zero\""
+"data.first-div0-type.bas" = "== \"error 2 Division by Zero\""
+"data.first-div0-wholetype.bas" = "== \"error 2 Division by Zero\""
+"data.first-div0-beyond.bas" = "== \"error 2 Division by Zero\""
+"data.first-div0-point.bas" = "== \"error 2 Division by Zero\""
+"data.first-point-exact-zero.bas" = "== \"error 2 Procedure not found\""
+"data.first-div0-type-hash.bas" = "== \"error 2 Division by Zero\""
+"data.div0-asm-not.bas" = "== \"error 2 Division by Zero\""
+"data.div0-point.bas" = "== \"error 2 Division by Zero\""
+"data.div0-point-exact.bas" = "== \"error 3 Division by Zero\""
+"data.first-type-quick.bas" = "== \"error 2 Procedure not found\""
+"data.first-type-float.bas" = "== \"error 2 Procedure not found\""
+"data.div0-type-long.bas" = "== \"error 2 Division by Zero\""
