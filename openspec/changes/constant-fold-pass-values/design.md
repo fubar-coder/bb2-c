@@ -107,7 +107,10 @@ ist diese Abweichung akzeptabel. Was nicht akzeptabel ist, ist wenn
 - Every constant the block folds today is still folded (no constant
   becomes run-time code, no executable grows).
 - The errors of constant expressions keep their message and line; "the
-  first of two errors" changes only in the case D5 names.
+  first of two errors" changes only in the case D5 names; one exception to
+  the message and line: a Float-class divisor that is 0 exactly but not in
+  FFP (`1/(0.1*3*10-3)`) is "Division by Zero", where the originals
+  compile it (D5, the user's answer, a declared deviation).
 - `blitz2-compiler` smaller by about 5.5 to 6.5 KB (measured per slice;
   low confidence).
 
@@ -174,7 +177,8 @@ overflows as the plan gives it"): from its leaves, each operation in FFP
 in the order of the classes, through the mathffp the compiler runs with
 (answer (b)); a literal's operand value is then its FFP number, a whole or
 Quick subtree converted as the run-time conversion converts it (D3). The
-fallback gives the variable form bit for bit.
+fallback gives the variable form bit for bit. A division whose exact
+divisor is 0 is no case of the fallback: it is "Division by Zero" (D5).
 
 `Point: D2a as the fallback — the FFP walk's order or a conversion differs from the variable form's code for some form — L2 Possible / I2 Medium / E2 Reasoned → Plan` (the user chose the fallback as planned; a mismatch is found by the value tests of 1.1 against their variable forms and corrected in task 2.3; the values are within the overflow forms only)
 
@@ -208,6 +212,11 @@ task 1.1 pin `-1.3*l` and `1.3*l` with l = 3, -3 and 10 under a Long, a
 Word and a Quick destination, and the constant forms `-1.3*3`,
 `-1.3*10`; l = 10 is there because with l = ±3 the cut of -3.9 towards
 zero (-3) cannot tell the two readings apart under a whole destination.
+The three Quick constant forms (`-1.3*3`, `-1.3*10`, `1.3*10` under a
+Quick destination) take D2f's values, $FFFC199A, $FFF30000 and $000D0000
+(today $FFFC199C, $FFF30008, $000CFFF8), by the user's answer of
+2026-12-07: "Das mit D2f sieht für mich besser aus und dürfte auch das
+sein, was gemeint war". The Long and Word guard cases stay unchanged.
 
 **D2.4 Values that move (analysis tables 2(a)-(c), recomputed for D2f
 exactly; to be confirmed by task 1.1 on the emulator):**
@@ -427,31 +436,46 @@ type only at the end of the evaluation, so the divisor's value "as the
 division takes it" is known only there in general (`1/(1/2)`: a whole
 division inside, 0, or 0.5).
 
-A1: at `binopbuild` when the divisor subtree has only whole constants,
-operators that cannot cut (+ - * the bit operators, `Not`, comparisons)
-and every intermediate value within -128..127 (no type the classes can
-give wraps or cuts it); else at `p5end` from the classes' value in the
-division's class. The first of two errors is unchanged for every divisor
-of the first kind (`1/0`, `1/(2-2)`, the existing first-* tests, checked
-in task 1.2); later only for a divisor that is 0 only in its type.
+A1 decides only *when* the error is reported, never *whether*: at
+`binopbuild` when the divisor subtree has only whole constants, operators
+that cannot cut (+ - * the bit operators, `Not`, comparisons) and every
+intermediate value within -128..127 (no type the classes can give wraps or
+cuts it); else at `p5end` from the classes' value in the division's class.
+The first of two errors is unchanged for every divisor of the first kind
+(`1/0`, `1/(2-2)`, the existing first-* tests, checked in task 1.2); a
+divisor of the second kind is reported after an error read before the end
+of the expression. Task 1.2 (commit 7abd9560d) found which cases that
+moves: `first-div0-type`, `first-div0-wholetype`, `first-div0-beyond`
+(`1/(100+28-128)`: 0 in every type, but deferred by the -128..127 rule:
+its intermediate 128 is beyond it) and `first-div0-point`; each then
+reports the error of the unknown Function. The spec delta's exception
+says it by the divisor's kind, not by "0 only in its type": `1/(1/2)` is 0
+only under a whole division (a Float or Quick class gives 0.5).
 Size +150 to +300 (analysis estimate). The spec delta of
 `compiler/expression-limits` is written for A1.
 
-A Float-class divisor under D2f (found in this revision): its exact value
-can be 0 where the FFP value the originals and today's compiler compute is
-not. `x.f=1/(0.1*3*10-3)`: exact 0; in FFP 0.1*3*10 is 3.0000002
-(measured in the scratchpad with the ROM's rounding rule), so the
-originals and today's compiler fold it to about 4194304 and compile the
-source. Decided by the change's own goal (process step 1: "the errors of
-constant expressions keep their message and line"; spec
-`compiler/expression-limits`, "the one the previous commit's compiler
-reports"): a Float-class division whose exact divisor is 0 is folded by
-the fallback (D2.2, FFP in the classes' order), and "Division by Zero" is
-reported only when the divisor's FFP value is 0 too (`1/(0.1*3-0.3)`: 0
-in FFP as well, the error as today). The alternative, "Division by Zero"
-from the exact 0, would refuse sources the originals compile (**I5**,
-D-044; not chosen).
-`Point: a Float-class division by an exact 0 takes the fallback — the FFP divisor differs between hosts (volamos' built-in mathffp), so the error appears on one host only — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor` (the port's library under volamos, D4)
+**Whether (the user's answer of 2026-12-07, round `first-release`,
+entry "constant-fold-pass-values: a constant divisor 0 is an error"):**
+"Wenn biem Constant Folding als Divisor 0 errechnet wird, dann sollte
+generell ein Fehler ausgegeben werden - es sei denn, der Datentyp
+unterstützt +/-INF." FFP supports no ±INF, so a divisor the fold computes
+as 0 is "Division by Zero" in every type. The follow-up (does it cover a
+Float-class divisor that is 0 exactly but not in FFP): "Ja, Fehler bei
+exakt 0": `x.f=1/(0.1*3*10-3)`, exact 0 under D2f, while in FFP 0.1*3*10 is
+3.0000002 (measured in the scratchpad with the ROM's rounding rule), so
+the originals and today's compiler fold it to about 4194304 and compile
+the source. The port gives "Division by Zero" as soon as D2f computes the
+exact 0, reported at `p5end` (a Float-class divisor is known only there).
+This is a declared deviation from the originals (kind **B**, decided by
+the user, `docs/blitz2/deviations.md`: a row of task 4.1, the original's
+compile named in the test's toml; **I5**, D-044: a source the originals
+compile is refused, by the user's choice). A divisor the fallback computes
+as 0 in FFP is "Division by Zero" too, and `1/(0.1*3-0.3)` (0 exactly and
+in FFP) as before. Tests: `div0-point-exact` and `first-point-exact-zero`
+(1.2; the first stays "Procedure not found", the error being reported at
+`p5end`), `divisor_exact_zero` of `const-fold-values` (1.1, moves in 4.1:
+a source that no longer compiles, removed there).
+`Point: the exact-0 error refuses a source the originals compile — a program that used such a divisor stops compiling — L1 Unlikely / I3 Observable / E2 Reasoned → Monitor` (the user's answer; the CD runs of 6.2 show whether a source of the CD carries such a divisor)
 
 `Point: A1 — a first-of-two case moves that the criterion should have kept — L2 Possible / I3 Observable / E2 Reasoned → Decide` (answered: A1)
 
@@ -625,6 +649,15 @@ rounded once; mathffp only in the fallback.
 4. `single-expression-emitter` D4 and its spec delta keep "the first of
    two errors stays the first"; answer (a) (A1) changes that for one case
    (the `compiler/expression-limits` delta), by the user's answer.
+6. Process step 1 and the delta's requirement "the one the previous
+   commit's compiler reports" (the errors of constant expressions keep
+   their message and line) against the user's answer "Ja, Fehler bei
+   exakt 0" (D5): `x.f=1/(0.1*3*10-3)` compiled before and is "Division by
+   Zero" now. By the user's answer; a declared deviation (kind B, task
+   4.1's row), the delta's scenario written for it. D-044's aim
+   (functional BB2 compatibility with the bugs fixed) is not served by
+   it: the source the originals compile is refused by a choice of the
+   user, not as a bug fix.
 5. The spec requirement "Only the Float reading of a constant takes its
    FFP value" ("Read as a Float it SHALL be its FFP value, as before")
    against answer (d): the delta modifies it for a literal inside a

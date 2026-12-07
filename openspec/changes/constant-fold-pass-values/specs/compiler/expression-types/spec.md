@@ -63,7 +63,7 @@ A constant with a point or an exponent SHALL keep its fraction in its operation,
 - **THEN** r, w and r2 are -13 and x is $FFF30000, not -10 and $FFF60000 (the constant read as -1)
 
 ### Requirement: A constant beyond the exact arithmetic is still folded
-A constant expression of Float class whose exact value the compiler cannot hold in 64-bit numerators and denominators, or whose exact divisor is 0, SHALL still be folded to one constant: computed in Float one operation after the other in the order of its classes by the mathffp.library the compiler runs with, the value of its variable form.
+A constant expression of Float class whose exact value the compiler cannot hold in 64-bit numerators and denominators SHALL still be folded to one constant: computed in Float one operation after the other in the order of its classes by the mathffp.library the compiler runs with, the value of its variable form.
 
 #### Scenario: Products of small point constants
 - **WHEN** a program evaluates `f.f=1E-6*1E-6*1E-6*1E-6` and `f2.f=a*a*a*a` with `a.f=1E-6`
@@ -73,6 +73,3 @@ A constant expression of Float class whose exact value the compiler cannot hold 
 - **WHEN** a program evaluates `f.f=0.1*0.1*0.1`
 - **THEN** f is the nearest Float of 0.001 ($83126F37), written as one constant
 
-#### Scenario: A divisor that is 0 only by its exact value
-- **WHEN** a program evaluates `x.f=1/(0.1*3*10-3)`
-- **THEN** it compiles, as in the originals, and x is the value of its variable form (0.1*3*10 in Float is not exactly 3)

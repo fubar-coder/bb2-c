@@ -87,8 +87,7 @@ this change works on). Its last state read for this plan: worktree commit
   Float, to a Quick cut towards zero to 1/65536, to a whole number cut
   towards zero). A lone constant keeps its reading (#1239's FFP value as a
   Float, #1250's digits as a Quick). Where the exact value cannot be held
-  (10^k denominators beyond 64 bits: `1E-6*1E-6*1E-6*1E-6`), and for a
-  Float-class division whose exact divisor is 0, the expression is folded
+  (10^k denominators beyond 64 bits: `1E-6*1E-6*1E-6*1E-6`), the expression is folded
   in FFP one operation after the other in the order of the classes, by
   mathffp at compile time (the fallback, the variable form). Declared
   consequences: a fold can differ from its variable form in the last bit
@@ -125,7 +124,10 @@ this change works on). Its last state read for this plan: worktree commit
 - **"Division by Zero" of two constants** from the pass's own tree
   (answer (a), A1; design D5): reported when the operator is built where
   the divisor's value does not depend on the classes of the rest of the
-  expression, otherwise at the end of the evaluation.
+  expression, otherwise at the end of the evaluation; a divisor the fold
+  computes as 0 is an error in every type, a Float-class divisor that is
+  0 exactly but not in FFP (`1/(0.1*3*10-3)`) too, which the originals
+  compile (a declared deviation, the user's answer of 2026-12-07).
 - **Trees the pass refuses** (design D6): an inline-assembler operand's
   value by the classes (`p5constresult`'s refused branch); the folds of
   `p5foldbuild` go; a numeric tree the pass refuses for its depth is
