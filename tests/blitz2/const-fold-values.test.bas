@@ -64,15 +64,6 @@
   !CheckEq{Peek.l(&lf1),$A6666741,"lf1"}
 !EndTestCase
 
-!TestCase{divisor_exact_zero}
-  ; D5: the exact divisor is 0 (0.1*3*10-3), the FFP divisor is not: the
-  ; source compiles, the fold has no exact value and is computed in FFP as
-  ; its variable form (the fallback, D2.2), the original's quotient (about
-  ; 4194304); task 4.1 makes it "Division by Zero"
-  x.f=1/(0.1*3*10-3)
-  !CheckEq{Peek.l(&x),$80000057,"x"}
-!EndTestCase
-
 !TestCase{guard_long}
   ; the guard: a constant with a point is never whole; whole destinations
   ; never move

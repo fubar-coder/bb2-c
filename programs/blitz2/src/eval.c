@@ -5126,6 +5126,8 @@ struct p5node {
     UBYTE pattern;                  /* CONST: written with $ or % (the warning quickwrap) */
     UBYTE wide;                     /* CONST: refused unless it is a 48.16 constant (p5lit.wide) */
     UBYTE cset;                     /* written as one constant, enc of dt (p5constset) */
+    UBYTE div0;                     /* the divisor of a / or Mod of two constants whose build's
+                                       value is 0 (p5divzero, p5divcheck) */
 };
 #define P5(n) ((struct p5node *)(n))
 
@@ -8388,48 +8390,147 @@ static void p5foldbuild(struct p5node *p)
     }
 }
 
-/* "Division by Zero" of a / or Mod
-   of two constants (BNF_FOLD; Fixed #1044), decided when the operator n
-   is built (binopbuild, before what is read after it, where the original
-   folded it), from the right operand's subtree of the pass (its value
-   the build's, p5buildval, p5ffpbuild) converted as the operation's code
-   converts it before it divides (operate's rup, mixedop's rcut and
-   rconv; d: the decision): 0 as the division takes it, the low word for
-   a Byte or Word handler, the long for a Long or a Quick one, a mantissa
-   0 for a Float.  Nothing is written or run */
-static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
+/* the value of the divisor n where the types cannot change it (design D5,
+   answer A1): whole constants under + - *, the bit operators AND OR EOR,
+   Not, minus signs and comparisons, every value within -128..127 (no type
+   the classes give wraps or cuts it), at most *left nodes (a bound of the
+   recursion).  FALSE: another divisor, decided at the end of the
+   expression (p5divcheck) */
+static BOOL p5divearly(const struct exprtyping_node *n, int *left, WORD *v)
 {
-    struct p5node *R;
+    /* a comparison's truth by the sign of a-b (bit 0 below, 1 equal, 2
+       above), ETO_EQ to ETO_GE */
+    static const UBYTE cmp[] = { 2, 5, 1, 3, 4, 6 };
+    WORD a, b = 0;
+
+    stackcheck();
+    if (--*left < 0)
+        return FALSE;
+    if (n->kind == ETN_CONST) {
+        /* a whole constant's num is its Long (p5elemdone) */
+        a = (WORD)(LONG)n->num;
+        if (n->point || a != (LONG)n->num)
+            return FALSE;
+    } else {
+        if ((n->kind != ETN_NEG && n->kind != ETN_NOT && n->kind != ETN_BIN) || !p5divearly(n->l, left, &a)
+            || (n->kind == ETN_BIN && !p5divearly(n->r, left, &b)))
+            return FALSE;
+        if (n->kind == ETN_NEG)
+            a = n->even ? a : -a;
+        else if (n->kind == ETN_NOT)
+            a = ~a;
+        else if (exprtype_iscompare(n->op))
+            a = -((cmp[n->op - ETO_EQ] >> ((a > b) - (a < b) + 1)) & 1);
+        else
+            switch (n->op) {
+            case ETO_ADD: a += b; break;
+            case ETO_SUB: a -= b; break;
+            case ETO_MUL: a *= b; break;
+            case ETO_AND:
+            case ETO_AMP: a &= b; break;
+            case ETO_OR:
+            case ETO_BAR: a |= b; break;
+            case ETO_EOR: a ^= b; break;
+            default: return FALSE;
+            }
+    }
+    *v = a;
+    return (UWORD)(a + 128) <= 255;
+}
+
+/* the build's value of the divisor R of the / or Mod n of two constants
+   is 0 (the build's code, p5buildval, p5ffpbuild, converted as the
+   operation's code converts it before it divides: operate's rup,
+   mixedop's rcut and rconv; d: the decision): 0 as the division takes it,
+   the low word for a Byte or Word handler, the long for a Long or a Quick
+   one, a mantissa 0 for a Float.  Only for a tree the classes do not type
+   (p5end's first branch: an operand of the inline assembler, a string in
+   it, a tree deeper than P5DEPTH) or a divisor the pass does not fold */
+static BOOL p5divbuild(const struct exprnode *n, const struct exprtype_bin *d, struct p5node *R)
+{
     struct exprfold_reg r;
     ULONG f;
     uint32_t b;
+
+    p5today(R);
+    if (R->tt != p5norm(n->vtype))
+        return FALSE;               /* not reached: the right operand's type so far */
+    if (d->handler == T_FLOAT) {
+        if (R->tt == T_FLOAT)
+            return p5ffpbuild(R, &f) && !(f >> 8);
+        return p5buildval(R, &r) && exprfold_value(&r, R->tt, &b) && !b;  /* SPFlt of 0: the Float 0 */
+    }
+    if (!p5buildval(R, &r) || (d->rup_from && !exprfold_conv(&r, d->rup_from, d->rup_to)))
+        return FALSE;
+    if (d->path == ETP_MIXED
+        && (!d->handler || (d->rcut && !exprfold_conv(&r, T_QUICK, T_LONG))
+            || (d->rconv_from && !exprfold_conv(&r, d->rconv_from, d->rconv_to))))
+        return FALSE;
+    return exprfold_divzero(n->op, d, &r) > 0;
+}
+
+/* "Division by Zero" of a / or Mod of two constants (BNF_FOLD; Fixed
+   #1044), when the operator n is built (binopbuild, before what is read
+   after it, where the original folded it), where its divisor's value
+   cannot depend on the types (p5divearly: design D5, answer A1); every
+   other divisor is decided at the end of the expression (p5divcheck),
+   its build's value kept for a tree the classes do not type (div0).
+   Nothing is written or run */
+static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
+{
+    struct p5node *R;
+    int left = P5DEPTH;
+    WORD v;
 
     if ((n->op != ETO_DIV && n->op != ETO_MOD) || d->handler < T_BYTE || d->handler > T_FLOAT
         || (d->path != ETP_PLAIN && d->path != ETP_MIXED) || !p5nm || p5over || p5mk[p5nm - 1].bad
         || p5sp < p5mk[p5nm - 1].sp + 2)
         return;
     R = p5stk[p5sp - 1];
-    p5today(R);
-    if (R->tt != p5norm(n->vtype))
-        return;                     /* not reached: the right operand's type so far */
-    if (d->handler == T_FLOAT) {
-        if (R->tt == T_FLOAT) {
-            if (p5ffpbuild(R, &f) && !(f >> 8))
-                divzeroerr();
-        } else if (p5buildval(R, &r) && exprfold_value(&r, R->tt, &b) && !b)
-            divzeroerr();           /* SPFlt of 0: the Float 0 */
-        return;
-    }
-    if (!p5buildval(R, &r))
-        return;
-    if (d->rup_from && !exprfold_conv(&r, d->rup_from, d->rup_to))
-        return;
-    if (d->path == ETP_MIXED
-        && (!d->handler || (d->rcut && !exprfold_conv(&r, T_QUICK, T_LONG))
-            || (d->rconv_from && !exprfold_conv(&r, d->rconv_from, d->rconv_to))))
-        return;
-    if (exprfold_divzero(n->op, d, &r) > 0)
+    if (!p5divearly(&R->t, &left, &v))
+        R->div0 = (UBYTE)p5divbuild(n, d, R);
+    else if (!v)
         divzeroerr();
+}
+
+/* "Division by Zero" at the end of the expression (design D5; the user's
+   answer of 2026-12-07, "a divisor the fold computes as 0 is an error,
+   unless the type supports +/-INF": FFP has none), before any code is
+   written: a / or Mod of two constants in the tree n whose divisor the
+   fold computes as 0 in the division's class (exprtyping_divzero, the
+   literals' decimal values: `x.f=1/(0.1*3*10-3)` too, which is
+   3.0000002-3 in FFP), a divisor of Float class without an exact value by
+   its FFP value of the fallback (p5ffpfall, D2.2), a comparison without
+   one by SPCmp (p5cmpfall).  By its build's value (div0, p5divzero): a
+   divisor in a tree the classes do not type (cls FALSE: p5end's first
+   branch) or one the pass does not fold (a shifted constant with a
+   point).  The left operands are a loop */
+static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
+{
+    ULONG f;
+    LONG c;
+    int z;
+
+    stackcheck();
+    for (;;) {
+        switch (n->kind) {
+        case ETN_BIN:
+            if ((n->op == ETO_DIV || n->op == ETO_MOD) && p5const(n)) {
+                if (!cls || !p5folded(n->r) || !exprtyping_foldcls(n))
+                    z = P5(n->r)->div0;
+                else if ((z = exprtyping_divzero(n)) < 0)
+                    z = n->r->cls == ET_FLOAT ? p5ffpfall(n->r, &f) && !(f >> 8) : p5cmpfall(n->r, &c) && !c;
+                if (z)
+                    divzeroerr();
+            }
+            p5divcheck(n->r, cls);
+            break;
+        case ETN_NEG:
+        case ETN_NOT: break;
+        default: return;
+        }
+        n = n->l;
+    }
 }
 
 /* the value of a constant evaluation
@@ -9200,6 +9301,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         if (relax)
             illoperr();
         if (root) {
+            p5divcheck(&root->t, FALSE);    /* "Division by Zero" (design D5) */
             p5today(root);
             p5foldbuild(root);      /* the build's folds */
             if (cfetchmode || constmode)
@@ -9224,6 +9326,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
         illoperr();                 /* refused by the classes or the pass */
+    p5divcheck(&root->t, TRUE);     /* "Division by Zero" (design D5), before any code */
     p5today(root);
     /* a literal Case of a 48.16 Select beyond the Quick range is a 48.16
        constant of its written value, compared as the pair (#1250) */
