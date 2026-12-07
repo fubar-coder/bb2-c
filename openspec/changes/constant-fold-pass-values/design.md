@@ -490,13 +490,16 @@ today); in a Float-class fold its FFP number as its exact value (D2.1).
 ### D8. What goes and what stays
 
 Goes: `p5today`, `p5todaybin`, `p5buildval`, `p5buildval1`, `p5foldchain`,
-`p5known`, `p5ffpbuild` (its FFP walk becomes the fallback of D2.2, on the
-pass's tree in the classes' order), `p5pifold`, `p5hasflt`,
+`p5known`, `p5ffpbuild` and `p5ffpbuild1` (their FFP walk becomes the
+fallback of D2.2, on the pass's tree in the classes' order), `p5pifold`,
+`p5hasflt`, `p5buildvalue`,
 `p5constbuild`, `p5litbuild`, `p5constkeep`, `p5constsame`, `p5consteq`,
 `p5constlowered`, `p5constmodfrac`, `p5raised`, `p5foldbuild`, the refused
 branch of `p5constresult` (replaced, D6), the old body of `p5divzero`
 (replaced, D5), the `SPFlt`/`SPDiv` calls of `p5encode`'s Float case (R1),
-the node fields only they use (`tt`, the build's value cache),
+the node fields only they use (the build's value cache `bvr`, `bvf`,
+`bvk`; `tt` if its readers outside the block, `reports/slice0.md`, no
+longer need it),
 `exprfold.c`'s register fold (`exprfold_reg`, `exprfold_binop`,
 `exprfold_conv`, `exprfold_value`, `exprfold_divzero`, `exprfold_ffpfrom`
 as far as nothing else uses them; `exprfold.c` goes if empty, with
