@@ -5618,7 +5618,8 @@ enum {
     P5F_LOWTERM = 2048,             /* a * whose low 32 bits are taken (a term of a P5Y_LOW chain) */
     P5F_SATTOP = 4096,              /* a * at the top under a wanted Quick (ETC_SAT) */
     P5F_QMUL = 8192,                /* a 48.16 * of two 16.16 values by qmx or qmw (P3, P2) */
-    P5F_SHR33 = 16384               /* P5F_SHR of a two-term sum in 32 bits and its V flag (P5b) */
+    P5F_SHR33 = 16384,              /* P5F_SHR of a two-term sum in 32 bits and its V flag (P5b) */
+    P5F_CONVED = 32768              /* a left operand converted at the end of its code (p5convafter) */
 };
 
 struct p5node {
@@ -6912,7 +6913,8 @@ static void p5operands(struct p5node *L, struct p5node *R, UWORD r, UWORD q, UWO
     regat = q;
     p5conv(R->dt, R->df, rto, FALSE);
     regat = r;
-    p5conv(L->dt, L->df, lto, TRUE);
+    if (!(L->flags & P5F_CONVED))
+        p5conv(L->dt, L->df, lto, TRUE);
     if (q != r + 1)
         p5w(0x2000 | ((r + 1) << 9) | q);   /* move.l D(q),D(r+1) */
     regat = r;
@@ -7891,6 +7893,40 @@ static void p5modpow2(UWORD r, UWORD t, LONG m)
         pokewd((word ? 0x4440 : 0x4480) | r);     /* neg.w / neg.l Dr */
 }
 
+/* the conversion of a left operand written at its end (p5convafter): the
+   value in D(regat) from the type a->y to the type a->x */
+static void p5lconvact(struct expract *a)
+{
+    p5conv(a->y, ETF_TYPE, (UWORD)a->x, FALSE);
+}
+
+/* W5 (single-expression-emitter task 2.4): the conversion of the left
+   operand L (in D(r)) to the type to as an action of its own after L's
+   last action, before the right operand R's code; the operation
+   converts it no more (P5F_CONVED, p5operands) */
+static void p5convafter(struct p5node *L, struct p5node *R, UWORD r, UWORD to)
+{
+    struct expract *at = L->last, *a = exprtree_alloc(sizeof *a);
+
+    memset(a, 0, sizeof *a);
+    a->fn = p5lconvact;
+    a->x = to;
+    a->y = L->dt;
+    a->ctx[0] = r;
+    a->ctx[1] = at->ctx[1];
+    a->ctx[2] = at->ctx[2];
+    a->next = at->next;
+    at->next = a;
+    for (;; R = P5(R->t.l)) {       /* R and the first operands down its tree begin after it */
+        if (R->prev == at)
+            R->prev = a;
+        if (R->t.kind == ETN_CONST || R->t.kind == ETN_VAR)
+            break;
+    }
+    L->last = a;
+    L->flags |= P5F_CONVED;
+}
+
 /* the operand p is a value of the Word range as the pass writes it: a
    Byte or Word value, a whole constant from -32768 to 32767 */
 static BOOL p5wordval(const struct p5node *p)
@@ -8252,6 +8288,16 @@ static void p5bin(struct p5node *p, UWORD r)
             p5conv(L->dt, L->df, T, FALSE);
             p5modpow2(r, T, k2);
             break;
+        }
+        /* W5 (task 2.4, design D3): the library conversion of the left
+           operand to a Float (SPFlt, a Quick's routine) at the end of the
+           left operand, where the build's cutact/contcode write it: no
+           register to save around it (decided at the preparation) */
+        if (p5prep && T == T_FLOAT && L->df == ETF_TYPE && L->dt >= T_BYTE && L->dt <= T_QUICK
+            && !(L->flags & P5F_CONVED)) {
+            regat = r;
+            p5conv(L->dt, L->df, T, FALSE);     /* its libraries */
+            p5convafter(L, R, r, T);
         }
         p5operands(L, R, r, q, T, o->path == ETY_Q16 ? T_QUICK : o->ras);
         /* W4 (task 2.3): a * or / of two Word values in a later index
