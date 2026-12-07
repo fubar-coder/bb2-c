@@ -20,11 +20,17 @@ when a test runs, not at configure time. It is used when
 * the first `X.Y.Z` of the first line of `volamos --version` is at least
   `VOLAMOS_VERSION_MIN` (0.25.0; 0.25.0 prints `volamos 0.25.0`). There is
   no upper bound: a newer release is used as it is, and the tests show a
-  change of its behaviour as a failure or a fallback.
+  change of its behaviour as a failure or a fallback;
+* the port's `mathffp.library` is built: the file `mathffp.library` in
+  the directory `VOLAMOS_LIBS_DIR`, which the m68k build hands to the
+  host side (`build/<preset>/tools/mathffplib/libs`,
+  [`tools/mathffplib`](../../mathffplib/README.md)). volamos 0.25.0 has
+  `--libs-dir`, so the minimum stays.
 
 Otherwise the tests compile in the emulator as they do without this
 library, and say why in one line (`no volamos in PATH`, `BB2C_VOLAMOS=0`,
-`volamos 0.24.9 below 0.25.0`, `volamos version unreadable: ...`).
+`volamos 0.24.9 below 0.25.0`, `volamos version unreadable: ...`,
+`no mathffp.library of the port in DIR (tools/mathffplib)`).
 `volamos_available()` checks once per process.
 
 ## The call
@@ -45,7 +51,13 @@ session does, as volamos has no shell:
 Every call has `--no-config --volumes-dir WORK/TAG/emu/volamos-sys`:
 volamos reads no `~/.volamos` or `.volamos` file and keeps its `SYS:` in
 the run directory, so a run neither reads nor writes the user's volamos
-state. No `--cpu` and no `--jit`: the 68000 interpreter, as in the spike
+state. Every call has `--libs-dir` with the directory of the port's
+`mathffp.library`: volamos loads it in place of its built-in mathffp,
+whose results differ from the Kickstart ROM's (a tester's comparison of
+2026-12-07: in SPAdd, SPSub, SPMul, SPDiv, SPNeg, SPAbs, SPFlt), so that
+a Float value the compiler computes through mathffp (a constant fold, a
+literal's reading) is the one the emulator's compile writes; the port's
+library gives the ROM's results and condition codes. No `--cpu` and no `--jit`: the 68000 interpreter, as in the spike
 whose compiles were byte-identical to the emulator's.
 
 ## How a call ends
@@ -99,6 +111,7 @@ emulator slots of this machine, 12 processes run at most.
 (`tools/tests/fake_volamos.c`, built as `volamos` in its own directory,
 its behaviour set by environment variables `FAKE_VOLAMOS_*`): finding it,
 the switch, a version below the minimum, at it, above it and an
-unreadable one, the argument lists of a plain compile, a `build=` part
-and a `cli=ab3` compile, the ends of a call (a fake that waits for the
+unreadable one, the port's `mathffp.library` built and missing, the
+argument lists of a plain compile, a `build=` part, a `cli=ab3` compile
+and `--libs-dir`, the ends of a call (a fake that waits for the
 host limit included).

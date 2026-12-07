@@ -1,0 +1,13 @@
+# PREV_INTENDED of task 2.2 (the port's mathffp.library for every host compile)
+#
+# prev = bb7eaa7f0 with PREV_NOTLARGER=ON; `ctest -R '_prev'` (569 tests) on
+# 2026-12-07 with volamos 0.25.0: all passed, no executable differed, no
+# entry needed. The list is empty.
+#
+# Why none: a comparison with the prev build compiles both sides in one
+# runtime, and the library is that runtime's mathffp for both (the prev
+# build's compiler runs under the current build's runner, with the same
+# --libs-dir). A Float value that moves from volamos' built-in mathffp to the
+# ROM's moves on both sides alike. 956 compiles ran under volamos with the
+# library (machine=volamos in the @stat lines), 262 in the emulator (passes
+# that need it, and the selftests whose fake prev compiler fails on purpose).

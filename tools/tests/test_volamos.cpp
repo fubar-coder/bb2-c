@@ -2,7 +2,9 @@
 // as `volamos` in FAKE_VOLAMOS_DIR): finding it (not in PATH, switched off
 // with BB2C_VOLAMOS=0), its version (below the minimum, at it, above it,
 // unreadable: the broken inputs give no host compile and their reason), the
-// argument lists of a plain compile, a build= part and a cli=ab3 compile,
+// port's mathffp.library (built, not built: the broken input), the
+// argument lists of a plain compile, a build= part, a cli=ab3 compile and
+// one with --libs-dir,
 // and the ends of a call (exit 0 and 5 with rc=N appended, 97 a timeout,
 // 98, a signal and a program that cannot start: failed; a call still
 // running at its host limit: killed, slow), and the host slots (the limit
@@ -61,6 +63,28 @@ static std::string tmpdir()
     return d;
 }
 
+// a directory with a file mathffp.library (the port's library stands in: only its presence
+// counts), removed at the end
+static std::string fake_libs_dir;
+
+static void fake_libs_remove()
+{
+    unlink((fake_libs_dir + "/" VOLAMOS_MATHFFP).c_str());
+    rmdir(fake_libs_dir.c_str());
+}
+
+static const std::string &fake_libs()
+{
+    if (fake_libs_dir.empty()) {
+        fake_libs_dir = tmpdir();
+        FILE *f = fopen((fake_libs_dir + "/" VOLAMOS_MATHFFP).c_str(), "wb");
+        REQUIRE(f != nullptr);
+        fclose(f);
+        std::atexit(fake_libs_remove);
+    }
+    return fake_libs_dir;
+}
+
 static std::string probe_why(const char *version, const char *path = FAKE_VOLAMOS_DIR)
 {
     struct volamos_probe p;
@@ -68,7 +92,7 @@ static std::string probe_why(const char *version, const char *path = FAKE_VOLAMO
     clean_env();
     if (version)
         setenv("FAKE_VOLAMOS_VERSION", version, 1);
-    volamos_check(&p, path);
+    volamos_check(&p, path, fake_libs().c_str());
     clean_env();
     if (p.usable)
         return std::string("usable ") + p.version;
@@ -114,7 +138,7 @@ TEST_CASE("finding volamos and checking its version", "[volamos]")
 
         clean_env();
         setenv(VOLAMOS_ENV, "0", 1);
-        volamos_check(&p, FAKE_VOLAMOS_DIR);
+        volamos_check(&p, FAKE_VOLAMOS_DIR, fake_libs().c_str());
         clean_env();
         CHECK(!p.usable);
         CHECK(std::string(p.why) == "BB2C_VOLAMOS=0");
@@ -125,7 +149,7 @@ TEST_CASE("finding volamos and checking its version", "[volamos]")
 
         clean_env();
         setenv(VOLAMOS_ENV, "1", 1);
-        volamos_check(&p, FAKE_VOLAMOS_DIR);
+        volamos_check(&p, FAKE_VOLAMOS_DIR, fake_libs().c_str());
         clean_env();
         CHECK(p.usable);
     }
@@ -144,10 +168,41 @@ TEST_CASE("finding volamos and checking its version", "[volamos]")
         struct volamos_probe p;
 
         clean_env();
-        volamos_check(&p, "/nonexistent-dir:" FAKE_VOLAMOS_DIR);
+        volamos_check(&p, "/nonexistent-dir:" FAKE_VOLAMOS_DIR, fake_libs().c_str());
         CHECK(p.usable);
         CHECK(std::string(p.path) == FAKE_VOLAMOS_DIR "/volamos");
     }
+}
+
+TEST_CASE("the port's mathffp.library", "[volamos]")
+{
+    struct volamos_probe p;
+    std::string none = tmpdir();
+
+    clean_env();
+    // built: usable, its directory for --libs-dir
+    volamos_check(&p, FAKE_VOLAMOS_DIR, fake_libs().c_str());
+    CHECK(p.usable);
+    CHECK(std::string(p.libs_dir) == fake_libs());
+    // not built (broken input: the emulator, the reason names the directory)
+    volamos_check(&p, FAKE_VOLAMOS_DIR, none.c_str());
+    CHECK(!p.usable);
+    CHECK(std::string(p.why) == "no mathffp.library of the port in " + none + " (tools/mathffplib)");
+    // a directory of that name is no library
+    REQUIRE(mkdir((none + "/" VOLAMOS_MATHFFP).c_str(), 0755) == 0);
+    volamos_check(&p, FAKE_VOLAMOS_DIR, none.c_str());
+    CHECK(!p.usable);
+    rmdir((none + "/" VOLAMOS_MATHFFP).c_str());
+    rmdir(none.c_str());
+    // a host side without an m68k build
+    volamos_check(&p, FAKE_VOLAMOS_DIR, "");
+    CHECK(!p.usable);
+    CHECK(std::string(p.why) == "no mathffp.library of the port in (no m68k build) (tools/mathffplib)");
+    // the reasons before it come first
+    setenv(VOLAMOS_ENV, "0", 1);
+    volamos_check(&p, FAKE_VOLAMOS_DIR, "");
+    clean_env();
+    CHECK(std::string(p.why) == "BB2C_VOLAMOS=0");
 }
 
 static std::vector<std::string> argv_of(const struct volamos_call &c)
@@ -216,6 +271,20 @@ TEST_CASE("the argument lists", "[volamos]")
                                 "--cwd", "CORPUS:src", "--stack", "40000", "--timeout", "120",
                                 "/w/clib/vol/blitz2/blitz2", "-s", "CORPUS:src/test.ab3", "-e", "CORPUS:out/test",
                                 "-r" });
+    }
+    // the port's mathffp.library: --libs-dir after the volumes directory
+    {
+        c.libs_dir = "/b/tools/mathffplib/libs";
+        c.nassigns = 1;
+        c.nargs = 1;
+        c.args = plain_args;
+        c.assigns = plain_assigns;
+        c.cwd = nullptr;
+        CHECK(argv_of(c) == std::vector<std::string>{ "/bin/volamos", "--no-config", "--volumes-dir",
+                                                      "/w/clib/emu/volamos-sys", "--libs-dir",
+                                                      "/b/tools/mathffplib/libs", "-V", "CORPUS:/w/clib/vol", "-a",
+                                                      "blitz2:CORPUS:blitz2", "--stack", "40000", "--timeout",
+                                                      "120", "/w/clib/vol/blitz2/blitz2", "CORPUS:jobs" });
     }
 }
 

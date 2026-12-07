@@ -12,8 +12,12 @@
  * variable BB2C_VOLAMOS is "0", not when no executable volamos is in PATH,
  * not when its version (the first X.Y.Z of the first line of
  * `volamos --version`, 0.25.0 prints "volamos 0.25.0") is below
- * VOLAMOS_VERSION_MIN or unreadable.  There is no upper bound: a newer
- * release is used as it is.
+ * VOLAMOS_VERSION_MIN or unreadable, not when the port's mathffp.library
+ * (tools/mathffplib) is not in its directory (VOLAMOS_LIBS_DIR, the
+ * build's).  There is no upper bound: a newer release is used as it is.
+ * Every call loads that library in place of volamos' built-in mathffp
+ * (--libs-dir), so that the compiler's Float arithmetic gives the ROM's
+ * results as in the emulator.
  *
  * How a call ends (volamos_poll):
  *   exit 0 to 96, 99 to 255  VOLAMOS_DONE, the compiler's return code;
@@ -47,6 +51,9 @@ extern "C" {
 #define VOLAMOS_VERSION_MIN_PATCH 0
 #define VOLAMOS_VERSION_MIN "0.25.0"
 
+/** @brief The file of the port's mathffp.library in the library directory. */
+#define VOLAMOS_MATHFFP "mathffp.library"
+
 /** @brief The environment variable that turns the host compiles off ("0"). */
 #define VOLAMOS_ENV "BB2C_VOLAMOS"
 
@@ -59,10 +66,13 @@ struct volamos_probe {
     int usable;                 /* 1: compile under volamos */
     char path[1024];            /* the program (usable) */
     char version[32];           /* "X.Y.Z" as read, "" = none */
+    char libs_dir[1024];        /* the directory of the port's mathffp.library
+                                   (usable: --libs-dir of every call) */
     char why[300];              /* not usable: the reason, one line without
                                    newline ("BB2C_VOLAMOS=0", "no volamos in
                                    PATH", "volamos 0.24.1 below 0.25.0",
-                                   "volamos version unreadable: ...") */
+                                   "volamos version unreadable: ...", "no
+                                   mathffp.library of the port in DIR ...") */
 };
 
 /**
@@ -77,10 +87,14 @@ int volamos_version_ok(const unsigned v[3]);
 
 /**
  * @brief Look for volamos: BB2C_VOLAMOS, PATH, the version (it runs
- *        `volamos --version`).  Not cached: volamos_available is.
+ *        `volamos --version`), the port's mathffp.library.  Not cached:
+ *        volamos_available is.
  * @param path_env  the PATH to search (NULL: the environment's)
+ * @param libs_dir  the directory of the port's mathffp.library (NULL: the
+ *                  build's, VOLAMOS_LIBS_DIR; "" when the host side was
+ *                  built without an m68k build)
  */
-void volamos_check(struct volamos_probe *p, const char *path_env);
+void volamos_check(struct volamos_probe *p, const char *path_env, const char *libs_dir);
 
 /**
  * @brief volamos_check once per process (the environment's PATH); the
@@ -94,6 +108,7 @@ struct volamos_call {
     const char *sys_dir;        /* --volumes-dir (created by volamos) */
     const char *volume;         /* the volume NAME (without colon) */
     const char *volume_dir;     /* its host directory */
+    const char *libs_dir;       /* --libs-dir (volamos_probe.libs_dir), NULL: none */
     const char *const *assigns; /* "NAME:TARGET", -a each */
     size_t nassigns;
     const char *cwd;            /* --cwd, NULL: volamos' default (the volume) */
@@ -111,7 +126,7 @@ struct volamos_call {
 
 /**
  * @brief The argument list of a call (argv[0] is c->volamos):
- *        --no-config --volumes-dir SYS -V VOLUME:DIR [-a ASSIGN]...
+ *        --no-config --volumes-dir SYS [--libs-dir LIBS] -V VOLUME:DIR [-a ASSIGN]...
  *        [--cwd CWD] --stack N --timeout T PROGRAM [ARG]...
  * @return malloc'd and NULL-terminated, the strings malloc'd
  *         (volamos_argv_free); NULL = out of memory

@@ -355,6 +355,66 @@ becomes an emulator test (`amiga_run`) that regenerates the results and
 compares them with the file, so the file's origin is checkable.
 `Point: 0.6 MB of reference data in tests/data — L2 Possible / I1 Low / E2 Reasoned → Monitor`
 
+Findings of task 1.4 (2026-12-07). The user changed the plan of the
+paragraph above (round first-release, "FFP reference data: regenerated
+only on demand"): no registered emulator test; the generator
+(`tools/ffpref/amiga/ffpgen.c`, from `t.c`) runs by hand through the
+target `ffp-rom-reference`, and the tests read the stored file. The
+generator's run in the emulator reproduced the tester's results exactly,
+except `t.c`'s `tst` column: `t.c` passed `SPTst`'s operand in d0, the
+LVO reads d1, so that column had no meaning; `ffpgen` passes d1. It adds
+the condition codes N, Z, V, C of every call (one hex digit; X is not
+read), `SPFloor` and `SPCeil` (in the same run, the U lines). A division
+by 0 is not in the data: the ROM's `SPDiv` traps on it (divide by zero,
+vector 5; the first run crashed there). The file is a compact binary of
+964,717 bytes (366 operands, 39,400 different pairs of the 43,720 lines,
+901 `SPFlt` values; 24 bytes a pair: four results, the compare, the
+condition codes), not 0.6 MB: that figure was the gzip'd text.
+
+Findings of task 2.1 (2026-12-07). `tools/lib/ffp` gives every result and
+condition code of the file (45,023 lines' worth, N Z V C) with rules read
+from the data alone, not from the ROM's code (`ffp.h` lists them). Where
+the ROM departs from a correctly rounded FFP: add/sub round before the
+normalising shift (a sum with a carry is truncated after its shift, a
+difference rounded at the unnormalised bit 7) and give the larger operand
+unchanged at an exponent difference of 24 or more; mul counts the
+exponent's overflow before the normalising shift; div builds the
+quotient in two 16-bit steps by the divisor's top word (the second step
+from the remainder without its low word; a step that would overflow
+`divu` gives 0), so its result can be a unit below or above the correctly
+rounded one; an exponent of 0 stays in a negative result (an invalid
+number); a quotient whose exponent the halving of the dividend raises to
+128 has the overflow's sign changed by the dividend's; SPCmp's codes are
+those of `cmp.b` of the sign/exponent bytes, then of `cmp.l`, the operands
+swapped when both are negative. The matrix model's earlier FFP (truncate
+to 32 bits, round half up) differed from the ROM in 3,927 of the 174,982
+results of add, sub, mul, div and SPFlt (add 1,371, sub 2,163, mul 157 of
+43,720 lines each, div 236 of 42,921, none of SPFlt's 901; repetitions
+counted);
+its committed tests did not change with the move (`exprmatrix_committed`).
+`f=0.1*3*10`'s product chain gives $C0000142 in the C FFP, the emulator's
+value.
+
+Findings of task 2.2 (2026-12-07). `tools/mathffplib` builds
+`build/amiga/tools/mathffplib/libs/mathffp.library` (4,040 bytes, one code
+hunk of 2,940; version 40.1, the ROM's numbers, so that the reference
+data's `ver` line stays). volamos 0.25.0 (the minimum, unchanged) takes it
+with `--libs-dir`. Checked once by hand: `ffpgen` under volamos with the
+library wrote the ROM's 45,023 lines exactly (results and condition codes;
+with the built-in mathffp 44,948 lines differ, nearly all in the condition
+codes). The one-off measurement of the plan: the drivers of `const-fold`,
+`const-pi`, `const-consumer`, `expr-tsr-const-point`, `const-eval` and
+`const-eval-errors` (1.1 and 1.2 are not written yet) compiled under
+volamos with the library and in the emulator: every executable
+byte-identical; `const-fold` under volamos without the library differs in
+one byte (offset 423, `f8 = 0.1*3*10`: $C0000042 against the emulator's
+$C0000142). `ctest -R '_prev'` against bb7eaa7f0 (PREV_NOTLARGER): 569
+passed, no executable differed, the list `prev-intended/2.2.txt` is empty:
+both sides of a comparison compile in one runtime, so the library moves
+both alike. That a task's list no longer depends on volamos (the reason of
+this paragraph's plan) shows in later tasks, where only the current side's
+compiler changes.
+
 `Point: the host FFP differs from the ROM for operands outside the reference data — L2 Possible / I2 Medium / E2 Reasoned → Plan` (it is a test model now, not the compiler: a difference shows as a model or host-compile mismatch and is corrected in the test infrastructure)
 
 ### D5. "Division by Zero" of two constants (answer (a): A1)

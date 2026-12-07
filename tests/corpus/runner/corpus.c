@@ -2022,6 +2022,7 @@ static int host_call(const struct corpus_host_run *h, size_t k, struct host_strs
     if (bad)
         return -1;
     call->volamos = h->volamos;
+    call->libs_dir = h->libs_dir;
     call->sys_dir = s->sys;
     call->volume = VOLUME;
     call->volume_dir = s->vol;
@@ -2057,13 +2058,14 @@ static int host_step(struct corpus_host_run *h, size_t k)
     return r;
 }
 
-int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c, const char *volamos,
-                      const char *slot_dir, int wait)
+int corpus_host_start(struct corpus_host_run *h, const struct corpus_pass *p, size_t c,
+                      const struct volamos_probe *vp, const char *slot_dir, int wait)
 {
     memset(h, 0, sizeof *h);
     h->p = p;
     h->c = c;
-    h->volamos = volamos;
+    h->volamos = vp->path;
+    h->libs_dir = vp->libs_dir;
     h->nsteps = p->nbuilds + 1;
     h->slot = -1;
     if (!slot_dir) {
@@ -2189,7 +2191,7 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
                 clock_gettime(CLOCK_MONOTONIC, &first);
                 pending = 1;
             }
-            r = corpus_host_start(&h[next], p, next, vp->path, slots, running == 0);
+            r = corpus_host_start(&h[next], p, next, vp, slots, running == 0);
             if (r == 1)
                 break;
             pending = 0;

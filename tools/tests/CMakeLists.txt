@@ -4,7 +4,7 @@ foreach(t hunk biglib hunkcheck vasmlisting sha256 checklabels asmcmp mktestdata
 		bbdetok statline outmatch oracletable prevcmp previntended epcheck bytepatch
 		blitzlib blitztokens checkdata bb22 blitzres tedfont cmdref cdtable bugorigcmp
 		teststats covmap covsel hdf corpusexpect perfbudget amiga_emulation siteexamples
-		testtoml testconf testpp testjudge testreg exprmatrix toklist)
+		testtoml testconf testpp testjudge testreg exprmatrix toklist ffpref)
 	add_executable(test_${t} test_${t}.cpp)
 	target_link_libraries(test_${t} PRIVATE lib_${t} lib_hunk snitch::snitch)
 	target_compile_options(test_${t} PRIVATE -Wall -Wextra)
@@ -29,6 +29,16 @@ target_compile_definitions(test_volamos PRIVATE FAKE_VOLAMOS_DIR="${CMAKE_CURREN
 set_target_properties(test_volamos PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_dependencies(test_volamos fake_volamos)
 add_test(NAME volamos COMMAND test_volamos)
+
+# the C FFP (lib/ffp) against the ROM's mathffp.library: every result and condition code of
+# the committed reference data (tests/data/ffp-rom-reference.bin, tools/ffpref)
+get_filename_component(ffp_repo ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+add_executable(test_ffp test_ffp.cpp)
+target_link_libraries(test_ffp PRIVATE lib_ffp lib_ffpref snitch::snitch)
+target_compile_definitions(test_ffp PRIVATE FFP_REFERENCE="${ffp_repo}/tests/data/ffp-rom-reference.bin")
+target_compile_options(test_ffp PRIVATE -Wall -Wextra)
+set_target_properties(test_ffp PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME ffp COMMAND test_ffp)
 
 # the expression matrix's model, classes and committed tests (lib/exprmatrix; exprmatrix is
 # in the list above): snitch programs

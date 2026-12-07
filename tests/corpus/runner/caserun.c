@@ -3114,7 +3114,7 @@ static int set_host_cells(struct ctx *x, struct set *s, char **slotsp)
             fprintf(x->log, "corpusrun case: out of memory\n");
             return 2;
         }
-        if (!corpus_host_start(&h, &c->p, 0, vp->path, slots, 1))
+        if (!corpus_host_start(&h, &c->p, 0, vp, slots, 1))
             corpus_host_poll(&h, 1);
         if (h.r.end == VOLAMOS_SLOW) {
             fprintf(x->log, "corpusrun case: %s: volamos stopped (%s): the cell runs in the emulator\n", c->tag,

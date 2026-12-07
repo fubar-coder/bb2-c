@@ -1468,8 +1468,16 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   compiles under volamos, an API-level AmigaOS runtime on the host, instead
   of in emulator sessions, when volamos is usable: an executable `volamos`
   in `PATH`, version 0.25.0 or later (`VOLAMOS_VERSION_MIN` in
-  `tools/lib/volamos/volamos.h`; no upper bound), and the environment
-  variable `BB2C_VOLAMOS` not `0` (`tools/lib/volamos/README.md`). These
+  `tools/lib/volamos/volamos.h`; no upper bound), the environment
+  variable `BB2C_VOLAMOS` not `0`, and the port's `mathffp.library`
+  built (`build/<preset>/tools/mathffplib/libs`, a target of the
+  `amiga` preset; `tools/lib/volamos/README.md`). Every volamos call
+  loads that library with `--libs-dir` in place of volamos' built-in
+  mathffp, whose results differ from the Kickstart ROM's: the port's
+  library is the C FFP with the ROM's results
+  ([`tools/mathffplib`](../tools/mathffplib/README.md), "The FFP
+  reference data"), so a Float value the compiler computes through
+  mathffp is the emulator's. These
   are the comparisons with the prev build of one source (`PREFIX_ID_prev`,
   the old-form `NAME_prev`; "The prev build"), their selftests
   (`blitz2_selftest_model_*_prev`, `compiler_selftest_*_prev`) and the
@@ -1497,7 +1505,8 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   (exit status 98, a signal, no start, the host limit), the whole pass
   compiles again in the emulator; a compile-only cell whose host compile writes the
   executable after all runs in the emulator, where it would have run.
-  Without a usable volamos (or with `BB2C_VOLAMOS=0`) the tests compile in
+  Without a usable volamos (or with `BB2C_VOLAMOS=0`, or without the
+  port's `mathffp.library`) the tests compile in
   the emulator as before and say why in one line; a test is skipped (77)
   only where it was before, without an emulator for a compile that needs
   one. A host compile prints `corpus: CONFIG: volamos (host)` (`corpusrun
@@ -4466,6 +4475,29 @@ cmake --build --preset amiga --target ted-checkdata
 reference build into the build directory and compares it with the
 committed file byte for byte; `ted_checkdata_reference_check_wrong` (a
 changed byte must fail) and `_check_right` check that comparison.
+
+## The FFP reference data
+
+`tests/data/ffp-rom-reference.bin` holds the results of the Kickstart
+ROM's `mathffp.library` (40.1, the a1200) for 366 operands, 39,400 pairs
+and 901 whole numbers, each with the condition codes of its call
+(`SPFix`, `SPFlt`, `SPCmp`, `SPTst`, `SPAbs`, `SPNeg`, `SPAdd`, `SPSub`,
+`SPMul`, `SPDiv`, `SPFloor`, `SPCeil`; derived data, results of
+arithmetic). The tests read only this file. It is made again only on
+demand, by hand, in the emulator:
+
+```
+cmake --build --preset amiga --target ffp-rom-reference
+```
+
+(the generator `tools/ffpref/amiga/ffpgen.c` in `amiga_run`, its text
+through `ffpref convert`; the operands, the text and the file's format:
+[`tools/ffpref`](../tools/ffpref/README.md)). A changed file is a changed
+reference and is committed with its reason. The converter's test with
+broken input lines: `ffpref` (`tools/tests/test_ffpref.cpp`). The C FFP
+(`tools/lib/ffp`, the expression matrix's model uses it) gives every
+result and condition code of the file: its host test `ffp`
+(`tools/tests/test_ffp.cpp`, also with `-DHOST_SANITIZE=ON`).
 
 ## Test statistics
 

@@ -119,6 +119,8 @@ ExternalProject_Add(host_tools
 		-DAMIGA_EMULATION_OWNER=${CMAKE_BINARY_DIR}
 		-DFETCHCONTENT_SOURCE_DIR_SNITCH=$<TARGET_PROPERTY:snitch,SOURCE_DIR>
 		-DFETCHCONTENT_SOURCE_DIR_CLI11=${cli11_SOURCE_DIR}
+		# the port's mathffp.library of every host compile under volamos (tools/mathffplib)
+		-DVOLAMOS_LIBS_DIR=${CMAKE_BINARY_DIR}/tools/mathffplib/libs
 	# lists: in the initial cache, not split as -D arguments would be
 	CMAKE_CACHE_ARGS "-DCMAKE_C_COMPILER_LAUNCHER:STRING=${BB2C_HOST_LAUNCHER}"
 		"-DCMAKE_CXX_COMPILER_LAUNCHER:STRING=${BB2C_HOST_LAUNCHER}"
@@ -376,6 +378,10 @@ if(BLITZ2_AB3)
 endif()
 add_subdirectory(tests/ted-ab)
 add_subdirectory(site/tests)
+# the generator of the mathffp reference data (m68k, not ALL: the target ffp-rom-reference)
+add_subdirectory(tools/ffpref/amiga)
+# the port's mathffp.library for the host compiles under volamos (tools/lib/volamos)
+add_subdirectory(tools/mathffplib)
 # the environment file and the token list of the tests of the BASIC test model
 # (after the directories that define the programs and libraries it names)
 basic_test_model_env()
