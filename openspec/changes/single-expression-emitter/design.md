@@ -786,3 +786,21 @@ walks have other frames than the build's code.
   -> 1255.9 cycles, `q=bb*1.25` 411.4 -> 411.8 (noise; lmullib's Quick
   product instead of the 48.16 one, the executable 2,592 bytes smaller).
   expr-q16-narrow tests the narrowing at the edges of the ranges.
+- Task 5.4 (first part). A constant evaluation takes the pass's value or
+  is "Illegal Constant Expression" (`evalunit`); `evalconst2` writes and
+  runs no code, the buffer `constpcat` (1,024 bytes of heap) is gone. No
+  executable differs. Not done (reports/slice4.md): `operate`'s numeric
+  paths, `compareop` and `mixedop`'s handler part still run for a folded
+  subtree the pass keeps as the build's (`P5F_BUILD`, a Long or Float
+  Mod: modlib when the program runs); `negemit`, `notemit` and `cutact`
+  write the code of an element read outside an expression (`recordact`
+  without a unit); `idxnarrow`/`rawcutact` stay because removing them
+  changes `evalbuild`'s frame through LTO's inlining of `p5end` and with
+  it which deep expressions the 32 KB stack takes; `cmpconst`, `ownleft`
+  and D7's library use not started.
+- Found in the acceptance of 5.4 (a change of task 5.2):
+  directmode-stack's case lines expects its line `g` (a deep expression
+  in direct mode) to end with "Expression too Complex"; since 5.2 the
+  smaller frames of the pass's walks let it compile (g = -64), as the
+  original 1.95 compiles it (the test's own comment). An expectation of
+  a limit of the port that moved, the user's decision.
