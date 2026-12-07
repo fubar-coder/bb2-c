@@ -43,8 +43,9 @@
 !EndTestCase
 
 !TestCase{literal_forms}
-  ; an exponent or no whole part inside a fold (a literal whose digits the
-  ; reader does not keep: the fallback)
+  ; an exponent or no whole part inside a fold: the reader keeps their
+  ; digits and decimal exponent, so they fold by their decimal values
+  ; (3E-6, 150, 0.025), whose nearest Floats the FFP products give too
   xf1.f=1E-6*3 : xf2.f=1.5E3*0.1 : xf3.f=.25*0.1
   xa.f=1E-6 : xb.f=1.5E3 : xc.f=0.1 : xd.f=.25
   xv1.f=xa*3 : xv2.f=xb*xc : xv3.f=xd*xc
@@ -64,9 +65,10 @@
 !EndTestCase
 
 !TestCase{divisor_exact_zero}
-  ; D5: the exact divisor is 0 (0.1*3*10-3), the FFP divisor is not
-  ; ($40000042 - 3): the source compiles and the quotient is today's (about
-  ; 4194304); the same under a second fold
+  ; D5: the exact divisor is 0 (0.1*3*10-3), the FFP divisor is not: the
+  ; source compiles, the fold has no exact value and is computed in FFP as
+  ; its variable form (the fallback, D2.2), the original's quotient (about
+  ; 4194304); task 4.1 makes it "Division by Zero"
   x.f=1/(0.1*3*10-3)
   !CheckEq{Peek.l(&x),$80000057,"x"}
 !EndTestCase

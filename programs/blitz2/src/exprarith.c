@@ -494,11 +494,34 @@ int32_t exprarith_mixed(unsigned op, int32_t a, int aq, int32_t b, int bq, unsig
 
 /* --------------------------------------- a decimal number to FFP (#1239) */
 
+/* the value m * 2^e (m from 2^63 on, the bits below it cut) as the nearest
+   Float: rounded to 24 bits, up from the midpoint (SPFlt's rule); 0 below
+   the smallest Float, EXA_OVF and $FFFFFF7F above the largest */
+static uint32_t ffpround(uint64_t m, int e, unsigned *flags)
+{
+    uint32_t mant = (uint32_t)(m >> 40);
+
+    if ((m >> 39) & 1) {
+        mant++;
+        if (mant >> 24) {
+            mant >>= 1;
+            e++;
+        }
+    }
+    e += 128;                   /* the value is mant / 2^24 * 2^(e - 64) */
+    if (e > 127) {
+        *flags |= EXA_OVF;
+        return 0xffffff7fu;
+    }
+    if (e < 0)
+        return 0;
+    return (mant << 8) | (uint32_t)e;
+}
+
 uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags)
 {
     uint64_t m = sig;
     int e = 0;                  /* the value is m * 2^e * 10^dexp */
-    uint32_t mant;
 
     /* rest only says the value is a little above sig * 10^dexp: under
        SPFlt's rule (a value from the midpoint up rounds up) that cannot
@@ -535,23 +558,34 @@ uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags)
         if (e < -200)           /* far below the smallest Float */
             return 0;
     }
-    /* rounded to 24 bits, up from the midpoint (SPFlt's rule) */
-    mant = (uint32_t)(m >> 40);
-    if ((m >> 39) & 1) {
-        mant++;
-        if (mant >> 24) {
-            mant >>= 1;
-            e++;
+    return ffpround(m, e, flags);
+}
+
+uint32_t exprarith_q_ffp(int64_t n, int64_t d, unsigned *flags)
+{
+    uint64_t a = mag(n), b = mag(d), m, r;
+    int e = 0;                  /* the value is m * 2^e, a little more when r is not 0 */
+    uint32_t v;
+
+    if (!a || !b)
+        return 0;
+    m = a / b;
+    r = a % b;
+    /* the quotient's bits behind its whole part, one by one, until bit 63
+       of m is set (r < b <= 2^63: 2r fits 64 bits) */
+    while (!(m >> 63)) {
+        int carry = (r >> 63) != 0;
+
+        r <<= 1;
+        m <<= 1;
+        e--;
+        if (carry || r >= b) {
+            r -= b;
+            m |= 1;
         }
     }
-    e += 128;                   /* the value is mant / 2^24 * 2^(e - 64) */
-    if (e > 127) {
-        *flags |= EXA_OVF;
-        return 0xffffff7fu;
-    }
-    if (e < 0)
-        return 0;
-    return (mant << 8) | (uint32_t)e;
+    v = ffpround(m, e, flags);
+    return (n < 0) != (d < 0) && v ? v | 0x80 : v;
 }
 
 int64_t exprarith_dec_q48(uint64_t whole, uint64_t frac, int fracdigits, int rest, unsigned *flags)

@@ -1,6 +1,7 @@
-# const-fold-values-point-literals.test.bas: #1292 is open on purpose; port and
-# original (blitz2 1.95 with the CD's libraries) give the same wrong values
-# (the fix, change constant-fold-pass-values task 2.3, adds fixed-orig = 1292)
+# const-fold-values-point-literals.test.bas: #1292 is fixed in the port
+# (change constant-fold-pass-values task 2.3, design D2f); the original
+# (blitz2 1.95 with the CD's libraries) gives the values declared here
+fixed-orig = 1292
 
 [deviations."compiler=orig195"]
 "check.quick_decimal.q1" = "== fail"

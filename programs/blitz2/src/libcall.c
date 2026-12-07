@@ -616,6 +616,14 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
                 inexact = (fl & EXA_INEXACT) != 0;
         }
         lit.wide = litwide;
+        if (numfloat && !decrest) {
+            /* its written value as digits and a decimal exponent (the
+               typing pass's decimal value in a Float-class fold, change
+               constant-fold-pass-values design D2.1) */
+            lit.dset = TRUE;
+            lit.dsig = decsig;
+            lit.dexp = litexp - litdigits + decdropped;
+        }
     }
     litdec = litwide = FALSE;
     l = exprtree_new(EXN_LEAF);

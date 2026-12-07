@@ -148,6 +148,10 @@ struct exprtyping_node {
                                    down to 1/65536 (#1250): its value in Quick class, where num/den
                                    (blitz2: the FFP value of a literal with a point, the Long of a
                                    whole one) stays its Float or whole value */
+    int64_t dnum, dden;         /* CONST with dset: its written decimal value dnum/dden (its
+                                   value in a Float-class fold: exprtyping_constvalue_dec) */
+    unsigned char dset;         /* CONST with a point: dnum/dden is set (the digits kept, the
+                                   value within int64_t) */
     unsigned char qset;         /* CONST: q is set (a literal with a point below 2^47; a whole
                                    literal from 2^31 to 2^47-1, which is Quick class, a 48.16
                                    constant, beside a Quick-class operand) */
@@ -302,6 +306,19 @@ int exprtyping_isconst(const struct exprtyping_node *n);
  * is beyond the exact range of the pass (int64_t numerator and
  * denominator), or has none. */
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
+
+/** @brief The value of a constant subtree with the decimal values of its
+ *         literals (change constant-fold-pass-values design D2.1, D2f).
+ *
+ * As exprtyping_constvalue, but a literal with a point in Float class is
+ * its written decimal value dnum/dden instead of its FFP value (Pi keeps
+ * its FFP number): the value its consumer converts once.  The classes, and
+ * every type they decide, are those of exprtyping_constvalue's values.
+ * Returns 1 also when a node of Float class has no exact value: a literal
+ * without its decimal value (dset 0), a numerator or denominator beyond
+ * int64_t, a / or Mod of Float class by 0 (the fallback of design D2.2,
+ * the caller's). */
+int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
  *         (exprtyping_classify); else (a tree the classes refuse) only a

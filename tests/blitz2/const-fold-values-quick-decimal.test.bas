@@ -32,11 +32,11 @@
 !EndTestCase
 
 !TestCase{quick_decimal_hundred}
-  ; q4.q=100.3*2: the port cuts the digits of 100.3 to 16.16 ($C89998), the
-  ; original its FFP value ($C8999A, as the variable form vq4).  D2f
-  ; (const-fold-values-point-literals) gives $C89999 for the constant form
+  ; q4.q=100.3*2: the port takes the decimal value 200.6 and cuts it to
+  ; 16.16 ($C89999, D2f), the original cuts the FFP product ($C8999A, as the
+  ; variable form vq4)
   q4.q=100.3*2
   d.f=100.3 : vq4.q=d*2
-  !CheckEq{Peek.l(&q4),$00C89998,"q4"}
+  !CheckEq{Peek.l(&q4),$00C89999,"q4"}
   !CheckEq{Peek.l(&vq4),$00C8999A,"vq4"}
 !EndTestCase
