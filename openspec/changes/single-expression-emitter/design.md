@@ -510,3 +510,14 @@ walks have other frames than the build's code.
   do. With task 2.6 the pass folds it (exactly), so the executables no
   longer depend on it; the difference of volamos is reported, not
   changed here.
+- Task 2.7. The three remaining size-only forms of the 2.6 addendum are
+  sites of the analysis's pairing, not losses; the task changes no code.
+  A Quick taken as a Long (expr-tsr-div-beside-quick) is the same
+  `clr.w ; swap ; ext.l` after the right operand's call instead of before
+  it; the further `movea.l ffpbase,a6` is the load SPNeg made, now at the
+  next FFP call because the negated constant is folded (one call fewer
+  per expression, the same number of loads of `a6`); the SPFlt before
+  the operand loads (compiler-quick-long-arith) is W5's conversion at the
+  end of the left operand, 8 bytes and a saved register fewer. Every
+  program with one of them is smaller or the same with `p5same` off
+  (reports/slice1.md, task 2.7 addendum).

@@ -248,3 +248,55 @@ bug-orig, 48 matrix sites), the SPFlt before the operand loads
 (compiler-quick-long-arith), and slice 3's shifts of two constants and
 the expr-build fold. None is in a loop of the corpus, the perf sources
 or the site examples.
+
+## Addendum: task 2.7 (the remaining size-only forms with `p5same` off)
+
+The three forms of the 2.6 addendum that task 2.7 takes (the whole
+constant converted at run time is slice 3's), measured on main c8dd8d721
+with `p5same` forced off (scratch, not committed) against main itself:
+each program that has one of the forms compiled by both compilers under
+volamos (the model drivers; with runtime error checking where the form
+was found there), the program code read from trap to trap (the line
+table behind each `trap #1` skipped) and summed per program. All three
+are sites of the analysis's pairing, as the other forms of task 2.6
+were: the added instruction belongs to an expression whose code with
+`p5same` off is shorter or the same, and no program with one of the
+forms is worse than main. The task changes no code.
+
+### The three forms, per expression
+
+| Form | Main | `p5same` off |
+|---|---|---|
+| A Quick taken as a Long (expr-tsr-div-beside-quick @64a, `xl.l=q AND w/2`) | `clr.w ; swap ; ext.l` of `q` before the call that computes `w/2`, the Long saved around the call | the same three instructions after the call, the raw Quick saved around it: the same instructions in another order (the pairing sees a site of -6 and one of +6 bytes) |
+| The further `movea.l ffpbase,a6` (40 bug-orig and 48 matrix sites; compiler-expr-1189-pl-b-01 @c1e, pf-b-agree-01 @11c6) | `move.l #K,d0 ; movea.l ffpbase,a6 ; jsr SPNeg(a6)`; the next FFP call of the expression has no load of `a6` | `move.l #-K,d0` (the negated constant folded, W2); the load of `a6` that SPNeg made is made at the next FFP call. Per expression one call and 4 bytes fewer; pf-b-agree-01 has 693 loads of `a6` in both |
+| The SPFlt before the operand loads (compiler-quick-long-arith @838, `r.l=l+q*f`) | `l`, `q` and `f` loaded, `q` converted, the product, then `SPFlt` of `l` with `d1` saved around it | `SPFlt` of `l` at its end (W5, task 2.4), then `q` and `f`: no register saved around the call; 62 bytes against 70 |
+
+### Per program
+
+Instructions, static cycles (the analysis's 68000 table; a routine's own
+cycles not counted), calls, bytes of the program code and of the file,
+`p5same` off minus main:
+
+| Program | Form | Instructions | Cycles | Calls | Program bytes | File bytes |
+|---|---|---|---|---|---|---|
+| expr-tsr-div-beside-quick | Quick as Long | -9 | 0 | 0 | 0 | 0 |
+| compiler-quick-long-arith | SPFlt | -11 | -154 | -1 | -34 | -36 |
+| compiler-expr-1188-1189-db-b-01 | movea | -13 | -208 | -8 | -48 | -48 |
+| compiler-expr-1189-df-b-01 | movea | -49 | -832 | -32 | -192 | -192 |
+| compiler-expr-1189-df-j-01 | movea | -49 | -832 | -32 | -192 | -192 |
+| compiler-expr-1189-dl-b-01 | movea | -39 | -624 | -12 | -144 | -144 |
+| compiler-expr-1189-dw-b-01 | movea | -44 | -672 | -12 | -156 | -156 |
+| compiler-expr-1189-pf-b-01 | movea | -49 | -832 | -32 | -192 | -192 |
+| compiler-expr-1189-pl-b-01 | movea | -39 | -624 | -12 | -144 | -144 |
+| compiler-expr-1189-print-b-01 | movea | -44 | -672 | -12 | -156 | -156 |
+| compiler-expr-1189-pw-b-01 | movea | -44 | -672 | -12 | -156 | -156 |
+| compiler-expr-1189-i1-j-c-01-runerrs | movea | -26 | -416 | -10 | -96 | -96 |
+| compiler-expr-1189-i2-j-c-01-runerrs | movea | -68 | -752 | -10 | -204 | -204 |
+| df-b-agree-01 | movea | -552 | -6,444 | -137 | -1,684 | -1,720 |
+| pf-b-agree-01 | movea | -552 | -6,444 | -137 | -1,684 | -1,720 |
+| if-b-fix1187-01 | movea | -69 | -1,038 | -16 | -242 | -240 |
+
+These are all programs with one of the three forms (the worse sites of
+task 2.5's table: 1, 88 and 1). None of the forms is in the corpus, the
+perf sources or the site examples (no worse site there). The other
+programs that the 2.6 addendum lists as worse in sum are unchanged.
