@@ -61,7 +61,7 @@ named tests and bench loops must pass.
 ## 6. Documentation and integration
 
 - [ ] 6.1 `docs/blitz2/expression-tree.md` (a step "one emitter": what the build still records, the table of the removed routines), `docs/blitz2/expression-types.md` ("Where the rules are in the code", "Constant expressions"), `docs/structure.md` if a file goes, `tests/README.md` (bexpr, the size gate), the function heads of the changed functions (`docs/development.md`, "Function comments"). Verify: the docs checks of the build (`check-readme`, the test-registration checks).
-- [ ] 6.2 Integration: clean rebuild without warnings; `ctest --preset all`, `bug-orig`, `originals`, `perf` against the prev build of the commit before task 2.1 with the union of the slices' lists; the free memory on the 1 MB A500 (acidlibs-on-demand's `memdrv` if present, else its procedure by hand) against that commit. Verify: `reports/integration.md` with the saving per slice against the gap of 23-28 KB.
+- [x] 6.2 Integration: clean rebuild without warnings; `ctest --preset all`, `bug-orig`, `originals`, `perf` against the prev build of the commit before task 2.1 with the union of the slices' lists; the free memory on the 1 MB A500 (acidlibs-on-demand's `memdrv` if present, else its procedure by hand) against that commit. Verify: `reports/integration.md` with the saving per slice against the gap of 23-28 KB.
 
 ## Workflow follow-up
 
