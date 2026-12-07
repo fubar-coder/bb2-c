@@ -55,6 +55,16 @@
   !CheckEq{Peek.l(&tv1),$C0000142,"tv1"}
 !EndTestCase
 
+!TestCase{small_product}
+  ; 0.001*0.001 (t02_float.bas:8): today of3 $8637BE2D, the FFP product of
+  ; the two FFP values (as the variable form ov3); 10^-6's nearest Float is
+  ; $8637BD2D
+  of3.f=0.001*0.001
+  oc.f=0.001 : ov3.f=oc*oc
+  !CheckEq{Peek.l(&of3),$8637BD2D,"of3"}
+  !CheckEq{Peek.l(&ov3),$8637BE2D,"ov3"}
+!EndTestCase
+
 !TestCase{float_quick_class}
   ; Quick-class subtrees under a Float, the constant forms: today kf1
   ; $AAAAAB40, kf2 $80000041, kf3 $C30C313C.  The variable forms are Quick
