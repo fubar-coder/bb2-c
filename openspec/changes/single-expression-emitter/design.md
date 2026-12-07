@@ -145,11 +145,18 @@ cases of the expression matrix against the run-time conversion's model.
   FFP (`tools/lib/exprmatrix/model.c`'s `ffp_*`, moved to `tools/lib` or
   shared). Rejected: an FFP implementation in the compiler (values equal to
   mathffp only as far as tests sample them; more code).
-- An operation whose value depends on the library loaded (`exprfold_libdep`:
-  a Long or Quick `*` of lmullib; the port's, the CD's or AmiBlitz3's) calls
-  that library's routine from C with the two operands (`callregs` on the
-  routine's entry), as the run code reaches it today. Rejected: the port's
-  rule in C (a different value with the CD's libraries: observable).
+- An operation whose value depends on the library loaded (a Long or Quick
+  `*` of lmullib, a Long or Float `Mod` of modlib; the port's, the CD's or
+  AmiBlitz3's) is folded by the port's rule in C (`exprarith`: the product
+  modulo 2^32, the floor Mod, a Float Mod by SPFix of both first), by the
+  user's decisions of 2026-12-07 (round entries "single-expression-emitter
+  5.4: constant Mod folding with shared code" and "...: the same for
+  p5libmul (lmullib)"): the port's acidlibs are the reference; a build with
+  the CD's acidlibs is supported without a promise of full compatibility;
+  a folded constant Mod gives the original's result except where the port
+  fixes the original modlib (#1197, #1198). Task 4.2 had called the loaded
+  library's routine (`p5libmul`) and left a Long or Float Mod to the
+  library at run time; task 5.4 replaced both.
 - The checks a constant evaluation raises today stay where they are raised:
   the library use of a routine the code would call is still made in
   `cfetchmode` ("Illegal Constant Expression" for a library without
@@ -668,3 +675,166 @@ walks have other frames than the build's code.
   (the assembler's product with the CD's lmullib is 1603272705 through
   `p5libmul`) are unchanged, and no executable of the prev comparisons
   differs.
+
+## Findings of slice 4
+
+- Task 5.1 (reports/fallbacks.md). Over the 4,389 compiles of `ctest
+  --preset all` and `bug-orig` (the CD, the corpus with and without
+  runtime error checking, the site examples, the tests) the pass refuses
+  the assembler's operands, string expressions, a string comparison in a
+  numeric expression (3,307 evaluations), chains deeper than `P5DEPTH`
+  (34) and a literal beyond its range (an FFP value from 2^60 on or below
+  2^-60, which `p5ffpq` cannot hold as num/den: 36, the mark `bad`). The
+  other refusals cannot occur: more than `P5MARKS` nested evaluations and
+  a `P5STACK` overflow (an evaluation nests only as an element, the build
+  allows 31 pending elements: 30 nested arrays compile, 31 are
+  "Expression too Complex"; D6's "63 arrays nested in their indexes" does
+  not hold), an evaluation outside a unit, `asked == T_ADDR` and `unk &&
+  asked` (no caller). `constpcat` is reached by no compile of the sets;
+  it is reached by the literal beyond the pass's range in a constant
+  evaluation (const-eval, case beyond_pass: the value 0 with the port and
+  the original compilers).
+- The test of a constant "Division by Zero" without a pass tree cannot
+  take the route tasks.md and the round entry of 2026-12-07 name (more
+  than `P5MARKS` nested evaluations or a `P5STACK` overflow: not
+  reachable); it takes the literal beyond the pass's range, which leaves
+  the evaluation without a tree (expr-div0-notree, label `bug-port`:
+  `x.f = 5000000000000000000.0 + 1/0` compiles without an error; in a
+  constant evaluation the literal's operator is a Float operation,
+  "Illegal Constant Expression" before the division, as with any Float
+  literal). So task 5.2 gives that literal a tree, beside the walks
+  and the marks.
+- Task 5.2 (D5, D6). Every walk of the pass over a tree loops along the
+  left operands and recurses only into right ones: the predicates and
+  the walks without a result (`has_quick`, `has_qcls`, `has_point`,
+  `shifts_point`, `has_point_operand`, `counts_whole`, `q16_wide`,
+  `fastpaths`, `clear`, `cls_clear`, `cls_mark`, `p5hasstr`,
+  `p5relaxed`, `p5pattern`, `p5wideok`, `p5constmodfrac`,
+  `p5constlowered`, `p5lowset`) as plain loops (their result does not
+  depend on the order); the walks with a result per node (`cls_val`,
+  `cls_of`, `wb_need`, `exprtyping_isconst`, `typed`, `frac_value`,
+  `p5apply`, the build's values `p5buildval`/`p5ffpbuild` through
+  `p5foldchain`) go down the left operands and come up by the link
+  `up` each walk sets on its way down (a node's parent: every walk sets
+  the same), each node's part before its left operand and the part
+  after it split (`typed_pre`/`typed_post`, `frac_pre`/`frac_post`,
+  `p5applypre`/`p5applypost`, `cv_node`, `cls_node`), what the part after
+  needs kept in the node meanwhile (`fr`), so that the order of
+  everything done is the recursion's. The right operand is computed in
+  the walk's own loop, so the recursion per right operand is one frame
+  of the walk. Three walks keep their result per node: `cls_of` (the
+  class of a node for the arguments it was reached with, `cgen` per
+  classification: `cls_mark` asks for every node, which made the
+  classification quadratic in the length), `wb_need` (`wbn`, per
+  `exprtyping_type`) and `exprtyping_isconst` (`isc`: a subtree does not
+  change once built). `P5DEPTH` counts the nesting of right operands
+  (`p5binop`: the left operand's depth, the right one's plus 1), so a
+  chain of any length is the pass's: `sum.l=` 1000 terms (expr-limits
+  chain_1000) and 3000 constants (expr-stack chain_3000) have the same
+  code as the build's, a sum of 3000 Quick terms with a Float factor
+  (expr-limits quick_chain_3000, new) is the pass's 48.16 sum, 59,990
+  (the spec delta's scenario; the build's code of the previous commit,
+  126,404 bytes of executable against 72,500, did not end within 60 s in
+  the emulator).
+- `P5MARKS` and `P5STACK` stay as they are (task 5.1: 30 nested
+  evaluations and 33 pending nodes at most, against 48 and 192); D6's
+  two forms (the marks in the arena, a bound raised to the proven limit)
+  are not needed, both would cost code.
+- A literal beyond the pass's num/den (task 5.1) is a node of the tree:
+  a Float constant whose exact value the classes do not know (`den` 0:
+  every fold with it is "not known", so its value is the build's FFP
+  value, `p5constkeep`); `x.f=5000000000000000000.0+1/0` is "Division by
+  Zero" again (expr-div0-notree, no longer `bug-port`), and the corpus's
+  `f=9E+18` (t40_print) is the pass's (8 bytes smaller).
+- The stack (#1267's method: `-fstack-usage -fcallgraph-info=su,da` of
+  the LTO link of `blitz2-compiler`): per right operand the walks take
+  `typed` 136 bytes (148 before), `cls_val` 132 (456), `p5apply` 36
+  (156), `cls_of` 116 (116), `frac_value` with `frac_side` 152 (136);
+  `typed_bin`, `cv_node` and `p5applypost` have a check of their own
+  (frames that are no longer part of the walk's level), so the deepest
+  path below a check of the pass is the one STACKRESERVE counts
+  (`p5applypost`, `p5bin`, `p5qmod`, `domylib`, `qtof2`, the library
+  routine, `err`: 624 bytes with the library's recursion once, as before
+  from `p5apply`); STACKRESERVE stays.
+- Q3 repeated after task 5.2 (`COMPILERSTACK` 32 KB, Stack 4000): the
+  CD's 715 sources (`corpus_cd`, whose default is Stack 4000) keep their
+  table in result, line and message; the 730 sources of the AmiBlitz
+  sets (aminet ab2.42-distri and amibl2src, bernd, archive/sources,
+  amiblitz3; text sources tokenised as in tasks/stack32-sources.md, the
+  CD's DEFLIBS and ACIDLIBS, no assigns: 48 compile) give the same
+  result, line, message and size with the compiler of 5.2 and the one
+  before it. No source is lost.
+- Task 5.3 (D1, D6). A comparison of strings is a leaf of the pass
+  (`p5binop`: a Word, `boolv`, its code the build's), so a numeric
+  expression with one is the pass's; `T_ADDR` is wanted as a Long and
+  `unk && asked` wants no type (no caller has either), an evaluation
+  outside a unit cannot occur (task 5.1). With the pass's rules the leaf
+  first grew three test programs (`NPrint (a$<b$)*1.5`: a 48.16 product
+  printed through the run-time fit, compilerlib linked, +2,648 bytes;
+  `(a$<b$)*3` under a Long: lmullib's Long product; AND/OR under a Long:
+  `ext.l` of both operands). By the user's decision of 2026-12-07 ("where
+  the constant or the range is known, a 16.16 Quick operation") these
+  narrowings, values and printed forms unchanged:
+  * `q16_narrow`: a 48.16 + - or * at the top under no wanted type or a
+    wanted Quick whose operands' ranges are known (a Byte or Word
+    variable, a comparison's -1 or 0, a constant exact in 16.16;
+    `q16_range`) and whose every value is exact in 16.16 (a product with
+    a whole operand) and in the Quick range is the 16.16 operation;
+  * a * of two Byte or Word operands under a Long destination is
+    `muls.w` (the Word handler, its product a Long), not the Long
+    product;
+  * AND, OR, EOR of two Byte or Word operands under a Long destination
+    in a Word (extended once at the end);
+  * `wb_need` of the comparison leaf is 1 bit.
+  They apply to numeric expressions too: 140 executables differ (29
+  corpus programs in each runtime-error setting, 8 CD sources, the rest
+  tests; prev-intended/slice4-5.3.txt), 125 smaller (-5,948 bytes in
+  sum), 15 of the same size, none larger. bexpr: `q=(sa$<sb$)*1.5` 2050.0
+  -> 1255.9 cycles, `q=bb*1.25` 411.4 -> 411.8 (noise; lmullib's Quick
+  product instead of the 48.16 one, the executable 2,592 bytes smaller).
+  expr-q16-narrow tests the narrowing at the edges of the ranges.
+- Task 5.4 (first part). A constant evaluation takes the pass's value or
+  is "Illegal Constant Expression" (`evalunit`); `evalconst2` writes and
+  runs no code, the buffer `constpcat` (1,024 bytes of heap) is gone. No
+  executable differs. Not done (reports/slice4.md): `operate`'s numeric
+  paths, `compareop` and `mixedop`'s handler part still run for a folded
+  subtree the pass keeps as the build's (`P5F_BUILD`, a Long or Float
+  Mod: modlib when the program runs); `negemit`, `notemit` and `cutact`
+  write the code of an element read outside an expression (`recordact`
+  without a unit); `idxnarrow`/`rawcutact` stay because removing them
+  changes `evalbuild`'s frame through LTO's inlining of `p5end` and with
+  it which deep expressions the 32 KB stack takes; `cmpconst`, `ownleft`
+  and D7's library use not started.
+- Task 5.4 (E0 to E3, by the user's decisions of 2026-12-07;
+  reports/slice4-rest-analysis.md). `p5end` is `noinline` (the frame of
+  `evalbuild` 84 bytes per nested evaluation, `p5end` 252 with its own
+  check; the #1080 nesting and the deep direct-mode line compile as in the
+  original). E1: `idxnarrow` and `rawcutact` gone (prev list empty). E3: a
+  constant Long or Float Mod and lmullib's product folded by the port's
+  rule (22 executables smaller, -2,616 bytes; the 11 CD-library cells
+  moved to the original compiler's deviations). E2: `operate` writes the
+  operators of strings only, `compareop` and `mixedop`'s handler part
+  gone (prev list empty). `blitz2-compiler`: 218,296 bytes at the end;
+  slice 4 net +1,300 against 2ecacf976 and +4,836 against e80cc740a;
+  the analyst's estimate for the end was 218,100. Kept: `mixedop`'s
+  switch and `cmplq`, `negemit`/`notemit`/`cutact`/`rawcut` (an element
+  read outside an expression).
+- Part B (`cmpconst`, `ownleft`) taken back by the user's stop rule: with
+  both disabled `blitz2-compiler` is 217,552 (-744) but four matrix
+  drivers grow (dq-a and dq-b-fix1177-01 by 164, pq-a and
+  pq-b-fix1177-01 by 168 bytes: Long-against-Quick comparisons with
+  constants). It moves with D7 (`convprep`/`opprep`) to a later change.
+- The stack at 0e1bf16db (E1 to E3 do not touch the walks): per right
+  level `typed` 132, `cls_val` 128, `p5apply` 32, `cls_of` 112,
+  `frac_value` 104; the deepest path below a check 676 bytes;
+  `STACKRESERVE` unchanged.
+- directmode-stack's line `g` (a deep expression in direct mode) has
+  compiled since task 5.2, as the original 1.95 compiles it; by the
+  user's decisions of 2026-12-07 it stays so.
+- Acceptance (clean rebuild, prev 2ecacf976, `PREV_NOTLARGER` on, the
+  union list of 163 entries): `all` 2,922 of 2,922; `bug-orig` 19 of 26
+  failing on purpose (as before); `originals` 1,745 of 1,747 (the
+  stringfunclib mid-overflow cell orig195,cd, where the original corrupts
+  memory depending on the machine state, and a timeout of
+  `bug_orig_record_ted_wb_info_shortread` under load, passing alone; both
+  on issue #1287); `perf` 25 of 25.

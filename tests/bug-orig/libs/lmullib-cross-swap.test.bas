@@ -10,11 +10,10 @@
 ; product saturated at the Quick destination ($7FFFFFFF, $80000000; before:
 ; $5F900000, $A0700000) and no longer calls lmullib.  The product of two
 ; constants (case constant_product, OpenSpec change
-; single-expression-emitter, task 4.1): an operand of the inline
-; assembler is computed by the compiler with the lmullib it loaded (the
-; CD's gives 1603272705); a # constant and the folded constant of an
-; expression are the product modulo 2^32 with either library (the
-; original compiler: with the CD's lmullib).
+; single-expression-emitter, tasks 4.1 and 5.4): an operand of the inline
+; assembler, a # constant and the folded constant of an expression are
+; the product modulo 2^32 with either library, the port's rule in C (the
+; original compiler: with the CD's lmullib, 1603272705).
 DEFTYPE .l
 #m=196608*30000
 

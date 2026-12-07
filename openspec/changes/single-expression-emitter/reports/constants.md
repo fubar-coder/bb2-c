@@ -65,11 +65,13 @@ literal with a point is its whole value cut towards zero (`#c=1.9` is 1,
 `#c=Pi` 3), under an operation of whole numbers the value that
 operation's code takes (`1.5 LSL 2` is 6). The values: const-eval.
 
-The inline assembler's operands are the build's code (the pass refuses
-`constmode`): there a product of two constants beyond 32 bits is
-`constfold`'s run of lmullib's routine, the library the compiler loaded
-(the CD's gives 1603272705 for `196608*30000`: libs/lmullib-cross-swap,
-the deviation of its cells with the CD's libraries).
+The inline assembler's operands were the build's code on b114a2b29 (the
+pass refuses `constmode`): there a product of two constants beyond 32
+bits was `constfold`'s run of lmullib's routine, the library the compiler
+loaded (the CD's gives 1603272705 for `196608*30000`). Since task 5.4 it
+is the port's rule in C, the product modulo 2^32, with either library
+(the user's decision of 2026-12-07; libs/lmullib-cross-swap: the
+deviation of the original compiler with the CD's libraries only).
 
 The folds of an expression (not a constant evaluation) whose value the
 build's code gives (`P5F_KEEP`, `constfold`): a Float operation of
@@ -120,10 +122,11 @@ evaluation) and has no check of its own to disable.
   compiler refuses it, "Illegal Constant Expression" (mathffp's library
   is not allowed in a constant evaluation); a constant evaluation
   computes no Float. Float folds exist only in expressions (const-fold).
-- A product of two constants beyond 32 bits depends on the lmullib the
+- A product of two constants beyond 32 bits depended on the lmullib the
   compiler loaded only in an operand of the inline assembler (the build's
   code run); in a `#` constant and an expression the port gives the
-  product modulo 2^32 with either library. When `asmfixer` takes the
-  pass's value (task 4.4) the value with the CD's lmullib must stay
-  1603272705 (design D4: the library's routine called).
+  product modulo 2^32 with either library. Task 4.4 kept the loaded
+  library's value through its routine (`p5libmul`); task 5.4 folds it by
+  the port's rule in C as well (design D4, the user's decision of
+  2026-12-07).
 - `Data` is no constant evaluation (one literal).

@@ -1195,18 +1195,6 @@ static void doajsrrout(struct blitzlib *bl, ULONG off);
 static void doajsr(struct blitzlib *bl, ULONG off);
 static void makebtst(UWORD tok);
 
-/* no asm counterpart (single-expression-emitter design D4): the entry of
-   the routine of the token tok in the library loaded, where the code
-   makelsub3 writes in a constant evaluation calls it (doajsr2 in
-   cfetchmode: the library in memory) */
-APTR tokeroutine(UWORD token)
-{
-    struct blitzlib *bl;
-    UBYTE *sub = fetchregs(b2findtoke(token, &bl) + 6);
-
-    return (APTR)((UBYTE *)bl + (L_(sub + 4) & ~1UL));
-}
-
 /* blitz2.s:11474 makelsub3 */
 static void makelsub3(struct blitzlib *bl, UBYTE *sub)
 {
@@ -1690,9 +1678,8 @@ ULONG evalconst(UWORD *c, WORD *isfloat)
 ULONG evalconst2(UWORD *c, WORD *isfloat)
 {
     UWORD s_regat = regat;
-    ULONG s_pc, s_libat, code;
+    ULONG s_pc, s_libat;
     WORD s_nomemleft, s_lasta6, s_cfetchmode;
-    struct m68kregs r;
     UWORD ch;
     struct exprunit outer;
     BOOL s_litany = litany, s_litdecimal = litdecimal;
@@ -1705,13 +1692,10 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     s_nomemleft = nomemleft;
     s_lasta6 = lasta6;
     s_cfetchmode = cfetchmode;
-    if (s_cfetchmode == 0) {
+    if (s_cfetchmode == 0)
         oldlibat = libat;
-        pc = constpcat;
-    }
-    /* .something: already cfetching! continue in cmode buff */
-    code = pc;
-    libat = constlibat;             /* for overflow */
+    /* single-expression-emitter task 5.4: no code is written (the
+       original wrote it into the constant buffer and ran it) */
     nomemleft = 0;
     lasta6 = -1;
     cfetchmode = -1;
@@ -1722,32 +1706,11 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     litany = s_litany || litany;
     litdecimal = s_litdecimal || litdecimal;
 
-    if (constknown) {
-        /* single-expression-emitter task 4.4: the value the typing pass
-           folded; no code is written or run (numfloat stays the last
-           number's, as the code left d6) */
-        numval = constvalue;
-        constknown = FALSE;
-    } else {
-        pokewd(0x2600 | regat);     /* move.l d0,d3 */
-        pokewd(0x4e75);             /* rts! */
-        if (nomemleft)
-            conmemerr();
-        flushc();
-        /* run the generated code.  DIFF: the asm jumped in with whatever
-           the compiler had in its registers; we pass the ones that mean
-           anything: d3/d6 (results), a5 = source pointer (as the asm),
-           a6 = maths. */
-        memset(&r, 0, sizeof r);
-        r.d[2] = 3;
-        r.d[3] = numval;
-        r.d[6] = (ULONG)(LONG)numfloat;
-        r.a[5] = (ULONG)srcptr;
-        r.a[6] = (ULONG)MathBase;
-        callregs((APTR)code, &r);
-        numval = r.d[3];
-        numfloat = (WORD)r.d[6];
-    }
+    /* single-expression-emitter tasks 4.4, 5.4: the value the typing pass
+       folded (evalunit refuses one it does not know); no code is written
+       or run (numfloat stays the last number's, as the code left d6) */
+    numval = constvalue;
+    constknown = FALSE;
 
     cfetchmode = s_cfetchmode;
     lasta6 = s_lasta6;

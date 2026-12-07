@@ -1251,3 +1251,8 @@ bexpr.ldiv16                      83    2826.7  c=ln/16 (ln=-1000: a Long by a c
 bexpr.wdiv16                      65     186.5  w=wn/16 (wn=-1000: a Word by 2^k under a Word)
 bexpr.wldiv16                     84    2826.8  c=wn/16 (a Word by 2^k under a Long)
 bexpr.wldiv10                    208    2822.1  c=wn/10 (a Word by a constant under a Long)
+# strcmpq and bytemulq (task 5.3: a string comparison a leaf of the typing pass,
+# the 16.16 operation where the range of the values fits): two runs, 1255.6
+# and 1255.9, 413.7 and 411.8; before task 5.3 (2352d4e69) 2050.0 and 411.4.
+bexpr.strcmpq                   1272         -  q=(sa$<sb$)*1.5 (a string comparison times a Quick constant)
+bexpr.bytemulq                   421         -  q=bb*1.25 (a Byte times a Quick constant)

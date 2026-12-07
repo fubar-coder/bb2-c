@@ -474,20 +474,19 @@ TEST_CASE("exprfold: a Quick Mod by a divisor below 1", "[exprfold]")
     CHECK(ok);
 }
 
-TEST_CASE("exprfold: lmullib's products are left to the library loaded", "[exprfold]")
+TEST_CASE("exprfold: a product and a Long Mod by the port's rule", "[exprfold]")
 {
-    exprtype_binfacts f{};
-    exprtype_bin d = exprtype_binop(ETO_MUL, ET_LONG, ET_LONG, &f);
+    int ok = 0;
 
-    CHECK(exprfold_libdep(ETO_MUL, &d));
-    d.wordop = 1;               // #1179: muls.w
-    CHECK(!exprfold_libdep(ETO_MUL, &d));
-    d = exprtype_binop(ETO_MUL, ET_QUICK, ET_QUICK, &f);
-    CHECK(exprfold_libdep(ETO_MUL, &d));
-    d = exprtype_binop(ETO_MUL, ET_WORD, ET_WORD, &f);
-    CHECK(!exprfold_libdep(ETO_MUL, &d));
-    d = exprtype_binop(ETO_DIV, ET_QUICK, ET_QUICK, &f);
-    CHECK(!exprfold_libdep(ETO_DIV, &d));
+    // single-expression-emitter task 5.4: beyond the Long range the product
+    // modulo 2^32 (lmullib's #199 fixed), a Long Mod the floor Mod, whatever
+    // library is loaded
+    CHECK(fold(ETO_MUL, ET_LONG, L(196608), ET_LONG, L(30000), &ok) == 1603272704u);
+    CHECK(ok);
+    CHECK((int32_t)fold(ETO_MOD, ET_LONG, L((uint32_t)-1000), ET_LONG, L(3), &ok) == 2);
+    CHECK(ok);
+    CHECK((int32_t)fold(ETO_MOD, ET_LONG, L(100000), ET_LONG, L(7), &ok) == 100000 % 7);
+    CHECK(ok);
 }
 
 TEST_CASE("exprfold: the matrix's cells of two constants against the model", "[exprfold]")

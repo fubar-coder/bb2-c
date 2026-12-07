@@ -170,33 +170,54 @@ static int is_cmp(const struct exprtyping_node *n)
 /* Fixed (#1267): it recurses on the right operands only, the left ones
    (a chain of one precedence, whose length only the line bounds; the
    compiler calls it for every new operator of a chain) are its loop */
-int exprtyping_isconst(const struct exprtyping_node *n)
+int exprtyping_isconst(const struct exprtyping_node *top)
 {
+    struct exprtyping_node *n = (struct exprtyping_node *)top;
+    int v;
+
     stackcheck();
+    /* down while the answer is the left operand's, up with it (kept in
+       each node: the compiler asks for every new operator of a chain,
+       the typing for every node) */
     for (;;) {
-        switch (n->kind) {
-        case ETN_CONST: return 1;
-        case ETN_NEG: break;
-        case ETN_BIN:
-            if (n->op == ETO_POW || !exprtyping_isconst(n->r))
-                return 0;
+        if (n->isc) {
+            v = n->isc - 1;
             break;
-        default: return 0;
         }
-        n = n->l;
+        if (n->kind == ETN_NEG || (n->kind == ETN_BIN && n->op != ETO_POW && exprtyping_isconst(n->r))) {
+            n->l->up = n;
+            n = n->l;
+            continue;
+        }
+        v = n->kind == ETN_CONST;
+        n->isc = (unsigned char)(v + 1);
+        break;
     }
+    while (n != top) {
+        n = n->up;
+        n->isc = (unsigned char)(v + 1);
+    }
+    return v;
 }
 
 #define isconst exprtyping_isconst
 
+/* The walks below recurse on the right operands only; the left ones (a
+   chain of one precedence, whose length only the line bounds) are their
+   loop (single-expression-emitter design D5) */
 static int has_quick(const struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_VAR: return n->type == ET_QUICK;
-    case ETN_CONST: return 0;
-    case ETN_BIN: return has_quick(n->l) || has_quick(n->r);
-    default: return has_quick(n->l);
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_VAR: return n->type == ET_QUICK;
+        case ETN_CONST: return 0;
+        case ETN_BIN:
+            if (has_quick(n->r))
+                return 1;
+            break;
+        default: break;
+        }
     }
 }
 
@@ -207,13 +228,18 @@ static int has_quick(const struct exprtyping_node *n)
 static int has_qcls(const struct exprtyping_node *n)
 {
     stackcheck();
-    if (n->cls == ET_QUICK)
-        return 1;
-    switch (n->kind) {
-    case ETN_BIN: return has_qcls(n->l) || has_qcls(n->r);
-    case ETN_NEG:
-    case ETN_NOT: return has_qcls(n->l);
-    default: return 0;
+    for (;; n = n->l) {
+        if (n->cls == ET_QUICK)
+            return 1;
+        switch (n->kind) {
+        case ETN_BIN:
+            if (has_qcls(n->r))
+                return 1;
+            break;
+        case ETN_NEG:
+        case ETN_NOT: break;
+        default: return 0;
+        }
     }
 }
 
@@ -221,11 +247,16 @@ static int has_qcls(const struct exprtyping_node *n)
 static int has_point(const struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_VAR: return 0;
-    case ETN_CONST: return n->point;
-    case ETN_BIN: return has_point(n->l) || has_point(n->r);
-    default: return has_point(n->l);
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_VAR: return 0;
+        case ETN_CONST: return n->point;
+        case ETN_BIN:
+            if (has_point(n->r))
+                return 1;
+            break;
+        default: break;
+        }
     }
 }
 
@@ -235,14 +266,16 @@ static int has_point(const struct exprtyping_node *n)
 static int shifts_point(const struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_BIN:
-        if (is_shift(n->op) && has_point(n->l))
-            return 1;
-        return shifts_point(n->l) || shifts_point(n->r);
-    case ETN_NEG:
-    case ETN_NOT: return shifts_point(n->l);
-    default: return 0;
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_BIN:
+            if ((is_shift(n->op) && has_point(n->l)) || shifts_point(n->r))
+                return 1;
+            break;
+        case ETN_NEG:
+        case ETN_NOT: break;
+        default: return 0;
+        }
     }
 }
 
@@ -258,13 +291,18 @@ static int folded(const struct exprtyping_node *n)
 static int has_point_operand(const struct exprtyping_node *n)
 {
     stackcheck();
-    if (is_cmp(n))
-        return 0;
-    switch (n->kind) {
-    case ETN_VAR: return 0;
-    case ETN_CONST: return n->point;
-    case ETN_BIN: return has_point_operand(n->l) || has_point_operand(n->r);
-    default: return has_point_operand(n->l);
+    for (;; n = n->l) {
+        if (is_cmp(n))
+            return 0;
+        switch (n->kind) {
+        case ETN_VAR: return 0;
+        case ETN_CONST: return n->point;
+        case ETN_BIN:
+            if (has_point_operand(n->r))
+                return 1;
+            break;
+        default: break;
+        }
     }
 }
 
@@ -344,10 +382,10 @@ static struct rq cv_rq(const struct cv *a)
 
 static struct cv cls_val(const struct exprtyping_node *n);
 
-static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o)
+/* the shift n of the values a and b of its operands */
+static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o, struct cv a, const struct cv *bp)
 {
-    struct cv a = cls_val(n->l), b = cls_val(n->r);
-    unsigned cnt = (unsigned)(cv_whole(&b) & 63), op = n->op;
+    unsigned cnt = (unsigned)(cv_whole(bp) & 63), op = n->op;
 
     if (a.k == ET_QUICK) {
         /* a Quick: LSL, ASL, ASR in 48.16, LSR on the 16.16 bits (Q15) */
@@ -395,12 +433,15 @@ static int cv_cmp(unsigned op, int c)
     }
 }
 
-static struct cv cls_val(const struct exprtyping_node *n)
+/* the node n of the values a and b of its operands (a minus sign, NOT:
+   a; a binary operator: a and b; a leaf: neither) */
+static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node *n, const struct cv *ap,
+                                                    const struct cv *bp)
 {
-    struct cv o, a, b;
+    struct cv o, a = *ap, b = *bp;
     unsigned op = n->op, f = 0;
 
-    stackcheck();
+    stackcheck();                   /* its frame and the arithmetic below it */
     memset(&o, 0, sizeof o);
     o.k = n->cls;
     o.f = rq_int(0);
@@ -418,7 +459,6 @@ static struct cv cls_val(const struct exprtyping_node *n)
     case ETN_NEG:
         /* a run of an even number of minus signs: the operand's value in
            the node's class (each sign negates in it) */
-        a = cls_val(n->l);
         if (cv_iswhole(o.k))
             o.v = cv_wrap(n->even ? a.v : -a.v, o.k);
         else if (o.k == ET_QUICK)
@@ -427,16 +467,13 @@ static struct cv cls_val(const struct exprtyping_node *n)
             o.f = n->even ? cv_rq(&a) : rq_op(rq_int(0), cv_rq(&a), '-');
         return o;
     case ETN_NOT:
-        a = cls_val(n->l);
         o.v = cv_wrap(~cv_whole(&a), o.k);
         return o;
     case ETN_BIN: break;
     default: return o;          /* no constant */
     }
     if (is_shift(op))
-        return cls_shift(n, &o);
-    a = cls_val(n->l);
-    b = cls_val(n->r);
+        return cls_shift(n, &o, a, &b);
     if (exprtype_iscompare(op)) {
         /* comparisons on the full value (round 3) */
         int c;
@@ -511,6 +548,30 @@ static struct cv cls_val(const struct exprtyping_node *n)
     return o;
 }
 
+/* the walk: down the left operands, up with each node's value from the
+   one below it (its right operand by recursion) */
+static struct cv cls_val(const struct exprtyping_node *top)
+{
+    struct exprtyping_node *n = (struct exprtyping_node *)top;
+    struct cv a, b;
+
+    stackcheck();
+    while (n->kind == ETN_NEG || n->kind == ETN_NOT || n->kind == ETN_BIN) {
+        n->l->up = n;
+        n = n->l;
+    }
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    a = cv_node(n, &a, &b);
+    while (n != top) {
+        n = n->up;
+        if (n->kind == ETN_BIN)
+            b = cls_val(n->r);
+        a = cv_node(n, &a, &b);
+    }
+    return a;
+}
+
 int exprtyping_foldcls(const struct exprtyping_node *n)
 {
     return n->cls != 0;
@@ -574,14 +635,21 @@ static unsigned fold_type(const struct exprtyping_node *n, unsigned want, unsign
    value so before it classes the expression) */
 static struct rq const_value(const struct exprtyping_node *n)
 {
-    stackcheck();
+    int neg = 0;
+    struct rq a;
+
+    /* the minus signs above it: each odd run negates once */
+    while (!exprtyping_foldcls(n) && n->kind == ETN_NEG) {
+        neg ^= !n->even;
+        n = n->l;
+    }
     if (exprtyping_foldcls(n))
-        return cls_rq(n);
-    if (n->kind == ETN_CONST)
-        return rq_make(n->num, n->den, 1);
-    if (n->kind == ETN_NEG)
-        return n->even ? const_value(n->l) : rq_op(rq_int(0), const_value(n->l), '-');
-    return rq_make(0, 1, 0);
+        a = cls_rq(n);
+    else if (n->kind == ETN_CONST)
+        a = rq_make(n->num, n->den, 1);
+    else
+        return rq_make(0, 1, 0);
+    return neg ? rq_op(rq_int(0), a, '-') : a;
 }
 
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den)
@@ -686,13 +754,15 @@ enum { BIT_NONE, BIT_OPERAND, BIT_COUNT, BIT_SHIFTED };
 static int counts_whole(const struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_NEG: return counts_whole(n->l);
-    case ETN_BIN:
-        if (is_shift(n->op) && !rq_isint(const_value(n->r)))
-            return 0;
-        return counts_whole(n->l) && counts_whole(n->r);
-    default: return 1;
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_NEG: break;
+        case ETN_BIN:
+            if ((is_shift(n->op) && !rq_isint(const_value(n->r))) || !counts_whole(n->r))
+                return 0;
+            break;
+        default: return 1;
+        }
     }
 }
 
@@ -834,21 +904,15 @@ static unsigned shift_count(unsigned t)
    the handler); the 48.16 ones the pass's (ETY_SHIFT).  The count is
    whole: a Quick rounded down, a 48.16 value as frac_operand takes it under
    a shift (its whole part). */
-static unsigned frac_shift(struct ctx *c, struct exprtyping_node *n, unsigned want)
+/* the part of frac_shift after its left operand of Quick class (lt
+   ET_QUICK, lf its from) or of whole class (lt its type, lf the same), fl
+   its format */
+static unsigned frac_shift_post(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned lt, unsigned lf,
+                                unsigned fl)
 {
-    unsigned op = n->op, lt, rt, lf = ET_QUICK, fl = FW_WHOLE;
+    unsigned op = n->op, rt;
     int lc = isconst(n->l), rc = isconst(n->r), wide;
 
-    if (n->l->cls == ET_QUICK) {
-        fl = frac_side(c, n->l, want, 0, &lf);
-        lt = ET_QUICK;
-    } else {
-        /* the shift exception (E): the whole left operand by the operand typing */
-        c->bittaker = 1;
-        c->wrap = 0;
-        lt = typed(c, n->l, want, 0, lc ? BIT_SHIFTED : BIT_NONE);
-        lf = lt;
-    }
     if (c->refused)
         return FW_WHOLE;
     c->bittaker = 1;
@@ -880,6 +944,23 @@ static unsigned frac_shift(struct ctx *c, struct exprtyping_node *n, unsigned wa
     return FW_48;
 }
 
+static unsigned frac_shift(struct ctx *c, struct exprtyping_node *n, unsigned want)
+{
+    unsigned lt, lf = ET_QUICK, fl = FW_WHOLE;
+
+    if (n->l->cls == ET_QUICK) {
+        fl = frac_side(c, n->l, want, 0, &lf);
+        lt = ET_QUICK;
+    } else {
+        /* the shift exception (E): the whole left operand by the operand typing */
+        c->bittaker = 1;
+        c->wrap = 0;
+        lt = typed(c, n->l, want, 0, isconst(n->l) ? BIT_SHIFTED : BIT_NONE);
+        lf = lt;
+    }
+    return frac_shift_post(c, n, want, lt, lf, fl);
+}
+
 /* a value of the classed subtree n is not held exactly in 16.16, so a Mod
    of Quick class with n as an operand, and every Mod below it, is computed
    in 48.16 (tasks 3.1, 4.7; design.md "Optimizations that keep the
@@ -894,39 +975,63 @@ static int q16_wide(struct ctx *c, struct exprtyping_node *n)
     unsigned t;
 
     stackcheck();
-    if (folded(n)) {
-        struct rq a = const_value(n);
+    for (;; n = n->l) {
+        if (folded(n)) {
+            struct rq a = const_value(n);
 
-        return !a.ok || !rq_fits(a, ET_QUICK);
+            return !a.ok || !rq_fits(a, ET_QUICK);
+        }
+        if (n->kind == ETN_VAR)
+            return n->type != ET_BYTE && n->type != ET_WORD && n->type != ET_QUICK;
+        if (n->cls != ET_QUICK) {
+            t = dry_type(c, n, 0);
+            return t != ET_BYTE && t != ET_WORD && t != ET_QUICK;
+        }
+        if (n->kind == ETN_NEG)
+            continue;
+        if (n->kind != ETN_BIN)
+            return 0;
+        if (is_shift(n->op)) {
+            if (n->l->cls != ET_QUICK)
+                return n->l->cls == ET_LONG;
+        } else if (q16_wide(c, n->r))
+            return 1;
     }
-    if (n->kind == ETN_VAR)
-        return n->type != ET_BYTE && n->type != ET_WORD && n->type != ET_QUICK;
-    if (n->cls != ET_QUICK) {
-        t = dry_type(c, n, 0);
-        return t != ET_BYTE && t != ET_WORD && t != ET_QUICK;
-    }
-    if (n->kind == ETN_NEG)
-        return q16_wide(c, n->l);
-    if (n->kind != ETN_BIN)
-        return 0;
-    if (is_shift(n->op))
-        return n->l->cls == ET_QUICK ? q16_wide(c, n->l) : n->l->cls == ET_LONG;
-    return q16_wide(c, n->l) || q16_wide(c, n->r);
 }
 
-/* n in the fractional world under want; force: every operation 48.16 */
-static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned want, int force, unsigned *from)
-{
-    unsigned fl, fr, lf, rf, f;
+/* n in the fractional world under want; force: every operation 48.16.
+   The walk goes down the left operands that frac_side takes to
+   frac_value (of Quick class, not a constant) and comes up with each
+   node's format from the one below it (frac_post); a node's part before
+   its left operand is frac_pre, what its part after needs is kept in
+   n->fr meanwhile */
+enum { FP_NEG = 1, FP_SHIFT, FP_CMP, FP_ARITH, FP_MOD };
 
-    stackcheck();
-    *from = ET_QUICK;
-    switch (n->kind) {
-    case ETN_VAR:
-        mark(c, n, ET_QUICK, ETF_Q16);
-        return FW_16;
-    case ETN_NEG:
-        f = frac_side(c, n->l, want, force, &lf);
+/* the right operand of the node n (frame k, want w, force fo): its
+   format, *rf its from (none for a minus sign or a shift) */
+static unsigned frac_right(struct ctx *c, struct exprtyping_node *n, unsigned k, unsigned w, int fo, unsigned *rf)
+{
+    *rf = 0;
+    switch (k) {
+    case FP_CMP: return frac_side(c, n->r, 0, 0, rf);
+    case FP_ARITH: return frac_side(c, n->r, w, 0, rf);
+    case FP_MOD: return frac_side(c, n->r, w, fo, rf);
+    default: return FW_WHOLE;
+    }
+}
+
+/* the part of the node n (frame k, want w, force fo) after its operands:
+   fl the left one's format, lf its from; fr, rf the right one's
+   (frac_right) */
+static __attribute__((noinline)) unsigned frac_post(struct ctx *c, struct exprtyping_node *n, unsigned k,
+                                                    unsigned w, int fo, unsigned fl, unsigned lf, unsigned fr,
+                                                    unsigned rf)
+{
+    unsigned f;
+
+    switch (k) {
+    case FP_NEG:
+        f = fl;
         if (n->cls == ET_QUICK) {
             /* a minus sign of Quick class in 48.16 (its operand widened
                first: -q of -32768 is 32768) */
@@ -936,43 +1041,111 @@ static unsigned frac_value(struct ctx *c, struct exprtyping_node *n, unsigned wa
         }
         mark(c, n, f ? ET_QUICK : lf, f == FW_48 ? ETF_Q48 : f ? ETF_Q16 : ETF_TYPE);
         return f;
-    case ETN_NOT: return frac_other(c, n, want);
-    default: break;
-    }
-    if (q_shift(n))
-        return frac_shift(c, n, want);
-    if (!exprtype_iscompare(n->op) && !is_arith(n->op))
-        return frac_other(c, n, want);
-    if (exprtype_iscompare(n->op)) {
+    case FP_SHIFT: return frac_shift_post(c, n, w, ET_QUICK, lf, fl);
+    case FP_CMP:
         /* both sides with no wanted type, each in its own format by its
            class (a Quick operation 48.16), compared exactly (task 4.6) */
-        fl = frac_side(c, n->l, 0, 0, &lf);
-        fr = frac_side(c, n->r, 0, 0, &rf);
         record(c, n, ETY_EXACT, isconst(n->l) ? ETY_CONST : lf, lf, fl == FW_48, isconst(n->r) ? ETY_CONST : rf, rf,
                fr == FW_48, ET_WORD);
         mark(c, n, ET_WORD, ETF_TYPE);
         return FW_WHOLE;
-    }
-    if (n->op != ETO_MOD) {
+    case FP_ARITH:
         /* every + - * / of Quick class in 48.16 (task 4.2), its operands by
            their classes */
-        frac_side(c, n->l, want, 0, &lf);
-        frac_side(c, n->r, want, 0, &rf);
         f = FW_48;
-    } else {
-        /* Mod of Quick class (tasks 3.1, 4.7): in 48.16, in 16.16 only where
-           that is value-identical (both operands held exactly in 16.16: the
-           floor Mod's remainder is smaller than the divisor); a 48.16 Mod
-           above takes every Mod below it in 48.16 too (force) */
-        if (q16_wide(c, n->l) || q16_wide(c, n->r))
-            force = 1;
-        fl = frac_side(c, n->l, want, force, &lf);
-        fr = frac_side(c, n->r, want, force, &rf);
-        f = force || fl == FW_48 || fr == FW_48 ? FW_48 : FW_16;
+        break;
+    default:
+        f = fo || fl == FW_48 || fr == FW_48 ? FW_48 : FW_16;
+        break;
     }
     record(c, n, f == FW_48 ? ETY_Q48 : ETY_Q16, isconst(n->l) ? ETY_CONST : lf, ET_QUICK, f == FW_48,
            isconst(n->r) ? ETY_CONST : rf, ET_QUICK, f == FW_48, f == FW_48 ? ET_LONG : ET_QUICK);
     mark(c, n, f == FW_48 ? ET_LONG : ET_QUICK, f == FW_48 ? ETF_Q48 : ETF_Q16);
+    return f;
+}
+
+/* TRUE: n done, *f its format; FALSE: its left operand is the walk's next
+   node, under *want and *force */
+static __attribute__((noinline)) int frac_pre(struct ctx *c, struct exprtyping_node *n, unsigned *want, int *force,
+                                                 unsigned *f)
+{
+    unsigned w = *want, lw = w, k, lf;
+    int fo = *force, lfo = fo;
+
+    switch (n->kind) {
+    case ETN_VAR:
+        mark(c, n, ET_QUICK, ETF_Q16);
+        *f = FW_16;
+        return 1;
+    case ETN_NEG: k = FP_NEG; break;
+    case ETN_NOT: *f = frac_other(c, n, w); return 1;
+    default:
+        if (q_shift(n)) {
+            if (n->l->cls != ET_QUICK) {
+                *f = frac_shift(c, n, w);
+                return 1;
+            }
+            k = FP_SHIFT;
+            lfo = 0;
+        } else if (!exprtype_iscompare(n->op) && !is_arith(n->op)) {
+            *f = frac_other(c, n, w);
+            return 1;
+        } else if (exprtype_iscompare(n->op)) {
+            k = FP_CMP;
+            lw = 0;
+            lfo = 0;
+        } else if (n->op != ETO_MOD) {
+            k = FP_ARITH;
+            lfo = 0;
+        } else {
+            /* Mod of Quick class (tasks 3.1, 4.7): in 48.16, in 16.16 only
+               where that is value-identical (both operands held exactly
+               in 16.16: the floor Mod's remainder is smaller than the
+               divisor); a 48.16 Mod above takes every Mod below it in
+               48.16 too (force) */
+            if (q16_wide(c, n->l) || q16_wide(c, n->r))
+                fo = 1;
+            k = FP_MOD;
+            lfo = fo;
+        }
+        break;
+    }
+    if (folded(n->l) || n->l->cls != ET_QUICK) {
+        unsigned fl = frac_side(c, n->l, lw, lfo, &lf), rf, fr = frac_right(c, n, k, w, fo, &rf);
+
+        *f = frac_post(c, n, k, w, fo, fl, lf, fr, rf);
+        return 1;
+    }
+    n->fr[0] = (unsigned char)k;
+    n->fr[1] = (unsigned char)w;
+    n->fr[2] = (unsigned char)fo;
+    *want = lw;
+    *force = lfo;
+    return 0;
+}
+
+static unsigned frac_value(struct ctx *c, struct exprtyping_node *top, unsigned want, int force, unsigned *from)
+{
+    struct exprtyping_node *n = top;
+    unsigned f;
+
+    stackcheck();
+    *from = ET_QUICK;
+    while (!frac_pre(c, n, &want, &force, &f)) {
+        n->l->up = n;
+        n = n->l;
+    }
+    while (n != top) {
+        unsigned k, w, fr, rf;
+        int fo;
+
+        n = n->up;
+        k = n->fr[0];
+        w = n->fr[1];
+        fo = n->fr[2];
+        fr = frac_right(c, n, k, w, fo, &rf);
+        f = frac_post(c, n, k, w, fo, f, ET_QUICK, fr, rf);
+    }
     return f;
 }
 
@@ -1018,42 +1191,33 @@ static unsigned handler_result(unsigned op, unsigned t)
 
 static int wb_modular(unsigned kind, unsigned op);
 
-/* the operands of the binary n (no comparison): a constant after the
-   other operand, which it is typed beside; wrap: ctx.wrap at n (passed on
-   to the operands of + - * and the bit operators and to the left one of a
-   left shift, the whole-width rule) */
+/* the operands of the binary n (no comparison) whose left operand is a
+   constant and whose right one is not: the constant after the other
+   operand, which it is typed beside; wrap: ctx.wrap at n (passed on to the
+   operands of + - * and the bit operators and to the left one of a left
+   shift, the whole-width rule).  The other operands are typed by
+   typed_pre and typed_post, the left one first */
 static int operands(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned wrap, unsigned *lt,
                     unsigned *rt)
 {
-    int lc = isconst(n->l), rc = isconst(n->r), shift = is_shift(n->op), bit = is_bit(n->op) && !shift;
-    unsigned lw = wb_modular(ETN_BIN, n->op) || n->op == ETO_LSL || n->op == ETO_ASL ? wrap : 0;
-    unsigned rw = wb_modular(ETN_BIN, n->op) ? wrap : 0;
+    int shift = is_shift(n->op), bit = is_bit(n->op) && !shift;
 
-    if (lc && !rc) {
-        c->bittaker = bit || shift;
-        c->wrap = rw;
-        *rt = typed(c, n->r, want, 0, BIT_NONE);
-        if (c->refused)
-            return 1;
-        c->bittaker = bit || shift;
-        c->wrap = lw;
-        *lt = typed(c, n->l, want, shift ? 0 : *rt, shift ? BIT_SHIFTED : bit ? BIT_OPERAND : BIT_NONE);
-        return c->refused;
-    }
     c->bittaker = bit || shift;
-    c->wrap = lw;
-    *lt = typed(c, n->l, want, 0, shift && lc ? BIT_SHIFTED : BIT_NONE);
+    c->wrap = wb_modular(ETN_BIN, n->op) ? wrap : 0;
+    *rt = typed(c, n->r, want, 0, BIT_NONE);
     if (c->refused)
         return 1;
     c->bittaker = bit || shift;
-    c->wrap = rw;
-    *rt = typed(c, n->r, want, rc ? *lt : 0, rc ? (shift ? BIT_COUNT : bit ? BIT_OPERAND : BIT_NONE) : BIT_NONE);
+    c->wrap = wb_modular(ETN_BIN, n->op) || n->op == ETO_LSL || n->op == ETO_ASL ? wrap : 0;
+    *lt = typed(c, n->l, want, shift ? 0 : *rt, shift ? BIT_SHIFTED : bit ? BIT_OPERAND : BIT_NONE);
     return c->refused;
 }
 
+static unsigned typed_compare_end(struct ctx *c, struct exprtyping_node *n, unsigned lt, unsigned rt);
+
 static unsigned typed_compare(struct ctx *c, struct exprtyping_node *n)
 {
-    unsigned lt, rt, T;
+    unsigned lt = 0, rt = 0;
 
     if (is_floaty(n)) {
         /* the comparison's common format is Float: it reaches both operands
@@ -1093,6 +1257,14 @@ static unsigned typed_compare(struct ctx *c, struct exprtyping_node *n)
             rt = typed(c, n->r, 0, isconst(n->r) ? lt : 0, BIT_NONE);
         }
     }
+    return typed_compare_end(c, n, lt, rt);
+}
+
+/* the comparison n after its operands, of types lt and rt */
+static unsigned typed_compare_end(struct ctx *c, struct exprtyping_node *n, unsigned lt, unsigned rt)
+{
+    unsigned T;
+
     if (c->refused)
         return 0;
     if (lt == ET_STRING || rt == ET_STRING)
@@ -1158,12 +1330,15 @@ static unsigned wb_bits(const struct exprtyping_node *n)
 
 /* the signed width the exact value of n's operation needs (beyond 32: a
    Long that wraps); a value with a fraction as its whole part, the
-   classes that are no whole number 32 */
-static unsigned wb_need(const struct exprtyping_node *n)
+   classes that are no whole number 32.  Kept in the node (wbn) for the
+   typing (the typing of every node asks for its operands'); its left
+   operand's by wb_need's walk */
+static unsigned wb_need1(const struct exprtyping_node *n)
 {
     unsigned l, r;
 
-    stackcheck();
+    if (n->wbn)
+        return n->wbn - 1u;
     if (folded(n)) {
         struct rq a = const_value(n);
 
@@ -1174,6 +1349,8 @@ static unsigned wb_need(const struct exprtyping_node *n)
         return n->typed && n->fmt != ETF_Q48 && n->t == ET_QUICK ? 16 : 32;
     switch (n->kind) {
     case ETN_VAR:
+        if (n->boolv)
+            return 1;       /* a comparison's -1 or 0 */
         switch (n->type) {
         case ET_BYTE: return 8;
         case ET_WORD:
@@ -1205,6 +1382,28 @@ static unsigned wb_need(const struct exprtyping_node *n)
         return l + 1;       /* -32768 / -1 */
     case ETO_MOD: return tmax(l, r) + 1;    /* the floor fix-up adds the divisor once */
     default: return tmax(l, r);             /* AND, OR, EOR */
+    }
+}
+
+/* the walk: down the left operands not known yet, up with each node's
+   width from the one below it (kept) */
+static unsigned wb_need(const struct exprtyping_node *top)
+{
+    struct exprtyping_node *n = (struct exprtyping_node *)top;
+
+    stackcheck();
+    while (!n->wbn && !folded(n) && (n->cls != ET_QUICK || n->kind == ETN_VAR)
+           && (n->kind == ETN_NEG || n->kind == ETN_NOT
+               || (n->kind == ETN_BIN && !exprtype_iscompare(n->op) && n->op < ETO_BITTST && n->cls != ET_FLOAT
+                   && !is_shift(n->op) && n->op != ETO_POW))) {
+        n->l->up = n;
+        n = n->l;
+    }
+    for (;;) {
+        n->wbn = (unsigned char)(wb_need1(n) + 1);
+        if (n == top)
+            return n->wbn - 1u;
+        n = n->up;
     }
 }
 
@@ -1335,123 +1534,16 @@ static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned w
     return handler_result(op, T);
 }
 
-/* n by the operand typing under want, beside an operand of type beside (a
-   constant subtree only); role: the constant's BIT_* */
-static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, unsigned beside, int role)
+/* the binary n (no comparison) after its operands (operands), lt and rt
+   their types; wrap as ctx.wrap at n, wt its whole type */
+static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprtyping_node *n, unsigned want,
+                                                    unsigned wrap, unsigned wt, unsigned lt, unsigned rt)
 {
-    unsigned lt, rt, T, op, wrap = c->wrap, wt;
+    unsigned T, op = n->op;
     int lc, rc, fast;
 
     stackcheck();
-    /* the type an operation's code may take beyond its operands' (wt; task
-       3.1): none but the whole type a destination that wraps reaches it
-       with (wb_type: the narrow code of design.md "Optimizations that keep
-       the value") */
-    wt = wrap == 8 ? ET_BYTE : wrap == 16 ? ET_WORD : wrap == 32 ? ET_LONG : 0;
-    c->wrap = 0;
-    if (c->refused)
-        return 0;
-    if (folded(n)) {
-        /* a bit operator or shift of constants that is the expression under
-           a wanted Float: its whole value converted at the end (Q-B: 3 AND 3
-           3.0, 3 LSL 2 12.0), a constant with a point as its operand
-           refused as in its variable form (1.5 LSL 2 as 1.5 LSL b) */
-        if (want == ET_FLOAT && !c->fmtfloat && n == c->top && n->kind == ETN_BIN
-            && (is_bit(n->op) || is_shift(n->op)) && float_point(n))
-            return refuse(c);
-        return const_type(c, n, want, beside, role);
-    }
-    if (want == ET_FLOAT
-        && (n->kind == ETN_NOT
-            || (n->kind == ETN_BIN && (is_bit(n->op) || is_shift(n->op))))) {
-        /* a Float format reached from a comparison or an expression with a
-           Float is no wanted Float for a bit operator, shift or NOT: typed
-           by its own operands and taken by the operation that takes it
-           (tasks 3.1, 4.6).  Under a wanted Float (rf.f=b AND 1) it is
-           typed so too: its whole result converts at the end (task 4.1; a
-           Float operand is refused); a shift too (task 4.4, "A shift under
-           a Float destination"), its left operand whole or a Quick, a 48.16
-           result taken as a Float */
-        int save = c->fmtfloat, sh = n->kind == ETN_BIN && is_shift(n->op);
 
-        /* under a wanted Float a constant with a point as an operand stays
-           refused (also the shifted one, as under the bit operators: the
-           decision of 2026-11-28); a shift count is whole by its value
-           (const_type, the decision of 2026-11-29, Q-B) */
-        if (!save && float_point(n))
-            return refuse(c);
-        if (sh)
-            c->bittaker = 0;    /* a 48.16 shift taken as a Float (frac_operand) */
-        c->fmtfloat = 0;
-        T = typed(c, n, 0, beside, role);
-        c->fmtfloat = save;
-        if (c->refused || T == ET_STRING)
-            return refuse(c);
-        return T;
-    }
-    if (q_shift(n)) {
-        /* a shift of Quick class by frac_shift (task 4.4), taken as
-           frac_operand says (a wanted Float does not reach it: the shift is
-           typed without it, above) */
-        if (want == ET_FLOAT)
-            return refuse(c);
-        return frac_operand(c, n, want);
-    }
-    if (q48_class(n)) {
-        /* an operation of Quick class in 48.16 wherever it is (task 4.2;
-           beside a Float taken as a Float, by a bit operator, shift or NOT
-           as frac_operand says); a constant with a point in it is read by
-           its class (task 3.3), so no Float value is in it */
-        unsigned w = want == ET_FLOAT ? 0 : want;
-
-        if (want != ET_STRING && !is_floaty(n))
-            return frac_operand(c, n, w);
-    } else if (is_cmp(n) && (has_quick(n) || has_qcls(n))) {
-        /* a comparison of the fractional world inside the operand typing */
-        if (want != ET_FLOAT && want != ET_STRING && !is_floaty(n))
-            return frac_operand(c, n, want);
-    }
-    switch (n->kind) {
-    case ETN_VAR:
-        mark(c, n, n->type, ETF_TYPE);
-        return n->type;
-    case ETN_NEG:
-        c->wrap = wrap;
-        lt = typed(c, n->l, want, beside, BIT_NONE);
-        if (c->refused || lt == ET_STRING)
-            return refuse(c);
-        /* the whole-width rule: one step wider than its operand, the
-           operand converted first (wide) */
-        T = wb_type(c, n, lt, lt, 0, wrap, &fast);
-        if (!c->dry)
-            n->wide = (unsigned char)(T != lt);
-        mark(c, n, T, ETF_TYPE);
-        return T;
-    case ETN_NOT:
-        c->bittaker = 1;
-        c->wrap = wrap;
-        lt = typed(c, n->l, want, 0, isconst(n->l) ? BIT_OPERAND : BIT_NONE);
-        if (c->refused)
-            return 0;
-        /* NOT in the higher of wt and its operand's type; a Quick under a
-           Long wt rounded down, as today */
-        T = lt;
-        if (T == ET_QUICK && wt == ET_LONG)
-            T = ET_LONG;
-        else if (wt > T && wt != ET_STRING)
-            T = wt;
-        if (T >= ET_FLOAT)
-            return refuse(c);
-        T = wb_type(c, n, T, lt, 0, wrap, &fast);
-        mark(c, n, T, ETF_TYPE);
-        return T;
-    default: break;
-    }
-    op = n->op;
-    if (exprtype_iscompare(op))
-        return typed_compare(c, n);
-    if (operands(c, n, want, wrap, &lt, &rt))
-        return 0;
     if (lt == ET_STRING || rt == ET_STRING)
         return refuse(c);
     lc = isconst(n->l);
@@ -1482,6 +1574,12 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
             T = ET_QUICK;
         } else {
             T = tmax(wt, tmax(lt, rt));
+            /* single-expression-emitter task 5.3: a * of two Byte or Word
+               operands under a Long destination is muls.w (its product a
+               Long, exact), not the Long product of the destination's
+               width */
+            if (op == ETO_MUL && wt == ET_LONG && lt >= ET_BYTE && lt <= ET_WORD && rt >= ET_BYTE && rt <= ET_WORD)
+                T = ET_WORD;
         }
     } else if (op == ETO_POW) {
         /* dopow: each operand straight to Float (task 3.1) */
@@ -1498,6 +1596,13 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
             T = tmax(wt, tmax(lt, rt));
         if (T == ET_QUICK && wt == ET_LONG)
             T = ET_LONG;        /* the Quick rounded down, as under today's Long */
+        /* single-expression-emitter task 5.3: AND, OR and EOR of two Byte or
+           Word operands under a Long destination in a Word (the bits of the
+           sign-extended operands are those of the Word's, extended once
+           at the end) */
+        if ((op == ETO_AND || op == ETO_OR || op == ETO_EOR || op == ETO_AMP || op == ETO_BAR) && wt == ET_LONG
+            && lt >= ET_BYTE && lt <= ET_WORD && rt >= ET_BYTE && rt <= ET_WORD)
+            T = ET_WORD;
         if ((is_bit(op) || is_shift(op)) && T == ET_FLOAT)
             return refuse(c);
         if (op == ETO_MOD && (T == ET_QUICK || T == ET_FLOAT)
@@ -1518,7 +1623,295 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *n, unsigned want, u
     return handler_result(op, T);
 }
 
+/* n by the operand typing under want, beside an operand of type beside (a
+   constant subtree only); role: the constant's BIT_*.  The walk goes down
+   the left operands whose typing comes first (a minus sign, NOT, a
+   comparison or operator whose left operand is typed first) and comes up
+   with each node's type from the one below it (typed_post); a node's part
+   before its left operand is typed_pre, what its part after needs is kept
+   in n->fr meanwhile */
+enum { TP_NEG = 1, TP_NOT, TP_CMP, TP_BIN };
+
+/* the part of the node n after its left operand, of type lt */
+static unsigned typed_post(struct ctx *c, struct exprtyping_node *n, unsigned lt)
+{
+    unsigned k = n->fr[0], want = n->fr[1], wrap = n->fr[2], wt = n->fr[3], T, rt = 0;
+    int fast;
+
+    switch (k) {
+    case TP_NEG:
+        if (c->refused || lt == ET_STRING)
+            return refuse(c);
+        /* the whole-width rule: one step wider than its operand, the
+           operand converted first (wide) */
+        T = wb_type(c, n, lt, lt, 0, wrap, &fast);
+        if (!c->dry)
+            n->wide = (unsigned char)(T != lt);
+        mark(c, n, T, ETF_TYPE);
+        return T;
+    case TP_NOT:
+        if (c->refused)
+            return 0;
+        /* NOT in the higher of wt and its operand's type; a Quick under a
+           Long wt rounded down, as today */
+        T = lt;
+        if (T == ET_QUICK && wt == ET_LONG)
+            T = ET_LONG;
+        else if (wt > T && wt != ET_STRING)
+            T = wt;
+        if (T >= ET_FLOAT)
+            return refuse(c);
+        T = wb_type(c, n, T, lt, 0, wrap, &fast);
+        mark(c, n, T, ETF_TYPE);
+        return T;
+    case TP_CMP:
+        if (!c->refused) {
+            c->bittaker = 0;
+            rt = typed(c, n->r, 0, isconst(n->r) ? lt : 0, BIT_NONE);
+        }
+        return typed_compare_end(c, n, lt, rt);
+    default: {
+        /* operands' right operand */
+        int rc = isconst(n->r), shift = is_shift(n->op), bit = is_bit(n->op) && !shift;
+
+        if (c->refused)
+            return 0;
+        c->bittaker = bit || shift;
+        c->wrap = wb_modular(ETN_BIN, n->op) ? wrap : 0;
+        rt = typed(c, n->r, want, rc ? lt : 0, rc ? (shift ? BIT_COUNT : bit ? BIT_OPERAND : BIT_NONE) : BIT_NONE);
+        if (c->refused)
+            return 0;
+        return typed_bin(c, n, want, wrap, wt, lt, rt);
+    }
+    }
+}
+
+/* the part of the node n before its left operand: TRUE when n is done
+   (*res its type), FALSE when its left operand is the walk's next node,
+   typed under *want, *beside and *role */
+static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, unsigned *pbeside, int *prole,
+                     unsigned *res)
+{
+    unsigned want = *pwant, beside = *pbeside, T, wrap = c->wrap, wt, k, lw = want, lb = 0;
+    int role = *prole, lr = BIT_NONE;
+
+    /* the type an operation's code may take beyond its operands' (wt; task
+       3.1): none but the whole type a destination that wraps reaches it
+       with (wb_type: the narrow code of design.md "Optimizations that keep
+       the value") */
+    wt = wrap == 8 ? ET_BYTE : wrap == 16 ? ET_WORD : wrap == 32 ? ET_LONG : 0;
+    c->wrap = 0;
+    *res = 0;
+    if (c->refused)
+        return 1;
+    if (folded(n)) {
+        /* a bit operator or shift of constants that is the expression under
+           a wanted Float: its whole value converted at the end (Q-B: 3 AND 3
+           3.0, 3 LSL 2 12.0), a constant with a point as its operand
+           refused as in its variable form (1.5 LSL 2 as 1.5 LSL b) */
+        if (want == ET_FLOAT && !c->fmtfloat && n == c->top && n->kind == ETN_BIN
+            && (is_bit(n->op) || is_shift(n->op)) && float_point(n))
+            *res = refuse(c);
+        else
+            *res = const_type(c, n, want, beside, role);
+        return 1;
+    }
+    if (want == ET_FLOAT
+        && (n->kind == ETN_NOT
+            || (n->kind == ETN_BIN && (is_bit(n->op) || is_shift(n->op))))) {
+        /* a Float format reached from a comparison or an expression with a
+           Float is no wanted Float for a bit operator, shift or NOT: typed
+           by its own operands and taken by the operation that takes it
+           (tasks 3.1, 4.6).  Under a wanted Float (rf.f=b AND 1) it is
+           typed so too: its whole result converts at the end (task 4.1; a
+           Float operand is refused); a shift too (task 4.4, "A shift under
+           a Float destination"), its left operand whole or a Quick, a 48.16
+           result taken as a Float */
+        int save = c->fmtfloat, sh = n->kind == ETN_BIN && is_shift(n->op);
+
+        /* under a wanted Float a constant with a point as an operand stays
+           refused (also the shifted one, as under the bit operators: the
+           decision of 2026-11-28); a shift count is whole by its value
+           (const_type, the decision of 2026-11-29, Q-B) */
+        if (!save && float_point(n)) {
+            *res = refuse(c);
+            return 1;
+        }
+        if (sh)
+            c->bittaker = 0;    /* a 48.16 shift taken as a Float (frac_operand) */
+        c->fmtfloat = 0;
+        T = typed(c, n, 0, beside, role);
+        c->fmtfloat = save;
+        *res = c->refused || T == ET_STRING ? refuse(c) : T;
+        return 1;
+    }
+    if (q_shift(n)) {
+        /* a shift of Quick class by frac_shift (task 4.4), taken as
+           frac_operand says (a wanted Float does not reach it: the shift is
+           typed without it, above) */
+        *res = want == ET_FLOAT ? refuse(c) : frac_operand(c, n, want);
+        return 1;
+    }
+    if (q48_class(n)) {
+        /* an operation of Quick class in 48.16 wherever it is (task 4.2;
+           beside a Float taken as a Float, by a bit operator, shift or NOT
+           as frac_operand says); a constant with a point in it is read by
+           its class (task 3.3), so no Float value is in it */
+        unsigned w = want == ET_FLOAT ? 0 : want;
+
+        if (want != ET_STRING && !is_floaty(n)) {
+            *res = frac_operand(c, n, w);
+            return 1;
+        }
+    } else if (is_cmp(n) && (has_quick(n) || has_qcls(n))) {
+        /* a comparison of the fractional world inside the operand typing */
+        if (want != ET_FLOAT && want != ET_STRING && !is_floaty(n)) {
+            *res = frac_operand(c, n, want);
+            return 1;
+        }
+    }
+    switch (n->kind) {
+    case ETN_VAR:
+        mark(c, n, n->type, ETF_TYPE);
+        *res = n->type;
+        return 1;
+    case ETN_NEG:
+        c->wrap = wrap;
+        k = TP_NEG;
+        lb = beside;
+        break;
+    case ETN_NOT:
+        c->bittaker = 1;
+        c->wrap = wrap;
+        k = TP_NOT;
+        lr = isconst(n->l) ? BIT_OPERAND : BIT_NONE;
+        break;
+    default:
+        if (exprtype_iscompare(n->op)) {
+            if (is_floaty(n) || (isconst(n->l) && !isconst(n->r))) {
+                *res = typed_compare(c, n);
+                return 1;
+            }
+            c->bittaker = 0;
+            k = TP_CMP;
+            lw = 0;
+        } else {
+            /* operands(): a constant after the other operand */
+            int lc = isconst(n->l), rc = isconst(n->r), shift = is_shift(n->op), bit = is_bit(n->op) && !shift;
+
+            if (lc && !rc) {
+                unsigned lt, rt;
+
+                *res = operands(c, n, want, wrap, &lt, &rt) ? 0 : typed_bin(c, n, want, wrap, wt, lt, rt);
+                return 1;
+            }
+            c->bittaker = bit || shift;
+            c->wrap = wb_modular(ETN_BIN, n->op) || n->op == ETO_LSL || n->op == ETO_ASL ? wrap : 0;
+            k = TP_BIN;
+            lr = shift && lc ? BIT_SHIFTED : BIT_NONE;
+        }
+        break;
+    }
+    n->fr[0] = (unsigned char)k;
+    n->fr[1] = (unsigned char)want;
+    n->fr[2] = (unsigned char)wrap;
+    n->fr[3] = (unsigned char)wt;
+    *pwant = lw;
+    *pbeside = lb;
+    *prole = lr;
+    return 0;
+}
+
+static unsigned typed(struct ctx *c, struct exprtyping_node *top, unsigned want, unsigned beside, int role)
+{
+    struct exprtyping_node *n = top;
+    unsigned t;
+
+    stackcheck();
+    while (!typed_pre(c, n, &want, &beside, &role, &t)) {
+        n->l->up = n;
+        n = n->l;
+    }
+    while (n != top) {
+        n = n->up;
+        t = typed_post(c, n, t);
+    }
+    return t;
+}
+
 /* ------------------------------------------------------------ the root */
+
+/* the exact range of the value of n as 16.16 (lo, hi: the value times
+   65536) where it is known from n alone: a Byte or Word variable, a
+   comparison (-1 or 0), a folded constant exact in 16.16; *whole: every
+   value whole */
+static int q16_range(const struct exprtyping_node *n, int64_t *lo, int64_t *hi, int *whole)
+{
+    if (folded(n)) {
+        struct rq a = const_value(n);
+        int64_t m;
+
+        if (!a.ok || exprarith_mulovf(a.n, (int64_t)65536, &m) || m % a.d)
+            return 0;
+        *lo = *hi = m / a.d;
+        *whole = a.d == 1;
+        return 1;
+    }
+    *whole = 1;
+    if (is_cmp(n) || (n->kind == ETN_VAR && n->boolv)) {
+        *lo = -65536;
+        *hi = 0;
+        return 1;
+    }
+    if (n->kind == ETN_VAR && (n->type == ET_BYTE || n->type == ET_WORD)) {
+        *lo = n->type == ET_BYTE ? -128 * 65536 : -32768 * 65536;
+        *hi = n->type == ET_BYTE ? 127 * 65536 : 32767 * 65536;
+        return 1;
+    }
+    return 0;
+}
+
+/* single-expression-emitter task 5.3 (the user's decision of 2026-12-07):
+   a 48.16 + - or * at the top whose operands' ranges are known
+   (q16_range) and whose every value is exact in 16.16 (a product with a
+   whole operand) and in the Quick range is the 16.16 operation: the same
+   value without the pair, the run-time fit or the saturation */
+static int q16_narrow(struct exprtyping_node *n)
+{
+    int64_t a0, a1, b0, b1, c[4], lo, hi;
+    int aw, bw, i;
+
+    if (n->kind != ETN_BIN || n->o.path != ETY_Q48 || (n->op != ETO_ADD && n->op != ETO_SUB && n->op != ETO_MUL)
+        || !q16_range(n->l, &a0, &a1, &aw) || !q16_range(n->r, &b0, &b1, &bw))
+        return 0;
+    if (n->op == ETO_MUL) {
+        if (!aw && !bw)
+            return 0;
+        /* a whole operand: the product of the raw values divided by 65536 exactly */
+        c[0] = a0 * b0 / 65536;
+        c[1] = a0 * b1 / 65536;
+        c[2] = a1 * b0 / 65536;
+        c[3] = a1 * b1 / 65536;
+    } else {
+        c[0] = c[1] = n->op == ETO_ADD ? a0 + b0 : a0 - b1;
+        c[2] = c[3] = n->op == ETO_ADD ? a1 + b1 : a1 - b0;
+    }
+    lo = hi = c[0];
+    for (i = 1; i < 4; i++) {
+        lo = c[i] < lo ? c[i] : lo;
+        hi = c[i] > hi ? c[i] : hi;
+    }
+    if (lo < INT32_MIN || hi > INT32_MAX)
+        return 0;
+    n->o.path = ETY_Q16;
+    n->o.las = n->o.ras = ET_QUICK;
+    n->o.lwide = n->o.rwide = 0;
+    n->o.result = ET_QUICK;
+    n->o.fast = 0;
+    n->t = ET_QUICK;
+    n->fmt = ETF_Q16;
+    return 1;
+}
 
 /* the fast path of a 48.16 operation: both operands narrow, their 48.16
    value the sign extension of a 16.16 one (a Quick, a Byte or Word value,
@@ -1539,34 +1932,38 @@ static int narrow(const struct exprtyping_node *n)
     return n->t == ET_BYTE || n->t == ET_WORD || n->t == ET_QUICK;
 }
 
+/* (o.fast reads no operand's o.fast: the order of the nodes is free) */
 static void fastpaths(struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_BIN:
-        fastpaths(n->l);
-        fastpaths(n->r);
-        if (n->typed && n->o.path == ETY_Q48)
-            n->o.fast = (unsigned char)(narrow(n->l) && narrow(n->r));
-        break;
-    case ETN_NEG:
-    case ETN_NOT: fastpaths(n->l); break;
-    default: break;
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_BIN:
+            fastpaths(n->r);
+            if (n->typed && n->o.path == ETY_Q48)
+                n->o.fast = (unsigned char)(narrow(n->l) && narrow(n->r));
+            break;
+        case ETN_NEG:
+        case ETN_NOT: break;
+        default: return;
+        }
     }
 }
 
 static void clear(struct exprtyping_node *n)
 {
     stackcheck();
-    n->typed = 0;
-    n->t = n->fmt = n->own = n->wide = 0;
-    n->o.path = 0;
-    n->o.fast = 0;
-    if (n->kind == ETN_BIN) {
-        clear(n->l);
-        clear(n->r);
-    } else if (n->kind == ETN_NEG || n->kind == ETN_NOT)
-        clear(n->l);
+    for (;; n = n->l) {
+        n->typed = 0;
+        n->t = n->fmt = n->own = n->wide = 0;
+        n->o.path = 0;
+        n->o.fast = 0;
+        n->wbn = 0;
+        if (n->kind == ETN_BIN)
+            clear(n->r);
+        else if (n->kind != ETN_NEG && n->kind != ETN_NOT)
+            return;
+    }
 }
 
 int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtyping_result *res)
@@ -1596,6 +1993,8 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
            in 16.16 or 48.16 as frac_shift decides */
         unsigned from, f = frac_value(&c, root, want == ET_FLOAT ? 0 : want, 0, &from);
 
+        if (f == FW_48 && !c.refused && !c.dry && (!want || want == ET_QUICK) && q16_narrow(root))
+            f = FW_16;
         res->fmt = f == FW_48 ? ETF_Q48 : ETF_Q16;
         if (c.refused)
             ;
@@ -1768,12 +2167,44 @@ static unsigned cls_width(const struct exprtyping_node *n)
     return v >= -128 && v <= 127 ? 8 : v >= -32768 && v <= 32767 ? 16 : 32;
 }
 
-static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reach, unsigned sib, struct cls *o)
+static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reach, unsigned sib, struct cls *o);
+
+/* how the class walk reaches the left operand of n, which it reaches as
+   reach and sib (a minus sign, NOT, a shift, another binary operator) */
+static void cls_largs(const struct exprtyping_node *n, unsigned reach, unsigned sib, unsigned *lreach,
+                      unsigned *lsib)
 {
-    struct cls a, b;
+    if (n->kind == ETN_NEG) {
+        *lreach = reach & CR_C1;
+        *lsib = cls_pc(n->l) || sib == CK_Q || sib == CS_Q48 ? sib : CS_NONE;
+    } else if (n->kind == ETN_NOT) {
+        *lreach = 0;
+        *lsib = CS_NONE;
+    } else if (is_shift(n->op)) {
+        *lreach = 0;
+        *lsib = CS_SHIFTL;
+    } else {
+        unsigned r = 0;
+
+        if ((reach & CR_C1) && cls_arith(n->op) && n->op != ETO_MOD)
+            r |= CR_C1;
+        if ((reach & CR_E) && (n->op == ETO_ADD || n->op == ETO_SUB))
+            r |= CR_E;
+        *lreach = r;
+        *lsib = CS_PROBE;
+    }
+}
+
+/* the class of n reached as reach and sib, a and b the classes of its
+   operands (a minus sign, NOT: a; a binary operator: a and b, the right
+   one reached as cls_of says; a leaf: neither) */
+static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprtyping_node *n, unsigned reach,
+                                               unsigned sib, const struct cls *ap, const struct cls *bp,
+                                               struct cls *o)
+{
+    struct cls a = *ap, b = *bp;
     unsigned op;
 
-    stackcheck();
     memset(o, 0, sizeof *o);
     switch (n->kind) {
     case ETN_VAR:
@@ -1805,7 +2236,6 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
            and a whole / under it are read as without it (C3 too) */
         o->lreach = (unsigned char)(reach & CR_C1);
         o->lsib = (unsigned char)(cls_pc(n->l) || sib == CK_Q || sib == CS_Q48 ? sib : CS_NONE);
-        cls_of(dest, n->l, o->lreach, o->lsib, &a);
         o->refused = a.refused;
         o->k = a.k;
         o->div = a.div;
@@ -1815,7 +2245,6 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
     case ETN_NOT:
         /* a whole operand, a Quick rounded down; a Float refused; one step
            wider, of a Quick a Long */
-        cls_of(dest, n->l, 0, CS_NONE, &a);
         o->refused = a.refused || a.k == CK_F;
         o->k = CK_W;
         o->n = (unsigned char)(a.k == CK_W ? cls_wider(a.n) : 32);
@@ -1830,8 +2259,6 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
         /* the type of its left operand; the count whole, a constant with a
            point refused */
         o->lsib = CS_SHIFTL;
-        cls_of(dest, n->l, 0, CS_SHIFTL, &a);
-        cls_of(dest, c, 0, CS_NONE, &b);
         while (c->kind == ETN_NEG)
             c = c->l;
         o->refused = a.refused || b.refused || a.k == CK_F || b.k == CK_F || (c->kind == ETN_CONST && c->point);
@@ -1862,8 +2289,6 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
         if ((reach & CR_E) && (op == ETO_ADD || op == ETO_SUB))
             r |= CR_E;
         o->lreach = o->rreach = (unsigned char)r;
-        cls_of(dest, n->l, r, CS_PROBE, &a);
-        cls_of(dest, n->r, r, CS_PROBE, &b);
         o->refused = a.refused || b.refused;
         ka = a.k;
         kb = b.k;
@@ -1947,57 +2372,138 @@ static void cls_of(unsigned dest, const struct exprtyping_node *n, unsigned reac
     }
 }
 
-/* the class of every node of n into n->cls, n->exc; *warn the exceptions */
+/* the classification of exprtyping_classify (its nodes' class memo of
+   that classification, cgen; never 0) */
+static unsigned short cls_gen;
+
+/* the class of n reached as reach and sib, known from this
+   classification: into *o */
+static int cls_known(const struct exprtyping_node *n, unsigned reach, unsigned sib, struct cls *o)
+{
+    if (n->cgen != cls_gen || n->cargs[0] != reach || n->cargs[1] != sib)
+        return 0;
+    memcpy(o, n->cmemo, sizeof *o);
+    return 1;
+}
+
+static void cls_keep(const struct exprtyping_node *k, unsigned reach, unsigned sib, const struct cls *o)
+{
+    struct exprtyping_node *n = (struct exprtyping_node *)k;
+
+    n->cgen = cls_gen;
+    n->cargs[0] = (unsigned char)reach;
+    n->cargs[1] = (unsigned char)sib;
+    memcpy(n->cmemo, o, sizeof *o);
+}
+
+_Static_assert(sizeof(struct cls) <= sizeof(((struct exprtyping_node *)0)->cmemo), "exprtyping.h: cmemo");
+
+/* the class of n reached as reach and sib: down its left operands (each
+   reached as cls_largs says) to one whose class is known or a leaf, up
+   with each node's class from the one below it (its right operand by
+   recursion).  Each node's class is kept for the classification
+   (cls_keep): cls_mark asks for every node, and each node's operands are
+   reached as before */
+static void cls_of(unsigned dest, const struct exprtyping_node *top, unsigned reach, unsigned sib, struct cls *o)
+{
+    struct exprtyping_node *n = (struct exprtyping_node *)top;
+    struct cls a, b;
+
+    stackcheck();
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    while (!cls_known(n, reach, sib, o)) {
+        if (n->kind != ETN_NEG && n->kind != ETN_NOT && n->kind != ETN_BIN) {
+            cls_node(dest, n, reach, sib, &a, &b, o);
+            cls_keep(n, reach, sib, o);
+            break;
+        }
+        n->fr[0] = (unsigned char)reach;
+        n->fr[1] = (unsigned char)sib;
+        cls_largs(n, reach, sib, &reach, &sib);
+        n->l->up = n;
+        n = n->l;
+    }
+    while (n != top) {
+        n = n->up;
+        a = *o;
+        if (n->kind == ETN_BIN) {
+            /* the right operand: a shift's count as no operand, else as
+               the left one */
+            unsigned rr = 0, rs = CS_NONE;
+
+            if (!is_shift(n->op))
+                cls_largs(n, n->fr[0], n->fr[1], &rr, &rs);
+            cls_of(dest, n->r, rr, rs, &b);
+        }
+        cls_node(dest, n, n->fr[0], n->fr[1], &a, &b, o);
+        cls_keep(n, n->fr[0], n->fr[1], o);
+    }
+}
+
+/* the class of every node of n into n->cls, n->exc; *warn the exceptions.
+   A node's class is set before its operands' (no class reads another's);
+   the right operands by recursion, the left ones the loop */
 static int cls_mark(unsigned dest, struct exprtyping_node *n, unsigned reach, unsigned sib, unsigned *warn)
 {
     struct cls c;
 
     stackcheck();
-    cls_of(dest, n, reach, sib, &c);
-    if (c.refused)
-        return 1;
-    switch (n->kind) {
-    case ETN_NEG:
-        if (cls_mark(dest, n->l, c.lreach, c.lsib, warn))
+    for (;; n = n->l) {
+        cls_of(dest, n, reach, sib, &c);
+        if (c.refused)
             return 1;
-        break;
-    case ETN_NOT:
-        if (cls_mark(dest, n->l, 0, CS_NONE, warn))
-            return 1;
-        break;
-    case ETN_BIN:
-        if (is_shift(n->op)) {
-            if (cls_mark(dest, n->l, 0, CS_SHIFTL, warn) || cls_mark(dest, n->r, 0, CS_NONE, warn))
-                return 1;
-        } else if (cls_mark(dest, n->l, c.lreach, c.lsib, warn) || cls_mark(dest, n->r, c.rreach, c.rsib, warn))
-            return 1;
-        break;
-    default: break;
+        n->cls = (unsigned char)(c.k == CK_W ? (c.n == 8 ? ET_BYTE : c.n == 16 ? ET_WORD : ET_LONG) : c.k);
+        n->exc = c.exc;
+        /* the left-shift wrap of a whole left operand is the conversion of a
+           whole value to a Quick (it wraps, Q12 of 2026-11-29): the mark
+           selects the code, it warns only for a Quick left operand (Q15) */
+        *warn |= c.k == CK_Q ? c.exc : c.exc & ~(unsigned)ETX_SHIFTWRAP;
+        switch (n->kind) {
+        case ETN_NEG:
+            reach = c.lreach;
+            sib = c.lsib;
+            break;
+        case ETN_NOT:
+            reach = 0;
+            sib = CS_NONE;
+            break;
+        case ETN_BIN:
+            if (is_shift(n->op)) {
+                if (cls_mark(dest, n->r, 0, CS_NONE, warn))
+                    return 1;
+                reach = 0;
+                sib = CS_SHIFTL;
+            } else {
+                if (cls_mark(dest, n->r, c.rreach, c.rsib, warn))
+                    return 1;
+                reach = c.lreach;
+                sib = c.lsib;
+            }
+            break;
+        default: return 0;
+        }
     }
-    n->cls = (unsigned char)(c.k == CK_W ? (c.n == 8 ? ET_BYTE : c.n == 16 ? ET_WORD : ET_LONG) : c.k);
-    n->exc = c.exc;
-    /* the left-shift wrap of a whole left operand is the conversion of a
-       whole value to a Quick (it wraps, Q12 of 2026-11-29): the mark
-       selects the code, it warns only for a Quick left operand (Q15) */
-    *warn |= c.k == CK_Q ? c.exc : c.exc & ~(unsigned)ETX_SHIFTWRAP;
-    return 0;
 }
 
 /* no class in n (a refused tree: exprtyping_type refuses it) */
 static void cls_clear(struct exprtyping_node *n)
 {
     stackcheck();
-    n->cls = n->exc = 0;
-    if (n->kind == ETN_BIN) {
-        cls_clear(n->l);
-        cls_clear(n->r);
-    } else if (n->kind == ETN_NEG || n->kind == ETN_NOT)
-        cls_clear(n->l);
+    for (;; n = n->l) {
+        n->cls = n->exc = 0;
+        if (n->kind == ETN_BIN)
+            cls_clear(n->r);
+        else if (n->kind != ETN_NEG && n->kind != ETN_NOT)
+            return;
+    }
 }
 
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn)
 {
     *warn = 0;
+    if (!++cls_gen)
+        cls_gen = 1;
     /* a literal as the Case of a 48.16 Select is read as beside a
        Quick-class operand (#1250) */
     if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E, root->case48 && is_literal(root) ? CS_Q48 : CS_NONE, warn)) {

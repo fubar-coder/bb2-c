@@ -2,12 +2,14 @@
 ; (single-expression-emitter task 1.1: constants under a Quick, a Float and a Long,
 ; a Long times a Float, a Quick plus a Float, two-dimensional array elements,
 ; a negated Word, a Word plus a Long, a Long Mod 256, a Quick parameter, f=2*f1, jw*kw as an index;
-; task 3.2: a whole division by a constant 2^k and a Word by a constant under a Long)
-Dim t.l(22)
+; task 3.2: a whole division by a constant 2^k and a Word by a constant under a Long;
+; task 5.3: a string comparison times a Quick constant, a Byte times one, under a Quick)
+Dim t.l(24)
 Dim a2.l(4,4)
 t0.l=0 : tt.l=0 : th.l=0 : tl.l=0 : t2.l=0 : i.l=0 : c.l=0
 w1.w=1 : w2.w=2 : l1.l=1 : l2.l=2 : f.f=0 : f1.f=2.5 : q.q=0 : l.l=5 : x=1000.5
 jw.w=2 : kw.w=2
+sa$="a" : sb$="b" : bb.b=-100
 ln.l=-1000 : wn.w=-1000 : w.w=0
 VWait 5
 BLITZ
@@ -123,6 +125,16 @@ For i=1 To 2000
 c=wn/10
 Next
 Gosub tod : t(21)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+q=(sa$<sb$)*1.5
+Next
+Gosub tod : t(22)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+q=bb*1.25
+Next
+Gosub tod : t(23)=tt-t0
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
 NPrint "emptylong ",t(1)," 150000 1"
@@ -146,6 +158,8 @@ NPrint "ldiv16 ",t(18)," 2000 1"
 NPrint "wdiv16 ",t(19)," 2000 1"
 NPrint "wldiv16 ",t(20)," 2000 1"
 NPrint "wldiv10 ",t(21)," 2000 1"
+NPrint "strcmpq ",t(22)," 2000 1"
+NPrint "bytemulq ",t(23)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255
