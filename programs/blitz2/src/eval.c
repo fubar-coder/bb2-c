@@ -1744,8 +1744,7 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
         n->lflags |= BNF_FOLD;
     if ((n->lflags & (BNF_FOLD | BNF_P5)) == BNF_FOLD)
         p5divzero(n, &d);          /* "Division by Zero" before the next element */
-    if (n->op == ETO_POW || (n->op == ETO_MOD && (d.handler == T_LONG || d.handler == T_FLOAT))
-        || (d.path == ETP_MIXED && !d.handler && (n->op == ETO_MUL || n->op == ETO_DIV))
+    if (n->op == ETO_POW || (d.path == ETP_MIXED && !d.handler && (n->op == ETO_MUL || n->op == ETO_DIV))
         || (n->lflags & BNF_P5)) {
         n->lflags |= BNF_NOFOLD;    /* nocando */
         bforth[nbforth - 1].constgot = 0xffff;
@@ -5744,33 +5743,19 @@ static __attribute__((noinline)) BOOL p5fits(int64_t v, UWORD t)
 
 static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc);
 
-/* single-expression-emitter design D4: the product of a and b by the
-   routine tok (longmult, quickmult) of the lmullib the compiler loaded,
-   whose value beyond the Long (Quick) range depends on the library (the
-   port's, #199 fixed, or the CD's), called here as the code calls it: a
-   in d0, b in d1, the product in d0 */
-static ULONG p5libmul(UWORD tok, ULONG a, ULONG b)
-{
-    struct m68kregs r;
-
-    memset(&r, 0, sizeof r);
-    r.d[0] = a;
-    r.d[1] = b;
-    callregs(tokeroutine(tok), &r);
-    return r.d[0];
-}
-
 /* the register the build's code leaves for the constant subtree p, in
    its type p->tt: the fold in C of each of its operations (exprfold, on
-   the decisions of the build, p5todaybin; a product of lmullib beyond the
-   Long range by the library's routine, p5libmul), as the build's code
-   computed them.  FALSE: not known here (a Float, a value converted
+   the decisions of the build, p5todaybin; a product beyond the Long
+   range modulo 2^32, a Long or Float Mod the port's floor Mod: the port's
+   rule in C, single-expression-emitter task 5.4), as the build's code
+   computes them.  FALSE: not known here (a Float, a value converted
    between two of its nodes, a fold exprfold does not do) */
 /* p5buildval: once per node (P5V_REG), the value kept (the left operands
    of a chain each computed once, p5foldbuild) */
 enum { P5V_REG = 1, P5V_REGOK = 2, P5V_FFP = 4, P5V_FFPOK = 8 };
 static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r);
 static void p5foldchain(struct p5node *p);
+static BOOL p5ffpbuild(struct p5node *p, ULONG *f);
 
 /* the value p5buildvalue gives the node p is computed (a leaf's needs
    no other node's) */
@@ -5803,7 +5788,6 @@ static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r)
     struct exprfold_reg rr;
     struct exprtype_bin d;
     ULONG enc;
-    int64_t a, b;
 
     stackcheck();
     memset(r, 0, sizeof *r);
@@ -5840,29 +5824,32 @@ static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r)
     }
     L = P5(p->t.l);
     R = P5(p->t.r);
+    if (x->op == ETO_MOD && L->tt == T_FLOAT && R->tt == T_FLOAT && p5norm(x->tbefore) == T_FLOAT
+        && p5norm(x->vtype) == T_FLOAT) {
+        /* a Float Mod of constants as domodfloat computes it: both cut by
+           SPFix (mathffp's, through MathBase), the Long floor Mod by the
+           port's rule (single-expression-emitter task 5.4) */
+        ULONG fa, fb;
+        unsigned f = 0;
+        LONG a32, b32;
+
+        d = p5todaybin(x);
+        if (d.path != ETP_PLAIN || d.handler != T_FLOAT || !p5ffpbuild(L, &fa) || !p5ffpbuild(R, &fb))
+            return FALSE;
+        a32 = (LONG)ffpcall(P5_SPFIX, fa, 0, NULL);
+        b32 = (LONG)ffpcall(P5_SPFIX, fb, 0, NULL);
+        if (!b32)
+            return FALSE;
+        exprfold_setl(r, (ULONG)exprarith_whole(ETO_MOD, ET_LONG, a32, b32, &f));
+        return p5norm(d.result) == p->tt;
+    }
     if (L->tt != p5norm(x->tbefore) || R->tt != p5norm(x->vtype) || !p5buildval(L, r) || !p5buildval(R, &rr))
         return FALSE;
     d = p5todaybin(x);
-    if (exprfold_libdep(x->op, &d)) {
-        /* lmullib's product depends on the library beyond the Long range
-           (a Quick's beyond the Quick range): known only within it */
-        struct exprfold_reg l2 = *r, r2 = rr;
-
-        if (!exprfold_prepare(x->op, &d, &l2, &r2) || l2.known != EXF_ALL || r2.known != EXF_ALL)
-            return FALSE;
-        a = (int64_t)(int32_t)l2.v * (int32_t)r2.v;
-        b = d.handler == T_QUICK ? (int64_t)INT32_MAX * 65536 : INT32_MAX;
-        if (a > b || a < -b) {
-            /* design D4: the routine of the lmullib the compiler loaded,
-               called here with the two operands (d0, d1; its product in
-               d0), as the build's code called it */
-            exprfold_setl(r, p5libmul(d.handler == T_QUICK ? quickmult : longmult, l2.v, r2.v));
-            return p5norm(d.result) == p->tt;
-        }
-    }
     if (x->op == ETO_MOD && d.path == ETP_PLAIN && d.handler == T_LONG) {
-        /* a Long Mod is not folded (domodl, nocando): the value its code
-           computes at run time, domodlong's floor Mod */
+        /* a Long Mod of constants by the port's rule, domodlong's floor
+           Mod (single-expression-emitter task 5.4: the user's decision of
+           2026-12-07, also with the CD's modlib) */
         struct exprfold_reg l2 = *r, r2 = rr;
         unsigned f = 0;
 
@@ -8445,26 +8432,6 @@ static BOOL p5buildvalue(struct p5node *p, ULONG *v)
     return TRUE;
 }
 
-/* the constant subtree p has an operator the build does not fold
-   (BNF_NOFOLD: a Long or Float Mod, whose value its code computes when
-   the program runs, a Long Mod by the modlib loaded) */
-static BOOL p5nofold(const struct p5node *p)
-{
-    stackcheck();
-    for (;;) {
-        switch (p->t.kind) {
-        case ETN_BIN:
-            if ((p->x->lflags & BNF_NOFOLD) || p5nofold(P5(p->t.r)))
-                return TRUE;
-            break;
-        case ETN_NEG:
-        case ETN_NOT: break;
-        default: return FALSE;
-        }
-        p = P5(p->t.l);
-    }
-}
-
 /* the values of the left operands of the chain of operators p, from its
    bottom, and p's: each computed (and kept, p5buildval, p5ffpbuild) with
    its left operand's known, so that no recursion follows the chain (the
@@ -8681,7 +8648,7 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
            here; its folds are made as in a tree the pass refuses */
         p->dt = p->tt;
         p->df = ETF_TYPE;
-        if (p->t.kind != ETN_CONST && !p5nofold(p) && p5buildvalue(p, &enc)) {
+        if (p->t.kind != ETN_CONST && p5buildvalue(p, &enc)) {
             p5constset(p, enc, p->tt);
             return;
         }

@@ -358,8 +358,6 @@ static int handler(unsigned op, const struct exprtype_bin *d, struct exprfold_re
         exprfold_setl(l, (int32_t)l->v == -32768 && b == -1 ? 32768u : (uint32_t)(int32_t)(int16_t)v);
         return 1;
     }
-    if (h == ET_LONG && op == ETO_MOD)
-        return 0;                   /* domodl: not folded (nocando) */
     v = (uint32_t)exprarith_whole(op, h, a, b, &f);
     if (f & EXA_TRAP)
         return 0;
@@ -382,12 +380,6 @@ int exprfold_binop(unsigned op, const struct exprtype_bin *d, unsigned left, str
     if (d->path == ETP_MIXED && !d->handler)
         return mixed(op, d, l, r);
     return handler(op, d, l, r);
-}
-
-int exprfold_libdep(unsigned op, const struct exprtype_bin *d)
-{
-    return op == ETO_MUL && (d->path == ETP_PLAIN || (d->path == ETP_MIXED && d->handler))
-           && (d->handler == ET_QUICK || (d->handler == ET_LONG && !d->wordop));
 }
 
 int exprfold_value(const struct exprfold_reg *r, unsigned t, uint32_t *value)

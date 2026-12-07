@@ -1195,18 +1195,6 @@ static void doajsrrout(struct blitzlib *bl, ULONG off);
 static void doajsr(struct blitzlib *bl, ULONG off);
 static void makebtst(UWORD tok);
 
-/* no asm counterpart (single-expression-emitter design D4): the entry of
-   the routine of the token tok in the library loaded, where the code
-   makelsub3 writes in a constant evaluation calls it (doajsr2 in
-   cfetchmode: the library in memory) */
-APTR tokeroutine(UWORD token)
-{
-    struct blitzlib *bl;
-    UBYTE *sub = fetchregs(b2findtoke(token, &bl) + 6);
-
-    return (APTR)((UBYTE *)bl + (L_(sub + 4) & ~1UL));
-}
-
 /* blitz2.s:11474 makelsub3 */
 static void makelsub3(struct blitzlib *bl, UBYTE *sub)
 {

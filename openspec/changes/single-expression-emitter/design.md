@@ -145,11 +145,18 @@ cases of the expression matrix against the run-time conversion's model.
   FFP (`tools/lib/exprmatrix/model.c`'s `ffp_*`, moved to `tools/lib` or
   shared). Rejected: an FFP implementation in the compiler (values equal to
   mathffp only as far as tests sample them; more code).
-- An operation whose value depends on the library loaded (`exprfold_libdep`:
-  a Long or Quick `*` of lmullib; the port's, the CD's or AmiBlitz3's) calls
-  that library's routine from C with the two operands (`callregs` on the
-  routine's entry), as the run code reaches it today. Rejected: the port's
-  rule in C (a different value with the CD's libraries: observable).
+- An operation whose value depends on the library loaded (a Long or Quick
+  `*` of lmullib, a Long or Float `Mod` of modlib; the port's, the CD's or
+  AmiBlitz3's) is folded by the port's rule in C (`exprarith`: the product
+  modulo 2^32, the floor Mod, a Float Mod by SPFix of both first), by the
+  user's decisions of 2026-12-07 (round entries "single-expression-emitter
+  5.4: constant Mod folding with shared code" and "...: the same for
+  p5libmul (lmullib)"): the port's acidlibs are the reference; a build with
+  the CD's acidlibs is supported without a promise of full compatibility;
+  a folded constant Mod gives the original's result except where the port
+  fixes the original modlib (#1197, #1198). Task 4.2 had called the loaded
+  library's routine (`p5libmul`) and left a Long or Float Mod to the
+  library at run time; task 5.4 replaced both.
 - The checks a constant evaluation raises today stay where they are raised:
   the library use of a routine the code would call is still made in
   `cfetchmode` ("Illegal Constant Expression" for a library without

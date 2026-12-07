@@ -83,13 +83,6 @@ int exprfold_divzero(unsigned op, const struct exprtype_bin *d, const struct exp
 int exprfold_binop(unsigned op, const struct exprtype_bin *d, unsigned left, struct exprfold_reg *l,
                    struct exprfold_reg *r);
 
-/** @brief The operation op with the decision d is a routine of lmullib
- *         (longmult, quickmult), whose result on an overflow depends on the
- *         library loaded: the port's (#199 fixed), the CD's or AmiBlitz3's
- *         (the original's).  eval.c calls that library's routine
- *         instead of folding it here, so that a fold gives what that
- *         library gives. */
-int exprfold_libdep(unsigned op, const struct exprtype_bin *d);
 
 /** @brief The result of a fold as its move writes it: the low word for a
  *         type below a Long (move.w), else the long (move.l).  Returns 0
