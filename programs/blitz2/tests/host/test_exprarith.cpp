@@ -2688,6 +2688,46 @@ TEST_CASE("exprarith: a decimal number to the nearest Float (#1239)", "[exprarit
     CHECK(f == EXA_OVF);
 }
 
+// exprarith_q_ffp (change constant-fold-pass-values, design D2.5 R1): an
+// exact rational as the nearest FFP value, rounded once by SPFlt's rule;
+// the patterns as exprarith_dec_ffp gives them for the same decimal values,
+// the others computed by hand from the exact value
+TEST_CASE("exprarith: an exact rational to the nearest Float (R1)", "[exprarith]")
+{
+    unsigned f = 0;
+
+    // the decimal values of the change's forms: 0.1*3*10, 10^-6
+    // (0.001*0.001), 1.3 and -1.3, 1E-6*3, 1.5E3*0.1, .25*0.1, 10^10
+    // (1e5*1e5); 2/3 and 1/7
+    CHECK(exprarith_q_ffp(3, 1, &f) == 0xc0000042u);
+    CHECK(exprarith_q_ffp(1, 1000000, &f) == 0x8637bd2du);
+    CHECK(exprarith_q_ffp(1, 1000000, &f) == exprarith_dec_ffp(1u, -6, 0, &f));
+    CHECK(exprarith_q_ffp(13, 10, &f) == 0xa6666641u);
+    CHECK(exprarith_q_ffp(-13, 10, &f) == 0xa66666c1u);
+    CHECK(exprarith_q_ffp(13, -10, &f) == 0xa66666c1u);
+    CHECK(exprarith_q_ffp(-13, -10, &f) == 0xa6666641u);
+    CHECK(exprarith_q_ffp(3, 1000000, &f) == 0xc9539c2eu);
+    CHECK(exprarith_q_ffp(150, 1, &f) == 0x96000048u);
+    CHECK(exprarith_q_ffp(1, 40, &f) == 0xcccccd3bu);
+    CHECK(exprarith_q_ffp(10000000000, 1, &f) == 0x9502f962u);
+    CHECK(exprarith_q_ffp(2, 3, &f) == 0xaaaaab40u);
+    CHECK(exprarith_q_ffp(1, 7, &f) == 0x9249253eu);
+    // ties as SPFlt rounds the Longs: 16777217 and 16777219 up; 16777216.5
+    // below the midpoint down, 16777217.5 above it up
+    CHECK(exprarith_q_ffp(16777217, 1, &f) == 0x80000159u);
+    CHECK(exprarith_q_ffp(16777219, 1, &f) == 0x80000259u);
+    CHECK(exprarith_q_ffp(33554433, 2, &f) == 0x80000059u);
+    CHECK(exprarith_q_ffp(33554435, 2, &f) == 0x80000159u);
+    // 0, a denominator 0 (no value: 0), 1/(2^63-1) (2^-63, $80000002)
+    CHECK(exprarith_q_ffp(0, 5, &f) == 0u);
+    CHECK(exprarith_q_ffp(5, 0, &f) == 0u);
+    CHECK(exprarith_q_ffp(1, INT64_MAX, &f) == 0x80000002u);
+    CHECK(f == 0);
+    // 2^63-1 rounds up to 2^63: above the largest Float
+    CHECK(exprarith_q_ffp(INT64_MAX, 1, &f) == 0xffffff7fu);
+    CHECK(f == EXA_OVF);
+}
+
 // exprarith_dec_q48 (#1250): a decimal number as 48.16 cut down; the
 // fraction given as its first digits (after the exponent moved the point)
 // and a rest bit; the expected values computed by hand

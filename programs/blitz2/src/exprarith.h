@@ -184,6 +184,19 @@ int32_t exprarith_mixed(unsigned op, int32_t a, int aq, int32_t b, int bq, unsig
  * unary operator). */
 uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags);
 
+/** @brief An exact rational n/d as the nearest FFP number (the conversion of
+ *         a folded Float-class constant at its consumer, change
+ *         constant-fold-pass-values design D2.5, R1).
+ *
+ * Rounded once, by the rule of exprarith_dec_ffp (mathffp's SPFlt: a value
+ * from the midpoint of two Floats up to the larger one), in 64-bit
+ * integers: the quotient's bits are divided out one by one until 64 of
+ * them are known, the bits behind them cut (they cannot carry a value past
+ * a midpoint, which the 64 bits reach exactly).  The sign is that of n/d
+ * (the FFP sign bit $80; 0 has none).  0 for n or d 0 and below the
+ * smallest Float; above the largest Float EXA_OVF and $FFFFFF7F. */
+uint32_t exprarith_q_ffp(int64_t n, int64_t d, unsigned *flags);
+
 /** @brief A decimal number as a 48.16 value cut down (#1250: the reading
  *         of a literal as a Quick or a 48.16 constant).
  *

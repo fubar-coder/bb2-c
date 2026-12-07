@@ -29,22 +29,23 @@
 !EndTestCase
 
 !TestCase{overflow_forms}
-  ; the forms whose exact decimal value leaves 64 bits (D2.2: the fallback,
-  ; the variable form bit for bit; of1 underflows to 0 in FFP)
-  of1.f=1E-6*1E-6*1E-6*1E-6 : of2.f=0.1*0.1*0.1 : of3.f=0.001*0.001
-  oa.f=1E-6 : ob.f=0.1 : oc.f=0.001
-  ov1.f=oa*oa*oa*oa : ov2.f=ob*ob*ob : ov3.f=oc*oc
+  ; of1's exact decimal value leaves 64 bits (D2.2: the fallback, the
+  ; variable form bit for bit; it underflows to 0 in FFP); of2's is 1/1000,
+  ; whose nearest Float the FFP product gives too (0.001*0.001, which moves,
+  ; is in const-fold-values-point-literals, case small_product)
+  of1.f=1E-6*1E-6*1E-6*1E-6 : of2.f=0.1*0.1*0.1
+  oa.f=1E-6 : ob.f=0.1
+  ov1.f=oa*oa*oa*oa : ov2.f=ob*ob*ob
   !CheckEq{Peek.l(&of1),0,"of1"}
   !CheckEq{Peek.l(&of2),$83126F37,"of2"}
-  !CheckEq{Peek.l(&of3),$8637BE2D,"of3"}
   !CheckEq{Peek.l(&ov1),0,"ov1"}
   !CheckEq{Peek.l(&ov2),$83126F37,"ov2"}
-  !CheckEq{Peek.l(&ov3),$8637BE2D,"ov3"}
 !EndTestCase
 
 !TestCase{literal_forms}
-  ; an exponent or no whole part inside a fold (a literal whose digits the
-  ; reader does not keep: the fallback)
+  ; an exponent or no whole part inside a fold: the reader keeps their
+  ; digits and decimal exponent, so they fold by their decimal values
+  ; (3E-6, 150, 0.025), whose nearest Floats the FFP products give too
   xf1.f=1E-6*3 : xf2.f=1.5E3*0.1 : xf3.f=.25*0.1
   xa.f=1E-6 : xb.f=1.5E3 : xc.f=0.1 : xd.f=.25
   xv1.f=xa*3 : xv2.f=xb*xc : xv3.f=xd*xc
@@ -64,9 +65,10 @@
 !EndTestCase
 
 !TestCase{divisor_exact_zero}
-  ; D5: the exact divisor is 0 (0.1*3*10-3), the FFP divisor is not
-  ; ($40000042 - 3): the source compiles and the quotient is today's (about
-  ; 4194304); the same under a second fold
+  ; D5: the exact divisor is 0 (0.1*3*10-3), the FFP divisor is not: the
+  ; source compiles, the fold has no exact value and is computed in FFP as
+  ; its variable form (the fallback, D2.2), the original's quotient (about
+  ; 4194304); task 4.1 makes it "Division by Zero"
   x.f=1/(0.1*3*10-3)
   !CheckEq{Peek.l(&x),$80000057,"x"}
 !EndTestCase

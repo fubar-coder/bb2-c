@@ -1,0 +1,31 @@
+# PREV_INTENDED of task 2.3 (the Float-class fold by D2f, R1 and the fallback)
+#
+# prev = ab0c81107 with PREV_NOTLARGER=ON; `ctest --preset all -R
+# 'prev|corpus|compiler_|site_examples|ted_ab'` (1,147 tests) on 2026-12-07.
+# No executable grew; no library and no file TED writes differs.
+#
+# corpus, corpus_runerr: t02_float.bas:8 `NPrint "small ",0.001*0.001`,
+#   $8637BE2D (the FFP product) to $8637BD2D (10^-6's nearest Float); the
+#   output stays `.000001`.
+# corpus_cd_prev: CHECKBOARD.BB2:16 `z1.q=352/(260*0.05)` $1B1562 to
+#   $1B13B1, :17 `z2.q=352/(80*0.05)` $580581 to $580000; LINE_TORUS1-6
+#   `ang1.q=(2*Pi)*(#sc1/#num)` $202B to $2026 (design D2.4).
+# The tests of the change: const-fold (f8, f9, q1), const-fold-values (the
+#   guard's constant forms under a Long and a Word: the same values, the
+#   whole constant written instead of its Float and the run-time
+#   conversion), const-fold-values-compare (#1293), -quick-decimal (q4),
+#   const-fold-values-point-literals (#1292).
+corpus:t02_float
+corpus_runerr:t02_float
+corpus_cd_prev:BUM10A/BUM10EXAMPLES2/TEDSDEMOS/CHECKBOARD.BB2
+corpus_cd_prev:BUM10A/BUM10EXAMPLES2/TEDSDEMOS/LINE_TORUS6.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS1.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS2.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS3.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS4.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/TEDDEMOS/LINE_TORUS5.BB2
+blitz2_const_fold_prev:const-fold
+blitz2_const_fold_values_compare_prev:const-fold-values-compare
+blitz2_const_fold_values_prev:const-fold-values
+blitz2_const_fold_values_quick_decimal_prev:const-fold-values-quick-decimal
+bug_orig_const_fold_values_point_literals_prev:const-fold-values-point-literals
