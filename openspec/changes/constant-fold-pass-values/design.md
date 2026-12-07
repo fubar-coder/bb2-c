@@ -246,7 +246,7 @@ zero: $75304CCC, #1250's value (the minus is an operator in both: the cut
 of the magnitude). So `q=30000.3+0` keeps today's value and the
 contradiction does not arise under D2f.
 
-**D2.5 The conversion at the consumer: one rounding (Decide (e)).** "Rounded
+**D2.5 The conversion at the consumer: one rounding (answered (e): R1).** "Rounded
 once" needs a conversion of an exact rational to the nearest FFP value in
 one step; today's `p5encode` does `SPFlt`/`SPFlt`/`SPDiv` through mathffp
 (Context). Options:
@@ -540,10 +540,11 @@ for the tests, D2f.
 (c) D6 was rated Plan (unreachable by the evidence); it becomes a
 question only if the inventory finds a source.
 
-(e) D2.5: the conversion at the consumer: R1 an integer conversion, rounded
-once, no library (recommended), or R2 mathffp's `SPFlt`/`SPDiv` as
-today (up to three roundings, by the host's mathffp). Open: whether answer
-(b) ("so lassen, wie es ist") covers this conversion.
+(e) D2.5: the conversion at the consumer. Answered by the user on
+2026-12-07 (round entry "constant-fold-pass-values (e): the conversion at
+the consumer"): "R1 Ganzzahl-Umwandlung (Recommended)": an integer
+conversion of the exact rational to the nearest FFP by `SPFlt`'s rule,
+rounded once; mathffp only in the fallback.
 
 ## Contradictions (rule 2, named, not resolved)
 
