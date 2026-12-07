@@ -805,9 +805,36 @@ walks have other frames than the build's code.
   changes `evalbuild`'s frame through LTO's inlining of `p5end` and with
   it which deep expressions the 32 KB stack takes; `cmpconst`, `ownleft`
   and D7's library use not started.
-- Found in the acceptance of 5.4 (a change of task 5.2):
-  directmode-stack's case lines expects its line `g` (a deep expression
-  in direct mode) to end with "Expression too Complex"; since 5.2 the
-  smaller frames of the pass's walks let it compile (g = -64), as the
-  original 1.95 compiles it (the test's own comment). An expectation of
-  a limit of the port that moved, the user's decision.
+- Task 5.4 (E0 to E3, by the user's decisions of 2026-12-07;
+  reports/slice4-rest-analysis.md). `p5end` is `noinline` (the frame of
+  `evalbuild` 84 bytes per nested evaluation, `p5end` 252 with its own
+  check; the #1080 nesting and the deep direct-mode line compile as in the
+  original). E1: `idxnarrow` and `rawcutact` gone (prev list empty). E3: a
+  constant Long or Float Mod and lmullib's product folded by the port's
+  rule (22 executables smaller, -2,616 bytes; the 11 CD-library cells
+  moved to the original compiler's deviations). E2: `operate` writes the
+  operators of strings only, `compareop` and `mixedop`'s handler part
+  gone (prev list empty). `blitz2-compiler`: 218,296 bytes at the end;
+  slice 4 net +1,300 against 2ecacf976 and +4,836 against e80cc740a;
+  the analyst's estimate for the end was 218,100. Kept: `mixedop`'s
+  switch and `cmplq`, `negemit`/`notemit`/`cutact`/`rawcut` (an element
+  read outside an expression).
+- Part B (`cmpconst`, `ownleft`) taken back by the user's stop rule: with
+  both disabled `blitz2-compiler` is 217,552 (-744) but four matrix
+  drivers grow (dq-a and dq-b-fix1177-01 by 164, pq-a and
+  pq-b-fix1177-01 by 168 bytes: Long-against-Quick comparisons with
+  constants). It moves with D7 (`convprep`/`opprep`) to a later change.
+- The stack at 0e1bf16db (E1 to E3 do not touch the walks): per right
+  level `typed` 132, `cls_val` 128, `p5apply` 32, `cls_of` 112,
+  `frac_value` 104; the deepest path below a check 676 bytes;
+  `STACKRESERVE` unchanged.
+- directmode-stack's line `g` (a deep expression in direct mode) has
+  compiled since task 5.2, as the original 1.95 compiles it; by the
+  user's decisions of 2026-12-07 it stays so.
+- Acceptance (clean rebuild, prev 2ecacf976, `PREV_NOTLARGER` on, the
+  union list of 163 entries): `all` 2,922 of 2,922; `bug-orig` 19 of 26
+  failing on purpose (as before); `originals` 1,745 of 1,747 (the
+  stringfunclib mid-overflow cell orig195,cd, where the original corrupts
+  memory depending on the machine state, and a timeout of
+  `bug_orig_record_ted_wb_info_shortread` under load, passing alone; both
+  on issue #1287); `perf` 25 of 25.
