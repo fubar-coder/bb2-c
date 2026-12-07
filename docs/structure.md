@@ -165,6 +165,10 @@ tools/                       host tools (overview: tools/README.md):
   ffpref/                    the mathffp reference data: convert; amiga/:
                              its generator ffpgen (m68k, the target
                              ffp-rom-reference, by hand)
+  mathffplib/                the port's mathffp.library (m68k, a target of
+                             the amiga preset): lib/ffp as an Amiga
+                             shared library, loaded by every host
+                             compile under volamos (--libs-dir)
   tests/                     tests of lib/ with inputs from memory
 openspec/                    OpenSpec: specs/ (what is specified),
                              changes/ (planned and archived changes)
