@@ -11,11 +11,24 @@ the predecessor is merged):
   writes every numeric expression. It computes a constant subtree's value
   by its classes as an exact rational (`struct rq`, `rq_make`
   exprtyping.c:48, `rq_op` :74; `p5qval`), and writes it at its consumer
-  (`p5constapply` 8530, `p5encode` 6141; a Float by rounding the exact
-  rational once). A Float literal's exact value is its FFP number
-  (`p5ffpq` 5312: num/den with a power-of-two denominator); from 2^60 on
-  or below 2^-60, or after an operation whose cross products leave 64 bits
-  (`0.1*0.1*0.1`: denominator 2^81), the value is "not known".
+  (`p5constapply` 8530, `p5encode` 6141). A Float literal's exact value is
+  its FFP number (`p5ffpq` 5312: num/den with a power-of-two denominator);
+  from 2^60 on or below 2^-60, or after an operation whose cross products
+  leave 64 bits (`0.1*0.1*0.1`: denominator 2^81), the value is "not
+  known". The conversion of a rational to a Float at the consumer is not
+  one rounding today: `p5encode`'s Float case (main, bcd9cb190) halves
+  numerator and denominator into 32 bits and calls mathffp's `SPFlt` for
+  each and `SPDiv` for the quotient, so up to three roundings, each by the
+  mathffp the compiler runs with. To a Quick a Float-class value is cut
+  towards zero to 1/65536, to a whole number cut towards zero (the same
+  function).
+- A point literal is read by `libcall.c` (#1239): the digit string and a
+  decimal exponent (up to 19 digits in 64 bits, a "rest not 0" bit); the
+  literals the original reads keep the old path's FFP value bit for bit
+  (it calls `SPFlt` and `SPDiv`), the others take
+  `exprarith_dec_ffp` (exprarith.c:495: the nearest FFP value of
+  sig * 10^dexp in integers, by `SPFlt`'s rounding rule, no library). A
+  Quick reading takes the digits exactly, cut to 1/65536 (#1250).
 - The build-value block (analysis `tasks/build-value-analysis.md`, section
   1): `p5today`/`p5todaybin` (5591, 5629: the old build's type per node),
   `p5buildval`/`p5buildval1` (5692, 5707) with `exprfold.c`'s register
@@ -36,34 +49,76 @@ the predecessor is merged):
 - mathffp: the tester's comparison of 2026-12-07
   (`tasks/ffp-rom-reference/README.md`): volamos' built-in mathffp differs
   from the Kickstart ROM's (SPMul 202, SPDiv 287, SPAdd 2,105, SPSub 2,843
-  of 39,166 pairs), AROS's 41.1 more (SPMul 19,827 of 39,400: it
-  truncates where the ROM rounds). The ROM's results of 45,023 calls on
-  400 operands are reference data.
+  of 39,166 pairs, SPFlt 22 of 901), AROS's 41.1 more (SPMul 19,827 of
+  39,400: it truncates where the ROM rounds). The ROM's results of 45,023
+  calls on 400 operands are reference data. volamos loads a 68k library
+  file given with `--libs-dir` instead of its built-in one (the AROS run
+  of that comparison).
 - The host model `tools/lib/exprmatrix/model.c` has an FFP in C (`ffp_add`
   301, `ffp_mul` 350, `ffp_div` 362, `ffp_flt`, `ffp_fix`; `em_ffp_*`
   377-381), but uses `__int128`: compiled for the 68000 it fails
   ("'__int128' is not supported on this target", measured in the
-  scratchpad). `blitz2-compiler` links libgcc's `__muldi3`, `__divdi3`,
-  `__udivdi3`, `__umoddi3` and no soft-float routine (its map file).
+  scratchpad).
+- Host compiles (spec `testing/host-compile`, `tools/lib/volamos/volamos.c`
+  `volamos_argv`): the comparisons of one source with the prev build
+  (`PREFIX_ID_prev`, `NAME_prev`, their selftests) and the compile-only
+  cells of case tests compile under volamos when it is usable, both sides
+  of a comparison in one runtime; the batches (`compiler_prev`,
+  `corpus_cd_prev*`, ...) and every test that runs a program compile in
+  the emulator, whose Kickstart has the ROM's mathffp.
+
+## The user's answers (2026-12-07)
+
+Round `first-release`, entry "constant-fold-pass-values: questions (a),
+(b), (d)":
+
+- (a): "A1 sofort, wenn sicher (Recommended)" (D5).
+- (b): "Ich glaube nicht, dass das ein Problem ist. Ich würde das so
+  lassen, wie es ist und nur für Host-Tests FFP in C nachprogrammiert haben
+  wollen. Der Grund, warum ich glaube, dass es ein non-Issue ist, ist, dass
+  der Compiler selbst ja korrekt arbeitet und nur die Library das Problem
+  ist und der Compiler im Normalfall im Emulator genutzt wird. Für unsere
+  Tests würde ich empfehlen FFP in C als eigene .library an volamos zu
+  übergeben, falls wir wirklich exakt das ROM-Verhalten benötigen." (D4)
+- (d): "D2f Dezimalbrüche (dein Vorschlag)" (D2).
+
+Round entry "D2f: why decimal fractions; what is not acceptable"
+(2026-12-07): "Ich glaube, dass die D2f-Brüche sinnvoller sind, weil jeder
+weiss, dass Operationen auf Zahlentypen mit Nachkommastellen zwangsläufig
+ungenau sind. Mit Binärzahlen hat man ein Problem mit n+=0.2 und mit
+Dezimalzahlen ein Problem mit n+=1/3. Das gehört einfach dazu und deshalb
+ist diese Abweichung akzeptabel. Was nicht akzeptabel ist, ist wenn
+`-1.3*l` unter einem long zu `-1*l` wird." (D2, guard of D2.3)
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Every folded constant takes the pass's value, the variable form; no
-  code computes a second value the old build's way.
-- A fold gives the same value whichever mathffp the compiler runs with.
+- Every folded constant takes the pass's value; no code computes a second
+  value the old build's way. A point literal in a Float-class fold is its
+  exact decimal value, the fold exact, the result converted once at its
+  consumer (D2).
+- A constant with a point is never cut to a whole number before its
+  operation (the user's "`-1.3*l` ... nicht ... `-1*l`"), with or without
+  a fold.
+- The compiler keeps calling mathffp where it computes in FFP (the
+  fallback of D2); a host compile of the tests gives the executable an
+  emulator compile gives (D4: the port's mathffp.library under volamos).
 - Every constant the block folds today is still folded (no constant
   becomes run-time code, no executable grows).
 - The errors of constant expressions keep their message and line; "the
   first of two errors" changes only in the case D5 names.
-- `blitz2-compiler` smaller by about 5 KB (measured per slice; low
-  confidence).
+- `blitz2-compiler` smaller by about 5.5 to 6.5 KB (measured per slice;
+  low confidence).
 
 **Non-Goals:** #1289 (the run-time quotient below a Float top); a Float
-value in a constant evaluation (#1286); volamos' mathffp; run-time code;
+value in a constant evaluation (#1286); volamos' built-in mathffp; an FFP
+in C inside the compiler (answer (b)); the old path's literal reading
+(`libcall.c`, #1239: a lone literal keeps its FFP value); run-time code;
 `cmpconst`/`ownleft` and D7 of `single-expression-emitter`; AB3 mode;
-library and TED results.
+library and TED results; the release build's compile of `defaultdbug`
+under volamos (`first-release` task 2.5: it does not get the port's
+mathffp.library here, D9).
 
 ## Decisions
 
@@ -74,129 +129,223 @@ values: a 1-bit difference is acceptable" ("Die Differenz von 1 Bit ist
 akzeptabel, vor allemim Nachkommabereich.") and "Constant values without
 the build-value block: both groups accepted; AROS comparison" ("Ja, beide
 Gruppen sind ok.") cover the values of folded constants without the block,
-the case of this change. The values that move are the analysis' groups
-(a) (a Float-class constant under a Quick, CHECKBOARD.BB2) and (b) (a
-Float-typed fold with a Quick-class subtree, LINE_TORUS1-6), and the
-last-bit cases. Each difference to the originals becomes a declared
+the case of this change; answer (d) and the entry "D2f: why decimal
+fractions" ("deshalb ist diese Abweichung akzeptabel") cover the
+differences D2f makes from the variable form. The values that move are
+listed in D2.4. Each difference to the originals becomes a declared
 deviation of the test (`[deviations."compiler=orig..."]`) and, where a
 user meets it, a row of kind B in `docs/blitz2/deviations.md`.
 
 Stop rule (from the first entry's rule "larger differences asked
 separately"): a value that moves by more than one bit and is not of
-group (a) or (b), or any value of a constant evaluation (`#`, `CNIF`, a
-size, an assembler operand), stops the task and goes to the coordinator.
+D2.4's lists, or any value of a constant evaluation (`#`, `CNIF`, a size,
+an assembler operand), stops the task and goes to the coordinator. A
+folded comparison that decides differently from its variable form
+(D2.3) is the accepted consequence of answer (d), not a stop.
 
-### D2. Float class: folded in FFP in the order of the classes (Decide (d))
+### D2. Float class: decimal fractions, rounded once (answer (d): D2f)
 
-Today the pass rounds a Float-class constant's exact rational once; where
-that overflows, the block's FFP value is kept. Without the block the pass
-needs a value for those constants. Options:
+Answered (d): "D2f Dezimalbrüche (dein Vorschlag)". The options D2a-D2e
+of the proposal stay in the history of this file (commit bcd9cb190); D2a
+remains as the fallback.
 
-| Option | Value of a Float-class fold | Overflow | Size (blitz2-compiler) | Spec |
+**D2.1 The rule.** A point literal in a constant fold of Float class is
+its exact decimal value n/10^k (the digits and the decimal exponent #1239's
+reader already has; the literal node keeps n and k beside its FFP value).
+The operations of the Float-class subtree are exact in the classes'
+rationals (`rq_op`, with the cross-reduction below). The value is
+converted once, at the consumer, by the consumer's conversion: to a Float
+the nearest FFP value, to a Quick cut towards zero to 1/65536, to a whole
+number cut towards zero (the conversions of today's `p5encode`, the spec's
+conversion requirements). Whole and Quick-class subtrees keep their class
+values (a Quick-class subtree cut to 16.16 by its class): D2f changes only
+the value of a Float-class literal inside a fold. A lone literal (`f=1.3`,
+`q=30000.3`) is not a fold and keeps its reading: the Float reading its
+FFP value (#1239, "Nur wo alter Weg scheitert (Recommended)"), the Quick
+reading its digits cut to 1/65536 (#1250). `Pi` keeps its FFP number as
+its exact value (a power-of-two denominator; D7).
+
+**D2.2 The fallback.** Where the exact value of a Float-class subtree is
+"not known" (a numerator or denominator leaves int64: `1E-6*1E-6*1E-6*1E-6`,
+denominator 10^24; a literal of more than 19 significant digits, whose
+reading has the "rest" bit), that subtree is folded by D2a, as the plan
+gave it and answer (d)'s rule names ("the fallback where the rational
+overflows as the plan gives it"): from its leaves, each operation in FFP
+in the order of the classes, through the mathffp the compiler runs with
+(answer (b)); a literal's operand value is then its FFP number, a whole or
+Quick subtree converted as the run-time conversion converts it (D3). The
+fallback gives the variable form bit for bit.
+
+`Point: D2a as the fallback — the FFP walk's order or a conversion differs from the variable form's code for some form — L2 Possible / I2 Medium / E2 Reasoned → Plan` (the user chose the fallback as planned; a mismatch is found by the value tests of 1.1 against their variable forms and corrected in task 2.3; the values are within the overflow forms only)
+
+**D2.3 Consequences, declared.** By answer (d) and its reason ("Mit
+Binärzahlen hat man ein Problem mit n+=0.2 und mit Dezimalzahlen ein
+Problem mit n+=1/3. Das gehört einfach dazu und deshalb ist diese
+Abweichung akzeptabel."):
+
+- A Float-class fold can differ from its variable form in the last bit:
+  `f=0.1*3*10` is 3.0 ($C0000042), the variable form `a=0.1 : f=a*3*10`
+  and the originals $C0000142.
+- A fold of a lone literal is the literal's nearest Float, the literal
+  alone its old-path value: `f=1.3+0` is $A6666641 (the nearest Float of
+  1.3), `f=1.3` stays $A6666741 (1.30000007, the #1239 entry "the reading
+  of a long number").
+- A folded comparison of Float-class constants compares exact values:
+  `If 0.1*3=0.3` is true; its variable form compares two FFP values, which
+  can differ, and can be false. A comparison of a variable with a folded
+  constant (`f=1.3 : If f=1.3+0`) can differ from the same comparison
+  with the lone literal.
+- Each of these is a declared deviation of its test against the originals
+  and a kind-B row in `docs/blitz2/deviations.md` ("A constant expression
+  with a point is computed with its written decimal values"), and a
+  scenario of the spec delta.
+
+The guard (the entry's "Was nicht akzeptabel ist, ist wenn `-1.3*l` unter
+einem long zu `-1*l` wird"): a constant with a point is never whole
+(spec `compiler/expression-types`, "A constant with a point is read by its
+operands"); D2f keeps that, with and without a fold. The value tests of
+task 1.1 pin `-1.3*l` and `1.3*l` with l = 3, -3 and 10 under a Long, a
+Word and a Quick destination, and the constant forms `-1.3*3`,
+`-1.3*10`; l = 10 is there because with l = ±3 the cut of -3.9 towards
+zero (-3) cannot tell the two readings apart under a whole destination.
+
+**D2.4 Values that move (analysis tables 2(a)-(c), recomputed for D2f
+exactly; to be confirmed by task 1.1 on the emulator):**
+
+| Form | Today (block) | D2f | Variable form | Originals |
 |---|---|---|---|---|
-| **D2a FFP per operation, every Float-class operation** (recommended) | the variable form bit for bit (the same FFP operations in the same order, the conversions as the run-time ones) | none: FFP does not overflow before the run time would | the FFP arithmetic (D4) plus a walk of the Float-class nodes, about +200 to +400 (E1) | holds as written |
-| D2b FFP only where the rational overflows (the brief's wording) | exact rational rounded once; the last bit can differ from the variable form (`f=0.1*3*10`: $C0000042 against $C0000142, analysis 2(c)) | FFP fold | as D2a | the requirement needs a Float exception (a spec change resting on a recorded answer: the user's) |
-| D2c binary float in integer arithmetic (64-bit mantissa, power-of-two exponent), rounded once to FFP by the ROM's rule | more precise than FFP; exact for a product of two FFP literals (48 bits), rounded at 64 bits beyond (three 24-bit mantissas are 72 bits) and in every quotient (a quotient brings non-power-of-two denominators back) and in a sum of far apart exponents; so the last bit can differ from the variable form as in D2b | handled | 64x64 product and 128/64 quotient by hand, normalising, the rounding: about +600 to +1,000 (E1) | as D2b |
-| D2d `double` (the user's question) | rounded once from `double` (53 bits): differs from the variable form as D2b; `double`'s rounding is not the ROM's | handled up to 1e308 | libgcc soft-float (`__adddf3`, `__subdf3`, `__muldf3`, `__divdf3`, conversions), none linked today: about +2 to +4 KB (E1) | as D2b |
-| D2f a point literal as its exact decimal fraction n/10^k (the user's proposal of 2026-12-07, below), rounded once at the consumer, a fallback beyond int64 | the exact decimal value rounded once: differs from the variable form more often than D2b (`b=0.1*3` against `a=0.1 : b=a*3` in the last bit), and a folded comparison can flip (`If 0.1*3=0.3` true, the run-time FFP comparison of the variable form may be false) | still needs D2a or D2c as the fallback (10^k denominators leave int64 from 10^19 on: `0.1^19`, `1E-6*1E-6*1E-6*1E-6`) | the fallback's plus about +50 to +150 (E1: the digits are read anyway, #1239's reader; the literal node keeps n and k) | the requirement becomes "the exact value, rounded once" for Float class (a spec change resting on recorded answers: the user's) |
-| D2e refuse (an error where the rational overflows) | - | "Numeric Over Flow" for sources that compile today | smallest | **I5**: sources the originals compile are refused (D-044) |
+| `q=0.1*3` | $4CCB | $4CCC | $4CCC | $4CCB |
+| `q=0.3*3`, `q=0.3+0.3+0.3` | $E664 | $E666 | $E666 | $E664 |
+| `q=1.1*1.1` | $135C1 | $135C2 | $135C2 | $135C1 |
+| `q=100.3*2` | $C89998 | $C89999 | $C8999A | $C8999A |
+| `q=0.7*10` | $6FFFE | $70000 | $70000 | $6FFFE |
+| `q=-0.1*3` | $FFFFB335 | $FFFFB334 | $FFFFB334 | $FFFFB335 |
+| `z1.q=352/(260*0.05)` (CHECKBOARD.BB2:16) | $1B1562 | $1B13B1 | $1B13B1 | $1B1562 |
+| `z2.q=352/(80*0.05)` (CHECKBOARD.BB2:17) | $580581 | $580000 | - | $580581 |
+| `f=0.1*3*10` | $C0000142 | $C0000042 | $C0000142 | $C0000142 |
+| `f=1.0/3+1.0/3` (Quick class) | $AAAAAB40 | $AAAA0040 | $AAA80040 (#1289) | $AAAAAB40 |
+| `f=1.0/3*3` (Quick class) | $80000041 | $FFFF0040 | $FFFC0040 (#1289) | $80000041 |
+| `f=1.0/3.0/7.0` (Quick class) | $C30C313C | $C30B6E3C | $C309253C | $C30C313C |
+| `ang1.q=(2*Pi)*(4/200)` (LINE_TORUS1-6) | $202B | $2026 | $2026 | $202B |
 
-The user's double question, assessed: what the question aims at (keep
-fractions in the compiler, convert only where the constant is needed as a
-Quick) is what the pass does already, with exact rationals instead of
-`double`: a constant is converted once, at its consumer (D2 of
-`single-expression-emitter`). `double` would add soft-float to the 68000
-program (libgcc, not linked today), give values that are neither the
-variable form nor the originals' (its rounding is not mathffp's), and be
-needed only for the rare overflows. D2a gives the variable form by
-construction and removes the overflow with it.
+Unchanged by D2f (the block's value is already the exact decimal value
+cut, and #1250's digits for the lone literal): `q=30000.3+0` $75304CCC,
+`q=1-32767.9999` $80010007 (`const-fold` q3, `compiler-quick-literal-wrap`
+`l_one_minus`: its deviation and the #1070 row of
+`docs/blitz2/deviations.md` stay), `q=128.1+0` $801999, `q=13333.2*2`
+$682A6666, `q=20000.7+10000.7` $75316666. `q=100.3*2` is new: 1 LSB from
+today, the variable form and the originals (within "Die Differenz von 1
+Bit ist akzeptabel"). The rows of Quick class (`1.0/3...`) and `Pi` move
+as in the plan before (the classes' value; D2f does not touch them).
 
-The user's second proposal (2026-12-07, through the coordinator): "Would
-it make sense to interpret 'simple' numbers with a decimal point as a
-fraction by default, and only take the number as a Quick or Float when
-the denominator exceeds a certain limit?" Assessed as D2f:
+#1250 and D2f for a lone literal (contradiction 1 of the earlier design):
+D2f's decimal reading agrees with #1250. A Quick literal is #1250's digits
+cut towards zero to 1/65536; the same literal in a Float-class fold
+(`q=30000.3+0`) is 300003/10, converted to the Quick by the cut towards
+zero: $75304CCC, #1250's value (the minus is an operator in both: the cut
+of the magnitude). So `q=30000.3+0` keeps today's value and the
+contradiction does not arise under D2f.
 
-- Precedent and size: a Quick literal is already read by its digits
-  (#1250, "Ja, exakter Wert (Recommended)"); the Float reading keeps its
-  FFP value bit for bit (#1239, "Nur wo alter Weg scheitert
-  (Recommended)"), and D2f would not change a lone literal (`f=0.1` stays
-  its FFP number), only the folds. The code is small (the reader has n and
-  k), but D2f does not remove the fallback: decimal denominators overflow
-  too, so D2a or D2c is needed beside it.
-- Values: Float-class folds move away from the variable form (the spec
-  rule) and from the originals (whose folds are FFP per operation, the
-  block's values): `f=0.1*3` is the FFP number nearest 0.3, the variable
-  form is FFP(0.1) times 3 rounded by SPMul; they can differ in the last
-  bit (accepted for this case: "Die Differenz von 1 Bit ist akzeptabel").
-  A folded comparison is not a 1-bit difference: `If 0.1*3=0.3` (both
-  sides constant) becomes true where the variable form compares two FFP
-  values that can differ, so a branch of the program changes. That is not
-  covered by the recorded acceptances (the rule "larger differences asked
-  separately").
-- Tests and deviations: the Float cells of `const-fold`, the
-  expression-matrix cells with a Float constant operation (their model
-  learns the decimal reading), the folded comparisons of the
-  comparison tests; each difference to the originals a declared
-  deviation; a kind-B row in `docs/blitz2/deviations.md` for the folded
-  comparisons.
-- Spec: "A constant expression gives the value of its variable form"
-  becomes, for Float class, "the exact value of the written digits,
-  rounded once at the consumer"; its scenario `f=0.1*3*10` equal to the
-  variable form goes.
-- Recommendation: not D2f; D2a keeps one rule (the variable form) for
-  every class, and a fold never decides a comparison differently from the
-  same expression with variables.
+**D2.5 The conversion at the consumer: one rounding (Decide (e)).** "Rounded
+once" needs a conversion of an exact rational to the nearest FFP value in
+one step; today's `p5encode` does `SPFlt`/`SPFlt`/`SPDiv` through mathffp
+(Context). Options:
 
-`Point: D2f instead of D2a — a folded comparison of Float constants decides differently from its variable form — L3 Likely / I3 Observable / E2 Reasoned → Decide` (named for the user's choice; not recommended)
+| Option | Value | Library at compile time | Size |
+|---|---|---|---|
+| **R1 an integer conversion** (recommended): n/d to the nearest FFP value by `SPFlt`'s rule in 64-bit integers (`exprarith_dec_ffp`'s method, generalised to a denominator; no FFP arithmetic) | rounded once, the same on every host | only in the fallback (D2.2) | +100 to +250 (E1), minus the `SPFlt`/`SPDiv` calls of `p5encode` |
+| R2 keep `SPFlt`/`SPDiv` through mathffp | up to three roundings (n of more than 24 bits, the quotient): can differ in the last bit from "rounded once"; by the host's mathffp (22 SPFlt and 287 SPDiv differences of volamos' built-in) | every Float-class fold | 0 |
 
-D2a keeps the classes as they are (the rationals still decide types and
-the whole/fraction questions); only the value written for a node of Float
-class comes from the FFP walk: its operands' values (a Float literal's FFP
-number, a whole or Quick subtree's value converted as the run-time
-conversion converts it, `Pi`'s FFP number), then each operation in FFP.
+Answer (b) says "Ich würde das so lassen, wie es ist" for the FFP
+arithmetic (rule (b): "the compiler keeps calling mathffp when it folds");
+answer (d) says "rounded once at the consumer". R1 is a conversion like
+#1239's reader, not an FFP arithmetic, but whether (b) covers the
+conversion at the consumer is the user's reading (process step 2: unclear
+whether a recorded answer covers the case). Task 2.3 is written for R1
+and names R2's difference.
 
-`Point: D2a — the FFP walk's order or a conversion differs from the variable form's code for some form — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+`Point: R1 integer conversion at the consumer — the user reads answer (b) as covering it (mathffp for every Float fold) — L2 Possible / I2 Medium / E2 Reasoned → Decide` (step 2; by the matrix alone Plan)
 
-Independent of the option, by the coordinator's design point (1):
+**D2.6 The double question (assessed before, unchanged).** What the
+user's question of 2026-12-07 aims at (keep fractions in the compiler,
+convert only at the consumer) is what D2f does, with exact rationals
+instead of `double`; `double` would add libgcc soft-float to the 68000
+program (none linked today).
+
+**D2.7 Cross-reduction.** By the coordinator's design point (1):
 `rq_op` (exprtyping.c:74) tests the overflow of the cross products before
 `rq_make` reduces by the gcd; reducing crosswise first (gcd(a.n, b.d),
-gcd(b.n, a.d)) avoids needless overflows of whole and Quick subtrees at a
-few bytes. It cannot help a Float literal's power-of-two denominator.
-A subtree that becomes "known" by it can change an executable (named in
-the task's list).
-`Point: cross-reduction in rq_op — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 3.3)
+gcd(b.n, a.d)) avoids needless overflows at a few bytes. With D2f's 10^k
+denominators it decides how often the fallback is taken.
+A subtree that becomes
+"known" by it can change an executable (named in the task's list).
+`Point: cross-reduction in rq_op — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.4)
 
-### D3. The order of the conversions in D2a
+`Point: the literal node keeps n and k of its digits — a literal whose digits the reader does not keep (an exponent form, a reading through the old path) has no exact decimal value — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.3: such a literal takes the fallback; the value tests of 1.1 include `1E-6`, `1.5E3`, `.25`)
 
-A Quick-class subtree under a Float-class operation is computed by the
-classes (exact, cut to its class as the variable form's code cuts it),
-then converted as the run-time conversion converts it (the routine the
-pass's code would call: its rounding modelled in C, checked by the
-expression matrix's host test); a whole subtree by `SPFlt`'s rule. The
-matrix model's existing checks of these conversions are the reference;
-where the model and the emulator disagree, the emulator wins and the model
-is corrected in the same task.
+### D3. The order of the conversions in the fallback
 
-### D4. FFP arithmetic in C in the compiler (Decide (b))
+A Quick-class subtree under a Float-class operation of the fallback is
+computed by the classes (exact, cut to its class as the variable form's
+code cuts it), then converted as the run-time conversion converts it (the
+routine the pass's code would call); a whole subtree by `SPFlt`'s rule.
+The matrix model's checks of these conversions are the reference; where
+the model and the emulator disagree, the emulator wins and the model is
+corrected in the same task.
 
-| Option | Values | Size | Tests |
-|---|---|---|---|
-| **B1 a C FFP in the compiler** (recommended) | the ROM's, on every host (checked against the 45,023 reference results) | new code for the 68000 (the host model's `__int128` cannot be taken over): add/sub, mul, div, neg, flt, fix, the rounding: about +500 to +900 (E1); minus `p5mathffp` and the `MathBase` calls | host test against the ROM data, also sanitized; the matrix model uses the same module (one FFP for compiler and model) |
-| B2 mathffp at compile time (today) | the ROM's on an Amiga; volamos' built-in on the host (202 SPMul, 287 SPDiv, 2,105 SPAdd differences in 39,166 pairs); a user's patched mathffp leaks into executables | 0 | the prev comparisons (volamos against volamos) cannot see a difference; the test executables differ from those an Amiga would compile |
-| B3 AROS's mathffp under volamos for the tests | further from the ROM than volamos' own | 0 | ruled out by the tester's result of 2026-12-07 |
+### D4. FFP: mathffp in the compiler, a C FFP for the tests (answer (b): B2)
 
-With D2a every Float-class constant goes through this arithmetic, so B2's
-host dependence would reach every Float fold of the test sets, not only
-the overflows. The design of `single-expression-emitter` (D4) had
-rejected a C FFP ("values equal to mathffp only as far as tests sample
-them; more code"); the ROM reference data answers the first half, the
-second is this question's size cost.
+Answered (b): the compiler keeps calling mathffp at compile time (B2; no
+C FFP in `blitz2-compiler`). With D2f and R1 (D2.5) it calls mathffp only
+in the fallback (D2.2); with R2 in every Float-class fold.
 
-E1 for the size: the short measurement that raises it is task 2.1's
-first step (the module compiled for the 68000 with `-Os`, `nm -S`)
-before it is used; the result goes into the slice report.
+The tests get an FFP in C:
 
-`Point: B1 — the C FFP differs from the ROM for operands outside the reference data — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+- **The host FFP** (`tools/lib/ffp/`, C, 64-bit integers, no `__int128`,
+  so the same source compiles for the host and the 68000): add, subtract,
+  multiply, divide, negate, abs, compare, test, `SPFlt`, `SPFix`, floor,
+  ceil, bit-identical to the Kickstart ROM's mathffp on the reference data.
+  Its host test (`tools/tests/`, snitch) checks every one of the 45,023
+  reference results (also sanitized). The expression-matrix model's
+  `em_ffp_*` use it (one FFP for the model and the test library; the
+  model's `__int128` FFP goes).
+- **The port's mathffp.library for volamos** (the user's "FFP in C als
+  eigene .library an volamos zu übergeben, falls wir wirklich exakt das
+  ROM-Verhalten benötigen"): the same source built for the 68000 as an
+  Amiga shared library (`tools/mathffplib/`: a resident tag, the library
+  base, mathffp's twelve functions at their LVOs -30 to -96 with mathffp's
+  registers and condition codes, `-Os`, libgcc's 64-bit routines linked;
+  a target of the `amiga` preset, output
+  `build/amiga/tools/mathffplib/libs/mathffp.library`). Every volamos call
+  of a host compile gets `--libs-dir` with that directory
+  (`tools/lib/volamos/volamos.c`, `volamos_argv`; spec delta
+  `testing/host-compile`).
+
+Why the tests need the ROM's behaviour (the condition of the user's
+answer): a comparison with the prev build compiles both sides in one
+runtime. While this change moves Float folds from the block (`p5ffpbuild`
+through mathffp) to D2f (exact, R1), a fold whose mathffp result differs
+between volamos' built-in and the ROM (`f=0.1*3*10`: $C0000042 under
+volamos, $C0000142 in the emulator, side finding 1 of the analysis) is in
+a task's `PREV_INTENDED` list in the emulator and not under volamos, so a
+task's list would depend on whether volamos is installed. With the port's
+library both runtimes give the ROM's values, and every list is the same.
+The same holds for the fallback folds after this change and for the old
+path's literal reading (`SPFlt`, `SPDiv`). Which tests use it: every host
+compile (the `_prev` comparisons of one source, their selftests, the
+compile-only cells of case tests), because which source folds through
+mathffp is not known before its compile; the emulator compiles (the
+batches, every test that runs a program, the expression-matrix drivers,
+the value tests) use the ROM's library already. The expression-matrix
+host model uses the host FFP.
+
+`Point: the port's mathffp.library for every host compile — it differs from the ROM outside the reference data, or volamos treats a disk library unlike its built-in one, so a host compile differs from the emulator's — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.2: its source is the host-tested FFP; a one-off comparison of host and emulator compiles of the value tests' sources in the report)
+
+A test that compares a volamos compile with an emulator compile would
+depart from the round `volamos-tests` entry "A plus the narrow B" (its
+rule: "no comparison across runtimes", scope that round): the plan
+registers none; the comparison of task 2.2 is a one-off measurement.
+`Point: no registered cross-runtime test — a later change of volamos or the library goes unnoticed until a prev list differs between runtimes — L2 Possible / I1 Low / E2 Reasoned → Monitor`
 
 The reference data goes into the repository as derived data
 (`tests/data/ffp-rom-reference.*`, generated by a C tool in `tools/` from
@@ -206,25 +355,45 @@ becomes an emulator test (`amiga_run`) that regenerates the results and
 compares them with the file, so the file's origin is checkable.
 `Point: 0.6 MB of reference data in tests/data — L2 Possible / I1 Low / E2 Reasoned → Monitor`
 
-### D5. "Division by Zero" of two constants (Decide (a))
+`Point: the host FFP differs from the ROM for operands outside the reference data — L2 Possible / I2 Medium / E2 Reasoned → Plan` (it is a test model now, not the compiler: a difference shows as a model or host-compile mismatch and is corrected in the test infrastructure)
 
-Today `p5divzero` decides it when the operator is built (`binopbuild`,
-before what is read after it), from the old build's value of the divisor
-(`p5buildval`, `p5ffpbuild`) in the old build's type. The pass's classes
-decide a node's type only at the end of the evaluation (they depend on the
-whole tree and the destination), so the divisor's value "as the division
-takes it" is known only there in general (`1/(1/2)`: a whole division
-inside, 0, or 0.5).
+### D5. "Division by Zero" of two constants (answer (a): A1)
 
-| Option | When | First of two errors | Size |
-|---|---|---|---|
-| **A1 early where the divisor is type-independent, else at the end** (recommended) | at `binopbuild` when the divisor subtree has only whole constants, operators that cannot cut (+ - * the bit operators, `Not`, comparisons) and every intermediate value within -128..127 (no type the classes can give wraps or cuts it); else at `p5end` from the classes' value in the division's class | unchanged for every divisor of that kind (`1/0`, `1/(2-2)`, the existing first-* tests, checked in task 1.2); later only for a divisor that is 0 only in its type | +150 to +300 (analysis estimate) |
-| A2 always at the end of the evaluation | `p5end` | changes for every expression with a later error read before the end (first-div0-func, -name, -string, ... of `const-eval-errors`); the originals report "Division by Zero" first there | smallest |
-| A3 keep the old build's divisor value | as today | unchanged | keeps part of the block: against the user's "vollständig raus" |
+Answered (a): "A1 sofort, wenn sicher (Recommended)". Today `p5divzero`
+decides it when the operator is built (`binopbuild`, before what is read
+after it), from the old build's value of the divisor (`p5buildval`,
+`p5ffpbuild`) in the old build's type. The pass's classes decide a node's
+type only at the end of the evaluation, so the divisor's value "as the
+division takes it" is known only there in general (`1/(1/2)`: a whole
+division inside, 0, or 0.5).
 
-`Point: A1 — a first-of-two case moves that the criterion should have kept — L2 Possible / I3 Observable / E2 Reasoned → Decide`
+A1: at `binopbuild` when the divisor subtree has only whole constants,
+operators that cannot cut (+ - * the bit operators, `Not`, comparisons)
+and every intermediate value within -128..127 (no type the classes can
+give wraps or cuts it); else at `p5end` from the classes' value in the
+division's class. The first of two errors is unchanged for every divisor
+of the first kind (`1/0`, `1/(2-2)`, the existing first-* tests, checked
+in task 1.2); later only for a divisor that is 0 only in its type.
+Size +150 to +300 (analysis estimate). The spec delta of
+`compiler/expression-limits` is written for A1.
 
-The spec delta of `compiler/expression-limits` is written for A1.
+A Float-class divisor under D2f (found in this revision): its exact value
+can be 0 where the FFP value the originals and today's compiler compute is
+not. `x.f=1/(0.1*3*10-3)`: exact 0; in FFP 0.1*3*10 is 3.0000002
+(measured in the scratchpad with the ROM's rounding rule), so the
+originals and today's compiler fold it to about 4194304 and compile the
+source. Decided by the change's own goal (process step 1: "the errors of
+constant expressions keep their message and line"; spec
+`compiler/expression-limits`, "the one the previous commit's compiler
+reports"): a Float-class division whose exact divisor is 0 is folded by
+the fallback (D2.2, FFP in the classes' order), and "Division by Zero" is
+reported only when the divisor's FFP value is 0 too (`1/(0.1*3-0.3)`: 0
+in FFP as well, the error as today). The alternative, "Division by Zero"
+from the exact 0, would refuse sources the originals compile (**I5**,
+D-044; not chosen).
+`Point: a Float-class division by an exact 0 takes the fallback — the FFP divisor differs between hosts (volamos' built-in mathffp), so the error appears on one host only — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor` (the port's library under volamos, D4)
+
+`Point: A1 — a first-of-two case moves that the criterion should have kept — L2 Possible / I3 Observable / E2 Reasoned → Decide` (answered: A1)
 
 ### D6. Trees the pass refuses (question (c): Plan by the rating)
 
@@ -254,26 +423,28 @@ The spec delta of `compiler/expression-limits` is written for A1.
 
 `#p=Pi` (a constant evaluation) and `Pi` in a folded expression take
 `Pi`'s FFP number: in a constant evaluation cut to 3 by `SPFix`'s rule (as
-today); in a Float-class fold the FFP number (D2a). `p5pifold` and
-`p5hasflt` go.
+today); in a Float-class fold its FFP number as its exact value (D2.1).
+`p5pifold` and `p5hasflt` go.
 `Point: the value of Pi alone or in a fold changes — L1 Unlikely / I3 Observable / E2 Reasoned → Plan`
 
 ### D8. What goes and what stays
 
 Goes: `p5today`, `p5todaybin`, `p5buildval`, `p5buildval1`, `p5foldchain`,
-`p5known`, `p5ffpbuild`, `p5pifold`, `p5hasflt`, `p5constbuild`,
-`p5litbuild`, `p5constkeep`, `p5constsame`, `p5consteq`, `p5constlowered`,
-`p5constmodfrac`, `p5raised`, `p5foldbuild`, the refused branch of
-`p5constresult` (replaced, D6), the old body of `p5divzero` (replaced,
-D5), `p5mathffp`/`p5spflt`/`p5spop` (B1), the node fields only they use
-(`tt`, the build's value cache), `exprfold.c`'s register fold
-(`exprfold_reg`, `exprfold_binop`, `exprfold_conv`, `exprfold_value`,
-`exprfold_divzero`, `exprfold_ffpfrom` as far as nothing else uses them;
-`exprfold.c` goes if empty, with `docs/structure.md`). Stays:
-`exprarith.c` (the whole, 16.16 and Mod arithmetic the classes use,
-#1219/#1223/#1227 by the user's earlier decisions), the classes, the
-FFP table interface (`struct exprfold_ffp`) if the C FFP is reached
-through it (host tests), `p5constresult`'s other branches.
+`p5known`, `p5ffpbuild` (its FFP walk becomes the fallback of D2.2, on the
+pass's tree in the classes' order), `p5pifold`, `p5hasflt`,
+`p5constbuild`, `p5litbuild`, `p5constkeep`, `p5constsame`, `p5consteq`,
+`p5constlowered`, `p5constmodfrac`, `p5raised`, `p5foldbuild`, the refused
+branch of `p5constresult` (replaced, D6), the old body of `p5divzero`
+(replaced, D5), the `SPFlt`/`SPDiv` calls of `p5encode`'s Float case (R1),
+the node fields only they use (`tt`, the build's value cache),
+`exprfold.c`'s register fold (`exprfold_reg`, `exprfold_binop`,
+`exprfold_conv`, `exprfold_value`, `exprfold_divzero`, `exprfold_ffpfrom`
+as far as nothing else uses them; `exprfold.c` goes if empty, with
+`docs/structure.md`). Stays: `exprarith.c` (the whole, 16.16 and Mod
+arithmetic the classes use, #1219/#1223/#1227 by the user's earlier
+decisions; `exprarith_dec_ffp` and the new rational conversion), the
+classes, the mathffp table `p5mathffp` and `ffpcall` (the fallback, answer
+(b)), `p5constresult`'s other branches.
 
 `P5F_BUILD` (a lone constant's leaf code, `constemit`) is not part of the
 block and stays.
@@ -294,8 +465,14 @@ block and stays.
   the label references), a region this change does not touch; no order
   needed, the second to land rebases.
   `Point: textual conflict with compiler-function-optimizer in eval.c — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
+- `first-release` (task 2.5: `defaultdbug` compiled by the port's `blitz2`
+  under volamos as a build step): it does not edit
+  `tools/lib/volamos/volamos.c` by its tasks, but its build compile would
+  use volamos' built-in mathffp. Whether that build gets the port's
+  library is that change's choice (Non-Goals here).
+  `Point: the defaultdbug build under volamos folds a Float constant through volamos' mathffp — L1 Unlikely / I2 Medium / E1 Assumption → Monitor` (a grep of `archive/sources/dhandler-2.10/` for point literals raises the evidence; for the coordinator)
 - No other open change edits these files (`openspec/changes/*`, grep of
-  the file names above).
+  the file names above and of `tools/lib/volamos`, `mathffp`).
 
 ### D10. Slices, prev, gates
 
@@ -311,7 +488,9 @@ not move: constant folds are not in the hot loops; a move is explained);
 `blitz2-compiler` per slice in `reports/sliceN.md`. Tests first: the value
 and error tests of slice 0 pin today's values and pass on its commit; the
 slice that moves a value changes its expectation in the same commit and
-names it.
+names it. The port's mathffp.library (task 2.2) lands before the first
+task that moves a Float fold (2.3), so every list of a value-moving task
+is the same under volamos and in the emulator.
 
 ## Size (blitz2-compiler, estimates unless marked)
 
@@ -319,24 +498,34 @@ names it.
 |---|---|
 | block's closure at 84b23c2a5 (measured, analysis) | -7,748 |
 | already taken by 5.4 E3 (estimate, analysis) | +420 to +570 |
-| C FFP (B1) | +500 to +900 (E1) |
-| FFP walk of D2a | +200 to +400 (E1) |
+| the fallback walk of D2a on the pass's tree, `p5mathffp` kept (B2) | +200 to +400 (E1) |
+| D2f: n and k on the literal node, the decimal value in the classes | +50 to +150 (E1) |
+| R1 rational to FFP in integers, minus `p5encode`'s mathffp calls | +100 to +250 (E1) |
 | D5 A1 | +150 to +300 |
 | D6 asm operand by the classes, the error | +100 to +200 |
-| net | about -4.5 to -6.0 KB (low confidence) |
+| net | about -5.5 to -6.5 KB (low confidence) |
+
+The host FFP and the port's mathffp.library are test infrastructure, not
+part of `blitz2-compiler`.
 
 ## Risks / Trade-offs
 
 - [Values beyond the analysis' sample] → stop rule D1; the inventory and
-  the value tests of slice 0 cover the analysis' 56 constant forms and the
-  CD's 12.
-- [The C FFP is wrong outside the 400 reference operands] → the reference
-  covers edges, powers of two, Pi, 0.1, 1/3 and random patterns; the
-  expression matrix and the CD comparisons run on top; an emulator test
-  compares the C FFP with the ROM on further random operands (task 2.1).
-- [D2a changes types by accident] → the classes keep their rationals; only
-  written values come from the FFP walk; prev lists show every changed
-  executable, and none may grow.
+  the value tests of slice 0 cover the analysis' 56 constant forms, the
+  CD's 12, D2.3's forms and the guard of `-1.3*l`.
+- [A folded comparison decides differently from its variable form] →
+  accepted by answer (d); declared deviations, a kind-B row, value tests
+  of both forms (1.1).
+- [A point constant is cut to a whole number in a fold] → the guard cases
+  of 1.1 (`-1.3*l`, l = 10) and the spec scenario; a change of them stops
+  the task.
+- [The host FFP or the port's library is wrong outside the 400 reference
+  operands] → the reference covers edges, powers of two, Pi, 0.1, 1/3 and
+  random patterns; the one-off host/emulator comparison of task 2.2; the
+  prev comparisons in the emulator batches run on the ROM.
+- [D2f changes types by accident] → the classes keep their rationals and
+  decide types as before; only a Float-class literal's value in a fold
+  changes; prev lists show every changed executable, and none may grow.
 - [The size gain is smaller than estimated] → measured per slice; no gate
   on the compiler's size (it is no result of rule 3), reported.
 - [The predecessor moves the code] → re-read the line numbers at the start
@@ -344,36 +533,37 @@ names it.
 
 ## Questions for the user (Decide)
 
-(a) D5: when "Division by Zero" of two constants is reported: A1
-(recommended), A2, A3.
-(b) D4: B1 C FFP in the compiler (recommended, +0.5 to +0.9 KB) or B2
-mathffp at compile time.
-(d) D2: D2a every Float-class operation in FFP (recommended), D2b only
-the overflows, D2c binary float, D2d `double` (assessed, not
-recommended), D2f the user's decimal fractions (assessed, not
-recommended: a folded comparison can flip), D2e refuse (I5).
+(a), (b), (d): answered 2026-12-07 (round `first-release`, entry
+"constant-fold-pass-values: questions (a), (b), (d)"): A1, B2 with a C FFP
+for the tests, D2f.
+
 (c) D6 was rated Plan (unreachable by the evidence); it becomes a
 question only if the inventory finds a source.
 
+(e) D2.5: the conversion at the consumer: R1 an integer conversion, rounded
+once, no library (recommended), or R2 mathffp's `SPFlt`/`SPDiv` as
+today (up to three roundings, by the host's mathffp). Open: whether answer
+(b) ("so lassen, wie es ist") covers this conversion.
+
 ## Contradictions (rule 2, named, not resolved)
 
-1. #1250 (rounds/literals, "#1250: values, rounding, AB3 mode, whole
-   constants beyond Long", 2026-12-03: "Ja, exakter Wert (Recommended)",
-   30000.3 -> $75304CCC) against `q=30000.3+0`, which without the block is
-   $75304D00 (the FFP value of a Float-class sum; analysis 2(a)). The
-   analysis reads #1250 as covering a lone Quick literal only; the later
-   acceptance "beide Gruppen sind ok" covers group (a) if the list shown
-   to the user contained this form. To be confirmed by the coordinator.
+1. Settled: #1250 against `q=30000.3+0` does not arise under D2f
+   (D2.4: the fold's value is #1250's $75304CCC).
 2. Spec "A constant expression gives the value of its variable form"
    against #1289: `f=1.0/3*3` is $FFFF0040 as a constant (the classes'
-   exact quotient) and $FFFC0040 as variables (the run-time quotient one
-   LSB low, #1289). The requirement holds for it only after #1289; the
-   delta has no scenario of that form.
-3. `single-expression-emitter` design D4 rejected a C FFP in the compiler
-   (a planning choice, rated Plan there); option B1 here reverses it.
+   exact Quick quotient) and $FFFC0040 as variables (the run-time quotient
+   one LSB low, #1289). The requirement (for its Quick-class part, which
+   D2f does not change) holds for it only after #1289; the delta has no
+   scenario of that form.
+3. Answer (b) ("so lassen, wie es ist": mathffp at compile time) and
+   answer (d) ("rounded once at the consumer"): today's conversion through
+   `SPFlt`/`SPDiv` is not one rounding; question (e).
 4. `single-expression-emitter` D4 and its spec delta keep "the first of
-   two errors stays the first"; A1 and A2 change that (the
-   `compiler/expression-limits` delta).
-5. The brief's item 2 (an FFP fold for overflowing rationals only) against
-   the recommendation D2a (every Float-class operation): a departure from
-   the brief, shown as option D2b.
+   two errors stays the first"; answer (a) (A1) changes that for one case
+   (the `compiler/expression-limits` delta), by the user's answer.
+5. The spec requirement "Only the Float reading of a constant takes its
+   FFP value" ("Read as a Float it SHALL be its FFP value, as before")
+   against answer (d): the delta modifies it for a literal inside a
+   Float-class fold, resting on answer (d); a lone literal keeps the
+   #1239 rule "literals the old path reads ... keep their FFP value bit
+   for bit". Named because `f=1.3` and `f=1.3+0` now differ (D2.3).
