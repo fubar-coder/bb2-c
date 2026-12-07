@@ -83,3 +83,27 @@ guard's Long and Word cases, every constant evaluation (`const-eval`,
 `const-fold-values-pi`: `#p=Pi` 3), the matrix, the other value tests of
 1.1 (`overflow_forms`, `literal_forms`, `pi_folds`, `divisor_exact_zero`
 $80000057, `long_literal` $9F9ADD40).
+
+## Task 2.4 (2026-12-07): the cross-reduction in `rq_op`
+
+`rq_op` (exprtyping.c) reduces crosswise before the cross products of `*`
+(gcd(a.n, b.d), gcd(b.n, a.d)) and `/` (gcd(a.n, b.n), gcd(a.d, b.d): the
+numerator and the denominator of a quotient are a.n*b.d and a.d*b.n, so
+the reducible pairs are the ones that stand on one side of the quotient
+line after the inversion; D2.7's wording "gcd(a.n, b.d), gcd(b.n, a.d)"
+holds for the product). `gcd64` takes the absolute value of both
+arguments (b.n of a divisor can be negative). `+` and `-` stay as they
+are: D2.7 names no reduction for them. The decimal walk of task 2.3 has no
+rational routine of its own: `p5decval` keeps `dnum`/`dden` of a literal
+and the folds go through this `rq_op`, so the one change covers them.
+
+Test: `test_exprtyping.cpp`, "the decimal value reduces crosswise before it
+multiplies (D2.7)": `2147483640.0 * 2147483640.0 * 0.3` (1.4e19 overflows,
+the value 1.38e18 does not), the same divided by `0.3` and by `-0.3`, and
+`0 / -0.3`; it fails without the change (cases not known) and passes with
+it.
+
+Size of `blitz2-compiler`: 219,684 before, 220,456 after (+772; text
+186,212 to 186,960).
+
+Result: measured on branch commit df8074fa7 (not merged); no value moved over the sets (prev 1147/1147 with an empty list). Discarded by the user on 2026-12-07 ("Verwerfen (Recommended)": +772 bytes without effect in the sets; an overflowing form keeps the FFP fallback).
