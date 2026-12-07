@@ -13,7 +13,7 @@ A constant, a negated constant or a folded constant expression whose value goes 
 
 #### Scenario: A literal with a point under a Long destination
 - **WHEN** a program evaluates `l.l=1.9` and `m.l=-1.9`
-- **THEN** l is 1 and m is -2, as before, and the code of each assignment calls no library routine
+- **THEN** l is 1 and m is -1, as before, and the code of each assignment calls no library routine
 
 #### Scenario: A literal as a Quick parameter
 - **WHEN** a program evaluates `q.q=QLimit(0.9,0,1)`
