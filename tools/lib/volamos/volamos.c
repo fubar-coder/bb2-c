@@ -131,7 +131,11 @@ static int version_line(const char *prog, char *buf, size_t len)
     return WIFEXITED(st) && !WEXITSTATUS(st) ? 0 : -1;
 }
 
-void volamos_check(struct volamos_probe *p, const char *path_env)
+#ifndef VOLAMOS_LIBS_DIR
+#define VOLAMOS_LIBS_DIR ""
+#endif
+
+void volamos_check(struct volamos_probe *p, const char *path_env, const char *libs_dir)
 {
     const char *sw = getenv(VOLAMOS_ENV), *path = path_env ? path_env : getenv("PATH");
     char line[200];
@@ -160,6 +164,20 @@ void volamos_check(struct volamos_probe *p, const char *path_env)
         snprintf(p->why, sizeof p->why, "volamos %s below " VOLAMOS_VERSION_MIN, p->version);
         return;
     }
+    if (!libs_dir)
+        libs_dir = VOLAMOS_LIBS_DIR;
+    {
+        struct stat st;
+        char lib[1100];
+
+        if (!*libs_dir || (size_t)snprintf(lib, sizeof lib, "%s/" VOLAMOS_MATHFFP, libs_dir) >= sizeof lib
+            || strlen(libs_dir) >= sizeof p->libs_dir || stat(lib, &st) || !S_ISREG(st.st_mode)) {
+            snprintf(p->why, sizeof p->why, "no " VOLAMOS_MATHFFP " of the port in %.200s (tools/mathffplib)",
+                     *libs_dir ? libs_dir : "(no m68k build)");
+            return;
+        }
+        strcpy(p->libs_dir, libs_dir);
+    }
     p->usable = 1;
 }
 
@@ -169,7 +187,7 @@ const struct volamos_probe *volamos_available(void)
     static int done;
 
     if (!done) {
-        volamos_check(&p, NULL);
+        volamos_check(&p, NULL, NULL);
         done = 1;
     }
     return &p;
@@ -193,7 +211,7 @@ static int add(char **v, size_t *n, const char *s)
 
 char **volamos_argv(const struct volamos_call *c)
 {
-    size_t max = 16 + 2 * c->nassigns + c->nargs, n = 0;
+    size_t max = 18 + 2 * c->nassigns + c->nargs, n = 0;
     char **v = calloc(max, sizeof *v), num[32], *vol;
     int bad = !v;
 
@@ -206,7 +224,10 @@ char **volamos_argv(const struct volamos_call *c)
     }
     sprintf(vol, "%s:%s", c->volume, c->volume_dir);
     bad |= add(v, &n, c->volamos) || add(v, &n, "--no-config") || add(v, &n, "--volumes-dir")
-           || add(v, &n, c->sys_dir) || add(v, &n, "-V") || add(v, &n, vol);
+           || add(v, &n, c->sys_dir);
+    if (!bad && c->libs_dir)
+        bad |= add(v, &n, "--libs-dir") || add(v, &n, c->libs_dir);
+    bad |= bad || add(v, &n, "-V") || add(v, &n, vol);
     for (size_t i = 0; !bad && i < c->nassigns; i++)
         bad |= add(v, &n, "-a") || add(v, &n, c->assigns[i]);
     if (!bad && c->cwd)

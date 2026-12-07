@@ -1,0 +1,125 @@
+# ffpref
+
+The mathffp reference data: the results of the Kickstart ROM's
+`mathffp.library` (40.1, the a1200 of the emulator) for 366 operands, with
+the condition codes each call returned, as the committed binary file
+[`tests/data/ffp-rom-reference.bin`](../../tests/data/ffp-rom-reference.bin).
+The tests read only that file (the C FFP of `tools/lib/ffp`, its host test
+`tools/tests/test_ffp.cpp`). The data are made again only on demand, by
+hand: the generator `amiga/ffpgen.c` (an m68k program) runs in the
+emulator, and `ffpref convert` turns its text into the file. The logic is
+`tools/lib/ffpref` (`ffpref.h`: the text, the binary format); tested by
+`tools/tests/test_ffpref.cpp`.
+
+## Usage
+
+```
+Usage: ffpref [OPTIONS] SUBCOMMAND
+
+The mathffp reference data: the text of the generator ffpgen (the results of the
+mathffp.library it ran with) as the binary file of the tests.
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+
+SUBCOMMANDS:
+  convert                     the generator's text as the binary file
+```
+
+```
+Usage: ffpref convert [OPTIONS] TEXT OUT
+
+the generator's text as the binary file
+
+POSITIONALS:
+  TEXT TEXT REQUIRED          the generator's output (ffpgen)
+  OUT TEXT REQUIRED           the binary file (tests/data/ffp-rom-reference.bin)
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+
+Each operand, pair and SPFlt value is kept once; a repetition with other
+results, a malformed line or a record out of order fails (TEXT: line N: ...) and
+writes nothing. Exit status 0, 1 a malformed text or a file that cannot be read
+or written, 2 usage error.
+```
+
+## Making the data again
+
+```
+cmake --build --preset amiga --target ffp-rom-reference
+```
+
+builds the generator `ffpgen` (`amiga/CMakeLists.txt`, not part of ALL),
+runs it in the emulator (`amiga_run`, the default machine a1200, up to 15
+minutes) and writes `tests/data/ffp-rom-reference.bin` through `ffpref
+convert`; the generator's text stays in
+`build/amiga/tools/ffpref/amiga/ffp-rom-reference/test/ffp-rom.txt`. A
+changed file is a changed reference: commit it with the reason. Needs the
+emulator (`AMIGA-EMULATION-SETUP.md`); without it the target fails.
+
+The generator calls `mathffp.library` by its LVOs on 400 operands (366
+different ones: edges, powers of 2 from 2^-70 to 2^70, Pi, 0.1, 0.3, 1/3,
+2/3, whole numbers through `SPFlt`, quotients of powers of ten through
+`SPDiv`, random mantissas; operands with exponent byte 0 and a mantissa
+are left out, an invalid FFP number) and writes every result as text:
+
+* `U A`: `SPNeg`, `SPAbs`, `SPTst` (operand in d1), `SPFix`, `SPFloor`,
+  `SPCeil` of A;
+* `B A B`: `SPAdd`, `SPSub`, `SPMul`, `SPCmp` with A in d1 and B in d0
+  (`SPSub` gives B-A), `SPDiv` with B in d1 and A in d0 (A/B; not called
+  where A or B is 0: the ROM's `SPDiv` traps on a division by 0, a divide
+  by zero exception), for every pair of the first 60 operands with every
+  operand and of the others with every seventh (43,720 lines, 39,400
+  different pairs);
+* `F I`: `SPFlt` of the cubes of -300..300 and 300 random numbers.
+
+Each result carries the condition codes N, Z, V and C after the call (one
+hex digit, N=8 Z=4 V=2 C=1; X is not read). The operands and their order
+are those of a tester's one-off comparison of 2026-12-07 (the decisions
+repository, `tasks/ffp-rom-reference/`), whose generator is the origin of
+`ffpgen.c`; its results are the same, except its `SPTst` column (it passed
+the operand in d0, not in d1).
+
+## Inputs and outputs
+
+The text, one record per line:
+
+```
+ver 40.1
+count 400
+U A neg R/CC abs R/CC tst I/CC fix I/CC floor R/CC ceil R/CC
+B A B add R/CC sub R/CC mul R/CC div R/CC cmp I/CC
+F I R/CC
+```
+
+`A`, `B`, `R` eight lower-case hex digits, `I` a decimal number, `CC` one
+hex digit; `div 00000000/0` where `SPDiv` was not called. The binary file
+(big-endian; `tools/lib/ffpref/ffpref.h`):
+
+| offset | content |
+|---|---|
+| 0 | `FFPROM01` (magic, format version 1) |
+| 8 | u16 version, u16 revision of the measured library |
+| 12 | u32 operands, U records, B records, F records |
+| 28 | the operands, u32 each, in the order of their first U line |
+| | U records, 26 bytes: u16 operand; u32 neg, abs, floor, ceil; i32 fix; i8 tst; u8 cc(neg)<<4\|cc(abs), cc(tst)<<4\|cc(fix), cc(floor)<<4\|cc(ceil) |
+| | B records, 24 bytes: u16 operand A, u16 operand B; u32 add, sub, mul, div; i8 cmp; u8 cc(add)<<4\|cc(sub), cc(mul)<<4\|cc(div), cc(cmp)<<4\|1 if div was called |
+| | F records, 9 bytes: i32 I; u32 R; u8 cc |
+
+## Exit codes
+
+0 success; 1 a malformed text, or a file that cannot be read or written;
+2 usage error.
+
+## Callers
+
+* `amiga/ffp-rom-reference.cmake`, the target `ffp-rom-reference`: by
+  hand, when the reference data are made again.
+
+## Example
+
+```
+$ ffpref convert ffp-rom.txt tests/data/ffp-rom-reference.bin
+tests/data/ffp-rom-reference.bin: mathffp 40.1, 366 operands, 39400 pairs, 901 SPFlt values, 964717 bytes
+```

@@ -94,6 +94,12 @@
 #              classes of the expression matrix's model and of exprtyping.c and
 #              their page docs/blitz2/expression-type-tables.md (tools/exprtables);
 #              the tables of the flow of exprtype.c and its table exprtype.tsv
+#   ffp        Motorola fast floating point as the ROM's mathffp.library
+#              computes it (the test model; the port's mathffp.library,
+#              tools/mathffplib)
+#   ffpref     the mathffp reference data: the text of its generator (the
+#              ROM's results in the emulator) read, the binary file
+#              tests/data/ffp-rom-reference.bin written and read (tools/ffpref)
 #   toklist    the compiler's own token list (programs/blitz2/src/toklist.h)
 #              read as text, its BASIC keywords as the website's JSON
 #              (site/data/compiler/blitz2.json, tools/toklist)
@@ -147,4 +153,6 @@ add_subdirectory(testreg)
 add_subdirectory(exprmatrix)
 add_subdirectory(exprtype_tables)
 add_subdirectory(toklist)
+add_subdirectory(ffpref)
+add_subdirectory(ffp)
 add_subdirectory(volamos)
