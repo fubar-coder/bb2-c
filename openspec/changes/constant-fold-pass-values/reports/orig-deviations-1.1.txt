@@ -1,0 +1,48 @@
+# const-fold-values.test.bas: the values of folded constants with a point; the
+# original (blitz2 1.95 with the CD libraries) where it gives another value
+# than the port today is a declared deviation of its cell
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+
+# the original's values (blitz2 1.95 with the CD's libraries), as measured: it cuts
+# each point literal of a constant under a Quick to 16.16 first, so the
+# variable forms of the port (operand-only types, #1235; #1250; #1289) differ
+[deviations."compiler=orig195"]
+"check.quick_unchanged.q1" = "== fail"
+"check.quick_unchanged.q1.actual" = "== 1966099712"
+"check.quick_unchanged.q2" = "== fail"
+"check.quick_unchanged.q2.actual" = "== -2147418112"
+"check.quick_unchanged.q3" = "== fail"
+"check.quick_unchanged.q3.actual" = "== 8395162"
+"check.quick_unchanged.q4" = "== fail"
+"check.quick_unchanged.q4.actual" = "== 1747609216"
+"check.quick_unchanged.q5" = "== fail"
+"check.quick_unchanged.q5.actual" = "== 1966171712"
+"check.quick_decimal.q4" = "== fail"
+"check.quick_decimal.q4.actual" = "== 13146522"
+"check.float_quick_class.kv1" = "== fail"
+"check.float_quick_class.kv1.actual" = "== -1431655616"
+"check.float_quick_class.kv2" = "== fail"
+"check.float_quick_class.kv2.actual" = "== -2147483583"
+"check.float_quick_class.kv3" = "== fail"
+"check.float_quick_class.kv3.actual" = "== -1022611140"
+"check.pi_folds.pv1" = "== fail"
+"check.pi_folds.pv1.actual" = "== 8235"
+"check.comparison.mb1" = "== fail"
+"check.comparison.mb1.actual" = "== -1"
+"check.guard_quick.gqg1" = "== fail"
+"check.guard_quick.gqg1.actual" = "== -255588"
+"check.guard_quick.gqg2" = "== fail"
+"check.guard_quick.gqg2.actual" = "== 255588"
+"check.guard_quick.gqg3" = "== fail"
+"check.guard_quick.gqg3.actual" = "== -851960"
+"check.guard_quick.gqg4" = "== fail"
+"check.guard_quick.gqg4.actual" = "== 255588"
+"check.guard_quick.gqg5" = "== fail"
+"check.guard_quick.gqg5.actual" = "== -255588"
+"check.guard_quick.gqg6" = "== fail"
+"check.guard_quick.gqg6.actual" = "== 851960"
