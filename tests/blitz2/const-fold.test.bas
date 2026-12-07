@@ -1,14 +1,13 @@
-; const-fold - the folded constants of an expression whose value the
-; build's fold gives (OpenSpec change single-expression-emitter, task 4.1,
-; reports/constants.md: the constant evaluations and the fold, whose code
-; the compiler runs today): a Float operation of constants computed by
-; mathffp's routines one operation after the other (0.1*3 is not the FFP
-; value of 0.3), a whole operand converted to Float by SPFlt; a constant
-; of Float class under a Quick read by its digits as the build reads it
-; (0.1*3 is $4CCB, 30000.3+0 $75304CCC, #1250); a Float under a whole
-; destination cut towards zero (1.0/3*3 is 0); a Word product wrapped;
-; Not of a constant folded.  The code of the Float folds calls no library
-; routine.
+; const-fold - the folded constants of an expression (OpenSpec change
+; single-expression-emitter, task 4.1, reports/constants.md; change
+; constant-fold-pass-values, design D2f): a fold of Float class computed
+; exactly with the written decimal values of its literals and converted
+; once at its consumer (Fixed (#1292): 0.1*3*10 is 3.0, $C0000042; under a
+; Quick 0.1*3 is $4CCC, 30000.3+0 $75304CCC, #1250); a Quick-class
+; subtree by its class (1.0/3+1.0/3 is the Quick $AAAA, then its Float);
+; a Float under a whole destination cut towards zero (1.0/3*3 is 0); a
+; Word product wrapped; Not of a constant folded.  The code of the Float
+; folds calls no library routine.
 ; calls{a,b}: the library calls of the code from label a to label b: JSR
 ; with an absolute address ($4EB9, the routines of the libraries) and
 ; JSR d16(a6) ($4EAE, mathffp's)
@@ -40,15 +39,15 @@ End Function
   !CheckEq{Peek.l(&f5),$99999ABF,"f5"}
   !CheckEq{Peek.l(&f6),$AAAAAB3F,"f6"}
   !CheckEq{Peek.l(&f7),$927C0053,"f7"}
-  !CheckEq{Peek.l(&f8),$C0000142,"f8"}
-  !CheckEq{Peek.l(&f9),$AAAAAB40,"f9"}
+  !CheckEq{Peek.l(&f8),$C0000042,"f8"}
+  !CheckEq{Peek.l(&f9),$AAAA0040,"f9"}
   !CheckEq{calls{?fa,?fb},0,"calls"}
 !EndTestCase
 
 !TestCase{quick}
   q1.q=0.1*3 : q2.q=30000.3+0 : q3.q=1-32767.9999
   q4.q=1.5*3 : q5.q=1/3.0 : q6.q=0.5*0.5
-  !CheckEq{Peek.l(&q1),$00004CCB,"q1"}
+  !CheckEq{Peek.l(&q1),$00004CCC,"q1"}
   !CheckEq{Peek.l(&q2),$75304CCC,"q2"}
   !CheckEq{Peek.l(&q3),$80010007,"q3"}
   !CheckEq{Peek.l(&q4),$00048000,"q4"}

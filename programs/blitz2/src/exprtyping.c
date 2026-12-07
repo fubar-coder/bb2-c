@@ -382,6 +382,11 @@ static struct rq cv_rq(const struct cv *a)
 
 static struct cv cls_val(const struct exprtyping_node *n);
 
+/* exprtyping_constvalue_dec: the walk takes a Float-class literal with a
+   point by its decimal value (cv_dec); cv_decbad: a node of Float class
+   had no exact value then */
+static unsigned char cv_dec, cv_decbad;
+
 /* the shift n of the values a and b of its operands */
 static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o, struct cv a, const struct cv *bp)
 {
@@ -453,8 +458,13 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
             /* the written value cut down to 1/65536 (#1250; without q the
                value num/den cut down) */
             o.v = n->qset ? n->q : rq_floor(rq_op(rq_make(n->num, n->den, 1), rq_int(65536), '*'));
+        else if (cv_dec && n->point && !n->flt)
+            /* its written decimal value (D2f; without one: none) */
+            o.f = rq_make(n->dnum, n->dden, n->dset);
         else
             o.f = rq_make(n->num, n->den, 1);
+        if (!o.f.ok)
+            cv_decbad = 1;
         return o;
     case ETN_NEG:
         /* a run of an even number of minus signs: the operand's value in
@@ -520,6 +530,8 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
             o.f = y.ok && y.n ? rq_op(x, rq_op(y, rq_int(rq_floor(rq_op(x, y, '/'))), '*'), '-') : rq_int(0);
             break;
         }
+        if (!o.f.ok || ((op == ETO_DIV || op == ETO_MOD) && !y.n))
+            cv_decbad = 1;
         return o;
     }
     if (o.k == ET_QUICK) {
@@ -659,6 +671,17 @@ int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t
     *num = a.n;
     *den = a.d;
     return !a.ok;
+}
+
+int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den)
+{
+    int big;
+
+    cv_dec = 1;
+    cv_decbad = 0;
+    big = exprtyping_constvalue(n, num, den);
+    cv_dec = 0;
+    return big || cv_decbad;
 }
 
 /* ------------------------------------------------------------ the pass */

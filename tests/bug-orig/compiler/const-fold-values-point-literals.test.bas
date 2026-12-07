@@ -1,16 +1,15 @@
 ; const-fold-values-point-literals - a constant expression with a point is
-; folded with its literals' binary values (#1292, an open bug of the
-; original; OpenSpec change constant-fold-pass-values, task 1.1, slice 0).
-; Each check names the value of the written decimal values, rounded once
-; (design D2f: the value after the change); the port gives today the
-; original's values (blitz2 1.95 with the CD's libraries), declared as the
-; deviations of every cell.  The variable forms (companions of the cells, in
-; the same cases) are the run-time code and give the same values in both.
-; The change's fix (task 2.3) adds fixed-orig = 1292 to the configuration.
-; Correct: the decimal values of the checks, rounded once.
+; folded with its literals' binary values (#1292, a bug of the original,
+; fixed; OpenSpec change constant-fold-pass-values, tasks 1.1 and 2.3).
+; Each check names the value of the written decimal values, converted once
+; (design D2f), which the port gives; the original's values (blitz2 1.95
+; with the CD's libraries) are declared as the deviations of every cell.
+; The variable forms (companions of the cells, in the same cases) are the
+; run-time code and give the same values in both.
+; Correct: the decimal values of the checks, converted once.
 
 !TestCase{quick_decimal}
-  ; today (port and original) q1 $4CCB, q2 $E664, q3 $135C1, q5 $6FFFE,
+  ; the original q1 $4CCB, q2 $E664, q3 $135C1, q5 $6FFFE,
   ; q6 $FFFFB335, q7 $E664 (every literal cut to 16.16 first); the variable
   ; forms vq* read the FFP values
   q1.q=0.1*3 : q2.q=0.3*3 : q3.q=1.1*1.1 : q5.q=0.7*10
@@ -38,8 +37,8 @@
 !EndTestCase
 
 !TestCase{checkboard}
-  ; CHECKBOARD.BB2:16-17; today cz1 $1B1562, cz2 $580581 (the variable
-  ; form cv1 $1B13B1)
+  ; CHECKBOARD.BB2:16-17; the original cz1 $1B1562, cz2 $580581 (the
+  ; variable form cv1 $1B13B1)
   cz1.q=352/(260*0.05) : cz2.q=352/(80*0.05)
   a.f=0.05 : cv1.q=352/(260*a)
   !CheckEq{Peek.l(&cz1),$001B13B1,"cz1"}
@@ -48,15 +47,25 @@
 !EndTestCase
 
 !TestCase{float_ten}
-  ; today tf1 $C0000142 (as the variable form tv1)
+  ; the original tf1 $C0000142 (as the variable form tv1)
   tf1.f=0.1*3*10
   a.f=0.1 : tv1.f=a*3*10
   !CheckEq{Peek.l(&tf1),$C0000042,"tf1"}
   !CheckEq{Peek.l(&tv1),$C0000142,"tv1"}
 !EndTestCase
 
+!TestCase{small_product}
+  ; 0.001*0.001 (t02_float.bas:8): the original of3 $8637BE2D, the FFP
+  ; product of the two FFP values (as the variable form ov3); 10^-6's
+  ; nearest Float is $8637BD2D
+  of3.f=0.001*0.001
+  oc.f=0.001 : ov3.f=oc*oc
+  !CheckEq{Peek.l(&of3),$8637BD2D,"of3"}
+  !CheckEq{Peek.l(&ov3),$8637BE2D,"ov3"}
+!EndTestCase
+
 !TestCase{float_quick_class}
-  ; Quick-class subtrees under a Float, the constant forms: today kf1
+  ; Quick-class subtrees under a Float, the constant forms: the original kf1
   ; $AAAAAB40, kf2 $80000041, kf3 $C30C313C.  The variable forms are Quick
   ; (#1289, const-fold-values-quick-class)
   kf1.f=1.0/3+1.0/3 : kf2.f=1.0/3*3 : kf3.f=1.0/3.0/7.0
@@ -66,24 +75,24 @@
 !EndTestCase
 
 !TestCase{pi_quick}
-  ; (2*Pi)*(4/200) of LINE_TORUS1-6; today pa1 $202B (the variable form,
-  ; const-fold-values-operand-types, case pi_quick_variable, is $2026)
+  ; (2*Pi)*(4/200) of LINE_TORUS1-6; the original pa1 $202B (the variable
+  ; form, const-fold-values-operand-types, case pi_quick_variable, is $2026)
   pa1.q=(2*Pi)*(4/200)
   !CheckEq{Peek.l(&pa1),$00002026,"pa1"}
 !EndTestCase
 
 !TestCase{lone_literal_fold}
   ; a lone literal keeps its reading (#1239, const-fold-values, case
-  ; lone_literal); beside it the fold of the same literal: today lf2
+  ; lone_literal); beside it the fold of the same literal: the original lf2
   ; $A6666741, D2f the nearest Float of 1.3
   lf2.f=1.3+0
   !CheckEq{Peek.l(&lf2),$A6666641,"lf2"}
 !EndTestCase
 
 !TestCase{guard_quick}
-  ; the constant forms (gqc*) read 1.3 cut to 16.16 ($14CCC) today; the
-  ; variable forms are in const-fold-values-operand-types.  Today gqc1
-  ; $FFFC199C, gqc2 $FFF30008, gqc3 $000CFFF8; gqc1 is -3.9 cut to 1/65536
+  ; the original reads 1.3 in the constant forms (gqc*) cut to 16.16
+  ; ($14CCC): gqc1 $FFFC199C, gqc2 $FFF30008, gqc3 $000CFFF8; the variable
+  ; forms are in const-fold-values-operand-types; gqc1 is -3.9 cut to 1/65536
   gqc1.q=-1.3*3 : gqc2.q=-1.3*10 : gqc3.q=1.3*10
   !CheckEq{Peek.l(&gqc1),$FFFC199A,"gqc1"}
   !CheckEq{Peek.l(&gqc2),$FFF30000,"gqc2"}
