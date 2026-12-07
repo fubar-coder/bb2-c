@@ -403,7 +403,7 @@ struct p5node;
 enum { P5L_CONT = 1, P5L_CONST, P5L_OTHER };     /* the kinds of leaf */
 static void p5reset(void);
 static void p5begin(void);
-static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide);
+static __attribute__((noinline)) BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide);
 static BOOL p5caseok;        /* the Case evaluated is a constant (selcasefits) */
 static void p5leaf(struct exprnode *l, unsigned kind);
 static void p5pileaf(struct exprnode *l);
