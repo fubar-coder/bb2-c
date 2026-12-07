@@ -643,3 +643,24 @@ walks have other frames than the build's code.
   evaluations, `P5STACK` pending nodes) a division of two constants by 0
   is not reported when the program is compiled; it divides when it runs
   (not reached by any source of the sets).
+- Task 4.4. A constant evaluation (`evalconst2`: `#` constants, CNIF,
+  `~` constants, sizes, Dcb, Ds, SysJsr, ...; `evalconst3` from
+  `asmfixer`) builds its unit and takes the value the typing pass knows
+  (`p5constresult` at `p5end`: the root written as one constant, a lone
+  constant's leaf, the build's value of a tree the pass refuses - an
+  assembler operand's minus sign -, or the classes' value of a constant
+  the pass's code computes, a shifted constant with a point, where it is
+  a whole number), widened to the Long as the code at the evaluation's
+  end widens it (`ext`, `quicktolong`'s floor, `SPFix`'s cut); the unit
+  ends without its code (`unitdrop`): nothing is written or run.
+  `numfloat` stays the last number's, as the code left d6. Where the pass
+  does not know the value the code is still written into `constpcat`
+  and run; a probe (an error on that path) met it in no source of the
+  prev comparisons (563) and the CD, so `constpcat` and that path stay as
+  a fallback no tested source reaches (tasks.md: "removed if unused"; it
+  is not unused). The library checks ("Illegal Constant Expression") are
+  made while the expression is built and stay where they were; the
+  values of const-eval, const-eval-errors and lmullib-cross-swap
+  (the assembler's product with the CD's lmullib is 1603272705 through
+  `p5libmul`) are unchanged, and no executable of the prev comparisons
+  differs.

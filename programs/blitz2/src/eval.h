@@ -264,6 +264,12 @@ void arrszchk(void);            /* 8812  emit cmpi.l #$10000,Dn / bcs / jsr arre
 /* "don't convert" flag of the current maineval (asm: unknown dc 0) */
 extern WORD unknown;
 
+/* no asm counterpart (single-expression-emitter task 4.4): the value of
+   the constant evaluation just built (cfetchmode, constmode) as a Long,
+   where the typing pass knows it (constknown): its code is not written */
+extern BOOL constknown;
+extern ULONG constvalue;
+
 /* ================================================ operator code generators
    blitz2.s:14704 operators - 0-terminated table (moved here from chunk 10's
    range).  Entries named in the asm: */

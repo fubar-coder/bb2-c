@@ -1216,6 +1216,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
 }
 
 static UWORD evalunit(WORD push, UWORD *type, WORD unk, void (*before)(UWORD type));
+static void unitdrop(struct stmtunit *u);
 
 /* blitz2.s:8879 maineval2 - d2=type to get, d1=push flag.  Outside an
    expression it begins the unit (exprtree.h): the expression is built,
@@ -1241,8 +1242,23 @@ static UWORD evalunit(WORD push, UWORD *type, WORD unk, void (*before)(UWORD typ
     unitbuilt(&u);
     if (before)
         before(*type);
-    unitwrite(&u);
+    if ((cfetchmode || constmode) && constknown)
+        unitdrop(&u);               /* a constant's value: no code (task 4.4) */
+    else
+        unitwrite(&u);
     return c;
+}
+
+/* no asm counterpart: the unit ended without its code (unitwrite's end):
+   the value of a constant evaluation the pass knows (constknown) */
+static void unitdrop(struct stmtunit *u)
+{
+    p5unit = u->p5;
+    relocdrop(u->rb);
+    exprtree_unwind(u->m);
+    actseq = u->actseq;
+    codeseq = u->codeseq;
+    bsbase = u->bsbase;
 }
 
 /* no asm counterpart (eval.h): a unit of a statement begun - the arena's
@@ -5225,6 +5241,7 @@ struct p5node {
     ULONG enc, enc2;                /* a folded constant the pass writes: its value (a 48.16 one: the low and the high 32 bits) */
     UBYTE pattern;                  /* CONST: written with $ or % (the warning quickwrap) */
     UBYTE wide;                     /* CONST: refused unless it is a 48.16 constant (p5lit.wide) */
+    UBYTE cset;                     /* written as one constant, enc of dt (p5constset) */
 };
 #define P5(n) ((struct p5node *)(n))
 
@@ -8387,6 +8404,7 @@ static void p5constset(struct p5node *p, ULONG enc, UWORD t)
     p->enc = enc;
     p->dt = (UBYTE)t;
     p->df = ETF_TYPE;
+    p->cset = TRUE;
     while (k->t.kind != ETN_CONST)
         k = P5(k->t.l);             /* the first constant writes the value */
     p5nopall(p, k);
@@ -8536,6 +8554,67 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
         return;
     if (exprfold_divzero(n->op, d, &r) > 0)
         divzeroerr();
+}
+
+/* single-expression-emitter task 4.4: the value of a constant evaluation
+   (cfetchmode: evalconst2; constmode: an operand of the inline assembler)
+   as the Long its code would have left, where the root of its tree is
+   one constant of a whole type: the pass's or the build's value
+   (p5constset, a lone constant's leaf) widened as the code at its end
+   widens it (ext.w, ext.l); constknown FALSE otherwise (evalconst2 then
+   writes and runs the code) */
+BOOL constknown = FALSE;
+ULONG constvalue;
+
+static void p5constresult(struct p5node *root, BOOL ok, BOOL refused)
+{
+    const struct exprnode *x = root->x;
+    UWORD t = 0;
+    ULONG v = 0;
+
+    constknown = FALSE;
+    if (ok && root->cset && root->df == ETF_TYPE) {
+        t = root->dt;
+        v = root->enc;
+    } else if (ok && root->t.kind == ETN_CONST && !root->cset && !(x->lflags & ELF_SIGNEXT)) {
+        /* a lone constant: constemit's value */
+        t = (x->lflags & ELF_FFP) ? T_FLOAT : (UWORD)p5norm(x->tafter);
+        v = (x->lflags & ELF_FFP) ? x->aux : x->value;
+    } else if (refused && !root->cset && root->t.kind != ETN_CONST && p5buildvalue(root, &v)) {
+        /* the build's code of a tree the pass refuses (an operand of the
+           assembler: a minus sign of a constant) */
+        t = root->tt;
+    } else if (!root->cset && root->t.kind != ETN_CONST && p5const(&root->t) && exprtyping_foldcls(&root->t)) {
+        /* a constant subtree whose operations the pass's code computes (a
+           shifted constant with a point, p5shpoint): its value by the
+           classes, which that code computes; only a whole number, which
+           every conversion to a Long keeps */
+        struct p5q q = p5qval(&root->t);
+
+        if (!q.ok || q.d != 1 || !p5fits(q.n, T_LONG))
+            return;
+        constvalue = (ULONG)(LONG)q.n;
+        constknown = TRUE;
+        return;
+    }
+    switch (t) {
+    case T_BYTE: constvalue = (ULONG)(LONG)(int8_t)v; break;
+    case T_WORD: constvalue = (ULONG)(LONG)(int16_t)v; break;
+    case T_LONG: constvalue = v; break;
+    case T_QUICK:
+        /* quicktolong: clr.w, swap, ext.l - rounded down */
+        constvalue = (ULONG)((LONG)v >> 16);
+        break;
+    case T_FLOAT: {
+        /* floattolong: SPFix, cut towards zero */
+        unsigned fl = 0;
+
+        constvalue = (ULONG)exprarith_ffp_whole(v, T_LONG, &fl);
+        break;
+    }
+    default: return;
+    }
+    constknown = TRUE;
 }
 
 /* p5constapply takes the build's value of the folded constant p taken in
@@ -9166,6 +9245,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     BOOL kfold;                     /* the constant as the wanted type's value (D2) */
     ULONG kv = 0;
 
+    constknown = FALSE;             /* p5constresult (task 4.4) */
     if (p5over) {
         p5over--;
         return FALSE;
@@ -9186,6 +9266,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         if (root) {
             p5today(root);
             p5foldbuild(root);      /* the build's folds (task 4.2) */
+            if (cfetchmode || constmode)
+                p5constresult(root, TRUE, TRUE);
         }
         return FALSE;
     }
@@ -9327,6 +9409,11 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     } else if ((e->lflags & EVF_FIT) && push > 0) {
         /* the type got pushed (task 4.5): p5fit's Float form */
         tokuse(getffpbase);
+    }
+    if (cfetchmode) {
+        constknown = FALSE;
+        /* the value of the constant (task 4.4) */
+        p5constresult(root, !pair && root->df == ETF_TYPE && S == root->dt, FALSE);
     }
     *type = S;
     return TRUE;

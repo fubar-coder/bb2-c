@@ -1716,28 +1716,38 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     lasta6 = -1;
     cfetchmode = -1;
 
+    constknown = FALSE;
     arreval();
     evalconstpat = litany && !litdecimal;   /* the warning quickwrap (Q14) */
     litany = s_litany || litany;
     litdecimal = s_litdecimal || litdecimal;
 
-    pokewd(0x2600 | regat);         /* move.l d0,d3 */
-    pokewd(0x4e75);                 /* rts! */
-    if (nomemleft)
-        conmemerr();
-    flushc();
-    /* run the generated code.  DIFF: the asm jumped in with whatever the
-       compiler had in its registers; we pass the ones that mean anything:
-       d3/d6 (results), a5 = source pointer (as the asm), a6 = maths. */
-    memset(&r, 0, sizeof r);
-    r.d[2] = 3;
-    r.d[3] = numval;
-    r.d[6] = (ULONG)(LONG)numfloat;
-    r.a[5] = (ULONG)srcptr;
-    r.a[6] = (ULONG)MathBase;
-    callregs((APTR)code, &r);
-    numval = r.d[3];
-    numfloat = (WORD)r.d[6];
+    if (constknown) {
+        /* single-expression-emitter task 4.4: the value the typing pass
+           folded; no code is written or run (numfloat stays the last
+           number's, as the code left d6) */
+        numval = constvalue;
+        constknown = FALSE;
+    } else {
+        pokewd(0x2600 | regat);     /* move.l d0,d3 */
+        pokewd(0x4e75);             /* rts! */
+        if (nomemleft)
+            conmemerr();
+        flushc();
+        /* run the generated code.  DIFF: the asm jumped in with whatever
+           the compiler had in its registers; we pass the ones that mean
+           anything: d3/d6 (results), a5 = source pointer (as the asm),
+           a6 = maths. */
+        memset(&r, 0, sizeof r);
+        r.d[2] = 3;
+        r.d[3] = numval;
+        r.d[6] = (ULONG)(LONG)numfloat;
+        r.a[5] = (ULONG)srcptr;
+        r.a[6] = (ULONG)MathBase;
+        callregs((APTR)code, &r);
+        numval = r.d[3];
+        numfloat = (WORD)r.d[6];
+    }
 
     cfetchmode = s_cfetchmode;
     lasta6 = s_lasta6;
