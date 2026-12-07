@@ -43,8 +43,11 @@
 # and the other error of the line follows it).  Answer A1 (task 4.1) moves
 # the cases first-div0-type, first-div0-wholetype, first-div0-beyond and
 # first-div0-point to the error of the unknown Function ("Procedure not
-# found"): their divisor holds a division, a point, or an intermediate
-# beyond -128..127, and is decided at the end of the expression.  (first-div0-beyond
+# found"): first-div0-type has no division error at all under the pass (the
+# whole expression is Float class through the "+1.5", so 1/2 is 0.5 and the
+# divisor is not 0; the unknown Function is the only error); in the others
+# the divisor holds a point or an intermediate beyond -128..127 and is
+# decided at the end of the expression.  (first-div0-beyond
 # by design D5's criterion; the spec delta's wording "0 only in the type"
 # does not cover it: open point of task 4.1.)  The others
 # stay: first-div0-type-hash (a constant evaluation), first-point-exact-zero
