@@ -631,6 +631,10 @@
 # 62.7 (245 -> 67), wmod16 252.7 -> 42.5 (on main 247 -> 46, after 3.1),
 # bmod16 262.1 -> 46.7 (on main 256 -> 51), lmod16 528.1 -> 62.7 (537 ->
 # 67).
+# Single-expression-emitter task 3.1 (9bd1c4c64, p5same removed: the
+# typing pass's andi without the divisor's load): from two runs of ctest
+# --preset perf: bmath.wmod16 40.9 -> 35.0 (46 -> 39), bmod16 45.1 -> 37.1
+# (51 -> 41), lmod16 63.0 -> 49.0 (67 -> 53).
 # Perf-fastpaths task 2.4 (492a86409, qqmult's core without negating the
 # factors, option 1; option 3, qmx's core, measured 402.5 on bmath.qqmul):
 # from two runs of ctest --preset perf: bmath.qqmul 419.2 -> 392.6 (427 ->
@@ -1086,9 +1090,9 @@ bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Fl
 bmath.qmulw                   301      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
 bmath.qmulc                   202      428.8  q3=q7*q7 (two whole Quicks)
 bmath.qmod16                   67      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
-bmath.wmod16                   46      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
-bmath.bmod16                   51      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
-bmath.lmod16                   67     3256.8  c=a MOD 16 (a Long Mod a power of two)
+bmath.wmod16                   39      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
+bmath.bmod16                   41      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
+bmath.lmod16                   53     3256.8  c=a MOD 16 (a Long Mod a power of two)
 bmath.qlimit                  133      134.5  q3=QLimit(q1,0,10)
 bmath.qwrap                   112      109.0  q3=QWrap(q1,0,10)
 bmath.peekb                   126      129.0  c=Peek.b(p)
@@ -1219,6 +1223,10 @@ bzone.circle1miss             469      556.7  r=ZoneTest(13,300,10) (a circle, o
 # targets from perf-original (bexpr.qaddf: the original needs 2078.1).
 # fnegconst, lconstf and wneg tightened by task 2.1 (a literal written as
 # its consumer's value): two runs, 31.7 and 29.9, 29.9 and 29.8, 29.9 and 29.8.
+# lmod256 tightened by task 3.1 (p5same removed: the pass's andi): 61.0 ->
+# 50.9 and 50.7. ldiv16 to wldiv10 (task 3.2, #1285) measured on task 3.1's
+# commit, two runs: 526.4 and 524.5, 186.6 and 188.3, 524.7 and 524.5, 528.6
+# and 528.5; targets from perf-original.
 bexpr.emptylong                    3         -  the empty loop again, 150000 iterations
 bexpr.qconst                      34      30.1  q=0.9
 bexpr.fconst                      34      29.9  f=0.5
@@ -1232,7 +1240,11 @@ bexpr.idx2l                      257     250.9  c=a2(l1,l2)
 bexpr.idx2e                      299     292.7  c=a2(w1+1,w2+1)
 bexpr.wneg                        34      35.3  l=-1
 bexpr.wplusl                      63      58.9  l=w1+l1
-bexpr.lmod256                     67      61.0  c=l MOD 256
+bexpr.lmod256                     55      61.0  c=l MOD 256
 bexpr.qparm                      128     125.1  q=QLimit(0.9,0,1)
 bexpr.fmul2                      588     578.4  f=2*f1
 bexpr.idx2w                      314     307.5  c=a2(1,jw*kw)
+bexpr.ldiv16                     535    2826.7  c=ln/16 (ln=-1000: a Long by a constant 2^k)
+bexpr.wdiv16                     194     186.5  w=wn/16 (wn=-1000: a Word by 2^k under a Word)
+bexpr.wldiv16                    533    2826.8  c=wn/16 (a Word by 2^k under a Long)
+bexpr.wldiv10                    537    2822.1  c=wn/10 (a Word by a constant under a Long)
