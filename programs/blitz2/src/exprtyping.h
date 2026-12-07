@@ -137,7 +137,10 @@ struct exprtyping_node {
     unsigned char point;        /* CONST: written with a point */
     unsigned char inexact;      /* CONST with a point: the written value is not exact in 16.16
                                    (0: judged on num/den) */
-    unsigned char even;         /* NEG: a run of an even number of minus signs (blitz2's EXN_NEG
+    unsigned char flt;          /* CONST with a point: a Float beside every operand, never read
+                                   as a Quick (Pi: blitz2 fetches it as a Float whatever the
+                                   type so far) */
+    unsigned char even;        /* NEG: a run of an even number of minus signs (blitz2's EXN_NEG
                                    with its count): one node, typed as one minus sign, its value
                                    the operand's (each minus sign negates in the node's type) */
     int64_t num, den;           /* CONST: the value num/den */
