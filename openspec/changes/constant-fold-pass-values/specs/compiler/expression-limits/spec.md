@@ -1,28 +1,20 @@
 ## MODIFIED Requirements
 
-### Requirement: The first of two errors is reported
-When an expression contains two errors, the compiler SHALL report the one the previous commit's compiler reports, with its message and line. Exception: a "Division by Zero" of two constants SHALL be reported at the end of the expression, after an error read before that end, unless its divisor is whole constants with operators that cannot cut and every intermediate value within -128..127. A divisor the fold computes as 0 SHALL be "Division by Zero"; only the moment varies.
+### Requirement: The limits of an expression stay those of the original
+The compiler SHALL report "Expression too Complex" when an expression has more than 32 pending elements or an operator's right operand would need a register beyond d7, and "Precedence Stack Overflow" when it has more than 64 pending operators, at the same line as the previous commit's compiler. Exception: a numeric expression tree deeper than 64 levels (the operand counted, each `NOT`, each run of minus signs and each right operand one more) SHALL be "Expression too Complex", although the original compiles it (a declared deviation).
 
-#### Scenario: Illegal operator before an unknown function
-- **WHEN** a source has `a$*2+nofunc{}`
-- **THEN** the message is the one the previous compiler gives for it
+#### Scenario: Too many pending operators
+- **WHEN** a source has an expression with 65 nested brackets
+- **THEN** the compile stops with "Precedence Stack Overflow" at that line
 
-#### Scenario: A constant divisor 0 before an unknown function
-- **WHEN** a source has `a.l=1/(2-2)+nofunc{}`
-- **THEN** the compile stops with "Division by Zero" at that line, as before
+#### Scenario: Operand beyond d7
+- **WHEN** a source has an expression whose operator would take its right operand from a register beyond d7
+- **THEN** the compile stops with "Expression too Complex" at that line
 
-#### Scenario: A divisor that is 0 only under a whole division
-- **WHEN** a source has `a.l=1/(1/2)+nofunc{}`, whose divisor `1/2` is 0 only because the whole expression is whole
-- **THEN** the compile stops with the error of the unknown function at that line
+#### Scenario: A numeric tree deeper than 64 levels
+- **WHEN** a source has 32 times `NOT -` around a variable (`tests/blitz2/expr-limits.test/nesting65.bas`, 65 levels), which the original compiles
+- **THEN** the compile stops with "Expression too Complex" at that line (a declared deviation, kind B)
 
-#### Scenario: A divisor of whole constants beyond the early range
-- **WHEN** a source has `a.l=1/(100+28-128)+nofunc{}`, whose divisor is 0 in every type but has an intermediate value beyond 127
-- **THEN** the compile stops with the error of the unknown function at that line
-
-#### Scenario: A point divisor that is 0 in Float
-- **WHEN** a source has `x.f=1/(0.1*3-0.3)`
-- **THEN** the compile stops with "Division by Zero" at that line, as before
-
-#### Scenario: A point divisor that is 0 exactly but not in FFP
-- **WHEN** a source has `x.f=1/(0.1*3*10-3)`, which the originals compile (0.1*3*10 is 3.0000002 in FFP), a divisor that is 0 exactly but not in FFP
-- **THEN** the compile stops with "Division by Zero" at that line
+#### Scenario: A numeric tree of 64 levels
+- **WHEN** a source has an expression of 64 levels (`tests/blitz2/expr-limits.test/minus64.bas`)
+- **THEN** the compile succeeds

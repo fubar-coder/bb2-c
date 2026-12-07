@@ -713,7 +713,9 @@ The typing pass takes an expression up to `P5DEPTH` (64) levels deep: the
 operand is one level, each `NOT`, each run of minus signs around it and each
 right operand one more. 64 levels compile; one more is "Expression too
 Complex" (`tests/blitz2/expr-limits.test/nesting65.bas`: 32 times `NOT -`
-around a variable). The original (blitz2 1.95) compiles that source.
+around a variable). The original (blitz2 1.95) compiles that source: a
+declared deviation, kind B (the user's decision of 2026-12-07;
+[deviations.md](deviations.md)).
 
 ## Mod
 
