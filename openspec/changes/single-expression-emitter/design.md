@@ -456,3 +456,14 @@ walks have other frames than the build's code.
   no executable changes (the pass writes no later index today: empty
   list). With `p5same` off `blitz2_array_index_code` passes and idx2* are
   main's values (idx2w 446.9 -> 307.5).
+- Task 2.4 (W5). In `p5bin`'s general path a Float operation whose left
+  operand is a whole number or a Quick (in one register) gets that
+  operand's conversion as an action of its own after the left operand's
+  last action (`p5convafter`, `p5lconvact`; decided at the preparation,
+  the libraries recorded there): before the right operand is loaded, so
+  no movem around SPFlt or the Quick's routine. The operand keeps its
+  type (`P5F_CONVED` tells `p5operands`): a first try that set the
+  operand's type to Float turned a Quick Mod operand into the Float Mod
+  (`expr-constmod-larger` grew by 112 bytes, caught by the size gate).
+  With `p5same` off bexpr.lmulf 987.6, qaddf 607.2, bmath.fndiv 2760.4
+  (main's values) and the expression matrix passes.
