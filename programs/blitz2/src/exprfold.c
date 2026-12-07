@@ -397,3 +397,35 @@ int exprfold_value(const struct exprfold_reg *r, unsigned t, uint32_t *value)
     *value = t < ET_LONG ? (r->v & 0xffffu) : r->v;
     return 1;
 }
+
+/* ------------------------------------------------------- the Float fold */
+
+int exprfold_ffpbin(const struct exprfold_ffp *m, unsigned op, uint32_t a, uint32_t b, uint32_t *r)
+{
+    switch (op) {
+    case ETO_ADD:
+    case ETO_SUB:
+    case ETO_MUL:
+    case ETO_DIV: break;
+    default: return 0;
+    }
+    *r = m->op(op, a, b);
+    return 1;
+}
+
+int exprfold_ffpfrom(const struct exprfold_ffp *m, unsigned t, uint32_t v, uint32_t *r)
+{
+    switch (t) {
+    case ET_BYTE: *r = m->flt((int32_t)(int8_t)(uint8_t)v); return 1;
+    case ET_WORD: *r = m->flt((int32_t)(int16_t)(uint16_t)v); return 1;
+    case ET_LONG: *r = m->flt((int32_t)v); return 1;
+    case ET_QUICK:
+        /* a 16.16 value below 2^24 in magnitude: its SPFlt exact, the
+           division by 65536 ($80000051) exact */
+        if ((int32_t)v >= 0x1000000 || (int32_t)v <= -0x1000000)
+            return 0;
+        *r = m->op(ETO_DIV, m->flt((int32_t)v), 0x80000051u);
+        return 1;
+    default: return 0;
+    }
+}

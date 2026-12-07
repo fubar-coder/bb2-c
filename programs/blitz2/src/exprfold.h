@@ -14,9 +14,8 @@
  * low and the high word are each known or not: a move.w sets the low
  * word only, a Byte or Word handler writes only the low word, a Long one
  * all 32 bits.  An operation that needs a word that is not known, a Float
- * (the FFP routines), a string or the CPU's division trap is not folded
- * here (the functions return 0): eval.c then runs the emitted code, as
- * before.
+ * (the FFP routines: exprfold_ffpbin below), a string or the CPU's
+ * division trap is not folded by these functions (they return 0).
  *
  * Pure C99 without the compiler's globals or AmigaOS headers: blitz2 and
  * blitz2-ab3 compile it, and the host test
@@ -87,14 +86,36 @@ int exprfold_binop(unsigned op, const struct exprtype_bin *d, unsigned left, str
 /** @brief The operation op with the decision d is a routine of lmullib
  *         (longmult, quickmult), whose result on an overflow depends on the
  *         library loaded: the port's (#199 fixed), the CD's or AmiBlitz3's
- *         (the original's).  eval.c runs its code instead of folding it
- *         here, so that a fold gives what that library gives. */
+ *         (the original's).  eval.c calls that library's routine
+ *         instead of folding it here, so that a fold gives what that
+ *         library gives. */
 int exprfold_libdep(unsigned op, const struct exprtype_bin *d);
 
-/** @brief The result of a fold as constfold writes it: the low word for a
+/** @brief The result of a fold as its move writes it: the low word for a
  *         type below a Long (move.w), else the long (move.l).  Returns 0
  *         when those bits are not known. */
 int exprfold_value(const struct exprfold_reg *r, unsigned t, uint32_t *value);
+
+/** @brief The routines of Motorola FFP the Float fold calls: mathffp's
+ *         (SPFlt, SPAdd, SPSub, SPMul, SPDiv through MathBase) in blitz2,
+ *         a C model in the host tests.  op is ETO_ADD, ETO_SUB, ETO_MUL
+ *         or ETO_DIV. */
+struct exprfold_ffp {
+    uint32_t (*flt)(int32_t v);
+    uint32_t (*op)(unsigned op, uint32_t a, uint32_t b);
+};
+
+/** @brief A Float operation op of two FFP values as mathffp computes it
+ *         (the build's code of a Float operation of two constants: one
+ *         routine call).  Returns 0 for another operator. */
+int exprfold_ffpbin(const struct exprfold_ffp *m, unsigned op, uint32_t a, uint32_t b, uint32_t *r);
+
+/** @brief The FFP value of a constant v of type t as the build's code
+ *         converts it to a Float: SPFlt of a whole number, a Quick
+ *         converted exactly (its 16.16 value below 2^24: SPFlt, then the
+ *         division by 65536).  Returns 0 for another type or a Quick
+ *         beyond that range. */
+int exprfold_ffpfrom(const struct exprfold_ffp *m, unsigned t, uint32_t v, uint32_t *r);
 
 #ifdef __cplusplus
 }

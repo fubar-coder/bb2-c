@@ -429,6 +429,14 @@ struct em_exprval {
 };
 void em_expr_eval(const struct em_expr *x, enum em_ctx ctx, uint64_t rules, struct em_exprval *out);
 
+/* the model's Motorola FFP routines (mathffp's SPFlt, SPAdd, SPSub,
+   SPMul, SPDiv), for the host tests of the compiler's Float fold */
+uint32_t em_ffp_flt(int32_t v);
+uint32_t em_ffp_add(uint32_t a, uint32_t b);
+uint32_t em_ffp_sub(uint32_t a, uint32_t b);
+uint32_t em_ffp_mul(uint32_t a, uint32_t b);
+uint32_t em_ffp_div(uint32_t a, uint32_t b);
+
 #ifdef __cplusplus
 }
 #endif
