@@ -205,10 +205,13 @@ extern UWORD lsldn[];
 BOOL ifchar(UWORD *c);
 
 /* blitz2.s:11880 evalconst2 / evalconst3 (11881, same address) - evaluate
-   a constant expression at srcptr: compiles it (arreval, cfetchmode = -1)
-   into the constant buffer at constpcat, appends `move.l d0,d3 / rts`,
-   flushc() and runs it with callregs() (d3/d6 of the last number fetch
-   in, d3/d6 out; a5 = srcptr as in the asm).  pc, libat, regat, nomemleft,
+   a constant expression at srcptr: builds it (arreval, cfetchmode = -1)
+   and takes the value the typing pass folded (constknown, constvalue:
+   single-expression-emitter task 4.4, no code written or run); where the
+   pass does not know it (no source of the tests and the CD reaches this)
+   the code is written into the constant buffer at constpcat, `move.l
+   d0,d3 / rts` appended, flushc() and run with callregs() (d3/d6 of the
+   last number fetch in, d3/d6 out; a5 = srcptr as in the asm).  pc, libat, regat, nomemleft,
    lasta6, cfetchmode are restored afterwards (nested calls continue in the
    const buffer).  Returns the value (asm d3); *c (may be NULL) = next
    char/token from reget (eos(*c) = asm Z); *isfloat (may be NULL) = asm
