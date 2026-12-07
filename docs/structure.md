@@ -134,7 +134,8 @@ tools/                       host tools (overview: tools/README.md):
                              tedfont (TED-C's screen fonts from the
                              glyph sources and TED's font files),
                              ffpref (the mathffp reference data: the
-                             generator's text, the binary file);
+                             generator's text, the binary file), ffp
+                             (the C FFP with the ROM mathffp's results);
                              blitzlib also compares declarations
   NAME/                      the tools: main.cpp around lib/ (C++ on
                              CLI11: the subcommands in cmd_NAME.cpp),
