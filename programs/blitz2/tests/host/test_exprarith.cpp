@@ -5,8 +5,8 @@
 // (EM_RULES_TSR) the whole numbers one step wider, 48.16 with its cut down
 // and the conversion to the destination (a whole number rounded down, a
 // Quick saturated), the exact Quick Mod, a division by 0 trapping; by the
-// port's rules before the rework (EM_RULES_PORTNOW, the rules of the
-// constant folding of exprfold.c) 16.16 (qmul, qdivide with its last bit),
+// port's rules before the rework (EM_RULES_PORTNOW) 16.16 (qmul, qdivide
+// with its last bit),
 // today's Quick Mod, the routines of #1178 and the whole-number operations
 // in their own type; for random operands and the edge values (a divisor 0,
 // the largest numbers); and the casts and the fast-path test on their own.
@@ -132,8 +132,8 @@ const char *opname(unsigned op)
 
 TEST_CASE("exprarith: 16.16 as today's routines (qmul, qdivide, + -)", "[exprarith]")
 {
-    // the port's rules before the rework (the constant folding of
-    // exprfold.c): two Quicks in 16.16; the rework computes them in 48.16
+    // the port's rules before the rework: two Quicks in 16.16; the
+    // rework computes them in 48.16
     // (the next case)
     rng g;
     int differ = 0;

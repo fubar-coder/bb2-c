@@ -16,7 +16,6 @@
 #include "exprtype.h"
 #include "exprtree.h"
 #include "exprarith.h"
-#include "exprfold.h"
 #include "exprtyping.h"
 #include "stackcheck.h"
 #include <proto/exec.h>
@@ -5088,7 +5087,6 @@ BOOL evalwide = FALSE, p5wide = FALSE;
                                        recursion of its walks; the left operands are their loops) */
 
 enum {
-    P5F_RAW = 1,                    /* the build's code holds a raw Quick (#1178) */
     P5F_RELAX = 2,                  /* the build's typing refused it: the pass decides */
     P5F_BUILD = 4,                  /* a lone constant written by its leaf's code (constemit) */
     P5F_SIGNEXT = 8,                /* a constant compared with a byte value (#978) */
@@ -5114,7 +5112,6 @@ struct p5node {
     struct expract *last;           /* its last action */
     UBYTE lkind;                    /* P5L_* */
     UWORD flags;                    /* P5F_* */
-    UBYTE tt;                       /* the type the build's code leaves it in */
     UBYTE dt, df;                   /* the pass's code: the type and format it leaves */
     UBYTE want;                     /* BIN: the wanted type of its expression */
     UBYTE depth;                    /* the depth of its subtree */
@@ -5603,50 +5600,17 @@ static BOOL p5relaxnot(UWORD t)
     return TRUE;
 }
 
-/* --------------------------------------------- the build's code compared */
+/* ------------------------------------------------- the leaves' types */
 
 static UWORD p5norm(UWORD t)
 {
     return t == T_ADDR ? T_LONG : t;
 }
 
-/* the type the build's code leaves each node in (tt); a raw Quick (#1178).
-   An operator's is its own: the left operands are a loop */
-static void p5today(struct p5node *p)
+/* the type a lone constant's leaf writes it in (constemit) */
+static UWORD p5leaft(const struct p5node *p)
 {
-    struct exprnode *x;
-
-    stackcheck();
-    while (p->t.kind == ETN_BIN) {
-        p->tt = (UBYTE)p5norm(p->x->tafter);
-        p5today(P5(p->t.r));
-        p = P5(p->t.l);
-    }
-    x = p->x;
-    switch (p->t.kind) {
-    case ETN_CONST:
-        p->tt = (UBYTE)((x->lflags & ELF_FFP) ? T_FLOAT : x->tafter);
-        break;
-    case ETN_VAR:
-        if (p->lkind == P5L_CONT && (x->lflags & ELF_RAW)) {
-            p->flags |= P5F_RAW;
-            p->tt = T_QUICK;
-        } else if (p->lkind == P5L_CONT && (x->lflags & ELF_DROP))
-            p->tt = x->own;
-        else
-            p->tt = (UBYTE)x->tafter;
-        break;
-    case ETN_NEG:
-        p5today(P5(p->t.l));
-        p->tt = (x->flags & EXF_ABSORBED) ? P5(p->t.l)->tt : (UBYTE)p->act->y;
-        break;
-    case ETN_NOT:
-        p5today(P5(p->t.l));
-        p->tt = (UBYTE)p->act->y;
-        break;
-    default: break;
-    }
-    p->tt = (UBYTE)p5norm(p->tt);
+    return (p->x->lflags & ELF_FFP) ? T_FLOAT : p5norm(p->x->tafter);
 }
 
 /* the constant subtree n is a single literal (with its minus signs; *negs
@@ -5675,8 +5639,8 @@ static __attribute__((noinline)) BOOL p5fits(int64_t v, UWORD t)
     }
 }
 
-/* the fallback's routines (design D2.2, exprfold_ffp): mathffp's, called here
-   through MathBase, the routines the build's code calls */
+/* the fallback's routines (design D2.2): mathffp's, called here through
+   MathBase, the routines the code of a Float operation calls */
 static uint32_t p5spflt(int32_t v)
 {
     return ffpcall(P5_SPFLT, (ULONG)v, 0, NULL);
@@ -5688,8 +5652,6 @@ static uint32_t p5spop(unsigned op, uint32_t a, uint32_t b)
 
     return ffpcall(lvo, a, b, NULL);
 }
-
-static const struct exprfold_ffp p5mathffp = { p5spflt, p5spop };
 
 static struct p5q p5qval(const struct exprtyping_node *n);
 
@@ -5866,7 +5828,7 @@ static ULONG p5ffpmod(ULONG a, ULONG b)
 /* the FFP value of the constant subtree n of Float class whose decimal
    value is not known (the fallback, design D2.2 and D3): each of its
    operations + - * / Mod in FFP in the order of the classes through mathffp
-   (p5mathffp), its minus signs SPNeg; a literal with a point or Pi its
+   (p5spop), its minus signs SPNeg; a literal with a point or Pi its
    FFP value, an operand of whole or Quick class its class's value
    converted as the run-time conversion converts it (SPFlt; a Quick's
    16.16 value below 2^24).  The left operands are a loop.  FALSE: not
@@ -5894,10 +5856,12 @@ static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
         if (!v.ok || !exprtyping_foldcls(n))
             return FALSE;
         if (n->cls == ET_QUICK) {
-            if (exprarith_mulovf(v.n, (int64_t)65536, &m) || (m % v.d) || m / v.d < INT32_MIN
-                || m / v.d > INT32_MAX || !exprfold_ffpfrom(&p5mathffp, T_QUICK, (uint32_t)(m / v.d), &b))
+            /* its 16.16 value below 2^24 in magnitude: SPFlt exact, the
+               division by 65536 ($80000051) exact */
+            if (exprarith_mulovf(v.n, (int64_t)65536, &m) || (m % v.d) || m / v.d <= -0x1000000
+                || m / v.d >= 0x1000000)
                 return FALSE;
-            a = b;
+            a = p5spop(ETO_DIV, p5spflt((int32_t)(m / v.d)), 0x80000051UL);
         } else {
             if (v.d != 1 || !p5fits(v.n, T_LONG))
                 return FALSE;
@@ -8241,7 +8205,7 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
         v = root->enc;
     } else if (ok && root->t.kind == ETN_CONST && !root->cset && !(x->lflags & ELF_SIGNEXT)) {
         /* a lone constant: constemit's value */
-        t = (x->lflags & ELF_FFP) ? T_FLOAT : (UWORD)p5norm(x->tafter);
+        t = p5leaft(root);
         v = (x->lflags & ELF_FFP) ? x->aux : x->value;
     } else if (classed && !root->cset && root->t.kind != ETN_CONST && p5const(&root->t)) {
         /* a tree the pass refuses that the classes type (an operand of the
@@ -8316,8 +8280,8 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         return;
     }
     ok = p5encode(p, take, bit, &enc);
-    if (p->t.kind == ETN_CONST && (!ok || (p->tt == take && !p->t.flt))) {
-        p->dt = p->tt;
+    if (p->t.kind == ETN_CONST && (!ok || (p5leaft(p) == take && !p->t.flt))) {
+        p->dt = (UBYTE)p5leaft(p);
         p->df = ETF_TYPE;
         p->flags |= P5F_BUILD;
         return;
@@ -9023,7 +8987,6 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     if (exprtyping_type(&root->t, want, &res))
         illoperr();                 /* refused by the classes or the pass */
     p5divcheck(&root->t, TRUE);     /* "Division by Zero" (design D5), before any code */
-    p5today(root);
     /* a literal Case of a 48.16 Select beyond the Quick range is a 48.16
        constant of its written value, compared as the pair (#1250) */
     case48 = wide && root->t.case48 && p5case48(root);
