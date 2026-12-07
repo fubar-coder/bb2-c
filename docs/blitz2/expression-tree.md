@@ -419,8 +419,8 @@ from what it has read and recorded:
 
 | Decision | Original | Now |
 |---|---|---|
-| a constant fold (#1049, #1190) | `forthstack`'s `constgot` of the two operands, `nocando` in `dopow`, `domodl`, `domodf`, `mixedop`; the fold ran from the left operand's `forthstack` entry (its code's position, the relocations and `lasta6` then) | the typing pass folds: `p5end` takes a folded constant subtree as one value of its consumer's type (`p5constapply`, `p5constset`), from the classes (`cls_val`) by the rule table in C (`exprfold.c` with `exprarith.c`'s operations); a Float operation by the mathffp.library routine the code would call, through `MathBase` from C (`exprfold_ffpbin`, `p5spop`: `SPAdd`, `SPSub`, `SPMul`, `SPDiv`, `SPNeg`, `SPFlt`, `SPFix`, `SPCmp`); a Long or Quick `*`, a Long `Mod` and a Float `Mod` by the port's rule in C (`exprarith`: the product modulo 2^32, the floor `Mod`, a Float `Mod` by `SPFix` of both operands first), whichever library the compiler loaded; no code is written or run. The build's own value of such a subtree (`p5buildval`, `p5ffpbuild`, `p5buildvalue`, `p5foldbuild`: the fold of its records in `bforth`) is still computed for "Division by Zero", for the evaluations the pass refuses (an operand of the inline assembler, a string, no type asked for) and for the value the pass keeps; `docs/blitz2/expression-types.md`, "Constant expressions" |
-| "Division by Zero" of two constants | `divzerochk` when the operator is emitted | `p5divzero`: when the operator is built (`binopbuild`) where the divisor's value cannot depend on the types (`p5divearly`: whole constants, operators that cannot cut, every value within -128..127); else `p5divcheck` at the end of the expression (`p5end`), from the divisor's value in the division's class (`exprtyping_divzero`, the literals' decimal values; without an exact value the fallback's FFP value), in a tree the classes do not type from the build's value of the divisor (`div0`); nothing is written or run |
+| a constant fold (#1049, #1190) | `forthstack`'s `constgot` of the two operands, `nocando` in `dopow`, `domodl`, `domodf`, `mixedop`; the fold ran from the left operand's `forthstack` entry (its code's position, the relocations and `lasta6` then) | the typing pass folds: `p5end` takes a folded constant subtree as one value of its consumer's type (`p5constapply`, `p5constset`, the value by `p5encode`), from the classes (`cls_val`, `exprtyping_constvalue`) by the rule table in C (`exprarith.c`'s operations); a subtree of Float class by the written decimal values of its literals (`exprtyping_constvalue_dec`, `p5decval`), converted once at its consumer (`exprarith_q_ffp`); where that value leaves 64-bit integers, in FFP as its variable form, through the mathffp.library routines the code would call, from C through `MathBase` (the fallback: `p5ffpfall`, `p5ffpmod` for a Float `Mod`, `p5cmpfall` for a comparison; `p5spflt`, `p5spop`: `SPAdd`, `SPSub`, `SPMul`, `SPDiv`, `SPNeg`, `SPFlt`, `SPCmp`); a Long or Quick `*`, a Long `Mod` and a Float `Mod` by the port's rule in C (`exprarith`: the product modulo 2^32, the floor `Mod`, a Float `Mod` by `SPFix` of both operands first), whichever library the compiler loaded; no code is written or run. No second value is computed (the build's value block is gone); `docs/blitz2/expression-types.md`, "Constant expressions" |
+| "Division by Zero" of two constants | `divzerochk` when the operator is emitted | `p5divzero`: when the operator is built (`binopbuild`) where the divisor's value cannot depend on the types (`p5divearly`: whole constants, operators that cannot cut, every value within -128..127); else `p5divcheck` at the end of the expression (`p5end`), from the divisor's value in the division's class (`exprtyping_divzero`, the literals' decimal values; without an exact value the fallback's FFP value), in a tree the classes do not type (a string in it) each division of two constants classed as an evaluation of its own; nothing is written or run |
 | a Word value of a later index (#1179) | `forthent.wordval`, set by `varcont` and the constants' code (`iswordconst`) | `bforth.wordval` from `contleaf` (`ELF_WORD`) and `constword` (a `move.l` of 0..32767), the BINOP's `BNF_WORDS` |
 | a raw Quick (#1178), a lowered comparison (#1182) | `rawq` set by `varcont`'s code | `rawq` set when the value's code is recorded (`contrecord`), the BINOP's `BNF_LRAW`, `BNF_RRAW`, `BNF_RCMP` |
 | a comparison's left operand gets its own type back (#1177, #1186) | `cmpownleft`: the operand's code ends in the conversion `varcont` made (`conv.end`): the conversion's code rewound with its relocations, `lasta6` set back; or it is a literal made a whole number with only its `neg.w` after it (`fraclitfloat`): rewritten as its FFP value | `ownleft`: the conversion's action is the last one that writes code since the operand began (`bconv`): the conversion is not written (`ELF_DROP`), the relocations of the libraries its routine used first are freed (`relocforget`), the libraries stay (decision 4); or the literal's is with only minus signs of a Byte or Word after it (`blit`): the literal writes its FFP value with the signs in it (`ELF_FFP`), the minus signs nothing (`EXF_ABSORBED`) |
@@ -533,12 +533,10 @@ What the build still records and writes:
 * `mixedop`'s switch (the operators of `ETP_MIXED`: a raw Quick under a Long
   type so far, #1178) and `cmplq` (the exact comparison of a Long and a
   Quick, #1177) are the pass's own code, written by `p5bin`.
-* The build's values (`p5buildval`, `p5ffpbuild`, `p5buildvalue`,
-  `p5foldbuild`, `p5foldchain`, `p5constbuild`, the flag `P5F_BUILD`): the
-  value the build's code gives for a folded subtree, still used for the
-  value a folded constant takes in some forms, for "Division by Zero" and
-  for the refused evaluations. The change `constant-fold-pass-values`
-  removes this block.
+* The build has no value of a folded constant any more: the change
+  `constant-fold-pass-values` removed the block (next table), and the pass's
+  value (`p5encode`) is the only one. The flag `P5F_BUILD` stays for a lone
+  constant's leaf code (`constemit`).
 
 The routines the change removed, by slice (verified absent from
 `programs/blitz2/src/` by a search for each name):
@@ -553,13 +551,25 @@ The routines the change removed, by slice (verified absent from
 | 4 (5.4 E1) | `idxnarrow`, `rawcutact` | `p5idxnarrow`; the pass narrows every later index |
 | 4 (5.4 E3) | `p5libmul`, `exprfold_libdep`, `tokeroutine`'s fold use, `p5nofold` (the fold of a loaded library's product and `Mod` by calling the library's routine) | the port's rule in C (`exprarith`) |
 | 4 (5.4 E2) | `compareop`; `operate`'s numeric part; `mixedop`'s handler part | `operate` writes the operators of strings only; `mixedop`'s switch and `cmplq` stay as the pass's own code |
+| cfpv (2.3, 3.1) | `p5constkeep`, `p5constsame`, `p5consteq`, `p5constlowered`, `p5constmodfrac`, `p5raised`, `p5constbuild`, `p5litbuild`, `p5pifold`, `p5hasflt`, the `SPFlt`/`SPDiv` calls of `p5encode`'s Float case | `p5encode`'s exact value converted once (`exprarith_q_ffp`), the fallback `p5ffpfall` (with `p5ffpmod`, `p5cmpfall`) |
+| cfpv (4.1, 5.1) | `p5foldbuild`, `p5foldchain`, `p5known`, `p5buildvalue`, the refused branch of `p5constresult`, `p5divbuild` and the `div0` field | `p5divearly` (when the operator is built), `p5divcheck` and `exprtyping_divzero` (at the end of the expression), the classes' value of an assembler operand, "Expression too Complex" for a numeric tree deeper than `P5DEPTH` |
+| cfpv (5.1, 5.2) | `p5buildval`, `p5buildval1`, `p5ffpbuild`, `p5ffpbuild1`, `p5todaybin`, `p5today`, the fields `bvr`, `bvf`, `bvk`, `tt`, the flag `P5F_RAW`, `exprfold.c` and `exprfold.h` (the register fold, `exprfold_ffpfrom`, the FFP table type) with the host test `blitz2_exprfold` | `p5leaft` (a lone constant's leaf type); the fallback calls `p5spflt` and `p5spop` directly |
 
-What still exists, among the names the change worked on: `operate` (the
+What still exists, among the names the changes worked on: `operate` (the
 operators of strings), `mixedop` (the switch), `cmplq`, `negemit`,
-`notemit`, `cutact`, `rawcut`, `cmpconst`, `ownleft`, `convprep`, `opprep`,
-`p5today`, `p5buildval` and its helpers. The names `constfold`,
-`divzerochk`, `constpcat` and `compareop` remain only in comments that say
-what the original or an earlier form did.
+`notemit`, `cutact`, `rawcut`, `cmpconst`, `ownleft`, `convprep`, `opprep`.
+The names `constfold`, `divzerochk`, `constpcat`, `compareop`, `p5today` and
+`p5buildval` remain only in comments that say what the original or an
+earlier form did. In the table, the rows `cfpv` are the change
+`constant-fold-pass-values` (tasks in brackets), the others `single-expression-emitter`.
+
+The size of `blitz2-compiler` (the 68000 program) over the removal of the
+build-value block: 218,296 bytes before task 2.3, 213,872 after task 5.2, -4,424
+(the design estimated -5.5 to -6.5 KB; the block's closure came out as
+estimated at -6,356 in tasks 5.1 and 5.2 and -428 in 3.1, the parts added
+cost more: the decimal values, `exprarith_q_ffp` and the fallback +1,388,
+`p5divearly`, `p5divcheck` and `exprtyping_divzero` +972). The per task
+figures are in the reports `slice1.md` to `slice4.md` of the change.
 
 ## Node bound
 

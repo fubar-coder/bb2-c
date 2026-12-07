@@ -1907,6 +1907,31 @@ the same commit and names the issue (`#N` in the commit message), like
 a [fixed test](#fixed-tests); the program is not edited to avoid the
 difference.
 
+The tests of the values of folded constants (OpenSpec change
+`constant-fold-pass-values`, spec `compiler/expression-types`, "Constant
+expressions") are `const-fold-values*`, each beside the variable form of
+its source, split by the cause of a deviation from the original (blitz2
+1.95): `const-fold-values` (the cells the original gives alike, so no cell
+deviates; the guard `-1.3*l`), `-operand-types` (#1235), `-quick-decimal`
+(#1250), `-point-literals` (the fold's decimal values, #1292,
+`fixed-orig`), `-compare` (#1293), `-quick-class` (#1289, open),
+`-no-value`, `-fallback`, `-long-literal` and `-pi` (values the pass has no
+exact decimal value for, or the fallback in FFP: the port only where the
+original refuses the source). The values are those the Kickstart ROM's
+mathffp gives: the compiler's fallback calls the loaded mathffp, so every
+compile of these sources, in the emulator and under volamos, uses the ROM's
+library or the port's `mathffp.library` ([The FFP reference
+data](#the-ffp-reference-data)); a host compile that used volamos' built-in
+mathffp would give other bits (`f=0.1*3*10` in a fallback fold). The data
+sources of `const-eval-errors` (`first-*`, `div0-*`) assert the message and
+line of "Division by Zero" and of the error it is the first of, by the
+moment the error is reported (when the operator is built for a divisor of
+whole constants, else at the end of the expression); `div0-point-exact`,
+`-quick`, `-mod` and `-sum` are the divisor that is 0 exactly but not in
+FFP, which the original compiles. `expr-limits` has the nesting of the
+typing pass: the case `nesting_64` (64 levels compile) and the data source
+`nesting65` (one level beyond: "Expression too Complex").
+
 The tests of the intrinsics (`intrinsic-*.test.bas`, the library
 functions blitz2 compiles inline, `openspec/specs/compiler/intrinsics`)
 check the compiled code as well
