@@ -59,9 +59,11 @@ in d1) and sets the CCR from d1 (`mathffplib.c`).
 ## Checks
 
 The C source is the host-tested FFP (`tools/tests/test_ffp.cpp`: every
-reference result and condition code). The library itself was checked
-once by hand (2026-12-07): the generator `ffpgen` of the reference data
-run under volamos 0.25.0 with `--libs-dir` on this directory wrote the
-same 45,023 lines, results and condition codes, as the ROM in the
-emulator. The tests of the host compiles: `volamos` (the argument, the
-missing library; `tools/tests/test_volamos.cpp`).
+reference result and condition code). The library itself is checked by
+the test `ffp_library` (`ffpref check-library`, `tools/ffpref/README.md`,
+"Checking the port's library"): the generator `ffpgen` loads this file
+itself and its 45,023 lines, results and condition codes, equal the
+reference data, under volamos or, without it, in the emulator; the test
+`ffp_library_broken` shows that another file is refused. The tests of the
+host compiles: `volamos` (the argument, the missing library;
+`tools/tests/test_volamos.cpp`).

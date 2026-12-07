@@ -96,6 +96,16 @@ int ffpref_read(const unsigned char *buf, size_t len, struct ffpref *r, char *er
 
 void ffpref_free(struct ffpref *r);
 
+/**
+ * @brief Compare results with the reference: the version, the counts, then
+ *        every record in order (the same operands and pairs, each result
+ *        with its condition codes).
+ * @param msg  the first difference, one line without newline ("U 800000c1
+ *             neg: result 00000000/4, reference 80000041/0")
+ * @return 0 = equal, 1 = differ (msg)
+ */
+int ffpref_diff(const struct ffpref *got, const struct ffpref *want, char *msg, size_t msglen);
+
 #ifdef __cplusplus
 }
 #endif

@@ -24,7 +24,7 @@ its logic.
 | [`exprmatrix`](exprmatrix/README.md) | the expression matrix of blitz2: every cell (context, operator, operand kinds in order, value set) a keyed line of a generated Blitz source |
 | [`exprtables`](exprtables/README.md) | readable tables of the type rules of an expression in blitz2 (operator, operand types, destination), the generated page `docs/blitz2/expression-type-tables.md` and its check in the build |
 | [`toklist`](toklist/README.md) | the compiler's own token list (`programs/blitz2/src/toklist.h`): its BASIC keywords as the website's JSON `site/data/compiler/blitz2.json` and its check in blitz2's build step |
-| [`ffpref`](ffpref/README.md) | the mathffp reference data: the text of the generator `ffpgen` (the ROM's `mathffp.library` in the emulator, results and condition codes) as the committed binary file `tests/data/ffp-rom-reference.bin`; made again only by hand (the target `ffp-rom-reference`) |
+| [`ffpref`](ffpref/README.md) | the mathffp reference data: the text of the generator `ffpgen` (the ROM's `mathffp.library` in the emulator, results and condition codes) as the committed binary file `tests/data/ffp-rom-reference.bin`; made again only by hand (the target `ffp-rom-reference`); `ffpref check-library` runs the port's `mathffp.library` against it |
 | [`amiga_run`](amiga_run/README.md) | an AmigaDOS script in Amiberry, without a window and isolated (front end of `lib/amiga_emulation`) |
 
 Three tools live with the component they belong to:

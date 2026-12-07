@@ -14,7 +14,12 @@
  * SPFloor and SPCeil.  A division by 0 is not called: the ROM's
  * SPDiv traps on it (divide by zero, vector 5).
  *
- *   ffpgen [FILE]      (default TEST:ffp-rom.txt)
+ *   ffpgen [-l LIBRARY] [FILE]      (FILE default TEST:ffp-rom.txt)
+ *
+ * With -l the mathffp.library is the load file LIBRARY (the port's, tools/mathffplib),
+ * loaded by the program itself (LoadSeg, MakeLibrary) in place of the resident ROM's;
+ * the run ends (return code 22, a line on the standard output) when it is not
+ * the port's library. The test of the port's library (ffpref check-library) runs it so.
  *
  * Lines (hex results, %08lx; CC a hex digit N=8 Z=4 V=2 C=1 of the
  * condition codes after the call; X is not read):
@@ -32,9 +37,13 @@
  *   F                           SPFlt(d0 = I)
  */
 #include <exec/types.h>
+#include <dos/dos.h>
 #include <exec/libraries.h>
+#include <exec/resident.h>
+#include <proto/dos.h>
 #include <proto/exec.h>
 #include <stdio.h>
+#include <string.h>
 
 struct Library *MathBase;
 
@@ -82,6 +91,79 @@ static unsigned long SPFloor(unsigned long x) { return SPFloor2(~x, x); }
 static unsigned long SPCeil(unsigned long x) { return SPCeil2(~x, x); }
 /* SPTst: the operand in d1, d0 its complement */
 static unsigned long SPTst(unsigned long x) { return SPTst2(x, ~x); }
+
+/*
+ * The library loaded from a file (-l FILE): the ROM's mathffp.library is
+ * resident, so OpenLibrary would give it.  LoadSeg the file, find its
+ * resident tag in the first hunk's start, MakeLibrary it from the tag's init table (the base it
+ * returns is the one used: no lookup by name) and check that it is the
+ * port's library (tools/mathffplib: its id string names "bb2-c port"); any
+ * other result ends the run with a line on the standard output.
+ */
+static void close_library(void);
+
+static BPTR loaded_seg;
+static int loaded;
+
+static struct Library *load_library(const char *path)
+{
+    struct Library *base;
+    struct Resident *rt = NULL;
+    const UBYTE *code;
+    int i;
+
+    loaded_seg = LoadSeg((CONST_STRPTR)path);
+    if (!loaded_seg) {
+        printf("ffpgen: cannot load %s\n", path);
+        return NULL;
+    }
+    code = (const UBYTE *)BADDR(loaded_seg) + 4;
+    for (i = 0; i < 64; i += 2) {
+        struct Resident *r = (struct Resident *)(code + i);
+
+        if (r->rt_MatchWord == RTC_MATCHWORD && r->rt_MatchTag == r) {
+            rt = r;
+            break;
+        }
+    }
+    if (!rt || !(rt->rt_Flags & RTF_AUTOINIT) || rt->rt_Type != NT_LIBRARY || strcmp(rt->rt_Name, "mathffp.library")) {
+        printf("ffpgen: %s has no resident tag of mathffp.library\n", path);
+        UnLoadSeg(loaded_seg);
+        return NULL;
+    }
+    {
+        const ULONG *tab = (const ULONG *)rt->rt_Init;
+
+        base = MakeLibrary((APTR)tab[1], (APTR)tab[2], (ULONG (*)())tab[3], tab[0], loaded_seg);
+    }
+    if (!base) {
+        printf("ffpgen: %s: MakeLibrary failed\n", path);
+        UnLoadSeg(loaded_seg);
+        return NULL;
+    }
+    loaded = 1;
+    MathBase = base;
+    if (!base->lib_IdString || !strstr((const char *)base->lib_IdString, "bb2-c port")) {
+        printf("ffpgen: %s is not the port's library (id string \"%s\")\n", path,
+               base->lib_IdString ? (const char *)base->lib_IdString : "");
+        close_library();
+        return NULL;
+    }
+    printf("ffpgen: library from %s: %s", path, (const char *)base->lib_IdString);
+    return base;
+}
+
+/* the library of the run released: a loaded one (never added to exec's list) has its memory and segment freed */
+static void close_library(void)
+{
+    if (!loaded) {
+        CloseLibrary(MathBase);
+        return;
+    }
+    FreeMem((UBYTE *)MathBase - MathBase->lib_NegSize, MathBase->lib_NegSize + MathBase->lib_PosSize);
+    UnLoadSeg(loaded_seg);
+    loaded = 0;
+}
 
 static unsigned long seed = 12345;
 static unsigned long rnd(void)
@@ -138,12 +220,27 @@ int main(int argc, char **argv)
     FILE *f;
     int i, j;
 
-    MathBase = OpenLibrary((CONST_STRPTR) "mathffp.library", 0);
-    if (!MathBase)
-        return 20;
-    f = fopen(argc > 1 ? argv[1] : "TEST:ffp-rom.txt", "w");
+    const char *libfile = NULL, *out = "TEST:ffp-rom.txt";
+
+    if (argc > 2 && !strcmp(argv[1], "-l")) {
+        libfile = argv[2];
+        argc -= 2;
+        argv += 2;
+    }
+    if (argc > 1)
+        out = argv[1];
+    if (libfile) {
+        MathBase = load_library(libfile);
+        if (!MathBase)
+            return 22;
+    } else {
+        MathBase = OpenLibrary((CONST_STRPTR) "mathffp.library", 0);
+        if (!MathBase)
+            return 20;
+    }
+    f = fopen(out, "w");
     if (!f) {
-        CloseLibrary(MathBase);
+        close_library();
         return 21;
     }
     fprintf(f, "ver %u.%u\n", (unsigned)MathBase->lib_Version, (unsigned)MathBase->lib_Revision);
@@ -219,6 +316,6 @@ int main(int argc, char **argv)
         putf(f, v);
     }
     fclose(f);
-    CloseLibrary(MathBase);
+    close_library();
     return 0;
 }

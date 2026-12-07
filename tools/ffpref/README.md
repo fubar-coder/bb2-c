@@ -24,6 +24,7 @@ OPTIONS:
 
 SUBCOMMANDS:
   convert                     the generator's text as the binary file
+  check-library               the port's mathffp.library against the reference data
 ```
 
 ```
@@ -44,13 +45,70 @@ writes nothing. Exit status 0, 1 a malformed text or a file that cannot be read
 or written, 2 usage error.
 ```
 
+```
+Usage: ffpref check-library [OPTIONS]
+
+the port's mathffp.library against the reference data
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --ffpgen TEXT REQUIRED 
+                              the generator (the m68k program ffpgen)
+          --library TEXT REQUIRED 
+                              the library file
+                              (build/PRESET/tools/mathffplib/libs/mathffp.library)
+          --reference TEXT REQUIRED 
+                              the binary file (tests/data/ffp-rom-reference.bin)
+          --amiga-run TEXT    amiga_run, for the emulator when volamos is not usable
+          --work TEXT REQUIRED 
+                              the work directory (made anew)
+
+Runs ffpgen -l LIBRARY under volamos (tools/lib/volamos) when it is usable, else
+in the emulator with --amiga-run, and compares its text with the reference:
+every result and condition code of every record. A line says the runtime
+(ffplib: CONFIG: volamos (host) or emulator (the reason)). Exit status 0 equal,
+1 differ or the run failed, 2 usage error, 77 neither volamos nor an emulator.
+```
+
+## Checking the port's library
+
+`ffpref check-library` stages `ffpgen` and the library file in `WORK/test`
+(`TEST:`), runs `ffpgen -l TEST:mathffp.library TEST:ffp-lib.txt` and
+compares the text it wrote with the reference data (`ffpref_diff`: the
+version, the counts, then every record in order, each result with its
+condition codes; the first difference is named, for example `U 800000c1
+neg: result 00000000/4, reference 80000041/0`). It does not make the data
+again.
+
+With `-l` the generator loads the library file itself (`LoadSeg`, the
+resident tag in the first hunk's start, `MakeLibrary` from the tag's init
+table) and uses the base that returns: the ROM's `mathffp.library` is
+resident in the emulator, so `OpenLibrary` would test the ROM. It ends
+with return code 22 and a line unless the library's id string names the
+port (`bb2-c port`), so another library, or a program that is no
+library, cannot pass. The same program with the same arguments runs in
+both runtimes: under volamos (about 20 s) when it is usable (the
+conditions of `tools/lib/volamos/README.md`; a host slot is taken), else
+in the emulator (`amiga_run`, the a1200). The output has the line
+`ffplib: CONFIG: volamos (host), SECONDS s` or `ffplib: CONFIG: emulator
+(REASON)` (`no volamos in PATH`, `BB2C_VOLAMOS=0`, `volamos stopped ...`),
+and the generator's lines. A volamos call that fails (exit status 98, a
+signal) runs again in the emulator.
+
+Tests (top-level build, label `emulator` as the compile tests that may
+fall back to the emulator have it): `ffp_library` (the port's library) and
+`ffp_library_broken` (the library file is another program: the generator
+must refuse it, the test passes on its message `has no resident tag of
+mathffp.library`); the comparison itself with changed results, condition
+codes, operands, counts and version: `tools/tests/test_ffpref.cpp`.
+
 ## Making the data again
 
 ```
 cmake --build --preset amiga --target ffp-rom-reference
 ```
 
-builds the generator `ffpgen` (`amiga/CMakeLists.txt`, not part of ALL),
+builds the generator `ffpgen` (`amiga/CMakeLists.txt`),
 runs it in the emulator (`amiga_run`, the default machine a1200, up to 15
 minutes) and writes `tests/data/ffp-rom-reference.bin` through `ffpref
 convert`; the generator's text stays in
@@ -109,13 +167,17 @@ hex digit; `div 00000000/0` where `SPDiv` was not called. The binary file
 
 ## Exit codes
 
-0 success; 1 a malformed text, or a file that cannot be read or written;
-2 usage error.
+0 success (`check-library`: the results equal the reference); 1 a
+malformed text, or a file that cannot be read or written (`check-library`:
+the results differ, or the run failed); 2 usage error; 77 `check-library`
+with neither a usable volamos nor an emulator.
 
 ## Callers
 
 * `amiga/ffp-rom-reference.cmake`, the target `ffp-rom-reference`: by
   hand, when the reference data are made again.
+* The tests `ffp_library` and `ffp_library_broken` (`amiga/CMakeLists.txt`):
+  `check-library`.
 
 ## Example
 

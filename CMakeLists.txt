@@ -378,7 +378,7 @@ if(BLITZ2_AB3)
 endif()
 add_subdirectory(tests/ted-ab)
 add_subdirectory(site/tests)
-# the generator of the mathffp reference data (m68k, not ALL: the target ffp-rom-reference)
+# the generator of the mathffp reference data (m68k; the target ffp-rom-reference) and the test of the port's library against it
 add_subdirectory(tools/ffpref/amiga)
 # the port's mathffp.library for the host compiles under volamos (tools/lib/volamos)
 add_subdirectory(tools/mathffplib)
