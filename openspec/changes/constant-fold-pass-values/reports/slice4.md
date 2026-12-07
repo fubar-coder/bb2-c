@@ -49,3 +49,52 @@ prev (1,591 tests): only `blitz2_expr_limits_prev` differs, by the list
 (passes with it), and `bug_orig_compiler_panic_remtask__lock_after_panic`
 fails on purpose (an open bug-orig test). `ctest --preset host`: 243 of
 243. The changed module (`eval.c`) has no host test, so no sanitized run.
+
+## Task 5.2
+
+### Sizes of the programs
+
+| Program | 49776febb (5.1) | task 5.2 | Difference |
+|---|---|---|---|
+| `blitz2` (`blitz2-compiler`) | 214,152 | 213,872 | -280 |
+| `tedstub-c` | 184,340 | 183,984 | -356 |
+| `ted` | 248,456 | 248,164 | -292 |
+
+Removed: `p5today`, the field `tt`, the flag `P5F_RAW`, `exprfold.c`
+and `exprfold.h` (the register fold, the FFP table type) with the host
+test `blitz2_exprfold`. Added: `p5leaft` (a lone constant's leaf type),
+the Quick conversion of the fallback in `p5ffpfall`.
+
+### Tests
+
+prev (1,591 tests): no entry (the list is empty); only
+`bug_orig_compiler_panic_remtask__lock_after_panic` fails on purpose.
+The tests of 5.1 and `compiler-constmod-quick-fraction`,
+`expr-tsr-const-point` (81 tests, without the originals' cells): pass.
+`ctest --preset host`: 243 of 243; the host side with
+`-DHOST_SANITIZE=ON` (a separate build directory, removed after):
+`blitz2_exprarith`, `blitz2_exprtyping`, `blitz2_exprtype`,
+`blitz2_exprtree`, `blitz2_div64`, `blitz2_libhdr`, `blitz2_libcode`
+pass. A clean rebuild has no warnings.
+
+The slice batch (`all`, `bug-orig`, `originals`, `perf` with a clean
+rebuild) is not run in this slice: slice batch moved to 6.2 by the user
+(2026-12-07, the coordinator's message).
+
+## Against the design's size table
+
+| Step | `blitz2-compiler` | Difference |
+|---|---|---|
+| before task 2.3 (ab0c81107) | 218,296 | |
+| task 2.3 (slice 1) | 219,684 | +1,388 |
+| task 3.1 (slice 2) | 219,256 | -428 |
+| task 4.1 (slice 3) | 220,228 | +972 |
+| task 5.1 | 214,152 | -6,076 |
+| task 5.2 | 213,872 | -280 |
+| change so far | | -4,424 |
+
+The design's net estimate was -5.5 to -6.5 KB (low confidence): the
+block's closure (-7,748 at the analysis) came out as expected in slice 4
+(-6,356 in its two tasks, after slice 2's -428), but the parts added
+cost more than estimated: D2f, R1 and the fallback +1,388 (estimate +350
+to +800), D5 A1 +972 (estimate +150 to +300).

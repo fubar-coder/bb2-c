@@ -734,6 +734,24 @@ Findings of task 3.1 (2026-12-07; `reports/slice2.md`):
   where it is taken in its leaf's type (`p->tt`, the leaf's own type) or
   has no value; task 5.2 decides whether `tt` stays for it.
 
+Findings of task 5.2 (2026-12-07; `reports/slice4.md`):
+
+- **`tt` goes.** Its last reader was the lone constant's rule of
+  `p5constapply`; a lone constant's leaf type is read from the leaf itself
+  (`p5leaft`: its FFP flag, else its type after the leaf, as
+  `p5constresult`'s lone branch reads it), the same value `p5today` gave
+  a constant. `p5today`, the field `tt` and the flag `P5F_RAW` (its only
+  reader was `p5ffpbuild1`) are removed. `#p=Pi` stays 3 (D7).
+- **`exprfold.c` goes whole**, with `exprfold.h` and its host test
+  `blitz2_exprfold`: after task 5.1 only `exprfold_ffpfrom` was called
+  (a Quick operand of the fallback). Its Quick branch is now in
+  `p5ffpfall` (SPFlt of the 16.16 value below 2^24, SPDiv by 65536);
+  `p5mathffp`'s table type was `exprfold.h`'s, so the fallback calls its
+  two routines `p5spflt` and `p5spop` directly; mathffp through `ffpcall`
+  stays (D8). `docs/structure.md` names neither file, so it needs no
+  change; the code places in `docs/blitz2/deviations.md` (two rows) are
+  updated, the expression documents are task 6.1's.
+
 ### D9. Order and overlaps
 
 - `single-expression-emitter` first (the user's entry "The build-value

@@ -1,0 +1,5 @@
+# PREV_INTENDED of task 5.2 (the rest of the build-value block, design D8)
+#
+# prev = 49776febb (task 5.1) with PREV_NOTLARGER=ON; `ctest -R
+# 'prev|corpus|compiler_|site_examples|ted_ab'` (1,591 tests) on 2026-12-07:
+# no entry. No executable, library or file TED writes changed.
