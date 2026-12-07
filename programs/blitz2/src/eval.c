@@ -7901,6 +7901,80 @@ static void p5modpow2(UWORD r, UWORD t, LONG m)
         pokewd((word ? 0x4440 : 0x4480) | r);     /* neg.w / neg.l Dr */
 }
 
+/* #1285 (single-expression-emitter task 3.2): a whole division in the
+   type t (a Byte, Word or Long) whose divisor R is a constant 2^k, k from
+   1 to the type's largest power (a Byte 2^6, a Word 2^14, a Long 2^30):
+   *k.  Never in AB3 mode (ext_modpow2, as a whole Mod by 2^k) */
+static BOOL p5divpow2(const struct p5node *R, UWORD t, LONG *k)
+{
+    struct p5q v;
+    int64_t a;
+    LONG n = 0;
+
+    if ((t != T_BYTE && t != T_WORD && t != T_LONG) || !p5folded(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
+        return FALSE;
+    v = p5qval(&R->t);
+    if (!v.ok || v.d != 1 || v.n < 2 || (v.n & (v.n - 1)))
+        return FALSE;
+    for (a = v.n; a > 1; a >>= 1)
+        n++;
+    if (n > (t == T_BYTE ? 6 : t == T_WORD ? 14 : 30))
+        return FALSE;
+    *k = n;
+    return TRUE;
+}
+
+/* #1285: the divisor R of a Long division of a value of the Word range is
+   a constant of the Word range other than 0, 1 and -1 (divs.w cannot
+   overflow); never in AB3 mode */
+static BOOL p5divwordconst(const struct p5node *R)
+{
+    struct p5q v;
+
+    if (!p5folded(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
+        return FALSE;
+    v = p5qval(&R->t);
+    return v.ok && v.d == 1 && p5fits(v.n, T_WORD) && (v.n < -1 || v.n > 1);
+}
+
+/* the division of D(r) by the constant 2^k (p5divpow2) in the type t,
+   truncated towards zero as DIVS.W and ldivlib divide: a negative
+   dividend gets 2^k-1 added before the arithmetic shift by k
+   (tst, bpl.s, addq/addi #2^k-1, asr #k; .w for a Byte or Word, whose
+   value is the low word of the register, .l for a Long).  A shift by
+   more than 8: asr #8 and the rest, a Long by 16 swap and ext.l; no
+   scratch register.  The host test test_exprarith.cpp ("a whole division
+   by a constant power of two") runs the same steps against the
+   division. */
+static void p5divshift(UWORD r, UWORD t, UWORD k)
+{
+    BOOL word = t != T_LONG;
+    ULONG m = ((ULONG)1 << k) - 1;
+    UWORD sz = word ? 0x0040 : 0x0080;
+
+    pokewd(0x4a00 | sz | r);                                /* tst.w / tst.l Dr */
+    pokewd(0x6a00 | (m <= 8 ? 2 : word ? 4 : 6));           /* bpl.s over the add */
+    if (m <= 8)
+        pokewd(0x5000 | sz | ((m & 7) << 9) | r);           /* addq #m,Dr */
+    else {
+        pokewd(0x0600 | sz | r);                            /* addi #m,Dr */
+        if (!word)
+            pokewd((UWORD)(m >> 16));
+        pokewd((UWORD)m);
+    }
+    if (!word && k >= 16) {
+        pokewd(0x4840 | r);                                 /* swap Dr */
+        pokewd(0x48c0 | r);                                 /* ext.l Dr */
+        k -= 16;
+    }
+    while (k) {
+        UWORD n = k > 8 ? 8 : k;
+
+        pokewd(0xe000 | sz | ((n & 7) << 9) | r);           /* asr #n,Dr */
+        k -= n;
+    }
+}
+
 /* the conversion of a left operand written at its end (p5convafter): the
    value in D(regat) from the type a->y to the type a->x */
 static void p5lconvact(struct expract *a)
@@ -8295,6 +8369,30 @@ static void p5bin(struct p5node *p, UWORD r)
             regat = r;
             p5conv(L->dt, L->df, T, FALSE);
             p5modpow2(r, T, k2);
+            break;
+        }
+        if (op == ETO_DIV && o->path == ETY_PLAIN && L->df == ETF_TYPE && p5divpow2(R, T, &k2)) {
+            /* #1285 (task 3.2): a whole / by 2^k as a shift, the divisor
+               not loaded (decided at the preparation, as the Mod above) */
+            if (p5prep) {
+                if (!(R->flags & P5F_KEEP) || R->t.kind == ETN_CONST)
+                    p5nopall(R, NULL);
+                break;
+            }
+            regat = r;
+            p5conv(L->dt, L->df, T, FALSE);
+            p5divshift(r, T, (UWORD)k2);
+            break;
+        }
+        if (op == ETO_DIV && o->path == ETY_PLAIN && T == T_LONG
+            && (o->fast || p5wordval(L)) && p5divwordconst(R)) {
+            /* #1285 (task 3.2): a value of the Word range by a constant of
+               the Word range other than 0, 1 and -1 in a Long: divs.w,
+               whose quotient always fits a Word (#1179's fall-back for
+               -32768 / -1 not needed) */
+            p5operands(L, R, r, q, T, o->ras);
+            p5w(0x81c0 | (r << 9) | q);    /* divs.w D(q),D(r) */
+            p5w(0x48c0 | r);                /* ext.l D(r) */
             break;
         }
         /* W5 (task 2.4, design D3): the library conversion of the left

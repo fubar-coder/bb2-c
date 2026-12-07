@@ -1227,6 +1227,9 @@ bzone.circle1miss             469      556.7  r=ZoneTest(13,300,10) (a circle, o
 # 50.9 and 50.7. ldiv16 to wldiv10 (task 3.2, #1285) measured on task 3.1's
 # commit, two runs: 526.4 and 524.5, 186.6 and 188.3, 524.7 and 524.5, 528.6
 # and 528.5; targets from perf-original.
+# Tightened by task 3.2 (#1285, the shift and divs.w inline), two runs:
+# ldiv16 79.2 and 79.2, wdiv16 61.2 and 61.2, wldiv16 79.3 and 79.3,
+# wldiv10 202.9 and 202.9.
 bexpr.emptylong                    3         -  the empty loop again, 150000 iterations
 bexpr.qconst                      34      30.1  q=0.9
 bexpr.fconst                      34      29.9  f=0.5
@@ -1244,7 +1247,7 @@ bexpr.lmod256                     55      61.0  c=l MOD 256
 bexpr.qparm                      128     125.1  q=QLimit(0.9,0,1)
 bexpr.fmul2                      588     578.4  f=2*f1
 bexpr.idx2w                      314     307.5  c=a2(1,jw*kw)
-bexpr.ldiv16                     535    2826.7  c=ln/16 (ln=-1000: a Long by a constant 2^k)
-bexpr.wdiv16                     194     186.5  w=wn/16 (wn=-1000: a Word by 2^k under a Word)
-bexpr.wldiv16                    533    2826.8  c=wn/16 (a Word by 2^k under a Long)
-bexpr.wldiv10                    537    2822.1  c=wn/10 (a Word by a constant under a Long)
+bexpr.ldiv16                      83    2826.7  c=ln/16 (ln=-1000: a Long by a constant 2^k)
+bexpr.wdiv16                      65     186.5  w=wn/16 (wn=-1000: a Word by 2^k under a Word)
+bexpr.wldiv16                     84    2826.8  c=wn/16 (a Word by 2^k under a Long)
+bexpr.wldiv10                    208    2822.1  c=wn/10 (a Word by a constant under a Long)

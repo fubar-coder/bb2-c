@@ -9,7 +9,39 @@
 ; their exact values; k = 1 and larger k up to the type's range, also -2^k
 ; and constants that are no power of two beside them.
 ; Correct: every check passes.
+; calls{a,b}: the library calls of the code from label a to label b: JSR
+; with an absolute address ($4EB9, the routines of the libraries)
 DEFTYPE .l
+
+Function.l calls{a.l,b.l}
+  n.l=0
+  While a<b
+    If (Peek.w(a) AND $FFFF)=$4EB9
+      n=n+1 : a=a+4
+    EndIf
+    a=a+2
+  Wend
+  Function Return n
+End Function
+
+; the spec's scenario: the values, and no library call (ldivlib's
+; division) in their code
+!TestCase{calls}
+  l.l=-3 : w.w=-7 : b.b=-128 : lm.l=-2147483647
+.ca
+  r1.l=l/2
+  r2.l=w/4
+  r3.w=b/64
+  r4.l=lm/65536
+  r5.l=w/3
+.cb
+  !CheckEq{r1,-1,"long_2"}
+  !CheckEq{r2,-1,"word_4"}
+  !CheckEq{r3,-2,"byte_64"}
+  !CheckEq{r4,-32767,"long_65536"}
+  !CheckEq{r5,-2,"word_3"}
+  !CheckEq{calls{?ca,?cb},0,"calls"}
+!EndTestCase
 
 !TestCase{scenarios}
   l.l=-3 : w.w=-7 : b.b=-128 : lm.l=-2147483647 : wm.w=-32768
