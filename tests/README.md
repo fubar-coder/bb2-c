@@ -4485,7 +4485,10 @@ cmake --build --preset amiga --target ffp-rom-reference
 through `ffpref convert`; the operands, the text and the file's format:
 [`tools/ffpref`](../tools/ffpref/README.md)). A changed file is a changed
 reference and is committed with its reason. The converter's test with
-broken input lines: `ffpref` (`tools/tests/test_ffpref.cpp`).
+broken input lines: `ffpref` (`tools/tests/test_ffpref.cpp`). The C FFP
+(`tools/lib/ffp`, the expression matrix's model uses it) gives every
+result and condition code of the file: its host test `ffp`
+(`tools/tests/test_ffp.cpp`, also with `-DHOST_SANITIZE=ON`).
 
 ## Test statistics
 

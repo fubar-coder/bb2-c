@@ -12,8 +12,9 @@
  * routines the code calls are modelled from their sources
  * (bblibsrc/lmullib, ldivlib, modlib, floatquicklib, printlib on the
  * Aminet source disk; libs/acidlibs for the port's C libraries), and
- * mathffp (the ROM library the Float code calls) by an emulation of
- * Motorola FFP (rounded half up after truncating to 32 bits).  SPPow
+ * mathffp (the ROM library the Float code calls) by the C FFP of
+ * tools/lib/ffp, which gives the ROM's results (tests/data/
+ * ffp-rom-reference.bin).  SPPow
  * (mathtrans, the ^ operator) is not modelled: its result is only known
  * where a whole number is taken from it far from a step (EM_F_POW
  * otherwise).
@@ -32,6 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "exprmatrix.h"
+#include "ffp.h"
 
 enum { TB = 1, TW = 2, TL = 3, TQ = 4, TF = 5, TS = 7 };
 
@@ -213,10 +215,10 @@ static struct rat rat_text(const char *s)
 /* ------------------------------------------------------------- Motorola FFP */
 
 /* FFP: mantissa in bits 31-8 (bit 31 set unless 0), sign bit 7, exponent
-   bits 6-0 excess 64; the value is mantissa/2^24 * 2^(exp-64).  The
-   operations truncate the exact result to 32 bits and round it to 24
-   bits, half up (checked against the measured raw Float values of the
-   matrix: no difference). */
+   bits 6-0 excess 64; the value is mantissa/2^24 * 2^(exp-64).  mathffp's
+   operations are tools/lib/ffp's (mf_*); the conversions the model makes
+   itself (ffp_pack: a double, a Quick) truncate the exact value to 32 bits
+   and round it to 24 bits, half up. */
 static int ffp_zero(uint32_t f)
 {
     return !(f & 0xffffff00u);
@@ -262,123 +264,49 @@ static void ffp_unpack(uint32_t f, uint64_t *m, int *e, int *neg)
     *neg = (f & 0x80) != 0;
 }
 
-static uint32_t ffp_flt(int32_t v)
+/* mathffp's routines: the C FFP of tools/lib/ffp (the ROM's results) */
+static uint32_t mf_flt(int32_t v)
 {
-    if (!v)
-        return 0;
-    return ffp_pack(v < 0 ? (uint64_t)(-(int64_t)v) : (uint64_t)v, 0, v < 0, 0);
+    return ffp_flt(v, NULL);
 }
 
 /* towards zero; out of range: $7FFFFFFF / $80000000 (*ovf set) */
-static int32_t ffp_fix(uint32_t f, int *ovf)
+static int32_t mf_fix(uint32_t f, int *ovf)
 {
-    uint64_t m;
-    int e, neg;
+    unsigned cc;
+    int32_t r = ffp_fix(f, &cc);
 
     if (ovf)
-        *ovf = 0;
-    if (ffp_zero(f))
-        return 0;
-    ffp_unpack(f, &m, &e, &neg);
-    if (e >= 0) {
-        if (e > 8 || (m << e) > 0x7fffffffull + (neg ? 1 : 0)) {
-            if (ovf)
-                *ovf = 1;
-            return neg ? INT32_MIN : INT32_MAX;
-        }
-        m <<= e;
-    } else
-        m = e <= -40 ? 0 : m >> -e;
-    return neg ? (int32_t)-(int64_t)m : (int32_t)m;
+        *ovf = (cc & FFP_V) != 0;
+    return r;
 }
 
-static uint32_t ffp_neg(uint32_t f)
+static uint32_t mf_neg(uint32_t f)
 {
-    return ffp_zero(f) ? 0 : f ^ 0x80;
+    return ffp_neg(f, NULL);
 }
 
 /* a + b (sub: a - b) */
-static uint32_t ffp_add(uint32_t a, uint32_t b, int sub)
+static uint32_t mf_add(uint32_t a, uint32_t b, int sub)
 {
-    uint64_t ma, mb;
-    int ea, eb, na, nb, sticky = 0;
-    __int128 sa, sb, s;
-    int d;
-
-    if (sub)
-        b = ffp_neg(b);
-    if (ffp_zero(a))
-        return ffp_zero(b) ? 0 : b;
-    if (ffp_zero(b))
-        return a;
-    ffp_unpack(a, &ma, &ea, &na);
-    ffp_unpack(b, &mb, &eb, &nb);
-    /* align at 2^(min) with 40 guard bits */
-    if (ea < eb) {
-        uint64_t tm = ma; int te = ea, tn = na;
-        ma = mb; ea = eb; na = nb;
-        mb = tm; eb = te; nb = tn;
-    }
-    d = ea - eb;
-    sa = (__int128)ma << 40;
-    if (d >= 64) {
-        sb = 0;
-        sticky = 1;
-    } else {
-        sb = ((__int128)mb << 40) >> d;
-        if (((((__int128)mb << 40) >> d) << d) != ((__int128)mb << 40))
-            sticky = 1;
-    }
-    s = (na ? -sa : sa) + (nb ? -sb : sb);
-    if (!s)
-        return 0;
-    {
-        int neg = s < 0;
-        unsigned __int128 u = (unsigned __int128)(neg ? -s : s);
-        int e = ea - 40;
-
-        while (u >> 64) {
-            if (u & 1)
-                sticky = 1;
-            u >>= 1;
-            e++;
-        }
-        return ffp_pack((uint64_t)u, e, neg, sticky);
-    }
+    return sub ? ffp_sub(a, b, NULL) : ffp_add(a, b, NULL);
 }
 
-static uint32_t ffp_mul(uint32_t a, uint32_t b)
+static uint32_t mf_mul(uint32_t a, uint32_t b)
 {
-    uint64_t ma, mb;
-    int ea, eb, na, nb;
-
-    if (ffp_zero(a) || ffp_zero(b))
-        return 0;
-    ffp_unpack(a, &ma, &ea, &na);
-    ffp_unpack(b, &mb, &eb, &nb);
-    return ffp_pack(ma * mb, ea + eb, na != nb, 0);
+    return ffp_mul(a, b, NULL);
 }
 
-static uint32_t ffp_div(uint32_t a, uint32_t b)
+static uint32_t mf_div(uint32_t a, uint32_t b)
 {
-    uint64_t ma, mb, q;
-    int ea, eb, na, nb;
-    unsigned __int128 num;
-
-    if (ffp_zero(a) || ffp_zero(b))
-        return 0;
-    ffp_unpack(a, &ma, &ea, &na);
-    ffp_unpack(b, &mb, &eb, &nb);
-    num = (unsigned __int128)ma << 40;
-    q = (uint64_t)(num / mb);
-    return ffp_pack(q, ea - 40 - eb, na != nb, (num % mb) != 0);
+    return ffp_div(a, b, NULL);
 }
 
-uint32_t em_ffp_flt(int32_t v) { return ffp_flt(v); }
-uint32_t em_ffp_add(uint32_t a, uint32_t b) { return ffp_add(a, b, 0); }
-uint32_t em_ffp_sub(uint32_t a, uint32_t b) { return ffp_add(a, b, 1); }
-uint32_t em_ffp_mul(uint32_t a, uint32_t b) { return ffp_mul(a, b); }
-uint32_t em_ffp_div(uint32_t a, uint32_t b) { return ffp_div(a, b); }
+uint32_t em_ffp_flt(int32_t v) { return mf_flt(v); }
+uint32_t em_ffp_add(uint32_t a, uint32_t b) { return mf_add(a, b, 0); }
+uint32_t em_ffp_sub(uint32_t a, uint32_t b) { return mf_add(a, b, 1); }
+uint32_t em_ffp_mul(uint32_t a, uint32_t b) { return mf_mul(a, b); }
+uint32_t em_ffp_div(uint32_t a, uint32_t b) { return mf_div(a, b); }
 
 static struct rat ffp_rat(uint32_t f)
 {
@@ -397,9 +325,9 @@ static struct rat ffp_rat(uint32_t f)
     return rat_make(neg ? -n : n, d);
 }
 
-static int ffp_cmp(uint32_t a, uint32_t b)
+static int mf_cmp(uint32_t a, uint32_t b)
 {
-    return rat_cmp(ffp_rat(a), ffp_rat(b));
+    return ffp_cmp(a, b, NULL);
 }
 
 /* the FFP value of an exact rational (rounded) */
@@ -409,11 +337,11 @@ static uint32_t ffp_of(struct rat a)
 
     if (!a.ok || a.n > INT32_MAX || a.n < INT32_MIN || a.d > INT32_MAX)
         return 0;
-    n = ffp_flt((int32_t)a.n);
+    n = mf_flt((int32_t)a.n);
     if (a.d == 1)
         return n;
-    d = ffp_flt((int32_t)a.d);
-    return ffp_div(n, d);
+    d = mf_flt((int32_t)a.d);
+    return mf_div(n, d);
 }
 
 /* ---------------------------------------------------------- library routines */
@@ -584,9 +512,9 @@ static uint32_t lib_qtof(uint32_t q)
         x = t;
         neg = 1;
     }
-    fr = ffp_div(ffp_flt((int32_t)(x & 0xffff)), 0x80000051u);
-    in = ffp_flt((int32_t)(x >> 16));
-    x = ffp_add(in, fr, 0);
+    fr = mf_div(mf_flt((int32_t)(x & 0xffff)), 0x80000051u);
+    in = mf_flt((int32_t)(x >> 16));
+    x = mf_add(in, fr, 0);
     if (neg)
         x |= 0x80;                          /* BSET #7: also a "-0" ($80) */
     return x;
@@ -601,11 +529,11 @@ static uint32_t lib_ftoq(uint32_t f)
     int32_t in;
     uint32_t fr;
 
-    in = ffp_fix(a, NULL);
+    in = mf_fix(a, NULL);
     d2 = (uint32_t)(uint16_t)in << 16;
-    fr = ffp_add(a, ffp_flt(in), 1);
-    fr = ffp_mul(fr, 0x80000051u);
-    d2 |= (uint16_t)ffp_fix(fr, NULL);
+    fr = mf_add(a, mf_flt(in), 1);
+    fr = mf_mul(fr, 0x80000051u);
+    d2 |= (uint16_t)mf_fix(fr, NULL);
     return neg ? -d2 : d2;
 }
 
@@ -907,13 +835,13 @@ static void conv(struct ev *e, struct reg *r, int from, int to)
         else if (to == TQ)
             v = v << 16;
         else if (to == TF)
-            v = ffp_flt((int16_t)v);
+            v = mf_flt((int16_t)v);
         break;
     case TL:
         if (to == TQ)
             v = v << 16;
         else if (to == TF)
-            v = ffp_flt((int32_t)v);
+            v = mf_flt((int32_t)v);
         break;
     case TQ:
         if (to == TB || to == TW)
@@ -927,7 +855,7 @@ static void conv(struct ev *e, struct reg *r, int from, int to)
         if (to == TQ)
             v = lib_ftoq(v);
         else
-            v = (uint32_t)ffp_fix(v, &ovf);
+            v = (uint32_t)mf_fix(v, &ovf);
         break;
     }
     r->id = ideal_to(r->id, from, to);
@@ -987,9 +915,9 @@ static void constant(struct ev *e, const char *text, int *T, struct reg *r)
             digits = digits * 10 + (*p - '0');
             div *= 10;
         }
-        ffp = ffp_flt(whole);
+        ffp = mf_flt(whole);
         if (digits)
-            ffp = ffp_add(ffp_div(ffp_flt(digits), ffp_flt(div)), ffp, 0);
+            ffp = mf_add(mf_div(mf_flt(digits), mf_flt(div)), ffp, 0);
     }
     if (t == 0) {
         if (isfloat)
@@ -1010,12 +938,12 @@ static void constant(struct ev *e, const char *text, int *T, struct reg *r)
         goto done;
     case TQ:
         if (isfloat) {
-            int32_t w = ffp_fix(ffp, NULL);
-            uint32_t frac = ffp_add(ffp, ffp_flt(w), 1);
+            int32_t w = mf_fix(ffp, NULL);
+            uint32_t frac = mf_add(ffp, mf_flt(w), 1);
 
             if (w > 32767 || w < -32768)
                 goto dofloat;
-            frac = (uint32_t)ffp_fix(ffp_mul(frac, 0x80000051u), NULL);
+            frac = (uint32_t)mf_fix(mf_mul(frac, 0x80000051u), NULL);
             r->v = ((uint32_t)(uint16_t)w << 16) | (uint16_t)frac;
             goto done;
         }
@@ -1028,7 +956,7 @@ static void constant(struct ev *e, const char *text, int *T, struct reg *r)
         goto done;
     default:
         if (!isfloat)
-            ffp = ffp_flt(iv);
+            ffp = mf_flt(iv);
         goto dofloat;
     }
 byte:
@@ -1042,7 +970,7 @@ byte:
         if ((e->rules & EM_R_1188)
             && (!rat_isint(a) || rat_cmp(a, rat_int(INT32_MAX)) > 0 || rat_cmp(a, rat_int(INT32_MIN)) < 0))
             goto dofloat;
-        iv = ffp_fix(ffp, NULL);
+        iv = mf_fix(ffp, NULL);
         r->litcut = 1;
     }
     if (iv <= 127 && iv >= -128) {
@@ -1051,7 +979,7 @@ byte:
     }
 over1:
     if (isfloat)
-        iv = ffp_fix(ffp, NULL);
+        iv = mf_fix(ffp, NULL);
     t = TW;
     if (iv <= 32767 && iv >= -32768) {
         r->v = (uint32_t)iv;
@@ -1072,7 +1000,7 @@ done:
 static void negate(struct reg *r)
 {
     if (r->t == TF)
-        r->v = ffp_neg(r->v);
+        r->v = mf_neg(r->v);
     else if (r->t >= TL || r->raw)
         r->v = -r->v;
     else
@@ -1191,7 +1119,7 @@ static int cmp_typed(const struct reg *a, const struct reg *b, int t)
     case TW: return (int16_t)a->v < (int16_t)b->v ? -1 : (int16_t)a->v > (int16_t)b->v;
     case TL:
     case TQ: return (int32_t)a->v < (int32_t)b->v ? -1 : (int32_t)a->v > (int32_t)b->v;
-    case TF: return ffp_cmp(a->v, b->v);
+    case TF: return mf_cmp(a->v, b->v);
     case TS: return strcmp(a->s, b->s) < 0 ? -1 : strcmp(a->s, b->s) > 0;
     default: return 0;
     }
@@ -1246,7 +1174,7 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
             x = (uint32_t)(int32_t)(int16_t)(x + y);
             rt = TL;
         } else if (t == TF)
-            x = ffp_add(x, y, 0);
+            x = mf_add(x, y, 0);
         else
             x += y;
         id = ideal_op(op, a->id, b->id, rt);
@@ -1255,7 +1183,7 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
         if (t <= TW)
             x = (x & 0xffff0000u) | (uint16_t)(x - y);
         else if (t == TF)
-            x = ffp_add(x, y, 1);
+            x = mf_add(x, y, 1);
         else
             x -= y;
         id = ideal_op(op, a->id, b->id, rt);
@@ -1269,7 +1197,7 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
         else if (t == TQ)
             x = lib_qmul(x, y, e->cd);
         else
-            x = ffp_mul(x, y);
+            x = mf_mul(x, y);
         id = ideal_op(op, a->id, b->id, rt);
         break;
     case EM_DIV:
@@ -1286,7 +1214,7 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
         else {
             if (ffp_zero(y))
                 e->divtrap = 1;     /* SPDiv by 0: the division trap in both compilers (#1232) */
-            x = ffp_div(x, y);
+            x = mf_div(x, y);
         }
         id = ideal_op(op, a->id, b->id, rt);
         break;
@@ -1309,7 +1237,7 @@ static void doop(struct ev *e, enum em_op op, struct reg *a, struct reg *b, int 
             x = lib_modw((x << 16) | (x >> 16), (y << 16) | (y >> 16), e->cd, fl);
             rt = TW;
         } else {
-            x = lib_modl((uint32_t)ffp_fix(x, NULL), (uint32_t)ffp_fix(y, NULL), e->cd, fl);
+            x = lib_modl((uint32_t)mf_fix(x, NULL), (uint32_t)mf_fix(y, NULL), e->cd, fl);
             rt = TL;
         }
         /* the ideal: a whole-number MOD of non-negative values; else a
@@ -2942,7 +2870,7 @@ static uint32_t tv_f(const struct tv *a)
     if (a->k == K_F)
         return a->f;
     if (a->k == K_W)
-        return ffp_flt((int32_t)a->v);
+        return mf_flt((int32_t)a->v);
     if (a->v >= INT32_MIN && a->v <= INT32_MAX)
         return lib_qtof((uint32_t)a->v);
     return ffp_pack(a->v < 0 ? -(uint64_t)a->v : (uint64_t)a->v, -16, a->v < 0, 0);
@@ -2971,9 +2899,9 @@ static uint32_t pc_float(const char *text)
         digits = digits * 10 + (*p - '0');
         div *= 10;
     }
-    f = ffp_flt(whole);
+    f = mf_flt(whole);
     if (digits)
-        f = ffp_add(ffp_div(ffp_flt(digits), ffp_flt(div)), f, 0);
+        f = mf_add(mf_div(mf_flt(digits), mf_flt(div)), f, 0);
     return f;
 }
 
@@ -3177,7 +3105,7 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         else if (a.k == K_Q)
             o->v = (int64_t)(0 - (uint64_t)a.v);
         else
-            o->f = ffp_neg(a.f);
+            o->f = mf_neg(a.f);
         return 0;
     case TN_NOT:
         if (tsr_eval(t, n->l, 0, SIB_NONE, &a))
@@ -3259,7 +3187,7 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         int c;
 
         if (a.k == K_F || b.k == K_F)
-            c = ffp_cmp(tv_f(&a), tv_f(&b));
+            c = mf_cmp(tv_f(&a), tv_f(&b));
         else {
             __int128 x = tv_q(&a), y = tv_q(&b);
 
@@ -3289,10 +3217,10 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         uint32_t x = tv_f(&a), y = tv_f(&b);
 
         switch (n->op) {
-        case EM_ADD: o->f = ffp_add(x, y, 0); break;
-        case EM_SUB: o->f = ffp_add(x, y, 1); break;
-        case EM_MUL: o->f = ffp_mul(x, y); break;
-        case EM_DIV: o->f = ffp_div(x, y); break;
+        case EM_ADD: o->f = mf_add(x, y, 0); break;
+        case EM_SUB: o->f = mf_add(x, y, 1); break;
+        case EM_MUL: o->f = mf_mul(x, y); break;
+        case EM_DIV: o->f = mf_div(x, y); break;
         default: {
             /* floor Mod ("Q2 Floor") */
             struct rat rx = ffp_rat(x), ry = ffp_rat(y);

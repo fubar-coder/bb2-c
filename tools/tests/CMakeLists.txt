@@ -30,6 +30,16 @@ set_target_properties(test_volamos PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUI
 add_dependencies(test_volamos fake_volamos)
 add_test(NAME volamos COMMAND test_volamos)
 
+# the C FFP (lib/ffp) against the ROM's mathffp.library: every result and condition code of
+# the committed reference data (tests/data/ffp-rom-reference.bin, tools/ffpref)
+get_filename_component(ffp_repo ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+add_executable(test_ffp test_ffp.cpp)
+target_link_libraries(test_ffp PRIVATE lib_ffp lib_ffpref snitch::snitch)
+target_compile_definitions(test_ffp PRIVATE FFP_REFERENCE="${ffp_repo}/tests/data/ffp-rom-reference.bin")
+target_compile_options(test_ffp PRIVATE -Wall -Wextra)
+set_target_properties(test_ffp PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME ffp COMMAND test_ffp)
+
 # the expression matrix's model, classes and committed tests (lib/exprmatrix; exprmatrix is
 # in the list above): snitch programs
 foreach(t exprmatrix_model exprmatrix_classify exprmatrix_expect)
