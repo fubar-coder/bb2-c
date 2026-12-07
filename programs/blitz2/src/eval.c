@@ -7981,7 +7981,7 @@ static void p5bin(struct p5node *p, UWORD r)
             break;
         }
         if (op == ETO_DIV && o->path == ETY_PLAIN && L->df == ETF_TYPE && p5divpow2(R, T, &k2)) {
-            /* #1285 (task 3.2): a whole / by 2^k as a shift, the divisor
+            /* #1285: a whole / by 2^k as a shift, the divisor
                not loaded (decided at the preparation, as the Mod above) */
             if (p5prep) {
                 if (!(R->flags & P5F_BUILD) || R->t.kind == ETN_CONST)
@@ -7995,7 +7995,7 @@ static void p5bin(struct p5node *p, UWORD r)
         }
         if (op == ETO_DIV && o->path == ETY_PLAIN && T == T_LONG
             && (o->fast || p5wordval(L)) && p5divwordconst(R)) {
-            /* #1285 (task 3.2): a value of the Word range by a constant of
+            /* #1285: a value of the Word range by a constant of
                the Word range other than 0, 1 and -1 in a Long: divs.w,
                whose quotient always fits a Word (#1179's fall-back for
                -32768 / -1 not needed) */
@@ -8004,7 +8004,7 @@ static void p5bin(struct p5node *p, UWORD r)
             p5w(0x48c0 | r);                /* ext.l D(r) */
             break;
         }
-        /* W5 (task 2.4, design D3): the library conversion of the left
+        /* W5: the library conversion of the left
            operand to a Float (SPFlt, a Quick's routine) at the end of the
            left operand, where the build's cutact/contcode write it: no
            register to save around it (decided at the preparation) */
@@ -8015,7 +8015,7 @@ static void p5bin(struct p5node *p, UWORD r)
             p5convafter(L, R, r, T);
         }
         p5operands(L, R, r, q, T, o->path == ETY_Q16 ? T_QUICK : o->ras);
-        /* W4 (task 2.3): a * or / of two Word values in a later index
+        /* W4: a * or / of two Word values in a later index
            (BNF_WORDS, the build's #1179) inline as the build writes it */
         p5doop(op, T,
                o->path == ETY_PLAIN
@@ -9225,7 +9225,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     BOOL kfold;                     /* the constant as the wanted type's value (D2) */
     ULONG kv = 0;
 
-    constknown = FALSE;             /* p5constresult (task 4.4) */
+    constknown = FALSE;             /* p5constresult */
     if (p5over) {
         p5over--;
         return FALSE;
@@ -9245,7 +9245,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             illoperr();
         if (root) {
             p5today(root);
-            p5foldbuild(root);      /* the build's folds (task 4.2) */
+            p5foldbuild(root);      /* the build's folds */
             if (cfetchmode || constmode)
                 p5constresult(root, TRUE, TRUE);
         }
@@ -9393,7 +9393,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     }
     if (cfetchmode) {
         constknown = FALSE;
-        /* the value of the constant (task 4.4) */
+        /* the value of the constant */
         p5constresult(root, !pair && root->df == ETF_TYPE && S == root->dt, FALSE);
     }
     *type = S;
