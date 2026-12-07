@@ -5201,7 +5201,8 @@ void condcmpmark(UWORD opcode)
 
 BOOL evalwide = FALSE, p5wide = FALSE;
 #define P5MARKS 48                  /* the evaluations nested */
-#define P5DEPTH 64                  /* the deepest tree the pass types (its recursion) */
+#define P5DEPTH 64                  /* the deepest nesting of right operands the pass types (the
+                                       recursion of its walks; the left operands are their loops) */
 
 enum {
     P5F_RAW = 1,                    /* the build's code holds a raw Quick (#1178) */
@@ -5483,8 +5484,14 @@ static void p5elemdone(struct expract *prev)
         p->wide = (UBYTE)p5clit.wide;
         if (p5cpoint) {
             if (!p5ffpq(p5cffp, &p->t.num, &p->t.den)) {
-                p5fail();
-                return;
+                /* beyond the range of num/den (an FFP value from 2^60 on
+                   or below 2^-60): a Float of no exact value (den 0, its
+                   value unknown to the classes), its FFP value the
+                   build's (single-expression-emitter task 5.2: the
+                   evaluation has a tree, its Division by Zero too) */
+                p->t.num = 0;
+                p->t.den = 0;
+                p->t.inexact = 1;
             }
         } else {
             p->t.num = (LONG)p5cwhole;
@@ -5559,7 +5566,9 @@ static void p5binop(struct exprnode *n, struct expract *act)
     p->x = n;
     p->prev = l->prev;
     p->act = p->last = act;
-    p->depth = (UBYTE)((l->depth > r->depth ? l->depth : r->depth) + 1);
+    /* the depth of the right operands (single-expression-emitter design
+       D5: the walks loop along the left ones) */
+    p->depth = (UBYTE)(l->depth > r->depth ? l->depth : r->depth + 1);
     if (p->depth > P5DEPTH)
         p->depth = P5DEPTH + 1;
     if (n->lflags & BNF_P5)
@@ -5790,11 +5799,23 @@ static ULONG p5libmul(UWORD tok, ULONG a, ULONG b)
    of a chain each computed once, p5foldbuild) */
 enum { P5V_REG = 1, P5V_REGOK = 2, P5V_FFP = 4, P5V_FFPOK = 8 };
 static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r);
+static void p5foldchain(struct p5node *p);
+
+/* the value p5buildvalue gives the node p is computed (a leaf's needs
+   no other node's) */
+static BOOL p5known(const struct p5node *p)
+{
+    if (p->t.kind != ETN_BIN && p->t.kind != ETN_NEG && p->t.kind != ETN_NOT)
+        return TRUE;
+    return (p->bvk & (p->tt == T_FLOAT ? P5V_FFP : P5V_REG)) != 0;
+}
 
 static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
 {
     if (p->t.kind == ETN_CONST)
         return p5buildval1(p, r);   /* its byte sign-extended is set later (#978) */
+    if (!(p->bvk & P5V_REG) && p->t.kind == ETN_BIN && !p5known(P5(p->t.l)))
+        p5foldchain(p);             /* its left operands from the bottom */
     if (!(p->bvk & P5V_REG)) {
         p->bvk |= P5V_REG;
         if (p5buildval1(p, &p->bvr))
@@ -5939,6 +5960,8 @@ static BOOL p5ffpbuild1(struct p5node *p, ULONG *f);
 
 static BOOL p5ffpbuild(struct p5node *p, ULONG *f)
 {
+    if (!(p->bvk & P5V_FFP) && p->t.kind == ETN_BIN && !p5known(P5(p->t.l)))
+        p5foldchain(p);             /* its left operands from the bottom */
     if (!(p->bvk & P5V_FFP)) {
         p->bvk |= P5V_FFP;
         if (p5ffpbuild1(p, &p->bvf))
@@ -6067,17 +6090,20 @@ static BOOL p5constmodfrac(const struct exprtyping_node *n)
     struct p5q a, b;
 
     stackcheck();
-    if (n->kind == ETN_NEG)
-        return p5constmodfrac(n->l);
-    if (n->kind != ETN_BIN)
-        return FALSE;
-    if (n->op == ETO_MOD) {
-        a = p5qval(n->l);
-        b = p5qval(n->r);
-        if (a.ok && b.ok && b.n && (a.d != 1 || b.d != 1))
+    for (;; n = n->l) {
+        if (n->kind == ETN_NEG)
+            continue;
+        if (n->kind != ETN_BIN)
+            return FALSE;
+        if (n->op == ETO_MOD) {
+            a = p5qval(n->l);
+            b = p5qval(n->r);
+            if (a.ok && b.ok && b.n && (a.d != 1 || b.d != 1))
+                return TRUE;
+        }
+        if (p5constmodfrac(n->r))
             return TRUE;
     }
-    return p5constmodfrac(n->l) || p5constmodfrac(n->r);
 }
 
 /* the value v in the range of a Quick (-32768 .. 32767) */
@@ -6125,27 +6151,33 @@ static BOOL p5constlowered(const struct p5node *p)
     const struct p5node *l, *r;
 
     stackcheck();
-    switch (p->t.kind) {
-    case ETN_NEG:
-    case ETN_NOT: return p5constlowered(P5(p->t.l));
-    case ETN_BIN: break;
-    default: return FALSE;
+    for (;; p = P5(p->t.l)) {
+        switch (p->t.kind) {
+        case ETN_NEG:
+        case ETN_NOT: continue;
+        case ETN_BIN: break;
+        default: return FALSE;
+        }
+        l = P5(p->t.l);
+        r = P5(p->t.r);
+        if (p5raised(p, l->tt, r->tt) || p5constlowered(r))
+            return TRUE;
     }
-    l = P5(p->t.l);
-    r = P5(p->t.r);
-    if (p5raised(p, l->tt, r->tt))
-        return TRUE;
-    return p5constlowered(l) || p5constlowered(r);
 }
 
 static BOOL p5hasstr(const struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_VAR: return n->type == T_STRING;
-    case ETN_CONST: return FALSE;
-    case ETN_BIN: return p5hasstr(n->l) || p5hasstr(n->r);
-    default: return p5hasstr(n->l);
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_VAR: return n->type == T_STRING;
+        case ETN_CONST: return FALSE;
+        case ETN_BIN:
+            if (p5hasstr(n->r))
+                return TRUE;
+            break;
+        default: break;
+        }
     }
 }
 
@@ -8255,11 +8287,19 @@ static void p5nopall(struct p5node *p, struct p5node *keep)
 static BOOL p5relaxed(const struct exprtyping_node *n)
 {
     stackcheck();
-    switch (n->kind) {
-    case ETN_BIN: return (P5(n)->flags & P5F_RELAX) || p5relaxed(n->l) || p5relaxed(n->r);
-    case ETN_NEG:
-    case ETN_NOT: return (P5(n)->flags & P5F_RELAX) || p5relaxed(n->l);
-    default: return FALSE;
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_BIN:
+            if ((P5(n)->flags & P5F_RELAX) || p5relaxed(n->r))
+                return TRUE;
+            break;
+        case ETN_NEG:
+        case ETN_NOT:
+            if (P5(n)->flags & P5F_RELAX)
+                return TRUE;
+            break;
+        default: return FALSE;
+        }
     }
 }
 
@@ -8455,27 +8495,23 @@ static BOOL p5nofold(const struct p5node *p)
 }
 
 /* the values of the left operands of the chain of operators p, from its
-   bottom: each computed (and kept, p5buildval, p5ffpbuild) with its left
-   operand's known, so that no recursion follows the chain.  The way down
-   turns each operator's left link to its parent, the way up turns it
-   back (no memory in proportion to the chain) */
+   bottom, and p's: each computed (and kept, p5buildval, p5ffpbuild) with
+   its left operand's known, so that no recursion follows the chain (the
+   way up by the links the way down sets, t.up) */
 static void p5foldchain(struct p5node *p)
 {
-    struct p5node *up = NULL, *s = p, *next;
+    struct p5node *s = p;
     ULONG f;
 
-    while (s->t.kind == ETN_BIN) {
-        next = P5(s->t.l);
-        s->t.l = (struct exprtyping_node *)up;   /* t is the first member */
-        up = s;
-        s = next;
+    while (s->t.kind == ETN_BIN && !p5known(P5(s->t.l))) {
+        s->t.l->up = &s->t;
+        s = P5(s->t.l);
     }
-    while (up) {
-        next = P5(up->t.l);
-        up->t.l = &s->t;
-        p5buildvalue(up, &f);
-        s = up;
-        up = next;
+    for (;;) {
+        p5buildvalue(s, &f);
+        if (s == p)
+            return;
+        s = P5(s->t.up);
     }
 }
 
@@ -8750,14 +8786,22 @@ static void p5sumpremark(struct p5node *p)
     p5lowset(l);
 }
 
-/* the operator p, its operands */
-static void p5binapply(struct p5node *p, UWORD want)
+/* the pass's code for the node p (take: the type its consumer takes a
+   folded constant in, bit: as its whole part).  The walk goes down the
+   left operands (of a minus sign, NOT, an operator: applied first) and
+   comes up with each node's part after its left operand (p5applypost); a
+   node's part before it is p5applypre, what its part after needs is kept
+   in p->t.fr meanwhile */
+enum { AP_NEG = 1, AP_NOT, AP_BIN };
+
+/* the operator p before its left operand: *take, *bit, *want that
+   operand's; its right operand's take and its want kept */
+static __attribute__((noinline)) void p5binpre(struct p5node *p, UWORD *take, BOOL *bit, UWORD *want)
 {
     const struct exprtyping_op *o = &p->t.o;
     struct p5node *L = P5(p->t.l), *R = P5(p->t.r);
     unsigned op = p->t.op;
-    BOOL bit = p5isbit(op);
-    UWORD lt = o->las, rt = o->ras;
+    UWORD lt, rt;
 
     p5sumpremark(p);
     lt = o->las;
@@ -8807,9 +8851,22 @@ static void p5binapply(struct p5node *p, UWORD want)
         if (R->t.kind == ETN_VAR && R->t.type == T_BYTE && L->t.kind == ETN_CONST)
             L->flags |= P5F_SIGNEXT;
     }
+    p->t.fr[0] = AP_BIN;
+    p->t.fr[1] = (UBYTE)rt;
+    p->t.fr[2] = (UBYTE)*want;
     /* the operands of a comparison have no wanted type (part 8) */
-    p5apply(L, lt, bit, exprtype_iscompare(op) ? 0 : want);
-    p5apply(R, rt, bit, exprtype_iscompare(op) ? 0 : want);
+    *take = lt;
+    *bit = p5isbit(op);
+    if (exprtype_iscompare(op))
+        *want = 0;
+}
+
+/* the operator p after its operands (want: kept by p5binpre) */
+static void p5binpost(struct p5node *p, UWORD want)
+{
+    const struct exprtyping_op *o = &p->t.o;
+    struct p5node *L = P5(p->t.l), *R = P5(p->t.r);
+
     if (o->path == P5Y_CMP0)
         p5nopall(R, NULL);          /* the 0 is not loaded: P5Y_CMPSUB's flags */
     if (L->df == ETF_Q48)
@@ -8849,17 +8906,15 @@ static void p5binapply(struct p5node *p, UWORD want)
     p5prep = FALSE;
 }
 
-/* the pass's code for the node p (take: the type its consumer takes a
-   folded constant in, bit: as its whole part) */
-static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
+/* TRUE: p done; FALSE: its left operand is the walk's next node, applied
+   under *take, *bit, *want */
+static __attribute__((noinline)) BOOL p5applypre(struct p5node *p, UWORD *take, BOOL *bit, UWORD *want)
 {
     struct exprnode *x = p->x;
-    struct p5node *c;
 
-    stackcheck();
     if (p5folded(&p->t)) {
-        p5constapply(p, p5norm(take), bit);
-        return;
+        p5constapply(p, p5norm(*take), *bit);
+        return TRUE;
     }
     p->df = ETF_TYPE;
     switch (p->t.kind) {
@@ -8870,10 +8925,31 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
             x->lflags &= ~(ELF_RAW | ELF_CONV | ELF_DROP | ELF_NARROW);
         }
         p->dt = (UBYTE)(x->own ? x->own : x->tafter);
-        break;
+        return TRUE;
     case ETN_NEG:
-        c = P5(p->t.l);
-        p5apply(c, take, FALSE, want);
+        p->t.fr[0] = AP_NEG;
+        *bit = FALSE;
+        return FALSE;
+    case ETN_NOT:
+        p->t.fr[0] = AP_NOT;
+        p->dt = p->t.t;
+        *take = p->t.t;
+        *bit = TRUE;
+        return FALSE;
+    default:
+        p5binpre(p, take, bit, want);
+        return FALSE;
+    }
+}
+
+/* the node p after its operands */
+static __attribute__((noinline)) void p5applypost(struct p5node *p)
+{
+    struct p5node *c = P5(p->t.l);
+
+    stackcheck();                   /* the code's routines below it (main.c STACKRESERVE) */
+    switch (p->t.fr[0]) {
+    case AP_NEG:
         if (p->flags & P5F_LOWNEG) {
             p->dt = T_QUICK;        /* the 16.16 negation of the low 32 bits */
             p->df = ETF_TYPE;
@@ -8890,10 +8966,7 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
         p5neg(p);
         p5prep = FALSE;
         break;
-    case ETN_NOT:
-        c = P5(p->t.l);
-        p->dt = p->t.t;
-        p5apply(c, p->t.t, TRUE, want);
+    case AP_NOT:
         p->act->fn = p5notact;
         p->act->p = p;
         p5prep = TRUE;
@@ -8901,8 +8974,30 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
         p5prep = FALSE;
         break;
     default:
-        p5binapply(p, want);
+        p5binpost(p, p->t.fr[2]);
         break;
+    }
+}
+
+static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
+{
+    struct p5node *top = p;
+
+    stackcheck();
+    while (!p5applypre(p, &take, &bit, &want)) {
+        p->t.l->up = &p->t;
+        p = P5(p->t.l);
+    }
+    while (p != top) {
+        p = P5(p->t.up);
+        if (p->t.fr[0] == AP_BIN) {
+            /* the right operand (its take and want kept by p5binpre; the
+               operands of a comparison have no wanted type, part 8) */
+            unsigned op = p->t.op;
+
+            p5apply(P5(p->t.r), p->t.fr[1], p5isbit(op), exprtype_iscompare(op) ? 0 : p->t.fr[2]);
+        }
+        p5applypost(p);
     }
 }
 
@@ -9051,33 +9146,42 @@ static void p5lownegset(struct exprtyping_node *n)
    on the path P5Y_LOW */
 static void p5lowset(struct exprtyping_node *n)
 {
-    struct exprtyping_op *o = &n->o;
     struct exprtyping_node *k[2];
-    unsigned char *as[2];
-    int i;
+    int i, m[2];
 
     stackcheck();
-    k[0] = n->l;
-    k[1] = n->r;
-    as[0] = &o->las;
-    as[1] = &o->ras;
-    for (i = 0; i < 2; i++) {
-        int m = p5mixkind(k[i]);
+    while (n) {
+        struct exprtyping_op *o = &n->o;
+        struct exprtyping_node *next = NULL;
 
-        if (!m && p5lowable(k[i]))
-            p5lowset(k[i]);
-        else if (!m && p5lownegable(k[i]))
-            p5lownegset(k[i]);
-        else if (!m && k[i]->kind == ETN_BIN && k[i]->typed && k[i]->o.path == ETY_Q48 && k[i]->op == ETO_MUL)
-            P5(k[i])->flags |= P5F_LOWTERM;     /* its low 32 bits (P4: lsl.l) */
-        *as[i] = m == 1 ? ET_LONG : ET_QUICK;
+        /* each operand: its kind before either is changed (the changes of
+           one operand's subtree do not reach the other's); the right one
+           by recursion, the left one the loop's next node */
+        k[0] = n->l;
+        k[1] = n->r;
+        m[0] = p5mixkind(k[0]);
+        m[1] = p5mixkind(k[1]);
+        for (i = 1; i >= 0; i--) {
+            if (!m[i] && p5lowable(k[i])) {
+                if (i)
+                    p5lowset(k[i]);
+                else
+                    next = k[i];
+            } else if (!m[i] && p5lownegable(k[i]))
+                p5lownegset(k[i]);
+            else if (!m[i] && k[i]->kind == ETN_BIN && k[i]->typed && k[i]->o.path == ETY_Q48 && k[i]->op == ETO_MUL)
+                P5(k[i])->flags |= P5F_LOWTERM;     /* its low 32 bits (P4: lsl.l) */
+        }
+        o->las = m[0] == 1 ? ET_LONG : ET_QUICK;
+        o->ras = m[1] == 1 ? ET_LONG : ET_QUICK;
+        o->path = P5Y_LOW;
+        o->lwide = o->rwide = 0;
+        o->result = ET_QUICK;
+        o->fast = 0;
+        n->t = ET_QUICK;
+        n->fmt = ETF_TYPE;
+        n = next;
     }
-    o->path = P5Y_LOW;
-    o->lwide = o->rwide = 0;
-    o->result = ET_QUICK;
-    o->fast = 0;
-    n->t = ET_QUICK;
-    n->fmt = ETF_TYPE;
 }
 
 /* task 4.3 (a tree optimisation, design decision 9): an expression taken
@@ -9149,9 +9253,14 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
     stackcheck();
-    if (n->kind == ETN_CONST)
-        return P5(n)->pattern;
-    return (!n->l || p5pattern(n->l)) && (!n->r || p5pattern(n->r));
+    for (;; n = n->l) {
+        if (n->kind == ETN_CONST)
+            return P5(n)->pattern;
+        if (n->r && !p5pattern(n->r))
+            return FALSE;
+        if (!n->l)
+            return TRUE;
+    }
 }
 
 /* every literal of n refused unless it is a 48.16 constant (wide) is one:
@@ -9159,9 +9268,14 @@ static BOOL p5pattern(const struct exprtyping_node *n)
 static BOOL p5wideok(const struct exprtyping_node *n)
 {
     stackcheck();
-    if (n->kind == ETN_CONST)
-        return !P5(n)->wide || (n->cls == ET_QUICK && n->qset);
-    return (!n->l || p5wideok(n->l)) && (!n->r || p5wideok(n->r));
+    for (;; n = n->l) {
+        if (n->kind == ETN_CONST)
+            return !P5(n)->wide || (n->cls == ET_QUICK && n->qset);
+        if (n->r && !p5wideok(n->r))
+            return FALSE;
+        if (!n->l)
+            return TRUE;
+    }
 }
 
 /* the root p is a literal (also under minus signs) of Quick class whose

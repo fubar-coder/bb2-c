@@ -8,9 +8,14 @@
 ; Complex") and the registers d0-d7 for the operands (an operand beyond
 ; d7: "Expression too Complex", #1185).  A chain of one precedence and a
 ; run of minus signs have no limit of their own, and a minus sign is not
-; counted (64 times "-(" fail at the 64th parenthesis).  The long lines
-; are built with macros (a TED line holds 128 characters); the NOTs stand
-; in the line itself.
+; counted (64 times "-(" fail at the 64th parenthesis).  A long chain is
+; typed and written by the typing pass as a short one (OpenSpec change
+; single-expression-emitter, design D5: its walks loop along the left
+; operands): a sum of 3000 Quick terms with a Float factor at its end is
+; computed in 48.16 (59,980 beyond the Quick range) and its last term in
+; Float (spec compiler/expression-limits, "A long chain of Quick
+; terms").  The long lines are built with macros (a TED line holds 128
+; characters); the NOTs stand in the line itself.
 ; Correct: every case compiles and gives the values of its checks.
 Macro o
 ((((((((
@@ -32,6 +37,15 @@ kk+kk+kk+kk+kk+kk+kk+kk+kk+kk
 End Macro
 Macro t100
 !t10+!t10+!t10+!t10+!t10+!t10+!t10+!t10+!t10+!t10
+End Macro
+Macro q10
+q+q+q+q+q+q+q+q+q+q
+End Macro
+Macro q100
+!q10+!q10+!q10+!q10+!q10+!q10+!q10+!q10+!q10+!q10
+End Macro
+Macro q1000
+!q100+!q100+!q100+!q100+!q100+!q100+!q100+!q100+!q100+!q100
 End Macro
 Macro m16
 ----------------
@@ -73,6 +87,12 @@ End Macro
   kk.l = 1
   sum.l = !t100+!t100+!t100+!t100+!t100+!t100+!t100+!t100+!t100+!t100
   !CheckEq{sum,1000,"chain"}
+!EndTestCase
+
+!TestCase{quick_chain_3000}
+  q.q = 20 : ff.f = 0.5
+  qs.f = !q1000+!q1000+!q1000*ff
+  !CheckEq{qs,59990,"quick"}
 !EndTestCase
 
 !TestCase{right_16}
