@@ -1,0 +1,23 @@
+# const-fold-values-quick-decimal.test.bas: #1250 is fixed in the port; the
+# original (blitz2 1.95 with the CD's libraries) cuts the FFP value of a
+# Quick literal and gives other values (measured)
+fixed-orig = 1250
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig195"]
+"check.quick_unchanged.q1" = "== fail"
+"check.quick_unchanged.q1.actual" = "== 1966099712"
+"check.quick_unchanged.q2" = "== fail"
+"check.quick_unchanged.q2.actual" = "== -2147418112"
+"check.quick_unchanged.q3" = "== fail"
+"check.quick_unchanged.q3.actual" = "== 8395162"
+"check.quick_unchanged.q4" = "== fail"
+"check.quick_unchanged.q4.actual" = "== 1747609216"
+"check.quick_unchanged.q5" = "== fail"
+"check.quick_unchanged.q5.actual" = "== 1966171712"
+"check.quick_decimal_hundred.q4" = "== fail"
+"check.quick_decimal_hundred.q4.actual" = "== 13146522"
