@@ -272,7 +272,11 @@ BOOL ext_asmshortbra(void);
  *         AND
  *         (perf-fastpaths, blitz2: TRUE), or does it call modlib (AB3
  *         mode: AmiBlitz3's modlib and its value, spec
- *         compiler/expression-types)?  A Quick Mod is an AND in both. */
+ *         compiler/expression-types)?  A Quick Mod is an AND in both.
+ *         The same answer decides a whole division by a constant 2^k
+ *         (a shift) and a Word-range division by a constant (divs.w
+ *         without the fall-back) of the typing pass (#1285): AB3 mode
+ *         keeps the library division. */
 BOOL ext_modpow2(void);
 
 /**

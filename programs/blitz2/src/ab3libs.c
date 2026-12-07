@@ -149,7 +149,8 @@ BOOL ext_libsmissing(void)
 /* a whole Mod by a constant 2^k in AB3 mode calls AmiBlitz3's modlib and
    keeps its value (spec compiler/expression-types, "Mod takes the sign
    of the divisor"), BB2 mode makes it an AND as blitz2 does
-   (perf-fastpaths design decision 3) */
+   (perf-fastpaths design decision 3); likewise a whole division by a
+   constant keeps the library division in AB3 mode (#1285) */
 BOOL ext_modpow2(void)
 {
     return progmode != XTRA_MODE_AB3;

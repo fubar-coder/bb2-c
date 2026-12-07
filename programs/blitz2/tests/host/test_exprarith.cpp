@@ -1157,6 +1157,123 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
     CHECK((int16_t)modpow2_run(7, 3, true, true, true) != exprarith_whole(ETO_MOD, ET_WORD, 7, -4, &f));
 }
 
+// single-expression-emitter task 3.2 (#1285): a whole division by a
+// constant 2^k (k >= 1) without a division: a negative dividend gets
+// 2^k-1 added before the arithmetic shift right by k, so the quotient is
+// truncated towards zero as DIVS.W and ldivide truncate it (tst, bpl.s,
+// add #2^k-1, asr #k; in the type the division is computed in: .w for a
+// Byte or Word, whose value is the low word of its register, .l for a
+// Long).  And a value of the Word range divided by a constant K of the
+// Word range, |K| >= 2, in a Long: divs.w and ext.l without #1179's
+// fall-back for -32768 / -1 (the quotient always fits a Word).
+namespace {
+
+// the shift's code on Da; plant: without the correction (the floor)
+uint32_t divpow2_run(uint32_t a, unsigned k, bool word, bool plant = false)
+{
+    uint32_t m = (1u << k) - 1;
+
+    if (word) {
+        uint32_t lo = a & 0xffff;
+        if ((lo & 0x8000) && !plant)            // tst.w / bpl.s
+            lo = (lo + m) & 0xffff;             // add.w #2^k-1
+        lo = (uint32_t)(uint16_t)((int16_t)lo >> k);    // asr.w #k
+        return (a & 0xffff0000u) | lo;
+    }
+    if ((a & 0x80000000u) && !plant)            // tst.l / bpl.s
+        a += m;                                 // add.l #2^k-1
+    return (uint32_t)((int32_t)a >> k);         // asr.l #k
+}
+
+// divs.w Db,Da / ext.l Da on a dividend of the Word range (sign-extended
+// to a Long) and a divisor of the Word range, |b| >= 2
+int32_t divsw_ext(int32_t a, int32_t b)
+{
+    int32_t q = a / b;                          // DIVS.W: towards zero
+
+    if (q < -32768 || q > 32767)
+        return INT32_MIN;                       // V: not reached for |b| >= 2
+    return (int32_t)(int16_t)q;                 // ext.l of the low word
+}
+
+} // namespace
+
+TEST_CASE("exprarith: a whole division by a constant power of two equals the division (#1285)", "[exprarith]")
+{
+    int differ = 0;
+    long n = 0;
+    rng g;
+
+    // every Byte and Word dividend, every divisor 2^k of the type (k >= 1)
+    for (unsigned t : { ET_BYTE, ET_WORD }) {
+        int lo = t == ET_BYTE ? -128 : -32768, hi = t == ET_BYTE ? 127 : 32767;
+        for (unsigned k = 1; k <= (t == ET_BYTE ? 6u : 14u); k++) {
+            int32_t b = 1 << k;
+            for (int32_t a = lo; a <= hi; a++) {
+                unsigned f = 0;
+                int32_t want = exprarith_whole(ETO_DIV, t, a, b, &f);
+                // the high word of the register: the Word's sign or not
+                for (uint32_t high : { 0u, 0xffff0000u, 0x12340000u }) {
+                    uint32_t got = divpow2_run(high | ((uint32_t)a & 0xffff), k, true);
+                    n++;
+                    if ((int16_t)got != (int16_t)want && differ++ < 10)
+                        FAIL_CHECK("/ " + std::to_string(t) + " " + std::to_string(a) + " " + std::to_string(b) +
+                                   ": " + std::to_string((int16_t)got) + ", exprarith " + std::to_string(want));
+                }
+            }
+        }
+    }
+    // a Long: edges and a sample for every k
+    for (unsigned k = 1; k <= 30; k++) {
+        int32_t b = (int32_t)(1u << k);
+        auto one = [&](int32_t a) {
+            unsigned f = 0;
+            int32_t want = exprarith_whole(ETO_DIV, ET_LONG, a, b, &f);
+            int32_t got = (int32_t)divpow2_run((uint32_t)a, k, false);
+            n++;
+            if (got != want && differ++ < 10)
+                FAIL_CHECK("Long / " + hex(a) + " " + hex(b) + ": " + hex(got) + ", exprarith " + hex(want));
+        };
+        for (int32_t a : { 0, 1, -1, INT32_MAX, INT32_MIN, INT32_MIN + 1, b, -b, b - 1, b + 1, -b - 1, -b + 1 })
+            one(a);
+        for (int i = 0; i < 20000; i++)
+            one((int32_t)g.next() >> (g.next() % 32));
+    }
+    // a Word-range dividend in a Long by a Word-range constant, |b| >= 2:
+    // every dividend, the small divisors, the ends and a sample
+    {
+        auto one = [&](int32_t a, int32_t b) {
+            unsigned f = 0;
+            int32_t want = exprarith_whole(ETO_DIV, ET_LONG, a, b, &f);
+            int32_t got = divsw_ext(a, b);
+            n++;
+            if (got != want && differ++ < 10)
+                FAIL_CHECK("divs.w " + std::to_string(a) + " " + std::to_string(b) + ": " + std::to_string(got) +
+                           ", exprarith " + std::to_string(want));
+        };
+        std::vector<int32_t> bs = { 32767, -32767, -32768, 16384, -16384, 1000, -1000 };
+        for (int32_t b = 2; b <= 40; b++) {
+            bs.push_back(b);
+            bs.push_back(-b);
+        }
+        for (int i = 0; i < 40; i++) {
+            int32_t b = (int32_t)(int16_t)g.next();
+            if (b < -1 || b > 1)
+                bs.push_back(b);
+        }
+        for (int32_t b : bs)
+            for (int32_t a = -32768; a <= 32767; a++)
+                one(a, b);
+    }
+    CHECK(differ == 0);
+    CHECK(n > 3000000);
+    // a planted error is seen: the shift without the correction (the floor)
+    unsigned f = 0;
+    CHECK((int16_t)divpow2_run((uint32_t)-3 & 0xffff, 1, true) == exprarith_whole(ETO_DIV, ET_WORD, -3, 2, &f));
+    CHECK((int16_t)divpow2_run((uint32_t)-3 & 0xffff, 1, true, true) != exprarith_whole(ETO_DIV, ET_WORD, -3, 2, &f));
+    CHECK((int32_t)divpow2_run((uint32_t)-7, 2, false) == -1);
+    CHECK((int32_t)divpow2_run((uint32_t)-7, 2, false, true) == -2);
+}
 // perf-fastpaths task 2.4 (design decision 4): qqmult's product of two
 // Quicks with a fraction, bits 32..63 of the signed 64-bit product (the
 // floor of a * b / 2^32), without negating the factors: the unsigned half
