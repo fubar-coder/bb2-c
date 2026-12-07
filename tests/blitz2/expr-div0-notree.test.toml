@@ -1,0 +1,13 @@
+# expr-div0-notree.test.bas: a defect of the port (bug-port, single-expression-emitter
+# task 5.1; fixed by task 5.2), not the original's: the data sources, each with a
+# division of two constants by 0 beside a literal beyond the typing pass; each
+# compile must end with "Division by Zero" at the division's line
+labels = ["bug-port"]
+
+[data]
+"expression.bas" = "basic-compile"
+"tiny.bas" = "basic-compile"
+
+[asserts]
+"data.expression.bas" = "== \"error 2 Division by Zero\""
+"data.tiny.bas" = "== \"error 2 Division by Zero\""
