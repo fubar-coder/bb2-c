@@ -1417,8 +1417,8 @@ static UWORD operate(struct exprnode *n)
    code of the operator n.  DIFF: the
    original folded two constants here by running their code
    (blitz2.s:9007-9083); the typing pass writes every folded constant of
-   an expression it takes (p5constapply) and the build's folds of one it
-   refuses (p5foldbuild) */
+   an expression it takes (p5constapply); one it refuses (a string in it)
+   has none */
 static void binopact(struct expract *a)
 {
     struct exprnode *n = a->p;
@@ -5119,15 +5119,10 @@ struct p5node {
     UBYTE want;                     /* BIN: the wanted type of its expression */
     UBYTE depth;                    /* the depth of its subtree */
     ULONG whole, ffp;               /* CONST: its whole number, its FFP value */
-    struct exprfold_reg bvr;        /* the build's value (p5buildval), once computed */
-    ULONG bvf;                      /* the build's FFP value (p5ffpbuild), once computed */
-    UBYTE bvk;                      /* P5V_*: which of them are computed, known */
     ULONG enc, enc2;                /* a folded constant the pass writes: its value (a 48.16 one: the low and the high 32 bits) */
     UBYTE pattern;                  /* CONST: written with $ or % (the warning quickwrap) */
     UBYTE wide;                     /* CONST: refused unless it is a 48.16 constant (p5lit.wide) */
     UBYTE cset;                     /* written as one constant, enc of dt (p5constset) */
-    UBYTE div0;                     /* the divisor of a / or Mod of two constants whose build's
-                                       value is 0 (p5divzero, p5divcheck) */
 };
 #define P5(n) ((struct p5node *)(n))
 
@@ -5616,8 +5611,7 @@ static UWORD p5norm(UWORD t)
 }
 
 /* the type the build's code leaves each node in (tt); a raw Quick (#1178).
-   An operator's is its own: the left operands are a loop (a chain of an
-   evaluation the pass refuses for its depth, p5foldbuild) */
+   An operator's is its own: the left operands are a loop */
 static void p5today(struct p5node *p)
 {
     struct exprnode *x;
@@ -5655,19 +5649,6 @@ static void p5today(struct p5node *p)
     p->tt = (UBYTE)p5norm(p->tt);
 }
 
-/* the build's decision for the operator n (operate's) */
-static struct exprtype_bin p5todaybin(const struct exprnode *n)
-{
-    struct exprtype_binfacts f;
-
-    memset(&f, 0, sizeof f);
-    f.lraw = (n->lflags & BNF_LRAW) != 0;
-    f.rraw = (n->lflags & BNF_RRAW) != 0;
-    f.rcmp = (n->lflags & BNF_RCMP) != 0;
-    f.words = (n->lflags & BNF_WORDS) != 0;
-    return exprtype_binop(n->op, n->tbefore, n->vtype, &f);
-}
-
 /* the constant subtree n is a single literal (with its minus signs; *negs
    their parity) */
 static const struct exprtyping_node *p5literal(const struct exprtyping_node *n, int *negs)
@@ -5694,137 +5675,7 @@ static __attribute__((noinline)) BOOL p5fits(int64_t v, UWORD t)
     }
 }
 
-static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc);
-
-/* the register the build's code leaves for the constant subtree p, in
-   its type p->tt: the fold in C of each of its operations (exprfold, on
-   the decisions of the build, p5todaybin; a product beyond the Long
-   range modulo 2^32, a Long or Float Mod the port's floor Mod: the port's
-   rule in C), as the build's code
-   computes them.  FALSE: not known here (a Float, a value converted
-   between two of its nodes, a fold exprfold does not do) */
-/* p5buildval: once per node (P5V_REG), the value kept (the left operands
-   of a chain each computed once, p5foldbuild) */
-enum { P5V_REG = 1, P5V_REGOK = 2, P5V_FFP = 4, P5V_FFPOK = 8 };
-static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r);
-static void p5foldchain(struct p5node *p);
-static BOOL p5ffpbuild(struct p5node *p, ULONG *f);
-
-/* the value p5buildvalue gives the node p is computed (a leaf's needs
-   no other node's) */
-static BOOL p5known(const struct p5node *p)
-{
-    if (p->t.kind != ETN_BIN && p->t.kind != ETN_NEG && p->t.kind != ETN_NOT)
-        return TRUE;
-    return (p->bvk & (p->tt == T_FLOAT ? P5V_FFP : P5V_REG)) != 0;
-}
-
-static BOOL p5buildval(struct p5node *p, struct exprfold_reg *r)
-{
-    if (p->t.kind == ETN_CONST)
-        return p5buildval1(p, r);   /* its byte sign-extended is set later (#978) */
-    if (!(p->bvk & P5V_REG) && p->t.kind == ETN_BIN && !p5known(P5(p->t.l)))
-        p5foldchain(p);             /* its left operands from the bottom */
-    if (!(p->bvk & P5V_REG)) {
-        p->bvk |= P5V_REG;
-        if (p5buildval1(p, &p->bvr))
-            p->bvk |= P5V_REGOK;
-    }
-    *r = p->bvr;
-    return (p->bvk & P5V_REGOK) != 0;
-}
-
-static BOOL p5buildval1(struct p5node *p, struct exprfold_reg *r)
-{
-    const struct exprnode *x = p->x;
-    struct p5node *L, *R;
-    struct exprfold_reg rr;
-    struct exprtype_bin d;
-    ULONG enc;
-
-    stackcheck();
-    memset(r, 0, sizeof *r);
-    if (p->tt < T_BYTE || p->tt > T_QUICK)
-        return FALSE;
-    switch (p->t.kind) {
-    case ETN_CONST:
-        if (p->tt == T_QUICK && p->t.point && p->t.qset) {
-            /* the build reads a literal as a Quick by its digits (#1250) */
-            if (p->t.q > INT32_MAX)
-                return FALSE;
-            exprfold_setl(r, (ULONG)p->t.q);
-            return TRUE;
-        }
-        if (!p5encode(p, p->tt, FALSE, &enc))
-            return FALSE;
-        if (p->tt < T_LONG)
-            exprfold_setw(r, (UWORD)enc);
-        else
-            exprfold_setl(r, enc);
-        return TRUE;
-    case ETN_NEG:
-        L = P5(p->t.l);
-        if ((x->flags & EXF_ABSORBED) || L->tt != p->tt || !p5buildval(L, r))
-            return FALSE;
-        return exprfold_neg(r, p->tt, x->op) != 0;
-    case ETN_NOT:
-        L = P5(p->t.l);
-        if (L->tt != p->tt || !p5buildval(L, r))
-            return FALSE;
-        return exprfold_not(r, p->tt) != 0;
-    case ETN_BIN: break;
-    default: return FALSE;
-    }
-    L = P5(p->t.l);
-    R = P5(p->t.r);
-    if (x->op == ETO_MOD && L->tt == T_FLOAT && R->tt == T_FLOAT && p5norm(x->tbefore) == T_FLOAT
-        && p5norm(x->vtype) == T_FLOAT) {
-        /* a Float Mod of constants as domodfloat computes it: both cut by
-           SPFix (mathffp's, through MathBase), the Long floor Mod by the
-           port's rule */
-        ULONG fa, fb;
-        unsigned f = 0;
-        LONG a32, b32;
-
-        d = p5todaybin(x);
-        if (d.path != ETP_PLAIN || d.handler != T_FLOAT || !p5ffpbuild(L, &fa) || !p5ffpbuild(R, &fb))
-            return FALSE;
-        a32 = (LONG)ffpcall(P5_SPFIX, fa, 0, NULL);
-        b32 = (LONG)ffpcall(P5_SPFIX, fb, 0, NULL);
-        if (!b32)
-            return FALSE;
-        exprfold_setl(r, (ULONG)exprarith_whole(ETO_MOD, ET_LONG, a32, b32, &f));
-        return p5norm(d.result) == p->tt;
-    }
-    if (L->tt != p5norm(x->tbefore) || R->tt != p5norm(x->vtype) || !p5buildval(L, r) || !p5buildval(R, &rr))
-        return FALSE;
-    d = p5todaybin(x);
-    if (x->op == ETO_MOD && d.path == ETP_PLAIN && d.handler == T_LONG) {
-        /* a Long Mod of constants by the port's rule, domodlong's floor
-           Mod (the user's decision of 2026-12-07, also with the CD's
-           modlib) */
-        struct exprfold_reg l2 = *r, r2 = rr;
-        unsigned f = 0;
-
-        if (!exprfold_prepare(x->op, &d, &l2, &r2) || l2.known != EXF_ALL || r2.known != EXF_ALL || !r2.v)
-            return FALSE;
-        exprfold_setl(r, (ULONG)exprarith_whole(ETO_MOD, ET_LONG, (LONG)l2.v, (LONG)r2.v, &f));
-        return p5norm(d.result) == p->tt;
-    }
-    if (x->op == ETO_MOD && d.handler == T_QUICK) {
-        /* Fixed (#1219): a Quick Mod by a divisor above 0 and below 1 is 0
-           (its DIVS.W would divide by 0; the value the build's fold gave) */
-        struct exprfold_reg l2 = *r, r2 = rr;
-
-        if (exprfold_prepare(x->op, &d, &l2, &r2) && r2.known == EXF_ALL && r2.v && !(r2.v >> 16)) {
-            exprfold_setl(r, 0);
-            return p5norm(d.result) == p->tt;
-        }
-    }
-    return exprfold_binop(x->op, &d, x->tbefore, r, &rr) && p5norm(d.result) == p->tt;
-}
-
-/* the Float fold's routines (exprfold_ffp): mathffp's, called here
+/* the fallback's routines (design D2.2, exprfold_ffp): mathffp's, called here
    through MathBase, the routines the build's code calls */
 static uint32_t p5spflt(int32_t v)
 {
@@ -5839,73 +5690,6 @@ static uint32_t p5spop(unsigned op, uint32_t a, uint32_t b)
 }
 
 static const struct exprfold_ffp p5mathffp = { p5spflt, p5spop };
-
-/* the FFP value the build's
-   code of the constant subtree p gives as a Float, as its run gave it:
-   each operation of its Float nodes by mathffp's routine (SPAdd, SPSub,
-   SPMul, SPDiv: exprfold_ffpbin; SPNeg), a whole operand converted by
-   SPFlt, a Quick one exactly (its 16.16 value below 2^24:
-   exprfold_ffpfrom); the other nodes by p5buildval.  FALSE: not known
-   here (another operation or conversion, a raw Quick, a value p5buildval
-   does not know) */
-static BOOL p5ffpbuild1(struct p5node *p, ULONG *f);
-
-static BOOL p5ffpbuild(struct p5node *p, ULONG *f)
-{
-    if (!(p->bvk & P5V_FFP) && p->t.kind == ETN_BIN && !p5known(P5(p->t.l)))
-        p5foldchain(p);             /* its left operands from the bottom */
-    if (!(p->bvk & P5V_FFP)) {
-        p->bvk |= P5V_FFP;
-        if (p5ffpbuild1(p, &p->bvf))
-            p->bvk |= P5V_FFPOK;
-    }
-    *f = p->bvf;
-    return (p->bvk & P5V_FFPOK) != 0;
-}
-
-static BOOL p5ffpbuild1(struct p5node *p, ULONG *f)
-{
-    const struct exprnode *x = p->x;
-    struct p5node *L, *R;
-    struct exprfold_reg r;
-    struct exprtype_bin d;
-    uint32_t a, b, c;
-    ULONG l, rv;
-
-    stackcheck();
-    if (p->flags & P5F_RAW)
-        return FALSE;
-    if (p->tt != T_FLOAT) {
-        /* a whole or Quick value of the build, converted at its operation */
-        if (!p5buildval(p, &r) || !exprfold_value(&r, p->tt, &b) || !exprfold_ffpfrom(&p5mathffp, p->tt, b, &a))
-            return FALSE;
-        *f = a;
-        return TRUE;
-    }
-    switch (p->t.kind) {
-    case ETN_CONST:
-        *f = p->t.flt ? P5_PI : (x->lflags & ELF_FFP) ? x->aux : x->value;
-        return TRUE;
-    case ETN_NEG:
-        L = P5(p->t.l);
-        if (!p5ffpbuild(L, f))
-            return FALSE;
-        if (!(x->flags & EXF_ABSORBED) && !p->t.even)
-            *f = ffpcall(P5_SPNEG, *f, 0, NULL);
-        return TRUE;
-    case ETN_BIN: break;
-    default: return FALSE;
-    }
-    L = P5(p->t.l);
-    R = P5(p->t.r);
-    d = p5todaybin(x);
-    if (d.path != ETP_PLAIN || d.handler != T_FLOAT || d.lcut || d.rcut || R->tt != T_FLOAT
-        || L->tt != p5norm(x->tbefore) || R->tt != p5norm(x->vtype) || !p5ffpbuild(L, &l) || !p5ffpbuild(R, &rv)
-        || !exprfold_ffpbin(&p5mathffp, x->op, l, rv, &c))
-        return FALSE;
-    *f = c;
-    return TRUE;
-}
 
 static struct p5q p5qval(const struct exprtyping_node *n);
 
@@ -8320,76 +8104,6 @@ static void p5constset(struct p5node *p, ULONG enc, UWORD t)
     }
 }
 
-/* the value the build's code of the folded constant subtree p gives in
-   its type p->tt: a Float by p5ffpbuild, a whole number or a Quick by
-   p5buildval; FALSE: not known here */
-static BOOL p5buildvalue(struct p5node *p, ULONG *v)
-{
-    struct exprfold_reg r;
-    uint32_t b;
-
-    if (p->tt == T_FLOAT)
-        return p5ffpbuild(p, v);
-    if (!p5buildval(p, &r) || !exprfold_value(&r, p->tt, &b))
-        return FALSE;
-    *v = b;
-    return TRUE;
-}
-
-/* the values of the left operands of the chain of operators p, from its
-   bottom, and p's: each computed (and kept, p5buildval, p5ffpbuild) with
-   its left operand's known, so that no recursion follows the chain (the
-   way up by the links the way down sets, t.up) */
-static void p5foldchain(struct p5node *p)
-{
-    struct p5node *s = p;
-    ULONG f;
-
-    while (s->t.kind == ETN_BIN && !p5known(P5(s->t.l))) {
-        s->t.l->up = &s->t;
-        s = P5(s->t.l);
-    }
-    for (;;) {
-        p5buildvalue(s, &f);
-        if (s == p)
-            return;
-        s = P5(s->t.up);
-    }
-}
-
-/* the folds of the build's code of an
-   evaluation the pass refuses (p5end: an operand of the inline assembler,
-   deeper than P5DEPTH, an address or a string asked for, no type asked, a
-   string in it), which the build's
-   fold (blitz2.s:9007, eval5's) made by running the code: each largest
-   subtree of operators of two constants (BNF_FOLD) is one move of the
-   value its code gives (p5buildvalue), in its type.  The left operands
-   are a loop (a chain of 1000 terms) */
-static void p5foldbuild(struct p5node *p)
-{
-    ULONG v;
-
-    stackcheck();
-    for (;;) {
-        switch (p->t.kind) {
-        case ETN_BIN:
-            if ((p->x->lflags & (BNF_FOLD | BNF_NOFOLD)) == BNF_FOLD) {
-                p5foldchain(p);
-                if (p5buildvalue(p, &v)) {
-                    p5constset(p, v, p->tt);
-                    return;
-                }
-            }
-            p5foldbuild(P5(p->t.r));
-            break;
-        case ETN_NEG:
-        case ETN_NOT: break;
-        default: return;
-        }
-        p = P5(p->t.l);
-    }
-}
-
 /* the value of the divisor n where the types cannot change it (design D5,
    answer A1): whole constants under + - *, the bit operators AND OR EOR,
    Not, minus signs and comparisons, every value within -128..127 (no type
@@ -8438,43 +8152,11 @@ static BOOL p5divearly(const struct exprtyping_node *n, int *left, WORD *v)
     return (UWORD)(a + 128) <= 255;
 }
 
-/* the build's value of the divisor R of the / or Mod n of two constants
-   is 0 (the build's code, p5buildval, p5ffpbuild, converted as the
-   operation's code converts it before it divides: operate's rup,
-   mixedop's rcut and rconv; d: the decision): 0 as the division takes it,
-   the low word for a Byte or Word handler, the long for a Long or a Quick
-   one, a mantissa 0 for a Float.  Only for a tree the classes do not type
-   (p5end's first branch: an operand of the inline assembler, a string in
-   it, a tree deeper than P5DEPTH) or a divisor the pass does not fold */
-static BOOL p5divbuild(const struct exprnode *n, const struct exprtype_bin *d, struct p5node *R)
-{
-    struct exprfold_reg r;
-    ULONG f;
-    uint32_t b;
-
-    p5today(R);
-    if (R->tt != p5norm(n->vtype))
-        return FALSE;               /* not reached: the right operand's type so far */
-    if (d->handler == T_FLOAT) {
-        if (R->tt == T_FLOAT)
-            return p5ffpbuild(R, &f) && !(f >> 8);
-        return p5buildval(R, &r) && exprfold_value(&r, R->tt, &b) && !b;  /* SPFlt of 0: the Float 0 */
-    }
-    if (!p5buildval(R, &r) || (d->rup_from && !exprfold_conv(&r, d->rup_from, d->rup_to)))
-        return FALSE;
-    if (d->path == ETP_MIXED
-        && (!d->handler || (d->rcut && !exprfold_conv(&r, T_QUICK, T_LONG))
-            || (d->rconv_from && !exprfold_conv(&r, d->rconv_from, d->rconv_to))))
-        return FALSE;
-    return exprfold_divzero(n->op, d, &r) > 0;
-}
-
 /* "Division by Zero" of a / or Mod of two constants (BNF_FOLD; Fixed
    #1044), when the operator n is built (binopbuild, before what is read
    after it, where the original folded it), where its divisor's value
    cannot depend on the types (p5divearly: design D5, answer A1); every
-   other divisor is decided at the end of the expression (p5divcheck),
-   its build's value kept for a tree the classes do not type (div0).
+   other divisor is decided at the end of the expression (p5divcheck).
    Nothing is written or run */
 static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
 {
@@ -8487,9 +8169,7 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
         || p5sp < p5mk[p5nm - 1].sp + 2)
         return;
     R = p5stk[p5sp - 1];
-    if (!p5divearly(&R->t, &left, &v))
-        R->div0 = (UBYTE)p5divbuild(n, d, R);
-    else if (!v)
+    if (p5divearly(&R->t, &left, &v) && !v)
         divzeroerr();
 }
 
@@ -8501,12 +8181,14 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
    literals' decimal values: `x.f=1/(0.1*3*10-3)` too, which is
    3.0000002-3 in FFP), a divisor of Float class without an exact value by
    its FFP value of the fallback (p5ffpfall, D2.2), a comparison without
-   one by SPCmp (p5cmpfall).  By its build's value (div0, p5divzero): a
-   divisor in a tree the classes do not type (cls FALSE: p5end's first
-   branch) or one the pass does not fold (a shifted constant with a
-   point).  The left operands are a loop */
+   one by SPCmp (p5cmpfall).  In a tree the classes do not type (cls
+   FALSE: p5end's first branch, a string in it) each such / or Mod is
+   typed by the classes as an evaluation of its own.  A divisor the pass
+   does not fold (a shifted constant with a point) is computed at run
+   time, as its variable form.  The left operands are a loop */
 static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
 {
+    unsigned warn;
     ULONG f;
     LONG c;
     int z;
@@ -8516,8 +8198,10 @@ static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
         switch (n->kind) {
         case ETN_BIN:
             if ((n->op == ETO_DIV || n->op == ETO_MOD) && p5const(n)) {
-                if (!cls || !p5folded(n->r) || !exprtyping_foldcls(n))
-                    z = P5(n->r)->div0;
+                if (!p5folded(n->r)
+                    || (cls ? !exprtyping_foldcls(n)
+                            : exprtyping_classify((struct exprtyping_node *)n, ET_NONE, &warn)))
+                    z = 0;          /* computed at run time; not typed (not reached) */
                 else if ((z = exprtyping_divzero(n)) < 0)
                     z = n->r->cls == ET_FLOAT ? p5ffpfall(n->r, &f) && !(f >> 8) : p5cmpfall(n->r, &c) && !c;
                 if (z)
@@ -8536,14 +8220,16 @@ static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
 /* the value of a constant evaluation
    (cfetchmode: evalconst2; constmode: an operand of the inline assembler)
    as the Long its code would have left, where the root of its tree is
-   one constant of a whole type: the pass's or the build's value
-   (p5constset, a lone constant's leaf) widened as the code at its end
-   widens it (ext.w, ext.l); constknown FALSE otherwise (evalunit then
-   refuses it: "Illegal Constant Expression") */
+   one constant of a whole type: the pass's value (p5constset; classed:
+   the tree the pass refuses typed by the classes, p5end) or a lone
+   constant's leaf, widened as the code at its end widens it (ext.w,
+   ext.l; a Quick rounded down, a Float cut towards zero); constknown
+   FALSE otherwise (evalunit then refuses it: "Illegal Constant
+   Expression") */
 BOOL constknown = FALSE;
 ULONG constvalue;
 
-static void p5constresult(struct p5node *root, BOOL ok, BOOL refused)
+static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
 {
     const struct exprnode *x = root->x;
     UWORD t = 0;
@@ -8557,10 +8243,13 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL refused)
         /* a lone constant: constemit's value */
         t = (x->lflags & ELF_FFP) ? T_FLOAT : (UWORD)p5norm(x->tafter);
         v = (x->lflags & ELF_FFP) ? x->aux : x->value;
-    } else if (refused && !root->cset && root->t.kind != ETN_CONST && p5buildvalue(root, &v)) {
-        /* the build's code of a tree the pass refuses (an operand of the
-           assembler: a minus sign of a constant) */
-        t = root->tt;
+    } else if (classed && !root->cset && root->t.kind != ETN_CONST && p5const(&root->t)) {
+        /* a tree the pass refuses that the classes type (an operand of the
+           assembler, design D6): its value in its class (p5encode), as
+           the pass would write it */
+        t = root->t.cls;
+        if (!p5encode(root, t, FALSE, &v))
+            return;
     } else if (!root->cset && root->t.kind != ETN_CONST && p5const(&root->t) && exprtyping_foldcls(&root->t)) {
         /* a constant subtree whose operations the pass's code computes (a
            shifted constant with a point, p5shpoint): its value by the
@@ -9295,17 +8984,24 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     if (!p5mk[p5nm].bad && p5sp == p5mk[p5nm].sp + 1)
         root = p5stk[p5sp - 1];
     p5sp = p5mk[p5nm].sp;
-    if (!root || constmode || root->depth > P5DEPTH || asked == T_STRING || p5hasstr(&root->t)) {
+    if (root && root->depth > P5DEPTH)
+        conmemerr();                /* "Expression too Complex": deeper than the pass types (design D6) */
+    if (!root || constmode || asked == T_STRING || p5hasstr(&root->t)) {
         if (bigs)
             overerr();              /* #1250: no 48.16 constant without the pass */
         if (relax)
             illoperr();
         if (root) {
-            p5divcheck(&root->t, FALSE);    /* "Division by Zero" (design D5) */
-            p5today(root);
-            p5foldbuild(root);      /* the build's folds */
+            /* an operand of the inline assembler: its value by the classes
+               under a wanted Long (design D6), its code none; a tree with a
+               string: the build's code, its constant divisors each typed
+               by the classes as an evaluation of its own */
+            unsigned warn;
+            BOOL cls = constmode && !exprtyping_classify(&root->t, ET_LONG, &warn);
+
+            p5divcheck(&root->t, cls);  /* "Division by Zero" (design D5) */
             if (cfetchmode || constmode)
-                p5constresult(root, TRUE, TRUE);
+                p5constresult(root, TRUE, cls);
         }
         return FALSE;
     }
