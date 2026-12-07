@@ -148,7 +148,7 @@ been read, so an error read later in the same expression (a Type Mismatch)
 is reported first.
 
 A tree deeper than 64 levels (`P5DEPTH` in `eval.c`; the pass recurses) is
-typed by the type so far, as the original does, not by these rules.
+"Expression too Complex" (section "The depth of a constant tree").
 
 Where a 48.16 value is wanted as a Quick it is rounded down and saturates
 (a whole value wraps), except the result of a `+`/`-` chain or a minus
