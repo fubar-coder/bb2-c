@@ -117,3 +117,36 @@ TEST_CASE("broken text: the reason and the line", "[ffpref]")
         CHECK(std::string(err).find(c.want) != std::string::npos);
     }
 }
+
+TEST_CASE("the comparison with the reference names the first difference", "[ffpref]")
+{
+    ffpref want, got;
+    char msg[300];
+
+    REQUIRE(parse(&want, head + uns + bins + flts) == 0);
+    REQUIRE(parse(&got, head + uns + bins + flts) == 0);
+    CHECK(ffpref_diff(&got, &want, msg, sizeof msg) == 0);
+
+    // one result changed, one condition code changed, another operand, a record less, another version
+    got.un[1].abs ^= 0x100;
+    CHECK(ffpref_diff(&got, &want, msg, sizeof msg) == 1);
+    CHECK(std::string(msg) == "U 800000c1 abs: result 80000141/0, reference 80000041/0");
+    got.un[1].abs = want.un[1].abs;
+    got.bin[1].cc_mul = 4;
+    CHECK(ffpref_diff(&got, &want, msg, sizeof msg) == 1);
+    CHECK(std::string(msg) == "B 800000c1 800000c1 mul: result 80000041/4, reference 80000041/0");
+    got.bin[1].cc_mul = want.bin[1].cc_mul;
+    got.flt[2].i = 5;
+    CHECK(ffpref_diff(&got, &want, msg, sizeof msg) == 1);
+    CHECK(std::string(msg) == "F record 3: operand 5, reference 2147483647");
+    got.flt[2].i = want.flt[2].i;
+    got.nflt--;
+    CHECK(ffpref_diff(&got, &want, msg, sizeof msg) == 1);
+    CHECK(std::string(msg).find("2 SPFlt values; reference 2, 2, 3") != std::string::npos);
+    got.nflt++;
+    got.revision = 2;
+    CHECK(ffpref_diff(&got, &want, msg, sizeof msg) == 1);
+    CHECK(std::string(msg) == "version 40.2, reference 40.1");
+    ffpref_free(&want);
+    ffpref_free(&got);
+}

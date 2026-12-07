@@ -4499,6 +4499,24 @@ broken input lines: `ffpref` (`tools/tests/test_ffpref.cpp`). The C FFP
 result and condition code of the file: its host test `ffp`
 (`tools/tests/test_ffp.cpp`, also with `-DHOST_SANITIZE=ON`).
 
+The port's `mathffp.library` (`tools/mathffplib`, the same C FFP built
+for the 68000) is checked against the file as well: the test
+`ffp_library` runs `ffpgen -l` (the generator loads the library file
+itself with `LoadSeg` and `MakeLibrary`: the ROM's library is resident in
+the emulator, so `OpenLibrary` would test the ROM, and it refuses a
+library whose id string does not name the port) and compares every
+result and condition code of its text with the file (`ffpref
+check-library`). It runs under volamos when that is usable ("Compiles on
+the host"; about 20 s) and otherwise in the emulator (`amiga_run`); its
+output has the line `ffplib: CONFIG: volamos (host)` or `ffplib: CONFIG:
+emulator (REASON)`. It does not make the data again. The label is
+`emulator` (the test may fall back to the emulator, as the compile tests
+do; `ctest --preset host` leaves it out, `all` and `emulator` run it).
+`ffp_library_broken` is its check with broken input: the library file is
+another program, which the generator refuses; the comparison's own
+failures (a changed result, condition code, operand, count or version)
+are in `ffpref` (`tools/tests/test_ffpref.cpp`).
+
 ## Test statistics
 
 Every test preset writes a JUnit file of its run into the build

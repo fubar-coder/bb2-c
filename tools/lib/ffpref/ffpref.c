@@ -572,3 +572,79 @@ badop:
     say(err, errlen, "a record names an operand beyond the table");
     return -1;
 }
+
+/* ------------------------------------------------------------------ the comparison */
+
+/* one result of a record: the first difference is reported (and stops the comparison) */
+static int differs(char *msg, size_t msglen, const char *rec, const char *what, long got, unsigned gcc, long want,
+                   unsigned wcc)
+{
+    if (got == want && gcc == wcc)
+        return 0;
+    say(msg, msglen, "%s %s: result %08lx/%x, reference %08lx/%x", rec, what, (unsigned long)got & 0xffffffffu, gcc,
+        (unsigned long)want & 0xffffffffu, wcc);
+    return 1;
+}
+
+int ffpref_diff(const struct ffpref *got, const struct ffpref *want, char *msg, size_t msglen)
+{
+    char rec[64];
+
+    if (got->version != want->version || got->revision != want->revision) {
+        say(msg, msglen, "version %u.%u, reference %u.%u", got->version, got->revision, want->version,
+            want->revision);
+        return 1;
+    }
+    if (got->nun != want->nun || got->nbin != want->nbin || got->nflt != want->nflt) {
+        say(msg, msglen, "%zu operands, %zu pairs, %zu SPFlt values; reference %zu, %zu, %zu", got->nun, got->nbin,
+            got->nflt, want->nun, want->nbin, want->nflt);
+        return 1;
+    }
+#define D(what, g, gc, w, wc)                                                                         \
+    do {                                                                                              \
+        if (differs(msg, msglen, rec, what, (long)(g), gc, (long)(w), wc))                           \
+            return 1;                                                                                 \
+    } while (0)
+    for (size_t i = 0; i < want->nun; i++) {
+        const struct ffpref_un *g = &got->un[i], *w = &want->un[i];
+
+        snprintf(rec, sizeof rec, "U %08x", (unsigned)w->a);
+        if (g->a != w->a) {
+            say(msg, msglen, "U record %zu: operand %08x, reference %08x", i + 1, (unsigned)g->a, (unsigned)w->a);
+            return 1;
+        }
+        D("neg", g->neg, g->cc_neg, w->neg, w->cc_neg);
+        D("abs", g->abs, g->cc_abs, w->abs, w->cc_abs);
+        D("tst", g->tst, g->cc_tst, w->tst, w->cc_tst);
+        D("fix", g->fix, g->cc_fix, w->fix, w->cc_fix);
+        D("floor", g->floor, g->cc_floor, w->floor, w->cc_floor);
+        D("ceil", g->ceil, g->cc_ceil, w->ceil, w->cc_ceil);
+    }
+    for (size_t i = 0; i < want->nbin; i++) {
+        const struct ffpref_bin *g = &got->bin[i], *w = &want->bin[i];
+
+        snprintf(rec, sizeof rec, "B %08x %08x", (unsigned)w->a, (unsigned)w->b);
+        if (g->a != w->a || g->b != w->b) {
+            say(msg, msglen, "B record %zu: pair %08x %08x, reference %08x %08x", i + 1, (unsigned)g->a,
+                (unsigned)g->b, (unsigned)w->a, (unsigned)w->b);
+            return 1;
+        }
+        D("add", g->add, g->cc_add, w->add, w->cc_add);
+        D("sub", g->sub, g->cc_sub, w->sub, w->cc_sub);
+        D("mul", g->mul, g->cc_mul, w->mul, w->cc_mul);
+        D("div", g->div, g->cc_div, w->div, w->cc_div);
+        D("cmp", g->cmp, g->cc_cmp, w->cmp, w->cc_cmp);
+    }
+    for (size_t i = 0; i < want->nflt; i++) {
+        const struct ffpref_flt *g = &got->flt[i], *w = &want->flt[i];
+
+        snprintf(rec, sizeof rec, "F %d", (int)w->i);
+        if (g->i != w->i) {
+            say(msg, msglen, "F record %zu: operand %d, reference %d", i + 1, (int)g->i, (int)w->i);
+            return 1;
+        }
+        D("SPFlt", g->r, g->cc, w->r, w->cc);
+    }
+#undef D
+    return 0;
+}

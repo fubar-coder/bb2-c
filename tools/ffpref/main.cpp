@@ -4,6 +4,7 @@
  * file tests/data/ffp-rom-reference.bin.  README.md here.
  *
  *   ffpref convert TEXT OUT
+ *   ffpref check-library --ffpgen EXE --library FILE --reference BIN --work DIR [--amiga-run EXE]
  */
 #include <cerrno>
 #include <cstdio>
@@ -11,6 +12,7 @@
 #include <cstring>
 #include <string>
 #include "cli.hpp"
+#include "cmd_library.hpp"
 extern "C" {
 #include "ffpref.h"
 }
@@ -77,6 +79,9 @@ int main(int argc, char **argv)
     int status = 0;
     CLI::App *conv = app.add_subcommand("convert", "the generator's text as the binary file");
 
+    CLI::App *chk = app.add_subcommand("check-library", "the port's mathffp.library against the reference data");
+    std::string gen, lib, ref, arun, work;
+
     app.require_subcommand(1);
     conv->add_option("TEXT", in, "the generator's output (ffpgen)")->required();
     conv->add_option("OUT", out, "the binary file (tests/data/ffp-rom-reference.bin)")->required();
@@ -85,5 +90,16 @@ int main(int argc, char **argv)
                  "Exit status 0, 1 a malformed text or a file that cannot be read or written, 2 usage "
                  "error.");
     conv->callback([&] { status = convert(cli::name(*conv), in, out); });
+    chk->add_option("--ffpgen", gen, "the generator (the m68k program ffpgen)")->required();
+    chk->add_option("--library", lib, "the library file (build/PRESET/tools/mathffplib/libs/mathffp.library)")->required();
+    chk->add_option("--reference", ref, "the binary file (tests/data/ffp-rom-reference.bin)")->required();
+    chk->add_option("--amiga-run", arun, "amiga_run, for the emulator when volamos is not usable");
+    chk->add_option("--work", work, "the work directory (made anew)")->required();
+    chk->footer("Runs ffpgen -l LIBRARY under volamos (tools/lib/volamos) when it is usable, else in the emulator "
+                "with --amiga-run, and compares its text with the reference: every result and condition code "
+                "of every record. A line says the runtime (ffplib: CONFIG: volamos (host) or emulator "
+                "(the reason)). Exit status 0 equal, 1 differ or the run failed, 2 usage error, 77 neither "
+                "volamos nor an emulator.");
+    chk->callback([&] { status = check_library(cli::name(*chk), gen, lib, ref, arun, work); });
     return cli::run(app, argc, argv, status);
 }
