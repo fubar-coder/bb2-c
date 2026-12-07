@@ -1242,9 +1242,13 @@ static UWORD evalunit(WORD push, UWORD *type, WORD unk, void (*before)(UWORD typ
     unitbuilt(&u);
     if (before)
         before(*type);
-    if ((cfetchmode || constmode) && constknown)
-        unitdrop(&u);               /* a constant's value: no code (task 4.4) */
-    else
+    if (cfetchmode || constmode) {
+        /* a constant's value: no code (tasks 4.4, 5.4); one the pass does
+           not know cannot be computed */
+        if (!constknown)
+            badconerr();
+        unitdrop(&u);
+    } else
         unitwrite(&u);
     return c;
 }

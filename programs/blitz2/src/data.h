@@ -32,9 +32,6 @@ extern ULONG vbr;                       /* 14660 saved VBR (68010+) */
 #define numclibs 3                      /* 14662 */
 extern WORD  cfetchmode;                /* 14664 1 = fetching a constant (uselib intercepted) */
 extern UWORD constlibs[numclibs];       /* 14667 64935,64735,64835 libs allowed in const eval */
-extern ULONG constpcat;                 /* 14671 PC buffer of the constant evaluator */
-extern ULONG constlibat;                /* 14672 */
-extern ULONG constmaxpc;                /* 14673 =1024 */
 extern ULONG stackfuck;                 /* 14675 stack size (wbheader d2) */
 /* 14676-14678: last resident node of each list; initialised to the
    address of the list head variable (node trick: next at offset 0) */

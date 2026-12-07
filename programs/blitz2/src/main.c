@@ -471,7 +471,6 @@ static void b2_release(UBYTE stage)
     case ST_FAIL2:                      /* 1467 closedos */
         /* DIFF: asm closes dos.library here; libnix owns DOSBase and
            closes it at exit.  fail1a/fail1 (1468/1469): */
-        FreeMem((APTR)constpcat, constmaxpc);
         /* fall through */
     case ST_FAILME:                     /* 1474 */
         CloseLibrary(MathBase);
@@ -518,10 +517,9 @@ struct b2 *b2_create(ULONG stack)
         goto fail;                      /* fail0 */
     h->stage = ST_FAILME;
     /* @1376 */
-    constpcat = (ULONG)AllocMem(constmaxpc, MEMF_PUBLIC);
-    if (!constpcat)
-        goto fail;                      /* failme */
-    constlibat = constpcat + constmaxpc;
+    /* DIFF (single-expression-emitter task 5.4): no buffer for the
+       constant evaluations' code (constpcat, @1376): the typing pass
+       gives their values */
     h->stage = ST_FAIL2;
     /* @1384: macrolen bytes (8192 here); fixed (#336): later changes of
        macrolen reallocate it (makemacbuff) */
