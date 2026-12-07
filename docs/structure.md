@@ -132,7 +132,9 @@ tools/                       host tools (overview: tools/README.md):
                              cli (cli.hpp: the command-line shell of the
                              tools on CLI11, cmake/CLI11.cmake),
                              tedfont (TED-C's screen fonts from the
-                             glyph sources and TED's font files);
+                             glyph sources and TED's font files),
+                             ffpref (the mathffp reference data: the
+                             generator's text, the binary file);
                              blitzlib also compares declarations
   NAME/                      the tools: main.cpp around lib/ (C++ on
                              CLI11: the subcommands in cmd_NAME.cpp),
@@ -159,6 +161,9 @@ tools/                       host tools (overview: tools/README.md):
                              edit
   tedfont/                   TED-C's screen fonts of 256 glyphs: build,
                              check
+  ffpref/                    the mathffp reference data: convert; amiga/:
+                             its generator ffpgen (m68k, the target
+                             ffp-rom-reference, by hand)
   tests/                     tests of lib/ with inputs from memory
 openspec/                    OpenSpec: specs/ (what is specified),
                              changes/ (planned and archived changes)
