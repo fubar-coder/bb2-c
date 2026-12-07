@@ -42,6 +42,7 @@ named tests and bench loops must pass.
 ## 3. Slice 2: p5same removed
 
 - [ ] 3.1 `p5same`, `p5eq`, `p5eqbin`, `p5consteq`, `p5constlowered`, `p5raised`, `p5constmodfrac`, `p5todaybin` removed, and `p5today` if nothing else reads `tt`; `P5F_KEEP` stays (the build's constant code until slice 3). Verify: prev with the list (`prev-intended/slice2.txt`, about 600 entries by the analysis), `PREV_NOTLARGER` on (growths in `PREV_GROW` with their cause); `ctest --preset all`, `bug-orig`, `originals`, `perf` with a clean rebuild (D-026; the batch of slices 1-2); `reports/slice2.md` with the sizes.
+- [ ] 3.2 #1285 (the user's choice, round entry "Whole division by a constant 2^k: fast path after slice 2", 2026-12-07): the pass writes a whole division by a constant 2^k (k >= 1) inline as a shift with the correction for a negative dividend (truncation towards zero), and a Word operand divided by a constant that fits a Word under a Long destination as `divs.w`; division by zero reported as now; AB3 mode as `p5modpow2` decides. Verify: bexpr loops for both forms (budgets before, tightened after); a test of the values (negative dividends, k = 1 and a larger k, a Byte, Word and Long dividend, under Word, Long and Quick destinations) passing on the commit before and after; the `compiler/fast-paths` delta gets the requirement (like "Mod by a constant power of two"); prev with the list (`prev-intended/slice2-3.2.txt`), `PREV_NOTLARGER` on; `perf`.
 
 ## 4. Slice 3: constants without running code
 
