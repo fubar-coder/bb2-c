@@ -165,3 +165,86 @@ loops in test drivers (the constant shift and the expr-build fold are
 constant folding, slice 3's subject; the Word arguments of a library
 call, the pair call and the index conversions with runtime error checking
 need a look before `p5same` goes).
+
+## Addendum: task 2.6 (the remaining losses with `p5same` off)
+
+The scratch build of task 2.6's commit with `p5same` forced off, measured
+as above against main ef5399f67 as prev: every prev comparison (`ctest
+-R 'prev|corpus|compiler_|ab3_|site_examples|ted_ab'`), the differing
+executables by the analysis's scripts; no output, result, line or
+message differs (the failing tests are the executables that differ, the
+selftests and the bug-orig test that reproduces on purpose). The other
+sets and the benchmark are as in the table above: the change touches
+only expressions with `Pi`, which none of the drivers, the corpus, the
+perf sources and the site examples has outside the new test `const-pi`
+and `expr-leaves`; the perf sources that compile alone are -36 bytes in
+sum (-16 .. 0) as before; `ctest --preset perf` passes on the commit and
+with `p5same` off. What changed (design.md, "Findings of slice 1", task
+2.6): `Pi` is a constant of the pass, a Float beside every operand, and a
+folded subtree with it is written by the pass from the build's FFP value.
+
+### The four forms, before and after
+
+| Form | Before (task 2.5, `p5same` off) | After (task 2.6, `p5same` off) |
+|---|---|---|
+| A constant expression with `Pi` (`thi.f=theta*(Pi/180.0)`, `yra.q=yr*(Pi/180)`, `Sin((2*Pi)*n/3600)`, `co.f=Pi/32/2`) | the operation at run time (SPDiv or SPMul per execution); 23 CD sources larger than main, up to +96 bytes | one `move.l #FFP` as main (`Pi/180.0` is `move.l #$8EFA353B`); a Quick or whole consumer takes the converted value (`eh=2*Pi` under a Quick: one `move.l`, main computes SPMul and the conversion at run time) |
+| The Word arguments of a library call (expr-libcalls @f10, 4 sites, +40 bytes) | `r=1+(2+(3+(4+(5+Len(a$+"d")))))`: five `move.l #K` | unchanged: not a loss. Main writes five `move.w #K ; ext.l` (the `ext.l` at the additions, which the pairing counted as better sites): 30 bytes and 60 cycles both; the program's code is 2 bytes and 4 cycles shorter in sum |
+| `expr-pair-call` @17d6 (+50 bytes, 3 more calls) | `l1=q1+(q2+q4*Abs(q5*q6))`: the three Quicks converted to Float before the call | unchanged: not a loss. Main converts them after the call; seven calls both, 8 bytes and one movem pair fewer with `p5same` off; the program's code is 8 bytes and 36 cycles shorter in sum |
+| The index conversions with runtime error checking (matrix i1, 20 + 6 sites, +2 / +6 bytes) | the left operand's `ext.l` (a Quick's `clr.w ; swap ; ext.l`) after the right operand's load | unchanged: not a loss. The same instructions in another order; per program the code with the line table skipped has no added instruction (below) |
+
+### CD sources (`corpus_cd_prev`)
+
+| | Differ | Larger | Smaller | Same size | Sum |
+|---|---|---|---|---|---|
+| task 2.5 | 147 | 23 | 24 | 100 | -132 |
+| task 2.6 | 140 | 0 | 38 | 102 | -3,144 |
+
+Of the 23 sources with `Pi` 16 are identical to main (FUN_EXAMPLE1, 4,
+4AGA, 5, 6, 6AGA, FUN_MATRIX, FUN_OBJECTS, USERCODE2/FUN_MATRIX,
+INITSOUND, CUBERENDER, SPHERE, PGC/SIN, BLITZ_MANUAL SIN, TAN, COS),
+FUN_EXAMPLE2, 3 and 7AGA are the same size (one `move.w #512 ; ext.l`
+of main a `move.l #512`), FUN_EXAMPLE9 -68, ART5 -32, BELLCURVE -16 and
+PGC -8 bytes. A first version that kept the build's code of a fold with
+`Pi` (its `constfold`) made SCROLL.BB2 +36 and LINE_TORUS6.BB2 +68 bytes:
+the fold writes the operands' code before it takes it back, and near the
+end of a program that raises `bigpc`, by which the executable's code area
+is sized (zero bytes before the strings), though their code was shorter.
+Main pads the same way for every constant fold near the end of a
+program.
+
+### Per program
+
+The sites of the analysis pair each added instruction with one removed
+elsewhere only when they are the same instruction; a reordering over a
+longer stretch, a `move.w ; ext.l` written as `move.l` and conversions
+moved before a call show as worse sites beside better ones. Summed over
+all sites of a program (bytes, static cycles, calls; the data sites left
+out):
+
+| Set | Programs that differ | Worse in sum | Those |
+|---|---|---|---|
+| tests/blitz2 | 144 | 5 | expr-build (the fold, slice 3), expr-tsr-destination and expr-tsr-shift-top (+4 bytes: a whole constant converted at run time, below), expr-tsr-div-exception and expr-tsr-fold (one and two calls fewer; the static cycles do not count a routine's own) |
+| bug-orig | 214 | 1 | compiler-expr-1189-i1-j-c-01-runerrs (the line table, below) |
+| regression | 25 | 1 | compiler-expr-depth-d7 (+4 cycles, 0 bytes) |
+| expression matrix | 94 | 8 | i1-i-c-base, i1-i-c-agree, i1-j-c-base, i1-j-c-agree (-runerrs: the line table, below); pq-a-base, dq-a-base, pq-b-base, dq-b-base (the shifts of two constants, slice 3) |
+| corpus, corpus serial, site examples | 50, 1, 10 | 0 | |
+| corpus with runtime errors on | 102 | 29 | all 0 bytes: words of the line table |
+
+With runtime error checking the words behind each `trap #1` are decoded
+as instructions and move with the code; with them skipped (the program
+code read from trap to trap) the five index programs are better in sum
+(instructions added minus removed, static cycles, calls; file size):
+compiler-expr-1189-i1-j-c-01-runerrs -30 instructions, -408 cycles, -10
+calls, -96 bytes; i1-i-c-base-01-runerrs -44, -762, -8, -172;
+i1-i-c-agree-01-runerrs -189, -3,130, -31, -696; i1-j-c-base-01-runerrs
+-63, -636, -6, -176; i1-j-c-agree-01-runerrs -562, -6,224, -64, -1,624.
+The 29 corpus programs with runtime errors on are the same size as main's.
+
+The remaining worse sites of the table above that are none of the four
+forms are unchanged: a whole constant converted at run time
+(expr-tsr-destination), a Quick taken as a Long
+(expr-tsr-div-beside-quick), the `movea.l ffpbase,a6` after SPNeg (40
+bug-orig, 48 matrix sites), the SPFlt before the operand loads
+(compiler-quick-long-arith), and slice 3's shifts of two constants and
+the expr-build fold. None is in a loop of the corpus, the perf sources
+or the site examples.
