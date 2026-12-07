@@ -1,7 +1,12 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: A constant expression gives the value of its variable form`
+- TO: `### Requirement: A constant expression is computed like its variable form`
+
 ## MODIFIED Requirements
 
-### Requirement: A constant expression gives the value of its variable form
-Folding SHALL give for every operator, operand order and destination the value of the same expression with each constant replaced by a variable of the constant's type (a whole constant its smallest type, a constant with a point by the requirement "A constant with a point is read by its operands"). Exception: a constant expression of Float class (requirement "A Float-class constant expression is computed with the written decimal values").
+### Requirement: A constant expression is computed like its variable form
+Folding SHALL type a constant expression by the same rules as its variable form (the same expression with each constant replaced by a variable of the constant's type: a whole constant its smallest type, a constant with a point by the requirement "A constant with a point is read by its operands"), independent of whether a constant is the left or the right operand, and SHALL compute and round it in the same way. A fold that computes with the exact written values (requirement "A Float-class constant expression is computed with the written decimal values") MAY differ from the variable form in the last bit of the destination type.
 
 #### Scenario: Division (#1225)
 - **WHEN** a program evaluates `x.l=1-1.25/3` and `y.l=1-q/3` with `q=1.25`

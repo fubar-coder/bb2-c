@@ -666,7 +666,7 @@ rounded once; mathffp only in the fallback.
 
 1. Settled: #1250 against `q=30000.3+0` does not arise under D2f
    (D2.4: the fold's value is #1250's $75304CCC).
-2. Spec "A constant expression gives the value of its variable form"
+2. Spec "A constant expression is computed like its variable form"
    against #1289: `f=1.0/3*3` is $FFFF0040 as a constant (the classes'
    exact Quick quotient) and $FFFC0040 as variables (the run-time quotient
    one LSB low, #1289). The requirement (for its Quick-class part, which
