@@ -1,0 +1,25 @@
+# const-fold-values-operand-types.test.bas: the test of an extension of the
+# port (#1235): the original (blitz2 1.95 with the CD's libraries) types the
+# variable forms by their destination and gives other values (measured)
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig195"]
+"check.pi_quick_variable.pv1" = "== fail"
+"check.pi_quick_variable.pv1.actual" = "== 8235"
+"check.guard_quick_variable.gqg1" = "== fail"
+"check.guard_quick_variable.gqg1.actual" = "== -255588"
+"check.guard_quick_variable.gqg2" = "== fail"
+"check.guard_quick_variable.gqg2.actual" = "== 255588"
+"check.guard_quick_variable.gqg3" = "== fail"
+"check.guard_quick_variable.gqg3.actual" = "== -851960"
+"check.guard_quick_variable.gqg4" = "== fail"
+"check.guard_quick_variable.gqg4.actual" = "== 255588"
+"check.guard_quick_variable.gqg5" = "== fail"
+"check.guard_quick_variable.gqg5.actual" = "== -255588"
+"check.guard_quick_variable.gqg6" = "== fail"
+"check.guard_quick_variable.gqg6.actual" = "== 851960"

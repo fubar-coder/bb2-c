@@ -1,0 +1,7 @@
+# const-fold-values.test.bas: the port with the C libraries and the original
+# (blitz2 1.95 with the CD's libraries) give the same values; no deviation
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
