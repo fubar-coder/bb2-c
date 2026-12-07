@@ -1,10 +1,12 @@
-; expr-div0-notree - "Division by Zero" of two constants in an evaluation
-; that has no tree of the typing pass (OpenSpec change
-; single-expression-emitter, task 5.1, reports/fallbacks.md): a literal
-; beyond the range of the pass (an FFP value from 2^60 on) leaves the
-; evaluation to the build's code, and since task 4.3 the division of two
-; constants by 0 is decided from the pass's tree only, so the compile
-; does not report it (the original did, by running the operands' code).
+; expr-div0-notree - "Division by Zero" of two constants beside a literal
+; beyond the num/den of the typing pass (an FFP value from 2^60 on or
+; below 2^-60; OpenSpec change single-expression-emitter, tasks 5.1 and
+; 5.2, reports/fallbacks.md): such a literal is a Float node of the pass
+; whose exact value it does not know (its FFP value is the build's), so
+; the evaluation has the pass's tree, from which a division of two
+; constants by 0 is decided (task 4.3).  Before task 5.2 the literal
+; left the evaluation without a tree and the division was not reported
+; (the original reported it, by running the operands' code).
 ; The data sources of expr-div0-notree.test/ each have such a division
 ; beside the literal (one from 2^60 on, one below 2^-60); each compile
 ; must end with "Division by Zero" at its line (asserted in

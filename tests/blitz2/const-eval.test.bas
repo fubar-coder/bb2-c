@@ -11,11 +11,11 @@
 ; cut towards zero (1.9 is 1, Pi is 3), under a whole operation of the
 ; pass its value in that operation (1.5 LSL 2 is 6).  The errors:
 ; const-eval-errors.  A product beyond 32 bits with the CD's libraries
-; (lmullib's #199): libs/lmullib-cross-swap.  A literal beyond the range
-; of the typing pass (an FFP value from 2^60 on, or below 2^-60) has no
-; tree of the pass: its code is written and run (constpcat; OpenSpec
-; change single-expression-emitter, reports/fallbacks.md); the value of
-; both is 0, as with the original compilers.
+; (lmullib's #199): libs/lmullib-cross-swap.  A literal beyond the
+; num/den of the typing pass (an FFP value from 2^60 on, or below 2^-60;
+; OpenSpec change single-expression-emitter, reports/fallbacks.md): the
+; value of both is 0, as with the original compilers, whose code ran
+; SPFix on it.
 ; Correct: the values of the checks, those of the previous compiler.
 #w1=3*4-10/3
 #w2=-7/2

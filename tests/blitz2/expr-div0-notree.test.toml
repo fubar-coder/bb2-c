@@ -1,8 +1,7 @@
-# expr-div0-notree.test.bas: a defect of the port (bug-port, single-expression-emitter
-# task 5.1; fixed by task 5.2), not the original's: the data sources, each with a
-# division of two constants by 0 beside a literal beyond the typing pass; each
-# compile must end with "Division by Zero" at the division's line
-labels = ["bug-port"]
+# expr-div0-notree.test.bas: the data sources, each with a division of two
+# constants by 0 beside a literal beyond the num/den of the typing pass; each
+# compile ends with "Division by Zero" at the division's line (a defect of the
+# port between single-expression-emitter tasks 4.3 and 5.2, not the original's)
 
 [data]
 "expression.bas" = "basic-compile"

@@ -697,3 +697,63 @@ walks have other frames than the build's code.
   "Illegal Constant Expression" before the division, as with any Float
   literal). So task 5.2 gives that literal a tree, beside the walks
   and the marks.
+- Task 5.2 (D5, D6). Every walk of the pass over a tree loops along the
+  left operands and recurses only into right ones: the predicates and
+  the walks without a result (`has_quick`, `has_qcls`, `has_point`,
+  `shifts_point`, `has_point_operand`, `counts_whole`, `q16_wide`,
+  `fastpaths`, `clear`, `cls_clear`, `cls_mark`, `p5hasstr`,
+  `p5relaxed`, `p5pattern`, `p5wideok`, `p5constmodfrac`,
+  `p5constlowered`, `p5lowset`) as plain loops (their result does not
+  depend on the order); the walks with a result per node (`cls_val`,
+  `cls_of`, `wb_need`, `exprtyping_isconst`, `typed`, `frac_value`,
+  `p5apply`, the build's values `p5buildval`/`p5ffpbuild` through
+  `p5foldchain`) go down the left operands and come up by the link
+  `up` each walk sets on its way down (a node's parent: every walk sets
+  the same), each node's part before its left operand and the part
+  after it split (`typed_pre`/`typed_post`, `frac_pre`/`frac_post`,
+  `p5applypre`/`p5applypost`, `cv_node`, `cls_node`), what the part after
+  needs kept in the node meanwhile (`fr`), so that the order of
+  everything done is the recursion's. The right operand is computed in
+  the walk's own loop, so the recursion per right operand is one frame
+  of the walk. Three walks keep their result per node: `cls_of` (the
+  class of a node for the arguments it was reached with, `cgen` per
+  classification: `cls_mark` asks for every node, which made the
+  classification quadratic in the length), `wb_need` (`wbn`, per
+  `exprtyping_type`) and `exprtyping_isconst` (`isc`: a subtree does not
+  change once built). `P5DEPTH` counts the nesting of right operands
+  (`p5binop`: the left operand's depth, the right one's plus 1), so a
+  chain of any length is the pass's: `sum.l=` 1000 terms (expr-limits
+  chain_1000) and 3000 constants (expr-stack chain_3000) have the same
+  code as the build's, a sum of 3000 Quick terms with a Float factor
+  (expr-limits quick_chain_3000, new) is the pass's 48.16 sum, 59,990
+  (the spec delta's scenario; the build's code of the previous commit,
+  126,404 bytes of executable against 72,500, did not end within 60 s in
+  the emulator).
+- `P5MARKS` and `P5STACK` stay as they are (task 5.1: 30 nested
+  evaluations and 33 pending nodes at most, against 48 and 192); D6's
+  two forms (the marks in the arena, a bound raised to the proven limit)
+  are not needed, both would cost code.
+- A literal beyond the pass's num/den (task 5.1) is a node of the tree:
+  a Float constant whose exact value the classes do not know (`den` 0:
+  every fold with it is "not known", so its value is the build's FFP
+  value, `p5constkeep`); `x.f=5000000000000000000.0+1/0` is "Division by
+  Zero" again (expr-div0-notree, no longer `bug-port`), and the corpus's
+  `f=9E+18` (t40_print) is the pass's (8 bytes smaller).
+- The stack (#1267's method: `-fstack-usage -fcallgraph-info=su,da` of
+  the LTO link of `blitz2-compiler`): per right operand the walks take
+  `typed` 136 bytes (148 before), `cls_val` 132 (456), `p5apply` 36
+  (156), `cls_of` 116 (116), `frac_value` with `frac_side` 152 (136);
+  `typed_bin`, `cv_node` and `p5applypost` have a check of their own
+  (frames that are no longer part of the walk's level), so the deepest
+  path below a check of the pass is the one STACKRESERVE counts
+  (`p5applypost`, `p5bin`, `p5qmod`, `domylib`, `qtof2`, the library
+  routine, `err`: 624 bytes with the library's recursion once, as before
+  from `p5apply`); STACKRESERVE stays.
+- Q3 repeated after task 5.2 (`COMPILERSTACK` 32 KB, Stack 4000): the
+  CD's 715 sources (`corpus_cd`, whose default is Stack 4000) keep their
+  table in result, line and message; the 730 sources of the AmiBlitz
+  sets (aminet ab2.42-distri and amibl2src, bernd, archive/sources,
+  amiblitz3; text sources tokenised as in tasks/stack32-sources.md, the
+  CD's DEFLIBS and ACIDLIBS, no assigns: 48 compile) give the same
+  result, line, message and size with the compiler of 5.2 and the one
+  before it. No source is lost.
