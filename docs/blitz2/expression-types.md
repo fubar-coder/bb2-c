@@ -971,7 +971,7 @@ operand of a bit operator or a shift, a constant with a point as a count).
 * The fold: `exprfold.c` and `exprarith.c` (`exprarith_whole`,
   `exprarith_q48`: the rule table on `int32_t` and `int64_t`) and
   `cls_val` / `exprtyping_constvalue` in `exprtyping.c`, so that a constant
-  expression is its variable form; `p5constapply` and `p5eq` in `eval.c`
+  expression is its variable form; `p5constapply` and `p5constkeep` in `eval.c`
   compare the value.
 * Conversions: `floattolong2` in `eval.c` calls compilerlib's `f2l`
   ($D613), `f2q` ($D614) and `q48sat` ($D612) convert to a Quick,

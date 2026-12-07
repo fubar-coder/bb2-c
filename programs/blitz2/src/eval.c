@@ -5567,9 +5567,7 @@ static void stvar(const struct exprnode *l)
    node and the actions of its code: an element's leaf, a minus sign, Not,
    an operator).  When the expression is
    built (evalbuild, p5end), exprtyping_type decides every operation.
-   Where its decisions give the values the code built gives (p5same),
-   that code is written as it is; otherwise its actions are rewritten
-   (p5apply): a value is fetched in its own type, every operator, minus
+   The actions of the code built are rewritten (p5apply): a value is fetched in its own type, every operator, minus
    sign, Not and folded constant writes the code of the pass's decision
    (p5binopact, p5negact, p5notact, p5constact), and the end of the
    evaluation takes the value as the pass says (p5exit).  The libraries
@@ -6110,14 +6108,6 @@ static struct exprtype_bin p5todaybin(const struct exprnode *n)
     return exprtype_binop(n->op, n->tbefore, n->vtype, &f);
 }
 
-/* a conversion from a to b keeps every value */
-static BOOL p5lossless(UWORD a, UWORD b)
-{
-    a = p5norm(a);
-    b = p5norm(b);
-    return a == b || ((a == T_BYTE || a == T_WORD) && b > a && b <= T_FLOAT);
-}
-
 /* the constant subtree n is a single literal (with its minus signs; *negs
    their parity) */
 static const struct exprtyping_node *p5literal(const struct exprtyping_node *n, int *negs)
@@ -6351,7 +6341,6 @@ static BOOL p5consteq(const struct p5node *p, UWORD las)
            && p->tt <= T_FLOAT && las >= T_BYTE && las <= T_FLOAT;
 }
 
-static BOOL p5eq(struct p5node *p, UWORD las);
 static struct p5q p5qval(const struct exprtyping_node *n);
 
 /* the type a constant is compared in exactly with a value of type x (a
@@ -6374,63 +6363,6 @@ static UWORD p5exactconst(const struct p5node *p, UWORD x)
 static UWORD p5max(UWORD a, UWORD b)
 {
     return a > b ? a : b;
-}
-
-/* the pass's result type of the operator p */
-static UWORD p5result(const struct p5node *p)
-{
-    switch (p->t.o.path) {
-    case ETY_Q16: return T_QUICK;
-    case ETY_EXACT:
-    case ETY_COMPARE: return T_WORD;
-    case ETY_MIXED:
-    case ETY_Q48: return T_LONG;
-    default: return p->t.o.result;
-    }
-}
-
-/* the operator p as the pass decides it gives the value the build's
-   code gives */
-static BOOL p5eqbin(struct p5node *p)
-{
-    const struct exprtyping_op *o = &p->t.o;
-    struct p5node *l = P5(p->t.l), *r = P5(p->t.r);
-    struct exprtype_bin d;
-    UWORD lt, rt, T, res = p5result(p);
-
-    if ((p->flags & P5F_RELAX) || o->path == ETY_Q48)
-        return FALSE;
-    d = p5todaybin(p->x);
-    if (d.result != res)
-        return FALSE;
-    switch (o->path) {
-    case ETY_EXACT:
-        if (o->lwide || o->rwide)
-            return FALSE;
-        lt = o->las == ETY_CONST ? p5exactconst(l, o->ras) : o->las;
-        rt = o->ras == ETY_CONST ? p5exactconst(r, o->las) : o->ras;
-        if ((lt == T_LONG && rt == T_QUICK) || (lt == T_QUICK && rt == T_LONG))
-            return d.path == ETP_CMPLQ && p5eq(l, lt) && p5eq(r, rt);
-        T = lt == T_QUICK || rt == T_QUICK ? T_QUICK : p5max(lt, rt);
-        return d.path == ETP_COMPARE && d.handler == T && p5eq(l, T) && p5eq(r, T);
-    case ETY_COMPARE:
-        T = o->las;
-        return d.path == ETP_COMPARE && d.handler == T && p5eq(l, T) && p5eq(r, T);
-    case ETY_PLAIN:
-    case ETY_Q16:
-        if (p->t.op == ETO_MOD && (res == T_QUICK || res == T_FLOAT))
-            return FALSE;           /* the exact Mod */
-        T = o->path == ETY_Q16 ? T_QUICK : o->las;
-        if (o->path == ETY_PLAIN && o->las != o->ras)
-            return FALSE;
-        if (d.path != ETP_PLAIN && !(d.path == ETP_MIXED && d.handler))
-            return FALSE;
-        return d.handler == T && p5eq(l, T) && p5eq(r, T);
-    case ETY_MIXED:
-        return d.path == ETP_MIXED && !d.handler && d.lq == o->lwide && d.rq == o->rwide && p5eq(l, o->las)
-               && p5eq(r, o->ras);
-    default: return FALSE;
-    }
 }
 
 /* the constant subtree n has a Mod with a fraction in an operand: the
@@ -6510,56 +6442,6 @@ static BOOL p5constlowered(const struct p5node *p)
     if (p5raised(p, l->tt, r->tt))
         return TRUE;
     return p5constlowered(l) || p5constlowered(r);
-}
-
-/* the node p taken in las by the pass gives the value the build's code
-   gives */
-static BOOL p5eq(struct p5node *p, UWORD las)
-{
-    stackcheck();
-    las = p5norm(las);
-    if (p5folded(&p->t) && (p5constmodfrac(&p->t) || p5constlowered(p)))
-        return FALSE;
-    if (p5folded(&p->t))
-        return p5consteq(p, las);
-    if (p->t.typed && p->t.fmt == ETF_Q48)
-        return FALSE;
-    switch (p->t.kind) {
-    case ETN_VAR:
-        if (p->flags & P5F_RAW)
-            return las == T_QUICK || las == T_LONG || las == T_FLOAT;
-        return p->tt == las || p5lossless(p->t.type, p->tt);
-    case ETN_NEG:
-        /* the whole-width rule: the build's minus no narrower than the
-           pass's whole type */
-        if (p->t.wide && !(p->tt >= p->t.t && p->tt <= T_LONG))
-            return FALSE;
-        return p5eq(P5(p->t.l), las);
-    case ETN_NOT:
-        if (p->flags & P5F_RELAX)
-            return FALSE;
-        return (p->t.t == p->tt || (p->t.t <= T_LONG && p->tt <= T_LONG)) && p5eq(P5(p->t.l), p->t.t);
-    case ETN_BIN: return p5eqbin(p);
-    default: return FALSE;
-    }
-}
-
-/* the whole expression: the pass's decisions give the build's values */
-static BOOL p5same(struct p5node *root, const struct exprtyping_result *res, UWORD want)
-{
-    switch (res->consumer) {
-    case ETC_TYPE:
-    case ETC_BOOL:
-    case ETC_KEEP:
-        if (res->fmt == ETF_Q48)
-            return FALSE;
-        return p5eq(root, want ? want : res->t);
-    case ETC_FLOOR:
-        if (res->fmt == ETF_Q48)
-            return FALSE;
-        return p5eq(root, T_QUICK);
-    default: return FALSE;
-    }
 }
 
 static BOOL p5hasstr(const struct exprtyping_node *n)
@@ -9423,20 +9305,10 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        the libraries it may use stay) */
     kfold = !relax && !pair && !cfetchmode && want >= T_BYTE && want <= T_FLOAT && res.fmt != ETF_Q48
             && res.consumer != ETC_BOOL && p5folded(&root->t);
-    /* a Float value under a wanted Quick converts at the end, saturated
-       (type-system-rework task 4.2): not the build's code; a whole value
-       wraps (Q12), as the build's code converts it; a constant keeps the
-       build's reading where p5same finds it the same (#1070's literal near
-       32768: a Float class, the build's Quick saturated alike) */
-    if (!relax && !pair
-        && !(want == T_QUICK && res.t == T_FLOAT && !p5folded(&root->t))
-        && p5same(root, &res, want)) {
-        /* the build's code; a literal whose code has work left for run
-           time: the value that code gives (p5litbuild), written by the pass */
-        if (!kfold || !p5litbuild(root, want, &kv))
-            return FALSE;
-    } else if (kfold) {
-        /* the pass's value as its conversion gives it */
+    if (kfold) {
+        /* the pass's value as its conversion gives it; a Float-class
+           constant under a wanted Quick the build's reading of it
+           (p5constbuild: #1070's literal near 32768, the Quick saturated) */
         int negs;
 
         kfold = p5norm(res.t) != want
