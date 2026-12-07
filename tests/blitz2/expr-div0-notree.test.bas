@@ -6,7 +6,7 @@
 ; the evaluation has the pass's tree, from which a division of two
 ; constants by 0 is decided (task 4.3).  Before task 5.2 the literal
 ; left the evaluation without a tree and the division was not reported
-; (the original reported it, by running the operands' code).
+; (the original reported it, by running the operands' code): #1288.
 ; The data sources of expr-div0-notree.test/ each have such a division
 ; beside the literal (one from 2^60 on, one below 2^-60); each compile
 ; must end with "Division by Zero" at its line (asserted in
