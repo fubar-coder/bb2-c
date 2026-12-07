@@ -185,8 +185,7 @@ int32_t exprarith_mixed(unsigned op, int32_t a, int aq, int32_t b, int bq, unsig
 uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags);
 
 /** @brief An exact rational n/d as the nearest FFP number (the conversion of
- *         a folded Float-class constant at its consumer, change
- *         constant-fold-pass-values design D2.5, R1).
+ *         a folded Float-class constant at its consumer).
  *
  * Rounded once, by the rule of exprarith_dec_ffp (mathffp's SPFlt: a value
  * from the midpoint of two Floats up to the larger one), in 64-bit

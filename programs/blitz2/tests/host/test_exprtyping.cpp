@@ -1748,7 +1748,7 @@ TEST_CASE("exprtyping: what the classes refuse is refused, Q-B's constants compi
 
 namespace {
 
-// a literal with a point as the reader keeps it beside its FFP value (D2f):
+// a literal with a point as the reader keeps it beside its FFP value:
 // its written decimal value, the parser's num/den before fold_ffp
 void fold_dec(exprtyping_node *n)
 {
@@ -1767,10 +1767,10 @@ void fold_dec(exprtyping_node *n)
 
 } // namespace
 
-// exprtyping_constvalue_dec (change constant-fold-pass-values, design
-// D2.1, D2f): a literal with a point in Float class is its decimal value;
+// exprtyping_constvalue_dec: a literal with a point in Float class is its
+// decimal value;
 // the classes, and exprtyping_constvalue's value of the FFP values, stay
-TEST_CASE("exprtyping: the decimal value of a Float-class fold (D2f)", "[exprtyping][tsr]")
+TEST_CASE("exprtyping: the decimal value of a Float-class fold", "[exprtyping][tsr]")
 {
     struct {
         const char *text;
@@ -1784,7 +1784,7 @@ TEST_CASE("exprtyping: the decimal value of a Float-class fold (D2f)", "[exprtyp
         { "-1.3 * 10", ET_LONG, -13, 1 },
         { "1 / (0.1 * 3 * 10 - 3)", ET_FLOAT, 0, 0 },     // the divisor exactly 0: not known
         // a comparison whose exact difference leaves int64_t: not known,
-        // not "equal" (the fallback compares it, task 3.1)
+        // not "equal" (the fallback compares it)
         { "0.12345678 = 0.12345678 * 0.22345678", ET_LONG, 0, 0 },
     };
 
@@ -1825,9 +1825,9 @@ TEST_CASE("exprtyping: the decimal value of a Float-class fold (D2f)", "[exprtyp
     }
 }
 
-// exprtyping_divzero (change constant-fold-pass-values, design D5): the
+// exprtyping_divzero: the
 // divisor of a / or Mod of constants as the fold of the division's class
-// takes it, the literals by their decimal values (D2f); -1 where the
+// takes it, the literals by their decimal values; -1 where the
 // divisor has no exact value (the fallback decides it, the caller's)
 TEST_CASE("exprtyping: a constant divisor 0 as the fold computes it", "[exprtyping][tsr]")
 {

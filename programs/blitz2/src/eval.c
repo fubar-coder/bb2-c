@@ -5337,7 +5337,7 @@ static BOOL p5ffpq(ULONG f, int64_t *num, int64_t *den)
 }
 
 /* the literal n's written value sig * 10^dexp as its decimal value
-   dnum/dden (design D2.1), where both fit int64_t (dset) */
+   dnum/dden, where both fit int64_t (dset) */
 static void p5decval(struct exprtyping_node *n, uint64_t sig, int dexp)
 {
     int64_t v, p = 1;
@@ -5639,7 +5639,7 @@ static __attribute__((noinline)) BOOL p5fits(int64_t v, UWORD t)
     }
 }
 
-/* the fallback's routines (design D2.2): mathffp's, called here through
+/* the fallback's routines: mathffp's, called here through
    MathBase, the routines the code of a Float operation calls */
 static uint32_t p5spflt(int32_t v)
 {
@@ -5774,9 +5774,8 @@ static struct p5q p5qval(const struct exprtyping_node *n)
 
 /* the value of the constant subtree n, not a lone literal, as its
    consumer takes it: a classed tree by its classes with the decimal value
-   of each literal with a point in Float class (D2f, design D2.1:
-   exprtyping_constvalue_dec; not known: also a literal without its
-   decimal value or a Float-class division by 0) */
+   of each literal with a point in Float class (exprtyping_constvalue_dec;
+   not known: also a literal without its decimal value or a Float-class division by 0) */
 static struct p5q p5qdec(const struct exprtyping_node *n)
 {
     int64_t num, den;
@@ -5826,7 +5825,7 @@ static ULONG p5ffpmod(ULONG a, ULONG b)
 }
 
 /* the FFP value of the constant subtree n of Float class whose decimal
-   value is not known (the fallback, design D2.2 and D3): each of its
+   value is not known (the fallback): each of its
    operations + - * / Mod in FFP in the order of the classes through mathffp
    (p5spop), its minus signs SPNeg; a literal with a point or Pi its
    FFP value, an operand of whole or Quick class its class's value
@@ -5885,7 +5884,7 @@ static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
 }
 
 /* the comparison n of two operands, one of Float class, whose value the
-   classes do not know (the fallback, design D2.2): its operands' FFP
+   classes do not know (the fallback): its operands' FFP
    values (p5ffpfall) compared as the code compares them (SPCmp, the left
    operand in d0, then the Scc of the operator); *c -1 or 0.  FALSE: no
    such comparison, or an operand not computed */
@@ -5918,8 +5917,8 @@ static BOOL p5cmpfall(const struct exprtyping_node *n, LONG *c)
    with a byte value, sign-extended, #978); FALSE: not here.  A fold (not
    a lone literal) has the value of p5qdec: Fixed (#1292, #1293), a fold
    of Float class computed with its literals' decimal values, converted
-   once (design D2f; to a Float by exprarith_q_ffp, R1); without one, a
-   Float-class fold is computed in FFP (p5ffpfall, D2.2), a comparison of
+   once (to a Float by exprarith_q_ffp); without one, a
+   Float-class fold is computed in FFP (p5ffpfall), a comparison of
    such operands by SPCmp (p5cmpfall), another fold takes its classes'
    value (p5qval).  A lone literal with a point the pass has no exact
    value for (p5ffpq) is its FFP value, as Pi */
@@ -5932,10 +5931,10 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
 
     if (!bit && E >= T_BYTE && E <= T_FLOAT
         && (k ? k->point && (k->flt || !v.ok) : !v.ok && p->t.cls == ET_FLOAT && p5ffpfall(&p->t, enc))) {
-        /* Pi alone (design D7: its FFP number, with its minus signs), a
+        /* Pi alone (its FFP number, with its minus signs), a
            literal with a point whose FFP value has no exact value in the
            pass (p5ffpq: -2.5E-12, 9E+18) likewise, and the fallback
-           (design D2.2: the FFP fold): converted as the run-time
+           (the FFP fold): converted as the run-time
            conversion converts an FFP value */
         unsigned fl = 0;
 
@@ -6022,8 +6021,7 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
                 *enc ^= 0x80;
             return TRUE;
         }
-        /* the exact value rounded once to the nearest Float (design D2.5,
-           R1) */
+        /* the exact value rounded once to the nearest Float */
         *enc = exprarith_q_ffp(v.n, v.d, &fl);
         return !(fl & EXA_OVF);
     }
@@ -7996,7 +7994,7 @@ static BOOL p5litconv(const struct p5node *p, UWORD cls, UWORD want, ULONG *v)
    cls, converted as the run-time conversion converts it (a Float by its
    FFP value cut towards zero, to a Quick to 1/65536; a Quick rounded
    down; a whole number to a Quick), a subtree of Float class by its
-   exact value cut once (D2f, design D2.1; p5encode); FALSE where the
+   exact value cut once (p5encode); FALSE where the
    conversion is none of these or the value does not fit want (by its
    FFP value) */
 static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
@@ -8068,9 +8066,8 @@ static void p5constset(struct p5node *p, ULONG enc, UWORD t)
     }
 }
 
-/* the value of the divisor n where the types cannot change it (design D5,
-   answer A1): whole constants under + - *, the bit operators AND OR EOR,
-   Not, minus signs and comparisons, every value within -128..127 (no type
+/* the value of the divisor n where the types cannot change it:
+   whole constants under + - *, the bit operators AND OR EOR, Not, minus signs and comparisons, every value within -128..127 (no type
    the classes give wraps or cuts it), at most *left nodes (a bound of the
    recursion).  FALSE: another divisor, decided at the end of the
    expression (p5divcheck) */
@@ -8119,7 +8116,7 @@ static BOOL p5divearly(const struct exprtyping_node *n, int *left, WORD *v)
 /* "Division by Zero" of a / or Mod of two constants (BNF_FOLD; Fixed
    #1044), when the operator n is built (binopbuild, before what is read
    after it, where the original folded it), where its divisor's value
-   cannot depend on the types (p5divearly: design D5, answer A1); every
+   cannot depend on the types (p5divearly); every
    other divisor is decided at the end of the expression (p5divcheck).
    Nothing is written or run */
 static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
@@ -8137,14 +8134,14 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
         divzeroerr();
 }
 
-/* "Division by Zero" at the end of the expression (design D5; the user's
+/* "Division by Zero" at the end of the expression (the user's
    answer of 2026-12-07, "a divisor the fold computes as 0 is an error,
    unless the type supports +/-INF": FFP has none), before any code is
    written: a / or Mod of two constants in the tree n whose divisor the
    fold computes as 0 in the division's class (exprtyping_divzero, the
    literals' decimal values: `x.f=1/(0.1*3*10-3)` too, which is
    3.0000002-3 in FFP), a divisor of Float class without an exact value by
-   its FFP value of the fallback (p5ffpfall, D2.2), a comparison without
+   its FFP value of the fallback (p5ffpfall), a comparison without
    one by SPCmp (p5cmpfall).  In a tree the classes do not type (cls
    FALSE: p5end's first branch, a string in it) each such / or Mod is
    typed by the classes as an evaluation of its own.  A divisor the pass
@@ -8209,7 +8206,7 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
         v = (x->lflags & ELF_FFP) ? x->aux : x->value;
     } else if (classed && !root->cset && root->t.kind != ETN_CONST && p5const(&root->t)) {
         /* a tree the pass refuses that the classes type (an operand of the
-           assembler, design D6): its value in its class (p5encode), as
+           assembler): its value in its class (p5encode), as
            the pass would write it */
         t = root->t.cls;
         if (!p5encode(root, t, FALSE, &v))
@@ -8249,9 +8246,9 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
 
 /* the folded constant p taken in the type take (0: as an operand of a
    48.16 operation, a whole number a Long, else a Quick); bit: its whole
-   part.  Its value is the pass's (p5encode; design D1).  A lone constant
+   part.  Its value is the pass's (p5encode).  A lone constant
    taken in its leaf's own type, or one the pass has no value for
-   (r.l=9E+18), keeps its leaf's code (P5F_BUILD, constemit; design D8).
+   (r.l=9E+18), keeps its leaf's code (P5F_BUILD, constemit).
    Another constant without a value in take is written as its Float
    value, converted at run time (a literal with a point under minus signs
    beyond take, r.l=-9E+18), or is "Illegal Operand" */
@@ -8949,7 +8946,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         root = p5stk[p5sp - 1];
     p5sp = p5mk[p5nm].sp;
     if (root && root->depth > P5DEPTH)
-        conmemerr();                /* "Expression too Complex": deeper than the pass types (design D6) */
+        conmemerr();                /* "Expression too Complex": deeper than the pass types */
     if (!root || constmode || asked == T_STRING || p5hasstr(&root->t)) {
         if (bigs)
             overerr();              /* #1250: no 48.16 constant without the pass */
@@ -8957,13 +8954,13 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             illoperr();
         if (root) {
             /* an operand of the inline assembler: its value by the classes
-               under a wanted Long (design D6), its code none; a tree with a
+               under a wanted Long, its code none; a tree with a
                string: the build's code, its constant divisors each typed
                by the classes as an evaluation of its own */
             unsigned warn;
             BOOL cls = constmode && !exprtyping_classify(&root->t, ET_LONG, &warn);
 
-            p5divcheck(&root->t, cls);  /* "Division by Zero" (design D5) */
+            p5divcheck(&root->t, cls);  /* "Division by Zero" */
             if (cfetchmode || constmode)
                 p5constresult(root, TRUE, cls);
         }
@@ -8986,7 +8983,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
         illoperr();                 /* refused by the classes or the pass */
-    p5divcheck(&root->t, TRUE);     /* "Division by Zero" (design D5), before any code */
+    p5divcheck(&root->t, TRUE);     /* "Division by Zero", before any code */
     /* a literal Case of a 48.16 Select beyond the Quick range is a 48.16
        constant of its written value, compared as the pair (#1250) */
     case48 = wide && root->t.case48 && p5case48(root);

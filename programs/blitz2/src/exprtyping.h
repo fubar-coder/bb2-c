@@ -309,7 +309,7 @@ int exprtyping_isconst(const struct exprtyping_node *n);
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
 /** @brief The value of a constant subtree with the decimal values of its
- *         literals (change constant-fold-pass-values design D2.1, D2f).
+ *         literals.
  *
  * As exprtyping_constvalue, but a literal with a point in Float class is
  * its written decimal value dnum/dden instead of its FFP value (Pi keeps
@@ -317,13 +317,11 @@ int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t
  * every type they decide, are those of exprtyping_constvalue's values.
  * Returns 1 also when a node of Float class has no exact value: a literal
  * without its decimal value (dset 0), a numerator or denominator beyond
- * int64_t, a / or Mod of Float class by 0 (the fallback of design D2.2,
- * the caller's). */
+ * int64_t, a / or Mod of Float class by 0 (the caller's fallback). */
 int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
 /** @brief The divisor of the classed / or Mod n of two constants is 0 as
- *         the fold computes it (change constant-fold-pass-values, design
- *         D5): its value with the decimal values of its literals
+ *         the fold computes it: its value with the decimal values of its literals
  *         (exprtyping_constvalue_dec), taken as the division of n's class
  *         takes it (a whole divisor its whole value, a Quick one its 48.16
  *         value, a Float one its exact value).
@@ -331,7 +329,7 @@ int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int
  * Returns 1 when that divisor is 0, 0 when it is not (or n is no classed
  * / or Mod), -1 when the divisor has no exact value (a Float-class node
  * without one, a comparison of a Float without an exact difference: the
- * fallback of design D2.2 decides it, the caller's). */
+ * fallback decides it, the caller's). */
 int exprtyping_divzero(const struct exprtyping_node *n);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
