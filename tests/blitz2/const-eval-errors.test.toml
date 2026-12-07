@@ -38,22 +38,34 @@
 "first-literal-div0.bas" = "basic-compile"
 "first-div0-func.bas" = "basic-compile"
 "first-div0-float-expr.bas" = "basic-compile"
-# the divisors of OpenSpec change constant-fold-pass-values (task 1.2: the
-# expectations are today's; the division's own error is "Division by Zero"
-# and the other error of the line follows it).  Answer A1 (task 4.1) moves
-# the cases first-div0-type, first-div0-wholetype, first-div0-beyond and
-# first-div0-point to the error of the unknown Function ("Procedure not
-# found"): first-div0-type has no division error at all under the pass (the
-# whole expression is Float class through the "+1.5", so 1/2 is 0.5 and the
-# divisor is not 0; the unknown Function is the only error); in the others
-# the divisor holds a point or an intermediate beyond -128..127 and is
-# decided at the end of the expression.  (first-div0-beyond
-# by design D5's criterion; the spec delta's wording "0 only in the type"
-# does not cover it: open point of task 4.1.)  The others
-# stay: first-div0-type-hash (a constant evaluation), first-point-exact-zero
-# (no divisor 0 in FFP: compiles, the Function is the error), first-type-quick
-# and first-type-float (1/2 keeps its fraction under a Quick or Float
-# destination: no error of the division), div0-point and div0-point-exact.
+# the divisors of OpenSpec change constant-fold-pass-values (task 1.2, moved
+# by task 4.1, design D5, answer A1): a divisor the fold computes as 0 is
+# "Division by Zero" in every type; it is reported when the operator is
+# built (before the rest of the line) where its divisor is whole constants
+# with + - * the bit operators, Not, minus signs or comparisons and every
+# value within -128..127, else at the end of the expression from the
+# classes' value.  So first-div0-type and first-div0-wholetype (1/2, a
+# whole division under the Long destination, 0; the "+1.5" of
+# first-div0-type does not change the division's class),
+# first-div0-beyond (an intermediate 128) and first-div0-point (a point)
+# give the error of the unknown Function ("Procedure not found") first;
+# first-point-exact-zero likewise.  div0-point-exact: the divisor
+# 0.1*3*10-3 is exactly 0 with the literals' decimal values (D2f) though
+# not in FFP (3.0000002): "Division by Zero" at line 2.  A declared
+# deviation (kind B, the user's answer of 2026-12-07, "Ja, Fehler bei
+# exakt 0"; docs/blitz2/deviations.md): the originals compile the line, x
+# the FFP quotient $80000057 (about 4194304), and stop at line 3's 1/0;
+# div0-point-quick, div0-point-mod and div0-point-sum (the same divisor
+# under a Quick destination, as a Mod's, in a sum with a variable) the
+# same.  The checks at the end of the expression: div0-fallback (a Float
+# divisor without an exact value, 0 in FFP: the fallback), div0-compare (a
+# comparison without an exact difference, false by SPCmp; the commit
+# before gave "Illegal Operator for Type", the constant having no value),
+# div0-string-tree (a tree with a string, which the classes do not type:
+# the divisor's value of the build's code).  The others stay:
+# first-div0-type-hash (a constant evaluation), first-type-quick and
+# first-type-float (1/2 keeps its fraction under a Quick or Float
+# destination: no error of the division), div0-point.
 "first-div0-type.bas" = "basic-compile"
 "first-div0-wholetype.bas" = "basic-compile"
 "first-div0-beyond.bas" = "basic-compile"
@@ -66,6 +78,12 @@
 "first-type-quick.bas" = "basic-compile"
 "first-type-float.bas" = "basic-compile"
 "div0-type-long.bas" = "basic-compile"
+"div0-point-quick.bas" = "basic-compile"
+"div0-point-mod.bas" = "basic-compile"
+"div0-point-sum.bas" = "basic-compile"
+"div0-fallback.bas" = "basic-compile"
+"div0-compare.bas" = "basic-compile"
+"div0-string-tree.bas" = "basic-compile"
 
 [asserts]
 "data.lib-float.bas" = "== \"error 2 Illegal Constant Expression\""
@@ -105,15 +123,21 @@
 "data.first-literal-div0.bas" = "== \"error 2 Division by Zero\""
 "data.first-div0-func.bas" = "== \"error 2 Division by Zero\""
 "data.first-div0-float-expr.bas" = "== \"error 2 Division by Zero\""
-"data.first-div0-type.bas" = "== \"error 2 Division by Zero\""
-"data.first-div0-wholetype.bas" = "== \"error 2 Division by Zero\""
-"data.first-div0-beyond.bas" = "== \"error 2 Division by Zero\""
-"data.first-div0-point.bas" = "== \"error 2 Division by Zero\""
+"data.first-div0-type.bas" = "== \"error 2 Procedure not found\""
+"data.first-div0-wholetype.bas" = "== \"error 2 Procedure not found\""
+"data.first-div0-beyond.bas" = "== \"error 2 Procedure not found\""
+"data.first-div0-point.bas" = "== \"error 2 Procedure not found\""
 "data.first-point-exact-zero.bas" = "== \"error 2 Procedure not found\""
 "data.first-div0-type-hash.bas" = "== \"error 2 Division by Zero\""
 "data.div0-asm-not.bas" = "== \"error 2 Division by Zero\""
 "data.div0-point.bas" = "== \"error 2 Division by Zero\""
-"data.div0-point-exact.bas" = "== \"error 3 Division by Zero\""
+"data.div0-point-exact.bas" = "== \"error 2 Division by Zero\""
 "data.first-type-quick.bas" = "== \"error 2 Procedure not found\""
 "data.first-type-float.bas" = "== \"error 2 Procedure not found\""
 "data.div0-type-long.bas" = "== \"error 2 Division by Zero\""
+"data.div0-point-quick.bas" = "== \"error 2 Division by Zero\""
+"data.div0-point-mod.bas" = "== \"error 2 Division by Zero\""
+"data.div0-point-sum.bas" = "== \"error 2 Division by Zero\""
+"data.div0-fallback.bas" = "== \"error 2 Division by Zero\""
+"data.div0-compare.bas" = "== \"error 2 Division by Zero\""
+"data.div0-string-tree.bas" = "== \"error 2 Division by Zero\""

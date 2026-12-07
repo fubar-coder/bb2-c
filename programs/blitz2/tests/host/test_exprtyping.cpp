@@ -1824,3 +1824,41 @@ TEST_CASE("exprtyping: the decimal value of a Float-class fold (D2f)", "[exprtyp
         CHECK(exprtyping_constvalue(t.root, &num, &den) == 0);
     }
 }
+
+// exprtyping_divzero (change constant-fold-pass-values, design D5): the
+// divisor of a / or Mod of constants as the fold of the division's class
+// takes it, the literals by their decimal values (D2f); -1 where the
+// divisor has no exact value (the fallback decides it, the caller's)
+TEST_CASE("exprtyping: a constant divisor 0 as the fold computes it", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        bool dec;                       // the literals' decimal values set (fold_dec)
+        int zero;
+    } cases[] = {
+        { "1 / (0.1 * 3 * 10 - 3)", ET_FLOAT, true, 1 },   // exactly 0, not in FFP
+        { "1 / (0.1 * 3 - 0.3)", ET_FLOAT, true, 1 },
+        { "1 / (1 / 2)", ET_LONG, true, 1 },                // a whole division
+        { "1 / (1 / 2)", ET_FLOAT, true, 0 },               // 0.5 in Float class
+        { "1 / (1 / 2)", ET_QUICK, true, 0 },               // 0.5 in Quick class
+        { "1 / (100 + 28 - 128)", ET_LONG, true, 1 },
+        { "7 MOD (2 - 2)", ET_LONG, true, 1 },
+        { "1 / 3", ET_LONG, true, 0 },
+        { "1 + 0", ET_LONG, true, 0 },                      // no division
+        { "1 / (0.1 * 3)", ET_FLOAT, false, -1 },           // no decimal values: not known
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "");
+        unsigned w;
+
+        INFO(c.text);
+        REQUIRE(t.root);
+        if (c.dec)
+            fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        CHECK(exprtyping_divzero(t.root) == c.zero);
+    }
+}

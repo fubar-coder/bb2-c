@@ -690,6 +690,28 @@ int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int
     return big || cv_decbad;
 }
 
+int exprtyping_divzero(const struct exprtyping_node *n)
+{
+    struct cv b;
+    struct rq y;
+    int z;
+
+    if (n->kind != ETN_BIN || (n->op != ETO_DIV && n->op != ETO_MOD) || !n->cls)
+        return 0;
+    cv_dec = 1;
+    cv_decbad = 0;
+    cv_cmpbad = 0;
+    b = cls_val(n->r);
+    /* the divisor as cv_node's division takes it */
+    if (n->cls == ET_FLOAT) {
+        y = cv_rq(&b);
+        z = y.ok ? !y.n : -1;
+    } else
+        z = n->cls == ET_QUICK ? !cv_q(&b) : !b.v;
+    cv_dec = 0;
+    return cv_decbad || cv_cmpbad ? -1 : z;
+}
+
 /* ------------------------------------------------------------ the pass */
 
 struct ctx {

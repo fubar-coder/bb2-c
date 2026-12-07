@@ -1,0 +1,21 @@
+# PREV_INTENDED of task 4.1 ("Division by Zero" from the pass)
+#
+# prev = 80e346690 with PREV_NOTLARGER=ON; `ctest -R
+# 'prev|corpus|compiler_|site_examples|ted_ab'` (1,591 tests) on 2026-12-07.
+# No executable grew or changed; no library and no file TED writes differs
+# (prev_results passed); corpus_cd_prev, the corpus and the site examples
+# unchanged. Only data sources of const-eval-errors whose result moves:
+# four first-* sources report the unknown Function first (the division is
+# decided at the end of the expression), div0-point-exact errs at line 2,
+# the new sources div0-point-quick, div0-point-mod, div0-point-sum (the prev
+# compiler compiles them: an exact-0 divisor, now "Division by Zero") and
+# div0-compare ("Illegal Operator for Type" before).
+blitz2_const_eval_errors_prev:const-eval-errors/first-div0-type.bas
+blitz2_const_eval_errors_prev:const-eval-errors/first-div0-wholetype.bas
+blitz2_const_eval_errors_prev:const-eval-errors/first-div0-beyond.bas
+blitz2_const_eval_errors_prev:const-eval-errors/first-div0-point.bas
+blitz2_const_eval_errors_prev:const-eval-errors/div0-point-exact.bas
+blitz2_const_eval_errors_prev:const-eval-errors/div0-point-quick.bas
+blitz2_const_eval_errors_prev:const-eval-errors/div0-point-mod.bas
+blitz2_const_eval_errors_prev:const-eval-errors/div0-point-sum.bas
+blitz2_const_eval_errors_prev:const-eval-errors/div0-compare.bas

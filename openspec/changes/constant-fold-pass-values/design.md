@@ -557,6 +557,44 @@ a source that no longer compiles, removed there).
 
 `Point: A1 — a first-of-two case moves that the criterion should have kept — L2 Possible / I3 Observable / E2 Reasoned → Decide` (answered: A1)
 
+Findings of task 4.1 (2026-12-07; `reports/slice3.md`):
+
+- **Where it is decided.** `p5divzero` at `binopbuild`: the divisor's
+  subtree of the pass by `p5divearly` (whole constants without a point,
+  `+ - *`, `AND OR EOR` and `& |`, `Not`, minus signs, comparisons, every
+  value within -128..127, at most `P5DEPTH` nodes); its 0 is "Division by
+  Zero" at once. Every other divisor is decided by `p5divcheck` in `p5end`
+  right after `exprtyping_type`, before any code: a / or Mod of two
+  constants (`p5const`) by `exprtyping_divzero` (the divisor's value with
+  the literals' decimal values, taken as `cv_node`'s division of the
+  node's class takes it), where it has no exact value by the fallback
+  (`p5ffpfall`, a mantissa 0) or, for a comparison at the divisor's root,
+  by `p5cmpfall`.
+- **Trees the classes do not type keep the build's value.** In `p5end`'s
+  first branch (an operand of the inline assembler, a string in the tree,
+  a tree deeper than `P5DEPTH`) and for a divisor the pass does not fold
+  (a shifted constant with a point) the old body's value of the build
+  (`p5divbuild`, kept from `p5divzero`) is stored on the divisor's node
+  (`div0`) at `binopbuild` and reported at the end of the expression
+  (`If a$="x" AND 1/(1/2)`, test `div0-string-tree`). Tasks 5.1 (the
+  assembler operand and the deep tree by the classes) and 5.2 (which
+  removes `p5buildval`/`p5ffpbuild`) need a rule for the string tree and
+  the shifted point constant: `x.f=1/(0.5 LSL 1 - 1)` compiles both
+  before and after this task (the build has no value of the shift, the
+  pass does not fold it; the division runs).
+- **first-div0-type is a whole division.** Task 1.2's comment (the "+1.5"
+  makes the expression Float class, so 1/2 is 0.5) does not hold: the
+  division's class is decided by its operands, `a.l=1/(1/2)+1.5` is
+  "Division by Zero" before and after this task. The expectation of
+  `first-div0-type` moves as planned (the error is reported at the end,
+  after the unknown Function's); the toml's comment is corrected.
+- **A comparison divisor without an exact difference.**
+  `If 1/(0.12345678=0.12345678*0.22345678)` was "Illegal Operator for
+  Type" at the commit before (the fold has no value: `p5constapply`'s
+  `illoperr`), now "Division by Zero" (`p5cmpfall`: false). The same form
+  with `<>` (divisor -1) stays "Illegal Operator for Type": a constant
+  without a value whose comparison is not at the top (task 3.1's rule).
+
 ### D6. Trees the pass refuses (question (c): Plan by the rating)
 
 - **An operand of the inline assembler** (`constmode`): its value by the
