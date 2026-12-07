@@ -236,6 +236,11 @@ exactly; to be confirmed by task 1.1 on the emulator):**
 | `f=1.0/3*3` (Quick class) | $80000041 | $FFFF0040 | $FFFC0040 (#1289) | $80000041 |
 | `f=1.0/3.0/7.0` (Quick class) | $C30C313C | $C30B6E3C | $C309253C | $C30C313C |
 | `ang1.q=(2*Pi)*(4/200)` (LINE_TORUS1-6) | $202B | $2026 | $2026 | $202B |
+| `NPrint "small ",0.001*0.001` (`t02_float.bas:8`, in `corpus` and `prev-include`) | $8637BE2D (the build's FFP product of two FFP 0.001; the pass has no value) | $8637BD2D (the nearest FFP of 10^-6; the same under R1 and R2) | not measured | not measured (the build's value is the FFP product) |
+
+`0.001*0.001` (task 1.3, `reports/inventory.md`, finding 2) moves 1 LSB and
+is exact under D2f (10^-6, denominator 10^6 in int64), so it takes no
+fallback; task 1.1 called it an "overflow form".
 
 Unchanged by D2f (the block's value is already the exact decimal value
 cut, and #1250's digits for the lone literal): `q=30000.3+0` $75304CCC,
@@ -271,7 +276,12 @@ answer (d) says "rounded once at the consumer". R1 is a conversion like
 #1239's reader, not an FFP arithmetic, but whether (b) covers the
 conversion at the consumer is the user's reading (process step 2: unclear
 whether a recorded answer covers the case). Task 2.3 is written for R1
-and names R2's difference.
+and names R2's difference. R1 covers a whole value beyond 32 bits too
+(to the nearest FFP): today `p5encode`'s Float case halves numerator and
+denominator until both fit 32 bits and then has no value when the
+denominator becomes 0 (task 1.3, finding 3; `warn_longwrap.bas:16`
+`r=1e5*1e5`, 10^10/1, and `x.f = 5000000000000000000.0 + 1/1` of
+`expr-div0-notree.test.bas:20`; 8 of the evaluations of the sets).
 
 `Point: R1 integer conversion at the consumer — the user reads answer (b) as covering it (mathffp for every Float fold) — L2 Possible / I2 Medium / E2 Reasoned → Decide` (step 2; by the matrix alone Plan)
 
@@ -285,12 +295,15 @@ program (none linked today).
 `rq_op` (exprtyping.c:74) tests the overflow of the cross products before
 `rq_make` reduces by the gcd; reducing crosswise first (gcd(a.n, b.d),
 gcd(b.n, a.d)) avoids needless overflows at a few bytes. With D2f's 10^k
-denominators it decides how often the fallback is taken.
+denominators it may decide how often the fallback is taken; over the sets
+of task 1.3 it does not: the fallback is reached by no source with or
+without it (0 and 0), so 2.4 moves no value of the sets and its prev list
+is empty unless 1.1's sources reach the fallback.
 A subtree that becomes
 "known" by it can change an executable (named in the task's list).
 `Point: cross-reduction in rq_op — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.4)
 
-`Point: the literal node keeps n and k of its digits — a literal whose digits the reader does not keep (an exponent form, a reading through the old path) has no exact decimal value — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.3: such a literal takes the fallback; the value tests of 1.1 include `1E-6`, `1.5E3`, `.25`)
+`Point: the literal node keeps n and k of its digits — a literal whose digits the reader does not keep (an exponent form, a reading through the old path) has no exact decimal value — L2 Possible / I2 Medium / E2 Reasoned → Plan` (task 2.3: such a literal takes the fallback; the value tests of 1.1 include `1E-6`, `1.5E3`, `.25`; the inventory found 32 folds with an exponent literal (`warn_longwrap`, `blitz2_bundle_11`) whose reader keeps `decsig` and `litexp`: if 2.3 gives them no exact value these 32 take the fallback, otherwise none of the sets does)
 
 ### D3. The order of the conversions in the fallback
 
@@ -451,6 +464,10 @@ its intermediate 128 is beyond it) and `first-div0-point`; each then
 reports the error of the unknown Function. The spec delta's exception
 says it by the divisor's kind, not by "0 only in its type": `1/(1/2)` is 0
 only under a whole division (a Float or Quick class gives 0.5).
+Task 1.3 measured it: `p5divzero` decided 6,374 times (2,761 Float handler, 3,613 whole
+handler), 69 divisors were 0, and all 69 meet this immediate criterion
+(whole constants, operators that cannot cut, intermediates in -128..127,
+at most 40 levels deep), none in the CD.
 Size +150 to +300 (analysis estimate). The spec delta of
 `compiler/expression-limits` is written for A1.
 
@@ -496,6 +513,12 @@ a source that no longer compiles, removed there).
   of folds of the old build's value; the inventory of task 1.3 counts it
   over every set. If a source reaches it, the task stops (Decide: fold by
   the classes, +200 to +400, or the error).
+- **Measured (task 1.3):** 0 refused deep numeric trees and 0 differing
+  assembler operand values over 164,137 evaluations (16,576 in the CD
+  sources); the 8 operands the classes have no value for (`MOVE.l
+  #5000000000000000000.0,d0`, `const-eval` line 89) are lone literals
+  beyond the pass's range that go through the lone-constant branch
+  (`CR_LONE`), which this decision does not replace.
 - **A string expression**: its numeric constant subtrees are elements of
   their own evaluations; the inventory checks that `p5foldbuild` folds
   nothing there.
@@ -534,7 +557,13 @@ classes, the mathffp table `p5mathffp` and `ffpcall` (the fallback, answer
 (b)), `p5constresult`'s other branches.
 
 `P5F_BUILD` (a lone constant's leaf code, `constemit`) is not part of the
-block and stays.
+block and stays: 194 lone constants whose leaf value differs from the
+pass's (a whole part under `bit`, a Byte compared with sign extension)
+keep the leaf's code (task 1.3). A tree with a pass value whose build
+code stays (810 in the sets, mostly a minus sign on a whole literal in a
+comparison: `DEFENDER.BB2:409` `k<>-1`, `ZOMBIES.BB2:513`,
+`SCROLL.BB2:161`) is the pass's from task 3.1 on: the values written are
+the same, the CD executables change.
 
 ### D9. Order and overlaps
 
