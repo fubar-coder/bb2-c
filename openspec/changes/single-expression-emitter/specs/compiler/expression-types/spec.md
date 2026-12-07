@@ -20,15 +20,15 @@ A constant, a negated constant or a folded constant expression whose value goes 
 - **THEN** q is $0000E666 and the code passes the constant without a conversion routine
 
 ### Requirement: A constant evaluation keeps its values and errors
-A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, an operand of the inline assembler) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives, also when its value depends on the libraries loaded (a `*` of `lmullib`) and when it computes in Float.
+A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, an operand of the inline assembler) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives, also when its value depends on the libraries loaded (a `*` of `lmullib`). A constant evaluation computes whole numbers only, as before; a Float operation in it is refused.
 
 #### Scenario: A constant computed in Float
-- **WHEN** a source has `#c=1.5*3` and prints `#c`
-- **THEN** it prints the value the previous commit's compiler gives
+- **WHEN** a source has `#c=1.5*3`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
 
 #### Scenario: A library that cannot be used in a constant
 - **WHEN** a constant expression needs a library routine that the previous commit's compiler refuses in a constant
-- **THEN** the compile stops with "Can't use this Library!" at that line, as before
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
 
 #### Scenario: Division by zero of two constants
 - **WHEN** a source has `x=1/(2-2)+nofunc{}`

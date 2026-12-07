@@ -39,7 +39,8 @@ How an expression is compiled today (`docs/blitz2/expression-tree.md`, step
   `Data`, sizes, `SizeOf` operands; `cfetchmode`) build a unit in which the
   pass runs, write its code into a buffer of 1,024 bytes (`constpcat`,
   `main.c` 475) and run it; a library routine is allowed there only from a
-  `LIBF_CONSTOK` library ("Can't use this Library!", `asmlibs.c` 1053).
+  `LIBF_CONSTOK` library ("Illegal Constant Expression", `asmlibs.c` 1053;
+  "Can't use this Library!" is only the comment at blitz2.s:5846).
   Correction of the analysis: it called `#const` and `CNIF` "constant mode
   (`constmode`)"; they are `cfetchmode`, where the pass already types, and
   `constmode` is the inline assembler's fixer. Both run generated code.
@@ -151,7 +152,7 @@ cases of the expression matrix against the run-time conversion's model.
   rule in C (a different value with the CD's libraries: observable).
 - The checks a constant evaluation raises today stay where they are raised:
   the library use of a routine the code would call is still made in
-  `cfetchmode` ("Can't use this Library!" for a library without
+  `cfetchmode` ("Illegal Constant Expression" for a library without
   `LIBF_CONSTOK`), "Overflow", "Division by Zero" and the type errors in
   reading order. A test of each, passing on main, comes first (task 4.1).
 - "Division by Zero" of two constants (`divzerobuild`) is decided when the
@@ -566,7 +567,10 @@ walks have other frames than the build's code.
   "Can't use this Library!" (D4 and the spec delta's scenario quote
   the comment at blitz2.s:5846); the spec delta's scenario "A constant
   computed in Float" (`#c=1.5*3`) is that error with the previous
-  compiler, not a value. Both named, not changed (rule 2). A product of
+  compiler, not a value. Corrected by the user's choice of 2026-12-07
+  (round entry "single-expression-emitter slice 3: constpcat, spec slips,
+  Division by Zero"): D4 and the delta describe the previous behaviour;
+  a Float value in a constant evaluation is the extension #1286. A product of
   two constants beyond 32 bits depends on the loaded lmullib only in an
   operand of the inline assembler (`constmode`: the build's code run;
   the CD's lmullib gives 1603272705 for `196608*30000`); a `#` constant
