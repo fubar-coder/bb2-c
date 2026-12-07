@@ -2750,7 +2750,10 @@ cycle values do not depend on the host's load or on what else runs
   (`c=a2(w1,w2)`), `idx2c` (`c=a2(1,2)`), `idx2l` (`c=a2(l1,l2)`), `idx2e`
   (`c=a2(w1+1,w2+1)`), `wneg` (`l=-1`), `wplusl` (`l=w1+l1`), `lmod256`
   (`c=l MOD 256`), `qparm` (`q=QLimit(0.9,0,1)`), `fmul2` (`f=2*f1`) and
-  `idx2w` (`c=a2(1,jw*kw)`, a Word product as index). The Word and Byte
+  `idx2w` (`c=a2(1,jw*kw)`, a Word product as index), and for the whole
+  division by a constant (#1285, `ln` a Long and `wn` a Word, both -1000,
+  `w` a Word) `ldiv16` (`c=ln/16`), `wdiv16` (`w=wn/16`), `wldiv16`
+  (`c=wn/16`) and `wldiv10` (`c=wn/10`). The Word and Byte
   `Mod` by 16 are `bmath.wmod16` and `bmath.bmod16`. Its targets come from
   `perf-original` like those of `bmath`.
   `bgfx` measures blits (Blit, Block, ClipBlit, BBlit, QBlit), the
