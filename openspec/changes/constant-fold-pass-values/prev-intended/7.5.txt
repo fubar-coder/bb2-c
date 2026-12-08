@@ -1,0 +1,23 @@
+# PREV_INTENDED of task 7.5 (every Float literal read as the nearest FFP
+# value of its decimal text, design D11 item 4) and of the fix of #1294
+# before it (SPMul's saturation of 9E+18)
+#
+# prev = 735f43891 with PREV_NOTLARGER=ON; `ctest --preset all -R
+# 'prev|corpus|compiler_|site_examples|ted_ab|...'` on 2026-12-08 after
+# both commits: the 8 entries measured by task 7.1
+# (prev-intended/7.5-measured.txt) and the two tests of #1294, which the
+# prev compiler compiles differently (the second one it compiles, the port
+# refuses it). No executable larger; no library, no file TED writes, no CD
+# executable, no site example changed.
+# The commit of #1294 alone: corpus:t40_print, corpus_runerr:t40_print,
+# const-fold-values-no-value and the two tests of #1294.
+corpus:t40_print
+corpus_runerr:t40_print
+blitz2_const_fold_values_prev:const-fold-values
+blitz2_const_fold_values_no_value_prev:const-fold-values-no-value
+blitz2_const_fold_values_operand_types_prev:const-fold-values-operand-types
+blitz2_expr_float_point_compare_prev:expr-float-point-compare
+blitz2_expr_fold_compare_point_prev:expr-fold-compare-point
+bug_orig_compiler_point_literal_overflow_prev:compiler-point-literal-overflow
+bug_orig_compiler_exponent_largest_prev:compiler-exponent-largest
+bug_orig_compiler_exponent_largest_beyond_prev:compiler-exponent-largest-beyond

@@ -1,0 +1,16 @@
+# compiler-exponent-largest.test.bas: an original bug (#1294), fixed in
+# the port; the original (blitz2 1.95 with the CD's libraries) reads each
+# literal as the largest Float, the values declared here
+fixed-orig = 1294
+
+[deviations."compiler=orig195"]
+"check.exponent_18.e9" = "== fail"
+"check.exponent_18.e9.actual" = "== -129"
+"check.exponent_18.e9_2" = "== fail"
+"check.exponent_18.e9_2.actual" = "== -129"
+"check.exponent_18.e9_22" = "== fail"
+"check.exponent_18.e9_22.actual" = "== -129"
+"check.exponent_18.minus_e9" = "== fail"
+"check.exponent_18.minus_e9.actual" = "== -1"
+"check.exponent_18.data_e9" = "== fail"
+"check.exponent_18.data_e9.actual" = "== -129"

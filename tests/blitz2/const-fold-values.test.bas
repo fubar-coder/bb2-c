@@ -58,10 +58,14 @@
 !EndTestCase
 
 !TestCase{lone_literal}
-  ; a lone literal keeps its reading (#1239); beside the fold of the same
-  ; literal, in const-fold-values-point-literals (case lone_literal_fold)
-  lf1.f=1.3
-  !CheckEq{Peek.l(&lf1),$A6666741,"lf1"}
+  ; a lone literal equals the fold of the same literal, in the port and in
+  ; the original; the bits differ, so they are checked where the original
+  ; has its own values: the port's nearest Float $A6666641 in
+  ; compiler-point-literal-overflow (p1_3), the fold in
+  ; const-fold-values-point-literals (case lone_literal_fold; the original
+  ; $A6666741 for both)
+  lf1.f=1.3 : lf2.f=1.3+0
+  !CheckEq{Peek.l(&lf1),Peek.l(&lf2),"lf1"}
 !EndTestCase
 
 !TestCase{guard_long}

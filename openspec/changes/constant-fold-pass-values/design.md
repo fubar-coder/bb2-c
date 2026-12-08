@@ -884,6 +884,41 @@ folded" case went with them. `blitz2-compiler` 213,872 -> 213,336 bytes
   is "Illegal Constant Expression", in this and the previous commit's
   compiler; `#c=-(1.5 LSR 1)` and `#c=3.5 ASR 1` compile.
 
+Findings of task 7.5 (2026-12-08):
+
+* Two commits, #1294 first: the reader change of item 4 also gives 9E+18
+  its value, so a fix commit of #1294 after it would have no code of its
+  own. The fix of #1294 therefore comes first as a narrow change (where
+  the original's path gives $FFFFFF7F, the literal is read as its digit
+  string, `expsat`), and item 4 then replaces the original's path as a
+  whole (the `SPFlt`/`SPDiv`/`SPAdd` steps, `dothee`'s `SPMul`/`SPDiv`,
+  the table `facts`, `litexactpath`, `expsat`; `litinexact` judges every
+  literal by its digit string). The values are those of 7.1's two-line
+  measurement; `p5encode`'s lone-literal branch is unchanged.
+* SPMul's saturation also reads a literal above the largest Float
+  (`9.5E+18`, up to `9.99E+18`) as $FFFFFF7F without an error; the exact
+  reading gives "Numeric Over Flow" there (the delta's "A number with a
+  point or an exponent is read up to the range of a Float"). It is part
+  of the fix of #1294 (test `compiler-exponent-largest-beyond`), named
+  for the coordinator: the issue's text names only 9.0E+18 to 9.22E+18.
+* `9.0E+18` is no case of the test: the original does not read the
+  exponent after a fraction of value 0 (#11, fixed) and refuses the line
+  ("Garbage at End of Line").
+* The expression matrix' model (`tools/lib/exprmatrix/model.c`,
+  `constant`, `pc_float`) read a constant with a point by the original's
+  steps; it now takes the nearest Float of the written value (`ffp_near`),
+  the same values for every literal of the matrix (no expectation moved).
+* `const-fold-values` (`lone_literal`) cannot declare the original's
+  $A6666741 as a deviation of `compiler=orig195`: in the test model a
+  deviation without `fixed-orig`, `fixed` or `extension` is an open bug
+  (label `bug-orig`, `bug_orig_order` fails), and a deviation of kind B
+  has no key. The case now checks that the lone literal equals the fold
+  of the same literal (true in the port and in the original); the bits
+  are checked in `compiler-point-literal-overflow` (`p1_3`, the original
+  refuses that test's source) and `const-fold-values-point-literals`
+  (`lf2`). Named for the coordinator: the task's "the key of that test
+  names the deviation" has no form in the test model.
+
 ## Size (blitz2-compiler, estimates unless marked)
 
 | Part | Bytes |
