@@ -178,9 +178,11 @@ NPrint #width*2         ; 640
 A constant costs no memory and no time when the program runs: the
 compiler puts its value into the code. Constants have these properties:
 
-* A constant holds a whole number, a Long. A fraction is the compile
-  error "Illegal Constant Expression", and a division gives a whole
-  number: `#c=10/4` is 2.
+* A constant holds a whole number, a Long. A value with a fraction is
+  the compile error "Illegal Constant Expression" (`#c=1.5`, `#c=Pi`),
+  and a division of whole numbers gives a whole number: `#c=10/4` is 2.
+  A number with a point whose value is whole is taken: `#c=2.0` is 2,
+  which Blitz Basic 2 refuses.
 * The value must be known while compiling: only numbers, other constants
   and operators. A variable is "Illegal Constant Expression".
 * A constant can be defined again with another value further down the

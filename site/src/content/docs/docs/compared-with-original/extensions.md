@@ -197,7 +197,12 @@ stopped with "Illegal Operator for Type" in line 2.
 
 **With the port.** `AND`, `OR`, `EOR` and `NOT` take the whole part of a
 constant with a fraction, rounded down, in every type: the program
-prints `1001` (1000 OR 1). A Float variable is still refused
+prints `1001` (1000 OR 1). The same holds for the count of a shift,
+`x.w=x LSL 2.0` is 12 for `x=3`, and for the bit number of `BitTst`,
+`BitSet`, `BitClr` and `BitChg`. Where a fraction is cut off,
+blitz2-compiler gives the warning `constfrac`. A Float variable, and a
+number with a point that is a Float, such as `vw OR 0.1`, are still
+refused
 ([Expression type system](/docs/compared-with-original/expressions/type-system/#bit-operators)).
 
 **What to change.** Nothing. A source that must also compile with the
@@ -304,11 +309,11 @@ Issue: [Character codes from 160 on end the text (sign test after CMPI.b #32) (#
 ## Warnings
 
 The compiler of the port can warn about a source without refusing it. A
-warning never changes the program that is compiled. There are nine. Two
+warning never changes the program that is compiled. There are ten. Two
 residents that define the same constant with different values give the
 warning "Clash in Residents", where the original said nothing; the value
 of the first resident is used, by the original and by the port. This is
-the only warning the editor shows. The other eight concern the type of
+the only warning the editor shows. The other nine concern the type of
 an expression, and the compiler prints them only when you compile from
 the Shell
 ([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)).

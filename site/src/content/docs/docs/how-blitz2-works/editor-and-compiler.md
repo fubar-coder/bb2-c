@@ -145,7 +145,9 @@ The other warnings concern the type of an expression: `divfrac`,
 `divquick`, `floattop`, `shiftfrac` and `shiftwrap` mark a place where
 the destination changes the calculation, `longwrap` a Float that wraps
 around in a Long, `quickwrap` a whole constant that loses bits in a
-Quick, and `datafrac` a `Data.b` value that loses its fraction
+Quick, `datafrac` a `Data.b` value that loses its fraction, and
+`constfrac` a constant whose fraction is cut off as a shift count or a
+bit operand
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 The editor does not show them; the compiler prints them only when you
 compile from the Shell, with blitz2-compiler
@@ -292,7 +294,7 @@ A list is made of items separated by commas, applied from left to right:
 name with a minus in front, such as `-resclash`, removes it. Several
 `-w` or `-werr` options are applied one after the other. The names are
 `resclash`, `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
-`longwrap`, `datafrac` and `quickwrap`. For example:
+`longwrap`, `datafrac`, `quickwrap` and `constfrac`. For example:
 
 | Options | Effect |
 |---|---|
