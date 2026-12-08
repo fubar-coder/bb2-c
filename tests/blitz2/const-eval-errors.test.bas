@@ -9,13 +9,16 @@
 ; with the first one, message and line (asserted in
 ; const-eval-errors.test.toml): a library a constant evaluation may not
 ; use ("Illegal Constant Expression": mathffp's, modlib, compilerlib), a
+; value that is not whole ("Illegal Constant Expression", the data sources
+; frac-*: #c=1.9, #c=Pi, #c=1.5 LSR 1; #1297, as the originals), a
 ; division of constants by 0 ("Division by Zero"), a literal beyond 32
 ; bits ("Numeric Over Flow"), an operand of the assembler beyond its
 ; field ("Illegal Displacement"), an operator a type has none of, a
 ; string or a variable in a constant.  The case here compiles the forms
 ; without the errors.
 ; Correct: each compile reports the first error, the error the previous
-; compiler reports; the case gives its values.
+; compiler reports (a value that is not whole: the originals' error); the
+; case gives its values.
 #c1=1*2+3
 #c2=10/(3-2)
 !TestCase{without_errors}

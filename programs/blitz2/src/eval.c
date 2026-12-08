@@ -8160,11 +8160,37 @@ static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
    one constant of a whole type: the pass's value (p5constset; classed:
    the tree the pass refuses typed by the classes, p5end) or a lone
    constant's leaf, widened as the code at its end widens it (ext.w,
-   ext.l; a Quick rounded down, a Float cut towards zero); constknown
-   FALSE otherwise (evalunit then refuses it: "Illegal Constant
-   Expression") */
+   ext.l); constknown FALSE otherwise (evalunit then refuses it: "Illegal
+   Constant Expression").  Fixed (#1297): a value with a fraction
+   (#c=1.9, #c=Pi, #c=1.5 LSR 1) is refused, as the original refuses it;
+   only a whole value is taken (the user's decision of 2026-12-08,
+   "Ablehnen wie das Original"), also one reached through a point
+   (#c=2.0, #c=1.5 LSL 1) */
 BOOL constknown = FALSE;
 ULONG constvalue;
+
+/* the constant evaluation root, whose value is v in the type t, has a
+   whole value: the pass's value of the constant (p5qval) where it has
+   one, else v (a Quick its 16.16 bits, a Float its FFP number; the pass
+   may have converted the value to the wanted Long already, so its value
+   comes first) */
+static BOOL p5constwhole(const struct p5node *root, UWORD t, ULONG v)
+{
+    LONG e = (LONG)(v & 0x7f) - 64;
+    ULONG m = v >> 8;
+
+    if (p5const(&root->t)) {
+        struct p5q q = p5qval(&root->t);
+
+        if (q.ok)
+            return q.d == 1;
+    }
+    if (t == T_QUICK)
+        return !(v & 0xffff);
+    if (t != T_FLOAT || !m || e >= 24)
+        return TRUE;
+    return e > 0 && !(m & ((1UL << (24 - e)) - 1));
+}
 
 static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
 {
@@ -8193,11 +8219,11 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
     case T_WORD: constvalue = (ULONG)(LONG)(int16_t)v; break;
     case T_LONG: constvalue = v; break;
     case T_QUICK:
-        /* quicktolong: clr.w, swap, ext.l - rounded down */
+        /* quicktolong: clr.w, swap, ext.l (the value whole: p5constwhole) */
         constvalue = (ULONG)((LONG)v >> 16);
         break;
     case T_FLOAT: {
-        /* floattolong: SPFix, cut towards zero */
+        /* floattolong: SPFix (the value whole: p5constwhole) */
         unsigned fl = 0;
 
         constvalue = (ULONG)exprarith_ffp_whole(v, T_LONG, &fl);
@@ -8205,6 +8231,8 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
     }
     default: return;
     }
+    if (!p5constwhole(root, t, v))
+        return;                     /* Fixed (#1297): not whole */
     constknown = TRUE;
 }
 

@@ -229,6 +229,29 @@ A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16,
 - **WHEN** a program evaluates `rf.f=b LSR 1` with `b.b=3`, `rf.f=q ASL 1` with `q=1.25`, `rf.f=3 LSL 2`, `rf.f=1.5 LSL b2` with `b2.b=2` and `rf.f=f LSR 1` with `f.f=1.5`
 - **THEN** rf is 1.0, 2.5, 12.0 and 6.0, the shift converted to Float at the end (before and in the original: "Illegal Operator for Type"; for the fourth the port too), and the fifth gives "Illegal Operator for Type"
 
+### Requirement: A constant evaluation keeps its values and errors
+A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, the count of `Dcb` or `Ds`, an operand of the inline assembler, a `~` constant) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives. It takes whole values only: a value that is not whole SHALL be refused with "Illegal Constant Expression", as the originals refuse it (#1297; the user: "Ablehnen wie das Original (Recommended)"), and a whole value SHALL be taken, also where a constant with a point leads to it; a Float operation in it is refused.
+
+#### Scenario: A constant computed in Float
+- **WHEN** a source has `#c=1.5*3`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
+
+#### Scenario: A value that is not whole
+- **WHEN** a source has `#c=1.9`, `#c=Pi`, `#c=32767.9`, `#c=1.5 LSR 1`, `#c=3.5 ASR 1`, `#c=-(1.5 LSR 1)`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0` or `z.l=~1.5~`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as with the originals (before: 1, 3, 32767, 0, 1, -1, 1, 1 and 1)
+
+#### Scenario: A whole value reached through a point
+- **WHEN** a source has `#c=2.0`, `#c=1.5 LSL 1`, `#c=4 LSL 1.5` and `#c=2.5 AND 1`
+- **THEN** the constants are 2, 3, 8 (with the warning `constfrac`) and 0 (with `constfrac`)
+
+#### Scenario: A library that cannot be used in a constant
+- **WHEN** a constant expression needs a library routine that the previous commit's compiler refuses in a constant
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
+
+#### Scenario: Division by zero of two constants
+- **WHEN** a source has `x=1/(2-2)+nofunc{}`
+- **THEN** the compile stops with the error the previous commit's compiler gives first, at that line
+
 ## ADDED Requirements
 
 ### Requirement: A whole constant from 128 to 255 compared with a Byte variable is the byte it stands for

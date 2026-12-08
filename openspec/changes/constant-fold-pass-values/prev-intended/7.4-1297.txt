@@ -1,0 +1,24 @@
+# PREV_INTENDED of the fix of #1297 (a constant evaluation whose value is
+# not whole is "Illegal Constant Expression", as in the originals)
+#
+# prev = 735f43891 with PREV_NOTLARGER=ON, PREV_INTENDED = the entries of
+# 7.2.txt, 7.3.txt, 7.5.txt, 7.4.txt plus the entries below; `ctest --preset
+# all -R 'prev|corpus|compiler_|site_examples|ted_ab|blitz2_expr|
+# blitz2_const|blitz2_literal|blitz2_warn|byte_whole_literal|
+# bug_orig_exprmatrix'` (1,589 tests) on 2026-12-09. Only the data sources
+# of const-eval-errors change: the new frac-* sources the previous compiler
+# compiled (frac-lsr, frac-asr, frac-neg and frac-cnif it refused with
+# "Illegal Operator for Type", as now refused, so no entry), and two
+# sources whose error is now "Illegal Constant Expression" (before:
+# "Illegal Displacement", "Fractions Not allowed in Constants"). No
+# executable of the tests, the corpus, the CD, the libraries, TED or the
+# site examples changed.
+blitz2_const_eval_errors_prev:const-eval-errors/frac-dcb.bas
+blitz2_const_eval_errors_prev:const-eval-errors/frac-hash.bas
+blitz2_const_eval_errors_prev:const-eval-errors/frac-max.bas
+blitz2_const_eval_errors_prev:const-eval-errors/frac-moveq.bas
+blitz2_const_eval_errors_prev:const-eval-errors/frac-pi.bas
+blitz2_const_eval_errors_prev:const-eval-errors/frac-small.bas
+blitz2_const_eval_errors_prev:const-eval-errors/frac-tilde.bas
+blitz2_const_eval_errors_prev:const-eval-errors/over-moveq-point.bas
+blitz2_const_eval_errors_prev:const-eval-errors/size-point.bas

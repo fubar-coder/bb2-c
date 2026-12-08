@@ -7,19 +7,18 @@
 ; program is compiled, as a Long.  A constant evaluation may use only the
 ; libraries whose header allows it (lmullib, ldivlib, floatquicklib): it
 ; computes whole + - * /, the bit operators, the shifts, Not and the
-; comparisons of whole numbers; a literal with a point is its whole value
-; cut towards zero (1.9 is 1, Pi is 3), under a whole operation of the
-; pass its value in that operation (1.5 LSL 2 is 6); a shift of a constant
-; with a point is folded as its Quick variable form computes it and taken
-; as a Long, rounded down (1.5 LSR 1 is .75, so 0); a constant with a
-; point as a shift count is the Quick variable of its value (4 LSL 1.5
-; shifts by 1, the warning constfrac).  The errors:
-; const-eval-errors.  A product beyond 32 bits with the CD's libraries
-; (lmullib's #199): libs/lmullib-cross-swap.  A literal beyond the
-; num/den of the typing pass (an FFP value from 2^60 on, or below 2^-60;
-; OpenSpec change single-expression-emitter, reports/fallbacks.md): the
-; value of both is 0, as with the original compilers, whose code ran
-; SPFix on it.
+; comparisons of whole numbers.  Only a whole value is taken (#1297, the
+; user's decision of 2026-12-08, "Ablehnen wie das Original"): a literal
+; with a point whose value is whole (2.0 is 2), and a constant with a point
+; in a whole operation of the pass by the value the operation gives (1.5
+; LSL 2 is 6, 1.5 LSL 1 3, 2.5 AND 1 0, Not 1.5 -2; a constant with a point
+; as a shift count is the Quick variable of its value: 4 LSL 1.5 shifts by
+; 1, the warning constfrac); a value that is not whole (1.9, Pi, 1.5 LSR 1)
+; is "Illegal Constant Expression": const-eval-errors.  A product beyond
+; 32 bits with the CD's libraries (lmullib's #199):
+; libs/lmullib-cross-swap.  A whole literal beyond the num/den of the
+; typing pass (an FFP value from 2^60 on; OpenSpec change
+; single-expression-emitter, reports/fallbacks.md): its value is 0.
 ; Correct: the values of the checks, those of the previous compiler.
 #w1=3*4-10/3
 #w2=-7/2
@@ -34,22 +33,19 @@
 #w11=65536*65536
 #w12=-100000/3
 #w13=-32768*65536
-#p1=1.9
-#p2=Pi
 #p3=10/4
 #p4=1/3*300000
 #p5=1.5 LSL 2
 #p6=2.5 AND 1
 #p7=Not 1.5
-#p8=32767.9
 #p9=1.5 AND 2.5
-#p10=1.5 LSR 1
 #p11=4 LSL 1.5
+#p12=2.0
+#p13=1.5 LSL 1
 #m1=196608*30000
 #m2=-196608*30000
 #m3=196608*30000/1000
 #b1=5000000000000000000.0
-#b2=0.0000000000000000001
 NEWTYPE .t
 a.w[2*3+1]
 b.l
@@ -72,17 +68,15 @@ End NEWTYPE
 !EndTestCase
 
 !TestCase{with_point}
-  !CheckEq{#p1,1,"p1"}
-  !CheckEq{#p2,3,"p2"}
   !CheckEq{#p3,2,"p3"}
   !CheckEq{#p4,0,"p4"}
   !CheckEq{#p5,6,"p5"}
   !CheckEq{#p6,0,"p6"}
   !CheckEq{#p7,-2,"p7"}
-  !CheckEq{#p8,32767,"p8"}
   !CheckEq{#p9,0,"p9"}
-  !CheckEq{#p10,0,"p10"}
   !CheckEq{#p11,8,"p11"}
+  !CheckEq{#p12,2,"p12"}
+  !CheckEq{#p13,3,"p13"}
 !EndTestCase
 
 !TestCase{lmullib}
@@ -93,7 +87,6 @@ End NEWTYPE
 
 !TestCase{beyond_pass}
   !CheckEq{#b1,0,"b1"}
-  !CheckEq{#b2,0,"b2"}
   MOVE.l #5000000000000000000.0,d0
   PutReg d0,a.l
   !CheckEq{a,0,"assembler"}

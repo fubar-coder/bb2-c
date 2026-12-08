@@ -674,6 +674,10 @@ Findings of task 5.1 (2026-12-07; `reports/slice4.md`):
 `Pi`'s FFP number: in a constant evaluation cut to 3 by `SPFix`'s rule (as
 today); in a Float-class fold its FFP number as its exact value (D2.1).
 `p5pifold` and `p5hasflt` go.
+Changed by #1297 (the user's decision of 2026-12-08, "Ablehnen wie das
+Original"): a constant evaluation takes whole values only, so `#p=Pi` is
+"Illegal Constant Expression", as in the originals (`const-eval-errors`,
+`frac-pi.bas`); the test `const-fold-values-pi` went with it.
 `Point: the value of Pi alone or in a fold changes — L1 Unlikely / I3 Observable / E2 Reasoned → Plan`
 
 ### D8. What goes and what stays

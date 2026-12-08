@@ -1,5 +1,11 @@
 # const-eval-errors.test.bas: the data sources with one or two errors in a
 # constant evaluation or an expression; each compile ends with the first
+# A bug of the port (#1297), not of the original: a constant evaluation
+# whose value is not whole (the data sources frac-*) is "Illegal Constant
+# Expression", as in the originals (the user's decision of 2026-12-08,
+# "Ablehnen wie das Original"); no deviations
+fixed = 1297
+
 [data]
 "lib-float.bas" = "basic-compile"
 "lib-mod.bas" = "basic-compile"
@@ -92,8 +98,30 @@
 "div0-string-tree.bas" = "basic-compile"
 "div0-point-shift.bas" = "basic-compile"
 "first-div0-shift.bas" = "basic-compile"
+"frac-hash.bas" = "basic-compile"
+"frac-pi.bas" = "basic-compile"
+"frac-max.bas" = "basic-compile"
+"frac-lsr.bas" = "basic-compile"
+"frac-asr.bas" = "basic-compile"
+"frac-neg.bas" = "basic-compile"
+"frac-small.bas" = "basic-compile"
+"frac-moveq.bas" = "basic-compile"
+"frac-dcb.bas" = "basic-compile"
+"frac-tilde.bas" = "basic-compile"
+"frac-cnif.bas" = "basic-compile"
 
 [asserts]
+"data.frac-hash.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-pi.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-max.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-lsr.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-asr.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-neg.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-small.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-moveq.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-dcb.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-tilde.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-cnif.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.lib-float.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.lib-mod.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.lib-quick.bas" = "== \"error 2 Illegal Constant Expression\""
@@ -114,11 +142,11 @@
 "data.div0-quick.bas" = "== \"error 2 Division by Zero\""
 "data.over-literal.bas" = "== \"error 2 Numeric Over Flow\""
 "data.over-moveq.bas" = "== \"error 2 Illegal Displacement\""
-"data.over-moveq-point.bas" = "== \"error 2 Illegal Displacement\""
+"data.over-moveq-point.bas" = "== \"error 4 Illegal Constant Expression\""
 "data.type-shift.bas" = "== \"error 4 Illegal Operator for Type\""
 "data.type-string.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.type-variable.bas" = "== \"error 3 Illegal Constant Expression\""
-"data.size-point.bas" = "== \"error 3 Fractions Not allowed in Constants\""
+"data.size-point.bas" = "== \"error 5 Illegal Constant Expression\""
 "data.data-expr.bas" = "== \"error 2 Garbage at End of Line\""
 "data.first-div0-float.bas" = "== \"error 2 Division by Zero\""
 "data.first-float-div0.bas" = "== \"error 2 Illegal Constant Expression\""

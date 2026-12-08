@@ -637,7 +637,12 @@ The compiler folds without running code. The pass computes the value of a
 constant subtree from the classes (`exprtyping.c`, `exprarith.c`), writes it
 as the value of its consumer's type, and a constant evaluation (a `~`
 constant, `CNIF`, an operand of the inline assembler) takes that value; a
-value the pass does not know is "Illegal Constant Expression". No second
+value the pass does not know is "Illegal Constant Expression", and so is a
+value that is not whole, as in the originals (#1297: `#c=1.9`, `#c=Pi`,
+`#c=1.5 LSR 1`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0`). A whole value is taken
+also where a point leads to it (`#c=2.0` 2, `#c=1.5 LSL 1` 3, `#c=4 LSL
+1.5` 8, `#c=2.5 AND 1` 0), which the originals refuse ("Illegal Constant
+Expression" or "Illegal Operator for Type"). No second
 value is computed: the pass's is the only one (the value the old build's
 code gave of a folded subtree, `p5buildval` and its block, is gone).
 
