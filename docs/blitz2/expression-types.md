@@ -646,9 +646,11 @@ The value by the classes:
   one rounding, the same on every host), to a Quick cut towards zero to
   1/65536, to a whole number cut towards zero. So `f=0.1*3*10` is 3.0
   (`$C0000042`) where the variable form `a=0.1 : f=a*3*10`, which computes
-  in FFP, is `$C0000142`, and `f=1.3+0` is `$A6666641` (the nearest Float of
-  1.3) where the lone literal `f=1.3` stays its reading `$A6666741`
-  (#1239). Under a Quick `q=0.7*10` is `$70000`, `q=0.1*3` `$4CCC` and
+  in FFP, is `$C0000142`, and `f=1.3+0` is `$A6666641`, the nearest Float of
+  1.3, as the lone literal `f=1.3`: every literal with a point or an
+  exponent is read as the nearest Float of its decimal text (`fetchnum`,
+  `fetchpoint2`, `decffp`; the original's reader gives `$A6666741`, a
+  declared deviation, kind B). Under a Quick `q=0.7*10` is `$70000`, `q=0.1*3` `$4CCC` and
   CHECKBOARD.BB2's `352/(260*0.05)` `$1B13B1`, the values of their variable
   forms. A constant with a point is never cut to a whole number before its
   operation (`-1.3*l` under a Long is not `-1*l`). Quick-class and whole
@@ -1065,8 +1067,8 @@ operand of a bit operator or a shift, a constant with a point as a count).
 
 * Constants: `const_type`, `const_fetch`, `cls_pcexact` and `is_floaty` in
   `exprtyping.c` (the class of a constant with a point), `litinexact`,
-  `fetchnum` and `fetchpoint2` in `libcall.c` (the literal read as FFP and
-  cut down to a Quick).
+  `fetchnum`, `fetchpoint2` and `decffp` in `libcall.c` (the literal read
+  as the nearest FFP value of its decimal text and cut down to a Quick).
 * The fold: `exprarith.c` (`exprarith_whole`, `exprarith_q48`: the rule
   table on `int32_t` and `int64_t`; `exprarith_dec_ffp` and
   `exprarith_q_ffp`: a decimal or an exact rational to the nearest Float in
