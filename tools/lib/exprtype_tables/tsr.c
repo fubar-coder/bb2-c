@@ -542,9 +542,10 @@ char *ett_page_tsr(struct ett_stats *stats, char **error)
                 "compares in Float, else it compares the full values of its operands exactly (a\n"
                 "Long with a Quick, a Quick sum beyond the Quick range).\n\n");
     group(&g, ETG_COMPARE, cmp, 6, &st);
-    sb_puts(&s, "An `=` and `<>` comparison of one Byte value with one constant from 128 to 255\n"
-                "takes the constant as the byte it stands for, sign-extended as the Byte is\n"
-                "(#978): `a.b=$90 : If a=$90` is true.\n\n");
+    sb_puts(&s, "An `=` and `<>` comparison of one Byte value (a variable, array element, field,\n"
+                "function value or `Peek.b`) with one constant from 128 to 255, also one written\n"
+                "with a point (`144.0`), takes the constant as the byte it stands for,\n"
+                "sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.\n\n");
 
     sb_puts(&s, "## Bit test and set\n\n"
                 "The right operand is the number of the bit; the operands are taken as by the\n"

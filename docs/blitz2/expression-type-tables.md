@@ -377,9 +377,10 @@ Long with a Quick, a Quick sum beyond the Quick range).
 
 Everywhere the comparison with its operands swapped and mirrored (`b>a` for `a<b`, `b=a` for `a=b`) gives the same cell.
 
-An `=` and `<>` comparison of one Byte value with one constant from 128 to 255
-takes the constant as the byte it stands for, sign-extended as the Byte is
-(#978): `a.b=$90 : If a=$90` is true.
+An `=` and `<>` comparison of one Byte value (a variable, array element, field,
+function value or `Peek.b`) with one constant from 128 to 255, also one written
+with a point (`144.0`), takes the constant as the byte it stands for,
+sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.
 
 ## Bit test and set
 
