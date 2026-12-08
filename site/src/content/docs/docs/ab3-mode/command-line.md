@@ -138,6 +138,7 @@ change the executable. Each warning has a name:
 | `longwrap` | A Float known while compiling is beyond the range of a Long and wraps around in one. |
 | `quickwrap` | A whole constant loses bits in a Quick: one written with `$` or `%` needs more than 16 bits, or another one is beyond -32768 to 32767. |
 | `datafrac` | A number with a fraction in `Data.b` loses its fraction. |
+| `constfrac` | A constant with a fraction loses it as a shift count, a bit operand or a bit number. |
 
 All but `resclash` concern the type of an expression and are explained
 in [The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings).
