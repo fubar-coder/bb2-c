@@ -632,9 +632,10 @@ char *ett_page(const struct ett_rules *r, struct ett_stats *stats, char **error)
         any = 1;
     }
     if (any)
-        sb_puts(&s, " comparison of one Byte value with one constant from 128 to 255\n"
-                    "takes the constant as the byte it stands for, sign-extended as the Byte is\n"
-                    "(#978): `a.b=$90 : If a=$90` is true.\n\n");
+        sb_puts(&s, " comparison of one Byte value (a variable, array element, field,\n"
+                    "function value or `Peek.b`) with one constant from 128 to 255, also one written\n"
+                    "with a point (`144.0`), takes the constant as the byte it stands for,\n"
+                    "sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.\n\n");
 
     sb_puts(&s, "## Bit test and set\n\n"
                 "The right operand is the number of the bit.\n\n");

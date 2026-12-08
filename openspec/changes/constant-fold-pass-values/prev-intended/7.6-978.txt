@@ -1,0 +1,8 @@
+# PREV_INTENDED of the #978 part of task 7.6 (a whole constant written with
+# a point compared with a Byte value, `a=144.0`): no entry beyond those of
+# 7.2 to 7.5. `ctest --preset all -R 'prev|corpus|compiler_|site_examples|
+# ted_ab|byte_const_compare'` against 735f43891 (PREV_NOTLARGER=ON) with the
+# union of 7.2, 7.3, 7.4, 7.4-1297 and 7.5: 1,151 tests, all passed; the new
+# cases of compiler-byte-const-compare are covered by the entry of 7.3
+# (bug_orig_compiler_byte_const_compare_prev); no executable larger, no CD
+# executable, library, TED file or site example changes.

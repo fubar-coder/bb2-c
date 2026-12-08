@@ -706,12 +706,18 @@ values").
 
 ### A whole constant compared with a Byte variable
 
-In an equality comparison (`=`, `<>`) of one Byte value and one whole
-constant from 128 to 255 the constant is the byte it stands for, sign
+In an equality comparison (`=`, `<>`) of one Byte value (a variable, array
+element, field, function value or `Peek.b`; `a+0` and `-a` are not) and one
+whole constant from 128 to 255 the constant is the byte it stands for, sign
 extended like the byte (#978): `If a=$90` with `a.b=$90` is true. This holds
-for the value of a fold too (`If a=$80+$10`, `$80+$10=a`, `a<>$80+$10`); the
-typing pass marks a constant subtree compared with a Byte variable
-(`P5F_SIGNEXT`) and `p5encode` writes its value as the byte. The ordering
+for the value of a fold too (`If a=$80+$10`, `$80+$10=a`, `a<>$80+$10`) and for a
+whole value written with a point (`If a=144.0`, `143.5+0.5`, `72*2.0`,
+`1.44E2`, either order, also under a Quick or Float destination); `144.5` is no
+whole value and `$FF90` no value from 128 to 255, neither matches. The
+typing pass marks a constant subtree compared with a Byte value
+(`P5F_SIGNEXT`, in a Word comparison or in the exact comparison of a whole
+value with a point) and `p5encode` writes its value as the byte in the
+type of the comparison. The ordering
 comparisons (`a<200`) and every other Byte context keep the constant
 (`x.w=a+($80+$10)` is -112+144 = 32). The original never matches these
 comparisons (the constant stays $0090 beside the byte's $FF90): a fixed

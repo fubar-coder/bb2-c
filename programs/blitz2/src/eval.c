@@ -5935,12 +5935,13 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         return FALSE;
     if (bit)
         v = p5qint(p5qfloor(v));
-    x = p5qfloor(v);
     /* Fixed (#978): compared with a byte value (P5F_SIGNEXT), a whole
        constant from 128 to 255, a literal or a fold, is the byte it
-       stands for */
-    if ((p->flags & P5F_SIGNEXT) && (E == T_BYTE || E == T_WORD) && v.d == 1 && x >= 128 && x <= 255)
-        x -= 256;
+       stands for in the type of the comparison (a Word, or a Long or Quick
+       where the constant is written with a point) */
+    if ((p->flags & P5F_SIGNEXT) && E >= T_BYTE && E <= T_QUICK && v.d == 1 && v.n >= 128 && v.n <= 255)
+        v.n -= 256;
+    x = p5qfloor(v);
     if (exprtyping_foldcls(&p->t) && !bit && !k && E >= T_BYTE && E <= T_QUICK) {
         /* a classed constant subtree (type-system-rework task 3.4): its
            value converted as its class's value converts (spec delta
@@ -8406,9 +8407,11 @@ static __attribute__((noinline)) void p5binpre(struct p5node *p, UWORD *take, BO
     default: break;
     }
     /* #978: an equality comparison of a byte value with a constant from
-       128 to 255 (a literal or the value of a fold: $80+$10 as $90) takes
-       the byte the constant stands for (p5encode) */
-    if ((op == ETO_EQ || op == ETO_NE) && o->path == ETY_COMPARE && o->las == T_WORD) {
+       128 to 255 (a literal, a fold, a whole value written with a point:
+       144.0) takes the byte the constant stands for (p5encode): in a Word
+       comparison (ETY_COMPARE), or in the exact comparison (ETY_EXACT) of
+       the whole number written with a point */
+    if ((op == ETO_EQ || op == ETO_NE) && (o->path == ETY_COMPARE || o->path == ETY_EXACT)) {
         if (L->t.kind == ETN_VAR && L->t.type == T_BYTE && p5const(&R->t))
             R->flags |= P5F_SIGNEXT;
         if (R->t.kind == ETN_VAR && R->t.type == T_BYTE && p5const(&L->t))

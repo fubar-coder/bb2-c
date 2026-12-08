@@ -255,11 +255,15 @@ A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` va
 ## ADDED Requirements
 
 ### Requirement: A whole constant from 128 to 255 compared with a Byte variable is the byte it stands for
-In an equality comparison (`=`, `<>`) of a single Byte value and a single whole constant from 128 to 255 the constant SHALL be the byte it stands for, sign-extended like the byte; the constant may be a literal, a named constant or the value of a constant expression (`$80+$10`). Every other Byte context (`a.b=200`, arithmetic, `Case`) and the ordering comparisons SHALL keep the constant (an intended deviation from the original, kind F, #978).
+In an equality comparison (`=`, `<>`) of a single Byte value and a single whole constant from 128 to 255 the constant SHALL be the byte it stands for, sign-extended like the byte; the constant may be a literal, a named constant, the value of a constant expression (`$80+$10`) or a whole value written with a point (`144.0`, `143.5+0.5`, `72*2.0`, `1.44E2`); the Byte value is a variable, array element, field, function value or `Peek.b` (not `a+0` or `-a`), and what surrounds the comparison (an assignment to a Long, Quick or Float, an `If`, a parameter) does not change it. Every other Byte context (`a.b=200`, arithmetic, `Case`) and the ordering comparisons SHALL keep the constant (an intended deviation from the original, kind F, #978).
 
 #### Scenario: A literal and a folded value
 - **WHEN** a program executes `If a=$90 Then NPrint "a"`, `If a=$80+$10 Then NPrint "b"` and `If $90=a Then NPrint "c"` with `a.b=$90`
 - **THEN** it prints a, b and c (the original: nothing for the first and the third)
+
+#### Scenario: A whole constant written with a point
+- **WHEN** a program executes `If a=144.0 Then NPrint "f"`, `If 72*2.0=a Then NPrint "g"` and `If a=144.5 Then NPrint "h"` with `a.b=$90`
+- **THEN** it prints f and g, not h (the original: nothing)
 
 #### Scenario: Not equal and the ordering comparisons
 - **WHEN** a program executes `If a<>$80+$10 Then NPrint "d"` and `If a<200 Then NPrint "e"` with `a.b=$90`
