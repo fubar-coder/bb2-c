@@ -1,0 +1,20 @@
+# PREV_INTENDED measured by task 7.1 for task 7.5 (every Float literal read
+# as the nearest FFP value of its decimal text, design D11 item 4)
+#
+# prev = 735f43891 with PREV_NOTLARGER=ON; scratch change (not committed):
+# in libcall.c every literal with a point or an exponent takes the exact
+# path (fetchnum `exact = TRUE`, fetchfrac `fetchpoint2(..., TRUE, TRUE)`).
+# `ctest --preset all -R 'prev|corpus|compiler_|site_examples|ted_ab'`
+# (1,149 tests after the preset's label filter) on 2026-12-08, ted_ab
+# separately (its fixture, corpus, failed on t40_print's expectation).
+# No executable changed size; no library, no file TED writes, no CD
+# executable (corpus_cd_prev), no site example changed. Details:
+# reports/slice5-literals.md.
+corpus:t40_print
+corpus_runerr:t40_print
+blitz2_const_fold_values_prev:const-fold-values
+blitz2_const_fold_values_no_value_prev:const-fold-values-no-value
+blitz2_const_fold_values_operand_types_prev:const-fold-values-operand-types
+blitz2_expr_float_point_compare_prev:expr-float-point-compare
+blitz2_expr_fold_compare_point_prev:expr-fold-compare-point
+bug_orig_compiler_point_literal_overflow_prev:compiler-point-literal-overflow
