@@ -692,13 +692,30 @@ The value by the classes:
   and `p5cmpfall` compares the FFP values as the code does (`SPCmp` and the
   operator's Scc).
 
-A fold of Float class can therefore differ from its variable form in the
-last bit; the user accepted this deviation for decimal values (kind B,
-`docs/blitz2/deviations.md`). A Quick destination does not change it: the
-exact value is cut once. Where the original's values are the ones that
+A fold of Float class can therefore differ from its variable form by the
+rounding of a written value to the variable's type. The aim is a direction,
+not an absolute limit (the user, 2026-12-08: "Rundung des Werts" is a
+direction; for a Float or a Quick small differences that do not show in
+practical use are allowed, so not always only the last bit): kind B,
+`docs/blitz2/deviations.md`. A Quick destination does not change it: the
+exact value is cut once (`q.q=30000.3+0` is `$75304CCC`, `f.f=30000.3 :
+q=f` `$75304D00`). Where the original's values are the ones that
 move, they are in `docs/blitz2/deviations.md` (the rows of #1292 and
 "A constant expression with a point is computed with its written decimal
 values").
+
+### A whole constant compared with a Byte variable
+
+In an equality comparison (`=`, `<>`) of one Byte value and one whole
+constant from 128 to 255 the constant is the byte it stands for, sign
+extended like the byte (#978): `If a=$90` with `a.b=$90` is true. This holds
+for the value of a fold too (`If a=$80+$10`, `$80+$10=a`, `a<>$80+$10`); the
+typing pass marks a constant subtree compared with a Byte variable
+(`P5F_SIGNEXT`) and `p5encode` writes its value as the byte. The ordering
+comparisons (`a<200`) and every other Byte context keep the constant
+(`x.w=a+($80+$10)` is -112+144 = 32). The original never matches these
+comparisons (the constant stays $0090 beside the byte's $FF90): a fixed
+original bug, kind F, #978 (`docs/blitz2/deviations.md`).
 
 ### Division by Zero of two constants
 

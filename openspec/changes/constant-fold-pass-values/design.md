@@ -976,6 +976,38 @@ Findings of task 7.4 (2026-12-08):
   with variables, round entry "Slice 5 item 3 covers
   BitTst/BitSet/BitClr/BitChg ...").
 
+Findings of #1297 and the issues of slice 5 (2026-12-09; the user's entry
+"Task 7.4/#1297 findings: whole values with a point; two port bugs"):
+
+* #1297 (`2e3ca7bb3`): a constant evaluation takes whole values only
+  (`p5constwhole`); `#c=1.9`, `#c=Pi`, `#c=32767.9`, `#c=1.5 LSR 1`,
+  `#c=3.5 ASR 1`, `#c=-(1.5 LSR 1)`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0` and
+  `z.l=~1.5~` are "Illegal Constant Expression", as in the originals. This
+  replaces the finding of task 7.2 above ("`#c=1.5 LSR 1` is 0 ...
+  named, not resolved"): the refusal exists now, for every non-whole
+  value. #1296 (a negated constant with a point is "Illegal Constant
+  Expression" in a constant evaluation, `#c=-1.5`, the "Unchanged and
+  named" finding of task 7.2) is closed as moot by #1297.
+* A whole value reached through a point stays taken (`#c=2.0` 2,
+  `#c=1.5 LSL 1` 3, `#c=4 LSL 1.5` 8, `#c=2.5 AND 1` 0), which the
+  originals refuse (all four, measured with blitz2 1.95): the user's answer "Bleibt, als Abweichung erklärt
+  (Recommended)"; a kind-B row in `docs/blitz2/deviations.md`, a sentence
+  and a scenario in the delta's "A constant evaluation keeps its values
+  and errors". No test runs `MOVEQ #2.0,d0`; the row names the sources
+  the tests `const-eval` run.
+* New issues, none of them fixed in slice 5 (the user: "Ja, zwei Issues
+  (Recommended)" for the first two): #1299 (`rl.l=a BitTst 2` is 65535
+  under a Long destination, the original -1; bug-port), #1300 (a constant
+  evaluation beyond the Long range, `#b1=5000000000000000000.0`, gives 0
+  instead of "Numeric Over Flow"; bug-port), #1295 (tests of `BitTst`, `BitSet`, `BitClr` and `BitChg` with
+  variables and of their precedence, the finding of task 7.4 above), #1298 (the
+  Word counterpart of #978: a Word variable compared with a constant from
+  32768 to 65535 never matches, `If w=$9000`; a change of its own).
+* Open: the width of #978's comparison for a folded value is measured by
+  an analyst (the #978 row of `docs/blitz2/deviations.md` is left as it
+  is until that report); the website's expressions page (`site/`) is
+  another agent's.
+
 ## Size (blitz2-compiler, estimates unless marked)
 
 | Part | Bytes |
