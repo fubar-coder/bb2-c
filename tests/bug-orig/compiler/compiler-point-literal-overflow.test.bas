@@ -4,9 +4,10 @@
 ; 2147483647.0 and 2.147483647e9), although the value is in the range of
 ; a Float.
 ; Correct: the literal compiles to its value rounded to the nearest Float
-; (2^31, $80000060), as the reference literal does; a literal the
-; original reads keeps its value bit for bit (case unchanged: the values
-; of the original's path, 1.3 not the nearest Float $A6666641).
+; (2^31, $80000060), as the reference literal does; a literal that is
+; exactly a Float keeps its value (case unchanged), and every literal is
+; the nearest Float of its text (1.3 $A6666641, the original's path
+; $A6666741: a declared deviation, kind B).
 !TestCase{point_literal}
   rf.f=2147483647.0
   rg.f=2.147483647e9
@@ -22,7 +23,7 @@
   rf=1e10 : !CheckEq{Peek.l(&rf),$9502F962,"e10"}
   rf=1.0e5 : !CheckEq{Peek.l(&rf),$C3500051,"p1_0e5"}
   rf=32767.9999 : !CheckEq{Peek.l(&rf),$80000050,"p32767_9999"}
-  rf=1.3 : !CheckEq{Peek.l(&rf),$A6666741,"p1_3"}
-  ; a fraction of value 0 with more than 9 digits: the original's path
+  rf=1.3 : !CheckEq{Peek.l(&rf),$A6666641,"p1_3"}
+  ; a fraction of value 0 with more than 9 digits
   rf=1.0000000000 : !CheckEq{Peek.l(&rf),$80000041,"zero_fraction"}
 !EndTestCase

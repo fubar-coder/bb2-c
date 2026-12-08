@@ -82,9 +82,9 @@
 !EndTestCase
 
 !TestCase{lone_literal_fold}
-  ; a lone literal keeps its reading (#1239, const-fold-values, case
-  ; lone_literal); beside it the fold of the same literal: the original lf2
-  ; $A6666741, D2f the nearest Float of 1.3
+  ; the fold of a literal; the lone literal is the same nearest Float
+  ; (const-fold-values, case lone_literal): the original lf2 $A6666741,
+  ; D2f the nearest Float of 1.3
   lf2.f=1.3+0
   !CheckEq{Peek.l(&lf2),$A6666641,"lf2"}
 !EndTestCase

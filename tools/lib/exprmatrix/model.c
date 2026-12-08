@@ -346,6 +346,41 @@ static uint32_t ffp_of(struct rat a)
     return mf_div(n, d);
 }
 
+/* the nearest FFP value of a written constant with a point (a >= 0, a
+   value on the midpoint of two Floats up): the compiler's reading of the
+   literal (libcall.c decffp); the largest Float above it, 0 below the
+   smallest */
+static uint32_t ffp_near(struct rat a)
+{
+    __int128 n = a.n, d = a.d, m, r;
+    int e = 0, exp;
+
+    if (!a.ok || n <= 0)
+        return 0;
+    while (n >= d * ((__int128)1 << 24)) {     /* to 2^23 <= n/d < 2^24 */
+        d <<= 1;
+        e++;
+    }
+    while (n < d * ((__int128)1 << 23)) {
+        n <<= 1;
+        e--;
+    }
+    m = n / d;
+    r = n - m * d;
+    if (2 * r >= d)
+        m++;
+    if (m == (__int128)1 << 24) {
+        m >>= 1;
+        e++;
+    }
+    exp = e + 24 + 64;                         /* the value is m/2^24 * 2^(e+24) */
+    if (exp > 127)
+        return 0xffffff7fu;
+    if (exp < 0)
+        return 0;
+    return (uint32_t)m << 8 | (uint32_t)exp;
+}
+
 /* ---------------------------------------------------------- library routines */
 
 /* bblibsrc/lmullib lmultiply (CD): magnitudes, the cross products added
@@ -908,19 +943,8 @@ static void constant(struct ev *e, const char *text, int *T, struct reg *r)
     r->isconst = 1;
     r->id = a;
     r->lit = a;
-    if (isfloat) {
-        /* fetchpoint2: whole + digits/10^n, in FFP */
-        const char *p = strchr(text, '.');
-        int32_t whole = (int32_t)strtol(text, NULL, 10), digits = 0, div = 1;
-
-        for (p++; *p; p++) {
-            digits = digits * 10 + (*p - '0');
-            div *= 10;
-        }
-        ffp = mf_flt(whole);
-        if (digits)
-            ffp = mf_add(mf_div(mf_flt(digits), mf_flt(div)), ffp, 0);
-    }
+    if (isfloat)
+        ffp = ffp_near(a);              /* fetchpoint2: the nearest Float */
     if (t == 0) {
         if (isfloat)
             goto dofloat;
@@ -2887,24 +2911,17 @@ static __int128 floordiv128(__int128 a, __int128 b)
     return q;
 }
 
-/* the Float of a written constant with a point: fetchpoint2's whole +
-   digits / 10^n in FFP, more digits than a Long holds by the exact value */
+/* the Float of a written constant with a point: fetchpoint2's nearest
+   Float of its written value */
 static uint32_t pc_float(const char *text)
 {
-    const char *p = strchr(text, '.');
-    int32_t whole = (int32_t)strtol(text, NULL, 10), digits = 0, div = 1;
-    uint32_t f;
+    struct rat a = rat_text(text);
 
-    if (strlen(p + 1) > 9 || strtod(text, NULL) > 2147483647.0)
+    if (!a.ok)
         return ffp_dbl(strtod(text, NULL));
-    for (p++; *p; p++) {
-        digits = digits * 10 + (*p - '0');
-        div *= 10;
-    }
-    f = mf_flt(whole);
-    if (digits)
-        f = mf_add(mf_div(mf_flt(digits), mf_flt(div)), f, 0);
-    return f;
+    if (a.n < 0)
+        return ffp_near(rat_make(-a.n, a.d)) | 0x80;
+    return ffp_near(a);
 }
 
 /* the FFP of an exact value (a variable's) */

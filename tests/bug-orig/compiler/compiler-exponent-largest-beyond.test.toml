@@ -1,0 +1,16 @@
+# compiler-exponent-largest-beyond.test.bas: an original bug (#1294), fixed
+# in the port: the compile fails at the line of the literal; the original
+# compiles it to the largest Float and the program runs
+fixed-orig = 1294
+
+[asserts]
+compile = "== \"error 11 Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig195"]
+compile = "== ok"
+"end.case" = "exists"
+"end.run" = "exists"
+rc = "== 0"
