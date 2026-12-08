@@ -1494,6 +1494,9 @@ TEST_CASE("exprtyping: the issues' constant expressions fold to their variable f
         { "3 LSR 3", ET_QUICK, 3, 8 },              // #1236: the shift exception
         { "-(1 LSR 7)", ET_QUICK, 0, 1 },           // not through a unary minus
         { "20000+20000", ET_NONE, 40000, 1 },       // a Word sum a Long
+        { "1.5 LSL 2", ET_BYTE, 6, 1 },             // a shifted constant with a point: its Quick variable's
+        { "(1.5 LSL 2)+3", ET_LONG, 9, 1 },         // folded up to the root
+        { "1.5 LSR 1", ET_QUICK, 3, 4 },
     };
 
     for (const auto &c : cases) {
@@ -1846,6 +1849,7 @@ TEST_CASE("exprtyping: a constant divisor 0 as the fold computes it", "[exprtypi
         { "7 MOD (2 - 2)", ET_LONG, true, 1 },
         { "1 / 3", ET_LONG, true, 0 },
         { "1 + 0", ET_LONG, true, 0 },                      // no division
+        { "1 / (0.5 LSL 1 - 1)", ET_FLOAT, true, 1 },       // a shifted constant with a point
         { "1 / (0.1 * 3)", ET_FLOAT, false, -1 },           // no decimal values: not known
     };
 

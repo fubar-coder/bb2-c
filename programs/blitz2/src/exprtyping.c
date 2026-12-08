@@ -243,47 +243,6 @@ static int has_qcls(const struct exprtyping_node *n)
     }
 }
 
-/* a constant written with a point somewhere in the subtree */
-static int has_point(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;; n = n->l) {
-        switch (n->kind) {
-        case ETN_VAR: return 0;
-        case ETN_CONST: return n->point;
-        case ETN_BIN:
-            if (has_point(n->r))
-                return 1;
-            break;
-        default: break;
-        }
-    }
-}
-
-/* a constant subtree with a shift of a constant with a point: not folded,
-   the shifted constant is a Quick ("Wie eine Quick-Variable", the answer
-   of expr-tree-5 on bit operators and shifts with fractions) */
-static int shifts_point(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;; n = n->l) {
-        switch (n->kind) {
-        case ETN_BIN:
-            if ((is_shift(n->op) && has_point(n->l)) || shifts_point(n->r))
-                return 1;
-            break;
-        case ETN_NEG:
-        case ETN_NOT: break;
-        default: return 0;
-        }
-    }
-}
-
-static int folded(const struct exprtyping_node *n)
-{
-    return isconst(n) && !shifts_point(n);
-}
-
 /* a constant with a point in an operand of a bit operator, shift or NOT,
    not looking into a comparison: its result is a whole boolean, its
    operands are no operands of the bit operator.  Fixed (#1243): the search
@@ -879,14 +838,14 @@ static unsigned dry_type(struct ctx *c, struct exprtyping_node *n, unsigned want
    value-identical, task 4.7) and the unary minus, not a constant subtree */
 static int q48_class(const struct exprtyping_node *n)
 {
-    return n->cls == ET_QUICK && !folded(n) && (n->kind == ETN_NEG || (n->kind == ETN_BIN && is_arith(n->op)));
+    return n->cls == ET_QUICK && !isconst(n) && (n->kind == ETN_NEG || (n->kind == ETN_BIN && is_arith(n->op)));
 }
 
 /* a shift of Quick class (task 4.4): a Quick left operand, or the shift
    exception (E) of a whole one; typed by frac_shift */
 static int q_shift(const struct exprtyping_node *n)
 {
-    return n->cls == ET_QUICK && n->kind == ETN_BIN && is_shift(n->op) && !folded(n);
+    return n->cls == ET_QUICK && n->kind == ETN_BIN && is_shift(n->op) && !isconst(n);
 }
 
 /* the format of a fractional value (ETF_*) as the bits of the model's
@@ -919,7 +878,7 @@ static unsigned frac_other(struct ctx *c, struct exprtyping_node *n, unsigned wa
 static unsigned frac_side(struct ctx *c, struct exprtyping_node *n, unsigned want, int force, unsigned *from)
 {
     stackcheck();
-    if (folded(n)) {
+    if (isconst(n)) {
         *from = ETY_CONST;
         return FW_WHOLE;
     }
@@ -1030,7 +989,7 @@ static int q16_wide(struct ctx *c, struct exprtyping_node *n)
 
     stackcheck();
     for (;; n = n->l) {
-        if (folded(n)) {
+        if (isconst(n)) {
             struct rq a = const_value(n);
 
             return !a.ok || !rq_fits(a, ET_QUICK);
@@ -1164,7 +1123,7 @@ static __attribute__((noinline)) int frac_pre(struct ctx *c, struct exprtyping_n
         }
         break;
     }
-    if (folded(n->l) || n->l->cls != ET_QUICK) {
+    if (isconst(n->l) || n->l->cls != ET_QUICK) {
         unsigned fl = frac_side(c, n->l, lw, lfo, &lf), rf, fr = frac_right(c, n, k, w, fo, &rf);
 
         *f = frac_post(c, n, k, w, fo, fl, lf, fr, rf);
@@ -1397,7 +1356,7 @@ static unsigned wb_need1(const struct exprtyping_node *n)
 
     if (n->wbn)
         return n->wbn - 1u;
-    if (folded(n)) {
+    if (isconst(n)) {
         struct rq a = const_value(n);
 
         return a.ok ? wb_vbits(rq_floor(a)) : 32;
@@ -1431,7 +1390,7 @@ static unsigned wb_need1(const struct exprtyping_node *n)
     case ETO_SUB: return tmax(l, r) + 1;
     case ETO_MUL: return l + r;
     case ETO_DIV:
-        if (folded(n->r)) {
+        if (isconst(n->r)) {
             struct rq d = const_value(n->r);
 
             if (d.ok && rq_isint(d) && (d.n >= 2 || d.n <= -2))
@@ -1450,7 +1409,7 @@ static unsigned wb_need(const struct exprtyping_node *top)
     struct exprtyping_node *n = (struct exprtyping_node *)top;
 
     stackcheck();
-    while (!n->wbn && !folded(n) && (n->cls != ET_QUICK || n->kind == ETN_VAR)
+    while (!n->wbn && !isconst(n) && (n->cls != ET_QUICK || n->kind == ETN_VAR)
            && (n->kind == ETN_NEG || n->kind == ETN_NOT
                || (n->kind == ETN_BIN && !exprtype_iscompare(n->op) && n->op < ETO_BITTST && n->cls != ET_FLOAT
                    && !is_shift(n->op) && n->op != ETO_POW))) {
@@ -1762,7 +1721,7 @@ static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, 
     *res = 0;
     if (c->refused)
         return 1;
-    if (folded(n)) {
+    if (isconst(n)) {
         /* a bit operator or shift of constants that is the expression under
            a wanted Float: its whole value converted at the end (Q-B: 3 AND 3
            3.0, 3 LSL 2 12.0), a constant with a point as its operand
@@ -1909,7 +1868,7 @@ static unsigned typed(struct ctx *c, struct exprtyping_node *top, unsigned want,
    value whole */
 static int q16_range(const struct exprtyping_node *n, int64_t *lo, int64_t *hi, int *whole)
 {
-    if (folded(n)) {
+    if (isconst(n)) {
         struct rq a = const_value(n);
         int64_t m;
 
@@ -2069,7 +2028,7 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
             t = ET_LONG;
             res->consumer = ETC_FLOOR;  /* rounded down (spec: the conversion to a whole destination) */
         }
-    } else if ((has_quick(root) || (is_cmp(root) && !folded(root) && has_qcls(root))) && want != ET_FLOAT
+    } else if ((has_quick(root) || (is_cmp(root) && !isconst(root) && has_qcls(root))) && want != ET_FLOAT
                && !is_floaty(root)
                && !(root->cls != ET_QUICK
                     && (root->kind == ETN_NEG || (root->kind == ETN_BIN && is_arith(root->op))))) {
@@ -2104,7 +2063,7 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
         c.wrap = wb_width(want);    /* a whole destination wraps */
         t = typed(&c, root, want, 0, BIT_NONE);
     }
-    if (!c.refused && folded(root) && !is_literal(root))
+    if (!c.refused && isconst(root) && !is_literal(root))
         t = fold_type(root, want, t);
     if (!c.refused && want && t != want) {
         if (t == ET_STRING || want == ET_STRING)

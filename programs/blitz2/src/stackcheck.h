@@ -5,7 +5,7 @@
  * exprtree_climb), a CNIF or CSIF after another on one line (docnif,
  * docsif), the typing pass over the finished tree (its walks in eval.c,
  * p5*, and in exprtyping.c) and the walks of an operand at every new
- * operator (exprtyping_isconst, p5point, p5shpoint; they loop over the
+ * operator (exprtyping_isconst, p5point, p5const; they loop over the
  * left operands, so a chain of one precedence, bounded only by the line,
  * is no recursion).  The limits of the original's tables (exprtree.h
  * EXPRTREE_PENDING, the 32 pending elements of eval.c, P5DEPTH) do not

@@ -657,13 +657,10 @@ Findings of task 5.1 (2026-12-07; `reports/slice4.md`):
   `a$=1/(0.1*3*10-3)` are "Type Mismatch" before and after; a numeric
   operand in a string comparison (`If a$="x" AND 1/(1/2)`) is a tree of
   the pass (the comparison is its leaf).
-- **A divisor the pass does not fold** (a shifted constant with a
-  point; slice 5, D11, task 7.2 folds it, and `x.f=1/(0.5 LSL 1 - 1)` is
-  then "Division by Zero"): no compile-time check, as before. `x.f=1/(0.5 LSL 1 - 1)`: the
-  classes give the divisor 0 (`0.5 LSL 1` is the Quick 1.0); the pass
-  writes the code, and the program stops at run time with the CPU's
-  division trap ("Software Failure"), as its variable form `h.q=0.5 :
-  y.f=1/(h LSL 1 - 1)` does. No error is invented.
+- **A divisor with a shifted constant with a point**: folded since task
+  7.2 (D11) like every other constant divisor: `x.f=1/(0.5 LSL 1 - 1)` is
+  "Division by Zero" (`0.5 LSL 1` is the Quick 1.0); the original refuses
+  `0.5 LSL 1` ("Illegal Operator for Type", measured with `orig195`).
 - **Moved from 5.2:** with `p5foldbuild`, `p5foldchain`, `p5known`,
   `p5buildvalue` and the build's divisor value (`p5divbuild`, the `div0`
   field) gone, `p5buildval`, `p5buildval1`, `p5ffpbuild`, `p5ffpbuild1`,
@@ -861,6 +858,31 @@ user (the coordinator asks):
    The delta says yes for the count and for the subtree (the value is the
    Quick variable's), with the warning only where a constant operand's
    own fraction is cut.
+
+**Findings of task 7.2** (2026-12-08): with `shifts_point`/`p5shpoint`
+gone, `folded()` is `exprtyping_isconst` and `p5folded()` is `p5const`;
+the `p5constresult` branch for a shifted constant and `p5divcheck`'s "not
+folded" case went with them. `blitz2-compiler` 213,872 -> 213,336 bytes
+(-536). Measured on the emulator:
+- `rb.b=1.5 LSL 2` 6, `(1.5 LSL 2)+3` 9, each the code of the constant it
+  folds to (`expr-tsr-shift-point`, case
+  `folded_like_its_quick_variable_form`); `x.f=1/(0.5 LSL 1 - 1)` "Division
+  by Zero" at its line, before a Function at the end of the expression
+  ("Procedure not found" first, as `first-div0-point`); the original
+  (`orig195`) refuses `0.5 LSL 1` ("Illegal Operator for Type"), so no
+  kind-B row: D5's row covers the family.
+- A constant evaluation takes the pass's folded value as every other
+  folded tree: the Quick converted to a Long rounded down (`#c=1.5 LSR 1`
+  is 0, the Quick .75; `#p5=1.5 LSL 2` 6 as before). Task 7.2's text
+  expected "a non-whole value in a constant evaluation stays refused as for
+  any non-whole value"; no such general rule exists (`#p1=1.9` is 1,
+  `#p8=32767.9` 32767), and the removed branch was the only place that
+  refused a non-whole Quick result. Named for the coordinator (open
+  point), not resolved by an added refusal.
+- Unchanged and named: a negative constant with a point in a constant
+  evaluation (`#c=-1.5`, `#c=-1.5 LSL 1`, `#c=-2.0 LSL 1`, `#c=-1.5 AND 3`)
+  is "Illegal Constant Expression", in this and the previous commit's
+  compiler; `#c=-(1.5 LSR 1)` and `#c=3.5 ASR 1` compile.
 
 ## Size (blitz2-compiler, estimates unless marked)
 

@@ -702,10 +702,10 @@ decided at the end of the expression, before any code is written
 `a.l=1/(100+28-128)+nofunc{}` (an intermediate value beyond 127) and
 `x.f=1/(0.1*3-0.3)+nofunc{}` are "Procedure not found". In a tree the classes
 do not type (a string in it) each division of two constants is classed as
-an evaluation of its own (`If a$="x" AND 1/(1/2) Then End`). A divisor the
-pass does not fold (a shifted constant with a point) is computed at run time
-as its variable form: `x.f=1/(0.5 LSL 1 - 1)` compiles and stops at run time
-with the CPU's division trap.
+an evaluation of its own (`If a$="x" AND 1/(1/2) Then End`). A divisor with
+a shifted constant with a point is folded as its Quick variable form computes
+it: `x.f=1/(0.5 LSL 1 - 1)` is "Division by Zero" (the original refuses the
+constant with a point as the shifted operand, "Illegal Operator for Type").
 
 ### The depth of a constant tree
 

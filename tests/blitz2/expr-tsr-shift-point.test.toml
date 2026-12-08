@@ -13,7 +13,7 @@ output = "== \".75\n4\n6\n\""
 
 # the original's values (blitz2 1.95 with the CD's libraries), as measured:
 [deviations."compiler=orig195"]
-compile = "== \"error 13 Illegal Operator for Type\""
+compile = "== \"error 20 Illegal Operator for Type\""
 rc = "not exists"
 "end.case" = "not exists"
 "end.run" = "not exists"

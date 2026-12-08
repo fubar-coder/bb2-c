@@ -62,8 +62,13 @@
 # comparison without an exact difference, false by SPCmp; the commit
 # before gave "Illegal Operator for Type", the constant having no value),
 # div0-string-tree (a string comparison beside the division: the
-# comparison is a Word leaf of the tree, which the classes type).  The
-# others stay:
+# comparison is a Word leaf of the tree, which the classes type).
+# div0-point-shift: the divisor 0.5 LSL 1 - 1, a shifted constant with a
+# point, is folded as its Quick variable form computes it (0) and is
+# "Division by Zero" (task 7.2, the user's answer of 2026-12-08 "Diese
+# Ausnahme kann also raus"); first-div0-shift the same before a Function,
+# checked at the end of the expression: "Procedure not found".  The others
+# stay:
 # first-div0-type-hash (a constant evaluation), first-type-quick and
 # first-type-float (1/2 keeps its fraction under a Quick or Float
 # destination: no error of the division), div0-point.
@@ -85,6 +90,8 @@
 "div0-fallback.bas" = "basic-compile"
 "div0-compare.bas" = "basic-compile"
 "div0-string-tree.bas" = "basic-compile"
+"div0-point-shift.bas" = "basic-compile"
+"first-div0-shift.bas" = "basic-compile"
 
 [asserts]
 "data.lib-float.bas" = "== \"error 2 Illegal Constant Expression\""
@@ -142,3 +149,5 @@
 "data.div0-fallback.bas" = "== \"error 2 Division by Zero\""
 "data.div0-compare.bas" = "== \"error 2 Division by Zero\""
 "data.div0-string-tree.bas" = "== \"error 2 Division by Zero\""
+"data.div0-point-shift.bas" = "== \"error 2 Division by Zero\""
+"data.first-div0-shift.bas" = "== \"error 2 Procedure not found\""

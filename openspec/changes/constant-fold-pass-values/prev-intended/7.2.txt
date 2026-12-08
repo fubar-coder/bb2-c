@@ -1,0 +1,42 @@
+# PREV_INTENDED of task 7.2 (a shift of a constant with a point is folded
+# like a Quick variable, design D11 item 1)
+#
+# prev = 735f43891 with PREV_NOTLARGER=ON; `ctest --preset all -R
+# 'prev|corpus|compiler_|site_examples|ted_ab|blitz2_expr|blitz2_const|
+# blitz2_literal'` (1,581 tests) on 2026-12-08. Every changed executable
+# is smaller (the shifted constant folded: 12 to 828 bytes less), none
+# larger; no library, no file TED writes, no CD executable changed. The
+# site example keeps its output (5,176 -> 5,164 bytes). const-eval:
+# `#p10=1.5 LSR 1` compiles (0) where the previous compiler refused it;
+# const-eval-errors/div0-point-shift.bas: "Division by Zero" where the
+# previous compiler wrote an executable.
+blitz2_const_eval_errors_prev:const-eval-errors/div0-point-shift.bas
+blitz2_const_eval_prev:const-eval
+blitz2_expr_tsr_shift_point_prev:expr-tsr-shift-point
+bug_orig_compiler_expr_1235_db_a_01_prev:compiler-expr-1235-db-a-01
+bug_orig_compiler_expr_1235_db_a_now_01_prev:compiler-expr-1235-db-a-now-01
+bug_orig_compiler_expr_1235_db_b_01_prev:compiler-expr-1235-db-b-01
+bug_orig_compiler_expr_1235_db_b_now_01_prev:compiler-expr-1235-db-b-now-01
+bug_orig_compiler_expr_1235_dl_a_now_01_prev:compiler-expr-1235-dl-a-now-01
+bug_orig_compiler_expr_1235_dl_b_now_01_prev:compiler-expr-1235-dl-b-now-01
+bug_orig_compiler_expr_1235_dw_a_now_01_prev:compiler-expr-1235-dw-a-now-01
+bug_orig_compiler_expr_1235_dw_b_now_01_prev:compiler-expr-1235-dw-b-now-01
+bug_orig_compiler_expr_1235_i1_i_now_c_01_prev:compiler-expr-1235-i1-i-now-c-01-runerrs
+bug_orig_compiler_expr_1235_i1_i_now_u_01_prev:compiler-expr-1235-i1-i-now-u-01
+bug_orig_compiler_expr_1235_i1_j_now_c_01_prev:compiler-expr-1235-i1-j-now-c-01-runerrs
+bug_orig_compiler_expr_1235_i2_i_now_c_01_prev:compiler-expr-1235-i2-i-now-c-01-runerrs
+bug_orig_compiler_expr_1235_i2_i_now_u_01_prev:compiler-expr-1235-i2-i-now-u-01
+bug_orig_compiler_expr_1235_i2_j_now_c_01_prev:compiler-expr-1235-i2-j-now-c-01-runerrs
+bug_orig_compiler_expr_1235_if_a_now_01_prev:compiler-expr-1235-if-a-now-01
+bug_orig_compiler_expr_1235_if_b_now_01_prev:compiler-expr-1235-if-b-now-01
+bug_orig_compiler_expr_1235_pl_a_now_01_prev:compiler-expr-1235-pl-a-now-01
+bug_orig_compiler_expr_1235_pl_b_now_01_prev:compiler-expr-1235-pl-b-now-01
+bug_orig_compiler_expr_1235_print_a_now_01_prev:compiler-expr-1235-print-a-now-01
+bug_orig_compiler_expr_1235_print_b_now_01_prev:compiler-expr-1235-print-b-now-01
+bug_orig_compiler_expr_1235_pw_a_now_01_prev:compiler-expr-1235-pw-a-now-01
+bug_orig_compiler_expr_1235_pw_b_now_01_prev:compiler-expr-1235-pw-b-now-01
+corpus_exprmatrix_dq_a_base_01_prev:dq-a-base-01
+corpus_exprmatrix_dq_b_base_01_prev:dq-b-base-01
+corpus_exprmatrix_pq_a_base_01_prev:pq-a-base-01
+corpus_exprmatrix_pq_b_base_01_prev:pq-b-base-01
+site_examples_run:page-compared-with-original-expressions-type-system-20

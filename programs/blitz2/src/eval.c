@@ -5512,29 +5512,10 @@ static BOOL p5point(const struct exprtyping_node *n)
     }
 }
 
-/* a shift of a constant with a point in the subtree (the pass does not
-   fold it: the shifted constant is a Quick; Fixed (#1267): the left
-   operands are its loop, as p5point's) */
-static BOOL p5shpoint(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;;) {
-        switch (n->kind) {
-        case ETN_BIN:
-            if ((n->op >= ETO_LSL && n->op <= ETO_ASR && p5point(n->l)) || p5shpoint(n->r))
-                return TRUE;
-            break;
-        case ETN_NEG:
-        case ETN_NOT: break;
-        default: return FALSE;
-        }
-        n = n->l;
-    }
-}
-
-/* a constant subtree of the pass: exprtyping's (a constant, its minus
-   signs, an operation of two) and Not of one (its value by the classes, exprtyping_constvalue).  It
-   recurses on the right operands only, as exprtyping_isconst */
+/* a constant subtree of the pass, whose value it folds: exprtyping's (a
+   constant, its minus signs, an operation of two) and Not of one (its value
+   by the classes, exprtyping_constvalue).  It recurses on the right operands
+   only, as exprtyping_isconst */
 static BOOL p5const(const struct exprtyping_node *n)
 {
     stackcheck();
@@ -5551,12 +5532,6 @@ static BOOL p5const(const struct exprtyping_node *n)
         }
         n = n->l;
     }
-}
-
-/* a constant subtree whose value the pass folds */
-static BOOL p5folded(const struct exprtyping_node *n)
-{
-    return p5const(n) && !p5shpoint(n);
 }
 
 static BOOL p5isbit(unsigned op)
@@ -6700,7 +6675,7 @@ static BOOL p5pow2mul(const struct exprtyping_node *n)
         const struct exprtyping_node *c = i ? n->l : n->r, *o = i ? n->r : n->l;
         struct p5q v;
 
-        if (!p5folded(c) || p5folded(o) || p5mixkind(o) != 2)
+        if (!p5const(c) || p5const(o) || p5mixkind(o) != 2)
             continue;
         v = p5qval(c);
         if (v.ok && v.d == 1 && v.n >= 2 && v.n <= 32768 && !(v.n & (v.n - 1)))
@@ -6724,7 +6699,7 @@ static int p5log2(int64_t v)
 /* a 16.16 operand of p5fastmark: not a constant, held as a Quick */
 static BOOL p5fastq(const struct p5node *k)
 {
-    return !p5folded(&k->t) && p5mixkind(&k->t) == 2 && k->dt == T_QUICK && k->df == ETF_TYPE;
+    return !p5const(&k->t) && p5mixkind(&k->t) == 2 && k->dt == T_QUICK && k->df == ETF_TYPE;
 }
 
 static void p5nopall(struct p5node *p, struct p5node *keep);
@@ -6743,7 +6718,7 @@ static void p5fastmark(struct p5node *p)
         return;
     }
     if (p->t.op == ETO_DIV) {
-        if (!p5fastq(L) || !p5folded(&R->t) || R->df != ETF_TYPE
+        if (!p5fastq(L) || !p5const(&R->t) || R->df != ETF_TYPE
             || (R->dt != T_BYTE && R->dt != T_WORD && R->dt != T_LONG))
             return;
         v = p5qval(&R->t);
@@ -6784,7 +6759,7 @@ static void p5fastmark(struct p5node *p)
     if (O->df != ETF_TYPE)
         return;
     p->ffp = Q == R;                            /* the 16.16 value on the right */
-    if (p5folded(&O->t)) {
+    if (p5const(&O->t)) {
         v = p5qval(&O->t);
         if (!v.ok)
             return;
@@ -7193,7 +7168,7 @@ static BOOL p5modconst(const struct p5node *R, LONG *m)
 {
     struct p5q v;
 
-    if (!p5folded(&R->t) || R->df != ETF_TYPE
+    if (!p5const(&R->t) || R->df != ETF_TYPE
         || (R->dt != T_BYTE && R->dt != T_WORD && R->dt != T_LONG && R->dt != T_QUICK))
         return FALSE;
     v = p5qval(&R->t);
@@ -7209,7 +7184,7 @@ static BOOL p5modfrac(const struct p5node *R)
 {
     LONG m;
 
-    return p5folded(&R->t) && !p5modconst(R, &m);
+    return p5const(&R->t) && !p5modconst(R, &m);
 }
 
 /* perf-fastpaths design decision 3: a Quick Mod whose divisor R is a
@@ -7222,7 +7197,7 @@ static BOOL p5modpow2const(const struct p5node *R, LONG *m)
     struct p5q v;
     int64_t a;
 
-    if (!p5folded(&R->t) || R->df != ETF_TYPE)
+    if (!p5const(&R->t) || R->df != ETF_TYPE)
         return FALSE;
     v = p5qval(&R->t);
     if (!v.ok || !v.n)
@@ -7247,7 +7222,7 @@ static BOOL p5modpow2whole(const struct p5node *R, UWORD t, LONG *m)
     int64_t a;
     WORD k = 0;
 
-    if (!p5folded(&R->t) || R->df != ETF_TYPE)
+    if (!p5const(&R->t) || R->df != ETF_TYPE)
         return FALSE;
     v = p5qval(&R->t);
     if (!v.ok || v.d != 1 || !v.n || v.n < -((int64_t)1 << 30) || v.n > (int64_t)1 << 30)
@@ -7298,7 +7273,7 @@ static BOOL p5divpow2(const struct p5node *R, UWORD t, LONG *k)
     int64_t a;
     LONG n = 0;
 
-    if ((t != T_BYTE && t != T_WORD && t != T_LONG) || !p5folded(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
+    if ((t != T_BYTE && t != T_WORD && t != T_LONG) || !p5const(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
         return FALSE;
     v = p5qval(&R->t);
     if (!v.ok || v.d != 1 || v.n < 2 || (v.n & (v.n - 1)))
@@ -7318,7 +7293,7 @@ static BOOL p5divwordconst(const struct p5node *R)
 {
     struct p5q v;
 
-    if (!p5folded(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
+    if (!p5const(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
         return FALSE;
     v = p5qval(&R->t);
     return v.ok && v.d == 1 && p5fits(v.n, T_WORD) && (v.n < -1 || v.n > 1);
@@ -7404,7 +7379,7 @@ static BOOL p5wordval(const struct p5node *p)
 
     if (p->df != ETF_TYPE)
         return FALSE;
-    if (!p5folded(&p->t))
+    if (!p5const(&p->t))
         return p->dt == T_BYTE || p->dt == T_WORD;
     v = p5qval(&p->t);
     return v.ok && v.d == 1 && p5fits(v.n, T_WORD);
@@ -7718,9 +7693,9 @@ static void p5bin(struct p5node *p, UWORD r)
             } else if (p5modconst(R, &m)) {
                 if (!p5prep)
                     p5qmod(r, TRUE, m);         /* a whole constant divisor */
-            } else if (!p5prep && !p5folded(&R->t))
+            } else if (!p5prep && !p5const(&R->t))
                 p5qmod(r, FALSE, 0);            /* whole at run time, else q16mod */
-            else if (p5folded(&R->t) && !p5qval(&R->t).n) {
+            else if (p5const(&R->t) && !p5qval(&R->t).n) {
                 /* a constant 0: the trap */
                 p5callin(q48mod, r, T_QUICK, FALSE, T_QUICK, FALSE, FALSE, TRUE);
                 p5callout(r, FALSE);
@@ -8144,9 +8119,8 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
    its FFP value of the fallback (p5ffpfall), a comparison without
    one by SPCmp (p5cmpfall).  In a tree the classes do not type (cls
    FALSE: p5end's first branch, a string in it) each such / or Mod is
-   typed by the classes as an evaluation of its own.  A divisor the pass
-   does not fold (a shifted constant with a point) is computed at run
-   time, as its variable form.  The left operands are a loop */
+   typed by the classes as an evaluation of its own.  The left operands
+   are a loop */
 static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
 {
     unsigned warn;
@@ -8159,10 +8133,8 @@ static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
         switch (n->kind) {
         case ETN_BIN:
             if ((n->op == ETO_DIV || n->op == ETO_MOD) && p5const(n)) {
-                if (!p5folded(n->r)
-                    || (cls ? !exprtyping_foldcls(n)
-                            : exprtyping_classify((struct exprtyping_node *)n, ET_NONE, &warn)))
-                    z = 0;          /* computed at run time; not typed (not reached) */
+                if (cls ? !exprtyping_foldcls(n) : exprtyping_classify((struct exprtyping_node *)n, ET_NONE, &warn))
+                    z = 0;          /* not typed (not reached) */
                 else if ((z = exprtyping_divzero(n)) < 0)
                     z = n->r->cls == ET_FLOAT ? p5ffpfall(n->r, &f) && !(f >> 8) : p5cmpfall(n->r, &c) && !c;
                 if (z)
@@ -8211,18 +8183,6 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
         t = root->t.cls;
         if (!p5encode(root, t, FALSE, &v))
             return;
-    } else if (!root->cset && root->t.kind != ETN_CONST && p5const(&root->t) && exprtyping_foldcls(&root->t)) {
-        /* a constant subtree whose operations the pass's code computes (a
-           shifted constant with a point, p5shpoint): its value by the
-           classes, which that code computes; only a whole number, which
-           every conversion to a Long keeps */
-        struct p5q q = p5qval(&root->t);
-
-        if (!q.ok || q.d != 1 || !p5fits(q.n, T_LONG))
-            return;
-        constvalue = (ULONG)(LONG)q.n;
-        constknown = TRUE;
-        return;
     }
     switch (t) {
     case T_BYTE: constvalue = (ULONG)(LONG)(int8_t)v; break;
@@ -8300,7 +8260,7 @@ static void p5lowset(struct exprtyping_node *n);
 static BOOL p5sum2(const struct exprtyping_node *n)
 {
     return n->kind == ETN_BIN && n->typed && n->o.path == ETY_Q48 && (n->op == ETO_ADD || n->op == ETO_SUB)
-           && !p5folded(n) && p5mixkind(n->l) == 2 && p5mixkind(n->r) == 2;
+           && !p5const(n) && p5mixkind(n->l) == 2 && p5mixkind(n->r) == 2;
 }
 
 /* P5a, P5b (the user's decision of 2026-11-30, "the Quick packages after
@@ -8324,11 +8284,11 @@ static void p5sumpremark(struct p5node *p)
         return;
     if (exprtype_iscompare(n->op) && o->path == ETY_EXACT && o->lwide && !o->rwide) {
         int rk = p5mixkind(c);
-        BOOL q = rk == 2 || (rk == 1 && (p5folded(c) ? p5qquick(p5qval(c)) : c->t == ET_WORD || c->t == ET_BYTE));
+        BOOL q = rk == 2 || (rk == 1 && (p5const(c) ? p5qquick(p5qval(c)) : c->t == ET_WORD || c->t == ET_BYTE));
 
         if (!q)
             return;
-        if (l->op == ETO_SUB && p5folded(c) && p5qval(c).ok && p5qval(c).n == 0) {
+        if (l->op == ETO_SUB && p5const(c) && p5qval(c).ok && p5qval(c).n == 0) {
             l->o.path = P5Y_CMPSUB;
             o->path = P5Y_CMP0;
         } else {
@@ -8340,7 +8300,7 @@ static void p5sumpremark(struct p5node *p)
         o->lwide = 0;
         return;
     }
-    if (o->path != ETY_Q48 || c->kind != ETN_CONST || !p5folded(c))
+    if (o->path != ETY_Q48 || c->kind != ETN_CONST || !p5const(c))
         return;
     v = p5qval(c);
     if (!v.ok)
@@ -8391,9 +8351,9 @@ static __attribute__((noinline)) void p5binpre(struct p5node *p, UWORD *take, BO
         /* las, ras: T_LONG or T_QUICK; a constant beyond both (a fraction
            beyond the Quick range) as its 48.16 pair, taken as its low 32
            bits */
-        if (p5folded(&L->t) && !p5mixkind(&L->t))
+        if (p5const(&L->t) && !p5mixkind(&L->t))
             lt = 0;
-        if (p5folded(&R->t) && !p5mixkind(&R->t))
+        if (p5const(&R->t) && !p5mixkind(&R->t))
             rt = 0;
         break;
     case ETY_MIXED:
@@ -8482,7 +8442,7 @@ static __attribute__((noinline)) BOOL p5applypre(struct p5node *p, UWORD *take, 
 {
     struct exprnode *x = p->x;
 
-    if (p5folded(&p->t)) {
+    if (p5const(&p->t)) {
         p5constapply(p, p5norm(*take), *bit);
         return TRUE;
     }
@@ -8580,7 +8540,7 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
    a fraction in the Quick range), 0 else (a 48.16 value, a Byte, a Float) */
 static int p5mixkind(const struct exprtyping_node *n)
 {
-    if (p5folded(n)) {
+    if (p5const(n)) {
         struct p5q v = p5qval(n);
 
         if (!v.ok)
@@ -8606,7 +8566,7 @@ static BOOL p5below1(const struct exprtyping_node *n)
 {
     struct p5q v;
 
-    if (!p5folded(n))
+    if (!p5const(n))
         return FALSE;
     v = p5qval(n);
     return v.ok && v.d != 1 && (v.n < 0 ? -v.n : v.n) * 65536 < 65535 * v.d;
@@ -8692,7 +8652,7 @@ static void p5mixfloor(struct p5node *root, struct exprtyping_result *res)
 static BOOL p5lowable(const struct exprtyping_node *n)
 {
     return n->kind == ETN_BIN && n->typed && n->o.path == ETY_Q48 && (n->op == ETO_ADD || n->op == ETO_SUB)
-           && !p5folded(n);
+           && !p5const(n);
 }
 
 /* n, a run of minus signs of Quick class computed in 48.16, taken as its
@@ -8700,7 +8660,7 @@ static BOOL p5lowable(const struct exprtyping_node *n)
    sign, P5F_LOWNEG; its operand on the path P5Y_LOW when it is a + or -) */
 static BOOL p5lownegable(const struct exprtyping_node *n)
 {
-    return n->kind == ETN_NEG && n->typed && n->cls == ET_QUICK && n->fmt == ETF_Q48 && !p5folded(n);
+    return n->kind == ETN_NEG && n->typed && n->cls == ET_QUICK && n->fmt == ETF_Q48 && !p5const(n);
 }
 
 static void p5lowset(struct exprtyping_node *n);
@@ -8878,14 +8838,14 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
-    if (want == T_LONG && n->cls == ET_FLOAT && p5folded(n)) {
+    if (want == T_LONG && n->cls == ET_FLOAT && p5const(n)) {
         struct p5q v = p5qval(n);
         int64_t x = v.ok ? v.n / v.d : 0;
 
         if (!v.ok || x > INT32_MAX || x < INT32_MIN)
             typewarn(W_LONGWRAP);
     }
-    if (want == T_QUICK && n->cls >= ET_BYTE && n->cls <= ET_LONG && p5folded(n)) {
+    if (want == T_QUICK && n->cls >= ET_BYTE && n->cls <= ET_LONG && p5const(n)) {
         struct p5q v = p5qval(n);
         int64_t x = v.ok ? v.n / v.d : 0;
 
@@ -8973,7 +8933,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         /* a Case: whether it is a plain constant (selcasefits, #1238) */
         const struct exprtyping_node *k = root->t.kind == ETN_NEG ? root->t.l : &root->t;
 
-        if (k->kind == ETN_CONST && p5folded(&root->t)) {
+        if (k->kind == ETN_CONST && p5const(&root->t)) {
             p5caseq = p5qval(&root->t);
             p5caseok = p5caseq.ok;
         }
@@ -9002,7 +8962,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             else if (res.consumer == ETC_FLOOR && (want == T_WORD || want == T_BYTE)
                      && (p5pow2mul(&root->t)
                          || (p5mixkind(root->t.l) == 2 && p5mixkind(root->t.r) == 2
-                             && !(p5folded(root->t.l) && p5folded(root->t.r)))))
+                             && !(p5const(root->t.l) && p5const(root->t.r)))))
                 root->flags |= P5F_LOWTERM;
         }
         if (!(root->flags & P5F_LOWTERM))
@@ -9018,7 +8978,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
        (kfold).  Not in a constant evaluation (cfetchmode: its code and
        the libraries it may use stay) */
     kfold = !relax && !pair && !cfetchmode && want >= T_BYTE && want <= T_FLOAT && res.fmt != ETF_Q48
-            && res.consumer != ETC_BOOL && p5folded(&root->t);
+            && res.consumer != ETC_BOOL && p5const(&root->t);
     if (kfold) {
         /* the pass's value as its conversion gives it */
         int negs;
