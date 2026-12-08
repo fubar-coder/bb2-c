@@ -8,11 +8,6 @@
 "F-F.bas" = "basic-compile"
 "F-C.bas" = "basic-compile"
 "C-F.bas" = "basic-compile"
-"I-C.bas" = "basic-compile"
-"Q-C.bas" = "basic-compile"
-"C-I.bas" = "basic-compile"
-"C-Q.bas" = "basic-compile"
-"C-C.bas" = "basic-compile"
 
 [asserts]
 "data.I-F.bas" = "== \"error 9 Illegal Operator for Type\""
@@ -22,8 +17,3 @@
 "data.F-F.bas" = "== \"error 9 Illegal Operator for Type\""
 "data.F-C.bas" = "== \"error 9 Illegal Operator for Type\""
 "data.C-F.bas" = "== \"error 9 Illegal Operator for Type\""
-"data.I-C.bas" = "== \"error 9 Illegal Operator for Type\""
-"data.Q-C.bas" = "== \"error 9 Illegal Operator for Type\""
-"data.C-I.bas" = "== \"error 9 Illegal Operator for Type\""
-"data.C-Q.bas" = "== \"error 9 Illegal Operator for Type\""
-"data.C-C.bas" = "== \"error 8 Illegal Operator for Type\""

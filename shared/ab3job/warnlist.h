@@ -24,6 +24,8 @@
     X(LONGWRAP, "longwrap")     /* a Float beyond the Long range wraps,     \
                                    known at compile time */                  \
     X(DATAFRAC, "datafrac")     /* a Data.b value with a fraction */       \
-    X(QUICKWRAP, "quickwrap")   /* a whole constant that wraps in a Quick */
+    X(QUICKWRAP, "quickwrap")   /* a whole constant that wraps in a Quick */ \
+    X(CONSTFRAC, "constfrac")   /* a fraction cut from a constant (a bit     \
+                                   operand, a shift count) */
 
 #endif

@@ -272,7 +272,8 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   decision 2026-11-29, rounds/tree "seven open points", point 6): the type
   warnings of the change `type-system-rework` (`divfrac`, `divquick`,
   `floattop`, `shiftfrac`, `shiftwrap`, `longwrap`, `datafrac`,
-  `quickwrap`) are not
+  `quickwrap`, and `constfrac` of the change `constant-fold-pass-values`)
+  are not
   shown in the editor for now (requesters block the compile and sit under
   its progress requester); the console prints every place. A change of its
   own decides a display that does not block, e.g. a status or title line

@@ -919,6 +919,59 @@ Findings of task 7.5 (2026-12-08):
   (`lf2`). Named for the coordinator: the task's "the key of that test
   names the deviation" has no form in the test model.
 
+Findings of task 7.4 (2026-12-08):
+
+* The open questions 1 and 2 above are answered (round `first-release`,
+  "Slice 5 item 3: the warning, constant expressions, Float constants",
+  "Slice 5: a count with a Quick constant ...", "Slice 5 item 3 covers
+  BitTst/BitSet/BitClr/BitChg ..."): the warning only where a fraction is
+  cut; constant subexpressions too; a Float constant stays refused; a
+  non-constant count with a constant with a point in it is a Quick
+  expression rounded down at run time; the bit-number operators included.
+* The refusals went: the classes' refusal of a literal with a point as a
+  count (`cls_node`), `counts_whole`, the count refusal of `const_type`,
+  `float_point`/`has_point_operand` and their three uses; the matrix
+  model (`tools/lib/exprmatrix/model.c`) likewise (`tsr_float_point`,
+  `tsr_has_point_operand`, the count refusals of `tsr_class` and
+  `tsr_shift`). The warning is `exprtyping_constfrac`, called by
+  `p5typewarn`; an operand of the inline assembler with such a constant
+  stays refused by the build ("Illegal Constant Expression", unchanged), so
+  no warning is given there.
+* The matrix model held a bit operator's result with a constant Quick
+  operand as a Quick (`qfmt`, the CD's `quicktofloat` -0 of #146); the
+  port takes the constant's whole part at compile time, so the result is
+  whole (measured with the CD's libraries: `rf.f=vw AND 1.5` 0.0 for
+  `vw=1000`): only a Quick that is not constant sets `qfmt` now.
+* The committed matrix tests were generated again (`exprmatrix expect`):
+  the tests of the cells refused after a fix (`compiler-expr-1235-refused`,
+  `compiler-expr-1188-refused` with `fixed-orig = 1188`,
+  `compiler-expr-1179-refused`) have no cell left and are gone, as are the
+  data sources of the regression tests `compiler-expr-refused-*` with a
+  constant with a point that is a Quick; those cells are run cells of the
+  `compiler-expr-1235-*` tests now, the original's values their declared
+  deviations. The host test of the generator takes a count of 0.1 (a
+  Float constant) as its example of a cell refused after the change.
+* #1182's tests: `compiler-compare-right-operand-refused-const-shift`
+  (`fixed-orig = 1182`) gives 1.5 (the original 1.0); the two tests of
+  `1.5 AND (l1=l1)` under a Float destination and parameter give 1.0, the
+  original's value, so they have no deviation and cannot keep
+  `fixed-orig` (the test model needs one): they are the regression test
+  `compiler-compare-right-point-and` now.
+* `-w none` changes the executable of a compile without `-r` (also of a
+  source without any warning, `warn_none.bas`): the setting is part of
+  the debugger's executable. The test of "the executable is the same with
+  the warning disabled" therefore compiles with `-r` (`warn_constfrac`,
+  `warn_constfrac_off`), as `typewarn_r`/`typewarn_off` do.
+* Found, not of this task: `BitTst` with a variable under a Long
+  destination gives 65535 (`rl.l=a BitTst 2`, `a BitTst k`, `a BitTst qk`,
+  `al BitTst 2` with `a.w=5`, `k.w=2`, `qk=2.5`, `al.l=5`), the original -1
+  (measured); with a Quick bit number under a Word destination 0
+  (`rw.w=a BitTst qk`; the original not measured). The folded
+  constant forms give -1. The test of the bit numbers therefore checks
+  `BitTst` folded only (the issue for the tests of the four operators
+  with variables, round entry "Slice 5 item 3 covers
+  BitTst/BitSet/BitClr/BitChg ...").
+
 ## Size (blitz2-compiler, estimates unless marked)
 
 | Part | Bytes |

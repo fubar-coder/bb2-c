@@ -8787,7 +8787,10 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
    (a #constant of them is one too: Q14, parse.h constpattern) beyond
    -32768..65535 (a pattern of 16 bits fits), any other beyond
    -32768..32767 (also a left shift at the top: 1 LSL 16, Q15); a whole
-   value known only at run time does not warn. */
+   value known only at run time does not warn.  constfrac ("A fraction cut
+   from a constant warns"; the user's decision of 2026-12-08): a constant
+   with a fraction taken as its whole part as a bit operand or shift count
+   (exprtyping_constfrac), one warning for the expression. */
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
     stackcheck();
@@ -8857,6 +8860,8 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
         if (!v.ok || x < -32768 || x > (p5pattern(n) ? 65535 : 32767))
             typewarn(W_QUICKWRAP);
     }
+    if (exprtyping_constfrac(n))
+        typewarn(W_CONSTFRAC);
 }
 
 /* W4: a later index without runtime

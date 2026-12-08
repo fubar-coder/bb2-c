@@ -6,4 +6,4 @@ fixed = 1243
 "point_in_arith.bas" = "basic-compile"
 
 [asserts]
-"data.point_in_arith.bas" = "== \"error 6 Illegal Operator for Type\""
+"data.point_in_arith.bas" = "== ok"

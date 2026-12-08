@@ -352,12 +352,13 @@ set(ccli_args -DAMIGA_RUN=${AMIGA_RUN} -DRESULTS=${RESULTS} -DBLITZ2_DIR=${BLITZ
 	-DDATA=${ccli_gen} -DSRC=${ccli_dir} -DCASES=${ccli_dir}/cases.txt
 	-DTIMEOUT=${BLITZ2_COMPILER_CLI_TIMEOUT} -DINJECT=$<TARGET_FILE:inject>)
 add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
-	-DSAME=ok=ref_ok,text=ref_text,rel=ok,typewarn_off=typewarn_r,inctext_warn=incwarn -DDIFFER=relon=ok
+	-DSAME=ok=ref_ok,text=ref_text,rel=ok,typewarn_off=typewarn_r,warn_constfrac_off=warn_constfrac,inctext_warn=incwarn -DDIFFER=relon=ok
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-run -P ${ccli_dir}/compiler-cli.cmake)
 set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit})
 foreach(c syntax datafrac mode nosource noexe noargs oom warn_datafrac_many
 		warn_divfrac warn_divfrac_many warn_divquick warn_floattop warn_longwrap warn_quickwrap
+		warn_constfrac warn_constfrac_off warn_constfrac_werr
 		warn_shift warn_none typewarn_r typewarn_off typewarn_werr typewarn_err asm_bra_l_bb2 chr_bb2
 		funcstmt_bb2 macthen_bb2 proc_bb2_at proc_bb2_ntret proc_bb2_seven incerr incwarn incnest
 		incnest_out inctext_err inctext_warn)

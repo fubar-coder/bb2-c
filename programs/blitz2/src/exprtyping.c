@@ -243,42 +243,6 @@ static int has_qcls(const struct exprtyping_node *n)
     }
 }
 
-/* a constant with a point in an operand of a bit operator, shift or NOT,
-   not looking into a comparison: its result is a whole boolean, its
-   operands are no operands of the bit operator.  Fixed (#1243): the search
-   went into comparisons and refused rf.f=vw AND (vq>0.5) */
-static int has_point_operand(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;; n = n->l) {
-        if (is_cmp(n))
-            return 0;
-        switch (n->kind) {
-        case ETN_VAR: return 0;
-        case ETN_CONST: return n->point;
-        case ETN_BIN:
-            if (has_point_operand(n->r))
-                return 1;
-            break;
-        default: break;
-        }
-    }
-}
-
-/* under a wanted Float a constant with a point as an operand of a bit
-   operator or NOT, or as the shifted operand, is refused (task 4.1, the
-   decision of 2026-11-28 "a shifted constant with a point under a Float
-   destination"); a shift count is whole by its value (the decision of
-   2026-11-29, Q-B: a constant count, a variable count with a point stays
-   refused).  n is a bit operator, shift or NOT the wanted Float reaches */
-static int float_point(const struct exprtyping_node *n)
-{
-    if (n->kind == ETN_NOT)
-        return has_point_operand(n->l);
-    return has_point_operand(n->l)
-           || (has_point_operand(n->r) && (!is_shift(n->op) || !isconst(n->r)));
-}
-
 /* ------------------------------------- the fold by the classes (TSR) */
 
 /* The value of a constant subtree by the classes of exprtyping_classify
@@ -671,6 +635,40 @@ int exprtyping_divzero(const struct exprtyping_node *n)
     return cv_decbad || cv_cmpbad ? -1 : z;
 }
 
+/* the operand n is a constant subtree whose value has a fraction */
+static int frac_const(const struct exprtyping_node *n)
+{
+    struct rq a;
+
+    if (!isconst(n))
+        return 0;
+    a = const_value(n);
+    return a.ok && !rq_isint(a);
+}
+
+/* the walk recurses on the right operands, the left ones are its loop */
+int exprtyping_constfrac(const struct exprtyping_node *n)
+{
+    stackcheck();
+    if (!n->cls)
+        return 0;
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_NEG: break;
+        case ETN_NOT:
+            if (frac_const(n->l))
+                return 1;
+            break;
+        case ETN_BIN:
+            if ((is_bit(n->op) && frac_const(n->l)) || ((is_bit(n->op) || is_shift(n->op)) && frac_const(n->r))
+                || exprtyping_constfrac(n->r))
+                return 1;
+            break;
+        default: return 0;
+        }
+    }
+}
+
 /* ------------------------------------------------------------ the pass */
 
 struct ctx {
@@ -744,46 +742,27 @@ enum { BIT_NONE, BIT_OPERAND, BIT_COUNT, BIT_SHIFTED };
 
 /* the type of the constant subtree n, folded by its classes (const_value),
    beside an operand of type beside (0: none) under the wanted type want;
-   role: BIT_* (an operand of AND, OR, EOR or NOT, a shift count, the
-   shifted operand).  A constant subtree of Quick or Float class is that
-   type (task 3.3, #1231; spec "A constant with a point is read by its
-   operands": 3/2.0 the Quick 1.5), its value the exact one of its folded
-   operands (read as a Quick: p5encode cuts it down); a Quick-class value
-   beyond the Quick range is the 48.16 value as its consumer takes it:
-   under a whole destination, or whole and without one, the Long rounded
-   down (42.5*1000 42500, -5.25 Mod 2-100000 -100000), else the Float.  A
-   whole value is a whole constant of its smallest type, only alone at the
-   top in the wanted type (the conversion done at compile time; task 3.2).
-   A bit operator takes a value with a fraction as its whole part, rounded
-   down; a shifted constant with a fraction is a Quick; a shift count is a
-   whole number by its value (the user's decision of 2026-11-29, Q-B:
-   l ASR (3/1.5) shifts by 2), one with a fraction is refused (the classes
-   refuse a literal with a point as count) */
-/* every shift in the constant subtree n has a whole count (a count with a
-   fraction is refused, Q-B: also inside a folded subtree, 3 LSL (1.5 Mod 3)) */
-static int counts_whole(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;; n = n->l) {
-        switch (n->kind) {
-        case ETN_NEG: break;
-        case ETN_BIN:
-            if ((is_shift(n->op) && !rq_isint(const_value(n->r))) || !counts_whole(n->r))
-                return 0;
-            break;
-        default: return 1;
-        }
-    }
-}
-
+   role: BIT_* (an operand of AND, OR, EOR, NOT or BitTst, BitSet, BitClr,
+   BitChg, a shift count, the shifted operand).  A constant subtree of
+   Quick or Float class is that type (task 3.3, #1231; spec "A constant
+   with a point is read by its operands": 3/2.0 the Quick 1.5), its value
+   the exact one of its folded operands (read as a Quick: p5encode cuts it
+   down); a Quick-class value beyond the Quick range is the 48.16 value as
+   its consumer takes it: under a whole destination, or whole and without
+   one, the Long rounded down (42.5*1000 42500, -5.25 Mod 2-100000
+   -100000), else the Float.  A whole value is a whole constant of its
+   smallest type, only alone at the top in the wanted type (the conversion
+   done at compile time; task 3.2).  A bit operand and a shift count with
+   a fraction are taken as the Quick variable of their value takes them,
+   the whole part rounded down (the user's decision of 2026-12-08, "Wie
+   Quick-Variable": 3 LSL 2.5 shifts by 2, l ASR (3/2.0) by 1; the warning
+   constfrac, exprtyping_constfrac); a shifted constant with a fraction is
+   a Quick */
 static unsigned const_type(struct ctx *c, const struct exprtyping_node *n, unsigned want, unsigned beside,
                            int role)
 {
     struct rq a = const_value(n);
     int whole = rq_isint(a);
-
-    if (!counts_whole(n))
-        return refuse(c);
 
     if (role == BIT_NONE && (n->cls == ET_QUICK || n->cls == ET_FLOAT)) {
         if (n->cls == ET_QUICK && a.ok && !rq_fits(a, ET_QUICK))
@@ -793,7 +772,7 @@ static unsigned const_type(struct ctx *c, const struct exprtyping_node *n, unsig
     if (!whole) {
         if (role == BIT_SHIFTED && a.ok)
             return ET_QUICK;
-        if (role == BIT_COUNT || !a.ok)
+        if (!a.ok)
             return refuse(c);
         a = rq_int(rq_floor(a));
         if (!rq_fits(a, ET_LONG))
@@ -1723,14 +1702,10 @@ static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, 
         return 1;
     if (isconst(n)) {
         /* a bit operator or shift of constants that is the expression under
-           a wanted Float: its whole value converted at the end (Q-B: 3 AND 3
-           3.0, 3 LSL 2 12.0), a constant with a point as its operand
-           refused as in its variable form (1.5 LSL 2 as 1.5 LSL b) */
-        if (want == ET_FLOAT && !c->fmtfloat && n == c->top && n->kind == ETN_BIN
-            && (is_bit(n->op) || is_shift(n->op)) && float_point(n))
-            *res = refuse(c);
-        else
-            *res = const_type(c, n, want, beside, role);
+           a wanted Float: its value converted at the end (Q-B: 3 AND 3 3.0,
+           3 LSL 2 12.0; a constant with a point as its operand as in its
+           variable form: 1.5 LSL 2 6.0 as 1.5 LSL b, 1.5 AND 3 1.0) */
+        *res = const_type(c, n, want, beside, role);
         return 1;
     }
     if (want == ET_FLOAT
@@ -1743,17 +1718,13 @@ static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, 
            typed so too: its whole result converts at the end (task 4.1; a
            Float operand is refused); a shift too (task 4.4, "A shift under
            a Float destination"), its left operand whole or a Quick, a 48.16
-           result taken as a Float */
+           result taken as a Float.  A constant with a point as an operand
+           or count is the Quick variable of its value, as under every other
+           destination (the user's decision of 2026-12-08, "Wie
+           Quick-Variable"), and so is one inside a count (q LSR (1.5*q):
+           a Quick count, rounded down at run time) */
         int save = c->fmtfloat, sh = n->kind == ETN_BIN && is_shift(n->op);
 
-        /* under a wanted Float a constant with a point as an operand stays
-           refused (also the shifted one, as under the bit operators: the
-           decision of 2026-11-28); a shift count is whole by its value
-           (const_type, the decision of 2026-11-29, Q-B) */
-        if (!save && float_point(n)) {
-            *res = refuse(c);
-            return 1;
-        }
         if (sh)
             c->bittaker = 0;    /* a 48.16 shift taken as a Float (frac_operand) */
         c->fmtfloat = 0;
@@ -2004,9 +1975,7 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
         res->t = 0;
         return 1;
     }
-    if (want != ET_STRING
-        && ((q48_class(root) && !is_floaty(root))
-            || (q_shift(root) && !(want == ET_FLOAT && float_point(root))))) {
+    if (want != ET_STRING && ((q48_class(root) && !is_floaty(root)) || q_shift(root))) {
         /* an operation of Quick class at the top, computed in 48.16 (task
            4.2; Mod in 16.16 where that is value-identical, task 4.7), its
            value taken by the destination; a shift of Quick class (task 4.4)
@@ -2273,15 +2242,13 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
     }
     op = n->op;
     if (is_shift(op)) {
-        const struct exprtyping_node *c = n->r;
         int left = op == ETO_LSL || op == ETO_ASL;
 
-        /* the type of its left operand; the count whole, a constant with a
-           point refused */
+        /* the type of its left operand; the count whole, a Quick (also a
+           constant with a point, the user's decision of 2026-12-08, "Wie
+           Quick-Variable") its whole part rounded down, a Float refused */
         o->lsib = CS_SHIFTL;
-        while (c->kind == ETN_NEG)
-            c = c->l;
-        o->refused = a.refused || b.refused || a.k == CK_F || b.k == CK_F || (c->kind == ETN_CONST && c->point);
+        o->refused = a.refused || b.refused || a.k == CK_F || b.k == CK_F;
         if (a.k == CK_Q) {
             o->k = CK_Q;
             if (left && dest == ET_QUICK && (reach & CR_ROOT))

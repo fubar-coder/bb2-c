@@ -2633,38 +2633,6 @@ static int arith_op(enum em_op o)
     return o == EM_ADD || o == EM_SUB || o == EM_MUL || o == EM_DIV || o == EM_MOD;
 }
 
-/* a constant with a point in an operand of a bit operator, shift or NOT,
-   not inside a comparison: its result is a whole boolean (#1243) */
-static int tsr_has_point_operand(const struct em_tnode *n)
-{
-    if (n->kind == TN_BIN && em_op_is_compare(n->op))
-        return 0;
-    switch (n->kind) {
-    case TN_VAR: return 0;
-    case TN_CONST: return strchr(n->text, '.') != NULL;
-    case TN_NEG: case TN_NOT: return tsr_has_point_operand(n->l);
-    default: return tsr_has_point_operand(n->l) || tsr_has_point_operand(n->r);
-    }
-}
-
-/* under a Float destination a bit operator, NOT or shift that is the whole
-   expression with a constant with a point as an operand (the shifted one, a
-   count that is not a constant) is refused: "2026-11-28 type-system-rework:
-   a shifted constant with a point under a Float destination" ("Ok, wie
-   empfohlen": keep refusing), the bit operators as there by "2026-11-28 ...
-   bit operators with whole operands under a Float destination" (Q17 stays:
-   no Float operand), a count with a point that is no constant by "2026-11-29
-   ... O1-O3" (O3); the whole-valued constant count of Q-B is exempt */
-static int tsr_float_point(const struct tsr *t, const struct em_tnode *n, int reach)
-{
-    if (t->dest != TF || !(reach & TSR_ROOT))
-        return 0;
-    if (n->kind == TN_NOT)
-        return tsr_has_point_operand(n->l);
-    return tsr_has_point_operand(n->l)
-           || (tsr_has_point_operand(n->r) && (!is_shift(n->op) || !is_consttree(n->r)));
-}
-
 /* the class of n reached by reach, told sib about the other operand */
 static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, int sib, struct tty *o)
 {
@@ -2725,21 +2693,18 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         break;
     }
     if (is_shift(n->op)) {
-        const struct em_tnode *c = n->r;
-
-        /* a shift keeps the type of its left operand; the count is whole, a
-           constant with a point refused ("round 2", "Q15 48.16", "2026-12-02
-           LSR/ASR of a whole left operand as a Long", "Q12 A LSL immer Long"); a count of Float class refused
-           ("2026-11-29 ... what the classes refuse and rule P+ compiles",
-           Q-A, also a constant one), a constant count of Quick class by its
-           value: whole even with a constant with a point in it (Q-B
-           "Option (a1)": l ASR (3/1.5)), not whole refused (O1; tsr_shift) */
+        /* a shift keeps the type of its left operand ("round 2", "Q15
+           48.16", "2026-12-02 LSR/ASR of a whole left operand as a Long",
+           "Q12 A LSL immer Long"); the count is whole: one of Float class
+           refused ("2026-11-29 ... what the classes refuse and rule P+
+           compiles", Q-A, also a constant one), one of Quick class rounded
+           down, also a constant with a point or a constant expression with
+           a fraction ("2026-12-08 Fold exceptions: point constants as Quick
+           variables": "Wie Quick-Variable"; tsr_shift) */
         o->lsib = SIB_SHIFTL;
         tsr_class(t, n->l, 0, SIB_SHIFTL, &a);
-        tsr_class(t, c, 0, SIB_NONE, &b);
-        while (c->kind == TN_NEG)
-            c = c->l;
-        o->refused = a.refused || b.refused || a.k == K_F || b.k == K_F || is_pointconst(c);
+        tsr_class(t, n->r, 0, SIB_NONE, &b);
+        o->refused = a.refused || b.refused || a.k == K_F || b.k == K_F;
         if (a.k == K_Q) {
             o->k = K_Q;
             /* J for a Quick left operand (I6 B) */
@@ -2941,11 +2906,6 @@ static int tsr_shift(struct tsr *t, const struct em_tnode *n, const struct tty *
 
     if (tsr_eval(t, n->l, 0, SIB_SHIFTL, &a) || tsr_eval(t, n->r, 0, SIB_NONE, &b))
         return 1;
-    /* a constant count by its value: a fraction refused, also inside a
-       folded subtree (O1: 300 LSR (3/2.0)); a whole value of Quick class is
-       a whole count (Q-B "Option (a1)": l ASR (3/1.5)) */
-    if (is_consttree(n->r) && b.k == K_Q && (b.v & 0xffff))
-        return 1;
     cnt = (int)(tv_whole(&b) & 63);     /* a Quick count rounded down; the 68000's count modulo 64 */
     if (a.k == K_Q) {
         /* a Quick: LSL, ASL, ASR in 48.16, LSR on the 16.16 bits (Q15) */
@@ -3072,12 +3032,6 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
     memset(o, 0, sizeof *o);
     if (ty.refused)
         return 1;
-    /* refused by the typing, not by the classes (exprtyping_type's
-       float_point) */
-    if ((n->kind == TN_NOT || (n->kind == TN_BIN && (is_shift(n->op) || n->op == EM_AND || n->op == EM_OR
-                                                     || n->op == EM_EOR)))
-        && tsr_float_point(t, n, reach))
-        return 1;
     o->k = ty.k;
     o->n = ty.n;
     o->jwrap = ty.jwrap;
@@ -3130,7 +3084,7 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         if (tsr_eval(t, n->l, 0, SIB_NONE, &a))
             return 1;
         o->v = wrapw(~tv_whole(&a), ty.n);
-        o->qfmt = a.k == K_Q;
+        o->qfmt = a.k == K_Q && !is_consttree(n->l);   /* a constant: its whole part at compile time */
         return 0;
     default:
         break;
@@ -3228,8 +3182,13 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
 
         o->v = wrapw(n->op == EM_AND ? x & y : n->op == EM_OR ? x | y : x ^ y, ty.n);
         /* in 16.16 when no operand is a Long (measured: 1000 AND 1.5 through
-           quicktofloat, 100000 AND 1.5 as a Long) */
-        o->qfmt = (a.k == K_Q || b.k == K_Q) && !(a.k == K_W && a.n == 32) && !(b.k == K_W && b.n == 32);
+           quicktofloat, 100000 AND 1.5 as a Long); a constant operand is the
+           Quick variable of its value, its whole part taken at compile time
+           ("2026-12-08 Fold exceptions: point constants as Quick
+           variables"; measured with the CD's libraries: rf.f=vw AND 1.5 0
+           for vw=1000), so only a Quick that is not constant holds it */
+        o->qfmt = ((a.k == K_Q && !is_consttree(n->l)) || (b.k == K_Q && !is_consttree(n->r)))
+                  && !(a.k == K_W && a.n == 32) && !(b.k == K_W && b.n == 32);
         return 0;
     }
     if (ty.k == K_F) {

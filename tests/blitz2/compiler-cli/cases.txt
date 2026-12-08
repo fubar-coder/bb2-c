@@ -29,8 +29,10 @@ inctext_warn|-s inctext_warn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
 # The type warnings on the console (spec compiler/warnings): warn_* the
 # places of one warning each, warn_none none (its twin compiles a source with
 # a warning), typewarn_* one place of each with -r, -w none (the executable
-# of typewarn_r), -werr and in a refused expression; the errors of the BB2
-# rules that AB3 mode changes (*_bb2)
+# of typewarn_r), -werr and in a refused expression; warn_constfrac,
+# warn_constfrac_off and warn_constfrac_werr the places of constfrac with
+# -r, -r -w none (the executable of warn_constfrac) and -werr; the
+# errors of the BB2 rules that AB3 mode changes (*_bb2)
 warn_datafrac_many|-s warn_datafrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac|-s warn_divfrac.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac_many|-s warn_divfrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
@@ -38,6 +40,9 @@ warn_divquick|-s warn_divquick.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_floattop|-s warn_floattop.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_longwrap|-s warn_longwrap.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_quickwrap|-s warn_quickwrap.bas -e @EXE@|-s ok.bas -e @EXE@
+warn_constfrac|-s warn_constfrac.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
+warn_constfrac_off|-s warn_constfrac.bas -e @EXE@ -r -w none|-s warn_constfrac.bas -e @EXE@ -r
+warn_constfrac_werr|-s warn_constfrac.bas -e @EXE@ -werr constfrac|-s warn_constfrac.bas -e @EXE@
 warn_shift|-s warn_shift.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_none|-s warn_none.bas -e @EXE@|-s warn_divfrac.bas -e @EXE@
 typewarn_r|-s typewarn.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r

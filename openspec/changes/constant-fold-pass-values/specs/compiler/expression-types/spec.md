@@ -129,7 +129,7 @@ A number written with a point or an exponent SHALL compile to its written value 
 - **THEN** compiling it gives "Numeric Over Flow" at its line, as before
 
 ### Requirement: Bit operators take the whole part of a fraction
-`AND`, `OR`, `EOR` and `NOT` SHALL accept a Quick operand or a constant with a point or a fraction on either side, under every wanted type, also a Float destination or parameter, and in an index, with its fraction cut (the whole part rounded down, as for a Quick under a Quick type so far). A constant with a point that is a Quick by the requirement "A constant with a point is read by its operands" (a constant expression of such constants too) SHALL be taken as a Quick variable of its value; where the fraction it loses is not 0 the compiler SHALL give the warning `constfrac` (compiler/warnings). A constant that is a Float by that requirement (`0.1`, `30000.3`) and a Float variable SHALL be refused as before. The operands of a comparison that is an operand do not count, as its result is a whole boolean.
+`AND`, `OR`, `EOR`, `NOT`, `&`, `|` and `BitTst`, `BitSet`, `BitClr`, `BitChg` (either operand, the bit number too) SHALL accept a Quick operand or a constant with a point or a fraction on either side, under every wanted type, also a Float destination or parameter, and in an index, with its fraction cut (the whole part rounded down, as for a Quick under a Quick type so far). A constant with a point that is a Quick by the requirement "A constant with a point is read by its operands" (a constant expression of such constants too; the user: "Ja, auch Ausdrücke (Recommended)") SHALL be taken as a Quick variable of its value (the user: "Wie Quick-Variable. ABER: Wenn der Nachkommateil nicht 0 ist, dann soll eine Warnung ausgegeben werden"; for the bit-number operators: "Ja, mach beides so"); where the fraction it loses is not 0 the compiler SHALL give the warning `constfrac` (compiler/warnings). A constant that is a Float by that requirement (`0.1`, `30000.3`) and a Float variable SHALL be refused as before. The operands of a comparison that is an operand do not count, as its result is a whole boolean.
 
 #### Scenario: A constant with a point in a comparison under a Float destination
 - **WHEN** a program evaluates `rf.f=vw AND (vq>0.5)`, `rf.f=(0.5<vq) AND (1.5>vq)`, `rf.f=NOT (vq>0.5)` and `rf.f=vw AND (vq+0.5)` with `vw.w=3`, `vq.q=2.75`
@@ -151,6 +151,10 @@ A number written with a point or an exponent SHALL compile to its written value 
 - **WHEN** a program evaluates `rb.b=1.5 AND 3`, `NPrint 1.5 AND 3` and `r.l=(1.5 AND 3)+b` with `b.b=1`
 - **THEN** it gets 1, 1 and 2, as `b AND 1.5` takes the fraction, each line with `constfrac`
 
+#### Scenario: A bit number with a point
+- **WHEN** a program evaluates `rl.l=a BitSet 1.5`, `rl.l=5 BitSet 1.5` and `rl.l=a BitSet qh` with `a.w=5`, `qh=1.5`, and `rl.l=5 BitTst 2.5`, `rl.l=5 BitClr 2.5`, `rl.l=5 BitChg 1.5` and `rl.l=1.5 BitSet 1`
+- **THEN** rl is 7 three times (bit 1 set: the folded constant form gives the value of the variable form), then -1, 1, 7 and 3; each line with a constant with a fraction gives `constfrac`, the line with `qh` does not
+
 #### Scenario: Later index
 - **WHEN** a program compiled with and without runtime error checking contains `ja(1,vq AND 1.5)` with `vq.q=3`
 - **THEN** it compiles and reads `ja(1,1)` in both builds
@@ -160,7 +164,7 @@ A number written with a point or an exponent SHALL compile to its written value 
 - **THEN** compiling it gives "Illegal Operator for Type", as before
 
 ### Requirement: A shift count is a whole number
-The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be whole: a Byte, Word, Long or Quick value (a Quick its whole part, rounded down), a Float refused. A constant with a point, or a constant expression that has a point, that is a Quick by the requirement "A constant with a point is read by its operands" SHALL be taken as a Quick variable of its value: its whole part, rounded down, and where the fraction is not 0 the warning `constfrac`. A count that is a Float by that requirement (`0.1`) SHALL be refused ("Illegal Operator for Type"). A constant with a point as the shifted operand SHALL be a Quick of its value and be shifted with its fraction bits, also where the destination is a Float; where it is a Float by that requirement it is refused.
+The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be whole: a Byte, Word, Long or Quick value (a Quick its whole part, rounded down), a Float refused. A constant with a point, or a constant expression that has a point, that is a Quick by the requirement "A constant with a point is read by its operands" SHALL be taken as a Quick variable of its value: its whole part, rounded down, and where the fraction is not 0 the warning `constfrac`. A count that is a Float by that requirement (`0.1`) SHALL be refused ("Illegal Operator for Type"; the user: "(a) ablehnen"). A count that is not constant and has a constant with a point in it SHALL be a Quick expression, also under a Float destination, rounded down at run time, without a warning (the user: "Ja, Quick, zur Laufzeit abgerundet (Recommended)"). A constant with a point as the shifted operand SHALL be a Quick of its value and be shifted with its fraction bits, also where the destination is a Float; where it is a Float by that requirement it is refused.
 
 #### Scenario: A constant with a point as count
 - **WHEN** a program executes `NPrint b LSL 2.0`, `NPrint b LSL 1.5` and `x.w=x LSL 2.0` with `b.b=3`, `x.w=3` and evaluates `rq.q=3 LSL 2.5`
@@ -177,6 +181,10 @@ The count of `LSL`, `ASL`, `LSR` and `ASR` SHALL be whole: a Byte, Word, Long or
 #### Scenario: A constant with a point as the shifted operand
 - **WHEN** a program evaluates `rb.b=1.5 LSL 2`, `r.l=1.5 LSL 2`, `NPrint 1.5 LSR 1`, `NPrint 2.0 LSL 1` and `NPrint 1.5 LSL qh` with `qh=2.5`
 - **THEN** it gets 6, 6 (before: 4), .75, 4 and 6, none with `constfrac` (a shifted operand keeps its fraction bits)
+
+#### Scenario: A count with a constant with a point in it
+- **WHEN** a program evaluates `rf.f=q LSR (1.5*q)` and `rq.q=q LSR (1.5*q)` with `q=1.5`
+- **THEN** rf is 0.375 and rq is 0.375 (the count 2.25 rounded down to 2 at run time, as `q LSR (qh*q)` with `qh=1.5`), no line gives `constfrac`, and neither is refused (before: the first gave "Illegal Operator for Type")
 
 #### Scenario: Quick variables as count
 - **WHEN** a program executes `NPrint x LSL q2`, `NPrint x LSL qh` and `NPrint x LSL qn` with `x.w=3`, `q2=2.0`, `qh=2.5`, `qn=2.99`

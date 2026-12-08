@@ -12,6 +12,10 @@ extension = 1235
 "check.cells.df-and-cw-q-A.actual" = "== 128"
 "check.cells.df-eor-q-q-A" = "== fail"
 "check.cells.df-eor-q-q-A.actual" = "== 128"
+"check.cells.df-eor-q-cf-A" = "== fail"
+"check.cells.df-eor-q-cf-A.actual" = "== 128"
+"check.cells.df-eor-cf-q-A" = "== fail"
+"check.cells.df-eor-cf-q-A.actual" = "== 128"
 
 [deviations."compiler=orig195"]
 compile = "contains \"Illegal Operator for Type\""

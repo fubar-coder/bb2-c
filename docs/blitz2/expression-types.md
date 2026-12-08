@@ -410,12 +410,19 @@ Operator for Type"), and so is a constant with a point that is a Float
 Quick takes its whole part. Under a Float destination whole operands
 compile and the whole result converts to Float at the end: `rf.f=b AND 1`
 with `b.b=3` is 1.0, `rf.f=Not w` with `w.w=5` is -6.0, `rf.f=3 AND 3` is
-3.0; `rf.f=l AND f` with `f.f=1.5` is refused. There a constant with a
-point as an operand or inside one is refused as well (`rf.f=vw AND
-(vq+0.5)`, as in the original), but not one in a comparison, whose result
-is a whole boolean: with `vw.w=3`, `vq.q=2.75` `rf.f=vw AND (vq>0.5)` is
-3.0 and `rf.f=NOT (vq>0.5)` 0.0, as in the original (#1243). `NPrint q AND 3` with
-`q=7.5` prints 3, `h=Not h` with a default-typed `h=-1` gives 0.
+3.0; `rf.f=l AND f` with `f.f=1.5` is refused. A constant with a point
+that is a Quick, or a constant expression with a fraction, is the Quick
+variable of its value, also under a Float destination and as the bit
+number of `BitTst`, `BitSet`, `BitClr` and `BitChg` (the user's decision
+of 2026-12-08): with `vw.w=3`, `vq.q=2.75`, `a.w=5` `rf.f=vw AND 1.5` is
+1.0, `rf.f=Not 1.5` -2.0, `rf.f=vw AND (vq+0.5)` 3.0 (the Quick 3.25 cut
+to 3), `rf.f=1.5 AND 3` 1.0 (the original refuses these four), `rl.l=a
+BitSet 1.5` and `rl.l=5 BitSet 1.5` 7; where a constant's fraction is cut
+the compiler warns `constfrac` (not for `vw AND (vq+0.5)`, whose operand
+is not a constant). The operands of a comparison are no operands of the
+operator, its result is a whole boolean: `rf.f=vw AND (vq>0.5)` is 3.0
+and `rf.f=NOT (vq>0.5)` 0.0, as in the original (#1243). `NPrint q AND 3`
+with `q=7.5` prints 3, `h=Not h` with a default-typed `h=-1` gives 0.
 
 In the original, a Quick operand of these operators is the Long operation
 on the 16.16 value: the fraction bits take part (`notit` emits `not.l`, the
@@ -476,14 +483,20 @@ left operand is refused.
 | `rf.f=f LSR 1` with `f.f=1.5` | refused |
 | `r.l=(l+q) LSL 1` with `l.l=100000`, `q=1.5`; `r.l=(q+40000) AND b` with `b.b=3` | 200003; 1 |
 
-**The count.** A constant with a point as the count is refused ("Illegal
-Operator for Type") whatever its value: `rb.b=b LSL 2.0`, `NPrint q LSL
-2.5`, `rq.q=3 LSL 2.5` (the original compiles the last one under a Byte or
-Quick destination). A constant expression as the count is whole by its
-value or refused when it is not: `r.l=l ASR (3/1.5)` with `l.l=100000` is
-25000, `r.l=l LSL -(40000=1.5)` is 100000, `r.l=l ASR (3/2.0)` is refused
-(the original refuses all three). A constant with a point as the shifted
-operand is a Quick of its value, refused where it is a Float:
+**The count.** A constant with a point as the count, or a constant
+expression with a fraction, is the Quick variable of its value, its whole
+part rounded down (the user's decision of 2026-12-08, "Wie
+Quick-Variable"), also under a Float destination; where the fraction is
+not 0 the compiler warns `constfrac`. With `b.b=3`, `x.w=3`, `q=1.5`,
+`l.l=100000`: `NPrint b LSL 2.0` 12, `NPrint b LSL 1.5` 6, `x.w=x LSL
+2.0` 12, `rq.q=3 LSL 2.5` 12, `NPrint q LSL 2.5` 6, `r.l=l ASR (3/1.5)`
+25000, `r.l=l ASR (3/2.0)` 50000, `r.l=l LSL -(40000=1.5)` 100000,
+`rf.f=b LSR 1.5` 1.0. A count that is a Float by its reading is refused
+(`NPrint b LSL 0.1`), and so is a Float variable. A count that is not
+constant with a constant with a point in it is a Quick expression,
+rounded down at run time: `rf.f=q LSR (1.5*q)` is .375 (the count 2.25
+taken as 2). A constant with a point as the shifted operand is a Quick of
+its value, refused where it is a Float:
 `rb.b=1.5 LSL 2` and `r.l=1.5 LSL 2` are 6, `NPrint 1.5 LSR 1` .75,
 `NPrint 2.0 LSL 1` 4, `NPrint 1.5 LSL qh` with `qh=2.5` 6.
 
@@ -863,8 +876,8 @@ and 20000 checked, `b(1,q ASL 4)` with `q=1.5` element 24 against 16
 `g(1,40000)`, `g(1,l)` with `l.l=40000` and `g(1,wv*2)` with `wv.w=20000`
 read element 40000 in both. A shift or bit operator of a Quick and a constant
 with a point in a later index is typed as in the first index and the checked
-build: `ja(1,vq AND 1.5)` takes the whole part of the constant, a shift count
-with a point is refused ("Illegal Operator for Type").
+build: `ja(1,vq AND 1.5)` takes the whole part of the constant, and so does
+a shift count with a point.
 
 Without the checking the size check stays off: an index above 65535 still
 uses its low word (`g(1,l4*2)` with 80000 is element 14464). The code:
@@ -931,6 +944,7 @@ standard rules gives its warning, also where the value is the same
 | `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
 | `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a `$`/`%` pattern of more than 16 bits (`fl=$10000`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose value comes only from `$` and `%` constants is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`, `#M=$7FFF+1`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
+| `constfrac` | Fraction of a constant discarded | a constant with a point, or a constant expression, whose fraction is cut as a shift count (`b LSL 1.5`, `l ASR (3/2.0)`), an operand of `AND`, `OR`, `EOR`, `&`, `|`, `NOT` (`b AND 2.5`, `1.5 AND 3`, `Not 1.5`) or an operand of `BitTst`, `BitSet`, `BitClr`, `BitChg` (`a BitSet 1.5`); one warning per expression; not a fraction of 0 (`b LSL 2.0`), not the shifted operand (`1.5 LSL b`), not a value known only at run time (`b AND q`, `q LSR (1.5*q)`) |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
 [NAME]` (`prog.ab3:3: warning: Whole constant wraps in a Quick

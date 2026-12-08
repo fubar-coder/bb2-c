@@ -4,6 +4,10 @@ extension = 1235
 [deviations."compiler=port,libs=cd"]
 "check.cells.df-eor-q-q-B" = "== fail"
 "check.cells.df-eor-q-q-B.actual" = "== 128"
+"check.cells.df-eor-q-cf-B" = "== fail"
+"check.cells.df-eor-q-cf-B.actual" = "== 128"
+"check.cells.df-eor-cf-q-B" = "== fail"
+"check.cells.df-eor-cf-q-B.actual" = "== 128"
 
 [deviations."compiler=orig195"]
 compile = "contains \"Illegal Operator for Type\""

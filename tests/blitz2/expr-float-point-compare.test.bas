@@ -12,9 +12,11 @@
 ; give the original's values (vw=3, vq=2.75, vf=2.6), but for the Float
 ; sum: rf.f=vf+(vw AND (vq>0.5)) is 5.6 (2.6+3), where the original gives 5
 ; (a comparison in a Float sum, as rf.f=fh+(l1=l1) of #1182, fixed in the
-; port).  A constant with a
-; point in an arithmetic operand of the bit operator stays refused (the
-; data source point_in_arith.bas; the original refuses it too).
+; port).  A constant with a point in an arithmetic operand of the bit
+; operator is the Quick variable of its value since the user's decision
+; of 2026-12-08 ("Wie Quick-Variable"): the data source point_in_arith.bas
+; compiles (its value 3.0: expr-tsr-bitop-float; the original refuses it,
+; which this test, of a port bug, does not compare).
 Function.f fnf{x.f}
   Function Return x
 End Function

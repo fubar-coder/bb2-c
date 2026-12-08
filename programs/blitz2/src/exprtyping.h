@@ -234,12 +234,13 @@ struct exprtyping_result {
  * NOT as its whole part, a Long rounded down.  A constant subtree is folded
  * by its classes and read by its class (task 3.3, #1231: a Quick or Float
  * class that type, a whole value its smallest type, alone at the top the
- * wanted type), as an operand of a bit operator its whole part; a shift
- * count is whole by its value (Q-B of 2026-11-29: l ASR (3/1.5) shifts by
- * 2), a count with a fraction is refused.  Under a wanted Float a bit
- * operator, shift or NOT of whole operands converts its whole value at the
- * end (rf.f=3 AND 3 is 3.0); a constant with a point as an operand of a
- * bit operator or NOT, or shifted, is refused there.
+ * wanted type), as an operand of a bit operator or a shift count the
+ * Quick variable of its value, its whole part rounded down (the user's
+ * decision of 2026-12-08: l ASR (3/2.0) shifts by 1, 3 LSL 2.5 by 2; the
+ * warning: exprtyping_constfrac).  Under a wanted Float a bit operator,
+ * shift or NOT converts its value at the end (rf.f=3 AND 3 is 3.0,
+ * rf.f=1.5 LSL 2 6.0), a constant with a point in it taken as under every
+ * other destination.
  */
 int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtyping_result *res);
 
@@ -331,6 +332,22 @@ int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int
  * without one, a comparison of a Float without an exact difference: the
  * fallback decides it, the caller's). */
 int exprtyping_divzero(const struct exprtyping_node *n);
+
+/** @brief A fraction of a constant is cut in the classed tree n (the
+ *         warning constfrac, spec delta compiler/warnings, "A fraction cut
+ *         from a constant warns"; the user's decision of 2026-12-08, "Wie
+ *         Quick-Variable. ABER: Wenn der Nachkommateil nicht 0 ist, dann
+ *         soll eine Warnung ausgegeben werden").
+ *
+ * Returns 1 when a constant subtree (exprtyping_isconst) is taken as its
+ * whole part where its value, as the classes fold it, has a fraction: an
+ * operand of AND, OR, EOR, &, |, NOT or BitTst, BitSet, BitClr, BitChg
+ * (either side), or the count of LSL, ASL, LSR, ASR.  A shifted operand
+ * keeps its fraction bits (1.5 LSL 2 is 6) and the operands of a
+ * comparison are no bit operands: neither warns; a subtree that is not
+ * constant has no value known at compile time.  0 otherwise, also for a
+ * tree that is not classed. */
+int exprtyping_constfrac(const struct exprtyping_node *n);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
  *         (exprtyping_classify); else (a tree the classes refuse) only a

@@ -25,6 +25,10 @@ static const char *const DESC =
     "values B b=-3 w=-1000 l=-100000 q=-1.5 f=-2.5 cb=-3 cw=-1000 cl=-100000 cf=-1.5\n"
     "counts B b=3 w=3 l=3 q=3 f=3 cb=3 cw=3 cl=3 cf=3.5\n"
     "values I b=3 w=20 l=30 q=1.5 f=2.5 cb=3 cw=200 cl=40000 cf=1.5\n"
+    // a constant count that is a Float (0.1): refused by the rework, compiled by
+    // the port before it
+    "values C b=3 w=1000 l=100000 q=1.5 f=2.5 cb=3 cw=1000 cl=100000 cf=0.1\n"
+    "counts C b=2 w=2 l=2 q=2 f=2 cb=2 cw=2 cl=2 cf=0.1\n"
     "block t\n"
     "cell A dl + w l\ncell A dl * l l\ncell A db < q l\ncell A dl * l q\ncell A db AND cf b\n"
     "cell A dl AND f b\ncell I i1 * q w\ncell B dl ^ f b\ncell B df ^ f b\ncell A db MOD cb cb\n"
@@ -32,7 +36,7 @@ static const char *const DESC =
     "cell A dq * q q\ncell A pl + w l\ncell A pq + q l\ncell A if - q q\ncell A if < q l\n"
     "cell I i2 + b w\ncell I i2 * l cl\ncell A print + w l\ncell A print / q l\n"
     // the named cells of expr-tree-5: another value, compiles after the change, refused after it
-    "cell A db / q l\ncell A dl AND l cf\ncell A dq LSL q cf\ncell A dq LSL q cb\n";
+    "cell A db / q l\ncell A dl AND l cf\ncell A dq LSL q cf\ncell A dq LSL q cb\ncell C dq LSL q cf\n";
 
 static const char *const HEAD = "key\tsource\tc210\tc195\tportcd\tclib\tab3\tc210_on\tc195_on\tportcd_on\tclib_on\n";
 // the Float powers the model does not compute: 1.95's bits of (-2.5)^3, and
@@ -395,12 +399,15 @@ TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
     CHECK(g.has(n + ".test.toml", "compile = \"contains \\\"Illegal Operator for Type\\\"\"\n"));
     CHECK(g.has(n + ".test.toml", "rc = \"not exists\"\n"));
     CHECK(!g.has(n + ".test.toml", "fixed-orig"));
-    // a cell refused after the change: a data source, the original's compile the deviation
+    // a cell refused after the change (a count that is a Float constant; a
+    // constant with a point that is a Quick is the Quick variable of its
+    // value since 2026-12-08): a data source, the original's compile the
+    // deviation
     const std::string r = BUG + "compiler-expr-1235-refused";
 
     CHECK(g.has(r + ".test.toml", "\"data.dq-lsl-Q-C.bas\" = \"== \\\"error 7 Illegal Operator for Type\\\"\"\n"));
     CHECK(g.has(r + ".test.toml", "\"data.dq-lsl-Q-C.bas\" = \"== ok\"\n"));
-    CHECK(g.has(r + ".test/dq-lsl-Q-C.bas", "rq=vq LSL 2.5"));
+    CHECK(g.has(r + ".test/dq-lsl-Q-C.bas", "rq=vq LSL 0.1"));
     // a cell the original gives a value (the port refuses it): left out, with its reason
     CHECK(g.has(SRC + "left-out.txt", "db-and-cf-b-A\tnamed cell, compiles now: the port refuses it, the original "
                                       "gives 1"));

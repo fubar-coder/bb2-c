@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A fraction cut from a constant warns
-A constant with a point that is taken as a Quick variable of its value where a whole number is wanted (the count of a shift, an operand of `AND`, `OR`, `EOR` or `NOT`; requirements "A shift count is a whole number" and "Bit operators take the whole part of a fraction" of `compiler/expression-types`) and whose fraction is not 0 SHALL give the warning `constfrac` with the text `Fraction of a constant discarded`. A fraction of 0 (`b LSL 2.0`), a shifted operand (it keeps its fraction bits) and a value known only at run time SHALL NOT give it. The warning SHALL NOT change the executable.
+A constant with a point that is taken as a Quick variable of its value where a whole number is wanted (the count of a shift, an operand of `AND`, `OR`, `EOR`, `&`, `|`, `NOT`, an operand or bit number of `BitTst`, `BitSet`, `BitClr`, `BitChg`; a constant expression with a fraction too; requirements "A shift count is a whole number" and "Bit operators take the whole part of a fraction" of `compiler/expression-types`) and whose fraction is not 0 SHALL give the warning `constfrac` with the text `Fraction of a constant discarded`. A fraction of 0 (`b LSL 2.0`), a shifted operand (it keeps its fraction bits; the user: "Nur wo etwas wegfällt (Recommended)") and a value known only at run time SHALL NOT give it. An expression SHALL give it once, however many of its constants lose a fraction. The warning SHALL NOT change the executable.
 
 #### Scenario: A count and an operand with a fraction
 - **WHEN** a source evaluates `r.l=b LSL 1.5` and `s.l=b AND 2.5` with `b.b=3`

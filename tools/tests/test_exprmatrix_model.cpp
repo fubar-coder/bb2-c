@@ -663,10 +663,13 @@ TEST_CASE("exprmatrix model: TSR, bit operators and shifts", "[exprmatrix][tsr]"
     CHECK(tsr("1 LSL 16", "", EM_DQ) == "00000000");
     CHECK(tsr("q LSL 2", "q=10000", EM_DQ) == "9C400000");
     CHECK(tsr("(v LSL 4)+p", "v.w=4096 p=0.5", EM_DQ) == "00008000");     // the sum wraps (H(a))
-    // shift counts
-    CHECK(tsr("b LSL 2.0", "b.b=1", EM_DB) == "!noncompile");
-    CHECK(tsr("q LSL 2.5", "q=1", EM_PRINT) == "!noncompile");
-    CHECK(tsr("x LSL 2.0", "x.w=1", EM_DW) == "!noncompile");
+    // shift counts: a constant with a point the Quick variable of its value
+    // ("2026-12-08 Fold exceptions: point constants as Quick variables")
+    CHECK(tsr("b LSL 2.0", "b.b=1", EM_DB) == "4");
+    CHECK(tsr("q LSL 2.5", "q=1", EM_PRINT) == "4");
+    CHECK(tsr("x LSL 2.0", "x.w=1", EM_DW) == "4");
+    CHECK(tsr("b LSL 1.5", "b.b=3", EM_PRINT) == "6");
+    CHECK(tsr("b LSL 0.1", "b.b=3", EM_PRINT) == "!noncompile");
     CHECK(tsr("1.5 LSL 2", "", EM_DB) == "6");
     CHECK(tsr("1.5 LSL 2", "", EM_DL) == "6");
     CHECK(tsr("1.5 LSR 1", "", EM_PRINT) == ".75");
@@ -927,26 +930,36 @@ TEST_CASE("exprmatrix model: TSR, the classes of the nodes and the exception pla
 // the user's answers after task 1.5 (rounds/tree/decisions.md, 2026-11-28
 // "... a shifted constant with a point under a Float destination", "... bit
 // operators with whole operands under a Float destination", 2026-11-29 Q-A,
-// Q-B, O1-O3), as the port compiles them (task 6.1)
+// Q-B, O1-O3) as the answers of 2026-12-08 (rounds/first-release, "Fold
+// exceptions: point constants as Quick variables", "Slice 5 item 3: the
+// warning, constant expressions, Float constants", "Slice 5: a count with a
+// Quick constant") change them: a constant with a point that is a Quick as a
+// bit operand, shifted or as a count is the Quick variable of its value,
+// also under a Float destination and folded; a Float constant stays refused
 TEST_CASE("exprmatrix model: TSR, the answers on refusals, Q-A, Q-B, O1-O3", "[exprmatrix][tsr]")
 {
-    // under a Float destination a constant with a point at a bit operator,
-    // NOT or shifted is refused, also folded; whole constants compile (Q-B)
-    for (const char *c : { "1.5 AND b", "b AND 1.5", "NOT 1.5", "1.5 LSL b", "1.5 LSL 2", "1.5 AND 3" })
-        CHECK(tsr(c, "b.b=3", EM_DF) == "!noncompile");
+    CHECK(tsr("1.5 AND b", "b.b=3", EM_DF) == "80000041");     // 1.0
+    CHECK(tsr("b AND 1.5", "b.b=3", EM_DF) == "80000041");
+    CHECK(tsr("NOT 1.5", "b.b=3", EM_DF) == "800000C2");       // -2.0
+    CHECK(tsr("1.5 LSL b", "b.b=3", EM_DF) == "C0000044");     // 12.0
+    CHECK(tsr("1.5 LSL 2", "b.b=3", EM_DF) == "C0000043");     // 6.0
+    CHECK(tsr("1.5 AND 3", "b.b=3", EM_DF) == "80000041");
     CHECK(tsr("1.5 LSL b", "b.b=3", EM_DQ) == "000C0000");
     CHECK(tsr("3 AND 3", "", EM_DF) == "C0000042");
     CHECK(tsr("3 LSL 2", "", EM_DF) == "C0000044");
     // O2: a form the classes accept stays compiling
     CHECK(tsr("(1.5 AND 3)+b", "b.b=3", EM_DF) == "80000043");
-    // a constant count of Quick class by its value (Q-B a1), a fraction
-    // refused also folded (O1), a literal with a point refused (Q-A), a
-    // count with a point that is no constant under a Float destination (O3)
+    // a constant count of Quick class by its value, rounded down (Q-B a1;
+    // a fraction, "Ja, auch Ausdrücke"), a literal with a point the Quick
+    // it is, a count with a point that is no constant under a Float
+    // destination a Quick count ("Ja, Quick, zur Laufzeit abgerundet");
+    // a constant that is a Float refused ("(a) ablehnen")
     CHECK(tsr("l ASR (3/1.5)", "l.l=100", EM_DL) == "25");
-    CHECK(tsr("300 LSR (3/2.0)", "", EM_DL) == "!noncompile");
-    CHECK(tsr("3 LSL 2.5", "", EM_DQ) == "!noncompile");
-    CHECK(tsr("q LSR (1.5*q)", "q=1.5", EM_DF) == "!noncompile");
+    CHECK(tsr("300 LSR (3/2.0)", "", EM_DL) == "150");
+    CHECK(tsr("3 LSL 2.5", "", EM_DQ) == "000C0000");
+    CHECK(tsr("q LSR (1.5*q)", "q=1.5", EM_DF) == "C000003F");  // 0.375
     CHECK(tsr("NOT 0.1", "", EM_DB) == "!noncompile");
+    CHECK(tsr("b AND 0.1", "b.b=3", EM_DF) == "!noncompile");
 }
 
 // the libraries in the model of the rework's port and of the original

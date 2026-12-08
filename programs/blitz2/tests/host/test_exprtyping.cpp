@@ -133,6 +133,10 @@ struct tree {
             { "<", ETO_LT, 2000, false },   { ">", ETO_GT, 2000, false },   { "+", ETO_ADD, 3000, false },
             { "-", ETO_SUB, 3000, false },  { "*", ETO_MUL, 4000, false },  { "/", ETO_DIV, 4000, false },
             { "&", ETO_AMP, 5000, false },  { "|", ETO_BAR, 5000, false },  { "^", ETO_POW, 7000, false },
+            // the bit-number operators: the tests use them only with two
+            // plain operands, their precedence is not modelled
+            { "BITTST", ETO_BITTST, 1000, true }, { "BITSET", ETO_BITSET, 1000, true },
+            { "BITCLR", ETO_BITCLR, 1000, true }, { "BITCHG", ETO_BITCHG, 1000, true },
         };
         const char *save;
 
@@ -766,7 +770,7 @@ TEST_CASE("exprtyping: the classes and exception places of the spec", "[exprtypi
         { "q+(-0.1)", "q=1", ET_QUICK, "Q Q Q Q", 0 },
         { "q2+30000.3", "q2=1", ET_QUICK, "Q Q Q", 0 },
         { "l AND f", "l.l=1 f.f=1", ET_LONG, "!", 0 },
-        { "x LSL 2.0", "x.w=1", ET_WORD, "!", 0 },
+        { "x LSL 2.0", "x.w=1", ET_WORD, "W Q L", 0 },           // a count with a point a Quick (2026-12-08)
         { "-0.1 LSL 2", "", ET_LONG, "!", 0 },
         { "1.5 LSL 2", "", ET_BYTE, "Q B Q", 0 },
     };
@@ -1029,7 +1033,7 @@ TEST_CASE("exprtyping: the shifts by the classes (task 4.4)", "[exprtyping][tsr]
         { "b LSR 1", "b.b=1", ET_FLOAT, "lsr:B =t" },               // the whole result converted
         { "(q LSL 1)+f", "q=1 f.f=1", ET_FLOAT, "lsl:s add:F =t" },  // the 48.16 shift as a Float
         { "f LSR 1", "f.f=1", ET_FLOAT, "!" },                      // a Float left operand refused
-        { "1.5 LSL b", "b.b=1", ET_FLOAT, "!" },                    // a constant with a point, as AND
+        { "1.5 LSL b", "b.b=1", ET_FLOAT, "lsl:s =F" },             // a constant with a point a Quick (2026-12-08)
     };
 
     for (const auto &c : cases) {
@@ -1697,31 +1701,41 @@ TEST_CASE("exprtyping: Mod is the floor Mod", "[exprtyping][tsr]")
     }
 }
 
-TEST_CASE("exprtyping: what the classes refuse is refused, Q-B's constants compile", "[exprtyping][tsr]")
+TEST_CASE("exprtyping: what the classes refuse is refused, point constants as Quick variables", "[exprtyping][tsr]")
 {
     // the user's decisions of 2026-11-29 (type-system-rework 3.1/3.2): Q-A,
-    // what the classes refuse is refused (a constant
-    // with a point that is a Float by the classes at a bit operator or NOT
-    // or shifted, a literal with a point as a shift count); Q-B (a1), a bit
-    // operator or shift of whole constants under a Float destination
-    // compiles like its variable form, a constant count whose value is
-    // whole is a whole count also with a point in it, one whose value is
-    // not whole stays refused
+    // what the classes refuse is refused (a constant with a point that is
+    // a Float by the classes at a bit operator, NOT, a shift or as its
+    // count, a Float variable); Q-B (a1), a bit operator or shift of whole
+    // constants under a Float destination compiles like its variable form.
+    // The decision of 2026-12-08 ("Wie Quick-Variable"): a constant with a
+    // point that is a Quick, or a constant expression with a fraction, as a
+    // shift count or bit operand is the Quick variable of its value, also
+    // under a Float destination, and so is a count with such a constant
+    // inside (q LSR (1.5*q): "Ja, Quick, zur Laufzeit abgerundet")
     struct {
         const char *text;
         unsigned want;
         bool refused;
     } cases[] = {
-        { "w AND 30000.3", ET_BYTE, true },  { "NOT 0.1", ET_LONG, true },       { "0.1 LSL 2", ET_BYTE, true },
-        { "3 LSL 2.5", ET_QUICK, true },     { "b AND 0.1", ET_LONG, true },     { "0.1 LSL b", ET_NONE, true },
-        { "3 AND 3", ET_FLOAT, false },      { "3 LSL 2", ET_FLOAT, false },     { "b AND 1", ET_FLOAT, false },
-        { "l ASR (3/1.5)", ET_LONG, false }, { "l LSL -(40000=1.5)", ET_LONG, false },
-        { "l ASR (3/2.0)", ET_LONG, true },  { "3 LSL (1.5 MOD 3)", ET_WORD, true }, { "l ASR 2.0", ET_LONG, true },
-        { "1.5 LSL 2", ET_FLOAT, true },     { "1.5 AND b", ET_FLOAT, true },    { "q AND 1.5", ET_FLOAT, true },
+        { "w AND 30000.3", ET_BYTE, true },        { "NOT 0.1", ET_LONG, true },
+        { "0.1 LSL 2", ET_BYTE, true },            { "b AND 0.1", ET_LONG, true },
+        { "0.1 LSL b", ET_NONE, true },            { "b LSL 0.1", ET_NONE, true },
+        { "l AND f", ET_FLOAT, true },             { "3 AND 3", ET_FLOAT, false },
+        { "3 LSL 2", ET_FLOAT, false },            { "b AND 1", ET_FLOAT, false },
+        { "l ASR (3/1.5)", ET_LONG, false },       { "l LSL -(40000=1.5)", ET_LONG, false },
+        { "3 LSL 2.5", ET_QUICK, false },          { "l ASR (3/2.0)", ET_LONG, false },
+        { "3 LSL (1.5 MOD 3)", ET_WORD, false },   { "l ASR 2.0", ET_LONG, false },
+        { "b LSL 1.5", ET_NONE, false },           { "1.5 LSL 2", ET_FLOAT, false },
+        { "1.5 AND b", ET_FLOAT, false },          { "q AND 1.5", ET_FLOAT, false },
+        { "NOT 1.5", ET_FLOAT, false },            { "1.5 LSL b", ET_FLOAT, false },
+        { "b LSR 1.5", ET_FLOAT, false },          { "l ASR (3/2.0)", ET_FLOAT, false },
+        { "w AND (q+0.5)", ET_FLOAT, false },      { "q LSR (1.5*q)", ET_FLOAT, false },
+        { "b BITSET 1.5", ET_FLOAT, false },       { "1.5 BITTST b", ET_BYTE, false },
     };
 
     for (const auto &c : cases) {
-        tree t(c.text, "b.b=3 w.w=5 l.l=100000 q=1.5");
+        tree t(c.text, "b.b=3 w.w=5 l.l=100000 q=1.5 f.f=1.5");
         exprtyping_result r;
         unsigned w;
 
@@ -1746,6 +1760,45 @@ TEST_CASE("exprtyping: what the classes refuse is refused, Q-B's constants compi
         CHECK(!exprtyping_constvalue(t.root, &num, &den));
         CHECK(num == (text[2] == 'A' ? 3 : 12));
         CHECK(den == 1);
+    }
+}
+
+// exprtyping_constfrac (the warning constfrac; spec delta compiler/
+// warnings, "A fraction cut from a constant warns"; the user's decisions of
+// 2026-12-08: "Wie Quick-Variable. ABER: Wenn der Nachkommateil nicht 0
+// ist, dann soll eine Warnung ausgegeben werden", "Nur wo etwas wegfällt",
+// "Ja, auch Ausdrücke"): a constant with a fraction cut as a bit operand,
+// a bit number or a shift count warns; a fraction of 0, the shifted
+// operand, a comparison's operands and a value known only at run time do
+// not
+TEST_CASE("exprtyping: a fraction cut from a constant", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        int warns;
+    } cases[] = {
+        { "b LSL 1.5", ET_LONG, 1 },        { "b AND 2.5", ET_LONG, 1 },       { "3 LSL 2.5", ET_QUICK, 1 },
+        { "l ASR (3/2.0)", ET_LONG, 1 },    { "w AND 1.5", ET_FLOAT, 1 },      { "NOT 1.5", ET_FLOAT, 1 },
+        { "1.5 AND 3", ET_BYTE, 1 },        { "(1.5 AND 3)+b", ET_LONG, 1 },   { "b AND -1.5", ET_LONG, 1 },
+        { "w OR 2.5", ET_WORD, 1 },         { "2.5 EOR l", ET_LONG, 1 },       { "b & 1.5", ET_LONG, 1 },
+        { "b BITSET 1.5", ET_BYTE, 1 },     { "1.5 BITSET 1", ET_BYTE, 1 },    { "b BITTST 2.5", ET_NONE, 1 },
+        { "b BITCLR 2.5", ET_BYTE, 1 },     { "b BITCHG 1.5", ET_BYTE, 1 },    { "l ASR (3/2.0)", ET_FLOAT, 1 },
+        { "b LSL 2.0", ET_LONG, 0 },        { "b AND 2.0", ET_NONE, 0 },       { "1.5 LSL b", ET_LONG, 0 },
+        { "1.5 LSL 2", ET_FLOAT, 0 },       { "b AND q", ET_LONG, 0 },         { "w AND (q+0.5)", ET_FLOAT, 0 },
+        { "q LSR (1.5*q)", ET_FLOAT, 0 },   { "b AND (1.5>0.5)", ET_BYTE, 0 }, { "l ASR (3/1.5)", ET_LONG, 0 },
+        { "b BITSET 2.0", ET_BYTE, 0 },     { "b+1.5", ET_QUICK, 0 },          { "(1.5 LSL 2) AND 3", ET_BYTE, 0 },
+        { "0.1 LSL b", ET_NONE, 0 },        { "b AND 30000.3", ET_BYTE, 0 },
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "b.b=3 w.w=5 l.l=100000 q=1.5");
+        unsigned w;
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        exprtyping_classify(t.root, c.want, &w);    // a refused tree: no class, no warning
+        CHECK(exprtyping_constfrac(t.root) == c.warns);
     }
 }
 

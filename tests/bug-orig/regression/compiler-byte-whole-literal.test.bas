@@ -2,9 +2,9 @@
 ; an exponent whose value is whole (2.0, 1.5e1) under a Byte type so far:
 ; rb.b=vb+2.0 is 5 (since the operand typing of #1216 a Float addition),
 ; rb.b=vb AND 2.0 compiles (the whole part); Data.b with a fraction keeps
-; the whole part (Data.b 1.5 is 1). As a shift count such a literal is
-; refused since #1216 (the data source asl-whole-point.bas, asserted in
-; compiler-byte-whole-literal.test.toml; the original gives 6).
+; the whole part (Data.b 1.5 is 1); as a shift count it is the Quick
+; variable of its value (rb.b=vb ASL 1.0 is 6, the user's decision of
+; 2026-12-08, "Wie Quick-Variable").
 ; A regression test of the fix of #1188, which makes only a literal with a
 ; non-zero fraction a Float under a Byte type so far: the original already
 ; gives these (correct) results.
@@ -18,6 +18,8 @@ Data.b 1.5,-1.5
   !CheckEq{rb,5,"add_whole_point"}
   rb=vb AND 2.0
   !CheckEq{rb,2,"and_whole_point"}
+  rb=vb ASL 1.0
+  !CheckEq{rb,6,"asl_whole_point"}
   rb=vb+1.5e1
   !CheckEq{rb,18,"add_exponent"}
   Restore pts

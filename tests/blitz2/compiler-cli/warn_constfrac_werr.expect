@@ -1,0 +1,5 @@
+[compile]
+warn_constfrac.bas:15: Fraction of a constant discarded
+rc=10
+[executable]
+no

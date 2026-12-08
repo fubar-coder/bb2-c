@@ -1,0 +1,43 @@
+# PREV_INTENDED of task 7.4 (a constant with a point as a shift count or
+# bit operand is the Quick variable of its value, the warning constfrac;
+# design D11 item 3)
+#
+# prev = 735f43891 with PREV_NOTLARGER=ON, PREV_INTENDED = the entries of
+# 7.2.txt, 7.3.txt, 7.5.txt plus the entries below; `ctest --preset all -R
+# 'prev|corpus|compiler_|site_examples|ted_ab|blitz2_expr|blitz2_const|
+# blitz2_literal|blitz2_warn|byte_whole_literal|bug_orig_exprmatrix'`
+# (1,591 tests) on 2026-12-08. Every entry is a source the previous
+# compiler refused ("Illegal Operator for Type") that compiles now: no
+# executable of a source that compiled before changed (no library, no file
+# TED writes, no CD or corpus executable, no site example).
+blitz2_expr_float_point_compare_prev:expr-float-point-compare/point_in_arith.bas
+blitz2_expr_tsr_bitop_float_prev:expr-tsr-bitop-float
+blitz2_expr_tsr_const_bitshift_prev:expr-tsr-const-bitshift
+blitz2_expr_tsr_shift_count_prev:expr-tsr-shift-count
+blitz2_expr_tsr_shift_count_prev:expr-tsr-shift-count/word.bas
+blitz2_expr_tsr_shift_float_prev:expr-tsr-shift-float
+bug_orig_compiler_compare_right_operand_refused_const_shift_prev:compiler-compare-right-operand-refused-const-shift
+bug_orig_compiler_expr_1235_df_a_now_01_prev:compiler-expr-1235-df-a-now-01
+bug_orig_compiler_expr_1235_df_b_now_01_prev:compiler-expr-1235-df-b-now-01
+bug_orig_compiler_expr_1235_dq_a_01_prev:compiler-expr-1235-dq-a-01
+bug_orig_compiler_expr_1235_dq_a_now_01_prev:compiler-expr-1235-dq-a-now-01
+bug_orig_compiler_expr_1235_dq_b_01_prev:compiler-expr-1235-dq-b-01
+bug_orig_compiler_expr_1235_dq_b_now_01_prev:compiler-expr-1235-dq-b-now-01
+bug_orig_compiler_expr_1235_pf_a_now_01_prev:compiler-expr-1235-pf-a-now-01
+bug_orig_compiler_expr_1235_pf_b_now_01_prev:compiler-expr-1235-pf-b-now-01
+bug_orig_compiler_expr_1235_pq_a_01_prev:compiler-expr-1235-pq-a-01
+bug_orig_compiler_expr_1235_pq_a_now_01_prev:compiler-expr-1235-pq-a-now-01
+bug_orig_compiler_expr_1235_pq_b_01_prev:compiler-expr-1235-pq-b-01
+bug_orig_compiler_expr_1235_pq_b_now_01_prev:compiler-expr-1235-pq-b-now-01
+corpus_exprmatrix_db_a_base_01_prev:db-a-base-01
+corpus_exprmatrix_db_b_base_01_prev:db-b-base-01
+corpus_exprmatrix_dw_a_base_01_prev:dw-a-base-01
+corpus_exprmatrix_dw_b_base_01_prev:dw-b-base-01
+corpus_exprmatrix_if_a_base_01_prev:if-a-base-01
+corpus_exprmatrix_if_b_base_01_prev:if-b-base-01
+corpus_exprmatrix_print_a_base_01_prev:print-a-base-01
+corpus_exprmatrix_print_b_base_01_prev:print-b-base-01
+corpus_exprmatrix_pw_a_base_01_prev:pw-a-base-01
+corpus_exprmatrix_pw_b_base_01_prev:pw-b-base-01
+regression_compiler_byte_whole_literal_prev:compiler-byte-whole-literal
+regression_compiler_compare_right_point_and_prev:compiler-compare-right-point-and

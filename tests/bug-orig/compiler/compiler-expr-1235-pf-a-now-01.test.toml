@@ -12,6 +12,10 @@ extension = 1235
 "check.cells.pf-and-cw-q-A.actual" = "== 128"
 "check.cells.pf-eor-q-q-A" = "== fail"
 "check.cells.pf-eor-q-q-A.actual" = "== 128"
+"check.cells.pf-eor-q-cf-A" = "== fail"
+"check.cells.pf-eor-q-cf-A.actual" = "== 128"
+"check.cells.pf-eor-cf-q-A" = "== fail"
+"check.cells.pf-eor-cf-q-A.actual" = "== 128"
 
 [deviations."compiler=orig195"]
 compile = "contains \"Illegal Operator for Type\""
