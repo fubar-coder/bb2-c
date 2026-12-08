@@ -5888,8 +5888,9 @@ static BOOL p5cmpfall(const struct exprtyping_node *n, LONG *c)
 }
 
 /* the folded constant p as its code writes it in the type E (bit: its
-   whole part, rounded down; signext: a byte from 128 to 255 compared
-   with a byte value, sign-extended, #978); FALSE: not here.  A fold (not
+   whole part, rounded down; signext: a whole constant from 128 to 255,
+   a literal or a fold, compared with a byte value, sign-extended, #978);
+   FALSE: not here.  A fold (not
    a lone literal) has the value of p5qdec: Fixed (#1292, #1293), a fold
    of Float class computed with its literals' decimal values, converted
    once (to a Float by exprarith_q_ffp); without one, a
@@ -5935,6 +5936,11 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
     if (bit)
         v = p5qint(p5qfloor(v));
     x = p5qfloor(v);
+    /* Fixed (#978): compared with a byte value (P5F_SIGNEXT), a whole
+       constant from 128 to 255, a literal or a fold, is the byte it
+       stands for */
+    if ((p->flags & P5F_SIGNEXT) && (E == T_BYTE || E == T_WORD) && v.d == 1 && x >= 128 && x <= 255)
+        x -= 256;
     if (exprtyping_foldcls(&p->t) && !bit && !k && E >= T_BYTE && E <= T_QUICK) {
         /* a classed constant subtree (type-system-rework task 3.4): its
            value converted as its class's value converts (spec delta
@@ -5967,8 +5973,6 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
     switch (E) {
     case T_BYTE:
     case T_WORD:
-        if ((p->flags & P5F_SIGNEXT) && x >= 128 && x <= 255)
-            x -= 256;
         *enc = (UWORD)x;
         return TRUE;
     case T_LONG:
@@ -8374,11 +8378,12 @@ static __attribute__((noinline)) void p5binpre(struct p5node *p, UWORD *take, BO
     default: break;
     }
     /* #978: an equality comparison of a byte value with a constant from
-       128 to 255 takes the byte the constant stands for */
+       128 to 255 (a literal or the value of a fold: $80+$10 as $90) takes
+       the byte the constant stands for (p5encode) */
     if ((op == ETO_EQ || op == ETO_NE) && o->path == ETY_COMPARE && o->las == T_WORD) {
-        if (L->t.kind == ETN_VAR && L->t.type == T_BYTE && R->t.kind == ETN_CONST)
+        if (L->t.kind == ETN_VAR && L->t.type == T_BYTE && p5const(&R->t))
             R->flags |= P5F_SIGNEXT;
-        if (R->t.kind == ETN_VAR && R->t.type == T_BYTE && L->t.kind == ETN_CONST)
+        if (R->t.kind == ETN_VAR && R->t.type == T_BYTE && p5const(&L->t))
             L->flags |= P5F_SIGNEXT;
     }
     p->t.fr[0] = AP_BIN;
