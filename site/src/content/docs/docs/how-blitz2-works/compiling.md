@@ -181,7 +181,7 @@ calculation:
 | `shiftfrac` | Under a Quick destination a shift of a whole number is computed with the Quick's fraction bits. | `x.q=1 LSR 7` is 1/128 |
 | `shiftwrap` | Under a Quick destination a left shift of a Quick wraps around instead of giving the largest Quick. | `z.q=q LSL 2` is -25536 for `q=10000` |
 
-Three more warnings name a conversion that loses a value:
+Four more warnings name a conversion that loses a value:
 
 * `longwrap`, when a Float that the compiler knows while compiling is
   beyond the range of a Long and wraps around as it is stored in one
@@ -191,7 +191,13 @@ Three more warnings name a conversion that loses a value:
   (`fl.q=$10000` is 0), or any other one beyond -32768 to 32767
   (`fl.q=40000` is -25536, and `y.q=1 LSL 16` is 0);
 * `datafrac`, when a number with a fraction in `Data.b` loses its
-  fraction (`Data.b -1.5` holds -1).
+  fraction (`Data.b -1.5` holds -1);
+* `constfrac`, when a constant with a fraction is taken by its whole
+  part, rounded down, as the count of a shift, an operand of `AND`, `OR`,
+  `EOR`, `NOT`, `&` or `|`, or the bit number of `BitTst`, `BitSet`,
+  `BitClr` or `BitChg` (`b LSL 1.5` shifts by 1, `b AND 2.5` is
+  `b AND 2`). A number such as `2.0`, with nothing to cut, and a
+  constant that is shifted, as in `1.5 LSL b`, do not warn.
 
 For `quickwrap`, a `#` constant defined only from `$` and `%` numbers
 counts as written with them, and so does every constant of a resident:

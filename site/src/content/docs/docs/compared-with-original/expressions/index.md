@@ -165,7 +165,9 @@ The original prints `not equal`. Only `If a=-112` matched.
 **With the port**
 
 In `=` and `<>` with a byte, a constant from 128 to 255 stands for the
-byte it gives, as in the assignment. The program prints `equal`, and
+byte it gives, as in the assignment. This holds for a number, a named
+constant and a calculation of constants alike, so `If a=$80+$10` matches
+as `If a=$90` does. The program prints `equal`, and
 `If a=-112` still matches. The order comparisons stay as they were: `a<200`
 is true for every byte.
 
@@ -317,8 +319,7 @@ Both orders give 4.5, a chain with a Quick under
 a Long is computed exactly and rounded once (`r.l=l+q+p` is 14), and
 `Mod` with a fraction is exact (1.5). Bit operators take the whole part of
 a constant with a fraction, rounded down (`vb AND -1.5` is `vb AND -2`),
-and a constant with a point as a shift count, such as `vb LSL 2.0`, is
-the compile error "Illegal Operator for Type"
+and so does a shift count written with a point
 ([A constant with a point as a shift count](#shift-count-with-point)).
 The examples, with the original's results, the port's and the reasons,
 are in
@@ -329,26 +330,33 @@ Issue: [The type of an operation depends on the order of its operands and its pl
 #### A constant with a point as a shift count {#shift-count-with-point}
 
 The count of `LSL`, `LSR`, `ASL` and `ASR` is a whole number of bits. The
-original accepted a constant written with a point as the count in many
-places and shifted by its whole part; the port refuses it everywhere.
+original accepted a count written with a point only in some places: under
+a Byte or Quick destination and in `NPrint`, where it shifted by the whole
+part (with `vb.b=3`, `rb.b=vb LSL 2.5` is 12 and `NPrint vb LSL 1.5` 6).
+Under a Word, Long or Float destination it refused the same count with
+"Illegal Operator for Type", and so it did with a calculation of
+constants that has a fraction, such as `l ASR (3/2.0)`.
 
-```
-vb.b=3 : vq.q=1.5
-rb.b=vb LSL 2.5    ; original: 12    port: "Illegal Operator for Type"
-rb.b=vq LSL 2.5    ; original: 6     port: "Illegal Operator for Type"
-rb.b=vb ASL 1.0    ; original: 6     port: "Illegal Operator for Type"
-```
+The port takes such a count everywhere as a Quick variable with the same
+value would be taken: by its whole part, rounded down. With `x.w=3`,
+`x=x LSL 2.0` is 12, with `vb.b=3`, `rl.l=vb LSL 1.5` is 6, and with
+`l.l=100000`, `r.l=l ASR (3/2.0)` shifts by 1 and gives 50000. Where the
+original compiled the line, the result is the same. The same holds in
+every array index and for the operand of `AND`, `OR`, `EOR`, `NOT`, `&`
+and `|` and the bit number of `BitTst`, `BitSet`, `BitClr` and `BitChg`
+(`5 BitSet 1.5` sets bit 1 and is 7).
 
-In the port a constant with a point is a number with a fraction wherever
-it is an operand, also when its value is whole, as `1.0`. The original
-accepted such a count only in some places, and in an array index after
-the first one only without runtime error checking; the port makes this
-one rule, in every type and every array index. A Quick variable as the
-count is still its whole part, rounded down
-([Shifts](/docs/compared-with-original/expressions/type-system/#shifts)).
+Where a fraction is cut off this way, blitz2-compiler gives the warning
+`constfrac` ("Fraction of a constant discarded"), since the fraction
+written has no effect; a count such as `2.0`, with nothing to cut, gives
+none
+([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
+A number with a point that is not exact as a Quick, such as `vb LSL 0.1`,
+is a Float, and a Float count stays "Illegal Operator for Type", as a
+Float variable does.
 
-**What to change:** write the count as a whole number, such as `vb LSL 2`,
-which gives the original's result.
+**What to change:** nothing. To silence the warning, write the count as
+a whole number, such as `vb LSL 2`.
 
 ### `NOT`, `AND`, `OR` and `EOR` on a Quick {#quick-bit-operators}
 
@@ -492,6 +500,7 @@ as plain text.
 | A number with a point or an exponent whose whole part or fraction, read as a whole number, was 8388608 or more, such as `r.l=2147483647.0` or `3.14159265`, was refused with "Numeric Over Flow", and a longer one could wrap: `4294967296.0` became 0. | Each compiles to its value rounded to the nearest Float. "Numeric Over Flow" comes only above the largest Float. | [#1239](https://github.com/fubar-coder/bb2-c/issues/1239) |
 | A number with a fraction read as a Quick, as in `x.q=30000.3` or `Data.q 30000.3`, was first rounded to a Float, so one of 128 and more could lose precision: `x.q=30000.3` was 30000.30078. | It is the written value, cut down to the Quick's steps of 1/65536: `x.q=30000.3` is 30000.29999. A Float keeps its value, also when it goes into a Quick later. | [#1250](https://github.com/fubar-coder/bb2-c/issues/1250) |
 | A calculation of numbers with a point, written out as a constant, was worked out with each number's binary value instead of the decimals written. The result came out a little off: `q.q=0.7*10` was 6.99997, `q.q=1.3*10` 12.99988, `q.q=-1.3*10` -12.99988, and `f.f=0.1*3*10` was not exactly 3. | The calculation is worked out with the decimals as written and rounded once to the type of the result: `q.q=0.7*10` is 7, `q.q=1.3*10` is 13, `q.q=-1.3*10` is -13, `f.f=0.1*3*10` is exactly 3, and `q.q=0.1*3` is 0.29999 (the Quick just below 0.3) instead of 0.29997. A calculation with variables still runs in floating point while the program runs, so `f.f=a*3*10` can differ from the constant in the last digit. | [#1292](https://github.com/fubar-coder/bb2-c/issues/1292) |
+| A number with an exponent from about 9.0E+18 to 9.22E+18, such as `f.f=9E+18` or `Data.f 9E+18`, was read as the largest Float, 9.223371E+18, which is 2.4 % too large for `9E+18`. A number above the largest Float, such as `9.5E+18`, was read as the largest Float too, without an error. | Each number below the largest Float is its value rounded to the nearest Float. A number above it, such as `9.5E+18`, is the compile error "Numeric Over Flow". | [#1294](https://github.com/fubar-coder/bb2-c/issues/1294) |
 
 #### A whole number of 4294967296 and more {#whole-literal-overflow}
 
@@ -549,8 +558,8 @@ without the checking. Simple indexes such as `a(i,j)` or `a(5,7)`
 compile to the same code as in the original
 ([Array indexes](/docs/how-blitz2-works/compiling/#array-indexes)).
 `AND`, `OR` and `EOR` with a constant with a fraction, such as
-`ja(1,vq AND 1.5)`, compile in both builds and take its whole part; a
-constant with a point as a shift count is a compile error in every index
+`ja(1,vq AND 1.5)`, compile in both builds and take its whole part, and
+so does a constant with a point as a shift count
 ([A constant with a point as a shift count](#shift-count-with-point),
 [Bit operators with a fraction](/docs/compared-with-original/expressions/type-system/#bit-operators)).
 
@@ -576,7 +585,8 @@ blitz2-compiler names with the warning `datafrac`) give the original's
 results. `AND`, `OR`, `EOR` and `NOT` take the whole part of
 such a constant, rounded down: `rb.b=1.5 AND vb` is `1 AND vb`, as in the
 original, but `rb.b=NOT -1.5` is 1 where the original, which cut -1.5 to
--1, gave 0. A constant with a point as a shift count is a compile error
+-1, gave 0. A constant with a point as a shift count also counts with its
+whole part, rounded down
 ([A constant with a point as a shift count](#shift-count-with-point),
 [Bit operators with a fraction](/docs/compared-with-original/expressions/type-system/#bit-operators)).
 
