@@ -228,6 +228,25 @@ static ULONG decffp(int fracdigits)
     return v;
 }
 
+/* No asm counterpart (#1294): v is the value the original's path read for
+   a literal with an exponent (dothee: SPMul by the power of ten); the
+   digit string with fracdigits digits behind the point gives it again
+   where SPMul saturated to the largest Float */
+static ULONG expsat(ULONG v, int fracdigits)
+{
+    /* Fixed (#1294): SPMul saturates to the largest Float ($FFFFFF7F)
+       when the exponent of its product reaches $80 before the mantissa
+       is normalized: 9E+18 (9 * facts[18], 0.5625 * 0.867) was the
+       largest Float 9.223371E+18, a literal above the largest Float
+       (9.5E+18) was too, without an error.  Such a literal is the
+       nearest Float of its digit string (decffp: "Numeric Over Flow"
+       above the largest one) */
+    if (v != 0xFFFFFF7F)
+        return v;
+    litexactpath = TRUE;
+    return decffp(fracdigits);
+}
+
 /* ===================================================================
  * number fetch
  * =================================================================== */
@@ -337,6 +356,7 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
     } else {
         numval = ffpcall(SPFlt, numval, 0, NULL);     /* int to ffp */
         dothee(TRUE);
+        numval = expsat(numval, 0);
     }
     c = reget();
     tsf = *type;
@@ -403,8 +423,10 @@ static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac, BOOL exact)
        'e' unread */
     c = reget();
     c |= 32;
-    if (c == 'e')
+    if (c == 'e') {
         dothee(TRUE);               /* E Something! */
+        numval = expsat(numval, litdigits);
+    }
 pskip2:
     c = reget();
     tsf = *type;
