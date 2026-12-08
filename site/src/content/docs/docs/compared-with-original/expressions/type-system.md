@@ -235,6 +235,13 @@ r.l=l*0.5 : NPrint r           ; original: -1   port: -2
 0.5 is exact as a Quick, so `l*0.5` is the Quick -1.5, and a Long
 destination rounds it down to -2.
 
+A constant that is a Float is the Float nearest to the value written,
+whether it stands alone or in a calculation of constants: `f.f=1.3` and
+`f.f=1.3+0` give the same Float. The original converted the number in
+several steps, each rounded, so for some numbers, such as `1.3`, `2.6` or
+`1E+17`, a lone constant came out one step above the nearest Float, in
+the last of its 24 bits.
+
 An example program of the Blitz Basic 2 CD computes a slightly different
 value because of this rule. In WBSNAKE.BB2, an angle in a Word is
 divided by `180.0`, which is exact as a Quick, so the
@@ -449,10 +456,16 @@ rw.w=vw OR 1.5 : NPrint rw     ; original: "Illegal Operator for Type"    port: 
 In the port a constant with a point that is a Float, because its value is
 not exact as a Quick (such as `0.1`), is refused like a Float variable,
 with "Illegal Operator for Type"; the original compiled some of these,
-such as `rb.b=NOT 0.1`. Whole operands
-under a Float destination compile in the port, the result converted at
-the end: with `b.b=3`, `rf.f=b AND 1` is 1, where the original refused
-it.
+such as `rb.b=NOT 0.1`. Whole operands, and constants with a point that
+are a Quick, compile under a Float destination in the port, the result
+converted at the end: with `b.b=3`, `rf.f=b AND 1` is 1 and
+`rf.f=NOT 1.5` is -2, where the original refused both.
+
+Where the whole part of a constant is taken and a fraction is cut off,
+as in `vb AND 1.5` or `NOT -1.5`, blitz2-compiler gives the warning
+`constfrac` ("Fraction of a constant discarded"); a constant whose
+fraction is 0, such as `vb AND 2.0`, gives none
+([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 
 ## Shifts {#shifts}
 
@@ -473,24 +486,20 @@ NPrint x LSR h                 ; original: .75       port: 0
 The count of a shift is a whole number of bits. A Quick variable counts
 with its whole part, rounded down. In the original the Quick count made
 the whole shift a Quick one, so the Word 3 was shifted as the Quick 3.0
-and gave .75. A constant
-written with a point is refused as the count with "Illegal Operator for
-Type", whatever its value. The original accepted such a count only in
-some places (2.5 under a Byte or Quick type so far, 2.0 only under a
-Byte one); the port makes this one rule. These lines compile in the
-original, not in the port:
+and gave .75.
 
-```
-vb.b=3 : vq.q=1.5
-rb.b=vb LSL 2.5      ; original: 12   port: Illegal Operator for Type
-NPrint vb LSL 2.5    ; original: 12   port: Illegal Operator for Type
-rb.b=vb LSL 2.0      ; original: 12   port: Illegal Operator for Type
-rb.b=vq LSL 2.5      ; original: 6    port: Illegal Operator for Type
-```
-
-Write the count as a whole number (`vb LSL 2`), or use a variable. The
-compile error is also on
-[A constant with a point as a shift count](/docs/compared-with-original/expressions/#shift-count-with-point).
+A constant written with a point as the count, such as `vb LSL 2.5`,
+counts in the same way, as a Quick variable with its value would: with
+`vb.b=3`, `vb LSL 2.5` is 12, and so is `vb LSL 2.0`. A calculation of
+constants counts by its value, so `l ASR (3/2.0)` shifts by 1. Where a
+fraction is cut off, blitz2-compiler gives the warning `constfrac`. The
+original accepted such a count only in some places (2.5 under a Byte or
+Quick type so far, 2.0 only under a Byte one) and shifted by the whole
+part there, so where it compiled the line, the result is the same; under
+a Word, Long or Float destination it refused the line
+([A constant with a point as a shift count](/docs/compared-with-original/expressions/#shift-count-with-point)).
+A count that is a Float, such as `vb LSL 0.1`, stays "Illegal Operator
+for Type".
 
 A constant with a point as the value that is shifted is taken as a Quick
 of that value:
