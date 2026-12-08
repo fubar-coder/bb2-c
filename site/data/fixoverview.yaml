@@ -9276,7 +9276,7 @@ rows:
     page: expressions
     anchor: numbers
   - issue: 1294
-    severity: 5
+    severity: 4
     topic: "Compiler"
     library: "Compiler"
     command: ""
