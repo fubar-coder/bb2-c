@@ -1,16 +1,8 @@
-# compiler-compare-right-operand-refused-const-shift.test.bas: the correct result is a
-# failed compile (Illegal Operator for Type at the LSL) and nothing runs;
-# the original compiles, the Float is converted down and the case runs
+# compiler-compare-right-operand-refused-const-shift.test.bas: the
+# original converts the shifted constant down and gives 1.0 ($80000041,
+# measured: the declared deviation)
 fixed-orig = 1182
 
-[asserts]
-compile = "== \"error 13 Illegal Operator for Type\""
-"end.case" = "not exists"
-"end.run" = "not exists"
-rc = "not exists"
-
 [deviations."compiler=orig195"]
-compile = "== ok"
-"end.case" = "exists"
-"end.run" = "exists"
-rc = "== 0"
+"check.compare_right_shifted_constant.rf_lsl_compare" = "== fail"
+"check.compare_right_shifted_constant.rf_lsl_compare.actual" = "== $80000041"

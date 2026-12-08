@@ -11,7 +11,9 @@
 ; cut towards zero (1.9 is 1, Pi is 3), under a whole operation of the
 ; pass its value in that operation (1.5 LSL 2 is 6); a shift of a constant
 ; with a point is folded as its Quick variable form computes it and taken
-; as a Long, rounded down (1.5 LSR 1 is .75, so 0).  The errors:
+; as a Long, rounded down (1.5 LSR 1 is .75, so 0); a constant with a
+; point as a shift count is the Quick variable of its value (4 LSL 1.5
+; shifts by 1, the warning constfrac).  The errors:
 ; const-eval-errors.  A product beyond 32 bits with the CD's libraries
 ; (lmullib's #199): libs/lmullib-cross-swap.  A literal beyond the
 ; num/den of the typing pass (an FFP value from 2^60 on, or below 2^-60;
@@ -42,6 +44,7 @@
 #p8=32767.9
 #p9=1.5 AND 2.5
 #p10=1.5 LSR 1
+#p11=4 LSL 1.5
 #m1=196608*30000
 #m2=-196608*30000
 #m3=196608*30000/1000
@@ -79,6 +82,7 @@ End NEWTYPE
   !CheckEq{#p8,32767,"p8"}
   !CheckEq{#p9,0,"p9"}
   !CheckEq{#p10,0,"p10"}
+  !CheckEq{#p11,8,"p11"}
 !EndTestCase
 
 !TestCase{lmullib}

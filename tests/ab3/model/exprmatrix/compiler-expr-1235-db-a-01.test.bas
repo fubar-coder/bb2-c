@@ -1,7 +1,7 @@
 ; compiler-expr-1235-db-a-01 - expression matrix, AmiBlitz3 test of the
 ; cells of type-system-rework (#1235) of
 ; tests/bug-orig/compiler/compiler-expr-1235-db-a-01.test.bas: 38 of its
-; 52 cells, the 14 AmiBlitz3 refuses left out
+; 54 cells, the 16 AmiBlitz3 refuses left out
 ; the checks have the values of blitz2-ab3 -r in AB3 mode (the port's
 ; compiler with AmiBlitz3's libraries); AmiBlitz3's measured values of
 ; 38 cells differ, the deviations of its cells

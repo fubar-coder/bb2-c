@@ -1,0 +1,12 @@
+[compile]
+warn_constfrac.bas:15: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:16: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:17: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:18: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:19: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:20: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:21: warning: Fraction of a constant discarded [constfrac]
+warn_constfrac.bas:22: warning: Fraction of a constant discarded [constfrac]
+rc=5
+[executable]
+yes

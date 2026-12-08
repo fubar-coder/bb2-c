@@ -664,6 +664,7 @@ static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Float beyond the Long range wraps",                    /* longwrap */
     "Fraction of a Data.b value discarded",                 /* datafrac */
     "Whole constant wraps in a Quick",                      /* quickwrap */
+    "Fraction of a constant discarded",                     /* constfrac */
 };
 
 /* typewarnon: the compile's first pass runs (only it reports);
