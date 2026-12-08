@@ -193,7 +193,9 @@ Abweichung akzeptabel."):
 - A fold of a lone literal is the literal's nearest Float, the literal
   alone its old-path value: `f=1.3+0` is $A6666641 (the nearest Float of
   1.3), `f=1.3` stays $A6666741 (1.30000007, the #1239 entry "the reading
-  of a long number").
+  of a long number"). **Replaced by slice 5 (D11, task 7.5, after the
+  user's "go" on 7.1's measurement):** every Float literal is its nearest
+  Float, `f=1.3` too ($A6666641).
 - A folded comparison of Float-class constants compares exact values:
   `If 0.1*3=0.3` is true; its variable form compares two FFP values, which
   can differ, and can be false. A comparison of a variable with a folded
@@ -656,7 +658,8 @@ Findings of task 5.1 (2026-12-07; `reports/slice4.md`):
   operand in a string comparison (`If a$="x" AND 1/(1/2)`) is a tree of
   the pass (the comparison is its leaf).
 - **A divisor the pass does not fold** (a shifted constant with a
-  point): no compile-time check, as before. `x.f=1/(0.5 LSL 1 - 1)`: the
+  point; slice 5, D11, task 7.2 folds it, and `x.f=1/(0.5 LSL 1 - 1)` is
+  then "Division by Zero"): no compile-time check, as before. `x.f=1/(0.5 LSL 1 - 1)`: the
   classes give the divisor 0 (`0.5 LSL 1` is the Quick 1.0); the pass
   writes the code, and the program stops at run time with the CPU's
   division trap ("Software Failure"), as its variable form `h.q=0.5 :
@@ -795,6 +798,70 @@ names it. The port's mathffp.library (task 2.2) lands before the first
 task that moves a Float fold (2.3), so every list of a value-moving task
 is the same under volamos and in the emulator.
 
+### D11. Slice 5: the fold exceptions (2026-12-08)
+
+The analyst's inventory `reports/fold-exceptions.md` (8d543e34e) listed the
+places where a constant subtree is treated differently from its variable
+form; the user's answers of 2026-12-08 (round `first-release`) decide five
+of them. Each with its quote and the task:
+
+1. **A shifted constant with a point is folded** (task 7.2). Quote: "Ah,
+   das mit \"wie eine Quick-Variable\" war in Bezug auf die Problematik,
+   dass im Original teilweise (völlig) anders gerechnet wurde, je nachdem
+   ob Konstanten oder Variablen involviert waren. Diese Ausnahme kann also
+   raus." The answer of 2026-11-25 was about the value (1.5 LSL 2 = 6),
+   not about leaving the constant unfolded. `shifts_point`/`p5shpoint` and
+   the `p5constresult` branch go; the divisor `0.5 LSL 1 - 1` is "Division
+   by Zero" by D5's rule (inventory 1.1; D6's "a divisor the pass does not
+   fold" no longer applies).
+2. **#978 for a folded value** (task 7.3). Quote: "Auch für Faltungen
+   (Recommended)". `If a=$80+$10` as `If a=$90` (inventory 2.10).
+3. **A constant with a point as a count or a bit operand is a Quick
+   variable** (task 7.4). Quote: "Wie Quick-Variable. ABER: Wenn der
+   Nachkommateil nicht 0 ist, dann soll eine Warnung ausgegeben werden".
+   It replaces the refusals of the round tree for constants (inventory
+   3.1, 3.2); the warning `constfrac`, `Fraction of a constant discarded`,
+   in the spec delta `compiler/warnings`. What stays refused: a constant
+   that is a Float by 2.6 (`0.1`, inventory 3.3) and a Float variable. A
+   shifted left operand keeps its fraction bits, nothing is cut, so no
+   warning there (open question 1 below).
+4. **Every Float literal is its nearest FFP value** (task 7.5, after 7.1's
+   measurement). Quote: "Ja, Option 2 (Recommended)" (to the coordinator's
+   statement that option 2 makes `f.f=1.3` and `f.f=1.3+0` equal;
+   inventory 2.2). Replaces #1239's "Nur wo alter Weg scheitert" for Float
+   readings (D2.3, contradiction 5). A declared deviation, kind B. It
+   changes the last bit of the literals that are not exactly a Float and
+   so many executables (the CD and the corpus): rule 3 needs a long
+   `PREV_INTENDED` list, and the user gave the answer before its size was
+   known, so 7.1 measures it first and the coordinator asks again.
+5. **The wording of the requirement "A constant expression is computed
+   like its variable form"** (spec delta, task 7.6 for the documents).
+   Quote: "\"Rundung des Werts\" - mein Satz war nicht absolut gemeint,
+   sondern eine Richtung/Ziel. Bei Float/Quick ist es natürlich nicht
+   zwingend immer das **letzte** Bit, aber dort will ich natürlich auch
+   kleine in der praktischen Nutzung nicht erkennbare Abweichungen
+   erlauben." The sentence takes "by the rounding of a written value to
+   the variable's type" and says that it is a direction.
+
+Order: 7.1 (measurement, decision point) first; 7.2 to 7.4 are independent
+of the answer and of each other except that they edit `exprtyping.c` (7.4
+after 7.2: both remove tests of the same helpers); 7.5 after the answer;
+7.6 after them; 7.7 the one batch the user wants, against the prev build
+of 8d543e34e with the union of the lists. Questions still open for the
+user (the coordinator asks):
+
+1. Does the warning also apply to a constant that is the shifted operand
+   (`1.5 LSL 2`)? The answer's text names "an operand of a bit operator,
+   shift or NOT"; the delta warns only where a fraction is cut (a count,
+   an operand of `AND`, `OR`, `EOR`, `NOT`), since a shifted Quick keeps
+   its fraction and `1.5 LSL 2` is the exact 6.
+2. Is a constant expression with a point as a count (`l ASR (3/2.0)`) and
+   a constant subtree under such an operator (`vw AND (vq+0.5)`, where the
+   0.5 is not itself the operand) covered by "a constant with a point"?
+   The delta says yes for the count and for the subtree (the value is the
+   Quick variable's), with the warning only where a constant operand's
+   own fraction is cut.
+
 ## Size (blitz2-compiler, estimates unless marked)
 
 | Part | Bytes |
@@ -880,3 +947,19 @@ rounded once; mathffp only in the fallback.
    Float-class fold, resting on answer (d); a lone literal keeps the
    #1239 rule "literals the old path reads ... keep their FFP value bit
    for bit". Named because `f=1.3` and `f=1.3+0` now differ (D2.3).
+   Settled by slice 5 (D11) if task 7.5 runs: the lone literal is the
+   nearest Float too, and #1239's "bit for bit" is limited to literals
+   that are exactly a Float.
+7. Slice 5 (D11) against recorded decisions, each by an explicit answer of
+   2026-12-08 that replaces it: the refusals of a constant with a point as
+   a shift count or a bit operand (round tree, 2026-11-25 "Immer ablehnen
+   (Recommended)", 2026-11-28 "Ok, wie empfohlen", 2026-11-29 Q-A, Q-B,
+   O1-O3; kept for non-constants and for a constant that is a Float); the
+   #1239 rule "literals the original reads keep their value" (D2.3 above)
+   for a literal that is not exactly a Float; D-044's aim (functional
+   compatibility with the bugs fixed) against both: the original compiles
+   `b LSL 2.0` (task 7.4 measures it) and reads `1.3` as $A6666741, so
+   the port now differs from the original by a choice of the user, not by
+   a bug fix (kind B rows). The main spec has no requirement for #978
+   (the rule lives in `docs/blitz2/deviations.md` and the test
+   `compiler-byte-const-compare`); the delta adds one that names it.

@@ -134,6 +134,18 @@ this change works on). Its last state read for this plan: worktree commit
   "Expression too Complex" (no source reaches it, shown by an inventory).
 - **A lone `Pi`** in a constant evaluation (`#p=Pi`) from the pass's value
   of `Pi` (3, as today); `p5pifold` and `p5hasflt` go.
+- **Slice 5, the fold exceptions** (design D11, tasks 7.x; the user's
+  answers of 2026-12-08, inventory `reports/fold-exceptions.md`): a shift
+  of a constant with a point is folded like a Quick variable
+  (`shifts_point`/`p5shpoint` go; `x.f=1/(0.5 LSL 1 - 1)` is "Division by
+  Zero"); #978's rule for a folded value (`If a=$80+$10`); a constant with
+  a point as a shift count or an operand of `AND`, `OR`, `EOR`, `NOT` is a
+  Quick variable of its value, with the new warning `constfrac` where a
+  fraction is cut (replaces the refusals of the round tree for
+  constants); every Float literal is its nearest FFP value (`f=1.3` equals
+  `f=1.3+0`, after a measurement of the executables it changes, task 7.1);
+  the requirement's wording "by the rounding of a written value to the
+  variable's type".
 - **Removal:** `p5buildval`/`p5buildval1`, `p5foldchain`, `p5known`,
   `p5ffpbuild` (its FFP walk becomes the fallback on the pass's tree),
   `p5pifold`, `p5hasflt`, `p5constbuild`, `p5litbuild`,
@@ -150,7 +162,7 @@ Not in scope: #1289 (the run-time quotient below a Float top, side finding
 2 of the analysis; its own issue); a Float value in a constant evaluation
 (the extension #1286: a constant evaluation stays whole numbers only);
 volamos' built-in mathffp (outside this repository); an FFP in C inside
-the compiler (answer (b)); the reading of a lone literal (#1239, #1250);
+the compiler (answer (b)); the reading of a lone literal as a Quick (#1250; its Float reading is slice 5);
 the release build's compile of `defaultdbug` under volamos
 (`first-release`); the run-time code of any operation;
 `cmpconst`/`ownleft` and D7 of `single-expression-emitter` (round entry
@@ -183,6 +195,13 @@ REGRESSED stops the task.
   is reported" names the one case in which "Division by Zero" of two
   constants is reported at the end of the expression; a point divisor that
   is 0 in Float keeps its error.
+- `compiler/warnings`: new requirement for the warning `constfrac`; the
+  list of the type warnings not shown in the editor names it (slice 5).
+- `compiler/expression-types` (slice 5 too): "A shift count is a whole
+  number", "A shift keeps the type of its left operand", "Bit operators
+  take the whole part of a fraction", "A number with a point or an
+  exponent is read up to the range of a Float" modified; new: #978's rule
+  for a whole constant and a folded value.
 - `testing/host-compile`: new requirement: a host compile uses the port's
   mathffp.library.
 
