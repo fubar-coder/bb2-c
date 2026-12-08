@@ -41,3 +41,45 @@
   r=0 : If #kb=b Then r=-1
   !CheckEq{r,-1,"named_if"}
 !EndTestCase
+
+; The same rule for a folded value (a constant expression whose value is
+; 128 to 255): `a=$80+$10` like `a=$90`, on either side, `=` and `<>`, in
+; an If; the ordering comparisons stay mathematical; a fold of 127 or 256
+; is no such byte; arithmetic keeps the value 144.
+!TestCase{byte_const_fold}
+  a.b=$90
+  r.l=(a=$80+$10)
+  !CheckEq{r,-1,"eq_add"}
+  r=(a=$100-$70)
+  !CheckEq{r,-1,"eq_sub"}
+  r=(a=(-$70 AND $FF))
+  !CheckEq{r,-1,"eq_and"}
+  r=($80+$10=a)
+  !CheckEq{r,-1,"left_add"}
+  r=($100-$70=a)
+  !CheckEq{r,-1,"left_sub"}
+  r=(a<>$80+$10)
+  !CheckEq{r,0,"ne_add"}
+  r=($80+$10<>a)
+  !CheckEq{r,0,"ne_left"}
+  r=0 : If a=$80+$10 Then r=-1
+  !CheckEq{r,-1,"if_eq"}
+  r=0 : If $80+$10=a Then r=-1
+  !CheckEq{r,-1,"if_left"}
+  r=0 : If a<>$80+$10 Then r=-1
+  !CheckEq{r,0,"if_ne"}
+  r=(a<$80+$48)
+  !CheckEq{r,-1,"less_fold"}
+  r=($80+$48>a)
+  !CheckEq{r,-1,"greater_left"}
+  x.w=a+($80+$10)
+  !CheckEq{x,32,"arith_fold"}
+  b.b=127
+  r=(b=$70+$0F)
+  !CheckEq{r,-1,"fold_127"}
+  c.b=0
+  r=(c=$80+$80)
+  !CheckEq{r,0,"fold_256"}
+  r=(c<>$80+$80)
+  !CheckEq{r,-1,"fold_256_ne"}
+!EndTestCase

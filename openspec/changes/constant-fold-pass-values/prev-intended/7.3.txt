@@ -1,0 +1,12 @@
+# PREV_INTENDED of task 7.3 (#978's rule for a folded value: a whole
+# constant expression of 128 to 255 compared with a Byte variable is the
+# byte it stands for, design D11 item 2)
+#
+# prev = 735f43891 with PREV_NOTLARGER=ON, PREV_INTENDED = the entries of
+# 7.2.txt plus the entry below; `ctest --preset all -R 'prev|corpus|
+# compiler_|site_examples|ted_ab|blitz2_expr|blitz2_const|blitz2_literal'`
+# (1,582 tests) on 2026-12-08, all passed: no entry stale, no executable
+# larger. Only the test with such a folded comparison changed (its new
+# case byte_const_fold; the executable keeps its size, 13,676 bytes): no
+# library, no file TED writes, no corpus or CD executable, no site example.
+bug_orig_compiler_byte_const_compare_prev:compiler-byte-const-compare
