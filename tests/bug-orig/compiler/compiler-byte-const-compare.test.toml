@@ -1,5 +1,5 @@
 # compiler-byte-const-compare.test.bas: in the original the comparisons with
-# the constant 144 never match
+# the constant 144 (a literal or a fold, $80+$10) never match
 fixed-orig = 978
 
 [deviations."compiler=orig195"]
@@ -17,3 +17,23 @@ fixed-orig = 978
 "check.byte_const_200_left.named_equal.actual" = "== 0"
 "check.byte_const_200_left.named_if" = "== fail"
 "check.byte_const_200_left.named_if.actual" = "== 0"
+"check.byte_const_fold.eq_add" = "== fail"
+"check.byte_const_fold.eq_add.actual" = "== 0"
+"check.byte_const_fold.eq_sub" = "== fail"
+"check.byte_const_fold.eq_sub.actual" = "== 0"
+"check.byte_const_fold.eq_and" = "== fail"
+"check.byte_const_fold.eq_and.actual" = "== 0"
+"check.byte_const_fold.left_add" = "== fail"
+"check.byte_const_fold.left_add.actual" = "== 0"
+"check.byte_const_fold.left_sub" = "== fail"
+"check.byte_const_fold.left_sub.actual" = "== 0"
+"check.byte_const_fold.ne_add" = "== fail"
+"check.byte_const_fold.ne_add.actual" = "== -1"
+"check.byte_const_fold.ne_left" = "== fail"
+"check.byte_const_fold.ne_left.actual" = "== -1"
+"check.byte_const_fold.if_eq" = "== fail"
+"check.byte_const_fold.if_eq.actual" = "== 0"
+"check.byte_const_fold.if_left" = "== fail"
+"check.byte_const_fold.if_left.actual" = "== 0"
+"check.byte_const_fold.if_ne" = "== fail"
+"check.byte_const_fold.if_ne.actual" = "== -1"
