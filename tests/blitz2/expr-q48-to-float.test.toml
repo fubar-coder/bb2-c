@@ -1,0 +1,7 @@
+# expr-q48-to-float.test.bas: a bug of the port (#1289), not of the
+# original (the originals compute these lines in Float, #1235); the port's
+# cell only, without and with runtime error checking; no deviations
+fixed = 1289
+
+[matrix]
+runtime-errors = ["off", "on"]

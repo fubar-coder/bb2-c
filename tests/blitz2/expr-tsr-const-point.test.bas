@@ -75,17 +75,18 @@
 
 ; WBSNAKE.BB2:45 of the same CD is `x1.f=x+Cos((a1/180.0)*Pi)*r`, a1 a
 ; Word: 180.0 is exact in 16.16, so a Quick, and the quotient is a Quick
-; cut to 16.16 where the original divides as Floats; the same quotient at
-; the root under a Float destination stays the Float quotient (the Float
-; at the top, the spec's exception D), in both.
+; cut to 16.16 where the original divides as Floats, converted to a Float
+; as a Quick variable of its value (#1289); the same quotient at the root
+; under a Float destination stays the Float quotient (the Float at the
+; top, the spec's exception D), in both.
 !TestCase{cd_wbsnake_angle}
   a1.w=60 : r.f=1 : wx.f=12
   t.f=(a1/180.0)*r
-  !CheckEq{Peek.l(&t),$AAA8003F,"product"}
+  !CheckEq{Peek.l(&t),$AAAA003F,"product"}
   t2.f=a1/180.0
   !CheckEq{Peek.l(&t2),$AAAAAB3F,"root_quotient"}
   x1.f=wx+Cos((a1/180.0)*Pi)*r
-  !CheckEq{Peek.l(&x1),$C8003A44,"cos_term"}
+  !CheckEq{Peek.l(&x1),$C8000F44,"cos_term"}
 !EndTestCase
 
 ; Each unary minus before a constant with a point negates it, also two,
@@ -141,14 +142,14 @@
 
 ; A Float constant on the left of a chain stays a Float of its text where
 ; the chain's top operation has none of its own: 0.1-vq-vw gives the
-; Float -5.649993 (0.1 is read as a Quick beside vq in the inner minus),
+; Float -5.650009 (0.1 is read as a Quick beside vq in the inner minus),
 ; where the original gives -5.65; 0.1*vw in vl-(0.1*vw) is a Float
 ; product, and its Float result is converted (saturated) to the Quick,
 ; where the original wraps.
 !TestCase{constant_left_in_a_chain}
   vq.q=2.75 : vw.w=3 : vl.l=100000 : rf.f=0 : rq.q=0
   rf=0.1-vq-vw
-  !CheckEq{Peek.l(&rf),$B4CCC0C3,"float_chain"}
+  !CheckEq{Peek.l(&rf),$B4CCE0C3,"float_chain"}
   rq=vl-(0.1*vw)
   !CheckEq{Peek.l(&rq),$7FFFFFFF,"quick_float_product"}
 !EndTestCase
