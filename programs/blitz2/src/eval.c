@@ -8197,17 +8197,20 @@ BOOL constknown = FALSE;
 ULONG constvalue;
 
 /* the constant evaluation root, whose value is v in the type t, has a
-   whole value: the pass's value of the constant (p5qval) where it has
-   one, else v (a Quick its 16.16 bits, a Float its FFP number; the pass
-   may have converted the value to the wanted Long already, so its value
-   comes first) */
+   whole value: the pass's value of the constant with the written decimal
+   value of each literal with a point (p5qdec) where it has one, else v (a
+   Quick its 16.16 bits, a Float its FFP number; the pass may have
+   converted the value to the wanted Long already, so its value comes
+   first).  Fixed (#1319): a literal with a point whose FFP number is
+   whole but whose value is not (#c=100000000.5, #c=-2147483648.5, both
+   whole in 24 bits) is refused; the FFP value (p5qval) took them */
 static BOOL p5constwhole(const struct p5node *root, UWORD t, ULONG v)
 {
     LONG e = (LONG)(v & 0x7f) - 64;
     ULONG m = v >> 8;
 
     if (p5const(&root->t)) {
-        struct p5q q = p5qval(&root->t);
+        struct p5q q = p5qdec(&root->t);
 
         if (q.ok)
             return q.d == 1;
