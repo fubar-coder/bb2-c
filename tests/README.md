@@ -4672,7 +4672,7 @@ instead of 32 KB (`COMPILERSTACK`, `programs/blitz2/src/main.c`): they
 take or refuse an expression where the normal build's do. The test
 preset `coverage` runs every test, `all` and `bug-orig` together, in that
 build: the tests of reproduced
-original bugs fail on purpose there as in `ctest --preset bug-orig` (291),
+original bugs fail on purpose there as in `ctest --preset bug-orig`,
 all others pass.
 
 * **host tests:** a build with `-DHOST_COVERAGE=ON` (gcov, `-O0`) of the
