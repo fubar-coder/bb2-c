@@ -1,0 +1,23 @@
+# const-eval-neg-fraction.test.bas: a bug of the port (#1319), not of the
+# original: a negated constant with a point whose value is not whole but
+# whose Float is whole (-2147483648.5, -2147483648.00002, -2147483647.5,
+# -100000000.5) was taken as the Float's value; it is "Illegal Constant
+# Expression" as its positive form; blitz2 1.95 and 2.10 refuse each of
+# them; no deviations
+fixed = 1319
+
+[data]
+"neg-min-half.bas" = "basic-compile"
+"neg-min-fine.bas" = "basic-compile"
+"neg-max-half.bas" = "basic-compile"
+"neg-big-half.bas" = "basic-compile"
+"big-half.bas" = "basic-compile"
+"over-half.bas" = "basic-compile"
+
+[asserts]
+"data.neg-min-half.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.neg-min-fine.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.neg-max-half.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.neg-big-half.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.big-half.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.over-half.bas" = "== \"error 3 Numeric Over Flow\""
