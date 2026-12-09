@@ -5729,6 +5729,21 @@ static __attribute__((noinline)) int64_t p5qfloor(struct p5q a)
     return q;
 }
 
+/* Fixed (#1316): the 48.16 value n*65536/d of n/d (d > 0), cut towards
+   zero, in *m; TRUE: beyond int64_t.  Where d divides 65536 (a Quick-class
+   value, an FFP value from 2^-16 on) it is n*(65536/d), without the
+   product n*65536 that overflows from 2^47 on (2147483648.00002 is
+   (2^47+1)/65536) */
+static BOOL p5q48(int64_t n, int64_t d, int64_t *m)
+{
+    if (!(65536 % d))
+        return exprarith_mulovf(n, 65536 / d, m) != 0;
+    if (exprarith_mulovf(n, (int64_t)65536, m))
+        return TRUE;
+    *m /= d;
+    return FALSE;
+}
+
 /* the value of the constant subtree n as the pass folds it: a classed
    tree (exprtyping_classify) by its classes, as its variable form
    computes it (exprtyping_constvalue; type-system-rework task 3.4); a
@@ -6005,9 +6020,8 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         }
         /* the magnitude's 16.16 value rounded down, negated (as a literal
            and its minus sign) */
-        if (exprarith_mulovf(v.n < 0 ? -v.n : v.n, (int64_t)65536, &m))
+        if (p5q48(v.n < 0 ? -v.n : v.n, v.d, &m))
             return FALSE;
-        m /= v.d;
         *enc = (ULONG)(v.n < 0 ? -m : m);
         return TRUE;
     case T_FLOAT: {
@@ -8256,10 +8270,8 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         take = v.ok && v.d == 1 && p5fits(v.n, T_LONG) ? T_LONG : T_QUICK;
         /* a value beyond the Quick range (a fraction, 16.16 value beyond
            32 bits): a 48.16 value in a register pair (#1220) */
-        if (take == T_QUICK && v.ok && !exprarith_mulovf(v.n, (int64_t)65536, &m)) {
-            m /= v.d;
+        if (take == T_QUICK && v.ok && !p5q48(v.n, v.d, &m))
             pair = m < INT32_MIN || m > INT32_MAX;
-        }
     }
     if (pair) {
         p5constset(p, (ULONG)(uint64_t)m, T_LONG);

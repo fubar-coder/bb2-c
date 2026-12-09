@@ -1,0 +1,11 @@
+# expr-q48-literal-fine-fraction.test.bas: a bug of the port (#1316), not
+# of the original, which refuses a literal with a point from 8388608 on:
+# the port only, no deviations
+fixed = 1316
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
+
+[asserts."case=printed"]
+output = "== \"2.147483E+9\n2.147483E+9\n2.147483E+9\n2.147483E+9\n-2.147483E+9\n-2.147483E+9\n7.036874E+13\n7.036874E+13\n3E+9\n3E+9\n1E+11\n1E+11\n\""
