@@ -1092,6 +1092,10 @@ A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` va
 - **WHEN** a source has `#c=-1.5`, `#c=-Pi` or `MOVEQ #-1.5,d0`
 - **THEN** the compile stops with "Illegal Constant Expression" at that line, as with the originals
 
+#### Scenario: A written fraction the Float loses
+- **WHEN** a source has `#k=-2147483648.5`, `#k=-2147483648.00002`, `#k=-2147483647.5`, `#k=-100000000.5` or `#k=100000000.5`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line: whether the value is whole is decided by the written value, the Long range by its Float (before: the Float, which has no fraction from 2^23 on, was taken as the whole value, `#k=-2147483648.5` -2147483648; #1319)
+
 #### Scenario: A whole value reached through a point
 - **WHEN** a source has `#c=2.0`, `#c=1.5 LSL 1`, `#c=4 LSL 1.5` and `#c=2.5 AND 1`
 - **THEN** the constants are 2, 3, 8 (with the warning `constfrac`) and 0 (with `constfrac`); the originals refuse all four ("Illegal Constant Expression" for `#c=2.0` and `#c=4 LSL 1.5`, "Illegal Operator for Type" for the others; measured with blitz2 1.95, task 7.4/#1297)
