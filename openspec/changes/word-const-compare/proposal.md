@@ -55,6 +55,25 @@ entry "word-const-compare after the measurement: Case a port regression;
   `If w=36864.0` is a Float comparison with -28672.0 or a comparison by
   value. Decided: if `w` is a Word, `If w=36864.0`
   behaves as `If w=36864` and as `If w=-28672`.
+- **The rule, not an exception (2026-12-09, entry "word-const-compare: a
+  whole value with a point is a whole value; #1302 no site row").** The
+  last revision named a conflict with the main requirement "A constant with
+  a point is read by its operands" ("SHALL never be whole"). Decided: this
+  is not an exception; the value is stored as a fraction with denominator 1,
+  which is effectively a whole number, so where a comparison (here `=`) has
+  a `Word` on one side, that whole number is taken as a Word value if it
+  fits a Word. So that requirement is MODIFIED: beside a whole operand in a
+  comparison, a constant with a point whose value is whole is the whole
+  constant of that value.
+- **The reach (entry "A whole value with a point in comparisons; the Bit*
+  fixes").** Decided: option 1, comparisons only (beside a Byte, Word
+  or Long value), with the question back whether `>` and `<` make sense in,
+  for example, a comparison of a Word with `36864.0`; the general case is
+  out of scope (below). Read (the
+  coordinator's reading, shown to the user): only `=`, `<>` and `Case` take
+  the bit pattern of a Byte or Word value; `<`, `>`, `<=` and `>=` stay
+  mathematical with the whole value (`w<36864.0` is true for every word, as
+  `w<36864`), compared without a Float.
 
 ## What Changes
 
@@ -82,7 +101,12 @@ entry "word-const-compare after the measurement: Case a port regression;
   a whole-valued point constant beside a Word value (design D3; for a Byte
   `a=144.0` already works, since task 7.6 of `constant-fold-pass-values`,
   via `ETY_EXACT`). The ordering comparisons stay mathematical
-  (`w<40000` is true for every Word); every other Word context
+  (`w<40000` is true for every Word) and a whole value with a point beside
+  a Byte, Word or Long value in them is compared as the whole constant too,
+  without a Float (`w<40000.0` is a Long comparison like `w<40000`; today a
+  Float comparison, measurement `less_point`: this changes executables,
+  also beside a Byte or Long, wherever the constant is beyond the Quick
+  range or the typing takes the Float class); every other Word context
   (assignment, arithmetic) keeps the constant. A fixed original bug, kind
   F, `Fixes #1298`.
 - **The fix of #1302 (`Case`, Byte and Word)**, a task and a commit of its
@@ -123,7 +147,12 @@ entry "word-const-compare after the measurement: Case a port regression;
   constant beyond 65535 or below -32768: unchanged, mathematical.
 - Arithmetic and assignments with such a constant: unchanged (as #978's
   Byte contexts).
-- A Long, a Quick or a Float value: no change (a Long only measured).
+- **The general case**: a whole value with a point beside a whole operand
+  in every operation (`l+36864.0` as a Long addition, `l*2.0`, a shift, a
+  parameter). The user chose comparisons only (option 1); the general
+  case is an issue of its own, not part of this change.
+- A Quick or a Float value: no change. A Long: only the comparisons (a
+  whole value with a point is its whole constant, as above).
 - AB3 mode (suspended).
 
 ## Capabilities
@@ -134,7 +163,10 @@ entry "word-const-compare after the measurement: Case a port regression;
 
 ### Modified Capabilities
 
-- `compiler/expression-types`: a requirement beside #978's: a whole
+- `compiler/expression-types`: MODIFIED "A constant with a point is read by
+  its operands": a constant with a point whose value is whole is, beside a
+  whole operand in a comparison, the whole constant of that value; a
+  requirement beside #978's: a whole
   constant from 32768 to 65535 compared with a Word value (`=`, `<>`) is
   the word it stands for, a whole value with a point by its value; a
   requirement of its own for `Case` (Byte and Word: the original's result
