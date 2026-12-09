@@ -55,6 +55,8 @@ function(blitz2_compile target)
 	endif()
 	if(BLITZ2_COVERAGE)
 		cov_instrument(${target})
+		# main.c COMPILERSTACK: the instrumented code's larger frames
+		target_compile_definitions(${target} PRIVATE BLITZ2_COVERAGE=1)
 	endif()
 	if(BLITZ2_LTO)
 		target_compile_options(${target} PRIVATE -flto)

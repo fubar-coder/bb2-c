@@ -4664,10 +4664,14 @@ cmake --build build/amiga-cov --target coverage-map      # seconds
 ```
 
 The configure preset `amiga-cov` (directory `build/amiga-cov/`) builds
-`blitz2` and `blitz2-ab3` with function coverage (`BLITZ2_COVERAGE`) and
-the host side with gcov (`HOST_COVERAGE`); the normal configuration and
-its results stay as they are. The test preset `coverage` runs every test,
-`all` and `bug-orig` together, in that build: the tests of reproduced
+the programs on the compiler with function coverage (`BLITZ2_COVERAGE`)
+and the host side with gcov (`HOST_COVERAGE`); the normal configuration
+and its results stay as they are. The instrumented compilers need about
+30 % more stack, so this configuration gives them a stack of 42 KB
+instead of 32 KB (`COMPILERSTACK`, `programs/blitz2/src/main.c`): they
+take or refuse an expression where the normal build's do. The test
+preset `coverage` runs every test, `all` and `bug-orig` together, in that
+build: the tests of reproduced
 original bugs fail on purpose there as in `ctest --preset bug-orig` (291),
 all others pass.
 

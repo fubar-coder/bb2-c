@@ -609,8 +609,22 @@ WORD b2_destroy(struct b2 *h)
    The editor (TED,
    the headless one) is called in this process and runs on the same stack.  The
    stack size handed to the compiled programs (stackfuck) stays the one
-   of the start. */
+   of the start.  The coverage configuration (BLITZ2_COVERAGE, preset
+   amiga-cov: the hook call of every function, without link-time
+   optimisation) has 42 KB, so that its compilers take or refuse an
+   expression where the normal build's do (#1307; measured with the data
+   sources of tests/blitz2/expr-stack.test and expr-limits.test, sizes in
+   steps of 1 KB): from 40 KB 31 nested calls around 32 parentheses and
+   32 parentheses around 30 calls around a sum of 64 constants compile,
+   up to 43 KB 32 times "-(" around 15 calls around a sum of 64
+   constants still ends with "Expression too Complex" (39 KB refuse the
+   first two, 44 KB compile the third; 32 KB refused 64 times "-(" with
+   "Expression too Complex" as well). */
+#if BLITZ2_COVERAGE
+#define COMPILERSTACK 43008
+#else
 #define COMPILERSTACK 32768
+#endif
 /* what the startup code may have used of a CLI command's stack before
    main (an estimate; only for a start stack of COMPILERSTACK or more on
    Kickstart 1.x, whose task bounds are the CLI's) */
