@@ -871,7 +871,7 @@
 # value plus 1 %, plus 3: 1564).  The inline mathffp sequence before the fix
 # took about 915 cycles more per conversion (the measurement's scratch loop
 # with a Word divisor: 2456.1 before, 1541.6 after;
-# openspec/changes/q48-to-float/reports/measurement.md).  No other loop
+# openspec/changes/archive/2026-12-09-q48-to-float/reports/measurement.md).  No other loop
 # converts a 48.16 value to a Float: no budget moves (bq48.wwmulhaddz
 # 354.7, 354.6 against 361: it adds a Quick, not a Float).
 #
