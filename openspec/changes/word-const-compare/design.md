@@ -378,3 +378,15 @@ of D3).
 - The originals refuse two forms the test first had: `l2=100000001.0`
   ("Numeric Over Flow") and `l<>1.0E5` ("Syntax Error"); the test uses
   neither.
+- Tasks 3.1/3.2, the place of D7 (Plan): `selcasefits` (`eval.c`) takes a
+  whole Case 128..255 under a Byte `Select` and 32768..65535 under a Word
+  `Select`; `docase` then evaluates it again in the Select's type (the
+  original's code, `selcomb`/`selcomw`), whose low byte or word is the
+  value. A Case that is an operation of constants (`$80+$10`) was no
+  `p5caseok` constant; `p5end` records its value after the classing
+  (`p5casefold`) and `selcasefits` takes it only for these ranges, so
+  every other folded Case keeps #1238's code. The controls that stay
+  exact and that the originals match (`Case $FF90`, `Case 144.5`,
+  `Case 36864.5`, `Case 65536`) are the port-only test
+  `tests/blitz2/select-case-const-exact` (no `compiler=orig*` cell; D4);
+  `select-case-const` (`fixed = 1302`) runs the port, 1.95 and 2.10.

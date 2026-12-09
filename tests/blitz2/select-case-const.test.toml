@@ -1,0 +1,8 @@
+# select-case-const.test.bas: a regression of the port (#1302, from the fix
+# of #1238); no deviations, the originals (1.95 and 2.10) match every Case
+fixed = 1302
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
