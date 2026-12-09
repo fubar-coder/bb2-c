@@ -1,0 +1,33 @@
+# const-eval-overflow.test.bas: a bug of the port (#1300), not of the
+# original: a constant evaluation whose value is a Float beyond the Long
+# range is "Numeric Over Flow", the error blitz2 1.95 and 2.10 give for
+# such a literal with a point; no deviations
+fixed = 1300
+
+[data]
+"asm.bas" = "basic-compile"
+"cnif.bas" = "basic-compile"
+"dcb.bas" = "basic-compile"
+"dcb-count.bas" = "basic-compile"
+"hash-2e31.bas" = "basic-compile"
+"hash-2e32.bas" = "basic-compile"
+"hash-3e9.bas" = "basic-compile"
+"hash.bas" = "basic-compile"
+"hash-exp.bas" = "basic-compile"
+"hash-round.bas" = "basic-compile"
+"size.bas" = "basic-compile"
+"tilde.bas" = "basic-compile"
+
+[asserts]
+"data.asm.bas" = "== \"error 2 Numeric Over Flow\""
+"data.cnif.bas" = "== \"error 2 Numeric Over Flow\""
+"data.dcb.bas" = "== \"error 2 Numeric Over Flow\""
+"data.dcb-count.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-2e31.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-2e32.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-3e9.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-exp.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-round.bas" = "== \"error 2 Numeric Over Flow\""
+"data.size.bas" = "== \"error 3 Numeric Over Flow\""
+"data.tilde.bas" = "== \"error 2 Numeric Over Flow\""
