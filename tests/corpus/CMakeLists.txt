@@ -145,7 +145,11 @@ set(CORPUS_UNJUDGED
 	"corpus_originals:port:t05_proc|the port's compiler with the CD's libraries: fact{10} saturates at the Quick destination (type-system-rework, #1235) and the CD's Print shows $7FFFFFFF as 32767. - neither t05_proc.orig.out nor t05_proc.fixed-199.out"
 	"corpus_originals:orig-clib:t05_proc|the original compiler with the C libraries: fact{10} wraps in 16.16 (the original's rule) and the C lmullib is fixed (#199), 24320 - neither t05_proc.orig.out nor t05_proc.fixed-199.out"
 	"corpus_runerr_originals:port:t05_proc|the port's compiler with the CD's libraries: fact{10} saturates at the Quick destination (type-system-rework, #1235) and the CD's Print shows $7FFFFFFF as 32767. - neither t05_proc.orig.out nor t05_proc.fixed-199.out"
-	"corpus_runerr_originals:orig-clib:t05_proc|the original compiler with the C libraries: fact{10} wraps in 16.16 (the original's rule) and the C lmullib is fixed (#199), 24320 - neither t05_proc.orig.out nor t05_proc.fixed-199.out")
+	"corpus_runerr_originals:orig-clib:t05_proc|the original compiler with the C libraries: fact{10} wraps in 16.16 (the original's rule) and the C lmullib is fixed (#199), 24320 - neither t05_proc.orig.out nor t05_proc.fixed-199.out"
+	"corpus_originals:port:t40_print|the port's compiler with the CD's libraries: the port reads 9E+18 as its value (#1294) and the CD's Print shows a whole Quick with a point (#234): neither t40_print.orig.out nor t40_print.fixed-234.out"
+	"corpus_originals:orig-clib:t40_print|the original compiler with the C libraries: the original reads 9E+18 as the largest Float (#1294) and the C Print shows a whole Quick without a point (#234): neither t40_print.orig.out nor t40_print.fixed-234.out"
+	"corpus_runerr_originals:port:t40_print|the port's compiler with the CD's libraries: the port reads 9E+18 as its value (#1294) and the CD's Print shows a whole Quick with a point (#234): neither t40_print.orig.out nor t40_print.fixed-234.out"
+	"corpus_runerr_originals:orig-clib:t40_print|the original compiler with the C libraries: the original reads 9E+18 as the largest Float (#1294) and the C Print shows a whole Quick without a point (#234): neither t40_print.orig.out nor t40_print.fixed-234.out")
 
 # corpus_pass(NAME [RUNTIME_ERRORS] [SERIAL] LAUNCHER TARGET [GATE TARGET]
 #             [FIXTURE] SOURCES FILES... [DATA FILES...]): the pass files +
