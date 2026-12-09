@@ -468,24 +468,18 @@ static UWORD fetchdec(UWORD c, ULONG *divisorp)
 /* no asm counterpart; replaces blitz2.s:10860-10888 fetchnum3's .doit,
    .word and .long - the code of the constant's leaf l (the action's p):
    move.w/move.l #value,D(regat): the byte a byte value is compared with
-   sign-extended (#978, ELF_SIGNEXT), the FFP value of a literal made a
-   whole number that is a comparison's left operand (#1186, ELF_FFP), the
-   low word of a later array index (#1179, ELF_NARROW: move.w).  It uses
-   only the leaf and the emitter's state; it leaves the code in
-   l->start..l->end. */
+   sign-extended (#978, ELF_SIGNEXT, only a Word leaf: byteconst), the FFP
+   value of a literal made a whole number that is a comparison's left
+   operand (#1186, ELF_FFP), the low word of a later array index (#1179,
+   ELF_NARROW: move.w).  It uses only the leaf and the emitter's state; it
+   leaves the code in l->start..l->end. */
 static void constemit(struct expract *a)
 {
     struct exprnode *l = a->p;
     ULONG at = pc, val = l->value;
 
-    if (l->lflags & ELF_SIGNEXT) {   /* compared with a byte value (#978) */
-        if (l->tafter < T_LONG)
-            val |= 0xff00;              /* move.w */
-        else if (!(val & 0xffff))
-            val |= 0xff000000UL;        /* q: the integer part */
-        else
-            val |= 0xffffff00UL;        /* l */
-    }
+    if (l->lflags & ELF_SIGNEXT)    /* compared with a byte value (#978) */
+        val |= 0xff00;              /* a Word leaf: move.w */
     if (l->lflags & ELF_FFP) {      /* #1186: the Float it is */
         pokewd((UWORD)(regat << 9) | 0x203c);
         pokel(l->aux);

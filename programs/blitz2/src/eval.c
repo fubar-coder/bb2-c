@@ -1773,17 +1773,16 @@ unsigned exprtree_operand(void *x, struct exprnode *l, unsigned *op)
     return eval2(e->type, &e->c, op);
 }
 
-/* no asm counterpart: the constant leaf l is from 128 to 255 as its code
-   holds it (isbyteconst: a move.w's word, a move.l's long, a Quick's
-   whole part) */
+/* no asm counterpart: the constant leaf l is a Byte or Word one from 128 to
+   255 as its code holds it (isbyteconst: a move.w's word); a Long or Quick
+   leaf is never one (constemit sign-extends only the word) */
 static BOOL byteconst(const struct exprnode *l)
 {
     ULONG v = l->value;
 
-    if (l->tafter < T_LONG)
-        v = (UWORD)v;
-    else if (!(v & 0xffff))
-        v >>= 16;                   /* q: x.0 */
+    if (l->tafter >= T_LONG)
+        return FALSE;
+    v = (UWORD)v;
     return v >= 128 && v <= 255;
 }
 
