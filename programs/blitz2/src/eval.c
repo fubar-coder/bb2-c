@@ -6055,10 +6055,11 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
                 *enc ^= 0x80;
             return TRUE;
         }
-        /* Fixed (#1289): a Quick-class value as its 48.16 value converts
-           at run time (q48tof), not rounded to the nearest */
-        if (p->t.cls == ET_QUICK && !exprarith_mulovf(v.n, (int64_t)65536, &m) && m % v.d == 0) {
-            *enc = exprarith_q48_ffp(m / v.d);
+        /* Fixed (#1289): a Quick-class value as its 48.16 value (p5q48;
+           exact where d divides 65536) converts at run time (q48tof), not
+           rounded to the nearest */
+        if (p->t.cls == ET_QUICK && !(65536 % v.d) && !p5q48(v.n, v.d, &m)) {
+            *enc = exprarith_q48_ffp(m);
             return TRUE;
         }
         /* the exact value rounded once to the nearest Float */
