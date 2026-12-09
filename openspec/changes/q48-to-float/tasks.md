@@ -27,7 +27,7 @@ in the line `Fixes #1289` of the fix commit.
 
 ## 4. Speed
 
-- [ ] 4.1 `tests/perf`: a loop `bq48.fqdivbaddf` (`f=q/b+f0`, a 48.16 quotient below a Float sum) in the `bq48` program, its budget, and the budgets the fix lowers (`bq48.wwmulhaddz` and any other loop whose cycles drop beyond its noise), with the cycles of two runs in the comment of `tests/perf/budgets.txt` (design D10). Commit `perf: a 48.16 quotient converted to a float`. Verify: `ctest --preset perf` passes twice; the new loop's executable is the only new result (`ctest --preset all -R 'perf'`).
+- [x] 4.1 `tests/perf`: a loop `bq48.fqdivbaddf` (`f=q/b+f0`, a 48.16 quotient below a Float sum) in the `bq48` program, its budget, and the budgets the fix lowers (`bq48.wwmulhaddz` and any other loop whose cycles drop beyond its noise), with the cycles of two runs in the comment of `tests/perf/budgets.txt` (design D10). Commit `perf: a 48.16 quotient converted to a float`. Verify: `ctest --preset perf` passes twice; the new loop's executable is the only new result (`ctest --preset all -R 'perf'`).
 
 ## 5. Documents
 
