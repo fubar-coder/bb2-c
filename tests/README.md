@@ -4678,11 +4678,13 @@ all others pass.
   tools are not instrumented. Each host test `X` leaves its `.gcda` files
   below `build/<preset>/host/coverage/X/` and is recorded as test
   `host/X`.
-* **compilers in the emulator:** the coverage configuration builds
-  `blitz2` and `blitz2-ab3` instrumented; each emulator test leaves the
-  coverage files of the compilers it ran as
+* **compilers in the emulator:** the coverage configuration builds the
+  programs on the compiler instrumented (`blitz2-compiler`, `ted`, the
+  test program `tedstub-c`; `blitz2-ab3` with `BLITZ2_AB3`); each
+  emulator test leaves the coverage files of the programs it ran as
   `coverage/<test>/<program>.cov` in the build directory (format:
-  `shared/cov/covfmt.h`). Line ranges of their functions come from the
+  `shared/cov/covfmt.h`), `coverage-map` reads them with the program's
+  link map (below `build/amiga-cov/programs/` or `tests/`). Line ranges of their functions come from the
   objects if they are compiled with `-g` (which leaves the code
   unchanged); without them a change anywhere in a source file counts for
   all its functions.
