@@ -8048,6 +8048,15 @@ rows:
     short: "A Byte variable compared with a constant from 128 to 255 matches when it holds that byte."
     page: expressions
     anchor: byte-compare
+  - issue: 1298
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A Word variable compared with `=` or `<>` with a constant from 32768 to 65535, also a calculation of constants such as `$8000+$1000` or a whole number written with a point such as `36864.0`, matches when it holds that word; the original comparison never matched. A whole number written with a point beside a single Byte, Word or Long value is compared as that whole number, not as a Float: `l=100000.0`."
+    short: "A Word variable compared with a constant from 32768 to 65535 matches when it holds that word."
+    page: expressions
+    anchor: word-compare
   - issue: 979
     severity: 5
     topic: "Compiler"
@@ -9298,7 +9307,7 @@ rows:
     topic: "Compiler"
     library: "Compiler"
     command: "Select, Case"
-    text: "`Select` compares its value with each `Case` exactly, as `If` does: with `w.w=3`, `Select w` does not match `Case 3.5`. The original converted each `Case` to the type of the `Select` value first and matched it."
+    text: "`Select` compares its value with each `Case` exactly, as `If` does: with `w.w=3`, `Select w` does not match `Case 3.5`. The original converted each `Case` to the type of the `Select` value first and matched it. A whole `Case` that is the byte or word the `Select` value holds (`Case $90` for a Byte, `Case $9000` for a Word) matches, as in the original."
     short: "Select compares each Case exactly, without converting it to the Select value's type."
     page: expressions
     anchor: expressions-and-statements
