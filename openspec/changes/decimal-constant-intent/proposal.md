@@ -51,6 +51,18 @@ all 2026-12-09):
   Nachteile beider Optionen? Ich befürchte nämlich, dass Option 1 zu weit
   greift."); the form "One OpenSpec change (Recommended)", reviewed by the
   user before the fixes.
+- Entry "decimal-constant-intent: open questions, first part" (the answers
+  to design.md's open questions, with its follow-ups): Q1 "Low 32 bits +
+  warning (Recommended)"; Q4 "/ Mod exact, shift/bit wrap+warn
+  (Recommended)"; Q5 "Numeric Over Flow everywhere (Recommended)"; Q2,
+  after today's values were shown, "Option 1, Wrap mit quickwrap"; Q7
+  "Narrow the old rule (Recommended)"; Q9 "By the value's use
+  (Recommended)"; Q10 "decwrap (Recommended)"; Q8, after an explanation:
+  "Ich bin für Option 1, aber `If l<2147483648` sollte exakt geprüft werden
+  - mit Warnung, dass der Ausdruck immer `False` ist." and, on the split
+  proposed by the coordinator (the exact comparison of a lone decimal
+  literal in this change, the always-true/false warning and fold as #1309
+  right after it), "Ja, mach das".
 - Entry "#1325: a number with \".0\" is a whole number": "Zu #1325: Ich
   habe aber auch gesagt, dass eine Zahl mit \".0\" auch als Ganzzahl
   betrachtet werden kann." It refers to the entry "word-const-compare: a
@@ -84,47 +96,75 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   amended, no website row (the user's rule for port bugs: "Port bugs on
   the website: only the deviations a user meets").
 - **#1321 (task group 3).** A calculation of whole decimal constants
-  (`+`, `-`, `*` and the minus sign; at least one number written in decimal
-  or a `#` constant that is not a pattern) whose value or a part of it is
-  beyond the Long range is a 48.16 constant of its exact value, in every
-  consumer: beside a Quick, beside a Float, under a Quick or Float
-  destination, where no type is wanted (`NPrint`, `Str$`), in a comparison
-  with a constant (`CNIF 2147483647+1>0` true). Where a whole value is
-  needed (a Long, Word or Byte destination or parameter, `#c=`, `CNIF E`,
-  `Dc`, the `Dcb` count, an inline-assembler operand, `~E~`, an array
-  index) it keeps its low 32 bits, as today and in the originals, and the
-  compiler gives a new type warning (proposed: `decwrap`, "Decimal constant
-  beyond the Long range wraps"; design Q10). A calculation of `$` and `%`
-  numbers only (and pattern `#` constants) is a bit pattern and wraps as
-  now, without a warning. "Numeric Over Flow" only beyond 2^47 (design
-  Q5). A fixed original bug: kind F, `fixed-orig = 1321`.
-- **Texts that change with the fix** (the user's follow-up above): the
-  scenario "A lone Quick compared with a whole constant beyond the Long
-  range" (`q<2147483648+0` stays false), the #1318 row of
-  `docs/blitz2/deviations.md`, the #1318 entry of the website
-  (`expressions/index.md`, anchor `quick-compare-beyond-long`), the case
-  `long_bit_pattern` of `tests/bug-orig/compiler/compiler-quick-cmp-whole-const.test.bas`
-  (`sum_right`, `sum_right_greater`).
-- **Open before the fix of #1321** (design.md, "Open Questions"): a `#`
-  constant (`#c=2147483647+1`), the Quick destination, beside a Float,
-  quotients/`Mod`/shifts/bit operators over such a calculation, beyond
-  2^47, beside a whole variable, the consumers the decision does not name,
-  the warning's name, the conflict with "A library-dependent constant
-  takes the port's rule", and a side finding of #1325
-  (`w.w=16777217.0+0`). The spec deltas are written with the recommended
-  options; the user's answers are folded in with `openspec-update-change`
-  before task group 3.
+  (`+`, `-`, `*`, `/`, `Mod` and the minus sign; at least one number
+  written in decimal or a `#` constant that is not a pattern) whose value
+  or a part of it is beyond the Long range is computed exactly (`/` and
+  `Mod` folded in 64 bits: `(2147483647+1)/2` is 1073741824); a result
+  beyond the Long range is a 48.16 constant of its exact value where no
+  whole value is needed: beside a Quick or a Float, in a comparison also
+  beside a Byte, Word or Long (`l<2147483647+1` true), as the `Case` of a
+  Long `Select` (compared exactly), under a Float destination, where no
+  type is wanted (`NPrint`, `Str$`, untyped parameters:
+  `NPrint 196608*30000` 5.89824E+9), as an `If`/`While` condition
+  (`If 65536*65536` true), in a comparison of a constant evaluation
+  (`CNIF 2147483647+1>0` true). Under a Quick destination it wraps modulo
+  65536 with `quickwrap`, as today (`q.q=2147483647+1` 0,
+  `q.q=100000*100000` -7168). Where a whole value is needed (a Long, Word
+  or Byte destination or typed parameter, `#c=` at its definition,
+  `CNIF E`, `Dc`, the `Dcb` count, an inline-assembler operand, `~E~`, an
+  array index, a `Dim` size, an operand of a shift or bit operator, an
+  operand beside a whole variable under a whole destination) it keeps its
+  low 32 bits, as today and in the originals, and the compiler gives the
+  new type warning `decwrap`, "Decimal constant beyond the Long range
+  wraps". A calculation of `$` and `%` numbers only (and pattern `#`
+  constants) is a bit pattern and wraps as now, without a warning.
+  "Numeric Over Flow" when the value or any part of it is beyond
+  ±(2^47-1), in every consumer. A fixed original bug: kind F,
+  `fixed-orig = 1321`.
+- **A lone decimal literal beyond the Long range compared with a Byte, Word
+  or Long (task group 3, an issue of its own, `#1327`, opened by the
+  coordinator).** It is compared with its written value: `If l<2147483648`
+  is true for every Long, `If w<2147483648` for every Word,
+  `If l<4294967296` compiles (today "Numeric Over Flow") and is true. A
+  `$`/`%` literal (`l<$80000000`) and a `#` constant stay the Long of their
+  bit pattern. This changes #1318's rule that only a literal beside a Quick
+  keeps its value. A fixed original bug: kind F, `fixed-orig` of the new
+  issue (design D9).
+- **Texts that change with the fixes** (the user's follow-up above, and
+  the answer to Q8): the scenario "A lone Quick compared with a whole
+  constant beyond the Long range" (`q<2147483648+0` and `l<2147483648`
+  stay false), the #1318 row of `docs/blitz2/deviations.md`, the #1318
+  entry of the website (`expressions/index.md`, anchor
+  `quick-compare-beyond-long`: "a calculation of whole numbers such as
+  `2147483648+0` are Longs" and "A whole number compared with a Long or
+  Word variable stays that Long too"), the case `long_bit_pattern` of
+  `tests/bug-orig/compiler/compiler-quick-cmp-whole-const.test.bas`
+  (`sum_right`, `sum_right_greater` with #1321; `long_less`, `word_less`
+  with `#1327`).
+- **The open questions are answered** (design.md, "Open Questions", each
+  with its quote), but one: Q14, whether an equality or a `Case` with a
+  lone decimal literal from 2147483648 to 4294967295 beside a Long
+  (`l=4294967295`) is compared exactly (as the spec delta is written, by
+  the recorded rule) or is the Long it stands for, as a Word's
+  32768..65535 (#1298). The side finding of #1325 (`w.w=16777217.0+0`) is
+  an issue of its own (`#1326`, task 2.3).
 
 ### Not in scope
 
-- A lone whole literal from 2147483648 to 4294967295 outside a Quick
-  comparison (`l<2147483648`, `r.l=2147483648`): it stays the Long of its
-  bit pattern (requirement "A whole literal that does not fit a Long is
-  refused", #1248, #1318). Design Q8 asks whether that is to follow.
+- A lone whole literal from 2147483648 to 4294967295 outside a comparison
+  (`r.l=2147483648`, `NPrint l+2147483648`): it stays the Long of its bit
+  pattern (requirement "A whole literal that does not fit a Long is
+  refused", #1248), while `NPrint l+(2147483647+1)` takes the exact value
+  (design Q8).
 - A whole value with a point in every operation (`l+16777217.0`,
   `CNIF 16777217.0=16777217`): the general case left out by
   word-const-compare; a Float operation in a constant evaluation is #1286.
-- Comparisons decided by the value range (#1309).
+- The warning and the fold of a comparison whose result follows from the
+  value range (#1309), also for `If l<2147483648` and
+  `If l<2147483647+1`, which this change makes always true: the user's
+  "mit Warnung, dass der Ausdruck immer `False` ist" is that issue's, a
+  change of its own right after this one ("Ja, mach das"). Until then such
+  a comparison is computed at run time.
 - A Quick-class fold beyond 2^47/d (#1324), a Float-class `Case` beyond
   2^31 (#1323).
 - AB3 mode (suspended: "AB3 out of build and tests until it is taken up
@@ -141,16 +181,20 @@ everywhere it is taken as whole (constant evaluation, `Case`,
 ### Modified Capabilities
 
 - `compiler/expression-types`: ADDED "A decimal constant calculation beyond
-  the Long range keeps its exact value" (#1321) and "A whole number written
+  the Long range keeps its exact value" (#1321), "A lone decimal whole
+  constant beyond the Long range compared with a Byte, Word or Long is
+  compared with its written value" (`#1327`) and "A whole number written
   with a point is its whole value where a whole value is taken" (#1325);
   MODIFIED "A constant expression is computed like its variable form" (the
   exception), "A whole constant beyond the Long range beside a Quick is a
-  48.16 constant" (the scenario `q<2147483648+0`), "A constant is converted
+  48.16 constant" (the scenario `q<2147483648+0`, `l<2147483648`), "A whole
+  literal that does not fit a Long is refused" (the exception of the
+  comparison), "A constant is converted
   to its consumer when the program is compiled" (a whole number with a
   point by its written value), "A constant evaluation keeps its values and
   errors" (the scenarios of #1300, #1319 and "Whole arithmetic beyond the
   Long range"), "A library-dependent constant takes the port's rule"
-  (design Q7).
+  (only where a whole value is needed, Q7).
 - `compiler/warnings`: ADDED the warning of a decimal constant that wraps to
   32 bits; MODIFIED "Where the type warnings are shown" (its name in the
   list).
@@ -158,7 +202,8 @@ everywhere it is taken as whole (constant evaluation, `Case`,
 ## Impact
 
 - Code: `programs/blitz2/src/exprtyping.c` (`cv_node`, `cls_node`,
-  `cls_big`; a walk over a whole constant calculation, without recursion
+  `cls_big`, the latter also for the lone literal beside a Byte, Word or
+  Long; a walk over a whole constant calculation, without recursion
   on the left operands), `exprtyping.h`, `programs/blitz2/src/eval.c`
   (`p5elemdone`, `p5encode`, `p5litconv`, `p5constconv`, `p5constresult`,
   `p5constwhole`, `p5end`, `p5exactconst`, `p5typewarn`, `fetchconst`),
@@ -168,28 +213,36 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   and its host test if the names are listed there; the expression-matrix
   model `tools/lib/exprmatrix/model.c` and the generated matrix tests; the
   expression-type tables tool if it models the rule.
-- Tests: a new test of #1325 (`fixed = 1325`); a new bug-orig test of
-  #1321 (REPRODUCED, then `fixed-orig = 1321`); a warning test in
+- Tests: a new test of #1325 (`fixed = 1325`); a test of `#1326`
+  (`fixed = 1326`); a new bug-orig test of #1321 (REPRODUCED, then
+  `fixed-orig = 1321`) and one of `#1327` (likewise); a warning test in
   `tests/blitz2/compiler-cli` as `warn_constfrac`; changed:
-  `compiler-quick-cmp-whole-const` (`long_bit_pattern`),
+  `compiler-quick-cmp-whole-const` (`long_bit_pattern`: `sum_right`,
+  `sum_right_greater`, `long_less`, `word_less`, with the originals' values
+  as declared deviations of their cells),
   `compiler-expr-1235-df-*`/`-pf-*` (`100000 * 100000` under a Float: the
   originals' 1E10, the declared deviation goes), the matrix sources
-  `print-a/b`, `if-a/b` and, by design Q2/Q9, `dq`/`pq`/`dw`/`db`/`pw`/
-  `dl`/`pl` (warnings, code), `const-eval`, `const-eval-overflow`
+  `print-a/b`, `if-a/b` and `dw`/`db`/`pw`/`dl`/`pl` (warnings, code; `dq`
+  and `pq` keep their values, Q2), `const-eval`, `const-eval-overflow`
   (`hash-round.bas`: `#c=2147483646.0` compiles), `lmullib-cross-swap`
   (a warning).
-- Results that change (rule 3): no source of the CD (measured: 0 of 724
-  under every option); the executables of the project's tests listed above
+- Results that change (rule 3): no source of the CD for #1321 (measured: 0
+  of 724 under every option); the lone literal beside a Byte, Word or Long
+  (`#1327`) was not measured: its bug-orig task counts the CD and test
+  sources it changes before the fix (design D9); the executables of the project's tests listed above
   and of any source with such a calculation outside a whole consumer;
   listed per fix task in `prev-intended/` and named in the commit message.
   No library file, `acidlibs`, `deflibs` or TED file changes.
 - Runtime cost (D-056): none for whole consumers (the same code); a
-  calculation that becomes a 48.16 constant beside a Quick or Float costs
-  what the 48.16 or Float form of the operation costs, only in sources that
-  wrapped before.
-- Docs: `docs/blitz2/expression-types.md` (the rule, the warning table),
-  `docs/blitz2/expression-tree.md`, `docs/blitz2/deviations.md` (a kind-F
-  row #1321, the #1318 row, the kind-B row of the constant evaluation),
+  calculation that becomes a 48.16 constant beside a Quick, Float, Byte,
+  Word or Long costs what the 48.16 or Float form of the operation costs,
+  only in sources that wrapped before; a comparison of a Byte, Word or Long
+  with a decimal constant beyond the Long range is a 48.16 comparison until
+  #1309 folds it.
+- Docs: `docs/blitz2/expression-types.md` (the rules, the warning table),
+  `docs/blitz2/expression-tree.md`, `docs/blitz2/deviations.md` (kind-F
+  rows #1321 and `#1327`, the #1318 row, the kind-B row of the constant
+  evaluation),
   the site pages that list the warnings (coordinator).
 - Overlaps: `eval.c` with `compiler-function-optimizer` (`afunction`, other
   functions); `shared/ab3job/warnlist.h`, `parse.h` and the
