@@ -815,6 +815,25 @@ The result of a `+`/`-` chain of Quick class, and of a minus sign of Quick class
 - **WHEN** a program contains `rb.b=w AND 30000.3` with `w.w=5` or `rb.b=Not 0.1`
 - **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original refuses the first and compiles the second)
 
+### Requirement: A whole constant in a bit operator is a positive Long mask
+In `AND`, `OR`, `EOR`, `&` and `|` a whole constant from 32768 to 65535 (128 to 255) SHALL be the positive Long it is written as, and a Word or Byte operand SHALL be sign-extended, as blitz2 1.95 and 2.10 do; unlike a comparison, which gives -1 or 0 whatever its operands' type and takes such a constant as the word or byte it stands for (#1298, #1302), a bit operator gives a value whose type follows its operands and destination (#1308).
+
+#### Scenario: A Word value under a Long destination
+- **WHEN** a program evaluates `l.l=w AND $9000` and `l.l=w EOR $9000` with `w.w=$9000`
+- **THEN** l is 36864 ($00009000) and -65536 ($FFFF0000), as in the originals
+
+#### Scenario: The all-ones mask reads a word unsigned
+- **WHEN** a program evaluates `x.l=Peek.w(a) AND $FFFF` where the word at a is $9000
+- **THEN** x is 36864, as in the originals
+
+#### Scenario: A Word destination
+- **WHEN** a program evaluates `w2.w=w EOR $9000` with `w.w=$9000`
+- **THEN** w2 is 0, the low word of the Long result
+
+#### Scenario: A Byte value
+- **WHEN** a program evaluates `l.l=a EOR $90` with `a.b=$90`
+- **THEN** l is -256, as in the originals
+
 ### Requirement: BitTst, BitSet, BitClr and BitChg bind tightly and take the bit number modulo 32
 `BitTst`, `BitSet`, `BitClr` and `BitChg` SHALL bind more tightly than every other binary operator, `^` and the shifts included, and apply from left to right among themselves. The bit number SHALL be taken modulo 32, negative bit numbers too. A Quick left operand SHALL be taken by its whole part, rounded down (the user, 2026-12-09: "Ganzer Teil, wie Original"). The fold of constants SHALL give the values of the variable form, as blitz2 1.95 does.
 
