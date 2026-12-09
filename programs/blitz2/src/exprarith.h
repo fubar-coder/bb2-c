@@ -196,6 +196,21 @@ uint32_t exprarith_dec_ffp(uint64_t sig, int dexp, int rest, unsigned *flags);
  * smallest Float; above the largest Float EXA_OVF and $FFFFFF7F. */
 uint32_t exprarith_q_ffp(int64_t n, int64_t d, unsigned *flags);
 
+/** @brief A 48.16 value as an FFP number by the rule of floatquicklib's
+ *         qutofl (compilerlib's q48tof).
+ *
+ * v is the value * 65536 (any int64_t: the whole 48.16 range, -2^47 to
+ * 2^47 - 2^-16).  The magnitude is rounded to the 24 bits of the
+ * mantissa, up from the midpoint (the rounding bit alone decides),
+ * except where the rounding bit is a fraction bit and no fraction bit
+ * inside the mantissa is set: then the value is cut (the original's sum
+ * of the Float of the whole part and the Float of the fraction, which
+ * gives the whole part alone where the fraction lies below its
+ * mantissa).  The sign is applied after the rounding.  For a Quick value
+ * sign-extended these are the bits of qutofl; 0 is 0, 1/65536 is
+ * $80000031.  Every 48.16 value fits a Float: no flags. */
+uint32_t exprarith_q48_ffp(int64_t v);
+
 /** @brief A decimal number as a 48.16 value cut down (#1250: the reading
  *         of a literal as a Quick or a 48.16 constant).
  *

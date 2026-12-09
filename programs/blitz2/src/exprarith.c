@@ -6,7 +6,8 @@
  * (qdivide, ldivide: the original's restoring loop), lmullib.c and the
  * Quick multiplication of the port's libraries (qmul: the magnitudes'
  * product), modlib (domodword, domodlong, domodquick), libs/compilerlib
- * (mixmult, qqmult, lqdiv; #1178) and design decision 9 of
+ * (mixmult, qqmult, lqdiv; #1178), libs/acidlibs/floatquicklib.c (qutofl's
+ * rule, also for a 48.16 value to a Float) and design decision 9 of
  * expr-tree-5-operand-typing (48.16).
  */
 #include "exprarith.h"
@@ -586,6 +587,38 @@ uint32_t exprarith_q_ffp(int64_t n, int64_t d, unsigned *flags)
     }
     v = ffpround(m, e, flags);
     return (n < 0) != (d < 0) && v ? v | 0x80 : v;
+}
+
+uint32_t exprarith_q48_ffp(int64_t v)
+{
+    uint64_t m = mag(v), n;
+    int z = 0;                  /* the shift that normalizes m: bit 63 set */
+    uint32_t mant, x;
+    int up;
+
+    if (!m)
+        return 0;
+    while (!((m << z) >> 63))
+        z++;
+    n = m << z;
+    mant = (uint32_t)(n >> 40);
+    /* the top bit of m is bit 63 - z, worth 2^(47 - z): the exponent
+       (excess 64) of mant / 2^24 * 2^(x - 64) */
+    x = (uint32_t)(112 - z);
+    /* the rounding bit is bit 39 - z of m; a whole-part bit (16 and up)
+       rounds on its own, a fraction bit only with a fraction bit set in
+       the mantissa (bits 40 - z to 15 of m) */
+    up = (int)((n >> 39) & 1);
+    if (up && 39 - z < 16)
+        up = ((m & 0xffffu) >> (40 - z)) != 0;
+    if (up) {
+        mant++;
+        if (mant >> 24) {
+            mant >>= 1;
+            x++;
+        }
+    }
+    return (mant << 8) | (v < 0 ? 0x80u : 0u) | x;
 }
 
 int64_t exprarith_dec_q48(uint64_t whole, uint64_t frac, int fracdigits, int rest, unsigned *flags)

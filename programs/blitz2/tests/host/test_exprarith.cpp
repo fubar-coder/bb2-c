@@ -2728,6 +2728,36 @@ TEST_CASE("exprarith: an exact rational to the nearest Float (R1)", "[exprarith]
     CHECK(f == EXA_OVF);
 }
 
+// exprarith_q48_ffp: a 48.16 value as a Float by qutofl's rule, the values
+// of the scenarios of q48-to-float's spec delta (the 48.16 value * 65536);
+// every Quick value and the wide values: libs_qutofl
+TEST_CASE("exprarith: a 48.16 value to a Float (q48-to-float)", "[exprarith]")
+{
+    unsigned f = 0;
+
+    // q1/b3 ($5555), its negation, qn/b3 (-$AAAB), q1/b3+q1 ($15555); the
+    // fold of 1.0/3 is the same $5555
+    CHECK(exprarith_q48_ffp(0x5555) == 0xaaaa003fu);
+    CHECK(exprarith_q48_ffp(-0x5555) == 0xaaaa00bfu);
+    CHECK(exprarith_q48_ffp(-0xaaab) == 0xaaab00c0u);
+    CHECK(exprarith_q48_ffp(0x15555) == 0xaaaa8041u);
+    // 1/65536 and -1/65536 (qa*qb), 3/65536
+    CHECK(exprarith_q48_ffp(1) == 0x80000031u);
+    CHECK(exprarith_q48_ffp(-1) == 0x800000b1u);
+    CHECK(exprarith_q48_ffp(3) == 0xc0000032u);
+    // 256 + 1/65536: the fraction below the mantissa, cut (the fold's
+    // nearest rounding gave $80000149)
+    CHECK(exprarith_q48_ffp(0x1000001) == 0x80000049u);
+    CHECK(exprarith_q_ffp(0x1000001, 65536, &f) == 0x80000149u);
+    // beyond the Quick range: 30000.5*5 = 150002.5; 8388608.5 and
+    // 8388608.75 are 8388608.0; 33554433.75: the whole part rounded alone
+    CHECK(exprarith_q48_ffp(0x249f28000ll) == 0x927ca052u);
+    CHECK(exprarith_q48_ffp(0x8000008000ll) == 0x80000058u);
+    CHECK(exprarith_q48_ffp(0x800000c000ll) == 0x80000058u);
+    CHECK(exprarith_q48_ffp(0x2000001c000ll) == 0x8000005au);
+    CHECK(exprarith_q48_ffp(0) == 0u);
+}
+
 // exprarith_dec_q48 (#1250): a decimal number as 48.16 cut down; the
 // fraction given as its first digits (after the exponent moved the point)
 // and a rest bit; the expected values computed by hand

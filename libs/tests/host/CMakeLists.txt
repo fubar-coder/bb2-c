@@ -8,7 +8,11 @@
 #                        Quick to a Float against a model of the original's
 #                        way through mathffp, for all 2^32 Quick values, and
 #                        that model against the original's recorded values
-#                        (libs/tests/expected/systest_mathstr.txt)
+#                        (libs/tests/expected/systest_mathstr.txt); the
+#                        conversion of a 48.16 value to a Float by the same
+#                        rule (exprarith_q48_ffp, programs/blitz2/src/
+#                        exprarith.c): every Quick value against both
+#                        models, wide values against a reference of the rule
 set(LIBS_TESTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 add_library(libs_capture_host STATIC ${LIBS_TESTS_DIR}/capture.c)
@@ -25,7 +29,9 @@ set_target_properties(test_capture_format PROPERTIES CXX_STANDARD 20 CXX_STANDAR
 add_test(NAME libs_capture_format COMMAND test_capture_format)
 
 find_package(Threads REQUIRED)
-add_executable(test_qutofl test_qutofl.cpp)
+set(EXPRARITH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../programs/blitz2/src)
+add_executable(test_qutofl test_qutofl.cpp ${EXPRARITH_DIR}/exprarith.c)
+target_include_directories(test_qutofl PRIVATE ${EXPRARITH_DIR})
 target_link_libraries(test_qutofl PRIVATE snitch::snitch Threads::Threads)
 target_compile_definitions(test_qutofl PRIVATE
 	QUTOFL_EXPECTED="${LIBS_TESTS_DIR}/expected/systest_mathstr.txt")
