@@ -169,9 +169,50 @@ byte it gives, as in the assignment. This holds for a number, a named
 constant and a calculation of constants alike, so `If a=$80+$10` matches
 as `If a=$90` does. The program prints `equal`, and
 `If a=-112` still matches. The order comparisons stay as they were: `a<200`
-is true for every byte.
+is true for every byte. The same holds for a word and a constant from
+32768 to 65535 ([A word compared with 32768 to 65535](#word-compare)).
 
 Issue: [A byte variable compared with a constant from 128 to 255 never matches (#978)](https://github.com/fubar-coder/bb2-c/issues/978).
+
+### A word compared with 32768 to 65535 {#word-compare}
+
+A word variable holds -32768 to 32767. Assigning `$9000` (36864) stores
+the word $9000, which reads back as -28672. The original then compared
+the variable with the number 36864 itself, so the comparison never
+matched, as for a byte.
+
+**What happened**
+
+```
+w.w=$9000
+If w=$9000 Then NPrint "equal" Else NPrint "not equal"
+End
+```
+
+The original prints `not equal`. Only `If w=-28672` matched.
+
+**With the port**
+
+In `=` and `<>` with a word, a constant from 32768 to 65535 stands for
+the word it gives, as in the assignment. This holds for a number, a named
+constant, a calculation of constants (`If w=$8000+$1000`) and a whole
+number written with a point (`If w=36864.0`) alike. The program prints
+`equal`, and `If w=-28672` still matches. A value outside that range,
+such as `36864.5` or `$19000`, never matches. The order comparisons stay
+as they were: `w<40000` is true for every word.
+
+A whole number written with a point that fits a Long is also the whole
+number it stands for in every comparison with a single Byte, Word or Long
+value, such as a variable or an array element: `w=36864.0` is compared as
+`w=36864`, `w<40000.0` as `w<40000` and `l=100000.0` as `l=100000`. The
+original compared such a number from 32768 up as a Float, which holds
+only about seven digits, so `l=100000001.0` matched `l.l=100000000`. A
+calculation on the other side, as in `w+1<40000.0`, is still compared as
+a Float, and in a calculation such as `w+36864.0` the number keeps its
+usual type
+([Constants with a point](/docs/compared-with-original/expressions/type-system/#constants)).
+
+Issue: [A word variable compared with a constant from 32768 to 65535 never matches (If w=$9000) (#1298)](https://github.com/fubar-coder/bb2-c/issues/1298).
 
 ### A comparison with a Quick, or of large Longs {#quick-compare}
 
@@ -539,7 +580,7 @@ Issue: [A whole-number literal from 2^32 wraps silently (#1248)](https://github.
 |---|---|---|
 | A string addition nested seven levels deep, or passed as the seventh or a later register argument of a library command, such as the text of `AddBox`, got a wrong length. | The length is right. | [#971](https://github.com/fubar-coder/bb2-c/issues/971) |
 | `AND`, `OR` and `EOR` of two Byte values with different signs left a wrong upper byte behind, so the result was wrong as soon as it was used as a Word or Long: with `mb.b=-2` and `zb.b=0`, `If (mb AND zb)=zw` was false for `zw.w=0`, because `mb AND zb` came out as -256 instead of 0. | The result is the same as in a Word calculation. | [#1218](https://github.com/fubar-coder/bb2-c/issues/1218) |
-| `Select` converted each `Case` to the type of the `Select` value first, so with `w.w=3`, `Select w` matched `Case 3.5`. | Each `Case` is compared exactly, as `If` does: `Case 3.5` does not match 3 ([`Select` and `Case`](/docs/compared-with-original/expressions/type-system/#select)). | [#1238](https://github.com/fubar-coder/bb2-c/issues/1238) |
+| `Select` converted each `Case` to the type of the `Select` value first, so with `w.w=3`, `Select w` matched `Case 3.5`. | Each `Case` is compared exactly, as `If` does: `Case 3.5` does not match 3. A whole `Case` that is the byte or word the `Select` value holds (`Case $90` for a Byte, `Case $9000` for a Word) matches, as in the original ([`Select` and `Case`](/docs/compared-with-original/expressions/type-system/#select)). | [#1238](https://github.com/fubar-coder/bb2-c/issues/1238) |
 | A Word `Mod` of -32768 by -1 gave -2: with `w1.w=-32768` and `w2.w=-1`, `w1 Mod w2` overflowed the Word division of the library, because the quotient 32768 does not fit in a Word. | It gives 0, as for every other divisor of -32768. A Long `Mod` was right in the original too. | [#1237](https://github.com/fubar-coder/bb2-c/issues/1237) |
 | A string comparison inside an argument of `Print`, `NPrint` or `Str$` (also `UStr$`, `Abs`, `Int` and `Sgn`) lost the argument's type when the statement had used another string before it, and the value was read with a wrong type. With `a$="Hello" : b$="World"`, `NPrint "B ",(a$<b$)*300,"\|end"` printed `B -447` and dropped the rest of the line, and `Str$((a$<b$)*300)` in the same place gave -44. A plain comparison, 0 or -1, mostly printed right. | The argument keeps its type: the line prints `B -300\|end`. | [#1272](https://github.com/fubar-coder/bb2-c/issues/1272) |
 

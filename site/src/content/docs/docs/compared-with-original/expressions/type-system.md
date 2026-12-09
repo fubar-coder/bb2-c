@@ -235,6 +235,13 @@ r.l=l*0.5 : NPrint r           ; original: -1   port: -2
 0.5 is exact as a Quick, so `l*0.5` is the Quick -1.5, and a Long
 destination rounds it down to -2.
 
+Comparisons are the exception. Compared with a single Byte, Word or Long
+value, such as a variable, a whole number written with a point that fits
+a Long is that whole number: `w=36864.0` is compared as `w=36864`,
+`w<40000.0` as `w<40000`. A calculation on the other side, as in
+`w+1<40000.0`, is compared as a Float
+([A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare)).
+
 A constant that is a Float is the Float nearest to the value written,
 whether it stands alone or in a calculation of constants: `f.f=1.3` and
 `f.f=1.3+0` give the same Float. The original converted the number in
@@ -426,6 +433,29 @@ Select q*l+p
 End Select
 ; original and port: Case 150000.5
 ```
+
+A whole `Case` that is a byte or word pattern is the exception, and
+matches as in the original. Under a Byte `Select` a `Case` from 128 to
+255, and under a Word `Select` a `Case` from 32768 to 65535, stands for
+the byte or word it gives:
+
+```blitzbasic
+a.b=$90 : w.w=$9000
+Select a
+  Case $90 : NPrint "byte"
+End Select
+Select w
+  Case $9000 : NPrint "word"
+End Select
+; original and port: byte, word
+```
+
+A number, a named constant, a calculation of constants and a whole number
+written with a point all count. Every other `Case` is compared exactly:
+`Case $FF90` and `Case 144.5` do not match the byte $90, `Case 36864.5`
+does not match the word $9000, and `Case 65536` does not match a word
+that holds 0. The original converted these to the byte or word as well
+and matched them.
 
 ## Bit operators with a fraction {#bit-operators}
 
