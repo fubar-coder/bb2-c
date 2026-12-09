@@ -604,6 +604,10 @@ A constant with a point of 32768 or more, or of -32768 or less after a minus, th
 - **WHEN** a program contains `r.l=q AND 40000.5` with `q.q=1.5`
 - **THEN** compiling it gives "Illegal Operator for Type" at its line: the constant is a Float, which `AND` refuses, as before and in the original
 
+#### Scenario: A lone Quick compared with a constant with a point beyond the Quick range
+- **WHEN** a program evaluates `If q<100000.5`, `If q>-32768.5` and `If q<2147483648.5` with `q.q=1`, and `If q>-2147483648.5` with `q=-1`
+- **THEN** each condition is true (before: the low 32 bits of the 48.16 value were compared, #1317)
+
 ### Requirement: A whole constant beyond the Long range beside a Quick is a 48.16 constant
 A whole constant from 2147483648 up to 2^47-1 SHALL be a 48.16 constant of its written value where it is an operand beside a Quick-class operand of `+`, `-`, `*`, `/` or `Mod`, an operand of a comparison with one, or a `Case` of a 48.16 `Select` (an extension of the port, #1250).
 
@@ -614,6 +618,10 @@ A whole constant from 2147483648 up to 2^47-1 SHALL be a 48.16 constant of its w
 #### Scenario: A whole constant beyond the Long range as a Case of a 48.16 Select
 - **WHEN** a program executes `Select lb*q+k` with `lb.l=2147483647`, `q=2.5`, `k.l=0` and the cases `Case 5368709117.5` and `Case 5368709117`
 - **THEN** the first case is taken (before: the whole constant wraps to 1073741821)
+
+#### Scenario: A lone Quick compared with a whole constant beyond the Long range
+- **WHEN** a program evaluates `If q<2147483648`, `If q<4294967296` and `If q>-2147483649` with `q.q=1`
+- **THEN** each condition is true (before and in the original: the constant's low 32 bits as a Long, #1318), while `If q<#k` with `#k=2147483648`, `If l<2147483648` with `l.l=1` and `If q<2147483648+0` stay false (the Long of the bit pattern)
 
 ### Requirement: A whole literal that does not fit a Long is refused
 Where a whole constant is not a 48.16 constant, 2147483648 to 4294967295 SHALL be the Long of their bit pattern, as in the original, and a larger whole literal SHALL be refused with "Numeric Over Flow" at its line, in BB2 and AB3 mode (the original wraps the value when its reading carries: kind F, #1248). Beyond 2^47-1 a whole constant SHALL be refused everywhere.
