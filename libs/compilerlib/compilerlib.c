@@ -1,5 +1,5 @@
 /*
- * compilerlib - system library 64030 ($D600-$D61A), the port's, not in
+ * compilerlib - system library 64030 ($D600-$D61B), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
  * loadlibs) and links it first in its library list in both modes,
@@ -126,6 +126,19 @@
  *   $D619 qqmultns  qqmult without the save of d2 (a factor whole) and of
  *                   d2-d3 (both with a fraction)
  *   $D61A q16modns  q16mod without the save of d2-d5
+ *
+ * The conversion of a 48.16 value to a Float (OpenSpec change
+ * q48-to-float, #1289; the user's decisions of 2026-12-09; the value of
+ * exprarith.c's exprarith_q48_ffp):
+ *
+ *   $D61B q48tof    48.16 to a Float      by floatquicklib's qutofl rule:
+ *                                         the magnitude rounded half up
+ *                                         to 24 bits, a fraction with no
+ *                                         bit inside the mantissa
+ *                                         dropped; d0 (low) and d1 (high)
+ *                                         in, d0 out, d1 changed, every
+ *                                         other register kept; no mathffp
+ *                                         call
  */
 #include "blitzlib.h"
 #include "compilerlib_bodies.h"
@@ -136,11 +149,11 @@ void q48div(void), q48divq(void), q48divw(void), q48divb(void), q48mod(void);
 void l2q48(void), q2q48(void), q48floor(void), q48trunc(void);
 void q16mod(void), q48mull(void), q48mulf(void);
 void q48sat(void), f2l(void), f2q(void), qmx(void), qmw(void);
-void qmxns(void), qmwns(void), qqmultns(void), q16modns(void);
+void qmxns(void), qmwns(void), qqmultns(void), q16modns(void), q48tof(void);
 void lqdivchk(void), q48divchk(void);
 
-/* !syslibheader{64030,$d600,$d61b,0,0,0,errors,$4000} */
-BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd61b, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
+/* !syslibheader{64030,$d600,$d61c,0,0,0,errors,$4000} */
+BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd61c, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
 BLITZ_NULLSUB(mixmult, 0, 0);           /* $D600 mixmult */
 BLITZ_NULLSUB(qqmult, 0, 0);            /* $D601 qqmult */
 BLITZ_NULLSUB(lqdivide, lqdivchk, 0);   /* $D602 lqdiv */
@@ -168,6 +181,7 @@ BLITZ_NULLSUB(qmxns, 0, 0);             /* $D617 qmxns */
 BLITZ_NULLSUB(qmwns, 0, 0);             /* $D618 qmwns */
 BLITZ_NULLSUB(qqmultns, 0, 0);          /* $D619 qqmultns */
 BLITZ_NULLSUB(q16modns, 0, 0);          /* $D61A q16modns */
+BLITZ_NULLSUB(q48tof, 0, 0);            /* $D61B q48tof */
 BLITZ_LIBFIN();
 
 /**
@@ -1185,6 +1199,81 @@ BLITZ_ASM_BLOCK(convs,
         "1: rts\n"
         ".Lfqzero:\n"
         "   moveq   #0,d0\n"
+        "   rts");
+
+/**
+ * @brief q48tof ($D61B): a 48.16 value as a Float (FFP) by the rule of
+ * floatquicklib's qutofl (exprarith_q48_ffp).
+ *
+ * The magnitude of the pair normalised (the high part 0: the low part on
+ * top, the exponent from $50 as qutofl's), its top 24 bits the mantissa,
+ * rounded half up on the rounding bit, except where the rounding bit is a
+ * fraction bit and no fraction bit inside the mantissa is set (then cut);
+ * the sign bit after.  No mathffp call.
+ *
+ * Registers: d0 the low 32 bits, d1 the high 32 bits; the Float in d0,
+ * d1 changed, every other register kept; the CCR is no result.
+ *
+ * @arg d0 the low 32 bits of the 48.16 value
+ * @arg d1 the high 32 bits
+ * @par Result
+ * d0: the Float
+ */
+BLITZ_ASM_BLOCK(q48tof,
+        "   .globl  _q48tof\n"
+        "_q48tof:\n"
+        "   move.l  d2,-(sp)\n"
+        "   moveq   #0x70,d2\n"             /* the exponent of bit 31 of the high part */
+        "   tst.l   d1\n"
+        "   bpl.s   1f\n"
+        "   move.w  #0xf0,d2\n"             /* the sign bit */
+        "   neg.l   d0\n"
+        "   negx.l  d1\n"                   /* the magnitude */
+        "1: tst.l   d1\n"
+        "   bne.s   2f\n"
+        "   move.l  d0,d1\n"                /* the high part 0: the low part on top */
+        "   beq.s   9f\n"                   /* 0: the FFP 0 */
+        "   moveq   #0,d0\n"
+        "   sub.w   #32,d2\n"
+        "2: cmp.l   #0xffff,d1\n"
+        "   bhi.s   3f\n"
+        "   swap    d1\n"
+        "   swap    d0\n"
+        "   move.w  d0,d1\n"
+        "   clr.w   d0\n"
+        "   sub.w   #16,d2\n"
+        "3: cmp.l   #0xffffff,d1\n"
+        "   bhi.s   4f\n"
+        "   lsl.l   #8,d1\n"
+        "   rol.l   #8,d0\n"
+        "   move.b  d0,d1\n"
+        "   clr.b   d0\n"
+        "   subq.w  #8,d2\n"
+        "4: tst.l   d1\n"
+        "   bmi.s   6f\n"
+        "5: subq.w  #1,d2\n"
+        "   add.l   d0,d0\n"
+        "   addx.l  d1,d1\n"
+        "   bpl.s   5b\n"
+        "6: tst.b   d1\n"
+        "   bpl.s   8f\n"                   /* below the half: cut */
+        "   moveq   #0x7f,d0\n"
+        "   and.w   d2,d0\n"
+        "   sub.w   #64,d0\n"               /* the bits of the whole part in the mantissa */
+        "   cmp.w   #25,d0\n"
+        "   bcc.s   7f\n"                   /* the rounding bit a whole-part bit */
+        "   move.l  d1,-(sp)\n"
+        "   clr.b   d1\n"
+        "   lsl.l   d0,d1\n"                /* the fraction's bits in the mantissa */
+        "   movem.l (sp)+,d1\n"             /* (movem keeps the CCR) */
+        "   beq.s   8f\n"                   /* none: the whole part, cut */
+        "7: add.l   #0x80,d1\n"             /* rounded half up to 24 bits */
+        "   bcc.s   8f\n"
+        "   roxr.l  #1,d1\n"                /* $800000, the next exponent */
+        "   addq.w  #1,d2\n"
+        "8: move.b  d2,d1\n"
+        "   move.l  d1,d0\n"
+        "9: move.l  (sp)+,d2\n"
         "   rts");
 
 /* ------------------------------------------- error checks (debugger only) */

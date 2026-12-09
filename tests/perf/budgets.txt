@@ -865,6 +865,15 @@
 # 3529.4; playtracker 2246.2, 2246.2, 2246.6; trackplay 15999.5, 15999.5,
 # 15999.6 (before 16025.2).  The port's ciaint is 1.46 times the original,
 # playtracker 1.63, trackplay 1.07.
+# bq48.fqdivbaddf (new, q48-to-float task 4.1, #1289): f=q/b+f0, a 48.16
+# quotient converted to a Float by compilerlib's q48tof; from two runs of
+# ctest --preset perf on the fix (fca031d2a): 1545.5, 1545.6 (the larger
+# value plus 1 %, plus 3: 1564).  The inline mathffp sequence before the fix
+# took about 915 cycles more per conversion (the measurement's scratch loop
+# with a Word divisor: 2456.1 before, 1541.6 after;
+# openspec/changes/q48-to-float/reports/measurement.md).  No other loop
+# converts a 48.16 value to a Float: no budget moves (bq48.wwmulhaddz
+# 354.7, 354.6 against 361: it adds a Quick, not a Float).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1158,6 +1167,7 @@ bq48.bndivq                  1974          -  rb=n/q (the same under a Byte)
 bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
 bq48.xqmodwrap                622          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
+bq48.fqdivbaddf              1564          -  fr=q/bd+f0 (bd=3, a Byte; fr, f0 Floats: a 48.16 quotient converted to a Float, compilerlib q48tof)
 brec.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 brec.rec20                   5358     6520.4  rec{20,a$} (a recursive Statement with a string parameter, depth 1 to 21 and back; per call)
 bsnow.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)

@@ -25,6 +25,14 @@
 // the recorded values by libs_emulator (systest_mathstr) and against the
 // ROM's mathffp on the a1200 and the a500 by the model test
 // tests/blitz2/expr-tsr-quick-to-float.
+//
+// The conversion of a 48.16 value to a Float (exprarith_q48_ffp,
+// programs/blitz2/src/exprarith.c; compilerlib's q48tof and the fold) takes
+// the same rule: every Quick value, sign-extended, gives the bits of both
+// models above; a wide value the bits of ref_q48, the original's way
+// extended to the 48.16 range (the Float of the whole part from up to 64
+// bits, the Float of the fraction, SPAdd), over the edges of every bit
+// length and pseudo random values.
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
@@ -35,6 +43,8 @@
 #include <utility>
 #include <vector>
 #include <snitch/snitch.hpp>
+
+#include "exprarith.h"
 
 namespace {
 
@@ -260,5 +270,145 @@ TEST_CASE("the routine now equals the routine before for every Quick", "[qutofl]
         th.join();
     INFO("first differing input ", first.load(), " now ", new_qutofl(first.load()), " before ", ref_qutofl(first.load()));
     CHECK(diffs.load() == 0u);
+    CHECK(!fault.load());
+}
+
+// ------------------------------------------------ a 48.16 value to a Float
+
+namespace {
+
+// the rule of exprarith_q48_ffp written the original's way, extended to the
+// 48.16 range: the Float of the whole part (SPFlt of up to 64 bits: cut to
+// 32 bits from its top bit, rounded half up), the Float of the fraction
+// (SPFlt, SPDiv by 65536.0), SPAdd, the sign bit
+uint32_t ref_q48(int64_t v)
+{
+    uint64_t m = v < 0 ? 0 - (uint64_t)v : (uint64_t)v;
+    uint64_t whole = m >> 16;
+    uint32_t frac = spdiv(spflt((int32_t)(m & 0xffff)), 0x80000051u);
+    uint32_t r = spadd(whole ? ffp_pack(whole, 0, 0) : 0, frac);
+
+    return v < 0 && r ? r | 0x80 : r;
+}
+
+// xorshift64: the pseudo random values (fixed seeds, the same run each time)
+uint64_t next(uint64_t &s)
+{
+    s ^= s << 13;
+    s ^= s >> 7;
+    s ^= s << 17;
+    return s;
+}
+
+}  // namespace
+
+TEST_CASE("a 48.16 value in the Quick range converts as qutofl", "[qutofl][q48]")
+{
+    unsigned nthreads = std::max(1u, std::thread::hardware_concurrency());
+    std::atomic<uint64_t> diffs{0};
+    std::atomic<uint32_t> first{0};
+    std::vector<std::thread> threads;
+
+    for (unsigned t = 0; t < nthreads; t++)
+        threads.emplace_back([t, nthreads, &diffs, &first] {
+            uint64_t lo = (0x100000000ull * t) / nthreads, hi = (0x100000000ull * (t + 1)) / nthreads;
+            uint64_t bad = 0;
+
+            for (uint64_t v = lo; v < hi; v++) {
+                uint32_t q = (uint32_t)v;
+                uint32_t r = exprarith_q48_ffp((int32_t)q);    // sign-extended
+
+                if ((r != new_qutofl(q) || r != ref_qutofl(q)) && !bad++)
+                    first = q;
+            }
+            diffs += bad;
+        });
+    for (auto &th : threads)
+        th.join();
+    INFO("first differing Quick ", first.load(), " model ", exprarith_q48_ffp((int32_t)first.load()),
+         " qutofl ", new_qutofl(first.load()));
+    CHECK(diffs.load() == 0u);
+    CHECK(!fault.load());
+}
+
+TEST_CASE("a 48.16 value beyond the Quick range converts by the same rule", "[qutofl][q48]")
+{
+    std::vector<int64_t> vals = {INT64_MIN, INT64_MAX, INT64_MIN + 1, 0, 1, -1};
+    unsigned nthreads = std::max(1u, std::thread::hardware_concurrency());
+    std::atomic<uint64_t> diffs{0}, wide{0};
+    std::atomic<int64_t> first{0};
+    std::vector<std::thread> threads;
+    uint64_t edgebad = 0;
+    int64_t firstedge = 0;
+
+    // the edges: for every bit length of the magnitude, the top bit with the
+    // last mantissa bit, the rounding bit, a bit below it and a fraction
+    // bit inside the mantissa in every combination, and the largest value
+    // of that length (the carry into the next exponent)
+    for (int len = 1; len <= 64; len++) {
+        uint64_t top = (uint64_t)1 << (len - 1);
+
+        for (unsigned c = 0; c < 32; c++) {
+            uint64_t m = top;
+            int p = len - 25;                    // the rounding bit
+
+            if (p >= 0) {
+                if (c & 1)
+                    m |= (uint64_t)1 << p;       // the rounding bit: the midpoint
+                if (c & 2 && p >= 1)
+                    m |= (uint64_t)1 << (p - 1); // below it
+                if (c & 4 && p + 1 < len - 1)
+                    m |= (uint64_t)1 << (p + 1); // the last bit of the mantissa
+                if (c & 8 && p + 1 < 16 && p + 1 < len - 1)
+                    m |= (uint64_t)1 << 15;      // the top fraction bit (in the mantissa)
+            }
+            if (c & 16)
+                m = (top << 1) - 1;              // all bits of the length
+            if (len == 64 && m != top)
+                continue;                        // only -2^47 has 64 bits
+            vals.push_back((int64_t)m);
+            vals.push_back((int64_t)(0 - m));
+        }
+    }
+    for (int64_t v : vals)
+        if (exprarith_q48_ffp(v) != ref_q48(v) && !edgebad++)
+            firstedge = v;
+    INFO("first differing edge ", firstedge, " model ", exprarith_q48_ffp(firstedge), " reference ",
+         ref_q48(firstedge));
+    CHECK(edgebad == 0u);
+    CHECK(vals.size() > 3000u);
+    // the midpoints around 2^24 of the whole part and the band of
+    // 8388608 with a fraction: 8388608.75 is cut to 8388608.0
+    CHECK(exprarith_q48_ffp((int64_t)0x800000c000ll) == 0x80000058u);
+    CHECK(exprarith_q48_ffp(-(int64_t)0x800000c000ll) == 0x800000d8u);
+    CHECK(exprarith_q48_ffp((int64_t)0x1000001ll << 16) == 0x80000159u);    // 2^24 + 1: the midpoint, up
+    CHECK(exprarith_q48_ffp((int64_t)0x1000003ll << 16) == 0x80000259u);    // 2^24 + 3: up
+    CHECK(exprarith_q48_ffp(INT64_MIN) == 0x800000f0u);                       // -2^47
+    CHECK(exprarith_q48_ffp(INT64_MAX) == 0x80000070u);                       // 2^47 - 2^-16: up to 2^47
+
+    for (unsigned t = 0; t < nthreads; t++)
+        threads.emplace_back([t, &diffs, &first, &wide] {
+            uint64_t s = 0x2545f4914f6cdd1dull * (t + 1), bad = 0, w = 0;
+
+            for (unsigned i = 0; i < 4000000; i++) {
+                uint64_t r = next(s);
+                int64_t v = (int64_t)(r >> (next(s) & 63));    // every length
+
+                if (r & 1)
+                    v = (int64_t)(0 - (uint64_t)v);
+                if (v < INT32_MIN || v > INT32_MAX)
+                    w++;
+                if (exprarith_q48_ffp(v) != ref_q48(v) && !bad++)
+                    first = v;
+            }
+            diffs += bad;
+            wide += w;
+        });
+    for (auto &th : threads)
+        th.join();
+    INFO("first differing value ", first.load(), " model ", exprarith_q48_ffp(first.load()), " reference ",
+         ref_q48(first.load()));
+    CHECK(diffs.load() == 0u);
+    CHECK(wide.load() > 1000000u);
     CHECK(!fault.load());
 }

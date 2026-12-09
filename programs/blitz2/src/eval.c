@@ -716,6 +716,7 @@ void floattolong(void)
 /* compilerlib's conversions of type-system-rework (task 4.3) */
 #define f2l 0xd613
 #define f2q 0xd614
+#define q48tof 0xd61b              /* a 48.16 value to a Float (q48-to-float) */
 
 /* blitz2.s:8669 floattolong2 - SPFix.  The f2l step of type-system-rework
    (spec delta compiler/expression-types, "The conversion to a whole
@@ -1157,7 +1158,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
         if ((e->lflags & EVF_FIT) && !push)
             e->lflags |= intrinsic_q48();   /* its 48.16 form inline (task 4.5) */
         else if (e->lflags & EVF_FIT)
-            tokuse(getffpbase);     /* the call: p5fit's Float form */
+            tokuse(q48tof);         /* the call: p5fit's Float form */
     }
     e->tafter = t;
     emitact(evalexit, e, 0, (UWORD)push);
@@ -5898,7 +5899,9 @@ static BOOL p5cmpfall(const struct exprtyping_node *n, LONG *c)
    word value, sign-extended, #1298); FALSE: not here.  A fold (not
    a lone literal) has the value of p5qdec: Fixed (#1292, #1293), a fold
    of Float class computed with its literals' decimal values, converted
-   once (to a Float by exprarith_q_ffp); without one, a
+   once (to a Float by exprarith_q_ffp; a fold of Quick class, a 48.16
+   value, by exprarith_q48_ffp, the rule of compilerlib's q48tof that its
+   variable form calls: Fixed (#1289)); without one, a
    Float-class fold is computed in FFP (p5ffpfall), a comparison of
    such operands by SPCmp (p5cmpfall), another fold takes its classes'
    value (p5qval).  A lone literal with a point the pass has no exact
@@ -6011,6 +6014,12 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
                 *enc ^= 0x80;
             return TRUE;
         }
+        /* Fixed (#1289): a Quick-class value as its 48.16 value converts
+           at run time (q48tof), not rounded to the nearest */
+        if (p->t.cls == ET_QUICK && !exprarith_mulovf(v.n, (int64_t)65536, &m) && m % v.d == 0) {
+            *enc = exprarith_q48_ffp(m / v.d);
+            return TRUE;
+        }
         /* the exact value rounded once to the nearest Float */
         *enc = exprarith_q_ffp(v.n, v.d, &fl);
         return !(fl & EXA_OVF);
@@ -6084,57 +6093,22 @@ static void p5sat(UWORD r)
     p5w(31);
 }
 
-/* the 48.16 pair D(r)/D(r+1) to a Float in D(r): of its magnitude high *
-   65536 + (low >> 1) * 2^-15 (the FFP value of both, rounded), negated for
-   a negative value */
+/* the 48.16 pair D(r)/D(r+1) to a Float in D(r): compilerlib's q48tof
+   (floatquicklib's qutofl rule, exprarith_q48_ffp).  Fixed (#1289): the
+   inline mathffp sequence lost bit 0 of the 16.16 value and rounded
+   twice */
 static void p5q48tof(UWORD r)
 {
-    ULONG push, pull;
     UWORD s = regat;
 
     if (p5prep) {
-        tokuse(getffpbase);
+        tokuse(q48tof);
         return;
     }
     p5reg(r + 1);
     regat = r;
-    savereg(&push, &pull);
+    domylib(q48tof);
     regat = s;
-    pokemovem(push);
-    tokejsr(getffpbase);
-    if (r) {
-        p5w(0x2000 | r);                    /* move.l D(r),d0 */
-        p5w(0x2200 | (r + 1));              /* move.l D(r+1),d1 */
-    }
-    /* the magnitude (a negative value just below a whole number lost its
-       fraction in the sum of -1 * 65536 and the low part), the sign at
-       the end (task 4.2) */
-    p5w(0x2f01);                            /* move.l d1,-(a7): the sign */
-    p5w(0x6a04);                            /* bpl.s */
-    p5w(0x4480);                            /* neg.l d0 */
-    p5w(0x4081);                            /* negx.l d1 */
-    p5w(0x2f00);                            /* move.l d0,-(a7): the low part */
-    p5w(0x2001);                            /* move.l d1,d0 */
-    p5ffp(P5_SPFLT);
-    p5w(0x223c);                            /* move.l #65536.0,d1 */
-    p5l(0x80000051);
-    p5ffp(P5_SPMUL);
-    p5w(0x221f);                            /* move.l (a7)+,d1 */
-    p5w(0x2f00);                            /* move.l d0,-(a7) */
-    p5w(0x2001);                            /* move.l d1,d0 */
-    p5w(0xe288);                            /* lsr.l #1,d0 */
-    p5ffp(P5_SPFLT);
-    p5w(0x223c);                            /* move.l #2^-15,d1 */
-    p5l(0x80000032);
-    p5ffp(P5_SPMUL);
-    p5w(0x221f);                            /* move.l (a7)+,d1 */
-    p5ffp(P5_SPADD);
-    p5w(0x4a9f);                            /* tst.l (a7)+: the sign */
-    p5w(0x6a04);                            /* bpl.s */
-    p5ffp(P5_SPNEG);
-    if (r)
-        p5w(0x2000 | (r << 9));             /* move.l d0,D(r) */
-    pokemovem(pull);
 }
 
 /* the value in D(regat) of type dt (a 48.16 pair when df is ETF_Q48) to
@@ -9170,7 +9144,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     case ETC_TOFLOAT:
         S = root->df == ETF_Q48 ? T_FLOAT : root->dt;
         if (root->df == ETF_Q48)
-            tokuse(getffpbase);
+            tokuse(q48tof);
         break;
     case ETC_FIT: S = root->df == ETF_Q48 ? T_LONG : root->dt; break;   /* only for 48.16 */
     default: S = root->df == ETF_Q48 ? T_QUICK : root->dt; break;
@@ -9207,7 +9181,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         S = T_QUICK;
     } else if ((e->lflags & EVF_FIT) && push > 0) {
         /* the type got pushed (task 4.5): p5fit's Float form */
-        tokuse(getffpbase);
+        tokuse(q48tof);
     }
     if (cfetchmode) {
         constknown = FALSE;

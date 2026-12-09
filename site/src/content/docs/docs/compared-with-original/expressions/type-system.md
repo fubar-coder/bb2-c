@@ -250,7 +250,7 @@ divided in Float:
 
 ```blitzbasic
 a1.w=60 : r.f=1
-t.f=(a1/180.0)*r : NPrint t    ; original: .3333333    port: .333313
+t.f=(a1/180.0)*r : NPrint t    ; original: .3333333    port: .3333282
 ```
 
 In CHECKS.BB2, the program adds `Joyx(1)*0.07` to a Quick: a Word times

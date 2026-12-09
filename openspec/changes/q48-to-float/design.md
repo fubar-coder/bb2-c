@@ -259,3 +259,62 @@ No option has I5: each changes results only as named.
 
 The spec delta and tasks are written with A; task 1.3 adapts them to
 another answer.
+
+**Answered 2026-12-09** (round `first-release`, entry "q48-to-float: the
+rounding rule; no website row"): Q1 "A: überall wie qutofl, Faltung folgt
+(Recommended)" - every 48.16 value converts to a Float by `qutofl`'s rule,
+also beyond the Quick range, and the fold follows it; `qutofl` itself
+unchanged. D1, D5, the spec delta and the tasks stand as written (task 1.3
+not needed). Q2 (a website row for #1289): "Nein, wie #1297
+(Recommended)" - no website row.
+
+## Findings
+
+- Task 1.1: `exprarith_q48_ffp` gives the bits of `new_qutofl` and
+  `ref_qutofl` for every one of the 2^32 Quick values sign-extended, and the
+  bits of an independent reference of the rule (the original's way
+  extended: the Float of the whole part from up to 64 bits, the Float of
+  the fraction, the `SPAdd` model) for the edges of every bit length of the
+  magnitude and 4 million pseudo random values per thread (`libs_qutofl`).
+- Task 2.1 (reports/measurement.md): 434 executables differ (403 larger:
+  343 by the routine alone, 22 that now link all of compilerlib), the CD
+  129 of 724, `ted_ab` 3, one library file; no folded constant moves in
+  the sets. Not foreseen: expected outputs (`t10_sort`, the site example
+  type-system #8 and its page text) and three cases of two model tests
+  hold the bug's values and change with the fix.
+- Open checks of the design, as the scratch build answers them: `$D61B`
+  is free (the build's `blitzlib numbers` check passed with the header
+  `$d600,$d61c`); `evalexit`'s Float form of an untyped parameter needs no
+  `getffpbase` mark (every mathffp call of the p5 code calls `getffpbase`
+  itself; the intrinsic's Float path is a library's; programs that needed
+  ffplib only for the conversion leave it out, all tests pass); the fold's
+  value reaches `p5encode` cut to 1/65536 for a Quick-class value (the
+  issue's `1.0/3+f0` gives $AAAA003F through `exprarith_q48_ffp`).
+- Task 3.1: before the fix the model test `expr-q48-to-float` failed in
+  five of its six cases, as the issue's table says (the issue's lines,
+  1/65536 and -1/65536 as 0.0, a whole part beyond 2^24 one unit low, the
+  band constant `(256+1.0/65536)+f0` as $80000149 where its variable form
+  gives $80000049, the 48.16 `Select` with a Float `Case` and the reverse
+  not matching); the case `band` passed already (256 + 1/65536 loses its
+  fraction in the old sequence too). A minus sign of Quick class under a
+  Float destination is the place of `ETC_TOFLOAT` (`x.f=-(q1/b3)`); the
+  other operations at the top under a Float destination are computed in
+  Float. With the fix all pass, without and with runtime error checking.
+  The prev run against 4e04692b2 (main after the rebase): 436 executables
+  differ (the measurement's 434 and the two compiles of the new test),
+  403 grow, the CD 129 of 724, `ted_ab` 3, one library file
+  (`compilerlib.obj` 3348 -> 3504 bytes); `blitz2-compiler` 212664 ->
+  212780. The original's `cos_term` of `expr-tsr-const-point`
+  (`$C8000044`) still differs from the port's new `$C8000F44`: its
+  declared deviation stays.
+- Task 4.1: `bq48.fqdivbaddf` (`fr=q/bd+f0`, `bd` a Byte) 1545.5 and
+  1545.6 cycles in two runs, budget 1564; no other loop of `tests/perf`
+  converts a 48.16 value to a Float, so no budget moves (no loop is more
+  than 5 % below its budget). The perf executables have no prev
+  comparison; the commit changes only `bq48.bas` and `budgets.txt`.
+- Task 5.1: `docs/blitz2/expression-tree.md` does not describe
+  `p5q48tof`; `tests/README.md` lists compilerlib's tokens only for the
+  routines `bcompilerlib` times (q48tof is not one of them): the new loop
+  is named in the description of `bq48`. A documentation commit; its
+  results check against a prev build of task 4.1 was not run (no source
+  of a result changes).

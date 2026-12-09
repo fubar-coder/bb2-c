@@ -168,6 +168,28 @@ computes in Float: it takes both operands as Floats of their own values.
 Float is the 48.16 quotient: `x.f=q/100+f` with `q=20.875`, `f.f=0` is
 0.2087402.
 
+A 48.16 value converted to a Float (a Quick-class subtree below a Float
+operation, a Quick-class minus sign under a Float destination, a 48.16
+`Select` with a Float `Case` and the reverse, the Float form of a value
+without a destination) takes the rule of a Quick variable
+(floatquicklib's `qutofl`): the magnitude rounded half up to 24 bits,
+except that a fraction none of whose bits lies inside the mantissa is
+dropped and the whole part rounded alone; the sign after. In the Quick
+range that gives the bits of a Quick variable of the same value; beyond it
+the same rule (from a whole part of 2^24 on it is the nearest Float). The
+code calls compilerlib's `q48tof` (`$D61B`, OpenSpec change
+`q48-to-float`, #1289); a constant expression of Quick class is converted
+by the same rule (`exprarith_q48_ffp`), so it gives the bits of its
+variable form.
+
+| Expression | Value |
+|---|---|
+| `x.f=q1/b3+f0` with `q1=1`, `b3.b=3`, `f0.f=0` | `$AAAA003F` (0.3333282, the Quick `$5555`) |
+| `x.f=qa*qb+f0` with `qa` = 1/65536, `qb=1` | `$80000031` (1/65536) |
+| `x.f=(q256+qe)+f0` and `t.q=q256+qe : y.f=t+f0` with `q256=256`, `qe` = 1/65536 | `$80000049` (256.0) both |
+| `x.f=(lx+qh)+f0` with `lx.l=8388608`, `qh=0.5` | `$80000058` (8388608.0) |
+| `x.f=1.0/3+f0`; `x.f=(256+1.0/65536)+f0` | `$AAAA003F`; `$80000049` |
+
 ### The top operation under a Float destination
 
 Under a Float destination, the arithmetic operation (`+ - * /`, `Mod`, `^`)
@@ -705,7 +727,10 @@ The value by the classes:
   forms. A constant with a point is never cut to a whole number before its
   operation (`-1.3*l` under a Long is not `-1*l`). Quick-class and whole
   subtrees keep their class's value (`f=1.0/3+1.0/3` is the Quick `$AAAA`
-  before it is converted, `$AAAA0040`).
+  before it is converted, `$AAAA0040`); a Quick-class value converted to a
+  Float takes the rule of its variable form, not the nearest Float
+  (`x.f=(256+1.0/65536)+f0` is 256.0, `$80000049`; "Float: every operation
+  in Float").
 * The fallback: where the exact value of a Float-class subtree leaves 64-bit
   integers (`1E-6*1E-6*1E-6*1E-6`, a literal of more than 19 significant
   digits) it is computed in FFP as its variable form, each operation in the
@@ -1199,7 +1224,8 @@ operand of a bit operator or a shift, a constant with a point as a count).
 * The fold: `exprarith.c` (`exprarith_whole`, `exprarith_q48`: the rule
   table on `int32_t` and `int64_t`; `exprarith_dec_ffp` and
   `exprarith_q_ffp`: a decimal or an exact rational to the nearest Float in
-  64-bit integers) and `cls_val` / `exprtyping_constvalue` (the classes'
+  64-bit integers; `exprarith_q48_ffp`: a 48.16 value to a Float by
+  compilerlib's `q48tof`) and `cls_val` / `exprtyping_constvalue` (the classes'
   value), `exprtyping_constvalue_dec` (the decimal values of the literals,
   a mode of `cv_node`) and `exprtyping_divzero` in `exprtyping.c`, so that a
   constant expression is its variable form. The literal node keeps the
