@@ -14,7 +14,10 @@
 ; LSL 2 is 6, 1.5 LSL 1 3, 2.5 AND 1 0, Not 1.5 -2; a constant with a point
 ; as a shift count is the Quick variable of its value: 4 LSL 1.5 shifts by
 ; 1, the warning constfrac); a value that is not whole (1.9, Pi, 1.5 LSR 1)
-; is "Illegal Constant Expression": const-eval-errors.  A product beyond
+; is "Illegal Constant Expression": const-eval-errors.  A minus sign
+; before a constant with a point takes the whole negative value (#1296, the
+; user's decision of 2026-12-09, "Ja, -2"): -2.0 is -2, -2147483648.0
+; -2147483648, -1.5 LSL 1 -3; -1.5 stays refused (const-eval-errors).  A product beyond
 ; 32 bits with the CD's libraries (lmullib's #199):
 ; libs/lmullib-cross-swap.  A Float value beyond the Long range
 ; (5000000000000000000.0) is "Numeric Over Flow" (#1300):
@@ -42,6 +45,12 @@
 #p11=4 LSL 1.5
 #p12=2.0
 #p13=1.5 LSL 1
+#n1=-2.0
+#n2=-2147483648.0
+#n3=-1.5 LSL 1
+#n4=--2.0
+#n5=-(2.0)
+#n6=Not -2.0
 #m1=196608*30000
 #m2=-196608*30000
 #m3=196608*30000/1000
@@ -76,6 +85,26 @@ End NEWTYPE
   !CheckEq{#p11,8,"p11"}
   !CheckEq{#p12,2,"p12"}
   !CheckEq{#p13,3,"p13"}
+!EndTestCase
+
+!TestCase{negated_point}
+  !CheckEq{#n1,-2,"n1"}
+  !CheckEq{#n2,-2147483648,"n2"}
+  !CheckEq{#n3,-3,"n3"}
+  !CheckEq{#n4,2,"n4"}
+  !CheckEq{#n5,-2,"n5"}
+  !CheckEq{#n6,1,"n6"}
+  r.l=0
+  CNIF -2.0
+  r=1
+  CEND
+  CNIF Not -1.0
+  r=2
+  CEND
+  !CheckEq{r,1,"cnif"}
+  MOVEQ #-2.0,d0
+  PutReg d0,a.l
+  !CheckEq{a,-2,"moveq"}
 !EndTestCase
 
 !TestCase{lmullib}

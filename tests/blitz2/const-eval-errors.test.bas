@@ -10,7 +10,8 @@
 ; const-eval-errors.test.toml): a library a constant evaluation may not
 ; use ("Illegal Constant Expression": mathffp's, modlib, compilerlib), a
 ; value that is not whole ("Illegal Constant Expression", the data sources
-; frac-*: #c=1.9, #c=Pi, #c=1.5 LSR 1; #1297, as the originals), a
+; frac-*: #c=1.9, #c=Pi, #c=1.5 LSR 1; #1297, as the originals; also
+; negated: #c=-1.5, #c=-Pi, #1296), a
 ; division of constants by 0 ("Division by Zero"), a literal beyond 32
 ; bits ("Numeric Over Flow"), an operand of the assembler beyond its
 ; field ("Illegal Displacement"), an operator a type has none of, a

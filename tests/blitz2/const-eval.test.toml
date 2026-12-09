@@ -1,5 +1,11 @@
 # const-eval.test.bas: the port with the C libraries and with the CD's
 # libraries (a constant evaluation calls the libraries the compiler
 # loaded: lmullib, ldivlib)
+# A bug of the port (#1296), not of the original: a minus sign before a
+# constant with a point (the case negated_point) was "Illegal Constant
+# Expression" though the constant without it is taken (#1297); the
+# originals refuse both; no deviations
+fixed = 1296
+
 [matrix]
 libs = ["clib", "cd"]
