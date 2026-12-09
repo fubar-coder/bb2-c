@@ -259,3 +259,20 @@ No option has I5: each changes results only as named.
 
 The spec delta and tasks are written with A; task 1.3 adapts them to
 another answer.
+
+**Answered 2026-12-09** (round `first-release`, entry "q48-to-float: the
+rounding rule; no website row"): Q1 "A: überall wie qutofl, Faltung folgt
+(Recommended)" - every 48.16 value converts to a Float by `qutofl`'s rule,
+also beyond the Quick range, and the fold follows it; `qutofl` itself
+unchanged. D1, D5, the spec delta and the tasks stand as written (task 1.3
+not needed). Q2 (a website row for #1289): "Nein, wie #1297
+(Recommended)" - no website row.
+
+## Findings
+
+- Task 1.1: `exprarith_q48_ffp` gives the bits of `new_qutofl` and
+  `ref_qutofl` for every one of the 2^32 Quick values sign-extended, and the
+  bits of an independent reference of the rule (the original's way
+  extended: the Float of the whole part from up to 64 bits, the Float of
+  the fraction, the `SPAdd` model) for the edges of every bit length of the
+  magnitude and 4 million pseudo random values per thread (`libs_qutofl`).
