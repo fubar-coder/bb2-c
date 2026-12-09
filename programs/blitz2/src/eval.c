@@ -6006,8 +6006,14 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
             *enc = E == T_LONG ? (ULONG)x : (UWORD)x;
             return TRUE;
         }
-        if (exprarith_mulovf(v.n, (int64_t)65536, &m))
+        /* Fixed (#1324): where d divides 65536 the 48.16 value is exact,
+           n*(65536/d) by p5q48, without the product n*65536 that
+           overflowed from 2^47 on and was saturated before the wrap
+           (32767.5*32767.5*32767.5+0.5 was -1) */
+        if (!(65536 % v.d) ? p5q48(v.n, v.d, &m) : exprarith_mulovf(v.n, (int64_t)65536, &m))
             m = v.n < 0 ? INT64_MIN : INT64_MAX;
+        else if (!(65536 % v.d))
+            ;                       /* exact: nothing to cut or round */
         else if (p->t.cls == T_FLOAT)
             m /= v.d;
         else
