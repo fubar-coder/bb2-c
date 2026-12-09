@@ -1,0 +1,8 @@
+# expr-bitops-tst-quick-left.test.bas: a bug of the port (#1304), not of
+# the original: blitz2 1.95 gives the same values, no deviations
+fixed = 1304
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]

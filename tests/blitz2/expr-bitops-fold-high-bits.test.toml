@@ -1,0 +1,8 @@
+# expr-bitops-fold-high-bits.test.bas: a bug of the port (#1303), not of
+# the original: blitz2 1.95 gives the same values, no deviations
+fixed = 1303
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
