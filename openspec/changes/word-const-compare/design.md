@@ -354,3 +354,39 @@ of D3).
   later, specific decision stands; the test case, the corpus expectation
   and the #1238 and #978 rows are amended in the #1302 task (D7).
 - Otherwise none with a recorded decision.
+
+## Findings of the implementation
+
+- Task 2.2, the place of D3 (Plan): `p5cmpwhole` (`eval.c`), called in
+  `p5end` before the tree is classed (`p5typewarn`), walks every
+  comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`) of the evaluation; where one
+  operand is one Byte, Word or Long element (`ETN_VAR`) and the other a
+  literal with a point (also under minus signs; not Pi) whose written
+  decimal value (`dnum/dden`) is whole and fits a Long, `p5pointwhole`
+  makes the literal the whole literal of that value (`point` cleared,
+  `num/den` the written value). The classes and the typing then see
+  `w=36864`, `w<40000`, `l=100000`: no Float class, no change in
+  `exprtyping.c`. Only a literal: a fold with a point whose value is whole
+  is already a whole comparison (measurement). "Beside a whole operand" is
+  read as beside one element; `w+1<40000.0` keeps its Float comparison
+  (the classes of an operation are not known before the classing; the
+  general case is out of scope).
+- The word mark is a flag of its own, `P5F_SIGNEXTW` (the free bit 1 of
+  `p5node.flags`), set by `p5binpre` only for a constant whose value is
+  32768..65535 (`p5wordconst`), so `p5constapply` drops the build's code
+  only for those constants and every other Word comparison keeps its code.
+- The originals refuse two forms the test first had: `l2=100000001.0`
+  ("Numeric Over Flow") and `l<>1.0E5` ("Syntax Error"); the test uses
+  neither.
+- Tasks 3.1/3.2, the place of D7 (Plan): `selcasefits` (`eval.c`) takes a
+  whole Case 128..255 under a Byte `Select` and 32768..65535 under a Word
+  `Select`; `docase` then evaluates it again in the Select's type (the
+  original's code, `selcomb`/`selcomw`), whose low byte or word is the
+  value. A Case that is an operation of constants (`$80+$10`) was no
+  `p5caseok` constant; `p5end` records its value after the classing
+  (`p5casefold`) and `selcasefits` takes it only for these ranges, so
+  every other folded Case keeps #1238's code. The controls that stay
+  exact and that the originals match (`Case $FF90`, `Case 144.5`,
+  `Case 36864.5`, `Case 65536`) are the port-only test
+  `tests/blitz2/select-case-const-exact` (no `compiler=orig*` cell; D4);
+  `select-case-const` (`fixed = 1302`) runs the port, 1.95 and 2.10.

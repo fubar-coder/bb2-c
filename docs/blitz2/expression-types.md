@@ -599,7 +599,12 @@ compared with it exactly (a Float `Case` in Float); with a Quick, whole or
 Float `Select` each `Case` is evaluated as itself and compared with the
 `Select`'s value in the wider of the two types, so `Select w` with `w=3` does
 not match `Case 3.5` (#1238); a constant `Case` that the `Select`'s type holds
-exactly is compiled as the `Select`'s type, the code as before. The original
+exactly is compiled as the `Select`'s type, the code as before, and so is a
+whole constant from 128 to 255 under a Byte `Select` and from 32768 to 65535
+under a Word `Select` (a literal, a `#constant`, a fold, a whole value with a
+point): the byte or word it stands for, so `Case $90` matches `a.b=$90` and
+`Case $9000` matches `w.w=$9000`, as in the original (#1302; `Case $FF90`,
+`Case 144.5` and `Case 65536` stay exact). The original
 converts each `Case` to the `Select`'s type first (`Select w` matches
 `Case 3.5`).
 
@@ -746,7 +751,8 @@ typing pass marks a constant subtree compared with a Byte value
 value with a point) and `p5encode` writes its value as the byte in the
 type of the comparison. The ordering
 comparisons (`a<200`) and every other Byte context keep the constant
-(`x.w=a+($80+$10)` is -112+144 = 32). The original never matches these
+(`x.w=a+($80+$10)` is -112+144 = 32); the `Case` of a Byte `Select` with
+such a constant matches as in the original (#1302, "Comparisons" above). The original never matches these
 comparisons (the constant stays $0090 beside the byte's $FF90): a fixed
 original bug, kind F, #978 (`docs/blitz2/deviations.md`).
 
