@@ -312,3 +312,9 @@ not needed). Q2 (a website row for #1289): "Nein, wie #1297
   converts a 48.16 value to a Float, so no budget moves (no loop is more
   than 5 % below its budget). The perf executables have no prev
   comparison; the commit changes only `bq48.bas` and `budgets.txt`.
+- Task 5.1: `docs/blitz2/expression-tree.md` does not describe
+  `p5q48tof`; `tests/README.md` lists compilerlib's tokens only for the
+  routines `bcompilerlib` times (q48tof is not one of them): the new loop
+  is named in the description of `bq48`. A documentation commit; its
+  results check against a prev build of task 4.1 was not run (no source
+  of a result changes).

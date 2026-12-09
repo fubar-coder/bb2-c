@@ -2770,7 +2770,8 @@ cycle values do not depend on the host's load or on what else runs
   operand-only type system computes in 48.16 (a Long beside a Quick
   under a Long and a Quick, a chain, `If`, a `Select` with constant Cases,
   `Mod` with a fraction, a division under a Quick; a `/` at the top and a
-  constant with a point under a Word, a Byte and a Long), the
+  constant with a point under a Word, a Byte and a Long; a 48.16 quotient
+  converted to a Float, `fqdivbaddf`, compilerlib's `q48tof`), the
   routines it calls included. No targets: the original computes these in
   other types.
   `bexpr` measures the forms of expression the code of the single
