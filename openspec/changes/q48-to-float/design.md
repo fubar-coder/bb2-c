@@ -307,3 +307,8 @@ not needed). Q2 (a website row for #1289): "Nein, wie #1297
   212780. The original's `cos_term` of `expr-tsr-const-point`
   (`$C8000044`) still differs from the port's new `$C8000F44`: its
   declared deviation stays.
+- Task 4.1: `bq48.fqdivbaddf` (`fr=q/bd+f0`, `bd` a Byte) 1545.5 and
+  1545.6 cycles in two runs, budget 1564; no other loop of `tests/perf`
+  converts a 48.16 value to a Float, so no budget moves (no loop is more
+  than 5 % below its budget). The perf executables have no prev
+  comparison; the commit changes only `bq48.bas` and `budgets.txt`.
