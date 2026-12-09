@@ -1178,6 +1178,12 @@ static unsigned handler_result(unsigned op, unsigned t)
     case ETO_MUL: return t == ET_BYTE ? ET_WORD : t == ET_WORD ? ET_LONG : t;
     case ETO_MOD: return t == ET_QUICK ? ET_WORD : t == ET_FLOAT ? ET_LONG : t;
     case ETO_POW: return ET_FLOAT;
+    /* Fixed (#1299): the bit operators' handlers give a fixed type, BitTst
+       a Word (blitz2.s:9583), the others a Long (blitz2.s:9590) */
+    case ETO_BITTST: return ET_WORD;
+    case ETO_BITSET:
+    case ETO_BITCLR:
+    case ETO_BITCHG: return ET_LONG;
     default:
         if (is_shift(op))
             return t == ET_QUICK ? ET_QUICK : ET_LONG;

@@ -1,0 +1,8 @@
+# expr-bitops-float-dest.test.bas: a bug of the port (#1299), not of the
+# original, which refuses a bit operator under a Float destination: the
+# port only, no deviations
+fixed = 1299
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
