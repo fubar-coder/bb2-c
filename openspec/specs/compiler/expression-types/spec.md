@@ -815,6 +815,40 @@ The result of a `+`/`-` chain of Quick class, and of a minus sign of Quick class
 - **WHEN** a program contains `rb.b=w AND 30000.3` with `w.w=5` or `rb.b=Not 0.1`
 - **THEN** compiling it gives "Illegal Operator for Type" (before, the port compiled them; the original refuses the first and compiles the second)
 
+### Requirement: BitTst, BitSet, BitClr and BitChg bind tightly and take the bit number modulo 32
+`BitTst`, `BitSet`, `BitClr` and `BitChg` SHALL bind more tightly than every other binary operator, `^` and the shifts included, and apply from left to right among themselves. The bit number SHALL be taken modulo 32, negative bit numbers too. A Quick left operand SHALL be taken by its whole part, rounded down (the user, 2026-12-09: "Ganzer Teil, wie Original"). The fold of constants SHALL give the values of the variable form, as blitz2 1.95 does.
+
+#### Scenario: Precedence
+- **WHEN** a program evaluates `1+1 BitSet 2` and `1 LSL 1 BitSet 0`
+- **THEN** it gets 6 (`1+(1 BitSet 2)`) and 2 (`1 LSL (1 BitSet 0)`)
+
+#### Scenario: Bit numbers of 32 and more
+- **WHEN** a program evaluates `rl.l=0 BitSet 32` and `rl.l=0 BitSet 33`, and the same with a variable bit number of 32 and 33
+- **THEN** rl is 1 and 2 in both forms
+
+#### Scenario: A constant left operand with a variable bit number
+- **WHEN** a program evaluates, with `k` holding the bit number, `rl.l=0 BitSet k` and `rl.l=0 BitChg k` with k=31, `rl.l=0 BitSet k` with k=15 and `rl.l=$80 BitSet k` with k=15 and k=31
+- **THEN** rl is $80000000, $80000000, $8000, $8080 and $80000080, the values of the constant form
+
+### Requirement: The result type of BitTst, BitSet, BitClr and BitChg does not depend on the operands
+`BitTst` SHALL give a Word, -1 for a set bit and 0 for a clear one; `BitSet`, `BitClr` and `BitChg` SHALL give a Long, which a Word or Byte destination cuts to its low word or byte without a run-time error, also with runtime error checking, as blitz2 1.95 does.
+
+#### Scenario: A BitTst of a Quick left operand
+- **WHEN** a program evaluates `rw.w=q BitTst 2` with `q.q=5`, and the same with a Byte, Word and Long bit number of 2
+- **THEN** rw is -1 each time
+
+#### Scenario: Bit 15 under a Word destination
+- **WHEN** a program compiled with and without runtime error checking evaluates `rw.w=0 BitSet 15`, `k.b=15 : rw.w=0 BitSet k` and `rw.w=$80 BitSet k` with k=15
+- **THEN** rw is -32768, -32768 and -32640, with no run-time error
+
+#### Scenario: An upper bit under a Word destination
+- **WHEN** a program compiled with and without runtime error checking evaluates `rw.w=0 BitSet 16`, and the same with a Byte or Long variable bit number of 16
+- **THEN** rw is 0 (the set bit is outside the low word), with no run-time error; whether a run-time error would be useful there is open (#1295)
+
+#### Scenario: Under a Byte destination
+- **WHEN** a program evaluates `rb.b=0 BitSet k` with k=7 and `rb.b=$80 BitChg k` with k=7
+- **THEN** rb is -128 and 0
+
 ### Requirement: A shift keeps the type of its left operand
 A Quick left operand SHALL keep its fraction bits: `LSL`, `ASL`, `ASR` in 48.16, `LSR` on the 16.16 bits. A whole left operand (a Byte, Word or Long, a whole constant of any notation: decimal, `$`, `%`, a named constant, `On`/`True`) SHALL be converted to a Long and shifted in 32 bits by all four shifts, `LSL`, `ASL`, `LSR` and `ASR`, as the original; the result is a Long. The count SHALL be whole (a Quick, or a constant with a point as the Quick it is, rounded down) and SHALL NOT make the left operand fractional.
 
