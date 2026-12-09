@@ -3259,7 +3259,8 @@ not fixed the test **fails** (REPRODUCED); the failure message names the
 bug. Label `bug-orig`: `host`, `emulator` and `all` exclude it, only the
 preset `bug-orig` runs these tests. A test whose issue was closed with
 the label `as-designed` (the original tests the input only with runtime
-error checking, BB2 style; the code note reads `By design (#N)`) may
+error checking, BB2 style, or a behaviour of an extension of the port is
+no bug; the code note reads `By design (#N)`) may
 stay: it comes out REPRODUCED and documents the behaviour without the
 check. **A fix turns its test into a fixed
 test in the same commit** (header `; @fixed-orig #N`, [Fixed tests](#fixed-tests)):

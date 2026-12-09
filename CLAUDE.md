@@ -104,7 +104,8 @@ and presets".
    website entry, the overview row, the label `fixed-in-port` and the
    check after the push are the coordinator's. A bug not fixed yet:
    `BUG(orig) (#N)` and a bug-orig test that comes out REPRODUCED; checked
-   only in the error check area on purpose: `By design (#N)`, label
+   only in the error check area on purpose, or a behaviour of an extension
+   of the port that is no bug: `By design (#N)`, label
    `as-designed`. Where a check belongs and what a fix may cost: D-055,
    D-056 (guidelines, weighed per bug). A fix of a bug that is
    not in the original sets `fixed = N` instead; the test of an extension of

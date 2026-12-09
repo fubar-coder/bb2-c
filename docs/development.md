@@ -135,7 +135,8 @@ In the libraries:
   label (`codeinit`).
 * Original bugs: `BUG(orig) (#NNN)` while not fixed, `Fixed (#NNN)`
   once fixed, `By design (#NNN)` where the original tests the input only
-  with runtime error checking on purpose (issue label `as-designed`).
+  with runtime error checking on purpose, or where a behaviour of an
+  extension of the port is no bug (issue label `as-designed`).
   A bug whose issue is closed as won't fix or not planned keeps
   `BUG(orig) (#NNN)` and is listed under the heading "Kept on purpose
   (not fixed, decision)" in the port document and the library header,
@@ -187,7 +188,8 @@ deliberately"; spec `testing/bug-fix-workflow`). A fix delivers:
 A bug not fixed yet keeps its `BUG(orig)` comment and its bug-orig test,
 which comes out REPRODUCED in `ctest --preset bug-orig`. A case closed
 with the label `as-designed` (the original tests the input only in its
-error check area, BB2 style) keeps a note `By design (#NNN)` instead of
+error check area, BB2 style, or a behaviour of an extension of the port
+is no bug) keeps a note `By design (#NNN)` instead of
 `BUG(orig)`; its bug-orig test may stay and come out REPRODUCED, it
 documents the behaviour without runtime error checking. The test is
 judged against `ID.orig`, the recorded observation of the original
