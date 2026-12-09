@@ -354,3 +354,27 @@ of D3).
   later, specific decision stands; the test case, the corpus expectation
   and the #1238 and #978 rows are amended in the #1302 task (D7).
 - Otherwise none with a recorded decision.
+
+## Findings of the implementation
+
+- Task 2.2, the place of D3 (Plan): `p5cmpwhole` (`eval.c`), called in
+  `p5end` before the tree is classed (`p5typewarn`), walks every
+  comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`) of the evaluation; where one
+  operand is one Byte, Word or Long element (`ETN_VAR`) and the other a
+  literal with a point (also under minus signs; not Pi) whose written
+  decimal value (`dnum/dden`) is whole and fits a Long, `p5pointwhole`
+  makes the literal the whole literal of that value (`point` cleared,
+  `num/den` the written value). The classes and the typing then see
+  `w=36864`, `w<40000`, `l=100000`: no Float class, no change in
+  `exprtyping.c`. Only a literal: a fold with a point whose value is whole
+  is already a whole comparison (measurement). "Beside a whole operand" is
+  read as beside one element; `w+1<40000.0` keeps its Float comparison
+  (the classes of an operation are not known before the classing; the
+  general case is out of scope).
+- The word mark is a flag of its own, `P5F_SIGNEXTW` (the free bit 1 of
+  `p5node.flags`), set by `p5binpre` only for a constant whose value is
+  32768..65535 (`p5wordconst`), so `p5constapply` drops the build's code
+  only for those constants and every other Word comparison keeps its code.
+- The originals refuse two forms the test first had: `l2=100000001.0`
+  ("Numeric Over Flow") and `l<>1.0E5` ("Syntax Error"); the test uses
+  neither.

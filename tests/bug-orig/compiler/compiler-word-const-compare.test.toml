@@ -1,5 +1,7 @@
 # compiler-word-const-compare.test.bas: in the original the comparisons
-# (= and <>) of a word with a constant from 32768 to 65535 never match
+# (= and <>) of a word with a constant from 32768 to 65535 never match, and
+# a whole value with a point beside a whole value is compared in Float
+fixed-orig = 1298
 exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
 
 [matrix]

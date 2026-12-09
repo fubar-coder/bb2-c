@@ -256,3 +256,36 @@ End Function
   r=($90000000<>l)
   !CheckEq{r,0,"long_ne_left"}
 !EndTestCase
+
+; A whole value written with a point beside a byte, word or long value in
+; any comparison is the whole constant of that value, not a Float: the
+; ordering comparisons stay mathematical (w<36864.0 is true for every
+; word), l=100000.0 is l=100000; in arithmetic the constant keeps its
+; value.  The original compares these in Float, with the same results.
+!TestCase{point_whole}
+  w.w=$9000
+  r.l=(w<36864.0)
+  !CheckEq{r,-1,"less_36864"}
+  r=(w>=-32768.0)
+  !CheckEq{r,-1,"greater_equal_min"}
+  r=(w<=-28672.0)
+  !CheckEq{r,-1,"less_equal_negative"}
+  r=(w=-28672.0)
+  !CheckEq{r,-1,"eq_negative_point"}
+  a.b=$90
+  r=(a<40000.0)
+  !CheckEq{r,-1,"byte_less"}
+  l.l=100000
+  r=(l=100000.0)
+  !CheckEq{r,-1,"long_eq"}
+  r=(l<100000.0)
+  !CheckEq{r,0,"long_less"}
+  r=(100000.0>l)
+  !CheckEq{r,0,"long_greater_left"}
+  r=(l<>100000.0)
+  !CheckEq{r,0,"long_ne"}
+  x.l=w+36864.0
+  !CheckEq{x,8192,"arith"}
+  r=(w=36864.5)
+  !CheckEq{r,0,"half"}
+!EndTestCase
