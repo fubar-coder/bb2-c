@@ -1,0 +1,9 @@
+# expr-quick-cmp-fraction-const.test.bas: a bug of the port (#1317), not of
+# the original: blitz2 1.95 and 2.10 compare these constants as Floats and
+# give the same results; no deviations
+fixed = 1317
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
