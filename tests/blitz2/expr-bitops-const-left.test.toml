@@ -1,0 +1,12 @@
+# expr-bitops-const-left.test.bas (#1295): a constant left operand with a
+# variable bit number, and the Word destination with the bit numbers 15 and
+# 16; without and with runtime error checking.  Blitz2 1.95 and the port
+# give the same values and no runtime error (measured), no deviations.  The
+# bit 16 case (rw.w=0 BitSet 16 is 0, no error) records what both do; it is
+# not a decision that a runtime error would be wrong there.
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
