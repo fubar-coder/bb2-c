@@ -1,14 +1,11 @@
 ; expr-bitops - BitTst, BitSet, BitClr and BitChg with variables, their
 ; result types, their bit numbers beyond 31 and their precedence (#1295;
-; docs/blitz2/expression-type-tables.md "BitTst, BitSet, BitClr, BitChg",
+; docs/blitz2/expression-type-tables.md "BitTst" and "BitSet, BitClr, BitChg",
 ; docs/blitz2/expression-types.md).  The operand on the right is the number
 ; of the bit (taken modulo 32); BitTst gives a Word (-1 or 0), the others a
 ; Long; the operators bind more tightly than every other binary operator.
 ; Every value is checked in the constant form (the fold) and in the form
 ; with variables of every type, which must agree.
-; BitTst under a Long destination (rl.l=a BitTst 2) and with a Quick bit
-; number (rw.w=a BitTst qk) is a defect of the port (#1299) and is left out
-; here; expr-bitops-tst-dest covers it.
 ; Correct: the values of the checks.
 
 !TestCase{bitset_variables}
@@ -176,15 +173,30 @@
   !CheckEq{rl,1,"q_q"}
 !EndTestCase
 
-; BitTst under a Word destination (the Long destination is #1299), a set
-; bit -1, a clear one 0; the Quick bit number is left out (#1299), and the
-; Quick left operand with a Byte or Word bit number
-; (expr-bitops-port-defects)
+; BitTst under a Word destination, a set bit -1, a clear one 0
 !TestCase{bittst_variables}
   b.b=5 : w.w=5 : l.l=5 : q.q=5
-  kb.b=2 : kw.w=2 : kl.l=2
-  jb.b=1 : jw.w=1 : jl.l=1
-  rw.w=5 BitTst 2
+  kb.b=2 : kw.w=2 : kl.l=2 : kq.q=2
+  jb.b=1 : jw.w=1 : jl.l=1 : jq.q=1
+  rw.w=q BitTst 2
+  !CheckEq{rw,-1,"q_const_set"}
+  rw=q BitTst kb
+  !CheckEq{rw,-1,"q_b_set"}
+  rw=q BitTst kw
+  !CheckEq{rw,-1,"q_w_set"}
+  rw=5 BitTst kq
+  !CheckEq{rw,-1,"const_q_set"}
+  rw=b BitTst kq
+  !CheckEq{rw,-1,"b_q_set"}
+  rw=w BitTst kq
+  !CheckEq{rw,-1,"w_q_set"}
+  rw=l BitTst kq
+  !CheckEq{rw,-1,"l_q_set"}
+  rw=q BitTst kq
+  !CheckEq{rw,-1,"q_q_set"}
+  rw=w BitTst jq
+  !CheckEq{rw,0,"w_q_clear"}
+  rw=5 BitTst 2
   !CheckEq{rw,-1,"const_const_set"}
   rw=5 BitTst 1
   !CheckEq{rw,0,"const_const_clear"}
@@ -240,9 +252,30 @@
   !CheckEq{rw,0,"q_b_clear"}
 !EndTestCase
 
+; BitTst under a Long destination: -1 or 0 as under a Word one (a Word
+; result, sign-extended)
+!TestCase{bittst_long_destination}
+  b.b=5 : w.w=5 : l.l=5 : q.q=5
+  kb.b=2 : kw.w=2 : kl.l=2 : kq.q=2 : jl.l=1
+  rl.l=5 BitTst 2
+  !CheckEq{rl,-1,"const_const"}
+  rl=b BitTst 2
+  !CheckEq{rl,-1,"b_const"}
+  rl=w BitTst kw
+  !CheckEq{rl,-1,"w_w"}
+  rl=l BitTst kl
+  !CheckEq{rl,-1,"l_l"}
+  rl=q BitTst kb
+  !CheckEq{rl,-1,"q_b"}
+  rl=w BitTst kq
+  !CheckEq{rl,-1,"w_q"}
+  rl=l BitTst jl
+  !CheckEq{rl,0,"l_l_clear"}
+!EndTestCase
+
 ; the bit numbers 0, 15, 31 and 32 and more: the number is taken modulo 32
 ; by the fold and at run time alike (the constants 0 BitSet 15, 0 BitSet 31,
-; 0 BitSet 63, 0 BitChg 15 and 0 BitChg 31 are in expr-bitops-port-defects)
+; 0 BitSet 63, 0 BitChg 15 and 0 BitChg 31 are in expr-bitops-fold-high-bits)
 !TestCase{bit_numbers}
   l.l=0 : k0.w=0 : k15.w=15 : k31.w=31 : k32.w=32 : k33.w=33 : k63.w=63 : k64.b=64
   rl.l=0 BitSet 0
