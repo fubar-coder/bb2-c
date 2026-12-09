@@ -1,0 +1,8 @@
+# select-case-q48-fine-fraction.test.bas: a bug of the port (#1323), not
+# of the original, which refuses a literal with a point from 8388608 on:
+# the port only, no deviations; with the CD's and the C libraries
+fixed = 1323
+
+[matrix]
+compiler = ["port"]
+libs = ["cd", "clib"]
