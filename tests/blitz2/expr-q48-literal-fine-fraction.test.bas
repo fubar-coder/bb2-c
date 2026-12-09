@@ -46,8 +46,8 @@
 !EndTestCase
 
 !TestCase{comparisons}
-  ; = and <> only: < and > of a Quick with a constant beyond the Quick
-  ; range are #1317
+  ; = and <> here; < and > of a Quick with such a constant are in
+  ; expr-quick-cmp-fraction-const-big (#1317)
   q.q=1
   c.l=0
   If q=2147483648.00002 Then c=1
