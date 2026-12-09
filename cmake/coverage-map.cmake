@@ -6,9 +6,9 @@
 #     read with gcov per test, recorded as test host/<test>),
 #   - the coverage files the emulator tests left (<dir>/coverage/<test>/
 #     <program>.cov anywhere in the build directory) with the program's
-#     link map (<program>.map below <build>/programs), `nm -A` and
-#     `objdump --dwarf=decodedline` of its objects (line ranges if they
-#     are compiled with -g),
+#     link map (<program>.map below <build>/programs or <build>/tests),
+#     `nm -A` and `objdump --dwarf=decodedline` of its objects (line
+#     ranges if they are compiled with -g),
 #   - `ninja -t deps` of the build (the source of each object).
 # The inputs it hands testinfo map are kept in <build>/coverage/map-inputs/.
 #
@@ -118,12 +118,15 @@ foreach(cov IN LISTS covs)
 		continue()
 	endif()
 	if(NOT program IN_LIST programs)
-		file(GLOB_RECURSE map ${BUILD}/programs/${program}.map)
-		# not the reference build's map (programs/blitz2/ref/blitz2.map)
+		# the programs in programs/, the test programs (tedstub-c) in tests/;
+		# not the reference builds' maps (programs/*/ref/) nor those of the
+		# prev build (<build>/prev/)
+		file(GLOB_RECURSE map ${BUILD}/programs/${program}.map ${BUILD}/tests/${program}.map)
 		list(FILTER map EXCLUDE REGEX "/ref/")
 		list(LENGTH map n)
 		if(NOT n EQUAL 1)
-			message(FATAL_ERROR "no single link map ${program}.map below ${BUILD}/programs: ${map}")
+			message(FATAL_ERROR "no single link map ${program}.map below ${BUILD}/programs "
+				"and ${BUILD}/tests: ${map}")
 		endif()
 		# the program's objects of this build (not those of the toolchain)
 		file(STRINGS ${map} loads REGEX "^LOAD ")
