@@ -1,0 +1,9 @@
+# expr-bitops-fold-high-bits.test.bas: a defect of the port, open (#1303,
+# the fold of BitSet/BitChg; found with #1295); the test checks the correct
+# values and fails until it is fixed
+labels = ["bug-port"]
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]

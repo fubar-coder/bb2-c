@@ -408,6 +408,16 @@ binary operator, `^` and the shifts included: `1+1 BitSet 2` is `1+(1 BitSet 2)`
 right among themselves, and the bit number is taken modulo 32
 (`tests/blitz2/expr-bitops.test.bas`).
 
+The result type does not depend on the operands: `BitTst` gives a Word,
+-1 for a set bit and 0 for a clear one, `BitSet`, `BitClr` and `BitChg` a
+Long (`blitz2.s:9583`, `:9590`), also of a Quick operand or a Quick bit
+number. Under a Long, Quick or Float destination, in a comparison, a sum
+or as a parameter the Word -1 stays -1: with `a.w=4`, `qk.q=2`, `q.q=4`
+`rl.l=a BitTst 2` is -1, `rq.q=a BitTst qk` -1.0, `(a BitTst 2)=-1` true,
+`rw.w=q BitSet 1` 6 and `(a BitSet 20)=1048580` true (#1299, #1304;
+`tests/blitz2/expr-bitops-result-type.test.bas`,
+`expr-bitops-tst-quick-left.test.bas`, `expr-bitops-float-dest.test.bas`).
+
 `AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators round a
 Quick or 48.16 operand down to a whole number once, where the operator
 takes it, and give a whole result. A Float operand is refused ("Illegal
