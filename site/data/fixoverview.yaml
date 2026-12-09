@@ -9302,6 +9302,15 @@ rows:
     short: "A whole number of 4294967296 and more is the compile error \"Numeric Over Flow\"."
     page: expressions
     anchor: whole-literal-overflow
+  - issue: 1318
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A Quick compared with a whole number beyond the Long range, such as `If q<2147483648` or `If q<4294967296`, is compared with the number written; the original used the Long with the number's low 32 bits (-2147483648 and 0), so with `q.q=1` both were false. A named constant such as `#k=2147483648` and a calculation such as `2147483648+0` stay that Long, as in the original."
+    short: "A Quick compared with a whole number beyond the Long range uses the number written."
+    page: expressions
+    anchor: quick-compare-beyond-long
   - issue: 1238
     severity: 1
     topic: "Compiler"
