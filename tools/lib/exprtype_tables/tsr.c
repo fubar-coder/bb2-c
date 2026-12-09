@@ -545,7 +545,9 @@ char *ett_page_tsr(struct ett_stats *stats, char **error)
     sb_puts(&s, "An `=` and `<>` comparison of one Byte value (a variable, array element, field,\n"
                 "function value or `Peek.b`) with one constant from 128 to 255, also one written\n"
                 "with a point (`144.0`), takes the constant as the byte it stands for,\n"
-                "sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.\n\n");
+                "sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.\n"
+                "The same holds for one Word value and a constant from 32768 to 65535 (#1298:\n"
+                "`w.w=$9000 : If w=$9000` is true); no table shows it, as it changes no type.\n\n");
 
     sb_puts(&s, "## Bit test and set\n\n"
                 "The right operand is the number of the bit; the operands are taken as by the\n"
@@ -563,7 +565,9 @@ char *ett_page_tsr(struct ett_stats *stats, char **error)
                 "  operands, the destination only converts the finished value, with the named\n"
                 "  exceptions ([The type of an expression in blitz2](expression-types.md)).\n"
                 "* #978: an equality comparison of a byte value with a constant from 128 to 255\n"
-                "  takes the constant as the byte it stands for ([deviations](deviations.md)).\n");
+                "  takes the constant as the byte it stands for ([deviations](deviations.md)).\n"
+                "* #1298: the same for a word value and a constant from 32768 to 65535\n"
+                "  ([deviations](deviations.md)).\n");
 
     if (g.fail || s.oom) {
         free(s.p);

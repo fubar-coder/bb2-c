@@ -381,6 +381,8 @@ An `=` and `<>` comparison of one Byte value (a variable, array element, field,
 function value or `Peek.b`) with one constant from 128 to 255, also one written
 with a point (`144.0`), takes the constant as the byte it stands for,
 sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.
+The same holds for one Word value and a constant from 32768 to 65535 (#1298:
+`w.w=$9000 : If w=$9000` is true); no table shows it, as it changes no type.
 
 ## Bit test and set
 
@@ -481,3 +483,5 @@ before it.
   exceptions ([The type of an expression in blitz2](expression-types.md)).
 * #978: an equality comparison of a byte value with a constant from 128 to 255
   takes the constant as the byte it stands for ([deviations](deviations.md)).
+* #1298: the same for a word value and a constant from 32768 to 65535
+  ([deviations](deviations.md)).

@@ -752,9 +752,61 @@ value with a point) and `p5encode` writes its value as the byte in the
 type of the comparison. The ordering
 comparisons (`a<200`) and every other Byte context keep the constant
 (`x.w=a+($80+$10)` is -112+144 = 32); the `Case` of a Byte `Select` with
-such a constant matches as in the original (#1302, "Comparisons" above). The original never matches these
+such a constant matches as in the original (#1302, "Comparisons" above; the Word counterpart is the next section). The original never matches these
 comparisons (the constant stays $0090 beside the byte's $FF90): a fixed
 original bug, kind F, #978 (`docs/blitz2/deviations.md`).
+
+### A whole constant compared with a Word variable
+
+In an equality comparison (`=`, `<>`) of one Word value (a variable, array
+element, field, function value or `Peek.w`; `w+0` and `-w` are not) and one
+whole constant from 32768 to 65535 the constant is the word it stands for,
+sign extended like the word (#1298): `If w=$9000` with `w.w=$9000` is true,
+as are `$9000=w`, `w=36864`, `w=#k`, `w=$8000+$1000` and a whole value
+written with a point (`w=36864.0`, `36863.5+0.5`, `3.6864E4`), under every
+destination and in `If`, `While`, `Until` and as a parameter. `w=36864.5`
+and `w=$19000` are no value from 32768 to 65535 and never match; `If
+w=-28672` matched before. The typing pass marks the constant (`P5F_SIGNEXTW`,
+a flag of its own beside #978's `P5F_SIGNEXT`; `p5wordconst` tests the
+value, `p5binpre` sets the mark) and `p5encode` writes its value minus
+65536 in the type of the comparison; `p5constapply` does not keep the
+build's code for such a constant, and every other Word comparison keeps it.
+The ordering comparisons (`w<40000`) stay mathematical, and a Byte value
+with `$FF90` and a Long value with a constant from 2147483648 up keep their
+exact comparison.
+
+A literal with a point whose written value is whole and fits a Long is the
+whole literal of that value beside one Byte, Word or Long value, in every
+comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`): `w=36864.0` is `w=36864`,
+`w<40000.0` is `w<40000`, `l=100000.0` is `l=100000`, `l=100000001.0`
+compares the written value exactly. Before it these were Float comparisons
+(SPFlt of the value and SPCmp) for a literal beyond the Quick range. The
+change is made in `p5end` before the classes (`p5cmpwhole`, `p5pointwhole`),
+so the classes and the typing see the whole literal. "Beside a whole
+operand" is read as beside one element: `w+1<40000.0` keeps its Float
+comparison, the classes of an operation not being known before the
+classing. A whole value with a point inside the Quick range changes code
+too: `1.0=vb` is a Word comparison, no longer the exact Quick one (as `a=144.0`
+under #978). A fold with a point (`36863.5+0.5`) was a whole comparison
+already.
+
+The `Case` of a `Select` (#1302): the original converts each `Case` to the
+`Select`'s type (`docase`, `selcomb`/`selcomw`, `blitz2.s:13023-13026`,
+`:13130-13165`), so the bits meet: `Select a : Case $90` matches `a.b=$90`
+and `Select w : Case $9000` matches `w.w=$9000` in blitz2 1.95 and 2.10,
+also for `Case 36864`, `Case #k`, a fold and `Case 36864.0`. #1238's fix
+compared such a `Case` exactly in the wider type and so never matched;
+`selcasefits` now takes a whole `Case` from 128 to 255 under a Byte
+`Select` and from 32768 to 65535 under a Word `Select` (also an operation of
+constants, whose value `p5end` records after the classing: `p5casefold`),
+`docase` evaluates it again in the `Select`'s type and `p5end` writes it as
+the byte or word it stands for (`p5casebits`). Every other `Case` stays
+exact as #1238 has it, and the originals match these controls too
+(`Case $FF90` under a Byte, `Case 144.5`, `Case 36864.5`, `Case 65536`
+under a Word); they are the port-only test `select-case-const-exact`. The
+original's `=` and `<>` never match the constants above (the constant stays
+$00009000 beside the sign-extended $FFFF9000): a fixed original bug, kind F,
+#1298 (`docs/blitz2/deviations.md`); the `Case` is no original bug.
 
 ### Division by Zero of two constants
 

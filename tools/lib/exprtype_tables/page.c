@@ -534,6 +534,10 @@ static void exceptions(struct sb *s)
             "\n"
             "* #978: an equality comparison of a byte value with a constant from 128 to 255\n"
             "  takes the constant as the byte it stands for ([deviations](deviations.md)).\n"
+            "* #1298: the same for a word value and a constant from 32768 to 65535, and a\n"
+            "  literal with a point whose value is whole is that whole literal beside one\n"
+            "  Byte, Word or Long value ([A whole constant compared with a Word\n"
+            "  variable](expression-types.md#a-whole-constant-compared-with-a-word-variable)).\n"
             "* #1177: the operands of a comparison are compared with their own values\n"
             "  ([Comparisons](expression-types.md#comparisons)).\n"
             "* #1178: a Quick under a Long type so far keeps its fraction\n"
@@ -635,7 +639,9 @@ char *ett_page(const struct ett_rules *r, struct ett_stats *stats, char **error)
         sb_puts(&s, " comparison of one Byte value (a variable, array element, field,\n"
                     "function value or `Peek.b`) with one constant from 128 to 255, also one written\n"
                     "with a point (`144.0`), takes the constant as the byte it stands for,\n"
-                    "sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.\n\n");
+                    "sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.\n"
+                    "The same holds for one Word value and a constant from 32768 to 65535 (#1298:\n"
+                    "`w.w=$9000 : If w=$9000` is true); no table shows it, as it changes no type.\n\n");
 
     sb_puts(&s, "## Bit test and set\n\n"
                 "The right operand is the number of the bit.\n\n");
