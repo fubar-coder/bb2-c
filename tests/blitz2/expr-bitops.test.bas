@@ -1,6 +1,6 @@
 ; expr-bitops - BitTst, BitSet, BitClr and BitChg with variables, their
 ; result types, their bit numbers beyond 31 and their precedence (#1295;
-; docs/blitz2/expression-type-tables.md "BitTst, BitSet, BitClr, BitChg",
+; docs/blitz2/expression-type-tables.md "BitTst" and "BitSet, BitClr, BitChg",
 ; docs/blitz2/expression-types.md).  The operand on the right is the number
 ; of the bit (taken modulo 32); BitTst gives a Word (-1 or 0), the others a
 ; Long; the operators bind more tightly than every other binary operator.

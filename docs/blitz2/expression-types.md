@@ -414,9 +414,12 @@ Long (`blitz2.s:9583`, `:9590`), also of a Quick operand or a Quick bit
 number. Under a Long, Quick or Float destination, in a comparison, a sum
 or as a parameter the Word -1 stays -1: with `a.w=4`, `qk.q=2`, `q.q=4`
 `rl.l=a BitTst 2` is -1, `rq.q=a BitTst qk` -1.0, `(a BitTst 2)=-1` true,
-`rw.w=q BitSet 1` 6 and `(a BitSet 20)=1048580` true (#1299, #1304;
+`rw.w=q BitSet 1` 6 and `(a BitSet 20)=1048580` true. The fold of
+constants gives the same Long: `0 BitSet 15` is 32768, `0 BitSet 31` and
+`0 BitChg 31` are $80000000 (#1299, #1303, #1304;
 `tests/blitz2/expr-bitops-result-type.test.bas`,
-`expr-bitops-tst-quick-left.test.bas`, `expr-bitops-float-dest.test.bas`).
+`expr-bitops-tst-quick-left.test.bas`, `expr-bitops-float-dest.test.bas`,
+`expr-bitops-fold-high-bits.test.bas`).
 
 `AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators round a
 Quick or 48.16 operand down to a whole number once, where the operator
