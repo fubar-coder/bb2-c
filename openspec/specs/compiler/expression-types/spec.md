@@ -997,7 +997,15 @@ A constant, a negated constant or a folded constant expression whose value goes 
 - **THEN** q is $0000E666 and the code passes the constant without a conversion routine
 
 ### Requirement: A constant evaluation keeps its values and errors
-A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, the count of `Dcb` or `Ds`, an operand of the inline assembler, a `~` constant) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives. It takes whole values only: a value that is not whole SHALL be refused with "Illegal Constant Expression", as the originals refuse it (#1297; the user: "Ablehnen wie das Original (Recommended)"), and a whole value SHALL be taken, also where a constant with a point leads to it, which the originals refuse (an intended deviation, kind B; the user: "Bleibt, als Abweichung erklärt (Recommended)"); a Float operation in it is refused.
+A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, the count of `Dcb` or `Ds`, an operand of the inline assembler, a `~` constant) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives. It takes whole values only: a value that is not whole SHALL be refused with "Illegal Constant Expression", as the originals refuse it (#1297; the user: "Ablehnen wie das Original (Recommended)"), and a whole value SHALL be taken, also where a constant with a point leads to it, which the originals refuse (an intended deviation, kind B; the user: "Bleibt, als Abweichung erklärt (Recommended)"); a Float operation in it is refused. A Float value beyond the Long range SHALL be refused with "Numeric Over Flow" (#1300), the error the originals give for a literal with a point whose whole part is 8388608 or more.
+
+#### Scenario: A Float value beyond the Long range
+- **WHEN** a source has `#c=5000000000000000000.0`, `#c=2147483648.0`, `#c=2147483646.0` (its Float is 2^31), `#c=4294967296.0`, `#c=1E10`, `CNIF 5000000000000000000.0`, `MOVE.l #5000000000000000000.0,d0`, `Dcb.l 1,5000000000000000000.0` or `a.l=~5000000000000000000.0~`
+- **THEN** the compile stops with "Numeric Over Flow" at that line (before: the value wrapped or 0, `#c=5000000000000000000.0` 0, `#c=2147483648.0` -2147483648, `#c=1E10` 1410065408); blitz2 1.95 and 2.10 give "Numeric Over Flow" for each but `4294967296.0` and `1E10`, which they refuse with "Illegal Constant Expression" as every Float there (measured with both, #1300)
+
+#### Scenario: Whole arithmetic beyond the Long range
+- **WHEN** a source has `#c=2147483647+1` or `#c=65536*65536`
+- **THEN** the constants are -2147483648 and 0, the value wrapped to 32 bits, as with the originals
 
 #### Scenario: A constant computed in Float
 - **WHEN** a source has `#c=1.5*3`

@@ -648,7 +648,15 @@ value that is not whole, as in the originals (#1297: `#c=1.9`, `#c=Pi`,
 `#c=1.5 LSR 1`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0`). A whole value is taken
 also where a point leads to it (`#c=2.0` 2, `#c=1.5 LSL 1` 3, `#c=4 LSL
 1.5` 8, `#c=2.5 AND 1` 0), which the originals refuse ("Illegal Constant
-Expression" or "Illegal Operator for Type"). No second
+Expression" or "Illegal Operator for Type"). A Float value beyond the
+Long range is "Numeric Over Flow" (#1300: `#c=5000000000000000000.0`,
+`#c=2147483648.0`, `#c=2147483646.0` whose Float is 2^31,
+`#c=4294967296.0`, `#c=1E10`, `MOVE.l #5000000000000000000.0,d0`), the
+error blitz2 1.95 and 2.10 give for a literal with a point whose whole
+part is 8388608 or more; they give "Illegal Constant Expression" for
+`4294967296.0`, `1E10` and `3E9`, as for every Float there. Whole
+arithmetic beyond the Long range wraps, as in the originals
+(`#c=2147483647+1` is -2147483648). No second
 value is computed: the pass's is the only one (the value the old build's
 code gave of a folded subtree, `p5buildval` and its block, is gone).
 
