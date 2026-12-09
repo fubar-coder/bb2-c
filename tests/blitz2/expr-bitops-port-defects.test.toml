@@ -1,6 +1,7 @@
-# expr-bitops-port-defects.test.bas: defects of the port, open (no issue
-# number yet: found with #1295); the test checks the correct values and
-# fails until they are fixed
+# expr-bitops-port-defects.test.bas: defects of the port, open (#1303 the
+# fold of BitSet/BitChg, #1304 BitTst with a Quick left operand; found
+# with #1295); the test checks the correct values and fails until they
+# are fixed
 labels = ["bug-port"]
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 
