@@ -290,3 +290,20 @@ not needed). Q2 (a website row for #1289): "Nein, wie #1297
   ffplib only for the conversion leave it out, all tests pass); the fold's
   value reaches `p5encode` cut to 1/65536 for a Quick-class value (the
   issue's `1.0/3+f0` gives $AAAA003F through `exprarith_q48_ffp`).
+- Task 3.1: before the fix the model test `expr-q48-to-float` failed in
+  five of its six cases, as the issue's table says (the issue's lines,
+  1/65536 and -1/65536 as 0.0, a whole part beyond 2^24 one unit low, the
+  band constant `(256+1.0/65536)+f0` as $80000149 where its variable form
+  gives $80000049, the 48.16 `Select` with a Float `Case` and the reverse
+  not matching); the case `band` passed already (256 + 1/65536 loses its
+  fraction in the old sequence too). A minus sign of Quick class under a
+  Float destination is the place of `ETC_TOFLOAT` (`x.f=-(q1/b3)`); the
+  other operations at the top under a Float destination are computed in
+  Float. With the fix all pass, without and with runtime error checking.
+  The prev run against 4e04692b2 (main after the rebase): 436 executables
+  differ (the measurement's 434 and the two compiles of the new test),
+  403 grow, the CD 129 of 724, `ted_ab` 3, one library file
+  (`compilerlib.obj` 3348 -> 3504 bytes); `blitz2-compiler` 212664 ->
+  212780. The original's `cos_term` of `expr-tsr-const-point`
+  (`$C8000044`) still differs from the port's new `$C8000F44`: its
+  declared deviation stays.

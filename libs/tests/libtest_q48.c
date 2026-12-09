@@ -40,11 +40,11 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n);
 #define QROUNDS 2500
 
 enum { Q_ADD, Q_SUB, Q_MUL, Q_DIV, Q_DIVQ, Q_DIVW, Q_DIVB, Q_MOD, Q_L2Q, Q_Q2Q, Q_FLOOR, Q_TRUNC, Q_Q16MOD, Q_Q48MULL, Q_Q48MULF,
-       Q_Q48SAT, Q_F2L, Q_F2Q, Q_QMX, Q_QMW, Q_QMXNS, Q_QMWNS, Q_QQMULTNS, Q_Q16MODNS, Q_N };
+       Q_Q48SAT, Q_F2L, Q_F2Q, Q_QMX, Q_QMW, Q_QMXNS, Q_QMWNS, Q_QQMULTNS, Q_Q16MODNS, Q_Q48TOF, Q_N };
 static const char *const qname[Q_N] = {
     "q48add", "q48sub", "q48mul", "q48div", "q48divq", "q48divw", "q48divb", "q48mod",
     "l2q48", "q2q48", "q48floor", "q48trunc", "q16mod", "q48mull", "q48mulf",
-    "q48sat", "f2l", "f2q", "qmx", "qmw", "qmxns", "qmwns", "qqmultns", "q16modns"
+    "q48sat", "f2l", "f2q", "qmx", "qmw", "qmxns", "qmwns", "qqmultns", "q16modns", "q48tof"
 };
 
 static APTR qcode[Q_N];
@@ -128,7 +128,7 @@ static void fail(int q, int64_t a, int64_t b, uint64_t got, uint64_t want, const
    and the address registers (their KEEPS: d0-d5 may change) */
 static void kept(int q, int64_t a, int64_t b, const struct regs *in, const struct regs *out)
 {
-    int k, first = q >= Q_QMXNS ? 6 : q <= Q_MOD || q == Q_Q48MULL || q == Q_Q48MULF ? 4 : 2;
+    int k, first = q == Q_Q48TOF ? 2 : q >= Q_QMXNS ? 6 : q <= Q_MOD || q == Q_Q48MULL || q == Q_Q48MULF ? 4 : 2;
 
     for (k = first; k < 8; k++)
         if (in->d[k] != out->d[k])
@@ -238,6 +238,21 @@ static void casts(int64_t v)
                 fail(q, v, 0, (uint32_t)w, (uint32_t)ww, "Word/Byte as ext.l of the Long");
         }
     }
+}
+
+/* q48tof: the pair in d0/d1, the Float in d0 (d1 changed) */
+static void tof(int64_t v)
+{
+    struct regs r = mark(), in;
+    ULONG want = exprarith_q48_ffp(v);
+
+    r.d[0] = (ULONG)v;
+    r.d[1] = (ULONG)((uint64_t)v >> 32);
+    in = r;
+    callregs(qcode[Q_Q48TOF], &r, 0, 0);
+    kept(Q_Q48TOF, v, 0, &in, &r);
+    if (r.d[0] != want)
+        fail(Q_Q48TOF, v, 0, r.d[0], want, "value");
 }
 
 /* the routines of the speed review with two 16.16 operands in d0 and d1
@@ -422,6 +437,8 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n)
             qmul(edges[x], edges[y]);
         }
         casts(edges[x]);
+        tof(edges[x]);
+        tof((int32_t)(uint32_t)edges[x]);
     }
     for (x = 0; x < QROUNDS; x++, tests++) {
         int64_t a = rnd64(), b = rnd64();
@@ -436,6 +453,10 @@ int libtest_q48(APTR const *code, const UWORD *tok, int n)
         qmul((int32_t)(rnd32() & 0xffff0000UL) >> (rnd32() & 15) & ~0xffffL,
              (int32_t)(rnd32() & 0xffff0000UL) >> (rnd32() & 15) & ~0xffffL);
         casts(a);
+        tof(a);
+        tof(b);
+        tof((int32_t)rnd32());
+        tof((int64_t)rnd32() << 16 | 0x8000);
     }
     ffpbase = OpenLibrary((STRPTR)"mathffp.library", 0);
     if (!ffpbase) {
