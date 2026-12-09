@@ -1,11 +1,13 @@
-; expr-bitops-fold-high-bits - a defect of the port (#1303) found by the
-; tests of BitTst, BitSet, BitClr and BitChg (#1295): BitSet and BitChg of
-; a constant whole number of the Byte class (0) with the bit number 15, 31
-; or 63 fold to a Word or cut value (0 BitSet 15 is -32768, 0 BitSet 31 and
-; 0 BitChg 31 are 0) where the variable form (l.l=0 : l BitSet k) gives
-; 32768 and $80000000.  The original gives the correct values (blitz2 1.95
-; with the CD's libraries, measured).
-; Correct: the values of the checks.
+; expr-bitops-fold-high-bits (#1303) - BitSet and BitChg of a constant
+; whole number of the Byte class (0) with the bit number 15, 31 or 63.  The
+; fold wrapped the value in the class of the node, which the typing gave
+; one step wider than the operands, so 0 BitSet 15 was -32768 and 0 BitSet
+; 31 and 0 BitChg 31 were 0, where the variable form (l.l=0 : l BitSet k)
+; gives 32768 and $80000000.  A defect of the port (found with #1295), not
+; of the original.
+; Correct: the values of the checks, those of blitz2 1.95 with the CD's
+; libraries: BitSet, BitClr and BitChg give a Long of any operands, folded
+; too.
 
 !TestCase{fold_high_bits}
   rl.l=0 BitSet 15

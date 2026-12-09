@@ -1,7 +1,6 @@
-# expr-bitops-fold-high-bits.test.bas: a defect of the port, open (#1303,
-# the fold of BitSet/BitChg; found with #1295); the test checks the correct
-# values and fails until it is fixed
-labels = ["bug-port"]
+# expr-bitops-fold-high-bits.test.bas: a bug of the port (#1303), not of
+# the original: blitz2 1.95 gives the same values, no deviations
+fixed = 1303
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 
 [matrix]

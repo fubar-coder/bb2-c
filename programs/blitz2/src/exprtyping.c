@@ -2345,6 +2345,10 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
             o->refused |= ka == CK_F || kb == CK_F;
             o->k = CK_W;
             o->n = (unsigned char)cls_wider(tmax(ka == CK_W ? a.n : 32, kb == CK_W ? b.n : 32));
+            /* Fixed (#1303): BitSet, BitClr and BitChg give a Long of any
+               operands (blitz2.s:9590), and their fold wraps in it */
+            if (op >= ETO_BITSET && op <= ETO_BITCHG)
+                o->n = 32;
             return;
         }
         if (o->ftop || ka == CK_F || kb == CK_F)

@@ -387,11 +387,41 @@ sign-extended as the Byte is (#978): `a.b=$90 : If a=$90` is true.
 The right operand is the number of the bit; the operands are taken as by the
 bit operators.
 
-### `BitTst`, `BitSet`, `BitClr`, `BitChg`
+### `BitTst`
 
 | left | right | – | B | W | L | Q | F |
 |---|---|---|---|---|---|---|---|
 | B | B | W | W | W | W | W | W |
+| B | W | L | L | L | L | L | L |
+| B | L | L | L | L | L | L | L |
+| B | Q | L | L | L | L | L | L |
+| B | F | illegal | illegal | illegal | illegal | illegal | illegal |
+| W | B | L | L | L | L | L | L |
+| W | W | L | L | L | L | L | L |
+| W | L | L | L | L | L | L | L |
+| W | Q | L | L | L | L | L | L |
+| W | F | illegal | illegal | illegal | illegal | illegal | illegal |
+| L | B | L | L | L | L | L | L |
+| L | W | L | L | L | L | L | L |
+| L | L | L | L | L | L | L | L |
+| L | Q | L | L | L | L | L | L |
+| L | F | illegal | illegal | illegal | illegal | illegal | illegal |
+| Q | B | L | L | L | L | L | L |
+| Q | W | L | L | L | L | L | L |
+| Q | L | L | L | L | L | L | L |
+| Q | Q | L | L | L | L | L | L |
+| Q | F | illegal | illegal | illegal | illegal | illegal | illegal |
+| F | B | illegal | illegal | illegal | illegal | illegal | illegal |
+| F | W | illegal | illegal | illegal | illegal | illegal | illegal |
+| F | L | illegal | illegal | illegal | illegal | illegal | illegal |
+| F | Q | illegal | illegal | illegal | illegal | illegal | illegal |
+| F | F | illegal | illegal | illegal | illegal | illegal | illegal |
+
+### `BitSet`, `BitClr`, `BitChg`
+
+| left | right | – | B | W | L | Q | F |
+|---|---|---|---|---|---|---|---|
+| B | B | L | L | L | L | L | L |
 | B | W | L | L | L | L | L | L |
 | B | L | L | L | L | L | L | L |
 | B | Q | L | L | L | L | L | L |
