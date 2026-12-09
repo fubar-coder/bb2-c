@@ -1,0 +1,9 @@
+# expr-quick-fold-q48-wrap.test.bas: a bug of the port (#1324), not of the
+# original, which folds the first rows by its own rule (values in the
+# test's header) and refuses the later literals: the port only, no
+# deviations
+fixed = 1324
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
