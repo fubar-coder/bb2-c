@@ -8273,11 +8273,10 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
    48.16 operation, a whole number a Long, else a Quick); bit: its whole
    part.  Its value is the pass's (p5encode).  A lone constant
    taken in its leaf's own type (not one compared with a word value,
-   P5F_SIGNEXTW, #1298), or one the pass has no value for
-   (r.l=9E+18), keeps its leaf's code (P5F_BUILD, constemit).
-   Another constant without a value in take is written as its Float
-   value, converted at run time (a literal with a point under minus signs
-   beyond take, r.l=-9E+18), or is "Illegal Operand" */
+   P5F_SIGNEXTW, #1298) keeps its leaf's code (P5F_BUILD, constemit).
+   A constant without a value in take is written as its Float value,
+   converted at run time (a literal with a point under minus signs beyond
+   take, r.l=-9E+18), or is "Illegal Operand" */
 static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
 {
     ULONG enc = 0;
@@ -8301,7 +8300,7 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         return;
     }
     ok = p5encode(p, take, bit, &enc);
-    if (p->t.kind == ETN_CONST && (!ok || (p5leaft(p) == take && !p->t.flt && !(p->flags & P5F_SIGNEXTW)))) {
+    if (p->t.kind == ETN_CONST && p5leaft(p) == take && !p->t.flt && !(p->flags & P5F_SIGNEXTW)) {
         p->dt = (UBYTE)p5leaft(p);
         p->df = ETF_TYPE;
         p->flags |= P5F_BUILD;
