@@ -276,3 +276,17 @@ not needed). Q2 (a website row for #1289): "Nein, wie #1297
   extended: the Float of the whole part from up to 64 bits, the Float of
   the fraction, the `SPAdd` model) for the edges of every bit length of the
   magnitude and 4 million pseudo random values per thread (`libs_qutofl`).
+- Task 2.1 (reports/measurement.md): 434 executables differ (403 larger:
+  343 by the routine alone, 22 that now link all of compilerlib), the CD
+  129 of 724, `ted_ab` 3, one library file; no folded constant moves in
+  the sets. Not foreseen: expected outputs (`t10_sort`, the site example
+  type-system #8 and its page text) and three cases of two model tests
+  hold the bug's values and change with the fix.
+- Open checks of the design, as the scratch build answers them: `$D61B`
+  is free (the build's `blitzlib numbers` check passed with the header
+  `$d600,$d61c`); `evalexit`'s Float form of an untyped parameter needs no
+  `getffpbase` mark (every mathffp call of the p5 code calls `getffpbase`
+  itself; the intrinsic's Float path is a library's; programs that needed
+  ffplib only for the conversion leave it out, all tests pass); the fold's
+  value reaches `p5encode` cut to 1/65536 for a Quick-class value (the
+  issue's `1.0/3+f0` gives $AAAA003F through `exprarith_q48_ffp`).
