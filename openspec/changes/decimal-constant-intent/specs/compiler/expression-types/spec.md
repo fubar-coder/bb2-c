@@ -1,0 +1,184 @@
+## ADDED Requirements
+
+### Requirement: A decimal constant calculation beyond the Long range keeps its exact value
+A calculation of whole constants (`+`, `-`, `*` and the minus sign) in which at least one number is written in decimal, or is a `#` constant whose value does not come only from `$` and `%` constants, and whose value or the value of a part of it is beyond the Long range (-2147483648 to 2147483647), SHALL be a 48.16 constant of its exact value in every consumer that does not need a whole value: beside a Quick or a Float, under a Quick or Float destination, where no type is wanted (requirement "Without a destination a 48.16 value is a Quick, a Long or a Float") and in a comparison. Where a whole value is needed (a Long, Word or Byte destination or parameter, a `#` constant, the value of a `CNIF` condition, a `Dc` value, the count of `Dcb`, an operand of the inline assembler, a `~` constant, an array index) it SHALL keep its low 32 bits, the value of the originals, and, where its value is beyond the Long range, SHALL give the warning of requirement "A decimal constant that wraps to 32 bits warns" of `compiler/warnings`. A calculation whose numbers are all `$` or `%` constants, or `#` constants whose values come only from them, SHALL be a bit pattern: it SHALL wrap to 32 bits as in the originals, without that warning. A decimal calculation whose value or the value of a part of it is beyond -(2^47-1) to 2^47-1 SHALL be refused with "Numeric Over Flow" at its line. An intended deviation from the originals, which wrap every such calculation silently (kind F, #1321; the user: "Die Dezimalzahl drückt eine Intention aus ud 2147483648 ist eben **nicht** -2147483648.", "Option 2, decimal everywhere (Recommended)", "Low 32 bits + warning (Recommended)", "Pattern only if all $/% (Recommended)").
+
+#### Scenario: Beside a Quick
+- **WHEN** a program evaluates `If q<2147483648+0` and `If q<2147483647+1` with `q.q=1`, `If q=65536*65536` with `q=0` and `r.l=q*(2147483647+1)` with `q=0.25`
+- **THEN** both conditions of the first two are true, the third is false and r is 536870912 (before and in the originals: false, false, true and 0 or -536870912, the sum wrapped to -2147483648)
+
+#### Scenario: Under a Float destination and beside a Float
+- **WHEN** a program evaluates `f.f=2147483647+1`, `f2.f=65536*65536`, `f3.f=100000*100000` and `If g<2147483647+1` with `g.f=1`
+- **THEN** f is 2147483648, f2 is 4294967296, f3 is 1E10 and the condition is true, the values of blitz2 1.95 and 2.10 (the port before: -2147483648, 0, 1410065408 and false)
+
+#### Scenario: Where no type is wanted
+- **WHEN** a program executes `NPrint 100000*100000`
+- **THEN** it prints 1E+10 (before and in the originals: 1410065408)
+
+#### Scenario: A comparison in a constant evaluation
+- **WHEN** a source has `CNIF 2147483647+1>0` around a line
+- **THEN** the condition is true and the line is compiled (before and in the originals: false)
+
+#### Scenario: Where a whole value is needed
+- **WHEN** a source evaluates `l.l=2147483647+1`, `w.w=100000*100000`, `b.b=65536*65536+3` and defines `#c=2147483647+1`
+- **THEN** l is -2147483648, w is -7168, b is 3 and #c is -2147483648, as before and in the originals, and each line gives the warning of a decimal constant that wraps to 32 bits
+
+#### Scenario: A bit pattern wraps
+- **WHEN** a program evaluates `If q<$7FFFFFFF+$1` with `q.q=1`, `l.l=$10000*$10000` and `#h=%1111111111111111111111111111111+%1`
+- **THEN** the condition is false (the Long -2147483648), l is 0 and #h is -2147483648, as before and in the originals, and none of the lines gives a warning
+
+#### Scenario: A mixed calculation is decimal
+- **WHEN** a program evaluates `If q<$7FFFFFFF+1` with `q.q=1`
+- **THEN** the condition is true: one decimal number makes the calculation decimal
+
+#### Scenario: Inside the Long range
+- **WHEN** a program evaluates `l.l=2147483647+1-1` and `r.l=40000*40000`
+- **THEN** l is 2147483647 and r is 1600000000, without a warning
+
+#### Scenario: Beyond 2^47
+- **WHEN** a source contains `x.q=q+65536*65536*65536`, another one `l.l=65536*65536*65536`
+- **THEN** compiling each gives "Numeric Over Flow" at its line
+
+### Requirement: A whole number written with a point is its whole value where a whole value is taken
+A constant with a point or an exponent whose written value is whole SHALL be that whole value wherever a whole value is taken from it: in a constant evaluation (a `#` constant, a `CNIF` condition, the count of `Dcb` or `Ds`, a `Dcb` value, an operand of the inline assembler, a `~` constant), in the `Case` of a Byte, Word or Long `Select`, under a Long, Word or Byte destination or parameter, and in the Long range check of a constant evaluation; the Float of the literal SHALL NOT decide its value there. Under a Word or Byte destination it SHALL keep the low 16 or 8 bits of that value. A Float destination, a Float operation and every place that reads it as a Float SHALL keep its Float. A fix of a bug of the port (#1325; the user: "Zu #1325: Ich habe aber auch gesagt, dass eine Zahl mit \".0\" auch als Ganzzahl betrachtet werden kann.", "Ok, dann Option 1").
+
+#### Scenario: A constant evaluation
+- **WHEN** a source has `#c=16777217.0`, `#d=-16777217.0`, `#e=100000001.0`, `MOVE.l #16777217.0,d0`, `Dcb.l 1,16777217.0` and `r.l=~33554435.0~`
+- **THEN** #c is 16777217, #d is -16777217, #e is 100000001, the operand and the `Dcb` value are 16777217 and r is 33554435 (before: 16777218, -16777218, 100000000, 16777218, 16777218 and 33554436, the Float's values; the originals refuse each literal with "Numeric Over Flow")
+
+#### Scenario: The Long range by the written value
+- **WHEN** a source has `#c=2147483646.0`, `#d=2147483647.0`, another one `#k=2147483648.0`
+- **THEN** #c is 2147483646 and #d is 2147483647 (before: "Numeric Over Flow", their Float is 2^31), and compiling the other gives "Numeric Over Flow" at its line, as before
+
+#### Scenario: Whole destinations
+- **WHEN** a program evaluates `l.l=16777217.0`, `w.w=16777217.0`, `b.b=16777217.0` and `m.l=2147483647.0`
+- **THEN** l is 16777217, w is 1, b is 1 and m is 2147483647 (before: 16777218, 2, 2 and, without overflow checking, -2147483648)
+
+#### Scenario: A Case of a Long Select
+- **WHEN** a program executes `Select l` with `l.l=16777217` and the case `Case 16777217.0`
+- **THEN** the case is taken (before: it matched 16777218, not 16777217)
+
+#### Scenario: A Float keeps its Float
+- **WHEN** a program evaluates `f.f=16777217.0` and `g.f=l` with `l.l=16777217`, and `r.l=k+16777217.0` with `k.l=1`
+- **THEN** f equals g, as before, and r is the Float addition's value, as before
+
+## MODIFIED Requirements
+
+### Requirement: A constant expression is computed like its variable form
+Folding SHALL type a constant expression by the same rules as its variable form (the same expression with each constant replaced by a variable of the constant's type: a whole constant its smallest type, a constant with a point by the requirement "A constant with a point is read by its operands"), independent of whether a constant is the left or the right operand, and SHALL compute and round it in the same way. A fold that computes with the exact written values (requirement "A Float-class constant expression is computed with the written decimal values") MAY differ from the variable form by the rounding of a written value to the variable's type. A decimal calculation of whole constants beyond the Long range SHALL keep its exact value (requirement "A decimal constant calculation beyond the Long range keeps its exact value"), where its variable form wraps. This is a direction, not an absolute limit: for a Float or a Quick small differences that do not show in practical use are allowed, also where the difference is more than the last bit of the destination type (`q.q=30000.3+0` against `f.f=30000.3 : q=f`).
+
+#### Scenario: Division (#1225)
+- **WHEN** a program evaluates `x.l=1-1.25/3` and `y.l=1-q/3` with `q=1.25`
+- **THEN** x and y are both 0
+
+#### Scenario: Mod over a division (#1229)
+- **WHEN** a program evaluates `x.l=(7/-3) Mod 3` and `y.l=100 Mod (7/3)`
+- **THEN** x is 1 and y is 0, as with variables
+
+#### Scenario: Shifts (#1233, the constant shift beside a Quick)
+- **WHEN** a program executes `NPrint (-8 ASR 40)+qh` and `NPrint (bn ASR b40)+qh` with `qh=0.5`, `bn.b=-8`, `b40.b=40`
+- **THEN** both print -.5
+
+#### Scenario: A shift of a constant with a point is folded like a Quick variable
+- **WHEN** a program evaluates `rb.b=1.5 LSL 2`, `r.l=(1.5 LSL 2)+3` and `x.b=hq LSL 2` with `hq=1.5`, and contains `y.f=1/(0.5 LSL 1 - 1)`
+- **THEN** rb is 6, r is 9 and x is 6, each folded to one constant where it is of constants only, and compiling the fourth gives "Division by Zero" at its line (before: it compiled and stopped at run time with the CPU's division trap)
+
+#### Scenario: A folded byte-sized value
+- **WHEN** a program evaluates `If a=$80+$10` with `a.b=$90`
+- **THEN** the condition is true, as for `If a=$90` (requirement "A whole constant from 128 to 255 compared with a Byte variable is the byte it stands for")
+
+#### Scenario: A decimal product beyond the Long range
+- **WHEN** a program evaluates `rf.f=100000*100000` and `sf.f=l*cl` with `l.l=100000`, `cl.l=100000`
+- **THEN** rf is 1E10 (the exact product, the originals' value) and sf is 1410065408 (the Long product wrapped, as before)
+
+### Requirement: A whole constant beyond the Long range beside a Quick is a 48.16 constant
+A whole constant from 2147483648 up to 2^47-1 SHALL be a 48.16 constant of its written value where it is an operand beside a Quick-class operand of `+`, `-`, `*`, `/` or `Mod`, an operand of a comparison with one, or a `Case` of a 48.16 `Select` (an extension of the port, #1250). A decimal calculation of whole constants beyond the Long range SHALL be a 48.16 constant by requirement "A decimal constant calculation beyond the Long range keeps its exact value".
+
+#### Scenario: A whole constant beyond the Long range beside a Quick
+- **WHEN** a program evaluates `r.l=q*5368709117` with `q=0.25`, `r2.l=q*2147483648` with `q=0.25`, and `If l*q2*65536=4294967296` with `l.l=65536`, `q2=1`
+- **THEN** r is 1342177279, r2 is 536870912 (before: -536870912) and the condition is true (before and in the original: the constants wrap or are refused)
+
+#### Scenario: A whole constant beyond the Long range as a Case of a 48.16 Select
+- **WHEN** a program executes `Select lb*q+k` with `lb.l=2147483647`, `q=2.5`, `k.l=0` and the cases `Case 5368709117.5` and `Case 5368709117`
+- **THEN** the first case is taken (before: the whole constant wraps to 1073741821)
+
+#### Scenario: A lone Quick compared with a whole constant beyond the Long range
+- **WHEN** a program evaluates `If q<2147483648`, `If q<4294967296`, `If q>-2147483649` and `If q<2147483648+0` with `q.q=1`
+- **THEN** each condition is true (before and in the original: the constant's low 32 bits as a Long, #1318; `2147483648+0` since #1321), while `If q<#k` with `#k=2147483648` and `If l<2147483648` with `l.l=1` stay false (the Long of the bit pattern)
+
+### Requirement: A constant is converted to its consumer when the program is compiled
+A constant, a negated constant or a folded constant expression whose value goes to a destination, a parameter or an operand of another type SHALL be written as the value of that type when the program is compiled; the compiled program SHALL NOT convert or negate it at run time. The value SHALL be the one the run-time conversion of the previous compiler gave: a constant read by its digits (a Quick or 48.16 reading) converted from its digits, a constant read as a Float converted from its FFP value; a constant with a point whose written value is whole SHALL go to a whole destination or parameter as that whole value (requirement "A whole number written with a point is its whole value where a whole value is taken").
+
+#### Scenario: A literal under a Quick destination
+- **WHEN** a program evaluates `q.q=0.9`, `q2.q=30000.3` and `q3.q=32767.9999`
+- **THEN** q is $0000E666, q2 is $75304CCC and q3 is $7FFFFFF9, and the code of each assignment calls no library routine
+
+#### Scenario: A literal under a Float destination
+- **WHEN** a program evaluates `f.f=0.5` and `g.f=-2.5`
+- **THEN** f and g are the FFP values of 0.5 and -2.5 and the code of each assignment calls no library routine
+
+#### Scenario: A literal with a point under a Long destination
+- **WHEN** a program evaluates `l.l=1.9` and `m.l=-1.9`
+- **THEN** l is 1 and m is -1, as before, and the code of each assignment calls no library routine
+
+#### Scenario: A whole literal with a point under a Long destination
+- **WHEN** a program evaluates `l.l=16777217.0`
+- **THEN** l is 16777217 (before: 16777218, the value of its Float) and the code of the assignment calls no library routine
+
+#### Scenario: A literal as a Quick parameter
+- **WHEN** a program evaluates `q.q=QLimit(0.9,0,1)`
+- **THEN** q is $0000E666 and the code passes the constant without a conversion routine
+
+### Requirement: A constant evaluation keeps its values and errors
+A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` value, an array or field size, the count of `Dcb` or `Ds`, an operand of the inline assembler, a `~` constant) SHALL give the value and the compile error, with its message and line, that the previous commit's compiler gives. It takes whole values only: a value that is not whole SHALL be refused with "Illegal Constant Expression", as the originals refuse it (#1297; the user: "Ablehnen wie das Original (Recommended)"), and a whole value SHALL be taken, also where a constant with a point leads to it, which the originals refuse (an intended deviation, kind B; the user: "Bleibt, als Abweichung erklärt (Recommended)"); a constant with a point whose written value is whole SHALL be taken by that value, not by its Float (#1325); a Float operation in it is refused, but a minus sign before a constant with a point is not a Float operation there (#1296; the user: "`#c=-2.0` soll nicht **als**, sondern **wie** `#c=2.0` angenommen werden", its value -2). A value with a point beyond the Long range by its written value SHALL be refused with "Numeric Over Flow" (#1300), the error the originals give for a literal with a point whose whole part is 8388608 or more. A decimal calculation of whole constants beyond the Long range SHALL keep its low 32 bits with a warning (requirement "A decimal constant calculation beyond the Long range keeps its exact value").
+
+#### Scenario: A Float value beyond the Long range
+- **WHEN** a source has `#c=5000000000000000000.0`, `#c=2147483648.0`, `#c=4294967296.0`, `#c=1E10`, `CNIF 5000000000000000000.0`, `MOVE.l #5000000000000000000.0,d0`, `Dcb.l 1,5000000000000000000.0` or `a.l=~5000000000000000000.0~`
+- **THEN** the compile stops with "Numeric Over Flow" at that line (before: the value wrapped or 0, `#c=5000000000000000000.0` 0, `#c=2147483648.0` -2147483648, `#c=1E10` 1410065408); blitz2 1.95 and 2.10 give "Numeric Over Flow" for each but `4294967296.0` and `1E10`, which they refuse with "Illegal Constant Expression" as every Float there (measured with both, #1300)
+
+#### Scenario: A whole value with a point inside the Long range whose Float is not
+- **WHEN** a source has `#c=2147483646.0` or `#c=2147483647.0`
+- **THEN** the constants are 2147483646 and 2147483647, their written values (before: "Numeric Over Flow", their Float is 2^31; #1325)
+
+#### Scenario: Whole arithmetic beyond the Long range
+- **WHEN** a source has `#c=2147483647+1` or `#c=65536*65536`
+- **THEN** the constants are -2147483648 and 0, the value wrapped to 32 bits, as with the originals, and each line gives the warning of a decimal constant that wraps to 32 bits (#1321)
+
+#### Scenario: A constant computed in Float
+- **WHEN** a source has `#c=1.5*3`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
+
+#### Scenario: A value that is not whole
+- **WHEN** a source has `#c=1.9`, `#c=Pi`, `#c=32767.9`, `#c=1.5 LSR 1`, `#c=3.5 ASR 1`, `#c=-(1.5 LSR 1)`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0` or `z.l=~1.5~`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as with the originals (before: 1, 3, 32767, 0, 1, -1, 1, 1 and 1)
+
+#### Scenario: A negated value that is not whole
+- **WHEN** a source has `#c=-1.5`, `#c=-Pi` or `MOVEQ #-1.5,d0`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as with the originals
+
+#### Scenario: A written fraction the Float loses
+- **WHEN** a source has `#k=-2147483648.5`, `#k=-2147483648.00002`, `#k=-2147483647.5`, `#k=-100000000.5` or `#k=100000000.5`
+- **THEN** the compile stops with "Illegal Constant Expression" at that line: whether the value is whole and whether it is inside the Long range are decided by the written value (before #1319 the Float, which has no fraction from 2^23 on, was taken as the whole value, `#k=-2147483648.5` -2147483648)
+
+#### Scenario: A whole value reached through a point
+- **WHEN** a source has `#c=2.0`, `#c=1.5 LSL 1`, `#c=4 LSL 1.5` and `#c=2.5 AND 1`
+- **THEN** the constants are 2, 3, 8 (with the warning `constfrac`) and 0 (with `constfrac`); the originals refuse all four ("Illegal Constant Expression" for `#c=2.0` and `#c=4 LSL 1.5`, "Illegal Operator for Type" for the others; measured with blitz2 1.95, task 7.4/#1297)
+
+#### Scenario: A negated whole value reached through a point
+- **WHEN** a source has `#c=-2.0`, `#c=-2147483648.0`, `#c=-1.5 LSL 1`, `CNIF -2.0` or `MOVEQ #-2.0,d0`
+- **THEN** the constants are -2, -2147483648 and -3, the condition is true and the operand is -2, as for `#c=2.0` (before: "Illegal Constant Expression", as in the originals, #1296)
+
+#### Scenario: A library that cannot be used in a constant
+- **WHEN** a constant expression needs a library routine that the previous commit's compiler refuses in a constant
+- **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
+
+#### Scenario: Division by zero of two constants
+- **WHEN** a source has `x=1/(2-2)+nofunc{}`
+- **THEN** the compile stops with the error the previous commit's compiler gives first, at that line
+
+### Requirement: A library-dependent constant takes the port's rule
+Where a constant's value depends on the library loaded (a `*` of `lmullib`, a `Mod` of `modlib`) and the constant is a whole operation, the compiler SHALL fold it by the port's rule in C, the value of the port's libraries, also with another library set (the user's decisions of 2026-12-07). A decimal product beyond the Long range is no such operation: it keeps its exact value by requirement "A decimal constant calculation beyond the Long range keeps its exact value", and where a whole value is needed its low 32 bits, which are the port's lmullib product.
+
+#### Scenario: A constant product beyond 32 bits
+- **WHEN** an operand of the inline assembler is `196608*30000`
+- **THEN** its value is 1603272704, the product modulo 2^32, with the port's and with the CD's lmullib, and the line gives the warning of a decimal constant that wraps to 32 bits
