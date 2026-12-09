@@ -8898,7 +8898,10 @@ static BOOL p5wideok(const struct exprtyping_node *n)
 }
 
 /* the root p is a literal (also under minus signs) of Quick class whose
-   value as 48.16 is beyond 32 bits: a 48.16 constant (#1250) */
+   value as 48.16 is beyond 32 bits: a 48.16 constant (#1250).  Fixed
+   (#1323): the 48.16 value by p5q48, so a fine fraction from 2^31 on
+   (Case 2147483648.00002, n from 2^47) is no longer left to a comparison
+   in Float */
 static BOOL p5case48(struct p5node *p)
 {
     int negs;
@@ -8908,9 +8911,8 @@ static BOOL p5case48(struct p5node *p)
     if (!p5literal(&p->t, &negs) || p->t.cls != ET_QUICK)
         return FALSE;
     v = p5qval(&p->t);
-    if (!v.ok || exprarith_mulovf(v.n, (int64_t)65536, &m))
+    if (!v.ok || p5q48(v.n, v.d, &m))
         return FALSE;
-    m /= v.d;
     return m < INT32_MIN || m > INT32_MAX;
 }
 
