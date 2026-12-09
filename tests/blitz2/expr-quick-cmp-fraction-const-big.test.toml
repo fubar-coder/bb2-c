@@ -1,0 +1,8 @@
+# expr-quick-cmp-fraction-const-big.test.bas: a bug of the port (#1317),
+# not of the original, which refuses these literals: the port only, no
+# deviations
+fixed = 1317
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]

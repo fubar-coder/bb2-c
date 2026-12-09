@@ -5640,10 +5640,12 @@ static uint32_t p5spop(unsigned op, uint32_t a, uint32_t b)
 }
 
 static struct p5q p5qval(const struct exprtyping_node *n);
+static BOOL p5q48(int64_t n, int64_t d, int64_t *m);
 
 /* the type a constant is compared in exactly with a value of type x (a
    comparison of the pass's ETY_EXACT): a whole number in x where it fits
-   (a Quick's range), else as a Long; a fraction as a Quick */
+   (a Quick's range), else as a Long; a fraction as a Quick, one whose
+   48.16 value is beyond 32 bits as the 48.16 pair (take 0) */
 static UWORD p5exactconst(const struct p5node *p, UWORD x)
 {
     struct p5q v = p5qval(&p->t);
@@ -5651,8 +5653,15 @@ static UWORD p5exactconst(const struct p5node *p, UWORD x)
     x = p5norm(x);
     if (!v.ok)
         return T_LONG;
-    if (v.d != 1)
+    if (v.d != 1) {
+        int64_t m;
+
+        /* Fixed (#1317): q<100000.5 compared the low 32 bits of the
+           constant's 48.16 value (-31071.5) */
+        if (!p5q48(v.n, v.d, &m) && (m < INT32_MIN || m > INT32_MAX))
+            return 0;
         return T_QUICK;
+    }
     if (x >= T_BYTE && x <= T_QUICK && p5fits(v.n, x))
         return x;
     return T_LONG;
