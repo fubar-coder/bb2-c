@@ -1320,12 +1320,11 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   drive direct mode; `defaultdbug = "@SCRIPTDBUG@"` (tests/README.md,
   "Direct-mode lines") now can. Add the test and correct the row.
 
-- [ ] **The coverage build's stack at 32 KB**: the `amiga-cov` compilers
-  need about 30 % more stack than the normal build, so with
-  `COMPILERSTACK` 32 KB they refuse expressions the normal build
-  compiles (expr-stack, expr-depth). Check `ctest --preset coverage`
-  before the next coverage run; a larger `COMPILERSTACK` for the coverage
-  configuration only is one way.
+- [x] **The coverage build's stack at 32 KB** done (2026-12-09, #1307):
+  the `amiga-cov` compilers need about 30 % more stack than the normal
+  build; the coverage configuration only has a `COMPILERSTACK` of 42 KB
+  (`programs/blitz2/src/main.c`), measured against expr-stack and
+  expr-limits.
 
 ## 3 Only once §1 is done
 
