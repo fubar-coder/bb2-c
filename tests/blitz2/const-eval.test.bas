@@ -16,9 +16,9 @@
 ; 1, the warning constfrac); a value that is not whole (1.9, Pi, 1.5 LSR 1)
 ; is "Illegal Constant Expression": const-eval-errors.  A product beyond
 ; 32 bits with the CD's libraries (lmullib's #199):
-; libs/lmullib-cross-swap.  A whole literal beyond the num/den of the
-; typing pass (an FFP value from 2^60 on; OpenSpec change
-; single-expression-emitter, reports/fallbacks.md): its value is 0.
+; libs/lmullib-cross-swap.  A Float value beyond the Long range
+; (5000000000000000000.0) is "Numeric Over Flow" (#1300):
+; const-eval-overflow.
 ; Correct: the values of the checks, those of the previous compiler.
 #w1=3*4-10/3
 #w2=-7/2
@@ -45,7 +45,6 @@
 #m1=196608*30000
 #m2=-196608*30000
 #m3=196608*30000/1000
-#b1=5000000000000000000.0
 NEWTYPE .t
 a.w[2*3+1]
 b.l
@@ -83,13 +82,6 @@ End NEWTYPE
   !CheckEq{#m1,1603272704,"m1"}
   !CheckEq{#m2,-1603272704,"m2"}
   !CheckEq{#m3,1603272,"m3"}
-!EndTestCase
-
-!TestCase{beyond_pass}
-  !CheckEq{#b1,0,"b1"}
-  MOVE.l #5000000000000000000.0,d0
-  PutReg d0,a.l
-  !CheckEq{a,0,"assembler"}
 !EndTestCase
 
 !TestCase{sizes}

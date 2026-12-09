@@ -8224,10 +8224,17 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
         constvalue = (ULONG)((LONG)v >> 16);
         break;
     case T_FLOAT: {
-        /* floattolong: SPFix (the value whole: p5constwhole) */
+        /* floattolong: SPFix (the value whole: p5constwhole).  Fixed
+           (#1300): a value beyond the Long range (#c=5000000000000000000.0,
+           #c=2147483648.0, #c=1E10; an FFP number from 2^31 on is whole) is
+           "Numeric Over Flow", as blitz2 1.95 and 2.10 refuse such a literal
+           (their reading of a number with a point refuses a whole part from
+           8388608 on); the port took it wrapped or as 0 */
         unsigned fl = 0;
 
         constvalue = (ULONG)exprarith_ffp_whole(v, T_LONG, &fl);
+        if (fl & EXA_OVF)
+            overerr();
         break;
     }
     default: return;
