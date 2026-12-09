@@ -93,6 +93,19 @@ of `compiler-quick-cmp-whole-const` and the site entry
 `decision-candidates.md`; `grep -rn '1318\|1321\|1309'` of
 `areas/compiler.md` and `tasks/decisions.md` (no hits).
 
+Read for the revision with Q14's answer (2026-12-09): `decisions.md` D-057
+(whole), D-042, D-043; the round's entry "#1321/#1325 after the
+measurement" (its follow-ups on Q14, on `Case` and on a value outside the
+unsigned range of the width); `process.md`, `catalog.md`; the candidate
+"2026-12-09 Comparisons, bit operators and arithmetic operators follow
+different rules" (its comparison part became D-057); the main spec's
+requirements of #978, #1298 and #1302 (a Byte or Word compared with a
+constant from 128 to 255 or 32768 to 65535, and their `Case`). Greps:
+`grep -n '^## '` of `decisions.md` and the round's `decisions.md`;
+`grep -n 'D-057\|1327\|Q14\|bit pattern\|Bitmuster'` of
+`decision-candidates.md`; `grep -rn '1327\|D-057'` of `areas/`,
+`tasks/decisions.md` and the round's `coordinator-decisions.md`.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -178,9 +191,12 @@ whether its value or a part of it is beyond the Long range or beyond
 constants); the walk SHALL follow the left operands in a loop, as the file
 does elsewhere, and keep the right operands' depth to what the pass
 already allows. `cls_node` marks such a node as 48.16 (`CK_Q`, `CS_Q48`,
-as `cls_big` for a literal) in the consumers of the spec delta, also in a
-comparison with a Byte, Word or Long and the `Case` of a Long `Select`
-(Q8, Q9); under a Quick destination the node stays whole class, so the
+as `cls_big` for a literal) in the consumers of the spec delta, also in an
+ordering comparison with a Byte, Word or Long (Q8) and in an equality or
+`Case` with a value outside the unsigned range of the other operand's
+width (Q16: never equal); in an equality or `Case` beside a Long a value
+from 2147483648 to 4294967295 is the Long of its low 32 bits (D-057, Q14),
+the value and code of today; under a Quick destination the node stays whole class, so the
 conversion wraps modulo 65536 with `quickwrap` as today (Q2);
 `p5constresult`, the whole destinations, typed parameters, `Dim` sizes,
 the operands of shifts and bit operators and an operand beside a whole
@@ -220,8 +236,11 @@ probes): a bug-orig test of the BASIC test model,
 deviations of their cells (measurement, part A). Its cases are the
 consumers whose value changes (beside a Quick, under a Float destination,
 beside a Float, `NPrint`/`Str$`/an untyped parameter, `If E`, `CNIF E>0`,
-a quotient and `Mod` (Q4), a comparison beside a Byte, Word or Long (Q8),
-the `Case` of a Long `Select` (Q9)); the whole consumers (also a typed
+a quotient and `Mod` (Q4), an ordering comparison beside a Byte, Word or
+Long (Q8), an equality and the `Case` of a Long `Select` with a value
+outside the unsigned range of the width (Q16, never equal)); the equality
+and the `Case` beside a Long with a value from 2147483648 to 4294967295
+(D-057, the bit pattern) as agreement cases; the whole consumers (also a typed
 parameter, a `Dim` size, a shift and a bit operator, Q4/Q9), the Quick
 destination (Q2) and the `$`/`%` controls as agreement cases; beyond
 2^47 (Q5) as compile-error cases. It
@@ -274,8 +293,21 @@ constant of its written value, and the comparison is the 48.16 comparison
 (as `cls_big` does beside a Quick since #1318, `exprtyping.c:2150`,
 `:2217`); a `$`/`%` literal and a `#` constant stay the Long of their bit
 pattern (the pattern tracking of `quickwrap`). A literal beyond 4294967295
-there compiles (today "Numeric Over Flow"). Equality and `Case` by Q14
-(the delta is written with its recommendation, exact).
+there compiles (today "Numeric Over Flow"). Equality (`=`, `<>`) and
+`Case` by D-057 (Q14, Q16): beside a Long a literal from 2147483648 to
+4294967295 stays the Long of its bit pattern (`l=4294967295` true for
+`l.l=-1`, today's value and code); a literal outside the unsigned range of
+the other operand's width (beside a Long beyond 4294967295 or below
+-2147483648, beside a Word or a Byte every such literal) is compared
+exactly, so `=` and `Case` never match and `<>` always holds. The
+existing rules of #978, #1298 and #1302 are not changed by it: they
+already take a constant from 128 to 255 (Byte) or 32768 to 65535 (Word) as
+the value it stands for and compare every other constant inside the Long
+range exactly (`a=$FF90` 0, `Case 65536` under a Word not taken, `w=65536`
+false); what changes for a Byte and a Word is only a decimal constant
+beyond the Long range (`w=4294967295` was the Long -1, true for `w.w=-1`;
+now false), which this change compared by its written value already before
+D-057.
 
 An issue of its own (Q15), opened by the coordinator before task 3.3, a
 bug-orig test of its own
@@ -325,10 +357,12 @@ store of `#` constants; resident files unchanged).
 Each with its options, the recommended one and its rating (catalog of the
 decisions repository). Q1 to Q10 and Q13 were for the user; Q6 (as D4),
 Q11 and Q12 (as D7) are the planning agent's choices, shown for the
-record. Q1 to Q11 are answered (each marked with its entry and quote,
-2026-12-09); Q13 stays the coordinator's; Q14 is open for the user and
-Q15 is the planning agent's choice, both from folding in the answer to Q8.
-The spec deltas follow the answers, and Q14's recommendation.
+record. Q1 to Q11, Q14 and Q16 are answered (each marked with its entry
+and quote, 2026-12-09; Q14 and Q16 through D-057 and its follow-up); Q13
+stays the coordinator's; Q15 is the planning agent's choice. Q17 to Q19
+came up when D-057 was folded in and are open for the user. The spec
+deltas follow the answers; where Q17 to Q19 bear on them they keep the
+text as it was before D-057 and say so.
 
 **Q1. A `#` constant (`#c=2147483647+1`).** It holds 32 bits
 (`fetchconst`, `compile.c:1427`).
@@ -449,6 +483,15 @@ compared exactly (`Case 2147483647+1` matches no Long) — recommended.
 
 *Answered* 2026-12-09 (round `first-release`, entry "decimal-constant-intent: open questions, first part", follow-up Q7-Q10): "By the value's use (Recommended)". Option (a): a typed whole parameter and a `Dim` size need a whole value (low 32 bits, `decwrap`; no "Numeric Over Flow" for a size inside ±(2^47-1)); `NPrint`, `Str$` and untyped parameters get 48.16; `If 65536*65536` is true; a `Case` of a Long `Select` compares exactly.
 
+*Changed by D-057* (2026-12-09, Q14 below): the `Case` of a Long `Select`
+and an equality beside a Long take a value from 2147483648 to 4294967295
+as the Long of its bit pattern (`Case 2147483647+1` matches
+`l.l=-2147483648`, as today and in the originals); a value outside the
+unsigned range of the width is compared exactly (Q16; `Case 65536*65536`
+matches no Long). The same for Q8's answer: only the ordering comparisons
+of a calculation beside a Byte, Word or Long compare the exact value in
+the whole range.
+
 **Q10. The warning's name and text.**
 (a) `decwrap`, "Decimal constant beyond the Long range wraps" —
 recommended (it names what the user cares about: the decimal intent).
@@ -493,7 +536,28 @@ a source that means the bit pattern writes `$FFFFFFFF`.
 (b) For `=`, `<>` and `Case` from 2147483648 to 4294967295 the Long the
 constant stands for (as #978/#1298/#1302 for a Byte and a Word), exact only
 for the ordering comparisons and beyond 4294967295.
-`Point: (a) a source that writes 4294967295 for -1 in an equality changes its result — L2 Possible / I3 Observable / E2 Reasoned (no measurement of the lone literal yet; D9's count gives it) → Decide`. The spec delta is written with (a); with (b) the requirement of D9 gets the exception and its scenario "Equality and a Case" turns.
+`Point: (a) a source that writes 4294967295 for -1 in an equality changes its result — L2 Possible / I3 Observable / E2 Reasoned (no measurement of the lone literal yet; D9's count gives it) → Decide`.
+
+*Answered* 2026-12-09 (round `first-release`, entry "#1321/#1325 after the measurement", Q14 follow-ups): "Wir sollten das genauer spezifizieren: Es gibt auch einen Unterschied bei den Vergleichsoperatoren zwischen `=`/`<>` und `<`/`>`/`<=`/`=<`/`>=`/`=>`. Bei `=`/`<>` gilt das Bitmuster, bei den anderen der exakte Vergleich."; for `Case`: "Yes, Case like = (Recommended)"; made general: "Yes, with this wording" — `decisions.md` D-057: "Comparisons of a whole value (Byte, Word, Long) with a constant: `=`, `<>` and `Case` compare the bit pattern of the value's width (a constant from the unsigned range of that width is the value it stands for: `w=36864` is `w=$9000`, `l=4294967295` is `l=-1`); `<`, `>`, `<=`, `=<`, `>=`, `=>` compare the exact written value." Option (b), for a lone literal and a calculation alike (D-057 speaks of "a constant"): `l=4294967295` and `Case 4294967295` with `l.l=-1` are true and taken, as today; `l<2147483648` is true. The recommendation (a) is not taken; it also changes Q8's and Q9's answers for `=`, `<>` and `Case` (Q9 above).
+
+**Q16. `=`, `<>` and `Case` with a value outside the unsigned range of the width** (`l=4294967296`, `l=2147483647*4`, `w=4294967295`, `Case 65536*65536` under a Long `Select`). D-057 names the constants of the width's unsigned range only.
+
+*Answered* 2026-12-09 (round `first-release`, entry "#1321/#1325 after the measurement", last follow-up): "Bei \"einem Wert außerhalb des vorzeichenlosen Bereichs der Breite\": Warnung, ist immer false". Such a comparison is decided exactly: `=` and the `Case` never match, `<>` is always true (the quote names `=`; `<>` is its negation, pointed out to the user). The warning that it is always false or true is #1309's (a change of its own right after this one); this change gives the exact comparison, computed at run time until #1309 folds it. For a Byte and a Word nothing inside the Long range changes: the rules of #978, #1298 and #1302 already compare a constant outside 128..255 or 32768..65535 exactly (D9).
+
+**Q17. A `$` or `%` constant in an ordering comparison under D-057** (`l<$80000000`, `l<$7FFFFFFF+$1` with `l.l=1`). D-057: "`<`, `>`, `<=`, `=<`, `>=`, `=>` compare the exact written value." The written value of `$80000000` may be read as 2147483648 or as the Long bit pattern -2147483648; the change keeps the earlier rule "hex stays the pattern" (recorded rule of the Q8 follow-up; the user earlier: "Bei Hex-Zahlen dagegen ist ein Wrap akzeptabel.") and the requirement "A whole literal that does not fit a Long is refused" (`$` constants are the Long of their bit pattern). Unclear whether D-057 fits the case: process step 2, the user's.
+(a) A `$`/`%` constant is its bit pattern also in an ordering comparison: `l<$80000000` false, as today and in the originals — recommended (a `$` constant is a bit pattern everywhere else; no result changes).
+(b) Its unsigned value: `l<$80000000` true, as `l<2147483648`; more sources change (every ordering comparison with a hex constant from `$80000000` up).
+`Point: (a) the user meant "written value" for hex as well — L2 Possible / I3 Observable / E2 Reasoned (D-057's examples are decimal; the case was the decimal literal) → Decide`. The spec delta keeps (a), the text before D-057.
+
+**Q18. `decwrap` for a calculation taken as a bit pattern in `=`, `<>` or `Case`** (`l=2147483647+1`, `Case 2147483647+1` beside a Long). Q1/Q8 gave the warning where a whole value is needed and the low 32 bits are kept; D-057 says such a constant "is the value it stands for", not that it wraps, and a lone literal (`l=4294967295`) gives no warning. Two recorded answers for nearby cases bear on it: process step 2, the user's.
+(a) No warning: the constant is the Long it stands for (D-057), as the lone literal — recommended (the warnings spec delta lists no equality among the places of `decwrap`).
+(b) `decwrap`, as every other place where a decimal calculation keeps its low 32 bits.
+`Point: (a) the user wants every 32-bit cut of a decimal calculation shown — L2 Possible / I3 Observable (the compiler's messages) / E2 Reasoned → Decide`. The spec delta leaves it open in the requirement of #1321 and does not change the warnings delta until it is answered.
+
+**Q19. A comparison of two constants in a constant evaluation** (`CNIF 2147483647+1=-2147483648`). The requirement "A constant evaluation keeps its values and errors" says a comparison there compares the exact value (false). D-057 speaks of "a whole value (Byte, Word, Long)" compared with a constant; read as a variable's width, it does not reach two constants, but by the variable-form rule a whole constant has its smallest type (-2147483648 a Long), which would make it the bit pattern (true). Unclear whether D-057 fits: process step 2, the user's.
+(a) Exact (D-057 is about a Byte, Word or Long value, not two constants) — recommended (the delta as written; no CD source has such a comparison: measurement part C).
+(b) As D-057 with the smaller-typed constant as the whole value.
+`Point: (a) the user reads D-057 for constants too — L1 Unlikely / I3 Observable / E2 Reasoned → Plan`; shown as step 2 because the fit of D-057 is unclear.
 
 **Q15. The lone literal as an issue of its own** (D9). Rule 4 ("one issue
 per bug"): the lone literal beside a Byte, Word or Long is a behaviour of

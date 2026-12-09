@@ -101,15 +101,21 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   or a part of it is beyond the Long range is computed exactly (`/` and
   `Mod` folded in 64 bits: `(2147483647+1)/2` is 1073741824); a result
   beyond the Long range is a 48.16 constant of its exact value where no
-  whole value is needed: beside a Quick or a Float, in a comparison also
-  beside a Byte, Word or Long (`l<2147483647+1` true), as the `Case` of a
-  Long `Select` (compared exactly), under a Float destination, where no
+  whole value is needed: beside a Quick or a Float, in an ordering
+  comparison (`<`, `>`, `<=`, `=<`, `>=`, `=>`) also beside a Byte, Word or
+  Long (`l<2147483647+1` true), under a Float destination, where no
   type is wanted (`NPrint`, `Str$`, untyped parameters:
   `NPrint 196608*30000` 5.89824E+9), as an `If`/`While` condition
   (`If 65536*65536` true), in a comparison of a constant evaluation
   (`CNIF 2147483647+1>0` true). Under a Quick destination it wraps modulo
   65536 with `quickwrap`, as today (`q.q=2147483647+1` 0,
-  `q.q=100000*100000` -7168). Where a whole value is needed (a Long, Word
+  `q.q=100000*100000` -7168). In `=`, `<>` and `Case` beside a Byte, Word
+  or Long D-057 holds: beside a Long a value from 2147483648 to 4294967295
+  is the Long of its bit pattern (`l=2147483647+1` true for
+  `l.l=-2147483648`, `Case 2147483647+1` taken, as today and in the
+  originals); a value outside the unsigned range of the width is compared
+  exactly (`l=65536*65536` false for every Long, `Case 65536*65536` never
+  taken, `<>` always true; design Q16). Where a whole value is needed (a Long, Word
   or Byte destination or typed parameter, `#c=` at its definition,
   `CNIF E`, `Dc`, the `Dcb` count, an inline-assembler operand, `~E~`, an
   array index, a `Dim` size, an operand of a shift or bit operator, an
@@ -123,10 +129,15 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   `fixed-orig = 1321`.
 - **A lone decimal literal beyond the Long range compared with a Byte, Word
   or Long (task group 3, an issue of its own, `#1327`, opened by the
-  coordinator).** It is compared with its written value: `If l<2147483648`
-  is true for every Long, `If w<2147483648` for every Word,
-  `If l<4294967296` compiles (today "Numeric Over Flow") and is true. A
-  `$`/`%` literal (`l<$80000000`) and a `#` constant stay the Long of their
+  coordinator).** In an ordering comparison it is compared with its
+  written value: `If l<2147483648` is true for every Long,
+  `If w<2147483648` for every Word, `If l<4294967296` compiles (today
+  "Numeric Over Flow") and is true. In `=`, `<>` and `Case` D-057 holds:
+  beside a Long a literal from 2147483648 to 4294967295 stays the Long of
+  its bit pattern (`l=4294967295` true for `l.l=-1`, as today); a literal
+  outside the unsigned range of the width is compared exactly
+  (`l=4294967296` compiles and is false, `w=4294967295` false for
+  `w.w=-1`; design Q16). A `$`/`%` literal (`l<$80000000`) and a `#` constant stay the Long of their
   bit pattern. This changes #1318's rule that only a literal beside a Quick
   keeps its value. A fixed original bug: kind F, `fixed-orig` of the new
   issue (design D9).
@@ -142,11 +153,19 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   (`sum_right`, `sum_right_greater` with #1321; `long_less`, `word_less`
   with `#1327`).
 - **The open questions are answered** (design.md, "Open Questions", each
-  with its quote), but one: Q14, whether an equality or a `Case` with a
-  lone decimal literal from 2147483648 to 4294967295 beside a Long
-  (`l=4294967295`) is compared exactly (as the spec delta is written, by
-  the recorded rule) or is the Long it stands for, as a Word's
-  32768..65535 (#1298). The side finding of #1325 (`w.w=16777217.0+0`) is
+  with its quote), Q14 and Q16 by the general rule D-057 ("Comparisons of
+  a whole value (Byte, Word, Long) with a constant: `=`, `<>` and `Case`
+  compare the bit pattern of the value's width (a constant from the
+  unsigned range of that width is the value it stands for: `w=36864` is
+  `w=$9000`, `l=4294967295` is `l=-1`); `<`, `>`, `<=`, `=<`, `>=`, `=>`
+  compare the exact written value.") and its follow-up ("Bei \"einem Wert
+  außerhalb des vorzeichenlosen Bereichs der Breite\": Warnung, ist immer
+  false"); D-057 changes the earlier answers Q8 and Q9 for `=`, `<>` and
+  `Case` (design Q9, Q14). Open for the user, from folding in D-057: Q17
+  (a `$`/`%` constant in an ordering comparison: bit pattern or unsigned
+  value), Q18 (`decwrap` for a calculation taken as a bit pattern in `=`,
+  `<>`, `Case`), Q19 (a comparison of two constants in a constant
+  evaluation). The side finding of #1325 (`w.w=16777217.0+0`) is
   an issue of its own (`#1326`, task 2.3).
 
 ### Not in scope
@@ -161,7 +180,9 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   word-const-compare; a Float operation in a constant evaluation is #1286.
 - The warning and the fold of a comparison whose result follows from the
   value range (#1309), also for `If l<2147483648` and
-  `If l<2147483647+1`, which this change makes always true: the user's
+  `If l<2147483647+1`, which this change makes always true, and for `=`,
+  `<>` and `Case` with a value outside the unsigned range of the width
+  (`l=4294967296`, always false; the user: "Warnung, ist immer false"): the user's
   "mit Warnung, dass der Ausdruck immer `False` ist" is that issue's, a
   change of its own right after this one ("Ja, mach das"). Until then such
   a comparison is computed at run time.
@@ -229,7 +250,9 @@ everywhere it is taken as whole (constant evaluation, `Case`,
 - Results that change (rule 3): no source of the CD for #1321 (measured: 0
   of 724 under every option); the lone literal beside a Byte, Word or Long
   (`#1327`) was not measured: its bug-orig task counts the CD and test
-  sources it changes before the fix (design D9); the executables of the project's tests listed above
+  sources it changes before the fix (design D9); an equality or `Case`
+  beside a Long with a value from 2147483648 to 4294967295 keeps its
+  result and code (D-057); the executables of the project's tests listed above
   and of any source with such a calculation outside a whole consumer;
   listed per fix task in `prev-intended/` and named in the commit message.
   No library file, `acidlibs`, `deflibs` or TED file changes.
