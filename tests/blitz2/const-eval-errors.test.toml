@@ -109,6 +109,9 @@ fixed = 1297
 "frac-dcb.bas" = "basic-compile"
 "frac-tilde.bas" = "basic-compile"
 "frac-cnif.bas" = "basic-compile"
+"frac-neg-point.bas" = "basic-compile"
+"frac-neg-pi.bas" = "basic-compile"
+"frac-neg-moveq.bas" = "basic-compile"
 
 [asserts]
 "data.frac-hash.bas" = "== \"error 2 Illegal Constant Expression\""
@@ -122,6 +125,9 @@ fixed = 1297
 "data.frac-dcb.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.frac-tilde.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.frac-cnif.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-neg-point.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-neg-pi.bas" = "== \"error 2 Illegal Constant Expression\""
+"data.frac-neg-moveq.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.lib-float.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.lib-mod.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.lib-quick.bas" = "== \"error 2 Illegal Constant Expression\""

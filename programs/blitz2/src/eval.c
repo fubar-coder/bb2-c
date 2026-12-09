@@ -2857,7 +2857,14 @@ static UWORD negate(UWORD *type)
     n->tbefore = n->tafter = *type;
     if (*type >= 6)
         illoperr();
-    if (*type >= 5)
+    /* Fixed (#1296): not in a constant evaluation (cfetchmode), whose
+       code is never written (evalunit: unitdrop) and whose value is the
+       pass's (p5constresult): there ffplib's SPNeg refused every minus
+       sign before a Float ("Illegal Constant Expression", uselib3a), so
+       #c=-2.0 was refused though #c=2.0 is 2 (#1297).  A whole value is
+       taken (#c=-2.0 is -2, #c=-1.5 LSL 1 -3); one that is not whole
+       (#c=-1.5) is still refused (p5constwhole) */
+    if (*type >= 5 && !cfetchmode)
         tokuse(getffpbase);
     emitact(negemit, n, 0, *type);
     p5wrap(ETN_NEG, n, prev, exprtree_lastact());   /* the typing pass (#1216) */
