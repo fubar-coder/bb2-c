@@ -1,0 +1,9 @@
+# expr-bitops-port-defects.test.bas: defects of the port, open (no issue
+# number yet: found with #1295); the test checks the correct values and
+# fails until they are fixed
+labels = ["bug-port"]
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]

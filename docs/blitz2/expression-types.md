@@ -402,6 +402,12 @@ a Float and 2 for a Quick.
 
 ## Bit operators
 
+`BitTst`, `BitSet`, `BitClr` and `BitChg` bind more tightly than every other
+binary operator, `^` and the shifts included: `1+1 BitSet 2` is `1+(1 BitSet 2)`
+= 6, `1 LSL 1 BitSet 0` is `1 LSL (1 BitSet 0)` = 2; they apply from left to
+right among themselves, and the bit number is taken modulo 32
+(`tests/blitz2/expr-bitops.test.bas`).
+
 `AND`, `OR`, `EOR`, `NOT`, `&`, `|` and the bit test operators round a
 Quick or 48.16 operand down to a whole number once, where the operator
 takes it, and give a whole result. A Float operand is refused ("Illegal

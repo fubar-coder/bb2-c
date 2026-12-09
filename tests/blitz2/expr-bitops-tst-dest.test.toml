@@ -1,0 +1,7 @@
+# expr-bitops-tst-dest.test.bas: a defect of the port (#1299), open: the
+# test checks the correct values and fails until it is fixed
+labels = ["bug-port"]
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
