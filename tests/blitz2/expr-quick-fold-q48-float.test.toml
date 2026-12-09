@@ -1,0 +1,10 @@
+# expr-quick-fold-q48-float.test.bas: the port's behaviour of a Quick-class
+# fold converted to a Float (the T_FLOAT branch's p5q48 path of p5encode);
+# the original refuses the literals: the port only, no deviations
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
+
+[asserts."case=printed"]
+output = "== \"2.147483E+9\n2.147483E+9\n7.036874E+13\ngt\n\""
