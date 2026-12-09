@@ -171,7 +171,7 @@ amended in that task (its closing "every other byte context (`a.b=200`,
 arithmetic, `Case`) keeps the constant" loses `Case`), and so do the spec
 requirement (D5) and `docs/blitz2/expression-types.md`'s #978 section.
 The commit message of that task names the Byte `Case` extension of #978's
-fix and `Refs #978`, not `Fixes` (#978 is already fixed).
+fix with `Fixes #1302` (its own issue, decided 2026-12-09) and `Refs #978`, `Refs #1238`.
 
 `Point: the interactions and Long controls in the fixed-orig test instead of a regression test — L1 Unlikely / I1 Low / E3 Proven (tests/README.md, "Fixed tests": a fixed test judges the expectation; its controls may pass in the original as #978's eq_negative does) → Monitor`
 
