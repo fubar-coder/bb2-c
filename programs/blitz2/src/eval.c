@@ -401,6 +401,8 @@ static void p5reset(void);
 static void p5begin(void);
 static __attribute__((noinline)) BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide);
 static BOOL p5caseok;        /* the Case evaluated is a constant (selcasefits) */
+static BOOL p5casefold;      /* an operation of constants, of the whole value p5caseq from 128 to 65535 (#1302) */
+static BOOL p5casebits;      /* selcasefits took it as the byte or word it stands for (#1302) */
 static void p5leaf(struct exprnode *l, unsigned kind);
 static void p5pileaf(struct exprnode *l);
 static void p5elemdone(struct expract *prev);
@@ -1124,7 +1126,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     stackcheck();
     evalcond = evalwide = FALSE;
     if (wide)
-        p5wide = p5caseok = FALSE;
+        p5wide = p5caseok = p5casefold = p5casebits = FALSE;
     laterindex = idxnext;           /* Fixed (#1179) */
     idxnext = FALSE;
     stateact(evalenter, e, 0, (UWORD)push);
@@ -5133,7 +5135,8 @@ struct p5q {
 /* p5caseok: the last evaluation with evalwide (p5end) was a constant, a
    number or #constant, perhaps negated, of the exact value p5caseq; FALSE
    for every other expression (also an operation of constants, which the
-   Select's type would compute otherwise) */
+   Select's type would compute otherwise; p5casefold: such an operation
+   whose value is a whole number from 128 to 65535, #1302) */
 static struct p5q p5caseq;
 
 static FAR_BSS struct p5node *p5stk[P5STACK];
@@ -9060,6 +9063,17 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     }
     p5cmpwhole(&root->t);
     p5typewarn(&root->t, want);
+    if (wide && !p5caseok && p5const(&root->t)) {
+        /* Fixed (#1302): a Case that is an operation of constants
+           ($80+$10), classed: its value, for a Byte or Word Select
+           (selcasefits) */
+        struct p5q v = p5qdec(&root->t);
+
+        if (v.ok && v.d == 1 && v.n >= 128 && v.n <= 65535) {
+            p5caseq = v;
+            p5casefold = TRUE;
+        }
+    }
     if (bigs && !p5wideok(&root->t))
         overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
@@ -9107,6 +9121,17 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         kfold = p5norm(res.t) != want
                 && (p5literal(&root->t, &negs) ? p5litconv(root, res.t, want, &kv)
                                                : p5constconv(root, res.t, want, &kv));
+    }
+    if (p5casebits) {
+        /* Fixed (#1302): the Case evaluated again in the type of its Byte
+           or Word Select (selcasefits): the byte or word it stands for,
+           written as that type's value (no run-time conversion of a value
+           with a point) */
+        p5casebits = FALSE;
+        if (!relax && !pair && !cfetchmode && (want == T_BYTE || want == T_WORD) && p5const(&root->t)) {
+            kfold = TRUE;
+            kv = (UWORD)p5caseq.n;
+        }
     }
     /* the pass's code: the conversions of the raw Quicks (#1178) and
        getelement's spills of this evaluation whole longs */
@@ -9517,17 +9542,33 @@ static void selq48case(UWORD type)
    whole number in the range of a Byte, Word or Long Select; for a Quick
    Select a value of its range, read as a Quick (as beside a Quick in a
    comparison, "A constant with a point is read by its operands"); for a
-   Float Select every constant (the comparison is in Float).  Its code is
+   Float Select every constant (the comparison is in Float).  Fixed
+   (#1302): also a whole constant from 128 to 255 under a Byte Select and
+   from 32768 to 65535 under a Word Select (a literal, a #constant, an
+   operation of constants: p5casefold, a whole value with a point): the
+   byte or word it stands for, as in the original ("Case $90" matches
+   a.b=$90).  Its code is
    taken back and docase evaluates it again in st, as before: the
    original's code, with the value of the exact comparison.  The decision
    reads no code, so it is the same in a pass without room for the code. */
 BOOL selcasefits(UWORD st)
 {
     int64_t n = p5caseq.n, d = p5caseq.d, lo, hi;
+    BOOL bits;
 
-    if (p5wide || !p5caseok)
+    if (p5wide || (!p5caseok && !p5casefold))
         return FALSE;
-    switch (p5norm(st)) {
+    st = p5norm(st);
+    bits = d == 1 && ((st == T_BYTE && n >= 128 && n <= 255) || (st == T_WORD && n >= 32768 && n <= 65535));
+    if (bits) {
+        p5casebits = TRUE;      /* p5end: its value written as the byte or word */
+        pc = p5casepc;
+        bigpc = p5casebig;
+        return TRUE;
+    }
+    if (!p5caseok)
+        return FALSE;
+    switch (st) {
     case T_BYTE: lo = -128; hi = 127; break;
     case T_WORD: lo = -32768; hi = 32767; break;
     case T_LONG: lo = -2147483647 - 1; hi = 2147483647; break;

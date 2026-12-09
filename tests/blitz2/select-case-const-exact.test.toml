@@ -1,0 +1,5 @@
+# select-case-const-exact.test.bas: the port only (the originals match these
+# Cases: #1238's bug, declared in select-case-exact); with the CD's and the
+# C libraries
+[matrix]
+libs = ["cd", "clib"]
