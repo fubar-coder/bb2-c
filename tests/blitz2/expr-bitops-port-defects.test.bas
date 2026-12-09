@@ -1,5 +1,5 @@
-; expr-bitops-port-defects - two defects of the port found by the tests of
-; BitTst, BitSet, BitClr and BitChg (#1295); the original gives the correct
+; expr-bitops-port-defects - two defects of the port (#1303, #1304) found by
+; the tests of BitTst, BitSet, BitClr and BitChg (#1295); the original gives the correct
 ; values (blitz2 1.95 with the CD's libraries, measured).
 ; fold_high_bits: BitSet and BitChg of a constant whole number of the Byte
 ; class (0) with the bit number 15, 31 or 63 fold to a Word or cut value
