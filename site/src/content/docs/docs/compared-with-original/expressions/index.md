@@ -567,12 +567,48 @@ the original: `r.l=4294967295` is -1, and `-2147483648` is the smallest
 Long. Beside a Quick, a calculation is computed in the 48.16 format
 ([How the port chooses the type](/docs/compared-with-original/expressions/type-system/#rule)),
 and there a whole number up to 140737488355327 (2^47-1) is accepted with
-its written value.
+its written value, also when it is compared with a Quick
+([A Quick compared with a whole number beyond the Long range](#quick-compare-beyond-long)).
 
 **What to change:** write the value you meant. A number beyond the Long
 range needs a point, such as `4294967296.0`, which is a Float.
 
 Issue: [A whole-number literal from 2^32 wraps silently (#1248)](https://github.com/fubar-coder/bb2-c/issues/1248).
+
+#### A Quick compared with a whole number beyond the Long range {#quick-compare-beyond-long}
+
+A Long holds the whole numbers from -2147483648 to 2147483647. When a
+Quick was compared with a whole number outside that range, the original
+used the Long with the same low 32 bits instead of the number written,
+so the comparison gave the wrong answer:
+
+```
+q.q=1
+; original: no line (compared with -2147483648)    port: a
+If q<2147483648 Then NPrint "a"
+; original: no line (compared with 0)              port: b
+If q<4294967296 Then NPrint "b"
+; original: no line (compared with 2147483647)     port: c
+If q>-2147483649 Then NPrint "c"
+End
+```
+
+The port compares the Quick with the number as written, up to
+140737488355327 (2^47-1), on either side of the operator and wherever
+the comparison stands: in `If` and `While`, in an assignment such as
+`r.l=(q<2147483648)`, or joined with `AND` and `OR`. The same holds when
+the Quick side is a calculation, such as `-q<2147483648`.
+
+Only a number written directly in the comparison counts. A named
+constant such as `#k=2147483648` and a calculation of whole numbers
+such as `2147483648+0` are Longs, and so keep the Long with the same
+bits, as in the original: with `q.q=1`, `q<#k` and `q<2147483648+0` are
+both false. A whole number compared with a Long or Word variable stays
+that Long too: with `l.l=1`, `l<2147483648` is false. Where you mean the
+number beyond the Long range, write it into the comparison with the
+Quick.
+
+Issue: [A Quick compared with a whole constant beyond the Long range takes its low 32 bits (If q<4294967296) (#1318)](https://github.com/fubar-coder/bb2-c/issues/1318).
 
 ### Operations {#expressions-and-statements}
 
