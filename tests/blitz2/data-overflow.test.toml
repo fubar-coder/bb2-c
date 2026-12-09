@@ -1,0 +1,35 @@
+# data-overflow.test.bas: a bug of the port (#1305), not of the original:
+# a Data value with a point beyond the Long range is "Numeric Over Flow",
+# as in blitz2 1.95 and the CD's blitz2 2.10; no deviations (the cases
+# where the originals differ: data-overflow-exp)
+fixed = 1305
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[data]
+"b-5e18.bas" = "basic-compile"
+"l-2e31.bas" = "basic-compile"
+"l-2e31-round.bas" = "basic-compile"
+"l-3.bas" = "basic-compile"
+"l-35.bas" = "basic-compile"
+"l-5e18.bas" = "basic-compile"
+"l-neg.bas" = "basic-compile"
+"l-second.bas" = "basic-compile"
+"q-5e18.bas" = "basic-compile"
+"w-5e18.bas" = "basic-compile"
+"w-70000.bas" = "basic-compile"
+
+[asserts]
+"data.b-5e18.bas" = "== \"error 2 Numeric Over Flow\""
+"data.l-2e31.bas" = "== \"error 2 Numeric Over Flow\""
+"data.l-2e31-round.bas" = "== \"error 2 Numeric Over Flow\""
+"data.l-3.bas" = "== \"error 2 Bad Data\""
+"data.l-35.bas" = "== \"error 2 Bad Data\""
+"data.l-5e18.bas" = "== \"error 2 Numeric Over Flow\""
+"data.l-neg.bas" = "== \"error 2 Numeric Over Flow\""
+"data.l-second.bas" = "== \"error 2 Numeric Over Flow\""
+"data.q-5e18.bas" = "== \"error 2 Numeric Over Flow\""
+"data.w-5e18.bas" = "== \"error 2 Numeric Over Flow\""
+"data.w-70000.bas" = "== \"error 2 Bad Data\""
+

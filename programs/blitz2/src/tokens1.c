@@ -15,6 +15,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "blitz2.h"
+#include "exprarith.h"
 #include "stackcheck.h"
 /* a template long (two UWORDs, high first) - avoids type-punned L_() reads
    of UWORD arrays */
@@ -717,6 +718,20 @@ void dodata(UWORD c)
             pdt(want);
             type = want;
             val = fetchdata(&type, &raw);   /* raw: asm d3 */
+            /* Fixed (#1305): a Float value beyond the Long range under a
+               whole or Quick type ("Data.l 5000000000000000000.0",
+               "Data.l 2147483648.0", "Data.q 1E10") is "Numeric Over
+               Flow", as a constant evaluation (#1300) and as blitz2 1.95
+               and 2.10 refuse such a literal (their reading of a number
+               with a point refuses a whole part from 8388608 on; 1E10 is
+               "Bad Data" there); the port gave "Bad Data" */
+            if (type == T_FLOAT && want != T_FLOAT) {
+                unsigned fl = 0;
+
+                (void)exprarith_ffp_whole(val, T_LONG, &fl);
+                if (fl & EXA_OVF)
+                    overerr();
+            }
             if (type != want) {
                 if (want == T_WORD) {
                     if (type != T_LONG || raw >= 65536)

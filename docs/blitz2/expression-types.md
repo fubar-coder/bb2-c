@@ -226,7 +226,8 @@ largest Quick of its sign (`q=40000.5` and `q=32768.0` `$7FFFFFFF`,
 `q=-40000.5` `$80000000`; `q=32767.9999` `$7FFFFFF9`). A `Data.q` value
 is valid from -32768 up to below 32768 by its written value
 (`Data.q -32768.0` `$80000000`); outside that range it is "Bad Data", as
-in the original (`Data.q 32768.0`, `Data.q -32768.00001`).
+in the original (`Data.q 32768.0`, `Data.q -32768.00001`), and beyond the
+Long range "Numeric Over Flow" (#1305, `Data.q 5000000000000000000.0`).
 
 Beside a Quick-class operand of `+`, `-`, `*`, `/` or `Mod` or in a
 comparison with one a constant with a point of 32768 and more is a 48.16
@@ -694,7 +695,13 @@ Long range is "Numeric Over Flow" (#1300: `#c=5000000000000000000.0`,
 `#c=4294967296.0`, `#c=1E10`, `MOVE.l #5000000000000000000.0,d0`), the
 error blitz2 1.95 and 2.10 give for a literal with a point whose whole
 part is 8388608 or more; they give "Illegal Constant Expression" for
-`4294967296.0`, `1E10` and `3E9`, as for every Float there. Whole
+`4294967296.0`, `1E10` and `3E9`, as for every Float there. So is a
+`Data.b`, `Data.w`, `Data.l` or `Data.q` value whose Float is beyond the
+Long range (#1305: `Data.l 5000000000000000000.0`, `Data.l 2147483648.0`,
+`Data.q 1E10`; the port gave "Bad Data"), as in blitz2 1.95 and 2.10 for a
+value with a point; they give "Bad Data" for `1E10`. Any other Float
+value under such a type stays "Bad Data" (`Data.l 3.0`, `Data.w
+70000.0`). Whole
 arithmetic beyond the Long range wraps, as in the originals
 (`#c=2147483647+1` is -2147483648). No second
 value is computed: the pass's is the only one (the value the old build's

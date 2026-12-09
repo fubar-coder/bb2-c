@@ -1,0 +1,18 @@
+# data-overflow-exp.test.bas: a bug of the port (#1305): a Data value with
+# an exponent beyond the Long range is "Numeric Over Flow", as such a
+# value with a point (data-overflow) and as #c=1E10 (#1300); no
+# deviations.  The port alone: blitz2 1.95 and the CD's blitz2 2.10 give
+# "Bad Data" for the data sources *-exp (their reading of an exponent has
+# no limit of 8388608) and "Numeric Over Flow" for l-neg2e31 (their reading
+# of a number with a point refuses the whole part 2147483648, #1239)
+fixed = 1305
+
+[data]
+"l-exp.bas" = "basic-compile"
+"l-neg2e31.bas" = "basic-compile"
+"q-exp.bas" = "basic-compile"
+
+[asserts]
+"data.l-exp.bas" = "== \"error 2 Numeric Over Flow\""
+"data.l-neg2e31.bas" = "== \"error 2 Bad Data\""
+"data.q-exp.bas" = "== \"error 2 Numeric Over Flow\""
