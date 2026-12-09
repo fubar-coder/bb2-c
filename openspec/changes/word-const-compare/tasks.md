@@ -41,7 +41,8 @@ the line `Fixes #1298` of its fix commit, with `#1302` only in the line
 
 ## 5. Batch
 
-- [ ] 5.1 One batch run against the prev build of the commit before 1.3, with the lists of 2.2 and 3.2 and a clean rebuild: `ctest --preset all`, `ctest --preset bug-orig`, `ctest --preset originals` (CLAUDE.md rule 5, D-047); results, the union of the prev lists and the size of `blitz2-compiler` before and after in `openspec/changes/word-const-compare/reports/batch.md`. Verify: all three presets pass (bug-orig: the open tests REPRODUCED, none newly FIXED); the prev differences are exactly the listed ones.
+- [x] 5.1 One batch run against the prev build of the commit before 1.3, with the lists of 2.2 and 3.2 and a clean rebuild: `ctest --preset all`, `ctest --preset bug-orig`, `ctest --preset originals` (CLAUDE.md rule 5, D-047); results, the union of the prev lists and the size of `blitz2-compiler` before and after in `openspec/changes/word-const-compare/reports/batch.md`. Verify: all three presets pass (bug-orig: the open tests REPRODUCED, none newly FIXED); the prev differences are exactly the listed ones.
+  Done 2026-12-09 by the coordinator as one batch for all work since the push b3c76c378 (#1300, #1299/#1304, #1303, #1295 tests, word-const-compare, q48-to-float), at main 8bf0793c5: clean rebuild without warnings; `ctest --preset all` 3026/3026 (the lists of every task united; the site examples renumbered by the site commit of word-const-compare need their new names in the lists, and the grow entry of compiler-word-const-compare from q48-to-float 3.1 is stale against b3c76c378, where the test is smaller); `bug-orig` 19 of 26 fail on purpose, the same as before; `originals` 1808/1808; `perf` 25/25; `site` 20/20.
 
 ## Workflow follow-up
 
