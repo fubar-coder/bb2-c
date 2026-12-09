@@ -5644,8 +5644,9 @@ static BOOL p5q48(int64_t n, int64_t d, int64_t *m);
 
 /* the type a constant is compared in exactly with a value of type x (a
    comparison of the pass's ETY_EXACT): a whole number in x where it fits
-   (a Quick's range), else as a Long; a fraction as a Quick, one whose
-   48.16 value is beyond 32 bits as the 48.16 pair (take 0) */
+   (a Quick's range), else as a Long, beside a Quick one beyond the Long
+   range as the 48.16 pair (take 0); a fraction as a Quick, one whose
+   48.16 value is beyond 32 bits as the 48.16 pair */
 static UWORD p5exactconst(const struct p5node *p, UWORD x)
 {
     struct p5q v = p5qval(&p->t);
@@ -5664,6 +5665,11 @@ static UWORD p5exactconst(const struct p5node *p, UWORD x)
     }
     if (x >= T_BYTE && x <= T_QUICK && p5fits(v.n, x))
         return x;
+    /* Fixed (#1318): q<2147483648 compared the low 32 bits of the
+       constant as a Long (-2147483648), as in the original, where the
+       literal wraps when it is read */
+    if (x == T_QUICK && !p5fits(v.n, T_LONG))
+        return 0;
     return T_LONG;
 }
 

@@ -1,0 +1,8 @@
+# expr-quick-cmp-whole-point-const.test.bas: the case of #1318 that only
+# the port has (the original refuses these literals): the port only, no
+# deviations
+fixed = 1318
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
