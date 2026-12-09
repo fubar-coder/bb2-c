@@ -1,0 +1,7 @@
+bug_orig_compiler_byte_const_compare_prev:compiler-byte-const-compare
+bug_orig_compiler_word_const_compare_prev:compiler-word-const-compare
+corpus_exprmatrix_i1_i_c_agree_01_prev:i1-i-c-agree-01-runerrs
+corpus_exprmatrix_i1_i_u_agree_01_prev:i1-i-u-agree-01
+corpus_exprmatrix_i2_i_c_agree_01_prev:i2-i-c-agree-01-runerrs
+corpus_exprmatrix_i2_i_u_agree_01_prev:i2-i-u-agree-01
+regression_compiler_compare_fraction_const_prev:compiler-compare-fraction-const

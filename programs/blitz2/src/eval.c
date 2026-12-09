@@ -401,6 +401,8 @@ static void p5reset(void);
 static void p5begin(void);
 static __attribute__((noinline)) BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD push, BOOL cond, BOOL wide);
 static BOOL p5caseok;        /* the Case evaluated is a constant (selcasefits) */
+static BOOL p5casefold;      /* an operation of constants, of the whole value p5caseq from 128 to 65535 (#1302) */
+static BOOL p5casebits;      /* selcasefits took it as the byte or word it stands for (#1302) */
 static void p5leaf(struct exprnode *l, unsigned kind);
 static void p5pileaf(struct exprnode *l);
 static void p5elemdone(struct expract *prev);
@@ -1124,7 +1126,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     stackcheck();
     evalcond = evalwide = FALSE;
     if (wide)
-        p5wide = p5caseok = FALSE;
+        p5wide = p5caseok = p5casefold = p5casebits = FALSE;
     laterindex = idxnext;           /* Fixed (#1179) */
     idxnext = FALSE;
     stateact(evalenter, e, 0, (UWORD)push);
@@ -5087,6 +5089,7 @@ BOOL evalwide = FALSE, p5wide = FALSE;
                                        recursion of its walks; the left operands are their loops) */
 
 enum {
+    P5F_SIGNEXTW = 1,               /* a constant from 32768 to 65535 compared with a word value (#1298) */
     P5F_RELAX = 2,                  /* the build's typing refused it: the pass decides */
     P5F_BUILD = 4,                  /* a lone constant written by its leaf's code (constemit) */
     P5F_SIGNEXT = 8,                /* a constant compared with a byte value (#978) */
@@ -5132,7 +5135,8 @@ struct p5q {
 /* p5caseok: the last evaluation with evalwide (p5end) was a constant, a
    number or #constant, perhaps negated, of the exact value p5caseq; FALSE
    for every other expression (also an operation of constants, which the
-   Select's type would compute otherwise) */
+   Select's type would compute otherwise; p5casefold: such an operation
+   whose value is a whole number from 128 to 65535, #1302) */
 static struct p5q p5caseq;
 
 static FAR_BSS struct p5node *p5stk[P5STACK];
@@ -5889,8 +5893,9 @@ static BOOL p5cmpfall(const struct exprtyping_node *n, LONG *c)
 
 /* the folded constant p as its code writes it in the type E (bit: its
    whole part, rounded down; signext: a whole constant from 128 to 255,
-   a literal or a fold, compared with a byte value, sign-extended, #978);
-   FALSE: not here.  A fold (not
+   a literal or a fold, compared with a byte value, sign-extended, #978;
+   P5F_SIGNEXTW: a whole constant from 32768 to 65535 compared with a
+   word value, sign-extended, #1298); FALSE: not here.  A fold (not
    a lone literal) has the value of p5qdec: Fixed (#1292, #1293), a fold
    of Float class computed with its literals' decimal values, converted
    once (to a Float by exprarith_q_ffp); without one, a
@@ -5941,6 +5946,11 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
        where the constant is written with a point) */
     if ((p->flags & P5F_SIGNEXT) && E >= T_BYTE && E <= T_QUICK && v.d == 1 && v.n >= 128 && v.n <= 255)
         v.n -= 256;
+    /* Fixed (#1298): compared with a word value (P5F_SIGNEXTW), a whole
+       constant from 32768 to 65535 is the word it stands for, in the type
+       of the comparison (a Long: $9000 is $FFFF9000, as the word ext.l) */
+    if ((p->flags & P5F_SIGNEXTW) && E >= T_BYTE && E <= T_QUICK && v.d == 1 && v.n >= 32768 && v.n <= 65535)
+        v.n -= 65536;
     x = p5qfloor(v);
     if (exprtyping_foldcls(&p->t) && !bit && !k && E >= T_BYTE && E <= T_QUICK) {
         /* a classed constant subtree (type-system-rework task 3.4): its
@@ -8247,7 +8257,8 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
 /* the folded constant p taken in the type take (0: as an operand of a
    48.16 operation, a whole number a Long, else a Quick); bit: its whole
    part.  Its value is the pass's (p5encode).  A lone constant
-   taken in its leaf's own type, or one the pass has no value for
+   taken in its leaf's own type (not one compared with a word value,
+   P5F_SIGNEXTW, #1298), or one the pass has no value for
    (r.l=9E+18), keeps its leaf's code (P5F_BUILD, constemit).
    Another constant without a value in take is written as its Float
    value, converted at run time (a literal with a point under minus signs
@@ -8277,7 +8288,7 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         return;
     }
     ok = p5encode(p, take, bit, &enc);
-    if (p->t.kind == ETN_CONST && (!ok || (p5leaft(p) == take && !p->t.flt))) {
+    if (p->t.kind == ETN_CONST && (!ok || (p5leaft(p) == take && !p->t.flt && !(p->flags & P5F_SIGNEXTW)))) {
         p->dt = (UBYTE)p5leaft(p);
         p->df = ETF_TYPE;
         p->flags |= P5F_BUILD;
@@ -8364,8 +8375,24 @@ static void p5sumpremark(struct p5node *p)
    in p->t.fr meanwhile */
 enum { AP_NEG = 1, AP_NOT, AP_BIN };
 
+/* Fixed (#1298): the constant subtree n is a whole number from 32768 to
+   65535 (its value as p5encode takes it) */
+static BOOL p5wordconst(const struct exprtyping_node *n)
+{
+    int negs;
+    struct p5q v;
+
+    if (!p5const(n))
+        return FALSE;
+    v = p5literal(n, &negs) ? p5qval(n) : p5qdec(n);
+    return v.ok && v.d == 1 && v.n >= 32768 && v.n <= 65535;
+}
+
 /* the operator p before its left operand: *take, *bit, *want that
-   operand's; its right operand's take and its want kept */
+   operand's; its right operand's take and its want kept.  An equality
+   comparison of one byte value and a constant marks the constant
+   P5F_SIGNEXT (#978), of one word value and a constant from 32768 to
+   65535 P5F_SIGNEXTW (#1298) */
 static __attribute__((noinline)) void p5binpre(struct p5node *p, UWORD *take, BOOL *bit, UWORD *want)
 {
     const struct exprtyping_op *o = &p->t.o;
@@ -8423,6 +8450,12 @@ static __attribute__((noinline)) void p5binpre(struct p5node *p, UWORD *take, BO
             R->flags |= P5F_SIGNEXT;
         if (R->t.kind == ETN_VAR && R->t.type == T_BYTE && p5const(&L->t))
             L->flags |= P5F_SIGNEXT;
+        /* Fixed (#1298): the same for a word value and a constant from
+           32768 to 65535 (a Long comparison): the word it stands for */
+        if (L->t.kind == ETN_VAR && L->t.type == T_WORD && p5wordconst(&R->t))
+            R->flags |= P5F_SIGNEXTW;
+        if (R->t.kind == ETN_VAR && R->t.type == T_WORD && p5wordconst(&L->t))
+            L->flags |= P5F_SIGNEXTW;
     }
     p->t.fr[0] = AP_BIN;
     p->t.fr[1] = (UBYTE)rt;
@@ -8874,6 +8907,48 @@ static BOOL p5case48(struct p5node *p)
     return m < INT32_MIN || m > INT32_MAX;
 }
 
+/* Fixed (#1298): the literal c (also under minus signs), compared with
+   the operand o: a literal with a point whose written value is whole and
+   fits a Long, beside one byte, word or long value, is the whole literal
+   of that value (spec "A constant with a point is read by its operands":
+   w=36864.0 as w=36864, w<40000.0 as w<40000, l=100000001.0 by its
+   written value): no Float comparison.  Pi (flt) and a literal without
+   its decimal value stay */
+static void p5pointwhole(struct exprtyping_node *c, const struct exprtyping_node *o)
+{
+    int negs;
+    struct exprtyping_node *k = (struct exprtyping_node *)p5literal(c, &negs);
+
+    if (!k || !k->point || k->flt || !k->dset || k->dnum % k->dden || o->kind != ETN_VAR
+        || o->type < T_BYTE || o->type > T_LONG || !p5fits(k->dnum / k->dden, T_LONG))
+        return;
+    k->num = k->dnum / k->dden;
+    k->den = 1;
+    k->point = 0;
+    k->inexact = 0;
+    k->qset = 0;
+    k->dset = 0;
+    P5(k)->whole = (ULONG)k->num;
+}
+
+/* Fixed (#1298): every comparison (= <> < > <= >=) of the tree n, before
+   it is classed (p5end): a literal with a point beside a whole value as
+   p5pointwhole says.  Down the left operands, the right ones by
+   recursion */
+static void p5cmpwhole(struct exprtyping_node *n)
+{
+    stackcheck();
+    for (; n->kind == ETN_BIN || n->kind == ETN_NEG || n->kind == ETN_NOT; n = n->l) {
+        if (n->kind != ETN_BIN)
+            continue;
+        if (exprtype_iscompare(n->op)) {
+            p5pointwhole(n->l, n->r);
+            p5pointwhole(n->r, n->l);
+        }
+        p5cmpwhole(n->r);
+    }
+}
+
 static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
@@ -8986,7 +9061,19 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             p5caseok = p5caseq.ok;
         }
     }
+    p5cmpwhole(&root->t);
     p5typewarn(&root->t, want);
+    if (wide && !p5caseok && p5const(&root->t)) {
+        /* Fixed (#1302): a Case that is an operation of constants
+           ($80+$10), classed: its value, for a Byte or Word Select
+           (selcasefits) */
+        struct p5q v = p5qdec(&root->t);
+
+        if (v.ok && v.d == 1 && v.n >= 128 && v.n <= 65535) {
+            p5caseq = v;
+            p5casefold = TRUE;
+        }
+    }
     if (bigs && !p5wideok(&root->t))
         overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
@@ -9034,6 +9121,17 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         kfold = p5norm(res.t) != want
                 && (p5literal(&root->t, &negs) ? p5litconv(root, res.t, want, &kv)
                                                : p5constconv(root, res.t, want, &kv));
+    }
+    if (p5casebits) {
+        /* Fixed (#1302): the Case evaluated again in the type of its Byte
+           or Word Select (selcasefits): the byte or word it stands for,
+           written as that type's value (no run-time conversion of a value
+           with a point) */
+        p5casebits = FALSE;
+        if (!relax && !pair && !cfetchmode && (want == T_BYTE || want == T_WORD) && p5const(&root->t)) {
+            kfold = TRUE;
+            kv = (UWORD)p5caseq.n;
+        }
     }
     /* the pass's code: the conversions of the raw Quicks (#1178) and
        getelement's spills of this evaluation whole longs */
@@ -9444,17 +9542,33 @@ static void selq48case(UWORD type)
    whole number in the range of a Byte, Word or Long Select; for a Quick
    Select a value of its range, read as a Quick (as beside a Quick in a
    comparison, "A constant with a point is read by its operands"); for a
-   Float Select every constant (the comparison is in Float).  Its code is
+   Float Select every constant (the comparison is in Float).  Fixed
+   (#1302): also a whole constant from 128 to 255 under a Byte Select and
+   from 32768 to 65535 under a Word Select (a literal, a #constant, an
+   operation of constants: p5casefold, a whole value with a point): the
+   byte or word it stands for, as in the original ("Case $90" matches
+   a.b=$90).  Its code is
    taken back and docase evaluates it again in st, as before: the
    original's code, with the value of the exact comparison.  The decision
    reads no code, so it is the same in a pass without room for the code. */
 BOOL selcasefits(UWORD st)
 {
     int64_t n = p5caseq.n, d = p5caseq.d, lo, hi;
+    BOOL bits;
 
-    if (p5wide || !p5caseok)
+    if (p5wide || (!p5caseok && !p5casefold))
         return FALSE;
-    switch (p5norm(st)) {
+    st = p5norm(st);
+    bits = d == 1 && ((st == T_BYTE && n >= 128 && n <= 255) || (st == T_WORD && n >= 32768 && n <= 65535));
+    if (bits) {
+        p5casebits = TRUE;      /* p5end: its value written as the byte or word */
+        pc = p5casepc;
+        bigpc = p5casebig;
+        return TRUE;
+    }
+    if (!p5caseok)
+        return FALSE;
+    switch (st) {
     case T_BYTE: lo = -128; hi = 127; break;
     case T_WORD: lo = -32768; hi = 32767; break;
     case T_LONG: lo = -2147483647 - 1; hi = 2147483647; break;

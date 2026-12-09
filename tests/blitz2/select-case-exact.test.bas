@@ -8,6 +8,9 @@
 ; (Case l/3 under a Float Select keeps the fraction); the same comparison in
 ; an If is exact.  Its values are the declared deviations.
 ; Correct: every Case compared exactly; r is 1 for a match, 2 for Default.
+; A whole constant from 128 to 255 under a Byte Select (Case 255 with
+; b=-1) is the byte it stands for and matches, as in the original
+; (#1302, select-case-const).
 !TestCase{fraction}
   w.w=3 : l.l=3 : f.f=3.5 : r.w=0
   Select w
@@ -53,7 +56,7 @@
     Case -1 : r=3
     Default : r=2
   End Select
-  !CheckEq{r,3,"byte_255"}
+  !CheckEq{r,1,"byte_255"}
   q.q=3 : l=65539
   Select q
     Case l : r=1
