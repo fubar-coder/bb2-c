@@ -5941,6 +5941,9 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
        where the constant is written with a point) */
     if ((p->flags & P5F_SIGNEXT) && E >= T_BYTE && E <= T_QUICK && v.d == 1 && v.n >= 128 && v.n <= 255)
         v.n -= 256;
+    /* BUG(orig) (#1298): compared with a word value (= or <>), a whole
+       constant from 32768 to 65535 is the positive Long ($00009000), the
+       word is sign-extended ($FFFF9000): the comparison never matches */
     x = p5qfloor(v);
     if (exprtyping_foldcls(&p->t) && !bit && !k && E >= T_BYTE && E <= T_QUICK) {
         /* a classed constant subtree (type-system-rework task 3.4): its
