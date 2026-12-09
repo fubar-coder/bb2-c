@@ -31,7 +31,7 @@ in the line `Fixes #1289` of the fix commit.
 
 ## 5. Documents
 
-- [ ] 5.1 `docs/libs/bb2-readme.md` (compilerlib: the token range `$D600`-`$D61B`, `q48tof` and its contract, the size), `docs/blitz2/expression-types.md` (the conversion of a 48.16 value to a Float: the rule of Q1, the fold), `docs/blitz2/deviations.md` (the compilerlib row beside `f2l`, `f2q`, `q48sat`), `tests/README.md` where it lists compilerlib's tokens (`bcompilerlib`), `docs/blitz2/expression-tree.md` if it describes `p5q48tof`. Commit `docs: the conversion of a 48.16 value to a float through q48tof`. Verify: the docs checks of the build; `ctest --preset host`; results byte-identical (`ctest --preset all -R 'compiler_prev|corpus_cd_prev'` with an empty list).
+- [x] 5.1 `docs/libs/bb2-readme.md` (compilerlib: the token range `$D600`-`$D61B`, `q48tof` and its contract, the size), `docs/blitz2/expression-types.md` (the conversion of a 48.16 value to a Float: the rule of Q1, the fold), `docs/blitz2/deviations.md` (the compilerlib row beside `f2l`, `f2q`, `q48sat`), `tests/README.md` where it lists compilerlib's tokens (`bcompilerlib`), `docs/blitz2/expression-tree.md` if it describes `p5q48tof`. Commit `docs: the conversion of a 48.16 value to a float through q48tof`. Verify: the docs checks of the build; `ctest --preset host`; results byte-identical (`ctest --preset all -R 'compiler_prev|corpus_cd_prev'` with an empty list).
 
 ## 6. Batch
 
