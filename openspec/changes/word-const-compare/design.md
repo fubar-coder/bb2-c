@@ -159,19 +159,40 @@ so (`a=144.0`: the value is exact in 16.16, so `ETY_EXACT` compares it
 exactly after the sign extension); only the beyond-Quick-range Word form
 needs the typing change. Beside a Long, a Quick or a Float value nothing
 changes, and neither does a point constant whose value is not whole or is
-outside 32768..65535 (`w<40000.0` stays a Float comparison).
+outside 32768..65535 stay as they are for `=`/`<>`/`Case` (a whole point value outside 32768..65535 is, in every comparison, its whole constant: `w<40000.0` is the Long comparison `w<40000`, see below).
 
-Conflict with the main spec (CLAUDE.md rule 2, reported, not resolved): the
-requirement "A constant with a point is read by its operands" says a
-constant with a point "SHALL never be whole" and is a Float where it is not
-exact in 16.16 and no Quick is the other operand; "Comparisons compare the
-full value" says exact values are compared "without converting them
-first". The user's decision makes `36864.0` compared with a Word the whole
-constant 36864 (and so the sign-extended -28672), which is an exception
-beside both, as #978's exception is (D5). The new requirement says so; the
-two main requirements are not modified, and the coordinator/user is asked
-in the report whether the exception should instead be written into "A
-constant with a point is read by its operands" itself.
+The main requirement "A constant with a point is read by its operands"
+said a constant with a point "SHALL never be whole" and is a Float where it
+is not exact in 16.16 and no Quick is the other operand. The user does not
+see an exception (2026-12-09): "Ich verstehe nicht, weshalb das eine
+Ausnahme ist: Es wird als Bruch mit Nenner 1 gespeichert. Dies ist effektiv
+eine Ganzzahl. Wenn also ein Vergleich (hier: `=`) auf der einen Seite ein
+`Word` hat, warum dann die effektive Ganzzahl nicht als Word-Wert
+verarbeiten, falls es in ein Word passt?" So the requirement is MODIFIED
+(D5) and states the rule: beside a whole operand (Byte, Word, Long) in a
+comparison, a constant with a point whose value is whole is the whole
+constant of that value. "Comparisons compare the full value" is not
+touched.
+
+The reach (user, 2026-12-09, "Option 1, ABER: `>`, bzw, `<` ist ja nicht
+sinnvoll bei z.B. einem Vergleich Word vs `36864.0`?"): comparisons only.
+The coordinator's reading, shown to the user: `=`, `<>` and `Case` take the
+bit pattern of a Byte or Word value (#1298, #978, #1302); `<`, `>`, `<=`,
+`>=` stay mathematical with the whole value (`w<36864.0` is true for every
+word, as `w<36864`: the sign-extended -28672 is less than 36864), compared
+without a Float, so no word-width marking for them (the mark is for
+`=`/`<>`/`Case` only). Out of scope: the other operations with a whole
+operand (`l+36864.0` as a Long addition), an issue of its own (proposal).
+
+A change of today's code that the ordering part makes: `w<40000.0` is a
+Float comparison today (measurement `less_point`, code F; a constant beyond
+the Quick range has the class Float), and so is `a<40000.0` and `l<100000.0`
+beside a Byte or Long; they become Long comparisons of the whole value, so
+executables change (and shrink: no FFP call). A whole value with a point
+inside the Quick range (`w<100.0`) is the exact comparison (`ETY_EXACT`) of
+the same value today; whether its code changes is for the implementer to
+read in the pass; the prev list shows it. A whole value that does not fit a
+Long (`l<3000000000.0`) stays as it is.
 
 `Point: the typing of a whole-valued point constant beside a Word value is changed in the pass (p5binpre/p5encode's FFP branch); a missed form keeps the Float comparison — L2 Possible / I2 Medium / E2 Reasoned → Monitor (the test covers every element form and surrounding with the point form)`
 
@@ -222,7 +243,9 @@ that #978 stays.
 Two ADDED requirements in `compiler/expression-types`: the Word rule for
 `=` and `<>` (a point value by its value), and a requirement of its own for
 `Case` (Byte and Word, the original's result for these constants, the
-controls that stay exact). One MODIFIED requirement, "A whole constant from
+controls that stay exact). Two MODIFIED requirements: "A constant with a point is read by its
+operands" (copied whole from the main spec, with the rule for a whole value
+beside a whole operand in a comparison, and its scenarios), and "A whole constant from
 128 to 255 compared with a Byte variable is the byte it stands for",
 copied whole from the main spec, changed only where it names `Case`: the
 requirement says the `Case` of a `Select` is a context that keeps the
@@ -230,8 +253,7 @@ constant (main spec: "Every other Byte context (`a.b=200`, arithmetic,
 `Case`)"); it now refers to the `Case` requirement. The requirements
 "Comparisons compare the full value" and "A constant expression is
 computed like its variable form" are not modified: #978's exception stands
-beside them the same way, without a MODIFIED delta (the conflict with
-"A constant with a point is read by its operands" is named in D3).
+beside them the same way, without a MODIFIED delta.
 
 `Point: no MODIFIED of the general requirements — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
 
@@ -322,13 +344,10 @@ of D3).
 
 ## Contradictions (rule 2, named, not resolved)
 
-- The user's decision for `36864.0` beside a Word (D3) against the main
-  spec's "A constant with a point is read by its operands" ("SHALL never be
-  whole"; a Float where it is not exact in 16.16) and "Comparisons compare
-  the full value": the new requirement is an exception beside both, as
-  #978's is. Reported; to be settled by the coordinator/user (an exception
-  beside the requirements, or a change to "A constant with a point is read
-  by its operands").
+- Settled (2026-12-09): the user's decision for `36864.0` beside a Word (D3)
+  against the main requirement "A constant with a point is read by its
+  operands" ("SHALL never be whole"): that requirement is MODIFIED, the
+  rule is general for comparisons (D3, D5), no exception.
 - #1238's recorded fix (a `Case` compares the exact values; test case
   `byte_255`, corpus program `t14_select`) against the originals' result
   for 128..255 / 32768..65535, which the user wants back (#1302). The user's
