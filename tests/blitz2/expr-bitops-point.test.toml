@@ -1,0 +1,17 @@
+# expr-bitops-point.test.bas: an extension of the port (#1235, the
+# operand-only type system; the user's decision of 2026-12-08); the original
+# refuses a constant with a point as an operand of a bit operator, so
+# nothing runs in its cells of the case point_constant
+extension = 1235
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's compile result (blitz2 1.95 with the CD's libraries), as measured:
+[deviations."compiler=orig195,case=point_constant"]
+compile = "== \"error 15 Illegal Operator for Type\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"

@@ -1,0 +1,34 @@
+# expr-bitops.test.bas: BitTst, BitSet, BitClr and BitChg with variables
+# (#1295); the original and the port give the same values (blitz2 1.95 with
+# the CD's libraries, measured), no deviations.  A Float operand is refused
+# (the data sources expr-bitops.test/float-*.bas; the error line is the line
+# of the statement).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"float-const-left.bas" = "basic-compile"
+"float-const-right.bas" = "basic-compile"
+"float-left-bitchg.bas" = "basic-compile"
+"float-left-bitclr.bas" = "basic-compile"
+"float-left-bitset.bas" = "basic-compile"
+"float-left-bittst.bas" = "basic-compile"
+"float-right-bitchg.bas" = "basic-compile"
+"float-right-bitclr.bas" = "basic-compile"
+"float-right-bitset.bas" = "basic-compile"
+"float-right-bittst.bas" = "basic-compile"
+
+[asserts]
+"data.float-const-left.bas" = "== \"error 2 Illegal Operator for Type\""
+"data.float-const-right.bas" = "== \"error 2 Illegal Operator for Type\""
+"data.float-left-bitchg.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-left-bitclr.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-left-bitset.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-left-bittst.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-right-bitchg.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-right-bitclr.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-right-bitset.bas" = "== \"error 3 Illegal Operator for Type\""
+"data.float-right-bittst.bas" = "== \"error 3 Illegal Operator for Type\""
