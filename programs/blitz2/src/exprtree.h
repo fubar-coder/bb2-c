@@ -199,8 +199,8 @@ enum {
     ELF_REF = 128,              /* LABEL: the reference to the label is made at emit */
     ELF_LOCAL = 256,            /* VAR, ADDROF, the node VAR and a STEP: a local variable
                                    (varmode: its a4 offset) */
-    ELF_SIGNEXT = 512,          /* CONST: compared with a byte value: the byte it stands
-                                   for, sign-extended (#978) */
+    ELF_SIGNEXT = 512,          /* CONST: a Word leaf compared with a byte value: the byte it
+                                   stands for, sign-extended (#978) */
     ELF_DROP = 1024,            /* VAR: a comparison's left operand: the conversion not
                                    written, its own type kept (#1177) */
     ELF_FFP = 2048,             /* CONST: a comparison's left operand made a whole number:
