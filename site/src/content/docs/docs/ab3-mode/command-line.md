@@ -140,6 +140,7 @@ change the executable. Each warning has a name:
 | `datafrac` | A number with a fraction in `Data.b` loses its fraction. |
 | `constfrac` | A constant with a fraction loses it as a shift count, a bit operand or a bit number. |
 | `decwrap` | A calculation of whole numbers written in decimal is beyond the range of a Long and keeps only its low 32 bits where a whole number is needed. |
+| `decpattern` | A whole constant written in decimal is compared as a bit pattern: `=`, `<>` or a `Case` reads it as the byte, word or long it gives (`w=36864` as `w=$9000`). |
 
 All but `resclash` concern the type of an expression and are explained
 in [The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings).

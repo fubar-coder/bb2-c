@@ -197,9 +197,11 @@ The original prints `not equal`. Only `If w=-28672` matched.
 
 In `=` and `<>` with a word, a constant from 32768 to 65535 stands for
 the word it gives, as in the assignment. This holds for a number, a named
-constant, a calculation of constants (`If w=$8000+$1000`) and a whole
-number written with a point (`If w=36864.0`) alike. The program prints
-`equal`, and `If w=-28672` still matches. A value outside that range,
+constant, a calculation of constants (`If w=$8000+$1000`), a whole
+number written with a point (`If w=36864.0`) and a calculation with a
+point whose value is whole (`If w=36864.0+0`,
+[A calculation with a point whose value is whole](#point-calc-whole-cmp))
+alike. The program prints `equal`, and `If w=-28672` still matches. A value outside that range,
 such as `36864.5` or `$19000`, never matches. The order comparisons stay
 as they were: `w<40000` is true for every word.
 
@@ -571,6 +573,9 @@ Long. Beside a Quick, a calculation is computed in the 48.16 format
 and there a whole number up to 140737488355327 (2^47-1) is accepted with
 its written value, also when it is compared with a Quick
 ([A Quick compared with a whole number beyond the Long range](#quick-compare-beyond-long)).
+So is a number written in decimal that is compared with a Byte, Word or
+Long
+([A whole number beyond the Long range compared with a Byte, Word or Long](#whole-cmp-beyond-long)).
 A calculation of whole numbers, such as `65536*65536`, is not refused:
 it keeps its exact value up to the same limit
 ([A calculation of whole numbers beyond the Long range](#decimal-calc-beyond-long)).
@@ -610,11 +615,12 @@ A calculation of whole numbers written in decimal, such as
 ([A calculation of whole numbers beyond the Long range](#decimal-calc-beyond-long)).
 A named constant such as `#k=2147483648` is a Long and keeps the Long
 with the same bits, as in the original: with `q.q=1`, `q<#k` is false.
-A single number compared with a Long or Word variable stays that Long
-too: with `l.l=1`, `l<2147483648` is false, while the calculation
-`l<2147483647+1` is compared with its exact value and is true. Where you
-mean a number beyond the Long range, write it into the comparison, not
-into a named constant.
+A single number written in decimal and compared with a Byte, Word or
+Long keeps its written value in `<`, `>`, `<=` and `>=` as well: with
+`l.l=1`, `l<2147483648` is true
+([A whole number beyond the Long range compared with a Byte, Word or Long](#whole-cmp-beyond-long)).
+Where you mean a number beyond the Long range, write it into the
+comparison, not into a named constant.
 
 Issue: [A Quick compared with a whole constant beyond the Long range takes its low 32 bits (If q<4294967296) (#1318)](https://github.com/fubar-coder/bb2-c/issues/1318).
 
@@ -654,7 +660,7 @@ a value beyond the Long range becomes depends on where it is used:
 * In `=`, `<>` and a `Case`, a value from 2147483648 to 4294967295
   beside a Long stands for the Long with the same bits, as a single
   number of that range does: with `l.l=-2147483648`, `l=2147483647+1` is
-  true. A value with more bits than the other side has is never equal,
+  true, with the warning `decpattern`. A value with more bits than the other side has is never equal,
   and `<>` is always true: with `l.l=0`, `l=65536*65536` is false and
   `Case 65536*65536` is not taken, and with `w.w=0`, `w=2147483647+1` is
   false.
@@ -684,6 +690,77 @@ warning `decwrap`. A calculation that is "Numeric Over Flow" in the port
 gave a wrapped value in the original; write the value you meant.
 
 Issue: [A decimal constant calculation beyond the Long range wraps silently (q<2147483648+0, #c=2147483647+1) (#1321)](https://github.com/fubar-coder/bb2-c/issues/1321).
+
+#### A whole number beyond the Long range compared with a Byte, Word or Long {#whole-cmp-beyond-long}
+
+```
+l.l=1 : w.w=-1
+; original: no line (compared with -2147483648)    port: a
+If l<2147483648 Then NPrint "a"
+; original: no line (compared with 0)              port: b
+If l<4294967296 Then NPrint "b"
+; original: c (compared with -1)                   port: no line
+If w=4294967295 Then NPrint "c"
+End
+```
+
+The original read a whole number beyond the Long range as the Long with
+the same low 32 bits, also in a comparison with a Byte, Word or Long.
+The port compares with the number as written, up to 140737488355327
+(2^47-1):
+
+* In `<`, `>`, `<=` and `>=` it is the exact value: `l<2147483648` is
+  true for every Long, `l>=2147483648` false.
+* In `=`, `<>` and a `Case`, a number from 2147483648 to 4294967295
+  beside a Long stays the Long with the same bits, as in the original:
+  with `l.l=-1`, `l=4294967295` is true, with the warning `decpattern`.
+* A number that does not fit the width even as a bit pattern is never
+  equal: beside a Byte or Word every number beyond the Long range,
+  beside a Long one beyond 4294967295 or below -2147483648. `=` is
+  false, `<>` true, and the `Case` is not taken.
+
+A number written with `$` or `%`, and a named constant, stay the Long
+with the same bits, as in the original: with `l.l=1`, `l<$80000000` is
+false.
+
+**What to change:** nothing where you meant the number written. Where a
+program relies on the Long with the same bits, write the number with
+`$`: `l<$80000000` instead of `l<2147483648`.
+
+Issue: [A lone decimal literal beyond the Long range compared with a Byte, Word or Long takes its low 32 bits (If l<2147483648 is false) (#1327)](https://github.com/fubar-coder/bb2-c/issues/1327).
+
+#### A calculation with a point whose value is whole {#point-calc-whole-cmp}
+
+```
+w.w=-28672 : a.b=-56
+; original: no line                 port: a
+If w=36864.0+0 Then NPrint "a"
+; original: no line                 port: b
+If a=400.0/2 Then NPrint "b"
+; original: 2147483647              port: 1410065408
+r.l=1e5*1e5 : NPrint r
+End
+```
+
+A calculation of numbers with a point, such as `36864.0+0` or
+`73728.0/2`, can have a whole value. The original compared it with a
+Byte, Word or Long as a Float, so it never matched the word or byte it
+stands for, while `w=36864.0` alone did
+([A word compared with 32768 to 65535](#word-compare)).
+
+The port takes such a calculation, when its exact value is whole, as
+that whole number beside a Byte, Word or Long and as the `Case` of a
+`Select`: `w=36864.0+0` is compared as `w=36864`, with the warning
+`decpattern`. With `l.l=-2`,
+`l=4294967293.5+0.5` and `l=4294967294.0` are true; the original refused
+both with "Numeric Over Flow". Where a whole number is needed, as in a
+Long destination or before `AND`, a value beyond the Long range keeps its
+low 32 bits, with the warning `decwrap`: `r.l=1e5*1e5` is 1410065408, and
+`(4294967297.0*1) AND 255` is 1, which the original refused with
+"Illegal Operator for Type". A calculation with a variable, such as
+`w+36864.0`, keeps its usual type.
+
+Issue: [A decimal calculation with a point whose value is whole is compared as a Float (w=36864.0+0 never matches the word $9000) (#1334)](https://github.com/fubar-coder/bb2-c/issues/1334).
 
 ### Operations {#expressions-and-statements}
 

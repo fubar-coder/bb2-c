@@ -204,6 +204,15 @@ Five more warnings name a conversion that loses a value:
   operand of a shift (`l.l=2147483647+1` is -2147483648)
   ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)).
 
+One more warning, `decpattern` ("Decimal constant compared as a bit
+pattern"), names a comparison in which `=`, `<>` or a `Case` reads a
+whole constant written in decimal as the bit pattern of a Byte (128 to
+255), a Word (32768 to 65535) or a Long (2147483648 to 4294967295). With
+`w.w=$9000`, `w=36864` is true, because 36864 stands for the word $9000
+([A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare)).
+`w=36864.0`, `w=36863.5+0.5` and `l=4294967295` warn the same way.
+Written with `$` or `%`, as in `w=$9000`, the comparison does not warn.
+
 For `quickwrap`, a calculation with a number written with `$` or `%`
 counts as written with them, and so does a `#` constant whose definition
 has such a number, and every constant of a resident: `fl.q=$8000`,

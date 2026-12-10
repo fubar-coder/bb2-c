@@ -247,11 +247,13 @@ r.l=l*0.5 : NPrint r           ; original: -1   port: -2
 destination rounds it down to -2.
 
 Comparisons are the exception. Compared with a single Byte, Word or Long
-value, such as a variable, a whole number written with a point that fits
-a Long is that whole number: `w=36864.0` is compared as `w=36864`,
-`w<40000.0` as `w<40000`. A calculation on the other side, as in
-`w+1<40000.0`, is compared as a Float
-([A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare)).
+value, such as a variable, a whole number written with a point is that
+whole number, and so is a calculation of numbers with a point whose value
+is whole: `w=36864.0` and `w=36864.0+0` are compared as `w=36864`,
+`w<40000.0` as `w<40000`. A calculation with a variable on the other
+side, as in `w+1<40000.0`, is compared as a Float
+([A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare),
+[A calculation with a point whose value is whole](/docs/compared-with-original/expressions/#point-calc-whole-cmp)).
 
 A constant that is a Float is the Float nearest to the value written,
 whether it stands alone or in a calculation of constants: `f.f=1.3` and

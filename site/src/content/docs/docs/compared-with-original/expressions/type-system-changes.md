@@ -100,12 +100,19 @@ Issue [#1182](https://github.com/fubar-coder/bb2-c/issues/1182) ·
 a.b=$90 : w.w=$9000
 If a=$90 Then NPrint "byte"          ; original: no line    port: byte
 If w=$9000 Then NPrint "word"        ; original: no line    port: word
+If w=36864.0+0 Then NPrint "point"   ; original: no line    port: point
 ```
 
+A calculation with a point whose value is whole counts as that whole
+number. Written in decimal, as in `w=36864`, such a comparison gives the
+warning `decpattern`.
+
 Issues [#978](https://github.com/fubar-coder/bb2-c/issues/978),
-[#1298](https://github.com/fubar-coder/bb2-c/issues/1298) ·
+[#1298](https://github.com/fubar-coder/bb2-c/issues/1298),
+[#1334](https://github.com/fubar-coder/bb2-c/issues/1334) ·
 [A byte compared with 128 to 255](/docs/compared-with-original/expressions/#byte-compare),
-[A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare)
+[A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare),
+[A calculation with a point whose value is whole](/docs/compared-with-original/expressions/#point-calc-whole-cmp)
 
 ## `NOT`, `AND`, `OR` and `EOR` on a Quick {#bit-operators}
 
@@ -172,24 +179,31 @@ Issue [#1238](https://github.com/fubar-coder/bb2-c/issues/1238) ·
 
 ## Whole numbers beyond the Long range {#beyond-long}
 
-A calculation of decimal numbers, and a number compared with a Quick,
-keep their value beyond the Long range (up to 2^47-1).
+Decimal numbers and calculations keep their value beyond the Long range
+(up to 2^47-1) in comparisons and calculations.
 
 ```
-q.q=1 : l.l=1
+q.q=1 : l.l=1 : w.w=-1
 If q<2147483648 Then NPrint "a"      ; original: no line       port: a
-If l<2147483647+1 Then NPrint "b"    ; original: no line       port: b
+If l<2147483648 Then NPrint "b"      ; original: no line       port: b
+If l<2147483647+1 Then NPrint "c"    ; original: no line       port: c
+If w=4294967295 Then NPrint "d"      ; original: d             port: no line
 NPrint 100000*100000                 ; original: 1410065408    port: 1E+10
 r.l=(2147483647+1)/2 : NPrint r      ; original: -1073741824   port: 1073741824
 ```
 
-Stored into a Byte, Word or Long, the value wraps as before:
-`l.l=2147483647+1` is -2147483648, with the warning `decwrap`.
+In `=` and `<>` with a Long, a number from 2147483648 to 4294967295
+stays the Long with the same bits: with `l.l=-1`, `l=4294967295` is
+true, with the warning `decpattern`. Stored into a Byte, Word or Long,
+the value wraps as before: `l.l=2147483647+1` is -2147483648, with the
+warning `decwrap`.
 
 Issues [#1318](https://github.com/fubar-coder/bb2-c/issues/1318),
-[#1321](https://github.com/fubar-coder/bb2-c/issues/1321) ·
+[#1321](https://github.com/fubar-coder/bb2-c/issues/1321),
+[#1327](https://github.com/fubar-coder/bb2-c/issues/1327) ·
 [A Quick compared with a whole number beyond the Long range](/docs/compared-with-original/expressions/#quick-compare-beyond-long),
-[A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)
+[A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long),
+[A whole number beyond the Long range compared with a Byte, Word or Long](/docs/compared-with-original/expressions/#whole-cmp-beyond-long)
 
 ## The issues {#issues}
 
@@ -223,3 +237,7 @@ Issues [#1318](https://github.com/fubar-coder/bb2-c/issues/1318),
   [A Quick compared with a whole number beyond the Long range](/docs/compared-with-original/expressions/#quick-compare-beyond-long)
 * [#1321](https://github.com/fubar-coder/bb2-c/issues/1321):
   [A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)
+* [#1327](https://github.com/fubar-coder/bb2-c/issues/1327):
+  [A whole number beyond the Long range compared with a Byte, Word or Long](/docs/compared-with-original/expressions/#whole-cmp-beyond-long)
+* [#1334](https://github.com/fubar-coder/bb2-c/issues/1334):
+  [A calculation with a point whose value is whole](/docs/compared-with-original/expressions/#point-calc-whole-cmp)
