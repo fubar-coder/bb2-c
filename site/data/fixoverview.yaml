@@ -9302,3 +9302,12 @@ rows:
     short: "Debug info holds only the labels, not every constant with a random value."
     page: compiled-programs
     anchor: the-executable
+  - issue: 1354
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Macro"
+    text: "A `~constant~` behind a macro call and a blank inserts only its text: `!p ~1~!q` is the same as `!p 1!q`, and a macro call behind the constant is expanded; the original took the constant as the rest of the line, left later macro calls unexpanded (\"Syntax Error\") and read the rest of the line from a freed buffer after a second macro call."
+    short: "A `~constant~` behind a macro call keeps the rest of the line."
+    page: language
+    anchor: macros
