@@ -182,7 +182,6 @@ NORETURN void selerrz(void);       /* "Select without End Select" */
 NORETURN void unterr1(void);       /* "Until without Repeat" */
 NORETURN void unterr2(void);       /* "Repeat Block too large" */
 NORETURN void unterr3(void);       /* "Repeat without Until" */
-NORETURN void vbokerr1(void);      /* "AbortVBOK MUST be in a SETINT 5" */
 NORETURN void errerr1(void);       /* "SetErr not allowed in Procedures" */
 NORETURN void errerr2(void);       /* "Can't nest SetErr" */
 NORETURN void errerr3(void);       /* "End SetErr without SetErr" */
@@ -193,11 +192,9 @@ NORETURN void eselerr(void);       /* "End Select without Select" */
 NORETURN void cbraerr(void);       /* "Previous Case Block too Large" */
 NORETURN void caseerr(void);       /* "Case Without Select" */
 NORETURN void b2tokeerr(void);       /* "Illegal TokeJsr token number" */
-NORETURN void opterr(void);        /* "Optimizer Error! - $ffff,$ffff." (opchars/opchars2 never patched) */
 NORETURN void blitzerr(void);      /* "Only Available in Blitz mode" */
 NORETURN void amigaerr(void);      /* "Only Available in Amiga mode" */
 NORETURN void interr4(void);       /* "Illegal Interrupt Number" */
-NORETURN void interr5(void);       /* "Illegally nested Interrupts" */
 NORETURN void interr3(void);       /* "Can't use Set/ClrInt in Local Mode" */
 NORETURN void interr(void);        /* "End SetInt without SetInt" */
 NORETURN void interr2(void);       /* "SetInt without End SetInt" - sets linenumat=intline first */
@@ -215,17 +212,13 @@ NORETURN void illdirerr(void);     /* "Can't Create in Direct Mode" */
 NORETURN void nosuperr(void);      /* "Not Supported" */
 NORETURN void freeerr(void);       /* "Illegal Token" */
 NORETURN void mbovererr(void);     /* "Macro Buffer Overflow" */
-NORETURN void illvgerr(void);      /* "Illegal VGoto/VGosub Parameter" */
 NORETURN void notqerr(void);       /* "No Terminating Quote" */
-NORETURN void illcgeterr(void);    /* "Can't Use Constant" */
 NORETURN void illconerr(void);     /* "Can't Assign Constant" */
 NORETURN void redimerr(void);      /* "Illegal number of Dimensions" */
 NORETURN void illeolerr(void);     /* "Garbage at End of Line" */
 NORETURN void illelseerr(void);    /* "Illegal Else in While Block" */
-NORETURN void illgotoerr(void);    /* "Can't Goto/Gosub a Procedure" */
 NORETURN void illtraperr(void);    /* "Illegal Trap Vector" */
 NORETURN void illimmerr(void);     /* "Illegal Immediate Value" */
-NORETURN void illabserr(void);     /* "Illgeal Absolute" */
 NORETURN void illdiserr(void);     /* "Illegal Displacement" */
 NORETURN void illsizeerr(void);    /* "Illegal Assembler Instruction Size" */
 NORETURN void illeaerr(void);      /* "Illegal Assembler Addressing Mode" */
@@ -237,7 +230,6 @@ NORETURN void laberr(void);        /* "Illegal Label Name" */
 NORETURN void modeerr(void);       /* "End NewType without NewType" */
 NORETURN void notypeerr(void);     /* "Type Not Found" */
 NORETURN void illtypeerr(void);    /* "Illegal Type" */
-NORETURN void offerr(void);        /* "Duplicate Offset" */
 NORETURN void overerr(void);       /* "Numeric Over Flow" */
 NORETURN void toolongerr(void);    /* "Type too Big" */
 NORETURN void rongtypeerr(void);   /* "Mismatched Types" */
@@ -247,44 +239,31 @@ NORETURN void pointerr(void);      /* "Element isn't a pointer" */
 NORETURN void noleterr(void);      /* "Can't Assign Expression" */
 NORETURN void illoperr(void);      /* "Illegal Operator for Type" */
 NORETURN void mismatcherr(void);   /* "Type Mismatch" */
-NORETURN void arraldimerr(void);   /* "Array already Dim'd" */
 NORETURN void nonewerr(void);      /* "Can't Create Variable inside Dim" */
-NORETURN void arrnotdimd(void);    /* "Array not Dim'd" */
-NORETURN void noconsterr(void);    /* "Constant not defined" */
-NORETURN void alconsterr(void);    /* "Constant already defined" */
 NORETURN void ilconsterr(void);    /* "Illegal Constant" */
 NORETURN void noliberr(UWORD libnum); /* "Library not Found : $XXXX." (asm: d1.w, hexascii into liberrnum) */
 NORETURN void notokerr(UWORD token);  /* "Token Not Found : $XXXX." (asm: d1.w, hexascii into tokerrnum) */
 NORETURN void duplaberr(void);     /* "Duplicate Label" */
 NORETURN void nolaberr(void);      /* "Label not Found" */
-NORETURN void typeiferr(void);     /* "Can't Compare Types" */
 NORETURN void noiferr(void);       /* "End Condition without Condition" */
 NORETURN void bigiferr(void);      /* "If Block too Large" */
 NORETURN void badenderr(void);     /* "Illegaly nested Condition" */
 NORETURN void dupmacerr(void);     /* "Macro already Defined" */
-NORETURN void macnesterr(void);    /* "Can't create Macro inside Macro" */
 NORETURN void macenderr(void);     /* "Macro without End Macro" - sets linenumat=macline first */
 NORETURN void macbigerr(void);     /* "Macro too Big" */
-NORETURN void tmmacerr(void);      /* "Macros Nested too Deep" */
 NORETURN void nomacerr(void);      /* "Macro not Found" */
 NORETURN void comerr(void);        /* "Too many comma's in Let" */
 NORETURN void nocomerr(void);      /* "Can't use comma in Let" */
-NORETURN void conintype(void);     /* "Can't use a Constant in New Type" */
 NORETURN void alincerr(void);      /* "Already Included" */
 NORETURN void noincerr(void);      /* "Can't open Include" */
 NORETURN void readerr(void);       /* "Error Reading File" */
-NORETURN void toifmacerr(void);    /* "If Macro's Nested too Deep" */
 NORETURN void noenderr(void);      /* "If Without End If" */
 NORETURN void dupprocerr(void);    /* "Duplicate Procedure name" */
-NORETURN void duplocerr(void);     /* "Duplicate parameter variable" */
 NORETURN void noprocerr(void);     /* "Procedure not found" */
 NORETURN void toovarerr(void);     /* "Too many parameters" */
-NORETURN void illvarerr(void);     /* "Illegal Parameter Type" */
 NORETURN void nopenderr(void);     /* "Unterminated Procedure" */
 NORETURN void illprocerr(void);    /* "Illegal Procedure Call" */
-NORETURN void functypeerr(void);   /* "Illegal Function Type" */
 NORETURN void illprocperr(void);   /* "Illegal Parameter Type" */
-NORETURN void extlaberr(void);     /* "Can't Access Label" */
 NORETURN void sreterr(void);       /* "Illegal Procedure return" */
 NORETURN void sharederr(void);     /* "Shared outside of Procedure" */
 NORETURN void dupsherr(void);      /* "Variable already Shared" */
@@ -292,8 +271,6 @@ NORETURN void badforerr(void);     /* "Bad Type for For...Next" */
 NORETURN void noforerr(void);      /* "Next without For" */
 NORETURN void bigforerr(void);     /* "For...Next Block to Long" */
 NORETURN void nonexterr(void);     /* "For Without Next" */
-NORETURN void zprocerr(void);      /* "Can't Nest Procedures" */
-NORETURN void nodimerr(void);      /* "Can't Dim Globals in Procedures" */
 NORETURN void noconerr(void);      /* "Can't Convert Types" */
 NORETURN void baddaterr(void);     /* "Bad Data" */
 NORETURN void nociferr(void);      /* "CEND without CNIF/CSIF..." */
