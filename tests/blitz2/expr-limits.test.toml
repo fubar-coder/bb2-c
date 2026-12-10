@@ -8,6 +8,8 @@
 "right30.bas" = "basic-compile"
 "minus64.bas" = "basic-compile"
 "nesting65.bas" = "basic-compile"
+"elements33.bas" = "basic-compile"
+"funcs32-cmake.bas" = "basic-compile"
 
 [asserts]
 "data.brackets64.bas" = "== \"error 10 Precedence Stack Overflow\""
@@ -17,3 +19,5 @@
 "data.right30.bas" = "== \"error 11 Expression too Complex\""
 "data.minus64.bas" = "== \"error 12 Precedence Stack Overflow\""
 "data.nesting65.bas" = "== \"error 8 Expression too Complex\""
+"data.elements33.bas" = "== \"error 11 Expression too Complex\""
+"data.funcs32-cmake.bas" = "== \"error 14 Expression too Complex\""
