@@ -375,6 +375,7 @@ void asmfixer(void)
         else
             srcptr = *(UBYTE **)node->text; /* pointer to real text */
         asmtype = 0;
+        constfixat(node->defs);         /* Fixed (#1362): constvalat */
         val = (LONG)evalconst3(&c, NULL);
         node = (struct asmnode *)asmbuff;
         if (!eos(c) && c != '(' && c != ',')
@@ -498,6 +499,7 @@ void insasm(const struct asment *e, ULONG addr, UWORD mode)
     UBYTE *s, *d;
 
     n->line = linenumat;
+    n->defs = constdefs();              /* Fixed (#1362) */
     n->next = firstasm;
     firstasm = n;
     n->addr = addr;

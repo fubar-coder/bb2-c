@@ -366,8 +366,28 @@ void freelabels(void);              /* 7878 labels after lastrescon + refs */
    a resident, of the AB3 extension and of the debugger is a pattern
    (fetchconst, round tree Q16: their notation is not stored). */
 BOOL constpattern(const struct label *l);
+/* No asm counterpart (the warning quickwrap; Q16 of 2026-11-29): the label
+   is a constant of a resident (the labels from firstlabel to lastrescon) */
+BOOL isrescon(const struct label *l);
 void setconstpattern(struct label *l, BOOL pat);
 void constpatclear(void);
+/* No asm counterpart (Fixed (#1362)): a #constant in an inline-assembler
+   operand or Dc element has the value at the operand's line, as in BASIC;
+   one defined only after it has its value at the end of the pass, like a
+   label (the original evaluates every operand at the end of the pass,
+   asmfixer, with the last value of a redefined constant).  constdefs: the
+   definitions so far in the pass (insasm keeps it in the asm node);
+   constdefine: a definition of l at the line (handleconst; created: l is
+   new), before its value is set; constfixat:
+   asmfixer evaluates a node with these definitions before it; constvalat:
+   the value of the constant l there (in asmfixer, constmode -1; else the
+   value now); constredefclear: forget the definitions (freelabels,
+   freeres). */
+ULONG constdefs(void);
+void constdefine(struct label *l, BOOL created);
+void constfixat(ULONG defs);
+ULONG constvalat(const struct label *l);
+void constredefclear(void);
 void freepends(void);               /* 7906 firstpend */
 void freeprocs(void);               /* 7918 firstproc */
 void freetypes(struct type *t);     /* 7933 NewType list + fields */

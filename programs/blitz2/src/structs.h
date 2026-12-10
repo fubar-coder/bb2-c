@@ -290,11 +290,14 @@ struct asmnode {
     UBYTE type;             /* 16 0 = indirect (text is a pointer into the
                                   source), else direct */
     UBYTE pad;              /* 17 (the text stays even: a pointer) */
-    UBYTE text[];           /* 18 text\0 or pointer */
+    ULONG defs;             /* 18 the #constant definitions before the
+                                  operand (constdefs; Fixed (#1362), not in
+                                  blitz2.s) */
+    UBYTE text[];           /* 22 text\0 or pointer */
 };
 OFFS(asmnode, addr, 4); OFFS(asmnode, mode, 8); OFFS(asmnode, flag, 10);
 OFFS(asmnode, line, 12); OFFS(asmnode, size, 14); OFFS(asmnode, type, 16);
-OFFS(asmnode, text, 18);
+OFFS(asmnode, defs, 18); OFFS(asmnode, text, 22);
 
 /* registers handed to an asm checker routine (asmmac abcdchk, movechk ...,
    called by asmit via asment.chk).  The checker may modify every field. */
