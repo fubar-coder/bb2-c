@@ -936,7 +936,7 @@ requirement #1248 modified.
 
 *Answered* 2026-12-10 (round `first-release`, entry "#1321/#1325 after the measurement", follow-up on Q21): "Own change after this (Recommended)". Option (a): not in this change; issue #1328, a change of its own right after this one (counted on the CD first). The contradiction named above stays in the code until #1328 is done; it is no longer open for this change (proposal, "Not in scope"; the requirement "The notation of a whole constant decides only its type" names #1328).
 
-**Q22. How far task 3.6's whole reading reaches.** The recorded approach
+**Q22. How far task 3.6's whole reading reaches.** *Answered 2026-12-10: "Comparisons and whole uses (Recommended)" — option (a).* The recorded approach
 (entry "decimal-constant-intent: task 3.6 for the values still wrong") is
 "a constant subtree of decimal numbers whose exact value is whole is
 classed as a whole constant, 48.16 beyond the Long range, not Float". The
@@ -988,7 +988,7 @@ main spec states them. Under (b) the change is updated before 3.6
 starts.
 
 **Q23. `longwrap` or `decwrap` for a constant with a point written in
-decimal.** The coordinator's brief for 3.6: "`decwrap` instead of
+decimal.** *Answered 2026-12-10: "decwrap only for 3.6's cases (Recommended)" — option (a).* The coordinator's brief for 3.6: "`decwrap` instead of
 `longwrap` where the value is written in decimal (`s.l=4294967296.0*1`,
 the existing `warn_longwrap` case `r=1e5*1e5`), `longwrap` only for a
 value that is a Float at run time — if the specs (`compiler/warnings`
