@@ -893,3 +893,24 @@ Task 2.3 (#1326):
   Word or Byte (`p5encode`); a fold whose exact value is not whole keeps
   the Float's run-time conversion (not in the issue). The Long
   destination was right already.
+
+Task 3.1 (#1321, the bug-orig test):
+
+- `compiler-decimal-calc-beyond-long` has three deviation tables: the
+  originals' (`compiler=orig195`, `compiler=orig210`, the same values) and
+  the port's before the fix (`compiler=port`). The port differs from the
+  originals under a Float destination, beside a Float and in
+  `r.l=q*(2147483647+1)` (measurement part A): there the originals
+  compute in Float (the expected value) and the port took the wrapped
+  Long, so the port's cells cannot be judged by the originals'
+  deviations. The `compiler=port` table goes with the fix (task 3.2).
+- The CD's lmullib gives 1603272705 for `196608*30000` (#199) in the
+  originals' cells (`MOVE.l #196608*30000`, `NPrint 196608*30000`):
+  declared in their tables; the port folds it in C (1603272704).
+- The expected Floats of the checks are written as products of Floats
+  (`32768.0*65536.0`): the originals refuse a literal with a point from
+  8388608 on ("Numeric Over Flow"), and a whole literal beyond the Long
+  range is refused there too (#1248).
+- `ctest --preset bug-orig -R decimal_calc_beyond_long`: 15 cases
+  REPRODUCED; `ctest --preset originals -R decimal_calc_beyond_long`:
+  passed (the originals' cells show their deviations).
