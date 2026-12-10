@@ -7,7 +7,8 @@
 ; and a bit operand, an operand beside a Long under a Long destination, a
 ; typed parameter, an operand of the inline assembler, a CNIF value, under
 ; an even run of minus signs, one with a point of a whole value under a
-; Long destination (4294967295.5+0.5).  None for a $ or % number (also a
+; Long or Word destination and as a shift operand (4294967295.5+0.5,
+; 4294967296.0*1, #1334).  None for a $ or % number (also a
 ; mixed one, a # constant from a mixed definition), one inside the Long
 ; range or not whole, a Float destination, a quotient folded inside the
 ; Long range, a Quick destination (quickwrap), an equality (the bit
@@ -43,6 +44,9 @@ End Statement
   l=4294967295.5+0.5
   l=2147483647.5+0.5
   l=4294967295.5+0.25
+  l=4294967296.0*1
+  t=(4294967295.5+0.5) LSR 1
+  w=4294967297.0*1
   NPrint 100000*100000
   NPrint l,w,t,u,r,f,q,#c
 End

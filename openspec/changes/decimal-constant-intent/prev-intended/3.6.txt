@@ -1,0 +1,1 @@
+bug_orig_compiler_byte_const_compare_prev:compiler-byte-const-compare;bug_orig_compiler_point_calc_whole_cmp_prev:compiler-point-calc-whole-cmp;bug_orig_compiler_point_calc_whole_cmp_prev:compiler-point-calc-whole-cmp/beyond-2e23.bas;bug_orig_compiler_point_calc_whole_cmp_prev:compiler-point-calc-whole-cmp/and-float.bas

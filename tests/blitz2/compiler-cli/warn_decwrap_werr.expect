@@ -1,5 +1,5 @@
 [compile]
-warn_decwrap.bas:17: Decimal constant beyond the Long range wraps
+warn_decwrap.bas:18: Decimal constant beyond the Long range wraps
 rc=10
 [executable]
 no

@@ -874,20 +874,50 @@ The ordering comparisons (`w<40000`) stay mathematical, and a Byte value
 with `$FF90` and a Long value with a constant from 2147483648 up keep their
 exact comparison.
 
-A literal with a point whose written value is whole and fits a Long is the
+A literal with a point whose written value is whole, up to 2^47-1, is the
 whole literal of that value beside one Byte, Word or Long value, in every
 comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`): `w=36864.0` is `w=36864`,
 `w<40000.0` is `w<40000`, `l=100000.0` is `l=100000`, `l=100000001.0`
-compares the written value exactly. Before it these were Float comparisons
-(SPFlt of the value and SPCmp) for a literal beyond the Quick range. The
-change is made in `p5end` before the classes (`p5cmpwhole`, `p5pointwhole`),
-so the classes and the typing see the whole literal. "Beside a whole
-operand" is read as beside one element: `w+1<40000.0` keeps its Float
-comparison, the classes of an operation not being known before the
-classing. A whole value with a point inside the Quick range changes code
-too: `1.0=vb` is a Word comparison, no longer the exact Quick one (as `a=144.0`
-under #978). A fold with a point (`36863.5+0.5`) was a whole comparison
-already.
+compares the written value exactly, and from 2147483648 up it is the whole
+literal of #1327 (`l=4294967294.0` is `l=4294967294`, the Long of its bit
+pattern, true for `l.l=-2`; `l<4294967296.0` compares the written value;
+#1334). Before it these were Float comparisons (SPFlt of the value and
+SPCmp) for a literal beyond the Quick range. The change is made in `p5end`
+before the classes (`p5cmpwhole`, `p5pointwhole`), so the classes and the
+typing see the whole literal. "Beside a whole operand" is read as beside
+one element: `w+1<40000.0` keeps its Float comparison, the classes of an
+operation not being known before the classing. A whole value with a point
+inside the Quick range changes code too: `1.0=vb` is a Word comparison, no
+longer the exact Quick one (as `a=144.0` under #978). As the `Case` of a
+Byte, Word or Long `Select` such a literal from 2147483648 up is the whole
+literal too (`Case 4294967294.0` of a Long `Select` is taken for `l.l=-2`).
+
+A calculation of decimal numbers with a point (literals with a point or an
+exponent, decimal whole literals and decimal `#` constants; no `$` or `%`
+number, no `Pi`; `+`, `-`, `*`, `/`, `Mod` and minus signs) whose exact
+value, as its classes fold it, is whole and up to 2^47-1 is the whole
+constant of that value beside one Byte, Word or Long value in a comparison
+and as the `Case` of a Byte, Word or Long `Select` (#1334, an original bug:
+the originals compare it as a Float): `w=36864.0+0`, `w=73728.0/2`,
+`w=36864.0*1` and `w=36863.5+0.5` are `w=36864` (true for `w.w=-28672`),
+`a=199.0+1` is `a=200`, `l=4294967293.5+0.5` is `l=4294967294` (true for
+`l.l=-2`), `l=16777217.0+0` compares 16777217 exactly; a value outside the
+unsigned range of the width is compared exactly (`l=4294967296.0*1` false
+for every Long), the ordering comparisons are exact. Beyond the Long range
+where a whole value is needed (the expression under a Byte, Word or Long
+destination or typed parameter, an operand of a shift, a bit operator or
+`NOT`) it keeps its low 32 bits with the warning `decwrap`, as a decimal
+calculation of whole constants: `s.l=4294967296.0*1` 0,
+`s2.l=4294967297.0*1` and `w.w=4294967297.0*1` 1, `r.l=1e5*1e5`
+1410065408, `(4294967297.0*1) AND 255` 1 (a Float operand before, refused).
+The compiler finds these places in `p5end` after classing the tree once
+(`p5calcwhole`, `p5pwwalk`, `p5pwmark`: the value of `p5qdec`) and marks
+the calculation (`pw`); the classes take it as a decimal calculation of
+whole constants of its value (`cls_node`, `cv_node`, `dc_node` in
+`exprtyping.c`). Everywhere else the calculation keeps its reading:
+arithmetic beside a variable (`NPrint l/(2.0*1)` 1.5 for `l.l=3`), a Quick
+or Float destination, no wanted type, a constant evaluation and a value
+beyond 2^47-1 (design Q22 of the change decimal-constant-intent).
 
 Where a whole value is taken from a lone literal with a point whose written
 value is whole (with its minus signs; not `Pi`), the written value is taken,
@@ -1177,8 +1207,8 @@ standard rules gives its warning, also where the value is the same
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
 | `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
 | `constfrac` | Fraction of a constant discarded | a constant with a point, or a constant expression, whose fraction is cut as a shift count (`b LSL 1.5`, `l ASR (3/2.0)`), an operand of `AND`, `OR`, `EOR`, `&`, `|`, `NOT` (`b AND 2.5`, `1.5 AND 3`, `Not 1.5`) or an operand of `BitTst`, `BitSet`, `BitClr`, `BitChg` (`a BitSet 1.5`); one warning per expression; not a fraction of 0 (`b LSL 2.0`), not the shifted operand (`1.5 LSL b`), not a value known only at run time (`b AND q`, `q LSR (1.5*q)`) |
-| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); also a decimal calculation with a point of Quick class whose exact value is whole, under a Byte, Word or Long destination (`l.l=4294967295.5+0.5` as `l.l=4294967295+1`; one of Float class gives `longwrap`); one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`), not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern: `decpattern`) |
-| `decpattern` | Decimal constant compared as a bit pattern | a whole constant written in decimal (a literal, a whole value with a point, a calculation, also one with a point whose exact value is whole, its denominator 1: `36863.5+0.5`, a `#` constant defined from decimal numbers only) that `=`, `<>` or the `Case` of a `Select` reads as the bit pattern of the width (D-057): 128 to 255 beside a Byte value (`a=200`, `Case 200` of a Byte `Select`; #978, #1302), 32768 to 65535 beside a Word value (`w=36864`, `w=36864.0`, `w=36863.5+0.5`, `w=#k` with `#k=36864`; #1298), 2147483648 to 4294967295 beside a Long (`l=4294967295`, `l<>2147483647+1`, `Case 4294967295`); one warning per expression; not with a `$` or `%` number (`w=$9000`, `l=#tag+11`, `w=#x` with `#x=$8000+12`; a `#` constant of a resident), not inside the signed range of the width (`w=-28672`) or outside its unsigned range (`l=4294967296`, compared exactly), not in an ordering comparison (`w<36864`), not beside an operation (`a+0=200`, compared exactly), not for a value that is not whole (`w=36864.5`) or a constant of Float class beside a Byte or Word (`w=36864.0+0`: compared in Float) |
+| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); also a decimal calculation with a point whose exact value is whole, under a Byte, Word or Long destination or typed parameter and as a shift or bit operand (`l.l=4294967295.5+0.5` as `l.l=4294967295+1`, `s.l=4294967296.0*1`, `r.l=1e5*1e5`, `(4294967295.5+0.5) LSR 1`; #1334); a lone literal with a point (`r.l=1e10`) and a calculation with a point that is not whole and of Float class (`s.l=4294967296.5*1`) give `longwrap`; one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`), not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern: `decpattern`) |
+| `decpattern` | Decimal constant compared as a bit pattern | a whole constant written in decimal (a literal, a whole value with a point, a calculation, also one with a point whose exact value is whole, its denominator 1: `36863.5+0.5`, a `#` constant defined from decimal numbers only) that `=`, `<>` or the `Case` of a `Select` reads as the bit pattern of the width (D-057): 128 to 255 beside a Byte value (`a=200`, `Case 200` of a Byte `Select`; #978, #1302), 32768 to 65535 beside a Word value (`w=36864`, `w=36864.0`, `w=36863.5+0.5`, `w=36864.0+0`, `w=#k` with `#k=36864`; #1298, #1334), 2147483648 to 4294967295 beside a Long (`l=4294967295`, `l<>2147483647+1`, `l=4294967294.0`, `l=4294967293.5+0.5`, `Case 4294967295`, `Case 4294967294.0`); one warning per expression; not with a `$` or `%` number (`w=$9000`, `l=#tag+11`, `w=#x` with `#x=$8000+12`; a `#` constant of a resident), not inside the signed range of the width (`w=-28672`) or outside its unsigned range (`l=4294967296`, compared exactly), not in an ordering comparison (`w<36864`), not beside an operation (`a+0=200`, compared exactly), not for a value that is not whole (`w=36864.5`) |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
 [NAME]` (`prog.ab3:3: warning: Whole constant wraps in a Quick

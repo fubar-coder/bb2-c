@@ -1373,3 +1373,52 @@ Task 3.6 (#1334, the bug-orig test):
   they refuse both children.
 - `ctest --preset bug-orig -R point_calc_whole_cmp`: 6 cases REPRODUCED;
   `ctest --preset originals -R point_calc_whole_cmp`: passed.
+
+Task 3.6 (#1334, the fix):
+
+- `p5calcwhole` (`eval.c`, called by `p5end` after `p5cmpwhole`) classes
+  the tree once when it holds a literal with a point (`p5haspoint`) and
+  marks each place of D12 (`p5pwwalk`, `p5pwmark`): an operand of a
+  comparison beside one Byte, Word or Long variable, the `Case` root of a
+  Byte, Word or Long `Select` (`casew`), and beyond the Long range the
+  root under a wanted Byte, Word or Long and an operand of a shift, a bit
+  operator or `NOT` (not in a constant evaluation, `cfetchmode`). A mark
+  (`pw`, value `pwv` in `exprtyping_node`) is a constant subtree, not a
+  lone literal, that `exprtyping_decpoint` accepts and whose `p5qdec`
+  value is whole and up to 2^47-1. A tree the classes refuse (a Float
+  operand of `AND`) has no classes, so `p5pwmark` classes the operand on
+  its own, as a bit operand is reached; `(4294967297.0*1) AND 255` then
+  compiles (1).
+- `exprtyping.c` takes a marked node as a decimal calculation of whole
+  constants of its value: `dc_node` gives it `DC_IN` or `DC_PART` with
+  `pwv`, so `dc_q48`, `dc_root`, `dc_walk` (`decwrap`) and
+  `exprtyping_decwhole` (`decpattern`) decide it as #1321's calculations;
+  `cls_node` (a wrapper of `cls_node1`) classes it whole of the width of
+  its low 32 bits, as a whole literal, or 48.16 where its consumer tells
+  it so (`CS_Q48`); `cv_node` gives its value without reading its operands
+  (`cv_walk` does not go below it); `has_qcls` does not look below it, so
+  a comparison with it is no comparison of the fractional world.
+- The lone literal: `p5pointwhole` takes one up to 2^47-1 (`p5pointk`,
+  `p5wholelit`: beyond the Long range the reader's form of a whole
+  literal, the Long of its low 32 bits with `qset`), so #1327's
+  `cls_bigcmp`/`cls_bigexact` decide `l=4294967294.0`; the `Case` root of
+  a Byte, Word or Long `Select` beyond the Long range likewise, after
+  `p5caseq` is read (its exact value: `selcasefits` does not take it, the
+  first evaluation's class compares it).
+- `p5decpat1` lost the exception for a constant of Float class.
+- The warnings: `decpattern` for `w=36864.0+0`, `w=73728.0/2`,
+  `w=36864.0*1`, `l=4294967294.0`, `l=4294967293.5+0.5`, `Case
+  4294967294.0`; `decwrap` for `r=1e5*1e5` (was `longwrap`),
+  `l=4294967296.0*1`, `t=(4294967295.5+0.5) LSR 1`, `w=4294967297.0*1`;
+  `r.l=1e10`, `r=-3e9`, `wlw_pl{1e10}` and `s2.l=4294967296.5*1` keep
+  `longwrap`. The warning tests fail with the warning's call removed
+  (scratch build: `warn_decpattern`, `warn_decpattern_werr`,
+  `warn_decwrap`, `warn_decwrap_werr`, `warn_longwrap`); the bug-orig
+  test fails with the call of `p5calcwhole` removed (scratch build: the
+  cases `word`, `beyond_2e23`, `and_float`).
+- Host test: `test_exprtyping` "a decimal calculation with a point marked
+  whole" (the classes, values and `exprtyping_decimal` of marked nodes),
+  also with `-DHOST_SANITIZE=ON` (no report of `exprtyping`; the
+  sanitizer reports seen are of `test_exprarith.cpp:1468`,
+  `exprtype_tables/tsv.c:148` and `prevcmp/prevcmp.c:114`, not touched).
+- Sizes: `blitz2-compiler` 219,560 -> 220,960 bytes.

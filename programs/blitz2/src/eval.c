@@ -5554,6 +5554,11 @@ static BOOL p5isbit(unsigned op)
            || (op >= ETO_BITTST && op <= ETO_BITCHG);
 }
 
+static BOOL p5isshift(unsigned op)
+{
+    return op == ETO_LSL || op == ETO_ASL || op == ETO_LSR || op == ETO_ASR;
+}
+
 /* the build refuses the operator n (d its decision) for a constant with
    a point under AND, OR, EOR (either operand) or as the shifted operand:
    the pass decides (d gets a type for the build) */
@@ -9008,34 +9013,58 @@ static BOOL p5case48(struct p5node *p)
     return m < INT32_MIN || m > INT32_MAX;
 }
 
-/* Fixed (#1298): the literal c (also under minus signs), compared with
-   the operand o: a literal with a point whose written value is whole and
-   fits a Long, beside one byte, word or long value, is the whole literal
-   of that value (spec "A constant with a point is read by its operands":
-   w=36864.0 as w=36864, w<40000.0 as w<40000, l=100000001.0 by its
-   written value): no Float comparison.  Pi (flt) and a literal without
-   its decimal value stay.  BUG(orig) (#1334): only a lone literal that
-   fits a Long: a decimal calculation with a point whose exact value is
-   whole (w=36864.0+0, w=73728.0/2, l=4294967293.5+0.5) and a literal from
-   2147483648 up (l=4294967294.0) are compared as Floats or exactly, not as
-   the whole constant of their value (0 for w.w=-28672 and l.l=-2), and
-   beyond the Long range a whole destination converts their Float
-   (s2.l=4294967297.0*1 is 0) */
-static void p5pointwhole(struct exprtyping_node *c, const struct exprtyping_node *o)
+/* the largest magnitude of a whole constant with a point read as its
+   whole value beside a whole one (#1334; exprtyping.c DC_MAX) */
+#define P5_WHOLEMAX (((int64_t)1 << 47) - 1)
+
+/* the literal c (also under minus signs) with a point whose written value
+   is whole and of a magnitude up to 2^47-1: the literal k itself, its
+   value in *v; else NULL.  Pi (flt) and a literal without its decimal
+   value are not */
+static struct exprtyping_node *p5pointk(struct exprtyping_node *c, int64_t *v)
 {
     int negs;
     struct exprtyping_node *k = (struct exprtyping_node *)p5literal(c, &negs);
 
-    if (!k || !k->point || k->flt || !k->dset || k->dnum % k->dden || o->kind != ETN_VAR
-        || o->type < T_BYTE || o->type > T_LONG || !p5fits(k->dnum / k->dden, T_LONG))
-        return;
-    k->num = k->dnum / k->dden;
+    if (!k || !k->point || k->flt || !k->dset || k->dnum % k->dden || k->dnum / k->dden > P5_WHOLEMAX)
+        return NULL;
+    *v = k->dnum / k->dden;
+    return k;
+}
+
+/* the literal k with a point (p5pointk) becomes the whole literal of its
+   value v, as the reader writes one: beyond the Long range the Long of its
+   low 32 bits with its written value as 48.16 (qset) */
+static void p5wholelit(struct exprtyping_node *k, int64_t v)
+{
+    BOOL big = !p5fits(v, T_LONG);
+
+    k->num = big ? (int32_t)(uint32_t)(uint64_t)v : v;
     k->den = 1;
     k->point = 0;
     k->inexact = 0;
-    k->qset = 0;
+    k->qset = (UBYTE)big;
+    k->q = big ? v * 65536 : 0;
     k->dset = 0;
     P5(k)->whole = (ULONG)k->num;
+}
+
+/* Fixed (#1298): the literal c (also under minus signs), compared with
+   the operand o: a literal with a point whose written value is whole,
+   beside one byte, word or long value, is the whole literal of that value
+   (spec "A constant with a point is read by its operands": w=36864.0 as
+   w=36864, w<40000.0 as w<40000, l=100000001.0 by its written value): no
+   Float comparison.  Fixed (#1334): also beyond the Long range up to
+   2^47-1 (l=4294967294.0 as l=4294967294, the Long of its bit pattern;
+   l<4294967296.0 by its written value, exprtyping's cls_bigcmp).  Pi (flt)
+   and a literal without its decimal value stay */
+static void p5pointwhole(struct exprtyping_node *c, const struct exprtyping_node *o)
+{
+    int64_t v;
+    struct exprtyping_node *k = p5pointk(c, &v);
+
+    if (k && o->kind == ETN_VAR && o->type >= T_BYTE && o->type <= T_LONG)
+        p5wholelit(k, v);
 }
 
 /* Fixed (#1298): every comparison (= <> < > <= >=) of the tree n, before
@@ -9054,6 +9083,107 @@ static void p5cmpwhole(struct exprtyping_node *n)
         }
         p5cmpwhole(n->r);
     }
+}
+
+/* Fixed (#1334): the constant subtree c (not a lone literal) is a decimal
+   calculation with a point (exprtyping_decpoint) whose exact value, as
+   the classed tree takes it (p5qdec), is a whole number of a magnitude up
+   to 2^47-1, beyond the Long range when big: it is the whole constant of
+   that value (pw).  In a tree the classes refuse (a calculation of Float
+   class as a bit operand) c is classed as an evaluation of its own, as an
+   operand of a bit operator is reached */
+static void p5pwmark(struct exprtyping_node *c, BOOL big)
+{
+    int negs;
+    unsigned warn;
+    struct p5q q;
+
+    if (c->pw || !p5const(c) || p5literal(c, &negs) || !exprtyping_decpoint(c)
+        || (!c->cls && exprtyping_classify(c, 0, &warn)))
+        return;
+    q = p5qdec(c);
+    if (!q.ok || q.d != 1 || q.n > P5_WHOLEMAX || q.n < -P5_WHOLEMAX || (big && p5fits(q.n, T_LONG)))
+        return;
+    c->pw = 1;
+    c->pwv = q.n;
+    c->dst = 0;                     /* its decimal state again (exprtyping's dc_of) */
+}
+
+/* the places of the classed tree n where p5pwmark reads a decimal
+   calculation with a point as the whole constant of its value: an operand
+   of a comparison beside one byte, word or long value, beyond the Long
+   range an operand of a shift, a bit operator or NOT outside a constant
+   evaluation.  Down the left operands, the right ones by recursion */
+static void p5pwwalk(struct exprtyping_node *n)
+{
+    stackcheck();
+    for (; !n->pw && (n->kind == ETN_BIN || n->kind == ETN_NEG || n->kind == ETN_NOT); n = n->l) {
+        if (n->kind == ETN_NOT) {
+            if (!cfetchmode)
+                p5pwmark(n->l, TRUE);
+            continue;
+        }
+        if (n->kind != ETN_BIN)
+            continue;
+        if (exprtype_iscompare(n->op)) {
+            if (n->r->kind == ETN_VAR && n->r->type >= T_BYTE && n->r->type <= T_LONG)
+                p5pwmark(n->l, FALSE);
+            if (n->l->kind == ETN_VAR && n->l->type >= T_BYTE && n->l->type <= T_LONG)
+                p5pwmark(n->r, FALSE);
+        } else if (!cfetchmode && (p5isbit(n->op) || p5isshift(n->op))) {
+            p5pwmark(n->l, TRUE);
+            p5pwmark(n->r, TRUE);
+        }
+        p5pwwalk(n->r);
+    }
+}
+
+/* the tree n holds a literal with a point that is no Float of its own (Pi):
+   a decimal calculation with a point may be in it.  Down the left operands,
+   the right ones by recursion */
+static BOOL p5haspoint(const struct exprtyping_node *n)
+{
+    stackcheck();
+    for (;; n = n->l) {
+        if (n->kind == ETN_CONST)
+            return n->point && !n->flt;
+        if (n->kind == ETN_BIN && p5haspoint(n->r))
+            return TRUE;
+        if (n->kind != ETN_NEG && n->kind != ETN_NOT && n->kind != ETN_BIN)
+            return FALSE;
+    }
+}
+
+/* Fixed (#1334): a decimal calculation with a point whose exact value is
+   whole is the whole constant of that value (spec compiler/expression-
+   types, "A constant with a point is read by its operands" and "A decimal
+   calculation with a point whose exact value is whole keeps its low 32
+   bits where a whole value is needed"; the user's decision of 2026-12-10,
+   round first-release, "decimal-constant-intent: task 3.6 for the values
+   still wrong": "Ja, als Aufgabe 3.6 planen lassen. [...]", and "`36863.5+0.5`
+   ist doch `36864.0`? Also müsste sich das doch identisch verhalten?"):
+   beside a byte, word or long value in a comparison (w=36864.0+0 as
+   w=36864, D-057; l=4294967293.5+0.5 as l=4294967294), as the Case of a
+   Byte, Word or Long Select (casew), and beyond the Long range where a
+   whole value is needed: the root under a wanted Byte, Word or Long (also
+   a typed parameter), an operand of a shift, a bit operator or NOT
+   (s.l=4294967296.0*1 its low 32 bits, with decwrap).  Its value is the
+   one the tree classed without it takes (p5qdec), so the tree is classed
+   first.  Arithmetic beside a variable, a Quick or Float destination, no
+   wanted type, a constant evaluation and a value beyond 2^47-1 keep the
+   calculation's reading (design Q22 of decimal-constant-intent) */
+static void p5calcwhole(struct exprtyping_node *root, UWORD want)
+{
+    unsigned warn;
+
+    if (!p5haspoint(root))
+        return;
+    exprtyping_classify(root, want, &warn);     /* refused: no classes (p5pwmark) */
+    if (root->casew)
+        p5pwmark(root, FALSE);
+    else if (!cfetchmode && want >= T_BYTE && want <= T_LONG)
+        p5pwmark(root, TRUE);
+    p5pwwalk(root);
 }
 
 /* Fixed (#1321): the decimal calculations of the classed tree n under the
@@ -9102,9 +9232,9 @@ static BOOL p5decwhole(const struct exprtyping_node *c, int64_t *v)
 /* the decimal constant c (p5decwhole), compared by = or <> with o (no
    constant), is taken as the bit pattern of o's width (D-057): a byte
    value and one from 128 to 255 (P5F_SIGNEXT, #978), a word value and one
-   from 32768 to 65535 (P5F_SIGNEXTW, #1298), each but a constant of Float
-   class (the comparison is in Float, exact: 36864.0+0), a whole value of
-   Long class and one from 2147483648 to 4294967295 classed whole (the
+   from 32768 to 65535 (P5F_SIGNEXTW, #1298; also a decimal calculation
+   with a point whose exact value is whole, the whole constant of its
+   value, #1334: 36864.0+0), a whole value of Long class and one from 2147483648 to 4294967295 classed whole (the
    Long of its low 32 bits; #1321, #1327: one outside the unsigned range
    is classed 48.16 and compared exactly) */
 static BOOL p5decpat1(const struct exprtyping_node *c, const struct exprtyping_node *o)
@@ -9114,9 +9244,9 @@ static BOOL p5decpat1(const struct exprtyping_node *c, const struct exprtyping_n
     if (p5const(o) || !p5decwhole(c, &v))
         return FALSE;
     if (o->kind == ETN_VAR && o->type == T_BYTE)
-        return c->cls != ET_FLOAT && v >= 128 && v <= 255;
+        return v >= 128 && v <= 255;
     if (o->kind == ETN_VAR && o->type == T_WORD)
-        return c->cls != ET_FLOAT && v >= 32768 && v <= 65535;
+        return v >= 32768 && v <= 65535;
     return o->cls == ET_LONG && c->cls >= ET_BYTE && c->cls <= ET_LONG && v >= (int64_t)1 << 31
            && v <= (int64_t)0xffffffff;
 }
@@ -9294,7 +9424,19 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             p5caseok = p5caseq.ok;
         }
     }
+    if (wide && root->t.casew) {
+        /* Fixed (#1334): a literal with a point whose written value is
+           whole and beyond the Long range as the Case of a Byte, Word or
+           Long Select is the whole literal of that value (Case
+           4294967294.0 as Case 4294967294; p5caseq keeps its value) */
+        int64_t w;
+        struct exprtyping_node *k = p5pointk(&root->t, &w);
+
+        if (k && !p5fits(w, T_LONG))
+            p5wholelit(k, w);
+    }
     p5cmpwhole(&root->t);
+    p5calcwhole(&root->t, want);
     p5typewarn(&root->t, want);
     if (wide && !p5caseok && p5const(&root->t)) {
         /* Fixed (#1302): a Case that is an operation of constants

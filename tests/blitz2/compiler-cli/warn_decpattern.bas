@@ -6,7 +6,9 @@
 ; point of denominator 1, 36863.5+0.5, a decimal # constant) that =, <> or
 ; a Case of a Byte, Word or Long Select reads as the bit pattern (D-057:
 ; 128..255 beside a Byte, 32768..65535 a Word, 2147483648..4294967295 a
-; Long), one warning per expression.  None for a $ or % constant (also a
+; Long), one warning per expression; also the calculations with a point of
+; a whole value once compared as Floats (36864.0+0) and a whole value with
+; a point beside a Long (4294967294.0, 4294967293.5+0.5, the Case; #1334).  None for a $ or % constant (also a
 ; mixed one, a # constant from a mixed definition), one inside the signed
 ; or outside the unsigned range of the width, one not whole, an ordering
 ; comparison and a value known at run time
@@ -58,5 +60,14 @@
   r=(w=70000)
   r=(w=4294967295)
   r=(w=36864.5)
+  r=(w=36864.0+0)
+  r=(w=73728.0/2)
+  r=(w=36864.0*1)
+  l=-2
+  r=(l=4294967294.0)
+  r=(l=4294967293.5+0.5)
+  Select l
+    Case 4294967294.0 : r=8
+  End Select
   NPrint r
 End

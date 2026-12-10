@@ -231,6 +231,8 @@ static int has_qcls(const struct exprtyping_node *n)
     for (;; n = n->l) {
         if (n->cls == ET_QUICK)
             return 1;
+        if (n->pw)
+            return 0;           /* a whole constant (#1334): not its operands */
         switch (n->kind) {
         case ETN_BIN:
             if (has_qcls(n->r))
@@ -412,6 +414,20 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
     memset(&o, 0, sizeof o);
     o.k = n->cls;
     o.f = rq_int(0);
+    if (n->pw) {
+        /* Fixed (#1334): a decimal calculation with a point taken as the
+           whole constant of its exact value, as a decimal calculation of
+           whole constants of that value (its operands are not read) */
+        if (cv_iswhole(o.k)) {
+            o.v = cv_wrap(n->pwv, o.k);
+            o.x = n->pwv;
+            o.xk = 2;
+        } else if (o.k == ET_QUICK)
+            o.v = n->pwv * 65536;
+        else
+            o.f = rq_int(n->pwv);
+        return o;
+    }
     switch (n->kind) {
     case ETN_CONST:
         if (!n->point && !n->flt && !n->pattern && n->den == 1) {
@@ -563,7 +579,7 @@ static struct cv cv_walk(const struct exprtyping_node *top)
     struct cv a, b;
 
     stackcheck();
-    while (n->kind == ETN_NEG || n->kind == ETN_NOT || n->kind == ETN_BIN) {
+    while (!n->pw && (n->kind == ETN_NEG || n->kind == ETN_NOT || n->kind == ETN_BIN)) {
         n->l->up = n;
         n = n->l;
     }
@@ -2211,6 +2227,14 @@ static void dc_node(struct exprtyping_node *n)
     unsigned s = DC_NOT;
     int64_t v = 0;
 
+    /* Fixed (#1334): a decimal calculation with a point taken as the
+       whole constant of its exact value: a decimal calculation of that
+       value */
+    if (n->pw) {
+        n->dst = (unsigned char)((dc_long(n->pwv) ? DC_IN : DC_PART) + 1);
+        n->dval = n->pwv;
+        return;
+    }
     switch (n->kind) {
     case ETN_CONST:
         if (n->point || n->flt || n->den != 1)
@@ -2452,9 +2476,9 @@ static void cls_largs(const struct exprtyping_node *n, unsigned reach, unsigned 
 /* the class of n reached as reach and sib, a and b the classes of its
    operands (a minus sign, NOT: a; a binary operator: a and b, the right
    one reached as cls_of says; a leaf: neither) */
-static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprtyping_node *n, unsigned reach,
-                                               unsigned sib, const struct cls *ap, const struct cls *bp,
-                                               struct cls *o)
+static __attribute__((noinline)) void cls_node1(unsigned dest, const struct exprtyping_node *n, unsigned reach,
+                                                unsigned sib, const struct cls *ap, const struct cls *bp,
+                                                struct cls *o)
 {
     struct cls a = *ap, b = *bp;
     unsigned op;
@@ -2664,6 +2688,29 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
             o->n = (unsigned char)cls_wider(tmax(a.n, b.n));
             o->div = op == ETO_DIV;
         }
+    }
+}
+
+/* the class of n as cls_node1 says.  Fixed (#1334): a decimal
+   calculation with a point that the compiler marked pw is the whole
+   constant of its exact value: of the width of its low 32 bits, as a
+   whole literal, 48.16 where its consumer tells a decimal calculation
+   beyond the Long range so (CS_Q48: dc_q48, dc_root).  Its operands are
+   classed as before, their values are not read (cv_node) */
+static void cls_node(unsigned dest, const struct exprtyping_node *n, unsigned reach, unsigned sib,
+                     const struct cls *ap, const struct cls *bp, struct cls *o)
+{
+    cls_node1(dest, n, reach, sib, ap, bp, o);
+    if (!n->pw)
+        return;
+    o->div = o->ftop = o->exc = 0;
+    if (sib == CS_Q48 && !dc_long(n->pwv))
+        o->k = CK_Q;
+    else {
+        int64_t v = (int32_t)(uint32_t)(uint64_t)n->pwv;
+
+        o->k = CK_W;
+        o->n = v >= -128 && v <= 127 ? 8 : v >= -32768 && v <= 32767 ? 16 : 32;
     }
 }
 
