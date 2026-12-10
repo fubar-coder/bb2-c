@@ -464,14 +464,22 @@ UWORD getchar_(void)
             UWORD term;
             ULONG val;
             char *end;
+            struct numstate num;
             if (cmake)
                 return c;
             cmakeat = prevloc;              /* #1354 */
             cmake = ~cmake;
-            /* asm: movem.l d0-d7/a0-a6 - only srcptr matters in C and it is
-               set to cmakebuff below anyway */
+            /* asm: movem.l d0-d7/a0-a6 (blitz2.s:7080) - the registers of
+               the code that reads this character.  In C srcptr is set to
+               cmakebuff below; the number fetch keeps its state in
+               statics of libcall.c, which the fetch inside evalconst2
+               would overwrite.  Fixed (#1360): the port lost that state
+               (1~2~ was the number 22, 1.~5~ the whole number 5); numsave
+               keeps it as the asm keeps d3, d5 and d6 */
             memcpy(cmakebak, namebuff, 128);
+            numsave(&num);
             val = evalconst2(&term, NULL);        /* get constant into d3 */
+            numrestore(&num);
             if (term != '~')
                 syntaxerr();                /* cmake stays set (cleared per pass) */
             cmakea5 = srcptr;

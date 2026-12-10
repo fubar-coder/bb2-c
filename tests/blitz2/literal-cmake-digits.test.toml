@@ -1,0 +1,8 @@
+# literal-cmake-digits.test.bas: a bug of the port (#1360); no
+# deviations, the originals (1.95 and 2.10) read every literal as written
+fixed = 1360
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]

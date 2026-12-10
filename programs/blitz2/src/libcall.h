@@ -13,6 +13,7 @@
 
 #include <exec/types.h>
 #include "structs.h"
+#include <stdint.h>
 
 /* ---------------------------------------------------- register results */
 
@@ -23,6 +24,26 @@
    the type conversion and before Data '-'), evalconst's return value (d3)
    and *isfloat (d6: 0 = integer, != 0 = float).  Inside libcall.c the two
    registers stay (numval, numfloat; see there). */
+
+/* No asm counterpart (#1360): the state of the number fetch (asm d3, d5,
+   d6; the port's digit string and its flags) that a fetch routine holds
+   while it reads the next character.  getchar's constant maker `~expr~`
+   evaluates a constant in the middle of that read (1~2~ is the number
+   12); the asm saves all registers around it (blitz2.s:7080 movem.l
+   d0-d7/a0-a6), the port saves these (numsave) and puts them back after
+   it (numrestore). */
+#define NUMSTATE_DECBUF 40
+struct numstate {
+    uint64_t decsig;
+    ULONG numval;
+    WORD numfloat;
+    BOOL litneg, litbig, decrest, decshift, deccarry, decbufrest;
+    int litdigits, litexp, decdigits, decsigdigits, decdropped;
+    int decbufn, decbufdropped;
+    UBYTE decbuf[NUMSTATE_DECBUF];
+};
+void numsave(struct numstate *s);
+void numrestore(const struct numstate *s);
 
 /* ------------------------------------------------------- number fetch */
 
