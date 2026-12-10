@@ -2223,8 +2223,9 @@ static void dc_node(struct exprtyping_node *n)
         }
         break;
     case ETN_NEG:
+        /* a run of an even number of minus signs keeps the value */
         s = n->l->dst - 1u;
-        v = -n->l->dval;
+        v = n->even ? n->l->dval : -n->l->dval;
         break;
     case ETN_BIN: {
         unsigned a = n->l->dst - 1u, b = n->r->dst - 1u;

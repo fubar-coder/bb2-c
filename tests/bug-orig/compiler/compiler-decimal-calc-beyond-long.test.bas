@@ -163,6 +163,27 @@ Dc.l 100000*100000
   !CheckEq{rc,2,"long_case"}
 !EndTestCase
 
+; a run of an even number of minus signs keeps the exact value, an odd
+; one negates it (--(2147483647+1) is 2147483648)
+#cm=--(2147483647+1)
+!TestCase{minus_runs}
+  s$=Str$(--(2147483647+1))
+  !CheckStrEq{s$,"2.147483E+9","str_even"}
+  q.q=1 : r.l=0
+  r=(q<--(2147483647+1))
+  !CheckEq{r,-1,"quick_less_even"}
+  l.l=1
+  r=(l<--(2147483647+1))
+  !CheckEq{r,-1,"long_less_even"}
+  r=(l<-(-(2147483647+1)))
+  !CheckEq{r,-1,"long_less_nested"}
+  f.f=---(65536*65536)
+  !CheckFltNear{f,-65536.0*65536.0,1000,"float_odd"}
+  g.f=--(65536*65536)
+  !CheckFltNear{g,65536.0*65536.0,1000,"float_even"}
+  !CheckEq{#cm,-2147483648,"hash_even"}
+!EndTestCase
+
 ; agreement: =, <> and Case beside a Long with a value from 2147483648 to
 ; 4294967295 compare the Long of its bit pattern (D-057)
 !TestCase{equal_pattern}

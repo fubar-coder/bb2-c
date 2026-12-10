@@ -1054,3 +1054,21 @@ Task 3.5 (`decpattern`):
 - The warning test fails with the warning's call removed (scratch build:
   `warn_decpattern`, `warn_decpattern_werr` and `warn_decwrap` fail,
   `warn_decpattern_off` passes as it should).
+
+Follow-up: the minus signs of a decimal calculation (`dc_node`):
+
+- `dc_node` negated the exact value under every `ETN_NEG`, also under a
+  run of an even number of minus signs (`even`), where `cv_node` and
+  `cls_bigval` keep it. Measured before the fix (`q.q=1`, `l.l=1`):
+  `NPrint --(2147483647+1)` -2147483648 (expected 2.147483E+9),
+  `q<--(2147483647+1)` 0 and `l<--(2147483647+1)` 0 (expected -1),
+  `l=--(2147483647+1)` no `decwrap`; right already: `l<-(-(2147483647+1))`
+  -1 (two nodes, each one minus sign), `f.f=---(65536*65536)`
+  -4294967296 and `f.f=--(65536*65536)` 4294967296 (the negated value is
+  beyond the Long range too, so the class is the same and `cv_node` gives
+  the value), `#c=--(2147483647+1)` -2147483648 (the low 32 bits of
+  either sign). `dc_node` now keeps the value of an even run. Tests: the
+  case `minus_runs` of `compiler-decimal-calc-beyond-long` (the
+  originals' values as deviations: they wrap, -2147483648 and 0),
+  `warn_decwrap` (`l=--(2147483647+1)`, line 42). The matrix model builds
+  one node per minus sign and has no such run.
