@@ -664,6 +664,12 @@ static struct rq cls_rq(const struct exprtyping_node *n)
 {
     struct cv a = cls_val(n);
 
+    /* Fixed (#1364): a left shift of Quick class whose 48.16 value wraps
+       to -2^63 (0.5 LSL 48) is -2^47, the value of the variable form
+       (h LSL 48 with h=0.5); the rational of value * 65536 has no
+       numerator for it, and the constant was refused */
+    if (a.k == ET_QUICK && a.v == INT64_MIN && n->kind == ETN_BIN && (n->op == ETO_LSL || n->op == ETO_ASL))
+        return rq_int(-((int64_t)1 << 47));
     return cv_rq(&a);
 }
 
@@ -847,6 +853,42 @@ int exprtyping_constfracwrap(const struct exprtyping_node *n)
     return bitconst_walk(n, fracwrap_const);
 }
 
+/* n is a constant left shift of Quick class whose 48.16 value wraps: its
+   value shifted back is not its left operand's (1.5 LSL 47, 0.5 LSL 48) */
+static int shiftwrap_const(const struct exprtyping_node *n)
+{
+    struct cv a, b;
+    unsigned cnt;
+
+    if (n->kind != ETN_BIN || (n->op != ETO_LSL && n->op != ETO_ASL) || n->cls != ET_QUICK || !isconst(n))
+        return 0;
+    a = cls_val(n->l);
+    b = cls_val(n->r);
+    cnt = (unsigned)(cv_whole(&b) & 63);
+    return a.k == ET_QUICK && ((int64_t)((uint64_t)a.v << cnt) >> cnt) != a.v;
+}
+
+int exprtyping_constshiftwrap(const struct exprtyping_node *n)
+{
+    stackcheck();
+    if (!n->cls)
+        return 0;
+    for (;; n = n->l) {
+        switch (n->kind) {
+        case ETN_NEG: break;
+        case ETN_BIN:
+            if (is_bit(n->op))
+                return 0;           /* bit operands: #1350 */
+            if (!(n->exc & ETX_SHIFTWRAP) && shiftwrap_const(n))
+                return 1;
+            if (!is_shift(n->op) && exprtyping_constshiftwrap(n->r))
+                return 1;           /* not a count */
+            break;
+        default: return 0;
+        }
+    }
+}
+
 /* ------------------------------------------------------------ the pass */
 
 struct ctx {
@@ -929,7 +971,7 @@ enum { BIT_NONE, BIT_OPERAND, BIT_COUNT, BIT_SHIFTED };
    Quick-Variable": 3 LSL 2.5 shifts by 2, l ASR (3/2.0) by 1; the warning
    constfrac, exprtyping_constfrac), also beyond the Long range: there the
    low 32 bits of its whole part, as the variable form (l AND (q*q*q));
-   a 48.16 value the walk cannot hold (0.5 LSL 48, -2^47) is 0, its low 32
+   a 48.16 value the walk cannot hold (-(0.5 LSL 48), -2^47) is 0, its low 32
    bits too (#1350, the user's decision of 2026-12-10, option (a)); a
    shifted constant with a fraction is a Quick */
 static unsigned const_type(struct ctx *c, const struct exprtyping_node *n, unsigned want, unsigned beside,

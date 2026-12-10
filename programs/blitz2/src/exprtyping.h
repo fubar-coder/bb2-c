@@ -428,6 +428,21 @@ int exprtyping_constfrac(const struct exprtyping_node *n);
  * otherwise, also for a tree that is not classed. */
 int exprtyping_constfracwrap(const struct exprtyping_node *n);
 
+/** @brief A constant left shift of Quick class in the classed tree n
+ *         wraps in 48.16 (the warning shiftwrap; #1364, the user's
+ *         decision of 2026-12-10, round first-release, "#1364: a warning
+ *         and the variable form's value, not an error").
+ *
+ * Returns 1 when a constant subtree LSL or ASL of Quick class (1.5 LSL 47,
+ * 0.5 LSL 48), taken as a value (the whole tree, or reached through minus
+ * signs, arithmetic, comparisons and shifted operands; not an operand of a
+ * bit operator or NOT, not a count), has a value beyond -(2^47-1) to
+ * 2^47-1, its 48.16 value wrapped as its variable form wraps it.  Not one
+ * marked ETX_SHIFTWRAP (the left-shift wrap at the top under a Quick
+ * destination warns as that).  0 otherwise, also for a tree that is not
+ * classed. */
+int exprtyping_constshiftwrap(const struct exprtyping_node *n);
+
 /**
  * @brief The decimal calculations of the classed tree n under the wanted
  *        type want (Fixed (#1321); spec compiler/expression-types, "A

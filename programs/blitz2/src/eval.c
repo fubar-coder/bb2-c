@@ -5916,7 +5916,7 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
         v = p5qval(&p->t);          /* the classes' value of the FFP values */
     if (!v.ok && bit && p->t.cls == ET_QUICK)
         v = p5qint(0);              /* #1350: a bit operand or count whose 48.16 value has no exact value
-                                       here (-2^47, 0.5 LSL 48): the low 32 bits of its whole part */
+                                       here (-2^47, -(0.5 LSL 48)): the low 32 bits of its whole part */
     if (!v.ok)
         return FALSE;
     if (bit)
@@ -8268,12 +8268,11 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         return;
     }
     if (!ok) {
-        /* Fixed (#1364): a constant of Quick class whose 48.16 value has
-           no exact value, beyond -(2^47-1) to 2^47-1 (0.5 LSL 48, 2^47),
-           is "Numeric Over Flow" at its line, as a decimal calculation
-           beyond that range (the user's decision of 2026-12-10, round
-           first-release, "#1350 warnings; 0.5 LSL 48 as a value": "Zu 1
-           und 2: Wie empfohlen"); was "Illegal Operator for Type" */
+        /* a constant of Quick class whose 48.16 value wraps to -2^63 and
+           that is no left shift (a minus sign of one: -(0.5 LSL 48); the
+           shift itself is -2^47, exprtyping.c's cls_rq, #1364) has no
+           exact value here: "Numeric Over Flow" at its line, as a
+           decimal calculation beyond -(2^47-1) to 2^47-1 */
         if (p->t.cls == ET_QUICK && !p5qval(&p->t).ok)
             overerr();
         illoperr();                 /* a value beyond the pass (an overflow) */
@@ -8584,7 +8583,7 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
             unsigned op = p->t.op;
             const struct exprtyping_node *r = p->t.r;
             /* #1350: a constant count of Quick class whose 48.16 value the
-               pass holds no exact value of (-2^47: 0.5 LSL 48) is taken as
+               pass holds no exact value of (-2^47: -(0.5 LSL 48)) is taken as
                a bit operand is, the low 32 bits of its whole part (p5encode) */
             BOOL rbit = p5isbit(op)
                        || (p5isshift(op) && p5const(r) && r->cls == ET_QUICK && !p5qdec(r).ok && !p5qval(r).ok);
@@ -9218,6 +9217,15 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
        0.5 LSL 48 as a value": "Zu 1 und 2: Wie empfohlen") */
     if (!wrap && exprtyping_constfracwrap(n))
         typewarn(W_DECWRAP);
+    /* Fixed (#1364): a constant left shift of Quick class taken as a value
+       whose 48.16 value wraps (1.5 LSL 47, 0.5 LSL 48) has the value of
+       the variable form, with shiftwrap (the user's decision of
+       2026-12-10, round first-release, "#1364: a warning and the variable
+       form's value, not an error": "Es sollte eine Warnung werden mit
+       Kappung. Also Option (b) mit Compiler-Warnung"); at the top under a
+       Quick destination it warns as the left-shift wrap (ETX_SHIFTWRAP) */
+    if (!(warn & ETX_SHIFTWRAP) && exprtyping_constshiftwrap(n))
+        warn |= ETX_SHIFTWRAP;
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
@@ -9418,8 +9426,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
                shiftwrap, p5typewarn); it was read as a Float and converted
                at run time by floattoquick, which with runtime error and
                overflow checking stopped with "OverFlow Error".  One whose
-               48.16 value has no exact value (0.5 LSL 48) stays "Numeric
-               Over Flow" (#1364, p5constapply) */
+               48.16 value wraps to -2^63 (q.q=0.5 LSL 48) is -2^47 (cls_rq,
+               #1364), its low 32 bits 0 */
             kfold = p5encode(root, T_QUICK, FALSE, &kv);
         else
             kfold = p5norm(res.t) != want
