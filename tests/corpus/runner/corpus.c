@@ -1289,6 +1289,10 @@ size_t corpus_floppy_changes(const struct corpus_pass *p, size_t c,
     if (n) {
         out[n].key = "nr_floppies";
         out[n++].value = count[last];
+        /* turbo floppy: Amiberry 8.5.0 writes bigmfmbuf[-1] when a write DMA starts
+           within 16 bits of the index and sets the write protect flags (#1322) */
+        out[n].key = "floppy_speed";
+        out[n++].value = "0";
     }
     return n;
 }

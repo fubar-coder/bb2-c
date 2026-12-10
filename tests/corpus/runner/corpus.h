@@ -369,8 +369,9 @@
 #include "volamos.h"
 
 #define CORPUS_FLOPPIES 4
-/* room for corpus_floppy_changes: floppyN and floppyNtype per drive, nr_floppies */
-#define CORPUS_FLOPPY_CHANGES (2 * CORPUS_FLOPPIES + 1)
+/* room for corpus_floppy_changes: floppyN and floppyNtype per drive, nr_floppies,
+   floppy_speed */
+#define CORPUS_FLOPPY_CHANGES (2 * CORPUS_FLOPPIES + 2)
 
 enum corpus_expect { CORPUS_REF, CORPUS_EXE, CORPUS_EXEINFO, CORPUS_OUTPUT };
 /* cli=: the command-line compile of a cell */
@@ -484,7 +485,8 @@ char *corpus_floppy_path(const struct corpus_pass *p, size_t c, unsigned unit);
 int corpus_floppy_stage(const struct corpus_pass *p, size_t c, char *err, size_t errlen);
 
 /* the emulator changes of configuration c for its floppy= images: floppyN = the copy,
-   floppyNtype=0 for N >= 1 (the templates have DF1 off) and nr_floppies; into out
+   floppyNtype=0 for N >= 1 (the templates have DF1 off), nr_floppies and
+   floppy_speed=0 (#1322); into out
    (CORPUS_FLOPPY_CHANGES entries), the paths malloc'd into paths[unit] (the caller
    frees them, also after an error).  Returns the number of entries, 0 without floppy=,
    (size_t)-1 = out of memory.  A pass with floppy= boots cold */

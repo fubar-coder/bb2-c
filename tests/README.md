@@ -4256,7 +4256,10 @@ session takes the boot (about 3 s on the A1200 and the a500-204) and there
 is no hang check (it works in snapshot mode only), a
 test sets `timeout=`. The key comes before the `uae=` changes: `uae=floppy1wp=true`
 write protects the disk. A disk in DF0 without a boot block is skipped by the
-boot (DH0 boots). Example and check of the key:
+boot (DH0 boots). The session runs with `floppy_speed=0` (turbo floppy):
+Amiberry 8.5.0 sets the drive's write protect flags when a write DMA starts
+within 16 bits after the index, and trackdisk then returns error 28 about
+once in 6300 written tracks (#1322). Example and check of the key:
 `regression/ritrackdisklib-floppy-key` (a500, a500-204 and a1200), and the
 disk tests `rwe/ritrackdisklib-disk-*`; the key's parser and the copy have host
 tests with broken input (`corpus_runner`).

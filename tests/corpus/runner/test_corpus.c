@@ -1166,10 +1166,11 @@ int main(void)
                            sizeof err) == 0);
         CHECK(!p.floppy[0] && !strcmp(p.floppy[1], "/img/a.adf"));
         nch = corpus_floppy_changes(&p, 1, ch, paths);
-        CHECK(nch == 3 && !paths[0] && paths[1] && !strcmp(paths[1], "/w/port/emu/df1.adf"));
-        CHECK(nch == 3 && !strcmp(ch[0].key, "floppy1type") && !strcmp(ch[0].value, "0")
+        CHECK(nch == 4 && !paths[0] && paths[1] && !strcmp(paths[1], "/w/port/emu/df1.adf"));
+        CHECK(nch == 4 && !strcmp(ch[0].key, "floppy1type") && !strcmp(ch[0].value, "0")
               && !strcmp(ch[1].key, "floppy1") && ch[1].value == paths[1]
-              && !strcmp(ch[2].key, "nr_floppies") && !strcmp(ch[2].value, "2"));
+              && !strcmp(ch[2].key, "nr_floppies") && !strcmp(ch[2].value, "2")
+              && !strcmp(ch[3].key, "floppy_speed") && !strcmp(ch[3].value, "0"));
         for (i = 0; i < CORPUS_FLOPPIES; i++)
             free(paths[i]);
         corpus_free(&p);
@@ -1177,9 +1178,10 @@ int main(void)
         CHECK(corpus_parse(BASE CONFIGS "source=/s\nfloppy=3|/c\nfloppy=0|/d\n", &p, err,
                            sizeof err) == 0);
         nch = corpus_floppy_changes(&p, 0, ch, paths);
-        CHECK(nch == 4 && !strcmp(ch[0].key, "floppy0") && !strcmp(ch[1].key, "floppy3type")
+        CHECK(nch == 5 && !strcmp(ch[0].key, "floppy0") && !strcmp(ch[1].key, "floppy3type")
               && !strcmp(ch[2].key, "floppy3") && !strcmp(ch[3].key, "nr_floppies")
-              && !strcmp(ch[3].value, "4"));
+              && !strcmp(ch[3].value, "4") && !strcmp(ch[4].key, "floppy_speed")
+              && !strcmp(ch[4].value, "0"));
         for (i = 0; i < CORPUS_FLOPPIES; i++)
             free(paths[i]);
         corpus_free(&p);
