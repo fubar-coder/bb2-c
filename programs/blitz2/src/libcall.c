@@ -619,16 +619,6 @@ ULONG fetchnum2(ULONG num, UWORD *type, BOOL data)
     return fetchnum3(val, tsf, type, data);
 }
 
-/* blitz2.s:10906 constotype - fetch a constant of type d2, return new
-   type in d2! */
-ULONG constotype(UWORD *type)
-{
-    UWORD c;
-
-    evalconst(&c, NULL);
-    return consttype2(type, c, FALSE);
-}
-
 /* no asm counterpart: the size of a whole number (exprtype_constfacts) */
 static UBYTE constsize(ULONG v)
 {

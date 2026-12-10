@@ -1177,7 +1177,7 @@ void doif2(UWORD kind, WORD negate)
     n->kind = kind;
     c = reget();
     if (eos(c))
-        return;                                 /* ifdone */
+        return;                                 /* block If */
     n->kind |= IFK_ONELINE;                     /* one liner */
     dothen(c);                                  /* falls through into dothen */
 }

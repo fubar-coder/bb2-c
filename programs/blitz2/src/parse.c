@@ -965,17 +965,6 @@ UWORD makename4(char *at, UWORD len, UWORD *c)
  * name lists
  * ================================================================= */
 
-/* blitz2.s:7746 findlast - look for last entry in list from a2.
-   review: the asm loops back to `beq` with the flags of the first
-   move.l (movea sets none), so it hangs on a non-empty list; never called
-   in blitz2.s.  C walks the list (DIFF, dead code). */
-struct node *findlast(struct node *link)
-{
-    while (link->next)
-        link = link->next;
-    return link;                            /* asm: bra reget (no side effects) */
-}
-
 /* blitz2.s:7754 addhere2 - insert at beginning (after link) */
 struct node *addhere2(struct node *link, UWORD nameoff, UWORD len)
 {
@@ -1058,11 +1047,6 @@ struct include *findinc(UWORD len, struct node **last)
 struct xinclude *findxinc(UWORD len, struct node **last)
 {
     return (struct xinclude *)findlab((struct node *)&firstxinc, NAMEOFF_XINC, len, last);
-}
-
-struct constant *findconst(UWORD len, struct node **last)
-{
-    return (struct constant *)findlab((struct node *)&firstconst, NAMEOFF_CONST, len, last);
 }
 
 struct macro *findmac(UWORD len, struct node **last)

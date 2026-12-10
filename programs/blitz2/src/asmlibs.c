@@ -680,30 +680,6 @@ noreps:
     return 0;
 }
 
-/* blitz2.s:5620 fetchpees4 - always push */
-UWORD fetchpees4(UWORD n, const UBYTE *types)
-{
-    return fetchpees_p(n & 15, &types, 1, NULL);
-}
-
-/* blitz2.s:5623 fetchpees2 - dont push unless told */
-UWORD fetchpees2(UWORD n, const UBYTE *types)
-{
-    return fetchpees_p(n & 15, &types, 0, NULL);
-}
-
-/* blitz2.s:5624 fetchpees3 */
-UWORD fetchpees3(UWORD n, const UBYTE *types, UWORD pushmode)
-{
-    return fetchpees_p(n & 15, &types, pushmode, NULL);
-}
-
-/* blitz2.s:5626 fetchpees - fetch a list of parameters */
-UWORD fetchpees(UWORD n, const UBYTE *types, UWORD pushmode)
-{
-    return fetchpees_p(n, &types, pushmode, NULL);
-}
-
 /* blitz2.s:5653 handlep - d2=what to get.
    BIT 7 : The Address of a var - d2.b = type of var
    BIT 6 : push results that would normally go into D(regat)
@@ -1809,12 +1785,6 @@ UBYTE *skiplibreg(const UBYTE *p)
         p += 2;
     }
     return (UBYTE *)p;
-}
-
-/* blitz2.s:6624 aligna0 */
-UBYTE *aligna0(const void *p)
-{
-    return aligna1(p);
 }
 
 /* blitz2.s:6629 aligna1 */

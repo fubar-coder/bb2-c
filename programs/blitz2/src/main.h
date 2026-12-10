@@ -422,7 +422,6 @@ ULONG calcvbr(void);       /* 1734 vbr = (AttnFlags highest bit >= 010) ?
                               getvbr() : 0; also returned.  Fixed (#42):
                               the original 0 on a 68010 */
 void b2flash(void);          /* 1751 debug: COLOR00 flicker */
-void flash2(void);         /* 1758 */
 void flushlibs(void);      /* 1765 AllocMem(256MB) to expunge libs */
 ULONG checklib(const char *name); /* 1784 file size via Examine, 0 if no lock */
 BOOL makelibs(void);       /* 1801 deflibs/acidlibs, then makeblitzlibs */

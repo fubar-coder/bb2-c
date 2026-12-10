@@ -149,18 +149,8 @@ void detokallz2(void)
     } while (--cnt != 0);
 }
 
-/* ted.s:2689 detokall (no caller) */
-void detokall(void)
-{
-    if (!tokenise) {
-        beepem();                               /* already done..... */
-        return;
-    }
-    tokenise = 0;
-    detokall2();                                /* falls through into detokall2 */
-}
-
-/* ted.s:2692 detokall2 */
+/* ted.s:2689 detokall (no caller in ted.s; its entry code is not ported)
+   ted.s:2692 detokall2 */
 void detokall2(void)
 {
     detokallz2();

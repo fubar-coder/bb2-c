@@ -426,14 +426,6 @@ void pokewda5s(UWORD w)
     pokewd(w);
 }
 
-/* blitz2.s:8458 pokewda5d */
-void pokewda5d(UWORD w)
-{
-    if (varmode)
-        w &= ~(1 << 9);             /* bclr #9,d1: dest reg a5 -> a4 */
-    pokewd(w);
-}
-
 /* blitz2.s:8463 pokela5d */
 void pokela5d(ULONG l)
 {
@@ -944,13 +936,6 @@ void arrszchk(void)
     tokejsr(arrerr);
 }
 
-/* blitz2.s:8823 sharreval */
-UWORD sharreval(void)
-{
-    UWORD t = T_WORD;
-    return maineval2(0, &t, 0);
-}
-
 /* blitz2.s:8828 arreval - getlong, no push and convert */
 UWORD arreval(void)
 {
@@ -959,28 +944,6 @@ UWORD arreval(void)
 }
 
 /* ============================================================ eval entries */
-
-/* blitz2.s:8833 bakpevalu - falls through into pevalu */
-UWORD bakpevalu(UWORD *type)
-{
-    bakup();
-    return pevalu(type);
-}
-
-/* blitz2.s:8835 pevalu
-   Unused (no caller in blitz2.s): moveq #-1,d3 / bra peval - peval reloads d3 with 0, so pevalu
-   behaves exactly like peval. */
-UWORD pevalu(UWORD *type)
-{
-    return peval(type);
-}
-
-/* blitz2.s:8839 bakpeval - falls through into peval */
-UWORD bakpeval(UWORD *type)
-{
-    bakup();
-    return peval(type);
-}
 
 /* blitz2.s:8841 peval */
 UWORD peval(UWORD *type)
@@ -999,12 +962,6 @@ UWORD bakevalu(UWORD *type)
 UWORD evalu(UWORD *type)
 {
     return maineval(0, type, -1);
-}
-
-/* blitz2.s:8851 evalu2 */
-UWORD evalu2(UWORD *type)
-{
-    return maineval(1, type, -1);
 }
 
 /* blitz2.s:8855 bakeval - falls through into eval */

@@ -88,14 +88,6 @@ UWORD countpees(UWORD c);
    bits 0-2 = # repeatable, (spec >> 12) = position of first repeat.
    types = type byte table.  Sets numreps.  returns char after params. */
 UWORD fetchlibps(UWORD spec, const UBYTE *types);
-/* 5620/5623/5624/5626 fetch n parameters of types[] (0 = userp).
-   fetchpees4: always push; fetchpees2: push only when told by the type
-   byte; fetchpees3: n & 15, pushmode given; fetchpees: n as is.
-   returns char after the last param (notparerr if ',' missing). */
-UWORD fetchpees4(UWORD n, const UBYTE *types);
-UWORD fetchpees2(UWORD n, const UBYTE *types);
-UWORD fetchpees3(UWORD n, const UBYTE *types, UWORD pushmode);
-UWORD fetchpees(UWORD n, const UBYTE *types, UWORD pushmode);
 /* the arguments of a call of the procedure p (handleproc, afunction;
    blitz2.s: fetchpees2 with its parameter count and types), through the
    extension points of a procedure call (ext.h). */
@@ -208,8 +200,7 @@ void loadalib(STRPTR name, struct node **tail);
 void fixlibs(void);
 /* 6618 skip a lib reg list ({w,w}*, 0.w) */
 UBYTE *skiplibreg(const UBYTE *p);
-/* 6624/6629 align up to even */
-UBYTE *aligna0(const void *p);
+/* 6629 align up to even */
 UBYTE *aligna1(const void *p);
 /* 6635 free the per-dir blitz libs and libslist (tail frlibslist) */
 void freeblitzlibs(void);

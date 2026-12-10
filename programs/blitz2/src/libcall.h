@@ -91,10 +91,6 @@ extern BOOL evalconstpat;
    0..32767), for getelement2 */
 extern BOOL constword;
 
-/* blitz2.s:10906 constotype - evalconst, then size the constant to *type
-   (consttype2).  Returns the value (asm d0); no callers in the asm. */
-ULONG constotype(UWORD *type);
-
 /* ---------------------------------------------------- code generation */
 
 /* blitz2.s:11106 muld1 - emit D(regat) *= #mul: lsl.l for a power of two,
