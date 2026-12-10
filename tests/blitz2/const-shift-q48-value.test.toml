@@ -1,0 +1,23 @@
+# const-shift-q48-value.test.bas: a bug of the port (#1364), not of the
+# original: 0.5 LSL 48 used as a value is "Numeric Over Flow" at its line;
+# no deviations (a fixed test of the port has none).  blitz2 1.95 and the
+# CD's blitz2 2.10 (measured, both the same) refuse a shift with a point
+# under a Long or Float destination, in NPrint and beside a Long with
+# "Illegal Operator for Type" (long.bas, float.bas, nprint.bas at line 2,
+# sum.bas at line 3), compile q.q=0.5 LSL 48 (quick.bas) and refuse the
+# case's 0.5 LSL 47 under a Float destination ("Illegal Operator for Type")
+fixed = 1364
+
+[data]
+"long.bas" = "basic-compile"
+"quick.bas" = "basic-compile"
+"float.bas" = "basic-compile"
+"nprint.bas" = "basic-compile"
+"sum.bas" = "basic-compile"
+
+[asserts]
+"data.long.bas" = "== \"error 2 Numeric Over Flow\""
+"data.quick.bas" = "== \"error 2 Numeric Over Flow\""
+"data.float.bas" = "== \"error 2 Numeric Over Flow\""
+"data.nprint.bas" = "== \"error 2 Numeric Over Flow\""
+"data.sum.bas" = "== \"error 3 Numeric Over Flow\""
