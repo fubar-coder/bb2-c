@@ -1879,6 +1879,55 @@ TEST_CASE("exprtyping: a constant bit operand beyond the Long range is not refus
     }
 }
 
+// #1364 (the user's decision of 2026-12-10, "#1364: a warning and the
+// variable form's value, not an error"): a constant left shift of Quick
+// class whose value is beyond -(2^47-1) to 2^47-1 taken as a value has the
+// value of its variable form (0.5 LSL 48: its 48.16 value wrapped to
+// -2^63, -2^47) and warns shiftwrap (exprtyping_constshiftwrap); not as a
+// bit operand or count, not inside the range, not where the left-shift wrap
+// at the top under a Quick destination warns already
+TEST_CASE("exprtyping: a constant left shift beyond the 48.16 range", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        int wraps;      // exprtyping_constshiftwrap
+        int64_t num;    // the value of the whole tree (den 1); 0 with wraps 0: not checked
+    } cases[] = {
+        { "0.5 LSL 48", ET_LONG, 1, -((int64_t)1 << 47) },
+        { "0.5 LSL 48", ET_FLOAT, 1, -((int64_t)1 << 47) },
+        { "0.5 LSL 48", ET_NONE, 1, -((int64_t)1 << 47) },
+        { "0.5 ASL 48", ET_LONG, 1, -((int64_t)1 << 47) },
+        { "1.5 LSL 47", ET_LONG, 1, -((int64_t)1 << 46) },
+        { "l+(0.5 LSL 48)", ET_LONG, 1, 0 },
+        { "(1.5 LSL 47)+1", ET_LONG, 1, -((int64_t)1 << 46) + 1 },
+        { "-(1.5 LSL 47)", ET_FLOAT, 1, (int64_t)1 << 46 },
+        { "0.5 LSL 48", ET_QUICK, 0, -((int64_t)1 << 47) },     // ETX_SHIFTWRAP warns
+        { "0.5 LSL 47", ET_LONG, 0, (int64_t)1 << 46 },
+        { "l AND (0.5 LSL 48)", ET_LONG, 0, 0 },
+        { "l LSR (0.5 LSL 48)", ET_LONG, 0, 0 },
+        { "q LSL 48", ET_LONG, 0, 0 },
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "l.l=100000 q=1.5");
+        unsigned w;
+        int64_t num, den;
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        CHECK(exprtyping_constshiftwrap(t.root) == c.wraps);
+        if (c.num) {
+            REQUIRE(exprtyping_constvalue(t.root, &num, &den) == 0);
+            CHECK(num == c.num);
+            CHECK(den == 1);
+        }
+    }
+}
+
 // exprtyping_constvalue_dec: a literal with a point in Float class is its
 // decimal value;
 // the classes, and exprtyping_constvalue's value of the FFP values, stay
