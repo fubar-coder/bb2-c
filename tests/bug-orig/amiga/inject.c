@@ -100,7 +100,9 @@
  *                          FreeMem and when COMMAND ends they are checked:
  *                          the sizes of the allocations written behind are
  *                          reported (a write past the end of a block, also
- *                          a copy from one padded block to another)
+ *                          a copy from one padded block to another; a write
+ *                          of the pattern's own value at an address changes
+ *                          nothing and is not seen)
  *   pad=SIZE, guard=SIZE   as pad and guard, with SIZE bytes (decimal,
  *                          1-1048576) instead of 64 behind every allocation
  *                          (chip memory too): a write far behind a block
