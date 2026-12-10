@@ -17,7 +17,7 @@
 // site ({#id}, entryIds), which the links of the pages of fixed bugs
 // (src/lib/fixed-bugs.mjs) name; the call tables of the AmigaOS pages get
 // their break opportunities from the remark plugin.
-import { byText, cmddesc, entryIds, fixoverview, libintros, libraries } from "./data.mjs";
+import { byText, cmddesc, entryIds, firstIssue, fixoverview, libintros, libraries } from "./data.mjs";
 import { commandName, levelBadge, rowHref, splitList } from "./fixed-bugs.mjs";
 
 const notation = { byte: ".b", word: ".w", long: ".l", quick: ".q", float: ".f", string: "$", any: "any", suffix: ".Type", array: "array()" };
@@ -50,7 +50,7 @@ function form(f) {
 /** The Markdown list of fixed original bugs, by issue */
 const fixes = (rows) =>
   [...rows]
-    .sort((a, b) => a.issue - b.issue)
+    .sort((a, b) => firstIssue(a) - firstIssue(b))
     .map((r) => `- [${r.text.trim()}](${rowHref(r)}) <span class="fixed-bug-meta">${levelBadge(r.severity)}</span>\n`)
     .join("");
 
@@ -84,10 +84,10 @@ function commandsMarkdown(lib, intro, descs, libFixes, fixpage) {
   for (const e of lib.entries) {
     const name = e.name.toLowerCase();
     const rows = libFixes.filter((r) => splitList(r.command).some((c) => commandName(c).toLowerCase() === name));
-    for (const r of rows) matched.add(r.issue);
+    for (const r of rows) matched.add(r);
     if (rows.length) bycmd[name] = [...new Set(rows)];
   }
-  const other = libFixes.filter((r) => !matched.has(r.issue));
+  const other = libFixes.filter((r) => !matched.has(r));
   const hasBycmd = Object.keys(bycmd).length > 0;
   let fixline = "";
   const n = new Set(libFixes).size;

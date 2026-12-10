@@ -1,0 +1,22 @@
+# A broken data file for the test of the fix overview's check
+# (site/tests/CMakeLists.txt): a group row whose issue #998 is not linked
+# on its page.
+levels:
+  - {level: 1, name: One, text: One.}
+  - {level: 2, name: Two, text: Two.}
+  - {level: 3, name: Three, text: Three.}
+  - {level: 4, name: Four, text: Four.}
+  - {level: 5, name: Five, text: Five.}
+topics: [Graphics, Compiler]
+notRows: []
+rows:
+  - issues: [421, 998]
+    title: A group
+    severity: 1
+    topic: Graphics
+    library: polylib
+    command: RenderToBitmap
+    text: A row.
+    short: A short row.
+    page: libraries/commands/polylib
+    anchor: rendertobitmap-dither

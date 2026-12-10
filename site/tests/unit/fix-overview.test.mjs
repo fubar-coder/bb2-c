@@ -2,7 +2,7 @@
 // the ctest site_unit).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { plainify } from "../../src/lib/fix-overview.mjs";
+import { overviewRows, plainify } from "../../src/lib/fix-overview.mjs";
 
 test("plainify removes HTML tags", () => {
   assert.equal(plainify("a <b>bold</b> <a href=\"x\">link</a>"), "a bold link");
@@ -23,4 +23,16 @@ test("plainify leaves no tag that removing another one joins", () => {
 test("plainify of nothing is empty", () => {
   assert.equal(plainify(undefined), "");
   assert.equal(plainify(null), "");
+});
+
+test("a group row lists its issues in order and sorts by the lowest", () => {
+  const row = (fields) => ({ severity: 1, topic: "Compiler", library: "Compiler", command: "", short: "S.", page: "expressions", anchor: "a", ...fields });
+  const rows = overviewRows({
+    rows: [row({ issue: 50 }), row({ issues: [70, 20, 40], title: "Group" }), row({ issue: 30, severity: 2 }), row({ issue: 10 })],
+  });
+  assert.deepEqual(
+    rows.map((r) => r.issues),
+    [[10], [20, 40, 70], [50], [30]],
+  );
+  assert.equal(rows[1].fixKey, "Group S.");
 });

@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import YAML from "yaml";
-import { SITE, byText, entryIds, fixoverview, levels, libraries, rowsByIssue } from "./data.mjs";
+import { SITE, byText, entryIds, firstIssue, fixoverview, levels, libraries, rowsByIssue } from "./data.mjs";
 
 /** The directory of the pages of fixed bugs, as a row's "page" is relative to it */
 export const FIXBASE = "/docs/compared-with-original";
@@ -142,7 +142,7 @@ export function fixedBugsElsewhere(key) {
   const lib = key.split("/").pop();
   const rows = fixoverview()
     .rows.filter((r) => r.page !== key && r.page !== "libraries/amigaos" && splitList(r.library).includes(lib))
-    .sort((a, b) => a.issue - b.issue);
+    .sort((a, b) => firstIssue(a) - firstIssue(b));
   if (!rows.length) return "";
   return (
     `## Fixes described with other libraries\n\nThese fixes of ${lib} are described on the pages of other libraries,\nor once for several libraries.\n\n` +

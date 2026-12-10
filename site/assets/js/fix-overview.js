@@ -93,8 +93,8 @@
         if (ok) shown++;
       });
       count.textContent = shown === total
-        ? "All " + total + " fixes are shown."
-        : shown + " of " + total + " fixes are shown.";
+        ? "All " + total + " rows are shown."
+        : shown + " of " + total + " rows are shown.";
     }
 
     // sorting: a button in every column header

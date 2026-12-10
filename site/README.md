@@ -254,7 +254,8 @@ and Running blitz2 there.
 
 The page "Important Fixes & Breaking Changes"
 (`src/content/docs/docs/compared-with-original/important-fixes.mdx`)
-shows one table row per fixed original bug. The rows are in
+shows one table row per fixed original bug, or per group of fixes that a
+reader should see as one change. The rows are in
 `data/fixoverview.yaml`; the component `FixOverview`
 (`src/components/FixOverview.astro`, `src/lib/fix-overview.mjs`) renders
 them (`<FixOverview part="levels" />`, `part="breaking"`,
@@ -287,6 +288,27 @@ parts:
     anchor: rendertobitmap-dither   # a heading id on that page
     highlight: true      # optional: the row is in the warning box
   ```
+
+  A group row stands for several fixed issues that change one thing
+  together, such as the type in which the compiler computes an
+  expression. It has `issues`, a list of two or more issue numbers,
+  instead of `issue`, and a `title`, the name of the group; its other
+  fields are those of a row, and its page and anchor lead to the section
+  that describes the group and links each of its issues:
+
+  ```
+  - issues: [1177, 1178, 1216]
+    title: "Type System Changes"
+    severity: 1
+    ...
+  ```
+
+  The table shows the title above the row's sentence and every issue in
+  the Issue column, and sorts the row by its lowest issue; the warning
+  box shows the title before the `text`. The counts of the page (the
+  table's caption, the warning box) count issues, not rows. An issue of a
+  group has no row of its own, and the entry of each issue on its page of
+  fixed bugs stays where it is.
 
   The level answers one question: can a program that ran correctly with
   the original behave differently with the port, and how hard is that to
@@ -321,7 +343,9 @@ Every fix that gets an entry on a page of fixed bugs also gets its row here.
 The build checks the file (`checkFixOverview` in `src/lib/fix-overview.mjs`)
 and fails when the levels are not the five levels 1 to 5, when a row lacks
 a field, has an unknown level or topic, names an
-anchor that is no heading of its page, or appears twice, and when an issue
+anchor that is no heading of its page, or appears twice (also as an
+issue of a group row), when a group row lacks its list or its title or
+names an issue that its page does not link, and when an issue
 linked on a page of fixed bugs has no row and is not on `notRows` (the
 pages below a page of fixed bugs, such as "Expression type system", count
 as such pages). A table row or list entry under a `###` group heading uses that heading's id as its anchor;

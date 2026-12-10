@@ -69,8 +69,17 @@ export const cmddesc = () =>
 
 /** The levels of fixoverview.yaml by level ("1".."5") */
 export const levels = () => cached("levels", () => Object.fromEntries(fixoverview().levels.map((l) => [String(l.level), l])));
-/** The rows of fixoverview.yaml by issue */
-export const rowsByIssue = () => cached("rowsByIssue", () => Object.fromEntries(fixoverview().rows.map((r) => [String(r.issue), r])));
+/**
+ * The issues of a row of fixoverview.yaml, in ascending order: its issue,
+ * or the issues of a group row (a row with "issues" and a "title", which
+ * stands for several fixed issues)
+ */
+export const rowIssues = (row) => (Array.isArray(row.issues) ? [...row.issues].sort((a, b) => a - b) : [row.issue]);
+/** The first (lowest) issue of a row, by which the lists sort it */
+export const firstIssue = (row) => rowIssues(row)[0];
+/** The rows of fixoverview.yaml by issue (a group row under each of its issues) */
+export const rowsByIssue = () =>
+  cached("rowsByIssue", () => Object.fromEntries(fixoverview().rows.flatMap((r) => rowIssues(r).map((n) => [String(n), r]))));
 
 /** Hugo's anchorize (goldmark, github style), used for every generated id */
 export function anchorize(s) {
