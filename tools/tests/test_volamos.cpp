@@ -32,6 +32,7 @@ extern "C" {
 static const char *const fake_vars[] = { "FAKE_VOLAMOS_VERSION", "FAKE_VOLAMOS_ARGS", "FAKE_VOLAMOS_MATCH",
                                          "FAKE_VOLAMOS_STDOUT", "FAKE_VOLAMOS_STDERR", "FAKE_VOLAMOS_TOUCH",
                                          "FAKE_VOLAMOS_SIGNAL", "FAKE_VOLAMOS_EXIT", "FAKE_VOLAMOS_SLEEP",
+                                         "FAKE_VOLAMOS_COV", "FAKE_VOLAMOS_COV_MAGIC",
                                          VOLAMOS_ENV, VOLAMOS_MAX_ENV };
 
 static void clean_env()
@@ -285,6 +286,33 @@ TEST_CASE("the argument lists", "[volamos]")
                                                       "/b/tools/mathffplib/libs", "-V", "CORPUS:/w/clib/vol", "-a",
                                                       "blitz2:CORPUS:blitz2", "--stack", "40000", "--timeout",
                                                       "120", "/w/clib/vol/blitz2/blitz2", "CORPUS:jobs" });
+    }
+    // a TEST: volume (coverage): after CORPUS:, which stays the default current directory
+    {
+        c.libs_dir = nullptr;
+        c.test_dir = "/w/clib/emu/volamos-test";
+        CHECK(argv_of(c) == std::vector<std::string>{ "/bin/volamos", "--no-config", "--volumes-dir",
+                                                      "/w/clib/emu/volamos-sys", "-V", "CORPUS:/w/clib/vol", "-V",
+                                                      "TEST:/w/clib/emu/volamos-test", "-a", "blitz2:CORPUS:blitz2",
+                                                      "--stack", "40000", "--timeout", "120",
+                                                      "/w/clib/vol/blitz2/blitz2", "CORPUS:jobs" });
+        // with --cwd, Blitz3: and five arguments: still within the list's room
+        const char *const a[] = { "blitz2:CORPUS:blitz2", "Blitz3:CORPUS:Blitz3" };
+        const char *const g[] = { "-s", "CORPUS:src/test.ab3", "-e", "CORPUS:out/test", "-r" };
+
+        c.libs_dir = "/b/tools/mathffplib/libs";
+        c.assigns = a;
+        c.nassigns = 2;
+        c.args = g;
+        c.nargs = 5;
+        c.cwd = "CORPUS:src";
+        CHECK(argv_of(c) == std::vector<std::string>{
+                                "/bin/volamos", "--no-config", "--volumes-dir", "/w/clib/emu/volamos-sys",
+                                "--libs-dir", "/b/tools/mathffplib/libs", "-V", "CORPUS:/w/clib/vol", "-V",
+                                "TEST:/w/clib/emu/volamos-test", "-a", "blitz2:CORPUS:blitz2", "-a",
+                                "Blitz3:CORPUS:Blitz3", "--cwd", "CORPUS:src", "--stack", "40000", "--timeout",
+                                "120", "/w/clib/vol/blitz2/blitz2", "-s", "CORPUS:src/test.ab3", "-e",
+                                "CORPUS:out/test", "-r" });
     }
 }
 

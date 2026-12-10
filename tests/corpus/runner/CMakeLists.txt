@@ -58,6 +58,9 @@ set_target_properties(corpusrun PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED
 
 add_executable(test_corpus test_corpus.c)
 target_link_libraries(test_corpus PRIVATE lib_corpus)
+# the host compiles' coverage against the fake volamos (tools/tests/fake_volamos.c)
+target_compile_definitions(test_corpus PRIVATE FAKE_VOLAMOS_DIR="$<TARGET_FILE_DIR:fake_volamos>")
+add_dependencies(test_corpus fake_volamos)
 target_compile_options(test_corpus PRIVATE -Wall -Wextra)
 own_warnings(test_corpus)
 add_test(NAME corpus_runner COMMAND test_corpus)

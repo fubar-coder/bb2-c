@@ -2,8 +2,9 @@
  * test_corpus.c - the pass file (valid and broken), the size gate
  * (notlarger=, grow=: corpus_size_judge), the masking of the
  * trap #1 / trap #4 parameter blocks and the compare of the recorded
- * original (record=check: it reads the file and never writes it) (the
- * emulator part runs in the corpus_* ctests).
+ * original (record=check: it reads the file and never writes it) and the
+ * coverage of the host compiles against the fake volamos (the emulator
+ * part runs in the corpus_* ctests).
  */
 #define _XOPEN_SOURCE 700       /* open_memstream */
 #include <stdio.h>
@@ -1522,6 +1523,75 @@ int main(void)
             free(src);
         }
 #undef HOSTPASS
+    }
+    /* coverage of the host compiles: with $AMIGA_EMULATION_COVERAGE the call
+       gets TEST: (WORK/TAG/emu/volamos-test) and corpus_host_collect moves
+       its cov/NAME.cov there; a file that is no coverage file is not
+       collected and the compile's end stays the same; without the variable
+       no TEST: and nothing collected */
+    {
+        char dir[] = "/tmp/test-corpus-hostcov-XXXXXX";
+        char *text = NULL, *cov = NULL, *got = NULL, *slots = NULL, *args = NULL, *vol = NULL, *a;
+        struct volamos_probe vp;
+        struct corpus_host_run h;
+        size_t len;
+        static const struct { const char *magic; int collected; } runs[] = {
+            { NULL, 1 }, { "XCOV", 0 },
+        };
+
+        CHECK(mkdtemp(dir) != NULL);
+        memset(&vp, 0, sizeof vp);
+        vp.usable = 1;
+        snprintf(vp.path, sizeof vp.path, "%s/volamos", FAKE_VOLAMOS_DIR);
+        text = str_printf("test=t\nwork=%s/work\nreport=/r\nted=/t\nrun=off\nhost_compile=on\n"
+                          "config=clib|ref|/b|/d|/a\nconfig=prev|exe:clib|/pb|/pd|/pa\nsource=/s.bb2\n", dir);
+        cov = str_printf("%s/coverage", dir);
+        got = str_printf("%s/coverage/fake.cov", dir);
+        slots = str_printf("%s/slots", dir);
+        args = str_printf("%s/args", dir);
+        vol = str_printf("%s/work/clib/vol/out", dir);
+        CHECK(text && cov && got && slots && args && vol && !mkdir_p(slots) && !mkdir_p(vol));
+        if (!text || corpus_parse(text, &p, err, sizeof err)) {
+            fprintf(stderr, "host coverage: %s\n", text ? err : "out of memory");
+            return 1;
+        }
+        setenv("FAKE_VOLAMOS_COV", "fake.cov", 1);
+        setenv("FAKE_VOLAMOS_ARGS", args, 1);
+        setenv("AMIGA_EMULATION_COVERAGE", cov, 1);
+        for (size_t i = 0; i < sizeof runs / sizeof runs[0]; i++) {
+            if (runs[i].magic)
+                setenv("FAKE_VOLAMOS_COV_MAGIC", runs[i].magic, 1);
+            unlink(got);
+            CHECK(corpus_host_start(&h, &p, 0, &vp, slots, 1) == 0);
+            CHECK(corpus_host_poll(&h, 1) == 1 && h.r.end == VOLAMOS_DONE && h.r.rc == 0);
+            corpus_host_free(&h);
+            a = (char *)read_file(args, &len);
+            CHECK(a && strstr(a, "\n-V\nTEST:") && strstr(a, "/work/clib/emu/volamos-test\n"));
+            free(a);
+            CHECK(corpus_host_collect(&p, 0) == runs[i].collected);
+            CHECK((access(got, F_OK) == 0) == runs[i].collected);
+        }
+        /* without the variable: no TEST:, nothing collected */
+        unsetenv("AMIGA_EMULATION_COVERAGE");
+        unsetenv("FAKE_VOLAMOS_COV_MAGIC");
+        unlink(got);
+        CHECK(corpus_host_start(&h, &p, 0, &vp, slots, 1) == 0);
+        CHECK(corpus_host_poll(&h, 1) == 1 && h.r.end == VOLAMOS_DONE);
+        corpus_host_free(&h);
+        a = (char *)read_file(args, &len);
+        CHECK(a && !strstr(a, "TEST:"));
+        free(a);
+        CHECK(corpus_host_collect(&p, 0) == 0 && access(got, F_OK) != 0);
+        unsetenv("FAKE_VOLAMOS_COV");
+        unsetenv("FAKE_VOLAMOS_ARGS");
+        corpus_free(&p);
+        rm_tree(dir);
+        free(text);
+        free(cov);
+        free(got);
+        free(slots);
+        free(args);
+        free(vol);
     }
     return failures != 0;
 }

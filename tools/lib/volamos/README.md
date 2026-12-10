@@ -41,6 +41,7 @@ session does, as volamos has no shell:
 | Session script | volamos |
 |---|---|
 | the volume `CORPUS:` of the run | `-V CORPUS:WORK/TAG/vol` |
+| the volume `TEST:` with `TEST:cov` (only with `AMIGA_EMULATION_COVERAGE`) | `-V TEST:WORK/TAG/emu/volamos-test` (`test_dir`), after `CORPUS:`: the first `-V` is volamos' default current directory |
 | `Assign blitz2: CORPUS:blitz2` | `-a blitz2:CORPUS:blitz2` |
 | `Assign Blitz3: CORPUS:Blitz3`, `Cd CORPUS:src` (`cli=ab3`) | `-a Blitz3:CORPUS:Blitz3 --cwd CORPUS:src` |
 | `Stack N` | `--stack N` |
@@ -113,5 +114,10 @@ its behaviour set by environment variables `FAKE_VOLAMOS_*`): finding it,
 the switch, a version below the minimum, at it, above it and an
 unreadable one, the port's `mathffp.library` built and missing, the
 argument lists of a plain compile, a `build=` part, a `cli=ab3` compile
-and `--libs-dir`, the ends of a call (a fake that waits for the
-host limit included).
+and `--libs-dir`, the second volume `TEST:` with and without
+`--libs-dir` and `--cwd`, the ends of a call (a fake that waits for the
+host limit included). The corpus runner's tests use the same fake for the
+coverage of the host compiles (`FAKE_VOLAMOS_COV` writes a coverage file
+to `TEST:cov`, `FAKE_VOLAMOS_COV_MAGIC` one that is none): `corpus_runner`,
+`volamos_coverage_host`, `volamos_coverage_case`, `volamos_fallback_98`
+([`tests/README.md`](../../../tests/README.md), "Compiles on the host").

@@ -15,6 +15,14 @@
  *   FAKE_VOLAMOS_STDERR   text written to standard error
  *   FAKE_VOLAMOS_TOUCH    VOLUME:PATH: the file PATH of the volume given
  *                         with -V VOLUME:DIR is created (DIR/PATH)
+ *   FAKE_VOLAMOS_COV      NAME: a coverage file (shared/cov/covfmt.h, code
+ *                         size 16, the first function entered) is written
+ *                         to TEST:cov/NAME of the volume given with -V
+ *                         TEST:DIR (as the coverage build's compilers do),
+ *                         in every call, before FAKE_VOLAMOS_MATCH and
+ *                         FAKE_VOLAMOS_REAL act
+ *   FAKE_VOLAMOS_COV_MAGIC  its first four bytes instead of "BCOV" (a file
+ *                         that is no coverage file)
  *   FAKE_VOLAMOS_SLEEP    seconds it waits before it ends (a compile
  *                         that takes long)
  *   FAKE_VOLAMOS_SIGNAL   a signal number it kills itself with
@@ -51,6 +59,30 @@ static char *host_path(int argc, char **argv, const char *amiga)
     return NULL;
 }
 
+/* FAKE_VOLAMOS_COV: writes the coverage file NAME to TEST:cov */
+static void write_cov(int argc, char **argv, const char *name)
+{
+    const char *m = getenv("FAKE_VOLAMOS_COV_MAGIC");
+    /* magic, version 1, code size 16, bitmap length 1, the bitmap */
+    unsigned char cov[17] = { 'B', 'C', 'O', 'V', 0, 0, 0, 1, 0, 0, 0, 16, 0, 0, 0, 1, 0x01 };
+    char *amiga = malloc(strlen(name) + sizeof "TEST:cov/"), *p = NULL;
+    FILE *f = NULL;
+
+    if (m && strlen(m) >= 4)
+        memcpy(cov, m, 4);
+    if (amiga) {
+        sprintf(amiga, "TEST:cov/%s", name);
+        if ((p = host_path(argc, argv, amiga)) != NULL)
+            f = fopen(p, "wb");
+    }
+    if (!f || fwrite(cov, 1, sizeof cov, f) != sizeof cov)
+        fprintf(stderr, "fake volamos: cannot write TEST:cov/%s\n", name);
+    if (f)
+        fclose(f);
+    free(p);
+    free(amiga);
+}
+
 int main(int argc, char **argv)
 {
     const char *v = getenv("FAKE_VOLAMOS_VERSION"), *args = getenv("FAKE_VOLAMOS_ARGS");
@@ -72,6 +104,8 @@ int main(int argc, char **argv)
         if (f)
             fclose(f);
     }
+    if ((e = getenv("FAKE_VOLAMOS_COV")))
+        write_cov(argc, argv, e);
     for (int i = 1; !act && i < argc; i++)
         act = strstr(argv[i], match) != NULL;
     if (!act && (e = getenv("FAKE_VOLAMOS_REAL"))) {

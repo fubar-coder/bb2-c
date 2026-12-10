@@ -46,6 +46,15 @@ set_tests_properties(volamos_fallback_exe PROPERTIES LABELS emulator SKIP_RETURN
 	TIMEOUT ${limit} PASS_REGULAR_EXPRESSION
 	"c0: volamos \\(host\\)\n.*c0: the host compile wrote the executable: the cell runs in the emulator\n.*emulator session 0: c0\n.*stop-off\\.test\\.bas: case stop_off: PASSED"
 	ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${FAKE_VOLAMOS_DIR};BB2C_VOLAMOS=unset:;FAKE_VOLAMOS_TOUCH=set:CORPUS:out/test")
+# the coverage of a compile-only cell whose host compile is accepted
+# (tests/corpus/volamos-coverage.cmake): the fake volamos writes a coverage file to TEST:cov and
+# runs the real volamos (skipped without one); the cell collects that file
+add_test(NAME volamos_coverage_case COMMAND ${CMAKE_COMMAND} -DRUNNER=${CORPUSRUN}
+	"-DARGS=case|--env|${BASIC_TEST_ENV}|--source|${CMAKE_CURRENT_SOURCE_DIR}/stop-off.test.bas|--case|stop_off|--side|port"
+	-DFAKE_DIR=${FAKE_VOLAMOS_DIR} -DMODE=host -DCOV=${CMAKE_CURRENT_BINARY_DIR}/volamos_coverage_case-coverage
+	"-DREGEX=c0: volamos \\(host\\)\n.*stop-off\\.test\\.bas: case stop_off: PASSED"
+	-P ${CMAKE_SOURCE_DIR}/tests/corpus/volamos-coverage.cmake)
+set_tests_properties(volamos_coverage_case PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
 # the self test of the checks of the compiled code of the intrinsic tests (intrinsic-*.test.bas
 # count the JSR instructions around a statement): a wrong expectation (selftest/
 # intrinsic-selftest-wrong.test.bas) must come out FAILED, the report naming the check with its

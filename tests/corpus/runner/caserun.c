@@ -3146,6 +3146,7 @@ static int set_host_cells(struct ctx *x, struct set *s, char **slotsp)
             continue;
         }
         c->done = 1;
+        corpus_host_collect(&c->p, 0);
         c->status = h.r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
         statline_host(&stl, x->base, c->tag, h.seconds, h.wait, c->p.timeout, volamos_end_name(h.r.end));
         statline_set(stl.verdict, sizeof stl.verdict, h.r.end == VOLAMOS_DONE ? "done" : "ended");
