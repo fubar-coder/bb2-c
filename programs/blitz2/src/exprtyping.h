@@ -164,6 +164,12 @@ struct exprtyping_node {
     unsigned char pattern;      /* CONST: written with $ or %, or a #constant whose definition has
                                    such a number (the notation of a whole constant; the warning
                                    quickwrap, eval.c p5pattern) */
+    unsigned char pw;           /* a decimal calculation with a point whose exact value pwv is
+                                   whole, set by the compiler where it is that whole constant
+                                   (Fixed (#1334)): beside a Byte, Word or Long value in a
+                                   comparison, as the Case of a Byte, Word or Long Select, beyond
+                                   the Long range where a whole value is needed */
+    int64_t pwv;
     struct exprtyping_node *l, *r;
     /* out */
     unsigned char typed;
@@ -306,7 +312,9 @@ enum {
  * (#1327)) is 48.16 in a comparison with a Byte, Word or Long value: an
  * ordering comparison, and = and <> and the Case of a Byte, Word or Long
  * Select (exprtyping_bigcase) where it is outside the unsigned range of
- * that width (D-057).  The
+ * that width (D-057).  A decimal calculation with a point the compiler
+ * marked pw (Fixed (#1334)) is the whole constant of its exact value pwv,
+ * classed as a decimal calculation of whole constants of that value.  The
  * destination reaches into the expression only by the named exceptions
  * (ETX_*).  Writes cls and exc of every node and the set of the
  * exceptions that warn in *warn (ETX_SHIFTWRAP only of a Quick node); returns 0, or 1 when an operator is

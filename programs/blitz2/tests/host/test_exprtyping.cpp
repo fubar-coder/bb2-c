@@ -1920,3 +1920,58 @@ TEST_CASE("exprtyping: a constant divisor 0 as the fold computes it", "[exprtypi
         CHECK(exprtyping_divzero(t.root) == c.zero);
     }
 }
+
+// Fixed (#1334): a decimal calculation with a point that the compiler
+// marked pw is classed and folded as the whole constant pwv, as a decimal
+// calculation of whole constants of that value, of the width of its low 32
+// bits as a whole literal: beside a Long in = the Long of its bit pattern
+// from 2147483648 to 4294967295 (4294967294 a Byte -2), else beyond the
+// Long range 48.16 in a comparison; under a whole destination and as a
+// shift operand its low 32 bits, with ETD_WRAP
+TEST_CASE("exprtyping: a decimal calculation with a point marked whole", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        char side;                      // the marked node: the root's l, r, or the root (0)
+        int64_t pwv;
+        unsigned cls;                   // the class of the marked node
+        int64_t num;                    // its value by the classes
+        int decimal;                    // exprtyping_decimal of the root
+    } cases[] = {
+        { "w=36864.0+0", ET_LONG, 'r', 36864, ET_LONG, 36864, 0 },
+        { "w=73728.0/2", ET_LONG, 'r', 36864, ET_LONG, 36864, 0 },
+        { "a=199.0+1", ET_LONG, 'r', 200, ET_WORD, 200, 0 },
+        { "l=4294967293.5+0.5", ET_LONG, 'r', 4294967294, ET_BYTE, -2, 0 },
+        { "l=4294967296.0*1", ET_LONG, 'r', 4294967296, ET_QUICK, 4294967296, 0 },
+        { "l<4294967294.0*1", ET_LONG, 'r', 4294967294, ET_QUICK, 4294967294, 0 },
+        { "w=73728.0*1", ET_LONG, 'r', 73728, ET_LONG, 73728, 0 },
+        { "4294967297.0*1", ET_LONG, 0, 4294967297, ET_BYTE, 1, ETD_WRAP },
+        { "4294967297.0*1", ET_WORD, 0, 4294967297, ET_BYTE, 1, ETD_WRAP },
+        { "(4294967295.5+0.5) LSR 1", ET_LONG, 'l', 4294967296, ET_BYTE, 0, ETD_WRAP },
+        { "(4294967297.0*1) AND 255", ET_LONG, 'l', 4294967297, ET_BYTE, 1, ETD_WRAP },
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "a.b=1 w.w=1 l.l=1");
+        unsigned w;
+        int64_t num, den, v;
+        exprtyping_node *m;
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        m = c.side == 'l' ? t.root->l : c.side == 'r' ? t.root->r : t.root;
+        m->pw = 1;
+        m->pwv = c.pwv;
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        CHECK(m->cls == c.cls);
+        REQUIRE(exprtyping_constvalue(m, &num, &den) == 0);
+        CHECK(num == c.num);
+        CHECK(den == 1);
+        CHECK(exprtyping_decimal(t.root, c.want) == c.decimal);
+        REQUIRE(exprtyping_decwhole(m, &v) == 1);
+        CHECK(v == c.pwv);
+    }
+}
