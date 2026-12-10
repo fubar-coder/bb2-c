@@ -624,12 +624,15 @@ left shift whose value is beyond -(2^47-1) to 2^47-1 (`0.5 LSL 48`, 2^47;
 (`h LSL 48` with `h.q=0.5`), its 48.16 value wrapped (to -2^47 and -2^46),
 and gives the warning `shiftwrap` (#1364, a bug of the port: `0.5 LSL 48`
 was "Illegal Operator for Type"; the user's decision of 2026-12-10, "#1364:
-a warning and the variable form's value, not an error"); as a bit operand
-or a count `0.5 LSL 48` is 0 (#1350). The variable form gives `shiftwrap`
+a warning and the variable form's value, not an error"), also under a
+minus sign as `-(h LSL 48)`: `-(0.5 LSL 48)` is -2^47 again (the
+negation wraps), `-(1.5 LSL 47)` 2^46 (the decision of 2026-12-11; it was
+"Numeric Over Flow"); as a bit operand or a count `0.5 LSL 48` is 0
+(#1350). The variable form gives `shiftwrap`
 only at the top under a Quick destination. The originals refuse a
 constant with a point as the shifted operand there (also `r.l=0.5 LSL 2`)
 with "Illegal Operator for Type" but compile `q.q=0.5 LSL 48` and
-`q.q=1.5 LSL 47` (0).
+`q.q=1.5 LSL 47` (0), both negated too.
 
 | Expression | Value |
 |---|---|
@@ -638,6 +641,8 @@ with "Illegal Operator for Type" but compile `q.q=0.5 LSL 48` and
 | `f.f=0.5 LSL 48`, `f.f=1.5 LSL 47` | -2^47, -2^46 |
 | `NPrint 0.5 LSL 48`, `NPrint 1.5 LSL 47` | -1.407374E+14, -7.036874E+13 |
 | `r.l=l+(0.5 LSL 48)`, `r.l=l+(1.5 LSL 47)` with `l.l=1` | 1, 1 |
+| `f.f=-(0.5 LSL 48)`, `f.f=-(1.5 LSL 47)` | -2^47, 2^46 |
+| `NPrint -(0.5 LSL 48)`, `NPrint -(1.5 LSL 47)` | -1.407374E+14, 7.036874E+13 |
 
 ### The shift exception under a Quick destination
 
@@ -1281,7 +1286,7 @@ standard rules gives its warning, also where the value is the same
 | `divquick` | Whole division beside a Quick keeps its fraction | a whole `/` beside a Quick |
 | `floattop` | Quick operation computed in Float | the top operation under a Float destination |
 | `shiftfrac` | Whole shift computed with fraction bits | the shift exception |
-| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`, also a constant one folded at compile time: `xq.q=20000.5 LSL 2`; a whole one converts as any whole value); a constant left shift of Quick class taken as a value under any destination whose value is beyond -(2^47-1) to 2^47-1 (`r.l=1.5 LSL 47`, `NPrint 0.5 LSL 48`, #1364) |
+| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`, also a constant one folded at compile time: `xq.q=20000.5 LSL 2`; a whole one converts as any whole value); a constant left shift of Quick class taken as a value under any destination whose value is beyond -(2^47-1) to 2^47-1, also negated (`r.l=1.5 LSL 47`, `NPrint 0.5 LSL 48`, `f.f=-(0.5 LSL 48)`, #1364) |
 | `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
 | `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |

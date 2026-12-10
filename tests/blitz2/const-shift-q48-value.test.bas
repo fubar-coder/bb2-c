@@ -7,10 +7,14 @@
 ; form's value, not an error"): each has the value of its variable form
 ; (h LSL 48 with h.q=0.5, k LSL 47 with k.q=1.5), with the warning
 ; shiftwrap (compiler-cli warn_shift); the case variable checks that the
-; variable form gives these values.  As a bit operand or a count 0.5 LSL 48
-; is 0 (#1350).
-; Correct: the Long and Quick 0, the Float and Str$ -2^47 and -2^46, the
-; sum with l.l=1 1, as the variable form.
+; variable form gives these values.  The case negated takes them under a
+; minus sign (the user's decision of 2026-12-11, "#1364 after the rework:
+; shiftwrap, the wrap, a negated shift": "Zu 3: Beheben"; -(0.5 LSL 48) was
+; "Numeric Over Flow"): -(0.5 LSL 48) wraps to -2^47 again, as -(h LSL 48),
+; -(1.5 LSL 47) is 2^46.  As a bit operand or a count 0.5 LSL 48 is 0
+; (#1350).
+; Correct: the Long and Quick 0, the Float and Str$ -2^47 and -2^46 (negated
+; -2^47 and 2^46), the sum with l.l=1 1, as the variable form.
 Function.l cfl{x.l}
   Function Return x
 End Function
@@ -85,6 +89,39 @@ End Function
   !CheckEq{r,1,"sum48"}
   r.l=l+(k LSL 47)
   !CheckEq{r,1,"sum47"}
+!EndTestCase
+!TestCase{negated}
+  h.q=0.5 : k.q=1.5 : l.l=1
+  r.l=-(0.5 LSL 48)
+  !CheckEq{r,0,"long48"}
+  r.l=-(1.5 LSL 47)
+  !CheckEq{r,0,"long47"}
+  q.q=-(0.5 LSL 48)
+  !CheckQEq{q,0,"quick48"}
+  q.q=-(1.5 LSL 47)
+  !CheckQEq{q,0,"quick47"}
+  f.f=-(0.5 LSL 48)
+  g.f=f/65536/65536
+  !CheckEq{g,-32768,"float48"}
+  f.f=-(1.5 LSL 47)
+  g.f=f/65536/65536
+  !CheckEq{g,16384,"float47"}
+  f.f=-(h LSL 48)
+  g.f=f/65536/65536
+  !CheckEq{g,-32768,"float48_variable"}
+  f.f=-(k LSL 47)
+  g.f=f/65536/65536
+  !CheckEq{g,16384,"float47_variable"}
+  a$=Str$(-(0.5 LSL 48))
+  !CheckStrEq{a$,"-1.407374E+14","nprint48"}
+  a$=Str$(-(1.5 LSL 47))
+  !CheckStrEq{a$,"7.036874E+13","nprint47"}
+  r.l=l+(-(0.5 LSL 48))
+  !CheckEq{r,1,"sum48"}
+  r.l=l+(-(1.5 LSL 47))
+  !CheckEq{r,1,"sum47"}
+  r.l=cfl{-(0.5 LSL 48)}
+  !CheckEq{r,0,"param48"}
 !EndTestCase
 !TestCase{neighbours}
   l.l=-1 : m.l=-1

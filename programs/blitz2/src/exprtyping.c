@@ -663,12 +663,19 @@ int exprtyping_foldcls(const struct exprtyping_node *n)
 static struct rq cls_rq(const struct exprtyping_node *n)
 {
     struct cv a = cls_val(n);
+    const struct exprtyping_node *s = n;
 
     /* Fixed (#1364): a left shift of Quick class whose 48.16 value wraps
        to -2^63 (0.5 LSL 48) is -2^47, the value of the variable form
-       (h LSL 48 with h=0.5); the rational of value * 65536 has no
-       numerator for it, and the constant was refused */
-    if (a.k == ET_QUICK && a.v == INT64_MIN && n->kind == ETN_BIN && (n->op == ETO_LSL || n->op == ETO_ASL))
+       (h LSL 48 with h=0.5), also under minus signs, whose negation of
+       -2^63 wraps to it again (-(0.5 LSL 48) as -(h LSL 48); the user's
+       decision of 2026-12-11, round first-release, "#1364 after the
+       rework: shiftwrap, the wrap, a negated shift": "Zu 3: Beheben");
+       the rational of value * 65536 has no numerator for it, and the
+       constant was refused.  Not another node with that value */
+    while (s->kind == ETN_NEG)
+        s = s->l;
+    if (a.k == ET_QUICK && a.v == INT64_MIN && s->kind == ETN_BIN && (s->op == ETO_LSL || s->op == ETO_ASL))
         return rq_int(-((int64_t)1 << 47));
     return cv_rq(&a);
 }
@@ -974,8 +981,8 @@ enum { BIT_NONE, BIT_OPERAND, BIT_COUNT, BIT_SHIFTED };
    Quick-Variable": 3 LSL 2.5 shifts by 2, l ASR (3/2.0) by 1; the warning
    constfrac, exprtyping_constfrac), also beyond the Long range: there the
    low 32 bits of its whole part, as the variable form (l AND (q*q*q));
-   a 48.16 value the walk cannot hold (-(0.5 LSL 48), -2^47) is 0, its low 32
-   bits too (#1350, the user's decision of 2026-12-10, option (a)); a
+   a 48.16 value the walk cannot hold (-2^47 of (0.5 LSL 47)+(0.5 LSL 47))
+   is 0, its low 32 bits too (#1350, the user's decision of 2026-12-10, option (a)); a
    shifted constant with a fraction is a Quick */
 static unsigned const_type(struct ctx *c, const struct exprtyping_node *n, unsigned want, unsigned beside,
                            int role)

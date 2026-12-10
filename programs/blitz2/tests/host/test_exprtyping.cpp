@@ -1862,6 +1862,7 @@ TEST_CASE("exprtyping: a constant bit operand beyond the Long range is not refus
         { "l AND ($7FFFFFFF-1.5)", ET_LONG, 1, 0 },
         { "l AND (0.5 LSL 48)", ET_LONG, 0, 0 },
         { "NOT (0.5 LSL 48)", ET_LONG, 0, 0 },
+        { "l AND ((0.5 LSL 47)+(0.5 LSL 47))", ET_LONG, 0, 0 },
         { "l LSR (0.5 LSL 48)", ET_LONG, 0, 0 },
         { "(1.5 LSL 30000.5)|q", ET_NONE, 1, 0 },
     };
@@ -1907,6 +1908,9 @@ TEST_CASE("exprtyping: a constant left shift beyond the 48.16 range", "[exprtypi
         { "l+(0.5 LSL 48)", ET_LONG, 1, 0 },
         { "(1.5 LSL 47)+1", ET_LONG, 1, -((int64_t)1 << 46) + 1 },
         { "-(1.5 LSL 47)", ET_FLOAT, 1, (int64_t)1 << 46 },
+        { "-(0.5 LSL 48)", ET_FLOAT, 1, -((int64_t)1 << 47) },     // the user, 2026-12-11: "Zu 3: Beheben"
+        { "-(-(0.5 LSL 48))", ET_LONG, 1, -((int64_t)1 << 47) },
+        { "l+(-(0.5 LSL 48))", ET_LONG, 1, 0 },
         { "0.5 LSL 48", ET_QUICK, 0, -((int64_t)1 << 47) },     // ETX_SHIFTWRAP warns
         { "0.5 LSL 47", ET_LONG, 0, (int64_t)1 << 46 },
         { "l AND (0.5 LSL 48)", ET_LONG, 0, 0 },

@@ -77,7 +77,7 @@ After the residents are loaded, a constant name defined more than once in the re
 - **THEN** "Clash in Residents: #c" is an error, the residents are dropped as for a clashing type, and no `#c` is defined
 
 ### Requirement: The type exceptions warn
-Each place where a type exception of `compiler/expression-types` gives another type or conversion than the standard rules SHALL give that exception's warning, also where the value is the same, in both modes: `divfrac` (the whole-division exception), `divquick` (a whole division beside a Quick), `floattop` (the top operation under a Float destination), `shiftfrac` (the shift exception), `shiftwrap` (the left-shift wrap of a Quick left operand; also a constant left shift of Quick class taken as a value under any destination whose value is beyond -(2^47-1) to 2^47-1, its 48.16 value wrapped as the variable form wraps it: `r.l=1.5 LSL 47`, `NPrint 0.5 LSL 48`, #1364). The standard rules SHALL NOT warn; the left-shift wrap of a whole left operand is the conversion of a whole value to a Quick and SHALL NOT give `shiftwrap`.
+Each place where a type exception of `compiler/expression-types` gives another type or conversion than the standard rules SHALL give that exception's warning, also where the value is the same, in both modes: `divfrac` (the whole-division exception), `divquick` (a whole division beside a Quick), `floattop` (the top operation under a Float destination), `shiftfrac` (the shift exception), `shiftwrap` (the left-shift wrap of a Quick left operand; also a constant left shift of Quick class taken as a value under any destination whose value is beyond -(2^47-1) to 2^47-1, its 48.16 value wrapped as the variable form wraps it: `r.l=1.5 LSL 47`, `NPrint 0.5 LSL 48`, also under minus signs, `f.f=-(0.5 LSL 48)`, #1364). The standard rules SHALL NOT warn; the left-shift wrap of a whole left operand is the conversion of a whole value to a Quick and SHALL NOT give `shiftwrap`.
 
 #### Scenario: A whole division under a Quick destination
 - **WHEN** a source evaluates `x.q=w/9` with `w.w=200` and `y.q=4/2`
@@ -96,8 +96,8 @@ Each place where a type exception of `compiler/expression-types` gives another t
 - **THEN** the first line gives `shiftfrac`, the second `shiftwrap` and the third none
 
 #### Scenario: A constant left shift beyond the 48.16 range
-- **WHEN** a source evaluates `r.l=1.5 LSL 47`, `f.f=0.5 LSL 48`, `NPrint 1.5 LSL 47`, `k.l=w+(0.5 LSL 48)`, `m.l=0.5 LSL 47` and `n.l=w AND (0.5 LSL 48)` with a Word variable `w`
-- **THEN** the first four lines give `shiftwrap` (the variable form `r.l=k LSL 47` with `k.q=1.5` gives none; the user's decision of 2026-12-10, "#1364: a warning and the variable form's value, not an error", asks for a warning without naming it) and the last two none
+- **WHEN** a source evaluates `r.l=1.5 LSL 47`, `f.f=0.5 LSL 48`, `NPrint 1.5 LSL 47`, `k.l=w+(0.5 LSL 48)`, `o.f=-(0.5 LSL 48)`, `p.l=-(1.5 LSL 47)`, `m.l=0.5 LSL 47` and `n.l=w AND (0.5 LSL 48)` with a Word variable `w`
+- **THEN** the first six lines give `shiftwrap` (the variable form `r.l=k LSL 47` with `k.q=1.5` gives none; the user, 2026-12-11, "#1364 after the rework: shiftwrap, the wrap, a negated shift": "Zu 1: shiftwrap ist OK") and the last two none
 
 ### Requirement: The texts of the type warnings
 The type warnings SHALL have these texts: `divfrac` `Whole division keeps its fraction`, `divquick` `Whole division beside a Quick keeps its fraction`, `floattop` `Quick operation computed in Float`, `shiftfrac` `Whole shift computed with fraction bits`, `shiftwrap` `Left shift wraps instead of saturating`.
