@@ -18,7 +18,14 @@
 ; constant-fold-pass-values, design D6): an expression 64 levels deep
 ; still compiles (the operand is one level, each NOT and each run of minus
 ; signs around it one more, as is each right operand), one level more is
-; "Expression too Complex".
+; "Expression too Complex".  The typing pass's own stack and its nested
+; evaluations are bounded by the 32 pending elements (#1340): the case
+; elements_32 holds the deepest pass stack an accepted source has (29
+; nodes beside 32 pending elements, four evaluations of seven pending
+; operators each), one element more is "Expression too Complex"
+; (elements33); calls_31 and calls32 nest the most evaluations (32 and
+; 33 open), funcs32-cmake one more (a ~constant~ in the 32nd call's
+; parameter: 34) before it is refused.
 ; The long lines are built with macros (a TED line holds 128
 ; characters); the NOTs stand in the line itself, except in the nesting.
 ; Correct: every case compiles and gives the values of its checks.
@@ -61,6 +68,12 @@ End Macro
 Macro nm
 NOT -NOT -NOT -NOT -NOT -NOT -NOT -NOT -
 End Macro
+Macro pk
+v And v=v+v*v&v LSL v BitTst fl{
+End Macro
+Function.l fl{x.l}
+  Function Return x
+End Function
 
 !TestCase{brackets_63}
   b.l = 3
@@ -135,4 +148,13 @@ End Macro
   b.l = 3
   r.l = NOT !nm!nm!nm NOT -NOT -NOT -NOT -NOT -NOT -NOT - b
   !CheckEq{r,27,"nesting"}
+!EndTestCase
+
+!TestCase{elements_32}
+  ; v And (v = (v + (v * (v & (v LSL (v BitTst x)))))) is 0 for x = v
+  ; and 1 (bit 1 of 1 clear), 1 for x = 0 (1 LSL -1 is 0), each fl{} the
+  ; value of the one inside it
+  v.l = 1
+  r.l = !pk!pk!pk v And v=v+v*v&v LSL v BitTst v}}}
+  !CheckEq{r,1,"elements"}
 !EndTestCase

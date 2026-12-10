@@ -1,5 +1,6 @@
 # expr-errors.test.bas: the data sources with two errors in one
-# expression; each compile ends with the first one
+# expression; each compile ends with the first one; the str* sources have
+# one error each: a String where a number is wanted (#1340)
 [data]
 "mismatchname.bas" = "basic-compile"
 "opname.bas" = "basic-compile"
@@ -9,6 +10,10 @@
 "convparam.bas" = "basic-compile"
 "libparam.bas" = "basic-compile"
 "div0name.bas" = "basic-compile"
+"strneg.bas" = "basic-compile"
+"strnot.bas" = "basic-compile"
+"strnum.bas" = "basic-compile"
+"strpi.bas" = "basic-compile"
 
 [asserts]
 "data.mismatchname.bas" = "== \"error 4 Type Mismatch\""
@@ -19,3 +24,7 @@
 "data.convparam.bas" = "== \"error 7 Can't Convert Types\""
 "data.libparam.bas" = "== \"error 4 Illegal Operator for Type\""
 "data.div0name.bas" = "== \"error 3 Division by Zero\""
+"data.strneg.bas" = "== \"error 4 Illegal Operator for Type\""
+"data.strnot.bas" = "== \"error 4 Illegal Operator for Type\""
+"data.strnum.bas" = "== \"error 4 Type Mismatch\""
+"data.strpi.bas" = "== \"error 4 Can't Convert Types\""
