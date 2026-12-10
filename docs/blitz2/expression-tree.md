@@ -125,7 +125,7 @@ the 68000 (the block of 136: 6256 bytes).
 
 | Original (`blitz2.s`) | What it did | Now |
 |---|---|---|
-| 9700 `fetchpi` | `move.l #Pi,Dn`, Float whatever the type so far | `fetchpi` makes the leaf (`ELK_PI`), `piemit` its code |
+| 9700 `fetchpi` | `move.l #Pi,Dn`, Float whatever the type so far | `fetchpi` makes the leaf (`ELK_PI`), `piemit` its code (since step 5 the pass's: `piemit` is only the recorded place) |
 | 9801 `fetchsize`, 9839 `fetchon`, 9843 `fetchoff`, 9866 `fetchhex`, 9883 `fetchbin`, 9896 `fetchconst`, 10042 `domaximum`, 10449 `fetchqasm`, 10460 `fetchasm`, 10709 `fetchfrac`, 10712 `fetchnum`, 10737 `fetchpoint2`, 10902 `fetchnum2`; AmiBlitz3's character literal (`ab3chr.c`, `ext_element`) | read the number, then `consttype2` | unchanged: the parse part of a constant (`ELK_CONST`) |
 | 10856 `fetchnum3` | the value of Data, or the code of the constant | `fetchnum3` (`libcall.c`) ends the parse part: the leaf with the value, `consttype2`'s type and its facts |
 | 10860-10888 `fetchnum3` `.doit`, `.word`, `.long` | `move.w`/`move.l #x,Dn` | `constemit` (and the facts of #978 and #1186 for the code after it) |
@@ -459,8 +459,8 @@ elements start again behind it.
 | 8983-9083 `eval5` | the operand, the operator's conversions and handler, the fold | `exprtree_climb` with the hooks: `exprtree_operand` (`startmark`), `exprtree_left` (`endmark`, `cutact`), `exprtree_pre` (`ownleft`), `exprtree_emit` (`binopbuild`; the action `binopact`: `operate` for the operators of strings, the pass's code for every numeric one) |
 | 9741-9752 `getelement2`'s forthstack entry | the element's code position, relocations and `lasta6`; `constgot` | `element` (`bforth`); the position, relocations and `lasta6` of the left operand of a fold: `startmark` |
 | 9643 `getelement`'s spill | `move.x d6,-(a7)` before, `move.x d6,d7`, `move.x (a7)+,d6` after | `pokeact` actions |
-| 9667 `negate`, 9688 `notit` | the `neg`s, the `not` | the actions `negemit`, `notemit` |
-| 10860 `fetchnum3`, 9700 `fetchpi`, 9941 `doern`, 9993 `doused`, 10069 `doaddr`, 9915 `ampersand2`, 10409 `qmark`, 10478 `variable`, 10391 `makelit`, 10617 `stvar` | the elements' code | the actions `constemit`, `piemit`, `errnumemit`, `usedemit`, `addremit`, `addrofemit`, `labelemit`, `varemit`, `litbase` and `litemit`, `contemit` (a call's value) |
+| 9667 `negate`, 9688 `notit` | the `neg`s, the `not` | the actions `negemit`, `notemit` (since step 5 the pass writes the code: `p5negact`, `p5notact`) |
+| 10860 `fetchnum3`, 9700 `fetchpi`, 9941 `doern`, 9993 `doused`, 10069 `doaddr`, 9915 `ampersand2`, 10409 `qmark`, 10478 `variable`, 10391 `makelit`, 10617 `stvar` | the elements' code | the actions `constemit`, `piemit` (since step 5 the pass writes Pi: `p5constact`), `errnumemit`, `usedemit`, `addremit`, `addrofemit`, `labelemit`, `varemit`, `litbase` and `litemit`, `contemit` (a call's value) |
 | 10183 `amigalib`, 10112 `libfunction`, 10522 `afunction` | the calls' code | the actions `osenter`, `osexit`, `stackact`; `libenter`, `pokeact` (a size specifier), `stacksave`, `libexit`, `stackrestore`, `libresult`; `procenter`, `procexit`, `procresult` |
 | 8170 `calcvar`'s code | the path's steps | `stepdone` records `stepemit` (regat counted down and up by the build) |
 | 8809 `arrevalchk` | a later index narrowed | `p5idxnarrow` (`p5end`), the leaves' `ELF_NARROW` |
@@ -528,9 +528,19 @@ What the build still records and writes:
   Convert Types" and "Illegal Operator for Type". A later change moves the
   pass to its own decisions of libraries (design D7 of
   `single-expression-emitter`).
-* Elements read outside an expression: a statement's own parse that reads
-  an element without a unit (`recordact` runs at once) writes its code
-  through `negemit`, `notemit`, `cutact` and `rawcut`.
+* The recorded places of a minus sign, Not, Pi and the cut of a raw Quick:
+  the build records the actions `negemit`, `notemit`, `piemit` and `cutact`
+  only as the places the pass writes its own code to (`p5negact`,
+  `p5notact`, `p5constact`, `p5nop`); they write no code of their own
+  (their bodies are an internal error, #1340). No element is read without a
+  unit: every element is read under `evalbuild`, so `recordact` records
+  them and never runs them at once. A tree the pass does not take has none
+  of them or writes no code: a constant evaluation (`constmode`,
+  `cfetchmode`) is dropped by `evalunit`, and a tree with a string leaf is
+  string leaves joined by `+` (a minus sign or Not of a string is "Illegal
+  Operator for Type", a number beside a string "Type Mismatch" or "Can't
+  Convert Types"). `rawcut` is the pass's own code (`mixedop`), not an
+  element's.
 * `mixedop`'s switch (the operators of `ETP_MIXED`: a raw Quick under a Long
   type so far, #1178) and `cmplq` (the exact comparison of a Long and a
   Quick, #1177) are the pass's own code, written by `p5bin`.
@@ -557,12 +567,26 @@ The routines the change removed, by slice (verified absent from
 | cfpv (5.1, 5.2) | `p5buildval`, `p5buildval1`, `p5ffpbuild`, `p5ffpbuild1`, `p5todaybin`, `p5today`, the fields `bvr`, `bvf`, `bvk`, `tt`, the flag `P5F_RAW`, `exprfold.c` and `exprfold.h` (the register fold, `exprfold_ffpfrom`, the FFP table type) with the host test `blitz2_exprfold` | `p5leaft` (a lone constant's leaf type); the fallback calls `p5spflt` and `p5spop` directly |
 
 What still exists, among the names the changes worked on: `operate` (the
-operators of strings), `mixedop` (the switch), `cmplq`, `negemit`,
-`notemit`, `cutact`, `rawcut`, `cmpconst`, `ownleft`, `convprep`, `opprep`.
+operators of strings), `mixedop` (the switch), `cmplq`, `rawcut`,
+`cmpconst`, `ownleft`, `convprep`, `opprep`; `negemit`, `notemit`,
+`cutact` and `piemit` as recorded actions without code of their own
+(#1340).
+
 The names `constfold`, `divzerochk`, `constpcat`, `compareop`, `p5today` and
 `p5buildval` remain only in comments that say what the original or an
 earlier form did. In the table, the rows `cfpv` are the change
 `constant-fold-pass-values` (tasks in brackets), the others `single-expression-emitter`.
+
+The pass never gives up on an expression: each of its own nodes pending
+has an entry of the build's `forthstack` (`bforth`; an element takes its
+entry before its leaf is pushed, an operator drops one of each), so its
+stack never holds more nodes than `forthstack` has entries (32; the deepest
+accepted source has 29), and its nested evaluations are bounded by the same
+entries: each nested one is read inside an element that holds one, except
+the outermost and a `~constant~` read as an evaluation's first character
+(which does not nest), so at most 34 are open. Its checks of
+these bounds, and of a leaf every element makes, are internal errors ("not
+reached").
 
 The size of `blitz2-compiler` (the 68000 program) over the removal of the
 build-value block: 218,296 bytes before task 2.3, 213,872 after task 5.2, -4,424
