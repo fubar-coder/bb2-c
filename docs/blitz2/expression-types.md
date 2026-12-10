@@ -813,9 +813,24 @@ The value by the classes:
 * A folded comparison compares the exact values: `If 0.1*3=0.3` is true,
   where the comparison of two variables compares two FFP values (#1293: the
   original's FFP values are equal there too). Where the exact difference of
-  its two Float operands leaves 64 bits the classes do not know the result
-  and `p5cmpfall` compares the FFP values as the code does (`SPCmp` and the
-  operator's Scc).
+  its two Float operands leaves 64 bits, or an operand is a fallback, the
+  classes do not know the result and `p5cmpfall` compares the FFP values as
+  the code does (`SPCmp` and the operator's Scc). It does so wherever the
+  comparison stands in the constant (`exprtyping_constvalue_dec` asks it for
+  each such comparison): the operands of a comparison are brought to their
+  common type whatever its destination, which takes only the comparison's
+  result (the user, 2026-12-10: "Bei einem Vergleich ist der Ziel-Typ nur
+  für das Ergebnis des Vergleichs relevant. Die Operanden des Vergleichs
+  selbst sollten angeglichen werden"), and its -1 or 0 feeds the operators
+  above it. With `U` = `0.12345678*0.12345678*0.12345678`, `l.l=-(U<1)` is
+  1, `NOT (U<1)` 0, `(U<1)+1` 0, `(U<1) AND 5` 5, `U*(U<1)` -U and
+  `If U<1 AND U>0` true, the values of the variable forms, and
+  `1/((U<1)+1)` is "Division by Zero" (#1351: only a comparison at the top
+  of the constant had a value, the others were "Illegal Operator for
+  Type"; blitz2 1.95 refuses these sources with "Numeric Over Flow"). A
+  Quick-class operand of the fallback whose 16.16 value is not below 2^24
+  in magnitude (256 or more: `f.f=U*(1.5 LSL 8)`) is not converted by the
+  fallback; such a fold is refused ("Illegal Operator for Type").
 
 A fold of Float class can therefore differ from its variable form by the
 rounding of a written value to the variable's type. The aim is a direction,

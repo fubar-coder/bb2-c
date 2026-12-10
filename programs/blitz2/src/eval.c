@@ -5732,10 +5732,15 @@ static struct p5q p5qval(const struct exprtyping_node *n)
     return p5qmake(0, 1, FALSE);
 }
 
+static int p5cmpfall(const struct exprtyping_node *n, int32_t *c);
+
 /* the value of the constant subtree n, not a lone literal, as its
    consumer takes it: a classed tree by its classes with the decimal value
    of each literal with a point in Float class (exprtyping_constvalue_dec;
-   not known: also a literal without its decimal value or a Float-class division by 0) */
+   not known: also a literal without its decimal value or a Float-class
+   division by 0), a comparison of a Float without an exact value by the
+   fallback wherever it stands (p5cmpfall; Fixed (#1351): only one at the
+   top had a value, -(U<1) was refused) */
 static struct p5q p5qdec(const struct exprtyping_node *n)
 {
     int64_t num, den;
@@ -5743,7 +5748,7 @@ static struct p5q p5qdec(const struct exprtyping_node *n)
 
     if (!exprtyping_foldcls(n))
         return p5qval(n);
-    bad = exprtyping_constvalue_dec(n, &num, &den) != 0;
+    bad = exprtyping_constvalue_dec(n, &num, &den, p5cmpfall) != 0;
     return p5qmake(num, den, !bad);
 }
 
@@ -5790,7 +5795,8 @@ static ULONG p5ffpmod(ULONG a, ULONG b)
    (p5spop), its minus signs SPNeg; a literal with a point or Pi its
    FFP value, an operand of whole or Quick class its class's value
    converted as the run-time conversion converts it (SPFlt; a Quick's
-   16.16 value below 2^24).  The left operands are a loop.  FALSE: not
+   16.16 value below 2^24; one with a comparison of the fallback in it
+   its value by p5qdec, #1351).  The left operands are a loop.  FALSE: not
    computed here (another operation, a divisor 0 in FFP, a value beyond
    those conversions) */
 static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
@@ -5812,6 +5818,8 @@ static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
         struct p5q v = p5qval(n);
         int64_t m;
 
+        if (!v.ok)
+            v = p5qdec(n);          /* a comparison of the fallback in it (#1351) */
         if (!v.ok || !exprtyping_foldcls(n))
             return FALSE;
         if (n->cls == ET_QUICK) {
@@ -5847,8 +5855,9 @@ static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
    classes do not know (the fallback): its operands' FFP
    values (p5ffpfall) compared as the code compares them (SPCmp, the left
    operand in d0, then the Scc of the operator); *c -1 or 0.  FALSE: no
-   such comparison, or an operand not computed */
-static BOOL p5cmpfall(const struct exprtyping_node *n, LONG *c)
+   such comparison, or an operand not computed.  The fold asks it for a
+   comparison wherever it stands (exprtyping_constvalue_dec) */
+static int p5cmpfall(const struct exprtyping_node *n, int32_t *c)
 {
     ULONG a, b;
     UWORD cc = 0;
@@ -5881,10 +5890,11 @@ static BOOL p5cmpfall(const struct exprtyping_node *n, LONG *c)
    of Float class computed with its literals' decimal values, converted
    once (to a Float by exprarith_q_ffp; a fold of Quick class, a 48.16
    value, by exprarith_q48_ffp, the rule of compilerlib's q48tof that its
-   variable form calls: Fixed (#1289)); without one, a
-   Float-class fold is computed in FFP (p5ffpfall), a comparison of
-   such operands by SPCmp (p5cmpfall), another fold takes its classes'
-   value (p5qval).  A lone literal with a point the pass has no exact
+   variable form calls: Fixed (#1289)), a comparison of
+   such operands without one by SPCmp wherever it stands (p5cmpfall
+   through p5qdec, #1351); without one, a
+   Float-class fold is computed in FFP (p5ffpfall), another fold takes its
+   classes' value (p5qval).  A lone literal with a point the pass has no exact
    value for (p5ffpq) is its FFP value, as Pi; one whose written value is
    whole, in a Byte, Word or Long E (not bit), is that value (#1325,
    p5pointlit) */
@@ -5922,13 +5932,8 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
             *enc = (UWORD)*enc;
         return !(fl & EXA_OVF);
     }
-    if (!v.ok && !k) {
-        LONG c;
-
-        /* a comparison by the fallback; else the classes' value of the
-           FFP values */
-        v = p5cmpfall(&p->t, &c) ? p5qint(c) : p5qval(&p->t);
-    }
+    if (!v.ok && !k)
+        v = p5qval(&p->t);          /* the classes' value of the FFP values */
     if (!v.ok)
         return FALSE;
     if (bit)
@@ -8125,9 +8130,10 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
    written: a / or Mod of two constants in the tree n whose divisor the
    fold computes as 0 in the division's class (exprtyping_divzero, the
    literals' decimal values: `x.f=1/(0.1*3*10-3)` too, which is
-   3.0000002-3 in FFP), a divisor of Float class without an exact value by
-   its FFP value of the fallback (p5ffpfall), a comparison without
-   one by SPCmp (p5cmpfall).  In a tree the classes do not type (cls
+   3.0000002-3 in FFP; a comparison without an exact value in it by SPCmp,
+   p5cmpfall, wherever it stands, #1351), a divisor of Float class
+   without an exact value by its FFP value of the fallback (p5ffpfall).
+   In a tree the classes do not type (cls
    FALSE: p5end's first branch, a string in it) each such / or Mod is
    typed by the classes as an evaluation of its own.  The left operands
    are a loop */
@@ -8135,7 +8141,6 @@ static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
 {
     unsigned warn;
     ULONG f;
-    LONG c;
     int z;
 
     stackcheck();
@@ -8145,8 +8150,8 @@ static void p5divcheck(const struct exprtyping_node *n, BOOL cls)
             if ((n->op == ETO_DIV || n->op == ETO_MOD) && p5const(n)) {
                 if (cls ? !exprtyping_foldcls(n) : exprtyping_classify((struct exprtyping_node *)n, ET_NONE, &warn))
                     z = 0;          /* not typed (not reached) */
-                else if ((z = exprtyping_divzero(n)) < 0)
-                    z = n->r->cls == ET_FLOAT ? p5ffpfall(n->r, &f) && !(f >> 8) : p5cmpfall(n->r, &c) && !c;
+                else if ((z = exprtyping_divzero(n, p5cmpfall)) < 0)
+                    z = n->r->cls == ET_FLOAT && p5ffpfall(n->r, &f) && !(f >> 8);
                 if (z)
                     divzeroerr();
             }

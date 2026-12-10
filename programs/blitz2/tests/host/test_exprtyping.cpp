@@ -1856,10 +1856,10 @@ TEST_CASE("exprtyping: the decimal value of a Float-class fold", "[exprtyping][t
         fold_ffp(t.root);
         REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
         if (!c.den) {
-            CHECK(exprtyping_constvalue_dec(t.root, &num, &den) != 0);
+            CHECK(exprtyping_constvalue_dec(t.root, &num, &den, nullptr) != 0);
             continue;
         }
-        REQUIRE(exprtyping_constvalue_dec(t.root, &num, &den) == 0);
+        REQUIRE(exprtyping_constvalue_dec(t.root, &num, &den, nullptr) == 0);
         CHECK(num == c.num);
         CHECK(den == c.den);
         // the value of the FFP values is another one, or none (0.001 *
@@ -1877,8 +1877,119 @@ TEST_CASE("exprtyping: the decimal value of a Float-class fold", "[exprtyping][t
         REQUIRE(t.root);
         fold_ffp(t.root);
         REQUIRE(exprtyping_classify(t.root, ET_FLOAT, &w) == 0);
-        CHECK(exprtyping_constvalue_dec(t.root, &num, &den) != 0);
+        CHECK(exprtyping_constvalue_dec(t.root, &num, &den, nullptr) != 0);
         CHECK(exprtyping_constvalue(t.root, &num, &den) == 0);
+    }
+}
+
+namespace {
+
+// the caller's value of a comparison of the fallback (calls counted): an
+// equality 0, another comparison -1
+int fall_calls;
+
+int fall_value(const struct exprtyping_node *n, int32_t *v)
+{
+    ++fall_calls;
+    if (n->kind != ETN_BIN || !exprtype_iscompare(n->op))
+        return 0;
+    *v = n->op == ETO_EQ ? 0 : -1;
+    return 1;
+}
+
+int fall_none(const struct exprtyping_node *, int32_t *)
+{
+    ++fall_calls;
+    return 0;
+}
+
+// text with each $ replaced by c
+std::string with_cmp(const char *text, const std::string &c)
+{
+    std::string s;
+
+    for (; *text; text++)
+        if (*text == '$')
+            s += c;
+        else
+            s += *text;
+    return s;
+}
+
+} // namespace
+
+// Fixed (#1351): a comparison of a Float without an exact difference takes
+// the caller's value wherever it stands, and the operators above it compute
+// with that -1 or 0; without one the fold has no value, as before
+TEST_CASE("exprtyping: a comparison of the fallback inside a fold", "[exprtyping][tsr]")
+{
+    const std::string cmp = "(0.12345678 = 0.12345678 * 0.22345678)";      // 0 by fall_value
+    struct {
+        const char *text;
+        unsigned want;
+        int64_t num, den;
+        int calls;
+    } cases[] = {
+        { "$", ET_LONG, 0, 1, 1 },
+        { "-$", ET_LONG, 0, 1, 1 },
+        { "NOT $", ET_LONG, -1, 1, 1 },
+        { "$ + 1", ET_LONG, 1, 1, 1 },
+        { "$ AND 5", ET_LONG, 0, 1, 1 },
+        { "$ = $", ET_LONG, -1, 1, 2 },
+        { "-(0.12345678 * 0.12345678 * 0.12345678 < 1)", ET_LONG, 1, 1, 1 },
+        { "(0.12345678 * 0.12345678 * 0.12345678 < 1) AND 5", ET_LONG, 5, 1, 1 },
+        { "$ + 0.5", ET_FLOAT, 1, 2, 1 },
+    };
+
+    for (const auto &c : cases) {
+        const std::string text = with_cmp(c.text, cmp);
+        unsigned w;
+        int64_t num, den;
+
+        INFO(text);
+        tree t(text, "");
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        fall_calls = 0;
+        CHECK(exprtyping_constvalue_dec(t.root, &num, &den, fall_none) != 0);
+        CHECK(fall_calls == c.calls);
+        CHECK(exprtyping_constvalue_dec(t.root, &num, &den, nullptr) != 0);
+        fall_calls = 0;
+        REQUIRE(exprtyping_constvalue_dec(t.root, &num, &den, fall_value) == 0);
+        CHECK(fall_calls == c.calls);
+        CHECK(num == c.num);
+        CHECK(den == c.den);
+    }
+
+    // a comparison with an exact difference is not asked for
+    {
+        tree t("-(0.1 * 3 = 0.3)", "");
+        unsigned w;
+        int64_t num, den;
+
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, ET_LONG, &w) == 0);
+        fall_calls = 0;
+        REQUIRE(exprtyping_constvalue_dec(t.root, &num, &den, fall_none) == 0);
+        CHECK(fall_calls == 0);
+        CHECK(num == 1);
+    }
+
+    // a divisor with such a comparison in it: 0 by the caller's value
+    {
+        tree t(with_cmp("1 / ($ + 0)", cmp), "");
+        unsigned w;
+
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, ET_LONG, &w) == 0);
+        CHECK(exprtyping_divzero(t.root, nullptr) == -1);
+        CHECK(exprtyping_divzero(t.root, fall_value) == 1);
     }
 }
 
@@ -1917,7 +2028,7 @@ TEST_CASE("exprtyping: a constant divisor 0 as the fold computes it", "[exprtypi
             fold_dec(t.root);
         fold_ffp(t.root);
         REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
-        CHECK(exprtyping_divzero(t.root) == c.zero);
+        CHECK(exprtyping_divzero(t.root, nullptr) == c.zero);
     }
 }
 
