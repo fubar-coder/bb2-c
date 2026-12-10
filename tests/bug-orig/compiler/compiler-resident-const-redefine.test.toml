@@ -1,0 +1,33 @@
+# compiler-resident-const-redefine.test.bas: with Create Executable
+# (editor-run off) the originals (1.95 and 2.10) compile the second pass
+# with the values the first left: the uses before the redefinitions get 5,
+# 321 and 322, the CNIF block is missing; from the editor (one pass) they
+# pass
+fixed-orig = 1361
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+files = ["r.bb2|@TESTDATA@/compiler-resident-const-redefine.res"]
+jobline = ["resident=r|CORPUS:r.bb2|CORPUS:out/r.res"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+editor-run = ["off", "on"]
+
+[deviations."compiler=orig195,editor-run=off"]
+"check.values.before" = "== fail"
+"check.values.before.actual" = "== 5"
+"check.values.rw_before" = "== fail"
+"check.values.rw_before.actual" = "== 321"
+"check.values.rw_after" = "== fail"
+"check.values.rw_after.actual" = "== 322"
+"check.cnifblock.block" = "== fail"
+"check.cnifblock.block.actual" = "== 0"
+
+[deviations."compiler=orig210,editor-run=off"]
+"check.values.before" = "== fail"
+"check.values.before.actual" = "== 5"
+"check.values.rw_before" = "== fail"
+"check.values.rw_before.actual" = "== 321"
+"check.values.rw_after" = "== fail"
+"check.values.rw_after.actual" = "== 322"
+"check.cnifblock.block" = "== fail"
+"check.cnifblock.block.actual" = "== 0"

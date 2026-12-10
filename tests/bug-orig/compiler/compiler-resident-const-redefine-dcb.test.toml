@@ -1,0 +1,18 @@
+# compiler-resident-const-redefine-dcb.test.bas: the originals (1.95 and
+# 2.10) run out of object memory in the second pass
+fixed-orig = 1361
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+timeout = 60
+files = ["r.bb2|@TESTDATA@/compiler-resident-const-redefine.res"]
+jobline = ["resident=r|CORPUS:r.bb2|CORPUS:out/r.res"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+"check.t.dcbcount" = "== fail"
+"check.t.dcbcount.actual" = "== 3000"
+
+[deviations."compiler=orig210"]
+"check.t.dcbcount" = "== fail"
+"check.t.dcbcount.actual" = "== 3000"

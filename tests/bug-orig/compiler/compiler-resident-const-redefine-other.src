@@ -1,0 +1,9 @@
+; compiler-resident-const-redefine-cerr: another source, compiled after the
+; driver without loading the residents again
+CNIF #rk<>1
+CERR "rk is not 1 in another source"
+CEND
+CNIF #rw<>320
+CERR "rw is not 320 in another source"
+CEND
+End

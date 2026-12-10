@@ -1297,6 +1297,65 @@ void freeres2(void)
     }
 }
 
+/* the constants each resident appended to firstlabel (loadres): first and
+   last, NULL if none (warning resclash: the residents of a clash; #1361:
+   the constants of the residents) */
+static struct label *resconst[MOSTRES][2];
+
+/* No asm counterpart (Fixed (#1361)): the value a resident's constant had
+   at the start of the pass, saved by handleconst before the source
+   redefines it; resconrestore gives it back.  An entry per constant, the
+   first redefinition of the pass */
+struct resconsaved {
+    struct resconsaved *next;
+    struct label *l;
+    ULONG pc;
+};
+static struct resconsaved *resconsaves;
+
+void resconsave(struct label *l)
+{
+    struct resconsaved *s;
+    ULONG a = (ULONG)l;
+    int i;
+
+    for (s = resconsaves; s; s = s->next)
+        if (s->l == l)
+            return;                     /* saved already in this pass */
+    /* a resident's constants lie in its hunk, from the first to the last
+       one (fixconsts); a node of the source is allocated elsewhere */
+    for (i = 0; i < MOSTRES; i++)
+        if (resconst[i][0] && a >= (ULONG)resconst[i][0] && a <= (ULONG)resconst[i][1])
+            break;
+    if (i == MOSTRES)
+        return;                         /* a constant of the source */
+    s = doallocerr(sizeof *s, MEMF_PUBLIC);
+    s->next = resconsaves;
+    s->l = l;
+    s->pc = l->pc;
+    resconsaves = s;
+}
+
+/* restore = FALSE: only forget (freeres: the residents are unloaded) */
+static void resconback(BOOL restore)
+{
+    struct resconsaved *s = resconsaves, *dead;
+
+    resconsaves = NULL;
+    while (s) {
+        if (restore)
+            s->l->pc = s->pc;
+        dead = s;
+        s = s->next;
+        FreeMem(dead, sizeof *dead);
+    }
+}
+
+void resconrestore(void)
+{
+    resconback(TRUE);
+}
+
 /* blitz2.s:4460 freeres */
 void freeres(void)
 {
@@ -1306,14 +1365,12 @@ void freeres(void)
     firstmacro = NULL;
     lastrescon = (struct label *)&firstlabel;
     firstlabel = NULL;
+    resconback(FALSE);  /* Fixed (#1361): the saved values of the residents */
+    memset(resconst, 0, sizeof resconst);
     constpatclear();    /* the warning quickwrap (parse.h) */
     rescnt = 0;
     freeres2();         /* falls through into freeres2 */
 }
-
-/* the constants each resident appended to firstlabel (loadres): first and
-   last, NULL if none (warning resclash: the residents of a clash) */
-static struct label *resconst[MOSTRES][2];
 
 #define CLASHSHOWN 8    /* clashing names reported; then "N more" */
 
