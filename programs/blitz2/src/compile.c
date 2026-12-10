@@ -1533,6 +1533,14 @@ static void handlelib(UWORD tok)
     if (!(sub[1] & 1))
         syntaxerr();            /* check it's a statement */
     sizespec(sub);              /* does it need a size specifier? */
+    /* Fixed (#1357): sizespec2 backs up over the first character of a
+       first parameter `~expr~` straight behind the token, srcptr stays in
+       its text (cmakebuff); countpees stores that place and returns to it
+       after its scan has put a later `~expr~` into cmakebuff, and the
+       parameters were read from that one's text (Poke~0~+&r,~7~: "Not
+       Enough Parameters" in blitz2.s:3178-3179 too).  The scan starts at
+       the '~' in the line, as #1354's expandmax does. */
+    srcptr = cmakeline(srcptr);
     /* DIFF: asm d0 here is whatever findtoke/sizespec left; countpees only
        stores it (storeloc) and restores it into lastchar, which the
        following getchar overwrites */
