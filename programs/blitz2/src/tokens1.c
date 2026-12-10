@@ -1372,8 +1372,12 @@ void docase(UWORD c)
         /* Fixed (#1238): the Case evaluated as itself (no wanted type, a
            48.16 value kept) and compared with the Select's value exactly,
            in the wider of the two types; the original converted it to the
-           Select's type first */
-        UBYTE *at = srcptr, *prev = prevloc;
+           Select's type first.  Fixed (#1358): a Case whose first
+           character comes from a constant maker is read again from its
+           '~' in the line (cmakeline, taken here: the evaluation below
+           changes cmakeat), not from cmakebuff, which a later ~expr~ of
+           the Case has overwritten (Case ~1~~2~ compared with 2) */
+        UBYTE *at = srcptr, *prev = cmakeline(prevloc);
         WORD a6qf[2] = { lasta6qf[0], lasta6qf[1] }, oqf = oldqflag;
         UWORD lc = lastchar;
 
