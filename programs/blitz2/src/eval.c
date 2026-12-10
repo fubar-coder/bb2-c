@@ -5813,7 +5813,9 @@ static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
     if (n->cls == ET_FLOAT) {
         if (n->kind != ETN_CONST)
             return FALSE;
-        a = n->point ? P5(n)->ffp : p5spflt((int32_t)P5(n)->whole);
+        if (!n->point)
+            internalerr();          /* not reached: the classifier gives no Float literal without a point */
+        a = P5(n)->ffp;
     } else {
         struct p5q v = p5qval(n);
         int64_t m;
@@ -7907,26 +7909,6 @@ static void p5nopall(struct p5node *p, struct p5node *keep)
     }
 }
 
-/* a node of the subtree that the build's typing refused (P5F_RELAX) */
-static BOOL p5relaxed(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;; n = n->l) {
-        switch (n->kind) {
-        case ETN_BIN:
-            if ((P5(n)->flags & P5F_RELAX) || p5relaxed(n->r))
-                return TRUE;
-            break;
-        case ETN_NEG:
-        case ETN_NOT:
-            if (P5(n)->flags & P5F_RELAX)
-                return TRUE;
-            break;
-        default: return FALSE;
-        }
-    }
-}
-
 /* the folded constant p, a literal
    under its minus signs, as the value of the type want, read as cls says
    (a literal with a point: T_QUICK by its digits, T_FLOAT as its FFP
@@ -8274,9 +8256,7 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
    part.  Its value is the pass's (p5encode).  A lone constant
    taken in its leaf's own type (not one compared with a word value,
    P5F_SIGNEXTW, #1298) keeps its leaf's code (P5F_BUILD, constemit).
-   A constant without a value in take is written as its Float value,
-   converted at run time (a literal with a point under minus signs beyond
-   take, r.l=-9E+18), or is "Illegal Operand" */
+   A constant without a value in take is "Illegal Operator for Type" */
 static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
 {
     ULONG enc = 0;
@@ -8306,11 +8286,8 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         p->flags |= P5F_BUILD;
         return;
     }
-    if (!ok) {
-        if (p5relaxed(&p->t) || !p5encode(p, T_FLOAT, FALSE, &enc))
-            illoperr();             /* a value beyond the pass (an overflow) */
-        take = T_FLOAT;
-    }
+    if (!ok)
+        illoperr();                 /* a value beyond the pass (an overflow) */
     p5constset(p, enc, take);
 }
 
