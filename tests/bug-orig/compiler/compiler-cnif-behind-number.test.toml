@@ -1,0 +1,28 @@
+# compiler-cnif-behind-number.test.bas: the originals (1.95 and 2.10) put
+# the condition's value into the number in front of the CNIF; the CSIF
+# case passes
+fixed-orig = 1363
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+"check.cnif_number.true" = "== fail"
+"check.cnif_number.true.actual" = "== -1"
+"check.cnif_number.true_seven" = "== fail"
+"check.cnif_number.true_seven.actual" = "== -1"
+"check.cnif_number.false" = "== fail"
+"check.cnif_number.false.actual" = "== 0"
+"check.cnif_number.digits" = "== fail"
+"check.cnif_number.digits.actual" = "== -1"
+
+[deviations."compiler=orig210"]
+"check.cnif_number.true" = "== fail"
+"check.cnif_number.true.actual" = "== -1"
+"check.cnif_number.true_seven" = "== fail"
+"check.cnif_number.true_seven.actual" = "== -1"
+"check.cnif_number.false" = "== fail"
+"check.cnif_number.false.actual" = "== 0"
+"check.cnif_number.digits" = "== fail"
+"check.cnif_number.digits.actual" = "== -1"
