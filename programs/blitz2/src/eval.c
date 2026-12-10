@@ -9426,13 +9426,17 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
                     && (p5literal(&root->t, &negs) ? p5litconv(root, res.t, want, &kv)
                                                    : p5constconv(root, res.t, want, &kv));
     }
-    if (p5casebits) {
+    if (p5casebits && !cfetchmode) {
         /* Fixed (#1302): the Case evaluated again in the type of its Byte
            or Word Select (selcasefits): the byte or word it stands for,
            written as that type's value (no run-time conversion of a value
-           with a point) */
+           with a point).  Not the end of a constant evaluation inside it
+           (cfetchmode: the ~expr~ of Case ~144~, read again by docase),
+           which cleared the note before the Case's own end: the Case was
+           converted at run time, "OverFlow Error" with overflow checking
+           where Case $90 matches */
         p5casebits = FALSE;
-        if (!relax && !pair && !cfetchmode && (want == T_BYTE || want == T_WORD) && p5const(&root->t)) {
+        if (!relax && !pair && (want == T_BYTE || want == T_WORD) && p5const(&root->t)) {
             kfold = TRUE;
             kv = (UWORD)p5caseq.n;
         }

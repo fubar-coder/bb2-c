@@ -1,0 +1,84 @@
+# select-case-const-overflow.test.bas: with runtime error checking and
+# overflow checking on, the port matches each Case (#1302, decided
+# 2026-12-10); the originals (1.95 and 2.10) convert the Case at run time
+# and stop with "OverFlow Error": the declared deviations of their cells
+extension = 1302
+runtime-errors = "on"
+overflow-check = "on"
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
+
+# the originals (blitz2 1.95 and 2.10 with the CD's libraries), as
+# measured: "OverFlow Error" at the Case, nothing behind it runs
+[deviations."compiler=orig195,case=byte_literal"]
+"check.byte_literal.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig195,case=byte_cmake"]
+"check.byte_cmake.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig195,case=byte_cmake_digits"]
+"check.byte_cmake_digits.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig195,case=byte_cmake_fold"]
+"check.byte_cmake_fold.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig195,case=byte_cmake_point"]
+"check.byte_cmake_point.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig195,case=word_literal"]
+"check.word_literal.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig195,case=word_cmake"]
+"check.word_cmake.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=byte_literal"]
+"check.byte_literal.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=byte_cmake"]
+"check.byte_cmake.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=byte_cmake_digits"]
+"check.byte_cmake_digits.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=byte_cmake_fold"]
+"check.byte_cmake_fold.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=byte_cmake_point"]
+"check.byte_cmake_point.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=word_literal"]
+"check.word_literal.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=word_cmake"]
+"check.word_cmake.match" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"
