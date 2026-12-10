@@ -194,12 +194,18 @@ static BOOL negnext;
    decides from the code the original had written by then, it decides from
    what it has read and recorded: the records below. */
 
+/* the elements pending at once: the entries of the original's forthstack
+   (blitz2.s:9715); the next one is "Expression too Complex" (element0).
+   The typing pass's stack and its nested evaluations are bounded by it
+   (P5STACK, P5MARKS) */
+#define EVALPENDING 32
+
 /* the forthstack (blitz2.s:9715) as the build has it: per pending element
    whether it is a constant (constgot 0) and a Byte or Word value (#1179) */
 static struct {
     UWORD constgot;
     UBYTE wordval;
-} bforth[32];
+} bforth[EVALPENDING];
 static UWORD nbforth = 0;
 
 /* the actions recorded (their number), the last one that writes code;
@@ -2992,7 +2998,7 @@ static UWORD element0(UWORD c, UWORD *type)
         return c;
     }
 
-    if (nbforth >= 32)              /* cmp.l #forthsp,a1 */
+    if (nbforth >= EVALPENDING)     /* cmp.l #forthsp,a1 */
         conmemerr();
     k = nbforth++;
     bforth[k].constgot = 0;
@@ -5017,7 +5023,10 @@ static void stvar(const struct exprnode *l)
    comparison write the routine's add/addx or sub/subx inline in d0-d3
    (task 4.3). */
 
-#define P5STACK 192                 /* the nodes pending in the build */
+/* the nodes pending in the build: each has an entry of bforth (an element
+   takes its entry before its leaf is pushed, an operator drops one of
+   each, an evaluation's end its result from both), so p5sp <= nbforth */
+#define P5STACK EVALPENDING
 #define P5C_PAIR 100                /* EVAL's vtype: the value as 48.16 (a Select's, T_SELWIDE) */
 #define P5C_TEST 101                /* EVAL's vtype: a condition's 48.16 value, a Long that is 0
                                        only when the whole pair is (If, While, Until) */
@@ -5036,7 +5045,11 @@ void condcmpmark(UWORD opcode)
 }
 
 BOOL evalwide = FALSE, p5wide = FALSE;
-#define P5MARKS 48                  /* the evaluations nested */
+/* the evaluations nested: the outermost, one in each element that holds
+   an entry of bforth (a parameter, an index; the last element's begins
+   before its first element is refused) and a ~constant~ read as that
+   evaluation's first character (parse.c: a ~constant~ does not nest) */
+#define P5MARKS (EVALPENDING + 2)
 #define P5DEPTH 64                  /* the deepest nesting of right operands the pass types (the
                                        recursion of its walks; the left operands are their loops) */
 
@@ -5098,7 +5111,7 @@ static FAR_BSS struct {
     BOOL bad, relax;
     BOOL wide;                      /* a literal of it is refused unless it is a 48.16 constant (#1250) */
 } p5mk[P5MARKS];
-static UWORD p5nm, p5over;
+static UWORD p5nm;
 static struct exprnode *p5leafx;    /* the last leaf an element made */
 static UBYTE p5leafk;
 static UWORD p5leafd;               /* its evaldepth */
@@ -5158,7 +5171,7 @@ static BOOL p5prep;
 
 static void p5reset(void)
 {
-    p5sp = p5nm = p5over = 0;
+    p5sp = p5nm = 0;
     p5leafx = NULL;
     p5notrelax = FALSE;
     p5unit = FALSE;
@@ -5168,7 +5181,7 @@ static void p5reset(void)
 /* the build records the tree of the evaluation */
 static BOOL p5active(void)
 {
-    return p5nm && !p5over && !p5mk[p5nm - 1].bad && exprtree_building();
+    return p5nm && !p5mk[p5nm - 1].bad && exprtree_building();
 }
 
 static struct p5node *p5new(unsigned kind)
@@ -5184,7 +5197,7 @@ static struct p5node *p5new(unsigned kind)
 static void p5push(struct p5node *p)
 {
     if (p5sp >= P5STACK)
-        interr2();                  /* not reached: p5sp <= nbforth (docs/blitz2/expression-tree.md) */
+        interr2();                  /* not reached: P5STACK */
     p5stk[p5sp++] = p;
 }
 
@@ -5198,10 +5211,8 @@ static struct p5node *p5pop(void)
 /* an evaluation begins (evalbuild) */
 static void p5begin(void)
 {
-    if (p5over || p5nm >= P5MARKS) {
-        p5over++;
-        return;
-    }
+    if (p5nm >= P5MARKS)
+        interr2();                  /* not reached: P5MARKS */
     p5mk[p5nm].sp = p5sp;
     p5mk[p5nm].bad = !exprtree_building();
     p5mk[p5nm].relax = FALSE;
@@ -8118,7 +8129,7 @@ static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d)
     WORD v;
 
     if ((n->op != ETO_DIV && n->op != ETO_MOD) || d->handler < T_BYTE || d->handler > T_FLOAT
-        || (d->path != ETP_PLAIN && d->path != ETP_MIXED) || !p5nm || p5over || p5mk[p5nm - 1].bad
+        || (d->path != ETP_PLAIN && d->path != ETP_MIXED) || !p5nm || p5mk[p5nm - 1].bad
         || p5sp < p5mk[p5nm - 1].sp + 2)
         return;
     R = p5stk[p5sp - 1];
@@ -9301,10 +9312,6 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     ULONG kv = 0;
 
     constknown = FALSE;             /* p5constresult */
-    if (p5over) {
-        p5over--;
-        return FALSE;
-    }
     if (!p5nm)
         return FALSE;
     p5nm--;

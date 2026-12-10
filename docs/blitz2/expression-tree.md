@@ -584,7 +584,10 @@ stack never holds more nodes than `forthstack` has entries (32; the deepest
 accepted source has 29), and its nested evaluations are bounded by the same
 entries: each nested one is read inside an element that holds one, except
 the outermost and a `~constant~` read as an evaluation's first character
-(which does not nest), so at most 34 are open. Its checks of
+(which does not nest), so at most 34 are open. `eval.c` sizes them so:
+`EVALPENDING` (32, the entries; "Expression too Complex" beyond),
+`P5STACK` (`EVALPENDING`) and `P5MARKS` (`EVALPENDING` + 2;
+`tests/blitz2/expr-limits.test.bas` has the deepest forms). Its checks of
 these bounds, and of a leaf every element makes, are internal errors ("not
 reached").
 
