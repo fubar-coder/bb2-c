@@ -6,8 +6,9 @@
 # as the shifted operand under a Long or Float destination, in NPrint,
 # beside a Long and as a typed parameter with "Illegal Operator for Type"
 # (also 0.5 LSL 2), and the variable form under a Float destination; they
-# compile q.q=0.5 LSL 48 and q.q=1.5 LSL 47 (0, as the variable form) and
-# the variable form under a Long destination, in NPrint and beside a Long
+# compile q.q=0.5 LSL 48 and q.q=1.5 LSL 47 (0, as the variable form), both
+# negated too (0; -(0.5 LSL 48) under a Long or Float destination refused),
+# and the variable form under a Long destination, in NPrint and beside a Long
 fixed = 1364
 
 [matrix]
