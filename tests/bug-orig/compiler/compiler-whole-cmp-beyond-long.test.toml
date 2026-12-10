@@ -1,8 +1,8 @@
 # compiler-whole-cmp-beyond-long.test.bas: in the original a decimal
 # literal beyond the Long range compared with a Byte, Word or Long is
-# compared as the Long of its low 32 bits (1.95 and 2.10 agree); the port
-# compares the same and refuses a literal beyond 4294967295 there
-# ("Numeric Over Flow", the child of the case beyond_2e32)
+# compared as the Long of its low 32 bits (1.95 and 2.10 agree; a literal
+# beyond 4294967295 wraps there: the child of the case beyond_2e32)
+fixed-orig = 1327
 exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
 
 [matrix]
@@ -102,50 +102,3 @@ libs = ["cd", "clib"]
 "check.outside.word_case.actual" = "== 1"
 "check.beyond_2e32.printed" = "== fail"
 "check.beyond_2e32.printed.actual" = "== \"0\n-1\n0\n1\n\""
-
-# the port before the fix: as the originals; the child beyond 4294967295
-# is refused, so the case finds no program to start
-[deviations."compiler=port"]
-"check.long_order.less" = "== fail"
-"check.long_order.less.actual" = "== 0"
-"check.long_order.greater_left" = "== fail"
-"check.long_order.greater_left.actual" = "== 0"
-"check.long_order.greater_equal" = "== fail"
-"check.long_order.greater_equal.actual" = "== -1"
-"check.long_order.greater_negative" = "== fail"
-"check.long_order.greater_negative.actual" = "== 0"
-"check.long_order.less_negative_left" = "== fail"
-"check.long_order.less_negative_left.actual" = "== 0"
-"check.long_order.less_equal" = "== fail"
-"check.long_order.less_equal.actual" = "== 0"
-"check.word_byte_order.word_less" = "== fail"
-"check.word_byte_order.word_less.actual" = "== 0"
-"check.word_byte_order.word_greater_left" = "== fail"
-"check.word_byte_order.word_greater_left.actual" = "== 0"
-"check.word_byte_order.word_greater_negative" = "== fail"
-"check.word_byte_order.word_greater_negative.actual" = "== 0"
-"check.word_byte_order.byte_less" = "== fail"
-"check.word_byte_order.byte_less.actual" = "== 0"
-"check.word_byte_order.byte_greater_negative" = "== fail"
-"check.word_byte_order.byte_greater_negative.actual" = "== 0"
-"check.shapes.if" = "== fail"
-"check.shapes.if.actual" = "== 0"
-"check.shapes.while_and" = "== fail"
-"check.shapes.while_and.actual" = "== 0"
-"check.shapes.if_or" = "== fail"
-"check.shapes.if_or.actual" = "== 1"
-"check.shapes.and_mask" = "== fail"
-"check.shapes.and_mask.actual" = "== 0"
-"check.outside.long_equal_negative" = "== fail"
-"check.outside.long_equal_negative.actual" = "== -1"
-"check.outside.word_equal" = "== fail"
-"check.outside.word_equal.actual" = "== -1"
-"check.outside.word_not_equal" = "== fail"
-"check.outside.word_not_equal.actual" = "== 0"
-"check.outside.byte_equal" = "== fail"
-"check.outside.byte_equal.actual" = "== -1"
-"check.outside.word_case" = "== fail"
-"check.outside.word_case.actual" = "== 1"
-"data.beyond-2e32.bas" = "== \"error 3 Numeric Over Flow\""
-"check.beyond_2e32.printed" = "== fail"
-"check.beyond_2e32.printed.actual" = "matches \"*Unknown command*\""

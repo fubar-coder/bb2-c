@@ -997,3 +997,32 @@ Task 3.3 (#1327, the bug-orig test):
   `compiler-quick-cmp-whole-const` (the case `long_bit_pattern`, 31332 ->
   31380 bytes) and the new test with its child (17968 -> 18532 bytes; the
   child compiles); no source of `tests/blitz2` has such a comparison.
+
+Task 3.4 (#1327, the fix):
+
+- `cls_bigval` reads a decimal whole literal beyond the Long range (also
+  under minus signs, the parity of each run of them) by its written value
+  (`q`); `cls_bigcmp` makes it 48.16 (`CK_Q`, the literal told
+  `CS_Q48`) as an operand of a comparison whose other operand is a Byte,
+  Word or Long value that is no constant: always in an ordering
+  comparison, in `=` and `<>` where it is outside the unsigned range of
+  the other operand's width (`cls_bigexact`). A constant on the other side
+  keeps today's reading (two constants: #1328's and Q19's case, not
+  changed here). The `Case` of a Byte, Word or Long `Select`:
+  `exprtyping_bigcase` classes such a literal root 48.16 and gives
+  `p5end` its written value for `p5caseq`, so `selcasefits` does not take
+  it back into the `Select`'s type and the exact comparison never matches.
+  The reader's refusal of a literal from 2^32 (`p5wideok`) lets it through
+  because it is classed Quick with its written value, as beside a Quick
+  (#1250). `p5exactconst` needed no change: the classed literal is
+  `ET_QUICK` and beyond the Long range, so it gives the 48.16 pair (the
+  rule #1321 added).
+- A literal from -2147483648 to 2147483647 written under a minus sign
+  (`-2147483648`) is inside the Long range and keeps its reading.
+- Sizes: `blitz2-compiler` 217,640 -> 218,176 bytes;
+  `compiler-quick-cmp-whole-const` 31332 -> 31380 bytes,
+  `compiler-whole-cmp-beyond-long` 17968 -> 18532 bytes (the 48.16
+  comparisons need more code than the Long ones).
+- Seen on the way, not changed (3.2's code): `dc_node` negates the value
+  of an `ETN_NEG` without looking at `even` (a run of an even number of
+  minus signs), where `cv_node` and `cls_bigval` do.

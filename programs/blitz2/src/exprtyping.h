@@ -301,7 +301,12 @@ enum {
  * beside a constant or with a value outside the unsigned range of the
  * other operand's width (D-057), an operand of ^ or of + - * / Mod beside
  * a whole value that no Byte, Word, Long or Quick destination takes
- * through arithmetic operators; else it is a Long of its low 32 bits.  The
+ * through arithmetic operators; else it is a Long of its low 32 bits.  A
+ * lone whole literal written in decimal beyond the Long range (Fixed
+ * (#1327)) is 48.16 in a comparison with a Byte, Word or Long value: an
+ * ordering comparison, and = and <> and the Case of a Byte, Word or Long
+ * Select (exprtyping_bigcase) where it is outside the unsigned range of
+ * that width (D-057).  The
  * destination reaches into the expression only by the named exceptions
  * (ETX_*).  Writes cls and exc of every node and the set of the
  * exceptions that warn in *warn (ETX_SHIFTWRAP only of a Quick node); returns 0, or 1 when an operator is
@@ -400,6 +405,22 @@ int exprtyping_constfrac(const struct exprtyping_node *n);
  * that is not classed.
  */
 int exprtyping_decimal(const struct exprtyping_node *n, unsigned want);
+
+/**
+ * @brief The Case n of a Byte, Word or Long Select (casew 8, 16, 32) is a
+ *        lone whole literal written in decimal beyond the Long range (also
+ *        under minus signs) that is compared by its written value (Fixed
+ *        (#1327); spec compiler/expression-types, "A lone decimal whole
+ *        constant beyond the Long range compared with a Byte, Word or Long
+ *        is compared with its written value"; D-057).
+ *
+ * That is every such literal of a Byte or Word Select and one beyond
+ * 4294967295 or below -2147483648 of a Long Select (a Long Select takes one
+ * from 2147483648 to 4294967295 as the Long of its bit pattern).  Its
+ * written value in *v; exprtyping_classify classes it 48.16, so the Case
+ * matches no value of the Select.  0 for every other node.
+ */
+int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
  *         (exprtyping_classify); else (a tree the classes refuse) only a

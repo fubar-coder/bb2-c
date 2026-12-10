@@ -238,7 +238,22 @@ constant from 2147483648 up to 2^47-1 beside a Quick-class operand of `+`,
 `-`, `*`, `/` or `Mod` or in a comparison with one (`r.l=q*5368709117`
 with `q=0.25` 1342177279, `r2.l=q*2147483648` 536870912: 2147483648 is
 the positive value there), and a literal `Case` of a 48.16 `Select`
-(`Case 5368709117.5`, `Case 5368709117`). Elsewhere a whole constant
+(`Case 5368709117.5`, `Case 5368709117`). So is a whole literal written
+in decimal from 2147483648 up to 2^47-1 (or from -2147483649 down to
+-(2^47-1)) compared with a Byte, Word or Long value (#1327, an original
+bug: the originals compare its low 32 bits as a Long): an ordering
+comparison compares its written value (`If l<2147483648` and `If
+l>-2147483649` are true for every Long, `If w<2147483648` for every
+Word), and `=`, `<>` and the `Case` of a `Select` compare it exactly where
+it is outside the unsigned range of the other operand's width (beside a
+Long beyond 4294967295 or below -2147483648, beside a Word or a Byte every
+such literal: `w=4294967295` is false for `w.w=-1`, `l<>4294967296` true,
+`Case 4294967296` never taken; the warning that the comparison is always
+true or false is #1309's), while beside a Long one from 2147483648 to
+4294967295 stays the Long of its bit pattern there (D-057: `l=4294967295`
+is true for `l.l=-1`). A literal written with `$` or `%` and a `#`
+constant stay the Long of their bit pattern (`l<$80000000`, `l<#k` with
+`#k=2147483648` false for `l.l=1`). Elsewhere a whole constant
 from 2147483648 to 4294967295 is the Long of its bit pattern, as in the
 original, and a larger one is refused with "Numeric Over Flow" (#1248: the
 original wraps it, `r.l=4294967296` is 0 there); beyond 2^47-1 a whole
@@ -1278,6 +1293,10 @@ a fix. Each has its row in [deviations.md](deviations.md) and its test.
 * **A decimal calculation beyond the Long range** (#1321): the original
   folds it as a Long modulo 2^32 (`q<2147483647+1` false for `q=1`,
   `NPrint 100000*100000` 1410065408); above, "Constants with a point".
+* **A decimal literal beyond the Long range beside a Byte, Word or Long**
+  (#1327): the original compares its low 32 bits as a Long
+  (`l<2147483648` false for `l.l=1`, `w=4294967295` true for `w.w=-1`);
+  above, "Constants with a point".
 
 ## Where the rules are in the code
 

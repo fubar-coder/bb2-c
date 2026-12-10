@@ -9,12 +9,14 @@
 ; Correct: the constant is a 48.16 constant of its written value (spec
 ; compiler/expression-types, "A whole constant beyond the Long range
 ; beside a Quick is a 48.16 constant", "Comparisons compare the full
-; value"); the comparison gives the mathematical result.  A # constant and
-; a constant beside a Long or a Word stay the Long of their bit pattern
-; (case long_bit_pattern); a decimal sum (2147483648+0) is a 48.16
-; constant of its exact value too since #1321 (spec "A decimal constant
-; calculation beyond the Long range keeps its exact value"; the originals'
-; values are declared).
+; value"); the comparison gives the mathematical result.  A # constant
+; stays the Long of its bit pattern (case long_bit_pattern); a decimal sum
+; (2147483648+0) is a 48.16 constant of its exact value too since #1321
+; (spec "A decimal constant calculation beyond the Long range keeps its
+; exact value"), and so is the decimal literal beside a Long or a Word in
+; an ordering comparison since #1327 (spec "A lone decimal whole constant
+; beyond the Long range compared with a Byte, Word or Long is compared
+; with its written value"; the originals' values are declared).
 ; Each check adds one bit per true comparison, for q=1, -1, 32767.5 and
 ; -32768: 1 q<C, 2 q<=C, 4 q>C, 8 q>=C, 16 q=C, 32 q<>C, 64 C<q, 128
 ; C<=q, 256 C>q, 512 C>=q, 1024 C=q, 2048 C<>q.
@@ -364,9 +366,9 @@
 
 #k=2147483648
 !TestCase{long_bit_pattern}
-  ; not 48.16 constants: a # constant (a Long), a constant beside a Long
-  ; or a Word, and whole constants inside the Long range; a decimal sum
-  ; beyond the Long range is one (#1321)
+  ; not 48.16 constants: a # constant (a Long) and whole constants inside
+  ; the Long range; a decimal sum beyond the Long range is one (#1321), and
+  ; so is a decimal literal beside a Long or a Word (#1327)
   q.q=1 : r.l=0
   r=(q<#k)
   !CheckEq{r,0,"hash_less"}
@@ -374,10 +376,10 @@
   !CheckEq{r,-1,"hash_greater"}
   l.l=1
   r=(l<2147483648)
-  !CheckEq{r,0,"long_less"}
+  !CheckEq{r,-1,"long_less"}
   w.w=1
   r=(w<2147483648)
-  !CheckEq{r,0,"word_less"}
+  !CheckEq{r,-1,"word_less"}
   r=(q<2147483648+0)
   !CheckEq{r,-1,"sum_right"}
   r=(q>2147483648+0)
