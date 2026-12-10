@@ -1026,3 +1026,31 @@ Task 3.4 (#1327, the fix):
 - Seen on the way, not changed (3.2's code): `dc_node` negates the value
   of an `ETN_NEG` without looking at `even` (a run of an even number of
   minus signs), where `cv_node` and `cls_bigval` do.
+
+Task 3.5 (`decpattern`):
+
+- The count before the code (`reports/decpattern-count.md`, a text count
+  with the parser of `tasks/1321-hex-compare-count.md`): 1 place in 1 CD
+  source (`C2P_EXAMPLE.BB2:95`, `Case 128` of `Select #numcols`, a Byte
+  constant) and 1 in the corpus tests (`t14_select.bas:14`, `Case 200`
+  of a Byte `Select`); no `=` or `<>` of either.
+- `p5typewarn` gives it once per expression (`p5decpattern`): an `=` or
+  `<>` with a decimal constant (`p5decwhole`: `p5pointlit`, else
+  `exprtyping_decwhole`: a decimal literal or `#` constant, also under
+  minus signs, or a decimal calculation by `dc_of`) beside one Byte value
+  (128..255, the condition of `P5F_SIGNEXT`), one Word value
+  (32768..65535, `P5F_SIGNEXTW`) or a Long-class value with a whole-class
+  constant from 2147483648 to 4294967295; the `Case` of a Byte, Word or
+  Long `Select` on its first evaluation (`casew`, the one `selcasefits`
+  decides on). The places of the task are read there rather than in
+  `p5encode`/`p5binpre`, which run more than once for an expression (prep
+  and code). `ELF_SIGNEXT` of `libcall.c` belongs to the build's code of
+  an expression the pass does not type (an expression with a string):
+  no type warning is given for such an expression, `decpattern` neither.
+- A whole value with a point in a calculation (`w=36863.5+0.5`) gives no
+  `decpattern` (the decimal predicate of 3.2 reads whole numbers only).
+- `warn_decwrap.expect` gains the line of `r=(l=2147483647+1)` (line 41,
+  `decpattern`): the case was there as "no `decwrap` in an equality".
+- The warning test fails with the warning's call removed (scratch build:
+  `warn_decpattern`, `warn_decpattern_werr` and `warn_decwrap` fail,
+  `warn_decpattern_off` passes as it should).

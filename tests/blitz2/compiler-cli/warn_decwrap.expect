@@ -8,6 +8,7 @@ warn_decwrap.bas:26: warning: Decimal constant beyond the Long range wraps [decw
 warn_decwrap.bas:27: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:29: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:40: warning: Whole constant wraps in a Quick [quickwrap]
+warn_decwrap.bas:41: warning: Decimal constant compared as a bit pattern [decpattern]
 warn_decwrap.bas:28: warning: Decimal constant beyond the Long range wraps [decwrap]
 rc=5
 [executable]

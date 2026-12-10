@@ -8955,7 +8955,10 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
    decimal calculation beyond the Long range that keeps its low 32 bits
    where a whole value is needed (exprtyping_decimal), one warning for the
    expression; a part of one beyond -(2^47-1) to 2^47-1 is "Numeric Over
-   Flow" (p5decimal). */
+   Flow" (p5decimal).  decpattern ("A decimal constant compared as a bit
+   pattern warns"): a decimal constant that =, <> or a Case of a Byte,
+   Word or Long reads as the bit pattern of the width (p5decpattern), one
+   warning for the expression. */
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
     stackcheck();
@@ -9059,6 +9062,71 @@ static void p5decimal(const struct exprtyping_node *n, UWORD want)
         typewarn(W_DECWRAP);
 }
 
+/* the constant subtree c is a whole constant written in decimal: its
+   value (a whole value written with a point, p5pointlit; a decimal
+   literal, #constant or calculation, exprtyping_decwhole) */
+static BOOL p5decwhole(const struct exprtyping_node *c, int64_t *v)
+{
+    return p5const(c) && (p5pointlit(c, v) || exprtyping_decwhole(c, v));
+}
+
+/* the decimal constant c (p5decwhole), compared by = or <> with o (no
+   constant), is taken as the bit pattern of o's width (D-057): a byte
+   value and one from 128 to 255 (P5F_SIGNEXT, #978), a word value and one
+   from 32768 to 65535 (P5F_SIGNEXTW, #1298), a whole value of Long class
+   and one from 2147483648 to 4294967295 classed whole (the Long of its
+   low 32 bits; #1321, #1327: one outside the unsigned range is classed
+   48.16 and compared exactly) */
+static BOOL p5decpat1(const struct exprtyping_node *c, const struct exprtyping_node *o)
+{
+    int64_t v;
+
+    if (p5const(o) || !p5decwhole(c, &v))
+        return FALSE;
+    if (o->kind == ETN_VAR && o->type == T_BYTE)
+        return v >= 128 && v <= 255;
+    if (o->kind == ETN_VAR && o->type == T_WORD)
+        return v >= 32768 && v <= 65535;
+    return o->cls == ET_LONG && c->cls >= ET_BYTE && c->cls <= ET_LONG && v >= (int64_t)1 << 31
+           && v <= (int64_t)0xffffffff;
+}
+
+/* the warning decpattern (spec compiler/warnings, "A decimal constant
+   compared as a bit pattern warns"; the user's decisions of 2026-12-10,
+   round first-release, Q18 of decimal-constant-intent: "Q18: Ja, guter
+   Vorschlag, dritte Variante", "decpattern (Recommended)"): an = or <> of
+   the classed tree n reads a decimal constant as the bit pattern of the
+   other operand's width (p5decpat1), or n is the Case of a Byte, Word or
+   Long Select (casew; its first evaluation) that selcasefits takes as the
+   byte or word it stands for (#1302) or a Long Select as its low 32 bits.
+   A constant with a $ or % number (also a #constant whose definition has
+   one, and a #constant of a resident), one inside the signed range or
+   outside the unsigned range of the width, an ordering comparison and a
+   value known at run time give none.  Down the left operands, the right
+   ones by recursion */
+static BOOL p5decpattern(const struct exprtyping_node *n)
+{
+    int64_t v;
+
+    if (n->casew && p5decwhole(n, &v)) {
+        if (n->casew == 8)
+            return v >= 128 && v <= 255;
+        if (n->casew == 16)
+            return v >= 32768 && v <= 65535;
+        return n->cls >= ET_BYTE && n->cls <= ET_LONG && v >= (int64_t)1 << 31 && v <= (int64_t)0xffffffff;
+    }
+    stackcheck();
+    for (;; n = n->l) {
+        if (n->kind == ETN_BIN) {
+            if ((n->op == ETO_EQ || n->op == ETO_NE) && (p5decpat1(n->l, n->r) || p5decpat1(n->r, n->l)))
+                return TRUE;
+            if (p5decpattern(n->r))
+                return TRUE;
+        } else if (n->kind != ETN_NEG && n->kind != ETN_NOT)
+            return FALSE;
+    }
+}
+
 static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
@@ -9091,6 +9159,8 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
     }
     if (exprtyping_constfrac(n))
         typewarn(W_CONSTFRAC);
+    if (p5decpattern(n))
+        typewarn(W_DECPATTERN);
 }
 
 /* W4: a later index without runtime

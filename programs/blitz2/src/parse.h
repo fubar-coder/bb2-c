@@ -99,7 +99,7 @@ B2STATUS nomemstatus(void);
    set, and a name: W_ID of shared/ab3job/warnlist.h, the list the job
    has too (ab3job.h AB3JOB_W_*, the same numbers: ab3main.c checks
    them).  W_RESCLASH: a constant of the residents with two values;
-   W_DIVFRAC .. W_DECWRAP: the type warnings (typewarn, below). */
+   W_DIVFRAC .. W_DECPATTERN: the type warnings (typewarn, below). */
 #include "warnlist.h"
 enum {
 #define W_ENTRY(id, name) W_##id,
@@ -109,7 +109,7 @@ enum {
 };
 #define W_ALL      ((1UL << W_COUNT) - 1)
 #define W_TYPEFIRST W_DIVFRAC           /* the type warnings: */
-#define W_TYPELAST  W_DECWRAP           /* W_TYPEFIRST .. W_TYPELAST */
+#define W_TYPELAST  W_DECPATTERN        /* W_TYPEFIRST .. W_TYPELAST */
 
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
@@ -138,7 +138,8 @@ void warn(UWORD w, const char *msg, const char *detail);
    p5typewarn), a fraction cut from a constant as a bit operand or shift
    count (constfrac, p5typewarn and p5end for an operand of the inline
    assembler), a decimal constant calculation beyond the Long range that
-   keeps its low 32 bits (decwrap, the same places).  Call it once per place, also in the later passes of a compile
+   keeps its low 32 bits (decwrap, the same places), a decimal constant
+   compared as a bit pattern (decpattern, p5typewarn).  Call it once per place, also in the later passes of a compile
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an
    error is err(text) (does not return).  Otherwise on the console of a

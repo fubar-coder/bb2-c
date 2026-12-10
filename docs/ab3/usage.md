@@ -26,7 +26,8 @@ blitz2-ab3 -s SOURCE -e EXE [-r] [-mode ab3|bb2] [-w LIST] [-werr LIST]
 constant defined with different values by two residents) and the type
 warnings `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
 `longwrap`, `datafrac`, `quickwrap` (OpenSpec change
-`type-system-rework`) and `decwrap` (change `decimal-constant-intent`): each
+`type-system-rework`), `decwrap` and `decpattern` (change
+`decimal-constant-intent`): each
 place where one of the named exceptions of the type rules gives another
 type than the standard rules (a whole division that keeps its fraction
 under a Quick or Float destination, `divfrac`, or beside a Quick,
@@ -41,7 +42,9 @@ loses bits in the wrap to a Quick (`quickwrap`: `fl.q=$10000`,
 `fl=$FFFF`, nor a `#` constant of such patterns: `#HIRES=$8000`), and a
 calculation of decimal constants beyond the Long range that keeps its low
 32 bits where a whole value is needed (`decwrap`: `l.l=2147483647+1`;
-#1321). A
+#1321), and a decimal constant that `=`, `<>` or a `Case` reads as the
+bit pattern of a Byte, Word or Long (`decpattern`: `w=36864`,
+`l=4294967295`; D-057). A
 type warning names its
 line; on the console every place
 is printed, the editor shows none (until a non-blocking display exists).

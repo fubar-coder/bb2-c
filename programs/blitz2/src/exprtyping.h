@@ -422,6 +422,22 @@ int exprtyping_decimal(const struct exprtyping_node *n, unsigned want);
  */
 int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v);
 
+/**
+ * @brief The constant subtree n is a whole constant written in decimal
+ *        (the warning decpattern; spec compiler/warnings, "A decimal
+ *        constant compared as a bit pattern warns"; the user's decisions
+ *        of 2026-12-10, round first-release, Q18 of decimal-constant-intent,
+ *        "decpattern (Recommended)").
+ *
+ * A decimal whole literal or a #constant whose definition has no $ or %
+ * number nor pattern #constant (pattern 0; a #constant of a resident is a
+ * pattern), also under minus signs, its written value; a calculation of
+ * such constants (+ - * / Mod, exprtyping_decimal), its exact value.  The
+ * value in *v; 0 for every other node (a literal with a point: the caller
+ * reads its written value, p5pointlit).
+ */
+int exprtyping_decwhole(const struct exprtyping_node *n, int64_t *v);
+
 /** @brief The constant subtree n is folded by its classes: it is classed
  *         (exprtyping_classify); else (a tree the classes refuse) only a
  *         literal and its minus signs have a value, exactly. */

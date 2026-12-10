@@ -251,7 +251,7 @@ such literal: `w=4294967295` is false for `w.w=-1`, `l<>4294967296` true,
 `Case 4294967296` never taken; the warning that the comparison is always
 true or false is #1309's), while beside a Long one from 2147483648 to
 4294967295 stays the Long of its bit pattern there (D-057: `l=4294967295`
-is true for `l.l=-1`). A literal written with `$` or `%` and a `#`
+is true for `l.l=-1`, with the warning `decpattern`). A literal written with `$` or `%` and a `#`
 constant stay the Long of their bit pattern (`l<$80000000`, `l<#k` with
 `#k=2147483648` false for `l.l=1`). Elsewhere a whole constant
 from 2147483648 to 4294967295 is the Long of its bit pattern, as in the
@@ -276,7 +276,8 @@ or Long (`If l<2147483647+1` true for `l.l=1`), under a Float destination
 condition (`If 65536*65536` true) and in a comparison of a constant
 evaluation (`CNIF 2147483647+1>0` true). In `=`, `<>` and the `Case` of a
 Long `Select` a result from 2147483648 to 4294967295 is the Long of its bit
-pattern (D-057: `l=2147483647+1` true for `l.l=-2147483648`), any other
+pattern (D-057: `l=2147483647+1` true for `l.l=-2147483648`; the warning
+`decpattern`), any other
 result beyond the Long range is compared exactly and never equal
 (`l=65536*65536` false, `Case 65536*65536` never taken; the warning that it
 is always false is #1309's). Where a whole value is needed (a Byte, Word or
@@ -848,7 +849,7 @@ value with a point) and `p5encode` writes its value as the byte in the
 type of the comparison. The ordering
 comparisons (`a<200`) and every other Byte context keep the constant
 (`x.w=a+($80+$10)` is -112+144 = 32); the `Case` of a Byte `Select` with
-such a constant matches as in the original (#1302, "Comparisons" above; the Word counterpart is the next section). The original never matches these
+such a constant matches as in the original (#1302, "Comparisons" above; the Word counterpart is the next section). A constant written in decimal (`a=200`, `Case 200`) gives the warning `decpattern`; one with a `$` or `%` number (`a=$C8`) none. The original never matches these
 comparisons (the constant stays $0090 beside the byte's $FF90): a fixed
 original bug, kind F, #978 (`docs/blitz2/deviations.md`).
 
@@ -867,6 +868,8 @@ a flag of its own beside #978's `P5F_SIGNEXT`; `p5wordconst` tests the
 value, `p5binpre` sets the mark) and `p5encode` writes its value minus
 65536 in the type of the comparison; `p5constapply` does not keep the
 build's code for such a constant, and every other Word comparison keeps it.
+A constant written in decimal (`w=36864`, `w=36864.0`, `Case 36864`) gives
+the warning `decpattern`; one with a `$` or `%` number (`w=$9000`) none.
 The ordering comparisons (`w<40000`) stay mathematical, and a Byte value
 with `$FF90` and a Long value with a constant from 2147483648 up keep their
 exact comparison.
@@ -1174,7 +1177,8 @@ standard rules gives its warning, also where the value is the same
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
 | `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
 | `constfrac` | Fraction of a constant discarded | a constant with a point, or a constant expression, whose fraction is cut as a shift count (`b LSL 1.5`, `l ASR (3/2.0)`), an operand of `AND`, `OR`, `EOR`, `&`, `|`, `NOT` (`b AND 2.5`, `1.5 AND 3`, `Not 1.5`) or an operand of `BitTst`, `BitSet`, `BitClr`, `BitChg` (`a BitSet 1.5`); one warning per expression; not a fraction of 0 (`b LSL 2.0`), not the shifted operand (`1.5 LSL b`), not a value known only at run time (`b AND q`, `q LSR (1.5*q)`) |
-| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`), not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern) |
+| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`), not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern: `decpattern`) |
+| `decpattern` | Decimal constant compared as a bit pattern | a whole constant written in decimal (a literal, a whole value with a point, a calculation, a `#` constant defined from decimal numbers only) that `=`, `<>` or the `Case` of a `Select` reads as the bit pattern of the width (D-057): 128 to 255 beside a Byte value (`a=200`, `Case 200` of a Byte `Select`; #978, #1302), 32768 to 65535 beside a Word value (`w=36864`, `w=36864.0`, `w=#k` with `#k=36864`; #1298), 2147483648 to 4294967295 beside a Long (`l=4294967295`, `l<>2147483647+1`, `Case 4294967295`); one warning per expression; not with a `$` or `%` number (`w=$9000`, `l=#tag+11`, `w=#x` with `#x=$8000+12`; a `#` constant of a resident), not inside the signed range of the width (`w=-28672`) or outside its unsigned range (`l=4294967296`, compared exactly), not in an ordering comparison (`w<36864`), not beside an operation (`a+0=200`, compared exactly) |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
 [NAME]` (`prog.ab3:3: warning: Whole constant wraps in a Quick

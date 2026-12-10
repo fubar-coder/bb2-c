@@ -9,5 +9,6 @@ usage: blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
                      LIST: all, none, NAME, -NAME, comma-separated,
                      left to right; NAME: resclash, divfrac,
                      divquick, floattop, shiftfrac, shiftwrap,
-                     longwrap, datafrac, quickwrap, constfrac, decwrap
+                     longwrap, datafrac, quickwrap, constfrac, decwrap,
+                     decpattern
   -h, -help          this text

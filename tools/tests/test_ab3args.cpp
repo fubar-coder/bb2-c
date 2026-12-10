@@ -217,17 +217,18 @@ TEST_CASE("warnings: the names", "[ab3args]")
     // of the change type-system-rework)
     const char *names[] = { "resclash", "divfrac", "divquick", "floattop",
                             "shiftfrac", "shiftwrap", "longwrap", "datafrac", "quickwrap", "constfrac",
-                            "decwrap" };
-    CHECK(AB3JOB_W_COUNT == 11);
-    for (int k = 0; k < 11; k++)
+                            "decwrap", "decpattern" };
+    CHECK(AB3JOB_W_COUNT == 12);
+    for (int k = 0; k < 12; k++)
         CHECK(std::string(ab3args_warnings[k]) == names[k]);
     CHECK(ab3args_warnings[AB3JOB_W_RESCLASH] == std::string("resclash"));
     CHECK(ab3args_warnings[AB3JOB_W_DATAFRAC] == std::string("datafrac"));
     CHECK(ab3args_warnings[AB3JOB_W_QUICKWRAP] == std::string("quickwrap"));
     CHECK(ab3args_warnings[AB3JOB_W_CONSTFRAC] == std::string("constfrac"));
     CHECK(ab3args_warnings[AB3JOB_W_DECWRAP] == std::string("decwrap"));
+    CHECK(ab3args_warnings[AB3JOB_W_DECPATTERN] == std::string("decpattern"));
     CHECK(ab3args_warnings[AB3JOB_W_COUNT] == nullptr);
-    CHECK(AB3JOB_W_ALL == 0x7ffu);
+    CHECK(AB3JOB_W_ALL == 0xfffu);
 }
 
 TEST_CASE("warnings: without -w and -werr the source's setting", "[ab3args]")
@@ -298,11 +299,11 @@ TEST_CASE("warnings: broken lists", "[ab3args]")
         std::vector<std::string> opts;
         const char *msg;
     } cases[] = {
-        { { "-w", "nosuch" }, "unknown warning \"nosuch\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap)" },
+        { { "-w", "nosuch" }, "unknown warning \"nosuch\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern)" },
         { { "-werr", "all,resclashx" },
-          "unknown warning \"resclashx\" in -werr (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap)" },
-        { { "-w", "-all" }, "unknown warning \"-all\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap)" },
-        { { "-w", "res" }, "unknown warning \"res\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap)" },
+          "unknown warning \"resclashx\" in -werr (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern)" },
+        { { "-w", "-all" }, "unknown warning \"-all\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern)" },
+        { { "-w", "res" }, "unknown warning \"res\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern)" },
         { { "-w", "all,,resclash" }, "empty item in -w \"all,,resclash\"" },
         { { "-w", "resclash," }, "empty item in -w \"resclash,\"" },
         { { "-werr", "," }, "empty item in -werr \",\"" },
