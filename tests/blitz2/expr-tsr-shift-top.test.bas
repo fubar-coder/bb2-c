@@ -61,3 +61,21 @@
   uq.q=(v2 LSL 4)+p
   !CheckEq{Peek.l(&uq),$00008000,"u_wrapped"}
 !EndTestCase
+
+; A constant Quick left operand: the left shift wraps, as the variable form
+; (#1341: the conversion of the Quick constant to Quick is reached)
+!TestCase{a_constant_quick_left_operand}
+  qa=20000.5 : qb=1.5 : qc=1.5-$FF
+  xq.q=20000.5 LSL 2
+  !CheckQEq{xq,14466,"x_wrapped"}
+  vq.q=qa LSL 2
+  !CheckEq{Peek.l(&xq),Peek.l(&vq),"x_as_variable"}
+  yq.q=1.5 LSL 15
+  !CheckQEq{yq,-16384,"y_negative"}
+  wq.q=qb LSL 15
+  !CheckEq{Peek.l(&yq),Peek.l(&wq),"y_as_variable"}
+  zq.q=(1.5-$FF) ASL 8
+  !CheckQEq{zq,640,"z_difference"}
+  uq.q=qc ASL 8
+  !CheckEq{Peek.l(&zq),Peek.l(&uq),"z_as_variable"}
+!EndTestCase
