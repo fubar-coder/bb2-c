@@ -16,12 +16,7 @@
 #define DEBUGGA_B ((debugga & 0xff00) != 0)
 
 /* mathffp LVOs (asm: jsr -n(a6) with a6 = maths) */
-#define SPFix (-30)
 #define SPFlt (-36)
-#define SPAdd (-66)
-#define SPSub (-72)
-#define SPMul (-78)
-#define SPDiv (-84)
 
 /* long read of a template (two words, no type punning) */
 static inline ULONG tl(const UWORD *p)
@@ -589,23 +584,6 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
 
 
 
-/* blitz2.s:10892 makeint - *val = numval as integer.  asm: on SPFix
-   overflow it drops its return address (addq #4,a7) and jumps to
-   numdofloat, i.e. returns from consttype2 as a float.
-   DIFF: returns FALSE instead, consttype2 then does numdofloat. */
-static BOOL makeint(ULONG *val)
-{
-    UWORD ccr;
-
-    *val = numval;
-    if (numfloat == 0)
-        return TRUE;                /* already integer */
-    *val = ffpcall(SPFix, numval, 0, &ccr);
-    if (ccr & CCR_V)
-        return FALSE;
-    return TRUE;
-}
-
 /* blitz2.s:10902 fetchnum2 - no frac */
 ULONG fetchnum2(ULONG num, UWORD *type, BOOL data)
 {
@@ -660,68 +638,15 @@ static BOOL quickexact(BOOL neg, BOOL data, ULONG *q)
     return FALSE;
 }
 
-/* blitz2.s:10913 consttype2 .quick2 - the decimal literal numval (FFP)
-   with the whole part val (makeint) as a Quick in *q; FALSE when it does
-   not fit (numdofloat).  neg: the literal is negated (#1070).  (a6 = maths
-   assumed, as the asm) */
-static BOOL quickconst(ULONG val, BOOL neg, ULONG *q)
-{
-    UWORD whole;
-    ULONG t, frac;
-
-    t = ffpcall(SPFlt, val, 0, NULL);                   /* back to ffp */
-    frac = ffpcall(SPSub, numval, t, NULL);             /* d0=fraction! */
-    /* Fixed (#1070): a decimal literal is read as an FFP value
-       (fetchpoint2: 24 bits of mantissa), so a Quick literal close to
-       32768 is rounded to 32768.0 first.  The original found its integer
-       part 32768 out of range, kept the Float 32768.0, and the conversion
-       to the Quick of the assignment wrapped it to -32768
-       ("q=32767.9999" gave -32768).  The value 32768.0 is now the nearest
-       Quick that fits: 32767.99998 ($7FFFFFFF), or -32768 ($80000000,
-       which the negation keeps) for a negated literal ("q=-32768.00001"
-       stays -32768, "Data.q -32768.0" is no bad data any more).  No other
-       value changes: no literal below 32768 rounds above 32768.0.  In
-       brackets the literal is not negated itself: "-(32767.9999)" is the
-       negation of 32767.99998, -32767.99998 ($80000001). */
-    if (val == 32768 && frac == 0) {
-        *q = neg ? 0x80000000 : 0x7fffffff;
-        return TRUE;
-    }
-    /* Fixed (#13): the integer part is rounded down (floor), so that the
-       fraction is 0..65535 for a negative value too, and the range check
-       is made on it; a fraction of 0 is the Quick integer (.qint), and the
-       fraction is compared signed.  The original took a zero fraction
-       (beq) and a negative one (unsigned bcc) for one that does not fit:
-       "q=1.0" became a float constant and a conversion. */
-    if (frac & 0x80) {                                  /* FFP sign bit */
-        val--;
-        frac = ffpcall(SPAdd, frac, 0x80000041, NULL);  /* + 1.0 */
-    }
-    if ((LONG)val > 32767 || (LONG)val < -32768)
-        return FALSE;
-    whole = (UWORD)val;                                 /* save whole part */
-    frac = ffpcall(SPMul, frac, 0x80000051, NULL);      /* *65536 */
-    frac = ffpcall(SPFix, frac, 0, NULL);               /* back to int */
-    if (frac == 0) {
-        *q = (val << 16) | (val >> 16);                 /* .qint: swap d0 */
-        return TRUE;
-    }
-    if ((LONG)frac < 0 || (LONG)frac >= 65536)
-        return FALSE;                                   /* .knob */
-    *q = ((ULONG)whole << 16) | (UWORD)frac;
-    return TRUE;
-}
-
 /* blitz2.s:10913 consttype2 - size the constant numval (int if numfloat == 0,
    else FFP) to *type (0 = decide).  Returns the value (asm d0); *type =
    final type.  `val` = the asm d0 on entry (normally the current char);
-   every path that uses it loads it with makeint first (#12), so it is not
-   read.  data: the constant is a Data value (fetchdata; asm dfetch), for
+   no path reads it (#12), so it is not read.  data: the constant is a Data
+   value (fetchdata; asm dfetch), for
    the Byte sizing (#1188).  The type is exprtype_element's (exprtype.c)
    from the constant's facts; the facts of a literal with a point are
    computed where the rule of the type so far reads them (under a Byte and
-   a Quick: makeint, the fraction), with the FFP calls of the original's
-   paths. */
+   a Quick: the whole part, the fraction), from the digits of the literal. */
 static ULONG consttype2(UWORD *type, ULONG val, BOOL data)
 {
     UWORD tsf = *type;
@@ -742,7 +667,7 @@ static ULONG consttype2(UWORD *type, ULONG val, BOOL data)
     k.data = data;
     if (!k.point)
         k.size = constsize(numval);
-    else if (dec && tsf == T_BYTE) {
+    else if (tsf == T_BYTE) {
         /* Fixed (#1250): the whole part and whether the literal is whole
            from its digits, not from its FFP value ("Data.b 2.99999999"
            was 3, its FFP value 3.0; "b.b=2.00000001" the Byte 2) */
@@ -755,21 +680,9 @@ static ULONG consttype2(UWORD *type, ULONG val, BOOL data)
         k.size = constsize(whole);
         k.whole = !data && w;
         datafrac = data && !w;
-    } else if (dec && tsf == T_QUICK) {
+    } else if (tsf == T_QUICK) {
         k.fix = TRUE;
         k.qfit = quickexact(neg, data, &q);
-    } else if (tsf == T_BYTE || tsf == T_QUICK) {
-        k.fix = makeint(&whole);
-        if (k.fix && tsf == T_BYTE) {
-            BOOL w = !ffpcall(SPSub, numval, ffpcall(SPFlt, whole, 0, NULL), NULL);
-
-            k.size = constsize(whole);
-            /* Fixed (#1188): whether the literal is the whole number (a
-               Data value keeps the cut) */
-            k.whole = !data && w;
-            datafrac = data && !w;      /* the warning datafrac (dodata) */
-        } else if (k.fix)
-            k.qfit = quickconst(whole, neg, &q);
     }
     e = exprtype_element(tsf, 0, &k);
     switch (e.result) {
