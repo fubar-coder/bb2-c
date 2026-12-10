@@ -63,7 +63,7 @@
 !EndTestCase
 
 ; A constant Quick left operand: the left shift wraps, as the variable form
-; (#1341: the conversion of the Quick constant to Quick is reached)
+; (the constant folded at compile time, #1352; expr-tsr-shift-top-const)
 !TestCase{a_constant_quick_left_operand}
   qa=20000.5 : qb=1.5 : qc=1.5-$FF
   xq.q=20000.5 LSL 2
