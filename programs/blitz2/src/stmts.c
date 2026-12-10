@@ -1777,7 +1777,10 @@ UWORD getrest(UWORD c, UWORD *mode)
    value, or a character the parser put there (kept). */
 UWORD getea(UWORD *mode, UWORD *reg)
 {
-    UBYTE *start = srcptr;
+    /* Fixed (#1356): an operand starting with `~expr~` starts in the
+       line at its '~' (asmit's bakup left srcptr in cmakebuff), so that
+       asmconst at .notccr keeps the operand's own constant */
+    UBYTE *start = cmakeline(srcptr);
     UWORD c, first, regval = *reg;
 
     c = getchar3();

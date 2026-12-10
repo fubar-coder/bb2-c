@@ -1,0 +1,16 @@
+# compiler-asm-cmake-operand-label.test.bas: the originals (1.95 and 2.10)
+# evaluate both operands at the end of the pass from the text of the last
+# ~expr~ read, the second operand ~2~+tc-2(pc): the first LEA loads tc
+fixed-orig = 1356
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+"check.forward_label.first" = "== fail"
+"check.forward_label.first.actual" = "== 43"
+
+[deviations."compiler=orig210"]
+"check.forward_label.first" = "== fail"
+"check.forward_label.first.actual" = "== 43"

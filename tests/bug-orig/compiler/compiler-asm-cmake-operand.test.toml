@@ -1,0 +1,33 @@
+# compiler-asm-cmake-operand.test.bas: the originals (1.95 and 2.10)
+# evaluate every operand of the case operand at the end of the pass from
+# the text of the last ~expr~ read, x = ~77~: each gets 77; the controls
+# pass
+fixed-orig = 1356
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+"check.operand.dc_b_first" = "== fail"
+"check.operand.dc_b_first.actual" = "== 77"
+"check.operand.dc_b_second" = "== fail"
+"check.operand.dc_b_second.actual" = "== 77"
+"check.operand.dc" = "== fail"
+"check.operand.dc.actual" = "== 77"
+"check.operand.dc_b_later" = "== fail"
+"check.operand.dc_b_later.actual" = "== 77"
+"check.operand.lea" = "== fail"
+"check.operand.lea.actual" = "== 77"
+
+[deviations."compiler=orig210"]
+"check.operand.dc_b_first" = "== fail"
+"check.operand.dc_b_first.actual" = "== 77"
+"check.operand.dc_b_second" = "== fail"
+"check.operand.dc_b_second.actual" = "== 77"
+"check.operand.dc" = "== fail"
+"check.operand.dc.actual" = "== 77"
+"check.operand.dc_b_later" = "== fail"
+"check.operand.dc_b_later.actual" = "== 77"
+"check.operand.lea" = "== fail"
+"check.operand.lea.actual" = "== 77"
