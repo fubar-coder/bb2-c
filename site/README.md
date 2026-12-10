@@ -295,22 +295,27 @@ parts:
   together, such as the type in which the compiler computes an
   expression. It has `issues`, a list of two or more issue numbers,
   instead of `issue`, and a `title`, the name of the group; its other
-  fields are those of a row, and its page and anchor lead to the section
-  that describes the group and links each of its issues:
+  fields are those of a row. Its `page` is a page of its own below a page
+  of fixed bugs, which explains with examples what the group changes in a
+  program and links each of its issues and their entries; its `anchor`
+  is the heading of the list of its issues on that page:
 
   ```
   - issues: [1177, 1178, 1216]
     title: "Type System Changes"
     severity: 1
     ...
+    page: expressions/type-system-changes
+    anchor: issues
   ```
 
-  The table shows the title above the row's sentence and every issue in
-  the Issue column, and sorts the row by its lowest issue; the warning
-  box shows the title before the `text`. The counts of the page (the
-  table's caption, the warning box) count issues, not rows. An issue of a
-  group has no row of its own, and the entry of each issue on its page of
-  fixed bugs stays where it is.
+  The table shows the title above the row's sentence, which leads to the
+  top of the group's page, and in the Issue column one link, "15
+  issues", to the list of its issues; it sorts the row by its lowest
+  issue. The warning box shows the title before the `text` and the same
+  link. The counts of the page (the table's caption, the warning box)
+  count issues, not rows. An issue of a group has no row of its own, and
+  the entry of each issue on its page of fixed bugs stays where it is.
 
   The level answers one question: can a program that ran correctly with
   the original behave differently with the port, and how hard is that to
@@ -346,8 +351,9 @@ The build checks the file (`checkFixOverview` in `src/lib/fix-overview.mjs`)
 and fails when the levels are not the five levels 1 to 5, when a row lacks
 a field, has an unknown level or topic, names an
 anchor that is no heading of its page, or appears twice (also as an
-issue of a group row), when a group row lacks its list or its title or
-names an issue that its page does not link, and when an issue
+issue of a group row), when a group row lacks its list or its title,
+shares its page with another row or names an issue that its page does
+not link, and when an issue
 linked on a page of fixed bugs has no row and is not on `notRows` (the
 pages below a page of fixed bugs, such as "Expression type system", count
 as such pages). A table row or list entry under a `###` group heading uses that heading's id as its anchor;

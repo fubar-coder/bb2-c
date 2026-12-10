@@ -29,7 +29,8 @@ set(_cases
 	"no-row|issue #999 is linked on [^ ]+ but has no row"
 	"group-duplicate|issue #421 has more than one row"
 	"group-one-issue|the group row #421 needs issues, a list of two or more issue numbers"
-	"group-unlinked|the group row #421, #998 has the issue #998, which is not linked on its page")
+	"group-unlinked|the group row #421, #998 has the issue #998, which is not linked on its page"
+	"group-shared-page|the group row #422, #423 names the page libraries/commands/polylib, which another row names too")
 foreach(c IN LISTS _cases)
 	string(REPLACE "|" ";" c "${c}")
 	list(GET c 0 case)
