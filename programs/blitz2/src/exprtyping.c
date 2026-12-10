@@ -351,6 +351,10 @@ static struct cv cls_val(const struct exprtyping_node *n);
    exact difference (its value not known) */
 static unsigned char cv_dec, cv_decbad, cv_cmpbad;
 
+/* the caller's value of a comparison of a Float without one (the
+   fallback), asked while cv_dec */
+static exprtyping_cmpfall_fn *cv_cmpfn;
+
 /* the shift n of the values a and b of its operands */
 static struct cv cls_shift(const struct exprtyping_node *n, struct cv *o, struct cv a, const struct cv *bp)
 {
@@ -571,6 +575,50 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
     return o;
 }
 
+static struct cv cv_walk(const struct exprtyping_node *top);
+
+/* the comparison n asks the caller (cv_cmpfn) for its value where it has
+   none: a comparison with an operand of Float class while cv_dec */
+static int cv_isfall(const struct exprtyping_node *n)
+{
+    return cv_dec && cv_cmpfn && !n->pw && n->kind == ETN_BIN && exprtype_iscompare(n->op)
+        && (n->l->cls == ET_FLOAT || n->r->cls == ET_FLOAT);
+}
+
+/* Fixed (#1351): the comparison n (cv_isfall) as cv_node computes it; where
+   its operands or their difference have no exact value, the caller's
+   value (the fallback compares the FFP values), and the walk above it goes
+   on with that -1 or 0.  The caller's routine may walk a tree itself:
+   the walk's state is kept around it */
+static struct cv cv_fall(const struct exprtyping_node *n)
+{
+    unsigned char dec = cv_dec, decbad = cv_decbad, cmpbad = cv_cmpbad;
+    exprtyping_cmpfall_fn *fn = cv_cmpfn;
+    struct cv a, b, o;
+    int32_t c;
+    int ok;
+
+    cv_decbad = 0;
+    cv_cmpbad = 0;
+    a = cv_walk(n->l);
+    b = cv_walk(n->r);
+    o = cv_node(n, &a, &b);
+    if (cv_decbad || cv_cmpbad) {
+        ok = fn(n, &c);
+        cv_dec = dec;
+        cv_cmpfn = fn;
+        if (ok) {
+            o.v = c;
+            cv_decbad = 0;
+            cv_cmpbad = 0;
+        } else
+            cv_decbad = cv_cmpbad = 1;
+    }
+    cv_decbad |= decbad;
+    cv_cmpbad |= cmpbad;
+    return o;
+}
+
 /* the walk: down the left operands, up with each node's value from the
    one below it (its right operand by recursion) */
 static struct cv cv_walk(const struct exprtyping_node *top)
@@ -579,13 +627,13 @@ static struct cv cv_walk(const struct exprtyping_node *top)
     struct cv a, b;
 
     stackcheck();
-    while (!n->pw && (n->kind == ETN_NEG || n->kind == ETN_NOT || n->kind == ETN_BIN)) {
+    while (!n->pw && (n->kind == ETN_NEG || n->kind == ETN_NOT || n->kind == ETN_BIN) && !cv_isfall(n)) {
         n->l->up = n;
         n = n->l;
     }
     memset(&a, 0, sizeof a);
     memset(&b, 0, sizeof b);
-    a = cv_node(n, &a, &b);
+    a = cv_isfall(n) ? cv_fall(n) : cv_node(n, &a, &b);
     while (n != top) {
         n = n->up;
         if (n->kind == ETN_BIN)
@@ -698,18 +746,21 @@ int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t
     return !a.ok || cv_cmpbad;
 }
 
-int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den)
+int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den,
+                              exprtyping_cmpfall_fn *cmp)
 {
     int big;
 
     cv_dec = 1;
+    cv_cmpfn = cmp;
     cv_decbad = 0;
     big = exprtyping_constvalue(n, num, den);
     cv_dec = 0;
+    cv_cmpfn = NULL;
     return big || cv_decbad;
 }
 
-int exprtyping_divzero(const struct exprtyping_node *n)
+int exprtyping_divzero(const struct exprtyping_node *n, exprtyping_cmpfall_fn *cmp)
 {
     struct cv b;
     struct rq y;
@@ -718,6 +769,7 @@ int exprtyping_divzero(const struct exprtyping_node *n)
     if (n->kind != ETN_BIN || (n->op != ETO_DIV && n->op != ETO_MOD) || !n->cls)
         return 0;
     cv_dec = 1;
+    cv_cmpfn = cmp;
     cv_decbad = 0;
     cv_cmpbad = 0;
     b = cls_val(n->r);
@@ -728,6 +780,7 @@ int exprtyping_divzero(const struct exprtyping_node *n)
     } else
         z = n->cls == ET_QUICK ? !cv_q(&b) : !b.v;
     cv_dec = 0;
+    cv_cmpfn = NULL;
     return cv_decbad || cv_cmpbad ? -1 : z;
 }
 

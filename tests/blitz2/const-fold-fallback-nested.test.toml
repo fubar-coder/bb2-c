@@ -1,0 +1,10 @@
+# const-fold-fallback-nested.test.bas: a bug of the port (#1351), not of the
+# original (blitz2 1.95 refuses the sources, "Numeric Over Flow"): no
+# deviations
+fixed = 1351
+
+[data]
+"div0-nested.bas" = "basic-compile"
+
+[asserts]
+"data.div0-nested.bas" = "== \"error 2 Division by Zero\""

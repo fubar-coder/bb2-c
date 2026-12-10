@@ -359,6 +359,14 @@ int exprtyping_isconst(const struct exprtyping_node *n);
  * it), or has none. */
 int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t *den);
 
+/** @brief The caller's value of a comparison the fold has no value for.
+ *
+ * Called with the comparison n of two operands, one of Float class, whose
+ * operands' exact values or exact difference the fold does not know (the
+ * fallback: the pass compares their FFP values).  Returns nonzero with *v
+ * -1 or 0, the comparison's value; 0: no value here either. */
+typedef int exprtyping_cmpfall_fn(const struct exprtyping_node *n, int32_t *v);
+
 /** @brief The value of a constant subtree with the decimal values of its
  *         literals.
  *
@@ -368,20 +376,26 @@ int exprtyping_constvalue(const struct exprtyping_node *n, int64_t *num, int64_t
  * every type they decide, are those of exprtyping_constvalue's values.
  * Returns 1 also when a node of Float class has no exact value: a literal
  * without its decimal value (dset 0), a numerator or denominator beyond
- * int64_t, a / or Mod of Float class by 0 (the caller's fallback). */
-int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den);
+ * int64_t, a / or Mod of Float class by 0 (the caller's fallback).
+ * Fixed (#1351): a comparison with an operand of Float class that has no
+ * exact value or difference, wherever it stands in n, takes the value of
+ * cmp (not NULL) where cmp gives one; that -1 or 0 feeds the operators
+ * above it (the operands of a comparison are brought to their common
+ * type whatever its destination). */
+int exprtyping_constvalue_dec(const struct exprtyping_node *n, int64_t *num, int64_t *den,
+                              exprtyping_cmpfall_fn *cmp);
 
 /** @brief The divisor of the classed / or Mod n of two constants is 0 as
  *         the fold computes it: its value with the decimal values of its literals
- *         (exprtyping_constvalue_dec), taken as the division of n's class
+ *         (exprtyping_constvalue_dec with cmp), taken as the division of n's class
  *         takes it (a whole divisor its whole value, a Quick one its 48.16
  *         value, a Float one its exact value).
  *
  * Returns 1 when that divisor is 0, 0 when it is not (or n is no classed
  * / or Mod), -1 when the divisor has no exact value (a Float-class node
- * without one, a comparison of a Float without an exact difference: the
- * fallback decides it, the caller's). */
-int exprtyping_divzero(const struct exprtyping_node *n);
+ * without one, a comparison of a Float without an exact difference that
+ * cmp gives no value for: the fallback decides it, the caller's). */
+int exprtyping_divzero(const struct exprtyping_node *n, exprtyping_cmpfall_fn *cmp);
 
 /** @brief A fraction of a constant is cut in the classed tree n (the
  *         warning constfrac, spec delta compiler/warnings, "A fraction cut
