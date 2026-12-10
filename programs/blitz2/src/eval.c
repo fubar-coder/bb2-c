@@ -9014,7 +9014,13 @@ static BOOL p5case48(struct p5node *p)
    of that value (spec "A constant with a point is read by its operands":
    w=36864.0 as w=36864, w<40000.0 as w<40000, l=100000001.0 by its
    written value): no Float comparison.  Pi (flt) and a literal without
-   its decimal value stay */
+   its decimal value stay.  BUG(orig) (#1334): only a lone literal that
+   fits a Long: a decimal calculation with a point whose exact value is
+   whole (w=36864.0+0, w=73728.0/2, l=4294967293.5+0.5) and a literal from
+   2147483648 up (l=4294967294.0) are compared as Floats or exactly, not as
+   the whole constant of their value (0 for w.w=-28672 and l.l=-2), and
+   beyond the Long range a whole destination converts their Float
+   (s2.l=4294967297.0*1 is 0) */
 static void p5pointwhole(struct exprtyping_node *c, const struct exprtyping_node *o)
 {
     int negs;

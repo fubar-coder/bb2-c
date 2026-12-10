@@ -1336,3 +1336,40 @@ doch `36864.0`? Also müsste sich das doch identisch verhalten?" and, on
   warning.
 - These values, the gaps and the exception of `p5decpat1` are task 3.6's
   (D12, the user's decision of 2026-12-10).
+
+Task 3.6 (#1334, the bug-orig test):
+
+- The count before the fix (a scratch build with the fix of step 2, prev
+  = 4515bae2b, `ctest --preset all -R 'prev|corpus|compiler_|site_examples'`,
+  1210 tests): no CD source changes (`corpus_cd_prev` passed); of the
+  project's tests only `compiler-byte-const-compare` (its comparisons of a
+  Byte with `143.5+0.5`, `72*2.0`, `144.0+0`: 19896 -> 19868 bytes) and the
+  new test with its two children; `compiler_cli` changes by the warnings
+  only (`warn_longwrap` line 16, `r=1e5*1e5`: `decwrap` for `longwrap`).
+- `compiler-point-calc-whole-cmp` has the deviation tables
+  `compiler=orig195`, `compiler=orig210` and `compiler=port`. Its children:
+  `beyond-2e23.bas` (the cases with literals from 8388608 up, which the
+  originals refuse, "Numeric Over Flow") and `and-float.bas` (a calculation
+  of Float class beyond the Long range as an `AND` operand,
+  `(4294967297.0*1) AND 255`: refused by the port before the fix and by
+  the originals, "Illegal Operator for Type"; 1 after the fix, the
+  requirement's "an operand of a shift or a bit operator").
+- Measured on the port before the fix: `w=36864.0+0`, `w=73728.0/2`,
+  `w=36864.0*1` 0 and `w<>36864.0+0` -1 for `w.w=-28672`; beside a Long
+  `l=4294967294.0`, `l=4294967293.5+0.5` 0 and `l<>4294967294.0` -1 for
+  `l.l=-2`, `m=4294967294.5+0.5` 0 for `m.l=-1`, `Case 4294967294.0` and
+  `Case 4294967293.5+0.5` of a Long `Select` not taken;
+  `s2.l=4294967297.0*1`, `w.w=4294967297.0*1` and the `.l` parameter 0
+  (the Float 4294967296). As expected already on the port: `a=199.0+1` and
+  `a=400.0/2` -1 for `a.b=-56` (Quick class), `r.l=1e5*1e5` 1410065408
+  (the Float's conversion, with `longwrap`), `l=16777217.0+0` 0 for
+  16777216 and -1 for 16777217, `s.l=4294967296.0*1` 0,
+  `t.l=(4294967295.5+0.5) LSR 1` 0, `(4294967296.5+0.5) AND 255` 1, and
+  the agreement cases (`w<36864.0*1` -1, `Case 36864.0+0` of a Word
+  `Select` taken, `w=73728.0+0` 0 for `w.w=8192`, `l=4294967296.0*1` 0,
+  `l<4294967296.0*1` -1).
+- The originals (1.95 and 2.10 agree): the Word cases as the port, the
+  Byte cases 0 (compared as Floats), `r.l=1e5*1e5` 2147483647 (saturated);
+  they refuse both children.
+- `ctest --preset bug-orig -R point_calc_whole_cmp`: 6 cases REPRODUCED;
+  `ctest --preset originals -R point_calc_whole_cmp`: passed.
