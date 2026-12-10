@@ -23,13 +23,14 @@
 //   row), or a row and a notRows entry, and a notRows entry without a
 //   reason;
 // * a group row ("issues") whose list is not two or more issue numbers,
-//   that has no title or that also has an "issue", and an issue of a
-//   group row that is not linked on the group's page (the group's entry
-//   names each of its issues);
+//   that has no title or that also has an "issue", a group row whose page
+//   another row also names (the group has a page of its own, which
+//   explains it), and an issue of a group row that is not linked on the
+//   group's page (the page lists each of its issues);
 // * a row whose page is not built or whose anchor is no heading id of its
 //   page (in the output HTML, which is what a reader gets);
 // * an issue linked on a page of fixed bugs (Language, Expressions with its
-//   sub-page, Compiled programs, Running blitz2, Editor, and Libraries with
+//   sub-pages, Compiled programs, Running blitz2, Editor, and Libraries with
 //   the pages below it) that is neither a row nor on the notRows list: a
 //   raw-text scan of the pages' Markdown (the pages of
 //   src/content/docs/), code blocks included.
@@ -104,8 +105,12 @@ export function plainify(s) {
 /**
  * The rows in the table's initial order (by severity, inside a severity by
  * issue number, a group row by its lowest issue), each with the fields of
- * the table: [{row, issues, component, commands, fixKey, href}], issues in
- * ascending order, href without the base
+ * the table: [{row, issues, component, commands, fixKey, href,
+ * issuesHref}], issues in ascending order, the hrefs without the base. The
+ * href of a row leads to its entry (page and anchor); that of a group row
+ * to the top of its page, which describes the group, and its issuesHref
+ * to the list of its issues there (its anchor). issuesHref is null for a
+ * row of one issue.
  */
 export function overviewRows(data) {
   return (data.rows ?? [])
@@ -117,7 +122,8 @@ export function overviewRows(data) {
       component: component(row),
       commands: row.command ? splitList(row.command) : [],
       fixKey: `${row.title ? `${row.title} ` : ""}${row.command ? `${row.command} ` : ""}${plainify(row.short)}`,
-      href: rowHref(row),
+      href: row.issues ? `${FIXBASE}/${row.page}/` : rowHref(row),
+      issuesHref: row.issues ? rowHref(row) : null,
     }));
 }
 
@@ -249,8 +255,10 @@ export function checkFixOverview(site, dist, base) {
     }
     linked[f] = found;
   }
-  // a group row stands for its issues: its page names each of them
+  // a group row stands for its issues: its page is its own and names each of them
   for (const { id, row } of groups) {
+    if ((d.rows ?? []).some((r) => r !== row && r.page === row.page))
+      fail(`the group row #${id} names the page ${row.page}, which another row names too: a group needs a page of its own`);
     const f = pageFile(docs, `${fixDir}/${row.page}`);
     const found = linked[f] ?? new Set();
     for (const n of row.issues)

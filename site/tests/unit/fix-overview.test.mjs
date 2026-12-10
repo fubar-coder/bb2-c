@@ -36,3 +36,14 @@ test("a group row lists its issues in order and sorts by the lowest", () => {
   );
   assert.equal(rows[1].fixKey, "Group S.");
 });
+
+test("a group row leads to its page and to the list of its issues there", () => {
+  const row = (fields) => ({ severity: 1, topic: "Compiler", library: "Compiler", command: "", short: "S.", ...fields });
+  const [single, group] = overviewRows({
+    rows: [row({ issue: 10, page: "expressions", anchor: "a" }), row({ issues: [20, 30], title: "Group", page: "expressions/group", anchor: "issues" })],
+  });
+  assert.equal(single.href, "/docs/compared-with-original/expressions/#a");
+  assert.equal(single.issuesHref, null);
+  assert.equal(group.href, "/docs/compared-with-original/expressions/group/");
+  assert.equal(group.issuesHref, "/docs/compared-with-original/expressions/group/#issues");
+});

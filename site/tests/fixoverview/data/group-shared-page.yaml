@@ -1,0 +1,31 @@
+# A broken data file for the test of the fix overview's check
+# (site/tests/CMakeLists.txt): a group row on the page of the row #421; a
+# group needs a page of its own.
+levels:
+  - {level: 1, name: One, text: One.}
+  - {level: 2, name: Two, text: Two.}
+  - {level: 3, name: Three, text: Three.}
+  - {level: 4, name: Four, text: Four.}
+  - {level: 5, name: Five, text: Five.}
+topics: [Graphics, Compiler]
+notRows: []
+rows:
+  - issue: 421
+    severity: 1
+    topic: Graphics
+    library: polylib
+    command: RenderToBitmap
+    text: A row.
+    short: A short row.
+    page: libraries/commands/polylib
+    anchor: rendertobitmap-dither
+  - issues: [422, 423]
+    title: A group
+    severity: 1
+    topic: Graphics
+    library: polylib
+    command: RenderToBitmap
+    text: A row.
+    short: A short row.
+    page: libraries/commands/polylib
+    anchor: rendertobitmap-dither

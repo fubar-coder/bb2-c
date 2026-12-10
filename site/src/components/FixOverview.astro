@@ -14,8 +14,9 @@
 // in its initial order: by severity, inside a severity by issue number; a
 // row shows its "short" sentence, the warning box its "text". A group row
 // (data "issues" and "title") stands for several issues: the table shows
-// its title above the sentence and every issue in the Issue column, and
-// the counts are counts of issues.
+// its title above the sentence, which leads to the group's own page, and
+// in the Issue column one link to the list of its issues on that page
+// ("15 issues"); the counts are counts of issues.
 // assets/js/fix-overview.js adds sorting and the
 // filters (also from the URL: ?level=3,4 shows levels 3 and 4); its style
 // is assets/css/fix-overview.css (the site's custom CSS) and
@@ -78,12 +79,7 @@ const tableRows = part === "table" ? await Promise.all(rows.map(async (r) => ({ 
           {highlights.map(({ r, html }) => (
             <li>
               {r.row.title && <strong>{r.row.title}:</strong>} <a href={url(r.href)} set:html={html} /> (
-              {r.issues.map((n, i) => (
-                <>
-                  {i > 0 && ", "}
-                  <a href={issueUrl(n)}>#{n}</a>
-                </>
-              ))}
+              {r.issuesHref ? <a href={url(r.issuesHref)}>{r.issues.length} issues</a> : <a href={issueUrl(r.issues[0])}>#{r.issues[0]}</a>}
               )
             </li>
           ))}
@@ -144,12 +140,13 @@ const tableRows = part === "table" ? await Promise.all(rows.map(async (r) => ({ 
                 <a href={url(r.href)} set:html={html} />
               </td>
               <td>
-                {r.issues.map((n, i) => (
-                  <>
-                    {i > 0 && " "}
-                    <a href={issueUrl(n)}>#{n}</a>
-                  </>
-                ))}
+                {r.issuesHref ? (
+                  <a href={url(r.issuesHref)} title={r.issues.map((n) => `#${n}`).join(" ")}>
+                    {r.issues.length} issues
+                  </a>
+                ) : (
+                  <a href={issueUrl(r.issues[0])}>#{r.issues[0]}</a>
+                )}
               </td>
             </tr>
           ))}
