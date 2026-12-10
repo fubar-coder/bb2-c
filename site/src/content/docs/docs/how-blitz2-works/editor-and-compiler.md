@@ -147,8 +147,9 @@ the destination changes the calculation, `longwrap` a Float that wraps
 around in a Long, `quickwrap` a whole constant that loses bits in a
 Quick, `datafrac` a `Data.b` value that loses its fraction,
 `constfrac` a constant whose fraction is cut off as a shift count or a
-bit operand, and `decwrap` a calculation of decimal whole numbers beyond
-the Long range that keeps only its low 32 bits
+bit operand, `decwrap` a calculation of decimal whole numbers beyond
+the Long range that keeps only its low 32 bits, and `decpattern` a
+decimal constant that a comparison reads as a bit pattern
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 The editor does not show them; the compiler prints them only when you
 compile from the Shell, with blitz2-compiler
@@ -295,7 +296,8 @@ A list is made of items separated by commas, applied from left to right:
 name with a minus in front, such as `-resclash`, removes it. Several
 `-w` or `-werr` options are applied one after the other. The names are
 `resclash`, `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
-`longwrap`, `datafrac`, `quickwrap`, `constfrac` and `decwrap`. For
+`longwrap`, `datafrac`, `quickwrap`, `constfrac`, `decwrap` and
+`decpattern`. For
 example:
 
 | Options | Effect |
