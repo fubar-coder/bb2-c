@@ -85,6 +85,17 @@ all 2026-12-09):
   The round rule REPLACES the earlier answer "Pattern only if all $/%
   (Recommended)" for a mixed calculation (design, "Changed earlier
   answers").
+- Entry "#1321/#1325 after the measurement", follow-ups of 2026-12-10 on
+  design Q20 and Q21: Q21 (a lone decimal literal beyond the Long range
+  outside a comparison) "Own change after this (Recommended)": #1328, a
+  change of its own right after this one; Q20 (a `#` constant from a mixed
+  definition, and `quickwrap`), after the coordinator's explanation that a
+  `#` constant holds a whole Long and keeps a pattern flag
+  (`setconstpattern`/`constpattern`): "Hmmm, also ich tendiere zu Option
+  1." — the user's leaning, recorded as the answer: such a `#` constant
+  counts as a pattern, and this one classification also governs
+  `quickwrap`. It replaces the round `tree`'s Q14 rule ("only from `$`/`%`")
+  for mixed definitions (design, "Changed earlier answers").
 - Entry "#1325: a number with \".0\" is a whole number": "Zu #1325: Ich
   habe aber auch gesagt, dass eine Zahl mit \".0\" auch als Ganzzahl
   betrachtet werden kann." It refers to the entry "word-const-compare: a
@@ -149,15 +160,27 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   low 32 bits, as today and in the originals, and the compiler gives the
   new type warning `decwrap`, "Decimal constant beyond the Long range
   wraps". A calculation with at least one `$` or `%` number (or a `#`
-  constant defined from `$`/`%` numbers only), also a mixed one
+  constant whose definition has one, also a mixed definition such as
+  `#x=$8000+12`, design Q20), also a mixed one
   (`$7FFFFFFF+1`, `#tag+11` with `#tag=$80080000`), is a Long and wraps
   as now, without a warning (the round rule on the notation; it replaces
   the earlier "Pattern only if all $/% (Recommended)", by which a mixed
-  calculation was decimal). How a `#` constant from a mixed definition
-  counts, and whether `quickwrap` follows the rule, is open (design Q20).
+  calculation was decimal).
   "Numeric Over Flow" when the value or any part of it is beyond
   ±(2^47-1), in every consumer. A fixed original bug: kind F,
   `fixed-orig = 1321`.
+- **One classification of a pattern for every warning (design Q20, with
+  #1321's fix).** A constant with at least one `$` or `%` number or
+  pattern `#` constant in it is a pattern, and a `#` constant whose
+  definition has one (also a mixed definition) is a pattern `#` constant;
+  the pattern flag of a `#` constant (`setconstpattern`, `compile.c:1428`;
+  `evalconstpat`) is set by "at least one", no longer by "all". This one
+  classification governs #1321, `decwrap`, `decpattern` and `quickwrap`:
+  `fl.q=#M` with `#M=$7FFF+1` and `fl.q=$7FFF+1` no longer give
+  `quickwrap` (32768 is a 16-bit pattern), `fl.q=$FFFF+1` still does; the
+  values do not change (requirement "A whole constant that wraps in a
+  Quick warns" of `compiler/warnings`, MODIFIED). The user: "Hmmm, also
+  ich tendiere zu Option 1."
 - **A lone decimal literal beyond the Long range compared with a Byte, Word
   or Long (task group 3, an issue of its own, `#1327`, opened by the
   coordinator).** In an ordering comparison it is compared with its
@@ -224,13 +247,10 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   false"); D-057 changes the earlier answers Q8 and Q9 for `=`, `<>` and
   `Case` (design Q9, Q14). Q17 to Q19, from folding in D-057, are
   answered (2026-12-09 and 2026-12-10, above): Q17 rule A, Q18
-  `decpattern`, Q19 exact. Open for the user (design Q20, Q21): how a `#`
-  constant from a mixed definition counts, and whether `quickwrap`
-  follows the round rule for a mixed calculation (the main spec counts
-  `#M=$7FFF+1` as decimal for `quickwrap`); and whether a lone decimal
-  literal beyond the Long range outside a comparison (`NPrint 2147483648`,
-  `r.l=4294967295`), which the round rule makes a 48.16 constant, comes
-  into this change or a change of its own. The side finding of #1325
+  `decpattern`, Q19 exact. Q20 and Q21, from folding in the round rule,
+  are answered (2026-12-10, above): Q20 option 1 (a `#` constant from a
+  mixed definition is a pattern, one classification also for
+  `quickwrap`), Q21 a change of its own (#1328). The side finding of #1325
   (`w.w=16777217.0+0`) is an issue of its own (`#1326`, task 2.3).
 
 ### Not in scope
@@ -240,9 +260,10 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   pattern (requirement "A whole literal that does not fit a Long is
   refused", #1248), while `NPrint l+(2147483647+1)` takes the exact value
   (design Q8). The round rule on the notation makes every decimal constant
-  beyond the Long range a 48.16 constant, so this item contradicts it as
-  long as the lone literal keeps the bit pattern; whether it comes into
-  this change is design Q21, open (named, not resolved).
+  beyond the Long range a 48.16 constant; the lone literal outside a
+  comparison is brought to it by #1328, a change of its own right after
+  this one (design Q21, the user: "Own change after this (Recommended)").
+  Until then this change leaves the lone literal at its bit pattern.
 - A whole value with a point in every operation (`l+16777217.0`,
   `CNIF 16777217.0=16777217`): the general case left out by
   word-const-compare; a Float operation in a constant evaluation is #1286.
@@ -288,8 +309,9 @@ everywhere it is taken as whole (constant evaluation, `Case`,
 - `compiler/warnings`: ADDED the warning of a decimal constant that wraps to
   32 bits (`decwrap`) and the warning of a decimal constant compared as a
   bit pattern (`decpattern`); MODIFIED "Where the type warnings are shown"
-  (their names in the list). "A whole constant that wraps in a Quick
-  warns" (`quickwrap`) is not modified until design Q20 is answered.
+  (their names in the list) and "A whole constant that wraps in a Quick
+  warns" (`quickwrap`: a mixed constant and a `#` constant from a mixed
+  definition count as a pattern, design Q20).
 
 ## Impact
 
@@ -298,9 +320,11 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   Long; a walk over a whole constant calculation, without recursion
   on the left operands), `exprtyping.h`, `programs/blitz2/src/eval.c`
   (`p5elemdone`, `p5encode`, `p5litconv`, `p5constconv`, `p5constresult`,
-  `p5constwhole`, `p5end`, `p5exactconst`, `p5typewarn`, `fetchconst`),
+  `p5constwhole`, `p5end`, `p5exactconst`, `p5typewarn`, `fetchconst`,
+  `p5pattern`),
   `exprarith.c` (`exprarith_lit_conv`), `libcall.c` (`evalconstpat`),
-  `compile.c` (the `#` constant's definition), `parse.c`/`parse.h` and
+  `compile.c` (the `#` constant's definition and its pattern flag,
+  Q20), `parse.c`/`parse.h` (also the comment of `constpattern`) and
   `shared/ab3job/warnlist.h` (the new warnings `decwrap` and
   `decpattern`); for `decpattern` the places where an equality or a `Case`
   takes a constant as the bit pattern of the width (`eval.c`:
@@ -324,7 +348,10 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   `print-a/b`, `if-a/b` and `dw`/`db`/`pw`/`dl`/`pl` (warnings, code; `dq`
   and `pq` keep their values, Q2), `const-eval`, `const-eval-overflow`
   (`hash-round.bas`: `#c=2147483646.0` compiles), `lmullib-cross-swap`
-  (a warning).
+  (a warning); `tests/blitz2/compiler-cli` `warn_quickwrap` (`fl=$7FFF+1`
+  and `fl=#wqw_m` with `#wqw_m=$7FFF+1` lose `quickwrap`, design Q20;
+  the AB3 copy `tests/ab3/model/warn-quickwrap` follows when AB3 is built
+  again).
 - Results that change (rule 3): no source of the CD for #1321 (measured: 0
   of 724 under every option); the lone literal beside a Byte, Word or Long
   (`#1327`) was not measured: its bug-orig task counts the CD and test
@@ -339,7 +366,8 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   $80000000 or more, mostly tags such as `#tag+11` and `$80080000+40`;
   under the round rule none of them changes or warns); the ordering
   comparisons with a `$`/`%` constant keep their results (Q17, rule A; the
-  same count: none changes); `decpattern` changes no executable, it newly
+  same count: none changes); the one classification of a pattern (Q20)
+  changes only which warnings are given, no executable; `decpattern` changes no executable, it newly
   warns (task 3.5 counts the CD lines); the executables of the project's tests listed above
   and of any source with such a calculation outside a whole consumer;
   listed per fix task in `prev-intended/` and named in the commit message.

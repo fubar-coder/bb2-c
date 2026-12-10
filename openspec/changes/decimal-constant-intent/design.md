@@ -31,7 +31,14 @@ da9a12c81):
   that rule for #1321 too ("Pattern only if all $/% (Recommended)"); the
   round rule on the notation of 2026-12-10 replaces it for #1321: a
   calculation is decimal only when none of its numbers is `$` or `%`
-  (D4, D11). Whether `quickwrap` follows is Q20.
+  (D4, D11). `quickwrap` follows (Q20, answered 2026-12-10, option 1):
+  `p5pattern`, `evalconstpat` and the pattern flag of a `#` constant
+  (`setconstpattern` at `compile.c:1428`, read by `constpattern` in
+  `fetchconst`, `eval.c:3362`) become "at least one `$`/`%` number or
+  pattern `#` constant". The comment of `constpattern` in `parse.h`
+  (around line 371-376: "a constant of a resident is decimal") is stale:
+  `fetchconst` (`eval.c:3362`) counts a resident constant as a pattern by
+  round `tree` Q16; it is corrected with the flag change (task 3.2).
 - A `#` constant is a 32-bit value (`fetchconst`, `eval.c:3361`;
   `l->pc = evalconst2`, `compile.c:1427`): `#kd=2147483647+1` is
   -2147483648 when it is defined.
@@ -109,6 +116,14 @@ constant from 128 to 255 or 32768 to 65535, and their `Case`). Greps:
 `grep -n 'D-057\|1327\|Q14\|bit pattern\|Bitmuster'` of
 `decision-candidates.md`; `grep -rn '1327\|D-057'` of `areas/`,
 `tasks/decisions.md` and the round's `coordinator-decisions.md`.
+
+Read for the revision with the answers to Q20 and Q21 (2026-12-10): the
+two follow-ups on them at the end of the round's entry "#1321/#1325 after
+the measurement"; `programs/blitz2/src/parse.h` around line 371-376
+(`constpattern`), `eval.c:3350-3368` (`fetchconst`), `compile.c:1420-1430`
+(`setconstpattern`); the main spec `compiler/warnings`, requirement "A
+whole constant that wraps in a Quick warns", whole; the test
+`tests/blitz2/compiler-cli/warn_quickwrap` (`.bas`, `.expect`).
 
 Read for the revision with the answers of 2026-12-10 (Q17, Q18 and the
 round rule on the notation): the round's entry "#1321/#1325 after the
@@ -215,10 +230,11 @@ checked; `/` rounded towards zero and `Mod` with the divisor's sign, as
 the variable form's whole operations, Q4),
 whether it is decimal (the round rule on the notation, D11: decimal only
 when no number in it is written with `$` or `%` and no `#` constant in it
-is defined from `$`/`%` numbers only; a `#` constant from a mixed
-definition by the answer to Q20; this is no longer the "all patterns"
-predicate of `p5pattern`/`evalconstpat`, which `quickwrap` keeps until
-Q20 is answered) and
+is a pattern `#` constant, whose definition has at least one `$`/`%`
+number or pattern `#` constant, also a mixed one (Q20, option 1); the same
+"at least one" predicate replaces the "all patterns" one of
+`p5pattern`/`evalconstpat` and sets the pattern flag of a `#` constant, so
+`quickwrap`, `decwrap`, `decpattern` and #1321 read one classification) and
 whether its value or a part of it is beyond the Long range or beyond
 ±(2^47-1). The prototype walked the tree by recursion and broke
 `expr-limits` and `expr-stack` ("Expression too Complex" on chains of 1000
@@ -451,12 +467,14 @@ the replaced answer those 101 would have been decimal values beyond the
 Long range where the `$` number is read by its written value (48.16, or
 the low 32 bits with `decwrap` at their typed parameters); under the round rule they stay Longs without a warning.
 
-What the rule does not settle (open, Q20, Q21): how a `#` constant from a
-mixed definition counts, and whether `quickwrap`'s pattern tracking
-(main spec `compiler/warnings`: "A `#` constant whose value comes only from
-`$` and `%` constants ... SHALL count as a pattern, any other `#`
-constant as decimal"; `#M=$7FFF+1` decimal) follows the rule; and the lone
-decimal literal beyond the Long range outside a comparison.
+What the rule did not settle was answered on 2026-12-10: a `#` constant
+from a mixed definition counts as a pattern, and `quickwrap`'s pattern
+tracking follows the one classification (Q20, option 1; the requirement
+"A whole constant that wraps in a Quick warns" of `compiler/warnings` is
+MODIFIED: `#M=$7FFF+1` and `$7FFF+1` are patterns, `fl.q=#M` gives no
+`quickwrap`; no value changes); the lone decimal literal beyond the Long
+range outside a comparison is #1328, a change of its own right after this
+one (Q21).
 
 ## Risks / Trade-offs
 
@@ -476,13 +494,15 @@ decimal literal beyond the Long range outside a comparison.
   in decimal (`w=36864`, `Case 200`)] → the user chose the warning (Q18);
   task 3.5 counts the CD lines first and reports them; it can be disabled
   as every type warning; the executable does not change.
-- [Two predicates for "pattern" in the code (#1321's "any `$`/`%`" and
-  `quickwrap`'s "all `$`/`%`") until Q20 is answered] → Q20; task 3.2
-  waits for it.
+- [The one classification (Q20) drops `quickwrap` for a mixed constant
+  from 32768 to 65535 under a Quick (`fl.q=$7FFF+1`, `fl.q=#M`), where a
+  decimal intent may have been meant] → the user chose it ("Hmmm, also
+  ich tendiere zu Option 1."); the value is the same; `decwrap` and
+  `decpattern` follow the same rule; task 3.2 changes `warn_quickwrap`.
 - [A literal and a calculation differ outside a comparison:
   `NPrint l+2147483648` is the bit pattern, `NPrint l+(2147483647+1)` the
-  exact value] → named in "Not in scope" of the proposal; a follow-up is
-  the user's to ask for.
+  exact value] → named in "Not in scope" of the proposal; #1328, a change
+  of its own right after this one (Q21).
 
 ## Migration Plan
 
@@ -499,9 +519,9 @@ and quote, 2026-12-09; Q14 and Q16 through D-057 and its follow-up); Q13
 stays the coordinator's; Q15 is the planning agent's choice. Q17 to Q19
 came up when D-057 was folded in; they are answered (Q19 2026-12-09, Q17
 and Q18 2026-12-10, with the round rule on the notation). Q20 and Q21
-came up when the round rule was folded in and are open for the user. The
-spec deltas follow the answers; where Q20 or Q21 bear on them they name
-the question and do not choose. The earlier answers that later ones
+came up when the round rule was folded in; they are answered (2026-12-10:
+Q20 option 1, Q21 a change of its own, #1328). The spec deltas follow the
+answers. The earlier answers that later ones
 changed are listed at the end ("Changed earlier answers").
 
 **Q1. A `#` constant (`#c=2147483647+1`).** It holds 32 bits
@@ -755,6 +775,8 @@ a mixed `#` constant beyond the Long range (not counted; the count of
 `quickwrap` kind).
 `Point: (a) the user keeps quickwrap's earlier rule for mixed definitions — L2 Possible / I3 Observable (the compiler's messages) / E2 Reasoned (no count of mixed # definitions; quickwrap's thresholds measured in the main spec) → Decide`. A short count would raise the evidence: the `#` constants of the CD whose definition mixes `$`/`%` and decimal numbers, and the places where they reach a Quick with a value from 32768 to 65535 (the text count's `an.py` can give it). Task 3.2 waits for the answer; the spec deltas name Q20 where it bears.
 
+*Answered* 2026-12-10 (round `first-release`, entry "#1321/#1325 after the measurement", follow-ups on Q20). The user first asked: "Sind Konstanten nicht effektiv immer Ganzzahlig - also maximal ein Long?" (answered: a `#` constant holds a whole Long, so Q20 decides only which warnings are given, not a value); after the coordinator's explanation of the pattern flag of a `#` constant (`setconstpattern`/`constpattern`, `compile.c:1428`, `eval.c:3362`; a mixed definition sets it false today): "Hmmm, also ich tendiere zu Option 1." — the user's leaning, recorded by the coordinator as the answer. Option (a): a `#` constant whose definition has at least one `$`/`%` number (or pattern `#` constant), also a mixed one, counts as a pattern, and this one classification also governs `quickwrap` (`fl.q=#M` with `#M=$7FFF+1` no longer warns, nor `fl.q=$7FFF+1`); values unchanged. Folded in: the spec delta `compiler/warnings` MODIFIES "A whole constant that wraps in a Quick warns" (its scenario "`#` constants" changes, a scenario "A mixed calculation is a pattern" is added) and names the rule in `decwrap` and `decpattern`; `compiler/expression-types` states it in "The notation of a whole constant decides only its type" and #1321's requirement, with the scenario "A `#` constant from a mixed definition"; D4, task 3.1 (a mixed `#` constant case) and task 3.2 (the flag by "at least one", the `parse.h` comment, `warn_quickwrap`). It replaces round `tree` Q14 for mixed definitions ("Changed earlier answers").
+
 **Q21. A lone decimal literal beyond the Long range outside a comparison,
 under the round rule.** The round rule: "A decimal constant takes the type
 of its value (Byte, Word, Long; beyond the Long range a 48.16 constant
@@ -779,6 +801,8 @@ question of its own); new tasks, a count before the fix,
 requirement #1248 modified.
 `Point: (a) the user wants the round rule applied in this change — L2 Possible / I3 Observable (until the follow-up `NPrint 2147483648` prints -2147483648 against the round rule) / E2 Reasoned → Decide`. Not counted yet: the CD lines with a lone decimal literal from 2147483648 up outside a comparison (a text count as `tasks/1321-hex-compare-count.md`) would raise the evidence.
 
+*Answered* 2026-12-10 (round `first-release`, entry "#1321/#1325 after the measurement", follow-up on Q21): "Own change after this (Recommended)". Option (a): not in this change; issue #1328, a change of its own right after this one (counted on the CD first). The contradiction named above stays in the code until #1328 is done; it is no longer open for this change (proposal, "Not in scope"; the requirement "The notation of a whole constant decides only its type" names #1328).
+
 ## Changed earlier answers
 
 Later answers that replace earlier ones for the same case (no
@@ -802,5 +826,26 @@ contradiction; process step 1):
 - Q18: the options (a) no warning and (b) `decwrap` — replaced by the third
   variant, `decpattern` ("Q18: Ja, guter Vorschlag, dritte Variante",
   "decpattern (Recommended)").
+- Round `tree`, entry "type-system-rework: Q14, a `#` constant defined
+  from `$`/`%` literals" (2026-11-29, scope the warning `quickwrap`): "Zu
+  Frage 14: Ich tendiere zu (b)" — a `#` constant counts as a pattern only
+  when its value comes only from `$`/`%` literals (and pattern `#`
+  constants), so a mixed one (`#M=$7FFF+1`) is decimal — replaced for
+  mixed definitions by Q20 (2026-12-10, "Hmmm, also ich tendiere zu
+  Option 1."): a `#` constant whose definition has at least one `$`/`%`
+  number is a pattern, for `quickwrap` too. Changed: the main spec
+  requirement "A whole constant that wraps in a Quick warns" (MODIFIED;
+  scenario "`#` constants": `fl=#M` no longer warns), `warn_quickwrap`
+  (`fl=$7FFF+1`, `fl=#wqw_m`), the comment of `constpattern` in
+  `parse.h`, task 3.2. A `#` constant from `$`/`%` only stays a pattern;
+  the future part of that entry (`#` constants like C's `#define`) is
+  untouched. Q16 of round `tree` (resident constants are patterns) stays.
+- The main spec's "of `$` or `%` patterns only" for a written-out
+  calculation under `quickwrap` (requirement "A whole constant that wraps
+  in a Quick warns", change type-system-rework; `fl=$7FFF+1` warns) —
+  changed by the same answer (Q20, one classification): a mixed
+  calculation is a pattern there too (`fl.q=$7FFF+1` no longer warns). A
+  spec text, not a quoted answer of the user; listed because the earlier
+  "Pattern only if all $/% (Recommended)" for #1321 said "as `quickwrap`".
 - Q9's "Case of a Long Select compares exactly" and Q8's exact equality —
   changed by D-057 (2026-12-09; listed at Q9 and Q14 above).
