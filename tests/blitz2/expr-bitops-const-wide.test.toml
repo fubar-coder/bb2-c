@@ -1,0 +1,16 @@
+# expr-bitops-const-wide.test.bas: an extension of the port (#1350); the
+# original refuses these constants (its first, 1073741824.5 in line 21, with
+# "Numeric Over Flow"), so nothing runs in its cells
+extension = 1350
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+# the original's compile result (blitz2 1.95 with the CD's libraries), as measured:
+[deviations."compiler=orig195"]
+compile = "== \"error 21 Numeric Over Flow\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"

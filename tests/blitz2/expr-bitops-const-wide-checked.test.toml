@@ -1,0 +1,38 @@
+# expr-bitops-const-wide-checked.test.bas: an extension of the port
+# (#1350); the original refuses these constants (its first, 1073741824.5 in
+# line 17, with "Numeric Over Flow"), so nothing runs in its cells.  With
+# runtime error checking: "OverFlow Error" for a count or bit number beyond
+# the Word range when overflow checking is on, the value when it is off.
+extension = 1350
+runtime-errors = "on"
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+overflow-check = ["off", "on"]
+
+# overflow checking on: the error, the value is not checked
+[asserts."overflow-check=on"]
+"check.count_const.value" = "== not-run"
+"check.count_variable.value" = "== not-run"
+"check.bit_number_const.value" = "== not-run"
+"check.count_whole.value" = "== not-run"
+
+# overflow checking off: no error, so the announcement fails; the value
+[asserts."overflow-check=off"]
+"check.count_const.overflow" = "== fail"
+"check.count_variable.overflow" = "== fail"
+"check.bit_number_const.overflow" = "== fail"
+"check.count_whole.overflow" = "== fail"
+
+# the original's compile result (blitz2 1.95 with the CD's libraries), as measured:
+[deviations."compiler=orig195"]
+compile = "== \"error 17 Numeric Over Flow\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+"check.count_const.overflow" = "== not-run"
+"check.count_variable.overflow" = "== not-run"
+"check.bit_number_const.overflow" = "== not-run"
+"check.count_whole.overflow" = "== not-run"

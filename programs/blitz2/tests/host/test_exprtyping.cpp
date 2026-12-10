@@ -1824,6 +1824,52 @@ void fold_dec(exprtyping_node *n)
 
 } // namespace
 
+// #1350 (the user's decision of 2026-12-10, option (a)): a constant bit
+// operand, NOT operand, bit number or shift count with a fraction whose
+// whole part is beyond the Long range, or whose 48.16 value is -2^47
+// (0.5 LSL 48), is no longer refused: the walk refuses only a tree without
+// classes.  It is a whole operand (its low 32 bits taken by the code,
+// eval.c p5encode), with constfrac where a fraction is cut
+TEST_CASE("exprtyping: a constant bit operand beyond the Long range is not refused", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        int warns;
+    } cases[] = {
+        { "l AND (1073741824.5*4.5)", ET_LONG, 1 },
+        { "l AND (1073741824.5*4.5)", ET_FLOAT, 1 },
+        { "l AND (1073741824.5*4.5)", ET_NONE, 1 },
+        { "(1073741824.5*4.5) AND l", ET_LONG, 1 },
+        { "l AND (30000.5*30000.5*30000.5)", ET_LONG, 1 },
+        { "NOT ($80000000-1.5)", ET_LONG, 1 },
+        { "l LSL (1073741824.5*4.5)", ET_LONG, 1 },
+        { "q LSL (1073741824.5*4.5)", ET_QUICK, 1 },
+        { "l BITSET (1073741824.5*4.5)", ET_LONG, 1 },
+        { "w AND (1073741824.5*4.5)", ET_WORD, 1 },
+        { "l AND (0.5 LSL 48)", ET_LONG, 0 },
+        { "NOT (0.5 LSL 48)", ET_LONG, 0 },
+        { "l LSR (0.5 LSL 48)", ET_LONG, 0 },
+        { "(1.5 LSL 30000.5)|q", ET_NONE, 1 },
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "b.b=3 w.w=5 l.l=100000 q=1.5");
+        exprtyping_result r;
+        unsigned w;
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        fold_dec(t.root);
+        fold_ffp(t.root);
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        CHECK(exprtyping_type(t.root, c.want, &r) == 0);
+        CHECK(!r.refused);
+        CHECK(r.t != 0);
+        CHECK(exprtyping_constfrac(t.root) == c.warns);
+    }
+}
+
 // exprtyping_constvalue_dec: a literal with a point in Float class is its
 // decimal value;
 // the classes, and exprtyping_constvalue's value of the FFP values, stay

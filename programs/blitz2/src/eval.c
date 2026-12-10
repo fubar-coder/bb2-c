@@ -5914,6 +5914,9 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
     }
     if (!v.ok && !k)
         v = p5qval(&p->t);          /* the classes' value of the FFP values */
+    if (!v.ok && bit && p->t.cls == ET_QUICK)
+        v = p5qint(0);              /* #1350: a bit operand or count whose 48.16 value has no exact value
+                                       here (-2^47, 0.5 LSL 48): the low 32 bits of its whole part */
     if (!v.ok)
         return FALSE;
     if (bit)
@@ -8570,8 +8573,14 @@ static void p5apply(struct p5node *p, UWORD take, BOOL bit, UWORD want)
             /* the right operand (its take and want kept by p5binpre; the
                operands of a comparison have no wanted type, part 8) */
             unsigned op = p->t.op;
+            const struct exprtyping_node *r = p->t.r;
+            /* #1350: a constant count of Quick class whose 48.16 value the
+               pass holds no exact value of (-2^47: 0.5 LSL 48) is taken as
+               a bit operand is, the low 32 bits of its whole part (p5encode) */
+            BOOL rbit = p5isbit(op)
+                       || (p5isshift(op) && p5const(r) && r->cls == ET_QUICK && !p5qdec(r).ok && !p5qval(r).ok);
 
-            p5apply(P5(p->t.r), p->t.fr[1], p5isbit(op), exprtype_iscompare(op) ? 0 : p->t.fr[2]);
+            p5apply(P5(p->t.r), p->t.fr[1], rbit, exprtype_iscompare(op) ? 0 : p->t.fr[2]);
         }
         p5applypost(p);
     }
