@@ -63,6 +63,28 @@ all 2026-12-09):
   proposed by the coordinator (the exact comparison of a lone decimal
   literal in this change, the always-true/false warning and fold as #1309
   right after it), "Ja, mach das".
+- Entry "#1321/#1325 after the measurement", follow-ups of 2026-12-10
+  (after the count `tasks/1321-hex-compare-count.md`): on the notation,
+  "Die Hex-Repräsentation sollte also schon anders behandelt werden als
+  die dezimale Darstellung, aber nur Einfluss haben auf den Typen." and,
+  on the coordinator's restatement, "Ja, genau so meine ich das"; asked
+  whether it becomes general: "In decision-candidates.md (und auch für
+  diese Runde)" — a candidate of `decision-candidates.md` ("2026-12-10 The
+  notation of a whole constant decides only its type") that holds as a
+  rule of the round `first-release`, not a general rule. Its wording, shown
+  to the user: "The notation of a whole constant decides only its type. A
+  decimal constant takes the type of its value (Byte, Word, Long; beyond
+  the Long range a 48.16 constant with its exact value). A `$`/`%`
+  constant up to $7FFFFFFF is its positive value; from $80000000 to
+  $FFFFFFFF it is the Long of its bit pattern (`$FFFFFFFF` is -1). A
+  calculation with at least one `$`/`%` number is a Long and wraps; a
+  decimal calculation beyond the Long range is 48.16." With it Q17 is
+  rule A (comparisons by D-057, the ordering comparisons by the constant's
+  typed value; `b>$90` always false) and Q18 the warning `decpattern`
+  ("decpattern (Recommended)"); Q19 "Exact (Recommended)" (2026-12-09).
+  The round rule REPLACES the earlier answer "Pattern only if all $/%
+  (Recommended)" for a mixed calculation (design, "Changed earlier
+  answers").
 - Entry "#1325: a number with \".0\" is a whole number": "Zu #1325: Ich
   habe aber auch gesagt, dass eine Zahl mit \".0\" auch als Ganzzahl
   betrachtet werden kann." It refers to the entry "word-const-compare: a
@@ -75,7 +97,9 @@ exact value (48.16), hex and binary keep the wrap, and the requirement "A
 constant expression is computed like its variable form" gets this
 exception; `l.l=`, `w.w=`, `b.b=`, `#c=`, `CNIF`, `Dcb`, `MOVE.l #`, the
 array index keep the low 32 bits with a compile warning (as `quickwrap`);
-a calculation is a bit pattern only when every number in it is `$` or `%`;
+a calculation is a bit pattern only when every number in it is `$` or `%`
+(replaced 2026-12-10 by the round rule on the notation: a calculation with
+at least one `$`/`%` number is a Long and wraps);
 for #1325 a whole number written with a point is the written whole value
 everywhere it is taken as whole (constant evaluation, `Case`,
 `l.l=`/`w.w=`/`b.b=`, the range check), Float destinations stay Float.
@@ -96,8 +120,9 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   amended, no website row (the user's rule for port bugs: "Port bugs on
   the website: only the deviations a user meets").
 - **#1321 (task group 3).** A calculation of whole decimal constants
-  (`+`, `-`, `*`, `/`, `Mod` and the minus sign; at least one number
-  written in decimal or a `#` constant that is not a pattern) whose value
+  (`+`, `-`, `*`, `/`, `Mod` and the minus sign; every number written in
+  decimal or a decimal `#` constant, none written with `$` or `%`; the
+  round rule on the notation) whose value
   or a part of it is beyond the Long range is computed exactly (`/` and
   `Mod` folded in 64 bits: `(2147483647+1)/2` is 1073741824); a result
   beyond the Long range is a 48.16 constant of its exact value where no
@@ -113,7 +138,8 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   or Long D-057 holds: beside a Long a value from 2147483648 to 4294967295
   is the Long of its bit pattern (`l=2147483647+1` true for
   `l.l=-2147483648`, `Case 2147483647+1` taken, as today and in the
-  originals); a value outside the unsigned range of the width is compared
+  originals; such a reading as a bit pattern gives the new warning
+  `decpattern`, Q18, below, not `decwrap`); a value outside the unsigned range of the width is compared
   exactly (`l=65536*65536` false for every Long, `Case 65536*65536` never
   taken, `<>` always true; design Q16). Where a whole value is needed (a Long, Word
   or Byte destination or typed parameter, `#c=` at its definition,
@@ -122,8 +148,13 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   operand beside a whole variable under a whole destination) it keeps its
   low 32 bits, as today and in the originals, and the compiler gives the
   new type warning `decwrap`, "Decimal constant beyond the Long range
-  wraps". A calculation of `$` and `%` numbers only (and pattern `#`
-  constants) is a bit pattern and wraps as now, without a warning.
+  wraps". A calculation with at least one `$` or `%` number (or a `#`
+  constant defined from `$`/`%` numbers only), also a mixed one
+  (`$7FFFFFFF+1`, `#tag+11` with `#tag=$80080000`), is a Long and wraps
+  as now, without a warning (the round rule on the notation; it replaces
+  the earlier "Pattern only if all $/% (Recommended)", by which a mixed
+  calculation was decimal). How a `#` constant from a mixed definition
+  counts, and whether `quickwrap` follows the rule, is open (design Q20).
   "Numeric Over Flow" when the value or any part of it is beyond
   ±(2^47-1), in every consumer. A fixed original bug: kind F,
   `fixed-orig = 1321`.
@@ -141,6 +172,36 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   bit pattern. This changes #1318's rule that only a literal beside a Quick
   keeps its value. A fixed original bug: kind F, `fixed-orig` of the new
   issue (design D9).
+- **The notation decides only the type; the ordering comparisons by the
+  typed value (Q17, rule A; the round rule on the notation).** A `$`/`%`
+  constant up to $7FFFFFFF is its positive value, from $80000000 to
+  $FFFFFFFF the negative Long of its bit pattern (`NPrint $FFFFFFFF` -1);
+  a calculation with a `$`/`%` number is a Long and wraps; an ordering
+  comparison compares the constant's typed value, signed: `b>$90` is
+  always false for a Byte, `w<$9000` always true for a Word,
+  `w<($9000+12)` (36876) always true, `w<($9000-$10000)` is `w<-28672`,
+  `l<$80000000` (`l<-2147483648`) always false, while `l<2147483648`
+  (decimal) is always true (#1327). No unsigned comparison is added. For
+  `$`/`%` constants this is the behaviour of today and of the originals:
+  no result changes (the count `tasks/1321-hex-compare-count.md` of the
+  decisions repository: 3 ordering comparisons with a `$`/`%` constant in
+  1 of 724 CD sources and 8 in 2 of the 74 corpus tests, all with the
+  constant inside the operand's signed range). The spec delta states it as
+  an ADDED requirement with scenarios, so the tests pin it (tasks 3.1,
+  3.3).
+- **The warning `decpattern` (Q18, task 3.5).** A decimal constant (a
+  literal, a calculation, a whole value with a point, a decimal `#`
+  constant) that `=`, `<>` or a `Case` reads as the bit pattern of the
+  other operand's width by D-057 (the unsigned range of the width: 128 to
+  255 beside a Byte, 32768 to 65535 beside a Word, 2147483648 to
+  4294967295 beside a Long) gives the new type warning `decpattern`,
+  "Decimal constant compared as a bit pattern": `w=36864`,
+  `l=4294967295`, `l=2147483647+1`, `Case 200` of a Byte `Select`; not
+  `w=$9000`, not `#tag+11`, not an ordering comparison, not a constant
+  outside the unsigned range (compared exactly; #1309's warning). It
+  newly warns on existing code (the Byte and Word cases of #978, #1298 and
+  #1302 among them); task 3.5 counts the CD lines it hits before it is
+  implemented. The executables do not change.
 - **Texts that change with the fixes** (the user's follow-up above, and
   the answer to Q8): the scenario "A lone Quick compared with a whole
   constant beyond the Long range" (`q<2147483648+0` and `l<2147483648`
@@ -161,12 +222,16 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   compare the exact written value.") and its follow-up ("Bei \"einem Wert
   außerhalb des vorzeichenlosen Bereichs der Breite\": Warnung, ist immer
   false"); D-057 changes the earlier answers Q8 and Q9 for `=`, `<>` and
-  `Case` (design Q9, Q14). Open for the user, from folding in D-057: Q17
-  (a `$`/`%` constant in an ordering comparison: bit pattern or unsigned
-  value), Q18 (`decwrap` for a calculation taken as a bit pattern in `=`,
-  `<>`, `Case`), Q19 (a comparison of two constants in a constant
-  evaluation). The side finding of #1325 (`w.w=16777217.0+0`) is
-  an issue of its own (`#1326`, task 2.3).
+  `Case` (design Q9, Q14). Q17 to Q19, from folding in D-057, are
+  answered (2026-12-09 and 2026-12-10, above): Q17 rule A, Q18
+  `decpattern`, Q19 exact. Open for the user (design Q20, Q21): how a `#`
+  constant from a mixed definition counts, and whether `quickwrap`
+  follows the round rule for a mixed calculation (the main spec counts
+  `#M=$7FFF+1` as decimal for `quickwrap`); and whether a lone decimal
+  literal beyond the Long range outside a comparison (`NPrint 2147483648`,
+  `r.l=4294967295`), which the round rule makes a 48.16 constant, comes
+  into this change or a change of its own. The side finding of #1325
+  (`w.w=16777217.0+0`) is an issue of its own (`#1326`, task 2.3).
 
 ### Not in scope
 
@@ -174,7 +239,10 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   (`r.l=2147483648`, `NPrint l+2147483648`): it stays the Long of its bit
   pattern (requirement "A whole literal that does not fit a Long is
   refused", #1248), while `NPrint l+(2147483647+1)` takes the exact value
-  (design Q8).
+  (design Q8). The round rule on the notation makes every decimal constant
+  beyond the Long range a 48.16 constant, so this item contradicts it as
+  long as the lone literal keeps the bit pattern; whether it comes into
+  this change is design Q21, open (named, not resolved).
 - A whole value with a point in every operation (`l+16777217.0`,
   `CNIF 16777217.0=16777217`): the general case left out by
   word-const-compare; a Float operation in a constant evaluation is #1286.
@@ -202,7 +270,8 @@ everywhere it is taken as whole (constant evaluation, `Case`,
 ### Modified Capabilities
 
 - `compiler/expression-types`: ADDED "A decimal constant calculation beyond
-  the Long range keeps its exact value" (#1321), "A lone decimal whole
+  the Long range keeps its exact value" (#1321), "The notation of a whole
+  constant decides only its type" (the round rule, Q17), "A lone decimal whole
   constant beyond the Long range compared with a Byte, Word or Long is
   compared with its written value" (`#1327`) and "A whole number written
   with a point is its whole value where a whole value is taken" (#1325);
@@ -217,8 +286,10 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   Long range"), "A library-dependent constant takes the port's rule"
   (only where a whole value is needed, Q7).
 - `compiler/warnings`: ADDED the warning of a decimal constant that wraps to
-  32 bits; MODIFIED "Where the type warnings are shown" (its name in the
-  list).
+  32 bits (`decwrap`) and the warning of a decimal constant compared as a
+  bit pattern (`decpattern`); MODIFIED "Where the type warnings are shown"
+  (their names in the list). "A whole constant that wraps in a Quick
+  warns" (`quickwrap`) is not modified until design Q20 is answered.
 
 ## Impact
 
@@ -230,7 +301,12 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   `p5constwhole`, `p5end`, `p5exactconst`, `p5typewarn`, `fetchconst`),
   `exprarith.c` (`exprarith_lit_conv`), `libcall.c` (`evalconstpat`),
   `compile.c` (the `#` constant's definition), `parse.c`/`parse.h` and
-  `shared/ab3job/warnlist.h` (the new warning), `shared/ab3job/ab3args.c`
+  `shared/ab3job/warnlist.h` (the new warnings `decwrap` and
+  `decpattern`); for `decpattern` the places where an equality or a `Case`
+  takes a constant as the bit pattern of the width (`eval.c`:
+  `P5F_SIGNEXT`/`P5F_SIGNEXTW` in `p5encode`, `selcasefits`/`p5casebits`
+  of #1302, the Long equality; `libcall.c`: `ELF_SIGNEXT`);
+  `shared/ab3job/ab3args.c`
   and its host test if the names are listed there; the expression-matrix
   model `tools/lib/exprmatrix/model.c` and the generated matrix tests; the
   expression-type tables tool if it models the rule.
@@ -238,6 +314,8 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   (`fixed = 1326`); a new bug-orig test of #1321 (REPRODUCED, then
   `fixed-orig = 1321`) and one of `#1327` (likewise); a warning test in
   `tests/blitz2/compiler-cli` as `warn_constfrac`; changed:
+  the warning tests of `decpattern` in `tests/blitz2/compiler-cli`
+  (task 3.5); changed:
   `compiler-quick-cmp-whole-const` (`long_bit_pattern`: `sum_right`,
   `sum_right_greater`, `long_less`, `word_less`, with the originals' values
   as declared deviations of their cells),
@@ -252,7 +330,17 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   (`#1327`) was not measured: its bug-orig task counts the CD and test
   sources it changes before the fix (design D9); an equality or `Case`
   beside a Long with a value from 2147483648 to 4294967295 keeps its
-  result and code (D-057); the executables of the project's tests listed above
+  result and code (D-057); a calculation with a `$`/`%` number keeps its
+  value and code (the round rule on the notation; under the replaced
+  answer "Pattern only if all $/%" the mixed calculations would have been
+  decimal: by the count `tasks/1321-hex-compare-count.md` 17 literal-mix
+  calculations in 6 CD sources and 313 to 566 calculations mixed through
+  `#` constants in 22 to 45 CD sources, 101 of them with a known value of
+  $80000000 or more, mostly tags such as `#tag+11` and `$80080000+40`;
+  under the round rule none of them changes or warns); the ordering
+  comparisons with a `$`/`%` constant keep their results (Q17, rule A; the
+  same count: none changes); `decpattern` changes no executable, it newly
+  warns (task 3.5 counts the CD lines); the executables of the project's tests listed above
   and of any source with such a calculation outside a whole consumer;
   listed per fix task in `prev-intended/` and named in the commit message.
   No library file, `acidlibs`, `deflibs` or TED file changes.
@@ -268,7 +356,7 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   evaluation),
   the site pages that list the warnings (coordinator).
 - Overlaps: `eval.c` with `compiler-function-optimizer` (`afunction`, other
-  functions); `shared/ab3job/warnlist.h`, `parse.h` and the
-  `compiler/warnings` spec with the paused `ab3-mode-g5` (the warning
-  `procend`); `docs/blitz2/deviations.md` with `ab3-mode-g5` (the #940
-  row). Design D7.
+  functions); `shared/ab3job/warnlist.h`, `parse.h`, `shared/ab3job/ab3args.c`
+  and the `compiler/warnings` spec with the paused `ab3-mode-g5` (the
+  warning `procend`, numbered after `decwrap` and `decpattern`);
+  `docs/blitz2/deviations.md` with `ab3-mode-g5` (the #940 row). Design D7.

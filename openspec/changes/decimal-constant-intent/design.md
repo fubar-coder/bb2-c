@@ -26,8 +26,12 @@ da9a12c81):
   (`p5pattern`); `libcall.c:581`, `:1647` (`evalconstpat`);
   `compile.c:1428`; `parse.c:1188`. `p5pattern` and `evalconstpat` call a
   calculation a pattern only when all its constants are `$`, `%` or
-  pattern `#` constants; that is the rule the user chose ("Pattern only if
-  all $/% (Recommended)").
+  pattern `#` constants (the rule of `quickwrap`, round `tree`,
+  2026-11-29, Q14 and Q16 of type-system-rework). The user first chose
+  that rule for #1321 too ("Pattern only if all $/% (Recommended)"); the
+  round rule on the notation of 2026-12-10 replaces it for #1321: a
+  calculation is decimal only when none of its numbers is `$` or `%`
+  (D4, D11). Whether `quickwrap` follows is Q20.
 - A `#` constant is a 32-bit value (`fetchconst`, `eval.c:3361`;
   `l->pc = evalconst2`, `compile.c:1427`): `#kd=2147483647+1` is
   -2147483648 when it is defined.
@@ -106,6 +110,28 @@ constant from 128 to 255 or 32768 to 65535, and their `Case`). Greps:
 `decision-candidates.md`; `grep -rn '1327\|D-057'` of `areas/`,
 `tasks/decisions.md` and the round's `coordinator-decisions.md`.
 
+Read for the revision with the answers of 2026-12-10 (Q17, Q18 and the
+round rule on the notation): the round's entry "#1321/#1325 after the
+measurement" (its follow-ups of 2026-12-09 on Q17 to Q19 and of
+2026-12-10, whole); `decisions.md` D-042, D-043 and D-057 (with its
+addition), whole; `process.md` and `catalog.md`, whole; the candidates
+"2026-12-09 Comparisons, bit operators and arithmetic operators follow
+different rules" and "2026-12-10 The notation of a whole constant decides
+only its type" of `decision-candidates.md` (the second holds for the round
+`first-release`: "In decision-candidates.md (und auch für diese Runde)";
+quoted here as a rule of the round, not as a general rule); the count
+`tasks/1321-hex-compare-count.md` (whole); the round `tree`'s entries
+"type-system-rework: Q14, a `#` constant defined from `$`/`%` literals"
+and "type-system-rework: Q16, `#` constants of residents and quickwrap"
+(they bear on Q20); the main spec `compiler/warnings`, requirement "A
+whole constant that wraps in a Quick warns", and `compiler/expression-types`,
+the requirements of #978, #1298, #1302 and #1308. Greps: `grep -n '^## '`
+of the round's `decisions.md`, of `decisions.md` and of
+`decision-candidates.md`; `grep -rn 'decpattern\|notation\|Q17\|Q18\|1321'`
+of `areas/`, `tasks/decisions.md` and the round's `coordinator-decisions.md`
+(only D1 and D9 of this change); `grep -rln 'quickwrap'` of the decisions
+repository and `grep -n 'quickwrap'` of the round `tree`'s `decisions.md`.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -117,8 +143,12 @@ constant from 128 to 255 or 32768 to 65535, and their `Case`). Greps:
   range", reused by `p5constresult`, `p5exactconst` and the warning.
 - `#1327`: a lone decimal literal beyond the Long range compared with a
   Byte, Word or Long by its written value (D9).
+- The round rule on the notation (D11): a calculation with a `$`/`%`
+  number is a Long; the ordering comparisons by the constant's typed
+  value (Q17, rule A), pinned by tests, no result changed by it.
+- The warning `decpattern` (Q18, D10).
 - A bug-orig test of #1321 and one of `#1327`, each REPRODUCED before its
-  fix and FIXED after it; a fixed test of #1325; a warning test as `warn_constfrac`.
+  fix and FIXED after it; a fixed test of #1325; warning tests as `warn_constfrac`.
 - Every other result byte-identical (prev comparison, lists per task).
 
 **Non-Goals:**
@@ -183,8 +213,12 @@ user meets").
 constant calculation (`+ - * /`, `Mod`, the unary minus; 64-bit, overflow
 checked; `/` rounded towards zero and `Mod` with the divisor's sign, as
 the variable form's whole operations, Q4),
-whether it is decimal (the rule of `p5pattern`/`evalconstpat`: a pattern
-only when every constant is `$`, `%` or a pattern `#` constant) and
+whether it is decimal (the round rule on the notation, D11: decimal only
+when no number in it is written with `$` or `%` and no `#` constant in it
+is defined from `$`/`%` numbers only; a `#` constant from a mixed
+definition by the answer to Q20; this is no longer the "all patterns"
+predicate of `p5pattern`/`evalconstpat`, which `quickwrap` keeps until
+Q20 is answered) and
 whether its value or a part of it is beyond the Long range or beyond
 ±(2^47-1). The prototype walked the tree by recursion and broke
 `expr-limits` and `expr-stack` ("Expression too Complex" on chains of 1000
@@ -196,7 +230,8 @@ ordering comparison with a Byte, Word or Long (Q8) and in an equality or
 `Case` with a value outside the unsigned range of the other operand's
 width (Q16: never equal); in an equality or `Case` beside a Long a value
 from 2147483648 to 4294967295 is the Long of its low 32 bits (D-057, Q14),
-the value and code of today; under a Quick destination the node stays whole class, so the
+the value and code of today, with `decpattern` (Q18, D10) and no
+`decwrap`; under a Quick destination the node stays whole class, so the
 conversion wraps modulo 65536 with `quickwrap` as today (Q2);
 `p5constresult`, the whole destinations, typed parameters, `Dim` sizes,
 the operands of shifts and bit operators and an operand beside a whole
@@ -242,8 +277,10 @@ outside the unsigned range of the width (Q16, never equal)); the equality
 and the `Case` beside a Long with a value from 2147483648 to 4294967295
 (D-057, the bit pattern) as agreement cases; the whole consumers (also a typed
 parameter, a `Dim` size, a shift and a bit operator, Q4/Q9), the Quick
-destination (Q2) and the `$`/`%` controls as agreement cases; beyond
-2^47 (Q5) as compile-error cases. It
+destination (Q2), the `$`/`%` controls and the mixed calculations (the
+round rule on the notation, D11: `$7FFFFFFF+1`, `#tag+11` and
+`$80080000+40` stay Longs; `w<($9000+12)` and `w<($9000-$10000)`, Q17) as
+agreement cases; beyond 2^47 (Q5) as compile-error cases. It
 is committed first with `BUG(orig) (#1321)` at the place of the fix and
 comes out REPRODUCED; the fix commit adds `fixed-orig = 1321`. The
 warning is tested by D5's tests, not by this test (the originals have no
@@ -259,16 +296,22 @@ calculation; measurement, decision point 10); the coordinator decides.
   (`afunction`, the label references), in other functions. No order
   needed; the later merge rebases.
 - `shared/ab3job/warnlist.h`, `programs/blitz2/src/parse.h` (`W_TYPELAST`),
-  `shared/ab3job/ab3args.c`, spec `compiler/warnings`: also by the paused
-  `ab3-mode-g5` (the warning `procend`, an ADDED requirement). The warning
-  numbers are bits of a set in order: this change takes the next number,
-  `procend` the one after when ab3-mode-g5 is taken up again (it is paused
-  by the round's decision "AB3 out of build and tests until it is taken up
-  again"). The spec deltas do not touch the same requirement.
+  `shared/ab3job/ab3args.c` and `tools/tests/test_ab3args.cpp`, spec
+  `compiler/warnings`: also by the paused `ab3-mode-g5` (the warning
+  `procend`, an ADDED requirement). The warning numbers are bits of a set
+  in order: this change takes the next two numbers, `decwrap` (task 3.2)
+  and then `decpattern` (task 3.5), each after `CONSTFRAC` and the one
+  before it, `W_TYPELAST` moved each time; `procend` takes the number
+  after `decpattern` when ab3-mode-g5 is taken up again (it is paused by
+  the round's decision "AB3 out of build and tests until it is taken up
+  again"). The spec deltas do not touch the same requirement (ab3-mode-g5's
+  `compiler/warnings` delta only adds "A numeric Function ended with End
+  Statement warns"; it does not modify "Where the type warnings are
+  shown").
 - `docs/blitz2/deviations.md`: also by `ab3-mode-g5` (the #940 row), other
   rows.
 
-`Point: the order with ab3-mode-g5 for the warning numbers — L1 Unlikely / I4 High / E3 Proven (ab3-mode-g5 paused by a recorded decision; its tasks 4.2/4.3 open) → Plan` (the planning agent's choice: this change first).
+`Point: the order with ab3-mode-g5 for the warning numbers — L1 Unlikely / I4 High / E3 Proven (ab3-mode-g5 paused by a recorded decision; its tasks 4.2/4.3 open) → Plan` (the planning agent's choice: this change first, with both of its warnings, `decwrap` then `decpattern`; revised 2026-12-10 for the second warning).
 
 ### D8. The texts the user said change with the fix
 
@@ -326,7 +369,94 @@ is the 48.16 comparison, more than the Long comparison of today, only in
 sources with such a comparison (D-056: no hot path known; the count above
 names them).
 
+The `$`/`%` controls of the bug-orig test include the ordering
+comparisons of Q17's rule A (`a>$90` with a Byte, `w<$9000` with a Word,
+`l<$80000000` with a Long): agreement cases, as today.
+
 `Point: #1327 after #1321 in the same functions — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor` (the planning agent's choice).
+
+### D10. The warning `decpattern` (Q18), a task of its own after #1327
+
+A new type warning, `decpattern`, "Decimal constant compared as a bit
+pattern" (Q18, the third variant; the name "decpattern (Recommended)"):
+given where `=`, `<>` or a `Case` of a Byte, Word or Long takes a decimal
+constant as the bit pattern of the width by D-057 (128..255 beside a Byte,
+32768..65535 beside a Word, 2147483648..4294967295 beside a Long). The
+places that take a constant so exist: `P5F_SIGNEXT` (#978) and
+`P5F_SIGNEXTW` (#1298) in `p5encode`, `ELF_SIGNEXT` in `libcall.c`,
+`selcasefits`/`p5casebits` for the `Case` (#1302), and the Long equality
+and `Case` that keep the low 32 bits of a constant from 2147483648 to
+4294967295 (a lone literal today; a calculation after task 3.2; the lone
+literal's path after 3.4). The warning is given there when the constant
+is decimal by the predicate of D4/D11. Registered as `decwrap` (D5): an
+entry after `DECWRAP` in `warnlist.h`, `W_TYPELAST`, the text in
+`typewarntext`, `ab3args.c` and its host test; the warning table of
+`docs/blitz2/expression-types.md`; tests `warn_decpattern`,
+`warn_decpattern_off` (the same executable), `warn_decpattern_werr`, the
+editor case `warn-types` (shows none); a check that the test fails with the
+warning's call removed. The executables do not change (prev list empty).
+
+It newly warns on existing code: every `w=36864`, `a=200`, `Case 200`
+under a Byte `Select` and `l=4294967295` of a source, also where the
+author meant the bit pattern. Task 3.5 counts the CD lines it hits before
+it is implemented and reports the count to the coordinator; nothing in
+the recorded answers makes the count a gate, so the task goes on unless
+the coordinator stops it.
+
+Choices of the planning agent within the answer (each a Plan or Monitor
+choice, to be recorded by the coordinator):
+
+- A task and commit of its own after 3.4 (task 3.5), not part of #1321's
+  fix: it covers the Byte and Word cases of #978/#1298/#1302 too, which
+  are not #1321's, and it needs the predicate of 3.2 and the literal path
+  of 3.4. `Point: decpattern as a task of its own after 3.4 — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`.
+- A whole value written with a point (`w=36864.0`) and a `#` constant
+  defined from decimal numbers only (`#k=36864 : w=#k`) count as decimal
+  constants (the user's "a decimal constant (literal or calculation)",
+  read through the round rule: the notation decides; a `#` constant takes
+  the notation of its definition, as for `decwrap`). `Point: decpattern also for a whole value with a point and a decimal # constant — L1 Unlikely / I3 Observable / E2 Reasoned → Plan`.
+- A `#` constant of a resident gives no `decpattern` (a resident stores
+  only the 32-bit value, not its notation; no warning without a known
+  notation). `Point: no decpattern for a resident # constant — L1 Unlikely / I3 Observable / E3 Proven (round tree, Q16: the resident format stores the value only) → Plan`.
+
+### D11. The round rule on the notation; Q17's rule A
+
+The round rule (candidate "2026-12-10 The notation of a whole constant
+decides only its type", holding for the round `first-release`) sets:
+decimal constants by their value (Byte/Word/Long, beyond the Long range
+48.16, exact); `$`/`%` up to $7FFFFFFF positive, $80000000..$FFFFFFFF the
+negative Long of the bit pattern; a calculation with a `$`/`%` number a
+Long that wraps; a decimal calculation beyond the Long range 48.16. With
+Q17's rule A the ordering comparisons compare the constant's typed value,
+signed. For `$`/`%` constants and for the mixed calculations this is the
+behaviour of today and of the originals: no code changes for them except
+the #1321 predicate (D4), which no longer calls a mixed calculation
+decimal. The spec delta states the rule as an ADDED requirement ("The
+notation of a whole constant decides only its type") so that its cases
+are pinned: `NPrint $FFFFFFFF` -1, `a>$90` always false, `w<$9000` always
+true, `w<($9000+12)` (36876) always true, `w<($9000-$10000)` the Long
+-28672, `l<$80000000` always false, against `l<2147483648` always true
+(#1327). Tests: the mixed and pattern calculations in 3.1's bug-orig test
+as agreement cases, the lone `$`/`%` ordering controls in 3.3's.
+
+Impact (the count `tasks/1321-hex-compare-count.md`, decisions
+repository): ordering comparisons with a `$`/`%` constant: 3 in 1 of 724
+CD sources (`FAST21.BB2`), 8 in 2 of 74 corpus tests, all with the
+constant inside the operand's signed range, so rule A, B or C give the same
+result there; mixed calculations: 17 literal-mix in 6 CD sources (9 are
+`$80080000+N` GadTools tags, 1 `$80000000+2000` in an assembler operand),
+313 to 566 mixed through `#` constants (22 to 45 sources; by how
+`#TAG_USER` resolves), 101 of the known values $80000000 or above. Under
+the replaced answer those 101 would have been decimal values beyond the
+Long range where the `$` number is read by its written value (48.16, or
+the low 32 bits with `decwrap` at their typed parameters); under the round rule they stay Longs without a warning.
+
+What the rule does not settle (open, Q20, Q21): how a `#` constant from a
+mixed definition counts, and whether `quickwrap`'s pattern tracking
+(main spec `compiler/warnings`: "A `#` constant whose value comes only from
+`$` and `%` constants ... SHALL count as a pattern, any other `#`
+constant as decimal"; `#M=$7FFF+1` decimal) follows the rule; and the lone
+decimal literal beyond the Long range outside a comparison.
 
 ## Risks / Trade-offs
 
@@ -342,6 +472,13 @@ names them).
 - [The lone literal beside a Byte, Word or Long changes sources nobody
   measured, also on the CD] → D9: counted in task 3.3 before the fix; a CD
   source stops the task with a report.
+- [`decpattern` newly warns on existing code that writes the word or byte
+  in decimal (`w=36864`, `Case 200`)] → the user chose the warning (Q18);
+  task 3.5 counts the CD lines first and reports them; it can be disabled
+  as every type warning; the executable does not change.
+- [Two predicates for "pattern" in the code (#1321's "any `$`/`%`" and
+  `quickwrap`'s "all `$`/`%`") until Q20 is answered] → Q20; task 3.2
+  waits for it.
 - [A literal and a calculation differ outside a comparison:
   `NPrint l+2147483648` is the bit pattern, `NPrint l+(2147483647+1)` the
   exact value] → named in "Not in scope" of the proposal; a follow-up is
@@ -360,9 +497,12 @@ Q11 and Q12 (as D7) are the planning agent's choices, shown for the
 record. Q1 to Q11, Q14 and Q16 are answered (each marked with its entry
 and quote, 2026-12-09; Q14 and Q16 through D-057 and its follow-up); Q13
 stays the coordinator's; Q15 is the planning agent's choice. Q17 to Q19
-came up when D-057 was folded in and are open for the user. The spec
-deltas follow the answers; where Q17 to Q19 bear on them they keep the
-text as it was before D-057 and say so.
+came up when D-057 was folded in; they are answered (Q19 2026-12-09, Q17
+and Q18 2026-12-10, with the round rule on the notation). Q20 and Q21
+came up when the round rule was folded in and are open for the user. The
+spec deltas follow the answers; where Q20 or Q21 bear on them they name
+the question and do not choose. The earlier answers that later ones
+changed are listed at the end ("Changed earlier answers").
 
 **Q1. A `#` constant (`#c=2147483647+1`).** It holds 32 bits
 (`fetchconst`, `compile.c:1427`).
@@ -549,15 +689,21 @@ for the ordering comparisons and beyond 4294967295.
 (b) Its unsigned value: `l<$80000000` true, as `l<2147483648`; more sources change (every ordering comparison with a hex constant from `$80000000` up).
 `Point: (a) the user meant "written value" for hex as well — L2 Possible / I3 Observable / E2 Reasoned (D-057's examples are decimal; the case was the decimal literal) → Decide`. The spec delta keeps (a), the text before D-057.
 
+*Answered* 2026-12-10 (round `first-release`, entry "#1321/#1325 after the measurement", follow-ups of 2026-12-09 and 2026-12-10). History: first "Q17: Option 2 ... wir sollten aber auf z.B. `w < ($9000 + 12)` prüfen. Bleibt das dann bei einem Unsigned-Vergleich?" (2026-12-09); then "Ahhh ... fuck, ich habe mich in die Irre führen lassen. Ich hatte deie Antworten so gelesen, dass `w<$9000` als Unsigned-Vergleich implementiert ist, weil $9000 als Bit-Muster gilt und deshalb für w>=$9000 das Ergebnis `false` liefern würde." (option 2 rested on a misreading; open again); then "B, aber vorher die CD-Programme zählen. Bitte prüfe auch, wie oft z.B. so etwas wie `$8000 + 12` vorkommt - also eine Kombination aus Hex- und Dezimal-Zahl, bzw. `$8000 | 12` oder `$8000 OR 12`." (B leaning; the count `tasks/1321-hex-compare-count.md`: B changes no CD result); then "Ich verstehe deine Beispiele nicht. $FFFFFFFF ist ganz klar eine ganzzahlige Konstante. Diese passt offensichtlich in ein Long. Warum sollte NPrint diese dann als ... Quick 48.16 oder Float ausgeben? Bei `NPrint 2147483647+1` erwarte ich in der Tat das exakte Ergebnis. Die Hex-Repräsentation sollte also schon anders behandelt werden als die dezimale Darstellung, aber nur Einfluss haben auf den Typen." and, on the coordinator's restatement (rule A with the typing view), "Ja, genau so meine ich das". Rule A (for a Long the results of option (a), `l<$80000000` false; for a Byte and a Word the constant is its positive value, `w<$9000` true, not the word's bit pattern): the comparisons by D-057, the ordering comparisons by the constant's typed value, signed; no unsigned comparison. `b>$90` always false, `w<$9000` always true, `w<($9000+12)` (36876) always true, `w<($9000-$10000)` is `w<-28672`, `l<$80000000` always false (as today), `l<2147483648` always true (#1327). The spec delta states it in the ADDED requirement "The notation of a whole constant decides only its type" (D11); the cases `w<($9000+12)` and `w<($9000-$10000)` the user asked for are scenarios and test cases (tasks 3.1, 3.3).
+
 **Q18. `decwrap` for a calculation taken as a bit pattern in `=`, `<>` or `Case`** (`l=2147483647+1`, `Case 2147483647+1` beside a Long). Q1/Q8 gave the warning where a whole value is needed and the low 32 bits are kept; D-057 says such a constant "is the value it stands for", not that it wraps, and a lone literal (`l=4294967295`) gives no warning. Two recorded answers for nearby cases bear on it: process step 2, the user's.
 (a) No warning: the constant is the Long it stands for (D-057), as the lone literal — recommended (the warnings spec delta lists no equality among the places of `decwrap`).
 (b) `decwrap`, as every other place where a decimal calculation keeps its low 32 bits.
 `Point: (a) the user wants every 32-bit cut of a decimal calculation shown — L2 Possible / I3 Observable (the compiler's messages) / E2 Reasoned → Decide`. The spec delta leaves it open in the requirement of #1321 and does not change the warnings delta until it is answered.
 
+*Answered* 2026-12-09/2026-12-10 (round `first-release`, entry "#1321/#1325 after the measurement"): first "Ich bin eigentlich für decwrap (Option 2) - nicht, weil wir an Genauigkeit verlieren, sondern weil l und die geschriebene Konstante unterschiedlich angezeigt werden. Was pricht denn für Option 1?"; then, on a third variant: "Q18: Ja, guter Vorschlag, dritte Variante"; the name: "decpattern (Recommended)". The third variant: a decimal constant (literal or calculation) that `=`, `<>` or a `Case` reads as a bit pattern gives a warning of its own, `decpattern`, "Decimal constant compared as a bit pattern" (`w=36864`, `l=4294967295`, `l=2147483647+1`); a `$`/`%` constant gives none (`w=$9000`, `#tag+11`). Neither (a) nor (b): `decwrap` is not given there. D10, the warnings delta, task 3.5.
+
 **Q19. A comparison of two constants in a constant evaluation** (`CNIF 2147483647+1=-2147483648`). The requirement "A constant evaluation keeps its values and errors" says a comparison there compares the exact value (false). D-057 speaks of "a whole value (Byte, Word, Long)" compared with a constant; read as a variable's width, it does not reach two constants, but by the variable-form rule a whole constant has its smallest type (-2147483648 a Long), which would make it the bit pattern (true). Unclear whether D-057 fits: process step 2, the user's.
 (a) Exact (D-057 is about a Byte, Word or Long value, not two constants) — recommended (the delta as written; no CD source has such a comparison: measurement part C).
 (b) As D-057 with the smaller-typed constant as the whole value.
 `Point: (a) the user reads D-057 for constants too — L1 Unlikely / I3 Observable / E2 Reasoned → Plan`; shown as step 2 because the fit of D-057 is unclear.
+
+*Answered* 2026-12-09 (round `first-release`, entry "#1321/#1325 after the measurement", follow-up on Q17-Q19): "Exact (Recommended)". Option (a): `CNIF 2147483647+1=-2147483648` is false; the delta as written.
 
 **Q15. The lone literal as an issue of its own** (D9). Rule 4 ("one issue
 per bug"): the lone literal beside a Byte, Word or Long is a behaviour of
@@ -566,3 +712,95 @@ than #1318's Quick case), so it gets an issue (`#1327`, opened by the
 coordinator, D-048), a bug-orig test and a fix commit of its own (tasks
 1.4, 3.3, 3.4).
 `Point: the coordinator would rather amend #1321 than open an issue — L2 Possible / I2 Medium (tasks 3.3/3.4 merge into 3.1/3.2) / E2 Reasoned → Plan` (the planning agent's choice).
+
+**Q20. A `#` constant from a mixed definition, and `quickwrap`, under the
+round rule on the notation.** The round rule: "A calculation with at least
+one `$`/`%` number is a Long and wraps" (its example `#tag+11`, with
+`#tag=$80080000`, settles a pattern `#` constant inside a calculation). It
+does not settle (a) a `#` constant whose definition mixes `$`/`%` and
+decimal numbers (`#x=$8000+12`, `#GA_Dummy=#TAG_USER+$30000` with the
+decimal `#TAG_USER=(1LSL31)` of the CD's `TAGITEM.BB2`): is it a `$`/`%`
+number in a later calculation (`q<#x*100000`)?; (b) whether `quickwrap`
+follows the rule: the main spec `compiler/warnings` ("A `#` constant whose
+value comes only from `$` and `%` constants (and such `#` constants) SHALL
+count as a pattern, any other `#` constant as decimal"; scenario
+`#M=$7FFF+1 : fl=#M` gives `quickwrap`) rests on the round `tree`'s answer
+to Q14 of type-system-rework (2026-11-29, "Zu Frage 14: Ich tendiere zu
+(b)", a `#` constant from `$`/`%` literals only counts as a pattern),
+given for `quickwrap`. The round's record of 2026-12-10 says "The warnings
+(`decwrap`, `decpattern`, `quickwrap`) are triggered by the notation",
+which points to one classification but does not say how a mixed one counts
+for `quickwrap`. A recorded answer for another case bears on it, and the
+fit of the round rule is unclear: process step 2, the user's.
+(a) One classification, by the round rule: a calculation, or a `#`
+constant whose definition has at least one `$`/`%` number, is `$`/`%`
+class everywhere: a Long for #1321, no `decwrap`/`decpattern`, and a
+pattern for `quickwrap` (`#M=$7FFF+1 : fl.q=#M` and `fl.q=$7FFF+1` no
+longer warn; values from 32768 to 65535 of a mixed calculation under a
+Quick lose the warning; the main spec scenario "`#` constants" changes;
+`p5pattern`/`evalconstpat` become "any `$`/`%`") — recommended: one
+predicate in the code and in the texts, and the record's "triggered by the
+notation".
+(b) #1321, `decwrap` and `decpattern` by the round rule (a mixed `#`
+constant `$`/`%` class); `quickwrap` unchanged (mixed = decimal there):
+two predicates in the code; no warning changes.
+(c) A `#` constant from a mixed definition counts as decimal everywhere
+(the Q14 rule of round `tree` for every warning and for #1321), a mixed
+calculation written out is a Long: `q<#x*100000` 48.16 but
+`q<($8000+12)*100000` a Long.
+No executable changes under (a) or (b) (warnings only, and #1321 decides
+only beyond the Long range); (c) changes the value of a calculation with
+a mixed `#` constant beyond the Long range (not counted; the count of
+`tasks/1321-hex-compare-count.md` resolves `#` constants by their
+`quickwrap` kind).
+`Point: (a) the user keeps quickwrap's earlier rule for mixed definitions — L2 Possible / I3 Observable (the compiler's messages) / E2 Reasoned (no count of mixed # definitions; quickwrap's thresholds measured in the main spec) → Decide`. A short count would raise the evidence: the `#` constants of the CD whose definition mixes `$`/`%` and decimal numbers, and the places where they reach a Quick with a value from 32768 to 65535 (the text count's `an.py` can give it). Task 3.2 waits for the answer; the spec deltas name Q20 where it bears.
+
+**Q21. A lone decimal literal beyond the Long range outside a comparison,
+under the round rule.** The round rule: "A decimal constant takes the type
+of its value (Byte, Word, Long; beyond the Long range a 48.16 constant
+with its exact value)". This change keeps such a literal outside a
+comparison as the Long of its bit pattern ("Not in scope" of the proposal,
+the planning agent's scope; requirement "A whole literal that does not fit
+a Long is refused", #1248: `r.l=4294967295` -1, `r.l=4294967296` "Numeric
+Over Flow"). The two contradict each other for `NPrint 2147483648`
+(-2147483648 today; 2147483648 by the round rule), `NPrint l+2147483648`,
+`#k=2147483648` and `r.l=4294967295` (today silent; by the round rule and
+Q1/Q9 the low 32 bits with `decwrap`). Named, not resolved (rule 2).
+(a) Out of this change: a change or issue of its own right after it
+(#1248's requirement, the count of `r.l=4294967295`-like lines, which
+would newly warn with `decwrap`, and the `#` constant definitions) —
+recommended: it changes another requirement and newly warns on common
+code, and this change's tests and prev lists do not cover it.
+(b) Into this change: the lone literal outside a comparison by the rules of
+#1321 (48.16 where no whole value is needed, the low 32 bits with
+`decwrap` where it is; whether a literal beyond 4294967295 at a whole
+consumer keeps the low 32 bits or stays "Numeric Over Flow" would be a
+question of its own); new tasks, a count before the fix,
+requirement #1248 modified.
+`Point: (a) the user wants the round rule applied in this change — L2 Possible / I3 Observable (until the follow-up `NPrint 2147483648` prints -2147483648 against the round rule) / E2 Reasoned → Decide`. Not counted yet: the CD lines with a lone decimal literal from 2147483648 up outside a comparison (a text count as `tasks/1321-hex-compare-count.md`) would raise the evidence.
+
+## Changed earlier answers
+
+Later answers that replace earlier ones for the same case (no
+contradiction; process step 1):
+
+- "Pattern only if all $/% (Recommended)" (2026-12-09, entry "#1321/#1325
+  after the measurement"; mixed decimal and `$`/`%`: a calculation is a
+  bit pattern only when every number in it is `$` or `%`) — replaced by
+  the round rule on the notation (2026-12-10, "Ja, genau so meine ich
+  das"; "In decision-candidates.md (und auch für diese Runde)"): a
+  calculation with at least one `$`/`%` number is a Long and wraps (option
+  (b), `#tag+11`). Changed: the spec scenario "A mixed calculation is
+  decimal" (`q<$7FFFFFFF+1` true) is now "A mixed calculation is a Long"
+  (false, as today and in the originals); D4's predicate; task 3.1's mixed
+  case (from a changed cell to an agreement case).
+- Q17 "Option 2" (2026-12-09, a `$`/`%` constant in an ordering comparison
+  its unsigned value, `l<$80000000` true) — rested on a misreading (the
+  user, 2026-12-10); then "B" as a leaning, before the count — replaced by
+  rule A ("Ja, genau so meine ich das"): the typed value, signed;
+  `l<$80000000` stays false.
+- Q18: the options (a) no warning and (b) `decwrap` — replaced by the third
+  variant, `decpattern` ("Q18: Ja, guter Vorschlag, dritte Variante",
+  "decpattern (Recommended)").
+- Q9's "Case of a Long Select compares exactly" and Q8's exact equality —
+  changed by D-057 (2026-12-09; listed at Q9 and Q14 above).
