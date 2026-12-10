@@ -6,12 +6,12 @@
 ; needed and warns, one warning per expression: a Long or Word
 ; destination, a # constant, a shift and a bit operand, an operand beside
 ; a Long under a Long destination, a typed parameter, an operand of the
-; inline assembler, a CNIF value.  None for a calculation with a $ or %
-; number (also a mixed one, a # constant from a mixed definition), one
-; inside the Long range, a Float destination, a quotient folded inside the
-; Long range, a Quick destination (quickwrap), an equality (the bit
-; pattern), no type wanted (NPrint: the exact value) and a value known at
-; run time
+; inline assembler, a CNIF value, under a run of an even number of minus
+; signs.  None for a calculation with a $ or % number (also a mixed one, a
+; # constant from a mixed definition), one inside the Long range, a Float
+; destination, a quotient folded inside the Long range, a Quick destination
+; (quickwrap), an equality (the bit pattern), no type wanted (NPrint: the
+; exact value) and a value known at run time
 #tag=$80080000
 #x=$8000+12
 #c=65536*65536
@@ -39,6 +39,7 @@ End Statement
   r=k+1
   q.q=2147483647+1
   r=(l=2147483647+1)
+  l=--(2147483647+1)
   NPrint 100000*100000
   NPrint l,w,t,u,r,f,q,#c
 End
