@@ -2028,11 +2028,13 @@ found2:
     return ent->prec;
 }
 
-/* blitz2.s:9142 doop - a0=operator,d2=type.  Whether op has a handler
-   for type, and the type it gives, is exprtype_optype's (exprtype.c);
-   operators[] has a handler wherever that table has a type; words: the
-   operands are two Word values in a later index (wordop, set for the
-   handler only).  Returns the type. */
+/* blitz2.s:9142 doop - a0=operator,d2=type.  Whether op has a type is
+   exprtype_optype's (exprtype.c).  operators[] has a handler for the types
+   the pass reaches here with; Mod in Quick or Float and / in Quick have
+   none (the pass takes them elsewhere: the exact Mod, the 48.16 division),
+   so no handler there is an internal error.  words: the operands are two
+   Word values in a later index (wordop, set for the handler only).
+   Returns the type. */
 static UWORD doop(struct opentry *op, UWORD type, BOOL words)
 {
     ophandler *h;
@@ -2042,7 +2044,7 @@ static UWORD doop(struct opentry *op, UWORD type, BOOL words)
         illoperr();
     h = op->h[type - 1];
     if (!h)
-        illoperr();                 /* not reached: the table agrees */
+        interr2();                  /* not reached */
     wordop = words;
     h(type);                        /* jmp (a0) */
     wordop = FALSE;
@@ -2490,24 +2492,6 @@ UWORD domodl(UWORD t)
     return t;
 }
 
-/* blitz2.s:9459 domodq - now a word. */
-UWORD domodq(UWORD t)
-{
-    (void)t;
-    domylib(modquick);
-    return T_WORD;
-}
-
-/* blitz2.s:9463 domodf - modlib lib uses an alibjsr! */
-UWORD domodf(UWORD t)
-{
-    (void)t;
-    /* result type long ("now a long"): modlib returns a long - no bug.
-       A divisor 0 gives the dividend (domodfloat, as the original) */
-    domylib(modfloat);
-    return T_LONG;
-}
-
 /* --------------------------------------------------------------- DIVIDE */
 
 /* blitz2.s:9472 dodivb - ext.l both; falls through into dodivw */
@@ -2548,8 +2532,6 @@ UWORD dodivl(UWORD t)
     domylib(longdiv);
     return t;
 }
-/* blitz2.s:9485 dodivq */
-UWORD dodivq(UWORD t) { domylib(quickdiv); return t; }
 /* blitz2.s:9487 dodivf */
 UWORD dodivf(UWORD t) { doflib(-84); return t; }
 
@@ -2690,7 +2672,7 @@ struct opentry operators[] = {
     { '+', { doplusb, doplusw, doplusl, doplusl, doplusf, 0, addstrings }, 3000 },
     { '-', { dominusb, dominusw, dominusl, dominusl, dominusf, 0, 0 }, 3000 },
     { '*', { dotimesb, dotimesw, dotimesl, dotimesq, dotimesf, 0, 0 }, 4000 },
-    { '/', { dodivb, dodivw, dodivl, dodivq, dodivf, 0, 0 }, 4000 },
+    { '/', { dodivb, dodivw, dodivl, 0, dodivf, 0, 0 }, 4000 },
     { '&', { doandb, doandw, doandl, doandl, 0, 0, 0 }, 5000 },       /* AND */
     { '|', { doorb, doorw, doorl, doorl, 0, 0, 0 }, 5000 },           /* OR */
     { TOK_ASM_AND, { doandb, doandw, doandl, doandl, 0, 0, 0 }, 1000 }, /* AND */
@@ -2700,7 +2682,7 @@ struct opentry operators[] = {
     { TOK_ASM_ASL, { dolslb, dolslw, dolsll, dolsll, 0, 0, 0 }, 6000 }, /* ASL */
     { TOK_ASM_LSR, { dolsrb, dolsrw, dolsrl, dolsrl, 0, 0, 0 }, 6000 }, /* LSR */
     { TOK_ASM_ASR, { doasrb, doasrw, doasrl, doasrl, 0, 0, 0 }, 6000 }, /* ASR */
-    { TOK_MOD, { domodb, domodw, domodl, domodq, domodf, 0, 0 }, 5000 },
+    { TOK_MOD, { domodb, domodw, domodl, 0, 0, 0, 0 }, 5000 },
     { '^', { dopow, dopow, dopow, dopow, dopow, 0, 0 }, 7000 },
     /* [15] opeq */ { '=', { doeqb, doeqw, doeql, doeql, doeqf, doeql, doeqs }, 2000 },
     /* [16] opne */ { 0x3c3e, { doneb, b2donew, donel, donel, donef, donel, dones }, 2000 },

@@ -275,8 +275,6 @@ extern ULONG constvalue;
    blitz2.s:14704 operators - 0-terminated table (moved here from chunk 10's
    range).  Entries named in the asm: */
 extern struct opentry operators[];
-#define opdiv (&operators[3])
-#define opmod (&operators[13])
 #define opeq (&operators[15])
 #define opne (&operators[16])
 #define oplt (&operators[17])
@@ -293,8 +291,8 @@ ophandler doplusb, doplusw, doplusl, doplusf, addstrings;
 ophandler dominusb, dominusw, dominusl, dominusf;
 ophandler dotimesb, dotimesw, dotimesq, dotimesl, dotimesf;
 ophandler dopow;
-ophandler domodb, domodw, domodl, domodq, domodf;
-ophandler dodivb, dodivw, dodivl, dodivq, dodivf;
+ophandler domodb, domodw, domodl;
+ophandler dodivb, dodivw, dodivl, dodivf;
 ophandler doandb, doandw, doandl;
 ophandler doorb, doorw, doorl;
 ophandler doeorb, doeorw, doeorl;
