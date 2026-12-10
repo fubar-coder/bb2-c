@@ -9179,8 +9179,11 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             int64_t w;
 
             /* Fixed (#1325): a literal with a point by its written whole
-               value (p5pointlit), not its Float's */
-            p5caseq = p5pointlit(&root->t, &w) ? p5qint(w) : p5qval(&root->t);
+               value (p5pointlit), not its Float's.  Fixed (#1327): a
+               decimal literal beyond the Long range compared by its
+               written value (exprtyping_bigcase) by that value, which no
+               value of the Select holds (not its low 32 bits) */
+            p5caseq = p5pointlit(&root->t, &w) || exprtyping_bigcase(&root->t, &w) ? p5qint(w) : p5qval(&root->t);
             p5caseok = p5caseq.ok;
         }
     }

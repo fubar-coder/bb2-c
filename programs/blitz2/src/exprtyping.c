@@ -2354,19 +2354,60 @@ static int cls_pcq(const struct exprtyping_node *n)
 
 /* a whole literal beyond the Long range with its written value (q), also
    under unary minuses: a 48.16 constant beside a Quick-class operand
-   (#1250); else NULL.  BUG(orig) (#1327): beside a Byte, Word or Long in
-   a comparison the literal stays the Long of its low 32 bits, as in the
-   originals (with l.l=1, l<2147483648 is false; w=4294967295 is true for
-   w.w=-1), and one beyond 4294967295 is refused ("Numeric Over Flow");
-   correct: compared with its written value (spec
-   compiler/expression-types, "A lone decimal whole constant beyond the
-   Long range compared with a Byte, Word or Long is compared with its
-   written value") */
+   (#1250); else NULL.  Fixed (#1327): beside a Byte, Word or Long in a
+   comparison a decimal one is compared with its written value too
+   (cls_bigcmp, exprtyping_bigcase) */
 static const struct exprtyping_node *cls_big(const struct exprtyping_node *n)
 {
     while (n->kind == ETN_NEG)
         n = n->l;
     return n->kind == ETN_CONST && !n->point && n->qset ? n : NULL;
+}
+
+/* a whole literal written in decimal beyond the Long range, also under
+   minus signs: its written value into *v */
+static int cls_bigval(const struct exprtyping_node *n, int64_t *v)
+{
+    int neg = 0;
+
+    while (n->kind == ETN_NEG) {
+        neg ^= !n->even;
+        n = n->l;
+    }
+    if (n->kind != ETN_CONST || n->point || n->flt || n->pattern || !n->qset)
+        return 0;
+    *v = neg ? -(n->q / 65536) : n->q / 65536;
+    return !dc_long(*v);
+}
+
+/* a literal of value v (cls_bigval) compared with a whole value of
+   width w by =, <> or a Case (eq) or by an ordering comparison: compared
+   by its written value (#1327) */
+static int cls_bigexact(int64_t v, unsigned w, int eq)
+{
+    return !eq || w != 32 || v < 0 || v > (int64_t)0xffffffff;
+}
+
+/* Fixed (#1327): the lone literal d beyond the Long range written in
+   decimal (cls_bigval), an operand of the comparison n whose other
+   operand o is a Byte, Word or Long value (class ko, width on; no
+   constant), is a 48.16 constant of its written value (spec
+   compiler/expression-types, "A lone decimal whole constant beyond the
+   Long range compared with a Byte, Word or Long is compared with its
+   written value"; the user's decisions of 2026-12-09, round
+   first-release, Q8, D-057, Q16): in an ordering comparison always, in =
+   and <> where it is outside the unsigned range of o's width; beside a
+   Long one from 2147483648 to 4294967295 stays the Long of its bit
+   pattern (D-057).  The originals compared the Long of its low 32 bits
+   (l<2147483648 false for l.l=1) */
+static int cls_bigcmp(const struct exprtyping_node *n, const struct exprtyping_node *d,
+                      const struct exprtyping_node *o, unsigned ko, unsigned on)
+{
+    int64_t v;
+
+    if (!exprtype_iscompare(n->op) || ko != CK_W || isconst(o) || !cls_bigval(d, &v))
+        return 0;
+    return cls_bigexact(v, on, n->op == ETO_EQ || n->op == ETO_NE);
 }
 
 /* the width of a whole constant: the smallest type of its 32 bits */
@@ -2543,6 +2584,17 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
                 dl = 1;
             }
             if (kb == CK_W && dc_big(n->r) && dc_q48(dest, n, n->r, n->l, ka, a.n, reach)) {
+                kb = CK_Q;
+                dr = 1;
+            }
+        }
+        /* Fixed (#1327): a lone decimal literal beyond the Long range
+           compared with a Byte, Word or Long by its written value */
+        if (ka == CK_W && kb == CK_W) {
+            if (cls_bigcmp(n, n->l, n->r, kb, b.n)) {
+                ka = CK_Q;
+                dl = 1;
+            } else if (cls_bigcmp(n, n->r, n->l, ka, a.n)) {
                 kb = CK_Q;
                 dr = 1;
             }
@@ -2758,16 +2810,28 @@ static int dc_root(const struct exprtyping_node *n, unsigned want)
     return n->casew != 32 || n->dval < 0 || n->dval > (int64_t)0xffffffff;
 }
 
+int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v)
+{
+    return n->casew && cls_bigval(n, v) && cls_bigexact(*v, n->casew, 1);
+}
+
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn)
 {
+    int64_t v;
+
     *warn = 0;
     if (!++cls_gen)
         cls_gen = 1;
     /* a literal as the Case of a 48.16 Select is read as beside a
        Quick-class operand (#1250); a decimal calculation beyond the Long
-       range as its consumer takes it (#1321) */
+       range as its consumer takes it (#1321); a decimal literal beyond the
+       Long range as the Case of a Byte, Word or Long Select compared by
+       its written value (#1327) */
     if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E | CR_A,
-                 (root->case48 && is_literal(root)) || dc_root(root, want) ? CS_Q48 : CS_NONE, warn)) {
+                 (root->case48 && is_literal(root)) || dc_root(root, want) || exprtyping_bigcase(root, &v)
+                     ? CS_Q48
+                     : CS_NONE,
+                 warn)) {
         cls_clear(root);
         *warn = 0;
         return 1;
