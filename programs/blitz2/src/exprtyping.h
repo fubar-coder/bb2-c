@@ -416,15 +416,17 @@ int exprtyping_constfrac(const struct exprtyping_node *n);
 /** @brief A constant of the classed tree n loses both its fraction and its
  *         bits beyond 32 (the warning decwrap beside constfrac; #1350, the
  *         user's decision of 2026-12-10, round first-release, "#1350
- *         warnings; 0.5 LSL 48 as a value": "Zu 1 und 2: Wie empfohlen").
+ *         warnings; 0.5 LSL 48 as a value": "Zu 1 und 2: Wie empfohlen";
+ *         with a $ or % number the decision of 2026-12-11, "decwrap beside
+ *         constfrac also with a `$`/`%` number").
  *
  * Returns 1 when a constant subtree that exprtyping_constfrac finds (an
  * operand of a bit operator or NOT, a bit number or a shift count with a
- * fraction) is a decimal calculation with a point of Quick class
- * (exprtyping_decpoint: no $ or % number, no pattern #constant) whose
- * whole part, rounded down, is beyond the Long range (l AND
- * (1073741824.5*4.5), its low 32 bits taken).  A pattern ($80000000-1.5)
- * and a 48.16 value of -2^47 (0.5 LSL 48, no fraction) do not.  0
+ * fraction) is a calculation with a point of Quick class (the operators
+ * + - * / Mod, literals without an exponent; a $ or % number or a pattern
+ * #constant in it too) whose whole part, rounded down, is beyond the Long
+ * range (l AND (1073741824.5*4.5), Not ($80000000-1.5): their low 32 bits
+ * taken).  A whole value (0.5 LSL 48, the 48.16 value -2^47) does not.  0
  * otherwise, also for a tree that is not classed. */
 int exprtyping_constfracwrap(const struct exprtyping_node *n);
 

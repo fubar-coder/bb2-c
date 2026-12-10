@@ -801,17 +801,20 @@ static int frac_const(const struct exprtyping_node *n)
     return a.ok && !rq_isint(a);
 }
 
-static int dp_walk(const struct exprtyping_node *n);
+static int dp_walk(const struct exprtyping_node *n, int pat);
 
 /* the operand n is a constant subtree whose value has a fraction and whose
-   whole part, rounded down, is beyond the Long range, a decimal calculation
-   with a point of Quick class (exprtyping_decpoint): it loses its fraction
-   and its bits beyond 32 (#1350) */
+   whole part, rounded down, is beyond the Long range, a calculation with a
+   point of Quick class (exprtyping_decpoint; also with a $ or % number in
+   it: Not ($80000000-1.5), the user's decision of 2026-12-11, round
+   first-release, "decwrap beside constfrac also with a `$`/`%` number": "Ergo:
+   Warnung vor Überlauf + Nachkommateil"): it loses its fraction and its bits
+   beyond 32 (#1350) */
 static int fracwrap_const(const struct exprtyping_node *n)
 {
     struct rq a;
 
-    if (!frac_const(n) || n->cls != ET_QUICK || dp_walk(n) != 2)
+    if (!frac_const(n) || n->cls != ET_QUICK || dp_walk(n, 1) != 2)
         return 0;
     a = const_value(n);
     return !rq_fits(rq_int(rq_floor(a)), ET_LONG);
@@ -2949,29 +2952,30 @@ int exprtyping_decwhole(const struct exprtyping_node *n, int64_t *v)
 }
 
 /* the walk of exprtyping_decpoint: 0 another node, 1 a decimal
-   calculation without a point, 2 with one.  Down the left operands, the
-   right ones by recursion */
-static int dp_walk(const struct exprtyping_node *n)
+   calculation without a point, 2 with one (pat: a $ or % number or a
+   pattern #constant in it too).  Down the left operands, the right ones
+   by recursion */
+static int dp_walk(const struct exprtyping_node *n, int pat)
 {
     int r = 1, s;
 
     stackcheck();
     for (;; n = n->l) {
         if (n->kind == ETN_BIN) {
-            if (!cls_arith(n->op) || !(s = dp_walk(n->r)))
+            if (!cls_arith(n->op) || !(s = dp_walk(n->r, pat)))
                 return 0;
             r = s > r ? s : r;
         } else if (n->kind != ETN_NEG)
             break;
     }
-    if (n->kind != ETN_CONST || n->pattern || n->flt)
+    if (n->kind != ETN_CONST || (n->pattern && !pat) || n->flt)
         return 0;
     return n->point ? 2 : r;
 }
 
 int exprtyping_decpoint(const struct exprtyping_node *n)
 {
-    return dp_walk(n) == 2;
+    return dp_walk(n, 0) == 2;
 }
 
 int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v)
