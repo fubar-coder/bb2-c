@@ -1103,7 +1103,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
        assembler's operands: neither has a raw Quick, #1178, nor a later
        index, #1179) */
     if (!p5end(asked, unk, &t, e, push, cond, wide) && rawq)
-        interr2();                  /* not reached */
+        internalerr();              /* not reached */
     rawq = s_rawq;
     cmpres = s_cmpres;              /* Fixed (#1182) */
     evaldepth--;
@@ -1207,7 +1207,7 @@ void unitbuilt(struct stmtunit *u)
     BOOL sw = bstrwork;
 
     if (pc != u->at)
-        interr2();                  /* not reached: no code while it is built */
+        internalerr();              /* not reached: no code while it is built */
     u->acts = exprtree_end(&u->outer);
     if (p5unit)
         p5check(u->acts);           /* #1185: the typing pass's register pairs */
@@ -1373,7 +1373,7 @@ static UWORD operate(struct exprnode *n)
     memset(&f, 0, sizeof f);
     d = exprtype_binop(n->op, n->tbefore, n->vtype, &f);
     if (d.handler != T_STRING)
-        interr2();                  /* not reached: the pass writes it */
+        internalerr();              /* not reached: the pass writes it */
     doop(&operators[n->op], T_STRING, FALSE);
     return d.result;
 }
@@ -1389,7 +1389,7 @@ static void binopact(struct expract *a)
     struct exprnode *n = a->p;
 
     if (operate(n) != n->tafter)
-        interr2();                  /* not reached: typed when it was built */
+        internalerr();              /* not reached: typed when it was built */
 }
 
 /* no asm counterpart: what the code of a conversion from -> to needs

@@ -1013,7 +1013,7 @@ struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
 
     if (exprtree_replaying()) {
         if (!cfetchmode && !(l->flags & LIBF_USED))
-            interr2();              /* not reached: used while it was built */
+            internalerr();          /* not reached: used while it was built */
         relocsplice(l);
         return uselib3a(l, libnum);
     }

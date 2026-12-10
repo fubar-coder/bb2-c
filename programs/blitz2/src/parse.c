@@ -749,6 +749,12 @@ NORETURN void interr2(void)
     err("SetInt without End SetInt");
 }
 
+/* no asm counterpart: a check marked "not reached" has failed */
+NORETURN void internalerr(void)
+{
+    err("Internal Error");
+}
+
 /* blitz2.s:7488 noliberr - liberrnum patched in place by hexascii */
 static char noliberrmsg[] = "Library not Found : $ffff.";
 NORETURN void noliberr(UWORD libnum)

@@ -202,6 +202,7 @@ NORETURN void interr4(void);       /* "Illegal Interrupt Number" */
 NORETURN void interr3(void);       /* "Can't use Set/ClrInt in Local Mode" */
 NORETURN void interr(void);        /* "End SetInt without SetInt" */
 NORETURN void interr2(void);       /* "SetInt without End SetInt" - sets linenumat=intline first */
+NORETURN void internalerr(void);   /* "Internal Error": a check marked not reached has failed */
 NORETURN void conmemerr(void);     /* "Expression too Complex" */
 NORETURN void pserr(void);         /* "Precedence Stack Overflow" */
 NORETURN void clasherr(void);      /* "Clash in Residents" */
