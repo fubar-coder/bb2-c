@@ -329,7 +329,6 @@ struct node *findlab(struct node *link, UWORD nameoff, UWORD len,
 /* wrappers, blitz2.s 7789-7820 (same NULL/last semantics) */
 struct include  *findinc(UWORD len, struct node **last);   /* &firstinc,   19 */
 struct xinclude *findxinc(UWORD len, struct node **last);  /* &firstxinc,  5 */
-struct constant *findconst(UWORD len, struct node **last); /* &firstconst, 9 */
 struct macro    *findmac(UWORD len, struct node **last);   /* &firstmacro, 13 */
 struct label    *findadd(UWORD len, struct node **last);   /* &firstlabel, 19 */
 struct type     *findtype(struct node *link, UWORD len, struct node **last); /* 11 */
@@ -337,8 +336,6 @@ struct proc     *findproc(UWORD len, struct node **last);  /* &firstproc,  33 */
 struct fornode  *findfor(UWORD len, struct node **last);   /* &firstfor,   17 */
 struct var      *findvar(struct node *link, UWORD len, struct node **last);  /* 15 */
 
-/* blitz2.s:7746 findlast - last node of the list at link (link if empty) */
-struct node *findlast(struct node *link);
 /* blitz2.s:7761 addhere - new node of nameoff+len+1 bytes (doallocmem,
    MEMF_PUBLIC|MEMF_CLEAR: Fixed (#970)) with next=0, size byte, namebuff
    copied;

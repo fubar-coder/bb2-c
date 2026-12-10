@@ -23,9 +23,6 @@
    statement).  doif2 (chunk 08) FALLS THROUGH into this after flagging a
    one-line If; doelse tail-calls it.  c is ignored. */
 void dothen(UWORD c);
-/* blitz2.s:13329 ifdone - just rts (target of doif2's `beq ifdone`);
-   chunk 08 may simply return instead. */
-void ifdone(void);
 
 /* blitz2.s:13837 doendif2 - close If/While node `node` (asm a0) of kind `kind` (asm d1)
    (0 = If, 1 = While): While emits `bra.w` back to node->startpc, then
@@ -77,9 +74,6 @@ void doend(UWORD c);
 void dostop(UWORD c);       /* 13975 */
 NORETURN void docont(UWORD c);  /* 13983 always badconterr */
 void domwait(UWORD c);      /* 13715 MouseWait */
-
-/* blitz2.s:13985 nop - poke $4e71.  Renamed (clashes with common nop macros). */
-void nop_(void);
 
 /* ---------------------------------------------------------------- NewType */
 

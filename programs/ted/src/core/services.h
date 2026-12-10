@@ -31,8 +31,6 @@ void tokall2(void);
 void detokallz(void);
 /* ted.s:2673 detokallz2: detok + makeline for every line */
 void detokallz2(void);
-/* ted.s:2689 detokall: no caller (dead entry); falls into detokall2 */
-void detokall(void);
 /* ted.s:2692 detokall2 (from defaults): detokallz2, falls into detokallc */
 void detokall2(void);
 /* ted.s:2694 detokallc: calcitem + showall */

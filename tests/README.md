@@ -4822,10 +4822,10 @@ by no test. Of these, 9 are not measured (the assembler entry points of
   calls, `flash`, `menu8`): the tests compile from the CLI or through
   `tedstub`;
 * 11 in `eval.c` (code emitters of rarely used operators such as
-  `doeorb`, `doasrb`, `dolslb`, and `pevalu`/`bakpevalu`), 5 in
+  `doeorb`, `doasrb`, `dolslb`), 5 in
   `ext_bb2.c` (the BB2 side of extension points whose syntax no test
-  uses, e.g. `ext_dcbescape`), the rest single functions in `asmlibs.c`
-  (`fetchpees*`), `stmts.c`, `tokens1.c`, `tokens2.c`, `compile.c`,
+  uses, e.g. `ext_dcbescape`), the rest single functions in `asmlibs.c`,
+  `stmts.c`, `tokens1.c`, `tokens2.c`, `compile.c`,
   `main.c` and `libcall.c`.
 
 The list (file, function, lines) is made from the tracefiles of a

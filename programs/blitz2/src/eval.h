@@ -51,11 +51,9 @@ void pokecode2(const UWORD *start, const UWORD *end);
 /* a5/a4 variants: when local variables are addressed through a4 the a5
    register field of the opcode is turned into a4 before poking:
      pokewda5s: if varmode, clear bit0  (source reg a5 -> a4)
-     pokewda5d: if varmode, clear bit9  (dest reg)
      pokela5s:  if varmode, clear bit16 (source reg in high word)
      pokela5d:  if procmode (sic, not varmode), clear bit25 */
 void pokewda5s(UWORD w);
-void pokewda5d(UWORD w);
 void pokela5s(ULONG l);
 void pokela5d(ULONG l);
 
@@ -258,14 +256,9 @@ UWORD bakevalu(UWORD *type);    /* 8845  bakup; evalu               */
    writing its code after the expression is built and before the
    expression's code (doselect) */
 UWORD bakevalubefore(UWORD *type, void (*before)(UWORD type));
-UWORD evalu2(UWORD *type);      /* 8851  push type, unknown         */
 UWORD peval(UWORD *type);       /* 8841  push result, convert       */
-UWORD bakpeval(UWORD *type);    /* 8839  bakup; peval               */
-UWORD pevalu(UWORD *type);      /* 8835  same as peval (unused)     */
-UWORD bakpevalu(UWORD *type);   /* 8833  bakup; pevalu              */
 /* array index evaluation (calcvar): result in D(regat), type fixed */
 UWORD arreval(void);            /* 8828  long, no push              */
-UWORD sharreval(void);          /* 8823  word, no push              */
 UWORD arrevalchk(void);         /* 8809  debug: arreval + arrszchk, else sharreval */
 void arrszchk(void);            /* 8812  emit cmpi.l #$10000,Dn / bcs / jsr arrerr */
 

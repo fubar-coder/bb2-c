@@ -1099,16 +1099,6 @@ void b2flash(void)
     } while (count-- != 0);
 }
 
-/* blitz2.s:1758 flash2 */
-void flash2(void)
-{
-    UWORD count = 0xffff;
-
-    do {
-        *(volatile UWORD *)0xdff180 = 15;
-    } while (count-- != 0);
-}
-
 /* blitz2.s:1765 flushlibs - ask for 256 MEG! (forces library expunge).
    Fixed (#26): freed again if the allocation succeeds (blitz2.s neither
    checks nor frees it) */

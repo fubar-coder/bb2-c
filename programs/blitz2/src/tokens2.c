@@ -116,11 +116,6 @@ void dothen(UWORD c)
     lastchar = ':';
 }
 
-/* blitz2.s:13329 ifdone */
-void ifdone(void)
-{
-}
-
 /* ==================================================== On Goto / Gosub */
 
 /* blitz2.s:13370 doongo - On expression Goto/Gosub Label[,Label...] */
@@ -585,12 +580,6 @@ void docont(UWORD c)
 {
     (void)c;
     badconterr();
-}
-
-/* blitz2.s:13985 nop */
-void nop_(void)
-{
-    pokewd(0x4e71);
 }
 
 /* ============================================================= NewType */
