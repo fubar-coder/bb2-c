@@ -99,7 +99,7 @@ static BOOL litbig;
    number fetched last is a decimal literal whose digits these are (set by
    fetchnum and fetchfrac, cleared by fetchnum3), not a $ or % pattern, a
    #constant or a value evalconst computed. */
-#define DECBUF 40
+#define DECBUF NUMSTATE_DECBUF
 static UBYTE decbuf[DECBUF];
 static int decbufn, decbufdropped;
 static BOOL decbufrest, decvalid;
@@ -107,6 +107,50 @@ static BOOL decbufrest, decvalid;
    litwide: a whole one the reader refuses unless the typing pass makes it
    a 48.16 constant (fetchnum, for fetchnum3) */
 static BOOL litdec, litwide;
+
+/* libcall.h numsave/numrestore (#1360): the number fetch's state around
+   getchar's constant maker */
+void numsave(struct numstate *s)
+{
+    s->decsig = decsig;
+    s->numval = numval;
+    s->numfloat = numfloat;
+    s->litneg = litneg;
+    s->litbig = litbig;
+    s->decrest = decrest;
+    s->decshift = decshift;
+    s->deccarry = deccarry;
+    s->decbufrest = decbufrest;
+    s->litdigits = litdigits;
+    s->litexp = litexp;
+    s->decdigits = decdigits;
+    s->decsigdigits = decsigdigits;
+    s->decdropped = decdropped;
+    s->decbufn = decbufn;
+    s->decbufdropped = decbufdropped;
+    memcpy(s->decbuf, decbuf, sizeof decbuf);
+}
+
+void numrestore(const struct numstate *s)
+{
+    decsig = s->decsig;
+    numval = s->numval;
+    numfloat = s->numfloat;
+    litneg = s->litneg;
+    litbig = s->litbig;
+    decrest = s->decrest;
+    decshift = s->decshift;
+    deccarry = s->deccarry;
+    decbufrest = s->decbufrest;
+    litdigits = s->litdigits;
+    litexp = s->litexp;
+    decdigits = s->decdigits;
+    decsigdigits = s->decsigdigits;
+    decdropped = s->decdropped;
+    decbufn = s->decbufn;
+    decbufdropped = s->decbufdropped;
+    memcpy(decbuf, s->decbuf, sizeof decbuf);
+}
 
 /* the value n / 10^(k - e) (n: the digits, k of them behind the point,
    trailing zeros dropped; e: the exponent) is not exact in 16.16 */
