@@ -1,0 +1,42 @@
+# compile-errors-names.test.bas: labels, Statement names, NewType fields, Shared;
+# each data source ends a compile with one message at its line.  Blitz2 1.95 and
+# the port agree (measured).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"duplabel.bas" = "basic-compile"
+"nolabel.bas" = "basic-compile"
+"labelctx1.bas" = "basic-compile"
+"labelctx2.bas" = "basic-compile"
+"labelconst.bas" = "basic-compile"
+"constlabel.bas" = "basic-compile"
+"locallabel.bas" = "basic-compile"
+"labelnoname.bas" = "basic-compile"
+"dupproc.bas" = "basic-compile"
+"dupoffset.bas" = "basic-compile"
+"nooffset.bas" = "basic-compile"
+"nooffsetsize.bas" = "basic-compile"
+"sharedout.bas" = "basic-compile"
+"shareddup.bas" = "basic-compile"
+"paramtype.bas" = "basic-compile"
+
+[asserts]
+"data.duplabel.bas" = "== \"error 3 Duplicate Label\""
+"data.nolabel.bas" = "== \"error 2 Label not Found\""
+"data.labelctx1.bas" = "== \"error 3 Label reference out of context\""
+"data.labelctx2.bas" = "== \"error 4 Label reference out of context\""
+"data.labelconst.bas" = "== \"error 3 Label has been used as a Constant\""
+"data.constlabel.bas" = "== \"error 3 Can't Assign Constant\""
+"data.locallabel.bas" = "== \"error 2 Illegal Local Name\""
+"data.labelnoname.bas" = "== \"error 2 Illegal Label Name\""
+"data.dupproc.bas" = "== \"error 4 Duplicate Procedure name\""
+"data.dupoffset.bas" = "== \"error 4 Duplicate Offset Error\""
+"data.nooffset.bas" = "== \"error 6 Offset not Found\""
+"data.nooffsetsize.bas" = "== \"error 5 Offset not Found\""
+"data.sharedout.bas" = "== \"error 2 Shared outside of Procedure\""
+"data.shareddup.bas" = "== \"error 3 Variable already Shared\""
+"data.paramtype.bas" = "== \"error 5 Illegal Parameter Type\""
