@@ -1103,7 +1103,7 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
        assembler's operands: neither has a raw Quick, #1178, nor a later
        index, #1179) */
     if (!p5end(asked, unk, &t, e, push, cond, wide) && rawq)
-        internalerr();              /* not reached */
+        internalerr();           /* not reached */
     rawq = s_rawq;
     cmpres = s_cmpres;              /* Fixed (#1182) */
     evaldepth--;
@@ -1207,7 +1207,7 @@ void unitbuilt(struct stmtunit *u)
     BOOL sw = bstrwork;
 
     if (pc != u->at)
-        internalerr();              /* not reached: no code while it is built */
+        internalerr();           /* not reached: no code while it is built */
     u->acts = exprtree_end(&u->outer);
     if (p5unit)
         p5check(u->acts);           /* #1185: the typing pass's register pairs */
@@ -1240,7 +1240,7 @@ UWORD bakevalubefore(UWORD *type, void (*before)(UWORD type))
 
     bakup();
     if (exprtree_building())
-        interr2();                  /* not reached: a statement's expression */
+        internalerr();             /* not reached: a statement's expression */
     if (regat >= 6) {               /* maineval */
         push = -1;
         regat = 6;
@@ -1373,7 +1373,7 @@ static UWORD operate(struct exprnode *n)
     memset(&f, 0, sizeof f);
     d = exprtype_binop(n->op, n->tbefore, n->vtype, &f);
     if (d.handler != T_STRING)
-        internalerr();              /* not reached: the pass writes it */
+        internalerr();           /* not reached: the pass writes it */
     doop(&operators[n->op], T_STRING, FALSE);
     return d.result;
 }
@@ -1389,7 +1389,7 @@ static void binopact(struct expract *a)
     struct exprnode *n = a->p;
 
     if (operate(n) != n->tafter)
-        internalerr();              /* not reached: typed when it was built */
+        internalerr();           /* not reached: typed when it was built */
 }
 
 /* no asm counterpart: what the code of a conversion from -> to needs
@@ -1722,7 +1722,7 @@ static void endmark(struct expract *a)
 static void cutact(struct expract *a)
 {
     (void)a;
-    interr2();                      /* not reached: the pass writes it */
+    internalerr();                 /* not reached: the pass writes it */
 }
 
 /* no asm counterpart; replaces blitz2.s:8983 eval5's bsr eval2 - the
@@ -2044,7 +2044,7 @@ static UWORD doop(struct opentry *op, UWORD type, BOOL words)
         illoperr();
     h = op->h[type - 1];
     if (!h)
-        interr2();                  /* not reached */
+        internalerr();             /* not reached */
     wordop = words;
     h(type);                        /* jmp (a0) */
     wordop = FALSE;
@@ -2763,7 +2763,7 @@ static UWORD getelement(UWORD *type)
 static void negemit(struct expract *a)
 {
     (void)a;
-    interr2();                      /* not reached: the pass writes it */
+    internalerr();                 /* not reached: the pass writes it */
 }
 
 /* no asm counterpart; replaces blitz2.s:9667 negate and its recursion
@@ -2827,7 +2827,7 @@ static UWORD bracket(UWORD *type)
 static void notemit(struct expract *a)
 {
     (void)a;
-    interr2();                      /* not reached: the pass writes it */
+    internalerr();                 /* not reached: the pass writes it */
 }
 
 /* blitz2.s:9688 notit - do NOT. (applies to the whole rest of the
@@ -2889,7 +2889,7 @@ static void leafdone(struct exprnode *l, UWORD *type)
 static void piemit(struct expract *a)
 {
     (void)a;
-    interr2();                      /* not reached: the pass writes it */
+    internalerr();                 /* not reached: the pass writes it */
 }
 
 /* blitz2.s:9700 fetchpi - return Pi.f (a Float whatever the type so
@@ -5179,14 +5179,14 @@ static struct p5node *p5new(unsigned kind)
 static void p5push(struct p5node *p)
 {
     if (p5sp >= P5STACK)
-        interr2();                  /* not reached: P5STACK */
+        internalerr();             /* not reached: P5STACK */
     p5stk[p5sp++] = p;
 }
 
 static struct p5node *p5pop(void)
 {
     if (p5sp <= p5mk[p5nm - 1].sp)
-        interr2();                  /* not reached: the pushes and pops are balanced */
+        internalerr();             /* not reached: the pushes and pops are balanced */
     return p5stk[--p5sp];
 }
 
@@ -5194,7 +5194,7 @@ static struct p5node *p5pop(void)
 static void p5begin(void)
 {
     if (p5nm >= P5MARKS)
-        interr2();                  /* not reached: P5MARKS */
+        internalerr();             /* not reached: P5MARKS */
     p5mk[p5nm].sp = p5sp;
     p5mk[p5nm].bad = !exprtree_building();
     p5mk[p5nm].relax = FALSE;
@@ -5308,7 +5308,7 @@ static void p5elemdone(struct expract *prev)
     if (!p5active())
         return;
     if (!l || !prev || p5leafd != evaldepth)
-        interr2();                  /* not reached: every element makes its leaf */
+        internalerr();             /* not reached: every element makes its leaf */
     if (p5leafk == P5L_CONST) {
         p = p5new(ETN_CONST);
         p->act = p5cact;
@@ -5345,7 +5345,7 @@ static void p5elemdone(struct expract *prev)
         if (t == T_ADDR)
             t = T_LONG;
         if (t < T_BYTE || t > T_STRING || t == T_ADDR)
-            interr2();              /* not reached: an element's type */
+            internalerr();         /* not reached: an element's type */
         p = p5new(ETN_VAR);
         p->t.type = (UBYTE)t;
     }
@@ -5367,7 +5367,7 @@ static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, stru
         return;
     c = p5pop();
     if (!prev)
-        interr2();                  /* not reached: evalbuild's evalenter is before it */
+        internalerr();             /* not reached: evalbuild's evalenter is before it */
     p = p5new(kind);
     p->t.l = &c->t;
     /* a run of minus signs is one node; its count's parity (negate) */
@@ -9929,7 +9929,7 @@ UWORD selwidecase(UWORD st, UWORD type)
     UWORD k;
 
     if (regat)
-        interr2();                  /* not reached: a statement's evaluation */
+        internalerr();             /* not reached: a statement's evaluation */
     if (p5wide) {
         p5wide = FALSE;
         type = T_SELWIDE;
