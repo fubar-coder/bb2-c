@@ -36,3 +36,37 @@
   !CheckEq{c3,v3,"c3"}
   !CheckEq{c3,0,"c3 value"}
 !EndTestCase
+
+; The two live sites of the SPFlt fold (OpenSpec change
+; constant-fold-pass-values, #1342): a Float-class whole operand (a Long
+; converted by SPFlt), and a Quick-class operand below 256 (1.5 LSL 2, 1.5
+; LSL 6) read as its 16.16 value.  U = 0.12345678^3.
+!TestCase{fallback_spflt_whole}
+  ufl1.f=0.12345678*0.12345678*0.12345678*2
+  ufl2.f=2-0.12345678*0.12345678*0.12345678
+  If 0.12345678*0.12345678*0.12345678>1 Then ucm1.l=-1 Else ucm1.l=0
+  uan.f=0.12345678
+  uvr1.f=uan*uan*uan*2
+  uvr2.f=2-uan*uan*uan
+  If uan*uan*uan>1 Then uvr3.l=-1 Else uvr3.l=0
+  !CheckEq{Peek.l(&ufl1),Peek.l(&uvr1),"ufl1"}
+  !CheckEq{Peek.l(&ufl2),Peek.l(&uvr2),"ufl2"}
+  !CheckEq{ucm1,uvr3,"ucm1"}
+  !CheckEq{Peek.l(&ufl1),$F6A29338,"ufl1 value"}
+  !CheckEq{Peek.l(&ufl2),$FFC25841,"ufl2 value"}
+  !CheckEq{ucm1,0,"ucm1 value"}
+!EndTestCase
+
+!TestCase{fallback_spflt_quick}
+  ufl3.f=0.12345678*0.12345678*0.12345678*(1.5 LSL 2)
+  ufl4.f=0.12345678*0.12345678*0.12345678*(1.5 LSL 6)
+  uan.f=0.12345678
+  uqk2.q=1.5 LSL 2
+  uqk6.q=1.5 LSL 6
+  uvr4.f=uan*uan*uan*uqk2
+  uvr5.f=uan*uan*uan*uqk6
+  !CheckEq{Peek.l(&ufl3),Peek.l(&uvr4),"ufl3"}
+  !CheckEq{Peek.l(&ufl4),Peek.l(&uvr5),"ufl4"}
+  !CheckEq{Peek.l(&ufl3),$B8F9EE3A,"ufl3 value"}
+  !CheckEq{Peek.l(&ufl4),$B8F9EE3E,"ufl4 value"}
+!EndTestCase
