@@ -9320,3 +9320,12 @@ rows:
     short: "An assembler operand starting with a `~constant~` keeps its own value."
     page: language
     anchor: inline-assembler
+  - issue: 1361
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A constant of a resident that the source redefines holds its new value only from its line on: Create Executable and COMPILE/RUN build the same program, and later compiles see the resident's value; the original kept the new value for the second pass of Create Executable and for later compiles until the residents were reloaded."
+    short: "A resident's constant redefined in the source holds its new value only from its line on."
+    page: language
+    anchor: names-labels-and-constants
