@@ -1,0 +1,33 @@
+# const-point-whole-value.test.bas: a bug of the port (#1325), not of the
+# original: blitz2 1.95 and 2.10 refuse every literal with a point whose
+# whole part is 8388608 or more ("Numeric Over Flow"), so the cells are
+# the port's only; no deviations.  With runtime error checking and
+# overflow checking on too: m.l=2147483647.0 is no "OverFlow Error"
+fixed = 1325
+exclude = ["runtime-errors=off,overflow-check=on"]
+
+[matrix]
+runtime-errors = ["off", "on"]
+overflow-check = ["off", "on"]
+
+[data]
+"asm.bas" = "basic-compile"
+"hash-2e31.bas" = "basic-compile"
+"hash-neg.bas" = "basic-compile"
+
+[asserts]
+"data.asm.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-2e31.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-neg.bas" = "== \"error 2 Numeric Over Flow\""
+
+# the NPrint of the case float_controls
+[asserts."case=float_controls"]
+output = "== \"1.677721E+7\n\""
+
+# #p1 is a whole Long constant: under a Word or Byte with overflow checking
+# the run-time conversion stops, as for w.w=16777217
+[asserts."overflow-check=on,case=hash_word_byte"]
+"check.hash_word_byte.word" = "== not-run"
+"check.hash_word_byte.byte" = "== not-run"
+requester = "contains \"OverFlow Error\""
+"end.case" = "not exists"

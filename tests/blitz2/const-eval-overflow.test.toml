@@ -14,7 +14,6 @@ fixed = 1300
 "hash-3e9.bas" = "basic-compile"
 "hash.bas" = "basic-compile"
 "hash-exp.bas" = "basic-compile"
-"hash-round.bas" = "basic-compile"
 "size.bas" = "basic-compile"
 "tilde.bas" = "basic-compile"
 
@@ -28,6 +27,5 @@ fixed = 1300
 "data.hash-3e9.bas" = "== \"error 2 Numeric Over Flow\""
 "data.hash.bas" = "== \"error 2 Numeric Over Flow\""
 "data.hash-exp.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-round.bas" = "== \"error 2 Numeric Over Flow\""
 "data.size.bas" = "== \"error 3 Numeric Over Flow\""
 "data.tilde.bas" = "== \"error 2 Numeric Over Flow\""
