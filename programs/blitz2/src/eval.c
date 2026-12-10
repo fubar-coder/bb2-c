@@ -8267,8 +8267,17 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         p->flags |= P5F_BUILD;
         return;
     }
-    if (!ok)
+    if (!ok) {
+        /* Fixed (#1364): a constant of Quick class whose 48.16 value has
+           no exact value, beyond -(2^47-1) to 2^47-1 (0.5 LSL 48, 2^47),
+           is "Numeric Over Flow" at its line, as a decimal calculation
+           beyond that range (the user's decision of 2026-12-10, round
+           first-release, "#1350 warnings; 0.5 LSL 48 as a value": "Zu 1
+           und 2: Wie empfohlen"); was "Illegal Operator for Type" */
+        if (p->t.cls == ET_QUICK && !p5qval(&p->t).ok)
+            overerr();
         illoperr();                 /* a value beyond the pass (an overflow) */
+    }
     p5constset(p, enc, take);
 }
 

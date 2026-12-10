@@ -616,7 +616,15 @@ rounded down at run time: `rf.f=q LSR (1.5*q)` is .375 (the count 2.25
 taken as 2). A constant with a point as the shifted operand is a Quick of
 its value, refused where it is a Float:
 `rb.b=1.5 LSL 2` and `r.l=1.5 LSL 2` are 6, `NPrint 1.5 LSR 1` .75,
-`NPrint 2.0 LSL 1` 4, `NPrint 1.5 LSL qh` with `qh=2.5` 6.
+`NPrint 2.0 LSL 1` 4, `NPrint 1.5 LSL qh` with `qh=2.5` 6. Such a
+shift whose 48.16 value wraps to -2^47 (`0.5 LSL 48`, 2^47, beyond
+-(2^47-1) to 2^47-1) is "Numeric Over Flow" at its line where it is used
+as a value (`r.l=0.5 LSL 48`, `q.q=0.5 LSL 48`, `f.f=0.5 LSL 48`, `NPrint
+0.5 LSL 48`, `r.l=l+(0.5 LSL 48)`), as a decimal calculation beyond that
+range (#1364, a bug of the port: it was "Illegal Operator for Type"; the
+user's decision of 2026-12-10); as a bit operand or a count it is 0
+(#1350). The originals refuse a shift with a point there with "Illegal
+Operator for Type" but compile `q.q=0.5 LSL 48` (0).
 
 ### The shift exception under a Quick destination
 
