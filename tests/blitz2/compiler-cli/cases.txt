@@ -32,7 +32,8 @@ inctext_warn|-s inctext_warn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
 # of typewarn_r), -werr and in a refused expression; warn_constfrac,
 # warn_constfrac_off and warn_constfrac_werr the places of constfrac with
 # -r, -r -w none (the executable of warn_constfrac) and -werr, the same
-# for decwrap (warn_decwrap, warn_decwrap_off, warn_decwrap_werr); the
+# for decwrap (warn_decwrap, warn_decwrap_off, warn_decwrap_werr) and
+# decpattern (warn_decpattern, warn_decpattern_off, warn_decpattern_werr); the
 # errors of the BB2 rules that AB3 mode changes (*_bb2)
 warn_datafrac_many|-s warn_datafrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac|-s warn_divfrac.bas -e @EXE@|-s ok.bas -e @EXE@
@@ -47,6 +48,9 @@ warn_constfrac_werr|-s warn_constfrac.bas -e @EXE@ -werr constfrac|-s warn_const
 warn_decwrap|-s warn_decwrap.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
 warn_decwrap_off|-s warn_decwrap.bas -e @EXE@ -r -w none|-s warn_decwrap.bas -e @EXE@ -r
 warn_decwrap_werr|-s warn_decwrap.bas -e @EXE@ -werr decwrap|-s warn_decwrap.bas -e @EXE@
+warn_decpattern|-s warn_decpattern.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
+warn_decpattern_off|-s warn_decpattern.bas -e @EXE@ -r -w none|-s warn_decpattern.bas -e @EXE@ -r
+warn_decpattern_werr|-s warn_decpattern.bas -e @EXE@ -werr decpattern|-s warn_decpattern.bas -e @EXE@
 warn_shift|-s warn_shift.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_none|-s warn_none.bas -e @EXE@|-s warn_divfrac.bas -e @EXE@
 typewarn_r|-s typewarn.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r

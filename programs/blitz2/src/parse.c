@@ -666,6 +666,7 @@ static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Whole constant wraps in a Quick",                      /* quickwrap */
     "Fraction of a constant discarded",                     /* constfrac */
     "Decimal constant beyond the Long range wraps",         /* decwrap */
+    "Decimal constant compared as a bit pattern",           /* decpattern */
 };
 
 /* typewarnon: the compile's first pass runs (only it reports);

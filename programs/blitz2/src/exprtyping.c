@@ -2810,6 +2810,33 @@ static int dc_root(const struct exprtyping_node *n, unsigned want)
     return n->casew != 32 || n->dval < 0 || n->dval > (int64_t)0xffffffff;
 }
 
+int exprtyping_decwhole(const struct exprtyping_node *n, int64_t *v)
+{
+    const struct exprtyping_node *k = n;
+    int neg = 0;
+    unsigned d;
+
+    while (k->kind == ETN_NEG) {
+        neg ^= !k->even;
+        k = k->l;
+    }
+    if (k->kind == ETN_CONST) {
+        /* a decimal whole literal or #constant (its written value) */
+        if (k->point || k->flt || k->pattern || k->den != 1)
+            return 0;
+        *v = k->qset ? k->q / 65536 : k->num;
+        if (neg)
+            *v = -*v;
+        return 1;
+    }
+    /* a decimal calculation (dc_of), its exact value */
+    d = dc_of(n);
+    if (d != DC_IN && d != DC_PART)
+        return 0;
+    *v = n->dval;
+    return 1;
+}
+
 int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v)
 {
     return n->casew && cls_bigval(n, v) && cls_bigexact(*v, n->casew, 1);

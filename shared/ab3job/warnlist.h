@@ -28,6 +28,8 @@
     X(CONSTFRAC, "constfrac")   /* a fraction cut from a constant (a bit     \
                                    operand, a shift count) */                \
     X(DECWRAP, "decwrap")       /* a decimal constant calculation beyond the \
-                                   Long range keeps its low 32 bits */
+                                   Long range keeps its low 32 bits */       \
+    X(DECPATTERN, "decpattern") /* a decimal constant compared as a bit      \
+                                   pattern (=, <>, Case) */
 
 #endif

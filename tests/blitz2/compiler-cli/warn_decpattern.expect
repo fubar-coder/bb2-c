@@ -1,0 +1,13 @@
+[compile]
+warn_decpattern.bas:17: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:18: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:19: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:20: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:21: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:22: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:24: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:28: warning: Decimal constant compared as a bit pattern [decpattern]
+warn_decpattern.bas:30: warning: Decimal constant compared as a bit pattern [decpattern]
+rc=5
+[executable]
+yes

@@ -1,0 +1,5 @@
+[compile]
+warn_decpattern.bas:17: Decimal constant compared as a bit pattern
+rc=10
+[executable]
+no
