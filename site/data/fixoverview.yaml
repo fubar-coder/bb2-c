@@ -9329,3 +9329,12 @@ rows:
     short: "A resident's constant redefined in the source holds its new value only from its line on."
     page: language
     anchor: names-labels-and-constants
+  - issue: 1362
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "An inline-assembler operand or `Dc` element takes the value a `#constant` has at its line, as BASIC does; the original gave it the last value of a constant redefined later in the source (`#k=1 : MOVE.l #k+100000,d0 : #k=2` loaded 100002) and could refuse `MOVEQ`/`ADDQ` for that later value. A constant defined only later still resolves there, as before."
+    short: "An assembler operand takes a constant's value at its line."
+    page: language
+    anchor: inline-assembler
