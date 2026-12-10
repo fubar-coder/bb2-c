@@ -971,3 +971,29 @@ Task 3.2 (#1321, the fix):
   `pq` keep their values. The AB3 copies under `tests/ab3/model/exprmatrix`
   are written by the same generator and committed with it (not run, AB3
   suspended).
+
+Task 3.3 (#1327, the bug-orig test):
+
+- `compiler-whole-cmp-beyond-long` has the three deviation tables
+  `compiler=orig195`, `compiler=orig210` and `compiler=port`: the port
+  compares as the originals (the Long of the low 32 bits) but refuses a
+  literal beyond 4294967295 ("Numeric Over Flow"), so those cases are a
+  child (`compiler-whole-cmp-beyond-long.test/beyond-2e32.bas`, started by
+  the case `beyond_2e32` with `!RunProgram`): the port does not compile
+  it (`data.beyond-2e32.bas`, the case finds no program), the originals
+  print 0, -1, 0, 1 (the literal wraps to 0). The `compiler=port` table
+  goes with the fix (task 3.4).
+- Measured on the port before the fix, as the originals: `w=4294967295`
+  -1 and `w<>4294967295` 0 for `w.w=-1`, `a=4294967295` -1 for `a.b=-1`,
+  `Case 4294967295` of a Word `Select` taken for `w=-1`,
+  `l=-2147483649` -1 for `l.l=2147483647`. The agreement cases
+  (`long_pattern`, `controls`) pass in every cell.
+- `ctest --preset bug-orig -R whole_cmp_beyond_long`: 7 cases REPRODUCED;
+  `ctest --preset originals -R whole_cmp_beyond_long`: passed.
+- The count before the fix (a scratch build with the fix of task 3.4,
+  prev = a5b6e4d70, `ctest --preset all -R
+  'prev|corpus|compiler_|site_examples'`, 1198 tests): no CD source
+  changes (`corpus_cd_prev` passed), and of the project's tests only
+  `compiler-quick-cmp-whole-const` (the case `long_bit_pattern`, 31332 ->
+  31380 bytes) and the new test with its child (17968 -> 18532 bytes; the
+  child compiles); no source of `tests/blitz2` has such a comparison.
