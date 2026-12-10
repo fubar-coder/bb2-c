@@ -1,0 +1,30 @@
+# compiler-resident-const-redefine-cerr.test.bas: the originals (1.95 and
+# 2.10) stop the driver's compile at the CERR in the second pass, and the
+# compiles after it (again, other) in their first
+fixed-orig = 1361
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+files = ["r.bb2|@TESTDATA@/compiler-resident-const-redefine.res", "other.bb2|@TESTDATA@/compiler-resident-const-redefine-other"]
+jobline = ["resident=r|CORPUS:r.bb2|CORPUS:out/r.res", "job=again|@DRIVER@|CORPUS:out/again||keep", "job=other|CORPUS:other.bb2|CORPUS:out/other||keep"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[asserts]
+"compile.again" = "== ok"
+"compile.other" = "== ok"
+
+[deviations."compiler=orig195"]
+"compile" = "contains \"rk is not 1 at its first use\""
+"compile.again" = "contains \"rk is not 1 at its first use\""
+"compile.other" = "contains \"rk is not 1 in another source\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig210"]
+"compile" = "contains \"rk is not 1 at its first use\""
+"compile.again" = "contains \"rk is not 1 at its first use\""
+"compile.other" = "contains \"rk is not 1 in another source\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

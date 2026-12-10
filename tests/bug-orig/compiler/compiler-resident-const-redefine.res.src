@@ -1,0 +1,6 @@
+; the resident of compiler-resident-const-redefine and its -cerr and -dcb
+; tests: four constants, rk, rw and rc are redefined by the tests' sources
+#rk=1
+#rw=320
+#rs=1
+#rc=1

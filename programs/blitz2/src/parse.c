@@ -1126,11 +1126,16 @@ void freevars(struct var *v)
     }
 }
 
-/* blitz2.s:7878 freelabels - free up label structs from firstlabel on... */
+/* blitz2.s:7878 freelabels - free up label structs from firstlabel on...
+   Fixed (#1361): the residents' constants that the source redefined get
+   their values back (resconrestore); the original kept the redefinition
+   in the resident, for the next pass and the next compiles */
 void freelabels(void)
 {
     struct label *last = lastrescon;
     struct label *l = last->next, *dead;
+
+    resconrestore();
     last->next = NULL;
     while (l) {
         ULONG refs = (ULONG)l->refs;

@@ -233,6 +233,7 @@ void compile(void)
     numincs = 0;
     intstring = 0;
     smallpass = 0;
+    resconrestore();            /* Fixed (#1361): the residents' values, before fixdebugconst */
     fixdebugconst();            /* change debug-constant */
     typewarnstart();            /* the type warnings of this compile */
     ext_compilestart();
@@ -1432,7 +1433,13 @@ static void handleconst(void)
        (Fixed (#972, intended deviation; AmiBlitz3 gives 0 as well)).
        A later "#c" for a constant with a value keeps the value. */
     if (c == '=') {
-        l->pc = evalconst2(NULL, NULL);       /* .asscon */
+        ULONG v = evalconst2(NULL, NULL);     /* .asscon */
+
+        /* Fixed (#1361): a resident's constant gets its value back at the
+           start of the next pass (freelabels) and compile; the original
+           wrote the value into the resident for good */
+        resconsave(l);
+        l->pc = v;
         setconstpattern(l, evalconstpat);     /* a pattern: one $ or % number in it (Q20) */
     }
 }

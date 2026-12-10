@@ -148,6 +148,16 @@ void menu5(void);       /* Make Resident */
 void loadres(void);     /* load all residents of resbuff (own error recovery) */
 void freeres(void);     /* reset resident lists, then freeres2 */
 void freeres2(void);    /* UnLoadSeg all resbuff entries */
+/* No asm counterpart (Fixed (#1361)): a resident's constant redefined by
+   the source keeps the redefinition only for the rest of the pass, as a
+   constant of the source.  resconsave (handleconst, before the new value)
+   saves the value of l if it is a constant of a loaded resident, once per
+   pass; resconrestore gives the saved values back (freelabels: the start
+   of every pass and the end of a failed compile; compile: before
+   fixdebugconst); freeres drops them.  Out of memory for the entry is
+   nomemerr. */
+void resconsave(struct label *l);
+void resconrestore(void);
 void runerropts(void);  /* runtime error options requester */
 
 /* loader helpers: p = cursor in the loaded hunk, returns the advanced cursor */
