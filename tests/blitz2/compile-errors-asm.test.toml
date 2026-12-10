@@ -1,0 +1,38 @@
+# compile-errors-asm.test.bas: operand checks of the inline assembler; each data
+# source ends a compile with one message at its line.  Blitz2 1.95 and the port
+# agree (measured).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"trap16.bas" = "basic-compile"
+"addq9.bas" = "basic-compile"
+"addq0.bas" = "basic-compile"
+"noop.bas" = "basic-compile"
+"nodest.bas" = "basic-compile"
+"exg.bas" = "basic-compile"
+"addx.bas" = "basic-compile"
+"cmpm.bas" = "basic-compile"
+"movem.bas" = "basic-compile"
+"bnereg.bas" = "basic-compile"
+"dbra.bas" = "basic-compile"
+"leamode.bas" = "basic-compile"
+"locallabel.bas" = "basic-compile"
+
+[asserts]
+"data.trap16.bas" = "== \"error 2 Illegal Trap Vector\""
+"data.addq9.bas" = "== \"error 2 Illegal Immediate Value\""
+"data.addq0.bas" = "== \"error 2 Illegal Immediate Value\""
+"data.noop.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.nodest.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.exg.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.addx.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.cmpm.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.movem.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.bnereg.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.dbra.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.leamode.bas" = "== \"error 2 Illegal Assembler Addressing Mode\""
+"data.locallabel.bas" = "== \"error 2 Illegal Local Name\""
