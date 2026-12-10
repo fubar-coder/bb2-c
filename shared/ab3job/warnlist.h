@@ -26,6 +26,8 @@
     X(DATAFRAC, "datafrac")     /* a Data.b value with a fraction */       \
     X(QUICKWRAP, "quickwrap")   /* a whole constant that wraps in a Quick */ \
     X(CONSTFRAC, "constfrac")   /* a fraction cut from a constant (a bit     \
-                                   operand, a shift count) */
+                                   operand, a shift count) */                \
+    X(DECWRAP, "decwrap")       /* a decimal constant calculation beyond the \
+                                   Long range keeps its low 32 bits */
 
 #endif

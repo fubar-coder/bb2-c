@@ -25,7 +25,7 @@ const char ab3args_usage[] =
     "                     LIST: all, none, NAME, -NAME, comma-separated,\n"
     "                     left to right; NAME: resclash, divfrac,\n"
     "                     divquick, floattop, shiftfrac, shiftwrap,\n"
-    "                     longwrap, datafrac, quickwrap, constfrac\n"
+    "                     longwrap, datafrac, quickwrap, constfrac, decwrap\n"
     "  -h, -help          this text\n"
     "blitz2-ab3 only compiles; the editor is started with blitz2.\n";
 
@@ -41,7 +41,7 @@ const char ab3args_usage_bb2[] =
     "                     LIST: all, none, NAME, -NAME, comma-separated,\n"
     "                     left to right; NAME: resclash, divfrac,\n"
     "                     divquick, floattop, shiftfrac, shiftwrap,\n"
-    "                     longwrap, datafrac, quickwrap, constfrac\n"
+    "                     longwrap, datafrac, quickwrap, constfrac, decwrap\n"
     "  -h, -help          this text\n";
 
 /* the names by number (enum ab3job_warning, warnlist.h); the usage text

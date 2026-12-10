@@ -1866,6 +1866,7 @@ struct em_tnode {
     enum em_op op;              /* TN_BIN */
     int t;                      /* TN_VAR: TB..TF */
     char text[40];              /* TN_VAR: its value; TN_CONST: the literal without a sign */
+    int pattern;                /* TN_CONST: written with $ or % (its text the decimal value) */
     struct em_tnode *l, *r;     /* TN_BIN; TN_NEG, TN_NOT: l */
 };
 
@@ -1995,6 +1996,7 @@ static struct em_tnode *pnumber(struct parser *ps)
         int32_t s = (int32_t)(uint32_t)v;
 
         ps->p = end;
+        n->pattern = 1;
         if (s < 0) {
             /* bit 31 set: the Long it is, as a negated literal */
             struct em_tnode *m = pnew(ps, TN_NEG);
@@ -2498,7 +2500,9 @@ enum { K_W = 1, K_Q = TQ, K_F = TF, K_P = 6 };      /* K_P: a constant with a po
 enum {
     TSR_ROOT = 1,               /* the whole expression */
     TSR_C1 = 2,                 /* only through + - * / and the unary minus (the whole-division exception) */
-    TSR_E = 4                   /* only through + - (the shift exception) */
+    TSR_E = 4,                  /* only through + - (the shift exception) */
+    TSR_A = 8                   /* only through + - * / MOD and the unary minus (a whole
+                                   destination takes the operation, #1321) */
 };
 
 /* what a node's parent tells it about the other operand of its operator */
@@ -2526,10 +2530,14 @@ struct tty {
        whole-division exception (divfrac), a whole / beside a Quick
        (divquick), the top operation under a Float (floattop) */
     int c1, c3, ftopw;
+    int decq;                   /* a decimal calculation beyond the Long range of Quick class (#1321) */
 };
 
 struct tv {
     int k, n;
+    int xk;                     /* K_W: 1 x is the exact value of a decimal literal, 2 of a
+                                   decimal calculation (#1321), which its operator takes */
+    int64_t x;
     int64_t v;                  /* K_W: the value in its width; K_Q: value * 65536 */
     uint32_t f;                 /* K_F */
     int jwrap;
@@ -2633,6 +2641,120 @@ static int arith_op(enum em_op o)
     return o == EM_ADD || o == EM_SUB || o == EM_MUL || o == EM_DIV || o == EM_MOD;
 }
 
+/* The decimal calculations (#1321; spec compiler/expression-types, "A
+   decimal constant calculation beyond the Long range keeps its exact
+   value", "The notation of a whole constant decides only its type"; the
+   user's decisions of 2026-12-09 and 2026-12-10, round first-release,
+   entries "#1321/#1325 after the measurement" and "decimal-constant-
+   intent: open questions, first part", and D-057): a subtree of whole
+   constants, + - * / MOD and minus signs is none, one with a $ or %
+   number (a Long that wraps), a decimal literal (no operator), a decimal
+   calculation inside the Long range, with a part beyond it, with a part
+   beyond -(2^47-1) to 2^47-1 ("Numeric Over Flow") */
+enum { DC_NOT, DC_PAT, DC_LIT, DC_IN, DC_PART, DC_OVER };
+#define DC_MAX (((int64_t)1 << 47) - 1)
+
+/* x op y exactly as the whole operations (/ towards zero, MOD with the
+   divisor's sign, by 0 0); 1 beyond -(2^47-1) to 2^47-1 */
+static int dc_op(enum em_op op, int64_t x, int64_t y, int64_t *r)
+{
+    __int128 v;
+
+    switch (op) {
+    case EM_ADD: v = (__int128)x + y; break;
+    case EM_SUB: v = (__int128)x - y; break;
+    case EM_MUL: v = (__int128)x * y; break;
+    case EM_DIV: v = y ? x / y : 0; break;
+    default:
+        v = y ? x % y : 0;
+        if (v && ((v < 0) != (y < 0)))
+            v += y;
+        break;
+    }
+    if (v > DC_MAX || v < -DC_MAX)
+        return 1;
+    *r = (int64_t)v;
+    return 0;
+}
+
+static int dc_long(int64_t v)
+{
+    return v >= INT32_MIN && v <= INT32_MAX;
+}
+
+static int dc_of(const struct em_tnode *n, int64_t *v)
+{
+    int a, b;
+    int64_t x, y;
+
+    *v = 0;
+    switch (n->kind) {
+    case TN_CONST:
+        if (strchr(n->text, '.'))
+            return DC_NOT;
+        if (n->pattern)
+            return DC_PAT;
+        *v = (int64_t)rat_text(n->text).n;
+        return DC_LIT;
+    case TN_NEG:
+        a = dc_of(n->l, &x);
+        *v = -x;
+        return a;
+    case TN_BIN:
+        if (!arith_op(n->op))
+            return DC_NOT;
+        a = dc_of(n->l, &x);
+        b = dc_of(n->r, &y);
+        if (a == DC_NOT || b == DC_NOT)
+            return DC_NOT;
+        if (a == DC_PAT || b == DC_PAT)
+            return DC_PAT;
+        if (a == DC_OVER || b == DC_OVER || dc_op(n->op, x, y, v))
+            return DC_OVER;
+        return a == DC_PART || b == DC_PART || !dc_long(x) || !dc_long(y) || !dc_long(*v) ? DC_PART : DC_IN;
+    default: return DC_NOT;
+    }
+}
+
+/* a calculation of whole constants with an operator */
+static int dc_whole(const struct em_tnode *n)
+{
+    int64_t v;
+
+    return n->kind == TN_BIN && dc_of(n, &v) != DC_NOT;
+}
+
+/* a decimal calculation whose value is beyond the Long range (and inside
+   -(2^47-1) to 2^47-1): a 48.16 constant where its consumer needs no
+   whole value */
+static int dc_big(const struct em_tnode *n, int64_t *v)
+{
+    return (n->kind == TN_BIN || n->kind == TN_NEG) && dc_of(n, v) == DC_PART && !dc_long(*v);
+}
+
+/* the decimal calculation d beyond the Long range, the operand of the
+   binary operator n beside o of class ko (width on), n reached as reach:
+   a 48.16 constant ("decimal everywhere", "By the value's use", Q3, Q4,
+   Q8, Q16, Q19, D-057): beside a Quick or a Float, an operand of ^, an
+   ordering comparison, = or <> beside a constant or with a value outside
+   the unsigned range of the other operand's width, beside a whole operand
+   of + - * / MOD unless a Byte, Word, Long or Quick destination takes the
+   operation through arithmetic operators only; not a bit operand */
+static int dc_q48(const struct tsr *t, const struct em_tnode *n, const struct em_tnode *o, int64_t v, int ko,
+                  int on, int reach)
+{
+    if (n->op == EM_POW)
+        return 1;
+    if (em_op_is_compare(n->op)) {
+        if (n->op != EM_EQ && n->op != EM_NE)
+            return 1;
+        return is_consttree(o) || ko != K_W || on != 32 || v < 0 || v > (int64_t)0xffffffff;
+    }
+    if (!arith_op(n->op))
+        return 0;
+    return ko != K_W || !((reach & TSR_A) && t->dest >= TB && t->dest <= TQ);
+}
+
 /* the class of n reached by reach, told sib about the other operand */
 static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, int sib, struct tty *o)
 {
@@ -2671,7 +2793,7 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
            Quick a Quick (D3); a whole / under it keeps its fraction beside a
            Quick as without it (decision "2026-11-28 type-system-rework C3
            through a unary minus": NPrint q+-(w/2) -1) */
-        o->lreach = reach & TSR_C1;
+        o->lreach = reach & (TSR_C1 | TSR_A);
         o->lsib = pc_node(n->l) || sib == K_Q || sib == SIB_Q48 ? sib : SIB_NONE;
         tsr_class(t, n->l, o->lreach, o->lsib, &a);
         o->refused = a.refused;
@@ -2679,6 +2801,15 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         o->div = a.div;
         if (a.k == K_W)
             o->n = wider(a.n);
+        {
+            int64_t v;
+
+            /* a decimal calculation beyond the Long range told to be 48.16 (#1321) */
+            if (a.k == K_W && sib == SIB_Q48 && dc_big(n, &v)) {
+                o->k = K_Q;
+                o->div = 0;
+            }
+        }
         return;
     case TN_NOT:
         /* bit operators take whole operands, a Quick rounded down; a Float
@@ -2727,12 +2858,15 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
         return;
     }
     {
-        int r = 0, ka, kb, q48;
+        int r = 0, ka, kb, q48, dl = 0, dr = 0;
+        int64_t dv;
 
         if ((reach & TSR_C1) && (arith_op(n->op) && n->op != EM_MOD))
             r |= TSR_C1;
         if ((reach & TSR_E) && (n->op == EM_ADD || n->op == EM_SUB))
             r |= TSR_E;
+        if ((reach & TSR_A) && arith_op(n->op))
+            r |= TSR_A;
         o->lreach = o->rreach = r;
         tsr_class(t, n->l, r, SIB_PROBE, &a);
         tsr_class(t, n->r, r, SIB_PROBE, &b);
@@ -2764,13 +2898,28 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
             if (b.div && ka == K_Q)
                 kb = K_Q;
         }
+        /* a decimal calculation beyond the Long range as an operand where
+           it is a 48.16 constant (#1321); n not itself a calculation of
+           whole constants */
+        if (!dc_whole(n)) {
+            int64_t v;
+
+            if (ka == K_W && dc_big(n->l, &v) && dc_q48(t, n, n->r, v, kb, b.n, reach)) {
+                ka = K_Q;
+                dl = 1;
+            }
+            if (kb == K_W && dc_big(n->r, &v) && dc_q48(t, n, n->l, v, ka, a.n, reach)) {
+                kb = K_Q;
+                dr = 1;
+            }
+        }
         o->lsib = kb;
         o->rsib = ka;
         /* a literal beside a Quick-class operand of + - * / MOD or a
            comparison may be a 48.16 constant (#1250) */
-        if (q48 && kb == K_Q && (pc_node(n->l) || wc_big(n->l)))
+        if ((q48 && kb == K_Q && (pc_node(n->l) || wc_big(n->l))) || dl)
             o->lsib = SIB_Q48;
-        if (q48 && ka == K_Q && (pc_node(n->r) || wc_big(n->r)))
+        if ((q48 && ka == K_Q && (pc_node(n->r) || wc_big(n->r))) || dr)
             o->rsib = SIB_Q48;
         if (a.div && ka == K_W)
             o->lsib = SIB_NONE; /* a whole / that stays whole is not told of a Quick */
@@ -2821,6 +2970,8 @@ static void tsr_class(const struct tsr *t, const struct em_tnode *n, int reach, 
             o->k = t->dest, o->c1 = 1;
         else if (n->op == EM_DIV && sib == K_Q)
             o->k = K_Q, o->c3 = 1;      /* C3, told by the parent */
+        else if (sib == SIB_Q48 && dc_big(n, &dv))
+            o->k = K_Q, o->decq = 1;    /* a decimal calculation beyond the Long range (#1321) */
         else {
             o->k = K_W;
             o->n = wider(tmax(a.n, b.n));
@@ -2849,10 +3000,17 @@ static int64_t tv_whole(const struct tv *a)
     return (int32_t)(uint32_t)(uint64_t)(a->v >> 16);
 }
 
+/* the whole value an operation takes: a decimal calculation's exact one
+   (#1321), else the value in its width */
+static int64_t tv_wv(const struct tv *a)
+{
+    return a->xk == 2 ? a->x : a->v;
+}
+
 /* as 48.16 (value * 65536) */
 static __int128 tv_q(const struct tv *a)
 {
-    return a->k == K_W ? (__int128)a->v * 65536 : (__int128)a->v;
+    return a->k == K_W ? (__int128)tv_wv(a) * 65536 : (__int128)a->v;
 }
 
 /* as a Float, a Quick or 48.16 with its fraction ("direction") */
@@ -2860,6 +3018,8 @@ static uint32_t tv_f(const struct tv *a)
 {
     if (a->k == K_F)
         return a->f;
+    if (a->k == K_W && !dc_long(tv_wv(a)))
+        return ffp_dbl((double)tv_wv(a));    /* a decimal calculation's exact value (#1321) */
     if (a->k == K_W)
         return mf_flt((int32_t)a->v);
     if (a->v >= INT32_MIN && a->v <= INT32_MAX)
@@ -3057,6 +3217,10 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
     case TN_CONST: {
         struct rat x = rat_text(n->text);
 
+        if (!strchr(n->text, '.') && !n->pattern && x.ok) {
+            o->x = (int64_t)x.n;        /* a decimal whole literal's exact value (#1321) */
+            o->xk = 1;
+        }
         if (ty.k == K_W)
             o->v = (int32_t)(uint32_t)(uint64_t)(x.ok ? (int64_t)x.n : 0);
         else if (ty.k == K_Q) {
@@ -3073,9 +3237,13 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
     case TN_NEG:
         if (tsr_eval(t, n->l, ty.lreach, ty.lsib, &a))
             return 1;
-        if (a.k == K_W)
+        if (a.k == K_W) {
             o->v = wrapw(-a.v, ty.n);
-        else if (a.k == K_Q)
+            if (a.xk) {
+                o->x = -a.x;
+                o->xk = a.xk;
+            }
+        } else if (a.k == K_Q)
             o->v = (int64_t)(0 - (uint64_t)a.v);
         else
             o->f = mf_neg(a.f);
@@ -3213,7 +3381,14 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         /* 48.16, a product or quotient cut down to 1/65536 ("Q1 Immer
            abrunden") */
         __int128 x = tv_q(&a), y = tv_q(&b), r;
+        int64_t w;
 
+        if (ty.decq && a.xk && b.xk) {
+            /* a decimal calculation beyond the Long range: its exact
+               whole value (#1321) */
+            o->v = dc_op(n->op, a.x, b.x, &w) ? 0 : w * 65536;
+            return 0;
+        }
         switch (n->op) {
         case EM_ADD: r = x + y; break;
         case EM_SUB: r = x - y; break;
@@ -3224,6 +3399,15 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
         if (r > INT64_MAX || r < INT64_MIN)
             t->e->flags |= EM_F_OVF;
         o->v = (int64_t)(uint64_t)(unsigned __int128)r;
+        return 0;
+    }
+    if (a.xk && b.xk && !dc_op(n->op, a.x, b.x, &o->x)) {
+        /* a calculation of decimal whole constants with their exact
+           values (#1321) */
+        o->xk = 2;
+        if (wrapw(o->x, ty.n) != o->x)
+            t->e->flags |= EM_F_OVF;
+        o->v = wrapw(o->x, ty.n);
         return 0;
     }
     {
@@ -3364,9 +3548,18 @@ static void tsr_convert(struct tsr *t, const struct tv *a, struct reg *r)
 }
 
 /* one evaluation of the root: 0, 1 refused */
+/* what the root is told: a decimal calculation beyond the Long range
+   without a destination or under a Float one is a 48.16 constant (#1321) */
+static int tsr_rootsib(const struct tsr *t, const struct em_tnode *root)
+{
+    int64_t v;
+
+    return (t->dest == 0 || t->dest == TF) && dc_big(root, &v) ? SIB_Q48 : SIB_NONE;
+}
+
 static int tsr_run(struct tsr *t, const struct em_tnode *root, struct reg *r, struct tv *a)
 {
-    if (tsr_eval(t, root, TSR_ROOT | TSR_C1 | TSR_E, SIB_NONE, a))
+    if (tsr_eval(t, root, TSR_ROOT | TSR_C1 | TSR_E | TSR_A, tsr_rootsib(t, root), a))
         return 1;
     tsr_convert(t, a, r);
     return 0;
@@ -3613,7 +3806,8 @@ void em_expr_eval(const struct em_expr *x, enum em_ctx ctx, uint64_t rules, stru
     if (rules & EM_R_TSR) {
         struct tsr t = { .e = &e, .dest = asked, .powscale = 1 };
 
-        if (tsr_sig(&t, x->root, TSR_ROOT | TSR_C1 | TSR_E, SIB_NONE, out->sig, sizeof out->sig))
+        if (tsr_sig(&t, x->root, TSR_ROOT | TSR_C1 | TSR_E | TSR_A, tsr_rootsib(&t, x->root), out->sig,
+                    sizeof out->sig))
             strcpy(out->sig, "!");
     }
     e.cd = (rules & EM_R_CDLIB) != 0;

@@ -169,6 +169,7 @@ struct tree {
 
             p = end;
             n->den = 1;
+            n->pattern = 1;     // the notation (#1321, quickwrap)
             if (s < 0) {
                 exprtyping_node *m = node(ETN_NEG);
 

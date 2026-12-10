@@ -665,16 +665,33 @@ static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Fraction of a Data.b value discarded",                 /* datafrac */
     "Whole constant wraps in a Quick",                      /* quickwrap */
     "Fraction of a constant discarded",                     /* constfrac */
+    "Decimal constant beyond the Long range wraps",         /* decwrap */
 };
 
 /* typewarnon: the compile's first pass runs (only it reports);
-   typewarnfirst: the next pass is the first */
-static UBYTE typewarnfirst, typewarnon;
+   typewarnfirst: the next pass is the first; typewarnasm: the operands of
+   the inline assembler have not been evaluated yet (asmfixer) */
+static UBYTE typewarnfirst, typewarnon, typewarnasm;
 
 void typewarnstart(void)
 {
     typewarnfirst = 1;
     typewarnon = 0;
+    typewarnasm = 1;
+}
+
+UBYTE typewarnasmstart(void)
+{
+    UBYTE on = typewarnon;
+
+    typewarnon = typewarnasm;
+    typewarnasm = 0;
+    return on;
+}
+
+void typewarnasmend(UBYTE on)
+{
+    typewarnon = on;
 }
 
 void typewarnpass(void)

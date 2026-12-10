@@ -262,9 +262,40 @@ static int has_qcls(const struct exprtyping_node *n)
    0 (a constant divisor 0 is the compile error "Division by Zero"). */
 struct cv {
     unsigned char k;            /* ET_BYTE, ET_WORD, ET_LONG (whole), ET_QUICK (48.16), ET_FLOAT */
+    unsigned char xk;           /* whole: 1 x is the exact value of a decimal literal (and its
+                                   minus signs), 2 of a decimal calculation (#1321): its operator
+                                   takes x, not v; 0 none (a $ or % number in it) */
     int64_t v;                  /* whole: the value in its width; ET_QUICK: value * 65536 */
+    int64_t x;                  /* xk: the exact whole value, within -(2^47-1) to 2^47-1 */
     struct rq f;                /* ET_FLOAT: the value */
 };
+
+/* the largest magnitude of a decimal calculation (#1321): beyond it
+   "Numeric Over Flow" */
+#define DC_MAX (((int64_t)1 << 47) - 1)
+
+/* Fixed (#1321): the whole operation op (+ - * / Mod) of the exact values
+   x and y, as the variable form's whole operations (/ towards zero, Mod
+   with the divisor's sign; by 0 0: the compile error is the divisor's),
+   in *r; 1 when it is beyond -(2^47-1) to 2^47-1 */
+static __attribute__((noinline)) int dc_op(unsigned op, int64_t x, int64_t y, int64_t *r)
+{
+    switch (op) {
+    case ETO_ADD: *r = x + y; break;
+    case ETO_SUB: *r = x - y; break;
+    case ETO_MUL:
+        if (exprarith_mulovf(x, y, r))
+            return 1;
+        break;
+    case ETO_DIV: *r = y ? x / y : 0; break;
+    default:
+        *r = y ? x % y : 0;
+        if (*r && (*r < 0) != (y < 0))
+            *r += y;
+        break;
+    }
+    return *r > DC_MAX || *r < -DC_MAX;
+}
 
 static int cv_iswhole(unsigned k)
 {
@@ -287,17 +318,24 @@ static int64_t cv_whole(const struct cv *a)
     return a->f.ok ? rq_floor(a->f) : 0;
 }
 
+/* the whole value an operation takes: a decimal calculation's exact one
+   (#1321), else the value in its width */
+static int64_t cv_wv(const struct cv *a)
+{
+    return a->xk == 2 ? a->x : a->v;
+}
+
 /* the value as 48.16 (value * 65536) */
 static __attribute__((noinline)) int64_t cv_q(const struct cv *a)
 {
-    return cv_iswhole(a->k) ? a->v * 65536 : a->v;
+    return cv_iswhole(a->k) ? cv_wv(a) * 65536 : a->v;
 }
 
 /* the value as a rational */
 static struct rq cv_rq(const struct cv *a)
 {
     if (cv_iswhole(a->k))
-        return rq_int(a->v);
+        return rq_int(cv_wv(a));
     if (a->k == ET_QUICK)
         return rq_make(a->v, 65536, 1);
     return a->f;
@@ -376,6 +414,12 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
     o.f = rq_int(0);
     switch (n->kind) {
     case ETN_CONST:
+        if (!n->point && !n->flt && !n->pattern && n->den == 1) {
+            /* a decimal whole literal or #constant: its exact value for a
+               calculation of it (#1321) */
+            o.x = n->qset ? n->q / 65536 : n->num;
+            o.xk = 1;
+        }
         if (cv_iswhole(o.k))
             o.v = (int32_t)(uint32_t)(uint64_t)(n->den > 1 ? n->num / n->den : n->num);
         else if (o.k == ET_QUICK)
@@ -393,9 +437,13 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
     case ETN_NEG:
         /* a run of an even number of minus signs: the operand's value in
            the node's class (each sign negates in it) */
-        if (cv_iswhole(o.k))
+        if (cv_iswhole(o.k)) {
             o.v = cv_wrap(n->even ? a.v : -a.v, o.k);
-        else if (o.k == ET_QUICK)
+            if (a.xk) {
+                o.x = n->even ? a.x : -a.x;
+                o.xk = a.xk;
+            }
+        } else if (o.k == ET_QUICK)
             o.v = n->even ? cv_q(&a) : (int64_t)((uint64_t)0 - (uint64_t)cv_q(&a));
         else
             o.f = n->even ? cv_rq(&a) : rq_op(rq_int(0), cv_rq(&a), '-');
@@ -463,8 +511,29 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
     if (o.k == ET_QUICK) {
         int64_t y = cv_q(&b);
 
+        if (n->decq && a.xk && b.xk) {
+            /* Fixed (#1321): a decimal calculation beyond the Long range
+               classed 48.16: its exact whole value */
+            int64_t r;
+
+            o.v = dc_op(op, a.x, b.x, &r) ? 0 : r * 65536;
+            return o;
+        }
         o.v = (op == ETO_DIV || op == ETO_MOD) && !y ? 0 : exprarith_q48_down(op, cv_q(&a), y, &f);
         return o;
+    }
+    if (a.xk && b.xk) {
+        /* Fixed (#1321): a calculation of decimal whole constants is
+           computed with their exact values (its low bits are those of the
+           Long arithmetic but for / and Mod) */
+        int64_t r;
+
+        if (!dc_op(op, a.x, b.x, &r)) {
+            o.x = r;
+            o.xk = 2;
+            o.v = cv_wrap(r, o.k);
+            return o;
+        }
     }
     {
         int64_t x = a.v, y = b.v, r;
@@ -488,7 +557,7 @@ static __attribute__((noinline)) struct cv cv_node(const struct exprtyping_node 
 
 /* the walk: down the left operands, up with each node's value from the
    one below it (its right operand by recursion) */
-static struct cv cls_val(const struct exprtyping_node *top)
+static struct cv cv_walk(const struct exprtyping_node *top)
 {
     struct exprtyping_node *n = (struct exprtyping_node *)top;
     struct cv a, b;
@@ -504,9 +573,20 @@ static struct cv cls_val(const struct exprtyping_node *top)
     while (n != top) {
         n = n->up;
         if (n->kind == ETN_BIN)
-            b = cls_val(n->r);
+            b = cv_walk(n->r);
         a = cv_node(n, &a, &b);
     }
+    return a;
+}
+
+/* the value of the constant subtree n in its class: a whole one in its
+   width (a decimal calculation beyond the Long range classed whole: its
+   low 32 bits, #1321) */
+static struct cv cls_val(const struct exprtyping_node *n)
+{
+    struct cv a = cv_walk(n);
+
+    a.xk = 0;
     return a;
 }
 
@@ -2080,8 +2160,9 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
 
 enum { CK_W = 1, CK_Q = ET_QUICK, CK_F = ET_FLOAT, CK_P = 6 };   /* CK_P: a constant with a point, not decided */
 
-/* how a node is reached from the root */
-enum { CR_ROOT = 1, CR_C1 = 2, CR_E = 4 };
+/* how a node is reached from the root (CR_A: only through + - * / Mod and
+   the unary minus, #1321) */
+enum { CR_ROOT = 1, CR_C1 = 2, CR_E = 4, CR_A = 8 };
 
 /* what a node is told about the other operand of its operator (else CK_W,
    CK_Q, CK_F: the other operand's class) */
@@ -2104,6 +2185,133 @@ static int cls_arith(unsigned op)
 static unsigned cls_wider(unsigned n)
 {
     return n == 8 ? 16 : 32;
+}
+
+/* ------------------------------------- the decimal calculations (#1321) */
+
+/* What a subtree is as a calculation of whole constants (dc_of; spec
+   compiler/expression-types, "A decimal constant calculation beyond the
+   Long range keeps its exact value", "The notation of a whole constant
+   decides only its type"): none (another leaf or operator), one with a
+   pattern (a $ or % number, or a #constant whose definition has one: a
+   Long that wraps), a decimal literal or #constant and its minus signs
+   (no operator), a decimal calculation with every part inside the Long
+   range, one with a part beyond it, one with a part beyond -(2^47-1) to
+   2^47-1 */
+enum { DC_NOT, DC_PAT, DC_LIT, DC_IN, DC_PART, DC_OVER };
+
+static int dc_long(int64_t v)
+{
+    return v >= INT32_MIN && v <= INT32_MAX;
+}
+
+/* the state of n from its operands' (kept in them) */
+static void dc_node(struct exprtyping_node *n)
+{
+    unsigned s = DC_NOT;
+    int64_t v = 0;
+
+    switch (n->kind) {
+    case ETN_CONST:
+        if (n->point || n->flt || n->den != 1)
+            s = DC_NOT;
+        else if (n->pattern)
+            s = DC_PAT;
+        else {
+            s = DC_LIT;
+            v = n->qset ? n->q / 65536 : n->num;
+        }
+        break;
+    case ETN_NEG:
+        s = n->l->dst - 1u;
+        v = -n->l->dval;
+        break;
+    case ETN_BIN: {
+        unsigned a = n->l->dst - 1u, b = n->r->dst - 1u;
+
+        if (!cls_arith(n->op) || a == DC_NOT || b == DC_NOT)
+            s = DC_NOT;
+        else if (a == DC_PAT || b == DC_PAT)
+            s = DC_PAT;
+        else if (a == DC_OVER || b == DC_OVER || dc_op(n->op, n->l->dval, n->r->dval, &v))
+            s = DC_OVER;
+        else if (a == DC_PART || b == DC_PART || !dc_long(n->l->dval) || !dc_long(n->r->dval) || !dc_long(v))
+            s = DC_PART;
+        else
+            s = DC_IN;
+        break;
+    }
+    default: break;
+    }
+    n->dst = (unsigned char)(s + 1);
+    n->dval = s >= DC_LIT ? v : 0;
+}
+
+/* the state of the subtree n (DC_*), kept in its nodes (a subtree does
+   not change once built); down the left operands, the right ones by
+   recursion */
+static unsigned dc_of(const struct exprtyping_node *top)
+{
+    struct exprtyping_node *n = (struct exprtyping_node *)top;
+
+    stackcheck();
+    while (!n->dst && (n->kind == ETN_NEG || n->kind == ETN_BIN)) {
+        if (n->kind == ETN_BIN)
+            dc_of(n->r);
+        n->l->up = n;
+        n = n->l;
+    }
+    if (!n->dst)
+        dc_node(n);
+    while (n != top) {
+        n = n->up;
+        dc_node(n);
+    }
+    return top->dst - 1u;
+}
+
+/* n is a calculation of whole constants (with an operator or not) */
+static int dc_whole(const struct exprtyping_node *n)
+{
+    return n->kind == ETN_BIN && dc_of(n) != DC_NOT;
+}
+
+/* n is a decimal calculation (with an operator) whose value is beyond the
+   Long range and inside -(2^47-1) to 2^47-1: a 48.16 constant where its
+   consumer needs no whole value */
+static int dc_big(const struct exprtyping_node *n)
+{
+    return (n->kind == ETN_BIN || n->kind == ETN_NEG) && dc_of(n) == DC_PART && !dc_long(n->dval);
+}
+
+/* the decimal calculation d beyond the Long range (dc_big) is the operand
+   of the binary operator n (not a calculation of whole constants itself),
+   the other operand o of class ko (width on) and reached as reach: it is a
+   48.16 constant there (spec compiler/expression-types, "A decimal
+   constant calculation beyond the Long range keeps its exact value"; the
+   user's decisions of 2026-12-09, round first-release, Q3, Q4, Q8, Q9,
+   D-057, Q16, Q19): beside a Quick or a Float, an operand of ^, in an
+   ordering comparison, in = or <> beside a constant (exact, Q19) or with a
+   value outside the unsigned range of the other operand's width, beside a
+   whole operand of + - * / Mod unless a Byte, Word, Long or Quick
+   destination takes the operation through arithmetic operators only (the
+   whole consumer: its low 32 bits); not as a bit operand (the low 32
+   bits) */
+static int dc_q48(unsigned dest, const struct exprtyping_node *n, const struct exprtyping_node *d,
+                  const struct exprtyping_node *o, unsigned ko, unsigned on, unsigned reach)
+{
+    if (n->op == ETO_POW)
+        return 1;
+    if (exprtype_iscompare(n->op)) {
+        if (n->op != ETO_EQ && n->op != ETO_NE)
+            return 1;
+        /* D-057: beside a Long a value from 2147483648 to 4294967295 is
+           the Long of its bit pattern */
+        return isconst(o) || ko != CK_W || on != 32 || d->dval < 0 || d->dval > (int64_t)0xffffffff;
+    }
+    if (!cls_arith(n->op))
+        return 0;
+    return ko != CK_W || !((reach & CR_A) && dest >= ET_BYTE && dest <= ET_QUICK);
 }
 
 /* a constant with a point that its operands may read as a Quick (not
@@ -2170,7 +2378,7 @@ static void cls_largs(const struct exprtyping_node *n, unsigned reach, unsigned 
                       unsigned *lsib)
 {
     if (n->kind == ETN_NEG) {
-        *lreach = reach & CR_C1;
+        *lreach = reach & (CR_C1 | CR_A);
         *lsib = cls_pc(n->l) || sib == CK_Q || sib == CS_Q48 ? sib : CS_NONE;
     } else if (n->kind == ETN_NOT) {
         *lreach = 0;
@@ -2185,6 +2393,8 @@ static void cls_largs(const struct exprtyping_node *n, unsigned reach, unsigned 
             r |= CR_C1;
         if ((reach & CR_E) && (n->op == ETO_ADD || n->op == ETO_SUB))
             r |= CR_E;
+        if ((reach & CR_A) && cls_arith(n->op))
+            r |= CR_A;
         *lreach = r;
         *lsib = CS_PROBE;
     }
@@ -2229,13 +2439,19 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
     case ETN_NEG:
         /* C1 reaches through it, D and E do not; a constant with a point
            and a whole / under it are read as without it (C3 too) */
-        o->lreach = (unsigned char)(reach & CR_C1);
+        o->lreach = (unsigned char)(reach & (CR_C1 | CR_A));
         o->lsib = (unsigned char)(cls_pc(n->l) || sib == CK_Q || sib == CS_Q48 ? sib : CS_NONE);
         o->refused = a.refused;
         o->k = a.k;
         o->div = a.div;
         if (a.k == CK_W)
             o->n = (unsigned char)cls_wider(a.n);
+        /* Fixed (#1321): a decimal calculation beyond the Long range told
+           to be 48.16 */
+        if (a.k == CK_W && sib == CS_Q48 && dc_big(n)) {
+            o->k = CK_Q;
+            o->div = 0;
+        }
         return;
     case ETN_NOT:
         /* a whole operand, a Quick rounded down; a Float refused; one step
@@ -2274,13 +2490,15 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
     }
     {
         unsigned r = 0, ka, kb;
-        int q48;
+        int q48, dl = 0, dr = 0;
         int bit = is_bit(op);
 
         if ((reach & CR_C1) && cls_arith(op) && op != ETO_MOD)
             r |= CR_C1;
         if ((reach & CR_E) && (op == ETO_ADD || op == ETO_SUB))
             r |= CR_E;
+        if ((reach & CR_A) && cls_arith(op))
+            r |= CR_A;
         o->lreach = o->rreach = (unsigned char)r;
         o->refused = a.refused || b.refused;
         ka = a.k;
@@ -2309,13 +2527,26 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
             if (b.div && ka == CK_Q)
                 kb = CK_Q;
         }
+        /* Fixed (#1321): a decimal calculation beyond the Long range as an
+           operand where it is a 48.16 constant (dc_q48); n not itself a
+           calculation of whole constants (that one decides) */
+        if (!dc_whole(n)) {
+            if (ka == CK_W && dc_big(n->l) && dc_q48(dest, n, n->l, n->r, kb, b.n, reach)) {
+                ka = CK_Q;
+                dl = 1;
+            }
+            if (kb == CK_W && dc_big(n->r) && dc_q48(dest, n, n->r, n->l, ka, a.n, reach)) {
+                kb = CK_Q;
+                dr = 1;
+            }
+        }
         o->lsib = (unsigned char)kb;
         o->rsib = (unsigned char)ka;
         /* a literal beside a Quick-class operand of + - * / Mod or a
            comparison is told so: it may be a 48.16 constant (#1250) */
-        if (q48 && kb == CK_Q && (cls_pc(n->l) || cls_big(n->l)))
+        if ((q48 && kb == CK_Q && (cls_pc(n->l) || cls_big(n->l))) || dl)
             o->lsib = CS_Q48;
-        if (q48 && ka == CK_Q && (cls_pc(n->r) || cls_big(n->r)))
+        if ((q48 && ka == CK_Q && (cls_pc(n->r) || cls_big(n->r))) || dr)
             o->rsib = CS_Q48;
         if (a.div && ka == CK_W)
             o->lsib = CS_NONE;
@@ -2361,11 +2592,14 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
         } else if (op == ETO_DIV && sib == CK_Q) {
             o->k = CK_Q;                /* C3, told by the parent */
             o->exc = ETX_DIVQUICK;
+        } else if (sib == CS_Q48 && dc_big(n)) {
+            /* Fixed (#1321): a calculation of decimal constants whose value
+               is beyond the Long range, told to be 48.16 by its consumer:
+               its exact value (computed whole, cv_node), not the Long
+               wrapped modulo 2^32 of the originals (q<2147483647+1 was
+               false for q=1, f.f=2147483647+1 -2147483648) */
+            o->k = CK_Q;
         } else {
-            /* BUG(orig) (#1321): a calculation of decimal constants whose
-               value is beyond the Long range is a Long here too, so it
-               wraps modulo 2^32 in every consumer (q<2147483647+1 false
-               for q=1, f.f=2147483647+1 -2147483648) */
             o->k = CK_W;
             o->n = (unsigned char)cls_wider(tmax(a.n, b.n));
             o->div = op == ETO_DIV;
@@ -2458,6 +2692,9 @@ static int cls_mark(unsigned dest, struct exprtyping_node *n, unsigned reach, un
             return 1;
         n->cls = (unsigned char)(c.k == CK_W ? (c.n == 8 ? ET_BYTE : c.n == 16 ? ET_WORD : ET_LONG) : c.k);
         n->exc = c.exc;
+        /* a decimal calculation beyond the Long range classed 48.16
+           (#1321): its value the exact whole one (cv_node) */
+        n->decq = (unsigned char)(c.k == CK_Q && sib == CS_Q48 && n->kind == ETN_BIN && dc_big(n));
         /* the left-shift wrap of a whole left operand is the conversion of a
            whole value to a Quick (it wraps, Q12 of 2026-11-29): the mark
            selects the code, it warns only for a Quick left operand (Q15) */
@@ -2494,12 +2731,24 @@ static void cls_clear(struct exprtyping_node *n)
 {
     stackcheck();
     for (;; n = n->l) {
-        n->cls = n->exc = 0;
+        n->cls = n->exc = n->decq = 0;
         if (n->kind == ETN_BIN)
             cls_clear(n->r);
         else if (n->kind != ETN_NEG && n->kind != ETN_NOT)
             return;
     }
+}
+
+/* Fixed (#1321): the root n is a decimal calculation beyond the Long range
+   that its consumer takes as a 48.16 constant: without a wanted type
+   (Print, If, an untyped parameter; a Case: the equality with a Byte, Word
+   or Long Select as dc_q48's, beside any other Select) or under a Float;
+   under a Byte, Word, Long or Quick its low 32 bits */
+static int dc_root(const struct exprtyping_node *n, unsigned want)
+{
+    if (!dc_big(n) || (want != ET_NONE && want != ET_FLOAT))
+        return 0;
+    return n->casew != 32 || n->dval < 0 || n->dval > (int64_t)0xffffffff;
 }
 
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn)
@@ -2508,11 +2757,68 @@ int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *w
     if (!++cls_gen)
         cls_gen = 1;
     /* a literal as the Case of a 48.16 Select is read as beside a
-       Quick-class operand (#1250) */
-    if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E, root->case48 && is_literal(root) ? CS_Q48 : CS_NONE, warn)) {
+       Quick-class operand (#1250); a decimal calculation beyond the Long
+       range as its consumer takes it (#1321) */
+    if (cls_mark(want, root, CR_ROOT | CR_C1 | CR_E | CR_A,
+                 (root->case48 && is_literal(root)) || dc_root(root, want) ? CS_Q48 : CS_NONE, warn)) {
         cls_clear(root);
         *warn = 0;
         return 1;
     }
     return 0;
+}
+
+/* the walk of exprtyping_decimal: the decimal calculations of n, reached
+   from the root through + - * / Mod and minus signs only (arith), the
+   operand of = or <> (eq) */
+static int dc_walk(const struct exprtyping_node *n, unsigned want, int arith, int eq)
+{
+    int r = 0;
+
+    stackcheck();
+    for (;;) {
+        unsigned d = dc_of(n);
+
+        if ((n->kind == ETN_BIN && d != DC_NOT) || (n->kind == ETN_NEG && d >= DC_IN)) {
+            /* a calculation of whole constants (with its minus signs):
+               decimal or with a pattern; its whole value taken (classed
+               whole) where it is beyond the Long range warns but as an
+               operand of = or <> (the bit pattern) and under a Quick
+               destination (the wrap modulo 65536) */
+            if (d == DC_OVER)
+                r |= ETD_OVER;
+            else if (d == DC_PART && !dc_long(n->dval) && n->cls >= ET_BYTE && n->cls <= ET_LONG && !eq
+                     && !(arith && want == ET_QUICK))
+                r |= ETD_WRAP;
+            return r;
+        }
+        switch (n->kind) {
+        case ETN_NEG:
+            n = n->l;
+            eq = 0;
+            break;
+        case ETN_NOT:
+            n = n->l;
+            arith = eq = 0;
+            break;
+        case ETN_BIN: {
+            int a = arith && is_arith(n->op), e = n->op == ETO_EQ || n->op == ETO_NE;
+
+            r |= dc_walk(n->r, want, a, e);
+            n = n->l;
+            arith = a;
+            eq = e;
+            break;
+        }
+        default: return r;
+        }
+    }
+}
+
+int exprtyping_decimal(const struct exprtyping_node *n, unsigned want)
+{
+    if (!n->cls)
+        return 0;
+    /* the Case of a Byte, Word or Long Select is its equality */
+    return dc_walk(n, want, 1, n->casew != 0);
 }

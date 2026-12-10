@@ -3363,9 +3363,10 @@ static UWORD fetchconst(UWORD *type)
     }
 have:
     *type = saved;
-    /* the warning quickwrap: a #constant of $ and % constants is a pattern
-       (Q14 of 2026-11-29; parse.h constpattern), one of a resident, of the
-       AB3 extension and of the debugger too (Q16) */
+    /* the warning quickwrap and the notation (#1321): a #constant whose
+       definition has a $ or % number is a pattern (Q20 of
+       decimal-constant-intent; parse.h constpattern), one of a resident, of
+       the AB3 extension and of the debugger too (Q16 of round tree) */
     litpattern = pattern;
     return (UWORD)fetchnum2(value, type, FALSE);  /* to right type. */
 }
@@ -5161,6 +5162,7 @@ static BOOL p5cpoint, p5cinexact, p5cpattern, p5cflt;  /* the last constant's fa
 static ULONG p5cwhole, p5cffp;
 static struct p5lit p5clit;
 BOOL evalcase48 = FALSE;
+UBYTE evalcasew = 0;
 static struct expract *p5cact;
 static BOOL p5notrelax;
 /* the code functions record what they need and write nothing */
@@ -5391,6 +5393,7 @@ static void p5elemdone(struct expract *prev)
         p->t.inexact = (UBYTE)p5cinexact;
         p->t.flt = (UBYTE)p5cflt;
         p->pattern = (UBYTE)p5cpattern;
+        p->t.pattern = (UBYTE)p5cpattern;  /* the notation (#1321) */
         p->t.q = p5clit.q;
         p->t.qset = (UBYTE)p5clit.qset;
         p->wide = (UBYTE)p5clit.wide;
@@ -5684,8 +5687,10 @@ static UWORD p5exactconst(const struct p5node *p, UWORD x)
         return x;
     /* Fixed (#1318): q<2147483648 compared the low 32 bits of the
        constant as a Long (-2147483648), as in the original, where the
-       literal wraps when it is read */
-    if (x == T_QUICK && !p5fits(v.n, T_LONG))
+       literal wraps when it is read.  Fixed (#1321): a decimal
+       calculation beyond the Long range classed 48.16 (l<2147483647+1)
+       beside a Byte, Word or Long too */
+    if ((x == T_QUICK || p->t.cls == ET_QUICK) && !p5fits(v.n, T_LONG))
         return 0;
     return T_LONG;
 }
@@ -8934,24 +8939,33 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
    compile time; a Float known only at run time does not warn.  quickwrap
    ("A whole constant that wraps in a Quick warns"; the decision of
    2026-11-29, Q12): a constant expression of whole class under a wanted
-   Quick whose value loses bits in the wrap: one of $ and % patterns only
-   (a #constant of them is one too: Q14, parse.h constpattern) beyond
-   -32768..65535 (a pattern of 16 bits fits), any other beyond
-   -32768..32767 (also a left shift at the top: 1 LSL 16, Q15); a whole
-   value known only at run time does not warn.  constfrac ("A fraction cut
+   Quick whose value loses bits in the wrap: a pattern, one with at least
+   one $ or % number or pattern #constant in it (a #constant whose
+   definition has one is a pattern: parse.h constpattern; also a mixed one,
+   $7FFF+1, the user's decision of 2026-12-10, round first-release, Q20 of
+   decimal-constant-intent, "Hmmm, also ich tendiere zu Option 1.";
+   before: of patterns only, Q14 of 2026-11-29), beyond -32768..65535 (a
+   pattern of 16 bits fits), any other beyond -32768..32767 (also a left
+   shift at the top: 1 LSL 16, Q15); a whole value known only at run time
+   does not warn.  constfrac ("A fraction cut
    from a constant warns"; the user's decision of 2026-12-08): a constant
    with a fraction taken as its whole part as a bit operand or shift count
-   (exprtyping_constfrac), one warning for the expression. */
+   (exprtyping_constfrac), one warning for the expression.  decwrap ("A
+   decimal constant that wraps to 32 bits warns", Fixed (#1321)): a
+   decimal calculation beyond the Long range that keeps its low 32 bits
+   where a whole value is needed (exprtyping_decimal), one warning for the
+   expression; a part of one beyond -(2^47-1) to 2^47-1 is "Numeric Over
+   Flow" (p5decimal). */
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
     stackcheck();
     for (;; n = n->l) {
         if (n->kind == ETN_CONST)
             return P5(n)->pattern;
-        if (n->r && !p5pattern(n->r))
-            return FALSE;
-        if (!n->l)
+        if (n->r && p5pattern(n->r))
             return TRUE;
+        if (!n->l)
+            return FALSE;
     }
 }
 
@@ -9031,6 +9045,20 @@ static void p5cmpwhole(struct exprtyping_node *n)
     }
 }
 
+/* Fixed (#1321): the decimal calculations of the classed tree n under the
+   wanted type want: "Numeric Over Flow" for one beyond -(2^47-1) to
+   2^47-1 (also a part of it), the warning decwrap for one beyond the Long
+   range that keeps its low 32 bits (exprtyping_decimal) */
+static void p5decimal(const struct exprtyping_node *n, UWORD want)
+{
+    int d = exprtyping_decimal(n, want);
+
+    if (d & ETD_OVER)
+        overerr();
+    if (d & ETD_WRAP)
+        typewarn(W_DECWRAP);
+}
+
 static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
@@ -9038,6 +9066,7 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
 
     if (exprtyping_classify(n, want, &warn))
         return;
+    p5decimal(n, want);
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
@@ -9130,6 +9159,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             unsigned warn;
             BOOL cls = constmode && !exprtyping_classify(&root->t, ET_LONG, &warn);
 
+            if (cls)
+                p5decimal(&root->t, ET_LONG);   /* #1321 */
             p5divcheck(&root->t, cls);  /* "Division by Zero" */
             if (cfetchmode || constmode)
                 p5constresult(root, TRUE, cls);
@@ -9139,6 +9170,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     /* an address asked for is a Long (no caller asks for one); no type asked (unk) wants none */
     want = unk ? 0 : asked == T_ADDR ? T_LONG : asked;
     root->t.case48 = (UBYTE)(wide && evalcase48);
+    root->t.casew = (UBYTE)(wide ? evalcasew : 0);    /* #1321 */
     if (wide) {
         /* a Case: whether it is a plain constant (selcasefits, #1238) */
         const struct exprtyping_node *k = root->t.kind == ETN_NEG ? root->t.l : &root->t;

@@ -1,5 +1,5 @@
 ; compiler-expr-1235-print-a-01 (#1235) - expression matrix: open cells,
-; context print, value set A, 53 cells
+; context print, value set A, 54 cells
 ; An extension of the port (#1235): the operand-only type system: every
 ; operation is typed by its operands, the destination only converts the
 ; finished value; the original computes by the type so far.
@@ -8,11 +8,11 @@
 ; cells: print-add-l-q-A print-add-q-l-A print-add-q-cl-A
 ; cells: print-add-cl-q-A print-sub-l-q-A print-sub-q-l-A
 ; cells: print-sub-q-cl-A print-sub-cl-q-A print-mul-q-l-A
-; cells: print-div-w-cf-A print-div-l-q-A print-div-cw-cf-A
-; cells: print-div-cl-q-A print-div-cf-l-A print-div-cf-cl-A
-; cells: print-mod-b-f-A print-mod-w-q-A print-mod-w-cf-A
-; cells: print-mod-l-q-A print-mod-l-cf-A print-mod-q-b-A
-; cells: print-mod-q-w-A print-mod-q-l-A print-mod-q-f-A
+; cells: print-mul-cl-cl-A print-div-w-cf-A print-div-l-q-A
+; cells: print-div-cw-cf-A print-div-cl-q-A print-div-cf-l-A
+; cells: print-div-cf-cl-A print-mod-b-f-A print-mod-w-q-A
+; cells: print-mod-w-cf-A print-mod-l-q-A print-mod-l-cf-A
+; cells: print-mod-q-b-A print-mod-q-w-A print-mod-q-l-A print-mod-q-f-A
 ; cells: print-mod-q-cb-A print-mod-q-cw-A print-mod-q-cl-A
 ; cells: print-mod-f-b-A print-mod-f-w-A print-mod-f-l-A print-mod-f-q-A
 ; cells: print-mod-f-cb-A print-mod-f-cw-A print-mod-f-cl-A
@@ -38,6 +38,7 @@
   NPrint "print-sub-q-cl-A ",vq - 100000
   NPrint "print-sub-cl-q-A ",100000 - vq
   NPrint "print-mul-q-l-A ",vq * vl
+  NPrint "print-mul-cl-cl-A ",100000 * 100000
   NPrint "print-div-w-cf-A ",vw / 1.5
   NPrint "print-div-l-q-A ",vl / vq
   NPrint "print-div-cw-cf-A ",1000 / 1.5

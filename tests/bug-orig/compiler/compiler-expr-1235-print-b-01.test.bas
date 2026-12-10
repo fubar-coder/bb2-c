@@ -1,5 +1,5 @@
 ; compiler-expr-1235-print-b-01 (#1235) - expression matrix: open cells,
-; context print, value set B, 81 cells
+; context print, value set B, 82 cells
 ; An extension of the port (#1235): the operand-only type system: every
 ; operation is typed by its operands, the destination only converts the
 ; finished value; the original computes by the type so far.
@@ -8,14 +8,15 @@
 ; cells: print-add-l-q-B print-add-q-l-B print-add-q-cl-B
 ; cells: print-add-cl-q-B print-sub-l-q-B print-sub-q-l-B
 ; cells: print-sub-q-cl-B print-sub-cl-q-B print-mul-q-l-B
-; cells: print-div-w-cf-B print-div-l-q-B print-div-cw-cf-B
-; cells: print-div-cl-q-B print-div-cf-l-B print-div-cf-cl-B
-; cells: print-mod-b-w-B print-mod-b-l-B print-mod-b-q-B print-mod-b-f-B
-; cells: print-mod-b-cw-B print-mod-b-cl-B print-mod-w-b-B
-; cells: print-mod-w-l-B print-mod-w-q-B print-mod-w-cb-B
-; cells: print-mod-w-cl-B print-mod-w-cf-B print-mod-l-b-B
-; cells: print-mod-l-q-B print-mod-l-cb-B print-mod-l-cf-B
-; cells: print-mod-q-b-B print-mod-q-w-B print-mod-q-l-B print-mod-q-f-B
+; cells: print-mul-cl-cl-B print-div-w-cf-B print-div-l-q-B
+; cells: print-div-cw-cf-B print-div-cl-q-B print-div-cf-l-B
+; cells: print-div-cf-cl-B print-mod-b-w-B print-mod-b-l-B
+; cells: print-mod-b-q-B print-mod-b-f-B print-mod-b-cw-B
+; cells: print-mod-b-cl-B print-mod-w-b-B print-mod-w-l-B
+; cells: print-mod-w-q-B print-mod-w-cb-B print-mod-w-cl-B
+; cells: print-mod-w-cf-B print-mod-l-b-B print-mod-l-q-B
+; cells: print-mod-l-cb-B print-mod-l-cf-B print-mod-q-b-B
+; cells: print-mod-q-w-B print-mod-q-l-B print-mod-q-f-B
 ; cells: print-mod-q-cb-B print-mod-q-cw-B print-mod-q-cl-B
 ; cells: print-mod-f-b-B print-mod-f-w-B print-mod-f-l-B print-mod-f-q-B
 ; cells: print-mod-f-cb-B print-mod-f-cw-B print-mod-f-cl-B
@@ -46,6 +47,7 @@
   NPrint "print-sub-q-cl-B ",vq - -100000
   NPrint "print-sub-cl-q-B ",-100000 - vq
   NPrint "print-mul-q-l-B ",vq * vl
+  NPrint "print-mul-cl-cl-B ",-100000 * -100000
   NPrint "print-div-w-cf-B ",vw / -1.5
   NPrint "print-div-l-q-B ",vl / vq
   NPrint "print-div-cw-cf-B ",-1000 / -1.5

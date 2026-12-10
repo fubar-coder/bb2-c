@@ -914,3 +914,60 @@ Task 3.1 (#1321, the bug-orig test):
 - `ctest --preset bug-orig -R decimal_calc_beyond_long`: 15 cases
   REPRODUCED; `ctest --preset originals -R decimal_calc_beyond_long`:
   passed (the originals' cells show their deviations).
+
+Task 3.2 (#1321, the fix):
+
+- The walk (`dc_of`, `exprtyping.c`) keeps the state of a subtree as a
+  calculation of whole constants in its nodes (`dst`, `dval`, like
+  `isc`): none, with a pattern, a decimal literal, a decimal calculation
+  inside the Long range, with a part beyond it, with a part beyond
+  ±(2^47-1). It goes down the left operands in a loop and recurses on the
+  right ones only; `expr-limits` and `expr-stack` pass.
+- The values: `cv_node` carries the exact value of a decimal literal and
+  of a decimal calculation beside the wrapped one (`struct cv`, `x`,
+  `xk`); an operation of decimal whole constants computes with the exact
+  values (`dc_op`), so its low bits are the Long arithmetic's but for `/`
+  and `Mod`, and a comparison, a Quick-class or Float-class operation
+  takes the exact value. The value of a whole-class subtree for its
+  consumer stays the low 32 bits (`cls_val` drops the exact value). A lone
+  literal keeps its Long (`xk` 1 is not read by a comparison: #1328).
+- The classes: the operator above such a calculation (not itself a
+  calculation of whole constants) tells it `CS_Q48` where it is 48.16
+  (`dc_q48`), the root by `dc_root` (no wanted type, a Float, a Case by the
+  `Select`'s width, `evalcasew` set by `docase`); the calculation is then
+  `CK_Q` and `decq`, and `cv_node` gives its exact whole value (not the
+  48.16 operations', which would keep a quotient's fraction). The
+  whole-division exceptions C1 and C3 keep their fraction, now of the
+  exact operands (`f.f=65536*65536/2` 2147483648). Under a Quick
+  destination an operand beside a whole value stays whole (its low 32
+  bits do not change the value modulo 65536), without `decwrap`.
+- `p5exactconst` takes the 48.16 pair for a Quick-class constant beyond
+  the Long range beside a Byte, Word or Long too.
+- `decwrap` and "Numeric Over Flow" come from `exprtyping_decimal`
+  (`p5decimal`, called by `p5typewarn` and for an operand of the inline
+  assembler in `p5end`). An operand of the inline assembler is evaluated
+  in `asmfixer` at the end of a pass, and with "Make Smallest Code" not in
+  the first pass, where the type warnings are reported: `asmfixer` now
+  reports them the first time it runs (`typewarnasmstart`) at the
+  operand's line, so `MOVE.l #196608*30000,d0` warns (printed after the
+  warnings of the lines). This also lets `constfrac` of such an operand
+  show; no test has one.
+- The one classification of Q20: `evalconstpat` is "at least one pattern"
+  (`litpat`), `p5pattern` likewise; the tree's constants carry the
+  notation (`exprtyping_node.pattern`, from `p5cpattern`).
+- In the editor path (the port's cells of the BASIC test model) the type
+  warnings are not shown, so `compile.warnings` of `const-eval` cannot
+  show `decwrap`; it is tested by `compiler-cli` `warn_decwrap` (the
+  `#` constant, `CNIF`, the inline assembler among its places).
+- `const-eval` `#m3=196608*30000/1000` is 5898240 now (the exact
+  quotient; before 1603272, the quotient of the wrapped product), not
+  named in the task: a value the rule changes in a test the task names.
+- The matrix model (`tools/lib/exprmatrix/model.c`) follows the same rule
+  (`dc_of`, `dc_q48`, `tsr_rootsib`, the exact values in `struct tv`); the
+  regenerated tests move `df`/`pf` `100000 * 100000` from the #1235
+  deviations to the agreement cells (1E10, the originals' value) and
+  `print` `100000 * 100000` from the base cells to the #1235 cells
+  (1E+10, the originals 1410065408); `dw`, `db`, `dl`, `pw`, `pl`, `dq`,
+  `pq` keep their values. The AB3 copies under `tests/ab3/model/exprmatrix`
+  are written by the same generator and committed with it (not run, AB3
+  suspended).

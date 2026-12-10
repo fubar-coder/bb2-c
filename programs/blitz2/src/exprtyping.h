@@ -159,6 +159,11 @@ struct exprtyping_node {
                                    compiler's leaf) */
     unsigned char case48;       /* the root: a Case of a 48.16 Select (a literal there is read as
                                    beside a Quick-class operand) */
+    unsigned char casew;        /* the root: a Case of a Byte, Word or Long Select, its width (8, 16,
+                                   32; 0: none), compared as an equality (#1321) */
+    unsigned char pattern;      /* CONST: written with $ or %, or a #constant whose definition has
+                                   such a number (the notation of a whole constant; the warning
+                                   quickwrap, eval.c p5pattern) */
     struct exprtyping_node *l, *r;
     /* out */
     unsigned char typed;
@@ -182,6 +187,13 @@ struct exprtyping_node {
                                    cgen, for the node reached as cargs says */
     unsigned char cargs[2];
     unsigned char cmemo[10];
+    /* exprtyping_classify: a node of a decimal calculation beyond the Long range classed 48.16
+       (#1321), its value the exact whole one */
+    unsigned char decq;
+    /* the decimal calculation of the subtree (dc_of), kept like isc: DC_* plus 1, 0 not known
+       yet; dval its exact value */
+    unsigned char dst;
+    int64_t dval;
 };
 
 /** @brief The result of the pass. */
@@ -259,6 +271,14 @@ enum {
                                    as any whole value, Q15 of 2026-11-29) */
 };
 
+/** @brief What exprtyping_decimal finds in a classed tree (#1321). */
+enum {
+    ETD_WRAP = 1,               /* a decimal calculation beyond the Long range keeps its low 32
+                                   bits where a whole value is needed (the warning decwrap) */
+    ETD_OVER = 2                /* a decimal calculation, or a part of it, beyond -(2^47-1) to
+                                   2^47-1 ("Numeric Over Flow") */
+};
+
 /**
  * @brief The classes of the rules of the OpenSpec change
  *        type-system-rework under the destination want (ET_NONE: no
@@ -274,7 +294,14 @@ enum {
  * operand (a whole LSL, ASL a Long).  A whole constant is its smallest
  * type; a constant with a point a Quick when its written value is exact
  * in 16.16 (not inexact) or a Quick is the other operand of its operator,
- * else a Float.  The
+ * else a Float.  A calculation of decimal whole constants beyond the Long
+ * range (exprtyping_decimal; Fixed (#1321)) is 48.16 (decq) where its
+ * consumer needs no whole value: the root without a wanted type or under
+ * a Float, beside a Quick or a Float, an ordering comparison, = and <>
+ * beside a constant or with a value outside the unsigned range of the
+ * other operand's width (D-057), an operand of ^ or of + - * / Mod beside
+ * a whole value that no Byte, Word, Long or Quick destination takes
+ * through arithmetic operators; else it is a Long of its low 32 bits.  The
  * destination reaches into the expression only by the named exceptions
  * (ETX_*).  Writes cls and exc of every node and the set of the
  * exceptions that warn in *warn (ETX_SHIFTWRAP only of a Quick node); returns 0, or 1 when an operator is
@@ -297,7 +324,10 @@ int exprtyping_isconst(const struct exprtyping_node *n);
  * The fold by the classes computes every node in its class as its
  * variable form computes it, the rule table of the matrix model's
  * EM_RULES_TSR: a whole number in its width (wrapped; / towards zero, Mod
- * the floor Mod: -6 Mod 4 is 2, 7 Mod -3 is -2), 48.16 with a product or
+ * the floor Mod: -6 Mod 4 is 2, 7 Mod -3 is -2; an operation of decimal
+ * whole constants takes their exact values, #1321, so a / or Mod of a
+ * calculation beyond the Long range is exact and its low bits are the
+ * value of a whole class), 48.16 with a product or
  * quotient cut down to 1/65536 (the value a multiple of 1/65536), a Float
  * exactly from its operands' values, a comparison -1 or 0 on the full
  * values, the bit operators on the whole parts, the shifts as the 68000
@@ -348,6 +378,28 @@ int exprtyping_divzero(const struct exprtyping_node *n);
  * constant has no value known at compile time.  0 otherwise, also for a
  * tree that is not classed. */
 int exprtyping_constfrac(const struct exprtyping_node *n);
+
+/**
+ * @brief The decimal calculations of the classed tree n under the wanted
+ *        type want (Fixed (#1321); spec compiler/expression-types, "A
+ *        decimal constant calculation beyond the Long range keeps its
+ *        exact value", compiler/warnings, "A decimal constant that wraps to
+ *        32 bits warns").
+ *
+ * A decimal calculation is a constant subtree of + - * / Mod and minus
+ * signs with at least one operator, every number of it a whole constant
+ * written in decimal (no pattern: no $ or % number and no #constant whose
+ * definition has one); it is computed exactly (/ towards zero, Mod with
+ * the divisor's sign).  Returns ETD_OVER when the value of such a
+ * calculation or of a part of it is beyond -(2^47-1) to 2^47-1, and
+ * ETD_WRAP when one whose value is beyond the Long range is classed whole
+ * (its low 32 bits taken) where its consumer needs a whole value: not as
+ * the operand of = or <> or the Case of a Byte, Word or Long Select (the
+ * bit pattern of D-057: the warning decpattern) and not under a Quick
+ * destination (it wraps there modulo 65536: quickwrap).  0 for a tree
+ * that is not classed.
+ */
+int exprtyping_decimal(const struct exprtyping_node *n, unsigned want);
 
 /** @brief The constant subtree n is folded by its classes: it is classed
  *         (exprtyping_classify); else (a tree the classes refuse) only a

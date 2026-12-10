@@ -244,6 +244,45 @@ original, and a larger one is refused with "Numeric Over Flow" (#1248: the
 original wraps it, `r.l=4294967296` is 0 there); beyond 2^47-1 a whole
 constant is refused everywhere.
 
+A calculation of whole decimal constants (`+`, `-`, `*`, `/`, `Mod` and
+minus signs; every number written in decimal or a decimal `#` constant) is
+computed with its exact values when its value or a part of it is beyond
+the Long range (#1321, an original bug: the originals fold it as a Long
+modulo 2^32): `/` towards zero and `Mod` with the divisor's sign in 64
+bits (`r.l=(2147483647+1)/2` is 1073741824, `(2147483647+1) Mod 3` 2), a
+result inside the Long range is a whole constant of that value
+(`l.l=2147483647+1-1` 2147483647). A result beyond the Long range is a
+48.16 constant of its exact value where no whole value is needed: beside a
+Quick or a Float (`If q<2147483647+1` true for `q=1`, `g.f=h*(65536*65536)`
+2147483648 for `h=0.5`), in an ordering comparison also beside a Byte, Word
+or Long (`If l<2147483647+1` true for `l.l=1`), under a Float destination
+(`f.f=100000*100000` 1E10, the originals' value), without a destination
+(`NPrint 100000*100000` 1E+10, `Str$(2147483647+1)` "2.147483E+9"), as a
+condition (`If 65536*65536` true) and in a comparison of a constant
+evaluation (`CNIF 2147483647+1>0` true). In `=`, `<>` and the `Case` of a
+Long `Select` a result from 2147483648 to 4294967295 is the Long of its bit
+pattern (D-057: `l=2147483647+1` true for `l.l=-2147483648`), any other
+result beyond the Long range is compared exactly and never equal
+(`l=65536*65536` false, `Case 65536*65536` never taken; the warning that it
+is always false is #1309's). Where a whole value is needed (a Byte, Word or
+Long destination or typed parameter, a `#` constant, `CNIF E`, `Dc`, the
+count of `Dcb`, an operand of the inline assembler, a `~` constant, an
+array index or size, an operand of a shift or a bit operator, an operand
+beside a whole value under a whole destination) it keeps its low 32 bits,
+the originals' value, with the warning `decwrap` (`l.l=2147483647+1`
+-2147483648, `r.l=k+(2147483647+1)` -2147483647 for `k.l=1`,
+`(2147483647+1) LSR 1` 1073741824); under a Quick destination it wraps
+modulo 65536 with `quickwrap`, as every whole value (`q.q=2147483647+1` 0).
+A calculation with a `$` or `%` number, or with a `#` constant whose
+definition has one (also a mixed one, `#x=$8000+12`), is a Long and wraps
+without a warning, as in the originals (`q<$7FFFFFFF+1` false for `q=1`,
+`#tag+11` with `#tag=$80080000` -2146959349): the notation decides only
+the type (the round rule of 2026-12-10). A decimal calculation whose value
+or a part of it is beyond -(2^47-1) to 2^47-1 is "Numeric Over Flow" in
+every consumer (`l.l=65536*65536*65536`, `NPrint 65536*65536*65536/65536`).
+A lone literal beyond the Long range outside a comparison stays the Long
+of its bit pattern (`NPrint 2147483648` -2147483648, #1328).
+
 The reading does not depend on the destination (except the top operation
 under a Float destination, above) or on `DEFTYPE`:
 
@@ -362,11 +401,14 @@ the warning `quickwrap`: a `$` or `%` pattern of more than 16 bits
 (`fl=$10000`) and any other one beyond -32768..32767 (`fl=40000`,
 `fl=32768`, `y.q=1 LSL 16`); a pattern that fits 16 bits (`fl=$8000`,
 `fl=$FFFF`) and a value known only at run time (`fl=l`, `mx=w AND $fffc`,
-`y.q=w LSL 4`) do not warn. A `#` constant whose value comes only from `$`
-and `%` constants (and such `#` constants) is a pattern too: after
-`#HIRES=$8000`, `fl=#HIRES` does not warn, after `#BIG=$10000`, `fl=#BIG`
-does; any other `#` constant is decimal (`#D=40000`, and `#M=$7FFF+1`
-with its decimal 1: `fl=#M` warns). A `#` constant of a resident (the resident does not keep how its value
+`y.q=w LSL 4`) do not warn. A constant with at least one `$` or `%` number
+or pattern `#` constant in it is a pattern, also a mixed one (`fl=$7FFF+1`
+does not warn, `fl=$FFFF+1` does; the user's decision of 2026-12-10, the
+one classification of the notation, #1321), and so is a `#` constant whose
+definition has one: after `#HIRES=$8000`, `fl=#HIRES` does not warn, after
+`#BIG=$10000`, `fl=#BIG` does, and `#M=$7FFF+1` is a pattern too (`fl=#M`
+does not warn); a `#` constant of decimal numbers only is decimal
+(`#D=40000`: `fl=#D` warns). A `#` constant of a resident (the resident does not keep how its value
 was written), of the AB3 extension and of the debugger counts as a pattern:
 `fl=#HIRES` with `HIRES` () of `amigalibs.res` does not warn, a
 resident constant of `$10000` or more does.
@@ -672,7 +714,10 @@ Folding gives, for every operator, operand order and destination, the value
 of the same expression with each constant replaced by a variable of the
 constant's type (a whole constant its smallest type, a constant with a point
 as above): the fold uses the same rule table as the typing pass
-(`exprtyping.c`, `exprarith.c`). So `x.l=1-1.25/3` and `y.l=1-q/3` with
+(`exprtyping.c`, `exprarith.c`). The exception: a calculation of decimal
+whole constants beyond the Long range keeps its exact value where its
+variable form wraps (#1321, [Constants with a point](#constants-with-a-point),
+the paragraph of the whole constants beyond the Long range). So `x.l=1-1.25/3` and `y.l=1-q/3` with
 `q=1.25` are both 0, `x.l=(7/-3) Mod 3` is 1 and `y.l=100 Mod (7/3)` is 0 as
 with variables, and `NPrint (-8 ASR 40)+qh` and `NPrint (bn ASR b40)+qh`
 with `qh=0.5`, `bn.b=-8`, `b40.b=40` both print -.5 (a constant shift is the
@@ -698,9 +743,12 @@ Long range is "Numeric Over Flow" (#1300: `#c=5000000000000000000.0`,
 `#c=4294967296.0`, `#c=1E10`, `MOVE.l #5000000000000000000.0,d0`), the
 error blitz2 1.95 and 2.10 give for a literal with a point whose whole
 part is 8388608 or more; they give "Illegal Constant Expression" for
-`4294967296.0`, `1E10` and `3E9`, as for every Float there. Whole
-arithmetic beyond the Long range wraps, as in the originals
-(`#c=2147483647+1` is -2147483648). No second
+`4294967296.0`, `1E10` and `3E9`, as for every Float there. A decimal
+calculation beyond the Long range keeps its low 32 bits, as in the
+originals, with the warning `decwrap` (`#c=2147483647+1` is -2147483648),
+but is computed exactly (`#c=65536*65536/2` -2147483648, the low bits of
+2147483648; the originals 0), and a comparison in it compares the exact
+value (`CNIF 2147483647+1>0` true; #1321). No second
 value is computed: the pass's is the only one (the value the old build's
 code gave of a folded subtree, `p5buildval` and its block, is gone).
 
@@ -1109,8 +1157,9 @@ standard rules gives its warning, also where the value is the same
 | `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`; a whole one converts as any whole value) |
 | `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
-| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a `$`/`%` pattern of more than 16 bits (`fl=$10000`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose value comes only from `$` and `%` constants is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`, `#M=$7FFF+1`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
+| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
 | `constfrac` | Fraction of a constant discarded | a constant with a point, or a constant expression, whose fraction is cut as a shift count (`b LSL 1.5`, `l ASR (3/2.0)`), an operand of `AND`, `OR`, `EOR`, `&`, `|`, `NOT` (`b AND 2.5`, `1.5 AND 3`, `Not 1.5`) or an operand of `BitTst`, `BitSet`, `BitClr`, `BitChg` (`a BitSet 1.5`); one warning per expression; not a fraction of 0 (`b LSL 2.0`), not the shifted operand (`1.5 LSL b`), not a value known only at run time (`b AND q`, `q LSR (1.5*q)`) |
+| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`), not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern) |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
 [NAME]` (`prog.ab3:3: warning: Whole constant wraps in a Quick
@@ -1226,6 +1275,9 @@ a fix. Each has its row in [deviations.md](deviations.md) and its test.
   above, "The order of the operands" and "Constant expressions".
 * **`Mod`** (#1197, #1198): above, "Mod".
 * **`Select`/`Case`** (#1238): above, "Comparisons".
+* **A decimal calculation beyond the Long range** (#1321): the original
+  folds it as a Long modulo 2^32 (`q<2147483647+1` false for `q=1`,
+  `NPrint 100000*100000` 1410065408); above, "Constants with a point".
 
 ## Where the rules are in the code
 
@@ -1285,7 +1337,8 @@ operand of a bit operator or a shift, a constant with a point as a count).
   condition codes).
 * The warnings: `p5typewarn` in `eval.c` (the five exception warnings from
   `exprtyping_classify`, `longwrap` and `quickwrap` for a constant that
-  wraps), `typewarn` in `parse.c`, the names and texts in
+  wraps, `decwrap` and "Numeric Over Flow" of a decimal calculation from
+  `exprtyping_decimal` through `p5decimal`), `typewarn` in `parse.c`, the names and texts in
   `shared/ab3job/warnlist.h`; the tests are `tests/ab3/model/warn-*` and
   `tests/ab3/cli/typewarn_*.expect`.
 * `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in

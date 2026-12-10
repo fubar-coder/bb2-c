@@ -57,10 +57,11 @@ BOOL litneg;
 /* the constant fetched next is a $ or % pattern (libcall.h) */
 BOOL litpattern;
 
-/* No asm counterpart (the warning quickwrap, Q14): the constants the
-   evaluation of evalconst2 fetched, some (litany) and one that is no
-   pattern (litdecimal); evalconstpat its result (libcall.h) */
-static BOOL litany, litdecimal;
+/* No asm counterpart (the warning quickwrap; the notation of a whole
+   constant, #1321): the evaluation of evalconst2 fetched a pattern, a $ or
+   % number or a pattern #constant (litpat); evalconstpat its result
+   (libcall.h) */
+static BOOL litpat;
 BOOL evalconstpat;
 
 /* No asm counterpart (the typing pass, eval.c p5constleaf):
@@ -578,9 +579,8 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
     constword = !numfloat && (l->tafter == T_LONG || l->tafter == T_QUICK) && val <= 32767;
     emitact(constemit, l, 0, 0);
     p5constleaf(l, numfloat != 0, inexact, litpattern, constint, numval, &lit);  /* the typing pass */
-    litany = TRUE;                  /* evalconst2: the warning quickwrap */
-    if (!litpattern)
-        litdecimal = TRUE;
+    if (litpattern)
+        litpat = TRUE;              /* evalconst2: its #constant a pattern */
     litpattern = FALSE;
     constrec(l);
     exprtree_release(l);
@@ -1624,10 +1624,10 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     WORD s_nomemleft, s_lasta6, s_cfetchmode;
     UWORD ch;
     struct exprunit outer;
-    BOOL s_litany = litany, s_litdecimal = litdecimal;
+    BOOL s_litpat = litpat;
 
     exprsuspend(&outer);
-    litany = litdecimal = FALSE;
+    litpat = FALSE;
     regat = 0;
     s_pc = pc;
     s_libat = libat;
@@ -1644,9 +1644,12 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
 
     constknown = FALSE;
     arreval();
-    evalconstpat = litany && !litdecimal;   /* the warning quickwrap (Q14) */
-    litany = s_litany || litany;
-    litdecimal = s_litdecimal || litdecimal;
+    /* a pattern when at least one $ or % number or pattern #constant took
+       part (the user's decision of 2026-12-10, round first-release, Q20
+       of decimal-constant-intent, "Hmmm, also ich tendiere zu Option 1.";
+       before: only of patterns, Q14 of 2026-11-29) */
+    evalconstpat = litpat;
+    litpat = s_litpat || litpat;
 
     /* the value the typing pass
        folded (evalunit refuses one it does not know); no code is written

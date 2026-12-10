@@ -8,8 +8,6 @@ extension = 1235
 "check.cells.df-mul-l-cl-B.actual" = "== -1794967198"
 "check.cells.df-mul-cl-l-B" = "== fail"
 "check.cells.df-mul-cl-l-B.actual" = "== -1794967198"
-"check.cells.df-mul-cl-cl-B" = "== fail"
-"check.cells.df-mul-cl-cl-B.actual" = "== -1794967198"
 "check.cells.df-mod-b-f-B" = "== fail"
 "check.cells.df-mod-b-f-B.actual" = "== -1073741630"
 "check.cells.df-mod-w-q-B" = "== fail"

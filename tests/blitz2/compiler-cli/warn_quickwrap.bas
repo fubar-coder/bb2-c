@@ -2,14 +2,16 @@
 ; compiler/warnings, "A whole constant that wraps in a Quick warns"): a
 ; whole constant or constant expression under a Quick destination or a
 ; typed Quick parameter whose value loses bits in the wrap gives the
-; warning: a $ or % pattern of more than 16 bits ($10000), a decimal one
-; beyond -32768..32767 (40000, 32768, -32769, $7FFF+1). A #constant is a
-; pattern when its value comes only from $ and % constants (#wqw_big
-; warns, #wqw_hires does not), else decimal (#wqw_d, #wqw_m: $7FFF+1). A
-; pattern that fits 16 bits ($8000, $FFFF, $FF00 OR $FF, #wqw_hires,
-; #wqw_hires OR $FF, #wqw_p), a constant in the Quick range and a whole
-; value known only at run time (fl=l, w AND $fffc) give none; a left shift
-; of a whole constant at the top (1 LSL 16) warns by its value (Q15).
+; warning: a pattern of more than 16 bits ($10000, $FFFF+1), a decimal one
+; beyond -32768..32767 (40000, 32768, -32769). A constant with a $ or %
+; number in it is a pattern, also a mixed one ($7FFF+1, the user's
+; decision of 2026-12-10, Q20 of decimal-constant-intent), and so is a
+; #constant whose definition has one (#wqw_big warns, #wqw_hires and
+; #wqw_m: $7FFF+1 do not), else decimal (#wqw_d). A pattern that fits 16
+; bits ($8000, $FFFF, $FF00 OR $FF, $7FFF+1, #wqw_hires, #wqw_hires OR $FF,
+; #wqw_m, #wqw_p), a constant in the Quick range and a whole value known
+; only at run time (fl=l, w AND $fffc) give none; a left shift of a whole
+; constant at the top (1 LSL 16) warns by its value (Q15).
 ; The wrapped values are the conversion's (tests/blitz2/expr-tsr-conv-quick).
 #wqw_hires=$8000
 #wqw_big=$10000
@@ -27,6 +29,7 @@ End Statement
   fl=32768
   fl=-32769
   fl=$7FFF+1
+  fl=$FFFF+1
   wqw_pq{%10000000000000000}
   fl=#wqw_big
   fl=#wqw_d

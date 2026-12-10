@@ -187,6 +187,10 @@ BOOL p5takesconst(void);
 /* the Case evaluated next belongs to a 48.16 Select: a literal there is
    read as a 48.16 constant (#1250; set by docase, cleared by p5end) */
 extern BOOL evalcase48;
+/* the Case evaluated next belongs to a Byte, Word or Long Select: its
+   width (8, 16, 32; 0 none), the Case compared as an equality (#1321;
+   set by docase, cleared by it after the evaluation) */
+extern UBYTE evalcasew;
 /* the evaluation read next is a condition (If, While, Until: doif2): a
    48.16 value without a wanted type is tested as itself (the pass's FIT);
    every other consumer without a type word takes such a value as an

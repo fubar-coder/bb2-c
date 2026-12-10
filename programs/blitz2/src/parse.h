@@ -99,7 +99,7 @@ B2STATUS nomemstatus(void);
    set, and a name: W_ID of shared/ab3job/warnlist.h, the list the job
    has too (ab3job.h AB3JOB_W_*, the same numbers: ab3main.c checks
    them).  W_RESCLASH: a constant of the residents with two values;
-   W_DIVFRAC .. W_CONSTFRAC: the type warnings (typewarn, below). */
+   W_DIVFRAC .. W_DECWRAP: the type warnings (typewarn, below). */
 #include "warnlist.h"
 enum {
 #define W_ENTRY(id, name) W_##id,
@@ -109,7 +109,7 @@ enum {
 };
 #define W_ALL      ((1UL << W_COUNT) - 1)
 #define W_TYPEFIRST W_DIVFRAC           /* the type warnings: */
-#define W_TYPELAST  W_CONSTFRAC         /* W_TYPEFIRST .. W_TYPELAST */
+#define W_TYPELAST  W_DECWRAP           /* W_TYPEFIRST .. W_TYPELAST */
 
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
@@ -137,7 +137,8 @@ void warn(UWORD w, const char *msg, const char *detail);
    dodata), a whole constant that wraps in a Quick (quickwrap,
    p5typewarn), a fraction cut from a constant as a bit operand or shift
    count (constfrac, p5typewarn and p5end for an operand of the inline
-   assembler).  Call it once per place, also in the later passes of a compile
+   assembler), a decimal constant calculation beyond the Long range that
+   keeps its low 32 bits (decwrap, the same places).  Call it once per place, also in the later passes of a compile
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an
    error is err(text) (does not return).  Otherwise on the console of a
@@ -150,6 +151,12 @@ void typewarn(UWORD w);
    first pass reports) */
 void typewarnstart(void);
 void typewarnpass(void);
+/* the operands of the inline assembler (asmlibs.c asmfixer, at the end of
+   a pass; with "Make Smallest Code" not in the first one): their type
+   warnings are reported the first time they are evaluated
+   (typewarnasmstart, which returns the state typewarnasmend restores) */
+UBYTE typewarnasmstart(void);
+void typewarnasmend(UBYTE on);
 extern WORD ezerr;          /* 7636 !=0: simple error, skip compile cleanup */
 
 /* blitz2.s:7360/7361 asmerr2/asmerr - NOT errors: linenumat = asm line of
@@ -368,12 +375,16 @@ void freeprocvs(void);              /* 7850 alllocals records + var lists */
 void freevars(struct var *v);       /* 7866 var/field list (len @14) */
 #define freevars2 freevars          /* 7867 same entry */
 void freelabels(void);              /* 7878 labels after lastrescon + refs */
-/* No asm counterpart (the warning quickwrap; the decision of 2026-11-29,
-   Q14): whether the #constant l is a bit pattern, its value coming only
-   from $ and % constants (and pattern #constants); setconstpattern
-   records it at its definition (handleconst), constpatclear forgets all
-   (freelabels, freeres).  Without memory to record it a constant counts
-   as decimal; a constant of a resident is decimal. */
+/* No asm counterpart (the warning quickwrap and the notation of a whole
+   constant, #1321): whether the #constant l is a bit pattern, its
+   definition having at least one $ or % number or pattern #constant, also
+   beside decimal numbers ($7FFF+1; the user's decision of 2026-12-10,
+   round first-release, Q20 of decimal-constant-intent; before: only of
+   them, Q14 of 2026-11-29); setconstpattern records it at its definition
+   (handleconst), constpatclear forgets all (freelabels, freeres).
+   Without memory to record it a constant counts as decimal.  A constant of
+   a resident, of the AB3 extension and of the debugger is a pattern
+   (fetchconst, round tree Q16: their notation is not stored). */
 BOOL constpattern(const struct label *l);
 void setconstpattern(struct label *l, BOOL pat);
 void constpatclear(void);

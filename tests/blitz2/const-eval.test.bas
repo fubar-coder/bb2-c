@@ -19,7 +19,11 @@
 ; user's decision of 2026-12-09, "Ja, -2"): -2.0 is -2, -2147483648.0
 ; -2147483648, -1.5 LSL 1 -3; -1.5 stays refused (const-eval-errors).  A product beyond
 ; 32 bits with the CD's libraries (lmullib's #199):
-; libs/lmullib-cross-swap.  A Float value beyond the Long range
+; libs/lmullib-cross-swap.  A calculation of decimal numbers beyond the
+; Long range is computed exactly and its value keeps the low 32 bits with
+; the warning decwrap (#1321): 65536*65536 is 0, 196608*30000
+; 1603272704, 196608*30000/1000 5898240 (before: 1603272, the quotient of
+; the wrapped product).  A Float value beyond the Long range
 ; (5000000000000000000.0) is "Numeric Over Flow" (#1300):
 ; const-eval-overflow.
 ; Correct: the values of the checks, those of the previous compiler.
@@ -110,7 +114,7 @@ End NEWTYPE
 !TestCase{lmullib}
   !CheckEq{#m1,1603272704,"m1"}
   !CheckEq{#m2,-1603272704,"m2"}
-  !CheckEq{#m3,1603272,"m3"}
+  !CheckEq{#m3,5898240,"m3"}
 !EndTestCase
 
 !TestCase{sizes}
