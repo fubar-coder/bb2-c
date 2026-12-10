@@ -633,19 +633,68 @@ of two Quicks with fractions is slower, about twice the original's time
 (567 against 277 cycles): the port computes the exact remainder with the
 fractions, where the original gave another value.
 
-## Developer documentation and issues
+## Type system changes {#changes}
+
+The fixes below change the type in which the compiler computes an
+expression or compares its values, and so they can change the result of
+a program that ran correctly with the original. They follow from one
+rule, so the table on
+[Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
+lists them as one entry, "Type System Changes". Each has its own entry
+on [Expressions](/docs/compared-with-original/expressions/), with a program and the original's
+and the port's results, and its own issue:
+
+* The type of an operation comes from its own two operands, not from
+  their order or from the destination
+  ([The order of the operands](/docs/compared-with-original/expressions/#operand-order),
+  issue [#1216](https://github.com/fubar-coder/bb2-c/issues/1216)).
+* A Quick in a Long computation keeps its fraction
+  ([A Quick in a Long computation](/docs/compared-with-original/expressions/#quick-long-arithmetic),
+  issue [#1178](https://github.com/fubar-coder/bb2-c/issues/1178)).
+* A comparison compares the full values of both sides, also with a
+  Quick or of large Longs, and also when its left side is a calculation
+  ([A comparison with a Quick, or of large Longs](/docs/compared-with-original/expressions/#quick-compare),
+  issues [#1177](https://github.com/fubar-coder/bb2-c/issues/1177) and [#1183](https://github.com/fubar-coder/bb2-c/issues/1183)).
+* A comparison as the right operand of an operator is converted to the
+  type of the left operand
+  ([A comparison as the right operand](/docs/compared-with-original/expressions/#float-bit-operator-comparison),
+  issue [#1182](https://github.com/fubar-coder/bb2-c/issues/1182)).
+* `NOT`, `AND`, `OR` and `EOR` take the whole part of a Quick
+  ([`NOT`, `AND`, `OR` and `EOR` on a Quick](/docs/compared-with-original/expressions/#quick-bit-operators),
+  issue [#1209](https://github.com/fubar-coder/bb2-c/issues/1209)).
+* An array index after the first one is computed as a Long, with and
+  without runtime error checking
+  ([An array index after the first one](/docs/compared-with-original/expressions/#later-array-index),
+  issue [#1179](https://github.com/fubar-coder/bb2-c/issues/1179)).
+* A number with a point is never a whole number: `NPrint 3/2.0` prints
+  1.5 ([Numbers and constants](/docs/compared-with-original/expressions/#numbers), issue [#1231](https://github.com/fubar-coder/bb2-c/issues/1231)).
+* A constant with a fraction keeps it under a Byte destination
+  ([A constant with a fraction under a Byte](/docs/compared-with-original/expressions/#byte-fraction-constant),
+  issue [#1188](https://github.com/fubar-coder/bb2-c/issues/1188)) and before a whole-number `Mod`
+  ([A fractional constant before a whole-number `Mod`](/docs/compared-with-original/expressions/#fraction-before-whole-mod),
+  issue [#1227](https://github.com/fubar-coder/bb2-c/issues/1227)).
+* `Select` compares each `Case` exactly, as `If` does
+  ([Operations](/docs/compared-with-original/expressions/#expressions-and-statements),
+  issue [#1238](https://github.com/fubar-coder/bb2-c/issues/1238)).
+* In `=` and `<>`, a Byte matches a constant from 128 to 255 and a Word
+  a constant from 32768 to 65535 when it holds that byte or word
+  ([A byte compared with 128 to 255](/docs/compared-with-original/expressions/#byte-compare),
+  issue [#978](https://github.com/fubar-coder/bb2-c/issues/978);
+  [A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare),
+  issue [#1298](https://github.com/fubar-coder/bb2-c/issues/1298)).
+* A Quick compared with a whole number beyond the Long range uses the
+  number written
+  ([A Quick compared with a whole number beyond the Long range](/docs/compared-with-original/expressions/#quick-compare-beyond-long),
+  issue [#1318](https://github.com/fubar-coder/bb2-c/issues/1318)).
+* A calculation of whole numbers written in decimal keeps its exact
+  value beyond the Long range
+  ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long),
+  issue [#1321](https://github.com/fubar-coder/bb2-c/issues/1321)).
+
+## Developer documentation
 
 The developer documentation of the rules, with the table of every
 operation:
 [Expression types](https://github.com/fubar-coder/bb2-c/blob/main/docs/blitz2/expression-types.md#the-destination-does-not-change-the-computation)
 and
 [Expression type tables](https://github.com/fubar-coder/bb2-c/blob/main/docs/blitz2/expression-type-tables.md).
-The issues:
-
-* [The type of an operation depends on the order of its operands and its place in a chain (#1216)](https://github.com/fubar-coder/bb2-c/issues/1216)
-* [A comparison with a compound left operand is done in the type of the context: a Quick inside it is cut (#1183)](https://github.com/fubar-coder/bb2-c/issues/1183)
-* [A comparison with a Quick operand is done in Long when the context or the left operand is Long (#1177)](https://github.com/fubar-coder/bb2-c/issues/1177)
-* [Arithmetic with a Quick operand is done in Long when the context or the left operand is Long: the fraction is cut before the operation (#1178)](https://github.com/fubar-coder/bb2-c/issues/1178)
-* [Under a Byte destination a constant with a fraction is cut before the operation (#1188)](https://github.com/fubar-coder/bb2-c/issues/1188)
-* [A constant with a point and no fraction divides as a whole number without a destination (#1231)](https://github.com/fubar-coder/bb2-c/issues/1231)
-* [Select/Case converts each Case to the type of the Select value (#1238)](https://github.com/fubar-coder/bb2-c/issues/1238)
