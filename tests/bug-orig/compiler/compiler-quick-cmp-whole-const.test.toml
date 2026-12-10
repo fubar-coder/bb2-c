@@ -9,6 +9,10 @@ compiler = ["port", "orig195", "orig210"]
 libs = ["cd", "clib"]
 
 [deviations."compiler=orig195"]
+"check.long_bit_pattern.sum_right" = "== fail"
+"check.long_bit_pattern.sum_right.actual" = "== 0"
+"check.long_bit_pattern.sum_right_greater" = "== fail"
+"check.long_bit_pattern.sum_right_greater.actual" = "== -1"
 "check.k2147483648.q1" = "== fail"
 "check.k2147483648.q1.actual" = "== 2284"
 "check.k2147483648.qm1" = "== fail"
@@ -77,6 +81,10 @@ libs = ["cd", "clib"]
 "check.shapes_m2147483649.negated_left.actual" = "== -1"
 
 [deviations."compiler=orig210"]
+"check.long_bit_pattern.sum_right" = "== fail"
+"check.long_bit_pattern.sum_right.actual" = "== 0"
+"check.long_bit_pattern.sum_right_greater" = "== fail"
+"check.long_bit_pattern.sum_right_greater.actual" = "== -1"
 "check.k2147483648.q1" = "== fail"
 "check.k2147483648.q1.actual" = "== 2284"
 "check.k2147483648.qm1" = "== fail"

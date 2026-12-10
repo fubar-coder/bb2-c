@@ -9,8 +9,9 @@
 ; Quick destination), longwrap (a Float constant beyond the Long range under a
 ; Long destination), datafrac (a Data.b value with a fraction), quickwrap
 ; (a whole constant beyond 16 bits under a Quick destination), constfrac
-; (the fraction of a constant cut as a bit operand). The values are the
-; exceptions' (the original's, which gives no warning).
+; (the fraction of a constant cut as a bit operand), decwrap (a decimal
+; calculation beyond the Long range under a Long destination). The values
+; are the exceptions' (the original's, which gives no warning).
 !TestCase{types}
   w.w=200 : q.q=20.875
   x.q=w/9
@@ -21,6 +22,7 @@
   r.l=1e10
   fl.q=$10000
   b3.b=3 : cf.b=b3 AND 1.5
+  dw.l=2147483647+1
   Restore wty_d
   Read c.b
   !CheckFltNear{x,22.2222,0.0001,"divfrac"}
@@ -30,6 +32,7 @@
   !CheckEq{c,-1,"datafrac"}
   !CheckEq{Peek.l(&fl),0,"quickwrap"}
   !CheckEq{cf,1,"constfrac"}
+  !CheckEq{dw,-2147483648,"decwrap"}
 !EndTestCase
 .wty_d
 Data.b -1.5

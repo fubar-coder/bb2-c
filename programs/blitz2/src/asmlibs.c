@@ -331,10 +331,16 @@ void asmoff(ULONG addr)
     pc = save;
 }
 
-/* blitz2.s:5286 asmfixer - end of pass asm filler-inner */
+/* blitz2.s:5286 asmfixer - end of pass asm filler-inner.  No asm
+   counterpart: the type warnings of the operands (decwrap, #1321) are
+   reported at the operand's line the first time they are evaluated
+   (typewarnasmstart; with "Make Smallest Code" a later pass than the
+   first) */
 void asmfixer(void)
 {
     struct asmnode *node;
+    UBYTE won;
+    WORD line;
 
     if (nomemleft)
         return;
@@ -344,6 +350,9 @@ void asmfixer(void)
     constmode = -1;
     regat = 0;
     prepstack();
+    /* the type warnings of the operands (decwrap, #1321), at their lines */
+    won = typewarnasmstart();
+    line = linenumat;
     for (;;) {
         ULONG at;
         UWORD mode, c;
@@ -353,6 +362,7 @@ void asmfixer(void)
         if (!node)
             break;
         asmbuff = (UBYTE *)node;        /* for asmerr2 (error line) */
+        linenumat = node->line;
         if (node->type)
             srcptr = node->text;
         else
@@ -428,6 +438,8 @@ void asmfixer(void)
         }
         node = node->next;
     }
+    linenumat = line;
+    typewarnasmend(won);
     constmode = 0;
 }
 

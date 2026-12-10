@@ -1425,7 +1425,7 @@ static void handleconst(void)
        A later "#c" for a constant with a value keeps the value. */
     if (c == '=') {
         l->pc = evalconst2(NULL, NULL);       /* .asscon */
-        setconstpattern(l, evalconstpat);     /* the warning quickwrap (Q14) */
+        setconstpattern(l, evalconstpat);     /* a pattern: one $ or % number in it (Q20) */
     }
 }
 

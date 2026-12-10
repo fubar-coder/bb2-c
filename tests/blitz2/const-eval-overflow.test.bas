@@ -15,8 +15,9 @@
 ; 4294967296.0 to 0.0).
 ; Correct: each compile stops with "Numeric Over Flow" at the line of the
 ; value (asserted in const-eval-overflow.test.toml); a Float up to the
-; largest one below 2^31 and whole arithmetic beyond the Long range (it
-; wraps, as in the originals) are taken.
+; largest one below 2^31 and whole arithmetic beyond the Long range (its
+; low 32 bits, as in the originals, with the warning decwrap: #1321) are
+; taken.
 #c1=2147483520.0
 #c2=1E9
 #c3=2147483647+1

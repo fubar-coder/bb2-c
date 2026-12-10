@@ -593,7 +593,6 @@ df-not-cf-A	df	bit	compiles now	!noncompile	800000C2
 df-mul-l-l-A	df	arith	value	9502F962	A817C85F
 df-mul-l-cl-A	df	arith	value	9502F962	A817C85F
 df-mul-cl-l-A	df	arith	value	9502F962	A817C85F
-df-mul-cl-cl-A	df	arith	value	9502F962	A817C85F
 df-mod-b-f-A	df	mod	value	80000041	80000040
 df-mod-w-q-A	df	mod	value	00000000	80000041
 df-mod-w-cf-A	df	mod	value	00000000	80000041
@@ -1528,7 +1527,6 @@ pf-not-cf-A	pf	bit	compiles now	!noncompile	800000C2
 pf-mul-l-l-A	pf	arith	value	9502F962	A817C85F
 pf-mul-l-cl-A	pf	arith	value	9502F962	A817C85F
 pf-mul-cl-l-A	pf	arith	value	9502F962	A817C85F
-pf-mul-cl-cl-A	pf	arith	value	9502F962	A817C85F
 pf-mod-b-f-A	pf	mod	value	80000041	80000040
 pf-mod-w-q-A	pf	mod	value	00000000	80000041
 pf-mod-w-cf-A	pf	mod	value	00000000	80000041
@@ -2135,6 +2133,7 @@ print-sub-q-l-A	print	arith	value	31073.5	-99998.5
 print-sub-q-cl-A	print	arith	value	-99999	-99998.5
 print-sub-cl-q-A	print	arith	value	99998	99998.5
 print-mul-q-l-A	print	arith	value	18928	150000
+print-mul-cl-cl-A	print	arith	value	1410065408	1E+10
 print-div-w-cf-A	print	arith	value	666.6666	666.6667
 print-div-l-q-A	print	arith	value	66666	66666.66
 print-div-cw-cf-A	print	arith	value	666.6666	666.6667
@@ -3041,7 +3040,6 @@ df-not-cf-B	df	bit	compiles now	!noncompile	80000041
 df-mul-l-l-B	df	arith	value	9502F962	A817C85F
 df-mul-l-cl-B	df	arith	value	9502F962	A817C85F
 df-mul-cl-l-B	df	arith	value	9502F962	A817C85F
-df-mul-cl-cl-B	df	arith	value	9502F962	A817C85F
 df-mod-b-w-B	df	mod	value	FAC000CA	C00000C2
 df-mod-b-l-B	df	mod	value	C35180D1	C00000C2
 df-mod-b-f-B	df	mod	value	C00000C2	800000C0
@@ -4130,7 +4128,6 @@ pf-not-cf-B	pf	bit	compiles now	!noncompile	80000041
 pf-mul-l-l-B	pf	arith	value	9502F962	A817C85F
 pf-mul-l-cl-B	pf	arith	value	9502F962	A817C85F
 pf-mul-cl-l-B	pf	arith	value	9502F962	A817C85F
-pf-mul-cl-cl-B	pf	arith	value	9502F962	A817C85F
 pf-mod-b-w-B	pf	mod	value	FAC000CA	C00000C2
 pf-mod-b-l-B	pf	mod	value	C35180D1	C00000C2
 pf-mod-b-f-B	pf	mod	value	C00000C2	800000C0
@@ -4755,6 +4752,7 @@ print-sub-q-l-B	print	arith	value	-31073.5	99998.5
 print-sub-q-cl-B	print	arith	value	99998	99998.5
 print-sub-cl-q-B	print	arith	value	-99999	-99998.5
 print-mul-q-l-B	print	arith	value	18928	150000
+print-mul-cl-cl-B	print	arith	value	1410065408	1E+10
 print-div-w-cf-B	print	arith	value	666.6666	666.6667
 print-div-l-q-B	print	arith	value	66666	66666.66
 print-div-cw-cf-B	print	arith	value	666.6666	666.6667

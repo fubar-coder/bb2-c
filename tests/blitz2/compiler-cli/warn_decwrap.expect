@@ -1,0 +1,14 @@
+[compile]
+warn_decwrap.bas:17: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:22: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:23: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:24: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:25: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:26: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:27: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:29: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:40: warning: Whole constant wraps in a Quick [quickwrap]
+warn_decwrap.bas:28: warning: Decimal constant beyond the Long range wraps [decwrap]
+rc=5
+[executable]
+yes
