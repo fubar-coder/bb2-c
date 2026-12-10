@@ -2362,6 +2362,10 @@ static __attribute__((noinline)) void cls_node(unsigned dest, const struct exprt
             o->k = CK_Q;                /* C3, told by the parent */
             o->exc = ETX_DIVQUICK;
         } else {
+            /* BUG(orig) (#1321): a calculation of decimal constants whose
+               value is beyond the Long range is a Long here too, so it
+               wraps modulo 2^32 in every consumer (q<2147483647+1 false
+               for q=1, f.f=2147483647+1 -2147483648) */
             o->k = CK_W;
             o->n = (unsigned char)cls_wider(tmax(a.n, b.n));
             o->div = op == ETO_DIV;
