@@ -1,0 +1,20 @@
+# compile-errors-blocksize-forward.test.bas: a bug of the original fixed in the
+# port (#974): the by-value field of a type that so far only a pointer field
+# named takes the line number of that pointer field as its size; the third
+# NewType of typebigfwd.bas is "Type too Big" at its End NEWTYPE, the original
+# compiles it
+fixed-orig = 974
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"typebigfwd.bas" = "basic-compile"
+
+[asserts]
+"data.typebigfwd.bas" = "== \"error 11 Type too Big\""
+
+[deviations."compiler=orig195"]
+"data.typebigfwd.bas" = "== \"ok\""

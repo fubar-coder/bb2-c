@@ -1,0 +1,26 @@
+# compile-errors-blocksize.test.bas: blocks too large for their 16 bit branch
+# (Case, If, While, For) and NewTypes too big; each data source ends a compile
+# with one message at its line.  Blitz2 1.95 and the port agree (measured).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"casebig.bas" = "basic-compile"
+"casebigdefault.bas" = "basic-compile"
+"casebigend.bas" = "basic-compile"
+"bigif.bas" = "basic-compile"
+"bigwhile.bas" = "basic-compile"
+"bigfor.bas" = "basic-compile"
+"typebig.bas" = "basic-compile"
+
+[asserts]
+"data.casebig.bas" = "== \"error 5 Previous Case Block too Large\""
+"data.casebigdefault.bas" = "== \"error 5 Previous Case Block too Large\""
+"data.casebigend.bas" = "== \"error 9 Previous Case Block too Large\""
+"data.bigif.bas" = "== \"error 4 If Block too Large\""
+"data.bigwhile.bas" = "== \"error 4 If Block too Large\""
+"data.bigfor.bas" = "== \"error 4 For...Next Block to Long\""
+"data.typebig.bas" = "== \"error 3 Type too Big\""
