@@ -5037,7 +5037,6 @@ BOOL evalwide = FALSE, p5wide = FALSE;
 
 enum {
     P5F_SIGNEXTW = 1,               /* a constant from 32768 to 65535 compared with a word value (#1298) */
-    P5F_RELAX = 2,                  /* the build's typing refused it: the pass decides */
     P5F_BUILD = 4,                  /* a lone constant written by its leaf's code (constemit) */
     P5F_SIGNEXT = 8,                /* a constant compared with a byte value (#978) */
     P5F_NDIV = 16,                  /* a 48.16 / of a 16.16 value by a whole constant (p5fastmark) */
@@ -5103,7 +5102,6 @@ static struct p5lit p5clit;
 BOOL evalcase48 = FALSE;
 UBYTE evalcasew = 0;
 static struct expract *p5cact;
-static BOOL p5notrelax;
 /* the code functions record what they need and write nothing */
 static BOOL p5prep;
 
@@ -5155,7 +5153,6 @@ static void p5reset(void)
 {
     p5sp = p5nm = 0;
     p5leafx = NULL;
-    p5notrelax = FALSE;
     p5unit = FALSE;
     evalcond = evalwide = p5wide = FALSE;
 }
@@ -5360,9 +5357,7 @@ static void p5elemdone(struct expract *prev)
 static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, struct expract *act)
 {
     struct p5node *c, *p;
-    BOOL relax = kind == ETN_NOT && p5notrelax;
 
-    p5notrelax = FALSE;
     if (!p5active())
         return;
     c = p5pop();
@@ -5379,8 +5374,6 @@ static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, stru
     p->depth = (UBYTE)(c->depth + 1);
     if (p->depth > P5DEPTH)
         p->depth = P5DEPTH + 1;
-    if (relax)
-        p->flags |= P5F_RELAX;
     p5push(p);
 }
 
@@ -5418,8 +5411,6 @@ static void p5binop(struct exprnode *n, struct expract *act)
     p->depth = (UBYTE)(l->depth > r->depth ? l->depth : r->depth + 1);
     if (p->depth > P5DEPTH)
         p->depth = P5DEPTH + 1;
-    if (n->lflags & BNF_P5)
-        p->flags |= P5F_RELAX;
     p5push(p);
 }
 
@@ -5506,7 +5497,6 @@ static BOOL p5relaxnot(UWORD t)
     c = &p5stk[p5sp - 1]->t;
     if (!exprtype_bypassnot(t, exprtyping_isconst(c) && p5point(c)))
         return FALSE;
-    p5notrelax = TRUE;
     p5mk[p5nm - 1].relax = TRUE;
     return TRUE;
 }
