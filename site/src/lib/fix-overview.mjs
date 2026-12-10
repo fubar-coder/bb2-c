@@ -19,8 +19,13 @@
 // * a row without a required field, with a severity that is not one of the
 //   levels, a topic that is not in the file's topics list, or a highlight
 //   that is not a boolean;
-// * an issue that is a row twice, or a row and a notRows entry, and a
-//   notRows entry without a reason;
+// * an issue that is a row twice (also as one of the issues of a group
+//   row), or a row and a notRows entry, and a notRows entry without a
+//   reason;
+// * a group row ("issues") whose list is not two or more issue numbers,
+//   that has no title or that also has an "issue", and an issue of a
+//   group row that is not linked on the group's page (the group's entry
+//   names each of its issues);
 // * a row whose page is not built or whose anchor is no heading id of its
 //   page (in the output HTML, which is what a reader gets);
 // * an issue linked on a page of fixed bugs (Language, Expressions with its
@@ -34,14 +39,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import YAML from "yaml";
-import { SITE, fixoverview, libraries } from "./data.mjs";
+import { SITE, fixoverview, libraries, rowIssues } from "./data.mjs";
 import { FIXBASE, rowHref, splitList } from "./fixed-bugs.mjs";
 
 /** The pages of fixed bugs, below FIXBASE; the rows name them (or a page below them) in "page" */
 const FIXPAGES = ["language", "expressions", "compiled-programs", "running-blitz2", "editor", "libraries"];
 
-/** The fields a row must have (not empty) */
-const REQUIRED = ["issue", "severity", "topic", "library", "text", "short", "page", "anchor"];
+/** The fields a row must have (not empty); a row also has "issue" or, as a group row, "issues" and "title" */
+const REQUIRED = ["severity", "topic", "library", "text", "short", "page", "anchor"];
 
 let source;
 /**
@@ -98,17 +103,20 @@ export function plainify(s) {
 
 /**
  * The rows in the table's initial order (by severity, inside a severity by
- * issue number), each with the fields of the table: [{row, component,
- * commands, fixKey, href}], href without the base
+ * issue number, a group row by its lowest issue), each with the fields of
+ * the table: [{row, issues, component, commands, fixKey, href}], issues in
+ * ascending order, href without the base
  */
 export function overviewRows(data) {
-  return [...(data.rows ?? [])]
-    .sort((a, b) => a.severity - b.severity || a.issue - b.issue)
-    .map((row) => ({
+  return (data.rows ?? [])
+    .map((row) => ({ row, issues: rowIssues(row) }))
+    .sort((a, b) => a.row.severity - b.row.severity || a.issues[0] - b.issues[0])
+    .map(({ row, issues }) => ({
       row,
+      issues,
       component: component(row),
       commands: row.command ? splitList(row.command) : [],
-      fixKey: `${row.command ? `${row.command} ` : ""}${plainify(row.short)}`,
+      fixKey: `${row.title ? `${row.title} ` : ""}${row.command ? `${row.command} ` : ""}${plainify(row.short)}`,
       href: rowHref(row),
     }));
 }
@@ -197,18 +205,27 @@ export function checkFixOverview(site, dist, base) {
   if (levels.join(",") !== "1,2,3,4,5") fail(`the levels are ${levels.join(",")}, not the five levels 1 to 5`);
 
   const seen = new Set();
+  const groups = [];
   for (const row of d.rows ?? []) {
-    const id = String(row.issue || "?");
+    const group = "issues" in row;
+    const id = group ? `${(Array.isArray(row.issues) ? row.issues : []).join(", #")}` || "?" : String(row.issue || "?");
+    if (group) {
+      if ("issue" in row || !row.title || !Array.isArray(row.issues) || row.issues.length < 2 || !row.issues.every((n) => Number.isInteger(n) && n > 0))
+        fail(`the group row #${id} needs issues, a list of two or more issue numbers, and a title, and no issue`);
+    } else if (!row.issue) fail(`row #${id} has no issue`);
     for (const k of REQUIRED) if (!row[k]) fail(`row #${id} has no ${k}`);
     if (!levels.includes(row.severity)) fail(`row #${id} has the severity ${row.severity}, not one of the levels`);
     if (!topics.includes(row.topic)) fail(`row #${id} has the topic ${JSON.stringify(row.topic)}, which is not in the topics list`);
     if ("highlight" in row && typeof row.highlight !== "boolean") fail(`row #${id} has the highlight ${JSON.stringify(String(row.highlight))}, not true or false`);
-    if (seen.has(id)) fail(`issue #${id} has more than one row`);
-    seen.add(id);
+    for (const n of group ? (Array.isArray(row.issues) ? row.issues : []) : [row.issue || "?"]) {
+      if (seen.has(String(n))) fail(`issue #${n} has more than one row`);
+      seen.add(String(n));
+    }
     if (row.page) {
       const ids = headingIds(dist, `${fixDir}/${row.page}`);
       if (!ids) fail(`row #${id} names the page ${JSON.stringify(row.page)}, which does not exist`);
       else if (!ids.has(row.anchor)) fail(`row #${id} names the anchor ${JSON.stringify(row.anchor)}, which is no heading on the page ${row.page}`);
+      else if (group && Array.isArray(row.issues)) groups.push({ id, row });
     }
   }
   for (const n of d.notRows ?? []) {
@@ -221,6 +238,7 @@ export function checkFixOverview(site, dist, base) {
   // the pages of fixed bugs and every page below them (the libraries' pages)
   const files = [...fixPages.map((p) => p.file)];
   for (const p of fixPages) for (const f of below(docs, p.key)) if (!files.includes(f)) files.push(f);
+  const linked = {};
   for (const f of files) {
     const raw = readFileSync(join(docs, f), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
     const found = new Set();
@@ -229,6 +247,14 @@ export function checkFixOverview(site, dist, base) {
         fail(`issue #${m[1]} is linked on ${base.replace(/\/$/, "")}${sitePath(f)} but has no row and is not on the notRows list`);
       found.add(m[1]);
     }
+    linked[f] = found;
+  }
+  // a group row stands for its issues: its page names each of them
+  for (const { id, row } of groups) {
+    const f = pageFile(docs, `${fixDir}/${row.page}`);
+    const found = linked[f] ?? new Set();
+    for (const n of row.issues)
+      if (!found.has(String(n))) fail(`the group row #${id} has the issue #${n}, which is not linked on its page ${row.page}`);
   }
   return errors;
 }

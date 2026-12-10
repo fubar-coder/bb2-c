@@ -83,6 +83,11 @@
 .fix-overview-level-2 {
   color: #b45309;
 }
+/* the title of a group row, on its own line above its commands and sentence */
+.fix-overview-title {
+  display: block;
+  margin-bottom: 0.2rem;
+}
 /* the commands of a row, on their own line above its sentence */
 .fix-overview-commands {
   display: block;
