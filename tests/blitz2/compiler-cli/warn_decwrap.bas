@@ -8,9 +8,9 @@
 ; typed parameter, an operand of the inline assembler, a CNIF value, under
 ; an even run of minus signs, one with a point of a whole value under a
 ; Long or Word destination and as a shift operand (4294967295.5+0.5,
-; 4294967296.0*1, #1334).  None for a $ or % number (also a
-; mixed one, a # constant from a mixed definition), one inside the Long
-; range or not whole, a Float destination, a quotient folded inside the
+; 4294967296.0*1, #1334), one of Quick class not whole (4294967295.5+0.25).
+; None for a $ or % number (also a mixed one, a # constant from a mixed
+; definition), one inside the Long range, a Float destination, a quotient folded inside the
 ; Long range, a Quick destination (quickwrap), an equality (the bit
 ; pattern), no type wanted (NPrint: the exact value), a run-time value
 #tag=$80080000

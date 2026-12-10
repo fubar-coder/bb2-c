@@ -12,6 +12,7 @@ warn_decwrap.bas:42: warning: Decimal constant compared as a bit pattern [decpat
 warn_decwrap.bas:43: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:44: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:45: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_decwrap.bas:46: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:47: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:48: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_decwrap.bas:49: warning: Decimal constant beyond the Long range wraps [decwrap]
