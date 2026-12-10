@@ -9405,9 +9405,26 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         /* the pass's value as its conversion gives it */
         int negs;
 
-        kfold = p5norm(res.t) != want
-                && (p5literal(&root->t, &negs) ? p5litconv(root, res.t, want, &kv)
-                                               : p5constconv(root, res.t, want, &kv));
+        if (want == T_QUICK && (root->t.exc & ETX_SHIFTWRAP) && root->t.cls == ET_QUICK
+            && p5norm(res.t) != want && p5qval(&root->t).ok)
+            /* Fixed (#1352): a left shift of Quick class at the top under
+               a Quick destination whose value is beyond the Quick range
+               (q.q=20000.5 LSL 2) is the low 32 bits of its 16.16 form,
+               the value of the variable form (qa LSL 2), folded here (the
+               user's decision of 2026-12-10, round first-release, "A
+               constant left shift at the top under a Quick destination:
+               fold it": "Der Compiler soll den Wert wie die Variablenform
+               ausrechnen, aber eine Warnung ausgeben"; the warning
+               shiftwrap, p5typewarn); it was read as a Float and converted
+               at run time by floattoquick, which with runtime error and
+               overflow checking stopped with "OverFlow Error".  One whose
+               48.16 value has no exact value (0.5 LSL 48) stays "Numeric
+               Over Flow" (#1364, p5constapply) */
+            kfold = p5encode(root, T_QUICK, FALSE, &kv);
+        else
+            kfold = p5norm(res.t) != want
+                    && (p5literal(&root->t, &negs) ? p5litconv(root, res.t, want, &kv)
+                                                   : p5constconv(root, res.t, want, &kv));
     }
     if (p5casebits) {
         /* Fixed (#1302): the Case evaluated again in the type of its Byte

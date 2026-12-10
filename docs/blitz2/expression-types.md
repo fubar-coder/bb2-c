@@ -651,12 +651,19 @@ only a Quick left operand is an exception here (warning `shiftwrap`: `z.q=q
 LSL 2`); a whole constant that loses bits warns `quickwrap` (`y.q=1 LSL 16`),
 a whole variable none (`y.q=w LSL 4`). A left shift reached through `+` or
 `-` is a Long, and the sum converts as any other `+`/`-` chain: wrapped
-([A + or - chain](#a--or---chain-converted-to-a-quick)).
+([A + or - chain](#a--or---chain-converted-to-a-quick)). A constant
+Quick left operand is folded at compile time to the value of the variable
+form, with `shiftwrap` as it (#1352, the user's decision of 2026-12-10:
+`xq.q=20000.5 LSL 2` is 14466 as `qa LSL 2` with `qa=20000.5`); it was
+read as a Float and converted at run time, which with runtime error and
+overflow checking on stopped with "OverFlow Error". One whose 48.16 value
+wraps to -2^47 (`q.q=0.5 LSL 48`) is "Numeric Over Flow" (#1364).
 
 | Expression | Value |
 |---|---|
 | `x.q=1 LSL 4`, `y.q=1 LSL 16` | 16, 0 (the Long 65536 wrapped) |
 | `z.q=q LSL 2` with `q=10000`; `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5` | $9C400000, $00008000 (both wrapped) |
+| `xq.q=20000.5 LSL 2`, `xq.q=1.5 LSL 15`, `xq.q=(1.5-$FF) ASL 8`, `xq.q=1.5 LSL 47` | 14466, -16384, 640, 0 (folded, as the variable form) |
 
 ## Without a destination
 
@@ -1261,7 +1268,7 @@ standard rules gives its warning, also where the value is the same
 | `divquick` | Whole division beside a Quick keeps its fraction | a whole `/` beside a Quick |
 | `floattop` | Quick operation computed in Float | the top operation under a Float destination |
 | `shiftfrac` | Whole shift computed with fraction bits | the shift exception |
-| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`; a whole one converts as any whole value) |
+| `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`, also a constant one folded at compile time: `xq.q=20000.5 LSL 2`; a whole one converts as any whole value) |
 | `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
 | `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |

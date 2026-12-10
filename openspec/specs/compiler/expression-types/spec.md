@@ -964,7 +964,7 @@ Under a Quick destination, a shift of a whole left operand that is the whole exp
 - **THEN** x and y are 0 (1.95: y is -1/128)
 
 ### Requirement: A left shift at the top under a Quick destination wraps
-Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert as any other value: wrapped, a whole sum and a 48.16 sum alike (requirement "A + or - chain converted to a Quick wraps").
+Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole expression, of a whole or of a Quick left operand, SHALL convert to the Quick wrapped (the low 32 bits of its 16.16 form), not saturated; a constant one SHALL be folded to that value at compile time. A left shift reached through `+`, `-` SHALL be a Long, and the sum SHALL convert as any other value: wrapped, a whole sum and a 48.16 sum alike (requirement "A + or - chain converted to a Quick wraps").
 
 #### Scenario: Left shifts
 - **WHEN** a program evaluates `x.q=1 LSL 4` and `y.q=1 LSL 16`
@@ -973,6 +973,10 @@ Under a Quick destination, a left shift (`LSL`, `ASL`) that is the whole express
 #### Scenario: A Quick left operand and a left shift in a sum
 - **WHEN** a program evaluates `z.q=q LSL 2` with `q=10000` and `u.q=(v LSL 4)+p` with `v.w=4096`, `p=0.5`
 - **THEN** z is $9C400000 and u is $00008000 (both wrapped; before: u $7FFFFFFF)
+
+#### Scenario: A constant Quick left operand
+- **WHEN** a program compiled with and without runtime error checking and overflow checking evaluates `xq.q=20000.5 LSL 2`, `xq.q=1.5 LSL 15`, `xq.q=(1.5-$FF) ASL 8`, `xq.q=0.75 LSL 17` and `xq.q=1.5 LSL 47`
+- **THEN** xq is 14466, -16384, 640, -32768 and 0, each the value of the variable form (`qa LSL 2` with `qa=20000.5`, ...), folded at compile time with the warning `shiftwrap`, without a conversion at run time and without an error (#1352, the user, 2026-12-10: "Der Compiler soll den Wert wie die Variablenform ausrechnen, aber eine Warnung ausgeben."; before: converted from a Float at run time, which stopped with "OverFlow Error" with runtime error and overflow checking on)
 
 ### Requirement: Without a destination a 48.16 value is a Quick, a Long or a Float
 Where no type is wanted (Print, NPrint, Str$ and untyped parameters), a whole result SHALL be passed as a whole number, and a 48.16 result SHALL be passed at run time as a Quick when it fits the Quick range, else as a Long when it is whole and fits a Long, else as a Float.

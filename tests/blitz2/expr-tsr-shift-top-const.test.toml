@@ -1,0 +1,9 @@
+# expr-tsr-shift-top-const.test.bas: a bug of the port (#1352), not of the
+# original: with runtime error and overflow checking the constant form
+# stopped with "OverFlow Error"; blitz2 1.95 gives these values in every
+# cell (measured); no deviations
+fixed = 1352
+
+[matrix]
+runtime-errors = ["off", "on"]
+overflow-check = ["off", "on"]
