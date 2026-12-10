@@ -1711,10 +1711,12 @@ static void endmark(struct expract *a)
     ((struct exprnode *)a->p)->end = pc;
 }
 
+/* the cut of a raw Quick (#1178) as the build records it: a tag, which
+   the typing pass replaces by its own code (p5end: p5nop) */
 static void cutact(struct expract *a)
 {
     (void)a;
-    quicktolong();
+    interr2();                      /* not reached: the pass writes it */
 }
 
 /* no asm counterpart; replaces blitz2.s:8983 eval5's bsr eval2 - the
@@ -2766,22 +2768,14 @@ static UWORD getelement(UWORD *type)
     return c;
 }
 
-/* no asm counterpart; replaces blitz2.s:9667 negate's .doneg - the code of
-   the run of minus signs n (op: how many) on a value of type a->y: one
-   neg (or SPNeg) per minus sign */
+/* no asm counterpart; replaces blitz2.s:9667 negate's .doneg - the run
+   of minus signs n (op: how many) on a value of type a->y as the build
+   records it: a tag (recordact), which the typing pass replaces by its own
+   code (p5negact) */
 static void negemit(struct expract *a)
 {
-    const struct exprnode *n = a->p;
-    UWORD k;
-
-    if (n->flags & EXF_ABSORBED)
-        return;                     /* in the literal's FFP value (#1186) */
-    for (k = n->op; k; k--) {
-        if (a->y >= 5)
-            fdo2(-60);              /* SPNeg */
-        else
-            pokewd((a->y >= 3 ? 0x4480 : 0x4440) | regat);  /* neg.l / neg.w */
-    }
+    (void)a;
+    interr2();                      /* not reached: the pass writes it */
 }
 
 /* no asm counterpart; replaces blitz2.s:9667 negate and its recursion
@@ -2839,17 +2833,13 @@ static UWORD bracket(UWORD *type)
     return getchar3();
 }
 
-/* no asm counterpart; replaces blitz2.s:9688-9697 notit's code - not.w
-   or not.l of a value of type a->y (Fixed (#1209): of a Quick's whole
-   part) */
+/* no asm counterpart; replaces blitz2.s:9688-9697 notit's code - Not of
+   a value of type a->y as the build records it, which the typing pass
+   replaces by its own code (p5notact) */
 static void notemit(struct expract *a)
 {
-    UWORD opcode = regat | 0x4640;  /* not.w */
-
-    if (a->y >= 3)
-        opcode ^= 0xc0;             /* not.l */
-    pokewd(opcode);
-    quickwhole(a->y);               /* Fixed (#1209): Not of floor(q) */
+    (void)a;
+    interr2();                      /* not reached: the pass writes it */
 }
 
 /* blitz2.s:9688 notit - do NOT. (applies to the whole rest of the
@@ -2905,16 +2895,13 @@ static void leafdone(struct exprnode *l, UWORD *type)
 
 #define P5_PI 0xc90fda42UL          /* Pi as FFP */
 
-/* no asm counterpart; replaces blitz2.s:9700 fetchpi's code - move.l
-   #Pi,D(regat) */
+/* no asm counterpart; replaces blitz2.s:9700 fetchpi's code - Pi as the
+   build records it, which the typing pass replaces by its own code
+   (p5constact) or drops (p5nopall) */
 static void piemit(struct expract *a)
 {
-    struct exprnode *l = a->p;
-
-    l->start = pc;
-    pokewd((regat << 9) | 0x203c);  /* move.l #x,dn */
-    pokel(P5_PI);
-    l->end = pc;
+    (void)a;
+    interr2();                      /* not reached: the pass writes it */
 }
 
 /* blitz2.s:9700 fetchpi - return Pi.f (a Float whatever the type so
@@ -5184,12 +5171,6 @@ static BOOL p5active(void)
     return p5nm && !p5over && !p5mk[p5nm - 1].bad && exprtree_building();
 }
 
-static void p5fail(void)
-{
-    if (p5nm && !p5over)
-        p5mk[p5nm - 1].bad = TRUE;
-}
-
 static struct p5node *p5new(unsigned kind)
 {
     struct p5node *p = exprtree_alloc(sizeof *p);
@@ -5202,19 +5183,15 @@ static struct p5node *p5new(unsigned kind)
 
 static void p5push(struct p5node *p)
 {
-    if (p5sp >= P5STACK) {
-        p5fail();
-        return;
-    }
+    if (p5sp >= P5STACK)
+        interr2();                  /* not reached: p5sp <= nbforth (docs/blitz2/expression-tree.md) */
     p5stk[p5sp++] = p;
 }
 
 static struct p5node *p5pop(void)
 {
-    if (p5sp <= p5mk[p5nm - 1].sp) {
-        p5fail();
-        return NULL;
-    }
+    if (p5sp <= p5mk[p5nm - 1].sp)
+        interr2();                  /* not reached: the pushes and pops are balanced */
     return p5stk[--p5sp];
 }
 
@@ -5337,10 +5314,8 @@ static void p5elemdone(struct expract *prev)
 
     if (!p5active())
         return;
-    if (!l || !prev || p5leafd != evaldepth) {
-        p5fail();
-        return;
-    }
+    if (!l || !prev || p5leafd != evaldepth)
+        interr2();                  /* not reached: every element makes its leaf */
     if (p5leafk == P5L_CONST) {
         p = p5new(ETN_CONST);
         p->act = p5cact;
@@ -5376,10 +5351,8 @@ static void p5elemdone(struct expract *prev)
 
         if (t == T_ADDR)
             t = T_LONG;
-        if (t < T_BYTE || t > T_STRING || t == T_ADDR) {
-            p5fail();
-            return;
-        }
+        if (t < T_BYTE || t > T_STRING || t == T_ADDR)
+            interr2();              /* not reached: an element's type */
         p = p5new(ETN_VAR);
         p->t.type = (UBYTE)t;
     }
@@ -5400,12 +5373,8 @@ static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, stru
     if (!p5active())
         return;
     c = p5pop();
-    if (!c)
-        return;
-    if (!prev) {
-        p5fail();
-        return;
-    }
+    if (!prev)
+        interr2();                  /* not reached: evalbuild's evalenter is before it */
     p = p5new(kind);
     p->t.l = &c->t;
     /* a run of minus signs is one node; its count's parity (negate) */
@@ -5430,9 +5399,7 @@ static void p5binop(struct exprnode *n, struct expract *act)
     if (!p5active())
         return;
     r = p5pop();
-    l = r ? p5pop() : NULL;
-    if (!l)
-        return;
+    l = p5pop();
     if (exprtype_iscompare(n->op) && n->tbefore == T_STRING) {
         /* a comparison of
            strings is a leaf of the pass, its Word, its code the build's
@@ -7782,7 +7749,7 @@ static void p5bin(struct p5node *p, UWORD r)
         }
         /* W5: the library conversion of the left
            operand to a Float (SPFlt, a Quick's routine) at the end of the
-           left operand, where the build's cutact/contcode write it: no
+           left operand, where the build records cutact and contcode writes: no
            register to save around it (decided at the preparation) */
         if (p5prep && T == T_FLOAT && L->df == ETF_TYPE && L->dt >= T_BYTE && L->dt <= T_QUICK
             && !(L->flags & P5F_CONVED)) {
