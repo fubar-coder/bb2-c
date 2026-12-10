@@ -1959,15 +1959,45 @@ int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
     return 0;
 }
 
+/* the volume TEST: of the host compiles with $AMIGA_EMULATION_COVERAGE, in
+   WORK/TAG: the coverage build's compilers write TEST:cov/PROGRAM.cov */
+#define HOST_TEST_DIR "emu/volamos-test"
+
+/* $AMIGA_EMULATION_COVERAGE (amiga_emulation.h, "Coverage"), NULL: none */
+static const char *coverage_env(void)
+{
+    const char *v = getenv("AMIGA_EMULATION_COVERAGE");
+
+    return v && *v ? v : NULL;
+}
+
+int corpus_host_collect(const struct corpus_pass *p, size_t c)
+{
+    char err[512], *d;
+    int r;
+
+    if (!coverage_env())
+        return 0;
+    if (!(d = dir_of(p, c, HOST_TEST_DIR))) {
+        fprintf(stderr, "corpus: coverage: out of memory\n");
+        return -1;
+    }
+    if ((r = amiga_emulation_cov_collect(d, coverage_env(), err, sizeof err)) < 0)
+        fprintf(stderr, "corpus: coverage: %s\n", err);
+    free(d);
+    return r;
+}
+
 /* the strings of one volamos call (host_call) */
 struct host_strs {
-    char *sys, *vol, *program, *assign[2], *arg[5], *out;
+    char *sys, *vol, *test, *program, *assign[2], *arg[5], *out;
 };
 
 static void host_strs_free(struct host_strs *s)
 {
     free(s->sys);
     free(s->vol);
+    free(s->test);
     free(s->program);
     for (size_t i = 0; i < 2; i++)
         free(s->assign[i]);
@@ -1978,8 +2008,10 @@ static void host_strs_free(struct host_strs *s)
 }
 
 /* the call of step k of h: k < nbuilds the build= part k, else the compile
-   (as compile_part: the job list, or the command line of cli=ab3); 0 = ok,
-   -1 = out of memory */
+   (as compile_part: the job list, or the command line of cli=ab3); with
+   $AMIGA_EMULATION_COVERAGE also the volume TEST: (WORK/TAG/HOST_TEST_DIR,
+   its cov created; one directory for all the steps).  0 = ok, -1 = out of
+   memory, -2 = TEST:cov not created */
 static int host_call(const struct corpus_host_run *h, size_t k, struct host_strs *s, struct volamos_call *call)
 {
     const struct corpus_pass *p = h->p;
@@ -1990,6 +2022,13 @@ static int host_call(const struct corpus_host_run *h, size_t k, struct host_strs
     s->vol = dir_of(p, h->c, "vol");
     if (!s->sys || !s->vol)
         return -1;
+    if (coverage_env()) {
+        if (!(s->test = dir_of(p, h->c, HOST_TEST_DIR)))
+            return -1;
+        if (mkdir_p(s->test) || amiga_emulation_cov_prepare(s->test))
+            return -2;
+        call->test_dir = s->test;
+    }
     call->nargs = 1;
     if (k < p->nbuilds) {
         const char *d = p->builds[k].dir;
@@ -2050,11 +2089,14 @@ static int host_step(struct corpus_host_run *h, size_t k)
     int r;
 
     h->step = k;
-    if (host_call(h, k, &s, &call)) {
-        host_strs_free(&s);
+    if ((r = host_call(h, k, &s, &call)) != 0) {
         memset(&h->r, 0, sizeof h->r);
         h->r.end = VOLAMOS_FAILED;
-        snprintf(h->r.why, sizeof h->r.why, "out of memory");
+        if (r == -2)
+            snprintf(h->r.why, sizeof h->r.why, "cannot create %.150s/cov", s.test);
+        else
+            snprintf(h->r.why, sizeof h->r.why, "out of memory");
+        host_strs_free(&s);
         return -1;
     }
     r = volamos_start(&call, &h->proc, &h->r);
@@ -2248,6 +2290,7 @@ static int host_pass(const struct corpus_pass *p, const char *base, enum amiga_e
         st[c] = h[c].r.end == VOLAMOS_DONE ? AMIGA_EMULATION_DONE : AMIGA_EMULATION_TIMEOUT;
         statline_host(&stl[c], base, p->configs[c].tag, h[c].seconds, h[c].wait, p->timeout,
                       volamos_end_name(h[c].r.end));
+        corpus_host_collect(p, c);
     }
     for (c = 0; c < next; c++)
         corpus_host_free(&h[c]);

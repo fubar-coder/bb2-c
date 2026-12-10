@@ -6,7 +6,8 @@
  * each compile of a staged volume is one volamos call, which does what the
  * AmigaDOS script of an emulator session does (the assigns as -a, the
  * volume CORPUS: as -V, Stack as --stack, the redirection, rc=N behind the
- * output from the exit status).
+ * output from the exit status; with coverage also the volume TEST: as a
+ * second -V, where the coverage build's compilers write TEST:cov).
  *
  * Whether volamos is used (volamos_check): not when the environment
  * variable BB2C_VOLAMOS is "0", not when no executable volamos is in PATH,
@@ -108,6 +109,10 @@ struct volamos_call {
     const char *sys_dir;        /* --volumes-dir (created by volamos) */
     const char *volume;         /* the volume NAME (without colon) */
     const char *volume_dir;     /* its host directory */
+    const char *test_dir;       /* the host directory of a second volume TEST:
+                                   (after the first, which stays the default
+                                   cwd), NULL: none; the coverage build's
+                                   compilers write their .cov there */
     const char *libs_dir;       /* --libs-dir (volamos_probe.libs_dir), NULL: none */
     const char *const *assigns; /* "NAME:TARGET", -a each */
     size_t nassigns;
@@ -126,7 +131,8 @@ struct volamos_call {
 
 /**
  * @brief The argument list of a call (argv[0] is c->volamos):
- *        --no-config --volumes-dir SYS [--libs-dir LIBS] -V VOLUME:DIR [-a ASSIGN]...
+ *        --no-config --volumes-dir SYS [--libs-dir LIBS] -V VOLUME:DIR
+ *        [-V TEST:TESTDIR] [-a ASSIGN]...
  *        [--cwd CWD] --stack N --timeout T PROGRAM [ARG]...
  * @return malloc'd and NULL-terminated, the strings malloc'd
  *         (volamos_argv_free); NULL = out of memory

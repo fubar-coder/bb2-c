@@ -211,7 +211,7 @@ static int add(char **v, size_t *n, const char *s)
 
 char **volamos_argv(const struct volamos_call *c)
 {
-    size_t max = 18 + 2 * c->nassigns + c->nargs, n = 0;
+    size_t max = 20 + 2 * c->nassigns + c->nargs, n = 0;
     char **v = calloc(max, sizeof *v), num[32], *vol;
     int bad = !v;
 
@@ -228,6 +228,16 @@ char **volamos_argv(const struct volamos_call *c)
     if (!bad && c->libs_dir)
         bad |= add(v, &n, "--libs-dir") || add(v, &n, c->libs_dir);
     bad |= bad || add(v, &n, "-V") || add(v, &n, vol);
+    if (!bad && c->test_dir) {
+        char *tv = malloc(strlen(c->test_dir) + sizeof "TEST:");
+
+        bad |= !tv;
+        if (tv) {
+            sprintf(tv, "TEST:%s", c->test_dir);
+            bad |= add(v, &n, "-V") || add(v, &n, tv);
+            free(tv);
+        }
+    }
     for (size_t i = 0; !bad && i < c->nassigns; i++)
         bad |= add(v, &n, "-a") || add(v, &n, c->assigns[i]);
     if (!bad && c->cwd)

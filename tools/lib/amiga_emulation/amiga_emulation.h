@@ -517,7 +517,11 @@ int amiga_emulation_cpu_halted(const char *before, const char *after);
  * and its join moves the .cov files of TEST:cov to that directory, each
  * merged with the file of the same name there (another session of the
  * same test), and removes TEST:cov if it is empty then.  A failure is
- * reported on stderr; it does not change the session's result.
+ * reported on stderr; it does not change the session's result.  The
+ * compiles of the corpus runner under volamos (tools/lib/volamos) get a
+ * TEST: with cov of their own the same way and are collected the same
+ * way, only when their host result is accepted (tests/corpus/runner,
+ * corpus_host_collect).
  */
 /* OR the bitmap of old (oldn bytes, NULL: none) into cur, a coverage file
    of curn bytes (shared/cov/covfmt.h): -1 cur is none (wrong magic,

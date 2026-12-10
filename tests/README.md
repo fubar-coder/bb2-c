@@ -1511,13 +1511,25 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   only where it was before, without an emulator for a compile that needs
   one. A host compile prints `corpus: CONFIG: volamos (host)` (`corpusrun
   case: cN: volamos (host)`) and writes an `@stat` line with
-  `machine=volamos snapshot=host` ("Test statistics"). The tests keep
+  `machine=volamos snapshot=host` ("Test statistics"). With
+  `AMIGA_EMULATION_COVERAGE` (the coverage configuration, "Coverage")
+  every call of a configuration also gets the volume `TEST:`
+  (`WORK/TAG/emu/volamos-test`, its `cov` created as in a session), and
+  the coverage files the compilers write to `TEST:cov` are collected into
+  the variable's directory only when the host result is accepted, never before a
+  fallback to the emulator (`corpus_host_collect`). The tests keep
   their label `emulator` and time limit: every candidate may fall back.
   Its tests: `volamos` (the library, a fake volamos), `corpus_runner` and
   `corpusrun_caserun` (the selection rule, the session groups),
   `volamos_fallback_98`, `volamos_fallback_slow` and `volamos_fallback_exe`
-  (the fallbacks, in the emulator), `compiler_selftest_volamos_timeout_prev` (volamos' time
-  limit, exit 97, through a fake volamos; skipped without volamos).
+  (the fallbacks, in the emulator; `volamos_fallback_98` also that a
+  fallback collects no coverage file of the host compiles),
+  `compiler_selftest_volamos_timeout_prev` (volamos' time
+  limit, exit 97, through a fake volamos; skipped without volamos),
+  `volamos_coverage_host` and `volamos_coverage_case` (the coverage of an
+  accepted host compile of a pass and of a cell, through a fake volamos
+  that runs the real one; skipped without volamos;
+  `tests/corpus/volamos-coverage.cmake`).
 * **Logs:** the presets `emulator`, `all` and `bug-orig` set
   `AMIGA_EMULATION_LOG=1` and `AMIGA_EMULATION_TIMEOUT_STATE=1`: every
   session writes Amiberry's log into `amiberry.log` of its working
@@ -4689,7 +4701,9 @@ all others pass.
   programs on the compiler instrumented (`blitz2-compiler`, `ted`, the
   test program `tedstub-c`; `blitz2-ab3` with `BLITZ2_AB3`); each
   emulator test leaves the coverage files of the programs it ran as
-  `coverage/<test>/<program>.cov` in the build directory (format:
+  `coverage/<test>/<program>.cov` in the build directory, its compiles
+  under volamos included ("Compiles on the host"; a compile that falls
+  back to the emulator counts with the emulator's file) (format:
   `shared/cov/covfmt.h`), `coverage-map` reads them with the program's
   link map (below `build/amiga-cov/programs/` or `tests/`). Line ranges of their functions come from the
   objects if they are compiled with `-g` (which leaves the code

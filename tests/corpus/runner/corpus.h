@@ -735,6 +735,15 @@ int corpus_host_poll(struct corpus_host_run *h, int wait);
    included */
 void corpus_host_free(struct corpus_host_run *h);
 
+/* with $AMIGA_EMULATION_COVERAGE (amiga_emulation.h, "Coverage"): the host
+   compiles of configuration c have the volume TEST: WORK/TAG/emu/
+   volamos-test; this moves the .cov files of its cov to that directory
+   (amiga_emulation_cov_collect).  Only for a host result that is accepted,
+   never before a fallback to the emulator.  The number of files moved, 0
+   without the variable; -1 on an error (message on stderr, the test's
+   result stays) */
+int corpus_host_collect(const struct corpus_pass *p, size_t c);
+
 /* runs the pass: 0 = no differences, 1 = differences (report), 77 = the
    emulator or a file of the pass is missing (skipped), 2 = error; with
    expect= the bug-orig exit status above */
