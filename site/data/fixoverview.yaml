@@ -9338,3 +9338,21 @@ rows:
     short: "An assembler operand takes a constant's value at its line."
     page: language
     anchor: inline-assembler
+  - issue: 1363
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "CNIF"
+    text: "A `CNIF` behind a number on the same line keeps the number: `x = 5 CNIF 1=1` gives 5; the original replaced the number with the condition's value (-1 or 0), and `q.q = 1.5 CNIF 3=3` was \"Numeric Over Flow\"."
+    short: "A `CNIF` behind a number on the same line keeps the number."
+    page: language
+    anchor: conditional-compiling
+  - issue: 1357
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Poke"
+    text: "A statement that takes a size, such as `Poke`, whose first parameter starts with a `~constant~` right behind the name reads all its parameters: `Poke~0~+&r,~7~` compiles like `Poke ~0~+&r,~7~`; the original gave \"Not Enough Parameters\" when a later parameter held another `~constant~`."
+    short: "`Poke~0~+&r,~7~` reads all its parameters."
+    page: language
+    anchor: statements
