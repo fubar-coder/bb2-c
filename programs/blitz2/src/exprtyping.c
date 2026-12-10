@@ -2354,7 +2354,14 @@ static int cls_pcq(const struct exprtyping_node *n)
 
 /* a whole literal beyond the Long range with its written value (q), also
    under unary minuses: a 48.16 constant beside a Quick-class operand
-   (#1250); else NULL */
+   (#1250); else NULL.  BUG(orig) (#1327): beside a Byte, Word or Long in
+   a comparison the literal stays the Long of its low 32 bits, as in the
+   originals (with l.l=1, l<2147483648 is false; w=4294967295 is true for
+   w.w=-1), and one beyond 4294967295 is refused ("Numeric Over Flow");
+   correct: compared with its written value (spec
+   compiler/expression-types, "A lone decimal whole constant beyond the
+   Long range compared with a Byte, Word or Long is compared with its
+   written value") */
 static const struct exprtyping_node *cls_big(const struct exprtyping_node *n)
 {
     while (n->kind == ETN_NEG)
