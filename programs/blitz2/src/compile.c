@@ -448,6 +448,14 @@ void expandmax(void)
             if (!len)
                 syntaxerr();
             bakup();
+            /* Fixed (#1354): when the blanks after the name end in a
+               `~expr~`, the original's srcptr stays in the constant's text
+               (cmakebuff) and the copied rest of the line was that text
+               alone: a macro call behind it was not expanded, and the real
+               rest was read later through cmakea5 from the line this round
+               frees.  The rest is copied from the '~' in the line, the
+               constant is evaluated when the statement is parsed. */
+            srcptr = cmakeline(srcptr);
             m = findmac(len, NULL);
             if (!m)
                 nomacerr();

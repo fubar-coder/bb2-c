@@ -1,0 +1,20 @@
+# compiler-macro-cmake-rest.test.bas: the originals (1.95 and 2.10) leave
+# !q behind ~1~ unexpanded and refuse the program (Syntax Error at the line
+# of "b = !p ~1~!q"): no check
+fixed-orig = 1354
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+compile = "== \"error 34 Syntax Error\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig210"]
+compile = "== \"error 34 Syntax Error\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

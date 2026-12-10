@@ -56,6 +56,10 @@ UWORD reget(void);
 void bakup(void);
 /* blitz2.s:7209 storeloc - locchar=c, locloc=srcptr */
 void storeloc(UWORD c);
+/* #1354: p, or the '~' in the line if p points into the text of a `~expr~`
+   (srcptr after a bakup over its first character) */
+UBYTE *cmakeline(UBYTE *p);
+
 /* blitz2.s:7215 resloc - srcptr=locloc; returns locchar (also -> lastchar) */
 UWORD resloc(void);
 
