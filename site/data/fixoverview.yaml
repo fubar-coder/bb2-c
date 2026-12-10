@@ -9311,3 +9311,12 @@ rows:
     short: "A `~constant~` behind a macro call keeps the rest of the line."
     page: language
     anchor: macros
+  - issue: 1356
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "An inline-assembler operand or `Dc` element that starts with a `~constant~` keeps its own value (`Dc.b ~5~+10+10` is 25); the original gave it the text of the last `~constant~` read before the end of the compile, so it assembled a wrong value without any message."
+    short: "An assembler operand starting with a `~constant~` keeps its own value."
+    page: language
+    anchor: inline-assembler
