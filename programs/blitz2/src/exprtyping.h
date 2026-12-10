@@ -204,7 +204,7 @@ struct exprtyping_node {
 
 /** @brief The result of the pass. */
 struct exprtyping_result {
-    unsigned char refused;      /* the compiler refuses the expression ("Illegal Operator for Type") */
+    unsigned char refused;      /* the classes refused the expression ("Illegal Operator for Type") */
     unsigned char t;            /* the root's type before the conversion to the wanted type */
     unsigned char fmt;          /* the root's format (ETF_*) */
     unsigned char consumer;     /* ETC_* */
@@ -218,11 +218,11 @@ struct exprtyping_result {
  *
  * Writes the out part of every node it types (the nodes of a folded
  * constant subtree are not typed: their constant is) and *res.  Returns 0,
- * or 1 when the expression is refused (res->refused).  It refuses a tree
- * without classes and a constant operand of a bit operator, NOT or a shift
- * count with a fraction whose whole part is beyond the Long range (or whose
- * 48.16 value is not representable); every other refusal is the
- * classifier's.  want is never ET_STRING.
+ * or 1 when the expression is refused (res->refused): a tree without
+ * classes, so every refusal is the classifier's.  A constant operand of a
+ * bit operator, NOT or a shift count with a fraction whose whole part is
+ * beyond the Long range is the low 32 bits of that whole part, as its
+ * variable form (#1350).  want is never ET_STRING.
  *
  * The tree must be classed by exprtyping_classify under the same want (the
  * root's cls set, as blitz2 does before, p5end); a tree without classes is

@@ -518,7 +518,17 @@ of 2026-12-08): with `vw.w=3`, `vq.q=2.75`, `a.w=5` `rf.f=vw AND 1.5` is
 to 3), `rf.f=1.5 AND 3` 1.0 (the original refuses these four), `rl.l=a
 BitSet 1.5` and `rl.l=5 BitSet 1.5` 7; where a constant's fraction is cut
 the compiler warns `constfrac` (not for `vw AND (vq+0.5)`, whose operand
-is not a constant). The operands of a comparison are no operands of the
+is not a constant). A whole part beyond the Long range is taken as its low
+32 bits, as the variable form takes it (#1350, the user's decision of
+2026-12-10): with `l.l=-1` `r.l=l AND (1073741824.5*4.5)` is 536870914
+(4831838210 modulo 2^32), `r.l=l AND (30000.5*30000.5*30000.5)`
+-1109367452 as `l AND (q*q*q)` with `q.q=30000.5`, `r.l=Not
+($80000000-1.5)` -2147483647, each with `constfrac` and without
+`decwrap` (a calculation with a point that is not whole gives `decwrap`
+only under a whole destination); a constant of Quick class whose 48.16
+value wraps to -2^47 (`0.5 LSL 48`) is 0, as `h LSL s` with `h.q=0.5`,
+`s.l=48`, without a warning (it has no fraction). The originals refuse
+them (blitz2 1.95: "Numeric Over Flow" for `1073741824.5`). The operands of a comparison are no operands of the
 operator, its result is a whole boolean: `rf.f=vw AND (vq>0.5)` is 3.0
 and `rf.f=NOT (vq>0.5)` 0.0, as in the original (#1243). `NPrint q AND 3`
 with `q=7.5` prints 3, `h=Not h` with a default-typed `h=-1` gives 0.
@@ -590,7 +600,15 @@ not 0 the compiler warns `constfrac`. With `b.b=3`, `x.w=3`, `q=1.5`,
 `l.l=100000`: `NPrint b LSL 2.0` 12, `NPrint b LSL 1.5` 6, `x.w=x LSL
 2.0` 12, `rq.q=3 LSL 2.5` 12, `NPrint q LSL 2.5` 6, `r.l=l ASR (3/1.5)`
 25000, `r.l=l ASR (3/2.0)` 50000, `r.l=l LSL -(40000=1.5)` 100000,
-`rf.f=b LSR 1.5` 1.0. A count that is a Float by its reading is refused
+`rf.f=b LSR 1.5` 1.0. A constant count whose whole part is beyond the
+Long range is its low 32 bits, which the 68000 takes modulo 64: with
+`l.l=1` `r.l=l LSL (1073741824.5*4.5)` is 4 (the count 536870914) and
+`r.l=l LSL (32767.5*32767.5*4.5)` 2, as `l LSL (a*b*c)` with `a.q=32767.5`,
+`b.q=32767.5`, `c.q=4.5` (#1350). It is then a whole count of that
+value: with runtime error and overflow checking on a count beyond the
+Word range stops with "OverFlow Error" at its conversion, as `l LSL
+40000`, `l LSL k` with `k.l=536870914` and the variable form do; the bit
+number of `BitSet` likewise. A count that is a Float by its reading is refused
 (`NPrint b LSL 0.1`), and so is a Float variable. A count that is not
 constant with a constant with a point in it is a Quick expression,
 rounded down at run time: `rf.f=q LSR (1.5*q)` is .375 (the count 2.25
