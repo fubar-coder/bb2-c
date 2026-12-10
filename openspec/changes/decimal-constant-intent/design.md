@@ -1072,3 +1072,46 @@ Follow-up: the minus signs of a decimal calculation (`dc_node`):
   originals' values as deviations: they wrap, -2147483648 and 0),
   `warn_decwrap` (`l=--(2147483647+1)`, line 42). The matrix model builds
   one node per minus sign and has no such run.
+
+Follow-up: a decimal calculation with a point whose exact value is whole
+(the user's decision of 2026-12-10, round first-release, the last
+follow-up of "#1321/#1325 after the measurement": "`36863.5+0.5` ist
+doch `36864.0`? Also müsste sich das doch identisch verhalten?" and, on
+"Dann müsste doch decpattern für alle Konstanten mit Nenner 1 greifen?",
+"Ja, genau so meine ich das"):
+
+- Measured before the change (`w.w=-28672`, `l.l=-2`, `a.b=-56`):
+  `w=36863.5+0.5`, `w=36864.0`, `w=36864` all -1 (the word it stands
+  for), `w<>36863.5+0.5` 0, `a=199.5+0.5` -1, `Case 36863.5+0.5` of a Word
+  `Select` taken; `decpattern` only for `w=36864.0`, `w=36864` and
+  `w=40000-3136`, not for `w=36863.5+0.5`, `a=199.5+0.5` or the `Case`.
+  `s.l=4294967295.5+0.5` 0 and `s.l=2147483647.5+0.5` -2147483648
+  without any warning (Quick class, its low 32 bits), `s.l=4294967295+1`
+  0 with `decwrap`; `s.l=4294967296.0*1` 0 with `longwrap` (Float class).
+- `p5decwhole` (`eval.c`) also takes a decimal calculation with a point
+  (`exprtyping_decpoint`: literals with a point or decimal whole
+  literals and `#` constants, no `$`/`%`, no Pi, the operators + - * /
+  Mod and minus signs) by its exact value reduced (`p5qdec`, the value
+  the comparison's code takes) when its denominator is 1. `p5decpat1`
+  gives no `decpattern` beside a Byte or Word for a constant of Float
+  class: that comparison is in Float, exact, not the bit pattern.
+  `decwrap` (`p5typewarn`): such a calculation of Quick class beyond the
+  Long range under a Byte, Word or Long destination, as
+  `s.l=4294967295+1`; one of Float class keeps `longwrap`.
+- Values not changed, seen on the way (they differ from `w=36864.0`, so
+  the user's rule makes them wrong; not fixed here, they need the
+  classing of a constant of Float class or 48.16 in a comparison):
+  a calculation with a point of Float class whose exact value is whole
+  is compared in Float, not as the word: `w=36864.0+0`, `w=73728.0/2`,
+  `w=36864.0*1` 0 for `w.w=-28672` (`w=73728.0/2.0`, `w=73728.0*0.5`,
+  `w=36863.5+0.5` -1: Quick class); the `Case` of a Word `Select`
+  takes them as the word (`selcasefits` reads `p5qdec`). Beside a Long,
+  a whole value with a point from 2147483648 to 4294967295 is compared
+  exactly, not as its bit pattern: `l=4294967294.0`,
+  `l=4294967294.5+0.5` 0 and their `Case` not taken for `l.l=-2`, where
+  `l=4294967294` is -1 (the requirement "A constant with a point is read
+  by its operands" makes a whole constant only where it fits a Long).
+  None of them gives `decpattern` (the warning names what the code
+  does). Under a Long destination a Quick-class constant beyond the Long
+  range that is not whole (`s.l=4294967295.5+0.25` -1) wraps without a
+  warning.

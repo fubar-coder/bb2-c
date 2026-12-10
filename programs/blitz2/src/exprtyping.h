@@ -438,6 +438,19 @@ int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v);
  */
 int exprtyping_decwhole(const struct exprtyping_node *n, int64_t *v);
 
+/**
+ * @brief The constant subtree n is a decimal calculation with a point: its
+ *        leaves are literals with a point or decimal whole literals and
+ *        #constants (no $ or % number, no pattern #constant, no Pi), at
+ *        least one with a point, its operators + - * / Mod and minus signs.
+ *
+ * The caller decides by its exact value reduced (36863.5+0.5 is 36864/1,
+ * a whole number as 36864.0 and 36864): the warnings decpattern and
+ * decwrap (the user's decision of 2026-12-10, round first-release, the
+ * last follow-up of "#1321/#1325 after the measurement").
+ */
+int exprtyping_decpoint(const struct exprtyping_node *n);
+
 /** @brief The constant subtree n is folded by its classes: it is classed
  *         (exprtyping_classify); else (a tree the classes refuse) only a
  *         literal and its minus signs have a value, exactly. */

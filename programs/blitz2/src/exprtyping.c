@@ -2838,6 +2838,32 @@ int exprtyping_decwhole(const struct exprtyping_node *n, int64_t *v)
     return 1;
 }
 
+/* the walk of exprtyping_decpoint: 0 another node, 1 a decimal
+   calculation without a point, 2 with one.  Down the left operands, the
+   right ones by recursion */
+static int dp_walk(const struct exprtyping_node *n)
+{
+    int r = 1, s;
+
+    stackcheck();
+    for (;; n = n->l) {
+        if (n->kind == ETN_BIN) {
+            if (!cls_arith(n->op) || !(s = dp_walk(n->r)))
+                return 0;
+            r = s > r ? s : r;
+        } else if (n->kind != ETN_NEG)
+            break;
+    }
+    if (n->kind != ETN_CONST || n->pattern || n->flt)
+        return 0;
+    return n->point ? 2 : r;
+}
+
+int exprtyping_decpoint(const struct exprtyping_node *n)
+{
+    return dp_walk(n) == 2;
+}
+
 int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v)
 {
     return n->casew && cls_bigval(n, v) && cls_bigexact(*v, n->casew, 1);

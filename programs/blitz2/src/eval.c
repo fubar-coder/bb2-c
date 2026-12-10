@@ -8953,12 +8953,14 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
    (exprtyping_constfrac), one warning for the expression.  decwrap ("A
    decimal constant that wraps to 32 bits warns", Fixed (#1321)): a
    decimal calculation beyond the Long range that keeps its low 32 bits
-   where a whole value is needed (exprtyping_decimal), one warning for the
-   expression; a part of one beyond -(2^47-1) to 2^47-1 is "Numeric Over
-   Flow" (p5decimal).  decpattern ("A decimal constant compared as a bit
-   pattern warns"): a decimal constant that =, <> or a Case of a Byte,
-   Word or Long reads as the bit pattern of the width (p5decpattern), one
-   warning for the expression. */
+   where a whole value is needed (exprtyping_decimal), also one with a
+   point whose exact value is whole under a Byte, Word or Long destination
+   (p5decpoint), one warning for the expression; a part of one beyond
+   -(2^47-1) to 2^47-1 is "Numeric Over Flow" (p5decimal).  decpattern
+   ("A decimal constant compared as a bit pattern warns"): a decimal
+   constant (also a calculation with a point whose exact value is whole)
+   that =, <> or a Case of a Byte, Word or Long reads as the bit pattern
+   of the width (p5decpattern), one warning for the expression. */
 static BOOL p5pattern(const struct exprtyping_node *n)
 {
     stackcheck();
@@ -9052,7 +9054,7 @@ static void p5cmpwhole(struct exprtyping_node *n)
    wanted type want: "Numeric Over Flow" for one beyond -(2^47-1) to
    2^47-1 (also a part of it), the warning decwrap for one beyond the Long
    range that keeps its low 32 bits (exprtyping_decimal) */
-static void p5decimal(const struct exprtyping_node *n, UWORD want)
+static BOOL p5decimal(const struct exprtyping_node *n, UWORD want)
 {
     int d = exprtyping_decimal(n, want);
 
@@ -9060,23 +9062,45 @@ static void p5decimal(const struct exprtyping_node *n, UWORD want)
         overerr();
     if (d & ETD_WRAP)
         typewarn(W_DECWRAP);
+    return (d & ETD_WRAP) != 0;
+}
+
+/* the constant subtree c is a decimal calculation with a point
+   (exprtyping_decpoint) whose exact value, reduced, is a whole number
+   (denominator 1: 36863.5+0.5 is 36864, as 36864.0 and 36864; the user's
+   decision of 2026-12-10, round first-release, "`36863.5+0.5` ist doch
+   `36864.0`? Also müsste sich das doch identisch verhalten?"): that value
+   (p5qdec, the value its consumer takes) */
+static BOOL p5decpoint(const struct exprtyping_node *c, int64_t *v)
+{
+    struct p5q q;
+
+    if (!exprtyping_decpoint(c))
+        return FALSE;
+    q = p5qdec(c);
+    if (!q.ok || q.d != 1)
+        return FALSE;
+    *v = q.n;
+    return TRUE;
 }
 
 /* the constant subtree c is a whole constant written in decimal: its
    value (a whole value written with a point, p5pointlit; a decimal
-   literal, #constant or calculation, exprtyping_decwhole) */
+   literal, #constant or calculation, exprtyping_decwhole; a decimal
+   calculation with a point whose exact value is whole, p5decpoint) */
 static BOOL p5decwhole(const struct exprtyping_node *c, int64_t *v)
 {
-    return p5const(c) && (p5pointlit(c, v) || exprtyping_decwhole(c, v));
+    return p5const(c) && (p5pointlit(c, v) || exprtyping_decwhole(c, v) || p5decpoint(c, v));
 }
 
 /* the decimal constant c (p5decwhole), compared by = or <> with o (no
    constant), is taken as the bit pattern of o's width (D-057): a byte
    value and one from 128 to 255 (P5F_SIGNEXT, #978), a word value and one
-   from 32768 to 65535 (P5F_SIGNEXTW, #1298), a whole value of Long class
-   and one from 2147483648 to 4294967295 classed whole (the Long of its
-   low 32 bits; #1321, #1327: one outside the unsigned range is classed
-   48.16 and compared exactly) */
+   from 32768 to 65535 (P5F_SIGNEXTW, #1298), each but a constant of Float
+   class (the comparison is in Float, exact: 36864.0+0), a whole value of
+   Long class and one from 2147483648 to 4294967295 classed whole (the
+   Long of its low 32 bits; #1321, #1327: one outside the unsigned range
+   is classed 48.16 and compared exactly) */
 static BOOL p5decpat1(const struct exprtyping_node *c, const struct exprtyping_node *o)
 {
     int64_t v;
@@ -9084,9 +9108,9 @@ static BOOL p5decpat1(const struct exprtyping_node *c, const struct exprtyping_n
     if (p5const(o) || !p5decwhole(c, &v))
         return FALSE;
     if (o->kind == ETN_VAR && o->type == T_BYTE)
-        return v >= 128 && v <= 255;
+        return c->cls != ET_FLOAT && v >= 128 && v <= 255;
     if (o->kind == ETN_VAR && o->type == T_WORD)
-        return v >= 32768 && v <= 65535;
+        return c->cls != ET_FLOAT && v >= 32768 && v <= 65535;
     return o->cls == ET_LONG && c->cls >= ET_BYTE && c->cls <= ET_LONG && v >= (int64_t)1 << 31
            && v <= (int64_t)0xffffffff;
 }
@@ -9131,10 +9155,17 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
     unsigned warn, i;
+    int64_t x0;
 
     if (exprtyping_classify(n, want, &warn))
         return;
-    p5decimal(n, want);
+    /* decwrap also for a decimal calculation with a point whose exact
+       value is whole and beyond the Long range, of Quick class under a
+       Byte, Word or Long destination (s.l=4294967295.5+0.5 as
+       s.l=4294967295+1; one of Float class gives longwrap) */
+    if (!p5decimal(n, want) && want >= T_BYTE && want <= T_LONG && n->cls == ET_QUICK && p5const(n)
+        && p5decpoint(n, &x0) && !p5fits(x0, T_LONG))
+        typewarn(W_DECWRAP);
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
