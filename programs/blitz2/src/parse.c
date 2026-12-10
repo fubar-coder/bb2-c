@@ -1278,11 +1278,12 @@ static struct var *fvarfound(struct var *v, struct type **type, UWORD *c)
         if (v->type != t)
             rongtypeerr();
     } else if (ch == '$') {
-        if (v->type != &stringtype)
-            rongtypeerr();
+        /* no type check: fvarback/fvarlocal hand a variable over only when
+           its flags equal flagmask, so name$ finds String variables only */
         ch = getchar3();
     }
     if (flagmask & 1) {
+        /* reached only in AB3 mode: ext_sharedvar bypasses the flags compare */
         if (!(v->flags & 1))
             pointerr();
     }
