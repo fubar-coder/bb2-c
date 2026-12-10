@@ -740,6 +740,18 @@ with `qh=0.5`, `bn.b=-8`, `b40.b=40` both print -.5 (a constant shift is the
 68000's, #1233). A constant divisor 0 is the compile error "Division by
 Zero" ([Division by Zero](#division-by-zero-of-two-constants)).
 
+A constant may be defined again (`#k=1` and later `#k=2`, also
+`#k=#k+1`): the new value holds from its line on. Every use takes the
+value at its line: a BASIC expression, `If`, `CNIF`, a constant
+definition, a `~` constant, the counts of `Dcb` and `Ds`, and also the
+operands of the inline assembler and the `Dc` elements (#1362: the
+originals evaluate those at the end of the pass and give them the
+constant's last value, `#k=1 : MOVE.l #k+100000,d0 : #k=2` loads 100002
+there and 100001 in the port). An assembler operand or `Dc` element may
+use a constant defined only in a later line, as it may a label: it gets
+the value at the end of the pass, the last one; in BASIC such a constant
+is "Constant Not Found".
+
 The compiler folds without running code. The pass computes the value of a
 constant subtree from the classes (`exprtyping.c`, `exprarith.c`), writes it
 as the value of its consumer's type, and a constant evaluation (a `~`

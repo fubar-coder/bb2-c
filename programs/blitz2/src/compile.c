@@ -1412,6 +1412,7 @@ static void handleconst(void)
     struct node *last;
     struct label *l;
     UWORD len, c;
+    BOOL created = FALSE;
 
     prepstack();                /* forth stax */
     len = makename(NULL);
@@ -1424,6 +1425,8 @@ static void handleconst(void)
     if (!l) {
         l = (struct label *)addhere(last, NAMEOFF_LABEL, len);
         l->refs = (struct labref *)1;
+        created = TRUE;
+        constdefine(l, TRUE);   /* Fixed (#1362): its first definition */
     } else if ((ULONG)l->refs != 1) {
         illconerr();
     }
@@ -1433,13 +1436,18 @@ static void handleconst(void)
        (Fixed (#972, intended deviation; AmiBlitz3 gives 0 as well)).
        A later "#c" for a constant with a value keeps the value. */
     if (c == '=') {
-        ULONG v = evalconst2(NULL, NULL);     /* .asscon */
+        ULONG value = evalconst2(NULL, NULL); /* .asscon */
 
         /* Fixed (#1361): a resident's constant gets its value back at the
            start of the next pass (freelabels) and compile; the original
            wrote the value into the resident for good */
         resconsave(l);
-        l->pc = v;
+        /* Fixed (#1362): a redefinition keeps the value before it for the
+           asm operands and Dc elements of the lines before (constvalat);
+           the original's asmfixer gave them the last value */
+        if (!created)
+            constdefine(l, FALSE);
+        l->pc = value;
         setconstpattern(l, evalconstpat);     /* a pattern: one $ or % number in it (Q20) */
     }
 }

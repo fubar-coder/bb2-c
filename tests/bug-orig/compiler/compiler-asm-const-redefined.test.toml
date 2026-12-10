@@ -1,0 +1,65 @@
+# compiler-asm-const-redefined.test.bas: the originals (1.95 and 2.10)
+# evaluate every operand and Dc element at the end of the pass with the
+# last value of the constant (#k=3): the uses of case at_line fail; the
+# controls and the forward constants pass
+fixed-orig = 1362
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+"check.at_line.dc_l" = "== fail"
+"check.at_line.dc_l.actual" = "== 100003"
+"check.at_line.dc_w" = "== fail"
+"check.at_line.dc_w.actual" = "== 1003"
+"check.at_line.dc_b" = "== fail"
+"check.at_line.dc_b.actual" = "== 3"
+"check.at_line.dc_l_name" = "== fail"
+"check.at_line.dc_l_name.actual" = "== 100003"
+"check.at_line.imm_long" = "== fail"
+"check.at_line.imm_long.actual" = "== 100003"
+"check.at_line.moveq" = "== fail"
+"check.at_line.moveq.actual" = "== 3"
+"check.at_line.imm_short" = "== fail"
+"check.at_line.imm_short.actual" = "== 3"
+"check.at_line.imm_hash" = "== fail"
+"check.at_line.imm_hash.actual" = "== 100003"
+"check.at_line.lea" = "== fail"
+"check.at_line.lea.actual" = "== 100003"
+"check.at_line.macro" = "== fail"
+"check.at_line.macro.actual" = "== 100003"
+"check.at_line.addq" = "== fail"
+"check.at_line.addq.actual" = "== 3"
+"check.at_line.cmake_operand" = "== fail"
+"check.at_line.cmake_operand.actual" = "== 100003"
+"check.at_line.second_value" = "== fail"
+"check.at_line.second_value.actual" = "== 100003"
+
+[deviations."compiler=orig210"]
+"check.at_line.dc_l" = "== fail"
+"check.at_line.dc_l.actual" = "== 100003"
+"check.at_line.dc_w" = "== fail"
+"check.at_line.dc_w.actual" = "== 1003"
+"check.at_line.dc_b" = "== fail"
+"check.at_line.dc_b.actual" = "== 3"
+"check.at_line.dc_l_name" = "== fail"
+"check.at_line.dc_l_name.actual" = "== 100003"
+"check.at_line.imm_long" = "== fail"
+"check.at_line.imm_long.actual" = "== 100003"
+"check.at_line.moveq" = "== fail"
+"check.at_line.moveq.actual" = "== 3"
+"check.at_line.imm_short" = "== fail"
+"check.at_line.imm_short.actual" = "== 3"
+"check.at_line.imm_hash" = "== fail"
+"check.at_line.imm_hash.actual" = "== 100003"
+"check.at_line.lea" = "== fail"
+"check.at_line.lea.actual" = "== 100003"
+"check.at_line.macro" = "== fail"
+"check.at_line.macro.actual" = "== 100003"
+"check.at_line.addq" = "== fail"
+"check.at_line.addq.actual" = "== 3"
+"check.at_line.cmake_operand" = "== fail"
+"check.at_line.cmake_operand.actual" = "== 100003"
+"check.at_line.second_value" = "== fail"
+"check.at_line.second_value.actual" = "== 100003"

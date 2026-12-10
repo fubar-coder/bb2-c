@@ -1160,6 +1160,7 @@ void freelabels(void)
         FreeMem(dead, dead->len);
     }
     constpatclear();
+    constredefclear();
 }
 
 /* No asm counterpart (the warning quickwrap; the decision of 2026-11-29,
@@ -1230,12 +1231,104 @@ void setconstpattern(struct label *l, BOOL pat)
     patused++;
 }
 
+BOOL isrescon(const struct label *l)
+{
+    const struct label *r;
+
+    if (lastrescon == (struct label *)&firstlabel)
+        return FALSE;
+    for (r = firstlabel; r; r = r->next) {
+        if (r == l)
+            return TRUE;
+        if (r == lastrescon)
+            break;
+    }
+    return FALSE;
+}
+
 void constpatclear(void)
 {
     if (patset)
         FreeMem(patset, patcap * sizeof *patset);
     patset = NULL;
     patcap = patused = 0;
+}
+
+/* No asm counterpart (Fixed (#1362)): the value of a #constant at the line
+   of an inline-assembler operand or Dc element.  The definitions of a pass
+   are numbered 1, 2, ...; an asm node keeps the number of definitions
+   before its operand (insasm), a constant of the source the number of its
+   first definition in its data field (handleconst; written as 0 into a
+   resident, resconsts), and every redefinition the value before it in a
+   record (one per redefinition, newest first). */
+struct constredef {
+    struct constredef *next;
+    const struct label *l;
+    ULONG def;                          /* the number of the redefinition */
+    ULONG first;                        /* the number of the first
+                                           definition, 0: a resident's */
+    ULONG old;                          /* the value before it */
+};
+static ULONG ndefs;                     /* definitions so far in the pass */
+static struct constredef *redefs;
+static ULONG fixdefs;                   /* asmfixer: the node's definitions */
+
+ULONG constdefs(void)
+{
+    return ndefs;
+}
+
+void constdefine(struct label *l, BOOL created)
+{
+    struct constredef *r;
+
+    ndefs++;
+    if (created) {
+        l->data = ndefs;
+        return;
+    }
+    r = doallocerr(sizeof *r, MEMF_PUBLIC);
+    r->l = l;
+    r->def = ndefs;
+    r->first = isrescon(l) ? 0 : l->data;
+    r->old = l->pc;
+    r->next = redefs;
+    redefs = r;
+}
+
+void constfixat(ULONG defs)
+{
+    fixdefs = defs;
+}
+
+ULONG constvalat(const struct label *l)
+{
+    const struct constredef *r, *at = NULL;
+
+    if (constmode != -1)
+        return l->pc;                   /* at the line: the value now */
+    for (r = redefs; r; r = r->next) {
+        if (r->l != l)
+            continue;
+        if (r->first > fixdefs)
+            return l->pc;               /* defined after the line: the last */
+        if (r->def > fixdefs)
+            at = r;                     /* newest first: the earliest wins */
+    }
+    return at ? at->old : l->pc;
+}
+
+void constredefclear(void)
+{
+    struct constredef *r = redefs, *dead;
+
+    redefs = NULL;
+    ndefs = 0;
+    while (r) {
+        dead = r;
+        r = r->next;
+        FreeMem(dead, sizeof *dead);
+    }
 }
 
 /* blitz2.s:7906 freepends / 7909 fpnd2 */

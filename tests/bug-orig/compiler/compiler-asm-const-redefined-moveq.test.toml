@@ -1,0 +1,20 @@
+# compiler-asm-const-redefined-moveq.test.bas: the originals (1.95 and 2.10)
+# check the operand at the end of the pass with the last value of the
+# constant (300): the compile error "Illegal Displacement", nothing runs
+fixed-orig = 1362
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+compile = "== \"error 9 Illegal Displacement\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig210"]
+compile = "== \"error 9 Illegal Displacement\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

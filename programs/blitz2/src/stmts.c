@@ -1061,14 +1061,16 @@ static void resconsts(struct reswriter *w)
     struct label *l;
     struct label *save;
     UWORD count = 0;
-    ULONG start, len;
+    ULONG start, len, data;
+    /* the labels behind lastrescon are the source's own */
+    BOOL own = lastrescon == (struct label *)&firstlabel;
 
     for (l = firstlabel; l; l = l->next)
         if ((ULONG)l->refs == 1)
             count++;
     w->pos += 2;
     Write(w->fh, &count, 2);
-    for (l = firstlabel; l; l = l->next) {
+    for (l = firstlabel; l; own = own || l == lastrescon, l = l->next) {
         if ((ULONG)l->refs != 1)
             continue;
         len = ((ULONG)l->len + 1) & ~1UL;      /* length */
@@ -1084,7 +1086,15 @@ static void resconsts(struct reswriter *w)
             l->next = (struct label *)w->pos;
             addoff2(start);
         }
+        /* Fixed (#1362): the data field of a constant of the source holds
+           the number of its first definition (constdefine); written as 0,
+           as it was before (addhere clears the node).  A resident's
+           constant is written as it was loaded. */
+        data = l->data;
+        if (own)
+            l->data = 0;
         writepadded(w, l, l->len);              /* Fixed (#970) */
+        l->data = data;
         l->next = save;
     }
 }
@@ -1368,6 +1378,7 @@ void freeres(void)
     resconback(FALSE);  /* Fixed (#1361): the saved values of the residents */
     memset(resconst, 0, sizeof resconst);
     constpatclear();    /* the warning quickwrap (parse.h) */
+    constredefclear();  /* Fixed (#1362) (parse.h) */
     rescnt = 0;
     freeres2();         /* falls through into freeres2 */
 }

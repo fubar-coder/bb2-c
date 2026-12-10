@@ -3250,23 +3250,6 @@ void fixdebugconst(void)
     }
 }
 
-/* No asm counterpart (the warning quickwrap; Q16 of 2026-11-29): the label
-   is a constant of a resident (the labels from firstlabel to lastrescon) */
-static BOOL isrescon(const struct label *l)
-{
-    const struct label *r;
-
-    if (lastrescon == (struct label *)&firstlabel)
-        return FALSE;
-    for (r = firstlabel; r; r = r->next) {
-        if (r == l)
-            return TRUE;
-        if (r == lastrescon)
-            break;
-    }
-    return FALSE;
-}
-
 /* blitz2.s:9896 fetchconst - #name */
 static UWORD fetchconst(UWORD *type)
 {
@@ -3290,7 +3273,7 @@ static UWORD fetchconst(UWORD *type)
             cnferr();
         if ((ULONG)l->refs != 1)
             cnferr();
-        value = l->pc;
+        value = constvalat(l);      /* Fixed (#1362): at the asm line */
         pattern = isrescon(l) || constpattern(l);
     }
 have:
@@ -4634,10 +4617,13 @@ static UWORD fetchasm(UWORD *type)
         *type = saved;              /* #__debug: a constant */
         return (UWORD)fetchnum2(value, type, FALSE);
     }
-    if ((ULONG)l->refs != 1)
+    if ((ULONG)l->refs != 1) {
         asmtype = ~asmtype;         /* NB(orig): toggles (not asmtype) */
-    *type = saved;                  /* .npc */
-    return (UWORD)fetchnum2(l->pc, type, FALSE);
+        *type = saved;              /* .npc */
+        return (UWORD)fetchnum2(l->pc, type, FALSE);
+    }
+    *type = saved;                  /* Fixed (#1362): a constant at the line */
+    return (UWORD)fetchnum2(constvalat(l), type, FALSE);
 }
 
 /* ------------------------------------------------------------- variables */
