@@ -1422,3 +1422,15 @@ Task 3.6 (#1334, the fix):
   sanitizer reports seen are of `test_exprarith.cpp:1468`,
   `exprtype_tables/tsv.c:148` and `prevcmp/prevcmp.c:114`, not touched).
 - Sizes: `blitz2-compiler` 219,560 -> 220,960 bytes.
+
+Task 3.6 (the warning for a calculation that is not whole):
+
+- `p5typewarn` gives `decwrap` for a decimal calculation with a point of
+  Quick class (`exprtyping_decpoint`) under a Byte, Word or Long
+  destination whose value (`p5qdec`) rounded down is beyond the Long
+  range: `s.l=4294967295.5+0.25` (its value -1 as before; before: no
+  warning). It replaces the test of 199329cef for a whole value
+  (`p5decpoint`), which `p5calcwhole` covers now up to 2^47-1; one of
+  Float class keeps `longwrap` (`s2.l=4294967296.5*1`). `warn_decwrap`:
+  line 46 warns. No result changes (`prev-intended/3.6-nonwhole.txt` is
+  empty).

@@ -8959,8 +8959,9 @@ static void p5lowmark(struct p5node *root, struct exprtyping_result *res, UWORD 
    decimal constant that wraps to 32 bits warns", Fixed (#1321)): a
    decimal calculation beyond the Long range that keeps its low 32 bits
    where a whole value is needed (exprtyping_decimal), also one with a
-   point whose exact value is whole under a Byte, Word or Long destination
-   (p5decpoint), one warning for the expression; a part of one beyond
+   point whose exact value is whole (the whole constant of its value,
+   p5calcwhole) and one with a point of Quick class beyond the Long range
+   under a Byte, Word or Long destination, one warning for the expression; a part of one beyond
    -(2^47-1) to 2^47-1 is "Numeric Over Flow" (p5decimal).  decpattern
    ("A decimal constant compared as a bit pattern warns"): a decimal
    constant (also a calculation with a point whose exact value is whole)
@@ -9291,17 +9292,24 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
 {
     static const UWORD names[] = { W_DIVFRAC, W_DIVQUICK, W_FLOATTOP, W_SHIFTFRAC, W_SHIFTWRAP };
     unsigned warn, i;
-    int64_t x0;
 
     if (exprtyping_classify(n, want, &warn))
         return;
-    /* decwrap also for a decimal calculation with a point whose exact
-       value is whole and beyond the Long range, of Quick class under a
-       Byte, Word or Long destination (s.l=4294967295.5+0.5 as
-       s.l=4294967295+1; one of Float class gives longwrap) */
+    /* decwrap also for a decimal calculation with a point of Quick class
+       beyond the Long range under a Byte, Word or Long destination: one
+       whose exact value is whole beyond 2^47-1 (one up to it is the whole
+       constant of its value, p5calcwhole, and p5decimal warns), and one
+       that is not whole (s.l=4294967295.5+0.25, its value the low 32 bits
+       of its whole part, as before; design D12 of decimal-constant-intent,
+       "Die kleineren Lücken kannst du gleich mit erledigen lassen."); one
+       of Float class gives longwrap */
     if (!p5decimal(n, want) && want >= T_BYTE && want <= T_LONG && n->cls == ET_QUICK && p5const(n)
-        && p5decpoint(n, &x0) && !p5fits(x0, T_LONG))
-        typewarn(W_DECWRAP);
+        && exprtyping_decpoint(n)) {
+        struct p5q q = p5qdec(n);
+
+        if (q.ok && !p5fits(p5qfloor(q), T_LONG))
+            typewarn(W_DECWRAP);
+    }
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
