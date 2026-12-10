@@ -1,15 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: A decimal constant that wraps to 32 bits warns
-A decimal calculation of whole constants whose value is beyond the Long range and that keeps its low 32 bits where a whole value is needed, and under a Byte, Word or Long destination also a decimal calculation of Quick class with a point whose exact value is a whole number beyond the Long range (`s.l=4294967295.5+0.5` as `s.l=4294967295+1`; one of Float class gives `longwrap`) (requirement "A decimal constant calculation beyond the Long range keeps its exact value" of `compiler/expression-types`: a Long, Word or Byte destination or typed parameter, a `#` constant at its definition, the value of a `CNIF` condition, a `Dc` value, the count of `Dcb`, an operand of the inline assembler, a `~` constant, an array index, an array or field size, an operand of a shift or a bit operator, an operand beside a Byte, Word or Long under a whole destination) SHALL give the warning `decwrap` with the text `Decimal constant beyond the Long range wraps` (the user: "Low 32 bits + warning (Recommended)", "decwrap (Recommended)"). A calculation with at least one number written with `$` or `%` (or a `#` constant whose definition has at least one such number or such a `#` constant, also a mixed definition such as `#x=$8000+12`: design Q20, "Hmmm, also ich tendiere zu Option 1.") SHALL NOT give it, nor a calculation whose value is inside the Long range, nor one under a Quick destination (which gives `quickwrap`), nor one that an equality or a `Case` reads as a bit pattern (which gives `decpattern`), nor a value known only at run time. An expression SHALL give it once. The warning SHALL NOT change the executable.
+A decimal calculation of whole constants whose value is beyond the Long range and that keeps its low 32 bits where a whole value is needed, also a decimal calculation with a point whose exact value is a whole number beyond the Long range under a Byte, Word or Long destination or typed parameter or as an operand of a shift or a bit operator (`s.l=4294967295.5+0.5` as `s.l=4294967295+1`, `s.l=4294967296.0*1`, `r.l=1e5*1e5`, `t.l=(4294967295.5+0.5) LSR 1`; requirement "A decimal calculation with a point whose exact value is whole keeps its low 32 bits where a whole value is needed" of `compiler/expression-types`), and a decimal calculation of Quick class with a point beyond the Long range that is not whole under a Byte, Word or Long destination (`s.l=4294967295.5+0.25`, its value unchanged) (requirement "A decimal constant calculation beyond the Long range keeps its exact value" of `compiler/expression-types`: a Long, Word or Byte destination or typed parameter, a `#` constant at its definition, the value of a `CNIF` condition, a `Dc` value, the count of `Dcb`, an operand of the inline assembler, a `~` constant, an array index, an array or field size, an operand of a shift or a bit operator, an operand beside a Byte, Word or Long under a whole destination) SHALL give the warning `decwrap` with the text `Decimal constant beyond the Long range wraps` (the user: "Low 32 bits + warning (Recommended)", "decwrap (Recommended)"; for a calculation with a point, task 3.6: "Die kleineren Lücken kannst du gleich mit erledigen lassen."). A calculation with at least one number written with `$` or `%` (or a `#` constant whose definition has at least one such number or such a `#` constant, also a mixed definition such as `#x=$8000+12`: design Q20, "Hmmm, also ich tendiere zu Option 1.") SHALL NOT give it, nor a calculation whose value is inside the Long range, nor one under a Quick destination (which gives `quickwrap`), nor one that an equality or a `Case` reads as a bit pattern (which gives `decpattern`), nor a value known only at run time, nor a lone constant with a point or an exponent (`r.l=1e10`) or a calculation with a point that is not whole and of Float class (`s.l=4294967296.5*1`): these give `longwrap` (requirement "A Float conversion that wraps warns"). An expression SHALL give it once. The warning SHALL NOT change the executable.
 
 #### Scenario: Whole destinations and a constant
 - **WHEN** a source evaluates `l.l=2147483647+1`, `w.w=100000*100000` and `t.l=(2147483647+1) LSR 1` and defines `#c=65536*65536`
 - **THEN** each line gives `decwrap`, and the executable is the same as with the warning disabled
 
 #### Scenario: A calculation with a point whose exact value is whole
-- **WHEN** a source evaluates `s.l=4294967295.5+0.5` and `s.l=2147483647.5+0.5`
-- **THEN** each line gives `decwrap`, as `s.l=4294967295+1`; `s.l=4294967295.5+0.25` (not whole) does not give it
+- **WHEN** a source evaluates `s.l=4294967295.5+0.5`, `s.l=2147483647.5+0.5`, `s.l=4294967296.0*1`, `r.l=1e5*1e5` and `t.l=(4294967295.5+0.5) LSR 1`
+- **THEN** each line gives `decwrap`, as `s.l=4294967295+1` (before task 3.6: `longwrap` for the third and fourth, no `decwrap` for the fifth)
+
+#### Scenario: A calculation with a point that is not whole
+- **WHEN** a source evaluates `s.l=4294967295.5+0.25`, `s2.l=4294967296.5*1` and `r.l=1e10`
+- **THEN** the first line gives `decwrap` (before task 3.6: no warning) and s is -1, as before; the second and the third give `longwrap` and not `decwrap`
 
 #### Scenario: No warning
 - **WHEN** a source with `#tag=$80080000` and `#x=$8000+12` evaluates `l.l=$7FFFFFFF+$1`, `p.l=$7FFFFFFF+1`, `t.l=#tag+11`, `u.l=#x*100000`, `m.l=2147483647+1-1`, `f.f=2147483647+1`, `n.l=(2147483647+1)/2` and `r.l=k+1` with a Long variable `k`
@@ -33,6 +37,10 @@ A whole constant written in decimal (a literal, a whole value written with a poi
 #### Scenario: Calculations whose exact value is whole
 - **WHEN** a source evaluates `r.l=(w=36863.5+0.5)`, `r2.l=(w<>36863.5+0.5)` and `r3.l=(w=40000-3136)` with a Word `w`, `r4.l=(a=199.5+0.5)` with a Byte `a`, and has `Select w`, `Case 36863.5+0.5` and `Select a`, `Case 199.5+0.5`
 - **THEN** each of the six places gives `decpattern`, as `w=36864.0`, `w=36864` and `a=200`
+
+#### Scenario: Calculations once compared as Floats and whole values with a point beside a Long
+- **WHEN** a source evaluates `r.l=(w=36864.0+0)`, `r2.l=(w=73728.0/2)` and `r3.l=(w=36864.0*1)` with a Word `w`, `r4.l=(l=4294967294.0)` and `r5.l=(l=4294967293.5+0.5)` with a Long `l`, and has `Select l`, `Case 4294967294.0`
+- **THEN** each of the six places gives `decpattern` (before task 3.6: none; the Word comparisons were in Float, the Long ones exact)
 
 #### Scenario: No warning
 - **WHEN** a source evaluates `r.l=(w=100)`, `r2.l=(w=-5)`, `r3.l=(w=99.5+0.5)`, `r4.l=(w=$8FFF+1)`, `r5.l=(w=70000)`, `r6.l=(w=4294967295)` and `r7.l=(w=36864.5)` with a Word `w`

@@ -162,6 +162,8 @@ repository and `grep -n 'quickwrap'` of the round `tree`'s `decisions.md`.
   number is a Long; the ordering comparisons by the constant's typed
   value (Q17, rule A), pinned by tests, no result changed by it.
 - The warning `decpattern` (Q18, D10).
+- Task 3.6 (D12): a decimal calculation with a point whose exact value is
+  whole compared and taken as that whole value; the warnings follow.
 - A bug-orig test of #1321 and one of `#1327`, each REPRODUCED before its
   fix and FIXED after it; a fixed test of #1325; warning tests as `warn_constfrac`.
 - Every other result byte-identical (prev comparison, lists per task).
@@ -476,6 +478,131 @@ MODIFIED: `#M=$7FFF+1` and `$7FFF+1` are patterns, `fl.q=#M` gives no
 range outside a comparison is #1328, a change of its own right after this
 one (Q21).
 
+### D12. Task 3.6: a decimal calculation with a point whose exact value is whole is that whole value
+
+The user's decision of 2026-12-10 (round `first-release`, entry
+"decimal-constant-intent: task 3.6 for the values still wrong", after the
+follow-up commits b1e2621cf and 199329cef named the values still wrong):
+"Ja, als Aufgabe 3.6 planen lassen. Wie würdest du denn die falschen Werte
+beheben? Mit der Verwendung von Quick 48.16 statt Float? Die kleineren
+Lücken kannst du gleich mit erledigen lassen." The entry records the
+approach explained to the user (the coordinator's proposal): "a constant
+subtree of decimal numbers whose exact value is whole is classed as a
+whole constant, 48.16 beyond the Long range, not Float". It rests on the
+follow-ups of the same day ("`36863.5+0.5` ist doch `36864.0`? Also müsste
+sich das doch identisch verhalten?"; on "Dann müsste doch decpattern für
+alle Konstanten mit Nenner 1 greifen?": "Ja, genau so meine ich das"), on
+the entry "#1325: a number with \".0\" is a whole number" of 2026-12-09
+("Zu #1325: Ich habe aber auch gesagt, dass eine Zahl mit \".0\" auch als
+Ganzzahl betrachtet werden kann.") and on D-057.
+
+The rule (spec deltas): a decimal calculation with a point (literals with
+a point or an exponent, decimal whole literals and decimal `#` constants,
+no `$`/`%` number, no `Pi`; `+ - * /`, `Mod` and minus signs: the
+predicate `exprtyping_decpoint`) whose exact value after the fold (`p5qdec`)
+has the denominator 1 and lies from -(2^47-1) to 2^47-1 is the whole
+constant of that value:
+
+- beside a Byte, Word or Long value in a comparison and as the `Case` of a
+  Byte, Word or Long `Select` (MODIFIED "A constant with a point is read by
+  its operands"): D-057 applies as to the lone literal of that value. `=`,
+  `<>` and `Case` take the bit pattern of the width (128..255 beside a
+  Byte, 32768..65535 beside a Word, 2147483648..4294967295 beside a Long)
+  with `decpattern`. A value outside the unsigned range of the width is
+  compared exactly (Q16, #1327's rule), and the ordering comparisons are
+  exact. The same holds for a lone literal with a point from 2147483648
+  up (`l=4294967294.0`), which the main requirement leaves a Float
+  comparison today ("whole and fits a Long").
+- where a whole value is needed and the value is beyond the Long range (a
+  Byte, Word or Long destination or typed parameter, an operand of a shift
+  or a bit operator): the low 32 bits of the exact value (of these the low
+  16 or 8 bits under a Word or Byte) with `decwrap`, as #1321's whole
+  calculations (ADDED "A decimal calculation with a point whose exact value
+  is whole keeps its low 32 bits where a whole value is needed"). Inside
+  the Long range these places take the exact value already (#1325,
+  `#1326`).
+- the smaller gaps: a Quick-class calculation with a point beyond the Long
+  range that is not whole (`s.l=4294967295.5+0.25`) under a Byte, Word or
+  Long destination keeps the value it has today and gives `decwrap`
+  (requirement "A decimal constant that wraps to 32 bits warns").
+
+The lone literal of the same value stays the reference for every other
+place: arithmetic beside a variable, a Quick or Float destination, a Float
+operand, no wanted type, the constant evaluation (`#c=`, `CNIF`, `Dcb`,
+`MOVE.l #`, `~E~`) and a value beyond ±(2^47-1) keep today's reading of
+the calculation. Whether the user's approach reaches them is open (Q22).
+A lone literal with a point or an exponent beyond the Long range outside
+a comparison (`r.l=1e10`, `longwrap` by the main spec) is #1328's case and
+open as Q23.
+
+The cases the coordinator named for 3.6, with one correction:
+`4294967294.5+0.5` is 4294967295, the bit pattern of -1, not of -2. So
+`l=4294967294.5+0.5` is false for `l.l=-2` under every rule, also after
+3.6. The finding above ("`l=4294967294.5+0.5` 0 ... for `l.l=-2`") is
+right, but it is no wrong value. The task tests `l=4294967293.5+0.5`
+with `l.l=-2` and `l=4294967294.5+0.5` with `l.l=-1` (both true after the
+fix).
+
+The exception that task 3.5's implementation added, "no `decpattern`
+beside a Byte or Word for a constant of Float class" (`p5decpat1`; the
+finding of the follow-up above; `docs/blitz2/expression-types.md`, the
+`decpattern` row), goes: after 3.6 that comparison is no longer in Float.
+The delta spec's `decpattern` requirement does not state that exception.
+The `decwrap` requirement does ("of Quick class", "one of Float class
+gives `longwrap`"), and the delta changes it.
+
+Code places, from the findings of 3.2 to 3.5 (the implementer confirms
+them):
+
+- `p5pointwhole`/`p5cmpwhole` (`eval.c`, #1298) make a lone literal with a
+  point beside a Byte, Word or Long variable the whole literal before the
+  tree is classed. 3.6 does the same for a calculation that
+  `exprtyping_decpoint` accepts and whose `p5qdec` value is whole, and lets
+  through a value beyond the Long range up to ±(2^47-1), so that
+  `cls_bigval`, `cls_bigcmp` and `cls_bigexact` (`exprtyping.c`, #1327) and
+  the Long equality decide it as for a whole literal.
+- The `Case`: `selcasefits` (`tokens1.c`) reads `p5qdec` already for a
+  Byte or Word `Select`. A Long `Select` goes through `exprtyping_bigcase`
+  and `p5caseq`.
+- `p5decpat1` loses its Float-class exclusion. `p5decwhole` and
+  `p5decpoint` read such calculations already.
+- The whole consumers beyond the Long range: the decimal-calculation state
+  of `dc_of`, `dc_q48` and `dc_root`, and `cls_node`/`cv_node`
+  (`exprtyping.c`), for a calculation with a point whose value is whole,
+  so that `p5constresult`, `p5constconv`, `p5encode` and `p5binpre`
+  (`eval.c`) take the low 32 bits and `p5typewarn`/`p5decimal`
+  (`exprtyping_decimal`) give `decwrap`. For one that is not whole and of
+  Quick class, only the warning.
+
+Choices of the planning agent (Plan and Monitor; the coordinator records
+them):
+
+- Rule 4 asks for an issue and a bug-orig test. The fix changes results
+  that the originals give: `w=36864.0+0` is a Float comparison there (0
+  for `w.w=-28672`, expected from their Float path; measured by the task).
+  So it is an original bug of the kind of #1298, whose fix covered only
+  the lone literal. The plan: the coordinator opens one issue (task 1.8;
+  `#1334` stands for its number until the coordinator writes it in) for a decimal calculation with a
+  point whose exact value is whole and that is not read as that value. A
+  new bug-orig test comes out REPRODUCED first, then `fixed-orig`. The
+  coordinator's brief said to extend `const-point-whole-value` or the
+  #1321 test "as fits". Those tests are FIXED, so a new case in them
+  cannot come out REPRODUCED before the fix. The Long cases with a
+  literal from 8388608 up are refused by the originals ("Numeric Over
+  Flow"), so they go into a child file of the test, as in 3.3.
+  `Point: one new issue and a bug-orig test of its own for 3.6, not cases in the FIXED tests — L2 Possible / I2 Medium / E2 Reasoned → Plan`.
+- The non-whole gap (`s.l=4294967295.5+0.25`) only adds a warning and
+  can be split from the fix, so it gets a commit of its own after it, as
+  the follow-up commit 199329cef, without a `Fixes` line (CLAUDE.md,
+  "Git": one topic per commit).
+  `Point: the warning for a non-whole calculation in a commit of its own — L1 Unlikely / I1 Low / E2 Reasoned → Monitor`.
+- The correction of `l=4294967294.5+0.5` above.
+  `Point: test l=4294967293.5+0.5 with l=-2 and l=4294967294.5+0.5 with l=-1 — L1 Unlikely / I1 Low / E3 Proven (the sum) → Monitor`.
+- Before the fix, the task counts the sources whose results change (as
+  3.3): a scratch build and the prev run against main. A CD source stops
+  the task with a report, as the brief says.
+  `Point: a CD source changes with 3.6 — L1 Unlikely / I3 Observable / E1 Assumption (not counted) → Plan` (the count is the task's first step; a hit goes to the user).
+
 ## Risks / Trade-offs
 
 - [A 48.16 constant beside a Long or Quick costs more code than the Long
@@ -503,6 +630,11 @@ one (Q21).
   `NPrint l+2147483648` is the bit pattern, `NPrint l+(2147483647+1)` the
   exact value] → named in "Not in scope" of the proposal; #1328, a change
   of its own right after this one (Q21).
+- [Task 3.6 makes a calculation with a point and the lone literal of the
+  same value differ where the whole reading does not reach (`l/(2.0*1)`
+  against `l/2.0` would differ if 3.6 read the calculation as whole in
+  arithmetic)] → D12 keeps the lone literal's reading outside comparisons
+  and whole consumers; Q22 asks the user whether the reach is wider.
 
 ## Migration Plan
 
@@ -520,7 +652,8 @@ stays the coordinator's; Q15 is the planning agent's choice. Q17 to Q19
 came up when D-057 was folded in; they are answered (Q19 2026-12-09, Q17
 and Q18 2026-12-10, with the round rule on the notation). Q20 and Q21
 came up when the round rule was folded in; they are answered (2026-12-10:
-Q20 option 1, Q21 a change of its own, #1328). The spec deltas follow the
+Q20 option 1, Q21 a change of its own, #1328). Q22 and Q23 came up when
+task 3.6 was planned (D12); they are open, for the user. The spec deltas follow the
 answers. The earlier answers that later ones
 changed are listed at the end ("Changed earlier answers").
 
@@ -802,6 +935,92 @@ requirement #1248 modified.
 `Point: (a) the user wants the round rule applied in this change — L2 Possible / I3 Observable (until the follow-up `NPrint 2147483648` prints -2147483648 against the round rule) / E2 Reasoned → Decide`. Not counted yet: the CD lines with a lone decimal literal from 2147483648 up outside a comparison (a text count as `tasks/1321-hex-compare-count.md`) would raise the evidence.
 
 *Answered* 2026-12-10 (round `first-release`, entry "#1321/#1325 after the measurement", follow-up on Q21): "Own change after this (Recommended)". Option (a): not in this change; issue #1328, a change of its own right after this one (counted on the CD first). The contradiction named above stays in the code until #1328 is done; it is no longer open for this change (proposal, "Not in scope"; the requirement "The notation of a whole constant decides only its type" names #1328).
+
+**Q22. How far task 3.6's whole reading reaches.** The recorded approach
+(entry "decimal-constant-intent: task 3.6 for the values still wrong") is
+"a constant subtree of decimal numbers whose exact value is whole is
+classed as a whole constant, 48.16 beyond the Long range, not Float". The
+coordinator's brief adds "then all whole-constant rules apply" and
+"'Numeric Over Flow' beyond ±(2^47-1)". All the cases named for 3.6 are
+comparisons, `Case`, whole destinations and a shift. Taken word for word,
+the approach also reaches places where the main spec reads a constant
+with a point as never whole. Requirement "A constant with a point is read
+by its operands": "Everywhere else (arithmetic, assignments, a Quick or
+Float operand, a constant that is not whole) a constant with a point SHALL
+never be whole". Its scenario: `x.l=w+36864.0` keeps the constant's value.
+The proposal's "Not in scope" also has "A whole value with a point in
+every operation (`l+16777217.0`, ...): the general case left out by
+word-const-compare". A recorded answer for another case bears on this:
+"A whole value with a point in comparisons; the Bit* fixes" (2026-12-09,
+round `first-release`, scope word-const-compare, the lone literal): on
+"reach: comparisons only, or every operation with a whole operand",
+"Option 1, ABER: `>`, bzw, `<` ist ja nicht sinnvoll bei z.B. einem
+Vergleich Word vs `36864.0`?"; recorded rule "only comparisons (beside a
+Byte, Word or Long value); the general case is noted as an issue of its
+own". The question is the user's (process step 2: an answer for another
+case, and unclear whether the new entry covers these places).
+(a) The reach of D12: comparisons beside a Byte, Word or Long, the `Case`
+of such a `Select`, and the whole consumers beyond the Long range (Byte,
+Word or Long destinations and typed parameters, shift and bit operands).
+Everywhere else the calculation is read as the lone literal of its value
+(`X.0`): arithmetic beside a variable (`NPrint l/(2.0*1)` with `l.l=3`
+prints 1.5, as `NPrint l/2.0`), a Quick destination (`q.q=100000.0*1`
+saturates, as `q.q=100000.0`, requirement "A constant with a point under a
+Quick destination saturates beyond the Quick range"), no wanted type, the
+constant evaluation (requirement "A constant evaluation keeps its values
+and errors", unchanged), and a value beyond ±(2^47-1) (a Float reading, no
+new "Numeric Over Flow": `w=1e15*1` compiles, as `w=1e15`). Recommended:
+it follows the user's "identisch verhalten" (the calculation behaves as
+the literal of its value) and the recorded reach for the literal.
+(b) Every whole-constant rule wherever the calculation stands, as the
+brief's wording: `NPrint l/(2.0*1)` prints 1 (a whole division, while
+`NPrint l/2.0` prints 1.5), `q.q=100000.0*1` wraps to -31072
+(requirement "The conversion of a whole value to a Quick wraps") while
+`q.q=100000.0` saturates, `NPrint 1e15*1` and `w=1e15*1` are refused with
+"Numeric Over Flow" while `NPrint 1e15` prints. The main requirement's
+"Everywhere else" sentence and more scenarios change, and more results
+change (not counted).
+`Point: (a) the user wants the whole reading everywhere (b) — L2 Possible / I3 Observable (NPrint l/(2.0*1) 1.5 under (a), 1 under (b); q.q=100000.0*1 saturated or wrapped) / E2 Reasoned (from the main spec's requirements; not measured) → Decide`.
+A short measurement would raise the evidence: the two lines
+`NPrint l/(2.0*1)` and `q.q=100000.0*1` on today's build. The spec
+deltas are written with (a)'s reach, which leaves those places as the
+main spec states them. Under (b) the change is updated before 3.6
+starts.
+
+**Q23. `longwrap` or `decwrap` for a constant with a point written in
+decimal.** The coordinator's brief for 3.6: "`decwrap` instead of
+`longwrap` where the value is written in decimal (`s.l=4294967296.0*1`,
+the existing `warn_longwrap` case `r=1e5*1e5`), `longwrap` only for a
+value that is a Float at run time — if the specs (`compiler/warnings`
+longwrap requirement) say otherwise, write it as an open question for the
+user instead." The main spec says otherwise. Requirement "A Float
+conversion that wraps warns": "A conversion of a Float to a Long that the
+compiler can tell at compile time wraps beyond the Long range SHALL give
+the warning `longwrap` ...; a conversion known only at run time SHALL NOT
+warn". Its scenario `r.l=1e10` gives `longwrap`, and `1e10` is written in
+decimal. So `longwrap` is a warning for constants. "Only for a value that
+is a Float at run time" contradicts the requirement's own last sentence
+(rule 2: named, not resolved). The cases: `tests/blitz2/compiler-cli/warn_longwrap.bas`
+lines 15 to 18 (`r.l=1e10`, `r=1e5*1e5`, `r=-3e9`, `wlw_pl{1e10}`), and a
+calculation with a point beyond the Long range that is not whole and of
+Float class (`s.l=4294967296.5*1`).
+(a) `decwrap` for a calculation with a point whose exact value is whole
+(D12: `r=1e5*1e5`, `s.l=4294967296.0*1`, `t.l=(4294967295.5+0.5) LSR 1`)
+and for the non-whole Quick-class gap (`s.l=4294967295.5+0.25`). A lone
+literal with a point or an exponent (`r.l=1e10`, `r=-3e9`, `wlw_pl{1e10}`)
+keeps `longwrap`: it is #1328's case (a lone decimal literal beyond the
+Long range outside a comparison, Q21: "Own change after this
+(Recommended)"). A non-whole calculation of Float class keeps `longwrap`:
+it is a Float conversion. The main requirement stays as it is.
+Recommended: it changes only what D12 reclasses, and #1328 decides the
+lone literal.
+(b) `decwrap` for every constant written in decimal, also the lone
+`r.l=1e10` and the non-whole Float-class calculation. The main
+requirement is MODIFIED (its scenario `r.l=1e10` changes), and `longwrap`
+is left with constants that contain `Pi`. That reaches #1328's case before #1328.
+`Point: (a) the user wants decwrap for every decimally written constant (b) — L2 Possible / I3 Observable (the compiler's messages: r.l=1e10 longwrap or decwrap) / E3 Proven (main spec, requirement "A Float conversion that wraps warns", scenario r.l=1e10; warn_longwrap.expect lines 15-18) → Decide`.
+Task 3.6 plans (a) for the cases both options share (`r=1e5*1e5`,
+`s.l=4294967296.0*1`). Under (b) the change is updated before 3.6 starts.
 
 ## Changed earlier answers
 
@@ -1115,3 +1334,5 @@ doch `36864.0`? Also müsste sich das doch identisch verhalten?" and, on
   does). Under a Long destination a Quick-class constant beyond the Long
   range that is not whole (`s.l=4294967295.5+0.25` -1) wraps without a
   warning.
+- These values, the gaps and the exception of `p5decpat1` are task 3.6's
+  (D12, the user's decision of 2026-12-10).

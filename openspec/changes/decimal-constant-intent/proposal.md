@@ -225,6 +225,28 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   newly warns on existing code (the Byte and Word cases of #978, #1298 and
   #1302 among them); task 3.5 counts the CD lines it hits before it is
   implemented. The executables do not change.
+- **Task 3.6: a decimal calculation with a point whose exact value is
+  whole** (design D12; the user, 2026-12-10, round `first-release`: "Ja,
+  als Aufgabe 3.6 planen lassen. Wie würdest du denn die falschen Werte
+  beheben? Mit der Verwendung von Quick 48.16 statt Float? Die kleineren
+  Lücken kannst du gleich mit erledigen lassen."). Beside a Byte, Word or
+  Long in a comparison and as a `Case`, such a calculation is the whole
+  constant of its value, as the lone literal `36864.0` is (D-057, with
+  `decpattern`). With `w.w=-28672`, `w=36864.0+0`, `w=73728.0/2` and
+  `w=36864.0*1` are true (today false: compared as Floats). A whole value
+  with a point from 2147483648 to 4294967295 beside a Long is the Long of
+  its bit pattern: with `l.l=-2`, `l=4294967294.0` and
+  `l=4294967293.5+0.5` are true (today false). Under a Byte, Word or Long
+  destination or as a shift or bit operand, such a calculation beyond the
+  Long range keeps the low 32 bits of its exact value, with `decwrap`
+  (`s.l=4294967297.0*1` 1, `r.l=1e5*1e5` 1410065408; today the Float's
+  conversion with `longwrap`). A Quick-class calculation beyond the Long
+  range that is not whole (`s.l=4294967295.5+0.25`) gives `decwrap` under
+  such a destination. An original bug (the issue `#1334`, task 1.8). Open
+  for the user: how far the whole reading reaches beyond comparisons and
+  whole consumers (design Q22), and `longwrap` or `decwrap` for a lone
+  literal with a point (`r.l=1e10`; design Q23). The plan follows the
+  recommended option (a) of both until they are answered.
 - **Texts that change with the fixes** (the user's follow-up above, and
   the answer to Q8): the scenario "A lone Quick compared with a whole
   constant beyond the Long range" (`q<2147483648+0` and `l<2147483648`
@@ -267,6 +289,14 @@ everywhere it is taken as whole (constant evaluation, `Case`,
 - A whole value with a point in every operation (`l+16777217.0`,
   `CNIF 16777217.0=16777217`): the general case left out by
   word-const-compare; a Float operation in a constant evaluation is #1286.
+  For a calculation with a point whose exact value is whole (task 3.6)
+  the same holds by design Q22 (a), open for the user: arithmetic beside
+  a variable (`NPrint l/(2.0*1)`), a Quick or Float destination, no wanted
+  type, the constant evaluation and a value beyond ±(2^47-1) keep the
+  reading of the lone literal of that value.
+- A lone literal with a point or an exponent beyond the Long range outside
+  a comparison (`r.l=1e10`, `longwrap`): #1328's case (design Q23 (a),
+  open for the user).
 - The warning and the fold of a comparison whose result follows from the
   value range (#1309), also for `If l<2147483648` and
   `If l<2147483647+1`, which this change makes always true, and for `=`,
@@ -294,9 +324,13 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   the Long range keeps its exact value" (#1321), "The notation of a whole
   constant decides only its type" (the round rule, Q17), "A lone decimal whole
   constant beyond the Long range compared with a Byte, Word or Long is
-  compared with its written value" (`#1327`) and "A whole number written
-  with a point is its whole value where a whole value is taken" (#1325);
-  MODIFIED "A constant expression is computed like its variable form" (the
+  compared with its written value" (`#1327`), "A whole number written
+  with a point is its whole value where a whole value is taken" (#1325)
+  and "A decimal calculation with a point whose exact value is whole keeps
+  its low 32 bits where a whole value is needed" (task 3.6);
+  MODIFIED "A constant with a point is read by its operands" (task 3.6:
+  a whole-valued calculation with a point and a value up to ±(2^47-1) in a
+  comparison), "A constant expression is computed like its variable form" (the
   exception), "A whole constant beyond the Long range beside a Quick is a
   48.16 constant" (the scenario `q<2147483648+0`, `l<2147483648`), "A whole
   literal that does not fit a Long is refused" (the exception of the
@@ -307,7 +341,8 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   Long range"), "A library-dependent constant takes the port's rule"
   (only where a whole value is needed, Q7).
 - `compiler/warnings`: ADDED the warning of a decimal constant that wraps to
-  32 bits (`decwrap`) and the warning of a decimal constant compared as a
+  32 bits (`decwrap`; with task 3.6 also for a calculation with a point
+  whose exact value is whole, and a Quick-class one that is not whole) and the warning of a decimal constant compared as a
   bit pattern (`decpattern`); MODIFIED "Where the type warnings are shown"
   (their names in the list) and "A whole constant that wraps in a Quick
   warns" (`quickwrap`: a mixed constant and a `#` constant from a mixed
@@ -339,7 +374,9 @@ everywhere it is taken as whole (constant evaluation, `Case`,
   `fixed-orig = 1321`) and one of `#1327` (likewise); a warning test in
   `tests/blitz2/compiler-cli` as `warn_constfrac`; changed:
   the warning tests of `decpattern` in `tests/blitz2/compiler-cli`
-  (task 3.5); changed:
+  (task 3.5); task 3.6: a new bug-orig test (REPRODUCED, then
+  `fixed-orig` of `#1334`), changed `warn_decpattern`, `warn_decwrap` and
+  `warn_longwrap` (`r=1e5*1e5` gives `decwrap`); changed:
   `compiler-quick-cmp-whole-const` (`long_bit_pattern`: `sum_right`,
   `sum_right_greater`, `long_less`, `word_less`, with the originals' values
   as declared deviations of their cells),

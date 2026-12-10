@@ -128,6 +128,21 @@ A constant with a point or an exponent whose written value is whole SHALL be tha
 - **WHEN** a program evaluates `f.f=16777217.0` and `g.f=l` with `l.l=16777217`, and `r.l=k+16777217.0` with `k.l=1`
 - **THEN** f equals g, as before, and r is the Float addition's value, as before
 
+### Requirement: A decimal calculation with a point whose exact value is whole keeps its low 32 bits where a whole value is needed
+A calculation of decimal numbers with a point (literals with a point or an exponent, decimal whole literals and decimal `#` constants; no number written with `$` or `%`, no `Pi`; the operators `+`, `-`, `*`, `/`, `Mod` and the minus sign) whose exact value after the fold has the denominator 1, is beyond the Long range and lies from -(2^47-1) to 2^47-1 SHALL be the whole constant of that value under a Byte, Word or Long destination or typed parameter and as an operand of a shift or a bit operator: it SHALL keep the low 32 bits of its exact value (under a Word or Byte destination the low 16 or 8 bits of these), as a decimal calculation of whole constants does there (requirement "A decimal constant calculation beyond the Long range keeps its exact value"), and SHALL give the warning of requirement "A decimal constant that wraps to 32 bits warns" of `compiler/warnings`. It SHALL NOT be converted from a Float there. Inside the Long range such a calculation already takes its exact value there (requirement "A whole number written with a point is its whole value where a whole value is taken", `#1326`). An intended deviation from the originals, which convert the Float (task 3.6, `#1334`; the user: "Ja, als Aufgabe 3.6 planen lassen. Wie würdest du denn die falschen Werte beheben? Mit der Verwendung von Quick 48.16 statt Float? Die kleineren Lücken kannst du gleich mit erledigen lassen.", and "`36863.5+0.5` ist doch `36864.0`? Also müsste sich das doch identisch verhalten?").
+
+#### Scenario: Whole destinations beyond the Long range
+- **WHEN** a program evaluates `s.l=4294967296.0*1`, `s2.l=4294967297.0*1`, `r.l=1e5*1e5` and `w.w=4294967297.0*1`
+- **THEN** s is 0, s2 is 1, r is 1410065408 and w is 1, the low bits of the exact values, and each line gives `decwrap` (before: the Float's conversion, with `longwrap`)
+
+#### Scenario: A shift operand
+- **WHEN** a program evaluates `t.l=(4294967295.5+0.5) LSR 1`
+- **THEN** t is 0, the low 32 bits of 4294967296 shifted, and the line gives `decwrap`
+
+#### Scenario: Inside the Long range
+- **WHEN** a program evaluates `w.w=36864.0+0`, `l.l=16777217.0+0` and `m.l=73728.0/2`
+- **THEN** w is -28672, l is 16777217 and m is 36864, as before, without a warning
+
 ## MODIFIED Requirements
 
 ### Requirement: A constant expression is computed like its variable form
@@ -267,3 +282,59 @@ Where a constant's value depends on the library loaded (a `*` of `lmullib`, a `M
 #### Scenario: The same product where no type is wanted
 - **WHEN** a program executes `NPrint 196608*30000`
 - **THEN** it prints 5.89824E+9, the exact product (before: 1603272704)
+
+### Requirement: A constant with a point is read by its operands
+A constant with a point or an exponent SHALL be read by its operands. Beside a whole operand (a Byte, Word or Long value) in a comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`, and the `Case` of a `Select`), a constant whose value is whole and lies from -(2^47-1) to 2^47-1 SHALL be the whole constant of that value (`w=36864.0` compares as `w=36864`, `3.6864E4` as `36864`, `l=4294967294.0` as `l=4294967294`), and so SHALL a calculation of decimal numbers with a point (literals with a point or an exponent, decimal whole literals and decimal `#` constants; no number written with `$` or `%`, no `Pi`; the operators `+`, `-`, `*`, `/`, `Mod` and the minus sign) whose exact value after the fold has the denominator 1 (`w=36864.0+0`, `w=73728.0/2` and `w=36863.5+0.5` compare as `w=36864`). `=`, `<>` and `Case` then take the bit pattern of the width as D-057 says: of a Byte or Word value as the requirements "A whole constant from 128 to 255 compared with a Byte variable is the byte it stands for" and "A whole constant from 32768 to 65535 compared with a Word variable is the word it stands for" say, beside a Long a value from 2147483648 to 4294967295 as the Long of its bit pattern (requirement "A lone decimal whole constant beyond the Long range compared with a Byte, Word or Long is compared with its written value"), and a value outside the unsigned range of the width SHALL be compared exactly (`=` and `Case` never match, `<>` is always true); each such constant read as a bit pattern gives the warning of requirement "A decimal constant compared as a bit pattern warns" of `compiler/warnings`. `<`, `>`, `<=` and `>=` stay mathematical, comparing the value without a Float (`w<36864.0` is true for every word, as `w<36864`). Everywhere else (arithmetic, assignments, a Quick or Float operand, a constant that is not whole), except where requirements "A whole number written with a point is its whole value where a whole value is taken" and "A decimal calculation with a point whose exact value is whole keeps its low 32 bits where a whole value is needed" take its whole value, a constant with a point SHALL never be whole: it SHALL be a Quick when its value is exact in 16.16 or when a Quick is the other operand of the same operator, also with a unary minus before the constant; else the Float of the written value. Read as a Quick, it SHALL be its written value read from its digits, the magnitude cut down to 1/65536, a minus before it an operator (the original cuts its FFP value: kind F, #1250). A calculation and a value from 2147483648 up compared as a whole constant are task 3.6 of decimal-constant-intent (`#1334`), an intended deviation from the originals, which compare them as Floats and refuse a literal with a point from 8388608 up (the user: "`36863.5+0.5` ist doch `36864.0`? Also müsste sich das doch identisch verhalten?", "Ja, genau so meine ich das", "Ja, als Aufgabe 3.6 planen lassen. [...] Die kleineren Lücken kannst du gleich mit erledigen lassen.", D-057).
+
+#### Scenario: A point and no fraction
+- **WHEN** a program executes `NPrint 3/2.0` and `NPrint 7/2.0+0.5`
+- **THEN** it prints 1.5 and 4 (before: 1 and 3.5; the original: 1 and 3; #1231)
+
+#### Scenario: Beside a Quick
+- **WHEN** a program evaluates `If q=0.1` with `q=0.1` and `x.q=(0.1=0.1)`, `y.q=(1.3<1.3)`
+- **THEN** the condition is true, x is -1 and y is 0 (#1230)
+
+#### Scenario: Under a unary minus and beyond the exact value
+- **WHEN** a program evaluates `x.q=q+(-0.1)` with `q=3`, `y.q=q2+30000.3` with `q2=1` and executes `NPrint q3*(-0.3)` with `q3=157`
+- **THEN** x is $0002E667, y is $75314CCC (before and in the original: $75314D00, the FFP value cut) and it prints -47.0981, as the original
+
+#### Scenario: Beside whole numbers
+- **WHEN** a program evaluates `r.l=l*0.5` with `l.l=-3`, `r2.l=l2*0.1` with `l2.l=100` and executes `NPrint l3*0.001` with `l3.l=1000000`
+- **THEN** r is -2 (0.5 is exact: a Quick; before: -1), r2 is 10 and it prints 1000 (0.1 and 0.001 are not exact: Floats)
+
+#### Scenario: Beside a Quick variable
+- **WHEN** a program evaluates `x.q=q+0.1` with `q=1`
+- **THEN** x is $00011999
+
+#### Scenario: The written value, not the FFP value
+- **WHEN** a program evaluates `x.q=30000.3`, `y.q=13333.2`, `z.q=128.1`, `w.q=q+32767.9999` with `q=0`, and reads `Data.q 30000.3` into `d.q`
+- **THEN** x and d are $75304CCC, y is $34153333, z is $00801999 and w is $7FFFFFF9 (before: $75304D00, $34153340, $0080199A, and a Float operand for w)
+
+#### Scenario: A whole value with a point beside a Word in a comparison
+- **WHEN** a program evaluates `r.l=(w=36864.0)`, `r2.l=(w<36864.0)`, `r3.l=(w>=-32768.0)`, `r4.l=(w<40000.0)` and `r5.l=(w=3.6864E4)` with `w.w=$9000`
+- **THEN** r is -1 (the whole constant 36864 as the bit pattern: `w=36864`), r2 is -1 (-28672 is less than 36864: `w<36864`), r3 is -1, r4 is -1 and r5 is -1; none is a Float comparison
+
+#### Scenario: A whole value with a point beside a Byte or Long in a comparison
+- **WHEN** a program evaluates `r.l=(a=144.0)`, `r2.l=(a<40000.0)` with `a.b=$90` and `r3.l=(l=100000.0)`, `r4.l=(l<100000.0)` with `l.l=100000`
+- **THEN** r and r2 are -1, r3 is -1 (as `l=100000`) and r4 is 0 (as `l<100000`), both compared without a Float
+
+#### Scenario: A value that is not whole, and arithmetic
+- **WHEN** a program evaluates `r.l=(w=36864.5)` with `w.w=$9000` and `x.l=w+36864.0`
+- **THEN** r is 0 (not whole: as before) and x is 8192: the constant keeps its value and is not whole in arithmetic
+
+
+#### Scenario: A whole-valued calculation with a point beside a Word
+- **WHEN** a program evaluates `r.l=(w=36864.0+0)`, `r2.l=(w=73728.0/2)`, `r3.l=(w=36864.0*1)`, `r4.l=(w<>36864.0+0)` and `r5.l=(w<36864.0*1)` with `w.w=-28672`, and executes `Select w` with the same `w` and the cases `Case 36864.0+0` and `Default`
+- **THEN** r, r2 and r3 are -1, r4 is 0, r5 is -1 and it takes the case, as for `w=36864` (before: 0, 0, 0 and -1, compared as Floats; r5 and the case as now), and each equality and the case give `decpattern`
+
+#### Scenario: A whole value with a point beside a Long from 2147483648 to 4294967295
+- **WHEN** a program evaluates `r.l=(l=4294967294.0)`, `r2.l=(l=4294967293.5+0.5)` and `r3.l=(l<>4294967294.0)` with `l.l=-2`, `r4.l=(m=4294967294.5+0.5)` with `m.l=-1`, and executes `Select l` with `l.l=-2` and the cases `Case 4294967294.0` and `Default`, and `Select l` with the cases `Case 4294967293.5+0.5` and `Default`
+- **THEN** r, r2 and r4 are -1, r3 is 0 and both `Select` take their case, as for `l=4294967294` (before: 0, 0, -1, 0 and `Default` twice), and each equality and case gives `decpattern`
+
+#### Scenario: Outside the unsigned range and in an ordering comparison
+- **WHEN** a program evaluates `r.l=(l=4294967296.0*1)` and `r2.l=(l<4294967296.0*1)` with `l.l=1`, and `r3.l=(w=73728.0+0)` with `w.w=8192`
+- **THEN** r is 0, r2 is -1 and r3 is 0: compared exactly, without `decpattern`
+
+#### Scenario: The exact value, not the Float
+- **WHEN** a program evaluates `r.l=(l=16777217.0+0)` with `l.l=16777216` and `r2.l=(m=16777217.0+0)` with `m.l=16777217`
+- **THEN** r is 0 and r2 is -1, the whole value 16777217 compared (before: compared as Floats, measured by task 3.6)
