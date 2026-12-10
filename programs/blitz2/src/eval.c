@@ -5794,11 +5794,11 @@ static ULONG p5ffpmod(ULONG a, ULONG b)
    operations + - * / Mod in FFP in the order of the classes through mathffp
    (p5spop), its minus signs SPNeg; a literal with a point or Pi its
    FFP value, an operand of whole or Quick class its class's value
-   converted as the run-time conversion converts it (SPFlt; a Quick's
-   16.16 value below 2^24; one with a comparison of the fallback in it
-   its value by p5qdec, #1351).  The left operands are a loop.  FALSE: not
-   computed here (another operation, a divisor 0 in FFP, a value beyond
-   those conversions) */
+   converted as the run-time conversion converts it (a whole value by
+   SPFlt, a Quick's by exprarith_q48_ffp, #1359; one with a comparison of
+   the fallback in it its value by p5qdec, #1351).  The left operands are
+   a loop.  FALSE: not computed here (another operation, a divisor 0 in
+   FFP, a value beyond those conversions) */
 static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
 {
     struct exprtyping_node *n = (struct exprtyping_node *)top;
@@ -5825,12 +5825,14 @@ static BOOL p5ffpfall(const struct exprtyping_node *top, ULONG *f)
         if (!v.ok || !exprtyping_foldcls(n))
             return FALSE;
         if (n->cls == ET_QUICK) {
-            /* its 16.16 value below 2^24 in magnitude: SPFlt exact, the
-               division by 65536 ($80000051) exact */
-            if (exprarith_mulovf(v.n, (int64_t)65536, &m) || (m % v.d) || m / v.d <= -0x1000000
-                || m / v.d >= 0x1000000)
+            /* Fixed (#1359): its 48.16 value converted as its variable
+               form converts it (qutofl, q48tof: exprarith_q48_ffp), as
+               p5encode converts a Quick-class fold; only a 16.16 value
+               below 2^24 in magnitude was converted (SPFlt, then the
+               division by 65536), one from 256 on refused */
+            if ((65536 % v.d) || p5q48(v.n, v.d, &m))
                 return FALSE;
-            a = p5spop(ETO_DIV, p5spflt((int32_t)(m / v.d)), 0x80000051UL);
+            a = exprarith_q48_ffp(m);
         } else {
             if (v.d != 1 || !p5fits(v.n, T_LONG))
                 return FALSE;

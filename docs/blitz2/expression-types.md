@@ -804,7 +804,9 @@ The value by the classes:
   digits) it is computed in FFP as its variable form, each operation in the
   order of the classes through the mathffp.library the compiler loaded
   (`p5ffpfall`: `SPAdd`, `SPSub`, `SPMul`, `SPDiv`, `SPNeg`; a whole or Quick
-  operand converted as the run-time conversion converts it), a Float `Mod`
+  operand converted as the run-time conversion converts it: a whole value by
+  `SPFlt`, a Quick-class value by the rule of `qutofl` and `q48tof`,
+  `exprarith_q48_ffp`, in its whole range), a Float `Mod`
   by the steps of the run-time Float `Mod` (`p5ffpmod`). A lone literal the
   pass has no exact value for (`f=-2.5E-12`, `9E+18`) is its FFP value with
   its minus signs; where its conversion overflows (`r.l=-9E+18`) it is
@@ -827,10 +829,13 @@ The value by the classes:
   `If U<1 AND U>0` true, the values of the variable forms, and
   `1/((U<1)+1)` is "Division by Zero" (#1351: only a comparison at the top
   of the constant had a value, the others were "Illegal Operator for
-  Type"; blitz2 1.95 refuses these sources with "Numeric Over Flow"). A
-  Quick-class operand of the fallback whose 16.16 value is not below 2^24
-  in magnitude (256 or more: `f.f=U*(1.5 LSL 8)`) is not converted by the
-  fallback; such a fold is refused ("Illegal Operator for Type").
+  Type"; blitz2 1.95 refuses these sources with "Numeric Over Flow").
+  `f.f=U*(1.5 LSL 8)` is `$B8F9EE40` and `U*(16384+1.0/1024)` takes
+  16384.0 for the Quick (the midpoint lies in the fraction alone and is cut,
+  as `qutofl` cuts it), the values of the variable forms (#1359: a
+  Quick-class operand whose 16.16 value was not below 2^24 in magnitude,
+  256 or more, was refused, "Illegal Operator for Type"; blitz2 1.95 refuses
+  these sources with "Numeric Over Flow").
 
 A fold of Float class can therefore differ from its variable form by the
 rounding of a written value to the variable's type. The aim is a direction,

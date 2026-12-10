@@ -1,0 +1,4 @@
+# const-fold-fallback-quick.test.bas: a bug of the port (#1359), not of the
+# original (blitz2 1.95 refuses the sources, "Numeric Over Flow"): no
+# deviations
+fixed = 1359
