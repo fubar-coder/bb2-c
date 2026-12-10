@@ -16,10 +16,17 @@ README.md only where the brief or your task needs it):
   scratchpad), never in the build or the repository.
 * No wait loops of your own (`until`/`while` + `sleep`, `pgrep` loops:
   `pgrep -f NAME` also finds the shell that runs it, so such a loop never
-  ends). Run commands in the foreground with a timeout (up to 10 min).
-  For longer work, start the command with `run_in_background` and wait
-  for its completion notification, or watch its output with the Monitor
-  tool (load it with ToolSearch `select:Monitor`). Do not end your turn
+  ends). Run commands in the foreground with a timeout of up to 10
+  minutes. A command that may take longer (a ctest run of a whole preset
+  or of `prev|corpus`, a coverage run, a clean build) is started with
+  `run_in_background`; wait for its completion notification, which comes
+  however the command ends. If you also watch its output with the
+  Monitor tool (load it with ToolSearch `select:Monitor`), record the
+  command's PID when you start it (`sh -c 'echo $$ > PIDFILE; exec
+  COMMAND'`) and let the monitor's condition end when that process is
+  gone as well (`… || ! kill -0 PID`), so that it cannot wait for a line
+  that never comes. Stop every monitor of yours before you report; a
+  report while one still waits counts as unfinished. Do not end your turn
   while anything you started still runs: background jobs of a finished
   agent are orphaned and hold emulator slots.
 * Processes: never kill by name or pattern (no `pkill`/`killall`); only
