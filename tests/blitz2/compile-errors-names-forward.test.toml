@@ -1,0 +1,18 @@
+# compile-errors-names-forward.test.bas: a bug of the original fixed in the
+# port (#974): SizeOf.in\q of a field of a type that so far only a pointer
+# field named is "Type not yet defined"; the original says "Offset not Found"
+fixed-orig = 974
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"notdefined.bas" = "basic-compile"
+
+[asserts]
+"data.notdefined.bas" = "== \"error 5 Type not yet defined\""
+
+[deviations."compiler=orig195"]
+"data.notdefined.bas" = "== \"error 5 Offset not Found\""
