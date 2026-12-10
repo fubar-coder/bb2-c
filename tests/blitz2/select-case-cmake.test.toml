@@ -1,0 +1,8 @@
+# select-case-cmake.test.bas: a bug of the port (#1358, from the fix of
+# #1238); no deviations, the originals (1.95 and 2.10) match every Case
+fixed = 1358
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
