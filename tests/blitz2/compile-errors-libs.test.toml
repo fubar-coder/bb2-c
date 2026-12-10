@@ -1,0 +1,53 @@
+# compile-errors-libs.test.bas: TokeJsr/SysJsr tokens, the Blitz and Amiga mode
+# commands, Use/Free/Maximum/Used of a library without objects; each data source
+# ends a compile with one message at its line (the blitzjsr and amigajsr sources:
+# the message names line 1, raised at the end of the compile).  The sources ending
+# in r are compiled without runtime error checking.  Blitz2 1.95 and the port agree
+# (measured).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"tokejsrif.bas" = "basic-compile"
+"tokejsr70000.bas" = "basic-compile"
+"tokejsrform.bas" = "basic-compile"
+"sysjsr.bas" = "basic-compile"
+"tokejsros.bas" = "basic-compile"
+"tokejsrforms.bas" = "basic-compile"
+"tokejsrnoforms.bas" = "basic-compile"
+"blitzonly.bas" = "basic-compile"
+"blitzjsr.bas" = "basic-compile"
+"amigaonly.bas" = "basic-compile"
+"amigajsr.bas" = "basic-compile"
+"freenoobj.bas" = "basic-compile"
+"usenoobj.bas" = "basic-compile"
+"maxnoobj.bas" = "basic-compile"
+"usednoobj.bas" = "basic-compile"
+[data."blitzonlyr.bas"]
+action = "basic-compile"
+runtime-errors = "off"
+[data."blitzjsrr.bas"]
+action = "basic-compile"
+runtime-errors = "off"
+
+[asserts]
+"data.tokejsrif.bas" = "== \"error 2 Illegal TokeJsr token number\""
+"data.tokejsr70000.bas" = "== \"error 2 Illegal TokeJsr token number\""
+"data.tokejsrform.bas" = "== \"error 2 Illegal TokeJsr token number\""
+"data.sysjsr.bas" = "== \"error 2 Illegal TokeJsr token number\""
+"data.tokejsros.bas" = "== \"error 1 Illegal TokeJsr token number\""
+"data.tokejsrforms.bas" = "== \"error 1 Illegal TokeJsr token number\""
+"data.tokejsrnoforms.bas" = "== \"error 1 Illegal TokeJsr token number\""
+"data.blitzonly.bas" = "== \"error 2 Only Available in Blitz mode\""
+"data.blitzonlyr.bas" = "== \"error 2 Only Available in Blitz mode\""
+"data.blitzjsr.bas" = "== \"error 1 Only Available in Blitz mode\""
+"data.blitzjsrr.bas" = "== \"error 1 Only Available in Blitz mode\""
+"data.amigaonly.bas" = "== \"error 3 Only Available in Amiga mode\""
+"data.amigajsr.bas" = "== \"error 1 Only Available in Amiga mode\""
+"data.freenoobj.bas" = "== \"error 2 Illegal Token\""
+"data.usenoobj.bas" = "== \"error 2 Illegal Token\""
+"data.maxnoobj.bas" = "== \"error 2 Illegal Token\""
+"data.usednoobj.bas" = "== \"error 2 Illegal Token\""
