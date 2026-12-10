@@ -849,3 +849,36 @@ contradiction; process step 1):
   "Pattern only if all $/% (Recommended)" for #1321 said "as `quickwrap`".
 - Q9's "Case of a Long Select compares exactly" and Q8's exact equality —
   changed by D-057 (2026-12-09; listed at Q9 and Q14 above).
+
+## Findings of the implementation
+
+Task 2.1/2.2 (#1325):
+
+- Before the fix the new test fails on the port in every case of the
+  literal rows but the Float controls, with the measurement's values
+  (`#c1` 16777218, `#c4` 100000000, `l.l=2147483647.0` -2147483648,
+  `w.w=100000001.0` -7936, `Case 16777217.0` taken for 16777218, not
+  16777217, ...); `#c=2147483646.0`, `#c=2147483647.0`, `Dcb.l
+  1,2147483647.0`, `MOVE.l #2147483647.0,d0` and `~2147483647.0~` stop
+  the compile with "Numeric Over Flow"; with runtime error checking and
+  overflow checking `l.l=`, `w.w=`, `b.b=` of a literal stop with
+  "OverFlow Error". Not in the measurement: `#c=-2147483649.0` was taken
+  as -2147483648 (its Float is -2^31); by the written value it is beyond
+  the Long range and now "Numeric Over Flow", as the requirement says.
+- One helper, `p5pointlit` (`eval.c`), read by `p5constresult`,
+  `p5litconv`, `p5encode` (a Byte, Word or Long E, not the operand of a
+  bit operator: the spec's list of places does not name it) and the
+  `Case` constant `p5caseq` (`selcasefits` now takes `Case
+  2147483647.0` of a Long `Select` as the Long constant). The warning
+  `longwrap` reads it too: `m.l=2147483647.0` no longer warns "Float
+  beyond the Long range wraps" (it does not wrap). `p5exactconst` and
+  `p5constapply` are unchanged: beside a whole variable `p5pointwhole`
+  (#1298) has made the literal whole before, beside a Quick the 48.16
+  value is the written one already, so the type they choose from
+  `p5qval` gives the same comparison.
+- A `#` constant defined with a point (`#p1=16777217.0`) is now the Long
+  16777217 and behaves as the whole constant: under a Word or Byte with
+  overflow checking the run-time conversion stops with "OverFlow Error",
+  as `w.w=16777217` does, while the lone literal `w.w=16777217.0` is
+  folded to its low bits without a conversion (task 2.2's "no run-time
+  `EXA_OVF` conversion"). The test pins both.

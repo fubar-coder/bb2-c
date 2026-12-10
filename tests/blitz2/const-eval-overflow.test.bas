@@ -3,11 +3,12 @@
 ; size of a NewType field; spec compiler/expression-types, "A constant
 ; evaluation keeps its values and errors") whose value is a Float beyond
 ; the Long range: the data sources of const-eval-overflow.test/ each have
-; one such value (5000000000000000000.0, 2147483648.0, 2147483646.0 whose
-; Float is 2^31, 4294967296.0, 1E10, 3E9).  The port took it wrapped or as
-; 0 (#c=5000000000000000000.0 and #c=4294967296.0 0, #c=1E10 1410065408,
-; #c=2147483646.0 -2147483648); the size of a NewType field was "Fractions
-; Not allowed in Constants".  blitz2 1.95 and the CD's blitz2 2.10 give
+; one such value (5000000000000000000.0, 2147483648.0, 4294967296.0, 1E10,
+; 3E9).  The port took it wrapped or as 0 (#c=5000000000000000000.0 and
+; #c=4294967296.0 0, #c=1E10 1410065408); the size of a NewType field was
+; "Fractions Not allowed in Constants".  A whole value with a point inside
+; the Long range whose Float is 2^31 (2147483646.0) is taken by its
+; written value (#1325): const-point-whole-value.  blitz2 1.95 and the CD's blitz2 2.10 give
 ; "Numeric Over Flow" for a literal with a point whose whole part is
 ; 8388608 or more and "Illegal Constant Expression" for 4294967296.0, 1E10
 ; and 3E9 (they refuse every Float there; their reading wrapped

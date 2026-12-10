@@ -688,9 +688,13 @@ value that is not whole, as in the originals (#1297: `#c=1.9`, `#c=Pi`,
 `#c=1.5 LSR 1`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0`). A whole value is taken
 also where a point leads to it (`#c=2.0` 2, `#c=1.5 LSL 1` 3, `#c=4 LSL
 1.5` 8, `#c=2.5 AND 1` 0), which the originals refuse ("Illegal Constant
-Expression" or "Illegal Operator for Type"). A Float value beyond the
+Expression" or "Illegal Operator for Type"). A literal with a point
+whose written value is whole is taken by that value, not by its 24-bit
+Float (#1325: `#c=16777217.0` is 16777217, `#c=2147483646.0` 2147483646;
+the port took 16777218 and "Numeric Over Flow", the Floats' values).
+A Float value beyond the
 Long range is "Numeric Over Flow" (#1300: `#c=5000000000000000000.0`,
-`#c=2147483648.0`, `#c=2147483646.0` whose Float is 2^31,
+`#c=2147483648.0`, `#c=-2147483649.0` by its written value,
 `#c=4294967296.0`, `#c=1E10`, `MOVE.l #5000000000000000000.0,d0`), the
 error blitz2 1.95 and 2.10 give for a literal with a point whose whole
 part is 8388608 or more; they give "Illegal Constant Expression" for
@@ -814,6 +818,26 @@ classing. A whole value with a point inside the Quick range changes code
 too: `1.0=vb` is a Word comparison, no longer the exact Quick one (as `a=144.0`
 under #978). A fold with a point (`36863.5+0.5`) was a whole comparison
 already.
+
+Where a whole value is taken from a lone literal with a point whose written
+value is whole (with its minus signs; not `Pi`), the written value is taken,
+not the value of its 24-bit Float (#1325, a bug of the port: the originals
+refuse such a literal from 8388608 on): a constant evaluation (`#c=`, `Dcb`,
+an operand of the inline assembler, `~E~`; above), the `Case` of a Long
+`Select` (`Case 16777217.0` matches 16777217, not 16777218), and a Long,
+Word or Byte destination or parameter: `l.l=16777217.0` is 16777217,
+`w.w=16777217.0` and `b.b=16777217.0` 1 (the low 16 or 8 bits),
+`m.l=2147483647.0` 2147483647. The value is written into the code as the
+destination's value; no conversion is left to run time, so overflow
+checking has nothing to check (`m.l=2147483647.0` was -2147483648, with
+overflow checking "OverFlow Error"; `w.w=16777217.0` likewise; a whole
+constant `w.w=16777217` keeps its run-time conversion). The place is
+`p5pointlit` in `eval.c`, read by `p5constresult`, `p5litconv` (the
+destinations and the `Case`), `p5encode`, the `Case` constant of
+`selcasefits` and the warning `longwrap`. A Float destination, a Float
+operation and every reading as a Float keep the Float: `f.f=16777217.0`
+equals `g.f=l` with `l.l=16777217`, `r.l=k+16777217.0` is the Float sum,
+`NPrint 16777217.0` prints 1.677721E+7.
 
 The `Case` of a `Select` (#1302): the original converts each `Case` to the
 `Select`'s type (`docase`, `selcomb`/`selcomw`, `blitz2.s:13023-13026`,
