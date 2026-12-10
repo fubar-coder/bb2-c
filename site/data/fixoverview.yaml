@@ -9045,10 +9045,10 @@ rows:
     topic: "Compiler"
     library: "Compiler"
     command: ""
-    text: "The compiler computes each operation in the type its own two operands need, not from left to right in the type of the destination, and compares exact values: a Quick keeps its fraction in a Long calculation or comparison, the order of the operands no longer changes a result, `NOT`, `AND`, `OR` and `EOR` take the whole part of a Quick, a number with a point is never a whole number, and a decimal calculation beyond the Long range keeps its exact value."
-    short: "Each operation is computed in the type of its own operands, and comparisons compare exact values."
-    page: expressions/type-system
-    anchor: changes
+    text: "Each operation is computed in the type of its own operands, and comparisons compare exact values. With `q.q=1.5`, `NPrint 1+1+1+q` prints 4.5 (the original: 4) and `r.l=q*2` is 3 (the original: 2)."
+    short: "Each operation uses the type of its own operands; comparisons use exact values."
+    page: expressions/type-system-changes
+    anchor: issues
     highlight: true
   - issue: 1187
     severity: 1

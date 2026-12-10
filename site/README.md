@@ -205,8 +205,10 @@ pages, in this order: "Important Fixes & Breaking Changes"
 (`important-fixes.mdx`, the overview table below), the pages of fixed
 bugs "Language" (`language.md`: how the compiler reads a source and what
 it accepts), "Expressions" (`expressions/index.md`: the value of an
-expression, with the sub-page "Expression type system",
-`expressions/type-system.md`), "Compiled programs"
+expression, with the sub-pages "Expression type system",
+`expressions/type-system.md`, and "Type system changes",
+`expressions/type-system-changes.md`, the page of the overview's group
+row), "Compiled programs"
 (`compiled-programs.md`: the program the compiler generates), "Running
 blitz2" (`running-blitz2.md`: blitz2 as a program), "Editor"
 (`editor/index.md`) and "Libraries" (`libraries/`, with its groups

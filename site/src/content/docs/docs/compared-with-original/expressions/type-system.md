@@ -12,8 +12,8 @@ prev:
   link: /docs/compared-with-original/expressions/
   label: Expressions
 next:
-  link: /docs/compared-with-original/compiled-programs/
-  label: Compiled programs
+  link: /docs/compared-with-original/expressions/type-system-changes/
+  label: Type system changes
 aliases:
   - /docs/compared-with-original/expression-types/
 ---
@@ -54,6 +54,9 @@ of the original, blitz2 1.95 built from its published source with the
 libraries of the Blitz Basic 2 CD, recorded in an emulator, and the port's output, which the project's tests check. AB3
 mode computes expressions in the same way as BB2 mode; AmiBlitz3 itself
 keeps the original's rule.
+
+What these rules change in a program, in short examples:
+[Type system changes](/docs/compared-with-original/expressions/type-system-changes/).
 
 ## How the port chooses the type {#rule}
 
@@ -632,64 +635,6 @@ own small library, which is linked into the program once. Only a `Mod`
 of two Quicks with fractions is slower, about twice the original's time
 (567 against 277 cycles): the port computes the exact remainder with the
 fractions, where the original gave another value.
-
-## Type system changes {#changes}
-
-The fixes below change the type in which the compiler computes an
-expression or compares its values, and so they can change the result of
-a program that ran correctly with the original. They follow from one
-rule, so the table on
-[Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists them as one entry, "Type System Changes". Each has its own entry
-on [Expressions](/docs/compared-with-original/expressions/), with a program and the original's
-and the port's results, and its own issue:
-
-* The type of an operation comes from its own two operands, not from
-  their order or from the destination
-  ([The order of the operands](/docs/compared-with-original/expressions/#operand-order),
-  issue [#1216](https://github.com/fubar-coder/bb2-c/issues/1216)).
-* A Quick in a Long computation keeps its fraction
-  ([A Quick in a Long computation](/docs/compared-with-original/expressions/#quick-long-arithmetic),
-  issue [#1178](https://github.com/fubar-coder/bb2-c/issues/1178)).
-* A comparison compares the full values of both sides, also with a
-  Quick or of large Longs, and also when its left side is a calculation
-  ([A comparison with a Quick, or of large Longs](/docs/compared-with-original/expressions/#quick-compare),
-  issues [#1177](https://github.com/fubar-coder/bb2-c/issues/1177) and [#1183](https://github.com/fubar-coder/bb2-c/issues/1183)).
-* A comparison as the right operand of an operator is converted to the
-  type of the left operand
-  ([A comparison as the right operand](/docs/compared-with-original/expressions/#float-bit-operator-comparison),
-  issue [#1182](https://github.com/fubar-coder/bb2-c/issues/1182)).
-* `NOT`, `AND`, `OR` and `EOR` take the whole part of a Quick
-  ([`NOT`, `AND`, `OR` and `EOR` on a Quick](/docs/compared-with-original/expressions/#quick-bit-operators),
-  issue [#1209](https://github.com/fubar-coder/bb2-c/issues/1209)).
-* An array index after the first one is computed as a Long, with and
-  without runtime error checking
-  ([An array index after the first one](/docs/compared-with-original/expressions/#later-array-index),
-  issue [#1179](https://github.com/fubar-coder/bb2-c/issues/1179)).
-* A number with a point is never a whole number: `NPrint 3/2.0` prints
-  1.5 ([Numbers and constants](/docs/compared-with-original/expressions/#numbers), issue [#1231](https://github.com/fubar-coder/bb2-c/issues/1231)).
-* A constant with a fraction keeps it under a Byte destination
-  ([A constant with a fraction under a Byte](/docs/compared-with-original/expressions/#byte-fraction-constant),
-  issue [#1188](https://github.com/fubar-coder/bb2-c/issues/1188)) and before a whole-number `Mod`
-  ([A fractional constant before a whole-number `Mod`](/docs/compared-with-original/expressions/#fraction-before-whole-mod),
-  issue [#1227](https://github.com/fubar-coder/bb2-c/issues/1227)).
-* `Select` compares each `Case` exactly, as `If` does
-  ([Operations](/docs/compared-with-original/expressions/#expressions-and-statements),
-  issue [#1238](https://github.com/fubar-coder/bb2-c/issues/1238)).
-* In `=` and `<>`, a Byte matches a constant from 128 to 255 and a Word
-  a constant from 32768 to 65535 when it holds that byte or word
-  ([A byte compared with 128 to 255](/docs/compared-with-original/expressions/#byte-compare),
-  issue [#978](https://github.com/fubar-coder/bb2-c/issues/978);
-  [A word compared with 32768 to 65535](/docs/compared-with-original/expressions/#word-compare),
-  issue [#1298](https://github.com/fubar-coder/bb2-c/issues/1298)).
-* A Quick compared with a whole number beyond the Long range uses the
-  number written
-  ([A Quick compared with a whole number beyond the Long range](/docs/compared-with-original/expressions/#quick-compare-beyond-long),
-  issue [#1318](https://github.com/fubar-coder/bb2-c/issues/1318)).
-* A calculation of whole numbers written in decimal keeps its exact
-  value beyond the Long range
-  ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long),
-  issue [#1321](https://github.com/fubar-coder/bb2-c/issues/1321)).
 
 ## Developer documentation
 
