@@ -306,6 +306,38 @@ which takes the number from the size of the file.
 
 Issue: [Character codes from 160 on end the text (sign test after CMPI.b #32) (#657)](https://github.com/fubar-coder/bb2-c/issues/657).
 
+### A constant text with `~` behind a macro call {#constant-text-behind-a-macro-call}
+
+**What happened.** Between two tilde characters the compiler computes a
+constant and puts the number into the line as text
+([Macros](/docs/language/directives/#macros)). When such a constant
+stood behind a macro call and a blank, the original took its number for
+the rest of the line, and a macro call behind it was not expanded:
+
+```
+Macro p
+Abs(Abs(
+End Macro
+Macro q
+))
+End Macro
+b.l=!p ~1~!q
+NPrint b
+End
+```
+
+stopped with "Syntax Error" in line 7.
+
+**With the port.** The constant only inserts its number, and the rest of
+the line follows it: `!p ~1~!q` is the same as `!p 1!q`, and the program
+prints `1`. With the same macros, `b=!p ~2+3~!q + !p ~4~!q` gives `9`.
+
+**What to change.** Nothing. A source that must also compile with the
+original puts no macro call behind a constant that follows a macro call
+and a blank.
+
+Issue: [A `~constant~` after a macro call and blanks is taken as the rest of the line (#1354)](https://github.com/fubar-coder/bb2-c/issues/1354).
+
 ## Warnings
 
 The compiler of the port can warn about a source without refusing it. A
