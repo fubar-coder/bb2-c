@@ -4812,7 +4812,7 @@ by no test. Of these, 9 are not measured (the assembler entry points of
 182:
 
 * 103 of the 108 in `parse.c` are compile error entry points (one
-  function per message, `alconsterr` "Constant already defined",
+  function per message, `ilconsterr` "Illegal Constant",
   `mismatcherr` "Type Mismatch", ...): the tests provoke few compile
   errors. Four more such functions are in `compile.c`, `main.c` and
   `tokens1.c`;

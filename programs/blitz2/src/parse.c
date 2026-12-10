@@ -730,9 +730,6 @@ void asmerr(struct asmnode *a)
     linenumat = a->line;
 }
 
-/* blitz2.s:7294 opterr - opchars/opchars2 are never patched in blitz2.s */
-NORETURN void opterr(void) { err("Optimizer Error! - $ffff,$ffff."); }
-
 /* blitz2.s:7317 interr2 */
 NORETURN void interr2(void)
 {
@@ -777,7 +774,6 @@ NORETURN void selerrz(void) { err("Select without End Select"); }               
 NORETURN void unterr1(void) { err("Until without Repeat"); }                                 /* blitz2.s:7252 */
 NORETURN void unterr2(void) { err("Repeat Block too large"); }                               /* blitz2.s:7255 */
 NORETURN void unterr3(void) { err("Repeat without Until"); }                                 /* blitz2.s:7258 */
-NORETURN void vbokerr1(void) { err("AbortVBOK MUST be in a SETINT 5"); }                     /* blitz2.s:7261 */
 NORETURN void errerr1(void) { err("SetErr not allowed in Procedures"); }                     /* blitz2.s:7264 */
 NORETURN void errerr2(void) { err("Can't nest SetErr"); }                                    /* blitz2.s:7267 */
 NORETURN void errerr3(void) { err("End SetErr without SetErr"); }                            /* blitz2.s:7270 */
@@ -791,7 +787,6 @@ NORETURN void b2tokeerr(void) { err("Illegal TokeJsr token number"); }          
 NORETURN void blitzerr(void) { err("Only Available in Blitz mode"); }                        /* blitz2.s:7299 */
 NORETURN void amigaerr(void) { err("Only Available in Amiga mode"); }                        /* blitz2.s:7302 */
 NORETURN void interr4(void) { err("Illegal Interrupt Number"); }                             /* blitz2.s:7305 */
-NORETURN void interr5(void) { err("Illegally nested Interrupts"); }                          /* blitz2.s:7308 */
 NORETURN void interr3(void) { err("Can't use Set/ClrInt in Local Mode"); }                   /* blitz2.s:7311 */
 NORETURN void interr(void) { err("End SetInt without SetInt"); }                             /* blitz2.s:7314 */
 NORETURN void conmemerr(void) { err("Expression too Complex"); }                             /* blitz2.s:7321 */
@@ -817,17 +812,13 @@ NORETURN void illdirerr(void) { err("Can't Create in Direct Mode"); }           
 NORETURN void nosuperr(void) { err("Not Supported"); }                                       /* blitz2.s:7354 */
 NORETURN void freeerr(void) { err("Illegal Token"); }                                        /* blitz2.s:7357 */
 NORETURN void mbovererr(void) { err("Macro Buffer Overflow"); }                              /* blitz2.s:7365 */
-NORETURN void illvgerr(void) { err("Illegal VGoto/VGosub Parameter"); }                      /* blitz2.s:7368 */
 NORETURN void notqerr(void) { err("No Terminating Quote"); }                                 /* blitz2.s:7371 */
-NORETURN void illcgeterr(void) { err("Can't Use Constant"); }                                /* blitz2.s:7374 */
 NORETURN void illconerr(void) { err("Can't Assign Constant"); }                              /* blitz2.s:7377 */
 NORETURN void redimerr(void) { err("Illegal number of Dimensions"); }                        /* blitz2.s:7380 */
 NORETURN void illeolerr(void) { err("Garbage at End of Line"); }                             /* blitz2.s:7383 */
 NORETURN void illelseerr(void) { err("Illegal Else in While Block"); }                       /* blitz2.s:7386 */
-NORETURN void illgotoerr(void) { err("Can't Goto/Gosub a Procedure"); }                      /* blitz2.s:7389 */
 NORETURN void illtraperr(void) { err("Illegal Trap Vector"); }                               /* blitz2.s:7395 */
 NORETURN void illimmerr(void) { err("Illegal Immediate Value"); }                            /* blitz2.s:7398 */
-NORETURN void illabserr(void) { err("Illgeal Absolute"); }                                   /* blitz2.s:7401 */
 NORETURN void illdiserr(void) { err("Illegal Displacement"); }                               /* blitz2.s:7404 */
 NORETURN void illsizeerr(void) { err("Illegal Assembler Instruction Size"); }                /* blitz2.s:7407 */
 NORETURN void illeaerr(void) { err("Illegal Assembler Addressing Mode"); }                   /* blitz2.s:7410 */
@@ -839,7 +830,6 @@ NORETURN void laberr(void) { err("Illegal Label Name"); }                       
 NORETURN void modeerr(void) { err("End NewType without NewType"); }                          /* blitz2.s:7431 */
 NORETURN void notypeerr(void) { err("Type Not Found"); }                                     /* blitz2.s:7434 */
 NORETURN void illtypeerr(void) { err("Illegal Type"); }                                      /* blitz2.s:7437 */
-NORETURN void offerr(void) { err("Duplicate Offset"); }                                      /* blitz2.s:7440 */
 NORETURN void overerr(void) { err("Numeric Over Flow"); }                                    /* blitz2.s:7443 */
 NORETURN void toolongerr(void) { err("Type too Big"); }                                      /* blitz2.s:7446 */
 NORETURN void rongtypeerr(void) { err("Mismatched Types"); }                                 /* blitz2.s:7449 */
@@ -849,41 +839,28 @@ NORETURN void pointerr(void) { err("Element isn't a pointer"); }                
 NORETURN void noleterr(void) { err("Can't Assign Expression"); }                             /* blitz2.s:7461 */
 NORETURN void illoperr(void) { err("Illegal Operator for Type"); }                           /* blitz2.s:7464 */
 NORETURN void mismatcherr(void) { err("Type Mismatch"); }                                    /* blitz2.s:7467 */
-NORETURN void arraldimerr(void) { err("Array already Dim'd"); }                              /* blitz2.s:7470 */
 NORETURN void nonewerr(void) { err("Can't Create Variable inside Dim"); }                    /* blitz2.s:7473 */
-NORETURN void arrnotdimd(void) { err("Array not Dim'd"); }                                   /* blitz2.s:7476 */
-NORETURN void noconsterr(void) { err("Constant not defined"); }                              /* blitz2.s:7479 */
-NORETURN void alconsterr(void) { err("Constant already defined"); }                          /* blitz2.s:7482 */
 NORETURN void ilconsterr(void) { err("Illegal Constant"); }                                  /* blitz2.s:7485 */
 NORETURN void duplaberr(void) { err("Duplicate Label"); }                                    /* blitz2.s:7499 */
 NORETURN void nolaberr(void) { err("Label not Found"); }                                     /* blitz2.s:7502 */
-NORETURN void typeiferr(void) { err("Can't Compare Types"); }                                /* blitz2.s:7505 */
 NORETURN void noiferr(void) { err("End Condition without Condition"); }                      /* blitz2.s:7508 */
 NORETURN void bigiferr(void) { err("If Block too Large"); }                                  /* blitz2.s:7511 */
 NORETURN void badenderr(void) { err("Illegaly nested Condition"); }                          /* blitz2.s:7514 */
 NORETURN void dupmacerr(void) { err("Macro already Defined"); }                              /* blitz2.s:7517 */
-NORETURN void macnesterr(void) { err("Can't create Macro inside Macro"); }                   /* blitz2.s:7520 */
 NORETURN void macbigerr(void) { err("Macro too Big"); }                                      /* blitz2.s:7527 */
-NORETURN void tmmacerr(void) { err("Macros Nested too Deep"); }                              /* blitz2.s:7530 */
 NORETURN void nomacerr(void) { err("Macro not Found"); }                                     /* blitz2.s:7533 */
 NORETURN void comerr(void) { err("Too many comma's in Let"); }                               /* blitz2.s:7536 */
 NORETURN void nocomerr(void) { err("Can't use comma in Let"); }                              /* blitz2.s:7539 */
-NORETURN void conintype(void) { err("Can't use a Constant in New Type"); }                   /* blitz2.s:7542 */
 NORETURN void alincerr(void) { err("Already Included"); }                                    /* blitz2.s:7545 */
 NORETURN void noincerr(void) { err("Can't open Include"); }                                  /* blitz2.s:7548 */
 NORETURN void readerr(void) { err("Error Reading File"); }                                   /* blitz2.s:7551 */
-NORETURN void toifmacerr(void) { err("If Macro's Nested too Deep"); }                        /* blitz2.s:7554 */
 NORETURN void noenderr(void) { err("If Without End If"); }                                   /* blitz2.s:7557 */
 NORETURN void dupprocerr(void) { err("Duplicate Procedure name"); }                          /* blitz2.s:7560 */
-NORETURN void duplocerr(void) { err("Duplicate parameter variable"); }                       /* blitz2.s:7563 */
 NORETURN void noprocerr(void) { err("Procedure not found"); }                                /* blitz2.s:7566 */
 NORETURN void toovarerr(void) { err("Too many parameters"); }                                /* blitz2.s:7569 */
-NORETURN void illvarerr(void) { err("Illegal Parameter Type"); }                             /* blitz2.s:7572 */
 NORETURN void nopenderr(void) { err("Unterminated Procedure"); }                             /* blitz2.s:7575 */
 NORETURN void illprocerr(void) { err("Illegal Procedure Call"); }                            /* blitz2.s:7578 */
-NORETURN void functypeerr(void) { err("Illegal Function Type"); }                            /* blitz2.s:7581 */
 NORETURN void illprocperr(void) { err("Illegal Parameter Type"); }                           /* blitz2.s:7584 */
-NORETURN void extlaberr(void) { err("Can't Access Label"); }                                 /* blitz2.s:7587 */
 NORETURN void sreterr(void) { err("Illegal Procedure return"); }                             /* blitz2.s:7590 */
 NORETURN void sharederr(void) { err("Shared outside of Procedure"); }                        /* blitz2.s:7593 */
 NORETURN void dupsherr(void) { err("Variable already Shared"); }                             /* blitz2.s:7596 */
@@ -891,8 +868,6 @@ NORETURN void badforerr(void) { err("Bad Type for For...Next"); }               
 NORETURN void noforerr(void) { err("Next without For"); }                                    /* blitz2.s:7602 */
 NORETURN void bigforerr(void) { err("For...Next Block to Long"); }                           /* blitz2.s:7605 */
 NORETURN void nonexterr(void) { err("For Without Next"); }                                   /* blitz2.s:7608 */
-NORETURN void zprocerr(void) { err("Can't Nest Procedures"); }                               /* blitz2.s:7611 */
-NORETURN void nodimerr(void) { err("Can't Dim Globals in Procedures"); }                     /* blitz2.s:7614 */
 NORETURN void noconerr(void) { err("Can't Convert Types"); }                                 /* blitz2.s:7617 */
 NORETURN void baddaterr(void) { err("Bad Data"); }                                           /* blitz2.s:7620 */
 NORETURN void nociferr(void) { err("CEND without CNIF/CSIF..."); }                           /* blitz2.s:7623 */
