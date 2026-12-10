@@ -181,7 +181,7 @@ calculation:
 | `shiftfrac` | Under a Quick destination a shift of a whole number is computed with the Quick's fraction bits. | `x.q=1 LSR 7` is 1/128 |
 | `shiftwrap` | Under a Quick destination a left shift of a Quick wraps around instead of giving the largest Quick. | `z.q=q LSL 2` is -25536 for `q=10000` |
 
-Four more warnings name a conversion that loses a value:
+Five more warnings name a conversion that loses a value:
 
 * `longwrap`, when a Float that the compiler knows while compiling is
   beyond the range of a Long and wraps around as it is stored in one
@@ -197,13 +197,20 @@ Four more warnings name a conversion that loses a value:
   `EOR`, `NOT`, `&` or `|`, or the bit number of `BitTst`, `BitSet`,
   `BitClr` or `BitChg` (`b LSL 1.5` shifts by 1, `b AND 2.5` is
   `b AND 2`). A number such as `2.0`, with nothing to cut, and a
-  constant that is shifted, as in `1.5 LSL b`, do not warn.
+  constant that is shifted, as in `1.5 LSL b`, do not warn;
+* `decwrap`, when a calculation of whole numbers written in decimal is
+  beyond the range of a Long and keeps only its low 32 bits where a whole
+  number is needed, as in a Long destination, a named constant or the
+  operand of a shift (`l.l=2147483647+1` is -2147483648)
+  ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)).
 
-For `quickwrap`, a `#` constant defined only from `$` and `%` numbers
-counts as written with them, and so does every constant of a resident:
-`fl.q=$8000` and `fl.q=#HIRES` ($8000, from amigalibs.res) are -32768
+For `quickwrap`, a calculation with a number written with `$` or `%`
+counts as written with them, and so does a `#` constant whose definition
+has such a number, and every constant of a resident: `fl.q=$8000`,
+`fl.q=$7FFF+1` and `fl.q=#HIRES` ($8000, from amigalibs.res) are -32768
 without a warning, since their 16 bits are all there, while `fl.q=32768`
-and `fl.q=$7FFF+1` warn: 32768 and the 1 are decimal. A value known
+warns, since 32768 is decimal, and so does `fl.q=$FFFF+1`, which needs
+17 bits. A value known
 only while the program runs, such as `fl=l` or `y.q=w LSL 4`, does not
 warn.
 

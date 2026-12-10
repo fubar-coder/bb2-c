@@ -212,7 +212,11 @@ whole: it is a Quick when its value is exact as a Quick (such as `0.5`,
 and a Float otherwise. So `NPrint 3/2.0` prints 1.5, and with `l.l=100`,
 `l*0.1` is computed in Float. A calculation of numbers alone, which the
 compiler does itself, gives the same value as the same calculation with
-variables of the numbers' types.
+variables of the numbers' types, with one exception: a calculation of
+whole numbers written in decimal is not held to the Long range, so
+`NPrint 100000*100000` prints 1E+10, where two Long variables give the
+wrapped 1410065408
+([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)).
 
 ### Where the destination counts
 

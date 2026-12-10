@@ -9262,8 +9262,8 @@ rows:
     topic: "Compiler"
     library: "Compiler"
     command: ""
-    text: "A number with a point or an exponent, such as `r.l=2147483647.0` or `3.14159265`, compiles to its value rounded to the nearest Float, with \"Numeric Over Flow\" only above the largest Float; the original refused one whose whole part or fraction was 8388608 or more and turned `4294967296.0` into 0."
-    short: "A large number with a point, such as 2147483647.0, compiles to the nearest Float."
+    text: "A number with a point or an exponent, such as `r.l=2147483647.0` or `3.14159265`, compiles: to its whole value where a whole number is wanted (`r.l=2147483647.0` is 2147483647), otherwise to its value rounded to the nearest Float; the original refused one whose whole part or fraction was 8388608 or more and turned `4294967296.0` into 0."
+    short: "A large number with a point, such as 2147483647.0, compiles with its value."
     page: expressions
     anchor: numbers
   - issue: 1250
@@ -9307,10 +9307,19 @@ rows:
     topic: "Compiler"
     library: "Compiler"
     command: ""
-    text: "A Quick compared with a whole number beyond the Long range, such as `If q<2147483648` or `If q<4294967296`, is compared with the number written; the original used the Long with the number's low 32 bits (-2147483648 and 0), so with `q.q=1` both were false. A named constant such as `#k=2147483648` and a calculation such as `2147483648+0` stay that Long, as in the original."
+    text: "A Quick compared with a whole number beyond the Long range, such as `If q<2147483648` or `If q<4294967296`, is compared with the number written; the original used the Long with the number's low 32 bits (-2147483648 and 0), so with `q.q=1` both were false. A named constant such as `#k=2147483648` stays that Long, as in the original."
     short: "A Quick compared with a whole number beyond the Long range uses the number written."
     page: expressions
     anchor: quick-compare-beyond-long
+  - issue: 1321
+    severity: 1
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A calculation of whole numbers written in decimal whose value is beyond the Long range, such as `2147483647+1` or `100000*100000`, keeps its exact value in comparisons, conditions, Float calculations and output (`NPrint 100000*100000` prints 1E+10), and is \"Numeric Over Flow\" beyond 2^47-1; the original wrapped it to its low 32 bits without a message (1410065408), as the port still does where a whole number is needed, now with the warning `decwrap`."
+    short: "A decimal calculation beyond the Long range, such as `2147483647+1`, keeps its exact value."
+    page: expressions
+    anchor: decimal-calc-beyond-long
   - issue: 1238
     severity: 1
     topic: "Compiler"
