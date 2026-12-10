@@ -31,7 +31,9 @@ short program. The other fixes follow in tables by topic.
 How the port decides the type in which each operation of an expression
 is computed, with programs that give the original's and the port's
 results side by side, is described on the sub-page
-[Expression type system](/docs/compared-with-original/expressions/type-system/).
+[Expression type system](/docs/compared-with-original/expressions/type-system/),
+and what these rules change in a program, theme by theme, on
+[Type system changes](/docs/compared-with-original/expressions/type-system-changes/).
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
 lists all fixed bugs by what they can change in a program.
 

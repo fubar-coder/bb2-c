@@ -6,8 +6,8 @@ description: Fixed bugs of Blitz Basic 2 in the program the compiler generates -
 sidebar:
   order: 4
 prev:
-  link: /docs/compared-with-original/expressions/type-system/
-  label: Expression type system
+  link: /docs/compared-with-original/expressions/type-system-changes/
+  label: Type system changes
 ---
 
 These bugs of the original compiler were in the program it generated. The
