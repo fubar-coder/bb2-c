@@ -795,8 +795,27 @@ static int frac_const(const struct exprtyping_node *n)
     return a.ok && !rq_isint(a);
 }
 
-/* the walk recurses on the right operands, the left ones are its loop */
-int exprtyping_constfrac(const struct exprtyping_node *n)
+static int dp_walk(const struct exprtyping_node *n);
+
+/* the operand n is a constant subtree whose value has a fraction and whose
+   whole part, rounded down, is beyond the Long range, a decimal calculation
+   with a point of Quick class (exprtyping_decpoint): it loses its fraction
+   and its bits beyond 32 (#1350) */
+static int fracwrap_const(const struct exprtyping_node *n)
+{
+    struct rq a;
+
+    if (!frac_const(n) || n->cls != ET_QUICK || dp_walk(n) != 2)
+        return 0;
+    a = const_value(n);
+    return !rq_fits(rq_int(rq_floor(a)), ET_LONG);
+}
+
+/* the walk of exprtyping_constfrac and exprtyping_constfracwrap: an
+   operand of a bit operator, NOT, a bit number or a shift count for which
+   pred holds.  It recurses on the right operands, the left ones are its
+   loop */
+static int bitconst_walk(const struct exprtyping_node *n, int (*pred)(const struct exprtyping_node *))
 {
     stackcheck();
     if (!n->cls)
@@ -805,17 +824,27 @@ int exprtyping_constfrac(const struct exprtyping_node *n)
         switch (n->kind) {
         case ETN_NEG: break;
         case ETN_NOT:
-            if (frac_const(n->l))
+            if (pred(n->l))
                 return 1;
             break;
         case ETN_BIN:
-            if ((is_bit(n->op) && frac_const(n->l)) || ((is_bit(n->op) || is_shift(n->op)) && frac_const(n->r))
-                || exprtyping_constfrac(n->r))
+            if ((is_bit(n->op) && pred(n->l)) || ((is_bit(n->op) || is_shift(n->op)) && pred(n->r))
+                || bitconst_walk(n->r, pred))
                 return 1;
             break;
         default: return 0;
         }
     }
+}
+
+int exprtyping_constfrac(const struct exprtyping_node *n)
+{
+    return bitconst_walk(n, frac_const);
+}
+
+int exprtyping_constfracwrap(const struct exprtyping_node *n)
+{
+    return bitconst_walk(n, fracwrap_const);
 }
 
 /* ------------------------------------------------------------ the pass */

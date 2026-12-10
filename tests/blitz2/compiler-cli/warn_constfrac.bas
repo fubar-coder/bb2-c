@@ -12,8 +12,10 @@
 ; (1.5 LSL b, it keeps its fraction bits), a Quick variable (b AND q), a
 ; count known only at run time (q LSR (1.5*q)) and a constant inside an
 ; operand that is not constant (vw AND (q+0.5)) do not; one beyond the
-; Long range gives no decwrap (spec compiler/warnings: a calculation with
-; a point that is not whole only under a whole destination)
+; Long range in decimal also gives decwrap, losing its bits beyond 32 too
+; (the user's decision of 2026-12-10, "#1350 warnings"; spec compiler/
+; warnings, "A decimal constant that wraps to 32 bits warns"), not one with
+; a $ number ($80000000-1.5) or inside the Long range (1073741824.5*1.5)
 ; the case constfrac
   b.b=3 : vw.w=3 : l.l=100000 : a.w=5 : q=1.5
   r.l=b LSL 1.5
@@ -35,6 +37,7 @@
   rf=q LSR (1.5*q)
   rf=vw AND (q+0.5)
   u=l AND (0.5 LSL 48)
+  s=l AND (1073741824.5*1.5)
   NPrint r
   NPrint s
   NPrint t

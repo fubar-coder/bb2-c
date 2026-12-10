@@ -1829,28 +1829,36 @@ void fold_dec(exprtyping_node *n)
 // whole part is beyond the Long range, or whose 48.16 value is -2^47
 // (0.5 LSL 48), is no longer refused: the walk refuses only a tree without
 // classes.  It is a whole operand (its low 32 bits taken by the code,
-// eval.c p5encode), with constfrac where a fraction is cut
+// eval.c p5encode), with constfrac where a fraction is cut, and decwrap
+// beside it where a decimal calculation with a point also loses its bits
+// beyond 32 (the follow-up decision of 2026-12-10: not for a pattern, a
+// whole value or one whose whole part is inside the Long range)
 TEST_CASE("exprtyping: a constant bit operand beyond the Long range is not refused", "[exprtyping][tsr]")
 {
     struct {
         const char *text;
         unsigned want;
         int warns;
+        int wraps;      // decwrap beside constfrac (exprtyping_constfracwrap)
     } cases[] = {
-        { "l AND (1073741824.5*4.5)", ET_LONG, 1 },
-        { "l AND (1073741824.5*4.5)", ET_FLOAT, 1 },
-        { "l AND (1073741824.5*4.5)", ET_NONE, 1 },
-        { "(1073741824.5*4.5) AND l", ET_LONG, 1 },
-        { "l AND (30000.5*30000.5*30000.5)", ET_LONG, 1 },
-        { "NOT ($80000000-1.5)", ET_LONG, 1 },
-        { "l LSL (1073741824.5*4.5)", ET_LONG, 1 },
-        { "q LSL (1073741824.5*4.5)", ET_QUICK, 1 },
-        { "l BITSET (1073741824.5*4.5)", ET_LONG, 1 },
-        { "w AND (1073741824.5*4.5)", ET_WORD, 1 },
-        { "l AND (0.5 LSL 48)", ET_LONG, 0 },
-        { "NOT (0.5 LSL 48)", ET_LONG, 0 },
-        { "l LSR (0.5 LSL 48)", ET_LONG, 0 },
-        { "(1.5 LSL 30000.5)|q", ET_NONE, 1 },
+        { "l AND (1073741824.5*4.5)", ET_LONG, 1, 1 },
+        { "l AND (1073741824.5*4.5)", ET_FLOAT, 1, 1 },
+        { "l AND (1073741824.5*4.5)", ET_NONE, 1, 1 },
+        { "(1073741824.5*4.5) AND l", ET_LONG, 1, 1 },
+        { "l AND (30000.5*30000.5*30000.5)", ET_LONG, 1, 1 },
+        { "NOT ($80000000-1.5)", ET_LONG, 1, 0 },
+        { "l LSL (1073741824.5*4.5)", ET_LONG, 1, 1 },
+        { "q LSL (1073741824.5*4.5)", ET_QUICK, 1, 1 },
+        { "l BITSET (1073741824.5*4.5)", ET_LONG, 1, 1 },
+        { "w AND (1073741824.5*4.5)", ET_WORD, 1, 1 },
+        { "NOT (-1073741824.5*2.5)", ET_LONG, 1, 1 },
+        { "l AND (1073741824.5*2.0)", ET_LONG, 0, 0 },
+        { "l AND (1073741824.5*1.5)", ET_LONG, 1, 0 },
+        { "l AND ($80000001*1.5)", ET_LONG, 1, 0 },
+        { "l AND (0.5 LSL 48)", ET_LONG, 0, 0 },
+        { "NOT (0.5 LSL 48)", ET_LONG, 0, 0 },
+        { "l LSR (0.5 LSL 48)", ET_LONG, 0, 0 },
+        { "(1.5 LSL 30000.5)|q", ET_NONE, 1, 0 },
     };
 
     for (const auto &c : cases) {
@@ -1867,6 +1875,7 @@ TEST_CASE("exprtyping: a constant bit operand beyond the Long range is not refus
         CHECK(!r.refused);
         CHECK(r.t != 0);
         CHECK(exprtyping_constfrac(t.root) == c.warns);
+        CHECK(exprtyping_constfracwrap(t.root) == c.wraps);
     }
 }
 
