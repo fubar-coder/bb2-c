@@ -1,0 +1,52 @@
+# compile-errors-types.test.bas: Exchange, arrays, Lists, the backslash, assignment
+# to NewTypes, commas in a Let; each data source ends a compile with one message at
+# its line.  Blitz2 1.95 and the port agree (measured).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"exchdiff.bas" = "basic-compile"
+"exchnewtype.bas" = "basic-compile"
+"sortnewtype.bas" = "basic-compile"
+"noarray.bas" = "basic-compile"
+"notlist.bas" = "basic-compile"
+"dimlist2.bas" = "basic-compile"
+"redim.bas" = "basic-compile"
+"mismatch.bas" = "basic-compile"
+"sametype.bas" = "basic-compile"
+"arrsimple.bas" = "basic-compile"
+"notarrfield.bas" = "basic-compile"
+"letnewtype.bas" = "basic-compile"
+"readnewtype.bas" = "basic-compile"
+"dimnew.bas" = "basic-compile"
+"commas3.bas" = "basic-compile"
+"commaarr.bas" = "basic-compile"
+"commastr.bas" = "basic-compile"
+"commafield.bas" = "basic-compile"
+"commanew.bas" = "basic-compile"
+"endnewtype.bas" = "basic-compile"
+
+[asserts]
+"data.exchdiff.bas" = "== \"error 3 Can't Exchange different types\""
+"data.exchnewtype.bas" = "== \"error 6 Can't Exchange NewTypes\""
+"data.sortnewtype.bas" = "== \"error 6 Illegal Array type\""
+"data.noarray.bas" = "== \"error 2 Array not found\""
+"data.notlist.bas" = "== \"error 3 Array is not a List\""
+"data.dimlist2.bas" = "== \"error 2 Illegal number of Dimensions\""
+"data.redim.bas" = "== \"error 3 Illegal number of Dimensions\""
+"data.mismatch.bas" = "== \"error 3 Mismatched Types\""
+"data.sametype.bas" = "== \"error 6 Mismatched Types\""
+"data.arrsimple.bas" = "== \"error 3 Mismatched Types\""
+"data.notarrfield.bas" = "== \"error 6 Mismatched Types\""
+"data.letnewtype.bas" = "== \"error 6 Can't Assign Expression\""
+"data.readnewtype.bas" = "== \"error 6 Can't Assign Expression\""
+"data.dimnew.bas" = "== \"error 2 Can't Create Variable inside Dim\""
+"data.commas3.bas" = "== \"error 7 Too many comma's in Let\""
+"data.commaarr.bas" = "== \"error 3 Can't use comma in Let\""
+"data.commastr.bas" = "== \"error 2 Can't use comma in Let\""
+"data.commafield.bas" = "== \"error 7 Can't use comma in Let\""
+"data.commanew.bas" = "== \"error 10 Can't use comma in Let\""
+"data.endnewtype.bas" = "== \"error 2 End NewType without NewType\""
