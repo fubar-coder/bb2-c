@@ -3467,6 +3467,11 @@ options, so the test program is compiled with the residents
 (`resident=ID|SOURCE|RESFILE|defaults`: SOURCE is compiled with the
 default options, without the resident list, so `macrobuf=` and the other
 settings apply to it too);
+`job=ID|SOURCE|OUTPUT|DIR|keep` compiles SOURCE without loading options
+(no `.xtra`, no defaults): the options and the residents stay as the
+previous job left them, as TED compiles a source again without loading a
+file (DIR may be empty, the source's directory; the log says `XTRA ID
+kept`; `compiler-resident-const-redefine-cerr`);
 `bitmap=BMAPMUL|GUARD` gives the compiler a bitmap of BMAPMUL bytes per
 row with GUARD bytes before and after it and logs after every job the
 progress calls, the stripe and the guards (`PROGRESS`, `STRIPE`,

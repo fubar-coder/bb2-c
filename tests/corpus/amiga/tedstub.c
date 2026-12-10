@@ -60,7 +60,11 @@
  *                   default 80) and GUARD bytes before and after it; after
  *                   every job the stripe is logged (PROGRESS, STRIPE,
  *                   GUARD lines) and the bitmap cleared (#980)
- *   job=ID|SOURCE|OUTPUT[|DIR]
+ *   job=ID|SOURCE|OUTPUT[|DIR[|keep]]
+ *                   with "keep" no loadxtra: the options and residents
+ *                   as the previous job left them, as TED compiles a
+ *                   source again without loading a file (DIR may be
+ *                   empty: the source's directory)
  *   menu=ID|ITEM[|ANSWER]  the compiler's menu item ITEM (blitz2.s
  *                   menuadds, e.g. 9 = load debug module, 8 = reload libs)
  *                   with no source; a file requester gets ANSWER (none:
@@ -83,12 +87,13 @@
  * Jobs, menu items, runs and progress= go in the order of the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
  * INCLUDE/INCBIN), load the source like TED's readline/allocline,
- * loadxtra (SOURCE.xtra or defaults), menu CREATE EXECUTABLE, result.
+ * loadxtra (SOURCE.xtra or defaults; not with keep), menu CREATE
+ * EXECUTABLE, result.
  *
  * Log lines (each written at once, so the log survives a crash):
  *   BATCH start|end
  *   JOB ID SOURCE
- *   XTRA ID own|defaults|resdefaults|none
+ *   XTRA ID own|defaults|resdefaults|none|kept
  *   XTRAERR ID MESSAGE                error outside the compile (residents)
  *   WARNING ID MESSAGE                a warning of the compile ("Warning: ...":
  *                                     the compile goes on)
@@ -518,7 +523,8 @@ static void abort_hook(const char *why)
  * ------------------------------------------------------------------- */
 /* the start of a job: log JOB, CurrentDir, load the source and its
    options. noxtra: no options of the source and no defaults (resident=);
-   2: the defaults without residents (resident=...|defaults).
+   2: the defaults without residents (resident=...|defaults); 3: no
+   loadxtra, the options and residents kept (job=...|keep).
    0 = source not loaded (RESULT failed logged); *dir and *old for end_job
    either way */
 static int begin_job(char *id, char *src, char *dirname, int noxtra, BPTR *dir, BPTR *old)
@@ -562,6 +568,11 @@ static int begin_job(char *id, char *src, char *dirname, int noxtra, BPTR *dir, 
 
         sbs(&L, "XTRA\t");
         sbs(&L, id);
+        if (noxtra == 3) {
+            sbs(&L, "\tkept");
+            LOG_END;
+            return 1;
+        }
         if (fh) {
             Close(fh);
             sbs(&L, "\town");
@@ -1024,7 +1035,7 @@ void edstub_main(const char *arg)
         if ((v = value(p, "job="))) {
             char *id = field(&v), *src = field(&v), *out = field(&v), *dir = field(&v);
 
-            batch_job(id, src, out, dir, 0);
+            batch_job(id, src, out, dir, edstub_streq(field(&v), "keep") ? 3 : 0);
         } else if ((v = value(p, "menu="))) {
             char *id = field(&v), *item = field(&v), *answer = field(&v);
 
