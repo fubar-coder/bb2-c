@@ -31,6 +31,7 @@ WORD ezerr;                     /* blitz2.s:7636 for simple errors (ie not durin
 static UBYTE cmakebuff[24];     /* blitz2.s:7037 decimal text of ~expr~ (ds 12 = 12 words)
                                    */
 static UBYTE *cmakea5;          /* blitz2.s:7038 */
+static UBYTE *cmakeat;          /* #1354: the '~' of the last ~expr~ in the line */
 UWORD cmake;                    /* blitz2.s:7039 */
 static UBYTE cmakebak[128];     /* blitz2.s:7040 namebuff backup */
 UWORD ciflineat;                /* blitz2.s:7145 */
@@ -465,6 +466,7 @@ UWORD getchar_(void)
             char *end;
             if (cmake)
                 return c;
+            cmakeat = prevloc;              /* #1354 */
             cmake = ~cmake;
             /* asm: movem.l d0-d7/a0-a6 - only srcptr matters in C and it is
                set to cmakebuff below anyway */
@@ -544,6 +546,16 @@ void bakup(void)
 {
     quoteflag = oldqflag;
     srcptr = prevloc;
+}
+
+/* Fixed (#1354): srcptr after a bakup over the first character of a
+   `~expr~` points into cmakebuff, the original keeps it there; back to the
+   '~' in the line, so that the constant is read again from there */
+UBYTE *cmakeline(UBYTE *p)
+{
+    if (p >= cmakebuff && p < cmakebuff + sizeof cmakebuff)
+        return cmakeat;
+    return p;
 }
 
 /* blitz2.s:7209 storeloc - remember character pointer */
