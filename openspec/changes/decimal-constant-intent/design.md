@@ -882,3 +882,14 @@ Task 2.1/2.2 (#1325):
   as `w.w=16777217` does, while the lone literal `w.w=16777217.0` is
   folded to its low bits without a conversion (task 2.2's "no run-time
   `EXA_OVF` conversion"). The test pins both.
+
+Task 2.3 (#1326):
+
+- Before the fix the test `const-point-fold-word` fails in every Word and
+  Byte case (`w.w=16777217.0+0` 2, `w.w=100000001.0+0` -7936,
+  `b.b=33554435.0-0` 4, ...; with overflow checking "OverFlow Error").
+  `p5constconv` now takes a Float-class fold whose exact value
+  (`p5qdec`) is whole and fits a Long as that value's low bits under a
+  Word or Byte (`p5encode`); a fold whose exact value is not whole keeps
+  the Float's run-time conversion (not in the issue). The Long
+  destination was right already.

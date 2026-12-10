@@ -760,7 +760,11 @@ direction; for a Float or a Quick small differences that do not show in
 practical use are allowed, so not always only the last bit): kind B,
 `docs/blitz2/deviations.md`. A Quick destination does not change it: the
 exact value is cut once (`q.q=30000.3+0` is `$75304CCC`, `f.f=30000.3 :
-q=f` `$75304D00`). Where the original's values are the ones that
+q=f` `$75304D00`), and neither does a Word or Byte destination: a fold
+whose exact value is whole and fits a Long is that value's low 16 or 8
+bits, written into the code (`w.w=16777217.0+0` and `b.b=16777217.0+0`
+are 1; #1326, a bug of the port: it converted the Float 16777218 at run
+time, 2, with overflow checking "OverFlow Error"; `p5constconv`). Where the original's values are the ones that
 move, they are in `docs/blitz2/deviations.md` (the rows of #1292 and
 "A constant expression with a point is computed with its written decimal
 values").

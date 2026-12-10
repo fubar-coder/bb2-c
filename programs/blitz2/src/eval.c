@@ -8040,7 +8040,9 @@ static BOOL p5litconv(const struct p5node *p, UWORD cls, UWORD want, ULONG *v)
    down; a whole number to a Quick), a subtree of Float class by its
    exact value cut once (p5encode); FALSE where the
    conversion is none of these or the value does not fit want (by its
-   FFP value) */
+   FFP value).  Fixed (#1326): a subtree of Float class whose exact value
+   is whole and fits a Long goes to a Word or Byte as that value's low
+   bits, whatever its FFP value */
 static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
 {
     ULONG enc;
@@ -8058,6 +8060,18 @@ static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
             r = exprarith_ffp_whole(enc, want, &fl);
         else
             return FALSE;
+        if (p->t.cls == ET_FLOAT && (want == T_WORD || want == T_BYTE)) {
+            /* Fixed (#1326): a fold whose exact value is whole and fits a
+               Long is that value's low 16 or 8 bits, not its Float's
+               (w.w=16777217.0+0 was 2: the Float 16777218 does not fit a
+               Word, so the conversion was left to run time) */
+            struct p5q q = p5qdec(&p->t);
+
+            if (q.ok && q.d == 1 && p5fits(q.n, T_LONG) && p5encode(p, want, FALSE, &enc)) {
+                *v = (ULONG)(LONG)(int16_t)enc;
+                return TRUE;
+            }
+        }
         if (!(fl & EXA_OVF) && p->t.cls == ET_FLOAT && p5encode(p, want, FALSE, &enc))
             r = want >= T_LONG ? (int32_t)enc : (int16_t)enc;
         break;
