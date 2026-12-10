@@ -59,7 +59,14 @@ UWORD asmconst(void)
         nbend = ccend;
         return c;
     }
-    saved = srcptr;                     /* move.l a5,-(a7) */
+    /* Fixed (#1356): an operand that starts with `~expr~` begins, after
+       the caller's bakup, in the constant's text in cmakebuff; the
+       original kept that pointer (move.l a5,-(a7)) for asmfixer, which
+       read it at the end of the pass, when cmakebuff held the last
+       `~expr~` read: the operand got that one's value.  The pointer is
+       the '~' in the line, asmfixer evaluates the constant there as in
+       an operand with a `~` that is not its first character. */
+    saved = cmakeline(srcptr);
     c = copyconst(buf, &lc);
     nbend = ccend;
     buf = asmbuff;
