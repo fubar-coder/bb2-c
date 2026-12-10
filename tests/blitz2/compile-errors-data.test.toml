@@ -1,0 +1,26 @@
+# compile-errors-data.test.bas: Data values beyond their size and macro text
+# errors; each data source ends a compile with one message at its line.
+# Blitz2 1.95 and the port agree (measured).
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"datalong.bas" = "basic-compile"
+"databyte.bas" = "basic-compile"
+"datafrac.bas" = "basic-compile"
+"macneg.bas" = "basic-compile"
+"macz.bas" = "basic-compile"
+"macbtick.bas" = "basic-compile"
+"macdup.bas" = "basic-compile"
+
+[asserts]
+"data.datalong.bas" = "== \"error 2 Bad Data\""
+"data.databyte.bas" = "== \"error 2 Bad Data\""
+"data.datafrac.bas" = "== \"error 2 Bad Data\""
+"data.macneg.bas" = "== \"error 5 Illegal Constant\""
+"data.macz.bas" = "== \"error 5 Illegal Constant\""
+"data.macbtick.bas" = "== \"error 5 Illegal Constant\""
+"data.macdup.bas" = "== \"error 4 Macro already Defined\""
