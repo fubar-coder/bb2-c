@@ -4,8 +4,10 @@
  * (tests/bug-orig/inject-padsize.cmake):
  *
  *   memwrite [chip] OFFSET    AllocMem(12, MEMF_PUBLIC or MEMF_CHIP), the
- *                             byte $FF written OFFSET bytes behind its end
- *                             (OFFSET 0 is the byte right behind it), then
+ *                             byte there inverted (a write of the byte's own
+ *                             value would change nothing) OFFSET bytes
+ *                             behind its end (OFFSET 0 is the byte right
+ *                             behind it), then
  *                             FreeMem; prints "memwrite: OFFSET"
  *   memwrite [chip] none      the same without the write
  *
@@ -44,7 +46,7 @@ int main(int argc, char **argv)
     if (!mem)
         return 20;
     if (write)
-        mem[12 + off] = 0xff;
+        mem[12 + off] = (UBYTE)~mem[12 + off];
     FreeMem(mem, 12);
     if (write)
         sprintf(line, "memwrite: %lu\n", off);
