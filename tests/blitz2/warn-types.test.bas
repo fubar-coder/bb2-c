@@ -24,7 +24,7 @@
   fl.q=$10000
   b3.b=3 : cf.b=b3 AND 1.5
   dw.l=2147483647+1
-  wp.w=$9000 : dp.l=(wp=36864)
+  wp.w=$9000 : dp.l=(wp=36864) AND 0  ; decpattern; AND 0: the original never matched (#1298)
   Restore wty_d
   Read c.b
   !CheckFltNear{x,22.2222,0.0001,"divfrac"}
@@ -35,7 +35,7 @@
   !CheckEq{Peek.l(&fl),0,"quickwrap"}
   !CheckEq{cf,1,"constfrac"}
   !CheckEq{dw,-2147483648,"decwrap"}
-  !CheckEq{dp,-1,"decpattern"}
+  !CheckEq{dp,0,"decpattern"}
 !EndTestCase
 .wty_d
 Data.b -1.5
