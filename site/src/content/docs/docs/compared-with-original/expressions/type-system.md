@@ -167,6 +167,14 @@ front of it is the operator, one step wider: `-8` is a Word. A shift
 takes a whole value as a Long, as the original did, so `-8 LSR 1` shifts
 the 32 bits of $FFFFFFF8.
 
+A calculation of whole numbers written in decimal, which the compiler
+works out itself, is not held to the Long range: `NPrint 100000*100000`
+prints 1E+10, where the original printed the wrapped Long 1410065408.
+The same product of two Long variables is a Long and wraps in both. A
+whole destination takes the low 32 bits of such a value, as in the
+original, and blitz2-compiler names that with the warning `decwrap`
+([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)).
+
 ## A chain under a Long {#chains}
 
 A Long destination makes the type so far Long from the start in the
@@ -321,9 +329,9 @@ quotient is 30000. The product 40000 alone is kept at the largest Quick
 40000.5 wraps to -25535.5.
 
 Where a constant loses bits in a Quick, blitz2-compiler gives the warning
-`quickwrap`: for a number written with `$` or `%` that needs more than
-16 bits (`fl.q=$10000` is 0), and for any other one beyond -32768 to
-32767 (`fl.q=40000` is -25536). `fl.q=$8000` is -32768 without a
+`quickwrap`: for a number written with `$` or `%`, or a calculation with
+one, that needs more than 16 bits (`fl.q=$10000` is 0), and for any other
+one beyond -32768 to 32767 (`fl.q=40000` is -25536). `fl.q=$8000` is -32768 without a
 warning, since the 16 bits are all there
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 

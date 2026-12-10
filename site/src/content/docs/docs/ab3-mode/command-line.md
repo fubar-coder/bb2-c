@@ -136,9 +136,10 @@ change the executable. Each warning has a name:
 | `shiftfrac` | Under a Quick destination, a shift of a whole number is computed with fraction bits. |
 | `shiftwrap` | Under a Quick destination, a left shift of a Quick wraps around instead of giving the largest Quick. |
 | `longwrap` | A Float known while compiling is beyond the range of a Long and wraps around in one. |
-| `quickwrap` | A whole constant loses bits in a Quick: one written with `$` or `%` needs more than 16 bits, or another one is beyond -32768 to 32767. |
+| `quickwrap` | A whole constant loses bits in a Quick: one written with `$` or `%`, or a calculation with one, needs more than 16 bits, or another one is beyond -32768 to 32767. |
 | `datafrac` | A number with a fraction in `Data.b` loses its fraction. |
 | `constfrac` | A constant with a fraction loses it as a shift count, a bit operand or a bit number. |
+| `decwrap` | A calculation of whole numbers written in decimal is beyond the range of a Long and keeps only its low 32 bits where a whole number is needed. |
 
 All but `resclash` concern the type of an expression and are explained
 in [The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings).
