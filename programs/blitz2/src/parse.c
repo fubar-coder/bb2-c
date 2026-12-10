@@ -424,9 +424,19 @@ UWORD getchar_(void)
             return 0;
         if (c & 0x8000) {
             if (c == TOK_CNIF) {            /* .cnif */
+                struct numstate num;
                 ciflineat = linenumat;
                 if (!comflag) { connest++; continue; }     /* .incnest */
+                /* Fixed (#1363): blitz2.s:7119 saves no registers around
+                   docnif; a CNIF reached while a number is read (getchar3
+                   skips the blanks behind it: x = 5 CNIF 1=1) put the
+                   condition's value into the number (x was -1, q.q = 1.5
+                   gave "Numeric Over Flow").  The number fetch keeps its
+                   state, as around the constant maker (#1360).  docsif
+                   fetches no number. */
+                numsave(&num);
                 docnif(getchar3());
+                numrestore(&num);
                 continue;
             }
             if (c == TOK_CSIF) {            /* .csif */

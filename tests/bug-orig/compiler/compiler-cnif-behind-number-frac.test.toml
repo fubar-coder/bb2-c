@@ -1,0 +1,19 @@
+# compiler-cnif-behind-number-frac.test.bas: the originals (1.95 and 2.10)
+# refuse the line with "Numeric Over Flow", nothing runs
+fixed-orig = 1363
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+
+[deviations."compiler=orig195"]
+compile = "== \"error 8 Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig210"]
+compile = "== \"error 8 Numeric Over Flow\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

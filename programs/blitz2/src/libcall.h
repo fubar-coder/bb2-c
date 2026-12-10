@@ -31,7 +31,9 @@
    evaluates a constant in the middle of that read (1~2~ is the number
    12); the asm saves all registers around it (blitz2.s:7080 movem.l
    d0-d7/a0-a6), the port saves these (numsave) and puts them back after
-   it (numrestore). */
+   it (numrestore).  getchar's CNIF evaluates its condition there as well
+   (x = 5 CNIF 1=1); the asm saves nothing around it, the port saves the
+   same state (#1363). */
 #define NUMSTATE_DECBUF 40
 struct numstate {
     uint64_t decsig;
