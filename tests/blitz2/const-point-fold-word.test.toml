@@ -1,0 +1,11 @@
+# const-point-fold-word.test.bas: a bug of the port (#1326), not of the
+# original: blitz2 1.95 and 2.10 refuse every literal with a point whose
+# whole part is 8388608 or more ("Numeric Over Flow"), so the cells are
+# the port's only; no deviations.  With runtime error checking and
+# overflow checking on too: no "OverFlow Error"
+fixed = 1326
+exclude = ["runtime-errors=off,overflow-check=on"]
+
+[matrix]
+runtime-errors = ["off", "on"]
+overflow-check = ["off", "on"]
