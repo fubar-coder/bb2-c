@@ -61,7 +61,7 @@ the issue of task 2.3 appear in a commit message only in the line
 
 ## 5. Batch
 
-- [ ] 5.1 One batch run against the prev build of the commit before 2.1's fix (2.2's parent), with the lists of 2.2, 2.3, 3.2, 3.4, 3.5 (empty), 3.5-minus-runs, 3.5-decpoint (empty), 3.6 and 3.6-nonwhole (empty) and a clean rebuild: `ctest --preset all`, `ctest --preset bug-orig`, `ctest --preset originals` (CLAUDE.md rule 5, D-047); results, the union of the prev lists and the size of `blitz2-compiler` before and after in `openspec/changes/decimal-constant-intent/reports/batch.md`. Verify: all three presets pass (bug-orig: the open tests REPRODUCED, none newly FIXED; `compiler-decimal-calc-beyond-long`, `compiler-whole-cmp-beyond-long` and the bug-orig test of 3.6 FIXED in `all`); the prev differences are exactly the listed ones.
+- [x] 5.1 One batch run against the prev build of the commit before 2.1's fix (2.2's parent), with the lists of 2.2, 2.3, 3.2, 3.4, 3.5 (empty), 3.5-minus-runs, 3.5-decpoint (empty), 3.6 and 3.6-nonwhole (empty) and a clean rebuild: `ctest --preset all`, `ctest --preset bug-orig`, `ctest --preset originals` (CLAUDE.md rule 5, D-047); results, the union of the prev lists and the size of `blitz2-compiler` before and after in `openspec/changes/decimal-constant-intent/reports/batch.md`. Verify: all three presets pass (bug-orig: the open tests REPRODUCED, none newly FIXED; `compiler-decimal-calc-beyond-long`, `compiler-whole-cmp-beyond-long` and the bug-orig test of 3.6 FIXED in `all`); the prev differences are exactly the listed ones.
 
 ## Workflow follow-up
 
