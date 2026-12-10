@@ -218,7 +218,11 @@ struct exprtyping_result {
  *
  * Writes the out part of every node it types (the nodes of a folded
  * constant subtree are not typed: their constant is) and *res.  Returns 0,
- * or 1 when the expression is refused (res->refused).
+ * or 1 when the expression is refused (res->refused).  It refuses a tree
+ * without classes and a constant operand of a bit operator, NOT or a shift
+ * count with a fraction whose whole part is beyond the Long range (or whose
+ * 48.16 value is not representable); every other refusal is the
+ * classifier's.  want is never ET_STRING.
  *
  * The tree must be classed by exprtyping_classify under the same want (the
  * root's cls set, as blitz2 does before, p5end); a tree without classes is
@@ -318,7 +322,10 @@ enum {
  * destination reaches into the expression only by the named exceptions
  * (ETX_*).  Writes cls and exc of every node and the set of the
  * exceptions that warn in *warn (ETX_SHIFTWRAP only of a Quick node); returns 0, or 1 when an operator is
- * refused ("Illegal Operator for Type"; *warn 0).  exprtyping_type takes
+ * refused ("Illegal Operator for Type"; *warn 0): a leaf that is no Byte ..
+ * Float value, a Float operand of NOT, of a bit operator (either side) or
+ * of a shift (the shifted operand or the count); nothing else, and not
+ * depending on want.  exprtyping_type takes
  * these classes for every decision (tasks 3.1, 3.2, 4.1 to 4.7).
  */
 int exprtyping_classify(struct exprtyping_node *root, unsigned want, unsigned *warn);

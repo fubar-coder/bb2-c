@@ -9417,7 +9417,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     if (bigs && !p5wideok(&root->t))
         overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
-        illoperr();                 /* refused by the classes or the pass */
+        illoperr();                 /* refused by the classes */
     p5divcheck(&root->t, TRUE);     /* "Division by Zero", before any code */
     /* a literal Case of a 48.16 Select beyond the Quick range is a 48.16
        constant of its written value, compared as the pair (#1250) */

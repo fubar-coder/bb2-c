@@ -1005,10 +1005,6 @@ static unsigned frac_shift_post(struct ctx *c, struct exprtyping_node *n, unsign
     rt = typed(c, n->r, want, rc ? lt : 0, rc ? BIT_COUNT : BIT_NONE);
     if (c->refused)
         return FW_WHOLE;
-    if (lt == ET_STRING || rt == ET_STRING || rt == ET_FLOAT) {
-        refuse(c);
-        return FW_WHOLE;
-    }
     if (n->l->cls != ET_QUICK)
         wide = n->l->cls == ET_LONG;
     else if (op == ETO_LSR)
@@ -1365,15 +1361,11 @@ static unsigned typed_compare_end(struct ctx *c, struct exprtyping_node *n, unsi
 
     if (c->refused)
         return 0;
-    if (lt == ET_STRING || rt == ET_STRING)
-        return refuse(c);
     if ((lt == ET_LONG && rt == ET_QUICK) || (lt == ET_QUICK && rt == ET_LONG)) {
         record(c, n, ETY_EXACT, isconst(n->l) ? ETY_CONST : lt, lt, 0, isconst(n->r) ? ETY_CONST : rt, rt, 0,
                ET_WORD);
     } else {
         T = tmax(lt, rt);
-        if (T > ET_FLOAT)
-            return refuse(c);
         record(c, n, ETY_COMPARE, isconst(n->l) ? ETY_CONST : lt, T, 0, isconst(n->r) ? ETY_CONST : rt, T, 0,
                ET_WORD);
     }
@@ -1615,8 +1607,6 @@ static unsigned whole_shift(struct ctx *c, struct exprtyping_node *n, unsigned w
     unsigned op = n->op, T;
     int lc = isconst(n->l), rc = isconst(n->r);
 
-    if (want == ET_FLOAT || lt == ET_FLOAT || rt == ET_FLOAT || lt == ET_STRING || rt == ET_STRING)
-        return refuse(c);
     if (want == ET_QUICK && (n->exc & ETX_SHIFTWRAP))
         T = ET_QUICK;
     else {
@@ -1642,8 +1632,6 @@ static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprty
 
     stackcheck();
 
-    if (lt == ET_STRING || rt == ET_STRING)
-        return refuse(c);
     lc = isconst(n->l);
     rc = isconst(n->r);
     if (is_shift(op))
@@ -1701,8 +1689,6 @@ static __attribute__((noinline)) unsigned typed_bin(struct ctx *c, struct exprty
         if ((op == ETO_AND || op == ETO_OR || op == ETO_EOR || op == ETO_AMP || op == ETO_BAR) && wt == ET_LONG
             && lt >= ET_BYTE && lt <= ET_WORD && rt >= ET_BYTE && rt <= ET_WORD)
             T = ET_WORD;
-        if ((is_bit(op) || is_shift(op)) && T == ET_FLOAT)
-            return refuse(c);
         if (op == ETO_MOD && (T == ET_QUICK || T == ET_FLOAT)
             && ((lt >= ET_QUICK && lt <= ET_FLOAT) || (rt >= ET_QUICK && rt <= ET_FLOAT))) {
             /* an operand with a fraction makes Mod exact (the floor Mod),
@@ -1738,8 +1724,8 @@ static unsigned typed_post(struct ctx *c, struct exprtyping_node *n, unsigned lt
 
     switch (k) {
     case TP_NEG:
-        if (c->refused || lt == ET_STRING)
-            return refuse(c);
+        if (c->refused)
+            return 0;
         /* the whole-width rule: one step wider than its operand, the
            operand converted first (wide) */
         T = wb_type(c, n, lt, lt, 0, wrap, &fast);
@@ -1755,10 +1741,8 @@ static unsigned typed_post(struct ctx *c, struct exprtyping_node *n, unsigned lt
         T = lt;
         if (T == ET_QUICK && wt == ET_LONG)
             T = ET_LONG;
-        else if (wt > T && wt != ET_STRING)
+        else if (wt > T)
             T = wt;
-        if (T >= ET_FLOAT)
-            return refuse(c);
         T = wb_type(c, n, T, lt, 0, wrap, &fast);
         mark(c, n, T, ETF_TYPE);
         return T;
@@ -1832,14 +1816,14 @@ static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, 
         c->fmtfloat = 0;
         T = typed(c, n, 0, beside, role);
         c->fmtfloat = save;
-        *res = c->refused || T == ET_STRING ? refuse(c) : T;
+        *res = c->refused ? 0 : T;
         return 1;
     }
     if (q_shift(n)) {
         /* a shift of Quick class by frac_shift (task 4.4), taken as
            frac_operand says (a wanted Float does not reach it: the shift is
            typed without it, above) */
-        *res = want == ET_FLOAT ? refuse(c) : frac_operand(c, n, want);
+        *res = frac_operand(c, n, want);
         return 1;
     }
     if (q48_class(n)) {
@@ -1849,13 +1833,13 @@ static int typed_pre(struct ctx *c, struct exprtyping_node *n, unsigned *pwant, 
            its class (task 3.3), so no Float value is in it */
         unsigned w = want == ET_FLOAT ? 0 : want;
 
-        if (want != ET_STRING && !is_floaty(n)) {
+        if (!is_floaty(n)) {
             *res = frac_operand(c, n, w);
             return 1;
         }
     } else if (is_cmp(n) && (has_quick(n) || has_qcls(n))) {
         /* a comparison of the fractional world inside the operand typing */
-        if (want != ET_FLOAT && want != ET_STRING && !is_floaty(n)) {
+        if (want != ET_FLOAT && !is_floaty(n)) {
             *res = frac_operand(c, n, want);
             return 1;
         }
@@ -2077,7 +2061,7 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
         res->t = 0;
         return 1;
     }
-    if (want != ET_STRING && ((q48_class(root) && !is_floaty(root)) || q_shift(root))) {
+    if ((q48_class(root) && !is_floaty(root)) || q_shift(root)) {
         /* an operation of Quick class at the top, computed in 48.16 (task
            4.2; Mod in 16.16 where that is value-identical, task 4.7), its
            value taken by the destination; a shift of Quick class (task 4.4)
@@ -2136,12 +2120,8 @@ int exprtyping_type(struct exprtyping_node *root, unsigned want, struct exprtypi
     }
     if (!c.refused && isconst(root) && !is_literal(root))
         t = fold_type(root, want, t);
-    if (!c.refused && want && t != want) {
-        if (t == ET_STRING || want == ET_STRING)
-            c.refused = 1;
-        else
-            res->conv = (unsigned char)want;
-    }
+    if (!c.refused && want && t != want)
+        res->conv = (unsigned char)want;
     res->refused = (unsigned char)c.refused;
     res->t = (unsigned char)(c.refused ? 0 : t);
     if (!c.refused)
