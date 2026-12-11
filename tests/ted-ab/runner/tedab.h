@@ -230,6 +230,12 @@ int tedab_slow_again(int state, int timed_out, double log_age, int slow);
    the run has had */
 #define TEDAB_340_ATTEMPTS 8
 int tedab_340_again(const char *command, int attempts);
+/* a started run the session's time limit cut off, in a session where
+   earlier runs hit #340 (hits = how many): the same layout hits the run
+   too, and a run waiting in teddrive's timeout leaves no log for
+   tedab_slow_again.  It goes again like a #340 run (tedab_340_again's
+   rules), not TIMEOUT.  1 = again */
+int tedab_340_cut_again(int state, int timed_out, int hits, const char *command, int attempts);
 /* the seconds since path was written, at now (CLOCK_REALTIME); -1 = not
    there */
 double tedab_log_age(const char *path, const struct timespec *now);

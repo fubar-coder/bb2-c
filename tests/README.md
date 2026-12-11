@@ -2523,6 +2523,12 @@ session of its own, and the session is reported as slow (`tedab run:
 ... slow session`, `== session sNNN slow` in the report, `verdict=slow`
 in its `@stat` line; #1022); a run whose log stood still, or that is cut
 off a second time, is a `TIMEOUT`.
+A run that hits #340 (the original TED's `a0toname` splits the file name
+by a register of the caller: a layout lottery; teddrive then fails the
+wait at once, with `(#340: ...)` in its result) goes again in a new
+session, up to 8 sessions in all; so does a run the session's limit cuts
+off when an earlier run of that session hit #340 (`tedab_340_cut_again`),
+not a `TIMEOUT`.
 Known bugs (`; @known REASON` in the script) are not run and are listed
 as KNOWN in the report; an exact name in the filter runs them anyway.
 `ted_ab_lint` checks the scripts without the emulator; a script with
