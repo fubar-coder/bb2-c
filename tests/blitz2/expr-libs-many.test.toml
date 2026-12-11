@@ -1,0 +1,15 @@
+# expr-libs-many.test.bas: a bug of the port (#1347), not of the original:
+# more than 32 libraries with relocations used for the first time in one
+# expression ended the compile with "SetInt without End SetInt"; now they
+# compile, with runtime error checking on and off (off, fewer than 33 of
+# them relocate).  No deviations (a fixed test of the port has none).
+fixed = 1347
+
+[matrix]
+runtime-errors = ["off", "on"]
+
+[data]
+"issue.bas" = "basic-compile"
+
+[asserts]
+"data.issue.bas" = "== ok"
