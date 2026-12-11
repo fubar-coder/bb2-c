@@ -35,12 +35,11 @@
 /* Word/byte operations of the original change only the low word/byte of
    the register; these keep the rest (r: an ULONG lvalue without side
    effects; the value of the expression is the new r).  The value is read
-   first and then written as the low word/byte through a union: GCC's
-   cost model turns (r & 0xffff0000) | (UWORD)v into moveq/and.l/or.l
-   instead of clr.w + or.w or a move.w into the low word (reported as
-   AmigaPorts/m68k-amigaos-gcc#459; docs/external-bugs/gcc-rc27-setw-or.md),
-   and with r copied into the union before v is read it keeps r in another
-   register.  Big-endian: the low word is w[1], the low byte b[3]. */
+   first and then written as the low word/byte through a union, which
+   GCC makes one move.w/move.b into the low word/byte (the plain form
+   (r & 0xffff0000) | (UWORD)v gives clr.w + or.w), and with r copied
+   into the union before v is read it keeps r in another register.
+   Big-endian: the low word is w[1], the low byte b[3]. */
 #define BL_SETW(r, v) ({                        /* op.w */                  \
     union { ULONG l; UWORD w[2]; } bl_u_;                                   \
     UWORD bl_v_ = (UWORD)(v);                                               \
