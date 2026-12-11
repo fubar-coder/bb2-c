@@ -9217,8 +9217,8 @@ rows:
     topic: "Compiler"
     library: "Compiler"
     command: "Data"
-    text: "A whole number of 4294967296 (2^32) and more, such as `r.l=4294967296` or `Data.l 4294967297`, is the compile error \"Numeric Over Flow\" unless a calculation with a Quick takes it; the original wrapped many of them silently (0 and 1)."
-    short: "A whole number of 4294967296 and more is the compile error \"Numeric Over Flow\"."
+    text: "A whole number written in decimal from 4294967296 (2^32) up to 140737488355327 (2^47-1), such as `r.l=10000000000`, compiles: where a whole number is needed it keeps its low 32 bits, the original's value, with the warning `decwrap`. The original wrapped such numbers without a message and refused some of them, among them every number from 5368709120 to 10000000000, with \"Numeric Over Flow\". A whole number beyond 2^47-1 is \"Numeric Over Flow\"; the original wrapped some of those too (`42949672960000000` was 0)."
+    short: "A whole number from 4294967296 up to 2^47-1 compiles with a warning; beyond, it is \"Numeric Over Flow\"."
     page: expressions
     anchor: whole-literal-overflow
   - issue: 1219
@@ -9365,3 +9365,12 @@ rows:
     short: "A `Repeat` block of 64 to 96 KB is \"Repeat Block too large\"."
     page: language
     anchor: statements
+  - issue: 1328
+    severity: 1
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A single whole number written in decimal from 2147483648 up to 140737488355327 (2^47-1) keeps its written value where no whole number is needed: `NPrint 2147483648` prints 2.147483E+9 and `f.f=3000000000` is 3E+9; the original used the Long with the same low 32 bits (-2147483648 and -1.294967E+9). Where a whole number is needed, as in `r.l=4294967295` (-1), it keeps its low 32 bits as in the original, with the warning `decwrap`."
+    short: "`NPrint 2147483648` prints 2.147483E+9, not -2147483648."
+    page: expressions
+    anchor: lone-decimal-beyond-long
