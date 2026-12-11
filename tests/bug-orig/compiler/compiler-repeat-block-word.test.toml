@@ -1,0 +1,28 @@
+# compiler-repeat-block-word.test.bas: the originals compile a Repeat block
+# of about 64 KB closed by Forever or Until (blitz2 1.95 and 2.10)
+fixed-orig = 1348
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
+
+[data]
+"forever.bas" = "basic-compile"
+"forever-70000.bas" = "basic-compile"
+"until.bas" = "basic-compile"
+
+[asserts]
+"data.forever.bas" = "== \"error 4 Repeat Block too large\""
+"data.forever-70000.bas" = "== \"error 4 Repeat Block too large\""
+"data.until.bas" = "== \"error 4 Repeat Block too large\""
+
+[deviations."compiler=orig195"]
+"data.forever.bas" = "== ok"
+"data.forever-70000.bas" = "== ok"
+"data.until.bas" = "== ok"
+
+[deviations."compiler=orig210"]
+"data.forever.bas" = "== ok"
+"data.forever-70000.bas" = "== ok"
+"data.until.bas" = "== ok"

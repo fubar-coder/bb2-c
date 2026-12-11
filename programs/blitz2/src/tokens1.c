@@ -1239,7 +1239,12 @@ void doforever(UWORD c)
         unterr1();
     pokewd(0x6000);                             /* BRA */
     d = r->pc - pc;                             /* dest pc */
-    if ((WORD)d >= 0)
+    /* Fixed (#1348): the original tested only the low word of the
+       distance (tst d1 / bpl unterr2), so a branch back of 65537 to 98304
+       bytes compiled and the BRA went 65536 bytes past Repeat, into the
+       block;
+       the whole distance is compared, as If, While and For do. */
+    if (d >= 0 || d < -32768)
         unterr2();
     pokewd((UWORD)d);
     unlinkrep();
@@ -1260,7 +1265,8 @@ void dountil(UWORD c)
     if (!nomemleft) {
         at = pc - 2;
         disp = firstrep->pc - at;               /* dest pc. */
-        if ((WORD)disp >= 0)
+        /* Fixed (#1348): the whole distance, as in doforever */
+        if (disp >= 0 || disp < -32768)
             unterr2();
         W_(at) = (UWORD)disp;                   /* put in bra dest. */
     }
