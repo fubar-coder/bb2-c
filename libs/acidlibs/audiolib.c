@@ -624,6 +624,9 @@ BL_ALWAYS_INLINE void wait12(void)
             now = VHPOSR_B;
         while (now == last);
         last = now;
+        /* the poll loop stays MOVE.b/CMP.b/BEQ: without the barrier GCC
+           folds the count into a DBEQ inside it (42 cycles a read) */
+        __asm__("" : "+d"(n));
     } while (--n != -1);                        /* DBF */
 }
 
