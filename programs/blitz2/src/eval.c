@@ -5053,7 +5053,6 @@ struct p5node {
     ULONG whole, ffp;               /* CONST: its whole number, its FFP value */
     ULONG enc, enc2;                /* a folded constant the pass writes: its value (a 48.16 one: the low and the high 32 bits) */
     UBYTE pattern;                  /* CONST: written with $ or % (the warning quickwrap) */
-    UBYTE wide;                     /* CONST: refused unless it is a 48.16 constant (p5lit.wide) */
     UBYTE cset;                     /* written as one constant, enc of dt (p5constset) */
 };
 #define P5(n) ((struct p5node *)(n))
@@ -5076,7 +5075,6 @@ static UWORD p5sp;
 static FAR_BSS struct {
     UWORD sp;
     BOOL bad, relax;
-    BOOL wide;                      /* a literal of it is refused unless it is a 48.16 constant (#1250) */
 } p5mk[P5MARKS];
 static UWORD p5nm;
 static struct exprnode *p5leafx;    /* the last leaf an element made */
@@ -5087,6 +5085,7 @@ static ULONG p5cwhole, p5cffp;
 static struct p5lit p5clit;
 BOOL evalcase48 = FALSE;
 UBYTE evalcasew = 0;
+BOOL evalcaseagain = FALSE;
 static struct expract *p5cact;
 /* the code functions record what they need and write nothing */
 static BOOL p5prep;
@@ -5181,7 +5180,6 @@ static void p5begin(void)
     p5mk[p5nm].sp = p5sp;
     p5mk[p5nm].bad = !exprtree_building();
     p5mk[p5nm].relax = FALSE;
-    p5mk[p5nm].wide = FALSE;
     p5nm++;
 }
 
@@ -5208,14 +5206,12 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
     p5cwhole = whole;
     p5cffp = ffp;
     p5clit = *lit;
-    if (lit->wide)
-        p5mk[p5nm - 1].wide = TRUE;
     p5cact = exprtree_lastact();
 }
 
 BOOL p5takesconst(void)
 {
-    return p5active() && !constmode;
+    return p5active();
 }
 
 /* Pi (fetchpi, its leaf l) a constant
@@ -5304,7 +5300,6 @@ static void p5elemdone(struct expract *prev)
         p->t.pattern = (UBYTE)p5cpattern;  /* the notation (#1321) */
         p->t.q = p5clit.q;
         p->t.qset = (UBYTE)p5clit.qset;
-        p->wide = (UBYTE)p5clit.wide;
         if (p5cpoint) {
             if (!p5ffpq(p5cffp, &p->t.num, &p->t.den)) {
                 /* beyond the range of num/den (an FFP value from 2^60 on
@@ -5527,6 +5522,31 @@ static BOOL p5pointlit(const struct exprtyping_node *n, int64_t *w)
         return FALSE;
     *w = (negs & 1) ? -(k->dnum / k->dden) : k->dnum / k->dden;
     return TRUE;
+}
+
+/* the largest magnitude of a whole constant with a point read as its
+   whole value beside a whole one (#1334; exprtyping.c DC_MAX), and of a
+   lone one beyond the Long range where a whole value is needed (#1328) */
+#define P5_WHOLEMAX (((int64_t)1 << 47) - 1)
+
+static BOOL p5fits(int64_t v, UWORD t);
+
+/* Fixed (#1328): the constant subtree n is a single literal with a point
+   or an exponent (p5pointlit) whose written value is whole, beyond the
+   Long range and of a magnitude up to 2^47-1 (1e10, 4294967297.0): that
+   value in *w.  Where a whole value is needed (a Byte, Word or Long
+   destination or typed parameter, a constant evaluation, the inline
+   assembler, a shift or bit operand, a Data.l value) it is the low 32 bits
+   of that value with the warning decwrap, as the calculation 1e10*1 (spec
+   compiler/expression-types, "A whole number with a point beyond the Long
+   range keeps the low 32 bits of its written value where a whole value is
+   needed"; the user's decision of 2026-12-11, round issues-2026-12, "Zu
+   1: (b)", "C1-C5: OK").  The originals took the Float's conversion (and
+   refuse a whole part from 8388608 on); beyond 2^47-1 the literal keeps
+   the Float's reading ("Q2: (A)") */
+static BOOL p5pointbig(const struct exprtyping_node *n, int64_t *w)
+{
+    return p5pointlit(n, w) && !p5fits(*w, T_LONG) && *w <= P5_WHOLEMAX && *w >= -P5_WHOLEMAX;
 }
 
 /* p5fits, p5qquick and p5qfloor are not inlined: gcc would copy their 64-bit
@@ -5888,10 +5908,12 @@ static BOOL p5encode(struct p5node *p, UWORD E, BOOL bit, ULONG *enc)
     if (k && !bit && E >= T_BYTE && E <= T_LONG && p5pointlit(&p->t, &w)) {
         /* Fixed (#1325): a lone literal with a point taken as a whole
            number is its written whole value (p5pointlit), not its Float's
-           (16777217.0 was 16777218); beyond the Long range: not here */
-        if (!p5fits(w, T_LONG))
+           (16777217.0 was 16777218).  Fixed (#1328): beyond the Long range
+           up to 2^47-1 the low 32 bits of that value (p5pointbig); beyond
+           that: not here */
+        if (!p5fits(w, T_LONG) && !p5pointbig(&p->t, &w))
             return FALSE;
-        v = p5qint(w);
+        v = p5qint((int32_t)(uint32_t)(uint64_t)w);
     }
     if (!bit && E >= T_BYTE && E <= T_FLOAT
         && (k ? k->point && (k->flt || !v.ok) : !v.ok && p->t.cls == ET_FLOAT && p5ffpfall(&p->t, enc))) {
@@ -7912,9 +7934,22 @@ static BOOL p5litconv(const struct p5node *p, UWORD cls, UWORD want, ULONG *v)
     if (!k)
         return FALSE;
     if (want >= T_BYTE && want <= T_LONG && p5pointlit(&p->t, &w)) {
-        if (!p5fits(w, T_LONG))
+        /* Fixed (#1328): beyond the Long range up to 2^47-1 its low bits
+           (p5pointbig) */
+        if (!p5fits(w, T_LONG) && !p5pointbig(&p->t, &w))
             return FALSE;
-        *v = want == T_LONG ? (ULONG)w : (ULONG)(LONG)(int16_t)(UWORD)w;
+        *v = want == T_LONG ? (ULONG)(uint64_t)w : (ULONG)(LONG)(int16_t)(UWORD)w;
+        return TRUE;
+    }
+    if (!k->point && k->qset && cls == T_QUICK && want == T_FLOAT) {
+        /* Fixed (#1328): a whole literal beyond the Long range classed
+           48.16 (exprtyping's dc_root): the Float of its written value
+           (f.f=3000000000 3E+9, not the Long's -1.294967E+9) */
+        unsigned fl = 0;
+
+        *v = exprarith_dec_ffp((uint64_t)(k->q / 65536), 0, 0, &fl);
+        if ((negs & 1) && *v)
+            *v |= 0x80;
         return TRUE;
     }
     l.point = k->point;
@@ -8209,10 +8244,11 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
     case T_FLOAT: {
         /* floattolong: SPFix (the value whole: p5constwhole).  Fixed
            (#1300): a value beyond the Long range (#c=5000000000000000000.0,
-           #c=2147483648.0, #c=1E10; an FFP number from 2^31 on is whole) is
+           an FFP number from 2^31 on is whole) is
            "Numeric Over Flow", as blitz2 1.95 and 2.10 refuse such a literal
            (their reading of a number with a point refuses a whole part from
-           8388608 on); the port took it wrapped or as 0 */
+           8388608 on); the port took it wrapped or as 0.  A lone literal with a
+           point whose written value is whole: below (#1325, #1328) */
         unsigned fl = 0;
 
         constvalue = (ULONG)exprarith_ffp_whole(v, T_LONG, &fl);
@@ -8225,10 +8261,13 @@ static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
     if (!p5constwhole(root, t, v))
         return;                     /* Fixed (#1297): not whole */
     if (lit) {
-        /* Fixed (#1325): the written whole value, its range by that value */
-        if (!p5fits(w, T_LONG))
+        /* Fixed (#1325): the written whole value, its range by that value.
+           Fixed (#1328): beyond the Long range up to 2^47-1 its low 32
+           bits (p5pointbig; the warning decwrap: p5typewarn, p5end);
+           beyond that "Numeric Over Flow" */
+        if (!p5fits(w, T_LONG) && !p5pointbig(&root->t, &w))
             overerr();
-        constvalue = (ULONG)w;
+        constvalue = (ULONG)(uint64_t)w;
     }
     constknown = TRUE;
 }
@@ -8262,7 +8301,10 @@ static void p5constapply(struct p5node *p, UWORD take, BOOL bit)
         return;
     }
     ok = p5encode(p, take, bit, &enc);
-    if (p->t.kind == ETN_CONST && p5leaft(p) == take && !p->t.flt && !(p->flags & P5F_SIGNEXTW)) {
+    /* (not a whole literal beyond the Long range classed 48.16, #1328: its
+       leaf's code is its low 32 bits, f.f=h*2147483648) */
+    if (p->t.kind == ETN_CONST && p5leaft(p) == take && !p->t.flt && !(p->flags & P5F_SIGNEXTW)
+        && !(!p->t.point && p->t.qset && p->t.cls == ET_QUICK)) {
         p->dt = (UBYTE)p5leaft(p);
         p->df = ETF_TYPE;
         p->flags |= P5F_BUILD;
@@ -8879,21 +8921,6 @@ static BOOL p5pattern(const struct exprtyping_node *n)
     }
 }
 
-/* every literal of n refused unless it is a 48.16 constant (wide) is one:
-   classed Quick with its written value (#1250) */
-static BOOL p5wideok(const struct exprtyping_node *n)
-{
-    stackcheck();
-    for (;; n = n->l) {
-        if (n->kind == ETN_CONST)
-            return !P5(n)->wide || (n->cls == ET_QUICK && n->qset);
-        if (n->r && !p5wideok(n->r))
-            return FALSE;
-        if (!n->l)
-            return TRUE;
-    }
-}
-
 /* the root p is a literal (also under minus signs) of Quick class whose
    value as 48.16 is beyond 32 bits: a 48.16 constant (#1250).  Fixed
    (#1323): the 48.16 value by p5q48, so a fine fraction from 2^31 on
@@ -8912,10 +8939,6 @@ static BOOL p5case48(struct p5node *p)
         return FALSE;
     return m < INT32_MIN || m > INT32_MAX;
 }
-
-/* the largest magnitude of a whole constant with a point read as its
-   whole value beside a whole one (#1334; exprtyping.c DC_MAX) */
-#define P5_WHOLEMAX (((int64_t)1 << 47) - 1)
 
 /* the literal c (also under minus signs) with a point whose written value
    is whole and of a magnitude up to 2^47-1: the literal k itself, its
@@ -8985,18 +9008,46 @@ static void p5cmpwhole(struct exprtyping_node *n)
     }
 }
 
+/* Fixed (#1328): the lone literal c with a point (also under minus signs)
+   whose written value is whole and beyond the Long range up to 2^47-1
+   (p5pointbig), where a whole value is needed, is the whole literal of
+   that value (p5wholelit): its low 32 bits with the warning decwrap
+   (exprtyping_decimal), as the calculation c*1 (1e10 LSR 1, k AND 1e10,
+   l.l=4294967297.0: 1, not the Float's 0).  Its decimal state and the
+   one of its minus signs are read again (exprtyping's dc_of) */
+static void p5pointwide(struct exprtyping_node *c)
+{
+    int64_t v;
+    struct exprtyping_node *k = p5pointk(c, &v), *n;
+
+    if (!k || p5fits(v, T_LONG))
+        return;
+    p5wholelit(k, v);
+    for (n = c;; n = n->l) {
+        n->dst = 0;
+        if (n == k)
+            return;
+    }
+}
+
 /* Fixed (#1334): the constant subtree c (not a lone literal) is a decimal
    calculation with a point (exprtyping_decpoint) whose exact value, as
    the classed tree takes it (p5qdec), is a whole number of a magnitude up
    to 2^47-1, beyond the Long range when big: it is the whole constant of
    that value (pw).  In a tree the classes refuse (a calculation of Float
    class as a bit operand) c is classed as an evaluation of its own, as an
-   operand of a bit operator is reached */
+   operand of a bit operator is reached.  A lone literal with a point
+   beyond the Long range when big: p5pointwide */
 static void p5pwmark(struct exprtyping_node *c, BOOL big)
 {
     int negs;
     unsigned warn;
     struct p5q q;
+
+    if (big && !c->pw && p5const(c) && p5literal(c, &negs)) {
+        p5pointwide(c);
+        return;
+    }
 
     if (c->pw || !p5const(c) || p5literal(c, &negs) || !exprtyping_decpoint(c)
         || (!c->cls && exprtyping_classify(c, 0, &warn)))
@@ -9035,6 +9086,23 @@ static void p5pwwalk(struct exprtyping_node *n)
             p5pwmark(n->r, TRUE);
         }
         p5pwwalk(n->r);
+    }
+}
+
+/* the tree n holds a whole literal from 2^32 on (its written value, qset),
+   which only the typing pass reads (#1328): a tree it does not type (one
+   with a string) refuses it, "Numeric Over Flow" (#1250).  Down the left
+   operands, the right ones by recursion */
+static BOOL p5hasbig(const struct exprtyping_node *n)
+{
+    stackcheck();
+    for (;; n = n->l) {
+        if (n->kind == ETN_CONST)
+            return !n->point && n->qset && (n->q >= (int64_t)1 << 48 || n->q <= -((int64_t)1 << 48));
+        if (n->kind == ETN_BIN && p5hasbig(n->r))
+            return TRUE;
+        if (n->kind != ETN_NEG && n->kind != ETN_NOT && n->kind != ETN_BIN)
+            return FALSE;
     }
 }
 
@@ -9096,7 +9164,7 @@ static BOOL p5decimal(const struct exprtyping_node *n, UWORD want)
 
     if (d & ETD_OVER)
         overerr();
-    if (d & ETD_WRAP)
+    if ((d & ETD_WRAP) && !evalcaseagain)
         typewarn(W_DECWRAP);
     return (d & ETD_WRAP) != 0;
 }
@@ -9231,22 +9299,33 @@ static void p5typewarn(struct exprtyping_node *n, UWORD want)
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
         if (warn & (1u << i))
             typewarn(names[i]);
-    if (want == T_LONG && n->cls == ET_FLOAT && p5const(n)) {
+    if (want >= T_BYTE && want <= T_LONG && n->cls == ET_FLOAT && p5const(n)) {
         struct p5q v = p5qval(n);
         int64_t x = v.ok ? v.n / v.d : 0;
 
         /* a lone literal with a point whose written value is whole: that
            value, the one the Long takes (#1325; m.l=2147483647.0 does
-           not wrap) */
-        if (p5pointlit(n, &x))
-            v.ok = TRUE;
-        if (!v.ok || x > INT32_MAX || x < INT32_MIN)
-            typewarn(W_LONGWRAP);
+           not wrap); beyond the Long range up to 2^47-1 its low 32 bits
+           with decwrap (#1328: in a constant evaluation, #c=1e10; the
+           other whole uses read it as a whole literal, p5pointwide) */
+        if (p5pointbig(n, &x))
+            typewarn(W_DECWRAP);
+        else if (want == T_LONG) {
+            if (p5pointlit(n, &x))
+                v.ok = TRUE;
+            if (!v.ok || x > INT32_MAX || x < INT32_MIN)
+                typewarn(W_LONGWRAP);
+        }
     }
     if (want == T_QUICK && n->cls >= ET_BYTE && n->cls <= ET_LONG && p5const(n)) {
         struct p5q v = p5qval(n);
         int64_t x = v.ok ? v.n / v.d : 0;
+        int negs;
 
+        /* Fixed (#1328): a lone decimal literal by its written value
+           (q.q=4294967295 wraps, its Long -1 does not) */
+        if (p5literal(n, &negs) && exprtyping_decwhole(n, &x))
+            v.ok = TRUE;
         if (!v.ok || x < -32768 || x > (p5pattern(n) ? 65535 : 32767))
             typewarn(W_QUICKWRAP);
     }
@@ -9289,7 +9368,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     struct p5node *root = NULL;
     struct exprtyping_result res;
     struct expract *a;
-    BOOL relax, pair, bigs, case48;
+    BOOL relax, pair, case48;
     UWORD want, S;
     BOOL kfold;                     /* the constant as the wanted type's value (D2) */
     ULONG kv = 0;
@@ -9299,14 +9378,13 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         return FALSE;
     p5nm--;
     relax = p5mk[p5nm].relax;
-    bigs = p5mk[p5nm].wide;
     if (!p5mk[p5nm].bad && p5sp == p5mk[p5nm].sp + 1)
         root = p5stk[p5sp - 1];
     p5sp = p5mk[p5nm].sp;
     if (root && root->depth > P5DEPTH)
         conmemerr();                /* "Expression too Complex": deeper than the pass types */
     if (!root || constmode || asked == T_STRING || p5hasstr(&root->t)) {
-        if (bigs)
+        if (root && !constmode && p5hasbig(&root->t))
             overerr();              /* #1250: no 48.16 constant without the pass */
         if (relax)
             illoperr();
@@ -9317,9 +9395,13 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
                by the classes as an evaluation of its own */
             unsigned warn;
             BOOL cls = constmode && !exprtyping_classify(&root->t, ET_LONG, &warn);
+            int64_t w;
 
-            if (cls)
-                p5decimal(&root->t, ET_LONG);   /* #1321 */
+            if (cls) {
+                p5decimal(&root->t, ET_LONG);   /* #1321, #1328 */
+                if (p5pointbig(&root->t, &w))
+                    typewarn(W_DECWRAP);        /* #1328 */
+            }
             p5divcheck(&root->t, cls);  /* "Division by Zero" */
             if (cfetchmode || constmode)
                 p5constresult(root, TRUE, cls);
@@ -9371,8 +9453,6 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
             p5casefold = TRUE;
         }
     }
-    if (bigs && !p5wideok(&root->t))
-        overerr();                  /* #1250: a literal refused unless it is 48.16 */
     if (exprtyping_type(&root->t, want, &res))
         illoperr();                 /* refused by the classes */
     p5divcheck(&root->t, TRUE);     /* "Division by Zero", before any code */

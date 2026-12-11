@@ -16,9 +16,9 @@ overflow-check = ["off", "on"]
 "hash-neg.bas" = "basic-compile"
 
 [asserts]
-"data.asm.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-2e31.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-neg.bas" = "== \"error 2 Numeric Over Flow\""
+"data.asm.bas" = "== ok"
+"data.hash-2e31.bas" = "== ok"
+"data.hash-neg.bas" = "== ok"
 
 # the NPrint of the case float_controls
 [asserts."case=float_controls"]

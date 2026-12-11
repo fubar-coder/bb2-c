@@ -11,8 +11,10 @@
 ; A Float destination, a Float operation and NPrint keep the Float.
 ; blitz2 1.95 and 2.10 refuse each such literal ("Numeric Over Flow"),
 ; so the test has port cells only.  A value with a point beyond the Long
-; range stays "Numeric Over Flow": the data sources of
-; const-point-whole-value.test/.
+; range up to 2^47-1 keeps the low 32 bits of its written value with the
+; warning decwrap (#1328; "Numeric Over Flow" before): the data sources of
+; const-point-whole-value.test/ compile (their values: the child
+; point-beyond.bas of compiler-lone-decimal-beyond-long).
 ; Correct: the written whole value (a Word or Byte its low 16 or 8 bits),
 ; the Float controls as the Float computes them, no "OverFlow Error".
 #c1=16777217.0

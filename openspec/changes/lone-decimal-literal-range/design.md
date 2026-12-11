@@ -349,3 +349,44 @@ The bug-orig test checks the values; the warnings `decwrap` and
 `orig195` or `orig210` cell through the editor path, which shows no type
 warning (`tests/README.md`, "The warnings of a compile"). They are
 checked by the `compiler-cli` cases of task 2.2.
+
+### Task 2.2: the fix
+
+- The five tests of #1248 (D6): after the fix the originals give the same
+  values as the port (blitz2 1.95 also compiles `r.l=47244640255`, -1), and
+  the warning `decwrap` cannot be observed in the test model's BB2 cells,
+  so no deviation of the original is left. The user decided on
+  2026-12-11 (round `issues-2026-12`): option (A), they move to
+  `tests/bug-orig/regression/` as port regression tests without
+  `fixed-orig`, their programs unchanged, their comments naming #1248 and
+  #1328.
+- `Data.l 2.0` (a whole value with a point inside the Long range) stays
+  "Bad Data" while `Data.l 1e10` is taken (Q3): out of scope, filed as
+  #1366 (to be fixed after #1328).
+- The warnings `decwrap` and `quickwrap` of the lone literal are checked
+  only by the `compiler-cli` cases (`warn_decwrap`, `warn_quickwrap`,
+  `warn_longwrap`, `typewarn`), not by the bug-orig test (task 2.1).
+- A constant `Case` of a Long `Select` that fits the Select's type is
+  evaluated a second time in that type (`docase`, `selcasefits`); there
+  `Case 4294967295` gave `decwrap` beside `decpattern`. The flag
+  `evalcaseagain` (eval.h; set by `docase`, reset at the start of a
+  compile) leaves `decwrap` out of that second evaluation.
+- The originals' refusal window (correcting `reports/analysis.md`, section
+  3, and the proposal's "from 5368709120"): blitz2 1.95 and 2.10 refuse a
+  whole literal only where a shift of their reading overflows (every
+  literal from 5368709120 to 9999999999, `10000000000`); others beyond
+  wrap silently (`47244640255` is -1). The test comments and
+  `docs/blitz2/deviations.md` say so.
+- D7 names a constant-evaluation row of #1300 in
+  `docs/blitz2/deviations.md`; there is none. The `p5constresult` row
+  (kind B, #1325) and the #1300 paragraph of
+  `docs/blitz2/expression-types.md` are changed instead.
+- A whole literal from 2^32 stays "Numeric Over Flow" where the typing
+  pass does not read it (`p5takesconst`, now the pass being active, also
+  in the inline assembler) and in a tree with a string (`p5hasbig`);
+  `Data.b`, `Data.w` and `Data.q` keep "Numeric Over Flow" for a whole
+  literal from 2^32 and "Bad Data" otherwise.
+- Further changed results beside D6's list: `const-point-whole-value`
+  (three children compile), `expr-tsr-conv-whole` (`r2l.l=1e10`, the same
+  value, 8 bytes less) and the site example `page-language-types-1`
+  (`r.l=1e10`, 8020 -> 8012 bytes, the same output).

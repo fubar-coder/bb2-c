@@ -2376,10 +2376,23 @@ static int dc_whole(const struct exprtyping_node *n)
 
 /* n is a decimal calculation (with an operator) whose value is beyond the
    Long range and inside -(2^47-1) to 2^47-1: a 48.16 constant where its
-   consumer needs no whole value */
+   consumer needs no whole value.  Fixed (#1328): also a lone whole
+   literal written in decimal (with its minus signs) beyond the Long range
+   (2147483648 up to 2^47-1, the reader refuses more), read as the
+   calculation of its value (spec compiler/expression-types, "A lone
+   decimal whole literal beyond the Long range is read as its decimal
+   calculation"; the user's decisions of 2026-12-11, round issues-2026-12,
+   "Ich stimme zu", "Zu 2: OK", "C1-C5: OK", "Q0: OK"); the originals took
+   the Long of its low 32 bits everywhere (NPrint 2147483648 printed
+   -2147483648) */
 static int dc_big(const struct exprtyping_node *n)
 {
-    return (n->kind == ETN_BIN || n->kind == ETN_NEG) && dc_of(n) == DC_PART && !dc_long(n->dval);
+    unsigned d;
+
+    if (n->kind != ETN_BIN && n->kind != ETN_NEG && n->kind != ETN_CONST)
+        return 0;
+    d = dc_of(n);
+    return (d == DC_PART || (d == DC_LIT && n->kind != ETN_BIN)) && !dc_long(n->dval);
 }
 
 /* the decimal calculation d beyond the Long range (dc_big) is the operand
@@ -2572,11 +2585,10 @@ static __attribute__((noinline)) void cls_node1(unsigned dest, const struct expr
             o->k = CK_F;        /* Pi: a Float beside every operand */
         else if (!n->point && n->qset && sib == CS_Q48)
             /* beyond the Long range beside a Quick: 48.16 (#1250).
-               BUG(orig) (#1328): only there and in a comparison beside a
-               Byte, Word or Long (#1327); elsewhere a lone decimal literal
-               beyond the Long range is the Long of its low 32 bits, where
-               its calculation 2147483647+1 keeps its exact value (#1321:
-               dc_big wants an operator or a minus sign) */
+               Fixed (#1328): also where its consumer tells a decimal
+               calculation beyond the Long range so (dc_big takes the lone
+               literal, dc_q48, dc_root): the originals took the Long of
+               its low 32 bits outside a comparison */
             o->k = CK_Q;
         else if (!n->point) {
             o->k = CK_W;
@@ -3031,16 +3043,19 @@ static int dc_walk(const struct exprtyping_node *n, unsigned want, int arith, in
     for (;;) {
         unsigned d = dc_of(n);
 
-        if ((n->kind == ETN_BIN && d != DC_NOT) || (n->kind == ETN_NEG && d >= DC_IN)) {
+        if ((n->kind == ETN_BIN && d != DC_NOT) || (n->kind == ETN_NEG && d >= DC_IN)
+            || ((n->kind == ETN_NEG || n->kind == ETN_CONST) && d == DC_LIT)) {
             /* a calculation of whole constants (with its minus signs):
                decimal or with a pattern; its whole value taken (classed
                whole) where it is beyond the Long range warns but as an
                operand of = or <> (the bit pattern) and under a Quick
-               destination (the wrap modulo 65536) */
+               destination (the wrap modulo 65536).  Fixed (#1328): also a
+               lone decimal literal (with its minus signs; one whose sign
+               brings it into the Long range, -2147483648, does not) */
             if (d == DC_OVER)
                 r |= ETD_OVER;
-            else if (d == DC_PART && !dc_long(n->dval) && n->cls >= ET_BYTE && n->cls <= ET_LONG && !eq
-                     && !(arith && want == ET_QUICK))
+            else if ((d == DC_PART || d == DC_LIT) && !dc_long(n->dval) && n->cls >= ET_BYTE
+                     && n->cls <= ET_LONG && !eq && !(arith && want == ET_QUICK))
                 r |= ETD_WRAP;
             return r;
         }

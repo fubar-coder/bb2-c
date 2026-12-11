@@ -756,6 +756,7 @@ void setcvars(void)
     constmode = 0;
     cmake = 0;
     cfetchmode = 0;
+    evalcaseagain = FALSE;      /* #1328: a compile stopped inside a Case */
     intdata1 = 0;
     fuckpos = 0;
     procnum = 0;

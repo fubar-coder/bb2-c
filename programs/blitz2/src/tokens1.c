@@ -707,6 +707,7 @@ void dodata(UWORD c)
 {
     UWORD want, type;
     ULONG val, raw, lenat, len;
+    BOOL wrapped = FALSE, big;
 
     uselib(64535);
     bakup();
@@ -717,6 +718,28 @@ void dodata(UWORD c)
             pdt(want);
             type = want;
             val = fetchdata(&type, &raw);   /* raw: asm d3 */
+            /* Fixed (#1328): a value written in decimal whose written
+               value, with its sign, is a whole number beyond the Long
+               range (up to 2^47-1; fetchdata, datadec) is, as a Data.l
+               value, its low 32 bits with the warning decwrap, once per
+               Data (Data.l 4294967301 5, Data.l 1e10 1410065408, as Dc.l;
+               the user's decisions of 2026-12-11, round issues-2026-12,
+               "C1-C5: OK", "Q3: (a) für beide"); the original wrapped a
+               whole one silently and refused one with a point ("Bad
+               Data").  Data.b, Data.w and Data.q refuse it as before: "Bad
+               Data", a whole one from 2^32 on "Numeric Over Flow" */
+            big = datadecset && (datadec < INT32_MIN || datadec > INT32_MAX);
+            if (big && want == T_LONG && type == T_FLOAT) {
+                val = (ULONG)(uint64_t)datadec;
+                type = T_LONG;
+            }
+            if (big && want != T_LONG && want != T_FLOAT && type != T_FLOAT
+                && (datadec >= (int64_t)1 << 32 || datadec <= -((int64_t)1 << 32)))
+                overerr();
+            if (big && want == T_LONG && !wrapped) {
+                typewarn(W_DECWRAP);
+                wrapped = TRUE;
+            }
             if (type != want) {
                 if (want == T_WORD) {
                     if (type != T_LONG || raw >= 65536)
@@ -1406,7 +1429,9 @@ void docase(UWORD c)
             oldqflag = oqf;
             lastchar = lc;
             type = t;
+            evalcaseagain = TRUE;               /* #1328 */
             bakeval(&type);
+            evalcaseagain = FALSE;
         } else
             t = selwidecase(t, type);
     }

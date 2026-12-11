@@ -14,7 +14,11 @@
 ; and 3E9 (they refuse every Float there; their reading wrapped
 ; 4294967296.0 to 0.0).
 ; Correct: each compile stops with "Numeric Over Flow" at the line of the
-; value (asserted in const-eval-overflow.test.toml); a Float up to the
+; value (asserted in const-eval-overflow.test.toml), but a lone literal
+; with a point whose written value is whole and up to 2^47-1 (2147483648.0,
+; 4294967296.0, 3E9, 1E10) keeps the low 32 bits of that value with the
+; warning decwrap (#1328: its children compile; the values are checked by
+; compiler-lone-decimal-beyond-long); a Float up to the
 ; largest one below 2^31 and whole arithmetic beyond the Long range (its
 ; low 32 bits, as in the originals, with the warning decwrap: #1321) are
 ; taken.

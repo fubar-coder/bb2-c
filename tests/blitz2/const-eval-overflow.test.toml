@@ -1,7 +1,9 @@
 # const-eval-overflow.test.bas: a bug of the port (#1300), not of the
 # original: a constant evaluation whose value is a Float beyond the Long
 # range is "Numeric Over Flow", the error blitz2 1.95 and 2.10 give for
-# such a literal with a point; no deviations
+# such a literal with a point; a lone literal with a point whose written
+# value is whole up to 2^47-1 keeps its low 32 bits (#1328: the children
+# hash-2e31, hash-2e32, hash-3e9, hash-exp compile); no deviations
 fixed = 1300
 
 [data]
@@ -22,10 +24,10 @@ fixed = 1300
 "data.cnif.bas" = "== \"error 2 Numeric Over Flow\""
 "data.dcb.bas" = "== \"error 2 Numeric Over Flow\""
 "data.dcb-count.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-2e31.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-2e32.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-3e9.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-2e31.bas" = "== ok"
+"data.hash-2e32.bas" = "== ok"
+"data.hash-3e9.bas" = "== ok"
 "data.hash.bas" = "== \"error 2 Numeric Over Flow\""
-"data.hash-exp.bas" = "== \"error 2 Numeric Over Flow\""
+"data.hash-exp.bas" = "== ok"
 "data.size.bas" = "== \"error 3 Numeric Over Flow\""
 "data.tilde.bas" = "== \"error 2 Numeric Over Flow\""

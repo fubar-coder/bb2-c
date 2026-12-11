@@ -253,11 +253,9 @@ true or false is #1309's), while beside a Long one from 2147483648 to
 4294967295 stays the Long of its bit pattern there (D-057: `l=4294967295`
 is true for `l.l=-1`, with the warning `decpattern`). A literal written with `$` or `%` and a `#`
 constant stay the Long of their bit pattern (`l<$80000000`, `l<#k` with
-`#k=2147483648` false for `l.l=1`). Elsewhere a whole constant
-from 2147483648 to 4294967295 is the Long of its bit pattern, as in the
-original, and a larger one is refused with "Numeric Over Flow" (#1248: the
-original wraps it, `r.l=4294967296` is 0 there); beyond 2^47-1 a whole
-constant is refused everywhere.
+`#k=2147483648` false for `l.l=1`). Elsewhere a whole literal written
+in decimal beyond the Long range is read as its decimal calculation (#1328,
+below); beyond 2^47-1 a whole constant is refused everywhere.
 
 A calculation of whole decimal constants (`+`, `-`, `*`, `/`, `Mod` and
 minus signs; every number written in decimal or a decimal `#` constant) is
@@ -296,8 +294,30 @@ without a warning, as in the originals (`q<$7FFFFFFF+1` false for `q=1`,
 the type (the round rule of 2026-12-10). A decimal calculation whose value
 or a part of it is beyond -(2^47-1) to 2^47-1 is "Numeric Over Flow" in
 every consumer (`l.l=65536*65536*65536`, `NPrint 65536*65536*65536/65536`).
-A lone literal beyond the Long range outside a comparison stays the Long
-of its bit pattern (`NPrint 2147483648` -2147483648, #1328).
+A lone whole literal written in decimal from 2147483648 up to 2^47-1 (also
+under minus signs) is read as the decimal calculation of its value
+(#1328, an original bug: the originals take the Long of its low 32 bits
+everywhere, `NPrint 2147483648` -2147483648, and wrap 4294967296 to
+5368709119 silently; the port refused a literal from 4294967296 until then,
+#1248): a 48.16 constant of its written value where no whole value is
+needed (`NPrint 2147483648` 2.147483E+9, `f.f=3000000000` 3E+9,
+`g.f=h*2147483648` 1.073741E+9 for `h.f=0.5`, `If g<2147483648` true for
+`g.f=1`, `CNIF 2147483648>0` true, `CNIF 4294967295=-1` false, `If
+4294967296` true), the whole number modulo 65536 with `quickwrap` under a
+Quick destination (`q.q=4294967295` -1, `q.q=10000000000` -7168), and its
+low 32 bits with `decwrap` where a whole value is needed and as a `Data.l`
+value (`r.l=4294967295` -1, `r.l=4294967296` 0, `#k=2147483648`
+-2147483648, `Dc.l 3000000000` -1294967296, `Data.l 4294967301` 5; a value
+whose sign brings it into the Long range, `-2147483648`, gives no warning).
+`Data.f` takes it exact (`Data.f 3000000000` 3E+9); `Data.b`, `Data.w` and
+`Data.q` refuse it as before. A whole literal with a point or an exponent
+whose written value is whole and beyond the Long range up to 2^47-1 takes
+the low 32 bits of its written value at the same whole uses, with `decwrap`
+(`r.l=1e10` 1410065408, `r.l=4294967297.0` 1, `w.w=1e10` -7168, `#c=1e10`,
+`Dc.l 1e10`, `MOVE.l #1e10,d0` and `Data.l 1e10` 1410065408, `1e10 LSR 1`
+705032704), as the calculation `1e10*1`; one that is not whole
+(`r.l=3000000000.5`) or beyond 2^47-1 (`r.l=1e15`; `#c=1e15` "Numeric Over
+Flow") keeps the Float's reading and `longwrap`.
 
 The reading does not depend on the destination (except the top operation
 under a Float destination, above) or on `DEFTYPE`:
@@ -389,7 +409,10 @@ towards zero, as the original's `SPFix` does; the result keeps the low 8, 16
 or 32 bits. A Float beyond the Long range is cut towards zero and wraps to
 its low 32 bits, where `SPFix` saturates (`f2l`, compilerlib $D613;
 warning `longwrap` where the compiler can tell at compile time, only for a
-Long destination or parameter). `Data.b` with a point is cut towards zero as
+Long destination or parameter). A lone literal with a point whose written
+value is whole and beyond the Long range up to 2^47-1 keeps the low bits of
+that value instead, with `decwrap` (#1328: `r.l=4294967297.0` 1, the
+Float's conversion 0). `Data.b` with a point is cut towards zero as
 a Float (warning `datafrac` for a nonzero fraction).
 
 | Expression | Value |
@@ -819,11 +842,14 @@ Float (#1325: `#c=16777217.0` is 16777217, `#c=2147483646.0` 2147483646;
 the port took 16777218 and "Numeric Over Flow", the Floats' values).
 A Float value beyond the
 Long range is "Numeric Over Flow" (#1300: `#c=5000000000000000000.0`,
-`#c=2147483648.0`, `#c=-2147483649.0` by its written value,
-`#c=4294967296.0`, `#c=1E10`, `MOVE.l #5000000000000000000.0,d0`), the
-error blitz2 1.95 and 2.10 give for a literal with a point whose whole
-part is 8388608 or more; they give "Illegal Constant Expression" for
-`4294967296.0`, `1E10` and `3E9`, as for every Float there. A decimal
+`MOVE.l #5000000000000000000.0,d0`), the error blitz2 1.95 and 2.10 give
+for a literal with a point whose whole part is 8388608 or more; they give
+"Illegal Constant Expression" for `4294967296.0`, `1E10` and `3E9`, as for
+every Float there. A lone literal with a point whose written value is
+whole and beyond the Long range up to 2^47-1 keeps the low 32 bits of that
+value with `decwrap` (#1328: `#c=2147483648.0` -2147483648,
+`#c=4294967296.0` 0, `#c=1E10` 1410065408); beyond 2^47-1 it is "Numeric
+Over Flow" (`#c=1e15`). A decimal
 calculation beyond the Long range keeps its low 32 bits, as in the
 originals, with the warning `decwrap` (`#c=2147483647+1` is -2147483648),
 but is computed exactly (`#c=65536*65536/2` -2147483648, the low bits of
@@ -1287,11 +1313,11 @@ standard rules gives its warning, also where the value is the same
 | `floattop` | Quick operation computed in Float | the top operation under a Float destination |
 | `shiftfrac` | Whole shift computed with fraction bits | the shift exception |
 | `shiftwrap` | Left shift wraps instead of saturating | the left-shift wrap of a Quick left operand (`z.q=q LSL 2`, also a constant one folded at compile time: `xq.q=20000.5 LSL 2`; a whole one converts as any whole value); a constant left shift of Quick class taken as a value under any destination whose value is beyond -(2^47-1) to 2^47-1, also negated (`r.l=1.5 LSL 47`, `NPrint 0.5 LSL 48`, `f.f=-(0.5 LSL 48)`, #1364) |
-| `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=1e10`; not `s.l=f`) |
+| `longwrap` | Float beyond the Long range wraps | a Float to a Long that wraps, known at compile time (`r.l=3000000000.5`, `r.l=1e15`; not `s.l=f`; a lone literal with a point whose written value is whole up to 2^47-1, `r.l=1e10`, gives `decwrap`, #1328) |
 | `datafrac` | Fraction of a Data.b value discarded | a `Data.b` value with a nonzero fraction |
-| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
+| `quickwrap` | Whole constant wraps in a Quick | a whole constant under a Quick that loses bits: a pattern (a `$` or `%` number in it, also mixed: `$7FFF+1`) of more than 16 bits (`fl=$10000`, `fl=$FFFF+1`), any other one beyond -32768..32767 (`fl=40000`, `y.q=1 LSL 16`; a lone decimal literal by its written value, `fl=4294967295`, #1328); a `#` constant whose definition has a `$` or `%` number is a pattern (`#HIRES=$8000 : fl=#HIRES` none, `#M=$7FFF+1 : fl=#M` none, `#BIG=$10000 : fl=#BIG` warns), any other `#` constant decimal (`#D=40000`); not `fl=$8000`, `fl=$FFFF`, `fl=l` |
 | `constfrac` | Fraction of a constant discarded | a constant with a point, or a constant expression, whose fraction is cut as a shift count (`b LSL 1.5`, `l ASR (3/2.0)`), an operand of `AND`, `OR`, `EOR`, `&`, `|`, `NOT` (`b AND 2.5`, `1.5 AND 3`, `Not 1.5`) or an operand of `BitTst`, `BitSet`, `BitClr`, `BitChg` (`a BitSet 1.5`); one warning per expression; not a fraction of 0 (`b LSL 2.0`), not the shifted operand (`1.5 LSL b`), not a value known only at run time (`b AND q`, `q LSR (1.5*q)`) |
-| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); also a decimal calculation with a point whose exact value is whole, under a Byte, Word or Long destination or typed parameter and as a shift or bit operand (`l.l=4294967295.5+0.5` as `l.l=4294967295+1`, `s.l=4294967296.0*1`, `r.l=1e5*1e5`, `(4294967295.5+0.5) LSR 1`; #1334), one of Quick class beyond the Long range that is not whole under a Byte, Word or Long destination (`s.l=4294967295.5+0.25`, -1: the low 32 bits of its whole part), and one of Quick class whose whole part is beyond the Long range as a shift count, a bit operand or a bit number, beside `constfrac` (`l AND (1073741824.5*4.5)`, `l LSL (1073741824.5*4.5)`; #1350), also with a `$` or `%` number in it (`Not ($80000000-1.5)`); a lone literal with a point (`r.l=1e10`) and a calculation with a point that is not whole and of Float class (`s.l=4294967296.5*1`) give `longwrap`; one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`) but such a bit operand or count with a fraction, not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern: `decpattern`) |
+| `decwrap` | Decimal constant beyond the Long range wraps | a calculation of decimal whole constants beyond the Long range that keeps its low 32 bits where a whole value is needed (#1321): a Byte, Word or Long destination or typed parameter (`l.l=2147483647+1`, `w.w=100000*100000`), a `#` constant (`#c=65536*65536`), `CNIF E`, an operand of the inline assembler (`MOVE.l #196608*30000,d0`, reported at the end of the pass), a shift or bit operand (`(2147483647+1) LSR 1`), an operand beside a whole value under a whole destination (`r.l=k+(2147483647+1)`); a lone whole literal written in decimal there and as a `Data.l` value (`r.l=4294967295`, `#k=2147483648`, `Dc.l 3000000000`, `Data.l 4294967301`; not `-2147483648`; #1328) and a lone literal with a point whose written value is whole up to 2^47-1 (`r.l=1e10`, `r.l=4294967297.0`, `#c=1e10`, `Data.l 1e10`; #1328); also a decimal calculation with a point whose exact value is whole, under a Byte, Word or Long destination or typed parameter and as a shift or bit operand (`l.l=4294967295.5+0.5` as `l.l=4294967295+1`, `s.l=4294967296.0*1`, `r.l=1e5*1e5`, `(4294967295.5+0.5) LSR 1`; #1334), one of Quick class beyond the Long range that is not whole under a Byte, Word or Long destination (`s.l=4294967295.5+0.25`, -1: the low 32 bits of its whole part), and one of Quick class whose whole part is beyond the Long range as a shift count, a bit operand or a bit number, beside `constfrac` (`l AND (1073741824.5*4.5)`, `l LSL (1073741824.5*4.5)`; #1350), also with a `$` or `%` number in it (`Not ($80000000-1.5)`); a lone literal with a point that is not whole or beyond 2^47-1 (`r.l=3000000000.5`, `r.l=1e15`) and a calculation with a point that is not whole and of Float class (`s.l=4294967296.5*1`) give `longwrap`; one warning per expression; not with a `$` or `%` number (`$7FFFFFFF+1`, `#tag+11`) but such a bit operand or count with a fraction, not inside the Long range (`2147483647+1-1`, `(2147483647+1)/2`), not where the value is exact (`f.f=2147483647+1`, `NPrint 100000*100000`), not under a Quick destination (`quickwrap`), not in `=`, `<>` or a `Case` (the bit pattern: `decpattern`) |
 | `decpattern` | Decimal constant compared as a bit pattern | a whole constant written in decimal (a literal, a whole value with a point, a calculation, also one with a point whose exact value is whole, its denominator 1: `36863.5+0.5`, a `#` constant defined from decimal numbers only) that `=`, `<>` or the `Case` of a `Select` reads as the bit pattern of the width (D-057): 128 to 255 beside a Byte value (`a=200`, `Case 200` of a Byte `Select`; #978, #1302), 32768 to 65535 beside a Word value (`w=36864`, `w=36864.0`, `w=36863.5+0.5`, `w=36864.0+0`, `w=#k` with `#k=36864`; #1298, #1334), 2147483648 to 4294967295 beside a Long (`l=4294967295`, `l<>2147483647+1`, `l=4294967294.0`, `l=4294967293.5+0.5`, `Case 4294967295`, `Case 4294967294.0`); one warning per expression; not with a `$` or `%` number (`w=$9000`, `l=#tag+11`, `w=#x` with `#x=$8000+12`; a `#` constant of a resident), not inside the signed range of the width (`w=-28672`) or outside its unsigned range (`l=4294967296`, compared exactly), not in an ordering comparison (`w<36864`), not beside an operation (`a+0=200`, compared exactly), not for a value that is not whole (`w=36864.5`) |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE

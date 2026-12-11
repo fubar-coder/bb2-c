@@ -12,7 +12,15 @@
 ; None for a $ or % number (also a mixed one, a # constant from a mixed
 ; definition), one inside the Long range, a Float destination, a quotient folded inside the
 ; Long range, a Quick destination (quickwrap), an equality (the bit
-; pattern), no type wanted (NPrint: the exact value), a run-time value
+; pattern), no type wanted (NPrint: the exact value), a run-time value.
+; A lone whole literal written in decimal beyond the Long range (#1328)
+; warns where a whole value is needed and as a Data.l value
+; (l=4294967295, w=3000000000, l=4294967296, #wdk=2147483648, Dc.l,
+; Data.l 4294967301), also a lone literal with a point whose written value
+; is whole (l=1e10, 1e10 LSR 1, Data.l 1e10); none for -2147483648 (also
+; in Data.l), $FFFFFFFF, a Float destination, Data.f, a Case of a Long
+; Select (decpattern); q=4294967295 gives quickwrap, l=3000000000.5
+; longwrap
 #tag=$80080000
 #x=$8000+12
 #c=65536*65536
@@ -47,6 +55,25 @@ End Statement
   l=4294967296.0*1
   t=(4294967295.5+0.5) LSR 1
   w=4294967297.0*1
+  l=4294967295
+  w=3000000000
+  l=4294967296
+  l=1e10
+  t=1e10 LSR 1
+  #wdk=2147483648
+  l=-2147483648
+  l=$FFFFFFFF
+  f=3000000000
+  q=4294967295
+  l=3000000000.5
+  Select l
+    Case 4294967295 : NPrint "c"
+  End Select
   NPrint 100000*100000
   NPrint l,w,t,u,r,f,q,#c
 End
+Dc.l 3000000000
+Data.l 4294967301
+Data.l 1e10
+Data.l -2147483648
+Data.f 3000000000

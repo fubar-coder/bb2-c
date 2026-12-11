@@ -44,6 +44,8 @@ static WORD numfloat;   /* asm d6: 0 int, != 0 float */
 static BOOL litcut;
 
 BOOL datafrac;          /* libcall.h */
+BOOL datadecset;        /* libcall.h */
+int64_t datadec;        /* libcall.h */
 
 /* Fixed (#1070): the literal consttype2 sizes next is negated (litneg in
    libcall.h); consttype2 takes it and clears it */
@@ -103,10 +105,8 @@ static BOOL litbig;
 static UBYTE decbuf[DECBUF];
 static int decbufn, decbufdropped;
 static BOOL decbufrest, decvalid;
-/* the constant consttype2 sized last is such a literal (its decvalid);
-   litwide: a whole one the reader refuses unless the typing pass makes it
-   a 48.16 constant (fetchnum, for fetchnum3) */
-static BOOL litdec, litwide;
+/* the constant consttype2 sized last is such a literal (its decvalid) */
+static BOOL litdec;
 
 /* libcall.h numsave/numrestore (#1360): the number fetch's state around
    getchar's constant maker */
@@ -198,6 +198,7 @@ static BOOL litinexact(void)
 
 static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data);
 static int64_t litq48(unsigned *flags);
+static BOOL decbeyond(void);
 static ULONG consttype2(UWORD *type, ULONG val, BOOL data);
 static ULONG fetchpoint2(UWORD *type, BOOL data, BOOL frac);
 static void dothee(void);
@@ -268,6 +269,25 @@ static ULONG datado(UWORD c, UWORD *type)
     return fetchfrac(c, type, TRUE);
 }
 
+/* No asm counterpart (#1328): the Data value just fetched, whose first
+   character is c and whose sign neg is, is written in decimal (not with $
+   or %) and its written value is a whole number up to 2^47-1 in magnitude
+   (with a point or without): that value, signed, into datadec (datadecset;
+   dodata takes it as a Data.l value) */
+static void datawhole(UWORD c, BOOL neg)
+{
+    unsigned fl = 0;
+    int64_t m;
+
+    if (c == '$' || c == '%')
+        return;
+    m = litq48(&fl);
+    if ((fl & (EXA_OVF | EXA_INEXACT)) || (m & 0xffff))
+        return;
+    datadec = neg ? -(m >> 16) : m >> 16;
+    datadecset = TRUE;
+}
+
 /* blitz2.s:10686 fetchdata - fetch number and update type if necessary! */
 ULONG fetchdata(UWORD *type, ULONG *raw)
 {
@@ -276,17 +296,20 @@ ULONG fetchdata(UWORD *type, ULONG *raw)
 
     /* (asm: dfetch = -1; C passes data = TRUE down the fetch routines) */
     datafrac = FALSE;
+    datadecset = FALSE;
     c = getchar3();
     if (c != '-') {
         litneg = FALSE;
         val = datado(c, type);
         *raw = numval;
+        datawhole(c, FALSE);
         return val;
     }
     c = getchar3();
     litneg = TRUE;                  /* Fixed (#1070) */
     val = datado(c, type);
     *raw = numval;
+    datawhole(c, TRUE);
     if (*type < T_FLOAT)
         return (ULONG)-(LONG)val;
     /* .nfp: negate floating point data! */
@@ -329,31 +352,26 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
         return fetchpoint2(type, data, FALSE);  /* fetchpoint */
     c |= 32;
     if (c != 'e') {
-        /* a whole number of 2^32 and more ("Numeric Over Flow" after its
-           last digit; the asm's fetchdec refuses a shift that
-           overflows, bcs overerr).  Fixed (#1248): the original did
-           not check the adds of fetchdec, so a literal whose add
-           carried wrapped silently (r.l=4294967296 was 0,
-           Data.l 4294967297 1); 2147483648..4294967295 stay the Long of
-           their bit pattern.  The typing pass may take a literal from
-           2^32 as a 48.16 constant of its written value (#1250) and
-           refuses it in every other place; where it does not take the
-           constant (Data, #c=, Dim, CNIF, ...) it is refused here, and
-           beyond 2^47-1 everywhere.
-           BUG(orig) (#1328): outside a comparison beside a Quick, a Byte,
-           a Word or a Long a lone decimal literal beyond the Long range
-           is the Long of its low 32 bits (NPrint 2147483648 prints
-           -2147483648, f.f=3000000000 is -1.294967E+9, Data.f 3000000000
-           the Float of that Long), not the decimal calculation of its
-           value as 2147483647+1 is (#1321) */
+        /* a whole number: numval holds its low 32 bits (the asm's
+           fetchdec refuses a shift that overflows, bcs overerr, and does
+           not check its adds, so a literal whose add carried wrapped
+           silently: r.l=4294967296 was 0, Data.l 4294967297 1).
+           Fixed (#1328): a whole literal from 2147483648 up to 2^47-1 is
+           read as the decimal calculation of its value, as 2147483647+1
+           (#1321); the originals took the Long of its low 32 bits
+           everywhere (NPrint 2147483648 printed -2147483648), the port
+           refused one from 2^32 until then (#1248) (the typing pass: its
+           written value as a 48.16 constant where no whole value is
+           needed, its low 32 bits with the warning decwrap where one is;
+           a Data value: dodata); beyond 2^47-1 it is "Numeric Over Flow"
+           everywhere, and from 2^32 where the typing pass does not read
+           the constant (not a Data value) */
         unsigned fl = 0;
         int64_t m = decq48(0, 0, &fl);
-        BOOL wide = (fl & EXA_OVF) || m >= (int64_t)1 << 48;
 
-        if ((fl & EXA_OVF) || (wide && (data || !p5takesconst())))
+        if ((fl & EXA_OVF) || (m >= (int64_t)1 << 48 && !data && !p5takesconst()))
             overerr();
         decvalid = TRUE;            /* #1250 */
-        litwide = wide;
         return fetchnum2(numval, type, data);
     }
     numfloat = -1;
@@ -578,7 +596,7 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
 
     if (data) {
         litpattern = FALSE;
-        litdec = litwide = FALSE;
+        litdec = FALSE;
         return val;
     }
     inexact = numfloat && litinexact();
@@ -595,7 +613,6 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
             if (numfloat)
                 inexact = (fl & EXA_INEXACT) != 0;
         }
-        lit.wide = litwide;
         if (numfloat && !decrest) {
             /* its written value as digits and a decimal exponent (the
                typing pass's decimal value in a Float-class fold, change
@@ -605,7 +622,7 @@ static ULONG fetchnum3(ULONG val, UWORD tsf, UWORD *type, BOOL data)
             lit.dexp = litexp - litdigits + decdropped;
         }
     }
-    litdec = litwide = FALSE;
+    litdec = FALSE;
     l = exprtree_new(EXN_LEAF);
     l->op = ELK_CONST;
     l->value = val;
@@ -662,6 +679,16 @@ static UBYTE constsize(ULONG v)
 static int64_t litq48(unsigned *flags)
 {
     return numfloat ? decq48(litdigits, litexp, flags) : decq48(0, 0, flags);
+}
+
+/* No asm counterpart (#1328): the whole decimal literal fetched last is
+   beyond the Long range by its magnitude (2147483648 and more; its
+   written value, not numval) */
+static BOOL decbeyond(void)
+{
+    unsigned fl = 0;
+
+    return decq48(0, 0, &fl) >= (int64_t)1 << 47 || (fl & EXA_OVF);
 }
 
 /* No asm counterpart; replaces .quick2 for a decimal literal (decvalid):
@@ -741,7 +768,15 @@ static ULONG consttype2(UWORD *type, ULONG val, BOOL data)
     case T_FLOAT:
         /* blitz2.s:11011 numdofloat; under a Float the whole number to
            FFP first (float_) */
-        if (!k.point)
+        if (!k.point && data && dec && decbeyond()) {
+            /* Fixed (#1328): a Data.f value written in decimal from
+               2147483648 up is the Float of its written value, as
+               f.f=3000000000 (Data.f 3000000000 was the Float of the Long
+               -1294967296, as in the original) */
+            unsigned fl = 0;
+
+            numval = exprarith_dec_ffp(decsig, decdropped, decrest, &fl);
+        } else if (!k.point)
             numval = ffpcall(SPFlt, numval, 0, NULL);   /* int to float */
         val = numval;
         break;

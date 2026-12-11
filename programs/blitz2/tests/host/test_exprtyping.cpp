@@ -2199,3 +2199,80 @@ TEST_CASE("exprtyping: a decimal calculation with a point marked whole", "[exprt
         CHECK(v == c.pwv);
     }
 }
+
+namespace {
+
+// a whole literal as the reader keeps it (fetchnum3): from 2147483648 its
+// Long of the low 32 bits and its written value as 48.16 (qset)
+void fold_big(exprtyping_node *n)
+{
+    if (n->kind == ETN_BIN || n->kind == ETN_NEG || n->kind == ETN_NOT) {
+        fold_big(n->l);
+        if (n->kind == ETN_BIN)
+            fold_big(n->r);
+        return;
+    }
+    if (n->kind != ETN_CONST || n->point || n->pattern || n->num <= INT32_MAX)
+        return;
+    n->q = n->num * 65536;
+    n->qset = 1;
+    n->num = (int32_t)(uint32_t)(uint64_t)n->num;
+}
+
+} // namespace
+
+// Fixed (#1328): a lone whole literal written in decimal beyond the Long
+// range (also under minus signs) is read as the decimal calculation of its
+// value: a 48.16 constant of its written value where no whole value is
+// needed (no wanted type, a Float destination, beside a Float, a
+// comparison of two constants), its low 32 bits with ETD_WRAP where one
+// is (a Byte, Word or Long destination, a shift or bit operand, beside a
+// Long under a Long destination); under a Quick destination its low 32
+// bits without it (quickwrap); a value the sign brings into the Long range
+// (-2147483648) is that Long without it
+TEST_CASE("exprtyping: a lone decimal literal beyond the Long range as its calculation", "[exprtyping][tsr]")
+{
+    struct {
+        const char *text;
+        unsigned want;
+        char side;                      // the literal: the root's l, r, or the root (0)
+        unsigned cls;                   // the class of the literal's node
+        int64_t num;                    // its value by the classes
+        int decimal;                    // exprtyping_decimal of the root
+    } cases[] = {
+        { "2147483648", ET_NONE, 0, ET_QUICK, 2147483648, 0 },
+        { "3000000000", ET_FLOAT, 0, ET_QUICK, 3000000000, 0 },
+        { "f*2147483648", ET_FLOAT, 'r', ET_QUICK, 2147483648, 0 },
+        { "f<2147483648", ET_LONG, 'r', ET_QUICK, 2147483648, 0 },
+        { "2147483648>0", ET_LONG, 'l', ET_QUICK, 2147483648, 0 },
+        { "4294967295=-1", ET_LONG, 'l', ET_QUICK, 4294967295, 0 },
+        { "k+2147483648", ET_NONE, 'r', ET_QUICK, 2147483648, 0 },
+        { "4294967295", ET_LONG, 0, ET_BYTE, -1, ETD_WRAP },
+        { "3000000000", ET_WORD, 0, ET_LONG, -1294967296, ETD_WRAP },
+        { "4294967296", ET_LONG, 0, ET_BYTE, 0, ETD_WRAP },
+        { "4294967296 LSR 1", ET_LONG, 'l', ET_BYTE, 0, ETD_WRAP },
+        { "k AND 4294967297", ET_LONG, 'r', ET_BYTE, 1, ETD_WRAP },
+        { "k+4294967297", ET_LONG, 'r', ET_BYTE, 1, ETD_WRAP },
+        { "4294967295", ET_QUICK, 0, ET_BYTE, -1, 0 },
+        { "-2147483648", ET_LONG, 0, ET_LONG, -2147483648, 0 },
+        { "-4294967297", ET_LONG, 0, ET_WORD, -1, ETD_WRAP },
+    };
+
+    for (const auto &c : cases) {
+        tree t(c.text, "k.l=1 f.f=1");
+        unsigned w;
+        int64_t num, den;
+        exprtyping_node *m;
+
+        INFO(c.text, " ", c.want);
+        REQUIRE(t.root);
+        fold_big(t.root);
+        m = c.side == 'l' ? t.root->l : c.side == 'r' ? t.root->r : t.root;
+        REQUIRE(exprtyping_classify(t.root, c.want, &w) == 0);
+        CHECK(m->cls == c.cls);
+        REQUIRE(exprtyping_constvalue(m, &num, &den) == 0);
+        CHECK(num == c.num);
+        CHECK(den == 1);
+        CHECK(exprtyping_decimal(t.root, c.want) == c.decimal);
+    }
+}

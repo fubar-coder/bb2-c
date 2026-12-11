@@ -10,6 +10,13 @@ NPrint m
 NPrint Peek.l(?dcp)
 Restore dtp : Read x.l
 NPrint x
+#c2=2147483648.0
+#c3=4294967296.0
+#c4=-2147483649.0
+NPrint #c2 : NPrint #c3 : NPrint #c4
+MOVE.l #2147483648.0,d0
+PutReg d0,m2.l
+NPrint m2
 End
 .dcp
 Dc.l 1e10

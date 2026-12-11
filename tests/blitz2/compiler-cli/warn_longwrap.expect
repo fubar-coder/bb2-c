@@ -1,9 +1,12 @@
 [compile]
-warn_longwrap.bas:17: warning: Float beyond the Long range wraps [longwrap]
-warn_longwrap.bas:18: warning: Decimal constant beyond the Long range wraps [decwrap]
 warn_longwrap.bas:19: warning: Float beyond the Long range wraps [longwrap]
-warn_longwrap.bas:20: warning: Float beyond the Long range wraps [longwrap]
-warn_longwrap.bas:24: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:20: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_longwrap.bas:21: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:22: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:26: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:27: warning: Float beyond the Long range wraps [longwrap]
+warn_longwrap.bas:28: warning: Decimal constant beyond the Long range wraps [decwrap]
+warn_longwrap.bas:29: warning: Decimal constant beyond the Long range wraps [decwrap]
 rc=5
 [executable]
 yes

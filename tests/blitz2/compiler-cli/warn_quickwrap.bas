@@ -11,7 +11,9 @@
 ; bits ($8000, $FFFF, $FF00 OR $FF, $7FFF+1, #wqw_hires, #wqw_hires OR $FF,
 ; #wqw_m, #wqw_p), a constant in the Quick range and a whole value known
 ; only at run time (fl=l, w AND $fffc) give none; a left shift of a whole
-; constant at the top (1 LSL 16) warns by its value (Q15).
+; constant at the top (1 LSL 16) warns by its value (Q15). A lone decimal
+; literal beyond the Long range warns by its written value (#1328:
+; 2147483648, 4294967295; $FFFFFFFF none).
 ; The wrapped values are the conversion's (tests/blitz2/expr-tsr-conv-quick).
 #wqw_hires=$8000
 #wqw_big=$10000
@@ -45,6 +47,9 @@ End Statement
   fl=#wqw_hires
   fl=#wqw_hires OR $FF
   fl=#wqw_p
+  fl=2147483648
+  fl=4294967295
+  fl=$FFFFFFFF
   NPrint Peek.l(&fl)
   NPrint Peek.l(&mx)
   NPrint Peek.l(&wqw_p)

@@ -5,8 +5,9 @@
 ; CNIF 2147483648>0 is false and CNIF 4294967295=-1 true, Data.f
 ; 3000000000 the Float of the Long -1294967296; its calculation
 ; 2147483647+1 keeps its exact value (#1321).  blitz2 1.95 and 2.10 take
-; the same Long and wrap 4294967296 to 5368709119 silently (0, 1, ...);
-; from 5368709120 they give "Numeric Over Flow".  The port gave "Numeric
+; the same Long and wrap 4294967296 and more silently (0, 1, ...) unless
+; a shift of their reading overflows ("Numeric Over Flow": 5368709120,
+; 10000000000).  The port gave "Numeric
 ; Over Flow" from 4294967296 (#1248) and took a whole literal with a point
 ; beyond the Long range under a whole destination as its Float's
 ; conversion with longwrap (r.l=4294967297.0 0), refused it in a constant
@@ -177,7 +178,7 @@ Data.f 3000000000,-3000000000
   *r.TLRun=!RunProgram{"@TESTDIR@/point-beyond","child"}
   n$=Chr$(10)
   e$="1"+n$+"1410065408"+n$+"705032704"+n$+"1410065408"+n$+"1410065408"+n$+"1410065408"+n$
-  e$=e$+"1410065408"+n$
+  e$=e$+"1410065408"+n$+"-2147483648"+n$+"0"+n$+"2147483647"+n$+"-2147483648"+n$
   !CheckStrEq{*r\printed,e$,"printed"}
 !EndTestCase
 

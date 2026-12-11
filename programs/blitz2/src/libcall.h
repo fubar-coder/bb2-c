@@ -78,6 +78,14 @@ ULONG fetchdata(UWORD *type, ULONG *raw);
    the Byte cuts: the warning datafrac (dodata) */
 extern BOOL datafrac;
 
+/* No asm counterpart (#1328): the value fetchdata read last is written in
+   decimal and its written value is a whole number up to 2^47-1 in
+   magnitude (with or without a point): that value, signed, in datadec
+   (dodata: a Data.l value beyond the Long range keeps its low 32 bits
+   with the warning decwrap, Data.b, .w and .q refuse it) */
+extern BOOL datadecset;
+extern int64_t datadec;
+
 /* blitz2.s:10709 fetchfrac - number starting with '.', c = '.'
    (a point alone is a syntax error; "1." is the float 1, Fixed (#10);
    the E exponent counts after a zero fraction too, "1.0e5", Fixed (#11)). */

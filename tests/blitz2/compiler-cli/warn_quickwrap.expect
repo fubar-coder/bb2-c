@@ -1,13 +1,15 @@
 [compile]
-warn_quickwrap.bas:27: warning: Whole constant wraps in a Quick [quickwrap]
-warn_quickwrap.bas:28: warning: Whole constant wraps in a Quick [quickwrap]
 warn_quickwrap.bas:29: warning: Whole constant wraps in a Quick [quickwrap]
 warn_quickwrap.bas:30: warning: Whole constant wraps in a Quick [quickwrap]
+warn_quickwrap.bas:31: warning: Whole constant wraps in a Quick [quickwrap]
 warn_quickwrap.bas:32: warning: Whole constant wraps in a Quick [quickwrap]
-warn_quickwrap.bas:33: warning: Whole constant wraps in a Quick [quickwrap]
 warn_quickwrap.bas:34: warning: Whole constant wraps in a Quick [quickwrap]
 warn_quickwrap.bas:35: warning: Whole constant wraps in a Quick [quickwrap]
+warn_quickwrap.bas:36: warning: Whole constant wraps in a Quick [quickwrap]
 warn_quickwrap.bas:37: warning: Whole constant wraps in a Quick [quickwrap]
+warn_quickwrap.bas:39: warning: Whole constant wraps in a Quick [quickwrap]
+warn_quickwrap.bas:50: warning: Whole constant wraps in a Quick [quickwrap]
+warn_quickwrap.bas:51: warning: Whole constant wraps in a Quick [quickwrap]
 rc=5
 [executable]
 yes
