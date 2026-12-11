@@ -911,16 +911,44 @@ struct blitzlib *uselib(UWORD libnum)
    library while the code is written (relocsplice).  Relocations whose
    code is never written (the conversion a comparison drops, #1177) are
    freed at the end of the expression, as cmpownleft freed them
-   (relocdrop). */
-#define NPENDLIBS 32
-static FAR_BSS struct {
+   (relocdrop).  Fixed (#1347): the table has no limit; an entry is made
+   only for a library not used yet (LIBF_USED), so it never holds more
+   entries than libraries are loaded.  The first NPENDSTATIC are static;
+   a further entry moves the table into a block twice as large (pendgrow,
+   "Out of Memory" if the system has none), given back by relocreset. */
+#define NPENDSTATIC 32
+struct pendreloc {
     struct blitzlib *lib;
     struct offnode *first;
-} pendrelocs[NPENDLIBS];
+};
+static FAR_BSS struct pendreloc pendstatic[NPENDSTATIC];
+static struct pendreloc *pendmore = NULL;   /* the grown table, or NULL */
+static ULONG npendmax = NPENDSTATIC;        /* the entries the table holds */
 static UWORD npendrelocs = 0;
 static UWORD relocbase = 0;         /* the first entry of the unit being written */
 static BOOL capturing = FALSE;
 static struct offnode *capfirst, **captail;
+
+/* the table in use */
+static struct pendreloc *pendtab(void)
+{
+    return pendmore ? pendmore : pendstatic;
+}
+
+/* room for one more entry: a full table moved into a block twice as large */
+static void pendgrow(void)
+{
+    struct pendreloc *t;
+
+    if (npendrelocs < npendmax)
+        return;
+    t = doallocerr(npendmax * 2 * sizeof *t, MEMF_PUBLIC);
+    memcpy(t, pendtab(), npendmax * sizeof *t);
+    if (pendmore)
+        FreeMem(pendmore, npendmax * sizeof *t);
+    pendmore = t;
+    npendmax *= 2;
+}
 
 /* the unit (exprtree.h) whose code is written next keeps the entries from
    here on (a constant computed while an expression is built has its own
@@ -946,30 +974,32 @@ BOOL reloccapture(struct offnode *n)
 
 static void relocsplice(struct blitzlib *l)
 {
+    struct pendreloc *t = pendtab();
     UWORD k;
     struct offnode *n, *next;
 
-    for (k = relocbase; k < npendrelocs && pendrelocs[k].lib != l; k++)
+    for (k = relocbase; k < npendrelocs && t[k].lib != l; k++)
         ;
     if (k == npendrelocs)
         return;
-    for (n = pendrelocs[k].first; n; n = next) {
+    for (n = t[k].first; n; n = next) {
         next = n->next;
         n->next = firstoff;
         firstoff = n;
         numoffs++;
     }
-    pendrelocs[k] = pendrelocs[--npendrelocs];
+    t[k] = t[--npendrelocs];
 }
 
 /* the unit's entries whose relocations were not taken freed; base: what
    relocunit returned */
 void relocdrop(UWORD base)
 {
+    struct pendreloc *t = pendtab();
     struct offnode *n, *next;
 
     while (npendrelocs > relocbase) {
-        for (n = pendrelocs[--npendrelocs].first; n; n = next) {
+        for (n = t[--npendrelocs].first; n; n = next) {
             next = n->next;
             FreeMem(n, 8);
         }
@@ -981,7 +1011,7 @@ void relocdrop(UWORD base)
 void relockeep(void)
 {
     while (npendrelocs > relocbase)
-        relocsplice(pendrelocs[relocbase].lib);
+        relocsplice(pendtab()[relocbase].lib);
 }
 
 /* the number of entries (relocpending); the entries from the one from on
@@ -994,10 +1024,11 @@ UWORD relocpending(void)
 
 void relocforget(UWORD from)
 {
+    struct pendreloc *t = pendtab();
     struct offnode *n, *next;
 
     while (npendrelocs > from) {
-        for (n = pendrelocs[--npendrelocs].first; n; n = next) {
+        for (n = t[--npendrelocs].first; n; n = next) {
             next = n->next;
             FreeMem(n, 8);
         }
@@ -1005,12 +1036,17 @@ void relocforget(UWORD from)
 }
 
 /* every entry freed (the reset of a statement, after a compile error in
-   the middle of an expression) */
+   the middle of an expression), the grown table given back */
 void relocreset(void)
 {
     relocbase = 0;
     relocdrop(0);
     capturing = FALSE;
+    if (pendmore) {
+        FreeMem(pendmore, npendmax * sizeof *pendmore);
+        pendmore = NULL;
+        npendmax = NPENDSTATIC;
+    }
 }
 
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum);
@@ -1028,16 +1064,17 @@ struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
     }
     if (!exprtree_building() || capturing || cfetchmode || (l->flags & LIBF_USED))
         return uselib3a(l, libnum);
+    pendgrow();                     /* before capturing: nothing to lose */
     capturing = TRUE;
     capfirst = NULL;
     captail = &capfirst;
     r = uselib3a(l, libnum);
     capturing = FALSE;
     if (capfirst) {
-        if (npendrelocs == NPENDLIBS)
-            interr2();              /* not reached: libraries used for one expression */
-        pendrelocs[npendrelocs].lib = l;
-        pendrelocs[npendrelocs++].first = capfirst;
+        struct pendreloc *t = pendtab();
+
+        t[npendrelocs].lib = l;
+        t[npendrelocs++].first = capfirst;
     }
     return r;
 }
