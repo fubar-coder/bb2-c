@@ -885,6 +885,13 @@
 # the blit, no DBF set-up before the first blit): two runs, 1007.5 and
 # 1007.6; the rule gives 1021, the budget it has (rc28 before the rework:
 # 1015.1, rc27 1009.7).
+# The budgets of all other commands under m68k-amigaos-gcc 16.2-rc28
+# (decision of the round rc28-toolchain: tighten): 95 lines (70 plain, 25
+# "B~T"; among them bfx.derez and bfx.zoomxy again, not bgfx.block16) with
+# main 987d8b342 (2026-12-11). The plain lines from two runs of ctest
+# --preset perf (the larger value plus 1 %, rounded up, plus 3), the "B~T"
+# lines from six runs (B the highest value, T twice the spread); a line
+# whose value by that rule is not lower than its budget keeps it.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -900,17 +907,17 @@ bbblit.sblockbm              1689     1679.8  SpecialBlockBitmap 0,2,96,96 (16x1
 bbblit.sblockbmo             1551     1661.8  SpecialBlockBitmap 0,2,3852 (the offset form)
 bbblit.predator              2182     2267.3  c=PredatorBlit(0,100,96)
 bbblit.bcolour4u            17169    17617.8  BColourBlit 0,0,20,20,5 : BColourBlit 0,0,60,20,2 : BColourBlit 0,0,100,20,7 : BColourBlit 0,0,140,20,1 : UnBuffer 0
-bbblit.setupmaptwo            101      102.3  SetupMapTwo 40
+bbblit.setupmaptwo            100      102.3  SetupMapTwo 40
 bbblit.createshape10         2137     2200.3  CreateShape 20,10,mem,0 (ten shapes like a 16x16 shape of 3 planes)
 bbblit.sblocktoshape         1308     1355.8  SpecialBlockToShape 0,1,12
 bbblit.blocktoshape           679      684.9  BlockToShape 0,12 (16x16, 3 planes)
-bbblit.tblockimage           2547     2696.3  TBlockImage img,0,96,32 (6 planes of a 320-pixel bitmap)
+bbblit.tblockimage           2537     2696.3  TBlockImage img,0,96,32 (6 planes of a 320-pixel bitmap)
 bbblit.btblockimage4u       33040    33089.8  BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0 : BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0 : UnBuffer 1
 bbomb.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-bbomb.starfield             11822     7499.5  DrawStarField stars,plane (64 stars, speeds 40 to 120, 320 x 256 plane)
+bbomb.starfield             11162     7499.5  DrawStarField stars,plane (64 stars, speeds 40 to 120, 320 x 256 plane)
 bbomb.drawbullet             1187      497.0  DrawBullet b,101,50 (a bitmap of 4 planes)
 bbomb.erasebullet            1231      497.0  EraseBullet b,101,50
-bbomb.killinvader            1795     1542.3  KillInvader spr,5,2,112 (four sprite images, 8 rows)
+bbomb.killinvader            1793     1542.3  KillInvader spr,5,2,112 (four sprite images, 8 rows)
 bchunky.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
 bchunky.raycast1              224      210.7  RaycastSky 0,100,1,37,tx (height 1)
 bchunky.raycast10             583      561.7  RaycastSky 0,100,10,37,tx (height 10)
@@ -918,8 +925,8 @@ bchunky.raycast100           4141     4090.7  RaycastSky 0,100,100,37,tx (height
 bchunky.raycast200           8100     8006.7  RaycastSky 0,100,200,37,tx (height 200)
 bchunky.c2p320            6304549  6367034.1  ChunkyToPlanar 0,0 (320 x 256 chunky into 320 x 256 x 8, contiguous planes)
 bcopfx.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
-bcopfx.docolsplit           50852    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
-bcopfx.redocolsplit         37115    25432.3  RedoColSplit &c(0),50,0 (50 lines)
+bcopfx.docolsplit           50849    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
+bcopfx.redocolsplit         37113    25432.3  RedoColSplit &c(0),50,0 (50 lines)
 bcopfx.coppermove             409      279.7  CopperMove $180,$fff
 bcompilerlib.emptylong          3          -  the empty loop again, 150000 iterations (the subtraction)
 bcompilerlib.load              36          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
@@ -933,14 +940,14 @@ bcompilerlib.q48divx         2097          -  100000.5/2.5: q48div (three quotie
 bcompilerlib.q48divl         1855          -  100000.5/100000: q48div (the divisor's low word 0 dropped, two divisor digits)
 bcompilerlib.q48divw         1102          -  1.5/3.0: q48div (a divisor below $10000 after the drop: one DIVU per digit; q48divw cuts down, #1221)
 bcompilerlib.q48divxx        3251          -  100000.5/100000.5: q48div (a divisor beyond 32 bits: bit by bit)
-bcompilerlib.q48mod          1507          -  7.5 Mod 2.0: SysJsr $D60A
+bcompilerlib.q48mod          1506          -  7.5 Mod 2.0: SysJsr $D60A
 bcompilerlib.l2q48             75          -  100000 as 48.16: SysJsr $D60B
 bcompilerlib.q2q48             73          -  -1.5 as 48.16: SysJsr $D60C
 bcompilerlib.q48floor          67          -  100000.5 rounded down: SysJsr $D60D
 bcompilerlib.q48trunc         100          -  -1.5 towards zero: SysJsr $D60E
 bcompilerlib.q48sat            91          -  1.5 as a Quick: SysJsr $D612 (in the Quick range)
 bcompilerlib.q48satx           93          -  100000.5 as a Quick: q48sat, saturated ($7FFFFFFF)
-bcompilerlib.f2l              188          -  the Float -2.5 towards zero: SysJsr $D613 (a word shift)
+bcompilerlib.f2l              187          -  the Float -2.5 towards zero: SysJsr $D613 (a word shift)
 bcompilerlib.f2lx             140          -  the Float 1e10 towards zero, wrapped: f2l (1410065408)
 bcompilerlib.f2q              170          -  the Float -14.4 rounded down to a Quick: SysJsr $D614
 bcompilerlib.f2qx             136          -  the Float 32768 as a Quick: f2q, saturated ($7FFFFFFF)
@@ -949,7 +956,7 @@ bcmp.ltq                       99      107.0  If cnt<x Then c=1 (Long < Quick)
 bcmp.qgtl                      99      105.0  If x>cnt Then c=1 (Quick > Long)
 bcmp.leqq                     107      107.0  If cq=y Then c=1 (Long = Quick, no fraction)
 bcmp.inteq                    235     7574.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
-bcmp.qgtconst                  81       90.5  If x>1 Then c=1
+bcmp.qgtconst                  79       90.5  If x>1 Then c=1
 bcmp.lgtconst                  81       91.0  If l>1 Then c=1 (Long > constant)
 bcmp.whilelq                    8       16.5  While cnt<w : cnt+1 : Wend (per pass)
 bcmp.ifwlt                     75       84.6  If w1<w2 Then c=1 (two Words)
@@ -960,78 +967,78 @@ bcmp.until                    125      132.5  For : Repeat : cnt+1 : Until cnt>=
 bcmp.ifand                    140      133.1  If w1<w2 AND l>1 Then c=1 (an And of two comparisons)
 bdisp.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
-bdisp.dispbitmapxy            718      710.0  DisplayBitMap 0,0,8,8
+bdisp.dispbitmapxy            717      710.0  DisplayBitMap 0,0,8,8
 bdisp.dispsprite             948~4      965.5  DisplaySprite 0,0,100,100,0
 bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
-bfns.fnslength               3504     3686.2  c=FNSLength(0,t$) (32 characters)
+bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
 bfx.emptylong                   3          -  the empty loop again, 150000 iterations (the subtraction)
 bfx.zoomx2                 820362   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
-bfx.zoomx4                 457715   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
-bfx.zoomx8                 474495   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
-bfx.zoomxy               12490218 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
-bfx.reducex2              1075545   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
-bfx.derez                 1256044   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
-bfx.clearbitmap           2313812  2110454.2  ClearBitmap 1,1 (320 x 256 x 3, delay 1: the delay is a busy loop, 0 hangs, #669)
-bfx.fadeinbitmap          3973447  3374912.2  FadeInBitmap 0,1,1 (320 x 256 x 3, delay 1)
-bfx.cpucls                 205059    78694.6  CPUCls 1 (320 x 256 x 3)
-bfx.mergebitplanes           1260      905.7  Poke.w o+62,0 : MergeBitplanes 0,1,2,6 (the Poke makes the target a bitmap without planes again)
+bfx.zoomx4                 457710   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
+bfx.zoomx8                 443394   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
+bfx.zoomxy               12490107 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
+bfx.reducex2               972953   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
+bfx.derez                 1256031   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
+bfx.clearbitmap           2276956  2110454.2  ClearBitmap 1,1 (320 x 256 x 3, delay 1: the delay is a busy loop, 0 hangs, #669)
+bfx.fadeinbitmap          3935329  3374912.2  FadeInBitmap 0,1,1 (320 x 256 x 3, delay 1)
+bfx.cpucls                 205058    78694.6  CPUCls 1 (320 x 256 x 3)
+bfx.mergebitplanes           1258      905.7  Poke.w o+62,0 : MergeBitplanes 0,1,2,6 (the Poke makes the target a bitmap without planes again)
 bfx.paladjust              13861    13059.6  PalAdjust 1,0.5 (32 colours)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bgfx.blit16                 2069~2     2108.3  Blit 0,100,100
+bgfx.blit16                 2058~2     2108.3  Blit 0,100,100
 bgfx.blit16s                 2075     2108.3  Blit 0,105,100
-bgfx.blit32                 4676~4     4723.4  Blit 1,100,100
+bgfx.blit32                 4662~3     4723.4  Blit 1,100,100
 bgfx.block16                 1021     1009.9  Block 0,96,96
 bgfx.clipblit16              2406     2516.3  ClipBlit 0,100,100
 bgfx.blitcoll                874~2      881.9  c=BlitColl(0,100,100)
 bgfx.blit16p1                 916      933.9  Blit 3,100,100
 bgfx.blit16p6                3810     3873.9  Blit 4,100,20
 bgfx.blitex                  1913     1944.4  Blit 3,100,100,1
-bgfx.clipblitc               8127     8643.9  ClipBlit 0,-5,100 : ClipBlit 0,310,100 : ClipBlit 0,100,-5 : ClipBlit 0,100,250
+bgfx.clipblitc               8122     8643.9  ClipBlit 0,-5,100 : ClipBlit 0,310,100 : ClipBlit 0,100,-5 : ClipBlit 0,100,250
 bgfx.clipblitex              2258     2310.4  ClipBlit 3,100,100,1
-bgfx.bblit4u              18160~28    18173.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : UnBuffer 0
+bgfx.bblit4u              18112~11    18173.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : UnBuffer 0
 bgfx.bblit8u              35892~12    36041.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : BBlit 0,0,20,60 : BBlit 0,0,60,60 : BBlit 0,0,100,60 : BBlit 0,0,140,60 : UnBuffer 0
-bgfx.qblit4u               12670~5    12785.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
+bgfx.qblit4u               12670~4    12785.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
 bgfx.qblit8u               25210~5    25417.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
-bgfx.qblit4f               9044~9     9087.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : FlushQueue 0
-bgfx.qblit8f               18000~12   18063.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : FlushQueue 0
-bgfx.showsprite               635      629.4  ShowSprite 0,100,100,0
+bgfx.qblit4f               9045~7     9087.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : FlushQueue 0
+bgfx.qblit8f                18002~9   18063.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : FlushQueue 0
+bgfx.showsprite               634      629.4  ShowSprite 0,100,100,0
 bgfx.docoll                    71       66.8  DoColl
 bgfx.scoll                    129      126.3  c=SColl(0,2)
-bgfx.pcoll                  111~4      130.8  c=PColl(0)
-bgfx.shapeshit               362~4      383.4  c=ShapesHit(0,10,10,1,20,20)
-bgfx.spriteshit              392~4      418.9  c=SpritesHit(0,10,10,0,20,20)
-bgfx.rectshit                 269      286.9  c=RectsHit(10,10,16,16,20,20,16,16)
+bgfx.pcoll                  112~1      130.8  c=PColl(0)
+bgfx.shapeshit               351~1      383.4  c=ShapesHit(0,10,10,1,20,20)
+bgfx.spriteshit              382~1      418.9  c=SpritesHit(0,10,10,0,20,20)
+bgfx.rectshit                 256      286.9  c=RectsHit(10,10,16,16,20,20,16,16)
 bgfx.plot                     477      486.9  Plot 10,10,1
 bgfx.point                    471      478.4  c=Point(10,10)
 bgfx.line                    3938     3967.8  Line 10,10,110,60,1
 bgfx.lineh                 3934~16     3991.8  Line 10,10,110,10,1
-bgfx.box                   9348~13     9571.9  Box 10,10,50,50,1
+bgfx.box                    9350~6     9571.9  Box 10,10,50,50,1
 bgfx.boxf                   1980~5     1991.8  Boxf 10,10,25,25,2
-bgfx.circle               33070~40    33609.8  Circle 100,100,10,1
+bgfx.circle               33065~10    33609.8  Circle 100,100,10,1
 bgfx.circlef              16950~30    17189.8  Circlef 100,100,10,1
-bgfx.cls                84730~1081    84709.9  Cls
-bgfx.poly3                 7365~91     7524.9  Poly 3,&pts(0),1
-bgfx.polyf3               46748~21    46969.8  Polyf 3,&pts(0),1
+bgfx.cls                 84527~418    84709.9  Cls
+bgfx.poly3                 7350~30     7524.9  Poly 3,&pts(0),1
+bgfx.polyf3               46605~26    46969.8  Polyf 3,&pts(0),1
 bgfx.scroll32               8003~17    8075.9  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
-bgfx.colour                    67       62.3  Colour 1
-bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
-bgfx.printnum              15588~8    17797.8  Locate 0,0 : Print a
-bgfx.nprintwv               12178    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
-bgfx.sblit                  2750     2709.9  SBlit 0,0,100,100 (a 16x16 shape of 3 planes, the stencil of a 320 x 256 bitmap)
-bgfx.stencil              191499   189216.7  Stencil 0,6 (OR of the 3 planes of a 320 x 256 bitmap)
-bgfx.bblitst               26474    26018.2  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : ShowStencil 0,0 : UnBuffer 0
+bgfx.colour                    65       62.3  Colour 1
+bgfx.print5                11723~14    13097.9  Locate 0,0 : Print "SCORE"
+bgfx.printnum             15557~14    17797.8  Locate 0,0 : Print a
+bgfx.nprintwv               12138    13217.9  Locate 0,0 : NPrint w+v (w=1234, v=57: two Words, their sum a Long)
+bgfx.sblit                  2734     2709.9  SBlit 0,0,100,100 (a 16x16 shape of 3 planes, the stencil of a 320 x 256 bitmap)
+bgfx.stencil              191218   189216.7  Stencil 0,6 (OR of the 3 planes of a 320 x 256 bitmap)
+bgfx.bblitst               26469    26018.2  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : ShowStencil 0,0 : UnBuffer 0
 bgfx.blockscroll           86038    85216.3  BlockScroll 16,0,288,224,0,0 (3 planes)
-bgfx.copybitmap           376245   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
+bgfx.copybitmap           376154   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
 bgfx.showf                   629      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
-bgfx.showb                   655      654.1  ShowB 6,8,8
-bgfx.shapespritehit          378      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
-bgfx.printq                18984    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
-bgfx.printf                21486    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
-bgfx.show                     595      589.4  Show 0
-bgfx.showxy                   615      595.9  Show 0,8,8
+bgfx.showb                   653      654.1  ShowB 6,8,8
+bgfx.shapespritehit          377      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
+bgfx.printq                18978    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
+bgfx.printf                21258    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
+bgfx.show                     578      589.4  Show 0
+bgfx.showxy                   604      595.9  Show 0,8,8
 bgfx.rgb                     181~3      178.8  RGB 1,15,0,0
 bgfx.green                     168      167.3  c=Green(1)
 bgfx.usebitmap                 74       69.3  Use BitMap 0
@@ -1042,13 +1049,13 @@ binput.joyy                   167      186.7  c=Joyy(1)
 binput.joyb                 181~4      179.2  c=Joyb(1)
 binput.joyr                   169      376.7  c=Joyr(1)
 binput.rawstatus            149~5      145.7  c=RawStatus($45)
-binput.inkey                  606      601.7  r$=Inkey$
-binput.mousex                88~4       87.2  c=MouseX
+binput.inkey                  604      601.7  r$=Inkey$
+binput.mousex                88~1       87.2  c=MouseX
 binput.mousey                  92       86.7  c=MouseY
-binput.mousexspeed             94       87.2  c=MouseXSpeed
-binput.sound                11213    11552.2  Sound 0,1
+binput.mousexspeed             92       87.2  c=MouseXSpeed
+binput.sound                11210    11552.2  Sound 0,1
 binput.volume                 210      278.7  Volume 1,32
-binput.loopsound            11213    11552.2  LoopSound 0,1
+binput.loopsound            11207    11552.2  LoopSound 0,1
 bmapshapes.emptylong            3          -  the empty loop again, 150000 iterations (the subtraction)
 bmapshapes.blitms16         11473          -  BlitMapShape 0,0,180,20 (16x16, 2 planes, into a window on the Workbench screen)
 bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 planes)
@@ -1061,21 +1068,21 @@ bmath.lmuls                   190      370.0  c=a4*b4 (a4=100, b4=20: both high 
 bmath.ldiv                    528     2661.0  c=a/b
 bmath.lmod                    576     3113.0  c=a MOD b
 bmath.ldiv32                 1256     2515.5  c=a2/b2 (a2=123456789, b2=70000: the divisor loop)
-bmath.lmod32                 1854     2973.5  c=a2 MOD b2 (same values: the slow path)
+bmath.lmod32                 1830     2973.5  c=a2 MOD b2 (same values: the slow path)
 bmath.qdivw                 1992~4     3876.5  q3=q4/q5 (q4=1000.5, q5=$00010001: the loop with most steps)
 bmath.ldivw                 1254~4     2528.0  c=a3/b3 (a3=123456789, b3=65536: the smallest divisor of the loop)
-bmath.wmod                    263      248.5  w3=w1 MOD w2
+bmath.wmod                    261      248.5  w3=w1 MOD w2
 bmath.qmod                    578      276.5  q3=q1 MOD q2 (exact, compilerlib q16mod: one DIVU estimate, two MULU)
 bmath.fmod                    738     3700.5  c=f1 MOD f2 (exact, inline mathffp)
 bmath.q2f                     324     1907.5  f3=q1
 bmath.f2q                     186     1762.5  q3=f1 (type-system-rework 4.2: compilerlib f2q, rounded down and saturated)
-bmath.plocal                  333      391.5  plocal{a} (a Statement with two Long locals: link, clrloc)
+bmath.plocal                  331      391.5  plocal{a} (a Statement with two Long locals: link, clrloc)
 bmath.wmul                   89       84.5  w3=w1*w2
-bmath.wdiv                    198      192.0  w3=w1/w2
-bmath.asg_q                  35~5       32.5  q3=q1
+bmath.wdiv                    196      192.0  w3=w1/w2
+bmath.asg_q                  36~2       32.5  q3=q1
 bmath.qmul                    426      434.0  q3=q1*q2
 bmath.qdiv                   1907     3819.5  q3=q1/q2
-bmath.asg_f                  35~6       34.0  f3=f1
+bmath.asg_f                  34~1       34.0  f3=f1
 bmath.fmul                    555      546.0  f3=f1*f2
 bmath.fdiv                    734      723.5  f3=f1/f2
 bmath.fadd                    314      307.0  f3=f1+f2
@@ -1095,47 +1102,47 @@ bmath.absq                    666     3618.6  q3=Abs(q6) (q6=-12.25)
 bmath.peekc                   126      124.6  c=Peek.l(4)
 bmath.mixmul                  483          -  c=a*q2 (a Long times a Quick under a Long: compilerlib mixmult, four MULU, #1178, #1191)
 bmath.lqdiv                  1876          -  c=a4/q2 (a4=100, q2=3.25: compilerlib lqdiv, 32 steps)
-bmath.lqdivw                  501          -  c=a4/q7 (q7=3.0; a 48.16 division under a Long, q7 whole at run time: inline, a4 not widened, its Long towards zero)
+bmath.lqdivw                  499          -  c=a4/q7 (q7=3.0; a 48.16 division under a Long, q7 whole at run time: inline, a4 not widened, its Long towards zero)
 bmath.mixmulw                 311          -  c=b4*q2 (b4=20: mixmult, a factor a signed word, two MULS)
 bmath.mixmulc                 196          -  c=q7*4 (q7=3.0: mixmult, a signed word times a whole Quick, one MULS)
 bmath.mixmulh                 305          -  c=a*q7 (a=123456, q7=3.0: mixmult, a whole Quick, two MULU)
-bmath.qqmul                   400          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
+bmath.qqmul                   399          -  c=q1*q2 (two Quicks with a fraction; under a Long compilerlib qqmult, the exact floor, four MULU)
 bmath.qqmulw                  251          -  c=q1*q7 (q7=3.0, a whole Quick; qqmult, a factor whole)
 bmath.qqmulc                  170          -  c=q7*q7 (two whole Quicks; qqmult, one MULS)
-bmath.fpow                  14186    14018.2  f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base, #1189)
+bmath.fpow                  14181    14018.2  f3=f1^f2 (f1=12.5, f2=3.25: mathtranslib ^, SPPow with a positive base, #1189)
 bmath.fpown                 14180    13902.2  f3=f4^f5 (f4=-2.5, f5=3: SPPow of |x| and the sign of an odd power, #1189)
 bmath.qadd                     61       56.7  q3=q1+q2 (a Quick sum under a Quick: one add.l that wraps, package P1)
 bmath.qndiv                  2299     7390.6  q3=(w4/w5)/w6 (w4=7, w5=w6=2: the nested whole division of I4 under a Quick, 1.75: two 48.16 divisions)
-bmath.fndiv                  2793     2761.7  f3=(w4/w5)/w6 (the same under a Float, 1.75: two Float divisions)
+bmath.fndiv                  2791     2761.7  f3=(w4/w5)/w6 (the same under a Float, 1.75: two Float divisions)
 bmath.qmulw                   301      430.8  q3=q1*q7 (q7=3.0, a whole Quick)
 bmath.qmulc                   202      428.8  q3=q7*q7 (two whole Quicks)
-bmath.qmod16                   67      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
+bmath.qmod16                   65      276.8  q3=q1 MOD 16 (a Quick Mod a power of two)
 bmath.wmod16                   39      240.8  w3=w1 MOD 16 (a Word Mod a power of two)
 bmath.bmod16                   41      248.2  by3=by1 MOD 16 (a Byte Mod a power of two)
 bmath.lmod16                   53     3256.8  c=a MOD 16 (a Long Mod a power of two)
 bmath.qlimit                  133      134.5  q3=QLimit(q1,0,10)
-bmath.qwrap                   112      109.0  q3=QWrap(q1,0,10)
-bmath.peekb                   126      129.0  c=Peek.b(p)
+bmath.qwrap                   110      109.0  q3=QWrap(q1,0,10)
+bmath.peekb                   124      129.0  c=Peek.b(p)
 bmath.peekw                 118~4      121.0  c=Peek.w(p)
-bmath.peekl                   131      130.5  c=Peek.l(p)
-bmath.pokeb                  94~4      111.0  Poke.b p,1
+bmath.peekl                   130      130.5  c=Peek.l(p)
+bmath.pokeb                  94~1      111.0  Poke.b p,1
 bmath.pokew                   106      109.0  Poke.w p,1
-bmath.pokel                   126      126.5  Poke.l p,1
+bmath.pokel                   124      126.5  Poke.l p,1
 bmisc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bmisc.shapewidth            117~4      114.9  c=ShapeWidth(0)
-bmisc.shapeheight             126      120.9  c=ShapeHeight(0)
+bmisc.shapeheight             124      120.9  c=ShapeHeight(0)
 bmisc.handle                  134      129.4  Handle 0,0,0
-bmisc.palrgb                  458      653.5  PalRGB 0,1,15,0,0
+bmisc.palrgb                  456      653.5  PalRGB 0,1,15,0,0
 bmisc.showpalette            1326     1616.0  ShowPalette 0
 bmisc.usepalette             1369     1660.0  Use Palette 0
-bmisc.fadepalette          3011~40     3044.9  FadePalette 1,2,q1
+bmisc.fadepalette          3010~39     3044.9  FadePalette 1,2,q1
 bmisc.vpos                     79       72.9  c=VPos
-bmisc.ntsc                 111~17      100.4  c=NTSC
+bmisc.ntsc                  105~4      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
 bmod.settle                     5          -  the guard: a loop right after the wait of 300 frames, cycles per frame (0 while the start-up transient of #1257 is over)
-bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
+bmod.vblmod                 2458~4   2687.2  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9784~7     9951.0  PlayMed
-bmod.vblfx                  4149~8   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmod.vblfx                  4136~4   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
@@ -1163,7 +1170,7 @@ bq48.xldivqw                  533          -  x=l/qw (qw=4: a 48.16 division by 
 bq48.xqmodc3                  244          -  x=q Mod 3 (a Quick Mod a whole constant: inline, one DIVU)
 bq48.xqmodqw                  273          -  x=q Mod qw (qw=4: a Quick Mod a Quick that is whole at run time: one DIVU)
 bq48.xlmodqw                  366          -  x=l Mod qw (a Long Mod a Quick that is whole: l not widened, its high word 0 skipped: one DIVU)
-bq48.lxdivqw                  643          -  r=lx/qw (lx=100000: two DIVU of the Long, its Long towards zero)
+bq48.lxdivqw                  642          -  r=lx/qw (lx=100000: two DIVU of the Long, its Long towards zero)
 bq48.xlqdivqw                 626          -  x=(l+q)/qw (a 48.16 dividend by a whole Quick, its high long 0 skipped: two DIVU)
 bq48.xlxmodqw                 496          -  x=lx Mod qw (lx=100000: two DIVU of the Long)
 bq48.xqmodh                   534          -  x=q Mod h (h=0.75, a Quick below 1: compilerlib q16mod, two DIVU)
@@ -1174,7 +1181,7 @@ bq48.wndivq                  1972          -  rw=n/q (n=-10, q=2.5: a 16.16 / at
 bq48.wldivq                  1913          -  rw=l/q (a 48.16 / at the top under a Word: q48div, then towards zero)
 bq48.wwmulhaddz               361          -  rw=w*0.5+z (z=0: a constant with a point makes it Float under a Word, #1222)
 bq48.lndivq                  1976          -  r=n/q (a Quick dividend under a Long: longdiv on the 16.16 bits instead of q48div)
-bq48.bndivq                  1974          -  rb=n/q (the same under a Byte)
+bq48.bndivq                  1972          -  rb=n/q (the same under a Byte)
 bq48.wwdivq                  1894          -  rw=w/q (a Word dividend, a 16.16 divisor with a fraction: longdiv)
 bq48.wndivqw                  590          -  rw=n/qw (qw=4, whole at run time: quickdiv's two DIVU, then towards zero)
 bq48.xqmodwrap                622          -  x=qs Mod hb (qs=1.25, hb=4.5: |q| < |h| with a fraction, the Mod is q itself: compilerlib q16mod)
@@ -1192,27 +1199,27 @@ bstr.asg_s                   1227     1367.5  r$=a$
 bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
-bstr.str                     4175     4131.5  r$=Str$(a)
+bstr.str                     4135     4131.5  r$=Str$(a)
 bstr.val                     1633     1927.0  c=Val(n$)
-bstr.len                       67      731.0  c=Len(a$)
+bstr.len                       65      731.0  c=Len(a$)
 bstr.chr                      411      411.0  r$=Chr$(65)
-bstr.asc                      104      797.0  c=Asc(a$)
-bstr.instr                   2165     3513.0  c=Instr(a$,"Blitz")
+bstr.asc                      102      797.0  c=Asc(a$)
+bstr.instr                   1988     3513.0  c=Instr(a$,"Blitz")
 bstr.ucase                   2767     3124.0  r$=UCase$(a$)
 bstr.hex                     1074     1570.0  r$=Hex$(a)
 bstr.concat                  2165     2318.5  r$=a$+b$
 bstr.strcmp                  2158     2943.5  If a$=b$ Then c=1
-bstr.string                  3387     4376.0  r$=String$("a",20)
+bstr.string                  3253     4376.0  r$=String$("a",20)
 bstr.read4                    261      254.0  Restore dd : Read c,c,c,c
 bstr.nextitem51               219      217.8  ResetList ll() : While NextItem(ll()) : Wend
 bstr.addkill                  783      961.0  ResetList ll() : If AddItem(ll()) Then KillItem ll()
 bstr.resetlist                 87       83.0  ResetList ll()
-bstr.sort201                78527    77694.0  Sort sa()
+bstr.sort201                78024    77694.0  Sort sa()
 bstr.bin                     1711     2119.0  r$=Bin$(a)
 bstr.midlong                 2407     3136.0  r$=Mid$(n$,3,40) (n$ 60 characters)
 bstr.rightlong               2369     3077.0  r$=Right$(n$,40)
 bstr.len10                     67      547.1  c=Len(s1$) (s1$ 10 characters)
-bstr.len100                    67     1884.2  c=Len(s2$) (s2$ 100 characters)
+bstr.len100                    65     1884.2  c=Len(s2$) (s2$ 100 characters)
 bstr.len1000                   67    15071.1  c=Len(s3$) (s3$ 1000 characters)
 bstr.asc10                    102      611.1  c=Asc(s1$)
 bstr.asc100                   102     1951.2  c=Asc(s2$)
@@ -1221,12 +1228,12 @@ bstr.lenel                    724      770.5  c=Len(s$(3)) (an array element, 21
 bstr.ascel                    793      838.5  c=Asc(s$(3))
 bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
 bstr.ascfld                   766      812.5  c=Asc(rr\name)
-bstr.instrv                  2230     3571.1  c=Instr(a$,f$) (f$="Blitz")
+bstr.instrv                  2044     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
-btrk.ciaint               5163~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
-btrk.playtracker             3699     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
+btrk.ciaint               5154~11     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
+btrk.playtracker             3687     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
 btrk.trackplay              17370    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
@@ -1236,7 +1243,7 @@ bzone.rangemiss              2333     2690.7  r=ZoneTest(0,15,300,10) (the 16 zo
 bzone.rect1hit                357      393.2  r=ZoneTest(3,65,35) (a rectangle, inside)
 bzone.rect1miss               358      392.7  r=ZoneTest(3,300,10) (a rectangle, outside)
 bzone.circle1hit              442      524.7  r=ZoneTest(13,245,125) (a circle, inside)
-bzone.circle1miss             469      556.7  r=ZoneTest(13,300,10) (a circle, outside)
+bzone.circle1miss             467      556.7  r=ZoneTest(13,300,10) (a circle, outside)
 # bexpr (new, single-expression-emitter task 1.1, the gate of design D8): the
 # loops of the analysis of the single expression emitter (qconst to qparm) and
 # fmul2 (f=2*f1), idx2w (a Word product as index); from two runs of main
@@ -1258,19 +1265,19 @@ bexpr.fnegconst                   36     115.2  f=-2.5
 bexpr.lconstf                     34     195.0  l=1.9
 bexpr.lmulf                     1003     989.4  f=l*f1
 bexpr.qaddf                      615    2078.1  f=x+f1
-bexpr.idx2                       255     247.2  c=a2(w1,w2)
+bexpr.idx2                       253     247.2  c=a2(w1,w2)
 bexpr.idx2c                      245     240.9  c=a2(1,2)
 bexpr.idx2l                      257     250.9  c=a2(l1,l2)
 bexpr.idx2e                      299     292.7  c=a2(w1+1,w2+1)
 bexpr.wneg                        34      35.3  l=-1
-bexpr.wplusl                      63      58.9  l=w1+l1
+bexpr.wplusl                      61      58.9  l=w1+l1
 bexpr.lmod256                     55      61.0  c=l MOD 256
 bexpr.qparm                      128     125.1  q=QLimit(0.9,0,1)
 bexpr.fmul2                      588     578.4  f=2*f1
-bexpr.idx2w                      314     307.5  c=a2(1,jw*kw)
+bexpr.idx2w                      306     307.5  c=a2(1,jw*kw)
 bexpr.ldiv16                      83    2826.7  c=ln/16 (ln=-1000: a Long by a constant 2^k)
 bexpr.wdiv16                      65     186.5  w=wn/16 (wn=-1000: a Word by 2^k under a Word)
-bexpr.wldiv16                     84    2826.8  c=wn/16 (a Word by 2^k under a Long)
+bexpr.wldiv16                     83    2826.8  c=wn/16 (a Word by 2^k under a Long)
 bexpr.wldiv10                    208    2822.1  c=wn/10 (a Word by a constant under a Long)
 # strcmpq and bytemulq (task 5.3: a string comparison a leaf of the typing pass,
 # the 16.16 operation where the range of the values fits): two runs, 1255.6
