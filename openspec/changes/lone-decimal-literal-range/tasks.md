@@ -13,7 +13,7 @@ the line `Fixes #1328` of the fix commit.
 
 ## 1. Review and answers
 
-- [ ] 1.1 The analysis is in `reports/analysis.md` (a copy of the decisions repository's `tasks/1328-analysis.md`). Verify: the file is committed with the change.
+- [x] 1.1 The analysis is in `reports/analysis.md` (a copy of the decisions repository's `tasks/1328-analysis.md`). Verify: the file is committed with the change.
 - [x] 1.2 The user answered design.md's open questions Q1 (comparisons beside a Float and of two constants), Q2 (a whole literal with a point beyond 2^47-1) and Q3 (`Data.f` with a whole literal, `Data.l` with a point); the coordinator recorded the answers in the round's decisions file (entry "2026-12-11 lone-decimal-literal-range: Q0-Q3": Q0 OK, Q1 (a), Q2 (A), Q3 (a) for both); they are folded into proposal, spec deltas, design (questions marked answered with their quotes) and these tasks with `openspec-update-change`. Verify: `openspec validate lone-decimal-literal-range --strict` reports only the five long MODIFIED requirements copied whole (design, Risks).
 
 ## 2. #1328: the lone decimal literal beyond the Long range
@@ -27,7 +27,7 @@ the line `Fixes #1328` of the fix commit.
 
 ## 4. Batch
 
-- [ ] 4.1 One batch run against the prev build of 2.2's parent with `prev-intended/2.2.txt` and a clean rebuild: `ctest --preset all`, `ctest --preset bug-orig`, `ctest --preset originals` (CLAUDE.md rule 5, D-047); results and the size of `blitz2-compiler` before and after in `reports/batch.md`. Verify: all three presets pass (bug-orig: the open tests REPRODUCED, none newly FIXED; `compiler-lone-decimal-beyond-long` in `all` FIXED).
+- [x] 4.1 One batch run against the prev build of 2.2's parent with `prev-intended/2.2.txt` and a clean rebuild: `ctest --preset all`, `ctest --preset bug-orig`, `ctest --preset originals` (CLAUDE.md rule 5, D-047); results and the size of `blitz2-compiler` before and after in `reports/batch.md`. Verify: all three presets pass (bug-orig: the open tests REPRODUCED, none newly FIXED; `compiler-lone-decimal-beyond-long` in `all` FIXED).
 
 ## Workflow follow-up
 
