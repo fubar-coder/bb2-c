@@ -1,0 +1,171 @@
+# compiler-lone-decimal-beyond-long.test.bas: in the original a lone
+# decimal literal beyond the Long range outside a comparison is the Long
+# of its low 32 bits (1.95 and 2.10 agree; they wrap 4294967296 to
+# 5368709119 silently and refuse a literal from 5368709120 and one with a
+# point from 8388608: the children); the port refused a whole literal
+# from 4294967296 and the forms of the child point-beyond.bas
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
+
+[data]
+"beyond-2e32.bas" = "basic-compile"
+"beyond-5e9.bas" = "basic-compile"
+"point-beyond.bas" = "basic-compile"
+"point-nonwhole.bas" = "basic-compile"
+"over-quick.bas" = "basic-compile"
+"over-print.bas" = "basic-compile"
+"over-negative.bas" = "basic-compile"
+"over-point.bas" = "basic-compile"
+
+[asserts]
+"data.beyond-2e32.bas" = "== ok"
+"data.beyond-5e9.bas" = "== ok"
+"data.point-beyond.bas" = "== ok"
+"data.point-nonwhole.bas" = "== ok"
+"data.over-quick.bas" = "== \"error 3 Numeric Over Flow\""
+"data.over-print.bas" = "== \"error 2 Numeric Over Flow\""
+"data.over-negative.bas" = "== \"error 2 Numeric Over Flow\""
+"data.over-point.bas" = "== \"error 2 Numeric Over Flow\""
+
+# the NPrint of the case no_whole: the exact values as Floats
+[asserts."case=no_whole"]
+output = "== \"2.147483E+9\n2.147483E+9\n\""
+
+# the originals take the Long of the low 32 bits (Data.f its Float),
+# saturate a literal with a point under a Long, Word or Byte (SPFix),
+# wrap 4294967296 to 5368709119 silently (the child beyond-2e32), refuse
+# a literal from 5368709120 (the child beyond-5e9), a whole part of
+# 8388608 or more with a point (point-nonwhole; 4294967297.0 wraps to 1)
+# and a Float in a constant evaluation (point-beyond, over-point)
+
+[deviations."compiler=orig195"]
+"data.beyond-5e9.bas" = "== \"error 2 Numeric Over Flow\""
+"data.point-beyond.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.point-nonwhole.bas" = "== \"error 2 Numeric Over Flow\""
+"data.over-point.bas" = "== \"error 2 Illegal Constant Expression\""
+"check.no_whole.str" = "== fail"
+"check.no_whole.str.actual" = "== \"-2147483648\""
+"check.no_whole.float_dest" = "== fail"
+"check.no_whole.float_dest.actual" = "== $9A5F44DF"
+"check.no_whole.float_product" = "== fail"
+"check.no_whole.float_product.actual" = "== $800000DF"
+"check.no_whole.float_negative" = "== fail"
+"check.no_whole.float_negative.actual" = "== $80000060"
+"check.compare.float_less" = "== fail"
+"check.compare.float_less.actual" = "== 0"
+"check.compare.cnif_greater" = "== fail"
+"check.compare.cnif_greater.actual" = "== 0"
+"check.compare.cnif_equal" = "== fail"
+"check.compare.cnif_equal.actual" = "== 1"
+"check.quick_dest.quick_max" = "== fail"
+"check.quick_dest.quick_max.actual" = "== $FFFFFFFF"
+"check.data_values.float" = "== fail"
+"check.data_values.float.actual" = "== $9A5F44DF"
+"check.data_values.float_negative" = "== fail"
+"check.data_values.float_negative.actual" = "== $9A5F445F"
+"check.point_whole.long" = "== fail"
+"check.point_whole.long.actual" = "== 2147483647"
+"check.point_whole.long_negative" = "== fail"
+"check.point_whole.long_negative.actual" = "== -2147483648"
+"check.point_whole.word" = "== fail"
+"check.point_whole.word.actual" = "== -1"
+"check.point_whole.byte" = "== fail"
+"check.point_whole.byte.actual" = "== -1"
+"check.point_whole.beyond_2e47" = "== fail"
+"check.point_whole.beyond_2e47.actual" = "== 2147483647"
+"check.beyond_2e32.printed" = "== fail"
+"check.beyond_2e32.printed.actual" = "== \"0\n0\n0\n1073741821\n5\n1\n0\n5\n0\n2\n5\n-2147483648\n-2147483648\n0\n\""
+"check.beyond_5e9.printed" = "== fail"
+"check.beyond_5e9.printed.actual" = "matches \"*Unknown command*\""
+"check.point_beyond.printed" = "== fail"
+"check.point_beyond.printed.actual" = "matches \"*Unknown command*\""
+"check.point_nonwhole.printed" = "== fail"
+"check.point_nonwhole.printed.actual" = "matches \"*Unknown command*\""
+
+[deviations."compiler=orig195,case=no_whole"]
+output = "== \"-2147483648\n-2147483647\n\""
+
+[deviations."compiler=orig210"]
+"data.beyond-5e9.bas" = "== \"error 2 Numeric Over Flow\""
+"data.point-beyond.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.point-nonwhole.bas" = "== \"error 2 Numeric Over Flow\""
+"data.over-point.bas" = "== \"error 2 Illegal Constant Expression\""
+"check.no_whole.str" = "== fail"
+"check.no_whole.str.actual" = "== \"-2147483648\""
+"check.no_whole.float_dest" = "== fail"
+"check.no_whole.float_dest.actual" = "== $9A5F44DF"
+"check.no_whole.float_product" = "== fail"
+"check.no_whole.float_product.actual" = "== $800000DF"
+"check.no_whole.float_negative" = "== fail"
+"check.no_whole.float_negative.actual" = "== $80000060"
+"check.compare.float_less" = "== fail"
+"check.compare.float_less.actual" = "== 0"
+"check.compare.cnif_greater" = "== fail"
+"check.compare.cnif_greater.actual" = "== 0"
+"check.compare.cnif_equal" = "== fail"
+"check.compare.cnif_equal.actual" = "== 1"
+"check.quick_dest.quick_max" = "== fail"
+"check.quick_dest.quick_max.actual" = "== $FFFFFFFF"
+"check.data_values.float" = "== fail"
+"check.data_values.float.actual" = "== $9A5F44DF"
+"check.data_values.float_negative" = "== fail"
+"check.data_values.float_negative.actual" = "== $9A5F445F"
+"check.point_whole.long" = "== fail"
+"check.point_whole.long.actual" = "== 2147483647"
+"check.point_whole.long_negative" = "== fail"
+"check.point_whole.long_negative.actual" = "== -2147483648"
+"check.point_whole.word" = "== fail"
+"check.point_whole.word.actual" = "== -1"
+"check.point_whole.byte" = "== fail"
+"check.point_whole.byte.actual" = "== -1"
+"check.point_whole.beyond_2e47" = "== fail"
+"check.point_whole.beyond_2e47.actual" = "== 2147483647"
+"check.beyond_2e32.printed" = "== fail"
+"check.beyond_2e32.printed.actual" = "== \"0\n0\n0\n1073741821\n5\n1\n0\n5\n0\n2\n5\n-2147483648\n-2147483648\n0\n\""
+"check.beyond_5e9.printed" = "== fail"
+"check.beyond_5e9.printed.actual" = "matches \"*Unknown command*\""
+"check.point_beyond.printed" = "== fail"
+"check.point_beyond.printed.actual" = "matches \"*Unknown command*\""
+"check.point_nonwhole.printed" = "== fail"
+"check.point_nonwhole.printed.actual" = "matches \"*Unknown command*\""
+
+[deviations."compiler=orig210,case=no_whole"]
+output = "== \"-2147483648\n-2147483647\n\""
+
+# the port before the fix of #1328: the Long of the low 32 bits as the
+# originals, Data.f its Float; a whole literal from 4294967296 and the
+# forms of point-beyond.bas "Numeric Over Flow" (#1248, #1300)
+[deviations."compiler=port"]
+"data.beyond-2e32.bas" = "== \"error 5 Numeric Over Flow\""
+"data.beyond-5e9.bas" = "== \"error 2 Numeric Over Flow\""
+"data.point-beyond.bas" = "== \"error 3 Numeric Over Flow\""
+"check.no_whole.str" = "== fail"
+"check.no_whole.str.actual" = "== \"-2147483648\""
+"check.no_whole.float_dest" = "== fail"
+"check.no_whole.float_dest.actual" = "== $9A5F44DF"
+"check.no_whole.float_product" = "== fail"
+"check.no_whole.float_product.actual" = "== $800000DF"
+"check.no_whole.float_negative" = "== fail"
+"check.no_whole.float_negative.actual" = "== $80000060"
+"check.compare.float_less" = "== fail"
+"check.compare.float_less.actual" = "== 0"
+"check.compare.cnif_greater" = "== fail"
+"check.compare.cnif_greater.actual" = "== 0"
+"check.compare.cnif_equal" = "== fail"
+"check.compare.cnif_equal.actual" = "== 1"
+"check.data_values.float" = "== fail"
+"check.data_values.float.actual" = "== $9A5F44DF"
+"check.data_values.float_negative" = "== fail"
+"check.data_values.float_negative.actual" = "== $9A5F445F"
+"check.beyond_2e32.printed" = "== fail"
+"check.beyond_2e32.printed.actual" = "matches \"*Unknown command*\""
+"check.beyond_5e9.printed" = "== fail"
+"check.beyond_5e9.printed.actual" = "matches \"*Unknown command*\""
+"check.point_beyond.printed" = "== fail"
+"check.point_beyond.printed.actual" = "matches \"*Unknown command*\""
+
+[deviations."compiler=port,case=no_whole"]
+output = "== \"-2147483648\n-2147483647\n\""

@@ -315,3 +315,37 @@ C4 names `Data.l` with a whole literal only.
 
 Answer: (a) for both. The user: "Q3: (a) für beide". Each `Data` width as its destination (D5). Task 2.1's compile-and-run probe of `Data.f 3000000000` stays as the evidence of today's value (E3); task 2.2 implements and tests both.
 `Point: Q3 (a), Data.f and Data.l with a point as their destination — L2 Possible / I3 Observable / E3 Proven (the user's answer) → Plan`.
+
+## Findings
+
+### Task 2.1: the count before the code
+
+The fix (D1-D5, as committed in task 2.2) as a prototype in the worktree,
+prev build of main (4e1d0ee94), `ctest --preset all -R
+'prev|corpus|compiler_|site_examples'` with an empty `PREV_INTENDED`
+(2026-12-11):
+
+- No CD source changes (`corpus_cd_prev` passed).
+- Test sources whose results change: `compiler-whole-literal-wrap`,
+  `-byte`, `-const`, `-data`, `-long` (#1248: they compile now, 12080 to
+  12188 bytes); `tests/blitz2` `literal-whole-overflow` (compiles, 12060),
+  `const-eval-overflow` (the children `hash-2e31.bas`, `hash-2e32.bas`,
+  `hash-3e9.bas`, `hash-exp.bas` compile), `const-point-whole-value` (the
+  children `asm.bas`, `hash-2e31.bas`, `hash-neg.bas` compile, in all three
+  compiles), `expr-tsr-conv-whole` (16924 -> 16916 bytes), `warn-types`
+  (21056 -> 21048); the `compiler-cli` cases `warn_longwrap`,
+  `warn_decpattern`, `typewarn_r` (their warnings); the site example
+  `page-language-types-1` (`r.l=1e10`, 8020 -> 8012 bytes, its output
+  the same); the new test `compiler-lone-decimal-beyond-long`.
+  `literal-whole-bitpattern`, `const-eval` and `literal-q48-const-whole`
+  (named by D6) do not change; `const-point-whole-value`,
+  `expr-tsr-conv-whole` and the site example are not named by D6.
+- The probe of `Data.f 3000000000` (the bug-orig test, `compiler=port`
+  before the fix): -1.294967E+9 (`$9A5F44DF`), the Float of the Long
+  -1294967296, as the originals; `-3000000000` 1.294967E+9.
+
+The bug-orig test checks the values; the warnings `decwrap` and
+`quickwrap` cannot be asserted there: the test model compiles a `port`,
+`orig195` or `orig210` cell through the editor path, which shows no type
+warning (`tests/README.md`, "The warnings of a compile"). They are
+checked by the `compiler-cli` cases of task 2.2.

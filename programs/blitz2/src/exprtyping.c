@@ -2571,7 +2571,13 @@ static __attribute__((noinline)) void cls_node1(unsigned dest, const struct expr
         if (n->flt)
             o->k = CK_F;        /* Pi: a Float beside every operand */
         else if (!n->point && n->qset && sib == CS_Q48)
-            o->k = CK_Q;        /* beyond the Long range beside a Quick: 48.16 (#1250) */
+            /* beyond the Long range beside a Quick: 48.16 (#1250).
+               BUG(orig) (#1328): only there and in a comparison beside a
+               Byte, Word or Long (#1327); elsewhere a lone decimal literal
+               beyond the Long range is the Long of its low 32 bits, where
+               its calculation 2147483647+1 keeps its exact value (#1321:
+               dc_big wants an operator or a minus sign) */
+            o->k = CK_Q;
         else if (!n->point) {
             o->k = CK_W;
             o->n = (unsigned char)cls_width(n);
