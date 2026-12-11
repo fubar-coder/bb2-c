@@ -9356,3 +9356,12 @@ rows:
     short: "`Poke~0~+&r,~7~` reads all its parameters."
     page: language
     anchor: statements
+  - issue: 1348
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Repeat"
+    text: "A `Repeat` block whose branch back from `Forever` or `Until` spans 64 to 96 KB is \"Repeat Block too large\", as larger ones are; the original compiled it with a branch that landed inside the block, and the program went wrong."
+    short: "A `Repeat` block of 64 to 96 KB is \"Repeat Block too large\"."
+    page: language
+    anchor: statements
