@@ -37,11 +37,11 @@ add_custom_command(TARGET basictest_writer_blitzlib POST_BUILD
 	VERBATIM)
 
 # the check with deliberately broken input (a writer whose decimal routine
-# divides: __udivsi3, __umodsi3) and with the archive above
+# divides: ___amigaos_udivmodsi4) and with the archive above
 basictest_blitzlib_object(basictest_writer_divides broken/writer_divides.c)
 add_test(NAME basictest_writer_check_broken COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM}
 	-DLIB=$<TARGET_FILE:basictest_writer_divides> -P ${BASICTEST_CHECK})
 set_tests_properties(basictest_writer_check_broken PROPERTIES
-	PASS_REGULAR_EXPRESSION "refers[ \n]+to[ \n]+symbols[ \n]+it[ \n]+does[ \n]+not[ \n]+define[^\n]*\n?[^\n]*__u(div|mod)si3")  # CMake wraps long messages
+	PASS_REGULAR_EXPRESSION "refers[ \n]+to[ \n]+symbols[ \n]+it[ \n]+does[ \n]+not[ \n]+define[^\n]*\n?[^\n]*___amigaos_udivmodsi4")  # CMake wraps long messages
 add_test(NAME basictest_writer_check_good COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM}
 	-DLIB=$<TARGET_FILE:basictest_writer_blitzlib> -P ${BASICTEST_CHECK})

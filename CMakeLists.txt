@@ -36,9 +36,10 @@ if(NOT AMIGAOS)
 	message(FATAL_ERROR "Wrong toolchain file ${CMAKE_TOOLCHAIN_FILE}: only AmigaOS (cmake/m68k-amigaos.cmake)")
 endif()
 
-# m68k-amigaos-gcc 16.2-rc27 or later, by what the build relies on
+# m68k-amigaos-gcc 16.2-rc28 or later, by what the build relies on
 # (cmake/check-toolchain.cmake: __saveds, the NDK's inline varargs wrappers,
-# no identical code folding of an __entrypoint routine)
+# no identical code folding of an __entrypoint routine, __far on an object
+# of a struct type defined before)
 include(cmake/check-toolchain.cmake)
 amiga_check_toolchain(${CMAKE_C_COMPILER} ${PROJECT_SOURCE_DIR}/cmake/toolchain)
 
@@ -159,7 +160,8 @@ set_tests_properties(host_emulator PROPERTIES LABELS emulator TIMEOUT ${limit})
 # the toolchain check of the configure step with broken input: a function
 # without __saveds; a varargs wrapper of the NDK's older form (static
 # __stdargs, not inline) that nothing calls; two plain functions of the
-# same body, which gcc folds
+# same body, which gcc folds; an attribute ignored after the struct's
+# definition (a warning) and an object without __far
 add_test(NAME toolchain_saveds_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
 	-DCHECK=saveds -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/saveds-broken.c
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
@@ -175,6 +177,16 @@ add_test(NAME toolchain_icf_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPI
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
 set_tests_properties(toolchain_icf_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "is[ \n]+folded[ \n]+with[ \n]+a[ \n]+function[ \n]+of[ \n]+the[ \n]+same[ \n]+body[^)]*jra[ \n]+_entry_c")  # CMake wraps long messages
+add_test(NAME toolchain_far_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
+	-DCHECK=far -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/far-broken.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+set_tests_properties(toolchain_far_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "gives[ \n]+a[ \n]+warning[^)]*packed")  # CMake wraps long messages
+add_test(NAME toolchain_far_near_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_COMPILER}
+	-DCHECK=far -DSRC=${PROJECT_SOURCE_DIR}/cmake/toolchain/far-near-broken.c
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+set_tests_properties(toolchain_far_near_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "does[ \n]+not[ \n]+put[ \n]+it[ \n]+into[ \n]+\\.bssfar")  # CMake wraps long messages
 
 # ccache and #embed (cmake/ccache.cmake): with this build's compiler
 # launcher, a changed embedded file gives a new object, never a cache hit
