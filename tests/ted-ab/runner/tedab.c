@@ -1105,6 +1105,11 @@ int tedab_340_again(const char *command, int attempts)
     return n >= 6 && !strncmp(command + n - 6, "@FILE@", 6) && (n == 6 || command[n - 7] == ' ');
 }
 
+int tedab_340_cut_again(int state, int timed_out, int hits, const char *command, int attempts)
+{
+    return state == TEDAB_STARTED && timed_out && hits > 0 && tedab_340_again(command, attempts);
+}
+
 double tedab_log_age(const char *path, const struct timespec *now)
 {
     struct stat st;

@@ -1543,6 +1543,7 @@ static int run(FILE *log)
             int *state = calloc(s->n, sizeof *state), *slowed = calloc(s->n, sizeof *slowed);
             double *age = calloc(s->n, sizeof *age);    /* of each run's log, -1 = none */
             int bad = !next || !rs || !state || !slowed || !age;
+            int hits340 = 0;        /* runs of this session that hit #340, so far */
             char sname[16];
             struct timespec now;
 
@@ -1594,6 +1595,20 @@ static int run(FILE *log)
                 if ((hit340(r) || (r->state == TEDAB_SKIPPED && hit340(&runs[s->ids[d]])))
                     && tedab_340_again(r->r.test->command, r->attempts)) {
                     fprintf(log, "%s: %s %s: #340 (a0toname), again\n", me, r->r.test->name,
+                            tedab_combo_names[r->r.combo]);
+                    hits340++;
+                    next[nn++] = s->ids[k];
+                    again++;
+                    continue;
+                }
+                /* the session's limit cut the run off after earlier runs of
+                   the session hit #340: the same layout hits it too, and it
+                   waits in teddrive's timeout, so its log does not move
+                   (tedab_slow_again).  Again like a #340 run, not TIMEOUT */
+                if (tedab_340_cut_again(r->state, st == AMIGA_EMULATION_TIMEOUT, hits340,
+                                        r->r.test->command, r->attempts)) {
+                    fprintf(log, "%s: %s %s: cut off by the time limit in a session with #340 "
+                            "hits (a0toname), again\n", me, r->r.test->name,
                             tedab_combo_names[r->r.combo]);
                     next[nn++] = s->ids[k];
                     again++;

@@ -639,6 +639,27 @@ TEST_CASE("#340 again", "[run]")
     CHECK(tedab_340_again("", 1) == 0);
 }
 
+TEST_CASE("#340 cut off by the limit", "[run]")
+{
+    const char *cmd = "TEDAB:tools/inject pad blitz2:blitz2 @FILE@";
+
+    // a started run the limit cut off, after earlier hits of the session:
+    // again, with the rules of tedab_340_again
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 1, 1, nullptr, 1) == 1);
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 1, 4, cmd, TEDAB_340_ATTEMPTS - 1) == 1);
+    // no hit before it in the session: TIMEOUT stays (or tedab_slow_again)
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 1, 0, nullptr, 1) == 0);
+    // not cut off by the limit, or not a started run
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 0, 1, nullptr, 1) == 0);
+    CHECK(tedab_340_cut_again(TEDAB_ENDED, 1, 1, nullptr, 1) == 0);
+    CHECK(tedab_340_cut_again(TEDAB_NOTRUN, 1, 1, nullptr, 1) == 0);
+    CHECK(tedab_340_cut_again(TEDAB_SKIPPED, 1, 1, nullptr, 1) == 0);
+    // the attempts used up, a command whose last word is not the file
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 1, 1, nullptr, TEDAB_340_ATTEMPTS) == 0);
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 1, 1, cmd, TEDAB_340_ATTEMPTS) == 0);
+    CHECK(tedab_340_cut_again(TEDAB_STARTED, 1, 1, "Execute TEDRUN:work/run.script", 1) == 0);
+}
+
 TEST_CASE("slow session", "[run]")
 {
     // the limit hit a started run whose log was just written: again, once
