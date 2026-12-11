@@ -1,5 +1,6 @@
 # compiler-wend-back-word.test.bas (#1365): the originals compile a While block
 # whose branch back exceeds 32768 bytes (blitz2 1.95 and 2.10)
+fixed-orig = 1365
 exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
 
 [matrix]
