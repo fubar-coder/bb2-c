@@ -18,6 +18,10 @@ DEFTYPE .l
   !CheckEq{r,32768,"addr_difference"}
   r=4+Addr BitMap(512)-o
   !CheckEq{r,4,"addr_second_register"}
+  ; The original's BitMap 512 is a wild slot in stale stack memory, and BitMap
+  ; frees an "old" object when the word +62 is negative: clear that word first
+  ; (on the fixed compiler it is the real, already zero object 512).
+  Poke.w Addr BitMap(512)+62,0
   BitMap 512,16,8,1
   r=Peek.w(o)
   !CheckEq{r,2,"bytes_per_row"}
