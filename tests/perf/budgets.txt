@@ -874,6 +874,13 @@
 # openspec/changes/archive/2026-12-09-q48-to-float/reports/measurement.md).  No other loop
 # converts a 48.16 value to a Float: no budget moves (bq48.wwmulhaddz
 # 354.7, 354.6 against 361: it adds a Quick, not a Float).
+# bfx.derez and bfx.zoomxy tightened by the rifxlib rework for
+# m68k-amigaos-gcc 16.2-rc28 (Derez's line pointers as (An)+, ZoomXY's bits
+# set, cleared and tested by BSET/BCLR/BTST): two runs of ctest --preset perf,
+# derez 1243604.1 and 1243578.2, zoomxy 12366489.1 and 12366549.2 (the larger
+# value plus 1 %, rounded up, plus 3).  Under rc28 before the rework: 1637921.1
+# and 25278744.1 (over the budgets 1525441 and 25209183); under rc27 1510334.0
+# and 24957604.0.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -959,9 +966,9 @@ bfx.emptylong                   3          -  the empty loop again, 150000 itera
 bfx.zoomx2                 820362   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
 bfx.zoomx4                 457715   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
 bfx.zoomx8                 474495   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
-bfx.zoomxy               25209183 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
+bfx.zoomxy               12490218 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
 bfx.reducex2              1075545   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
-bfx.derez                 1525441   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
+bfx.derez                 1256044   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
 bfx.clearbitmap           2313812  2110454.2  ClearBitmap 1,1 (320 x 256 x 3, delay 1: the delay is a busy loop, 0 hangs, #669)
 bfx.fadeinbitmap          3973447  3374912.2  FadeInBitmap 0,1,1 (320 x 256 x 3, delay 1)
 bfx.cpucls                 205059    78694.6  CPUCls 1 (320 x 256 x 3)

@@ -1203,21 +1203,28 @@ yloop:
             carry = 0;
             if (res_value2 <= 16) {
                 UWORD col = 19;
+                const UWORD *ps = (const UWORD *)pos;
+                UWORD *pd = (UWORD *)dstline;
+                ULONG word;                     /* d0 here: value stays as it
+                                                   is (the bit mode, which never
+                                                   runs in the same call, reads
+                                                   only its low word) */
                 maskptr = myline;
                 do {                            /* xloop */
-                    value = W_(pos) & *maskptr++;
-                    pos += 2;
-                    rot = value;
+                    /* (a2)+ and (a3)+: without the barrier gcc walks
+                       both lines by one index, which it spills */
+                    __asm__("" : "+a"(ps), "+a"(pd));
+                    word = *ps++ & *maskptr++;
+                    rot = word;
                     count = res_value3;
                     do {
                         rot = (rot >> 1) | (rot << 31); /* ROR.l #1 */
-                        value |= rot;
+                        word |= rot;
                     } while (count-- != 0);
-                    value = (value & 0xffff0000UL) | (UWORD)(value | carry);
-                    W_(dstline) = (UWORD)value;
-                    dstline += 2;
-                    value = BL_SWAP(value);
-                    carry = (UWORD)value;
+                    word = (word & 0xffff0000UL) | (UWORD)(word | carry);
+                    *pd++ = (UWORD)word;
+                    word = BL_SWAP(word);
+                    carry = (UWORD)word;
                 } while (col-- != 0);
                 goto done_line;
             }
@@ -1301,6 +1308,19 @@ yloop:
 /* the original keeps d1-d7/a0-a6 */
 BLITZ_THUNK(asmderez, asmderez_c, "d1/a0-a1");
 
+/* BSET/BCLR Dn,Dm (the bit number modulo 32 by the instruction): GCC
+   builds 1 << (n & 31) in a register of its own instead */
+BL_ALWAYS_INLINE ULONG ri_bset(ULONG v, LONG n)
+{
+    __asm__("bset %1,%0" : "+d"(v) : "d"(n) : "cc");
+    return v;
+}
+BL_ALWAYS_INLINE ULONG ri_bclr(ULONG v, LONG n)
+{
+    __asm__("bclr %1,%0" : "+d"(v) : "d"(n) : "cc");
+    return v;
+}
+
 /**
  * @brief InitZoomXY source#,dest#,sourceadd,destadd: stores the bitmaps
  * and offsets for ZoomXY.
@@ -1344,7 +1364,8 @@ static void BLITZ_ROUTINE asmzoom_c(ULONG xz BL_REG(d0), ULONG yz BL_REG(d1), UL
     ULONG *bitptr, *destptr, copysrc, pos, nextline, dstline, srcbits, dstbits;
     UWORD count, plane;
     WORD lines;
-    BYTE srcbit, dstbit, cols;
+    LONG srcbit, dstbit;                /* BTST/BSET/BCLR Dn,Dm */
+    BYTE cols;
 
     if (!(UWORD)xz || !(UWORD)yz)
         return;
@@ -1375,11 +1396,11 @@ static void BLITZ_ROUTINE asmzoom_c(ULONG xz BL_REG(d0), ULONG yz BL_REG(d1), UL
             count = xzoom_value;
             dstbits = L_(dstline);
             srcbits = L_(pos);
-            if (!(srcbits & (1UL << (srcbit & 31))))
-                goto clearbits_loop;
+            __asm__ goto("btst %0,%1\n\tjeq %l2" : : "d"(srcbit), "d"(srcbits) : "cc"
+                         : clearbits_loop);
         setbits_loop:
-            dstbits |= 1UL << (dstbit & 31);
-            dstbit = (BYTE)(dstbit - 1);
+            dstbits = ri_bset(dstbits, dstbit);
+            dstbit--;
             if (dstbit < 0)
                 goto setbits_word;
             if (count-- != 0)
@@ -1397,8 +1418,8 @@ static void BLITZ_ROUTINE asmzoom_c(ULONG xz BL_REG(d0), ULONG yz BL_REG(d1), UL
                 goto setbits_loop;
             goto next_bit;
         clearbits_loop:
-            dstbits &= ~(1UL << (dstbit & 31));
-            dstbit = (BYTE)(dstbit - 1);
+            dstbits = ri_bclr(dstbits, dstbit);
+            dstbit--;
             if (dstbit < 0)
                 goto clearbits_word;
             if (count-- != 0)
@@ -1416,7 +1437,7 @@ static void BLITZ_ROUTINE asmzoom_c(ULONG xz BL_REG(d0), ULONG yz BL_REG(d1), UL
                 goto clearbits_loop;
         next_bit:
             L_(dstline) = dstbits;
-            srcbit = (BYTE)(srcbit - 1);
+            srcbit--;
             if (srcbit >= 0)
                 goto xloop;
             srcbit = 31;
