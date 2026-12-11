@@ -2,7 +2,7 @@
 # the result file (basictest_write.c, with the CRC32 of basictest_crc.c),
 # compiled with the Blitz library conventions, stand on its own?  A Blitz
 # library has no libc and no libgcc: a symbol the archive refers to but
-# does not define (a division helper such as __udivsi3, memcpy, ...) fails
+# does not define (a division helper such as ___amigaos_udivmodsi4, memcpy, ...) fails
 # the check, naming it.
 # Runs after the archive is built (POST_BUILD, CMakeLists.txt); the ctest
 # basictest_writer_check_broken gives it a writer that divides.
