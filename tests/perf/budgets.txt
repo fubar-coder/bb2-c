@@ -881,6 +881,10 @@
 # value plus 1 %, rounded up, plus 3).  Under rc28 before the rework: 1637921.1
 # and 25278744.1 (over the budgets 1525441 and 25209183); under rc27 1510334.0
 # and 24957604.0.
+# bgfx.block16 after the blitlib rework for rc28 (Block's plane count after
+# the blit, no DBF set-up before the first blit): two runs, 1007.5 and
+# 1007.6; the rule gives 1021, the budget it has (rc28 before the rework:
+# 1015.1, rc27 1009.7).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)

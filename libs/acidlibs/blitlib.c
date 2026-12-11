@@ -264,6 +264,7 @@ BL_ALWAYS_INLINE void block(const struct bb_shape *shape, const struct bb_bitmap
 blitlib_doblit:
         BL_CUSTOML(cb, 0x54) = (ULONG)*plane++ + off;
         BL_CUSTOMW(cb, 0x58) = size;
+        __asm__("" : "+d"(n));                  /* no DBF: see blitcoll */
     } while (n-- != 0);
 }
 
@@ -285,7 +286,7 @@ BL_ALWAYS_INLINE LONG blitcoll(const struct bb_shape *shape, const struct bb_bit
     cookie = (ULONG)shape->cookie;
     off = offset(bm, x, y);
     size = shape->bltsize;
-    n = bm->flagsdepth - 1;
+    n = bm->flagsdepth;
     do {
         BL_CUSTOML(cb, 0x50) = cookie;
         BL_CUSTOML(cb, 0x48) = (ULONG)*plane++ + off;
@@ -293,7 +294,11 @@ BL_ALWAYS_INLINE LONG blitcoll(const struct bb_shape *shape, const struct bb_bit
         BL_BLITWAIT(cb);
         if (!(*(volatile UBYTE *)(cb + 2) & 0x20))      /* BTST #5: BZERO */
             return -1;
-    } while (n-- != 0);
+        /* the count stays a SUBQ:BNE after the blit: GCC's DBF needs a
+           SUBQ before the loop, in front of the first blit (depth 0: 65536
+           planes, as before) */
+        __asm__("" : "+d"(n));
+    } while (--n != 0);
     return 0;
 }
 
