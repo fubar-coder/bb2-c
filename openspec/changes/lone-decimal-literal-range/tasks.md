@@ -23,7 +23,7 @@ the line `Fixes #1328` of the fix commit.
 
 ## 3. Website draft
 
-- [ ] 3.1 Draft for the coordinator in `reports/site-draft.md`: the row of `site/data/fixoverview.yaml` for #1328 (severity and topic proposed, design D9: level 1, "Compiler"; `text`, `short`, page `expressions`, an anchor), its entry on `site/src/content/docs/docs/compared-with-original/expressions/index.md` (beside #1321's and #1327's), the new wording of #1248's entry (anchor `whole-literal-overflow`) and row (level proposed: 5), and an entry on `extensions.md` "Forms the original refused" for whole literals from 5368709120 up to 2^47-1 if the coordinator takes it. Verify: the draft names every page and row it changes.
+- [x] 3.1 Draft for the coordinator in `reports/site-draft.md`: the row of `site/data/fixoverview.yaml` for #1328 (severity and topic proposed, design D9: level 1, "Compiler"; `text`, `short`, page `expressions`, an anchor), its entry on `site/src/content/docs/docs/compared-with-original/expressions/index.md` (beside #1321's and #1327's), the new wording of #1248's entry (anchor `whole-literal-overflow`) and row (level proposed: 5), and an entry on `extensions.md` "Forms the original refused" for whole literals from 5368709120 up to 2^47-1 if the coordinator takes it. Verify: the draft names every page and row it changes. Done on the coordinator's brief as the site commit itself instead of a draft (#1248 kept at level 4: the port refuses whole numbers beyond 2^47-1 that the originals wrapped, `42949672960000000`).
 
 ## 4. Batch
 

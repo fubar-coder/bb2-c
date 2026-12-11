@@ -542,46 +542,48 @@ as plain text.
 | A number without a fraction in a Quick calculation, such as `q=1.0`, was compiled as a floating-point constant and converted while the program runs. | It is the Quick constant itself: the same value, shorter code. | [#13](https://github.com/fubar-coder/bb2-c/issues/13) |
 | A negative whole constant in a Quick calculation, such as `On` (-1) or a constant `#c=-3`, came out just above its value: `q.q=On` gave -0.0000153, `q=#c` -2.0000153 and `q=1+On` 0.99998. | It is the exact Quick value: -1, -3 and 0. A minus sign before a number or constant, as in `q=-3`, gave the right value in the original too, and `flag=On : flag=NOT flag` toggles the flag as in the original. | [#1208](https://github.com/fubar-coder/bb2-c/issues/1208) |
 | A number with a point and no fraction, such as `2.0`, was read as a whole number where the type so far was whole, so `NPrint 3/2.0` printed 1. | A number with a point is never a whole number: `NPrint 3/2.0` prints 1.5 ([Constants with a point](/docs/compared-with-original/expressions/type-system/#constants)). | [#1231](https://github.com/fubar-coder/bb2-c/issues/1231) |
-| A number with a point or an exponent whose whole part or fraction, read as a whole number, was 8388608 or more, such as `r.l=2147483647.0` or `3.14159265`, was refused with "Numeric Over Flow", and a longer one could wrap: `4294967296.0` became 0. | Each compiles. A number whose written value is whole is that whole number where a whole number is wanted (`r.l=2147483647.0` is 2147483647), and otherwise its value rounded to the nearest Float. "Numeric Over Flow" comes only above the largest Float, and for a named constant beyond the Long range. | [#1239](https://github.com/fubar-coder/bb2-c/issues/1239) |
+| A number with a point or an exponent whose whole part or fraction, read as a whole number, was 8388608 or more, such as `r.l=2147483647.0` or `3.14159265`, was refused with "Numeric Over Flow", and a longer one could wrap: `4294967296.0` became 0. | Each compiles. A number whose written value is whole is that whole number where a whole number is wanted (`r.l=2147483647.0` is 2147483647), and otherwise its value rounded to the nearest Float. "Numeric Over Flow" comes only above the largest Float, and for a named constant beyond 140737488355327 (2^47-1). | [#1239](https://github.com/fubar-coder/bb2-c/issues/1239) |
 | A number with a fraction read as a Quick, as in `x.q=30000.3` or `Data.q 30000.3`, was first rounded to a Float, so one of 128 and more could lose precision: `x.q=30000.3` was 30000.30078. | It is the written value, cut down to the Quick's steps of 1/65536: `x.q=30000.3` is 30000.29999. A Float keeps its value, also when it goes into a Quick later. | [#1250](https://github.com/fubar-coder/bb2-c/issues/1250) |
 | A calculation of numbers with a point, written out as a constant, was worked out with each number's binary value instead of the decimals written. The result came out a little off: `q.q=0.7*10` was 6.99997, `q.q=1.3*10` 12.99988, `q.q=-1.3*10` -12.99988, and `f.f=0.1*3*10` was not exactly 3. | The calculation is worked out with the decimals as written and rounded once to the type of the result: `q.q=0.7*10` is 7, `q.q=1.3*10` is 13, `q.q=-1.3*10` is -13, `f.f=0.1*3*10` is exactly 3, and `q.q=0.1*3` is 0.29999 (the Quick just below 0.3) instead of 0.29997. A calculation with variables still runs in floating point while the program runs, so `f.f=a*3*10` can differ from the constant in the last digit. | [#1292](https://github.com/fubar-coder/bb2-c/issues/1292) |
 | A number with an exponent from about 9.0E+18 to 9.22E+18, such as `f.f=9E+18` or `Data.f 9E+18`, was read as the largest Float, 9.223371E+18, which is 2.4 % too large for `9E+18`. A number above the largest Float, such as `9.5E+18`, was read as the largest Float too, without an error. | Each number below the largest Float is its value rounded to the nearest Float. A number above it, such as `9.5E+18`, is the compile error "Numeric Over Flow". | [#1294](https://github.com/fubar-coder/bb2-c/issues/1294) |
 
 #### A whole number of 4294967296 and more {#whole-literal-overflow}
 
-The original read a whole number written without a point in a way that
-could overflow without notice: many numbers of 4294967296 (2^32) and more
-wrapped round, and the program went on with a wrong value, while others
-gave "Numeric Over Flow". The port refuses such a number with
-"Numeric Over Flow" at its line.
+The original read a whole number written in decimal digit by digit into
+a Long and checked only part of each step. Many numbers of 4294967296
+(2^32) and more wrapped round without a message, and the program went on
+with the wrapped value. Others stopped the compile with "Numeric Over
+Flow", among them every number from 5368709120 to 10000000000:
 
 ```
-; original: compiles, r is 0     port: "Numeric Over Flow"
+; original: r is 0                 port: r is 0, warning decwrap
 r.l=4294967296
-; original: compiles, b is 5     port: "Numeric Over Flow"
-b.b=4294967301
-; original: compiles, r is -1    port: "Numeric Over Flow"
+; original: "Numeric Over Flow"    port: r is 1410065408, warning decwrap
+r.l=10000000000
+; original: r is -1                port: r is -1, warning decwrap
 r.l=47244640255
+; original: r is 0                 port: "Numeric Over Flow"
+r.l=42949672960000000
 ```
 
-The same holds for `Data.l` (`Data.l 4294967297` stored 1), a constant
-definition (`#c=4294967297` was 1), an array size and `CNIF`. A number
-from 2147483648 to 4294967295 stays the Long with the same bits, as in
-the original: `r.l=4294967295` is -1, and `-2147483648` is the smallest
-Long. Beside a Quick, a calculation is computed in the 48.16 format
-([How the port chooses the type](/docs/compared-with-original/expressions/type-system/#rule)),
-and there a whole number up to 140737488355327 (2^47-1) is accepted with
-its written value, also when it is compared with a Quick
-([A Quick compared with a whole number beyond the Long range](#quick-compare-beyond-long)).
-So is a number written in decimal that is compared with a Byte, Word or
-Long
-([A whole number beyond the Long range compared with a Byte, Word or Long](#whole-cmp-beyond-long)).
-A calculation of whole numbers, such as `65536*65536`, is not refused:
-it keeps its exact value up to the same limit
-([A calculation of whole numbers beyond the Long range](#decimal-calc-beyond-long)).
+The port reads every whole number up to 140737488355327 (2^47-1) with
+its written value
+([A single whole number beyond the Long range](#lone-decimal-beyond-long)).
+Where a whole number is needed, such as in a Byte, Word or Long
+destination, `Data.l`, a named constant, an array size or `CNIF`, it
+keeps its low 32 bits, the value the original gave where it did not
+refuse the number: `Data.l 4294967297` stores 1, and `#c=4294967297`
+is 1. blitz2-compiler names each such place with the warning `decwrap`
+([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
+`Data.b`, `Data.w` and `Data.q` refuse a whole number of 4294967296 and
+more with "Numeric Over Flow". A whole number beyond 2^47-1 is "Numeric
+Over Flow" everywhere; the original wrapped some of them, as in the last
+line above.
 
-**What to change:** write the value you meant. A number beyond the Long
-range needs a point, such as `4294967296.0`, which is a Float.
+**What to change:** nothing where the program compiled with the original:
+the value is the same, only the warning is new. Where you meant the
+wrapped value, write it (`r.l=0` instead of `r.l=4294967296`). A number
+beyond 2^47-1 needs a point, such as `1e15`, which is a Float.
 
 Issue: [A whole-number literal from 2^32 wraps silently (#1248)](https://github.com/fubar-coder/bb2-c/issues/1248).
 
@@ -728,6 +730,59 @@ program relies on the Long with the same bits, write the number with
 `$`: `l<$80000000` instead of `l<2147483648`.
 
 Issue: [A lone decimal literal beyond the Long range compared with a Byte, Word or Long takes its low 32 bits (If l<2147483648 is false) (#1327)](https://github.com/fubar-coder/bb2-c/issues/1327).
+
+#### A single whole number beyond the Long range {#lone-decimal-beyond-long}
+
+```
+k.l=1 : h.f=0.5
+; original: -2147483648            port: 2.147483E+9
+NPrint 2147483648
+; original: -2147483647            port: 2.147483E+9
+NPrint k+2147483648
+; original: f is -1.294967E+9      port: f is 3E+9
+f.f=3000000000
+; original: g is -1.073741E+9      port: g is 1.073741E+9
+g.f=h*2147483648
+End
+```
+
+A Long holds the whole numbers from -2147483648 to 2147483647. The
+original read a larger whole number written in decimal as the Long with
+the same low 32 bits wherever it stood, so `NPrint`, `Str$`, a Float
+variable and a condition all got the wrapped number. A calculation such
+as `2147483647+1` keeps its exact value in the port
+([A calculation of whole numbers beyond the Long range](#decimal-calc-beyond-long)),
+and the port reads a single number up to 140737488355327 (2^47-1), also
+with a minus sign, in the same way:
+
+* Where no whole number is needed, it is the number as written: in
+  `NPrint` and `Str$`, under a Float destination, beside a Float, in
+  `Data.f`, as a condition and in the comparisons of `CNIF`.
+  `Str$(4294967296)` is "4.294967E+9", `If 4294967296` is true, and
+  `CNIF 2147483648>0` is true.
+* Under a Quick destination the whole number wraps to the Quick's range,
+  with the warning `quickwrap`: `q.q=4294967295` is -1.
+* Where a whole number is needed, it keeps its low 32 bits, as in the
+  original: a Byte, Word or Long destination or typed parameter,
+  `Data.l`, a named constant, an array index or size, `Dc`, the inline
+  assembler and the operand of a shift or of `AND`, `OR` and `EOR`.
+  `r.l=4294967295` is -1 and `#k=2147483648` is -2147483648.
+  blitz2-compiler names each such place with the warning `decwrap`;
+  `-2147483648`, the smallest Long, gives none.
+
+A number with a point or an exponent whose value is whole, such as
+`1e10` or `4294967297.0`, is taken the same way where a whole number is
+needed: `r.l=1e10` is 1410065408 and `w.w=1e10` is -7168, with the
+warning `decwrap`. The original gave the largest Long, 2147483647, and
+-1. Comparisons with a Quick, Byte, Word or Long follow their own
+entries above. None of the programs on the Blitz Basic 2 CD changes its
+result.
+
+**What to change:** nothing where you meant the number written. Where a
+program needs the Long with the same bits, write the number with `$`:
+`NPrint $80000000` prints -2147483648.
+
+Issue: [A lone decimal literal beyond the Long range outside a comparison takes its low 32 bits silently (NPrint 2147483648) (#1328)](https://github.com/fubar-coder/bb2-c/issues/1328).
 
 #### A calculation with a point whose value is whole {#point-calc-whole-cmp}
 

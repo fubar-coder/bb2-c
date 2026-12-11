@@ -185,7 +185,7 @@ Five more warnings name a conversion that loses a value:
 
 * `longwrap`, when a Float that the compiler knows while compiling is
   beyond the range of a Long and wraps around as it is stored in one
-  (`r.l=1e10` is 1410065408);
+  (`r.l=3000000000.5`);
 * `quickwrap`, when a whole constant loses bits as it is stored in a
   Quick: a number written with `$` or `%` that needs more than 16 bits
   (`fl.q=$10000` is 0), or any other one beyond -32768 to 32767
@@ -198,11 +198,13 @@ Five more warnings name a conversion that loses a value:
   `BitClr` or `BitChg` (`b LSL 1.5` shifts by 1, `b AND 2.5` is
   `b AND 2`). A number such as `2.0`, with nothing to cut, and a
   constant that is shifted, as in `1.5 LSL b`, do not warn;
-* `decwrap`, when a calculation of whole numbers written in decimal is
-  beyond the range of a Long and keeps only its low 32 bits where a whole
-  number is needed, as in a Long destination, a named constant or the
-  operand of a shift (`l.l=2147483647+1` is -2147483648)
-  ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)).
+* `decwrap`, when a whole number written in decimal, or a calculation of
+  such numbers, is beyond the range of a Long and keeps only its low 32
+  bits where a whole number is needed, as in a Long destination, a named
+  constant or the operand of a shift (`l.l=2147483647+1` is -2147483648,
+  `r.l=4294967295` is -1, `r.l=1e10` is 1410065408)
+  ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long),
+  [A single whole number beyond the Long range](/docs/compared-with-original/expressions/#lone-decimal-beyond-long)).
 
 One more warning, `decpattern` ("Decimal constant compared as a bit
 pattern"), names a comparison in which `=`, `<>` or a `Case` reads a

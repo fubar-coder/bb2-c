@@ -245,13 +245,47 @@ low 32 bits of the product). With `q=0.25`, `r.l=q*5368709117` gives
 
 Under a bit operator a constant with a point stays a Float, and
 `q AND 40000.5` is refused with "Illegal Operator for Type", as in the
-original. Elsewhere a whole constant beyond the Long range is refused
-([A whole number of 4294967296 and more](/docs/compared-with-original/expressions/#whole-literal-overflow)).
+original. Elsewhere a whole constant beyond the Long range is its
+written value, or its low 32 bits where a whole number is needed
+([A single whole number beyond the Long range](/docs/compared-with-original/expressions/#lone-decimal-beyond-long)).
 
 **What to change.** Nothing. A source that must also compile with the
 original keeps such constants away from Quick operands.
 
 Issue: [Read Quick (16.16) and 48.16 constants from their decimal text, without the FFP detour (#1250)](https://github.com/fubar-coder/bb2-c/issues/1250).
+
+### Whole numbers from 5368709120 {#whole-numbers-from-5368709120}
+
+**What happened.** The original read a whole number written in decimal
+digit by digit into a Long. A number beyond the Long range wrapped round
+without a message, unless a step of the reading overflowed; then the
+compile stopped with "Numeric Over Flow". That happens for every number
+from 5368709120 to 10000000000, and for some larger ones:
+
+```
+q3.q=10000000000 : NPrint q3
+r4.l=47244640255 : NPrint r4
+NPrint 10000000000
+End
+```
+
+stopped with "Numeric Over Flow" in line 1. Without the two lines with
+10000000000 it compiled, and r4 was -1.
+
+**With the port.** A whole number up to 140737488355327 (2^47-1)
+compiles. Where no whole number is needed it keeps its written value,
+and where one is needed it keeps its low 32 bits, as the original's
+wrapped numbers did. The program prints `-7168`, `-1` and `1E+10`.
+blitz2-compiler gives the warning `quickwrap` for the first line and
+`decwrap` for the second
+([A single whole number beyond the Long range](/docs/compared-with-original/expressions/#lone-decimal-beyond-long)).
+
+**What to change.** Nothing. A source that must also compile with the
+original writes the number with a point, such as `1e10`, where it means
+a Float.
+
+Issues: [A whole-number literal from 2^32 wraps silently (#1248)](https://github.com/fubar-coder/bb2-c/issues/1248),
+[A lone decimal literal beyond the Long range outside a comparison takes its low 32 bits silently (NPrint 2147483648) (#1328)](https://github.com/fubar-coder/bb2-c/issues/1328).
 
 ### `PlayWait` without a tape number {#playwait-without-tape}
 

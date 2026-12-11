@@ -177,6 +177,8 @@ The same product of two Long variables is a Long and wraps in both. A
 whole destination takes the low 32 bits of such a value, as in the
 original, and blitz2-compiler names that with the warning `decwrap`
 ([A calculation of whole numbers beyond the Long range](/docs/compared-with-original/expressions/#decimal-calc-beyond-long)).
+A single number such as `2147483648` is read in the same way
+([A single whole number beyond the Long range](/docs/compared-with-original/expressions/#lone-decimal-beyond-long)).
 
 ## A chain under a Long {#chains}
 
@@ -302,8 +304,10 @@ z.q=l : NPrint Hex$(Peek.l(&z))        ; original: 86A00000      port: 86A00000
 the original cut it towards zero. A Float beyond
 the Long range wraps around to its low 32 bits, as a Long calculation
 does; the original stopped at the largest Long. Where the compiler sees
-this at compile time, as in `r.l=1e10`, blitz2-compiler gives the warning
-`longwrap`.
+this at compile time, as in `r.l=3000000000.5`, blitz2-compiler gives the
+warning `longwrap`. A number whose value is whole, such as `1e10`, is
+read as that whole number and gives the warning `decwrap` instead
+([A single whole number beyond the Long range](/docs/compared-with-original/expressions/#lone-decimal-beyond-long)).
 
 A Long of 100000 does not fit a Quick, and in both it wraps around to
 -31072 ($86A00000), as a Word would. A product or a quotient beyond the
