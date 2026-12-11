@@ -488,7 +488,7 @@ UWORD getchar_(void)
                keeps it as the asm keeps d3, d5 and d6 */
             memcpy(cmakebak, namebuff, 128);
             numsave(&num);
-            val = evalconst2(&term, NULL);        /* get constant into d3 */
+            val = evalconst2(&term);        /* get constant into d3 */
             numrestore(&num);
             if (term != '~')
                 syntaxerr();                /* cmake stays set (cleared per pass) */
@@ -859,7 +859,6 @@ NORETURN void illdiserr(void) { err("Illegal Displacement"); }                  
 NORETURN void illsizeerr(void) { err("Illegal Assembler Instruction Size"); }                /* blitz2.s:7407 */
 NORETURN void illeaerr(void) { err("Illegal Assembler Addressing Mode"); }                   /* blitz2.s:7410 */
 NORETURN void nolocerr(void) { err("Illegal Local Name"); }                                  /* blitz2.s:7416 */
-NORETURN void fpconerr(void) { err("Fractions Not allowed in Constants"); }                  /* blitz2.s:7419 */
 NORETURN void syntaxerr(void) { err("Syntax Error"); }                                       /* blitz2.s:7422 */
 NORETURN void typeerr(void) { err("Duplicated Type"); }                                      /* blitz2.s:7425 */
 NORETURN void laberr(void) { err("Illegal Label Name"); }                                    /* blitz2.s:7428 */

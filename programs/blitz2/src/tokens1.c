@@ -345,7 +345,7 @@ void docnif(UWORD c)
     stackcheck();
     c = ext_cnifstart(c);
     (void)c;
-    value = evalconst(NULL, NULL);
+    value = evalconst(NULL);
     ext_cnifend();
     bakup();
     compare(numcom(value), 5);                  /* asm comment says beq: index 5 = cifne */
@@ -546,10 +546,10 @@ void dodcb(UWORD c)
     ULONG cnt, val;
 
     size = getsize2(c);
-    cnt = evalconst2(&c, NULL);
+    cnt = evalconst2(&c);
     if (c != ',')
         syntaxerr();
-    val = evalconst2(&c, NULL);                       /* to put in memory */
+    val = evalconst2(&c);                       /* to put in memory */
     /* Fixed (#37): a count of 0 emits nothing (no alignment either), a
        negative one is "Illegal Constant"; the original's do-while loops
        made 2^32 copies for 0 and took a negative count as unsigned */
@@ -598,7 +598,7 @@ void zeropc(ULONG to)
 void dods(UWORD c)
 {
     UWORD size = getsize2(c);
-    ULONG n = evalconst2(NULL, NULL);
+    ULONG n = evalconst2(NULL);
 
     zeropc(pc + (n << size));
 }

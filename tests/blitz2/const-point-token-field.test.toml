@@ -1,0 +1,25 @@
+# const-point-token-field.test.bas: a bug of the port (#1355), not of the
+# original: the originals refuse every literal with a point in a constant
+# evaluation ("Illegal Constant Expression", blitz2 1.95 and 2.10), so the
+# cells are the port's only and the test declares no deviations (the
+# originals' refusal is the kind-B row of docs/blitz2/deviations.md, #1297)
+fixed = 1355
+
+[matrix]
+libs = ["clib", "cd"]
+
+[data]
+"field-frac.bas" = "basic-compile"
+"tokejsr-whole.bas" = "basic-compile"
+"tokejsr-form.bas" = "basic-compile"
+"tokejsr-plain.bas" = "basic-compile"
+"tokejsr-neg.bas" = "basic-compile"
+"tokejsr-frac.bas" = "basic-compile"
+
+[asserts]
+"data.field-frac.bas" = "== \"error 5 Illegal Constant Expression\""
+"data.tokejsr-whole.bas" = "== ok"
+"data.tokejsr-form.bas" = "== ok"
+"data.tokejsr-plain.bas" = "== ok"
+"data.tokejsr-neg.bas" = "== \"error 3 Illegal TokeJsr token number\""
+"data.tokejsr-frac.bas" = "== \"error 3 Illegal Constant Expression\""

@@ -19,11 +19,11 @@
 
 /* DIFF: the asm leaves results in d3/d6 that callers in other chunks read
    after a number fetch or evalconst (Data checks d3 < 65536, docnif/numcom
-   tests d3, evalconst callers test d6 != 0 = "was a float" -> error).
+   tests d3; the evalconst callers' d6 test "was a float" -> error is not
+   kept, #1355).
    C hands them over explicitly: fetchdata's *raw (d3: the value before
-   the type conversion and before Data '-'), evalconst's return value (d3)
-   and *isfloat (d6: 0 = integer, != 0 = float).  Inside libcall.c the two
-   registers stay (numval, numfloat; see there). */
+   the type conversion and before Data '-'), evalconst's return value (d3).
+   Inside libcall.c the two registers stay (numval, numfloat; see there). */
 
 /* No asm counterpart (#1360): the state of the number fetch (asm d3, d5,
    d6; the port's digit string and its flags) that a fetch routine holds
@@ -236,14 +236,13 @@ BOOL ifchar(UWORD *c);
    "Illegal Constant Expression" (evalunit).  pc, libat, regat, nomemleft,
    lasta6, cfetchmode are restored afterwards.  Returns the value (asm
    d3); *c (may be NULL) = next
-   char/token from reget (eos(*c) = asm Z); *isfloat (may be NULL) = asm
-   d6, != 0 if the constant is a float.
+   char/token from reget (eos(*c) = asm Z).
    Errors: conmemerr and anything from the evaluator; the error handler
    restores libat from oldlibat. */
-ULONG evalconst2(UWORD *c, WORD *isfloat);
-ULONG evalconst3(UWORD *c, WORD *isfloat);
+ULONG evalconst2(UWORD *c);
+ULONG evalconst3(UWORD *c);
 /* blitz2.s:11871 evalconst - bakup, then evalconst2 */
-ULONG evalconst(UWORD *c, WORD *isfloat);
+ULONG evalconst(UWORD *c);
 
 /* blitz2.s:11934 oldlibat - libat saved by the outermost evalconst2 */
 extern ULONG oldlibat;

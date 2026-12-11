@@ -49,7 +49,7 @@ BOOL ext_newsyntax(void)
    calls setfpumode with 0 (2 with the FPU bit), move.l #m,d0 first. */
 static void dooptimize(void)
 {
-    ULONG v = evalconst(NULL, NULL);
+    ULONG v = evalconst(NULL);
 
     optflags = (UWORD)(v & 0x1f);
     if (optflags & OPT_FPU)
