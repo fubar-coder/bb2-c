@@ -1,13 +1,14 @@
-# literal-whole-overflow.test.bas: the compile fails at the line of the
-# literal in the port and in the original, and nothing runs
+# literal-whole-overflow.test.bas: the port takes the low 32 bits of the
+# literal (#1328); the original refuses it at its line and nothing runs
+fixed-orig = 1328
 exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
 
 [matrix]
 compiler = ["port", "orig195"]
 libs = ["cd", "clib"]
 
-[asserts]
-compile = "== \"error 9 Numeric Over Flow\""
+[deviations."compiler=orig195"]
+compile = "== \"error 12 Numeric Over Flow\""
 "end.case" = "not exists"
 "end.run" = "not exists"
 rc = "not exists"

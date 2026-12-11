@@ -170,8 +170,6 @@ void constrec(struct exprnode *l);
 struct p5lit {
     int64_t q;                  /* its written value as 48.16, the magnitude cut down */
     BOOL qset;                  /* q is set (exprtyping_node.qset) */
-    BOOL wide;                  /* a whole literal the reader refuses unless it is a 48.16
-                                   constant (its shifts overflowed: "Numeric Over Flow") */
     BOOL dset;                  /* a literal with a point whose written value is exactly
                                    dsig * 10^dexp (its digits kept, none dropped that was not 0) */
     int dexp;
@@ -179,8 +177,8 @@ struct p5lit {
 };
 void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULONG whole, ULONG ffp,
                  const struct p5lit *lit);
-/* the typing pass takes the constant fetched next (p5constleaf): a
-   literal that is refused unless it is a 48.16 constant is left to it */
+/* the typing pass takes the constant fetched next (p5constleaf): a whole
+   literal from 2^32 is read there (#1328), else refused by the reader */
 BOOL p5takesconst(void);
 /* the Case evaluated next belongs to a 48.16 Select: a literal there is
    read as a 48.16 constant (#1250; set by docase, cleared by p5end) */
@@ -189,6 +187,11 @@ extern BOOL evalcase48;
    width (8, 16, 32; 0 none), the Case compared as an equality (#1321;
    set by docase, cleared by it after the evaluation) */
 extern UBYTE evalcasew;
+/* the Case evaluated next is a constant evaluated again in the type of
+   its Select (selcasefits): an equality, its decwrap not given (#1328:
+   Case 4294967295 of a Long Select is the bit pattern, decpattern; set
+   and cleared by docase) */
+extern BOOL evalcaseagain;
 /* the evaluation read next is a condition (If, While, Until: doif2): a
    48.16 value without a wanted type is tested as itself (the pass's FIT);
    every other consumer without a type word takes such a value as an

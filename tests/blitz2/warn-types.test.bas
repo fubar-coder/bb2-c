@@ -7,7 +7,7 @@
 ; destination), shiftfrac (a whole right shift under a Quick
 ; destination), shiftwrap (a left shift of a Quick at the top under a
 ; Quick destination), longwrap (a Float constant beyond the Long range under a
-; Long destination), datafrac (a Data.b value with a fraction), quickwrap
+; Long destination; 1e15, beyond 2^47-1: 1e10 gives decwrap, #1328), datafrac (a Data.b value with a fraction), quickwrap
 ; (a whole constant beyond 16 bits under a Quick destination), constfrac
 ; (the fraction of a constant cut as a bit operand), decwrap (a decimal
 ; calculation beyond the Long range under a Long destination), decpattern
@@ -20,7 +20,7 @@
   f1.f=q/100
   a.q=1 LSR 7
   qs.q=1 : b.q=qs LSL 16
-  r.l=1e10
+  r.l=1e15
   fl.q=$10000
   b3.b=3 : cf.b=b3 AND 1.5
   dw.l=2147483647+1

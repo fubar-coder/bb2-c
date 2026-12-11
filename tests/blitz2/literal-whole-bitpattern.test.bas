@@ -1,8 +1,9 @@
-; literal-whole-bitpattern (#1248) - the whole literals that keep
-; compiling when a literal of 2^32 and more is refused: up to 4294967295
-; a whole literal is the Long of its bit pattern, as in the original
-; (spec compiler/expression-types, "A whole literal that does not fit a
-; Long is refused", scenario "The bit patterns of a Long stay").
+; literal-whole-bitpattern (#1248) - up to 4294967295 a whole literal
+; under a Long destination and as a Data.l value is the Long of its bit
+; pattern, as in the original (spec compiler/expression-types, "A lone
+; decimal whole literal beyond the Long range is read as its decimal
+; calculation", scenario "The bit patterns of a Long stay"; from
+; 2147483648 with the warning decwrap, #1328).
 ; Correct: the values below, in the port and in the original.
 !TestCase{bit_patterns}
   r.l=2147483647

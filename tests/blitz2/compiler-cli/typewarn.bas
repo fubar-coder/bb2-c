@@ -7,7 +7,7 @@ NPrint q+w/2
 f1.f=q/100
 a.q=1 LSR 7
 b.q=1 LSL 16
-r.l=1e10
+r.l=1e15
 NPrint x
 NPrint f1
 NPrint a
