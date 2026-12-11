@@ -1,0 +1,23 @@
+# compiler-wend-back-word.test.bas (#1365): the originals compile a While block
+# whose branch back exceeds 32768 bytes (blitz2 1.95 and 2.10)
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
+
+[data]
+"while-32758.bas" = "basic-compile"
+"while-32760.bas" = "basic-compile"
+
+[asserts]
+"data.while-32758.bas" = "== \"error 4 If Block too Large\""
+"data.while-32760.bas" = "== \"error 4 If Block too Large\""
+
+[deviations."compiler=orig195"]
+"data.while-32758.bas" = "== ok"
+"data.while-32760.bas" = "== ok"
+
+[deviations."compiler=orig210"]
+"data.while-32758.bas" = "== ok"
+"data.while-32760.bas" = "== ok"
