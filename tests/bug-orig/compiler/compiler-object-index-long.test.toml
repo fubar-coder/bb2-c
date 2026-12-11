@@ -1,6 +1,8 @@
 # compiler-object-index-long.test.bas: the original addresses BitMap 512 with
 # a word offset, 32768 bytes before BitMap 0; BitMap 512, Use and Plot work
-# on other memory
+# on other memory.  The wild slot lies in the program's own stack; the test
+# clears its word +62 first.  The end is still declared as memory corruption
+# (tests/README.md, "Alternative ends")
 fixed-orig = 939
 jobline = ["max=160|513"]
 
@@ -15,3 +17,8 @@ jobline = ["max=160|513"]
 "check.object_index_long.own_memory.actual" = "== 0"
 "check.object_index_long.plotted_byte" = "== fail"
 "check.object_index_long.plotted_byte.actual" = "== 0"
+
+[ends."compiler=orig195"]
+reason = "the original addresses a wild slot (#939), a write into memory it does not own: its end is not defined, it may crash, hang or return"
+abnormal = ["any"]
+returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.object_index_long.addr_difference == fail"]
