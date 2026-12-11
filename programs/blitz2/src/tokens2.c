@@ -908,6 +908,11 @@ void doendif2(struct ifnode *node, UWORD kind)
         ULONG at;
         pokewd(0x6000);
         at = pc;
+        /* BUG(orig) (#1365): no range check of the branch back; only the branch
+           forward (dist below) is compared with 32768.  The branch back is
+           longer by the code of the condition, so a While block whose
+           forward branch just fits gets a positive word here and Wend
+           jumps about 32 KB forward (test compiler-wend-back-word). */
         pokewd(node->startpc - at);
     }
     dist = pc - node->brapc + 2;
