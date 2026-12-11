@@ -14,7 +14,7 @@
  *
  * While the command runs, intuition's CloseWindow is patched (a window
  * opened at the address of a closed one counts as new) and dos's Open
- * (did TED open the file argument as it is, #340).  The stubs of the
+ * (did TED open the file argument split wrongly, #340).  The stubs of the
  * patches and their data are in a block that is never freed
  * (patchblock.h); the patches are removed at the end, and a call still
  * inside one is waited for.
@@ -83,8 +83,8 @@
  *                            out); its failure does not end the script
  *
  * A failing command writes "FAIL step N reason" into the result file at
- * once (with " (#340: ...)" behind it if TED did not open the file argument as
- * it is), then the rescue: as long as the program runs and its target window
+ * once (with " (#340: ...)" behind it if TED opened the file argument split
+ * wrongly), then the rescue: as long as the program runs and its target window
  * becomes idle (at most 8 rounds, 15 s): main window -> menu QUIT, file
  * requester -> Cancel, TED requester -> gadget 1 if it is an ENDGADGET (yes
  * on the erase requester, OK on error/version requesters) else Esc.  If the
@@ -240,18 +240,18 @@ static struct pbhead *td_open;
 #define td_ncl (td_close->ncl)
 static ULONG td_sawcl;          /* closes handled by td_scan */
 
-/* Open is patched too: did TED open the file argument as it is, or split
-   wrongly by a0toname (#340: it compares the caller's d0, blitz2's LoadSeg
-   result, instead of the characters; low byte '/' turns "dir/name.bb"
-   into "dir/name.b/b", ':' into no file at all)? */
+/* Open is patched too: did TED open the file argument split wrongly by
+   a0toname (#340: it compares the caller's d0, the LoadSeg result of
+   blitz2's default debugger, instead of the characters; low byte '/' turns
+   "dir/name.bb" into "dir/name.b/b")?  The low byte ':' cannot occur: d0
+   is a seglist BPTR, odd, or 0 when that LoadSeg failed. */
 static const char *td_farg;     /* the last argument, NULL: none */
 static char td_fsplit[256];     /* its wrong split */
-volatile int td_fseen;          /* 1: opened as it is, 2: split wrongly */
+volatile int td_fseen;          /* 2: split wrongly (bit 1 is unused) */
 void td_openc(const char *name)
 {
     if (!td_farg || !name) return;
-    if (!strcmp(name, td_farg)) td_fseen |= 1;
-    else if (!strcmp(name, td_fsplit)) td_fseen |= 2;
+    if (!strcmp(name, td_fsplit)) td_fseen |= 2;
 }
 
 /* new windows of this tick, logged after UnlockIBase */
@@ -1235,8 +1235,6 @@ static void td_main(void)
             strncat(r, td_why, 100);
             if (td_farg && (td_fseen & 2))
                 strcat(r, " (#340: TED opened the file name split wrongly)");
-            else if (td_farg && strpbrk(td_farg, ":/") && td_seq && !(td_fseen & 1))
-                strcat(r, " (#340: TED did not open the file)");
             strcat(r, "\n");
             td_writefile("result", r);
             failed = 1;
