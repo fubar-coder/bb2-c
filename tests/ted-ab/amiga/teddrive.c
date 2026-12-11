@@ -541,6 +541,7 @@ static struct Window *td_reqw;          /* of the last wait req/freq */
 static UBYTE *td_reqtitle;
 static const char *td_why;              /* reason of the last failure */
 static int td_settled;                  /* target idle, nothing sent since */
+static int td_failfast = 1;             /* a wait fails once #340 is seen (not in the rescue) */
 
 /* has w gadgets with all labels? (IBase locked) */
 static int td_haslabels(struct Window *w, char **labels, int n)
@@ -656,6 +657,12 @@ static int td_wait(int what, char **args, int nargs)
             idles = 0;
         if (td_exited && what != W_EXIT && what != W_SETTLE) {
             td_why = "program exited";
+            return 0;
+        }
+        /* TED opened the file name split wrongly (#340): the run is lost,
+           fail now instead of sitting out the script's timeout */
+        if (td_failfast && td_farg && (td_fseen & 2)) {
+            td_why = "wrong file name split seen";
             return 0;
         }
         if (td_now() > end) {
@@ -1103,6 +1110,7 @@ static void td_rescue(void)
     int round;
 
     td_timeout = 3 * TD_TICKS;
+    td_failfast = 0;
     for (round = 0; round < 8 && !td_exited && td_now() < end; round++) {
         struct Window *w = 0;
         UBYTE *title = 0;
