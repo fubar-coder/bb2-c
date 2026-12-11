@@ -339,7 +339,13 @@ ULONG fetchnum(UWORD c, UWORD *type, BOOL data)
            2^32 as a 48.16 constant of its written value (#1250) and
            refuses it in every other place; where it does not take the
            constant (Data, #c=, Dim, CNIF, ...) it is refused here, and
-           beyond 2^47-1 everywhere */
+           beyond 2^47-1 everywhere.
+           BUG(orig) (#1328): outside a comparison beside a Quick, a Byte,
+           a Word or a Long a lone decimal literal beyond the Long range
+           is the Long of its low 32 bits (NPrint 2147483648 prints
+           -2147483648, f.f=3000000000 is -1.294967E+9, Data.f 3000000000
+           the Float of that Long), not the decimal calculation of its
+           value as 2147483647+1 is (#1321) */
         unsigned fl = 0;
         int64_t m = decq48(0, 0, &fl);
         BOOL wide = (fl & EXA_OVF) || m >= (int64_t)1 << 48;
