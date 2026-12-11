@@ -1597,15 +1597,15 @@ BOOL ifchar(UWORD *c)
  * =================================================================== */
 
 /* blitz2.s:11871 evalconst */
-ULONG evalconst(UWORD *c, WORD *isfloat)
+ULONG evalconst(UWORD *c)
 {
     bakup();
-    return evalconst2(c, isfloat);
+    return evalconst2(c);
 }
 
 /* blitz2.s:11880 evalconst2 - evaluate a constant at a5...  get long
-   into d3 (d6=0) or ffp into d3 (d6<>0) */
-ULONG evalconst2(UWORD *c, WORD *isfloat)
+   into d3 */
+ULONG evalconst2(UWORD *c)
 {
     UWORD s_regat = regat;
     ULONG s_pc, s_libat;
@@ -1641,7 +1641,7 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
 
     /* the value the typing pass
        folded (evalunit refuses one it does not know); no code is written
-       or run (numfloat stays the last number's, as the code left d6) */
+       or run */
     numval = constvalue;
     constknown = FALSE;
 
@@ -1656,15 +1656,13 @@ ULONG evalconst2(UWORD *c, WORD *isfloat)
     ch = reget();
     if (c)
         *c = ch;
-    if (isfloat)
-        *isfloat = numfloat;
     return numval;
 }
 
 /* blitz2.s:11881 evalconst3 (same address as evalconst2) */
-ULONG evalconst3(UWORD *c, WORD *isfloat)
+ULONG evalconst3(UWORD *c)
 {
-    return evalconst2(c, isfloat);
+    return evalconst2(c);
 }
 
 ULONG oldlibat;                     /* 11934 */

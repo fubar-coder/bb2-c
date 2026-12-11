@@ -548,7 +548,7 @@ void expandmax(void)
                     ULONG v;
 
                     srcptr = text;
-                    v = evalconst2(&c, NULL);
+                    v = evalconst2(&c);
                     if (c != '}')
                         syntaxerr();
                     left -= (UWORD)(srcptr - text);
@@ -1437,7 +1437,7 @@ static void handleconst(void)
        (Fixed (#972, intended deviation; AmiBlitz3 gives 0 as well)).
        A later "#c" for a constant with a value keeps the value. */
     if (c == '=') {
-        ULONG value = evalconst2(NULL, NULL); /* .asscon */
+        ULONG value = evalconst2(NULL); /* .asscon */
 
         /* Fixed (#1361): a resident's constant gets its value back at the
            start of the next pass (freelabels) and compile; the original

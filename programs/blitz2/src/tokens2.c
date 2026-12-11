@@ -854,12 +854,12 @@ void typemode(UWORD c)
         size = 4;
     if (c == '[') {
         /* get constant value! */
-        WORD isfloat;
-        ULONG count = evalconst2(&c, &isfloat);
+        /* blitz2.s:13811 tests d6 (fpconerr) after the evaluation; dead in the
+           original, which refuses a literal with a point before.  A whole value
+           with a point is taken, as by every constant evaluation (#1355). */
+        ULONG count = evalconst2(&c);
         if (c != ']')
             syntaxerr();
-        if (isfloat)
-            fpconerr();
         getchar3();
         /* Fixed (#1084): the count is stored as a word (ndims, the
            bound of the index check; relayout sizes the field from it

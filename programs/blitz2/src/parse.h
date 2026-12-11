@@ -228,7 +228,6 @@ NORETURN void illdiserr(void);     /* "Illegal Displacement" */
 NORETURN void illsizeerr(void);    /* "Illegal Assembler Instruction Size" */
 NORETURN void illeaerr(void);      /* "Illegal Assembler Addressing Mode" */
 NORETURN void nolocerr(void);      /* "Illegal Local Name" */
-NORETURN void fpconerr(void);      /* "Fractions Not allowed in Constants" */
 NORETURN void syntaxerr(void);     /* "Syntax Error" */
 NORETURN void typeerr(void);       /* "Duplicated Type" */
 NORETURN void laberr(void);        /* "Illegal Label Name" */

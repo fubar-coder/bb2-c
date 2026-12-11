@@ -373,7 +373,6 @@ BOOL endininfo(const char *name)
 UWORD gettokeps(UWORD c, UWORD *toke, UWORD *form)
 {
     ULONG value;
-    WORD isfloat;
     UWORD tk, fm = 0;
 
     if (c & 0x8000) {                   /* asm: bpl .evaltoke (N of d0) */
@@ -382,14 +381,16 @@ UWORD gettokeps(UWORD c, UWORD *toke, UWORD *form)
         tk = c & 0x7fff;                /* got toke number */
         c = getchar3();
     } else {
-        value = evalconst(&c, &isfloat);
-        if (value > 65535 || isfloat)
+        /* blitz2.s:3554 tests d6 after the evaluation (dead in the original):
+           a whole value with a point is taken (#1355) */
+        value = evalconst(&c);
+        if (value > 65535)
             b2tokeerr();
         tk = (UWORD)value;
     }
     if (c == ',') {
-        value = evalconst2(&c, &isfloat);
-        if (value > 65535 || isfloat)
+        value = evalconst2(&c);
+        if (value > 65535)
             b2tokeerr();
         fm = (UWORD)value;
     }
@@ -423,7 +424,7 @@ void doblibjsr(UWORD c)
 /* blitz2.s:3593 dosysjsr */
 void dosysjsr(UWORD c)
 {
-    ULONG toke = evalconst(&c, NULL);
+    ULONG toke = evalconst(&c);
 
     if (toke >= 0x10000)
         b2tokeerr();
@@ -516,7 +517,7 @@ void doqamiga(UWORD c)
 /* blitz2.s:3674 doclrint */
 void doclrint(UWORD c)
 {
-    ULONG level = evalconst(&c, NULL);
+    ULONG level = evalconst(&c);
 
     if (level >= 14)
         interr4();
@@ -581,7 +582,7 @@ void setint2(WORD strflag)
     errchx();
     intstring = strflag;
     intlineat = linenumat;
-    level = evalconst(NULL, NULL);            /* get constant - int level */
+    level = evalconst(NULL);            /* get constant - int level */
     if (level >= 14)
         interr4();
     intsused = (intsused & 0x00ff) | 0xff00;    /* st intsused */
