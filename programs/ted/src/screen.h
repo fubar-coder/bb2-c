@@ -102,17 +102,10 @@ void progress(UWORD bar, UWORD column);
 
 /* ------------------------------------------------------------- data */
 
-/* FAR_BSS on an object of a struct type defined before: gcc (AmigaDev
-   16.2-rc27) warns "ignoring attributes applied to struct Screen after
-   definition" and still puts the object into .bssfar and addresses it
-   absolutely (checked with the map and the code); the warning alone is
-   switched off here.  Reported as AmigaPorts/m68k-amigaos-gcc#474: drop
-   the pragmas once a toolchain with the fix is adopted */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wattributes"
+/* FAR_BSS on an object of a struct type defined before: configure checks
+   that gcc takes it without a warning (cmake/check-toolchain.cmake, far) */
 extern struct Screen FAR_BSS scdata; /* ted.s:4617 ds.b 84: GetScreenData copy of
                                         the Workbench (only the first 84 bytes) */
-#pragma GCC diagnostic pop
 extern UWORD blitmod;           /* ted.s:4666 bytes per row - edcols */
 extern APTR oldmywindow;        /* ted.s:4811 saved pr_WindowPtr */
 extern UWORD screensopen;       /* ted.s:4812 -1 = open */
