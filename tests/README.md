@@ -531,7 +531,11 @@ what it prints goes to the debugger, not to the program's output. The module log
 `CORPUS:scriptdbug.log` (`start N`, `exec LINE`, `out TEXT` the output or
 error of a line, `user TEXT` a stop with a message, `super TEXT` an
 exception, `quit`, `end`), kept in the run directory of a failed run.
-The first: `blitz2/directmode-lines`, which the original passes too.
+The first: `blitz2/directmode-lines`, which the original passes too;
+`blitz2/directmode-libcode` calls library code in direct mode after the
+compile (Chr$, inline code, and VWait, a routine with a Blitz mode
+variant), which blitz2 reads from the program's copy of the library
+(change `acidlibs-on-demand`); the original passes it too.
 
 **Test-local data.** A test may bring its own files: the directory
 `ID.test/` beside `ID.test.bas` (change `basic-test-local-data`). Its
