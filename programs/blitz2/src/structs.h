@@ -400,7 +400,8 @@ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
    one libhdr_compact refuses and with libkeephelp), and for a
    library whose code stays in memory (LIBF_CONSTOK, deflibs) the rest of
    its image as in the file (code, relocations), for the others their
-   entry table (libent.h, design D14), if they have one.  A library of a BigLib
+   tokejsr table (libent.h, design D15) and their entry table (design
+   D14), if they have one.  A library of a BigLib
    image in memory (linklibgroup: compilerlib, AB3 mode's four files) has
    its record in the 32 bytes of hunk header in front of its structure,
    ending with the hunk header's last long, which it keeps (linklibgroup

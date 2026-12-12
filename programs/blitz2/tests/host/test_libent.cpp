@@ -10,8 +10,17 @@
 // inline code) is answered from the table with the file's bytes.  The
 // figures of each file (routines, plain routines, $A000 and $A001
 // prefixes, inline code, the table's bytes) are printed.
+// The tokejsr table of each library (design D15), built from the header
+// compacted and from the header as in the file (helptexts=keep): its
+// entries are the distinct (form, token, error check area) of the token
+// calls uselib3a and handlejsrs find in the image, in the order of their
+// first relocation, and the calls it gives with and without runtime error
+// checking are those of the image, each (form, token) once in the order
+// of its first call; tables changed on purpose (a flag, a token, an entry
+// left out, one doubled, no table) must differ.  Its figures are printed.
 // [synthetic]: a small library built here: a plain routine, $A000 and
 // $A001 prefixes, a cycle, a way out of the code, a work area too small.
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <set>
@@ -94,7 +103,158 @@ bytes table(const bytes &h, uint32_t hdrlen, uint32_t cs, uint32_t *n)
 struct figures {
     unsigned libs = 0, constok = 0, tables = 0, routines = 0, plain = 0, a000 = 0, a001 = 0, words = 0;
     uint64_t body = 0, bytes = 0;
+    unsigned toklibs = 0, tokjsrs = 0, tokents = 0, toknone = 0;
+    uint64_t tokbytes = 0;
 };
+
+// ------------------------------------------------------ the tokejsr table
+
+// a token call: the form (bit 14 Blitz mode), the token, in the error
+// check area
+struct tcall {
+    uint16_t form, tok;
+    bool err;
+    bool operator==(const tcall &) const = default;
+};
+
+// the token calls of the image as uselib3a and handlejsrs find them: the
+// relocations in order, the word at each (relocw: 0 below the code start
+// of a compacted header (hdrlen != cs), else the header's or the code's),
+// negative: a tokejsr, its form and the token behind it; in the error
+// check area from errchkoff on
+std::vector<tcall> imagecalls(const bytes &h, const bytes &rel, uint32_t cs, uint32_t hdrlen)
+{
+    std::vector<tcall> r;
+    uint32_t errchk = be32(h.data() + 44);
+    for (size_t i = 0; i < rel.size(); i += 4) {
+        uint32_t off = be32(rel.data() + i);
+        uint16_t w = off < cs && hdrlen != cs ? 0 : be16(h.data() + off);
+        if (!(w & 0x8000))
+            continue;
+        r.push_back({ (uint16_t)(w & 0x7fff), be16(h.data() + off + 2), errchk && off >= errchk });
+    }
+    return r;
+}
+
+// the entries of a tokejsr table; *none: LIBTOK_NONE
+std::vector<tcall> tabcalls(const bytes &t, bool *none)
+{
+    std::vector<tcall> r;
+    uint32_t n = libtok_count(t.data());
+    *none = n == LIBTOK_NONE;
+    if (*none)
+        return r;
+    for (uint32_t i = 0; i < n; i++) {
+        const uint8_t *q = t.data() + 2 + 4 * i;
+        r.push_back({ (uint16_t)(be16(q) & 0x7fff), be16(q + 2), (be16(q) & 0x8000) != 0 });
+    }
+    return r;
+}
+
+// each (form, token[, flag]) once, in the order of its first one; with
+// debugga false those of the error check area left out (handlejsrs)
+std::vector<tcall> firsts(const std::vector<tcall> &c, bool flag, bool debugga)
+{
+    std::vector<tcall> r;
+    for (tcall x : c) {
+        if (x.err && !debugga)
+            continue;
+        if (!flag)
+            x.err = false;
+        if (std::find(r.begin(), r.end(), x) == r.end())
+            r.push_back(x);
+    }
+    return r;
+}
+
+// no table: a header not compacted with a relocation whose word in
+// memory may differ from the file's (negative in the file; a field of the
+// structure the compiler sets, all but initsub, finitsub and errchkoff;
+// the max-info block's varoff and maximum)
+bool tokrefused(const bytes &h, const bytes &rel, uint32_t cs, uint32_t hdrlen)
+{
+    if (hdrlen != cs)
+        return false;
+    for (size_t i = 0; i < rel.size(); i += 4) {
+        uint32_t off = be32(rel.data() + i);
+        if (off >= cs)
+            continue;
+        if (be16(h.data() + off) & 0x8000)
+            return true;
+        if (off < 48 ? off != 22 && off != 28 && off != 44 : off + 6 >= cs)
+            return true;
+    }
+    return false;
+}
+
+// the table t of the library (header h, relocations rel) gives what the
+// image gives; a table with LIBTOK_NONE exactly where the loader must
+// read the code (tokrefused)
+bool tokmatch(const bytes &t, const bytes &h, const bytes &rel, uint32_t cs, uint32_t hdrlen)
+{
+    bool none = false;
+    std::vector<tcall> tc = tabcalls(t, &none), ic = imagecalls(h, rel, cs, hdrlen);
+    if (t.size() != libtok_size(t.data()))
+        return false;
+    if (none != tokrefused(h, rel, cs, hdrlen))
+        return false;
+    if (none)
+        return true;
+    if (tc != firsts(ic, true, true))
+        return false;
+    for (bool debugga : { false, true })
+        if (firsts(tc, false, debugga) != firsts(ic, false, debugga))
+            return false;
+    return true;
+}
+
+bytes toktable(const bytes &h, const bytes &rel, uint32_t cs, uint32_t hdrlen)
+{
+    uint32_t nrel = (uint32_t)rel.size() / 4;
+    uint32_t size = libtok_build(h.data(), (uint32_t)h.size(), hdrlen, cs, rel.data(), nrel, nullptr);
+    bytes t(size, 0xee);
+    CHECK(libtok_build(h.data(), (uint32_t)h.size(), hdrlen, cs, rel.data(), nrel, t.data()) == size);
+    return t;
+}
+
+void checktok(const bytes &h, const bytes &ch, const bytes &rel, uint32_t cs, uint32_t hdrlen, figures &fg)
+{
+    bytes t = toktable(ch, rel, cs, hdrlen);
+    CHECK(tokmatch(t, ch, rel, cs, hdrlen));
+    bytes tf = toktable(h, rel, cs, cs);  // the header as in the file
+    CHECK(tokmatch(tf, h, rel, cs, cs));
+    bool none = false;
+    tabcalls(t, &none);
+    fg.tokbytes += t.size();
+    fg.toknone += none;
+    fg.tokjsrs += (unsigned)imagecalls(ch, rel, cs, hdrlen).size();
+    uint32_t n = libtok_count(t.data());
+    if (none || !n)
+        return;
+    fg.toklibs++;
+    fg.tokents += n;
+    // the twins: tables changed on purpose differ
+    auto broken = [&](auto change) {
+        bytes b = t;
+        change(b);
+        CHECK(!tokmatch(b, ch, rel, cs, hdrlen));
+    };
+    broken([](bytes &b) { b[2] ^= 0x80; });                     // the flag of the first
+    broken([](bytes &b) { b[5] ^= 0x01; });                     // its token
+    broken([](bytes &b) { b[3] ^= 0x01; });                     // its form
+    broken([&](bytes &b) {                                      // the last left out
+        put16(b.data(), n - 1);
+        b.resize(b.size() - 4);
+    });
+    broken([&](bytes &b) {                                      // the first doubled
+        put16(b.data(), n + 1);
+        b.insert(b.end(), b.begin() + 2, b.begin() + 6);
+    });
+    broken([](bytes &b) {                                       // no table
+        put16(b.data(), LIBTOK_NONE);
+        b.resize(2);
+    });
+}
 
 void checklib2(const bytes &h, const bytes &img, const libhdr_file &f, uint32_t cs, figures &fg);
 
@@ -152,6 +312,7 @@ void checklib2(const bytes &h, const bytes &img, const libhdr_file &f, uint32_t 
                                      (uint32_t)cwork.size());
     if (!hdrlen)
         hdrlen = cs;
+    checktok(h, ch, rel, cs, hdrlen, fg);
     uint32_t n = 0, n2 = 0;
     bytes t = table(ch, hdrlen, cs, &n);
     bytes t2 = table(h, cs, cs, &n2);
@@ -233,6 +394,9 @@ TEST_CASE("libent: the built libraries", "[files]")
                     "tables, %llu bytes\n",
                     path.c_str(), fg.libs, fg.constok, fg.tables, fg.routines, fg.plain, fg.a000, fg.a001,
                     (unsigned long long)fg.body, fg.words, (unsigned long long)fg.bytes);
+        std::printf("%s: tokejsr tables: %u tokejsr relocations, %u libraries with entries, %u entries, %u "
+                    "without a table, %llu bytes\n",
+                    path.c_str(), fg.tokjsrs, fg.toklibs, fg.tokents, fg.toknone, (unsigned long long)fg.tokbytes);
     }
 }
 
@@ -360,5 +524,97 @@ TEST_CASE("libent: a synthetic library", "[synthetic]")
             REQUIRE(libent_get(ft.data(), fs.cs, fs.cs + o, buf, 2));
             CHECK(std::memcmp(buf, fs.h.data() + fs.cs + o, 2) == 0);
         }
+    }
+}
+
+// --------------------------------------------- a synthetic tokejsr table
+
+TEST_CASE("libtok: a synthetic library", "[synthetic]")
+{
+    // code offsets from the code start: a plain routine, then six longs
+    // (relocation sites): tokejsrs (form | $8000, token) and plain offsets;
+    // the error check area from 16 on
+    bytes code;
+    w16(code, 0x7000), w16(code, 0x4e75);
+    w16(code, 0x8001), w16(code, 0x0123);   //  4: form 1, token $123
+    w16(code, 0x0000), w16(code, 0x0010);   //  8: a plain offset
+    w16(code, 0xc002), w16(code, 0x0456);   // 12: form 2 Blitz mode, token $456
+    w16(code, 0x8001), w16(code, 0x0123);   // 16: form 1, token $123, error area
+    w16(code, 0x8003), w16(code, 0x0789);   // 20: form 3, token $789, error area
+    w16(code, 0x8001), w16(code, 0x0123);   // 24: form 1, token $123, error area
+    synth s = makesynth({ 0 }, code);
+    const uint32_t cs = s.cs;
+    put32(s.h.data() + 44, cs + 16);        // errchkoff
+    bytes rel;
+    for (uint32_t o : { 24u, 4u, 8u, 12u, 4u, 16u, 20u })
+        w32(rel, cs + o);
+    w32(rel, 22);                           // a header relocation (finitsub)
+
+    bytes t = toktable(s.h, rel, cs, LIBHDR_STRUCT);   // as compacted
+    REQUIRE(libtok_count(t.data()) == 4);
+    CHECK(t.size() == 2 + 4 * 4);
+    bool none = true;
+    CHECK(tabcalls(t, &none)
+          == std::vector<tcall>{ { 1, 0x123, true }, { 1, 0x123, false }, { 0x4002, 0x456, false },
+                                 { 3, 0x789, true } });
+    CHECK(!none);
+    CHECK(tokmatch(t, s.h, rel, cs, LIBHDR_STRUCT));
+    bytes tf = toktable(s.h, rel, cs, cs);  // not compacted: finitsub taken
+    CHECK(tf == t);
+    CHECK(tokmatch(tf, s.h, rel, cs, cs));
+
+    SECTION("not compacted, a relocation of a field the compiler sets: no table")
+    {
+        for (uint32_t off : { 10u, 40u, cs - 6 }) {
+            bytes r = rel;
+            w32(r, off);
+            bytes tn = toktable(s.h, r, cs, cs);
+            INFO(off);
+            CHECK(libtok_count(tn.data()) == LIBTOK_NONE);
+            CHECK(tn.size() == 2);
+            CHECK(tokmatch(tn, s.h, r, cs, cs));
+            // compacted, the same relocation is not read
+            CHECK(libtok_count(toktable(s.h, r, cs, LIBHDR_STRUCT).data()) == 4);
+        }
+    }
+    SECTION("not compacted, a negative word in the header: no table")
+    {
+        bytes h = s.h;
+        put16(h.data() + 22, 0x8000);
+        CHECK(libtok_count(toktable(h, rel, cs, cs).data()) == LIBTOK_NONE);
+    }
+    SECTION("no tokejsr: no entry")
+    {
+        bytes r;
+        w32(r, cs + 8);
+        bytes te = toktable(s.h, r, cs, LIBHDR_STRUCT);
+        CHECK(libtok_count(te.data()) == 0);
+        CHECK(te.size() == 2);
+        CHECK(tokmatch(te, s.h, r, cs, LIBHDR_STRUCT));
+    }
+    SECTION("more than 64 entries: the doubles found all the same")
+    {
+        bytes c;
+        w16(c, 0x7000), w16(c, 0x4e75);
+        for (uint32_t k = 0; k < 80; k++)
+            w16(c, 0x8000 | (k & 7)), w16(c, 0x100 + k / 2);  // 40 tokens, 8 forms
+        synth m = makesynth({ 0 }, c);
+        bytes r;
+        for (int round = 0; round < 2; round++)
+            for (uint32_t k = 0; k < 80; k++)
+                w32(r, m.cs + 4 + 4 * ((k * 7) % 80));
+        bytes tm = toktable(m.h, r, m.cs, LIBHDR_STRUCT);
+        CHECK(libtok_count(tm.data()) == 80);
+        CHECK(tokmatch(tm, m.h, r, m.cs, LIBHDR_STRUCT));
+    }
+    SECTION("broken tables differ")
+    {
+        bytes b = t;
+        b[2] ^= 0x80;
+        CHECK(!tokmatch(b, s.h, rel, cs, LIBHDR_STRUCT));
+        b = t;
+        put16(b.data(), 3);
+        b.resize(b.size() - 4);
+        CHECK(!tokmatch(b, s.h, rel, cs, LIBHDR_STRUCT));
     }
 }

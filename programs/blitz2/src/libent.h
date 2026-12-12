@@ -4,7 +4,8 @@
  * its code that the compiler reads at the start of a routine outside the
  * library's copy in the library area, taken at load from the library's
  * image and kept with its header, so that no read of 2 or 4 bytes goes to
- * the library file.  Compiled into blitz2_core and into the host test
+ * the library file; and its tokejsr table (design D15, below).  Compiled
+ * into blitz2_core and into the host test
  * programs/blitz2/tests/host/test_libent.cpp.
  *
  * The routines are those of the sub records of the header (libhdr.h): the
@@ -65,6 +66,38 @@ void libent_write(const uint8_t *h, uint32_t cs, const uint32_t *work, uint32_t 
  *  @return 1, or 0 when the table does not hold every word of them (off
  *          or len odd, len 0, a word missing). */
 int libent_get(const uint8_t *tab, uint32_t cs, uint32_t off, uint8_t *buf, uint32_t len);
+
+/*
+ * The tokejsr table of a library (design D15): the token calls of its
+ * code, which uselib3a hands to handlejsrs in the measuring pass of "make
+ * smallest code" without reading the code.  A relocation of the code
+ * whose word is negative (bit 15) is a tokejsr: that word is the form
+ * (bit 14: Blitz mode), the next the token.  Its form (big-endian, at an
+ * even address): a word, the number of entries n; then n entries of two
+ * words, the form with bit 15 set when every relocation of the entry lies
+ * in the error check area (from the header's errchkoff on), and the
+ * token.  One entry per distinct form, token and error check flag, in the
+ * order of the first relocation of each.  n = LIBTOK_NONE: no table (a
+ * relocation in a header libhdr_compact did not compact, whose word the
+ * compiler reads from the header in memory).
+ */
+#define LIBTOK_NONE 0xffffu
+
+/** @brief The tokejsr table of the hunk h of lim bytes, whose header of
+ *         hdrlen bytes (compacted by libhdr_compact, or as in the file:
+ *         hdrlen == cs) is followed by its code at the file offsets from cs
+ *         on, with the nrel relocations rel (big-endian longs, each
+ *         addressing a long of the hunk), written to out (an even
+ *         address) unless out is NULL.
+ *  @return the table's bytes (at least 2) */
+uint32_t libtok_build(const uint8_t *h, uint32_t lim, uint32_t hdrlen, uint32_t cs, const uint8_t *rel,
+                      uint32_t nrel, uint8_t *out);
+
+/** @brief The entries of the tokejsr table tab; LIBTOK_NONE: none. */
+uint32_t libtok_count(const uint8_t *tab);
+
+/** @brief The bytes of the tokejsr table tab. */
+uint32_t libtok_size(const uint8_t *tab);
 
 #ifdef __cplusplus
 }

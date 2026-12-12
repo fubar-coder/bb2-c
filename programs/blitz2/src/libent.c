@@ -252,3 +252,108 @@ int libent_get(const uint8_t *tab, uint32_t cs, uint32_t off, uint8_t *buf, uint
     }
     return 0;
 }
+
+/* ------------------------------------------------ the tokejsr table */
+
+#define TOKSEEN 64
+
+/* the entry of the relocation at off: the form with the error check flag
+   in bit 15 (*form) and the token (*tok); 0: no tokejsr */
+static int tokent(const uint8_t *h, uint32_t cs, uint32_t errchk, uint32_t off, uint16_t *form, uint16_t *tok)
+{
+    uint16_t w;
+
+    if (off < cs)
+        return 0;                       /* a compacted header's: not one */
+    w = get16(h + off);
+    if (!(w & 0x8000))
+        return 0;
+    w &= 0x7fff;
+    if (errchk && off >= errchk)
+        w |= 0x8000;
+    *form = w;
+    *tok = get16(h + off + 2);
+    return 1;
+}
+
+/* a relocation at off in a header that is not compacted: the compiler
+   reads its word from the header in memory (relocw), which is the file's
+   or a link fixlibs wrote (an address, below $80000000 as in the
+   original, whose header was relocated): 1 when that word is not
+   negative, as in the file; 0 for a negative word in the file and for a
+   field of the structure or the max-info block that the compiler sets
+   (only initsub, finitsub and errchkoff of the structure are taken) */
+static int hdrword(const uint8_t *h, uint32_t cs, uint32_t off)
+{
+    if (get16(h + off) & 0x8000)
+        return 0;
+    if (off < 48)
+        return off == 22 || off == 28 || off == 44;
+    return off + 6 < cs;
+}
+
+uint32_t libtok_build(const uint8_t *h, uint32_t lim, uint32_t hdrlen, uint32_t cs, const uint8_t *rel,
+                      uint32_t nrel, uint8_t *out)
+{
+    uint32_t errchk = get32(h + 44), i, j, n = 0, off, key;
+    uint32_t seen[TOKSEEN];             /* the first entries, for the test of a
+                                           double (behind them: the relocations) */
+    uint16_t form, tok, f2, t2;
+
+    /* every relocation checked before an entry is written: out has the
+       bytes of a call with out NULL */
+    if (nrel >= LIBTOK_NONE)
+        n = LIBTOK_NONE;
+    for (i = 0; i < nrel && n != LIBTOK_NONE; i++) {
+        off = get32(rel + 4 * i);
+        if (off > lim || lim - off < 4 || (hdrlen == cs && off < cs && !hdrword(h, cs, off))) {
+            n = LIBTOK_NONE;            /* not taken from the image */
+            break;
+        }
+    }
+    for (i = 0; i < nrel && n != LIBTOK_NONE; i++) {
+        off = get32(rel + 4 * i);
+        if (!tokent(h, cs, errchk, off, &form, &tok))
+            continue;
+        key = (uint32_t)form << 16 | tok;
+        if (n <= TOKSEEN) {
+            for (j = 0; j < n && seen[j] != key; j++)
+                ;
+            if (j < n)
+                continue;               /* the entry is there */
+            if (n < TOKSEEN)
+                seen[n] = key;
+        } else {
+            for (j = 0; j < i; j++)
+                if (tokent(h, cs, errchk, get32(rel + 4 * j), &f2, &t2) && f2 == form && t2 == tok)
+                    break;
+            if (j < i)
+                continue;
+        }
+        if (out) {
+            uint8_t *q = out + 2 + 4 * n;
+            q[0] = (uint8_t)(form >> 8);
+            q[1] = (uint8_t)form;
+            q[2] = (uint8_t)(tok >> 8);
+            q[3] = (uint8_t)tok;
+        }
+        n++;
+    }
+    if (out) {
+        out[0] = (uint8_t)(n >> 8);
+        out[1] = (uint8_t)n;
+    }
+    return n == LIBTOK_NONE ? 2 : 2 + 4 * n;
+}
+
+uint32_t libtok_count(const uint8_t *tab)
+{
+    return (uint32_t)tab[0] << 8 | tab[1];
+}
+
+uint32_t libtok_size(const uint8_t *tab)
+{
+    uint32_t n = libtok_count(tab);
+
+    return n == LIBTOK_NONE ? 2 : 2 + 4 * n;
+}
