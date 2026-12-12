@@ -211,13 +211,12 @@ void freeblitzlibs(void);
    program is left (part of blitz2.s:6635 freeblitzlibs) */
 void freelib(struct blitzlib *l);
 /* no asm counterpart (change acidlibs-on-demand, design D3 (a)): the
-   relocations uselib3a kept of the copy of library l (libforget), of
-   every library (libsforget: RELOAD ALL LIBS) freed; libsdone: the end
+   relocations uselib3a kept of the copy of library l freed (libforget;
+   freelib, resetlibs); libsdone: the end
    of a compile (compile, on every path) or of a direct mode line: the
    temporary buffers of the code that an error left held freed, the
    library file closed (design D7) */
 void libforget(struct blitzlib *l);
-void libsforget(void);
 void libsdone(void);
 
 /* The one access path for the code of a library (no asm counterpart;

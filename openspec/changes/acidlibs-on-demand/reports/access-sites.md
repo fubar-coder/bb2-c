@@ -95,3 +95,26 @@ header or max-info reads: `makefinits`, `makelibsub`/`makelsub3`/`jsruse3`,
 the maxima in `data.c`, `amigalib`/`stamigalib`. `uselib2` reads the code
 for userlibs whose `initsub`/`finitsub` lie in the code (named "header" in
 the list): converted.
+
+## The errors of a read from the file and their tests (task 3.4)
+
+`libfileread` (`asmlibs.c`) gives the three errors of design Q2 (a)
+through `err` at the current line; each has an extension test of #1368 in
+`tests/blitz2/` that fails when its error is taken out (checked once by
+hand, design.md "Findings", group 3, part 2):
+
+| Error | Where | Test |
+|---|---|---|
+| "Library file not found: blitz2:acidlibs" | `libfilestat` fails or `Open` fails at the first read of a compile | `libfile-renamed` |
+| "Library file changed: blitz2:acidlibs" | size or date differ from those of the load | `libfile-resized`, `libfile-truncated`, `libfile-redated` |
+| "Library file not readable: blitz2:acidlibs" | `Seek` fails or `Read` gives fewer bytes | `libfile-readfail` (inject `readfail=acidlibs/1+1`) |
+
+Not tested: out of memory at the read. The temporary buffer of
+`uselib3a` (`libtmpread`) and the kept relocations (`libkeep`) are
+allocated with `doallocerr`, which gives `nomemerr` ("Out of Memory").
+The runner has no memory eater (a process that leaves only so much memory
+free); inject's `allocfail` fails allocations by size, and the size of
+both allocations is that of a library's code and relocations, which
+changes with every change of the library, so a test pinned to it would
+break with unrelated library work. The path is the one of every other
+`doallocerr` of the compile.

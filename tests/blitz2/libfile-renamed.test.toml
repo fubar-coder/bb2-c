@@ -1,0 +1,19 @@
+# libfile-renamed.test.bas: the test of an extension of the port (#1368,
+# the checks of the library file); the original reads acidlibs at its start
+# and compiles on
+extension = 1368
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+jobline = ["cli=away|Rename blitz2:acidlibs blitz2:acidlibs.away", "job=gone|@DRIVER@|CORPUS:out/gone", "cli=back|Rename blitz2:acidlibs.away blitz2:acidlibs", "job=again|@DRIVER@|CORPUS:out/again"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.log.away" = "contains \"CLI\taway\t0\n\""
+"compile.log.back" = "contains \"CLI\tback\t0\n\""
+"compile.gone" = "matches \"error # Library file not found: blitz2:acidlibs\""
+"compile.again" = "== ok"
+
+[deviations."compiler=orig195"]
+"compile.gone" = "== ok"

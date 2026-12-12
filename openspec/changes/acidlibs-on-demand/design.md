@@ -522,14 +522,15 @@ files of 6d78d4c1b:
 - The error texts name the file as blitz2 opens it: "Library file not
   found: blitz2:acidlibs", "Library file changed: blitz2:acidlibs",
   "Library file not readable: blitz2:acidlibs".
-- Open point for 3.4: RELOAD ALL LIBS (`menu8`, blitz2.s:1778) reloads
-  only the libraries of `blitz2:userlibs`, not `acidlibs` and `deflibs`;
-  after "Library file changed" it does not load the new file, so the
-  next compile reports the error again. Q2's "(the user then chooses
-  RELOAD ALL LIBS)" and task 3.4's "RELOAD ALL LIBS then compiles" need
-  `menu8` to reload the two groups (or to take the new size and date,
-  which would be wrong if the headers changed): a decision for the brief
-  of 3.4.
+- Resolved in 3.4 (the user's decision of 2026-12-12, "Ok, Option (a)"):
+  RELOAD ALL LIBS (`menu8`, blitz2.s:1778) reloaded only the libraries of
+  `blitz2:userlibs`, not `acidlibs` and `deflibs`, so after "Library file
+  changed" the next compile reported the error again. `menu8` now frees
+  every library (`freelibs`: the kept relocations with their libraries,
+  the file closed) and loads them as the start does (`makelibs`,
+  `loadlibs`: the new size and date, the userlibs included); an extension
+  of the port (#1368, `docs/blitz2/extensions.md`). `libsforget` had no
+  other caller and is gone.
 - Verification of 3.2 beyond the test suite (one-off, not committed):
   `DEFENDER.BB2` of the CD with an own `.xtra` (libs buffer 512 bytes,
   "make smallest code" off) through tedstub, current build and prev
@@ -541,8 +542,48 @@ files of 6d78d4c1b:
   compiler tests: Create Executable sets it (`b2menu1`).
 - The error paths of 3.3 are built, not yet tested by a test of their
   own (3.4).
-- Task 3.3 is not ticked: its verification names the tests of 3.4,
-  which are the later brief's. The prev comparison of 3.3 is done
+- Task 3.3 was not ticked with its commit: its verification names the
+  tests of 3.4 (ticked with them). The prev comparison of 3.3 is done
   (`ctest --preset all` without the site, bug-orig, originals and perf
   labels after a clean rebuild: 3,251 tests passed, `corpus_cd_prev`,
   `ted_ab`, `prev_results` among them).
+
+**Group 3, part 2 (task 3.4).**
+
+- The test form: a step of tedstub's job list, `cli=ID|COMMAND`, runs a
+  command line between the jobs (dos `SystemTagList`, `NIL:` in and out;
+  logged `CLI ID RC`), a `jobline` element of the test model with its
+  block `compile.log.ID` and no compile result (`tools/lib/testconf`,
+  the observation in `tests/corpus/runner`; tests/README.md "Command
+  lines between the jobs"). Chosen over a `teddrive` step: the tests are
+  tests of the model in `tests/blitz2/` with the original's cell, and
+  tedstub already runs the jobs and RELOAD ALL LIBS (`menu=reload|8`).
+  The commands change the cell's own copy of `blitz2:`.
+- The tests (all `extension = 1368`; the original's cell, blitz2 1.95
+  with the CD's libraries, compiles throughout: `compile == ok` as the
+  declared deviations): `libfile-renamed` ("not found", renamed back it
+  compiles), `libfile-resized` (Join with eight zero bytes, Copy over the
+  file: "changed"; RELOAD ALL LIBS, then it compiles), `libfile-truncated`
+  (a data source program cuts 4096 bytes off: "changed"),
+  `libfile-redated` (SetDate: "changed"; RELOAD ALL LIBS, then it
+  compiles), `libfile-readfail` (inject `readfail=acidlibs/1+1`: "not
+  readable" at the first read of the driver's compile).
+- inject's `readfail` counts the Reads per open of the file, once per
+  open; blitz2 opens `acidlibs` at the load and again in each compile, so
+  `readfail=NAME/N` alone hits the load first. It got `+SKIP`: the first
+  SKIP opens of the name are not counted.
+- The broken-input twins, checked once by hand (not committed): with the
+  "changed" error taken out, `libfile-resized`, `-redated` and
+  `-truncated` fail (the first two compile, the truncated file gives "not
+  readable"); with "not found" taken out `libfile-renamed` fails; with
+  "not readable" taken out `libfile-readfail` fails (the compile goes on
+  with the bytes the buffer held); with `menu8` as in blitz2.s,
+  `libfile-resized` and `-redated` fail at the compile after RELOAD ALL
+  LIBS ("Library file changed" again).
+- Out of memory at the read (`doallocerr` of the temporary buffer and of
+  the kept relocations) has no test: the runner has no memory eater, and
+  inject's `allocfail` selects by size, which here is a library's code
+  size (`reports/access-sites.md`).
+- A truncated file cannot give "not readable" by itself: its size
+  differs, so the check at the first read gives "changed" first; only a
+  read error (inject) reaches it.

@@ -1115,14 +1115,20 @@ ULONG deflibs;                          /* 1772 */
 char acidname[] = "blitz2:acidlibs";    /* 1774 */
 ULONG acidlibs;                         /* 1776 */
 
-/* blitz2.s:1778 menu8 - reload all libs */
+/* blitz2.s:1778 menu8 - reload all libs.  Extension (#1368): acidlibs
+   and deflibs are freed and loaded again too, with their size and date
+   (blitz2.s reloads only the libraries of blitz2:userlibs): the code of
+   acidlibs stays in the file and is read at its use, so after "Library
+   file changed: blitz2:acidlibs" this is how the next compile reads the
+   new file (change acidlibs-on-demand).  freelibs frees the kept
+   relocations with their libraries and closes the file; makelibs and
+   loadlibs are those of the start (b2_load), the userlibs included. */
 void menu8(void)
 {
     ed_sleepon();
-    libsforget();                       /* the kept relocations (design D3 (a)) */
-    freeblitzlibs();
-    makeblitzlibs();
-    loadblitzlibs();
+    freelibs();
+    makelibs();
+    loadlibs();
     ed_pointeron();
 }
 

@@ -1,0 +1,22 @@
+# libfile-truncated.test.bas: the test of an extension of the port (#1368,
+# the checks of the library file); the original reads acidlibs at its start
+# and compiles on
+extension = 1368
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+jobline = ["cli=cut|CORPUS:libfile-truncated.test/cut", "cli=swap|Copy RAM:acidlibs.cut blitz2:acidlibs", "job=changed|@DRIVER@|CORPUS:out/changed"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.log.cut" = "contains \"CLI\tcut\t0\n\""
+"compile.log.swap" = "contains \"CLI\tswap\t0\n\""
+"data.cut.bas" = "== ok"
+"compile.changed" = "matches \"error # Library file changed: blitz2:acidlibs\""
+
+[deviations."compiler=orig195"]
+"compile.changed" = "== ok"
+
+[data]
+"cut.bas" = "basic-compile"

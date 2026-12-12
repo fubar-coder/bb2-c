@@ -1,0 +1,20 @@
+# libfile-redated.test.bas: the test of an extension of the port (#1368,
+# the checks of the library file and RELOAD ALL LIBS); the original reads
+# acidlibs at its start and compiles on. SetDate with no date sets the
+# current one
+extension = 1368
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+jobline = ["cli=touch|SetDate blitz2:acidlibs", "job=changed|@DRIVER@|CORPUS:out/changed", "menu=reload|8", "job=again|@DRIVER@|CORPUS:out/again"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.log.touch" = "contains \"CLI\ttouch\t0\n\""
+"compile.changed" = "matches \"error # Library file changed: blitz2:acidlibs\""
+"compile.log.reload" = "contains \"MENU\treload\t8\t\""
+"compile.again" = "== ok"
+
+[deviations."compiler=orig195"]
+"compile.changed" = "== ok"
