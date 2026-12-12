@@ -740,6 +740,25 @@ void dodata(UWORD c)
                 typewarn(W_DECWRAP);
                 wrapped = TRUE;
             }
+            /* Fixed (#1366): a value with a point or an exponent whose
+               written value is whole and inside the Long range is the
+               whole literal of that value, sized as that one is (a Data.b
+               from 128 to 255 and a Data.w up to 65535 the bit pattern of
+               the width, as "Data.w 65535"; a larger one is bad data as
+               its whole literal).  The original sized it as a Quick or a
+               Float ("Data.w 3.0", "Data.l 2.0" bad data) and, under a
+               Byte, refused it from 128 on.  A fraction stays as it was
+               (Data.b cut, Data.w and Data.l bad data); Data.q, Data.f
+               and the other values are not touched */
+            if (type != want && datadecset && datapoint && !big
+                && (want == T_BYTE || want == T_WORD || want == T_LONG)) {
+                uint64_t mag = datadec < 0 ? (uint64_t)-datadec : (uint64_t)datadec;
+
+                if (want == T_LONG || mag < (want == T_WORD ? 65536U : 256U)) {
+                    val = (ULONG)(uint64_t)datadec;
+                    type = want;
+                }
+            }
             if (type != want) {
                 if (want == T_WORD) {
                     if (type != T_LONG || raw >= 65536)

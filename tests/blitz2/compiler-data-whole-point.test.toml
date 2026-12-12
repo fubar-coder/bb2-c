@@ -1,0 +1,32 @@
+# compiler-data-whole-point.test.bas: a bug of the original fixed in the
+# port (#1366): a Data value with a point or an exponent whose written value
+# is whole is the whole literal of that value at every width; the original
+# refuses every such Data.w and Data.l value ("Bad Data") and a Data.b value
+# from 128.0 on, so it does not compile the test program.  The data sources
+# are what the port still refuses; the original agrees.
+fixed-orig = 1366
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"w65536.bas" = "basic-compile"
+"b256.bas" = "basic-compile"
+"wfrac.bas" = "basic-compile"
+"lfrac.bas" = "basic-compile"
+"lhalf.bas" = "basic-compile"
+
+[asserts]
+"data.w65536.bas" = "== \"error 2 Bad Data\""
+"data.b256.bas" = "== \"error 2 Bad Data\""
+"data.wfrac.bas" = "== \"error 2 Bad Data\""
+"data.lfrac.bas" = "== \"error 2 Bad Data\""
+"data.lhalf.bas" = "== \"error 2 Bad Data\""
+
+[deviations."compiler=orig195"]
+compile = "== \"error 40 Bad Data\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

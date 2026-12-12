@@ -319,6 +319,17 @@ the low 32 bits of its written value at the same whole uses, with `decwrap`
 (`r.l=3000000000.5`) or beyond 2^47-1 (`r.l=1e15`; `#c=1e15` "Numeric Over
 Flow") keeps the Float's reading and `longwrap`.
 
+A `Data.b`, `Data.w` or `Data.l` value written with a point or an exponent
+whose written value is whole is the whole literal of that value (#1366):
+`Data.w 3.0` is `Data.w 3`, `Data.l -2.0` is -2, `Data.w 65535.0` the bit
+pattern of `Data.w 65535`, `Data.b 255.0` that of `Data.b 255`;
+`Data.w 65536.0` and `Data.b 256.0` are "Bad Data" as `Data.w 65536` and
+`Data.b 256` are. The originals refuse every such `Data.w` and `Data.l`
+value and a `Data.b` value from 128.0 on ("Bad Data"). A value with a
+fraction keeps its handling (`Data.b 2.5` is 2 with `datafrac`, `Data.w
+2.5` and `Data.l 2.5` "Bad Data"); `Data.q`, `Data.f`, `$` and `%` numbers
+and `Data$` are as before.
+
 The reading does not depend on the destination (except the top operation
 under a Float destination, above) or on `DEFTYPE`:
 

@@ -86,6 +86,10 @@ extern BOOL datafrac;
 extern BOOL datadecset;
 extern int64_t datadec;
 
+/* No asm counterpart (#1366): with datadecset, the value was written with a
+   point or an exponent (dodata takes it as the whole literal of that value) */
+extern BOOL datapoint;
+
 /* blitz2.s:10709 fetchfrac - number starting with '.', c = '.'
    (a point alone is a syntax error; "1." is the float 1, Fixed (#10);
    the E exponent counts after a zero fraction too, "1.0e5", Fixed (#11)). */
