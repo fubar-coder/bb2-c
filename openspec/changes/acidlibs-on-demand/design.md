@@ -435,3 +435,35 @@ files of 6d78d4c1b:
   for a copied byte. As in `uselib3a`, a library area that runs full
   applies no relocation at all, so "applied relocations" are only those
   of a copy that fit and whose `addoff2` succeeded.
+
+**Group 2 (task 2.1; the audit in `reports/access-sites.md`).**
+
+- The record (`structs.h`, `struct librec`, `LIBREC(l)`) is 24 bytes and
+  ends with the hunk header's last long (the hunk's size in long words),
+  which it keeps: `linklibgroup` links the embedded `compilerlib` again at
+  every `loadlibs` and reads that long each time. The record of a BigLib
+  library lies in the hunk header of the group buffer (or of
+  `compilerlib` in the program), that of a userlib at the start of its
+  allocation (24 bytes more per userlib).
+- The loaders fill in the group, the allocation and the hunk size;
+  `codeoff` and `code` are set by `fixlibs` from its walk, as long as the
+  header is as in the file. The loader of group 3, which separates header
+  and code, takes them over (`libhdr_walk`).
+- `libread` reads an offset below the code start from the header in
+  memory. Through it go the word at a header relocation (`uselib3a`'s
+  `tokejsr` test, `handlejsrs`) and `uselib2`'s dependency lists, which
+  lie in the header for `acidlibs` and `deflibs` and in the code for RWE
+  userlibs. With a compacted header (group 4) a relocation's position is
+  still a file offset: the finding of group 1 on `uselib3a` applies.
+- `uselib3a` copies with one `libread` of the words that fit in the
+  library area; `nomemleft` and `lib` as the word loop had them (at least
+  one word, the words from `data1at` on passed).
+- No new kind of code access since the list of "Context"; it missed only
+  header and max-info reads (listed in the report).
+- AB3 mode is not configured (suspended); configuring it with
+  `-DBLITZ2_AB3=ON` fails on main df5692c97
+  (`tests/ab3/equivalence-subset.txt` names
+  `bug_orig/compiler-compare-right-operand-refused-const-param`, which is
+  not a source of the equivalence passes), so `ab3_cli_prev` and the cells
+  of `tests/ab3` were not run; `ab3libs.c` was compiled alone with the
+  build's flags and `-DBLITZ2_AB3=1`, without warnings.

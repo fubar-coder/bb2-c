@@ -184,10 +184,10 @@ UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp);
    library (eval.c, function). */
 UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 
-/* 6322 load a group file (len bytes, name), link its libs after *tail
-   (asm a3, updated to the last lib).  returns the buffer, 0 if len == 0
-   or Open failed */
-APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail);
+/* 6322 load a group file (len bytes, name; group LIBG_* for the records
+   of its libs), link its libs after *tail (asm a3, updated to the last
+   lib).  returns the buffer, 0 if len == 0 or Open failed */
+APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
 /* 6374 load acidlibs, deflibs and the blitz libs, then fixlibs */
 void loadlibs(void);
 /* 6392 load the libs of every enabled libslist dir, then fixlibs */
@@ -204,6 +204,24 @@ UBYTE *skiplibreg(const UBYTE *p);
 UBYTE *aligna1(const void *p);
 /* 6635 free the per-dir blitz libs and libslist (tail frlibslist) */
 void freeblitzlibs(void);
+/* no asm counterpart: free one library of its own allocation (its record
+   and structure, its relocations); one of a group buffer or of the
+   program is left (part of blitz2.s:6635 freeblitzlibs) */
+void freelib(struct blitzlib *l);
+
+/* The one access path for the code of a library (no asm counterpart;
+   change acidlibs-on-demand, design D2).  Offsets are library offsets as
+   in the file (from the start of its hunk, as the sub records and the
+   relocations give them); the code starts at LIBREC(l)->codeoff.
+   libread: the bytes [off, off + len) of the library l as in the file
+   into buf (below the code start from its header in memory); libcodew,
+   libcodel: a word, a long of it (any alignment); libcodeaddr: the
+   address of the byte of offset off of a library whose code is in
+   memory (the constant evaluation runs it there: LIBF_CONSTOK). */
+void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len);
+UWORD libcodew(struct blitzlib *l, ULONG off);
+ULONG libcodel(struct blitzlib *l, ULONG off);
+ULONG libcodeaddr(struct blitzlib *l, ULONG off);
 /* 6653 free all memory used by libs */
 void freelibs(void);
 /* 6680 free the non-resident macros (after lastresmac) */
