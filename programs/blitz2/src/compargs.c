@@ -19,7 +19,7 @@
 
 /* the job of the run */
 static struct ab3job job;
-/* only CREATE EXECUTABLE: blitz2:defaultdbug is not loaded */
+/* only CREATE EXECUTABLE: blitz2:defaultdbug is never loaded */
 const BOOL cli_debugger = FALSE;
 
 static void say(const char *s)

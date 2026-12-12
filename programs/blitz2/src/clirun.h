@@ -83,8 +83,9 @@ const char *cli_incplace(ULONG *line);
  *         escapes)? */
 BOOL cli_incheaderline(void);
 
-/** @brief Load blitz2:defaultdbug at the start (b2_ready): the program's
- *         choice (compargs.c, ab3main.c). */
+/** @brief blitz2:defaultdbug may be loaded (b2_ready; at the first
+ *         compile that needs it): the program's choice (compargs.c,
+ *         ab3main.c). */
 extern const BOOL cli_debugger;
 
 /**

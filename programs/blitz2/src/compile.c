@@ -864,6 +864,7 @@ void dopass(void)
         uselib(runerrlib);
         if (!makeexec) {
             /* not executable! */
+            loaddbug();         /* DIFF: the start loaded it (design D11) */
             uselib(debuglib);
             uselib(dhandlerlib);
         } else {
