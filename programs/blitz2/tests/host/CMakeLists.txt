@@ -161,6 +161,25 @@ own_warnings(test_libcode)
 set_target_properties(test_libcode PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_libcode COMMAND test_libcode "~[files]")
 
+#   libent   the entry table of a library (src/libent.c, change
+#            acidlibs-on-demand, design D14): a synthetic library here
+#            ("~[files]"); the built acidlibs and deflibs ("[files]",
+#            LIBENT_FILES) in blitz2_libent_files, which
+#            programs/blitz2/CMakeLists.txt registers with the files.
+add_library(blitz2_libent_host STATIC ${BLITZ2_SRC}/libent.c)
+set_target_properties(blitz2_libent_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
+target_compile_options(blitz2_libent_host PRIVATE -Wall -Wextra -pedantic)
+own_warnings(blitz2_libent_host)
+target_include_directories(blitz2_libent_host PUBLIC ${BLITZ2_SRC})
+target_link_libraries(blitz2_libent_host PUBLIC blitz2_libhdr_host)
+
+add_executable(test_libent test_libent.cpp)
+target_link_libraries(test_libent PRIVATE blitz2_libent_host snitch::snitch)
+target_compile_options(test_libent PRIVATE -Wall -Wextra)
+own_warnings(test_libent)
+set_target_properties(test_libent PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_libent COMMAND test_libent "~[files]")
+
 #   offlist  the relocation offsets of a compile in chained blocks of
 #            4-byte entries (src/offlist.c, change acidlibs-on-demand,
 #            design D12): thousands of entries across block boundaries in

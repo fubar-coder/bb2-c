@@ -33,6 +33,8 @@
  *                   bytes (bytes 46-49 of the .xtra; default 8192)
  *   objbuf=N        in those defaults the size of the object buffer N
  *                   bytes (bytes 30-33 of the .xtra; default 16384)
+ *   libbuf=N        in those defaults the size of the libs buffer N
+ *                   bytes (bytes 34-37 of the .xtra; default 32768)
  *   warnings=off|on|errors  in those defaults the warnings setting (the
  *                   word at byte 24 of the .xtra: $0000, $0080, $0180;
  *                   default as the compiler has it, on)
@@ -158,7 +160,7 @@ static char resdefname[PATHLEN];        /* defname + ".res": no residents */
 static char cur_id[16];
 static int in_menu, runerr_off, overflow_on, debuginfo_on;
 static int warnings = -1;               /* warnings=: the word, -1 none */
-static ULONG strbuf, macrobuf, objbuf;
+static ULONG strbuf, macrobuf, objbuf, libbuf;
 
 /* max=: object maximums appended to the defaults (lib.w, max.w) */
 #define MAXMAX 8
@@ -455,6 +457,10 @@ static void write_defaults(char *name, int residents)
     if (objbuf) {
         Seek(fh, 30, OFFSET_BEGINNING); /* buffer sizes: the object buffer */
         Write(fh, &objbuf, 4);
+    }
+    if (libbuf) {
+        Seek(fh, 34, OFFSET_BEGINNING); /* buffer sizes: the libs buffer */
+        Write(fh, &libbuf, 4);
     }
     if (macrobuf) {
         Seek(fh, 46, OFFSET_BEGINNING); /* buffer sizes: the macro buffer */
@@ -1086,6 +1092,9 @@ void edstub_main(const char *arg)
         else if ((v = value(p, "objbuf=")))
             while (*v >= '0' && *v <= '9')
                 objbuf = objbuf * 10 + (ULONG)(*v++ - '0');
+        else if ((v = value(p, "libbuf=")))
+            while (*v >= '0' && *v <= '9')
+                libbuf = libbuf * 10 + (ULONG)(*v++ - '0');
         else if ((v = value(p, "max="))) {
             UWORD k;
 
