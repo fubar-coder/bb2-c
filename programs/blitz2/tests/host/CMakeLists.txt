@@ -158,3 +158,21 @@ target_compile_options(test_libcode PRIVATE -Wall -Wextra)
 own_warnings(test_libcode)
 set_target_properties(test_libcode PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_libcode COMMAND test_libcode "~[files]")
+
+#   offlist  the relocation offsets of a compile in chained blocks of
+#            4-byte entries (src/offlist.c, change acidlibs-on-demand,
+#            design D12): thousands of entries across block boundaries in
+#            the original's order, marks and the cut after them, killing,
+#            out of memory at a new block.
+add_library(blitz2_offlist_host STATIC ${BLITZ2_SRC}/offlist.c)
+set_target_properties(blitz2_offlist_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
+target_compile_options(blitz2_offlist_host PRIVATE -Wall -Wextra -pedantic)
+own_warnings(blitz2_offlist_host)
+target_include_directories(blitz2_offlist_host PUBLIC ${BLITZ2_SRC})
+
+add_executable(test_offlist test_offlist.cpp)
+target_link_libraries(test_offlist PRIVATE blitz2_offlist_host snitch::snitch)
+target_compile_options(test_offlist PRIVATE -Wall -Wextra)
+own_warnings(test_offlist)
+set_target_properties(test_offlist PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_offlist COMMAND test_offlist)

@@ -184,7 +184,8 @@ BOOL ext_savefile(void)
     ULONG s0, codelen, taillen, end, n, i, *lo, sz;
     UBYTE *lt;
     UWORD nhunks;
-    struct offnode *off;
+    struct offwalk w;
+    uint32_t *off;
     BPTR fh;
 
     if (progmode != XTRA_MODE_AB3 || (!bssstart && !chipstart) || nomemleft)
@@ -198,7 +199,7 @@ BOOL ext_savefile(void)
     taillen = end - codeend;
 
     /* the relocations: their places and targets in the new hunks */
-    n = numoffs;
+    n = reloffs.count;
     lo = AllocMem(n * 4 + 4, MEMF_PUBLIC);
     lt = AllocMem(n + 4, MEMF_PUBLIC);
     if (!lo || !lt) {
@@ -208,8 +209,8 @@ BOOL ext_savefile(void)
             FreeMem(lt, n + 4);
         execerr();
     }
-    for (i = 0, off = firstoff; off && i < n; off = off->next, i++) {
-        ULONG at = pcat + off->offset, v = L_(at), tv = v;
+    for (i = 0, offlist_walk(&reloffs, &w); (off = offlist_next(&w)) != NULL && i < n; i++) {
+        ULONG at = pcat + *off, v = L_(at), tv = v;
         UWORD th = 0, lh;
 
         if ((WORD)W_(at) >= 0)          /* as blitz2: not the negative ones */

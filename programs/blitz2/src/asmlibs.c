@@ -919,9 +919,15 @@ struct blitzlib *uselib(UWORD libnum)
    a further entry moves the table into a block twice as large (pendgrow,
    "Out of Memory" if the system has none), given back by relocreset. */
 #define NPENDSTATIC 32
+/* a kept offset: the 8-byte node of addoff2 (blitz2.s:7006), in the
+   order it was added */
+struct capoff {
+    struct capoff *next;
+    ULONG offset;
+};
 struct pendreloc {
     struct blitzlib *lib;
-    struct offnode *first;
+    struct capoff *first;
 };
 static FAR_BSS struct pendreloc pendstatic[NPENDSTATIC];
 static struct pendreloc *pendmore = NULL;   /* the grown table, or NULL */
@@ -929,7 +935,7 @@ static ULONG npendmax = NPENDSTATIC;        /* the entries the table holds */
 static UWORD npendrelocs = 0;
 static UWORD relocbase = 0;         /* the first entry of the unit being written */
 static BOOL capturing = FALSE;
-static struct offnode *capfirst, **captail;
+static struct capoff *capfirst, **captail;
 
 /* the table in use */
 static struct pendreloc *pendtab(void)
@@ -963,11 +969,15 @@ UWORD relocunit(void)
     return b;
 }
 
-/* addoff2 while a library is used for an expression being built: n kept */
-BOOL reloccapture(struct offnode *n)
+/* addoff2 while a library is used for an expression being built: off kept */
+BOOL reloccapture(ULONG off)
 {
+    struct capoff *n;
+
     if (!capturing)
         return FALSE;
+    n = doallocerr(sizeof *n, MEMF_PUBLIC);
+    n->offset = off;
     n->next = NULL;
     *captail = n;
     captail = &n->next;
@@ -978,17 +988,18 @@ static void relocsplice(struct blitzlib *l)
 {
     struct pendreloc *t = pendtab();
     UWORD k;
-    struct offnode *n, *next;
+    struct capoff *n;
 
     for (k = relocbase; k < npendrelocs && t[k].lib != l; k++)
         ;
     if (k == npendrelocs)
         return;
-    for (n = t[k].first; n; n = next) {
-        next = n->next;
-        n->next = firstoff;
-        firstoff = n;
-        numoffs++;
+    /* into reloffs in their order; out of memory at a new block leaves the
+       node not taken yet and those after it in the table (relocreset) */
+    while ((n = t[k].first) != NULL) {
+        offlist_add(&reloffs, n->offset);
+        t[k].first = n->next;
+        FreeMem(n, sizeof *n);
     }
     t[k] = t[--npendrelocs];
 }
@@ -998,12 +1009,12 @@ static void relocsplice(struct blitzlib *l)
 void relocdrop(UWORD base)
 {
     struct pendreloc *t = pendtab();
-    struct offnode *n, *next;
+    struct capoff *n, *next;
 
     while (npendrelocs > relocbase) {
         for (n = t[--npendrelocs].first; n; n = next) {
             next = n->next;
-            FreeMem(n, 8);
+            FreeMem(n, sizeof *n);
         }
     }
     relocbase = base;
@@ -1027,12 +1038,12 @@ UWORD relocpending(void)
 void relocforget(UWORD from)
 {
     struct pendreloc *t = pendtab();
-    struct offnode *n, *next;
+    struct capoff *n, *next;
 
     while (npendrelocs > from) {
         for (n = t[--npendrelocs].first; n; n = next) {
             next = n->next;
-            FreeMem(n, 8);
+            FreeMem(n, sizeof *n);
         }
     }
 }

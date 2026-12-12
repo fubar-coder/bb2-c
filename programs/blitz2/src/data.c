@@ -165,8 +165,8 @@ WORD  sbasegot = 0;                     /* 14997 string base got? */
 ULONG litdata1 = 0;                     /* 14998 */
 /* Optimization stuff */
 ULONG objlen = 0;                       /* 15002 */
-ULONG numoffs = 0;                      /* 15003 */
-struct offnode *firstoff = NULL;        /* 15004 amigados type reloc offsets */
+/* 15003 numoffs, 15004 firstoff: amigados type reloc offsets (data.h) */
+struct offlist reloffs = { NULL, 0 };
 UWORD flagmask = 0;                     /* 15006 mask for flag of variable when searching */
 WORD  added = 0;                        /* 15008 flag for seeing if variable was added! */
 WORD  nonew = 0;                        /* 15009 1 to inhibit new variable creation */
