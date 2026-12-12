@@ -1,0 +1,16 @@
+# expr-divmod-libs.test.bas: a bug of the port (#1349), not of the original
+# (its Quick division and Quick and Float Mod call the routines the port
+# linked without calling): no deviations
+fixed = 1349
+
+[data]
+"base.bas" = "basic-compile"
+"div.bas" = "basic-compile"
+"div-call.bas" = "basic-compile"
+"base-div.bas" = "basic-compile"
+"modq.bas" = "basic-compile"
+"modq-call.bas" = "basic-compile"
+"base-modq.bas" = "basic-compile"
+"modf.bas" = "basic-compile"
+"modf-call.bas" = "basic-compile"
+"base-modf.bas" = "basic-compile"
