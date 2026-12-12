@@ -139,6 +139,15 @@ void doclean(void)
 void call_loadxtra(tedfh fh) { edstub_loadxtra((BPTR)fh); }
 void call_savextra(tedfh fh) { edstub_savextra((BPTR)fh); }
 
+/* a command-line run has no Help key: no help text */
+ULONG call_helptext(UWORD token, char *buf, ULONG size)
+{
+    (void)token;
+    (void)buf;
+    (void)size;
+    return 0;
+}
+
 /* ------------------------------------------------------------- DIVU.W */
 
 /* ULONG divu_w(ULONG d0, UWORD src) (core/fileio.h): the 68000's

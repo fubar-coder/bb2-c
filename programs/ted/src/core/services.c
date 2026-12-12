@@ -202,6 +202,34 @@ const char *help_core(struct item *line, UWORD col, UWORD *num)
     return result;
 }
 
+/* the most a help text from call_helptext holds with its NUL: newsctit's
+   112 bytes (a longer one would not fit the title either) */
+#define HELPTEXTMAX 112
+
+/* ted.s:2697 (help, the title): .loop3, .loop4 */
+void help_title(char *dst, const char *name, UWORD tok)
+{
+    const char *text = name;
+    char buf[HELPTEXTMAX];
+
+    while (*text++)                             /* help text behind the name */
+        ;
+    if (!*text) {
+        /* not in the token list: from the library file (0: none), for
+           the number of its node (findtoke: bit 15 cleared) */
+        if (!call_helptext((UWORD)(tok & 0x7FFF), buf, sizeof buf))
+            buf[0] = 0;
+        text = buf;
+    }
+    while ((*dst++ = *name++) != 0)             /* .loop3 */
+        ;
+    dst--;
+    if (*text != '(')
+        *dst++ = ' ';
+    while ((*dst++ = *text++) != 0)             /* .loop4 */
+        ;
+}
+
 /* ------------------------------------------------- label column (mice) */
 
 /* ted.s:2850 makemice - scan entire program for mousables! */

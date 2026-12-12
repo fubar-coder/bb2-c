@@ -18,6 +18,8 @@ int host_hazards;
 const char *host_lasterror;
 BOOL host_icongad, host_findcase;
 UBYTE *host_bname;
+const char *host_helptext;
+UWORD host_helptoken;
 
 static const char *const callnames[HC_COUNT] = {
     "error", "getbname", "pointeron", "sleepon", "showfname", "beepem",
@@ -25,7 +27,7 @@ static const char *const callnames[HC_COUNT] = {
     "blokprnt2", "blokmenus", "scrollup", "scrupall", "scrolldown",
     "scrdownall", "cls", "scrollrite", "scrollleft", "refresh",
     "showhprop", "showvprop", "setdefs", "doclean", "loadxtra",
-    "savextra", "outmem"
+    "savextra", "outmem", "helptext"
 };
 
 static void called(enum hostcall c)
@@ -191,6 +193,22 @@ BOOL findcase(void) { return host_findcase; }
 void doclean(void) { called(HC_DOCLEAN); }
 void call_loadxtra(tedfh fh) { (void)fh; called(HC_LOADXTRA); }
 void call_savextra(tedfh fh) { (void)fh; called(HC_SAVEXTRA); }
+
+ULONG call_helptext(UWORD token, char *buf, ULONG size)
+{
+    size_t n;
+
+    called(HC_HELPTEXT);
+    host_helptoken = token;
+    if (!host_helptext || !size)
+        return 0;
+    n = strlen(host_helptext);
+    if (n > size - 1)
+        n = size - 1;
+    memcpy(buf, host_helptext, n);
+    buf[n] = 0;
+    return (ULONG)n;
+}
 
 /* ------------------------------------------------------- environment */
 

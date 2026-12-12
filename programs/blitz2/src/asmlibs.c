@@ -1707,6 +1707,22 @@ static BOOL libfilestat(UWORD group, LONG *size, struct DateStamp *date)
     return TRUE;
 }
 
+/* the file of group as it was at the load (size and date): 0; 1: it
+   cannot be examined (not found), 2: it has changed */
+static int libfilecheck(UWORD group)
+{
+    const struct libfile *lf = LIBFILE(group);
+    LONG size;
+    struct DateStamp date;
+
+    if (!libfilestat(group, &size, &date))
+        return 1;
+    if (size != lf->size || date.ds_Days != lf->date.ds_Days
+        || date.ds_Minute != lf->date.ds_Minute || date.ds_Tick != lf->date.ds_Tick)
+        return 2;
+    return 0;
+}
+
 /* blitz2.s:6322 loadlibgroup for acidlibs and deflibs (change
    acidlibs-on-demand, design D8): the libraries of the file of group
    (len bytes) one at a time through one temporary buffer, which grows to
@@ -1772,7 +1788,7 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         l = (struct blitzlib *)(rec + 1);
         memcpy(l, buf + 32, keep);
         rec->code = resident ? (UBYTE *)l + info.codestart : NULL;
-        rec->filepos = resident ? 0 : pos - filelen + 32 + info.codestart;
+        rec->filepos = pos - filelen + 32 + info.codestart;
         rec->codeoff = info.codestart;
         rec->allocsize = asize;
         rec->group = group;
@@ -2163,13 +2179,11 @@ static void libfileread(struct blitzlib *l, ULONG off, UBYTE *buf, ULONG len)
     if (!lf->fh) {
         /* the first read: the file must be the one loaded (size and
            date as at the load) */
-        LONG size;
-        struct DateStamp date;
+        int c = libfilecheck(rec->group);
 
-        if (!libfilestat(rec->group, &size, &date))
+        if (c == 1)
             liberr("Library file not found: ", lf->name);
-        if (size != lf->size || date.ds_Days != lf->date.ds_Days
-            || date.ds_Minute != lf->date.ds_Minute || date.ds_Tick != lf->date.ds_Tick)
+        if (c == 2)
             liberr("Library file changed: ", lf->name);
         lf->fh = Open((CONST_STRPTR)lf->name, MODE_OLDFILE);
         if (!lf->fh)
@@ -2178,6 +2192,57 @@ static void libfileread(struct blitzlib *l, ULONG off, UBYTE *buf, ULONG len)
     if (Seek(lf->fh, rec->filepos + (off - rec->codeoff), OFFSET_BEGINNING) == -1
         || (ULONG)Read(lf->fh, buf, len) != len)
         liberr("Library file not readable: ", lf->name);
+}
+
+ULONG libhelptext(UWORD tok, char *buf, ULONG size)
+{
+    struct blitzlib *l;
+    const struct librec *rec;
+    struct libhdr_ent e;
+    ULONG p, hsize, off, len;
+    uint32_t n;
+    UWORD ent;
+    UBYTE *h;
+    BPTR fh;
+    BOOL ok;
+
+    for (l = firstlib; l; l = l->next)
+        if (tok >= l->firsttoken && tok < l->lasttoken)
+            break;
+    if (!l || !size)
+        return 0;
+    rec = LIBREC(l);
+    if (rec->group != LIBG_ACID && rec->group != LIBG_DEF)
+        return 0;
+    /* its entry: the one whose token node has the number (fixlibs), in
+       the header in memory */
+    p = LIBHDR_STRUCT;
+    for (ent = 0; ; ent++) {
+        if (libhdr_next((const uint8_t *)l, l->maxinfo, &p, &e, NULL, NULL) <= 0)
+            return 0;
+        if (e.node && W_((UBYTE *)l + e.node + 4) == tok)
+            break;
+    }
+    /* the header as in the file, from the file as it was loaded */
+    if (libfilecheck(rec->group))
+        return 0;
+    hsize = rec->codeoff;
+    h = doallocmem(hsize, MEMF_PUBLIC);
+    if (!h)
+        return 0;
+    fh = Open((CONST_STRPTR)LIBFILE(rec->group)->name, MODE_OLDFILE);
+    ok = fh && Seek(fh, rec->filepos - hsize, OFFSET_BEGINNING) != -1
+         && (ULONG)Read(fh, h, hsize) == hsize;
+    if (fh)
+        Close(fh);
+    len = 0;
+    if (ok && (off = libhdr_help(h, hsize, ent, &n)) != 0) {
+        len = n < size - 1 ? n : size - 1;
+        memcpy(buf, h + off, len);
+        buf[len] = 0;
+    }
+    FreeMem(h, hsize);
+    return len;
 }
 
 /* the handles of libfileread closed */

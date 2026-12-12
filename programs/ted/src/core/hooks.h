@@ -133,5 +133,14 @@ void doclean(void);
    Only called when the pointer is != 0. */
 void call_loadxtra(tedfh fh);
 void call_savextra(tedfh fh);
+/* NEW (change acidlibs-on-demand, design D6): the help text of the token
+   `token` from its library file into buf (at most size bytes with the
+   NUL), for a token whose help text in the token list is empty (the
+   compiler leaves the help texts of acidlibs and deflibs out of the
+   list).  Returns its length; 0: none (no help text, or the file cannot
+   be read).  Amiga: the compiler's b2_helptext (src/glue.c); the
+   command-line run's hooks: 0 (no Help key); host: the test's text
+   (tests/host/stubs.c, host_helptext), counted. */
+ULONG call_helptext(UWORD token, char *buf, ULONG size);
 
 #endif
