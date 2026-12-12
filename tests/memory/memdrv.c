@@ -14,12 +14,18 @@
  *   menu M I        MENUPICK to the main window
  *   freq NAME PATH  wait for a requester with string gadgets, idle; fill, OK
  *   delay TICKS
+ *   time NAME       the emulated clock (DateStamp, in ticks of 1/50 s) into LOG
+ *   key CODE N      N times RAWKEY CODE (decimal, no qualifier) to the main
+ *                   window when it is idle (77 cursor down, 78 right, 95 Help)
+ *   title           the title of the main window's screen (Screen.Title) into
+ *                   LOG
  * Idle as teddrive: the task of the window's UserPort waits for the port's
  * signal and the port is empty, five times in a row.  Between the samples
  * the lowest AvailMem(MEMF_PUBLIC) seen is kept (sampled every 2 ticks) and
- * written with the next one (lowtotal, lowchip).  A step that cannot be
- * done writes "FAIL STEP: WHY" and ends the driver with 20; the end of the
- * steps writes "done".
+ * written with the next one (lowtotal, lowchip).  req also writes the time
+ * at which the free memory last changed ("time settled": the end of the
+ * start, to 25 ticks).  A step that cannot be done writes "FAIL STEP: WHY"
+ * and ends the driver with 20; the end of the steps writes "done".
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
@@ -88,6 +94,19 @@ static void mem(const char *name)
     cat("\n");
     flush();
     lowany = lowchip = ~0UL;
+}
+
+/* the emulated clock in ticks (1/50 s) since 1978 */
+static ULONG now(void)
+{
+    struct DateStamp ds;
+    DateStamp(&ds);
+    return (ULONG)ds.ds_Days * 4320000UL + (ULONG)ds.ds_Minute * 3000UL + (ULONG)ds.ds_Tick;
+}
+static void timeline(const char *name, ULONG t)
+{
+    cat("time "); cat(name); cat(" "); dec(t); cat("\n");
+    flush();
 }
 
 static void reap(void)
@@ -298,14 +317,16 @@ int main(int argc, char **argv)
             int tries;
             if (!(w = waitwin(K_REQ1, 120 * 50))) return fail("no requester", st);
             {   /* and the free memory unchanged for 2 s (the start has ended) */
-                ULONG a = 0, b; int same = 0, n;
+                ULONG a = 0, b, changed = now(); int same = 0, n;
                 for (n = 0; n < 600 && same < 4; n++) {
                     Delay(25);
                     if (!waitwin(K_REQ1, 60 * 50)) return fail("no requester", st);
                     b = AvailMem(MEMF_PUBLIC);
+                    if (b != a) changed = now();
                     same = b == a ? same + 1 : 0;
                     a = b;
                 }
+                timeline("settled", changed);
             }
             mem("requester");
             for (tries = 0; tries < 6; tries++) {
@@ -341,6 +362,23 @@ int main(int argc, char **argv)
                     Delay(25);
                 }
             }
+        } else if (!strcmp(st, "time") && i + 1 < argc) {
+            timeline(argv[++i], now());
+        } else if (!strcmp(st, "key") && i + 2 < argc) {
+            UWORD code = num(argv[i + 1]);
+            LONG n = num(argv[i + 2]);
+            i += 2;
+            while (n-- > 0) {
+                if (!(w = waitwin(K_MAIN, 300 * 50))) return fail("main window not idle", st);
+                send(w, RAWKEY, code, 0);
+                Delay(2);
+            }
+        } else if (!strcmp(st, "title")) {
+            if (!(w = waitwin(K_MAIN, 300 * 50))) return fail("main window not idle", st);
+            cat("title ");
+            if (w->WScreen && w->WScreen->Title) cat((char *)w->WScreen->Title);
+            cat("\n");
+            flush();
         } else if (!strcmp(st, "main")) {
             if (!waitwin(K_MAIN, 300 * 50)) return fail("main window not idle", st);
         } else if (!strcmp(st, "menu") && i + 2 < argc) {
