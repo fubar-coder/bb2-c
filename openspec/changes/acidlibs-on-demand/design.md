@@ -889,3 +889,23 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
   of the compile 175.5 / 170.8: +10.6 KB after CREATE EXECUTABLE, +38.4
   KB with the source loaded. 6.5 alone gave +10.9 KB at "compiled" and
   cost 0.2 KB of code at the start.
+
+**Group 6, measurements (tasks 6.2, 6.3; `reports/memory.md`,
+`reports/timing.md`).**
+
+- Memory (1 MB A500, main 2ce171259): the criterion is met at both points
+  (+38.4 KB with the source loaded, +10.6 KB after CREATE EXECUTABLE).
+  The prev build of df5692c97 has 36.5 KB free after the start; loading
+  the source ends in the alert `#81000009` (exec `AN_FreeTwice`, dead
+  end) instead of a message: not analysed. X of Q1 for the test source is
+  75,334 bytes (73.6 KB).
+- Speed (A500 at real speed, cycle-exact, no warp): the change makes the
+  start slower on both media (+13.1 s from floppy, +11.4 s from the hard
+  disk) although it reads fewer bytes, and CREATE EXECUTABLE of the test
+  source from floppy more than twice as long (183.6 s against 87.4 s;
+  +3.5 s from the hard disk); the design's estimate was 3-15 s per
+  compile. Help from floppy takes 2.0 s. Not analysed; likely the size
+  and number of the reads of the library file.
+- The port's files with `defaultdbug` do not fit on an 880 KB OFS floppy
+  (1,803 blocks needed, 1,756 free); without `defaultdbug` 20 blocks
+  remain. `first-release`'s estimate of the disk's use is out of date.
