@@ -1766,13 +1766,15 @@ BOOL libkeephelp = FALSE;
    with libkeephelp.  A library whose image is broken (libhdr_split,
    libhdr_walk) is left out, as one that cannot be read (#3); out of
    memory leaves the library out, with the notice (#369), and the rest of
-   the group when the temporary buffer cannot grow. */
+   the group when the temporary buffer or the compaction's work area
+   (which grows to the largest header's LIBHDR_WORK) cannot grow. */
 static void loadlibfile(ULONG len, UWORD group, struct node **tail)
 {
     struct libfile *lf = LIBFILE(group);
     BPTR fh;
     UBYTE *buf = NULL;
-    ULONG bufsize = 0, pos = 0;
+    uint32_t *work = NULL;              /* libhdr_compact's work area */
+    ULONG bufsize = 0, worksize = 0, pos = 0;
 
     if (!len)
         return;
@@ -1813,8 +1815,20 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         /* the header: compacted in place (the bytes from the code start
            on stay), its length the new code start; else as in the file */
         hdr = 0;
-        if (!constok && !libkeephelp)
-            hdr = libhdr_compact(buf + 32, f.hunklen, buf + f.relocs, f.nrelocs, 1);
+        if (!constok && !libkeephelp) {
+            if (LIBHDR_WORK(info.codestart) > worksize) {
+                if (work)
+                    FreeMem(work, worksize * 4);
+                worksize = LIBHDR_WORK(info.codestart);
+                work = doallocmem(worksize * 4, MEMF_PUBLIC);
+                if (!work) {
+                    nomemnote();
+                    break;
+                }
+            }
+            hdr = libhdr_compact(buf + 32, f.hunklen, buf + f.relocs, f.nrelocs, 1,
+                                 work, worksize);
+        }
         if (!hdr)
             hdr = info.codestart;
         /* behind it, for a library whose code stays in memory, the rest of
@@ -1845,6 +1859,8 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         (*tail)->next = (struct node *)l;   /* link in. */
         *tail = (struct node *)l;
     }
+    if (work)
+        FreeMem(work, worksize * 4);
     if (buf)
         FreeMem(buf, bufsize);
     Close(fh);

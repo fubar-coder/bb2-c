@@ -94,6 +94,12 @@ int libhdr_walk(const uint8_t *h, uint32_t lim, struct libhdr_info *info);
  *          header. */
 uint32_t libhdr_help(const uint8_t *h, uint32_t lim, uint16_t n, uint32_t *len);
 
+/** @brief The longs of the work area libhdr_compact needs for a header
+ *         whose code starts at cs: three per entry with a token node (at
+ *         least 14 bytes of the header) and one per sub record (at least
+ *         14 bytes), so fewer than one per 4 bytes; and a bit per byte. */
+#define LIBHDR_WORK(cs) ((cs) / 4 + (cs) / 32 + 2)
+
 /** @brief Compacts the header of the hunk h of lim bytes in place: every
  *         help text becomes the empty string (name, 0, 0, padded to
  *         even), every header long that one of the nrel relocations at
@@ -108,13 +114,18 @@ uint32_t libhdr_help(const uint8_t *h, uint32_t lim, uint16_t n, uint32_t *len);
  *         a mapped long is there twice or lies outside struct blitzlib,
  *         the sub records and the max-info block (where the walk reads
  *         the table); a mapped value points into a help text that loses
- *         bytes; or initsub, finitsub or a long of !libfin points into
- *         the header without a relocation.
+ *         bytes; initsub, finitsub or a long of !libfin points into the
+ *         header without a relocation; or a mapped long overlaps another
+ *         relocation (the result would depend on their order).  One walk of the header and two passes over
+ *         the relocations (design D13).
  *  @param apply 0: only the checks, h is not changed.
+ *  @param work  a work area of nwork longs, at least LIBHDR_WORK(the code
+ *         start of h as libhdr_walk gives it); refused when too small.
  *  @return the new code start (the length of the compacted header), 0
  *          when refused.  The bytes from it up to the old code start are
  *          undefined, those from the old code start on unchanged. */
-uint32_t libhdr_compact(uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t nrel, int apply);
+uint32_t libhdr_compact(uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t nrel, int apply,
+                        uint32_t *work, uint32_t nwork);
 
 #ifdef __cplusplus
 }

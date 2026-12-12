@@ -14,6 +14,10 @@
 // [synthetic], [broken]: a small library built here, and broken forms of
 // it: a header past the hunk end, a relocation outside the hunk, a cut
 // relocation block, the fields and relocations the compaction refuses.
+// Every compaction here also runs the compaction as it was before task
+// 6.6 (libhdr_ref.c, design D13) and checks the same bytes and the same
+// result; random changes of every library and of the synthetic one
+// ([files], [synthetic]) compare the two on headers they refuse.
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -22,6 +26,7 @@
 #include "libfiles.h"
 extern "C" {
 #include "libhdr.h"
+#include "libhdr_ref.h"
 }
 
 using namespace libfiles;
@@ -74,9 +79,132 @@ bool split(const bytes &img, library &l)
     return true;
 }
 
+// a mapped header long (its value below the code start) that overlaps
+// another header relocation: the one case the linear compaction refuses
+// and the old one compacted (with a result that depends on the order of
+// the relocations)
+bool overlapping(const uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t nrel)
+{
+    libhdr_info info{};
+    std::set<uint32_t> hdr, mapped;
+
+    if (libhdr_walk(h, lim, &info))
+        return false;
+    for (uint32_t i = 0; i < nrel; i++) {
+        uint32_t r = be32(rel + 4 * i);
+        if (r >= info.codestart || r > lim - 4)
+            continue;
+        hdr.insert(r);
+        if (be32(h + r) < info.codestart)
+            mapped.insert(r);
+    }
+    for (uint32_t r : mapped)
+        if (hdr.count(r - 2) || hdr.count(r + 2))
+            return true;
+    return false;
+}
+
+// libhdr_compact with a work area of LIBHDR_WORK(the code start) longs,
+// exactly (the sanitizer build sees a write past it); the old compaction
+// on a copy gives the same bytes and the same result, except that the new
+// one refuses an overlapping mapped long
+uint32_t compactboth(uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t nrel, int apply)
+{
+    libhdr_info info{};
+    uint32_t cs = libhdr_walk(h, lim, &info) ? lim : info.codestart;
+    std::vector<uint32_t> work(LIBHDR_WORK(cs));
+    const bytes orig(h, h + lim);
+    bytes old = orig;
+    bool ov = overlapping(h, lim, rel, nrel);
+    uint32_t n = libhdr_compact(h, lim, rel, nrel, apply, work.data(), (uint32_t)work.size());
+    uint32_t o = libhdr_compact_ref(old.data(), lim, rel, nrel, apply);
+
+    if (ov) {
+        CHECK(n == 0);
+        CHECK(std::equal(orig.begin(), orig.end(), h));
+    } else {
+        CHECK(n == o);
+        CHECK(std::equal(old.begin(), old.end(), h));
+    }
+    return n;
+}
+
 uint32_t compact(bytes &h, const library &l, int apply)
 {
-    return libhdr_compact(h.data(), (uint32_t)h.size(), l.relbytes.data(), (uint32_t)l.relocs.size(), apply);
+    return compactboth(h.data(), (uint32_t)h.size(), l.relbytes.data(), (uint32_t)l.relocs.size(), apply);
+}
+
+// a small deterministic generator (xorshift32)
+struct rng {
+    uint32_t s;
+    uint32_t next()
+    {
+        s ^= s << 13;
+        s ^= s >> 17;
+        s ^= s << 5;
+        return s;
+    }
+    uint32_t below(uint32_t n) { return n ? next() % n : 0; }
+};
+
+// count random changes of the header h (code start cs) and its
+// relocations, each compacted by both functions (compactboth); the
+// changes are of the kinds the refusals are about: a relocation added at
+// a header long, a header long pointed somewhere in the header (with its
+// relocation), a relocation dropped, a byte of the token table changed,
+// an odd or a doubled relocation.  The accepted and the refused cases
+// into *acc, *ref.
+void mutate(const bytes &h, const std::vector<uint32_t> &relocs, uint32_t cs, rng &g, unsigned count,
+            unsigned *acc, unsigned *ref)
+{
+    for (unsigned t = 0; t < count; t++) {
+        bytes m = h;
+        std::vector<uint32_t> rl = relocs;
+        unsigned kinds = 1 + g.below(3);
+        for (unsigned k = 0; k < kinds; k++) {
+            uint32_t at = (g.below(cs - 4) + 1) & ~1u;
+            switch (g.below(7)) {
+            case 0:
+                rl.push_back(at);
+                break;
+            case 1:
+                put32(m.data() + at, g.below(cs));
+                rl.push_back(at);
+                break;
+            case 2:
+                if (!rl.empty())
+                    rl.erase(rl.begin() + g.below((uint32_t)rl.size()));
+                break;
+            case 3:
+                m[48 + g.below(cs - 48)] = (uint8_t)g.next();
+                break;
+            case 4:
+                rl.push_back(at | 1);
+                break;
+            case 5:
+                if (!rl.empty())
+                    rl.push_back(rl[g.below((uint32_t)rl.size())]);
+                break;
+            default:
+                put32(m.data() + at, g.below(cs) & ~1u);
+                if (!rl.empty())
+                    rl[g.below((uint32_t)rl.size())] = at;
+                break;
+            }
+        }
+        bytes rel;
+        for (uint32_t r : rl) {
+            rel.push_back((uint8_t)(r >> 24));
+            rel.push_back((uint8_t)(r >> 16));
+            rel.push_back((uint8_t)(r >> 8));
+            rel.push_back((uint8_t)r);
+        }
+        bytes c = m;
+        uint32_t n0 = compactboth(c.data(), (uint32_t)c.size(), rel.data(), (uint32_t)rl.size(), 0);
+        uint32_t n1 = compactboth(c.data(), (uint32_t)c.size(), rel.data(), (uint32_t)rl.size(), 1);
+        CHECK(n0 == n1);
+        (n1 ? *acc : *ref)++;
+    }
 }
 
 // the figures of one file (design "Context")
@@ -85,7 +213,7 @@ struct figures {
     uint64_t headers = 0, code = 0, relocbytes = 0, helptext = 0, saved = 0;
     uint32_t maxheader = 0, maxcode = 0, maxhelp = 0;
     unsigned hrelocs = 0, subcode = 0, initfinit = 0, initfinitset = 0, initfinithdr = 0, libfin = 0, errarea = 0,
-             otherhdr = 0, flags = 0, toentry = 0, toname = 0, tozero = 0;
+             otherhdr = 0, flags = 0, toentry = 0, toname = 0, tozero = 0, changedacc = 0, changedref = 0;
     std::vector<std::pair<int, uint32_t>> constok; // library number, code bytes
 };
 
@@ -263,6 +391,10 @@ void checklib(const std::string &name, const bytes &img, figures &fg)
         }
     }
 
+    // random changes: the linear compaction as the old one
+    rng g{ 0x9e3779b9u ^ (uint32_t)img.size() ^ (uint32_t)l.relocs.size() << 16 };
+    mutate(h, l.relocs, cs, g, 24, &fg.changedacc, &fg.changedref);
+
     // a header cut anywhere before its code start: refused, and nothing
     // read past the cut (the sanitizer build)
     for (uint32_t lim = 0; lim < cs; lim++) {
@@ -272,7 +404,7 @@ void checklib(const std::string &name, const bytes &img, figures &fg)
             FAIL_CHECK("header cut at " + std::to_string(lim) + " not refused");
             break;
         }
-        if (libhdr_compact(t.data(), lim, nullptr, 0, 0) != 0) {
+        if (compactboth(t.data(), lim, nullptr, 0, 0) != 0) {
             FAIL_CHECK("compaction of a header cut at " + std::to_string(lim) + " not refused");
             break;
         }
@@ -304,12 +436,14 @@ TEST_CASE("libhdr: the built libraries", "[files]")
                     "relocations %llu bytes; help texts %llu bytes (longest %u), compaction saves %llu; "
                     "header relocations %u = %u sub-record code + %u init/finit + %u !libfin + %u error area "
                     "+ %u other; init/finit set %u, into the header %u; unrelocated sub-record longs %u; mapped longs to an entry "
-                    "%u, to a name %u, 0: %u; LIBF_CONSTOK (number:code)%s\n",
+                    "%u, to a name %u, 0: %u; LIBF_CONSTOK (number:code)%s; random changes compacted %u, "
+                    "refused %u\n",
                     path.c_str(), fg.libs, fg.entries, fg.tokens, (unsigned long long)fg.headers, fg.maxheader,
                     (unsigned long long)fg.code, fg.maxcode, (unsigned long long)fg.relocbytes,
                     (unsigned long long)fg.helptext, fg.maxhelp, (unsigned long long)fg.saved, fg.hrelocs,
                     fg.subcode, fg.initfinit, fg.libfin, fg.errarea, fg.otherhdr, fg.initfinitset, fg.initfinithdr, fg.flags,
-                    fg.toentry, fg.toname, fg.tozero, co.empty() ? " none" : co.c_str());
+                    fg.toentry, fg.toname, fg.tozero, co.empty() ? " none" : co.c_str(), fg.changedacc,
+                    fg.changedref);
     }
     std::printf("%zu files: %u groups, %u single libraries\n", list.size(), groups, single);
 }
@@ -454,7 +588,7 @@ uint32_t compactsynth(const synth &s, bytes *out = nullptr)
     bytes h = s.hunk, rel;
     for (uint32_t r : s.relocs)
         w32(rel, r);
-    uint32_t n = libhdr_compact(h.data(), (uint32_t)h.size(), rel.data(), (uint32_t)s.relocs.size(), 1);
+    uint32_t n = compactboth(h.data(), (uint32_t)h.size(), rel.data(), (uint32_t)s.relocs.size(), 1);
     if (out)
         *out = h;
     return n;
@@ -527,6 +661,18 @@ TEST_CASE("libhdr: a synthetic library", "[synthetic]")
     CHECK(be32(c.data() + ni.libfin + 12) == s.cmd); // in front of every help text
 }
 
+TEST_CASE("libhdr: random changes of the synthetic library", "[synthetic]")
+{
+    synth s = makesynth();
+    rng g{ 12345 };
+    unsigned acc = 0, ref = 0;
+
+    mutate(s.hunk, s.relocs, s.cs, g, 4000, &acc, &ref);
+    INFO(acc, " compacted, ", ref, " refused");
+    CHECK(acc > 200);                   // both outcomes are compared
+    CHECK(ref > 200);
+}
+
 TEST_CASE("libhdr: broken images and refused compactions", "[broken]")
 {
     synth s = makesynth();
@@ -546,7 +692,7 @@ TEST_CASE("libhdr: broken images and refused compactions", "[broken]")
         // the hunk ends inside the token table
         CHECK(libhdr_walk(s.hunk.data(), s.amiga + 4, &info) == -1);
         bytes h = s.hunk;
-        CHECK(libhdr_compact(h.data(), s.amiga + 4, nullptr, 0, 1) == 0);
+        CHECK(compactboth(h.data(), s.amiga + 4, nullptr, 0, 1) == 0);
         CHECK(h == s.hunk);
         // a name without its NUL up to the end
         bytes t(s.hunk.begin(), s.hunk.begin() + s.cmdnode + 8);
@@ -627,6 +773,35 @@ TEST_CASE("libhdr: broken images and refused compactions", "[broken]")
         synth t = s;
         t.relocs.push_back(LIBHDR_INITSUB);
         CHECK(compactsynth(t) == 0);
+    }
+    SECTION("a work area too small")
+    {
+        bytes h = s.hunk, rel;
+        for (uint32_t r : s.relocs)
+            w32(rel, r);
+        std::vector<uint32_t> work(LIBHDR_WORK(s.cs));
+        for (uint32_t n : { 0u, 3u, 8u }) {
+            CHECK(libhdr_compact(h.data(), (uint32_t)h.size(), rel.data(), (uint32_t)s.relocs.size(), 1,
+                                 work.data(), n) == 0);
+            CHECK(h == s.hunk);
+        }
+        CHECK(libhdr_compact(h.data(), (uint32_t)h.size(), rel.data(), (uint32_t)s.relocs.size(), 1, work.data(),
+                             (uint32_t)work.size()) != 0);
+    }
+    SECTION("a mapped header long that overlaps another relocation")
+    {
+        // initsub (22) is mapped; a relocation at 24 or at 20 overlaps it.
+        // The old compaction took them in the order of the relocations;
+        // the linear one refuses.
+        for (uint32_t r : { (uint32_t)LIBHDR_INITSUB + 2, (uint32_t)LIBHDR_INITSUB - 2 }) {
+            synth t = s;
+            t.relocs.push_back(r);
+            bytes h = t.hunk, rel;
+            for (uint32_t x : t.relocs)
+                w32(rel, x);
+            CHECK(libhdr_compact_ref(h.data(), (uint32_t)h.size(), rel.data(), (uint32_t)t.relocs.size(), 0) != 0);
+            CHECK(compactsynth(t) == 0);
+        }
     }
     SECTION("a mapped header relocation where the walk reads")
     {

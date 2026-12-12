@@ -173,28 +173,11 @@ int libhdr_next(const uint8_t *h, uint32_t lim, uint32_t *pos, struct libhdr_ent
     return 1;
 }
 
-/* the walk to the end of the token table, the entry count into *info */
-static int walk(const uint8_t *h, uint32_t lim, struct libhdr_info *info,
-                libhdr_subfn sub, void *ctx)
+/* the max-info block behind the end word at p: a long, if not 0 the
+   !libfin block behind it; the end word, !libfin and the code start into
+   *info */
+static int maxinfo(const uint8_t *h, uint32_t lim, uint32_t p, struct libhdr_info *info)
 {
-    struct libhdr_ent e;
-    uint32_t p = LIBHDR_STRUCT, s;
-    int r;
-
-    info->entries = 0;
-    info->tokens = 0;
-    info->helptext = 0;
-    while ((r = libhdr_next(h, lim, &p, &e, sub, ctx)) > 0) {
-        info->entries++;
-        if (e.node) {
-            info->tokens++;
-            for (s = e.help; h[s]; s++)
-                info->helptext++;
-        }
-    }
-    if (r < 0)
-        return -1;
-    /* the max-info block: a long, if not 0 the !libfin block behind it */
     info->endword = p;
     p += 2;
     if (lim - p < 4)
@@ -214,7 +197,24 @@ static int walk(const uint8_t *h, uint32_t lim, struct libhdr_info *info,
 
 int libhdr_walk(const uint8_t *h, uint32_t lim, struct libhdr_info *info)
 {
-    return walk(h, lim, info, NULL, NULL);
+    struct libhdr_ent e;
+    uint32_t p = LIBHDR_STRUCT, s;
+    int r;
+
+    info->entries = 0;
+    info->tokens = 0;
+    info->helptext = 0;
+    while ((r = libhdr_next(h, lim, &p, &e, NULL, NULL)) > 0) {
+        info->entries++;
+        if (e.node) {
+            info->tokens++;
+            for (s = e.help; h[s]; s++)
+                info->helptext++;
+        }
+    }
+    if (r < 0)
+        return -1;
+    return maxinfo(h, lim, p, info);
 }
 
 uint32_t libhdr_help(const uint8_t *h, uint32_t lim, uint16_t n, uint32_t *len)
@@ -236,189 +236,226 @@ uint32_t libhdr_help(const uint8_t *h, uint32_t lim, uint16_t n, uint32_t *len)
     return e.help;
 }
 
+
 /* ------------------------------------------------------------ compaction */
 
-/* The compaction (design D5): each help text becomes one NUL and the pad
-   to even; an entry with a token node loses removed = end - align(help +
-   1) bytes at help + 1.  A header offset x (not in a removed range) moves
-   by the bytes removed in front of it.  Phase A checks everything without
-   writing; phase B maps the values of the relocated header longs that
-   point into the header, in h, range by range (each value is mapped once:
-   the mapped value lies below the ranges that follow); phase C moves
-   the entries forward.  The relocated longs that are mapped lie where the
+/* The compaction (design D5, D13): each help text becomes one NUL and the
+   pad to even; an entry with a token node loses removed = end - align(help
+   + 1) bytes at help + 1.  A header offset x (not in a removed range)
+   moves by the bytes removed in the entries that end at or below it.
+
+   One walk of the header fills the work area: from its start three longs
+   per entry with a token node (help, end, the bytes removed in front of
+   it), from its end downwards the offsets of the sub records, both in the
+   order of the header; between them a bitmap of the header relocations
+   (bit r: a relocation at the even offset r, bit r + 1: one whose long is
+   mapped).  One pass over the relocations makes every check, with binary
+   searches in the tables; a second pass (apply only) maps the values;
+   then the entries are moved forward.  The mapped longs lie where the
    walk does not read (struct blitzlib, a sub record, the max-info block;
-   checked in phase A), so phases B and C walk the same table; the one
-   long the walk reads, the first of !libfin, stays not 0. */
+   checked) and overlap no other relocation (checked), so each is mapped
+   once from the value in the file. */
 
 struct compact {
-    const uint8_t *h;
-    const uint8_t *rel;
-    uint32_t nrel;
-    uint32_t cs;                        /* the code start */
-    uint32_t inplace;                   /* mapped relocations where the walk
-                                           does not read */
+    uint32_t *ent;                      /* help, end, removed in front */
+    uint32_t n;                         /* entries with a token node */
+    uint32_t *sub;                      /* the i-th sub record at sub[-1 - i] */
+    uint32_t nsub;
+    uint32_t room;                      /* free longs between the two */
 };
 
-/* the offset of relocation i */
-#define RELOC(c, i) get32((c)->rel + 4 * (i))
+#define ENT_HELP(c, k) ((c)->ent[3 * (k)])
+#define ENT_END(c, k) ((c)->ent[3 * (k) + 1])
+#define ENT_FRONT(c, k) ((c)->ent[3 * (k) + 2])
 
-/* relocation r marks a header long that is mapped: its value lies below
-   the code start */
-static int mapped(const struct compact *c, uint32_t r)
-{
-    return r < c->cs && get32(c->h + r) < c->cs;
-}
-
-/* phase A, for each sub record: the mapped relocations in it */
-static void subcount(void *ctx, uint32_t pos)
+/* the walk's sub records; room 0: the work area is full */
+static void addsub(void *ctx, uint32_t pos)
 {
     struct compact *c = ctx;
-    uint32_t i, r;
 
-    for (i = 0; i < c->nrel; i++) {
-        r = RELOC(c, i);
-        if (r >= pos && r <= pos + 8 && mapped(c, r))
-            c->inplace++;
-    }
+    if (!c->room)
+        return;
+    c->room--;
+    c->sub[-1 - (int32_t)c->nsub++] = pos;
 }
 
-/* phase A for the help text of an entry that loses bytes, [lo, hi): no
-   header relocation in it, no mapped value pointing into it */
-static int keepsout(const struct compact *c, uint32_t lo, uint32_t hi)
+/* the first entry with a token node that ends above x (c->n: none) */
+static uint32_t findent(const struct compact *c, uint32_t x)
 {
-    uint32_t i, r, v;
+    uint32_t lo = 0, hi = c->n, m;
 
-    for (i = 0; i < c->nrel; i++) {
-        r = RELOC(c, i);
-        if (r >= c->cs)
-            continue;
-        if (r < hi && r + 4 > lo)
-            return 0;
-        v = get32(c->h + r);
-        if (v < c->cs && v >= lo && v < hi)
-            return 0;
+    while (lo < hi) {
+        m = (lo + hi) >> 1;
+        if (ENT_END(c, m) > x)
+            hi = m;
+        else
+            lo = m + 1;
     }
-    return 1;
+    return lo;
 }
 
-/* phase A: an offset field at pos that points into the header has a
-   relocation */
-static int fieldok(const struct compact *c, uint32_t pos)
+/* entry k loses bytes */
+static int loses(const struct compact *c, uint32_t k)
 {
-    uint32_t v = get32(c->h + pos), i;
+    return ENT_END(c, k) > ((ENT_HELP(c, k) + 2) & ~(uint32_t)1);
+}
 
-    if (!v || v >= c->cs)
-        return 1;
-    for (i = 0; i < c->nrel; i++)
-        if (RELOC(c, i) == pos)
+/* x lies in the help text [help, end) of an entry that loses bytes */
+static int inremoved(const struct compact *c, uint32_t x)
+{
+    uint32_t k = findent(c, x);
+
+    return k < c->n && x >= ENT_HELP(c, k) && loses(c, k);
+}
+
+/* the long at r overlaps the help text of an entry that loses bytes */
+static int overlaps(const struct compact *c, uint32_t r)
+{
+    uint32_t k;
+
+    for (k = findent(c, r); k < c->n && ENT_HELP(c, k) < r + 4; k++)
+        if (loses(c, k))
             return 1;
     return 0;
 }
 
-/* phase B: the mapped values in [lo, hi) moved down by d */
-static void mapvals(uint8_t *h, const struct compact *c, uint32_t lo, uint32_t hi, uint32_t d)
+/* the long at r lies in a sub record (from its start to its last long) */
+static int insub(const struct compact *c, uint32_t r)
 {
-    uint32_t i, r, v;
+    uint32_t lo = 0, hi = c->nsub, m;
 
-    if (!d)
-        return;
-    for (i = 0; i < c->nrel; i++) {
-        r = RELOC(c, i);
-        if (r >= c->cs)
-            continue;
-        v = get32(h + r);
-        if (v >= lo && v < hi && v < c->cs)
-            put32(h + r, v - d);
+    while (lo < hi) {                   /* behind the last one at or below r */
+        m = (lo + hi) >> 1;
+        if (c->sub[-1 - (int32_t)m] <= r)
+            lo = m + 1;
+        else
+            hi = m;
     }
+    return lo && r <= c->sub[-1 - (int32_t)(lo - 1)] + 8;
 }
 
-uint32_t libhdr_compact(uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t nrel, int apply)
+#define BIT(b, i) ((b)[(i) >> 5] >> ((i) & 31) & 1)
+#define SETBIT(b, i) ((b)[(i) >> 5] |= (uint32_t)1 << ((i) & 31))
+
+uint32_t libhdr_compact(uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t nrel, int apply,
+                        uint32_t *work, uint32_t nwork)
 {
     struct compact c;
     struct libhdr_info info;
     struct libhdr_ent e;
-    uint32_t i, j, r, p, lo, d, cur, w, nm, k;
+    uint32_t *bits, nbits, i, k, r, v, p, cs, d, cur, w, need, have, nf, fpos[7];
+    int rc;
 
-    c.h = h;
-    c.rel = rel;
-    c.nrel = nrel;
-    c.inplace = 0;
-    /* phase A: the walk, the relocations, the fields */
-    if (walk(h, lim, &info, NULL, NULL))
+    /* the walk: the tables */
+    c.ent = work;
+    c.n = 0;
+    c.sub = work + nwork;
+    c.nsub = 0;
+    c.room = nwork;
+    p = LIBHDR_STRUCT;
+    d = 0;
+    while ((rc = libhdr_next(h, lim, &p, &e, addsub, &c)) > 0) {
+        if (!e.node)
+            continue;
+        if (c.room < 3)
+            return 0;                   /* the work area is too small */
+        c.room -= 3;
+        ENT_HELP(&c, c.n) = e.help;
+        ENT_END(&c, c.n) = e.end;
+        ENT_FRONT(&c, c.n) = d;
+        c.n++;
+        d += e.end - ((e.help + 2) & ~(uint32_t)1);
+    }
+    if (rc < 0 || maxinfo(h, lim, p, &info))
         return 0;
-    c.cs = info.codestart;
-    nm = 0;
+    cs = info.codestart;
+    nbits = cs / 32 + 2;
+    if (c.room < nbits)
+        return 0;                       /* too small (a sub record lost) */
+    bits = work + 3 * c.n;
+    for (i = 0; i < nbits; i++)
+        bits[i] = 0;
+
+    /* the fields that need a relocation when they point into the header */
+    nf = 0;
+    fpos[nf++] = LIBHDR_INITSUB;
+    fpos[nf++] = LIBHDR_FINITSUB;
+    if (info.libfin)
+        for (k = 0; k < 5; k++)
+            fpos[nf++] = info.libfin + 4 * k;
+    need = have = 0;
+    for (k = 0; k < nf; k++) {
+        v = get32(h + fpos[k]);
+        if (v && v < cs)
+            need |= (uint32_t)1 << k;
+    }
+
+    /* the checks, one pass over the relocations */
     for (i = 0; i < nrel; i++) {
-        r = RELOC(&c, i);
+        r = get32(rel + 4 * i);
         if (lim < 4 || r > lim - 4)
             return 0;
-        if (r >= c.cs)
+        if (r >= cs)
             continue;
         if (r & 1)
             return 0;
-        if (get32(h + r) & 0x80000000u)
+        v = get32(h + r);
+        if (v & 0x80000000u)
             return 0;                   /* uselib3a would test its high word
                                            at the file's position (relocw) */
-        if (!mapped(&c, r))
+        for (k = 0; k < nf; k++)
+            if (fpos[k] == r)
+                have |= (uint32_t)1 << k;
+        if (overlaps(&c, r))
+            return 0;                   /* in a help text that loses bytes */
+        if (r >= 2 && BIT(bits, r - 1))
+            return 0;                   /* overlaps a mapped long at r - 2 */
+        if (BIT(bits, r + 3))
+            return 0;                   /* ... at r + 2 */
+        SETBIT(bits, r);
+        if (v >= cs)
             continue;
-        nm++;
-        for (j = 0; j < i; j++)
-            if (RELOC(&c, j) == r)
-                return 0;               /* twice: would be mapped twice */
-        if (r + 4 <= LIBHDR_STRUCT || (r >= info.endword + 2 && r + 4 <= c.cs))
-            c.inplace++;
+        /* a mapped long */
+        if (inremoved(&c, v))
+            return 0;                   /* its value in a removed help text */
+        if (BIT(bits, r + 1))
+            return 0;                   /* twice: would be mapped twice */
+        if ((r >= 2 && BIT(bits, r - 2)) || BIT(bits, r + 2))
+            return 0;                   /* overlaps another relocation */
+        SETBIT(bits, r + 1);
+        if (!(r + 4 <= LIBHDR_STRUCT || (r >= info.endword + 2 && r + 4 <= cs) || insub(&c, r)))
+            return 0;                   /* where the walk reads */
     }
-    if (nm && walk(h, lim, &info, subcount, &c))
-        return 0;
-    if (c.inplace != nm)
-        return 0;                       /* a mapped long where the walk reads */
-    if (!fieldok(&c, LIBHDR_INITSUB) || !fieldok(&c, LIBHDR_FINITSUB))
-        return 0;
-    if (info.libfin)
-        for (k = 0; k < 5; k++)
-            if (!fieldok(&c, info.libfin + 4 * k))
-                return 0;
-    p = LIBHDR_STRUCT;
-    d = 0;
-    while (libhdr_next(h, lim, &p, &e, NULL, NULL) > 0) {
-        if (!e.node)
-            continue;
-        lo = (e.help + 2) & ~(uint32_t)1;
-        if (e.end > lo && !keepsout(&c, e.help, e.end))
-            return 0;
-        d += e.end - lo;
-    }
+    if (need & ~have)
+        return 0;                       /* into the header without a relocation */
     if (!apply)
-        return c.cs - d;
+        return cs - d;
 
-    /* phase B: the values */
-    p = LIBHDR_STRUCT;
-    lo = 0;
-    d = 0;
-    while (libhdr_next(h, lim, &p, &e, NULL, NULL) > 0) {
-        if (!e.node)
+    /* the values */
+    for (i = 0; i < nrel; i++) {
+        r = get32(rel + 4 * i);
+        if (r >= cs)
             continue;
-        mapvals(h, &c, lo, e.end, d);
-        lo = e.end;
-        d += e.end - ((e.help + 2) & ~(uint32_t)1);
+        v = get32(h + r);
+        if (v >= cs)
+            continue;
+        k = findent(&c, v);             /* the entries in front of it end at
+                                           or below v */
+        v -= k < c.n ? ENT_FRONT(&c, k) : d;
+        put32(h + r, v);
     }
-    mapvals(h, &c, lo, c.cs, d);
 
-    /* phase C: the entries moved forward (each entry is read before it is
-       written over; the writes stay behind the reads) */
-    p = LIBHDR_STRUCT;
+    /* the entries moved forward (the writes stay behind the reads) */
     cur = w = 0;
-    while (libhdr_next(h, lim, &p, &e, NULL, NULL) > 0) {
-        if (!e.node)
-            continue;
-        while (cur < e.help)
+    for (k = 0; k < c.n; k++) {
+        while (cur < ENT_HELP(&c, k))
             h[w++] = h[cur++];          /* up to the NUL of the name */
         h[w++] = 0;                     /* the empty help text */
         if (w & 1)
             h[w++] = 0;
-        cur = e.end;
+        cur = ENT_END(&c, k);
     }
-    while (cur < c.cs)
+    while (cur < cs)
         h[w++] = h[cur++];
     return w;
 }
