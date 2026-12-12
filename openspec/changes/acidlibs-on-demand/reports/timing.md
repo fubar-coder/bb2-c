@@ -124,25 +124,38 @@ The second start row includes about 7 s of the driver (it waits until
 the free memory has not changed for 2 s, answers the requester and waits
 until the editor is idle; 6.9 s in every column), the Help and compile
 rows about 0.2 s of its idle test. The compile row includes the file
-requester for the executable's name. No compile asked a question (no
-"make smallest code" second pass).
+requester for the executable's name. No compile asked a question, but
+CREATE EXECUTABLE always compiles twice ("make smallest code" is set for
+it, `main.c:928-929`, `compile.c:254-261`): the earlier statement here
+that there was no second pass was wrong.
+
+The causes below were found by the analysis `acidlibs-speed-analysis`
+(decisions repository `tasks/`, main 316020824; probes in a scratch build
+on its own floppy, where the baseline compile took 212.5 s against 183.6
+s here), after this report's first version.
 
 What the change costs, port against prev:
 
 * Start: +13.1 s from floppy, +11.4 s from the hard disk. The start reads
   fewer bytes than before (no library code, no relocations, no help
   texts), but takes longer on both media, so the cost is not the floppy's
-  transfer rate. Not analysed; likely the way the start reads the
-  library file (many small reads and seeks instead of one read of the
-  whole file) or the work done per library at the start. Open point.
+  transfer rate. It is CPU: of the 11.4 s on the hard disk, 9.8 s are
+  `libhdr_compact` (`libhdr.c:335-423`: loops over all relocations per
+  entry, 240,702 turns for `acidlibs`, and four to five walks of each
+  header), 1.1 s the loader's split and walk, 0.6 s the 246 `Read` calls
+  (two per library) instead of two for the file. Task 6.6 (design D13).
 * CREATE EXECUTABLE: +96.2 s from floppy (more than double), +3.5 s from
-  the hard disk. The compile reads the code and relocations of each of
-  the 46 libraries it uses from the file (about 2 s per library from
-  floppy, for about 75 KB of code). The design's estimate was 3-15 s per
-  compile from floppy ("Speed"); measured is 96 s. The same suspicion as
-  for the start (small reads; OFS on Kickstart 1.3 has no track cache, so
-  every read that does not start where the last one ended costs a seek
-  and up to a revolution). Open point.
+  the hard disk. Per pass the compile reads each of the 39 libraries that
+  are not resident (not 46) once, 34 to 10,086 bytes, 80,870 bytes per
+  pass, at about 0.47 s each from floppy (not "2 s per library"), and it
+  makes two passes: 78 reads, about 36.5 s. The rest is 525 reads of 2
+  bytes in pass 1 at 102 places in 14 libraries: the default Libs Buffer
+  (32 KB) is smaller than this source's 70 KB of library code, the copy of
+  those libraries is cut, and every later read of a code word goes to the
+  file (`libread`, `asmlibs.c:2343-2348`). They cost 3.2-3.5 s on the hard
+  disk and 58-87 s from floppy (86.7 s on the analysis' disk, about 58 s
+  on this report's by subtraction: derived). The design's estimate of
+  3-15 s per compile did not count them. Task 6.7 (design D14).
 * Help: 1.96 s from floppy against 0.44 s (the text is in memory in the
   prev build); 0.52 s from the hard disk.
 
@@ -163,6 +176,12 @@ original, hard: r 4217301109 settled 4217301260 s 4217301608 l 4217301754 h0 421
 ```
 
 ## Time limits for `first-release`'s floppy tests
+
+**Not valid after tasks 6.6 and 6.7:** the table below is derived from
+"about 2 s per library", which the analysis found wrong (0.47 s per
+library and pass, 39 libraries, two passes, plus the 525 small reads),
+and from the measured 184 s that includes those reads. It needs new
+figures after 6.7; task 6.7 repeats this timing.
 
 For the coordinator; the first-release emulator checks (design D6) run
 the real editor from the ADF on the A500 without warp, so emulated and

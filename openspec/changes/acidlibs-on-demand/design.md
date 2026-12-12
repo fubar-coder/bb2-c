@@ -292,6 +292,71 @@ the port ends about 11.6 + 28.5 - 28.8 = 11.3 KB above the original at
 "compiled" by the analysis' figures.
 `Point: offsets in blocks — L2 Possible / I2 Medium / E2 Measured → Decide (user: yes, 2026-12-12)`
 
+**D13. Linear compaction (S1).** `libhdr_compact` loops over all of a
+library's relocations for every entry and sub record (`keepsout`
+`libhdr.c:287`, `mapvals` :319, `subcount` :273: 240,702 loop turns for
+`acidlibs`, 5,129 relocations, 1,070 entries) and walks the header four
+to five times (:346, :371, :383, :398, :411). On the hard disk it takes
+9.84 s of the start's 14.8 s (prev: 3.4 s); with the compaction skipped
+the start is 5.5 s to "settled". One walk and one pass over the
+relocations (a table of the entries' help ranges and sub records, a binary
+search per header relocation) gave, in the analysis' prototype
+`compact2.c`: compaction 9.84 -> 2.18 s, the start 15.2 -> 7.6 s on the
+hard disk (7.7 s saved) and 69.9 -> 62.9 s from floppy (7.0 s saved);
+headers byte-identical to `libhdr_compact`'s with the same return value on
+all 123 built and all 123 CD libraries (`compilerlib.big` not covered; the
+refusals of broken inputs not tested). The user, 2026-12-12: "Start: S1".
+Not taken: S2 (the compaction takes over the loader's walk, about 0.9 s)
+and S3 (the next length read together with the image, about 0.35 s). S4 (no
+compaction) would fail `memory_a500`. The file format stays (rule (2) of
+2026-12-05): no precomputed compaction.
+`Point: linear compaction — L1 Unlikely / I1 Low / E2 Measured → Decide (user: yes, 2026-12-12)`
+
+**D14. The entry table.** CREATE EXECUTABLE always compiles twice ("make
+smallest code", `main.c:928-929`, `compile.c:254-261`); each pass reads
+each of the 39 libraries that are not resident once (0.47 s each from
+floppy, 34 to 10,086 bytes, 80,870 bytes per pass). The default Libs
+Buffer (32,768 bytes, `data.h:251`) is smaller than the about 70 KB of
+library code of the test source, so in pass 1 `uselib3a` cuts the copy of
+14 of the 39 libraries (`asmlibs.c:1263-1271`, D3 (a)) and every later
+read of a code word of those libraries goes to the file as a Seek and a
+Read of 2 bytes (`libread`, `asmlibs.c:2343-2348`; `libcode_read`'s
+fallback `libfilecb` :2304): 525 reads at 102 places per CREATE
+EXECUTABLE. The readers are the `$A000`/`$A001` prefix tests of
+`doajsr2` (`libcall.c:1211-1242`), `ajsruse` (:1301, :1311), the token
+paths (`asmlibs.c:1448`, :1465) and `tokecode`. Measured by the analysis:
+3.2-3.5 s on the hard disk, 58-87 s from floppy (86.7 s on its disk; about
+58 s on the report's disk by subtraction, derived, not measured). Pass 2
+has exact buffers and no small read. Any program with more than 32 KB of
+library code meets this at every CREATE EXECUTABLE with default options;
+D3's estimate counted one seek and read per library and pass.
+
+The decision: at load, while each library image is in the load buffer
+(D8), a table is built per library of the words the compiler reads at a
+routine's start outside the copy: per entry (token/form, init/finit and
+the other read sites above) the `$A000` prefix with the inline length and
+the inline body, the `$A001` prefix with the Blitz-mode variant's offset,
+or "plain routine". It is kept with the header for the session (rebuilt on
+RELOAD ALL LIBS); `libread`, `libcodew` and `libcodel` take these words
+from the table, so no 2-byte read from the file remains. The size of the
+table for `acidlibs` and `deflibs` is measured first; if it is clearly
+above about 5 KB the implementer stops and reports. Results byte-identical.
+
+Not the cache the user declined on 2026-12-05 ("Ja, ohne Cache
+(Recommended)", about library code): the table holds metadata words and
+short inline bodies, built at load without further reads, not code read
+from the file at compile time and kept. The user's question: "Und was wäre
+mit einem Cache der Einsprungwörter? Also für Library/Token oder was sonst
+noch benötigt wird?"; his decision, 2026-12-12: "Ja, S1 und die
+Einsprung-Tabelle aufnehmen". The analysis' C1a (words taken from the
+buffer before it is freed, kept for one pass), C1b (a memo of the 2-byte
+reads) and C1c (the buffer of a cut library kept for the pass: 45-46 KB
+less at the lowest point) are not done. Still outside the change: the 78
+library reads of a CREATE EXECUTABLE (36.5 s from floppy, the floor at
+prev + 37 s for this source without holding library code; C3 and C4 hold
+code and are not recommended), the 14-15 KB/s of the floppy at the start.
+`Point: entry table instead of reads past a full library area — L2 Possible / I2 Medium / E2 Measured → Decide (user: yes, 2026-12-12)`
+
 ## Expected saving (E2, from the analysis' numbers; the measurement of task 6.2 decides)
 
 Free memory on the 1 MB A500 (512 chip + 512 slow), without the
@@ -315,11 +380,13 @@ the compiler stack (9-12 KB if a safe smaller value exists, rule (3)),
 the per-library rounds (they wait for this change, rule (2) of the
 second entry), #1196.
 
-Speed (estimate; task 6.3 measures): from floppy each library a compile
-uses is a seek and a read (about 3-15 s per compile by the analysis; a
-"make smallest code" compile reads twice); the help call one seek and a
-read of at most 6.8 KB; the start reads the same bytes as today. From a
-hard disk the cost is a few hundred ms at most.
+Speed (estimate; task 6.3 measured, and the estimate was wrong): from
+floppy each library a compile uses is a seek and a read (3-15 s per
+compile was estimated; CREATE EXECUTABLE always compiles twice, so each
+of the 39 non-resident libraries is read twice, 0.47 s per read, 36.5 s in
+all for the test source); the help call one seek and a read of at most
+6.8 KB; the start reads the same bytes as today. The estimate missed the
+reads past a full library area (D14) and the compaction's cost (D13).
 
 ### Measured (memory test of task 6.1, 1 MB A500; analysis of 2026-12-12)
 
@@ -393,7 +460,10 @@ order needed.
 No contradiction found. Points: (1) its emulator tests (tasks 4.2, 4.4,
 4.6) run blitz2 from the ADF in `DF0:`; with this change every compile
 reads from the floppy, so their time limits follow the timing of task
-6.3; (2) its task 4.3 (1 MB chip only, `bogomem_size=0`) measures
+6.3; (1a) after tasks 6.6 and 6.7 the time limits of `reports/timing.md` need
+new figures (they were derived from "2 s per library", which the analysis
+found wrong, and from the measured 184 s that includes the 525 small
+reads); (2) its task 4.3 (1 MB chip only, `bogomem_size=0`) measures
 another configuration than the criterion (512 chip + 512 slow) and
 should run after this change; (3) its design D6 still speaks of the
 programs being "about 230 KB larger" (older figure; not this change's to
@@ -897,15 +967,34 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
   (+38.4 KB with the source loaded, +10.6 KB after CREATE EXECUTABLE).
   The prev build of df5692c97 has 36.5 KB free after the start; loading
   the source ends in the alert `#81000009` (exec `AN_FreeTwice`, dead
-  end) instead of a message: not analysed. X of Q1 for the test source is
+  end) instead of a message. Analysed afterwards (decisions repository
+  `tasks/freetwice-1mb-analysis.md`, main 316020824): not a defect of the
+  port or of BB2's code but of the ROM of Kickstart 1.3: `layers.library`
+  34.1 frees a `Layer` (160 bytes) twice when the chip allocation of the
+  backing store (7,668 bytes, one plane of 213 rows) fails in the
+  `OpenWindow` of TED's SMART_REFRESH file requester window
+  (`shared/filereq/filereq_core.c:776`; the crash is at the opening of the
+  requester, not while the source loads). Main and the original BB2 2.10
+  meet it the same way under about 1-30 KB free chip memory; Kickstart
+  2.04 and 3.1 fail cleanly (the requester does not open). The user,
+  2026-12-12: "Absturz: Nichts ändern, nur dokumentieren". No task, no
+  code change. X of Q1 for the test source is
   75,334 bytes (73.6 KB).
 - Speed (A500 at real speed, cycle-exact, no warp): the change makes the
   start slower on both media (+13.1 s from floppy, +11.4 s from the hard
   disk) although it reads fewer bytes, and CREATE EXECUTABLE of the test
   source from floppy more than twice as long (183.6 s against 87.4 s;
   +3.5 s from the hard disk); the design's estimate was 3-15 s per
-  compile. Help from floppy takes 2.0 s. Not analysed; likely the size
-  and number of the reads of the library file.
+  compile. Help from floppy takes 2.0 s. The analysis
+  `acidlibs-speed-analysis` (2026-12-12) found the causes: of the start's
+  +11.4 s, 9.8 s are `libhdr_compact` (D13), 1.1 s the loader's split and
+  walk, 0.6 s the 246 reads instead of 2; of CREATE EXECUTABLE's +96 s
+  from floppy, 525 two-byte reads in pass 1 (D14; 58-87 s) and 39
+  library reads per pass at about 0.47 s each (36.5 s; not "about 2 s per
+  library"); CREATE EXECUTABLE always compiles twice, so `timing.md`'s
+  statement of no second pass was wrong. Taken: tasks 6.6 and 6.7 (group
+  6b). `first-release`'s time limits from `timing.md` need new figures
+  after 6.7 (see "Relation to first-release").
 - The port's files with `defaultdbug` do not fit on an 880 KB OFS floppy
   (1,803 blocks needed, 1,756 free); without `defaultdbug` 20 blocks
   remain. `first-release`'s estimate of the disk's use is out of date.

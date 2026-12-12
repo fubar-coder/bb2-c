@@ -9,7 +9,7 @@ and no `PREV_INTENDED` is set for a result; the programs `blitz2`,
 The tasks follow option (a) of Q1, Q2, Q3 and Q4 (design.md, "Open
 Questions"), the user's answers of 2026-12-05, and for group 4 the
 user's decision of 2026-12-12, "Option (B)" (design.md, "Findings of the
-implementation").
+implementation"), and for group 6b the decisions of 2026-12-12 (D13, D14).
 Implementation waits for the user's approval of the change (rounds
 entry "Memory work in parallel", rule (1)).
 
@@ -58,9 +58,25 @@ Change." Both tasks leave every result byte-identical.
 - [x] 6.2 The measurement run on the merged groups 1-6a and the prev build: the report `openspec/changes/acidlibs-on-demand/reports/memory.md` (the table of the analysis repeated, with L1 and L4 in the port: after boot, started, started with source, lowest point, after CREATE EXECUTABLE, largest blocks; port, prev, original), the criterion met or by how many KB missed at each point, the figure X of Q1. Verify: the report names the commit, the command and the raw samples.
 - [x] 6.3 Timing (design D10): start and CREATE EXECUTABLE from the ADF in `DF0:` (real drive speed) and from the hard file, port and prev build, in emulated seconds; also one Help press on a library token from the floppy. Result in `reports/timing.md`; the time limits that `first-release`'s floppy tests need, for the coordinator. Verify: the report names the commands and the emulator settings (floppy speed, no warp, D-013).
 
+## 6b. Speed (design D13, D14)
+
+The analysis `acidlibs-speed-analysis` (decisions repository `tasks/`,
+main 316020824) found where the time of `reports/timing.md` goes: the
+start's +11.4 s on the hard disk are `libhdr_compact` (9.8 s of it), and
+the +96 s of CREATE EXECUTABLE from floppy are 525 two-byte reads from the
+library file in pass 1 (58-87 s), the rest the 39 library reads per pass.
+The user, 2026-12-12: "Start: S1" and "Ja, S1 und die Einsprung-Tabelle
+aufnehmen" (to the question "Und was wäre mit einem Cache der Einsprungwörter?
+Also für Library/Token oder was sonst noch benötigt wird?"). S2 and S3 of the
+analysis were not taken, nor its C1a, C1b and C1c. Both tasks leave every
+result byte-identical.
+
+- [ ] 6.6 S1, linear compaction (design D13): `libhdr_compact` (`programs/blitz2/src/libhdr.c:335-423`) in one walk of the header and one pass over the relocations instead of `keepsout` (:287), `mapvals` (:319) and `subcount` (:273) looping over all relocations per entry (240,702 turns for `acidlibs`) and four to five walks with `libhdr_next`; the compacted headers byte-identical to today's and the same return value and refusals. The analysis' prototype `compact2.c` (scratchpad of the analysis; in the decisions repository only as described) matched all 123 built and 123 CD libraries; it needs a table of the entries' help ranges and sub records (4.6 KB there): the implementer puts it on the stack or in a temporary block, not in a static. Verify: `ctest --preset all -LE 'site|bug-orig|originals|perf'` (prev comparison: every executable byte-identical); `ctest --preset host`; `test_libhdr.cpp` extended with a comparison of the old and the new function on every library of the built `acidlibs`, `deflibs`, `compilerlib.big` and the RWE variants (headers byte-identical, return value equal), and its existing broken inputs (a header past the hunk end, a relocation outside the hunk, a truncated reloc block, the pointers into the header without a relocation) still refused, also with `-DHOST_SANITIZE=ON`; the start timed (task 6.7's re-measurement): measured by the analysis 7.0 s (floppy) to 7.7 s (hard disk) saved.
+- [ ] 6.7 The entry table (design D14): at load, while each library image is in the load buffer (D8), build per library a table of the words the compiler reads at a routine's start outside the copy: per entry (token/form, init/finit, and the other read sites: `tokecode`, `doajsr2` `libcall.c:1211-1242`, `ajsruse` :1301/:1311, `asmlibs.c:1448/1465`) the `$A000` prefix with the inline length and the inline body, the `$A001` prefix with the Blitz-mode variant's offset, or "plain routine"; kept with the header for the session and rebuilt on RELOAD ALL LIBS; `libread`, `libcodew` and `libcodel` take these words from the table, so no 2-byte read from the file remains. The size of the table for `acidlibs` and `deflibs` is measured first and reported; if it is clearly above about 5 KB, the implementer stops and reports instead of going on. Errors as for the header: out of memory at load leaves the library out with the notice (D8). Verify: `ctest --preset all -LE 'site|bug-orig|originals|perf'` (every executable byte-identical); `ctest --preset host`; a host test of the table (entries with `$A000` and `$A001` chains, inline bodies, plain routines; every word it returns equal to the file's at the offsets the readers use, on every library of the built `acidlibs` and `deflibs`; with `-DHOST_SANITIZE=ON`); a compile test in which the Libs Buffer cuts libraries in pass 1 (a small buffer, the executable byte-identical to the previous build's) and a debug count (not committed) of 0 two-byte file reads in pass 1 for the test source (today 525 at 102 places); `memory_a500` still passes (its figures named); the timing of 6.3 repeated, floppy and hard disk, port and prev, with the new figures in `reports/timing.md` (start, Help, CREATE EXECUTABLE; the "Time limits" table of `first-release` recomputed) and design "Findings", group 6b.
+
 ## 7. Integration
 
-- [ ] 7.1 After groups 1-6: clean rebuild without warnings, `ctest --preset all`, `bug-orig` and `originals` with the prev build of the commit before group 2 (D-026); `ted_ab_originals`. Verify: the logs' summaries in the coordinator's report; no result differs; the memory test's state (pass, or `bug-port` with the KB missing) named.
+- [ ] 7.1 After groups 1-6b: clean rebuild without warnings, `ctest --preset all`, `bug-orig` and `originals` with the prev build of the commit before group 2 (D-026); `ted_ab_originals`. Verify: the logs' summaries in the coordinator's report; no result differs; the memory test's state (pass, or `bug-port` with the KB missing) named.
 
 ## Workflow follow-up
 

@@ -85,9 +85,19 @@ twice), before the file requester's sample; the session does not reach
 "loaded" (`amiga_run` exit 1, the alert in the session's `timeout.png`).
 The analysis of 9b552b347 saw the load fail with under 1 KB free and did
 not check what the user sees; the alert is what the user sees on that
-build. Whether the double free is in code the current port still runs
-under the same shortage is not analysed (open point of the report; the
-port no longer comes near that shortage with this source).
+build. The double free was analysed afterwards (decisions repository
+`tasks/freetwice-1mb-analysis.md`, main 316020824): it is not in BB2's
+code or the port's but in `layers.library` 34.1 of the Kickstart 1.3 ROM.
+When `OpenWindow` of TED's SMART_REFRESH window cannot allocate the chip
+memory for the backing store of the obscured part (7,668 bytes, one plane
+of 213 rows), the ROM's layer creation frees the new `Layer` (160 bytes)
+twice, and exec answers with `AN_FreeTwice`. The crash is at the opening
+of the file requester (`shared/filereq/filereq_core.c:776`), not while
+the source loads. Main and the original BB2 2.10 meet it the same way
+under about 1-30 KB free chip memory; Kickstart 2.04 and 3.1 fail
+cleanly (the requester does not open). The user, 2026-12-12: "Absturz:
+Nichts ändern, nur dokumentieren". No code change, no task (design.md,
+"Findings of the implementation", group 6).
 
 ## The figure X of Q1
 
