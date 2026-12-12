@@ -587,3 +587,36 @@ files of 6d78d4c1b:
 - A truncated file cannot give "not readable" by itself: its size
   differs, so the check at the first read gives "changed" first; only a
   read error (inject) reaches it.
+
+**Group 3, part 3 (task 3.5).**
+
+- A test of the model instead of a `ted_ab` script: `tests/blitz2/
+  directmode-libcode` runs the driver from the editor (COMPILE/RUN) with
+  runtime error checking and the scripted debugger module, which types
+  two direct-mode lines at the program start: `c$=Chr$(66)` (Chr$ is
+  inline code of stringfunclib: its `$a000` prefix and the code are read
+  from the program's copy of the library and copied into the line) and
+  `VWait:v=5` (VWait, intlib, has a Blitz mode variant: its `$a001`
+  prefix is read and the Amiga mode routine called). The case checks c$
+  and v. Both sides pass with the same assertions (the port with the C
+  libraries; blitz2 1.95 with the CD's), so the port's direct mode gives
+  the original's result; the `ted_ab` comparison Cc against Pc of the
+  task's verification does not apply to a test of the model (its prev
+  comparison compiles the driver only).
+- The twin, checked once by hand (not committed): with the copy read 2
+  bytes off in direct mode (`libread`, `c.copy`), the check `chr` fails
+  (c$ is empty); `vwait` still holds (the misread prefix is no `$a001`,
+  and the call goes to the routine's address, which does not come from
+  the copy).
+- In Amiga mode (the program and the direct-mode line) doajsr2 does not
+  read the relocated long of a `$a001` prefix (the Blitz mode routine's
+  address); only a line compiled in Blitz mode does, and the debugger's
+  direct mode of a program in Blitz mode is not tested. The read logic
+  that undoes the relocations is covered by the host test of group 1
+  (`blitz2_libcode_files`).
+- The calculator (`menu7`) reads no library code from the file: it
+  evaluates constants only, `uselib3a` refuses a library without
+  `LIBF_CONSTOK` there ("Can't use this Library!", `badconerr`), and the
+  `LIBF_CONSTOK` libraries keep their code in memory (D8), which
+  `doajsr2` calls in place (`libcodeaddr`). It has no test of its own
+  here.

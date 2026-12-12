@@ -1,0 +1,15 @@
+# directmode-libcode.test.bas: a plain test, the original gives the same
+# result; the driver runs from the editor with runtime error checking (the
+# debugger) and the scripted debugger module, whose script
+# directmode-libcode.dbgscript.src the build tokenises like
+# directmode-lines'; both sides (the port with the C libraries, the
+# original 1.95 with the CD's libraries) are judged by the same assertions
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/directmode-libcode.dbgscript"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
