@@ -1408,6 +1408,7 @@ int main(void)
             { "wrap=/inject|leaks\n", "wrap" },
             { "jobline=run=r001|CORPUS:src/x.bb2|CORPUS:out/x.con\n", "jobline=run" },
             { "jobline=menu=x\n", "jobline=menu" },
+            { "jobline=cli=c|Rename a b\n", "jobline=cli" },
             { "remove=blitz2/ted\n", "remove" },
             { "defaultdbug=/dd\n", "defaultdbug" },
             { "config=orig|exeinfo|/ob|/od|/oa\n", "originals" },

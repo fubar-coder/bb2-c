@@ -1087,6 +1087,7 @@ int tc_jobline_job(const char *elem, const char **id, size_t *idlen)
         int kind;
     } kinds[] = {
         { "job=", TC_JOB_JOB }, { "run=", TC_JOB_RUN }, { "menu=", TC_JOB_MENU }, { "resident=", TC_JOB_RESIDENT },
+        { "cli=", TC_JOB_CLI },
     };
 
     for (size_t k = 0; k < sizeof kinds / sizeof kinds[0]; k++) {

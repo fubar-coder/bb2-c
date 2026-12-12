@@ -80,11 +80,18 @@
  *                   timer request comes back to the requester window's
  *                   port: the stop requester's signal, then getinput2
  *                   reports gadget 1 once).
+ *   cli=ID|COMMAND  a command line run as a shell runs it (dos
+ *                   SystemTagList from Kickstart 2.0, else Execute; the
+ *                   input and the output NIL:, a redirection of the line
+ *                   its own) between the jobs, with no source: what a
+ *                   user does in a shell while the editor runs (rename or
+ *                   replace blitz2:acidlibs, change acidlibs-on-demand)
  *   progress=on|off  from here on the editor announces TED-C's progress
  *                   call (comdata+98 'TEDp', +102) or not (default off);
  *                   accepted without effect by tedstub-c and tedstub-ab3,
  *                   whose compiler always calls it
- * Jobs, menu items, runs and progress= go in the order of the list.  Every job:
+ * Jobs, menu items, runs, command lines and progress= go in the order of
+ * the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
  * INCLUDE/INCBIN), load the source like TED's readline/allocline,
  * loadxtra (SOURCE.xtra or defaults; not with keep), menu CREATE
@@ -102,6 +109,9 @@
  *   RESULT ID failed REASON
  *   MENU ID ITEM RET [MESSAGE]        a menu item: what it returned
  *                                     (menuret), the compiler's error
+ *   CLI ID RC                         a command line: its return code (-
+ *                                     on Kickstart 1.x, which gives none;
+ *                                     NIL: cannot be opened: failed)
  *   POINTER ID busy|normal            behind a menu item: the busy pointer
  *                                     (sleepon without pointeron)
  *   OPENIO ID                         run: the program starts (openio)
@@ -124,6 +134,7 @@
 #include <exec/memory.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
+#include <dos/dostags.h>
 #include <devices/timer.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -884,6 +895,39 @@ static void menu_job(char *id, char *item, char *answer)
     cur_id[0] = 0;
 }
 
+/* cli=ID|COMMAND: a command line run between the jobs */
+static void cli_job(char *id, char *command)
+{
+    BPTR in = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+    BPTR out = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+    LOG_BEGIN;
+
+    sbs(&L, "CLI\t");
+    sbs(&L, id);
+    sbc(&L, '\t');
+    if (!in || !out)
+        sbs(&L, "failed");
+    else if (SysBase->LibNode.lib_Version >= 36) {
+        struct TagItem tags[3];
+
+        tags[0].ti_Tag = SYS_Input;
+        tags[0].ti_Data = (ULONG)in;
+        tags[1].ti_Tag = SYS_Output;
+        tags[1].ti_Data = (ULONG)out;
+        tags[2].ti_Tag = TAG_END;
+        tags[2].ti_Data = 0;
+        sbn(&L, SystemTagList((CONST_STRPTR)command, tags));
+    } else {
+        Execute((CONST_STRPTR)command, in, out);
+        sbc(&L, '-');
+    }
+    if (in)
+        Close(in);
+    if (out)
+        Close(out);
+    LOG_END;
+}
+
 /* VALUE of "KEY=VALUE" up to the end of the line (trailing white space
    removed), or 0 */
 static char *value(char *line, const char *key)
@@ -1044,6 +1088,10 @@ void edstub_main(const char *arg)
             char *id = field(&v), *src = field(&v), *console = field(&v), *panic = field(&v);
 
             run_job(id, src, console, panic);
+        } else if ((v = value(p, "cli="))) {
+            char *id = field(&v);
+
+            cli_job(id, v);
         } else if ((v = value(p, "progress=")))
             edstub_set_progress(edstub_streq(v, "on"));
     edstub_log("BATCH\tend");

@@ -450,12 +450,14 @@ TEST_CASE("testconf: the IDs of the jobline jobs", "[testconf]")
     // every job kind with a good ID; elements without a job are not checked
     t.write("tests.toml", "root = true\njobline = [\"bitmap=4000|49152\", \"job=j001|@DRIVER@|CORPUS:out/a\", "
                           "\"run=r001|CORPUS:a.bb2|RAM:con\", \"menu=dbg_9|9\", "
-                          "\"resident=abcdefghijklmno|CORPUS:r.bb2|CORPUS:out/r.res\"]\n");
+                          "\"resident=abcdefghijklmno|CORPUS:r.bb2|CORPUS:out/r.res\", "
+                          "\"cli=ren|Rename blitz2:acidlibs blitz2:x\"]\n");
     REQUIRE(resolve(t, "x.test.bas", &c, &e) == 0);
     CHECK(tc_job_of(&c, "j001") == TC_JOB_JOB);
     CHECK(tc_job_of(&c, "r001") == TC_JOB_RUN);
     CHECK(tc_job_of(&c, "dbg_9") == TC_JOB_MENU);
     CHECK(tc_job_of(&c, "abcdefghijklmno") == TC_JOB_RESIDENT);
+    CHECK(tc_job_of(&c, "ren") == TC_JOB_CLI);
     CHECK(tc_job_of(&c, "j000") == TC_JOB_DRIVER);
     CHECK(tc_job_of(&c, "j002") == TC_JOB_NONE);
     CHECK(tc_job_of(&c, "bitmap") == TC_JOB_NONE);
@@ -468,6 +470,8 @@ TEST_CASE("testconf: the IDs of the jobline jobs", "[testconf]")
         CHECK(std::string(id, n) == "j001");
         CHECK(tc_jobline_job("resident=r", &id, &n) == TC_JOB_RESIDENT);
         CHECK(std::string(id, n) == "r");
+        CHECK(tc_jobline_job("cli=c1|Rename a b", &id, &n) == TC_JOB_CLI);
+        CHECK(std::string(id, n) == "c1");
         CHECK(tc_jobline_job("progress=on", &id, &n) == TC_JOB_NONE);
     }
 

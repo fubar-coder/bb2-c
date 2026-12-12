@@ -1805,7 +1805,7 @@ static void test_named_jobs(void)
     put("nj/y.test.bas", src_text);
     put("nj/y.test.toml",
         "jobline = [\"job=j001|@DRIVER@|CORPUS:out/again\", \"run=r002|CORPUS:a.bb2|RAM:con\", \"menu=m1|9\", "
-        "\"progress=on\", \"job=j003|CORPUS:b.bb2|CORPUS:out/b\"]\n"
+        "\"cli=c1|Rename a b\", \"progress=on\", \"job=j003|CORPUS:b.bb2|CORPUS:out/b\"]\n"
         "[data]\n\"victim.bas\" = \"basic-compile\"\n"
         "[data.\"part.bas\"]\naction = \"basic-compile\"\nruntime-errors = \"on\"\n");
     load(&t, "nj/y.test.bas", ENV_RUNNER);
@@ -1816,7 +1816,7 @@ static void test_named_jobs(void)
         "JOB\tj000\tCORPUS:src/test.bb2\nRESULT\tj000\tok\t1234\nGUARD\tj000\tok\n"
         "JOB\tj001\tCORPUS:src/test.bb2\nRESULT\tj001\terror\t7\tSyntax Error\tx=\nGUARD\tj001\tok\n"
         "JOB\tr002\tCORPUS:a.bb2\nOPENIO\tr002\nOUTPUT\tr002\thi\nCLOSEIO\tr002\n"
-        "ezfreq \"Load\" -> blitz2:dbg\nMENU\tm1\t9\t0\nBATCH\tend\n");
+        "ezfreq \"Load\" -> blitz2:dbg\nMENU\tm1\t9\t0\nCLI\tc1\t0\nBATCH\tend\n");
     put("nj/c/y.test/.build-1/session.log",
         "BATCH\tstart\nJOB\tb001\tCORPUS:y.test/.build-1/src/b001.bb2\nRESULT\tb001\terror\t2\tSyntax Error\ty\n"
         "BATCH\tend\n");
@@ -1839,9 +1839,9 @@ static void test_named_jobs(void)
                            "build_job=-|/w/d/b000.bb2|y.test/victim\n"
                            "build_job=y.test/.build-1|/w/d/b001.bb2|y.test/part\n", &cp, err, sizeof err) == 0);
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "y.test.bas", &ob) == 0);
-        /* j000, the four jobs of jobline (not progress=), the two data sources */
-        CHECK(ob.o.njobs == 7 && ob.o.jobs == ob.jobs);
-        if (ob.o.njobs == 7) {
+        /* j000, the five jobs of jobline (not progress=), the two data sources */
+        CHECK(ob.o.njobs == 8 && ob.o.jobs == ob.jobs);
+        if (ob.o.njobs == 8) {
             j = &ob.o.jobs[0];
             CHECK(!strcmp(j->name, "j000") && !j->result);
             CHECK(!strcmp(j->block, "JOB\tj000\tCORPUS:src/test.bb2\nRESULT\tj000\tok\nGUARD\tj000\tok\n"));
@@ -1855,14 +1855,18 @@ static void test_named_jobs(void)
             j = &ob.o.jobs[3];
             CHECK(!strcmp(j->name, "m1") && !j->result);
             CHECK(!strcmp(j->block, "ezfreq \"Load\" -> blitz2:dbg\nMENU\tm1\t9\t0\n"));
-            /* a job that did not run: no block, its result none */
+            /* a command line: its block, no result */
             j = &ob.o.jobs[4];
+            CHECK(!strcmp(j->name, "c1") && !j->result);
+            CHECK(!strcmp(j->block, "CLI\tc1\t0\n"));
+            /* a job that did not run: no block, its result none */
+            j = &ob.o.jobs[5];
             CHECK(!strcmp(j->name, "j003") && !strcmp(j->block, "") && j->result && !strcmp(j->result, "none"));
             /* the data sources under their files */
-            j = &ob.o.jobs[5];
+            j = &ob.o.jobs[6];
             CHECK(!strcmp(j->name, "victim.bas") && !j->result);
             CHECK(!strcmp(j->block, "JOB\tvictim.bas\t@DATA:victim.bas@\nRESULT\tvictim.bas\tok\n"));
-            j = &ob.o.jobs[6];
+            j = &ob.o.jobs[7];
             CHECK(!strcmp(j->name, "part.bas"));
             CHECK(!strcmp(j->block, "JOB\tpart.bas\t@DATA:part.bas@\nRESULT\tpart.bas\terror\t2\tSyntax Error\ty\n"));
         }

@@ -674,7 +674,8 @@ struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t
 /* whether the compiles of the pass must stay in the emulator although they
    could run on the host under volamos (host_compile=on, a compile-only cell
    of caserun.h): 1 = yes, the first reason in why ("machine=a600", "uae",
-   "rtg", "floppy", "mount", "serial", "wrap", "editrun", "jobline=run=...",
+   "rtg", "floppy", "mount", "serial", "wrap", "editrun", "jobline=run=..."
+   (also menu= and cli=),
    "remove", "defaultdbug", "cli=amiblitz3", "originals" (a configuration
    compared with the original, exeinfo, or a recorded original, orig=),
    "2 sources", "a source of N bytes, over the host's M": more than
