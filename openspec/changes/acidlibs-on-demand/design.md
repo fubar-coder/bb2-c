@@ -357,6 +357,83 @@ prev + 37 s for this source without holding library code; C3 and C4 hold
 code and are not recommended), the 14-15 KB/s of the floppy at the start.
 `Point: entry table instead of reads past a full library area — L2 Possible / I2 Medium / E2 Measured → Decide (user: yes, 2026-12-12)`
 
+**D15. The measuring pass reads no library code (S5).** The measuring pass
+of "make smallest code" is the pass whose output is certainly discarded:
+option selected and `smallpass == 0` (the test `asmfixer` already uses,
+`asmlibs.c:355`). It runs for every CREATE EXECUTABLE (`main.c:928-929`),
+for a COMPILE & RUN with the option set, and for the "+150%" retry with the
+option set (`compile.c:255`, :263-284). Pass 1 hands pass 2 only four
+sizes (`bigpc`, `lib`, `data1`, `data2`, `alloxadj` `stmts.c:791-797`);
+nothing kept depends on the copied bytes (analysis `pass1-nocode-analysis`,
+decisions repository `tasks/`, main 8cbd75803, source reading and a host
+count, no prototype and no emulator run). What pass 1 reads of the code
+besides the words at the routine starts (the entry table, D14) is the
+`tokejsr` markers at the relocation sites: form and token of each.
+
+The decision: in that pass `uselib3a` neither reads the library code from
+the file nor copies it. It takes the length from the header (as the cut
+path `cp = 0` already does, `asmlibs.c:1264-1270`), sets `nomemleft`
+exactly as today (`cp < len`, :1271-1272) and skips `libtmpread`.
+`handlejsrs` (:1493-1508) takes form and token of each `tokejsr` from a
+table built at load beside the entry table (D14, rebuilt on RELOAD ALL
+LIBS): one entry per distinct (form, token) pair per library (safe: all
+`tokejsr`s of a library are added in one `handlejsrs` call and `fixjsrs`
+calls `tokecode` once per node, `asmlibs.c:1346-1368`). Counted on the
+built `acidlibs`: 287 `tokejsr` relocations in 53 libraries, 205 distinct
+pairs, 1.0 KB (1.3 KB with every occurrence and a count word per library);
+the size is measured first, as in 6.7. `maketjsr` gets a scratch long
+instead of a site in the copy, so `fixjsrs`' write (:1358-1362) stays
+harmless. The relocation offsets (`addoff2`) are not needed: the list is
+freed at the start of the next pass (`compile.c:853`, :317). The prefixes
+and inline bodies come from the entry table as today. Pass 2 is unchanged
+and writes the executable; it reads every library itself (D9), so the first
+read of the library file moves from pass 1 to pass 2.
+
+Expected (derived from `reports/timing.md`, not measured): CREATE
+EXECUTABLE from floppy 16-18 s faster (121.5 -> about 104 s; prev 87.7 s),
+hard disk about 0.5 s (0.5-0.8 s), the start about 0.2-0.4 s slower (one
+more pass over the 5,120 relocations, a guess). Memory about -1.5 KB at
+every point: the margin at "compiled" +4.3 -> about +2.6 KB (criterion
+stays met), the lowest point (not judged) about -2.8 KB. The user,
+2026-12-12: "Was spricht gegen (A)? Für mich sieht das wie die beste Option
+aus, weil 1. Die Start-Geschwindigkeit ist mit der des Originals
+vergleichbar, 2. -17 Sek. für CREATE EXECUTABLE ist immens und der
+Speicher-Verbrauch ist ein guter Tausch." Like D14 the table holds
+metadata words taken at load, not library code (the cache declined on
+2026-12-05 is not reintroduced). Results byte-identical: pass 2 is not
+changed. A wrong table shows as too small a size ("Not Enough Object
+Memory" in pass 2, every job test fails), or too large, which the prev
+comparison does not show; hence the size check.
+
+The size check, on the user's remark "Ja, wir können es für die Abnahme
+reinnehmen. Vielleicht hinter einem `#define` versteckt, das man von
+Außen vorgeben könnte?": pass 2 must end with exactly the four sizes pass 1
+measured (`bigpc - pcat`, `lib - libat`, `data1 - data1at`, `data2 -
+data2at` against `maxpc`, `maxlib`, `maxdata1`, `maxdata2`, word-rounded,
+the 1,024 of `!makeexec` aside). It is compiled in only when a define is
+set from outside (a CMake option, for example `BLITZ2_SIZECHECK`, default
+OFF): set for the test programs of the acceptance run so that `ctest
+--preset all` checks it, never in the shipped `ted` or `blitz2-compiler`.
+The implementer finds how the compiler core is built for tedstub-c and for
+ted and reports if the define cannot be limited that way. On a mismatch the
+test program reports it (tedstub's log), and a test over the corpus and the
+compiler tests compares. Allowed exception, named: the known
+over-measurement of a 48.16 Select with constant Cases under `nomemleft`
+(`p5caseconst` `eval.c:9883`, `selq48case` `eval.c:9925-9960`: the longer
+general comparison is written, pass 1 measures the same or more; it exists
+today for programs whose pass 1 overflows a buffer). A broken-input twin (a
+deliberately wrong pass-1 size) must fail.
+
+Not taken: the strict variant with relocation counts per library (324
+bytes and dummy `addoff2` calls). The analysis reasons that `reloffs.count`
+cannot differ in a way that matters (`p5caseconst` refuses only when the
+count changed during a Case, and a library's relocations enter the list
+only when code calling it is written, `uselib3`, `asmlibs.c:1177-1200`);
+the size check confirms this on the corpus. Not taken either: reading only
+the relocation block (still one seek and read per library; the markers lie
+in the code).
+`Point: pass 1 without library code — L2 Possible / I2 Medium / E2 Derived → Decide (user: yes, option (A), 2026-12-12)`
+
 ## Expected saving (E2, from the analysis' numbers; the measurement of task 6.2 decides)
 
 Free memory on the 1 MB A500 (512 chip + 512 slow), without the
