@@ -2,7 +2,11 @@
 # original: the originals refuse every literal with a point in a constant
 # evaluation ("Illegal Constant Expression", blitz2 1.95 and 2.10), so the
 # cells are the port's only and the test declares no deviations (the
-# originals' refusal is the kind-B row of docs/blitz2/deviations.md, #1297)
+# originals' refusal is the kind-B row of docs/blitz2/deviations.md, #1297).
+# A constant with a point beyond the Quick range as the right operand of a
+# bit operator or a shift is "Illegal Constant Expression", the originals'
+# message (the port said "Illegal Operator for Type"); as the left operand
+# it stays "Illegal Operator for Type", as in the originals
 fixed = 1355
 
 [matrix]
@@ -15,6 +19,11 @@ libs = ["clib", "cd"]
 "tokejsr-plain.bas" = "basic-compile"
 "tokejsr-neg.bas" = "basic-compile"
 "tokejsr-frac.bas" = "basic-compile"
+"tokejsr-and-float.bas" = "basic-compile"
+"tokejsr-and-quick.bas" = "basic-compile"
+"const-and-float.bas" = "basic-compile"
+"const-lsl-float.bas" = "basic-compile"
+"const-float-and.bas" = "basic-compile"
 
 [asserts]
 "data.field-frac.bas" = "== \"error 5 Illegal Constant Expression\""
@@ -23,3 +32,8 @@ libs = ["clib", "cd"]
 "data.tokejsr-plain.bas" = "== ok"
 "data.tokejsr-neg.bas" = "== \"error 3 Illegal TokeJsr token number\""
 "data.tokejsr-frac.bas" = "== \"error 3 Illegal Constant Expression\""
+"data.tokejsr-and-float.bas" = "== \"error 4 Illegal Constant Expression\""
+"data.tokejsr-and-quick.bas" = "== ok"
+"data.const-and-float.bas" = "== \"error 4 Illegal Constant Expression\""
+"data.const-lsl-float.bas" = "== \"error 4 Illegal Constant Expression\""
+"data.const-float-and.bas" = "== \"error 4 Illegal Operator for Type\""
