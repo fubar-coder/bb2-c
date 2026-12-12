@@ -7,7 +7,9 @@ compile a few library calls as inline code (the intrinsics): the program
 prints and writes the same, only its executable differs from the
 original's. The one exception is a branch of the inline assembler with
 the size `.b`, which the original accepts and compiles as a word branch
-(below).
+(below). One extension is not about the language: blitz2 reads the code
+of `blitz2:acidlibs` when a compile uses it, checks that the file is still
+the one loaded, and RELOAD ALL LIBS reloads every library file.
 
 ## `#__debug`
 
@@ -150,8 +152,47 @@ The executables are the ones the original writes where it compiles the
 source; only the console output differs, and sources with text includes
 compile.
 
+## The library file and RELOAD ALL LIBS
+
+blitz2 loads the headers of the libraries of `blitz2:acidlibs` at its
+start and reads their code from the file when a compile uses it (#1368;
+OpenSpec change `acidlibs-on-demand`). The original reads the whole file
+at the start and does not look at it again. So the file must stay the one
+loaded while blitz2 runs: at the first read of a compile (and of a
+direct-mode line) blitz2 checks its size and date against those of the
+start, and the compile stops at the current line with
+
+* "Library file not found: blitz2:acidlibs" when the file cannot be
+  opened (renamed, deleted, the disk not in a drive);
+* "Library file changed: blitz2:acidlibs" when its size or date differ
+  from those at the start (another file copied over it, the file cut
+  short, its date set);
+* "Library file not readable: blitz2:acidlibs" when a read gives fewer
+  bytes than asked for.
+
+Out of memory for the read is "Out of Memory", as anywhere in a compile.
+The original compiles on with the libraries it loaded at the start.
+
+RELOAD ALL LIBS reloads `blitz2:acidlibs` and `blitz2:deflibs` too, with
+their size and date, besides the libraries of `blitz2:userlibs` (the
+original reloads only those): after "Library file changed" the next
+compile reads the new file.
+
 ## Tests
 
+* the library file: `blitz2_libfile_renamed__renamed` (renamed after the
+  start: "not found"; renamed back: it compiles),
+  `blitz2_libfile_resized__resized` (a longer file copied over it:
+  "changed"; RELOAD ALL LIBS, then it compiles),
+  `blitz2_libfile_truncated__truncated` (cut short: "changed"),
+  `blitz2_libfile_redated__redated` (its date set: "changed"; RELOAD ALL
+  LIBS, then it compiles), `blitz2_libfile_readfail__readfail` (a read
+  error at the first read of a compile: "not readable"); each with the
+  cell of the original (blitz2 1.95, which compiles throughout) as
+  declared deviations (`tests/blitz2/`; the file is changed by command
+  lines of tedstub between the compiles, `cli=` of `jobline`, the read
+  error is inject's `readfail`). Out of memory at the read has no test
+  (`openspec/changes/acidlibs-on-demand/reports/access-sites.md`);
 * `blitz2_debug_on__debug`, `blitz2_debug_off__release`, `blitz2_stop_off__stop_off`
   (`tests/blitz2/`; the section "emulator tests" of `tests/README.md`
   describes how they run);

@@ -1,0 +1,24 @@
+# libfile-readfail.test.bas: the test of an extension of the port (#1368,
+# the checks of the library file); the original reads acidlibs at its start
+# and compiles (it opens the file once)
+extension = 1368
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+wrap = "@INJECT@|readfail=acidlibs/1+1"
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.inject" = "contains \"inject: readfail: 1 reads failed\n\""
+compile = "matches \"error driver:# Library file not readable: blitz2:acidlibs\""
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+
+[deviations."compiler=orig195"]
+"compile.inject" = "contains \"inject: readfail: 0 reads failed\n\""
+compile = "== ok"
+"end.case" = "exists"
+"end.run" = "exists"
+rc = "== 0"

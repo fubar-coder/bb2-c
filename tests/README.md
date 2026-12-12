@@ -498,8 +498,9 @@ before and after it, with the compiler and its editor running, it runs
 `COMMAND` as a shell runs it (dos `SystemTagList` from Kickstart 2.0, else
 `Execute`; input and output `NIL:`, a redirection in the line is its own)
 and logs `CLI ID RC` (`-` where Kickstart 1.x gives no return code). It is
-what a user does in a shell while the editor runs, e.g. renaming
-`blitz2:acidlibs` between the start and a compile
+what a user does in a shell while the editor runs: the tests of the
+library file (`libfile-*`, below in "Extensions of blitz2") rename,
+replace, cut and redate `blitz2:acidlibs` between the start and a compile
 (`jobline = ["cli=away|Rename blitz2:acidlibs blitz2:acidlibs.away",
 "job=gone|@DRIVER@|CORPUS:out/gone", ...]`). The step has no compile
 result: its block is the query `compile.log.ID` (`contains "CLI\tID\t0\n"`
@@ -508,7 +509,7 @@ cell's own `blitz2:` (a copy on the cell's volume); a case whose
 assertions ask for a job's result or block runs on its own (no bundle),
 and a cell with a `cli=` step does not compile on the host (volamos). A
 program the step runs can be a data source of the test (`basic-compile`,
-`CORPUS:ID.test/NAME`).
+`CORPUS:ID.test/NAME`; `libfile-truncated` cuts the file with one).
 
 **Direct-mode lines** (the debugger's EXECUTE) are typed by the scripted
 debugger module `tests/corpus/amiga/scriptdbug.c`: `defaultdbug =
@@ -1905,6 +1906,25 @@ branches), `frac-string` (#1064), `literal-stray` and `literal-stray-expr`
 (#1018, the original stops with "Token Not Found"), `debug-on` and `debug-off`
 (#1226, `#__debug`: "Constant Not Found"); `quick-arith-long`
 has `fixed-orig = 1178`.
+
+The tests of the library file (#1368, OpenSpec change
+`acidlibs-on-demand`: blitz2 reads the code of `blitz2:acidlibs` when a
+compile uses it, checks the file's size and date, and RELOAD ALL LIBS
+reloads it) change the file between the start and a compile with
+command lines of tedstub (`cli=` in `jobline`, "Command lines between
+the jobs" above) and judge the results of the jobs: `libfile-renamed`
+(Rename: "Library file not found: blitz2:acidlibs", renamed back it
+compiles), `libfile-resized` (Join with eight zero bytes and Copy over
+it: "Library file changed"; RELOAD ALL LIBS, `menu=reload|8`, then it
+compiles), `libfile-truncated` (a data source cuts 4096 bytes off:
+"changed"), `libfile-redated` (SetDate: "changed"; RELOAD ALL LIBS, then
+it compiles) and `libfile-readfail` (the compiler through inject, whose
+`readfail=acidlibs/1+1` fails the first Read of the second open of the
+file, the first read of the driver's compile: "Library file not
+readable"). The original (blitz2 1.95) reads the whole file at its start
+and compiles throughout: its cell has `compile == ok` as declared
+deviations. Out of memory at the read has no test (no memory eater;
+`openspec/changes/acidlibs-on-demand/reports/access-sites.md`).
 
 The tests of the operand-only type system (OpenSpec change
 `type-system-rework`, spec `compiler/expression-types`, issue #1235, an
