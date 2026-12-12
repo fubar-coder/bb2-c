@@ -30,7 +30,7 @@ in a file without them, the issue number or a keyword
 cmake --preset amiga && cmake --build --preset amiga   # result: build/amiga/blitz2/
 ctest --preset host       # without emulator (seconds), without the site tests
 ctest --preset site       # the website's tests (label site)
-ctest --preset all        # host, site and emulator: the acceptance run
+ctest --preset all        # host and emulator: the acceptance run (no site tests)
 ctest --preset bug-orig   # open original bugs: fail on purpose
 ctest --preset originals  # comparisons with the originals; needs the CD
 ctest --preset oracle    # AmiBlitz3's compiler checks tests/ab3; only with -DBLITZ2_AB3=ON (AB3 mode suspended)

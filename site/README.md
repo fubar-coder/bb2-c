@@ -106,7 +106,7 @@ the tests need no git.
 ### The tests: `SITE_NODE`
 
 The ctests of the label `site` (`ctest --test-dir build/amiga -L site`;
-they are part of `ctest --preset host`) build a copy of `site/` with
+`ctest --preset site`; not part of `host` or `all`) build a copy of `site/` with
 `npm ci` and `npm run build` (`cmake/site-starlight-test.cmake`). The
 CMake cache variable `SITE_NODE` chooses where Node.js runs:
 
