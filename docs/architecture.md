@@ -293,7 +293,11 @@ its variables from `tokens` on (`ted.s:6269`).
 The token list is a linked list `{next.l, num.w, name\0, help\0,
 even}` – first the 211 built-in words, then (appended by `fixlibs`)
 the name blocks of all libraries. TED, debugger and `debuglib` walk it
-directly; the layout must therefore be byte-exact.
+directly; the layout must therefore be byte-exact. The help texts of the
+library tokens of `acidlibs` and `deflibs` are empty in the port's list
+(the layout is unchanged: the `help` field is the empty string, as for a
+token without a text); TED's Help key asks `b2_helptext` (section 1.2)
+for them.
 
 ### 3.2 `comdata`: services of the editor [S]
 

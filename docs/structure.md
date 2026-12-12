@@ -12,7 +12,14 @@ programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              blitz2.s + glue; b2api.h, b2host.h: the boundary
                              to the programs), the launcher blitz2
                              (launcher/) and the command-line compiler
-                             blitz2-compiler (src/clirun.c ...)
+                             blitz2-compiler (src/clirun.c ...); pure C
+                             without an AmigaOS call, with host tests
+                             (tests/host/): libhdr.c (a library's header:
+                             walk, compaction without the help texts),
+                             libcode.c (the original bytes of the code a
+                             compile copied, from the file), offlist.c
+                             (the relocation offsets in blocks of 4-byte
+                             entries)
 programs/ted/                the editor, linked with the compiler library into
                              the program ted (src/: Amiga part and the
                              services of b2host.h, src/core/: OS-free core)
@@ -82,6 +89,10 @@ tests/ted-ab/                TED A/B: original TED against TED-C in the
                              scripts/: the tests (.drv), src/: sources,
                              runner/: tedab (host: the runs and the
                              screen dumps, runner/README.md); host/: tests
+tests/memory/                memory measurement: blitz2-c and the CD's
+                             BB2 2.10 on the 1 MB A500 (memdrv.c,
+                             memsrc.bas; tests/README.md, "The memory
+                             test")
 tests/corpus/                corpus: blitz2-c against blitz2 2.10 in the
                              emulator; amiga/: tedstub (blitz2:ted for
                              the original compilers), tedstub-c

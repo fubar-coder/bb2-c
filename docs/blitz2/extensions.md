@@ -7,9 +7,12 @@ compile a few library calls as inline code (the intrinsics): the program
 prints and writes the same, only its executable differs from the
 original's. The one exception is a branch of the inline assembler with
 the size `.b`, which the original accepts and compiles as a word branch
-(below). One extension is not about the language: blitz2 reads the code
-of `blitz2:acidlibs` when a compile uses it, checks that the file is still
-the one loaded, and RELOAD ALL LIBS reloads every library file.
+(below). Some extensions are not about the language but about the library
+files: blitz2 reads the code of `blitz2:acidlibs` when a compile uses it,
+checks that the file is still the one loaded, RELOAD ALL LIBS reloads every
+library file, TED's Help key gets a help text of `acidlibs` and `deflibs`
+from the file, and `blitz2:defaultdbug` is loaded at the first compile
+that needs it.
 
 ## `#__debug`
 
@@ -178,6 +181,30 @@ their size and date, besides the libraries of `blitz2:userlibs` (the
 original reloads only those): after "Library file changed" the next
 compile reads the new file.
 
+### Help texts of the libraries
+
+The compiler keeps the headers of `acidlibs` and `deflibs` without their
+help texts (about 25 KB of memory), so the token list has an empty help
+text for their tokens. TED's Help key shows the help text in the screen
+title as before: for a token whose text in the list is empty it asks the
+compiler (`b2_helptext(token, buf, size)` of `b2api.h`), which opens the
+library file, copies the text out and closes the file again. When the
+text cannot be read (the file renamed or replaced after the start, not
+readable, out of memory) the call returns 0 and the title shows the name
+of the token alone, without a requester; after RELOAD ALL LIBS the text
+is shown again. The original keeps every help text in the token list.
+
+### `blitz2:defaultdbug`
+
+The original loads `blitz2:defaultdbug` (the debugger module of a run from
+the editor) at the start. blitz2 loads it at the first compile that runs
+the program with the debugger and keeps it from then on; a CREATE
+EXECUTABLE does not need it. A module that is missing or cannot be loaded
+gives no message, as at the original's start: the program runs without the
+debugger and the next such compile tries again. A module renamed away
+after the start and before that compile is therefore missing (declared in
+`docs/blitz2/deviations.md`, `loaddbug`).
+
 ## Tests
 
 * the library file: `blitz2_libfile_renamed__renamed` (renamed after the
@@ -193,6 +220,13 @@ compile reads the new file.
   lines of tedstub between the compiles, `cli=` of `jobline`, the read
   error is inject's `readfail`). Out of memory at the read has no test
   (`openspec/changes/acidlibs-on-demand/reports/access-sites.md`);
+* `defaultdbug-unloaded`, `defaultdbug-restored` and `defaultdbug-kept`
+  (`tests/blitz2/`): the module removed before the first compile that needs
+  it, restored for the next, and kept once loaded;
+* the help text from the file: `helptext-file`, `helptext-kept` and
+  `helptext-readfail` (`tests/blitz2/`), the `ted_ab` script
+  `36-help-libfile` and the host test `programs/ted/tests/host/test_help.cpp`
+  (the Help key's call and the name alone);
 * `blitz2_debug_on__debug`, `blitz2_debug_off__release`, `blitz2_stop_off__stop_off`
   (`tests/blitz2/`; the section "emulator tests" of `tests/README.md`
   describes how they run);

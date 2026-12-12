@@ -38,7 +38,7 @@ entry "Memory work in parallel", rule (1)).
 
 ## 5. Documentation
 
-- [ ] 5.1 `docs/blitz2/extensions.md` (the new errors, the help call `b2_helptext`), `docs/architecture.md` 3.1 (the token list: help texts empty, layout unchanged), `docs/structure.md` (the new modules and `tests/memory/`), `tests/README.md` (the test form of 3.4, the memory test of 6.1). Verify: the docs checks of the build pass (`check-readme`, the test-registration checks).
+- [x] 5.1 `docs/blitz2/extensions.md` (the new errors, the help call `b2_helptext`), `docs/architecture.md` 3.1 (the token list: help texts empty, layout unchanged), `docs/structure.md` (the new modules and `tests/memory/`), `tests/README.md` (the test form of 3.4, the memory test of 6.1). Verify: the docs checks of the build pass (`check-readme`, the test-registration checks).
 
 ## 6. Measurement
 
