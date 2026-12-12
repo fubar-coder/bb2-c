@@ -1082,7 +1082,8 @@ struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
 {
     UBYTE *p;
-    ULONG end, dest;
+    ULONG from, end, len, dest, cp;
+    ULONG codeoff = LIBREC(l)->codeoff;
 
     if (cfetchmode) {
         if (!(l->flags & LIBF_CONSTOK))
@@ -1112,29 +1113,26 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
             varoff += 4;
     }
 
-    /* @5885 copy the lib code */
+    /* @5885 copy the lib code: word by word from its start up to end, at
+       least one word; the words from data1at on are not copied
+       (nomemleft), lib passes them all the same */
     l->outaddr = lib;                   /* pc of lib */
-    p = (UBYTE *)l + l->maxinfo;        /* start of lib */
-    end = (ULONG)l + l->size;           /* end of lib */
+    from = codeoff;                     /* start of lib */
+    end = l->size;                      /* end of lib */
     if (l->errchkoff && !debugga)
-        end = (ULONG)l + l->errchkoff;  /* copy only non-errchks */
+        end = l->errchkoff;             /* copy only non-errchks */
+    len = end > from ? (end - from + 1) & ~1UL : 2;
     dest = lib;
-    for (;;) {
-        if (dest >= data1at) {
-            nomemleft = -1;
-            do {
-                p += 2;
-                dest += 2;
-            } while ((ULONG)p < end);
-            break;
-        }
-        W_(dest) = W_(p);
-        p += 2;
-        dest += 2;
-        if ((ULONG)p >= end)
-            break;
+    cp = 0;
+    if (dest < data1at) {
+        cp = (data1at - dest + 1) & ~1UL;
+        if (cp > len)
+            cp = len;
+        libread(l, from, (void *)dest, cp);
     }
-    lib = dest;
+    if (cp < len)
+        nomemleft = -1;
+    lib = dest + len;
 
     /* @5911 relocate library code! */
     if (l->nrelocs) {
@@ -1147,18 +1145,18 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
             LONG off;
             if (l->errchkoff && !debugga && reloc >= l->errchkoff)
                 continue;               /* .next (do-while: tests --n) */
-            if ((WORD)W_((UBYTE *)l + reloc) < 0 && jsrcount == 0) {
+            if ((WORD)libcodew(l, reloc) < 0 && jsrcount == 0) {
                 first = rp;
                 jsrcount = n;           /* number left to do! */
             }
-            off = (LONG)(reloc - l->maxinfo);
+            off = (LONG)(reloc - codeoff);
             if (off < 0)
                 continue;
             off += l->outaddr;
             addoff2(off - pcat);
             if (nomemleft)
                 continue;
-            L_(off) += l->outaddr - l->maxinfo;
+            L_(off) += l->outaddr - codeoff;
         } while (--n);
         if (jsrcount)
             handlejsrs(l, first - 1, jsrcount);
@@ -1299,10 +1297,10 @@ ULONG tokecode(UWORD tok, UWORD form)
     if (B_(sub + 9) & 1)
         goto go4it;                     /* ditto... */
     off = L_(sub + 6);                  /* sub offset */
-    if ((W_((UBYTE *)bl + off) & 0xf000) == 0xa000)
+    if ((libcodew(bl, off) & 0xf000) == 0xa000)
         goto go4it;
 penis:
-    return off - bl->maxinfo + bl->outaddr;
+    return off - LIBREC(bl)->codeoff + bl->outaddr;
 go4it:
     return putcode_cute(bl, sub);
 
@@ -1316,7 +1314,7 @@ simple:
     if (B_(sub + 15) & 1)
         goto be4it;
     off = L_(sub + 12);
-    if ((W_((UBYTE *)bl + off) & 0xf000) != 0xa000)
+    if ((libcodew(bl, off) & 0xf000) != 0xa000)
         goto penis;
 be4it:
     return putcode_lsub(bl, (ULONG)(sub - (UBYTE *)bl));
@@ -1347,15 +1345,15 @@ void handlejsrs(struct blitzlib *l, const ULONG *relocs, ULONG count)
 {
     do {
         ULONG reloc = *relocs++;
-        UWORD form = W_((UBYTE *)l + reloc);
+        UWORD form = libcodew(l, reloc);
         UWORD tok;
         if ((WORD)form >= 0)
             continue;
         if (l->errchkoff && !debugga && reloc >= l->errchkoff)
             continue;
         form &= 0x7fff;                 /* to offset number */
-        tok = W_((UBYTE *)l + reloc + 2);
-        reloc = reloc - l->maxinfo + l->outaddr;
+        tok = libcodew(l, reloc + 2);
+        reloc = reloc - LIBREC(l)->codeoff + l->outaddr;
         maketjsr(reloc, tok, form, NULL);
     } while (--count);
 }
@@ -1393,18 +1391,19 @@ UBYTE *maketjsr(ULONG addr, UWORD tok, UWORD form, struct blitzlib **libp)
 /* blitz2.s:6237 uselib2 */
 void uselib2(struct blitzlib *l, ULONG off, UWORD self)
 {
-    const UWORD *deps;
-
     if (!off)
         return;
-    deps = (const UWORD *)((UBYTE *)l + off + 6);
+    /* the list of a sub record in the header (acidlibs, deflibs), or in
+       the code (userlibs such as RWE's: libread) */
+    off += 6;
     for (;;) {
-        UWORD libnum = *deps++;
+        UWORD libnum = libcodew(l, off);
+        off += 2;
         if (!libnum)
             break;
         if (libnum != self)
             uselib(libnum);
-        deps++;
+        off += 2;
     }
 }
 
@@ -1469,11 +1468,11 @@ UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp)
     return sub;
 }
 
-static void linklibgroup(UBYTE *buf, struct node **tail);
+static void linklibgroup(UBYTE *buf, struct node **tail, UWORD group);
 
 /* blitz2.s:6322 loadlibgroup - load a group of libraries!
    d0=len, d1=name; return d0=address */
-APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail)
+APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group)
 {
     BPTR fh;
     UBYTE *buf;
@@ -1493,14 +1492,15 @@ APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail)
     }
     Read(fh, buf, len);
     Close(fh);
-    linklibgroup(buf, tail);
+    linklibgroup(buf, tail, group);
     return buf;
 }
 
 /* the libraries of a BigLib image buf (each file: its length, then the
-   hunk contents; a length 0 ends it) linked in after *tail (part of
+   hunk contents; a length 0 ends it) linked in after *tail, their
+   records (structs.h, librec) in their hunk headers (part of
    blitz2.s:6322 loadlibgroup) */
-static void linklibgroup(UBYTE *buf, struct node **tail)
+static void linklibgroup(UBYTE *buf, struct node **tail, UWORD group)
 {
     UBYTE *p = buf;
 
@@ -1508,6 +1508,7 @@ static void linklibgroup(UBYTE *buf, struct node **tail)
         ULONG filelen = L_(p);
         ULONG size;
         struct blitzlib *s;
+        struct librec *rec;
         UBYTE *r;
         p += 4;
         if (!filelen)
@@ -1517,7 +1518,14 @@ static void linklibgroup(UBYTE *buf, struct node **tail)
         *tail = (struct node *)s;
         p += filelen;
         /* fix stuff - done by loadalib */
-        size = L_((UBYTE *)s - 4) * 4;  /* number of longwords -> bytes */
+        rec = LIBREC(s);
+        size = rec->hunksize * 4;       /* number of longwords -> bytes */
+        rec->code = NULL;               /* fixlibs */
+        rec->filepos = 0;
+        rec->codeoff = 0;
+        rec->allocsize = 0;             /* the group buffer's */
+        rec->group = group;
+        rec->pad = 0;
         s->size = size;
         s->nrelocs = 0;                 /* no relocs */
         r = (UBYTE *)s + size + 12;     /* reloc info. */
@@ -1545,10 +1553,10 @@ void loadlibs(void)
 
     /* Fixed (#1178): compilerlib first, in both modes, so that its
        tokens are found whatever library set follows */
-    linklibgroup(compilerlibs, &tail);
+    linklibgroup(compilerlibs, &tail, LIBG_PROG);
     if (!ext_loadlibs(&tail)) {
-        acidlibsat = loadlibgroup(acidlibs, acidname, &tail);
-        deflibsat = loadlibgroup(deflibs, b2defname, &tail);
+        acidlibsat = loadlibgroup(acidlibs, acidname, &tail, LIBG_ACID);
+        deflibsat = loadlibgroup(deflibs, b2defname, &tail, LIBG_DEF);
     }
     /* all libs read in, now to link 'em up. */
     tail->next = NULL;
@@ -1628,11 +1636,13 @@ void loadblitzlibs(void)
 }
 
 /* blitz2.s:6470 loadalib - filename pointed to by d1, dos base in a6,
-   lib in a3 */
+   lib in a3.  The library's record (structs.h, librec) starts its
+   allocation. */
 void loadalib(STRPTR name, struct node **tail)
 {
     BPTR fh = Open(name, MODE_OLDFILE);
     ULONG size;
+    struct librec *rec;
     struct blitzlib *l;
     struct node *prev, *prevnext;
     LONG got;
@@ -1647,18 +1657,27 @@ void loadalib(STRPTR name, struct node **tail)
         return;
     }
     size = L_(optstuff + 28) << 2;      /* long words to read */
-    l = doallocmem(size, MEMF_PUBLIC);
-    if (!l) {
+    /* a structure of 0 long words is left out silently, as one that
+       cannot be read (blitz2.s: AllocMem of 0 bytes fails) */
+    rec = size ? doallocmem(sizeof *rec + size, MEMF_PUBLIC) : NULL;
+    if (!rec) {
         /* Fixed (#369): out of memory leaves the library out, with the
-           notice; a structure of 0 long words is left out silently, as
-           one that cannot be read */
+           notice */
         if (size)
             nomemnote();
         Close(fh);
         return;
     }
+    rec->code = NULL;                   /* fixlibs */
+    rec->filepos = 0;
+    rec->codeoff = 0;
+    rec->allocsize = sizeof *rec + size;
+    rec->group = LIBG_USER;
+    rec->pad = 0;
+    rec->hunksize = L_(optstuff + 28);
+    l = (struct blitzlib *)(rec + 1);
     if ((ULONG)Read(fh, l, size) != size) { /* read in struct */
-        FreeMem(l, size);
+        FreeMem(rec, rec->allocsize);
         Close(fh);
         return;
     }
@@ -1688,12 +1707,11 @@ void loadalib(STRPTR name, struct node **tail)
             nomemnote();
             prev->next = prevnext;
             *tail = prev;
-            FreeMem(l, size);
+            FreeMem(rec, rec->allocsize);
         } else if ((ULONG)Read(fh, l->relocs, rsize) != rsize) {
-            FreeMem(l->relocs, rsize);
             prev->next = prevnext;
             *tail = prev;
-            FreeMem(l, size);
+            freelib(l);
         }
     }
     Close(fh);                          /* .closeup */
@@ -1777,6 +1795,10 @@ void fixlibs(void)
         } else
             p += 4;
         l->maxinfo = p - (UBYTE *)l;
+        /* the header as in the file: the code follows the max-info
+           block */
+        LIBREC(l)->codeoff = l->maxinfo;
+        LIBREC(l)->code = p;
     }
     tail->next = NULL;
 
@@ -1846,14 +1868,64 @@ void freeblitzlibs(void)
 
     blitzlibsat->next = NULL;
     while (l) {
-        struct blitzlib *nx;
-        if (l->nrelocs)
-            FreeMem(l->relocs, l->nrelocs << 2);
-        nx = l->next;
-        FreeMem(l, l->size);
+        struct blitzlib *nx = l->next;
+        freelib(l);
         l = nx;
     }
     frlibslist();                       /* tail: beq frlibslist */
+}
+
+void freelib(struct blitzlib *l)
+{
+    struct librec *rec = LIBREC(l);
+
+    if (!rec->allocsize)
+        return;
+    if (l->nrelocs)
+        FreeMem(l->relocs, l->nrelocs << 2);
+    FreeMem(rec, rec->allocsize);
+}
+
+/* the code of a library is in memory (LIBREC(l)->code) */
+void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len)
+{
+    const struct librec *rec = LIBREC(l);
+    UBYTE *d = buf;
+
+    if (off < rec->codeoff) {           /* the header */
+        ULONG n = rec->codeoff - off;
+        if (n > len)
+            n = len;
+        memcpy(d, (const UBYTE *)l + off, n);
+        d += n;
+        off += n;
+        len -= n;
+    }
+    if (len)
+        memcpy(d, rec->code + (off - rec->codeoff), len);
+}
+
+UWORD libcodew(struct blitzlib *l, ULONG off)
+{
+    UWORD w;
+
+    libread(l, off, &w, 2);
+    return w;
+}
+
+ULONG libcodel(struct blitzlib *l, ULONG off)
+{
+    ULONG v;
+
+    libread(l, off, &v, 4);
+    return v;
+}
+
+ULONG libcodeaddr(struct blitzlib *l, ULONG off)
+{
+    const struct librec *rec = LIBREC(l);
+
+    return (ULONG)(rec->code + (LONG)(off - rec->codeoff));
 }
 
 /* blitz2.s:6653 freelibs - free up all memory used by libs */

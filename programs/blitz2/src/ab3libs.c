@@ -56,7 +56,7 @@ BOOL ext_loadlibs(struct node **tail)
     if (progmode != XTRA_MODE_AB3)
         return FALSE;
     for (i = 0; i < AB3LIBS; i++)
-        ab3libsat[i] = loadlibgroup(ab3libs[i], (STRPTR)ab3libname[i], tail);
+        ab3libsat[i] = loadlibgroup(ab3libs[i], (STRPTR)ab3libname[i], tail, LIBG_AB3 + i);
     return TRUE;
 }
 
@@ -109,11 +109,8 @@ BOOL ext_loaduserlibs(struct node *tail)
                 prev->next = (struct node *)l->next;
                 if ((struct node *)l == blitzlibsat)
                     blitzlibsat = prev;
-                if (user) {
-                    if (l->nrelocs)
-                        FreeMem(l->relocs, l->nrelocs << 2);
-                    FreeMem(l, l->size);
-                }
+                if (user)
+                    freelib(l);
                 break;
             }
         }

@@ -1197,26 +1197,23 @@ static UWORD inline_;
 /* blitz2.s:11541 doajsr2 - d1 is an offset from start of lib (libisat) */
 static void doajsr2(struct blitzlib *bl, ULONG off)
 {
-    UBYTE *p;
-    UBYTE b;
+    UWORD w;
 
     if (cfetchmode) {
         /* constant evaluation: jsr straight into the lib in memory */
         pokewd(0x4eb9);
-        pokel((ULONG)bl + off);
+        pokel(libcodeaddr(bl, off));
         return;
     }
-    /* .nfetch */
-    p = (UBYTE *)bl + off;
+    /* .nfetch: the asm's a0 is the code at off (libread) */
     inline_ = 0;
     for (;;) {                      /* .cute */
-        if (*p++ != 0xa0)
+        w = libcodew(bl, off);
+        if ((w >> 8) != 0xa0)
             break;                  /* .ugly */
-        b = *p++;
-        if (b != 1) {
+        if ((w & 0xff) != 1) {
             /* .iszero: here, code can be made inline. */
-            inline_ = W_(p);
-            p += 2;
+            inline_ = libcodew(bl, off + 2);
             off += 4;
             continue;
         }
@@ -1227,28 +1224,30 @@ static void doajsr2(struct blitzlib *bl, ULONG off)
             if (DEBUGGA_B)
                 makebtst(inblitz);
             /* .nobrerr */
-            off = L_(p);
-            p = (UBYTE *)bl + off;
+            off = libcodel(bl, off + 2);
         } else {
             /* .inamiga */
             if (DEBUGGA_B)
                 makebtst(inamiga);
             /* .noarerr */
-            p += 4;
             off += 6;
         }
     }
     /* .ugly */
     if (inline_) {
-        /* here, we copy the inline code. */
-        p--;
-        pokecode2((const UWORD *)p, (const UWORD *)(p + (WORD)inline_));
+        /* here, we copy the inline code: pokecode2 from off to off +
+           inline_ (at least one word) */
+        LONG end = (LONG)off + (WORD)inline_;
+        do {
+            pokewd(libcodew(bl, off));
+            off += 2;
+        } while ((LONG)off < end);
         return;
     }
     /* .notin */
     pokewd(0x4eb9);
     addoff();
-    pokel(off - bl->maxinfo + bl->outaddr);
+    pokel(off - LIBREC(bl)->codeoff + bl->outaddr);
 }
 
 /* blitz2.s:11608 makebtst - emit tst.w blitzflag(a5) + jsr check tok */
@@ -1294,26 +1293,26 @@ static void btstuse(UWORD tok)
 /* no asm counterpart; doajsr2's uses: a blitz mode variation's check */
 static void ajsruse(struct blitzlib *bl, ULONG off)
 {
-    UBYTE *p;
+    UWORD w;
 
     if (!off || cfetchmode)
         return;
-    p = (UBYTE *)bl + off;
     for (;;) {
-        if (*p++ != 0xa0)
+        w = libcodew(bl, off);
+        if ((w >> 8) != 0xa0)
             return;
-        if (*p++ != 1) {
-            p += 2;
+        if ((w & 0xff) != 1) {
+            off += 4;
             continue;
         }
         if (blitzmode < 0) {
             if (DEBUGGA_B)
                 btstuse(inblitz);
-            p = (UBYTE *)bl + L_(p);
+            off = libcodel(bl, off + 2);
         } else {
             if (DEBUGGA_B)
                 btstuse(inamiga);
-            p += 4;
+            off += 6;
         }
     }
 }
