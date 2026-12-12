@@ -851,3 +851,41 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
   loaded 270.3 / 231.7, compiled 170.5 / 170.8 (lowest total 166.5 /
   170.8): +28.5 KB at every point, 0.3 KB short after CREATE EXECUTABLE,
   as measured by the analysis.
+
+**Group 6a, task 6.5 (L4, design D12).**
+
+- `src/offlist.c` (pure C, also built by the host test
+  `tests/host/test_offlist.cpp`): blocks of 512 bytes (the link, the
+  count, 126 entries of 4 bytes), the newest block at the head; a walk
+  goes from the newest entry to the oldest, the order of the original's
+  list, so the relocation block of the executable, `savefile`'s fixes,
+  the resident file (`menu5`) and AB3 mode's sections come out as
+  before. `firstoff` and `numoffs` became `reloffs` (`struct offlist`,
+  its count). Out of memory at a new block is `nomemerr`
+  (`offlist_nomem`), the list unchanged.
+- The relocation capture (`reloccapture`, `relocsplice`) keeps its
+  8-byte nodes per library (`struct capoff`, `asmlibs.c`): they live only
+  while an expression is built and are put into `reloffs` in their order
+  when the library's code is written. That put can now meet out of memory
+  (a new block), where it never allocated before; the node not taken yet
+  and those after it stay in the table, which `relocreset` frees.
+- The fold mark of `eval.c` (`startmark`, `a->x`) is stored but read
+  nowhere since c50091131 ("constants folded without running code"
+  removed the rollback that walked from it); it is now the count
+  (`reloffs.count`), the mark `offlist_cut` takes. `offlist_cut` has no
+  caller in the compiler; the host test covers it (a mark at a block's
+  last entry, at a block's first, in the middle; the walk after the cut
+  and new entries after it). No other place of the compiler takes
+  offsets away again: the Case of `p5caseconst` only compares the count.
+- Tests: `blitz2_offlist` (host; also run once with ASan and UBSan by
+  hand), `blitz2/offsets-fold` (long multiplication and division of
+  folded constants among code, a Case with a folded constant, 300 string
+  literals: more than two blocks; its prev comparison byte-identical).
+  The twin, checked once by hand (not committed): a walk that goes
+  through each block oldest first makes `blitz2_offsets_fold_prev` fail.
+- `memory_a500` after 6.4 and 6.5 passes (KB, port / original; largest
+  chip block in brackets): started 300.1 / 261.7, loaded 270.1 / 231.7
+  (269.9 / 231.6), compiled 181.4 / 170.8 (122.4 / 109.0), lowest total
+  of the compile 175.5 / 170.8: +10.6 KB after CREATE EXECUTABLE, +38.4
+  KB with the source loaded. 6.5 alone gave +10.9 KB at "compiled" and
+  cost 0.2 KB of code at the start.

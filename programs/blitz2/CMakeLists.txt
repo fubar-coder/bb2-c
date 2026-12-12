@@ -77,10 +77,11 @@ endfunction()
 # src/div64.c: the 64-bit division, in place of libgcc's four routines,
 # src/libhdr.c: the walk, the compaction and the help text of a library
 # header, src/libcode.c: a library's code read back from its copy in the
-# library area (change acidlibs-on-demand)
+# library area, src/offlist.c: the relocation offsets of a compile in
+# blocks (change acidlibs-on-demand)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
 add_library(blitz2_core STATIC ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
-	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c
+	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c
 	${glue_sources})
 blitz2_compile(blitz2_core)
 # the compiler's own library (libs/compilerlib, #1178), embedded in

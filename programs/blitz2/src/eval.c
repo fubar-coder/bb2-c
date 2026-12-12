@@ -1713,7 +1713,7 @@ struct evalctx {
 static void startmark(struct expract *a)
 {
     ((struct exprnode *)a->p)->start = pc;
-    a->x = (ULONG)firstoff;         /* for the fold of a constant from here */
+    a->x = reloffs.count;              /* for the fold of a constant from here (offlist_cut) */
     a->y = (UWORD)lasta6;
 }
 
@@ -9868,7 +9868,7 @@ void selwidestart(void)
 {
     p5casepc = pc;
     p5casebig = bigpc;
-    p5caseoffs = numoffs;
+    p5caseoffs = reloffs.count;
 }
 
 /* the Case's code since selwidestart, when it is a constant's load into
@@ -9880,7 +9880,7 @@ static BOOL p5caseconst(UWORD type, int64_t *v)
     UWORD w;
     LONG x;
 
-    if (nomemleft || numoffs != p5caseoffs || pc < at)
+    if (nomemleft || reloffs.count != p5caseoffs || pc < at)
         return FALSE;
     w = W_(at);
     if (n == 2 && (w & 0xff00) == 0x7000)

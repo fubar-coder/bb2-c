@@ -18,6 +18,7 @@
 #include <dos/dos.h>
 #include <intuition/intuition.h>
 #include "structs.h"
+#include "offlist.h"
 #include "glue.h"
 
 #ifndef vcodelen
@@ -171,8 +172,9 @@ extern WORD  sbasegot;                  /* 14997 */
 extern ULONG litdata1;                  /* 14998 */
 /* optimisation / relocs */
 extern ULONG objlen;                    /* 15002 */
-extern ULONG numoffs;                   /* 15003 */
-extern struct offnode *firstoff;        /* 15004 amigados reloc offsets */
+/* 15003 numoffs, 15004 firstoff: the amigados reloc offsets and their
+   number (reloffs.count); DIFF: blocks of 4-byte entries (offlist.h) */
+extern struct offlist reloffs;
 extern UWORD flagmask;                  /* 15006 var flag mask for search */
 extern WORD  added;                     /* 15008 variable was added */
 extern WORD  nonew;                     /* 15009 1 = inhibit new variable */

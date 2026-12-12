@@ -409,10 +409,10 @@ void savefile(void);
 void mywrite(BPTR fh, APTR buf, LONG len);
 /* blitz2.s:6997 addoff - reloc entry for the current pc (pc-pcat) */
 void addoff(void);
-/* blitz2.s:7006 addoff2 - reloc entry for offset off (push front firstoff,
-   numoffs++) */
+/* blitz2.s:7006 addoff2 - reloc entry for offset off (added to reloffs, the
+   newest first in a walk; offlist.h) */
 void addoff2(ULONG off);
-/* blitz2.s:7022 killoffs - free firstoff, numoffs=0 */
+/* blitz2.s:7022 killoffs - free reloffs (reloffs.count = 0) */
 void killoffs(void);
 
 /* ================================================== variables */

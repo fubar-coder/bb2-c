@@ -1104,7 +1104,8 @@ static void resconsts(struct reswriter *w)
 void menu5(void)
 {
     struct label *l;
-    struct offnode *o;
+    struct offwalk w;
+    uint32_t *o;
     char *name;
     struct reswriter wr;
     BPTR fh;
@@ -1136,12 +1137,12 @@ void menu5(void)
     pad = aligned - wr.pos;
     if (pad)
         Write(fh, hello, pad);
-    *tstsize3 = numoffs;
-    if (numoffs) {
+    *tstsize3 = reloffs.count;
+    if (reloffs.count) {
         Write(fh, tstend, 12);
         /* and offsets..... */
-        for (o = firstoff; o; o = o->next)
-            Write(fh, &o->offset, 4);
+        for (offlist_walk(&reloffs, &w); (o = offlist_next(&w)) != NULL;)
+            Write(fh, o, 4);
         Write(fh, &zero, 4);
     }
     Write(fh, tstdone, 4);

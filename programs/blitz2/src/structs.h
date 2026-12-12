@@ -259,12 +259,10 @@ OFFS(fornode, len, 16); OFFS(fornode, name, 17);
 
 /* ---------------------------------------------------- object code relocs */
 
-/* relocation list firstoff (addoff2, 8 bytes); numoffs = count */
-struct offnode {
-    struct offnode *next;   /* 0 */
-    ULONG offset;           /* 4 offset from pcat (or resident file offset) */
-};
-SIZE(offnode, 8);
+/* the relocation offsets of a compile (blitz2.s firstoff, 8-byte nodes
+   of addoff2, and numoffs): reloffs, chained blocks of 4-byte entries
+   (offlist.h, design D12 of acidlibs-on-demand); an entry is an offset
+   from pcat (or a file offset of a resident) */
 
 /* token jsr list (maketjsr, 12 bytes) */
 struct tokejsrnode {

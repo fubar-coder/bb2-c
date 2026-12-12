@@ -212,7 +212,8 @@ void savefile(void)
 {
     jmp_buf jb, *olderr = errjmp;
     BPTR fh;
-    struct offnode *off;
+    struct offwalk w;
+    uint32_t *off;
     ULONG longs;
 
     errjmp = &jb;
@@ -228,10 +229,10 @@ void savefile(void)
     if (!nomemleft) {
         UBYTE *code = (UBYTE *)pcat;
         ULONG base = pcat + noinits;
-        for (off = firstoff; off; off = off->next) {
-            if ((WORD)W_(code + off->offset) < 0) /* tst 0(a1,d0.l) / bmi .noway */
+        for (offlist_walk(&reloffs, &w); (off = offlist_next(&w)) != NULL;) {
+            if ((WORD)W_(code + *off) < 0) /* tst 0(a1,d0.l) / bmi .noway */
                 continue;
-            L_(code + off->offset) -= base;
+            L_(code + *off) -= base;
         }
     }
     /* @6824 .fixdone */
@@ -263,22 +264,22 @@ void savefile(void)
        loads it).  Here groups of at most 65535 offsets (count, hunk 0,
        offsets), as AmiBlitz3 does; up to 65535 relocations the block is
        the same as the original's. */
-    *tstsize3 = numoffs;
-    if (numoffs) {
-        ULONG skip = noinits, left = numoffs, n = 0;
+    *tstsize3 = reloffs.count;
+    if (reloffs.count) {
+        ULONG skip = noinits, left = reloffs.count, n = 0;
         if (left > RELOC32_GROUP)
             *tstsize3 = RELOC32_GROUP;
         mywrite(fh, tstend, 12);
-        for (off = firstoff; off; off = off->next) {
+        for (offlist_walk(&reloffs, &w); (off = offlist_next(&w)) != NULL;) {
             if (n == *tstsize3) {           /* group full: the next one */
                 left -= n;
                 n = 0;
                 *tstsize3 = left > RELOC32_GROUP ? RELOC32_GROUP : left;
                 mywrite(fh, tstsize3, 8);   /* count, hunk 0 */
             }
-            off->offset -= skip;
-            mywrite(fh, &off->offset, 4);
-            off->offset += skip;
+            *off -= skip;
+            mywrite(fh, off, 4);
+            *off += skip;
             n++;
         }
         *tstsize3 = 0;
@@ -351,30 +352,37 @@ void addoff(void)
     addoff2(pc - pcat);
 }
 
-/* blitz2.s:7006 addoff2 - add d2 to linked list of all offsets */
+/* blitz2.s:7006 addoff2 - add d2 to the list of all offsets.  DIFF
+   (design D12 of acidlibs-on-demand): an entry of 4 bytes in a block
+   (offlist.h) in place of an 8-byte node; out of memory at a new block is
+   nomemerr, as for a node */
 void addoff2(ULONG off)
 {
-    struct offnode *n = doallocerr(8, 1);
-
-    n->offset = off;
-    if (reloccapture(n))            /* a library used for an expression being built */
+    if (reloccapture(off))          /* a library used for an expression being built */
         return;
-    numoffs++;
-    n->next = firstoff;
-    firstoff = n;
+    offlist_add(&reloffs, off);
 }
 
 /* blitz2.s:7022 killoffs - kill all offsets */
 void killoffs(void)
 {
-    struct offnode *o = firstoff, *dead;
-    firstoff = NULL;
-    while (o) {
-        dead = o;
-        o = o->next;
-        FreeMem(dead, 8);
-    }
-    numoffs = 0;
+    offlist_kill(&reloffs);
+}
+
+/* no asm counterpart: the blocks of reloffs (offlist.h) */
+void *offlist_getblock(void)
+{
+    return doallocmem(sizeof(struct offblock), MEMF_PUBLIC);
+}
+
+void offlist_freeblock(void *block)
+{
+    FreeMem(block, sizeof(struct offblock));
+}
+
+void offlist_nomem(void)
+{
+    nomemerr();
 }
 
 /* =================================================================
