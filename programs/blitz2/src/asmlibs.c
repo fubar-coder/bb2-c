@@ -1158,6 +1158,7 @@ void libsdone(void)
 }
 
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum);
+static const UBYTE *libtoktab(const struct blitzlib *l);
 
 /* the word at the relocation reloc of library l, which uselib3a and
    handlejsrs test for a tokejsr (bit 15).  A relocation's position is an
@@ -1201,6 +1202,34 @@ struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
     return r;
 }
 
+/* The measuring pass of "make smallest code" (change acidlibs-on-demand,
+   design D15): the option set and smallpass 0, the test of asmfixer.  Its
+   output is discarded; it hands the next pass only the sizes alloxadj
+   takes.  uselib3a reads no code of a library whose code is in the file
+   then: the length from the header, and the token calls of its code
+   (handlejsrs) from its tokejsr table (libtoktab), whose jsr goes to a
+   scratch long instead of the copy, which is not made. */
+static ULONG tjsrscratch;
+
+static BOOL measuring(void)
+{
+    return (optreqga15.Flags & GFLG_SELECTED) && !smallpass;
+}
+
+/* handlejsrs from the tokejsr table tab of a library (libent.h) */
+static void handletoks(const UBYTE *tab)
+{
+    ULONG n = libtok_count(tab);
+    const UBYTE *q = tab + 2;
+
+    for (; n; n--, q += 4) {
+        UWORD form = W_(q);
+        if ((form & 0x8000) && !debugga)
+            continue;                   /* in the error check area */
+        maketjsr((ULONG)&tjsrscratch, W_(q + 2), form & 0x7fff, NULL);
+    }
+}
+
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
 {
     UBYTE *p;
@@ -1209,6 +1238,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     struct librec *rec;
     struct libtmp *tmp;
     const ULONG *relocs;
+    const UBYTE *tok;
 
     if (cfetchmode) {
         if (!(l->flags & LIBF_CONSTOK))
@@ -1245,7 +1275,11 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     rec = LIBREC(l);
     tmp = NULL;
     relocs = l->relocs;
-    if (!rec->code) {
+    tok = NULL;
+    if (!rec->code && measuring() && (tok = libtoktab(l)) != NULL
+        && libtok_count(tok) == LIBTOK_NONE)
+        tok = NULL;                     /* design D15: no table */
+    if (!rec->code && !tok) {
         tmp = libtmpread(l);
         rec->code = (const UBYTE *)(tmp + 1);
         relocs = (const ULONG *)(rec->code + (l->size - codeoff) + 12);
@@ -1266,7 +1300,8 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
         cp = (data1at - dest + 1) & ~1UL;
         if (cp > len)
             cp = len;
-        libread(l, from, (void *)dest, cp);
+        if (!tok)
+            libread(l, from, (void *)dest, cp);
     }
     if (cp < len)
         nomemleft = -1;
@@ -1274,7 +1309,9 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
 
     /* @5911 relocate library code! */
     napplied = 0;
-    if (l->nrelocs) {
+    if (tok)
+        handletoks(tok);                /* design D15: no copy */
+    else if (l->nrelocs) {
         ULONG n = l->nrelocs;
         const ULONG *rp = relocs;
         const ULONG *first = NULL;
@@ -1765,9 +1802,12 @@ BOOL libkeephelp = FALSE;
    help text from the file), except for a LIBF_CONSTOK library (its code
    runs in place behind its header), a library libhdr_compact refuses and
    with libkeephelp.  Behind the header of a library whose code stays in
-   the file its entry table (design D14, libent_build; libtab): the words
-   of the code the compiler reads at the start of a routine, so that no
-   read of a few bytes goes to the file.  A library whose image is broken
+   the file its tokejsr table (design D15, libtok_build; libtoktab): the
+   token calls of its code, for the measuring pass of "make smallest
+   code", which reads no code (uselib3a); then its entry table (design
+   D14, libent_build; libtab): the words of the code the compiler reads at
+   the start of a routine, so that no read of a few bytes goes to the
+   file.  A library whose image is broken
    (libhdr_split, libhdr_walk) is left out, as one that cannot be read
    (#3); out of memory leaves the library out, with the notice (#369), and
    the rest of the group when the temporary buffer or the work area of
@@ -1791,7 +1831,7 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         return;
     for (;;) {
         ULONG filelen, hdr, rest, asize, need;
-        uint32_t nent, tabsize;
+        uint32_t nent, tabsize, toksize;
         struct libhdr_file f;
         struct libhdr_info info;
         struct librec *rec;
@@ -1844,13 +1884,17 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
             hdr = info.codestart;
         /* behind it, for a library whose code stays in memory, the rest of
            the image as in the file: code, relocations, HUNK_END; for the
-           others their entry table (none: their reads go to the file) */
+           others their tokejsr table and their entry table (none: their
+           reads go to the file) */
         rest = resident ? filelen - 32 - info.codestart : 0;
-        nent = tabsize = 0;
-        if (!resident)
+        nent = tabsize = toksize = 0;
+        if (!resident) {
+            toksize = libtok_build(buf + 32, f.hunklen, hdr, info.codestart, buf + f.relocs,
+                                   f.nrelocs, NULL);
             nent = libent_build(buf + 32, f.hunklen, hdr, info.codestart, work, worksize,
                                 &tabsize);
-        asize = sizeof *rec + hdr + rest + tabsize;
+        }
+        asize = sizeof *rec + hdr + rest + toksize + tabsize;
         rec = doallocmem(asize, MEMF_PUBLIC);
         if (!rec) {
             nomemnote();
@@ -1859,8 +1903,11 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         l = (struct blitzlib *)(rec + 1);
         memcpy(l, buf + 32, hdr);
         memcpy((UBYTE *)l + hdr, buf + 32 + info.codestart, rest);
+        if (toksize)
+            libtok_build(buf + 32, f.hunklen, hdr, info.codestart, buf + f.relocs, f.nrelocs,
+                         (UBYTE *)l + hdr);
         if (tabsize)
-            libent_write(buf + 32, info.codestart, work, nent, (UBYTE *)l + hdr);
+            libent_write(buf + 32, info.codestart, work, nent, (UBYTE *)l + hdr + toksize);
         rec->code = resident ? (UBYTE *)l + hdr : NULL;
         rec->filepos = pos - filelen + 32 + info.codestart;
         rec->codeoff = info.codestart;
@@ -2334,10 +2381,10 @@ static void libfilesclose(void)
         }
 }
 
-/* the entry table of library l (design D14): behind its header, for a
+/* the tokejsr table of library l (design D15): behind its header, for a
    library of acidlibs whose code stays in the file (loadlibfile; fixlibs'
    maxinfo is the header's length); NULL: none */
-static const UBYTE *libtab(const struct blitzlib *l)
+static const UBYTE *libtoktab(const struct blitzlib *l)
 {
     const struct librec *rec = LIBREC(l);
 
@@ -2345,6 +2392,20 @@ static const UBYTE *libtab(const struct blitzlib *l)
         || rec->allocsize <= sizeof *rec + l->maxinfo)
         return NULL;
     return (const UBYTE *)l + l->maxinfo;
+}
+
+/* the entry table of library l (design D14): behind its tokejsr table;
+   NULL: none */
+static const UBYTE *libtab(const struct blitzlib *l)
+{
+    const UBYTE *t = libtoktab(l);
+
+    if (!t)
+        return NULL;
+    t += libtok_size(t);
+    if ((ULONG)(t - (const UBYTE *)LIBREC(l)) >= LIBREC(l)->allocsize)
+        return NULL;
+    return t;
 }
 
 /* the bytes [off, off + len) of the code of library l that are not in

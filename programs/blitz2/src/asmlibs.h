@@ -190,7 +190,8 @@ UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
 /* 6374 load acidlibs, deflibs (one library at a time, each in an
    allocation of its own; the code of an acidlibs library that is not
-   LIBF_CONSTOK stays in the file, its entry table behind its header; the
+   LIBF_CONSTOK stays in the file, its tokejsr table and its entry table
+   behind its header; the
    headers without their help texts unless libkeephelp) and the blitz
    libs, then fixlibs */
 void loadlibs(void);
