@@ -117,6 +117,11 @@ APTR edstub_tokens(void)
     return b2_toklist(b2h);
 }
 
+ULONG edstub_helptext(UWORD token, char *buf, ULONG size)
+{
+    return b2_helptext(b2h, token, buf, size);
+}
+
 void edstub_chars(UBYTE chars[4])
 {
     memcpy(chars, b2_chars, 4);

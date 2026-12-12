@@ -1,0 +1,7 @@
+# helptext-kept.test.bas: the compiler with the headers of acidlibs and
+# deflibs as in the file (tedstub's helptexts=keep)
+jobline = ["helptexts=keep", "help=kept|NPrint"]
+
+[asserts]
+"compile" = "== ok"
+"compile.log.kept" = "== \"HELP\tkept\tlist\tExpression[,Expression...]\n\""

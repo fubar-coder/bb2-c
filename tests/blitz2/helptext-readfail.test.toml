@@ -1,0 +1,21 @@
+# helptext-readfail.test.bas: the test of an extension of the port (#1368,
+# the help texts read from the library file); the original keeps the help
+# texts in its token list (tedstub's help= gives "list") and opens the file
+# once
+extension = 1368
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+wrap = "@INJECT@|readfail=acidlibs/1+2"
+jobline = ["help=unread|NPrint"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile.inject" = "contains \"inject: readfail: 1 reads failed\n\""
+compile = "== ok"
+"compile.log.unread" = "== \"HELP\tunread\tnone\n\""
+
+[deviations."compiler=orig195"]
+"compile.inject" = "contains \"inject: readfail: 0 reads failed\n\""
+"compile.log.unread" = "== \"HELP\tunread\tlist\tExpression[,Expression...]\n\""

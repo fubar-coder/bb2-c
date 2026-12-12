@@ -453,7 +453,8 @@ static int check_entries(const struct tc_config *c, const struct tc_tabkey *v, s
             else if (q.kind == TC_Q_COMPILE_JOB && job != TC_JOB_JOB && job != TC_JOB_RESIDENT)
                 r = tc_err(err, errlen, "%s:%u: %s: a %s step has no compile result; its log block is the query "
                            "compile.log.%s", t->at.file, t->at.line, t->key,
-                           job == TC_JOB_MENU ? "menu=" : job == TC_JOB_RUN ? "run=" : job == TC_JOB_CLI ? "cli=" : "run from the editor",
+                           job == TC_JOB_MENU ? "menu=" : job == TC_JOB_RUN ? "run=" : job == TC_JOB_CLI ? "cli="
+                           : job == TC_JOB_HELP ? "help=" : "run from the editor",
                            q.rest);
             if (r) {
                 tc_query_free(&q);

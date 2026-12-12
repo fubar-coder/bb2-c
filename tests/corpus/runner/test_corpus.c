@@ -1409,6 +1409,7 @@ int main(void)
             { "jobline=run=r001|CORPUS:src/x.bb2|CORPUS:out/x.con\n", "jobline=run" },
             { "jobline=menu=x\n", "jobline=menu" },
             { "jobline=cli=c|Rename a b\n", "jobline=cli" },
+            { "jobline=help=h|NPrint\n", "jobline=help" },
             { "remove=blitz2/ted\n", "remove" },
             { "defaultdbug=/dd\n", "defaultdbug" },
             { "config=orig|exeinfo|/ob|/od|/oa\n", "originals" },

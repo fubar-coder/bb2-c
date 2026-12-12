@@ -278,6 +278,15 @@ APTR edstub_tokens(void)
     return edstub_ed->tokens;
 }
 
+/* the original compilers keep the help texts in the token list */
+ULONG edstub_helptext(UWORD token, char *buf, ULONG size)
+{
+    (void)token;
+    (void)buf;
+    (void)size;
+    return 0;
+}
+
 void edstub_chars(UBYTE chars[4])
 {
     chars[0] = edstub_ed->colon;
