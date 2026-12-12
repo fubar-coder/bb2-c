@@ -637,3 +637,76 @@ remain (`tests/ted-ab/CMakeLists.txt:55-56`: `ted_ab` is Cc against Pc,
 `acidlibs` and `deflibs` always compacted, no announcement, one test
 option of the headless editor to turn the compaction off. D5, D6, the
 delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
+
+**Group 4, the implementation (tasks 4.1, 4.2, 4.3).**
+
+- `b2_helptext(struct b2 *h, UWORD token, char *buf, ULONG size)` as in
+  D6; `token` is the number of the token's node in the token list. TED's
+  `helptoke` has bit 15 set (the tokenised form); TED clears it before
+  the call, as its `findtoke` does. A first state that passed it with
+  bit 15 got 0 for every token: `ted_ab` 27-help then differed Cc against
+  Pc (title "NPrint " against the text) and `36-help-libfile` failed;
+  that is the twin of both scripts.
+- TED's title is built by `help_title` in TED's core (`services.c`, the
+  part `.loop3`, `.loop4` of `help`), which calls the hook
+  `call_helptext` (`hooks.h`): the compiler's `b2_helptext` in `ted`,
+  0 in the command-line run (`clihooks.c`), the test's text in the host
+  stubs (`ted_core_help`: the call, 0, a text in the list without the
+  call, '(' without the blank, a text cut at 111 bytes). The buffer is
+  112 bytes, `newsctit`'s size (longest help text in the files: 104).
+- `libhelptext` (`asmlibs.c`) finds the library by the token range, the
+  entry by walking the header in memory to the node with the token's
+  number, checks the file's size and date (`libfilecheck`, shared with
+  `libfileread`), reads the header as in the file (`codeoff` bytes in
+  front of the code start) and takes the text with `libhdr_help`. To
+  find a `deflibs` header in the file the record's `filepos` is now set
+  for every library of `acidlibs` and `deflibs`, also with the code in
+  memory (`libfileread` uses it only for code in the file).
+- The loader compacts in its temporary buffer with `libhdr_compact`
+  (not `LIBF_CONSTOK`, not with the test option) and allocates the
+  compacted header, then for a library whose code stays in memory the
+  rest of the image as in the file; `codeoff` stays the code start in
+  the file, `maxinfo` (from `fixlibs`' walk of the header in memory) is
+  the compacted one.
+- Group 2's finding (relocation positions are file offsets): `uselib3a`
+  and `handlejsrs` read the word at every relocation for the `tokejsr`
+  test, also at the header relocations. For a compacted header
+  (`maxinfo` is not `codeoff`) a relocation below the code start no
+  longer addresses its long in memory; `relocw` gives 0 for it without
+  a read. That equals the file's word: the long at a header relocation is
+  an offset (below the code start, or a code offset of a sub record),
+  whose high word is not negative, and `libhdr_compact` now refuses a
+  header in which such a long has bit 31 set (none in the built files;
+  host test case "a header relocation whose long is negative"). The
+  other header reads below the code start take offsets from the header
+  itself (`initsub`/`finitsub` for `uselib2`, the `!libfin` longs, the
+  max-info block), which the compaction mapped, so `libread` reads them
+  at their place in the compacted header; `libkeep` and the copy of
+  `uselib3a` skip the header relocations already.
+- The test option: `b2_keephelp(h, keep)` in `b2api.h`; the headless
+  editor's frame has `edstub_keephelp`, which the program sets in
+  `edstub_init`, and `edstub_session` (`direct.c`) calls `b2_keephelp`
+  before `b2_load`. So that tedstub can read its job list there, the
+  direct binding sets `edstub_arg` (the job list's name) while
+  `edstub_init` runs; tedstub reads `helptexts=keep` from it. tedstub's
+  step `help=ID|NAME` asks as TED's Help key does (`edstub_helptext`:
+  `b2_helptext`, 0 on the comdata binding) and logs `HELP ID
+  list|file|none TEXT`; in the test model it is a jobline step like
+  `cli=` (`TC_JOB_HELP`, its block `compile.log.ID`, no host compile).
+- Tests: `blitz2/helptext-file` (from the file; renamed away: none;
+  renamed back; another date: none; after RELOAD ALL LIBS from the file;
+  a `deflibs` token; the original: `list` throughout), `helptext-readfail`
+  (inject `readfail=acidlibs/1+2`: none), `helptext-kept` (the driver
+  compiled with the headers as in the file, the text from the list);
+  `ted_ab` `36-help-libfile` (Cc only: `blitz2:` a copy in the run's
+  work, RELOAD ALL LIBS, Help: the text; `acidlibs` renamed: the name
+  alone, the editor goes on; renamed back: the text). teddrive got the
+  step `cli "COMMAND"`.
+- Memory, from the built files (`libhdr_compact` on every library the
+  loader compacts): the headers of `acidlibs` 57,712 bytes before,
+  46,582 after (11,130 freed); `deflibs` 51,080 before, 37,358 after
+  (13,722 freed); 24,852 bytes in all. The three `LIBF_CONSTOK`
+  libraries have no help texts; `libhdr_compact` refuses none.
+- Untested: out of memory in `b2_helptext` (no memory eater; it returns
+  0 as for a file that cannot be read); a Help press from the floppy
+  (Q4, task 6.3).
