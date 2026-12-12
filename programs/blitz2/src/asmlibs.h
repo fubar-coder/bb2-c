@@ -18,8 +18,6 @@
 /* ============================================================ globals */
 
 extern struct tokejsrnode *tokeslist;/* 6227 token jsr fixup list */
-extern APTR deflibsat;               /* 6318 deflibs group buffer (deflibs bytes) */
-extern APTR acidlibsat;              /* 6319 acidlibs group buffer */
 extern struct node *blitzlibsat;     /* 6320 "node" whose next field starts the
                                         per-dir blitz libs (last group lib or
                                         (struct node *)&firstlib) */
@@ -185,10 +183,14 @@ UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp);
 UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 
 /* 6322 load a group file (len bytes, name; group LIBG_* for the records
-   of its libs), link its libs after *tail (asm a3, updated to the last
-   lib).  returns the buffer, 0 if len == 0 or Open failed */
+   of its libs) into one buffer, link its libs after *tail (asm a3,
+   updated to the last lib); AB3 mode's four files (acidlibs and
+   deflibs: loadlibs, one library at a time).  returns the buffer, 0 if
+   len == 0 or Open failed */
 APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
-/* 6374 load acidlibs, deflibs and the blitz libs, then fixlibs */
+/* 6374 load acidlibs, deflibs (one library at a time, each in an
+   allocation of its own; the code of an acidlibs library that is not
+   LIBF_CONSTOK stays in the file) and the blitz libs, then fixlibs */
 void loadlibs(void);
 /* 6392 load the libs of every enabled libslist dir, then fixlibs */
 void loadblitzlibs(void);
@@ -208,13 +210,23 @@ void freeblitzlibs(void);
    and structure, its relocations); one of a group buffer or of the
    program is left (part of blitz2.s:6635 freeblitzlibs) */
 void freelib(struct blitzlib *l);
+/* no asm counterpart (change acidlibs-on-demand, design D3 (a)): the
+   relocations uselib3a kept of the copy of library l (libforget), of
+   every library (libsforget: RELOAD ALL LIBS) freed; libsdone: the end
+   of a compile, on every path: the temporary buffers of the code that an
+   error left held freed */
+void libforget(struct blitzlib *l);
+void libsforget(void);
+void libsdone(void);
 
 /* The one access path for the code of a library (no asm counterpart;
    change acidlibs-on-demand, design D2).  Offsets are library offsets as
    in the file (from the start of its hunk, as the sub records and the
    relocations give them); the code starts at LIBREC(l)->codeoff.
    libread: the bytes [off, off + len) of the library l as in the file
-   into buf (below the code start from its header in memory); libcodew,
+   into buf (below the code start from its header in memory, the code
+   from memory or from the file: compile errors "Library file not
+   found: NAME", "Library file not readable: NAME"); libcodew,
    libcodel: a word, a long of it (any alignment); libcodeaddr: the
    address of the byte of offset off of a library whose code is in
    memory (the constant evaluation runs it there: LIBF_CONSTOK). */

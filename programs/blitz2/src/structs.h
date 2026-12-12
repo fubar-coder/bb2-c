@@ -394,31 +394,43 @@ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
 /* The record in front of every library structure (no asm counterpart;
    change acidlibs-on-demand, design D1): where the library's code is,
    which file it came from and how it is freed.  The structure and its
-   token table keep the file's layout.  A library of a BigLib image
-   (linklibgroup: acidlibs, deflibs, compilerlib, AB3 mode's four files)
-   has its record in the 32 bytes of hunk header in front of its
-   structure, ending with the hunk header's last long, which it keeps
-   (linklibgroup reads it at every loadlibs); a userlib (loadalib) has it
-   at the start of its allocation.  The code is read through libread
-   (asmlibs.h) only. */
+   token table keep the file's layout.  A library of acidlibs or deflibs
+   (loadlibfile) has its record at the start of its own allocation: the
+   record and the header (the hunk up to the code start), and for a
+   library whose code stays in memory (LIBF_CONSTOK, deflibs) the rest of
+   its image as in the file (code, relocations).  A library of a BigLib
+   image in memory (linklibgroup: compilerlib, AB3 mode's four files) has
+   its record in the 32 bytes of hunk header in front of its structure,
+   ending with the hunk header's last long, which it keeps (linklibgroup
+   reads it at every loadlibs); a userlib (loadalib) has it at the start
+   of its allocation.  The code is read through libread (asmlibs.h)
+   only. */
 struct librec {
     const UBYTE *code;      /* 0  the code in memory: the byte of library
-                                  offset codeoff; NULL: none yet */
-    ULONG filepos;          /* 4  where the code starts in the file; 0
-                                  while it is in memory */
+                                  offset codeoff; NULL: in the file */
+    ULONG filepos;          /* 4  where the code starts in the file (code
+                                  NULL); 0 while it is in memory */
     ULONG codeoff;          /* 8  the code start in the file (a library
                                   offset): the base of every code offset */
     ULONG allocsize;        /* 12 bytes of the allocation the record
                                   starts; 0: part of a group buffer or of
                                   the program (freelib leaves it) */
-    UWORD group;            /* 16 LIBG_*: the file it came from */
-    UWORD pad;              /* 18 */
-    ULONG hunksize;         /* 20 the hunk's size in long words: the last
+    ULONG *applied;         /* 16 code NULL: the relocations uselib3a
+                                  applied to its copy in the library area
+                                  in this pass (library offsets); NULL:
+                                  none */
+    ULONG copyend;          /* 20 code NULL: the offset behind its copy
+                                  in the library area; 0: no copy in this
+                                  pass */
+    UWORD group;            /* 24 LIBG_*: the file it came from */
+    UWORD napplied;         /* 26 the entries of applied */
+    ULONG hunksize;         /* 28 the hunk's size in long words: the last
                                   long of the hunk header in the file */
 };
 OFFS(librec, code, 0); OFFS(librec, filepos, 4); OFFS(librec, codeoff, 8);
-OFFS(librec, allocsize, 12); OFFS(librec, group, 16); OFFS(librec, hunksize, 20);
-SIZE(librec, 24);
+OFFS(librec, allocsize, 12); OFFS(librec, applied, 16); OFFS(librec, copyend, 20);
+OFFS(librec, group, 24); OFFS(librec, napplied, 26); OFFS(librec, hunksize, 28);
+SIZE(librec, 32);
 #define LIBREC(lib)  ((struct librec *)(lib) - 1)
 #define LIBG_PROG    0          /* compilerlib, in the program */
 #define LIBG_USER    1          /* a userlib, a file of its own */

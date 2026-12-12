@@ -170,8 +170,20 @@ tokhandler *const modetable[] = {
 
 /* ===================================================== compile driver */
 
-/* blitz2.s:1917 compile - O.K. Here we go..... */
+static void compile2(void);
+
+/* The end of a compile on every path (normal end, an error through err,
+   the cancel of "Not Enough Object Memory", STOP): the library code it
+   read (asmlibs.h libsdone; no asm counterpart, change
+   acidlibs-on-demand, design D3 (a), D7) */
 void compile(void)
+{
+    compile2();
+    libsdone();
+}
+
+/* blitz2.s:1917 compile - O.K. Here we go..... */
+static void compile2(void)
 {
     jmp_buf jb, *olderr = errjmp;
 

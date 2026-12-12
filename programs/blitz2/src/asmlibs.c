@@ -8,6 +8,8 @@
 #include <proto/dos.h>
 #include "blitz2.h"
 #include "exprtree.h"
+#include "libhdr.h"
+#include "libcode.h"
 
 /* ================================================================ data */
 
@@ -23,8 +25,6 @@ UWORD fbase[] = {
 };
 
 struct tokejsrnode *tokeslist = NULL;   /* blitz2.s:6227 */
-APTR deflibsat = NULL;                  /* blitz2.s:6318 */
-APTR acidlibsat = NULL;                 /* blitz2.s:6319 */
 struct node *blitzlibsat = NULL;        /* blitz2.s:6320 start of blitzlibs list! */
 struct blitzlib *ffplib = NULL;         /* blitz2.s:6616 */
 
@@ -878,7 +878,8 @@ UWORD getap(UWORD *type)
 
 /* ============================================================ libraries */
 
-/* blitz2.s:5826 resetlibs */
+/* blitz2.s:5826 resetlibs.  The relocations kept from the last pass
+   freed (libforget: the copies of this pass replace them) */
 void resetlibs(void)
 {
     struct blitzlib *l;
@@ -886,6 +887,7 @@ void resetlibs(void)
     for (l = firstlib; l; l = l->next) {
         l->varoff = -1;
         l->flags &= ~LIBF_USED;
+        libforget(l);
     }
 }
 
@@ -1049,6 +1051,104 @@ void relocreset(void)
     }
 }
 
+/* The code of a library read from the file at its use (no asm
+   counterpart; change acidlibs-on-demand, design D3 (a), D9).  uselib3a
+   reads the code and the relocations of a library whose code is in the
+   file into a temporary buffer (libtmpread), copies and relocates from it
+   and frees it (libtmpfree); a use of another library inside (handlejsrs)
+   may hold its own.  The buffers still held when an error ends the
+   compile are freed by libsdone.  The relocations uselib3a applied to the
+   copy are kept with the library (libkeep), so that libread takes a later
+   read from the copy; freed when the next pass starts (resetlibs), on
+   RELOAD ALL LIBS (menu8) and with the library (libforget). */
+struct libtmp {
+    struct libtmp *next;
+    ULONG size;                         /* of the allocation */
+    struct blitzlib *lib;
+    ULONG pad;
+    /* the code from the code start to the end of the hunk, then the
+       file's next 12 bytes and the relocations (or the 4 bytes of
+       HUNK_END) */
+};
+static struct libtmp *libtmps = NULL;
+
+static void libfileread(struct blitzlib *l, ULONG off, UBYTE *buf, ULONG len);
+
+static struct libtmp *libtmpread(struct blitzlib *l)
+{
+    ULONG codeoff = LIBREC(l)->codeoff;
+    ULONG len = l->size - codeoff + (l->nrelocs ? 12 + (l->nrelocs << 2) : 4);
+    struct libtmp *t = doallocerr(sizeof *t + len, MEMF_PUBLIC);
+
+    t->size = sizeof *t + len;
+    t->lib = l;
+    t->next = libtmps;
+    libtmps = t;
+    libfileread(l, codeoff, (UBYTE *)(t + 1), len);
+    return t;
+}
+
+static void libtmpfree(struct libtmp *t)
+{
+    struct libtmp **p = &libtmps;
+
+    while (*p != t)
+        p = &(*p)->next;
+    *p = t->next;
+    FreeMem(t, t->size);
+}
+
+/* the first n of the relocations rel of l that uselib3a applies (in the
+   code, not in the error check area it leaves out) kept, and the end of
+   its copy */
+static void libkeep(struct blitzlib *l, const ULONG *rel, ULONG n, ULONG copyend)
+{
+    struct librec *rec = LIBREC(l);
+    ULONG *a = NULL, i = 0;
+
+    if (n) {
+        a = doallocerr(n << 2, MEMF_PUBLIC);
+        while (i < n) {
+            ULONG reloc = *rel++;
+            if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+                continue;
+            if (reloc < rec->codeoff)
+                continue;
+            a[i++] = reloc;
+        }
+    }
+    rec->applied = a;
+    rec->napplied = (UWORD)n;
+    rec->copyend = copyend;
+}
+
+void libforget(struct blitzlib *l)
+{
+    struct librec *rec = LIBREC(l);
+
+    if (rec->applied)
+        FreeMem(rec->applied, (ULONG)rec->napplied << 2);
+    rec->applied = NULL;
+    rec->napplied = 0;
+    rec->copyend = 0;
+}
+
+void libsforget(void)
+{
+    struct blitzlib *l;
+
+    for (l = firstlib; l; l = l->next)
+        libforget(l);
+}
+
+void libsdone(void)
+{
+    while (libtmps) {
+        LIBREC(libtmps->lib)->code = NULL;
+        libtmpfree(libtmps);
+    }
+}
+
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum);
 
 /* blitz2.s:5841 uselib3 */
@@ -1082,8 +1182,11 @@ struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
 {
     UBYTE *p;
-    ULONG from, end, len, dest, cp;
+    ULONG from, end, len, dest, cp, napplied;
     ULONG codeoff = LIBREC(l)->codeoff;
+    struct librec *rec;
+    struct libtmp *tmp;
+    const ULONG *relocs;
 
     if (cfetchmode) {
         if (!(l->flags & LIBF_CONSTOK))
@@ -1113,6 +1216,19 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
             varoff += 4;
     }
 
+    /* change acidlibs-on-demand (design D3 (a)): the code and the
+       relocations of a library whose code is in the file read into a
+       temporary buffer, which is its code (LIBREC's code) until the
+       relocations are done */
+    rec = LIBREC(l);
+    tmp = NULL;
+    relocs = l->relocs;
+    if (!rec->code) {
+        tmp = libtmpread(l);
+        rec->code = (const UBYTE *)(tmp + 1);
+        relocs = (const ULONG *)(rec->code + (l->size - codeoff) + 12);
+    }
+
     /* @5885 copy the lib code: word by word from its start up to end, at
        least one word; the words from data1at on are not copied
        (nomemleft), lib passes them all the same */
@@ -1135,9 +1251,10 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     lib = dest + len;
 
     /* @5911 relocate library code! */
+    napplied = 0;
     if (l->nrelocs) {
         ULONG n = l->nrelocs;
-        const ULONG *rp = l->relocs;
+        const ULONG *rp = relocs;
         const ULONG *first = NULL;
         ULONG jsrcount = 0;             /* no tokejsrs (yet!) */
         do {
@@ -1157,9 +1274,19 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
             if (nomemleft)
                 continue;
             L_(off) += l->outaddr - codeoff;
+            napplied++;
         } while (--n);
         if (jsrcount)
             handlejsrs(l, first - 1, jsrcount);
+    }
+
+    /* the code read from the file: the relocations applied kept, so
+       that a later read of the code (tokecode, doajsr2, ajsruse, direct
+       mode) takes it from the copy (libread); the buffer freed */
+    if (tmp) {
+        libkeep(l, relocs, napplied, from + cp);
+        rec->code = NULL;
+        libtmpfree(tmp);
     }
 
     /* @5959 var slot */
@@ -1525,7 +1652,9 @@ static void linklibgroup(UBYTE *buf, struct node **tail, UWORD group)
         rec->codeoff = 0;
         rec->allocsize = 0;             /* the group buffer's */
         rec->group = group;
-        rec->pad = 0;
+        rec->applied = NULL;
+        rec->copyend = 0;
+        rec->napplied = 0;
         s->size = size;
         s->nrelocs = 0;                 /* no relocs */
         r = (UBYTE *)s + size + 12;     /* reloc info. */
@@ -1546,6 +1675,123 @@ static UBYTE compilerlibs[] __attribute__((aligned(4))) = {
     , 0, 0, 0, 0
 };
 
+/* The files acidlibs and deflibs (no asm counterpart; change
+   acidlibs-on-demand, design D7): their names, their size and date when
+   they were loaded */
+struct libfile {
+    const char *name;
+    LONG size;
+    struct DateStamp date;
+};
+static struct libfile libfiles[2] = {
+    { acidname, 0, { 0, 0, 0 } },       /* LIBG_ACID */
+    { b2defname, 0, { 0, 0, 0 } },      /* LIBG_DEF */
+};
+#define LIBFILE(group)  (&libfiles[(group) - LIBG_ACID])
+static FAR_BSS struct FileInfoBlock libfib __attribute__((aligned(4)));
+
+/* the size and date of the file of group; FALSE if it cannot be
+   examined */
+static BOOL libfilestat(UWORD group, LONG *size, struct DateStamp *date)
+{
+    BPTR lk = Lock((CONST_STRPTR)LIBFILE(group)->name, ACCESS_READ);
+    BOOL ok;
+
+    if (!lk)
+        return FALSE;
+    ok = Examine(lk, &libfib) != 0;
+    UnLock(lk);
+    if (!ok)
+        return FALSE;
+    *size = libfib.fib_Size;
+    *date = libfib.fib_Date;
+    return TRUE;
+}
+
+/* blitz2.s:6322 loadlibgroup for acidlibs and deflibs (change
+   acidlibs-on-demand, design D8): the libraries of the file of group
+   (len bytes) one at a time through one temporary buffer, which grows to
+   the largest library's image, linked in after *tail.  Each library gets
+   its own allocation: its record, its header (the hunk up to the code
+   start) and, for a library whose code stays in memory (deflibs, a
+   LIBF_CONSTOK library, whose code the constant evaluation runs in
+   place), the rest of its image as in the file; the code of the others
+   is read at compile time from the file position in the record
+   (libread).  A library whose image is broken (libhdr_split,
+   libhdr_walk) is left out, as one that cannot be read (#3); out of
+   memory leaves the library out, with the notice (#369), and the rest of
+   the group when the temporary buffer cannot grow. */
+static void loadlibfile(ULONG len, UWORD group, struct node **tail)
+{
+    struct libfile *lf = LIBFILE(group);
+    BPTR fh;
+    UBYTE *buf = NULL;
+    ULONG bufsize = 0, pos = 0;
+
+    if (!len)
+        return;
+    if (!libfilestat(group, &lf->size, &lf->date))
+        return;
+    fh = Open((CONST_STRPTR)lf->name, MODE_OLDFILE);
+    if (!fh)
+        return;
+    for (;;) {
+        ULONG filelen, keep, asize;
+        struct libhdr_file f;
+        struct libhdr_info info;
+        struct librec *rec;
+        struct blitzlib *l;
+        BOOL resident;
+
+        if (Read(fh, &filelen, 4) != 4 || !filelen)
+            break;
+        pos += 4;
+        if (filelen > bufsize) {
+            if (buf)
+                FreeMem(buf, bufsize);
+            bufsize = (filelen + 3) & ~3UL;
+            buf = doallocmem(bufsize, MEMF_PUBLIC);
+            if (!buf) {
+                nomemnote();
+                break;
+            }
+        }
+        if ((ULONG)Read(fh, buf, filelen) != filelen)
+            break;
+        pos += filelen;
+        if (libhdr_split(buf, filelen, &f) || f.hunk != 32
+            || libhdr_walk(buf + 32, f.hunklen, &info))
+            continue;                   /* broken: left out */
+        resident = group == LIBG_DEF || (W_(buf + 32 + 12) & LIBF_CONSTOK);
+        keep = resident ? filelen - 32 : info.codestart;
+        asize = sizeof *rec + keep;
+        rec = doallocmem(asize, MEMF_PUBLIC);
+        if (!rec) {
+            nomemnote();
+            continue;
+        }
+        l = (struct blitzlib *)(rec + 1);
+        memcpy(l, buf + 32, keep);
+        rec->code = resident ? (UBYTE *)l + info.codestart : NULL;
+        rec->filepos = resident ? 0 : pos - filelen + 32 + info.codestart;
+        rec->codeoff = info.codestart;
+        rec->allocsize = asize;
+        rec->group = group;
+        rec->applied = NULL;
+        rec->copyend = 0;
+        rec->napplied = 0;
+        rec->hunksize = f.hunklen >> 2;
+        l->size = f.hunklen;
+        l->nrelocs = f.nrelocs;
+        l->relocs = resident && f.nrelocs ? (ULONG *)((UBYTE *)l + f.relocs - 32) : NULL;
+        (*tail)->next = (struct node *)l;   /* link in. */
+        *tail = (struct node *)l;
+    }
+    if (buf)
+        FreeMem(buf, bufsize);
+    Close(fh);
+}
+
 /* blitz2.s:6374 loadlibs - use libslist to load in used libs dir contents */
 void loadlibs(void)
 {
@@ -1555,8 +1801,10 @@ void loadlibs(void)
        tokens are found whatever library set follows */
     linklibgroup(compilerlibs, &tail, LIBG_PROG);
     if (!ext_loadlibs(&tail)) {
-        acidlibsat = loadlibgroup(acidlibs, acidname, &tail, LIBG_ACID);
-        deflibsat = loadlibgroup(deflibs, b2defname, &tail, LIBG_DEF);
+        /* blitz2.s:6318 deflibsat, 6319 acidlibsat: each library has an
+           allocation of its own (freelibs) */
+        loadlibfile(acidlibs, LIBG_ACID, &tail);
+        loadlibfile(deflibs, LIBG_DEF, &tail);
     }
     /* all libs read in, now to link 'em up. */
     tail->next = NULL;
@@ -1673,7 +1921,9 @@ void loadalib(STRPTR name, struct node **tail)
     rec->codeoff = 0;
     rec->allocsize = sizeof *rec + size;
     rec->group = LIBG_USER;
-    rec->pad = 0;
+    rec->applied = NULL;
+    rec->copyend = 0;
+    rec->napplied = 0;
     rec->hunksize = L_(optstuff + 28);
     l = (struct blitzlib *)(rec + 1);
     if ((ULONG)Read(fh, l, size) != size) { /* read in struct */
@@ -1795,10 +2045,13 @@ void fixlibs(void)
         } else
             p += 4;
         l->maxinfo = p - (UBYTE *)l;
-        /* the header as in the file: the code follows the max-info
-           block */
-        LIBREC(l)->codeoff = l->maxinfo;
-        LIBREC(l)->code = p;
+        /* a library of a BigLib image in memory or a userlib: the
+           header as in the file, the code follows the max-info block
+           (loadlibfile sets them for acidlibs and deflibs) */
+        if (!LIBREC(l)->codeoff) {
+            LIBREC(l)->codeoff = l->maxinfo;
+            LIBREC(l)->code = p;
+        }
     }
     tail->next = NULL;
 
@@ -1879,14 +2132,57 @@ void freelib(struct blitzlib *l)
 {
     struct librec *rec = LIBREC(l);
 
+    libforget(l);
     if (!rec->allocsize)
         return;
-    if (l->nrelocs)
+    /* a userlib's relocations have an allocation of their own; those of
+       a library of acidlibs or deflibs are part of its allocation or in
+       the file */
+    if (rec->group == LIBG_USER && l->nrelocs)
         FreeMem(l->relocs, l->nrelocs << 2);
     FreeMem(rec, rec->allocsize);
 }
 
-/* the code of a library is in memory (LIBREC(l)->code) */
+/* the compile error text, then the file's name (design, Q2 (a)) */
+static NORETURN void liberr(const char *text, const char *name)
+{
+    static char msg[sizeof "Library file not readable: " + 32];
+
+    strcpy(msg, text);
+    strncat(msg, name, sizeof msg - strlen(msg) - 1);
+    err(msg);
+}
+
+/* the bytes [off, off + len) of the code of library l (from offset
+   codeoff on) in the file of its group, at the record's file position
+   (change acidlibs-on-demand, design D7) */
+static void libfileread(struct blitzlib *l, ULONG off, UBYTE *buf, ULONG len)
+{
+    const struct librec *rec = LIBREC(l);
+    const struct libfile *lf = LIBFILE(rec->group);
+    BPTR fh = Open((CONST_STRPTR)lf->name, MODE_OLDFILE);
+    BOOL ok;
+
+    if (!fh)
+        liberr("Library file not found: ", lf->name);
+    ok = Seek(fh, rec->filepos + (off - rec->codeoff), OFFSET_BEGINNING) != -1
+         && (ULONG)Read(fh, buf, len) == len;
+    Close(fh);
+    if (!ok)
+        liberr("Library file not readable: ", lf->name);
+}
+
+/* libcode_read's reader of the bytes it does not have */
+static int libfilecb(void *ctx, uint32_t off, uint8_t *buf, uint32_t len)
+{
+    libfileread(ctx, off, buf, len);
+    return 0;
+}
+
+/* the bytes [off, off + len) of library l as in the file into buf:
+   below the code start from its header in memory, the code from memory
+   (resident, or uselib3a's buffer), from its copy in the library area
+   or from the file */
 void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len)
 {
     const struct librec *rec = LIBREC(l);
@@ -1901,8 +2197,27 @@ void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len)
         off += n;
         len -= n;
     }
-    if (len)
+    if (!len)
+        return;
+    if (rec->code)
         memcpy(d, rec->code + (off - rec->codeoff), len);
+    else if (rec->copyend) {
+        /* used in this pass: from its copy in the library area, the
+           relocations applied undone; what was not copied from the
+           file (libcode.h) */
+        struct libcode c;
+
+        c.copy = (const uint8_t *)l->outaddr;
+        c.outaddr = l->outaddr;
+        c.codeoff = rec->codeoff;
+        c.copyend = rec->copyend;
+        c.relocs = (const uint32_t *)rec->applied;
+        c.nrelocs = rec->napplied;
+        c.read = libfilecb;
+        c.ctx = l;
+        libcode_read(&c, off, d, len);
+    } else
+        libfileread(l, off, d, len);
 }
 
 UWORD libcodew(struct blitzlib *l, ULONG off)
@@ -1931,19 +2246,19 @@ ULONG libcodeaddr(struct blitzlib *l, ULONG off)
 /* blitz2.s:6653 freelibs - free up all memory used by libs */
 void freelibs(void)
 {
+    struct blitzlib *l;
+
     freeblitzlibs();
+    /* the libraries of acidlibs and deflibs (blitz2.s: their group
+       buffers deflibsat, acidlibsat) */
+    l = firstlib;
     firstlib = NULL;
+    while (l) {
+        struct blitzlib *nx = l->next;
+        freelib(l);
+        l = nx;
+    }
     L_(lasttoken) = 0;
-    if (deflibs && deflibsat) {
-        APTR p = deflibsat;
-        deflibsat = NULL;
-        FreeMem(p, deflibs);
-    }
-    if (acidlibs && acidlibsat) {
-        APTR p = acidlibsat;
-        acidlibsat = NULL;
-        FreeMem(p, acidlibs);
-    }
     ext_freelibs();
 }
 

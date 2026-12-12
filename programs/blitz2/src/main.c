@@ -1119,6 +1119,7 @@ ULONG acidlibs;                         /* 1776 */
 void menu8(void)
 {
     ed_sleepon();
+    libsforget();                       /* the kept relocations (design D3 (a)) */
     freeblitzlibs();
     makeblitzlibs();
     loadblitzlibs();
