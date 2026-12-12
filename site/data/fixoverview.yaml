@@ -9365,6 +9365,15 @@ rows:
     short: "A `Repeat` block of 64 to 96 KB is \"Repeat Block too large\"."
     page: language
     anchor: statements
+  - issue: 1365
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "While"
+    text: "A `While` block whose branch back from `Wend` just exceeds 32 KB is \"If Block too Large\", as a block whose branch forward is too long; the original compiled it with a branch that jumped about 32 KB forward, and the program went wrong."
+    short: "A `While` block just under 32 KB whose branch back does not fit is \"If Block too Large\"."
+    page: language
+    anchor: statements
   - issue: 1328
     severity: 1
     topic: "Compiler"
