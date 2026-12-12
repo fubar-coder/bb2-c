@@ -213,8 +213,9 @@ void freelib(struct blitzlib *l);
 /* no asm counterpart (change acidlibs-on-demand, design D3 (a)): the
    relocations uselib3a kept of the copy of library l (libforget), of
    every library (libsforget: RELOAD ALL LIBS) freed; libsdone: the end
-   of a compile, on every path: the temporary buffers of the code that an
-   error left held freed */
+   of a compile (compile, on every path) or of a direct mode line: the
+   temporary buffers of the code that an error left held freed, the
+   library file closed (design D7) */
 void libforget(struct blitzlib *l);
 void libsforget(void);
 void libsdone(void);
@@ -225,8 +226,11 @@ void libsdone(void);
    relocations give them); the code starts at LIBREC(l)->codeoff.
    libread: the bytes [off, off + len) of the library l as in the file
    into buf (below the code start from its header in memory, the code
-   from memory or from the file: compile errors "Library file not
-   found: NAME", "Library file not readable: NAME"); libcodew,
+   from memory, from its copy in the library area or from the file,
+   opened at the first read of a compile or direct mode line and checked
+   against its size and date at the load: compile errors "Library file
+   not found: NAME", "Library file changed: NAME", "Library file not
+   readable: NAME"; out of memory: nomemerr); libcodew,
    libcodel: a word, a long of it (any alignment); libcodeaddr: the
    address of the byte of offset off of a library whose code is in
    memory (the constant evaluation runs it there: LIBF_CONSTOK). */
