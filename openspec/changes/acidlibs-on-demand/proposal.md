@@ -39,12 +39,17 @@ this work.
   (size or date), unreadable, or memory that runs out end the compile
   with an error at the line that used the library (texts: Q2 (a),
   design.md).
-- When the editor announces a help call (TED-C, the edstub), the headers
-  of `acidlibs` and `deflibs` are kept without their help texts; TED-C's
-  Help key gets the text of a library token from blitz2, which reads it
-  from the library file. Without the announcement (the original TED,
-  `ab3cli`) the headers stay as they are. A help text that cannot be read
-  leaves the title with the name only (Q3 (a)).
+- blitz2 always keeps the headers of `acidlibs` and `deflibs` without
+  their help texts (not the `LIBF_CONSTOK` libraries and not the ones the
+  header module refuses). TED and the compiler are one program
+  (`programs/blitz2/src/b2api.h`), so TED's Help key gets the text of a
+  library token from a new function of that interface,
+  `b2_helptext(h, token, buf, size)`, which reads it from the library
+  file; there is no announcement between editor and compiler. A help text
+  that cannot be read leaves the title with the name only (Q3 (a)). A
+  test option of the headless editor (`shared/edstub`) turns the
+  compaction off for one compiler test, so that the uncompacted path
+  stays checked.
 - Results stay byte-identical (rule 3): the executables, the files TED
   writes, `acidlibs`, `deflibs` and all library files; the programs
   `blitz2`, `blitz2-ab3` and `ted` change.
@@ -77,8 +82,8 @@ are behaviour the original does not have; their tests set
   (missing, changed, unreadable) and out of memory, and that the results
   do not depend on it.
 - `editor/help-text`: where the help text of a token comes from when the
-  Help key is pressed, the call between TED-C and the compiler, and what
-  is shown when the text cannot be read.
+  Help key is pressed, the call of TED into the compiler
+  (`b2_helptext`), and what is shown when the text cannot be read.
 - `testing/memory-measurement`: the repeatable measurement of free memory
   and compile time on the 1 MB A500, port against original.
 
@@ -92,18 +97,18 @@ are behaviour the original does not have; their tests set
   `uselib3a`, `tokecode`, `handlejsrs`, `uselib2`, `fixlibs`,
   `freeblitzlibs`, `freelibs`, `resetlibs`, `loadalib`), `libcall.c`
   (`doajsr2`, `ajsruse`, `sendmd`), `data.c` (`maxit`), `structs.h`,
-  `asmlibs.h`, `main.c` (`begin`: the help call, the order of editor init
+  `asmlibs.h`, `main.c` (`begin`: the order of editor init
   and `loadlibs`), `compile.c` (the end of a compile), `ab3libs.c` (the
   freeing of userlibs through the shared function); a new pure-C module
   for the header walk, compaction and help lookup and one for the code
   reads (compiled into `blitz2_core` and the host tests).
-- `programs/ted/src/` (`mouse.c` `help`, the comdata table in `main.c`
-  and `structs.h`), `shared/edstub/edstub.c` (the announcement).
+- `programs/blitz2/src/b2api.h` and its implementation (`b2_helptext`),
+  `programs/ted/src/mouse.c` (`help`), `shared/edstub/` (the test option
+  that turns the compaction off).
 - Tests: `programs/blitz2/tests/host/` (new snitch programs), new emulator
   tests in `tests/blitz2/` (extension tests), `tests/memory/` (driver,
   source, registration), `tests/README.md`.
-- Docs: `docs/architecture.md` (3.1, 3.2), `docs/ted/comdata.md`,
-  `docs/blitz2/extensions.md`, `docs/structure.md`.
+- Docs: `docs/architecture.md` (1.2, 3.1), `docs/blitz2/extensions.md`, `docs/structure.md`.
 - Overlaps with open changes: `asmlibs.c` is also edited by `ab3-mode-g5`
   (assembler tables) and `compiler-function-optimizer` (assembler label
   references) - other functions; `libcall.c` by `console-break-option`
