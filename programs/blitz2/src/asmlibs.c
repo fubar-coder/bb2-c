@@ -1141,12 +1141,15 @@ void libsforget(void)
         libforget(l);
 }
 
+static void libfilesclose(void);
+
 void libsdone(void)
 {
     while (libtmps) {
         LIBREC(libtmps->lib)->code = NULL;
         libtmpfree(libtmps);
     }
+    libfilesclose();
 }
 
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum);
@@ -1677,15 +1680,18 @@ static UBYTE compilerlibs[] __attribute__((aligned(4))) = {
 
 /* The files acidlibs and deflibs (no asm counterpart; change
    acidlibs-on-demand, design D7): their names, their size and date when
-   they were loaded */
+   they were loaded, and the handle of a compile (or of a direct mode
+   line) that reads code from the file: opened at its first read
+   (libfileread), closed at its end (libsdone) */
 struct libfile {
     const char *name;
     LONG size;
     struct DateStamp date;
+    BPTR fh;
 };
 static struct libfile libfiles[2] = {
-    { acidname, 0, { 0, 0, 0 } },       /* LIBG_ACID */
-    { b2defname, 0, { 0, 0, 0 } },      /* LIBG_DEF */
+    { acidname, 0, { 0, 0, 0 }, 0 },    /* LIBG_ACID */
+    { b2defname, 0, { 0, 0, 0 }, 0 },   /* LIBG_DEF */
 };
 #define LIBFILE(group)  (&libfiles[(group) - LIBG_ACID])
 static FAR_BSS struct FileInfoBlock libfib __attribute__((aligned(4)));
@@ -2159,17 +2165,38 @@ static NORETURN void liberr(const char *text, const char *name)
 static void libfileread(struct blitzlib *l, ULONG off, UBYTE *buf, ULONG len)
 {
     const struct librec *rec = LIBREC(l);
-    const struct libfile *lf = LIBFILE(rec->group);
-    BPTR fh = Open((CONST_STRPTR)lf->name, MODE_OLDFILE);
-    BOOL ok;
+    struct libfile *lf = LIBFILE(rec->group);
 
-    if (!fh)
-        liberr("Library file not found: ", lf->name);
-    ok = Seek(fh, rec->filepos + (off - rec->codeoff), OFFSET_BEGINNING) != -1
-         && (ULONG)Read(fh, buf, len) == len;
-    Close(fh);
-    if (!ok)
+    if (!lf->fh) {
+        /* the first read: the file must be the one loaded (size and
+           date as at the load) */
+        LONG size;
+        struct DateStamp date;
+
+        if (!libfilestat(rec->group, &size, &date))
+            liberr("Library file not found: ", lf->name);
+        if (size != lf->size || date.ds_Days != lf->date.ds_Days
+            || date.ds_Minute != lf->date.ds_Minute || date.ds_Tick != lf->date.ds_Tick)
+            liberr("Library file changed: ", lf->name);
+        lf->fh = Open((CONST_STRPTR)lf->name, MODE_OLDFILE);
+        if (!lf->fh)
+            liberr("Library file not found: ", lf->name);
+    }
+    if (Seek(lf->fh, rec->filepos + (off - rec->codeoff), OFFSET_BEGINNING) == -1
+        || (ULONG)Read(lf->fh, buf, len) != len)
         liberr("Library file not readable: ", lf->name);
+}
+
+/* the handles of libfileread closed */
+static void libfilesclose(void)
+{
+    UWORD i;
+
+    for (i = 0; i < sizeof libfiles / sizeof libfiles[0]; i++)
+        if (libfiles[i].fh) {
+            Close(libfiles[i].fh);
+            libfiles[i].fh = 0;
+        }
 }
 
 /* libcode_read's reader of the bytes it does not have */
@@ -2248,6 +2275,7 @@ void freelibs(void)
 {
     struct blitzlib *l;
 
+    libsdone();
     freeblitzlibs();
     /* the libraries of acidlibs and deflibs (blitz2.s: their group
        buffers deflibsat, acidlibsat) */

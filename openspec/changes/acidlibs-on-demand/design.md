@@ -467,3 +467,82 @@ files of 6d78d4c1b:
   not a source of the equivalence passes), so `ab3_cli_prev` and the cells
   of `tests/ab3` were not run; `ab3libs.c` was compiled alone with the
   build's flags and `-DBLITZ2_AB3=1`, without warnings.
+
+**Group 3 (tasks 3.1, 3.2, 3.3).**
+
+- 3.1 and 3.2 are one commit: a library whose code stays in the file has
+  no relocations in memory either, and `uselib3a` cannot relocate without
+  them, so the loader of 3.1 does not work without the read at the use of
+  3.2 (a first state with the loader alone failed every compile).
+- The loader (`asmlibs.c` `loadlibfile`) reads the file sequentially: the
+  length long, then the image into the temporary buffer, which grows when
+  a larger image comes (no pass over the file first to find the largest);
+  it ends at the largest image (18,488 bytes for `acidlibs`: hunk
+  header, hunk and reloc block). A library whose image `libhdr_split` or
+  `libhdr_walk` refuses is left out.
+- A library that stays resident (`deflibs`, `LIBF_CONSTOK`) keeps the rest
+  of its image as in the file (code, the reloc block, `HUNK_END`), so that
+  the word `uselib3a` copies past the end of a library without code comes
+  from the bytes the file has there, as before. Its relocations are part
+  of its allocation (`freelib` frees separate relocations only for a
+  userlib).
+- The record grew to 32 bytes (`applied`, `copyend`, `napplied`): it still
+  fits the hunk header of a library of a BigLib image in memory
+  (`compilerlib`, AB3 mode) and still ends with `hunksize`.
+- `fixlibs` sets `codeoff` and `code` only for a record whose `codeoff` is
+  still 0 (`linklibgroup`, `loadalib`); `loadlibfile` sets them from
+  `libhdr_walk`.
+- Debug count (not committed; the counts of the library list at the start
+  of a compile, run through `blitz2_array_index_code_prev`): `acidlibs` 84
+  libraries, 3 with their code in memory (64080, 64735, 64835: 594 bytes
+  of code), 61,090 bytes in the 84 allocations (headers 57,712, records
+  2,688, the three images' code and tails); `deflibs` 39 libraries, all
+  resident.
+- `uselib3a` reads code and relocations in one read from the file
+  position (code to the end of the hunk, then 12 bytes and the offsets of
+  the reloc block, or the 4 bytes of `HUNK_END`) into a buffer that is the
+  library's `code` until the relocations and `handlejsrs` are done. A
+  `tokejsr` of the library makes `handlejsrs` use another library, whose
+  `uselib3a` then reads its own buffer: more than one library's code can
+  be held at the same time (as deep as `tokejsr`s lead from library to
+  library), unlike the goal "at most one library's code". The buffers an
+  error leaves held are freed by `libsdone` at the end of the compile.
+- The relocations applied are all relocations in the code outside the
+  error area that is not copied when `nomemleft` was clear at the copy,
+  and none when it was set (`addoff2` does not change `nomemleft`, so the
+  loop applies all or none); `libkeep` keeps them, and the end of the copy.
+- `libcodeaddr` is used only by the constant evaluation, which
+  `uselib3a` allows only for `LIBF_CONSTOK` libraries: always resident.
+- The end of a compile is `compile` (`compile.c`), now a wrapper around
+  the old body (`compile2`) that calls `libsdone` after it on every path
+  (normal end, `err`, the requester's cancel, STOP: all return through
+  it). Direct mode calls `libsdone` at both ends of `directcompile`
+  (`stmts.c`); `freelibs` too. The kept relocations are freed in
+  `resetlibs` (the start of each pass), in `menu8` and by `freelib`.
+- The error texts name the file as blitz2 opens it: "Library file not
+  found: blitz2:acidlibs", "Library file changed: blitz2:acidlibs",
+  "Library file not readable: blitz2:acidlibs".
+- Open point for 3.4: RELOAD ALL LIBS (`menu8`, blitz2.s:1778) reloads
+  only the libraries of `blitz2:userlibs`, not `acidlibs` and `deflibs`;
+  after "Library file changed" it does not load the new file, so the
+  next compile reports the error again. Q2's "(the user then chooses
+  RELOAD ALL LIBS)" and task 3.4's "RELOAD ALL LIBS then compiles" need
+  `menu8` to reload the two groups (or to take the new size and date,
+  which would be wrong if the headers changed): a decision for the brief
+  of 3.4.
+- Verification of 3.2 beyond the test suite (one-off, not committed):
+  `DEFENDER.BB2` of the CD with an own `.xtra` (libs buffer 512 bytes,
+  "make smallest code" off) through tedstub, current build and prev
+  build: Compile/Run shows "Not Enough Object Memory" four times
+  (INCREASE 150%) and is cancelled the fifth time, in both; then Create
+  Executable with the same options (the first pass overflows the
+  library area) writes the same executable (121,104 bytes) in both.
+  "Make smallest code" itself is covered by every compile of the
+  compiler tests: Create Executable sets it (`b2menu1`).
+- The error paths of 3.3 are built, not yet tested by a test of their
+  own (3.4).
+- Task 3.3 is not ticked: its verification names the tests of 3.4,
+  which are the later brief's. The prev comparison of 3.3 is done
+  (`ctest --preset all` without the site, bug-orig, originals and perf
+  labels after a clean rebuild: 3,251 tests passed, `corpus_cd_prev`,
+  `ted_ab`, `prev_results` among them).

@@ -2026,6 +2026,7 @@ static ULONG directcompile(APTR unused)
         stacklimit = oldlimit;
         errjmp = olderr;        /* DIFF: asm never restored errcont */
         freemlines();           /* Fixed (#1203): not in blitz2.s */
+        libsdone();             /* the library file (acidlibs-on-demand, D7) */
         dirmode = 0;            /* direxit */
         flushc();
         return 0;
@@ -2057,6 +2058,7 @@ static ULONG directcompile(APTR unused)
        original left it allocated until the next expansion or the next
        compile's first nextline, and for good if blitz2 ended first */
     freemlines();
+    libsdone();                 /* the library file (acidlibs-on-demand, D7) */
     stacklimit = oldlimit;
     errjmp = olderr;
     /* direxit */
