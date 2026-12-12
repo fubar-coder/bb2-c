@@ -29,11 +29,11 @@ When blitz2 starts, these things happen in order:
 2. blitz2 loads its libraries: the two library files `blitz2:acidlibs`
    and `blitz2:deflibs`, then every library file in the directories
    under `blitz2:userlibs/`. The names of all commands go into the list
-   the editor uses to recognise them.
+   the editor uses to recognise them. The code of the libraries in
+   `acidlibs` stays in the file until a compile uses it
+   ([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)).
 3. blitz2 shows its version requester and waits until you close it.
-4. blitz2 loads the debugger module `blitz2:defaultdbug`, if there is
-   one.
-5. The editor takes over, with the file name you gave on the command
+4. The editor takes over, with the file name you gave on the command
    line, if any. When you leave the editor, blitz2 cleans up and
    ends.
 
@@ -56,7 +56,7 @@ has a keyboard shortcut, used with the right Amiga key:
 | VIEW NEWTYPES | - | Shows the NewTypes the compiler knows. |
 | CLI ARGUMENT | = | Sets the argument line a program run from the editor receives. |
 | CALCULATOR | H | Evaluates an expression you type. |
-| RELOAD ALL LIBS | \ | Loads the libraries under `blitz2:userlibs/` again. |
+| RELOAD ALL LIBS | \ | Loads `blitz2:acidlibs`, `blitz2:deflibs` and the libraries under `blitz2:userlibs/` again. |
 | LOAD DEBUG MODULE | . | Loads another debugger module from a file. |
 
 The options of a source are stored with it, in its `.xtra` file
@@ -112,10 +112,15 @@ example on an array index out of range.
 How the error is shown depends on how the program runs:
 
 * **Run from the editor**, the program is connected to the debugger
-  module that blitz2 loaded at start, `blitz2:defaultdbug`, a program of
-  its own that runs beside yours and reports its errors. LOAD DEBUG MODULE
-  replaces it with another one. The BB2 C port does not build a debugger
-  module.
+  module `blitz2:defaultdbug`, a program of its own that runs beside
+  yours and reports its errors. blitz2 loads it at the first COMPILE AND
+  RUN with runtime error checking and keeps it from then on; CREATE
+  EXECUTABLE does not load it. Without the file, the program runs
+  without a debugger, and the next such compile looks for the file
+  again. LOAD DEBUG MODULE replaces the module with another one. The
+  build of the BB2 C port does not make a debugger module;
+  [The debugger module](/docs/introduction/emulator/#the-debugger-module)
+  shows how to compile one with the port.
 * **As an executable**, the program gets a small error handler instead:
   it shows the error text in a requester and ends the program. Such an
   executable does not need the debugger module.

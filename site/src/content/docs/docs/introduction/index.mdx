@@ -59,9 +59,13 @@ from the sources. The next page shows how.
   Workbench, to run what you built. They are not part of the port and
   cannot be shipped with it
   ([Running it in an emulator](/docs/introduction/emulator/)).
-* **At least 1.5 MB of memory** on that Amiga. On a 1 MB Amiga 500 the
-  editor does not have enough memory to load a source; making the port
-  fit there is a goal.
+* **At least 1 MB of memory** on that Amiga. On an Amiga 500 with 1 MB
+  the port leaves more memory free than Blitz Basic 2.10 does, after
+  loading a source and after compiling it. blitz2 reads the code of its
+  libraries from `blitz2:acidlibs` when a compile needs it, so that file
+  must stay reachable while you work; with one floppy drive, AmigaOS asks
+  for the Blitz2 disk at each compile
+  ([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)).
 
 ## Your programs and the licence
 

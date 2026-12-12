@@ -145,6 +145,13 @@ The key works for every command of every loaded library, also for
 userlibs, and also on the line you are typing. In the editor on its
 own, which has no list of commands, HELP only beeps.
 
+The help texts of the commands of `acidlibs` and `deflibs` are not kept
+in memory: HELP reads the text from `blitz2:acidlibs` or
+`blitz2:deflibs`, so with one floppy drive AmigaOS may ask for the Blitz2
+disk. When the file cannot be read, the title bar shows the command's
+name alone
+([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)).
+
 With the right Amiga key held down, HELP also starts the program
 `blitz2:help` with the number of the command's token, the help viewer
 of the original Blitz Basic 2. The port does not include that program.

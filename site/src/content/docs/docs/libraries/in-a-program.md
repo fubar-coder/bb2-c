@@ -108,6 +108,9 @@ returns the base, its end routine closes it again.
 
 When blitz2 starts, it loads `acidlibs`, then `deflibs`, then the files
 in the directories under `blitz2:userlibs/`, and links them into one list.
+Of `acidlibs` it keeps the command tables in memory and reads a
+library's code from the file when a compile uses it
+([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)).
 It then numbers the commands: the commands of library number *n* get the
 tokens from *n*·128+1 on, in the order of the table, and their names go
 into the list the editor tokenises with. The libraries without commands

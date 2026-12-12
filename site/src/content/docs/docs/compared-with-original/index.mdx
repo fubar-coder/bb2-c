@@ -57,6 +57,16 @@ against the original yourself.
   `Int`, `Frac`, `Len` and `Asc` faster where it can, with the same
   results. `LoadShape` loads animations that the original stopped with
   an error.
+* **Memory and the library files.** blitz2 leaves the code of
+  `acidlibs` and the help texts of `acidlibs` and `deflibs` in their
+  files and reads them when a compile or the HELP key needs them
+  ([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)).
+  It loads the debugger module at the first compile that runs a program
+  with it, not at its start
+  ([Runtime error checking and the debugger](/docs/how-blitz2-works/editor-and-compiler/#runtime-error-checking-and-the-debugger)).
+  So it leaves more memory free than the original on a 1 MB Amiga 500,
+  but the library file must stay reachable while you work. RELOAD ALL
+  LIBS also reloads `acidlibs` and `deflibs`.
 * **Inside the port.** The C code differs from the original assembler code
   in many details that no program can see. These are listed for developers
   and are not part of this chapter.
