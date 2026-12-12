@@ -1,0 +1,11 @@
+# defaultdbug-kept.test.bas: the port only; the scripted debugger module
+# is blitz2:defaultdbug, renamed away after the first run from the editor
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/defaultdbug.dbgscript"]
+jobline = ["run=first|@DRIVER@|RAM:first.con", "cli=away|Rename blitz2:defaultdbug blitz2:defaultdbug.away"]
+
+[asserts]
+"compile.log.first" = "contains \"REQUESTERS\tfirst\t0\n\""
+"compile.log.away" = "contains \"CLI\taway\t0\n\""

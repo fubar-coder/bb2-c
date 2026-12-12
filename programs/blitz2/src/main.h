@@ -411,6 +411,9 @@ void menu0(void);          /* 1595 compile and run (falls into menu10) */
 void menu10(void);         /* 1605 run */
 void b2menu1(void);          /* 1556 create executable */
 void menu8(void);          /* 1778 reload all libs */
+/* no asm counterpart: blitz2:defaultdbug loaded at the first compile that
+   needs it (design D11 of acidlibs-on-demand; dseg stays 0 without it) */
+void loaddbug(void);
 void menu_d(void);         /* 1518 load debug module */
 void loaddmod(const char *name); /* 1528 errjmp -> nodload on failure */
 void nodload(void);        /* 1544 (empty) */

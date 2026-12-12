@@ -13,7 +13,8 @@
  *                                       blitz2:ted)
  *     b2_load(h)                        the version requester, the
  *                                       libraries, the object buffers
- *     b2_ready(h, debugger)             the panic signal, defaultdbug
+ *     b2_ready(h, debugger)             the panic signal, whether
+ *                                       defaultdbug may be loaded
  *     the editor's main loop            the host's, with b2_menu,
  *                                       b2_loadxtra, b2_savextra
  *     the editor's teardown             the host's
@@ -99,11 +100,16 @@ B2STATUS b2_load(struct b2 *h);
 
 /**
  * @brief Ends the start: the normal mouse pointer, the wait for the
- *        version requester's cancel, the panic signal, blitz2:defaultdbug.
+ *        version requester's cancel, the panic signal, whether
+ *        blitz2:defaultdbug may be loaded.
+ *
+ * blitz2:defaultdbug is not loaded here but at the first compile that
+ * runs the program with the debugger, and kept from then on (change
+ * acidlibs-on-demand, design D11).
  * @param h         the instance
- * @param debugger  load blitz2:defaultdbug (FALSE: a host that only
- *                  creates executables, blitz2-compiler; COMPILE/RUN has
- *                  no debugger then)
+ * @param debugger  blitz2:defaultdbug may be loaded (FALSE: a host that
+ *                  only creates executables, blitz2-compiler; COMPILE/RUN
+ *                  has no debugger then)
  */
 void b2_ready(struct b2 *h, BOOL debugger);
 

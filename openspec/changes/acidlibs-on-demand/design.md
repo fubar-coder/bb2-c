@@ -815,3 +815,39 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
   projected (23-28 KB): `memory_a500` fails.
 - `memory_a500_broken` (the port's figures lowered by 1 MB) reports the
   shortfall at both points and passes.
+
+**Group 6a, task 6.4 (L1, design D11).**
+
+- What the start did for a missing or unreadable `Blitz2:defaultdbug`
+  (`b2_ready`, blitz2.s:1438-1442): `LoadSeg` without a check, no
+  message; `dseg` stayed 0, and a COMPILE/RUN with runtime error checking
+  passed 0 to `dhandlerlib`'s init, which then starts no debugger: the
+  program runs without it. There is no message text to keep; the compile
+  gives the same behaviour (no message, the program without the
+  debugger). A missing `Blitz2:` assign would show DOS's volume
+  requester at that compile, as at the start before (not tested). So the
+  spec's "the message the start gave before" is none, and the test of a
+  missing module checks that no requester is left open and the program
+  runs without the debugger.
+- `loaddbug` (`main.c`) loads the module when `b2_ready` allowed it (not
+  `blitz2-compiler`), `dseg` is 0 and the pass compiles with runtime
+  error checking and no executable (`compile.c`, beside `uselib(debuglib)`
+  and `uselib(dhandlerlib)`); a module loaded before (an earlier compile,
+  or `menu_d`'s "Load Debug Module") stays. A failed load is tried again
+  at the next such compile.
+- Tests (port only; the original loads the module at its start):
+  `blitz2/defaultdbug-unloaded` (CREATE EXECUTABLE first, the module
+  renamed away, then COMPILE/RUN: no requester, the scripted module types
+  nothing, v is 0), `-restored` (renamed away, a COMPILE/RUN without it
+  and without a requester, renamed back, the next COMPILE/RUN has the
+  debugger), `-kept` (a first COMPILE/RUN loads it, renamed away, the
+  second has the debugger). The twins, checked once by hand (not
+  committed): with the load at the start again `-unloaded` fails (v is
+  5); with only one attempt `-restored` fails; with the module loaded
+  again at every compile `-kept` fails. The debugger's token names are
+  not checked by these tests (the scripted module shows none); the
+  module is the same file, loaded by the same `LoadSeg`.
+- `memory_a500` after 6.4 (KB, port / original): started 300.3 / 261.7,
+  loaded 270.3 / 231.7, compiled 170.5 / 170.8 (lowest total 166.5 /
+  170.8): +28.5 KB at every point, 0.3 KB short after CREATE EXECUTABLE,
+  as measured by the analysis.

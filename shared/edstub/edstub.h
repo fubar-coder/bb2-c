@@ -143,7 +143,8 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
  *        D4).  Out of memory returned by the compiler is the error
  *        "Out of Memory" (ed_error).
  * @param stack     the stack size of the compiled programs
- * @param debugger  load blitz2:defaultdbug (b2_ready)
+ * @param debugger  blitz2:defaultdbug may be loaded (b2_ready; at the
+ *                  first compile that needs it)
  * @param file      edstub_main's argument
  * @return the compiler's return code (b2_destroy), -1 if the start failed
  */

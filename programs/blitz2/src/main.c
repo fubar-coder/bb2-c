@@ -441,6 +441,7 @@ struct ifnode *firstif;                 /* 1286 */
 /* 1288 segadd, 1289 segname: the editor's seglist (progmain.c) */
 static char mathsname[] = "mathffp.library";    /* 1291 */
 static char debugname[] = "blitz2:defaultdbug"; /* 1483 */
+static BOOL dbugwant;                           /* b2_ready: defaultdbug may be loaded */
 
 /* 1294 cifbras -> tokens1.c (chunk 08), 1298 atokens -> compile.c (02) */
 
@@ -582,11 +583,26 @@ void b2_ready(struct b2 *h, BOOL debugger)
        original: not observable, #18 closed) */
     panicbit = (ULONG)(LONG)AllocSignal(-1);
     panicmask = 1UL << (panicbit & 31);
-    /* loadseg default debugger (blitz2:defaultdbug); not for a run that
-       only creates executables (blitz2-compiler) */
-    if (debugger)
-        dseg = LoadSeg((CONST_STRPTR)debugname);
+    /* loadseg default debugger (blitz2:defaultdbug): DIFF (change
+       acidlibs-on-demand, design D11): not here but at the first compile
+       that needs it (loaddbug); never for a run that only creates
+       executables (blitz2-compiler) */
+    dbugwant = debugger;
     /* goto editor with filename!: the host's main loop */
+}
+
+/* no asm counterpart (blitz2.s:1438-1442, the start's loadseg, moved;
+   change acidlibs-on-demand, design D11): blitz2:defaultdbug loaded at
+   the first compile that runs the program with the debugger, and kept
+   from then on, as after the start before.  A module loaded already (an
+   earlier compile, menu_d) stays.  A file that cannot be loaded gives no
+   message, as at the start: dseg stays 0, the program runs without the
+   debugger (dhandlerlib's init does nothing without one), and the next
+   such compile tries again. */
+void loaddbug(void)
+{
+    if (dbugwant && !dseg)
+        dseg = LoadSeg((CONST_STRPTR)debugname);
 }
 
 /* blitz2.s:1448 .skip to 1477 fail0, after the host's teardown of the
