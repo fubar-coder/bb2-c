@@ -12,7 +12,7 @@ labels select within them.
 | `all` | `host` and `emulator`, the acceptance run, without the tests of the website (run `site` for a change to it): it starts no session of an original; without the CD it skips only `corpus_cd` (and `corpus_cd_ab3`, configured only with `-DBLITZ2_AB3=ON`) | Amiberry, native compiler; the CD for the skipped ones |
 | `oracle` | only with `-DBLITZ2_AB3=ON` (AB3 mode is suspended; without it the preset selects no test): AmiBlitz3 v3.14.0's own compiler against our expectations of `tests/ab3` (label `oracle`, not in `emulator`/`all`): the cells `compiler = "amiblitz3"` of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`), and `ab3_cli_ref_1` … `ab3_cli_ref_N` with their broken-input tests for the command line cases | Amiberry; the fetched AmiBlitz3 files |
 | `bug-orig` | original bugs not fixed yet (label `bug-orig`) and known port defects (label `bug-port`): they fail on purpose; a fixed test leaves this preset. A test of the BASIC test model is judged against its declared deviations, a test of the old form against the recorded observation of the original (`ID.orig`); no session of the original | Amiberry; the CD for the TED tests, for `port` and for the few tests that mount `BB2:` |
-| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference` | Amiberry; the CD (and the reference build for the RWE tests) |
+| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference`, the memory measurement on the 1 MB A500 (`memory_a500_run`, `memory_a500`, `memory_a500_broken`: "The memory test") | Amiberry; the CD (and the reference build for the RWE tests) |
 | `coverage` | `all` and the original bugs with the coverage compilers (`coverage/` per test) | as `all` |
 
 Setting up the emulator (ROMs, hardfiles, slot limit):
@@ -24,7 +24,8 @@ Contents: [The test model](#the-test-model) ·
 [Original material and presets](#original-material-and-presets) ·
 [host](#host-tests) · [emulator](#emulator-tests) · [prev build](#the-prev-build) ·
 [bug-orig](#bug-orig-tests) ·
-[bug-port](#bug-port-tests) · [oracle data](#oracle-data-of-the-ted-tests) ·
+[bug-port](#bug-port-tests) · [memory](#the-memory-test) ·
+[oracle data](#oracle-data-of-the-ted-tests) ·
 [Test statistics](#test-statistics) · [Coverage](#coverage)
 
 ## The test model
@@ -4542,6 +4543,36 @@ fix moves the case into the lists of the `ab3_cli`/`ab3_cli_ref` blocks
 and removes both sessions (#1068, the size suffix `.s`: now the case
 `asm_short_s` of `tests/ab3/model/plain.test.bas`).
 
+
+## The memory test
+
+`tests/memory/` (spec `testing/memory-measurement`): the port's `blitz2`
+and the CD's original BB2 2.10, each started from the CLI on the `a500`
+machine with 512 KB chip and 512 KB slow memory (Kickstart 1.3, booted
+cold), load the committed source `memsrc.bas` (tokenised in the build) and
+CREATE EXECUTABLE it; the driver `memdrv` (`memdrv.c`, linked with
+libnix13) samples the free memory. Three tests, label `originals`:
+
+* `memory_a500_run` (the fixture of the other two) runs both sessions and
+  writes the samples to `build/amiga/tests/memory/` (`memory-port.log`,
+  `memory-orig.log`, the table `memory.txt`): after boot, after the start
+  (`started`), with the source loaded (`loaded`), after CREATE EXECUTABLE
+  (`compiled`; its `lowtotal` is the lowest point of the compile), each
+  with chip, fast, the largest blocks and the lowest total since the
+  previous sample. It fails when a session writes no samples or the
+  original does not reach every one.
+* `memory_a500` judges the criterion: the port has at least as much free
+  memory (chip and fast together) as the original with the source loaded
+  and after CREATE EXECUTABLE, and its compile finishes; a miss names the
+  point and the difference in KB.
+* `memory_a500_broken`, the check with broken input: the same judgement
+  with the port's figures lowered by 1 MB must report the shortfall at
+  both points.
+
+Without the CD or the emulator the run is skipped, and so are the other
+two (no samples).
+
+`MEMORY_TIMEOUT` (default 900) is the time limit of one session.
 
 ## Oracle data of the TED tests
 

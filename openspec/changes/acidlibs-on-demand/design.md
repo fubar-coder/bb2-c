@@ -774,3 +774,44 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
 - Untested: out of memory in `b2_helptext` (no memory eater; it returns
   0 as for a file that cannot be read); a Help press from the floppy
   (Q4, task 6.3).
+
+**Group 6, the memory test (task 6.1).**
+
+- `tests/memory/`: `memdrv.c` is the analysis' driver with two changes:
+  a step `run COMMAND` (dos `Execute`, its output to `NIL:`), so that the
+  driver runs in the foreground of the session script, samples after boot
+  and starts `Run >NIL: Blitz2:blitz2` itself (the analysis ran the driver
+  with `Run` before blitz2); and its own decimal parser instead of `atol`,
+  which pulls in libnix20's `errno` (checklink-ks13 refuses it). The
+  session (`memory.cmake`, a500, `--cold`, `chipmem_size=1`,
+  `bogomem_size=2`, Stack 4000): after boot, blitz2 started, the version
+  requester answered (`started`), PROJECT/LOAD of `memsrc.bb2`
+  (`loaded`), CREATE EXECUTABLE to `TEST:memexe` (`compiled`, its lowest
+  total since the executable's file requester is the lowest point of the
+  compile). `Blitz2:` gets the CD's `DEFAULTDBUG` and an empty `userlibs`
+  in both columns; the port also has `blitz2-compiler` there. Both
+  sessions take about 28 s.
+- The source `memsrc.bas` (generated once, committed): 884 lines, 19,483
+  bytes tokenised, 47 procedures of twelve kinds (strings, maths, flow,
+  2D graphics, files, windows, gadgets, lists, NewTypes, memory access,
+  Data, menus). Its executable is 134,448 bytes (port) against 102,500
+  (original); the analysis' source gave 170,160 against 140,012, so this
+  source uses less library code than the analysis' one.
+- First figures (main 00389ce1f, groups 1-4; KB, the driver loaded,
+  chip + fast):
+
+  | Point | Port | Original | Port - original |
+  |---|---|---|---|
+  | after boot | 804.7 | 804.7 | 0 |
+  | started, no source | 271.8 | 261.7 | +10.1 |
+  | started with source (loaded) | 241.8 | 231.7 | +10.1 |
+  | lowest point of the compile | 136.8 | 170.8 | -34.0 |
+  | after CREATE EXECUTABLE | 142.0 (largest chip block 83.5) | 170.8 (109.1) | -28.8 |
+
+  After the start almost all free memory is chip (fast 0.1-2.7 KB). The
+  compile takes 99.8 KB in the port (loaded to compiled) against 60.9 KB
+  in the original. The criterion is met after start and load (+10.1 KB)
+  and missed after CREATE EXECUTABLE by 28.8 KB, as "Expected saving"
+  projected (23-28 KB): `memory_a500` fails.
+- `memory_a500_broken` (the port's figures lowered by 1 MB) reports the
+  shortfall at both points and passes.
