@@ -45,6 +45,7 @@ static BOOL litcut;
 
 BOOL datafrac;          /* libcall.h */
 BOOL datadecset;        /* libcall.h */
+BOOL datapoint;         /* libcall.h */
 int64_t datadec;        /* libcall.h */
 
 /* Fixed (#1070): the literal consttype2 sizes next is negated (litneg in
@@ -286,6 +287,7 @@ static void datawhole(UWORD c, BOOL neg)
         return;
     datadec = neg ? -(m >> 16) : m >> 16;
     datadecset = TRUE;
+    datapoint = numfloat != 0;
 }
 
 /* blitz2.s:10686 fetchdata - fetch number and update type if necessary! */
@@ -296,6 +298,7 @@ ULONG fetchdata(UWORD *type, ULONG *raw)
 
     /* (asm: dfetch = -1; C passes data = TRUE down the fetch routines) */
     datafrac = FALSE;
+    datapoint = FALSE;
     datadecset = FALSE;
     c = getchar3();
     if (c != '-') {
