@@ -9,6 +9,7 @@
 #include "blitz2.h"
 #include "exprtree.h"
 #include "libhdr.h"
+#include "libent.h"
 #include "libcode.h"
 
 /* ================================================================ data */
@@ -1763,17 +1764,22 @@ BOOL libkeephelp = FALSE;
    libhdr_compact, which maps the header's offsets; libhelptext reads a
    help text from the file), except for a LIBF_CONSTOK library (its code
    runs in place behind its header), a library libhdr_compact refuses and
-   with libkeephelp.  A library whose image is broken (libhdr_split,
-   libhdr_walk) is left out, as one that cannot be read (#3); out of
-   memory leaves the library out, with the notice (#369), and the rest of
-   the group when the temporary buffer or the compaction's work area
-   (which grows to the largest header's LIBHDR_WORK) cannot grow. */
+   with libkeephelp.  Behind the header of a library whose code stays in
+   the file its entry table (design D14, libent_build; libtab): the words
+   of the code the compiler reads at the start of a routine, so that no
+   read of a few bytes goes to the file.  A library whose image is broken
+   (libhdr_split, libhdr_walk) is left out, as one that cannot be read
+   (#3); out of memory leaves the library out, with the notice (#369), and
+   the rest of the group when the temporary buffer or the work area of
+   the compaction and the table (which grows to the largest header's
+   LIBHDR_WORK) cannot grow. */
 static void loadlibfile(ULONG len, UWORD group, struct node **tail)
 {
     struct libfile *lf = LIBFILE(group);
     BPTR fh;
     UBYTE *buf = NULL;
-    uint32_t *work = NULL;              /* libhdr_compact's work area */
+    uint32_t *work = NULL;              /* libhdr_compact's and libent_build's
+                                           work area */
     ULONG bufsize = 0, worksize = 0, pos = 0;
 
     if (!len)
@@ -1784,7 +1790,8 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
     if (!fh)
         return;
     for (;;) {
-        ULONG filelen, hdr, rest, asize;
+        ULONG filelen, hdr, rest, asize, need;
+        uint32_t nent, tabsize;
         struct libhdr_file f;
         struct libhdr_info info;
         struct librec *rec;
@@ -1812,29 +1819,38 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
             continue;                   /* broken: left out */
         constok = (W_(buf + 32 + 12) & LIBF_CONSTOK) != 0;
         resident = group == LIBG_DEF || constok;
+        need = 0;
+        if (!constok && !libkeephelp)
+            need = LIBHDR_WORK(info.codestart);
+        if (!resident && LIBENT_WORK(info.codestart) > need)
+            need = LIBENT_WORK(info.codestart);
+        if (need > worksize) {
+            if (work)
+                FreeMem(work, worksize * 4);
+            worksize = need;
+            work = doallocmem(worksize * 4, MEMF_PUBLIC);
+            if (!work) {
+                nomemnote();
+                break;
+            }
+        }
         /* the header: compacted in place (the bytes from the code start
            on stay), its length the new code start; else as in the file */
         hdr = 0;
-        if (!constok && !libkeephelp) {
-            if (LIBHDR_WORK(info.codestart) > worksize) {
-                if (work)
-                    FreeMem(work, worksize * 4);
-                worksize = LIBHDR_WORK(info.codestart);
-                work = doallocmem(worksize * 4, MEMF_PUBLIC);
-                if (!work) {
-                    nomemnote();
-                    break;
-                }
-            }
+        if (!constok && !libkeephelp)
             hdr = libhdr_compact(buf + 32, f.hunklen, buf + f.relocs, f.nrelocs, 1,
                                  work, worksize);
-        }
         if (!hdr)
             hdr = info.codestart;
         /* behind it, for a library whose code stays in memory, the rest of
-           the image as in the file: code, relocations, HUNK_END */
+           the image as in the file: code, relocations, HUNK_END; for the
+           others their entry table (none: their reads go to the file) */
         rest = resident ? filelen - 32 - info.codestart : 0;
-        asize = sizeof *rec + hdr + rest;
+        nent = tabsize = 0;
+        if (!resident)
+            nent = libent_build(buf + 32, f.hunklen, hdr, info.codestart, work, worksize,
+                                &tabsize);
+        asize = sizeof *rec + hdr + rest + tabsize;
         rec = doallocmem(asize, MEMF_PUBLIC);
         if (!rec) {
             nomemnote();
@@ -1843,6 +1859,8 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         l = (struct blitzlib *)(rec + 1);
         memcpy(l, buf + 32, hdr);
         memcpy((UBYTE *)l + hdr, buf + 32 + info.codestart, rest);
+        if (tabsize)
+            libent_write(buf + 32, info.codestart, work, nent, (UBYTE *)l + hdr);
         rec->code = resident ? (UBYTE *)l + hdr : NULL;
         rec->filepos = pos - filelen + 32 + info.codestart;
         rec->codeoff = info.codestart;
@@ -2316,17 +2334,42 @@ static void libfilesclose(void)
         }
 }
 
+/* the entry table of library l (design D14): behind its header, for a
+   library of acidlibs whose code stays in the file (loadlibfile; fixlibs'
+   maxinfo is the header's length); NULL: none */
+static const UBYTE *libtab(const struct blitzlib *l)
+{
+    const struct librec *rec = LIBREC(l);
+
+    if (rec->group != LIBG_ACID || (l->flags & LIBF_CONSTOK)
+        || rec->allocsize <= sizeof *rec + l->maxinfo)
+        return NULL;
+    return (const UBYTE *)l + l->maxinfo;
+}
+
+/* the bytes [off, off + len) of the code of library l that are not in
+   memory: from its entry table, else from the file */
+static void libfileget(struct blitzlib *l, ULONG off, UBYTE *buf, ULONG len)
+{
+    const UBYTE *t = libtab(l);
+
+    if (t && libent_get(t, LIBREC(l)->codeoff, off, buf, len))
+        return;
+    libfileread(l, off, buf, len);
+}
+
 /* libcode_read's reader of the bytes it does not have */
 static int libfilecb(void *ctx, uint32_t off, uint8_t *buf, uint32_t len)
 {
-    libfileread(ctx, off, buf, len);
+    libfileget(ctx, off, buf, len);
     return 0;
 }
 
 /* the bytes [off, off + len) of library l as in the file into buf:
    below the code start from its header in memory, the code from memory
-   (resident, or uselib3a's buffer), from its copy in the library area
-   or from the file */
+   (resident, or uselib3a's buffer), from its copy in the library area,
+   from its entry table (the words at a routine's start) or from the
+   file */
 void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len)
 {
     const struct librec *rec = LIBREC(l);
@@ -2361,7 +2404,7 @@ void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len)
         c.ctx = l;
         libcode_read(&c, off, d, len);
     } else
-        libfileread(l, off, d, len);
+        libfileget(l, off, d, len);
 }
 
 UWORD libcodew(struct blitzlib *l, ULONG off)

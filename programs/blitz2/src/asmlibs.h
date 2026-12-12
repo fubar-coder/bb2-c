@@ -190,8 +190,9 @@ UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
 /* 6374 load acidlibs, deflibs (one library at a time, each in an
    allocation of its own; the code of an acidlibs library that is not
-   LIBF_CONSTOK stays in the file; the headers without their help texts
-   unless libkeephelp) and the blitz libs, then fixlibs */
+   LIBF_CONSTOK stays in the file, its entry table behind its header; the
+   headers without their help texts unless libkeephelp) and the blitz
+   libs, then fixlibs */
 void loadlibs(void);
 /* no asm counterpart (change acidlibs-on-demand, design D5): the headers
    of acidlibs and deflibs are loaded as in the file, with their help
@@ -241,7 +242,8 @@ void libsdone(void);
    into buf (below the code start from its header in memory - an offset
    of the header as in memory: a compacted header's offsets are mapped,
    only the relocations' positions stay those of the file -, the code
-   from memory, from its copy in the library area or from the file,
+   from memory, from its copy in the library area, from its entry table
+   (the words at the start of a routine, design D14) or from the file,
    opened at the first read of a compile or direct mode line and checked
    against its size and date at the load: compile errors "Library file
    not found: NAME", "Library file changed: NAME", "Library file not

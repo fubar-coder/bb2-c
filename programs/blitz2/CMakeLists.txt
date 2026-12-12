@@ -78,10 +78,11 @@ endfunction()
 # src/libhdr.c: the walk, the compaction and the help text of a library
 # header, src/libcode.c: a library's code read back from its copy in the
 # library area, src/offlist.c: the relocation offsets of a compile in
-# blocks (change acidlibs-on-demand)
+# blocks, src/libent.c: the entry table of a library (change
+# acidlibs-on-demand)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
 add_library(blitz2_core STATIC ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
-	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c
+	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
 	${glue_sources})
 blitz2_compile(blitz2_core)
 # the compiler's own library (libs/compilerlib, #1178), embedded in
@@ -330,12 +331,13 @@ set_tests_properties(blitz2_checkcore_broken_extbb2 PROPERTIES
 	PASS_REGULAR_EXPRESSION "BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/ext_bb2\\.c"
 	FAIL_REGULAR_EXPRESSION "/src/ext\\.h")
 
-# the host tests of src/libhdr.c and src/libcode.c on the built library
-# files (tests/host/CMakeLists.txt builds them; their tests without files
-# run there): blitz2_libhdr_files on acidlibs, deflibs, compilerlib.big and
-# the variants' files (every acidlibs, deflibs and userlib *.obj below
-# build/<preset>/variants: the RWE variants), blitz2_libcode_files on
-# acidlibs.  The figures of each file in the test's output.
+# the host tests of src/libhdr.c, src/libcode.c and src/libent.c on the
+# built library files (tests/host/CMakeLists.txt builds them; their tests
+# without files run there): blitz2_libhdr_files on acidlibs, deflibs,
+# compilerlib.big and the variants' files (every acidlibs, deflibs and
+# userlib *.obj below build/<preset>/variants: the RWE variants),
+# blitz2_libcode_files on acidlibs, blitz2_libent_files on acidlibs and
+# deflibs.  The figures of each file in the test's output.
 set(blitz2_host_tests ${HOST_DIR}/blitz2-tests-host)
 set(libhdr_files ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${COMPILERLIB_DIR}/compilerlib.big
 	${CMAKE_BINARY_DIR}/variants)
@@ -344,6 +346,9 @@ add_test(NAME blitz2_libhdr_files COMMAND ${CMAKE_COMMAND} -E env "LIBHDR_FILES=
 	${blitz2_host_tests}/test_libhdr "[files]")
 add_test(NAME blitz2_libcode_files COMMAND ${CMAKE_COMMAND} -E env "LIBCODE_FILES=${BLITZ2_DIR}/acidlibs"
 	${blitz2_host_tests}/test_libcode "[files]")
+add_test(NAME blitz2_libent_files COMMAND ${CMAKE_COMMAND} -E env
+	"LIBENT_FILES=${BLITZ2_DIR}/acidlibs$<SEMICOLON>${BLITZ2_DIR}/deflibs"
+	${blitz2_host_tests}/test_libent "[files]")
 
 # ------------------------------------------------------- reference build
 # The original blitz2.s v1.95 (archive/sources/blitz2-1.95) assembled with

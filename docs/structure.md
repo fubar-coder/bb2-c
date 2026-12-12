@@ -19,7 +19,8 @@ programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              libcode.c (the original bytes of the code a
                              compile copied, from the file), offlist.c
                              (the relocation offsets in blocks of 4-byte
-                             entries)
+                             entries), libent.c (a library's entry table:
+                             the words read at a routine's start)
 programs/ted/                the editor, linked with the compiler library into
                              the program ted (src/: Amiga part and the
                              services of b2host.h, src/core/: OS-free core)
