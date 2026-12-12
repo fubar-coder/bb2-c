@@ -40,8 +40,19 @@ void detokallc(void);
    before column `col` of `line` (a4, tokenised).  Returns its name (asm: a3
    after findtoke; the help text follows the name's 0 byte) or NULL if none; *num = token number
    (asm: helptoke).  Unknown token: findtoke's tokeerr (survey-03 I.13).
-   The title/Execute part is help() in mouse.h. */
+   The title is help_title, the rest (ShowTitle, Execute) help() in
+   mouse.h. */
 const char *help_core(struct item *line, UWORD col, UWORD *num);
+/* ted.s:2697 (help, the title - NEW name; .loop3, .loop4): into dst
+   (newsctit, not checked: survey-03 I.13) the token's name (help_core's
+   result), a blank unless its help text starts with '(', and the help
+   text.  The help text is the one behind the name in the token list; when
+   that is empty, call_helptext's for the token tok (helptoke; bit 15
+   cleared, the number of its node as findtoke matches it; change
+   acidlibs-on-demand: the compiler leaves the help texts of acidlibs and
+   deflibs out of the list), and with 0 from it the empty text: the name
+   and the blank alone. */
+void help_title(char *dst, const char *name, UWORD tok);
 
 /* ------------------------------------------------- label column (mice) */
 

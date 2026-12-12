@@ -1,8 +1,8 @@
 /*
  * glue.c - the inline assembler of TED (see glue.h): divu.w and the
  * VBlank server stub.  Plus the plain C file/memory hooks of hooks.h for
- * the Amiga (dos/exec 1:1) and the .xtra callbacks into the compiler
- * (b2api.h).
+ * the Amiga (dos/exec 1:1) and the .xtra and help text callbacks into
+ * the compiler (b2api.h).
  *
  * The only place with assembler (68000, MIT syntax, gcc symbols with '_').
  */
@@ -42,6 +42,13 @@ void call_loadxtra(tedfh fh)
 }
 
 void call_savextra(tedfh fh) { b2_savextra(tedb2, fh); }
+
+/* help (src/mouse.c, help_title): the help text the token list leaves
+   out, from the compiler (b2api.h) */
+ULONG call_helptext(UWORD token, char *buf, ULONG size)
+{
+    return b2_helptext(tedb2, token, buf, size);
+}
 
 /* ------------------------------------------------------ VBlank server */
 

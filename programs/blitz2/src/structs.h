@@ -408,8 +408,10 @@ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
 struct librec {
     const UBYTE *code;      /* 0  the code in memory: the byte of library
                                   offset codeoff; NULL: in the file */
-    ULONG filepos;          /* 4  where the code starts in the file (code
-                                  NULL); 0 while it is in memory */
+    ULONG filepos;          /* 4  acidlibs, deflibs: where the code starts
+                                  in the file (also with the code in
+                                  memory: the header lies in front of it,
+                                  libhelptext); 0: not from a group file */
     ULONG codeoff;          /* 8  the code start in the file (a library
                                   offset): the base of every code offset */
     ULONG allocsize;        /* 12 bytes of the allocation the record

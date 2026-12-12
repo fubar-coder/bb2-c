@@ -52,7 +52,7 @@ enum hostcall {
     HC_BLOKPRNT2, HC_BLOKMENUS, HC_SCROLLUP, HC_SCRUPALL, HC_SCROLLDOWN,
     HC_SCRDOWNALL, HC_CLS, HC_SCROLLRITE, HC_SCROLLLEFT, HC_REFRESH,
     HC_SHOWHPROP, HC_SHOWVPROP, HC_SETDEFS, HC_DOCLEAN, HC_LOADXTRA,
-    HC_SAVEXTRA, HC_OUTMEM, HC_COUNT
+    HC_SAVEXTRA, HC_OUTMEM, HC_HELPTEXT, HC_COUNT
 };
 extern int host_calls[HC_COUNT];
 extern int host_trace;                  /* print every hook call */
@@ -64,6 +64,10 @@ extern int host_writefail;              /* N > 0: the Nth ted_write from now fai
 extern const char *host_lasterror;      /* last error() text */
 extern BOOL host_icongad, host_findcase;
 extern UBYTE *host_bname;               /* getbname result */
+/* call_helptext: the text it returns (NULL: it returns 0), the token of
+   its last call */
+extern const char *host_helptext;
+extern UWORD host_helptoken;
 void host_resetcalls(void);
 
 #endif

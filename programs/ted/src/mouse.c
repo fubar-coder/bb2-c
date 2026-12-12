@@ -590,7 +590,7 @@ void refgads(struct Gadget *gad, LONG count)
 void help(void)
 {
     struct item *item = thisitem;
-    const char *name, *text, *src;
+    const char *name;
     char *dst;
     UWORD n, hex, digit;
     int i;
@@ -606,17 +606,10 @@ void help(void)
         showfname();                            /* beq showfname */
         return;
     }
-    text = name + strlen(name) + 1;             /* help text behind the name */
-    /* survey-03 I.13: newsctit (112 bytes) is not checked */
-    src = name;
-    dst = newsctit;
-    while ((*dst++ = *src++) != 0)              /* .loop3 */
-        ;
-    dst--;
-    if (*text != '(')
-        *dst++ = ' ';
-    while ((*dst++ = *text++) != 0)             /* .loop4 */
-        ;
+    /* the name and the help text (from the library file when the token
+       list has none: change acidlibs-on-demand); survey-03 I.13: newsctit
+       (112 bytes) is not checked */
+    help_title(newsctit, name, n);
     ShowTitle(myscreen, -1);
     if (!(qualifier & 0x80))
         return;

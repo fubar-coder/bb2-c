@@ -192,6 +192,14 @@ APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
    allocation of its own; the code of an acidlibs library that is not
    LIBF_CONSTOK stays in the file) and the blitz libs, then fixlibs */
 void loadlibs(void);
+/* no asm counterpart (change acidlibs-on-demand, design D6; b2_helptext):
+   the help text of the token tok of a library of acidlibs or deflibs from
+   the library file into buf (at most size bytes with the NUL; a longer
+   one cut).  Opens and closes the file itself.  Returns the length of
+   the text in buf; 0: no such token, no help text, or the file cannot be
+   opened, has changed since the load, cannot be read, or memory ran out
+   (no message) */
+ULONG libhelptext(UWORD tok, char *buf, ULONG size);
 /* 6392 load the libs of every enabled libslist dir, then fixlibs */
 void loadblitzlibs(void);
 /* 6470 load one lib file and link it after *tail (silently ignored if

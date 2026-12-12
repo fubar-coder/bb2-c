@@ -82,12 +82,19 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 /* asm label `tokens` = first node: macro in main.h */
 
 /* 274 edstruct: what the editor gets of it is b2api.h's (b2_toklist,
-   b2_menus, b2_chars, b2_menu, b2_loadxtra, b2_savextra) */
+   b2_menus, b2_chars, b2_menu, b2_loadxtra, b2_savextra); and, with no
+   asm counterpart, b2_helptext (change acidlibs-on-demand) */
 
 struct token *b2_toklist(struct b2 *h)
 {
     (void)h;
     return &tokens;
+}
+
+ULONG b2_helptext(struct b2 *h, UWORD token, char *buf, ULONG size)
+{
+    (void)h;
+    return libhelptext(token, buf, size);
 }
 
 /* the colon, quote, label and remark characters (edstruct+24) */
