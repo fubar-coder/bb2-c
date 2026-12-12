@@ -416,6 +416,7 @@ static void p5wrap(unsigned kind, struct exprnode *x, struct expract *prev, stru
 static void p5binop(struct exprnode *n, struct expract *act);
 static void p5divzero(const struct exprnode *n, const struct exprtype_bin *d);
 static BOOL p5relaxbin(const struct exprnode *n, struct exprtype_bin *d);
+static void p5constfloatbin(const struct exprnode *n);
 static BOOL p5relaxnot(UWORD t);
 static BOOL p5active(void);
 static void p5exit(struct exprnode *e, WORD push);
@@ -1671,6 +1672,7 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
     /* the typing pass takes a fraction under AND, OR and EOR
        and a shifted constant with a point (#1216): no error here, the
        pass decides (p5end) */
+    p5constfloatbin(n);
     if (p5relaxbin(n, &d))
         n->lflags |= BNF_P5 | BNF_NOFOLD;
     else
@@ -5466,6 +5468,25 @@ static BOOL p5relaxbin(const struct exprnode *n, struct exprtype_bin *d)
     d->result = T_LONG;
     p5mk[p5nm - 1].relax = TRUE;
     return TRUE;
+}
+
+/* Fixed (#1355): in a constant evaluation (cfetchmode) a right operand
+   of a bit operator or a shift beside a whole left operand that the
+   classes take as a Float (exprtyping_floatconst: a constant with a point
+   beyond the Quick range, Pi) is "Illegal Constant Expression", as
+   blitz2 1.95 and 2.10 refuse it (they read the operand in the whole type
+   so far, a conversion by a library); the classes refused it with
+   "Illegal Operator for Type" ($c003 AND 65535.0, 1 LSL 65535.0).  A
+   Float left operand stays "Illegal Operator for Type", as in the
+   originals (65535.0 AND $c003); a constant with a point the classes
+   take as a Quick stays taken ($c003 AND 3.0, #1297) */
+static void p5constfloatbin(const struct exprnode *n)
+{
+    if (!cfetchmode || constmode || !p5active() || p5sp < p5mk[p5nm - 1].sp + 2
+        || n->tbefore < T_BYTE || n->tbefore > T_LONG || !(p5isbit(n->op) || p5isshift(n->op)))
+        return;
+    if (exprtyping_floatconst(&p5stk[p5sp - 1]->t))
+        badconerr();
 }
 
 /* the same for Not of a constant with a point (of the Float type) */

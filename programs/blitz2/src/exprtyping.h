@@ -517,6 +517,14 @@ int exprtyping_decpoint(const struct exprtyping_node *n);
  *         literal and its minus signs have a value, exactly. */
 int exprtyping_foldcls(const struct exprtyping_node *n);
 
+/** @brief n, under its minus signs, is a constant the classes take as a
+ *         Float beside a whole operand: Pi, or a constant with a point
+ *         that is not exact in 16.16 inside the Quick range (65535.0,
+ *         1.3).  A constant evaluation refuses it as the right operand of
+ *         a bit operator or a shift with "Illegal Constant Expression"
+ *         (#1355). */
+int exprtyping_floatconst(const struct exprtyping_node *n);
+
 #ifdef __cplusplus
 }
 #endif

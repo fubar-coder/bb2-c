@@ -1168,6 +1168,10 @@ A constant evaluation (a `#` constant, a `CNIF` or `CSIF` condition, a `Data` va
 - **WHEN** a source has `#c=1.5*3`
 - **THEN** the compile stops with "Illegal Constant Expression" at that line, as before
 
+#### Scenario: A Float operand of a bit operator or a shift
+- **WHEN** a source has `#c=$c003 AND 65535.0`, `TokeJsr $c003 AND 65535.0`, `#c=1 LSL 65535.0` or `#c=65535.0 AND $c003`
+- **THEN** the compile stops at that line with "Illegal Constant Expression" for the first three, a Float right operand beside a whole left one, and with "Illegal Operator for Type" for the last, a Float left operand, as with blitz2 1.95 and 2.10 (#1355; before: "Illegal Operator for Type" for each)
+
 #### Scenario: A value that is not whole
 - **WHEN** a source has `#c=1.9`, `#c=Pi`, `#c=32767.9`, `#c=1.5 LSR 1`, `#c=3.5 ASR 1`, `#c=-(1.5 LSR 1)`, `MOVEQ #1.5,d0`, `Dcb.b 1.5,0` or `z.l=~1.5~`
 - **THEN** the compile stops with "Illegal Constant Expression" at that line, as with the originals (before: 1, 3, 32767, 0, 1, -1, 1, 1 and 1)

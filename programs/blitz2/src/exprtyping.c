@@ -3003,6 +3003,13 @@ int exprtyping_decpoint(const struct exprtyping_node *n)
     return dp_walk(n, 0) == 2;
 }
 
+int exprtyping_floatconst(const struct exprtyping_node *n)
+{
+    while (n->kind == ETN_NEG)
+        n = n->l;
+    return n->kind == ETN_CONST && (n->flt || (n->point && !cls_pcexact(n)));
+}
+
 int exprtyping_bigcase(const struct exprtyping_node *n, int64_t *v)
 {
     return n->casew && cls_bigval(n, v) && cls_bigexact(*v, n->casew, 1);

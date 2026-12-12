@@ -149,7 +149,7 @@ fixed = 1297
 "data.over-literal.bas" = "== \"error 2 Numeric Over Flow\""
 "data.over-moveq.bas" = "== \"error 2 Illegal Displacement\""
 "data.over-moveq-point.bas" = "== \"error 4 Illegal Constant Expression\""
-"data.type-shift.bas" = "== \"error 4 Illegal Operator for Type\""
+"data.type-shift.bas" = "== \"error 6 Illegal Constant Expression\""
 "data.type-string.bas" = "== \"error 2 Illegal Constant Expression\""
 "data.type-variable.bas" = "== \"error 3 Illegal Constant Expression\""
 "data.size-point.bas" = "== \"error 5 Illegal Constant Expression\""
