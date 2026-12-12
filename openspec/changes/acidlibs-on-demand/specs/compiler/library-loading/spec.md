@@ -127,3 +127,27 @@ out is the empty string.
 #### Scenario: The debugger
 - **WHEN** a program compiled stops in `defaultdbug`
 - **THEN** the debugger shows the token names of the source lines as before
+
+### Requirement: defaultdbug is loaded at the first compile that needs it
+`Blitz2:defaultdbug` SHALL NOT be loaded when blitz2 starts. It SHALL be
+loaded at the first compile that needs it (one that does not create an
+executable) and stay loaded afterwards. A CREATE EXECUTABLE SHALL NOT
+load it. A file that cannot be loaded SHALL give, at that compile, the
+message the start gave before. The compiled programs SHALL stay
+byte-identical.
+
+#### Scenario: Start
+- **WHEN** blitz2 has started and shows the editor
+- **THEN** `defaultdbug` is not in memory
+
+#### Scenario: The first COMPILE & RUN
+- **WHEN** the first compile after the start is a COMPILE & RUN with the debugger
+- **THEN** `defaultdbug` is loaded at that compile, the debugger works, and a second compile does not load it again
+
+#### Scenario: CREATE EXECUTABLE first
+- **WHEN** the first compile after the start is a CREATE EXECUTABLE
+- **THEN** `defaultdbug` is not loaded and the executable is byte-identical to the previous build's
+
+#### Scenario: defaultdbug missing
+- **WHEN** `Blitz2:defaultdbug` cannot be loaded and a compile needs it
+- **THEN** the compile reports the message the start gave for it before, and a later compile after the file is restored loads it
