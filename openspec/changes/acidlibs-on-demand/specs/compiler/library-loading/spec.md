@@ -103,19 +103,21 @@ Memory" at the line that used the library, without a retry.
 - **WHEN** a compile uses a library and the allocation for its code fails
 - **THEN** the compile ends with "Out of Memory" and the editor stays usable
 
-### Requirement: Help texts are not kept for an editor that fetches them
-When the editor announces the help call (editor/help-text), the headers
-of `acidlibs` and `deflibs` SHALL be kept without their help texts;
-without the announcement they SHALL be kept as in the file. A library
-whose header offsets cannot be mapped SHALL be kept as in the file.
+### Requirement: Help texts are not kept
+The headers of `acidlibs` and `deflibs` SHALL be kept without their help
+texts (the help call, editor/help-text, fetches them from the file). A
+`LIBF_CONSTOK` library and a library whose header offsets cannot be
+mapped SHALL be kept as in the file. One test option of the headless
+editor SHALL turn the compaction off, so that a compile with the headers
+as in the file stays testable.
 
-#### Scenario: TED-C
-- **WHEN** blitz2-c starts with TED-C
+#### Scenario: Start
+- **WHEN** blitz2-c starts
 - **THEN** the help texts of the `acidlibs` and `deflibs` tokens are not in memory, and the names are
 
-#### Scenario: The original TED
-- **WHEN** blitz2-c starts with the original TED 1.1
-- **THEN** the token list holds the help texts as before
+#### Scenario: The test option
+- **WHEN** blitz2-c starts under the headless editor with the option that turns the compaction off
+- **THEN** the token list holds the help texts as in the file, and a compile gives the same results
 
 ### Requirement: The token list keeps its layout
 The token list SHALL keep its layout (`next`, number, name, help text,
@@ -123,5 +125,5 @@ even) for every reader (TED, the debugger, `debuglib`); a help text left
 out is the empty string.
 
 #### Scenario: The debugger
-- **WHEN** a program compiled under TED-C stops in `defaultdbug`
+- **WHEN** a program compiled stops in `defaultdbug`
 - **THEN** the debugger shows the token names of the source lines as before

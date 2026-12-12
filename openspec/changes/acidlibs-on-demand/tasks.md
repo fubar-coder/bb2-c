@@ -7,7 +7,9 @@ checked against the prev build (`cmake --preset amiga -DBLITZ2_PREV=ON`,
 and no `PREV_INTENDED` is set for a result; the programs `blitz2`,
 `blitz2-ab3` and `ted` change and are named in the commit message.
 The tasks follow option (a) of Q1, Q2, Q3 and Q4 (design.md, "Open
-Questions"), the user's answers of 2026-12-05.
+Questions"), the user's answers of 2026-12-05, and for group 4 the
+user's decision of 2026-12-12, "Option (B)" (design.md, "Findings of the
+implementation").
 Implementation waits for the user's approval of the change (rounds
 entry "Memory work in parallel", rule (1)).
 
@@ -30,13 +32,13 @@ entry "Memory work in parallel", rule (1)).
 
 ## 4. Help texts on demand
 
-- [ ] 4.1 TED-C: one more entry in the comdata block of `'TEDm'` (the data long `helpcall`, 0 at start; the entry count grows by one), `help` (`programs/ted/src/mouse.c`) calls it for an empty help text when it is set and shows the result as a text from the list (design D6); `docs/ted/comdata.md`, `docs/architecture.md` 3.2. Verify: ted host tests (`test_services_core` and a new case for the call with a stub); `ted_ab` Cc against Pc identical; TED-C under the original blitz2 (`ted_ab_originals`, C5) unchanged.
-- [ ] 4.2 blitz2: when the editor announces the entry, fill it in before `loadlibs` and compact the headers of `acidlibs` and `deflibs` with the module of 1.1 (not `LIBF_CONSTOK` libraries); the help call reads the library's header from the file, walks to the entry, copies the text (design D5, D6). The edstub announces the entry by default; an edstub option turns it off. Verify: prev comparison identical (the corpus and compiler tests now run with compacted headers); one compiler test run once with the option off; `ted_ab` 27-help identical Cc/Pc; `ted_ab_originals` R5-Rc of 27-help unchanged; host test of 1.1.
+- [ ] 4.1 TED: `b2_helptext(struct b2 *h, UWORD token, char *buf, ULONG size)` declared in `programs/blitz2/src/b2api.h` (design D6); `help` (`programs/ted/src/mouse.c`) calls it when the help text in the token list is empty and shows the result as a text from the list, the name only when it returns 0; `docs/architecture.md` 1.2. Verify: TED host tests with a stubbed `b2_helptext` (a case for the call, a case for 0, a case for a token whose text is in the list: no call); `ted_ab` 27-help identical Cc/Pc; `ted_ab_originals` 27-help, R5 against Cc, unchanged.
+- [ ] 4.2 blitz2: the loader always compacts the headers of `acidlibs` and `deflibs` with the module of 1.1 (not `LIBF_CONSTOK` libraries, not the ones the module refuses); `b2_helptext` reads the library's header from the file, walks to the entry, copies the text, opens and closes the file itself (task 3.3) and works after RELOAD ALL LIBS (#1368); returns 0 when the file cannot be opened, has changed, cannot be read or memory runs out (design D5, D6). One test option of the headless editor (`shared/edstub`, near `direct.c:53`) turns the compaction off. Verify: prev comparison identical (the corpus and compiler tests run with compacted headers); one compiler test with the option off (the uncompacted path); `ted_ab` 27-help identical Cc/Pc; `ted_ab_originals` 27-help R5 against Cc unchanged; host test of 1.1; a case of `b2_helptext` after RELOAD ALL LIBS.
 - [ ] 4.3 The help text that cannot be read (Q3 (a)): a `ted_ab` script that renames `acidlibs` after the start and presses Help on a library token: the title shows the name only, the editor goes on. Verify: the script passes for Cc; its twin with the file present shows the help text.
 
 ## 5. Documentation
 
-- [ ] 5.1 `docs/blitz2/extensions.md` (the new errors, the help call), `docs/architecture.md` 3.1 (the token list: help texts empty under TED-C, layout unchanged), `docs/structure.md` (the new modules and `tests/memory/`), `tests/README.md` (the test form of 3.4, the memory test of 6.1). Verify: the docs checks of the build pass (`check-readme`, the test-registration checks).
+- [ ] 5.1 `docs/blitz2/extensions.md` (the new errors, the help call `b2_helptext`), `docs/architecture.md` 3.1 (the token list: help texts empty, layout unchanged), `docs/structure.md` (the new modules and `tests/memory/`), `tests/README.md` (the test form of 3.4, the memory test of 6.1). Verify: the docs checks of the build pass (`check-readme`, the test-registration checks).
 
 ## 6. Measurement
 

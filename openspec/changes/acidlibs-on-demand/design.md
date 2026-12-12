@@ -75,8 +75,8 @@ What the code does today (main, 2570376da):
 
 **Goals:**
 
-- The resident memory of the libraries is the headers (with
-  TED-C: without help texts) plus the `LIBF_CONSTOK` code, `deflibs`'
+- The resident memory of the libraries is the headers (without help
+  texts) plus the `LIBF_CONSTOK` code, `deflibs`'
   code and per-library bookkeeping.
 - During a compile at most one library's code is held besides the
   program buffers (option (a) of Q1), plus the relocations the compile
@@ -90,9 +90,10 @@ What the code does today (main, 2570376da):
   library rounds), the compiler stack, the Kickstart 1.3 crash,
   DEFAULTDBUG and object buffers (proposal.md, "Not in scope").
 - AB3 mode: its four library files keep their code resident and their
-  help texts (`ab3cli` does not announce the help call). `blitz2-ab3`
-  shares the code and is affected in BB2 mode exactly as `blitz2`; AB3
-  mode is out of the first release (round rule (1)).
+  help texts. AB3 mode is suspended (`ctest --preset oracle` needs
+  `-DBLITZ2_AB3=ON`); `blitz2-ab3` shares the code and is affected in
+  BB2 mode exactly as `blitz2`; AB3 mode is out of the first release
+  (round rule (1)).
 
 ## Decisions
 
@@ -169,42 +170,42 @@ it does for a short file today (#3).
 Planner's choice.
 `Point: pure-C modules tested on the host — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
 
-**D5. Help texts out of the header only under an announcing editor.**
-`begin` (`main.c`) loads the editor before the libraries; if the editor's
-services table announces the help call (D6), blitz2 fills it in and the
-loader compacts each header of `acidlibs` and `deflibs`: every help text
-becomes the empty string (name, 0, 0, padded to even), and every long of
-the header that a relocation inside the header marks and whose value
-lies below the code start is mapped to its new place (value minus the
-bytes removed before it). A library whose known offset fields
-(`initsub`, `finitsub`, the `!libfin` longs) point into the header
-without a relocation is kept as in the file. `LIBF_CONSTOK` libraries are
-kept as in the file (their code runs in place and stays next to its
-header). Without the announcement every header stays as in the file: the
-original TED under blitz2-c behaves as today. Planner's choice:
-keeping the original TED's help unchanged is the behaviour of today; the
-alternative (always compact; the original TED shows the name only)
-changes what a user of the original TED sees.
-`Point: compaction only under an announcing editor, reloc-driven remap — L2 Possible / I2 Medium / E3 Proven (counts above) → Plan`
+**D5. Help texts out of the header, always.** `begin` (`main.c`) loads
+the libraries and the loader compacts each header of `acidlibs` and
+`deflibs` with the module of D4: every help text becomes the empty string
+(name, 0, 0, padded to even), and every long of the header that a
+relocation inside the header marks and whose value lies below the code
+start is mapped to its new place (value minus the bytes removed before
+it). A library whose known offset fields (`initsub`, `finitsub`, the
+`!libfin` longs) point into the header without a relocation is kept as in
+the file, as are `LIBF_CONSTOK` libraries (their code runs in place and
+stays next to its header). There is no announcement and no dependence on
+the editor: TED-C and the compiler are one program, and the original
+TED no longer runs under blitz2-c (`docs/ted/comdata.md`,
+`docs/architecture.md` 1.2). One test option of the headless editor
+(`shared/edstub`, next to the other options in `direct.c`) turns the
+compaction off for one compiler test, so that the uncompacted path stays
+checked.
+`Point: compaction always, reloc-driven remap — L2 Possible / I2 Medium / E3 Proven (counts above) → Plan`
 
-**D6. The help call.** TED-C's comdata gets one more entry in the block
-announced by `'TEDm'` (`docs/ted/comdata.md`; the count of entries from
-114 grows by one): a data long `helpcall`, 0 at start. blitz2-c, when the
-count covers it, stores there the address of its entry stub
-(registers: d0.w token, a0 buffer, d1.l size; returns d0.l length or 0;
-the stub loads blitz2's a4 like the other callbacks). TED-C's `help`
-calls it when the token's help text in the list is empty and the long is
-not 0; it copies the result as it copies a help text from the list. The
-compiler finds the library by the token's range, opens the group file,
-checks size and date (D7), reads that library's header as in the file
-into a temporary buffer (largest 6.8 KB), walks to the entry, copies the
-text, frees, closes. The edstub announces the entry by default, so the
-corpus, compiler and site tests run with compacted headers; an edstub
-option turns it off for one test of the uncompacted path.
-Alternatives: an `edstruct` extension behind a marker (blitz2 → TED;
-reads past the original's 28 bytes); TED reading the library file itself
-(a second reader of the format).
-`Point: the help call as a comdata entry filled in by blitz2 — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+**D6. The help call.** TED calls the compiler through
+`programs/blitz2/src/b2api.h`, which gets one more function,
+`ULONG b2_helptext(struct b2 *h, UWORD token, char *buf, ULONG size)`: it
+copies the help text of the library token into `buf` (at most `size`
+bytes) and returns its length, or 0 when the file cannot be opened, has
+changed (D7), cannot be read, or memory runs out. TED's `help`
+(`programs/ted/src/mouse.c`) calls it when the token's help text in the
+list is empty and shows the result as a text from the list; with 0 the
+title shows the name only (Q3 (a)). The compiler finds the library by the
+token's range, opens the group file, checks size and date (D7), reads
+that library's header as in the file into a temporary buffer (largest
+6.8 KB), walks to the entry, copies the text, frees, closes; it works
+after RELOAD ALL LIBS (#1368). The corpus, compiler and site tests run
+with compacted headers.
+Alternatives: a callback table entry filled in by an announcement
+(needs the editor-compiler comdata interface, which no longer exists);
+TED reading the library file itself (a second reader of the format).
+`Point: the help call as a function of b2api.h — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
 **D7. The library file.** At load blitz2 records per group the file's
 size and date (`Examine` of a lock; works on Kickstart 1.3). A compile
@@ -224,7 +225,7 @@ when blitz2 reads); no change check (a replaced file gives wrong code).
 
 **D8. What stays resident.** `LIBF_CONSTOK` libraries (whole, as in the
 file); `deflibs`' code (1,996 bytes: one more file open per compile for
-2 KB is not worth it; its help texts are still compacted); `compilerlib`,
+2 KB is not worth it; its help texts are compacted too); `compilerlib`,
 userlibs of `blitz2:userlibs/`, AB3 mode's four files (code resident, as
 today). The group is read at start one library at a time through one
 temporary buffer of the largest library's size (no 282 KB block).
@@ -287,7 +288,7 @@ the prev build (`cmake --preset amiga -DBLITZ2_PREV=ON`, tests/README.md
 "The prev build") and `ctest --preset all` after each task group that
 touches the compiler (groups 2, 3, 4), no `PREV_INTENDED` for a result;
 `ted_ab` (Cc against Pc, including 27-help) and, before the merge of
-group 4, `ted_ab_originals` (Rc unchanged); the host tests of D4. The
+group 4, `ted_ab_originals` (27-help, R5 against Cc, unchanged); the host tests of D4. The
 programs `blitz2`, `blitz2-ab3` and `ted` change (rule 3: checked by the
 tests, named in the commit messages). `acidlibs`, `deflibs` and the
 library files are not touched (`prev_results`).
@@ -620,3 +621,19 @@ files of 6d78d4c1b:
   `LIBF_CONSTOK` libraries keep their code in memory (D8), which
   `doajsr2` calls in place (`libcodeaddr`). It has no test of its own
   here.
+
+**Group 4 (tasks 4.1, 4.2).** The plan of D5 and D6 assumed the
+editor-compiler comdata interface (the `'TEDm'` block, a register stub
+with a4, an announcement through the edstub) and the `ted_ab`
+combinations C5 (TED-C under the original blitz2) and Rc (the original
+TED under blitz2-c). The change `compiler-static-library` (archived
+2026-12-06, commit 3fcfa73fd) removed them: TED-C and the compiler are
+one program, TED calls the compiler through `programs/blitz2/src/b2api.h`
+and the compiler calls the editor through `b2host.h`
+(`docs/ted/comdata.md`, `docs/architecture.md` 1.2); only R5 and Cc
+remain (`tests/ted-ab/CMakeLists.txt:55-56`: `ted_ab` is Cc against Pc,
+`ted_ab_originals` is R5 against Cc). The user decided on 2026-12-12,
+"Option (B)": a function `b2_helptext` in `b2api.h`, the headers of
+`acidlibs` and `deflibs` always compacted, no announcement, one test
+option of the headless editor to turn the compaction off. D5, D6, the
+delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
