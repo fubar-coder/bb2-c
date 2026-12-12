@@ -9374,6 +9374,15 @@ rows:
     short: "A `While` block just under 32 KB whose branch back does not fit is \"If Block too Large\"."
     page: language
     anchor: statements
+  - issue: 1366
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Data"
+    text: "`Data.b`, `Data.w` and `Data.l` store a number with a point and no fraction, such as `Data.w 3.0` or `Data.l 2.0`, as the whole number written without the point, and refuse it where that whole number is refused (`Data.w 65536.0`); the original refused such a number with \"Bad Data\" (`Data.b` from `128.0` on)."
+    short: "`Data.w 3.0` and `Data.l 2.0` store 3 and 2 instead of \"Bad Data\"."
+    page: expressions
+    anchor: numbers
   - issue: 1328
     severity: 1
     topic: "Compiler"
