@@ -128,13 +128,15 @@ add_test(NAME blitz2_div64 COMMAND test_div64)
 #            broken forms ("~[files]"); the built library files ("[files]",
 #            LIBHDR_FILES) in blitz2_libhdr_files, which
 #            programs/blitz2/CMakeLists.txt registers with the files.
+#            libhdr_ref.c: the compaction before task 6.6 (design D13),
+#            which the test compares the linear one with.
 add_library(blitz2_libhdr_host STATIC ${BLITZ2_SRC}/libhdr.c)
 set_target_properties(blitz2_libhdr_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
 target_compile_options(blitz2_libhdr_host PRIVATE -Wall -Wextra -pedantic)
 own_warnings(blitz2_libhdr_host)
 target_include_directories(blitz2_libhdr_host PUBLIC ${BLITZ2_SRC})
 
-add_executable(test_libhdr test_libhdr.cpp)
+add_executable(test_libhdr test_libhdr.cpp libhdr_ref.c)
 target_link_libraries(test_libhdr PRIVATE blitz2_libhdr_host snitch::snitch)
 target_compile_options(test_libhdr PRIVATE -Wall -Wextra)
 own_warnings(test_libhdr)
