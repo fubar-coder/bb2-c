@@ -35,7 +35,7 @@
  * The compile jobs of a cell have names (change named-compile-jobs): the
  * driver's job `j000`, the run from the editor `r001` (a cell with
  * `editor-run = "on"`), a data source of basic-compile its file, a job of
- * `jobline` (`job=`, `run=`, `menu=`, `resident=`) its ID.  A jobline ID
+ * `jobline` (`job=`, `run=`, `menu=`, `resident=`, `cli=`) its ID.  A jobline ID
  * matches [a-z][a-z0-9_]*, has at most TC_JOBID_MAX characters, is unique
  * among the jobline elements and is none of the runner's names (`j000`,
  * `b` and three digits; `r001` in a cell with `editor-run = "on"`,
@@ -282,12 +282,13 @@ enum tc_job {
     TC_JOB_JOB,                 /* jobline job= */
     TC_JOB_RUN,                 /* jobline run= */
     TC_JOB_MENU,                /* jobline menu= */
-    TC_JOB_RESIDENT             /* jobline resident= */
+    TC_JOB_RESIDENT,            /* jobline resident= */
+    TC_JOB_CLI                  /* jobline cli= */
 };
 
 /**
- * @brief The job of a jobline element: TC_JOB_JOB, _RUN, _MENU or
- *        _RESIDENT with *id (into elem) and *idlen its ID (the text up to
+ * @brief The job of a jobline element: TC_JOB_JOB, _RUN, _MENU,
+ *        _RESIDENT or _CLI with *id (into elem) and *idlen its ID (the text up to
  *        the first "|"), TC_JOB_NONE for an element without a job
  *        (bitmap=, max=, ...).
  */

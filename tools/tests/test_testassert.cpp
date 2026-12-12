@@ -449,6 +449,9 @@ TEST_CASE("testassert: the queries of the named compile jobs", "[testassert]")
     t.write("x.test.toml", "jobline = [\"menu=m1|9\"]\n[asserts]\n\"compile.m1\" = \"== ok\"\n");
     resolve_refused(t, own + ":3: compile.m1: a menu= step has no compile result; its log block is the query "
                              "compile.log.m1");
+    t.write("x.test.toml", "jobline = [\"cli=c1|Rename a b\"]\n[asserts]\n\"compile.c1\" = \"== ok\"\n");
+    resolve_refused(t, own + ":3: compile.c1: a cli= step has no compile result; its log block is the query "
+                             "compile.log.c1");
     t.write("x.test.toml", "editor-run = \"on\"\n[asserts]\n\"compile.r001\" = \"== ok\"\n");
     resolve_refused(t, own + ":3: compile.r001: a run from the editor step has no compile result");
     t.write("x.test.toml", "[asserts]\n\"compile.j001\" = \"== ok\"\n");

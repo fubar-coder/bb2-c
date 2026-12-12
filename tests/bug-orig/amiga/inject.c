@@ -14,11 +14,14 @@
  *                          these flags, hex) returns 0, the first COUNT
  *                          times (default every time); with +SKIP only
  *                          after SKIP such allocations went through
- *   readfail=NAME/N        the N-th Read on a file opened under a name that
- *                          ends in NAME (case ignored) returns -1; a file
- *                          opened by OpenFromLock of a lock that Lock gave
- *                          for such a name counts too
- *   writefail=NAME/N       the same for Write
+ *   readfail=NAME/N[+SKIP] the N-th Read on a file opened under a name that
+ *                          ends in NAME (case ignored) returns -1, once per
+ *                          open; a file opened by OpenFromLock of a lock
+ *                          that Lock gave for such a name counts too; with
+ *                          +SKIP the first SKIP such opens are not counted
+ *                          (blitz2 reads blitz2:acidlibs at its start and
+ *                          again in each compile)
+ *   writefail=NAME/N       the same for Write (without +SKIP)
  *   alerts                 DisplayAlert returns FALSE at once (as if the
  *                          right mouse button was pressed: a recoverable
  *                          alert does not wait), its text is written
@@ -325,7 +328,7 @@ static ULONG ow_n, ow_count = 1, ow_seen, ow_done, ow_depth;
 static ULONG af_min, af_max, af_chip, af_count, af_done, af_skip, af_seen, af_flags;
 static int af_flags_set;
 static char rf_name[108], wf_name[108], ef_name[108], olf_name[108], odf_name[108];
-static ULONG rf_n, rf_done, wf_n, wf_done, ef_done, olf_done, cpf_done, alerts_done, odf_done;
+static ULONG rf_n, rf_skip, rf_done, wf_n, wf_done, ef_done, olf_done, cpf_done, alerts_done, odf_done;
 
 /* the patches: asm entry, C decision (only for this process while COMMAND
    runs); the original is called with the registers it got */
@@ -880,6 +883,10 @@ void named_post(ULONG result, const char *name, ULONG which)
             }
     if (!result || !name || !*want || !ours() || !ends(name, want))
         return;
+    if (!which && rf_skip) {
+        rf_skip--;                      /* readfail +SKIP: not counted */
+        return;
+    }
     for (i = 0; i < NAMED; i++)
         if (!list[i]) {
             list[i] = result;
@@ -907,6 +914,10 @@ void openfromlock_post(ULONG fh, ULONG lock)
     for (i = 0; i < NAMED; i++)
         if (rf_lock[i] == lock) {
             rf_lock[i] = 0;
+            if (rf_skip) {
+                rf_skip--;              /* readfail +SKIP: not counted */
+                return;
+            }
             for (i = 0; i < NAMED; i++)
                 if (!rf_fh[i]) {
                     rf_fh[i] = fh;
@@ -1594,7 +1605,11 @@ static int option(const char *a)
         if (!slash || slash == a + 9 || (ULONG)(slash - a - 9) >= sizeof rf_name)
             return -1;
         s = slash + 1;
-        if (!number(&s, &rf_n) || *s || !rf_n)
+        if (!number(&s, &rf_n) || !rf_n)
+            return -1;
+        if (*s == '+' && (s++, !number(&s, &rf_skip)))
+            return -1;
+        if (*s)
             return -1;
         memcpy(rf_name, a + 9, (ULONG)(slash - a - 9));
         return 1;
@@ -1976,7 +1991,7 @@ static void race_helper(void)
 static const char usage[] =
     "usage: inject [OPTION...] COMMAND [ARGS]\n"
     "  run COMMAND in this process with faults injected (bug-orig tests)\n"
-    "  options: signals allocfail=MIN-MAX[/chip|/f=FLAGS][/COUNT][+SKIP] readfail=NAME/N\n"
+    "  options: signals allocfail=MIN-MAX[/chip|/f=FLAGS][/COUNT][+SKIP] readfail=NAME/N[+SKIP]\n"
     "    writefail=NAME/N alerts alertlog ctxwrite wbfrontfail openwindowfail=N[/COUNT] examinefail=NAME ownedunlock\n"
     "    openlibfail=NAME opendevfail=NAME createprocfail handles nullnode=NUM/NAME\n"
     "    track pad[=SIZE] guard[=SIZE] guardseg fill=XX freefill=XX datestamp=YYYY-MM-DD\n"
@@ -2012,7 +2027,7 @@ int main(int argc, char **argv)
         }
     if (i >= argc) {
         put("usage: inject [signals] [allocfail=MIN-MAX[/chip|/f=FLAGS][/COUNT][+SKIP]]\n"
-            "              [readfail=NAME/N] [writefail=NAME/N] [alerts] [alertlog] [ctxwrite]\n"
+            "              [readfail=NAME/N[+SKIP]] [writefail=NAME/N] [alerts] [alertlog] [ctxwrite]\n"
             "              [wbfrontfail] [openwindowfail=N[/COUNT]] [handles] [nullnode=NUM/NAME]\n"
             "              [examinefail=NAME] [ownedunlock] [openlibfail=NAME] [opendevfail=NAME]\n"
             "              [createprocfail] [track] [pad[=SIZE]] [guard[=SIZE]] [guardseg] [fill=XX]\n"

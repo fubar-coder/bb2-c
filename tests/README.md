@@ -411,7 +411,7 @@ from the editor: `jobline = ["run=r001|@DATA:victim.bas@|RAM:con|100"]`);
 elsewhere, or for a `FILE` that is no data source of `basic-compile`, it
 is an error naming file, line and placeholder.
 
-The jobs of `jobline` (`job=`, `run=`, `menu=`, `resident=`) are named by
+The jobs of `jobline` (`job=`, `run=`, `menu=`, `resident=`, `cli=`) are named by
 their ID, the first field behind `=`: it matches `[a-z][a-z0-9_]*`, has
 at most 15 characters, is unique among the elements of `jobline`, and is
 none of the runner's names (`j000` the driver's job, `b` and three
@@ -491,6 +491,24 @@ a module that is missing (no CD) skips the side (exit status 77). A cell
 with the C libraries and the CD's module stays on the side port. The
 comparison with the prev build compiles the driver as that of any other
 test and runs nothing.
+
+**Command lines between the jobs.** A `jobline` element `cli=ID|COMMAND`
+is a step of tedstub (`tests/corpus/amiga/tedstub.c`): between the jobs
+before and after it, with the compiler and its editor running, it runs
+`COMMAND` as a shell runs it (dos `SystemTagList` from Kickstart 2.0, else
+`Execute`; input and output `NIL:`, a redirection in the line is its own)
+and logs `CLI ID RC` (`-` where Kickstart 1.x gives no return code). It is
+what a user does in a shell while the editor runs, e.g. renaming
+`blitz2:acidlibs` between the start and a compile
+(`jobline = ["cli=away|Rename blitz2:acidlibs blitz2:acidlibs.away",
+"job=gone|@DRIVER@|CORPUS:out/gone", ...]`). The step has no compile
+result: its block is the query `compile.log.ID` (`contains "CLI\tID\t0\n"`
+checks that the command ran and returned 0). The commands change the
+cell's own `blitz2:` (a copy on the cell's volume); a case whose
+assertions ask for a job's result or block runs on its own (no bundle),
+and a cell with a `cli=` step does not compile on the host (volamos). A
+program the step runs can be a data source of the test (`basic-compile`,
+`CORPUS:ID.test/NAME`).
 
 **Direct-mode lines** (the debugger's EXECUTE) are typed by the scripted
 debugger module `tests/corpus/amiga/scriptdbug.c`: `defaultdbug =
@@ -620,7 +638,7 @@ name that is no job of the test is refused naming file, line and query.
 | `compile.log`, `output`, `serial`, `inject` | the compiler's log (its output, then tedstub's log), the printed output (of a run from the editor: its console), the serial data, inject's report (the output's lines that start with `inject:`, of a cell whose program runs through inject: `pad`, or a `runwrap` of `@INJECT@`; of any other cell not captured) | `==`/`!=` string, `contains`, `matches`, `exists` (not empty) |
 | `compile.inject` | inject's report of the compiler: the lines of the compiler's output that start with `inject:`, of a cell whose compiler runs through inject (a `wrap` of `@INJECT@`); of any other cell not captured (`compile.log` keeps the lines) | as `inject` |
 | `compile.log.JOB` | the block of the job `JOB` in tedstub's log (below), with the size of `RESULT ID ok SIZE` removed as in `compile.log`; in the block of a data source its job ID is written as its file and its staged source as `@DATA:FILE@`; a job that logged nothing: not captured | as `compile.log` |
-| `compile.JOB` | the compile result of the `jobline` job `JOB` (`job=` or `resident=`): `ok`, `error LINE MESSAGE` (the line of the compiled source; for a job of `@DRIVER@` the driver's line), another result of its `RESULT` line, or `none`; no default. Refused for `j000` (the query is `compile`), for a data source (`data.FILE`) and for a `run=` or `menu=` step and `r001` (their outcome is in their block, `compile.log.JOB`) | as `compile` |
+| `compile.JOB` | the compile result of the `jobline` job `JOB` (`job=` or `resident=`): `ok`, `error LINE MESSAGE` (the line of the compiled source; for a job of `@DRIVER@` the driver's line), another result of its `RESULT` line, or `none`; no default. Refused for `j000` (the query is `compile`), for a data source (`data.FILE`) and for a `run=`, `menu=` or `cli=` step and `r001` (their outcome is in their block, `compile.log.JOB`) | as `compile` |
 | `compile.warnings` | the warnings of the driver's compile, one line per warning in the order the compiler gave them (below); the empty text if it gave none; not captured if the compile did not end. No default. Refused in a cell of `compiler = "amiblitz3"` (its warnings have another form and other names) | `==`/`!=` string, `contains`, `not contains`, `matches`, `exists`, `count CMP integer` (the number of entries) |
 | `compile.warnings.K` | the K-th entry of `compile.warnings` (K from 1) without its newline; beyond the list not captured | as `compile.warnings` but `count` |
 | `compile.rc` | the return code of a compile from the command line (`compiler = "ab3"` or `"amiblitz3"`: the `rc=` line behind the compiler's output); not captured if the compile did not end. No default. Refused in a cell of the editor path (`port`, `orig195`, `orig210`), whose return code is that of the whole job list | `CMP integer`, `exists` |

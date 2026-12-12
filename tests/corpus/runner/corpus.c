@@ -1926,7 +1926,8 @@ int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
         }
     }
     for (i = 0; i < p->njoblines; i++)
-        if (!strncmp(p->joblines[i], "run=", 4) || !strncmp(p->joblines[i], "menu=", 5)) {
+        if (!strncmp(p->joblines[i], "run=", 4) || !strncmp(p->joblines[i], "menu=", 5)
+            || !strncmp(p->joblines[i], "cli=", 4)) {
             snprintf(why, len, "jobline=%.*s", (int)strcspn(p->joblines[i], "=|"), p->joblines[i]);
             return 1;
         }
