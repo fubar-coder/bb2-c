@@ -86,11 +86,20 @@
  *                   its own) between the jobs, with no source: what a
  *                   user does in a shell while the editor runs (rename or
  *                   replace blitz2:acidlibs, change acidlibs-on-demand)
+ *   help=ID|NAME    the help text of the token NAME as TED's Help key
+ *                   gets it: from the compiler's token list, or when that
+ *                   has the empty text, from the compiler's b2_helptext
+ *                   (tedstub-c, tedstub-ab3; tedstub: none), between the
+ *                   jobs (change acidlibs-on-demand)
+ *   helptexts=keep  the compiler keeps the help texts of acidlibs and
+ *                   deflibs in its token list (b2_keephelp, read before
+ *                   the compiler loads its libraries: wherever the line
+ *                   is); tedstub-c and tedstub-ab3, a test option
  *   progress=on|off  from here on the editor announces TED-C's progress
  *                   call (comdata+98 'TEDp', +102) or not (default off);
  *                   accepted without effect by tedstub-c and tedstub-ab3,
  *                   whose compiler always calls it
- * Jobs, menu items, runs, command lines and progress= go in the order of
+ * Jobs, menu items, runs, command lines, help= and progress= go in the order of
  * the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
  * INCLUDE/INCBIN), load the source like TED's readline/allocline,
@@ -109,6 +118,9 @@
  *   RESULT ID failed REASON
  *   MENU ID ITEM RET [MESSAGE]        a menu item: what it returned
  *                                     (menuret), the compiler's error
+ *   HELP ID list|file TEXT            help=: the help text and where it
+ *                                     came from; HELP ID none: no text,
+ *                                     HELP ID notoken: no such token
  *   CLI ID RC                         a command line: its return code (-
  *                                     on Kickstart 1.x, which gives none;
  *                                     NIL: cannot be opened: failed)
@@ -955,26 +967,47 @@ static char *field(char **p)
     return f;
 }
 
-/* the hooks are set in edstub_main: what comes before it (the version
-   requester) is logged by the frame */
-void edstub_init(void)
+/* help=ID|NAME: the help text of the token NAME as the editor's Help
+   key gets it (TED's help_title): from the token list (HELP ID list
+   TEXT), else from the compiler (edstub_helptext: HELP ID file TEXT, or
+   HELP ID none for 0); no such token: HELP ID notoken */
+static void help_job(char *id, const char *name)
 {
+    UBYTE *t;
+    const char *text;
+    char buf[EDSTUB_PATHLEN];
+    LOG_BEGIN;
+
+    for (t = edstub_tokens(); t && !edstub_streq((const char *)t + 6, name); t = *(UBYTE **)t)
+        ;
+    sbs(&L, "HELP\t");
+    sbs(&L, id);
+    if (!t)
+        sbs(&L, "\tnotoken");
+    else {
+        text = (const char *)t + 6 + edstub_strlen((const char *)t + 6) + 1;
+        if (*text)
+            sbs(&L, "\tlist\t");
+        else if (edstub_helptext(*(UWORD *)(t + 4), buf, sizeof buf)) {
+            sbs(&L, "\tfile\t");
+            text = buf;
+        } else
+            sbs(&L, "\tnone");
+        tsv(&L, text);
+    }
+    LOG_END;
 }
 
-void edstub_main(const char *arg)
+/* the job list arg read: its lines 0-terminated (the size in *sizep,
+   for FreeMem(buf, size + 1)); 0 if it cannot be read */
+static char *readlist(const char *arg, LONG *sizep)
 {
     BPTR fh = Open(arg, MODE_OLDFILE);
     LONG size;
-    char *buf, *p, *v;
-    int i;
+    char *buf, *p;
 
-    edstub_error_hook = error_hook;
-    edstub_ezfreq_hook = ezfreq_hook;
-    edstub_abort_hook = abort_hook;
-    if (!fh) {
-        edstub_log("FATAL: cannot open job list");
-        return;
-    }
+    if (!fh)
+        return 0;
     Seek(fh, 0, OFFSET_END);
     size = Seek(fh, 0, OFFSET_BEGINNING);
     buf = size > 0 ? AllocMem(size + 1, MEMF_PUBLIC) : 0;
@@ -982,15 +1015,48 @@ void edstub_main(const char *arg)
         Close(fh);
         if (buf)
             FreeMem(buf, size + 1);
-        edstub_log("FATAL: cannot read job list");
-        return;
+        return 0;
     }
     Close(fh);
     buf[size] = 0;
     /* one line per entry */
-    for (p = buf; *p; p++)
+    for (p = buf; p < buf + size; p++)
         if (*p == '\n')
             *p = 0;
+    *sizep = size;
+    return buf;
+}
+
+/* the hooks are set in edstub_main: what comes before it (the version
+   requester) is logged by the frame.  helptexts=keep, the one setting
+   needed before the compiler loads its libraries, is read here (the
+   direct binding gives the job list's name: edstub_arg) */
+void edstub_init(void)
+{
+    LONG size;
+    char *buf, *p, *v;
+
+    if (!edstub_arg || !(buf = readlist(edstub_arg, &size)))
+        return;
+    for (p = buf; p < buf + size; p += edstub_strlen(p) + 1)
+        if ((v = value(p, "helptexts=")))
+            edstub_keephelp = edstub_streq(v, "keep");
+    FreeMem(buf, size + 1);
+}
+
+void edstub_main(const char *arg)
+{
+    LONG size;
+    char *buf, *p, *v;
+    int i;
+
+    edstub_error_hook = error_hook;
+    edstub_ezfreq_hook = ezfreq_hook;
+    edstub_abort_hook = abort_hook;
+    if (!(buf = readlist(arg, &size))) {
+        edstub_log("FATAL: cannot read job list");
+        return;
+    }
 
     /* pass 1: settings */
     for (p = buf; p < buf + size; p += edstub_strlen(p) + 1)
@@ -1092,6 +1158,10 @@ void edstub_main(const char *arg)
             char *id = field(&v);
 
             cli_job(id, v);
+        } else if ((v = value(p, "help="))) {
+            char *id = field(&v);
+
+            help_job(id, v);
         } else if ((v = value(p, "progress=")))
             edstub_set_progress(edstub_streq(v, "on"));
     edstub_log("BATCH\tend");

@@ -1,0 +1,33 @@
+# helptext-file.test.bas: the test of an extension of the port (#1368,
+# the help texts read from the library file and RELOAD ALL LIBS); the
+# original keeps the help texts in its token list (tedstub's help= gives
+# "list"), whatever happens to the file. SetDate with no date sets the
+# current one
+extension = 1368
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+jobline = ["help=here|NPrint", "help=deflib|AddICRVector_b", "cli=away|Rename blitz2:acidlibs blitz2:acidlibs.away", "help=gone|NPrint", "cli=back|Rename blitz2:acidlibs.away blitz2:acidlibs", "help=there|NPrint", "cli=touch|SetDate blitz2:acidlibs", "help=changed|NPrint", "menu=reload|8", "help=reloaded|NPrint"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[asserts]
+"compile" = "== ok"
+"compile.log.away" = "contains \"CLI\taway\t0\n\""
+"compile.log.back" = "contains \"CLI\tback\t0\n\""
+"compile.log.touch" = "contains \"CLI\ttouch\t0\n\""
+"compile.log.reload" = "contains \"MENU\treload\t8\t\""
+"compile.log.here" = "== \"HELP\there\tfile\tExpression[,Expression...]\n\""
+"compile.log.deflib" = "== \"HELP\tdeflib\tfile\t(resource,iCRBit,interrupt)\n\""
+"compile.log.gone" = "== \"HELP\tgone\tnone\n\""
+"compile.log.there" = "== \"HELP\tthere\tfile\tExpression[,Expression...]\n\""
+"compile.log.changed" = "== \"HELP\tchanged\tnone\n\""
+"compile.log.reloaded" = "== \"HELP\treloaded\tfile\tExpression[,Expression...]\n\""
+
+[deviations."compiler=orig195"]
+"compile.log.here" = "== \"HELP\there\tlist\tExpression[,Expression...]\n\""
+"compile.log.deflib" = "== \"HELP\tdeflib\tlist\t(resource,iCRBit,interrupt)\n\""
+"compile.log.gone" = "== \"HELP\tgone\tlist\tExpression[,Expression...]\n\""
+"compile.log.there" = "== \"HELP\tthere\tlist\tExpression[,Expression...]\n\""
+"compile.log.changed" = "== \"HELP\tchanged\tlist\tExpression[,Expression...]\n\""
+"compile.log.reloaded" = "== \"HELP\treloaded\tlist\tExpression[,Expression...]\n\""

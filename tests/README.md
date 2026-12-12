@@ -511,6 +511,21 @@ and a cell with a `cli=` step does not compile on the host (volamos). A
 program the step runs can be a data source of the test (`basic-compile`,
 `CORPUS:ID.test/NAME`; `libfile-truncated` cuts the file with one).
 
+**Help texts between the jobs.** A `jobline` element `help=ID|NAME` is a
+step of tedstub as `cli=` is: the help text of the token `NAME` as TED's
+Help key gets it, from the compiler's token list or, when that has the
+empty text, from the compiler's `b2_helptext` (blitz2-c keeps the headers
+of `acidlibs` and `deflibs` without their help texts, change
+acidlibs-on-demand), logged as `HELP ID list TEXT`, `HELP ID file TEXT`,
+`HELP ID none` (no text: TED shows the name alone) or `HELP ID notoken`.
+Its block is `compile.log.ID`; a cell with it does not compile on the
+host. The original compilers (tedstub) keep the help texts in their list:
+always `list`. `helptexts=keep` (a jobline element without ID, wherever
+it stands: tedstub reads it before the compiler loads its libraries) is
+the test option of tedstub-c that keeps the help texts in the headers
+(`b2_keephelp`), so that a compile with the headers as in the file stays
+tested (`blitz2/helptext-kept`).
+
 **Direct-mode lines** (the debugger's EXECUTE) are typed by the scripted
 debugger module `tests/corpus/amiga/scriptdbug.c`: `defaultdbug =
 "@SCRIPTDBUG@"` with runtime error checking on (`runtime-errors =
@@ -1929,6 +1944,14 @@ readable"). The original (blitz2 1.95) reads the whole file at its start
 and compiles throughout: its cell has `compile == ok` as declared
 deviations. Out of memory at the read has no test (no memory eater;
 `openspec/changes/acidlibs-on-demand/reports/access-sites.md`).
+`helptext-file` asks for the help text of `NPrint` (tedstub's `help=`,
+"Help texts between the jobs" above) with the file as loaded (from the
+file), renamed away and with another date (none: the editor shows the
+name alone), renamed back and after RELOAD ALL LIBS (from the file
+again); the original keeps the texts in its list (`list` as declared
+deviations). `helptext-readfail` runs the compiler through inject
+(`readfail=acidlibs/1+2`: the first Read of the third open of the file,
+the help call's read of the header, fails): none.
 
 The tests of the operand-only type system (OpenSpec change
 `type-system-rework`, spec `compiler/expression-types`, issue #1235, an

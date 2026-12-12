@@ -90,6 +90,20 @@ void edstub_savextra(BPTR fh);
 APTR edstub_tokens(void);
 
 /**
+ * @brief The compiler's help text of a token whose help text in the
+ *        token list is empty (b2_helptext; change acidlibs-on-demand).
+ *
+ * The direct binding asks the compiler; the comdata binding has no such
+ * call (its compilers keep the help texts in the list): 0.
+ *
+ * @param token  the token
+ * @param buf    the text, with its NUL
+ * @param size   the bytes of buf
+ * @return the length of the text, 0: none
+ */
+ULONG edstub_helptext(UWORD token, char *buf, ULONG size);
+
+/**
  * @brief The compiler's four characters of the source: colon, quote,
  *        label and remark.
  * @param chars  the four characters
