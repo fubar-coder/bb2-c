@@ -172,9 +172,10 @@ struct token *b2_toklist(struct b2 *h);
  * @brief The help text of a library token, read from its library file
  *        (change acidlibs-on-demand, design D6).
  *
- * For a token whose help text in the token list is empty, the editor
- * asks for it here when it shows a help text.  Opens and closes the file
- * itself; works after RELOAD ALL LIBS.  Shows nothing.
+ * The compiler keeps the headers of acidlibs and deflibs without their
+ * help texts: the token list has the empty text for their tokens, and the
+ * editor asks for it here when it shows a help text.  Opens and closes
+ * the file itself; works after RELOAD ALL LIBS.  Shows nothing.
  *
  * @param h      the instance
  * @param token  the token (as in the token list's node)
@@ -186,6 +187,20 @@ struct token *b2_toklist(struct b2 *h);
  *         read, or memory ran out
  */
 ULONG b2_helptext(struct b2 *h, UWORD token, char *buf, ULONG size);
+
+/**
+ * @brief Keep the help texts in the headers of acidlibs and deflibs (a
+ *        test option of the headless editor, shared/edstub: the headers
+ *        as in the file stay testable; change acidlibs-on-demand, design
+ *        D5).
+ *
+ * Applies to every load of the libraries from then on (b2_load, RELOAD
+ * ALL LIBS); the default is FALSE, the help texts left out.
+ *
+ * @param h     the instance
+ * @param keep  TRUE: the headers as in the file
+ */
+void b2_keephelp(struct b2 *h, BOOL keep);
 
 /**
  * @brief The COMPILER menu (blitz2.s:724 menus): "COMPILER", then per

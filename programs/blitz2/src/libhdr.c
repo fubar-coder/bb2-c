@@ -356,6 +356,9 @@ uint32_t libhdr_compact(uint8_t *h, uint32_t lim, const uint8_t *rel, uint32_t n
             continue;
         if (r & 1)
             return 0;
+        if (get32(h + r) & 0x80000000u)
+            return 0;                   /* uselib3a would test its high word
+                                           at the file's position (relocw) */
         if (!mapped(&c, r))
             continue;
         nm++;

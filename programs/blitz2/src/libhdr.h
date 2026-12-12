@@ -101,7 +101,10 @@ uint32_t libhdr_help(const uint8_t *h, uint32_t lim, uint16_t n, uint32_t *len);
  *         lies below the code start is mapped to its new place.  Refused
  *         (nothing changed) when the header is broken; a relocation does
  *         not address a long in the hunk; a header relocation lies at an
- *         odd offset or in a help text that loses bytes; a relocation of
+ *         odd offset or in a help text that loses bytes, or its long is
+ *         negative (bit 31: the compiler takes the high word of a header
+ *         relocation's long as not negative, since its position in a
+ *         compacted header is no longer that of the file); a relocation of
  *         a mapped long is there twice or lies outside struct blitzlib,
  *         the sub records and the max-info block (where the walk reads
  *         the table); a mapped value points into a help text that loses

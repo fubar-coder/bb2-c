@@ -26,6 +26,8 @@ void (*edstub_closeio_hook)(void);
 UWORD (*edstub_getinput2_hook)(void);
 char edstub_logname[EDSTUB_PATHLEN];
 int edstub_quiet;
+const char *edstub_arg;
+int edstub_keephelp;
 
 /* fake editor window / bitmap */
 #define WIN_WIDTH   640

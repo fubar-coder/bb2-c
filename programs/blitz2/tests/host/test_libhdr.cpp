@@ -614,6 +614,14 @@ TEST_CASE("libhdr: broken images and refused compactions", "[broken]")
         t.relocs.push_back(s.cmd + 7);
         CHECK(compactsynth(t) == 0);
     }
+    SECTION("a header relocation whose long is negative")
+    {
+        // the error area offset, relocated: its high word would read as a
+        // tokejsr form at the file's position
+        synth t = s;
+        put32(t.hunk.data() + 44, 0x80000000u | (s.cs + 4));
+        CHECK(compactsynth(t) == 0);
+    }
     SECTION("a mapped header relocation twice")
     {
         synth t = s;

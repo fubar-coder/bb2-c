@@ -100,10 +100,12 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   it and the main loop, and the cleanup after it),
   `b2_menu(item, firstline, numlines, &menuret)` (the callback `menu`),
   `b2_loadxtra(fh)`, `b2_savextra(fh)`, the token list `b2_toklist`,
-  the help text of a library token `b2_helptext(token, buf, size)` (TED's
-  Help key asks for it there when the token list has the empty text, and
-  shows the token's name alone when the call returns 0, change
-  acidlibs-on-demand);
+  the help text of a library token `b2_helptext(token, buf, size)` (the
+  compiler keeps the headers of `acidlibs` and `deflibs` without their
+  help texts, so the token list has the empty text for their tokens;
+  TED's Help key asks for it there and shows the token's name alone when
+  the call returns 0, change acidlibs-on-demand) and the test option
+  `b2_keephelp` of the headless editor (the headers as in the file);
   outside an instance `b2_runonstack` (runs the session on a compiler
   stack of 32 KB when the start stack is smaller, #1080), the menu texts
   `b2_menus` and the four separator characters `b2_chars` (the contents
