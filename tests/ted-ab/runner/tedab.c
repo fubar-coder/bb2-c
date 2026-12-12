@@ -633,6 +633,7 @@ static const struct {
 } drv_commands[] = {
     { "timeout", 1, 1 }, { "key", 1, 2 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
     { "toggle", 1, 1 }, { "str", 2, 2 }, { "freq", 1, 3 }, { "dump", 1, 1 }, { "mem", 1, 1 }, { "log", 0, 99 },
+    { "cli", 1, 1 },
 }, drv_waits[] = {
     { "screen", 0, 0 }, { "req", 1, 20 }, { "freq", 1, 1 }, { "gone", 0, 0 }, { "idle", 0, 0 },
     { "exit", 0, 0 },

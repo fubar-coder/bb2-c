@@ -78,6 +78,11 @@
  *                            (no Cancel gadget: CLOSEWINDOW)
  *   dump NAME                wait idle, then the screen into PREFIX NAME.scr
  *   mem NAME                 AvailMem into the log
+ *   cli "COMMAND"            wait idle, then run COMMAND as a shell runs it
+ *                            (SystemTags, input and output NIL:) while the
+ *                            program waits: what a user does in a shell
+ *                            meanwhile (Rename, SetDate, Assign); its return
+ *                            code into the log, other than 0 fails
  *   log "TEXT"
  *   expectfail COMMAND...    COMMAND must fail (e.g. a wait that must time
  *                            out); its failure does not end the script
@@ -1085,6 +1090,27 @@ static int td_command(int ac, char **av)
     }
     if (!strcmp(av[0], "dump") && ac == 2)
         return td_dump(av[1]);
+    if (!strcmp(av[0], "cli") && ac == 2) {
+        BPTR in, nil;
+        LONG rc;
+
+        if (!td_wait(W_IDLE, 0, 0)) return 0;
+        in = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+        nil = Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+        rc = in && nil ? SystemTags((CONST_STRPTR)av[1], SYS_Input, in, SYS_Output, nil, TAG_END) : -1;
+        if (in) Close(in);
+        if (nil) Close(nil);
+        rc_cat("  cli rc ");
+        if (rc < 0) {
+            rc_cat("-");
+            rc = -rc;
+        }
+        rc_dec(rc);
+        rc_cat("\n");
+        td_flush();
+        td_why = "command failed";
+        return rc == 0;
+    }
     if (!strcmp(av[0], "mem") && ac == 2) {
         rc_cat("  mem ");
         rc_cat(av[1]);

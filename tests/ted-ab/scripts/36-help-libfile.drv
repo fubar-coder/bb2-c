@@ -1,0 +1,43 @@
+; Stage 2b: Help ($5F) on the library token NPrint (line 3) with the help
+; text read from blitz2:acidlibs (change acidlibs-on-demand, #1368):
+; blitz2-c keeps the headers of acidlibs without their help texts, and
+; TED-C asks the compiler for the text of a token whose text in the token
+; list is empty.  blitz2: becomes a copy of the combination's directory in
+; the run's work (command lines between the keys: what a user does in a
+; shell meanwhile), loaded by RELOAD ALL LIBS (menu 4 8): Help shows the
+; text from the file (dump present).  acidlibs renamed: Help shows the name
+; alone, no requester (dump gone); the editor goes on, and with acidlibs
+; renamed back Help shows the text again (dump back).  Only TED-C under
+; blitz2-c: the original and the previous build keep the help texts in
+; memory, whatever happens to the file.  Nothing saved.
+; @source T t01_int
+; @combos Cc
+; @expect same t01_int.bb2
+; @expect screen present "title \"NPrint Expression[,Expression...]\" edrows"
+; @expect screen gone "title \"NPrint \" edrows"
+; @expect screen back "title \"NPrint Expression[,Expression...]\" edrows"
+; @est 12
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+cli "MakeDir TEDRUN:work/b2"
+cli "Copy blitz2: TEDRUN:work/b2 ALL QUIET"
+cli "Assign blitz2: TEDRUN:work/b2"
+timeout 30
+menu 4 8
+timeout 10
+key 4d
+key 4d
+key 5f
+dump present
+cli "Rename blitz2:acidlibs blitz2:acidlibs.away"
+key 5f
+dump gone
+key 4c
+key 4d
+cli "Rename blitz2:acidlibs.away blitz2:acidlibs"
+key 5f
+dump back
+menu 0 9
+wait exit
