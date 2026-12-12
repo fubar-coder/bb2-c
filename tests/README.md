@@ -1951,7 +1951,8 @@ name alone), renamed back and after RELOAD ALL LIBS (from the file
 again); the original keeps the texts in its list (`list` as declared
 deviations). `helptext-readfail` runs the compiler through inject
 (`readfail=acidlibs/1+2`: the first Read of the third open of the file,
-the help call's read of the header, fails): none.
+the help call's read of the header, fails): none. TED-C's side of it is
+the `ted_ab` script `36-help-libfile` ("TED A/B").
 
 The tests of the operand-only type system (OpenSpec change
 `type-system-rework`, spec `compiler/expression-types`, issue #1235, an
@@ -2596,6 +2597,12 @@ off when an earlier run of that session hit #340 (`tedab_340_cut_again`),
 not a `TIMEOUT`.
 Known bugs (`; @known REASON` in the script) are not run and are listed
 as KNOWN in the report; an exact name in the filter runs them anyway.
+A script changes the files of the session with `cli "COMMAND"` (a
+command line run as a shell runs it while TED waits, its return code in
+teddrive's log, not 0 fails): `36-help-libfile` copies `blitz2:` into the
+run's `work/`, assigns `blitz2:` there and renames `acidlibs` in that
+copy (the combination's own directory stays as it is for the scripts
+after it; the session script assigns `blitz2:` again for every run).
 `ted_ab_lint` checks the scripts without the emulator; a script with
 `@expect corpus` or `@xtra norunerr` in a pass without a corpus run
 (`corpus_out=-`) is a problem (`ted_ab_lint_corpus_dash`, with its twin
