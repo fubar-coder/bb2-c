@@ -132,8 +132,9 @@ out is the empty string.
 `Blitz2:defaultdbug` SHALL NOT be loaded when blitz2 starts. It SHALL be
 loaded at the first compile that needs it (one that does not create an
 executable) and stay loaded afterwards. A CREATE EXECUTABLE SHALL NOT
-load it. A file that cannot be loaded SHALL give, at that compile, the
-message the start gave before. The compiled programs SHALL stay
+load it. A file that cannot be loaded SHALL leave the compile without
+the debugger, without a message, as the start did before; the next
+compile that needs it SHALL try again. The compiled programs SHALL stay
 byte-identical.
 
 #### Scenario: Start
@@ -150,4 +151,4 @@ byte-identical.
 
 #### Scenario: defaultdbug missing
 - **WHEN** `Blitz2:defaultdbug` cannot be loaded and a compile needs it
-- **THEN** the compile reports the message the start gave for it before, and a later compile after the file is restored loads it
+- **THEN** the program runs without the debugger and no message is shown, as after the start before; a later compile after the file is restored loads it
