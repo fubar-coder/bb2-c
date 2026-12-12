@@ -998,3 +998,60 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
 - The port's files with `defaultdbug` do not fit on an 880 KB OFS floppy
   (1,803 blocks needed, 1,756 free); without `defaultdbug` 20 blocks
   remain. `first-release`'s estimate of the disk's use is out of date.
+
+**Group 6b (tasks 6.6, 6.7; `src/libhdr.c`, `src/libent.c`).**
+
+- 6.6: `libhdr_compact` walks the header once into a work area that the
+  caller gives (`LIBHDR_WORK(code start)` longs: three per entry with a
+  token node, one per sub record, a bit per header byte; `loadlibfile`
+  keeps one for the group, at most 7.6 KB while it loads, never in a
+  static), makes every check in one pass over the relocations (binary
+  searches in the entries and sub records, the bitmap for doubled
+  relocations) and maps the values in a second pass. `test_libhdr`
+  compares it with the old function (kept in `tests/host/libhdr_ref.c`)
+  on every library of the built `acidlibs`, `deflibs`, `compilerlib.big`
+  and the RWE variants, on 24 random changes of each and on 4,000 of the
+  synthetic library (both refused and accepted cases): the same bytes and
+  return value. One refusal is new: a mapped header long that overlaps
+  another header relocation (the old function mapped such a pair in the
+  order of the relocations, reading a long the other had already
+  changed; in no file). The broken inputs of task 1.1 are refused as
+  before.
+- 6.7, the size measured first (on the built files, `blitz2_libent_files`
+  prints it): `acidlibs` has 81 libraries whose code stays in the file;
+  their sub records name 1,127 routines (955 routines, 172 error checks),
+  1,032 of them plain, with 38 `$A000` and 57 `$A001` prefixes and 210
+  bytes of inline code (Amiga mode): 1,497 words. As pairs of offset and
+  word that is 6,150 bytes; delta-coded (a byte of distance per word, an
+  escape with the offset for a distance over 510 bytes) 4,846 bytes in
+  80 tables (one library has no routine). That is about the 5 KB of D14,
+  so the table was built in that form. `deflibs` (74 plain routines, 296
+  bytes) and the three `LIBF_CONSTOK` libraries keep their code in
+  memory and get none.
+- The table lies behind the header in the library's allocation (the
+  record has no room for a pointer: it must fit the 32 bytes of a hunk
+  header); `libtab` finds it at `maxinfo` for a library of `acidlibs`
+  without `LIBF_CONSTOK` whose allocation is longer than record and
+  header. It is built from the compacted header and the code in the load
+  buffer, with the compaction's work area. A word the table does not hold
+  (a way out of the code, more than 16 prefixes, an odd offset) is read
+  from the file as before, so a gap costs time, not a wrong word.
+- Debug count (not committed) in the timing session's CREATE EXECUTABLE
+  of the memory test's source: pass 1 reads up to 4 bytes 525 times, all
+  from the table, none from the file; pass 2 none.
+- The libs buffer of a test: tedstub's step `libbuf=N` (bytes 34-37 of
+  the `.xtra`); `tests/blitz2/libbuf-cut` compiles with 2048 bytes, its
+  executable identical with the prev build's.
+- Timing (`reports/timing.md`): the start from the hard disk 14.8 ->
+  9.0 s (prev 3.4 s), from floppy 70.0 -> 61.7 s (prev 57.0 s); CREATE
+  EXECUTABLE from floppy 183.6 -> 121.5 s (prev 87.7 s), from the hard
+  disk 90.5 -> 88.9 s (prev 87.4 s); Help unchanged (1.86 s from floppy).
+  The time limits for `first-release` are recomputed there.
+- Memory (`memory_a500` passes; KB, port / original): started 293.4 /
+  261.3, loaded 263.3 / 231.2, compiled 174.7 / 170.4 (+4.3 KB; the
+  lowest total of the compile 169.2 / 170.3). Against 6.5's figures the
+  port has 6.7-6.8 KB less at every point: the 4.8 KB of tables, the
+  allocations' rounding and the code of the two modules.
+- `blitz2_program_start_a1200` timed out at its cli-file step in both
+  full runs (6.6 and 6.7) under load and passes alone (8.4-8.7 s, three
+  times); left as an open point for the coordinator.
