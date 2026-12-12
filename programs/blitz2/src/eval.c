@@ -1463,7 +1463,12 @@ static void convprep(UWORD from, UWORD to)
 
 /* no asm counterpart: what doop's handler for op and type t needs while
    the expression is built: "Illegal Operator for Type" where it has none,
-   the libraries of its routines (wordop: #1179's inline Word * and /) */
+   the libraries of its routines (wordop: #1179's inline Word * and /).
+   Fixed (#1349): / in Quick and Mod in Quick or Float name no library:
+   the typing pass writes their code (q48div*, q48mod, q16mod, p5qmod,
+   p5fmod) and operators[] has no handler for them (#1341), so ldivlib's
+   quickdiv and modlib's modquick and modfloat were linked but never
+   called */
 static void opprep(unsigned op, UWORD t, BOOL words)
 {
     if (!exprtype_optype(op, t))
@@ -1485,14 +1490,12 @@ static void opprep(unsigned op, UWORD t, BOOL words)
     case ETO_DIV:
         if (t == T_LONG && !words)
             tokuse(longdiv);
-        else if (t == T_QUICK)
-            tokuse(quickdiv);
         else if (t == T_FLOAT)
             tokuse(getffpbase);
         break;
     case ETO_MOD:
-        tokuse(t == T_BYTE ? modbyte : t == T_WORD ? modword : t == T_LONG ? modlong
-               : t == T_QUICK ? modquick : modfloat);
+        if (t == T_BYTE || t == T_WORD || t == T_LONG)
+            tokuse(t == T_BYTE ? modbyte : t == T_WORD ? modword : modlong);
         break;
     case ETO_POW:                   /* dopow */
         convprep(t, T_FLOAT);
