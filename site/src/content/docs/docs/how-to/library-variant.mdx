@@ -130,9 +130,12 @@ blitz2:blitz2
 Put the `Assign` line into `S:User-Startup` to have it after every start.
 
 :::note
-blitz2 reads `acidlibs` and `deflibs` only when it starts. After you
-change them, or the assign `blitz2:`, quit blitz2 and start it again.
-RELOAD ALL LIBS in the COMPILER menu reloads only the userlibs.
+blitz2 loads `acidlibs`, `deflibs` and the userlibs when it starts, and
+reads the code of the libraries in `acidlibs` from the file at each
+compile. After you change them, or the assign `blitz2:`, choose RELOAD
+ALL LIBS in the COMPILER menu, or quit blitz2 and start it again. Until
+then, a compile stops with "Library file changed: blitz2:acidlibs" or
+"Library file not found: blitz2:acidlibs".
 :::
 
 ## Check that it works

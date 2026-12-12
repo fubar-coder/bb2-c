@@ -116,7 +116,10 @@ blitz2 and its editor also run on Kickstart 1.3.
    ```
 
    Since the drive `BB2C:` is the build directory itself, a new build is in
-   the emulator at once.
+   the emulator at once. If blitz2 is running when the build writes a new
+   `acidlibs`, the next compile stops with "Library file changed:
+   blitz2:acidlibs"; choose RELOAD ALL LIBS in the COMPILER menu, and
+   blitz2 uses the new files.
 
 1. ### Start the Amiga and open a Shell
 
@@ -148,9 +151,10 @@ To have `blitz2:` after every start, put the `Assign` line into the file
 
 blitz2 also looks for a debugger module, `blitz2:defaultdbug`, a program
 that shows runtime errors of a program run from the editor and lets you
-look at it. The build does not make it, and blitz2 runs without it; but
-then a program run from the editor with runtime error checking on stops at
-its first runtime error without any message.
+look at it. blitz2 loads it at the first COMPILE AND RUN with runtime
+error checking on. The build does not make it, and blitz2 runs without
+it; but then a program run from the editor with runtime error checking on
+stops at its first runtime error without any message.
 
 You can build the module with the port itself, from its Blitz Basic
 source in the archive of the original sources:
