@@ -252,6 +252,46 @@ the emulated machine) with the ADF in `DF0:` at the real drive speed
 and on the hard file, for the port and the prev build; reported only.
 `Point: the criterion test as bug-port while it fails — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
+**D11. `defaultdbug` is loaded at the first compile that needs it
+(L1).** Today the start loads `Blitz2:defaultdbug` (`main.c:585-588`);
+it is used only at `libcall.c:952`, never for an executable. It is
+loaded at the first compile that needs it, and stays loaded after that
+(as it does after the start today). Errors: a file that cannot be loaded
+gives, at the compile, the user-visible behaviour the start gives today
+(the implementer checks it first and keeps the message text unless it
+cannot apply at a compile). Measured by the analysis of 2026-12-12 on the
+1 MB A500: +28.5 KB (29,192 bytes) at every sample point; alone it
+leaves CREATE EXECUTABLE 280 bytes short (174,632 against 174,912
+bytes). The gain holds until the first COMPILE & RUN with the debugger;
+the memory test runs no program, so it sees it, and a user who compiles
+with the debugger holds the debugger again afterwards. The cost is one
+more disk access at that first compile. Results byte-identical.
+Rejected by the user, 2026-12-12 (the analysis' levers L2 and L3):
+- L2, free the kept relocations after CREATE EXECUTABLE (5.3 KB): "... finde ich nicht so gut, denn gleichzeitig soll die Wartezeit nicht
+    auch in die Höhe schießen, w doch effektiv alles schon kompiliert ist
+    und eigentlich einfach so funktionieren (startbar sein) sollte." (a RUN after it would
+  read library code from the file in direct mode).
+- L3, the compiler stack only around compiler calls (32 KB at start,
+  loaded and compiled; 0 at the lowest point): "Augenwischerei".
+L6 (per-library rounds) and L7 (#1196) stay outside this change.
+`Point: defaultdbug on demand — L2 Possible / I2 Medium / E2 Measured → Decide (user: yes, 2026-12-12)`
+
+**D12. Relocation offsets in blocks of 4-byte entries (L4).** The
+offsets of a compile (`addoff2`, `parse.c:356`) are 8-byte nodes
+(`struct offnode`, one allocation each, `blitz2.s:7006`) held until the
+next compile; the port holds 2,963 of them (23,704 bytes) for the test
+source, the original 2,338 (18,704). Chained blocks of 4-byte entries
+(the file holds them as 4 bytes each) in the same order halve the
+holding and drop the per-allocation overhead; estimate about 11.6 KB at
+"compiled" and at the lowest point for the test source (5.0 KB would be
+parity with the original). The order is kept so that every executable
+stays byte-identical. The 12 uses of `firstoff` in 6 files are adapted;
+`eval.c:1716` takes the list head as the mark of a fold and needs a mark
+that works across blocks (a block and an entry index). Together with D11
+the port ends about 11.6 + 28.5 - 28.8 = 11.3 KB above the original at
+"compiled" by the analysis' figures.
+`Point: offsets in blocks — L2 Possible / I2 Medium / E2 Measured → Decide (user: yes, 2026-12-12)`
+
 ## Expected saving (E2, from the analysis' numbers; the measurement of task 6.2 decides)
 
 Free memory on the 1 MB A500 (512 chip + 512 slow), without the
@@ -280,6 +320,30 @@ uses is a seek and a read (about 3-15 s per compile by the analysis; a
 "make smallest code" compile reads twice); the help call one seek and a
 read of at most 6.8 KB; the start reads the same bytes as today. From a
 hard disk the cost is a few hundred ms at most.
+
+### Measured (memory test of task 6.1, 1 MB A500; analysis of 2026-12-12)
+
+The estimates above are superseded by the test's figures (free memory
+in KB, port / original, groups 1-4 merged, before D11 and D12):
+
+| Point | Port | Original | Difference |
+|---|---|---|---|
+| started | 271.8 | 261.7 | +10.1 |
+| loaded | 241.8 | 231.7 | +10.1 (met) |
+| compiled (after CREATE EXECUTABLE) | 142.0 | 170.8 | -28.8 (missed) |
+| lowest point (sampled) | 136.8 | 170.8 | -34.0; by the trace about 136.0 / 164.3, -28.2 |
+
+The compile costs the port 39,832 bytes more than the original (the port
+starts 10,336 bytes ahead). By the allocation trace, held after CREATE
+EXECUTABLE: the object buffer 122,544 against 93,096 bytes (+29,448:
+library code alone, the library area 75.3 against 45.6 KB), the offset
+nodes 23,704 against 18,704 (+5,000), the relocations kept per library
+5,384 (port only); labels, variables, types and the rest are equal. No
+leak, no extra file buffer, no additional fragmentation.
+Levers taken: D11 +29,192 bytes, D12 about 11.6 KB; with both the port
+is expected about 11 KB above the original at "compiled" (task 6.2
+measures). Not taken: L2 (5.3 KB) and L3 (32 KB), rejected (D11); the
+library code size (L6, L7) stays outside this change.
 
 ## Byte-identity, and how it is checked
 
