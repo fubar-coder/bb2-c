@@ -123,7 +123,8 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
 
 /**
  * @brief The session of the direct binding (direct.c), the master of the
- *        compiler: b2_create, edstub_open and edstub_init, b2_load,
+ *        compiler: b2_create, edstub_open and edstub_init (with
+ *        edstub_arg; edstub_keephelp: b2_keephelp), b2_load,
  *        b2_ready, edstub_run, edstub_close, b2_destroy (b2api.h, design
  *        D4).  Out of memory returned by the compiler is the error
  *        "Out of Memory" (ed_error).
@@ -224,6 +225,20 @@ void edstub_log(const char *s);
 /** @brief Non-zero: edstub_log does not write to Output() (a program with a
  *         console output of its own; the log file still gets the lines). */
 extern int edstub_quiet;
+
+/** @brief edstub_main's argument while edstub_init runs: set by the
+ *         direct binding (its session has it from the start), NULL on
+ *         the comdata binding (whose compiler hands it over only with the
+ *         main entry). */
+extern const char *edstub_arg;
+
+/** @brief A test option, set by the program in edstub_init: non-zero, the
+ *         compiler keeps the help texts in the headers of acidlibs and
+ *         deflibs (b2_keephelp before b2_load; change acidlibs-on-demand),
+ *         so that a compile with the headers as in the file stays
+ *         testable.  The direct binding only; the original compilers of
+ *         the comdata binding keep them anyway. */
+extern int edstub_keephelp;
 
 /**
  * @brief Set the log file: create it (a new file) and write the lines kept

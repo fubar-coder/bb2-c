@@ -1147,6 +1147,20 @@ void libsdone(void)
 
 static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum);
 
+/* the word at the relocation reloc of library l, which uselib3a and
+   handlejsrs test for a tokejsr (bit 15).  A relocation's position is an
+   offset as in the file; in a header that loadlibfile compacted (its code
+   start moved: maxinfo, the end of the header in memory, is not codeoff)
+   one below the code start no longer addresses its long.  That long is
+   an offset (libhdr_compact refuses a header with a negative one), so its
+   high word is not negative: 0 (change acidlibs-on-demand, design D5) */
+static UWORD relocw(struct blitzlib *l, ULONG reloc)
+{
+    if (reloc < LIBREC(l)->codeoff && l->maxinfo != LIBREC(l)->codeoff)
+        return 0;
+    return libcodew(l, reloc);
+}
+
 /* blitz2.s:5841 uselib3 */
 struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
 {
@@ -1258,7 +1272,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
             LONG off;
             if (l->errchkoff && !debugga && reloc >= l->errchkoff)
                 continue;               /* .next (do-while: tests --n) */
-            if ((WORD)libcodew(l, reloc) < 0 && jsrcount == 0) {
+            if ((WORD)relocw(l, reloc) < 0 && jsrcount == 0) {
                 first = rp;
                 jsrcount = n;           /* number left to do! */
             }
@@ -1468,7 +1482,7 @@ void handlejsrs(struct blitzlib *l, const ULONG *relocs, ULONG count)
 {
     do {
         ULONG reloc = *relocs++;
-        UWORD form = libcodew(l, reloc);
+        UWORD form = relocw(l, reloc);
         UWORD tok;
         if ((WORD)form >= 0)
             continue;
@@ -1723,6 +1737,8 @@ static int libfilecheck(UWORD group)
     return 0;
 }
 
+BOOL libkeephelp = FALSE;
+
 /* blitz2.s:6322 loadlibgroup for acidlibs and deflibs (change
    acidlibs-on-demand, design D8): the libraries of the file of group
    (len bytes) one at a time through one temporary buffer, which grows to
@@ -1732,7 +1748,11 @@ static int libfilecheck(UWORD group)
    LIBF_CONSTOK library, whose code the constant evaluation runs in
    place), the rest of its image as in the file; the code of the others
    is read at compile time from the file position in the record
-   (libread).  A library whose image is broken (libhdr_split,
+   (libread).  The header is kept without its help texts (design D5:
+   libhdr_compact, which maps the header's offsets; libhelptext reads a
+   help text from the file), except for a LIBF_CONSTOK library (its code
+   runs in place behind its header), a library libhdr_compact refuses and
+   with libkeephelp.  A library whose image is broken (libhdr_split,
    libhdr_walk) is left out, as one that cannot be read (#3); out of
    memory leaves the library out, with the notice (#369), and the rest of
    the group when the temporary buffer cannot grow. */
@@ -1751,12 +1771,12 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
     if (!fh)
         return;
     for (;;) {
-        ULONG filelen, keep, asize;
+        ULONG filelen, hdr, rest, asize;
         struct libhdr_file f;
         struct libhdr_info info;
         struct librec *rec;
         struct blitzlib *l;
-        BOOL resident;
+        BOOL constok, resident;
 
         if (Read(fh, &filelen, 4) != 4 || !filelen)
             break;
@@ -1777,17 +1797,28 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         if (libhdr_split(buf, filelen, &f) || f.hunk != 32
             || libhdr_walk(buf + 32, f.hunklen, &info))
             continue;                   /* broken: left out */
-        resident = group == LIBG_DEF || (W_(buf + 32 + 12) & LIBF_CONSTOK);
-        keep = resident ? filelen - 32 : info.codestart;
-        asize = sizeof *rec + keep;
+        constok = (W_(buf + 32 + 12) & LIBF_CONSTOK) != 0;
+        resident = group == LIBG_DEF || constok;
+        /* the header: compacted in place (the bytes from the code start
+           on stay), its length the new code start; else as in the file */
+        hdr = 0;
+        if (!constok && !libkeephelp)
+            hdr = libhdr_compact(buf + 32, f.hunklen, buf + f.relocs, f.nrelocs, 1);
+        if (!hdr)
+            hdr = info.codestart;
+        /* behind it, for a library whose code stays in memory, the rest of
+           the image as in the file: code, relocations, HUNK_END */
+        rest = resident ? filelen - 32 - info.codestart : 0;
+        asize = sizeof *rec + hdr + rest;
         rec = doallocmem(asize, MEMF_PUBLIC);
         if (!rec) {
             nomemnote();
             continue;
         }
         l = (struct blitzlib *)(rec + 1);
-        memcpy(l, buf + 32, keep);
-        rec->code = resident ? (UBYTE *)l + info.codestart : NULL;
+        memcpy(l, buf + 32, hdr);
+        memcpy((UBYTE *)l + hdr, buf + 32 + info.codestart, rest);
+        rec->code = resident ? (UBYTE *)l + hdr : NULL;
         rec->filepos = pos - filelen + 32 + info.codestart;
         rec->codeoff = info.codestart;
         rec->allocsize = asize;
@@ -1798,7 +1829,8 @@ static void loadlibfile(ULONG len, UWORD group, struct node **tail)
         rec->hunksize = f.hunklen >> 2;
         l->size = f.hunklen;
         l->nrelocs = f.nrelocs;
-        l->relocs = resident && f.nrelocs ? (ULONG *)((UBYTE *)l + f.relocs - 32) : NULL;
+        l->relocs = resident && f.nrelocs
+                    ? (ULONG *)(rec->code + (f.relocs - 32 - info.codestart)) : NULL;
         (*tail)->next = (struct node *)l;   /* link in. */
         *tail = (struct node *)l;
     }

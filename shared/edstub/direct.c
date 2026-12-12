@@ -49,7 +49,11 @@ int edstub_session(ULONG stack, BOOL debugger, const char *file)
         b2h = 0;
         return rc;
     }
+    edstub_arg = file;
     edstub_init();
+    edstub_arg = NULL;
+    if (edstub_keephelp)
+        b2_keephelp(b2h, TRUE);         /* the test option (edstub.h) */
     nomem(b2_load(b2h));
     b2_ready(b2h, debugger);
     /* the editor's main loop: the program's main */

@@ -396,7 +396,10 @@ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
    which file it came from and how it is freed.  The structure and its
    token table keep the file's layout.  A library of acidlibs or deflibs
    (loadlibfile) has its record at the start of its own allocation: the
-   record and the header (the hunk up to the code start), and for a
+   record and the header (the hunk up to the code start, without its
+   help texts - codeoff, the code start in the file, is then not maxinfo,
+   the end of the header in memory -, except for a LIBF_CONSTOK library,
+   one libhdr_compact refuses and with libkeephelp), and for a
    library whose code stays in memory (LIBF_CONSTOK, deflibs) the rest of
    its image as in the file (code, relocations).  A library of a BigLib
    image in memory (linklibgroup: compilerlib, AB3 mode's four files) has

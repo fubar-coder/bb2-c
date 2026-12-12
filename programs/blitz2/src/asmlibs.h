@@ -190,8 +190,14 @@ UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
 /* 6374 load acidlibs, deflibs (one library at a time, each in an
    allocation of its own; the code of an acidlibs library that is not
-   LIBF_CONSTOK stays in the file) and the blitz libs, then fixlibs */
+   LIBF_CONSTOK stays in the file; the headers without their help texts
+   unless libkeephelp) and the blitz libs, then fixlibs */
 void loadlibs(void);
+/* no asm counterpart (change acidlibs-on-demand, design D5): the headers
+   of acidlibs and deflibs are loaded as in the file, with their help
+   texts (b2_keephelp, a test option of the headless editor); FALSE: the
+   help texts left out (libhdr_compact) */
+extern BOOL libkeephelp;
 /* no asm counterpart (change acidlibs-on-demand, design D6; b2_helptext):
    the help text of the token tok of a library of acidlibs or deflibs from
    the library file into buf (at most size bytes with the NUL; a longer
@@ -232,7 +238,9 @@ void libsdone(void);
    in the file (from the start of its hunk, as the sub records and the
    relocations give them); the code starts at LIBREC(l)->codeoff.
    libread: the bytes [off, off + len) of the library l as in the file
-   into buf (below the code start from its header in memory, the code
+   into buf (below the code start from its header in memory - an offset
+   of the header as in memory: a compacted header's offsets are mapped,
+   only the relocations' positions stay those of the file -, the code
    from memory, from its copy in the library area or from the file,
    opened at the first read of a compile or direct mode line and checked
    against its size and date at the load: compile errors "Library file
