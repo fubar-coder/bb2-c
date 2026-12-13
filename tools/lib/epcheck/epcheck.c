@@ -402,6 +402,18 @@ static unsigned long routine_end(const struct member *m, unsigned long start)
     return end;
 }
 
+/* a marker symbol (BLITZ_EP_CALL) at offset `off`: the branch there is a
+   declared call into an __entrypoint routine */
+static int has_epcall_marker(const struct member *m, unsigned long off)
+{
+    size_t i, l = strlen(EPCHECK_CALL_MARKER);
+
+    for (i = 0; i < m->nsyms; i++)
+        if (m->syms[i].value == off && !strncmp(m->syms[i].name, EPCHECK_CALL_MARKER, l))
+            return 1;
+    return 0;
+}
+
 static long check_member(const struct member *m, FILE *report, long *nroutines)
 {
     size_t lm = strlen(EPCHECK_MARKER), i, j;
@@ -429,7 +441,7 @@ static long check_member(const struct member *m, FILE *report, long *nroutines)
             if (in->off < start || in->off >= end) {
                 /* rule 2: a call or jump into the routine from elsewhere */
                 if (is_branch(mn) && branch_target(m, in->text, &to) && to >= start &&
-                    to < end) {
+                    to < end && !has_epcall_marker(m, in->off)) {
                     fprintf(report, "%s: %lx: %s: a call or jump into the __entrypoint "
                             "routine %s, which keeps no d2-d7/a2 for a caller (a C call, or "
                             "identical code folding of a function with the same body: a "

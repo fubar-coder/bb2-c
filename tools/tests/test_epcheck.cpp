@@ -34,6 +34,7 @@ static const char symtab[] = HEAD
     "00000000 l       .text      0000 21 _ep_c\n"
     "00000000 g       .text      0000 01 ___blitz_entrypoint_ep\n"
     "00000010 l       .text      0000 21 _plain\n"
+    "00000030 l       .text      0000 00 ___blitz_epcall_7\n"
     "00000000         *UND*      0001 81 _g\n"
     "00000000 l       .blitzlib.head 0000 21 _bl_header_0\n";
 
@@ -113,6 +114,15 @@ TEST_CASE("epcheck", "[epcheck]")
     CHECK(strstr(rep, "x.c.obj: 18: bras 0 <_ep>: a call or jump into the __entrypoint routine "
                       "ep, which keeps no d2-d7/a2 for a caller") != NULL);
     CHECK(strstr(rep, "x.c.obj: 10: jsr %pc@(0 <_ep>): a call or jump") != NULL);
+
+    /* the same jsr with a marker symbol at its address (BLITZ_EP_CALL): passes */
+    snprintf(d, sizeof d, HEAD "\nDisassembly of section .text:\n\n"
+             "00000000 <_ep>:\n"
+             "   0:\trts\n"
+             "\n00000010 <_plain>:\n"
+             "  10:\trts\n"
+             "  30:\tjsr %%pc@(0 <_ep>)\n");
+    CHECK(run(symtab, d, &n) == 0);
 
     /* the routine folded into the plain function: fails */
     snprintf(d, sizeof d, HEAD "\nDisassembly of section .text:\n\n"

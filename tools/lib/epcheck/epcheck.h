@@ -7,7 +7,8 @@
  * refuses:
  *   - a routine that writes a6 without saving it at its start (the
  *     register rule needs a6 kept, GCC gives it free in __entrypoint);
- *   - a call or jump into a routine from other code of the object: GCC
+ *   - a call or jump into a routine from other code of the object (except
+ *     a BLITZ_EP_CALL, marked by a ___blitz_epcall_ symbol at the branch): GCC
  *     does not know at the call site that the routine keeps nothing, and
  *     identical code folding would turn a plain function with the same
  *     body into a jump to it (the minimum toolchain does not fold an
@@ -32,6 +33,9 @@ extern "C" {
 
 /* the prefix of the marker symbol of an __entrypoint routine */
 #define EPCHECK_MARKER "___blitz_entrypoint_"
+/* the prefix of the marker symbol BLITZ_EP_CALL puts at its `jsr`: a branch
+   into a routine at such an address is allowed (it declares the clobbers) */
+#define EPCHECK_CALL_MARKER "___blitz_epcall_"
 
 /**
  * @brief Check the __entrypoint routines of an archive or object.
