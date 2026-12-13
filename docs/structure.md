@@ -150,6 +150,8 @@ tools/                       host tools (overview: tools/README.md):
                              sessions, statistics of JUnit files),
                              hdf (AmigaDOS hardfiles: RDB or raw
                              partition, OFS/FFS files read and written),
+                             wbicon (Workbench icons: read, type, default
+                             tool and tool types changed, written),
                              cmdref (the command table of a library file
                              as JSON, the website's command reference),
                              cli (cli.hpp: the command-line shell of the
@@ -183,6 +185,8 @@ tools/                       host tools (overview: tools/README.md):
   xtra/                      .xtra files: dump, check, convert
   hdftool/                   AmigaDOS hardfiles: info, list, cat, check,
                              edit; create (the release's floppy images)
+  wbicon/                    Workbench icons: make (the release's icons),
+                             show
   tedfont/                   TED-C's screen fonts of 256 glyphs: build,
                              check
   ffpref/                    the mathffp reference data: convert; amiga/:

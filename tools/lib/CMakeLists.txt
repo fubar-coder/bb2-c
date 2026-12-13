@@ -42,6 +42,8 @@
 #              dependencies and rules
 #   hdf        AmigaDOS hardfiles: RDB or raw partition, OFS/FFS files read
 #              and written (the setup of the emulation data)
+#   wbicon     Workbench icons (.info): read, type, default tool and tool
+#              types changed, written (the release's icons)
 #   cmdref     the command table of a library file as JSON (the website's
 #              command reference)
 #   cdtable    the CD result table written from a fresh run, keeping the
@@ -135,6 +137,7 @@ add_subdirectory(outmatch)
 add_subdirectory(covmap)
 add_subdirectory(covsel)
 add_subdirectory(hdf)
+add_subdirectory(wbicon)
 add_subdirectory(cmdref)
 add_subdirectory(cdtable)
 add_subdirectory(oracletable)
