@@ -35,8 +35,10 @@ endif()
 include(${PROJECT_SOURCE_DIR}/shared/cov/cov.cmake)
 # blitz2_compile(TARGET): the compiler options of the program's sources
 function(blitz2_compile target)
-	# shared/ab3job: the list of the warnings (warnlist.h, parse.h)
-	target_include_directories(${target} PRIVATE ${BLITZ2_SRC_DIR} ${PROJECT_SOURCE_DIR}/shared/ab3job)
+	# shared/ab3job: the list of the warnings (warnlist.h, parse.h);
+	# shared/libunits: the unit table of a library (asmlibs.c)
+	target_include_directories(${target} PRIVATE ${BLITZ2_SRC_DIR} ${PROJECT_SOURCE_DIR}/shared/ab3job
+		${PROJECT_SOURCE_DIR}/shared/libunits)
 	target_compile_options(${target} PRIVATE
 		-fomit-frame-pointer
 		-fno-strict-aliasing                # raw W_()/L_() accesses to patched templates and loaded images
@@ -80,18 +82,30 @@ endfunction()
 # library area, src/offlist.c: the relocation offsets of a compile in
 # blocks, src/libent.c: the entry table and the tokejsr table of a
 # library (change acidlibs-on-demand)
-# (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
+# (no chunk of blitz2.s; pure C, also compiled by the host test tests/host);
+# shared/libunits/libunits.c: the unit table of a library and the placement
+# of a unit with its closure (change compilerlib-routine-linking; also
+# compiled by the host tool blitzlib units and its tests)
 set(blitz2_core_sources ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
 	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
-	${glue_sources})
+	${PROJECT_SOURCE_DIR}/shared/libunits/libunits.c ${glue_sources})
 # blitz2_core_library(TARGET): the core from those sources
 function(blitz2_core_library target)
 	add_library(${target} STATIC ${blitz2_core_sources})
 	blitz2_compile(${target})
 	# the compiler's own library (libs/compilerlib, #1178), embedded in
-	# asmlibs.c (#embed "compilerlib.big")
+	# asmlibs.c (#embed "compilerlib.big") with its unit table (#embed
+	# "compilerlib.lunits", change compilerlib-routine-linking).  In the
+	# same build step, before the archive: the table belongs to the
+	# library (blitzlib unitmatch: number, code length, CRC-32) and has
+	# room in asmlibs.c (LIBUNITS_MAX); a mismatch leaves the core
+	# unbuilt (tests blitz2_embed_units_broken, blitz2_embed_units_room)
 	target_compile_options(${target} PRIVATE --embed-dir=${COMPILERLIB_DIR})
 	add_dependencies(${target} compilerlib_big)
+	add_custom_command(TARGET ${target} PRE_LINK
+		COMMAND ${BLITZLIB} unitmatch --max-units 64 ${COMPILERLIB_DIR}/compilerlib.lunits
+			${COMPILERLIB_DIR}/compilerlib.big
+		VERBATIM)
 endfunction()
 blitz2_core_library(blitz2_core)
 # the size check of "make smallest code" (src/sizecheck.h, change
@@ -105,7 +119,8 @@ if(BLITZ2_SIZECHECK)
 	blitz2_core_library(blitz2_core_sizecheck)
 	target_compile_definitions(blitz2_core_sizecheck PRIVATE BLITZ2_SIZECHECK=1)
 endif()
-set_property(SOURCE src/asmlibs.c APPEND PROPERTY OBJECT_DEPENDS ${COMPILERLIB_DIR}/compilerlib.big)
+set_property(SOURCE src/asmlibs.c APPEND PROPERTY OBJECT_DEPENDS ${COMPILERLIB_DIR}/compilerlib.big
+	${COMPILERLIB_DIR}/compilerlib.lunits)
 if(BLITZ2_COVERAGE)
 	cov_exclude(${glue_sources})  # their entry stubs load a4
 endif()
@@ -350,6 +365,20 @@ add_test(NAME blitz2_checkcore_broken_extbb2 COMMAND ${CMAKE_COMMAND}
 set_tests_properties(blitz2_checkcore_broken_extbb2 PROPERTIES
 	PASS_REGULAR_EXPRESSION "BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/ext_bb2\\.c"
 	FAIL_REGULAR_EXPRESSION "/src/ext\\.h")
+
+# the check of compilerlib's unit table in the step of the core (the
+# PRE_LINK command of blitz2_core_library, blitzlib unitmatch) with broken
+# input: compilerlib's table against another library's code (the test
+# library libs/tests/unitlib: other number, length and CRC-32, each named),
+# and a table with more units than asmlibs.c has room for
+add_test(NAME blitz2_embed_units_broken COMMAND ${BLITZLIB} unitmatch --max-units 64
+	${COMPILERLIB_DIR}/compilerlib.lunits ${CMAKE_BINARY_DIR}/libs/tests/unitlib/unitlib.obj)
+set_tests_properties(blitz2_embed_units_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"the table is for library 64030, the library is 64029\n.*the table is for [$][0-9A-F]+ bytes of code, the library has [$][0-9A-F]+\n.*the table is for code of CRC-32 [$][0-9A-F]+, the library's is [$][0-9A-F]+\n")
+add_test(NAME blitz2_embed_units_room COMMAND ${BLITZLIB} unitmatch --max-units 4
+	${COMPILERLIB_DIR}/compilerlib.lunits ${COMPILERLIB_DIR}/compilerlib.big)
+set_tests_properties(blitz2_embed_units_room PROPERTIES PASS_REGULAR_EXPRESSION
+	"compilerlib\\.lunits: [0-9]+ units, more than 4\n")
 
 # the host tests of src/libhdr.c, src/libcode.c and src/libent.c on the
 # built library files (tests/host/CMakeLists.txt builds them; their tests
