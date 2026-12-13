@@ -2,7 +2,9 @@
    Everything goes into ONE code hunk, like a library built by Blitz2:
      header + token table      (.blitzlib.head, definition order)
      code, constants, data     (.text, .rodata, .data, .bss)
-     error check routines      (.blitzlib.errchk; header field `error`)  */
+     error check routines      (.blitzlib.errchk; header field `error`;
+                               .blitzlib.errchk.NAME in a library linked
+                               by units, BLITZLIB_UNITS in blitzlib.h)  */
 OUTPUT_FORMAT("amiga")
 OUTPUT_ARCH(m68k)
 SECTIONS
@@ -18,7 +20,7 @@ SECTIONS
     *(.bss) *(.bss.*) *(COMMON)
     . = ALIGN(2);
     _blitz_errchk_start = .;
-    KEEP(*(.blitzlib.errchk))
+    KEEP(*(.blitzlib.errchk .blitzlib.errchk.*))
     . = ALIGN(4);
   }
   /DISCARD/ : { *(.comment) *(.stab) *(.stabstr) *(.debug*) }

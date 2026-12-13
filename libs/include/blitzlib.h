@@ -310,6 +310,16 @@ typedef void *bl_addr;
 /* debug-only error check routines: placed after `error`, cut away by the
    compiler when the debugger is off. */
 #define BLITZ_ERRCHK __attribute__((section(".blitzlib.errchk"), used))
+/* the section of the error check routine `name` of BLITZ_ERRCHK_ASM: in a
+   library linked by units (blitz_library(... UNITS), which defines
+   BLITZLIB_UNITS; change compilerlib-routine-linking) a section of its
+   own, .blitzlib.errchk.NAME, a unit of its own; else .blitzlib.errchk */
+#ifdef BLITZLIB_UNITS
+#define BL_ERRCHK_NAMED_(name) \
+    __attribute__((section(".blitzlib.errchk." #name), used))
+#else
+#define BL_ERRCHK_NAMED_(name) BLITZ_ERRCHK
+#endif
 /* start of the error check area, for the `error` header field */
 extern char blitz_errchk_start[];
 #define BLITZ_ERROR_AREA blitz_errchk_start
@@ -984,9 +994,10 @@ ULONG bl_basejsr_clang(const void *base, int off, struct bl_regs *r);
    a trap; `name` only names the block (the static function
    bl_errchk_asm_name, BL_ASM_FUNC_, which starts at the block's first
    byte).  A library writes no section directive of its own (#1057, the
-   build checks it: cmake/check-asm-sections.cmake). */
+   build checks it: cmake/check-asm-sections.cmake).  In a library linked
+   by units the block is a unit of its own (BL_ERRCHK_NAMED_). */
 #define BLITZ_ERRCHK_ASM(name, text)                                        \
-    BL_ASM_FUNC_(static BLITZ_ERRCHK, bl_errchk_asm_##name, text "\n")
+    BL_ASM_FUNC_(static BL_ERRCHK_NAMED_(name), bl_errchk_asm_##name, text "\n")
 
 /* A routine in assembler, BLITZ_ASM_ROUTINE(entry, "text"): by nature (stack
    pointer, exception frames, hardware) or for speed on a hot path measured
