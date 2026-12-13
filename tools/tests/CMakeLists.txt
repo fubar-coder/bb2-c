@@ -4,13 +4,22 @@ foreach(t hunk biglib hunkcheck vasmlisting sha256 checklabels asmcmp mktestdata
 		bbdetok statline outmatch oracletable prevcmp previntended epcheck rpcheck bytepatch
 		blitzlib blitztokens checkdata bb22 blitzres tedfont cmdref cdtable bugorigcmp
 		teststats covmap covsel hdf corpusexpect perfbudget amiga_emulation siteexamples
-		testtoml testconf testpp testjudge testreg exprmatrix toklist ffpref libunits)
+		testtoml testconf testpp testjudge testreg exprmatrix toklist ffpref)
 	add_executable(test_${t} test_${t}.cpp)
 	target_link_libraries(test_${t} PRIVATE lib_${t} lib_hunk snitch::snitch)
 	target_compile_options(test_${t} PRIVATE -Wall -Wextra)
 	set_target_properties(test_${t} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 	add_test(NAME ${t} COMMAND test_${t})
 endforeach()
+
+# the unit table and the placement of a unit's closure (lib/libunits,
+# shared/libunits): constructed input here; the built test library
+# libs/tests/unitlib ("[files]") in the m68k build's test libunits_files
+add_executable(test_libunits test_libunits.cpp)
+target_link_libraries(test_libunits PRIVATE lib_libunits lib_hunk snitch::snitch)
+target_compile_options(test_libunits PRIVATE -Wall -Wextra)
+set_target_properties(test_libunits PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME libunits COMMAND test_libunits "~[files]")
 
 # the replies of Amiberry 8.5 the crash check reads, recorded (change crash-detection)
 target_compile_definitions(test_amiga_emulation PRIVATE
