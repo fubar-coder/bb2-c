@@ -70,9 +70,11 @@ EndIf
 nlines=loadtext{name$}
 If nlines<0 Then NPrint "Can't read ",name$ : End
 
+; the longest item ends in spaces: the width of a menu is that of its longest
+; text, and the shortcut (Amiga key and letter) is drawn over its right end
 MenuTitle 0,0,"Project"
 MenuItem 0,0,0,0,"Load...","O"
-MenuItem 0,0,0,1,"Save as...","S"
+MenuItem 0,0,0,1,"Save as...     ","S"
 MenuItem 0,0,0,2,"Quit","Q"
 
 Window 0,20,20,440,160,#flags,name$,1,2

@@ -258,7 +258,8 @@ If NumPars>1 Then tofile$=Par$(2)
 
 InitSound 1,2                        ; two samples of silence
 
-TextGadget 0,60,14,0,1,"Sine|Square|Saw|Triangle|Noise|Organ|Guitar"
+; the texts have one length: a shorter text drawn over a longer one leaves its end
+TextGadget 0,60,14,0,1,"  Sine  | Square |  Saw   |Triangle| Noise  | Organ  | Guitar "
 TextGadget 0,190,14,0,2,"Play"
 TextGadget 0,236,14,0,3,"Stop"
 TextGadget 0,282,14,0,4,"Riff"
@@ -270,8 +271,10 @@ For h=1 To 6                         ; the levels, vertical
   PropGadget 0,236+h*24,34,128,19+h,12,40
 Next
 
+; the longest item ends in spaces: the width of a menu is that of its longest
+; text, and the shortcut (Amiga key and letter) is drawn over its right end
 MenuTitle 0,0,"Project"
-MenuItem 0,0,0,0,"Save 8SVX...","S"
+MenuItem 0,0,0,0,"Save 8SVX...     ","S"
 MenuItem 0,0,0,1,"Quit","Q"
 
 FindScreen 0
