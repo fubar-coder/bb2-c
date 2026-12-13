@@ -48,3 +48,53 @@ add_test(NAME release_no_fetched_inputs COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT
 	-P ${PROJECT_SOURCE_DIR}/cmake/release/pack.cmake)
 set_tests_properties(release_no_fetched_inputs PROPERTIES LABELS release
 	PASS_REGULAR_EXPRESSION "release: no input lies under a fetched directory")
+
+# The emulator checks (label release and emulator; tests/release/emulator.cmake):
+#   release_start_a500, release_start_a1200     blitz2 and TED from the work
+#       disk in DF0:, a program typed, compiled and run, a runtime error
+#       shown by defaultdbug's window, blitz2-compiler from the Extras disk
+#       in DF1:; time limits of design D10 (LIMIT_START, LIMIT_COMPILE,
+#       RELEASE_TIMEOUT)
+#   release_start_broken                        a work disk without acidlibs
+#   release_start_nodebugger_broken             a work disk without
+#       defaultdbug: the program ends silently at its error, no window
+#   release_install_a500, release_install_a1200 Install from the work disk
+#       into TEST:, twice, S: a copy in TEST:
+#   release_install_broken                      an Install without Search
+# hello.bb2: the source of the command-line compile, tokenised as TED saves it
+set(release_hello ${CMAKE_CURRENT_BINARY_DIR}/hello.bb2)
+add_custom_command(OUTPUT ${release_hello}
+	COMMAND ${TEDSRC} tok ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt
+		${CMAKE_CURRENT_SOURCE_DIR}/hello.bas ${release_hello}
+	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/hello.bas ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt
+		${TEDSRC} host_tools
+	COMMENT "Tokenising tests/release/hello.bas"
+	VERBATIM)
+add_custom_target(release_hello ALL DEPENDS ${release_hello})
+
+set(RELEASE_TIMEOUT 400 CACHE STRING "release_start_*, release_install_*: time limit of one emulator session (seconds, design D10)")
+math(EXPR release_limit "${RELEASE_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+set(release_emu_args -DAMIGA_RUN=${AMIGA_RUN} -DMEMDRV=$<TARGET_FILE:memdrv>
+	-DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool -DRELEASE_DIR=${CMAKE_BINARY_DIR}/release
+	-DVERSION=${BB2C_RELEASE_VERSION} -DHELLO=${release_hello} -DTIMEOUT=${RELEASE_TIMEOUT}
+	-DLIMIT_START=145 -DLIMIT_COMPILE=200)
+function(release_emulator_test name mode machine)
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DMODE=${mode} -DMACHINE=${machine}
+		${release_emu_args} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name} ${ARGN}
+		-DREPORT=${CMAKE_CURRENT_BINARY_DIR}/${name}.txt
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/emulator.cmake)
+	set_tests_properties(${name} PROPERTIES LABELS "release;emulator" SKIP_RETURN_CODE 77
+		TIMEOUT ${release_limit})
+endfunction()
+foreach(m a500 a1200)
+	release_emulator_test(release_start_${m} start ${m})
+	release_emulator_test(release_install_${m} install ${m})
+endforeach()
+release_emulator_test(release_start_broken start a1200 -DBROKEN=noacidlibs)
+release_emulator_test(release_start_nodebugger_broken start a1200 -DBROKEN=nodefaultdbug)
+release_emulator_test(release_install_broken install a1200 -DBROKEN=nosearch)
+set_tests_properties(release_start_broken PROPERTIES PASS_REGULAR_EXPRESSION "FAILED:")
+set_tests_properties(release_start_nodebugger_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "no window \"Blitz Debugger\" at the runtime error")
+set_tests_properties(release_install_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "S:User-Startup holds 0 \"Assign Blitz2:\" lines")

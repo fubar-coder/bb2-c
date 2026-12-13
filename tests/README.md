@@ -4633,6 +4633,48 @@ run of that script:
   `release_no_lha_broken`: an `lha` that does not exist must fail naming
   its path.
 
+Emulator tests (labels `release` and `emulator`,
+`tests/release/emulator.cmake`; the work disk in `DF0:` and the Extras
+disk in `DF1:` as read-only copies, so nothing is written to a floppy,
+which the test checks by their SHA-256; `Blitz2:` assigned to `BB2C:`).
+The driver is `memdrv` of the memory test (`tests/memory/memdrv.c`): it
+runs on Kickstart 1.3, which `teddrive` (`tests/ted-ab`) does not; for
+these tests it has the steps `type`, `window`, `gadget`, `press` and
+`windows`.
+
+* `release_start_a500`, `release_start_a1200`: blitz2 started from the
+  work disk, the version requester answered, a three-line program typed
+  (it writes `BB2C release` to `TEST:out.txt`; a program run from the
+  editor prints into TED's CLI window, which the test cannot read), saved
+  to `TEST:`, COMPILE AND RUN; a program with a runtime error typed and
+  run with runtime error checking on (the default): the window `Blitz
+  Debugger` of `defaultdbug`, loaded from the work disk, must open, and its
+  END gadget ends the program; QUIT. Then
+  `BB2C-Extras:blitz2-compiler` compiles `hello.bb2` (`hello.bas`,
+  tokenised in the build) into `TEST:` and the program must print `BB2C
+  release`. Time limits (design D10 of `first-release`): the start to the
+  idle editor 145 s, each COMPILE AND RUN 200 s, the session
+  `RELEASE_TIMEOUT` (400 s). The measured times are in
+  `build/amiga/tests/release/NAME.txt`.
+* `release_start_broken` (a work disk without `acidlibs`) must fail;
+  `release_start_nodebugger_broken` (without `defaultdbug`) must fail with
+  no debugger window: the program ends silently at its error, which is
+  the limitation the module removes.
+* `release_install_a500`, `release_install_a1200`: `S:` assigned to
+  `TEST:s` with a copy of the startup files, `Install` run twice from
+  `BB2C:` into `TEST:Blitz2`; the drawer must hold the work disk's files
+  and `blitz2-compiler` (copied from `BB2C-Extras:`); on the A1200
+  `S:User-Startup` must hold exactly one `Assign Blitz2:` line and
+  `Version` of the copied `blitz2` must read `2.10-c1`; on 1.3
+  `S:Startup-Sequence` stays as it was and no `S:User-Startup` is written,
+  and `Version exec.library 36`, the test `Install` makes, must take its
+  1.3 branch (the line it prints goes to the console: AmigaDOS 1.3 cannot
+  redirect the output of a script's commands). Each run of `Install` is
+  started with `Run`, and `memdrv` waits for the file its wrapper writes
+  at the end.
+  `release_install_broken`: an `Install` without its `Search` must fail
+  (no line added).
+
 The packages built in a fresh clone without fetched material must have
 the same contents as the checkout's; that is a step of `docs/release.md`,
 not a test.
