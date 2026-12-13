@@ -267,6 +267,14 @@ void savefile(void)
     *tstsize3 = reloffs.count;
     if (reloffs.count) {
         ULONG skip = noinits, left = reloffs.count, n = 0;
+        /* DIFF: the original writes every offset with a Write of its own
+           (blitz2.s:6860-6872: sub.l d4,(a1), mywrite of 4 bytes, add.l
+           d4 back), about 3 ms each on a 68000; here the offsets are
+           collected in a small buffer and written when it is full, before
+           the count of the next group and at the end (the same bytes) */
+        ULONG relbuf[128];
+        unsigned nrel = 0;
+
         if (left > RELOC32_GROUP)
             *tstsize3 = RELOC32_GROUP;
         mywrite(fh, tstend, 12);
@@ -275,13 +283,20 @@ void savefile(void)
                 left -= n;
                 n = 0;
                 *tstsize3 = left > RELOC32_GROUP ? RELOC32_GROUP : left;
+                if (nrel)
+                    mywrite(fh, relbuf, nrel * 4);
+                nrel = 0;
                 mywrite(fh, tstsize3, 8);   /* count, hunk 0 */
             }
-            *off -= skip;
-            mywrite(fh, off, 4);
-            *off += skip;
+            relbuf[nrel++] = *off - skip;
+            if (nrel == sizeof relbuf / sizeof relbuf[0]) {
+                mywrite(fh, relbuf, sizeof relbuf);
+                nrel = 0;
+            }
             n++;
         }
+        if (nrel)
+            mywrite(fh, relbuf, nrel * 4);
         *tstsize3 = 0;
         mywrite(fh, tstsize3, 4);
     }
