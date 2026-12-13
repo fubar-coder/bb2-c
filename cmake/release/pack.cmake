@@ -1,7 +1,8 @@
 # pack.cmake - the release packages (change first-release; the target
 # release-packages of cmake/release.cmake, docs/release.md):
 #   OUT/icons/           the icons, made by wbicon from the original icons
-#                        of archive/sources/ (the list "the icons" below)
+#                        of archive/sources/ and the pixel grids of
+#                        cmake/release/icons/ (the list "the icons" below)
 #   OUT/stage/work/      the files of the work disk (volume BB2C), with the
 #                        drawer Examples (the examples of examples/, each
 #                        NAME.bb2 with a project icon)
@@ -36,35 +37,45 @@ set(rel ${SRC}/cmake/release)
 set(stage ${OUT}/stage)
 set(rwe_sets rwe-1999 rwe-1999-eval rwe-1999-ahi)
 
-# ---- the icons: NAME|SOURCE|the options of wbicon make, separated by ^.
-# The original ReadMe icon's image for all (archive/sources/ted-1.1/
-# README.info; the archive has no disk icon or script icon of its own):
-# ReadMe.info shown with More (SYS:Utilities/More on Workbench 1.3 and
-# 3.1), Disk.info with the default tool of Workbench's own disk icons,
-# Install.info started by the Installer (SYS:Utilities/Installer, AmigaOS
-# 2.1 and later), Install-Shell.info by IconX (C:IconX on 1.3 and later;
-# DELAY in ticks: its window stays 15 s after the script).  blitz2.info is
-# the original tool icon, unchanged (an input below).  Positions: blitz2
-# 18,14 and ReadMe 92,14 (the originals'), Install and Install-Shell beside
-# them.
-set(icon_image ${SRC}/archive/sources/ted-1.1/README.info)
+# ---- the icons: NAME|HOW|SOURCE|the options of wbicon, separated by ^.
+# HOW make: SOURCE's image (an icon of archive/sources/); HOW draw: SOURCE
+# a pixel grid of cmake/release/icons/ (a selected image with --selected),
+# drawn for the port (design, "Later decisions"; no image of Commodore's
+# icons).  ReadMe.info a sheet of text (text.txt), shown with More
+# (SYS:Utilities/More on Workbench 1.3 and 3.1); Disk.info of each disk a
+# floppy with the image of the BB2 icon on its label (disk.txt, the Extras
+# disk's with a plus, disk-extras.txt), with the default tool of
+# Workbench's own disk icons; Install.info started by the Installer
+# (SYS:Utilities/Installer, AmigaOS 2.1 and later) and Install-Shell.info
+# by IconX (C:IconX on 1.3 and later; DELAY in ticks: its window stays
+# 15 s after the script) with the image of the original ReadMe icon
+# (archive/sources/ted-1.1/README.info, a computer: the scripts set up
+# the program).  blitz2.info is the original tool icon, unchanged (an
+# input below).  Positions in a row: blitz2 18,14 and ReadMe at x 92 (the
+# originals'), Install, Install-Shell and Examples beside them; the drawn
+# icons, lower than the 23 rows of the others, lower down by the
+# difference, so that all names stand on one line.
+set(grids ${rel}/icons)
+set(script_image ${SRC}/archive/sources/ted-1.1/README.info)
 set(icons
-	"ReadMe.info|${icon_image}|--type^project^--tool^SYS:Utilities/More"
-	"Disk.info|${icon_image}|--type^disk^--tool^SYS:System/DiskCopy^--no-position"
-	"Install.info|${icon_image}|--type^project^--tool^SYS:Utilities/Installer^--tooltype^APPNAME=Blitz Basic 2^--position^166^14^--stack^16384"
-	"Install-Shell.info|${icon_image}|--type^project^--tool^C:IconX^--tooltype^DELAY=750^--position^250^14")
+	"ReadMe.info|draw|${grids}/text.txt|--type^project^--tool^SYS:Utilities/More^--position^92^17"
+	"Disk.info|draw|${grids}/disk.txt|--type^disk^--tool^SYS:System/DiskCopy"
+	"Disk-Extras.info|draw|${grids}/disk-extras.txt|--type^disk^--tool^SYS:System/DiskCopy"
+	"Install.info|make|${script_image}|--type^project^--tool^SYS:Utilities/Installer^--tooltype^APPNAME=Blitz Basic 2^--position^166^14^--stack^16384"
+	"Install-Shell.info|make|${script_image}|--type^project^--tool^C:IconX^--tooltype^DELAY=750^--position^250^14")
 # The examples (first-release design D12): the drawer Examples beside the
-# others, each example NAME.bb2 with a project icon that opens it in
-# blitz2 (default tool blitz2:blitz2, the image of the original source icon
+# others (a drawer, drawer.txt, pulled out when selected, drawer-open.txt),
+# each example NAME.bb2 with a project icon that opens it in blitz2
+# (default tool blitz2:blitz2, the image of the original source icon
 # archive/sources/ted-1.1/src.info), four in a row in the drawer window.
 set(example_image ${SRC}/archive/sources/ted-1.1/src.info)
 string(REPLACE "^" ";" examples "${EXAMPLES}")
-list(APPEND icons "Examples.info|${example_image}|--type^drawer^--position^334^14")
+list(APPEND icons "Examples.info|draw|${grids}/drawer.txt|--type^drawer^--selected^${grids}/drawer-open.txt^--position^334^16")
 set(n 0)
 foreach(e IN LISTS examples)
 	math(EXPR x "10 + (${n} % 4) * 90")
 	math(EXPR y "5 + (${n} / 4) * 34")
-	list(APPEND icons "Examples/${e}.bb2.info|${example_image}|--type^project^--tool^blitz2:blitz2^--position^${x}^${y}")
+	list(APPEND icons "Examples/${e}.bb2.info|make|${example_image}|--type^project^--tool^blitz2:blitz2^--position^${x}^${y}")
 	math(EXPR n "${n} + 1")
 endforeach()
 
@@ -93,7 +104,7 @@ set(inputs
 	"extras|RUNTIME-LIBRARY-EXCEPTION|${SRC}/RUNTIME-LIBRARY-EXCEPTION"
 	"extras|ReadMe|${OUT}/ReadMe"
 	"extras|ReadMe.info|${OUT}/icons/ReadMe.info"
-	"extras|Disk.info|${OUT}/icons/Disk.info"
+	"extras|Disk.info|${OUT}/icons/Disk-Extras.info"
 	"lha|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler")
 foreach(e IN LISTS examples)
 	list(APPEND inputs "work|Examples/${e}.bb2|${EXAMPLES_DIR}/${e}.bb2"
@@ -124,21 +135,31 @@ endforeach()
 list(REMOVE_DUPLICATES fetched)
 foreach(i IN LISTS inputs icons)
 	string(REPLACE "|" ";" i "${i}")
-	if(i MATCHES "^[^;]*\\.info;")   # an icon: its source
-		list(GET i 1 file)
+	if(i MATCHES "^[^;]*\\.info;(make|draw);")   # an icon: its source and the files of its options
+		list(GET i 2 files)
+		list(GET i 3 args)
+		string(REPLACE "^" ";" args "${args}")
+		foreach(a IN LISTS args)
+			if(IS_ABSOLUTE "${a}")
+				list(APPEND files ${a})
+			endif()
+		endforeach()
 	else()
-		list(GET i 2 file)
+		list(GET i 2 files)
 	endif()
-	set(paths ${file})
-	if(EXISTS ${file})
-		file(REAL_PATH ${file} real)
-		list(APPEND paths ${real})
-	endif()
+	set(paths)
+	foreach(file IN LISTS files)
+		list(APPEND paths ${file})
+		if(EXISTS ${file})
+			file(REAL_PATH ${file} real)
+			list(APPEND paths ${real})
+		endif()
+	endforeach()
 	foreach(p IN LISTS paths)
 		foreach(f IN LISTS fetched)
 			string(FIND "${p}/" "${f}/" at)
 			if(at EQUAL 0)
-				message(FATAL_ERROR "release: the input ${file} lies under the fetched directory ${f} "
+				message(FATAL_ERROR "release: the input ${p} lies under the fetched directory ${f} "
 					"(cmake/fetch-originals.cmake): the packages hold only what this repository "
 					"builds or holds")
 			endif()
@@ -176,10 +197,11 @@ file(MAKE_DIRECTORY ${OUT}/icons/Examples)
 foreach(i IN LISTS icons)
 	string(REPLACE "|" ";" i "${i}")
 	list(GET i 0 name)
-	list(GET i 1 source)
-	list(GET i 2 args)
+	list(GET i 1 how)
+	list(GET i 2 source)
+	list(GET i 3 args)
 	string(REPLACE "^" ";" args "${args}")
-	execute_process(COMMAND ${WBICON} make ${source} ${OUT}/icons/${name} ${args}
+	execute_process(COMMAND ${WBICON} ${how} ${source} ${OUT}/icons/${name} ${args}
 		RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE out)
 	if(rc)
 		message(FATAL_ERROR "release: the icon ${name} cannot be made (${WBICON}):\n${out}")

@@ -9,8 +9,10 @@
 #                               deflibs on the work disk (adf), an Extras
 #                               disk without blitz2-compiler (extras), an
 #                               archive without ted (lha), the original
-#                               ReadMe icon on the work disk (icon), another
-#                               example as Examples/hello.bb2 (example); must
+#                               ReadMe icon on the work disk (icon), a
+#                               drawer icon without its open image (drawer),
+#                               another example as Examples/hello.bb2
+#                               (example); must
 #                               fail naming the file
 #   release_readme(_broken)     the ReadMe: line length, no @NAME@ left, what
 #                               it must name (host/test_release_readme)
@@ -34,7 +36,10 @@ release_host_test(release_packages_broken_adf test_release_packages "[broken-adf
 release_host_test(release_packages_broken_extras test_release_packages "[broken-extras]")
 release_host_test(release_packages_broken_lha test_release_packages "[broken-lha]")
 release_host_test(release_packages_broken_icon test_release_packages "[broken-icon]")
+release_host_test(release_packages_broken_drawer test_release_packages "[broken-drawer]")
 release_host_test(release_packages_broken_example test_release_packages "[broken-example]")
+set_tests_properties(release_packages_broken_drawer PROPERTIES
+	PASS_REGULAR_EXPRESSION "the work disk: Examples.info: not the image drawn in drawer.txt and drawer-open.txt \\(the selected image\\)")
 set_tests_properties(release_packages_broken_example PROPERTIES
 	PASS_REGULAR_EXPRESSION "the work disk: Examples/hello.bb2 differs from")
 set_tests_properties(release_packages_broken_adf PROPERTIES

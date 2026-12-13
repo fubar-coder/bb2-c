@@ -354,8 +354,8 @@ with it in the LHA's `Blitz2/`), and "no examples" of Q4 (a) became "not
 the original examples". Each example gets a project icon made by
 `tools/wbicon` with the image of `archive/sources/ted-1.1/src.info` and
 the default tool `blitz2:blitz2`, so that a double click opens it in the
-editor after `Blitz2:` is assigned; the drawer icon `Examples.info` has
-the same image (the archive has no drawer icon) (task 7.4).
+editor after `Blitz2:` is assigned; the drawer icon `Examples.info` is a
+drawer drawn for the port (task 7.4; "The icons drawn for the port").
 `Point: an example fails on the A500 with Kickstart 1.3 — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
 ## Risks / Trade-offs
@@ -588,6 +588,22 @@ reworded; the consequences are the planner's reading):
   icon" and its unchanged `ReadMe.info` (a later answer for the same
   case); `blitz2.info` stays unchanged. Findings: "The icons and the
   install scripts after the Amiberry test".
+- `rounds/first-release/decisions.md`, "2026-12-13 Release icons: text
+  and drawer icons drawn for the port, disks with the BB2 icon": "Für die
+  Disks würde ich das BB2-Icon verwenden. Ok, Schublade eigene Icons,
+  machen wir das so." (after the user's "Für das ReadMe wäre ein Symbol
+  gut, das wie eine Text-Datei aussieht. Für einen Ordner wäre das
+  Standard-Ordner-Symbol angemessen" and the coordinator's note that
+  Commodore's icons are not shipped without an explicit decision); for
+  the disk icon refined the same day (the coordinator's message, the
+  user's words): "Disk: Vielleicht eine Kombination aus Disk und dem
+  BB2-Icon? Um es vom Original BB2-Icon zu unterscheiden." So `ReadMe.info`
+  is a text-file icon and `Examples.info` a drawer icon with an open image,
+  both drawn for the port; `Disk.info` of both disks a floppy drawn for the
+  port with the BB2 icon's image on its label; no image of Commodore's
+  icons is shipped; the installed drawer on the hard disk keeps the
+  system's default drawer icon (the Installer's `(infos)`). Task 2.10,
+  findings "The icons drawn for the port".
 
 ## Answers to the open questions A-E (2026-12-13)
 
@@ -681,10 +697,10 @@ was changed accordingly (commit "Install of the release works on AmigaDOS
 
 **The icons and the install scripts after the Amiberry test
 (2026-12-13).** The icons are made in the build by the host tool
-`tools/wbicon` (logic `tools/lib/wbicon`, rule 6) from the original ReadMe
-icon `archive/sources/ted-1.1/README.info`: its image for every new icon,
-since the archive has no disk or script icon of its own
-(`reports/icons.md` lists each icon). Workbench 1.3 and 3.1 both have the
+`tools/wbicon` (logic `tools/lib/wbicon`, rule 6): the install scripts'
+with the image of the original ReadMe icon
+`archive/sources/ted-1.1/README.info`, the others drawn for the port
+("The icons drawn for the port"; `reports/icons.md` lists each icon). Workbench 1.3 and 3.1 both have the
 default tools `SYS:Utilities/More`, `SYS:System/DiskCopy` (also the
 default tool of their own disk icons) and `C:IconX`; 3.1 has
 `SYS:Utilities/Installer` (read on the hardfiles with `hdftool`, checked
@@ -705,6 +721,24 @@ session with a writable copy of the Workbench hardfile, not committed:
 the whole Novice run went through and appended `;BEGIN Blitz2`,
 `Assign Blitz2: "TEST:Blitz2"`, `;END Blitz2`); the committed test on the
 read-only Workbench cancels that write (`reports/installer.md`).
+
+**The icons drawn for the port (task 2.10, 2026-12-13).** `ReadMe.info`,
+`Examples.info` and the two `Disk.info` are drawn as text: a pixel grid
+in `cmake/release/icons/` (one character per pixel: `.` and the pens
+`1`-`3`), which `wbicon draw` turns into the icon's image in the build.
+The pens of a 2-plane icon change colour between Workbench 1.3 (blue,
+white, black, orange) and 2.0 on (grey, black, white, blue): pens 1 and
+2 swap white and black. The drawn icons follow the original BB2 icons:
+outlines in pen 1, surfaces in pen 2, details in pen 3, so on 1.3 they
+show light lines on dark surfaces and on 3.1 black lines on white
+surfaces, the way `blitz2.info` itself changes; each part stands out on
+both backgrounds. The disk icon's label holds the BB2 icon's image
+unchanged (its rows 2-20, columns 1-44); the host check compares it with
+`blitz2.info`. The Extras disk's floppy has a plus beside the shutter.
+`Install.info` and `Install-Shell.info` keep the image of the original
+ReadMe icon (a computer): the scripts set the program up, and their icons
+stay apart from the ReadMe's text icon. Seen in the emulator on the A500
+with Workbench 1.3 and the A1200 with Workbench 3.1 (`reports/icons.md`).
 
 **The launcher assigns `Blitz2:` (#1376, 2026-12-13).** After the user's
 install test the launcher `blitz2` assigns `Blitz2:` to the directory it
