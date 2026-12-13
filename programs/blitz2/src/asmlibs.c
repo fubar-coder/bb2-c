@@ -11,6 +11,7 @@
 #include "libhdr.h"
 #include "libent.h"
 #include "libcode.h"
+#include "libunits.h"
 
 /* ================================================================ data */
 
@@ -880,7 +881,9 @@ UWORD getap(UWORD *type)
 /* ============================================================ libraries */
 
 /* blitz2.s:5826 resetlibs.  The relocations kept from the last pass
-   freed (libforget: the copies of this pass replace them) */
+   freed (libforget: the copies of this pass replace them); no unit of a
+   library with a unit table placed (libunitsreset, change
+   compilerlib-routine-linking) */
 void resetlibs(void)
 {
     struct blitzlib *l;
@@ -890,6 +893,7 @@ void resetlibs(void)
         l->flags &= ~LIBF_USED;
         libforget(l);
     }
+    libunitsreset();
 }
 
 /* blitz2.s:5835 usevars */
@@ -1268,6 +1272,13 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
             varoff += 4;
     }
 
+    /* DIFF (change compilerlib-routine-linking, design D5): a library
+       with a unit table (compilerlib) is not copied whole at its first
+       use; libunitaddr places a unit with its closure at the first call
+       of an entry in it.  Its use, variable slot and init/finit stay */
+    if (libunitsof(l))
+        goto varslot;
+
     /* change acidlibs-on-demand (design D3 (a)): the code and the
        relocations of a library whose code is in the file read into a
        temporary buffer, which is its code (LIBREC's code) until the
@@ -1349,6 +1360,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     }
 
     /* @5959 var slot */
+varslot:
     if (l->varkind == 0) {
         l->varoff = 0;
     } else {
@@ -1486,7 +1498,11 @@ ULONG tokecode(UWORD tok, UWORD form)
     if ((libcodew(bl, off) & 0xf000) == 0xa000)
         goto go4it;
 penis:
-    return off - LIBREC(bl)->codeoff + bl->outaddr;
+    /* DIFF (change compilerlib-routine-linking): the address from
+       libunitaddr, which places the unit of a library with a unit table
+       (compilerlib) at its first call; off - codeoff + outaddr as the
+       original for every other library */
+    return libunitaddr(bl, off);
 go4it:
     return putcode_cute(bl, sub);
 
@@ -1733,6 +1749,134 @@ static UBYTE compilerlibs[] __attribute__((aligned(4))) = {
 #embed "compilerlib.big"
     , 0, 0, 0, 0
 };
+
+/* No asm counterpart (change compilerlib-routine-linking, design D3,
+   D5): compilerlib's unit table (libs/compilerlib/compilerlib.lunits,
+   written by blitzlib units; shared/libunits/libunits.h), embedded beside
+   it.  The build checks that it belongs to compilerlib.big (blitzlib
+   unitmatch: number, code length, CRC-32, at most LIBUNITS_MAX units;
+   programs/blitz2/CMakeLists.txt).  compilerlib is the only library with
+   a table: libunitsof gives NULL for every other one, which is linked
+   whole as before. */
+static const UBYTE compilerunits[] __attribute__((aligned(4))) = {
+#embed "compilerlib.lunits"
+};
+
+/* the room for the addresses of compilerlib's units (blitzlib unitmatch
+   --max-units in the build) */
+#define LIBUNITS_MAX 64
+
+/* a library with a unit table: the table and the program address of each
+   unit in this pass (0: not placed; libunits_place).  Kept here, not in
+   struct blitzlib or struct librec (design D5 has them there): the
+   structure's layout is the library file's (its sub table follows at 48)
+   and a BigLib image's record fills the 32 bytes of its hunk header */
+struct libunitsat {
+    struct blitzlib *lib;               /* NULL: no table attached */
+    struct libunits t;
+    uint32_t addr[LIBUNITS_MAX];
+};
+static struct libunitsat compilerunitsat;
+
+/* compilerlib's table attached to its library (fixlibs, after every
+   load): only if the table reads and names the library's number and the
+   length of its code.  blitz2 never computes the CRC-32 over a library's
+   code (design D3: the build compares it); a table that does not match
+   is ignored and the library linked whole. */
+static void libunitsattach(void)
+{
+    struct blitzlib *l = (struct blitzlib *)(compilerlibs + 4 + 32);
+    struct libunitsat *u = &compilerunitsat;
+
+    u->lib = NULL;
+    if (libunits_read(&u->t, compilerunits, sizeof compilerunits)
+        || u->t.nunits > LIBUNITS_MAX
+        || !libunits_match(&u->t, (uint16_t)l->libnum, l->size - LIBREC(l)->codeoff, NULL))
+        return;
+    u->lib = l;
+    libunitsreset();
+}
+
+struct libunitsat *libunitsof(struct blitzlib *l)
+{
+    return compilerunitsat.lib == l && l ? &compilerunitsat : NULL;
+}
+
+void libunitsreset(void)
+{
+    if (compilerunitsat.lib)
+        memset(compilerunitsat.addr, 0, sizeof compilerunitsat.addr);
+}
+
+/* libunits_place's work on the program (design D5): a unit copied to
+   the library area by uselib3a's rule (from data1at on nothing is
+   copied: nomemleft, the sizes still count), its relocated longs written
+   where it was copied, a program relocation for each */
+static void unitcopy(void *ctx, uint32_t off, uint32_t len, uint32_t dest)
+{
+    ULONG cp = 0;
+
+    if (dest < data1at) {
+        cp = (data1at - dest + 1) & ~1UL;
+        if (cp > len)
+            cp = len;
+        libread(ctx, off, (void *)dest, cp);
+    }
+    if (cp < len)
+        nomemleft = -1;
+}
+
+static uint32_t unitreadl(void *ctx, uint32_t off)
+{
+    return libcodel(ctx, off);
+}
+
+static void unitwritel(void *ctx, uint32_t dest, uint32_t value)
+{
+    (void)ctx;
+    if (!nomemleft)
+        L_(dest) = value;
+}
+
+static void unitreloc(void *ctx, uint32_t dest)
+{
+    (void)ctx;
+    addoff2(dest - pcat);
+}
+
+/* No asm counterpart (change compilerlib-routine-linking): asmlibs.h.
+   The program address of offset off of library l; places the unit of a
+   library with a unit table with its closure at its first call */
+ULONG libunitaddr(struct blitzlib *l, ULONG off)
+{
+    struct libunitsat *u = libunitsof(l);
+    struct libunits_ops ops = { l, unitcopy, unitreadl, unitwritel, unitreloc };
+    uint32_t n, a, at;
+
+    if (!u)
+        return off - LIBREC(l)->codeoff + l->outaddr;
+    n = libunits_find(&u->t, off);
+    if (n == LIBUNITS_NONE)
+        internalerr();          /* not reached: the build puts every entry in a unit */
+    if (dirmode) {
+        /* design D6: a placed unit in the program; else the resident
+           copy, where the unit has no relocation (none in its closure
+           then); else as a library the program does not use */
+        if (u->addr[n])
+            return (u->addr[n] & ~1UL) + (off - libunits_start(&u->t, n));
+        if (LIBREC(l)->code && libunits_relfirst(&u->t, n) == libunits_relend(&u->t, n))
+            return libcodeaddr(l, off);
+        dirliberr();
+    }
+    /* design D5: never placed while an expression tree is built (its code
+       is written at the replay); not reached */
+    if (exprtree_building() && !exprtree_replaying())
+        internalerr();
+    at = lib;
+    a = libunits_place(&u->t, u->addr, n, &at, &ops);
+    lib = at;
+    return a + (off - libunits_start(&u->t, n));
+}
 
 /* The files acidlibs and deflibs (no asm counterpart; change
    acidlibs-on-demand, design D7): their names, their size and date when
@@ -2213,6 +2357,9 @@ void fixlibs(void)
                 && o->firsttoken < l->lasttoken)
                 l->lasttoken = o->firsttoken;
     }
+
+    /* change compilerlib-routine-linking: compilerlib's unit table */
+    libunitsattach();
 
     /* a library file of the mode is missing: the compile reports it
        (ext_compilestart) before memlib or ffplib are used */

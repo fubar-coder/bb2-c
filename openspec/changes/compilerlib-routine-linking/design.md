@@ -444,3 +444,19 @@ the trial builds):
   .text.bl_asm_q48add to .text.bl_asm_q48mull`. objdump calls the
   PC-relative relocation of the Amiga hunk object `RELRELOC16`; every
   type other than `RELOC32` counts.
+- **Where blitz2 keeps the table (task 2.2).** D5 puts the table and the
+  per-pass unit addresses into `struct blitzlib`; its layout is the
+  library file's (the sub table follows at offset 48) and the record of a
+  BigLib image in memory (`struct librec`) fills the 32 bytes of its hunk
+  header, so neither has room. `asmlibs.c` keeps them beside the embedded
+  table (`struct libunitsat`, `libunitsof`), attached in `fixlibs` after
+  every load; the room for compilerlib's unit addresses is 64
+  (`LIBUNITS_MAX`), checked in the build (`blitzlib unitmatch
+  --max-units 64` in the step of the core).
+- **Direct mode (task 4.3).** A direct-mode line is compiled by the
+  original evaluator path for some operations: `r=x*y` of two Quicks
+  calls lmullib's `quickmult` there, not compilerlib, so the test of D6
+  uses the routines of a Quick under a Long type so far (`n=k*x`:
+  mixmult, `m=k/x`: lqdiv), which reach compilerlib in direct mode. The
+  previous blitz2 gives the same results (the tests run with the prev
+  build's compiler in a scratch environment: both pass).

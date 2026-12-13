@@ -256,6 +256,20 @@ void libread(struct blitzlib *l, ULONG off, void *buf, ULONG len);
 UWORD libcodew(struct blitzlib *l, ULONG off);
 ULONG libcodel(struct blitzlib *l, ULONG off);
 ULONG libcodeaddr(struct blitzlib *l, ULONG off);
+
+/* No asm counterpart (change compilerlib-routine-linking, design D5, D6):
+   libunitaddr: the program address of the library offset off (a routine
+   the code calls).  A library without a unit table: off in its copy
+   (uselib3a), as the original computed it.  One with a table
+   (compilerlib): the unit that holds off is placed with its closure into
+   the library area at its first call in a pass (shared/libunits); in
+   direct mode a placed unit's address, else the resident copy for a unit
+   without relocations, else dirliberr.  libunitsof: the unit table of
+   library l, NULL without one; libunitsreset: no unit placed (a new
+   pass, resetlibs). */
+ULONG libunitaddr(struct blitzlib *l, ULONG off);
+struct libunitsat *libunitsof(struct blitzlib *l);
+void libunitsreset(void);
 /* 6653 free all memory used by libs */
 void freelibs(void);
 /* 6680 free the non-resident macros (after lastresmac) */

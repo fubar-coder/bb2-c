@@ -1244,10 +1244,12 @@ static void doajsr2(struct blitzlib *bl, ULONG off)
         } while ((LONG)off < end);
         return;
     }
-    /* .notin */
+    /* .notin; DIFF (change compilerlib-routine-linking): the address
+       from libunitaddr, which places the unit of a library with a unit
+       table at its first call */
     pokewd(0x4eb9);
     addoff();
-    pokel(off - LIBREC(bl)->codeoff + bl->outaddr);
+    pokel(libunitaddr(bl, off));
 }
 
 /* blitz2.s:11608 makebtst - emit tst.w blitzflag(a5) + jsr check tok */
