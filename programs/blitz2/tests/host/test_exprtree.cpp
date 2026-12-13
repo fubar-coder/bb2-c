@@ -17,14 +17,14 @@
 // emission, the counted nodes' limit (the 65th is exprtree_overflow), the
 // bound of the arena (EXPRTREE_NODES is never reached), the further
 // blocks beyond the static one (and "Out of Memory" without them), the
-// reset, that a cleared allocation (exprtree_zalloc) is zero in its size
-// and leaves the next allocation alone, and
+// reset, that a new node and a new action are cleared, and
 // that the walk's stack does not grow along a chain of one precedence
 // (100 000 operators).
 #include <csetjmp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <snitch/snitch.hpp>
 extern "C" {
@@ -349,27 +349,22 @@ TEST_CASE("exprtree: the arena is empty after an expression and after a reset", 
     CHECK(exprtree_top() == nullptr);
 }
 
-TEST_CASE("exprtree: a cleared allocation is zero in its size", "[exprtree]")
+TEST_CASE("exprtree: a new node and a new action are cleared", "[exprtree]")
 {
-    for (unsigned size : { 1u, 2u, 3u, 6u, 24u, 46u, 166u }) {
-        CAPTURE(size);
-        exprtree_reset();
-        unsigned char *dirty = static_cast<unsigned char *>(exprtree_alloc(512));
-        for (unsigned i = 0; i < 512; i++)
-            dirty[i] = 0xa5;
-        exprtree_reset();
-        unsigned char *p = static_cast<unsigned char *>(exprtree_zalloc(size));
-        unsigned char *q = static_cast<unsigned char *>(exprtree_alloc(1));
+    exprtree_reset();
+    unsigned char *dirty = static_cast<unsigned char *>(exprtree_alloc(512));
+    for (unsigned i = 0; i < 512; i++)
+        dirty[i] = 0xa5;
+    exprtree_reset();
+    unsigned char *n = reinterpret_cast<unsigned char *>(exprtree_new(EXN_LEAF));
+    unsigned char *a = reinterpret_cast<unsigned char *>(exprtree_act(nullptr));
 
-        REQUIRE(p == dirty);
-        CHECK(q >= p + size);
-        for (unsigned i = 0; i < size; i++)
-            if (p[i] != 0) {
-                CAPTURE(i);
-                FAIL_CHECK("byte not cleared");
-            }
-        CHECK(q[0] == 0xa5);
-    }
+    REQUIRE(n == dirty);
+    exprnode zn {};
+    zn.kind = EXN_LEAF;
+    CHECK(std::memcmp(n, &zn, sizeof zn) == 0);
+    expract za {};
+    CHECK(std::memcmp(a, &za, sizeof za) == 0);
     exprtree_reset();
 }
 
