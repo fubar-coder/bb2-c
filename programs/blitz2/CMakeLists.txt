@@ -204,6 +204,8 @@ own_warnings(blitz2)
 target_link_options(blitz2 PRIVATE -nostartfiles -nostdlib
 	$<$<CONFIG:Release,MinSizeRel>:-s>)
 set_target_properties(blitz2 PROPERTIES SUFFIX "" RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
+# the release version in its $VER: string (no date: the build stays reproducible)
+target_compile_definitions(blitz2 PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 # checks after every link; if one fails, blitz2 does not count as built:
 # the entry at the first byte of the only code hunk (hunkcheck start: the
 # first instruction of start.c, move.l 4(sp),-(sp)), one code hunk and a
@@ -269,6 +271,8 @@ endif()
 blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c src/ext_bb2.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
+# the release version in its $VER: string (src/climain.c; no date)
+target_compile_definitions(blitz2-compiler PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 # the compiler's keywords for the grammar of the website's code blocks: the
 # TK entries of the token list (src/toklist.h) as the committed
 # site/data/compiler/blitz2.json, checked after every link of

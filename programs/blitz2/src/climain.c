@@ -18,6 +18,11 @@
 #include "ab3job.h"
 #include "clirun.h"
 
+#ifdef BB2C_VERSION
+/* the release for AmigaDOS's Version (blitz2-compiler; change first-release, Q8) */
+static const char verstr[] __attribute__((used)) = "$VER: blitz2-compiler " BB2C_VERSION;
+#endif
+
 struct mainargs {
     int argc;
     char **argv;

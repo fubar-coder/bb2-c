@@ -1,0 +1,26 @@
+# check-version-strings.cmake - the $VER: strings of the programs carry the
+# release version (change first-release, Q8): each FILE holds exactly the
+# string "$VER: NAME VERSION" (NAME the file's name), followed by its 0.
+#   cmake -DVERSION=2.10-c1 "-DFILES=PATH;..." -P check-version-strings.cmake
+foreach(f IN LISTS FILES)
+	get_filename_component(name ${f} NAME)
+	if(NOT EXISTS ${f})
+		message(FATAL_ERROR "${f}: missing")
+	endif()
+	file(STRINGS ${f} found REGEX "\\$VER: ")
+	set(want "$VER: ${name} ${VERSION}")
+	set(ok FALSE)
+	foreach(s IN LISTS found)
+		string(FIND "${s}" "${want}" at)
+		if(at GREATER -1)
+			string(SUBSTRING "${s}" ${at} -1 tail)
+			if(tail STREQUAL want)
+				set(ok TRUE)
+			endif()
+		endif()
+	endforeach()
+	if(NOT ok)
+		message(FATAL_ERROR "${f}: no \"${want}\" (found: ${found})")
+	endif()
+	message(STATUS "${f}: ${want}")
+endforeach()
