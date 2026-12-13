@@ -135,6 +135,9 @@ blitz2-compiler.
 
      Installer Install-Installer
 
+   Install-Installer was not tested in an emulator to its end (the
+   Installer cannot run there without a user); Install was.
+
 The user's own Blitzlibs:
 -------------------------
 
