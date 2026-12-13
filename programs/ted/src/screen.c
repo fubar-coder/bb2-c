@@ -138,6 +138,53 @@ void scrdownall(void)
     scrolldown(0);
 }
 
+/* NEW (#1378): hooks.h.  The blits of scrollup (ted.s:4346) and
+   scrolldown (ted.s:4434) by n rows: A = D +- n * fontmul, the height
+   edrows - n rows; the new rows erased by eraseline */
+void scrupn(UWORD n)
+{
+    UWORD size = (UWORD)((UWORD)((ULONG)(UWORD)(edrows - n) * fonthite) << 6) | (edcols >> 1);
+    UWORD p, r;
+
+    getblitter();
+    chmap_scrollupn(n);
+    hw.bltcon0 = 0x9F0;
+    hw.bltamod = blitmod;
+    hw.bltdmod = blitmod;
+    for (p = 0; p < 2; p++) {
+        hw.bltdpt = bitmaps[p];
+        hw.bltapt = bitmaps[p] + (ULONG)n * fontmul;
+        hw.bltsize = size;
+        WaitBlit();
+    }
+    eraseline((UWORD)(edrows - n));             /* ends with putblitter */
+    for (r = (UWORD)(edrows - n + 1); r < edrows; r++)
+        eraserow(r);
+}
+
+void scrdownn(UWORD n)
+{
+    UWORD size = (UWORD)((UWORD)((ULONG)(UWORD)(edrows - n) * fonthite) << 6) | (edcols >> 1);
+    ULONG off = pixrows22 - (ULONG)(UWORD)(blitmod + 2);   /* the last word */
+    UWORD p, r;
+
+    getblitter();
+    chmap_scrolldownn(n);
+    hw.bltcon0 = 0x9F0;
+    hw.bltcon1 = 2;                             /* descending */
+    hw.bltamod = blitmod;
+    hw.bltdmod = blitmod;
+    for (p = 0; p < 2; p++) {
+        hw.bltdpt = bitmaps[p] + off;
+        hw.bltapt = bitmaps[p] + off - (ULONG)n * fontmul;
+        hw.bltsize = size;
+        WaitBlit();
+    }
+    eraseline(0);                               /* bltcon1 = 0; putblitter */
+    for (r = 1; r < n; r++)
+        eraserow(r);
+}
+
 /* ted.s:4479 eraseline */
 void eraseline(UWORD row)
 {

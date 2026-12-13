@@ -91,6 +91,9 @@ UBYTE *litmap_span(const UBYTE *cell, ULONG *n);
    and the last row cleared; rows row..edrows-2 one down and row `row`
    cleared; row `row` cleared; every row cleared */
 void litmap_scrollup(UWORD row);
+/* NEW (#1378): n rows of the map from row `from` to row `to` (the rows
+   of chmap_scrollupn/chmap_scrolldownn; rows outside the map: nothing) */
+void litmap_rows(UWORD to, UWORD from, UWORD n);
 void litmap_scrolldown(UWORD row);
 void litmap_eraseline(UWORD row);
 void litmap_cls(void);

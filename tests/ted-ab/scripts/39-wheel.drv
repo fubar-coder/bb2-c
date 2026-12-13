@@ -1,0 +1,67 @@
+; The mouse wheel (#1378, an extension of the port): one notch scrolls
+; three lines with one blit and draws the new rows; notches queued behind
+; it (a fast spin, `keys`) are taken with it, down and up netted, and
+; scroll once by all of them, by a screen or more with a full redraw.
+; On cathwheel.bb2 (189 lines): notches down and up, bursts of 4 and 10,
+; a block (F1 on line 3, F2 40 lines further) scrolled in and out by
+; single notches and by bursts.  Nothing saved.  TED-C only: the
+; original TED ignores the wheel (@combos); Cc-Pc compares the pictures
+; with the previous TED.
+; @source K bui7/marbles/source/cathwheel.bb2
+; @combos Cc Pc
+; @expect same cathwheel.bb2
+; @expect absent cathwheel.bb2.bak
+; @est 10
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+key 7b
+dump down1
+key 7b
+key 7b
+dump down3
+keys 7b 4
+dump burst4
+keys 7b 10
+dump burst10
+key 7a
+keys 7a 2
+dump up3
+menu 2 0
+key 4d
+key 4d
+key 4d
+key 50
+key 4d 1
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 51
+menu 2 0
+dump blocktop
+key 7b
+dump blockdown1
+keys 7b 4
+dump blockburst4
+keys 7b 10
+dump blockburst10
+keys 7a 4
+dump blockup4
+key 7a
+key 7a
+dump blockup6
+keys 7a 12
+dump blocktop2
+menu 1 4
+menu 0 9
+wait exit

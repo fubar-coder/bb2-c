@@ -83,6 +83,12 @@ void freeall(void);
 void chmap_scrollup(UWORD row);     /* scrollup: rows row+1.. up, last row = spaces */
 void chmap_scrolldown(UWORD row);   /* scrolldown: rows row..edrows-2 down */
 void chmap_eraseline(UWORD row);    /* eraseline: row = spaces */
+/* NEW (#1378): the chmap part of scrupn/scrdownn (hooks.h): rows
+   n..edrows-1 n rows up / rows 0..edrows-1-n n rows down, with the
+   literal map; the n new rows are left as they are (eraseline clears
+   them).  1 <= n < edrows. */
+void chmap_scrollupn(UWORD n);
+void chmap_scrolldownn(UWORD n);
 void chmap_cls(void);               /* cls: all rows = spaces */
 
 #endif

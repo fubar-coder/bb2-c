@@ -4,8 +4,10 @@
 // the joins of Del and Backspace (#1377) and the mouse wheel (#1378),
 // extensions.  tokenise = 0.
 #include <csetjmp>
+#include <cstring>
 #include <string>
 #include <string_view>
+#include <vector>
 #include <snitch/snitch.hpp>
 #include "lines_helpers.hpp"
 #include "tempdir.hpp"
@@ -224,6 +226,20 @@ static bool chrowis(UWORD row, const char *text)
         if (r[i] != ' ')
             return false;
     return true;
+}
+
+// the character map after a scroll of the mouse wheel is the one a full
+// redraw (showall) gives at the same place; the call counts are kept
+static bool wheelmap_isfull()
+{
+    const size_t size = static_cast<size_t>(edrows) * chcols;
+    std::vector<UBYTE> got(chmap, chmap + size);
+    int calls[HC_COUNT];
+
+    std::memcpy(calls, host_calls, sizeof calls);
+    chmap_showall(nullptr);
+    std::memcpy(host_calls, calls, sizeof calls);
+    return std::memcmp(got.data(), chmap, size) == 0;
 }
 
 TEST_CASE("Return breaks the line at the cursor", "[lines][extension]")
@@ -635,7 +651,10 @@ TEST_CASE("the mouse wheel scrolls the text", "[lines][extension]")
     // #1378 (an extension of the port): the NewMouse raw keys $7A/$7B are
     // the events EV_WHEELUP/EV_WHEELDOWN (jumptable codes $FB/$FA);
     // wheeldown/wheelup scroll three lines per notch as far as there is
-    // text beyond the screen, the cursor keeps its row and column
+    // text beyond the screen, the cursor keeps its row and column; one
+    // scroll by the lines (scrupn/scrdownn) and the new rows drawn
+    // (showbotitems/showtopitems), the character map as a full redraw
+    // shows the text there
     CHECK(wheelevent(0x7A) == EV_WHEELUP);
     CHECK(wheelevent(0x7B) == EV_WHEELDOWN);
     CHECK(wheelevent(0x4C) == 0);
@@ -652,21 +671,24 @@ TEST_CASE("the mouse wheel scrolls the text", "[lines][extension]")
     CHECK(cursy == 4);
     CHECK(cursx == 2);
     CHECK(std::string_view(chars(thisitem)) == "line7");
-    CHECK(host_calls[HC_SCRUPALL] == 3);
-    CHECK(host_calls[HC_SHOWBOTITEM] == 3);
+    CHECK(host_calls[HC_SCRUPN] == 1);
+    CHECK(host_calls[HC_SHOWBOTITEMS] == 1);
+    CHECK(host_calls[HC_SCRUPALL] + host_calls[HC_SHOWBOTITEM] == 0);
     CHECK(host_calls[HC_SHOWALL] == 0);
     CHECK(chrowis(0, "line3"));
     CHECK(chrowis(19, "line22"));
+    CHECK(wheelmap_isfull());
     // near the end: only as far as the last line reaches the bottom row
     placeall(9, 4, 0);
     wheeldown();
     CHECK(curstop == 10);
     CHECK(std::string_view(chars(thisitem)) == "line14");
-    CHECK(host_calls[HC_SCRUPALL] == 1);
+    CHECK(host_calls[HC_SCRUPN] == 1);
+    CHECK(wheelmap_isfull());
     placeall(10, 4, 0);
     wheeldown();
     CHECK(curstop == 10);
-    CHECK(host_calls[HC_SCRUPALL] == 0);
+    CHECK(host_calls[HC_SCRUPN] == 0);
 
     // up
     placeall(5, 4, 1);
@@ -675,17 +697,66 @@ TEST_CASE("the mouse wheel scrolls the text", "[lines][extension]")
     CHECK(cursy == 4);
     CHECK(cursx == 1);
     CHECK(std::string_view(chars(thisitem)) == "line6");
-    CHECK(host_calls[HC_SCRDOWNALL] == 3);
-    CHECK(host_calls[HC_SHOWTOPITEM] == 3);
+    CHECK(host_calls[HC_SCRDOWNN] == 1);
+    CHECK(host_calls[HC_SHOWTOPITEMS] == 1);
+    CHECK(host_calls[HC_SCRDOWNALL] + host_calls[HC_SHOWTOPITEM] == 0);
     CHECK(chrowis(0, "line2"));
+    CHECK(wheelmap_isfull());
     placeall(1, 4, 0);
     wheelup();
     CHECK(curstop == 0);
-    CHECK(host_calls[HC_SCRDOWNALL] == 1);
+    CHECK(host_calls[HC_SCRDOWNN] == 1);
+    CHECK(wheelmap_isfull());
     placeall(0, 4, 0);
     wheelup();
     CHECK(curstop == 0);
-    CHECK(host_calls[HC_SCRDOWNALL] == 0);
+    CHECK(host_calls[HC_SCRDOWNN] == 0);
+
+    // the cursor on the first or the last row: the new rows on its side
+    placeall(5, 0, 0);
+    wheelup();
+    CHECK(curstop == 2);
+    CHECK(wheelmap_isfull());
+    placeall(5, static_cast<UWORD>(edrows - 1), 0);
+    wheeldown();
+    CHECK(curstop == 8);
+    CHECK(wheelmap_isfull());
+
+    // notches queued behind the one handled (a fast spin): one scroll by
+    // all of them, down and up netted; a screen or more: showall
+    placeall(0, 4, 0);
+    host_wheelqueued = 2;
+    wheeldown();
+    CHECK(curstop == 9);
+    CHECK(host_calls[HC_SCRUPN] == 1);
+    CHECK(wheelmap_isfull());
+    placeall(9, 4, 0);
+    host_wheelqueued = 1;                       // up, then down: nothing
+    wheelup();
+    CHECK(curstop == 9);
+    CHECK(host_calls[HC_SCRUPN] + host_calls[HC_SCRDOWNN] + host_calls[HC_SHOWALL] == 0);
+    mklist(60, nullptr);
+    placeall(30, 4, 0);
+    host_wheelqueued = -6;                      // 21 lines up: more than a screen
+    wheelup();
+    CHECK(curstop == 9);
+    CHECK(std::string_view(chars(thisitem)) == "line13");
+    CHECK(host_calls[HC_SHOWALL] == 1);
+    CHECK(host_calls[HC_SCRDOWNN] == 0);
+    placeall(0, 4, 0);
+    host_wheelqueued = 6;                       // 21 lines down
+    wheeldown();
+    CHECK(curstop == 21);
+    CHECK(std::string_view(chars(thisitem)) == "line25");
+    CHECK(host_calls[HC_SHOWALL] == 1);
+    CHECK(host_calls[HC_SCRUPN] == 0);
+    CHECK(wheelmap_isfull());
+    placeall(38, 4, 0);
+    host_wheelqueued = 6;                       // only 2 lines left below
+    wheeldown();
+    CHECK(curstop == 40);
+    CHECK(host_calls[HC_SCRUPN] == 1);
+    CHECK(wheelmap_isfull());
 
     // fewer lines than rows: nothing to scroll
     mklist(5, nullptr);
@@ -695,4 +766,5 @@ TEST_CASE("the mouse wheel scrolls the text", "[lines][extension]")
     CHECK(curstop == 0);
     CHECK(cursy == 2);
     CHECK(host_calls[HC_SCRUPALL] + host_calls[HC_SCRDOWNALL] == 0);
+    CHECK(host_calls[HC_SCRUPN] + host_calls[HC_SCRDOWNN] == 0);
 }
