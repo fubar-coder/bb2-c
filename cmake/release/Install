@@ -3,7 +3,7 @@
 ; "Installation on a hard disk").  Started from its icon (default tool
 ; SYS:Utilities/Installer) in the drawer with blitz2 and ted.  It makes the
 ; drawer Blitz2 with an icon, copies the files without the installation
-; files (Disk.info, Install, Install-Shell and their icons), assigns
+; files (Disk.info, Install, Install-Shell, DrawerIcon and their icons), assigns
 ; Blitz2: at once and adds the assign to S:User-Startup.
 (set #src (expandpath (pathonly @icon)))
 (if (not (exists (tackon #src "ted")))
@@ -33,6 +33,8 @@
 (set #f (tackon #dest "Install-Shell"))
 (if (exists #f) (delete #f))
 (set #f (tackon #dest "Install-Shell.info"))
+(if (exists #f) (delete #f))
+(set #f (tackon #dest "DrawerIcon"))
 (if (exists #f) (delete #f))
 (if (not (exists (tackon #src "blitz2-compiler")))
   (if

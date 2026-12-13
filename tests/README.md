@@ -4729,9 +4729,10 @@ the message with the tool alone) and `wbdone` (the end of that tool).
   waits for the file its wrapper writes at the end), then, the assign
   removed, from its icon as Workbench starts it (IconX, `TEST:Blitz2` the
   argument of a second icon). The drawer must hold the work disk's files
-  without the installation files (`Disk.info`, `Install`, `Install-Shell`
-  and their icons) and `blitz2-compiler` (copied from `BB2C-Extras:`), and
-  `Blitz2:` must be assigned to it after each run; on the A1200
+  without the installation files (`Disk.info`, `DrawerIcon`, `Install`,
+  `Install-Shell` and their icons) and with `blitz2-compiler` (copied from
+  `BB2C-Extras:`); `TEST:Blitz2.info` must be a drawer icon (copied from
+  `DrawerIcon`), and `Blitz2:` must be assigned to it after each run; on the A1200
   `S:User-Startup` must hold exactly one `Assign Blitz2:` line and
   `Version` of the copied `blitz2` must read `2.10-c1`; on 1.3
   `S:Startup-Sequence` stays as it was and no `S:User-Startup` is written,
