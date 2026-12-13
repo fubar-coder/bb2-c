@@ -460,3 +460,22 @@ the trial builds):
   mixmult, `m=k/x`: lqdiv), which reach compilerlib in direct mode. The
   previous blitz2 gives the same results (the tests run with the prev
   build's compiler in a scratch environment: both pass).
+- **The entries compiled code does not call (task 4.5).** q48add, q48sub,
+  l2q48, q2q48, q48floor, q48trunc and q48sat are written inline, and
+  lqdiv is reached only from a direct-mode line: a `/` with a Quick-class
+  operand is of Quick class (`exprtyping.c:2762-2763`) and goes to the
+  48.16 division (`exprtyping.c:1926-1936`) before `ETY_MIXED` could be
+  recorded (`exprtyping.c:1765`). The user's decision (2026-12-13): the
+  seven stay until #1373 reworks compilerlib. A `SysJsr` in inline
+  assembler still places their units (`tests/perf/bench/bcompilerlib.bas`).
+  Details: `reports/units-check.md`.
+- **The CD's list of differences (task 5.2).** `corpusrun cd` cut its
+  line `prev differs in:` at 4096 bytes (`cdcmp.c`'s `text_add`), so a
+  list made from it missed 56 of the 129 sources; fixed in a commit of
+  its own. The list and the analysis: `reports/prev-intended.md`.
+- **Free memory against prev (task 5.3).** `blitz2-compiler` (+2,048
+  bytes) and `ted` (+2,544 bytes) grew by the placement code and the
+  embedded unit table: 2,512 bytes less free memory after the start on
+  the A500 than prev, 64 bytes more after CREATE EXECUTABLE
+  (`reports/measurements.md`). The test `memory_a500` (against the
+  original) passes.

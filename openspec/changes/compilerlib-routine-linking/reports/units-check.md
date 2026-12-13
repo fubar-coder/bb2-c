@@ -134,20 +134,20 @@ prev build's compiler (`corpusrun case` with a scratch environment whose
 |---|---|---|
 | $D600 | mixmult | units-mixmult |
 | $D601 | qqmult | units-mixmult (deep in a call, d5) |
-| $D602 | lqdiv | **no compiled program**; direct mode only: units-directmode-linked (from the resident copy, also by 0 with lqdivchk) |
-| $D603 | q48add | **never called** (written inline by the compiler) |
-| $D604 | q48sub | **never called** (inline) |
+| $D602 | lqdiv | not called by compiled code (below); direct mode only: units-directmode-linked (from the resident copy, also by 0 with lqdivchk) |
+| $D603 | q48add | not called by compiled code, kept until #1373 (written inline) |
+| $D604 | q48sub | not called by compiled code, kept until #1373 (inline) |
 | $D605 | q48mul | runs inside q48mulf (`bsr.s`, one unit): units-q48mul |
 | $D606 | q48div | units-q48div |
 | $D607 | q48divq | units-q48div, units-q48div-nocheck, units-q48div-check |
 | $D608 | q48divw | units-q48div, units-q48div-nocheck, units-q48div-check |
 | $D609 | q48divb | units-q48div |
 | $D60A | q48mod | units-q48div (case modulo) |
-| $D60B-$D60E | l2q48, q2q48, q48floor, q48trunc | **never called** (the casts are inline) |
+| $D60B-$D60E | l2q48, q2q48, q48floor, q48trunc | not called by compiled code, kept until #1373 (the casts are inline) |
 | $D60F | q16mod | units-q16mod |
 | $D610 | q48mull | units-q48mull |
 | $D611 | q48mulf | units-q48mul |
-| $D612 | q48sat | **never called** (inline) |
+| $D612 | q48sat | not called by compiled code, kept until #1373 (inline) |
 | $D613 | f2l | units-f2l |
 | $D614 | f2q | units-f2q |
 | $D615 | qmx | units-qmx |
@@ -160,11 +160,40 @@ prev build's compiler (`corpusrun case` with a scratch environment whose
 | error check | lqdivchk | units-directmode-linked (direct mode, resident) |
 | error check | q48divchk | units-q48div-check |
 
-The entries marked never called are not reachable from any program the
-compiler writes (eval.c: "q48add $D603 and q48sub $D604 are written
-inline"; the casts and q48sat likewise), and lqdiv was not reached by any
-compiled form tried (`l/q` under a Long, `Poke.l p,l/q`, a Long
-parameter: all q48div); their units are never placed, so linking by units
-cannot change them. Their values are tested by `libs_emulator`
-(`libtest_q48`) on the whole library. Task 4.5 stays open on them: a
-question for the coordinator (remove them from compilerlib, or accept).
+The seven entries q48add, q48sub, l2q48, q2q48, q48floor, q48trunc and
+q48sat are not reachable from any program the compiler writes (eval.c:
+"q48add $D603 and q48sub $D604 are written inline"; the casts and q48sat
+likewise). A program can still call them with `SysJsr` in inline
+assembler, which places their unit like any other: the benchmark
+`tests/perf/bench/bcompilerlib.bas` does so for q48add, l2q48, q2q48,
+q48floor, q48trunc and q48sat (not q48sub) and runs within its budgets
+under this build (`measurements.md`, perf); it measures cycles, not
+values. Their values are tested by `libs_emulator` (`libtest_q48`) on
+the whole library. The user's decision (2026-12-13, through the coordinator):
+they stay in compilerlib until #1373 reworks it; task 4.5 is complete on
+that basis.
+
+lqdiv ($D602) is not reached by compiled code either. The compile paths
+that name it, `mixedop` (`programs/blitz2/src/eval.c:2133`) and the
+preparations (`eval.c:1547`, `eval.c:7699`), take an operation of the path
+`ETY_MIXED`/`ETP_MIXED`. In a compiled expression a `/` with an operand of
+Quick class is itself of Quick class (`exprtyping.c:2762-2763`), so
+`q48_class` holds (`exprtyping.c:1037-1040`) and `typed` gives it to
+`frac_operand`, the 48.16 division (`exprtyping.c:1926-1936`), before
+`typed_bin` could record `ETY_MIXED` (`exprtyping.c:1765`); the tree
+optimisation that sets `ETY_MIXED` afterwards (`p5mixset`,
+`eval.c:8714`) is for + - * only (`eval.c:8732-8738`). The remaining
+producer, `exprtype_binop`'s `ETP_MIXED` (`exprtype.c:175-181`), is the
+evaluator path a direct-mode line takes (design, "Findings of the
+implementation", direct mode). Checked by compiling (blitz2-compiler under
+volamos, with and without runtime error checking, this build): `n.l=k/x`,
+`NPrint k/x`, `n.l=k/x+1`, `Poke.l ?n,k/x`, `z=k/x` with DEFTYPE.l,
+`n=k/x`, `n.w=k/x`, a Long Function returning `a/b` of a Long and a Quick
+parameter, `If k/x>2`, `n.l=k/2.5`, a Quick array element, a Quick
+Function result, a NEWTYPE field, `7/x`, `k/Peek.q(&x)`, a Word divided by
+a Quick, `Int(k/x)`, `Str$(k/x)`, `k/-x`: every one holds the 48.16
+divisions' unit and not lqdiv's; no executable of the corpus (74 sources,
+both modes) and none of the 129 CD executables that changed holds it
+(`prev-intended.md`, the analysis). A unit test of group 4 for lqdiv in a compiled
+program therefore cannot be written; its direct-mode use is covered by
+units-directmode-linked.
