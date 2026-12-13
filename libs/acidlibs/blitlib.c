@@ -307,6 +307,29 @@ BL_ALWAYS_INLINE LONG blitcoll(const struct bb_shape *shape, const struct bb_bit
 #define REG_ARGS WORD x BL_REG(d1), WORD y BL_REG(d2), UBYTE *cb BL_REG(a1), \
                  const struct bb_bitmap *bm BL_REG(a2)
 
+/* BLIT_CALL(ep, out, clob) - the Amiga mode entries run the Blitz mode
+   entry `ep` between OwnBlitter and DisownBlitter instead of a second
+   copy of its body.  `ep` is an __entrypoint routine, not a C function:
+   it keeps only a3-a7, so the call is BLITZ_EP_CALL in an asm statement
+   that declares everything the routine may change.  In: d1 = x, d2 = y,
+   a1 = cb, a2 = bm, a3 = the shape; `out` is the operand of d3 (bits, in/out) or of d0 (the result,
+   or unused), `clob` the other one of d0/d3 (a string literal); d4-d7 are
+   always clobbered.  x, y, cb and bm are in/out operands whose result is
+   dropped: the caller's copies stay where GCC keeps them. */
+#ifndef BL_CODE_MODEL
+#define BLIT_CALL(ep, out, clob) do {                                       \
+        register WORD ra_x __asm("d1") = x;                                 \
+        register WORD ra_y __asm("d2") = y;                                 \
+        register UBYTE *ra_cb __asm("a1") = cb;                             \
+        register const struct bb_bitmap *ra_bm __asm("a2") = bm;            \
+        __asm__ volatile(BLITZ_EP_CALL(ep)                                  \
+            : "+d"(ra_x), "+d"(ra_y), "+a"(ra_cb), "+a"(ra_bm), BL_A3_, out \
+            : : clob, "d4", "d5", "d6", "d7", "a0", "cc", "memory");        \
+    } while (0)
+#else
+#define BLIT_CALL(ep, out, clob) ((void)0)
+#endif
+
 /**
  * @brief Blit Shape#,X,Y: blit the shape into the used bitmap (Blitz
  *        mode).
@@ -350,8 +373,10 @@ BLITZ_EP_MARK(b_doblit_c);
 static void BLITZ_ROUTINE a_doblit_c(REG_ARGS, struct Library *gfx BL_REG(a6));
 static void BLITZ_ROUTINE a_doblit_c(REG_ARGS, struct Library *gfx BL_REG(a6))
 {
+    register ULONG ra_d0 __asm("d0");
+
     OwnBlitter();
-    blit((const struct bb_shape *)blitz_string, bm, cb, x, y);
+    BLIT_CALL(b_doblit_c, "=d"(ra_d0), "d3");
     BL_BLITWAIT(cb);
     DisownBlitter();
 }
@@ -410,8 +435,10 @@ static void BLITZ_ROUTINE a_doblitex_c(REG_ARGS, UWORD bits BL_REG(d3),
 static void BLITZ_ROUTINE a_doblitex_c(REG_ARGS, UWORD bits BL_REG(d3),
                                        struct Library *gfx BL_REG(a6))
 {
+    register UWORD ra_bits __asm("d3") = bits;
+
     OwnBlitter();
-    blitex((const struct bb_shape *)blitz_string, bm, cb, x, y, bits);
+    BLIT_CALL(b_doblitex_c, "+d"(ra_bits), "d0");
     BL_BLITWAIT(cb);
     DisownBlitter();
 }
@@ -458,8 +485,10 @@ BLITZ_EP_MARK(b_doblock_c);
 void BLITZ_ROUTINE a_doblock_c(REG_ARGS, struct Library *gfx BL_REG(a6));
 void BLITZ_ROUTINE a_doblock_c(REG_ARGS, struct Library *gfx BL_REG(a6))
 {
+    register ULONG ra_d0 __asm("d0");
+
     OwnBlitter();
-    block((const struct bb_shape *)blitz_string, bm, cb, x, y);
+    BLIT_CALL(b_doblock_c, "=d"(ra_d0), "d3");
     BL_BLITWAIT(cb);
     DisownBlitter();
 }
@@ -512,10 +541,12 @@ BLITZ_EP_MARK(b_doblitcoll_c);
 ULONG BLITZ_ROUTINE a_doblitcoll_c(REG_ARGS, struct Library *gfx BL_REG(a6));
 ULONG BLITZ_ROUTINE a_doblitcoll_c(REG_ARGS, struct Library *gfx BL_REG(a6))
 {
+    register ULONG ra_r __asm("d0");
     UWORD r;
 
     OwnBlitter();
-    r = (UWORD)blitcoll((const struct bb_shape *)blitz_string, bm, cb, x, y);
+    BLIT_CALL(b_doblitcoll_c, "=d"(ra_r), "d3");
+    r = (UWORD)ra_r;
     DisownBlitter();
     return r;
 }
