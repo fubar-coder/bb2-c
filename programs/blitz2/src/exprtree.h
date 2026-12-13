@@ -44,6 +44,9 @@
 #ifndef EXPRTREE_H
 #define EXPRTREE_H
 
+#include <stddef.h>
+#include <string.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -342,12 +345,19 @@ struct exprnode *exprtree_new(unsigned kind);
  *         released with the nodes (exprtree_release, exprtree_reset). */
 void *exprtree_alloc(unsigned size);
 
-/** @brief size bytes from the arena as exprtree_alloc, cleared.
+/** @brief memset of the C library, called as a function: a node is
+ *         cleared with it.
  *
- * Cleared by the C library's memset, by longs: memset of a node's
- * constant size is expanded to a loop of clr.b under -Os on the 68000, and
- * nodes and actions are made for every element of an expression. */
-void *exprtree_zalloc(unsigned size);
+ * memset of a node's constant size is expanded by gcc under -Os to a loop
+ * of clr.b on the 68000 (a byte per step; nodes and actions are made for
+ * every element of an expression); under another name (the symbol of
+ * libnix's memset) gcc does not know it as the builtin and calls it, and
+ * libnix clears by longs and movem. */
+#ifdef __m68k__
+void *exprtree_memset(void *p, int c, size_t n) __asm__("_memset");
+#else
+#define exprtree_memset memset
+#endif
 
 /** @brief Counts n (makes it pending) with operator op and precedence prec.
  *
