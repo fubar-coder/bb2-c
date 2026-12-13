@@ -1,7 +1,8 @@
 // test_hdf - AmigaDOS hardfiles (tools/lib/hdf): images formatted in
 // memory (raw and inside a Rigid Disk Block), files written, replaced,
-// copied and read back in all four DOS types, the checks, and broken or
-// unsupported images that must be refused.
+// copied and read back in all four DOS types, directories, the layout of a
+// DD floppy, the checks, and broken, full or unsupported images that must
+// be refused.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -402,4 +403,155 @@ TEST_CASE("hdf: format refused", "[hdf]")
 
     CHECK(hdf_format(img, sizeof img, DOS(4), "x", 0, err, sizeof err) == -1);
     CHECK(hdf_format(img, sizeof img, DOS(1), "", 0, err, sizeof err) == -1);
+}
+
+/* a DD floppy (1760 blocks) as the release's disks are written: the
+   layout of AmigaDOS's Format, a directory with a file in it */
+static uint8_t *floppy(const uint8_t *a, size_t alen, const uint8_t *b, size_t blen)
+{
+    struct hdf h;
+    char err[200];
+    uint8_t *img = static_cast<uint8_t *>(malloc(1760 * HDF_BLOCK));
+
+    REQUIRE(img != NULL);
+    REQUIRE(hdf_format(img, 1760 * HDF_BLOCK, DOS(0), "BB2C", 17878, err, sizeof err) == 0);
+    REQUIRE(hdf_open(&h, img, 1760 * HDF_BLOCK, err, sizeof err) == 0);
+    CHECK(hdf_mkdir(&h, "userlibs", err, sizeof err) == 0);
+    CHECK(hdf_write(&h, "userlibs/a", a, alen, err, sizeof err) == 0);
+    CHECK(hdf_write(&h, "b", b, blen, err, sizeof err) == 0);
+    CHECK(hdf_check(&h, err, sizeof err) == 0);
+    hdf_close(&h);
+    return img;
+}
+
+TEST_CASE("hdf: floppy layout", "[hdf]")
+{
+    struct hdf h;
+    char err[200], name[HDF_NAMEMAX + 2];
+    uint8_t *img = formatted(1760, DOS(0));
+    const uint8_t *r = img + 880 * HDF_BLOCK, *bm = img + 881 * HDF_BLOCK;
+
+    /* as Format of Workbench 1.3 wrote it on an empty ADF in the emulator
+       (design.md of first-release, "Findings"): DOS\0, root 880, hash
+       table of 72, bitmap 881 and no extension, root and bitmap
+       allocated, the 30 bits after the last block (1760, 1761 and the
+       longs after it) allocated */
+    CHECK(rd(img) == DOS(0));
+    CHECK(rd(r) == 2);
+    CHECK(rd(r + 12) == 72);
+    CHECK(rd(r + 312) == 0xFFFFFFFFu);
+    CHECK(rd(r + 316) == 881);
+    CHECK(rd(r + 320) == 0);
+    CHECK(rd(r + 416) == 0);
+    CHECK(rd(r + 508) == 1);
+    CHECK(rd(bm + 4 + 27 * 4) == 0xFFFF3FFFu);
+    CHECK(rd(bm + 4 + 54 * 4) == 0x3FFFFFFFu);
+    for (size_t i = 55; i < 127; i++)
+        CHECK(rd(bm + 4 + i * 4) == 0);
+    REQUIRE(hdf_open(&h, img, 1760 * HDF_BLOCK, err, sizeof err) == 0);
+    CHECK(h.root == 880);
+    CHECK(hdf_free_blocks(&h) == 1756);
+    hdf_volume_name(&h, name);
+    CHECK(!strcmp(name, "Test"));
+    hdf_close(&h);
+    free(img);
+}
+
+TEST_CASE("hdf: directories", "[hdf]")
+{
+    struct hdf h;
+    char err[200], out[200] = { 0 };
+    uint8_t *a = pattern(30000, 1), *b = pattern(489, 2), *img = floppy(a, 30000, b, 489), *d;
+    FILE *f = tmpfile();
+    uint32_t dirblk = 0;
+
+    REQUIRE(hdf_open(&h, img, 1760 * HDF_BLOCK, err, sizeof err) == 0);
+    CHECK(hdf_check(&h, err, sizeof err) == 0);
+    CHECK(reads(&h, "userlibs/a", a, 30000));
+    CHECK(reads(&h, "USERLIBS/A", a, 30000));
+    CHECK(reads(&h, "b", b, 489));
+    /* the directory block as AmigaDOS 1.3's MakeDir writes it: T_HEADER,
+       its own number, no hash table size, ST_USERDIR, the root as parent,
+       the root's date */
+    for (uint32_t i = 0; i < 72 && !dirblk; i++)
+        for (uint32_t n = rd(img + 880 * HDF_BLOCK + 24 + i * 4); n; n = rd(img + n * HDF_BLOCK + 496))
+            if (rd(img + n * HDF_BLOCK + 508) == 2)
+                dirblk = n;
+    REQUIRE(dirblk == 882);
+    d = img + dirblk * HDF_BLOCK;
+    CHECK(rd(d) == 2);
+    CHECK(rd(d + 4) == dirblk);
+    CHECK(rd(d + 12) == 0);
+    CHECK(rd(d + 500) == 880);
+    CHECK(rd(d + 420) == 17878);
+    CHECK(!memcmp(d + 432, "\x08userlibs", 9));
+    /* listed as a directory; the file in it listed there */
+    REQUIRE(f != NULL);
+    CHECK(hdf_list(&h, "userlibs", f, err, sizeof err) == 0);
+    CHECK(fseek(f, 0, SEEK_SET) == 0);
+    CHECK(fread(out, 1, sizeof out - 1, f) == 8);
+    CHECK(!strcmp(out, "a 30000\n"));
+    fclose(f);
+    /* refused: it exists, its parent is missing, a file as parent, a
+       file read as a directory */
+    CHECK(hdf_mkdir(&h, "userlibs", err, sizeof err) == -1);
+    CHECK(strstr(err, "exists"));
+    CHECK(hdf_mkdir(&h, "x/y", err, sizeof err) == -1);
+    CHECK(hdf_mkdir(&h, "b/y", err, sizeof err) == -1);
+    {
+        uint8_t *got;
+        size_t len;
+
+        CHECK(hdf_read(&h, "userlibs", &got, &len, err, sizeof err) == -1);
+        CHECK(strstr(err, "not a file"));
+    }
+    /* a directory in a directory */
+    CHECK(hdf_mkdir(&h, "userlibs/sub", err, sizeof err) == 0);
+    CHECK(hdf_write(&h, "userlibs/sub/c", "c", 1, err, sizeof err) == 0);
+    CHECK(hdf_check(&h, err, sizeof err) == 0);
+    CHECK(reads(&h, "userlibs/sub/c", (const uint8_t *)"c", 1));
+    hdf_close(&h);
+    free(img);
+    free(a);
+    free(b);
+}
+
+TEST_CASE("hdf: the same inputs give the same image", "[hdf]")
+{
+    uint8_t *a = pattern(100000, 3), *b = pattern(5, 4);
+    uint8_t *one = floppy(a, 100000, b, 5), *two = floppy(a, 100000, b, 5);
+
+    CHECK(!memcmp(one, two, 1760 * HDF_BLOCK));
+    free(one);
+    free(two);
+    free(a);
+    free(b);
+}
+
+TEST_CASE("hdf: a full image", "[hdf]")
+{
+    struct hdf h;
+    char err[200];
+    uint8_t *img = formatted(1760, DOS(0)), *big = pattern(1756 * 488, 5);
+    uint32_t want;
+
+    REQUIRE(hdf_open(&h, img, 1760 * HDF_BLOCK, err, sizeof err) == 0);
+    /* 1756 data blocks, 24 extension blocks and a header: 1781 blocks of
+       1756 free, 25 missing */
+    want = hdf_blocks_for(&h, 1756 * 488);
+    CHECK(want == 1781);
+    CHECK(hdf_write(&h, "big", big, 1756 * 488, err, sizeof err) == -1);
+    CHECK(strstr(err, "25 blocks missing"));
+    /* nothing taken: the image is unchanged and checks clean */
+    CHECK(hdf_free_blocks(&h) == 1756);
+    CHECK(hdf_check(&h, err, sizeof err) == 0);
+    /* what fits: 1756 blocks in all; one more byte does not */
+    CHECK(hdf_write(&h, "fits", big, 1731 * 488, err, sizeof err) == 0);
+    CHECK(hdf_free_blocks(&h) == 0);
+    CHECK(hdf_check(&h, err, sizeof err) == 0);
+    CHECK(hdf_mkdir(&h, "d", err, sizeof err) == -1);
+    CHECK(strstr(err, "1 block missing"));
+    hdf_close(&h);
+    free(img);
+    free(big);
 }
