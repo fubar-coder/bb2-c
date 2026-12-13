@@ -36,6 +36,16 @@
  *   file PATH SECONDS  wait until the file PATH exists
  *   windows         every window of every screen with its gadgets (ID and
  *                   label) into LOG
+ *   icon NAME       the icon NAME.info read by icon.library (GetDiskObject):
+ *                   "icon NAME TYPE TOOL" into LOG (TOOL "-": none), then
+ *                   "tooltype TEXT" for each tool type
+ *   wbrun NAME ARG  the default tool of NAME.info started as Workbench
+ *                   starts a project (the tool loaded, a process with the
+ *                   icon's stack, at least 4000 bytes, a WBStartup message
+ *                   with the tool and NAME, and ARG, a file or drawer, as a
+ *                   third argument; ARG "-": none); does not wait for its end
+ *   wbdone SECONDS  wait until the tool of wbrun has ended (the WBStartup
+ *                   message replied): "wbdone" into LOG
  * Idle as teddrive: the task of the window's UserPort waits for the port's
  * signal and the port is empty, five times in a row.  Between the samples
  * the lowest AvailMem(MEMF_PUBLIC) seen is kept (sampled every 2 ticks) and
@@ -57,9 +67,13 @@
 #include <proto/dos.h>
 #include <proto/intuition.h>
 #include <proto/alib.h>
+#include <workbench/workbench.h>
+#include <workbench/startup.h>
+#include <proto/icon.h>
 #include <string.h>
 
 struct IntuitionBase *IntuitionBase;
+struct Library *IconBase;
 static char lb[1024];
 static const char *logpath;
 static ULONG lowany = ~0UL, lowchip = ~0UL;
@@ -348,6 +362,66 @@ static int fail(const char *why, const char *step)
     return 20;
 }
 
+/* wbrun: the tool started as by Workbench, its message and arguments */
+static struct WBStartup wbmsg;
+static struct WBArg wbargs[3];
+static char wbnames[3][256];
+static struct MsgPort *wbport;
+static BPTR wbseg;
+
+/* PATH split into the lock of its directory (the current one for a plain
+   name) and its last part in wbnames[i] */
+static int wbarg(int i, const char *path)
+{
+    const char *e = path + strlen(path);
+    char dir[256];
+    while (e > path && e[-1] != '/' && e[-1] != ':') e--;
+    if (e - path >= (LONG)sizeof dir || strlen(e) >= sizeof wbnames[i]) return 0;
+    memcpy(dir, path, e - path);
+    dir[e - path] = 0;
+    if (e - path > 1 && dir[e - path - 1] == '/') dir[e - path - 1] = 0;
+    strcpy(wbnames[i], e);
+    wbargs[i].wa_Name = (BYTE *)wbnames[i];
+    wbargs[i].wa_Lock = Lock((STRPTR)dir, ACCESS_READ);
+    return wbargs[i].wa_Lock != 0;
+}
+static void wbfree(void)
+{
+    int i;
+    for (i = 0; i < 3; i++)
+        if (wbargs[i].wa_Lock) { UnLock(wbargs[i].wa_Lock); wbargs[i].wa_Lock = 0; }
+    if (wbseg) { UnLoadSeg(wbseg); wbseg = 0; }
+}
+static const char *wbrun(const char *name, const char *arg)
+{
+    struct DiskObject *dob;
+    struct MsgPort *proc;
+    char tool[256];
+    LONG stack;
+    if (wbseg) return "a tool of wbrun still runs";
+    if (!(dob = GetDiskObject((STRPTR)name))) return "no icon";
+    if (!dob->do_DefaultTool || !*dob->do_DefaultTool || strlen(dob->do_DefaultTool) >= sizeof tool) {
+        FreeDiskObject(dob);
+        return "no default tool";
+    }
+    strcpy(tool, dob->do_DefaultTool);
+    stack = dob->do_StackSize < 4000 ? 4000 : dob->do_StackSize;
+    FreeDiskObject(dob);
+    if (!wbarg(0, tool) || !wbarg(1, name) || (arg && !wbarg(2, arg))) { wbfree(); return "no lock"; }
+    if (!(wbseg = LoadSeg((STRPTR)tool))) { wbfree(); return "cannot load the default tool"; }
+    if (!(proc = CreateProc((STRPTR)wbnames[0], 0, wbseg, stack))) { wbfree(); return "no process"; }
+    memset(&wbmsg, 0, sizeof wbmsg);
+    wbmsg.sm_Message.mn_Node.ln_Type = NT_MESSAGE;
+    wbmsg.sm_Message.mn_ReplyPort = wbport;
+    wbmsg.sm_Message.mn_Length = sizeof wbmsg;
+    wbmsg.sm_Process = proc;
+    wbmsg.sm_Segment = wbseg;
+    wbmsg.sm_NumArgs = arg ? 3 : 2;
+    wbmsg.sm_ArgList = wbargs;
+    PutMsg(proc, &wbmsg.sm_Message);
+    return 0;
+}
+
 /* the steps of an @FILE: words into stepv (the text stays in stepbuf) */
 static char stepbuf[4096];
 static char *stepv[256];
@@ -395,8 +469,10 @@ int main(int argc, char **argv)
         argv = stepv;
     }
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
+    IconBase = OpenLibrary((STRPTR)"icon.library", 0);
     port = CreatePort(0, 0);
-    if (!IntuitionBase || !port) return 20;
+    wbport = CreatePort(0, 0);
+    if (!IntuitionBase || !IconBase || !port || !wbport) return 20;
     lock = LockIBase(0);
     for (s = IntuitionBase->FirstScreen; s && noldscr < 16; s = s->NextScreen)
         oldscr[noldscr++] = s;
@@ -552,6 +628,35 @@ int main(int argc, char **argv)
                 Delay(25);
             }
             UnLock(l);
+        } else if (!strcmp(st, "icon") && i + 1 < argc) {
+            const char *name = argv[++i];
+            struct DiskObject *dob = GetDiskObject((STRPTR)name);
+            char **tt;
+            if (!dob) return fail("icon.library does not read the icon", st);
+            cat("icon "); cat(name); cat(" "); dec(dob->do_Type); cat(" ");
+            cat(dob->do_DefaultTool && *dob->do_DefaultTool ? (char *)dob->do_DefaultTool : "-");
+            cat("\n");
+            for (tt = (char **)dob->do_ToolTypes; tt && *tt && strlen(lb) < 900; tt++) {
+                cat("tooltype "); cat(*tt); cat("\n");
+            }
+            FreeDiskObject(dob);
+            flush();
+        } else if (!strcmp(st, "wbrun") && i + 2 < argc) {
+            const char *name = argv[i + 1], *arg = strcmp(argv[i + 2], "-") ? argv[i + 2] : 0, *why;
+            i += 2;
+            if ((why = wbrun(name, arg))) return fail(why, st);
+            cat("wbrun "); cat(name); cat("\n");
+            flush();
+        } else if (!strcmp(st, "wbdone") && i + 1 < argc) {
+            LONG ticks = num(argv[++i]) * 50;
+            if (!wbseg) return fail("no tool of wbrun", st);
+            while (!GetMsg(wbport)) {
+                if ((ticks -= 25) <= 0) return fail("the tool of wbrun does not end", st);
+                Delay(25);
+            }
+            wbfree();
+            cat("wbdone\n");
+            flush();
         } else if (!strcmp(st, "windows")) {
             Forbid();
             lock = LockIBase(0);
@@ -613,6 +718,8 @@ int main(int argc, char **argv)
     cat("done\n");
     flush();
     if (!msgsout() && !lost) DeletePort(port);
+    if (!wbseg) DeletePort(wbport);     /* else the tool still runs: its message stays */
+    CloseLibrary(IconBase);
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;
 }
