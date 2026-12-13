@@ -8,6 +8,13 @@ cmake/m68k-amigaos.cmake     toolchain (the only one)
 cmake/BlitzLibrary.cmake     blitz_library(), biglib_join()
 cmake/warnings.cmake         own_warnings(): the warnings of the own targets
                              on top of their -Wall (-Wshadow)
+cmake/release.cmake          the target release-packages (not ALL): the
+                             work disk, the Extras disk and the LHA in
+                             build/<preset>/release/ (docs/release.md)
+cmake/release/               its steps: pack.cmake (staging, ADFs with
+                             hdftool create, the LHA), defaultdbug.cmake
+                             (the debugger module), ReadMe.in, Install,
+                             Install-Installer (the files of the packages)
 programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              blitz2.s + glue; b2api.h, b2host.h: the boundary
                              to the programs), the launcher blitz2
