@@ -4645,7 +4645,11 @@ run with the paths of the m68k build in the environment):
   their sources in `archive/sources/` (`blitz2.info` unchanged; the icons
   `tools/wbicon` makes, read with its library: type, default tool, tool
   types and the image of the original ReadMe icon), the licence files on
-  both disks with the repository's. The archive's `Blitz2/` must be the
+  both disks with the repository's, the drawer `Examples` with the
+  examples of the build (`build/amiga/examples/NAME.bb2`, each with a
+  project icon, default tool `blitz2:blitz2`, the image of
+  `archive/sources/ted-1.1/src.info`; nothing else in the drawer). The
+  archive's `Blitz2/` must be the
   work disk without `Disk.info` plus `blitz2-compiler` and `Extras/` (the
   three RWE sets); no ADF may
   hold `Extras`, an RWE file, an AB3 program, `tedstub-c`, the online help
@@ -4657,7 +4661,9 @@ run with the paths of the m68k build in the environment):
   `release_packages_broken_extras` (an Extras disk without
   `blitz2-compiler`), `release_packages_broken_lha` (the archive without
   `Blitz2/ted`), `release_packages_broken_icon` (the original ReadMe icon,
-  default tool `blitz2:blitz2`, on the work disk).
+  default tool `blitz2:blitz2`, on the work disk),
+  `release_packages_broken_example` (another example as
+  `Examples/hello.bb2`).
 * `release_readme` checks the `ReadMe` as the target configured it: lines
   of at most 76 characters of printable ASCII (`More` on 1.3), no
   `@NAME@` of the template left, and what the spec asks it to name;

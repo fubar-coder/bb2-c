@@ -9,7 +9,8 @@
 #                               deflibs on the work disk (adf), an Extras
 #                               disk without blitz2-compiler (extras), an
 #                               archive without ted (lha), the original
-#                               ReadMe icon on the work disk (icon); must
+#                               ReadMe icon on the work disk (icon), another
+#                               example as Examples/hello.bb2 (example); must
 #                               fail naming the file
 #   release_readme(_broken)     the ReadMe: line length, no @NAME@ left, what
 #                               it must name (host/test_release_readme)
@@ -19,7 +20,8 @@
 # target release-packages.
 set(release_host ${HOST_DIR}/release-host)
 set(release_env RELEASE_DIR=${CMAKE_BINARY_DIR}/release BLITZ2_DIR=${BLITZ2_DIR}
-	SRC=${PROJECT_SOURCE_DIR} LHA=${LHA} VERSION=${BB2C_RELEASE_VERSION})
+	SRC=${PROJECT_SOURCE_DIR} LHA=${LHA} VERSION=${BB2C_RELEASE_VERSION}
+	EXAMPLES_DIR=${release_examples_dir})
 
 function(release_host_test name program)
 	add_test(NAME ${name} COMMAND ${release_host}/${program} ${ARGN})
@@ -32,6 +34,9 @@ release_host_test(release_packages_broken_adf test_release_packages "[broken-adf
 release_host_test(release_packages_broken_extras test_release_packages "[broken-extras]")
 release_host_test(release_packages_broken_lha test_release_packages "[broken-lha]")
 release_host_test(release_packages_broken_icon test_release_packages "[broken-icon]")
+release_host_test(release_packages_broken_example test_release_packages "[broken-example]")
+set_tests_properties(release_packages_broken_example PROPERTIES
+	PASS_REGULAR_EXPRESSION "the work disk: Examples/hello.bb2 differs from")
 set_tests_properties(release_packages_broken_adf PROPERTIES
 	PASS_REGULAR_EXPRESSION "the work disk: deflibs")
 set_tests_properties(release_packages_broken_extras PROPERTIES
@@ -49,7 +54,7 @@ add_test(NAME release_no_fetched_inputs COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT
 	-DVERSION=${BB2C_RELEASE_VERSION} -DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
 	-DDEFAULTDBUG=${CMAKE_BINARY_DIR}/release/defaultdbug -DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool
 	-DWBICON=${HOST_TOOLS_DIR}/wbicon/wbicon
-	-DLHA=${LHA} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/no-fetched -DCHECK_ONLY=ON
+	-DLHA=${LHA} ${release_examples_args} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/no-fetched -DCHECK_ONLY=ON
 	-P ${PROJECT_SOURCE_DIR}/cmake/release/pack.cmake)
 set_tests_properties(release_no_fetched_inputs PROPERTIES LABELS release
 	PASS_REGULAR_EXPRESSION "release: no input lies under a fetched directory")

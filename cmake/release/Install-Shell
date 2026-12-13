@@ -56,6 +56,14 @@ EndIf
 If NOT EXISTS "{DEST}/userlibs"
   MakeDir "{DEST}/userlibs"
 EndIf
+; nor, from #? with ALL, a drawer that is not there yet
+If NOT EXISTS "{DEST}/Examples"
+  MakeDir "{DEST}/Examples"
+  Copy Examples "{DEST}/Examples" ALL QUIET
+  If WARN
+    Echo "Install-Shell: copying the examples to {DEST}/Examples failed"
+  EndIf
+EndIf
 If NOT EXISTS blitz2-compiler
   Echo "Copying blitz2-compiler from the disk BB2C-Extras"
   Copy BB2C-Extras:blitz2-compiler "{DEST}"

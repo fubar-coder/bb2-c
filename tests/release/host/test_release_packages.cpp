@@ -7,8 +7,10 @@
 // ted, blitz2-compiler, acidlibs and deflibs with build/<preset>/blitz2/,
 // the icons with their sources (blitz2.info unchanged; the others read
 // with the wbicon library: their type, default tool and tool types, and the
-// image of the original ReadMe icon); a missing, extra or different file is
-// a failure naming it.
+// image of the original ReadMe icon, for the examples that of the original
+// source icon), the drawer Examples with the tokenised examples of the build
+// (build/<preset>/examples); a missing, extra or different file is a
+// failure naming it.
 //
 // The paths come from the environment (tests/release/CMakeLists.txt):
 //   RELEASE_DIR  build/<preset>/release (packages, stage/)
@@ -16,10 +18,12 @@
 //   SRC          the repository (the icons' sources)
 //   LHA          the toolchain's lha
 //   VERSION      the release version (the packages' names)
+//   EXAMPLES_DIR build/<preset>/examples (NAME.bb2)
 //   WORK         a directory of the test's own (made empty)
 //
-// The hidden cases [.broken-adf], [.broken-extras], [.broken-lha] and
-// [.broken-icon] run the same comparison on a damaged copy (one byte of a
+// The hidden cases [.broken-adf], [.broken-extras], [.broken-lha],
+// [.broken-icon] and [.broken-example] (Examples/hello.bb2 replaced by
+// another example) run the same comparison on a damaged copy (one byte of a
 // data block of deflibs on the work disk, an Extras disk without
 // blitz2-compiler, an archive without ted, a work disk with the original
 // ReadMe icon, default tool blitz2:blitz2) and must fail naming the file
@@ -46,7 +50,7 @@ using bytes = std::vector<uint8_t>;
 namespace {
 
 struct paths {
-    fs::path release, blitz2, src, lha, work;
+    fs::path release, blitz2, src, lha, work, examples;
     std::string version;
 };
 
@@ -67,6 +71,7 @@ paths get_paths()
     p.lha = env("LHA");
     p.work = env("WORK");
     p.version = env("VERSION");
+    p.examples = env("EXAMPLES_DIR");
     return p;
 }
 
@@ -223,10 +228,11 @@ void same(const std::map<std::string, bytes> &t, const std::string &name, const 
 }
 
 // an icon of a package: its type, default tool ("" none) and tool types, and
-// the image of the original ReadMe icon (src/archive/sources/ted-1.1/README.info)
+// the image of an original icon (image: below src/archive/sources/ted-1.1/;
+// README.info, the examples' src.info)
 void icon(const std::map<std::string, bytes> &t, const std::string &name, const paths &p, int type,
           const std::string &tool, const std::vector<std::string> &tooltypes, const std::string &what,
-          std::vector<std::string> &problems)
+          std::vector<std::string> &problems, const char *image = "README.info")
 {
     struct wbicon got = {}, orig = {};
     bytes o;
@@ -239,9 +245,9 @@ void icon(const std::map<std::string, bytes> &t, const std::string &name, const 
     }
     if (wbicon_read(g->second.data(), g->second.size(), &got, err, sizeof err)) {
         problems.push_back(what + ": " + name + " is no icon: " + err);
-    } else if (!load(p.src / "archive/sources/ted-1.1/README.info", o)
+    } else if (!load(p.src / "archive/sources/ted-1.1" / image, o)
                || wbicon_read(o.data(), o.size(), &orig, err, sizeof err)) {
-        problems.push_back(what + ": the original ReadMe icon cannot be read");
+        problems.push_back(what + ": the original icon " + image + " cannot be read");
     } else {
         std::string gt = got.tool ? got.tool : "";
         std::vector<std::string> gtt(got.tooltypes, got.tooltypes + got.ntooltypes);
@@ -255,12 +261,41 @@ void icon(const std::map<std::string, bytes> &t, const std::string &name, const 
             problems.push_back(what + ": " + name + ": other tool types");
         if (!got.image[0] || got.image[1] || got.image_size[0] != orig.image_size[0]
             || memcmp(got.image[0], orig.image[0], orig.image_size[0]))
-            problems.push_back(what + ": " + name + ": not the image of the original ReadMe icon");
-        if ((type == WBICON_DISK) != (got.has_drawer != 0))
+            problems.push_back(what + ": " + name + ": not the image of the original icon " + image);
+        if ((type == WBICON_DISK || type == WBICON_DRAWER) != (got.has_drawer != 0))
             problems.push_back(what + ": " + name + ": a drawer window where none belongs, or none");
     }
     wbicon_free(&got);
     wbicon_free(&orig);
+}
+
+// the drawer Examples (first-release design D12): its drawer icon, and each
+// example of the build as NAME.bb2 with a project icon that opens it in
+// blitz2; nothing else in the drawer
+void examples(const std::map<std::string, bytes> &t, const std::string &prefix, const paths &p,
+              const std::string &what, std::vector<std::string> &problems)
+{
+    std::set<std::string> names;
+
+    if (p.examples.empty() || !fs::is_directory(p.examples)) {
+        problems.push_back("no examples directory (EXAMPLES_DIR): " + p.examples.string());
+        return;
+    }
+    icon(t, prefix + "Examples.info", p, WBICON_DRAWER, "", {}, what, problems, "src.info");
+    for (const auto &e : fs::directory_iterator(p.examples))
+        if (e.path().extension() == ".bb2") {
+            std::string n = prefix + "Examples/" + e.path().filename().string();
+
+            names.insert(n);
+            names.insert(n + ".info");
+            same(t, n, e.path(), what, problems);
+            icon(t, n + ".info", p, WBICON_PROJECT, "blitz2:blitz2", {}, what, problems, "src.info");
+        }
+    if (names.empty())
+        problems.push_back("no examples in " + p.examples.string());
+    for (const auto &[name, data] : t)
+        if (name.rfind(prefix + "Examples/", 0) == 0 && name != prefix + "Examples/" && !names.count(name))
+            problems.push_back(what + ": " + name + " is no example of the build");
 }
 
 // the icons of a disk (or of the archive's Blitz2/, prefix "Blitz2/")
@@ -276,6 +311,7 @@ void icons(const std::map<std::string, bytes> &t, const std::string &prefix, boo
         icon(t, prefix + "Install-Shell.info", p, WBICON_PROJECT, "C:IconX", {"DELAY=750"}, what,
              problems);
         same(t, prefix + "blitz2.info", p.src / "archive/sources/blitz2-1.95/obj.info", what, problems);
+        examples(t, prefix, p, what, problems);
     }
 }
 
@@ -337,7 +373,8 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
     // what each disk must hold, and what it must not
     for (const char *f : { "blitz2", "ted", "acidlibs", "deflibs", "defaultdbug", "userlibs/", "blitz2.info",
                            "ReadMe.info", "Disk.info", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe",
-                           "Install", "Install.info", "Install-Shell", "Install-Shell.info" })
+                           "Install", "Install.info", "Install-Shell", "Install-Shell.info", "Examples/",
+                           "Examples.info" })
         if (!want_work.count(f))
             problems.push_back(std::string("the staged work disk: ") + f + " missing");
     for (const char *f : { "blitz2-compiler", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe", "ReadMe.info",
@@ -493,6 +530,24 @@ TEST_CASE("broken: the original ReadMe icon on the work disk", "[.broken-icon]")
     REQUIRE(load(p.src / "archive/sources/ted-1.1/README.info", orig));
     REQUIRE(hdf_open(&h, img.data(), img.size(), err, sizeof err) == 0);
     REQUIRE(hdf_write(&h, "ReadMe.info", orig.data(), orig.size(), err, sizeof err) == 0);
+    hdf_close(&h);
+    REQUIRE(save(copy, img));
+    report(check_packages(p, copy, pkg(p, "-extras.adf"), pkg(p, ".lha")));
+}
+
+// a work disk whose Examples/hello.bb2 holds another example
+TEST_CASE("broken: another example as hello on the work disk", "[.broken-example]")
+{
+    paths p = prepared();
+    bytes img, other;
+    struct hdf h;
+    char err[300];
+    fs::path copy = p.work / "broken-example.adf";
+
+    REQUIRE(load(pkg(p, ".adf"), img));
+    REQUIRE(load(p.examples / "strings.bb2", other));
+    REQUIRE(hdf_open(&h, img.data(), img.size(), err, sizeof err) == 0);
+    REQUIRE(hdf_write(&h, "Examples/hello.bb2", other.data(), other.size(), err, sizeof err) == 0);
     hdf_close(&h);
     REQUIRE(save(copy, img));
     report(check_packages(p, copy, pkg(p, "-extras.adf"), pkg(p, ".lha")));

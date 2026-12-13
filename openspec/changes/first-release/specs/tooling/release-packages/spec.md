@@ -37,6 +37,13 @@ The work disk SHALL hold, in its root, the files a session with the editor reads
 - **WHEN** the list of files of the work disk is read
 - **THEN** it holds `ted`, `acidlibs`, `deflibs`, `defaultdbug` and `userlibs`, the files blitz2 and TED read during a session
 
+### Requirement: The examples on the work disk
+The work disk SHALL hold a drawer `Examples` with its icon `Examples.info`: the example programs written for the port (`examples/`), each tokenised as TED saves it, with a project icon that opens it in blitz2.
+
+#### Scenario: The examples
+- **WHEN** the drawer `Examples` of the work disk is read
+- **THEN** it holds each example as `NAME.bb2` with a project icon `NAME.bb2.info` whose default tool is `blitz2:blitz2`, and nothing else
+
 ### Requirement: The Extras disk
 The Extras disk SHALL hold, in its root, `blitz2-compiler`, `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION`, `ReadMe` and the icons `Disk.info` and `ReadMe.info`.
 
@@ -59,14 +66,14 @@ The LHA archive SHALL additionally hold the drawer `Blitz2/Extras/` with the RWE
 - **THEN** it shows no `Extras` drawer and no RWE file
 
 ### Requirement: The read-me names the disks and the assign
-`ReadMe` SHALL be English and SHALL name the version, the two disks and what each holds, the `Blitz2:` assign (`Assign Blitz2: BB2C:` for the floppy), that a compile reads `Blitz2:`, how to run `blitz2-compiler`, the requirements as the release checks measured them, where the sources and the documentation are, how to install, the LHA's drawer `Extras`, and what the release does not contain.
+`ReadMe` SHALL be English and SHALL name the version, the two disks and what each holds, the `Blitz2:` assign (`Assign Blitz2: BB2C:` for the floppy), that a compile reads `Blitz2:`, how to run `blitz2-compiler`, the requirements as the release checks measured them, where the sources and the documentation are, how to install, the LHA's drawer `Extras`, the drawer `Examples`, and what the release does not contain.
 
 #### Scenario: The read-me
 - **WHEN** `ReadMe` of a package is read
-- **THEN** it is English and names the version, the two disks and what each holds, the `Blitz2:` assign (the only one the programs need; `Assign Blitz2: BB2C:` for the floppy), that a compile reads `Blitz2:` (with one drive AmigaOS asks for the work disk at every compile), how to run `blitz2-compiler` from the Extras disk or after copying it, the requirements as the release checks measured them, the address of the sources of this version and of the documentation, how to install (the drawer, `Install`, `Install-Shell`), the LHA's drawer `Extras`, and what the release does not contain (online help, examples, the AB3 mode)
+- **THEN** it is English and names the version, the two disks and what each holds, the `Blitz2:` assign (the only one the programs need; `Assign Blitz2: BB2C:` for the floppy), that a compile reads `Blitz2:` (with one drive AmigaOS asks for the work disk at every compile), how to run `blitz2-compiler` from the Extras disk or after copying it, the requirements as the release checks measured them, the address of the sources of this version and of the documentation, how to install (the drawer, `Install`, `Install-Shell`), the LHA's drawer `Extras`, the drawer `Examples` with the port's own examples, and what the release does not contain (online help, the original examples, the AB3 mode)
 
 ### Requirement: What the packages leave out
-The packages SHALL not contain `blitz2-ab3`, `ab3cli`, `tedstub-c`, an AB3 or other library variant outside `Blitz2/Extras/`, a test library, the online help (`help`, `help.dat`), examples or a Commodore program (the Installer).
+The packages SHALL not contain `blitz2-ab3`, `ab3cli`, `tedstub-c`, an AB3 or other library variant outside `Blitz2/Extras/`, a test library, the online help (`help`, `help.dat`), the original examples (of the Blitz Basic 2 disks or the CD; the drawer `Examples` holds only examples written for the port) or a Commodore program (the Installer).
 
 #### Scenario: Nothing of AB3
 - **WHEN** the list of files of a package is read
