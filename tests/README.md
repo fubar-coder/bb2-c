@@ -1944,7 +1944,7 @@ file, the first read of the driver's compile: "Library file not
 readable"). The original (blitz2 1.95) reads the whole file at its start
 and compiles throughout: its cell has `compile == ok` as declared
 deviations. Out of memory at the read has no test (no memory eater;
-`openspec/changes/acidlibs-on-demand/reports/access-sites.md`).
+`openspec/changes/archive/2026-12-13-acidlibs-on-demand/reports/access-sites.md`).
 `helptext-file` asks for the help text of `NPrint` (tedstub's `help=`,
 "Help texts between the jobs" above) with the file as loaded (from the
 file), renamed away and with another date (none: the editor shows the

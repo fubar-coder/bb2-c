@@ -219,7 +219,7 @@ after the start and before that compile is therefore missing (declared in
   declared deviations (`tests/blitz2/`; the file is changed by command
   lines of tedstub between the compiles, `cli=` of `jobline`, the read
   error is inject's `readfail`). Out of memory at the read has no test
-  (`openspec/changes/acidlibs-on-demand/reports/access-sites.md`);
+  (`openspec/changes/archive/2026-12-13-acidlibs-on-demand/reports/access-sites.md`);
 * `defaultdbug-unloaded`, `defaultdbug-restored` and `defaultdbug-kept`
   (`tests/blitz2/`): the module removed before the first compile that needs
   it, restored for the next, and kept once loaded;
