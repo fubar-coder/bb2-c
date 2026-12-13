@@ -212,8 +212,8 @@ target_compile_definitions(blitz2 PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}"
 # bss hunk (hunkcheck layout), every hunk stored whole (hunkcheck stored:
 # Kickstart 1.x's LoadSeg leaves an unstored tail as it is, #963) and the
 # size of the file (check-size.cmake, LAUNCHER_LIMIT bytes: the launcher
-# stays a few hundred bytes, design D6)
-set(LAUNCHER_LIMIT 1024)
+# stays small, design D6: about 1.5 KB with the assign of Blitz2: of #1376)
+set(LAUNCHER_LIMIT 1536)
 set(launcher_start 0:2f2f0004)
 set(launcher_layout code,bss)
 add_dependencies(blitz2 host_tools)
@@ -232,7 +232,7 @@ set_tests_properties(blitz2_launcher_start_broken blitz2_launcher_layout_broken 
 add_test(NAME blitz2_launcher_size_broken COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-size.cmake
 	$<TARGET_FILE:ted> ${LAUNCHER_LIMIT})
 set_tests_properties(blitz2_launcher_size_broken PROPERTIES PASS_REGULAR_EXPRESSION
-	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+1024")
+	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+${LAUNCHER_LIMIT}")
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
 set(ab3job_dir ${PROJECT_SOURCE_DIR}/shared/ab3job)
 set(tokenizer_dir ${PROJECT_SOURCE_DIR}/shared/tokenizer)

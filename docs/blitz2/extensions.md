@@ -12,7 +12,8 @@ files: blitz2 reads the code of `blitz2:acidlibs` when a compile uses it,
 checks that the file is still the one loaded, RELOAD ALL LIBS reloads every
 library file, TED's Help key gets a help text of `acidlibs` and `deflibs`
 from the file, and `blitz2:defaultdbug` is loaded at the first compile
-that needs it.
+that needs it. The launcher `blitz2` assigns `Blitz2:` itself when it is
+missing.
 
 ## `#__debug`
 
@@ -205,6 +206,35 @@ debugger and the next such compile tries again. A module renamed away
 after the start and before that compile is therefore missing (declared in
 `docs/blitz2/deviations.md`, `loaddbug`).
 
+## The launcher assigns `Blitz2:`
+
+The original needs `Blitz2:` assigned before it is started. The launcher
+`blitz2` (`programs/blitz2/launcher/launcher.c`), when `Blitz2:` does not
+exist (no assign, volume or device of that name), assigns it to the
+directory it was started from, before it loads `Blitz2:ted` or
+`Blitz2:blitz2-compiler` (#1376): so blitz2 starts from the work disk
+with a double-click. The directory is
+
+* from the Workbench, the lock of the first argument of the WBStartup
+  message (Kickstart 1.3 too);
+* from a CLI on 2.0 and later, `GetProgramDir()`;
+* from a CLI on 1.3 (or when `GetProgramDir()` gives none), the
+  directory of the command name (`cli_CommandName` locked, its
+  `ParentDir()`): `BB2C:blitz2`, `df0:blitz2`, or `blitz2` in the
+  current directory.
+
+On 2.0 and later the assign is made with `AssignLock()`, on 1.3 by
+`C:Assign` through `Execute()` with the directory's full path (from
+`Examine()` and `ParentDir()`, the volume name first), its output to
+`NIL:`. It lasts until the next reboot, like one made by hand. An
+existing `Blitz2:` is never changed, also when it points to a directory
+without `ted`. When no directory is found (on 1.3 a `blitz2` found
+through the command path) or the assign fails, the launcher does not
+try the load: from a CLI it prints `blitz2: cannot load Blitz2:ted` (or
+`Blitz2:blitz2-compiler`) and the hint `blitz2: Assign Blitz2: to the
+drawer of blitz2`, return code 20; from the Workbench it replies the
+message. `ted` and `blitz2-compiler` are unchanged.
+
 ## Tests
 
 * the library file: `blitz2_libfile_renamed__renamed` (renamed after the
@@ -259,3 +289,9 @@ after the start and before that compile is therefore missing (declared in
   `blitz2_compiler_cli_broken_NAME` (`tests/blitz2/compiler-cli/`; the
   original's behaviour is named in each source's header, the harness has
   no cell of the original).
+* the launcher's assign of `Blitz2:` (#1376): `release_autoassign_a500`,
+  `release_autoassign_a1200` and the twin `release_autoassign_broken`
+  (`tests/release/autoassign.cmake`, label `release`): blitz2 started
+  from the work disk without `Blitz2:` from a CLI, through the path
+  (A1200) and from its icon, an existing `Blitz2:` left as it is, the
+  hint on 1.3.
