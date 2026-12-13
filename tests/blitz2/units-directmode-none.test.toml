@@ -1,0 +1,12 @@
+# units-directmode-none.test.bas: a regression test of the port (change
+# compilerlib-routine-linking, task 4.3); the driver runs from the editor
+# with runtime error checking (the debugger) and the scripted debugger
+# module, whose script units-directmode-none.dbgscript.src the build
+# tokenises (CMakeLists.txt); the port with the C libraries only
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/units-directmode-none.dbgscript"]
+
+[asserts]
+output = "contains \"Library not Available in Direct Mode\""

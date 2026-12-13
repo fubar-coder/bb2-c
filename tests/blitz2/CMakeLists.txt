@@ -6,12 +6,14 @@
 # like TED does (tedsrc tok) into the test data (@TESTDATA@, tests/bug-orig/CMakeLists.txt)
 # and staged as CORPUS:src/literal-include.inc by its `files`.  So are the
 # scripts of the scripted debugger module of directmode-lines.test.bas,
-# directmode-stack.test.bas, directmode-libcode.test.bas and the defaultdbug-*.test.bas
+# directmode-stack.test.bas, directmode-libcode.test.bas, the defaultdbug-*.test.bas and
+# units-directmode-*.test.bas
 # (directmode-lines.dbgscript.src -> directmode-lines.dbgscript, staged as CORPUS:dbgscript).
 set(ted_tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
 set(blitz2_test_data)
 foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src
-		directmode-libcode.dbgscript.src defaultdbug.dbgscript.src)
+		directmode-libcode.dbgscript.src defaultdbug.dbgscript.src
+		units-directmode-linked.dbgscript.src units-directmode-none.dbgscript.src)
 	string(REGEX REPLACE "\\.src$" "" name "${f}")
 	set(out ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/${name})
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f})

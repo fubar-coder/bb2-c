@@ -1,0 +1,8 @@
+# units-q48div-check.test.bas: a regression test of the port (change
+# compilerlib-routine-linking: the error check unit linked only with
+# runtime error checking); the port with the C libraries only
+runtime-errors = "on"
+
+[asserts]
+"check.quick.after" = "== not-run"
+"check.word.after" = "== not-run"
