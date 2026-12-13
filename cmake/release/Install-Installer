@@ -2,6 +2,8 @@
 ; Installer: the steps of the AmigaDOS script Install (ReadMe,
 ; "Installation on a hard disk").  From the drawer with blitz2 and ted:
 ;   Installer Install-Installer
+; It makes the drawer Blitz2 with an icon, assigns Blitz2: at once and
+; adds the assign to S:User-Startup.
 (set #src (expandpath (pathonly @icon)))
 (if (not (exists (tackon #src "ted")))
   (abort "Start Install-Installer from the drawer with blitz2 and ted."))
@@ -13,7 +15,8 @@
 (set #dest (tackon #parent "Blitz2"))
 (makedir #dest
   (prompt "Making the drawer " #dest)
-  (help @makedir-help))
+  (help @makedir-help)
+  (infos))
 (copyfiles
   (prompt "Copying the files of Blitz Basic 2 to " #dest)
   (help @copyfiles-help)
@@ -38,8 +41,9 @@
         (dest #dest))
     )
     (message "blitz2-compiler was not copied: copy it from the disk BB2C-Extras by hand.")))
+(makeassign "Blitz2" #dest)
 (startup "Blitz2"
   (prompt "Add the assign Blitz2: to S:User-Startup?")
   (help @startup-help)
   (command "Assign Blitz2: \"" #dest "\"\n"))
-(exit "Blitz Basic 2 is installed in " #dest ". Blitz2: is assigned at the next start.")
+(exit "Blitz Basic 2 is installed in " #dest ". Blitz2: is assigned now; S:User-Startup assigns it at every start.")
