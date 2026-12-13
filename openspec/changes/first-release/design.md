@@ -236,7 +236,7 @@ emulator tests of the packages), outside `host`, `emulator` and `all`.
 
 **D6. The emulator check drives the real TED from the work disk**, on
 the A500 machine (Kickstart 1.3, 68000) and the A1200 machine (3.1),
-with `teddrive` as `tests/ted-ab/` does; the work disk in `DF0:` and the
+with `memdrv` of the memory test (`teddrive`, which `tests/ted-ab/` uses, needs Kickstart 2.0; see "The driver of the emulator tests"); the work disk in `DF0:` and the
 Extras disk in `DF1:` through configuration lines of the session
 (`floppy0=`, `floppy1=`, `floppy1type=0`, `nr_floppies=2`; the templates
 have one drive), the assign in the job, nothing written to a floppy or
@@ -604,8 +604,10 @@ takes at most 255 characters); its requester search ignores windows of
 another task (the debugger module's window on TED's screen). The steps
 are in `tests/release/emulator.cmake`, not in a `.drv` file. The spec
 (`testing/release-checks`, "blitz2 and TED start from the work disk")
-names `teddrive`; the coordinator decides whether the spec's wording
-changes (task 4.1 is left open for that).
+now names `memdrv`: the user (2026-12-13) agreed to "Die
+Release-Prüfungen im Emulator steuern TED mit `memdrv`, weil `teddrive`
+Kickstart 2.0 braucht. Die übrigen Emulator-Tests verwenden weiterhin
+`teddrive`." with "OK, so ändern"; one driver serves both machines.
 
 **Findings of the emulator runs.** With runtime error checking on (the
 default), blitz2 loads `defaultdbug` at the first COMPILE AND RUN and the
