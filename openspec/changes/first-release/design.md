@@ -664,3 +664,19 @@ session with a writable copy of the Workbench hardfile, not committed:
 the whole Novice run went through and appended `;BEGIN Blitz2`,
 `Assign Blitz2: "TEST:Blitz2"`, `;END Blitz2`); the committed test on the
 read-only Workbench cancels that write (`reports/installer.md`).
+
+**The launcher assigns `Blitz2:` (#1376, 2026-12-13).** After the user's
+install test the launcher `blitz2` assigns `Blitz2:` to the directory it
+was started from when `Blitz2:` is missing (round `first-release`,
+"Auto-assign in the launcher; three editing keys in TED"), so the work
+disk starts with a double-click. The directory: the WBStartup message's
+lock, `GetProgramDir()` from 2.0, on 1.3 the `ParentDir()` of the
+command name; `AssignLock()` from 2.0, on 1.3 `C:Assign` through
+`Execute()` with the path built by `Examine()`/`ParentDir()` (1.3's
+`Execute()` from a Workbench process works with `NIL:` as its output).
+On 1.3 a `blitz2` found through the command path has no directory: the
+launcher prints the old message and a hint and does not try the load (no
+"insert volume Blitz2" request). The launcher grew from 744 to 1,500
+bytes; `LAUNCHER_LIMIT` is 1,536. The ReadMe names the double-click and
+keeps `Assign Blitz2: BB2C:` (the spec's requirement; `blitz2-compiler`
+needs it). Tests: `release_autoassign_*` (`tests/release/autoassign.cmake`).
