@@ -100,6 +100,35 @@ without the option; the map lists them without counts. Counting at
 assembler labels (the starts of basic blocks) is a possible later
 extension.
 
+**Extension: a trap as the counter in inline assembler.** (The user's
+proposal, 2026-12-13: "Ja, Trap aufnehmen".) A counting site in
+assembler is `trap #n` followed by a data word, the site's index. The
+exception saves the whole SR (CCR and the X bit included) and `rte`
+restores it on every 68k CPU, so the condition codes and X pass the
+site unchanged. The handler, installed through the task's
+`tc_TrapCode` (not the vector table), reads the index behind the
+stacked PC, increments the site's counter, moves the stacked PC past
+the data word and returns with `rte`; it handles the stack frame of
+the 68000 and the format word of the 68010 and later. 4 bytes per site
+with a 16-bit index (`addq.l`: 6). Its limits:
+
+- **Distances.** Inserted bytes still break fixed-size jump tables
+  (`jmp tab(pc,d0.w)` over `bra.w` entries) and may push a `Bcc.s` out
+  of range; the trap only solves the flags. Sites only where no distance
+  can depend on them (e.g. at labels that start a basic block, not
+  inside a table).
+- **Code outside the program's task.** Interrupt code (`SetInt`) and
+  code run by other tasks take the trap with another task's or no
+  `tc_TrapCode`; such code is left out of counting.
+- **Speed.** Exception, handler and `rte` cost roughly 100+ cycles per
+  site (an estimate; `addq.l` to memory about 20): acceptable for
+  coverage.
+- **Trap number.** `trap #1` is the debugger's (`debugstuff`); the
+  counter takes another number, checked against the runtime's own use.
+
+BASIC statements keep the `addq.l` counter: they pass no condition codes
+(Findings), and it is faster.
+
 **Statements treated like assembler.** `ALibJsr`, `BLibJsr`, `TokeJsr`,
 `SysJsr`, `GetReg` and `PutReg` are assembler in BASIC form (a `jsr` or a
 register move, mostly between assembler lines). They get no counter
