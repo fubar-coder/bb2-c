@@ -1,0 +1,45 @@
+; Install-Installer - Blitz Basic 2 (the C port) for Commodore's
+; Installer: the steps of the AmigaDOS script Install (ReadMe,
+; "Installation on a hard disk").  From the drawer with blitz2 and ted:
+;   Installer Install-Installer
+(set #src (expandpath (pathonly @icon)))
+(if (not (exists (tackon #src "ted")))
+  (abort "Start Install-Installer from the drawer with blitz2 and ted."))
+(set #parent
+  (askdir
+    (prompt "Where should the drawer Blitz2 be made?")
+    (help @askdir-help)
+    (default @default-dest)))
+(set #dest (tackon #parent "Blitz2"))
+(makedir #dest
+  (prompt "Making the drawer " #dest)
+  (help @makedir-help))
+(copyfiles
+  (prompt "Copying the files of Blitz Basic 2 to " #dest)
+  (help @copyfiles-help)
+  (source #src)
+  (dest #dest)
+  (all))
+(if (not (exists (tackon #src "blitz2-compiler")))
+  (if
+    (askbool
+      (prompt "Copy blitz2-compiler from the disk BB2C-Extras?")
+      (help "blitz2-compiler compiles from the command line; it is on the disk BB2C-Extras.")
+      (default 1))
+    (
+      (askdisk
+        (prompt "Please insert the disk BB2C-Extras.")
+        (help @askdisk-help)
+        (dest "BB2C-Extras"))
+      (copyfiles
+        (prompt "Copying blitz2-compiler")
+        (help @copyfiles-help)
+        (source "BB2C-Extras:blitz2-compiler")
+        (dest #dest))
+    )
+    (message "blitz2-compiler was not copied: copy it from the disk BB2C-Extras by hand.")))
+(startup "Blitz2"
+  (prompt "Add the assign Blitz2: to S:User-Startup?")
+  (help @startup-help)
+  (command "Assign Blitz2: \"" #dest "\"\n"))
+(exit "Blitz Basic 2 is installed in " #dest ". Blitz2: is assigned at the next start.")

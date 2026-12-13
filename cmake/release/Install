@@ -1,0 +1,47 @@
+.key DEST/A
+.bra {
+.ket }
+; Install - copies Blitz Basic 2 (the C port) into the drawer DEST and
+; makes the assign Blitz2: (ReadMe, "Installation on a hard disk").
+; Start it from the drawer that holds blitz2 and ted, DEST a full path:
+;   Cd BB2C:
+;   Execute Install Work:Blitz2
+FailAt 21
+If NOT EXISTS ted
+  Echo "Install: start it from the drawer with blitz2 and ted (Cd there)"
+  Quit 20
+EndIf
+If NOT EXISTS "{DEST}"
+  MakeDir "{DEST}"
+  If WARN
+    Echo "Install: cannot make {DEST}"
+    Quit 20
+  EndIf
+EndIf
+Echo "Copying the files to {DEST}"
+Copy #? "{DEST}" ALL QUIET
+If WARN
+  Echo "Install: copying the files to {DEST} failed"
+  Quit 20
+EndIf
+If NOT EXISTS blitz2-compiler
+  Echo "Copying blitz2-compiler from the disk BB2C-Extras"
+  Copy BB2C-Extras:blitz2-compiler "{DEST}"
+  If WARN
+    Echo "blitz2-compiler was not copied: copy it from BB2C-Extras by hand"
+  EndIf
+EndIf
+Assign Blitz2: "{DEST}"
+Version >NIL: 36
+If WARN
+  Echo "AmigaOS 1.3: add this line to S:Startup-Sequence (before LoadWB):"
+  Echo "  Assign Blitz2: {DEST}"
+  Quit
+EndIf
+Search >NIL: S:User-Startup "Assign Blitz2:"
+If WARN
+  Echo >>S:User-Startup "Assign Blitz2: {DEST}"
+  Echo "Added to S:User-Startup: Assign Blitz2: {DEST}"
+Else
+  Echo "S:User-Startup has an Assign Blitz2: line already: not changed"
+EndIf
