@@ -8,7 +8,7 @@ labels select within them.
 | `native` | the host tests of the native profile (for IDEs: `build/native`) | native compiler |
 | `host` | tools with broken inputs, host tests, declaration comparisons (against committed data), token lists (seconds); not the tests of the website (label `site`) | native compiler |
 | `site` | the tests of the website (label `site`): its build, the checks with broken inputs, links, the fix overview; run it for a change to `site/` or to what the site reads (`cmake/site-*.cmake`, `tests/site-examples/`, `tools/siteexamples/`) | native compiler, Node.js |
-| `emulator` | the C libraries against the committed expected data of the library tests (`libs_emulator`), corpus against the committed expect files, TED A/B (`ted_ab`: TED-C under blitz2-c), the port regression tests, the Blitz examples of the website (`site_examples_run`, `site_examples_compile`, ...; "Site examples"), the fixed bug-orig tests (`; @fixed-orig #N`), the compilation of the CD's sources (`corpus_cd`, `corpus_cd_ab3`) | Amiberry (`AMIGA-EMULATION-SETUP.md`); the CD only for `corpus_cd` and `corpus_cd_ab3` |
+| `emulator` | the C libraries against the committed expected data of the library tests (`libs_emulator`), corpus against the committed expect files, TED A/B (`ted_ab`: TED-C under blitz2-c), the port regression tests, the Blitz examples of the website (`site_examples_run`, `site_examples_compile`, ...; "Site examples"), the example programs of the release (`examples_a1200`, `examples_a500`; "Examples"), the fixed bug-orig tests (`; @fixed-orig #N`), the compilation of the CD's sources (`corpus_cd`, `corpus_cd_ab3`) | Amiberry (`AMIGA-EMULATION-SETUP.md`); the CD only for `corpus_cd` and `corpus_cd_ab3` |
 | `all` | `host` and `emulator`, the acceptance run, without the tests of the website (run `site` for a change to it): it starts no session of an original; without the CD it skips only `corpus_cd` (and `corpus_cd_ab3`, configured only with `-DBLITZ2_AB3=ON`) | Amiberry, native compiler; the CD for the skipped ones |
 | `oracle` | only with `-DBLITZ2_AB3=ON` (AB3 mode is suspended; without it the preset selects no test): AmiBlitz3 v3.14.0's own compiler against our expectations of `tests/ab3` (label `oracle`, not in `emulator`/`all`): the cells `compiler = "amiblitz3"` of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`), and `ab3_cli_ref_1` … `ab3_cli_ref_N` with their broken-input tests for the command line cases | Amiberry; the fetched AmiBlitz3 files |
 | `bug-orig` | original bugs not fixed yet (label `bug-orig`) and known port defects (label `bug-port`): they fail on purpose; a fixed test leaves this preset. A test of the BASIC test model is judged against its declared deviations, a test of the old form against the recorded observation of the original (`ID.orig`); no session of the original | Amiberry; the CD for the TED tests, for `port` and for the few tests that mount `BB2:` |
@@ -2543,6 +2543,45 @@ a block listed twice, an unclosed fence, malformed manifest lines),
 fail with the first line that differs), `site_examples_compile_broken` (a
 source that does not compile must fail a compile pass), `corpus_runner`
 (the key `must_compile`).
+
+### Examples
+
+The example programs of the release (`examples/`, change `first-release`,
+design D12) are text sources; the build tokenises them as TED saves them
+(`tedsrc tok`, `build/amiga/examples/NAME.bb2`). `tests/examples/` runs
+them in two corpus passes (label `emulator`, no CD needed), each a
+session that compiles every example with blitz2-c and the C libraries
+(CREATE EXECUTABLE with runtime error checking on, the editor's default)
+and runs it through `reqtrap`: `examples_a1200` on the default machine
+and `examples_a500` on a 68000 A500 with Kickstart 1.3, OCS and 512 KB
+chip plus 512 KB slow memory. Both judge the output with its `rc=N` line
+against the same files `tests/examples/expect/NAME.out` (`expect_dir=`;
+with a prev build the configuration prev must write the same
+executables). A requester (a runtime error) or a crash fails the pass. The
+A500 pass leaves out `hello`: its input comes from a file, and the job
+script of Kickstart 1.x cannot redirect the input (`input=` is refused
+there: the `Execute` of 1.3 takes a `<` for a parameter, and the job
+does not start).
+
+The programs get their input and arguments from the pass keys `input=`
+and `args=` (`tests/corpus/runner/corpus.h`): `hello` reads its answers
+from `data/hello.in` (each line as long as `Edit$` and `Edit` read: from
+a file AmigaDOS `Read` does not stop at the end of a line), `mydir` lists
+the staged `data/mydir`, `textview` shows `data/text.txt` and saves it to
+`RAM:`, `wavegen` prints what its loop finder found for every waveform
+and saves the guitar sound as 8SVX; the interactive examples get the
+number of seconds after which they end by themselves (`EXAMPLE_ARGS` in
+`tests/examples/CMakeLists.txt`). The last source, `showfile.bas` (a
+test helper, not shipped), prints the two files: the text line by line,
+the 8SVX file chunk by chunk with its VHDR (one-shot and repeat lengths)
+and the sum of the BODY bytes.
+
+The expected files are written by
+`cmake --build --preset amiga --target examples-expect-update` (the A1200
+pass, from the port; review with `git diff tests/examples/expect`), never
+by a test. Check with deliberately broken input: `examples_broken` runs
+`strings` against an expected file with one line changed and must fail
+naming that line.
 
 ### TED A/B
 

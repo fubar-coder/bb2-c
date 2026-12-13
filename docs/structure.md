@@ -91,6 +91,9 @@ programs/ted/tools/          host tools on the TED core: tedsrc/ (tok:
                              tokenize like TED, detok: source as TED
                              shows it, target bblibsrc; README.md)
 programs/ted/tests/oracle/   TED oracle: original TED as a library (m68k)
+examples/                    the example programs of the release (text,
+                             tokenised by the build like TED saves them;
+                             change first-release, design D12)
 tests/data/                  generated test data (oracle hashes, token list,
                              CD reference of blitz2 2.10)
 tests/ted-ab/                TED A/B: original TED against TED-C in the
@@ -107,6 +110,11 @@ tests/release/               the checks of the release packages (label
                              release, preset release; tests/README.md,
                              "Release checks"); host/: the programs that
                              read the packages back and check the ReadMe
+tests/examples/              the test of the examples: compiled and run on
+                             the A1200 and the 1 MB A500, the output
+                             against expect/ (tests/README.md,
+                             "Examples"); showfile.bas prints what they
+                             write, data/ their input
 tests/corpus/                corpus: blitz2-c against blitz2 2.10 in the
                              emulator; amiga/: tedstub (blitz2:ted for
                              the original compilers), tedstub-c

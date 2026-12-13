@@ -1,0 +1,5 @@
+A text for the example textview.
+
+It has a few lines, one of them empty, and one that is longer than the window is wide, so that the viewer has to cut it off at the right edge.
+	A line that starts with a tab.
+The last line.

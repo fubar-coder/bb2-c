@@ -1,0 +1,22 @@
+RAM:text.txt: 224 bytes
+1: A text for the example textview.
+2: 
+3: It has a few lines, one of them empty, and one that is longer than the window is wide, so that the viewer has to cut it off at the right edge.
+4: 	A line that starts with a tab.
+5: The last line.
+RAM:guitar.8svx: 1414 bytes
+FORM 1406 8SVX
+VHDR 20
+  oneShotHiSamples  1042
+  repeatHiSamples   298
+  samplesPerHiCycle 75
+  samplesPerSec     8287
+  ctOctave          1
+  sCompression      0
+  volume            00010000
+NAME 17
+  guitar by wavegen
+BODY 1340
+  sum 11788, from -81 to 95
+  first: 21 67 78 53
+rc=0
