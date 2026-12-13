@@ -24,6 +24,10 @@ if(NOT CMAKE_TOOLCHAIN_FILE)
 endif()
 
 project(blitzbasic2 VERSION 1.95 LANGUAGES C CXX)
+# the release version (change first-release, Q8; project() takes numbers
+# only): the names of the packages (cmake/release.cmake), their ReadMe and
+# the $VER: strings of blitz2, ted and blitz2-compiler (BB2C_VERSION)
+set(BB2C_RELEASE_VERSION 2.10-c1)
 include(cmake/emulation-queue.cmake)
 include(cmake/warnings.cmake)          # own_warnings()
 include(cmake/bug-orig-order.cmake)
@@ -391,6 +395,15 @@ add_subdirectory(shared/basictest)
 add_subdirectory(libs)
 add_subdirectory(programs/blitz2)
 add_subdirectory(programs/ted)
+# the $VER: strings of the programs with the release version (change
+# first-release, Q8; cmake/check-version-strings.cmake); the broken twin:
+# tedstub-c, a program without one, must fail
+add_test(NAME version_strings COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_RELEASE_VERSION}
+	"-DFILES=${BLITZ2_DIR}/blitz2;${BLITZ2_DIR}/ted;${BLITZ2_DIR}/blitz2-compiler"
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-version-strings.cmake)
+add_test(NAME version_strings_broken COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_RELEASE_VERSION}
+	-DFILES=${BLITZ2_DIR}/tedstub-c -P ${PROJECT_SOURCE_DIR}/cmake/check-version-strings.cmake)
+set_tests_properties(version_strings_broken PROPERTIES PASS_REGULAR_EXPRESSION "no \"\\$VER: tedstub-c ")  # CMake wraps the message
 add_subdirectory(tests/corpus)
 add_subdirectory(tests/site-examples)
 add_subdirectory(tests/perf)

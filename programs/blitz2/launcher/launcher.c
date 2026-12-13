@@ -37,6 +37,8 @@ static const char dosname[] = "dos.library";
 static const char tedname[] = "Blitz2:ted";
 static const char compname[] = "Blitz2:blitz2-compiler";
 static const char cantload[] = "blitz2: cannot load ";
+/* the release for AmigaDOS's Version (change first-release, Q8) */
+static const char verstr[] __attribute__((used)) = "$VER: blitz2 " BB2C_VERSION;
 
 static LONG textlen(const char *s)
 {

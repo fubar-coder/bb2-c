@@ -97,6 +97,9 @@ file(GLOB glue_sources CONFIGURE_DEPENDS src/glue*.c)
 add_library(tedobj OBJECT ${amiga_sources} ${glue_sources}
 	${FILEREQ_DIR}/filereq_core.c)
 target_include_directories(tedobj PRIVATE src src/core ${FILEREQ_DIR})
+# the release version in ted's $VER: string (src/main.c; no date: the build
+# stays reproducible)
+target_compile_definitions(tedobj PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 target_include_directories(tedobj AFTER PRIVATE ${BLITZ2_SRC_DIR})
 target_compile_options(tedobj PRIVATE
 	-fomit-frame-pointer -fno-strict-aliasing

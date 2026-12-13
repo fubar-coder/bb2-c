@@ -35,6 +35,10 @@ UBYTE dumsleep[88] __attribute__((aligned(2)));
 #define POINTERLEN sizeof(pointer)              /* pointerf - pointer = 64 */
 #define FINISHLEN  (POINTERLEN + sizeof(dumsleep))  /* finish - pointer = 152 */
 
+/* the release for AmigaDOS's Version (change first-release, Q8; the
+   version requester keeps "2.10") */
+static const char verstr[] __attribute__((used)) = "$VER: ted " BB2C_VERSION;
+
 /* opengr/openint (ted.s:33/35, macros of myoffs) */
 static const char grname[] = "graphics.library";
 static const char intname[] = "intuition.library";
