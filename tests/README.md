@@ -4647,7 +4647,8 @@ these tests it has the steps `type`, `window`, `gadget`, `press`,
 `windows`, `icon` (an icon as `icon.library` reads it), `wbrun` (the
 default tool of an icon started as Workbench starts a project: the tool
 loaded, a process, a `WBStartup` message with the tool, the project and an
-optional argument) and `wbdone` (the end of that tool).
+optional argument; the icon of a tool started as Workbench starts a tool,
+the message with the tool alone) and `wbdone` (the end of that tool).
 
 * `release_start_a500`, `release_start_a1200`: blitz2 started from the
   work disk, the version requester answered, a three-line program typed
@@ -4705,6 +4706,23 @@ optional argument) and `wbdone` (the end of that tool).
   `startup` entry is not checked (`first-release`,
   `reports/installer.md`). `release_installer_broken`: an `Install`
   without its `makeassign` must fail (no assign).
+* `release_autoassign_a500`, `release_autoassign_a1200`
+  (`tests/release/autoassign.cmake`; #1376, an extension of the port):
+  the work disk alone in `DF0:`, no `Blitz2:` at the start (checked).
+  blitz2 is started from a CLI (`Run >NIL: BB2C:blitz2`), on the A1200
+  also through the path (`Path BB2C: ADD`, `Run >NIL: blitz2` in
+  `TEST:`), and from its icon as Workbench starts a tool (`memdrv`'s
+  `wbrun`); each time the editor must reach its version requester and
+  its idle main window, and the assign list after QUIT must name
+  `Blitz2` with `BB2C:` (then the assign is removed). `Blitz2:` assigned
+  to the empty `TEST:empty`: `BB2C:blitz2` must print only `blitz2:
+  cannot load Blitz2:ted` and leave the assign as it was. On the A500
+  `blitz2` found through the path (1.3 knows no directory for it) must
+  print that line and the hint `blitz2: Assign Blitz2: to the drawer of
+  blitz2` and make no assign. The session's limit is
+  `RELEASE_AUTOASSIGN_TIMEOUT` (600 s). `release_autoassign_broken` (on
+  the A500, `Blitz2:` assigned to `TEST:empty` before the starts) must
+  fail: no assign to `BB2C:`, no hint.
 
 The packages built in a fresh clone without fetched material must have
 the same contents as the checkout's; that is a step of `docs/release.md`,

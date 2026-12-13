@@ -118,3 +118,26 @@ set_tests_properties(release_install_icon_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "icon.library reads BB2C:ReadMe.info as \"icon BB2C:ReadMe 4 blitz2:blitz2\"")
 set_tests_properties(release_installer_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "Install: Blitz2: is not assigned to TEST:Blitz2")
+
+# The launcher's assign (#1376, an extension of the port;
+# tests/release/autoassign.cmake): blitz2 started from the work disk in
+# DF0: without Blitz2: - from a CLI, through the path (A1200) and from its
+# icon - assigns Blitz2: to BB2C:; an existing Blitz2: is left as it is; on
+# 1.3 a start through the path names Blitz2:ted with a hint.  The twin:
+# Blitz2: assigned before the starts (must fail).
+set(RELEASE_AUTOASSIGN_TIMEOUT 600 CACHE STRING "release_autoassign_*: time limit of one emulator session (seconds)")
+math(EXPR release_autoassign_limit "${RELEASE_AUTOASSIGN_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+function(release_autoassign_test name machine)
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DMACHINE=${machine} -DAMIGA_RUN=${AMIGA_RUN}
+		-DMEMDRV=$<TARGET_FILE:memdrv> -DRELEASE_DIR=${CMAKE_BINARY_DIR}/release
+		-DVERSION=${BB2C_RELEASE_VERSION} -DTIMEOUT=${RELEASE_AUTOASSIGN_TIMEOUT}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name} -DREPORT=${CMAKE_CURRENT_BINARY_DIR}/${name}.txt ${ARGN}
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/autoassign.cmake)
+	set_tests_properties(${name} PROPERTIES LABELS "release;emulator" SKIP_RETURN_CODE 77
+		TIMEOUT ${release_autoassign_limit})
+endfunction()
+release_autoassign_test(release_autoassign_a500 a500)
+release_autoassign_test(release_autoassign_a1200 a1200)
+release_autoassign_test(release_autoassign_broken a500 -DBROKEN=preassigned)
+set_tests_properties(release_autoassign_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"the start cli: Blitz2: is not assigned to BB2C:.*the start hint: the console says")
