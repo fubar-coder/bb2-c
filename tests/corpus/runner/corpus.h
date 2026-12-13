@@ -193,6 +193,16 @@
  *                     CORPUS:out/NAME), e.g. inject without free signals
  *   runargs=ARGS      arguments for every program (CORPUS:out/NAME ARGS,
  *                     a CLI start with arguments)
+ *   args=NAME|ARGS    the arguments of the program of source NAME, instead
+ *                     of runargs= (at most one per source; NAME a source of
+ *                     the pass, else an error); not with run=off
+ *   input=NAME|DEST   the program of source NAME reads its input from
+ *                     CORPUS:DEST (the launcher is started with
+ *                     <CORPUS:DEST, the program inherits it; DEST inside the
+ *                     volume, e.g. a file= of the pass); at most one per
+ *                     source, not with run=off, not on Kickstart 1.x (the
+ *                     Execute of 1.3 takes a < in the job script for a
+ *                     parameter, and the job does not start)
  *   launcherargs=ARGS options of the launcher (CORPUS:run ARGS ...): reqtrap
  *                     -harden, tests/README.md "The handlers of reqtrap"
  *   jobline=LINE      a line appended to tedstub's job list (behind the
@@ -402,6 +412,10 @@ struct corpus_pass {
     char *work, *report, *ted, *launcher, *gate, *defaultdbug;
     char *publish, *run_dir;            /* publish=, run_dir= (rundir.h) */
     char *expect, *wrap, *wrap_args, *runwrap, *runwrap_args, *runargs, *launcherargs;
+    char **sargs_name, **sargs;         /* args=NAME|ARGS */
+    size_t nsargs;
+    char **sinput_name, **sinput;       /* input=NAME|DEST */
+    size_t nsinputs;
     char *machine, *rcput;
     char *orig, *orig_by;               /* orig=, orig_by= (bug-orig tests) */
     char *test;                         /* test=: the ctest name (PREV_INTENDED entries) */

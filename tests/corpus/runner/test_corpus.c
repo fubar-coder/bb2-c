@@ -293,6 +293,21 @@ int main(void)
     CHECK(parse(BASE CONFIGS "source=/s\nrunargs=\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "source=/s\nlauncherargs=\n", err, sizeof err) == -1
           && strstr(err, "launcherargs"));
+    /* args= and input=: a source of the pass, once each, the input inside the volume */
+    CHECK(corpus_parse(BASE CONFIGS "source=/d/s.bb2\nargs=s|1 2\ninput=s|in\n", &p, err, sizeof err) == 0);
+    CHECK(p.nsargs == 1 && !strcmp(p.sargs_name[0], "s") && !strcmp(p.sargs[0], "1 2")
+          && p.nsinputs == 1 && !strcmp(p.sinput[0], "in"));
+    corpus_free(&p);
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=t|1\n", err, sizeof err) == -1
+          && strstr(err, "args=t: no source"));
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\ninput=t|in\n", err, sizeof err) == -1
+          && strstr(err, "input=t: no source"));
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=s|1\nargs=s|2\n", err, sizeof err) == -1
+          && strstr(err, "args=s twice"));
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=s\n", err, sizeof err) == -1);
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=s|\n", err, sizeof err) == -1);
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\ninput=s|SYS:x\n", err, sizeof err) == -1
+          && strstr(err, "inside the volume"));
     CHECK(parse(BASE CONFIGS "source=/s\nuae=z3mem_size\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "source=/s\nuae==1\n", err, sizeof err) == -1);
     /* the machine: a known one, the last line wins; none = the default */
@@ -543,6 +558,25 @@ int main(void)
         CHECK(t && !strcmp(t, want13));
         free(t);
         corpus_free(&p);
+        /* args= and input=: per source, args= instead of runargs=, the input
+           behind the launcher's name; on Kickstart 1.x args= only */
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nsource=/s/t02.bb2\nrunargs=a b\n"
+                           "args=t02|x y\ninput=t02|data/in.txt\nrcput=/rc\n", &p, err, sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "CORPUS:run CORPUS:out/t01 a b >CORPUS:out/t01.run")
+              && strstr(t, "CORPUS:run <CORPUS:data/in.txt CORPUS:out/t02 x y >CORPUS:out/t02.run"));
+        free(t);
+        corpus_free(&p);
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nsource=/s/t02.bb2\n"
+                           "args=t02|x y\nrcput=/rc\nmachine=a500\n", &p, err, sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "CORPUS:run >CORPUS:out/t01.run CORPUS:out/t01\n")
+              && strstr(t, "CORPUS:run >CORPUS:out/t02.run CORPUS:out/t02 x y\n"));
+        free(t);
+        corpus_free(&p);
+        /* input= on Kickstart 1.x: refused (Execute takes < for a parameter) */
+        CHECK(parse(BASE CONFIGS "source=/s/t02.bb2\ninput=t02|in\nrcput=/rc\nmachine=a500\n", err,
+                    sizeof err) == -1 && strstr(err, "input= needs Kickstart 2.0"));
         /* launcherargs: behind the launcher, before runwrap (both scripts) */
         CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nlauncherargs=-harden\nrunwrap=/r|sig\n"
                            "rcput=/rc\n", &p, err, sizeof err) == 0);
@@ -963,6 +997,7 @@ int main(void)
         CHECK(parse(NORUN "runwrap=/r\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "runargs=x\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "launcherargs=-harden\n", err, sizeof err) == -1 && strstr(err, "run=off"));
+        CHECK(parse(NORUN "args=x|1\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "expect=/e\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         /* mask_traps=on / off, anything else is an error */
         CHECK(corpus_parse(NORUN "mask_traps=on\n", &p, err, sizeof err) == 0 && p.mask_traps);
