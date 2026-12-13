@@ -12,6 +12,9 @@
 #include <proto/dos.h>
 #include "blitz2.h"
 #include "stackcheck.h"
+#ifdef BLITZ2_SIZECHECK
+#include "sizecheck.h"
+#endif
 
 /* ================================================================ data */
 
@@ -788,6 +791,41 @@ BOOL alloxinc(void)
     return newallox(pcsize, libsize, data1size, data2size);
 }
 
+#ifdef BLITZ2_SIZECHECK
+/* the size check (sizecheck.h) */
+struct sizecheck sizecheck;
+
+/* the sizes alloxadj takes from the pass that ended, word rounded */
+static void sizecheck_sizes(unsigned long *s)
+{
+    s[0] = (bigpc - pcat + (makeexec ? 0 : 1024) + 1) & ~1UL;
+    s[1] = (lib - libat + 1) & ~1UL;
+    s[2] = (data1 - data1at + 1) & ~1UL;
+    s[3] = (data2 - data2at + 1) & ~1UL;
+}
+
+void sizecheck_start(void)
+{
+    sizecheck.state = SIZECHECK_NONE;
+}
+
+void sizecheck_end(void)
+{
+    int i, bad = 0;
+
+    sizecheck_sizes(sizecheck.got);
+    for (i = 0; i < 4; i++)
+        if (sizecheck.got[i] != sizecheck.want[i])
+            bad |= 1 << i;
+    if (!bad)
+        sizecheck.state = SIZECHECK_OK;
+    else if (bad == 1 && sizecheck.select && sizecheck.got[0] < sizecheck.want[0])
+        sizecheck.state = SIZECHECK_SELECT;
+    else
+        sizecheck.state = SIZECHECK_BAD;
+}
+#endif
+
 /* blitz2.s:3956 alloxadj - ne if enough mem for allox */
 BOOL alloxadj(void)
 {
@@ -795,6 +833,12 @@ BOOL alloxadj(void)
 
     if (!makeexec)
         pcsize += 1024;
+#ifdef BLITZ2_SIZECHECK
+    sizecheck_sizes(sizecheck.want);
+    sizecheck.select = sizecheck.pass;
+    pcsize += sizecheck.skew;
+    sizecheck.want[0] = (pcsize + 1) & ~1UL;
+#endif
     return newallox(pcsize, lib - libat, data1 - data1at, data2 - data2at);
 }
 

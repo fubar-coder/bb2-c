@@ -28,6 +28,18 @@ add_custom_target(blitz2_test_sources ALL DEPENDS ${blitz2_test_data})
 # blitz2_ID__CASE (and _originals for the cells with original material), registered by the build;
 # with a prev build each is compared with it (blitz2_ID_prev, cmake/prev.cmake)
 basic_test_register(blitz2_ ${CMAKE_CURRENT_SOURCE_DIR} "*.test.bas" PREV ".")
+# the size check of "make smallest code" (BLITZ2_SIZECHECK, programs/blitz2/CMakeLists.txt;
+# change acidlibs-on-demand, design D15), its broken input: a measured code size 2 bytes too
+# large (sizecheck/sizecheck-skew.test.bas, tedstub-c's sizeskew=) makes the job's result
+# "failed sizecheck" (its executable deleted), and the case fails naming it
+if(BLITZ2_SIZECHECK)
+	math(EXPR limit "${BASIC_TEST_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+	add_test(NAME blitz2_sizecheck_skew COMMAND ${CORPUSRUN} case --env ${BASIC_TEST_ENV}
+		--source ${CMAKE_CURRENT_SOURCE_DIR}/sizecheck/sizecheck-skew.test.bas --case skew)
+	set_tests_properties(blitz2_sizecheck_skew PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT ${limit} PASS_REGULAR_EXPRESSION
+		"assertion compile == ok [^\n]* does not hold: \"failed sizecheck: code [0-9]+/[0-9]+ libs [^\n]*\n.*sizecheck-skew\.test\.bas: case skew: FAILED\n")
+endif()
 # the self test of the model: a text that does not compile on purpose is reported at its
 # line of the test source (selftest/model-compile-error.test.bas, line 7), not at the line
 # of the driver

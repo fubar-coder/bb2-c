@@ -16,6 +16,9 @@
 #include "exprtype.h"
 #include "exprtree.h"
 #include "exprarith.h"
+#ifdef BLITZ2_SIZECHECK
+#include "sizecheck.h"
+#endif
 #include "exprtyping.h"
 #include "stackcheck.h"
 #include <proto/exec.h>
@@ -9938,6 +9941,10 @@ static void selq48case(UWORD type)
         pokewd(0xb081);                     /* cmp.l d1,d0 */
         return;
     }
+#ifdef BLITZ2_SIZECHECK
+    if (type != T_SELWIDE && nomemleft)
+        sizecheck.pass++;               /* the size check's exception */
+#endif
     if (type != T_SELWIDE && p5caseconst(type, &v)) {
         ULONG kl = (ULONG)v, kh = (ULONG)((uint64_t)v >> 32);
 

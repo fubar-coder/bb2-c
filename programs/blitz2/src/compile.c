@@ -10,6 +10,9 @@
  */
 #include "blitz2.h"
 #include "exprtree.h"
+#ifdef BLITZ2_SIZECHECK
+#include "sizecheck.h"
+#endif
 #include <string.h>
 #include <exec/tasks.h>
 #include <exec/ports.h>
@@ -245,6 +248,9 @@ static void compile2(void)
     numincs = 0;
     intstring = 0;
     smallpass = 0;
+#ifdef BLITZ2_SIZECHECK
+    sizecheck_start();
+#endif
     resconrestore();            /* Fixed (#1361): the residents' values, before fixdebugconst */
     fixdebugconst();            /* change debug-constant */
     typewarnstart();            /* the type warnings of this compile */
@@ -259,6 +265,9 @@ l_makesmall:
         goto l_anerr;
     smallpass++;
     dopass();
+#ifdef BLITZ2_SIZECHECK
+    sizecheck_end();
+#endif
 l_nosmall:
     if (nomemleft) {
         if (!ed_openreq(&nomemreq))    /* open the requester */
@@ -853,6 +862,9 @@ void dopass(void)
     freeemup();
     typewarnpass();             /* only the first pass reports */
     ext_passstart();
+#ifdef BLITZ2_SIZECHECK
+    sizecheck.pass = 0;
+#endif
 
     for (i = 1; i <= 4; i++)
         titleadd[i] = 0;

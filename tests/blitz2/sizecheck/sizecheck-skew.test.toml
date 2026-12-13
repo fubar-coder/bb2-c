@@ -1,0 +1,8 @@
+# sizecheck-skew.test.bas: the size check's broken input (registered only
+# with BLITZ2_SIZECHECK, fails on purpose): the compile's result, which
+# the report names, is "failed sizecheck: ..." and the executable is
+# deleted
+jobline = ["sizeskew=2"]
+
+[asserts]
+compile = "== ok"
