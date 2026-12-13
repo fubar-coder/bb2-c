@@ -1,9 +1,10 @@
 # hdftool
 
-Reads and adapts AmigaDOS hardfiles: an RDB hardfile with one partition or
-a raw partition image, OFS or FFS (`DOS\0` to `DOS\3`). It sets up the
-Workbench hardfiles of the emulator tests from Amiga Forever
-(`cmake/setup-amiga-forever.cmake`, `AMIGA-EMULATION-SETUP.md`). The logic
+Reads, adapts and writes AmigaDOS hardfiles: an RDB hardfile with one
+partition or a raw partition image, OFS or FFS (`DOS\0` to `DOS\3`). It
+sets up the Workbench hardfiles of the emulator tests from Amiga Forever
+(`cmake/setup-amiga-forever.cmake`, `AMIGA-EMULATION-SETUP.md`) and writes
+the floppy images (ADF) of the release (`cmake/release.cmake`). The logic
 is `tools/lib/hdf` (`hdf.h`), tested by `tools/tests/test_hdf.cpp`.
 
 ## Usage
@@ -24,6 +25,7 @@ SUBCOMMANDS:
   check                       the file system of the image
   edit                        the operations applied to the image IN, the result checked and
                               written to OUT
+  create                      a new OFS floppy image (880 KB) with directories and host files
 ```
 
 A `PATH` or `DIR` goes from the root of the volume, its parts separated by
@@ -156,10 +158,57 @@ overwritten; if it cannot be written whole it is removed). With
   file,
 * `--copy FROM TO` copies a file inside the image.
 
+### create
+
+```
+Usage: hdftool create [OPTIONS] OUT
+
+a new OFS floppy image (880 KB) with directories and host files
+
+POSITIONALS:
+  OUT TEXT REQUIRED           the image written; it must not exist
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --volume NAME       the volume name (default Empty)
+          --days N            the date of the volume and of everything in it, in days since
+                              1978-01-01 (default 0)
+          --mkdir PATH        make a directory
+          --put PATH HOSTFILE write a file with the contents of HOSTFILE
+
+The image is an ADF: DOS\0, 1760 blocks, no boot code. The operations are
+applied in the order given, after a check that they fit; then the file system is
+checked and OUT written, which must not exist (it is never overwritten). No host
+clock: everything has the date of --days. Exit status 0, 1 a HOSTFILE cannot be
+read, the floppy is too small (the blocks missing are named), an operation or
+the check fails, OUT exists or cannot be written, 2 usage error.
+```
+
+`create` writes a new floppy image `OUT` (an ADF: 901,120 bytes, 1760
+blocks, OFS `DOS\0`, the boot block without code, so not bootable; root
+block 880 and bitmap 881, the layout AmigaDOS's `Format` gives a DD
+floppy). `--volume` names the volume (default `Empty`), `--days` gives
+the date of the volume and of every directory and file (days since
+1978-01-01; default 0): the tool reads no clock, so the same operations
+give the same image.
+
+* `--mkdir PATH` makes a directory (its parent must exist),
+* `--put PATH HOSTFILE` writes a file with the contents of the host file
+  `HOSTFILE`.
+
+The operations are applied in the order given. Before the first, the
+blocks of all of them are added up (a directory 1, a file its header,
+its data blocks of 488 bytes and one extension block per further 72 data
+blocks); when they need more than the 1756 free blocks of an empty
+floppy, nothing is written and the message names the volume and the
+blocks missing. Then the file system is checked and `OUT` written, which
+must not exist; the last line on stdout names the free blocks.
+
 ## Inputs and outputs
 
-Input is a hardfile (an image as Amiberry mounts it). `info`, `list` and
-`cat` write to stdout; `edit` writes the new image `OUT`. The tool has no
+Input is a hardfile (an image as Amiberry mounts it); `create` reads
+host files. `info`, `list` and `cat` write to stdout; `edit` and
+`create` write the new image `OUT`. The tool has no
 clock: a new file takes the date of its directory, a copy that of its
 source, blocks are taken from the bitmap in a fixed order; the same inputs
 give the same image (the setup script checks the SHA-256 of every result).
@@ -168,8 +217,9 @@ give the same image (the setup script checks the SHA-256 of every result).
 
 * 0 success;
 * 1 the image cannot be read or is no hardfile it knows, the file system
-  check fails (also after `edit`'s operations), an operation fails, or
-  `OUT` exists or cannot be written;
+  check fails (also after `edit`'s or `create`'s operations), an
+  operation fails, a host file of `create` cannot be read or the floppy
+  is too small for its operations, or `OUT` exists or cannot be written;
 * 2 usage error (no or an unknown subcommand, the wrong number of
   arguments, an unknown operation).
 
@@ -180,7 +230,10 @@ Messages go to stderr as `hdftool: [FILE: ]message`.
 * `cmake/setup-amiga-forever.cmake` (by hand, `AMIGA-EMULATION-SETUP.md`):
   `edit` with `--write`, `--write-hex`, `--replace`, `--copy` and
   `--partition`.
-* Tests: `help_hdftool`, `readme_hdftool` (`tools/hdftool/CMakeLists.txt`);
+* `cmake/release.cmake` (the target `release-packages`): `create` with
+  `--volume`, `--days`, `--mkdir` and `--put`.
+* Tests: `help_hdftool`, `readme_hdftool`, `hdftool_create`
+  (`tools/hdftool/CMakeLists.txt`);
   the library: `hdf` (`tools/tests/test_hdf.cpp`). All are host tests,
   registered only in `build/amiga/host` (in `build/amiga` they run together
   as the single test `host`); run one with

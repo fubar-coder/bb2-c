@@ -12,5 +12,6 @@ void cmd_list(CLI::App &app, int &status);
 void cmd_cat(CLI::App &app, int &status);
 void cmd_check(CLI::App &app, int &status);
 void cmd_edit(CLI::App &app, int &status);
+void cmd_create(CLI::App &app, int &status);
 
 #endif
