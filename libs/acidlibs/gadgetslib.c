@@ -54,6 +54,11 @@
  *   check routine for StringGadget.  The new check routine stringchk
  *   gives the runtime error "Maxlen MUST be greater than zero" (BB2
  *   style: the release code is the original's).
+ * Fixed (intended deviation, #1381): Redraw of a cycling text gadget
+ *   after SetGadgetStatus drew the new part over the old one: a shorter
+ *   part left the tail of a longer one ("Organgle").  The text area is
+ *   cleared before the redraw (cyclegadget.h; windowslib does the same
+ *   for a click).
  * Registers: the original changes about everything; plain C functions,
  * the error checks keep d0-d1/a0-a1 (more than the original).
  */
@@ -65,6 +70,7 @@
 #include <proto/intuition.h>
 #undef __NOLIBBASE__
 #include <stddef.h>
+#include "cyclegadget.h"
 
 /* maxslib: string copies in global memory */
 
@@ -1115,10 +1121,10 @@ BLITZ_ALIAS(dovpropbody, dovpropbody_c);
 /**
  * @brief Redraw Window#,Id: redraw a gadget of the window.
  *
- * RefreshGList(gadget, window, 0, 1).  BUG(orig) (#1381): after
- * SetGadgetStatus of a cycling text gadget the new part is drawn over the
- * old one: a shorter part leaves the tail of a longer one.  Amiga mode
- * only.  Errors
+ * RefreshGList(gadget, window, 0, 1).  Fixed (#1381): the text area of
+ * a cycling text gadget is cleared first (cyclegadget.h); the original
+ * drew the part SetGadgetStatus chose over the old one, a shorter part
+ * left the tail of a longer one.  Amiga mode only.  Errors
  * (debugger, redrawchk): "Uninitialized Window", "Can't Find Gadget".
  * By design (#166): without the debugger the search does not stop at the
  * end of the window's gadget list.
@@ -1133,6 +1139,8 @@ void BLITZ_ROUTINE doredraw(UWORD id BL_REG(d1), struct Window **win BL_REG(a1),
     struct Window *w = *win;
     struct Gadget *gad = findgadget(&w->FirstGadget, id);
 
+    if (cyclegad_is(gad))
+        cyclegad_clear(gad, w, intbase);        /* fixed (#1381) */
     RefreshGList(gad, w, NULL, 1);
 }
 
