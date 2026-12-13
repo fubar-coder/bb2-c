@@ -71,6 +71,10 @@ The build checks its results itself; if a check fails, the result counts
 as not built. Other presets, the checks and using an IDE:
 `docs/development.md`; variants of the libraries: `docs/libs/variants.md`.
 
+The release packages (two ADFs and an LHA archive in `build/amiga/release/`;
+needs the toolchain's `lha`): `cmake --build --preset amiga --target
+release-packages`; the steps of a release: `docs/release.md`.
+
 ## Testing
 
 ```
