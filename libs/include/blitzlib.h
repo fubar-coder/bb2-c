@@ -830,7 +830,9 @@ ULONG bl_basejsr_clang(const void *base, int off, struct bl_regs *r);
        base must not be one);
      - a call or jump into the routine from other code: GCC does not know
        at a call site that the routine keeps nothing, so it must never be
-       called from C;
+       called from C.  The one allowed call is BLITZ_EP_CALL in an inline
+       asm statement that declares every register the routine may change
+       (below);
      - folding with a function of the same body: identical code folding
        would make the plain one a jump to the routine (it would lose its
        saves); the minimum toolchain does not fold an __entrypoint
@@ -841,6 +843,18 @@ ULONG bl_basejsr_clang(const void *base, int off, struct bl_regs *r);
 #else
 #define BLITZ_ENTRYPOINT
 #endif
+/* BLITZ_EP_CALL(cfunc) - the template text of a direct `jsr` to the
+   __entrypoint routine `cfunc` for an inline asm statement, e.g.
+   __asm__ volatile(BLITZ_EP_CALL(b_f_c) : outs : ins : clobbers).  The
+   statement must list every register the routine may change (d0-d7,
+   a0-a2, "cc", "memory", and the operands for the registers it takes and
+   returns): then GCC knows what the call destroys and keeps whatever it
+   needs elsewhere, so the call is as safe as one to a normal function.
+   The local symbol ___blitz_epcall_N at the `jsr` tells the build check
+   (epcheck) that this branch into the routine is such a declared call;
+   %= makes it unique per statement. */
+#define BLITZ_EP_CALL(cfunc) \
+    "___blitz_epcall_%=:\n   jsr     _" #cfunc "\n"
 #define BLITZ_ALIAS_EP(entry, cfunc)                                        \
     __asm__("   .globl  _" #entry "\n   .set    _" #entry ",_" #cfunc       \
             "\n   .globl  ___blitz_entrypoint_" #entry                       \
