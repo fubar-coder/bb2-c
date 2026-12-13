@@ -3,7 +3,8 @@ title: Editor
 description: Fixed bugs of TED, the editor of Blitz Basic 2, in the block
   commands, in Join, with accented letters, in loading and saving, in the file
   requester, in the options and in starting with little memory, with examples of
-  the ones ordinary users meet.
+  the ones ordinary users meet; and Return, Del and Backspace, which split and
+  join lines in the port.
 sidebar:
   order: 6
 next:
@@ -110,6 +111,43 @@ nothing to join. Both lines stay as they are, and nothing else changes.
 Shorten one of them and join again, or leave them as two lines.
 
 Issue: [JOIN of two lines longer than 128 characters together silently dropped the text behind column 128 (#1005)](https://github.com/fubar-coder/bb2-c/issues/1005).
+
+## Return, Del and Backspace at the ends of a line {#return-del-backspace}
+
+This is not a fix but a change of the port: the original editor works
+on one line at a time, as its manual describes, and the port makes three
+keys work across lines as in most other editors.
+
+**In the original**
+
+* Return opens a new, empty line below the cursor line wherever the
+  cursor is; the text behind the cursor stays where it is. Only
+  Shift + Return splits the line, and the cursor stays on the upper line.
+* Del behind the last character of a line, or in an empty line, does
+  nothing visible; the lines below never move up.
+* Backspace at the start of a line does nothing.
+
+Lines are joined only with JOIN (Amiga-J).
+
+**With the port**
+
+* Return splits the line at the cursor and puts the cursor at the start
+  of the new line; at the start of a line the whole line moves down. At
+  the end of a line it opens a new, empty line, as before.
+  Shift + Return splits as in the original, the cursor staying on the
+  upper line.
+* Del behind the last character of a line, or in an empty line, joins
+  the next line to it.
+* Backspace at the start of a line joins the line to the end of the line
+  above.
+
+Del and Backspace join as JOIN does and refuse in the same way: with a
+beep when the two lines would be longer than 128 characters together
+([JOIN of two long lines](#join-long-lines)), and nothing happens on the
+last or the first line. The editor has no undo, and a held Del or
+Backspace goes on joining one line after the other.
+
+Issue: [Return breaks the line at the cursor; Del and Backspace join lines (#1377)](https://github.com/fubar-coder/bb2-c/issues/1377).
 
 ## Accented letters without tokenising
 

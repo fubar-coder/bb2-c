@@ -1,6 +1,7 @@
 ; Stage 2b: line over 127 characters (readline splits it), Latin-1
 ; umlauts and $FD-$FF from the file; typed umlauts (MapANSI, German keymap)
-; in a new first line; SAVE.
+; in front of the first line, Shift+cursor right and Return at its end (with
+; text behind the cursor TED-C breaks the line, #1377); SAVE.
 ; TED-C tokenises the first part of the split line like the other lines
 ; (the original TED leaves it text, #376), and it splits the line after
 ; 128 characters without losing the 3 bytes the original drops at its cut
@@ -20,7 +21,9 @@ gad 1
 wait screen
 dump start
 menu 2 0
-type "; äöü ÄÖÜ ß\n"
+type "; äöü ÄÖÜ ß"
+key 4e 1
+type "\n"
 dump typed
 menu 0 2
 wait freq "Name to save file as"

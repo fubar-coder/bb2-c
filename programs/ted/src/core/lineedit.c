@@ -410,3 +410,17 @@ WORD gl_lastcol(void)
         return col;
     return (WORD)(col - 1);
 }
+
+/* NEW (#1377): the chmap row is blank (spaces) from the abs. column to
+   chcols; token colour spaces ($A0) count as characters, as in
+   gl_lastcol and join */
+BOOL gl_restblank(void)
+{
+    const UBYTE *row = chrow();
+    UWORD col;
+
+    for (col = abscol(); col < chcols; col++)
+        if (row[col] != ' ')
+            return FALSE;
+    return TRUE;
+}

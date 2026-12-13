@@ -40,6 +40,8 @@ topics:
 notRows:
   - issue: 1267
     reason: "A bug of the port, not of the original: its fix makes the port refuse an expression nested deeper than its 32 KB compiler stack allows, which the original compiled; that refusal is the visible deviation (D-038), described on Expressions under \"An expression nested too deep for the compiler's stack\"."
+  - issue: 1377
+    reason: "Not a bug of the original but an extension of the port: Return breaks the line at the cursor, Del and Backspace join lines (the original editor works on one line at a time, as its manual describes); described on Editor under \"Return, Del and Backspace at the ends of a line\"."
 
 rows:
   - issue: 1

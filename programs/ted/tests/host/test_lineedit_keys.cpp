@@ -25,14 +25,27 @@ constexpr UWORD SHIFT = 1;              // qualifier & 3
 constexpr UWORD NOSHIFT = 0;
 constexpr UWORD NOBLOCK = static_cast<UWORD>(-1);
 
+// three linked lines; getline looks at thisitem's neighbours (#1377)
+struct item *lines3[3];
+
 void env()
 {
     static bool done;
 
     if (!done) {
         hostenv_init(nullptr, 10);
+        for (auto &it : lines3) {
+            it = static_cast<struct item *>(std::calloc(1, sizeof(struct item) + 2));
+            REQUIRE(it != nullptr);
+            it->numchars = 1;
+        }
+        lines3[0]->nextitem = lines3[1];
+        lines3[1]->lastitem = lines3[0];
+        lines3[1]->nextitem = lines3[2];
+        lines3[2]->lastitem = lines3[1];
         done = true;
     }
+    thisitem = lines3[1];               // a line with a previous and a next one
     tabstop = 2;
     hscmarg = 12;
     edcols = 80;
@@ -86,7 +99,7 @@ charlow:
     }
     if (event == 8) {
         if ((cursx | cursoff) == 0)
-            return 0;
+            return thisitem->lastitem ? 8 : 0;      // #1377: joinup
         cursleft();
         event = 8;
         goto char127;
@@ -101,6 +114,8 @@ charlow:
 charhi:
     if (static_cast<UWORD>(event) != 127)
         goto charnot127;
+    if (thisitem->nextitem && gl_restblank())
+        return event;                   // #1377: joindown
 char127:
     gl_char127(static_cast<UBYTE>(event));
     return 0;
@@ -233,12 +248,59 @@ TEST_CASE("Del and Backspace", "[lineedit]")
     CHECK(rowis("acd"));
     CHECK(cursx == 1);
     CHECK(anyalt == 8);
-    // Backspace at column 0: nothing, anyalt unchanged
+    // Backspace at column 0 of the first line: nothing, anyalt unchanged
+    thisitem = lines3[0];
     setrow("abcd", 0);
-    feed(8, NOSHIFT);
+    CHECK(feed(8, NOSHIFT) == 0);
     CHECK(rowis("abcd"));
     CHECK(cursx == 0);
     CHECK(anyalt == 0);
+    thisitem = lines3[1];
+}
+
+TEST_CASE("Del behind the text and Backspace at column 0 leave getline", "[lineedit][extension]")
+{
+    // #1377 (an extension of the port): getline leaves with the key code,
+    // joindown/joinup (lines.c) join the lines
+    env();
+    // Backspace at column 0 of a line with a previous one: leaves with 8
+    setrow("abcd", 0);
+    CHECK(feed(8, NOSHIFT) == 8);
+    CHECK(rowis("abcd"));
+    CHECK(anyalt == 0);
+    // not at column 0, or horizontally scrolled: deletes as before
+    setrow("abcd", 1);
+    CHECK(feed(8, NOSHIFT) == 0);
+    CHECK(rowis("bcd"));
+    setrow("abcd", 0);
+    cursoff = 2;
+    CHECK(feed(8, NOSHIFT) == 0);
+    CHECK(cursoff + cursx == 1);
+
+    // Del behind the text of a line with a next one: leaves with 127
+    setrow("abcd", 4);
+    CHECK(feed(127, NOSHIFT) == 127);
+    CHECK(rowis("abcd"));
+    CHECK(anyalt == 0);
+    setrow("abcd", 20);
+    CHECK(feed(127, NOSHIFT) == 127);
+    setrow("", 0);                      // an empty line
+    CHECK(feed(127, NOSHIFT) == 127);
+    // on the text: deletes as before
+    setrow("abcd", 3);
+    CHECK(feed(127, NOSHIFT) == 0);
+    CHECK(rowis("abc"));
+    // a space in token colour ($A0) behind the cursor counts as text
+    setrow("ab", 2);
+    chmap[10] = 0xA0;
+    CHECK(feed(127, NOSHIFT) == 0);
+    // the last line: shifts the spaces as before (nothing visible)
+    thisitem = lines3[2];
+    setrow("abcd", 4);
+    CHECK(feed(127, NOSHIFT) == 0);
+    CHECK(rowis("abcd"));
+    CHECK(anyalt == 127);
+    thisitem = lines3[1];
 }
 
 TEST_CASE("Tab and Shift-Tab", "[lineedit][tabs]")

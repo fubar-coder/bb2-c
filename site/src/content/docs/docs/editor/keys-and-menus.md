@@ -95,10 +95,10 @@ The items of this menu are described in
 | Shift + Cursor up / down | A screen up or down. |
 | Shift + Cursor left | To the start of the line; at the start, to the indentation of the line above. |
 | Shift + Cursor right | Behind the last character of the line. |
-| Return | A new, empty line below the cursor line. |
-| Shift + Return | Splits the line at the cursor. |
-| Backspace | Deletes the character left of the cursor. |
-| Del | Deletes the character under the cursor. |
+| Return | Splits the line at the cursor; the cursor goes to the new line. |
+| Shift + Return | Splits the line at the cursor; the cursor stays. |
+| Backspace | Deletes the character left of the cursor; at the start of a line, joins it to the line above. |
+| Del | Deletes the character under the cursor; behind the end of a line, joins the next line. |
 | Tab | Spaces up to the next tab stop. |
 | Shift + Tab | Back to the previous tab stop, deleting what lies between. |
 | HELP | The command at the cursor and its arguments, in the title bar. |

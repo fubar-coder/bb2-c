@@ -169,6 +169,14 @@ void eraseline(UWORD row)
     putblitter();
 }
 
+/* NEW (#1377): eraseline on its own (it ends with putblitter, its entry
+   from scrolldown owns the blitter) */
+void eraserow(UWORD row)
+{
+    getblitter();
+    eraseline(row);
+}
+
 /* ------------------------------------------------------------ screen */
 
 /* ted.s:4619 calcscreen */

@@ -30,6 +30,8 @@ const struct jtentry jumptable[] = {
     { 28, 1, cursup },
     { 29, 1, cursdown },
     { 13, 1, return_ },
+    { 127, 1, joindown },               /* NEW (#1377): Del behind the text */
+    { 8, 1, joinup },                   /* NEW (#1377): Backspace at column 0 */
     { 255, 1, NULL, gadget },
     { 254, 0, NULL, menu },
     { 253, 1, mousedown },
@@ -318,8 +320,14 @@ cis30skip:
 charnot30:
     if ((UWORD)event != 8)
         goto charnot8;
-    if ((col | (UWORD)cursoff) == 0)
+    if ((col | (UWORD)cursoff) == 0) {
+        /* NEW (#1377): at column 0 of a line with a previous one, leave
+           with 8: joinup joins the line to the previous one (the
+           original did nothing) */
+        if (thisitem->lastitem)
+            goto glinedone;
         goto getline2;
+    }
     cursleft();                         /* a0-a2 saved: they do not depend
                                            on cursx/cursoff */
     col = cursx;
@@ -347,6 +355,11 @@ charnot9:
 charhi:
     if ((UWORD)event != 127)
         goto charnot127;
+    /* NEW (#1377): Del with only spaces from the cursor on, in a line
+       with a next one: leave with 127, joindown joins the next line (the
+       original shifted the spaces) */
+    if (thisitem->nextitem && gl_restblank())
+        goto glinedone;
     /* falls through into char127 */
     /* ted.s:5665 char127 */
 char127:

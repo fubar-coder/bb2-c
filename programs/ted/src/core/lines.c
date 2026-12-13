@@ -117,7 +117,14 @@ void cursup(void)
         beepem();                               /* beq beepem */
         return;
     }
-    thisitem = cur->lastitem;
+    cursupok(cur->lastitem);
+}
+
+/* the part of cursup (ted.s:1089ff) behind the test for a previous line;
+   a function of its own as cursdownok (NEW for #1377: joinup) */
+void cursupok(struct item *prev)
+{
+    thisitem = prev;
     if (curstop == 0 || cursy > vscmarg) {      /* beq goup / bhi goup */
         goup();
         return;
@@ -303,8 +310,11 @@ void freeonly(void)
     cls();
 }
 
-/* ted.s:1229 join */
-void join(void)
+/* the work of join (below) without its `bra showall` (NEW for #1377: joindown/
+   joinup draw less).  FALSE: nothing changed (no next line or too long:
+   beeped).  TRUE: joined; *at = the join column (the end of the text of
+   the current line, the original's len). */
+static BOOL joinwork(WORD *at)
 {
     struct item *cur = thisitem, *next, *old, *after;
     UBYTE *row, *buf, *p;
@@ -313,7 +323,7 @@ void join(void)
 
     if (!cur->nextitem) {
         beepem();                               /* beq beepem */
-        return;
+        return FALSE;
     }
     next = cur->nextitem;
     litrow_sync();                              /* NEW: literal characters */
@@ -362,7 +372,7 @@ void join(void)
        Refused with the beep, before anything changes */
     if (p - buf > (WORD)chcols) {
         beepem();
-        return;
+        return FALSE;
     }
     /* NEW (literal characters, design D4a): the joined line is made here
        (charstobuff writes only charbuff and the scratch row; the block
@@ -373,7 +383,7 @@ void join(void)
     size = charstobuff(charbuff2);
     if (littrunc) {
         beepem();
-        return;
+        return FALSE;
     }
     allalt = (UWORD)-1;
 
@@ -449,11 +459,88 @@ sskip:
     memalt = size;
     ted_free(old, size);
     numlines--;
-    showall();                                  /* bra showall */
+    *at = len;
+    return TRUE;
 }
 
-/* ted.s:1313 split */
-void split(void)
+/* ted.s:1229 join */
+void join(void)
+{
+    WORD at;
+
+    if (joinwork(&at))
+        showall();                              /* bra showall */
+}
+
+/* NEW (#1377): the screen after joinwork for Del and Backspace: the
+   joined row and the rows below one up, as deleteline scrolls, instead of
+   join's showall.  A block that joinwork ended (blokdis) loses its fill
+   on every row: then showall. */
+static void joinshow(BOOL hadblock)
+{
+    if (hadblock && bboty == (UWORD)-1) {
+        showall();
+        return;
+    }
+    eraserow(cursy);
+    showthisitem();
+    if ((UWORD)(cursy + 1) < edrows) {          /* the next line was shown */
+        scrollup((UWORD)(cursy + 1));
+        showbotitem();
+    }
+}
+
+/* the cursor on the join column; horizpos's limit is chcols - 1 as that
+   of Shift+cursor right (gl_lastcol) */
+static void joinpos(WORD at)
+{
+    if ((UWORD)at >= chcols)
+        at = (WORD)(chcols - 1);
+    horizpos(at);
+}
+
+/* NEW (#1377) key 127: Del behind the text of a line (getline leaves only
+   then, and only if there is a next line) joins the next line as Amiga+J;
+   the cursor goes to the join column.  Too long: joinwork beeps, nothing
+   changes. */
+void joindown(void)
+{
+    BOOL hadblock = bboty != (UWORD)-1;
+    WORD at;
+
+    if (!thisitem->nextitem)
+        return;
+    if (!joinwork(&at))
+        return;
+    joinshow(hadblock);
+    if (at < (WORD)(cursoff + cursx))
+        joinpos(at);
+}
+
+/* NEW (#1377) key 8: Backspace at column 0 (getline leaves only then, and
+   only if there is a previous line) joins the line to the previous one as
+   Amiga+J on that line; the cursor goes to the join column.  Too long:
+   joinwork beeps and the cursor goes back down to the line. */
+void joinup(void)
+{
+    BOOL hadblock = bboty != (UWORD)-1;
+    WORD at;
+
+    if (!thisitem->lastitem)
+        return;
+    cursupok(thisitem->lastitem);
+    if (!joinwork(&at)) {
+        cursdownok(thisitem->nextitem);
+        return;
+    }
+    joinshow(hadblock);
+    joinpos(at);
+}
+
+/* the work of split (below) without its `bra showall` (NEW for #1377: the line
+   break of Return draws less).  Returns the new line (the part from the
+   cursor on); thisitem = the current line (the part before it). */
+static struct item *splitwork(void)
 {
     struct item *cur = thisitem, *newl, *next;
     UBYTE *p, *row;
@@ -550,38 +637,24 @@ sskip:
     /* .skip */
     cur->nextitem = newl;
     numlines++;
+    return newl;
+}
+
+/* ted.s:1313 split */
+void split(void)
+{
+    splitwork();
     showall();                                  /* bra showall */
 }
 
-/* ted.s:1402 return */
-void return_(void)
+/* ted.s:1424ff (return .skip2 to the end): the cursor to column 0 of the
+   new line newl after the current one, which has been linked in; the
+   screen scrolls the rows below the current one down, or at the bottom
+   margin the rows above it up */
+static void return_down(struct item *newl)
 {
-    struct item *cur = thisitem, *newl, *next;
     UWORD oldrows, oldpix, rows;
 
-    if (qualifier & 3) {
-        split();                                /* bne split */
-        return;
-    }
-    newl = allocnull();
-    if (!newl)
-        outmem();                               /* beq outmem */
-    allalt = (UWORD)-1;
-    blokadj((UWORD)(curline() + 1));
-    numlines++;
-    next = cur->nextitem;
-    if (!next) {
-        cur->nextitem = newl;
-        newl->lastitem = cur;
-        enditem = newl;
-    } else {
-        /* .skip */
-        next->lastitem = newl;
-        cur->nextitem = newl;
-        newl->nextitem = next;
-        newl->lastitem = cur;
-    }
-    /* .skip2 */
     thisitem = newl;
     cursx = 0;
     if (cursoff != 0) {
@@ -607,6 +680,69 @@ void return_(void)
     /* .skip3 */
     scrolldown((UWORD)(cursy + 1));
     movecdown();                                /* bra movecdown */
+}
+
+/* NEW (#1377): Return with text from the cursor on breaks the line there
+   (splitwork, as Shift+Return) and moves the cursor to column 0 of the new
+   line (return_down, as Return).  Drawn: the current row again, the new
+   one in the row return_down opens; a block that splitwork ended loses
+   its fill on every row: then showall.  A new line that starts with a
+   label tells the label column (remember, as makeline does). */
+static void breakline(void)
+{
+    BOOL hadblock = bboty != (UWORD)-1;
+    struct item *newl = splitwork();
+    const UBYTE *lp = newl->chars;
+
+    while (*lp == ' ')
+        lp++;
+    if (*lp == label)
+        remember(newl);
+    eraserow(cursy);
+    showthisitem();
+    return_down(newl);
+    showthisitem();
+    if (hadblock && bboty == (UWORD)-1)
+        showall();
+}
+
+/* ted.s:1402 return */
+void return_(void)
+{
+    struct item *cur = thisitem, *newl, *next;
+
+    if (qualifier & 3) {
+        split();                                /* bne split */
+        return;
+    }
+    /* NEW (#1377): text from the cursor on: the line is broken there and
+       the cursor goes to the new line.  Otherwise (at or behind the end of
+       the text, an empty line) the original's new empty line, the same
+       result. */
+    if (!gl_restblank()) {
+        breakline();
+        return;
+    }
+    newl = allocnull();
+    if (!newl)
+        outmem();                               /* beq outmem */
+    allalt = (UWORD)-1;
+    blokadj((UWORD)(curline() + 1));
+    numlines++;
+    next = cur->nextitem;
+    if (!next) {
+        cur->nextitem = newl;
+        newl->lastitem = cur;
+        enditem = newl;
+    } else {
+        /* .skip */
+        next->lastitem = newl;
+        cur->nextitem = newl;
+        newl->nextitem = next;
+        newl->lastitem = cur;
+    }
+    /* .skip2 */
+    return_down(newl);
 }
 
 /* ted.s:1453 top */

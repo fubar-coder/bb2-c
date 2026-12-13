@@ -1,6 +1,8 @@
-; Test 03: Return + join.  Cursor to line 2, column 10, Return (TED opens
-; an empty line below, no split), JOIN (menu 1 8) joins it away again - the
-; saved file equals the original (observed), SAVE.  Compared: file, dumps.
+; Test 03: Return + join.  Cursor to line 2, column 10, Shift+cursor right
+; to the end of the line, Return (TED opens an empty line below; at column
+; 10 TED-C would break the line, #1377, the original not), JOIN (menu 1 8)
+; joins it away again - the saved file equals the original (observed),
+; SAVE.  Compared: file, dumps.
 ; The memory before and after is only logged (not compared), so the Join
 ; leak of the original TED (#364, fixed in TED-C) does not show here.
 ; @source T t02_float
@@ -24,6 +26,7 @@ key 4e
 key 4e
 key 4e
 key 4e
+key 4e 1
 key 44
 dump split
 menu 1 8

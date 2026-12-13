@@ -98,6 +98,10 @@ void scrollup(UWORD row);       /* ted.s:4346 rows row+1..edrows-1 up */
 void scrupall(void);            /* ted.s:4345 scrollup(0) */
 void scrolldown(UWORD row);     /* ted.s:4434 rows row..edrows-2 down */
 void scrdownall(void);          /* ted.s:4433 scrolldown(0) */
+/* NEW (#1377): screen row `row` = spaces in chmap, 0 or the block fill
+   in the bitmap (eraseline, ted.s:4479, with the blitter taken first);
+   the redraw of a single row whose text got shorter */
+void eraserow(UWORD row);
 void cls(void);                 /* ted.s:4986 chmap = spaces, text area = 0 */
 void scrollrite(void);          /* ted.s:5019 bitmap 2 columns right (after cursoff-=2) */
 void scrollleft(void);          /* ted.s:5069 bitmap 2 columns left (after cursoff+=2) */
