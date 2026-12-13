@@ -20,7 +20,12 @@
 #                 function and object, a unit each; BLITZLIB_UNITS
 #                 defined: an error check routine of BLITZ_ERRCHK_ASM in
 #                 a section of its own, blitzlib.h) and its link with a
-#                 map, NAME.map beside NAME.linked.  Off for every library
+#                 map, NAME.map beside NAME.linked; in the same step,
+#                 after blitzlib check, its unit table (blitzlib units:
+#                 the units and their references from the objects and
+#                 the map, checked against the library file; refused, the
+#                 library is not built), OBJ's name with .lunits beside
+#                 the library file.  Off for every library
 #                 but compilerlib and the test library libs/tests/unitlib,
 #                 so that the others stay byte for byte as they are
 #   ALLOW33       the library may have the number 33, which is reserved for
@@ -185,6 +190,8 @@ function(blitz_library name)
 	set(linked ${CMAKE_CURRENT_BINARY_DIR}/${name}.linked)
 	set(map)
 	set(mapfile)
+	set(lunits)
+	set(units)
 	if(arg_UNITS)
 		target_compile_options(${name} PRIVATE -ffunction-sections -fdata-sections)
 		target_compile_definitions(${name} PRIVATE BLITZLIB_UNITS=1)
@@ -251,7 +258,15 @@ function(blitz_library name)
 		list(APPEND sources ${src})
 	endforeach()
 	list(JOIN sources "|" sources)
-	add_custom_command(OUTPUT ${obj}
+	if(arg_UNITS)
+		# the unit table beside the library file (OBJ's name, .lunits)
+		get_filename_component(objdir ${obj} DIRECTORY)
+		get_filename_component(objname ${obj} NAME_WE)
+		set(lunits ${objdir}/${objname}.lunits)
+		set(units COMMAND ${BLITZLIB} units --objdump ${CMAKE_OBJDUMP} --map ${mapfile}
+			--lib ${obj} ${lunits} $<TARGET_FILE:${name}>)
+	endif()
+	add_custom_command(OUTPUT ${obj} ${lunits}
 		BYPRODUCTS ${cmdref_files} ${mapfile}
 		COMMAND ${CMAKE_COMMAND} -DSOURCES=${sources} -P ${BLITZLIB_ASM_SECTIONS_CHECK}
 		COMMAND ${BLITZLIB} entrypoints --objdump ${CMAKE_OBJDUMP} $<TARGET_FILE:${name}>
@@ -264,6 +279,7 @@ function(blitz_library name)
 			-o ${linked}
 		COMMAND ${CMAKE_STRIP} -o ${obj} ${linked}
 		COMMAND ${BLITZLIB} check ${allow33} ${obj}
+		${units}
 		${check}
 		${cmdref}
 		DEPENDS ${name} ${name}_asm $<TARGET_OBJECTS:${name}_asm> ${name}_asm0
