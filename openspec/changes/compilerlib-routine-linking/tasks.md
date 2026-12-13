@@ -24,9 +24,9 @@ tested on the host only (the user's answer Q4, "F4 (b)").
 
 ## 3. The test library
 
-- [ ] 3.1 `libs/tests/unitlib/` (design D7): the entries of the table there, built with `blitz_library(... UNITS)` (its `unitlib.lunits` written by `blitzlib units`), a library number and tokens of the test variant free in every library set (`blitzlib numbers`); in no library set and no compiler. Verify: it builds; `blitzlib units --report` lists for each entry the closure the design names (in `reports/units-check.md`).
+- [x] 3.1 `libs/tests/unitlib/` (design D7): the entries of the table there, built with `blitz_library(... UNITS)` (its `unitlib.lunits` written by `blitzlib units`), a library number and tokens of the test variant free in every library set (`blitzlib numbers`); in no library set and no compiler. Verify: it builds; `blitzlib units --report` lists for each entry the closure the design names (in `reports/units-check.md`).
 - [ ] 3.2 The broken-input test `units_pcrel_broken`: a small library in `libs/tests` with a PC-relative branch into another section, built with `UNITS`, `WILL_FAIL`. Verify: the test passes (the build step fails with refusal 4 and names the routine).
-- [ ] 3.3 Host test of the placement on the built `unitlib.obj` and `unitlib.lunits`: the table matches the library; every entry alone, then all in one order; the placed units are `--report`'s closure; each relocated long points into its target's copy; shared, cyclic and data units once; the error check unit of `UnitDiv` brings its helper; the `nomemleft` path. Verify: the test passes under `ctest --preset host` and with `-DHOST_SANITIZE=ON`.
+- [x] 3.3 Host test of the placement on the built `unitlib.obj` and `unitlib.lunits`: the table matches the library; every entry alone, then all in one order; the placed units are `--report`'s closure; each relocated long points into its target's copy; shared, cyclic and data units once; the error check unit of `UnitDiv` brings its helper; the `nomemleft` path. Verify: the test passes under `ctest --preset host` and with `-DHOST_SANITIZE=ON`.
 
 ## 4. Tests of the behaviour (BASIC test model)
 

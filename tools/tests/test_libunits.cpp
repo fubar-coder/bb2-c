@@ -1,14 +1,19 @@
 // test_libunits - the unit table of a library (tools/lib/libunits/lumake.h,
 // shared/libunits/libunits.h; change compilerlib-routine-linking): the
 // table made from constructed objdump text, map and library, each refusal
-// of lumake_build, the table's reader and its match.
+// of lumake_build, the table's reader and its match, the placement of a
+// unit with its closure on constructed tables ("[place]") and on the built
+// test library libs/tests/unitlib ("[files]", ctest libunits_files; the
+// test libunits leaves them out).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <snitch/snitch.hpp>
 extern "C" {
+#include "blitzlib.h"
 #include "libunits.h"
 #include "lumake.h"
 }
@@ -838,4 +843,262 @@ TEST_CASE("libunits: lumake_match names each mismatch", "[libunits][match]")
     fx.lib.size = uint32_t(fx.code.size());
     CHECK(match(msg) == 0);
     CHECK(has(msg, "m: the table is for $52 bytes of code, the library has $54\n"));
+}
+
+// ---------------------------------------------------------------- [files]
+// The built test library libs/tests/unitlib (ctest libunits_files: the
+// environment LIBUNITS_LIB, LIBUNITS_TABLE, LIBUNITS_MAP): its table
+// placed entry by entry and all at once (change compilerlib-routine-
+// linking, task 3.3).
+
+namespace {
+
+std::vector<uint8_t> slurp(const char *path)
+{
+    std::vector<uint8_t> d;
+    FILE *f = fopen(path, "rb");
+    int c;
+
+    REQUIRE(f != nullptr);
+    while ((c = fgetc(f)) != EOF)
+        d.push_back(uint8_t(c));
+    fclose(f);
+    return d;
+}
+
+// the units reachable from the units of offs, by a walk of the table
+std::vector<uint32_t> reach(const libunits &t, const std::vector<uint32_t> &offs)
+{
+    std::vector<uint32_t> seen(t.nunits, 0), todo, v;
+
+    for (uint32_t off : offs) {
+        uint32_t u = libunits_find(&t, off);
+
+        REQUIRE(u != LIBUNITS_NONE);
+        if (!seen[u]) {
+            seen[u] = 1;
+            todo.push_back(u);
+        }
+    }
+    while (!todo.empty()) {
+        uint32_t u = todo.back();
+
+        todo.pop_back();
+        for (uint32_t r = libunits_relfirst(&t, u); r < libunits_relend(&t, u); r++) {
+            uint32_t w = libunits_reltarget(&t, r);
+
+            if (!seen[w]) {
+                seen[w] = 1;
+                todo.push_back(w);
+            }
+        }
+    }
+    for (uint32_t u = 0; u < t.nunits; u++)
+        if (seen[u])
+            v.push_back(u);
+    return v;
+}
+
+struct built {
+    std::vector<uint8_t> file, tab, code, map;
+    loadfile lf = {};
+    blitzlib b = {};
+    lumake_lib lib = {};
+    lumake_objects o = {};
+    libunits t = {};
+
+    built()
+    {
+        const char *lp = getenv("LIBUNITS_LIB"), *tp = getenv("LIBUNITS_TABLE");
+        const char *mp = getenv("LIBUNITS_MAP");
+        char err[200];
+
+        REQUIRE(lp != nullptr);
+        REQUIRE(tp != nullptr);
+        REQUIRE(mp != nullptr);
+        file = slurp(lp);
+        tab = slurp(tp);
+        map = slurp(mp);
+        map.push_back(0);
+        REQUIRE(load_parse(file.data(), file.size(), &lf, err, sizeof err) == 0);
+        REQUIRE(blitzlib_read(&lf.hunks[0], &b, err, sizeof err) == 0);
+        REQUIRE(lumake_lib_read(&lf.hunks[0], &b, &lib) == 0);
+        code.assign(lf.hunks[0].data, lf.hunks[0].data + lf.hunks[0].size);
+        REQUIRE(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+        REQUIRE(lumake_parse_map(&o, reinterpret_cast<const char *>(map.data()), err, sizeof err) == 0);
+    }
+    ~built()
+    {
+        lumake_free(&o);
+        lumake_lib_free(&lib);
+        blitzlib_free(&b);
+        load_free(&lf);
+    }
+
+    // the name of unit u (its section in the map, without .text.)
+    std::string name(uint32_t u) const
+    {
+        for (uint32_t i = 0; i < o.nsections; i++)
+            if (o.sections[i].placed && o.sections[i].size &&
+                o.sections[i].addr == libunits_start(&t, u)) {
+                std::string n = o.sections[i].name;
+
+                for (const char *pre : { ".text.bl_asm_", ".text.", ".blitzlib.errchk." })
+                    if (n.rfind(pre, 0) == 0)
+                        return n.substr(strlen(pre));
+                return n;
+            }
+        return "?";
+    }
+
+    std::string names(const std::vector<uint32_t> &us) const
+    {
+        std::string s;
+
+        for (uint32_t u : us)
+            s += (s.empty() ? "" : " ") + name(u);
+        return s;
+    }
+};
+
+// place the units of offs in an image; check the copies, the relocated
+// longs and the size; the units placed
+std::vector<uint32_t> place_checked(const built &bl, const std::vector<uint32_t> &offs,
+                                    bool room = true)
+{
+    image im;
+    std::vector<uint32_t> addr(bl.t.nunits, 0), placed;
+    uint32_t lib = OUTBASE, bytes = 0, nrel = 0;
+    libunits_ops ops = { &im, icopy, ireadl, iwritel, ireloc };
+
+    im.lib = &bl.code;
+    im.out.assign(0x1000, 0xEE);
+    if (!room)
+        im.limit = OUTBASE;
+    for (uint32_t off : offs) {
+        uint32_t u = libunits_find(&bl.t, off);
+        uint32_t a = libunits_place(&bl.t, addr.data(), u, &lib, &ops);
+
+        CHECK(a == addr[u]);
+    }
+    for (uint32_t u = 0; u < bl.t.nunits; u++) {
+        uint32_t s = libunits_start(&bl.t, u), e = libunits_end(&bl.t, u);
+
+        if (!addr[u])
+            continue;
+        placed.push_back(u);
+        CHECK((addr[u] & 1) == 0);
+        bytes += (e - s + 1) & ~1u;
+        for (uint32_t r = libunits_relfirst(&bl.t, u); r < libunits_relend(&bl.t, u); r++) {
+            uint32_t site = libunits_relsite(&bl.t, r), w = libunits_reltarget(&bl.t, r);
+            uint32_t dest = addr[u] + (site - s);
+            uint32_t value = ireadl(&im, site);
+            uint32_t ws = libunits_start(&bl.t, w), we = libunits_end(&bl.t, w);
+
+            nrel++;
+            CHECK(std::find(im.relocs.begin(), im.relocs.end(), dest) != im.relocs.end());
+            if (room) {
+                // the long points into its target's copy (or to its end)
+                CHECK(outl(im, dest) == addr[w] + (value - ws));
+                CHECK(outl(im, dest) >= addr[w]);
+                CHECK(outl(im, dest) <= addr[w] + (we - ws));
+            }
+        }
+        if (room) {
+            // the bytes but the relocated longs as in the library
+            for (uint32_t i = s; i < e; i++) {
+                bool rel = false;
+
+                for (uint32_t r = libunits_relfirst(&bl.t, u); r < libunits_relend(&bl.t, u); r++)
+                    if (i >= libunits_relsite(&bl.t, r) && i < libunits_relsite(&bl.t, r) + 4)
+                        rel = true;
+                if (!rel)
+                    CHECK(im.out.at(addr[u] + (i - s) - OUTBASE) == bl.code[i]);
+            }
+        }
+    }
+    CHECK(lib - OUTBASE == bytes);              // each unit once
+    CHECK(im.relocs.size() == nrel);            // one program relocation per long
+    if (!room)
+        CHECK(im.out == std::vector<uint8_t>(0x1000, 0xEE));
+    return placed;
+}
+
+} // namespace
+
+TEST_CASE("libunits: the built test library's table belongs to it", "[files]")
+{
+    built bl;
+    char *mem = nullptr;
+    size_t len = 0;
+    FILE *f = open_memstream(&mem, &len);
+
+    CHECK(lumake_match(&bl.t, &bl.lib, f, "unitlib") == 1);
+    fclose(f);
+    CHECK(std::string(mem, len).empty());
+    free(mem);
+    CHECK(bl.t.libnum == 64029);
+    REQUIRE(bl.lib.nentries == 10);
+}
+
+TEST_CASE("libunits: each entry of the test library alone and all together", "[files]")
+{
+    built bl;
+    static const char *const want[10] = {
+        "unit_b UnitA",                                 // $D640 UnitA: a call
+        "chain_c chain_b UnitChain",                    // $D641 a chain of three
+        "helper UnitH1",                                // $D642
+        "helper UnitH2",                                // $D643
+        "UnitCyc cyc_odd",                              // $D644 a cycle
+        "UnitCount .data.counter",                      // $D645 the data unit
+        "UnitGet .data.counter",                        // $D646 the same data unit
+        "UnitTab .rodata.unit_table .rodata.unit_table_end", // $D647 the table, its end
+        "unitleaf",                                     // $D648 no reference
+        "UnitDiv",                                      // $D649 its code
+    };
+    std::vector<uint32_t> all;
+
+    for (uint32_t i = 0; i < 10; i++) {
+        const lumake_entry &e = bl.lib.entries[i];
+
+        REQUIRE(e.nsubs == 1);
+        CAPTURE(e.token);
+        std::vector<uint32_t> placed = place_checked(bl, { e.subs[0][1] });
+        CHECK(placed == reach(bl.t, { e.subs[0][1] }));         // the closure of the table
+        CHECK(bl.names(placed) == want[i]);
+        all.push_back(e.subs[0][1]);
+    }
+    // all at once, in the order of the entries: every unit of the normal code once
+    std::vector<uint32_t> placed = place_checked(bl, all);
+    CHECK(placed == reach(bl.t, all));
+    for (uint32_t u : placed)
+        CHECK((libunits_flags(&bl.t, u) & LIBUNITS_ERRCHK) == 0);
+    // and in the opposite order: the same units
+    std::vector<uint32_t> back(all.rbegin(), all.rend());
+    CHECK(place_checked(bl, back) == placed);
+}
+
+TEST_CASE("libunits: the error check of UnitDiv brings its helper", "[files]")
+{
+    built bl;
+    const lumake_entry &e = bl.lib.entries[9];
+    uint32_t chk = e.subs[0][0] & ~1u;
+
+    REQUIRE(chk != 0);
+    REQUIRE(libunits_flags(&bl.t, libunits_find(&bl.t, chk)) & LIBUNITS_ERRCHK);
+    std::vector<uint32_t> placed = place_checked(bl, { chk });
+    CHECK(bl.names(placed) == "unit_divzero unitdivchk");
+    CHECK((libunits_flags(&bl.t, placed[0]) & LIBUNITS_ERRCHK) == 0);
+    // with its code: the three units
+    CHECK(bl.names(place_checked(bl, { e.subs[0][1], chk })) == "UnitDiv unit_divzero unitdivchk");
+}
+
+TEST_CASE("libunits: the test library placed without room", "[files]")
+{
+    built bl;
+    std::vector<uint32_t> all;
+
+    for (uint32_t i = 0; i < bl.lib.nentries; i++)
+        all.push_back(bl.lib.entries[i].subs[0][1]);
+    CHECK(place_checked(bl, all, false) == reach(bl.t, all));
 }

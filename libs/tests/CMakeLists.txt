@@ -434,3 +434,17 @@ if(BLITZ_DEFAULT_VARIANT STREQUAL "bb2-2.10")
 		-DVARIANT=${BLITZ_VARIANTS_DIR}/rwe-1999-ahi -DDEFAULT=${BLITZ_VARIANTS_DIR}/rwe-1999
 		-P ${vcheck})
 endif()
+
+# the test library of the linking by units (change compilerlib-routine-
+# linking, design D7; unitlib/unitlib.c): built like compilerlib with
+# UNITS, its table unitlib/unitlib.lunits written and checked in its build
+# step; in no library set and no compiler: the host test of the placement
+# (libunits_files, tools/tests/test_libunits.cpp "[files]") places its
+# units.  Its number is checked against acidlibs and deflibs
+blitz_library(libs_unitlib UNITS OBJ ${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.obj
+	unitlib/unitlib.c CHECK ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs)
+add_test(NAME libunits_files COMMAND ${CMAKE_COMMAND} -E env
+	"LIBUNITS_LIB=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.obj"
+	"LIBUNITS_TABLE=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.lunits"
+	"LIBUNITS_MAP=${CMAKE_CURRENT_BINARY_DIR}/libs_unitlib.map"
+	${HOST_TOOLS_DIR}/tests/test_libunits "[files]")
