@@ -317,6 +317,37 @@ asks for the disk; when the user cancels, the script says that
 script) the same.
 `Point: Install-Shell copies blitz2-compiler from the Extras disk — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
+**D12. Examples written for the port (revision 2026-12-13; replaces Q4
+(a)).** The user's Amiberry test found no examples in the release; the
+research (`decisions/tasks/release-examples-research.md`) proposed own
+examples. The user: "Wir liefern eigene Beispiele - wie vom Analyst
+vorgeschlagen - aus. [...] Gerne auch eine Auswahl thematisch angelehnt
+an den Original-Beispielen." and, for the list of 14 plus a palette
+effect and the notice, "Liste ja, Palettenzyklus dazu, Lizenz frei,
+umsetzen" (`rounds/first-release/decisions.md`, "Own examples instead of
+the originals; the sound example"). So the release ships 16 programs
+written for the port, on the themes of the original Examples disk (BB2
+2.10 Disk 3: amigamode, blitzmode, demos); the originals are neither
+shipped nor copied. Amiga mode: `hello`, `strings`, `newtype`,
+`windows`, `gadgets`, `menus`, `textview`, `mydir`, `errhandler`; Blitz
+mode, everything drawn by the program: `display`, `blits`,
+`doublebuffer`, `scrolling`, `sprites`, `colorcycle`; and `wavegen`, a
+wave generator as an Amiga-mode application. For `wavegen` the user
+asked for "einen Wellen-Generator als Anwendung bei dem die ideale Länge
+für ein Loop erkannt wird. Es sollte schon umfangreich genug sein um
+z.B. auch einen Gitarren-Riff zu produzieren. Zusätzlich mit
+veränderlicher Abspielgeschwindigkeit." and, on the details, "Beides
+als getrennte Regler, 8SVX speichern ja": pitch and riff tempo are two
+controls, the sound is saved as IFF 8SVX. Each example starts with a
+comment naming what it shows and the notice "This example may be used,
+copied and changed without restriction." ("Lizenz frei"); it needs no
+data file and runs on an A500 with 1 MB and Kickstart 1.3 (the classic
+gadgets, menus and file requester of the Blitz libraries, no GadTools or
+ASL). The sources are text in `examples/`, tokenised by the build as
+TED saves them (`tedsrc tok`). Their place in the packages (a drawer
+`Examples` on the work disk and in the LHA, one icon each) is task 7.4.
+`Point: an example fails on the A500 with Kickstart 1.3 — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
 ## Risks / Trade-offs
 
 - [The 1 MB A500 does not start the release from floppy] → measured in
