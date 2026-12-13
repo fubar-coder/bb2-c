@@ -534,7 +534,10 @@ static void BLITZ_ROUTINE dosubitemoff_c(WORD x BL_REG(d0), WORD y BL_REG(d1))
 BLITZ_ALIAS(dosubitemoff, dosubitemoff_c);
 
 /* setmax - a0 = address of a list head: every entry gets the largest
-   width (sublists first, recursively) */
+   width (sublists first, recursively).  BUG(orig) (#1382): an entry with
+   a command key (COMMSEQ) counts with its Width, the width of its text
+   alone: Intuition draws the Amiga-key image and the key over the end of
+   the text */
 static void setmax(UBYTE *head)
 {
     UBYTE *p = head;
