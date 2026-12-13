@@ -1,0 +1,9 @@
+sine: loop 226 = 6 periods, 0.1 cents, jump 0
+square: loop 226 = 6 periods, 0.1 cents, jump 0
+saw: loop 226 = 6 periods, 0.1 cents, jump 0
+triangle: loop 226 = 6 periods, 0.1 cents, jump 0
+noise: no period: all 1024 samples loop
+organ: loop 226 = 6 periods, 0.1 cents, jump 0
+guitar: loop 298 = 4 periods, 0.0 cents, jump 3, from 1042
+Saved RAM:guitar.8svx
+rc=0

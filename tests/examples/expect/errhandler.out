@@ -1,0 +1,12 @@
+1. Writing table(5): fine
+2. Writing table(12): the index is too large
+   ...caught a runtime error, going on with the next step
+3. The width of shape 5, which was never made
+   ...caught a runtime error, going on with the next step
+4. Checking first: reading a file that is not there
+   ReadFile said no; no error, the program decides
+5. Checking the index before using it
+   index 12 is out of range
+table(5) is 42
+2 runtime errors were caught
+rc=0

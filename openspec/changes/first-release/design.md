@@ -711,3 +711,21 @@ launcher prints the old message and a hint and does not try the load (no
 bytes; `LAUNCHER_LIMIT` is 1,536. The ReadMe names the double-click and
 keeps `Assign Blitz2: BB2C:` (the spec's requirement; `blitz2-compiler`
 needs it). Tests: `release_autoassign_*` (`tests/release/autoassign.cmake`).
+
+**The examples and their test (tasks 7.1-7.3, 2026-12-13).** All 16
+examples compile with the port without a warning of `blitz2-compiler`
+and run on the A1200 and on the A500 with Kickstart 1.3, OCS and 512 KB
+chip plus 512 KB slow memory (`examples_a1200`, `examples_a500`); none
+needs Kickstart 2.0 (classic gadgets, menus and `FileRequest$`, no
+GadTools or ASL). The interactive ones take the number of seconds after
+which they end by themselves as their argument, which the test passes;
+`wavegen` with a second argument saves its guitar sound, and the test
+reads the file back. Two things found on the way: the corpus runner had
+no way to give one program its own arguments or input, so it got the
+pass keys `args=` and `input=`; and a `<` in a job script on Kickstart
+1.3 keeps the whole job from starting (Execute takes it for a
+parameter), so `input=` is refused there and `hello`, whose answers come
+from a file, runs on the A1200 only. `wavegen`'s loop finder gives, at
+8287 samples a second, 226 samples (6 periods, 0.1 cent) for the 220 Hz
+waveforms and 298 samples (4 periods of 74.5) from sample 1042 for the
+plucked string; its sound takes at most 2 KB of chip memory.
