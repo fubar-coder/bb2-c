@@ -87,6 +87,19 @@
  *                            meanwhile (Rename, SetDate, Assign); its return
  *                            code into the log, other than 0 fails
  *   log "TEXT"
+ *   win "TITLE"              a window of any task on any screen with exactly
+ *                            this title is open (the debugger module's, on
+ *                            the front screen); it becomes the named window,
+ *                            its gadgets into the log (no idle test: a
+ *                            Blitz program polls its port)
+ *   wgad ID, wtoggle ID      GADGETUP (wtoggle: GFLG_SELECTED flipped first)
+ *                            to the named window, looked up by its title
+ *                            again; then the reply and 1 s
+ *   wstr ID "TEXT"           fill a string gadget of the named window
+ *   wkey CODE [QUAL]         RAWKEY to the named window
+ *   wclose                   CLOSEWINDOW to the named window
+ *   wsize DX DY              SizeWindow on the named window (NEWSIZE)
+ *   wdump NAME               the named window's screen into PREFIX NAME.scr
  *   expectfail COMMAND...    COMMAND must fail (e.g. a wait that must time
  *                            out); its failure does not end the script
  *
@@ -811,8 +824,139 @@ static int td_str(struct Window *w, UBYTE *title, struct Gadget *g, const char *
     return ok;
 }
 
+/* ------------------------------------------- a window by its title
+
+   The windows of another task, on any screen: the debugger module's
+   window opens on the front screen, which is the Workbench's while TED
+   runs a program (TED's openio brings it to front).  `win "TITLE"` waits
+   until a window with exactly this title is open and makes it the named
+   window; the w... commands send to the window with that title (looked up
+   again each time: the module reopens it), wait for the reply and then
+   1 s (a Blitz program polls its port, so the idle test of TED's windows
+   does not apply). */
+
+static char td_wtitle[64];
+static int td_wnamed;
+
+/* the window titled td_wtitle (IBase locked), 0 if none */
+static struct Window *td_wfind(void)
+{
+    struct Screen *s;
+    struct Window *w;
+    if (!td_wnamed) return 0;
+    for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
+        for (w = s->FirstWindow; w; w = w->NextWindow) {
+            char t[64];
+            rc_copytitle(t, w->Title, sizeof t);
+            if (w->Title && !strcmp(t, td_wtitle)) return w;
+        }
+    return 0;
+}
+
+/* the screen of the named window (IBase locked) */
+static struct Screen *td_wscreen(void)
+{
+    struct Window *w = td_wfind();
+    return w ? w->WScreen : 0;
+}
+
+/* wait until the named window is open; log it with its gadgets */
+static int td_wwait(void)
+{
+    LONG end = td_now() + td_timeout;
+    for (;;) {
+        struct Window *w;
+        ULONG lock = LockIBase(0);
+        w = td_wfind();
+        if (w) {
+            struct tdgad g[TD_MAXGAD];
+            int more, n = td_snapgads(w, g, TD_MAXGAD, &more), i;
+            WORD pos[4];
+            pos[0] = w->LeftEdge; pos[1] = w->TopEdge; pos[2] = w->Width; pos[3] = w->Height;
+            UnlockIBase(lock);
+            rc_cat("  named window \"");
+            rc_cat(td_wtitle);
+            rc_cat("\" pos ");
+            rc_dec(pos[0]); rc_cat(","); rc_dec(pos[1]);
+            rc_cat(" size ");
+            rc_dec(pos[2]); rc_cat(","); rc_dec(pos[3]);
+            rc_cat("\n");
+            td_flush();
+            for (i = 0; i < n; i++) {
+                rc_cat("    gadget id ");
+                rc_dec(g[i].id);
+                rc_cat(" flags ");
+                rc_hex(g[i].flags);
+                rc_cat(" pos ");
+                rc_dec(g[i].l); rc_cat(","); rc_dec(g[i].t);
+                rc_cat(" \"");
+                rc_cat(g[i].label);
+                rc_cat("\"\n");
+                if (i % 8 == 7) td_flush();
+            }
+            td_flush();
+            return 1;
+        }
+        UnlockIBase(lock);
+        if (td_now() > end) {
+            td_why = "no window with this title";
+            return 0;
+        }
+        Delay(2);
+    }
+}
+
+/* send to the named window: gadget ID (GADGETUP; toggle flips its
+   GFLG_SELECTED first), a key, the close gadget; or fill a string gadget */
+static int td_wsend(ULONG class, UWORD code, UWORD qual, int gid, int toggle, const char *str)
+{
+    struct Window *w;
+    struct Gadget *g = 0;
+    UBYTE *title = 0;
+    APTR addr = &rc_prevkeys;
+    ULONG lock = LockIBase(0);
+
+    w = td_wfind();
+    if (w) {
+        title = w->Title;
+        if (gid >= 0) {
+            g = td_gadget(w, (UWORD)gid);
+            addr = g;
+        } else if (class == IDCMP_CLOSEWINDOW)
+            addr = w;
+    }
+    UnlockIBase(lock);
+    if (!w) {
+        td_why = "no window with this title";
+        return 0;
+    }
+    if (gid >= 0 && !g) {
+        td_why = "no such gadget in the named window";
+        return 0;
+    }
+    if (str)
+        return td_str(w, title, g, str);
+    if (toggle) {
+        lock = LockIBase(0);
+        g->Flags ^= GFLG_SELECTED;
+        UnlockIBase(lock);
+        RefreshGList(g, w, 0, 1);
+    }
+    if (!td_send(w, title, class, code, qual, addr)) {
+        td_why = "window gone or no message buffer";
+        return 0;
+    }
+    if (!td_replied(td_timeout)) {
+        td_why = "message not replied";
+        return 0;
+    }
+    Delay(TD_TICKS);
+    return 1;
+}
+
 /* the screen into PREFIX NAME.scr */
-static int td_dump(const char *name)
+static struct Screen *td_wscreen(void);
+static int td_dump(const char *name, int named)
 {
     ULONG lock, size = 0;
     UBYTE *buf = 0;
@@ -829,12 +973,12 @@ static int td_dump(const char *name)
     char path[240];
     BPTR fh;
 
-    if (!td_wait(W_IDLE, 0, 0))
+    if (!named && !td_wait(W_IDLE, 0, 0))
         return 0;
     /* sizes */
     lock = LockIBase(0);
     td_scan();
-    s = td_scr;
+    s = named ? td_wscreen() : td_scr;
     if (s) {
         bm = s->RastPort.BitMap;
         depth = bm->Depth;
@@ -859,7 +1003,7 @@ static int td_dump(const char *name)
     Forbid();
     lock = LockIBase(0);
     td_scan();
-    if (td_scr == s && s->RastPort.BitMap->Depth == depth && s->RastPort.BitMap->BytesPerRow == bpr
+    if ((named ? td_wscreen() : td_scr) == s && s->RastPort.BitMap->Depth == depth && s->RastPort.BitMap->BytesPerRow == bpr
         && s->RastPort.BitMap->Rows == rows && s->Width == width) {
         struct Window *w;
         bm = s->RastPort.BitMap;
@@ -1127,7 +1271,38 @@ static int td_command(int ac, char **av)
         return td_input(IDCMP_CLOSEWINDOW, 0, 0, w, w, title);
     }
     if (!strcmp(av[0], "dump") && ac == 2)
-        return td_dump(av[1]);
+        return td_dump(av[1], 0);
+    if (!strcmp(av[0], "win") && ac == 2) {
+        strncpy(td_wtitle, av[1], sizeof td_wtitle - 1);
+        td_wnamed = 1;
+        return td_wwait();
+    }
+    if (!strcmp(av[0], "wgad") && ac == 2)
+        return td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 0, 0);
+    if (!strcmp(av[0], "wtoggle") && ac == 2)
+        return td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 1, 0);
+    if (!strcmp(av[0], "wstr") && ac == 3)
+        return td_wsend(0, 0, 0, td_number(av[1], 10), 0, av[2]);
+    if (!strcmp(av[0], "wkey") && (ac == 2 || ac == 3))
+        return td_wsend(IDCMP_RAWKEY, (UWORD)td_number(av[1], 16),
+                        ac == 3 ? (UWORD)td_number(av[2], 16) : 0, -1, 0, 0);
+    if (!strcmp(av[0], "wclose") && ac == 1)
+        return td_wsend(IDCMP_CLOSEWINDOW, 0, 0, -1, 0, 0);
+    if (!strcmp(av[0], "wsize") && ac == 3) {
+        struct Window *nw;
+        ULONG lock = LockIBase(0);
+        nw = td_wfind();
+        UnlockIBase(lock);
+        if (!nw) {
+            td_why = "no window with this title";
+            return 0;
+        }
+        SizeWindow(nw, (LONG)td_number(av[1], 10), (LONG)td_number(av[2], 10));
+        Delay(TD_TICKS);
+        return 1;
+    }
+    if (!strcmp(av[0], "wdump") && ac == 2)
+        return td_dump(av[1], 1);
     if (!strcmp(av[0], "cli") && ac == 2) {
         BPTR in, nil;
         LONG rc;
