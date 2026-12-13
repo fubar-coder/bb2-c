@@ -24,7 +24,7 @@ The tests of the packages SHALL carry a label `release` and SHALL not be in the 
 - **THEN** the tests fail with a message that names the release target, not with a missing-file error of a tool
 
 ### Requirement: blitz2 and TED start from the work disk in the emulator
-An emulator test SHALL put the work disk into `DF0:` and the Extras disk into `DF1:` of the A500 machine (Kickstart 1.3) and of the A1200 machine (3.1), assign `Blitz2:` to `BB2C:`, start `Blitz2:blitz2` and drive TED with `teddrive`: the start requester answered, a three-line program typed, compiled and run from the editor, its output checked, the editor quit. The test SHALL not write to a floppy or to `SYS:`.
+An emulator test SHALL put the work disk into `DF0:` and the Extras disk into `DF1:` of the A500 machine (Kickstart 1.3) and of the A1200 machine (3.1), assign `Blitz2:` to `BB2C:`, start `Blitz2:blitz2` and drive TED with `memdrv` (`teddrive` needs Kickstart 2.0): the start requester answered, a three-line program typed, compiled and run from the editor, its output checked, the editor quit. The test SHALL not write to a floppy or to `SYS:`.
 
 #### Scenario: A500 with Kickstart 1.3
 - **WHEN** the test runs on the A500 machine
