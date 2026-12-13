@@ -1,0 +1,6 @@
+# gadgetslib-cycle-text-tail.test.bas: the CD's libraries leave the tail
+# of the longer part
+
+[deviations."libs=cd"]
+"check.set_status.tail_cleared" = "== fail"
+"check.click.tail_cleared" = "== fail"

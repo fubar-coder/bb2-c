@@ -1671,7 +1671,9 @@ static_assert(sizeof(struct gadtext) == 24);
 
 /* notbuttongad - a "bL" gadget without group: cycle its text (gadgetslib:
    the texts behind each other, their start at IntuiText+20, total length
-   in front of it) */
+   in front of it).  BUG(orig) (#1381): the next part is drawn over the
+   old one without clearing the gadget's text area: a shorter part leaves
+   the tail of a longer one */
 static void notbuttongad(struct Gadget *g, struct evnode *e)
 {
     struct gadtext *it = (struct gadtext *)g->GadgetText;
