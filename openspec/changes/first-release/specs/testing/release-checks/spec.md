@@ -55,19 +55,19 @@ In the same emulator test a program with a runtime error SHALL be run from the e
 - **WHEN** the program runs into its error
 - **THEN** the debugger window of `defaultdbug`, loaded from the work disk at that compile, opens
 
-### Requirement: The Install script is run in the emulator
-An emulator test SHALL run `Install` from the work disk (the Extras disk in `DF1:`) on the A500 and the A1200 machine into `TEST:`, with `S:` assigned to a copy in `TEST:`, and check the copied drawer with `blitz2-compiler` and the `S:User-Startup` line after two runs (on 1.3 the printed line). No test SHALL write to `SYS:` or a floppy.
+### Requirement: The Install-Shell script is run in the emulator
+An emulator test SHALL run `Install-Shell` from the work disk (the Extras disk in `DF1:`) on the A500 and the A1200 machine into `TEST:`, with `S:` assigned to a copy in `TEST:`, and check the copied drawer with `blitz2-compiler` and the `S:User-Startup` line after two runs (on 1.3 the printed line). No test SHALL write to `SYS:` or a floppy.
 
 #### Scenario: A second run
-- **WHEN** `Install` runs a second time on the A1200 machine
+- **WHEN** `Install-Shell` runs a second time on the A1200 machine
 - **THEN** `S:User-Startup` still holds one `Assign Blitz2:` line
 
 ### Requirement: The Installer script is run as far as it can be
-`Install-Installer` SHALL be run on the A1200 machine with the Installer of Workbench 3.1 as far as it can be run unattended; where it cannot, the release notes SHALL name it as untested.
+`Install` SHALL be run on the A1200 machine with the Installer of Workbench 3.1 as far as it can be run unattended; where it cannot, the release notes SHALL name it as untested.
 
 #### Scenario: Not unattended
 - **WHEN** the Installer of Workbench 3.1 cannot be run without a user
-- **THEN** the release notes name `Install-Installer` as not tested in the emulator
+- **THEN** the release notes name `Install` as not tested in the emulator
 
 ### Requirement: The licence inventory precedes the release
 The release SHALL not be tagged before the licences of the toolchain code linked into `blitz2`, `ted` and `blitz2-compiler` (libnix, libgcc, NDK stubs, anything else of the link maps) are listed in `reports/linked-licences.md` of the change and none is GPL-3-incompatible or unclear; anything else SHALL go to the user first.
