@@ -215,6 +215,8 @@ TEST_CASE("typing", "[lineedit]")
     CHECK(feed(0xFF, NOSHIFT) == 0xFF);
     CHECK(feed(0x8B, NOSHIFT) == 0x8B);
     CHECK(feed(-3, NOSHIFT) == -3);
+    CHECK(feed(-5, NOSHIFT) == -5);             // the mouse wheel (#1378)
+    CHECK(feed(-6, NOSHIFT) == -6);
     CHECK(feed(-2, NOSHIFT, 0x1234) == -2);
 
     // token colour: print2 sets bit 7 if color != normcol

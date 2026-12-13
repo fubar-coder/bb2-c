@@ -28,6 +28,19 @@ UBYTE litkey(LONG event);
    src/rawkey.c). */
 UWORD rawspecial(UWORD code);
 
+/* NEW (#1378): the mouse wheel.  NewMouse drivers (and emulators) send a
+   notch as the raw key NM_WHEEL_UP $7A / NM_WHEEL_DOWN $7B (no key of the
+   keyboard has these codes; RawKeyConvert gives nothing for them).
+   handled0 passes them on as the events EV_WHEELUP / EV_WHEELDOWN, which
+   leave getline (negative, as the mouse events -3/-4) and reach the
+   jumptable with the codes $FB / $FA (wheelup / wheeldown, lines.h). */
+#define NM_WHEEL_UP     0x7A
+#define NM_WHEEL_DOWN   0x7B
+#define EV_WHEELUP      (-5L)
+#define EV_WHEELDOWN    (-6L)
+/* the event of a wheel raw key `code`, 0 for any other key */
+LONG wheelevent(UWORD code);
+
 /* ted.s:5214 fontcalc (chunk 05 code, here with the font data): glyph of
    character c (asm d0): font8 + (c&15) + (c>>4)*128, or font6 + (c&15) +
    (c>>4)*96 if fonthite == 6.  Glyph rows are 16 bytes apart.  The

@@ -70,6 +70,11 @@ void split(void);
    is broken there as by split and the cursor goes to column 0 of the new
    line, drawn without showall (the two rows and the scroll above). */
 void return_(void);
+/* NEW (#1378) the mouse wheel (jumptable codes $FA / $FB, keymap.h):
+   the text scrolls by three lines per notch as far as there is text
+   beyond the screen; the cursor keeps its screen row and column */
+void wheeldown(void);
+void wheelup(void);
 /* ted.s:1453 top - menu $02: gotolined0(0) */
 void top(void);
 /* ted.s:1456 bottom - menu $12: gotolined0(numlines-1) */

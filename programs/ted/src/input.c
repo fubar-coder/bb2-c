@@ -32,6 +32,8 @@ const struct jtentry jumptable[] = {
     { 13, 1, return_ },
     { 127, 1, joindown },               /* NEW (#1377): Del behind the text */
     { 8, 1, joinup },                   /* NEW (#1377): Backspace at column 0 */
+    { (UBYTE)EV_WHEELUP, 1, wheelup },  /* NEW (#1378): the mouse wheel */
+    { (UBYTE)EV_WHEELDOWN, 1, wheeldown },
     { 255, 1, NULL, gadget },
     { 254, 0, NULL, menu },
     { 253, 1, mousedown },
@@ -526,6 +528,15 @@ yesgad2:
         if (code & IECODE_UP_PREFIX)
             goto again;                 /* key up! */
         qualifier = msg->Qualifier;
+        /* NEW (#1378): a notch of the mouse wheel (NewMouse raw key; the
+           original ignored it: RawKeyConvert gives nothing), in the main
+           window only */
+        event = wheelevent(code);
+        if (event) {
+            if (req_window)
+                goto again;
+            goto done;
+        }
         c = rawed_convert(code, qualifier);     /* bsr rawed+32+4 */
         event = (UBYTE)c;               /* moveq #0,d7 / move.b d0,d7 */
         if (event == 0)
