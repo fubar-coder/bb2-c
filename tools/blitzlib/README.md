@@ -5,13 +5,15 @@ Works on Blitz Basic 2 library files and BigLib files (`blitz2:acidlibs`,
 BigLib file (`join`), takes one out of it (`extract`), checks that no
 library number occurs twice (`numbers`), checks a library file built from
 C (`check`), compares the declarations with the original (`compare`),
-writes the command table as JSON for the website (`cmdref`) and checks
-the `__entrypoint` routines of a library's objects (`entrypoints`). The
-logic is in `tools/lib/biglib` (BigLib files), `tools/lib/blitzlib`
-(header, token table, checks, the comparison), `tools/lib/cmdref` and
-`tools/lib/epcheck`, tested by `tools/tests/test_biglib.cpp`,
-`test_blitzlib.cpp`, `test_blitzlib_compare.cpp`, `test_cmdref.cpp` and
-`test_epcheck.cpp`.
+writes the command table as JSON for the website (`cmdref`), checks
+the `__entrypoint` routines of a library's objects (`entrypoints`) and
+that `-mregparm` changes no function that a library's assembler calls
+(`regparm`). The logic is in `tools/lib/biglib` (BigLib files),
+`tools/lib/blitzlib` (header, token table, checks, the comparison),
+`tools/lib/cmdref`, `tools/lib/epcheck` and `tools/lib/rpcheck`, tested by
+`tools/tests/test_biglib.cpp`, `test_blitzlib.cpp`,
+`test_blitzlib_compare.cpp`, `test_cmdref.cpp`, `test_epcheck.cpp` and
+`test_rpcheck.cpp`.
 
 ## Usage
 
@@ -35,6 +37,8 @@ SUBCOMMANDS:
                               library file) as text
   cmdref                      the command table of a Blitz Basic 2 library file as JSON
   entrypoints                 check the __entrypoint routines of a library's objects
+  regparm                     check that -mregparm changes no function that a library's
+                              assembler calls
 ```
 
 ### join
@@ -306,6 +310,45 @@ of each object (`gcc -S`, the file named like the object, as
 by a data directive (`.ascii`, `.word`, `dc.w`, ...) begin data up to the
 next symbol; nothing there is taken for an instruction.
 
+### regparm
+
+```
+Usage: blitzlib regparm [OPTIONS]
+
+check that -mregparm changes no function that a library's assembler calls
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --with ASM ... REQUIRED 
+                              the assembler output of a source (gcc -S -mmangle-regparm, the
+                              library's options)
+          --without ASM ... REQUIRED 
+                              the same with -mregparm=0, named like its --with file
+
+A function of the library's sources that its assembler calls (a thunk's jsr, a
+bsr in an assembler block, a BLITZ_ALIAS) must take its arguments where it takes
+them without -mregparm: BL_REG on every parameter. A function whose
+-mmangle-regparm name differs between the two outputs is refused when the
+assembler text of a source names it. Silent if all is right. Exit status 0, 1 a
+finding (on stderr) or an unreadable file, 2 usage error.
+```
+
+The libraries are compiled with `-mregparm=2` (`cmake/BlitzLibrary.cmake`):
+a C function takes its first two integer arguments in d0/d1 and its first
+two pointers in a0/a1, a parameter with `BL_REG` keeps its register. A C
+caller follows the prototype; assembler does not, so a function that
+assembler calls must have `BL_REG` on every parameter (or none, or take
+them on the stack by an attribute). `--with` and `--without` are the
+compiler's assembler output of the library's sources with
+`-mmangle-regparm`, which names a function that takes arguments in
+registers after them (`_d0a0@f`, `@f` for SAS/C's assignment): with the
+library's options and with `-mregparm=0` added (`tools/lib/rpcheck/rpcheck.h`).
+A function whose name differs between the two is refused where the
+assembler text of a source (between `#APP` and `#NO_APP`) names it: `_f`,
+or the mangled name of an `"i"` operand. A finding is `SOURCE: LINE: TEXT:
+the function f is called from assembler, ...` with both names. A call
+through a function pointer in assembler is not seen.
+
 ## Inputs and outputs
 
 Library files are AmigaDOS load files with one code hunk (layout:
@@ -317,7 +360,7 @@ writes the JSON of `site/data/libraries/GROUP/NAME.json`.
 
 * 0 success;
 * 1 a check fails (`numbers`: a number twice; `check`: an invalid
-  library file; `entrypoints`: a finding; `compare`: a difference or a stale intended entry) or an
+  library file; `entrypoints`, `regparm`: a finding; `compare`: a difference or a stale intended entry) or an
   input cannot be read, is no library or BigLib file, or the output
   cannot be written;
 * 2 usage error;
@@ -356,6 +399,11 @@ Messages go to stderr as `blitzlib SUB: [FILE: ]message`; the findings of
   step that links every library file (on its static library); the tests
   `blitzlib_entrypoints_good`, `blitzlib_entrypoints_broken_a6`, `_call`,
   `_folded` (`libs/CMakeLists.txt`, `cmake/entrypoint/`).
+* `regparm`: `blitz_library()` in `cmake/BlitzLibrary.cmake`, the step
+  that links every library file (on the object libraries `NAME_asm` and
+  `NAME_asm0`); the tests `blitzlib_regparm_good`,
+  `blitzlib_regparm_broken_sum`, `_plain`, `_off` (`libs/CMakeLists.txt`,
+  `cmake/regparm/`).
 * Tests: `help_blitzlib`, `readme_blitzlib` (`tools/blitzlib/CMakeLists.txt`):
   host tests, registered only in `build/amiga/host` (in `build/amiga` they
   run together as the single test `host`), like `cmdref_not_a_library`; run
