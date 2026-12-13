@@ -3,7 +3,9 @@
 // the native arithmetic of the host: the edge values with each other
 // (0, +-1, the 32-bit and 64-bit limits and their neighbours), operands of
 // every bit length, and random ones; INT64_MIN / -1 (undefined in C, the
-// routine wraps) and a divisor 0 beyond 32 bits on their own.
+// routine wraps) and a divisor 0 (in and beyond 32 bits) on their own; the 32-bit
+// case with every divisor of 16 bits (two divu.w on the 68000, their C form
+// here) and divisors beyond it (one division, the remainder multiplied).
 #include <cstdint>
 #include <random>
 #include <vector>
@@ -88,7 +90,34 @@ TEST_CASE("div64: operands of every bit length and random ones", "[div64]")
     CHECK(bad == 0);
 }
 
-TEST_CASE("div64: INT64_MIN / -1 and a divisor 0 beyond 32 bits", "[div64]")
+TEST_CASE("div64: the 32-bit case, every 16-bit divisor and divisors beyond", "[div64]")
+{
+    std::mt19937_64 rng(5678);
+    const uint32_t as[] = { 0, 1, 0xffff, 0x10000, 0x12345678u, 0x7fffffffu, 0x80000000u, 0xfffffffeu, 0xffffffffu };
+    int bad = 0;
+
+    for (uint32_t b = 1; b <= 0xffff; b++)
+        for (uint32_t a : as)
+            if (!check(a, b) && ++bad < 10) {
+                CAPTURE(a, b);
+                FAIL_CHECK("16-bit divisor differs");
+            }
+    for (int k = 0; k < 200000; k++) {
+        uint32_t a = (uint32_t)rng(), b = (uint32_t)rng() | 0x10000;
+
+        if (!check(a, b) && ++bad < 10) {
+            CAPTURE(a, b);
+            FAIL_CHECK("divisor beyond 16 bits differs");
+        }
+        if (!check(a, b >> (k & 15)) && ++bad < 10) {
+            CAPTURE(a, b >> (k & 15));
+            FAIL_CHECK("divisor differs");
+        }
+    }
+    CHECK(bad == 0);
+}
+
+TEST_CASE("div64: INT64_MIN / -1 and a divisor 0", "[div64]")
 {
     uint64_t r = 0;
 
@@ -102,4 +131,6 @@ TEST_CASE("div64: INT64_MIN / -1 and a divisor 0 beyond 32 bits", "[div64]")
     CHECK(__moddi3(7, -2) == 1);
     CHECK(div64_udivmod(0x100000000ull, 0, &r) == UINT64_MAX);
     CHECK(r == 0x100000000ull);
+    CHECK(div64_udivmod(5, 0, &r) == UINT64_MAX);
+    CHECK(r == 5);
 }

@@ -60,9 +60,17 @@ static struct rq rq_make(int64_t n, int64_t d, int ok)
         n = -n;
         d = -d;
     }
+    /* a whole value (most constants) and one in lowest terms already:
+       no division (each a call of the 64-bit division on the 68000) */
+    r.n = n;
+    r.d = d;
+    if (d == 1)
+        return r;
     g = gcd64(n, d);
-    r.n = n / g;
-    r.d = d / g;
+    if (g != 1) {
+        r.n = n / g;
+        r.d = d / g;
+    }
     return r;
 }
 
