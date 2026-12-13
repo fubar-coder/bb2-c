@@ -892,10 +892,33 @@ void resetlibs(void)
     }
 }
 
-/* blitz2.s:5835 usevars */
+/* the lookups of findlib and looktoke kept (no asm counterpart; the comment
+   at findlib) */
+static struct blitzlib *varslib;        /* library allocvars, NULL: none */
+static struct blitzlib *lastlib;        /* the library findlib found last */
+static BOOL userblk;                    /* findlib may take a user library from tokblk */
+#define TOKBLKUSED 64                   /* the libraries tokblk can name */
+#define TOKBLKNONE 0xff                 /* tokblk: no library meets the block */
+static FAR_BSS UBYTE tokblk[512];       /* by token >> 7: 1 + its tokused, 0: not known yet */
+static FAR_BSS struct blitzlib *tokused[TOKBLKUSED];
+static UWORD ntokused;
+
+/* the kept lookups forgotten (fixlibs, freelibs: the list of the libraries
+   or their ranges change) */
+static void lookupsforget(void)
+{
+    memset(tokblk, 0, sizeof tokblk);
+    ntokused = 0;
+    varslib = lastlib = NULL;
+    userblk = FALSE;
+}
+
+/* blitz2.s:5835 usevars.  DIFF: the library allocvars taken from the
+   pointer fixlibs keeps (findlibnoerr's), not looked up for every
+   variable */
 struct blitzlib *usevars(void)
 {
-    return uselib(allocvars);
+    return varslib ? uselib3(varslib, allocvars) : uselib(allocvars);
 }
 
 /* blitz2.s:5837 uselib - lib number in d1 - turn it on baby! */
@@ -1604,27 +1627,75 @@ struct blitzlib *findlibnoerr(UWORD libnum)
     return NULL;
 }
 
-/* blitz2.s:6264 findlib - find lib number d1 - return in a1 */
+/* blitz2.s:6264 findlib - find lib number d1 - return in a1.
+   DIFF: the original walks the list of the libraries for every lookup
+   (blitz2.s:6264-6299 findlib and findtoke take about a quarter of its
+   compile time).  Here looktoke keeps per block of 128 tokens the first
+   library in list order whose range meets it (tokblk, tokused, entered at
+   the first lookup of a token of the block, only for the libraries used);
+   a lookup then begins there instead of at firstlib.  A user library
+   (number 0 to 255) has the tokens from number * 128 + 1 on (fixlibs), so
+   findlib takes it from the block of its number when that names a
+   library of the number: no library before it in the list has the number,
+   as one would meet the block too, unless its range is empty (userblk:
+   no user library has an empty range).  Another number takes the
+   library found last (lastlib), allocvars the one fixlibs keeps
+   (varslib, usevars).  The library, the sub and the errors are the
+   walk's; the kept lookups are forgotten where the list or the ranges
+   change (lookupsforget). */
+static struct blitzlib *tokblklib(UWORD tok);
+
 struct blitzlib *findlib(UWORD libnum)
 {
-    struct blitzlib *l;
+    struct blitzlib *l = lastlib;
 
+    if (libnum < 256 && userblk) {
+        l = tokblklib(libnum << 7);
+        if (l && l->libnum == (WORD)libnum)
+            return l;
+    } else if (l && l->libnum == (WORD)libnum)
+        return l;
     for (l = firstlib; l; l = l->next)
         if (l->libnum == (WORD)libnum)
-            return l;
+            return lastlib = l;
     noliberr(libnum);
+}
+
+/* the first library in list order whose range meets the block of 128
+   tokens of tok (NULL: none), kept in tokblk */
+static struct blitzlib *tokblklib(UWORD tok)
+{
+    UWORD b = tok >> 7, k = tokblk[b];
+    struct blitzlib *l;
+
+    if (k == TOKBLKNONE)
+        return NULL;
+    if (k)
+        return tokused[k - 1];
+    for (l = firstlib; l; l = l->next)
+        if (l->firsttoken < l->lasttoken && l->firsttoken >> 7 <= b
+            && (UWORD)(l->lasttoken - 1) >> 7 >= b)
+            break;
+    if (!l)
+        tokblk[b] = TOKBLKNONE;
+    else if (ntokused < TOKBLKUSED) {
+        tokused[ntokused++] = l;
+        tokblk[b] = (UBYTE)ntokused;
+    }
+    return l;
 }
 
 /* no asm counterpart; replaces blitz2.s:6277-6299 findtoke up to .found
    and 6307-6316 .userlib, .next - the lookup of the token tok: its lib
-   (*libp) and its sub, without the use of the lib (.found's uselib3) */
+   (*libp) and its sub, without the use of the lib (.found's uselib3); the
+   walk begins at the first library that meets tok's block (findlib) */
 UBYTE *looktoke(UWORD tok, struct blitzlib **libp)
 {
     struct blitzlib *l;
     UBYTE *sub;
     UWORD cur = tok;
 
-    for (l = firstlib; ; l = l->next) {
+    for (l = tokblklib(tok); ; l = l->next) {
         if (!l)
             notokerr(tok);
         if (cur >= l->firsttoken && cur < l->lasttoken)
@@ -2114,6 +2185,7 @@ void fixlibs(void)
     jmp_buf jb;
     jmp_buf *volatile olderr;
 
+    lookupsforget();                    /* the ranges are set here */
     nummaxs = 0;
     for (l = firstlib; l; l = l->next) {
         WORD token = l->libnum;
@@ -2213,6 +2285,11 @@ void fixlibs(void)
                 && o->firsttoken < l->lasttoken)
                 l->lasttoken = o->firsttoken;
     }
+    varslib = findlibnoerr(allocvars);
+    userblk = TRUE;
+    for (l = firstlib; l; l = l->next)
+        if (l->libnum >= 0 && l->firsttoken >= l->lasttoken)
+            userblk = FALSE;
 
     /* a library file of the mode is missing: the compile reports it
        (ext_compilestart) before memlib or ffplib are used */
@@ -2508,6 +2585,7 @@ void freelibs(void)
         l = nx;
     }
     L_(lasttoken) = 0;
+    lookupsforget();
     ext_freelibs();
 }
 
