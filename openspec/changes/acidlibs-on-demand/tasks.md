@@ -77,7 +77,7 @@ result byte-identical.
 
 ## 7. Integration
 
-- [ ] 7.1 After groups 1-6b: clean rebuild without warnings, `ctest --preset all`, `bug-orig` and `originals` with the prev build of the commit before group 2 (D-026); `ted_ab_originals`. Verify: the logs' summaries in the coordinator's report; no result differs; the memory test's state (pass, or `bug-port` with the KB missing) named.
+- [x] 7.1 After groups 1-6b: clean rebuild without warnings, `ctest --preset all`, `bug-orig` and `originals` with the prev build of the commit before group 2 (D-026); `ted_ab_originals`. Verify: the logs' summaries in the coordinator's report; no result differs; the memory test's state (pass, or `bug-port` with the KB missing) named. Done 2026-12-13 at 71a03e4f7 against df5692c97 (size check on): `all` 3284/3287 (`blitz2_libfile_readfail_prev` intended across the change, the prev compiler reads acidlibs whole at start and does not meet the injected read failure, extension #1368; two failures under load that pass alone), `bug-orig` 7/26 (19 on purpose, as before), `originals` 1931/1935 (#1337 and three failures under load that pass alone); `ted_ab_originals` and `memory_a500` pass (after CREATE EXECUTABLE 172.9 against 170.4 KB).
 
 ## Workflow follow-up
 
