@@ -43,7 +43,10 @@
  *                   starts a project (the tool loaded, a process with the
  *                   icon's stack, at least 4000 bytes, a WBStartup message
  *                   with the tool and NAME, and ARG, a file or drawer, as a
- *                   third argument; ARG "-": none); does not wait for its end
+ *                   third argument; ARG "-": none); a tool icon (WBTOOL):
+ *                   NAME itself as Workbench starts a tool (the message
+ *                   with NAME, ARG as a second argument); does not wait
+ *                   for its end
  *   wbdone SECONDS  wait until the tool of wbrun has ended (the WBStartup
  *                   message replied): "wbdone" into LOG
  * Idle as teddrive: the task of the window's UserPort waits for the port's
@@ -398,16 +401,24 @@ static const char *wbrun(const char *name, const char *arg)
     struct MsgPort *proc;
     char tool[256];
     LONG stack;
+    int istool;
     if (wbseg) return "a tool of wbrun still runs";
     if (!(dob = GetDiskObject((STRPTR)name))) return "no icon";
-    if (!dob->do_DefaultTool || !*dob->do_DefaultTool || strlen(dob->do_DefaultTool) >= sizeof tool) {
+    istool = dob->do_Type == WBTOOL;
+    if (istool) {
+        if (strlen(name) >= sizeof tool) { FreeDiskObject(dob); return "name too long"; }
+        strcpy(tool, name);
+    } else if (!dob->do_DefaultTool || !*dob->do_DefaultTool || strlen(dob->do_DefaultTool) >= sizeof tool) {
         FreeDiskObject(dob);
         return "no default tool";
-    }
-    strcpy(tool, dob->do_DefaultTool);
+    } else
+        strcpy(tool, dob->do_DefaultTool);
     stack = dob->do_StackSize < 4000 ? 4000 : dob->do_StackSize;
     FreeDiskObject(dob);
-    if (!wbarg(0, tool) || !wbarg(1, name) || (arg && !wbarg(2, arg))) { wbfree(); return "no lock"; }
+    if (!wbarg(0, tool) || (!istool && !wbarg(1, name)) || (arg && !wbarg(istool ? 1 : 2, arg))) {
+        wbfree();
+        return "no lock";
+    }
     if (!(wbseg = LoadSeg((STRPTR)tool))) { wbfree(); return "cannot load the default tool"; }
     if (!(proc = CreateProc((STRPTR)wbnames[0], 0, wbseg, stack))) { wbfree(); return "no process"; }
     memset(&wbmsg, 0, sizeof wbmsg);
@@ -416,7 +427,7 @@ static const char *wbrun(const char *name, const char *arg)
     wbmsg.sm_Message.mn_Length = sizeof wbmsg;
     wbmsg.sm_Process = proc;
     wbmsg.sm_Segment = wbseg;
-    wbmsg.sm_NumArgs = arg ? 3 : 2;
+    wbmsg.sm_NumArgs = (istool ? 1 : 2) + (arg ? 1 : 0);
     wbmsg.sm_ArgList = wbargs;
     PutMsg(proc, &wbmsg.sm_Message);
     return 0;
