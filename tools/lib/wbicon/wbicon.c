@@ -373,3 +373,117 @@ int wbicon_image_dims(const struct wbicon *icon, int i, int *width, int *height,
     *depth = (int)get16(im + 8);
     return 1;
 }
+
+/* gadget fields in the DiskObject (the Gadget starts at offset 4) */
+enum {
+    O_GADGET_WIDTH = 4 + 8,
+    O_GADGET_HEIGHT = 4 + 10,
+    O_GADGET_FLAGS = 4 + 12,
+    O_GADGET_ACTIVATION = 4 + 14,
+    O_GADGET_TYPE = 4 + 16
+};
+
+/* Gadget Flags: GADGIMAGE, GADGHCOMP (0) or GADGHIMAGE; Activation
+   RELVERIFY | GADGIMMEDIATE; GadgetType BOOLGADGET: as in the original
+   icons of archive/sources/ */
+#define GADGIMAGE 0x0004u
+#define GADGHIMAGE 0x0002u
+
+int wbicon_grid_image(const char *text, size_t len, uint8_t **image, size_t *size, char *err,
+                      size_t errlen)
+{
+    size_t at = 0, line = 0, width = 0, height = 0, n, row;
+    size_t bpr; /* bytes per row of a plane */
+    uint8_t *im;
+
+    *image = NULL;
+    *size = 0;
+    /* first pass: the size, and every row checked */
+    while (at < len) {
+        const char *s = text + at, *e = memchr(s, '\n', len - at);
+        size_t w = e ? (size_t)(e - s) : len - at, x;
+
+        line++;
+        at += w + (e != NULL);
+        if (w && s[0] == ';')
+            continue;
+        for (x = 0; x < w; x++)
+            if (!strchr(".123", s[x]) || !s[x])
+                return fail(err, errlen, "line %zu, column %zu: unknown character 0x%02X "
+                            "(a pixel is . 1 2 3)", line, x + 1, (unsigned)(unsigned char)s[x]);
+        if (!height)
+            width = w;
+        if (w != width)
+            return fail(err, errlen, "line %zu: %zu pixels, not %zu (the first row's)", line, w, width);
+        if (!w)
+            return fail(err, errlen, "line %zu: an empty row", line);
+        if (++height > WBICON_GRID_MAX || width > WBICON_GRID_MAX)
+            return fail(err, errlen, "line %zu: larger than %d x %d pixels", line, WBICON_GRID_MAX,
+                        WBICON_GRID_MAX);
+    }
+    if (!height)
+        return fail(err, errlen, "no row of pixels");
+    bpr = (width + 15) / 16 * 2;
+    n = WBICON_IMAGE_SIZE + bpr * height * 2;
+    if (!(im = calloc(1, n)))
+        return fail(err, errlen, "no memory");
+    put16(im + 4, (uint32_t)width);
+    put16(im + 6, (uint32_t)height);
+    put16(im + 8, 2);               /* Depth */
+    put32(im + 10, STORED);         /* ImageData: the planes follow */
+    im[14] = 3;                     /* PlanePick */
+    /* second pass: the planes */
+    for (at = 0, row = 0; at < len;) {
+        const char *s = text + at, *e = memchr(s, '\n', len - at);
+        size_t w = e ? (size_t)(e - s) : len - at, x;
+
+        at += w + (e != NULL);
+        if (w && s[0] == ';')
+            continue;
+        for (x = 0; x < w; x++) {
+            int pen = s[x] == '.' ? 0 : s[x] - '0';
+            size_t byte = WBICON_IMAGE_SIZE + row * bpr + x / 8;
+
+            if (pen & 1)
+                im[byte] |= (uint8_t)(0x80 >> x % 8);
+            if (pen & 2)
+                im[byte + bpr * height] |= (uint8_t)(0x80 >> x % 8);
+        }
+        row++;
+    }
+    *image = im;
+    *size = n;
+    return 0;
+}
+
+int wbicon_new(struct wbicon *icon, int type)
+{
+    memset(icon, 0, sizeof *icon);
+    put16(icon->header + O_MAGIC, 0xE310);
+    put16(icon->header + O_VERSION, 1);
+    put16(icon->header + O_GADGET_FLAGS, GADGIMAGE);
+    put16(icon->header + O_GADGET_ACTIVATION, 0x0003);
+    put16(icon->header + O_GADGET_TYPE, 0x0001);
+    icon->x = icon->y = WBICON_NO_POSITION;
+    return wbicon_set_type(icon, type);
+}
+
+int wbicon_set_images(struct wbicon *icon, uint8_t *image, size_t size, uint8_t *selected,
+                      size_t selected_size, char *err, size_t errlen)
+{
+    if (selected && (get16(selected + 4) != get16(image + 4) || get16(selected + 6) != get16(image + 6)))
+        return fail(err, errlen, "the selected image is %ux%u, the first %ux%u",
+                    (unsigned)get16(selected + 4), (unsigned)get16(selected + 6),
+                    (unsigned)get16(image + 4), (unsigned)get16(image + 6));
+    free(icon->image[0]);
+    free(icon->image[1]);
+    icon->image[0] = image;
+    icon->image_size[0] = size;
+    icon->image[1] = selected;
+    icon->image_size[1] = selected ? selected_size : 0;
+    put16(icon->header + O_GADGET_WIDTH, get16(image + 4));
+    put16(icon->header + O_GADGET_HEIGHT, get16(image + 6) + 1);
+    put16(icon->header + O_GADGET_FLAGS,
+          (get16(icon->header + O_GADGET_FLAGS) & ~0x0003u) | GADGIMAGE | (selected ? GADGHIMAGE : 0));
+    return 0;
+}

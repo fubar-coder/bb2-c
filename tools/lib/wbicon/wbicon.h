@@ -123,6 +123,54 @@ int wbicon_type_of(const char *name);
 /** @brief Width, height and depth of image I (0 or 1); 0 = there is none. */
 int wbicon_image_dims(const struct wbicon *icon, int i, int *width, int *height, int *depth);
 
+/* the largest image a grid may give (wbicon_grid_image), each way */
+#define WBICON_GRID_MAX 256
+
+/**
+ * @brief An image drawn as text: a pixel grid, one character per pixel,
+ *        one line per row, in the 4 pens of a 2-plane icon:
+ *        `.` pen 0 (the background: blue on Workbench 1.3, grey on 3.1),
+ *        `1` pen 1 (white; 3.1: black), `2` pen 2 (black; 3.1: white),
+ *        `3` pen 3 (orange; 3.1: blue).  A line that starts with `;` is a
+ *        comment; the last line may end without its newline.  Every row
+ *        has the first row's width; at most WBICON_GRID_MAX pixels each way.
+ * @param text    the grid
+ * @param len     its bytes
+ * @param image   out: the Image structure (20 bytes: at 0,0, depth 2,
+ *                PlanePick 3) and its planes (malloc'd, free it)
+ * @param size    out: their bytes
+ * @param err     the message of an error (names the line and the column)
+ * @param errlen  the size of err
+ * @return 0 = made, -1 = no grid (no row, a row of another width, an
+ *         unknown character, too large, no memory)
+ */
+int wbicon_grid_image(const char *text, size_t len, uint8_t **image, size_t *size, char *err,
+                      size_t errlen);
+
+/**
+ * @brief A new icon of TYPE (wbicon_set_type) without images, tool, tool
+ *        types or position (Workbench places it), stack 0; the gadget a
+ *        boolean gadget as in Workbench's icons.  Give it its images with
+ *        wbicon_set_images before writing it.
+ * @return 0, -1 = TYPE unknown
+ */
+int wbicon_new(struct wbicon *icon, int type);
+
+/**
+ * @brief Give the icon its images (taken over: wbicon_free frees them,
+ *        also those it had): the gadget gets the size of the first, its
+ *        height one more (as the original icons of archive/sources/ have
+ *        it), and is highlighted with the second image or, without one,
+ *        by complementing the first.
+ * @param image          the first image (an Image and its planes, as
+ *                       wbicon_grid_image makes it)
+ * @param selected       the image of the selected icon, NULL = none
+ * @return 0, -1 = the selected image has another size than the first
+ *         (nothing taken over; the message in err)
+ */
+int wbicon_set_images(struct wbicon *icon, uint8_t *image, size_t size, uint8_t *selected,
+                      size_t selected_size, char *err, size_t errlen);
+
 #ifdef __cplusplus
 }
 #endif

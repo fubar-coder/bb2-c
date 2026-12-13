@@ -5,11 +5,15 @@
  *   wbicon make SOURCE OUT --type TYPE [--tool TEXT] [--tooltype TEXT]...
  *               [--position X Y | --no-position] [--stack N]
  *                          an icon of TYPE with the image of SOURCE
+ *   wbicon draw IMAGE OUT --type TYPE [--selected IMAGE] [the options of make]
+ *                          an icon of TYPE with an image drawn as text (a
+ *                          pixel grid, wbicon_grid_image)
  *   wbicon show ICON       its type, default tool, tool types, position,
  *                          stack and images, one per line
  *
  * make writes OUT only from a SOURCE that reads as an icon; a disk or
- * drawer icon gets a drawer window (the release's Disk.info).
+ * drawer icon gets a drawer window (the release's Disk.info); draw only
+ * from grids without an error (the release's ReadMe and drawer icons).
  */
 #include <cstdio>
 #include <cstdlib>
@@ -60,12 +64,77 @@ bool read_icon(const std::string &me, const std::string &path, struct wbicon &ic
 }
 
 struct make_options {
-    std::string source, out, type, tool;
+    std::string source, out, type, tool, selected;
     std::vector<std::string> tooltypes;
     std::vector<int32_t> position;
     bool no_position = false;
     uint32_t stack = 0;
 };
+
+/* the options of make and draw after SOURCE/IMAGE and OUT */
+struct icon_options {
+    CLI::Option *position, *stack;
+};
+
+icon_options add_icon_options(CLI::App *sub, make_options &o, const char *position_else,
+                              const char *stack_else)
+{
+    icon_options io;
+
+    sub->add_option("--type", o.type, "disk, drawer, tool, project, garbage, device, kick, appicon")
+        ->required()
+        ->check(CLI::IsMember({"disk", "drawer", "tool", "project", "garbage", "device", "kick", "appicon"}));
+    sub->add_option("--tool", o.tool, "the default tool (none if not given)");
+    sub->add_option("--tooltype", o.tooltypes, "a tool type, in the order given (none if not given)");
+    io.position = sub->add_option("--position", o.position, std::string("the position X Y in the drawer "
+                                  "window (else ") + position_else + ")")->expected(2)->type_name("X Y");
+    sub->add_flag("--no-position", o.no_position, "Workbench places the icon itself")->excludes(io.position);
+    io.stack = sub->add_option("--stack", o.stack, std::string("the stack size (else ") + stack_else + ")");
+    return io;
+}
+
+/* the type, tool, tool types, position and stack of the options; write
+   ICON to OUT (removed again when it cannot be written); frees ICON */
+void finish(const std::string &me, struct wbicon &icon, const make_options &o, const icon_options &io,
+            int &status)
+{
+    std::vector<const char *> tt;
+    uint8_t *data = nullptr;
+    size_t size = 0;
+
+    for (const std::string &t : o.tooltypes)
+        tt.push_back(t.c_str());
+    free(icon.toolwindow);
+    icon.toolwindow = nullptr;
+    bool ok = !wbicon_set_type(&icon, wbicon_type_of(o.type.c_str()))
+              && !wbicon_set_tool(&icon, o.tool.empty() ? nullptr : o.tool.c_str())
+              && !wbicon_set_tooltypes(&icon, tt.data(), tt.size());
+    if (io.position->count()) {
+        icon.x = o.position[0];
+        icon.y = o.position[1];
+    } else if (o.no_position) {
+        icon.x = icon.y = WBICON_NO_POSITION;
+    }
+    if (io.stack->count())
+        icon.stack = o.stack;
+    ok = ok && !wbicon_write(&icon, &data, &size);
+    wbicon_free(&icon);
+    if (!ok) {
+        std::fprintf(stderr, "%s: no memory\n", me.c_str());
+        return;
+    }
+    FILE *f = std::fopen(o.out.c_str(), "wb");
+    bool bad = !f || std::fwrite(data, 1, size, f) != size;
+    if (f && std::fclose(f))
+        bad = true;
+    std::free(data);
+    if (bad) {
+        std::fprintf(stderr, "%s: cannot write %s\n", me.c_str(), o.out.c_str());
+        std::remove(o.out.c_str());
+        return;
+    }
+    status = 0;
+}
 
 void cmd_make(CLI::App &app, int &status)
 {
@@ -73,25 +142,14 @@ void cmd_make(CLI::App &app, int &status)
     CLI::App *sub = app.add_subcommand("make", "an icon of a type with the image of another icon");
     sub->add_option("SOURCE", o->source, "the icon whose gadget and images are taken")->required();
     sub->add_option("OUT", o->out, "the icon to write")->required();
-    sub->add_option("--type", o->type, "disk, drawer, tool, project, garbage, device, kick, appicon")
-        ->required()
-        ->check(CLI::IsMember({"disk", "drawer", "tool", "project", "garbage", "device", "kick", "appicon"}));
-    sub->add_option("--tool", o->tool, "the default tool (none if not given)");
-    sub->add_option("--tooltype", o->tooltypes, "a tool type, in the order given (none if not given)");
-    CLI::Option *pos = sub->add_option("--position", o->position, "the position X Y in the drawer window "
-                                       "(else SOURCE's)")->expected(2)->type_name("X Y");
-    sub->add_flag("--no-position", o->no_position, "Workbench places the icon itself")->excludes(pos);
-    CLI::Option *stack = sub->add_option("--stack", o->stack, "the stack size (else SOURCE's)");
+    icon_options io = add_icon_options(sub, *o, "SOURCE's", "SOURCE's");
     sub->footer("OUT holds SOURCE's gadget and images and no tool window. A disk or drawer icon gets "
                 "a drawer window (50,30, 400 x 120) unless SOURCE has one; other types lose it. "
                 "Exit status 0 written, 1 SOURCE cannot be read or is no icon, OUT cannot be written "
                 "(OUT does not exist afterwards), 2 usage error.");
-    sub->callback([sub, o, pos, stack, &status] {
+    sub->callback([sub, o, io, &status] {
         const std::string me = cli::name(*sub);
         struct wbicon icon = {};
-        std::vector<const char *> tt;
-        uint8_t *data = nullptr;
-        size_t size = 0;
 
         std::remove(o->out.c_str());
         status = 1;
@@ -99,38 +157,64 @@ void cmd_make(CLI::App &app, int &status)
             wbicon_free(&icon);
             return;
         }
-        for (const std::string &t : o->tooltypes)
-            tt.push_back(t.c_str());
-        free(icon.toolwindow);
-        icon.toolwindow = nullptr;
-        bool ok = !wbicon_set_type(&icon, wbicon_type_of(o->type.c_str()))
-                  && !wbicon_set_tool(&icon, o->tool.empty() ? nullptr : o->tool.c_str())
-                  && !wbicon_set_tooltypes(&icon, tt.data(), tt.size());
-        if (pos->count()) {
-            icon.x = o->position[0];
-            icon.y = o->position[1];
-        } else if (o->no_position) {
-            icon.x = icon.y = WBICON_NO_POSITION;
-        }
-        if (stack->count())
-            icon.stack = o->stack;
-        ok = ok && !wbicon_write(&icon, &data, &size);
-        wbicon_free(&icon);
-        if (!ok) {
-            std::fprintf(stderr, "%s: no memory\n", me.c_str());
+        finish(me, icon, *o, io, status);
+    });
+}
+
+/* the image of the grid file PATH (malloc'd); false with a message */
+bool read_grid(const std::string &me, const std::string &path, uint8_t *&image, size_t &size)
+{
+    std::vector<uint8_t> data;
+    char err[300];
+
+    if (!read_file(me, path, data))
+        return false;
+    if (wbicon_grid_image(reinterpret_cast<const char *>(data.data()), data.size(), &image, &size, err,
+                          sizeof err)) {
+        std::fprintf(stderr, "%s: %s: %s\n", me.c_str(), path.c_str(), err);
+        return false;
+    }
+    return true;
+}
+
+void cmd_draw(CLI::App &app, int &status)
+{
+    auto o = std::make_shared<make_options>();
+    CLI::App *sub = app.add_subcommand("draw", "an icon of a type with an image drawn as text");
+    sub->add_option("IMAGE", o->source, "the image: a pixel grid (below)")->required();
+    sub->add_option("OUT", o->out, "the icon to write")->required();
+    sub->add_option("--selected", o->selected, "the image of the selected icon, a grid of IMAGE's size "
+                    "(else IMAGE complemented)");
+    icon_options io = add_icon_options(sub, *o, "Workbench places it", "0");
+    sub->footer("A grid has one character per pixel and one line per row, every row as wide as the "
+                "first: . pen 0 (the background: blue on Workbench 1.3, grey on 3.1), 1 pen 1 (white; "
+                "3.1 black), 2 pen 2 (black; 3.1 white), 3 pen 3 (orange; 3.1 blue); a line starting "
+                "with ; is a comment. The icon has 2 planes and a gadget of the image's size. A disk "
+                "or drawer icon gets a drawer window (50,30, 400 x 120). Exit status 0 written, 1 a "
+                "grid cannot be read or is none (the message names the line and the column), OUT "
+                "cannot be written (OUT does not exist afterwards), 2 usage error.");
+    sub->callback([sub, o, io, &status] {
+        const std::string me = cli::name(*sub);
+        struct wbicon icon = {};
+        uint8_t *image = nullptr, *selected = nullptr;
+        size_t size = 0, selected_size = 0;
+        char err[300];
+
+        std::remove(o->out.c_str());
+        status = 1;
+        if (!read_grid(me, o->source, image, size)
+            || (!o->selected.empty() && !read_grid(me, o->selected, selected, selected_size))) {
+            std::free(image);
             return;
         }
-        FILE *f = std::fopen(o->out.c_str(), "wb");
-        bool bad = !f || std::fwrite(data, 1, size, f) != size;
-        if (f && std::fclose(f))
-            bad = true;
-        std::free(data);
-        if (bad) {
-            std::fprintf(stderr, "%s: cannot write %s\n", me.c_str(), o->out.c_str());
-            std::remove(o->out.c_str());
+        wbicon_new(&icon, WBICON_PROJECT);
+        if (wbicon_set_images(&icon, image, size, selected, selected_size, err, sizeof err)) {
+            std::fprintf(stderr, "%s: %s: %s\n", me.c_str(), o->selected.c_str(), err);
+            std::free(image);
+            std::free(selected);
             return;
         }
-        status = 0;
+        finish(me, icon, *o, io, status);
     });
 }
 
@@ -179,11 +263,13 @@ void cmd_show(CLI::App &app, int &status)
 
 int main(int argc, char **argv)
 {
-    CLI::App app{"Workbench icons (.info files): make one with the image of another, show one.", "wbicon"};
+    CLI::App app{"Workbench icons (.info files): make one with the image of another or with an image drawn "
+                 "as text, show one.", "wbicon"};
     int status = 0;
 
     app.require_subcommand(1);
     cmd_make(app, status);
+    cmd_draw(app, status);
     cmd_show(app, status);
     return cli::run(app, argc, argv, status);
 }

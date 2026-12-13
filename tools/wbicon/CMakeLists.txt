@@ -1,6 +1,6 @@
 # wbicon: Workbench icons (README.md); the release's icons
 # (cmake/release/pack.cmake) are made with it
-set(WBICON_SUBCOMMANDS make show)
+set(WBICON_SUBCOMMANDS make draw show)
 add_executable(wbicon main.cpp)
 target_link_libraries(wbicon PRIVATE lib_cli lib_wbicon)
 set_target_properties(wbicon PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
