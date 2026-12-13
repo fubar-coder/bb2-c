@@ -403,7 +403,7 @@ add_test(NAME version_strings COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_RELEASE_
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-version-strings.cmake)
 add_test(NAME version_strings_broken COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_RELEASE_VERSION}
 	-DFILES=${BLITZ2_DIR}/tedstub-c -P ${PROJECT_SOURCE_DIR}/cmake/check-version-strings.cmake)
-set_tests_properties(version_strings_broken PROPERTIES PASS_REGULAR_EXPRESSION "no \"\\$VER: tedstub-c ")  # CMake wraps the message
+set_tests_properties(version_strings_broken PROPERTIES PASS_REGULAR_EXPRESSION "no[ \n]+\"\\$VER:[ \n]+tedstub-c")  # CMake wraps the message where the path length puts it
 # the release packages: the target release-packages (not ALL), cmake/release.cmake
 include(cmake/release.cmake)
 add_subdirectory(tests/release)
