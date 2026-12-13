@@ -1115,7 +1115,10 @@ BLITZ_ALIAS(dovpropbody, dovpropbody_c);
 /**
  * @brief Redraw Window#,Id: redraw a gadget of the window.
  *
- * RefreshGList(gadget, window, 0, 1).  Amiga mode only.  Errors
+ * RefreshGList(gadget, window, 0, 1).  BUG(orig) (#1381): after
+ * SetGadgetStatus of a cycling text gadget the new part is drawn over the
+ * old one: a shorter part leaves the tail of a longer one.  Amiga mode
+ * only.  Errors
  * (debugger, redrawchk): "Uninitialized Window", "Can't Find Gadget".
  * By design (#166): without the debugger the search does not stop at the
  * end of the window's gadget list.
