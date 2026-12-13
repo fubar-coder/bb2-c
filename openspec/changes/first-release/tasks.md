@@ -60,6 +60,18 @@ suffice.
 
 - [ ] 6.1 On the release commit: the steps of `docs/release.md`; every check passes on exactly that commit, the licence inventory (1.4) clean, and the manual smoke check (5.1) done with its result in the release notes. Verify: the acceptance logs and `ctest --preset release` summary named in the coordinator's report to the user; the packages' SHA-256 in the release notes.
 
+## 7. Examples
+
+Design D12 (the user, 2026-12-13: own examples on the themes of the
+original Examples disk, the notice "Lizenz frei", the sound example
+`wavegen`). The release commit (6.1) includes this group.
+
+- [ ] 7.1 The 16 sources in `examples/` (`hello`, `strings`, `newtype`, `windows`, `gadgets`, `menus`, `textview`, `mydir`, `errhandler`; `display`, `blits`, `doublebuffer`, `scrolling`, `sprites`, `colorcycle`; `wavegen`): English, each with a header comment that names what it shows and the notice "This example may be used, copied and changed without restriction."; no data file; Kickstart 1.3 and a 1 MB A500 unless the header names what needs more. The build tokenises each as TED saves it (`tedsrc tok`). Verify: the build step; every example compiles with the port (7.2).
+- [ ] 7.2 The test of the examples (`tests/examples/`, label `emulator`): every example compiled by blitz2-c (CREATE EXECUTABLE with runtime error checking on, the editor's default) and run in the emulator on the A1200 and on an A500 with 512 KB chip and 512 KB slow memory and Kickstart 1.3; the output with `rc=N` compared with committed expected files (the corpus model, `expect_dir=`): a checked output for `hello` (its input from a file), `strings`, `newtype`, `mydir` (a staged directory), `errhandler` and `textview` (a staged text file); the interactive ones started with a time after which they end by themselves, judged on their output and a run without a requester or crash. Verify: the passes pass; a twin with a wrong expected file fails.
+- [ ] 7.3 `wavegen`'s loop finder and 8SVX writer: a run that saves sounds of known waveforms, and a test program that reads the files back (FORM, VHDR with the one-shot and repeat lengths, BODY) and prints them; the loop lengths and residual errors in the expected output; the chip memory `wavegen` takes is bounded and checked on the 1 MB A500. Verify: part of 7.2's passes.
+- [ ] 7.4 The packages: a drawer `Examples` with the `.bb2` files and one icon each (a project icon with the default tool `blitz2:blitz2`: `archive/sources/ted-1.1/src.info`, or the icon tool of the packaging) on the work disk and in the LHA's `Blitz2/`; the ReadMe names it; `release_packages` compares it. This changes the delta spec `tooling/release-packages` (it says the packages contain no examples), which goes to the coordinator first. Verify: `ctest --preset release`; the work disk's free blocks in the commit message.
+- [ ] 7.5 Docs: `docs/structure.md` (`examples/`, `tests/examples/`), `tests/README.md` (the examples' test). Verify: the docs checks of the build pass.
+
 ## Workflow follow-up
 
 - Sync the delta specs to `openspec/specs/` and archive the change after
