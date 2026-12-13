@@ -445,29 +445,22 @@ done:
 
 /* -------------------------------------------------- line output */
 
-/* the drawing half of `print` for the core: printa0 with print4 (the
-   chmap write of print2 is done by chmap_showa2item) */
-static void drawchar(UBYTE c)
-{
-    printa0(c, print4);
-}
-
 /* ted.s:4050 showall */
 void showall(void)
 {
-    chmap_showall(drawchar);
+    chmap_showall(drawcells);
 }
 
 /* ted.s:4073 showtopitem */
 void showtopitem(void)
 {
-    chmap_showtopitem(drawchar);
+    chmap_showtopitem(drawcells);
 }
 
 /* ted.s:4088 showbotitem */
 void showbotitem(void)
 {
-    chmap_showbotitem(drawchar);
+    chmap_showbotitem(drawcells);
 }
 
 /* ted.s:4102 showthisitem */
@@ -477,10 +470,11 @@ void showthisitem(void)
 }
 
 /* ted.s:4104 showa2item: chmap part in the core (chmap_showa2item, with
-   endofline/normprint/normprint2/tokprint), drawing via printa0/print4 */
+   endofline/normprint/normprint2/tokprint), drawing via drawcells
+   (printa0/print4 for a run of cells, screen.c) */
 void showa2item(struct item *item)
 {
-    chmap_showa2item(item, drawchar);
+    chmap_showa2item(item, drawcells);
 }
 
 /* ted.s:3899 blokprnt2 */

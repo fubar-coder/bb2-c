@@ -127,6 +127,7 @@ void extmenu(UWORD code)
        way: TED's alert (D-040) */
     if (b2_menu(tedb2, (UWORD)(code >> 4), (struct editem *)firstitem, numlines, &ret) == B2_NOMEM)
         doalert();
+    findtoke_forget();                          /* NEW: RELOAD ALL LIBS (fileio.h) */
     line = (WORD)ret;
     showme();
     /* move.l thisitem,a4: gotolined0 starts from thisitem */

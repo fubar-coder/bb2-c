@@ -137,8 +137,12 @@ UBYTE *bloadaddrow(UBYTE *dst);
 UBYTE *detok(const UBYTE *src, UBYTE *dst, const UBYTE *end);
 /* ted.s:3472 findtoke: name of token word tok (d0, bit 15 cleared) in the
    list `tokens`; unknown or no list (tokens == 0, Fixed (#359)) ->
-   tokeerr. */
+   tokeerr.  NEW: the names are kept (a cache, fileio.c) until the
+   compiler ran or `tokens` changed. */
 const char *findtoke(UWORD tok);
+/* NEW: the kept names of findtoke forgotten (the token list may have
+   changed: after the compiler's menus, edit.c) */
+void findtoke_forget(void);
 /* ted.s:3759 detoka5: detok chars(line) to charbuff3+1 WITHOUT 0 byte,
    charbuff3[0] = length + 1; the text stops silently at charbuff4 - 1
    (at most chcols characters: the byte behind them is bloksave's LF;
@@ -231,6 +235,17 @@ void orderem(struct quad *r);
 
 /* ------------------------------------------------ line output (chmap) */
 
+/* NEW: the draw hook of the chmap_show* walks: the cells x .. x + n - 1
+   of the screen row cursy (scloc), glyph[i] in the colour colour[i]
+   (normcol or tokcol), each inverse where printa0 makes it inverse (the
+   block bounds, column cursoff + x + i).  The asm prints every character
+   through printa0/print4 (ted.s:5135, 5178) when it is stored; the port
+   collects the characters of a row and draws them in runs of at most
+   CHMAP_RUN cells, so that the redraw of the text area is not slower
+   than the original's. */
+#define CHMAP_RUN 64
+typedef void (*chmap_draw)(UWORD x, const UBYTE *glyph, const UBYTE *colour, UWORD n);
+
 /* ted.s:4104 (showa2item, core part - NEW name, decision O4): everything
    showa2item/endofline/normprint/normprint2/tokprint do except the
    drawing, for item line (a2) at screen row cursy (chloc): writes
@@ -240,23 +255,23 @@ void orderem(struct quad *r);
    for every printed character (bit 7 only if color != normcol - may clear
    the bset of tokprint when tokcol == normcol), the block padding of
    endofline (spaces through print), color = tokcol/normcol, cursx
-   saved/restored.  The row is NOT cleared first.  For every character
-   that the asm prints, `draw` (may be NULL) is called with cursx/color
-   set: on the Amiga printa0 with print4 (inverse + bitmap), on the host
-   nothing.  NEW (literal characters): a literal character is one cell,
-   TED_LITGLYPH in chmap and the character in the literal map
+   saved/restored.  The row is NOT cleared first.  The characters that
+   the asm prints are given to `draw` (may be NULL; chmap_draw above) in
+   runs: on the Amiga drawcells (inverse + bitmap as printa0 with
+   print4), on the host nothing.  NEW (literal characters): a literal
+   character is one cell, TED_LITGLYPH in chmap and the character in the literal map
    (literal.h), drawn as the character (its glyph) in the colour of the
    text; every other cell written clears its map byte. */
-void chmap_showa2item(struct item *line, void (*draw)(UBYTE c));
+void chmap_showa2item(struct item *line, chmap_draw draw);
 /* ted.s:4050/4073/4088 (showall/showtopitem/showbotitem, core part - NEW
    names): the walks of the asm (storepos, cursy steps back from thisitem,
    scloc/chloc reset or godown, restorepos) around chmap_showa2item.
    chmap_showall calls the cls() hook first (only showall clears).  No
    NULL checks where the asm has none (showall: cursy predecessors must
    exist, survey-04 I.19). */
-void chmap_showall(void (*draw)(UBYTE c));
-void chmap_showtopitem(void (*draw)(UBYTE c));
-void chmap_showbotitem(void (*draw)(UBYTE c));
+void chmap_showall(chmap_draw draw);
+void chmap_showtopitem(chmap_draw draw);
+void chmap_showbotitem(chmap_draw draw);
 
 /* --------------------------------------------------------- chmap line */
 

@@ -164,20 +164,22 @@ void showhprop(void)
 /* ted.s:5337 refresh */
 void refresh(void)
 {
-    /* redraw entire screen using cursoff */
-    UBYTE *src;
+    /* redraw entire screen using cursoff.  The asm prints each cell with
+       print3 (printa0/print4); NEW: the cells of a row are drawn in runs
+       (cellglyphs = print3at's glyph and colour, drawcells, screen.h) */
+    UBYTE glyph[CHMAP_RUN], colors[CHMAP_RUN];
+    UWORD x, n;
 
     storepos();
     scloc = 0;
     chloc = 0;
     cursy = 0;
     DBF(edrows - 1, {                   /* .loop */
-        cursx = 0;
-        src = chmap + (WORD)chloc + cursoff;
-        DBF(edcols - 1, {               /* .loop2 */
-            print3at(src++);            /* NEW: print3at (literal.h) */
-            cursx++;
-        });
+        for (x = 0; x < edcols; x += n) {   /* .loop2 */
+            n = (UWORD)(edcols - x < CHMAP_RUN ? edcols - x : CHMAP_RUN);
+            cellglyphs(chmap + (WORD)chloc + cursoff + x, n, glyph, colors);
+            drawcells(x, glyph, colors, n);
+        }
         godown();
     });
     color = normcol;

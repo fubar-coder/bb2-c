@@ -1,0 +1,70 @@
+; 37-redraw with the 6 pixel font (L/blitzeditor.opts, as 23-font6):
+; the full redraws (showall, refresh) with and without a block.
+; @source K bui7/marbles/source/cathwheel.bb2
+; @opts fonthite=6,fonthite2=5,fontmul=960
+; @font 6
+; @expect exists cathwheel.bb2
+; @expect bak cathwheel.bb2.bak
+; @expect opts blitzeditor.opts fonthite=6,fonthite2=5,fontmul=960
+; @est 12
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+key 4d 1
+dump pagedown
+key 4d 1
+key 4c 1
+dump pageup
+menu 2 1
+dump bottom
+menu 2 0
+dump top
+type "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+key 4f 1
+dump typed
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 50
+key 4d
+key 4d
+key 4d
+key 4d 1
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 51
+dump marked
+menu 2 0
+dump blocktop
+key 4e 1
+dump blockright
+key 4f 1
+dump blockleft
+key 4d 1
+dump blockpage
+key 4d 1
+dump blockend
+menu 1 4
+menu 2 0
+key 4e 1
+dump right
+key 4f 1
+dump left
+menu 0 2
+wait freq "Name to save file as"
+freq ok
+wait screen
+menu 0 9
+wait exit

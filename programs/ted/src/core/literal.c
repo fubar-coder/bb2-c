@@ -1,6 +1,7 @@
 /*
  * literal.c - literal characters (NEW): see literal.h.
  */
+#include <string.h>
 #include "tedcore.h"
 #include "hooks.h"
 #include "state.h"
@@ -95,6 +96,14 @@ void litmap_put(const UBYTE *cell, UBYTE cc)
         *m = cc;
 }
 
+UBYTE *litmap_span(const UBYTE *cell, ULONG *n)
+{
+    UBYTE *m = mapof(cell);
+
+    *n = m ? litmapsize - (ULONG)(cell - chmap) : 0;
+    return m;
+}
+
 /* the map offset of row `row`, or -1 if the row is not in the map (the
    products are mulu.w: no 32-bit multiply on the 68000) */
 static LONG map_row(UWORD row)
@@ -132,12 +141,10 @@ static void map_rows(UWORD to, UWORD from, UWORD n)
 void litmap_eraseline(UWORD row)
 {
     LONG at = map_row(row);
-    UWORD i;
 
     if (at < 0)
         return;
-    for (i = 0; i < chcols; i++)
-        litmap[at + i] = 0;
+    memset(litmap + at, 0, chcols);
 }
 
 void litmap_scrollup(UWORD row)
@@ -157,10 +164,10 @@ void litmap_scrolldown(UWORD row)
 
 void litmap_cls(void)
 {
-    UWORD r;
-
-    for (r = 0; r < edrows; r++)
-        litmap_eraseline(r);
+    /* every row cleared (litmap_eraseline of each row), at once */
+    if (litmap)
+        memset(litmap, 0, (ULONG)edrows * chcols <= litmapsize
+                          ? (ULONG)edrows * chcols : litmapsize - litmapsize % chcols);
 }
 
 UBYTE cellglyph(const UBYTE *cell, BOOL *tok)
@@ -173,6 +180,27 @@ UBYTE cellglyph(const UBYTE *cell, BOOL *tok)
     }
     *tok = (*cell & 0x80) != 0;
     return (UBYTE)(*cell & 0x7F);
+}
+
+void cellglyphs(const UBYTE *cell, UWORD n, UBYTE *glyph, UBYTE *colour)
+{
+    /* the cells inside the map: litat is 0 for each but TED_LITGLYPH */
+    const UBYTE *end = cell + n;
+    const UBYTE *inmap = mapof(cell) ? (litmapsize - (ULONG)(cell - chmap) < n
+                                        ? chmap + litmapsize : end) : cell;
+    BOOL tok;
+
+    for (; cell < end; cell++) {
+        UBYTE c = *cell;
+
+        if (cell >= inmap || c == TED_LITGLYPH) {
+            *glyph++ = cellglyph(cell, &tok);
+        } else {
+            tok = (c & 0x80) != 0;
+            *glyph++ = (UBYTE)(c & 0x7F);
+        }
+        *colour++ = (UBYTE)(tok ? tokcol : normcol);
+    }
 }
 
 UBYTE litnext(const UBYTE **src, BOOL pairs)

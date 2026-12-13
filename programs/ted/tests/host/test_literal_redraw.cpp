@@ -84,9 +84,11 @@ std::string stored(const std::string &text)
 // the glyphs the draw hook got, per screen cell
 std::vector<std::vector<int>> screen;
 
-void draw(UBYTE c)
+// the draw hook (chmap_draw): the cells x .. x + n - 1 of row cursy
+void draw(UWORD x, const UBYTE *glyph, const UBYTE *, UWORD n)
 {
-    screen.at(cursy).at(cursx) = c;
+    for (UWORD i = 0; i < n; i++)
+        screen.at(cursy).at(x + i) = glyph[i];
 }
 
 void clearscreen()
@@ -318,6 +320,38 @@ TEST_CASE("typing, deleting and reline on a row draw the characters", "[literal]
         // the other rows are untouched
         CHECK(redrawn(1) == columns(text(1), 0, edcols));
         CHECK(redrawn(3) == columns(C1, 0, edcols));
+    }
+}
+
+TEST_CASE("cellglyphs gives cellglyph of each cell and print3at's colour", "[literal][redraw]")
+{
+    for (UWORD tok = 0; tok < 2; tok++) {
+        CAPTURE(tok);
+        env(tok);
+        fourlines();
+        showall_();
+        chmap[2 * chcols + 5] |= 0x80;          // a token cell
+        // every row from several columns on, the last row also behind the
+        // end of chmap (and of the literal map)
+        for (UWORD r = 0; r < ROWS; r++) {
+            for (UWORD from : { 0, 1, 70, 100 }) {
+                const UBYTE *cell = chmap + r * chcols + from;
+                const UWORD n = CHMAP_RUN;
+                UBYTE glyph[CHMAP_RUN], colour[CHMAP_RUN];
+
+                CAPTURE(r, from);
+                // the host's chmap has one row more (stubs.c hostenv_init)
+                REQUIRE(cell + n <= chmap + static_cast<size_t>(ROWS + 1) * chcols);
+                cellglyphs(cell, n, glyph, colour);
+                for (UWORD i = 0; i < n; i++) {
+                    BOOL t;
+
+                    CAPTURE(i);
+                    CHECK(glyph[i] == cellglyph(cell + i, &t));
+                    CHECK(colour[i] == (t ? tokcol : normcol));
+                }
+            }
+        }
     }
 }
 

@@ -82,6 +82,11 @@ extern UBYTE *litmap;
 void litmap_init(UBYTE *map, ULONG size);
 /* the map byte of the chmap cell `cell` = cc (0: no literal character) */
 void litmap_put(const UBYTE *cell, UBYTE cc);
+/* NEW: the map byte of the chmap cell `cell` and, in *n, the number of
+   cells from `cell` on that are in the map (their bytes follow it); NULL
+   and 0 if `cell` is not in the map.  For writing a row at once
+   (chmap_showa2item) */
+UBYTE *litmap_span(const UBYTE *cell, ULONG *n);
 /* the map part of the chmap blits (tokit.c): rows row+1..edrows-1 one up
    and the last row cleared; rows row..edrows-2 one down and row `row`
    cleared; row `row` cleared; every row cleared */
@@ -94,6 +99,10 @@ void litmap_cls(void);
    character (*tok = FALSE: the colour of the text), any other cell its
    byte without bit 7 (*tok = bit 7: the token colour, print3) */
 UBYTE cellglyph(const UBYTE *cell, BOOL *tok);
+/* NEW: cellglyph of the n cells from `cell` on: glyph[i] and its colour
+   colour[i] (tokcol for *tok, else normcol, as print3at sets it) - the
+   literal map is looked up only for the cells that hold TED_LITGLYPH */
+void cellglyphs(const UBYTE *cell, UWORD n, UBYTE *glyph, UBYTE *colour);
 /* the next character of the text a stored line or a column row shows
    (showmice): *src one further; with pairs (a stored line) a pair $90 cc
    is the character cc, *src two further */
