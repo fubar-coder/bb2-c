@@ -2,7 +2,9 @@
 # release-packages of cmake/release.cmake, docs/release.md):
 #   OUT/icons/           the icons, made by wbicon from the original icons
 #                        of archive/sources/ (the list "the icons" below)
-#   OUT/stage/work/      the files of the work disk (volume BB2C)
+#   OUT/stage/work/      the files of the work disk (volume BB2C), with the
+#                        drawer Examples (the examples of examples/, each
+#                        NAME.bb2 with a project icon)
 #   OUT/stage/extras/    the files of the Extras disk (volume BB2C-Extras)
 #   OUT/stage/lha/Blitz2/  the archive's tree: the work disk without
 #                        Disk.info, blitz2-compiler and Extras/ (the RWE
@@ -13,6 +15,7 @@
 #
 #   cmake -DSRC=REPO -DVERSION=V -DBLITZ2_DIR=DIR -DVARIANTS_DIR=DIR
 #         -DDEFAULTDBUG=FILE -DHDFTOOL=PROGRAM -DWBICON=PROGRAM -DLHA=PROGRAM -DOUT=DIR
+#         -DEXAMPLES_DIR=DIR -DEXAMPLES=NAME^NAME...
 #         [-DEXTRA=DISK|NAME|FILE;...] [-DCHECK_ONLY=ON] -P pack.cmake
 #
 # Every input file (the icons' sources included) is checked first: none may lie under a directory that
@@ -23,7 +26,7 @@
 # names one under archive/cd); CHECK_ONLY stops after the check.  A disk
 # whose files do not fit fails with the disk and the blocks missing named
 # (hdftool create) and leaves no ADF; a missing lha fails with its path.
-foreach(v SRC VERSION BLITZ2_DIR VARIANTS_DIR DEFAULTDBUG HDFTOOL WBICON LHA OUT)
+foreach(v SRC VERSION BLITZ2_DIR VARIANTS_DIR DEFAULTDBUG HDFTOOL WBICON LHA OUT EXAMPLES_DIR EXAMPLES)
 	if(NOT ${v})
 		message(FATAL_ERROR "release: ${v} is needed")
 	endif()
@@ -50,6 +53,20 @@ set(icons
 	"Disk.info|${icon_image}|--type^disk^--tool^SYS:System/DiskCopy^--no-position"
 	"Install.info|${icon_image}|--type^project^--tool^SYS:Utilities/Installer^--tooltype^APPNAME=Blitz Basic 2^--position^166^14^--stack^16384"
 	"Install-Shell.info|${icon_image}|--type^project^--tool^C:IconX^--tooltype^DELAY=750^--position^250^14")
+# The examples (first-release design D12): the drawer Examples beside the
+# others, each example NAME.bb2 with a project icon that opens it in
+# blitz2 (default tool blitz2:blitz2, the image of the original source icon
+# archive/sources/ted-1.1/src.info), four in a row in the drawer window.
+set(example_image ${SRC}/archive/sources/ted-1.1/src.info)
+string(REPLACE "^" ";" examples "${EXAMPLES}")
+list(APPEND icons "Examples.info|${example_image}|--type^drawer^--position^334^14")
+set(n 0)
+foreach(e IN LISTS examples)
+	math(EXPR x "10 + (${n} % 4) * 90")
+	math(EXPR y "5 + (${n} / 4) * 34")
+	list(APPEND icons "Examples/${e}.bb2.info|${example_image}|--type^project^--tool^blitz2:blitz2^--position^${x}^${y}")
+	math(EXPR n "${n} + 1")
+endforeach()
 
 # ---- the inputs: DISK|NAME|FILE (DISK work: the work disk and the
 # archive's Blitz2/; workdisk: the work disk only; extras: the Extras disk;
@@ -70,6 +87,7 @@ set(inputs
 	"work|Install.info|${OUT}/icons/Install.info"
 	"work|Install-Shell|${rel}/Install-Shell"
 	"work|Install-Shell.info|${OUT}/icons/Install-Shell.info"
+	"work|Examples.info|${OUT}/icons/Examples.info"
 	"extras|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler"
 	"extras|LICENSE|${SRC}/LICENSE"
 	"extras|RUNTIME-LIBRARY-EXCEPTION|${SRC}/RUNTIME-LIBRARY-EXCEPTION"
@@ -77,6 +95,10 @@ set(inputs
 	"extras|ReadMe.info|${OUT}/icons/ReadMe.info"
 	"extras|Disk.info|${OUT}/icons/Disk.info"
 	"lha|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler")
+foreach(e IN LISTS examples)
+	list(APPEND inputs "work|Examples/${e}.bb2|${EXAMPLES_DIR}/${e}.bb2"
+		"work|Examples/${e}.bb2.info|${OUT}/icons/Examples/${e}.bb2.info")
+endforeach()
 foreach(set IN LISTS rwe_sets)
 	set(dir ${VARIANTS_DIR}/${set})
 	if(NOT IS_DIRECTORY ${dir})
@@ -150,7 +172,7 @@ configure_file(${rel}/ReadMe.in ${OUT}/ReadMe @ONLY NEWLINE_STYLE UNIX)
 
 # ---- the icons
 file(REMOVE_RECURSE ${OUT}/icons)
-file(MAKE_DIRECTORY ${OUT}/icons)
+file(MAKE_DIRECTORY ${OUT}/icons/Examples)
 foreach(i IN LISTS icons)
 	string(REPLACE "|" ";" i "${i}")
 	list(GET i 0 name)
@@ -166,7 +188,8 @@ endforeach()
 
 # ---- staging
 file(REMOVE_RECURSE ${stage})
-file(MAKE_DIRECTORY ${stage}/work/userlibs ${stage}/extras ${stage}/lha/Blitz2/userlibs)
+file(MAKE_DIRECTORY ${stage}/work/userlibs ${stage}/work/Examples ${stage}/extras
+	${stage}/lha/Blitz2/userlibs ${stage}/lha/Blitz2/Examples)
 set(work_files)
 set(extras_files)
 foreach(i IN LISTS inputs)
@@ -199,9 +222,11 @@ endforeach()
 # ---- the ADFs: written under a temporary name, renamed when complete
 function(write_adf adf volume dir what)
 	set(ops)
-	if(IS_DIRECTORY ${dir}/userlibs)
-		list(APPEND ops --mkdir userlibs)
-	endif()
+	foreach(d userlibs Examples)
+		if(IS_DIRECTORY ${dir}/${d})
+			list(APPEND ops --mkdir ${d})
+		endif()
+	endforeach()
 	foreach(name IN LISTS ARGN)
 		list(APPEND ops --put ${name} ${dir}/${name})
 	endforeach()

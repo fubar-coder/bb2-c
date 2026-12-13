@@ -344,8 +344,18 @@ copied and changed without restriction." ("Lizenz frei"); it needs no
 data file and runs on an A500 with 1 MB and Kickstart 1.3 (the classic
 gadgets, menus and file requester of the Blitz libraries, no GadTools or
 ASL). The sources are text in `examples/`, tokenised by the build as
-TED saves them (`tedsrc tok`). Their place in the packages (a drawer
-`Examples` on the work disk and in the LHA, one icon each) is task 7.4.
+TED saves them (`tedsrc tok`). Their place in the packages was named
+in the coordinator's plan that the user approved with "Liste ja,
+Palettenzyklus dazu, Lizenz frei, umsetzen": "Sie liegen als
+tokenisierte `.bb2` mit Icon in einer Schublade `Examples` auf der
+Arbeitsdisk ... Im LHA kommen sie ebenso mit." So the delta spec
+`tooling/release-packages` has the drawer `Examples` on the work disk (and
+with it in the LHA's `Blitz2/`), and "no examples" of Q4 (a) became "not
+the original examples". Each example gets a project icon made by
+`tools/wbicon` with the image of `archive/sources/ted-1.1/src.info` and
+the default tool `blitz2:blitz2`, so that a double click opens it in the
+editor after `Blitz2:` is assigned; the drawer icon `Examples.info` has
+the same image (the archive has no drawer icon) (task 7.4).
 `Point: an example fails on the A500 with Kickstart 1.3 — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
 ## Risks / Trade-offs

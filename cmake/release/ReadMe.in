@@ -32,12 +32,13 @@ The work disk (BB2C) holds everything the editor needs:
                    program run from the editor with runtime error
                    checking on needs it
   userlibs         an empty drawer for your own user libraries
+  Examples         16 example programs written for this port (below)
   ReadMe           this file
   Install          the installation script for the Installer (below)
   Install-Shell    the installation script for a Shell (below)
   LICENSE, RUNTIME-LIBRARY-EXCEPTION   the licence
-  Disk.info, blitz2.info, ReadMe.info, Install.info, Install-Shell.info
-                   the icons: the ReadMe opens in More, Install in the
+  Disk.info, blitz2.info, ReadMe.info, Install.info, Install-Shell.info,
+  Examples.info    the icons: the ReadMe opens in More, Install in the
                    Installer, Install-Shell in IconX
 
 The Extras disk (BB2C-Extras) holds:
@@ -45,6 +46,18 @@ The Extras disk (BB2C-Extras) holds:
   blitz2-compiler  the compiler for the command line (CLI or Shell)
   ReadMe, LICENSE, RUNTIME-LIBRARY-EXCEPTION
   Disk.info, ReadMe.info   the icons
+
+The drawer Examples holds example programs written for this port, on
+the themes of the examples of Blitz Basic 2: in Amiga mode hello,
+strings, newtype, windows, gadgets, menus, textview, mydir and
+errhandler; in Blitz mode display, blits, doublebuffer, scrolling,
+sprites and colorcycle; and wavegen, a wave generator that makes sounds,
+finds their loop, plays a guitar riff and saves them as IFF 8SVX. Each
+icon opens its example in Blitz2:blitz2, so Blitz2: must be assigned
+first (a double-click on blitz2 does it, below); COMPILE AND RUN starts
+it. The comment at the top of each says what it shows.
+They run on Kickstart 1.3 and 1 MB. The examples may be used, copied and
+changed without restriction.
 
 The archive bb2c-@VERSION@.lha holds the drawer Blitz2 with the files of
 the work disk (without Disk.info) and blitz2-compiler, and the drawer
@@ -168,8 +181,9 @@ What this release does not contain
 * the online help (help, help.dat): the website's chapter "Libraries"
   describes every command:
   https://fubar-coder.github.io/bb2-c/docs/libraries/
-* the examples, the manual and the other files of the original disks
-  and of the CD "Ultimate Blitz Basic 2.1"; the website links them
+* the original examples, the manual and the other files of the
+  original disks and of the CD "Ultimate Blitz Basic 2.1"; the website
+  links them (the drawer Examples holds examples of this port instead)
 * the AmiBlitz3 mode of the port
 * Workbench files: the disks do not boot; start AmigaOS first
 

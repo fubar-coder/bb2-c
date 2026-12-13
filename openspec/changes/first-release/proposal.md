@@ -52,7 +52,7 @@ crash analyses": "Ja, das ist sinnvoll").
   or copy it into `Blitz2:`; `Install` and `Install-Shell` copy it.
 - LHA: the drawer `Blitz2/` with the files of the work disk and
   `blitz2-compiler`, and `Blitz2/Extras/` with the RWE userlibs and their
-  variants (Q5). No online help (Q2), no examples (Q4), assign `Blitz2:`
+  variants (Q5). No online help (Q2), the port's own examples instead of the originals (D12), assign `Blitz2:`
   only (Q7).
 - The release version is `2.10-c1`; `blitz2` and `ted` get a `$VER:` string
   with it (Q8; the programs change on purpose; whether `blitz2-compiler`

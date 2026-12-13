@@ -58,7 +58,8 @@ std::vector<std::string> check_readme(const std::string &text, const std::string
         "https://fubar-coder.github.io/bb2-c/",     // the documentation
         "execute Install-Shell Work:Blitz2", "Commodore's Installer", // the installation
         "drawer Extras", "is not the Extras disk",  // the LHA's Extras
-        "online help", "examples", "AmiBlitz3 mode", // not included
+        "online help", "original examples", "AmiBlitz3 mode", // not included
+        "drawer Examples",                          // the examples of the port
         "Blitzlibs:", "defaultdbug",
     };
     for (const std::string &s : need)
