@@ -1,5 +1,6 @@
 # menuslib-shortcut-width.test.bas: the CD's libraries give an item with a
 # shortcut the width of its text alone
+fixed-orig = 1382
 
 [deviations."libs=cd"]
 "check.hires.save" = "== fail"
