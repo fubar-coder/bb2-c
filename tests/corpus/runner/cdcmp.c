@@ -31,21 +31,25 @@ struct text {
 static void text_add(struct text *t, const char *fmt, ...)
 {
     va_list ap;
-    char buf[4096];
-    size_t k;
+    int k;
 
+    /* measured first: a line of any length (the list of the differences
+       of a whole CD runs past any fixed buffer) */
     va_start(ap, fmt);
-    vsnprintf(buf, sizeof buf, fmt, ap);
+    k = vsnprintf(NULL, 0, fmt, ap);
     va_end(ap);
-    k = strlen(buf);
-    if (t->n + k + 1 > t->cap) {
-        t->cap = (t->n + k + 1) * 2;
+    if (k < 0)
+        abort();
+    if (t->n + (size_t)k + 1 > t->cap) {
+        t->cap = (t->n + (size_t)k + 1) * 2;
         t->p = realloc(t->p, t->cap);
         if (!t->p)
             abort();
     }
-    memcpy(t->p + t->n, buf, k + 1);
-    t->n += k;
+    va_start(ap, fmt);
+    vsnprintf(t->p + t->n, (size_t)k + 1, fmt, ap);
+    va_end(ap);
+    t->n += (size_t)k;
 }
 
 /* rows of the table text (the header is skipped); 0 = ok, else the line

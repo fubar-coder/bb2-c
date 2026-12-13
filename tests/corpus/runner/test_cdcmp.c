@@ -129,6 +129,30 @@ int main(void)
         rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", REF, exe, &pi, 0, NULL, &rep, &st);
         CHECK(rc == 0 && strstr(rep, "(intended)") && strstr(rep, "1 different (1 intended)"));
         free(rep);
+        /* many differences: the list is longer than any fixed buffer and
+           complete, its last entry and the closing quote included */
+        {
+            size_t cap = 200 * 160 + sizeof HEAD, na, nb;
+            char *a = malloc(cap), *b = malloc(cap), last[200];
+            int i;
+
+            CHECK(a && b);
+            na = (size_t)snprintf(a, cap, "%s", HEAD);
+            nb = (size_t)snprintf(b, cap, "%s", HEAD);
+            for (i = 0; i < 200; i++) {
+                na += (size_t)snprintf(a + na, cap - na,
+                                       "LONG/DRAWER/OF/THE/CD/SOURCE_%03d.BB2\tok\t\t\t96\t" H1 "\town\t\n", i);
+                nb += (size_t)snprintf(b + nb, cap - nb,
+                                       "LONG/DRAWER/OF/THE/CD/SOURCE_%03d.BB2\tok\t\t\t92\t" H2 "\town\t\n", i);
+            }
+            rc = cdcmp_prev("corpus_cd_prev", "cur.tsv", "prev.tsv", a, b, &pi, 0, NULL, &rep, &st);
+            snprintf(last, sizeof last, "corpus_cd_prev:LONG/DRAWER/OF/THE/CD/SOURCE_199.BB2\"\n");
+            CHECK(rc == 1 && st.different == 200 && strstr(rep, "prev differs in: PREV_INTENDED=\"")
+                  && strstr(rep, last));
+            free(rep);
+            free(a);
+            free(b);
+        }
         prevint_free(&pi);
         CHECK(prevint_add(&pi, "corpus_cd_prev:A/ONE.BB2", msg, sizeof msg) == 0);
         /* listed, but the same: stale */
