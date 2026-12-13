@@ -89,12 +89,21 @@ void *exprtree_alloc(unsigned size)
     return p;
 }
 
+/* no asm counterpart - size bytes of the arena, cleared.  Not inlined:
+   with the size a constant gcc expands memset under -Os to a loop of clr.b
+   (a byte per step: 166 for a typing node, eval.c p5new); with it a
+   variable it calls the C library's memset, which clears by longs and
+   movem.  (A loop of long stores here is turned into the same call.) */
+__attribute__((noinline)) void *exprtree_zalloc(unsigned size)
+{
+    return memset(exprtree_alloc(size), 0, size);
+}
+
 /* no asm counterpart - a new node */
 struct exprnode *exprtree_new(unsigned kind)
 {
-    struct exprnode *n = exprtree_alloc(sizeof *n);
+    struct exprnode *n = exprtree_zalloc(sizeof *n);
 
-    memset(n, 0, sizeof *n);
     n->kind = (unsigned char)kind;
     return n;
 }
@@ -281,9 +290,8 @@ int exprtree_replaying(void)
 /* no asm counterpart - an action appended to the unit */
 struct expract *exprtree_act(exprtree_actfn *fn)
 {
-    struct expract *a = exprtree_alloc(sizeof *a);
+    struct expract *a = exprtree_zalloc(sizeof *a);
 
-    memset(a, 0, sizeof *a);
     a->fn = fn;
     *unit.tail = a;
     unit.tail = &a->next;

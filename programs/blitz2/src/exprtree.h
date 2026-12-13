@@ -342,6 +342,13 @@ struct exprnode *exprtree_new(unsigned kind);
  *         released with the nodes (exprtree_release, exprtree_reset). */
 void *exprtree_alloc(unsigned size);
 
+/** @brief size bytes from the arena as exprtree_alloc, cleared.
+ *
+ * Cleared by the C library's memset, by longs: memset of a node's
+ * constant size is expanded to a loop of clr.b under -Os on the 68000, and
+ * nodes and actions are made for every element of an expression. */
+void *exprtree_zalloc(unsigned size);
+
 /** @brief Counts n (makes it pending) with operator op and precedence prec.
  *
  * The 65th calls exprtree_overflow. */

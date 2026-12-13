@@ -292,8 +292,7 @@ static struct expract *recordact(exprtree_actfn *fn, void *p, ULONG x, UWORD y, 
     if (!exprtree_building()) {
         /* outside an expression the code is written at once (the action
            kept in the arena until the statement ends, as one recorded) */
-        a = exprtree_alloc(sizeof *a);
-        memset(a, 0, sizeof *a);
+        a = exprtree_zalloc(sizeof *a);
         a->fn = fn;
         a->p = p;
         a->x = x;
@@ -5158,9 +5157,8 @@ static BOOL p5active(void)
 
 static struct p5node *p5new(unsigned kind)
 {
-    struct p5node *p = exprtree_alloc(sizeof *p);
+    struct p5node *p = exprtree_zalloc(sizeof *p);
 
-    memset(p, 0, sizeof *p);
     p->t.kind = (UBYTE)kind;
     p->depth = 1;
     return p;
