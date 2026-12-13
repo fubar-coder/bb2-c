@@ -631,7 +631,7 @@ static const struct {
     const char *name;
     int lo, hi;
 } drv_commands[] = {
-    { "timeout", 1, 1 }, { "key", 1, 2 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
+    { "timeout", 1, 1 }, { "key", 1, 2 }, { "keys", 2, 3 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
     { "toggle", 1, 1 }, { "str", 2, 2 }, { "freq", 1, 3 }, { "dump", 1, 1 }, { "mem", 1, 1 }, { "log", 0, 99 },
     { "cli", 1, 1 },
 }, drv_waits[] = {
@@ -746,6 +746,18 @@ int tedab_lint(const char *text, FILE *out)
                     fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[k]);
                     errors++;
                 }
+        }
+        if (!strcmp(cmd, "keys")) {
+            /* CODE and QUAL hex, N decimal (1 to 12, teddrive) */
+            for (k = 0; k < (size_t)nargs; k++)
+                if (!is_number(args[k], k == 1 ? 10 : 16)) {
+                    fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[k]);
+                    errors++;
+                }
+            if (nargs >= 2 && is_number(args[1], 10) && (atoi(args[1]) < 1 || atoi(args[1]) > 12)) {
+                fprintf(out, "line %u: keys: N is 1 to 12\n", no);
+                errors++;
+            }
         }
     }
     return errors;

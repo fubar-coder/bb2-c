@@ -144,6 +144,13 @@ set_tests_properties(ted_ab_lint_fixed PROPERTIES
 add_test(NAME ted_ab_lint_fixed_wrong COMMAND ${TEDAB} lint ${work}-lint-fixed-wrong.pass)
 set_tests_properties(ted_ab_lint_fixed_wrong PROPERTIES PASS_REGULAR_EXPRESSION
 	"^a-no-pair line 4: @fixed-orig #NNN PAIR[^\n]*\nb-bad-pair line 5: @fixed-orig: Cc-R5 is no compared pair[^\n]*\nc-not-run: @fixed-orig #123 R5-Cc: a combination not in @combos[^\n]*\nd-twice line 5: @fixed-orig: pair R5-Cc named twice\ne-old-name line 4: @fixed is now @fixed-orig \\(@fixed-orig #NNN PAIR\\.\\.\\.\\)\ntedab lint: 0 tests, 5 problems\n$")
+# the burst `keys CODE N [QUAL]`: N beyond 12 and a code that is no hex
+# number are refused (lint/keys-wrong)
+file(GENERATE OUTPUT ${work}-lint-keys-wrong.pass
+	CONTENT "${text}scripts=${CMAKE_CURRENT_SOURCE_DIR}/lint/keys-wrong\n")
+add_test(NAME ted_ab_lint_keys_wrong COMMAND ${TEDAB} lint ${work}-lint-keys-wrong.pass)
+set_tests_properties(ted_ab_lint_keys_wrong PROPERTIES PASS_REGULAR_EXPRESSION
+	"^a-keys.drv: line 9: keys: N is 1 to 12\na-keys.drv: line 10: keys: bad number '7x'\ntedab lint: 1 tests, 2 problems\n$")
 # a script that reads the corpus run (@expect corpus, @xtra norunerr) is refused
 # in a pass without one (corpus_out=-); with the corpus run's directory the
 # same scripts are fine
