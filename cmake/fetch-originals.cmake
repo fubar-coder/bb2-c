@@ -51,7 +51,8 @@
 # None of it is in git (.gitignore); archive/README.md lists the sources.
 # Already unpacked and checked material is not touched again.
 # At the end: the sources and changelogs in git (archive/sources/,
-# archive/releases/) must equal the files of the downloaded archives.
+# archive/releases/) must equal the files of the downloaded archives
+# (the sources of amibl2src.lha: cmake/archive-sources.cmake).
 cmake_minimum_required(VERSION 4.3)
 
 get_filename_component(root ${CMAKE_CURRENT_LIST_DIR}/.. ABSOLUTE)
@@ -586,18 +587,7 @@ foreach(pair
 	message(STATUS "${mine}: equal to the downloaded archives")
 endforeach()
 
-# the sources in git must be the ones of the archive
-foreach(pair "ted-1.1|tedt/" "blitz2-1.95|")
-	string(REPLACE "|" ";" pair "${pair}")
-	list(GET pair 0 dir)
-	list(GET pair 1 sub)
-	file(GLOB names RELATIVE ${root}/archive/sources/${dir} ${root}/archive/sources/${dir}/*)
-	foreach(f IN LISTS names)
-		execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files
-			${root}/archive/sources/${dir}/${f} ${aminet}/bb2src/${sub}${f} RESULT_VARIABLE diff)
-		if(diff)
-			message(FATAL_ERROR "archive/sources/${dir}/${f} differs from the Aminet archive")
-		endif()
-	endforeach()
-	message(STATUS "archive/sources/${dir}: equal to amibl2src.lha bb2src.zip:${sub}")
-endforeach()
+# the sources in git must be the ones of the archive (ted-1.1, blitz2-1.95,
+# dhandler-2.10; cmake/archive-sources.cmake, also the ctest archive_sources)
+include(${root}/cmake/archive-sources.cmake)
+archive_sources_check(${root}/archive/sources ${aminet})

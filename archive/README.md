@@ -22,6 +22,7 @@ stored as generated test data under `tests/data/`.
 | `releases/amiblitz2-2.45b2/amiblitz2.45/news2.45.txt` (in git) | changelog 2.44b2–2.45b2 (2006-07-09), followed by the 2.43 one | `ab2.45betadir/ab2.45b2.lha` of Bernd Rösch's archive |
 | `releases/amiblitz3-3.00-beta4/AmiBlitz3/Docs/Changelog.guide` (in git) | AmiBlitz3's changelog as of 3.00.20 (Sven Dröge, `$VER` 2007-01-30): compiler 2.50–3.00.20, PED, debugger, the history 2.2–2.3 | `ab3/AmiBlitz3full_beta4.lha` (2007-08-14) of Bernd Rösch's archive |
 | `sources/ted-1.1/` (in git) | TED 1.1, the editor of Blitz Basic 2: `ted.s` with includes (`myoffs`, `wbheader`, `aboutreq`, `specialreq`, `filereq`) and binary files (`rawed.obj`, fonts, mouse pointers, icon) | `bb2src.zip` → `tedt/` (as of 1995-09-14), from `amibl2src.lha` (Aminet `dev/basic`, uploader Bernd Rösch; sources by Acid Software, under GNU license according to the readme). `tedt/ted.s` is the `ted.s` of the archive with simple include paths instead of the Devpac assignment `e:` – already so in the archive. |
+| `sources/dhandler-2.10/` (in git) | the debug handler of Blitz Basic 2 ("Blitz Debugger"): `dhandler.bb2` (tokenised Blitz source) and its `dhandler.bb2.xtra`; compiled by the release target into `defaultdbug`, the debugger module blitz2 loads as `blitz2:defaultdbug` (change `first-release`, Q1) | `bblibsrc.lha` → `bblibsrc/` (as of 1995-09-14), from `amibl2src.lha` (Aminet `dev/blitz/amibl2src`, uploader Bernd Rösch; author "Acidsoft /Red When Excited"); `amibl2src.readme`: "The Source is under GNU see Acid Homepage at www.acid.co.nz". Both files unchanged. |
 
 ## Downloaded (not in git)
 
@@ -54,6 +55,9 @@ network, the normal build does not. The downloads end up in
   `BUI7/FRONTENDV1.2/CATALOGS/ESPAñOL`).
 * The script checks that `sources/ted-1.1/` and `sources/blitz2-1.95/`
   correspond exactly to the files in `bb2src.zip` of the Aminet archive,
+  `sources/dhandler-2.10/` to those of its `bblibsrc.lha`
+  (`cmake/archive-sources.cmake`, also the ctest `archive_sources` with
+  its broken twin `archive_sources_broken`),
   and that the AmiBlitz sources and changelogs in git
   (`sources/amiblitz2-*`, `sources/amiblitz3-*`,
   `sources/ab2.42-distri.readme`, `releases/`) are the files of the

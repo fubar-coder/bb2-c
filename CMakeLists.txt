@@ -352,6 +352,18 @@ add_custom_target(fetch-originals
 	COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/fetch-originals.cmake
 	USES_TERMINAL
 	COMMENT "Downloading the original material (archive/README.md)")
+# the sources in git from amibl2src.lha (archive/sources/ted-1.1, blitz2-1.95,
+# dhandler-2.10) equal to the fetched archive (cmake/archive-sources.cmake, also
+# run by fetch-originals); the broken twin: one byte of dhandler.bb2 changed
+# must fail.  Skipped (77) without the fetched archive.
+add_test(NAME archive_sources COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/archive-sources.cmake)
+add_test(NAME archive_sources_broken COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}
+	-DBYTEPATCH=${BYTEPATCH} -DWANT_FAIL=ON -DWORK=${CMAKE_CURRENT_BINARY_DIR}/archive-sources-broken
+	-DTEST_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/archive-sources-broken.cmake
+	-P ${WITH_WORKDIR})
+set_tests_properties(archive_sources archive_sources_broken PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(archive_sources_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "archive/sources/dhandler-2.10/dhandler.bb2 differs from the Aminet archive")
 # the coverage of each test as lcov tracefile after a coverage test run (tests/README.md
 # "Coverage"; not part of ALL)
 add_custom_target(coverage-map
