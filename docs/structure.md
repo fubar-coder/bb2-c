@@ -101,6 +101,10 @@ tests/memory/                memory measurement: blitz2-c and the CD's
                              BB2 2.10 on the 1 MB A500 (memdrv.c,
                              memsrc.bas; tests/README.md, "The memory
                              test")
+tests/release/               the checks of the release packages (label
+                             release, preset release; tests/README.md,
+                             "Release checks"); host/: the programs that
+                             read the packages back and check the ReadMe
 tests/corpus/                corpus: blitz2-c against blitz2 2.10 in the
                              emulator; amiga/: tedstub (blitz2:ted for
                              the original compilers), tedstub-c

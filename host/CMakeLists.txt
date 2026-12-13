@@ -109,6 +109,9 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/corpus/runner corpus-runne
 # host tests of the TED A/B tools (tests/ted-ab)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/ted-ab/runner ted-ab-runner)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/ted-ab/host ted-ab-host)
+# the host programs of the release checks (tests/release, run with the
+# paths of the m68k build by tests/release/CMakeLists.txt)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/release/host release-host)
 
 # the owner of the emulator snapshots (cmake/emulation-queue.cmake): the
 # build directory - in the m68k build its top-level one (the same
