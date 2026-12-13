@@ -791,6 +791,61 @@ Stricter where AmiBlitz3 guesses, so that broken headers are reported:
 
 ---
 
+## 8 Unit tables (`NAME.lunits`)
+
+The unit table of a library (OpenSpec change
+`compilerlib-routine-linking`, design D3): the ranges of the library's
+code that the compiler can link on their own (units) and the references
+between them, so that a program gets only the units of the routines it
+calls and the units these reference (their closure). A file of its own
+beside the library file; the library file format does not change. Only
+compilerlib has one (`build/<preset>/libs/compilerlib/compilerlib.lunits`,
+embedded in blitz2 beside `compilerlib.big`), and the test library
+`libs/tests/unitlib` of the host tests. The format and its reader:
+`shared/libunits/libunits.h`.
+
+All numbers big-endian; offsets are offsets in the library's code hunk,
+as those of its token table.
+
+| Part | Field | |
+|---|---|---|
+| header (24 bytes) | +0 long | magic `LUNT` ($4C554E54) |
+| | +4 word | version, 1 |
+| | +6 word | the library number |
+| | +8 long | the length of the code: from the end of the header (behind the token table and `!libfin`, the compiler's code start) to the end of the code hunk |
+| | +12 long | the CRC-32 (IEEE 802.3) of those bytes as in the file, before any relocation |
+| | +16 long | the number of units |
+| | +20 long | the number of relocations |
+| per unit (16 bytes) | +0 long | start: the unit's first byte |
+| | +4 long | end: the offset behind its last byte |
+| | +8 long | the index of its first relocation; its relocations run up to the first of the next unit |
+| | +12 long | flags: bit 0, the unit lies in the error check area |
+| per relocation (8 bytes) | +0 long | site: the offset of a long in the unit that holds the offset of its target, as in the file |
+| | +4 long | the index of the target unit |
+
+The units are sorted and do not overlap; a unit's relocations are sorted
+by site. The table holds only ranges, flags and the places of the longs
+between units: nothing that only GCC's sections, symbols or link map
+give. Its writers: `blitzlib units` for a library built from C (in the
+build step of `blitz_library(... UNITS)`, from the objects' sections and
+relocations and the link map; `tools/blitzlib/README.md`), and blitz2 for
+a library it assembles from BB2 source (#1372), from what its assembler
+sees.
+
+The number, the code length and the CRC-32 name the library the table
+was made for. A loader ignores a table that does not match its library
+and links the library whole. blitz2 compares number and length only and
+never computes the CRC over a library's code; the build compares the CRC
+when it embeds compilerlib and its table (`blitzlib unitmatch`).
+
+Placing a unit (`libunits_place`): a unit without an address gets the
+next address of the program's library area and is copied; then for every
+relocation of a placed unit its target is placed the same way and the
+long rewritten to `address(target) + (value - start(target))`, with a
+program relocation. Each unit is placed once per pass, a cycle included.
+
+---
+
 ## Open points
 
 1. **AB3 reads `.xtra` with 15 two-byte switches** (since `bdae3f9e`,

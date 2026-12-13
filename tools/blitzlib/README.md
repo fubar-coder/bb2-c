@@ -392,9 +392,10 @@ UNITS)` (`cmake/BlitzLibrary.cmake`; change compilerlib-routine-linking):
 the ranges of the library's code that the compiler can link on their own
 and the references between them, with the library's number, the length
 of its code and its CRC-32 (format: `shared/libunits/libunits.h`,
-[`docs/formats.md`](../../docs/formats.md), "Unit tables"). A unit is an
-input section of the link (`-ffunction-sections -fdata-sections`: one per
-function and object) other than the header `.blitzlib.head`: its range
+[`docs/formats.md`](../../docs/formats.md), "Unit tables
+(`NAME.lunits`)"). A unit is an input section of the link
+(`-ffunction-sections -fdata-sections`: one per function and object)
+other than the header `.blitzlib.head`: its range
 from the place the map (`ld -Map`) gives it to its end. The sections and
 their relocations come from `objdump -h -t -r` of `OBJECT` (the static
 library); the target unit of a relocation is the section it names, or the
@@ -516,8 +517,15 @@ Messages go to stderr as `blitzlib SUB: [FILE: ]message`; the findings of
   `blitzlib_regparm_broken_sum`, `_plain`, `_off` (`libs/CMakeLists.txt`,
   `cmake/regparm/`).
 * `units`: `blitz_library(... UNITS)` in `cmake/BlitzLibrary.cmake`, the
-  step that links the library, after `check` (compilerlib); the host test
-  `libunits` (`tools/tests/test_libunits.cpp`) of its logic.
+  step that links the library, after `check` (compilerlib, the test
+  library `libs/tests/unitlib`); the test `units_pcrel_broken`
+  (`libs/tests/CMakeLists.txt`: refusal 4 on real toolchain output); the
+  host tests `libunits` (`tools/tests/test_libunits.cpp`, its logic on
+  constructed input) and `libunits_files` (the placement on the built
+  test library).
+* `unitmatch`: `blitz2_core_library()` in `programs/blitz2/CMakeLists.txt`,
+  the step of blitz2's core (compilerlib's table and `compilerlib.big`);
+  the tests `blitz2_embed_units_broken`, `blitz2_embed_units_room`.
 * Tests: `help_blitzlib`, `readme_blitzlib` (`tools/blitzlib/CMakeLists.txt`):
   host tests, registered only in `build/amiga/host` (in `build/amiga` they
   run together as the single test `host`), like `cmdref_not_a_library`; run
