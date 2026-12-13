@@ -171,7 +171,7 @@ tools/                       host tools (overview: tools/README.md):
   bytepatch/                 a checked patch of bytes at an offset
   xtra/                      .xtra files: dump, check, convert
   hdftool/                   AmigaDOS hardfiles: info, list, cat, check,
-                             edit
+                             edit; create (the release's floppy images)
   tedfont/                   TED-C's screen fonts of 256 glyphs: build,
                              check
   ffpref/                    the mathffp reference data: convert; amiga/:

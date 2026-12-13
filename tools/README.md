@@ -17,7 +17,7 @@ its logic.
 | [`testinfo`](testinfo/README.md) | records of test runs: statistics from JUnit files, coverage per test, the tests a change can affect |
 | [`mktestdata`](mktestdata/README.md) | binary test data (8SVX, ILBM, modules, `.xtra`, fixed layouts) from a text description |
 | [`bytepatch`](bytepatch/README.md) | a copy of a file with bytes replaced at an offset, only where the file holds the expected bytes (the original library the benchmark measures with one fix) |
-| [`hdftool`](hdftool/README.md) | AmigaDOS hardfiles (RDB or raw partition, OFS/FFS): read and adapt; sets up the Workbench hardfiles from Amiga Forever |
+| [`hdftool`](hdftool/README.md) | AmigaDOS hardfiles (RDB or raw partition, OFS/FFS): read, adapt and write floppy images; sets up the Workbench hardfiles from Amiga Forever, writes the release's ADFs |
 | [`tedfont`](tedfont/README.md) | TED-C's screen fonts of 256 glyphs: TED 1.1's font files and the glyph text sources joined, and the check of that build step |
 | [`siteexamples`](siteexamples/README.md) | the Blitz Basic examples of the website: every fenced block has an entry in a manifest (run or compiled only, with the reason) and is written as a source for the emulator tests |
 | [`testreg`](testreg/README.md) | the Blitz tests that judge themselves (`ID.test.bas`): their sources and run configurations checked at build time and registered as ctest tests, one per case and side |
