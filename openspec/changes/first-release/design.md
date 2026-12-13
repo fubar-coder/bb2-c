@@ -8,18 +8,47 @@ repository's round file `rounds/first-release/decisions.md` (entry
 the basis; its rules (1) to (5) are quoted there and only referred to
 here by number.
 
-What the build makes today (`build/amiga/blitz2/`, main `a1ab6c1ea`):
+What the build makes today (`build/amiga/blitz2/` and
+`build/amiga/variants/`, main `3d04aa69f`; the code state of `a95616a94`,
+after the library rounds #1369-#1371 and `acidlibs-on-demand`). OFS
+blocks: 488 data bytes per block, one header block per file, one
+extension block per further 72 data blocks; an empty DD floppy has 1,756
+free blocks.
 
-| File | Size | In the release | Built from this repository alone |
-|---|---:|---|---|
-| `blitz2` | 196648 | yes | yes |
-| `ted` | 79784 | yes | yes (embeds `archive/sources/ted-1.1` data, in git) |
-| `acidlibs` | 282652 | yes | yes (checks against the CD are skipped without it) |
-| `deflibs` | 55824 | yes | yes |
-| `blitz2-ab3` | 235784 | no (rule (1)) | yes |
-| `ab3cli` | 63068 | no (rule (1)) | yes |
-| `variants/rwe-1999*/` (acidlibs, deflibs, 51 RWE userlibs, about 630 KB) | | LHA only, as Extras (Q5) | yes (C sources in `libs/userlibs/rwe/`, the FNS font in git) |
-| `variants/bb2-2.10/userlibs/literal/literallib.obj`, `.../testlib/testlib.obj` | | no (below) | yes |
+| File | Size | OFS blocks | In the release | Built from this repository alone |
+|---|---:|---:|---|---|
+| `blitz2` (the launcher: runs `Blitz2:ted`, or `Blitz2:blitz2-compiler` when the first argument begins with `-`) | 724 | 3 | work disk | yes |
+| `ted` (the editor with the compiler linked in) | 265716 | 553 | work disk | yes (embeds `archive/sources/ted-1.1` data, in git) |
+| `acidlibs` | 273284 | 569 | work disk | yes (checks against the CD are skipped without it) |
+| `deflibs` | 55824 | 117 | work disk | yes |
+| `blitz2-compiler` (command-line compiler) | 232516 | 484 | Extras disk; LHA | yes |
+| `tedstub-c` (test program) | 203760 | | no | yes |
+| `blitz2-ab3`, `ab3cli` | | | no (rule (1)); not built (`BLITZ2_AB3` OFF) | |
+| `build/amiga/variants/rwe-1999/` (acidlibs, deflibs, 51 RWE userlibs, 523,980 bytes, 1,162 blocks), `rwe-1999-eval/`, `rwe-1999-ahi/` (acidlibs, deflibs, one userlib each) | | | LHA only, as `Extras` (Q5) | yes (C sources in `libs/userlibs/rwe/`, the FNS font in git) |
+| `build/amiga/variants/bb2-2.10/userlibs/literal/literallib.obj`, `.../testlib/` | | | no (D7) | yes |
+
+The sizes change with later work (`compilerlib-routine-linking` embeds a
+unit table in the compiler); the target checks the fit at build time
+(spec "Too much for the floppy").
+
+The floppy layout (design D2a). Work disk, measured sizes where built,
+estimates marked:
+
+| File | Size | Blocks |
+|---|---:|---:|
+| `blitz2`, `ted`, `acidlibs`, `deflibs` | 595548 | 1242 |
+| `defaultdbug` (not built yet; the CD's is 32032, estimate 32-40 KB) | ~32032 | 67-84 |
+| `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` | 36954 | 80 |
+| `blitz2.info`, `ReadMe.info` | 779 | 4 |
+| `ReadMe`, `Install`, `Install-Installer` (estimates) | ~13500 | ~33 |
+| `userlibs` (drawer) | | 1 |
+| total | | about 1,427-1,444 of 1,756 (about 150 KB free) |
+
+Extras disk: `blitz2-compiler` (484), `LICENSE` and
+`RUNTIME-LIBRARY-EXCEPTION` (80), `ReadMe` (about 10): about 574 blocks,
+about 560 KB free. All files of one disk (1,803 blocks with
+`blitz2-compiler` and the CD's `defaultdbug`,
+`acidlibs-on-demand/reports/timing.md`) do not fit.
 
 What the original 2.10 had (the CD "Ultimate Blitz Basic 2.1",
 `archive/cd/ultimate-blitz-basic-2.1/`, fetched, not shipped):
@@ -52,29 +81,44 @@ What the original 2.10 had (the CD "Ultimate Blitz Basic 2.1",
 
 What the port can replace: `blitz2`, `ted`, `acidlibs`, `deflibs`
 (built); `defaultdbug` (buildable from `bblibsrc/dhandler.bb2`, which is
-fetched; Q1). Not replaceable from this repository: `help`/`help.dat`
+fetched; Q1). The port adds `blitz2-compiler`, a command-line compiler the
+original did not have. Not replaceable from this repository: `help`/`help.dat`
 (Q2), the icons (Q3; the icon images in `archive/sources/` are in git),
 the examples (Q4), the residents of the extras disk, NewDebugger,
 NewTeditor (SuperTED), the manual (the website replaces it), and the
 Workbench system files (Commodore's; never shipped).
 
 The names the port's programs use (grep of `programs/blitz2/src`,
-`programs/ted/src`):
+`programs/blitz2/launcher`, `programs/ted/src`):
 
 | Name | Where | Needed |
 |---|---|---|
-| `blitz2:ted`, `blitz2:acidlibs`, `blitz2:deflibs`, `blitz2:userlibs/` | `main.c` (`segname`, `acidname`, `defname`, `libsdir`) | yes |
-| `blitz2:defaultdbug` | `main.c` `debugname` (LoadSeg at start; missing: blitz2 runs, a run from the editor with runtime errors on ends silently at its first error) | optional (Q1) |
+| `Blitz2:ted`, `Blitz2:blitz2-compiler` | `launcher.c` (`tedname`, `compname`) | `ted` yes; `blitz2-compiler` for `blitz2 -...` only |
+| `blitz2:acidlibs`, `blitz2:deflibs`, `blitz2:userlibs/` | `main.c` (`acidname`, `b2defname`, `libsdir`) | yes; `acidlibs` is read again at every compile and at Help on a library token (`acidlibs-on-demand`) |
+| `blitz2:defaultdbug` | `main.c` `debugname` (loaded at the first compile that needs it; missing: the compile goes on without the debugger, silently, and the next one tries again; spec `compiler/library-loading`) | optional (Q1) |
 | `Blitz2:` | `main.c` `dpath` (the default drawer of LOAD DEBUG MODULE) | with the assign |
 | `blitz2:help NNNN` | `programs/ted/src/mouse.c` `helpex` (Right Amiga + HELP) | optional (Q2) |
 | `L:blitzeditor.opts` | `programs/ted/src/core/state.c` (TED's options, written by the user's SAVE) | no file shipped; TED writes it to the system's `L:` |
 | `NEWCON:` | `programs/ted/src/mouse.c` (the CLI window; `CON:` when there is no NEWCON) | no |
 | `Blitzlibs:` | not used by the programs; only by sources that name it (`INCLUDE`, residents) | no (Q7) |
-| `PROGDIR:`, `Blitz3:` | `ab3cli`, AB3 mode only | out of scope |
+| `PROGDIR:`, `Blitz3:` | AB3 mode only | out of scope |
+
+So every file a compile from the editor reads (`acidlibs`, `deflibs`,
+`userlibs/`, `defaultdbug`) and `ted` must be on the disk `Blitz2:` is
+assigned to; `blitz2-compiler` is needed only for compiles from the CLI.
+A one-drive machine is asked for that disk at every compile (Q4 of
+`acidlibs-on-demand`, accepted); the user's remark: "Durch das Nachladen
+der Libraries braucht man zwingend entweder ein zweites
+Diskettenlaufwerk oder eine Festplatte" (round `issues-2026-12`,
+"2026-12-12 acidlibs-on-demand: levers against the memory gap", L3).
 
 Tools available: `tools/lib/hdf` reads and changes OFS/FFS images
 (`hdf_write`, `hdf_copy`, `hdf_check`) and formats a raw partition
-(`hdf_format`, "for tests"); it cannot make a directory yet. The
+(`hdf_format`, "for tests": root in the middle, bitmap after it, which
+is the layout of a DD floppy at 1,760 blocks); it cannot make a
+directory yet. `hdftool` (C++, CLI11) has `info`, `list`, `cat`, `check`
+and `edit IN OUT OP...` (`--write PATH TEXT`, `--write-hex`, `--replace`,
+`--copy`); no operation takes a host file. The
 toolchain ships `lha` (LHa for UNIX 1.14i-ac20260723) in
 `${AMIGA_TOOLCHAIN_PREFIX}/bin/`; it has no ADF tool. The emulation
 library (`tools/lib/amiga_emulation`) is Amiberry-specific (headless
@@ -88,65 +132,96 @@ driver, the control socket `amiberry.sock`, the `.uae` templates
 
 **Goals:**
 
-- Two packages (ADF, LHA) with the same files (the LHA also holds the
-  drawer `Extras`), built by one target from
-  this repository alone, checked on the host and in the emulator.
+- Three packages (the work disk and the Extras disk as ADFs, one LHA
+  with the files of both disks plus the drawer `Extras`), built by one
+  target from this repository alone, checked on the host and in the
+  emulator.
 - A procedure for the release commit that the next coordinator can follow
   (`docs/release.md`).
 
 **Non-Goals:**
 
-- The BUG(orig) marker task (rule (5) of the round): a task of its own,
-  started by the coordinator; the release procedure only requires it to
-  be done.
+- The BUG(orig) marker task (rule (5) of the round), #1280 and
+  `coverage-ted-libs`: work of their own that the user placed before the
+  release; the release procedure only requires them to be done.
 - Anything of AB3 (rule (1)); the release layout under `blitz2:ab3libs/`
   that `ab3-libs-variant` leaves open.
+- The compiler as a `.library` (noted on #1277; the user, 2026-12-12:
+  "the compiler as a .library later"), which would let `blitz2-compiler`
+  shrink to a small program on the work disk.
+- A faster compile or start from floppy (the timing of
+  `acidlibs-on-demand` is taken as it is; answer C (design, "Answers to the open questions A-E")).
 - A new help viewer, a C translation of the debugger, new examples.
 - A second emulator backend in `tools/lib/amiga_emulation` (Q9).
 - Building in GitHub Actions (Q10).
 
 ## Decisions
 
-D1 to D8 are the planning agent's own choices (D-011 (b)), recorded by
+D1 to D8 are the planning agent's own choices (D-043), recorded by
 the coordinator in `rounds/first-release/coordinator-decisions.md`; D9
 and the questions Q1 to Q10 were put to the user and are answered below,
-"Decisions of the user". Ratings in the notation of `catalog.md`.
+"Decisions of the user". D2a, D10 and D11 are the choices of the revision
+of 2026-12-13 (planning agent; for the coordinator-decisions file).
+Ratings in the notation of `catalog.md`.
 
-**D1. ADF written by `hdftool` (C, `tools/lib/hdf`).** Rule 6 of
+**D1. ADFs written by `hdftool` (C/C++, `tools/lib/hdf`).** Rule 6 of
 CLAUDE.md puts binary formats into a C tool in `tools/`; the library
-already holds the OFS writer and the checker, so the image needs only
-directory creation, a host-file source for `--write`, and a `create`
-subcommand that formats the 1760-block raw image and fills it from a
-list. Alternatives: a new tool `adftool` (a second copy of the file
-system code); an external ADF program (none ships with the toolchain,
-and a new build dependency for 200 lines of C).
-`Point: hdftool create instead of a new tool — L1 Unlikely / I2 Medium / E3 Proven (tools/lib/hdf/hdf.h: hdf_format, hdf_write) → Monitor`
+already holds the OFS writer, the checker and `hdf_format` (whose layout
+at 1,760 blocks is that of a DD floppy: root block 880, bitmap 881; task
+1.1 checks it against an AmigaDOS-formatted ADF), so the images need only
+directory creation, writing from a host file, and a `create` subcommand
+that formats a 1,760-block raw image and fills it from a list, with the
+operations of `edit`. Alternatives: a new tool `adftool` (a second copy
+of the file system code); an external ADF program (none ships with the
+toolchain, and a new build dependency for 200 lines of C).
+`Point: hdftool create instead of a new tool — L1 Unlikely / I2 Medium / E3 Proven (tools/lib/hdf/hdf.h: hdf_format, hdf_write; tools/hdftool/cmd_hdf.cpp: edit) → Monitor`
 
-**D2. OFS (`DOS\0`), not bootable, volume `BB2C`.** Kickstart 1.3 reads
-only OFS floppies without a mounted handler; the original targeted every
-1 MB Amiga from the A500. A bootable disk needs Workbench files the
-release cannot contain; the boot block of a data disk holds no code.
-Alternative FFS (`DOS\1`): 10 % more room, unreadable on 1.3 without
-mounting.
-`Point: OFS data disk named BB2C — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+**D2. OFS (`DOS\0`), not bootable, volumes `BB2C` and `BB2C-Extras`.**
+Kickstart 1.3 reads only OFS floppies without a mounted handler; the
+original targeted every 1 MB Amiga from the A500. A bootable disk needs
+Workbench files the release cannot contain; the boot block of a data
+disk holds no code. Alternative FFS (`DOS\1`): 10 % more room,
+unreadable on 1.3 without mounting. The assign for the floppy is
+`Assign Blitz2: BB2C:` (a volume, so that AmigaDOS asks for the disk
+when it is not in a drive; with `DF0:` a compile after a disk change
+would read the wrong disk).
+`Point: OFS data disks named BB2C and BB2C-Extras — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
+**D2a. The floppy layout (revision 2026-12-13).** The user agreed to
+`blitz2-compiler` on a second "Extras" disk so that `defaultdbug` fits
+(round `issues-2026-12`, "2026-12-12 acidlibs-on-demand: speed and crash
+analyses"). The work disk holds everything a session with the editor
+reads (Context, "The names"): `blitz2`, `ted`, `acidlibs`, `deflibs`,
+`defaultdbug`, `userlibs/`, the icons, the licence files, `ReadMe`,
+`Install`, `Install-Installer`. The Extras disk holds `blitz2-compiler`,
+`LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §6: the licence goes with
+each copy of the object code) and the same `ReadMe` (one template). In
+the LHA `blitz2-compiler` is in `Blitz2/` beside `blitz2`, because the
+launcher runs `Blitz2:blitz2-compiler` (`launcher.c`); the LHA's drawer
+`Extras` keeps the RWE userlibs of Q5 (a drawer of that name, not the
+Extras disk; the ReadMe says which is which). The RWE userlibs stay off
+the Extras disk by Q5 (LHA only): `rwe-1999` alone (1,162 blocks) would
+just fit beside `blitz2-compiler` (about 1,182 free), the three variants
+would not. Package names: `bb2c-VERSION.adf`, `bb2c-VERSION-extras.adf`,
+`bb2c-VERSION.lha`.
+`Point: blitz2-compiler in Blitz2/ of the LHA and the Extras disk named BB2C-Extras — L1 Unlikely / I2 Medium / E3 Proven (programs/blitz2/launcher/launcher.c: compname) → Monitor`
 
 **D3. LHA by the toolchain's `lha`.** Settled by the user on 2026-12-05
-(the coordinator's message: the toolchain ships it; "Plan the LHA package
-with that program, found like the other toolchain programs"); the
-coordinator records the answer. Found as `${AMIGA_TOOLCHAIN_PREFIX}/bin/lha`
-in `cmake/m68k-amigaos.cmake`, next to `VASM`. Rule 6: CMake calls an
-external program as it calls `vasmm68k_mot`, Amiberry or volamos;
-nothing of it is a script, and nothing of it is in the repository or in
-the packages. Method `-lh5-` (`o5`), header level 1 (option `1`): Amiga LhA reads levels 0 to 2; level 1 is the one the
-Aminet archives of the time use. The task checks the archive with the
-Amiga's own reading only if an LhA is at hand in the emulator (not on
-the Workbench hardfiles); the host test reads it back.
+(round `first-release`, "2026-12-05 LhA: the toolchain's lha"). Found as
+`${AMIGA_TOOLCHAIN_PREFIX}/bin/lha` in `cmake/m68k-amigaos.cmake`, next
+to `VASM`. Rule 6: CMake calls an external program as it calls
+`vasmm68k_mot`, Amiberry or volamos; nothing of it is a script, and
+nothing of it is in the repository or in the packages. Method `-lh5-`
+(`o5`), header level 1 (option `1`): Amiga LhA reads levels 0 to 2;
+level 1 is the one the Aminet archives of the time use. The task checks
+the archive with the Amiga's own reading only if an LhA is at hand in the
+emulator (not on the Workbench hardfiles); the host test reads it back.
 `Point: header level 1 is read by every Amiga LhA — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
 
 **D4. Not byte-reproducible LHA.** `lha` stores the files' modification
 times, which are build times. The release publishes the SHA-256 of the
 packages it uploads; the host test compares the contents, not the archive
-bytes. The ADF is reproducible (D2, the hdf library has no clock).
+bytes. The ADFs are reproducible (D2, the hdf library has no clock).
 `Point: the LHA differs between two builds of one commit — L4 Certain / I1 Low / E3 Proven (lha stores mtime) → Plan`
 Plan: accept it and say so in `docs/release.md` (the published SHA-256
 is that of the uploaded file). Setting fixed file times before packing
@@ -159,34 +234,40 @@ carry the label `release` and run in a preset `release` (host and
 emulator tests of the packages), outside `host`, `emulator` and `all`.
 `Point: release checks outside all — L1 Unlikely / I2 Medium / E2 Reasoned → Monitor`
 
-**D6. The emulator check drives the real TED from the ADF**, on the A500
-machine (Kickstart 1.3, 68000) and the A1200 machine (3.1), with
-`teddrive` as `tests/ted-ab/` does; the ADF in `DF0:` through a
-configuration line of the session (`floppy0=`), the assign in the job,
-nothing written to the floppy or `SYS:`. A third session on the A500
-configuration with only the 1 MB of chip memory (`bogomem_size=0`)
-measures whether the original's "any 1Mb amiga" holds for the port
-(its programs are about 230 KB larger than the original's); the ReadMe
-states what was measured.
-`Point: the 1 MB A500 does not run the port — L2 Possible / I3 Observable / E2 Reasoned (sizes above) → Decide if it fails`
-The measurement is a task; if it fails, the result goes to the user
-before the ReadMe is written (it is a named limitation of the release).
+**D6. The emulator check drives the real TED from the work disk**, on
+the A500 machine (Kickstart 1.3, 68000) and the A1200 machine (3.1),
+with `teddrive` as `tests/ted-ab/` does; the work disk in `DF0:` and the
+Extras disk in `DF1:` through configuration lines of the session
+(`floppy0=`, `floppy1=`, `floppy1type=0`, `nr_floppies=2`; the templates
+have one drive), the assign in the job, nothing written to a floppy or
+`SYS:`. The same session runs `blitz2-compiler` from `DF1:` on a
+three-line source in `TEST:` (the two-drive setup the user named). The
+memory the release needs: `memory_a500` (spec
+`testing/memory-measurement`; 512 KB chip + 512 KB slow, the
+criterion "at least as much free memory as BB2 2.10") passes since
+`acidlibs-on-demand` (after CREATE EXECUTABLE 172.9 KB free against
+170.4 KB); task 4.3 runs the release start script on that configuration
+and on 1 MB chip only (`bogomem_size=0`) from the floppy. The result
+goes to the user before the ReadMe's requirement line is written (Open
+Question B: the recorded "1.5 MiB for now" and #1282).
+`Point: the 1 MB A500 does not run the release from floppy — L1 Unlikely / I3 Observable / E3 Proven (memory_a500 passes, acidlibs-on-demand design "Findings") → Decide if it fails`
 
 **D7. Contents.** `blitz2`, `ted`, `acidlibs`, `deflibs` of the default
-variant (rule (2): built here, needed for parity) and, by Q1, `defaultdbug`
-built with the port's `blitz2`; the icons of Q3; `LICENSE` and
+variant (rule (2): built here, needed for parity) and, by Q1,
+`defaultdbug` built with the port's `blitz2-compiler`; `blitz2-compiler`
+on the Extras disk and in the LHA (D2a); the icons of Q3; `LICENSE` and
 `RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §4 and §6: the licence text goes
 with the object code; the Corresponding Source is offered by the link to
 the tagged commit in the ReadMe, §6 (d)); an empty `userlibs` drawer
 (blitz2 reads `blitz2:userlibs/`; the manual's step 3); the scripts
 `Install` and `Install-Installer` (Q6); a `ReadMe` in English (CLAUDE.md,
 "All texts in the repository ... are English"). The LHA additionally
-holds the drawer `Extras` (Q5). The test library `testlib` is test
-infrastructure (`docs/libs/variants.md`: "no part of `acidlibs` or
-`deflibs`") and stays out; the userlib `literallib.obj` is for the
-original blitz2 (its library is already in the port's `acidlibs`) and
-stays out.
-`Point: literallib.obj left out — L1 Unlikely / I2 Medium / E3 Proven (docs/libs/variants.md) → Monitor`
+holds the drawer `Extras` (Q5). The test library `testlib` and the test
+program `tedstub-c` are test infrastructure (`docs/libs/variants.md`:
+"no part of `acidlibs` or `deflibs`") and stay out; the userlib
+`literallib.obj` is for the original blitz2 (its library is already in
+the port's `acidlibs`) and stays out.
+`Point: literallib.obj and tedstub-c left out — L1 Unlikely / I2 Medium / E3 Proven (docs/libs/variants.md) → Monitor`
 
 **D8. Release notes and procedure in the repository.**
 `docs/releases/VERSION.md` (what the release contains, the fixed bugs as
@@ -194,35 +275,99 @@ a link to the site's overview, the named limitations), `docs/release.md`
 (the steps). The GitHub release text is taken from the notes file.
 `Point: notes in docs/releases — L1 Unlikely / I1 Low / E2 Reasoned → Monitor`
 
-**D9. The licences of the toolchain code in the programs.** `blitz2` and
-`ted` link code of the toolchain (libnix, libgcc, NDK stubs). A task
-lists what is linked (the map files of the link) and the licence of
-each part before the release; anything not GPL-3-compatible stops the
-release and goes to the user.
+**D9. The licences of the toolchain code in the programs.** `blitz2`,
+`ted` and `blitz2-compiler` link code of the toolchain (libnix, libgcc,
+NDK stubs). A task lists what is linked (the map files of the link) and
+the licence of each part before the release; anything not
+GPL-3-compatible stops the release and goes to the user.
 `Point: linked toolchain code under an incompatible licence — L1 Unlikely / I5 Critical / E1 Assumption → Decide`
-To raise the evidence: read the link map of `blitz2` and `ted` (short;
+To raise the evidence: read the link maps of the three programs (short;
 task 1.4). The matrix gave Decide; the user answered "D9 yes" (below):
 the release waits for the check.
 
+**D10. Time limits of the floppy tests (revision 2026-12-13).** From
+`acidlibs-on-demand/reports/timing.md`, "Time limits for
+`first-release`'s floppy tests" (the port's floppy figures after task
+6.8, factor 2; A500 at real speed, floppy at real drive speed, no warp):
+start to the idle editor 145 s (measured 71.1 s); one Help press on a
+library token 5 s (2.0 s); CREATE EXECUTABLE of a program 30 s + 1 s per
+`acidlibs` library it uses that is not `LIBF_CONSTOK` + twice its compile
+time from the hard disk (the memory test's source: 215 s, measured
+105.9 s); a session with boot, start and one such compile 400 s; a test
+that only starts the editor and compiles a small program fits in 200 s.
+The release tests run on the machines' templates (`cpu_speed=max`, not
+cycle-exact) with the floppy at the template's `floppy_speed=100`, so
+the limits are upper bounds there; they are written as these figures
+(no new measurement), each test's timeout from the table, the A1200 the
+same (its floppy part is the same). Where a file lies on the disk moves
+the floppy figures by seconds to tens of seconds (timing.md, "The ADF");
+the new layout without `blitz2-compiler` on the work disk is one more
+such change.
+`Point: a release test times out on the floppy — L2 Possible / I2 Medium / E3 Proven (reports/timing.md) → Plan`
+
+**D11. `Install` and the Extras disk (revision 2026-12-13).** `Install`
+copies the drawer it is started from (the work disk, or the LHA's
+`Blitz2/` with `blitz2-compiler` and `Extras/`); started from the work
+disk it then copies `BB2C-Extras:blitz2-compiler` into DEST (AmigaDOS
+asks for the disk; when the user cancels, the script says that
+`blitz2-compiler` was not copied and goes on). `Install-Installer` the
+same.
+`Point: Install copies blitz2-compiler from the Extras disk — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+
 ## Risks / Trade-offs
 
-- [The A500 with 1 MB does not start the port] → measured in D6; the
-  ReadMe names the real requirement.
-- [The ADF does not fit once Q1 and Q3 add files] → the target fails with
-  the missing blocks (spec); about 615 KB of 880 KB are used by the four
-  files, so `defaultdbug` (about 32 KB) and the icons fit; the RWE userlibs
-  (about 630 KB) do not and are in the LHA only (Q5).
-- [`defaultdbug` does not build with the port's `blitz2`, or not under
-  volamos] → the emulator is the build path of the target (Q1); if
+- [The 1 MB A500 does not start the release from floppy] → measured in
+  task 4.3 (D6); the ReadMe names the real requirement after the user's
+  answer (answer B (design, "Answers to the open questions A-E")).
+- [A disk does not fit once `defaultdbug` and later work grow the files]
+  → the target fails with the missing blocks (spec); the work disk has
+  about 150 KB left with an estimated `defaultdbug` (Context).
+- [`defaultdbug` does not build with the port's `blitz2-compiler`, or not
+  under volamos] → the emulator is the build path of the target (Q1); if
   neither works, the coordinator takes it to the user (the answer to Q1
   assumes it builds).
 - [Amiberry does not mount an ADF through the job's configuration
-  lines] → the task first checks `floppy0=` with an empty ADF; else the
-  ADF is attached as a raw hardfile (`hardfile2=...,11,2,2,512` geometry
-  of a DD floppy), which tests the same file system.
-- [The site's pages assume `blitz2-ab3` for command-line compiles
-  (`introduction/first-program`)] → the Download page says the release
-  has no command-line compiler and compiles from the editor.
+  lines, or no second drive on the A500 template] → task 1.3 first checks
+  `floppy0=`/`floppy1=` with an empty ADF; else the ADFs are attached as
+  raw hardfiles (`hardfile2=...,11,2,2,512`, the geometry of a DD floppy),
+  which tests the same file system.
+- [The release tests time out on the floppy] → D10.
+- [`compilerlib-routine-linking` changes `ted` and `blitz2-compiler`
+  while this change is built] → the sizes above are a snapshot; the fit
+  is checked by the target on every build, and the release is built from
+  the release commit (Overlaps).
+
+## Overlaps with open changes
+
+Files that another open change also edits:
+
+- `programs/blitz2/CMakeLists.txt`: `compilerlib-routine-linking` (being
+  implemented: the embed of `compilerlib.lunits` and its match check);
+  here only the version define of the `$VER:` string (task 2.6), another
+  part of the file. No order needed; the later merge takes the other's
+  lines.
+- `programs/ted/CMakeLists.txt`: `coverage-ted-libs` (coverage
+  configuration only, directly before the release by the user's answer);
+  here the version define. No order needed.
+- `tests/README.md`: `ab3-libs-variant`, `ab3-mode-g5`, `blitz-coverage`,
+  `coverage-ted-libs`, `perf-hot-path-coverage`,
+  `compilerlib-routine-linking` (if it adds a test there); each a section
+  of its own.
+- The top-level `CMakeLists.txt`: `ab3-libs-variant`,
+  `buffer-access-annotations`, `coverage-ted-libs`,
+  `perf-hot-path-coverage` (one `include()` line here).
+- `README.md`: `ab3-libs-variant`, `ab3-mode-g5` (other sections).
+- `docs/structure.md`: `compilerlib-routine-linking` (perhaps),
+  `ab3-libs-variant` (other lines).
+- `tools/tests/` (`CMakeLists.txt` registration): `compilerlib-routine-
+  linking` adds tests of its tool there; this change extends
+  `test_hdf.cpp` (other lines).
+
+Beyond files: `compilerlib-routine-linking` changes the sizes of `ted`
+and `blitz2-compiler` (a unit table embedded) and every executable that
+uses compilerlib; nothing of this change depends on those bytes (the
+host test compares the packages with the build, not with fixed sizes).
+`Point: merge conflicts in the shared files — L2 Possible / I1 Low / E2 Reasoned → Monitor`
 
 ## Migration Plan
 
@@ -247,9 +392,11 @@ file.
 (origin and the GNU statement of `amibl2src.readme` in a new row of
 `archive/README.md`; checked by `cmake/fetch-originals.cmake` like
 `ted-1.1`). The release target builds `defaultdbug` with the port's
-`blitz2` under volamos (the compile path of change `volamos-compile-only`),
+`blitz2-compiler` under volamos (the compile path of change `volamos-compile-only`),
 else in the emulator, and stages it. The release emulator check runs a
-program with a runtime error from the editor and sees the debugger. This
+program with a runtime error from the editor and sees the debugger
+(since `acidlibs-on-demand` loaded at the first compile that needs it,
+from the work disk). This
 resolves the contradiction between the decision of 2026-11-06 (TODO.md)
 and rule (2): the source is then in git, not fetched.
 
@@ -266,17 +413,17 @@ icon.
 **Q4 (a): no examples.** The site links them.
 
 **Q5 (b): the RWE userlibs.** In the LHA only, as `Blitz2/Extras/rwe-1999/`
-(and `-eval`, `-ahi`), built from `build/amiga/blitz2/variants/rwe-1999*/`;
+(and `-eval`, `-ahi`), built from `build/amiga/variants/rwe-1999*/`;
 the site's how-to "Install the RWE userlibs" is their instruction. The
-ADF is the 2.10 set; the ADF and the LHA therefore differ by exactly the
-drawer `Extras`.
+work disk is the 2.10 set; the LHA holds the files of both disks plus
+the drawer `Extras` (D2a).
 
 **Q6 (b)+(c): installation.** A drawer to copy and the ReadMe's steps,
 plus an AmigaDOS script `Install` (`.key DEST/A`; `MakeDir`, `Copy`,
 `Search` for an existing `Assign Blitz2:` line, `Echo >> S:User-Startup`
 on 2.0 and later, on 1.3 the line is printed for the user) and an
 Installer script `Install-Installer` for users who have Commodore's
-Installer. No Installer binary is shipped. The planner read rule 6 (D-002:
+Installer. No Installer binary is shipped. The planner read rule 6 (D-051, then D-002:
 "build, tests and tools") as not covering the scripts, which are files of
 the product that run on the Amiga; the user chose (b) and (c) on that
 basis. `Install` is tested in the emulator on both machines into `TEST:`
@@ -284,27 +431,38 @@ with `S:` assigned to a copy in `TEST:`; `Install-Installer` on the A1200
 session only, which has the Installer of Workbench 3.1 (`Utilities/Installer`
 44.10), and only as far as that Installer can be run unattended; where it
 cannot, the coordinator is told and the script is named untested in the
-ReadMe. The `Install` script copies the drawer including `Extras`.
+ReadMe. The `Install` script copies the drawer including `Extras`, and
+`blitz2-compiler` from the Extras disk when started from the work disk
+(D11).
 
 **Q7 (a): `Blitz2:` only.** The ReadMe says that sources which name
 `Blitzlibs:` need that assign to the user's own copy of those files.
 
 **Q8 (c): the version `2.10-c1`.** The release version is `2.10-c1`
-(a version tied to the original); package names `bb2c-2.10-c1.adf` and
-`.lha`, tag `v2.10-c1`. `project(VERSION)` takes only numeric
+(a version tied to the original); package names `bb2c-2.10-c1.adf`,
+`bb2c-2.10-c1-extras.adf` and `bb2c-2.10-c1.lha`, tag `v2.10-c1`. `project(VERSION)` takes only numeric
 components, so the release string is a CMake variable of its own that
 `cmake/release.cmake`, the ReadMe and the programs use. With the
 follow-up "$VER mit 2.10-c1": `blitz2` and `ted` get a `$VER:` string
 with that version (the form `$VER: blitz2 2.10-c1`; the planner's
 reading: no build-date field, as `__DATE__` would make the build
 irreproducible), so AmigaDOS `Version` names the release. The programs
-change on purpose (rule 3: `-DPREV_INTENDED`, named in the commit message);
-every file they write, `acidlibs` and `deflibs` stay byte-identical. The
+change on purpose; every file they write, `acidlibs` and `deflibs` stay
+byte-identical. (Revision 2026-12-13: the round file's rule line says
+"(PREV_INTENDED)"; the prev comparison does not compare the programs
+(`tests/README.md`, "The prev build": `prev_results` compares `acidlibs`,
+`deflibs` and the library files; `PREV_INTENDED` lists files of that
+comparison), and CLAUDE.md rule 3 lets the programs change with the rework
+named; so `PREV_INTENDED` names nothing here and the commit message names
+the rework. The user's quote does not name the mechanism.) Since
+`compiler-static-library`, `blitz2` is the launcher and the compiler is
+in `ted` and `blitz2-compiler`; whether `blitz2-compiler` gets the
+string too: yes (answer A). The
 version requester keeps "2.10". The strings are a program change, not
 documentation: this change plans it; the implementer does it (group 2).
 
 **Q9 (b): a manual smoke check.** Listed in `docs/release.md` as a release
-step: the ADF on vAmigaWeb (or vAmiga / Denise) with the user's Kickstart
+step: the work disk on vAmigaWeb (or vAmiga / Denise) with the user's Kickstart
 1.3 on an A500 configuration: start blitz2, compile and run one program
 from the editor. Whether vAmigaWeb accepts a user's Kickstart 1.3 ROM and
 an ADF was not checked (E1); the first run of the step finds out, and a
@@ -329,3 +487,80 @@ Kommentar-Änderungen brauchen wir keine Abnahmeläufe" (decisions entry
 other comment-only batches, not a general rule, D-001). Here: the
 BUG(orig) marker commits need only the agent's targeted checks; the
 release commit itself still gets the full acceptance (group 6).
+
+## Later decisions of the user that bear on this change
+
+Recorded after the plan of 2026-12-05 (decisions repository; quoted, not
+reworded; the consequences are the planner's reading):
+
+- `rounds/first-release/decisions.md`, "2026-12-06 compiler-static-library:
+  Q1, Q3, Q5, Q7": "(a) Vor 2.10-c1 (Recommended)" (the static library
+  before the release, then `acidlibs-on-demand`, then this packaging);
+  Q5 "(a) Nur im LHA (Recommended)": `blitz2-compiler` in the LHA only,
+  not on the ADF. For the floppy, replaced by the next entry (a later
+  answer for the same case); the LHA keeps it.
+- `rounds/issues-2026-12/decisions.md`, "2026-12-12 acidlibs-on-demand:
+  speed and crash analyses", follow-up: `blitz2-compiler` not on the work
+  disk but on a second "Extras" disk so that `defaultdbug` fits, the
+  compiler as a `.library` later (#1277, #1278): "Ja, das ist sinnvoll".
+  D2a.
+- `rounds/first-release/decisions.md`, "2026-12-05 acidlibs-on-demand:
+  Q1-Q4", Q4 "(a) Akzeptieren (Recommended)": a one-drive A500 asking for
+  the Blitz2 disk at every compile and at Help on a library token is
+  accepted and named in the release notes. Task 5.2.
+- `rounds/issues-2026-12/decisions.md`, "2026-12-12 acidlibs-on-demand:
+  levers against the memory gap", L3 (a remark in a counter-question):
+  "Durch das Nachladen der Libraries braucht man zwingend entweder ein
+  zweites Diskettenlaufwerk oder eine Festplatte. Ein Laden von BB2, Disk
+  wechseln und dort Programmieren ist dann nicht mehr möglich." Said for
+  L3; how the ReadMe words the requirement is answer B (design, "Answers to the open questions A-E").
+- `rounds/first-release/decisions.md`, "2026-12-06 Memory: 1.5 MiB
+  documented, 1 MB A500 the target; two findings as issues": "Wir
+  dokumentieren erstmal das Minimum von 1,5MiB, aber das Ziel sollte die
+  1MB A500-Kompatibilität sein". The site says "At least 1 MB" since
+  `acidlibs-on-demand` (`site/.../introduction/index.mdx`); #1282 ("Run
+  on a 1 MB Amiga 500") is open. answer B (design, "Answers to the open questions A-E").
+- `rounds/first-release/decisions.md`, "2026-12-10 Bundle of 26 questions
+  (part 1)", 26: "Erst direkt vor dem Release" (`coverage-ted-libs`
+  directly before the release); `rounds/issues-2026-12/decisions.md`,
+  "2026-12-13 Before/after the release: #1367, #1280; first-release in
+  parallel": "#1367 nach dem Release / #1280 vor dem Release /
+  first-release kann parallel gestartet werden"; "2026-12-13 #1309, #1335,
+  #1315: after the release": "Die drei Issues werden erst nach dem Release
+  angegangen". Task 5.1 (the preconditions of the release commit).
+- `rounds/first-release/decisions.md`, "2026-12-06 AB3 out of build and
+  tests until it is taken up again": `blitz2-ab3` and `ab3cli` are not
+  built; rule (1) of the round keeps them out of the release anyway.
+
+## Answers to the open questions A-E (2026-12-13)
+
+Recorded in the decisions repository, `rounds/first-release/decisions.md`
+(entries "first-release revision: A, D, E", "#1282 re-measured; the
+compile-time analysis; compilerlib trial judged").
+
+**A. `$VER:` in `blitz2-compiler`:** "Zu A: (a)" — `$VER: blitz2-compiler
+2.10-c1` too; task 2.6 sets three strings and its host test checks three
+programs.
+
+**B. The memory requirement in the ReadMe:** "B, Speicheranforderung im
+ReadMe: Option (a)" — the ReadMe states 1 MB if task 4.3 passes from the
+floppy on 512 + 512 KB, with a second floppy drive or a hard disk
+recommended (with one drive AmigaOS asks for the disk at every compile)
+and a note that large sources with many user libraries, such as the RWE
+set, want 1.5 MB, as with the original. #1282 is closed with the
+re-measurement of 2026-12-13 (decisions repository,
+`tasks/1282-remeasure.md`); `memory_a500` has ZOMBIES as a second source.
+
+**C. The compile time against the original:** analysed before the
+release (`tasks/compile-time-analysis.md`); five causes fixed (CREATE
+EXECUTABLE of memsrc 88 s -> 62 s, main 97b2ac32f). "Release-Notes: die
+verbleibende Zeit: Ja, nennen" — the release notes name the remaining
+compile time against BB2 2.10. -O2 for the compiler is being measured
+again (floppy and RAM, `tasks/o2-measurement.md`); the sizes in this
+design follow the build in any case (the release target checks the fit).
+
+**D. `$VER:` and `PREV_INTENDED`:** "Ja, `$VER:` braucht kein
+PREV_INTENDED" — as Q8 says.
+
+**E. compilerlib-routine-linking:** "Zu E: Nach dem Release" — not part
+of the first release.
