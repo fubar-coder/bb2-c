@@ -73,10 +73,14 @@ one they need): ted, acidlibs, deflibs, defaultdbug and userlibs. Every
 compile and every Help press on a library command reads Blitz2:
 again, so Blitz2: must stay available while you work.
 
-Working from the floppy, in a Shell (or CLI):
+Working from the floppy, a double-click on the icon blitz2 of the disk
+BB2C is enough, or BB2C:blitz2 in a Shell (or CLI): when Blitz2: is not
+assigned, blitz2 assigns it to its own drawer (here BB2C:) until the
+next reboot; an existing Blitz2: is left as it is. On AmigaDOS 1.3, a
+blitz2 found through the command path cannot tell its drawer and asks
+for the assign. To make it yourself (blitz2-compiler needs it too):
 
   assign Blitz2: BB2C:
-  Blitz2:blitz2
 
 With one drive AmigaOS asks for the disk BB2C at every compile and at
 Help on a library command; keep your sources on another disk or in RAM:
@@ -86,9 +90,10 @@ From a copy on a hard disk:
 
   assign Blitz2: Work:Blitz2
 
-(the drawer you copied the files to). To make the assign at every
-start, put the line into S:User-Startup on AmigaOS 2.0 and later, or
-into S:Startup-Sequence (before LoadWB) on AmigaOS 1.3. Install and
+(the drawer you copied the files to; blitz2 makes it itself when it is
+missing, as from the floppy). To make the assign at every start, put
+the line into S:User-Startup on AmigaOS 2.0 and later, or into
+S:Startup-Sequence (before LoadWB) on AmigaOS 1.3. Install and
 Install-Shell do this for you on 2.0 and later.
 
 

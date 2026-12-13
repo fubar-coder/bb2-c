@@ -50,6 +50,7 @@ std::vector<std::string> check_readme(const std::string &text, const std::string
         "bb2c-" + version + ".adf", "bb2c-" + version + "-extras.adf", "bb2c-" + version + ".lha",
         "BB2C-Extras",                              // the two disks
         "assign Blitz2: BB2C:",                     // the assign for the floppy
+        "assigns it to its own drawer",             // the launcher's assign (#1376)
         "asks for the disk BB2C at every compile",  // one drive
         "blitz2-compiler -s",                       // how to run blitz2-compiler
         "Requirements",
