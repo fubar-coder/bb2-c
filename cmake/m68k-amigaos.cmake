@@ -38,6 +38,9 @@ set(CMAKE_CXX_COMPILER ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-g++)
 set(CMAKE_AR         ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc-ar)
 set(CMAKE_RANLIB     ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc-ranlib)
 set(VASM             ${AMIGA_TOOLCHAIN_PREFIX}/bin/vasmm68k_mot)
+# the toolchain's LhA (LHa for UNIX): only the release target packs with it
+# (cmake/release.cmake); not checked here, the default build does not need it
+set(LHA              ${AMIGA_TOOLCHAIN_PREFIX}/bin/lha)
 
 set(CMAKE_C_FLAGS_INIT          "-m${AMIGA_CPU} -noixemul")
 set(CMAKE_CXX_FLAGS_INIT        "-m${AMIGA_CPU} -noixemul")
