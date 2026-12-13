@@ -17,7 +17,8 @@
 // emission, the counted nodes' limit (the 65th is exprtree_overflow), the
 // bound of the arena (EXPRTREE_NODES is never reached), the further
 // blocks beyond the static one (and "Out of Memory" without them), the
-// reset, and
+// reset, that a cleared allocation (exprtree_zalloc) is zero in its size
+// and leaves the next allocation alone, and
 // that the walk's stack does not grow along a chain of one precedence
 // (100 000 operators).
 #include <csetjmp>
@@ -346,6 +347,30 @@ TEST_CASE("exprtree: the arena is empty after an expression and after a reset", 
     CHECK(exprtree_live() == 0);
     CHECK(exprtree_pending() == 0);
     CHECK(exprtree_top() == nullptr);
+}
+
+TEST_CASE("exprtree: a cleared allocation is zero in its size", "[exprtree]")
+{
+    for (unsigned size : { 1u, 2u, 3u, 6u, 24u, 46u, 166u }) {
+        CAPTURE(size);
+        exprtree_reset();
+        unsigned char *dirty = static_cast<unsigned char *>(exprtree_alloc(512));
+        for (unsigned i = 0; i < 512; i++)
+            dirty[i] = 0xa5;
+        exprtree_reset();
+        unsigned char *p = static_cast<unsigned char *>(exprtree_zalloc(size));
+        unsigned char *q = static_cast<unsigned char *>(exprtree_alloc(1));
+
+        REQUIRE(p == dirty);
+        CHECK(q >= p + size);
+        for (unsigned i = 0; i < size; i++)
+            if (p[i] != 0) {
+                CAPTURE(i);
+                FAIL_CHECK("byte not cleared");
+            }
+        CHECK(q[0] == 0xa5);
+    }
+    exprtree_reset();
 }
 
 TEST_CASE("exprtree: 64 counted nodes, the 65th is the overflow", "[exprtree]")
