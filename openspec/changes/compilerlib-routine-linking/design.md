@@ -428,3 +428,19 @@ the trial builds):
   (spec `compiler/library-loading`: "Only the headers of acidlibs stay
   resident", the entry table and the tokejsr table built at load).
 - **Tables from BB2 source:** #1372 (same format, D3).
+
+## Findings of the implementation
+
+- **The header's padding (task 1.3).** The section `.blitzlib.head` is
+  aligned to 4 with `-fdata-sections`, so it can end up to 2 bytes behind
+  the end of the token table (compilerlib: the table ends at $266, the
+  section at $268). `blitzlib units` lets the header section run into the
+  code when those bytes are 0 and starts the coverage of refusal 1 behind
+  it; blitz2's code start (`codeoff`, the end of the token table) is
+  unchanged and is the start of the table's code length and CRC.
+- **Refusal 4 on real toolchain output (task 1.4).** A scratch edit of
+  compilerlib with `bsr.w _q48mull` in `q48sub` (another section) leaves
+  the library unbuilt: `refusal 4: RELRELOC16 reference at $3FC in unit
+  .text.bl_asm_q48add to .text.bl_asm_q48mull`. objdump calls the
+  PC-relative relocation of the Amiga hunk object `RELRELOC16`; every
+  type other than `RELOC32` counts.
