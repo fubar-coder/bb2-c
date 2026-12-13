@@ -130,8 +130,8 @@ blitz2-compiler.
 
 3. Install-Installer, a script for Commodore's Installer (not part of
    this release; it comes with AmigaOS 2.1 and later), with the same
-   steps; it adds the assign with the Installer's own S:User-Startup
-   entry:
+   steps; it makes the drawer with an icon, assigns Blitz2: at once and
+   adds the assign with the Installer's own S:User-Startup entry:
 
      Installer Install-Installer
 
