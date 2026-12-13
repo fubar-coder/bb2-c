@@ -4580,25 +4580,34 @@ and removes both sessions (#1068, the size suffix `.s`: now the case
 `tests/memory/` (spec `testing/memory-measurement`): the port's `blitz2`
 and the CD's original BB2 2.10, each started from the CLI on the `a500`
 machine with 512 KB chip and 512 KB slow memory (Kickstart 1.3, booted
-cold), load the committed source `memsrc.bas` (tokenised in the build) and
-CREATE EXECUTABLE it; the driver `memdrv` (`memdrv.c`, linked with
-libnix13) samples the free memory. Three tests, label `originals`:
+cold), load a source and CREATE EXECUTABLE it; the driver `memdrv`
+(`memdrv.c`, linked with libnix13) samples the free memory. Two sources:
+the committed `memsrc.bas` (tokenised in the build) and the CD's
+`BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2` (21,564 bytes; the port's lead over
+the original is smallest at the lowest point of its compile, 1.3 to
+1.7 KB). `ZOMBIES.BB2.XTRA` names `df0:ZOMBIES`
+as the executable path, which raises a "No disk present" requester; the
+sessions get a copy of it that `bytepatch` makes with `RAM:` there (it
+checks the bytes it replaces; the CD file stays). Three tests, label
+`originals`:
 
-* `memory_a500_run` (the fixture of the other two) runs both sessions and
-  writes the samples to `build/amiga/tests/memory/` (`memory-port.log`,
-  `memory-orig.log`, the table `memory.txt`): after boot, after the start
-  (`started`), with the source loaded (`loaded`), after CREATE EXECUTABLE
-  (`compiled`; its `lowtotal` is the lowest point of the compile), each
-  with chip, fast, the largest blocks and the lowest total since the
-  previous sample. It fails when a session writes no samples or the
-  original does not reach every one.
-* `memory_a500` judges the criterion: the port has at least as much free
-  memory (chip and fast together) as the original with the source loaded
-  and after CREATE EXECUTABLE, and its compile finishes; a miss names the
-  point and the difference in KB.
+* `memory_a500_run` (the fixture of the other two) runs the four sessions
+  (two sources, port and original) and writes the samples to
+  `build/amiga/tests/memory/` (`memory-SOURCE-port.log`,
+  `memory-SOURCE-orig.log`, SOURCE `memsrc` or `zombies`, and the table
+  `memory.txt`): after boot, after the start (`started`), with the source
+  loaded (`loaded`), after CREATE EXECUTABLE (`compiled`; its `lowtotal` is
+  the lowest point of the compile; logged, not judged: it varies with the
+  sampling), each with chip, fast, the largest blocks
+  and the lowest total since the previous sample. It fails when a session
+  writes no samples or the original does not reach every one.
+* `memory_a500` judges the criterion for each source: the port has at least
+  as much free memory (chip and fast together) as the original with the
+  source loaded and after CREATE EXECUTABLE, and its compile finishes; a miss names the source, the point
+  and the difference in KB.
 * `memory_a500_broken`, the check with broken input: the same judgement
-  with the port's figures lowered by 1 MB must report the shortfall at
-  both points.
+  with the port's figures lowered by 1 MB must report the shortfall at both
+  points of both sources.
 
 Without the CD or the emulator the run is skipped, and so are the other
 two (no samples).
