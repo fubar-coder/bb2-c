@@ -99,9 +99,19 @@ set(BLITZLIB_OPTIMIZE_speed -O2 -fno-tree-scev-cprop
 	-fno-inline-small-functions -fno-inline-functions)
 
 # the compiler options of every library, before and after the profile
-# (also used by the compile tests of the shadow headers, CMakeLists.txt)
+# (also used by the compile tests of the shadow headers, CMakeLists.txt).
+# -mregparm=2: a C function of a library takes its first two integer
+# arguments in d0/d1 and its first two pointers in a0/a1 (#1371; smaller
+# and faster than the stack).  The Blitz calling convention stays: the
+# entries, init/finit, the error checks, tokejsr/ALibJsr and the
+# __entrypoint routines have BL_REG on every parameter (or none), which
+# wins over regparm; NDK calls go through the inline headers, libgcc's
+# calls keep the stack.  Not more than 2: with 4 the fourth pointer goes
+# to a3, the Blitz string pointer (-ffixed-a3 does not keep the compiler
+# from it)
 set(BLITZLIB_OPTIONS_BEFORE
 	-fomit-frame-pointer
+	-mregparm=2
 	-ffixed-a3 -ffixed-a4 -ffixed-a5   # Blitz string pointer/locals/globals (blitzlib.h)
 	-fno-toplevel-reorder          # token table in definition order
 	-ffreestanding -fno-tree-loop-distribute-patterns)   # no libc: no memset/memcpy calls

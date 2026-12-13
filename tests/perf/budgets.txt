@@ -894,6 +894,20 @@
 # budgets: six runs of one build do not show their spread between builds
 # (bmath.pokeb 93.4 in that build, 95.3 in a clean one). bgfx.bblit8u from
 # those six runs (35906~17, raised: it went over 35892~12 in two of them).
+# The libraries built with -mregparm=2 (#1371; 2026-12-13): the commands
+# that got faster against the prev build (main 3a00bc02c, two runs each;
+# at least 2 cycles and 0.5 %): 9 plain lines from two runs of ctest
+# --preset perf (the larger value plus 1 %, rounded up, plus 3) and the
+# "B~T" lines binput.joyb, binput.rawstatus and btrk.ciaint from six runs
+# (B the highest value, the tolerance kept); before -> after cycles per
+# call: bcopfx.redocolsplit 36742.8 -> 31458.7, bcopfx.docolsplit
+# 50340.2 -> 46234.1, bbomb.erasebullet 1213.4 -> 1087.0,
+# bbomb.drawbullet 1171.7 -> 1050.2, btrk.playtracker 3647.3 -> 3332.3,
+# btrk.ciaint 5152.5 -> 4769.3, btrk.trackplay 17203.3 -> 16873.7,
+# bstr.str 4091.2 -> 3916.5, bfx.zoomx4 453176.0 -> 436834.0, bgfx.printq
+# 18778.7 -> 18539.7, binput.rawstatus 148.5 -> 146.1, binput.joyb 180.7
+# -> 178.0. binput.volume (207.1 -> 204.6) and bmath.mixmulc (192.8 ->
+# 190.8) keep theirs (the rule gives no lower value).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -917,8 +931,8 @@ bbblit.tblockimage           2537     2696.3  TBlockImage img,0,96,32 (6 planes 
 bbblit.btblockimage4u       33040    33089.8  BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0 : BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0 : UnBuffer 1
 bbomb.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bbomb.starfield             11162     7499.5  DrawStarField stars,plane (64 stars, speeds 40 to 120, 320 x 256 plane)
-bbomb.drawbullet             1187      497.0  DrawBullet b,101,50 (a bitmap of 4 planes)
-bbomb.erasebullet            1231      497.0  EraseBullet b,101,50
+bbomb.drawbullet             1064      497.0  DrawBullet b,101,50 (a bitmap of 4 planes)
+bbomb.erasebullet            1101      497.0  EraseBullet b,101,50
 bbomb.killinvader            1793     1542.3  KillInvader spr,5,2,112 (four sprite images, 8 rows)
 bchunky.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
 bchunky.raycast1              224      210.7  RaycastSky 0,100,1,37,tx (height 1)
@@ -927,8 +941,8 @@ bchunky.raycast100           4141     4090.7  RaycastSky 0,100,100,37,tx (height
 bchunky.raycast200           8100     8006.7  RaycastSky 0,100,200,37,tx (height 200)
 bchunky.c2p320            6304549  6367034.1  ChunkyToPlanar 0,0 (320 x 256 chunky into 320 x 256 x 8, contiguous planes)
 bcopfx.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
-bcopfx.docolsplit           50849    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
-bcopfx.redocolsplit         37113    25432.3  RedoColSplit &c(0),50,0 (50 lines)
+bcopfx.docolsplit           46700    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
+bcopfx.redocolsplit         31777    25432.3  RedoColSplit &c(0),50,0 (50 lines)
 bcopfx.coppermove             409      279.7  CopperMove $180,$fff
 bcompilerlib.emptylong          3          -  the empty loop again, 150000 iterations (the subtraction)
 bcompilerlib.load              36          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
@@ -977,7 +991,7 @@ bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in f
 bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
 bfx.emptylong                   3          -  the empty loop again, 150000 iterations (the subtraction)
 bfx.zoomx2                 820362   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
-bfx.zoomx4                 457710   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
+bfx.zoomx4                 441206   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
 bfx.zoomx8                 443394   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
 bfx.zoomxy               12490107 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
 bfx.reducex2               972953   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
@@ -1037,7 +1051,7 @@ bgfx.copybitmap           376154   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
 bgfx.showf                   629      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
 bgfx.showb                   653      654.1  ShowB 6,8,8
 bgfx.shapespritehit          377      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
-bgfx.printq                18978    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
+bgfx.printq                18729    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
 bgfx.printf                21258    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
 bgfx.show                     578      589.4  Show 0
 bgfx.showxy                   604      595.9  Show 0,8,8
@@ -1048,9 +1062,9 @@ bgfx.useslice                  74       69.3  Use Slice 0
 binput.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
 binput.joyx                   154      173.7  c=Joyx(1)
 binput.joyy                   167      186.7  c=Joyy(1)
-binput.joyb                 181~4      179.2  c=Joyb(1)
+binput.joyb                 178~4      179.2  c=Joyb(1)
 binput.joyr                   169      376.7  c=Joyr(1)
-binput.rawstatus            149~5      145.7  c=RawStatus($45)
+binput.rawstatus            147~5      145.7  c=RawStatus($45)
 binput.inkey                  604      601.7  r$=Inkey$
 binput.mousex                88~4       87.2  c=MouseX
 binput.mousey                  92       86.7  c=MouseY
@@ -1201,7 +1215,7 @@ bstr.asg_s                   1227     1367.5  r$=a$
 bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
-bstr.str                     4135     4131.5  r$=Str$(a)
+bstr.str                     3959     4131.5  r$=Str$(a)
 bstr.val                     1633     1927.0  c=Val(n$)
 bstr.len                       65      731.0  c=Len(a$)
 bstr.chr                      411      411.0  r$=Chr$(65)
@@ -1234,9 +1248,9 @@ bstr.instrv                  2044     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
-btrk.ciaint               5163~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
-btrk.playtracker             3687     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
-btrk.trackplay              17370    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
+btrk.ciaint               4770~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
+btrk.playtracker             3369     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
+btrk.trackplay              17046    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
 bzone.zonerect                291      437.2  r=Zone(5,5) (zone 0, a rectangle)
