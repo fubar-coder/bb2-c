@@ -5,7 +5,7 @@
 # library list (asmlibs.c, loadlibs), in both modes.  `blitzlib numbers`
 # checks that its number and tokens are free in acidlibs and deflibs.
 set(COMPILERLIB_DIR ${CMAKE_CURRENT_BINARY_DIR} CACHE INTERNAL "the BigLib compilerlib.big")
-blitz_library(compilerlib compilerlib.c)
+blitz_library(compilerlib UNITS compilerlib.c)
 biglib_join(compilerlib_big ${CMAKE_CURRENT_BINARY_DIR}/compilerlib.big
 	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj
 	CHECK ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs)

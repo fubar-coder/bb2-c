@@ -1,4 +1,4 @@
-# blitz_library(NAME [VARIANT DIR] [OBJ PATH] [OPTIMIZE PROFILE] SOURCES...
+# blitz_library(NAME [VARIANT DIR] [OBJ PATH] [OPTIMIZE PROFILE] [UNITS] SOURCES...
 #               [CHECK FILES...])
 # - one Blitz Basic 2 library from C
 #   OPTIMIZE PROFILE  the optimisation flags (BLITZLIB_OPTIMIZE_PROFILE,
@@ -14,6 +14,13 @@
 #                 directory), e.g. in the userlibs directory of a variant
 #   CHECK FILES   in the same step: its number is in none of FILES (the
 #                 acidlibs and deflibs it is loaded with; blitzlib numbers)
+#   UNITS         the library is linked by units (change
+#                 compilerlib-routine-linking): its sources compiled with
+#                 -ffunction-sections -fdata-sections (one section per
+#                 function and object, a unit each) and its link with a
+#                 map, NAME.map beside NAME.linked.  Off for every library
+#                 but compilerlib and the test library libs/tests/unitlib,
+#                 so that the others stay byte for byte as they are
 #   ALLOW33       the library may have the number 33, which is reserved for
 #                 literallib (#1018): RIDosLib of the RWE variants
 #                 (blitzlib check/numbers --allow-33)
@@ -149,7 +156,7 @@ set(BLITZLIB_ASM_SECTIONS_CHECK ${CMAKE_CURRENT_LIST_DIR}/check-asm-sections.cma
 cmake_path(NORMAL_PATH BLITZLIB_ASM_SECTIONS_CHECK)
 
 function(blitz_library name)
-	cmake_parse_arguments(PARSE_ARGV 1 arg "ALLOW33" "VARIANT;OBJ;CMDREF;OPTIMIZE" "CHECK")
+	cmake_parse_arguments(PARSE_ARGV 1 arg "ALLOW33;UNITS" "VARIANT;OBJ;CMDREF;OPTIMIZE" "CHECK")
 	if(NOT arg_OPTIMIZE)
 		set(arg_OPTIMIZE size)
 	endif()
@@ -174,6 +181,13 @@ function(blitz_library name)
 		target_compile_options(${name} PRIVATE -freorder-blocks-algorithm=stc)
 	endif()
 	set(linked ${CMAKE_CURRENT_BINARY_DIR}/${name}.linked)
+	set(map)
+	set(mapfile)
+	if(arg_UNITS)
+		target_compile_options(${name} PRIVATE -ffunction-sections -fdata-sections)
+		set(mapfile ${CMAKE_CURRENT_BINARY_DIR}/${name}.map)
+		set(map -Wl,-Map=${mapfile})
+	endif()
 	set(obj ${CMAKE_CURRENT_BINARY_DIR}/${name}.obj)
 	if(arg_OBJ)
 		set(obj ${arg_OBJ})
@@ -235,14 +249,14 @@ function(blitz_library name)
 	endforeach()
 	list(JOIN sources "|" sources)
 	add_custom_command(OUTPUT ${obj}
-		BYPRODUCTS ${cmdref_files}
+		BYPRODUCTS ${cmdref_files} ${mapfile}
 		COMMAND ${CMAKE_COMMAND} -DSOURCES=${sources} -P ${BLITZLIB_ASM_SECTIONS_CHECK}
 		COMMAND ${BLITZLIB} entrypoints --objdump ${CMAKE_OBJDUMP} $<TARGET_FILE:${name}>
 			--asm $<TARGET_OBJECTS:${name}_asm>
 		COMMAND ${BLITZLIB} regparm --with $<TARGET_OBJECTS:${name}_asm>
 			--without $<TARGET_OBJECTS:${name}_asm0>
 		COMMAND ${CMAKE_C_COMPILER} -m${AMIGA_CPU} -noixemul -nostartfiles -nostdlib
-			-Wl,-T,${BLITZLIB_LD}
+			-Wl,-T,${BLITZLIB_LD} ${map}
 			-Wl,--whole-archive $<TARGET_FILE:${name}> -Wl,--no-whole-archive -lgcc
 			-o ${linked}
 		COMMAND ${CMAKE_STRIP} -o ${obj} ${linked}
