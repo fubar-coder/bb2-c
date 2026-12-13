@@ -73,7 +73,8 @@
 #   perfbudget the benchmark of the libraries (tests/perf): the cycles per
 #              call from the programs' output
 #   epcheck    the __entrypoint routines of a library (BLITZ_ENTRYPOINT):
-#              a6 kept, no call or jump into them, not folded (objdump text)
+#              a6 kept, no call or jump into them, not folded (objdump text;
+#              the data labels of the compiler's assembler output)
 #   siteexamples  the Blitz Basic examples of the website (fenced blocks) and
 #              their manifest (tests/site-examples)
 #   testtoml   the strict TOML subset of the run configuration of the Blitz
