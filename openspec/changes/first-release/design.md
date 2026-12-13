@@ -40,7 +40,7 @@ estimates marked:
 | `defaultdbug` (not built yet; the CD's is 32032, estimate 32-40 KB) | ~32032 | 67-84 |
 | `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` | 36954 | 80 |
 | `blitz2.info`, `ReadMe.info` | 779 | 4 |
-| `ReadMe`, `Install`, `Install-Installer` (estimates) | ~13500 | ~33 |
+| `ReadMe`, `Install`, `Install-Shell` (estimates) | ~13500 | ~33 |
 | `userlibs` (drawer) | | 1 |
 | total | | about 1,427-1,444 of 1,756 (about 150 KB free) |
 
@@ -193,9 +193,11 @@ would read the wrong disk).
 analyses"). The work disk holds everything a session with the editor
 reads (Context, "The names"): `blitz2`, `ted`, `acidlibs`, `deflibs`,
 `defaultdbug`, `userlibs/`, the icons, the licence files, `ReadMe`,
-`Install`, `Install-Installer`. The Extras disk holds `blitz2-compiler`,
-`LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §6: the licence goes with
-each copy of the object code) and the same `ReadMe` (one template). In
+`Install` (the Installer script) and `Install-Shell` (the AmigaDOS
+script). The Extras disk holds
+`blitz2-compiler`, `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §6:
+the licence goes with each copy of the object code), the same `ReadMe`
+(one template) and the icons `Disk.info` and `ReadMe.info`. In
 the LHA `blitz2-compiler` is in `Blitz2/` beside `blitz2`, because the
 launcher runs `Blitz2:blitz2-compiler` (`launcher.c`); the LHA's drawer
 `Extras` keeps the RWE userlibs of Q5 (a drawer of that name, not the
@@ -255,12 +257,13 @@ Question B: the recorded "1.5 MiB for now" and #1282).
 **D7. Contents.** `blitz2`, `ted`, `acidlibs`, `deflibs` of the default
 variant (rule (2): built here, needed for parity) and, by Q1,
 `defaultdbug` built with the port's `blitz2-compiler`; `blitz2-compiler`
-on the Extras disk and in the LHA (D2a); the icons of Q3; `LICENSE` and
+on the Extras disk and in the LHA (D2a); the icons of Q3 and of the
+user's Amiberry test ("Later decisions"); `LICENSE` and
 `RUNTIME-LIBRARY-EXCEPTION` (GPL-3.0 §4 and §6: the licence text goes
 with the object code; the Corresponding Source is offered by the link to
 the tagged commit in the ReadMe, §6 (d)); an empty `userlibs` drawer
 (blitz2 reads `blitz2:userlibs/`; the manual's step 3); the scripts
-`Install` and `Install-Installer` (Q6); a `ReadMe` in English (CLAUDE.md,
+`Install` (Installer) and `Install-Shell` (AmigaDOS) (Q6); a `ReadMe` in English (CLAUDE.md,
 "All texts in the repository ... are English"). The LHA additionally
 holds the drawer `Extras` (Q5). The test library `testlib` and the test
 program `tedstub-c` are test infrastructure (`docs/libs/variants.md`:
@@ -305,14 +308,14 @@ the new layout without `blitz2-compiler` on the work disk is one more
 such change.
 `Point: a release test times out on the floppy — L2 Possible / I2 Medium / E3 Proven (reports/timing.md) → Plan`
 
-**D11. `Install` and the Extras disk (revision 2026-12-13).** `Install`
+**D11. `Install-Shell` and the Extras disk (revision 2026-12-13).** `Install-Shell`
 copies the drawer it is started from (the work disk, or the LHA's
 `Blitz2/` with `blitz2-compiler` and `Extras/`); started from the work
 disk it then copies `BB2C-Extras:blitz2-compiler` into DEST (AmigaDOS
 asks for the disk; when the user cancels, the script says that
-`blitz2-compiler` was not copied and goes on). `Install-Installer` the
-same.
-`Point: Install copies blitz2-compiler from the Extras disk — L2 Possible / I2 Medium / E2 Reasoned → Plan`
+`blitz2-compiler` was not copied and goes on). `Install` (the Installer
+script) the same.
+`Point: Install-Shell copies blitz2-compiler from the Extras disk — L2 Possible / I2 Medium / E2 Reasoned → Plan`
 
 ## Risks / Trade-offs
 
@@ -419,19 +422,19 @@ work disk is the 2.10 set; the LHA holds the files of both disks plus
 the drawer `Extras` (D2a).
 
 **Q6 (b)+(c): installation.** A drawer to copy and the ReadMe's steps,
-plus an AmigaDOS script `Install` (`.key DEST/A`; `MakeDir`, `Copy`,
+plus an AmigaDOS script `Install-Shell` (`.key DEST`; `MakeDir`, `Copy`,
 `Search` for an existing `Assign Blitz2:` line, `Echo >> S:User-Startup`
 on 2.0 and later, on 1.3 the line is printed for the user) and an
-Installer script `Install-Installer` for users who have Commodore's
+Installer script `Install` for users who have Commodore's
 Installer. No Installer binary is shipped. The planner read rule 6 (D-051, then D-002:
 "build, tests and tools") as not covering the scripts, which are files of
 the product that run on the Amiga; the user chose (b) and (c) on that
-basis. `Install` is tested in the emulator on both machines into `TEST:`
-with `S:` assigned to a copy in `TEST:`; `Install-Installer` on the A1200
+basis. `Install-Shell` is tested in the emulator on both machines into `TEST:`
+with `S:` assigned to a copy in `TEST:`; `Install` on the A1200
 session only, which has the Installer of Workbench 3.1 (`Utilities/Installer`
 44.10), and only as far as that Installer can be run unattended; where it
 cannot, the coordinator is told and the script is named untested in the
-ReadMe. The `Install` script copies the drawer including `Extras`, and
+ReadMe. The `Install-Shell` script copies the drawer including `Extras`, and
 `blitz2-compiler` from the Extras disk when started from the work disk
 (D11).
 
@@ -531,6 +534,19 @@ reworded; the consequences are the planner's reading):
 - `rounds/first-release/decisions.md`, "2026-12-06 AB3 out of build and
   tests until it is taken up again": `blitz2-ab3` and `ab3cli` are not
   built; rule (1) of the round keeps them out of the release anyway.
+- `rounds/first-release/decisions.md`, "2026-12-13 The user's Amiberry
+  test: icons, names, the installer, examples, DRIVES": "Zu 2: Option
+  (b)": the Installer script is named `Install`, the AmigaDOS script
+  `Install-Shell`; "Beide Disketten sollen Disk.info bekommen"; agreed in
+  the same test: `ReadMe.info` with `SYS:Utilities/More` (its original
+  default tool `blitz2:blitz2` asks for the volume `blitz2` before the
+  installation), icons for the install scripts, `cd` in the ReadMe, the
+  drawer icon (`makedir` with `(infos)`) and `makeassign`; "Zu 3: Wenn
+  das üblich so ist, dann würde ich das so lassen wie es ist": the Novice
+  level keeps the Installer's destination. This replaces Q3's "No disk
+  icon" and its unchanged `ReadMe.info` (a later answer for the same
+  case); `blitz2.info` stays unchanged. Findings: "The icons and the
+  install scripts after the Amiberry test".
 
 ## Answers to the open questions A-E (2026-12-13)
 
@@ -621,3 +637,30 @@ was changed accordingly (commit "Install of the release works on AmigaDOS
 1.3 and in a Shell script"). `Version N` names a file on 2.0 and later;
 `Version exec.library 36` is the test of the system. The Installer: see
 `reports/installer.md`; the memory: `reports/memory.md`.
+
+**The icons and the install scripts after the Amiberry test
+(2026-12-13).** The icons are made in the build by the host tool
+`tools/wbicon` (logic `tools/lib/wbicon`, rule 6) from the original ReadMe
+icon `archive/sources/ted-1.1/README.info`: its image for every new icon,
+since the archive has no disk or script icon of its own
+(`reports/icons.md` lists each icon). Workbench 1.3 and 3.1 both have the
+default tools `SYS:Utilities/More`, `SYS:System/DiskCopy` (also the
+default tool of their own disk icons) and `C:IconX`; 3.1 has
+`SYS:Utilities/Installer` (read on the hardfiles with `hdftool`, checked
+again by the emulator test). IconX on both systems runs a project's
+script with the icon's drawer as the current directory, passes a second
+selected icon's path as the argument and closes its window after
+`DELAY` ticks (1/50 s; about 2.5 s without the tool type): so
+`Install-Shell` takes `.key DEST` (not `/A`) and, started without DEST
+(its icon alone), says how to start it from a Shell; its icon has
+`DELAY=750` (15 s) to keep that text readable. Both scripts leave the
+installation files (`Disk.info`, `Install`, `Install-Shell` and their
+icons) out of the installed drawer (copied, then deleted there). `memdrv`
+got the steps `icon`, `wbrun` and `wbdone` to read icons through
+`icon.library` and to start a project's default tool as Workbench does.
+The Installer of 3.1 writes the `startup` entry into the boot volume's
+`S:User-Startup` also when `S:` is assigned elsewhere (seen in a one-off
+session with a writable copy of the Workbench hardfile, not committed:
+the whole Novice run went through and appended `;BEGIN Blitz2`,
+`Assign Blitz2: "TEST:Blitz2"`, `;END Blitz2`); the committed test on the
+read-only Workbench cancels that write (`reports/installer.md`).

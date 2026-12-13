@@ -38,15 +38,18 @@ crash analyses": "Ja, das ist sinnvoll").
   `deflibs` of the default variant `bb2-2.10`, the debugger module
   `defaultdbug` built with the port's `blitz2-compiler` from
   `dhandler.bb2` (put into git as `archive/sources/dhandler-2.10/`; Q1),
-  the icons `blitz2.info` and `ReadMe.info` from `archive/sources/` (Q3),
+  the icons `blitz2.info` from `archive/sources/` and `Disk.info`,
+  `ReadMe.info`, `Install.info`, `Install-Shell.info` made from the
+  original ReadMe icon there (Q3, the user's Amiberry test),
   the licence files `LICENSE` and `RUNTIME-LIBRARY-EXCEPTION`, a short
   read-me in English, an empty drawer `userlibs`, an AmigaDOS script
-  `Install` and an Installer script `Install-Installer` (no Installer
+  `Install-Shell` and an Installer script `Install` (no Installer
   binary; Q6).
 - Extras disk: `blitz2-compiler` (the command-line compiler, which the
-  original did not have), the licence files and the read-me. The launcher
+  original did not have), the licence files, the read-me and the icons
+  `Disk.info` and `ReadMe.info`. The launcher
   runs `Blitz2:blitz2-compiler`; floppy users run it from the Extras disk
-  or copy it into `Blitz2:`; `Install` copies it.
+  or copy it into `Blitz2:`; `Install` and `Install-Shell` copy it.
 - LHA: the drawer `Blitz2/` with the files of the work disk and
   `blitz2-compiler`, and `Blitz2/Extras/` with the RWE userlibs and their
   variants (Q5). No online help (Q2), no examples (Q4), assign `Blitz2:`
@@ -124,10 +127,11 @@ No original bug is fixed here (rule 4 does not apply).
 
 - `tools/lib/hdf/` (`hdf.c`, `hdf.h`), `tools/hdftool/` (`cmd_hdf.cpp`,
   `cmds.h`, `main.cpp`, README), `tools/tests/test_hdf.cpp`, the help
-  test of `hdftool`.
+  test of `hdftool`; `tools/lib/wbicon/` and `tools/wbicon/` (the icons of
+  the packages, made from the original ReadMe icon), `tools/tests/test_wbicon.cpp`.
 - New `cmake/release.cmake` (the target, the staging, the calls of
   `hdftool` and `lha`), `cmake/release/` (the ReadMe template, the
-  `Install` and `Install-Installer` scripts), included from the top-level
+  `Install` and `Install-Shell` scripts), included from the top-level
   `CMakeLists.txt`; `cmake/m68k-amigaos.cmake` (the `lha` path next to
   `VASM`); `CMakePresets.json` (test preset `release`).
 - New tests in `tests/release/` (registration, the emulator jobs);
