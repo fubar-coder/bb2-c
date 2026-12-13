@@ -3341,13 +3341,12 @@ the second writes the executable into buffers of exactly those sizes. The
 measuring pass reads no library code (change `acidlibs-on-demand`,
 design D15), so a wrong measurement does not always show in the
 executable: too small a size fails the compile, too large a one is
-invisible to the prev comparison. The size check catches both:
+invisible to the prev comparison. The size check catches both. The
+configure preset `amiga` (and `amiga-cov`, which inherits it) sets the
+CMake option `BLITZ2_SIZECHECK` to `ON`; outside the presets its default
+is `OFF`.
 
-```
-cmake --preset amiga -DBLITZ2_PREV=<commit> -DBLITZ2_SIZECHECK=ON
-```
-
-With `BLITZ2_SIZECHECK` on (default `OFF`), `tedstub-c`, the compiler of
+With `BLITZ2_SIZECHECK` on, `tedstub-c`, the compiler of
 the test runs, links `blitz2_core_sizecheck`, the core compiled with the
 define `BLITZ2_SIZECHECK` (`programs/blitz2/src/sizecheck.h`); `ted` and
 `blitz2-compiler` always link `blitz2_core` without it. After a compile
