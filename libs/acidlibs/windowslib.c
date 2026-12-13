@@ -118,6 +118,10 @@
  *   the shared port and dropped the whole event list in the original: the
  *   events of the other windows were lost too.  Here only the messages
  *   and events of the closed window go (as AmiBlitz3's windowslib does).
+ * Fixed (intended deviation, #1381): a click on a cycling text gadget
+ *   (gadgetslib) drew the next part over the old one: a shorter part left
+ *   the tail of a longer one ("Organgle").  The text area is cleared
+ *   before the redraw (cyclegadget.h).
  * DIFF:
  *   - err6/err7 (invalid input/output window) are jumps from the normal
  *     code into the error check area in the original (cut away without
@@ -150,6 +154,7 @@
 #include <proto/graphics.h>
 #include <proto/layers.h>
 #undef __NOLIBBASE__
+#include "cyclegadget.h"
 
 /* maxslib: string copies in global memory */
 /* rawkeylib: d0 = code, d1 = qualifier -> d0 = character (0 = none) */
@@ -1671,9 +1676,9 @@ static_assert(sizeof(struct gadtext) == 24);
 
 /* notbuttongad - a "bL" gadget without group: cycle its text (gadgetslib:
    the texts behind each other, their start at IntuiText+20, total length
-   in front of it).  BUG(orig) (#1381): the next part is drawn over the
-   old one without clearing the gadget's text area: a shorter part leaves
-   the tail of a longer one */
+   in front of it).  Fixed (#1381): the text area is cleared before the
+   redraw (cyclegadget.h); the original drew the next part over the old
+   one, a shorter part left the tail of a longer one */
 static void notbuttongad(struct Gadget *g, struct evnode *e)
 {
     struct gadtext *it = (struct gadtext *)g->GadgetText;
@@ -1695,6 +1700,8 @@ static void notbuttongad(struct Gadget *g, struct evnode *e)
             break;
         }
     }
+    if (cyclegad_is(g))
+        cyclegad_clear(g, e->win, intbase_g);   /* fixed (#1381) */
     redrawgad(g, e);
 }
 

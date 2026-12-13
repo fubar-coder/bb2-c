@@ -1,5 +1,6 @@
 # gadgetslib-cycle-text-tail.test.bas: the CD's libraries leave the tail
 # of the longer part
+fixed-orig = 1381
 
 [deviations."libs=cd"]
 "check.set_status.tail_cleared" = "== fail"
