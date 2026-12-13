@@ -71,6 +71,11 @@ set(icons
 set(example_image ${SRC}/archive/sources/ted-1.1/src.info)
 string(REPLACE "^" ";" examples "${EXAMPLES}")
 list(APPEND icons "Examples.info|draw|${grids}/drawer.txt|--type^drawer^--selected^${grids}/drawer-open.txt^--position^334^16")
+# The icon of the installed drawer: Install-Shell copies it as DEST.info (the
+# Installer makes its own with (infos)).  The same drawing, a drawer window of
+# its own; on the disk it is the file DrawerIcon, which Workbench does not
+# list (no .info), and no position (Workbench places it).
+list(APPEND icons "Blitz2-Drawer.info|draw|${grids}/drawer.txt|--type^drawer^--selected^${grids}/drawer-open.txt^--no-position")
 set(n 0)
 foreach(e IN LISTS examples)
 	math(EXPR x "10 + (${n} % 4) * 90")
@@ -99,6 +104,7 @@ set(inputs
 	"work|Install-Shell|${rel}/Install-Shell"
 	"work|Install-Shell.info|${OUT}/icons/Install-Shell.info"
 	"work|Examples.info|${OUT}/icons/Examples.info"
+	"work|DrawerIcon|${OUT}/icons/Blitz2-Drawer.info"
 	"extras|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler"
 	"extras|LICENSE|${SRC}/LICENSE"
 	"extras|RUNTIME-LIBRARY-EXCEPTION|${SRC}/RUNTIME-LIBRARY-EXCEPTION"

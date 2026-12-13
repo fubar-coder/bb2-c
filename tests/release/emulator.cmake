@@ -35,7 +35,9 @@
 #   TEST:Blitz2"), then from its icon as Workbench starts it (memdrv's step
 #   wbrun: IconX, TEST:Blitz2 as the argument of a second icon); the drawer
 #   must hold the work disk's files without the installation files
-#   (Disk.info, Install, Install-Shell and their icons) and blitz2-compiler;
+#   (Disk.info, DrawerIcon, Install, Install-Shell and their icons) and
+#   blitz2-compiler, and TEST:Blitz2.info must be a drawer icon (copied from
+#   DrawerIcon);
 #   Blitz2: is assigned to it; on 2.0 and later S:User-Startup holds exactly
 #   one "Assign Blitz2:" line, on 1.3 the line is printed (to the console:
 #   the test checks that Version exec.library 36, Install-Shell's test,
@@ -375,7 +377,7 @@ else()
 	endif()
 	# the drawer: the work disk's files without the installation files, and
 	# blitz2-compiler
-	set(setup_files Disk.info Install Install.info Install-Shell Install-Shell.info)
+	set(setup_files Disk.info DrawerIcon Install Install.info Install-Shell Install-Shell.info)
 	file(GLOB want RELATIVE ${stage} ${stage}/*)
 	list(REMOVE_ITEM want ${setup_files})
 	list(APPEND want blitz2-compiler)
@@ -422,13 +424,14 @@ else()
 			list(APPEND problems "${who}: Blitz2: is not assigned to TEST:Blitz2 (${a}.txt)")
 		endif()
 	endforeach()
+	# the drawer's icon: made by makedir (infos) (Install), copied from the
+	# work disk's DrawerIcon (Install-Shell)
+	execute_process(COMMAND ${WBICON} show ${test}/Blitz2.info RESULT_VARIABLE rc
+		OUTPUT_VARIABLE out ERROR_VARIABLE out)
+	if(rc OR NOT out MATCHES "^type drawer\n")
+		list(APPEND problems "${who}: TEST:Blitz2.info is no drawer icon: ${out}")
+	endif()
 	if(MODE STREQUAL "installer")
-		# the drawer's icon, made by makedir (infos)
-		execute_process(COMMAND ${WBICON} show ${test}/Blitz2.info RESULT_VARIABLE rc
-			OUTPUT_VARIABLE out ERROR_VARIABLE out)
-		if(rc OR NOT out MATCHES "^type drawer\n")
-			list(APPEND problems "Install: TEST:Blitz2.info is no drawer icon: ${out}")
-		endif()
 		if(DEFINED t_start AND DEFINED t_ended)
 			math(EXPR ds "(${t_ended} - ${t_start}) / 50")
 			string(APPEND report "the Installer from its start to its end: ${ds} s\n")

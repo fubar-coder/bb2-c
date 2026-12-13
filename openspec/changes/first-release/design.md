@@ -602,7 +602,11 @@ reworded; the consequences are the planner's reading):
   both drawn for the port; `Disk.info` of both disks a floppy drawn for the
   port with the BB2 icon's image on its label; no image of Commodore's
   icons is shipped; the installed drawer on the hard disk keeps the
-  system's default drawer icon (the Installer's `(infos)`). Task 2.10,
+  system's default drawer icon (the Installer's `(infos)`). After the user's install test of
+  2026-12-14 ("Das Install-Shell-Script legt kein Icon für das Zielverzeichnis an.")
+  Install-Shell gives the drawer an icon too: the drawn drawer icon,
+  shipped as `DrawerIcon`, copied as `DEST.info` (reports/icons.md, "The
+  drawer icon of Install-Shell"). Task 2.10,
   findings "The icons drawn for the port".
 
 ## Answers to the open questions A-E (2026-12-13)

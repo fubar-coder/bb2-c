@@ -427,6 +427,8 @@ void icons(const std::map<std::string, bytes> &t, const std::string &prefix, boo
              {"APPNAME=Blitz Basic 2"}, what, problems, original("README.info"));
         icon(t, prefix + "Install-Shell.info", p, WBICON_PROJECT, "C:IconX", {"DELAY=750"}, what,
              problems, original("README.info"));
+        icon(t, prefix + "DrawerIcon", p, WBICON_DRAWER, "", {}, what, problems,
+             drawn("drawer.txt", "drawer-open.txt"));
         same(t, prefix + "blitz2.info", p.src / "archive/sources/blitz2-1.95/obj.info", what, problems);
         examples(t, prefix, p, what, problems);
     }
@@ -491,7 +493,7 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
     for (const char *f : { "blitz2", "ted", "acidlibs", "deflibs", "defaultdbug", "userlibs/", "blitz2.info",
                            "ReadMe.info", "Disk.info", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe",
                            "Install", "Install.info", "Install-Shell", "Install-Shell.info", "Examples/",
-                           "Examples.info" })
+                           "Examples.info", "DrawerIcon" })
         if (!want_work.count(f))
             problems.push_back(std::string("the staged work disk: ") + f + " missing");
     for (const char *f : { "blitz2-compiler", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe", "ReadMe.info",

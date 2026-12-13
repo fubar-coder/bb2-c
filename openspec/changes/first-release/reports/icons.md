@@ -122,3 +122,16 @@ the window closes `DELAY` ticks (1/50 s) after the script, about 2.5 s
 without the tool type. The Installer of 3.1 runs `Install` from its icon
 (`release_installer_a1200`; `reports/installer.md`). `More` and
 `DiskCopy` are not started by a test.
+
+## The drawer icon of Install-Shell (2026-12-14)
+
+User's install test: "Das Install-Shell-Script legt kein Icon für das
+Zielverzeichnis an." An AmigaDOS script cannot ask `icon.library` for the
+default drawer icon, so the work disk (and the LHA's `Blitz2/`) holds the
+file `DrawerIcon`, a drawer icon drawn like `Examples.info` (`drawer.txt`,
+selected `drawer-open.txt`, its own drawer window 50,30, 400 x 120, no
+position), and `Install-Shell` copies it as `DEST.info` (beside the drawer,
+not inside it) unless that icon exists, then deletes the copy in `DEST`
+(`Install` deletes it too). The name has no `.info`, so Workbench shows no
+stray icon on the disk. `release_install_*` check that `TEST:Blitz2.info`
+is a drawer icon; the host check of the packages lists `DrawerIcon`.

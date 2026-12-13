@@ -8,8 +8,9 @@
 ;   cd BB2C:
 ;   execute Install-Shell Work:Blitz2
 ; Its icon (default tool C:IconX) runs it without DEST: it says how to
-; start it.  The installation files (Disk.info, Install, Install-Shell and
-; their icons) are not left in DEST.
+; start it.  The installation files (Disk.info, Install, Install-Shell,
+; DrawerIcon and their icons) are not left in DEST; DrawerIcon becomes the
+; drawer icon DEST.info.
 ; (Skip, not Quit: Quit would end the Shell's script that runs Install-Shell)
 FailAt 21
 If "{DEST}" EQ ""
@@ -51,6 +52,19 @@ If EXISTS "{DEST}/Install-Shell"
 EndIf
 If EXISTS "{DEST}/Install-Shell.info"
   Delete >NIL: "{DEST}/Install-Shell.info" QUIET
+EndIf
+If EXISTS "{DEST}/DrawerIcon"
+  Delete >NIL: "{DEST}/DrawerIcon" QUIET
+EndIf
+; The icon of the drawer itself, DEST.info (Workbench shows the drawer only
+; with it): an AmigaDOS script cannot ask icon.library for the default
+; drawer icon, so the disk holds one, DrawerIcon (not an icon by its name,
+; so that it is no stray icon on the disk).  An icon there is not replaced.
+If NOT EXISTS "{DEST}.info"
+  Copy DrawerIcon "{DEST}.info" QUIET
+  If WARN
+    Echo "Install-Shell: the icon {DEST}.info was not made"
+  EndIf
 EndIf
 ; Copy of 1.3 makes no empty drawer
 If NOT EXISTS "{DEST}/userlibs"

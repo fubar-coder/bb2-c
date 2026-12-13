@@ -40,6 +40,9 @@ The work disk (BB2C) holds everything the editor needs:
   Disk.info, blitz2.info, ReadMe.info, Install.info, Install-Shell.info,
   Examples.info    the icons: the ReadMe opens in More, Install in the
                    Installer, Install-Shell in IconX
+  DrawerIcon       the icon of the installed drawer (Install-Shell copies it
+                   as Blitz2.info beside the drawer; it is no icon on the
+                   disk itself)
 
 The Extras disk (BB2C-Extras) holds:
 
@@ -130,7 +133,7 @@ Installation on a hard disk
 
 Three ways; each makes a drawer with the files of the work disk and
 blitz2-compiler. The installation files (Disk.info, Install,
-Install-Shell and their icons) are not copied into it.
+Install-Shell, DrawerIcon and their icons) are not copied into it.
 
 1. Install, a script for Commodore's Installer (not part of this
    release; AmigaOS 2.1 and later have it as SYS:Utilities/Installer):
@@ -154,7 +157,8 @@ Install-Shell and their icons) are not copied into it.
      execute Install-Shell Work:Blitz2
 
    It makes the drawer, copies the files into it (from the archive's
-   drawer also Extras), and, started from the work disk, copies
+   drawer also Extras), gives the drawer its icon (Blitz2.info beside it,
+   unless it has one), and, started from the work disk, copies
    blitz2-compiler from the disk BB2C-Extras (AmigaOS asks for it; if
    you cancel, Install-Shell says so and goes on). It assigns Blitz2:
    at once. On AmigaOS 2.0 and later it adds the line
