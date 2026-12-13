@@ -51,6 +51,18 @@ void corpus_free(struct corpus_pass *p)
     free(p->runwrap_args);
     free(p->runargs);
     free(p->launcherargs);
+    for (i = 0; i < p->nsargs; i++) {
+        free(p->sargs_name[i]);
+        free(p->sargs[i]);
+    }
+    free(p->sargs_name);
+    free(p->sargs);
+    for (i = 0; i < p->nsinputs; i++) {
+        free(p->sinput_name[i]);
+        free(p->sinput[i]);
+    }
+    free(p->sinput_name);
+    free(p->sinput);
     free(p->machine);
     free(p->rcput);
     free(p->orig);
@@ -621,6 +633,30 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             p->runargs = val;
             continue;
         }
+        if (!strcmp(key, "args") || !strcmp(key, "input")) {
+            /* the arguments or the input of one source's program */
+            int in = !strcmp(key, "input");
+            const char *r = val;
+            char *name = field(&r), *arg = strchr(val, '|') ? strdup(r) : NULL;
+            char ***names = in ? &p->sinput_name : &p->sargs_name, ***vals = in ? &p->sinput : &p->sargs;
+            size_t *cnt = in ? &p->nsinputs : &p->nsargs;
+            char **n2 = NULL, **v2 = NULL;
+
+            if (name && *name && arg && *arg && (!in || inside(arg))
+                && (n2 = realloc(*names, (*cnt + 1) * sizeof *n2)) != NULL
+                && (*names = n2, v2 = realloc(*vals, (*cnt + 1) * sizeof *v2)) != NULL) {
+                *vals = v2;
+                (*names)[*cnt] = name;
+                (*vals)[(*cnt)++] = arg;
+                free(val);
+                continue;
+            }
+            free(name);
+            free(arg);
+            free(val);
+            return fail(p, err, errlen, "line %u: %s", no,
+                        in ? "input=NAME|DEST (DEST inside the volume)" : "args=NAME|ARGS");
+        }
         if (!strcmp(key, "launcherargs")) {
             if (!*val) {
                 free(val);
@@ -687,6 +723,35 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
     /* a run from the editor: a cell's, without the settings of the shell start */
     if (p->editrun && !p->cell)
         return fail(p, err, errlen, "editrun=on needs cell=on");
+    /* args= and input=: a program that runs, a source of the pass, once */
+    if ((p->nsargs || p->nsinputs) && (!p->run || p->editrun))
+        return fail(p, err, errlen, "args= and input= need runs from the shell (not run=off, editrun=on)");
+    /* AmigaDOS 1.3's Execute reads a < in the script as the start of a
+       parameter and the job does not start at all */
+    if (p->nsinputs && amiga_emulation_machine_kickstart(p->machine) < 36)
+        return fail(p, err, errlen, "input= needs Kickstart 2.0 or later (machine=%s): the job script of "
+                    "Kickstart 1.x cannot redirect the input", p->machine);
+    for (int in = 0; in < 2; in++) {
+        char **names = in ? p->sinput_name : p->sargs_name;
+        size_t n = in ? p->nsinputs : p->nsargs;
+
+        for (i = 0; i < n; i++) {
+            int found = 0;
+
+            for (k = 0; k < i; k++)
+                if (!strcmp(names[i], names[k]))
+                    return fail(p, err, errlen, "%s=%s twice", in ? "input" : "args", names[i]);
+            for (k = 0; k < p->nsources && !found; k++) {
+                char *sn = corpus_source_name(p, k);
+
+                found = sn && !strcmp(sn, names[i]);
+                free(sn);
+            }
+            if (!found)
+                return fail(p, err, errlen, "%s=%s: no source of that name", in ? "input" : "args",
+                            names[i]);
+        }
+    }
     if (p->editrun && (p->runwrap || p->runargs || p->launcherargs))
         return fail(p, err, errlen, "editrun=on: the program runs from the editor; no %s",
                     p->runwrap ? "runwrap=" : p->runargs ? "runargs=" : "launcherargs=");
@@ -1577,6 +1642,19 @@ out:
 /* AmigaDOS 1.3 (Kickstart 1.x, tools/lib/amiga_emulation/README.md "Machine
    a500"): the redirection right behind the command name, no $RC and no >> -
    rcput appends rc=N; no gate (corpus_parse) */
+/* the value of a per-source key (args=, input=) for source i, or NULL */
+static const char *per_source(const struct corpus_pass *p, size_t i, char **names, char **vals, size_t n)
+{
+    char *sn = corpus_source_name(p, i);
+    const char *v = NULL;
+
+    for (size_t k = 0; sn && k < n && !v; k++)
+        if (!strcmp(names[k], sn))
+            v = vals[k];
+    free(sn);
+    return v;
+}
+
 static void compile13(const struct corpus_pass *p, struct text *s)
 {
     text_add(s, "Assign blitz2: " VOLUME ":blitz2\n"
@@ -1596,14 +1674,18 @@ static void run13(const struct corpus_pass *p, struct text *s)
 
     for (i = 0; p->run && !p->editrun && i < p->nsources; i++) {
         char *n = corpus_source_file(p, i);
+        const char *args = per_source(p, i, p->sargs_name, p->sargs, p->nsargs);
 
+        if (!args)
+            args = p->runargs;
         text_add(s, "If EXISTS " VOLUME ":out/%s\n"
                 "  " VOLUME ":run >" VOLUME ":out/%s.run %s%s%s%s%s" VOLUME ":out/%s%s%s\n"
                 "  " VOLUME ":rcput " VOLUME ":out/%s.run\n"
-                "EndIf\n", n, n, p->launcherargs ? p->launcherargs : "",
+                "EndIf\n", n, n,
+                p->launcherargs ? p->launcherargs : "",
                 p->launcherargs ? " " : "", p->runwrap ? VOLUME ":runwrap " : "",
                 p->runwrap_args ? p->runwrap_args : "", p->runwrap_args ? " " : "", n,
-                p->runargs ? " " : "", p->runargs ? p->runargs : "", n);
+                args ? " " : "", args ? args : "", n);
         free(n);
     }
 }
@@ -1684,14 +1766,19 @@ static void run_part(const struct corpus_pass *p, struct text *s)
                 "If VAL $gate EQ 0\n");
     for (i = 0; p->run && !p->editrun && i < p->nsources; i++) {
         char *n = corpus_source_file(p, i);
+        const char *args = per_source(p, i, p->sargs_name, p->sargs, p->nsargs);
+        const char *in = per_source(p, i, p->sinput_name, p->sinput, p->nsinputs);
 
+        if (!args)
+            args = p->runargs;
         text_add(s, "If EXISTS " VOLUME ":out/%s\n"
-                "  " VOLUME ":run %s%s%s%s%s" VOLUME ":out/%s%s%s >" VOLUME ":out/%s.run\n"
+                "  " VOLUME ":run %s%s%s%s%s%s%s%s" VOLUME ":out/%s%s%s >" VOLUME ":out/%s.run\n"
                 "  Echo \"rc=$RC\" >>" VOLUME ":out/%s.run\n"
-                "EndIf\n", n, p->launcherargs ? p->launcherargs : "",
+                "EndIf\n", n, in ? "<" VOLUME ":" : "", in ? in : "", in ? " " : "",
+                p->launcherargs ? p->launcherargs : "",
                 p->launcherargs ? " " : "", p->runwrap ? VOLUME ":runwrap " : "",
                 p->runwrap_args ? p->runwrap_args : "", p->runwrap_args ? " " : "", n,
-                p->runargs ? " " : "", p->runargs ? p->runargs : "", n, n);
+                args ? " " : "", args ? args : "", n, n);
         free(n);
     }
     if (p->gate)
