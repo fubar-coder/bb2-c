@@ -1008,11 +1008,45 @@ BLITZ_ALIAS(_cludgeshapes2, cludgeshapes2_c);
 
 /* ------------------------------------------------------------ LoadShape */
 
-/* iffiolib/ilbmifflib call with d0 (and a0); result d0, Z in *z */
-#define IJSRZ(tok, d0v, a0v, zp) ({ struct xregs r_ = { .d0 = (d0v), .a0 = (ULONG)(a0v), \
-    .a3 = (ULONG)blitz_string }; XJSR(tok, r_); *(zp) = r_.z; r_.d0; })
-#define IJSR(tok, d0v, a0v) ({ struct xregs r_ = { .d0 = (d0v), .a0 = (ULONG)(a0v), \
-    .a3 = (ULONG)blitz_string }; XJSR(tok, r_); r_.d0; })
+/* iffiolib/ilbmifflib calls: one small helper per token, so that a call
+   site is a bsr with d0/a0 set (#1369); the token stays a constant in each
+   helper, blitz2 resolves every `jsr _blitz_tok+TOK`.  In: d0 and a0
+   (a0 = iffstuff, ilbminit: the file name); out: d0 (ilbminit: a0), the
+   Z flag in iffz.  Registers as XJSR: a3/a4/a6 restored; d1-d3/a1/a2 are
+   not set (the IFF routines take only d0/a0; iffiolib and ilbmgetbyte
+   keep everything but d0, ilbminit everything but d0/a0).  Only for the
+   IFF calls: their data always comes from a file (ilbminit -> iffiolib
+   iffopen), so the bsr/rts per call is small next to the reads. */
+static UBYTE iffz;                              /* Z after the last IFF call */
+
+#ifndef BL_CODE_MODEL
+#define IFFCALL(name, tok, ret, arg0, out)                                  \
+static __attribute__((noinline)) ret name(ULONG d0v BL_REG(d0),             \
+                                          arg0 a0v BL_REG(a0))              \
+{                                                                           \
+    register ULONG _d0 __asm("d0") = d0v;                                   \
+    register ULONG _a0 __asm("a0") = (ULONG)a0v;                            \
+    __asm volatile("movem.l a3-a4/a6,-(sp)\n\t"                             \
+                   "jsr _blitz_tok+%c3\n\t"                                 \
+                   "seq %2\n\t"                                             \
+                   "movem.l (sp)+,a3-a4/a6"                                 \
+        : "+d"(_d0), "+a"(_a0), "=m"(iffz) : "i"(BL_TOKVAL(tok, 0))         \
+        : "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a1", "a2",             \
+          "cc", "memory");                                                  \
+    return (ret)out;                                                        \
+}
+#else
+#define IFFCALL(name, tok, ret, arg0, out)                                  \
+static ret name(ULONG d0v, arg0 a0v) { (void)a0v; return (ret)d0v; }
+#endif
+
+IFFCALL(call_ilbminit, TOK_ilbminit, UBYTE *, const char *, _a0)
+IFFCALL(call_ilbmgetbyte, TOK_ilbmgetbyte, ULONG, UBYTE *, _d0)
+IFFCALL(call_iffclose, TOK_iffclose, ULONG, UBYTE *, _d0)
+IFFCALL(call_iffbyte, TOK_iffbyte, ULONG, UBYTE *, _d0)
+IFFCALL(call_ifflong, TOK_ifflong, ULONG, UBYTE *, _d0)
+IFFCALL(call_ifffind, TOK_ifffind, ULONG, UBYTE *, _d0)
+IFFCALL(call_iffskip, TOK_iffskip, ULONG, UBYTE *, _d0)
 
 static UWORD xordelta;                          /* bmode: 2 = xor, 0 = set */
 static ULONG planeoffs[8];                      /* offs: the DLTA plane offsets */
@@ -1032,16 +1066,11 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
     UWORD bltsize;                              /* d0 */
     ULONG res;                                  /* d0: chained through the IFF calls */
     ULONG p;
-    UBYTE z;
 
     freeashape_(shape);
-    {
-        struct xregs r = { .a0 = (ULONG)name, .a3 = (ULONG)blitz_string };
-        XJSR(TOK_ilbminit, r);                  /* open the ilbm iff! */
-        if (r.z)
-            BLITZ_RUNERR(mess2);
-        st = (UBYTE *)r.a0;
-    }
+    st = call_ilbminit(0, name);                /* open the ilbm iff! */
+    if (iffz)
+        BLITZ_RUNERR(mess2);
     first->width = SW(st, 0);
     bltsize = SW(st, 2);
     first->height = bltsize;
@@ -1055,7 +1084,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
            plane loop (DBF on depth - 1) would write 65536 planes of every
            row behind it */
         first->width = 0;
-        IJSR(TOK_iffclose, 0, st);
+        call_iffclose(0, st);
         BLITZ_RUNERR(mess14);
     }
     bpr = (UWORD)(SW(st, 6) << 1);
@@ -1065,7 +1094,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
            row loop (rows - 1) or the byte loop (DBF on bytes per row - 1)
            would run 65536 times and write behind it */
         first->width = 0;
-        IJSR(TOK_iffclose, 0, st);
+        call_iffclose(0, st);
         BLITZ_RUNERR(mess15);
     }
     first->ebwidth = bpr;
@@ -1081,7 +1110,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
            picture taller than 1023 rows or wider than 62 words (992
            pixels), which the blit size word cannot hold */
         first->width = 0;
-        IJSR(TOK_iffclose, 0, st);
+        call_iffclose(0, st);
         BLITZ_RUNERR(mess3);
     }
     first->xplanesize = (UWORD)p;
@@ -1094,7 +1123,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
     first->size = (UWORD)p;
     dst = globalloc(p, MEMF_CHIP);              /* global alloc for data! */
     first->data = dst;
-    res = IJSR(TOK_ifffind, 0x424f4459, st); /* "BODY" (not checked) */
+    res = call_ifffind(0x424f4459, st); /* "BODY" (not checked) */
     pstep = planesize - bpr;
     rows--;
     depth--;
@@ -1106,7 +1135,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
             UWORD n = bpr - 1;
 
             do {
-                res = IJSR(TOK_ilbmgetbyte, res, st); /* get byte */
+                res = call_ilbmgetbyte(res, st); /* get byte */
                 *dst++ = (UBYTE)res;
             } while (n-- != 0);
             dst += pstep;
@@ -1118,14 +1147,14 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         cookie_(frame);
 
     /* first frame decoded...see if it's an anim! */
-    res = IJSRZ(TOK_ifffind, 0x414e4844, st, &z); /* "ANHD" */
-    if (!z)
+    res = call_ifffind(0x414e4844, st); /* "ANHD" */
+    if (!iffz)
         goto skipanim;
     /* fixed #1072: the file is closed before mess7 (the original left it
        open); the first frame stays loaded */
-    res = IJSR(TOK_iffbyte, res, st);
+    res = call_iffbyte(res, st);
     if ((UBYTE)res != 5) {
-        IJSR(TOK_iffclose, 0, st);
+        call_iffclose(0, st);
         BLITZ_RUNERR(mess7);
     }
     if (first->depth > 8) {
@@ -1134,18 +1163,18 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
            the same message (the file closed, the first frame stays
            loaded).  The original read one offset per plane and wrote
            those of plane 9 and up behind the table */
-        IJSR(TOK_iffclose, 0, st);
+        call_iffclose(0, st);
         BLITZ_RUNERR(mess7);
     }
-    res = IJSR(TOK_iffskip, 17, st);
-    res = IJSR(TOK_iffbyte, res, st);
+    res = call_iffskip(17, st);
+    res = call_iffbyte(res, st);
     /* #1166: the interleave, how many frames back the delta modifies (0 =
        2, double buffering; the ANIM specification); the original took
        only 1 and stopped on any other value with "Illegal ANIM interleave
        value" */
     back = (UBYTE)res;
-    res = IJSR(TOK_iffbyte, res, st);
-    res = IJSR(TOK_ifflong, res, st);
+    res = call_iffbyte(res, st);
+    res = call_ifflong(res, st);
     xordelta = (UWORD)res & 2;
     do {                                        /* create next frame... */
         UWORD planes;
@@ -1166,8 +1195,8 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         }
         frame = next;
         frame->cookie = NULL;
-        res = IJSRZ(TOK_ifffind, 0x444c5441, st, &z); /* "DLTA" */
-        if (!z)                                 /* fixed #1193: no DLTA, the frame stays the copy */
+        res = call_ifffind(0x444c5441, st); /* "DLTA" */
+        if (!iffz)                                 /* fixed #1193: no DLTA, the frame stays the copy */
             goto endframe;
         /* Fixed (#1249): at most 8 planes here (checked above), one
            offset per plane into the table of 8 */
@@ -1175,7 +1204,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         optr = planeoffs;
         do {
             dpos += 4;
-            res = IJSR(TOK_ifflong, res, st);
+            res = call_ifflong(res, st);
             *optr++ = res;
         } while (planes-- != 0);
         /* do planes...  Fixed (#1193): the ops are bounded by the frame's
@@ -1190,7 +1219,7 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
             if (o) {
                 o -= dpos;
                 if (o) {
-                    res = IJSR(TOK_iffskip, o, st);
+                    res = call_iffskip(o, st);
                     dpos = off[-1];
                 }
                 {
@@ -1202,8 +1231,8 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
                         UWORD row = 0;          /* fixed #1193: row counter */
 
                         dpos++;
-                        res = IJSRZ(TOK_iffbyte, res, st, &z);
-                        if (!z)                 /* fixed #1193: end of data */
+                        res = call_iffbyte(res, st);
+                        if (!iffz)                 /* fixed #1193: end of data */
                             goto endframe;
                         nops = (UBYTE)res;
                         if (nops) {
@@ -1214,8 +1243,8 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
                                 UBYTE op;
 
                                 dpos++;
-                                res = IJSRZ(TOK_iffbyte, res, st, &z); /* opcode */
-                                if (!z)     /* fixed #1193: end of data */
+                                res = call_iffbyte(res, st); /* opcode */
+                                if (!iffz)     /* fixed #1193: end of data */
                                     goto endframe;
                                 op = (UBYTE)res;
                                 if (op == 0) {
@@ -1223,13 +1252,13 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
                                     UBYTE v;
 
                                     dpos++;
-                                    res = IJSRZ(TOK_iffbyte, res, st, &z);
-                                    if (!z) /* fixed #1193: end of data */
+                                    res = call_iffbyte(res, st);
+                                    if (!iffz) /* fixed #1193: end of data */
                                         goto endframe;
                                     count = (UWORD)(UBYTE)res - 1;
                                     dpos++;
-                                    res = IJSRZ(TOK_iffbyte, res, st, &z);
-                                    if (!z) /* fixed #1193: end of data */
+                                    res = call_iffbyte(res, st);
+                                    if (!iffz) /* fixed #1193: end of data */
                                         goto endframe;
                                     v = (UBYTE)res;
                                     do {
@@ -1247,8 +1276,8 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
 
                                     do {
                                         dpos++;
-                                        res = IJSRZ(TOK_iffbyte, res, st, &z);
-                                        if (!z) /* fixed #1193: end of data */
+                                        res = call_iffbyte(res, st);
+                                        if (!iffz) /* fixed #1193: end of data */
                                             goto endframe;
                                         if (row < frame->height) {
                                             if (xordelta)
@@ -1276,18 +1305,18 @@ static void doshload_(struct bb_shape *shape, const char *name, const struct bb_
         } while (planes-- != 0);
         if (autocook)
             cookie_(frame);
-        res = IJSRZ(TOK_ifffind, 0x414e4844, st, &z); /* "ANHD" */
-        if (!z)
+        res = call_ifffind(0x414e4844, st); /* "ANHD" */
+        if (!iffz)
             break;
         /* fixed #266: the XOR bit of this frame's ANHD (the original read
            only the first ANHD's): operation and 17 bytes skipped, the
            interleave (#1166: also of this frame), pad skipped, then the
            bits */
-        res = IJSR(TOK_iffskip, 18, st);
-        res = IJSR(TOK_iffbyte, res, st);
+        res = call_iffskip(18, st);
+        res = call_iffbyte(res, st);
         back = (UBYTE)res;
-        res = IJSR(TOK_iffbyte, res, st);
-        res = IJSR(TOK_ifflong, res, st);
+        res = call_iffbyte(res, st);
+        res = call_ifflong(res, st);
         xordelta = (UWORD)res & 2;
     } while (1);
     goto skipanim;
@@ -1297,7 +1326,7 @@ endframe:                                       /* fixed #1193: end of data, the
     if (autocook)
         cookie_(frame);
 skipanim:
-    IJSR(TOK_iffclose, res, st);             /* close the IFF */
+    call_iffclose(res, st);                     /* close the IFF */
 }
 
 /**
