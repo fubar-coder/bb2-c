@@ -1,0 +1,12 @@
+; lint: keys with a count beyond the burst teddrive sends and a code that
+; is no hex number - both refused
+; @source T t08_tokquirk
+; @expect same t08_tokquirk.bb2
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+keys 7b 13
+keys 7x 2
+menu 0 9
+wait exit

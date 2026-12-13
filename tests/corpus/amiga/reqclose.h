@@ -62,7 +62,9 @@
 #define RC_MAXOLD 64
 #define RC_STEP0  10            /* ticks (40 ms) before the first step */
 #define RC_STEPN  50            /* ticks between steps */
-#define RC_NMSG   6
+#ifndef RC_NMSG
+#define RC_NMSG   6             /* the message buffers (teddrive: more) */
+#endif
 
 enum { ST_OK, ST_CANCEL, ST_CLOSE, ST_RAWESC, ST_VANESC, ST_END };
 static const char *const rc_stepname[] = {

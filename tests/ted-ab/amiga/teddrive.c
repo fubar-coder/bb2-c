@@ -60,6 +60,9 @@
  *   wait idle
  *   wait exit                the command has returned
  *   key CODE [QUAL]          RAWKEY (hex), then idle (or exit)
+ *   keys CODE N [QUAL]       N RAWKEYs (hex code, N 1 to 12) put into the
+ *                            port at once (a fast spin of the mouse wheel:
+ *                            the program finds them queued), then idle
  *   type "TEXT"              each character via MapANSI (default keymap) as
  *                            RAWKEY + qualifier, \n = Return ($44), \t = Tab
  *                            ($42); idle after every key
@@ -126,7 +129,10 @@ struct Library *KeymapBase;
 static BPTR out;                /* reqclose.h rc_line() (not used here) */
 
 /* the closer's helpers, unchanged (most of it is unused: rc_main and the
-   answer logic; -Wno-unused-function for this target) */
+   answer logic; -Wno-unused-function for this target); message buffers
+   for a burst of `keys` and one more */
+#define TD_BURST 12
+#define RC_NMSG (TD_BURST + 1)
 #include "reqclose.h"
 #include "tdscript.h"
 
@@ -977,6 +983,38 @@ static int td_command(int ac, char **av)
         if (!td_wait(W_IDLE, 0, 0)) return 0;
         return td_input(IDCMP_RAWKEY, (UWORD)td_number(av[1], 16),
                         ac == 3 ? (UWORD)td_number(av[2], 16) : 0, &rc_prevkeys, 0, 0);
+    }
+    if (!strcmp(av[0], "keys") && (ac == 3 || ac == 4)) {
+        LONG n = td_number(av[2], 10), i;
+        UWORD code = (UWORD)td_number(av[1], 16), qual = ac == 4 ? (UWORD)td_number(av[3], 16) : 0;
+        struct Window *tw;
+        UBYTE *tt;
+
+        if (n < 1 || n > TD_BURST) {
+            td_why = "keys: N is 1 to 12";
+            return 0;
+        }
+        if (!td_wait(W_IDLE, 0, 0)) return 0;
+        if (!td_gettarget(&tw, &tt, 0)) {
+            td_why = "no window";
+            return 0;
+        }
+        td_settled = 0;
+        Forbid();                       /* all queued before the program runs */
+        for (i = 0; i < n; i++)
+            if (!td_send(tw, tt, IDCMP_RAWKEY, code, qual, &rc_prevkeys))
+                break;
+        Permit();
+        if (i < n) {
+            td_why = "window gone or no message buffer";
+            return 0;
+        }
+        if (!td_replied(td_timeout)) {
+            td_why = "message not replied";
+            return 0;
+        }
+        td_flush();
+        return td_wait(W_SETTLE, 0, 0);
     }
     if (!strcmp(av[0], "type") && ac == 2) {
         const UBYTE *p;
