@@ -10,6 +10,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 Dim table(9)                         ; the elements 0 to 9
 stage=0 : errors=0
 

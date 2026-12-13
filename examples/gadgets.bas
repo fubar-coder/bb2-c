@@ -10,6 +10,9 @@
 ; This example may be used, copied and changed without restriction.
 
 ; window flags: dragging, depth and close gadget, active at once
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #flags=$2+$4+$8+$1000
 
 endafter=0 : If NumPars>0 Then endafter=Val(Par$(1))

@@ -10,6 +10,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 endafter=0 : If NumPars>0 Then endafter=Val(Par$(1))
 
 BitMap 0,320,256,3

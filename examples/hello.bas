@@ -7,6 +7,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 NPrint "Hello! This is Blitz Basic 2."
 Print "What is your name? "
 name$=StripTrail$(Edit$(40),32)       ; read a line, cut trailing spaces

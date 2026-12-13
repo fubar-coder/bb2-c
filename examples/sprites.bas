@@ -12,6 +12,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #balls=3
 endafter=0 : If NumPars>0 Then endafter=Val(Par$(1))
 Dim bx(#balls-1),by(#balls-1),bdx(#balls-1),bdy(#balls-1)

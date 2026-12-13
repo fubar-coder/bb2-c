@@ -8,6 +8,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #maxentries=200
 Dim names$(#maxentries)
 

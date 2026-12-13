@@ -11,6 +11,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #maxlines=2000
 #flags=$1+$2+$4+$8+$1000+$400          ; see the example windows
 Dim lines$(#maxlines)

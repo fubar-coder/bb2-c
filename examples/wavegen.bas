@@ -23,6 +23,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #maxsmp=2048                         ; the longest sound, in samples
 #base=428                            ; the period the sounds are made for
 #flags=$2+$4+$8+$1000                ; window: drag, depth, close, active
