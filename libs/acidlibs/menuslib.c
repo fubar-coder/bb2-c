@@ -57,6 +57,12 @@
  *   after a long test: $10000 gave word 0 < 5 and ended in the "4" branch
  *   (checked toggle + exclude).  It compares the long now: $10000 is
  *   ">= 5", its low word 0 the flags.
+ * Fixed (intended deviation, #1382): SetMenu gave every item of a list the
+ *   width of the widest text (+ 2 * MenuGap), also to an item with a
+ *   shortcut: Intuition drew the Amiga-key image and the key over the end
+ *   of its text ("Save 8SVX..." as "Save 8SV").  An item with a shortcut
+ *   now counts with the room for both, as Intuition lays them out on the
+ *   window's screen (setmax, commwidth).
  * Fixed (intended deviation, #220): SubItem replacing an existing subitem
  *   moved the following ones by (subitem number - old height) instead of
  *   the height difference (d3 was the number again after textcalc).  It
@@ -533,26 +539,109 @@ static void BLITZ_ROUTINE dosubitemoff_c(WORD x BL_REG(d0), WORD y BL_REG(d1))
 }
 BLITZ_ALIAS(dosubitemoff, dosubitemoff_c);
 
+/* The command key of an entry with COMMSEQ: Intuition draws the Amiga-key
+   image and the key at the right end of the entry, the image's left edge
+   (image width + key width + COMMKEY_RIGHT) left of the entry's right
+   edge (measured on Kickstart 2.04 and 3.1: old-look menus with topaz 8,
+   the image region 23 pixels wide on a hires screen, 14 on a lores one;
+   new-look menus (V39, WFLG_NEWLOOKMENUS) take the screen's
+   dri_AmigaKey, 23 pixels on 3.1 at both resolutions, in the same
+   place). */
+#define COMMKEY_RIGHT        4
+#define COMMKEY_OLD_HIRES   23
+#define COMMKEY_OLD_LORES   14
+
+/* what SetMenu knows of the command key: the width of the Amiga-key
+   image region and the screen's font */
+struct commkey {
+    WORD image;
+    const struct TextAttr *font;
+};
+
+/* textlen - the width of the string s in font (IntuiTextLength;
+   0 = Intuition's default font) */
+static WORD textlen(const UBYTE *s, const struct TextAttr *font, struct Library *intbase)
+{
+    struct IntuiText it = { 0 };
+
+    it.ITextFont = font;
+    it.IText = (UBYTE *)s;
+    return (WORD)IntuiTextLength(&it);
+}
+
+/* commwidth - fixed (#1382): the width of an entry with COMMSEQ: its own
+   width (text or image + 2 * its gap, as MenuItem/ShapeItem made it) and
+   the command key (image + the key in the wider of the entry's and the
+   screen's font + COMMKEY_RIGHT).  Computed from the entry, not from its
+   Width, so a second SetMenu gives the same width. */
+static UWORD commwidth(const struct item *e, const struct commkey *ck,
+                       struct Library *intbase)
+{
+    UBYTE key[2] = { e->item.Command, 0 };
+    WORD own, kw, sw;
+    const struct TextAttr *font = NULL;
+
+    if (e->item.Flags & ITEMTEXT) {
+        const struct IntuiText *it = &e->fill.text;
+
+        font = it->ITextFont;
+        own = textlen(it->IText, font, intbase) + it->LeftEdge + it->LeftEdge;
+    } else {
+        const struct Image *im = &e->fill.image;
+
+        own = im->Width + im->LeftEdge + im->LeftEdge;
+    }
+    kw = textlen(key, font, intbase);
+    sw = textlen(key, ck->font, intbase);
+    if (kw < sw)
+        kw = sw;
+    return (UWORD)(own + ck->image + kw + COMMKEY_RIGHT);
+}
+
 /* setmax - a0 = address of a list head: every entry gets the largest
-   width (sublists first, recursively).  BUG(orig) (#1382): an entry with
-   a command key (COMMSEQ) counts with its Width, the width of its text
-   alone: Intuition draws the Amiga-key image and the key over the end of
-   the text */
-static void setmax(UBYTE *head)
+   width (sublists first, recursively).  Fixed (#1382): an entry with a
+   command key (COMMSEQ) counts with the room for the key (commwidth);
+   the original took its Width, the width of its text alone, and Intuition
+   drew the key over the end of the text */
+static void setmax(UBYTE *head, const struct commkey *ck, struct Library *intbase)
 {
     UBYTE *p = head;
-    UWORD max = 0;
+    UWORD max = 0, w;
 
     while (P(p, 0)) {
         p = P(p, 0);
         if (L(p, I_SUB))
-            setmax(p + I_SUB);
-        if (max < UW(p, M_WIDTH))               /* CMP 8(a0),d1:BCC */
-            max = UW(p, M_WIDTH);
+            setmax(p + I_SUB, ck, intbase);
+        w = UW(p, M_WIDTH);
+        if (UW(p, M_FLAGS) & COMMSEQ)           /* fixed (#1382) */
+            w = commwidth((const struct item *)p, ck, intbase);
+        if (max < w)                            /* CMP 8(a0),d1:BCC */
+            max = w;
     }
     for (p = head; P(p, 0); ) {
         p = P(p, 0);
         UW(p, M_WIDTH) = max;
+    }
+}
+
+/* commkey - the command key of the menus of window w (fixed (#1382)):
+   new-look menus (V39 and WFLG_NEWLOOKMENUS) draw the screen's
+   dri_AmigaKey, old-look menus Intuition's own image, as wide as
+   COMMKEY_OLD_HIRES or COMMKEY_OLD_LORES by the screen's resolution */
+static void commkey(struct Window *w, struct commkey *ck, struct Library *intbase)
+{
+    struct Screen *scr = w->WScreen;
+
+    ck->font = scr->Font;
+    ck->image = (scr->ViewPort.Modes & HIRES) ? COMMKEY_OLD_HIRES : COMMKEY_OLD_LORES;
+    if (intbase->lib_Version >= 39 && (w->Flags & WFLG_NEWLOOKMENUS)) {
+        struct DrawInfo *dri = GetScreenDrawInfo(scr);
+
+        if (dri) {
+            if (dri->dri_Version >= 2 && dri->dri_AmigaKey)
+                ck->image = ((struct Image *)dri->dri_AmigaKey)->Width;
+            FreeScreenDrawInfo(scr, dri);
+        }
     }
 }
 
@@ -562,7 +651,10 @@ static void setmax(UBYTE *head)
  *
  * All items of a list (and of every sublist) first get the width of the
  * widest one; an old menu strip of the window is cleared.  The list is in
- * a3.
+ * a3.  Fixed (#1382): an item with a shortcut counts with the room for the
+ * Amiga-key image and the key as Intuition draws them on the window's
+ * screen (commwidth); the original counted its text alone, and the
+ * shortcut covered the end of the text of the widest item.
  *
  * Errors (debugger only, setmenuchk): "Uninitialized Window",
  * "Uninitialized Menu List".
@@ -575,10 +667,12 @@ void BLITZ_ROUTINE dosetmenu(struct Window **win BL_REG(a2),
 {
     UBYTE *list = blitz_string;
     UBYTE *m;
+    struct commkey ck;
 
+    commkey(*win, &ck, intbase);
     for (m = list; P(m, 0); ) {
         m = P(m, 0);
-        setmax(m + M_FIRST);
+        setmax(m + M_FIRST, &ck, intbase);
     }
     if ((*win)->MenuStrip)
         ClearMenuStrip(*win);
