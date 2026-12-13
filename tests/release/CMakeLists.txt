@@ -8,8 +8,9 @@
 #   release_packages_broken_*   the same on a damaged copy: a byte of
 #                               deflibs on the work disk (adf), an Extras
 #                               disk without blitz2-compiler (extras), an
-#                               archive without ted (lha); must fail naming
-#                               the file
+#                               archive without ted (lha), the original
+#                               ReadMe icon on the work disk (icon); must
+#                               fail naming the file
 #   release_readme(_broken)     the ReadMe: line length, no @NAME@ left, what
 #                               it must name (host/test_release_readme)
 #   release_no_fetched_inputs   no staged file from a fetched directory
@@ -30,12 +31,15 @@ release_host_test(release_packages test_release_packages)
 release_host_test(release_packages_broken_adf test_release_packages "[broken-adf]")
 release_host_test(release_packages_broken_extras test_release_packages "[broken-extras]")
 release_host_test(release_packages_broken_lha test_release_packages "[broken-lha]")
+release_host_test(release_packages_broken_icon test_release_packages "[broken-icon]")
 set_tests_properties(release_packages_broken_adf PROPERTIES
 	PASS_REGULAR_EXPRESSION "the work disk: deflibs")
 set_tests_properties(release_packages_broken_extras PROPERTIES
 	PASS_REGULAR_EXPRESSION "the Extras disk: blitz2-compiler missing")
 set_tests_properties(release_packages_broken_lha PROPERTIES
 	PASS_REGULAR_EXPRESSION "the archive: Blitz2/ted missing")
+set_tests_properties(release_packages_broken_icon PROPERTIES
+	PASS_REGULAR_EXPRESSION "the work disk: ReadMe.info: default tool \"blitz2:blitz2\", not \"SYS:Utilities/More\"")
 release_host_test(release_readme test_release_readme)
 release_host_test(release_readme_broken test_release_readme "[broken-readme]")
 set_tests_properties(release_readme_broken PROPERTIES
@@ -44,6 +48,7 @@ set_tests_properties(release_readme_broken PROPERTIES
 add_test(NAME release_no_fetched_inputs COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR}
 	-DVERSION=${BB2C_RELEASE_VERSION} -DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
 	-DDEFAULTDBUG=${CMAKE_BINARY_DIR}/release/defaultdbug -DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool
+	-DWBICON=${HOST_TOOLS_DIR}/wbicon/wbicon
 	-DLHA=${LHA} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/no-fetched -DCHECK_ONLY=ON
 	-P ${PROJECT_SOURCE_DIR}/cmake/release/pack.cmake)
 set_tests_properties(release_no_fetched_inputs PROPERTIES LABELS release
@@ -58,9 +63,16 @@ set_tests_properties(release_no_fetched_inputs PROPERTIES LABELS release
 #   release_start_broken                        a work disk without acidlibs
 #   release_start_nodebugger_broken             a work disk without
 #       defaultdbug: the program ends silently at its error, no window
-#   release_install_a500, release_install_a1200 Install from the work disk
-#       into TEST:, twice, S: a copy in TEST:
-#   release_install_broken                      an Install without Search
+#   release_install_a500, release_install_a1200 the icons of both disks read
+#       by icon.library; Install-Shell from the work disk into TEST:, twice:
+#       in a CLI and from its icon (IconX); S: a copy in TEST:
+#   release_install_broken                      an Install-Shell without Search
+#   release_install_icon_broken                 a work disk with the original
+#       ReadMe icon (default tool blitz2:blitz2)
+#   release_installer_a1200                     Install from its icon with the
+#       Installer of Workbench 3.1 into TEST:, up to the startup step (the
+#       Installer writes the boot volume's S:User-Startup, read-only here)
+#   release_installer_broken                    an Install without makeassign
 # hello.bb2: the source of the command-line compile, tokenised as TED saves it
 set(release_hello ${CMAKE_CURRENT_BINARY_DIR}/hello.bb2)
 add_custom_command(OUTPUT ${release_hello}
@@ -75,7 +87,8 @@ add_custom_target(release_hello ALL DEPENDS ${release_hello})
 set(RELEASE_TIMEOUT 400 CACHE STRING "release_start_*, release_install_*: time limit of one emulator session (seconds, design D10)")
 math(EXPR release_limit "${RELEASE_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
 set(release_emu_args -DAMIGA_RUN=${AMIGA_RUN} -DMEMDRV=$<TARGET_FILE:memdrv>
-	-DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool -DRELEASE_DIR=${CMAKE_BINARY_DIR}/release
+	-DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool -DWBICON=${HOST_TOOLS_DIR}/wbicon/wbicon
+	-DSRC=${PROJECT_SOURCE_DIR} -DRELEASE_DIR=${CMAKE_BINARY_DIR}/release
 	-DVERSION=${BB2C_RELEASE_VERSION} -DHELLO=${release_hello} -DTIMEOUT=${RELEASE_TIMEOUT}
 	-DLIMIT_START=145 -DLIMIT_COMPILE=200)
 function(release_emulator_test name mode machine)
@@ -93,8 +106,15 @@ endforeach()
 release_emulator_test(release_start_broken start a1200 -DBROKEN=noacidlibs)
 release_emulator_test(release_start_nodebugger_broken start a1200 -DBROKEN=nodefaultdbug)
 release_emulator_test(release_install_broken install a1200 -DBROKEN=nosearch)
+release_emulator_test(release_install_icon_broken install a1200 -DBROKEN=readmeicon)
+release_emulator_test(release_installer_a1200 installer a1200)
+release_emulator_test(release_installer_broken installer a1200 -DBROKEN=nomakeassign)
 set_tests_properties(release_start_broken PROPERTIES PASS_REGULAR_EXPRESSION "FAILED:")
 set_tests_properties(release_start_nodebugger_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "no window \"Blitz Debugger\" at the runtime error")
 set_tests_properties(release_install_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "S:User-Startup holds 0 \"Assign Blitz2:\" lines")
+set_tests_properties(release_install_icon_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "icon.library reads BB2C:ReadMe.info as \"icon BB2C:ReadMe 4 blitz2:blitz2\"")
+set_tests_properties(release_installer_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "Install: Blitz2: is not assigned to TEST:Blitz2")

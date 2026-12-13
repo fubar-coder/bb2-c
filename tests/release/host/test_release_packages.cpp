@@ -5,8 +5,10 @@
 // toolchain's lha (t, then unpacked into the work directory), every file
 // compared with the staged file (build/<preset>/release/stage/), blitz2,
 // ted, blitz2-compiler, acidlibs and deflibs with build/<preset>/blitz2/,
-// the icons with their sources; a missing, extra or different file is a
-// failure naming it.
+// the icons with their sources (blitz2.info unchanged; the others read
+// with the wbicon library: their type, default tool and tool types, and the
+// image of the original ReadMe icon); a missing, extra or different file is
+// a failure naming it.
 //
 // The paths come from the environment (tests/release/CMakeLists.txt):
 //   RELEASE_DIR  build/<preset>/release (packages, stage/)
@@ -16,11 +18,12 @@
 //   VERSION      the release version (the packages' names)
 //   WORK         a directory of the test's own (made empty)
 //
-// The hidden cases [.broken-adf], [.broken-extras] and [.broken-lha] run
-// the same comparison on a damaged copy (one byte of a data block of
-// deflibs on the work disk, an Extras disk without blitz2-compiler, an
-// archive without ted) and must fail naming the file (the ctests
-// release_packages_broken_*, PASS_REGULAR_EXPRESSION).
+// The hidden cases [.broken-adf], [.broken-extras], [.broken-lha] and
+// [.broken-icon] run the same comparison on a damaged copy (one byte of a
+// data block of deflibs on the work disk, an Extras disk without
+// blitz2-compiler, an archive without ted, a work disk with the original
+// ReadMe icon, default tool blitz2:blitz2) and must fail naming the file
+// (the ctests release_packages_broken_*, PASS_REGULAR_EXPRESSION).
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -34,6 +37,7 @@
 #include <snitch/snitch.hpp>
 extern "C" {
 #include "hdf.h"
+#include "wbicon.h"
 }
 
 namespace fs = std::filesystem;
@@ -218,6 +222,63 @@ void same(const std::map<std::string, bytes> &t, const std::string &name, const 
         problems.push_back(what + ": " + name + " differs from " + ref.string());
 }
 
+// an icon of a package: its type, default tool ("" none) and tool types, and
+// the image of the original ReadMe icon (src/archive/sources/ted-1.1/README.info)
+void icon(const std::map<std::string, bytes> &t, const std::string &name, const paths &p, int type,
+          const std::string &tool, const std::vector<std::string> &tooltypes, const std::string &what,
+          std::vector<std::string> &problems)
+{
+    struct wbicon got = {}, orig = {};
+    bytes o;
+    char err[300];
+    auto g = t.find(name);
+
+    if (g == t.end()) {
+        problems.push_back(what + ": " + name + " missing");
+        return;
+    }
+    if (wbicon_read(g->second.data(), g->second.size(), &got, err, sizeof err)) {
+        problems.push_back(what + ": " + name + " is no icon: " + err);
+    } else if (!load(p.src / "archive/sources/ted-1.1/README.info", o)
+               || wbicon_read(o.data(), o.size(), &orig, err, sizeof err)) {
+        problems.push_back(what + ": the original ReadMe icon cannot be read");
+    } else {
+        std::string gt = got.tool ? got.tool : "";
+        std::vector<std::string> gtt(got.tooltypes, got.tooltypes + got.ntooltypes);
+
+        if (got.type != type)
+            problems.push_back(what + ": " + name + ": type " + wbicon_type_name(got.type) + ", not " +
+                               wbicon_type_name(type));
+        if (gt != tool)
+            problems.push_back(what + ": " + name + ": default tool \"" + gt + "\", not \"" + tool + "\"");
+        if (gtt != tooltypes)
+            problems.push_back(what + ": " + name + ": other tool types");
+        if (!got.image[0] || got.image[1] || got.image_size[0] != orig.image_size[0]
+            || memcmp(got.image[0], orig.image[0], orig.image_size[0]))
+            problems.push_back(what + ": " + name + ": not the image of the original ReadMe icon");
+        if ((type == WBICON_DISK) != (got.has_drawer != 0))
+            problems.push_back(what + ": " + name + ": a drawer window where none belongs, or none");
+    }
+    wbicon_free(&got);
+    wbicon_free(&orig);
+}
+
+// the icons of a disk (or of the archive's Blitz2/, prefix "Blitz2/")
+void icons(const std::map<std::string, bytes> &t, const std::string &prefix, bool work, bool disk,
+           const paths &p, const std::string &what, std::vector<std::string> &problems)
+{
+    icon(t, prefix + "ReadMe.info", p, WBICON_PROJECT, "SYS:Utilities/More", {}, what, problems);
+    if (disk)
+        icon(t, prefix + "Disk.info", p, WBICON_DISK, "SYS:System/DiskCopy", {}, what, problems);
+    if (work) {
+        icon(t, prefix + "Install.info", p, WBICON_PROJECT, "SYS:Utilities/Installer",
+             {"APPNAME=Blitz Basic 2"}, what, problems);
+        icon(t, prefix + "Install-Shell.info", p, WBICON_PROJECT, "C:IconX", {"DELAY=750"}, what,
+             problems);
+        same(t, prefix + "blitz2.info", p.src / "archive/sources/blitz2-1.95/obj.info", what, problems);
+    }
+}
+
 // the archive: tested by lha, unpacked into dir
 bool read_lha(const paths &p, const fs::path &archive, const fs::path &dir,
               std::map<std::string, bytes> &t, std::vector<std::string> &problems)
@@ -275,11 +336,12 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
 
     // what each disk must hold, and what it must not
     for (const char *f : { "blitz2", "ted", "acidlibs", "deflibs", "defaultdbug", "userlibs/", "blitz2.info",
-                           "ReadMe.info", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe", "Install",
-                           "Install-Installer" })
+                           "ReadMe.info", "Disk.info", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe",
+                           "Install", "Install.info", "Install-Shell", "Install-Shell.info" })
         if (!want_work.count(f))
             problems.push_back(std::string("the staged work disk: ") + f + " missing");
-    for (const char *f : { "blitz2-compiler", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe" })
+    for (const char *f : { "blitz2-compiler", "LICENSE", "RUNTIME-LIBRARY-EXCEPTION", "ReadMe", "ReadMe.info",
+                           "Disk.info" })
         if (!want_extras.count(f))
             problems.push_back(std::string("the staged Extras disk: ") + f + " missing");
     for (const auto *t : { &work, &extras })
@@ -296,19 +358,25 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
     for (const char *f : { "blitz2", "ted", "acidlibs", "deflibs" })
         same(work, f, p.blitz2 / f, "the work disk", problems);
     same(extras, "blitz2-compiler", p.blitz2 / "blitz2-compiler", "the Extras disk", problems);
-    same(work, "blitz2.info", p.src / "archive/sources/blitz2-1.95/obj.info", "the work disk", problems);
-    same(work, "ReadMe.info", p.src / "archive/sources/ted-1.1/README.info", "the work disk", problems);
+    icons(work, "", true, true, p, "the work disk", problems);
+    icons(extras, "", false, true, p, "the Extras disk", problems);
     for (const char *f : { "LICENSE", "RUNTIME-LIBRARY-EXCEPTION" }) {
         same(work, f, p.src / f, "the work disk", problems);
         same(extras, f, p.src / f, "the Extras disk", problems);
     }
 
-    // the archive: the staged tree; Blitz2/ the work disk plus
-    // blitz2-compiler and Extras/
+    // the archive: the staged tree; Blitz2/ the work disk without
+    // Disk.info plus blitz2-compiler and Extras/
     if (read_lha(p, archive, p.work / "lha", lha, problems)) {
         compare(lha, want_lha, "the archive", problems);
+        icons(lha, "Blitz2/", true, false, p, "the archive", problems);
+        if (lha.count("Blitz2/Disk.info"))
+            problems.push_back("the archive: Blitz2/Disk.info (a disk icon in a drawer)");
         for (const auto &[name, data] : work) {
             auto g = lha.find("Blitz2/" + name);
+
+            if (name == "Disk.info")
+                continue;
 
             if (g == lha.end())
                 problems.push_back("the archive: Blitz2/" + name + " (of the work disk) missing");
@@ -410,6 +478,24 @@ TEST_CASE("broken: an Extras disk without blitz2-compiler", "[.broken-extras]")
     hdf_close(&h);
     REQUIRE(save(copy, img));
     report(check_packages(p, pkg(p, ".adf"), copy, pkg(p, ".lha")));
+}
+
+// a work disk with the original ReadMe icon (default tool blitz2:blitz2)
+TEST_CASE("broken: the original ReadMe icon on the work disk", "[.broken-icon]")
+{
+    paths p = prepared();
+    bytes img, orig;
+    struct hdf h;
+    char err[300];
+    fs::path copy = p.work / "broken-icon.adf";
+
+    REQUIRE(load(pkg(p, ".adf"), img));
+    REQUIRE(load(p.src / "archive/sources/ted-1.1/README.info", orig));
+    REQUIRE(hdf_open(&h, img.data(), img.size(), err, sizeof err) == 0);
+    REQUIRE(hdf_write(&h, "ReadMe.info", orig.data(), orig.size(), err, sizeof err) == 0);
+    hdf_close(&h);
+    REQUIRE(save(copy, img));
+    report(check_packages(p, copy, pkg(p, "-extras.adf"), pkg(p, ".lha")));
 }
 
 // an archive without Blitz2/ted

@@ -13,8 +13,10 @@ cmake/release.cmake          the target release-packages (not ALL): the
                              build/<preset>/release/ (docs/release.md)
 cmake/release/               its steps: pack.cmake (staging, ADFs with
                              hdftool create, the LHA), defaultdbug.cmake
-                             (the debugger module), ReadMe.in, Install,
-                             Install-Installer (the files of the packages)
+                             (the debugger module), ReadMe.in, Install
+                             (for the Installer), Install-Shell (AmigaDOS)
+                             (the files of the packages; the icons are
+                             made by tools/wbicon)
 programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              blitz2.s + glue; b2api.h, b2host.h: the boundary
                              to the programs), the launcher blitz2

@@ -2,7 +2,7 @@
 # host/CMakeLists.txt, run by tests/release/CMakeLists.txt with the paths
 # of the m68k build): the packages read back, the ReadMe
 add_executable(test_release_packages test_release_packages.cpp)
-target_link_libraries(test_release_packages PRIVATE lib_hdf snitch::snitch)
+target_link_libraries(test_release_packages PRIVATE lib_hdf lib_wbicon snitch::snitch)
 add_executable(test_release_readme test_release_readme.cpp)
 target_link_libraries(test_release_readme PRIVATE snitch::snitch)
 foreach(t test_release_packages test_release_readme)

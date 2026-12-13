@@ -1,0 +1,80 @@
+.key DEST
+.bra {
+.ket }
+; Install-Shell - copies Blitz Basic 2 (the C port) into the drawer DEST
+; and makes the assign Blitz2: (ReadMe, "Installation on a hard disk").
+; Start it in a Shell (or CLI) from the drawer that holds blitz2 and ted,
+; DEST the full path of a drawer (not the root of a volume):
+;   cd BB2C:
+;   execute Install-Shell Work:Blitz2
+; Its icon (default tool C:IconX) runs it without DEST: it says how to
+; start it.  The installation files (Disk.info, Install, Install-Shell and
+; their icons) are not left in DEST.
+; (Skip, not Quit: Quit would end the Shell's script that runs Install-Shell)
+FailAt 21
+If "{DEST}" EQ ""
+  Echo "Install-Shell needs the drawer to install into, a full path."
+  Echo "Open a Shell (or CLI) and type, for example:"
+  Echo "  cd BB2C:"
+  Echo "  execute Install-Shell Work:Blitz2"
+  Echo "On AmigaOS 2.1 and later, the icon Install starts the Installer."
+  Skip end
+EndIf
+If NOT EXISTS ted
+  Echo "Install-Shell: start it from the drawer with blitz2 and ted (cd there)"
+  Skip end
+EndIf
+If NOT EXISTS "{DEST}"
+  MakeDir "{DEST}"
+  If WARN
+    Echo "Install-Shell: cannot make {DEST}"
+    Skip end
+  EndIf
+EndIf
+Echo "Copying the files to {DEST}"
+Copy #? "{DEST}" ALL QUIET
+If WARN
+  Echo "Install-Shell: copying the files to {DEST} failed"
+  Skip end
+EndIf
+If EXISTS "{DEST}/Disk.info"
+  Delete >NIL: "{DEST}/Disk.info" QUIET
+EndIf
+If EXISTS "{DEST}/Install"
+  Delete >NIL: "{DEST}/Install" QUIET
+EndIf
+If EXISTS "{DEST}/Install.info"
+  Delete >NIL: "{DEST}/Install.info" QUIET
+EndIf
+If EXISTS "{DEST}/Install-Shell"
+  Delete >NIL: "{DEST}/Install-Shell" QUIET
+EndIf
+If EXISTS "{DEST}/Install-Shell.info"
+  Delete >NIL: "{DEST}/Install-Shell.info" QUIET
+EndIf
+; Copy of 1.3 makes no empty drawer
+If NOT EXISTS "{DEST}/userlibs"
+  MakeDir "{DEST}/userlibs"
+EndIf
+If NOT EXISTS blitz2-compiler
+  Echo "Copying blitz2-compiler from the disk BB2C-Extras"
+  Copy BB2C-Extras:blitz2-compiler "{DEST}"
+  If WARN
+    Echo "blitz2-compiler was not copied: copy it from BB2C-Extras by hand"
+  EndIf
+EndIf
+Assign Blitz2: "{DEST}"
+Version >NIL: exec.library 36
+If WARN
+  Echo "AmigaOS 1.3: add this line to S:Startup-Sequence (before LoadWB):"
+  Echo "  Assign Blitz2: {DEST}"
+  Skip end
+EndIf
+Search >NIL: S:User-Startup "Assign Blitz2:"
+If WARN
+  Echo >>S:User-Startup "Assign Blitz2: {DEST}"
+  Echo "Added to S:User-Startup: Assign Blitz2: {DEST}"
+Else
+  Echo "S:User-Startup has an Assign Blitz2: line already: not changed"
+EndIf
+Lab end
