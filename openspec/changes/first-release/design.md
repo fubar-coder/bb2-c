@@ -564,3 +564,30 @@ PREV_INTENDED" — as Q8 says.
 
 **E. compilerlib-routine-linking:** "Zu E: Nach dem Release" — not part
 of the first release.
+
+## Findings of the implementation
+
+**`hdf_format` against AmigaDOS's Format (task 1.1, 2026-12-13).** An
+empty 901,120-byte file as `floppy0` of the `a500` machine (Kickstart
+1.3, Workbench 1.3.5), formatted in a session with
+`SYS:System/Format <RAM:cr DRIVE DF0: NAME BB2C NOICONS`, read on the host
+block by block: boot block `DOS\0` without code; root block 880 (type 2,
+hash table size 72, secondary type 1, the date in the root's three date
+fields except the disk date at 472, which is 0); bitmap block 881, named
+in the root at 316, no bitmap extension; in the bitmap the root and the
+bitmap allocated, every existing block from 2 to 1759 free, and the 30
+bits after block 1759 (blocks 1760 and 1761 of the last long used, the
+longs after it 0) allocated. `hdf_format` at 1760 blocks gives the same
+layout. Two fields differ, both in the state Format leaves before the
+first write: Format writes the bitmap flag (312) as 1 and the disk date
+as 0; a second session that made a directory and copied two files set
+them to -1 and the date (as on the Workbench 1.3 disks), and `hdf_format`
+writes that state (`hdf_open` refuses a bitmap flag other than -1).
+Format also fills the unused blocks with the pattern `DOS\0`; their
+contents are not part of the file system. So `hdf_format` is unchanged.
+The directory block of AmigaDOS's `MakeDir` (the same session: block
+882, type 2, its own number, hash table size 0, secondary type 2, the
+root as parent, the date of the moment) is what `hdf_mkdir` writes,
+except that the date is the parent's (no clock). `hdftool check` passes
+on the disk AmigaDOS wrote. `test_hdf` ("hdf: floppy layout",
+"hdf: directories") checks these fields.

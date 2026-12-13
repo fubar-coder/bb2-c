@@ -557,7 +557,8 @@ static int set_contents(struct hdf *h, uint32_t hdr, const uint8_t *data, size_t
     if (hdf_free_blocks(h) + nd + ne < need) {
         free(d);
         free(e);
-        return fail(err, errlen, "no room for %zu bytes", len);
+        return fail(err, errlen, "no room for %zu bytes: %zu blocks missing", len,
+                    (size_t)need - (hdf_free_blocks(h) + nd + ne));
     }
     for (i = 0; i < nd; i++)
         bm_set(h, d[i], 1);
@@ -618,10 +619,11 @@ static int set_contents(struct hdf *h, uint32_t hdr, const uint8_t *data, size_t
     return 0;
 }
 
-/* a new, empty file header called name[0..len) in dir, dated like the
-   block date (12 bytes at O_DAYS) */
+/* a new, empty header block of secondary type st (ST_FILE, ST_USERDIR)
+   called name[0..len) in dir, dated like the block date (12 bytes at
+   O_DAYS) */
 static int create(struct hdf *h, uint32_t dir, const char *name, size_t len, const uint8_t *date,
-                  uint32_t *out, char *err, size_t errlen)
+                  int32_t st, uint32_t *out, char *err, size_t errlen)
 {
     uint8_t *d = blk(h, dir), *b, *p;
     uint32_t n, slot, cur, prevb = 0;
@@ -641,7 +643,7 @@ static int create(struct hdf *h, uint32_t dir, const char *name, size_t len, con
     b[O_NAME] = (uint8_t)len;
     memcpy(b + O_NAME + 1, name, len);
     wr32(b + O_PARENT, dir);
-    wr32(b + O_SECTYPE, (uint32_t)ST_FILE);
+    wr32(b + O_SECTYPE, (uint32_t)st);
     /* into the hash chain, sorted by block number */
     slot = O_TABLE + name_hash((const uint8_t *)name, len, intl(h)) * 4;
     cur = rd32(d + slot);
@@ -679,13 +681,39 @@ static int write_file(struct hdf *h, const char *path, const uint8_t *data, size
     } else {
         if (!*last)
             return fail(err, errlen, "%s: no file name", path);
-        if (create(h, dir, last, strlen(last), date ? date : blk(h, dir) + O_DAYS, &n, err,
-                   errlen))
+        if (hdf_blocks_for(h, len) > hdf_free_blocks(h))
+            return fail(err, errlen, "%s: no room for %zu bytes: %u blocks missing", path, len,
+                        hdf_blocks_for(h, len) - hdf_free_blocks(h));
+        if (create(h, dir, last, strlen(last), date ? date : blk(h, dir) + O_DAYS, ST_FILE, &n,
+                   err, errlen))
             return -1;
         b = blk(h, n);
         wr32(b + O_ACCESS, access);
     }
     return set_contents(h, n, data, len, err, errlen);
+}
+
+uint32_t hdf_blocks_for(const struct hdf *h, size_t len)
+{
+    size_t nblk = (len + data_bytes(h) - 1) / data_bytes(h);
+
+    return (uint32_t)(1 + nblk + (nblk > HDF_HT ? (nblk - 1) / HDF_HT : 0));
+}
+
+int hdf_mkdir(struct hdf *h, const char *path, char *err, size_t errlen)
+{
+    uint32_t n, dir;
+    const char *last;
+
+    if (lookup(h, path, &n, &dir, &last, err, errlen))
+        return -1;
+    if (n)
+        return fail(err, errlen, "%s: exists", path);
+    if (!*last)
+        return fail(err, errlen, "%s: no directory name", path);
+    if (!hdf_free_blocks(h))
+        return fail(err, errlen, "%s: no room: 1 block missing", path);
+    return create(h, dir, last, strlen(last), blk(h, dir) + O_DAYS, ST_USERDIR, &n, err, errlen);
 }
 
 int hdf_write(struct hdf *h, const char *path, const void *data, size_t len, char *err,

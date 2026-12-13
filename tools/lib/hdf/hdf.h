@@ -1,10 +1,12 @@
 /*
  * hdf.h - AmigaDOS hardfiles on the host: an image with a Rigid Disk Block
  * (one partition) or a raw partition image, and its OFS/FFS file system
- * (DOS\0 to DOS\3, 512-byte blocks): reading files, writing a file, the
- * consistency of blocks and bitmap.  Used by hdftool to adapt the
- * Workbench hardfiles of Amiga Forever for the emulator tests
- * (AMIGA-EMULATION-SETUP.md, cmake/setup-amiga-forever.cmake).
+ * (DOS\0 to DOS\3, 512-byte blocks): reading files, writing a file,
+ * making a directory, the consistency of blocks and bitmap.  Used by
+ * hdftool to adapt the Workbench hardfiles of Amiga Forever for the
+ * emulator tests (AMIGA-EMULATION-SETUP.md,
+ * cmake/setup-amiga-forever.cmake) and to write the floppy images of the
+ * release (cmake/release.cmake).
  *
  * The image is held in memory and changed there; nothing is written to a
  * file here.  Writing keeps the image reproducible: no host clock, a new
@@ -75,10 +77,25 @@ int hdf_read(struct hdf *h, const char *path, uint8_t **out, size_t *len, char *
  * @brief Write a file: replace the contents of an existing one (its date,
  *        protection and comment stay) or create it in an existing
  *        directory (with the directory's date).
- * @return 0, or -1 with err set (the image may then be half changed)
+ * @return 0, or -1 with err set (the image may then be half changed); a
+ *         file that does not fit is refused with the blocks missing named
  */
 int hdf_write(struct hdf *h, const char *path, const void *data, size_t len, char *err,
               size_t errlen);
+
+/**
+ * @brief Make a directory in an existing directory, dated like its parent.
+ * @param path  its path from the root; it must not exist
+ * @return 0, or -1 with err set (it exists, the parent is missing or no
+ *         directory, a bad name, no free block)
+ */
+int hdf_mkdir(struct hdf *h, const char *path, char *err, size_t errlen);
+
+/**
+ * @brief The blocks a new file of len bytes takes: its header, its data
+ *        blocks and its extension blocks (one per further 72 data blocks).
+ */
+uint32_t hdf_blocks_for(const struct hdf *h, size_t len);
 
 /**
  * @brief Write a file whose contents are given as hexadecimal digits (two
@@ -123,8 +140,12 @@ int hdf_list(struct hdf *h, const char *path, FILE *out, char *err, size_t errle
 
 /**
  * @brief Format a raw partition image (2 reserved blocks, boot block with
- *        the DOS type, root in the middle, bitmap after the root): for
- *        tests.
+ *        the DOS type and no code, root in the middle, bitmap after the
+ *        root, marked valid): for tests, and at 1760 blocks the layout of
+ *        a DD floppy as AmigaDOS's Format makes it (root 880, bitmap 881,
+ *        the bits after the last block allocated) once the file system has
+ *        written to it (Format leaves the bitmap flag 1 and the disk date
+ *        0; the first write sets -1 and the date).
  * @param data     the image (size bytes, a multiple of 512, at least 8 blocks)
  * @param dostype  DOS\0 .. DOS\3
  * @param name     the volume name
