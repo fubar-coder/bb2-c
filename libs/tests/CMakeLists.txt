@@ -448,3 +448,15 @@ add_test(NAME libunits_files COMMAND ${CMAKE_COMMAND} -E env
 	"LIBUNITS_TABLE=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.lunits"
 	"LIBUNITS_MAP=${CMAKE_CURRENT_BINARY_DIR}/libs_unitlib.map"
 	${HOST_TOOLS_DIR}/tests/test_libunits "[files]")
+# the check of the unit table with broken input on real toolchain output:
+# a library whose routine branches PC-relative into another section
+# (unitlib/pcrel_broken.c), built with UNITS only by this test (its target
+# is not part of ALL): the build step fails with refusal 4, naming the
+# unit of the routine and its target
+blitz_library(libs_pcrel_broken UNITS OBJ ${CMAKE_CURRENT_BINARY_DIR}/unitlib/pcrel_broken.obj
+	unitlib/pcrel_broken.c)
+set_target_properties(libs_pcrel_broken libs_pcrel_broken_obj PROPERTIES EXCLUDE_FROM_ALL TRUE)
+add_test(NAME units_pcrel_broken COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}
+	--target libs_pcrel_broken_obj)
+set_tests_properties(units_pcrel_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"refusal 4: RELRELOC16 reference at \\$[0-9A-F]+ in unit \\.text\\.bl_asm_pcrela to (\\.text\\.bl_asm_pcrelb|_PcrelB)")
