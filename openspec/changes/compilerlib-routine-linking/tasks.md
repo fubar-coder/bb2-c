@@ -19,7 +19,7 @@ tested on the host only (the user's answer Q4, "F4 (b)").
 - [x] 2.1 `libunits_match` (number, code length, CRC-32) and `libunits_place` in `shared/libunits.c` (design D3, D5): address first, then copy, a work list for the references, the relocated long `addr(V) + (value − start(V))`, the program relocation by callback, the `nomemleft` rule. Verify: host snitch tests on constructed tables: a single unit, a chain, a shared unit placed once, a cycle placed once, a data unit, a pointer to a unit's end, the `nomemleft` path (no copy, sizes and program relocations still counted), placing twice is a no-op; a table of other code (each of number, length, CRC wrong) does not match.
 - [x] 2.2 Embed `compilerlib.lunits` beside `compilerlib.big` (`programs/blitz2/CMakeLists.txt`, `asmlibs.c` `linklibgroup`) with a match check in the embed's build step (`blitzlib units --check-match` or a subcommand of its own) and a broken-input test (a table of other code: the step fails); blitz2 attaches the table after comparing number and length (design D3); NULL for every other library; per-pass unit addresses reset in `resetlibs`. Verify: build without warnings; the broken-input test fails as expected; host tests of the core pass.
 - [ ] 2.3 `libunitaddr` and its use in `uselib3a`, `doajsr2` and `tokecode`, with the `internalerr` guard against placing while an expression tree is built (design D5). Verify: `ctest --preset host`; a scratch compile of a program that calls only `q48divq` contains the divisions' unit only (sizes in `reports/units-check.md`); the guard does not fire in `ctest --preset all` (if it does: stop and report).
-- [ ] 2.4 Direct mode (design D6): a placed unit's address, else the resident copy for a resident library whose unit closure has no relocation, else `dirliberr`. Verify: the direct mode test of 4.3.
+- [x] 2.4 Direct mode (design D6): a placed unit's address, else the resident copy for a resident library whose unit closure has no relocation, else `dirliberr`. Verify: the direct mode test of 4.3.
 - [x] 2.5 Comments with the reasons at the changed functions (`docs/development.md`, "Function comments and the references"; `DIFF` where the original's linking is departed from). Verify: review of the diff.
 
 ## 3. The test library
@@ -30,10 +30,10 @@ tested on the host only (the user's answer Q4, "F4 (b)").
 
 ## 4. Tests of the behaviour (BASIC test model)
 
-- [ ] 4.1 Per compilerlib unit a test that calls only an entry of it and checks the value (existing value tests reused where they already isolate one entry). Verify: they pass; each executable holds only its unit (the check of 2.3 on them).
-- [ ] 4.2 Runtime error checking: a 48.16 division and an `lqdiv` by 0 give the error as before; without runtime error checking no check unit is linked. Verify: the tests pass.
-- [ ] 4.3 Direct mode after a run (TED A/B case or the direct mode test form of `tests/README.md`): a program calling only `q48divq`, then a direct mode line with a Quick product with fractions; and a program without compilerlib, the same line, "Library not Available in Direct Mode". Verify: both cases give the previous blitz2's output.
-- [ ] 4.4 "Make smallest code" with several compilerlib units first called in an order other than the source's (a unit first called inside a later Function). Verify: passes with `BLITZ2_SIZECHECK` on.
+- [x] 4.1 Per compilerlib unit a test that calls only an entry of it and checks the value (existing value tests reused where they already isolate one entry). Verify: they pass; each executable holds only its unit (the check of 2.3 on them).
+- [x] 4.2 Runtime error checking: a 48.16 division and an `lqdiv` by 0 give the error as before; without runtime error checking no check unit is linked. Verify: the tests pass.
+- [x] 4.3 Direct mode after a run (TED A/B case or the direct mode test form of `tests/README.md`): a program calling only `q48divq`, then a direct mode line with a Quick product with fractions; and a program without compilerlib, the same line, "Library not Available in Direct Mode". Verify: both cases give the previous blitz2's output.
+- [x] 4.4 "Make smallest code" with several compilerlib units first called in an order other than the source's (a unit first called inside a later Function). Verify: passes with `BLITZ2_SIZECHECK` on.
 - [ ] 4.5 Each entry of compilerlib called alone at least once across 4.1 to 4.4, and each entry of the test library placed alone in 3.3. Verify: a list in `reports/units-check.md` maps each token to its test.
 
 ## 5. Integration, results and measurements

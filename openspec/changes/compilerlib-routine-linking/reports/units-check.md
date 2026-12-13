@@ -66,3 +66,105 @@ $D619 code: 1 units, 116 bytes: .text.bl_asm_qqmultns
 $D61A code: 1 units, 104 bytes: .text.bl_asm_q16modns
 $D61B code: 1 units, 132 bytes: .text.bl_asm_q48tof
 ```
+
+## A program that calls only q48divq (task 2.3)
+
+A scratch compile with `blitz2-compiler` under volamos of
+
+```
+a.q=7.5
+b.q=2.25
+c.q=a/b
+NPrint c
+```
+
+by this build and by the prev build (main 3d04aa69f). The units found
+in the executable: each unit's bytes (compilerlib's code has no
+relocation) searched in the file.
+
+| Compile | prev | this build | units in it |
+|---|---:|---:|---|
+| `-r` (no runtime error checking) | 7,772 | 5,704 | the 48.16 divisions (616 bytes) |
+| runtime error checking | 11,316 | 9,240 | the 48.16 divisions and `q48divchk` (628 bytes) |
+
+A program without a compilerlib call (`c.l=a/b` of two Longs) is byte
+for byte the prev build's, with and without runtime error checking.
+
+## The tests of group 4 (tasks 4.1 to 4.5)
+
+The executables of the tests' comparisons with the prev build
+(`blitz2_units_*_prev`, compiled under volamos; the size in bytes, this
+build against prev), the units found in them and the entries called
+(every long of the code hunk that holds an entry's address in its unit):
+
+| Test | this build | prev | units | entries called |
+|---|---:|---:|---|---|
+| units-mixmult | 11,948 | 14,372 | mixmult (260) | mixmult, qqmult |
+| units-q48mul | 12,044 | 14,456 | q48mul (268) | q48mulf (runs q48mul's code) |
+| units-q48div | 13,292 | 15,356 | q48div (616) | q48div, q48divq, q48divw, q48divb, q48mod |
+| units-q16mod | 11,976 | 14,548 | q16mod (112) | q16mod |
+| units-q16modns | 11,632 | 14,208 | q16modns (104) | q16modns |
+| units-q48mull | 11,724 | 14,300 | q48mull (108) | q48mull |
+| units-f2l | 11,552 | 14,168 | f2l (64) | f2l |
+| units-f2q | 11,496 | 14,116 | f2q (64) | f2q |
+| units-q48tof | 11,840 | 14,392 | q48tof (132) | q48tof |
+| units-qmx | 12,084 | 14,564 | qmx (204) | qmx |
+| units-qmw | 11,896 | 14,456 | qmw (120) | qmw |
+| units-qmxns | 11,880 | 14,372 | qmxns (188) | qmxns |
+| units-qmwns | 11,616 | 14,188 | qmwns (108) | qmwns |
+| units-qqmultns | 12,144 | 14,708 | qqmultns (116) | qqmultns |
+| units-q48div-nocheck | 12,496 | 14,564 | q48div (616), no check unit | q48divq, q48divw |
+| units-q48div-check (runtime errors) | 15,440 | 17,516 | q48div, q48divchk (628) | q48divq, q48divw, q48divchk |
+| units-smallest-order | 12,996 | 14,708 | q48div, f2l, qmxns, q16modns (972) | q48divq, f2l, qmxns, q16modns |
+| units-directmode-linked (runtime errors) | 24,668 | 26,740 | q48div, q48divchk (628) | q48divq, q48divchk |
+| units-directmode-none (runtime errors) | same | same | none | none (byte-identical to prev) |
+
+Each executable holds only the unit of its test (and its error check
+with runtime error checking); every case passes on the side port, the
+size check of "make smallest code" (`BLITZ2_SIZECHECK`) included
+(units-smallest-order: four units first called in the order division,
+Float conversion, the product inside the first Function, the Mod inside
+the second). The two direct-mode tests pass with this build and with the
+prev build's compiler (`corpusrun case` with a scratch environment whose
+`blitz2` is `build/amiga/prev/blitz2/blitz2`).
+
+### Each entry and its test (task 4.5)
+
+| Token | Entry | Test (alone: its unit is the program's only compilerlib unit) |
+|---|---|---|
+| $D600 | mixmult | units-mixmult |
+| $D601 | qqmult | units-mixmult (deep in a call, d5) |
+| $D602 | lqdiv | **no compiled program**; direct mode only: units-directmode-linked (from the resident copy, also by 0 with lqdivchk) |
+| $D603 | q48add | **never called** (written inline by the compiler) |
+| $D604 | q48sub | **never called** (inline) |
+| $D605 | q48mul | runs inside q48mulf (`bsr.s`, one unit): units-q48mul |
+| $D606 | q48div | units-q48div |
+| $D607 | q48divq | units-q48div, units-q48div-nocheck, units-q48div-check |
+| $D608 | q48divw | units-q48div, units-q48div-nocheck, units-q48div-check |
+| $D609 | q48divb | units-q48div |
+| $D60A | q48mod | units-q48div (case modulo) |
+| $D60B-$D60E | l2q48, q2q48, q48floor, q48trunc | **never called** (the casts are inline) |
+| $D60F | q16mod | units-q16mod |
+| $D610 | q48mull | units-q48mull |
+| $D611 | q48mulf | units-q48mul |
+| $D612 | q48sat | **never called** (inline) |
+| $D613 | f2l | units-f2l |
+| $D614 | f2q | units-f2q |
+| $D615 | qmx | units-qmx |
+| $D616 | qmw | units-qmw |
+| $D617 | qmxns | units-qmxns |
+| $D618 | qmwns | units-qmwns |
+| $D619 | qqmultns | units-qqmultns |
+| $D61A | q16modns | units-q16modns |
+| $D61B | q48tof | units-q48tof |
+| error check | lqdivchk | units-directmode-linked (direct mode, resident) |
+| error check | q48divchk | units-q48div-check |
+
+The entries marked never called are not reachable from any program the
+compiler writes (eval.c: "q48add $D603 and q48sub $D604 are written
+inline"; the casts and q48sat likewise), and lqdiv was not reached by any
+compiled form tried (`l/q` under a Long, `Poke.l p,l/q`, a Long
+parameter: all q48div); their units are never placed, so linking by units
+cannot change them. Their values are tested by `libs_emulator`
+(`libtest_q48`) on the whole library. Task 4.5 stays open on them: a
+question for the coordinator (remove them from compilerlib, or accept).

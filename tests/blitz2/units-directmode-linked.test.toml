@@ -1,0 +1,13 @@
+# units-directmode-linked.test.bas: a regression test of the port (change
+# compilerlib-routine-linking, design D6); the driver runs from the editor
+# with runtime error checking (the debugger) and the scripted debugger
+# module, whose script units-directmode-linked.dbgscript.src the build
+# tokenises (CMakeLists.txt); the port with the C libraries only.  The
+# previous blitz2 gives the same output
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/units-directmode-linked.dbgscript"]
+
+[asserts]
+output = "contains \"exec j=k/z\nuser GURU! - Division by Zero\n\""
