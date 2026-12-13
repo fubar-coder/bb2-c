@@ -1,6 +1,7 @@
 // test_lines_edit - line list operations of chunk 02 (ted.s 1041-1806):
 // cursor up/down, insertline/deleteline/return, gotolined0 arithmetic,
-// bloksave/blokload through the file hooks.  tokenise = 0.
+// bloksave/blokload through the file hooks; the line break of Return and
+// the joins of Del and Backspace (#1377, an extension).  tokenise = 0.
 #include <csetjmp>
 #include <string>
 #include <string_view>
@@ -164,7 +165,8 @@ TEST_CASE("insertline, deleteline, return", "[lines]")
     CHECK(firstitem == thisitem);
     CHECK(firstitem == enditem);
 
-    // return: new line after a4, cursx = 0, cursoff reset
+    // return behind the text: new line after a4, cursx = 0, cursoff reset
+    // (with text from the cursor on it breaks the line, #1377, below)
     mklist(3, nullptr);
     place(0, 0, 7);
     cursoff = 4;
@@ -179,7 +181,7 @@ TEST_CASE("insertline, deleteline, return", "[lines]")
     CHECK(cursy == 1);
     CHECK(thisitem == firstitem->nextitem);
     mklist(3, nullptr);
-    place(0, 2, 0);
+    place(0, 2, 5);                     // behind the text (#1377)
     return_();
     CHECK(numlines == 4);
     CHECK(listok());
@@ -188,7 +190,7 @@ TEST_CASE("insertline, deleteline, return", "[lines]")
     // return at the bottom margin: curstop++, scrupall with edrows
     // temporarily cursy + 1, restored
     mklist(30, nullptr);
-    place(0, 13, 0);
+    place(0, 13, 6);
     host_resetcalls();
     return_();
     CHECK(curstop == 1);
@@ -196,6 +198,291 @@ TEST_CASE("insertline, deleteline, return", "[lines]")
     CHECK(edrows == 20);
     CHECK(host_calls[HC_SCRUPALL] == 1);
     CHECK(host_calls[HC_SCROLLDOWN] == 0);
+}
+
+// chmap row `row` holds text followed by spaces up to chcols
+// as place, with every screen row drawn as TED shows it (showall)
+static void placeall(UWORD top, UWORD y, UWORD x)
+{
+    place(top, y, x);
+    showall();
+    host_resetcalls();
+}
+
+static bool chrowis(UWORD row, const char *text)
+{
+    const UBYTE *r = chmap + static_cast<size_t>(row) * chcols;
+    size_t n = std::strlen(text);
+
+    if (std::memcmp(r, text, n) != 0)
+        return false;
+    for (size_t i = n; i < chcols; i++)
+        if (r[i] != ' ')
+            return false;
+    return true;
+}
+
+TEST_CASE("Return breaks the line at the cursor", "[lines][extension]")
+{
+    // #1377 (an extension of the port): plain Return with text from the
+    // cursor on breaks the line there and moves the cursor to column 0 of
+    // the new line; Shift+Return keeps the original's split
+    static const char *const t[] = { "abcdef", "x", "y" };
+
+    env();
+    bboty = static_cast<UWORD>(-1);
+    mklist(3, t);
+    placeall(0, 0, 3);
+    host_resetcalls();
+    return_();
+    CHECK(numlines == 4);
+    CHECK(listok());
+    CHECK(std::string_view(linetext(0)) == "abc");
+    CHECK(std::string_view(linetext(1)) == "def");
+    CHECK(std::string_view(linetext(2)) == "x");
+    CHECK(thisitem == firstitem->nextitem);
+    CHECK(cursy == 1);
+    CHECK(cursx == 0);
+    CHECK(curstop == 0);
+    CHECK(allalt == (UWORD)-1);
+    // drawn: the current row, the rows below one down, the new row
+    CHECK(host_calls[HC_SHOWALL] == 0);
+    CHECK(host_calls[HC_ERASEROW] == 1);
+    CHECK(host_calls[HC_SCROLLDOWN] == 1);
+    CHECK(host_calls[HC_SHOWTHISITEM] == 2);
+    CHECK(chrowis(0, "abc"));
+    CHECK(chrowis(1, "def"));
+    CHECK(chrowis(2, "x"));
+
+    // at column 0 the whole line moves down, an empty line stays above
+    mklist(3, t);
+    placeall(0, 0, 0);
+    return_();
+    CHECK(numlines == 4);
+    CHECK(listok());
+    CHECK(std::string_view(linetext(0)) == "");
+    CHECK(std::string_view(linetext(1)) == "abcdef");
+    CHECK(thisitem == firstitem->nextitem);
+    CHECK(cursy == 1);
+    CHECK(cursx == 0);
+
+    // behind the text: the original's new empty line (no line break)
+    mklist(3, t);
+    placeall(0, 0, 6);
+    host_resetcalls();
+    return_();
+    CHECK(std::string_view(linetext(0)) == "abcdef");
+    CHECK(std::string_view(linetext(1)) == "");
+    CHECK(host_calls[HC_ERASEROW] == 0);
+    CHECK(cursy == 1);
+
+    // horizontally scrolled: the column is cursoff + cursx; cursoff = 0
+    mklist(3, t);
+    placeall(0, 0, 1);
+    cursoff = 2;
+    host_resetcalls();
+    return_();
+    CHECK(std::string_view(linetext(0)) == "abc");
+    CHECK(std::string_view(linetext(1)) == "def");
+    CHECK(cursoff == 0);
+    CHECK(cursx == 0);
+    CHECK(host_calls[HC_REFRESH] == 1);
+
+    // Shift+Return: the original's split, the cursor stays, showall
+    mklist(3, t);
+    placeall(0, 0, 3);
+    qualifier = 1;
+    host_resetcalls();
+    return_();
+    qualifier = 0;
+    CHECK(std::string_view(linetext(0)) == "abc");
+    CHECK(std::string_view(linetext(1)) == "def");
+    CHECK(thisitem == firstitem);
+    CHECK(cursy == 0);
+    CHECK(cursx == 3);
+    CHECK(host_calls[HC_SHOWALL] == 1);
+
+    // at the bottom margin: curstop++, the rows above scroll up
+    mklist(30, nullptr);
+    placeall(0, 13, 2);
+    host_resetcalls();
+    return_();
+    CHECK(numlines == 31);
+    CHECK(listok());
+    CHECK(std::string_view(linetext(13)) == "li");
+    CHECK(std::string_view(linetext(14)) == "ne13");
+    CHECK(curstop == 1);
+    CHECK(cursy == 13);
+    CHECK(edrows == 20);
+    CHECK(host_calls[HC_SCRUPALL] == 1);
+    CHECK(host_calls[HC_SCROLLDOWN] == 0);
+    CHECK(host_calls[HC_SHOWALL] == 0);
+    CHECK(chrowis(12, "li"));
+    CHECK(chrowis(13, "ne13"));
+    CHECK(std::string_view(chars(thisitem)) == "ne13");
+
+    // a block below moves down by one line (split's block rules)
+    mklist(3, t);
+    placeall(0, 0, 3);
+    btopy = 1;
+    btopx = 0;
+    bboty = 2;
+    bbotx = 0;
+    return_();
+    CHECK(btopy == 2);
+    CHECK(bboty == 3);
+    bboty = static_cast<UWORD>(-1);
+
+    // a new line that starts with a label tells the label column
+    static const char *const l[] = { "ab.lab", "x" };
+    mklist(2, l);
+    placeall(0, 0, 2);
+    mousealt = 0;
+    return_();
+    CHECK(std::string_view(linetext(1)) == ".lab");
+    CHECK(mousealt != 0);
+}
+
+TEST_CASE("joindown: Del behind the text joins the next line", "[lines][extension]")
+{
+    // #1377 (an extension of the port): join as Amiga+J, the cursor to the
+    // join column, the rows below scroll up instead of showall
+    static const char *const t[] = { "abc", "def", "ghi" };
+
+    env();
+    bboty = static_cast<UWORD>(-1);
+    mklist(3, t);
+    placeall(0, 0, 5);
+    host_resetcalls();
+    joindown();
+    CHECK(numlines == 2);
+    CHECK(listok());
+    CHECK(std::string_view(linetext(0)) == "abcdef");
+    CHECK(std::string_view(linetext(1)) == "ghi");
+    CHECK(thisitem == firstitem);
+    CHECK(cursy == 0);
+    CHECK(cursx == 3);
+    CHECK(host_calls[HC_SHOWALL] == 0);
+    CHECK(host_calls[HC_BEEPEM] == 0);
+    CHECK(host_calls[HC_SCROLLUP] == 1);
+    CHECK(host_calls[HC_SHOWBOTITEM] == 1);
+    CHECK(chrowis(0, "abcdef"));
+    CHECK(chrowis(1, "ghi"));
+    CHECK(chrowis(2, ""));
+
+    // an empty line: the lines below move up, the cursor stays
+    static const char *const e[] = { "", "def", "ghi" };
+    mklist(3, e);
+    placeall(0, 0, 0);
+    joindown();
+    CHECK(numlines == 2);
+    CHECK(std::string_view(linetext(0)) == "def");
+    CHECK(cursx == 0);
+
+    // the last line: nothing, no beep
+    mklist(3, t);
+    placeall(0, 2, 3);
+    host_resetcalls();
+    joindown();
+    CHECK(numlines == 3);
+    CHECK(host_calls[HC_BEEPEM] == 0);
+
+    // too long together: refused with the beep, nothing changes (#1005)
+    std::string a(100, 'a'), b(40, 'b');
+    const char *const lng[] = { a.c_str(), b.c_str() };
+    mklist(2, lng);
+    placeall(0, 0, 100);
+    host_resetcalls();
+    joindown();
+    CHECK(host_calls[HC_BEEPEM] == 1);
+    CHECK(numlines == 2);
+    CHECK(std::string_view(linetext(0)) == a);
+    CHECK(std::string_view(linetext(1)) == b);
+    CHECK(cursx == 100);
+
+    // on the last screen row: no row below to scroll
+    mklist(30, nullptr);
+    placeall(0, 19, 6);
+    host_resetcalls();
+    joindown();
+    CHECK(std::string_view(linetext(19)) == "line19line20");
+    CHECK(host_calls[HC_SCROLLUP] == 0);
+    CHECK(chrowis(19, "line19line20"));
+
+    // the block of the next line moves to the join column
+    mklist(3, t);
+    placeall(0, 0, 3);
+    btopy = 1;
+    btopx = 0;
+    bboty = 1;
+    bbotx = 2;
+    joindown();
+    CHECK(btopy == 0);
+    CHECK(bboty == 0);
+    CHECK(btopx == 3);
+    CHECK(bbotx == 5);
+    bboty = static_cast<UWORD>(-1);
+}
+
+TEST_CASE("joinup: Backspace at column 0 joins to the previous line", "[lines][extension]")
+{
+    // #1377 (an extension of the port): the cursor goes up (cursupok),
+    // join as Amiga+J, the cursor to the join column
+    static const char *const t[] = { "abc", "def", "ghi" };
+
+    env();
+    bboty = static_cast<UWORD>(-1);
+    mklist(3, t);
+    placeall(0, 1, 0);
+    host_resetcalls();
+    joinup();
+    CHECK(numlines == 2);
+    CHECK(listok());
+    CHECK(std::string_view(linetext(0)) == "abcdef");
+    CHECK(std::string_view(linetext(1)) == "ghi");
+    CHECK(thisitem == firstitem);
+    CHECK(cursy == 0);
+    CHECK(cursx == 3);
+    CHECK(host_calls[HC_SHOWALL] == 0);
+    CHECK(chrowis(0, "abcdef"));
+    CHECK(chrowis(1, "ghi"));
+
+    // the first line: nothing
+    mklist(3, t);
+    placeall(0, 0, 0);
+    host_resetcalls();
+    joinup();
+    CHECK(numlines == 3);
+    CHECK(host_calls[HC_BEEPEM] == 0);
+    CHECK(thisitem == firstitem);
+
+    // at the top margin with curstop != 0: the screen scrolls down first
+    mklist(30, nullptr);
+    placeall(5, 6, 0);
+    host_resetcalls();
+    joinup();
+    CHECK(curstop == 4);
+    CHECK(cursy == 6);
+    CHECK(host_calls[HC_SCRDOWNALL] == 1);
+    CHECK(std::string_view(chars(thisitem)) == "line10line11");
+    CHECK(cursx == 6);
+    CHECK(numlines == 29);
+    CHECK(listok());
+
+    // too long: refused with the beep, the cursor back on the line
+    std::string a(100, 'a'), b(40, 'b');
+    const char *const lng[] = { a.c_str(), b.c_str() };
+    mklist(2, lng);
+    placeall(0, 1, 0);
+    host_resetcalls();
+    joinup();
+    CHECK(host_calls[HC_BEEPEM] == 1);
+    CHECK(numlines == 2);
+    CHECK(std::string_view(linetext(0)) == a);
+    CHECK(std::string_view(linetext(1)) == b);
+    CHECK(thisitem == enditem);
+    CHECK(cursy == 1);
+    CHECK(cursx == 0);
 }
 
 TEST_CASE("deleteline on the only line keeps it when its replacement fails", "[lines]")

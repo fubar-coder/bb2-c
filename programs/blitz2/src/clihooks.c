@@ -110,6 +110,7 @@ void scrollup(UWORD row) { (void)row; }
 void scrupall(void) {}
 void scrolldown(UWORD row) { (void)row; }
 void scrdownall(void) {}
+void eraserow(UWORD row) { (void)row; }
 void cls(void) {}
 void scrollrite(void) {}
 void scrollleft(void) {}

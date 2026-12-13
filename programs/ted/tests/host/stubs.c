@@ -27,7 +27,7 @@ static const char *const callnames[HC_COUNT] = {
     "blokprnt2", "blokmenus", "scrollup", "scrupall", "scrolldown",
     "scrdownall", "cls", "scrollrite", "scrollleft", "refresh",
     "showhprop", "showvprop", "setdefs", "doclean", "loadxtra",
-    "savextra", "outmem", "helptext"
+    "savextra", "outmem", "helptext", "eraserow"
 };
 
 static void called(enum hostcall c)
@@ -173,6 +173,7 @@ void scrollup(UWORD row) { called(HC_SCROLLUP); chmap_scrollup(row); }
 void scrupall(void) { called(HC_SCRUPALL); chmap_scrollup(0); }
 void scrolldown(UWORD row) { called(HC_SCROLLDOWN); chmap_scrolldown(row); }
 void scrdownall(void) { called(HC_SCRDOWNALL); chmap_scrolldown(0); }
+void eraserow(UWORD row) { called(HC_ERASEROW); chmap_eraseline(row); }
 void cls(void) { called(HC_CLS); chmap_cls(); }
 void scrollrite(void) { called(HC_SCROLLRITE); }
 void scrollleft(void) { called(HC_SCROLLLEFT); }

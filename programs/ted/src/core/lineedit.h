@@ -78,5 +78,10 @@ WORD gl_tababove(void);
 /* charnot31 with Shift (ted.s:5521ff): 1 + index of the last non-space of
    the chmap row (max chcols-1, 0 for an empty row) */
 WORD gl_lastcol(void);
+/* NEW (#1377): TRUE if the chmap row holds only spaces from the abs.
+   column on (token colour spaces $A0 count as characters).  Del there
+   joins the next line (getline leaves with 127), Return there adds an
+   empty line as the original does instead of breaking the line. */
+BOOL gl_restblank(void);
 
 #endif

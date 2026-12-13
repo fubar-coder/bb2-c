@@ -44,10 +44,10 @@ belong in strings and comments; outside them, the compiler stops with
 | Shift + Cursor up / down | Move the cursor a screen up or down. |
 | Shift + Cursor left | Moves the cursor to the start of the line. At the start of the line already, it moves it under the first character of the line above, to the indentation of that line. |
 | Shift + Cursor right | Moves the cursor behind the last character of the line. |
-| Return | Opens a new, empty line below the cursor line and puts the cursor at its start. It does not split the line. |
-| Shift + Return | Splits the line at the cursor: the text from the cursor on moves to a new line below. |
-| Backspace | Deletes the character left of the cursor. At the start of a line it does nothing; JOIN joins two lines. |
-| Del | Deletes the character under the cursor. |
+| Return | Splits the line at the cursor: the text from the cursor on moves to a new line below, and the cursor goes to the start of that line. At the start of a line the whole line moves down; at the end of a line, Return opens a new, empty line below. |
+| Shift + Return | Splits the line at the cursor as Return does, but the cursor stays at the end of the upper line. |
+| Backspace | Deletes the character left of the cursor. At the start of a line it joins the line to the end of the line above, as JOIN does; on the first line it does nothing. |
+| Del | Deletes the character under the cursor. Behind the last character of a line, or in an empty line, it joins the next line to the cursor line, as JOIN does; on the last line it does nothing. |
 | Tab | Inserts spaces up to the next tab stop; the text behind the cursor moves along. |
 | Shift + Tab | Moves the cursor back to the previous tab stop and deletes what lies between, so that the text behind the cursor moves left with it. |
 | HELP | Shows the command at the cursor with its arguments in the title bar (see below). |
@@ -91,7 +91,11 @@ These items are in the EDIT menu:
 JOIN takes the next line as it is, with its leading spaces. It refuses
 with a beep on the last line, where there is nothing to join, and when
 the two lines would be longer than 128 characters together; both lines
-then stay as they are.
+then stay as they are. Backspace at the start of a line and Del behind
+its end join lines in the same way and refuse in the same way.
+
+The editor has no undo. Held down, Backspace at the start of a line and
+Del behind its end go on joining one line after the other.
 
 ## Going to a place in the source
 
