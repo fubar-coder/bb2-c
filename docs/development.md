@@ -375,6 +375,27 @@ again):
   the assembler text of a source names fails the build. ctest
   `blitzlib_regparm_broken_sum`, `_plain`, `_off` and
   `blitzlib_regparm_good` (`cmake/regparm/`), the host test `rpcheck`.
+* the unit table of a library linked by units (`blitzlib units`, in the
+  step that links a library of `blitz_library(... UNITS)`, after `blitzlib
+  check`; compilerlib and the test library `libs/tests/unitlib`): the
+  units (the input sections of the link) and the references between them
+  from `objdump` of the objects and the link map, written to
+  `NAME.lunits` only if they pass the refusals of `tools/blitzlib/README.md`
+  ("units"): the units cover the code, no unit crosses the start of the
+  error check area, every token entry lies in a unit, no PC-relative
+  reference between units, the units' relocations are exactly the library
+  file's, no reference to the header or a token, no init, finit,
+  `!libfin` block or inline entry, no reference from the normal code
+  into the error check area. It cannot see a unit that falls through
+  into the next without a relocation (every assembler block ends with its
+  own return). ctest `units_pcrel_broken` (`libs/tests/unitlib/pcrel_broken.c`:
+  a branch into another unit, refusal 4), the host tests `libunits`
+  (one per refusal on constructed input) and `libunits_files` (the
+  placement on the built test library). In the step of blitz2's core
+  (`programs/blitz2/CMakeLists.txt`, before the archive), the embedded
+  compilerlib and its table belong together (`blitzlib unitmatch`:
+  number, code length, CRC-32, at most 64 units): ctest
+  `blitz2_embed_units_broken`, `blitz2_embed_units_room`.
 * the writer of the Blitz test library's result file and the CRC32 of its
   string values (`shared/basictest/basictest_write.c`, `basictest_crc.c`),
   compiled like a library's code

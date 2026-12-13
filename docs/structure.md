@@ -36,10 +36,15 @@ libs/acidlibs/               one C file per library
 libs/deflibs/                one C file per AmigaOS library
 libs/compilerlib/            compilerlib (library 64030): routines of the
                              generated code no library set has (#1178),
-                             embedded in blitz2 (asmlibs.c loadlibs)
+                             embedded in blitz2 (asmlibs.c loadlibs) with
+                             its unit table compilerlib.lunits (linked by
+                             units)
 libs/tests/                  libs_tests: the libraries against their
                              originals in the emulator (m68k, snitch);
-                             variants/: the test variants, check.cmake
+                             variants/: the test variants, check.cmake;
+                             unitlib/: the test library of the linking
+                             by units (host tests only) and the library
+                             of units_pcrel_broken
 shared/filereq/              file requester of freqlib and TED (one source,
                              compiled by both with their own options)
 shared/edstub/               a headless editor: the services of b2host.h
@@ -49,6 +54,10 @@ shared/edstub/               a headless editor: the services of b2host.h
                              as blitz2:ted (comdata: tedstub)
 shared/ab3job/               the command line of blitz2-compiler and the job of
                              its run (C99, no libc)
+shared/libunits/             the unit table of a library (NAME.lunits):
+                             its format, reader and the placement of a
+                             unit with its closure (C99, no libc;
+                             compiled by blitz2 and the host tools)
 shared/xtra/                 the companion settings of a source (.xtra)
                              as one structure: Blitz 2 .xtra, BB22
                              header, AmiBlitz3 embedded header (C99, no
@@ -147,13 +156,15 @@ tools/                       host tools (overview: tools/README.md):
                              glyph sources and TED's font files),
                              ffpref (the mathffp reference data: the
                              generator's text, the binary file), ffp
-                             (the C FFP with the ROM mathffp's results);
+                             (the C FFP with the ROM mathffp's results),
+                             libunits (the unit table of a library built
+                             from C, with shared/libunits);
                              blitzlib also compares declarations
   NAME/                      the tools: main.cpp around lib/ (C++ on
                              CLI11: the subcommands in cmd_NAME.cpp),
                              README.md (usage, exit codes, callers):
   blitzlib/                  library files: join, extract, numbers,
-                             check, compare, cmdref
+                             check, compare, cmdref, units, unitmatch
   bbsrc/                     sources and tokens without TED: tokens,
                              detok, comment, bb22, ab3; also the target
                              archive_text (archive/sources/ as text)

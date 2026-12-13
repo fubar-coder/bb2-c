@@ -346,6 +346,28 @@ error checking). Register contracts:
 * `q48tof`: the 48.16 value in d0 (low) and d1 (high), the Float in d0,
   d1 changed, d2-d7 and a0-a6 kept.
 
+compilerlib is linked by units (OpenSpec change
+`compilerlib-routine-linking`): a program gets only the units of the
+entries it calls, not the whole library. It is built with
+`blitz_library(... UNITS)`: one section per assembler block, each a unit;
+the blocks are cut so that a block holds only entries that share code
+(`mixmult`+`qqmult`, `q48mulf`+`q48mul`, the four divisions with `q48mod`
+and their helpers, `q48add`+`q48sub`, the four casts; every other entry a
+block of its own), and each error check is a unit of its own in the
+error check area. `blitzlib units` writes its unit table
+`compilerlib.lunits` in the same build step ([`docs/formats.md`](../formats.md),
+"Unit tables (`NAME.lunits`)"; refused, the library is not built), and `blitz2` embeds it
+beside `compilerlib.big`. `blitz2` places a unit at the first call of an
+entry in it in a pass (`libunitaddr` in `programs/blitz2/src/asmlibs.c`),
+an error check unit only with runtime error checking; in direct mode a
+unit the program did not link runs from blitz2's resident copy. No unit
+references another, so a unit's closure is the unit itself; the closure
+and the references between units are tested on the test library
+`libs/tests/unitlib` on the host. `q48add`, `q48sub`, the casts and
+`q48sat` are never called by the compiler (it writes them inline), and
+`lqdiv` only in direct mode: their units are not linked into a program
+(`openspec/changes/compilerlib-routine-linking/reports/units-check.md`).
+
 ## State: command libraries (acidlibs)
 
 The "simple" command libraries, ordered by size. Declarations
