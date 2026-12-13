@@ -18,7 +18,9 @@ Dim size$(2) : size$(0)="small" : size$(1)="medium" : size$(2)="large"
 
 ; the gadgets: GadgetList 0, each with an Id of its own
 TextGadget 0,16,20,0,1,"  Hello  "         ; a plain button
-TextGadget 0,104,20,0,2,"Red|Green|Blue"   ; cycles through its texts
+; the cycling texts have one length: a shorter text drawn over a longer
+; one leaves the end of the longer
+TextGadget 0,104,20,0,2," Red |Green|Blue "   ; cycles through its texts
 TextGadget 0,216,20,1,3," Bold "           ; flag 1: a toggle
 ButtonGroup 1                              ; flag 512: in button group 1
 TextGadget 0,16,40,512+1,4,"Small"

@@ -17,14 +17,17 @@ endafter=0 : If NumPars>0 Then endafter=Val(Par$(1))
 
 ; menu list 0; the flags: 0 a plain item, 1 a toggle, 3 a toggle that
 ; starts checked, 2 and 4 the same but excluding the other items
+; the longest item ends in spaces: the width of a menu is that of its longest
+; text, and the shortcut (Amiga key and letter) is drawn over its right end
 MenuTitle 0,0,"Project"
-MenuItem 0,0,0,0,"Clear window","K"
+MenuItem 0,0,0,0,"Clear window     ","K"
 MenuItem 0,0,0,1,"------------"
 MenuItem 0,0,0,2,"Quit","Q"
 MenuTitle 0,1,"Draw"
 MenuItem 0,0,1,0,"Shapes    "
+; the longest subitem ends in spaces, as the item "Clear window" above
 SubItem 0,0,1,0,0,"Box","B"
-SubItem 0,0,1,0,1,"Circle","C"
+SubItem 0,0,1,0,1,"Circle     ","C"
 SubItem 0,0,1,0,2,"Line","L"
 MenuItem 0,3,1,1,"  Filled"            ; a toggle, checked at the start
 MenuTitle 0,2,"Colour"
