@@ -1,7 +1,11 @@
 /* memdrv - the driver of the memory measurement (tests/memory, spec
- * testing/memory-measurement; Kickstart 1.3 up).
+ * testing/memory-measurement) and of the release checks in the emulator
+ * (tests/release, change first-release); Kickstart 1.3 up.
  *
  *   memdrv LOG STEP...
+ *   memdrv LOG @FILE    the steps from FILE (words separated by blanks or
+ *                       newlines, "..." one word): AmigaDOS 1.3 takes
+ *                       command lines of at most 255 characters
  *
  * Steps (played against the first new screen that has a backdrop window):
  *   mem NAME        AvailMem sample into LOG
@@ -19,6 +23,19 @@
  *                   window when it is idle (77 cursor down, 78 right, 95 Help)
  *   title           the title of the main window's screen (Screen.Title) into
  *                   LOG
+ *   type TEXT       TEXT typed into the main window, each character as
+ *                   RAWKEY + qualifier of the US keymap (as the Workbench
+ *                   hardfiles have it) when the window is idle; \n Return,
+ *                   \q a double quote, \\ a backslash
+ *   window TITLE SECONDS  wait until a window called TITLE is open on any
+ *                   screen ("window TITLE" into LOG)
+ *   gadget TITLE ID GADGETUP of the gadget ID to the window called TITLE
+ *                   (no idle check: a Blitz program polls its port)
+ *   press TITLE LABEL  GADGETUP of the gadget labelled LABEL to the window
+ *                   called TITLE, once it is there (at most 60 s)
+ *   file PATH SECONDS  wait until the file PATH exists
+ *   windows         every window of every screen with its gadgets (ID and
+ *                   label) into LOG
  * Idle as teddrive: the task of the window's UserPort waits for the port's
  * signal and the port is empty, five times in a row.  Between the samples
  * the lowest AvailMem(MEMF_PUBLIC) seen is kept (sampled every 2 ticks) and
@@ -34,6 +51,7 @@
 #include <exec/ports.h>
 #include <intuition/intuition.h>
 #include <intuition/intuitionbase.h>
+#include <devices/inputevent.h>
 #include <dos/dos.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -50,6 +68,7 @@ static int noldscr;
 static struct Screen *scr;
 static struct MsgPort *port;
 static struct IntuiMessage msgs[4];
+static ULONG prevkeys[2];              /* IAddress of a RAWKEY: no dead keys */
 static int busy[4];
 static int lost;
 
@@ -157,15 +176,25 @@ static int validscr(void)
 
 enum { K_MAIN, K_REQ1, K_FREQ };
 
+static struct Task *porttask(struct Window *w)
+{
+    return w->UserPort ? w->UserPort->mp_SigTask : 0;
+}
+
 /* IBase locked: the window of kind k, 0 if not there (K_MAIN: also 0
-   while any requester is open) */
+   while any requester is open).  A requester is a window of the main
+   window's task; the window of another task on the screen (the debugger
+   module's) is none. */
 static struct Window *findwin(int k)
 {
     struct Window *w, *mainw = 0, *req = 0;
     struct Gadget *g;
     if (!scr || !validscr()) { scr = findscr(); if (!scr) return 0; }
+    for (w = scr->FirstWindow; w; w = w->NextWindow)
+        if (w->Flags & BACKDROP) mainw = w;
     for (w = scr->FirstWindow; w; w = w->NextWindow) {
-        if (w->Flags & BACKDROP) { mainw = w; continue; }
+        if (w->Flags & BACKDROP) continue;
+        if (mainw && porttask(w) && porttask(w) != porttask(mainw)) continue;
         if (!req) req = w;
     }
     if (k == K_MAIN) return req ? 0 : mainw;
@@ -214,7 +243,7 @@ static struct Window *waitwin(int k, LONG ticks)
     return 0;
 }
 
-static int send(struct Window *w, ULONG class, UWORD code, APTR addr)
+static int send(struct Window *w, ULONG class, UWORD code, UWORD qual, APTR addr)
 {
     int i;
     struct IntuiMessage *m;
@@ -227,6 +256,7 @@ static int send(struct Window *w, ULONG class, UWORD code, APTR addr)
     m->ExecMessage.mn_Length = sizeof *m;
     m->Class = class;
     m->Code = code;
+    m->Qualifier = qual;
     m->IAddress = addr;
     m->IDCMPWindow = w;
     if (class == GADGETUP) {
@@ -275,11 +305,79 @@ static int labelis(struct Gadget *g, const char *want)
     return *l == 0;
 }
 
+/* the US keymap: the raw key of c and whether it needs Shift; 0 if none */
+static const char keys[] = "`1234567890-=\\";      /* 0x00 .. 0x0d */
+static const char keys_s[] = "~!@#$%^&*()_+|";
+static const char row1[] = "qwertyuiop[]";          /* 0x10 .. 0x1b */
+static const char row1_s[] = "QWERTYUIOP{}";
+static const char row2[] = "asdfghjkl;'";            /* 0x20 .. 0x2a */
+static const char row2_s[] = "ASDFGHJKL:\"";
+static const char row3[] = "zxcvbnm,./";            /* 0x31 .. 0x3a */
+static const char row3_s[] = "ZXCVBNM<>?";
+static int rawkey(int c, UWORD *code, UWORD *qual)
+{
+    static const struct { const char *plain, *shift; UWORD base; } rows[] = {
+        { keys, keys_s, 0x00 }, { row1, row1_s, 0x10 }, { row2, row2_s, 0x20 }, { row3, row3_s, 0x31 }
+    };
+    int r, k;
+    if (c == ' ') { *code = 0x40; *qual = 0; return 1; }
+    if (c == '\n') { *code = 0x44; *qual = 0; return 1; }
+    for (r = 0; r < 4; r++)
+        for (k = 0; rows[r].plain[k]; k++) {
+            if (rows[r].plain[k] == c) { *code = rows[r].base + k; *qual = 0; return 1; }
+            if (rows[r].shift[k] == c) { *code = rows[r].base + k; *qual = IEQUALIFIER_LSHIFT; return 1; }
+        }
+    return 0;
+}
+
+/* IBase locked: the window called title on any screen, 0 if none */
+static struct Window *titled(const char *title)
+{
+    struct Screen *s;
+    struct Window *w;
+    for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
+        for (w = s->FirstWindow; w; w = w->NextWindow)
+            if (w->Title && !strcmp((const char *)w->Title, title)) return w;
+    return 0;
+}
+
 static int fail(const char *why, const char *step)
 {
     cat("FAIL "); cat(step); cat(": "); cat(why); cat("\n");
     flush();
     return 20;
+}
+
+/* the steps of an @FILE: words into stepv (the text stays in stepbuf) */
+static char stepbuf[4096];
+static char *stepv[256];
+static int readsteps(const char *path, char *first)
+{
+    BPTR fh = Open((STRPTR)path, MODE_OLDFILE);
+    LONG n;
+    char *p, *e;
+    int c = 2;
+    if (!fh) return 0;
+    n = Read(fh, stepbuf, sizeof stepbuf - 1);
+    Close(fh);
+    if (n <= 0) return 0;
+    stepbuf[n] = 0;
+    stepv[0] = first;
+    stepv[1] = (char *)logpath;
+    for (p = stepbuf; *p && c < 255;) {
+        while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+        if (!*p) break;
+        if (*p == '"') {
+            stepv[c++] = ++p;
+            for (e = p; *e && *e != '"'; e++) ;
+        } else {
+            stepv[c++] = p;
+            for (e = p; *e && *e != ' ' && *e != '\t' && *e != '\n' && *e != '\r'; e++) ;
+        }
+        p = *e ? e + 1 : e;
+        *e = 0;
+    }
+    return c;
 }
 
 int main(int argc, char **argv)
@@ -292,6 +390,10 @@ int main(int argc, char **argv)
 
     if (argc < 3) return 20;
     logpath = argv[1];
+    if (argv[2][0] == '@') {
+        if (!(argc = readsteps(argv[2] + 1, argv[0]))) return 20;
+        argv = stepv;
+    }
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 0);
     port = CreatePort(0, 0);
     if (!IntuitionBase || !port) return 20;
@@ -332,7 +434,7 @@ int main(int argc, char **argv)
             for (tries = 0; tries < 6; tries++) {
                 if (!(w = waitwin(K_REQ1, 3 * 50))) break;      /* gone */
                 for (g = w->FirstGadget; g && !(g->GadgetID == 1 && !(g->GadgetType & SYSGADGET)); g = g->NextGadget) ;
-                send(w, GADGETUP, 0, g);
+                send(w, GADGETUP, 0, 0, g);
                 Delay(25);
                 if (tries) { cat("resent\n"); flush(); }
             }
@@ -358,7 +460,7 @@ int main(int argc, char **argv)
                     cat("\n"); flush();
                     mem("at-requester");
                     if (!g2 || ++answers > 3) return fail("unexpected requester", st);
-                    send(w, GADGETUP, 0, g2);
+                    send(w, GADGETUP, 0, 0, g2);
                     Delay(25);
                 }
             }
@@ -370,9 +472,108 @@ int main(int argc, char **argv)
             i += 2;
             while (n-- > 0) {
                 if (!(w = waitwin(K_MAIN, 300 * 50))) return fail("main window not idle", st);
-                send(w, RAWKEY, code, 0);
+                send(w, RAWKEY, code, 0, prevkeys);
                 Delay(2);
             }
+        } else if (!strcmp(st, "type") && i + 1 < argc) {
+            const char *t = argv[++i];
+            UWORD code, qual;
+            for (; *t; t++) {
+                int c = *t;
+                if (c == '\\' && t[1]) {
+                    t++;
+                    c = *t == 'n' ? '\n' : *t == 'q' ? '"' : *t;
+                }
+                if (!rawkey(c, &code, &qual)) return fail("a character without a key", st);
+                if (!(w = waitwin(K_MAIN, 300 * 50))) return fail("main window not idle", st);
+                send(w, RAWKEY, code, qual, prevkeys);
+                Delay(1);
+            }
+        } else if (!strcmp(st, "window") && i + 2 < argc) {
+            const char *t = argv[i + 1];
+            LONG ticks = num(argv[i + 2]) * 50;
+            i += 2;
+            for (;;) {
+                Forbid();
+                lock = LockIBase(0);
+                w = titled(t);
+                UnlockIBase(lock);
+                Permit();
+                if (w) break;
+                if ((ticks -= 10) <= 0) return fail("no such window", st);
+                sample();
+                Delay(10);
+            }
+            cat("window "); cat(t); cat("\n");
+            flush();
+        } else if (!strcmp(st, "gadget") && i + 2 < argc) {
+            const char *t = argv[i + 1];
+            UWORD id = num(argv[i + 2]);
+            int sent = 0;
+            i += 2;
+            Forbid();
+            lock = LockIBase(0);
+            w = titled(t);
+            g = w ? w->FirstGadget : 0;
+            while (g && !(g->GadgetID == id && !(g->GadgetType & SYSGADGET))) g = g->NextGadget;
+            if (g) sent = send(w, GADGETUP, 0, 0, g);
+            UnlockIBase(lock);
+            Permit();
+            if (!sent) return fail("no such window or gadget", st);
+            Delay(25);
+        } else if (!strcmp(st, "press") && i + 2 < argc) {
+            const char *t = argv[i + 1], *label = argv[i + 2];
+            LONG ticks = 60 * 50;
+            int sent = 0;
+            i += 2;
+            for (;;) {
+                Forbid();
+                lock = LockIBase(0);
+                w = titled(t);
+                g = w ? w->FirstGadget : 0;
+                while (g && !(!(g->GadgetType & SYSGADGET) && labelis(g, label))) g = g->NextGadget;
+                if (g) sent = send(w, GADGETUP, 0, 0, g);
+                UnlockIBase(lock);
+                Permit();
+                if (sent) break;
+                if ((ticks -= 10) <= 0) return fail("no such window or gadget", st);
+                Delay(10);
+            }
+            cat("pressed "); cat(label); cat("\n");
+            flush();
+            Delay(50);
+        } else if (!strcmp(st, "file") && i + 2 < argc) {
+            const char *path = argv[i + 1];
+            LONG ticks = num(argv[i + 2]) * 50;
+            BPTR l;
+            i += 2;
+            while (!(l = Lock((STRPTR)path, ACCESS_READ))) {
+                if ((ticks -= 25) <= 0) return fail("no such file", st);
+                Delay(25);
+            }
+            UnLock(l);
+        } else if (!strcmp(st, "windows")) {
+            Forbid();
+            lock = LockIBase(0);
+            /* at most what lb holds: names cut to 40 characters, the
+               listing ends at 900 characters */
+            for (s = IntuitionBase->FirstScreen; s && strlen(lb) < 900; s = s->NextScreen)
+                for (w = s->FirstWindow; w && strlen(lb) < 900; w = w->NextWindow) {
+                    cat("window [");
+                    if (w->Title) strncat(lb, (char *)w->Title, 40);
+                    cat("]");
+                    for (g = w->FirstGadget; g && strlen(lb) < 900; g = g->NextGadget) {
+                        if (g->GadgetType & SYSGADGET) continue;
+                        cat(" "); dec(g->GadgetID);
+                        if (g->GadgetText && !(g->Flags & 0x3000) && g->GadgetText->IText) {
+                            cat("["); strncat(lb, (char *)g->GadgetText->IText, 40); cat("]");
+                        }
+                    }
+                    cat("\n");
+                }
+            UnlockIBase(lock);
+            Permit();
+            flush();
         } else if (!strcmp(st, "title")) {
             if (!(w = waitwin(K_MAIN, 300 * 50))) return fail("main window not idle", st);
             cat("title ");
@@ -385,7 +586,7 @@ int main(int argc, char **argv)
             UWORD m = num(argv[i + 1]), it = num(argv[i + 2]);
             i += 2;
             if (!(w = waitwin(K_MAIN, 300 * 50))) return fail("main window not idle", st);
-            send(w, MENUPICK, (m & 31) | (it & 63) << 5 | 31 << 11, 0);
+            send(w, MENUPICK, (m & 31) | (it & 63) << 5 | 31 << 11, 0, 0);
             Delay(10);
         } else if (!strcmp(st, "freq") && i + 2 < argc) {
             struct Gadget *sg = 0, *pg = 0, *ok = 0;
@@ -403,7 +604,7 @@ int main(int argc, char **argv)
             setstr(w, sg, argv[i + 1]);
             setstr(w, pg, argv[i + 2]);
             i += 2;
-            send(w, GADGETUP, 0, ok);
+            send(w, GADGETUP, 0, 0, ok);
             Delay(10);
         } else
             return fail("unknown step", st);

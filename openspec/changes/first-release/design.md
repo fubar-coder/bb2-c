@@ -591,3 +591,31 @@ root as parent, the date of the moment) is what `hdf_mkdir` writes,
 except that the date is the parent's (no clock). `hdftool check` passes
 on the disk AmigaDOS wrote. `test_hdf` ("hdf: floppy layout",
 "hdf: directories") checks these fields.
+
+**The driver of the emulator tests (tasks 4.1, 4.2, 2026-12-13).**
+`teddrive` (`tests/ted-ab/amiga`) is linked with libnix20 and uses
+`keymap.library` 37 and the V36 calls of `reqclose.h`; it does not start
+on Kickstart 1.3 (`tools/lib/amiga_emulation/README.md`, "Machine a500").
+The release tests drive TED with `memdrv` of the memory test instead
+(libnix13, checked by `checklink-ks13`), extended by the steps `type`
+(RAWKEY + qualifier of the US keymap), `window`, `gadget`, `press`,
+`file`, `windows` and `@FILE` (the steps from a file: 1.3's command line
+takes at most 255 characters); its requester search ignores windows of
+another task (the debugger module's window on TED's screen). The steps
+are in `tests/release/emulator.cmake`, not in a `.drv` file. The spec
+(`testing/release-checks`, "blitz2 and TED start from the work disk")
+names `teddrive`; the coordinator decides whether the spec's wording
+changes (task 4.1 is left open for that).
+
+**Findings of the emulator runs.** With runtime error checking on (the
+default), blitz2 loads `defaultdbug` at the first COMPILE AND RUN and the
+module shows "End of Program" in its window "Blitz Debugger" when a
+program ends normally; TED waits until END is pressed. A program run from
+the editor prints into TED's CLI window, which a test cannot read, so the
+typed program writes its line to a file. AmigaDOS 1.3: `Copy ALL` makes
+no empty drawer, `Run >FILE` redirects only Run's own line, and `Quit` in
+a script run by `Execute` ends the calling script on 3.1 as well; `Install`
+was changed accordingly (commit "Install of the release works on AmigaDOS
+1.3 and in a Shell script"). `Version N` names a file on 2.0 and later;
+`Version exec.library 36` is the test of the system. The Installer: see
+`reports/installer.md`; the memory: `reports/memory.md`.
