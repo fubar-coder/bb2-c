@@ -355,6 +355,32 @@ included file)"); Q5 "(a)" (before first-release's task 6.1, then
 first-release revised). The questions below are kept as the record of the
 options.
 
+## Findings of task 1.1 (2026-12-14)
+
+`reports/original-module.md` (the CD's module run in the emulator, with
+pictures):
+
+* The CD has the module's source,
+  `EXTRAS/LIBSDEV/ACIDLIBSRC/DEFAULTDBUG.BB2` (studied, not used); the
+  proposal's "no source" is not right.
+* The module's window opens on the front screen, which is the
+  Workbench's while TED runs a program (TED's `openio` calls
+  `WBenchToFront`); the tests find it by its title on any screen
+  (`teddrive` `win`/`wgad`/..., task 2.7).
+* Differences to this change's spec, sent to the coordinator before group
+  2: the original's larger window shows the source lines around the shown
+  statement, not the executed statements (Q1 was answered "(a), weil es
+  so dokumentiert ist"); "At end of buffer" comes at the oldest end of the
+  history (`<<`), `>>` past the stop's statement stays silent (the spec
+  follows the manual); the original has no level toggle at all (D6); the
+  original beeps, brings its screen to the front and activates its window
+  at an error. The rest (Q2, Q3, EVALUATE/EXECUTE while stopped, SKIP)
+  agrees with the decisions.
+* `Select` pushes its value on the stack (`tokens1.c` `doselect`, with a
+  check word in debug mode), so with SHOW LEVEL by the stack pointer (D6)
+  a STEP at a `Select` line also runs the cases' statements without a
+  stop, as for a `For` loop; to be named in `docs/defaultdbug/README.md`.
+
 ## Open Questions (for the user, before task 2)
 
 **Q1 The big window's content.** The brief asks for the current line and

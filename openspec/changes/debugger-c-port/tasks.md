@@ -6,7 +6,7 @@
 
 ## 1. The original's behaviour
 
-- [ ] 1.1 Run the CD's `BLITZ2/DEFAULTDBUG` in the emulator (a one-off session with `amiga_emulation`, `SCREENSHOT`; the CD is fetched, nothing is checked in) with a program that stops (`Stop`), steps, traces through a Gosub and a For loop, runs into a runtime error, and with `<<`, `>>`, the level toggle, SKP, EVL, EXC, Esc and the close gadget; the screenshots and a short description per gadget into `openspec/changes/debugger-c-port/reports/original-module.md`. No code or bytes of the module are taken over. Verify: the report names what each gadget shows; any difference to the spec of this change is sent to the coordinator as a question before group 2 starts.
+- [x] 1.1 Run the CD's `BLITZ2/DEFAULTDBUG` in the emulator (a one-off session with `amiga_emulation`, `SCREENSHOT`; the CD is fetched, nothing is checked in) with a program that stops (`Stop`), steps, traces through a Gosub and a For loop, runs into a runtime error, and with `<<`, `>>`, the level toggle, SKP, EVL, EXC, Esc and the close gadget; the screenshots and a short description per gadget into `openspec/changes/debugger-c-port/reports/original-module.md`. No code or bytes of the module are taken over. Verify: the report names what each gadget shows; any difference to the spec of this change is sent to the coordinator as a question before group 2 starts.
 
 ## 2. The module
 
