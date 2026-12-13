@@ -1,18 +1,21 @@
 # pack.cmake - the release packages (change first-release; the target
 # release-packages of cmake/release.cmake, docs/release.md):
+#   OUT/icons/           the icons, made by wbicon from the original icons
+#                        of archive/sources/ (the list "the icons" below)
 #   OUT/stage/work/      the files of the work disk (volume BB2C)
 #   OUT/stage/extras/    the files of the Extras disk (volume BB2C-Extras)
-#   OUT/stage/lha/Blitz2/  the archive's tree: the work disk, blitz2-compiler
-#                        and Extras/ (the RWE userlib sets)
+#   OUT/stage/lha/Blitz2/  the archive's tree: the work disk without
+#                        Disk.info, blitz2-compiler and Extras/ (the RWE
+#                        userlib sets)
 #   OUT/bb2c-VERSION.adf, OUT/bb2c-VERSION-extras.adf (hdftool create, OFS,
 #   the date of the commit), OUT/bb2c-VERSION.lha (the toolchain's lha,
 #   -lh5-, header level 1), each with a .sha256 next to it.
 #
 #   cmake -DSRC=REPO -DVERSION=V -DBLITZ2_DIR=DIR -DVARIANTS_DIR=DIR
-#         -DDEFAULTDBUG=FILE -DHDFTOOL=PROGRAM -DLHA=PROGRAM -DOUT=DIR
+#         -DDEFAULTDBUG=FILE -DHDFTOOL=PROGRAM -DWBICON=PROGRAM -DLHA=PROGRAM -DOUT=DIR
 #         [-DEXTRA=DISK|NAME|FILE;...] [-DCHECK_ONLY=ON] -P pack.cmake
 #
-# Every input file is checked first: none may lie under a directory that
+# Every input file (the icons' sources included) is checked first: none may lie under a directory that
 # cmake/fetch-originals.cmake fills (archive/cd, archive/aminet,
 # archive/bernd, archive/amiblitz3, archive/ancient), by its path or by
 # the path it resolves to; the packages hold only what this repository
@@ -20,7 +23,7 @@
 # names one under archive/cd); CHECK_ONLY stops after the check.  A disk
 # whose files do not fit fails with the disk and the blocks missing named
 # (hdftool create) and leaves no ADF; a missing lha fails with its path.
-foreach(v SRC VERSION BLITZ2_DIR VARIANTS_DIR DEFAULTDBUG HDFTOOL LHA OUT)
+foreach(v SRC VERSION BLITZ2_DIR VARIANTS_DIR DEFAULTDBUG HDFTOOL WBICON LHA OUT)
 	if(NOT ${v})
 		message(FATAL_ERROR "release: ${v} is needed")
 	endif()
@@ -30,9 +33,27 @@ set(rel ${SRC}/cmake/release)
 set(stage ${OUT}/stage)
 set(rwe_sets rwe-1999 rwe-1999-eval rwe-1999-ahi)
 
+# ---- the icons: NAME|SOURCE|the options of wbicon make, separated by ^.
+# The original ReadMe icon's image for all (archive/sources/ted-1.1/
+# README.info; the archive has no disk icon or script icon of its own):
+# ReadMe.info shown with More (SYS:Utilities/More on Workbench 1.3 and
+# 3.1), Disk.info with the default tool of Workbench's own disk icons,
+# Install.info started by the Installer (SYS:Utilities/Installer, AmigaOS
+# 2.1 and later), Install-Shell.info by IconX (C:IconX on 1.3 and later;
+# DELAY in ticks: its window stays 15 s after the script).  blitz2.info is
+# the original tool icon, unchanged (an input below).  Positions: blitz2
+# 18,14 and ReadMe 92,14 (the originals'), Install and Install-Shell beside
+# them.
+set(icon_image ${SRC}/archive/sources/ted-1.1/README.info)
+set(icons
+	"ReadMe.info|${icon_image}|--type^project^--tool^SYS:Utilities/More"
+	"Disk.info|${icon_image}|--type^disk^--tool^SYS:System/DiskCopy^--no-position"
+	"Install.info|${icon_image}|--type^project^--tool^SYS:Utilities/Installer^--tooltype^APPNAME=Blitz Basic 2^--position^166^14^--stack^16384"
+	"Install-Shell.info|${icon_image}|--type^project^--tool^C:IconX^--tooltype^DELAY=750^--position^250^14")
+
 # ---- the inputs: DISK|NAME|FILE (DISK work: the work disk and the
-# archive's Blitz2/; extras: the Extras disk; lha: Blitz2/NAME in the
-# archive only)
+# archive's Blitz2/; workdisk: the work disk only; extras: the Extras disk;
+# lha: Blitz2/NAME in the archive only)
 set(inputs
 	"work|blitz2|${BLITZ2_DIR}/blitz2"
 	"work|ted|${BLITZ2_DIR}/ted"
@@ -40,16 +61,21 @@ set(inputs
 	"work|deflibs|${BLITZ2_DIR}/deflibs"
 	"work|defaultdbug|${DEFAULTDBUG}"
 	"work|blitz2.info|${SRC}/archive/sources/blitz2-1.95/obj.info"
-	"work|ReadMe.info|${SRC}/archive/sources/ted-1.1/README.info"
+	"work|ReadMe.info|${OUT}/icons/ReadMe.info"
+	"workdisk|Disk.info|${OUT}/icons/Disk.info"
 	"work|LICENSE|${SRC}/LICENSE"
 	"work|RUNTIME-LIBRARY-EXCEPTION|${SRC}/RUNTIME-LIBRARY-EXCEPTION"
 	"work|ReadMe|${OUT}/ReadMe"
 	"work|Install|${rel}/Install"
-	"work|Install-Installer|${rel}/Install-Installer"
+	"work|Install.info|${OUT}/icons/Install.info"
+	"work|Install-Shell|${rel}/Install-Shell"
+	"work|Install-Shell.info|${OUT}/icons/Install-Shell.info"
 	"extras|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler"
 	"extras|LICENSE|${SRC}/LICENSE"
 	"extras|RUNTIME-LIBRARY-EXCEPTION|${SRC}/RUNTIME-LIBRARY-EXCEPTION"
 	"extras|ReadMe|${OUT}/ReadMe"
+	"extras|ReadMe.info|${OUT}/icons/ReadMe.info"
+	"extras|Disk.info|${OUT}/icons/Disk.info"
 	"lha|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler")
 foreach(set IN LISTS rwe_sets)
 	set(dir ${VARIANTS_DIR}/${set})
@@ -74,9 +100,13 @@ foreach(d cd aminet bernd amiblitz3 ancient)
 	endif()
 endforeach()
 list(REMOVE_DUPLICATES fetched)
-foreach(i IN LISTS inputs)
+foreach(i IN LISTS inputs icons)
 	string(REPLACE "|" ";" i "${i}")
-	list(GET i 2 file)
+	if(i MATCHES "^[^;]*\\.info;")   # an icon: its source
+		list(GET i 1 file)
+	else()
+		list(GET i 2 file)
+	endif()
 	set(paths ${file})
 	if(EXISTS ${file})
 		file(REAL_PATH ${file} real)
@@ -118,6 +148,22 @@ math(EXPR days "(${epoch} - 252460800) / 86400")
 # ---- the ReadMe (cmake/release/ReadMe.in)
 configure_file(${rel}/ReadMe.in ${OUT}/ReadMe @ONLY NEWLINE_STYLE UNIX)
 
+# ---- the icons
+file(REMOVE_RECURSE ${OUT}/icons)
+file(MAKE_DIRECTORY ${OUT}/icons)
+foreach(i IN LISTS icons)
+	string(REPLACE "|" ";" i "${i}")
+	list(GET i 0 name)
+	list(GET i 1 source)
+	list(GET i 2 args)
+	string(REPLACE "^" ";" args "${args}")
+	execute_process(COMMAND ${WBICON} make ${source} ${OUT}/icons/${name} ${args}
+		RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE out)
+	if(rc)
+		message(FATAL_ERROR "release: the icon ${name} cannot be made (${WBICON}):\n${out}")
+	endif()
+endforeach()
+
 # ---- staging
 file(REMOVE_RECURSE ${stage})
 file(MAKE_DIRECTORY ${stage}/work/userlibs ${stage}/extras ${stage}/lha/Blitz2/userlibs)
@@ -134,6 +180,9 @@ foreach(i IN LISTS inputs)
 	if(disk STREQUAL "work")
 		file(COPY_FILE ${file} ${stage}/work/${name})
 		file(COPY_FILE ${file} ${stage}/lha/Blitz2/${name})
+		list(APPEND work_files ${name})
+	elseif(disk STREQUAL "workdisk")
+		file(COPY_FILE ${file} ${stage}/work/${name})
 		list(APPEND work_files ${name})
 	elseif(disk STREQUAL "extras")
 		file(COPY_FILE ${file} ${stage}/extras/${name})

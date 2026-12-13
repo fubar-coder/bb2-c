@@ -3,8 +3,10 @@
 # of ALL, writes to build/<preset>/release/
 #   bb2c-VERSION.adf         the work disk (volume BB2C)
 #   bb2c-VERSION-extras.adf  the Extras disk (volume BB2C-Extras)
-#   bb2c-VERSION.lha         Blitz2/: the work disk, blitz2-compiler, Extras/
+#   bb2c-VERSION.lha         Blitz2/: the work disk (without Disk.info),
+#                            blitz2-compiler, Extras/
 #   *.sha256                 the SHA-256 of each
+#   icons/                   the icons, made by tools/wbicon
 #   stage/                   the files of each package (cmake/release/pack.cmake)
 #   defaultdbug              the debugger module (cmake/release/defaultdbug.cmake)
 # VERSION is BB2C_RELEASE_VERSION (the top-level CMakeLists.txt).  The
@@ -13,6 +15,7 @@
 # their targets).
 set(RELEASE_DIR ${CMAKE_BINARY_DIR}/release)
 set(RELEASE_HDFTOOL ${HOST_TOOLS_DIR}/hdftool/hdftool)
+set(RELEASE_WBICON ${HOST_TOOLS_DIR}/wbicon/wbicon)
 set(release_src ${PROJECT_SOURCE_DIR}/cmake/release)
 
 # defaultdbug: archive/sources/dhandler-2.10 compiled by the port's
@@ -35,10 +38,10 @@ set(release_variants rwe-1999 rwe-1999-eval rwe-1999-ahi)
 add_custom_target(release-packages
 	COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR} -DVERSION=${BB2C_RELEASE_VERSION}
 		-DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
-		-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DLHA=${LHA}
+		-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DWBICON=${RELEASE_WBICON} -DLHA=${LHA}
 		-DOUT=${RELEASE_DIR} -P ${release_src}/pack.cmake
 	DEPENDS ${release_dbug} ${release_src}/pack.cmake ${release_src}/ReadMe.in
-		${release_src}/Install ${release_src}/Install-Installer
+		${release_src}/Install ${release_src}/Install-Shell
 	COMMENT "Release packages ${BB2C_RELEASE_VERSION} in ${RELEASE_DIR}"
 	VERBATIM)
 add_dependencies(release-packages blitz2 ted blitz2-compiler acidlibs deflibs host_tools)
@@ -61,7 +64,7 @@ endforeach()
 # tooling/release-packages, "A fetched input")
 add_test(NAME release_stage_fetched_broken COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR}
 	-DVERSION=${BB2C_RELEASE_VERSION} -DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
-	-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DLHA=${LHA}
+	-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DWBICON=${RELEASE_WBICON} -DLHA=${LHA}
 	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/release-fetched-broken -DCHECK_ONLY=ON
 	"-DEXTRA=work|IMPORTANT|${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1/BLITZ2/IMPORTANT"
 	-P ${release_src}/pack.cmake)
@@ -73,7 +76,7 @@ set_tests_properties(release_stage_fetched_broken PROPERTIES LABELS release
 # "No lha").  Both need the inputs of the packages (label release).
 set(release_broken_args -DSRC=${PROJECT_SOURCE_DIR} -DVERSION=${BB2C_RELEASE_VERSION}
 	-DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
-	-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL})
+	-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DWBICON=${RELEASE_WBICON})
 add_test(NAME release_floppy_full_broken COMMAND ${CMAKE_COMMAND} ${release_broken_args} -DLHA=${LHA}
 	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/release-full-broken
 	"-DEXTRA=work|blitz2-compiler|${BLITZ2_DIR}/blitz2-compiler"

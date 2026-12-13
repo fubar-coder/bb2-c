@@ -4603,9 +4603,12 @@ run with the paths of the m68k build in the environment):
   directory), and compares every file with the staged one
   (`build/amiga/release/stage/`); `blitz2`, `ted`, `blitz2-compiler`,
   `acidlibs` and `deflibs` with `build/amiga/blitz2/`, the icons with
-  their sources in `archive/sources/`, the licence files on both disks
-  with the repository's. The archive's `Blitz2/` must be the work disk
-  plus `blitz2-compiler` and `Extras/` (the three RWE sets); no ADF may
+  their sources in `archive/sources/` (`blitz2.info` unchanged; the icons
+  `tools/wbicon` makes, read with its library: type, default tool, tool
+  types and the image of the original ReadMe icon), the licence files on
+  both disks with the repository's. The archive's `Blitz2/` must be the
+  work disk without `Disk.info` plus `blitz2-compiler` and `Extras/` (the
+  three RWE sets); no ADF may
   hold `Extras`, an RWE file, an AB3 program, `tedstub-c`, the online help
   or a file `Installer`. A missing, extra or different file fails the test
   with its name.
@@ -4614,7 +4617,8 @@ run with the paths of the m68k build in the environment):
   data block of `deflibs` changed on the work disk),
   `release_packages_broken_extras` (an Extras disk without
   `blitz2-compiler`), `release_packages_broken_lha` (the archive without
-  `Blitz2/ted`).
+  `Blitz2/ted`), `release_packages_broken_icon` (the original ReadMe icon,
+  default tool `blitz2:blitz2`, on the work disk).
 * `release_readme` checks the `ReadMe` as the target configured it: lines
   of at most 76 characters of printable ASCII (`More` on 1.3), no
   `@NAME@` of the template left, and what the spec asks it to name;
@@ -4639,8 +4643,11 @@ disk in `DF1:` as read-only copies, so nothing is written to a floppy,
 which the test checks by their SHA-256; `Blitz2:` assigned to `BB2C:`).
 The driver is `memdrv` of the memory test (`tests/memory/memdrv.c`): it
 runs on Kickstart 1.3, which `teddrive` (`tests/ted-ab`) does not; for
-these tests it has the steps `type`, `window`, `gadget`, `press` and
-`windows`.
+these tests it has the steps `type`, `window`, `gadget`, `press`,
+`windows`, `icon` (an icon as `icon.library` reads it), `wbrun` (the
+default tool of an icon started as Workbench starts a project: the tool
+loaded, a process, a `WBStartup` message with the tool, the project and an
+optional argument) and `wbdone` (the end of that tool).
 
 * `release_start_a500`, `release_start_a1200`: blitz2 started from the
   work disk, the version requester answered, a three-line program typed
@@ -4660,20 +4667,44 @@ these tests it has the steps `type`, `window`, `gadget`, `press` and
   `release_start_nodebugger_broken` (without `defaultdbug`) must fail with
   no debugger window: the program ends silently at its error, which is
   the limitation the module removes.
-* `release_install_a500`, `release_install_a1200`: `S:` assigned to
-  `TEST:s` with a copy of the startup files, `Install` run twice from
-  `BB2C:` into `TEST:Blitz2`; the drawer must hold the work disk's files
-  and `blitz2-compiler` (copied from `BB2C-Extras:`); on the A1200
+* `release_install_a500`, `release_install_a1200`: `icon.library` must
+  read every icon of both disks with its type and default tool
+  (`ReadMe.info` `SYS:Utilities/More`, `Disk.info` `SYS:System/DiskCopy`,
+  `Install.info` `SYS:Utilities/Installer` with the tool type `APPNAME`,
+  `Install-Shell.info` `C:IconX`, `blitz2.info` a tool), and the default
+  tools must be on the machine's Workbench (the Installer only on the
+  A1200). `S:` assigned to `TEST:s` with a copy of the startup files,
+  `Install-Shell` runs twice from `BB2C:` into `TEST:Blitz2`: in a CLI
+  (`execute Install-Shell TEST:Blitz2`, started with `Run`; `memdrv`
+  waits for the file its wrapper writes at the end), then, the assign
+  removed, from its icon as Workbench starts it (IconX, `TEST:Blitz2` the
+  argument of a second icon). The drawer must hold the work disk's files
+  without the installation files (`Disk.info`, `Install`, `Install-Shell`
+  and their icons) and `blitz2-compiler` (copied from `BB2C-Extras:`), and
+  `Blitz2:` must be assigned to it after each run; on the A1200
   `S:User-Startup` must hold exactly one `Assign Blitz2:` line and
   `Version` of the copied `blitz2` must read `2.10-c1`; on 1.3
   `S:Startup-Sequence` stays as it was and no `S:User-Startup` is written,
-  and `Version exec.library 36`, the test `Install` makes, must take its
-  1.3 branch (the line it prints goes to the console: AmigaDOS 1.3 cannot
-  redirect the output of a script's commands). Each run of `Install` is
-  started with `Run`, and `memdrv` waits for the file its wrapper writes
-  at the end.
-  `release_install_broken`: an `Install` without its `Search` must fail
-  (no line added).
+  and `Version exec.library 36`, the test `Install-Shell` makes, must take
+  its 1.3 branch (the line it prints goes to the console: AmigaDOS 1.3
+  cannot redirect the output of a script's commands).
+  `release_install_broken`: an `Install-Shell` without its `Search` must
+  fail (no line added); `release_install_icon_broken`: the original ReadMe
+  icon on the work disk must fail (its default tool is `blitz2:blitz2`).
+* `release_installer_a1200`: `Install` started from its icon as Workbench
+  starts it (the Installer of Workbench 3.1, `SYS:Utilities/Installer`);
+  `memdrv` presses Proceed in the Installer's first window (the user level
+  Novice: the Installer's own destination, `TEST:`). The Installer makes
+  the drawer `TEST:Blitz2` with its icon, copies the files and
+  `blitz2-compiler` and assigns `Blitz2:`; its `startup` step writes the
+  boot volume's `S:User-Startup` (also with `S:` assigned elsewhere),
+  which the read-only Workbench hardfile refuses: `memdrv` cancels that
+  request and closes the Installer's last window. The drawer must hold
+  the files as for `release_install_*`, `TEST:Blitz2.info` must be a
+  drawer icon and `Blitz2:` must be assigned to `TEST:Blitz2`. The
+  `startup` entry is not checked (`first-release`,
+  `reports/installer.md`). `release_installer_broken`: an `Install`
+  without its `makeassign` must fail (no assign).
 
 The packages built in a fresh clone without fetched material must have
 the same contents as the checkout's; that is a step of `docs/release.md`,

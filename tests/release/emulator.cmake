@@ -5,10 +5,11 @@
 # that nothing is written to a floppy; their SHA-256 is checked after the
 # session), Blitz2: assigned to BB2C:.
 #
-#   cmake -DMODE=start|install -DMACHINE=a500|a1200 -DAMIGA_RUN=... -DMEMDRV=...
-#         -DHDFTOOL=... -DRELEASE_DIR=DIR -DVERSION=V -DWORK=DIR [-DHELLO=hello.bb2]
-#         [-DTIMEOUT=SEC] [-DLIMIT_START=SEC] [-DLIMIT_COMPILE=SEC]
-#         [-DSET=KEY=VALUE,...] [-DBROKEN=noacidlibs|nodefaultdbug|nosearch]
+#   cmake -DMODE=start|install|installer -DMACHINE=a500|a1200 -DAMIGA_RUN=...
+#         -DMEMDRV=... -DHDFTOOL=... -DWBICON=... -DRELEASE_DIR=DIR -DVERSION=V
+#         -DWORK=DIR [-DHELLO=hello.bb2] [-DTIMEOUT=SEC] [-DLIMIT_START=SEC]
+#         [-DLIMIT_COMPILE=SEC] [-DSET=KEY=VALUE,...]
+#         [-DBROKEN=noacidlibs|nodefaultdbug|nosearch|readmeicon|nomakeassign]
 #         [-DREPORT=FILE] -P emulator.cmake
 #
 # start (tasks 4.1, 4.2, 4.6): memdrv (tests/memory) starts Blitz2:blitz2,
@@ -26,20 +27,38 @@
 #   (design D10): the start to the idle editor LIMIT_START (145 s), each
 #   COMPILE AND RUN LIMIT_COMPILE (200 s), the session TIMEOUT (400 s).
 # install (task 4.4): S: assigned to TEST:s with a copy of the startup
-#   files, Install run twice from BB2C: into TEST:Blitz2; the drawer must
-#   hold the work disk's files and blitz2-compiler; on 2.0 and later
-#   S:User-Startup holds exactly one "Assign Blitz2:" line, on 1.3 the line
-#   is printed (to the console: the test checks that Version exec.library
-#   36, Install's test, takes that branch) and S:Startup-Sequence is
-#   unchanged; on the A1200 Version
-#   reads "2.10-c1" from the copied blitz2.
+#   files; icon.library (memdrv's step icon) reads every icon of both disks
+#   with its type and default tool (ReadMe.info SYS:Utilities/More,
+#   Disk.info SYS:System/DiskCopy, Install.info SYS:Utilities/Installer,
+#   Install-Shell.info C:IconX, blitz2.info a tool); Install-Shell run twice
+#   from BB2C: into TEST:Blitz2: in a CLI ("execute Install-Shell
+#   TEST:Blitz2"), then from its icon as Workbench starts it (memdrv's step
+#   wbrun: IconX, TEST:Blitz2 as the argument of a second icon); the drawer
+#   must hold the work disk's files without the installation files
+#   (Disk.info, Install, Install-Shell and their icons) and blitz2-compiler;
+#   Blitz2: is assigned to it; on 2.0 and later S:User-Startup holds exactly
+#   one "Assign Blitz2:" line, on 1.3 the line is printed (to the console:
+#   the test checks that Version exec.library 36, Install-Shell's test,
+#   takes that branch) and S:Startup-Sequence is unchanged; on the A1200
+#   Version reads "2.10-c1" from the copied blitz2.
+# installer (task 4.5, A1200 only): Install started from its icon as
+#   Workbench starts it (the Installer of Workbench 3.1, its default tool);
+#   memdrv answers the first window (Proceed: the user level Novice, the
+#   Installer's destination TEST:), the Installer copies and makes the
+#   assign; its startup step writes the boot volume's S:User-Startup (not
+#   the one of an S: assign), which the read-only Workbench refuses: memdrv
+#   cancels that request and closes the Installer's last window.  The
+#   drawer TEST:Blitz2 must have its drawer icon TEST:Blitz2.info, hold the
+#   files as for install, and Blitz2: must be assigned to it.
 # BROKEN: the twins - a work disk without acidlibs (start must fail), one
-#   without defaultdbug (no debugger window: start must fail), an Install
-#   without its Search (install must fail).  SET: changes of the machine's
+#   without defaultdbug (no debugger window: start must fail), an
+#   Install-Shell without its Search (install must fail), a work disk with
+#   the original ReadMe icon, default tool blitz2:blitz2 (install must
+#   fail), an Install without makeassign (installer must fail).  SET: changes of the machine's
 #   configuration (the memory measurement of task 4.3); REPORT: the timing
 #   and the result as text (into the build directory).
 # Exit 77 (skipped) when the emulator cannot start.
-foreach(v MODE MACHINE AMIGA_RUN MEMDRV HDFTOOL RELEASE_DIR VERSION WORK)
+foreach(v MODE MACHINE AMIGA_RUN MEMDRV HDFTOOL WBICON RELEASE_DIR VERSION WORK)
 	if(NOT ${v})
 		message(FATAL_ERROR "release: -D${v}=... missing")
 	endif()
@@ -79,11 +98,18 @@ function(work_disk out)
 			continue()
 		endif()
 		set(src ${stage}/${n})
-		if(n STREQUAL "Install" AND BROKEN STREQUAL "nosearch")
+		if(n STREQUAL "Install-Shell" AND BROKEN STREQUAL "nosearch")
 			file(READ ${src} text)
 			string(REPLACE "Search >NIL: S:User-Startup \"Assign Blitz2:\"" "Echo >NIL: \"no Search\"" text "${text}")
-			file(WRITE ${WORK}/Install.broken "${text}")
-			set(src ${WORK}/Install.broken)
+			file(WRITE ${WORK}/${n}.broken "${text}")
+			set(src ${WORK}/${n}.broken)
+		elseif(n STREQUAL "Install" AND BROKEN STREQUAL "nomakeassign")
+			file(READ ${src} text)
+			string(REPLACE "(makeassign \"Blitz2\" #dest)" "" text "${text}")
+			file(WRITE ${WORK}/${n}.broken "${text}")
+			set(src ${WORK}/${n}.broken)
+		elseif(n STREQUAL "ReadMe.info" AND BROKEN STREQUAL "readmeicon")
+			set(src ${SRC}/archive/sources/ted-1.1/README.info)
 		endif()
 		list(APPEND ops --put ${n} ${src})
 	endforeach()
@@ -97,7 +123,7 @@ if(BROKEN STREQUAL "noacidlibs")
 	work_disk(${WORK}/work.adf acidlibs)
 elseif(BROKEN STREQUAL "nodefaultdbug")
 	work_disk(${WORK}/work.adf defaultdbug)
-elseif(BROKEN STREQUAL "nosearch")
+elseif(BROKEN MATCHES "^(nosearch|nomakeassign|readmeicon)$")
 	work_disk(${WORK}/work.adf)
 else()
 	file(COPY_FILE ${work_adf} ${WORK}/work.adf)
@@ -118,6 +144,22 @@ endif()
 
 set(problems)
 set(report "release ${MODE} on ${MACHINE} ${SET} ${BROKEN}\n")
+
+# the icons: NAME TYPE TOOL as memdrv's step icon logs them (TYPE 1 disk,
+# 3 tool, 4 project; TOOL - none)
+set(release_icons
+	"BB2C:ReadMe 4 SYS:Utilities/More"
+	"BB2C:Disk 1 SYS:System/DiskCopy"
+	"BB2C:Install 4 SYS:Utilities/Installer"
+	"BB2C:Install-Shell 4 C:IconX"
+	"BB2C:blitz2 3 -"
+	"BB2C-Extras:ReadMe 4 SYS:Utilities/More"
+	"BB2C-Extras:Disk 1 SYS:System/DiskCopy")
+set(release_icon_steps "")
+foreach(i IN LISTS release_icons)
+	string(REGEX REPLACE " .*" "" name "${i}")
+	string(APPEND release_icon_steps " icon ${name}")
+endforeach()
 
 if(MODE STREQUAL "start")
 	if(NOT HELLO)
@@ -160,21 +202,44 @@ elseif(MODE STREQUAL "install")
 		string(APPEND script "Echo >TEST:s/User-Startup \"; S:User-Startup of the test\"\n"
 			"Assign S: TEST:s\n")
 	endif()
-	# each run of Install in a CLI of its own (Run: Quit or an error there
-	# does not end the session's script), memdrv waiting for the mark of its
-	# end (1.3's scripts have no loop)
-	foreach(n 1 2)
-		file(WRITE ${test}/wrap${n} "Cd BB2C:\nExecute Install TEST:Blitz2\nEcho >TEST:install${n}.done \"done\"\n")
-		string(APPEND script "Run >NIL: Execute TEST:wrap${n}\n"
-			"TEST:memdrv TEST:drv.log file TEST:install${n}.done ${TIMEOUT}\n")
+	# the icons as icon.library reads them, and the default tools there
+	file(WRITE ${test}/iconsteps "${release_icon_steps}\n")
+	string(APPEND script "Cd TEST:\nTEST:memdrv TEST:icons.log @TEST:iconsteps\n")
+	foreach(t SYS:Utilities/More SYS:System/DiskCopy C:IconX SYS:Utilities/Installer)
+		string(MAKE_C_IDENTIFIER "${t}" id)
+		string(APPEND script "If EXISTS ${t}\n  Echo >TEST:has-${id} \"yes\"\nEndIf\n")
 	endforeach()
-	# the test of the version that Install makes (1.3 or 2.0 and later)
+	# the first run in a CLI of its own (Run: Quit or an error there does not
+	# end the session's script), memdrv waiting for the mark of its end
+	# (1.3's scripts have no loop); the assign removed; the second run from
+	# the icon (IconX, TEST:Blitz2 its argument), memdrv waiting for its end
+	file(WRITE ${test}/wrap1 "cd BB2C:\nexecute Install-Shell TEST:Blitz2\nEcho >TEST:install1.done \"done\"\n")
+	string(APPEND script "Run >NIL: Execute TEST:wrap1\n"
+		"TEST:memdrv TEST:drv.log file TEST:install1.done ${TIMEOUT}\n"
+		"Assign >TEST:assigns1.txt\nAssign Blitz2:\n"
+		"TEST:memdrv TEST:iconx.log wbrun BB2C:Install-Shell TEST:Blitz2 wbdone ${TIMEOUT}\n"
+		"Assign >TEST:assigns2.txt\n")
+	# the test of the version that Install-Shell makes (1.3 or 2.0 and later)
 	string(APPEND script "Assign S: SYS:S\nCd TEST:\nVersion >NIL: exec.library 36\n"
 		"If WARN\n  Echo >TEST:os13 \"1.3\"\nEndIf\n")
 	if(NOT MACHINE STREQUAL "a500")
 		string(APPEND script "Version >TEST:version.txt TEST:Blitz2/blitz2\n")
 	endif()
 	file(WRITE ${WORK}/run.script "${script}")
+elseif(MODE STREQUAL "installer")
+	file(COPY_FILE ${MEMDRV} ${test}/memdrv)
+	# memdrv: Proceed in the first window (gadget 90; Novice), the copy, the
+	# request of the startup step (Volume ... is write protected): Cancel,
+	# the last window: Proceed, the end of the Installer
+	set(title "Install - Press 'Esc' to Abort")
+	string(CONCAT steps "time start wbrun BB2C:Install - window Install 120 delay 100 gadget Install 90"
+		" file TEST:Blitz2/blitz2-compiler ${TIMEOUT} time copied"
+		" press \"${title}\" Cancel time cancelled window Install 60 delay 100 gadget Install 90"
+		" wbdone 120 time ended")
+	file(WRITE ${test}/steps "${steps}\n")
+	file(WRITE ${WORK}/run.script "FailAt 21\nMakeDir TEST:s\n"
+		"Copy SYS:S/Startup-Sequence TEST:s/Startup-Sequence\nCopy SYS:S/User-Startup TEST:s/User-Startup\n"
+		"Assign S: TEST:s\nCd TEST:\nTEST:memdrv TEST:drv.log @TEST:steps\nAssign >TEST:assigns2.txt\n")
 else()
 	message(FATAL_ERROR "release: unknown MODE ${MODE}")
 endif()
@@ -212,6 +277,53 @@ function(expect_file file text what)
 		set(problems ${problems} "${what}: ${file} holds \"${got}\", not \"${text}\"" PARENT_SCOPE)
 	endif()
 endfunction()
+
+# the logs of memdrv: a FAIL line is a problem; the time stamps t_NAME
+function(read_drv_log name)
+	if(NOT EXISTS ${test}/${name})
+		set(problems ${problems} "memdrv wrote no ${name}" PARENT_SCOPE)
+		return()
+	endif()
+	file(STRINGS ${test}/${name} lines)
+	foreach(l IN LISTS lines)
+		if(l MATCHES "^time ([a-z]+) ([0-9]+)$")
+			set(t_${CMAKE_MATCH_1} ${CMAKE_MATCH_2} PARENT_SCOPE)
+		elseif(l MATCHES "^FAIL ")
+			set(problems ${problems} "memdrv (${name}): ${l}" PARENT_SCOPE)
+		endif()
+	endforeach()
+endfunction()
+if(MODE STREQUAL "install")
+	read_drv_log(icons.log)
+	read_drv_log(iconx.log)
+	set(icons_log "")
+	if(EXISTS ${test}/icons.log)
+		file(READ ${test}/icons.log icons_log)
+	endif()
+	foreach(i IN LISTS release_icons)
+		string(REGEX REPLACE " .*" "" name "${i}")
+		string(REGEX MATCH "icon ${name} [^\n]*" got "${icons_log}")
+		if(NOT got STREQUAL "icon ${i}")
+			list(APPEND problems "icon.library reads ${name}.info as \"${got}\", not \"icon ${i}\"")
+		endif()
+	endforeach()
+	if(NOT icons_log MATCHES "\ntooltype APPNAME=Blitz Basic 2\n")
+		list(APPEND problems "icon.library reads no tool type APPNAME=Blitz Basic 2 in BB2C:Install.info")
+	endif()
+	# the default tools on the machine (the Installer from 2.1 on)
+	set(tools SYS:Utilities/More SYS:System/DiskCopy C:IconX)
+	if(NOT MACHINE STREQUAL "a500")
+		list(APPEND tools SYS:Utilities/Installer)
+	endif()
+	foreach(t IN LISTS tools)
+		string(MAKE_C_IDENTIFIER "${t}" id)
+		if(NOT EXISTS ${test}/has-${id})
+			list(APPEND problems "the default tool ${t} is not on the Workbench of ${MACHINE}")
+		endif()
+	endforeach()
+elseif(MODE STREQUAL "installer")
+	read_drv_log(drv.log)
+endif()
 
 if(MODE STREQUAL "start")
 	set(log "")
@@ -256,48 +368,89 @@ if(MODE STREQUAL "start")
 	endif()
 	expect_file(hello.out "BB2C release\n" "the program compiled by blitz2-compiler")
 else()
-	# the drawer: the work disk's files and blitz2-compiler
+	if(MODE STREQUAL "install")
+		set(who Install-Shell)
+	else()
+		set(who Install)
+	endif()
+	# the drawer: the work disk's files without the installation files, and
+	# blitz2-compiler
+	set(setup_files Disk.info Install Install.info Install-Shell Install-Shell.info)
 	file(GLOB want RELATIVE ${stage} ${stage}/*)
+	list(REMOVE_ITEM want ${setup_files})
 	list(APPEND want blitz2-compiler)
+	foreach(f IN LISTS setup_files)
+		if(EXISTS ${test}/Blitz2/${f})
+			list(APPEND problems "${who}: TEST:Blitz2/${f} (an installation file) was left in the drawer")
+		endif()
+	endforeach()
 	foreach(f IN LISTS want)
 		if(IS_DIRECTORY ${stage}/${f})
 			if(NOT IS_DIRECTORY ${test}/Blitz2/${f})
-				list(APPEND problems "Install: TEST:Blitz2/${f} (a drawer) missing")
+				list(APPEND problems "${who}: TEST:Blitz2/${f} (a drawer) missing")
 			endif()
 			continue()
 		endif()
 		set(ref ${stage}/${f})
 		if(f STREQUAL "blitz2-compiler")
 			set(ref ${RELEASE_DIR}/stage/extras/${f})
+		elseif(f STREQUAL "ReadMe.info" AND BROKEN STREQUAL "readmeicon")
+			set(ref ${SRC}/archive/sources/ted-1.1/README.info)
 		endif()
 		if(NOT EXISTS ${test}/Blitz2/${f})
-			list(APPEND problems "Install: TEST:Blitz2/${f} missing")
-		elseif(NOT BROKEN STREQUAL "nosearch" OR NOT f STREQUAL "Install")
+			list(APPEND problems "${who}: TEST:Blitz2/${f} missing")
+		else()
 			file(SHA256 ${test}/Blitz2/${f} a)
 			file(SHA256 ${ref} b)
 			if(NOT a STREQUAL b)
-				list(APPEND problems "Install: TEST:Blitz2/${f} differs from the package's")
+				list(APPEND problems "${who}: TEST:Blitz2/${f} differs from the package's")
 			endif()
 		endif()
 	endforeach()
-	if(MACHINE STREQUAL "a500")
+	# Blitz2: assigned to the drawer (Install-Shell: after the run in the CLI
+	# and, the assign removed in between, after the run from its icon)
+	set(lists assigns2)
+	if(MODE STREQUAL "install")
+		set(lists assigns1 assigns2)
+	endif()
+	foreach(a IN LISTS lists)
+		set(text "")
+		if(EXISTS ${test}/${a}.txt)
+			file(READ ${test}/${a}.txt text)
+		endif()
+		if(NOT text MATCHES "Blitz2[ \t]+[^ \t\n]*:Blitz2")
+			list(APPEND problems "${who}: Blitz2: is not assigned to TEST:Blitz2 (${a}.txt)")
+		endif()
+	endforeach()
+	if(MODE STREQUAL "installer")
+		# the drawer's icon, made by makedir (infos)
+		execute_process(COMMAND ${WBICON} show ${test}/Blitz2.info RESULT_VARIABLE rc
+			OUTPUT_VARIABLE out ERROR_VARIABLE out)
+		if(rc OR NOT out MATCHES "^type drawer\n")
+			list(APPEND problems "Install: TEST:Blitz2.info is no drawer icon: ${out}")
+		endif()
+		if(DEFINED t_start AND DEFINED t_ended)
+			math(EXPR ds "(${t_ended} - ${t_start}) / 50")
+			string(APPEND report "the Installer from its start to its end: ${ds} s\n")
+		endif()
+	elseif(MACHINE STREQUAL "a500")
 		# the printed line itself goes to the console (1.3 cannot redirect
 		# the output of a script's commands); its branch is the one of the
 		# version test
 		if(NOT EXISTS ${test}/os13)
-			list(APPEND problems "Install on 1.3: Version exec.library 36 does not take the 1.3 branch")
+			list(APPEND problems "Install-Shell on 1.3: Version exec.library 36 does not take the 1.3 branch")
 		endif()
 		file(SHA256 ${test}/s/Startup-Sequence a)
 		file(SHA256 ${test}/startup-sequence.orig b)
 		if(NOT a STREQUAL b)
-			list(APPEND problems "Install on 1.3: S:Startup-Sequence was changed")
+			list(APPEND problems "Install-Shell on 1.3: S:Startup-Sequence was changed")
 		endif()
 		if(EXISTS ${test}/s/User-Startup)
-			list(APPEND problems "Install on 1.3: S:User-Startup was written")
+			list(APPEND problems "Install-Shell on 1.3: S:User-Startup was written")
 		endif()
 	else()
 		if(EXISTS ${test}/os13)
-			list(APPEND problems "Install on ${MACHINE}: Version exec.library 36 takes the 1.3 branch")
+			list(APPEND problems "Install-Shell on ${MACHINE}: Version exec.library 36 takes the 1.3 branch")
 		endif()
 		set(n 0)
 		if(EXISTS ${test}/s/User-Startup)
@@ -310,7 +463,7 @@ else()
 		endif()
 		string(APPEND report "S:User-Startup: ${n} Assign Blitz2: line(s)\n")
 		if(NOT n EQUAL 1)
-			list(APPEND problems "Install: S:User-Startup holds ${n} \"Assign Blitz2:\" lines after two runs, not 1")
+			list(APPEND problems "Install-Shell: S:User-Startup holds ${n} \"Assign Blitz2:\" lines after two runs, not 1")
 		endif()
 		if(EXISTS ${test}/version.txt)
 			file(READ ${test}/version.txt v)

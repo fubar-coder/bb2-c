@@ -49,13 +49,13 @@ std::vector<std::string> check_readme(const std::string &text, const std::string
         "release " + version,                       // the version
         "bb2c-" + version + ".adf", "bb2c-" + version + "-extras.adf", "bb2c-" + version + ".lha",
         "BB2C-Extras",                              // the two disks
-        "Assign Blitz2: BB2C:",                     // the assign for the floppy
+        "assign Blitz2: BB2C:",                     // the assign for the floppy
         "asks for the disk BB2C at every compile",  // one drive
         "blitz2-compiler -s",                       // how to run blitz2-compiler
         "Requirements",
         "https://github.com/fubar-coder/bb2-c/tree/v" + version, // the sources
         "https://fubar-coder.github.io/bb2-c/",     // the documentation
-        "Execute Install", "Installer Install-Installer", // the installation
+        "execute Install-Shell Work:Blitz2", "Commodore's Installer", // the installation
         "drawer Extras", "is not the Extras disk",  // the LHA's Extras
         "online help", "examples", "AmiBlitz3 mode", // not included
         "Blitzlibs:", "defaultdbug",
