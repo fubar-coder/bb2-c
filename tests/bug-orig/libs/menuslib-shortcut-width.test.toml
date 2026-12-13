@@ -1,0 +1,19 @@
+# menuslib-shortcut-width.test.bas: the CD's libraries give an item with a
+# shortcut the width of its text alone
+
+[deviations."libs=cd"]
+"check.hires.save" = "== fail"
+"check.hires.save.actual" = "== 104"
+"check.hires.quit" = "== fail"
+"check.hires.plain" = "== fail"
+"check.hires.box" = "== fail"
+"check.hires.box.actual" = "== 56"
+"check.hires.circle" = "== fail"
+"check.hires.save_again" = "== fail"
+"check.hires.circle_again" = "== fail"
+"check.lores.save" = "== fail"
+"check.lores.save.actual" = "== 104"
+"check.lores.plain" = "== fail"
+"check.lores.box" = "== fail"
+"check.lores.box.actual" = "== 56"
+"check.lores.circle" = "== fail"
