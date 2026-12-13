@@ -2,7 +2,9 @@
 # original ReadMe icon SOURCE (archive/sources/ted-1.1/README.info: a
 # project, default tool blitz2:blitz2) and shown, and the broken cases (a
 # cut-off icon, a file that is no icon, a missing file, an unknown type)
-# refused with their message, OUT not written.
+# refused with their message, OUT not written; icons drawn from pixel grids
+# (wbicon draw) and broken grids (a row of another width, an unknown
+# character, a selected image of another size) refused.
 #   cmake -DWBICON=... -DSOURCE=... -DWORK=... -P tooltest.cmake
 file(REMOVE_RECURSE ${WORK})
 file(MAKE_DIRECTORY ${WORK})
@@ -69,3 +71,30 @@ refused(1 "text.info: magic" show ${WORK}/text.info)
 refused(2 "" make ${SOURCE} ${WORK}/bad.info --type file)
 refused(2 "" make ${SOURCE} ${WORK}/bad.info)
 refused(2 "" make ${SOURCE} ${WORK}/bad.info --type disk --position 1 2 --no-position)
+
+# draw: an icon with an image drawn as a pixel grid, and a selected image
+file(WRITE ${WORK}/a.txt "; a drawer\n.1111.\n122221\n.1331.\n")
+file(WRITE ${WORK}/b.txt ".3333.\n322223\n.3113.")
+run(0 "" draw ${WORK}/a.txt ${WORK}/Drawer.info --type drawer --selected ${WORK}/b.txt --position 10 20)
+run(0 "^type drawer\nposition 10 20\nstack 0\nimage 1 6x3x2\nimage 2 6x3x2\ndrawer 50 30 400 120\n$"
+	show ${WORK}/Drawer.info)
+file(SIZE ${WORK}/Drawer.info size)
+math(EXPR want "78 + 56 + 2 * (20 + 2 * 3 * 2)")   # DiskObject, drawer window, two images
+if(NOT size EQUAL want)
+	message(FATAL_ERROR "wbicon draw: Drawer.info has ${size} bytes, not ${want}")
+endif()
+# without --selected and a position: Workbench places it, a project with a tool
+run(0 "" draw ${WORK}/a.txt ${WORK}/Text.info --type project --tool SYS:Utilities/More)
+run(0 "^type project\ntool SYS:Utilities/More\nposition none\nstack 0\nimage 1 6x3x2\n$" show ${WORK}/Text.info)
+
+# broken grids: refused with the line (and column), OUT not written
+file(WRITE ${WORK}/width.txt "....\n...\n")
+file(WRITE ${WORK}/char.txt "....\n.x..\n")
+file(WRITE ${WORK}/big.txt ".......\n.......\n")
+refused(1 "width.txt: line 2: 3 pixels, not 4" draw ${WORK}/width.txt ${WORK}/bad.info --type project)
+refused(1 "char.txt: line 2, column 2: unknown character 0x78" draw ${WORK}/char.txt ${WORK}/bad.info --type project)
+refused(1 "char.txt: line 2, column 2" draw ${WORK}/a.txt ${WORK}/bad.info --type drawer --selected ${WORK}/char.txt)
+refused(1 "big.txt: the selected image is 7x2, the first 6x3" draw ${WORK}/a.txt ${WORK}/bad.info --type drawer
+	--selected ${WORK}/big.txt)
+refused(1 "cannot read .*none.txt" draw ${WORK}/none.txt ${WORK}/bad.info --type project)
+refused(2 "" draw ${WORK}/a.txt ${WORK}/bad.info)

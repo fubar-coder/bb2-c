@@ -2,7 +2,10 @@
 // same bytes; type, default tool, tool types changed; a disk icon gets its
 // drawer window; broken icons (wrong magic or version, parts cut off, a
 // text without its 0, a wrong tool type count, no image, bytes behind the
-// icon) refused with the part named.
+// icon) refused with the part named; an image drawn as a pixel grid gives
+// its planes, a new icon with it reads back; broken grids (a row of another
+// width, an unknown character, no row, too large, a selected image of
+// another size) refused with the line and column named.
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -255,4 +258,107 @@ TEST_CASE("broken icons are refused with the part named", "[wbicon]")
     b = make_icon(WBICON_DRAWER, nullptr, {}, true, false, 1);
     b.resize(b.size() - 3);
     CHECK(refused(b).find("the drawer data of 2.0") != std::string::npos);
+}
+
+namespace {
+
+std::string grid_error(const std::string &text)
+{
+    uint8_t *im = nullptr;
+    size_t size = 0;
+    char err[300] = "";
+
+    CHECK(wbicon_grid_image(text.data(), text.size(), &im, &size, err, sizeof err) == -1);
+    CHECK(im == nullptr);
+    return err;
+}
+
+} // namespace
+
+TEST_CASE("an image drawn as a pixel grid", "[wbicon]")
+{
+    // 18 pixels wide: two words a row; a comment line; no newline at the end
+    const std::string text = "; a comment\n"
+                             "123...............\n"
+                             "; another\n"
+                             "................31";
+    uint8_t *im = nullptr;
+    size_t size = 0;
+    char err[300] = "";
+
+    REQUIRE(wbicon_grid_image(text.data(), text.size(), &im, &size, err, sizeof err) == 0);
+    REQUIRE(size == 20 + 4 * 2 * 2);
+    CHECK((im[4] << 8 | im[5]) == 18);
+    CHECK((im[6] << 8 | im[7]) == 2);
+    CHECK((im[8] << 8 | im[9]) == 2);
+    CHECK(im[14] == 3);
+    CHECK(im[15] == 0);
+    // plane 0: row 0 pens 1 and 3 at x 0, 2; row 1 pens 3, 1 at x 16, 17
+    const uint8_t plane0[] = { 0xA0, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00 };
+    const uint8_t plane1[] = { 0x60, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00 };
+    CHECK(std::memcmp(im + 20, plane0, 8) == 0);
+    CHECK(std::memcmp(im + 28, plane1, 8) == 0);
+
+    // a new drawer icon with it and a selected image of its size
+    uint8_t *sel = nullptr;
+    size_t sel_size = 0;
+    const std::string text2 = "333333333333333333\n..................\n";
+    REQUIRE(wbicon_grid_image(text2.data(), text2.size(), &sel, &sel_size, err, sizeof err) == 0);
+    struct wbicon icon = {};
+    REQUIRE(wbicon_new(&icon, WBICON_DRAWER) == 0);
+    REQUIRE(wbicon_set_images(&icon, im, size, sel, sel_size, err, sizeof err) == 0);
+    uint8_t *out = nullptr;
+    size_t out_size = 0;
+    REQUIRE(wbicon_write(&icon, &out, &out_size) == 0);
+    wbicon_free(&icon);
+    CHECK(out_size == size_t(WBICON_HEADER_SIZE + WBICON_DRAWER_SIZE + 2 * (20 + 16)));
+    CHECK((out[4 + 8] << 8 | out[4 + 9]) == 18);  // gadget width
+    CHECK((out[4 + 10] << 8 | out[4 + 11]) == 3); // gadget height: one more
+    CHECK((out[4 + 12] << 8 | out[4 + 13]) == 6); // GADGIMAGE | GADGHIMAGE
+    struct wbicon back = {};
+    REQUIRE(wbicon_read(out, out_size, &back, err, sizeof err) == 0);
+    std::free(out);
+    int w, h, d;
+    CHECK(back.type == WBICON_DRAWER);
+    CHECK(back.has_drawer);
+    CHECK(back.x == WBICON_NO_POSITION);
+    CHECK(back.tool == nullptr);
+    REQUIRE(wbicon_image_dims(&back, 1, &w, &h, &d));
+    CHECK((w == 18 && h == 2 && d == 2));
+    wbicon_free(&back);
+}
+
+TEST_CASE("broken grids are refused with the line named", "[wbicon]")
+{
+    CHECK(grid_error("....\n...\n") == "line 2: 3 pixels, not 4 (the first row's)");
+    CHECK(grid_error("; c\n....\n.....") == "line 3: 5 pixels, not 4 (the first row's)");
+    CHECK(grid_error("....\n..x.\n") == "line 2, column 3: unknown character 0x78 (a pixel is . 1 2 3)");
+    CHECK(grid_error("..4.\n") == "line 1, column 3: unknown character 0x34 (a pixel is . 1 2 3)");
+    CHECK(grid_error("....\r\n") == "line 1, column 5: unknown character 0x0D (a pixel is . 1 2 3)");
+    CHECK(grid_error(std::string("..\0.\n", 5)) == "line 1, column 3: unknown character 0x00 (a pixel is . 1 2 3)");
+    CHECK(grid_error("....\n\n....\n") == "line 2: 0 pixels, not 4 (the first row's)");
+    CHECK(grid_error("\n") == "line 1: an empty row");
+    CHECK(grid_error("") == "no row of pixels");
+    CHECK(grid_error("; only a comment\n") == "no row of pixels");
+    CHECK(grid_error(std::string(257, '.')) == "line 1: larger than 256 x 256 pixels");
+    std::string tall;
+    for (int i = 0; i < 257; i++)
+        tall += "..\n";
+    CHECK(grid_error(tall) == "line 257: larger than 256 x 256 pixels");
+
+    // a selected image of another size: nothing taken over
+    uint8_t *a = nullptr, *b = nullptr;
+    size_t as = 0, bs = 0;
+    char err[300] = "";
+    REQUIRE(wbicon_grid_image("...\n", 4, &a, &as, err, sizeof err) == 0);
+    REQUIRE(wbicon_grid_image("....\n", 5, &b, &bs, err, sizeof err) == 0);
+    struct wbicon icon = {};
+    REQUIRE(wbicon_new(&icon, WBICON_PROJECT) == 0);
+    CHECK(wbicon_set_images(&icon, a, as, b, bs, err, sizeof err) == -1);
+    CHECK(std::string(err) == "the selected image is 4x1, the first 3x1");
+    CHECK(icon.image[0] == nullptr);
+    wbicon_free(&icon);
+    std::free(a);
+    std::free(b);
+    CHECK(wbicon_new(&icon, 0) == -1);
 }
