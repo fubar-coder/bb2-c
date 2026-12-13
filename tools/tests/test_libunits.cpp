@@ -190,6 +190,193 @@ bool has(const std::string &msg, const char *text)
     return msg.find(text) != std::string::npos;
 }
 
+// placement callbacks on an output image starting at OUTBASE
+constexpr uint32_t OUTBASE = 0x1000;
+struct image {
+    const std::vector<uint8_t> *lib;
+    std::vector<uint8_t> out = std::vector<uint8_t>(0x400, 0xEE);
+    uint32_t limit = OUTBASE + 0x400;   // the first address not copied to
+    std::vector<uint32_t> relocs;
+};
+
+void icopy(void *ctx, uint32_t off, uint32_t len, uint32_t dest)
+{
+    image *im = static_cast<image *>(ctx);
+
+    for (uint32_t i = 0; i < len; i++)
+        if (dest + i < im->limit)
+            im->out.at(dest + i - OUTBASE) = im->lib->at(off + i);
+}
+
+uint32_t ireadl(void *ctx, uint32_t off)
+{
+    const std::vector<uint8_t> &c = *static_cast<image *>(ctx)->lib;
+
+    return uint32_t(c.at(off)) << 24 | uint32_t(c.at(off + 1)) << 16 |
+           uint32_t(c.at(off + 2)) << 8 | c.at(off + 3);
+}
+
+void iwritel(void *ctx, uint32_t dest, uint32_t value)
+{
+    image *im = static_cast<image *>(ctx);
+
+    if (dest + 4 <= im->limit) {
+        std::vector<uint8_t> &o = im->out;
+        uint32_t a = dest - OUTBASE;
+
+        o.at(a) = uint8_t(value >> 24);
+        o.at(a + 1) = uint8_t(value >> 16);
+        o.at(a + 2) = uint8_t(value >> 8);
+        o.at(a + 3) = uint8_t(value);
+    }
+}
+
+void ireloc(void *ctx, uint32_t dest)
+{
+    static_cast<image *>(ctx)->relocs.push_back(dest);
+}
+
+uint32_t outl(const image &im, uint32_t addr)
+{
+    uint32_t a = addr - OUTBASE;
+
+    return uint32_t(im.out.at(a)) << 24 | uint32_t(im.out.at(a + 1)) << 16 |
+           uint32_t(im.out.at(a + 2)) << 8 | im.out.at(a + 3);
+}
+
+// a table built directly: units (start, end, flags) and per unit its
+// relocations (site, target)
+struct tunit {
+    uint32_t start, end, flags;
+    std::vector<std::pair<uint32_t, uint32_t>> rels;
+};
+
+std::vector<uint8_t> make_table(uint16_t libnum, uint32_t codelen, uint32_t crc,
+                                const std::vector<tunit> &units)
+{
+    uint32_t nrel = 0;
+
+    for (const tunit &u : units)
+        nrel += uint32_t(u.rels.size());
+    std::vector<uint8_t> t(LIBUNITS_HEADSIZE + units.size() * LIBUNITS_UNITSIZE
+                               + size_t(nrel) * LIBUNITS_RELOCSIZE,
+                           0);
+    wr32(t, 0, LIBUNITS_MAGIC);
+    t[5] = LIBUNITS_VERSION;
+    t[6] = uint8_t(libnum >> 8);
+    t[7] = uint8_t(libnum);
+    wr32(t, 8, codelen);
+    wr32(t, 12, crc);
+    wr32(t, 16, uint32_t(units.size()));
+    wr32(t, 20, nrel);
+    uint32_t r = 0, at = LIBUNITS_HEADSIZE + uint32_t(units.size()) * LIBUNITS_UNITSIZE;
+    for (size_t i = 0; i < units.size(); i++) {
+        uint32_t q = LIBUNITS_HEADSIZE + uint32_t(i) * LIBUNITS_UNITSIZE;
+
+        wr32(t, q, units[i].start);
+        wr32(t, q + 4, units[i].end);
+        wr32(t, q + 8, r);
+        wr32(t, q + 12, units[i].flags);
+        for (const auto &[site, target] : units[i].rels) {
+            wr32(t, at, site);
+            wr32(t, at + 4, target);
+            at += LIBUNITS_RELOCSIZE;
+            r++;
+        }
+    }
+    return t;
+}
+
+// the library of the placement tests ($100 bytes) and its units:
+//   0 $10-$20 a leaf          1 $20-$30 -> 2 (a chain 1 -> 2 -> 3)
+//   2 $30-$40 -> 3            3 $40-$50 a leaf
+//   4 $50-$60 -> 6            5 $60-$70 -> 6+2 (6 a helper shared by 4 and 5)
+//   6 $70-$80 the helper      7 $80-$90 -> 8, 8 $90-$A0 -> 7 (a cycle)
+//   9 $A0-$B0 -> 10 and -> the end of 10 (a pointer to its end)
+//  10 $B0-$C0 data
+struct placelib {
+    std::vector<uint8_t> code = std::vector<uint8_t>(0x100, 0);
+    std::vector<uint8_t> tab;
+    libunits t = {};
+
+    placelib()
+    {
+        for (uint32_t a = 0; a < 0x100; a++)
+            code[a] = uint8_t(a);
+        wr32(code, 0x22, 0x30);
+        wr32(code, 0x32, 0x40);
+        wr32(code, 0x52, 0x70);
+        wr32(code, 0x62, 0x72);
+        wr32(code, 0x82, 0x90);
+        wr32(code, 0x92, 0x80);
+        wr32(code, 0xA2, 0xB0);
+        wr32(code, 0xA6, 0xC0);
+        tab = make_table(100, 0xF0, lumake_crc32(code.data() + 0x10, 0xF0),
+                         { { 0x10, 0x20, 0, {} },
+                           { 0x20, 0x30, 0, { { 0x22, 2 } } },
+                           { 0x30, 0x40, 0, { { 0x32, 3 } } },
+                           { 0x40, 0x50, 0, {} },
+                           { 0x50, 0x60, 0, { { 0x52, 6 } } },
+                           { 0x60, 0x70, 0, { { 0x62, 6 } } },
+                           { 0x70, 0x80, 0, {} },
+                           { 0x80, 0x90, 0, { { 0x82, 8 } } },
+                           { 0x90, 0xA0, 0, { { 0x92, 7 } } },
+                           { 0xA0, 0xB0, 0, { { 0xA2, 10 }, { 0xA6, 10 } } },
+                           { 0xB0, 0xC0, 0, {} } });
+        REQUIRE(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+    }
+};
+
+// the placement: an image, the addresses per unit, the next free address
+struct placer {
+    placelib &pl;
+    image im;
+    std::vector<uint32_t> addr;
+    uint32_t lib = OUTBASE;
+    libunits_ops ops;
+
+    explicit placer(placelib &p) : pl(p), addr(p.t.nunits, 0)
+    {
+        im.lib = &pl.code;
+        ops = { &im, icopy, ireadl, iwritel, ireloc };
+    }
+
+    uint32_t place(uint32_t u)
+    {
+        return libunits_place(&pl.t, addr.data(), u, &lib, &ops);
+    }
+
+    std::vector<uint32_t> placed() const
+    {
+        std::vector<uint32_t> v;
+
+        for (uint32_t u = 0; u < addr.size(); u++)
+            if (addr[u])
+                v.push_back(u);
+        return v;
+    }
+
+    bool copied(uint32_t u) const
+    {
+        uint32_t s = libunits_start(&pl.t, u), e = libunits_end(&pl.t, u);
+
+        for (uint32_t i = s; i < e; i++) {
+            uint32_t a = addr[u] + (i - s);
+            bool rel = false;
+
+            for (uint32_t r = libunits_relfirst(&pl.t, u); r < libunits_relend(&pl.t, u); r++) {
+                uint32_t site = libunits_relsite(&pl.t, r);
+
+                if (i >= site && i < site + 4)
+                    rel = true;
+            }
+            if (!rel && im.out.at(a - OUTBASE) != pl.code[i])
+                return false;
+        }
+        return true;
+    }
+};
+
 } // namespace
 
 TEST_CASE("libunits: crc32", "[libunits]")
@@ -476,4 +663,179 @@ TEST_CASE("libunits: the reader refuses a broken table", "[libunits]")
         CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
     }
     CHECK(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+}
+
+TEST_CASE("libunits: place a single unit", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    CHECK(p.place(0) == OUTBASE);
+    CHECK(p.lib == OUTBASE + 0x10);
+    CHECK(p.placed() == std::vector<uint32_t>{ 0 });
+    CHECK(p.copied(0));
+    CHECK(p.im.relocs.empty());
+    CHECK(p.addr[0] == OUTBASE);        // done: bit 0 clear
+}
+
+TEST_CASE("libunits: place a chain", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    CHECK(p.place(1) == OUTBASE);
+    CHECK(p.placed() == std::vector<uint32_t>{ 1, 2, 3 });
+    CHECK(p.addr[2] == OUTBASE + 0x10);
+    CHECK(p.addr[3] == OUTBASE + 0x20);
+    CHECK(p.lib == OUTBASE + 0x30);
+    CHECK(outl(p.im, OUTBASE + 2) == OUTBASE + 0x10);           // 1 -> 2
+    CHECK(outl(p.im, OUTBASE + 0x12) == OUTBASE + 0x20);        // 2 -> 3
+    CHECK(p.im.relocs == std::vector<uint32_t>{ OUTBASE + 2, OUTBASE + 0x12 });
+    CHECK((p.copied(1) && p.copied(2) && p.copied(3)));
+}
+
+TEST_CASE("libunits: a shared unit is placed once", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    p.place(4);
+    p.place(5);
+    CHECK(p.placed() == std::vector<uint32_t>{ 4, 5, 6 });
+    CHECK(p.addr[4] == OUTBASE);
+    CHECK(p.addr[6] == OUTBASE + 0x10);
+    CHECK(p.addr[5] == OUTBASE + 0x20);
+    CHECK(outl(p.im, OUTBASE + 2) == OUTBASE + 0x10);
+    CHECK(outl(p.im, OUTBASE + 0x22) == OUTBASE + 0x12);        // the helper + 2
+    CHECK(p.lib == OUTBASE + 0x30);
+    CHECK(p.im.relocs.size() == 2);
+}
+
+TEST_CASE("libunits: a cycle is placed once", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    p.place(8);
+    CHECK(p.placed() == std::vector<uint32_t>{ 7, 8 });
+    CHECK(p.addr[8] == OUTBASE);
+    CHECK(p.addr[7] == OUTBASE + 0x10);
+    CHECK(outl(p.im, OUTBASE + 2) == OUTBASE + 0x10);           // 8 -> 7
+    CHECK(outl(p.im, OUTBASE + 0x12) == OUTBASE);               // 7 -> 8
+    CHECK(p.lib == OUTBASE + 0x20);
+    CHECK(p.im.relocs.size() == 2);
+    p.place(7);                         // placing again: nothing
+    CHECK(p.lib == OUTBASE + 0x20);
+    CHECK(p.im.relocs.size() == 2);
+}
+
+TEST_CASE("libunits: a data unit and a pointer to its end", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    p.place(9);
+    CHECK(p.placed() == std::vector<uint32_t>{ 9, 10 });
+    CHECK(outl(p.im, OUTBASE + 2) == OUTBASE + 0x10);           // the data
+    CHECK(outl(p.im, OUTBASE + 6) == OUTBASE + 0x20);           // its end, not the next unit's
+    CHECK(p.copied(10));
+    CHECK(p.im.relocs == std::vector<uint32_t>{ OUTBASE + 2, OUTBASE + 6 });
+}
+
+TEST_CASE("libunits: placing twice changes nothing", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    p.place(1);
+    std::vector<uint8_t> out = p.im.out;
+    uint32_t lib = p.lib;
+    CHECK(p.place(1) == OUTBASE);
+    CHECK(p.place(3) == OUTBASE + 0x20);
+    CHECK(p.lib == lib);
+    CHECK(p.im.out == out);
+    CHECK(p.im.relocs.size() == 2);
+}
+
+TEST_CASE("libunits: without room nothing is copied, sizes and relocations count", "[libunits][place]")
+{
+    placelib pl;
+    placer p(pl);
+
+    p.im.limit = OUTBASE;               // blitz2's data1at at the library area: nomemleft
+    p.place(1);
+    CHECK(p.placed() == std::vector<uint32_t>{ 1, 2, 3 });
+    CHECK(p.lib == OUTBASE + 0x30);
+    CHECK(p.im.relocs == std::vector<uint32_t>{ OUTBASE + 2, OUTBASE + 0x12 });
+    CHECK(p.im.out == std::vector<uint8_t>(0x400, 0xEE));
+}
+
+TEST_CASE("libunits: an odd length keeps the next unit word aligned", "[libunits][place]")
+{
+    std::vector<uint8_t> code(0x40, 0x11);
+    std::vector<uint8_t> tab = make_table(1, 0x30, 0, { { 0x10, 0x13, 0, {} }, { 0x14, 0x20, 0, {} } });
+    libunits t;
+    image im;
+    std::vector<uint32_t> addr(2, 0);
+    uint32_t lib = OUTBASE;
+    libunits_ops ops = { &im, icopy, ireadl, iwritel, ireloc };
+
+    im.lib = &code;
+    REQUIRE(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+    CHECK(libunits_place(&t, addr.data(), 0, &lib, &ops) == OUTBASE);
+    CHECK(lib == OUTBASE + 4);
+    CHECK(libunits_place(&t, addr.data(), 1, &lib, &ops) == OUTBASE + 4);
+    CHECK(im.out.at(3) == 0xEE);        // the 3 bytes copied, no more
+}
+
+TEST_CASE("libunits: a table matches only its library", "[libunits][match]")
+{
+    placelib pl;
+    uint32_t crc = lumake_crc32(pl.code.data() + 0x10, 0xF0), other = crc ^ 1;
+
+    CHECK(libunits_match(&pl.t, 100, 0xF0, &crc));
+    CHECK(libunits_match(&pl.t, 100, 0xF0, nullptr));           // blitz2: no CRC
+    CHECK(!libunits_match(&pl.t, 101, 0xF0, &crc));             // another number
+    CHECK(!libunits_match(&pl.t, 100, 0xF2, &crc));             // another length
+    CHECK(!libunits_match(&pl.t, 100, 0xF2, nullptr));
+    CHECK(!libunits_match(&pl.t, 100, 0xF0, &other));           // other code
+}
+
+TEST_CASE("libunits: lumake_match names each mismatch", "[libunits][match]")
+{
+    fixture fx;
+    std::string msg;
+    std::vector<uint8_t> tab;
+    libunits t;
+
+    REQUIRE(fx.build(msg, &tab) == 0);
+    REQUIRE(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+    auto match = [&](std::string &out) {
+        char *mem = nullptr;
+        size_t len = 0;
+        FILE *f = open_memstream(&mem, &len);
+        int r = lumake_match(&t, &fx.lib, f, "m");
+
+        fclose(f);
+        out.assign(mem, len);
+        free(mem);
+        return r;
+    };
+    CHECK(match(msg) == 1);
+    CHECK(msg.empty());
+    fx.lib.libnum++;
+    CHECK(match(msg) == 0);
+    CHECK(has(msg, "m: the table is for library 384, the library is 385\n"));
+    fx.lib.libnum--;
+    fx.code[0x75] ^= 0xFF;              // other code, same length
+    CHECK(match(msg) == 0);
+    CHECK(has(msg, "m: the table is for code of CRC-32 $"));
+    CHECK(!has(msg, "bytes of code"));
+    fx.code[0x75] ^= 0xFF;
+    fx.code.push_back(0);
+    fx.code.push_back(0);
+    fx.lib.code = fx.code.data();
+    fx.lib.size = uint32_t(fx.code.size());
+    CHECK(match(msg) == 0);
+    CHECK(has(msg, "m: the table is for $52 bytes of code, the library has $54\n"));
 }
