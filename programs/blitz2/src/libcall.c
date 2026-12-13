@@ -224,14 +224,31 @@ static int64_t decq48(int fracdigits, int dexp, unsigned *flags)
     int e = dexp - fracdigits + decbufdropped;  /* the value is decbuf * 10^e */
     int wn = decbufn + e;                       /* the digits of the whole part */
     uint64_t whole = 0, frac = 0;
+    ULONG w9 = 0;
     BOOL rest = decbufrest;
     int i;
 
-    if (wn > 15)
-        whole = (uint64_t)1 << 47;              /* 10^15 and more */
-    else
-        for (i = 0; i < wn; i++)
-            whole = whole * 10 + (i < decbufn ? decbuf[i] : 0);
+    if (wn > 15) {                              /* 10^15 and more */
+        *flags |= EXA_OVF;
+        return 0;
+    }
+    for (i = 0; i < wn && i < 9; i++)           /* up to 9 digits in 32 bits */
+        w9 = w9 * 10 + (i < decbufn ? decbuf[i] : 0);
+    whole = w9;
+    for (; i < wn; i++)
+        whole = whole * 10 + (i < decbufn ? decbuf[i] : 0);
+    if (wn >= decbufn) {
+        /* no digit kept behind the point (a whole literal): the whole
+           part alone, as exprarith_dec_q48 gives it with a fraction of 0,
+           without its 16 steps of long division in 64 bits */
+        if (whole >= (uint64_t)1 << 47) {
+            *flags |= EXA_OVF;
+            return 0;
+        }
+        if (rest)
+            *flags |= EXA_INEXACT;
+        return (int64_t)(whole << 16);
+    }
     for (i = wn; i < wn + 16; i++)              /* the first 16 fraction digits */
         frac = frac * 10 + (i >= 0 && i < decbufn ? decbuf[i] : 0);
     for (i = wn + 16 > 0 ? wn + 16 : 0; i < decbufn; i++)
