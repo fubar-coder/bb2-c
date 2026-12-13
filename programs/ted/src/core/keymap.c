@@ -62,6 +62,16 @@ UWORD rawspecial(UWORD code)
     return 0;
 }
 
+/* NEW (#1378): the mouse wheel */
+LONG wheelevent(UWORD code)
+{
+    if (code == NM_WHEEL_UP)
+        return EV_WHEELUP;
+    if (code == NM_WHEEL_DOWN)
+        return EV_WHEELDOWN;
+    return 0;
+}
+
 /* ted.s:5214 fontcalc */
 const UBYTE *fontcalc(UBYTE c)
 {

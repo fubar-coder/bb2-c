@@ -745,6 +745,44 @@ void return_(void)
     return_down(newl);
 }
 
+/* NEW (#1378): lines the text scrolls per notch of the mouse wheel */
+#define WHEELLINES 3
+
+/* NEW (#1378) event EV_WHEELDOWN: the text WHEELLINES lines up (towards
+   its end), as far as there are lines below the screen; the cursor stays
+   in its screen row and column, on the line that comes there.  Drawn as
+   movecdown scrolls: scrupall + showbotitem per line. */
+void wheeldown(void)
+{
+    UWORD n;
+
+    for (n = 0; n < WHEELLINES; n++) {
+        if ((UWORD)(curstop + edrows) >= numlines || !thisitem->nextitem)
+            return;
+        curstop++;
+        thisitem = thisitem->nextitem;
+        scrupall();
+        showbotitem();
+    }
+}
+
+/* NEW (#1378) event EV_WHEELUP: the text WHEELLINES lines down (towards
+   its start), as far as there are lines above the screen; the cursor as
+   in wheeldown.  Drawn as cursup scrolls: scrdownall + showtopitem. */
+void wheelup(void)
+{
+    UWORD n;
+
+    for (n = 0; n < WHEELLINES; n++) {
+        if (curstop == 0 || !thisitem->lastitem)
+            return;
+        curstop--;
+        thisitem = thisitem->lastitem;
+        scrdownall();
+        showtopitem();
+    }
+}
+
 /* ted.s:1453 top */
 void top(void)
 {

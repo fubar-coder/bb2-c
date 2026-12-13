@@ -4,7 +4,7 @@ description: Fixed bugs of TED, the editor of Blitz Basic 2, in the block
   commands, in Join, with accented letters, in loading and saving, in the file
   requester, in the options and in starting with little memory, with examples of
   the ones ordinary users meet; and Return, Del and Backspace, which split and
-  join lines in the port.
+  join lines in the port, and the mouse wheel.
 sidebar:
   order: 6
 next:
@@ -148,6 +148,17 @@ last or the first line. The editor has no undo, and a held Del or
 Backspace goes on joining one line after the other.
 
 Issue: [Return breaks the line at the cursor; Del and Backspace join lines (#1377)](https://github.com/fubar-coder/bb2-c/issues/1377).
+
+## The mouse wheel {#mouse-wheel}
+
+This is not a fix but an addition of the port. The original editor
+ignores the wheel of a wheel mouse. In the port, each notch scrolls the
+text by three lines, as long as there is text beyond the screen; the
+cursor keeps its place on the screen. The wheel works with a mouse
+driver that reports it as NewMouse drivers do, and in an emulator such
+as Amiberry with the wheel of the PC's mouse.
+
+Issue: [Home/End/PgUp/PgDn and the mouse wheel (#1378)](https://github.com/fubar-coder/bb2-c/issues/1378).
 
 ## Accented letters without tokenising
 

@@ -71,6 +71,13 @@ The vertical scroll bar at the right of the text moves through the
 lines of the source, the horizontal one below the text through the
 columns. Drag the knob, and the cursor goes along.
 
+With a wheel mouse, each notch of the wheel scrolls the text by three
+lines, as long as there is text beyond the screen. The cursor stays in
+its place on the screen and so comes to another line. The wheel needs a
+mouse driver that reports it in the usual way (as NewMouse drivers do);
+Amiberry does so for the wheel of the PC's
+mouse.
+
 The editor scrolls by itself when the cursor comes near an edge of the
 screen: it keeps the cursor six rows away from the top and the bottom,
 and twelve columns away from the left and the right edge, as long as

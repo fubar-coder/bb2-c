@@ -1,13 +1,17 @@
 // test_lines_edit - line list operations of chunk 02 (ted.s 1041-1806):
 // cursor up/down, insertline/deleteline/return, gotolined0 arithmetic,
 // bloksave/blokload through the file hooks; the line break of Return and
-// the joins of Del and Backspace (#1377, an extension).  tokenise = 0.
+// the joins of Del and Backspace (#1377) and the mouse wheel (#1378),
+// extensions.  tokenise = 0.
 #include <csetjmp>
 #include <string>
 #include <string_view>
 #include <snitch/snitch.hpp>
 #include "lines_helpers.hpp"
 #include "tempdir.hpp"
+extern "C" {
+#include "keymap.h"
+}
 
 namespace {
 
@@ -624,4 +628,71 @@ TEST_CASE("bloksave and blokload through the file hooks", "[lines][blocks][files
     CHECK(host_calls[HC_GETBNAME] == 1);
     CHECK(host_calls[HC_ERROR] == 0);
     std::remove(path.c_str());
+}
+
+TEST_CASE("the mouse wheel scrolls the text", "[lines][extension]")
+{
+    // #1378 (an extension of the port): the NewMouse raw keys $7A/$7B are
+    // the events EV_WHEELUP/EV_WHEELDOWN (jumptable codes $FB/$FA);
+    // wheeldown/wheelup scroll three lines per notch as far as there is
+    // text beyond the screen, the cursor keeps its row and column
+    CHECK(wheelevent(0x7A) == EV_WHEELUP);
+    CHECK(wheelevent(0x7B) == EV_WHEELDOWN);
+    CHECK(wheelevent(0x4C) == 0);
+    CHECK(wheelevent(0xFA) == 0);               // the key-up code
+    CHECK(static_cast<UBYTE>(EV_WHEELUP) == 0xFB);
+    CHECK(static_cast<UBYTE>(EV_WHEELDOWN) == 0xFA);
+
+    env();
+    bboty = static_cast<UWORD>(-1);
+    mklist(30, nullptr);
+    placeall(0, 4, 2);
+    wheeldown();
+    CHECK(curstop == 3);
+    CHECK(cursy == 4);
+    CHECK(cursx == 2);
+    CHECK(std::string_view(chars(thisitem)) == "line7");
+    CHECK(host_calls[HC_SCRUPALL] == 3);
+    CHECK(host_calls[HC_SHOWBOTITEM] == 3);
+    CHECK(host_calls[HC_SHOWALL] == 0);
+    CHECK(chrowis(0, "line3"));
+    CHECK(chrowis(19, "line22"));
+    // near the end: only as far as the last line reaches the bottom row
+    placeall(9, 4, 0);
+    wheeldown();
+    CHECK(curstop == 10);
+    CHECK(std::string_view(chars(thisitem)) == "line14");
+    CHECK(host_calls[HC_SCRUPALL] == 1);
+    placeall(10, 4, 0);
+    wheeldown();
+    CHECK(curstop == 10);
+    CHECK(host_calls[HC_SCRUPALL] == 0);
+
+    // up
+    placeall(5, 4, 1);
+    wheelup();
+    CHECK(curstop == 2);
+    CHECK(cursy == 4);
+    CHECK(cursx == 1);
+    CHECK(std::string_view(chars(thisitem)) == "line6");
+    CHECK(host_calls[HC_SCRDOWNALL] == 3);
+    CHECK(host_calls[HC_SHOWTOPITEM] == 3);
+    CHECK(chrowis(0, "line2"));
+    placeall(1, 4, 0);
+    wheelup();
+    CHECK(curstop == 0);
+    CHECK(host_calls[HC_SCRDOWNALL] == 1);
+    placeall(0, 4, 0);
+    wheelup();
+    CHECK(curstop == 0);
+    CHECK(host_calls[HC_SCRDOWNALL] == 0);
+
+    // fewer lines than rows: nothing to scroll
+    mklist(5, nullptr);
+    placeall(0, 2, 0);
+    wheeldown();
+    wheelup();
+    CHECK(curstop == 0);
+    CHECK(cursy == 2);
+    CHECK(host_calls[HC_SCRUPALL] + host_calls[HC_SCRDOWNALL] == 0);
 }

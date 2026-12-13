@@ -125,5 +125,6 @@ Esc the last one, usually CANCEL.
 | Click in the text | Puts the cursor there. |
 | Drag in the text | Marks a block; at an edge of the text, it scrolls. |
 | Drag a scroll bar | Moves through the lines or the columns. |
+| Mouse wheel | Scrolls the text by three lines per notch. |
 | Click in the label column | Goes to the line of that label. |
 | Right button | The menus. |
