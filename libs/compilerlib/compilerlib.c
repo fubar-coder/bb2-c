@@ -1114,7 +1114,7 @@ BLITZ_ASM_BLOCK(q48mull,
  * d0; q48sat keeps d1, f2l and f2q change it (qtof2's contract of a
  * conversion: d1 free); every other register kept
  */
-BLITZ_ASM_BLOCK(convs,
+BLITZ_ASM_BLOCK(q48sat,
         "   .globl  _q48sat\n"
         "_q48sat:\n"
         "   tst.l   d1\n"
@@ -1136,7 +1136,12 @@ BLITZ_ASM_BLOCK(convs,
         "   bmi.s   2f\n"                   /* high -1, low negative: fits */
         ".Lqsmin:\n"
         "   move.l  #0x80000000,d0\n"
-        "2: rts\n"
+        "2: rts");
+
+/* f2l and f2q, described with q48sat above: a block each, as the three
+   share no code (units of their own, change compilerlib-routine-linking,
+   design D2) */
+BLITZ_ASM_BLOCK(f2l,
         "   .globl  _f2l\n"
         "_f2l:\n"
         "   move.b  d0,d1\n"
@@ -1169,7 +1174,9 @@ BLITZ_ASM_BLOCK(convs,
         "1: rts\n"
         ".Lflzero:\n"
         "   moveq   #0,d0\n"
-        "   rts\n"
+        "   rts");
+
+BLITZ_ASM_BLOCK(f2q,
         "   .globl  _f2q\n"
         "_f2q:\n"
         "   move.b  d0,d1\n"
@@ -1319,7 +1326,12 @@ BLITZ_ASM_BLOCK(q48tof,
  * d0: the product as a Quick
  */
 BLITZ_ASM_BLOCK(qmx,
-        CL_QMX_ENTRY("qmx", "", CL_SAVE_D2D4, CL_EXIT_D2D4)
+        CL_QMX_ENTRY("qmx", "", CL_SAVE_D2D4, CL_EXIT_D2D4));
+
+/* qmw ($D616), described with qmx above: a block of its own, as it shares
+   no code with qmx (a unit of its own, change compilerlib-routine-linking,
+   design D2) */
+BLITZ_ASM_BLOCK(qmw,
         CL_QMW_ENTRY("qmw", "", CL_SAVE_D2D3, CL_EXIT_D2D3, CL_SAVE_D2, CL_EXIT_D2));
 
 /**
@@ -1336,9 +1348,15 @@ BLITZ_ASM_BLOCK(qmx,
  * @par Result
  * d0: the value of the existing entry
  */
-BLITZ_ASM_BLOCK(nosave,
-        CL_QMX_ENTRY("qmxns", "n", "", CL_EXIT_NS)
-        CL_QMW_ENTRY("qmwns", "n", "", CL_EXIT_NS, "", CL_EXIT_NS)
+BLITZ_ASM_BLOCK(qmxns,
+        CL_QMX_ENTRY("qmxns", "n", "", CL_EXIT_NS));
+
+/* qmwns, qqmultns and q16modns: one block each, as they share no code
+   (units of their own, change compilerlib-routine-linking, design D2) */
+BLITZ_ASM_BLOCK(qmwns,
+        CL_QMW_ENTRY("qmwns", "n", "", CL_EXIT_NS, "", CL_EXIT_NS));
+
+BLITZ_ASM_BLOCK(qqmultns,
         "   .globl  _qqmultns\n"
         "_qqmultns:\n"
         "   tst.w   d1\n"
@@ -1355,7 +1373,9 @@ BLITZ_ASM_BLOCK(nosave,
         "2:\n"
         CL_FRAC_BODY(CL_EXIT_NS)
         ".Lqq64n:\n"
-        CL_QQ64_BODY(CL_EXIT_NS)
+        CL_QQ64_BODY(CL_EXIT_NS));
+
+BLITZ_ASM_BLOCK(q16modns,
         "   .globl  _q16modns\n"
         "_q16modns:\n"
         CL_Q16MOD_BODY("n", CL_EXIT_NS));

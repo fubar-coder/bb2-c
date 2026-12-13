@@ -17,7 +17,9 @@
 #   UNITS         the library is linked by units (change
 #                 compilerlib-routine-linking): its sources compiled with
 #                 -ffunction-sections -fdata-sections (one section per
-#                 function and object, a unit each) and its link with a
+#                 function and object, a unit each; BLITZLIB_UNITS
+#                 defined: an error check routine of BLITZ_ERRCHK_ASM in
+#                 a section of its own, blitzlib.h) and its link with a
 #                 map, NAME.map beside NAME.linked.  Off for every library
 #                 but compilerlib and the test library libs/tests/unitlib,
 #                 so that the others stay byte for byte as they are
@@ -185,6 +187,7 @@ function(blitz_library name)
 	set(mapfile)
 	if(arg_UNITS)
 		target_compile_options(${name} PRIVATE -ffunction-sections -fdata-sections)
+		target_compile_definitions(${name} PRIVATE BLITZLIB_UNITS=1)
 		set(mapfile ${CMAKE_CURRENT_BINARY_DIR}/${name}.map)
 		set(map -Wl,-Map=${mapfile})
 	endif()
