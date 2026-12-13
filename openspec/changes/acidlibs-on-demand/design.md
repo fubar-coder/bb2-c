@@ -1076,7 +1076,8 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
   (1,803 blocks needed, 1,756 free); without `defaultdbug` 20 blocks
   remain. `first-release`'s estimate of the disk's use is out of date.
 
-**Group 6b (tasks 6.6, 6.7; `src/libhdr.c`, `src/libent.c`).**
+**Group 6b (tasks 6.6, 6.7, 6.8; `src/libhdr.c`, `src/libent.c`,
+`src/asmlibs.c`, `src/sizecheck.h`).**
 
 - 6.6: `libhdr_compact` walks the header once into a work area that the
   caller gives (`LIBHDR_WORK(code start)` longs: three per entry with a
@@ -1132,3 +1133,70 @@ delta specs, the proposal and tasks 4.1 and 4.2 are revised to this.
 - `blitz2_program_start_a1200` timed out at its cli-file step in both
   full runs (6.6 and 6.7) under load and passes alone (8.4-8.7 s, three
   times); left as an open point for the coordinator.
+- 6.8, the size measured first (on the built files, `blitz2_libent_files`
+  prints it): the 81 libraries of `acidlibs` whose code stays in the file
+  have 287 `tokejsr` relocations (none in a header, 3 in an error check
+  area) in 53 libraries; one entry per distinct (form, token, error
+  check flag) gives 205 entries, 4 bytes each, and a count word per
+  library: 982 bytes. The table lies behind the header, in front of the
+  entry table (`libtoktab`, `libtab` behind it). The error check flag
+  is part of the entry (a pair may occur in the code and in the error
+  check area); the entries keep the order of their first relocation, so
+  `maketjsr` makes the token nodes in the order it made them before.
+- A header that `libhdr_compact` did not compact (`libkeephelp`, or a
+  refusal) is read from memory by `relocw`; for such a library the table
+  is made only when every header relocation's word in memory is the
+  file's (not negative in the file, not a field of the structure or the
+  max-info block the compiler writes: only `initsub`, `finitsub` and
+  `errchkoff` there; the links `fixlibs` writes are addresses below
+  $80000000, as in the original), else the table is `LIBTOK_NONE` and
+  the library is read in pass 1 as before. In the built files every
+  header is compacted, but the help-less ones keep their length (27
+  libraries): the rule takes all of them.
+- In the measuring pass (`measuring()`: the option and `smallpass` 0)
+  `uselib3a` skips `libtmpread`, the copy, `addoff2` and the relocation
+  loop for such a library and calls `maketjsr` per table entry with a
+  scratch long. Nothing else of pass 1 read the copy: with `copyend` 0
+  every later read goes to the entry table or the file, the path the cut
+  libraries already took. Debug count (not committed) in the timing
+  session: pass 1 0 reads of the library file and 0 copies of a library
+  whose code is in the file (7 copies of resident ones), pass 2 39 reads
+  of 80,870 bytes.
+- The size check (`src/sizecheck.h`): the CMake option
+  `BLITZ2_SIZECHECK` (default OFF) builds a second core,
+  `blitz2_core_sizecheck`, with the define, which only `tedstub-c` links
+  (`blitz2_program`'s new argument `CORE`); `ted` and `blitz2-compiler`
+  link `blitz2_core` (checked: `ted`, `blitz2-compiler`, `blitz2` and the
+  library files of a clean build with the option off are byte-identical
+  with those of the build with it on). The core of all programs is one
+  static library, so the define could not be limited to tedstub-c
+  without the second one. `alloxadj` records the four sizes, `compile`
+  compares them after the next pass; tedstub-c logs a mismatch as `RESULT
+  ID failed sizecheck: ...` and deletes the executable, so that the
+  model tests (whose default assertions do not look at the compile's
+  result) fail on the missing run and the corpus and prev comparisons on
+  the result. The exception is counted per pass (`selq48case` under
+  `nomemleft`) and accepted silently. `ctest --preset all -LE
+  'site|bug-orig|originals|perf'` with the option on: no mismatch, so
+  none besides the exception (how many compiles took the exception is
+  not counted). The broken-input twin `blitz2_sizecheck_skew` (job list
+  key `sizeskew=2`) fails as it must. `reloffs.count` is not kept in
+  pass 1 (the strict variant was not taken); the run shows no size it
+  would have changed.
+- `libfile-readfail` (`readfail=acidlibs/1+1`) still gives its error at
+  its line: the first read of the file is now pass 2's.
+- Timing (`reports/timing.md`): CREATE EXECUTABLE from floppy 121.5 ->
+  105.9 s (prev 87.5 s), from the hard disk 88.9 -> 87.9 s (prev 87.5
+  s); the start from the hard disk 9.0 -> 9.5 s, from floppy 61.7 ->
+  64.3 s (a larger `ted` and another layout of the new ADF). A first
+  version of the table builder, which looked for doubles over all
+  earlier relocations, cost 1.2 s at the start; it compares with the
+  first 64 entries now. The time limits for `first-release` are
+  recomputed there.
+- Memory (`memory_a500` passes; KB, port / original): started 291.6 /
+  261.3, loaded 261.6 / 231.3, compiled 172.9 / 170.4 (+2.5 KB, expected
+  about +2.6 KB; the lowest total of the compile 166.9 / 168.6). Against
+  6.7's figures the port has 1.7-1.8 KB less at every point: the 982
+  bytes of tables, the allocations' rounding and the code (`ted` 816
+  bytes larger). Pass 1's saving (no temporary buffer, no kept
+  relocations) does not show at these points.

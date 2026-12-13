@@ -5,14 +5,17 @@ memory test's source, timed by the emulated clock, with `Blitz2:` on an
 ADF in `DF0:` at real drive speed and on the hard disk, for the port, the
 prev build and (for reference) the CD's BB2 2.10. Reported, not judged
 (spec `testing/memory-measurement`, "Compile time from floppy and from
-hard disk"). Measured on 2026-12-12 (task 6.3), and again after tasks 6.6
-and 6.7 (the linear compaction and the entry table, design D13 and D14).
+hard disk"). Measured on 2026-12-12 (task 6.3), again after tasks 6.6
+and 6.7 (the linear compaction and the entry table, design D13 and D14)
+and on 2026-12-13 after task 6.8 (the measuring pass without library
+code, design D15).
 
 ## Columns
 
 | Column | What |
 |---|---|
-| port | `b43184630` (tasks 6.6 and 6.7; `build/amiga/blitz2/`) |
+| port | task 6.8 (the commit "blitz2: measure pass 1 of make smallest code without library code"; `build/amiga/blitz2/`) |
+| port after 6.6/6.7 | `b43184630`, before task 6.8 |
 | port before 6.6/6.7 | main `2ce171259`, the measurement of task 6.3 |
 | prev | `df5692c97`, the state before the change's code (`cmake --preset amiga -DBLITZ2_PREV=df5692c97`, `build/amiga/prev/blitz2/`) |
 | original | BB2 2.10 from the CD (`BLITZ2`, `TED`, `ACIDLIBS`, `DEFLIBS`), hard disk only |
@@ -93,7 +96,8 @@ and `hdftool cat` (every file byte-identical with the build's). OFS
 (`DOS\0`), as Kickstart 1.3 reads without a mounted handler. For the
 measurement after 6.7 the port's ADF was made again the same way with
 the files of `b43184630` (`ted` and `blitz2-compiler` changed; 14 blocks
-free); the prev's ADF is the one of task 6.3. Where a file lies on the
+free), and for the measurement after 6.8 with the files of that commit
+(9 blocks free); the prev's ADF is the one of task 6.3. Where a file lies on the
 disk changes the floppy figures (the analysis' own disk took 212.5 s for
 the compile that took 183.6 s on the report's).
 
@@ -119,16 +123,17 @@ more there (about 3 s from floppy at the rate below).
 
 Emulated seconds (ticks / 50):
 
-| Step | Port, floppy | Port before 6.6/6.7, floppy | Prev, floppy | Port, hard disk | Port before 6.6/6.7, hard disk | Prev, hard disk | Original, hard disk |
-|---|---|---|---|---|---|---|---|
-| start: `Run` to the end of loading (`settled`) | 61.7 | 70.0 | 57.0 | 9.0 | 14.8 | 3.4 | 3.0 |
-| start: `Run` to the editor idle after the version requester | 68.5 | 76.9 | 63.9 | 15.9 | 21.8 | 10.3 | 10.0 |
-| Help on `UCase$` | 1.86 | 1.96 | 0.44 | 0.48 | 0.52 | 0.46 | 0.44 |
-| CREATE EXECUTABLE (menu to the editor idle) | 121.5 | 183.6 | 87.7 | 88.9 | 90.5 | 87.4 | 29.5 |
-| the whole session from `Run` | 205.9 | 276.5 | 166.0 | 119.4 | 127.1 | 112.3 | 50.2 |
+| Step | Port, floppy | Port after 6.6/6.7, floppy | Port before 6.6/6.7, floppy | Prev, floppy | Port, hard disk | Port after 6.6/6.7, hard disk | Port before 6.6/6.7, hard disk | Prev, hard disk | Original, hard disk |
+|---|---|---|---|---|---|---|---|---|---|
+| start: `Run` to the end of loading (`settled`) | 64.3 | 61.7 | 70.0 | 56.9 | 9.5 | 9.0 | 14.8 | 3.4 | 3.0 |
+| start: `Run` to the editor idle after the version requester | 71.1 | 68.5 | 76.9 | 63.8 | 16.4 | 15.9 | 21.8 | 10.4 | 10.0 |
+| Help on `UCase$` | 2.00 | 1.86 | 1.96 | 0.44 | 0.48 | 0.48 | 0.52 | 0.46 | 0.44 |
+| CREATE EXECUTABLE (menu to the editor idle) | 105.9 | 121.5 | 183.6 | 87.5 | 87.9 | 88.9 | 90.5 | 87.5 | 29.5 |
+| the whole session from `Run` | 192.9 | 205.9 | 276.5 | 165.7 | 119.0 | 119.4 | 127.1 | 112.5 | 50.2 |
 
-The prev columns were measured again with the port's new figures; they
-differ from those of task 6.3 by at most 0.4 s. The original was not
+The prev columns were measured again with the port's new figures each
+time; they differ from those of task 6.3 by at most 0.4 s (the table has
+those of 2026-12-13). The original was not
 measured again (unchanged).
 
 The second start row includes about 7 s of the driver (it waits until
@@ -139,7 +144,35 @@ requester for the executable's name. No compile asked a question, but
 CREATE EXECUTABLE always compiles twice ("make smallest code" is set for
 it, `main.c:928-929`, `compile.c:254-261`).
 
-What the change costs, port against prev, after tasks 6.6 and 6.7 (before
+What task 6.8 changed (port against the port after 6.6/6.7):
+
+* CREATE EXECUTABLE: -15.6 s from floppy (121.5 -> 105.9 s; the
+  analysis expected about 104 s), -1.0 s from the hard disk (88.9 ->
+  87.9 s, prev 87.5 s). The measuring pass reads no library file: a
+  debug count (not committed) in the hard disk session gives pass 1 0
+  reads of the library file and 0 copies of a library whose code is in
+  the file (7 copies of libraries whose code is in memory: deflibs and
+  the `LIBF_CONSTOK` ones), pass 2 39 reads of 80,870 bytes and 46
+  copies.
+* Start: +0.5 s from the hard disk (9.0 -> 9.5 s; the tokejsr tables are
+  built at load, design D15), +2.6 s from floppy (61.7 -> 64.3 s; `ted`
+  is 816 bytes larger, and the ADF made anew places the files
+  differently: 9 blocks free against 14; see "The ADF"). A first build
+  of the table that looked for doubles over all earlier relocations took
+  1.2 s at the start from the hard disk; the table builder now keeps the
+  first 64 entries of a library to compare with (no library of
+  `acidlibs` has more than 33 `tokejsr` relocations).
+* Help: unchanged (2.00 against 1.86 s from floppy: the disk's layout).
+
+What the change costs, port against prev, after task 6.8 (after tasks
+6.6 and 6.7 in brackets):
+
+* Start: +7.4 s from floppy (+4.7 s), +6.1 s from the hard disk (+5.6 s).
+* CREATE EXECUTABLE: +18.4 s from floppy (+33.8 s), +0.4 s from the hard
+  disk (+1.5 s): the 39 library reads of pass 2 (about 0.47 s each from
+  floppy), which prev does not make (it holds the code from the start).
+
+Before task 6.8, port against prev, after tasks 6.6 and 6.7 (before
 them in brackets):
 
 * Start: +4.7 s from floppy (+13.1 s), +5.7 s from the hard disk
@@ -176,7 +209,16 @@ this source's 70 KB of library code, so the copies of those libraries
 are cut) and the 78 library reads (36.5 s).
 
 Raw times (`time NAME TICKS`, ticks since 1978-01-01; the `mem` lines of
-the steps are left out). After 6.6 and 6.7 (`b43184630`):
+the steps are left out). After 6.8:
+
+```
+port, floppy:   r 4218657210 settled 4218660423 s 4218660765 l 4218661082 h0 4218661457 h1 4218661557 c0 4218661568 c1 4218666862
+prev, floppy:   r 4218618011 settled 4218620858 s 4218621200 l 4218621516 h0 4218621891 h1 4218621913 c0 4218621924 c1 4218626297
+port, hard:     r 4218667610 settled 4218668084 s 4218668432 l 4218668754 h0 4218669130 h1 4218669154 c0 4218669164 c1 4218673559
+prev, hard:     r 4218633760 settled 4218633929 s 4218634278 l 4218634599 h0 4218634976 h1 4218634999 c0 4218635009 c1 4218639385
+```
+
+After 6.6 and 6.7 (`b43184630`):
 
 ```
 port, floppy:   r 4218184012 settled 4218187097 s 4218187439 l 4218187757 h0 4218188129 h1 4218188222 c0 4218188232 c1 4218194307
@@ -197,20 +239,20 @@ original, hard: r 4217301109 settled 4217301260 s 4217301608 l 4217301754 h0 421
 
 ## Time limits for `first-release`'s floppy tests
 
-Recomputed after tasks 6.6 and 6.7 from the port's floppy figures above,
-for the coordinator; the first-release emulator checks (design D6) run
-the real editor from the ADF on the A500 without warp, so emulated and
-wall time are the same. With a factor of 2 on the figures above:
+Recomputed after task 6.8 from the port's floppy figures above, for the
+coordinator; the first-release emulator checks (design D6) run the real
+editor from the ADF on the A500 without warp, so emulated and wall time
+are the same. With a factor of 2 on the figures above:
 
 | What | Measured (port, floppy) | Limit |
 |---|---|---|
-| start to the idle editor | 68.5 s | 140 s |
-| one Help press on a library token | 1.9 s | 5 s |
-| CREATE EXECUTABLE of another program | about 1 s per library of `acidlibs` it uses that is not `LIBF_CONSTOK` (0.47 s per library and pass, two passes), plus its compile time from the hard disk | 30 s + 2 s per such library + twice its compile time from the hard disk |
-| CREATE EXECUTABLE of this source (39 libraries read from the file, 884 lines) | 121.5 s | 245 s |
-| a session with boot, start and one such compile | about 206 s from `Run`, plus the boot | 450 s |
+| start to the idle editor | 71.1 s | 145 s |
+| one Help press on a library token | 2.0 s | 5 s |
+| CREATE EXECUTABLE of another program | about 0.5 s per library of `acidlibs` it uses that is not `LIBF_CONSTOK` (read once, in pass 2), plus its compile time from the hard disk | 30 s + 1 s per such library + twice its compile time from the hard disk |
+| CREATE EXECUTABLE of this source (39 libraries read from the file, 884 lines) | 105.9 s | 215 s |
+| a session with boot, start and one such compile | about 193 s from `Run`, plus the boot | 400 s |
 
 A test that only starts the editor and compiles a small program (a few
 libraries) fits in 200 s. On the A1200 machine (3.1, 68020) the CPU part
 is shorter; the floppy part is the same. Where the files lie on the disk
-moves the floppy figures by tens of seconds (see "The ADF").
+moves the floppy figures by seconds to tens of seconds (see "The ADF").
