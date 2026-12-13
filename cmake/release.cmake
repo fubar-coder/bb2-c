@@ -44,13 +44,18 @@ add_custom_command(OUTPUT ${release_dbug}
 # the packages: written at every build of the target (the date and the
 # files come from the commit and the build)
 set(release_variants rwe-1999 rwe-1999-eval rwe-1999-ahi)
+# the pixel grids of the icons drawn for the port (pack.cmake, "the icons")
+set(release_icon_grids)
+foreach(g text drawer drawer-open disk disk-extras)
+	list(APPEND release_icon_grids ${release_src}/icons/${g}.txt)
+endforeach()
 add_custom_target(release-packages
 	COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR} -DVERSION=${BB2C_RELEASE_VERSION}
 		-DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
 		-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DWBICON=${RELEASE_WBICON} -DLHA=${LHA}
 		${release_examples_args} -DOUT=${RELEASE_DIR} -P ${release_src}/pack.cmake
 	DEPENDS ${release_dbug} ${release_src}/pack.cmake ${release_src}/ReadMe.in ${release_examples_files}
-		${release_src}/Install ${release_src}/Install-Shell
+		${release_src}/Install ${release_src}/Install-Shell ${release_icon_grids}
 	COMMENT "Release packages ${BB2C_RELEASE_VERSION} in ${RELEASE_DIR}"
 	VERBATIM)
 add_dependencies(release-packages blitz2 ted blitz2-compiler acidlibs deflibs host_tools examples)

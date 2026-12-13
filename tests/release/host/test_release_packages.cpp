@@ -6,9 +6,12 @@
 // compared with the staged file (build/<preset>/release/stage/), blitz2,
 // ted, blitz2-compiler, acidlibs and deflibs with build/<preset>/blitz2/,
 // the icons with their sources (blitz2.info unchanged; the others read
-// with the wbicon library: their type, default tool and tool types, and the
-// image of the original ReadMe icon, for the examples that of the original
-// source icon), the drawer Examples with the tokenised examples of the build
+// with the wbicon library: their type, default tool and tool types, and
+// their images: ReadMe.info, Disk.info and Examples.info those of the pixel
+// grids of cmake/release/icons/, the label of Disk.info the BB2 icon's
+// image, Install.info, Install-Shell.info that of the original ReadMe icon,
+// the examples' that of the original source icon), the drawer Examples
+// with the tokenised examples of the build
 // (build/<preset>/examples); a missing, extra or different file is a
 // failure naming it.
 //
@@ -22,11 +25,12 @@
 //   WORK         a directory of the test's own (made empty)
 //
 // The hidden cases [.broken-adf], [.broken-extras], [.broken-lha],
-// [.broken-icon] and [.broken-example] (Examples/hello.bb2 replaced by
-// another example) run the same comparison on a damaged copy (one byte of a
-// data block of deflibs on the work disk, an Extras disk without
-// blitz2-compiler, an archive without ted, a work disk with the original
-// ReadMe icon, default tool blitz2:blitz2) and must fail naming the file
+// [.broken-icon], [.broken-drawer] and [.broken-example] (Examples/hello.bb2
+// replaced by another example) run the same comparison on a damaged copy
+// (one byte of a data block of deflibs on the work disk, an Extras disk
+// without blitz2-compiler, an archive without ted, a work disk with the
+// original ReadMe icon, default tool blitz2:blitz2, a drawer icon without
+// its selected image) and must fail naming the file
 // (the ctests release_packages_broken_*, PASS_REGULAR_EXPRESSION).
 #include <cerrno>
 #include <cstdio>
@@ -227,16 +231,73 @@ void same(const std::map<std::string, bytes> &t, const std::string &name, const 
         problems.push_back(what + ": " + name + " differs from " + ref.string());
 }
 
-// an icon of a package: its type, default tool ("" none) and tool types, and
-// the image of an original icon (image: below src/archive/sources/ted-1.1/;
-// README.info, the examples' src.info)
+// the image an icon of a package must have: that of an original icon
+// (archive/sources/ted-1.1/NAME) or one drawn for the port (the pixel
+// grids cmake/release/icons/NAME.txt, a second for the selected image)
+struct image_src {
+    std::string original, grid, selected;
+};
+image_src original(const char *name) { return { name, "", "" }; }
+image_src drawn(const char *grid, const char *selected = "") { return { "", grid, selected }; }
+
+// the image of SRC into image[0..1] (malloc'd); false with a problem
+bool want_images(const paths &p, const image_src &src, uint8_t *image[2], size_t size[2], std::string &problem)
+{
+    bytes b;
+    char err[300] = "";
+
+    image[0] = image[1] = nullptr;
+    size[0] = size[1] = 0;
+    if (!src.original.empty()) {
+        struct wbicon orig = {};
+
+        if (!load(p.src / "archive/sources/ted-1.1" / src.original, b)
+            || wbicon_read(b.data(), b.size(), &orig, err, sizeof err)) {
+            wbicon_free(&orig);
+            problem = "the original icon " + src.original + " cannot be read";
+            return false;
+        }
+        for (int i = 0; i < 2; i++) {
+            image[i] = orig.image[i];
+            size[i] = orig.image_size[i];
+            orig.image[i] = nullptr;
+        }
+        wbicon_free(&orig);
+        return true;
+    }
+    for (int i = 0; i < 2; i++) {
+        const std::string &g = i ? src.selected : src.grid;
+
+        if (g.empty())
+            continue;
+        if (!load(p.src / "cmake/release/icons" / g, b)
+            || wbicon_grid_image(reinterpret_cast<const char *>(b.data()), b.size(), &image[i], &size[i],
+                                 err, sizeof err)) {
+            problem = "the grid cmake/release/icons/" + g + " cannot be read: " + err;
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string image_name(const image_src &src)
+{
+    if (!src.original.empty())
+        return "of the original icon " + src.original;
+    return "drawn in " + src.grid + (src.selected.empty() ? "" : " and " + src.selected);
+}
+
+// an icon of a package: its type, default tool ("" none) and tool types,
+// and its image(s)
 void icon(const std::map<std::string, bytes> &t, const std::string &name, const paths &p, int type,
           const std::string &tool, const std::vector<std::string> &tooltypes, const std::string &what,
-          std::vector<std::string> &problems, const char *image = "README.info")
+          std::vector<std::string> &problems, const image_src &image)
 {
-    struct wbicon got = {}, orig = {};
-    bytes o;
-    char err[300];
+    struct wbicon got = {};
+    uint8_t *want[2] = { nullptr, nullptr };
+    size_t want_size[2] = { 0, 0 };
+    std::string problem;
+    char err[300] = "";
     auto g = t.find(name);
 
     if (g == t.end()) {
@@ -245,9 +306,8 @@ void icon(const std::map<std::string, bytes> &t, const std::string &name, const 
     }
     if (wbicon_read(g->second.data(), g->second.size(), &got, err, sizeof err)) {
         problems.push_back(what + ": " + name + " is no icon: " + err);
-    } else if (!load(p.src / "archive/sources/ted-1.1" / image, o)
-               || wbicon_read(o.data(), o.size(), &orig, err, sizeof err)) {
-        problems.push_back(what + ": the original icon " + image + " cannot be read");
+    } else if (!want_images(p, image, want, want_size, problem)) {
+        problems.push_back(what + ": " + problem);
     } else {
         std::string gt = got.tool ? got.tool : "";
         std::vector<std::string> gtt(got.tooltypes, got.tooltypes + got.ntooltypes);
@@ -259,14 +319,66 @@ void icon(const std::map<std::string, bytes> &t, const std::string &name, const 
             problems.push_back(what + ": " + name + ": default tool \"" + gt + "\", not \"" + tool + "\"");
         if (gtt != tooltypes)
             problems.push_back(what + ": " + name + ": other tool types");
-        if (!got.image[0] || got.image[1] || got.image_size[0] != orig.image_size[0]
-            || memcmp(got.image[0], orig.image[0], orig.image_size[0]))
-            problems.push_back(what + ": " + name + ": not the image of the original icon " + image);
+        for (int i = 0; i < 2; i++)
+            if (!got.image[i] != !want[i] || got.image_size[i] != want_size[i]
+                || (want[i] && memcmp(got.image[i], want[i], want_size[i])))
+                problems.push_back(what + ": " + name + ": not the image " + image_name(image) +
+                                   (i ? " (the selected image)" : ""));
         if ((type == WBICON_DISK || type == WBICON_DRAWER) != (got.has_drawer != 0))
             problems.push_back(what + ": " + name + ": a drawer window where none belongs, or none");
     }
     wbicon_free(&got);
-    wbicon_free(&orig);
+    free(want[0]);
+    free(want[1]);
+}
+
+// pen of pixel X,Y of an image (an Image and its planes)
+int pixel(const uint8_t *image, int x, int y)
+{
+    int w = image[4] << 8 | image[5], h = image[6] << 8 | image[7], d = image[8] << 8 | image[9];
+    int bpr = (w + 15) / 16 * 2, pen = 0;
+
+    for (int i = 0; i < d; i++)
+        if (image[20 + (i * h + y) * bpr + x / 8] & 0x80 >> x % 8)
+            pen |= 1 << i;
+    return pen;
+}
+
+// the label of the disk icons (cmake/release/icons/disk.txt): the image
+// of the BB2 icon blitz2.info, its rows 2 to 20 and columns 1 to 44, at
+// 5,9 of the disk's image
+void disk_label(const std::map<std::string, bytes> &t, const std::string &name, const paths &p,
+                const std::string &what, std::vector<std::string> &problems)
+{
+    struct wbicon got = {}, bb2 = {};
+    bytes b;
+    char err[300];
+    auto g = t.find(name);
+
+    if (g == t.end() || wbicon_read(g->second.data(), g->second.size(), &got, err, sizeof err)) {
+        wbicon_free(&got);
+        return; // named by icon()
+    }
+    if (!load(p.src / "archive/sources/blitz2-1.95/obj.info", b)
+        || wbicon_read(b.data(), b.size(), &bb2, err, sizeof err)) {
+        problems.push_back(what + ": the BB2 icon blitz2-1.95/obj.info cannot be read");
+    } else {
+        int w = 0, h = 0, d = 0;
+
+        if (!wbicon_image_dims(&got, 0, &w, &h, &d) || w < 5 + 44 || h < 9 + 19) {
+            problems.push_back(what + ": " + name + ": no room for the BB2 image on its label");
+        } else {
+            bool same = true;
+
+            for (int y = 0; y < 19; y++)
+                for (int x = 0; x < 44; x++)
+                    same = same && pixel(got.image[0], 5 + x, 9 + y) == pixel(bb2.image[0], 1 + x, 2 + y);
+            if (!same)
+                problems.push_back(what + ": " + name + ": its label is not the image of the BB2 icon");
+        }
+    }
+    wbicon_free(&got);
+    wbicon_free(&bb2);
 }
 
 // the drawer Examples (first-release design D12): its drawer icon, and each
@@ -281,7 +393,8 @@ void examples(const std::map<std::string, bytes> &t, const std::string &prefix, 
         problems.push_back("no examples directory (EXAMPLES_DIR): " + p.examples.string());
         return;
     }
-    icon(t, prefix + "Examples.info", p, WBICON_DRAWER, "", {}, what, problems, "src.info");
+    icon(t, prefix + "Examples.info", p, WBICON_DRAWER, "", {}, what, problems,
+         drawn("drawer.txt", "drawer-open.txt"));
     for (const auto &e : fs::directory_iterator(p.examples))
         if (e.path().extension() == ".bb2") {
             std::string n = prefix + "Examples/" + e.path().filename().string();
@@ -289,7 +402,7 @@ void examples(const std::map<std::string, bytes> &t, const std::string &prefix, 
             names.insert(n);
             names.insert(n + ".info");
             same(t, n, e.path(), what, problems);
-            icon(t, n + ".info", p, WBICON_PROJECT, "blitz2:blitz2", {}, what, problems, "src.info");
+            icon(t, n + ".info", p, WBICON_PROJECT, "blitz2:blitz2", {}, what, problems, original("src.info"));
         }
     if (names.empty())
         problems.push_back("no examples in " + p.examples.string());
@@ -298,18 +411,22 @@ void examples(const std::map<std::string, bytes> &t, const std::string &prefix, 
             problems.push_back(what + ": " + name + " is no example of the build");
 }
 
-// the icons of a disk (or of the archive's Blitz2/, prefix "Blitz2/")
-void icons(const std::map<std::string, bytes> &t, const std::string &prefix, bool work, bool disk,
+// the icons of a disk (or of the archive's Blitz2/, prefix "Blitz2/"; disk:
+// "" none, else the grid of its Disk.info)
+void icons(const std::map<std::string, bytes> &t, const std::string &prefix, bool work, const char *disk,
            const paths &p, const std::string &what, std::vector<std::string> &problems)
 {
-    icon(t, prefix + "ReadMe.info", p, WBICON_PROJECT, "SYS:Utilities/More", {}, what, problems);
-    if (disk)
-        icon(t, prefix + "Disk.info", p, WBICON_DISK, "SYS:System/DiskCopy", {}, what, problems);
+    icon(t, prefix + "ReadMe.info", p, WBICON_PROJECT, "SYS:Utilities/More", {}, what, problems,
+         drawn("text.txt"));
+    if (*disk) {
+        icon(t, prefix + "Disk.info", p, WBICON_DISK, "SYS:System/DiskCopy", {}, what, problems, drawn(disk));
+        disk_label(t, prefix + "Disk.info", p, what, problems);
+    }
     if (work) {
         icon(t, prefix + "Install.info", p, WBICON_PROJECT, "SYS:Utilities/Installer",
-             {"APPNAME=Blitz Basic 2"}, what, problems);
+             {"APPNAME=Blitz Basic 2"}, what, problems, original("README.info"));
         icon(t, prefix + "Install-Shell.info", p, WBICON_PROJECT, "C:IconX", {"DELAY=750"}, what,
-             problems);
+             problems, original("README.info"));
         same(t, prefix + "blitz2.info", p.src / "archive/sources/blitz2-1.95/obj.info", what, problems);
         examples(t, prefix, p, what, problems);
     }
@@ -395,8 +512,8 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
     for (const char *f : { "blitz2", "ted", "acidlibs", "deflibs" })
         same(work, f, p.blitz2 / f, "the work disk", problems);
     same(extras, "blitz2-compiler", p.blitz2 / "blitz2-compiler", "the Extras disk", problems);
-    icons(work, "", true, true, p, "the work disk", problems);
-    icons(extras, "", false, true, p, "the Extras disk", problems);
+    icons(work, "", true, "disk.txt", p, "the work disk", problems);
+    icons(extras, "", false, "disk-extras.txt", p, "the Extras disk", problems);
     for (const char *f : { "LICENSE", "RUNTIME-LIBRARY-EXCEPTION" }) {
         same(work, f, p.src / f, "the work disk", problems);
         same(extras, f, p.src / f, "the Extras disk", problems);
@@ -406,7 +523,7 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
     // Disk.info plus blitz2-compiler and Extras/
     if (read_lha(p, archive, p.work / "lha", lha, problems)) {
         compare(lha, want_lha, "the archive", problems);
-        icons(lha, "Blitz2/", true, false, p, "the archive", problems);
+        icons(lha, "Blitz2/", true, "", p, "the archive", problems);
         if (lha.count("Blitz2/Disk.info"))
             problems.push_back("the archive: Blitz2/Disk.info (a disk icon in a drawer)");
         for (const auto &[name, data] : work) {
@@ -531,6 +648,36 @@ TEST_CASE("broken: the original ReadMe icon on the work disk", "[.broken-icon]")
     REQUIRE(hdf_open(&h, img.data(), img.size(), err, sizeof err) == 0);
     REQUIRE(hdf_write(&h, "ReadMe.info", orig.data(), orig.size(), err, sizeof err) == 0);
     hdf_close(&h);
+    REQUIRE(save(copy, img));
+    report(check_packages(p, copy, pkg(p, "-extras.adf"), pkg(p, ".lha")));
+}
+
+// a work disk whose drawer icon Examples.info has no selected image (the
+// drawer not pulled out when selected)
+TEST_CASE("broken: the drawer icon without its open image on the work disk", "[.broken-drawer]")
+{
+    paths p = prepared();
+    bytes img, staged;
+    struct hdf h;
+    struct wbicon icon = {};
+    uint8_t *out = nullptr;
+    size_t size = 0;
+    char err[300];
+    fs::path copy = p.work / "broken-drawer.adf";
+
+    REQUIRE(load(pkg(p, ".adf"), img));
+    REQUIRE(load(p.release / "stage/work/Examples.info", staged));
+    REQUIRE(wbicon_read(staged.data(), staged.size(), &icon, err, sizeof err) == 0);
+    REQUIRE(icon.image[1] != nullptr);
+    free(icon.image[1]);
+    icon.image[1] = nullptr;
+    icon.image_size[1] = 0;
+    REQUIRE(wbicon_write(&icon, &out, &size) == 0);
+    wbicon_free(&icon);
+    REQUIRE(hdf_open(&h, img.data(), img.size(), err, sizeof err) == 0);
+    REQUIRE(hdf_write(&h, "Examples.info", out, size, err, sizeof err) == 0);
+    hdf_close(&h);
+    free(out);
     REQUIRE(save(copy, img));
     report(check_packages(p, copy, pkg(p, "-extras.adf"), pkg(p, ".lha")));
 }

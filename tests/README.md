@@ -4644,7 +4644,10 @@ run with the paths of the m68k build in the environment):
   `acidlibs` and `deflibs` with `build/amiga/blitz2/`, the icons with
   their sources in `archive/sources/` (`blitz2.info` unchanged; the icons
   `tools/wbicon` makes, read with its library: type, default tool, tool
-  types and the image of the original ReadMe icon), the licence files on
+  types and the images: those of the pixel grids in
+  `cmake/release/icons/` for `ReadMe.info`, `Examples.info` and
+  `Disk.info`, whose label must be the image of `blitz2.info`; that of
+  the original ReadMe icon for `Install.info` and `Install-Shell.info`), the licence files on
   both disks with the repository's, the drawer `Examples` with the
   examples of the build (`build/amiga/examples/NAME.bb2`, each with a
   project icon, default tool `blitz2:blitz2`, the image of
@@ -4662,7 +4665,8 @@ run with the paths of the m68k build in the environment):
   `blitz2-compiler`), `release_packages_broken_lha` (the archive without
   `Blitz2/ted`), `release_packages_broken_icon` (the original ReadMe icon,
   default tool `blitz2:blitz2`, on the work disk),
-  `release_packages_broken_example` (another example as
+  `release_packages_broken_drawer` (the drawer icon `Examples.info`
+  without its selected image), `release_packages_broken_example` (another example as
   `Examples/hello.bb2`).
 * `release_readme` checks the `ReadMe` as the target configured it: lines
   of at most 76 characters of printable ASCII (`More` on 1.3), no

@@ -128,7 +128,8 @@ No original bug is fixed here (rule 4 does not apply).
 - `tools/lib/hdf/` (`hdf.c`, `hdf.h`), `tools/hdftool/` (`cmd_hdf.cpp`,
   `cmds.h`, `main.cpp`, README), `tools/tests/test_hdf.cpp`, the help
   test of `hdftool`; `tools/lib/wbicon/` and `tools/wbicon/` (the icons of
-  the packages, made from the original ReadMe icon), `tools/tests/test_wbicon.cpp`.
+  the packages, made from original icons or drawn as pixel grids in
+  `cmake/release/icons/`), `tools/tests/test_wbicon.cpp`.
 - New `cmake/release.cmake` (the target, the staging, the calls of
   `hdftool` and `lha`), `cmake/release/` (the ReadMe template, the
   `Install` and `Install-Shell` scripts), included from the top-level
