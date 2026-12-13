@@ -716,6 +716,86 @@ void print4(UBYTE c)
     } while (n-- != 0);
 }
 
+/* NEW: one plane of print4's loop (ted.s:5178): fonthite2 + 1 rows of
+   the glyph g, ANDed with mask and XORed with inv, from d on */
+static inline void drawplane(UBYTE *d, const UBYTE *g, WORD mul, UBYTE mask, UBYTE inv)
+{
+    UWORD k = fonthite2;
+
+    do {
+        *d = (UBYTE)((*g & mask) ^ inv);
+        g += 16;
+        d += mul;
+    } while (k-- != 0);
+}
+
+/* NEW: print4 (ted.s:5178) for n >= 1 cells from p0 on (plane 1 at p0 +
+   delta), all with the same `inverse` inv: one function for the run, the
+   glyph address as fontcalc (ted.s:5214) gives it.  -O2: at -Os gcc
+   reads mask and inv from the stack in every pass of the inner loops */
+static __attribute__((noinline, optimize("O2")))
+void drawrun(UBYTE *p0, LONG delta, const UBYTE *glyph, const UBYTE *colour, UWORD n, UBYTE inv)
+{
+    WORD mul = (WORD)bmapmul;
+    UWORD fw = fonthite == 6 ? 6 : 8;
+    const UBYTE *font = fw == 6 ? font6 : font8;
+
+    do {
+        UBYTE c = *glyph++, pen = *colour++;
+        const UBYTE *g = font + (c & 15) + (UWORD)(c & 0xf0) * fw;
+        UBYTE *d = p0++;
+
+        /* plane 0, then plane 1: the same bytes as print4's loop that
+           writes both planes per pixel row */
+        drawplane(d, g, mul, (pen & 1) ? 0xFF : 0, inv);
+        drawplane(d + delta, g, mul, (pen & 2) ? 0xFF : 0, inv);
+    } while (--n);
+}
+
+/* NEW: printa0 + print4 for a run of cells of one row (screen.h).  The
+   block test of printa0 depends on the row and the column only: the
+   columns lo..hi (cursoff + x, signed) of this row are inverse, so the
+   run is drawn in up to three parts of the same `inverse` */
+void drawcells(UWORD x, const UBYTE *glyph, const UBYTE *colour, UWORD n)
+{
+    UWORD line = (UWORD)(curstop + cursy), part;
+    WORD lo = 1, hi = 0, col = (WORD)(cursoff + x);
+    UBYTE *p0 = bitmaps[0] + scloc + x;
+    LONG delta = (LONG)((ULONG)bitmaps[1] - (ULONG)bitmaps[0]), left;
+    UBYTE inv = 0;
+
+    if (!n)
+        return;
+    /* printa0 (ted.s:5135): no block, or a row outside it -> none */
+    if (bboty != (UWORD)-1 && line >= btopy) {
+        if (line == btopy) {
+            lo = (WORD)btopx;
+            hi = line < bboty ? 32767 : (WORD)bbotx;
+        } else if (line <= bboty) {
+            lo = -32768;
+            hi = line < bboty ? 32767 : (WORD)bbotx;
+        }
+    }
+    while (n) {
+        /* the cells from col on with the inverse of col */
+        inv = (col >= lo && col <= hi) ? 0xFF : 0;
+        if (inv)
+            left = (LONG)hi - col + 1;
+        else if (col < lo)
+            left = (LONG)lo - col;
+        else
+            left = 32768L - col;                /* up to the wrap of col */
+        part = left < n ? (UWORD)left : n;
+        drawrun(p0, delta, glyph, colour, part, inv);
+        p0 += part;
+        glyph += part;
+        colour += part;
+        col = (WORD)(col + part);
+        n -= part;
+    }
+    inverse = inv ? (UWORD)-1 : 0;
+}
+
 /* ted.s:5205 qprint - print d0 to a0, 1 bitplane only, quick */
 void qprint(UBYTE c, UBYTE *at)
 {

@@ -75,6 +75,7 @@ void appendlib(char mark)
             tokens = node;
         last = node;
     }
+    findtoke_forget();      // the list changed (in TED only by the compiler, edit.c)
 }
 
 void droplib()
@@ -86,6 +87,7 @@ void droplib()
     *p = nullptr;
     for (auto *node : litlist)
         std::free(node);
+    findtoke_forget();
 }
 
 } // namespace
@@ -134,6 +136,38 @@ TEST_CASE("findtoke: the list's entry wins, a list without them gives the built-
         CHECK(std::string(name) == std::string(1, static_cast<char>(cc)) + "!");
     }
     droplib();
+    setup(false);
+}
+
+TEST_CASE("findtoke keeps the names until the list is forgotten or replaced", "[literal][findtoke]")
+{
+    setup(true);
+    REQUIRE(tokens != nullptr);
+    const char *builtin = findtoke(0x9081);
+    CHECK(builtin[0] == '\x81');
+    CHECK(builtin[1] == 0);
+    // the list changed in place without findtoke_forget: the kept name
+    struct tokennode *last = tokens;
+    while (last->next)
+        last = last->next;
+    auto *node = static_cast<struct tokennode *>(std::calloc(1, sizeof(struct tokennode) + 4));
+    node->num = 0x1081;
+    node->name[0] = '\x81';
+    node->name[1] = '?';
+    last->next = node;
+    CHECK(findtoke(0x9081) == builtin);
+    // forgotten: the list's entry
+    findtoke_forget();
+    CHECK(findtoke(0x9081) == node->name);
+    // another list (tokens set): forgotten without findtoke_forget
+    struct tokennode *list = tokens;
+    tokens = node;
+    last->next = nullptr;
+    CHECK(findtoke(0x9081) == node->name);
+    CHECK(findtoke(0x9082) != node->name);
+    tokens = list;
+    CHECK(findtoke(0x9081) == builtin);
+    std::free(node);
     setup(false);
 }
 

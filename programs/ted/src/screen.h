@@ -89,6 +89,12 @@ void printa0(UBYTE c, void (*out)(UBYTE));
 void print2(UBYTE c);
 /* ted.s:5178 print4: draw glyph c into both planes (colour bits, inverse) */
 void print4(UBYTE c);
+/* NEW: the cells x .. x + n - 1 of the cursor row (scloc) as printa0
+   with print4 draws them one by one (ted.s:5135, 5178): glyph[i] in the
+   colour colour[i], inverse inside the block; `inverse` is left as printa0
+   leaves it for the last cell.  The draw hook of the chmap_show* walks
+   (fileio.h, chmap_draw) and of refresh. */
+void drawcells(UWORD x, const UBYTE *glyph, const UBYTE *colour, UWORD n);
 /* ted.s:5205 qprint: glyph c (asm d0) at `at` (asm a0), one plane, no
    colour/inverse */
 void qprint(UBYTE c, UBYTE *at);

@@ -5,6 +5,7 @@
  * the chmap half of the blitter routines.  The UI half of chunk 05 is
  * src/screen.c.
  */
+#include <string.h>
 #include "tedcore.h"
 #include "hooks.h"
 #include "state.h"
@@ -412,10 +413,7 @@ static ULONG blt_bytes(UWORD size)
 /* fill with BLTADAT = $2020 (BLTCON0 $1F0, A DMA off) */
 static void blt_fill(UBYTE *d, UWORD size)
 {
-    ULONG n = blt_rows(size) * blt_bytes(size);
-
-    while (n--)
-        *d++ = ' ';
+    memset(d, ' ', blt_rows(size) * blt_bytes(size));  /* NEW: not byte-wise */
 }
 
 /* NEW: chmap part of scrollup (ted.s:4346): rows row+1..edrows-1 one up

@@ -72,9 +72,10 @@ std::string pairof(const char *text)
 
 std::string drawn;
 
-void draw(UBYTE c)
+// the draw hook (chmap_draw): the glyphs of each run in order
+void draw(UWORD, const UBYTE *glyph, const UBYTE *, UWORD n)
 {
-    drawn += static_cast<char>(c);
+    drawn.append(reinterpret_cast<const char *>(glyph), n);
 }
 
 } // namespace
