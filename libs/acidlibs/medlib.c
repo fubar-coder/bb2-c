@@ -755,8 +755,9 @@ static void RelocModule(struct mmd *m)
 /* ------------------------------------------------------------ channels */
 
 /* ChannelOff: the channel's synth off and its DMA (channels 0-3); the
-   number counts as a byte (ASL.b #2) */
-static __attribute__((noinline, used)) void ChannelOff(UWORD ch)
+   number counts as a byte (ASL.b #2).  newline's assembler calls it with
+   the channel in d0 */
+static __attribute__((noinline, used)) void ChannelOff(UWORD ch BL_REG(d0))
 {
     UBYTE off = ch << 2;
     struct track *t = *(struct track **)((UBYTE *)db.trackdataptrs
