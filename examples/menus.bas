@@ -11,6 +11,9 @@
 
 ; window flags: sizing, dragging, depth and close gadget, active at once,
 ; and GIMMEZEROZERO
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #flags=$1+$2+$4+$8+$1000+$400
 
 endafter=0 : If NumPars>0 Then endafter=Val(Par$(1))

@@ -7,6 +7,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 Function$ reverse{s$}
   r$=""
   For i=Len(s$) To 1 Step -1

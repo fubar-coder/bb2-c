@@ -10,6 +10,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #w=640 : #h=512                      ; the bitmap
 #vw=320 : #vh=256                    ; the display
 

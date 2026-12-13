@@ -10,6 +10,9 @@
 ;
 ; This example may be used, copied and changed without restriction.
 
+; Without WBStartup a program started from a Workbench icon crashes.
+WBStartup
+
 #n=30                                ; colours 1 to 30 cycle
 endafter=0 : If NumPars>0 Then endafter=Val(Par$(1))
 
