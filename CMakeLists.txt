@@ -406,6 +406,7 @@ add_test(NAME version_strings_broken COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_R
 set_tests_properties(version_strings_broken PROPERTIES PASS_REGULAR_EXPRESSION "no \"\\$VER: tedstub-c ")  # CMake wraps the message
 # the release packages: the target release-packages (not ALL), cmake/release.cmake
 include(cmake/release.cmake)
+add_subdirectory(tests/release)
 add_subdirectory(tests/corpus)
 add_subdirectory(tests/site-examples)
 add_subdirectory(tests/perf)

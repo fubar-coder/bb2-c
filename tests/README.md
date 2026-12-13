@@ -1258,6 +1258,7 @@ ctest --preset bug-orig   # original bugs not fixed yet, known port bugs: fail o
 ctest --preset oracle     # AmiBlitz3's own compiler checks the expectations of tests/ab3 (only with -DBLITZ2_AB3=ON)
 ctest --preset originals  # compare with the originals (writes no file)
 ctest --preset perf       # the benchmark of the libraries: cycles per command against budgets
+ctest --preset release    # the release packages (build the target release-packages first)
 ```
 
 **Repeating a test** (`ctest --repeat until-fail:N -R NAME`, for a flaky
@@ -4574,6 +4575,67 @@ fix moves the case into the lists of the `ab3_cli`/`ab3_cli_ref` blocks
 and removes both sessions (#1068, the size suffix `.s`: now the case
 `asm_short_s` of `tests/ab3/model/plain.test.bas`).
 
+
+## Release checks
+
+`tests/release/` (change `first-release`, spec `testing/release-checks`):
+the checks of the release packages that the target `release-packages`
+writes to `build/amiga/release/` (`cmake/release.cmake`, `docs/release.md`).
+They need the packages, so they carry the label `release` and run only in
+the preset `release`; `host`, `emulator`, `all` and `coverage` leave
+them out:
+
+```
+cmake --build --preset amiga --target release-packages
+ctest --preset release
+```
+
+Without the packages each test fails with a message that names the
+target `release-packages`.
+
+Host tests (the programs in `tests/release/host/`, built by the host side,
+run with the paths of the m68k build in the environment):
+
+* `release_packages` reads both ADFs with `tools/lib/hdf` (the logic of
+  `hdftool check`, `list`, `cat`: a raw `DOS\0` image of 1760 blocks with
+  the volume `BB2C` or `BB2C-Extras`, a clean file system) and the LHA with
+  the toolchain's `lha` (`t`, then unpacked into the test's work
+  directory), and compares every file with the staged one
+  (`build/amiga/release/stage/`); `blitz2`, `ted`, `blitz2-compiler`,
+  `acidlibs` and `deflibs` with `build/amiga/blitz2/`, the icons with
+  their sources in `archive/sources/`, the licence files on both disks
+  with the repository's. The archive's `Blitz2/` must be the work disk
+  plus `blitz2-compiler` and `Extras/` (the three RWE sets); no ADF may
+  hold `Extras`, an RWE file, an AB3 program, `tedstub-c`, the online help
+  or a file `Installer`. A missing, extra or different file fails the test
+  with its name.
+* The broken twins run the same comparison on a damaged copy and must fail
+  naming the file: `release_packages_broken_adf` (one byte of the first
+  data block of `deflibs` changed on the work disk),
+  `release_packages_broken_extras` (an Extras disk without
+  `blitz2-compiler`), `release_packages_broken_lha` (the archive without
+  `Blitz2/ted`).
+* `release_readme` checks the `ReadMe` as the target configured it: lines
+  of at most 76 characters of printable ASCII (`More` on 1.3), no
+  `@NAME@` of the template left, and what the spec asks it to name;
+  `release_readme_broken` checks a text with a long line and a left
+  `@VERSION@`.
+
+The checks of the target's own steps (`cmake/release/pack.cmake`), each a
+run of that script:
+
+* `release_no_fetched_inputs`: no input of the staging lies under a
+  directory that `cmake/fetch-originals.cmake` fills;
+  `release_stage_fetched_broken` names a file of the CD as an input and
+  must fail naming it.
+* `release_floppy_full_broken`: `blitz2-compiler` added to the work disk
+  must fail with the disk and the blocks missing, and leave no ADF;
+  `release_no_lha_broken`: an `lha` that does not exist must fail naming
+  its path.
+
+The packages built in a fresh clone without fetched material must have
+the same contents as the checkout's; that is a step of `docs/release.md`,
+not a test.
 
 ## The memory test
 
