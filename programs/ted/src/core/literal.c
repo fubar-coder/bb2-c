@@ -115,7 +115,7 @@ static LONG map_row(UWORD row)
     return (LONG)at;
 }
 
-/* n rows of the map from row `from` to row `to` (one row up or down) */
+/* n rows of the map from row `from` to row `to` */
 static void map_rows(UWORD to, UWORD from, UWORD n)
 {
     LONG d = map_row(to), s = map_row(from), last = map_row((UWORD)((to > from ? to : from) + n - 1));
@@ -136,6 +136,11 @@ static void map_rows(UWORD to, UWORD from, UWORD n)
         while (bytes--)
             *--dp = *--sp;
     }
+}
+
+void litmap_rows(UWORD to, UWORD from, UWORD n)
+{
+    map_rows(to, from, n);
 }
 
 void litmap_eraseline(UWORD row)

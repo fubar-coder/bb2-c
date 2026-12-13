@@ -463,6 +463,17 @@ void showbotitem(void)
     chmap_showbotitem(drawcells);
 }
 
+/* NEW (#1378): hooks.h */
+void showbotitems(UWORD n)
+{
+    chmap_showrows((UWORD)(edrows - n), n, drawcells);
+}
+
+void showtopitems(UWORD n)
+{
+    chmap_showrows(0, n, drawcells);
+}
+
 /* ted.s:4102 showthisitem */
 void showthisitem(void)
 {

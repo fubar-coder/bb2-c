@@ -1358,6 +1358,37 @@ void chmap_showbotitem(chmap_draw draw)
     restorepos();
 }
 
+void chmap_showrows(UWORD first, UWORD n, chmap_draw draw)
+{
+    struct item *item = thisitem;
+    UWORD row = cursy;
+
+    storepos();
+    while (row > first) {
+        if (!item->lastitem)
+            goto done;
+        item = item->lastitem;
+        row--;
+    }
+    while (row < first) {
+        if (!item->nextitem)
+            goto done;
+        item = item->nextitem;
+        row++;
+    }
+    cursy = first;
+    calcpos();
+    for (;;) {
+        chmap_showa2item(item, draw);
+        if (!--n || !item->nextitem)
+            break;
+        item = item->nextitem;
+        godown();
+    }
+done:
+    restorepos();
+}
+
 /* --------------------------------------------------------- chmap line */
 
 /* ted.s:4173 charstobuff - transfer on screen chars to character buffer

@@ -748,39 +748,59 @@ void return_(void)
 /* NEW (#1378): lines the text scrolls per notch of the mouse wheel */
 #define WHEELLINES 3
 
-/* NEW (#1378) event EV_WHEELDOWN: the text WHEELLINES lines up (towards
-   its end), as far as there are lines below the screen; the cursor stays
-   in its screen row and column, on the line that comes there.  Drawn as
-   movecdown scrolls: scrupall + showbotitem per line. */
-void wheeldown(void)
+/* NEW (#1378): the text `lines` lines up (> 0, towards its end) or down
+   (< 0), as far as there are lines beyond the screen; the cursor stays in
+   its screen row and column, on the line that comes there.  Drawn with
+   one scroll of all the rows (scrupn/scrdownn) and the new rows
+   (showbotitems/showtopitems); by a screen or more: showall */
+static void wheelscroll(LONG lines)
 {
-    UWORD n;
+    struct item *item = thisitem;
+    ULONG n = 0;
 
-    for (n = 0; n < WHEELLINES; n++) {
-        if ((UWORD)(curstop + edrows) >= numlines || !thisitem->nextitem)
-            return;
-        curstop++;
-        thisitem = thisitem->nextitem;
-        scrupall();
-        showbotitem();
+    if (lines > 0) {
+        while (n < (ULONG)lines && curstop + n + edrows < numlines && item->nextitem) {
+            item = item->nextitem;
+            n++;
+        }
+    } else {
+        while (n < (ULONG)-lines && curstop > n && item->lastitem) {
+            item = item->lastitem;
+            n++;
+        }
+    }
+    if (!n)
+        return;
+    thisitem = item;
+    if (lines > 0)
+        curstop = (UWORD)(curstop + n);
+    else
+        curstop = (UWORD)(curstop - n);
+    if (n >= edrows)
+        showall();
+    else if (lines > 0) {
+        scrupn((UWORD)n);
+        showbotitems((UWORD)n);
+    } else {
+        scrdownn((UWORD)n);
+        showtopitems((UWORD)n);
     }
 }
 
-/* NEW (#1378) event EV_WHEELUP: the text WHEELLINES lines down (towards
-   its start), as far as there are lines above the screen; the cursor as
-   in wheeldown.  Drawn as cursup scrolls: scrdownall + showtopitem. */
+/* NEW (#1378) event EV_WHEELDOWN: the text WHEELLINES lines up per
+   notch, the notches already queued behind this one taken with it
+   (wheelqueued, hooks.h: down counts +1, up -1), so that a fast spin
+   scrolls once by all of them (wheelscroll) */
+void wheeldown(void)
+{
+    wheelscroll((LONG)WHEELLINES * (1 + wheelqueued()));
+}
+
+/* NEW (#1378) event EV_WHEELUP: the text WHEELLINES lines down per
+   notch, the queued notches as in wheeldown */
 void wheelup(void)
 {
-    UWORD n;
-
-    for (n = 0; n < WHEELLINES; n++) {
-        if (curstop == 0 || !thisitem->lastitem)
-            return;
-        curstop--;
-        thisitem = thisitem->lastitem;
-        scrdownall();
-        showtopitem();
-    }
+    wheelscroll((LONG)WHEELLINES * (wheelqueued() - 1));
 }
 
 /* ted.s:1453 top */

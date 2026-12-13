@@ -480,6 +480,19 @@ void chmap_scrolldown(UWORD row)
     chmap_eraseline(row);                       /* falls through into eraseline */
 }
 
+/* NEW (#1378): tokit.h */
+void chmap_scrollupn(UWORD n)
+{
+    memmove(chmap, chmap + (ULONG)n * chcols, (ULONG)(edrows - n) * chcols);
+    litmap_rows(0, n, (UWORD)(edrows - n));
+}
+
+void chmap_scrolldownn(UWORD n)
+{
+    memmove(chmap + (ULONG)n * chcols, chmap, (ULONG)(edrows - n) * chcols);
+    litmap_rows(n, 0, (UWORD)(edrows - n));
+}
+
 /* NEW: chmap part of eraseline (ted.s:4479): row = spaces */
 void chmap_eraseline(UWORD row)
 {

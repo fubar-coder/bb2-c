@@ -443,6 +443,33 @@ struct Window *pickwindow(void)
     return mywindow;
 }
 
+/* NEW (#1378): hooks.h.  The messages at the head of the main window's
+   port that are notches of the wheel (and their key-up codes) are taken
+   and replied; the first other message stops it */
+WORD wheelqueued(void)
+{
+    struct MsgPort *port = mywindow->UserPort;
+    struct IntuiMessage *msg;
+    WORD net = 0;
+    LONG event;
+
+    for (;;) {
+        Forbid();
+        msg = (struct IntuiMessage *)port->mp_MsgList.lh_Head;
+        if (!msg->ExecMessage.mn_Node.ln_Succ   /* empty */
+            || msg->Class != IDCMP_RAWKEY || msg->IDCMPWindow != mywindow
+            || !(event = wheelevent((UWORD)(msg->Code & ~IECODE_UP_PREFIX)))) {
+            Permit();
+            return net;
+        }
+        msg = (struct IntuiMessage *)GetMsg(port);
+        Permit();
+        if (!(msg->Code & IECODE_UP_PREFIX))
+            net = (WORD)(net + (event == EV_WHEELDOWN ? 1 : -1));
+        ReplyMsg(&msg->ExecMessage);
+    }
+}
+
 /* ted.s:5833 getinput2 */
 LONG getinput2(UWORD *id)
 {

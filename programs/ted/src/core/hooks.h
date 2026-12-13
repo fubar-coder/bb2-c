@@ -83,6 +83,10 @@ void showall(void);             /* ted.s:4050 */
 void showtopitem(void);         /* ted.s:4073 */
 void showbotitem(void);         /* ted.s:4088 */
 void showthisitem(void);        /* ted.s:4102 */
+/* NEW (#1378): showbotitem/showtopitem for the last/first n rows
+   (chmap_showrows) */
+void showbotitems(UWORD n);
+void showtopitems(UWORD n);
 /* block status text and the block menu items (chunk 04, src/reqs.c) */
 void blokprnt2(void);           /* ted.s:3899 status line part bltext ("block"/spaces) */
 /* NEW: the menu part of bloken/blokdis (ted.s:3890-3912): set/clear
@@ -98,6 +102,17 @@ void scrollup(UWORD row);       /* ted.s:4346 rows row+1..edrows-1 up */
 void scrupall(void);            /* ted.s:4345 scrollup(0) */
 void scrolldown(UWORD row);     /* ted.s:4434 rows row..edrows-2 down */
 void scrdownall(void);          /* ted.s:4433 scrolldown(0) */
+/* NEW (#1378): scrupall/scrdownall by n rows at once (1 <= n < edrows):
+   one blit of the text area per plane, then the n new rows erased as
+   eraseline erases a row (spaces in chmap, 0 or the block fill in the
+   bitmap); chmap through chmap_scrollupn/chmap_scrolldownn (tokit.h).
+   The same picture as n calls of scrupall/scrdownall */
+void scrupn(UWORD n);
+void scrdownn(UWORD n);
+/* NEW (#1378): the notches of the mouse wheel queued in the main
+   window's port right behind the one being handled, taken from the port
+   (until the first other message): down +1, up -1 each, summed */
+WORD wheelqueued(void);
 /* NEW (#1377): screen row `row` = spaces in chmap, 0 or the block fill
    in the bitmap (eraseline, ted.s:4479, with the blitter taken first);
    the redraw of a single row whose text got shorter */

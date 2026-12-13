@@ -272,6 +272,11 @@ void chmap_showa2item(struct item *line, chmap_draw draw);
 void chmap_showall(chmap_draw draw);
 void chmap_showtopitem(chmap_draw draw);
 void chmap_showbotitem(chmap_draw draw);
+/* NEW (#1378): the screen rows first .. first + n - 1 drawn from their
+   lines, as showtopitem/showbotitem draw one row: the line of row
+   `first` from thisitem (row cursy) back or forward, then one line per
+   row; nothing more where the text ends; storepos/restorepos around */
+void chmap_showrows(UWORD first, UWORD n, chmap_draw draw);
 
 /* --------------------------------------------------------- chmap line */
 

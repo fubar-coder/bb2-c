@@ -110,6 +110,11 @@ void scrollup(UWORD row) { (void)row; }
 void scrupall(void) {}
 void scrolldown(UWORD row) { (void)row; }
 void scrdownall(void) {}
+void scrupn(UWORD n) { (void)n; }
+void scrdownn(UWORD n) { (void)n; }
+void showbotitems(UWORD n) { (void)n; }
+void showtopitems(UWORD n) { (void)n; }
+WORD wheelqueued(void) { return 0; }
 void eraserow(UWORD row) { (void)row; }
 void cls(void) {}
 void scrollrite(void) {}
