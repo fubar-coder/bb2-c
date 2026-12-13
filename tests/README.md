@@ -3333,6 +3333,38 @@ any session); `corpus_cd_prev_check` (the cases `grown`, `grow`,
 `growstale`); the host tests `corpus_runner`, `cdrun_compare`,
 `corpusrun_caserun` and `test_previntended`.
 
+### The size check of "make smallest code"
+
+CREATE EXECUTABLE compiles twice: the first pass of "make smallest code"
+only measures the four object buffers (code, libraries, data1, data2),
+the second writes the executable into buffers of exactly those sizes. The
+measuring pass reads no library code (change `acidlibs-on-demand`,
+design D15), so a wrong measurement does not always show in the
+executable: too small a size fails the compile, too large a one is
+invisible to the prev comparison. The size check catches both:
+
+```
+cmake --preset amiga -DBLITZ2_PREV=<commit> -DBLITZ2_SIZECHECK=ON
+```
+
+With `BLITZ2_SIZECHECK` on (default `OFF`), `tedstub-c`, the compiler of
+the test runs, links `blitz2_core_sizecheck`, the core compiled with the
+define `BLITZ2_SIZECHECK` (`programs/blitz2/src/sizecheck.h`); `ted` and
+`blitz2-compiler` always link `blitz2_core` without it. After a compile
+whose pass after the measuring one ended with other sizes than were
+measured, the job's result is `RESULT ID failed sizecheck: code W/G libs
+W/G data1 W/G data2 W/G` (W measured, G at the end; word-rounded) and its
+executable is deleted, so every test that compiles through `tedstub-c`
+fails on it (behind a run from the editor the line follows the run's
+lines). The one exception, accepted silently: a 48.16 Select's constant
+Case evaluated under `nomemleft` in the measuring pass gets the longer
+general comparison (`selq48case`), so that pass may measure more code than
+the next writes; the other three sizes must still be equal. The test with
+broken input, registered only with the option: `blitz2_sizecheck_skew`
+(`tests/blitz2/sizecheck/`, tedstub-c's job list key `sizeskew=2` adds 2
+bytes to the measured code size: the case fails naming the check's
+result).
+
 ## bug-orig tests
 
 Tests of original bugs (`BUG(orig)`). A bug-orig test whose program runs

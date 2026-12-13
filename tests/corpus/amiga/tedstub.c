@@ -101,6 +101,10 @@
  *                   call (comdata+98 'TEDp', +102) or not (default off);
  *                   accepted without effect by tedstub-c and tedstub-ab3,
  *                   whose compiler always calls it
+ *   sizeskew=N      only tedstub-c with the size check (BLITZ2_SIZECHECK):
+ *                   N bytes added to the code size the measuring pass of
+ *                   "make smallest code" gives (the check's test: a
+ *                   deliberately wrong size)
  * Jobs, menu items, runs, command lines, help= and progress= go in the order of
  * the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
@@ -118,6 +122,14 @@
  *   RESULT ID ok SIZE
  *   RESULT ID error LINE MESSAGE TEXT  the compiler's error, TEXT = the line
  *   RESULT ID failed REASON
+ *   RESULT ID failed sizecheck: code W/G libs W/G data1 W/G data2 W/G
+ *                                     tedstub-c with the size check
+ *                                     (BLITZ2_SIZECHECK, sizecheck.h): the
+ *                                     pass after the measuring one of "make
+ *                                     smallest code" ended with other sizes
+ *                                     G than the measured W; the executable
+ *                                     is deleted (a run's: the line behind
+ *                                     its lines)
  *   MENU ID ITEM RET [MESSAGE]        a menu item: what it returned
  *                                     (menuret), the compiler's error
  *   HELP ID list|file TEXT            help=: the help text and where it
@@ -153,6 +165,9 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "edstub.h"
+#ifdef BLITZ2_SIZECHECK
+#include "sizecheck.h"
+#endif
 
 #define PATHLEN EDSTUB_PATHLEN
 static char srcname[PATHLEN], outname[PATHLEN], xtraname[PATHLEN], defname[PATHLEN];
@@ -659,6 +674,34 @@ static void log_error(WORD ret)
     LOG_END;
 }
 
+#ifdef BLITZ2_SIZECHECK
+/* tedstub-c with the size check: a mismatch of the compile that ended
+   logged as the job's result; 1 if so */
+static int sizecheck_failed(const char *id)
+{
+    static const char *const what[4] = { " code ", " libs ", " data1 ", " data2 " };
+    int i;
+
+    if (sizecheck.state != SIZECHECK_BAD)
+        return 0;
+    {
+        LOG_BEGIN;
+
+        sbs(&L, "RESULT\t");
+        sbs(&L, id);
+        sbs(&L, "\tfailed\tsizecheck:");
+        for (i = 0; i < 4; i++) {
+            sbs(&L, what[i]);
+            sbn(&L, (LONG)sizecheck.want[i]);
+            sbc(&L, '/');
+            sbn(&L, (LONG)sizecheck.got[i]);
+        }
+        LOG_END;
+    }
+    return 1;
+}
+#endif
+
 static void batch_job(char *id, char *src, char *out, char *dirname, int noxtra)
 {
     BPTR dir, old;
@@ -669,10 +712,17 @@ static void batch_job(char *id, char *src, char *out, char *dirname, int noxtra)
     if (!begin_job(id, src, dirname, noxtra, &dir, &old))
         goto out;
     DeleteFile(outname);                /* no stale executable */
+#ifdef BLITZ2_SIZECHECK
+    sizecheck.state = SIZECHECK_NONE;
+#endif
     ret = call_menu(MENU_CREATE_EXECUTABLE);
     size = filesize(outname);
     if (errpending)
         log_error(ret);
+#ifdef BLITZ2_SIZECHECK
+    else if (sizecheck_failed(id))
+        DeleteFile(outname);            /* not run, not compared */
+#endif
     else {
         LOG_BEGIN;
 
@@ -839,6 +889,9 @@ static void run_job(char *id, char *src, char *console, char *panic)
     edstub_openio_hook = openio_hook;
     edstub_closeio_hook = closeio_hook;
     edstub_getinput2_hook = getinput2_hook;
+#ifdef BLITZ2_SIZECHECK
+    sizecheck.state = SIZECHECK_NONE;
+#endif
     ret = call_menu(MENU_COMPILE_RUN);
     edstub_openio_hook = 0;
     edstub_closeio_hook = 0;
@@ -854,6 +907,10 @@ static void run_job(char *id, char *src, char *console, char *panic)
     }
     if (errpending)
         log_error(ret);
+#ifdef BLITZ2_SIZECHECK
+    else
+        sizecheck_failed(id);
+#endif
     if (con) {                          /* closeio never came */
         log_id("CONSOLE", "left open");
         Close(con);
@@ -1095,6 +1152,11 @@ void edstub_main(const char *arg)
         else if ((v = value(p, "libbuf=")))
             while (*v >= '0' && *v <= '9')
                 libbuf = libbuf * 10 + (ULONG)(*v++ - '0');
+#ifdef BLITZ2_SIZECHECK
+        else if ((v = value(p, "sizeskew=")))
+            while (*v >= '0' && *v <= '9')
+                sizecheck.skew = sizecheck.skew * 10 + (unsigned long)(*v++ - '0');
+#endif
         else if ((v = value(p, "max="))) {
             UWORD k;
 

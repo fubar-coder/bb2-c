@@ -81,14 +81,30 @@ endfunction()
 # blocks, src/libent.c: the entry table and the tokejsr table of a
 # library (change acidlibs-on-demand)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
-add_library(blitz2_core STATIC ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
+set(blitz2_core_sources ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
 	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
 	${glue_sources})
-blitz2_compile(blitz2_core)
-# the compiler's own library (libs/compilerlib, #1178), embedded in
-# asmlibs.c (#embed "compilerlib.big")
-target_compile_options(blitz2_core PRIVATE --embed-dir=${COMPILERLIB_DIR})
-add_dependencies(blitz2_core compilerlib_big)
+# blitz2_core_library(TARGET): the core from those sources
+function(blitz2_core_library target)
+	add_library(${target} STATIC ${blitz2_core_sources})
+	blitz2_compile(${target})
+	# the compiler's own library (libs/compilerlib, #1178), embedded in
+	# asmlibs.c (#embed "compilerlib.big")
+	target_compile_options(${target} PRIVATE --embed-dir=${COMPILERLIB_DIR})
+	add_dependencies(${target} compilerlib_big)
+endfunction()
+blitz2_core_library(blitz2_core)
+# the size check of "make smallest code" (src/sizecheck.h, change
+# acidlibs-on-demand, design D15) for the compiler of the test runs: with
+# the option, tedstub-c (tests/corpus/amiga) links blitz2_core_sizecheck,
+# the core compiled with the define BLITZ2_SIZECHECK, and reports a
+# mismatch as its job's result; ted and blitz2-compiler always link
+# blitz2_core, without it
+option(BLITZ2_SIZECHECK "the compiler of the test runs (tedstub-c) with the size check of make smallest code" OFF)
+if(BLITZ2_SIZECHECK)
+	blitz2_core_library(blitz2_core_sizecheck)
+	target_compile_definitions(blitz2_core_sizecheck PRIVATE BLITZ2_SIZECHECK=1)
+endif()
 set_property(SOURCE src/asmlibs.c APPEND PROPERTY OBJECT_DEPENDS ${COMPILERLIB_DIR}/compilerlib.big)
 if(BLITZ2_COVERAGE)
 	cov_exclude(${glue_sources})  # their entry stubs load a4
@@ -98,12 +114,13 @@ if(BLITZ2_LTO)
 		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
-# blitz2_program(TARGET SOURCES... [SYMBOLS] [LIBS LIBRARIES...]): one
+# blitz2_program(TARGET SOURCES... [SYMBOLS] [CORE CORE] [LIBS LIBRARIES...]): one
 # compiler, the program's start (src/progmain.c, src/climain.c), the
 # editor services (src/b2host.h: TED's, programs/ted/src/host.c, or the
 # headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the
-# implementation of the extension points in SOURCES with the core and
-# LIBRARIES (in front of libnix13), in build/<preset>/blitz2/ (absolute
+# implementation of the extension points in SOURCES with the core (CORE,
+# default blitz2_core) and LIBRARIES (in front of libnix13), in
+# build/<preset>/blitz2/ (absolute
 # paths: also called by ted, programs/ted, and the test programs tedstub-c
 # and tedstub-ab3 (with BLITZ2_AB3), tests/corpus/amiga).  SYMBOLS: the same link with its
 # symbol table (also in release builds) in the caller's binary directory,
@@ -122,7 +139,10 @@ set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE PARENT_SCOPE)
 set(blitz2_checkcore ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake)
 set(blitz2_checkcore ${blitz2_checkcore} PARENT_SCOPE)
 function(blitz2_program target)
-	cmake_parse_arguments(PARSE_ARGV 1 arg "SYMBOLS" "" "LIBS")
+	cmake_parse_arguments(PARSE_ARGV 1 arg "SYMBOLS" "CORE" "LIBS")
+	if(NOT arg_CORE)
+		set(arg_CORE blitz2_core)
+	endif()
 	add_executable(${target} ${arg_UNPARSED_ARGUMENTS})
 	blitz2_compile(${target})
 	if(BLITZ2_COVERAGE)
@@ -149,7 +169,7 @@ function(blitz2_program target)
 	# multiply and divide helpers (__mulsi3, __divsi3, __udivsi3 ...) come
 	# from libgcc, plain 68000 code, which therefore goes in front of
 	# libnix20 as well: the libgcc the driver adds comes after it.
-	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,blitz2_core>" ${arg_LIBS} nix13 gcc)
+	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${arg_CORE}>" ${arg_LIBS} nix13 gcc)
 	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
 	if(arg_SYMBOLS)
 		return()

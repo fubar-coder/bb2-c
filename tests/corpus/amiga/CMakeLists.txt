@@ -17,9 +17,19 @@ add_custom_command(TARGET tedstub POST_BUILD
 # tedstub-ab3 (only with BLITZ2_AB3) the same with blitz2-ab3's AB3 modules.  Next to blitz2 in
 # build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
+# With BLITZ2_SIZECHECK (programs/blitz2/CMakeLists.txt) on the core with
+# the size check of "make smallest code", which tedstub.c reports.
+if(BLITZ2_SIZECHECK)
+	set(tedstub_core CORE blitz2_core_sizecheck)
+else()
+	set(tedstub_core "")
+endif()
 blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_SRC_DIR}/ext_bb2.c
-	${BLITZ2_SRC_DIR}/ext_bb2ed.c tedstub.c)
+	${BLITZ2_SRC_DIR}/ext_bb2ed.c tedstub.c ${tedstub_core})
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
+if(BLITZ2_SIZECHECK)
+	target_compile_definitions(tedstub-c PRIVATE BLITZ2_SIZECHECK=1)
+endif()
 if(BLITZ2_AB3)
 	blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
 		tedstub.c)
