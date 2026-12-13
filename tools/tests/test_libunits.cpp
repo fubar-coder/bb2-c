@@ -1,0 +1,479 @@
+// test_libunits - the unit table of a library (tools/lib/libunits/lumake.h,
+// shared/libunits/libunits.h; change compilerlib-routine-linking): the
+// table made from constructed objdump text, map and library, each refusal
+// of lumake_build, the table's reader and its match.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+#include <snitch/snitch.hpp>
+extern "C" {
+#include "libunits.h"
+#include "lumake.h"
+}
+
+namespace {
+
+// a section of the constructed object x.o: name, place, size and the
+// relocations in it (offset, type, value)
+struct rel {
+    uint32_t off;
+    const char *type;
+    const char *value;
+};
+struct sec {
+    const char *name;
+    uint32_t addr, size;
+    std::vector<rel> rels;
+    bool inmap = true;
+};
+
+// objdump -h -t -r of x.o, as the toolchain prints an Amiga object
+std::string objdump_text(const std::vector<sec> &secs)
+{
+    std::string t = "In archive libx.a:\n\nx.o:     file format amiga\n\nSections:\n"
+                    "Idx Name          Size      VMA       LMA       File off  Algn\n";
+    char line[200];
+    int i = 0;
+
+    for (const sec &s : secs) {
+        snprintf(line, sizeof line, "%3d %-13s %08x  00000000  00000000  00000060  2**2\n", i++,
+                 s.name, s.size);
+        t += line;
+        t += "                  CONTENTS, ALLOC, LOAD, CODE\n";
+    }
+    t += "SYMBOL TABLE:\n";
+    t += "00000000         *UND*      0001 81 _blitz_tok\n";
+    for (const sec &s : secs) {
+        snprintf(line, sizeof line, "00000000 l       %s 0000 21 _sym%s\n", s.name, s.name + 1);
+        t += line;
+    }
+    t += "\n\n";
+    for (const sec &s : secs) {
+        if (s.rels.empty())
+            continue;
+        t += "RELOCATION RECORDS FOR [" + std::string(s.name) + "]:\nOFFSET   TYPE              VALUE\n";
+        for (const rel &r : s.rels) {
+            snprintf(line, sizeof line, "%08x %-17s %s\n", r.off, r.type, r.value);
+            t += line;
+        }
+        t += "\n";
+    }
+    return t;
+}
+
+// the link map: the sections in their places, the long names on two lines
+std::string map_text(const std::vector<sec> &secs)
+{
+    std::string t = "Archive member included\n\nMemory Configuration\n\n"
+                    "\nLinker script and memory map\n\n"
+                    "                0x00000000                        . = 0x0\n\n"
+                    ".text           0x00000000      0x100\n"
+                    "                0x00000000                        _blitz_tok = .\n"
+                    " *(.blitzlib.head)\n";
+    char line[200];
+
+    for (const sec &s : secs) {
+        if (!s.inmap)
+            continue;
+        if (strlen(s.name) < 14)
+            snprintf(line, sizeof line, " %-14s 0x%08x %#10x /build/libx.a(x.o)\n", s.name,
+                     s.addr, s.size);
+        else
+            snprintf(line, sizeof line, " %s\n                0x%08x %#10x /build/libx.a(x.o)\n",
+                     s.name, s.addr, s.size);
+        t += line;
+        snprintf(line, sizeof line, "                0x%08x                _sym%s\n", s.addr,
+                 s.name + 1);
+        t += line;
+    }
+    t += " *fill*         0x000000fe        0x2 \n\n/DISCARD/\n *(.comment)\n";
+    return t;
+}
+
+void wr32(std::vector<uint8_t> &c, uint32_t at, uint32_t v)
+{
+    c[at] = uint8_t(v >> 24);
+    c[at + 1] = uint8_t(v >> 16);
+    c[at + 2] = uint8_t(v >> 8);
+    c[at + 3] = uint8_t(v);
+}
+
+// the constructed library: header up to $40 (its section), the units
+//   .text.a   $40-$50  a chain: a -> b
+//   .text.b   $50-$60  b -> c
+//   .text.c   $60-$70  c -> b (a cycle with b), and a pointer to the end of .rodata.t
+//   .rodata.t $70-$80  data, no references
+//   .text.e   $80-$90  the error check area from $80 (lib.error), e -> c
+// token entries $C000 (a), $C001 (c, error check e)
+struct fixture {
+    std::vector<sec> secs = {
+        { ".blitzlib.head", 0x00, 0x40, { { 0x10, "RELOC32", ".text.a" } } },
+        { ".text.a", 0x40, 0x10, { { 2, "RELOC32", ".text.b" } } },
+        { ".text.b", 0x50, 0x10, { { 2, "RELOC32", ".text.c" } } },
+        { ".text.c", 0x60, 0x10, { { 2, "RELOC32", ".text.b" }, { 8, "RELOC32", ".rodata.t" } } },
+        { ".rodata.t", 0x70, 0x10, {} },
+        { ".text.e", 0x80, 0x10, { { 2, "RELOC32", ".text.c" } } },
+    };
+    std::vector<uint8_t> code = std::vector<uint8_t>(0x90, 0);
+    std::vector<uint32_t> relocs = { 0x10, 0x42, 0x52, 0x62, 0x68, 0x82 };
+    uint32_t subs[2][3] = { { 0, 0x40, 0 }, { 0x80, 0x60, 0 } };
+    lumake_entry entries[2] = {};
+    lumake_lib lib = {};
+
+    fixture()
+    {
+        wr32(code, 0x10, 0x40);
+        for (uint32_t a = 0x40; a < 0x90; a += 2)       // code: nops
+            code[a] = 0x4E, code[a + 1] = 0x71;
+        wr32(code, 0x42, 0x50);
+        wr32(code, 0x52, 0x60);
+        wr32(code, 0x62, 0x54);         // into b, 4 bytes on
+        wr32(code, 0x68, 0x80);         // the end of .rodata.t
+        for (uint32_t a = 0x70; a < 0x80; a++)
+            code[a] = uint8_t(a);
+        wr32(code, 0x82, 0x60);
+        entries[0] = { 0xC000, 1, &subs[0] };
+        entries[1] = { 0xC001, 1, &subs[1] };
+        lib.libnum = 0xC000 >> 7;
+        lib.codestart = 0x3E;           // the header's padding up to $40 is 0
+        lib.error = 0x80;
+        lib.entries = entries;
+        lib.nentries = 2;
+    }
+
+    // lumake_build on the fixture as it is: its result, the messages in msg
+    int build(std::string &msg, std::vector<uint8_t> *table = nullptr)
+    {
+        lumake_objects o = {};
+        char err[200];
+        uint8_t *t = nullptr;
+        uint32_t size = 0;
+        char *mem = nullptr;
+        size_t memlen = 0;
+        FILE *f = open_memstream(&mem, &memlen);
+        int r;
+
+        REQUIRE(f != nullptr);
+        REQUIRE(lumake_parse_objdump(&o, objdump_text(secs).c_str(), err, sizeof err) == 0);
+        REQUIRE(lumake_parse_map(&o, map_text(secs).c_str(), err, sizeof err) == 0);
+        lib.code = code.data();
+        lib.size = uint32_t(code.size());
+        lib.relocs = relocs.data();
+        lib.nrelocs = uint32_t(relocs.size());
+        r = lumake_build(&o, &lib, &t, &size, f, "x");
+        fclose(f);
+        msg.assign(mem, memlen);
+        free(mem);
+        if (table && t)
+            table->assign(t, t + size);
+        if (r)
+            CHECK(t == nullptr);
+        free(t);
+        lumake_free(&o);
+        return r;
+    }
+
+    sec &find(const char *name)
+    {
+        for (sec &s : secs)
+            if (!strcmp(s.name, name))
+                return s;
+        FAIL("no section");
+        return secs[0];
+    }
+};
+
+bool has(const std::string &msg, const char *text)
+{
+    return msg.find(text) != std::string::npos;
+}
+
+} // namespace
+
+TEST_CASE("libunits: crc32", "[libunits]")
+{
+    CHECK(lumake_crc32(reinterpret_cast<const uint8_t *>("123456789"), 9) == 0xCBF43926u);
+    CHECK(lumake_crc32(nullptr, 0) == 0);
+}
+
+TEST_CASE("libunits: a good table with references, a chain and a cycle", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+    std::vector<uint8_t> tab;
+    libunits t;
+
+    REQUIRE(fx.build(msg, &tab) == 0);
+    CHECK(msg.empty());
+    REQUIRE(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+    CHECK(t.libnum == (0xC000 >> 7));
+    CHECK(t.codelen == 0x90 - 0x3E);
+    CHECK(t.crc == lumake_crc32(fx.code.data() + 0x3E, 0x90 - 0x3E));
+    REQUIRE(t.nunits == 5);
+    REQUIRE(t.nrelocs == 5);
+    static const uint32_t start[] = { 0x40, 0x50, 0x60, 0x70, 0x80 };
+    for (uint32_t u = 0; u < 5; u++) {
+        CHECK(libunits_start(&t, u) == start[u]);
+        CHECK(libunits_end(&t, u) == start[u] + 0x10);
+        CHECK(libunits_flags(&t, u) == (u == 4 ? LIBUNITS_ERRCHK : 0));
+    }
+    // a -> b, b -> c, c -> b and c -> .rodata.t, e -> c
+    CHECK(libunits_relend(&t, 0) - libunits_relfirst(&t, 0) == 1);
+    CHECK(libunits_relsite(&t, 0) == 0x42);
+    CHECK(libunits_reltarget(&t, 0) == 1);
+    CHECK(libunits_reltarget(&t, 1) == 2);
+    CHECK(libunits_relend(&t, 2) - libunits_relfirst(&t, 2) == 2);
+    CHECK(libunits_relsite(&t, 2) == 0x62);
+    CHECK(libunits_reltarget(&t, 2) == 1);
+    CHECK(libunits_relsite(&t, 3) == 0x68);
+    CHECK(libunits_reltarget(&t, 3) == 3);
+    CHECK(libunits_relfirst(&t, 3) == 4);
+    CHECK(libunits_relend(&t, 3) == 4);
+    CHECK(libunits_reltarget(&t, 4) == 2);
+    CHECK(libunits_find(&t, 0x40) == 0);
+    CHECK(libunits_find(&t, 0x5F) == 1);
+    CHECK(libunits_find(&t, 0x8F) == 4);
+    CHECK(libunits_find(&t, 0x3F) == LIBUNITS_NONE);
+    CHECK(libunits_find(&t, 0x90) == LIBUNITS_NONE);
+}
+
+TEST_CASE("libunits: the report names each entry's closure", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+    std::vector<uint8_t> tab;
+    libunits t;
+    char *mem = nullptr;
+    size_t len = 0;
+    FILE *f = open_memstream(&mem, &len);
+
+    REQUIRE(fx.build(msg, &tab) == 0);
+    REQUIRE(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+    fx.lib.code = fx.code.data();
+    fx.lib.size = uint32_t(fx.code.size());
+    REQUIRE(lumake_report(&t, nullptr, &fx.lib, f) == 0);
+    fclose(f);
+    std::string rep(mem, len);
+    free(mem);
+    CHECK(has(rep, "$C000 code: 4 units, 64 bytes: $40-$50 $50-$60 $60-$70 $70-$80\n"));
+    CHECK(has(rep, "$C001 code: 3 units, 48 bytes: $50-$60 $60-$70 $70-$80\n"));
+    CHECK(has(rep, "$C001 error checks: 4 units, 64 bytes: $50-$60 $60-$70 $70-$80 $80-$90\n"));
+}
+
+TEST_CASE("libunits: refusal 1, the units do not cover the code", "[libunits]")
+{
+    std::string msg;
+
+    {
+        fixture fx;             // a section the map does not place: its bytes in no unit
+        fx.find(".rodata.t").inmap = false;
+        CHECK(fx.build(msg) == 1);
+        CHECK(has(msg, "refusal 1: byte $70 at $70 is in no unit"));
+    }
+    {
+        fixture fx;             // a section the map places that objdump did not name
+        fx.secs.erase(fx.secs.begin() + 4);
+        std::string map = map_text(fx.secs);
+        lumake_objects o = {};
+        char err[200];
+        uint8_t *t = nullptr;
+        uint32_t size;
+        char *mem = nullptr;
+        size_t len = 0;
+        FILE *f = open_memstream(&mem, &len);
+
+        map.insert(map.find(" .text.e"), " .rodata.t     0x00000070       0x10 /gcc/libgcc.a(m.o)\n");
+        REQUIRE(lumake_parse_objdump(&o, objdump_text(fx.secs).c_str(), err, sizeof err) == 0);
+        REQUIRE(lumake_parse_map(&o, map.c_str(), err, sizeof err) == 0);
+        fx.lib.code = fx.code.data();
+        fx.lib.size = uint32_t(fx.code.size());
+        fx.lib.relocs = fx.relocs.data();
+        fx.lib.nrelocs = uint32_t(fx.relocs.size());
+        CHECK(lumake_build(&o, &fx.lib, &t, &size, f, "x") == 1);
+        fclose(f);
+        CHECK(has(std::string(mem, len), "refusal 1: section .rodata.t of m.o at $70+$10: no objdump"));
+        free(mem);
+        lumake_free(&o);
+    }
+    {
+        fixture fx;             // the header's padding is not 0
+        fx.code[0x3F] = 1;
+        CHECK(fx.build(msg) == 1);
+        CHECK(has(msg, "refusal 1: header section .blitzlib.head"));
+    }
+}
+
+TEST_CASE("libunits: refusal 2, a unit crosses the error check area's start", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+
+    fx.lib.error = 0x88;
+    CHECK(fx.build(msg) == 2);
+    CHECK(has(msg, "refusal 2: unit .text.e at $80-$90 crosses the start of the error check area ($88)"));
+}
+
+TEST_CASE("libunits: refusal 3, a token entry in no unit", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+
+    fx.find(".rodata.t").inmap = false;
+    for (uint32_t a = 0x70; a < 0x80; a++)
+        fx.code[a] = 0;
+    fx.subs[1][1] = 0x74;
+    fx.find(".text.c").rels.pop_back();         // and nothing references it
+    fx.relocs.erase(fx.relocs.begin() + 4);
+    CHECK(fx.build(msg) == 3);
+    CHECK(has(msg, "refusal 3: token $C001: code at $74 lies in no unit"));
+}
+
+TEST_CASE("libunits: refusal 4, a PC-relative reference between units", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+
+    fx.find(".text.a").rels.push_back({ 6, "DISP16", ".text.b" });
+    CHECK(fx.build(msg) == 4);
+    CHECK(has(msg, "refusal 4: DISP16 reference at $46 in unit .text.a to .text.b"));
+    // one inside its own section is resolved there
+    fixture ok;
+    ok.find(".text.a").rels.push_back({ 6, "DISP16", ".text.a" });
+    CHECK(ok.build(msg) == 0);
+}
+
+TEST_CASE("libunits: refusal 5, the relocations are not the library file's", "[libunits]")
+{
+    std::string msg;
+
+    {
+        fixture fx;             // a relocation missing from the library file
+        fx.relocs.erase(fx.relocs.begin() + 2);
+        CHECK(fx.build(msg) == 5);
+        CHECK(has(msg, "refusal 5: the relocation at $52 of unit .text.b is not in the library file"));
+    }
+    {
+        fixture fx;             // one the objects do not have
+        fx.relocs.push_back(0x74);
+        CHECK(fx.build(msg) == 5);
+        CHECK(has(msg, "refusal 5: the library file's relocation at $74 (unit .rodata.t) is not one of the objects"));
+    }
+    {
+        fixture fx;             // a long outside its target
+        wr32(fx.code, 0x42, 0x70);
+        CHECK(fx.build(msg) == 5);
+        CHECK(has(msg, "refusal 5: the long at $42 in unit .text.a holds $70, outside its target .text.b"));
+    }
+}
+
+TEST_CASE("libunits: refusal 6, a reference to the header or a token", "[libunits]")
+{
+    std::string msg;
+
+    {
+        fixture fx;             // a token call: blitz_tok + placeholder
+        fx.find(".text.b").rels.push_back({ 8, "RELOC32", "_blitz_tok" });
+        fx.relocs.push_back(0x58);
+        wr32(fx.code, 0x58, 0x80010005);
+        CHECK(fx.build(msg) == 6);
+        CHECK(has(msg, "refusal 6: the long at $58 in unit .text.b references _blitz_tok, which no object"));
+    }
+    {
+        fixture fx;             // the token table
+        fx.find(".text.b").rels.push_back({ 8, "RELOC32", ".blitzlib.head" });
+        fx.relocs.push_back(0x58);
+        CHECK(fx.build(msg) == 6);
+        CHECK(has(msg, "refusal 6: the long at $58 in unit .text.b references .blitzlib.head, the header"));
+    }
+}
+
+TEST_CASE("libunits: refusal 7, init, finit, !libfin and inline entries", "[libunits]")
+{
+    std::string msg;
+
+    {
+        fixture fx;
+        fx.lib.init = 0x40;
+        CHECK(fx.build(msg) == 7);
+        CHECK(has(msg, "refusal 7: the library has init\n"));
+    }
+    {
+        fixture fx;
+        fx.lib.finit = 0x40;
+        CHECK(fx.build(msg) == 7);
+        CHECK(has(msg, "refusal 7: the library has finit\n"));
+    }
+    {
+        fixture fx;
+        fx.lib.libfin = 0x30;
+        CHECK(fx.build(msg) == 7);
+        CHECK(has(msg, "refusal 7: the library has a !libfin block at $30"));
+    }
+    {
+        fixture fx;             // an inline entry: Dc $A000,len
+        fx.code[0x40] = 0xA0;
+        fx.code[0x41] = 0x00;
+        CHECK(fx.build(msg) == 7);
+        CHECK(has(msg, "refusal 7: token $C000: code at $40 is an inline or Blitz/Amiga entry ($A000)"));
+    }
+}
+
+TEST_CASE("libunits: refusal 8, normal code references the error check area", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+
+    fx.find(".text.a").rels.push_back({ 8, "RELOC32", ".text.e" });
+    fx.relocs.push_back(0x48);
+    wr32(fx.code, 0x48, 0x80);
+    CHECK(fx.build(msg) == 8);
+    CHECK(has(msg, "refusal 8: unit .text.a of the normal code references unit .text.e of the error check area (the long at $48)"));
+}
+
+TEST_CASE("libunits: the reader refuses a broken table", "[libunits]")
+{
+    fixture fx;
+    std::string msg;
+    std::vector<uint8_t> tab;
+    libunits t;
+
+    REQUIRE(fx.build(msg, &tab) == 0);
+    {
+        std::vector<uint8_t> b = tab;   // magic
+        b[0] = 'X';
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
+    }
+    {
+        std::vector<uint8_t> b = tab;   // version
+        b[5] = 2;
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
+    }
+    {
+        std::vector<uint8_t> b = tab;   // cut short
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size() - 1)) == -1);
+        CHECK(libunits_read(&t, b.data(), 10) == -1);
+    }
+    {
+        std::vector<uint8_t> b = tab;   // a count beyond the size
+        b[16] = 0x7F;
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
+    }
+    {
+        std::vector<uint8_t> b = tab;   // units out of order: unit 1 starts before unit 0's end
+        wr32(b, LIBUNITS_HEADSIZE + LIBUNITS_UNITSIZE, 0x48);
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
+    }
+    {
+        std::vector<uint8_t> b = tab;   // a relocation's target no unit
+        wr32(b, LIBUNITS_HEADSIZE + 5 * LIBUNITS_UNITSIZE + 4, 5);
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
+    }
+    {
+        std::vector<uint8_t> b = tab;   // a relocation's long outside its unit
+        wr32(b, LIBUNITS_HEADSIZE + 5 * LIBUNITS_UNITSIZE, 0x4E);
+        CHECK(libunits_read(&t, b.data(), uint32_t(b.size())) == -1);
+    }
+    CHECK(libunits_read(&t, tab.data(), uint32_t(tab.size())) == 0);
+}

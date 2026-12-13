@@ -6,14 +6,17 @@ BigLib file (`join`), takes one out of it (`extract`), checks that no
 library number occurs twice (`numbers`), checks a library file built from
 C (`check`), compares the declarations with the original (`compare`),
 writes the command table as JSON for the website (`cmdref`), checks
-the `__entrypoint` routines of a library's objects (`entrypoints`) and
+the `__entrypoint` routines of a library's objects (`entrypoints`),
 that `-mregparm` changes no function that a library's assembler calls
-(`regparm`). The logic is in `tools/lib/biglib` (BigLib files),
-`tools/lib/blitzlib` (header, token table, checks, the comparison),
-`tools/lib/cmdref`, `tools/lib/epcheck` and `tools/lib/rpcheck`, tested by
+(`regparm`), writes the unit table of a library built from C (`units`)
+and checks that a unit table belongs to a library (`unitmatch`). The
+logic is in `tools/lib/biglib` (BigLib files), `tools/lib/blitzlib`
+(header, token table, checks, the comparison), `tools/lib/cmdref`,
+`tools/lib/epcheck`, `tools/lib/rpcheck` and `tools/lib/libunits` (with
+`shared/libunits`, the table's format), tested by
 `tools/tests/test_biglib.cpp`, `test_blitzlib.cpp`,
-`test_blitzlib_compare.cpp`, `test_cmdref.cpp`, `test_epcheck.cpp` and
-`test_rpcheck.cpp`.
+`test_blitzlib_compare.cpp`, `test_cmdref.cpp`, `test_epcheck.cpp`,
+`test_rpcheck.cpp` and `test_libunits.cpp`.
 
 ## Usage
 
@@ -39,6 +42,8 @@ SUBCOMMANDS:
   entrypoints                 check the __entrypoint routines of a library's objects
   regparm                     check that -mregparm changes no function that a library's
                               assembler calls
+  units                       write the unit table of a library built from C
+  unitmatch                   check that a unit table belongs to a library
 ```
 
 ### join
@@ -349,6 +354,111 @@ or the mangled name of an `"i"` operand. A finding is `SOURCE: LINE: TEXT:
 the function f is called from assembler, ...` with both names. A call
 through a function pointer in assembler is not seen.
 
+### units
+
+```
+Usage: blitzlib units [OPTIONS] OUT.lunits OBJECT...
+
+write the unit table of a library built from C
+
+POSITIONALS:
+  OUT.lunits TEXT REQUIRED    the table
+  OBJECT TEXT ... REQUIRED    the static library or the objects of the library
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --objdump OBJDUMP REQUIRED 
+                              the toolchain's objdump
+          --map MAP REQUIRED  the link map of the library (ld -Map)
+          --lib LIB.obj REQUIRED 
+                              the library file
+          --report            print per token entry the units linked for it (its closure) and
+                              their bytes
+
+A unit is a section of the objects with contents, placed by the map, other than
+the header. Refused, naming the unit and the reference, and no table written: 1
+the units do not cover the code behind the header or a byte between them is not
+0, 2 a unit crosses the start of the error check area, 3 a token entry lies in
+no unit, 4 a reference between sections that is not an absolute long
+(PC-relative), 5 the units' relocations are not the library file's (or a long
+points outside its target), 6 a reference to the header, blitz_tok (a token
+call) or a symbol of no object, 7 init, finit, a !libfin block or an inline
+entry, 8 normal code referencing the error check area. Exit status 0, 1 a
+refusal (on stderr) or an unreadable file, 2 usage error.
+```
+
+The unit table `NAME.lunits` of a library built with `blitz_library(...
+UNITS)` (`cmake/BlitzLibrary.cmake`; change compilerlib-routine-linking):
+the ranges of the library's code that the compiler can link on their own
+and the references between them, with the library's number, the length
+of its code and its CRC-32 (format: `shared/libunits/libunits.h`,
+[`docs/formats.md`](../../docs/formats.md), "Unit tables"). A unit is an
+input section of the link (`-ffunction-sections -fdata-sections`: one per
+function and object) other than the header `.blitzlib.head`: its range
+from the place the map (`ld -Map`) gives it to its end. The sections and
+their relocations come from `objdump -h -t -r` of `OBJECT` (the static
+library); the target unit of a relocation is the section it names, or the
+section of the symbol it names, so a pointer to the end of an object
+belongs to that object. The token table, the relocations and the start
+of the error check area come from `--lib`. A unit lies in the error check
+area when it starts at or behind that start (flag `LIBUNITS_ERRCHK`).
+
+The refusals (`tools/lib/libunits/lumake.h`), each message `blitzlib
+units: LIB: refusal N: ...` naming the unit and the reference: 1 the units
+do not cover the code from the end of the header to the end of the
+library, or a byte between them is not 0 (alignment padding is 0), or a
+section of the map has no objdump; 2 a unit crosses the start of the error
+check area; 3 an `error1`, code or `error2` of a token entry lies in no
+unit; 4 a reference between two sections is not an absolute long (a
+PC-relative one, objdump's `DISP16` and the like; one inside its own
+section is resolved there); 5 the relocations of the units are not
+exactly the library file's behind the header (one missing, one extra), or
+a relocated long points outside its target section; 6 a relocation
+targets the header (the token table) or a symbol no object defines
+(`blitz_tok`: a token call `ALibJsr`/`BLibJsr`); 7 the library has init,
+finit, a `!libfin` block (max block, object handlers) or an inline
+(`$A000`) or Blitz/Amiga (`$A001`) entry; 8 a unit of the normal code
+references one of the error check area. On a refusal no table is written
+(an old one is removed).
+
+What the check cannot see: a unit that falls through into the next one
+without a relocation. `BL_ASM_FUNC_` (`libs/include/blitzlib.h`) requires
+every assembler block to end with its own return, and a C function ends
+with its own; the tests of the change call or place each entry alone.
+
+`--report` prints per token entry the units the compiler links for it,
+its closure (`$TOKEN code: N units, BYTES bytes: SECTION...`, and a line
+`$TOKEN error checks: ...` for its error checks with runtime error
+checking), computed with the placement of `shared/libunits`.
+
+### unitmatch
+
+```
+Usage: blitzlib unitmatch [OPTIONS] TABLE.lunits LIB
+
+check that a unit table belongs to a library
+
+POSITIONALS:
+  TABLE.lunits TEXT REQUIRED  the table (blitzlib units)
+  LIB TEXT REQUIRED           the library file, or a BigLib holding the library
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --max-units N       refuse a table of more units (0: no limit)
+
+The table must read and name the library's number, the length of its code
+(behind the header to the end of the code hunk) and the CRC-32 of that code; in
+a BigLib the library of the table's number. Each mismatch is named. Silent if
+all is right. Exit status 0, 1 a mismatch or an unreadable file (on stderr), 2
+usage error.
+```
+
+A loader ignores a table that does not belong to its library and links
+the library whole. blitz2 compares only the number and the length; the
+CRC-32 is compared here, in the build step that embeds compilerlib and
+its table (`programs/blitz2/CMakeLists.txt`). `--max-units` is blitz2's
+room for the addresses of compilerlib's units.
+
 ## Inputs and outputs
 
 Library files are AmigaDOS load files with one code hunk (layout:
@@ -360,7 +470,8 @@ writes the JSON of `site/data/libraries/GROUP/NAME.json`.
 
 * 0 success;
 * 1 a check fails (`numbers`: a number twice; `check`: an invalid
-  library file; `entrypoints`, `regparm`: a finding; `compare`: a difference or a stale intended entry) or an
+  library file; `entrypoints`, `regparm`: a finding; `units`: a
+  refusal; `unitmatch`: a mismatch; `compare`: a difference or a stale intended entry) or an
   input cannot be read, is no library or BigLib file, or the output
   cannot be written;
 * 2 usage error;
@@ -404,6 +515,9 @@ Messages go to stderr as `blitzlib SUB: [FILE: ]message`; the findings of
   `NAME_asm0`); the tests `blitzlib_regparm_good`,
   `blitzlib_regparm_broken_sum`, `_plain`, `_off` (`libs/CMakeLists.txt`,
   `cmake/regparm/`).
+* `units`: `blitz_library(... UNITS)` in `cmake/BlitzLibrary.cmake`, the
+  step that links the library, after `check` (compilerlib); the host test
+  `libunits` (`tools/tests/test_libunits.cpp`) of its logic.
 * Tests: `help_blitzlib`, `readme_blitzlib` (`tools/blitzlib/CMakeLists.txt`):
   host tests, registered only in `build/amiga/host` (in `build/amiga` they
   run together as the single test `host`), like `cmdref_not_a_library`; run

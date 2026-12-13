@@ -76,6 +76,10 @@
 #              a6 kept, no call or jump into them, not folded (objdump text;
 #              the data labels of the compiler's assembler output)
 #   rpcheck    -mregparm changes no library function that assembler calls
+#   libunits   the unit table of a library built from C (blitzlib units:
+#              units and references from objdump and the link map, the
+#              checks against the library file) and shared/libunits (the
+#              table's format and the placement of a unit's closure)
 #              (the compiler's assembler output with -mmangle-regparm)
 #   siteexamples  the Blitz Basic examples of the website (fenced blocks) and
 #              their manifest (tests/site-examples)
@@ -148,6 +152,7 @@ add_subdirectory(tedfont)
 add_subdirectory(perfbudget)
 add_subdirectory(epcheck)
 add_subdirectory(rpcheck)
+add_subdirectory(libunits)
 add_subdirectory(siteexamples)
 add_subdirectory(testtoml)
 add_subdirectory(testconf)
