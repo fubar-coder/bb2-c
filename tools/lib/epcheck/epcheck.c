@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 struct sym {
     unsigned long value;
@@ -23,6 +24,8 @@ struct member {
     size_t nsyms;
     struct insn *ins;           /* the instructions of .text */
     size_t nins;
+    char **data;                /* the data labels of its assembler output */
+    size_t ndata;
 };
 
 struct members {
@@ -50,6 +53,9 @@ static void free_members(struct members *ms)
             free(ms->m[i].syms[j].name);
         for (j = 0; j < ms->m[i].nins; j++)
             free(ms->m[i].ins[j].text);
+        for (j = 0; j < ms->m[i].ndata; j++)
+            free(ms->m[i].data[j]);
+        free(ms->m[i].data);
         free(ms->m[i].syms);
         free(ms->m[i].ins);
         free(ms->m[i].name);
@@ -414,6 +420,156 @@ static int has_epcall_marker(const struct member *m, unsigned long off)
     return 0;
 }
 
+/* ------------------------------------------------ data labels (gcc -S) */
+
+static int word_is(const char *w, size_t n, const char *const *list)
+{
+    size_t i;
+
+    for (i = 0; list[i]; i++)
+        if (strlen(list[i]) == n && !strncasecmp(w, list[i], n))
+            return 1;
+    return 0;
+}
+
+/* the kind of a statement by its first word: 'd' data, 'n' places nothing,
+   's' a section switch, 'c' anything else (an instruction) */
+static int statement_kind(const char *w, size_t n)
+{
+    static const char *const data[] = {
+        ".ascii", ".asciz", ".string", ".byte", ".word", ".short", ".long", ".int", ".quad",
+        ".skip", ".space", ".fill", ".zero", "dc", "dc.b", "dc.w", "dc.l", "ds", "ds.b",
+        "ds.w", "ds.l", "dcb", "dcb.b", "dcb.w", "dcb.l", NULL
+    };
+    static const char *const nothing[] = {
+        ".globl", ".global", ".even", ".align", ".balign", ".balignw", ".balignl",
+        ".p2align", ".set", ".equ", ".reloc", ".if", ".ifc", ".ifnc", ".ifdef", ".ifndef",
+        ".else", ".endif", ".local", ".weak", ".lcomm", ".comm", "even", "cnop", NULL
+    };
+    static const char *const section[] = { ".text", ".data", ".bss", ".section", NULL };
+
+    if (word_is(w, n, data))
+        return 'd';
+    if (word_is(w, n, nothing))
+        return 'n';
+    if (word_is(w, n, section))
+        return 's';
+    return 'c';
+}
+
+static int is_ident(int c, int first)
+{
+    return isalpha(c) || c == '_' || c == '.' || c == '$' || (!first && isdigit(c));
+}
+
+int epcheck_data_labels(const char *text, char ***names, size_t *n)
+{
+    struct { const char *p; size_t n; } pend[64];
+    size_t npend = 0, i;
+    char **out = NULL;
+    size_t nout = 0;
+
+    *names = NULL;
+    *n = 0;
+    while (*text) {
+        const char *e = strchr(text, '\n');
+        const char *end = e ? e : text + strlen(text), *p = text;
+
+        for (;;) {                      /* the labels at the start of the line */
+            const char *q, *name;
+            size_t len;
+
+            while (p < end && (*p == ' ' || *p == '\t'))
+                p++;
+            if (p < end && *p == '"') {
+                name = p + 1;
+                q = memchr(name, '"', (size_t)(end - name));
+                if (!q || q + 1 >= end || q[1] != ':')
+                    break;
+                len = (size_t)(q - name);
+                q += 2;
+            } else if (p < end && is_ident((unsigned char)*p, 1)) {
+                name = p;
+                q = p + 1;
+                while (q < end && is_ident((unsigned char)*q, 0))
+                    q++;
+                if (q >= end || *q != ':')
+                    break;
+                len = (size_t)(q - name);
+                q++;
+            } else
+                break;
+            if (npend < sizeof pend / sizeof pend[0]) {
+                pend[npend].p = name;
+                pend[npend].n = len;
+                npend++;
+            }
+            p = q;
+        }
+        if (p < end && *p != '|' && *p != '#' && *p != ';') {   /* a statement */
+            const char *w = p;
+            int kind;
+
+            while (p < end && !isspace((unsigned char)*p))
+                p++;
+            kind = statement_kind(w, (size_t)(p - w));
+            if (kind == 'd')
+                for (i = 0; i < npend; i++) {
+                    char **o = realloc(out, (nout + 1) * sizeof *o);
+
+                    if (!o || !(o[nout] = dupn(pend[i].p, pend[i].n))) {
+                        out = o ? o : out;
+                        while (nout)
+                            free(out[--nout]);
+                        free(out);
+                        return -1;
+                    }
+                    out = o;
+                    nout++;
+                }
+            if (kind != 'n')
+                npend = 0;
+        }
+        text = e ? e + 1 : end;
+    }
+    *names = out;
+    *n = nout;
+    return 0;
+}
+
+static int is_data_label(const struct member *m, const char *name)
+{
+    size_t i;
+
+    for (i = 0; i < m->ndata; i++)
+        if (!strcmp(m->data[i], name))
+            return 1;
+    return 0;
+}
+
+/* whether the offset is in data: behind a symbol that is a data label (and
+   every symbol at its address is one), up to the next symbol */
+static int in_data(const struct member *m, unsigned long off)
+{
+    unsigned long start = 0;
+    int found = 0, data = 1;
+    size_t i;
+
+    if (!m->ndata)
+        return 0;
+    for (i = 0; i < m->nsyms; i++)          /* the symbol at or below off */
+        if (m->syms[i].value <= off && (!found || m->syms[i].value > start)) {
+            start = m->syms[i].value;
+            found = 1;
+        }
+    if (!found)
+        return 0;
+    for (i = 0; i < m->nsyms; i++)
+        if (m->syms[i].value == start && !is_data_label(m, m->syms[i].name))
+            data = 0;
+    return data;
+}
+
 static long check_member(const struct member *m, FILE *report, long *nroutines)
 {
     size_t lm = strlen(EPCHECK_MARKER), i, j;
@@ -436,7 +592,7 @@ static long check_member(const struct member *m, FILE *report, long *nroutines)
             unsigned long to;
 
             mnemonic(in->text, mn, sizeof mn);
-            if (in->off & 1)
+            if ((in->off & 1) || in_data(m, in->off))
                 continue;               /* data in the code (texts): no instruction */
             if (in->off < start || in->off >= end) {
                 /* rule 2: a call or jump into the routine from elsewhere */
@@ -479,11 +635,12 @@ static long check_member(const struct member *m, FILE *report, long *nroutines)
     return found;
 }
 
-long epcheck_text(const char *symtab, const char *disasm, FILE *report, long *nroutines)
+long epcheck_text(const char *symtab, const char *disasm, const struct epcheck_asm *asms,
+                  size_t nasms, FILE *report, long *nroutines)
 {
     struct members ms = { NULL, 0 };
     long found = 0;
-    size_t i;
+    size_t i, j;
 
     if (nroutines)
         *nroutines = 0;
@@ -491,6 +648,13 @@ long epcheck_text(const char *symtab, const char *disasm, FILE *report, long *nr
         free_members(&ms);
         return -1;
     }
+    for (i = 0; i < ms.n; i++)
+        for (j = 0; j < nasms; j++)
+            if (!strcmp(ms.m[i].name, asms[j].member) && !ms.m[i].data &&
+                epcheck_data_labels(asms[j].text, &ms.m[i].data, &ms.m[i].ndata)) {
+                free_members(&ms);
+                return -1;
+            }
     for (i = 0; i < ms.n; i++)
         found += check_member(&ms.m[i], report, nroutines);
     free_members(&ms);

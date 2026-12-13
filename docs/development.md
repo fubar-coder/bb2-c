@@ -355,9 +355,13 @@ again):
   code (GCC does not know at a call site that it keeps nothing), and must
   not be folded with a function of the same body (identical code folding;
   the minimum toolchain does not fold an `__entrypoint` routine, checked
-  at configure). ctest
+  at configure). Data in the code (texts, tables), which objdump
+  disassembles too, is no code: the compiler's assembler output of the
+  library's sources (`gcc -S`, the target `NAME_asm`) names the labels
+  that begin data. ctest
   `blitzlib_entrypoints_broken_a6`, `_call`, `_jump` and
-  `blitzlib_entrypoints_good` (`cmake/entrypoint/`).
+  `blitzlib_entrypoints_good` (`cmake/entrypoint/`); the data labels:
+  the host test `epcheck`.
 * the writer of the Blitz test library's result file and the CRC32 of its
   string values (`shared/basictest/basictest_write.c`, `basictest_crc.c`),
   compiled like a library's code

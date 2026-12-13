@@ -280,14 +280,17 @@ OPTIONS:
   -h,     --help              Print this help message and exit
           --objdump OBJDUMP REQUIRED 
                               the toolchain's objdump
+          --asm ASM ...       the compiler's assembler output of an object, named like the
+                              object (its data labels)
 
 A routine compiled with BLITZ_ENTRYPOINT (GCC's __entrypoint: no callee-saved
 register saved) and marked by BLITZ_ALIAS_EP must not write a6 without saving it
 at its start (the register rule keeps a6), must not be called or jumped into
 from other code (GCC does not know that it keeps no d2-d7/a2; identical code
 folding makes a function with the same body a jump to it), and must not begin
-with a jump into another routine. Silent if all is right. Exit status 0, 1 a
-finding (on stderr), 2 usage error.
+with a jump into another routine. Data in the code is no code: the labels that
+--asm shows to begin data. Silent if all is right. Exit status 0, 1 a finding
+(on stderr), 2 usage error.
 ```
 
 The routines are the C functions with `BLITZ_ENTRYPOINT` that
@@ -295,7 +298,13 @@ The routines are the C functions with `BLITZ_ENTRYPOINT` that
 each is marked by the global symbol `___blitz_entrypoint_NAME` and ends at
 the next symbol of `.text`. The check reads `objdump -t` and
 `objdump -d` of each `FILE` (`tools/lib/epcheck/epcheck.h`); a finding is
-`OBJECT: NAME: ...` or `OBJECT: OFFSET: INSTRUCTION: ...`.
+`OBJECT: NAME: ...` or `OBJECT: OFFSET: INSTRUCTION: ...`. objdump
+disassembles data in the code (texts, tables) too, and a text can show
+as a branch into a routine: `--asm` gives the compiler's assembler output
+of each object (`gcc -S`, the file named like the object, as
+`blitz_library()` compiles it next to the library), whose labels followed
+by a data directive (`.ascii`, `.word`, `dc.w`, ...) begin data up to the
+next symbol; nothing there is taken for an instruction.
 
 ## Inputs and outputs
 
