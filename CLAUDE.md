@@ -35,6 +35,7 @@ ctest --preset bug-orig   # open original bugs: fail on purpose
 ctest --preset originals  # comparisons with the originals; needs the CD
 ctest --preset oracle    # AmiBlitz3's compiler checks tests/ab3; only with -DBLITZ2_AB3=ON (AB3 mode suspended)
 ctest --preset perf       # library benchmark against tests/perf/budgets.txt
+ctest --preset release    # the release packages: host checks and emulator runs from the floppies (about 20 minutes)
 ```
 
 What each preset runs and needs: `tests/README.md`, "Original material
