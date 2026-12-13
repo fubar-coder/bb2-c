@@ -13,23 +13,28 @@ every change that affects it.
 A measurement SHALL run on the A500 machine (68000, Kickstart 1.3) with
 512 KB chip and 512 KB slow memory, once with the port's `blitz2`,
 `ted`, `acidlibs`, `deflibs` and once with the original BB2 2.10 from
-the CD, both started from the CLI with the same committed test source
-and stack, and SHALL write free memory samples (total, chip, fast, the
+the CD, both started from the CLI with the same test source and stack,
+and SHALL write free memory samples (total, chip, fast, the
 largest blocks) to a report.
+
+The test sources SHALL be the committed `memsrc.bas` and the CD's
+`BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2`, whose `.XTRA` copy names a RAM
+path as the executable path (the CD file stays unchanged).
 
 #### Scenario: The points sampled
 - **WHEN** the measurement runs
 - **THEN** the report holds the samples after boot, after the start without a source, after the start with the source loaded, at the lowest point of the compile and after CREATE EXECUTABLE, for both
 
 ### Requirement: The criterion is judged
-A test SHALL fail when the port has less free memory than the original
-after the start with the source loaded or after CREATE EXECUTABLE, or
-when the port's compile does not finish. It needs the CD and carries the
+A test SHALL fail, for each test source, when the port has less free
+memory than the original after the start with the source loaded or after
+CREATE EXECUTABLE, or when the port's compile does not finish. The
+lowest point of the compile SHALL be logged, not judged. It needs the CD and carries the
 label `originals`.
 
 #### Scenario: The criterion missed
-- **WHEN** the port has less free memory than the original after CREATE EXECUTABLE
-- **THEN** the test fails and names the point and the difference in KB
+- **WHEN** the port has less free memory than the original after CREATE EXECUTABLE of a source
+- **THEN** the test fails and names the source, the point and the difference in KB
 
 ### Requirement: A missed criterion is a known defect
 While the port misses the criterion, the test SHALL carry the label
