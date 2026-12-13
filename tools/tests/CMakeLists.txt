@@ -1,7 +1,7 @@
 # tests of lib/, with inputs built in memory (testutil.hpp): snitch programs
 # (C++20), one per file
 foreach(t hunk biglib hunkcheck vasmlisting sha256 checklabels asmcmp mktestdata bblines
-		bbdetok statline outmatch oracletable prevcmp previntended epcheck bytepatch
+		bbdetok statline outmatch oracletable prevcmp previntended epcheck rpcheck bytepatch
 		blitzlib blitztokens checkdata bb22 blitzres tedfont cmdref cdtable bugorigcmp
 		teststats covmap covsel hdf corpusexpect perfbudget amiga_emulation siteexamples
 		testtoml testconf testpp testjudge testreg exprmatrix toklist ffpref)

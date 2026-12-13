@@ -362,6 +362,19 @@ again):
   `blitzlib_entrypoints_broken_a6`, `_call`, `_jump` and
   `blitzlib_entrypoints_good` (`cmake/entrypoint/`); the data labels:
   the host test `epcheck`.
+* the functions that a library's assembler calls (`blitzlib regparm`, in
+  the same step, before the link): the libraries are compiled with
+  `-mregparm=2` (`cmake/BlitzLibrary.cmake`), which moves the arguments
+  of a C function into d0/d1/a0/a1 unless a parameter has `BL_REG`; a
+  C function that assembler calls (a thunk's `jsr`, a `bsr` in an
+  assembler block, a `BLITZ_ALIAS`) must keep its interface, so it has
+  `BL_REG` on every parameter. The sources are compiled to assembler
+  with `-mmangle-regparm` (a function is named after its argument
+  registers) twice, with the library's options (`NAME_asm`) and with
+  `-mregparm=0` (`NAME_asm0`); a function whose name differs and that
+  the assembler text of a source names fails the build. ctest
+  `blitzlib_regparm_broken_sum`, `_plain`, `_off` and
+  `blitzlib_regparm_good` (`cmake/regparm/`), the host test `rpcheck`.
 * the writer of the Blitz test library's result file and the CRC32 of its
   string values (`shared/basictest/basictest_write.c`, `basictest_crc.c`),
   compiled like a library's code

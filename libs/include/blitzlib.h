@@ -277,7 +277,8 @@ extern UBYTE *blitz_globals, *blitz_locals, *blitz_string;
    The libraries are compiled with -mregparm=2 (cmake/BlitzLibrary.cmake):
    a parameter without BL_REG takes the next free one of d0/d1 (an
    integer) or a0/a1 (a pointer), and the stack when they are taken, so a
-   function that assembler calls has BL_REG on every parameter.
+   function that assembler calls has BL_REG on every parameter (checked
+   in each library's build step: blitzlib regparm).
    clang does not know register parameters (amigaos GCC extension), so
    for clangd the macro is empty. */
 #ifndef BL_CODE_MODEL

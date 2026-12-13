@@ -3,7 +3,8 @@
  * (join), take one out (extract), no library number twice (numbers), the
  * checks of a library file (check), the declarations against the original
  * (compare), the command table as JSON (cmdref), the __entrypoint routines
- * of a library's objects (entrypoints).  README.md here; the
+ * of a library's objects (entrypoints), no function that assembler calls
+ * changed by -mregparm (regparm).  README.md here; the
  * subcommands are cmd_biglib.cpp (join, extract, numbers) and
  * cmd_NAME.cpp.
  */
@@ -24,5 +25,6 @@ int main(int argc, char **argv)
     cmd_decls(app, status);
     cmd_cmdref(app, status);
     cmd_entrypoints(app, status);
+    cmd_regparm(app, status);
     return cli::run(app, argc, argv, status);
 }

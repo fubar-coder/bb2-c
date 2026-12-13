@@ -130,6 +130,41 @@ foreach(c "a6|availmem: the __entrypoint routine writes a6 without saving it"
 		PASS_REGULAR_EXPRESSION "${re}")
 endforeach()
 
+# the check of the library build step that -mregparm changes no function
+# that assembler calls (blitzlib regparm, cmake/BlitzLibrary.cmake): the
+# assembler output of cmake/regparm/broken.c (a thunk's and an alias's
+# function and one an assembler block calls, each with a parameter
+# without BL_REG) and of good.c (BL_REG on every parameter, a function
+# without parameters, a helper only C calls), compiled like a library's
+# with -mmangle-regparm and once more with -mregparm=0
+foreach(t broken good)
+	foreach(asm asm asm0)
+		add_library(regparm_${t}_${asm} OBJECT ${PROJECT_SOURCE_DIR}/cmake/regparm/${t}.c)
+		target_include_directories(regparm_${t}_${asm} BEFORE PRIVATE ${BLITZ_DEFAULT_VARIANT_DIR}
+			${BLITZLIB_NDK_SHADOW})
+		target_include_directories(regparm_${t}_${asm} PRIVATE ${BLITZLIB_INCLUDE})
+		target_compile_options(regparm_${t}_${asm} PRIVATE ${BLITZLIB_OPTIONS_BEFORE}
+			${BLITZLIB_OPTIMIZE_size} ${BLITZLIB_OPTIONS_AFTER} -mmangle-regparm -S)
+	endforeach()
+	target_compile_options(regparm_${t}_asm0 PRIVATE -mregparm=0)
+endforeach()
+add_test(NAME blitzlib_regparm_good COMMAND ${BLITZLIB} regparm
+	--with $<TARGET_OBJECTS:regparm_good_asm> --without $<TARGET_OBJECTS:regparm_good_asm0>
+	COMMAND_EXPAND_LISTS)
+foreach(c "sum|: jsr +_sum_c: the function sum_c is called from assembler"
+		"plain|: \\.set +_plain,_plain_c: the function plain_c is called from assembler"
+		"off|: bsr +_off: the function off is called from assembler")
+	string(REPLACE "|" ";" c "${c}")
+	list(GET c 0 name)
+	list(GET c 1 re)
+	add_test(NAME blitzlib_regparm_broken_${name} COMMAND ${BLITZLIB} regparm
+		--with $<TARGET_OBJECTS:regparm_broken_asm>
+		--without $<TARGET_OBJECTS:regparm_broken_asm0>
+		COMMAND_EXPAND_LISTS)
+	set_tests_properties(blitzlib_regparm_broken_${name} PROPERTIES
+		PASS_REGULAR_EXPRESSION "${re}")
+endforeach()
+
 # the declarations of every library (header, entries, !libfin; code
 # offsets only set or not) against the originals of the CD, same libraries
 # in the same order (the compiler's token list order), as committed data

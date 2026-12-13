@@ -39,7 +39,10 @@
 #                 no call or jump into them, not folded with another
 #                 function; BLITZ_ENTRYPOINT in blitzlib.h; the data
 #                 labels from the sources compiled to assembler, the
-#                 object library NAME_asm), then the
+#                 object library NAME_asm), then that -mregparm changes
+#                 no function that the library's assembler calls (blitzlib
+#                 regparm: NAME_asm against NAME_asm0, the same with
+#                 -mregparm=0), then the
 #                 library (blitzlib
 #                 check: one hunk, header, token table, no reference from the normal
 #                 code into the error check area, no check thunk calling a
@@ -211,12 +214,20 @@ function(blitz_library name)
 		endif()
 	endif()
 	# the compiler's assembler output of the library's sources, with the
-	# library's options (its target's, also those added after this call):
-	# the data labels for the entrypoint check
-	add_library(${name}_asm OBJECT EXCLUDE_FROM_ALL ${arg_UNPARSED_ARGUMENTS})
-	target_include_directories(${name}_asm PRIVATE $<TARGET_PROPERTY:${name},INCLUDE_DIRECTORIES>)
-	target_compile_definitions(${name}_asm PRIVATE $<TARGET_PROPERTY:${name},COMPILE_DEFINITIONS>)
-	target_compile_options(${name}_asm PRIVATE $<TARGET_PROPERTY:${name},COMPILE_OPTIONS> -S)
+	# library's options (its target's, also those added after this call)
+	# and -mmangle-regparm (a function that takes arguments in registers
+	# is named after them): NAME_asm; NAME_asm0 the same with -mregparm=0.
+	# The data labels for the entrypoint check, both for the regparm check
+	foreach(asm asm asm0)
+		add_library(${name}_${asm} OBJECT EXCLUDE_FROM_ALL ${arg_UNPARSED_ARGUMENTS})
+		target_include_directories(${name}_${asm} PRIVATE
+			$<TARGET_PROPERTY:${name},INCLUDE_DIRECTORIES>)
+		target_compile_definitions(${name}_${asm} PRIVATE
+			$<TARGET_PROPERTY:${name},COMPILE_DEFINITIONS>)
+		target_compile_options(${name}_${asm} PRIVATE $<TARGET_PROPERTY:${name},COMPILE_OPTIONS>
+			-mmangle-regparm -S)
+	endforeach()
+	target_compile_options(${name}_asm0 PRIVATE -mregparm=0)
 	set(sources)
 	foreach(src IN LISTS arg_UNPARSED_ARGUMENTS)
 		cmake_path(ABSOLUTE_PATH src BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
@@ -228,6 +239,8 @@ function(blitz_library name)
 		COMMAND ${CMAKE_COMMAND} -DSOURCES=${sources} -P ${BLITZLIB_ASM_SECTIONS_CHECK}
 		COMMAND ${BLITZLIB} entrypoints --objdump ${CMAKE_OBJDUMP} $<TARGET_FILE:${name}>
 			--asm $<TARGET_OBJECTS:${name}_asm>
+		COMMAND ${BLITZLIB} regparm --with $<TARGET_OBJECTS:${name}_asm>
+			--without $<TARGET_OBJECTS:${name}_asm0>
 		COMMAND ${CMAKE_C_COMPILER} -m${AMIGA_CPU} -noixemul -nostartfiles -nostdlib
 			-Wl,-T,${BLITZLIB_LD}
 			-Wl,--whole-archive $<TARGET_FILE:${name}> -Wl,--no-whole-archive -lgcc
@@ -236,7 +249,8 @@ function(blitz_library name)
 		COMMAND ${BLITZLIB} check ${allow33} ${obj}
 		${check}
 		${cmdref}
-		DEPENDS ${name} ${name}_asm $<TARGET_OBJECTS:${name}_asm> ${BLITZLIB_LD} ${BLITZLIB}
+		DEPENDS ${name} ${name}_asm $<TARGET_OBJECTS:${name}_asm> ${name}_asm0
+			$<TARGET_OBJECTS:${name}_asm0> ${BLITZLIB_LD} ${BLITZLIB}
 			${arg_CHECK} ${cmdref_deps} host_tools ${BLITZLIB_ASM_SECTIONS_CHECK}
 		COMMENT "Blitz library ${name}.obj"
 		VERBATIM COMMAND_EXPAND_LISTS)
