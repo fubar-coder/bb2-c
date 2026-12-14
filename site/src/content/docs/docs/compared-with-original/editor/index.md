@@ -154,7 +154,9 @@ Issue: [Return breaks the line at the cursor; Del and Backspace join lines (#137
 This is not a fix but an addition of the port. The original editor
 ignores the wheel of a wheel mouse. In the port, each notch scrolls the
 text by three lines, as long as there is text beyond the screen; the
-cursor keeps its place on the screen. The wheel works with a mouse
+cursor keeps its place on the screen. Notches that arrive while the
+editor is still busy are taken together: the text scrolls once by all of
+them, so it stops when the wheel stops. The wheel works with a mouse
 driver that reports it as NewMouse drivers do, and in an emulator such
 as Amiberry with the wheel of the PC's mouse.
 
