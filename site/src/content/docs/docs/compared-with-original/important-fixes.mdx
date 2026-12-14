@@ -58,6 +58,8 @@ In the language ([Language](/docs/compared-with-original/language/)):
   in the same editor session.
 * [An include name with a device after `IncDir`](/docs/compared-with-original/language/#include-with-device)
   could not be opened.
+* [ß, é and other accented letters were lost](/docs/compared-with-original/language/#latin1-in-strings):
+  only the six umlauts could be typed into a string.
 
 In expressions ([Expressions](/docs/compared-with-original/expressions/)):
 
@@ -119,24 +121,6 @@ In the libraries ([Libraries](/docs/compared-with-original/libraries/)):
   `SetToolValue "FL","x"` replaced `FLAG`.
 * [`StoreNVData` returned 0 for a stored item](/docs/compared-with-original/libraries/userlibs/rinonvolatilelib/#storenvdata-result),
   and an error code, a true value, when it could not store it.
-
-In the editor ([Editor](/docs/compared-with-original/editor/)):
-
-* [BLOCK UNTAB removed text, not only indentation](/docs/compared-with-original/editor/#block-untab):
-  lines not indented by the tab stop lost their first characters.
-* [The last line of a text source was not tokenised](/docs/compared-with-original/editor/#last-line-not-tokenised)
-  when the file had no line feed at its end.
-* [Umlauts in a text source joined lines](/docs/compared-with-original/editor/#umlauts-in-text-source)
-  and were shown as keywords.
-* [JOIN of two long lines lost the end of the text](/docs/compared-with-original/editor/#join-long-lines)
-  when they were longer than 128 characters together.
-* [Accented letters broke saved blocks, copied blocks and printouts](/docs/compared-with-original/editor/#latin1-without-tokenise)
-  with "Tokenise" off, as always in the original editor on its own.
-* [ß, é and other accented letters were lost](/docs/compared-with-original/editor/#latin1-in-strings):
-  only the six umlauts could be typed into a string.
-* [A tab stop of 0 crashed the editor](/docs/compared-with-original/editor/#tab-stop-zero),
-  and the options turned every value of 80 and more into 0.
-* [The editor did not start with the small font on a 512-row Workbench](/docs/compared-with-original/editor/#small-font-screen).
 
 ## The five levels
 

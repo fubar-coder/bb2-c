@@ -209,11 +209,11 @@ expression, with the sub-pages "Expression type system",
 `expressions/type-system.md`, and "Type system changes",
 `expressions/type-system-changes.md`, the page of the overview's group
 row), "Compiled programs"
-(`compiled-programs.md`: the program the compiler generates), "Editor"
-(`editor/index.md`) and "Libraries" (`libraries/`, with its groups
-`commands/`, `userlibs/` and `amigaos.md`), then "Extensions", "Bugs not
-fixed yet" and "Comparing with the original yourself". A fix of the
-compiler goes to Language when it is about what a source may contain, to
+(`compiled-programs.md`: the program the compiler generates) and
+"Libraries" (`libraries/`, with its groups `commands/`, `userlibs/` and
+`amigaos.md`), then "Extensions" (also the additions of the editor and
+of the debugger module), "Bugs not fixed yet" and "Comparing with the
+original yourself". A fix of the compiler goes to Language when it is about what a source may contain, to
 Expressions when it is about the value of an expression, and to Compiled
 programs when it is about the generated program. A fixed bug is
 described once, on its page of fixed bugs; a fix that makes the port
@@ -250,7 +250,8 @@ that moves gets an alias for its old URL, and its headings keep their
 ids. The old page "Compiling" (`compiler/`) is an alias of Language,
 whose `anchorMoves` send its entries on Expressions and Compiled programs
 there; the old page "Running blitz2" (`running-blitz2/`) is an alias of
-Language too.
+Language too, and the old page "Editor" (`editor/`) an alias of
+Extensions.
 
 ## The overview of fixed bugs
 
@@ -284,7 +285,7 @@ parts:
     short: "Draws on the first bitmap, with the second as the pattern."
     page: libraries/commands/polylib   # the page of fixed bugs: language,
                          # expressions, compiled-programs,
-                         # editor, libraries (the index),
+                         # libraries (the index),
                          # libraries/commands/NAME, libraries/userlibs/NAME
                          # or libraries/amigaos
     anchor: rendertobitmap-dither   # a heading id on that page

@@ -85,10 +85,13 @@ against the original yourself.
 The port's editor is TED 1.1, the editor of Blitz Basic 2, translated
 like the compiler. It is checked against a build of the original editor's
 source: both are given the same key presses and their screens, requesters
-and saved files are compared. Apart from the fixed bugs of the original
-([Editor](/docs/compared-with-original/editor/)),
-the differences that exist are internal and cannot be seen from the
-outside.
+and saved files are compared. It fixes bugs of the original editor,
+which the list of the editor's deviations below names, and adds two
+things: Return, Del and Backspace split and join lines, and the mouse
+wheel scrolls the text
+([The editor](/docs/compared-with-original/extensions/#the-editor) on
+Extensions). The other differences are internal and cannot be seen from
+the outside.
 
 ## The full lists
 
@@ -109,7 +112,6 @@ that shows the fix; the pages link them.
   <LinkCard title="Expression type system" href="/docs/compared-with-original/expressions/type-system/" description="How the original and the port type each operation of an expression, with the results that differ, by example." />
   <LinkCard title="Type system changes" href="/docs/compared-with-original/expressions/type-system-changes/" description="Does a program compute other values with the port? The fixes of the type system by theme, with short programs." />
   <LinkCard title="Compiled programs" href="/docs/compared-with-original/compiled-programs/" description="Fixed bugs in the generated program: AmigaOS functions and objects, the end of a program, the executable." />
-  <LinkCard title="Editor" href="/docs/compared-with-original/editor/" description="Fixed bugs of the editor TED: blocks, JOIN, accented letters, loading, saving, options and low memory." />
   <LinkCard title="Libraries" href="/docs/compared-with-original/libraries/" description="Fixed bugs of the command libraries, of AmigaOS calls and of the RWE userlibs, one page per library." />
   <LinkCard title="Extensions" href="/docs/compared-with-original/extensions/" description="What the compiler and the libraries accept beyond Blitz Basic 2." />
   <LinkCard title="Bugs not fixed yet" href="/docs/compared-with-original/bugs-not-fixed-yet/" description="The known bugs of the original that the port still shows, and how they are tracked and tested." />
