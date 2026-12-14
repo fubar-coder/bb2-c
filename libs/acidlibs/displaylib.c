@@ -312,12 +312,22 @@ BLITZ_LIBFIN7(_toke.n, _load, _save, _use, _free, 10, 7);
         return x;                                                           \
     }
 SHIFTOP(asl_l, "asl.l")
-SHIFTOP(asr_l, "asr.l")
-SHIFTOP(rol_l, "rol.l")
-SHIFTOP(ror_l, "ror.l")
-SHIFTOP(asl_w, "asl.w")
 SHIFTOP(asr_w, "asr.w")
 SHIFTOP(lsr_w, "lsr.w")
+
+/* the same with a constant count of 1 to 8 as the instruction's immediate
+   (ROL.w #4,dN; GCC would load the count into a register or mask) */
+#define SHIFTOPI(name, insn)                                                \
+    static inline ULONG name(ULONG x, int n)                                \
+    {                                                                       \
+        __asm__(insn " %1,%0" : "+d"(x) : "I"(n) : "cc");                   \
+        return x;                                                           \
+    }
+SHIFTOPI(rol_li, "rol.l")
+SHIFTOPI(rol_wi, "rol.w")
+SHIFTOPI(ror_wi, "ror.w")
+SHIFTOPI(asl_wi, "asl.w")
+SHIFTOPI(lsr_wi, "lsr.w")
 
 /* MULU.w as instruction (GCC would call __mulsi3) */
 static inline ULONG mulu16(UWORD a, UWORD b)
@@ -327,6 +337,12 @@ static inline ULONG mulu16(UWORD a, UWORD b)
     __asm__("mulu.w %1,%0" : "+d"(r) : "dmi"(b) : "cc");
     return r;
 }
+
+/* BLITZ_EP_CALL with a fixed marker name: its %= numbers differ between
+   the compilations with and without -mregparm, and `blitzlib regparm`
+   then takes the marker label for a function whose name changes; each
+   routine here is called from one place, so its name is unique */
+#define EP_CALL(cfunc) "___blitz_epcall_" #cfunc ":\n   jsr     _" #cfunc "\n"
 
 /* keeps GCC from replacing a strided pointer walk by a multiplication
    (__mulsi3, no libgcc in libraries) */
@@ -434,9 +450,10 @@ static const UWORD bp1[256] = {
 
 static struct BL_PACKED { UWORD lastwait; ULONG topcop; } cd;
 static struct BL_PACKED { UWORD dloop[5], loopd; } dl = { { 0, 1, 5, 13, 29 }, 0 };
-static struct BL_PACKED { UWORD mods[2], ycont; } sc;
-static const UWORD shifs[8] = { 1, 4, 2, 5, 2, 5, 3, 6 };
-static const UBYTE flups[4] = { 0, 1, 1, 2 };
+/* DisplayScroll's data (assembler): the two standard modulos */
+static UWORD sc[2] __attribute__((used));
+static const UWORD shifs[8] __attribute__((used)) = { 1, 4, 2, 5, 2, 5, 3, 6 };
+static const UBYTE flups[4] __attribute__((used)) = { 0, 1, 1, 2 };
 static const UWORD blah[1] = { 0 };     /* DisplayRGB's offset 0 */
 
 static ULONG globalloc(ULONG size, ULONG flags)
@@ -446,17 +463,33 @@ static ULONG globalloc(ULONG size, ULONG flags)
     return BLITZ_ALIBJSR(TOK_globalloc, r);
 }
 
-/* a wait at line d1 (bit 8: the line 256 wait unless `prev` has bit 8) */
+/* a wait at line d1 (bit 8: the line 256 wait unless `prev` has bit 8);
+   putwait_i inline (CustomColors), putwait a call for the others */
+BL_ALWAYS_INLINE ULONG *putwait_i(ULONG *ins, UWORD line, UWORD prev, UBYTE h)
+{
+    UBYTE *b = (UBYTE *)ins;
+
+    /* the original's MOVE.l d0,(a1)+:MOVE.b d1,(a1)+:MOVE.b #h,(a1)+:
+       MOVE #$fffe,(a1)+ */
+    *(ULONG *)b = ((line & 0x100) && !(prev & 0x100)) ? WAITBH : NOWCOP;
+    b += 4;
+    __asm__("" : "+a"(b));
+    *b++ = (UBYTE)line;
+    __asm__("" : "+a"(b));
+    *b++ = h;
+    __asm__("" : "+a"(b));
+    {
+        UWORD *w = (UWORD *)b;
+
+        *w++ = 0xfffe;
+        __asm__("" : "+a"(w));
+        return (ULONG *)w;
+    }
+}
+
 static ULONG *putwait(ULONG *ins, UWORD line, UWORD prev, UBYTE h)
 {
-    UBYTE *b;
-
-    *ins++ = ((line & 0x100) && !(prev & 0x100)) ? WAITBH : NOWCOP;
-    b = (UBYTE *)ins;
-    b[0] = (UBYTE)line;
-    b[1] = h;
-    ((UWORD *)ins)[1] = 0xfffe;
-    return ins + 1;
+    return putwait_i(ins, line, prev, h);
 }
 
 /* ------------------------------------------------- main initialisation */
@@ -535,22 +568,21 @@ BLITZ_ALIAS(_doadjust, _doadjust_c);
  * @param bplcon3  d2: XORed into the BPLCON3 data
  * @param bplcon4  d3: XORed into the BPLCON4 data
  */
-static void BLITZ_ROUTINE _dobplcons_c(UWORD bplcon2 BL_REG(d1), UWORD bplcon3 BL_REG(d2),
-                                       UWORD bplcon4 BL_REG(d3))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE _dobplcons_c(UWORD bplcon2 BL_REG(d1),
+                                                        UWORD bplcon3 BL_REG(d2),
+                                                        UWORD bplcon4 BL_REG(d3))
 {
     UBYTE *cop = blitz_string;
-    ULONG *moves = (ULONG *)CM(cop, bpcons);
-    ULONG move2 = moves[0], move3 = moves[1], move4 = moves[2];
+    UBYTE *moves = (UBYTE *)CM(cop, bpcons);
 
-    BL_SETW(move2, (UWORD)move2 ^ bplcon2);
-    BL_SETW(move3, (UWORD)move3 ^ bplcon3);
-    BL_SETW(move4, (UWORD)move4 ^ bplcon4);
+    /* EOR.w into the data words in memory: the original's MOVEM of the
+       three moves through d4-d6 needs registers GCC would save first */
+    W(moves, 2) ^= bplcon2;
+    W(moves, 6) ^= bplcon3;
+    W(moves, 10) ^= bplcon4;
     CM(cop, bplcon3) ^= bplcon3;
-    moves[0] = move2;
-    moves[1] = move3;
-    moves[2] = move4;
 }
-BLITZ_ALIAS(_dobplcons, _dobplcons_c);
+BLITZ_ALIAS_EP(_dobplcons, _dobplcons_c);
 
 /**
  * @brief DisplayGenlock BPLCON0: bits that later InitCopLists OR into
@@ -972,7 +1004,7 @@ CMAT(colors, 8); CMAT(sprites, 12); CMAT(bplanes, 20); CMAT(dob, 32); CMAT(numbp
 CMAT(fetchwid, 42); CMAT(xand, 44); CMAT(xshift, 46); CMAT(ypos, 48); CMAT(height, 50);
 CMAT(res, 52); CMAT(numsprites, 54); CMAT(numcols, 56); CMAT(x0, 62); CMAT(x1, 66);
 CMAT(bplcon3, 70); CMAT(aga, 72); CMAT(resshift, 74); CMAT(spif, 84); CMAT(sspwid, 88);
-CMAT(ham8, 90); CMAT(csprites, 92); CMAT(spri, 126);
+CMAT(ham8, 90); CMAT(csprites, 92); CMAT(spri, 126); CMAT(customs, 28); CMAT(cpline, 60);
 
 /**
  * @brief DisplayBitMap CopList#,bmap,x,y: shows a bitmap at a position.
@@ -1401,30 +1433,36 @@ BLITZ_ASM_ROUTINE(_displaysprite,
 
 /* ------------------------------------------------ palette routines */
 
-/* simple: ECS colour moves from the palette at a0 */
-static void simple(UBYTE *cop, const UBYTE *pal, ULONG *ins, UWORD count)
+/* simple: ECS colour moves from the palette at a0 (inline in
+   CustomColors: the loop in the original's form, MOVE.b into the low byte
+   and the word shifts on the whole register) */
+BL_ALWAYS_INLINE void simple(const UBYTE *pal, ULONG *ins, UWORD count)
 {
     ULONG move = 0x01800000;                    /* MOVE #$180,d0:SWAP d0 (low
                                                    word replaced below) */
+    ULONG step = 0x20000;                       /* MOVEQ #2,d1:SWAP d1 */
 
     if ((WORD)count > 32)
         GOTO(agapalerr);
+    OPAQUE(step);
     count--;
     do {
-        BL_SETW(move, W(pal, 0) >> 4);
-        move = (move & 0xffffff00) | B(pal, 4);
-        BL_SETW(move, (UWORD)move << 4);
-        move = (move & 0xffffff00) | B(pal, 8);
-        BL_SETW(move, (UWORD)move >> 4);
+        BL_SETW(move, W(pal, 0));
+        move = lsr_wi(move, 4);
+        BL_SETB(move, B(pal, 4));
+        move = asl_wi(move, 4);
+        BL_SETB(move, B(pal, 8));
+        move = lsr_wi(move, 4);
         *ins++ = move;
-        move += 0x20000;
+        __asm__("" : "+a"(ins));                /* MOVE.l d0,(a1)+ */
+        move += step;
         pal += 12;
     } while ((WORD)--count != -1);
-    OVERRUN(cop, ins);
+    OVERRUN(blitz_string, ins);
 }
 
 /* complex2: AGA, banks of 32 colours, high and low nibbles */
-static void complex2(UBYTE *cop, const UBYTE *pal, ULONG *ins, ULONG bankmove, UWORD count)
+static void complex2(const UBYTE *pal, ULONG *ins, ULONG bankmove, UWORD count)
 {
     ULONG move;
 
@@ -1466,17 +1504,7 @@ static void complex2(UBYTE *cop, const UBYTE *pal, ULONG *ins, ULONG bankmove, U
         BL_SETW(bankmove, (UWORD)bankmove + 0x2000);
         count -= 32;
     } while ((WORD)count >= 0);
-    OVERRUN(cop, ins);
-}
-
-/* the palette data: (a0) -> +4, entries of 12 bytes */
-static const UBYTE *paldata(const UBYTE *palobj)
-{
-    ULONG p = L(palobj, 0);
-
-    if (!p)
-        GOTO(nopalerr);
-    return (const UBYTE *)p + 4;
+    OVERRUN(blitz_string, ins);
 }
 
 /**
@@ -1634,27 +1662,38 @@ BLITZ_ASM_BLOCK(displaypalette,
 "15:rts");
 
 /* CustomColors CopList#,CCOffset,YPos,Palette,startcol,numcols */
-static void customcols(UWORD ccoffset, UWORD ypos, const UBYTE *pal, UWORD startcol, UWORD numcols)
+BL_ALWAYS_INLINE void customcols(UWORD ccoffset, UWORD ypos, const UBYTE *pal, UWORD startcol,
+                                 UWORD numcols)
 {
-    UBYTE *cop = blitz_string;
-    ULONG *ins = (ULONG *)((UBYTE *)CM(cop, customs) + (WORD)(UWORD)(ccoffset << 2));
-    UWORD y = ypos + CM(cop, ypos);
+    ULONG *ins = (ULONG *)((UBYTE *)CM(blitz_string, customs) + (WORD)(UWORD)(ccoffset << 2));
+    UWORD y = ypos + CM(blitz_string, ypos);
     ULONG bankmove;
 
-    ins = putwait(ins, y, CM(cop, bot), 0xe1);
-    CM(cop, bot) = y + 1;
-    pal = paldata(pal);
-    pal += (WORD)(UWORD)mulu16(startcol, 12);
+    ins = putwait_i(ins, y, CM(blitz_string, bot), 0xe1);
+    CM(blitz_string, bot) = y + 1;
+    {
+        ULONG p = L(pal, 0);
+
+        if (!p)
+            GOTO(nopalerr);
+        pal = (const UBYTE *)p + 4;
+    }
+    {
+        /* the original's MULU #12 (ADD.w of the low word): * 4 + * 8 */
+        UWORD x4 = (UWORD)startcol << 2;
+
+        pal += (WORD)(UWORD)(x4 + (UWORD)(x4 << 1));
+    }
     if (!numcols) {
-        OVERRUN(cop, ins);
+        OVERRUN(blitz_string, ins);
         return;
     }
-    if ((WORD)CM(cop, aga) >= 0) {
-        simple(cop, pal, ins, numcols);
+    if ((WORD)CM(blitz_string, aga) >= 0) {
+        simple(pal, ins, numcols);
         return;
     }
-    bankmove = 0x01060000 | (UWORD)(CM(cop, bplcon3) | (UWORD)((startcol & 0xe0) << 8));
-    complex2(cop, pal, ins, bankmove, numcols);
+    bankmove = 0x01060000 | (UWORD)(CM(blitz_string, bplcon3) | (UWORD)((startcol & 0xe0) << 8));
+    complex2(pal, ins, bankmove, numcols);
 }
 
 /**
@@ -1674,9 +1713,11 @@ static void customcols(UWORD ccoffset, UWORD ypos, const UBYTE *pal, UWORD start
  * @param startcol  d4: the first colour
  * @param numcols   d5: the number of colours
  */
-static void BLITZ_ROUTINE _customcols_c(UWORD ccoffset BL_REG(d1), UWORD ypos BL_REG(d2),
-                                        const UBYTE *pal BL_REG(a0), UWORD startcol BL_REG(d4),
-                                        UWORD numcols BL_REG(d5))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE _customcols_c(UWORD ccoffset BL_REG(d1),
+                                                         UWORD ypos BL_REG(d2),
+                                                         const UBYTE *pal BL_REG(a0),
+                                                         UWORD startcol BL_REG(d4),
+                                                         UWORD numcols BL_REG(d5))
 {
     customcols(ccoffset, ypos, pal, startcol, numcols);
 }
@@ -1697,16 +1738,35 @@ static void BLITZ_ROUTINE _customcols_c(UWORD ccoffset BL_REG(d1), UWORD ypos BL
  * @param numcols   d5: the number of colours
  * @param thru256   d6: thru256flag
  */
-static void BLITZ_ROUTINE _customcols2_c(UWORD ccoffset BL_REG(d1), UWORD ypos BL_REG(d2),
-                                         const UBYTE *pal BL_REG(a0), UWORD startcol BL_REG(d4),
-                                         UWORD numcols BL_REG(d5), UWORD thru256 BL_REG(d6))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE _customcols2_c(UWORD ccoffset BL_REG(d1),
+                                                          UWORD ypos BL_REG(d2),
+                                                          const UBYTE *pal BL_REG(a0),
+                                                          UWORD startcol BL_REG(d4),
+                                                          UWORD numcols BL_REG(d5),
+                                                          UWORD thru256 BL_REG(d6))
 {
-    customcols(ccoffset, ypos, pal, startcol, numcols);
+#ifndef BL_CODE_MODEL
+    /* the form without the flag as a call (BSR _customcols, as the
+       original): it keeps only a3-a7 */
+    register UWORD ra_off __asm("d1") = ccoffset;
+    register UWORD ra_y __asm("d2") = ypos;
+    register const UBYTE *ra_pal __asm("a0") = pal;
+    register UWORD ra_start __asm("d4") = startcol;
+    register UWORD ra_num __asm("d5") = numcols;
+    BLITZ_EP_KEEP_A6();                         /* thru256 on the stack, not in a6 */
+
+    __asm__ volatile(EP_CALL(_customcols_c)
+        : "+d"(ra_off), "+d"(ra_y), "+a"(ra_pal), "+d"(ra_start), "+d"(ra_num), BL_A3_
+        : : "d0", "d3", "d6", "d7", "a1", "a2", "cc", "memory");
+    BLITZ_EP_KEEP_A6_END();
+#else
+    (void)ccoffset, (void)ypos, (void)pal, (void)startcol, (void)numcols;
+#endif
     if (thru256)                                /* fixed #951: the flag's value */
         CM(blitz_string, bot) = 257;
 }
-BLITZ_ALIAS(_customcols, _customcols_c);
-BLITZ_ALIAS(_customcols2, _customcols2_c);
+BLITZ_ALIAS_EP(_customcols, _customcols_c);
+BLITZ_ALIAS_EP(_customcols2, _customcols2_c);
 
 /* ------------------------------------------------- custom copper routines */
 
@@ -1904,12 +1964,17 @@ static void rainbow(UWORD reg, const UBYTE *pal, UWORD off)
     UBYTE *ins = (UBYTE *)CM(cop, customs) + (WORD)end;
 
     if ((WORD)CM(cop, aga) < 0) {
-        ULONG bankmove, move, red, green, blue;
+        ULONG bankmove, bankmove2, move, red, green, blue;
 
         end += 16;
         if ((WORD)end > (WORD)cpline)
             GOTO(linerr);
         bankmove = 0x01060000 | (UWORD)(CM(cop, bplcon3) | (UWORD)((reg & 0xe0) << 8));
+        /* the two bank moves of a line (the original toggles bit 9 twice
+           a line): one register each */
+        bankmove2 = bankmove ^ (1 << 9);
+        OPAQUE(bankmove);
+        OPAQUE(bankmove2);
         move = (ULONG)(UWORD)(((reg & 0x1f) << 1) + 0x180) << 16;
         lines = CM(cop, height) - 2;
         do {
@@ -1917,47 +1982,45 @@ static void rainbow(UWORD reg, const UBYTE *pal, UWORD off)
             green = entries[1];
             blue = entries[2];
             entries += 3;
-            red = rol_l(red, 4);
+            red = rol_li(red, 4);
             BL_SETW(green, (UWORD)red);
-            green = rol_l(green, 4);
+            green = rol_li(green, 4);
             BL_SETW(blue, (UWORD)green);
-            blue = rol_l(blue, 4);
+            blue = rol_li(blue, 4);
             BL_SETW(move, (UWORD)blue);
             L(ins, 0) = bankmove;
             L(ins, 4) = move;
-            bankmove ^= 1 << 9;
-            red = rol_l(red, 4);
+            red = rol_li(red, 4);
             BL_SETW(green, (UWORD)red);
-            green = rol_l(green, 4);
+            green = rol_li(green, 4);
             BL_SETW(blue, (UWORD)green);
-            blue = rol_l(blue, 4);
+            blue = rol_li(blue, 4);
             BL_SETW(move, (UWORD)blue);
-            L(ins, 8) = bankmove;
+            L(ins, 8) = bankmove2;
             L(ins, 12) = move;
-            bankmove ^= 1 << 9;
             ins += (WORD)cpline; OPAQUE(ins);
         } while ((WORD)--lines != -1);
     } else {
-        ULONG red, green, blue;
-        UWORD colreg;
+        ULONG red, green, blue, move;
 
         end += 4;
         if ((WORD)end > (WORD)cpline)
             GOTO(linerr);
-        colreg = (UWORD)(reg + reg + 0x180);
+        /* the move as one long (register and colour) */
+        move = (ULONG)(UWORD)(reg + reg + 0x180) << 16;
         lines = CM(cop, height) - 2;
         do {
             red = entries[0];
             green = entries[1];
             blue = entries[2];
             entries += 3;
-            red = rol_l(red, 4);
+            red = rol_li(red, 4);
             BL_SETW(green, (UWORD)red);
-            green = rol_l(green, 4);
+            green = rol_li(green, 4);
             BL_SETW(blue, (UWORD)green);
-            blue = rol_l(blue, 4);
-            W(ins, 0) = colreg;
-            W(ins, 2) = (UWORD)blue;
+            blue = rol_li(blue, 4);
+            BL_SETW(move, (UWORD)blue);
+            L(ins, 0) = move;
             ins += (WORD)cpline; OPAQUE(ins);
         } while ((WORD)--lines != -1);
     }
@@ -1996,57 +2059,58 @@ static void BLITZ_ROUTINE _displayrainbow_c(UWORD reg BL_REG(d1), const UBYTE *p
 BLITZ_ALIAS(_displayrainbow0, _displayrainbow0_c);
 BLITZ_ALIAS(_displayrainbow, _displayrainbow_c);
 
-/* DisplayRGB CopList#,Register,line,r,g,b[,copoffset]: -2(a2) = offset */
-static void rgb(UWORD reg, UWORD line, UWORD red, UWORD green, UWORD blue, UWORD off)
+/* DisplayRGB CopList#,Register,line,r,g,b[,copoffset]: inline in both
+   forms (the offset 0 a constant there); the original's word rotates and
+   MOVE.b into the low byte.  line is a long whose low word counts (MULU.w). */
+BL_ALWAYS_INLINE void rgb(UWORD reg, ULONG line, UWORD red, UWORD green, UWORD blue, UWORD off)
 {
-    UBYTE *cop = blitz_string;
-    UWORD end = (UWORD)((off + 1) << 2), cpline = CM(cop, cpline);
-    UBYTE *ins = (UBYTE *)CM(cop, customs) + (WORD)end;
+    UWORD end = (UWORD)((off + 1) << 2), cpline = CM(blitz_string, cpline);
+    UBYTE *ins = (UBYTE *)CM(blitz_string, customs) + (WORD)end;
+    ULONG w;
 
-    ins += mulu16(cpline, line);
-    if ((WORD)CM(cop, aga) < 0) {
+    __asm__("mulu.w %1,%0" : "+d"(line) : "dmi"(cpline) : "cc");
+    ins += line;
+    if ((WORD)CM(blitz_string, aga) < 0) {
         ULONG bankmove, move;
-        UWORD w;
 
         end += 16;
         if ((WORD)end > (WORD)cpline)
             GOTO(linerr);
-        bankmove = 0x01060000 | (UWORD)(CM(cop, bplcon3) | (UWORD)((reg & 0xe0) << 8));
+        bankmove = 0x01060000;
+        BL_SETW(bankmove, CM(blitz_string, bplcon3) | (UWORD)((reg & 0xe0) << 8));
         move = (ULONG)(UWORD)(((reg & 0x1f) << 1) + 0x180) << 16;
-        w = red;
-        w = (UWORD)(w << 4 | w >> 12);                  /* ROL.w #4 */
-        w = (w & 0xff00) | (UBYTE)green;
-        w = (UWORD)(w << 4 | w >> 12);
-        w = (w & 0xff00) | (UBYTE)blue;
-        w >>= 4;
+        w = move;
+        BL_SETW(w, red);
+        w = rol_wi(w, 4);
+        BL_SETB(w, green);
+        w = rol_wi(w, 4);
+        BL_SETB(w, blue);
+        w = lsr_wi(w, 4);
         L(ins, 0) = bankmove;
-        L(ins, 4) = move | w;
-        bankmove ^= 1 << 9;
-        w = blue;
-        w = (UWORD)(w >> 4 | w << 12);                  /* ROR.w #4 */
-        w = (w & 0xff00) | (UBYTE)green;
-        w = (UWORD)(w >> 4 | w << 12);
-        w = (w & 0xff00) | (UBYTE)red;
-        w = (UWORD)(w << 8 | w >> 8);                   /* ROL.w #8 */
+        L(ins, 4) = w;
+        __asm__("bchg #9,%0" : "+d"(bankmove) : : "cc");
+        BL_SETW(w, blue);
+        w = ror_wi(w, 4);
+        BL_SETB(w, green);
+        w = ror_wi(w, 4);
+        BL_SETB(w, red);
+        w = rol_wi(w, 8);
         L(ins, 8) = bankmove;
-        L(ins, 12) = move | w;
+        L(ins, 12) = w;
     } else {
-        UWORD w;
-
         end += 4;
         if ((WORD)end > (WORD)cpline)
             GOTO(linerr);
-        reg = (UWORD)(reg + reg + 0x180);
         w = blue;
-        w = (UWORD)(w >> 4 | w << 12);
-        w = (w & 0xff00) | (UBYTE)green;
-        w = (UWORD)(w >> 4 | w << 12);
-        w = (w & 0xff00) | (UBYTE)red;
-        w = (UWORD)(w << 8 | w >> 8);
-        W(ins, 0) = reg;
-        W(ins, 2) = w;
+        w = ror_wi(w, 4);
+        BL_SETB(w, green);
+        w = ror_wi(w, 4);
+        BL_SETB(w, red);
+        w = rol_wi(w, 8);
+        W(ins, 0) = (UWORD)(reg + reg + 0x180);
+        W(ins, 2) = (UWORD)w;
     }
-    OVERRUN(cop, ins);
+    OVERRUN(blitz_string, ins);
 }
 
 /**
@@ -2057,14 +2121,15 @@ static void rgb(UWORD reg, UWORD line, UWORD red, UWORD green, UWORD blue, UWORD
  * Errors: not enough space per line, an overrun; fixed: in the normal code (#412).
  *
  * @param reg    d1: the colour register
- * @param line   d2: the line
+ * @param line   d2: the line (low word)
  * @param red    d3: red
  * @param green  d4: green
  * @param blue   d5: blue
  */
-static void BLITZ_ROUTINE _displayrgb0_c(UWORD reg BL_REG(d1), UWORD line BL_REG(d2),
-                                         UWORD red BL_REG(d3), UWORD green BL_REG(d4),
-                                         UWORD blue BL_REG(d5))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE _displayrgb0_c(UWORD reg BL_REG(d1), ULONG line BL_REG(d2),
+                                                          UWORD red BL_REG(d3),
+                                                          UWORD green BL_REG(d4),
+                                                          UWORD blue BL_REG(d5))
 {
     rgb(reg, line, red, green, blue, blah[0]);
 }
@@ -2073,20 +2138,22 @@ static void BLITZ_ROUTINE _displayrgb0_c(UWORD reg BL_REG(d1), UWORD line BL_REG
  *        DisplayRGB, at an offset in the line's custom area.
  *
  * @param reg    d1: the colour register
- * @param line   d2: the line
+ * @param line   d2: the line (low word)
  * @param red    d3: red
  * @param green  d4: green
  * @param blue   d5: blue
  * @param args   a2: the argument stack, copoffset (longs) below it
  */
-static void BLITZ_ROUTINE _displayrgb_c(UWORD reg BL_REG(d1), UWORD line BL_REG(d2),
-                                        UWORD red BL_REG(d3), UWORD green BL_REG(d4),
-                                        UWORD blue BL_REG(d5), const UWORD *args BL_REG(a2))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE _displayrgb_c(UWORD reg BL_REG(d1), ULONG line BL_REG(d2),
+                                                         UWORD red BL_REG(d3),
+                                                         UWORD green BL_REG(d4),
+                                                         UWORD blue BL_REG(d5),
+                                                         const UWORD *args BL_REG(a2))
 {
     rgb(reg, line, red, green, blue, args[-1]);
 }
-BLITZ_ALIAS(_displayrgb0, _displayrgb0_c);
-BLITZ_ALIAS(_displayrgb, _displayrgb_c);
+BLITZ_ALIAS_EP(_displayrgb0, _displayrgb0_c);
+BLITZ_ALIAS_EP(_displayrgb, _displayrgb_c);
 
 /* DisplayUser CopList#,Line,String[,Offset] */
 static void user(UWORD line, const ULONG *s, UWORD off, ULONG len)
@@ -2145,122 +2212,123 @@ static void BLITZ_ROUTINE _displayuser_c(UWORD line BL_REG(d1), const ULONG *tex
 BLITZ_ALIAS(_displayuser0, _displayuser0_c);
 BLITZ_ALIAS(_displayuser, _displayuser_c);
 
-/* DisplayScroll CopList#,&xpos.q(n),&xpos.q(n)[,Offset]: per line a
-   BPLCON1 move and the two modulos */
-static void scroll(const LONG *xpos1, const LONG *xpos2, UWORD off, ULONG callerd0)
-{
-    UBYTE *cop = blitz_string, *ins;
-    ULONG pos1, pos2, con1, mod1, mod2, shifts, fine2;
-    ULONG resbits;                      /* d0: the resolution bits */
-    ULONG mask;                         /* d4 */
-    UWORD resw;                         /* d6: the resolution */
-    ULONG flup;                         /* d6 */
-    ULONG rot;                          /* d6: the rotate count */
-    UWORD idx;
-
-    resbits = (callerd0 & 0xffffff00) | B(cop, CMOFF(res));
-    resw = (UWORD)resbits;
-    BL_SETW(resbits, (UWORD)resbits & 3);
-    mask = 0xfffff;
-    idx = (resw & 0x30) >> 2;
-    shifts = *(const ULONG *)((const UBYTE *)shifs + idx);
-    idx >>= 2;
-    flup = flups[idx];                  /* MOVE.b flups(pc,d6),d6 (d6.w = idx) */
-    mask = asl_l(mask, flup);
-    rot = flup;
-    BL_SETW(rot, (UWORD)flup + 6 - (UWORD)resbits);
-    {
-        UWORD end = (UWORD)((off + 1) << 2);
-
-        ins = (UBYTE *)CM(cop, customs) + (WORD)end;
-        end += 12;
-        if ((WORD)end > (WORD)CM(cop, cpline))
-            GOTO(linerr);
-    }
-    sc.ycont = CM(cop, height) - 2;
-    pos1 = CM(cop, x0) & mask;
-    pos2 = CM(cop, x1) & mask;
-    {
-        const ULONG *a2 = (const ULONG *)CM(cop, bplanes);
-
-        con1 = a2[-3];
-        mod1 = a2[-2];
-        mod2 = a2[-1];
-    }
-    sc.mods[0] = (UWORD)mod1;
-    sc.mods[1] = (UWORD)mod2;
-    fine2 = 0;
-    do {
-        L(ins, 0) = con1;
-        pos1 += (ULONG)*xpos1++;
-        pos2 += (ULONG)*xpos2++;
-        pos1 = asr_l(pos1, shifts);
-        pos2 = asr_l(pos2, shifts);
-        shifts = BL_SWAP(shifts);
-        pos1 = BL_SWAP(pos1);
-        pos2 = BL_SWAP(pos2);
-        BL_SETW(mod1, (UWORD)pos1);
-        BL_SETW(mod2, (UWORD)pos2);
-        mod1 = asl_w(mod1, shifts);
-        mod2 = asl_w(mod2, shifts);
-        shifts = BL_SWAP(shifts);
-        BL_SETW(mod1, (UWORD)mod1 + sc.mods[0]);
-        BL_SETW(mod2, (UWORD)mod2 + sc.mods[1]);
-        BL_SETW(pos1, 0);
-        pos1 = rol_l(pos1, rot);
-        BL_SETW(con1, (UWORD)pos1);
-        pos1 = ror_l(pos1, rot);
-        pos1 = asl_l(BL_SWAP(pos1), shifts);
-        BL_SETW(pos2, 0);
-        pos2 = rol_l(pos2, rot);
-        BL_SETW(fine2, (UWORD)pos2);
-        pos2 = ror_l(pos2, rot);
-        pos2 = asl_l(BL_SWAP(pos2), shifts);
-        BL_SETW(con1, BP1((UWORD)((UWORD)con1 + (UWORD)con1)) & 0x0f0f);
-        BL_SETW(fine2, BP1((UWORD)((UWORD)fine2 + (UWORD)fine2)) & 0xf0f0);
-        BL_SETW(con1, (UWORD)con1 | (UWORD)fine2);
-        L(ins, 4) = mod1;
-        L(ins, 8) = mod2;
-        ins += (WORD)CM(cop, cpline); OPAQUE(ins);
-    } while ((WORD)--sc.ycont >= 0);
-}
-
 /**
  * @brief DisplayScroll CopList#,&xpos.q(n),&xpos.q(n): per line horizontal
  *        scrolling of the two playfields.
  *
  * Per line a BPLCON1 move and the two modulo moves (3 moves): from the
  * positions x0/x1 of the last DisplayBitMap, each line adds the next
- * value of the two arrays.
+ * value of the two arrays.  height - 1 lines (at least one), the first
+ * with the list's BPLCON1 move.
  * Errors: not enough space per line ("Not Enough Custom Copper Space");
  * fixed: in the normal code (#412).
  *
- * @param callerd0  d0: the caller's d0 (its upper bytes go into the
- *                  resolution bits, as in the original)
- * @param xpos1     d1: the first array (quick, one per line)
- * @param xpos2     d2: the second array
+ * @arg d1 xpos1, the first array (quick, one per line)
+ * @arg d2 xpos2, the second array
  */
-static void BLITZ_ROUTINE _displayscroll0_c(ULONG callerd0 BL_REG(d0), const LONG *xpos1 BL_REG(d1),
-                                            const LONG *xpos2 BL_REG(d2))
-{
-    scroll(xpos1, xpos2, 0, callerd0);
-}
+
 /**
  * @brief DisplayScroll CopList#,&xpos.q(n),&xpos.q(n),Offset: as
  *        DisplayScroll, at an offset in each line's custom area.
  *
- * @param callerd0  d0: the caller's d0
- * @param xpos1     d1: the first array (quick, one per line)
- * @param xpos2     d2: the second array
- * @param off       d3: the offset in the line's custom area (longs)
+ * @arg d1 xpos1, the first array (quick, one per line)
+ * @arg d2 xpos2, the second array
+ * @arg d3 off, the offset in the line's custom area (longs)
  */
-static void BLITZ_ROUTINE _displayscroll_c(ULONG callerd0 BL_REG(d0), const LONG *xpos1 BL_REG(d1),
-                                           const LONG *xpos2 BL_REG(d2), UWORD off BL_REG(d3))
-{
-    scroll(xpos1, xpos2, off, callerd0);
-}
-BLITZ_ALIAS(_displayscroll0, _displayscroll0_c);
-BLITZ_ALIAS(_displayscroll, _displayscroll_c);
+/* Both forms in assembler for speed (perf bdisp.dispscroll): the loop
+   keeps eight values in d0-d7 and needs four address registers (the two
+   arrays, the bp1 table, the list); in C, with a0-a2/a6, GCC kept the
+   shifts, the rotate count and an array pointer on the stack (1.50 times
+   the original).  The original's loop (nxlisc) with two changes: CLR.w
+   instead of MOVE.w #0, and the end of the loop by the address of the
+   line behind the last (a6) instead of the counter ycont in memory: the
+   same height - 1 lines, at least one.  Offsets of struct bb_coplist:
+   customs 28, bplanes 20, height 50, res 52, cpline 60, x0 62 (x1 66). */
+BLITZ_ASM_BLOCK(displayscroll,
+"   .globl  __displayscroll0, __displayscroll\n"
+"__displayscroll0:\n"
+"   moveq   #0,d3\n"
+"__displayscroll:\n"
+"   movem.l a4/a6,-(sp)\n"
+"   move.b  52(a3),d0\n"                /* res (its high byte) */
+"   move.w  d0,d6\n"
+"   and.w   #3,d0\n"
+"   move.l  #0xfffff,d4\n"
+"   and.w   #0x30,d6\n"
+"   lsr.w   #2,d6\n"
+"   lea     _shifs(pc),a0\n"
+"   move.l  0(a0,d6.w),d5\n"            /* the shifts: fetch, modulo */
+"   lsr.w   #2,d6\n"
+"   lea     _flups(pc),a0\n"
+"   move.b  0(a0,d6.w),d6\n"
+"   asl.l   d6,d4\n"
+"   addq.w  #6,d6\n"
+"   sub.w   d0,d6\n"                    /* the rotate count */
+"   move.l  28(a3),a4\n"                /* customs */
+"   addq.w  #1,d3\n"
+"   asl.w   #2,d3\n"
+"   add.w   d3,a4\n"
+"   add.w   #12,d3\n"
+"   cmp.w   60(a3),d3\n"                /* cpline */
+"   ble.s   1f\n"
+"   jsr     _linerr\n"
+"1: move.w  50(a3),d7\n"                /* height - 2 (ycont) */
+"   subq.w  #2,d7\n"
+"   bpl.s   2f\n"
+"   moveq   #0,d7\n"
+"2: addq.w  #1,d7\n"                    /* the lines: at least one */
+"   mulu.w  60(a3),d7\n"
+"   lea     0(a4,d7.l),a6\n"            /* the end */
+"   move.l  d1,a0\n"
+"   move.l  d2,a1\n"
+"   movem.l 62(a3),d0-d1\n"             /* x0, x1 */
+"   and.l   d4,d0\n"
+"   and.l   d4,d1\n"
+"   move.l  20(a3),a2\n"                /* the BPLCON1 and modulo moves */
+"   movem.l -12(a2),d2-d4\n"
+"   lea     _sc(pc),a2\n"
+"   movem.w d3-d4,(a2)\n"               /* mods */
+"   lea     _bp1(pc),a2\n"
+"3: move.l  d2,(a4)\n"                  /* nxlisc */
+"   add.l   (a0)+,d0\n"                 /* add delta */
+"   add.l   (a1)+,d1\n"
+"   asr.l   d5,d0\n"                    /* shift to fetch width */
+"   asr.l   d5,d1\n"
+"   swap    d5\n"
+"   swap    d0\n"                       /* stick in modulo */
+"   swap    d1\n"
+"   move.w  d0,d3\n"
+"   move.w  d1,d4\n"
+"   asl.w   d5,d3\n"                    /* raise to correct power */
+"   asl.w   d5,d4\n"
+"   swap    d5\n"
+"   add.w   _sc(pc),d3\n"               /* add std modulo */
+"   add.w   _sc+2(pc),d4\n"
+"   clr.w   d0\n"
+"   rol.l   d6,d0\n"
+"   move.w  d0,d2\n"
+"   ror.l   d6,d0\n"
+"   swap    d0\n"
+"   asl.l   d5,d0\n"
+"   clr.w   d1\n"
+"   rol.l   d6,d1\n"
+"   move.w  d1,d7\n"
+"   ror.l   d6,d1\n"
+"   swap    d1\n"
+"   asl.l   d5,d1\n"
+"   add.w   d2,d2\n"
+"   move.w  0(a2,d2.w),d2\n"
+"   and.w   #0x0f0f,d2\n"
+"   add.w   d7,d7\n"
+"   move.w  0(a2,d7.w),d7\n"
+"   and.w   #0xf0f0,d7\n"
+"   or.w    d7,d2\n"
+"   movem.l d3-d4,4(a4)\n"
+"   add.w   60(a3),a4\n"
+"   cmp.l   a6,a4\n"
+"   bne.s   3b\n"
+"   movem.l (sp)+,a4/a6\n"
+"   rts");
 
 /* ------------------------------------------- chunky copper routines (AGA) */
 

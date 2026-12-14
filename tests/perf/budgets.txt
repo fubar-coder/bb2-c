@@ -1080,6 +1080,19 @@
 # bstr.str 3916.4 -> 3278.0 (3959 -> 3314), bgfx.printq 18063.6 (budget
 # 18729 -> 18248), bgfx.printf 18877.6 (budget 21258 -> 19070): 0.96,
 # 0.95, 0.79, 0.91 and 0.91 of the original.
+# displaylib's DisplayRGB, CustomColors and DisplayControls as C entries
+# without saved registers (CustomColors' colour loop and DisplayRGB in the
+# original's form: MOVE.b into the low byte, word shifts with an
+# immediate count), DisplayRainbow's AGA loop with the two bank moves in
+# two registers, DisplayScroll as assembler in the original's form, its
+# loop ended by the address of the last line (#1395): from five runs of
+# ctest -R perf_bdisp, dispscroll 165336.2 -> 104017.0 (166994 ->
+# 105061), disprainbow 73069.5 -> 62597.4 (73805 -> 63227), disprgb
+# 1041.7 -> 589.3 (1056 -> 599), customcolors 2507.2 -> 1462.1 (2536 ->
+# 1480), dispcontrols 309.6 -> 199.2 (316 -> 205): 0.95, 0.95, 0.95,
+# 0.97 and 0.85 of the original. CopList 1 has AGA colours (type
+# $10003), so DisplayRainbow and DisplayRGB write two bank moves and two
+# colour moves per line.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1158,11 +1171,11 @@ bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
 bdisp.dispbitmapxy            717      710.0  DisplayBitMap 0,0,8,8
 bdisp.dispsprite             948~4      965.5  DisplaySprite 0,0,100,100,0
 bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
-bdisp.dispscroll           166994   110013.4  DisplayScroll 1,&dx(0),&dy(0) (an ECS CopList with smooth scrolling, 256 lines, a BPLCON1 and two modulo moves per line)
-bdisp.disprainbow           73805    65988.0  DisplayRainbow 1,1,1 (a colour move per line from a palette of 256 colours, 255 lines)
-bdisp.disprgb                1056      623.9  DisplayRGB 1,1,100,15,8,1 (one line)
-bdisp.customcolors           2536     1508.5  CustomColors 2,0,100,0,0,8 (a wait and 8 colour moves)
-bdisp.dispcontrols            316      233.1  DisplayControls 2,$10,$20,$30
+bdisp.dispscroll           105061   110013.4  DisplayScroll 1,&dx(0),&dy(0) (an ECS CopList with smooth scrolling, 256 lines, a BPLCON1 and two modulo moves per line)
+bdisp.disprainbow           63227    65988.0  DisplayRainbow 1,1,1 (AGA colours: two bank and two colour moves per line from a palette of 256 colours, 255 lines)
+bdisp.disprgb                 599      623.9  DisplayRGB 1,1,100,15,8,1 (one line)
+bdisp.customcolors           1480     1508.5  CustomColors 2,0,100,0,0,8 (a wait and 8 colour moves)
+bdisp.dispcontrols            205      233.1  DisplayControls 2,$10,$20,$30
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
