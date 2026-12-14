@@ -257,8 +257,13 @@ Extensions.
 
 The page "Important Fixes & Breaking Changes"
 (`src/content/docs/docs/compared-with-original/important-fixes.mdx`)
-shows one table row per fixed original bug, or per group of fixes that a
-reader should see as one change. The rows are in
+shows one table row per fixed original bug that a program or its author
+can notice in the language, the compiler's results or the libraries, or
+per group of fixes that a reader should see as one change. A fix in TED,
+and a fix without a visible effect (a leak, a wrong free size, a case
+only under out of memory or a read error), has no row and no entry on
+the pages of fixed bugs; it keeps its entry in `docs/*/deviations.md`
+and its issue. The rows are in
 `data/fixoverview.yaml`; the component `FixOverview`
 (`src/components/FixOverview.astro`, `src/lib/fix-overview.mjs`) renders
 them (`<FixOverview part="levels" />`, `part="breaking"`,
@@ -325,7 +330,9 @@ parts:
   prints, or a stop); level 2 a difference a user may notice while the
   program still does its job (sound, timing, display details, the order
   or form of output). A new runtime error (3) ranks above a new compile
-  error (4) because it is harder to foresee. A level-3 sentence names the
+  error (4) because it is harder to foresee. Level 5, "Now works", is
+  something that failed with the original and works with the port; it
+  can never affect a program negatively. A level-3 sentence names the
   runtime error in at most five words. Quote every text value.
 
   `short` is the row's sentence in the table: one short sentence (about

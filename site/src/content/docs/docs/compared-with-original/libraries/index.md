@@ -94,7 +94,7 @@ lists, one sentence each with a link to its issue. Every fix is marked
 with its level, which says what it can change in a program that ran
 correctly with the original. The table on
 [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by these levels.
+lists the fixed bugs of all these pages by these levels.
 
 The outputs shown were recorded in an emulator: the original is the
 program compiled with the libraries of the Blitz Basic 2 CD, the port the

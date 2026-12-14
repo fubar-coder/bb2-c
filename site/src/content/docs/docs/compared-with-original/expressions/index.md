@@ -35,7 +35,7 @@ results side by side, is described on the sub-page
 and what these rules change in a program, theme by theme, on
 [Type system changes](/docs/compared-with-original/expressions/type-system-changes/).
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by what they can change in a program.
+lists the fixed bugs of all these pages by what they can change in a program.
 
 The outputs shown were recorded in an emulator. The original is Blitz
 Basic 2 built from its published source, with the libraries of the Blitz
