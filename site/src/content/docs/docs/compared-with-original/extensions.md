@@ -184,7 +184,8 @@ AmiBlitz3's libraries, and with them AmiBlitz3's `LoadShape`.
 The port's editor is TED 1.1, the editor of Blitz Basic 2, and behaves
 like it, with two additions: three keys work across lines, and the mouse
 wheel scrolls the text. Both are described with the other keys of the
-editor in [Editing text](/docs/editor/editing/).
+editor in [Typing and moving around](/docs/editor/editing/). It also
+draws a short move of the scroll bar faster than the original.
 
 ### Return, Del and Backspace at the ends of a line {#return-del-backspace}
 
@@ -232,6 +233,18 @@ driver that reports it as NewMouse drivers do, and in an emulator such
 as Amiberry with the wheel of the PC's mouse.
 
 Issue: [Home/End/PgUp/PgDn and the mouse wheel (#1378)](https://github.com/fubar-coder/bb2-c/issues/1378).
+
+### Short moves of the scroll bar {#short-scroll-moves}
+
+The original editor draws the whole page of text again whenever the top
+line of the screen changes: for every step of the vertical scroll bar's
+knob, and when GOTO, a search or TOP and BOTTOM move the text. In the
+port, when the text moves by fewer rows than the screen holds, the
+editor scrolls it and draws only the rows that come in, so the text
+follows the knob faster. A jump of a whole screen or more draws the page
+again. What the screen shows afterwards is the same as in the original.
+
+Issue: [The vertical scrollbar redraws the whole text for a move of a few rows (#1386)](https://github.com/fubar-coder/bb2-c/issues/1386).
 
 ## The debugger module {#the-debugger-module}
 

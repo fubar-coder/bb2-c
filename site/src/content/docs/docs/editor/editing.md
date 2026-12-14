@@ -69,7 +69,9 @@ Holding the button down and dragging marks a block
 
 The vertical scroll bar at the right of the text moves through the
 lines of the source, the horizontal one below the text through the
-columns. Drag the knob, and the cursor goes along.
+columns. Drag the knob, and the cursor goes along. When the text moves
+by only a few rows, the editor scrolls it and draws only the rows that
+come in; a jump of a whole screen or more draws the page again.
 
 With a wheel mouse, each notch of the wheel scrolls the text by three
 lines, as long as there is text beyond the screen. The cursor stays in
