@@ -612,10 +612,6 @@ Issue: [A ~ inside a string literal started a constant expression (#966)](https:
 
 ### Statements {#statements}
 
-| What was wrong | Now | Issue |
-|---|---|---|
-| In a line typed in the debugger's direct mode (EXECUTE), an empty statement (a blank line, a `:` or a doubled colon), a label or an assembler instruction made the compiler write the rest of the line over the end of the program. What then ran was the part of the line before that statement, followed by what the previous line had left: a blank line ran the previous line again, and `a=a+10::a=a+100` never added 100. As the first line, such a statement ran the memory behind the program, which crashed. After that, a program that ran off its end no longer stopped with "End of Program". | Such a statement compiles to nothing, and the line runs as typed: after `a=a+1`, two blank lines leave `a` alone, where the original added 2 more. | [#1270](https://github.com/fubar-coder/bb2-c/issues/1270) |
-
 #### `For` with a string variable {#for-string}
 
 The original refused a local string variable as the variable of a `For`
@@ -759,10 +755,6 @@ Issue: [An array field's element count of 65536 or more is taken modulo 65536 wi
 
 ### Paths and include files
 
-| What was wrong | Now | Issue |
-|---|---|---|
-| `IncBin` kept a file or directory in use after an error. | It is closed. | [#38](https://github.com/fubar-coder/bb2-c/issues/38) |
-
 #### Paths that are too long {#path-too-long}
 
 The original copied paths into buffers of a fixed size without a limit.
@@ -802,8 +794,6 @@ Issues:
 |---|---|---|
 | A one-line macro with a colon right after its name, `Macro a:1:End Macro`, expanded to a text starting with a colon. | `!a` expands to `1`. | [#942](https://github.com/fubar-coder/bb2-c/issues/942) |
 | An error inside a macro definition could crash the compiler. | The error is shown. | [#965](https://github.com/fubar-coder/bb2-c/issues/965) |
-| A compile error on a line that came from a macro kept the memory of the expanded line, in a nested macro also that of the outer one, until the next compile or for good. | The memory is freed with the error. | [#1203](https://github.com/fubar-coder/bb2-c/issues/1203) |
-| A line typed in the debugger's direct mode that used a macro kept the memory of the expanded line until the next macro or compile, and for good if blitz2 ended first. | The memory is freed once the line is compiled. | [#1204](https://github.com/fubar-coder/bb2-c/issues/1204) |
 | A macro whose last line ended in some commands or operators (`NOT`, `OR`, `MOD`, `Print`, `Len` and others) kept a colon at its end, so a calling line that went on after the macro, as in `c = !m b` with the text `NOT`, gave "Syntax Error". | The macro text ends without the colon. | [#1206](https://github.com/fubar-coder/bb2-c/issues/1206) |
 | The blank between a macro call and the rest of its line was dropped, so a macro text ending in a letter or digit was glued to the next name or number: `!mw b` with the text `!mq` became `!mqb` ("Macro not Found" or another macro). | The blank is kept. | [#1207](https://github.com/fubar-coder/bb2-c/issues/1207) |
 
@@ -866,8 +856,6 @@ Issues:
 
 | What was wrong | Now | Issue |
 |---|---|---|
-| The last constant of a resident pointed behind the resident, so every compile freed memory that did not belong to it. | The list ends where it should. | [#34](https://github.com/fubar-coder/bb2-c/issues/34) |
-| Resident files contained bytes nobody had set, so CREATE RESIDENT gave a different file each time. | Those bytes are zero. | [#970](https://github.com/fubar-coder/bb2-c/issues/970) |
 | A resident with a `NewType` without fields lost the types, macros and constants behind it when it was loaded. | Everything is loaded as defined. | [#35](https://github.com/fubar-coder/bb2-c/issues/35) |
 | A resident with a macro text of 32767 bytes or more loaded the definitions behind it from the wrong place. | It is written and loaded correctly. | [#995](https://github.com/fubar-coder/bb2-c/issues/995) |
 | Two residents that defined the same constant with different values were never noticed, and the first resident's value was used silently. | The compiler gives the warning "Clash in Residents" with the name of the constant ([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)) and still uses the first value. | [#36](https://github.com/fubar-coder/bb2-c/issues/36) |
@@ -877,7 +865,6 @@ Issues:
 | What was wrong | Now | Issue |
 |---|---|---|
 | After a line with a calculation on a character constant, such as `MOVE.w #">"*8,d0`, a `#" "` on the lines before it could become 0. | Character constants are read correctly on every line. | [#343](https://github.com/fubar-coder/bb2-c/issues/343) |
-| An inline assembler expression of 240 characters or more in a macro or include was freed with a wrong size. | It is freed correctly. | [#1](https://github.com/fubar-coder/bb2-c/issues/1) |
 | `PutReg` into a local variable of a `Statement` or `Function` stored the register next to the global variables, overwriting 1 to 4 bytes there, and the local kept its old value. | The register is stored into the local, and a program that reads the local afterwards sees its value: GMODPLAY's `GMInitMusic` on the CD reports a failed init of a module, where with the original it always reported success. | [#1202](https://github.com/fubar-coder/bb2-c/issues/1202) |
 
 #### An operand that is too long {#operand-too-long}
