@@ -114,7 +114,7 @@ TEST_CASE("a full header: every field", "[xtra][ab3]")
     CHECK(text(XTRA_F_RES0 + 1) == "all.res");
     CHECK(text(XTRA_F_RES0 + 2) == "");
     CHECK(x.buf[XTRA_BUF_STRING] == 20000);
-    CHECK(x.buf[XTRA_BUF_OBJECT] == 32768);     // not in the header: the port's default
+    CHECK(x.buf[XTRA_BUF_OBJECT] == 16384);     // not in the header: Blitz 2's
     CHECK(x.sw[XTRA_SW_MAKE_SMALLEST] == XTRA_ON);
     CHECK(x.ab3.func_optimize == 1);
     CHECK(x.ab3.version[0] == 3);

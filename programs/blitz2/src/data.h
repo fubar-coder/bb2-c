@@ -247,8 +247,8 @@ void warnopt_step(void);
    labels maxpc..stringwork are the StringInfo LongInt fields). */
 extern struct StringInfo optreqsg1, optreqsg2, optreqsg3, optreqsg4,
     optreqsg5, optreqsg6, optreqsg7, optreqsg8, optreqsgz, optreqsgy;
-#define maxpc      (optreqsg1.LongInt)  /* Object Buffer, 32768 */
-#define maxlib     (optreqsg2.LongInt)  /* Libs Buffer, 98304 */
+#define maxpc      (optreqsg1.LongInt)  /* Object Buffer, 16384 */
+#define maxlib     (optreqsg2.LongInt)  /* Libs Buffer, 32768 */
 #define maxdata1   (optreqsg3.LongInt)  /* System Buffer, 4096 */
 #define maxdata2   (optreqsg4.LongInt)  /* Data Buffer, 4096 */
 #define macrolen   (optreqsg5.LongInt)  /* Macro Buffer, 8192 */
