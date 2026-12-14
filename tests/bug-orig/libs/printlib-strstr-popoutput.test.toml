@@ -1,0 +1,9 @@
+# printlib-strstr-popoutput.test.bas (#1412, an open bug):
+# what NPrint prints is the observation of the output; the "b" printed
+# after PopOutput goes to Str$'s handler, in the port as in the original
+
+[asserts]
+output = "== \"a\nb\nc\n\""
+
+[deviations."libs=cd"]
+output = "== \"a\nc\n\""
