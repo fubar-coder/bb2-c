@@ -2,7 +2,8 @@
 ; column makes TED reopen its screen right after blitz2 hands it the
 ; start file (showmice in .tomain).  blitz2 under inject (alerts
 ; answered), a source with a label; the chip allocations of 20000..45000
-; bytes after the first (the start's bit map) fail, so the reopen fails.
+; bytes after the first (the start's bit map) fail, so the reopen fails
+; (one allocation: TED's own interleaved bit map since c45589fb4).
 ; Correct: the alert "Not enough memory for operation!", TED ends with
 ; return code -1, which the program returns (decision "The TED-alone
 ; bug-orig scripts under TED as master", (A)); the original goes on
@@ -14,7 +15,7 @@
 ; @file bo.bas ".a\n"
 ; @source F bo.bas
 ; @command TEDAB:tools/inject alerts allocfail=20000-45000/chip+1 blitz2:blitz2 @FILE@
-; @expect stdout "inject: allocfail: 5 allocations failed"
+; @expect stdout "inject: allocfail: 1 allocations failed"
 ; @expect stdout "inject: alert: Not enough memory for operation!"
 ; @expect stdout "inject: rc=-1"
 timeout 20
