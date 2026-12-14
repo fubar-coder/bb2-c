@@ -466,6 +466,17 @@ pictures):
 * The window opens on the Workbench screen while TED runs a program
   (TED's `openio`): the test drivers find it by its title; the help in
   the title is accepted as "TITLE - ..." by both drivers.
+* #1387: `MoveWindow` and `SizeWindow` are deferred, and the module
+  asked for the missing height at every output until Intuition had
+  carried out the first request. On Kickstart 1.3 (carried out only
+  after several traced lines) TRC made the window grow far past the
+  bottom of the screen; on 3.1 the window became 62 pixels high at a stop
+  (two requests: three source lines) and 126 with TRC. The fix asks once
+  and keeps the size asked for while it is pending (`dbg_grow_ask` in the
+  core), at most the screen's height; the size asked for is three source
+  lines and the message line (the 3.1 window at a stop, which
+  `debugger_flow` and `debugger_include` read), not the one source line
+  of D7.
 
 ## Answers after task 1.1 (2026-12-14)
 

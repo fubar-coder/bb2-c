@@ -250,6 +250,33 @@ void dbg_msgrow(struct dbgm *m, int nrows, int cols, const char *text)
     setrow(&m->row[nrows], text ? DBGM_MSG : DBGM_EMPTY, text ? text : "", len, -1, cols);
 }
 
+/* ------------------------------------------------------------ the size */
+
+int dbg_grow_ask(struct dbg_grow *g, int top, int h, int need, int sh, int *dmove, int *dsize)
+{
+    int bt, bh, want, nt;
+
+    *dmove = *dsize = 0;
+    if (g->pend && h == g->h)
+        g->pend = 0;                    /* carried out */
+    bt = g->pend ? g->top : top;
+    bh = g->pend ? g->h : h;
+    want = need < sh ? need : sh;
+    if (bh >= want)
+        return 0;
+    nt = bt;
+    if (nt + want > sh)
+        nt = sh - want;
+    if (nt < 0)
+        nt = 0;
+    *dmove = nt - bt;
+    *dsize = want - bh;
+    g->pend = 1;
+    g->top = nt;
+    g->h = want;
+    return 1;
+}
+
 /* ------------------------------------------------------------ the gadgets */
 
 const char *const dbg_glabel[DBG_NGAD] = {

@@ -5,6 +5,7 @@
 #   history  the ring of executed statements, << and >>, the level test
 #   rows     the rows of the window's text model
 #   gadgets  the labels, the title with the help per gadget, the hit test
+#   size     the growth of the window for its text (#1387)
 set(DBG_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../src/core)
 add_library(defaultdbug_core_host STATIC ${DBG_CORE}/dbgcore.c)
 set_target_properties(defaultdbug_core_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
@@ -12,7 +13,7 @@ target_compile_options(defaultdbug_core_host PRIVATE -Wall -Wextra -pedantic)
 own_warnings(defaultdbug_core_host)
 target_include_directories(defaultdbug_core_host PUBLIC ${DBG_CORE})
 
-foreach(t detok history rows gadgets)
+foreach(t detok history rows gadgets size)
 	add_executable(test_defaultdbug_${t} test_${t}.cpp)
 	target_link_libraries(test_defaultdbug_${t} PRIVATE defaultdbug_core_host snitch::snitch)
 	target_compile_options(test_defaultdbug_${t} PRIVATE -Wall -Wextra)

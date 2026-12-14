@@ -2726,7 +2726,24 @@ Each has a twin `NAME_broken`: the lines of the script with `; @twin
 "TEXT"` get TEXT as their text and a time limit of 5 s, so their
 `dbgtext` must fail ("no row with this text") soon. On a failure teddrive's rescue presses the window's close
 gadget first, which ends the program. `DEBUGGER_TIMEOUT` (default 300)
-limits a session. Kickstart 1.3 is covered by the release checks
+limits a session.
+
+On Kickstart 1.3 (the a500 machine) `teddrive` does not run: `ks13.cmake`
+stages `Blitz2:` and the program as `session.cmake` does and plays steps
+of `memdrv` (`tests/memory/memdrv.c`, [Release checks](#release-checks))
+instead, `DEBUGGER_KS13_TIMEOUT` (default 500) per session:
+
+* `debugger_trace_ks13`: TRC on the endless loop of `trace.bas`: the
+  window grows once from the gadget row and stays inside its screen
+  while the program is traced (`memdrv`'s step `onscreen`, ten seconds;
+  #1387: Kickstart 1.3 carries out `SizeWindow` later, and the module
+  asked for the missing height again at every traced line, until the
+  window reached far past the bottom of the screen), shows the traced
+  line, and its close gadget ends the program;
+* its twin `debugger_trace_ks13_broken`: the lowest bottom edge allowed is
+  30 pixels, so `onscreen` must fail ("the window is outside its screen").
+
+The release checks cover the module on Kickstart 1.3 too
 (`release_start_a500`: `memdrv`'s step `dbgtext` at the runtime error).
 
 ### The launcher tests
@@ -4731,7 +4748,8 @@ The driver is `memdrv` of the memory test (`tests/memory/memdrv.c`): it
 runs on Kickstart 1.3, which `teddrive` (`tests/ted-ab`) does not; for
 these tests it has the steps `type`, `window`, `gadget`, `press`,
 `windows`, `dbgtext` (a row of the debugger window's text model, as
-teddrive's `dbgtext`), `wclose` (the close gadget of a window), `icon` (an icon as `icon.library` reads it), `wbrun` (the
+teddrive's `dbgtext`), `onscreen` (a window stays inside its screen for
+some seconds; `debugger_trace_ks13`), `wclose` (the close gadget of a window), `icon` (an icon as `icon.library` reads it), `wbrun` (the
 default tool of an icon started as Workbench starts a project: the tool
 loaded, a process, a `WBStartup` message with the tool, the project and an
 optional argument; the icon of a tool started as Workbench starts a tool,

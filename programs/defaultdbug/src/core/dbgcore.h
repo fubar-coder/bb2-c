@@ -2,8 +2,8 @@
  * dbgcore.h - the OS-free core of the debugger module defaultdbug: the
  * editor's line list and token list as the module reads them, detokenising
  * a line into a bounded buffer, the column of a statement, the history of
- * executed statements, the level test and the rows of the window's text
- * model.  No AmigaOS header: built for the module (m68k) and for the host
+ * executed statements, the level test, the rows of the window's text
+ * model and the growth of the window.  No AmigaOS header: built for the module (m68k) and for the host
  * tests (programs/defaultdbug/tests/host).
  *
  * The layouts are the ones of the editor and the compiler (on the Amiga
@@ -125,6 +125,32 @@ void dbg_rows(struct dbgm *m, int nrows, int cols, const struct dbg_rec *r, int 
 
 /* the message row (row nrows): text cut to cols */
 void dbg_msgrow(struct dbgm *m, int nrows, int cols, const char *text);
+
+/* ------------------------------------------------------------ the size */
+
+/* growing the window for its text.  MoveWindow and SizeWindow are
+   deferred: Intuition carries them out later (Kickstart 1.3 at its next
+   input event, after several traced lines), and until then the window
+   keeps its old box.  The box asked for is kept while it is pending, and
+   a further request is computed from it, not from the window (#1387) */
+struct dbg_grow {
+    int pend;                   /* a request not yet carried out */
+    int top, h;                 /* the top edge and height asked for */
+};
+
+/* the window with top edge top and height h (as Intuition has them) to
+   the height need, at most the screen's height sh, its bottom inside the
+   screen: the deltas for MoveWindow (*dmove) and SizeWindow (*dsize).
+   Returns 1 when there is something to ask for (the request is then
+   pending), 0 when the window is (or will be) high enough */
+int dbg_grow_ask(struct dbg_grow *g, int top, int h, int need, int sh, int *dmove, int *dsize);
+
+/* the window's box changed by other means (NEWSIZE, a new window):
+   nothing pending */
+static inline void dbg_grow_reset(struct dbg_grow *g)
+{
+    g->pend = 0;
+}
 
 /* ------------------------------------------------------------ the gadgets */
 
