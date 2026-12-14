@@ -114,6 +114,44 @@ Issues:
 * [Format without "-" or "+" lost the sign (#237)](https://github.com/fubar-coder/bb2-c/issues/237)
 * [Format with too many digits printed "?" and only spaces (#238)](https://github.com/fubar-coder/bb2-c/issues/238)
 
+## Output after `Str$`
+
+### `PopOutput` after `Str$` lost all later output {#str-popoutput}
+
+`Str$` and `UStr$` turn a number into a string. `PopOutput` goes back to
+the output channel that was set before the last `WindowOutput`,
+`FileOutput` or `DefaultOutput`.
+
+**What happened.** In the original, every `Str$` and `UStr$` left two
+entries on the stack of output channels, the last one its own internal
+handler. A `PopOutput` after a `Str$` therefore did not go back to the
+channel the program had set but made that handler the output: everything
+printed afterwards went into the string work area and never reached the
+console, the file or the window.
+
+```
+NPrint "a"
+DefaultOutput
+a$=Str$(5)
+PopOutput
+NPrint "b"
+NPrint "c"
+```
+
+The original prints only `a`; the port prints `a`, `b` and `c`.
+
+**With the port.** `Str$` and `UStr$` leave the stack of output channels
+as they found it, and `PopOutput` goes back to the channel the program
+set. A program that calls `PopOutput` without a channel of its own to go
+back to (it relied on the entries `Str$` left) now stops with "No Output
+channel to pop!" when runtime error checking is on; the original lost its
+output there.
+
+**What to change.** Call `PopOutput` only after a `WindowOutput`,
+`FileOutput` or `DefaultOutput` of your own.
+
+Issue: [A PopOutput after Str$ made Str$'s handler the output (#1412)](https://github.com/fubar-coder/bb2-c/issues/1412).
+
 ## Other fixes {#other-fixes}
 
 In the lists of this part, each point says first what the original did
