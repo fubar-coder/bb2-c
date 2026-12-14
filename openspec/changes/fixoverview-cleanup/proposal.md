@@ -25,11 +25,9 @@ pages too.
   and the group "Type System Changes" stay.
 - The pages of fixed bugs lose the entries (sections, table rows, list
   points) of every removed issue.
-- #1018 stays (the user: it stays at level 5,
-  because it is important), as a level-5 row. Its row is now level 4 under Editor;
-  it leaves the Editor topic and its entry goes to `language.md` or
-  wherever its compiler part belongs. Whether its severity number changes
-  is an open point (design, "Open points").
+- #1018 stays (the user: it stays under level 5, as it is important). Its row is level 4 under Editor and keeps its level 4
+  (decision of 2026-12-14); it leaves the Editor topic
+  and its entry goes to `language.md`, where its compiler part belongs.
 - Level 5 is renamed "Now works", text: "Something that failed with the
   original, such as a crash, a hang or a wrong result, now works. A
   program that never met the bug behaves as before."
