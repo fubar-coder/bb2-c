@@ -3,7 +3,7 @@ title: Extensions
 description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
   faster, the animations LoadShape loads, windows in the Workbench's
-  colours, the editor's keys across lines and
+  colours, the original's products, the editor's keys across lines and
   mouse wheel, the debugger module, and the forms the original refused that
   fixes of bugs compile.
 sidebar:
@@ -40,6 +40,9 @@ One addition of the libraries changes how existing programs look: a
 window with the pens `-1,-1` takes the Workbench's colours on every
 Kickstart
 ([Windows in the Workbench's colours](#windows-in-the-workbenchs-colours)).
+Two new functions give the original's long and quick products that do
+not fit, for programs that depend on them
+([The original's products](#the-originals-products)).
 The editor splits and joins lines with Return, Del and Backspace and
 scrolls with the mouse wheel ([The editor](#the-editor)). The debugger
 module, the window that shows a program stopped with runtime error
@@ -215,6 +218,25 @@ reference describes the pens with `Window`
 ([windowslib](/docs/libraries/commands/windowslib/#window)) and
 `MenuColour`
 ([menuslib](/docs/libraries/commands/menuslib/#menucolour)).
+
+## The original's products {#the-originals-products}
+
+The original multiplied longs and quicks wrongly when the product did not
+fit: it added part of the lost high bits back into the result. The port
+fixed that
+([lmullib](/docs/compared-with-original/libraries/commands/lmullib/#old-products)),
+which changes the numbers of a program that lets a product overflow on
+purpose, such as its own random number generator `seed=seed*69069+1`.
+The library `bb2mullib`, new in the port, gives such a program the
+original's products back: `LMulBB2(a,b)` for longs and `QMulBB2(a,b)`
+for quicks run the original's multiplication routines unchanged and take
+about as long as the original's `*`. `seed=LMulBB2(seed,69069)+1` gives
+the original's sequence; the `*` operator keeps the port's products.
+
+The command reference describes both
+([bb2mullib](/docs/libraries/commands/bb2mullib/)).
+In [AB3 mode](/docs/ab3-mode/) a program uses AmiBlitz3's libraries,
+which have no `bb2mullib`.
 
 ## The editor {#the-editor}
 

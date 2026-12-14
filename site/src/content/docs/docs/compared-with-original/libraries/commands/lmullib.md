@@ -31,10 +31,26 @@ otherwise.
 
 A program that lets a long or quick product overflow on purpose and needs
 the same numbers as with the original, for example a random number
-generator, can compute them with these two functions. Each multiplication
-inside them has factors below 65536, which the original and the port both
-compute exactly, so they give the original's products with either
-library. A call is much slower than the `*` operator.
+generator, calls the functions `LMulBB2` (longs) and `QMulBB2` (quicks)
+of the port's library
+[bb2mullib](/docs/libraries/commands/bb2mullib/)
+([#1036](https://github.com/fubar-coder/bb2-c/issues/1036)). They run the
+original's multiplication routines unchanged, so they give its products
+for all factors, and a call takes about as long as the original's `*`:
+
+```
+seed=LMulBB2(seed,69069)+1   ; the original's seed=seed*69069+1
+NPrint LMulBB2(196608,30000) ; 1603272705, as with the original
+```
+
+The `*` operator keeps the port's products.
+
+The original's own libraries and the libraries of
+[AB3 mode](/docs/ab3-mode/) have no `bb2mullib`. There these two Blitz
+functions give the same products. Each multiplication inside them has
+factors below 65536, which the original and the port both compute
+exactly, so they give the original's products with either library. A
+call is much slower than the `*` operator.
 
 ```
 ; a*b as the original gave it, for longs

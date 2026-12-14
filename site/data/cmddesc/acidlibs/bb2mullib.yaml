@@ -1,0 +1,18 @@
+"LMulBB2":
+  text: The product of the two longs as the original Blitz Basic 2 computed `a*b`, also when it does not fit in a long.
+  notes: |
+    When the product does not fit, the result differs from the port's
+    `a*b` by up to 65534 in magnitude: `LMulBB2(196608,30000)` gives
+    1603272705, `196608*30000` gives 1603272704. A product that fits is
+    the same.
+
+    The original's random number generator `seed=seed*69069+1` is
+    `seed=LMulBB2(seed,69069)+1`: from 4711 it gives 325384060, then
+    -1612219560.
+"QMulBB2":
+  text: The product of the two quicks as the original Blitz Basic 2 computed `a*b`, also when the product of the whole parts does not fit.
+  notes: |
+    When the product of the whole parts is 65536 or more, the result is
+    up to 0.25 larger in magnitude than the product with the bits that
+    do not fit cut off: `QMulBB2(300,300)` is `$5F90.0001`. Long
+    arguments are converted to quicks first.
