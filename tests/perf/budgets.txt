@@ -909,6 +909,18 @@
 # 18778.7 -> 18539.7, binput.rawstatus 148.5 -> 146.1, binput.joyb 180.7
 # -> 178.0. binput.volume (207.1 -> 204.6) and bmath.mixmulc (192.8 ->
 # 190.8) keep theirs (the rule gives no lower value).
+# bdisp.dispscroll to bdisp.dispcontrols (new, perf-hot-path-coverage task
+# 4.1): DisplayScroll, DisplayRainbow and DisplayRGB on an ECS CopList with
+# smooth scrolling and a per line custom area of 8 longs (InitCopList
+# 1,44,256,$10003,8,8,-8), CustomColors and DisplayControls on one with 20
+# custom instructions; neither is shown, the a500's ECS lists take all five.
+# From five runs of main 9bf554d00 plus the task (2026-12-14; the largest
+# spread 1.8 cycles, within the margin): dispscroll 165337.5, disprainbow
+# 73070.7, disprgb 1041.9, customcolors 2507.3, dispcontrols 309.6. The
+# targets from two runs of perf_bdisp.pass with the tag orig (the same
+# values both times); the port is 1.50, 1.11, 1.67, 1.66 and 1.33 times the
+# original (reports/step3.md). The four lines before them measured before
+# (two runs) and after: the largest change +2.0 (dispbitmapxy).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -987,6 +999,11 @@ bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
 bdisp.dispbitmapxy            717      710.0  DisplayBitMap 0,0,8,8
 bdisp.dispsprite             948~4      965.5  DisplaySprite 0,0,100,100,0
 bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
+bdisp.dispscroll           166994   110013.4  DisplayScroll 1,&dx(0),&dy(0) (an ECS CopList with smooth scrolling, 256 lines, a BPLCON1 and two modulo moves per line)
+bdisp.disprainbow           73805    65988.0  DisplayRainbow 1,1,1 (a colour move per line from a palette of 256 colours, 255 lines)
+bdisp.disprgb                1056      623.9  DisplayRGB 1,1,100,15,8,1 (one line)
+bdisp.customcolors           2536     1508.5  CustomColors 2,0,100,0,0,8 (a wait and 8 colour moves)
+bdisp.dispcontrols            316      233.1  DisplayControls 2,$10,$20,$30
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
