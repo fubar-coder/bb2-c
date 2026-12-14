@@ -50,8 +50,12 @@ per row, with the borderline rows marked `out`, #1018 `keep`).
 - **`running-blitz2.md`.** With the 19 blitz2 rows (10 out and 9
   borderline) gone only #1190 is left. One entry or none: the page is
   dissolved the same way (entry to `language.md` or
-  `compiled-programs.md`, alias, `FIXPAGES`, spec list). Decided when the
-  data is edited; if two or more entries remain it stays.
+  `compiled-programs.md`, alias, `FIXPAGES`, spec list). Done: only #1190
+  remained; its entry went to `language.md` ("The compiler's memory"), the
+  page's section on the debugger module, which describes an extension of
+  the port, to `extensions.md`, and the page's URLs are aliases of
+  `language.md`, whose `anchorMoves` send `the-debugger-module` to
+  `extensions`.
 - **#1018.** Stays as a row. It leaves the Editor topic; its entry moves
   from `editor/#latin1-in-strings` to the page of its compiler part
   (`language.md`), and the `anchorMoves` of the alias page that names
@@ -79,13 +83,11 @@ per row, with the borderline rows marked `out`, #1018 `keep`).
 
 ## Open points
 
-- #1018's severity: the user's quote is "Das sollte unter Stufe 5
-  bleiben"; the brief says "stays, as a level-5 row", but the data row is
-  level 4 (a compile error). Task 3.1 first asks the coordinator whether
-  the number becomes 5; until then the row keeps its level 4 and loses
-  only its Editor topic.
-- Topic for #1018 after Editor: Compiler or Strings (classification: "a
-  language change"); taken by the site-writer, named in the report.
+- #1018's severity: decided by the user on 2026-12-14, "Stufe 4
+  belassen": the row keeps its level 4 and loses only its Editor topic.
+- Topic for #1018 after Editor: Strings, taken by the site-writer (its
+  entry is in the group "Strings in the source" of `language.md`); its
+  `library` is "Compiler, literallib".
 - Whether the new purpose (levels 1-4) belongs in `decisions.md`: the user
   said not to record it as general.
 - The `Purpose` section of `site/fix-overview` cannot be changed by a

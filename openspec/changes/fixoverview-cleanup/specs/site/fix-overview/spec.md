@@ -21,9 +21,8 @@ The page "Important Fixes & Breaking Changes" under `compared-with-original/` SH
 The pages of fixed original bugs SHALL be pages directly under
 `compared-with-original/`: `language`, `expressions` (with its sub-page
 `type-system`), `compiled-programs` and `libraries` (with its groups
-`commands/`, `userlibs/` and `amigaos`); the page `running-blitz2`
-only while it holds two or more entries. There SHALL be no `editor` page, no
-`fixed-bugs/` and no `new-errors/` section. They SHALL
+`commands/`, `userlibs/` and `amigaos`). There SHALL be no `editor` page,
+no `running-blitz2` page, no `fixed-bugs/` and no `new-errors/` section. They SHALL
 stay the detail articles and SHALL link to the overview; a row's link
 SHALL lead to the section or list section of its fix, named by the row's
 `page` (relative to `compared-with-original/`) and `anchor`.
@@ -35,6 +34,10 @@ SHALL lead to the section or list section of its fix, named by the row's
 #### Scenario: The old editor URL
 - **WHEN** a reader opens `/docs/compared-with-original/editor/`
 - **THEN** the page forwards to `extensions`, which holds the editor's extensions
+
+#### Scenario: The old page Running blitz2
+- **WHEN** a reader opens `/docs/compared-with-original/running-blitz2/`
+- **THEN** the page forwards to `language`, which holds its one remaining fix, and its anchor of the debugger module forwards to `extensions`
 
 ### Requirement: Five severity levels
 Every row SHALL have exactly one of five severities. Levels 1 to 4 answer

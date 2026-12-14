@@ -27,10 +27,9 @@ Entries leave the pages too: "Einträge auch von den Seiten entfernen".
 - The pages of fixed bugs lose the entries (sections, table rows, list
   points) of every removed issue.
 - #1018 stays (the user: "Das sollte unter Stufe 5 bleiben, da das
-  wichtig ist."), as a level-5 row. Its row is now level 4 under Editor;
-  it leaves the Editor topic and its entry goes to `language.md` or
-  wherever its compiler part belongs. Whether its severity number changes
-  is an open point (design, "Open points").
+  wichtig ist."). Its row is level 4 under Editor and keeps its level 4
+  (the user, 2026-12-14: "Stufe 4 belassen"); it leaves the Editor topic
+  and its entry goes to `language.md`, where its compiler part belongs.
 - Level 5 is renamed "Now works", text: "Something that failed with the
   original, such as a crash, a hang or a wrong result, now works. A
   program that never met the bug behaves as before."
