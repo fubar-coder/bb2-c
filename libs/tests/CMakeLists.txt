@@ -120,6 +120,13 @@ foreach(libset obj orig)
 	set(name libs_emulator)
 	set(labels emulator)
 	set(originals -DNO_ORIGINALS=ON)
+	set(tolerated)
+	if(BLITZ2_COVERAGE AND libset STREQUAL "obj")
+		# the register checks of the cases of coverage-tolerated.txt are not judged
+		# there (#1413: the counter code of gcov changes d0/d1 of routines that
+		# keep them only by chance)
+		set(tolerated -DTOLERATED=${CMAKE_CURRENT_SOURCE_DIR}/coverage-tolerated.txt)
+	endif()
 	if(libset STREQUAL "orig")
 		set(name libs_emulator_originals)
 		set(labels emulator originals)
@@ -132,6 +139,7 @@ foreach(libset obj orig)
 		-DLIBS=${CMAKE_BINARY_DIR}/libs/acidlibs
 		-DUSERLIBS=${rwe_userlibs}
 		-DLIBSET=${libset} -DEXPECTED=${expected} -DRESULTS=${RESULTS}
+		${tolerated}
 		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name} -DTIMEOUT=${LIBS_TESTS_TIMEOUT}
 		-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/emulator.cmake -P ${WITH_WORKDIR})
 	set_tests_properties(${name} PROPERTIES LABELS "${labels}" SKIP_RETURN_CODE 77

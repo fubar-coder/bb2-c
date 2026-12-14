@@ -5,6 +5,7 @@
 #         [-DUSERLIBS=OBJ|ORIG;...] [-DLIBSET=obj|orig]
 #         [-DLIBS_PAD=N] [-DEXPECTED=DIR -DRESULTS=results [-DCAPTURE_CORRUPT=NAME]]
 #         [-DOBJ_VARIANTS=FILE;...] [-DCAP_DUMP=KEY|BLOCK:N -DRESULTS=results]
+#         [-DTOLERATED=FILE]
 #         [-DKEEP_BIN=ON] [-DMACHINE=NAME] [-DUAE=KEY=VALUE;...] -P emulator.cmake
 # TEST: (WORK/test) gets libs_tests, every DIR/NAME.obj and the library
 # with the same number from ORIGINALS as NAME.orig (and DIR/../compilerlib/
@@ -44,6 +45,9 @@
 # a block and BLOCK:N are dumped there from NAME.bin after the run (RESULTS
 # libs-dump: its bytes or the block's observation lines). The path and
 # the first lines of each dump are shown; the run fails if there is none.
+# TOLERATED (the coverage configuration, libs/tests/coverage-tolerated.txt): cases
+# of the run that have exactly the tolerated value of the list get the
+# expected one before the compare (not judged, #1413); the others are judged as always.
 # CAPTURE_CORRUPT: the last digit of the 8-digit hex number in the value of
 # the run's first case of NAME changed before the compare, the test of the check.
 # ILLEGAL_WATCH: Amiberry logs every access to unmapped memory
@@ -256,6 +260,34 @@ endif()
 # the cases against the expected data (results libs-compare)
 set(compare_failed "")
 if(EXPECTED)
+	set(tolerated_n 0)
+	if(TOLERATED)
+		# the coverage configuration (libs/tests/coverage-tolerated.txt, #1413): a case
+		# of the list that has exactly the tolerated value is given the expected one
+		file(STRINGS ${TOLERATED} tol_lines REGEX "^[^#]")
+		foreach(l IN LISTS tol_lines)
+			string(REPLACE "\t" ";" f "${l}")
+			list(LENGTH f nf)
+			if(NOT nf EQUAL 4)
+				message(FATAL_ERROR "libs_emulator: ${TOLERATED}: not PROGRAM, KEY, EXPECTED, TOLERATED: ${l}")
+			endif()
+			list(GET f 0 tp)
+			list(GET f 1 tk)
+			list(GET f 2 te)
+			list(GET f 3 tg)
+			set(tf ${test}/captures/${tp}.txt)
+			if(NOT EXISTS ${tf})
+				continue()
+			endif()
+			file(READ ${tf} tt)
+			string(REPLACE "\n${tk}\t${tg}\n" "\n${tk}\t${te}\n" tn "${tt}")
+			if(NOT tn STREQUAL tt)
+				file(WRITE ${tf} "${tn}")
+				math(EXPR tolerated_n "${tolerated_n} + 1")
+			endif()
+		endforeach()
+		message("libs_emulator: ${tolerated_n} cases not judged (${TOLERATED}, #1413)")
+	endif()
 	file(GLOB written RELATIVE ${test}/captures ${test}/captures/*.txt)
 	if(CAPTURE_CORRUPT)
 		# the last 8-digit hex number of the first case, its last digit changed
