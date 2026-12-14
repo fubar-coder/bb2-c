@@ -928,8 +928,9 @@
 # LoadRGB32 of graphics V39). Palette 3 gets the end mark of its cycle table
 # by a Poke before SetCycle (the original's InitPalette writes none, #229,
 # and its CyclePalette then runs behind the table: a FreeMem alert). Scale
-# copies to a new shape number per call: the original hangs (no end within
-# 900 s) when CopyShape 0,4 : Scale 4,2,2 runs a second time
+# copies to a new shape number per call; a hang of the original with the
+# same shape number, seen while the loop was built, was not reproducible
+# (#1410: probably a crash of #229 before the Poke was in place)
 # (reports/step3.md). From five runs of main 9bf554d00 plus the task: red
 # 172.2, agapalrgb 378.4, cyclepalette 1564.5, mixpalette 5027.1,
 # duplicatepalette 6171.9, dofade 2844.3, xflip 70031.9, scale 31508609.8,
@@ -1269,7 +1270,7 @@ bmisc.mixpalette             5081     3926.1  MixPalette 3,1,2,q1 (8 colours, q1
 bmisc.duplicatepalette       6237     6006.8  DuplicatePalette 3,2 (8 colours)
 bmisc.dofade                 2876     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
 bmisc.xflip                 70736    43300.8  XFlip 3 (16 x 16 x 3)
-bmisc.scale              31823699 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call: the original hangs when a scaled shape is copied over and scaled again)
+bmisc.scale              31823699 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call)
 bmisc.rotate               989411   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
 bmisc.infrontf                128      124.9  InFrontF 4
 bmisc.getasprite             6321     5807.7  GetaSprite 1,2 (16 x 16 x 2)

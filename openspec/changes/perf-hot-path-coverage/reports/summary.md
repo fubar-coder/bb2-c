@@ -14,8 +14,8 @@ design.md, "Decisions of the user", 2).
 Loops not built (design.md P4): `bchunky.p2c320` (`PlanarToChunky` has no
 code, step1.md), `bmisc.agargb` (`AGARGB` is Amiga mode only and needs
 graphics V39, step3.md). `bmisc.scale` copies to a new shape number per
-call: with the same shape the original's session does not end (step3.md,
-"Open points").
+call (a hang of the original with the same shape was not reproducible,
+#1410; step3.md, "Open points").
 
 | Step | Loop | Port | Budget | Target | Ratio | Note |
 |------|------|------|--------|--------|-------|------|

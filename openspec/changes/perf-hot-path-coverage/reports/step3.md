@@ -60,8 +60,11 @@ Set-up checks (design.md P4):
   (31.5 M cycles per call) but the original's session does not end within
   its 900 s when the loop runs more than once; with one iteration it runs
   (17828619.7). With a new shape number per call (`CopyShape 0,10+i :
-  Scale 10+i,2,2`, 4 calls) both run. Not analysed further; see "Open
-  points" below.
+  Scale 10+i,2,2`, 4 calls) both run. The later analysis (#1410,
+  decisions repository `tasks/1410-scale-hang.md`) could not reproduce the
+  hang: the planned loop ends under the original in every form tried; most
+  likely the session crashed by #229 before the end-mark Poke was in
+  place. The loop keeps a new shape number per call.
 * `DoFade` is measured as one `FadeIn 3` under `ASyncFade On` and its 16
   `DoFade` steps per iteration, the value per step (the `FadeIn` is in the
   value, a sixteenth per step, for both).
@@ -171,14 +174,9 @@ Library for the coordinator's issue: rifnslib (FNSWidth).
 
 ## Open points
 
-* **The original's session hangs in a repeated `Scale`** (bmisc, found
-  while building the loop; not analysed). `CopyShape 0,4 : Scale 4,2,2` in
-  a loop of 4 (16 x 16 x 3 into 32 x 32): the orig session (the CD's
-  acidlibs, a500) did not end within its 900 s (`end=timeout`); with 1
-  iteration it ends (17828619.7 cycles for the call), and with a new shape
-  number per call (`CopyShape 0,10+i : Scale 10+i,2,2`) 4 calls end. The
-  port runs all forms. So the original fails when a shape that `Scale`
-  made is the target of `CopyShape` and is scaled again (shapetrixlib's
-  `makeshape`, shapeslib's `CopyShape` or the memory they free are the
-  candidates). Possibly an original bug the port does not have; it needs
-  an analysis before a `BUG(orig)` note and a bug-orig test.
+* **A repeated `Scale` under the original (#1410, not reproducible).**
+  The hang seen while the loop was built (`CopyShape 0,4 : Scale 4,2,2` in
+  a loop of 4) did not recur in the analysis of #1410 (decisions
+  repository `tasks/1410-scale-hang.md`): the original ends in every form
+  tried; the likely cause was #229 before the end-mark Poke was in place.
+  The issue is closed.
