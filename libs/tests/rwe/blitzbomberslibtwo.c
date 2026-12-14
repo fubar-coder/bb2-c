@@ -14,8 +14,11 @@
  * KillInvader with x 0..63, y 0..20 and offsets -256..511; DrawStarField
  * over 60 frames with stars that wrap at line 236, bit numbers 0..15
  * (modulo 8) and a speed of 0; DrawBullet/EraseBullet anywhere on the
- * bitmap.  Not covered: offsets that are negative as words (y*224 >=
- * 32768).
+ * bitmap, and at rows 817 to 819 of a bitmap whose planes lie 32 KB into
+ * a 64 KB region, where y*40 + x/8 and the rows below it pass $7FFF as
+ * words (the index wraps back by 64 KB; observed are the region's first
+ * and last bytes).  Not covered: KillInvader offsets that are negative as
+ * words (y*224 >= 32768).
  */
 #include "rwecmp.h"
 #include <exec/memory.h>
@@ -24,6 +27,8 @@
 #define IMGSZ 8192                      /* KillInvader: table + images */
 #define NSTARS 50
 #define PLANESZ 10240                   /* 256 lines of 40 bytes */
+#define WRAPSZ (65536 + 256)            /* the bullets' wrap: the region */
+#define WRAPWIN 512                     /* its bytes observed at each end */
 
 enum { KILL, STARS, DRAW, ERASE };
 
@@ -32,6 +37,8 @@ static UWORD stars[3 * NSTARS + 1];
 static UBYTE *plane;
 static UBYTE *bplanes[4];
 static UBYTE bitm[8 + 4 * 4];
+static UBYTE *wrap;
+static UBYTE wbitm[8 + 4 * 4];          /* planes at wrap + 32768 + 32*k */
 
 static ULONG pick(ULONG a, ULONG b)
 {
@@ -77,6 +84,17 @@ static void bullet(int idx, UWORD x, UWORD y)
     sameplanes();
 }
 
+/* a bullet on wbitm, whose offsets pass $7FFF as words */
+static void wrapbullet(int idx, UWORD x, UWORD y)
+{
+    ROUT = idx == DRAW ? "DrawBullet" : "EraseBullet";
+    sprintf(VEC, "wrap x %u y %u", x, y);
+    DO1(ENT(LIB, idx, 0), R.d[0] = (ULONG)wbitm; R.d[1] = 0x5a5a0000 | x;
+        R.d[2] = 0x5a5a0000 | y);
+    OBSBYTES("wrap start", wrap, WRAPWIN);
+    OBSBYTES("wrap end", wrap + WRAPSZ - WRAPWIN, WRAPWIN);
+}
+
 int main(int argc, char **argv)
 {
     static const char *names[] = { LIB, NULL };
@@ -96,6 +114,7 @@ int main(int argc, char **argv)
     plane = AllocMem(PLANESZ, MEMF_PUBLIC);
     for (k = 0; k < 4; k++)
         bplanes[k] = AllocMem(PLANESZ, MEMF_PUBLIC);
+    wrap = AllocMem(WRAPSZ, MEMF_PUBLIC);
 
     /* KillInvader: 16 table entries of 16 bytes (+0 and +48 used), the
        images 1024 bytes apart from +1024, offsets around them */
@@ -145,9 +164,30 @@ int main(int argc, char **argv)
         bullet(ERASE, (UWORD)pick(0, 319), (UWORD)pick(0, 253));
     }
 
+    /* the bullets where the offset wraps: y*40 + x/8 from 32680 (row 817)
+       to 32799 (row 819), the last offset without a wrap of its rows
+       32687 (x 56 to 63 of row 817); the rows land in the region's first
+       and last 256 bytes */
+    for (k = 0; k < WRAPWIN; k++) {
+        wrap[k] = (UBYTE)(k * 7 + (k >> 3));
+        wrap[WRAPSZ - WRAPWIN + k] = (UBYTE)(k * 11 + (k >> 4));
+    }
+    for (k = 0; k < 4; k++)
+        *(UBYTE **)(wbitm + 8 + 4 * k) = wrap + 32768 + 32 * k;
+    *(UWORD *)wbitm = 40;
+    wrapbullet(DRAW, 63, 817);
+    wrapbullet(DRAW, 64, 817);
+    wrapbullet(ERASE, 63, 817);
+    wrapbullet(ERASE, 64, 817);
+    for (i = 0; i < 24; i++) {
+        UWORD x = (UWORD)pick(0, 319), y = (UWORD)pick(817, 819);
+        wrapbullet(i & 1 ? ERASE : DRAW, x, y);
+    }
+
     FreeMem(img, IMGSZ);
     FreeMem(plane, PLANESZ);
     for (k = 0; k < 4; k++)
         FreeMem(bplanes[k], PLANESZ);
+    FreeMem(wrap, WRAPSZ);
     return rwe_done(LIB);
 }
