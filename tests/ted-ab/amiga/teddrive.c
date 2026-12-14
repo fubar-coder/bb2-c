@@ -89,6 +89,14 @@
  *                            the pointer (it waits for nothing between the
  *                            buttons), the pointer to X2, Y2, 10 ticks,
  *                            SELECTUP; then as click
+ *   vprop LINE LINES         the knob of the main window's vertical prop
+ *                            gadget (the prop gadget with FREEVERT) to the
+ *                            VertPot that TED reads as line LINE of LINES
+ *                            (VertPot * LINES >> 16 = LINE; NewModifyProp,
+ *                            Intuition draws the knob), then GADGETDOWN and
+ *                            GADGETUP on it queued at once (TED polls
+ *                            VertPot between them without waiting), then
+ *                            idle; the VertPot into the log ("  vertpot N")
  *   smudge X Y               wait idle, then invert the byte of plane 0 at
  *                            pixel X (8 pixels from X & ~7), row Y of the
  *                            screen: a mark that only a redraw of the cell
@@ -874,6 +882,68 @@ static int td_mouse(WORD x1, WORD y1, WORD x2, WORD y2, int drag)
     return ok;
 }
 
+/* vprop LINE LINES: the main window's vertical prop gadget (help above).
+   The VertPot is the smallest with VertPot * LINES >> 16 = LINE (LINES at
+   most 65535).  GADGETDOWN and GADGETUP are queued at once as the buttons
+   of a click: TED's gadget loop polls VertPot, moves to its line, and ends
+   at the GADGETUP */
+static int td_vprop(LONG line, LONG lines)
+{
+    struct Window *tw;
+    UBYTE *tt;
+    struct Gadget *g = 0, *x;
+    struct PropInfo *pi = 0;
+    ULONG lock, pot;
+    int ismain = 0, ok;
+
+    if (lines < 1 || lines > 65535 || line < 0 || line >= lines) {
+        td_why = "vprop: LINE is 0 to LINES - 1, LINES 1 to 65535";
+        return 0;
+    }
+    if (!td_wait(W_IDLE, 0, 0)) return 0;
+    if (!td_gettarget(&tw, &tt, &ismain) || !ismain) {
+        td_why = "the target is not the main window";
+        return 0;
+    }
+    lock = LockIBase(0);
+    if (rc_valid(tw))
+        for (x = tw->FirstGadget; x; x = x->NextGadget)
+            if ((x->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && x->SpecialInfo
+                && (((struct PropInfo *)x->SpecialInfo)->Flags & FREEVERT)) {
+                g = x;
+                pi = (struct PropInfo *)x->SpecialInfo;
+                break;
+            }
+    UnlockIBase(lock);
+    if (!g) {
+        td_why = "no vertical prop gadget in the main window";
+        return 0;
+    }
+    pot = ((ULONG)line * 65536UL + (ULONG)lines - 1) / (ULONG)lines;
+    if (pot > 0xFFFF)
+        pot = 0xFFFF;
+    NewModifyProp(g, tw, 0, pi->Flags, pi->HorizPot, pot, pi->HorizBody, pi->VertBody, 1);
+    rc_cat("  vertpot ");
+    rc_dec((LONG)pot);
+    rc_cat("\n");
+    td_flush();
+    td_settled = 0;
+    Forbid();                           /* both queued before the program runs */
+    ok = td_send(tw, tt, IDCMP_GADGETDOWN, 0, 0, g)
+        && td_send(tw, tt, IDCMP_GADGETUP, 0, 0, g);
+    Permit();
+    if (!ok) {
+        td_why = "window gone or no message buffer";
+        return 0;
+    }
+    if (!td_replied(td_timeout)) {
+        td_why = "message not replied";
+        return 0;
+    }
+    td_flush();
+    return td_wait(W_SETTLE, 0, 0);
+}
+
 /* smudge X Y: the byte of plane 0 of the program's screen at pixel X (eight
    pixels from X & ~7), row Y inverted: a mark that only a redraw of that
    cell removes (a dump decodes the cell as unknown, a middle dot) */
@@ -1525,6 +1595,8 @@ static int td_command(int ac, char **av)
     if (!strcmp(av[0], "drag") && ac == 5)
         return td_mouse((WORD)td_number(av[1], 10), (WORD)td_number(av[2], 10),
                         (WORD)td_number(av[3], 10), (WORD)td_number(av[4], 10), 1);
+    if (!strcmp(av[0], "vprop") && ac == 3)
+        return td_vprop(td_number(av[1], 10), td_number(av[2], 10));
     if (!strcmp(av[0], "smudge") && ac == 3)
         return td_smudge(td_number(av[1], 10), td_number(av[2], 10));
     if (!strcmp(av[0], "win") && ac == 2) {

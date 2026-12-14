@@ -341,6 +341,9 @@ TEST_CASE("lint", "[lint]")
     CHECK(lint("click 100\n", &n) == "line 1: click: 1 arguments\n");
     CHECK(lint("drag 1 2 3\n", &n) == "line 1: drag: 3 arguments\n");
     CHECK(lint("smudge x 1\n", &n) == "line 1: smudge: bad number 'x'\n");
+    CHECK(lint("vprop 7 189\n", &n) == "");
+    CHECK(lint("vprop 7\n", &n) == "line 1: vprop: 1 arguments\n");
+    CHECK(lint("vprop 7 x\n", &n) == "line 1: vprop: bad number 'x'\n");
     CHECK(lint("expectfail\n", &n) == "line 1: expectfail without command\n");
     std::string longline = "type \"" + std::string(290, 'a') + "\"\n";
     CHECK(lint(longline.c_str(), &n).find("longer than 290") != std::string::npos);
