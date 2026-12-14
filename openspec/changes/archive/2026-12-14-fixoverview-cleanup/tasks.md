@@ -46,4 +46,4 @@ result changes; there is no prev comparison to make.
 
 - [x] 8.1 `ctest --preset site` and `ctest --preset host` once more on the finished state, with the site built clean (no warnings). Verify: results in the report.
 - [x] 8.2 The `fixed-in-port` labels are not touched; the issues of the removed rows keep their `docs/*/deviations.md` entries. Verify: `git diff --stat main` names only `site/`, `CLAUDE.md`, `docs/development.md` and `openspec/`.
-- [ ] 8.3 Sync the deltas to the main specs and edit the Purpose of `site/fix-overview` (deltas do not change it) to: the table of the fixed original bugs that a program or its author can notice, with level, topic, component and fix, so that a reader with a Blitz Basic 2 program can see which fixes can change that program. Verify: `openspec validate --specs`.
+- [x] 8.3 Sync the deltas to the main specs and edit the Purpose of `site/fix-overview` (deltas do not change it) to: the table of the fixed original bugs that a program or its author can notice, with level, topic, component and fix, so that a reader with a Blitz Basic 2 program can see which fixes can change that program. Verify: `openspec validate --specs`.
