@@ -32,9 +32,9 @@
  *   macrobuf=N      in those defaults the size of the macro buffer N
  *                   bytes (bytes 46-49 of the .xtra; default 8192)
  *   objbuf=N        in those defaults the size of the object buffer N
- *                   bytes (bytes 30-33 of the .xtra; default 16384)
+ *                   bytes (bytes 30-33 of the .xtra; default 32768)
  *   libbuf=N        in those defaults the size of the libs buffer N
- *                   bytes (bytes 34-37 of the .xtra; default 32768)
+ *                   bytes (bytes 34-37 of the .xtra; default 98304)
  *   warnings=off|on|errors  in those defaults the warnings setting (the
  *                   word at byte 24 of the .xtra: $0000, $0080, $0180;
  *                   default as the compiler has it, on)

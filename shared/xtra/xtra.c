@@ -146,8 +146,8 @@ void xtra_init(struct xtra *x)
     x->sw[XTRA_SW_DEFAULT_INTERRUPT] = XTRA_ON;
     x->sw[XTRA_SW_DEFAULT_OVERFLOW] = XTRA_ON;
     /* the LongInt of optreqsg1..6 */
-    x->buf[XTRA_BUF_OBJECT] = 16384;
-    x->buf[XTRA_BUF_LIBS] = 32768;
+    x->buf[XTRA_BUF_OBJECT] = 32768;
+    x->buf[XTRA_BUF_LIBS] = 98304;
     x->buf[XTRA_BUF_SYSTEM] = 4096;
     x->buf[XTRA_BUF_DATA] = 4096;
     x->buf[XTRA_BUF_MACRO] = 8192;

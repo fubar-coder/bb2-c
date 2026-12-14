@@ -1,0 +1,11 @@
+# compile-run-default-buffers.test.bas: the port only (with the port's libraries the original's
+# defaults are too small for the driver), on the a500; the scripted debugger module types v=5
+machine = "a500"
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/defaultdbug.dbgscript"]
+jobline = ["run=first|@DRIVER@|RAM:first.con"]
+
+[asserts]
+"compile.log.first" = "contains \"REQUESTERS\tfirst\t0\n\""
