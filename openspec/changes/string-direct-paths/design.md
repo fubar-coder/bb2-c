@@ -1,0 +1,71 @@
+# Design
+
+## Context
+
+The string protocol of blitz2 (`docs/blitz2/expression-tree.md`, "Step 3e: strings"): the first string element of an evaluation gets the work area (`makesbase`: `workstart`, or a3 pushed), each element copies its text behind a3 and pushes its length (`copstring`), `+` adds the lengths (`addstrings`), a comparison calls `strcomp` ($CE00, both strings at the end of the work area), and the end of the evaluation ends the string with a 0. An assignment then calls `lastring` ($C700, local) or `astring` ($C701, global) of strings2lib, which reuses the variable's memory when the string fits its allocated length (-8) and otherwise frees it and allocates `len+9` bytes from memlib's local or global list. `Select` evaluates its string into the work area and keeps its pointer on the stack; each `Case` evaluates its expression into the work area too and calls `casestrcomp` ($CE01).
+
+Memory layouts the fast paths rely on:
+
+- A string variable or field holds the address of its characters (0 = no memory yet); -8 the allocated length, -4 the length, a 0 after the characters.
+- A string literal in the literal area (`pokedata1`): its length as a long, the bytes, a pad byte to even. The address of the bytes has the length at -4; the length is also known at compile time.
+
+AB3 mode links AmiBlitz3's binary libraries, including its strings1lib, strings2lib and strcomplib; compilerlib (library 64030) is the port's own and linked in both modes (`docs/ab3/variant.md`, the rows of #1178 and #1216). memlib's entries are at the same tokens in both modes.
+
+The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets ("reading A"), the routines rather than inline code ("Erstmal Funktion"), copy rather than move, the Select string copied once, function operands left out, both modes (D-058).
+
+## Goals / Non-Goals
+
+**Goals:** the forms of the proposal without the work area, each with the value of the general path; a host model and a bench loop per fast path (`compiler/fast-paths`); the same in BB2 and AB3 mode.
+
+**Non-Goals:** any change to strings1lib, strings2lib or strcomplib (they stay the original's interface for AB3's libraries and third-party code); a new string format; append, repeat, builder (proposal, "Not in scope").
+
+## Decisions
+
+### 1. Routines in compilerlib, called with registers
+
+The new routines are entries of compilerlib from `$D61C` on (its header ends at `$D61B` today), not of strings2lib or strcomplib: in AB3 mode those libraries are AmiBlitz3's binaries and have no such entries. Alternatives: inline code (rejected by the user for now: about 40 to 60 bytes per assignment), new entries of strings2lib (missing in AB3 mode).
+
+Planned entries (names for the design; the exact registers in the tasks):
+
+- **assign** (local and global form, as `lastring`/`astring`): a2 = the target variable or field, a0 = the source characters, d0 = the length. The same reuse rule as `stringass`; when the string does not fit, it allocates first, copies, and frees the old block last (the order `stringass` reverses). The order costs nothing and keeps a source safe that lies in the target's old memory (a length poked by a program above the allocated length).
+- **concat2** (local and global form): a2 = the target, a0/d0 = the first part, a1/d1 = the second part. Allocation as assign; the target is never an operand (proposal), so the parts cannot lie in the target's memory except through a pointer field, which reading A excludes.
+- **compare**: a0/d0 and a1/d1, the result in the CCR as `strcomp` leaves it (-1/0/1 by `MOVEQ`), so the condition code branches of `compiler/fast-paths` ("A comparison as the last operation of a condition") stay as they are. `strcomp2` ($CE02) has this interface but is a thunk around C and does not keep the registers the compiler needs live; compilerlib gets an assembler entry with `strcomp`'s loop (`CMPM.b`/`DBNE`) and its register contract.
+
+For `=` and `<>` with a literal operand the compiler may compare the lengths first (the literal's length is a constant): different lengths give the result without a call. Whether this is inline code or the routine's first test is decided by measurement in the tasks.
+
+### 2. Where the compiler decides
+
+The decision is taken on the expression tree (`docs/blitz2/expression-tree.md`): the right-hand side of a string assignment, the operands of a string comparison, the expression of a `Case`. A node qualifies when it is a string literal leaf (`ELK_STRING`) or a string variable leaf (`ELK_VAR` of a String: a plain variable or a field path without an index and without a call). Anything else (a call node, a concatenation of more than two parts, an array element) takes the present code unchanged. The literal is still written to the literal area as today; only its copy into the work area goes.
+
+When a node qualifies but the work area was already used by the same evaluation (`sbgot`, a string expression around it), the fast path is not taken: a fast path never mixes with the work area protocol of an enclosing expression. This keeps the stack and a3 bookkeeping of step 3e unchanged for every case that is not one of the new forms.
+
+### 3. Targets and aliasing (reading A)
+
+Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. For a pointer field target, the new path is taken only when no operand is a pointer field (a pointer field operand could be the target at run time); `*p\name=*p\name+x$` is not concat2 anyway (the target is an operand). For a plain assignment `*p\name=*q\name` the user's rule is applied as written, although the copy onto itself would be harmless: the pointer field operand keeps the present path.
+
+### 4. `Select` and `Case`
+
+`Select` keeps its code: the Select string is copied once into the work area (no look-ahead over the Case lines without a syntax tree of the whole statement, the user's reason). A `Case` whose expression is a single simple operand compares it directly with the Select string through compare; any other `Case` expression keeps `casestrcomp`.
+
+### 5. `Len` and `Asc` of a field
+
+The intrinsics of `Len` and `Asc` (`compiler/intrinsics`) take a field path (NewType variable or pointer) besides a plain variable: the path is emitted as for any field read, the length or first character read from the address. Array elements stay on the library call (an index; not in this change).
+
+### 6. Both modes
+
+Every fast path applies in BB2 and AB3 mode (D-058). AmiBlitz3's escapes are resolved when the literal is read, so a literal's bytes are final when the fast path uses them.
+
+## Risks / Trade-offs
+
+- [The work area overflow of the original is no longer reproduced: a string longer than the work area copied by `copstring` overwrote the memory behind it; the direct paths do not use the work area] → a deviation of kind F in `docs/blitz2/deviations.md`, no bug-orig test needed (the old path is gone only for these forms).
+- [A fast path changes the code of nearly every program: a mistake shows up everywhere] → the host model of each routine against the general path (`compiler/fast-paths`), `tests/blitz2/expr-strings.test.bas` for every form and target in both modes, and the corpus and CD passes in the prev comparison with `-DPREV_INTENDED`.
+- [Register contracts: a routine called in the middle of an expression must keep what the compiler holds live (d0..d(regat-1), a2 in a comma list of assignments)] → assembler entries with the contract checked by a `KEEPS` case in the library tests, as for `strcomp`.
+- [Code size: a call with a2/a0/d0 loaded can be longer than today's sequence for a short literal] → measured with the corpus; the bench loops decide (a fast path that is not faster is not kept, `compiler/fast-paths`).
+
+## Migration Plan
+
+None: the compiler emits the new code on the next build; programs compiled before keep working.
+
+## Open Questions
+
+- The exact token numbers and register assignments of the compilerlib entries (decided in the tasks; they do not change the approach).
