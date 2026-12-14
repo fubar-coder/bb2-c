@@ -8,7 +8,6 @@
 #   *.sha256                 the SHA-256 of each
 #   icons/                   the icons, made by tools/wbicon
 #   stage/                   the files of each package (cmake/release/pack.cmake)
-#   defaultdbug              the debugger module (cmake/release/defaultdbug.cmake)
 # VERSION is BB2C_RELEASE_VERSION (the top-level CMakeLists.txt).  The
 # default build does not need lha; the target fails naming its path when
 # the toolchain has none.  Included after libs/ and programs/ (it depends on
@@ -27,19 +26,10 @@ foreach(e IN LISTS release_examples)
 endforeach()
 set(release_examples_args -DEXAMPLES_DIR=${release_examples_dir} -DEXAMPLES=${release_examples_arg})
 
-# defaultdbug: archive/sources/dhandler-2.10 compiled by the port's
-# blitz2-compiler (under volamos, else in Amiberry)
-set(release_dbug ${RELEASE_DIR}/defaultdbug)
-set(release_dbug_src ${PROJECT_SOURCE_DIR}/archive/sources/dhandler-2.10)
-add_custom_command(OUTPUT ${release_dbug}
-	COMMAND ${CMAKE_COMMAND} -DCOMPILER=$<TARGET_FILE:blitz2-compiler> -DLIBS=${BLITZ2_DIR}
-		-DSOURCE=${release_dbug_src} -DMATHFFP_DIR=$<TARGET_FILE_DIR:mathffplib>
-		-DAMIGA_RUN=${AMIGA_RUN} -DWORK=${RELEASE_DIR}/defaultdbug-work -DOUT=${release_dbug}
-		-P ${release_src}/defaultdbug.cmake
-	DEPENDS ${release_src}/defaultdbug.cmake ${release_dbug_src}/dhandler.bb2
-		${release_dbug_src}/dhandler.bb2.xtra blitz2-compiler acidlibs deflibs mathffplib host_tools
-	COMMENT "Compiling the debugger module defaultdbug (archive/sources/dhandler-2.10)"
-	VERBATIM)
+# defaultdbug: the debugger module built by programs/defaultdbug (change
+# debugger-c-port; archive/sources/dhandler-2.10/dhandler.bb2 is only
+# compiled by the test dhandler_bb2_compile, tests/release)
+set(release_dbug $<TARGET_FILE:defaultdbug>)
 
 # the packages: written at every build of the target (the date and the
 # files come from the commit and the build)
@@ -54,11 +44,12 @@ add_custom_target(release-packages
 		-DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
 		-DDEFAULTDBUG=${release_dbug} -DHDFTOOL=${RELEASE_HDFTOOL} -DWBICON=${RELEASE_WBICON} -DLHA=${LHA}
 		${release_examples_args} -DOUT=${RELEASE_DIR} -P ${release_src}/pack.cmake
-	DEPENDS ${release_dbug} ${release_src}/pack.cmake ${release_src}/ReadMe.in ${release_examples_files}
+	DEPENDS ${release_src}/pack.cmake ${release_src}/ReadMe.in ${release_examples_files}
 		${release_src}/Install ${release_src}/Install-Shell ${release_icon_grids}
 	COMMENT "Release packages ${BB2C_RELEASE_VERSION} in ${RELEASE_DIR}"
 	VERBATIM)
-add_dependencies(release-packages blitz2 ted blitz2-compiler acidlibs deflibs host_tools examples)
+add_dependencies(release-packages blitz2 ted blitz2-compiler acidlibs deflibs defaultdbug host_tools
+	examples)
 # the RWE sets of the archive's Extras/: their acidlibs, deflibs and userlibs
 get_property(release_rwe_names GLOBAL PROPERTY RWE_LIB_NAMES)
 foreach(v IN LISTS release_variants)

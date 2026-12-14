@@ -1166,10 +1166,10 @@ debug block:
 
 ## 8 Open points
 
-* `defaultdbug` is the compiled `bblibsrc/dhandler.bb2` of the Aminet
-  sources (the debugger window: END, STOP, RUN, STEP, TRACE, SHOW ALL,
-  EVALUATE); the port's compiler compiles it to a working
-  module (TODO.md, "`defaultdbug` built by the port"). `dhandlerlib`
+* `defaultdbug` is the port's C module `programs/defaultdbug/`
+  (`docs/defaultdbug/README.md`; TODO.md, "`defaultdbug` built by the
+  port"); `bblibsrc/dhandler.bb2` of the Aminet sources is only compiled
+  by the test `dhandler_bb2_compile`. `dhandlerlib`
   (lib 1) is ported and described in `docs/libs/cmdlibs-port.md`: it
   starts the program at `dseg` as the debugger process and connects it
   with debuglib.

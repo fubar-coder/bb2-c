@@ -57,7 +57,7 @@ set_tests_properties(release_readme_broken PROPERTIES
 
 add_test(NAME release_no_fetched_inputs COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR}
 	-DVERSION=${BB2C_RELEASE_VERSION} -DBLITZ2_DIR=${BLITZ2_DIR} -DVARIANTS_DIR=${CMAKE_BINARY_DIR}/variants
-	-DDEFAULTDBUG=${CMAKE_BINARY_DIR}/release/defaultdbug -DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool
+	-DDEFAULTDBUG=$<TARGET_FILE:defaultdbug> -DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool
 	-DWBICON=${HOST_TOOLS_DIR}/wbicon/wbicon
 	-DLHA=${LHA} ${release_examples_args} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/no-fetched -DCHECK_ONLY=ON
 	-P ${PROJECT_SOURCE_DIR}/cmake/release/pack.cmake)
@@ -96,6 +96,27 @@ add_custom_target(release_hello ALL DEPENDS ${release_hello})
 
 set(RELEASE_TIMEOUT 400 CACHE STRING "release_start_*, release_install_*: time limit of one emulator session (seconds, design D10)")
 math(EXPR release_limit "${RELEASE_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
+# dhandler_bb2_compile: the port's blitz2-compiler still compiles
+# archive/sources/dhandler-2.10/dhandler.bb2 (the debugger module the
+# release shipped before programs/defaultdbug; cmake/release/
+# dhandler-compile.cmake, under volamos or in the emulator); its twin
+# dhandler_bb2_compile_broken compiles the .xtra file instead
+foreach(t dhandler_bb2_compile dhandler_bb2_compile_broken)
+	set(arg)
+	if(t MATCHES "_broken$")
+		set(arg -DBROKEN=ON)
+	endif()
+	add_test(NAME ${t} COMMAND ${CMAKE_COMMAND} -DCOMPILER=$<TARGET_FILE:blitz2-compiler>
+		-DLIBS=${BLITZ2_DIR} -DSOURCE=${PROJECT_SOURCE_DIR}/archive/sources/dhandler-2.10
+		-DMATHFFP_DIR=$<TARGET_FILE_DIR:mathffplib> -DAMIGA_RUN=${AMIGA_RUN}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${t} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/${t}.out ${arg}
+		-P ${PROJECT_SOURCE_DIR}/cmake/release/dhandler-compile.cmake)
+	set_tests_properties(${t} PROPERTIES LABELS release SKIP_RETURN_CODE 77
+		TIMEOUT ${release_limit})
+endforeach()
+set_tests_properties(dhandler_bb2_compile_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"the compile of[ \n]+archive/sources/dhandler-2.10/dhandler.bb2[ \n]+failed")  # CMake wraps long messages
+
 set(release_emu_args -DAMIGA_RUN=${AMIGA_RUN} -DMEMDRV=$<TARGET_FILE:memdrv>
 	-DHDFTOOL=${HOST_TOOLS_DIR}/hdftool/hdftool -DWBICON=${HOST_TOOLS_DIR}/wbicon/wbicon
 	-DSRC=${PROJECT_SOURCE_DIR} -DRELEASE_DIR=${CMAKE_BINARY_DIR}/release

@@ -17,11 +17,12 @@
 #   "BB2C release" to TEST:out.txt, saves it to TEST:, COMPILE AND RUN (with
 #   runtime error checking on, the default, defaultdbug is loaded at this
 #   compile from the work disk and shows "End of Program" in its window
-#   "Blitz Debugger" when the program ends; its END gadget closes it);
+#   "Blitz Debugger" when the program ends; its close gadget ends it);
 #   types a program with a runtime error (an array index out of range),
 #   saves it, COMPILE AND RUN with runtime error checking on (the default):
 #   the window "Blitz Debugger" of defaultdbug, loaded from the work disk at
-#   that compile, must open; its END gadget ends the program; QUIT.  Then
+#   that compile, must open and show the line a(i)=1 (its text model,
+#   memdrv's step dbgtext); its close gadget ends the program; QUIT.  Then
 #   BB2C-Extras:blitz2-compiler compiles TEST:hello.bb2 (NPrint "BB2C
 #   release") into TEST:hello, which must print its line.  Time limits
 #   (design D10): the start to the idle editor LIMIT_START (145 s), each
@@ -169,9 +170,11 @@ if(MODE STREQUAL "start")
 	endif()
 	file(COPY_FILE ${MEMDRV} ${test}/memdrv)
 	file(COPY_FILE ${HELLO} ${test}/hello.bb2)
-	# the end of the first program: defaultdbug's "End of Program" window,
-	# closed with END; without the module (the twin) the editor is idle again
-	set(first_end " window \"Blitz Debugger\" ${LIMIT_COMPILE} time ran gadget \"Blitz Debugger\" 1 main")
+	# the end of the first program: defaultdbug's window (open from the
+	# program's start) shows "End of Program", closed with its close gadget;
+	# without the module (the twin) the editor is idle again
+	string(CONCAT first_end " window \"Blitz Debugger\" ${LIMIT_COMPILE} dbgtext \"Blitz Debugger\""
+		" \"End of Program\" time ran wclose \"Blitz Debugger\" main")
 	if(BROKEN STREQUAL "nodefaultdbug")
 		set(first_end " cmain time ran")
 	endif()
@@ -183,8 +186,8 @@ if(MODE STREQUAL "start")
 		" menu 4 0${first_end}"
 		" menu 0 0 main type \"Dim a(5)\\ni=10\\na(i)=1\\n\""
 		" menu 0 2 freq err.bb2 TEST: main time errtyped"
-		" menu 4 0 window \"Blitz Debugger\" ${LIMIT_COMPILE} time debugger"
-		" gadget \"Blitz Debugger\" 1 main time back menu 0 9 delay 150 time quit")
+		" menu 4 0 window \"Blitz Debugger\" ${LIMIT_COMPILE} dbgtext \"Blitz Debugger\" a(i)=1 time debugger"
+		" wclose \"Blitz Debugger\" main time back menu 0 9 delay 150 time quit")
 	# the steps from a file: AmigaDOS 1.3 takes command lines of at most 255 characters
 	file(WRITE ${test}/steps "${steps}\n")
 	file(WRITE ${WORK}/run.script "FailAt 21\nStack 8000\nAssign Blitz2: BB2C:\nCd TEST:\n"

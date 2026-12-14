@@ -2726,7 +2726,8 @@ Each has a twin `NAME_broken`: the lines of the script with `; @twin
 "TEXT"` get TEXT as their text and a time limit of 5 s, so their
 `dbgtext` must fail ("no row with this text") soon. On a failure teddrive's rescue presses the window's close
 gadget first, which ends the program. `DEBUGGER_TIMEOUT` (default 300)
-limits a session.
+limits a session. Kickstart 1.3 is covered by the release checks
+(`release_start_a500`: `memdrv`'s step `dbgtext` at the runtime error).
 
 ### The launcher tests
 
@@ -4729,7 +4730,8 @@ which the test checks by their SHA-256; `Blitz2:` assigned to `BB2C:`).
 The driver is `memdrv` of the memory test (`tests/memory/memdrv.c`): it
 runs on Kickstart 1.3, which `teddrive` (`tests/ted-ab`) does not; for
 these tests it has the steps `type`, `window`, `gadget`, `press`,
-`windows`, `icon` (an icon as `icon.library` reads it), `wbrun` (the
+`windows`, `dbgtext` (a row of the debugger window's text model, as
+teddrive's `dbgtext`), `wclose` (the close gadget of a window), `icon` (an icon as `icon.library` reads it), `wbrun` (the
 default tool of an icon started as Workbench starts a project: the tool
 loaded, a process, a `WBStartup` message with the tool, the project and an
 optional argument; the icon of a tool started as Workbench starts a tool,
@@ -4741,8 +4743,9 @@ the message with the tool alone) and `wbdone` (the end of that tool).
   editor prints into TED's CLI window, which the test cannot read), saved
   to `TEST:`, COMPILE AND RUN; a program with a runtime error typed and
   run with runtime error checking on (the default): the window `Blitz
-  Debugger` of `defaultdbug`, loaded from the work disk, must open, and its
-  END gadget ends the program; QUIT. Then
+  Debugger` of `defaultdbug`, loaded from the work disk, must open and
+  show the line `a(i)=1`, and its close gadget ends the program (the first
+  program's "End of Program" too); QUIT. Then
   `BB2C-Extras:blitz2-compiler` compiles `hello.bb2` (`hello.bas`,
   tokenised in the build) into `TEST:` and the program must print `BB2C
   release`. Time limits (design D10 of `first-release`): the start to the
