@@ -10,9 +10,11 @@
  * dooutstring1 (a0 = characters, d0 = length, token $5208), the newline
  * of NPrint to dooutsingle ($5207).  inputoutputlib calls the current
  * output handler (DefaultOutput, FileOutput, WindowOutput ...).  Str$ and
- * UStr$ install their own handler (strprint, below) that copies the
- * characters to a3, print the value as Print would, and restore the old
- * handler - with Format active, Str$ formats like Print.
+ * UStr$ write the characters of the value, as Print would output them,
+ * to a3 themselves - with Format active, Str$ formats like Print.  The
+ * original installs a handler of its own (strprint) for that with
+ * inputoutputlib's dosetout; the port does not touch the output channel
+ * (fixed, #1412).
  *
  * Arguments of #unknown type (!args{8}, !repargs{0,1,8}): the compiler
  * pushes the value and then its type as a word; the routine pops the type
@@ -64,6 +66,13 @@
  *     buffer has 52 bytes now, the output is the same.
  *   - Str$ and UStr$ of a string printed it as a byte (the low byte of
  *     the address) (#242); now the result is the string itself.
+ *   - Str$ and UStr$ installed their handler with dosetout and took it
+ *     away with dosetout again, so every Str$ left two entries on
+ *     inputoutputlib's output stack, the channel it replaced and then
+ *     strprint: a PopOutput after a Str$ made strprint the output, and
+ *     what was printed afterwards was copied to a3 (the string work area)
+ *     and never shown (#1412).  Now Str$ leaves the output channel and
+ *     its stack alone (test printlib-strstr-popoutput).
  *
  * BUG(orig):
  *   - By design (#240): Format with more than 32 characters (no check
@@ -71,20 +80,9 @@
  *     formtrail/decpos and further into the conversion buffers (the
  *     layout of the variables below is that of the original so that this
  *     goes the same way).
- *   - BUG(orig) (#1412): Str$ and UStr$ install their
- *     handler with dosetout and take it away with dosetout again, so
- *     every Str$ leaves two entries on inputoutputlib's output stack,
- *     the channel it replaced and then strprint.  A PopOutput after a
- *     Str$ makes strprint the output: what is printed afterwards is
- *     copied to a3 (the string work area) and never shown (bug-orig
- *     test printlib-strstr-popoutput).
  * Not bugs:
  *   - the output style of Blitz 2, the same for Quick and Float: numbers
  *     below 1 have no leading 0 (".5"); 0 is "0".
- *   - strprint, the handler of Str$, has the same code for single
- *     characters (JSR (a6)) as for strings (a0, d0) - inputoutputlib's
- *     dooutsingle would copy d0 characters from a0.  printlib never
- *     outputs single characters to it.
  *
  * Registers: the original changes d0-d7/a0-a2 (Print), d0-d1/a0-a2/d4-d6
  * (Str$, d2-d3 kept), d1-d5/a0-a1 (Format, d0 kept); C keeps d2-d7/a2/a6
@@ -222,7 +220,7 @@ static_assert(sizeof fa == 0x9d4 - 0x872 + 2);
 /* ------------------------------------------------------------- output */
 
 /* ALibJsr #inputoutputlib LSL 7+8: string to the current output, d0 =
-   what the handler returns (the length for strprint).  Inline in Print's
+   what the handler returns.  Inline in Print's
    entry and in prtype1 (formatted numbers): the call may change
    d2-d7/a2/a6, so every C function around one saves them; with the
    number conversion free of calls, the entry saves them once.  Str$ needs
@@ -1039,59 +1037,10 @@ void BLITZ_ROUTINE donprint(UWORD n BL_REG(d7), const UBYTE *args BL_REG(a2))
 
 /* ---------------------------------------------------------- Str$, UStr$ */
 
-/* strprint - output handler of Str$: entries -8 (null terminated string,
-   stprint3), -4 (string a0, d0 = length, stprint2) and 0 (single
-   character - in the original the same code as stprint2; not a bug, never
-   used for single characters).
-   The characters go to a3, d0 = length.  The original's code: it changes
-   d1 and a0 (and d0 for -8), which its only callers, the output calls of
-   printlib between the two dosetout of Str$, take as changed. */
-void strprint(void);
-BLITZ_ASM_BLOCK(strprint,
-        "   bra.w   2f\n"                       /* -8: stprint3 */
-        "   bra.w   _strprint\n"                /* -4: stprint2 */
-        "   .globl  _strprint\n"
-        "_strprint:\n"                          /*  0: = stprint2 */
-        "   move.l  d0,d1\n"
-        "   beq.s   1f\n"
-        "0: move.b  (a0)+,(a3)+\n"
-        "   subq.l  #1,d1\n"
-        "   bne.s   0b\n"
-        "1: rts\n"
-        "2: moveq   #-1,d0\n"                   /* stprint3 */
-        "3: addq.l  #1,d0\n"
-        "   move.b  (a0)+,(a3)+\n"
-        "   bne.s   3b\n"
-        "   subq.l  #1,a3\n"
-        "   rts\n");
-
-/* setout - inputoutputlib's dosetout: a0 = the handler, d0 = the previous
-   one.  It changes d0 only (the original's code; the port's keeps d1/a0/a1
-   and, as C, d2-d7/a2-a6), so the call declares d1/a0/a1 changed and not
-   the registers BLITZ_ALIBJSR assumes for any library: Str$ then saves
-   no registers around it (#1403). */
-BL_ALWAYS_INLINE ULONG setout(void (*handler)(void))
-{
-#ifndef BL_CODE_MODEL
-    register ULONG d0 __asm("d0");
-    register void (*a0)(void) __asm("a0") = handler;
-
-    __asm volatile("jsr _blitz_tok+%c2"
-        : "=d"(d0), "+a"(a0) : "i"(BL_TOKVAL(TOK_setout, 0))
-        : "d1", "a1", "cc", "memory");
-    return d0;
-#else
-    struct bl_regs r = { .a0 = (ULONG)handler };
-
-    return BLITZ_ALIBJSR(TOK_setout, r);
-#endif
-}
-
 /* wstr - the value d2 of type (popped) as Print would output it.  The
-   characters go to a3 here, as dooutstring1 would pass them to strprint,
-   the handler Str$ has installed (stprint2: the length, then the
-   characters): #1403, no output call, so only the registers of the
-   conversion are saved */
+   characters go to a3 here, what the original's handler strprint does
+   with the characters dooutstring1 passes it: #1403, no output call, so
+   only the registers of the conversion are saved */
 BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
 {
     const UBYTE *sp = args;
@@ -1132,12 +1081,12 @@ BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
  * @brief Str$(Expression) - the value as Print would output it, as a
  * string.
  *
- * Redirects the output to strprint (inputoutputlib dosetout), prints,
- * restores: with Format active, Str$ formats like Print.  The characters
- * go to a3.  BUG(orig) (#1412): dosetout is called twice,
- * so every Str$ pushes two entries on inputoutputlib's output stack, the
- * second one strprint: a PopOutput after a Str$ makes strprint the
- * output.
+ * Writes the characters to a3 as Print would output them: with Format
+ * active, Str$ formats like Print.  Fixed (#1412): the output channel and
+ * its stack stay as they were (the original redirects the output to its
+ * handler strprint with inputoutputlib's dosetout and back with dosetout
+ * again, so every Str$ left two entries on the output stack, the second
+ * one strprint: a PopOutput after a Str$ made strprint the output).
  *
  * Fixed (#242): Str$ of a string is the string itself (the original
  * printed it as a byte, the low byte of the address).
@@ -1149,12 +1098,7 @@ BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
  */
 ULONG BLITZ_ROUTINE dostrstr(ULONG v BL_REG(d0), const UBYTE *args BL_REG(a2))
 {
-    ULONG old, len;
-
-    old = setout(strprint);
-    len = wstr(v, args);
-    setout((void (*)(void))old);
-    return len;
+    return wstr(v, args);
 }
 
 /**

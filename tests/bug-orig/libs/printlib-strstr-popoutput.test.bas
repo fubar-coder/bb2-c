@@ -1,4 +1,4 @@
-; printlib-strstr-popoutput (#1412, an open bug) - Str$ and
+; printlib-strstr-popoutput (#1412) - in the original, Str$ and
 ; UStr$ install their output handler with inputoutputlib's dosetout and
 ; take it away with dosetout again: each call pushes the channel it
 ; replaces, so every Str$ leaves two entries on the output stack, the
