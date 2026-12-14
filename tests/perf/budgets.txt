@@ -939,6 +939,8 @@
 # 1.05, 0.67, 1.07, 1.28, 1.03, 1.19, 1.62, 1.77, 1.20, 0.99, 1.08 and 5.79
 # times the original. The ten lines before them measured before and
 # after: at most 1.5 cycles apart.
+# Tightened by #1401 (vallib QAngle an assembler entry in the original's
+# form): bmisc.qangle 427.9 in each of three runs, 0.98 times the original.
 # bstr.replace to bstr.sortlist (new, perf-hot-path-coverage task 4.3):
 # Replace$, LCase$, StripLead$, LSet$, Centre$, Mkl$, Cvl, Peeks$, Str$ of a
 # Quick and of a Float under Format, Sort of a Word and a string array,
@@ -1290,7 +1292,7 @@ bmisc.scale              31823699 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 
 bmisc.rotate               989411   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
 bmisc.infrontf                128      124.9  InFrontF 4
 bmisc.getasprite             6321     5807.7  GetaSprite 1,2 (16 x 16 x 2)
-bmisc.qangle                 2556      436.2  q3=QAngle(10,20,200,150)
+bmisc.qangle                  436      436.2  q3=QAngle(10,20,200,150)
 bmod.settle                     5          -  the guard: a loop right after the wait of 300 frames, cycles per frame (0 while the start-up transient of #1257 is over)
 bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9784~7     9951.0  PlayMed

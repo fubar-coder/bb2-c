@@ -167,16 +167,9 @@ static UWORD sweor __attribute__((used));
 
 /* -------------------------------------------------------------- QAngle */
 
-/* octant table 'oct: Dc.l per octant (index = d2 = 0,4,...,28): high word
-   = base angle, low word = $FFFF to mirror the arc value (EOR) */
-static const ULONG oct[8] = {
-    0x00000000, 0x4000ffff, 0x0000ffff, 0xc0000000,
-    0x8000ffff, 0x40000000, 0x80000000, 0xc000ffff,
-};
-
 /* 'arc: IncBin arc.bin - arctan(i/512) for i = 0..511, $2000 = 45 degrees
    (from the binary) */
-static const UWORD arc[512] = {
+static const UWORD arc[512] __attribute__((used)) = {   /* read by QAngle */
     0x0000, 0x0014, 0x0028, 0x003d, 0x0051, 0x0065, 0x007a, 0x008e,
     0x00a2, 0x00b7, 0x00cb, 0x00e0, 0x00f4, 0x0108, 0x011d, 0x0131,
     0x0145, 0x015a, 0x016e, 0x0182, 0x0197, 0x01ab, 0x01bf, 0x01d4,
@@ -243,28 +236,6 @@ static const UWORD arc[512] = {
     0x1fac, 0x1fb7, 0x1fc1, 0x1fcb, 0x1fd6, 0x1fe0, 0x1fea, 0x1ff4,
 };
 
-/* DIVU.w y,d0: quotient in the low word, remainder in the high word; on
-   overflow (quotient > $FFFF, i.e. high word >= y) d0 is unchanged.
-   Restoring division (no libgcc on this target). */
-static ULONG divu(ULONG dividend, UWORD y)
-{
-    ULONG rem = dividend >> 16;
-    UWORD q = 0;
-    WORD i;
-
-    if (rem >= y)
-        return dividend;
-    for (i = 15; i >= 0; i--) {
-        rem = rem << 1 | ((dividend >> i) & 1);
-        q <<= 1;
-        if (rem >= y) {
-            rem -= y;
-            q |= 1;
-        }
-    }
-    return rem << 16 | q;
-}
-
 /**
  * @brief QAngle(Src X,Src Y,Dest X,Dest Y) - the angle of the line dest -> src.
  *
@@ -278,55 +249,59 @@ static ULONG divu(ULONG dividend, UWORD y)
  * smaller value << 16 by the larger cannot overflow; for differences in
  * -32767..32767 the result is the original's.
  *
- * @param sx d0: source x
- * @param sy d1: source y
- * @param dx d2: destination x
- * @param dy d3: destination y
- * @return d0: Quick, the fraction of a full turn (0..$FFFF in the low word)
+ * The original's code as an assembler entry (#1401: a C function saved
+ * four registers and was 1.4 times the original), with the long
+ * differences of #1003: it changes d0-d3 like the original, and a0 (arc
+ * is a C array out of reach of a PC-relative index).  The octant table
+ * (the original's 'oct: per octant d2 = 0,4,...,28 a long, high word the
+ * base angle, low word $FFFF to mirror the arc value) follows the code;
+ * its high words hold $C000 - base, so that one SUB gives the original's
+ * -(base + arc) - $4000.  The original's 'notsteep test of a zero
+ * divisor is left out: the divisor is the larger difference, which is 0
+ * only when both are, and that case takes the 'neq branch ($2000)
+ * before it.
+ *
+ * In:  d0 source x, d1 source y, d2 destination x, d3 destination y
+ * Out: d0 Quick, the fraction of a full turn (0..$FFFF in the low word,
+ *      the upper word 0)
  */
-static ULONG BLITZ_ROUTINE doqangle_c(UWORD sx BL_REG(d0), UWORD sy BL_REG(d1),
-                                      UWORD dx BL_REG(d2), UWORD dy BL_REG(d3))
-{
-    /* fixed (#1003): long differences (the original: SUB d2,d0:SUB d3,d1) */
-    LONG lx = (LONG)(WORD)sx - (WORD)dx, ly = (LONG)(WORD)sy - (WORD)dy;
-    UWORD x, y, octant = 0, a, old_x, r;
-    ULONG quot;
-
-    if (ly < 0) {                               /* TST d1:BPL 'hpos */
-        octant = 16;
-        ly = -ly;
-    }
-    if (lx < 0) {                               /* TST d0:BPL 'wpos */
-        octant ^= 8;
-        lx = -lx;
-    }
-    x = (UWORD)lx;                              /* 0..65535 */
-    y = (UWORD)ly;
-    if (x >= y) {                               /* CMP d1,d0:BMI 'notsteep */
-        if (x == y) {                           /* BNE 'neq */
-            a = 0x2000;
-            goto flow;
-        }
-        octant ^= 4;                            /* 'neq */
-        old_x = x;                              /* EXG d1,d0 */
-        x = y;
-        y = old_x;
-    }
-    if (!y) {                                   /* 'notsteep: TST d1:BNE 'noflow */
-        a = 0;
-        goto flow;
-    }
-    quot = (ULONG)x << 16;                      /* EXT.l d0:SWAP d0 */
-    quot = divu(quot, y);                       /* DIVU d1,d0 (x < y: fits) */
-    a = arc[(((UWORD)quot >> 6) & 1022) >> 1];  /* LSR #6,d0:AND #1022,d0 */
-flow:
-    a ^= (UWORD)oct[octant >> 2];               /* MOVE.l 'oct(pc,d2),d0:EOR d0,d1 */
-    r = (UWORD)(oct[octant >> 2] >> 16) + a;    /* CLR d0:SWAP d0:ADD d1,d0 */
-    r = -r;                                     /* NEG d0 */
-    r -= 0x4000;                                /* SUB #$4000,d0 */
-    return r;
-}
-BLITZ_ALIAS(doqangle, doqangle_c);
+BLITZ_ASM_ROUTINE(doqangle,
+"   ext.l   d0\n"
+"   ext.l   d2\n"
+"   sub.l   d2,d0\n"                    /* fixed (#1003): SUB.l, not SUB.w */
+"   ext.l   d1\n"
+"   ext.l   d3\n"
+"   moveq   #0,d2\n"                    /* octant (byte offset into 5f) */
+"   sub.l   d3,d1\n"
+"   bpl.s   0f\n"                       /* 'hpos */
+"   moveq   #16,d2\n"
+"   neg.l   d1\n"
+"0: tst.l   d0\n"
+"   bpl.s   1f\n"                       /* 'wpos */
+"   eor.w   #8,d2\n"
+"   neg.l   d0\n"
+"1: cmp.w   d1,d0\n"                    /* 0..65535: unsigned (#1003) */
+"   bcs.s   3f\n"                       /* 'notsteep */
+"   bne.s   2f\n"                       /* 'neq */
+"   move.w  #0x2000,d1\n"
+"   bra.s   4f\n"                       /* 'flow */
+"2: eor.w   #4,d2\n"                    /* 'neq */
+"   exg     d1,d0\n"
+"3: swap    d0\n"                       /* 'notsteep: x << 16 (x < 65536) */
+"   divu.w  d1,d0\n"                    /* x < y: fits */
+"   lsr.w   #6,d0\n"
+"   and.w   #1022,d0\n"
+"   lea     _arc(pc),a0\n"
+"   move.w  0(a0,d0.w),d1\n"
+"4: move.l  5f(pc,d2.w),d0\n"          /* 'flow */
+"   eor.w   d0,d1\n"
+"   clr.w   d0\n"
+"   swap    d0\n"
+"   sub.w   d1,d0\n"                    /* the original: ADD d1,d0:NEG d0:SUB #$4000,d0 */
+"   rts\n"
+"   .balign 2\n"
+"5: .long   0xc0000000,0x8000ffff,0xc000ffff,0x00000000\n"
+"   .long   0x4000ffff,0x80000000,0x40000000,0x0000ffff");
 
 /* ------------------------------------------------ True, False, VPos */
 
