@@ -64,6 +64,10 @@ e$=Chr$(196)+Chr$(228)+"x" : f$=UCase$(e$) : g$=LCase$(e$)
 NPrint "case8 ",Asc(f$)," ",Asc(Mid$(f$,2,1))," ",Asc(Mid$(f$,3,1))," ",Asc(g$)," ",Asc(Mid$(g$,2,1))
 Print "striplead [",StripLead$("   abc  ",32),"][",StripLead$("xxxx",Asc("x")),"]["
 NPrint StripLead$("",32),"][",StripLead$("abc",32),"][",StripLead$("aab",97+256),"]"
+Print "striplead8 [",StripLead$("  abcdefgh",32),"][",StripLead$("   abcdefghijklmnopqrstu",32),"]["
+NPrint StripLead$("  abcdefghijklmnopqrstu",32),"][",StripLead$(String$(" ",20),32),"]"
+j$=String$(" ",5)+String$("ab",150)+"z" : k$=StripLead$(j$,32)
+NPrint "striplead9 ",Len(k$)," ",Left$(k$,3),Right$(k$,3)," ",Instr(k$,"bb")," ",Len(StripLead$(j$+j$,32))
 Print "striptrail [",StripTrail$("   abc  ",32),"][",StripTrail$("xxxx",Asc("x")),"]["
 NPrint StripTrail$("",32),"][",StripTrail$("abc",32),"][",StripTrail$("abb",98+512),"]"
 Print "nest [",UCase$(Left$(a$,5))+LCase$(Right$(a$,6)),"][",Mid$(Replace$(a$,"o","0"),5,4),"]["

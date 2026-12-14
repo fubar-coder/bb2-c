@@ -36,6 +36,8 @@ concat <ab  |  cd| ef  > 17
 case [hello, world!][HELLO, WORLD!][][][AZ@[`{AZ09][az@[`{az09]
 case8 196 228 88 196 228
 striplead [abc  ][][][abc][b]
+striplead8 [abcdefgh][abcdefghijklmnopqrstu][abcdefghijklmnopqrstu][]
+striplead9 301 abaabz 0 607
 striptrail [   abc][][][abc][a]
 nest [HELLOworld!][0, W][000000]
 nest2 [pad me] 6

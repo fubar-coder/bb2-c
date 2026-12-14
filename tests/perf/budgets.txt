@@ -1093,6 +1093,11 @@
 # 0.97 and 0.85 of the original. CopList 1 has AGA colours (type
 # $10003), so DisplayRainbow and DisplayRGB write two bank moves and two
 # colour moves per line.
+# stringfunclib's StripLead$ a C entry without saves, its scan through
+# (a0)+ up to an end pointer, the rest moved by movecut (from 8
+# bytes on by longs or 8 bytes per pass, as Mid$ and Right$) instead of
+# the byte loop movestr (#1402): from five runs of ctest -R perf_bstr,
+# bstr.striplead 2859.6 -> 2208.7 (2892 -> 2234): 0.96 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1471,7 +1476,7 @@ bstr.instrv                  2044     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 bstr.replace                 5691     5671.2  r$=Replace$(a$,"World","Earth")
 bstr.lcase                   2655     2958.8  r$=LCase$(a$)
-bstr.striplead               2892     2297.8  r$=StripLead$(sp$,32) (5 spaces before a$)
+bstr.striplead               2234     2297.8  r$=StripLead$(sp$,32) (5 spaces before a$)
 bstr.lset                    1827     2021.0  r$=LSet$(a$,30)
 bstr.centre                  2955     2902.4  r$=Centre$(a$,30)
 bstr.mkl                      643      619.1  r$=Mkl$(a)
