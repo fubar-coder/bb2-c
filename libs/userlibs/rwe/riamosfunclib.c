@@ -33,12 +33,15 @@
  * first ChangeDir replaced current again, unlocks ChangeDir's lock,
  * frees every bank and the tables, closes dos.library.
  *
- * The routines are C behind thunks that keep d1/a0/a1 (statements also
- * d0) - at least what the original keeps.  The original calls its own
- * routines through ALibJsr (BLoad: FileSize, Reserve, Start, BLoad;
- * Reserve: NextBank, Reserve); here they are plain C calls.  Assembler:
- * the thunks, the two inline forms of GTTagValue (copied by the
- * compiler).
+ * The short per-call commands are assembler entries without a thunk
+ * (speed, tests/perf blist): Start, Length, BankLimit without an
+ * argument, FillMem, Min, Max, CopyByte/CopyWord/CopyLong, KeyCode,
+ * Timer, Lisa, BlitterDone and WaitBlitter; the rest is C behind thunks
+ * that keep d1/a0/a1 (statements also d0) - at least what the original
+ * keeps.  The original calls its own routines through ALibJsr (BLoad:
+ * FileSize, Reserve, Start, BLoad; Reserve: NextBank, Reserve); here they
+ * are plain C calls.  Further assembler: the thunks, the two inline forms
+ * of GTTagValue (copied by the compiler).
  *
  * Fixed (intended deviations):
  *   - EraseAll counts the whole long from maxbanks-1 down to 0; the
@@ -431,8 +434,9 @@ BLITZ_LIBFIN();
 #define FIBSIZE 264             /* AllocMem'd for Examine (no AllocDosObject:
                                    OS 1.3, see the source's header) */
 
-static ULONG *lenptr, *startptr;        /* the bank tables */
-static LONG maxbanks = 50;
+/* the bank tables and their size (used: the assembler entries read them) */
+static ULONG *lenptr __attribute__((used)), *startptr __attribute__((used));
+static LONG maxbanks __attribute__((used)) = 50;
 static BPTR oldlock;                    /* ChangeDir's current directory */
 static BPTR startdir;                   /* the one the first ChangeDir replaced */
 static BOOL startkept;                  /* startdir is set (it may be 0) */
@@ -450,30 +454,18 @@ static ULONG hunkbuff[8];
 
 /* ------------------------------------------------------------- banks */
 
-/**
- * @brief Start(bank): the address of a bank.
- *
- * Fixed (#484): 0 for a negative number too; the original read before
- * the table.
- * @param bank  d0: the bank
- * @return d0: its address, 0 if free or no bank (outside 0..maxbanks-1)
- */
-static ULONG BLITZ_ROUTINE start_c(LONG bank BL_REG(d0))
+/* the address and the length of a bank, 0 for a free bank or a number
+   outside 0..maxbanks-1 (fixed, #484: the original compared signed and
+   read before the tables for a negative one); the commands Start and
+   Length are the assembler entries further down */
+static inline ULONG start_c(LONG bank)
 {
     if (!ISBANK(bank))
         return 0;
     return ENTRY(startptr, bank);
 }
 
-/**
- * @brief Length(bank): the length of a bank.
- *
- * Fixed (#484): 0 for a negative number too; the original read before
- * the table.
- * @param bank  d0: the bank
- * @return d0: its length, 0 if free or no bank (outside 0..maxbanks-1)
- */
-static ULONG BLITZ_ROUTINE length_c(LONG bank BL_REG(d0))
+static inline ULONG length_c(LONG bank)
 {
     if (!ISBANK(bank))
         return 0;
@@ -647,48 +639,6 @@ static BB_BOOL BLITZ_ROUTINE swapbank_c(LONG a BL_REG(d0), LONG b BL_REG(d1))
     return BB_TRUE;
 }
 
-/**
- * @brief FillMem address,length,value: fills memory (or a bank) with a
- * byte.
- *
- * A number from 0 to maxbanks-1 is a bank: nothing for a free bank;
- * anything else is an address (fixed, #484: the original compared signed,
- * a negative number was a bank before the tables).  Fixed (#492): nothing for a length of 0 or below; the original filled
- * 2^32 bytes for 0 (it tested the length only after the first byte).
- * @param adr  d0: the address or bank
- * @param len  d1: the number of bytes
- * @param v    d2.b: the value
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE fillmem_c(ULONG adr BL_REG(d0), ULONG len BL_REG(d1),
-                                    UBYTE v BL_REG(d2))
-{
-    UBYTE *p;
-
-    if (ISBANK(adr)) {
-        adr = start_c((LONG)adr);
-        if (!adr)
-            return;
-    }
-    if ((LONG)len <= 0)
-        return;                                 /* fixed (#492) */
-    p = (UBYTE *)adr;
-    do
-        *p++ = v;
-    while (--len);
-}
-
-/**
- * @brief FillMem address,length: as above with 0.
- * @param adr  d0: the address or bank
- * @param len  d1: the number of bytes
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE fillmemzeros_c(ULONG adr BL_REG(d0), ULONG len BL_REG(d1))
-{
-    fillmem_c(adr, len, 0);
-}
-
 /* ---------------------------------------------------------- init/finit */
 
 /**
@@ -765,15 +715,6 @@ static ULONG BLITZ_ROUTINE banklimit_c(LONG n BL_REG(d0))
     maxbanks = n;
     libinit_c();
     return (ULONG)maxbanks;                     /* fixed (#483) */
-}
-
-/**
- * @brief BankLimit: the number of banks (50 at the start).
- * @return d0: maxbanks
- */
-static ULONG BLITZ_ROUTINE getbanklimit_c(void)
-{
-    return (ULONG)maxbanks;
 }
 
 /* -------------------------------------------------------------- files */
@@ -1345,157 +1286,213 @@ static ULONG BLITZ_ROUTINE memfree_c(void)
     return AvailMem(MEMF_PUBLIC);
 }
 
-/**
- * @brief Lisa: the Lisa (Denise) chip version, DENISEID ($DFF07C).
- * @param result  d0: the caller's d0 (its high word stays, MOVE.w)
- * @return d0.w: DENISEID
- */
-static ULONG BLITZ_ROUTINE lisa_c(ULONG result BL_REG(d0))
-{
-    BL_SETW(result, *(volatile UWORD *)0xdff07c);
-    return result;
-}
-
-/**
- * @brief Timer: the CIA-A TOD counter (vertical blanks).
+/*
+ * Short per-call commands as assembler entries without a thunk (speed:
+ * a program calls them in its inner loops, tests/perf blist), in the
+ * original's form unless said otherwise.  Each changes only the
+ * registers named; the original changes the same or more (the library
+ * test's KEEPS).  The bank tables and their size are reached
+ * pc-relative.
  *
- * High, mid, low byte (the read of high latches it).
- * @return d0: the 24-bit count (a word function: its low word)
- */
-static ULONG BLITZ_ROUTINE timer_c(void)
-{
-    ULONG t = *(volatile UBYTE *)0xbfea01;
-
-    t = t << 8 | *(volatile UBYTE *)0xbfe901;
-    return t << 8 | *(volatile UBYTE *)0xbfe801;
-}
-
-/**
- * @brief KeyCode: the raw keyboard byte of CIA-A SDR ($BFEC01).
- * @return d0: the byte (not decoded)
- */
-static ULONG BLITZ_ROUTINE keycode_c(void)
-{
-    return *(volatile UBYTE *)0xbfec01;
-}
-
-/**
- * @brief BlitterDone: whether the blitter is idle (one BTST of DMACONR's
- * BBUSY, no Agnus wait).
- * @return d0: -1 if idle, 0 if busy
- */
-static BB_BOOL BLITZ_ROUTINE blitdone_c(void)
-{
-    return BL_BLITBUSY(BL_CUSTOM) ? BB_FALSE : BB_TRUE;
-}
-
-/**
- * @brief WaitBlitter: waits until the blitter is idle (DMACONR's BBUSY).
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE blitwait_c(void)
-{
-    while (BL_BLITBUSY(BL_CUSTOM))
-        ;
-}
-
-/* ------------------------------------------------------ small helpers */
-
-/**
- * @brief Max(a,b): the larger of two signed longs.
- * @param a  d0: a
- * @param b  d1: b
- * @return d0: the larger
- */
-static LONG BLITZ_ROUTINE max_c(LONG a BL_REG(d0), LONG b BL_REG(d1))
-{
-    return b < a ? a : b;
-}
-
-/**
- * @brief Min(a,b): the smaller of two signed longs.
- * @param a  d0: a
- * @param b  d1: b
- * @return d0: the smaller
- */
-static LONG BLITZ_ROUTINE min_c(LONG a BL_REG(d0), LONG b BL_REG(d1))
-{
-    return b > a ? a : b;
-}
-
-/* CopyByte/CopyWord/CopyLong src,dest,n: nothing for n <= 0 (d0 = 0
-   then, the source otherwise, like the original).  Fixed (#492): the
-   original copied 2^32 units for n = 0 (the count tested after the first
-   unit; TST.l d2 : BMI) */
-
-/**
- * @brief CopyByte sourceaddr,destaddr,bytes: copies bytes, ascending.
+ * Start(bank) (d0): the address of a bank; Length(bank) (d0): its
+ * length.  Result 0 for a free bank or a number outside 0..maxbanks-1.
+ * Fixed (#484): the number is compared unsigned (the original compared
+ * signed and read before the tables for a negative one).  Change d0, a0.
  *
- * Nothing for a count of 0 or below (fixed, #492: the original copied
- * 2^32 bytes for 0).
- * @param src  d0: sourceaddr
- * @param d    d1: destaddr
- * @param n    d2: the number of bytes
- * @return d0: 0 for n <= 0, else the source (as the original leaves it)
- */
-static ULONG BLITZ_ROUTINE copybyte_c(const UBYTE *src BL_REG(d0), UBYTE *d BL_REG(d1),
-                                      LONG n BL_REG(d2))
-{
-    const UBYTE *s = src;
-
-    if (n <= 0)
-        return 0;
-    do
-        *d++ = *s++;
-    while (--n);
-    return (ULONG)src;
-}
-
-/**
- * @brief CopyWord sourceaddr,destaddr,words: copies words, ascending.
+ * BankLimit: maxbanks, the number of banks (50 at the start).  Changes
+ * d0.
  *
- * Nothing for a count of 0 or below (fixed, #492: the original copied
- * 2^32 words for 0).
- * @param src  d0: sourceaddr
- * @param d    d1: destaddr
- * @param n    d2: the number of words
- * @return d0: 0 for n <= 0, else the source
- */
-static ULONG BLITZ_ROUTINE copyword_c(const UWORD *src BL_REG(d0), UWORD *d BL_REG(d1),
-                                      LONG n BL_REG(d2))
-{
-    const UWORD *s = src;
-
-    if (n <= 0)
-        return 0;
-    do
-        *d++ = *s++;
-    while (--n);
-    return (ULONG)src;
-}
-
-/**
- * @brief CopyLong sourceaddr,destaddr,longs: copies longs, ascending.
+ * FillMem address,length[,value] (d0, d1, d2.b; the form without a value
+ * fills with 0): a number from 0 to maxbanks-1 is a bank, filled from its
+ * start (nothing for a free bank); anything else is an address (fixed,
+ * #484: the original compared signed, a negative number was a bank
+ * before the tables).  Fixed (#492): nothing for a length of 0 or below;
+ * the original filled 2^32 bytes for 0 (it tested the length only after
+ * the first byte).  The original stores byte by byte (SUBQ.l/BNE); here
+ * an odd first byte is stored alone, then longs of four copies of the
+ * value (DBF, the count's upper word in an outer loop), then the last 0
+ * to 3 bytes: the same bytes in memory.  Changes d0, d1, a0 (the
+ * original also a6, and d2 in the form without a value).
  *
- * Nothing for a count of 0 or below (fixed, #492: the original copied
- * 2^32 longs for 0).
- * @param src  d0: sourceaddr
- * @param d    d1: destaddr
- * @param n    d2: the number of longs
- * @return d0: 0 for n <= 0, else the source
+ * Min(a,b), Max(a,b) (d0, d1): the smaller or larger of two signed
+ * longs.  Change d0.
+ *
+ * CopyByte/CopyWord/CopyLong sourceaddr,destaddr,n (d0, d1, d2): copies
+ * n bytes, words or longs, ascending.  Result d0: 0 for n <= 0, else the
+ * source (as the original leaves it).  Fixed (#492): nothing for a count
+ * of 0 or below; the original copied 2^32 units for 0 (the count tested
+ * after the first unit; TST.l d2 : BMI).  The original counts with
+ * SUBQ.l/BNE, here DBF with the count's upper word in an outer loop.
+ * Change d0 (only for n <= 0), d2, a0, a1.
+ *
+ * KeyCode: the raw keyboard byte of CIA-A SDR ($BFEC01), not decoded.
+ * Timer: the CIA-A TOD counter (vertical blanks), high, mid, low byte
+ * (the read of high latches it), the 24-bit count (a word function: its
+ * low word).  Lisa: the Lisa (Denise) chip version, DENISEID ($DFF07C),
+ * MOVE.w: the high word of d0 stays.  BlitterDone: -1 if the blitter is
+ * idle, 0 if busy (one BTST of DMACONR's BBUSY, no Agnus wait).  They
+ * change d0.  WaitBlitter: waits until the blitter is idle (DMACONR's
+ * BBUSY); keeps every register.
  */
-static ULONG BLITZ_ROUTINE copylong_c(const ULONG *src BL_REG(d0), ULONG *d BL_REG(d1),
-                                      LONG n BL_REG(d2))
-{
-    const ULONG *s = src;
+BLITZ_ASM_BLOCK(entries,
+"   .globl  __start\n"
+"__start:\n"
+"   move.l  _startptr(pc),a0\n"
+"   bra.s   1f\n"
+"   .globl  __length\n"
+"__length:\n"
+"   move.l  _lenptr(pc),a0\n"
+"1: cmp.l   _maxbanks(pc),d0\n"
+"   bcc.s   2f\n"                           /* fixed (#484): unsigned */
+"   asl.l   #2,d0\n"
+"   move.l  0(a0,d0.l),d0\n"
+"   rts\n"
+"2: moveq   #0,d0\n"
+"   rts\n"
 
-    if (n <= 0)
-        return 0;
-    do
-        *d++ = *s++;
-    while (--n);
-    return (ULONG)src;
-}
+"   .globl  __getbanklimit\n"
+"__getbanklimit:\n"
+"   move.l  _maxbanks(pc),d0\n"
+"   rts\n"
+
+"   .globl  __fillmemzeros\n"
+"__fillmemzeros:\n"
+"   move.l  d2,-(sp)\n"
+"   moveq   #0,d2\n"
+"   bsr.s   __fillmem\n"
+"   move.l  (sp)+,d2\n"
+"   rts\n"
+"   .globl  __fillmem\n"
+"__fillmem:\n"
+"   cmp.l   _maxbanks(pc),d0\n"
+"   bcc.s   1f\n"                           /* an address (fixed, #484) */
+"   move.l  _startptr(pc),a0\n"
+"   asl.l   #2,d0\n"
+"   move.l  0(a0,d0.l),d0\n"
+"   beq.s   9f\n"                           /* a free bank: nothing */
+"1: tst.l   d1\n"
+"   ble.s   9f\n"                           /* nothing (#492) */
+"   move.l  d0,a0\n"
+"   btst    #0,d0\n"
+"   beq.s   2f\n"
+"   move.b  d2,(a0)+\n"                     /* an odd first byte */
+"   subq.l  #1,d1\n"
+"   beq.s   9f\n"
+"2: move.b  d2,d0\n"
+"   lsl.w   #8,d0\n"
+"   move.b  d2,d0\n"
+"   swap    d0\n"
+"   move.b  d2,d0\n"
+"   lsl.w   #8,d0\n"
+"   move.b  d2,d0\n"                        /* four copies of the value */
+"   move.w  d1,-(sp)\n"                     /* the last 0 to 3 bytes */
+"   lsr.l   #2,d1\n"
+"   beq.s   5f\n"
+"   subq.l  #1,d1\n"
+"3: move.l  d0,(a0)+\n"
+"   dbf     d1,3b\n"
+"   swap    d1\n"                           /* the count's upper word */
+"   subq.w  #1,d1\n"
+"   bcs.s   5f\n"
+"   swap    d1\n"                           /* d1.w = $ffff: 65536 more */
+"   bra.s   3b\n"
+"5: move.w  (sp)+,d1\n"
+"   and.w   #3,d1\n"
+"   bra.s   7f\n"
+"6: move.b  d0,(a0)+\n"
+"7: dbf     d1,6b\n"
+"9: rts\n"
+
+"   .globl  __min\n"
+"__min:\n"
+"   cmp.l   d0,d1\n"
+"   bgt.s   1f\n"
+"   move.l  d1,d0\n"
+"1: rts\n"
+"   .globl  __max\n"
+"__max:\n"
+"   cmp.l   d0,d1\n"
+"   blt.s   1f\n"
+"   move.l  d1,d0\n"
+"1: rts\n"
+
+"   .globl  __copybyte\n"
+"__copybyte:\n"
+"   move.l  d0,a0\n"
+"   move.l  d1,a1\n"
+"   tst.l   d2\n"
+"   ble.s   8f\n"                           /* nothing (#492) */
+"   subq.l  #1,d2\n"
+"1: move.b  (a0)+,(a1)+\n"
+"   dbf     d2,1b\n"
+"   swap    d2\n"
+"   subq.w  #1,d2\n"
+"   bcs.s   9f\n"
+"   swap    d2\n"
+"   bra.s   1b\n"
+"   .globl  __copyword\n"
+"__copyword:\n"
+"   move.l  d0,a0\n"
+"   move.l  d1,a1\n"
+"   tst.l   d2\n"
+"   ble.s   8f\n"
+"   subq.l  #1,d2\n"
+"2: move.w  (a0)+,(a1)+\n"
+"   dbf     d2,2b\n"
+"   swap    d2\n"
+"   subq.w  #1,d2\n"
+"   bcs.s   9f\n"
+"   swap    d2\n"
+"   bra.s   2b\n"
+"   .globl  __copylong\n"
+"__copylong:\n"
+"   move.l  d0,a0\n"
+"   move.l  d1,a1\n"
+"   tst.l   d2\n"
+"   ble.s   8f\n"
+"   subq.l  #1,d2\n"
+"3: move.l  (a0)+,(a1)+\n"
+"   dbf     d2,3b\n"
+"   swap    d2\n"
+"   subq.w  #1,d2\n"
+"   bcs.s   9f\n"
+"   swap    d2\n"
+"   bra.s   3b\n"
+"8: moveq   #0,d0\n"
+"9: rts\n"
+
+"   .globl  __keycode\n"
+"__keycode:\n"
+"   moveq   #0,d0\n"
+"   move.b  0xbfec01,d0\n"
+"   rts\n"
+"   .globl  __timer\n"
+"__timer:\n"
+"   moveq   #0,d0\n"
+"   move.b  0xbfea01,d0\n"
+"   lsl.l   #8,d0\n"
+"   move.b  0xbfe901,d0\n"
+"   lsl.l   #8,d0\n"
+"   move.b  0xbfe801,d0\n"
+"   rts\n"
+"   .globl  __lisa\n"
+"__lisa:\n"
+"   move.w  0xdff07c,d0\n"
+"   rts\n"
+"   .globl  __blitdone\n"
+"__blitdone:\n"
+"   btst    #6,0xdff002\n"
+"   bne.s   1f\n"
+"   moveq   #-1,d0\n"
+"   rts\n"
+"1: moveq   #0,d0\n"
+"   rts\n"
+"   .globl  __blitwait\n"
+"__blitwait:\n"
+"   btst    #6,0xdff002\n"
+"   bne.s   __blitwait\n"
+"   rts\n"
+);
 
 /**
  * @brief GTTagValue([tagvalue]): GadTools' tag base TAG_USER|$80000 (+
@@ -1523,16 +1520,9 @@ static void BLITZ_ERRCHK bloadchk(void)
 BLITZ_THUNK(_cacheon, cacheon_c, "d1/a0-a1");
 BLITZ_THUNK(_cacheoff, cacheoff_c, "d1/a0-a1");
 BLITZ_THUNK(_reboot, reboot_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_lisa, lisa_c, "d1/a0-a1");
 BLITZ_THUNK(_makedir, makedir_c, "d1/a0-a1");
 BLITZ_THUNK(_rename, rename_c, "d1/a0-a1");
 BLITZ_THUNK(_memfree, memfree_c, "d1/a0-a1");
-BLITZ_THUNK(_timer, timer_c, "d1/a0-a1");
-BLITZ_THUNK(_min, min_c, "d1/a0-a1");
-BLITZ_THUNK(_max, max_c, "d1/a0-a1");
-BLITZ_THUNK(_copybyte, copybyte_c, "d1/a0-a1");
-BLITZ_THUNK(_copyword, copyword_c, "d1/a0-a1");
-BLITZ_THUNK(_copylong, copylong_c, "d1/a0-a1");
 BLITZ_THUNK(_filesize, filesize_c, "d1/a0-a1");
 BLITZ_THUNK(_bload4, bload4_c, "d1/a0-a1");
 BLITZ_THUNK(_bload1, bload1_c, "d1/a0-a1");
@@ -1541,8 +1531,6 @@ BLITZ_THUNK(_bload, bload_c, "d1/a0-a1");
 BLITZ_THUNK(_bload2, bload2_c, "d1/a0-a1");
 BLITZ_THUNK(_bsave2, bsave2_c, "d1/a0-a1");
 BLITZ_THUNK(_bsave, bsave_c, "d1/a0-a1");
-BLITZ_THUNK(_start, start_c, "d1/a0-a1");
-BLITZ_THUNK(_length, length_c, "d1/a0-a1");
 BLITZ_THUNK(_erase, erase_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_eraseall, eraseall_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_allocmem2, allocmem2_c, "d1/a0-a1");
@@ -1550,17 +1538,11 @@ BLITZ_THUNK(_allocmem1, allocmem1_c, "d1/a0-a1");
 BLITZ_THUNK(riamosfunclib_allocmem, allocmem_c, "d1/a0-a1");
 BLITZ_THUNK(_findfreebank, findfreebank_c, "d1/a0-a1");
 BLITZ_THUNK(_nextbank0, nextbank0_c, "d1/a0-a1");
-BLITZ_THUNK(_fillmemzeros, fillmemzeros_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_fillmem, fillmem_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_keycode, keycode_c, "d1/a0-a1");
-BLITZ_THUNK(_blitdone, blitdone_c, "d1/a0-a1");
-BLITZ_THUNK(_blitwait, blitwait_c, "d0-d1/a0-a1");
 BLITZ_THUNK(riamosfunclib_finddev, finddev_c, "d1/a0-a1");
 BLITZ_THUNK(_swapbank, swapbank_c, "d1/a0-a1");
 BLITZ_THUNK(_getdevname, getdevname_c, "d1/a0-a1");
 BLITZ_THUNK(_cd, cd_c, "d1/a0-a1");
 BLITZ_THUNK(_banklimit, banklimit_c, "d1/a0-a1");
-BLITZ_THUNK(_getbanklimit, getbanklimit_c, "d1/a0-a1");
 BLITZ_THUNK(_saveexec, saveexec_c, "d1/a0-a1");
 BLITZ_THUNK(riamosfunclib_libinit, libinit_c, "d1/a0-a1");
 BLITZ_THUNK(riamosfunclib_libfinit, libfinit_c, "d0-d1/a0-a1");

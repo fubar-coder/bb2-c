@@ -74,10 +74,23 @@ against the disassembly of both binaries (`tail -c +33 FILE`,
 
 ## C and assembler
 
-All routines are C behind `BLITZ_THUNK`s that keep d1/a0/a1 – the
+The short per-call commands are assembler entries without a thunk
+(speed: programs call them in their inner loops, `tests/perf` `blist`,
+#1408): `Start`, `Length`, `BankLimit` without an argument, `FillMem`
+(both forms), `Min`, `Max`, `CopyByte`/`CopyWord`/`CopyLong`, `KeyCode`,
+`Timer`, `Lisa`, `BlitterDone` and `WaitBlitter`. They are in the
+original's form and change only d0 and a0 (Start, Length), d0, d1 and a0
+(FillMem), d0, d2, a0 and a1 (the copies) or d0 (the rest; WaitBlitter
+nothing), as the original does or less; the bank tables and `maxbanks`
+are read pc-relative. Two differ from the original's loop: the copies
+count with DBF (the count's upper word in an outer loop) instead of
+SUBQ.l/BNE, and FillMem stores an odd first byte alone, then longs of
+four copies of the value, then the last 0 to 3 bytes, instead of byte by
+byte – the same bytes in memory.
+
+The other routines are C behind `BLITZ_THUNK`s that keep d1/a0/a1 – the
 original changes most registers (d0–d7, a0–a2, a6 in places), the C build
-keeps d1–d7/a0–a6 (statements d0 too, except the copy functions, whose d0
-is the original's: the source, or 0 for a count of 0 or below). The
+keeps d1–d7/a0–a6 (statements d0 too). The
 original's ALibJsr calls into its own routines (BLoad form 0: FileSize,
 Reserve form 0, Start, BLoad form 1; Reserve form 0: NextBank, Reserve
 form 1) are plain C calls. The string length of DeviceName$ is read below
@@ -85,7 +98,7 @@ a2 without changing it (DIFF as in all C ports,
 `docs/libs/cmdlibs-port.md` "General"). The unused `_xorlong` of the
 source (no table entry) is not ported.
 
-Assembler remains only in the two inline forms of `GTTagValue`
+Further assembler: the two inline forms of `GTTagValue`
 (`BLITZ_INLINE`, copied by the compiler: `MOVE.l #$80080000,d0` /
 `ADDI.l #$80080000,d0`).
 
