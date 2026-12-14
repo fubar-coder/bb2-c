@@ -1,0 +1,312 @@
+---
+title: Download and install
+description: The release packages of the BB2 C port - two floppy disk images
+  and an archive - and how to start blitz2 from the floppy or install it on a
+  hard disk.
+sidebar:
+  order: 1
+prev:
+  link: /docs/introduction/
+  label: Introduction
+next:
+  link: /docs/introduction/first-program/
+  label: Your first program
+---
+
+import { FileTree, Steps } from "@astrojs/starlight/components";
+
+Before this page you should know what the port is
+([Introduction](/docs/introduction/)).
+
+The BB2 C port is released as ready-made packages for the Amiga: the
+compiler, the editor, the libraries and the debugger module, built and
+tested, on two floppy disk images and in an archive for a hard disk. This
+page describes release **2.10-c1**: what is in the packages, how to start
+blitz2 from the floppy, and how to install it on a hard disk. If you
+want to build the port from its sources instead, see
+[Building the BB2 C port](/docs/introduction/building/).
+
+## The packages
+
+The packages of the latest release are on the project's
+[release page on GitHub](https://github.com/fubar-coder/bb2-c/releases/latest).
+There are three of them, and you need either the two disks or the
+archive:
+
+| File | What it is |
+|---|---|
+| `bb2c-2.10-c1.adf` | The work disk, volume `BB2C`: blitz2, the editor, the libraries, the debugger module, the examples and the install scripts. Start blitz2 from it, or install from it. |
+| `bb2c-2.10-c1-extras.adf` | The Extras disk, volume `BB2C-Extras`: blitz2-compiler, the compiler for the Shell. |
+| `bb2c-2.10-c1.lha` | An LhA archive for a hard disk: the files of both disks in one drawer, `Blitz2`, and the user libraries of Red When Excited. |
+
+An `.adf` file is the image of an Amiga floppy disk. An emulator uses it
+as it is; for a real Amiga, write it to a double-density floppy disk with
+a disk-imaging tool. The archive is unpacked on the Amiga with LhA, or on
+another computer with a tool that reads LhA archives, and then copied over.
+
+Next to each package is a file with the same name and `.sha256` at the
+end. It holds the SHA-256 checksum of the package, so you can check that
+the download is complete and unchanged. On Linux, in the directory of the
+downloads:
+
+```
+sha256sum -c bb2c-2.10-c1.adf.sha256
+```
+
+prints `bb2c-2.10-c1.adf: OK` when the file is correct. The release
+notes on GitHub list the same checksums.
+
+### What is on the disks
+
+The work disk holds everything that the editor needs. The program you
+start is `blitz2`: it runs the editor `ted`, which contains the compiler
+and reads `acidlibs` (the commands of Blitz Basic 2) and `deflibs` (the
+declarations of AmigaOS). `defaultdbug` is the debugger module, which the
+editor loads when a program run from it needs the debugger
+([The debugger](/docs/editor/debugger/)).
+
+<FileTree>
+
+- BB2C: the work disk
+  - blitz2 the program you start
+  - ted the editor with the compiler
+  - acidlibs
+  - deflibs
+  - defaultdbug the debugger module
+  - userlibs/ empty, for your own user libraries
+  - Examples/ 16 example programs
+    - hello.bb2
+    - strings.bb2
+    - …
+  - ReadMe
+  - Install the script for the Installer
+  - Install-Shell the script for the Shell
+  - LICENSE
+  - RUNTIME-LIBRARY-EXCEPTION
+- BB2C-Extras: the Extras disk
+  - blitz2-compiler the compiler for the Shell
+  - ReadMe
+  - LICENSE
+  - RUNTIME-LIBRARY-EXCEPTION
+
+</FileTree>
+
+Both disks also have their icons, and the work disk a file `DrawerIcon`,
+the icon that Install-Shell gives the drawer it installs into. The
+`ReadMe` on each disk is the same text: it opens in the text viewer
+More when you double-click its icon.
+
+The archive holds the drawer `Blitz2` with the files of the work disk and
+`blitz2-compiler` together, and inside it a drawer `Extras` with the
+user libraries of Red When Excited (below). This drawer `Extras` is not
+the Extras disk.
+
+## What you need
+
+* **An Amiga with a 68000 or better and Kickstart 1.3 or later**, or an
+  emulator of one. The disks do not boot: start AmigaOS from its own
+  Workbench disk or hard disk first. Kickstart and Workbench are not part
+  of the port; an emulator needs your own copy of them
+  ([Running it in an emulator](/docs/introduction/emulator/) shows one
+  way).
+* **1 MB of memory**: 512 KB of chip memory and 512 KB of other memory
+  are enough. Large sources that use many user libraries, such as the
+  set of Red When Excited, want 1.5 MB, as with the original.
+* **A second floppy drive or a hard disk**, recommended. blitz2 reads
+  the code of its libraries from the work disk at every compile
+  ([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)),
+  so with one drive AmigaOS asks for the disk `BB2C` at every compile.
+
+## The assign Blitz2:
+
+blitz2 finds its files through one name, `Blitz2:`. This is an *assign*,
+a name of your own for a drawer or a disk: after
+`Assign Blitz2: BB2C:` the name `Blitz2:` means the work disk. The editor,
+the libraries, the debugger module and the drawer `userlibs` are read
+through it, and they are read again at every compile and when you press
+HELP on a command, so `Blitz2:` must stay reachable while you work.
+
+You rarely have to make it yourself: when `Blitz2:` is not assigned,
+blitz2 assigns it to the drawer it was started from, until the next
+reboot. An assign that is already there is left as it is.
+
+## Working from the floppy
+
+<Steps>
+
+1. Start AmigaOS, then insert the work disk `BB2C` (in an emulator: put
+   `bb2c-2.10-c1.adf` into a floppy drive). A second drive can take your
+   own data disk, or the Extras disk.
+
+2. Double-click the icon `blitz2` on the disk `BB2C`. blitz2 assigns
+   `Blitz2:` to the disk, opens the editor and shows its version
+   requester; click **OKEE DOKEE**, and the editor is ready.
+
+   In a Shell (or CLI), `BB2C:blitz2` does the same. On AmigaOS 1.3 type
+   the full name like this: a blitz2 found through the Shell's command
+   path cannot tell which drawer it came from there, and asks you for the
+   assign instead.
+
+</Steps>
+
+To make the assign yourself, for example for `blitz2-compiler`, which
+needs it as well:
+
+```
+Assign Blitz2: BB2C:
+```
+
+With one floppy drive, AmigaOS asks for the disk `BB2C` at every compile
+and when you press HELP on a library command. Keep your source in `RAM:`
+while you work, swap the disks when you are asked, and save the source to
+a disk of your own before you switch off. A second drive or a hard disk
+avoids the requests.
+
+The next page, [Your first program](/docs/introduction/first-program/),
+starts here, with the editor on the screen.
+
+## Installing on a hard disk
+
+There are three ways to install. Each makes a drawer with the files of
+the work disk and `blitz2-compiler`; the install files themselves (the
+scripts, `DrawerIcon` and the disk's icon) are not copied into it.
+
+### With the Installer: Install
+
+`Install` is a script for Commodore's Installer, which AmigaOS 2.1 and
+later have as `SYS:Utilities/Installer`; the Installer is not part of the
+release. Double-click the icon `Install` on the work disk, or in the
+drawer `Blitz2` of the unpacked archive.
+
+The script asks where to make the drawer `Blitz2` (at the user level
+Novice it takes the Installer's choice), makes the drawer with an icon,
+copies the files into it, and asks for the disk `BB2C-Extras` to copy
+`blitz2-compiler` (from the archive's drawer, which already holds it, it
+does not ask). Then it assigns `Blitz2:` to the new drawer and adds the
+assign to `S:User-Startup`, so that `Blitz2:` is there at every start.
+
+### From the Shell: Install-Shell
+
+`Install-Shell` is an AmigaDOS script for every AmigaOS from 1.3 on. Open
+a Shell (or CLI), change to the drawer with the files (the work disk, or
+the drawer `Blitz2` of the archive) and give the script the drawer to
+install into, a full path:
+
+```
+cd BB2C:
+execute Install-Shell Work:Blitz2
+```
+
+It makes the drawer, copies the files into it, and gives the drawer an
+icon unless it has one. Started from the work disk, it then copies
+`blitz2-compiler` from the disk `BB2C-Extras`; AmigaOS asks you to insert
+it, and if you cancel, the script says so and goes on. It assigns
+`Blitz2:` to the drawer at once. On AmigaOS 2.0 and later it adds the
+line `Assign Blitz2: Work:Blitz2` to `S:User-Startup`, unless that file
+has an `Assign Blitz2:` line already; on AmigaOS 1.3 it prints the line
+for you to add yourself (below).
+
+The icon `Install-Shell` does not install anything: a double-click only
+shows how to start the script.
+
+### By hand
+
+Copy the files of the work disk (or the drawer `Blitz2` of the archive)
+into a drawer of your choice, copy `BB2C-Extras:blitz2-compiler` into the
+same drawer, and add the assign (next section).
+
+### The assign at every start
+
+On a hard disk, `Blitz2:` means the drawer you installed into:
+
+```
+Assign Blitz2: Work:Blitz2
+```
+
+blitz2 makes this assign itself when it is missing, as from the floppy.
+The examples, though, are started through the name `Blitz2:` (below),
+so it is best to have the assign from the start. Put the line into
+`S:User-Startup` on AmigaOS 2.0 and later, or into `S:Startup-Sequence`,
+before `LoadWB`, on AmigaOS 1.3. Install and Install-Shell do this for
+you on 2.0 and later.
+
+## The compiler for the Shell
+
+`blitz2-compiler` compiles a source to an executable without the
+editor. It is on the Extras disk, and in the drawer `Blitz2` of the
+archive. Like the editor it reads the libraries through `Blitz2:`, so
+the assign must be there. From the floppies, with the work disk assigned:
+
+```
+BB2C-Extras:blitz2-compiler -s Work:prog.bb2 -e RAM:prog
+```
+
+After an installation it is in the `Blitz2:` drawer, so it is called
+`Blitz2:blitz2-compiler`, the name that
+[Your first program](/docs/introduction/first-program/#compiling-from-the-shell)
+uses. In that drawer, blitz2 itself also runs it when its first argument
+begins with `-`:
+
+```
+Blitz2:blitz2 -s Work:prog.bb2 -e RAM:prog
+```
+
+`blitz2-compiler -h` lists its options; they are described in
+[Compiling from the Shell](/docs/how-blitz2-works/editor-and-compiler/#compiling-from-the-shell).
+
+## The examples
+
+The drawer `Examples` holds 16 example programs written for the port, on
+the themes of the examples of Blitz Basic 2. In Amiga mode, with windows
+and the system: `hello`, `strings`, `newtype`, `windows`, `gadgets`,
+`menus`, `textview`, `mydir` and `errhandler`. In Blitz mode, where the
+program draws everything itself: `display`, `blits`, `doublebuffer`,
+`scrolling`, `sprites` and `colorcycle`. And `wavegen`, a wave
+generator that makes sounds, finds their loop, plays a guitar riff and
+saves the sounds as IFF 8SVX files.
+
+Double-click an example's icon to open it in the editor; then COMPILE AND
+RUN in the COMPILER menu starts it. The icons start `Blitz2:blitz2`, so
+`Blitz2:` must be assigned first: from the floppy, double-click `blitz2`
+once before. The comment at the top of each example says what it shows.
+The examples run on Kickstart 1.3 with 1 MB of memory, and you may use,
+copy and change them without restriction.
+
+## The user libraries of Red When Excited
+
+The archive has a drawer `Extras` that the disks do not have. It holds
+the user libraries that Red When Excited released in 1999, built by the
+port, in three sets: `rwe-1999`, `rwe-1999-eval` and `rwe-1999-ahi`. Each
+set comes with its own `acidlibs` and `deflibs`. Which files to copy
+where is described in
+[Install the RWE userlibs](/docs/how-to/install-rwe-userlibs/).
+
+## What the release does not contain
+
+* **The online help.** The help viewer of Blitz Basic 2 (`help` and
+  `help.dat`) is not included, so Right Amiga with HELP in the editor
+  has no program to start. HELP alone still shows a command's syntax
+  in the editor's title bar ([The HELP key](/docs/editor/editing/#the-help-key)),
+  and the chapter [Libraries](/docs/libraries/) of this site describes
+  every command.
+* **The original material.** The examples, the manual and the other
+  files of the original Blitz Basic 2 disks are not included. They are
+  on the CD "Ultimate Blitz Basic 2.1", which the
+  [Internet Archive](https://archive.org/details/ultimate-blitz-basic-v2_1)
+  keeps.
+* **Your own `Blitzlibs:`.** The port does not use the assign
+  `Blitzlibs:`. Sources that name it, in an `INCLUDE` or for a resident
+  file, need it assigned to your own copy of those files.
+* **AB3 mode.** The port's mode for AmiBlitz3 sources is suspended and
+  not part of the release.
+* **Workbench files.** The disks do not boot and hold no part of
+  AmigaOS.
+
+## Licence and sources
+
+The port is free software under the GNU General Public License, version
+3 or later, with a runtime library exception for the programs you compile
+with it ([Your programs and the licence](/docs/introduction/#your-programs-and-the-licence)).
+The files `LICENSE` and `RUNTIME-LIBRARY-EXCEPTION` on the disks hold the
+texts. The sources of release 2.10-c1 are the tagged commit
+[v2.10-c1](https://github.com/fubar-coder/bb2-c/tree/v2.10-c1) on GitHub.

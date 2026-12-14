@@ -5,8 +5,8 @@ description: What the BB2 C port is, what you get, what you need, and the
 sidebar:
   order: 1
 next:
-  link: /docs/introduction/building/
-  label: Building the BB2 C port
+  link: /docs/introduction/download/
+  label: Download and install
 ---
 
 import { CardGrid, LinkCard } from "@astrojs/starlight/components";
@@ -37,35 +37,42 @@ compiler and libraries.
 | **deflibs** | the declarations of the AmigaOS functions, for calling the system directly |
 | **blitz2-compiler** | the compiler for the Shell: it compiles a source to an executable without the editor ([Compiling from the Shell](/docs/how-blitz2-works/editor-and-compiler/#compiling-from-the-shell)) |
 
-Together these files are the `blitz2` directory that you copy to an
-Amiga or an emulator.
+Together with the debugger module `defaultdbug`, these files are what you
+put on an Amiga or into an emulator: the release has them on two floppy
+disks and in an archive for a hard disk, and a build of your own puts them
+into a `blitz2` directory.
 
 The repository also holds everything that checks the port: tools that
 check each built file, and tests that run the port in an emulator and
 compare what it does with what the original did ([Project structure](/docs/project-structure/)).
 
 :::note
-There are no ready-made downloads of the port: you build it yourself
-from the sources. The next page shows how.
+The release packages are ready to use: download them and start blitz2
+([Download and install](/docs/introduction/download/)). To build the port
+from its sources instead, see
+[Building the BB2 C port](/docs/introduction/building/).
 :::
 
 ## What you need
 
-* **A Linux machine** on x86-64 to build on. This is the platform the
-  port is built and tested on.
-* **The cross compiler** for AmigaOS and a few common build tools
-  ([Building the BB2 C port](/docs/introduction/building/)).
-* **An Amiga emulator, or an Amiga**, with your own Kickstart ROM and
-  Workbench, to run what you built. They are not part of the port and
-  cannot be shipped with it
+* **An Amiga, or an Amiga emulator**, with a 68000 or better, Kickstart
+  1.3 or later, and your own Kickstart ROM and Workbench. They are not
+  part of the port and cannot be shipped with it
   ([Running it in an emulator](/docs/introduction/emulator/)).
-* **At least 1 MB of memory** on that Amiga. On an Amiga 500 with 1 MB
-  the port leaves more memory free than Blitz Basic 2.10 does, after
-  loading a source and after compiling it. blitz2 reads the code of its
-  libraries from `blitz2:acidlibs` when a compile needs it, so that file
-  must stay reachable while you work; with one floppy drive, AmigaOS asks
-  for the Blitz2 disk at each compile
+* **1 MB of memory** on that Amiga: 512 KB of chip memory and 512 KB of
+  other memory are enough. On an Amiga 500 with 1 MB the port leaves more
+  memory free than Blitz Basic 2.10 does, after loading a source and after
+  compiling it. Large sources that use many user libraries, such as the
+  set of Red When Excited, want 1.5 MB, as with the original.
+* **A second floppy drive or a hard disk**, recommended. blitz2 reads the
+  code of its libraries from `blitz2:acidlibs` when a compile needs it, so
+  that file must stay reachable while you work; with one floppy drive,
+  AmigaOS asks for the Blitz2 disk at each compile
   ([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)).
+* **To build the port yourself:** a Linux machine on x86-64, the
+  platform the port is built and tested on, with the cross compiler for
+  AmigaOS and a few common build tools
+  ([Building the BB2 C port](/docs/introduction/building/)).
 
 ## Your programs and the licence
 
@@ -79,6 +86,7 @@ compiler, the editor and the libraries themselves stay under the GPL. The
 gives the details.
 
 <CardGrid>
+  <LinkCard title="Download and install" href="/docs/introduction/download/" description="The release on two floppy disks and in an archive: start blitz2 from the floppy or install it on a hard disk." />
   <LinkCard title="Building the BB2 C port" href="/docs/introduction/building/" description="From a fresh clone to the blitz2 directory." />
   <LinkCard title="Running it in an emulator" href="/docs/introduction/emulator/" description="Amiberry with Kickstart and Workbench from Amiga Forever, and the first start of blitz2." />
   <LinkCard title="Your first program" href="/docs/introduction/first-program/" description="Type, run, save and compile a program, in the editor and from the Shell." />
