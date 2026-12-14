@@ -1,9 +1,19 @@
 ; A program without an error: "End of Program" in the window, the close
-; gadget back to the idle editor.  The program: end.bas.
+; gadget back to the idle editor; the same program run a second time (the
+; editor keeps the module loaded, dhandlerlib starts it again: it must not
+; keep the state of the run before).  The program: end.bas.
 timeout 30
 wait req "OKEE DOKEE"
 gad 1
 wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "End of Program"
+wclose
+wait screen
+log "the second run"
 timeout 5
 expectfail menu 4 0
 timeout 60

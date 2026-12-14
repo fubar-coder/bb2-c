@@ -2716,7 +2716,9 @@ program runs.
   Mode", SKP, OVR over a `Return` and a `For` loop, a taller window, the
   help in the title, RUN into the runtime error, the close gadget;
 * `debugger_trace`: BRK on an endless loop, TRC, BRK, Esc;
-* `debugger_end`: "End of Program", the close gadget;
+* `debugger_end`: "End of Program", the close gadget, and the same
+  program run again (the editor keeps the module loaded and `dhandlerlib`
+  starts it anew: it must not keep the state of the run before);
 * `debugger_include`: a `Stop` in an included file: the `Include` line
   with "(in an included file)".
 
