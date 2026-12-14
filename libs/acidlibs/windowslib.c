@@ -118,6 +118,13 @@
  *   the shared port and dropped the whole event list in the original: the
  *   events of the other windows were lost too.  Here only the messages
  *   and events of the closed window go (as AmiBlitz3's windowslib does).
+ * Fixed (intended deviation, #1383): Window opened every window with
+ *   OpenWindow, without WA_NewLookMenus: on Kickstart 3.x the menus had
+ *   the old look, whose check mark and Amiga-key images keep their own
+ *   pens (a black box with a grey check on the Workbench's white panel).
+ *   On V39 and later a window whose pens are the screen's bar pens opens
+ *   with OpenWindowTagList and WA_NewLookMenus (newlookpens; the user's
+ *   variant C); other pens and Kickstart 1.x/2.x keep the old look.
  * Fixed (intended deviation, #1381): a click on a cycling text gadget
  *   (gadgetslib) drew the next part over the old one: a shorter part left
  *   the tail of a longer one ("Organgle").  The text area is cleared
@@ -3101,6 +3108,33 @@ static void windowopened(struct bwin *w, struct Window *win, UWORD num,
    offset of the used window, d0 = object offset (number << 5), sbm = the
    super bitmap of the form with BitMap# (0 for the others; fixed #319:
    the original kept the last one in bmapbase for every later Window) */
+/* newlookpens - fixed (#1383): whether Window opens the window with
+   new-look menus: on V39 and later, when its DetailPen and BlockPen are
+   the screen's bar pens (DrawInfo BARDETAILPEN, BARBLOCKPEN), so that the
+   new look paints the panel as the old look would and only the check
+   mark and the Amiga key change (to the screen's images in the bar's
+   pens).  The original opened every window without WA_NewLookMenus: the
+   old-look images keep their own pens (a black box with a grey check on
+   the Workbench's white panel).  A window with other pens keeps the old
+   look; Kickstart 1.x and 2.x are unchanged */
+static int newlookpens(const struct NewWindow *nw, struct Library *intbase)
+{
+    struct DrawInfo *dri;
+    int r = 0;
+
+    if (intbase->lib_Version < 39 || !nw->Screen)
+        return 0;
+    dri = GetScreenDrawInfo(nw->Screen);
+    if (!dri)
+        return 0;
+    if (dri->dri_NumPens > BARBLOCKPEN
+        && nw->DetailPen == dri->dri_Pens[BARDETAILPEN]
+        && nw->BlockPen == dri->dri_Pens[BARBLOCKPEN])
+        r = 1;
+    FreeScreenDrawInfo(nw->Screen, dri);
+    return r;
+}
+
 static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *title,
                        UBYTE dpen, UBYTE bpen, ULONG *glist, struct Screen **scr,
                        WORD usedoff, const ULONG *lens, struct BitMap *sbm,
@@ -3139,10 +3173,14 @@ static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *t
     nw->Title = allocst(title, *(const ULONG *)((const UBYTE *)lens - 12));
     nw->Screen = *scr;
     nw->Type = (*scr)->Flags & 15;
-    /* BUG(orig) (#1383): no WA_NewLookMenus: on V39 and later the window
-       gets old-look menus, whose check mark and Amiga-key images keep
-       their own pens on a panel in the screen's bar pens */
-    win = OpenWindow(nw);
+    if (newlookpens(nw, intbase)) {             /* fixed (#1383) */
+        static const struct TagItem newlook[] = {
+            { WA_NewLookMenus, TRUE }, { TAG_DONE, 0 } };
+
+        win = OpenWindowTagList(nw, newlook);
+    } else {
+        win = OpenWindow(nw);
+    }
     w->win = win;
     if (!win) {
         freest(nw->Title);                      /* fixed, #318 */
@@ -3174,6 +3212,10 @@ static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *t
  * (fixed, intended deviation, #318: the original never frees it).
  * Fixed (#319): flag $80 gets no bitmap in this form; the original used
  * the bitmap of the last Window with BitMap#.
+ * Fixed (#1383): on V39 and later a window whose Dpen and Bpen are the
+ * screen's bar pens opens with new-look menus (WA_NewLookMenus); the
+ * original's old-look menus drew the check mark and the Amiga key in
+ * their own pens.
  *
  * @param objoff d0: the object offset (window number << 5)
  * @param flags d1: the window flags

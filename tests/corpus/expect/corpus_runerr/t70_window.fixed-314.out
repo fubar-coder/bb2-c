@@ -1,6 +1,6 @@
 gfx -1
 open -1 num 0 idcmp 00000568
-flags 0000000E min 40 30 max 600 400
+flags 0020000E min 40 30 max 600 400
 port -1 pens 1 2
 pos 20 30 size 240 120
 inner 232 107 off 11 4
@@ -19,8 +19,8 @@ line 7822
 scroll 21294
 innercls 13154400
 wcls 0
-menusoff 0001000E 00002568
-menuson 0000000E 00000568
+menusoff 0021000E 00002568
+menuson 0020000E 00000568
 menus off 00010000
 menus on 00000000
 w1 1 idcmp 00040478 flags 0000060E
