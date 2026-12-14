@@ -2834,7 +2834,7 @@ cycle values do not depend on the host's load or on what else runs
 ("Speed" below), so the tests need no `RUN_SERIAL`.
 
 * **The programs:** `tests/perf/bench/*.bas`, one per area (`bmath`,
-  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`), tokenised by
+  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`, `blist`, `bpoly`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
   it with a 32-bit counter of the two CIA-B timers: timer A counts the E
@@ -3079,6 +3079,20 @@ cycle values do not depend on the host's load or on what else runs
   (`tests/perf/data/bmod_fx.mod.spec`: a note in every voice of every
   row, the effects 0 to 4 and A, and a row with F, D and B), `playmed` is
   `PlayMed` per call.
+  `blist` measures `rilinkedlistlib` and `riamosfunclib` (header `; @rwe
+  rilinkedlistlib riamosfunclib`): a list of 50 copies of a NEWTYPE of two
+  Longs, `NextListItem` from the first node (per call), `GetListItem`,
+  `AddListItem` with `DelListItem` (`addlistitem`; the original's
+  `DelListItem` frees a wrong address, #729, so its target is that of the
+  defect), `CopyLong` of 1000 longs, `FillMem` of 4000 bytes and `Min` and
+  `Max` (`minmax`, per call). Its targets come from its own pass after the
+  reference build.
+  `bpoly` measures `polylib`, the polygon fill of a 3D game's frame:
+  `BitMapPoly` of a triangle of 210 lines and of a quadrangle of 180 lines
+  on a 320 x 256 x 3 bitmap, `RenderPoly` of the triangle after
+  `RenderToBitmap`, and `ChunkyPoly` of a triangle in a 64 x 48 copper
+  chunky area (`CustomChunky` of a CopList that is not shown: the a500
+  builds the area in memory, its display needs AGA).
 * **The run:** `tests/perf/perf.cmake` (through `cmake/with-workdir.cmake`)
   runs the configuration `clib`, this build's `blitz2` with its C
   libraries, of the pass `build/<preset>/tests/perf/perf_NAME.pass` (the
