@@ -516,7 +516,10 @@ int amiga_emulation_cpu_halted(const char *before, const char *after);
  * directory/coverage/TEST NAME), every session gets TEST:cov at its start,
  * and its join moves the .cov files of TEST:cov to that directory, each
  * merged with the file of the same name there (another session of the
- * same test), and removes TEST:cov if it is empty then.  A failure is
+ * same test), and removes TEST:cov if it is empty then.  The gcov streams
+ * of TED and the libraries (TEST:cov/NAME-N.gcs, shared/cov/gcovw.h) are
+ * moved there as they are, one file per run, renamed NAME-N.K.gcs if the
+ * name is taken.  A failure is
  * reported on stderr; it does not change the session's result.  The
  * compiles of the corpus runner under volamos (tools/lib/volamos) get a
  * TEST: with cov of their own the same way and are collected the same
@@ -532,7 +535,8 @@ int amiga_emulation_cov_merge(unsigned char *cur, size_t curn, const unsigned ch
 /* creates test_dir/cov; 0 = ok (also if it exists), -1 = error */
 int amiga_emulation_cov_prepare(const char *test_dir);
 /* moves the .cov files of test_dir/cov into dest_dir (created), merged as
-   above with the file there (an flock on it while merging), and removes
+   above with the file there (an flock on it while merging), and the .gcs
+   files (not merged, under a free name), and removes
    test_dir/cov if it is empty then.  A file that is no coverage file stays where it
    is.  The number of files moved; -1 on an error (message in err; the
    other files are still moved) */

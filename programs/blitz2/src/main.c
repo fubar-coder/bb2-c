@@ -967,8 +967,14 @@ static char procname[] = "Blitz ][ Program Proc";   /* 1680 */
 
 /* DIFF: the new process enters runtheprog from CreateProc; with -fbaserel
    the C code needs a4 = the base of the globals, which the process does
-   not have: __saveds loads it (#338) */
-static __saveds void runtheprog(void);
+   not have: __saveds loads it (#338).  Without -fbaserel (the coverage
+   configuration) there is nothing to load */
+#ifdef __baserel__
+#define RUNPROG_SAVEDS __saveds
+#else
+#define RUNPROG_SAVEDS
+#endif
+static RUNPROG_SAVEDS void runtheprog(void);
 
 /* 1683-1687 procstart: a fake segment list for CreateProc: length, next
    BPTR, then the code (asm: runtheprog itself; here a jmp.l to it). */
@@ -1060,7 +1066,7 @@ void menu10(void)
 }
 
 /* blitz2.s:1688 runtheprog - runs as the new process (procstart) */
-static __saveds void runtheprog(void)
+static RUNPROG_SAVEDS void runtheprog(void)
 {
     struct m68kregs r = {{0}};
 

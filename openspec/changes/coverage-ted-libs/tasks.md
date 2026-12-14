@@ -6,7 +6,7 @@
 
 ## 2. TED
 
-- [ ] 2.1 TED with gcov in the coverage configuration: `--coverage`, flat `.gcda` names, written from its quit path through `__gcov_info_to_gcda()` and dos.library; baserel kept if it fits, else not in the coverage configuration; `ted_ab` and the TED bug-orig tests collect the `.gcda` (D1). Verify: the normal `ted` is byte-identical; a `ted_ab` test's tracefile names TED functions
+- [x] 2.1 TED with gcov in the coverage configuration: `--coverage`, flat `.gcda` names, written from its quit path through `__gcov_info_to_gcda()` and dos.library; baserel kept if it fits, else not in the coverage configuration; `ted_ab` and the TED bug-orig tests collect the `.gcda` (D1). Verify: the normal `ted` is byte-identical; a `ted_ab` test's tracefile names TED functions
 
 ## 3. Blitz libraries
 
