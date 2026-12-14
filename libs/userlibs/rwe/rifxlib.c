@@ -20,12 +20,15 @@
  * Arguments as the compiler passes them (!libs {#bitmaplib,#ia0|#pd0}):
  * a0/a1 = the bitmap (struct BitMap) of the first/second parameter, the
  * parameters in d0-d5; ZoomX4's seventh, xy_select (a byte), is on the
- * argument stack, -1(a2).  The routines are C with the original's loops
- * (word arithmetic and DBRA counts kept: `do ... while (n-- != 0)` runs
- * n+1 times, 65536 for n = 0xFFFF); addresses are ULONGs as in the
- * registers.  The routines that keep every register in the original sit
- * behind thunks (BLITZ_THUNK) that keep d0/d1/a0/a1 too.  No assembler
- * except those thunks.
+ * argument stack, -1(a2).  The routines are C with the original's
+ * arithmetic (word arithmetic and DBRA counts kept: `do ... while (n-- !=
+ * 0)` runs n+1 times, 65536 for n = 0xFFFF); addresses are ULONGs as in
+ * the registers.  The routines that keep every register in the original
+ * sit behind thunks (BLITZ_THUNK) that keep d0/d1/a0/a1 too.  For speed
+ * (#1393) ZoomX2, ZoomX4, ZoomX8 and ReduceX2 are assembler entries in
+ * the original's form (they keep every register), and the line loops of
+ * ClearBitmap, FadeInBitmap, Derez and ZoomXY are assembler blocks in
+ * their C functions (docs/rwelibs/port/rifxlib.md, "Assembler").
  *
  * Fixed (intended deviations):
  *   - ClearBitmap, FadeInBitmap and ZoomyZoom read the depth as the byte
@@ -244,17 +247,13 @@ static_assert(sizeof(struct BitMap) == 40);
 static UWORD EWWidth, BHeight, BDepth;
 static ULONG delay_timer;
 
-/* bytesperline/bytesperline2: longs of which only the low word is ever
-   written (MOVE.w d,bytesperline+2), so their value is that word */
-static UWORD bytesperline, bytesperline2;
-static UWORD xzoom = 1, yzoom = 1;
-
 static ULONG tableaddress;
 /* the original's longs reducex2table, zoomx2table, zoomx4table,
-   zoomx8table: GetZoomTables returns the address of the four */
+   zoomx8table: GetZoomTables returns the address of the four; the zooms
+   (assembler) read them as _tables+0/4/8/12 */
 static struct {
     ULONG reducex2, zoomx2, zoomx4, zoomx8;
-} tables;
+} tables __attribute__((used));
 static_assert(sizeof tables == 4 * 4);
 
 static ULONG add_value = 1;
@@ -403,26 +402,14 @@ BLITZ_THUNK(zoomtables, zoomtables_c, "d1/a0-a1");
 
 /* ------------------------------------------------- ClearBitmap/FadeIn */
 
-/* the delay: SUBQ.l #1,d7:BNE - 0 = 2^32 turns (clearchk and fadechk
-   refuse it: fixed #669) */
-static void slow_down(void)
-{
-    volatile ULONG t = delay_timer;
-
-    do
-        t--;
-    while (t);
-}
-
 /* ClearBitmap bitmap#,delay,height,offset - d1 = delay, d2 = height,
    d3 = offset, a0 = bitmap.  Clears backwards from the end of the area:
    lines are first masked with the alternating mask, 19 lines later
    cleared. */
 static void clearbitmap_c(ULONG delay, UWORD h, UWORD off, ULONG bm)
 {
-    ULONG areaend, *ptrs, *ptr, addr;
-    UWORD n, col, plane, mask;
-    WORD maskline, clearline;
+    ULONG areaend, *ptrs, *ptr;
+    UWORD n;
 
     delay_timer = delay;
     EWWidth = (UWORD)(((WORD)BM_BPR(bm) >> 1) - 1);
@@ -443,41 +430,68 @@ static void clearbitmap_c(ULONG delay, UWORD h, UWORD off, ULONG bm)
         } while (n-- != 0);
     }
 
-    maskline = (WORD)BHeight;
-    clearline = -19;
-    mask = 0xaaaa;
-    do {
-        if (maskline >= 0) {                    /* Mask_a_line */
-            ptrs = bit_add;
-            col = EWWidth;
-            do {
-                plane = BDepth;
-                ptr = ptrs;
-                do {
-                    addr = *ptr;
-                    W_(addr) &= mask;
-                    *ptr++ -= 2;
-                } while (plane-- != 0);
-            } while (col-- != 0);
-            mask = (UWORD)~mask;
-        }
-        if (clearline >= 0) {                   /* Clear_a_line */
-            ptrs = dest_add;
-            col = EWWidth;
-            do {
-                plane = BDepth;
-                ptr = ptrs;
-                do {
-                    addr = *ptr;
-                    W_(addr) = 0;
-                    *ptr++ -= 2;
-                } while (plane-- != 0);
-            } while (col-- != 0);
-        }
-        slow_down();
-        clearline = (WORD)(clearline + 1);
-        maskline = (WORD)(maskline - 1);
-    } while (maskline != -20);
+    /* The lines, assembler (#1393; in the form of FadeInBitmap's below).
+       maskline d5 (from BHeight down to -20), clearline d4 (from -19), the
+       mask d3 ($AAAA, then NOT per masked line).  A masked line
+       (Mask_a_line, bit_add) ANDs every word with the mask, a cleared line
+       (Clear_a_line, dest_add) clears it (a write of 0, as the original
+       MOVE.w #0, not CLR): per word of the line (EWWidth +
+       1, backwards) the planes (BDepth + 1) in turn, as the original.  The
+       original took 2 from each pointer after each word (SUBQ.l
+       #2,(a0)+); here the word's offset (d1, 0, -2, ...) indexes them and
+       every pointer gets it at the line's end: the same words in the same
+       order.  Then the busy wait (delay_timer turns, SUBQ.l:BNE; 0 = 2^32,
+       refused by clearchk: fixed #669). */
+    __asm__ volatile(
+        "   moveq   #0,d5\n"
+        "   move.w  %a[bh],d5\n"
+        "   move.w  #-19,d4\n"
+        "   move.w  #0xaaaa,d3\n"
+        "   move.w  %a[bd],d7\n"
+        "0: tst.w   d5\n"
+        "   bmi.s   4f\n"
+        "   lea     %a[ba],a0\n"        /* Mask_a_line */
+        "   move.w  %a[ew],d0\n"
+        "   moveq   #0,d1\n"
+        "1: move.l  a0,a1\n"
+        "   move.w  d7,d2\n"
+        "2: move.l  (a1)+,a2\n"
+        "   and.w   d3,0(a2,d1.l)\n"
+        "   dbra    d2,2b\n"
+        "   subq.l  #2,d1\n"
+        "   dbra    d0,1b\n"
+        "   move.w  d7,d2\n"
+        "3: add.l   d1,(a0)+\n"
+        "   dbra    d2,3b\n"
+        "   not.w   d3\n"
+        "4: tst.w   d4\n"
+        "   bmi.s   8f\n"
+        "   lea     %a[da],a0\n"        /* Clear_a_line */
+        "   moveq   #0,d6\n"
+        "   move.w  %a[ew],d0\n"
+        "   moveq   #0,d1\n"
+        "5: move.l  a0,a1\n"
+        "   move.w  d7,d2\n"
+        "6: move.l  (a1)+,a2\n"
+        "   move.w  d6,0(a2,d1.l)\n"
+        "   dbra    d2,6b\n"
+        "   subq.l  #2,d1\n"
+        "   dbra    d0,5b\n"
+        "   move.w  d7,d2\n"
+        "7: add.l   d1,(a0)+\n"
+        "   dbra    d2,7b\n"
+        "8: move.l  %a[dt],d6\n"        /* End_loop: the delay */
+        "9: subq.l  #1,d6\n"
+        "   bne.s   9b\n"
+        "   addq.w  #1,d4\n"
+        "   subq.w  #1,d5\n"
+        "   cmp.w   #-20,d5\n"
+        "   jne     0b\n"
+        :
+        : [ba] "i"(&pa.all[0]), [da] "i"(&pa.all[16]), [bh] "i"(&BHeight),
+          [bd] "i"(&BDepth), [ew] "i"(&EWWidth), [dt] "i"(&delay_timer)
+        : "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a6",
+          "cc", "memory");
 }
 
 /* the two forms: without height/offset the whole bitmap (bm_Rows, 0).
@@ -531,9 +545,8 @@ static void BLITZ_ROUTINE clearbitmap(ULONG delay BL_REG(d1), ULONG h BL_REG(d2)
    through the mask, 19 lines later copied whole. */
 static void fadein_c(ULONG delay, UWORD h, UWORD off1, UWORD off2, ULONG src, ULONG dst)
 {
-    ULONG srcoff, dstoff, *ptr, *ptrs, *bitptr, *destptr, from, to;
-    UWORD n, col, plane, mask;
-    WORD maskline, copyline;
+    ULONG srcoff, dstoff, *ptr, *ptrs, *bitptr, *destptr;
+    UWORD n;
 
     delay_timer = delay;
     EWWidth = (UWORD)(((WORD)BM_BPR(src) >> 1) - 1);
@@ -556,45 +569,72 @@ static void fadein_c(ULONG delay, UWORD h, UWORD off1, UWORD off2, ULONG src, UL
         *destptr++ = v;
     } while (n-- != 0);
 
-    maskline = (WORD)BHeight;
-    copyline = -19;
-    mask = 0xaaaa;
-    do {
-        if (maskline >= 0) {                    /* Mask_a_line */
-            ptrs = bit_add;
-            col = EWWidth;
-            do {
-                plane = BDepth;
-                ptr = ptrs;
-                do {
-                    from = ptr[0];
-                    to = ptr[1];
-                    W_(to) = W_(from) & mask;
-                    *ptr++ += 2;
-                    *ptr++ += 2;
-                } while (plane-- != 0);
-            } while (col-- != 0);
-            mask = (UWORD)~mask;
-        }
-        if (copyline >= 0) {                    /* Clear_a_line: copy */
-            ptrs = dest_add;
-            col = EWWidth;
-            do {
-                plane = BDepth;
-                ptr = ptrs;
-                do {
-                    from = ptr[0];
-                    to = ptr[1];
-                    W_(to) = W_(from);
-                    *ptr++ += 2;
-                    *ptr++ += 2;
-                } while (plane-- != 0);
-            } while (col-- != 0);
-        }
-        slow_down();
-        copyline = (WORD)(copyline + 1);
-        maskline = (WORD)(maskline - 1);
-    } while (maskline != -20);
+    /* The lines, assembler (#1393: in C 1.15 times the original's
+       cycles).  maskline d5 (from BHeight down to -20), copyline d4 (from
+       -19), the mask d3 ($AAAA, then NOT per masked line).  A masked line
+       (Mask_a_line, bit_add) copies every word through the mask, a copied
+       line (Clear_a_line, dest_add) copies it whole: per word of the line
+       (EWWidth + 1) the planes (BDepth + 1) in turn, as the original.  The
+       original added 2 to both pointers of a plane after each word (ADDQ.l
+       #2,(a0)+); here the word's offset in the line (d1) indexes them and
+       every pointer gets the line's length at its end: the same words in
+       the same order.  Then the busy wait (delay_timer turns, SUBQ.l:BNE;
+       0 = 2^32, refused by fadechk: fixed #669). */
+    __asm__ volatile(
+        "   moveq   #0,d5\n"
+        "   move.w  %a[bh],d5\n"
+        "   move.w  #-19,d4\n"
+        "   move.w  #0xaaaa,d3\n"
+        "   move.w  %a[bd],d7\n"
+        "0: tst.w   d5\n"
+        "   bmi.s   4f\n"
+        "   lea     %a[ba],a0\n"         /* Mask_a_line */
+        "   move.w  %a[ew],d0\n"
+        "   moveq   #0,d1\n"
+        "1: move.l  a0,a1\n"
+        "   move.w  d7,d2\n"
+        "2: move.l  (a1)+,a2\n"
+        "   move.l  (a1)+,a6\n"
+        "   move.w  0(a2,d1.l),d6\n"
+        "   and.w   d3,d6\n"
+        "   move.w  d6,0(a6,d1.l)\n"
+        "   dbra    d2,2b\n"
+        "   addq.l  #2,d1\n"
+        "   dbra    d0,1b\n"
+        "   move.w  d7,d2\n"
+        "3: add.l   d1,(a0)+\n"
+        "   add.l   d1,(a0)+\n"
+        "   dbra    d2,3b\n"
+        "   not.w   d3\n"
+        "4: tst.w   d4\n"
+        "   bmi.s   8f\n"
+        "   lea     %a[da],a0\n"         /* Clear_a_line: the copy */
+        "   move.w  %a[ew],d0\n"
+        "   moveq   #0,d1\n"
+        "5: move.l  a0,a1\n"
+        "   move.w  d7,d2\n"
+        "6: move.l  (a1)+,a2\n"
+        "   move.l  (a1)+,a6\n"
+        "   move.w  0(a2,d1.l),0(a6,d1.l)\n"
+        "   dbra    d2,6b\n"
+        "   addq.l  #2,d1\n"
+        "   dbra    d0,5b\n"
+        "   move.w  d7,d2\n"
+        "7: add.l   d1,(a0)+\n"
+        "   add.l   d1,(a0)+\n"
+        "   dbra    d2,7b\n"
+        "8: move.l  %a[dt],d6\n"         /* End_loop: the delay */
+        "9: subq.l  #1,d6\n"
+        "   bne.s   9b\n"
+        "   addq.w  #1,d4\n"
+        "   subq.w  #1,d5\n"
+        "   cmp.w   #-20,d5\n"
+        "   jne     0b\n"
+        :
+        : [ba] "i"(&pa.all[0]), [da] "i"(&pa.all[16]), [bh] "i"(&BHeight),
+          [bd] "i"(&BDepth), [ew] "i"(&EWWidth), [dt] "i"(&delay_timer)
+        : "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a6",
+          "cc", "memory");
 }
 
 /* the two forms (bm_Rows of the source, offsets 0); entries as above */
@@ -646,281 +686,382 @@ static void BLITZ_ROUTINE fadeinbitmap(ULONG delay BL_REG(d2), ULONG h BL_REG(d3
 
 /* ------------------------------------------------------------ the zooms */
 
-/* the common start of ZoomX2/X4/X8: width in bytes (ASR.w #3), the DBRA
-   counts in xzoom/yzoom; FALSE if one of them is negative */
-static BOOL zoomstart(UWORD width, UWORD h, WORD *wbytes)
-{
-    WORD xz, yz;
+/* ZoomX2, ZoomX4, ZoomX8 and ReduceX2 are assembler entries in the
+   original's form (#1393: in C, with a3-a5 out of GCC's reach, the line
+   pointers went to the stack and the loops took 1.5 to 2.1 times the
+   original's cycles).  Like the original they keep every register
+   (MOVEM.l d0-d7/a0-a6) and do nothing without their table (init found
+   no memory), with a width below 8 (ReduceX2: 16) or a height below 1
+   (ReduceX2: 2): the DBRA counts width/8 - 1 and height - 1 (ReduceX2:
+   width/16 - 1, height/2 - 1) as words (ASR.w), negative = nothing.  The
+   number of planes is the source's bm_Depth, a byte (SUBQ.b, DBRA: 0 =
+   256 planes; bm2chk refuses 0 and more than 8: fixed #947, #674).  The
+   modulos are words, zero-extended (the original's MOVEQ #0:MOVE.w, and
+   its longs bytesperline/bytesperline2 of which only the low word was
+   written), the offsets sourceadd and destadd (d2, d3) are added to every
+   plane pointer; they are read from the saved registers on the stack
+   (8(sp) and 12(sp) after the MOVEM, 16(sp) and 20(sp) below ZoomX4's 8
+   bytes of work space, 20(sp) and 24(sp) below ZoomX8's 12).  Differences in form, not in result:
+   a table index is doubled by ADD.w instead of ASL (4 cycles instead of
+   8 to 10), the counts of a plane are in registers, not in the
+   variables xzoom/yzoom, and ReduceX2's line runs two bytes per DBRA.
 
-    *wbytes = (WORD)width >> 3;
-    xz = (WORD)(*wbytes - 1);
-    if (xz < 0)
-        return FALSE;
-    yz = (WORD)(h - 1);
-    if (yz < 0)
-        return FALSE;
-    xzoom = (UWORD)xz;
-    yzoom = (UWORD)yz;
-    return TRUE;
-}
+   Arguments (all four): d2 sourceadd, d3 destadd, d4.w width in pixels,
+   d5.w height (source lines), a0 the source bitmap (source#, d0), a1 the
+   destination bitmap (dest#, d1); ZoomX4's xy_select at -1(a2). */
 
-/* ZoomX4 source#,dest#,sourceadd,destadd,width,height[,xy_select] -
-   xy_select 1 = only x (4 times as wide), 2 = only y (4 times as high),
-   anything else both */
-static void zoomx4_c(UBYTE sel, ULONG srcadd, ULONG dstadd, UWORD width, UWORD h,
-                     ULONG src, ULONG dst)
-{
-    ULONG srcplane = BM_PLANES(src), dstplane = BM_PLANES(dst);
-    ULONG smod, dmod, from, line0, line1, line2, line3, tab = tables.zoomx4;
-    UWORD planes, x, y, dbpr = BM_BPR(dst);
-    WORD wbytes;
+/* ZoomX2 source#,dest#,sourceadd,destadd,width,height: every source pixel
+   becomes 2x2 pixels (zoomx2 table, a word per byte).  d0 bytes of the
+   line, d1 lines, d2 planes, d3 the destination modulo (2 lines less the
+   doubled width), d5 the source modulo, d6/d7 the counts, a3 the
+   destination's bytes per row, a4 the table, a5/a6 the plane pointers. */
+BLITZ_ASM_ROUTINE(zoomx2,
+"   tst.l   _tables+4\n"
+"   bne.s   0f\n"
+"   rts\n"
+"0: movem.l d0-d7/a0-a6,-(sp)\n"
+"   moveq   #0,d2\n"
+"   move.b  5(a0),d2\n"
+"   subq.b  #1,d2\n"                    /* the planes (byte: 0 = 256) */
+"   lea     8(a0),a5\n"
+"   lea     8(a1),a6\n"
+"   move.l  _tables+4,a4\n"
+"   asr.w   #3,d4\n"                    /* whole bytes */
+"   move.w  d4,d3\n"
+"   move.w  d4,d6\n"
+"   subq.w  #1,d6\n"
+"   jmi     9f\n"
+"   move.w  d5,d7\n"
+"   subq.w  #1,d7\n"
+"   jmi     9f\n"
+"   moveq   #0,d5\n"
+"   move.w  -8(a5),d5\n"
+"   sub.w   d3,d5\n"                    /* the source modulo */
+"   moveq   #0,d4\n"
+"   move.w  -8(a6),d4\n"
+"   move.l  d4,a3\n"                    /* the destination's bytes per row */
+"   sub.w   d3,d4\n"
+"   sub.w   d3,d4\n"
+"   add.w   -8(a6),d4\n"
+"   move.l  d4,d3\n"                    /* the destination modulo */
+"1: move.l  (a5)+,a0\n"
+"   add.l   8(sp),a0\n"
+"   move.l  (a6)+,a1\n"
+"   add.l   12(sp),a1\n"
+"   lea     0(a1,a3.l),a2\n"            /* the line below */
+"   move.w  d7,d1\n"
+"2: move.w  d6,d0\n"
+"3: moveq   #0,d4\n"
+"   move.b  (a0)+,d4\n"
+"   add.w   d4,d4\n"
+"   move.w  0(a4,d4.w),d4\n"
+"   move.w  d4,(a1)+\n"
+"   move.w  d4,(a2)+\n"
+"   dbra    d0,3b\n"
+"   add.l   d5,a0\n"
+"   add.l   d3,a1\n"
+"   add.l   d3,a2\n"
+"   dbra    d1,2b\n"
+"   dbra    d2,1b\n"
+"9: movem.l (sp)+,d0-d7/a0-a6\n"
+"   rts");
 
-    planes = (UBYTE)(BM_DEPTH(src) - 1);        /* SUBQ.b: depth 0 = 256 */
-    if (!zoomstart(width, h, &wbytes))
-        return;
-    smod = (UWORD)(BM_BPR(src) - wbytes);
+/* ZoomX4 source#,dest#,sourceadd,destadd,width,height[,xy_select]: every
+   source pixel becomes 4x4 pixels (zoomx4 table, a long per byte);
+   xy_select 1 = only x (4 times as wide), 2 = only y (4 times as high,
+   the bytes copied), anything else (and the form without it) both.  Two
+   entries: the form without xy_select (CLR.b d7 in the original) and the
+   one with it (-1(a2)); the selector goes to d0 after the registers are
+   saved, so both keep every register.  d0 bytes, d1 lines, d2 planes, d3
+   the destination modulo, d5 the source modulo, d6/d7 the counts, a1,
+   a2, a3, a5 the four destination lines, a4 the table, a6 the
+   destination's plane pointers; on the stack the source's plane pointer
+   (the original's sourcebitplanes; a5 is a line) and the destination's
+   bytes per row. */
+BLITZ_ASM_BLOCK(zoomx4,
+"   .globl  _zoomxy_no_xy\n"
+"_zoomxy_no_xy:\n"
+"   tst.l   _tables+8\n"
+"   beq.s   8f\n"
+"   movem.l d0-d7/a0-a6,-(sp)\n"
+"   moveq   #0,d0\n"                    /* both directions */
+"   bra.s   0f\n"
+"8: rts\n"
+"   .globl  _zoomx4_xy\n"
+"_zoomx4_xy:\n"
+"   tst.l   _tables+8\n"
+"   beq.s   8b\n"
+"   movem.l d0-d7/a0-a6,-(sp)\n"
+"   move.b  -1(a2),d0\n"                /* xy_select */
+"0: moveq   #0,d2\n"
+"   move.b  5(a0),d2\n"
+"   subq.b  #1,d2\n"
+"   lea     8(a0),a5\n"
+"   lea     8(a1),a6\n"
+"   move.l  _tables+8,a4\n"
+"   asr.w   #3,d4\n"
+"   move.w  d4,d3\n"
+"   move.w  d4,d6\n"
+"   subq.w  #1,d6\n"
+"   jmi     9f\n"
+"   move.w  d5,d7\n"
+"   subq.w  #1,d7\n"
+"   jmi     9f\n"
+"   moveq   #0,d5\n"
+"   move.w  -8(a5),d5\n"
+"   sub.w   d3,d5\n"                    /* the source modulo */
+"   moveq   #0,d4\n"
+"   move.w  -8(a6),d4\n"
+"   subq.l  #8,sp\n"
+"   move.l  d4,4(sp)\n"                 /* the destination's bytes per row */
+"   move.l  a5,(sp)\n"
+"   cmp.b   #1,d0\n"
+"   jeq     6f\n"
+"   asl.w   #2,d4\n"
+"   cmp.b   #2,d0\n"
+"   jeq     4f\n"
+/* x and y: 4 lines of longs, modulo 4 rows less 4 times the width */
+"   asl.w   #2,d3\n"
+"   sub.w   d3,d4\n"
+"   move.l  d4,d3\n"
+"1: move.l  (sp),a5\n"
+"   move.l  (a5)+,a0\n"
+"   move.l  a5,(sp)\n"
+"   add.l   16(sp),a0\n"
+"   move.l  (a6)+,a1\n"
+"   add.l   20(sp),a1\n"
+"   move.l  4(sp),d4\n"
+"   lea     0(a1,d4.l),a2\n"
+"   lea     0(a2,d4.l),a3\n"
+"   lea     0(a3,d4.l),a5\n"
+"   move.w  d7,d1\n"
+"2: move.w  d6,d0\n"
+"3: moveq   #0,d4\n"
+"   move.b  (a0)+,d4\n"
+"   add.w   d4,d4\n"
+"   add.w   d4,d4\n"
+"   move.l  0(a4,d4.w),d4\n"
+"   move.l  d4,(a1)+\n"
+"   move.l  d4,(a2)+\n"
+"   move.l  d4,(a3)+\n"
+"   move.l  d4,(a5)+\n"
+"   dbra    d0,3b\n"
+"   add.l   d5,a0\n"
+"   add.l   d3,a1\n"
+"   add.l   d3,a2\n"
+"   add.l   d3,a3\n"
+"   add.l   d3,a5\n"
+"   dbra    d1,2b\n"
+"   dbra    d2,1b\n"
+"   jra     7f\n"
+/* X4_y: 4 lines of the bytes, modulo 4 rows less the width */
+"4: sub.w   d3,d4\n"
+"   move.l  d4,d3\n"
+"1: move.l  (sp),a5\n"
+"   move.l  (a5)+,a0\n"
+"   move.l  a5,(sp)\n"
+"   add.l   16(sp),a0\n"
+"   move.l  (a6)+,a1\n"
+"   add.l   20(sp),a1\n"
+"   move.l  4(sp),d4\n"
+"   lea     0(a1,d4.l),a2\n"
+"   lea     0(a2,d4.l),a3\n"
+"   lea     0(a3,d4.l),a5\n"
+"   move.w  d7,d1\n"
+"2: move.w  d6,d0\n"
+"3: move.b  (a0)+,d4\n"
+"   move.b  d4,(a1)+\n"
+"   move.b  d4,(a2)+\n"
+"   move.b  d4,(a3)+\n"
+"   move.b  d4,(a5)+\n"
+"   dbra    d0,3b\n"
+"   add.l   d5,a0\n"
+"   add.l   d3,a1\n"
+"   add.l   d3,a2\n"
+"   add.l   d3,a3\n"
+"   add.l   d3,a5\n"
+"   dbra    d1,2b\n"
+"   dbra    d2,1b\n"
+"   jra     7f\n"
+/* X4_x: one line of longs, modulo a row less 4 times the width */
+"6: asl.w   #2,d3\n"
+"   sub.w   d3,d4\n"
+"   move.l  d4,d3\n"
+"1: move.l  (a5)+,a0\n"
+"   add.l   16(sp),a0\n"
+"   move.l  (a6)+,a1\n"
+"   add.l   20(sp),a1\n"
+"   move.w  d7,d1\n"
+"2: move.w  d6,d0\n"
+"3: moveq   #0,d4\n"
+"   move.b  (a0)+,d4\n"
+"   add.w   d4,d4\n"
+"   add.w   d4,d4\n"
+"   move.l  0(a4,d4.w),(a1)+\n"
+"   dbra    d0,3b\n"
+"   add.l   d5,a0\n"
+"   add.l   d3,a1\n"
+"   dbra    d1,2b\n"
+"   dbra    d2,1b\n"
+"7: addq.l  #8,sp\n"
+"9: movem.l (sp)+,d0-d7/a0-a6\n"
+"   rts");
 
-    if (sel == 1) {                             /* X4_x */
-        dmod = (UWORD)(dbpr - (UWORD)(wbytes << 2));
-        do {
-            from = L_(srcplane) + srcadd;
-            srcplane += 4;
-            line0 = L_(dstplane) + dstadd;
-            dstplane += 4;
-            y = yzoom;
-            do {
-                x = xzoom;
-                do {
-                    L_(line0) = L_(tab + ((ULONG)B_(from) << 2));
-                    from += 1;
-                    line0 += 4;
-                } while (x-- != 0);
-                from += smod;
-                line0 += dmod;
-            } while (y-- != 0);
-        } while (planes-- != 0);
-        return;
-    }
+/* one pass of ZoomX8 over a source line: every byte becomes two longs
+   (zoomx8 table, a long per nibble) in each of the four lines; the high
+   nibble's index (B >> 2) & $3C, the low one's (B & 15) * 4 */
+#define ZOOMX8_PASS(l)                                                      \
+"   move.w  d6,d0\n"                                                        \
+l ":move.b  (a0)+,d4\n"                                                     \
+"   move.b  d4,d7\n"                                                        \
+"   lsr.b   #2,d4\n"                                                        \
+"   and.w   #0x3c,d4\n"                                                     \
+"   move.l  0(a4,d4.w),d4\n"                                                \
+"   move.l  d4,(a1)+\n"                                                     \
+"   move.l  d4,(a2)+\n"                                                     \
+"   move.l  d4,(a3)+\n"                                                     \
+"   move.l  d4,(a5)+\n"                                                     \
+"   and.w   #15,d7\n"                                                       \
+"   add.w   d7,d7\n"                                                        \
+"   add.w   d7,d7\n"                                                        \
+"   move.l  0(a4,d7.w),d4\n"                                                \
+"   move.l  d4,(a1)+\n"                                                     \
+"   move.l  d4,(a2)+\n"                                                     \
+"   move.l  d4,(a3)+\n"                                                     \
+"   move.l  d4,(a5)+\n"                                                     \
+"   dbra    d0," l "b\n"                                                    \
+"   add.l   d3,a1\n"                                                        \
+"   add.l   d3,a2\n"                                                        \
+"   add.l   d3,a3\n"                                                        \
+"   add.l   d3,a5\n"
 
-    bytesperline = dbpr;
-    if (sel == 2)                               /* X4_y */
-        dmod = (UWORD)((UWORD)(dbpr << 2) - wbytes);
-    else                                        /* x and y */
-        dmod = (UWORD)((UWORD)(dbpr << 2) - (UWORD)(wbytes << 2));
-    do {
-        from = L_(srcplane) + srcadd;
-        srcplane += 4;
-        line0 = L_(dstplane) + dstadd;
-        dstplane += 4;
-        line1 = line0 + bytesperline;
-        line2 = line1 + bytesperline;
-        line3 = line2 + bytesperline;
-        y = yzoom;
-        do {
-            x = xzoom;
-            do {
-                if (sel == 2) {
-                    UBYTE v = B_(from);
-                    B_(line0) = v; line0 += 1;
-                    B_(line1) = v; line1 += 1;
-                    B_(line2) = v; line2 += 1;
-                    B_(line3) = v; line3 += 1;
-                } else {
-                    ULONG v = L_(tab + ((ULONG)B_(from) << 2));
-                    L_(line0) = v; line0 += 4;
-                    L_(line1) = v; line1 += 4;
-                    L_(line2) = v; line2 += 4;
-                    L_(line3) = v; line3 += 4;
-                }
-                from += 1;
-            } while (x-- != 0);
-            from += smod;
-            line0 += dmod;
-            line1 += dmod;
-            line2 += dmod;
-            line3 += dmod;
-        } while (y-- != 0);
-    } while (planes-- != 0);
-}
+/* ZoomX8 source#,dest#,sourceadd,destadd,width,height: every source pixel
+   becomes 8x8 pixels: each source line twice (ZOOMX8_PASS) into 4 lines,
+   8 lines in all, modulo 4 rows less 8 times the width.  d0 bytes, d1
+   lines, d2 planes, d3 the destination modulo, d5 the source modulo, d6
+   the count of bytes, a1, a2, a3, a5 the lines, a4 the table, a6 the
+   destination's plane pointers; on the stack the source's plane pointer,
+   the destination's bytes per row and the count of lines (d4 and d7 hold
+   the nibbles). */
+BLITZ_ASM_ROUTINE(zoomx8,
+"   tst.l   _tables+12\n"
+"   bne.s   0f\n"
+"   rts\n"
+"0: movem.l d0-d7/a0-a6,-(sp)\n"
+"   moveq   #0,d2\n"
+"   move.b  5(a0),d2\n"
+"   subq.b  #1,d2\n"
+"   lea     8(a0),a5\n"
+"   lea     8(a1),a6\n"
+"   move.l  _tables+12,a4\n"
+"   asr.w   #3,d4\n"
+"   move.w  d4,d3\n"
+"   move.w  d4,d6\n"
+"   subq.w  #1,d6\n"
+"   jmi     9f\n"
+"   subq.w  #1,d5\n"
+"   jmi     9f\n"
+"   lea     -12(sp),sp\n"
+"   move.w  d5,8(sp)\n"                 /* the count of lines */
+"   moveq   #0,d5\n"
+"   move.w  -8(a5),d5\n"
+"   sub.w   d3,d5\n"                    /* the source modulo */
+"   moveq   #0,d4\n"
+"   move.w  -8(a6),d4\n"
+"   move.l  d4,4(sp)\n"                 /* the destination's bytes per row */
+"   asl.w   #2,d4\n"
+"   asl.w   #3,d3\n"
+"   sub.w   d3,d4\n"
+"   move.l  d4,d3\n"                    /* the destination modulo */
+"   move.l  a5,(sp)\n"
+"1: move.l  (sp),a5\n"
+"   move.l  (a5)+,a0\n"
+"   move.l  a5,(sp)\n"
+"   add.l   20(sp),a0\n"
+"   move.l  (a6)+,a1\n"
+"   add.l   24(sp),a1\n"
+"   move.l  4(sp),d4\n"
+"   lea     0(a1,d4.l),a2\n"
+"   lea     0(a2,d4.l),a3\n"
+"   lea     0(a3,d4.l),a5\n"
+"   move.w  8(sp),d1\n"
+"2: move.l  a0,-(sp)\n"
+ZOOMX8_PASS("3")
+"   move.l  (sp)+,a0\n"
+ZOOMX8_PASS("4")
+"   add.l   d5,a0\n"
+"   dbra    d1,2b\n"
+"   dbra    d2,1b\n"
+"   lea     12(sp),sp\n"
+"9: movem.l (sp)+,d0-d7/a0-a6\n"
+"   rts");
 
-/**
- * @brief ZoomX4 source#,dest#,sourceadd,destadd,width,height: every source
- * pixel becomes 4x4 pixels (zoomx4 table, see zoomx4_c).
- *
- * Nothing without the table (init found no memory), with a width below 8
- * or a height below 1.  The number of planes is the source's bm_Depth (a
- * byte: 0 = 256; bm2chk refuses 0 and more than 8: fixed #947, #674).
- * @param srcadd  d2: byte offset added to every source plane
- * @param dstadd  d3: byte offset added to every destination plane
- * @param width   d4.w: the width in pixels (ASR.w #3: whole bytes)
- * @param h       d5.w: the number of source lines
- * @param src     a0: the source bitmap (source#, d0)
- * @param dst     a1: the destination bitmap (dest#, d1)
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE zoomx4_6_c(ULONG srcadd BL_REG(d2), ULONG dstadd BL_REG(d3),
-                                     ULONG width BL_REG(d4), ULONG h BL_REG(d5),
-                                     ULONG src BL_REG(a0), ULONG dst BL_REG(a1))
-{
-    if (!tables.zoomx4)
-        return;
-    zoomx4_c(0, srcadd, dstadd, (UWORD)width, (UWORD)h, src, dst);   /* CLR.b d7 */
-}
+/* one source byte of ReduceX2: bits 7,5,3,1 of two bytes (the reducex2
+   table) to one */
+#define REDUCEX2_BYTE                                                       \
+"   move.b  (a0)+,d4\n"                                                     \
+"   move.b  0(a4,d4.w),d3\n"                                                \
+"   asl.b   #4,d3\n"                                                        \
+"   move.b  (a0)+,d4\n"                                                     \
+"   or.b    0(a4,d4.w),d3\n"                                                \
+"   move.b  d3,(a1)+\n"
 
-/**
- * @brief ZoomX4 source#,dest#,sourceadd,destadd,width,height,xy_select:
- * as ZoomX4 above, in one direction only if asked.
- *
- * xy_select 1 = only x (4 times as wide), 2 = only y (4 times as high),
- * anything else both.
- * @param srcadd  d2: byte offset added to every source plane
- * @param dstadd  d3: byte offset added to every destination plane
- * @param width   d4.w: the width in pixels
- * @param h       d5.w: the number of source lines
- * @param src     a0: the source bitmap (d0)
- * @param dst     a1: the destination bitmap (d1)
- * @param args    a2: the argument stack, xy_select the byte at -1(a2)
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE zoomx4_7_c(ULONG srcadd BL_REG(d2), ULONG dstadd BL_REG(d3),
-                                     ULONG width BL_REG(d4), ULONG h BL_REG(d5),
-                                     ULONG src BL_REG(a0), ULONG dst BL_REG(a1),
-                                     const UBYTE *args BL_REG(a2))
-{
-    if (!tables.zoomx4)
-        return;
-    zoomx4_c(args[-1], srcadd, dstadd, (UWORD)width, (UWORD)h, src, dst);  /* -1(a2) */
-}
-/* the original keeps all registers (MOVEM.l d0-d7/a0-a6) */
-BLITZ_THUNK(zoomxy_no_xy, zoomx4_6_c, "d0-d1/a0-a1");
-BLITZ_THUNK(zoomx4_xy, zoomx4_7_c, "d0-d1/a0-a1");
-
-/**
- * @brief ZoomX2 source#,dest#,sourceadd,destadd,width,height: every source
- * pixel becomes 2x2 pixels (zoomx2 table).
- *
- * Nothing without the table, with a width below 8 or a height below 1.
- * The number of planes is the source's bm_Depth (0 = 256;
- * bm2chk refuses 0 and more than 8: fixed #947, #674).
- * @param srcadd  d2: byte offset added to every source plane
- * @param dstadd  d3: byte offset added to every destination plane
- * @param width   d4.w: the width in pixels (ASR.w #3: whole bytes)
- * @param h       d5.w: the number of source lines
- * @param src     a0: the source bitmap (source#, d0)
- * @param dst     a1: the destination bitmap (dest#, d1)
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE zoomx2_c(ULONG srcadd BL_REG(d2), ULONG dstadd BL_REG(d3),
-                                   ULONG width BL_REG(d4), ULONG h BL_REG(d5),
-                                   ULONG src BL_REG(a0), ULONG dst BL_REG(a1))
-{
-    ULONG srcplane = BM_PLANES(src), dstplane = BM_PLANES(dst);
-    ULONG smod, dmod, from, line0, line1, tab = tables.zoomx2;
-    UWORD planes, x, y, dbpr = BM_BPR(dst);
-    WORD wbytes;
-
-    if (!tab)
-        return;
-    planes = (UBYTE)(BM_DEPTH(src) - 1);
-    if (!zoomstart((UWORD)width, (UWORD)h, &wbytes))
-        return;
-    smod = (UWORD)(BM_BPR(src) - wbytes);
-    bytesperline = dbpr;
-    dmod = (UWORD)(dbpr - wbytes - wbytes + dbpr);
-    do {
-        from = L_(srcplane) + srcadd;
-        srcplane += 4;
-        line0 = L_(dstplane) + dstadd;
-        dstplane += 4;
-        line1 = line0 + bytesperline;
-        y = yzoom;
-        do {
-            x = xzoom;
-            do {
-                UWORD v = W_(tab + ((ULONG)B_(from) << 1));
-                from += 1;
-                W_(line0) = v; line0 += 2;
-                W_(line1) = v; line1 += 2;
-            } while (x-- != 0);
-            from += smod;
-            line0 += dmod;
-            line1 += dmod;
-        } while (y-- != 0);
-    } while (planes-- != 0);
-}
-BLITZ_THUNK(zoomx2, zoomx2_c, "d0-d1/a0-a1");
-
-/**
- * @brief ZoomX8 source#,dest#,sourceadd,destadd,width,height: every source
- * pixel becomes 8x8 pixels (zoomx8 table).
- *
- * Every source line becomes 8 lines of 8 times the width (two passes of 4
- * lines).  Nothing without the table, with a width below 8 or a height
- * below 1.  The number of planes is the source's bm_Depth (0 = 256;
- * bm2chk refuses 0 and more than 8: fixed #947, #674).
- * @param srcadd  d2: byte offset added to every source plane
- * @param dstadd  d3: byte offset added to every destination plane
- * @param width   d4.w: the width in pixels (ASR.w #3: whole bytes)
- * @param h       d5.w: the number of source lines
- * @param src     a0: the source bitmap (source#, d0)
- * @param dst     a1: the destination bitmap (dest#, d1)
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE zoomx8_c(ULONG srcadd BL_REG(d2), ULONG dstadd BL_REG(d3),
-                                   ULONG width BL_REG(d4), ULONG h BL_REG(d5),
-                                   ULONG src BL_REG(a0), ULONG dst BL_REG(a1))
-{
-    ULONG srcplane = BM_PLANES(src), dstplane = BM_PLANES(dst);
-    ULONG smod, dmod, from, line0, line1, line2, line3, save, tab = tables.zoomx8;
-    UWORD planes, x, y, dbpr = BM_BPR(dst);
-    WORD wbytes;
-    int pass;
-
-    if (!tab)
-        return;
-    planes = (UBYTE)(BM_DEPTH(src) - 1);
-    if (!zoomstart((UWORD)width, (UWORD)h, &wbytes))
-        return;
-    smod = (UWORD)(BM_BPR(src) - wbytes);
-    bytesperline = dbpr;
-    dmod = (UWORD)((UWORD)(dbpr << 2) - (UWORD)(wbytes << 3));
-    do {
-        from = L_(srcplane) + srcadd;
-        srcplane += 4;
-        line0 = L_(dstplane) + dstadd;
-        dstplane += 4;
-        line1 = line0 + bytesperline;
-        line2 = line1 + bytesperline;
-        line3 = line2 + bytesperline;
-        y = yzoom;
-        do {
-            save = from;
-            for (pass = 0; pass < 2; pass++) {
-                from = save;
-                x = xzoom;
-                do {
-                    ULONG v = L_(tab + ((B_(from) & 0xf0) >> 2));
-                    L_(line0) = v; line0 += 4;
-                    L_(line1) = v; line1 += 4;
-                    L_(line2) = v; line2 += 4;
-                    L_(line3) = v; line3 += 4;
-                    v = L_(tab + ((B_(from) & 0x0f) << 2));
-                    from += 1;
-                    L_(line0) = v; line0 += 4;
-                    L_(line1) = v; line1 += 4;
-                    L_(line2) = v; line2 += 4;
-                    L_(line3) = v; line3 += 4;
-                } while (x-- != 0);
-                line0 += dmod;
-                line1 += dmod;
-                line2 += dmod;
-                line3 += dmod;
-            }
-            from += smod;
-        } while (y-- != 0);
-    } while (planes-- != 0);
-}
-BLITZ_THUNK(zoomx8, zoomx8_c, "d0-d1/a0-a1");
+/* ReduceX2 source#,dest#,sourceadd,destadd,width,height: halves the size
+   (reducex2 table): every second line, two source bytes -> one.  The
+   source modulo is 2 rows less width/8, the destination modulo a row less
+   width/16.  The line runs two bytes per DBRA (d0 = (bytes - 1) / 2, an
+   odd count enters at the second byte).  d0 bytes, d1 lines, d2 planes,
+   d3 the byte, d4 the index (upper bits 0), d5 and a2 the modulos, d6/d7
+   the counts, a4 the table, a5/a6 the plane pointers. */
+BLITZ_ASM_ROUTINE(ReduceX2,
+"   tst.l   _tables\n"
+"   bne.s   0f\n"
+"   rts\n"
+"0: movem.l d0-d7/a0-a6,-(sp)\n"
+"   moveq   #0,d2\n"
+"   move.b  5(a0),d2\n"
+"   subq.b  #1,d2\n"
+"   moveq   #0,d0\n"
+"   move.w  (a0),d0\n"
+"   add.w   d0,d0\n"                    /* 2 rows */
+"   moveq   #0,d1\n"
+"   move.w  (a1),d1\n"
+"   lea     8(a0),a5\n"
+"   lea     8(a1),a6\n"
+"   move.l  _tables,a4\n"
+"   asr.w   #3,d4\n"
+"   sub.w   d4,d0\n"                    /* the source modulo */
+"   asr.w   #1,d4\n"
+"   sub.w   d4,d1\n"                    /* the destination modulo */
+"   subq.w  #1,d4\n"
+"   jmi     9f\n"
+"   asr.w   #1,d5\n"
+"   subq.w  #1,d5\n"
+"   jmi     9f\n"
+"   move.w  d4,d6\n"
+"   move.w  d5,d7\n"
+"   move.l  d0,d5\n"
+"   move.l  d1,a2\n"
+"   moveq   #0,d4\n"
+"1: move.l  (a5)+,a0\n"
+"   add.l   8(sp),a0\n"
+"   move.l  (a6)+,a1\n"
+"   add.l   12(sp),a1\n"
+"   move.w  d7,d1\n"
+"2: move.w  d6,d0\n"
+"   lsr.w   #1,d0\n"
+"   bcc.s   4f\n"                       /* an odd count: one byte first */
+"3:\n"
+REDUCEX2_BYTE
+"4:\n"
+REDUCEX2_BYTE
+"   dbra    d0,3b\n"
+"   add.l   d5,a0\n"
+"   add.l   a2,a1\n"
+"   dbra    d1,2b\n"
+"   dbra    d2,1b\n"
+"9: movem.l (sp)+,d0-d7/a0-a6\n"
+"   rts");
 
 /**
  * @brief ZoomyZoom bitmap#: doubles the left half of the bitmap in x, in
@@ -961,81 +1102,19 @@ static void BLITZ_ROUTINE dozoomy_c(ULONG bm BL_REG(a0))
 /* the original keeps everything if there is no table: keep d0/d1/a0/a1 */
 BLITZ_THUNK(dozoomy, dozoomy_c, "d0-d1/a0-a1");
 
-/**
- * @brief ReduceX2 source#,dest#,sourceadd,destadd,width,height: halves the
- * size (reducex2 table).
- *
- * Every second line, two source bytes -> one (bits 7,5,3,1).  Nothing
- * without the table, with a width below 16 or a height below 2.  The
- * number of planes is the source's bm_Depth (0 = 256;
- * bm2chk refuses 0 and more than 8: fixed #947, #674).
- * @param srcadd  d2: byte offset added to every source plane
- * @param dstadd  d3: byte offset added to every destination plane
- * @param width   d4.w: the source width in pixels
- * @param h       d5.w: the number of source lines
- * @param src     a0: the source bitmap (source#, d0)
- * @param dst     a1: the destination bitmap (dest#, d1)
- * Returns nothing (all registers kept).
- */
-static void BLITZ_ROUTINE reducex2_c(ULONG srcadd BL_REG(d2), ULONG dstadd BL_REG(d3),
-                                     ULONG width BL_REG(d4), ULONG h BL_REG(d5),
-                                     ULONG src BL_REG(a0), ULONG dst BL_REG(a1))
-{
-    ULONG srcplane = BM_PLANES(src), dstplane = BM_PLANES(dst);
-    ULONG from, to, tab = tables.reducex2;
-    UWORD planes, x, y;
-    WORD w, xz, yz;
-
-    if (!tab)
-        return;
-    planes = (UBYTE)(BM_DEPTH(src) - 1);
-    bytesperline = (UWORD)(BM_BPR(src) << 1);
-    bytesperline2 = BM_BPR(dst);
-    w = (WORD)width >> 3;
-    bytesperline = (UWORD)(bytesperline - w);
-    w >>= 1;
-    bytesperline2 = (UWORD)(bytesperline2 - w);
-    xz = (WORD)(w - 1);
-    if (xz < 0)
-        return;
-    yz = (WORD)(((WORD)h >> 1) - 1);
-    if (yz < 0)
-        return;
-    xzoom = (UWORD)xz;
-    yzoom = (UWORD)yz;
-    do {
-        from = L_(srcplane) + srcadd;
-        srcplane += 4;
-        to = L_(dstplane) + dstadd;
-        dstplane += 4;
-        y = yzoom;
-        do {
-            x = xzoom;
-            do {
-                UBYTE v = (UBYTE)(B_(tab + B_(from)) << 4);
-                v |= B_(tab + B_(from + 1));
-                from += 2;
-                B_(to) = v;
-                to += 1;
-            } while (x-- != 0);
-            from += bytesperline;
-            to += bytesperline2;
-        } while (y-- != 0);
-    } while (planes-- != 0);
-}
-BLITZ_THUNK(ReduceX2, reducex2_c, "d0-d1/a0-a1");
-
 /* ------------------------------------------------------- Derez, ZoomXY */
 
-/* 40 bytes (10 longs) from s to d, ascending: MOVE.l (a1)+,(a2)+ x 10 */
-#define COPY40(s, d) do {                                               \
-        int k_;                                                         \
-        for (k_ = 0; k_ < 10; k_++) {                                   \
-            L_(d) = L_(s);                                              \
-            (s) += 4;                                                   \
-            (d) += 4;                                                   \
-        }                                                               \
-    } while (0)
+/* 40 bytes (10 longs) from s to d, ascending: MOVE.l (a1)+,(a2)+ x 10
+   (assembler: in C GCC copied through an index, #1393) */
+#define COPY40_ASM(s, d)                                                \
+    "   move.l  (" s ")+,(" d ")+\n   move.l  (" s ")+,(" d ")+\n"      \
+    "   move.l  (" s ")+,(" d ")+\n   move.l  (" s ")+,(" d ")+\n"      \
+    "   move.l  (" s ")+,(" d ")+\n   move.l  (" s ")+,(" d ")+\n"      \
+    "   move.l  (" s ")+,(" d ")+\n   move.l  (" s ")+,(" d ")+\n"      \
+    "   move.l  (" s ")+,(" d ")+\n   move.l  (" s ")+,(" d ")+\n"
+#define COPY40(s, d)                                                    \
+    __asm__ volatile(COPY40_ASM("%0", "%1")                             \
+                     : "+a"(s), "+a"(d) : : "memory")
 
 /* the plane pointers + offsets into bit_add/dest_add (sbitdepth+1) */
 static void store_bitplanes(ULONG src, ULONG dst, ULONG sadd, ULONG dadd)
@@ -1202,30 +1281,41 @@ yloop:
             dstline = *destptr;
             carry = 0;
             if (res_value2 <= 16) {
-                UWORD col = 19;
                 const UWORD *ps = (const UWORD *)pos;
                 UWORD *pd = (UWORD *)dstline;
                 ULONG word;                     /* d0 here: value stays as it
                                                    is (the bit mode, which never
                                                    runs in the same call, reads
                                                    only its low word) */
+                UWORD col;
+
+                /* xloop, 20 words: the source word masked with myline, ORed
+                   with itself rotated right res_value3 + 1 times (ROR.l
+                   #1: the bits that leave the word go to its upper word),
+                   the low word ORed with the upper word of the word before
+                   (carry) is stored.  Assembler in the original's form
+                   (#1393: in C 1.4 times its cycles with the copy) */
                 maskptr = myline;
-                do {                            /* xloop */
-                    /* (a2)+ and (a3)+: without the barrier gcc walks
-                       both lines by one index, which it spills */
-                    __asm__("" : "+a"(ps), "+a"(pd));
-                    word = *ps++ & *maskptr++;
-                    rot = word;
-                    count = res_value3;
-                    do {
-                        rot = (rot >> 1) | (rot << 31); /* ROR.l #1 */
-                        word |= rot;
-                    } while (count-- != 0);
-                    word = (word & 0xffff0000UL) | (UWORD)(word | carry);
-                    *pd++ = (UWORD)word;
-                    word = BL_SWAP(word);
-                    carry = (UWORD)word;
-                } while (col-- != 0);
+                __asm__ volatile(
+                    "   moveq   #19,%[col]\n"
+                    "1: moveq   #0,%[w]\n"
+                    "   move.w  (%[ps])+,%[w]\n"
+                    "   and.w   (%[mp])+,%[w]\n"
+                    "   move.l  %[w],%[rot]\n"
+                    "   move.w  %[rv3],%[cnt]\n"
+                    "2: ror.l   #1,%[rot]\n"
+                    "   or.l    %[rot],%[w]\n"
+                    "   dbra    %[cnt],2b\n"
+                    "   or.w    %[carry],%[w]\n"
+                    "   move.w  %[w],(%[pd])+\n"
+                    "   swap    %[w]\n"
+                    "   move.w  %[w],%[carry]\n"
+                    "   dbra    %[col],1b\n"
+                    : [ps] "+a"(ps), [pd] "+a"(pd), [mp] "+a"(maskptr),
+                      [carry] "+d"(carry), [w] "=&d"(word), [rot] "=&d"(rot),
+                      [cnt] "=&d"(count), [col] "=&d"(col)
+                    : [rv3] "d"(res_value3)
+                    : "cc", "memory");
                 goto done_line;
             }
             /* bit mode: every block bit by bit */
@@ -1308,19 +1398,6 @@ yloop:
 /* the original keeps d1-d7/a0-a6 */
 BLITZ_THUNK(asmderez, asmderez_c, "d1/a0-a1");
 
-/* BSET/BCLR Dn,Dm (the bit number modulo 32 by the instruction): GCC
-   builds 1 << (n & 31) in a register of its own instead */
-BL_ALWAYS_INLINE ULONG ri_bset(ULONG v, LONG n)
-{
-    __asm__("bset %1,%0" : "+d"(v) : "d"(n) : "cc");
-    return v;
-}
-BL_ALWAYS_INLINE ULONG ri_bclr(ULONG v, LONG n)
-{
-    __asm__("bclr %1,%0" : "+d"(v) : "d"(n) : "cc");
-    return v;
-}
-
 /**
  * @brief InitZoomXY source#,dest#,sourceadd,destadd: stores the bitmaps
  * and offsets for ZoomXY.
@@ -1358,15 +1435,6 @@ BLITZ_THUNK(InitZoomxy, initzoomxy_c, "d0-d1/a0-a1");
  */
 static void BLITZ_ROUTINE asmzoom_c(ULONG xz BL_REG(d0), ULONG yz BL_REG(d1), ULONG h BL_REG(d2))
 {
-    /* bitptr a0, destptr a6, copysrc a1, pos a2 (the source), nextline
-       a2, dstline a3, srcbits d0, dstbits d2, count d4, plane d6, lines
-       d7, srcbit d1.b, dstbit d3.b, cols d5.b */
-    ULONG *bitptr, *destptr, copysrc, pos, nextline, dstline, srcbits, dstbits;
-    UWORD count, plane;
-    WORD lines;
-    LONG srcbit, dstbit;                /* BTST/BSET/BCLR Dn,Dm */
-    BYTE cols;
-
     if (!(UWORD)xz || !(UWORD)yz)
         return;
     xzoom_value = (UWORD)(xz - 1);
@@ -1381,93 +1449,87 @@ static void BLITZ_ROUTINE asmzoom_c(ULONG xz BL_REG(d0), ULONG yz BL_REG(d1), UL
         return;
     }
     yvalue = height;
-    for (;;) {
-        bitptr = bit_add;
-        destptr = dest_add;
-        plane = sbitdepth;
-        do {                                    /* bitplane_loop */
-            lines = (WORD)yvalue;
-            pos = *bitptr;
-            dstline = *destptr;
-            cols = 9;
-            dstbit = 31;
-            srcbit = 31;
-        xloop:
-            count = xzoom_value;
-            dstbits = L_(dstline);
-            srcbits = L_(pos);
-            __asm__ goto("btst %0,%1\n\tjeq %l2" : : "d"(srcbit), "d"(srcbits) : "cc"
-                         : clearbits_loop);
-        setbits_loop:
-            dstbits = ri_bset(dstbits, dstbit);
-            dstbit--;
-            if (dstbit < 0)
-                goto setbits_word;
-            if (count-- != 0)
-                goto setbits_loop;
-            goto next_bit;
-        setbits_word:
-            L_(dstline) = dstbits;
-            dstline += 4;
-            dstbits = L_(dstline);
-            dstbit = 31;
-            cols = (BYTE)(cols - 1);
-            if (cols < 0)
-                goto done_line;
-            if (count-- != 0)
-                goto setbits_loop;
-            goto next_bit;
-        clearbits_loop:
-            dstbits = ri_bclr(dstbits, dstbit);
-            dstbit--;
-            if (dstbit < 0)
-                goto clearbits_word;
-            if (count-- != 0)
-                goto clearbits_loop;
-            goto next_bit;
-        clearbits_word:
-            L_(dstline) = dstbits;
-            dstline += 4;
-            dstbits = L_(dstline);
-            dstbit = 31;
-            cols = (BYTE)(cols - 1);
-            if (cols < 0)
-                goto done_line;
-            if (count-- != 0)
-                goto clearbits_loop;
-        next_bit:
-            L_(dstline) = dstbits;
-            srcbit--;
-            if (srcbit >= 0)
-                goto xloop;
-            srcbit = 31;
-            pos += 4;
-            goto xloop;
-
-        done_line:                              /* the line downwards */
-            count = yzoom_value;
-            if (!count) {
-                nextline = *destptr + 40;       /* yzoom1 */
-            } else {
-                count--;
-                copysrc = *destptr;
-                nextline = copysrc + 40;
-                for (;;) {
-                    lines = (WORD)(lines - 1);
-                    if (lines < 0)
-                        break;
-                    COPY40(copysrc, nextline);
-                    if (count-- == 0)
-                        break;
-                }
-            }
-            *bitptr++ += 40;                    /* out_of_screen */
-            *destptr++ = nextline;
-        } while (plane-- != 0);
-        yvalue = (UWORD)(yvalue - yzoom_value2);
-        if ((WORD)yvalue < 0)
-            break;
-    }
+    /* The lines, assembler in the original's form (#1393: in C 1.16 times
+       its cycles).  Per plane (bitplane_loop): a source line of 10 longs
+       bit by bit (srcbit d1, from 31), every bit set or cleared xzoom
+       times in the destination line (dstbit d3, from 31; dstbits d2, the
+       long at a1), 10 destination longs at most (cols d5, a byte); then
+       the line is copied yzoom - 1 times below itself while lines remain
+       (lines d7, from yvalue), the source pointer of the plane moves one
+       line, the destination pointer behind the copies.  Then yvalue goes
+       down by yzoom until it is negative.  bitptr a0, destptr a6, the
+       source a2, srcbits d0, count d4, plane d6; xzoom - 1 is in d7 for
+       the line (the original read xzoom_value per source bit). */
+    __asm__ volatile(
+        "0: lea     %a[ba],a0\n"
+        "   lea     %a[da],a6\n"
+        "   move.w  %a[sbd],d6\n"
+        "1: move.w  %a[xzv],d7\n"
+        "   move.l  (a0),a2\n"
+        "   move.l  (a6),a1\n"
+        "   moveq   #9,d5\n"
+        "   moveq   #31,d3\n"
+        "   moveq   #31,d1\n"
+        "2: move.w  d7,d4\n"            /* xloop */
+        "   move.l  (a1),d2\n"
+        "   move.l  (a2),d0\n"
+        "   btst    d1,d0\n"
+        "   beq.s   5f\n"
+        "3: bset    d3,d2\n"            /* setbits_loop */
+        "   subq.b  #1,d3\n"
+        "   bmi.s   4f\n"
+        "   dbra    d4,3b\n"
+        "   bra.s   7f\n"
+        "4: move.l  d2,(a1)+\n"         /* setbits_word */
+        "   move.l  (a1),d2\n"
+        "   moveq   #31,d3\n"
+        "   subq.b  #1,d5\n"
+        "   bmi.s   8f\n"
+        "   dbra    d4,3b\n"
+        "   bra.s   7f\n"
+        "5: bclr    d3,d2\n"            /* clearbits_loop */
+        "   subq.b  #1,d3\n"
+        "   bmi.s   6f\n"
+        "   dbra    d4,5b\n"
+        "   bra.s   7f\n"
+        "6: move.l  d2,(a1)+\n"         /* clearbits_word */
+        "   move.l  (a1),d2\n"
+        "   moveq   #31,d3\n"
+        "   subq.b  #1,d5\n"
+        "   bmi.s   8f\n"
+        "   dbra    d4,5b\n"
+        "7: move.l  d2,(a1)\n"          /* next_bit */
+        "   subq.b  #1,d1\n"
+        "   bpl.s   2b\n"
+        "   moveq   #31,d1\n"
+        "   addq.l  #4,a2\n"
+        "   bra.s   2b\n"
+        "8: move.w  %a[yzv],d4\n"        /* done_line */
+        "   beq.s   10f\n"
+        "   subq.w  #1,d4\n"
+        "   move.w  %a[yv],d7\n"
+        "   move.l  (a6),a1\n"
+        "   lea     40(a1),a2\n"
+        "9: subq.w  #1,d7\n"            /* copy_line */
+        "   bmi.s   11f\n"
+        COPY40_ASM("a1", "a2")
+        "   dbra    d4,9b\n"
+        "   bra.s   11f\n"
+        "10:move.l  (a6),a2\n"          /* yzoom1 */
+        "   lea     40(a2),a2\n"
+        "11:moveq   #40,d0\n"           /* out_of_screen */
+        "   add.l   d0,(a0)+\n"
+        "   move.l  a2,(a6)+\n"
+        "   dbra    d6,1b\n"
+        "   move.w  %a[yzv2],d6\n"
+        "   sub.w   d6,%a[yv]\n"
+        "   jpl     0b\n"
+        :
+        : [yv] "i"(&yvalue), [ba] "i"(&pa.all[0]), [da] "i"(&pa.all[16]),
+          [sbd] "i"(&sbitdepth), [xzv] "i"(&xzoom_value), [yzv] "i"(&yzoom_value),
+          [yzv2] "i"(&yzoom_value2)
+        : "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a6",
+          "cc", "memory");
 }
 /* the original keeps d1-d7/a0-a6, and d0 if it does nothing */
 BLITZ_THUNK(AsmZoom, asmzoom_c, "d0-d1/a0-a1");

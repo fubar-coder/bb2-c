@@ -14,22 +14,42 @@ lores bitmaps of 40 bytes per line; `ADDValue` = byte offset of x,y.
 `RIFXLIB.OBJ` (the source builds to it byte for byte,
 [README](../README.md) 3.1). C file: `libs/userlibs/rwe/rifxlib.c`.
 
-**C:** every routine, with the original's loops: word arithmetic and the
-DBRA counts are kept (`do … while (n-- != 0)` = n+1 turns, 65536 for
-$FFFF), addresses are ULONGs as in the registers, the variables keep
-their meaning across calls (e.g. `sbitdepth`, shared by `Derez` and
-`ZoomXY`). `bit_add`, `dest_add` and the four `InitZoomXY` values are one
-array, as they follow each other in the original, so the unchecked plane
-stores run from one into the next the same way. memlib is called with
-`BLITZ_ALIBJSR` (`TOK_globalloc`/`TOK_globfree`), 16 × 16 bit products
-with `bl_mulu_w` (MULU.w). `ClearBitmap` and `FadeInBitmap` are plain C
-functions as entries (the original keeps only a4-a6); the routines whose
-original keeps every register (`MOVEM.l d0-d7/a0-a6`, the zooms,
-`InitZoomXY`, `ZoomXY`, `ZoomyZoom`) are behind thunks that keep
-d0/d1/a0/a1, `Derez` keeps d1/a0/a1, `ADDValue` a0/a1. The delay loop
-counts a `volatile` variable (the compiler would drop an empty loop).
+**C:** the routines' set-up, with the original's arithmetic: word
+arithmetic and the DBRA counts are kept (`do … while (n-- != 0)` = n+1
+turns, 65536 for $FFFF), addresses are ULONGs as in the registers, the
+variables keep their meaning across calls (e.g. `sbitdepth`, shared by
+`Derez` and `ZoomXY`). `bit_add`, `dest_add` and the four `InitZoomXY`
+values are one array, as they follow each other in the original, so the
+unchecked plane stores run from one into the next the same way. memlib
+is called with `BLITZ_ALIBJSR` (`TOK_globalloc`/`TOK_globfree`), 16 × 16
+bit products with `bl_mulu_w` (MULU.w). `ClearBitmap` and
+`FadeInBitmap` are plain C functions as entries (the original keeps only
+a4-a6); `InitZoomXY`, `ZoomXY` and `ZoomyZoom`, whose original keeps
+every register (`MOVEM.l d0-d7/a0-a6`), are behind thunks that keep
+d0/d1/a0/a1, `Derez` keeps d1/a0/a1, `ADDValue` a0/a1.
 
-**Assembler:** none except the thunks (`BLITZ_THUNK`).
+**Assembler** (#1393: the library benchmark `bfx` measured the C loops
+at 1.15 to 2.1 times the original's cycles; GCC has only a0-a2 and a6
+as address registers here and kept line pointers on the stack):
+
+* `ZoomX2`, `ZoomX4` (both entries), `ZoomX8` and `ReduceX2` are
+  assembler entries in the original's form that keep every register
+  like it (`MOVEM.l d0-d7/a0-a6`). In form only, not in result: a
+  table index is doubled by `ADD.w` instead of `ASL`, the counts of a
+  plane are in registers (the original's variables `xzoom`/`yzoom`
+  have no counterpart), `ZoomX8` takes the two nibbles of a byte from
+  one read, and `ReduceX2` runs two bytes per DBRA.
+* The line loops of `ClearBitmap`, `FadeInBitmap` and `ZoomXY`, the
+  masked line of `Derez` (derez values 3 to 17) and the 40-byte line
+  copy of `Derez`, `ZoomXY` and their `ScreenCopy` are assembler blocks
+  in the C functions. `ClearBitmap` and `FadeInBitmap` visit the same
+  words in the same order as the original, but index the plane
+  pointers by the word's offset in the line and move them once per
+  line (the original moved every pointer after every word, `SUBQ.l
+  #2,(a0)+` / `ADDQ.l #2,(a0)+`); their delay is the original's
+  `SUBQ.l #1:BNE`. `ZoomXY` keeps xzoom - 1 in a register for the line
+  (the original read `xzoom_value` per source bit).
+* Otherwise only the thunks (`BLITZ_THUNK`).
 
 **Fixed** (intended deviations, `docs/libs/deviations.md`, kind F):
 

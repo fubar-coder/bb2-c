@@ -22,7 +22,9 @@
  * bb_bitmap of blitzobj.h, paldata below).
  *
  * The routines are C behind thunks that keep d1/a0/a1 (the original
- * changes several of them).  The word arithmetic of the original
+ * changes several of them), except CPUCls and MergeBitplanes: assembler
+ * entries in the original's form for speed (#1393), which change what
+ * the original changes.  The word arithmetic of the original
  * (MULU.w, ADDA.w with a sign-extended word, DBRA on a word, the tests
  * on words or the whole register) is reproduced, so that out-of-range
  * colour numbers and counts come out the same.  SaveCMAP calls memlib
@@ -567,72 +569,99 @@ BLITZ_THUNK(copycolour, copycolour_c, "d1/a0-a1");
 
 /* --------------------------------------------------------------- CPUCls */
 
-/* ClearPlane: clear below `end`: (UWORD)moves + 1 blocks of 40 bytes if
-   `blocks` (fixed #682: none for a plane of less than 40 bytes), then
-   (UWORD)(moves >> 16) + 1 words unless that is $FFFF, then one byte if
-   `odd` (fixed #681: the rest of an odd number of bytes) */
-static void clearplane(UBYTE *end, ULONG moves, BOOL blocks, BOOL odd)
-{
-    ULONG *l = (ULONG *)end;
-    UWORD *w;
-    UWORD n = (UWORD)moves;
-
-    if (blocks)
-        do {
-            l -= 10;                    /* MOVEM.l d0-d6/a1-a3,-(a0) */
-            l[0] = l[1] = l[2] = l[3] = l[4] = l[5] = l[6] = l[7] = l[8] = l[9] = 0;
-        } while (n-- != 0);
-    w = (UWORD *)l;
-    n = (UWORD)(moves >> 16);
-    if (n != 0xffff)
-        do
-            *--w = 0;
-        while (n-- != 0);
-    if (odd)
-        *((UBYTE *)w - 1) = 0;          /* the plane's first byte */
-}
-
 /**
  * @brief CPUCls bitmap#: clear every plane of a bitmap with the CPU.
  *
  * Nothing without plane 0 (fixed #680: the original's test left through
  * the wrong exit, see the file's head).  BytesPerRow*Rows bytes per
- * plane, cleared from the end down; the
- * original's register arithmetic for the block count (DIVU #40, the rest
- * as words).  Blocks of 40 bytes, DBRA on blocks - 1; a plane of less
+ * plane, cleared from the end down; the original's register arithmetic
+ * for the block count (DIVU #40, the rest as words).  Blocks of 40 bytes
+ * (MOVEM.l of ten zero registers), two per DBRA (the original one; an odd
+ * number enters at the second), as many as the quotient; a plane of less
  * than 40 bytes has no block (fixed #682: the original's counter was
- * $FFFF, 65536 blocks, 2.6 MB below the plane); the last byte of an odd
- * rest, the plane's first, is cleared as well (fixed #681: the original
- * cleared the rest as words, ASR.w #1, and left it).  Both decided once
- * per call.  The depth is the byte Depth (fixed #679: the original read
- * the word Flags<<8|Depth); depth 0 gives the DBRA counter $FFFF, 65536
- * planes, a depth above 8 plane pointers behind the 8 - an invalid
- * argument, refused by cpuclschk with runtime error checking (fixed
- * #679), here unchecked.
- * @param bm  a0: the bitmap object (!libs #bitmaplib,#ia0|#pd0)
+ * $FFFF, 65536 blocks, 2.6 MB below the plane); then the words of the
+ * rest (ASR.w #1), DBRA from their number - 1 unless that is $FFFF; the
+ * last byte of an odd rest, the plane's first, is cleared as well (fixed
+ * #681: the original cleared the rest as words and left it).  Both
+ * decided once per call.  The depth is the byte Depth (fixed #679: the
+ * original read the word Flags<<8|Depth); depth 0 gives the DBRA counter
+ * $FFFF, 65536 planes, a depth above 8 plane pointers behind the 8 - an
+ * invalid argument, refused by cpuclschk with runtime error checking
+ * (fixed #679), here unchecked.
+ *
+ * An assembler entry in the original's form (#1393: in C, the blocks as
+ * ten stores and a call per plane, 2.58 times the original's cycles;
+ * with the original's loop of one block per DBRA 1.00 times).
+ * It changes d0-d7 and a0-a3 like the original (which keeps a4-a6),
+ * which the register rule allows; the plane pointer runs in a6 (saved),
+ * the size, the counts and the two flags are on the stack: 0(sp) the
+ * size, 4(sp) the counts (high word the words - 1, low word the blocks -
+ * 1: the original's movenum), 8(sp) the planes - 1, 10(sp) the odd byte,
+ * 11(sp) the blocks.
+ *
+ * In:  a0 the bitmap object (!libs #bitmaplib,#ia0|#pd0)
  */
-static void BLITZ_ROUTINE cpucls_c(struct bb_bitmap *bm BL_REG(a0))
-{
-    ULONG size = bl_mulu_w(bm->bpr, bm->rows);
-    ULONG moves = bl_divu_w(size, 40);
-    UWORD planes = (UWORD)(bm->depth - 1);         /* fixed #679 */
-    const ULONG *pl = (const ULONG *)bm->planes;
-    BOOL blocks = size >= 40;           /* fixed #682 */
-    BOOL odd = (moves >> 16) & 1;       /* the rest; fixed #681 */
-
-    if (!*pl)                           /* TST.l 8(a0):BEQ - fixed #680 */
-        return;
-    BL_SETW(moves, moves - 1);          /* blocks - 1 */
-    moves = BL_SWAP(moves);
-    BL_SETW(moves, (WORD)moves >> 1);   /* rest / 2 (ASR.w) */
-    BL_SETW(moves, moves - 1);
-    moves = BL_SWAP(moves);
-    do
-        clearplane((UBYTE *)(*pl++ + size), moves, blocks, odd);
-    while (planes-- != 0);
-}
-
-BLITZ_THUNK(cpucls, cpucls_c, "d0-d1/a0-a1");
+BLITZ_ASM_ROUTINE(cpucls,
+"   tst.l   8(a0)\n"
+"   bne.s   0f\n"
+"   rts\n"                             /* no plane 0: fixed #680 */
+"0: move.l  a6,-(sp)\n"
+"   lea     -12(sp),sp\n"
+"   moveq   #0,d0\n"
+"   move.w  (a0),d0\n"
+"   mulu.w  2(a0),d0\n"
+"   move.l  d0,(sp)\n"                  /* the size of a plane */
+"   moveq   #40,d1\n"
+"   cmp.l   d1,d0\n"
+"   scc     11(sp)\n"                   /* blocks: 40 bytes or more (#682) */
+"   divu.w  #40,d0\n"                   /* the rest : the blocks */
+"   subq.w  #1,d0\n"
+"   swap    d0\n"
+"   moveq   #1,d1\n"
+"   and.w   d0,d1\n"
+"   move.b  d1,10(sp)\n"                /* an odd rest: fixed #681 */
+"   asr.w   #1,d0\n"
+"   subq.w  #1,d0\n"
+"   swap    d0\n"
+"   move.l  d0,4(sp)\n"
+"   moveq   #0,d0\n"
+"   move.b  5(a0),d0\n"                 /* the byte Depth: fixed #679 */
+"   subq.w  #1,d0\n"
+"   move.w  d0,8(sp)\n"
+"   lea     8(a0),a6\n"
+"1: move.l  (a6)+,a0\n"                 /* planeloop */
+"   add.l   (sp),a0\n"
+"   moveq   #0,d0\n"
+"   moveq   #0,d1\n"
+"   moveq   #0,d2\n"
+"   moveq   #0,d3\n"
+"   moveq   #0,d4\n"
+"   moveq   #0,d5\n"
+"   moveq   #0,d6\n"
+"   move.l  d0,a1\n"
+"   move.l  d0,a2\n"
+"   move.l  d0,a3\n"
+"   move.l  4(sp),d7\n"
+"   tst.b   11(sp)\n"
+"   beq.s   3f\n"
+"   lsr.w   #1,d7\n"                   /* two blocks per DBRA */
+"   bcc.s   7f\n"                       /* an odd number: one first */
+"2: movem.l d0-d6/a1-a3,-(a0)\n"        /* loop1 */
+"7: movem.l d0-d6/a1-a3,-(a0)\n"
+"   dbra    d7,2b\n"
+"3: swap    d7\n"
+"   cmp.w   #-1,d7\n"
+"   beq.s   5f\n"
+"4: move.w  d0,-(a0)\n"                 /* loop2 */
+"   dbra    d7,4b\n"
+"5: tst.b   10(sp)\n"
+"   beq.s   6f\n"
+"   move.b  d0,-1(a0)\n"
+"6: subq.w  #1,8(sp)\n"
+"   jcc     1b\n"
+"   lea     12(sp),sp\n"
+"   move.l  (sp)+,a6\n"
+"   rts");
 
 /* ------------------------------------------------------------- SaveCMAP */
 
@@ -704,47 +733,46 @@ BLITZ_THUNK(savecmap, savecmap_c, "d1/a0-a1");
  * them; 0 = all of both, DBRA from -1); dest gets src1's BytesPerRow,
  * Rows, width and height, numplanes as its Flags<<8|Depth word, +52 = 0
  * and +62 = 1.  Nothing if a source has word 62 = 0, dest not, or
- * numplanes > the sum of the depths (signed words).
- * @param src1    a0: the first source bitmap object (#ia0)
- * @param src2    a1: the second source bitmap object (#ia1)
- * @param dst     a2: the target bitmap object (#ia2)
- * @param planes  d3: numplanes
+ * numplanes > the sum of the depths (signed words, CMP.w:BGT).  The
+ * original's code as an assembler entry (#1393: the C function behind
+ * its thunk took 1.37 times the original's cycles); it changes d0, d1,
+ * d3 and a0-a2 like the original, which the register rule allows.
+ *
+ * In:  a0 the first source bitmap object (#ia0), a1 the second (#ia1),
+ *      a2 the target bitmap object (#ia2), d3.w numplanes
  */
-static void BLITZ_ROUTINE mergebitplanes_c(struct bb_bitmap *src1 BL_REG(a0),
-                                            struct bb_bitmap *src2 BL_REG(a1),
-                                            struct bb_bitmap *dst BL_REG(a2), ULONG planes BL_REG(d3))
-{
-    UWORD left1, left2, n;
-    const ULONG *planes1, *planes2;
-    ULONG *pd;
-
-    if (!src1->isreal || !src2->isreal || dst->isreal)
-        return;
-    if ((WORD)planes > (WORD)(UWORD)(src1->flagsdepth + src2->flagsdepth))
-        return;
-    dst->flagsdepth = (UWORD)planes;
-    PAIR(dst, bpr) = PAIR(src1, bpr);
-    PAIR(dst, ilword) = 0;
-    PAIR(dst, width) = PAIR(src1, width);
-    dst->isreal = 1;
-    n = (UWORD)(planes - 1);
-    left1 = src1->flagsdepth;
-    left2 = src2->flagsdepth;
-    planes1 = (ULONG *)src1->planes;
-    planes2 = (ULONG *)src2->planes;
-    pd = (ULONG *)dst->planes;
-    while ((WORD)--left1 >= 0) {        /* SUBQ.w #1:BMI */
-        *pd++ = *planes1++;
-        if (n-- == 0)                   /* DBRA */
-            return;
-    }
-    while ((WORD)--left2 >= 0) {
-        *pd++ = *planes2++;
-        if (n-- == 0)
-            return;
-    }
-}
-BLITZ_THUNK(mergebitplanes, mergebitplanes_c, "d0-d1/a0-a1");
+BLITZ_ASM_ROUTINE(mergebitplanes,
+"   tst.w   62(a0)\n"
+"   beq.s   9f\n"
+"   tst.w   62(a1)\n"
+"   beq.s   9f\n"
+"   tst.w   62(a2)\n"
+"   bne.s   9f\n"
+"   move.w  4(a0),d0\n"
+"   add.w   4(a1),d0\n"
+"   cmp.w   d0,d3\n"
+"   bgt.s   9f\n"                       /* more planes than both have */
+"   move.w  d3,4(a2)\n"
+"   move.l  (a0),(a2)\n"                /* BytesPerRow, Rows */
+"   clr.l   52(a2)\n"
+"   move.l  56(a0),56(a2)\n"            /* width, height */
+"   move.w  #1,62(a2)\n"
+"   subq.w  #1,d3\n"
+"   move.w  4(a0),d0\n"
+"   move.w  4(a1),d1\n"
+"   addq.l  #8,a0\n"
+"   addq.l  #8,a1\n"
+"   addq.l  #8,a2\n"
+"1: subq.w  #1,d0\n"                    /* the planes of src1 */
+"   bmi.s   2f\n"
+"   move.l  (a0)+,(a2)+\n"
+"   dbra    d3,1b\n"
+"   rts\n"
+"2: subq.w  #1,d1\n"                    /* then those of src2 */
+"   bmi.s   9f\n"
+"   move.l  (a1)+,(a2)+\n"
+"   dbra    d3,2b\n"
+"9: rts");
 
 /* ------------------------------------------- error checks (debugger only) */
 
