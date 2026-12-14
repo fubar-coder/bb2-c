@@ -22,8 +22,11 @@
  * the copies are made by RIAmosFuncLib's CopyByte (d0 = source, d1 =
  * destination, d2 = bytes).
  *
- * Everything is C behind thunks that keep d1/a0/a1 (the original changes
- * d1, d2, a0, a1, InitList also a2); memlib and CopyByte through ALibJsr.
+ * NextListItem, GetListItem, AddListItem, AddLastListItem and
+ * DelListItem are assembler entries (speed: a program walks its list
+ * every frame, tests/perf blist; GetListItem copies the bytes itself),
+ * the rest C behind thunks that keep d1/a0/a1 (the original changes d1,
+ * d2, a0, a1, InitList also a2); memlib and CopyByte through ALibJsr.
  *
  * No defect: the size is the word in front of the variable minus 8 as a
  * long, so a word of less than 8 would give almost 4 GB (#736).  No
@@ -96,6 +99,7 @@
  * the command refuses to delete the last node and says so with 0.
  */
 #include "blitzlib.h"
+#include <stddef.h>
 
 /* RIAmosFuncLib (75) CopyByte: index 9 of the token list of the CD's
    BSS2 RIAMOSFUNCLIB.OBJ (d0 = source, d1 = destination, d2 = bytes) */
@@ -223,11 +227,14 @@ static_assert(sizeof(struct node) == 18);
    table; listnumchk refuses it with runtime error checking, #732) */
 static struct {
     ULONG first[5], last[5], sizes[5], current[5];
-} tables;
+} tables __attribute__((used));
 static_assert(sizeof tables == 20 * 4);
+/* the offsets the assembler entries use (_tables+20, _tables+60) */
+static_assert(offsetof(__typeof__(tables), last) == 20
+              && offsetof(__typeof__(tables), current) == 60);
 #define TAB(t) (*(ULONG *)((UBYTE *)tables.t + listnum))
 
-static ULONG nodeptr, _oldnext, _next, _prev, _data, myvar, _size, listnum;
+static ULONG nodeptr, _next, _data, myvar, _size, listnum;
 
 static ULONG globalloc(ULONG size)
 {
@@ -375,49 +382,6 @@ BB_BOOL BLITZ_ROUTINE c_initlist(ULONG list BL_REG(d0), ULONG var BL_REG(d1))
     return BB_TRUE;
 }
 
-/**
- * @brief AddListItem list#: a new empty node behind the current one, then the current one.
- *
- * list# is checked by listnumchk (#732).  Fixed (#733): without a
- * current node (no list) 0, before anything is allocated (the original
- * read and wrote from address 0 on).  Fixed (#727):
- * the prev of the node behind the new one is the new node (the original
- * left it pointing to the current one).  Fixed (#735): the new node's
- * data and size are 0 (the original's size field was the last size any
- * command looked at).
- * @param list  d0: list# (0-4)
- * @return d0: BB_TRUE, BB_FALSE without a list or memory
- */
-BB_BOOL BLITZ_ROUTINE c_addlistitem(ULONG list BL_REG(d0))
-{
-    ULONG node, cur;
-
-    listnum = list << 2;
-    if (!TAB(current))                  /* fixed (#733): was not checked */
-        return BB_FALSE;
-    node = globalloc(NODESIZE);
-    if (!node)
-        return BB_FALSE;
-    nodeptr = node;
-    cur = TAB(current);
-    _next = NODE(cur)->next;
-    _prev = NODE(cur)->prev;
-    if (!_next)
-        TAB(last) = nodeptr;
-    cur = TAB(current);
-    TAB(current) = nodeptr;
-    _oldnext = NODE(cur)->next;
-    NODE(cur)->next = nodeptr;
-    if (_oldnext)                       /* fixed (#727): was not set */
-        NODE(_oldnext)->prev = nodeptr;
-    node = nodeptr;
-    NODE(node)->next = _oldnext;
-    NODE(node)->prev = cur;
-    NODE(node)->pad = 0;
-    NODE(node)->data = 0;
-    NODE(node)->size = 0;               /* fixed (#735): was the last size */
-    return BB_TRUE;
-}
 
 /**
  * @brief SetListItem list#,var: a new copy of var for the current node.
@@ -452,59 +416,6 @@ BB_BOOL BLITZ_ROUTINE c_setlistitem(ULONG list BL_REG(d0), ULONG var BL_REG(d1))
     return BB_TRUE;
 }
 
-/**
- * @brief GetListItem list#,var: copy the current node's data into var.
- *
- * Fixed (#733): without a current node (no list) 0 (the original copied
- * from the pointer at address 10).  Fixed (#730): it copies the smaller
- * of the variable's size and the node's size field, the rest of a larger
- * variable stays as it is (the original copied as many bytes as the
- * variable has, also what lay behind the copy).
- * @param list  d0: list# (0-4)
- * @param var   d1: the variable (BL_VARPTR)
- * @return d0: BB_TRUE, BB_FALSE without a list or if the node has no
- *         data
- */
-BB_BOOL BLITZ_ROUTINE c_getlistitem(ULONG list BL_REG(d0), ULONG var BL_REG(d1))
-{
-    ULONG data, n;
-
-    listnum = list << 2;
-    getvarsize(var);
-    if (!TAB(current))                  /* fixed (#733): was not checked */
-        return BB_FALSE;
-    data = NODE(TAB(current))->data;
-    if (!data)
-        return BB_FALSE;
-    n = NODE(TAB(current))->size;       /* fixed (#730): was _size alone */
-    if (n > _size)
-        n = _size;
-    copybyte(data, myvar, n);
-    return BB_TRUE;
-}
-
-/**
- * @brief NextListItem list#: make the next node the current one.
- *
- * Fixed (#733): without a current node (no list) 0 (the original took
- * the long at address 0 as the next node).
- * @param list  d0: list# (0-4)
- * @return d0: BB_TRUE, BB_FALSE at the end (the current node stays) or
- *         without a list
- */
-BB_BOOL BLITZ_ROUTINE c_nextlistitem(ULONG list BL_REG(d0))
-{
-    ULONG n;
-
-    listnum = list << 2;
-    if (!TAB(current))                  /* fixed (#733): was not checked */
-        return BB_FALSE;
-    n = NODE(TAB(current))->next;
-    if (!n)
-        return BB_FALSE;
-    TAB(current) = n;
-    return BB_TRUE;
-}
 
 /**
  * @brief PrevListItem list#: make the previous node the current one.
@@ -559,16 +470,197 @@ BB_BOOL BLITZ_ROUTINE c_lastlistitem(ULONG list BL_REG(d0))
     return TAB(last) ? BB_TRUE : BB_FALSE; /* fixed (#733): was always -1 */
 }
 
-/**
- * @brief AddLastListItem list#: a new empty node at the end (LastListItem, then AddListItem).
- * @param list  d0: list# (0-4)
- * @return d0: as AddListItem (BB_FALSE without a list, fixed #733)
+/*
+ * NextListItem, GetListItem, AddListItem, AddLastListItem and
+ * DelListItem: assembler entries for speed (a program walks its list and
+ * copies each node into its variable every frame, adds and deletes nodes,
+ * tests/perf blist), in the original's form and without a thunk.  They
+ * change d0, d1, a0 and a1 (GetListItem also d2; DelListItem keeps d1,
+ * changes d0, a0 and a1), as the original does; memlib's globalloc keeps
+ * a0 and a1, its globfree d1-d7 and a0.  The state the original leaves in
+ * its variables (listnum, myvar, _size, nodeptr, _next, _prev, _oldnext,
+ * _data) is not stored: no command reads it before it sets it itself.
+ * The tables are reached pc-relative: _tables+20 is the last node of
+ * list 0, _tables+60 the current one.
+ *
+ * NextListItem(list#) (d0): the next node becomes the current one.
+ * Fixed (#733): without a current node (no list) 0 (the original took
+ * the long at address 0 as the next node).  Result BB_TRUE, BB_FALSE at
+ * the end (the current node stays) or without a list.
+ *
+ * GetListItem(list#,var) (d0, d1 = the variable): copies the current
+ * node's data into the variable, as many bytes as the smaller of the
+ * variable's size (the word in front of it - 8, as getvarsize) and the
+ * node's size field; nothing for a count of 0 or below (as CopyByte,
+ * #492).  The bytes are copied here, ascending, instead of by
+ * RIAmosFuncLib's CopyByte.  Fixed (#733): without a current node (no
+ * list) 0 (the original copied from the pointer at address 10).  Fixed
+ * (#730): the smaller of the two sizes (the original copied as many bytes
+ * as the variable has, also what lay behind the copy).  Result BB_TRUE,
+ * BB_FALSE without a list or if the node has no data.
+ *
+ * AddListItem(list#) (d0): a new empty node (memlib globalloc, 18 bytes,
+ * flags 0) behind the current one, then the current one; the last node
+ * too if the current one was the last.  Fixed (#733): without a current
+ * node (no list) 0, before anything is allocated (the original read and
+ * wrote from address 0 on).  Fixed (#727): the prev of the node behind
+ * the new one is the new node (the original left it pointing to the
+ * current one).  Fixed (#735): the new node's data and size are 0 (the
+ * original's size field was the last size any command looked at).
+ * Result BB_TRUE, BB_FALSE without a list or memory.
+ *
+ * AddLastListItem(list#) (d0): the last node becomes the current one
+ * (LastListItem), then AddListItem; the same results (BB_FALSE without a
+ * list, fixed #733).
+ *
+ * DelListItem(list#) (d0): deletes the current node; the next one (the
+ * previous one for the last node) becomes the current one.  Fixed (#729):
+ * it reads the node of v0.91 and frees the copy (memlib globfree, data
+ * and size; the node's fields are cleared) with the node (the original
+ * read the node of v0.9: its data was the long at +8, the pad and the
+ * upper word of the data pointer, so it freed a wrong address, memlib:
+ * "Unable to Free Memory", and the copy was lost); the only node is not
+ * deleted and keeps its copy: 0 (no defect; the original freed the "data"
+ * before it looked).  Fixed (#728): deleting the first node clears the
+ * prev of the node behind it (the original cleared its next: the list
+ * ended there).  Result BB_TRUE, BB_FALSE without a current node or for
+ * the only node.
  */
-BB_BOOL BLITZ_ROUTINE c_addlastitem(ULONG list BL_REG(d0))
-{
-    c_lastlistitem(list);
-    return c_addlistitem(list);
-}
+BLITZ_ASM_BLOCK(entries,
+"   .globl  _rilinkedlistlib_nextlistitem\n"
+"_rilinkedlistlib_nextlistitem:\n"
+"   asl.l   #2,d0\n"
+"   lea     _tables+60(pc),a0\n"            /* current */
+"   move.l  0(a0,d0.l),d1\n"
+"   beq.s   1f\n"                           /* fixed (#733): no list */
+"   move.l  d1,a1\n"
+"   move.l  (a1),d1\n"                      /* next */
+"   beq.s   1f\n"
+"   move.l  d1,0(a0,d0.l)\n"
+"   moveq   #-1,d0\n"
+"   rts\n"
+"1: moveq   #0,d0\n"
+"   rts\n"
+
+"   .globl  __getlistitem\n"
+"__getlistitem:\n"
+"   asl.l   #2,d0\n"
+"   lea     _tables+60(pc),a0\n"
+"   move.l  0(a0,d0.l),d0\n"
+"   beq.s   2f\n"                           /* fixed (#733): no list */
+"   move.l  d0,a0\n"
+"   move.l  10(a0),d0\n"                    /* data */
+"   beq.s   2f\n"
+"   move.l  d1,a1\n"                        /* the variable */
+"   moveq   #0,d2\n"
+"   move.w  -2(a1),d2\n"
+"   subq.l  #8,d2\n"                        /* its size (getvarsize) */
+"   move.l  14(a0),d1\n"                    /* the node's size */
+"   cmp.l   d2,d1\n"
+"   bhi.s   1f\n"                           /* fixed (#730): the smaller */
+"   move.l  d1,d2\n"
+"1: move.l  d0,a0\n"
+"   tst.l   d2\n"
+"   ble.s   4f\n"                           /* nothing (#492) */
+"   subq.l  #1,d2\n"
+"3: move.b  (a0)+,(a1)+\n"
+"   dbf     d2,3b\n"
+"   swap    d2\n"                           /* the count's upper word */
+"   subq.w  #1,d2\n"
+"   bcs.s   4f\n"
+"   swap    d2\n"                           /* d2.w = $ffff: 65536 more */
+"   bra.s   3b\n"
+"4: moveq   #-1,d0\n"
+"2: rts\n"
+
+"   .globl  __addlastitem\n"
+"__addlastitem:\n"
+"   move.l  d0,d1\n"
+"   asl.l   #2,d1\n"
+"   lea     _tables(pc),a0\n"
+"   move.l  20(a0,d1.l),60(a0,d1.l)\n"      /* current = last */
+
+"   .globl  __addlistitem\n"
+"__addlistitem:\n"
+"   asl.l   #2,d0\n"
+"   lea     _tables+60(pc),a0\n"
+"   adda.l  d0,a0\n"                        /* the list's current entry */
+"   move.l  (a0),d0\n"
+"   beq.s   2f\n"                           /* fixed (#733): no list */
+"   move.l  d0,a1\n"                        /* the current node */
+"   moveq   #18,d0\n"
+"   moveq   #0,d1\n"
+"   jsr     _blitz_tok+0x80000000+" BL_STR(TOK_globalloc) "\n"
+"   tst.l   d0\n"
+"   beq.s   2f\n"
+"   move.l  d0,(a0)\n"                      /* the new current node */
+"   move.l  (a1),d1\n"                      /* the old next */
+"   bne.s   1f\n"
+"   move.l  d0,-40(a0)\n"                   /* the new last node */
+"1: move.l  d0,(a1)\n"                      /* current->next = new */
+"   move.l  d0,a0\n"
+"   move.l  d1,(a0)+\n"                     /* next */
+"   move.l  a1,(a0)+\n"                     /* prev */
+"   clr.w   (a0)+\n"                        /* pad */
+"   clr.l   (a0)+\n"                        /* data */
+"   clr.l   (a0)\n"                         /* size (fixed, #735) */
+"   tst.l   d1\n"
+"   beq.s   3f\n"
+"   move.l  d1,a1\n"
+"   move.l  d0,4(a1)\n"                     /* fixed (#727): next->prev */
+"3: moveq   #-1,d0\n"
+"2: rts\n"
+
+"   .globl  __dellistitem\n"
+"__dellistitem:\n"
+"   asl.l   #2,d0\n"
+"   lea     _tables+60(pc),a0\n"
+"   adda.l  d0,a0\n"                        /* the list's current entry */
+"   move.l  (a0),d0\n"
+"   beq.s   9f\n"                           /* no current node: 0 */
+"   movem.l d1-d3,-(sp)\n"
+"   move.l  d0,d3\n"                        /* the node */
+"   move.l  d0,a1\n"
+"   move.l  (a1),d1\n"                      /* next */
+"   move.l  4(a1),d2\n"                     /* prev */
+"   bne.s   1f\n"
+"   tst.l   d1\n"
+"   beq.s   8f\n"                           /* the only node: kept, 0 */
+"1: tst.l   10(a1)\n"                       /* fixed (#729): data at +10 */
+"   beq.s   2f\n"
+"   move.l  14(a1),d0\n"                    /* size */
+"   move.l  10(a1),a1\n"
+"   jsr     _blitz_tok+0x80000000+" BL_STR(TOK_globfree) "\n" /* keeps d1-d7/a0 */
+"   move.l  d3,a1\n"
+"   clr.l   10(a1)\n"
+"   clr.l   14(a1)\n"
+"2: tst.l   d2\n"
+"   bne.s   3f\n"
+"   move.l  d1,a1\n"                        /* the first node deleted */
+"   clr.l   4(a1)\n"                        /* fixed (#728): was its next */
+"   move.l  d1,-60(a0)\n"                   /* first */
+"   move.l  d1,(a0)\n"                      /* current */
+"   bra.s   5f\n"
+"3: move.l  d2,a1\n"
+"   move.l  d1,(a1)\n"                      /* prev->next = next */
+"   bne.s   4f\n"
+"   move.l  d2,-40(a0)\n"                   /* the last node deleted: last */
+"   move.l  d2,(a0)\n"                      /* current = prev */
+"   bra.s   5f\n"
+"4: move.l  d1,a1\n"
+"   move.l  d2,4(a1)\n"                     /* next->prev = prev */
+"   move.l  d1,(a0)\n"                      /* current = next */
+"5: move.l  d3,a1\n"
+"   moveq   #18,d0\n"
+"   jsr     _blitz_tok+0x80000000+" BL_STR(TOK_globfree) "\n" /* the node */
+"   moveq   #-1,d0\n"
+"6: movem.l (sp)+,d1-d3\n"                  /* keeps the flags of d0 */
+"   rts\n"
+"8: moveq   #0,d0\n"
+"   bra.s   6b\n"
+"9: rts\n"
+);
+
 
 /**
  * @brief AddFirstListItem list#: a new node in front of the first one, then the current one.
@@ -608,80 +700,20 @@ BB_BOOL BLITZ_ROUTINE c_addfirstitem(ULONG list BL_REG(d0))
     return BB_TRUE;                     /* fixed (#725): was list# * 4 */
 }
 
-/**
- * @brief DelListItem list#: delete the current node; the next (or previous) becomes the current one.
- *
- * It sets the last size to that of the node, which no node takes over
- * since #735 (AddListItem stores 0).  Fixed (#729): it reads the node of
- * v0.91 and frees the copy with the node (the original read the node of
- * v0.9: its data was the long at +8, the pad and the upper word of the
- * data pointer, so it freed a wrong address, memlib: "Unable to Free
- * Memory", and the copy was lost); the only node is not deleted and
- * keeps its copy: 0 (no defect; the original freed the "data" before it
- * looked).  Fixed (#728): deleting the first node clears the prev of the
- * node behind it (the original cleared its next: the list ended there).
- * @param list  d0: list# (0-4)
- * @return d0: BB_TRUE, BB_FALSE without a current node or for the only
- *         node
- */
-BB_BOOL BLITZ_ROUTINE c_dellistitem(ULONG list BL_REG(d0))
-{
-    ULONG node;
 
-    listnum = list << 2;
-    node = nodeptr = TAB(current);
-    if (!node)
-        return BB_FALSE;
-    /* fixed (#729): the node of v0.91 (the original read the v0.9 one,
-       without the pad: data at +8) */
-    _next = NODE(node)->next;
-    _prev = NODE(node)->prev;
-    _data = NODE(node)->data;
-    _size = NODE(node)->size;
-    if (!_prev && !_next)
-        return BB_FALSE;                /* the only node: kept with its copy */
-    if (_data) {
-        globfree(_data, _size);
-        NODE(nodeptr)->data = 0;
-        NODE(nodeptr)->size = 0;
-    }
-    if (!_prev) {
-        NODE(_next)->prev = 0;        /* fixed (#728): was its next */
-        TAB(first) = _next;
-        TAB(current) = _next;
-        globfree(nodeptr, NODESIZE);
-        return BB_TRUE;
-    }
-    if (!_next) {
-        NODE(_prev)->next = 0;
-        TAB(last) = _prev;
-        TAB(current) = _prev;
-        globfree(nodeptr, NODESIZE);
-        return BB_TRUE;
-    }
-    NODE(_prev)->next = _next;
-    NODE(_next)->prev = _prev;
-    TAB(current) = _next;
-    globfree(nodeptr, NODESIZE);
-    return BB_TRUE;
-}
-
-/* entries: keep every one of d0/d1/a0/a1 that is not the result */
+/* the C entries: keep every one of d0/d1/a0/a1 that is not the result
+   (NextListItem, GetListItem, AddListItem, AddLastListItem and
+   DelListItem are the assembler entries above) */
 BLITZ_THUNK(rilinkedlistlib_libinit, c_libinit, "d0-d1/a0-a1");
 BLITZ_THUNK(rilinkedlistlib_libfinit, c_libfinit, "d1/a0-a1");
 BLITZ_THUNK(_sizeoflistitem, c_sizeoflistitem, "d1/a0-a1");
 BLITZ_THUNK(_addrlistitem, c_addrlistitem, "d1/a0-a1");
 BLITZ_THUNK(_initlist, c_initlist, "d1/a0-a1");
-BLITZ_THUNK(_addlistitem, c_addlistitem, "d1/a0-a1");
 BLITZ_THUNK(_setlistitem, c_setlistitem, "d1/a0-a1");
-BLITZ_THUNK(_getlistitem, c_getlistitem, "d1/a0-a1");
-BLITZ_THUNK(rilinkedlistlib_nextlistitem, c_nextlistitem, "d1/a0-a1");
 BLITZ_THUNK(_firstlistitem, c_firstlistitem, "d1/a0-a1");
 BLITZ_THUNK(_lastlistitem, c_lastlistitem, "d1/a0-a1");
 BLITZ_THUNK(_prevlistitem, c_prevlistitem, "d1/a0-a1");
-BLITZ_THUNK(_addlastitem, c_addlastitem, "d1/a0-a1");
 BLITZ_THUNK(_addfirstitem, c_addfirstitem, "d1/a0-a1");
-BLITZ_THUNK(_dellistitem, c_dellistitem, "d1/a0-a1");
 
 /* ------------------------------------------- error checks (debugger only) */
 

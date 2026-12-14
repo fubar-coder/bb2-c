@@ -1030,6 +1030,13 @@
 # -> 35581.7 (70736 -> 35941), scale 31508624.9 -> 12135022.2 (31823699
 # -> 12256376), rotate 979614.5 -> 277940.1 (989411 -> 280723): 0.82, 0.68
 # and 0.34 of the original.
+# rilinkedlistlib's NextListItem, GetListItem, AddListItem,
+# AddLastListItem and DelListItem as assembler entries without a thunk,
+# in the original's form, GetListItem copying the bytes itself instead of
+# calling CopyByte (#1407): from five runs of ctest -R perf_blist,
+# nextlistitem 320.8 -> 180.2 (328 -> 185), getlistitem 1169.7 -> 489.3
+# (1185 -> 498), addlistitem 5478.6 -> 4380.0 (5537 -> 4427): 0.91, 0.79
+# and 0.90 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1206,9 +1213,9 @@ binput.gameb                 3901     2165.3  c=Gameb(1)
 binput.mouseyspeed             92       87.7  c=MouseYSpeed
 binput.blitzkey               204      195.6  c=BlitzKey
 blist.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-blist.nextlistitem            328      197.9  r=FirstListItem(0) : While NextListItem(0) : Wend (per NextListItem, 50 per iteration)
-blist.getlistitem            1185      620.1  r=GetListItem(0,v) (a NEWTYPE of 8 bytes)
-blist.addlistitem            5537     4840.2  r=AddListItem(0) : r=DelListItem(0)
+blist.nextlistitem            185      197.9  r=FirstListItem(0) : While NextListItem(0) : Wend (per NextListItem, 50 per iteration)
+blist.getlistitem             498      620.1  r=GetListItem(0,v) (a NEWTYPE of 8 bytes)
+blist.addlistitem            4427     4840.2  r=AddListItem(0) : r=DelListItem(0)
 blist.copylong              39813    39287.3  CopyLong ps,pd,1000
 blist.fillmem              141606   107159.9  FillMem pd,4000,0
 blist.minmax                  219      106.5  c=Min(a,b) : c=Max(a,b) (per call, 2 per iteration)
