@@ -5179,7 +5179,8 @@ build, but not the website's tests (label `site`: they run no blitz2, TED
 or library code; the site examples, `site_examples_*`, which compile and
 run Blitz programs, have no such label and run): the tests of reproduced
 original bugs fail on purpose there as in `ctest --preset bug-orig`,
-all others pass.
+all others pass, but for those that the instrumented libraries break
+(below).
 
 * **host tests:** a build with `-DHOST_COVERAGE=ON` (gcov, `-O0`) of the
   program code they compile (`programs/*/src/`, `shared/`: the TED core,
@@ -5188,6 +5189,44 @@ all others pass.
   tools are not instrumented. Each host test `X` leaves its `.gcda` files
   below `build/<preset>/host/coverage/X/` and is recorded as test
   `host/X`.
+* **TED and the Blitz libraries in the emulator** (change
+  `coverage-ted-libs`): built with gcov (lines and branches;
+  `shared/cov/gcovw.h`). TED's sources (`programs/ted/src/`,
+  its core also in `blitz2-compiler`, which links it) write their data
+  when the program ends, a test program of `libs_tests` the data of the
+  libraries it loaded, and a compiled program the data of its libraries:
+  the coverage configuration's compiler links its library `covlib`
+  (`libs/covlib`, system library 65531, embedded with compilerlib) into
+  every program, and its finit writes the data. Each run writes one
+  stream file `TEST:cov/NAME-N.gcs` (`ted`, `blitz2-compiler`, `libs`);
+  the sessions' join moves them to `coverage/<test>/` as they are, and
+  `coverage-map` merges the runs of a test with the toolchain's
+  `gcov-tool merge-stream` and reads them with its `gcov`, as for a host
+  test. Not measured: `debuglib.c` (its inline assembler), the libraries
+  with `__entrypoint` routines (`BLITZ_ENTRYPOINT`: they save no
+  register, and the counter code would take a6; 2dlib, audiolib,
+  bblitlib, blitlib, blitzcoplib, collslib, displaylib, linklistlib,
+  palettelib, qblitlib, stencillib, stringfunclib, vallib, bb_blitlib,
+  ricopperfxlib; a change of their sources selects all tests), the
+  assembler
+  routines of the libraries (their text has no counters), the error
+  checks (they keep the registers of the code around them), a program
+  run in the compiler's memory (TED's Compile & Run, direct mode), which
+  is in no segment list, and a program whose process has a message
+  waiting at its end (a Workbench start without `WBStartup`: a DOS call
+  would take the message). For the counters the coverage configuration
+  builds the programs on the compiler without `-fbaserel` (TED's data
+  would not fit into the a4 area), and a library routine whose register
+  contract gcc's code keeps only by chance can lose a register there
+  (the register checks of `libs_emulator` show it). The larger libraries
+  make some tests fail in this configuration only: `libs_emulator`
+  (those registers), `examples_a500` (out of memory on the A500), the
+  `debugger_*` tests (TED's object buffer), and two bug-orig tests that
+  depend on the size or layout of a program or library; the list with the
+  reasons is in the design of the change `coverage-ted-libs`. Two builds
+  of one library differ there (each holds the paths of its own objects),
+  so `userlib_literallib_same`, `variant_selftest_same` and
+  `variant_rwe_1999_ahi` are not registered.
 * **compilers in the emulator:** the coverage configuration builds the
   programs on the compiler instrumented (`blitz2-compiler`, `ted`, the
   test program `tedstub-c`; `blitz2-ab3` with `BLITZ2_AB3`); each
@@ -5262,8 +5301,9 @@ test is selected and writes `build/amiga/coverage/selected.txt`. The
 rules for what a change of a file selects are in
 `tools/testinfo/rules.txt`, the first matching pattern counts:
 
-* a changed line of a measured source (`programs/blitz2/src/*.c`): the
-  tests that executed the function around it; a line outside every
+* a changed line of a measured source (`programs/blitz2/src/*.c`, and
+  TED's and the libraries' below): the tests that executed the function
+  around it; a line outside every
   function, or a source without line ranges, the tests of all its
   functions;
 * a header of the compilers: each source whose object depends on it
@@ -5288,10 +5328,19 @@ rules for what a change of a file selects are in
   (`testinfo`): the host tests; every other tool makes or
   checks results of the build (`blitzlib`, `hunkcheck`,
   `xtra`, `bbsrc`, ...): all tests;
-* `libs/`: the emulator tests and the checks of the libraries;
+* a source of TED (`programs/ted/src/`) or of a Blitz library
+  (`libs/*/`, measured with gcov): the tests that executed the function
+  around the changed line, as for the compilers; for a library also the
+  tests whose result holds the library whole (the comparisons with the
+  prev build, the checks of the libraries' declarations, token lists and
+  comparisons) and the host tests; a header of either: the sources that
+  include it, by their rules;
+* the rest of `libs/` (`debuglib.c`, which is not measured, the test
+  programs of `libs/tests`, the linker script, the variants): the
+  emulator tests and the checks of the libraries;
 * documentation: no test;
-* the build (CMake files, presets), TED, shared code, the test data, and
-  every file no rule knows: all tests.
+* the build (CMake files, presets), TED's fonts and tools, shared code,
+  the test data, and every file no rule knows: all tests.
 
 Tests without a tracefile that names an executed function are always
 selected: new ones, those that run no measured program, and those whose
