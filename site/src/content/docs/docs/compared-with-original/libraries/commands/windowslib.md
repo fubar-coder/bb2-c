@@ -123,48 +123,6 @@ of a window with a sizing gadget, as in the program above, is the error
 
 Issue: [WMove and WSize hung when Intuition limited the new position or size (#320)](https://github.com/fubar-coder/bb2-c/issues/320).
 
-### Window titles were never freed {#window-titles}
-
-`Window`, `WindowTags` and `WTitle` copy the titles they get into new
-memory. The original never freed these copies, so every window opened
-and every new title cost memory until the program ended. A program that
-shows changing information in a title bar lost memory all the time.
-
-**What happened**
-
-```
-DEFTYPE .l
-WbToScreen 0
-Window 0,20,30,200,100,$000E,"Leak",1,2
-DefaultOutput
-t$=String$("t",1000)
-m1=AvailMem_(0)
-For i=1 To 100
-  WTitle t$,t$
-Next
-m2=AvailMem_(0)
-NPrint "lost over 100000: ",m1-m2>100000
-CloseWindow 0
-End
-```
-
-The program sets a window title and a screen title of 1000 characters a
-hundred times. The original prints
-
-```
-lost over 100000: -1
-```
-
-**With the port**
-
-The copies are freed with the window or the next title:
-
-```
-lost over 100000: 0
-```
-
-Issue: [Window titles were copied and never freed (#318)](https://github.com/fubar-coder/bb2-c/issues/318).
-
 ### `WCls` left the top line of the window {#wcls-top-line}
 
 `WCls` clears the used window with colour 0 or the colour given. The

@@ -173,19 +173,10 @@ file requester is the same code and has the same fixes, except for the
   that requester and in all later ones, because CD damaged the gadget's
   data instead of resetting its cursor; CD resets the cursor and the scroll position of the path
   ([#345](https://github.com/fubar-coder/bb2-c/issues/345)).
-* PARENT with an empty path and CD, which find the path of the current
-  directory, left every parent directory in use until the next reboot,
-  so that such a disk could not be renamed or ejected cleanly; the
-  directories are released
-  ([#158](https://github.com/fubar-coder/bb2-c/issues/158)).
 * DRIVES read the system's list of volumes, assigns and devices without
   locking it, so a disk change, an assign or a mount at that moment could
   make the requester read freed memory; it locks the list while it reads
   it, and shows the same entries
   ([#156](https://github.com/fubar-coder/bb2-c/issues/156)).
-* Every call opened the DOS, Intuition and graphics libraries of the
-  system and never closed them, so their use counts rose with every
-  requester; they are closed at the end of each call
-  ([#154](https://github.com/fubar-coder/bb2-c/issues/154)).
 
 ::fixed-bugs-library{part="elsewhere"}

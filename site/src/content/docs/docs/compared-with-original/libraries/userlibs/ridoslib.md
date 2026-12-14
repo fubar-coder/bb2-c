@@ -41,13 +41,6 @@ File notification:
   first, as `RemNotify` does; the original lost it, so its messages kept
   coming and it could no longer be ended
   ([#620](https://github.com/fubar-coder/bb2-c/issues/620)).
-* `AddNotify` returns 0 when there is not enough memory; the original
-  wrote the file name or the request to address 0
-  ([#619](https://github.com/fubar-coder/bb2-c/issues/619)).
-* A notification that DOS cannot start is freed at once, and the end of
-  the program frees every notification; the original kept such a request
-  in its slot, and at the end of the program could stop freeing before
-  it ([#621](https://github.com/fubar-coder/bb2-c/issues/621)).
 
 The device list:
 

@@ -227,9 +227,6 @@ does.
 * `LoadTrackerModule` loaded a file whose size ends in the byte $FD, $FE
   or $FF 253 bytes short; it loads the whole file
   ([#442](https://github.com/fubar-coder/bb2-c/issues/442)).
-* After a read error `LoadTrackerModule` released the file's lock a
-  second time; it releases it once
-  ([#444](https://github.com/fubar-coder/bb2-c/issues/444)).
 * `LoadTrackerModule` opened the file with a function of Kickstart 2.0,
   so a program crashed at it on Kickstart 1.x, and on any Kickstart it
   went on reading when the file could not be opened, such as a

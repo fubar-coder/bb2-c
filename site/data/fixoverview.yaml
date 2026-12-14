@@ -461,15 +461,6 @@ rows:
     short: "Without `asl.library` both commands return the empty string."
     page: libraries/commands/asllib
     anchor: file-requester-fixes
-  - issue: 63
-    severity: 5
-    topic: "Files"
-    library: "asllib"
-    command: "ASLFileRequest$, ASLPathRequest$"
-    text: "`ASLFileRequest$` and `ASLPathRequest$` free their copies of title and pattern after each request; the original kept them until the program ended."
-    short: "Both commands free their copies of title and pattern after each request."
-    page: libraries/commands/asllib
-    anchor: file-requester-fixes
   - issue: 64
     severity: 5
     topic: "Files"
@@ -488,24 +479,6 @@ rows:
     short: "With runtime error checking, tests only that the sound is set up."
     page: libraries/commands/audiolib
     anchor: setperiod-check
-  - issue: 67
-    severity: 5
-    topic: "Files"
-    library: "audiolib"
-    command: "LoadSound, DiskPlay"
-    text: "`LoadSound` and `DiskPlay` close the file before \"Can't Find VHDR\", \"Error Reading File\" and \"Sound too long\"; the original left it open and locked until reboot."
-    short: "Both commands close the file before \"Can't Find VHDR\", \"Error Reading File\" and \"Sound too long\"."
-    page: libraries/commands/audiolib
-    anchor: sounds
-  - issue: 68
-    severity: 5
-    topic: "Sound"
-    library: "audiolib"
-    command: "DecodeSound, LoadSound, InitSound"
-    text: "A sound object reused after `DecodeSound` frees its next sample when reused or freed; the original kept the mark and never freed that sample."
-    short: "A sound object reused after `DecodeSound` frees its next sample when reused or freed."
-    page: libraries/commands/audiolib
-    anchor: sounds
   - issue: 69
     severity: 5
     topic: "Sound"
@@ -848,24 +821,6 @@ rows:
     short: "Reads a year of fewer than four digits up to the end of the string, so `\"1/1/78\"` is year 78."
     page: libraries/commands/datelib
     anchor: dates-and-numbers
-  - issue: 126
-    severity: 5
-    topic: "System"
-    library: "debuglib"
-    command: ""
-    text: "When the debugger evaluates an expression such as a short string, it shows only its characters; the original showed the memory behind them, up to 256 characters."
-    short: "When the debugger evaluates an expression such as a short string, it shows only its characters."
-    page: libraries/commands/debuglib
-    anchor: debugger-fixes
-  - issue: 127
-    severity: 5
-    topic: "System"
-    library: "debuglib"
-    command: ""
-    text: "After a token, for example right after `Print`, the debugger marks the right column in the source; the original marked the end of the line."
-    short: "After a token, for example right after `Print`, the debugger marks the right column in the source."
-    page: libraries/commands/debuglib
-    anchor: debugger-fixes
   - issue: 128
     severity: 5
     topic: "Input"
@@ -965,15 +920,6 @@ rows:
     short: "Text on a bitmap draws umlauts and other characters 128 or more above the font's first one."
     page: libraries/commands/fontlib
     anchor: umlauts
-  - issue: 150
-    severity: 5
-    topic: "Graphics"
-    library: "fontlib"
-    command: "LoadBlitzFont"
-    text: "`LoadBlitzFont` of a font that is not 8 by 8 closes the font before its error; the original left it open after the program."
-    short: "A font that is not 8 by 8 is closed before its error."
-    page: libraries/commands/fontlib
-    anchor: fonts
   - issue: 153
     severity: 5
     topic: "Files"
@@ -983,15 +929,6 @@ rows:
     short: "After OK, sets the lengths of the path and file name variables it fills."
     page: libraries/commands/freqlib
     anchor: filerequest-lengths
-  - issue: 154
-    severity: 5
-    topic: "Files"
-    library: "freqlib"
-    command: "FileRequest$"
-    text: "`FileRequest$` closes the system libraries it opens; the original opened them on every call and never closed them."
-    short: "Closes the system libraries it opens."
-    page: libraries/commands/freqlib
-    anchor: file-requester-fixes
   - issue: 156
     severity: 5
     topic: "Files"
@@ -1008,15 +945,6 @@ rows:
     command: "FileRequest$"
     text: "The requester's CD button keeps the program's start directory and restores it at the end; the original released it and the program ended elsewhere."
     short: "The requester's CD button keeps the program's start directory and restores it at the end."
-    page: libraries/commands/freqlib
-    anchor: file-requester-fixes
-  - issue: 158
-    severity: 5
-    topic: "Files"
-    library: "freqlib"
-    command: "FileRequest$"
-    text: "The requester's PARENT and CD release the parent directories they look up; the original kept them in use until reboot."
-    short: "The requester's PARENT and CD release the parent directories they look up."
     page: libraries/commands/freqlib
     anchor: file-requester-fixes
   - issue: 159
@@ -1046,15 +974,6 @@ rows:
     short: "`FileRequest$(...)+\".bak\"` joins the text properly."
     page: libraries
     anchor: text-after-string-function
-  - issue: 163
-    severity: 5
-    topic: "Gadgets & menus"
-    library: "gadgetslib"
-    command: "Free GadgetList"
-    text: "`Free GadgetList` frees the text buffers of string gadgets and the data of prop gadgets; the original kept them until the program ended."
-    short: "Frees the text buffers of string gadgets and the data of prop gadgets."
-    page: libraries/commands/gadgetslib
-    anchor: gadgets
   - issue: 164
     severity: 5
     topic: "Gadgets & menus"
@@ -1127,24 +1046,6 @@ rows:
     short: "Each `GTShape` gadget keeps its own images."
     page: libraries/commands/gtlib
     anchor: gadtools
-  - issue: 174
-    severity: 5
-    topic: "Gadgets & menus"
-    library: "gtlib"
-    command: "GTCycle, GTMX"
-    text: "Cycle and MX gadgets count their labels and free the label memory with the gadget; the original had a fixed, unchecked room and never freed it."
-    short: "Cycle and MX gadgets count their labels and free the label memory with the gadget."
-    page: libraries/commands/gtlib
-    anchor: gadtools
-  - issue: 177
-    severity: 5
-    topic: "Files"
-    library: "iffiolib"
-    command: ""
-    text: "A read error during an IFF load ends the data and the load command stops with its runtime error; the original reused old buffer contents or hung."
-    short: "A read error during an IFF load ends the data and the load command stops with its runtime error."
-    page: libraries/commands/iffiolib
-    anchor: iff-files
   - issue: 179
     severity: 5
     topic: "Files"
@@ -1280,15 +1181,6 @@ rows:
     short: "With a style loads the font in that style."
     page: libraries/commands/intuifontlib
     anchor: loadfont-style
-  - issue: 198
-    severity: 5
-    topic: "Graphics"
-    library: "intuifontlib"
-    command: "LoadFont"
-    text: "`LoadFont` on the same IntuiFont object frees the copy of the previous font name; the original lost that memory."
-    short: "On the same IntuiFont object frees the copy of the previous font name."
-    page: libraries/commands/intuifontlib
-    anchor: fonts
   - issue: 199
     severity: 5
     topic: "Numbers & dates"
@@ -1730,15 +1622,6 @@ rows:
     short: "Stops and collects a write still going on before it closes the device."
     page: libraries/commands/seriallib
     anchor: serial-port
-  - issue: 259
-    severity: 5
-    topic: "System"
-    library: "seriallib"
-    command: "OpenSerial"
-    text: "`OpenSerial` closes the device again when it gets no signal for writing; the original left it open until a reboot."
-    short: "Closes the device again when it gets no signal for writing."
-    page: libraries/commands/seriallib
-    anchor: serial-port
   - issue: 260
     severity: 5
     topic: "System"
@@ -1773,33 +1656,6 @@ rows:
     command: "LoadShape"
     text: "`LoadShape` of an IFF ANIM uses each frame's own XOR mode; the original took the mode of the first frame for all."
     short: "An IFF ANIM uses each frame's own XOR mode."
-    page: libraries/commands/shapeslib
-    anchor: shapes-and-sprites
-  - issue: 267
-    severity: 5
-    topic: "Graphics"
-    library: "shapeslib"
-    command: "LoadShapes, DecodeShapes, SaveShapes"
-    text: "`LoadShapes` and `DecodeShapes` ignore the in-place mark stored in a shapes file; the original took it over, so the loaded shapes were never freed."
-    short: "`LoadShapes` and `DecodeShapes` ignore the in-place mark stored in a shapes file."
-    page: libraries/commands/shapeslib
-    anchor: shapes-and-sprites
-  - issue: 268
-    severity: 5
-    topic: "Graphics"
-    library: "shapeslib"
-    command: "CopyShape"
-    text: "`CopyShape` of a shape that `DecodeShapes` made in place gives a copy that is freed; the original copied the mark, so the copy was never freed."
-    short: "A shape that `DecodeShapes` made in place gives a copy that is freed."
-    page: libraries/commands/shapeslib
-    anchor: shapes-and-sprites
-  - issue: 269
-    severity: 5
-    topic: "Graphics"
-    library: "shapeslib"
-    command: "DecodeShapes"
-    text: "Freeing or replacing a shape that `DecodeShapes` made in place in chip memory removes its mark; with the original the next shape in that object was never freed."
-    short: "Freeing or replacing a shape that `DecodeShapes` made in place in chip memory removes its mark."
     page: libraries/commands/shapeslib
     anchor: shapes-and-sprites
   - issue: 270
@@ -1865,15 +1721,6 @@ rows:
     short: "Returns the phonemes without a 0 byte at the end."
     page: libraries/commands/speaklib
     anchor: translate-length
-  - issue: 278
-    severity: 5
-    topic: "Sound"
-    library: "speaklib"
-    command: ""
-    text: "When translator.library or narrator.device cannot be opened, the program's end closes only what was opened; the original also closed the unopened device and freed the system's signal 0."
-    short: "When translator.library or narrator.device cannot be opened, the end closes only what was opened."
-    page: libraries/commands/speaklib
-    anchor: sounds
   - issue: 279
     severity: 5
     topic: "Sound"
@@ -2027,15 +1874,6 @@ rows:
     short: "A tracker module with sample numbers above 31 no longer plays memory behind the sample table."
     page: libraries/commands/trackerlib
     anchor: music-players
-  - issue: 296
-    severity: 5
-    topic: "Sound"
-    library: "trackerlib"
-    command: "LoadModule"
-    text: "`LoadModule` of a drawer or a missing file frees its memory and the drawer's lock before the runtime error; the original kept both."
-    short: "A drawer or a missing file frees its memory and the drawer's lock before the runtime error."
-    page: libraries/commands/trackerlib
-    anchor: music-players
   - issue: 297
     severity: 5
     topic: "System"
@@ -2099,24 +1937,6 @@ rows:
     short: "A number with 10 or more decimal places counts the first 9 and skips the rest."
     page: libraries/commands/vallib
     anchor: dates-and-numbers
-  - issue: 305
-    severity: 5
-    topic: "System"
-    library: "wbstartuplib"
-    command: ""
-    text: "Without runtime error checking, a program that gets no memory for its Workbench arguments stops with its runtime error; the original jumped behind the library and crashed."
-    short: "Without runtime error checking, no memory for the Workbench arguments stops with its runtime error."
-    page: libraries
-    anchor: runtime-errors-without-the-debugger
-  - issue: 306
-    severity: 5
-    topic: "System"
-    library: "wbstartuplib"
-    command: ""
-    text: "A program started from the Workbench closes `dos.library` at its end; the original never closed it, raising its use count with every start."
-    short: "A program started from the Workbench closes `dos.library` at its end."
-    page: libraries/commands/wbstartuplib
-    anchor: program-start
   - issue: 307
     severity: 5
     topic: "System"
@@ -2207,15 +2027,6 @@ rows:
     short: "A long tag list copies only a part and links the rest."
     page: libraries/commands/windowslib
     anchor: windows-and-screens
-  - issue: 318
-    severity: 5
-    topic: "Windows & screens"
-    library: "windowslib"
-    command: "Window, WindowTags, WTitle"
-    text: "Window title copies are freed with the window or the next title; the original never freed them and lost memory."
-    short: "Window title copies are freed with the window or the next title."
-    page: libraries/commands/windowslib
-    anchor: window-titles
   - issue: 319
     severity: 5
     topic: "Windows & screens"
@@ -2929,15 +2740,6 @@ rows:
     short: "`BlitzKeys Off` gives the keyboard input back to the input used before `BlitzKeys On`."
     page: libraries/commands/blitzkeyslib
     anchor: input
-  - issue: 409
-    severity: 5
-    topic: "System"
-    library: "dhandlerlib"
-    command: ""
-    text: "RUN with the debugger flushes the CPU caches before the debugger process starts; on a 68020 to 68060 the original could run stale code there."
-    short: "RUN with the debugger flushes the CPU caches before the debugger process starts."
-    page: libraries/commands/dhandlerlib
-    anchor: debugger-fixes
   - issue: 411
     severity: 5
     topic: "Graphics"
@@ -3126,15 +2928,6 @@ rows:
     command: "LoadTrackerModule"
     text: "`LoadTrackerModule` calls AmigaDOS with its library base set up; the original called it through whatever the program happened to hold, which crashed."
     short: "Calls AmigaDOS with its library base set up."
-    page: libraries/userlibs/ciatrklib
-    anchor: more-fixes
-  - issue: 444
-    severity: 5
-    topic: "Sound"
-    library: "ciatrklib"
-    command: "LoadTrackerModule"
-    text: "After a read error `LoadTrackerModule` releases the file's lock once; the original released it a second time."
-    short: "After a read error releases the file's lock once."
     page: libraries/userlibs/ciatrklib
     anchor: more-fixes
   - issue: 445
@@ -3443,15 +3236,6 @@ rows:
     short: "Text appended to the result follows the chosen path."
     page: libraries
     anchor: string-function-wrong-place
-  - issue: 454
-    severity: 5
-    topic: "Windows & screens"
-    library: "neilsreqtoolslib"
-    command: "RTASyncRequest, RTCheckASyncRequest, RTEndASyncRequest, RTASyncPaletteRequest, RTCheckASyncPaletteRequest, RTEndASyncPaletteRequest"
-    text: "The asynchronous requesters no longer read an unused value through the window object and give reqtools the requester's signals; with reqtools.library 38 nothing visible changes."
-    short: "The asynchronous requesters no longer read an unused value through the window object."
-    page: libraries/userlibs/neilsreqtoolslib
-    anchor: neilsreqtoolslib-fixes
   - issue: 455
     severity: 2
     topic: "Windows & screens"
@@ -3479,24 +3263,6 @@ rows:
     short: "Without a default starts at 0 and returns 0 on cancel."
     page: libraries/userlibs/neilsreqtoolslib
     anchor: rtezgetlong-previous
-  - issue: 458
-    severity: 5
-    topic: "Windows & screens"
-    library: "neilsreqtoolslib"
-    command: "RTEZGetString"
-    text: "A cancelled `RTEZGetString` frees the memory of its input; the original kept `MaxChars` bytes per cancelled call until the program ended."
-    short: "A cancelled requester frees the memory of its input."
-    page: libraries/userlibs/neilsreqtoolslib
-    anchor: neilsreqtoolslib-fixes
-  - issue: 460
-    severity: 5
-    topic: "System"
-    library: "neilsreqtoolslib"
-    command: "IsReqToolsActive"
-    text: "When the requesters cannot be prepared at the start, the library closes reqtools.library and frees what it had; the original kept both after the program ended."
-    short: "When the requesters cannot be prepared, the library closes reqtools.library and frees what it had."
-    page: libraries/userlibs/neilsreqtoolslib
-    anchor: neilsreqtoolslib-fixes
   - issue: 462
     severity: 5
     topic: "Files"
@@ -3549,15 +3315,6 @@ rows:
     command: "PopUpWindow"
     text: "`PopUpWindow` leaves the audio filter and power LED as they are; the original toggled them for every menu with sub menus."
     short: "Leaves the audio filter and power LED as they are."
-    page: libraries/userlibs/popupwinlib
-    anchor: popupwinlib-fixes
-  - issue: 467
-    severity: 5
-    topic: "Gadgets & menus"
-    library: "popupwinlib"
-    command: "PopUpWindow"
-    text: "`PopUpWindow` closes the menu and returns when there is no memory for a menu level; the original went on with the level's data at address 0 and could crash."
-    short: "Closes the menu and returns when there is no memory for a menu level."
     page: libraries/userlibs/popupwinlib
     anchor: popupwinlib-fixes
   - issue: 469
@@ -3684,15 +3441,6 @@ rows:
     command: "DeviceName$"
     text: "`DeviceName$` returns \"\" for a device without a running handler; the original read from near address 0 and returned nonsense."
     short: "Returns \"\" for a device without a running handler."
-    page: libraries/userlibs/riamosfunclib
-    anchor: riamosfunclib-fixes
-  - issue: 495
-    severity: 5
-    topic: "Data structures"
-    library: "riamosfunclib"
-    command: "EraseAll, BankLimit"
-    text: "`EraseAll` and the end of the program free every bank also with more than 65536 banks; the original kept most of them, and `BankLimit 0` ran outside its tables."
-    short: "`EraseAll` and the end of the program free every bank also with more than 65536 banks."
     page: libraries/userlibs/riamosfunclib
     anchor: riamosfunclib-fixes
   - issue: 496
@@ -3839,24 +3587,6 @@ rows:
     short: "Before `InitArgParse` or after the end returns \"\"."
     page: libraries/userlibs/rimisclib
     anchor: rimisclib-fixes
-  - issue: 756
-    severity: 5
-    topic: "System"
-    library: "rimisclib"
-    command: "OpenFontPrefs"
-    text: "`OpenFontPrefs` returns 0 when memory is short; the original read the file to address 0."
-    short: "Returns 0 when memory is short."
-    page: libraries/userlibs/rimisclib
-    anchor: rimisclib-fixes
-  - issue: 757
-    severity: 5
-    topic: "System"
-    library: "rimisclib"
-    command: "OpenFontPrefs"
-    text: "A second `OpenFontPrefs` frees the memory of the first; the original lost 16 KB each time."
-    short: "A second call frees the memory of the first."
-    page: libraries/userlibs/rimisclib
-    anchor: rimisclib-fixes
   - issue: 758
     severity: 5
     topic: "Files"
@@ -3956,15 +3686,6 @@ rows:
     short: "Copies only the data the shape has room for."
     page: libraries/userlibs/ritooltypeslib
     anchor: ritooltypeslib-fixes
-  - issue: 850
-    severity: 5
-    topic: "Files"
-    library: "ritooltypeslib"
-    command: "PutIconObject"
-    text: "`PutIconObject` frees the icon it has written; the original kept its memory until the next reboot."
-    short: "Frees the icon it has written."
-    page: libraries/userlibs/ritooltypeslib
-    anchor: ritooltypeslib-fixes
   - issue: 851
     severity: 1
     topic: "Files"
@@ -4019,15 +3740,6 @@ rows:
     short: "Makes the icon's image show the shape's bitplanes."
     page: libraries/userlibs/ritooltypeslib
     anchor: ritooltypeslib-fixes
-  - issue: 619
-    severity: 5
-    topic: "Files"
-    library: "ridoslib"
-    command: "AddNotify"
-    text: "`AddNotify` returns 0 when memory is short; the original wrote the file name or the request to address 0."
-    short: "Returns 0 when memory is short."
-    page: libraries/userlibs/ridoslib
-    anchor: ridoslib-fixes
   - issue: 620
     severity: 5
     topic: "Files"
@@ -4035,15 +3747,6 @@ rows:
     command: "AddNotify"
     text: "`AddNotify` with a slot in use ends the notification in it first; the original lost it, still active and impossible to end."
     short: "With a slot in use ends the notification in it first."
-    page: libraries/userlibs/ridoslib
-    anchor: ridoslib-fixes
-  - issue: 621
-    severity: 5
-    topic: "Files"
-    library: "ridoslib"
-    command: "AddNotify"
-    text: "A notification that cannot be started is freed at once, and the program's end frees all; the original could leave such requests allocated."
-    short: "A notification that cannot be started is freed at once, and the program's end frees all."
     page: libraries/userlibs/ridoslib
     anchor: ridoslib-fixes
   - issue: 622
@@ -4325,15 +4028,6 @@ rows:
     short: "Copies no more bytes than the item's copy has into a larger variable."
     page: libraries/userlibs/rilinkedlistlib
     anchor: rilinkedlistlib-fixes
-  - issue: 731
-    severity: 5
-    topic: "Data structures"
-    library: "rilinkedlistlib"
-    command: "InitList"
-    text: "`InitList` on a list in use frees the old list first; the original lost it until the program ended."
-    short: "On a list in use frees the old list first."
-    page: libraries/userlibs/rilinkedlistlib
-    anchor: rilinkedlistlib-fixes
   - issue: 732
     severity: 3
     topic: "Data structures"
@@ -4350,15 +4044,6 @@ rows:
     command: ""
     text: "On a list never started with `InitList`, the commands do nothing and return 0; the original read and wrote memory from address 0 on."
     short: "On a list never started with `InitList`, the commands do nothing and return 0."
-    page: libraries/userlibs/rilinkedlistlib
-    anchor: rilinkedlistlib-fixes
-  - issue: 734
-    severity: 5
-    topic: "Data structures"
-    library: "rilinkedlistlib"
-    command: "SetListItem"
-    text: "`SetListItem` frees the copy the item held before; the original lost it until the program ended."
-    short: "Frees the copy the item held before."
     page: libraries/userlibs/rilinkedlistlib
     anchor: rilinkedlistlib-fixes
   - issue: 735
@@ -4532,15 +4217,6 @@ rows:
     short: "On a list without titles, or when GadTools fails, returns 0 and leaves no strip."
     page: libraries/userlibs/rigtmenulib
     anchor: rigtmenulib-fixes
-  - issue: 690
-    severity: 5
-    topic: "Gadgets & menus"
-    library: "rigtmenulib"
-    command: ""
-    text: "A program that uses the GadTools menu library closes gadtools.library at its end; the original left it open."
-    short: "A program that uses the GadTools menu library closes gadtools.library at its end."
-    page: libraries/userlibs/rigtmenulib
-    anchor: rigtmenulib-fixes
   - issue: 691
     severity: 5
     topic: "Gadgets & menus"
@@ -4566,15 +4242,6 @@ rows:
     command: "GTMenuItem, GTSubItem"
     text: "A menu shortcut whose text lies at an address divisible by 65536 is kept; the original dropped it."
     short: "A menu shortcut whose text lies at an address divisible by 65536 is kept."
-    page: libraries/userlibs/rigtmenulib
-    anchor: rigtmenulib-fixes
-  - issue: 695
-    severity: 5
-    topic: "Gadgets & menus"
-    library: "rigtmenulib"
-    command: "GTFreeMenu, GTMenuList"
-    text: "`GTFreeMenu` and freeing a `GTMenuList` free the title texts too; the original lost their memory until the program ended."
-    short: "Freeing a menu or a `GTMenuList` frees the title texts too."
     page: libraries/userlibs/rigtmenulib
     anchor: rigtmenulib-fixes
   - issue: 1089
@@ -4703,15 +4370,6 @@ rows:
     short: "Hands req.library the colour and the `ReqOutput` window where the library reads them."
     page: libraries/userlibs/rireqlib
     anchor: rireqlib-fixes
-  - issue: 1092
-    severity: 5
-    topic: "Files"
-    library: "rireqlib"
-    command: "ReqFileRequest"
-    text: "A program that uses `ReqFileRequest` no longer leaves req.library's cached directory allocated when it ends."
-    short: "A program that uses `ReqFileRequest` no longer leaves req.library's cached directory allocated."
-    page: libraries/userlibs/rireqlib
-    anchor: rireqlib-fixes
   - issue: 696
     severity: 5
     topic: "Graphics"
@@ -4784,15 +4442,6 @@ rows:
     short: "Takes a port name of any length."
     page: libraries/userlibs/riarexxlib
     anchor: riarexxlib-fixes
-  - issue: 530
-    severity: 5
-    topic: "System"
-    library: "riarexxlib"
-    command: "RXDeletePort"
-    text: "`RXDeletePort` and the end of the program free the message lists and the port's name; the original lost their memory."
-    short: "The message lists and the port's name are freed, also at the end of the program."
-    page: libraries/userlibs/riarexxlib
-    anchor: riarexxlib-fixes
   - issue: 531
     severity: 5
     topic: "System"
@@ -4809,15 +4458,6 @@ rows:
     command: "RXDefaultPort"
     text: "A program run again from the editor sends to the default port `REXX`; after an `RXDefaultPort` of the run before, the original could send to a wrong name such as `REXXE`."
     short: "A program run again from the editor sends to the default port `REXX`."
-    page: libraries/userlibs/riarexxlib
-    anchor: riarexxlib-fixes
-  - issue: 533
-    severity: 5
-    topic: "System"
-    library: "riarexxlib"
-    command: "RXRunCommand, RXSendCommand"
-    text: "Without memory for a new message nothing is sent; the original could send the message before again, with the new arguments written into it."
-    short: "Without memory for a new message nothing is sent."
     page: libraries/userlibs/riarexxlib
     anchor: riarexxlib-fixes
   - issue: 534
@@ -4919,15 +4559,6 @@ rows:
     short: "Returns an empty string for a command that failed."
     page: libraries/userlibs/riarexxlib
     anchor: riarexxlib-fixes
-  - issue: 546
-    severity: 5
-    topic: "System"
-    library: "riarexxlib"
-    command: "RXSendCommand"
-    text: "`RXSendCommand` frees the result string of each reply; the original lost two strings per call."
-    short: "Frees the result string of each reply."
-    page: libraries/userlibs/riarexxlib
-    anchor: riarexxlib-fixes
   - issue: 547
     severity: 5
     topic: "System"
@@ -4935,15 +4566,6 @@ rows:
     command: "RXTokenise"
     text: "`RXTokenise Off` always switches the splitting off; the original could leave it on, depending on a register."
     short: "`RXTokenise Off` always switches the splitting off."
-    page: libraries/userlibs/riarexxlib
-    anchor: riarexxlib-fixes
-  - issue: 1093
-    severity: 5
-    topic: "System"
-    library: "riarexxlib"
-    command: ""
-    text: "A program that uses the ARexx library closes rexxsyslib.library at its end; the original left it open, once more with every run."
-    short: "A program that uses the ARexx library closes rexxsyslib.library at its end."
     page: libraries/userlibs/riarexxlib
     anchor: riarexxlib-fixes
   - issue: 1094
@@ -5054,15 +4676,6 @@ rows:
     short: "`DataTypeCreate` without a tag list returns 0 when no file is open."
     page: libraries/userlibs/ridatatypeslib
     anchor: ridatatypeslib-fixes
-  - issue: 602
-    severity: 5
-    topic: "System"
-    library: "ridatatypeslib"
-    command: ""
-    text: "Without datatypes.library, a program that uses the library still closes the other libraries it opened; the original left three of them open."
-    short: "Without datatypes.library, a program that uses the library still closes the libraries it opened."
-    page: libraries/userlibs/ridatatypeslib
-    anchor: ridatatypeslib-fixes
   - issue: 603
     severity: 5
     topic: "Graphics"
@@ -5144,15 +4757,6 @@ rows:
     short: "At the end of the program, the commodity is removed before commodities.library is closed."
     page: libraries/userlibs/ricommoditieslib
     anchor: ricommoditieslib-fixes
-  - issue: 557
-    severity: 5
-    topic: "System"
-    library: "ricommoditieslib"
-    command: "SetHotKey"
-    text: "At the end of the program, the hotkeys are freed with the commodity; the original left their memory allocated."
-    short: "At the end of the program, the hotkeys are freed with the commodity."
-    page: libraries/userlibs/ricommoditieslib
-    anchor: ricommoditieslib-fixes
   - issue: 559
     severity: 5
     topic: "System"
@@ -5160,15 +4764,6 @@ rows:
     command: "MakeCommodity"
     text: "Without commodities.library, `MakeCommodity` returns 0; the original called the library through an address of 0 and crashed."
     short: "Without commodities.library, `MakeCommodity` returns 0."
-    page: libraries/userlibs/ricommoditieslib
-    anchor: ricommoditieslib-fixes
-  - issue: 561
-    severity: 5
-    topic: "System"
-    library: "ricommoditieslib"
-    command: "CommodityEvent, WaitCommodity"
-    text: "The library answers the messages of the commodity; the original never did, so the system lost memory with every hotkey and every command of Exchange."
-    short: "The library answers the messages of the commodity."
     page: libraries/userlibs/ricommoditieslib
     anchor: ricommoditieslib-fixes
   - issue: 562
@@ -5295,15 +4890,6 @@ rows:
     command: "AppEvent"
     text: "At the end of the program all App messages still waiting are answered; the original answered them only if `AppEvent` had fetched a message last."
     short: "At the end of the program all App messages still waiting are answered."
-    page: libraries/userlibs/riapplib
-    anchor: riapplib-fixes
-  - issue: 526
-    severity: 5
-    topic: "System"
-    library: "riapplib"
-    command: "AppMsgPort"
-    text: "When a library it needs is missing, the App library closes the others again and `AppMsgPort` returns 0; the original left them open and returned a deleted port."
-    short: "When a needed library is missing, the App library closes the others again and `AppMsgPort` returns 0."
     page: libraries/userlibs/riapplib
     anchor: riapplib-fixes
   - issue: 1097
@@ -5567,24 +5153,6 @@ rows:
     short: "`STCDecrunch` and `STCLoad` write nothing below the destination for damaged data and return 0."
     page: libraries/userlibs/ristonecrackerlib
     anchor: stonecracker-fixes
-  - issue: 834
-    severity: 5
-    topic: "System"
-    library: "ristonecrackerlib"
-    command: ""
-    text: "ristonecrackerlib closes dos.library at the end of the program; the original left its open count one higher after every run."
-    short: "ristonecrackerlib closes dos.library at the end of the program."
-    page: libraries/userlibs/ristonecrackerlib
-    anchor: stonecracker-fixes
-  - issue: 835
-    severity: 5
-    topic: "Files"
-    library: "ristonecrackerlib"
-    command: "STCLoad"
-    text: "`STCLoad` releases the file's lock once; the original released it a second time after closing the file, on every load that worked."
-    short: "Releases the file's lock once."
-    page: libraries/userlibs/ristonecrackerlib
-    anchor: stonecracker-fixes
   - issue: 836
     severity: 5
     topic: "Files"
@@ -5610,15 +5178,6 @@ rows:
     command: "CludgeShapes, CludgeShapesToAddress"
     text: "`CludgeShapes` reads the shapes behind an empty shape in memory from the right place; the original skipped by the size of the shape before it."
     short: "`CludgeShapes` reads the shapes behind an empty shape in memory from the right place."
-    page: libraries/userlibs/rishapeslib
-    anchor: rishapeslib-fixes
-  - issue: 810
-    severity: 5
-    topic: "Graphics"
-    library: "rishapeslib"
-    command: "LELoadShapes, LECludgeShapes, LEInitShape"
-    text: "`LELoadShapes`, `LECludgeShapes` and `LEInitShape` free the cookie of the shape they replace; the original used up chip memory with every reload."
-    short: "Free the cookie of the shape they replace."
     page: libraries/userlibs/rishapeslib
     anchor: rishapeslib-fixes
   - issue: 811
@@ -6242,24 +5801,6 @@ rows:
     short: "Sizes its copper list by the number of colours, as a long."
     page: libraries/userlibs/ridisplaylib
     anchor: ridisplaylib-fixes
-  - issue: 888
-    severity: 5
-    topic: "Graphics"
-    library: "ridisplaylib"
-    command: "InitView"
-    text: "`InitView` returns 0 without enough chip memory; the original wrote its list over address 0 and freed address 0 at the end."
-    short: "Returns 0 without enough chip memory."
-    page: libraries/userlibs/ridisplaylib
-    anchor: ridisplaylib-fixes
-  - issue: 891
-    severity: 5
-    topic: "System"
-    library: "ridisplaylib"
-    command: "InitView"
-    text: "The copper lists of all `InitView` calls are freed at the end of the program, also without graphics.library 39; the original freed only the last one."
-    short: "The copper lists of all `InitView` calls are freed at the end, also without graphics.library 39."
-    page: libraries/userlibs/ridisplaylib
-    anchor: ridisplaylib-fixes
   - issue: 1116
     severity: 5
     topic: "Graphics"
@@ -6431,15 +5972,6 @@ rows:
     short: "Converts chunky bitmaps of other sizes, widths a multiple of 16, into any big enough 8-plane bitmap."
     page: libraries/userlibs/richunkylib
     anchor: chunkytoplanar-sizes
-  - issue: 885
-    severity: 5
-    topic: "System"
-    library: "richunkylib"
-    command: "ChunkyBitmap"
-    text: "`ChunkyBitmap` frees the data a chunky bitmap holds also below address 65536; the original lost it there, and after a failed allocation kept the old address in the object."
-    short: "Frees the data a chunky bitmap holds also below address 65536."
-    page: libraries/userlibs/richunkylib
-    anchor: richunkylib-fixes
   - issue: 887
     severity: 3
     topic: "Graphics"
@@ -6557,15 +6089,6 @@ rows:
     short: "Return a zone's values also in tables of up to 6 zones, and -1 for a zone beyond or without a table."
     page: libraries/userlibs/rizonejoylib
     anchor: rizonejoylib-fixes
-  - issue: 876
-    severity: 5
-    topic: "Input"
-    library: "rizonejoylib"
-    command: "SetZone, ZoneTable"
-    text: "Without memory for zone table 0, `SetZone` returns False and `ZoneTable` 0; the original returned -1 for both."
-    short: "Without memory for zone table 0, `SetZone` returns False and `ZoneTable` 0."
-    page: libraries/userlibs/rizonejoylib
-    anchor: rizonejoylib-fixes
   - issue: 868
     severity: 5
     topic: "System"
@@ -6573,15 +6096,6 @@ rows:
     command: "FreeZoneTable"
     text: "`FreeZoneTable` removes the freed table from the library's list; the original left it there, and the end of the program freed it a second time."
     short: "Removes the freed table from the library's list."
-    page: libraries/userlibs/rizonejoylib
-    anchor: rizonejoylib-fixes
-  - issue: 874
-    severity: 5
-    topic: "System"
-    library: "rizonejoylib"
-    command: "NewZoneTable"
-    text: "`NewZoneTable` without memory for a table that replaces another leaves no freed table to choose; the original kept the freed one in its list."
-    short: "Without memory for a table that replaces another, leaves no freed table to choose."
     page: libraries/userlibs/rizonejoylib
     anchor: rizonejoylib-fixes
   - issue: 1136
@@ -6656,15 +6170,6 @@ rows:
     short: "A width above 32767 stops with \"Map width above 32767\" (with runtime error checking)."
     page: libraries/userlibs/rimapeditorlib
     anchor: createmap-width
-  - issue: 894
-    severity: 5
-    topic: "System"
-    library: "rimapeditorlib"
-    command: "CreateMap"
-    text: "`CreateMap` frees the map the object held wherever its data lie; the original lost a map whose data began at a multiple of 65536."
-    short: "Frees the map the object held wherever its data lie."
-    page: libraries/userlibs/rimapeditorlib
-    anchor: rimapeditorlib-fixes
   - issue: 898
     severity: 5
     topic: "Graphics"
@@ -6737,15 +6242,6 @@ rows:
     short: "A second `LDoSnowActivate` before the next `LDoSnow` keeps the flakes the first one released."
     page: libraries/userlibs/risnowlib
     anchor: risnowlib-fixes
-  - issue: 911
-    severity: 5
-    topic: "System"
-    library: "risnowlib"
-    command: "InitSnowDrop"
-    text: "A repeated `InitSnowDrop` of the same field frees the old lists; the original lost their memory until the end of the program."
-    short: "A repeated `InitSnowDrop` of the same field frees the old lists."
-    page: libraries/userlibs/risnowlib
-    anchor: risnowlib-fixes
   - issue: 910
     severity: 5
     topic: "Graphics"
@@ -6798,15 +6294,6 @@ rows:
     command: "AddGroupMember"
     text: "`AddGroupMember` before the first `ResetGroup` adds to the empty group; the original wrote over the pointer to exec at address 4."
     short: "Before the first `ResetGroup`, adds to the empty group."
-    page: libraries/userlibs/rimapshapeslib
-    anchor: rimapshapeslib-fixes
-  - issue: 905
-    severity: 5
-    topic: "System"
-    library: "rimapshapeslib"
-    command: "ResetGroup, AddGroupMember, BlitGroup"
-    text: "Without memory for the group, the group commands do nothing; the original wrote the group at address 0."
-    short: "Without memory for the group, the group commands do nothing."
     page: libraries/userlibs/rimapshapeslib
     anchor: rimapshapeslib-fixes
   - issue: 904
@@ -6870,15 +6357,6 @@ rows:
     command: ""
     text: "The Workbench sprite commands work on Kickstart 1.x and 2.x, with sprites 16 pixels wide in up to 3 colours; the original crashed there at the first `GetWBSprite`."
     short: "The Workbench sprite commands work on Kickstart 1.x and 2.x, with 16 pixel wide sprites."
-    page: libraries/userlibs/riwbspritelib
-    anchor: riwbspritelib-fixes
-  - issue: 915
-    severity: 5
-    topic: "Graphics"
-    library: "riwbspritelib"
-    command: "ChangeWBSprite"
-    text: "`ChangeWBSprite` frees the new sprite image when the system refuses the change; the original lost a block of chip memory each time."
-    short: "Frees the new sprite image when the system refuses the change."
     page: libraries/userlibs/riwbspritelib
     anchor: riwbspritelib-fixes
   - issue: 918
@@ -7158,15 +6636,6 @@ rows:
     command: "AHIRequestedID, AHIRequestedFreq"
     text: "`AHIRequestedID` and `AHIRequestedFreq` return what the user chose in the requester; the original returned its initial values."
     short: "Return what the user chose in the requester."
-    page: libraries/userlibs/risoundlib2
-    anchor: risoundlib2-fixes
-  - issue: 930
-    severity: 5
-    topic: "Sound"
-    library: "risoundlib2"
-    command: "AHIOutputRequest"
-    text: "`AHIOutputRequest` frees its requester again; the original made a new one for every call."
-    short: "Frees its requester again."
     page: libraries/userlibs/risoundlib2
     anchor: risoundlib2-fixes
   - issue: 1139
@@ -7709,15 +7178,6 @@ rows:
     short: "`EZRequest`, `EZRequestArgs` and the program path commands work on Kickstart 1.x."
     page: libraries/userlibs/rimisclib
     anchor: rimisclib-fixes
-  - issue: 925
-    severity: 5
-    topic: "Sound"
-    library: "risoundlib2"
-    command: "CludgeSound"
-    text: "`CludgeSound` of the second sound library clears the `DecodeSound` mark, so its copy of the sample is freed; the original never freed it."
-    short: "Of the second sound library clears the `DecodeSound` mark, so its copy of the sample is freed."
-    page: libraries/userlibs/risoundlib2
-    anchor: more-fixes
   - issue: 937
     severity: 5
     topic: "Compiler"
@@ -7790,15 +7250,6 @@ rows:
     short: "With a split position, keeps the sprite resolution of the copper list."
     page: libraries/commands/displaylib
     anchor: blitz-mode-displays
-  - issue: 950
-    severity: 5
-    topic: "Sound"
-    library: "audiolib"
-    command: "DiskPlay"
-    text: "A `DiskPlay` that cannot open or read its file frees its chip memory buffer; the original lost it until the program ended."
-    short: "A `DiskPlay` that cannot open or read its file frees its chip memory buffer."
-    page: libraries/commands/audiolib
-    anchor: sounds
   - issue: 951
     severity: 2
     topic: "Graphics"
@@ -8449,15 +7900,6 @@ rows:
     short: "A picture with 0 bitplanes stops with \"Illegal Shape Depth\", also without runtime error checking."
     page: libraries/commands/shapeslib
     anchor: loadshape-no-planes
-  - issue: 1053
-    severity: 5
-    topic: "Files"
-    library: "bitmaplib, screenslib"
-    command: "LoadBitMap, LoadScreen"
-    text: "`LoadBitMap` and `LoadScreen` close the file before \"Can't Find IFF 'BODY'\"; the original left it open and locked until reboot."
-    short: "`LoadBitMap` and `LoadScreen` close the file before \"Can't Find IFF 'BODY'\"."
-    page: libraries/commands/bitmaplib
-    anchor: iff-files
   - issue: 1054
     severity: 5
     topic: "Graphics"
@@ -8521,15 +7963,6 @@ rows:
     short: "Of a Quick gives the exact fraction, also for an integer part of 256 or more."
     page: libraries/commands/vallib
     anchor: frac-string
-  - issue: 1065
-    severity: 5
-    topic: "Files"
-    library: "bitmaplib, screenslib, shapeslib"
-    command: "LoadBitMap, LoadScreen, LoadShape"
-    text: "`LoadBitMap`, `LoadScreen` and `LoadShape` close a file that ends inside its picture data before \"Can't Read File\"; the original left it open and locked until reboot."
-    short: "Close a file that ends inside its picture data before \"Can't Read File\"."
-    page: libraries/commands/bitmaplib
-    anchor: iff-files
   - issue: 1066
     severity: 5
     topic: "Sound"
@@ -8566,24 +7999,6 @@ rows:
     short: "A Quick literal just below 32768, such as `q=32767.9999`, stays positive."
     page: expressions
     anchor: numbers
-  - issue: 1071
-    severity: 5
-    topic: "System"
-    library: "memlib"
-    command: ""
-    text: "After a program caught \"Out of Memory!\" with `SetErr` and went on, later allocations work; in the original the next one overwrote the pointer to exec at address 4."
-    short: "After a program caught \"Out of Memory!\" with `SetErr` and went on, later allocations work."
-    page: libraries/commands/memlib
-    anchor: arrays-and-sorting
-  - issue: 1072
-    severity: 5
-    topic: "Files"
-    library: "shapeslib"
-    command: "LoadShape"
-    text: "`LoadShape` closes an animation file before \"ANIM format not supported\"; the original left it open and locked until reboot."
-    short: "Closes an animation file before \"ANIM format not supported\"."
-    page: libraries/commands/shapeslib
-    anchor: iff-files
   - issue: 1074
     severity: 5
     topic: "Compiler"
@@ -9171,15 +8586,6 @@ rows:
     short: "An IFF ANIM with more than 8 bitplanes is refused instead of overwriting memory."
     page: libraries/commands/shapeslib
     anchor: loadshape-anim-planes
-  - issue: 1266
-    severity: 5
-    topic: "System"
-    library: "debuglib"
-    command: ""
-    text: "With a debugger module that passes no flag for procedure calls, such as `BLITZ2/DEFAULTDBUG` of the Blitz Basic 2 CD, a program run from the editor that calls a `Statement` or `Function` runs without a procedure handler; the original crashed with an address error on a 68000 at the first call."
-    short: "With the CD's debugger module, a procedure call no longer crashes a 68000."
-    page: libraries/commands/debuglib
-    anchor: debugger-fixes
   - issue: 1269
     severity: 4
     topic: "Compiler"

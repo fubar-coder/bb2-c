@@ -33,14 +33,5 @@ the unfinished start of a display library by Reflective Images. Its
   the number of colours and computed a word, so large values gave a
   wrong or negative size
   ([#890](https://github.com/fubar-coder/bb2-c/issues/890)).
-* Without enough chip memory, `InitView` returns 0 and writes nothing.
-  The original wrote its list to address 0, over system memory, and
-  freed address 0 at the end of the program
-  ([#888](https://github.com/fubar-coder/bb2-c/issues/888)).
-* At the end of the program the library frees the lists of all
-  `InitView` calls, also when it could not open graphics.library 39.
-  The original freed only the last list, and only with
-  graphics.library 39
-  ([#891](https://github.com/fubar-coder/bb2-c/issues/891)).
 
 ::fixed-bugs-library{part="elsewhere"}

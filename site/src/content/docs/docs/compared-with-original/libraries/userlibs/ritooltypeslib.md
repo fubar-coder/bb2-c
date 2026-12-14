@@ -141,9 +141,6 @@ the icon commands of Reflective Images; the fixes of
   for it. The original had room for 100 entries, and an icon with more
   tool types, or a 100th `NewToolType`, wrote behind the list
   ([#855](https://github.com/fubar-coder/bb2-c/issues/855)).
-* `PutIconObject` frees the memory of the icon it has written, as
-  `FreeIconObject` does; the original kept it until the next reboot
-  ([#850](https://github.com/fubar-coder/bb2-c/issues/850)).
 * `FindToolType tooltype$` with one argument never finds a switched-off
   `(tooltype$)`; the original also found it, and returned 1, after an
   earlier `FindToolType` with `bracket_check` had ended before its

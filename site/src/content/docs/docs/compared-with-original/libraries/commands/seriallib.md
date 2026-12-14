@@ -84,10 +84,6 @@ change what an existing program does:
   still going on, and left that write pending; it stops and collects the
   write and the read before it closes the device
   ([#258](https://github.com/fubar-coder/bb2-c/issues/258)).
-* When `OpenSerial` got no free signal for writing, it returned 0 but
-  left `serial.device` open, so the unit could not be opened again until
-  a reboot; it closes the device again
-  ([#259](https://github.com/fubar-coder/bb2-c/issues/259)).
 * A second `OpenSerial` of a unit that was open set the unit up again;
   when the device then refused the second open, the unit counted as
   closed and the device was never closed. A second `OpenSerial` of an

@@ -55,17 +55,4 @@ after umlaut: 2
 
 Issue: [Characters far above the font's first character were not drawn (#148)](https://github.com/fubar-coder/bb2-c/issues/148).
 
-## Other fixes {#other-fixes}
-
-In the lists of this part, each point says first what the original did
-and then what the port does, unless the introduction of a list says
-otherwise.
-
-### Fonts
-
-* `LoadBlitzFont` of a font that is not 8 by 8 pixels stopped with the
-  error "Can't Open Font" and left the font open after the program; it
-  closes the font before the error
-  ([#150](https://github.com/fubar-coder/bb2-c/issues/150)).
-
 ::fixed-bugs-library{part="elsewhere"}

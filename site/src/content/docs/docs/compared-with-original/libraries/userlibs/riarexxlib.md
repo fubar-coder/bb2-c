@@ -96,10 +96,6 @@ The port and the library:
   returns 0. The original freed the port but left it in the system's
   list of public ports
   ([#528](https://github.com/fubar-coder/bb2-c/issues/528)).
-* `RXDeletePort`, and the end of the program, free the lists of messages
-  and the copy of the port's name; the original lost that memory at
-  every `RXCreatePort` and `RXDeletePort`
-  ([#530](https://github.com/fubar-coder/bb2-c/issues/530)).
 * `RXDeletePort`, and the end of the program, also reply the message
   that is current, with the return code 5 as the others. The original
   replied only the messages still waiting, so the sender of the current
@@ -114,10 +110,6 @@ The port and the library:
   was written into freed memory. A program whose receiver is slow, or
   never replies, takes up to 5 seconds longer to end
   ([#1095](https://github.com/fubar-coder/bb2-c/issues/1095)).
-* A program that uses the library closes rexxsyslib.library at its end;
-  the original left it open, once more with every run, so the system
-  could never remove it from memory
-  ([#1093](https://github.com/fubar-coder/bb2-c/issues/1093)).
 * Without rexxsyslib.library the library sends nothing: `RXRunCommand`,
   `RXRunScript` and `RXExecuteScript` return 0 and `RXSendCommand` an
   empty string, and `RXReplyMsg` replies without a result string. The
@@ -150,17 +142,10 @@ Sending commands:
   The original read the error number of the reply as the address of a
   string: after a failing ARexx program it returned the bytes from
   address 6 on ([#545](https://github.com/fubar-coder/bb2-c/issues/545)).
-* `RXSendCommand` frees the result string of each reply; the original
-  lost two strings with every call
-  ([#546](https://github.com/fubar-coder/bb2-c/issues/546)).
 * `RXReturnCode` gives the return code of the last `RXSendCommand` also
   while no received message is current. The original returned 0 then,
   so the code of a failed command was often lost
   ([#542](https://github.com/fubar-coder/bb2-c/issues/542)).
-* Without memory for a new message nothing is sent, and the result is 0
-  or an empty string. The original could go on with the message made
-  before, write the new arguments into it and send it again
-  ([#533](https://github.com/fubar-coder/bb2-c/issues/533)).
 
 Splitting commands into words:
 

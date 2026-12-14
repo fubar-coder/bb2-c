@@ -58,8 +58,6 @@
 /docs/compared-with-original/fixed-bugs/libraries/commands/collslib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/crunchlib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/datelib/
-/docs/compared-with-original/fixed-bugs/libraries/commands/debuglib/
-/docs/compared-with-original/fixed-bugs/libraries/commands/dhandlerlib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/displaylib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/editlib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/fadelib/
@@ -82,7 +80,6 @@
 /docs/compared-with-original/fixed-bugs/libraries/commands/mathtranslib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/medlib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/memacclib/
-/docs/compared-with-original/fixed-bugs/libraries/commands/memlib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/menuslib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/mouselib/
 /docs/compared-with-original/fixed-bugs/libraries/commands/palettelib/
@@ -179,8 +176,6 @@
 /docs/compared-with-original/libraries/commands/collslib/
 /docs/compared-with-original/libraries/commands/crunchlib/
 /docs/compared-with-original/libraries/commands/datelib/
-/docs/compared-with-original/libraries/commands/debuglib/
-/docs/compared-with-original/libraries/commands/dhandlerlib/
 /docs/compared-with-original/libraries/commands/displaylib/
 /docs/compared-with-original/libraries/commands/editlib/
 /docs/compared-with-original/libraries/commands/fadelib/
@@ -203,7 +198,6 @@
 /docs/compared-with-original/libraries/commands/mathtranslib/
 /docs/compared-with-original/libraries/commands/medlib/
 /docs/compared-with-original/libraries/commands/memacclib/
-/docs/compared-with-original/libraries/commands/memlib/
 /docs/compared-with-original/libraries/commands/menuslib/
 /docs/compared-with-original/libraries/commands/mouselib/
 /docs/compared-with-original/libraries/commands/palettelib/

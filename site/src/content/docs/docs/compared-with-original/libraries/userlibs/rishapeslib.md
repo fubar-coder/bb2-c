@@ -34,9 +34,6 @@ listed under Other fixes.
   the right place. The original skipped the empty shape by 32 bytes
   plus the data size of the shape before it
   ([#809](https://github.com/fubar-coder/bb2-c/issues/809)).
-* `LELoadShapes`, `LECludgeShapes` and `LEInitShape` free the cookie of
-  the shape they replace, so loading shapes again does not use up chip
-  memory ([#810](https://github.com/fubar-coder/bb2-c/issues/810)).
 * `LECludgeShapes` finds the shapes of LE files whose header chunk is
   longer than the library's own, or whose palette chunk has a pad byte.
   The original took fixed sizes for both and missed the shape data

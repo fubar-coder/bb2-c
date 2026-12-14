@@ -71,10 +71,6 @@ otherwise.
 * `GTPalette` with a colour ignored the colour and broke a following tag
   list; the colour is set
   ([#168](https://github.com/fubar-coder/bb2-c/issues/168)).
-* Cycle and MX gadgets had room for a limited number of labels without a
-  check, and their memory was never freed; the labels are counted and the
-  memory is freed with the gadget
-  ([#174](https://github.com/fubar-coder/bb2-c/issues/174)).
 * A toggle `GTButton` whose gadget could not be made wrote to address 14;
   only a gadget that was made is changed
   ([#171](https://github.com/fubar-coder/bb2-c/issues/171)).
