@@ -38,9 +38,9 @@ result changes; there is no prev comparison to make.
 
 ## 7. The debugger page
 
-- [ ] 7.1 Propose place, title and outline of the page (site-writer, with `docs/defaultdbug/README.md`, the spec `editor/debugger` of the change `debugger-c-port` and the report `openspec/changes/debugger-c-port/reports/original-module.md`) and send them to the coordinator. Verify: the coordinator's answer is in the report.
-- [ ] 7.2 Write the page: when the window opens, the gadgets and what each does, history and levels, EVL/EXC, errors, the close and Esc, the differences to the original's debugger that a user notices, the limits. Screenshots from the emulator (the debugger tests' screenshot facility, `tests/debugger/`) where they are reproducible and add to the page's understanding; checked against `docs/defaultdbug/README.md` and the tests. Verify: `ctest --preset site`; each statement has its source in the README or a test.
-- [ ] 7.3 Link the page from the pages that mention the debugger (the compared-with-original `index.mdx`, `extensions.md`, `how-blitz2-works/editor-and-compiler.md` "Runtime error checking and the debugger") and from the sidebar. Verify: `ctest --preset site`.
+- [x] 7.1 Propose place, title and outline of the page (site-writer, with `docs/defaultdbug/README.md`, the spec `editor/debugger` of the change `debugger-c-port` and the report `openspec/changes/debugger-c-port/reports/original-module.md`) and send them to the coordinator. Verify: the coordinator's answer is in the report.
+- [x] 7.2 Write the page: when the window opens, the gadgets and what each does, history and levels, EVL/EXC, errors, the close and Esc, the differences to the original's debugger that a user notices, the limits. Screenshots from the emulator (the debugger tests' screenshot facility, `tests/debugger/`) where they are reproducible and add to the page's understanding; checked against `docs/defaultdbug/README.md` and the tests. Verify: `ctest --preset site`; each statement has its source in the README or a test.
+- [x] 7.3 Link the page from the pages that mention the debugger (the compared-with-original `index.mdx`, `extensions.md`, `how-blitz2-works/editor-and-compiler.md` "Runtime error checking and the debugger") and from the sidebar. Verify: `ctest --preset site`.
 
 ## 8. Close
 
