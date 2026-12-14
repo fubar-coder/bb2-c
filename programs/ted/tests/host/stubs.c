@@ -177,6 +177,7 @@ void scrdownall(void) { called(HC_SCRDOWNALL); chmap_scrolldown(0); }
 void scrupn(UWORD n)
 {
     called(HC_SCRUPN);
+    host_rowsscrolled = n;
     chmap_scrollupn(n);
     for (UWORD r = (UWORD)(edrows - n); r < edrows; r++)
         chmap_eraseline(r);
@@ -184,14 +185,16 @@ void scrupn(UWORD n)
 void scrdownn(UWORD n)
 {
     called(HC_SCRDOWNN);
+    host_rowsscrolled = n;
     chmap_scrolldownn(n);
     for (UWORD r = 0; r < n; r++)
         chmap_eraseline(r);
 }
 WORD host_wheelqueued;
 WORD wheelqueued(void) { WORD n = host_wheelqueued; host_wheelqueued = 0; return n; }
-void showbotitems(UWORD n) { called(HC_SHOWBOTITEMS); chmap_showrows((UWORD)(edrows - n), n, NULL); }
-void showtopitems(UWORD n) { called(HC_SHOWTOPITEMS); chmap_showrows(0, n, NULL); }
+UWORD host_rowsdrawn, host_rowsscrolled;
+void showbotitems(UWORD n) { called(HC_SHOWBOTITEMS); host_rowsdrawn = n; chmap_showrows((UWORD)(edrows - n), n, NULL); }
+void showtopitems(UWORD n) { called(HC_SHOWTOPITEMS); host_rowsdrawn = n; chmap_showrows(0, n, NULL); }
 void eraserow(UWORD row) { called(HC_ERASEROW); chmap_eraseline(row); }
 void cls(void) { called(HC_CLS); chmap_cls(); }
 void scrollrite(void) { called(HC_SCROLLRITE); }

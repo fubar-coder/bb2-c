@@ -58,6 +58,9 @@ enum hostcall {
 extern int host_calls[HC_COUNT];
 /* wheelqueued (hooks.h): the queued notches the next call gives, then 0 */
 extern WORD host_wheelqueued;
+/* n of the last showbotitems/showtopitems (rows drawn) and of the last
+   scrupn/scrdownn (rows scrolled) */
+extern UWORD host_rowsdrawn, host_rowsscrolled;
 extern int host_trace;                  /* print every hook call */
 extern jmp_buf *host_outmem;            /* outmem target */
 extern int host_hazards;                /* ORIG_HAZARD count */

@@ -748,15 +748,44 @@ void return_(void)
 /* NEW (#1378): lines the text scrolls per notch of the mouse wheel */
 #define WHEELLINES 3
 
+/* NEW (#1378, #1386): the text area drawn after curstop moved from
+   `oldtop` (thisitem, cursy, curstop already the new ones, the rows on the
+   screen those of `oldtop`): by fewer rows than the text area has, one
+   scroll of all the rows (scrupn/scrdownn) and the new rows drawn
+   (showbotitems/showtopitems); by a screen or more: showall.  The same
+   picture as showall */
+static void showmoved(UWORD oldtop)
+{
+    UWORD n;
+
+    if (curstop > oldtop) {
+        n = (UWORD)(curstop - oldtop);
+        if (n < edrows) {
+            scrupn(n);
+            showbotitems(n);
+            return;
+        }
+    } else if (curstop < oldtop) {
+        n = (UWORD)(oldtop - curstop);
+        if (n < edrows) {
+            scrdownn(n);
+            showtopitems(n);
+            return;
+        }
+    } else
+        return;
+    showall();
+}
+
 /* NEW (#1378): the text `lines` lines up (> 0, towards its end) or down
    (< 0), as far as there are lines beyond the screen; the cursor stays in
    its screen row and column, on the line that comes there.  Drawn with
-   one scroll of all the rows (scrupn/scrdownn) and the new rows
-   (showbotitems/showtopitems); by a screen or more: showall */
+   one scroll of all the rows and the new rows (showmoved) */
 static void wheelscroll(LONG lines)
 {
     struct item *item = thisitem;
     ULONG n = 0;
+    UWORD oldtop;
 
     if (lines > 0) {
         while (n < (ULONG)lines && curstop + n + edrows < numlines && item->nextitem) {
@@ -772,19 +801,12 @@ static void wheelscroll(LONG lines)
     if (!n)
         return;
     thisitem = item;
+    oldtop = curstop;
     if (lines > 0)
         curstop = (UWORD)(curstop + n);
     else
         curstop = (UWORD)(curstop - n);
-    if (n >= edrows)
-        showall();
-    else if (lines > 0) {
-        scrupn((UWORD)n);
-        showbotitems((UWORD)n);
-    } else {
-        scrdownn((UWORD)n);
-        showtopitems((UWORD)n);
-    }
+    showmoved(oldtop);
 }
 
 /* NEW (#1378) event EV_WHEELDOWN: the text WHEELLINES lines up per
@@ -890,8 +912,10 @@ skip5:
     cursy = line;
 done:
     calcpos();
-    if (oldtop != curstop)                      /* move (a7)+,d1 / cmp curstop,d1 */
-        showall();
+    /* move (a7)+,d1 / cmp curstop,d1 / bne showall.  NEW (#1386): a move
+       by fewer rows than the text area has scrolls the text area and draws
+       the new rows (showmoved), the same picture as showall */
+    showmoved(oldtop);
     /* .noshowall */
     if (flag)                                   /* tst (a7)+ / bne showhprop */
         showhprop();
