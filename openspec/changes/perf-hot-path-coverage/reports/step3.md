@@ -168,3 +168,17 @@ Existing lines before and after: at most +2.1 cycles (`fnslength`
 3461.0, budget 3497).
 
 Library for the coordinator's issue: rifnslib (FNSWidth).
+
+## Open points
+
+* **The original's session hangs in a repeated `Scale`** (bmisc, found
+  while building the loop; not analysed). `CopyShape 0,4 : Scale 4,2,2` in
+  a loop of 4 (16 x 16 x 3 into 32 x 32): the orig session (the CD's
+  acidlibs, a500) did not end within its 900 s (`end=timeout`); with 1
+  iteration it ends (17828619.7 cycles for the call), and with a new shape
+  number per call (`CopyShape 0,10+i : Scale 10+i,2,2`) 4 calls end. The
+  port runs all forms. So the original fails when a shape that `Scale`
+  made is the target of `CopyShape` and is scaled again (shapetrixlib's
+  `makeshape`, shapeslib's `CopyShape` or the memory they free are the
+  candidates). Possibly an original bug the port does not have; it needs
+  an analysis before a `BUG(orig)` note and a bug-orig test.
