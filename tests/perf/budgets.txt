@@ -1016,6 +1016,13 @@
 # (380273 -> 207051), renderpoly 425925.5 -> 227634.4 (430190 -> 229914),
 # chunkypoly 56001.5 -> 24593.5 (56565 -> 24843): 0.96, 0.96, 0.96 and 0.99
 # of the original.
+# rizonejoylib's JFire, JVert, JHoriz and AllFire as assembler entries
+# without a thunk, in the original's form (the port counted down with
+# SUBQ.b, AllFire without joybits without the bit tests) (#1406): from
+# five runs of ctest -R perf_bzone, jfire 378.1 -> 182.4 (385 -> 188),
+# jvert 320.9 -> 145.2 (328 -> 150), jhoriz 403.5 -> 145.2 (411 -> 150),
+# allfire 511.7 -> 255.7 (520 -> 262): 0.98, 0.86, 0.97 and 0.73 of the
+# original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1423,10 +1430,10 @@ bzone.rect1hit                357      393.2  r=ZoneTest(3,65,35) (a rectangle, 
 bzone.rect1miss               358      392.7  r=ZoneTest(3,300,10) (a rectangle, outside)
 bzone.circle1hit              442      524.7  r=ZoneTest(13,245,125) (a circle, inside)
 bzone.circle1miss             467      556.7  r=ZoneTest(13,300,10) (a circle, outside)
-bzone.jfire                   385      185.2  c=JFire(1)
-bzone.jvert                   328      169.1  c=JVert(1)
-bzone.jhoriz                  411      149.2  c=JHoriz(1)
-bzone.allfire                 520      347.9  c=AllFire
+bzone.jfire                   188      185.2  c=JFire(1)
+bzone.jvert                   150      169.1  c=JVert(1)
+bzone.jhoriz                  150      149.2  c=JHoriz(1)
+bzone.allfire                 262      347.9  c=AllFire
 # bexpr (new, single-expression-emitter task 1.1, the gate of design D8): the
 # loops of the analysis of the single expression emitter (qconst to qparm) and
 # fmul2 (f=2*f1), idx2w (a Word product as index); from two runs of main

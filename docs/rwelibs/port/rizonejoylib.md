@@ -37,6 +37,17 @@ keeps d2 and d3), as the original does, which the register rule allows
 for a user-level function. The loops count with `DBF` and read a set
 zone with `MOVEM.w`; `Zone` goes to the loop without the range checks
 (start 0, end the last zone) unless the count is 0 or above $80000000.
+`JFire`, `JVert`, `JHoriz` and `AllFire` are assembler entries without a
+thunk too, as a game reads the joystick every frame: behind the thunk
+they took 378, 321, 404 and 512 cycles for port 1 against the
+original's 185, 169, 149 and 348; now 182, 145, 145 and 256. They are
+the original's code; the port number is counted down with `SUBQ.b`
+instead of compared with `CMPI.b` (JHoriz(1) "right" adds the 1 back,
+so d0 comes back unchanged), JVert takes the result for "down" with
+`AND.w` from the bit, AllFire without joybits reads the four ports
+without the bit tests of `AllFire(%1111)`, and AllFire(joybits) shifts
+the bits out with `LSR.b`. They change only d0 and d1 (the original
+also d2 in JVert); JFire keeps d1 as the original does.
 All other routines are C behind `BLITZ_THUNK`.
 
 * The 68020 mode tests rectangles with the original's `CMP2.w` (encoded
@@ -51,9 +62,8 @@ All other routines are C behind `BLITZ_THUNK`.
   are one packed struct in the original's order (the list entry -1 is
   `_zonetable`, as in the original; a negative table number is refused,
   #872); the zone tests read it as `_zd`.
-* The hardware registers (CIA A/B, POTGO, POTINP, JOYxDAT) are volatile
-  accesses of the original's width (byte reads of `$dff016` for
-  `BTST #n,$dff016`). ReadJoyPad clocks the pad's shift register through
+* ReadJoyPad's hardware registers (CIA A, POTGO, POTINP) are volatile
+  accesses of the original's width. ReadJoyPad clocks the pad's shift register through
   the fire line; its delays are reads of CIA A, each synchronised to the
   E clock, kept as the same volatile reads in the same order – its timing
   does not depend on the instructions around them, so it stays C.

@@ -20,9 +20,10 @@
  * rectangles with CMP2 (the original's code: only called on a 68020 or
  * better), the 68000 mode compares words; both give the same results.
  *
- * Zone and ZoneTest are assembler entries (speed: the per-frame test of
- * a game, tests/perf bzone), the rest C.  ReadJoyPad clocks the CD32 pad's
- * shift register through the fire line; its delays are CIA reads (each
+ * Zone, ZoneTest, JFire, JVert, JHoriz and AllFire are assembler entries
+ * (speed: a game tests a point and reads the joystick every frame,
+ * tests/perf bzone), the rest C.  ReadJoyPad clocks the CD32 pad's shift
+ * register through the fire line; its delays are CIA reads (each
  * synchronised to the E clock), kept as the same volatile accesses in
  * the same order, so its timing does not depend on the code around them.
  *
@@ -335,7 +336,7 @@ static_assert(sizeof zd == 2 + 4 + 16 * 4 + 2);
 static_assert(offsetof(struct zdata, zonetable) == ZD_ZONETABLE);
 static_assert(offsetof(struct zdata, zones020) == ZD_ZONES020);
 
-static UBYTE fourplayer = 0xff;                         /* Dc.b -1 */
+static UBYTE fourplayer __asm__("_fourplayer") __attribute__((used)) = 0xff; /* Dc.b -1 */
 
 /* ASL.w #n,d / ADDQ.w: the low word changed, the upper word kept */
 #define ASLW(d, n) (((ULONG)(d) & 0xffff0000UL) | (UWORD)((ULONG)(d) << (n)))
@@ -927,161 +928,246 @@ ZONEINFO(zoneinfoy2_c, y2)
 /* ----------------------------------------------------------- joysticks */
 
 #define CIAA_PRA   (*(volatile UBYTE *)0xbfe001)    /* /FIR1 bit 7, /FIR0 bit 6 */
-#define CIAA_PRB   (*(volatile UBYTE *)0xbfe101)    /* parallel port data */
 #define CIAA_DDRA  (*(volatile UBYTE *)0xbfe201)
-#define CIAB_PRA   (*(volatile UBYTE *)0xbfd000)    /* BUSY bit 0, SEL bit 2 */
 #define POTGO      (*(volatile UWORD *)0xdff034)
 #define POTINP     (*(volatile UWORD *)0xdff016)
-#define POTINP_HI  (*(volatile UBYTE *)0xdff016)    /* BTST #n,$dff016 */
-#define JOY0DAT    (*(volatile UWORD *)0xdff00a)
-#define JOY1DAT    (*(volatile UWORD *)0xdff00c)
 
-/**
- * @brief JFire(port): the fire buttons of a joystick port.
+/*
+ * JFire, JVert, JHoriz, AllFire: assembler entries for speed (a game reads
+ * the joystick every frame, bzone in tests/perf), in the original's form
+ * and without a thunk.  They change d0 and d1, as the original does (which
+ * also changes d2 in JVert), which the register rule allows for a
+ * user-level function.  The port number is counted down with SUBQ.b
+ * instead of compared with CMPI.b; JHoriz(1) "right" adds the 1 back, so
+ * it returns d0 unchanged like the original.
  *
- * Ports 1, 2: CIAA PRA /FIR1 resp. /FIR0, the second button through
- * POTGO/POTINP; ports 3, 4: the four player adaptor (CIAB PRA SEL/BUSY),
- * 0 if it is switched off (JAdaptorStatus).
- * @param port  d0.b: the port 1..4
- * @return d0: 1 = fire, + 2 = the second button (ports 1, 2); 0 for other ports
- */
-static ULONG BLITZ_ROUTINE jfire_c(UWORD port BL_REG(d0))
-{
-    ULONG r = 0;
-
-    switch ((UBYTE)port) {
-    case 1:
-        if (!(CIAA_PRA & 0x80))
-            r = 1;
-        POTGO = 0x4f00;
-        if (!(POTINP_HI & 0x40))
-            r += 2;
-        return r;
-    case 2:
-        if (!(CIAA_PRA & 0x40))
-            r = 1;
-        POTGO = 0xf400;
-        if (!(POTINP_HI & 0x04))
-            r += 2;
-        return r;
-    case 3:
-        if (!fourplayer)                                /* !adaptortest */
-            return 0;
-        return !(CIAB_PRA & 0x04);
-    case 4:
-        if (!fourplayer)
-            return 0;
-        return !(CIAB_PRA & 0x01);
-    }
-    return 0;
-}
-
-/* the direction of a JOYxDAT: -1 / 1 / 0 (JVert: up/down, JHoriz:
-   left/right) */
-static ULONG vert(UWORD d)
-{
-    d ^= d >> 1;
-    if (d & 0x100)
-        return (ULONG)-1;
-    return d & 1;
-}
-
-/* the adaptor's bits of port 3/4 in CIAA PRB: `first` clear = -1, else
-   `second` clear = 1, else 0 */
-static ULONG adaptor(UBYTE first, UBYTE second)
-{
-    UBYTE b;
-
-    if (!fourplayer)
-        return 0;
-    b = CIAA_PRB;
-    if (!(b & first))
-        return (ULONG)-1;
-    return !(b & second);
-}
-
-/**
- * @brief JVert(port): the vertical direction of a joystick port.
+ * JFire(port) (d0.b): ports 1, 2: CIAA PRA /FIR1 resp. /FIR0 ($bfe001
+ * bit 7 / 6) = 1, the second button through POTGO/POTINP ($dff034,
+ * $dff016 bit 6 / 2) + 2; ports 3, 4: the four player adaptor, CIAB PRA
+ * ($bfd000) SEL bit 2 / BUSY bit 0 = 1, 0 if the adaptor is switched off
+ * (JAdaptorStatus); other ports 0.
  *
- * Ports 1, 2: JOY1DAT resp. JOY0DAT; ports 3, 4: the four player adaptor
- * in CIAA PRB (0 if switched off).
- * @param port  d0.b: the port 1..4
- * @return d0: -1 up, 1 down, 0 none (or another port)
- */
-static ULONG BLITZ_ROUTINE jvert_c(UWORD port BL_REG(d0))
-{
-    switch ((UBYTE)port) {
-    case 1: return vert(JOY1DAT);
-    case 2: return vert(JOY0DAT);
-    case 3: return adaptor(0x01, 0x02);
-    case 4: return adaptor(0x10, 0x20);
-    }
-    return 0;
-}
-
-/**
- * @brief JHoriz(port): the horizontal direction of a joystick port.
+ * JVert(port), JHoriz(port) (d0.b): ports 1, 2 from JOY1DAT resp. JOY0DAT
+ * ($dff00c / $dff00a): JVert -1 up, 1 down (bit 8 resp. bit 0 of
+ * d ^ d >> 1), JHoriz -1 left (bit 9), 1 right (bit 1, tested first);
+ * ports 3, 4 from CIAA PRB ($bfe101): the first bit clear -1, else the
+ * second clear 1 (JVert bits 0/1 resp. 4/5, JHoriz 2/3 resp. 6/7), 0 if
+ * the adaptor is switched off; 0 for none or another port.
  *
- * As JVert; port 1 "right" returns d0 unchanged (the port number 1, which
- * is also the result for "right": no defect).
- * @param port  d0.b: the port 1..4
- * @return d0: -1 left, 1 right, 0 none (or another port)
+ * AllFire([joybits]) (d0.b, without: %1111): bit n-1 asks for port n
+ * (3 and 4 only with the adaptor switched on); a bit per pressed fire
+ * button.  AllFire without joybits reads the four ports in the same order
+ * without testing bits (the original went through AllFire(%1111));
+ * AllFire(joybits) shifts the bits out with LSR.b instead of testing them
+ * with BTST.
  */
-static ULONG BLITZ_ROUTINE jhoriz_c(ULONG port BL_REG(d0))
-{
-    UWORD d;
+BLITZ_ASM_BLOCK(joysticks,
+"   .globl  __jfire\n"
+"__jfire:\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljf1\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljf2\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljf3\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljf4\n"
+".Ljf0:\n"
+"   moveq   #0,d0\n"
+"   rts\n"
+".Ljf1:\n"
+"   moveq   #0,d0\n"
+"   btst    #7,0xbfe001\n"                  /* /FIR1 */
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: move.w  #0x4f00,0xdff034\n"             /* POTGO */
+"   btst    #6,0xdff016\n"                  /* POTINP */
+"   bne.s   2f\n"
+"   addq.w  #2,d0\n"
+"2: rts\n"
+".Ljf2:\n"
+"   moveq   #0,d0\n"
+"   btst    #6,0xbfe001\n"                  /* /FIR0 */
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: move.w  #0xf400,0xdff034\n"
+"   btst    #2,0xdff016\n"
+"   bne.s   2f\n"
+"   addq.w  #2,d0\n"
+"2: rts\n"
+".Ljf3:\n"
+"   tst.b   _fourplayer\n"
+"   beq.s   .Ljf0\n"
+"   moveq   #0,d0\n"
+"   btst    #2,0xbfd000\n"                  /* SEL */
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: rts\n"
+".Ljf4:\n"
+"   tst.b   _fourplayer\n"
+"   beq.s   .Ljf0\n"
+"   moveq   #0,d0\n"
+"   btst    #0,0xbfd000\n"                  /* BUSY */
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: rts\n"
 
-    switch ((UBYTE)port) {
-    case 1:
-        d = JOY1DAT;
-        if (d & 0x0002)
-            return port;
-        return d & 0x0200 ? (ULONG)-1 : 0;
-    case 2:
-        d = JOY0DAT;
-        if (d & 0x0002)
-            return 1;
-        return d & 0x0200 ? (ULONG)-1 : 0;
-    case 3: return adaptor(0x04, 0x08);
-    case 4: return adaptor(0x40, 0x80);
-    }
-    return 0;
-}
+"   .globl  __jvert\n"
+"__jvert:\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljv1\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljv2\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljv3\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljv4\n"
+".Ljv0:\n"
+"   moveq   #0,d0\n"
+"   rts\n"
+".Ljv1:\n"
+"   move.w  0xdff00c,d1\n"                  /* JOY1DAT */
+".Ljvd:\n"
+"   move.w  d1,d0\n"
+"   lsr.w   #1,d0\n"
+"   eor.w   d0,d1\n"
+"   btst    #8,d1\n"
+"   bne.s   .Ljhl\n"                        /* up: -1 */
+"   moveq   #1,d0\n"
+"   and.w   d1,d0\n"                        /* down: 1, else 0 */
+"   rts\n"
+".Ljv2:\n"
+"   move.w  0xdff00a,d1\n"                  /* JOY0DAT */
+"   bra.s   .Ljvd\n"
+".Ljv3:\n"
+"   tst.b   _fourplayer\n"
+"   beq.s   .Ljv0\n"
+"   move.b  0xbfe101,d1\n"                  /* CIAA PRB */
+"   moveq   #-1,d0\n"
+"   btst    #0,d1\n"
+"   beq.s   1f\n"
+"   moveq   #0,d0\n"
+"   btst    #1,d1\n"
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: rts\n"
+".Ljv4:\n"
+"   tst.b   _fourplayer\n"
+"   beq.s   .Ljv0\n"
+"   move.b  0xbfe101,d1\n"
+"   moveq   #-1,d0\n"
+"   btst    #4,d1\n"
+"   beq.s   1f\n"
+"   moveq   #0,d0\n"
+"   btst    #5,d1\n"
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: rts\n"
 
-/**
- * @brief AllFire(joybits): the fire buttons of the ports asked for.
- *
- * Bit n-1 of joybits asks for port n (1..4; 3 and 4 only with the four
- * player adaptor switched on).
- * @param bits  d0.b: the ports
- * @return d0: a bit per pressed fire button (bit n-1 = port n)
- */
-static ULONG BLITZ_ROUTINE allfire2_c(UWORD bits BL_REG(d0))
-{
-    UBYTE b = (UBYTE)bits;
-    ULONG r = 0;
+"   .globl  __jhoriz\n"
+"__jhoriz:\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljh1\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljh2\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljh3\n"
+"   subq.b  #1,d0\n"
+"   beq.s   .Ljh4\n"
+".Ljh0:\n"
+"   moveq   #0,d0\n"
+"   rts\n"
+".Ljh1:\n"
+"   move.w  0xdff00c,d1\n"                  /* JOY1DAT */
+"   btst    #1,d1\n"
+"   bne.s   .Ljhr1\n"
+".Ljhd:\n"
+"   btst    #9,d1\n"
+"   beq.s   .Ljh0\n"
+".Ljhl:\n"
+"   moveq   #-1,d0\n"                       /* left (JVert: up) */
+"   rts\n"
+".Ljhr1:\n"
+"   addq.b  #1,d0\n"                        /* right: d0 as it came, 1 */
+"   rts\n"
+".Ljh2:\n"
+"   move.w  0xdff00a,d1\n"                  /* JOY0DAT */
+"   btst    #1,d1\n"
+"   beq.s   .Ljhd\n"
+"   moveq   #1,d0\n"
+"   rts\n"
+".Ljh3:\n"
+"   tst.b   _fourplayer\n"
+"   beq.s   .Ljh0\n"
+"   move.b  0xbfe101,d1\n"                  /* CIAA PRB */
+"   moveq   #-1,d0\n"
+"   btst    #2,d1\n"
+"   beq.s   1f\n"
+"   moveq   #0,d0\n"
+"   btst    #3,d1\n"
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: rts\n"
+".Ljh4:\n"
+"   tst.b   _fourplayer\n"
+"   beq.s   .Ljh0\n"
+"   move.b  0xbfe101,d1\n"
+"   moveq   #-1,d0\n"
+"   btst    #6,d1\n"
+"   beq.s   1f\n"
+"   moveq   #0,d0\n"
+"   btst    #7,d1\n"
+"   bne.s   1f\n"
+"   moveq   #1,d0\n"
+"1: rts\n"
 
-    if (!fourplayer)
-        b &= 3;
-    if ((b & 1) && !(CIAA_PRA & 0x80))
-        r += 1;
-    if ((b & 2) && !(CIAA_PRA & 0x40))
-        r += 2;
-    if ((b & 4) && !(CIAB_PRA & 0x04))
-        r += 4;
-    if ((b & 8) && !(CIAB_PRA & 0x01))
-        r += 8;
-    return r;
-}
-
-/**
- * @brief AllFire: the fire buttons of all four ports (joybits %1111).
- * @return d0: a bit per pressed fire button
- */
-static ULONG BLITZ_ROUTINE allfire_c(void)
-{
-    return allfire2_c(0x0f);
-}
+"   .globl  __allfire\n"
+"__allfire:\n"                              /* all four ports: no bit tests */
+"   moveq   #0,d0\n"
+"   btst    #7,0xbfe001\n"                  /* port 1: /FIR1 */
+"   bne.s   1f\n"
+"   addq.b  #1,d0\n"
+"1: btst    #6,0xbfe001\n"                  /* port 2: /FIR0 */
+"   bne.s   2f\n"
+"   addq.b  #2,d0\n"
+"2: tst.b   _fourplayer\n"
+"   beq.s   4f\n"
+"   btst    #2,0xbfd000\n"                  /* port 3: SEL */
+"   bne.s   3f\n"
+"   addq.b  #4,d0\n"
+"3: btst    #0,0xbfd000\n"                  /* port 4: BUSY */
+"   bne.s   4f\n"
+"   addq.b  #8,d0\n"
+"4: rts\n"
+"   .globl  __allfire2\n"
+"__allfire2:\n"
+"   move.b  d0,d1\n"
+"   tst.b   _fourplayer\n"
+"   bne.s   1f\n"
+"   andi.b  #3,d1\n"
+"1: moveq   #0,d0\n"
+"   lsr.b   #1,d1\n"
+"   bcc.s   2f\n"
+"   btst    #7,0xbfe001\n"                  /* port 1: /FIR1 */
+"   bne.s   2f\n"
+"   addq.b  #1,d0\n"
+"2: lsr.b   #1,d1\n"
+"   bcc.s   3f\n"
+"   btst    #6,0xbfe001\n"                  /* port 2: /FIR0 */
+"   bne.s   3f\n"
+"   addq.b  #2,d0\n"
+"3: lsr.b   #1,d1\n"
+"   bcc.s   4f\n"
+"   btst    #2,0xbfd000\n"                  /* port 3: SEL */
+"   bne.s   4f\n"
+"   addq.b  #4,d0\n"
+"4: lsr.b   #1,d1\n"
+"   bcc.s   5f\n"
+"   btst    #0,0xbfd000\n"                  /* port 4: BUSY */
+"   bne.s   5f\n"
+"   addq.b  #8,d0\n"
+"5: rts\n"
+);
 
 /**
  * @brief JAdaptorStatus On/Off: switches the reading of the four player adaptor.
@@ -1153,7 +1239,7 @@ static ULONG BLITZ_ROUTINE readjoypad_c(UWORD port BL_REG(d0))
 
 /* Registers: the original changes d0 and, depending on the routine,
    d1-d7, a0, a1, a6; the thunks keep d1/a0/a1, the C code d2-d7/a2-a6
-   (Zone and ZoneTest are assembler entries, above).
+   (Zone, ZoneTest and the joystick reads are assembler entries, above).
    ZoneMode replaces only the low byte of d0 (MOVE.b). */
 BLITZ_THUNK(rizonejoylib_libfinit, libfinit_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_Initmem, initmem_c, "d1/a0-a1");
@@ -1174,10 +1260,5 @@ BLITZ_THUNK(_zoneinfox1, zoneinfox1_c, "d1/a0-a1");
 BLITZ_THUNK(_zoneinfox2, zoneinfox2_c, "d1/a0-a1");
 BLITZ_THUNK(_zoneinfoy1, zoneinfoy1_c, "d1/a0-a1");
 BLITZ_THUNK(_zoneinfoy2, zoneinfoy2_c, "d1/a0-a1");
-BLITZ_THUNK(_jfire, jfire_c, "d1/a0-a1");
-BLITZ_THUNK(_jvert, jvert_c, "d1/a0-a1");
-BLITZ_THUNK(_jhoriz, jhoriz_c, "d1/a0-a1");
-BLITZ_THUNK(_allfire, allfire_c, "d1/a0-a1");
-BLITZ_THUNK(_allfire2, allfire2_c, "d1/a0-a1");
 BLITZ_THUNK(_fouradaptor, fouradaptor_c, "d1/a0-a1");
 BLITZ_THUNK(_readjoypad, readjoypad_c, "d1/a0-a1");
