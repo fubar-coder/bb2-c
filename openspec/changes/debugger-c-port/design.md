@@ -310,6 +310,22 @@ A500 keeps about 30 KB more free at a debugged run (no Blitz runtime in
 the module). Data: history 4 KB, text model under 2 KB. Task 2.6 records
 the measured size here and in `first-release`'s floppy table.
 
+Measured (task 2.6, 2026-12-14): `defaultdbug` is 11592 bytes (25 blocks
+on the OFS work disk) against 44132 bytes of `dhandler.bb2`'s build; the
+work disk has 191 blocks free (123 with `dhandler.bb2`'s module). BSS:
+the ring 4 KB, the text model about 4 KB (24 rows of 164 bytes), the
+event queue 1.4 KB.
+
+The UI process's stack (task 2.5, measured once with a probe build in the
+scratchpad: the stack below the entry filled with a pattern, the used part
+shown in the message line; 4096 bytes, 84 of them used above the entry):
+on the A1200 (Kickstart 3.1) through a stop, STP, `<<`, `>>`, EVL and EXC
+with their window, a taller window, the help in the title, TRC, BRK and
+RUN into a runtime error 2240 bytes below the entry, 1772 bytes left; on
+the A500 (Kickstart 1.3) through a stop, STP, SKP, OVR, `<<` and RUN into
+a runtime error 1256 bytes, 2756 left (memdrv cannot fill the EVL
+window). More than 1 KB is left on both.
+
 ### D12 Not a fix of an original bug
 
 The original product had these functions; `dhandler.bb2` is an incomplete
@@ -430,6 +446,26 @@ pictures):
   check word in debug mode), so with SHOW LEVEL by the stack pointer (D6)
   a STEP at a `Select` line also runs the cases' statements without a
   stop, as for a `For` loop; to be named in `docs/defaultdbug/README.md`.
+
+## Findings of the implementation (2026-12-14)
+
+* `cmake/release/defaultdbug.cmake` is renamed `dhandler-compile.cmake`
+  (it is the test `dhandler_bb2_compile` now, D9); its twin compiles the
+  `.xtra` file as the source.
+* Kickstart 1.3 sends no `NEWSIZE` for `SizeWindow`: the module draws again
+  when the window's size has changed (the timer wakes it every 0.25 s).
+* `_start` must be the first code of the link: `main.c` is compiled with
+  `-fno-toplevel-reorder` and the assembler block comes before every
+  function (without it GCC put `memset` at offset 0, which the
+  `hunkcheck start` check catches).
+* `cmake/checklink-ks13.cmake` accepts an ld map without the section
+  "Archive member included" (ld writes none when no archive member is
+  linked, as for this module), if it is an ld map.
+* `memdrv` collects the replies of its messages before it sends (several
+  gadget steps in a row ran out of its four message buffers).
+* The window opens on the Workbench screen while TED runs a program
+  (TED's `openio`): the test drivers find it by its title; the help in
+  the title is accepted as "TITLE - ..." by both drivers.
 
 ## Answers after task 1.1 (2026-12-14)
 
