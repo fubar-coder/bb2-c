@@ -100,9 +100,13 @@ and presets".
    library or scripted messages), the `[orig]`/`[fixed #N]` pair in
    `libs_emulator` is that test (D-045) —, `Fixed (#N)`, the kind-F entry in `docs/*/deviations.md`, the changed
    results named and a line `Fixes #N`; fix-scope run by the agent and
-   again by the coordinator before the merge. Agents propose the severity
-   (by the level texts in `site/data/fixoverview.yaml`) and the topic; the
-   website entry, the overview row, the label `fixed-in-port` and the
+   again by the coordinator before the merge. Agents propose whether the
+   fix gets a website entry and an overview row (only a fix of the
+   language, the compiler's results or a library that a program or its
+   author can notice, not a fix in TED and not one without a visible
+   effect) and, if it does, the severity (by the level texts in
+   `site/data/fixoverview.yaml`) and the topic; the website entry and the
+   overview row where there is one, the label `fixed-in-port` and the
    check after the push are the coordinator's. A bug not fixed yet:
    `BUG(orig) (#N)` and a bug-orig test that comes out REPRODUCED; checked
    only in the error check area on purpose, or a behaviour of an extension

@@ -165,11 +165,16 @@ deliberately"; spec `testing/bug-fix-workflow`). A fix delivers:
    commit message only in that line: GitHub closes the issue for any
    of them, also in the name of a `[fixed #NNN]` test case. Write such
    a name rephrased ("the fixed case of #NNN");
-3. the entry on the website page of fixed original bugs
+3. for a fix that a program or its author can notice in the language,
+   the compiler's results or a library (not a fix in TED, not a fix
+   without a visible effect such as a leak, a wrong free size, or a case
+   only under out of memory or a read error; those keep their kind-F
+   entry and their issue only): the entry on the website page of fixed
+   original bugs
    (in `site/src/content/docs/docs/compared-with-original/`: for the compiler
    `language.md` (what a source may contain), `expressions/index.md`
    (the value of an expression) or `compiled-programs.md` (the generated
-   program), then `running-blitz2.md`, `editor/`, `libraries/` with
+   program), then `libraries/` with
    `commands/`, `userlibs/` and `amigaos.md`: a row in its group's table
    (What was wrong | Now | Issue) or a one-sentence entry; a fix of level 3
    or 4 is an entry of its own with the program (the original's and the
