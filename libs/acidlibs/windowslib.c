@@ -3139,6 +3139,9 @@ static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *t
     nw->Title = allocst(title, *(const ULONG *)((const UBYTE *)lens - 12));
     nw->Screen = *scr;
     nw->Type = (*scr)->Flags & 15;
+    /* BUG(orig) (#1383): no WA_NewLookMenus: on V39 and later the window
+       gets old-look menus, whose check mark and Amiga-key images keep
+       their own pens on a panel in the screen's bar pens */
     win = OpenWindow(nw);
     w->win = win;
     if (!win) {
