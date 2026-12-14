@@ -21,15 +21,23 @@ has the declarations of the reference build
 (`rwe_declarations_rilinkedlistlib`); the code is not byte-identical.
 Library number `LIB_rilinkedlistlib` (12) in the rwe-1999 libnums.
 
-**C:** everything (`libs/userlibs/rwe/rilinkedlistlib.c`); memlib
-globalloc/globfree and CopyByte (`(75 << 7) + 10`, d0 source, d1
+**C:** everything but five entries (`libs/userlibs/rwe/rilinkedlistlib.c`);
+memlib globalloc/globfree and CopyByte (`(75 << 7) + 10`, d0 source, d1
 destination, d2 bytes: `BLITZ_ALIBJSR_D4`) through ALibJsr. The four
 tables of five longs (first, last, an unused `_sizes`, current) are one
 array in the original order, indexed by list# * 4 as in the original.
 The state the original keeps in its code (`_size`, `listnum`, ...) is
 kept in statics (no node takes over the size the last command left in
-`_size`, #735). Every entry is a thunk that keeps d1/a0/a1 (the original
-changes d1, d2, a0, a1, InitList also a2).
+`_size`, #735). The C entries are thunks that keep d1/a0/a1 (the original
+changes d1, d2, a0, a1, InitList also a2). NextListItem, GetListItem,
+AddListItem, AddLastListItem and DelListItem are assembler entries
+without a thunk, in the original's form (speed: a program walks its list,
+copies the nodes, adds and deletes nodes every frame, `tests/perf`
+`blist`, #1407); they change d0, d1, a0 and a1 (GetListItem also d2,
+DelListItem keeps d1) as the original does, store none of the
+original's state variables (no command reads them before it sets them
+itself), and GetListItem copies the bytes itself (ascending, nothing for
+a count of 0 or below, as CopyByte) instead of calling CopyByte.
 
 **Fixed:** intended deviations from the original
 (`docs/libs/deviations.md`, kind F):
