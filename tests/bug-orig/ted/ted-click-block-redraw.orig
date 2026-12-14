@@ -1,0 +1,11 @@
+# TED 1.1 (the original, ted.s) under the CD's blitz2 2.10 (R5)
+[state]
+OK
+[problems]
+  - expect: screen clicked lacks "  6 |gg=7                                    · "
+  - expect: screen newblock lacks "  1 |bb=2                                                                          ··\n    @1111 "
+  - expect: screen newblock lacks "  4 |ee=5                                                                          ··\n    @aaaa###"
+  - expect: screen newblock lacks "  5 |ff=6                                                                          ··\n    @aaaa "
+  - expect: screen inblock lacks "  4 |ee=5                                                                          ··\n    @aa1a###"
+  - expect: screen inblock lacks "  5 |ff=6                                                                          ··\n    @aaa1 "
+  - expect: screen inblock lacks "  6 |gg=7                                    · "
