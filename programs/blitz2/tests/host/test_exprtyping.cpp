@@ -12,6 +12,13 @@
 // the comparisons, the reading and the fold of constants, the fast path of
 // a 48.16 operation, the floor Mod) and what is refused (the user's
 // decisions of 2026-11-29, Q-A and Q-B).
+// By D-059 (tests cover the code paths, not every combination) the chains
+// of two operators take the operand triples where the typing rule differs
+// (every combination of a whole number, a Quick and a Float, and each other
+// kind of operand in each place) instead of every triple, and the pairs of
+// constants a spread of them; the line and branch coverage of exprtyping.c
+// is the same as with the former sweeps.
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -705,6 +712,27 @@ TEST_CASE("exprtyping: every chain of two operators as the model classes it (TSR
                                        "=", "<", "^" };
     static const char *const kinds[] = { "b", "w", "l", "q", "f", "-q", "3", "-8", "40000",
                                          "1.5", "0.1", "-0.1", "30000.3", "(w/d)" };
+    // D-059: not every triple of the 14 kinds (2744 per operator pair and
+    // shape) but the triples where the rule differs: every combination of a
+    // whole number, a Quick and a Float variable, and each other kind
+    // (a byte, a Long, the signs, the constants of every reading) in each
+    // of the three places with two of those three variables around it
+    static const char *const core[] = { "w", "q", "f" };
+    std::vector<std::array<const char *, 3>> triples;
+
+    for (const char *a : core)
+        for (const char *b : core)
+            for (const char *c : core)
+                triples.push_back({ a, b, c });
+    for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) {
+        const char *k = kinds[i];
+
+        if (!std::strcmp(k, "w") || !std::strcmp(k, "q") || !std::strcmp(k, "f"))
+            continue;
+        triples.push_back({ k, core[i % 3], core[(i + 1) % 3] });
+        triples.push_back({ core[(i + 1) % 3], k, core[i % 3] });
+        triples.push_back({ core[i % 3], core[(i + 2) % 3], k });
+    }
     const char *vars = "b.b=3 w.w=30000 l.l=100000 q=1.5 f.f=2.5 d.w=2";
     const std::vector<enum em_ctx> few = { EM_DL, EM_DQ, EM_DF, EM_PRINT };
     std::vector<std::string> d;
@@ -712,17 +740,18 @@ TEST_CASE("exprtyping: every chain of two operators as the model classes it (TSR
 
     for (const char *o1 : ops)
         for (const char *o2 : ops)
-            for (const char *a : kinds)
-                for (const char *b : kinds)
-                    for (const char *c : kinds)
-                        for (int br = 0; br < 3; br++) {
-                            std::string t = br == 1   ? std::string(a) + o1 + "(" + b + o2 + c + ")"
-                                            : br == 2 ? std::string(a) + o1 + "-(" + b + o2 + c + ")"
-                                                      : std::string(a) + o1 + b + o2 + c;
-                            for (const auto &s : compare_cls(t, vars, few))
-                                d.push_back(s);
-                            n++;
-                        }
+            for (const auto &tr : triples) {
+                const char *a = tr[0], *b = tr[1], *c = tr[2];
+
+                for (int br = 0; br < 3; br++) {
+                    std::string t = br == 1   ? std::string(a) + o1 + "(" + b + o2 + c + ")"
+                                    : br == 2 ? std::string(a) + o1 + "-(" + b + o2 + c + ")"
+                                              : std::string(a) + o1 + b + o2 + c;
+                    for (const auto &s : compare_cls(t, vars, few))
+                        d.push_back(s);
+                    n++;
+                }
+            }
     for (size_t i = 0; i < d.size() && i < 40; i++)
         FAIL_CHECK(d[i]);
     INFO(d.size(), " of ", n * few.size());
@@ -1445,9 +1474,11 @@ TEST_CASE("exprtyping: constants of every class fold to their variable form (TSR
     // in 16.16 and not, beyond the Quick range) in every context
     static const char *const ops[] = { "+", "-", "*", "/", "MOD", "AND", "OR", "EOR", "LSL", "LSR", "ASL", "ASR",
                                        "=", "<>", "<", "<=", ">", ">=" };
-    static const char *const k[] = { "3", "-3", "7", "-8", "1", "40", "127", "-128", "200", "1000", "-1000", "32767",
-                                     "-32768", "40000", "100000", "-100000", "2147483647", "1.25", "-1.25", "0.1",
-                                     "-0.1", "1.3", "5.25", "-5.25", "0.5", "30000.3", "40000.5", "0" };
+    // D-059: a spread of the constants (the whole numbers of every width and
+    // sign, the points exact, not exact, below 1 and beyond a Word), every
+    // pair of them with every operator
+    static const char *const k[] = { "3", "-8", "127", "200", "32767", "-32768", "40000", "-100000", "2147483647",
+                                     "1.25", "-0.1", "1.3", "-5.25", "0.5", "30000.3", "40000.5", "0" };
     fold_count n;
     std::vector<std::string> d;
 
@@ -1472,7 +1503,7 @@ TEST_CASE("exprtyping: constants of every class fold to their variable form (TSR
     for (size_t i = 0; i < d.size() && i < 25; i++)
         FAIL_CHECK(d[i]);
     CHECK(d.empty());
-    CHECK(n.compared > 40000);
+    CHECK(n.compared > 30000);
 }
 
 TEST_CASE("exprtyping: the issues' constant expressions fold to their variable form (task 3.4)", "[exprtyping][tsr]")
