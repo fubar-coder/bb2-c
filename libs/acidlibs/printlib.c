@@ -71,6 +71,13 @@
  *     formtrail/decpos and further into the conversion buffers (the
  *     layout of the variables below is that of the original so that this
  *     goes the same way).
+ *   - BUG(orig) (#1412): Str$ and UStr$ install their
+ *     handler with dosetout and take it away with dosetout again, so
+ *     every Str$ leaves two entries on inputoutputlib's output stack,
+ *     the channel it replaced and then strprint.  A PopOutput after a
+ *     Str$ makes strprint the output: what is printed afterwards is
+ *     copied to a3 (the string work area) and never shown (bug-orig
+ *     test printlib-strstr-popoutput).
  * Not bugs:
  *   - the output style of Blitz 2, the same for Quick and Float: numbers
  *     below 1 have no leading 0 (".5"); 0 is "0".
@@ -78,9 +85,6 @@
  *     characters (JSR (a6)) as for strings (a0, d0) - inputoutputlib's
  *     dooutsingle would copy d0 characters from a0.  printlib never
  *     outputs single characters to it.
- *   - Str$ installs its handler with dosetout twice (install and
- *     restore), so every Str$ pushes two entries on inputoutputlib's
- *     output stack (a ring of 16, harmless).
  *
  * Registers: the original changes d0-d7/a0-a2 (Print), d0-d1/a0-a2/d4-d6
  * (Str$, d2-d3 kept), d1-d5/a0-a1 (Format, d0 kept); C keeps d2-d7/a2/a6
@@ -1130,9 +1134,10 @@ BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
  *
  * Redirects the output to strprint (inputoutputlib dosetout), prints,
  * restores: with Format active, Str$ formats like Print.  The characters
- * go to a3.  Not a bug (no effect): dosetout is called twice, so every
- * Str$ pushes two entries on inputoutputlib's output stack (a ring of
- * 16).
+ * go to a3.  BUG(orig) (#1412): dosetout is called twice,
+ * so every Str$ pushes two entries on inputoutputlib's output stack, the
+ * second one strprint: a PopOutput after a Str$ makes strprint the
+ * output.
  *
  * Fixed (#242): Str$ of a string is the string itself (the original
  * printed it as a byte, the low byte of the address).
