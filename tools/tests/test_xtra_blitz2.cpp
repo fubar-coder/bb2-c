@@ -130,7 +130,7 @@ TEST_CASE("xtra_init: the defaults of blitz2's options requester", "[xtra]")
     const uint16_t sw[XTRA_NSWITCH] = {0x80, 0x80, 0x80, 0x80, 0, 0, 0, 0x80, 0x80, 0, 0, 0x80, 0x80, 0x80};
     for (unsigned i = 0; i < XTRA_NSWITCH; i++)
         CHECK(x.sw[i] == sw[i]);
-    const uint32_t buf[XTRA_NBUFFER] = {32768, 98304, 4096, 4096, 8192, 10240};
+    const uint32_t buf[XTRA_NBUFFER] = {16384, 32768, 4096, 4096, 8192, 10240};
     for (unsigned i = 0; i < XTRA_NBUFFER; i++)
         CHECK(x.buf[i] == buf[i]);
     CHECK(x.max.n == 0);
