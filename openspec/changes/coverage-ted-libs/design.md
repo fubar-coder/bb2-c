@@ -81,3 +81,18 @@ their rules.
   `libs_emulator` as well.
 - [TED without baserel behaves differently] → Only in the coverage
   configuration; `ted_ab` runs there as well.
+
+## Findings (implementation, 2026-12-14)
+
+### Spike (task 1.1): the gcov data are relocated
+A library compiled with `--coverage -fprofile-info-section` keeps its
+gcov data (the `gcov_info` objects, their function records, the file
+name, the counters) in its one hunk, and every pointer in it is a
+HUNK_RELOC32 entry of the library file: linked once at 0 and once at
+$10000, every long that moved with the base has a relocation, and no
+relocation points elsewhere (`banklib`, 183 relocations, none missing).
+The pointers lie before the error check area and are small offsets (no
+bit 15 in their high word, so no relocation is taken for a tokejsr), so
+`uselib3a` (blitz2, `asmlibs.c`) applies them when it copies the
+library into a program, as LoadSeg (`libtest.c`) and the loader of
+`sysload.h` do. The fallback of D2 (the function bitmap) is not needed.

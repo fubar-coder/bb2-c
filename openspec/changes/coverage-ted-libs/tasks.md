@@ -2,7 +2,7 @@
 
 ## 1. Spike
 
-- [ ] 1.1 A Blitz library compiled with `--coverage` (`gcov_info` table behind a marker): are the pointers inside the gcov data relocated when blitz2 copies the library into a program and when `libs_tests` loads it? Write the result into design.md; if not, the libraries use the compilers' function bitmap instead (D2)
+- [x] 1.1 A Blitz library compiled with `--coverage` (`gcov_info` table behind a marker): are the pointers inside the gcov data relocated when blitz2 copies the library into a program and when `libs_tests` loads it? Write the result into design.md; if not, the libraries use the compilers' function bitmap instead (D2)
 
 ## 2. TED
 
