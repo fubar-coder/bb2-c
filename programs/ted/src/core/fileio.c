@@ -604,41 +604,52 @@ notoke:
     return tokeerr;
 }
 
-/* NEW: the names findtoke gave, by token (key: the token | $8000, 0 =
-   empty).  The list has about 2000 nodes and a token of a source is
-   found after a few hundred steps of the walk; a full redraw names the
-   same tokens again and again (showall, the scrolls).  The list changes
-   only when the compiler runs (RELOAD ALL LIBS; edit.c calls
-   findtoke_forget after each compiler menu) and when `tokens` is set. */
-#define TOKCACHE 128
+/* NEW: the names findtoke gave, by token.  The list has about 2000 nodes
+   and a token of a source is found after a few hundred steps of the walk;
+   a full redraw names the same tokens again and again (showall, the
+   scrolls).  64 sets of 4 entries: the set is chosen by the token, the
+   newest entry of a set comes first and the oldest falls out, so tokens
+   that share a set are kept (a direct-mapped table lost them on dense
+   code).  Key: the token | $8000, 0 = empty.  The list changes only when
+   the compiler runs (RELOAD ALL LIBS; edit.c calls findtoke_forget after
+   each compiler menu) and when `tokens` is set. */
+#define TOKSETS 64
+#define TOKWAYS 4
 static struct {
     UWORD key;
     const char *name;
-} tokcache[TOKCACHE];
+} tokcache[TOKSETS][TOKWAYS];
 static const struct tokennode *tokcachelist;
 
 void findtoke_forget(void)
 {
-    UWORD i;
+    UWORD i, j;
 
-    for (i = 0; i < TOKCACHE; i++)
-        tokcache[i].key = 0;
+    for (i = 0; i < TOKSETS; i++)
+        for (j = 0; j < TOKWAYS; j++)
+            tokcache[i][j].key = 0;
     tokcachelist = tokens;
 }
 
 const char *findtoke(UWORD tok)
 {
-    UWORD i;
+    UWORD key, j, w;
+    const char *name;
 
     tok &= 0x7FFF;                              /* bclr #15,d0 */
     if (tokcachelist != tokens)
         findtoke_forget();
-    i = (UWORD)((tok ^ (tok >> 7)) & (TOKCACHE - 1));
-    if (tokcache[i].key != (UWORD)(tok | 0x8000)) {
-        tokcache[i].key = (UWORD)(tok | 0x8000);
-        tokcache[i].name = findtoke_walk(tok);
-    }
-    return tokcache[i].name;
+    key = (UWORD)(tok | 0x8000);
+    j = (UWORD)((tok ^ (tok >> 8)) & (TOKSETS - 1));
+    for (w = 0; w < TOKWAYS; w++)
+        if (tokcache[j][w].key == key)
+            return tokcache[j][w].name;
+    name = findtoke_walk(tok);
+    for (w = TOKWAYS - 1; w > 0; w--)
+        tokcache[j][w] = tokcache[j][w - 1];
+    tokcache[j][0].key = key;
+    tokcache[j][0].name = name;
+    return name;
 }
 
 /* ted.s:3759 detoka5.  Fixed (#355) survey-04 I.8: the original has no
