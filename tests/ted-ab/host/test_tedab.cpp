@@ -337,6 +337,10 @@ TEST_CASE("lint", "[lint]")
     CHECK(lint("cli\n", &n) == "line 1: cli: 0 arguments\n");
     CHECK(lint("key 4G\n", &n) == "line 1: key: bad number '4G'\n");
     CHECK(lint("key 45\nmenu $1 2\n", &n) == "");     // key: hex, "$" = hex
+    CHECK(lint("click 100 40\ndrag 8 20 64 44\nsmudge 320 120\n", &n) == "");
+    CHECK(lint("click 100\n", &n) == "line 1: click: 1 arguments\n");
+    CHECK(lint("drag 1 2 3\n", &n) == "line 1: drag: 3 arguments\n");
+    CHECK(lint("smudge x 1\n", &n) == "line 1: smudge: bad number 'x'\n");
     CHECK(lint("expectfail\n", &n) == "line 1: expectfail without command\n");
     std::string longline = "type \"" + std::string(290, 'a') + "\"\n";
     CHECK(lint(longline.c_str(), &n).find("longer than 290") != std::string::npos);

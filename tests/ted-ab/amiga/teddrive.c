@@ -79,6 +79,20 @@
  *                            lowest string gadget), PATH into its path gadget
  *                            (the highest), then GADGETUP on "OK" / "Cancel"
  *                            (no Cancel gadget: CLOSEWINDOW)
+ *   click X Y                the left button on the main window with the
+ *                            pointer at X, Y of the screen (pixels; the
+ *                            screen's MouseX/MouseY, which TED reads):
+ *                            SELECTDOWN and SELECTUP queued at once, then
+ *                            idle; the pointer the screen has then into the
+ *                            log ("  pointer X Y")
+ *   drag X1 Y1 X2 Y2         SELECTDOWN at X1, Y1; 10 ticks for TED to poll
+ *                            the pointer (it waits for nothing between the
+ *                            buttons), the pointer to X2, Y2, 10 ticks,
+ *                            SELECTUP; then as click
+ *   smudge X Y               wait idle, then invert the byte of plane 0 at
+ *                            pixel X (8 pixels from X & ~7), row Y of the
+ *                            screen: a mark that only a redraw of the cell
+ *                            removes (a dump shows the cell unknown)
  *   dump NAME                wait idle, then the screen into PREFIX NAME.scr
  *   mem NAME                 AvailMem into the log
  *   cli "COMMAND"            wait idle, then run COMMAND as a shell runs it
@@ -530,7 +544,8 @@ static int td_isidle(struct Window *w, UBYTE *title)
 
 /* a synthetic IntuiMessage into w's port (rc_send of reqclose.h with a
    qualifier); 1 if sent */
-static WORD td_mx, td_my;               /* the pointer of a MOUSEMOVE (wmouse) */
+static WORD td_mx, td_my;               /* the pointer of a MOUSEMOVE (wmouse) or of a
+                                           MOUSEBUTTONS (click, drag), window-relative */
 static int td_send(struct Window *w, UBYTE *title, ULONG class, UWORD code, UWORD qual, APTR addr)
 {
     struct ExtIntuiMessage *em = 0;
@@ -557,7 +572,7 @@ static int td_send(struct Window *w, UBYTE *title, ULONG class, UWORD code, UWOR
         m->Qualifier = qual;
         m->IAddress = addr;
         m->IDCMPWindow = w;
-        if (class == IDCMP_MOUSEMOVE) {
+        if (class == IDCMP_MOUSEMOVE || class == IDCMP_MOUSEBUTTONS) {
             m->MouseX = td_mx;
             m->MouseY = td_my;
         }
@@ -764,6 +779,128 @@ static int td_input(ULONG class, UWORD code, UWORD qual, APTR addr, struct Windo
     }
     td_flush();
     return td_wait(W_SETTLE, 0, 0);
+}
+
+/* ------------------------------------------------------------- mouse */
+
+/* the pointer at x, y of w's screen: TED reads the screen's MouseX/MouseY
+   (getmousexy), not the message's; the message gets them relative to w.
+   Under Forbid.  0: w is gone */
+static int td_pointer(struct Window *w, WORD x, WORD y)
+{
+    ULONG lock = LockIBase(0);
+    int ok = rc_valid(w) && w->WScreen;
+
+    if (ok) {
+        w->WScreen->MouseX = x;
+        w->WScreen->MouseY = y;
+        td_mx = (WORD)(x - w->LeftEdge);
+        td_my = (WORD)(y - w->TopEdge);
+    }
+    UnlockIBase(lock);
+    return ok;
+}
+
+/* the pointer of the program's screen now, into the log */
+static void td_logpointer(void)
+{
+    ULONG lock = LockIBase(0);
+    LONG x = -1, y = -1;
+
+    td_scan();
+    if (td_scr) {
+        x = td_scr->MouseX;
+        y = td_scr->MouseY;
+    }
+    UnlockIBase(lock);
+    rc_cat("  pointer ");
+    rc_dec(x);
+    rc_cat(" ");
+    rc_dec(y);
+    rc_cat("\n");
+    td_flush();
+    td_lognew();
+}
+
+/* click X Y / drag X1 Y1 X2 Y2: the left button on the main window, the
+   pointer at screen position X1, Y1.  A click queues SELECTDOWN and SELECTUP
+   at once (TED polls between them without waiting: a wait for idle in
+   between would never end); a drag sends SELECTDOWN, lets TED poll the
+   pointer there, moves it to X2, Y2, lets TED poll again, then sends
+   SELECTUP.  Then the reply and idle (or exit) as for a key */
+#define TD_DRAGPOLL 10                  /* ticks TED polls at each position */
+static int td_mouse(WORD x1, WORD y1, WORD x2, WORD y2, int drag)
+{
+    struct Window *tw;
+    UBYTE *tt;
+    int ismain = 0, ok;
+
+    if (!td_wait(W_IDLE, 0, 0)) return 0;
+    if (!td_gettarget(&tw, &tt, &ismain) || !ismain) {
+        td_why = "the target is not the main window";
+        return 0;
+    }
+    td_settled = 0;
+    Forbid();                           /* both queued before the program runs */
+    ok = td_pointer(tw, x1, y1)
+        && td_send(tw, tt, IDCMP_MOUSEBUTTONS, SELECTDOWN, 0, 0)
+        && (drag || td_send(tw, tt, IDCMP_MOUSEBUTTONS, SELECTUP, 0, 0));
+    Permit();
+    if (ok && drag) {
+        if (!td_replied(td_timeout)) {
+            td_why = "message not replied";
+            return 0;
+        }
+        Delay(TD_DRAGPOLL);
+        Forbid();
+        ok = td_pointer(tw, x2, y2);
+        Permit();
+        Delay(TD_DRAGPOLL);
+        Forbid();
+        ok = ok && td_send(tw, tt, IDCMP_MOUSEBUTTONS, SELECTUP, 0, 0);
+        Permit();
+    }
+    if (!ok) {
+        td_why = "window gone or no message buffer";
+        return 0;
+    }
+    if (!td_replied(td_timeout)) {
+        td_why = "message not replied";
+        return 0;
+    }
+    td_flush();
+    ok = td_wait(W_SETTLE, 0, 0);
+    td_logpointer();
+    return ok;
+}
+
+/* smudge X Y: the byte of plane 0 of the program's screen at pixel X (eight
+   pixels from X & ~7), row Y inverted: a mark that only a redraw of that
+   cell removes (a dump decodes the cell as unknown, a middle dot) */
+static int td_smudge(LONG x, LONG y)
+{
+    struct BitMap *bm;
+    ULONG lock;
+    int ok = 0;
+
+    if (!td_wait(W_IDLE, 0, 0)) return 0;
+    Forbid();
+    lock = LockIBase(0);
+    td_scan();
+    if (td_scr) {
+        bm = td_scr->RastPort.BitMap;
+        if (x >= 0 && y >= 0 && x / 8 < bm->BytesPerRow && y < bm->Rows) {
+            UBYTE *p = bm->Planes[0] + (ULONG)y * bm->BytesPerRow + (ULONG)x / 8;
+            *p = (UBYTE)~*p;
+            ok = 1;
+        }
+    }
+    UnlockIBase(lock);
+    Permit();
+    td_flush();
+    td_lognew();
+    if (!ok) td_why = "no screen or outside its bitmap";
+    return ok;
 }
 
 /* ------------------------------------------------------------- commands */
@@ -1383,6 +1520,13 @@ static int td_command(int ac, char **av)
     }
     if (!strcmp(av[0], "dump") && ac == 2)
         return td_dump(av[1], 0);
+    if (!strcmp(av[0], "click") && ac == 3)
+        return td_mouse((WORD)td_number(av[1], 10), (WORD)td_number(av[2], 10), 0, 0, 0);
+    if (!strcmp(av[0], "drag") && ac == 5)
+        return td_mouse((WORD)td_number(av[1], 10), (WORD)td_number(av[2], 10),
+                        (WORD)td_number(av[3], 10), (WORD)td_number(av[4], 10), 1);
+    if (!strcmp(av[0], "smudge") && ac == 3)
+        return td_smudge(td_number(av[1], 10), td_number(av[2], 10));
     if (!strcmp(av[0], "win") && ac == 2) {
         strncpy(td_wtitle, av[1], sizeof td_wtitle - 1);
         td_wnamed = 1;
