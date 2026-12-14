@@ -37,7 +37,7 @@ MenuItem 0,2,2,2,"  Blue"
 MenuState 0,0,1,Off                    ; the line can't be picked
 
 FindScreen 0
-Window 0,40,30,360,150,#flags,"Menus",1,2
+Window 0,40,30,360,150,#flags,"Menus",-1,-1   ; -1,-1: the Workbench's pens
 SetMenu 0
 WLocate 4,4 : Print "Hold the right mouse button for the menus"
 

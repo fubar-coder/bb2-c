@@ -38,7 +38,7 @@ Statement drawpicture{}
 End Statement
 
 FindScreen 0                         ; the Workbench screen
-Window 0,40,30,360,150,#flags,"Blitz Basic window",1,2
+Window 0,40,30,360,150,#flags,"Blitz Basic window",-1,-1 ; -1,-1: the Workbench's pens
 drawpicture{}
 
 done=False : ticks=0 : clicks=0
