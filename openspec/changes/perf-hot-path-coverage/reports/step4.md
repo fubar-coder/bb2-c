@@ -30,3 +30,27 @@ Libraries for the coordinator's issues: rilinkedlistlib
 (`libs/userlibs/rwe/rilinkedlistlib.c`: NextListItem, GetListItem,
 AddListItem/DelListItem) and riamosfunclib (`libs/userlibs/rwe/riamosfunclib.c`:
 FillMem, Min, Max).
+
+## bpoly
+
+`tests/perf/bench/bpoly.bas` (polylib, the CD's acidlibs for the target): a
+320 x 256 x 3 bitmap (used in Blitz mode), a triangle (160,20 300,230
+20,230: 210 lines) and a quadrangle (40,40 280,60 260,220 60,200: 180
+lines), both clockwise and inside the bitmap (polylib has no orientation
+test, #419). The Chunky commands (design.md P4, "only if a CustomChunky
+CopList works on the a500"): `InitCopList 1,44,200,$10001,0,0,3314` and
+`CustomChunky 1,0,10,64,48,2` build the chunky area of 64 x 48 colour moves
+in memory on the a500 (the list is not shown; the display of a copper
+chunky area needs AGA), and `ChunkyPoly` fills a triangle in it in the port
+and the original, so `chunkypoly` is kept. `RenderPoly` draws on bitmap 0
+after `RenderToBitmap 0`.
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `bpoly.bitmappoly3` | 425902.7 to 425914.9 | 237158.0 | 1.80 | 430178 | **behind**: polylib BitMapPoly (plain C edge stepping, a blit per line and plane) |
+| `bpoly.bitmappoly4` | 376495.5 to 376504.2 | 213305.7 | 1.77 | 380273 | **behind**: BitMapPoly |
+| `bpoly.renderpoly` | 425923.9 to 425927.0 | 237177.9 | 1.80 | 430190 | **behind**: RenderPoly (BitMapPoly behind it) |
+| `bpoly.chunkypoly` | 55999.4 to 56001.3 | 24870.9 | 2.25 | 56565 | **behind**: ChunkyPoly |
+
+Library for the coordinator's issue: polylib (`libs/acidlibs/polylib.c`,
+plain C).
