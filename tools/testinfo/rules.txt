@@ -47,6 +47,13 @@ programs/blitz2/src/exprtree.h  header name:host/blitz2_exprtree name:blitz2_exp
 programs/blitz2/src/*.c         coverage
 programs/blitz2/src/*.h         header
 
+# TED, measured by the coverage configuration with gcov (change
+# coverage-ted-libs): its sources and its core (which blitz2-compiler
+# links too, measured there as well) by the map, a header by the sources
+# that include it; its fonts, tools and tests below
+programs/ted/src/**/*.c         coverage
+programs/ted/src/**/*.h         header
+
 # host test sources: the host tests
 programs/ted/tests/host/**      name:host/*
 programs/blitz2/tests/host/exprtype.tsv       name:host/blitz2_exprtype
@@ -139,9 +146,20 @@ libs/tests/expected/**          name:libs_emulator* name:host/libs_qutofl
 libs/acidlibs/floatquicklib.c   label:emulator name:declarations_* name:tokens_* name:biglib_* name:blitzlibcompare_* name:asmcmp_* name:rwe_* name:variant_* name:ab3_tokens* name:host/libs_qutofl
 libs/tests/host/test_qutofl.cpp name:host/libs_qutofl
 
-# the Blitz libraries, not measured yet: every emulator test and the
-# tests of the libraries' declarations, token lists and comparisons
+# the Blitz libraries, measured by the coverage configuration with gcov
+# (change coverage-ted-libs): a source of a library by the map, and the
+# tests whose result holds the library whole, whatever of it they ran: the
+# comparisons with the prev build (a program holds every library it uses),
+# the tests of the libraries' declarations, token lists and comparisons,
+# and the host tests (of testlib's core, ...); debuglib.c is not measured
+# (its inline assembler), nor the test programs of libs/tests; a header by
+# the sources that include it; the rest (the linker script, the variants'
+# numbers, the NDK lists): every emulator test and those checks
+libs/acidlibs/debuglib.c        label:emulator name:declarations_* name:tokens_* name:biglib_* name:blitzlibcompare_* name:asmcmp_* name:rwe_* name:variant_* name:ab3_tokens*
+libs/tests/**                   label:emulator name:declarations_* name:tokens_* name:biglib_* name:blitzlibcompare_* name:asmcmp_* name:rwe_* name:variant_* name:ab3_tokens*
+libs/**/*.c                     coverage name:*prev* name:host/* name:declarations_* name:tokens_* name:biglib_* name:blitzlibcompare_* name:asmcmp_* name:rwe_* name:variant_* name:ab3_tokens*
+libs/**/*.h                     header
 libs/**                         label:emulator name:declarations_* name:tokens_* name:biglib_* name:blitzlibcompare_* name:asmcmp_* name:rwe_* name:variant_* name:ab3_tokens*
 
-# everything else (TED, shared code, the test data, the originals): no
-# rule, all tests
+# everything else (TED's fonts and tools, shared code, the test data, the
+# originals): no rule, all tests
