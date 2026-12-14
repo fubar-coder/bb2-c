@@ -139,14 +139,14 @@ TEST_CASE("findtoke: the list's entry wins, a list without them gives the built-
     setup(false);
 }
 
-TEST_CASE("findtoke keeps the names until the list is forgotten or replaced", "[literal][findtoke]")
+TEST_CASE("findtoke keeps the nodes until the list is forgotten or replaced", "[literal][findtoke]")
 {
     setup(true);
     REQUIRE(tokens != nullptr);
     const char *builtin = findtoke(0x9081);
     CHECK(builtin[0] == '\x81');
     CHECK(builtin[1] == 0);
-    // the list changed in place without findtoke_forget: the kept name
+    // a name without a node is not kept: the list's new entry wins at once
     struct tokennode *last = tokens;
     while (last->next)
         last = last->next;
@@ -155,8 +155,14 @@ TEST_CASE("findtoke keeps the names until the list is forgotten or replaced", "[
     node->name[0] = '\x81';
     node->name[1] = '?';
     last->next = node;
+    CHECK(findtoke(0x9081) == node->name);
+    // the list changed in place without findtoke_forget: the kept node
+    last->next = nullptr;
+    CHECK(findtoke(0x9081) == node->name);
+    // forgotten: the built-in name again
+    findtoke_forget();
     CHECK(findtoke(0x9081) == builtin);
-    // forgotten: the list's entry
+    last->next = node;
     findtoke_forget();
     CHECK(findtoke(0x9081) == node->name);
     // another list (tokens set): forgotten without findtoke_forget
@@ -167,6 +173,7 @@ TEST_CASE("findtoke keeps the names until the list is forgotten or replaced", "[
     CHECK(findtoke(0x9082) != node->name);
     tokens = list;
     CHECK(findtoke(0x9081) == builtin);
+    findtoke_forget();
     std::free(node);
     setup(false);
 }
@@ -243,12 +250,11 @@ struct fakelist {
 
 } // namespace
 
-TEST_CASE("findtoke keeps tokens that collided in the direct-mapped table", "[findtoke]")
+TEST_CASE("findtoke keeps tokens that share a set", "[findtoke]")
 {
-    // 0x0200 and 0x0004 fell into one entry of the old table of 128
-    // ((t ^ t >> 7) & 127 = 4); 0x0001 0x0041 0x0081 0x00C1 share one set
-    // of the new table ((t ^ t >> 8) & 63 = 1) and fill it.
-    fakelist l{0x0200, 0x0004, 0x0001, 0x0041, 0x0081, 0x00C1};
+    // 0x0001 0x0020 0x0043 0x0062 share one set ((t ^ t >> 5) & 31 = 1)
+    // and fill it; 0x0200 and 0x0004 sit in other sets.
+    fakelist l{0x0200, 0x0004, 0x0001, 0x0020, 0x0043, 0x0062};
 
     for (int i = 0; i < l.count; i++)
         CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
@@ -270,10 +276,10 @@ TEST_CASE("findtoke: a fifth token of a set drops the oldest", "[findtoke]")
     UWORD fifth = 0;
 
     for (UWORD t = 0x0200; t < 0x0400 && !fifth; t++)
-        if (((t ^ (t >> 8)) & 63) == 1)
+        if (((t ^ (t >> 5)) & 31) == 1)
             fifth = t;
     REQUIRE(fifth != 0);
-    fakelist l{0x0001, 0x0041, 0x0081, 0x00C1, fifth};
+    fakelist l{0x0001, 0x0020, 0x0043, 0x0062, fifth};
 
     for (int i = 0; i < l.count; i++)
         CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
