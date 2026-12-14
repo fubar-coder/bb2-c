@@ -1,4 +1,5 @@
-; binput - perf benchmark: joystick, keyboard, mouse, Sound, Volume
+; binput - perf benchmark: joystick, keyboard, mouse, Sound, Volume; behind them
+; Gameb, MouseYSpeed and BlitzKey
 DEFTYPE .l
 Dim t(16)
 c=0
@@ -81,6 +82,21 @@ For i=1 To 2000
 LoopSound 0,1
 Next
 Gosub tod : t(13)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Gameb(1)
+Next
+Gosub tod : t(14)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=MouseYSpeed
+Next
+Gosub tod : t(15)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=BlitzKey
+Next
+Gosub tod : t(16)=tt-t0
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
@@ -97,6 +113,9 @@ NPrint "mousexspeed ",t(10)," 2000 1"
 NPrint "sound ",t(11)," 2000 1"
 NPrint "volume ",t(12)," 2000 1"
 NPrint "loopsound ",t(13)," 2000 1"
+NPrint "gameb ",t(14)," 2000 1"
+NPrint "mouseyspeed ",t(15)," 2000 1"
+NPrint "blitzkey ",t(16)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255

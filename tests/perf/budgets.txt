@@ -953,6 +953,17 @@
 # 1.86, 0.94, 1.49, 0.98, 0.90, 0.79, 1.10 and 1.05 times the original. The
 # 35 lines before them measured before and after (the AllocMem-bound ones
 # included): at most 1.9 cycles apart (sort201).
+# binput.gameb, binput.mouseyspeed, binput.blitzkey and bzone.jfire to
+# bzone.allfire (new, perf-hot-path-coverage task 4.4): Gameb, MouseYSpeed
+# and BlitzKey behind the loops of binput, JFire, JVert, JHoriz (port 1)
+# and AllFire of rizonejoylib behind those of bzone. From five runs of main
+# 9bf554d00 plus the task: gameb 3859.2, mouseyspeed 88.1, blitzkey 198.7,
+# jfire 378.1, jvert 320.9, jhoriz 403.6, allfire 511.7; the targets from
+# two runs of perf_binput.pass and perf_bzone.pass (after the reference
+# build) with the tag orig; the port is 1.78, 1.00, 1.02, 2.04, 1.90, 2.71
+# and 1.47 times the original. The lines before them measured before and
+# after: at most 2.5 cycles (binput.joyb) and 3.3 cycles (bzone.zonemiss)
+# apart.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1122,6 +1133,9 @@ binput.mousexspeed             92       87.2  c=MouseXSpeed
 binput.sound                11210    11552.2  Sound 0,1
 binput.volume                 210      278.7  Volume 1,32
 binput.loopsound            11207    11552.2  LoopSound 0,1
+binput.gameb                 3901     2165.3  c=Gameb(1)
+binput.mouseyspeed             92       87.7  c=MouseYSpeed
+binput.blitzkey               204      195.6  c=BlitzKey
 bmapshapes.emptylong            3          -  the empty loop again, 150000 iterations (the subtraction)
 bmapshapes.blitms16         11473          -  BlitMapShape 0,0,180,20 (16x16, 2 planes, into a window on the Workbench screen)
 bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 planes)
@@ -1339,6 +1353,10 @@ bzone.rect1hit                357      393.2  r=ZoneTest(3,65,35) (a rectangle, 
 bzone.rect1miss               358      392.7  r=ZoneTest(3,300,10) (a rectangle, outside)
 bzone.circle1hit              442      524.7  r=ZoneTest(13,245,125) (a circle, inside)
 bzone.circle1miss             467      556.7  r=ZoneTest(13,300,10) (a circle, outside)
+bzone.jfire                   385      185.2  c=JFire(1)
+bzone.jvert                   328      169.1  c=JVert(1)
+bzone.jhoriz                  411      149.2  c=JHoriz(1)
+bzone.allfire                 520      347.9  c=AllFire
 # bexpr (new, single-expression-emitter task 1.1, the gate of design D8): the
 # loops of the analysis of the single expression emitter (qconst to qparm) and
 # fmul2 (f=2*f1), idx2w (a Word product as index); from two runs of main
