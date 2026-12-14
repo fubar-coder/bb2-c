@@ -1106,6 +1106,12 @@
 # strcomplib $CE02 (#1404): from two runs of ctest -R perf_bstr,
 # bstr.sorts 277499.5 -> 141986.1 (280278 -> 143409): 0.76 of the
 # original.
+# fadelib's DoFade through pointers to the colour's fade values and
+# fractions (displacements 32 and 64) instead of an index, the high
+# colour in a register, and FadeIn clearing the fade values as longs and
+# testing ASyncFade before the call of the synchronous fade (#1399): from
+# five runs of ctest -R perf_bmisc, bmisc.dofade 2844.2 -> 2113.5 (2876
+# -> 2138): 0.88 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1376,7 +1382,7 @@ bmisc.agapalrgb               386      567.6  AGAPalRGB 3,1,255,128,0
 bmisc.cyclepalette           1584     1464.3  CyclePalette 3 (a cycle of colours 1 to 7 at speed 1: a step per call)
 bmisc.mixpalette             5081     3926.1  MixPalette 3,1,2,q1 (8 colours, q1=0.5)
 bmisc.duplicatepalette       6237     6006.8  DuplicatePalette 3,2 (8 colours)
-bmisc.dofade                 2876     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
+bmisc.dofade                 2138     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
 bmisc.xflip                 35941    43300.8  XFlip 3 (16 x 16 x 3)
 bmisc.scale              12256376 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call)
 bmisc.rotate               280723   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
