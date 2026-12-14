@@ -8,7 +8,9 @@ compiled from `archive/sources/dhandler-2.10/dhandler.bb2`
 shows the source line (the "dump code" event prints nothing, `d_detoke`
 is never called), and `<<`, `>>`, `SHOW ALL|SHOW LEVEL` and
 `EVALUATE|EXECUTE` do nothing. The original module of Blitz Basic 2.1
-(the CD's `BLITZ2/DEFAULTDBUG`, 32032 bytes, no source) has these
+(the CD's `BLITZ2/DEFAULTDBUG`, 32032 bytes; its source
+`EXTRAS/LIBSDEV/ACIDLIBSRC/DEFAULTDBUG.BB2` is on the CD too, studied in
+task 1.1, not used) has these
 functions (manual `BLITZ2_MANUAL`, "The Blitz Debugger", "The Debugger
 Gadgets"). The user decided on 2026-12-13 (decisions repository,
 `rounds/first-release/decisions.md`, entry "The debugger's dead buttons;
@@ -25,16 +27,20 @@ port, before the first release.
   offer a debugger module (the handler table, the services `l0`..`l8`)
   and replaces the release's build of `defaultdbug` from `dhandler.bb2`.
   `archive/sources/dhandler-2.10/` stays untouched.
-- What the user sees: the window "Blitz Debugger" in its three sizes as
-  in `dhandler.bb2`, now with the current source line (detokenised, the
-  statement marked) at a stop, a step, a trace and a runtime error;
-  STEP and TRACE with the line; `<<` and `>>` over a history of the last
-  1024 executed statements ("AT END OF BUFFER" past the stop);
-  `SHOW LEVEL` (STEP and TRACE do not enter For..Next loops, Gosub
-  subroutines and procedures); `EVALUATE` and `EXECUTE` of a typed text
-  in direct mode, also while the program is stopped. Open questions Q1 to
-  Q4 (design.md) decide the big window's content, a SKIP gadget, the keys
-  and which line a `Stop` shows.
+- What the user sees, with the original module of Blitz Basic 2.1 as the
+  model (task 1.1, `reports/original-module.md`; the user's answers of
+  2026-12-14, design "Answers after task 1.1"): one resizable window
+  "Blitz Debugger" with the original's gadgets BRK, STP, SKP, TRC, RUN,
+  `<<`, `>>`, EXC, EVL; at a stop, a step, a trace and a runtime error the
+  source lines around the statement that runs next (detokenised, the
+  statement marked; a taller window shows more of them); `<<` and `>>`
+  over a history of the last 1024 executed statements ("AT END OF BUFFER"
+  at both ends); EVL and EXC of a typed text in direct mode in a second
+  small window, also while the program is stopped; at an error a beep,
+  the window's screen in front and the window active; Esc and the close
+  gadget end the program. SHOW LEVEL (STEP and TRACE not entering For..Next
+  loops, Gosub subroutines and procedures) is built behind a switch until
+  the user decides on it.
 - A logic core without AmigaOS calls (detokenising with the editor's token
   list, the statement's column, the history, the level test, the text
   layout) with host tests, and emulator tests of the module through TED
@@ -48,12 +54,12 @@ port, before the first release.
 Not in scope:
 - Changes to `debuglib`, `dhandlerlib`, `runerrlib`, the compiler or TED:
   the protocol is used as it is. A finding in them gets its own issue.
-- The source file name, a line number and context lines around the
-  current line (the user, 2026-12-13: "Interessant wäre eigentlich mehr
-  als nur die Zeile, sondern auch Quelldateiname, Zeilennummer, Zeile (mit
-  Kontext, vor und danach), etc... aber das wäre eine Aufgabe für
-  später."); the design keeps the structure open for it (design
-  "Later work").
+- The source file name and a line number (the user, 2026-12-13:
+  "Interessant wäre eigentlich mehr als nur die Zeile, sondern auch
+  Quelldateiname, Zeilennummer, Zeile (mit Kontext, vor und danach),
+  etc... aber das wäre eine Aufgabe für später."); the context lines are
+  in scope since the answer "Zu 2: (b)" of 2026-12-14; the design keeps the
+  structure open for the rest (design "Later work").
 - Breakpoints, a variable list, a debugger for AB3 mode, the CD's module
   as a reference in the tests (its licence is unclear; it is only studied).
 - The memory test (`tests/memory`) keeps the CD's `DEFAULTDBUG`.

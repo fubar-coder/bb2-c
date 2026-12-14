@@ -184,9 +184,22 @@ the statement.
 The ring holds the record addresses (`trappc`) of the last 1024
 statements, written by the state handler (the original's size). A
 record names its line item and offset, so a history entry shows its line
-as the current one does. `<<`/`>>` move a view index; the stop resets it.
+and the lines around it as the current one does. `<<`/`>>` move a view
+index; the stop resets it. `<<` at the oldest kept entry and `>>` at the
+current statement leave the index and show "AT END OF BUFFER" (the
+answer "Zu 3: Wie empfohlen": the original's end and the manual's), with
+a DisplayBeep as the original at `<<`.
 
-### D6 SHOW LEVEL by the stack pointer
+### D6 SHOW LEVEL by the stack pointer (behind a switch, pending)
+
+The original has no level (task 1.1); the user asked what it would do
+("Zu 4: Bitte erläutern, was würde denn "SHOW LEVEL" bewirken?") and has
+not decided. It is built behind the compile-time switch `DBG_LEVEL`
+(`programs/defaultdbug/CMakeLists.txt`, off by default): with it, a
+toggle gadget LVL at the end of the gadget row and the level test in the
+state handler; without it neither, and the level word stays 0. Dropping
+it removes the switch, the gadget and the test. The spec has no
+requirement for it until the user decides. How it works:
 
 The level is the program's a7 at the stop where STEP or TRACE is pressed;
 with SHOW LEVEL the state handler lets a statement with a lower a7 run
@@ -199,15 +212,36 @@ procedure handler (h7) only: misses For..Next and Gosub.
 
 ### D7 The text model, the window and its drawing
 
-Each window has a text model (rows of characters, the marks), drawn with
+One window "Blitz Debugger" as the original's (the user, 2026-12-14:
+"Vielleicht auch die Bezeichnungen wie im Original - mit veränderlicher
+Fenstergröße? Ich finde das große Fenster etwas unhandlich."; replaces
+Q2 (a)'s three sizes and `dhandler.bb2`'s labels): the gadget row BRK
+STP SKP TRC RUN `<<` `>>` EXC EVL (IDs 1 to 9 in this order), below it
+the text area and the message line; drag bar, depth, size and close
+gadget. The title stays "Blitz Debugger" (the release checks and
+`dhandler.bb2` find it by that name; the original's is "Blitz 2 DBUG").
+It opens at the program's start as the gadget row only, centred at the
+top of the front screen as the original, and grows to one source line
+and the message line at the first output; the size gadget makes it
+taller (more source lines, centred on the shown statement: answer "Zu 2:
+(b)") or wider. The close gadget and Esc end the program (`doquit`), as
+the original (the coordinator's reading of the user's answer, to be
+confirmed by the user). EVL and EXC open a second small window
+"Evaluate..."/"Execute..." with an active string gadget, as the original;
+Return queues the request (`l4`/`l5`), the close gadget or Esc of that
+window cancels. At a runtime error or a supervisor error: DisplayBeep,
+`ScreenToFront` of the window's screen, `ActivateWindow` (answer "Zu 5:
+Wie empfohlen"). The lines are taken from the editor's line list (the
+item's `prev`/`next`, NULL at its ends, `programs/ted/src/core/fileio.c`).
+
+The window has a text model (rows of characters, the marks), drawn with
 `Text()` in topaz 8 (ROM) and readable by the test drivers through the
 window's `UserData` (a structure with a magic word and the rows; no file
 writes, no test switch in the module). Plain Intuition gadgets
 (`struct Gadget`, `StringInfo`, toggles by `GFLG_SELECTED`), no
 GadTools (Kickstart 1.3); disabled gadgets by `GFLG_DISABLED` and
-`OffGadget`. Sizes from the screen's title bar height and the font
-height instead of `dhandler.bb2`'s fixed pixels (TED's screen font can be
-taller).
+`OffGadget`. Sizes from the screen's title bar height and topaz 8
+instead of fixed pixels (TED's screen font can be taller).
 
 ### D8 Tests
 
@@ -219,14 +253,19 @@ taller).
 * Emulator, through TED with `teddrive` on the A1200 (the user,
   2026-12-13, recorded with the release checks: "Die übrigen
   Emulator-Tests verwenden weiterhin `teddrive`."): `tests/debugger/`,
-  one session per program: Stop shows the line; STEP twice; runtime error
-  shows the line; `<<` `<<` `>>` and "AT END OF BUFFER"; EVALUATE `i`,
-  EXECUTE `i=5` then EVALUATE; SHOW LEVEL over a Gosub and a For loop;
-  TRACE then STOP; END returns to the idle editor. Each has a broken twin
-  (a wrong expected text) as the checks of the build require.
+  one session per program: Stop shows the line with its context; STP
+  twice; SKP; runtime error shows the line; `<<` `<<` `>>` and "AT END OF
+  BUFFER" at both ends; EVL `i`, EXC `i=5` then EVL; TRC then BRK; the
+  close gadget returns to the idle editor (and SHOW LEVEL over a Gosub
+  and a For loop while `DBG_LEVEL` is built). The window is found by its
+  title on any screen (TED's `openio` brings the Workbench screen to the
+  front while a program runs: `teddrive` `win`, `wgad`, ...). Each has a
+  broken twin (a wrong expected text) as the checks of the build
+  require.
 * Kickstart 1.3: `release_start_a500` and `release_start_a1200`
   (`memdrv`) read the debugger window's text at the runtime error and
-  check the line `a(i)=1`.
+  check the line `a(i)=1`; the window is then closed with its close
+  gadget (a memdrv step; the gadget with ID 1 is BRK now, no longer END).
 
 ### D9 The release stages the C program; `dhandler.bb2` stays a compile test
 
@@ -381,6 +420,30 @@ pictures):
   a STEP at a `Select` line also runs the cases' statements without a
   stop, as for a `For` loop; to be named in `docs/defaultdbug/README.md`.
 
+## Answers after task 1.1 (2026-12-14)
+
+Recorded in `rounds/first-release/decisions.md`, entry "debugger-c-port
+after task 1.1; memmove; drawrun's attribute; severities":
+
+* "Zu 1: (a)": the C port as planned, the original's behaviour as the
+  model; no code taken from `DEFAULTDBUG.BB2`.
+* "Zu 2: (b)": the window shows the source lines around the shown
+  statement, as the original; the history is walked with `<<` `>>`
+  (replaces Q1 (a)). D7, spec "The source lines around the shown
+  statement".
+* "Zu 3: Wie empfohlen": "AT END OF BUFFER" at both ends of the history
+  (D5).
+* "Zu 4: Bitte erläutern, was würde denn "SHOW LEVEL" bewirken?": not
+  decided; built behind a switch (D6), no spec requirement yet.
+* "Zu 5: Wie empfohlen": at an error a beep, the screen to the front, the
+  window activated (D7).
+* "Vielleicht auch die Bezeichnungen wie im Original - mit veränderlicher
+  Fenstergröße? Ich finde das große Fenster etwas unhandlich.": the
+  original's labels BRK STP SKP TRC RUN `<<` `>>` EXC EVL, one resizable
+  window, EVL/EXC in a second small window; the close gadget ends the
+  program as the original (the coordinator's reading; the user may still
+  change it) (D7; replaces Q2 (a) where it differs).
+
 ## Open Questions (for the user, before task 2)
 
 **Q1 The big window's content.** The brief asks for the current line and
@@ -425,14 +488,14 @@ longer — L3 / I4 / E2 → Decide.
 
 The user's wish (2026-12-13): "Interessant wäre eigentlich mehr als nur
 die Zeile, sondern auch Quelldateiname, Zeilennummer, Zeile (mit Kontext,
-vor und danach), etc... aber das wäre eine Aufgabe für später." What it
-needs: the record of `debugstuff` carries the line item and the offset in
-the line, no line number and no file name. A line number can be counted
-in the module from the item list (`prev` up to the list's head, cached
-per stop); the context lines are the item's `prev`/`next`; the file name
-of the editor's text needs a service of the editor or a field the
-compiler writes; a line of an included file needs the compiler to record
-the include and its line (a change of the record, and so of every
-executable with runtime error checking: an intended result change). The
-core keeps the record address per shown row (not only its text), so these
-can be added without a new structure.
+vor und danach), etc... aber das wäre eine Aufgabe für später." The
+context lines are done by this change ("Zu 2: (b)"); what stays: the
+record of `debugstuff` carries the line item and the offset in the line,
+no line number and no file name. A line number can be counted in the
+module from the item list (`prev` up to the list's head, cached per
+stop); the file name of the editor's text needs a service of the editor
+or a field the compiler writes; a line of an included file needs the
+compiler to record the include and its line (a change of the record, and
+so of every executable with runtime error checking: an intended result
+change). The core keeps the record address per shown row (not only its
+text), so these can be added without a new structure.
