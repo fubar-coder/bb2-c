@@ -779,7 +779,14 @@ static inline void drawplane(UBYTE *d, const UBYTE *g, WORD mul, UBYTE mask, UBY
 /* NEW: print4 (ted.s:5178) for n >= 1 cells from p0 on (plane 1 at p0 +
    delta), all with the same `inverse` inv: one function for the run, the
    glyph address as fontcalc (ted.s:5214) gives it.  -O2: at -Os gcc
-   reads mask and inv from the stack in every pass of the inner loops */
+   reads mask and inv from the stack in every pass of the inner loops.
+   GCC's manual calls the optimize attribute meant for debugging; here it
+   is safe: drawrun is a leaf (no calls, noinline, so no code of another
+   level is mixed in), the attribute changes only its register use, the
+   toolchain is pinned (cmake/check-toolchain.cmake), and the TED A/B
+   screen dumps (37-redraw, 38-redraw-font6) compare its pixels with the
+   original's.  Without it the whole of ted would need -O2, which costs
+   about 100 KB (decisions repository tasks/o2-measurement.md). */
 static __attribute__((noinline, optimize("O2")))
 void drawrun(UBYTE *p0, LONG delta, const UBYTE *glyph, const UBYTE *colour, UWORD n, UBYTE inv)
 {
