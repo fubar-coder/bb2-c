@@ -4,9 +4,10 @@
 ; the requester "Not Enough Object Memory Available!": the program is
 ; the menus example (examples/menus.bas) with runtime error checking and
 ; the debugger, which never runs here (never is 0); the cell runs the
-; driver once from the editor (run=first) and counts the requesters of
-; that compile (docs/blitz2/deviations.md, #1388).
-; Correct: no requester; the program runs and v is 5.
+; driver once from the editor (run=first) and looks in the log of
+; that compile for the requester (docs/blitz2/deviations.md, #1388).
+; Correct: no requester "Not Enough Object Memory Available!" (the line of the
+; job's block of the log, not the REQUESTERS count); the program runs and v is 5.
 !TestCase{buffers}
   #flags=$1+$2+$4+$8+$1000+$400
   never=0

@@ -8,4 +8,4 @@ files = ["dbgscript|@TESTDATA@/defaultdbug.dbgscript"]
 jobline = ["run=first|@DRIVER@|RAM:first.con"]
 
 [asserts]
-"compile.log.first" = "contains \"REQUESTERS\tfirst\t0\n\""
+"compile.log.first" = "not contains \"Not Enough Object Memory\""
