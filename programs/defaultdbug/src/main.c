@@ -690,7 +690,6 @@ static int events(void)
 {
     for (;;) {
         struct event e;
-        int k;
 
         Forbid();
         if (!evn) {
@@ -735,7 +734,6 @@ static int events(void)
             evdrawn = e.seq;
             break;
         }
-        (void)k;
         gadstate();
     }
 }
