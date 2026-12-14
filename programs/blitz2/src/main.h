@@ -129,6 +129,9 @@
 #define seterr      0xd201
 #define clrerr      0xd202
 #define errfail     0xd205
+/* the coverage configuration's library covlib (libs/covlib), embedded
+   with compilerlib in the coverage configuration only */
+#define covlib      65531
 /* the port's (#1178): compilerlib, library 64030, embedded in the
    compiler (libs/compilerlib) */
 #define mixmult     0xd600     /* floor(l*q) */
