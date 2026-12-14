@@ -504,6 +504,9 @@ static void drawmodel(void)
    draws again when the size has changed (the timer wakes it) */
 static WORD drawnw, drawnh;
 
+/* the size asked for in needtext while Intuition has not carried it out */
+static struct dbg_grow grow;
+
 static void redraw(void)
 {
     if (!win)
@@ -618,6 +621,7 @@ static int openwin(struct Screen *s, WORD x, WORD y, WORD w, WORD h)
     win = OpenWindow(&nw);
     if (!win)
         return 0;
+    dbg_grow_reset(&grow);
     SetFont(win->RPort, font);
     win->UserData = (APTR)&model;
     redraw();
@@ -635,20 +639,23 @@ static int openfirst(void)
     return openwin(s, (WORD)((s->Width - w) / 2), (WORD)(barheight(s) + 1), w, (WORD)(rowy0 + 3));
 }
 
-/* something to show: at least one source line and the message line */
+/* something to show: three source lines (the shown one in the middle) and
+   the message line, at most the screen's height.  The size is asked for
+   once: from the size asked for before while Intuition has not carried it
+   out (#1387) */
 static void needtext(void)
 {
-    WORD need;
+    int dmove, dsize;
 
     shown = 1;
     if (!win)
         return;
-    need = (WORD)(rowy0 + 2 * 8 + 1 + win->BorderBottom);
-    if (win->Height < need) {
-        WORD dy = (WORD)(need - win->Height);
-        if (win->TopEdge + win->Height + dy > win->WScreen->Height)
-            MoveWindow(win, 0, (WORD)(win->WScreen->Height - win->Height - dy - win->TopEdge));
-        SizeWindow(win, 0, dy);
+    if (dbg_grow_ask(&grow, win->TopEdge, win->Height, rowy0 + 4 * 8 + 1 + win->BorderBottom,
+                     win->WScreen->Height, &dmove, &dsize)) {
+        if (dmove)
+            MoveWindow(win, 0, (WORD)dmove);
+        if (dsize)
+            SizeWindow(win, 0, (WORD)dsize);
     }
 }
 
@@ -665,6 +672,11 @@ static void follow(void)
     y = win->TopEdge;
     w = win->Width;
     h = win->Height;
+    if (grow.pend) {
+        /* the size asked for, not yet carried out */
+        y = (WORD)grow.top;
+        h = (WORD)grow.h;
+    }
     closewin();
     if (!openwin(s, x, y, w, h))
         openfirst();
@@ -910,8 +922,10 @@ static int intuition(void)
             id = g->GadgetID;
         else if (class == IDCMP_CLOSEWINDOW || (class == IDCMP_RAWKEY && code == 0x45))
             id = 0;
-        else if (class == IDCMP_NEWSIZE)
+        else if (class == IDCMP_NEWSIZE) {
+            dbg_grow_reset(&grow);
             redraw();
+        }
         else if (class == IDCMP_MOUSEMOVE || class == IDCMP_INACTIVEWINDOW) {
             /* the help of the gadget under the pointer in the title */
             int h = class == IDCMP_MOUSEMOVE ? dbg_hit(gbox, NGAD, im_x, im_y) : -1;
@@ -1004,6 +1018,7 @@ static void resetstate(void)
     memset(gdis, 0, sizeof gdis);
     helpgad = -1;
     drawnw = drawnh = 0;
+    dbg_grow_reset(&grow);
     model.magic = 0;
 }
 

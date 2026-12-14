@@ -14,9 +14,10 @@ of it is used).
 
 The window opens at the program's start as the gadget row only, centred
 at the top of the front screen (TED brings the Workbench screen to the
-front while a program runs). At the first stop it shows a source line and
-the message line; made taller with its size gadget it shows more lines,
-the shown statement in the middle.
+front while a program runs). At the first stop, step or trace it grows
+once to three source lines, the shown statement in the middle, and the
+message line (at most the screen's height, moved up if its bottom would
+leave the screen); made taller with its size gadget it shows more lines.
 
 | Gadget | Function |
 |---|---|

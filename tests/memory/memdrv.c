@@ -35,6 +35,13 @@
  *                   has the debugger's text model (Window->UserData,
  *                   programs/defaultdbug/src/dbgmodel.h) with a row that
  *                   holds TEXT (at most 60 s); its rows into LOG
+ *   onscreen TITLE SECONDS LIMIT  the window called TITLE (open) stays
+ *                   inside its screen for SECONDS, sampled every 2 ticks:
+ *                   top and left edge at least 0, right edge at most the
+ *                   screen's width, bottom edge at most LIMIT (0: the
+ *                   screen's height); "onscreen TITLE L T W H SW SH" (the
+ *                   last box and the screen) into LOG, or the box outside
+ *                   with the FAIL line
  *   wclose TITLE    CLOSEWINDOW to the window called TITLE
  *   press TITLE LABEL  GADGETUP of the gadget labelled LABEL to the window
  *                   called TITLE, once it is there (at most 60 s)
@@ -648,6 +655,37 @@ int main(int argc, char **argv)
                 cat("  row \""); cat(dmodel.row[r].text); cat("\"\n");
             }
             flush();
+        } else if (!strcmp(st, "onscreen") && i + 3 < argc) {
+            const char *t = argv[i + 1];
+            LONG ticks = num(argv[i + 2]) * 50, limit = num(argv[i + 3]);
+            WORD box[6] = { 0, 0, 0, 0, 0, 0 };
+            int out = 0, k;
+            i += 3;
+            for (;;) {
+                Forbid();
+                lock = LockIBase(0);
+                w = titled(t);
+                if (w) {
+                    box[0] = w->LeftEdge; box[1] = w->TopEdge;
+                    box[2] = w->Width; box[3] = w->Height;
+                    box[4] = w->WScreen->Width; box[5] = w->WScreen->Height;
+                }
+                UnlockIBase(lock);
+                Permit();
+                if (!w) return fail("no such window", st);
+                out = box[0] < 0 || box[1] < 0 || box[0] + box[2] > box[4]
+                    || box[1] + box[3] > (limit ? limit : box[5]);
+                if (out || (ticks -= 2) <= 0) break;
+                Delay(2);
+            }
+            cat("onscreen "); cat(t);
+            for (k = 0; k < 6; k++) {
+                cat(box[k] < 0 ? " -" : " ");
+                dec(box[k] < 0 ? -(LONG)box[k] : box[k]);
+            }
+            cat("\n");
+            flush();
+            if (out) return fail("the window is outside its screen", st);
         } else if (!strcmp(st, "wclose") && i + 1 < argc) {
             const char *t = argv[++i];
             int sent = 0;
