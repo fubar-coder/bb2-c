@@ -1023,6 +1023,13 @@
 # jvert 320.9 -> 145.2 (328 -> 150), jhoriz 403.5 -> 145.2 (411 -> 150),
 # allfire 511.7 -> 255.7 (520 -> 262): 0.98, 0.86, 0.97 and 0.73 of the
 # original.
+# shapetrixlib's XFlip with a nibble table instead of a loop over the 8
+# bits, Rotate's back rotation stepped per pixel instead of rotit's four
+# multiplications, Scale's clear and choice loops of the colour sums in
+# assembler (#1400): from four runs of ctest -R perf_bmisc, xflip 70030.2
+# -> 35581.7 (70736 -> 35941), scale 31508624.9 -> 12135022.2 (31823699
+# -> 12256376), rotate 979614.5 -> 277940.1 (989411 -> 280723): 0.82, 0.68
+# and 0.34 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1294,9 +1301,9 @@ bmisc.cyclepalette           1584     1464.3  CyclePalette 3 (a cycle of colours
 bmisc.mixpalette             5081     3926.1  MixPalette 3,1,2,q1 (8 colours, q1=0.5)
 bmisc.duplicatepalette       6237     6006.8  DuplicatePalette 3,2 (8 colours)
 bmisc.dofade                 2876     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
-bmisc.xflip                 70736    43300.8  XFlip 3 (16 x 16 x 3)
-bmisc.scale              31823699 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call)
-bmisc.rotate               989411   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
+bmisc.xflip                 35941    43300.8  XFlip 3 (16 x 16 x 3)
+bmisc.scale              12256376 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call)
+bmisc.rotate               280723   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
 bmisc.infrontf                128      124.9  InFrontF 4
 bmisc.getasprite             6321     5807.7  GetaSprite 1,2 (16 x 16 x 2)
 bmisc.qangle                  436      436.2  q3=QAngle(10,20,200,150)
