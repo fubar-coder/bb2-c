@@ -568,11 +568,12 @@ static const UWORD *periods(UBYTE ft)
     return (const UWORD *)((const UBYTE *)table + bl_mulu_w(ft, 36 * 2));
 }
 
-/* the registers of voice `ch`: Paula's, or fake_channel if masked */
-static aud_t *voice(int ch)
+/* the registers of the voice of DMA bit `bit` (1, 2, 4, 8) whose Paula
+   registers are `paula`: those, or fake_channel if masked */
+BL_ALWAYS_INLINE aud_t *voice(UWORD bit, aud_t *paula)
 {
-    if (libvars.master_mask & (1 << ch))
-        return &CUSTOM->aud[ch];
+    if (libvars.master_mask & bit)
+        return paula;
     return &playdata.fake_channel;
 }
 
@@ -840,12 +841,16 @@ static void playsamples(UWORD chans)
     volatile struct Custom *cu = CUSTOM;
     UWORD active, activeint;            /* the playing channels, their INTREQ bits */
     UWORD start, startint;              /* the channels to start, their INTREQ bits */
-    int i;
+    UWORD bit;
+    aud_t *aud;
+    const struct chan *ch;
 
     waitline();
-    for (i = 0; i < 4; i++)
-        if (chans & (1 << i))
-            cu->aud[i].ac_per = 1;      /* max. speed */
+    for (bit = 1, aud = cu->aud; bit < 16; bit <<= 1, aud++) {
+        LAUNDER(aud);
+        if (chans & bit)
+            aud->ac_per = 1;            /* max. speed */
+    }
     active = cu->dmaconr & chans;       /* active channels */
     activeint = (UWORD)(active << 7);
     cu->intreq = activeint;             /* stop channels */
@@ -859,23 +864,25 @@ static void playsamples(UWORD chans)
     while ((cu->intreqr & startint) != startint) /* mt_Wait3 */
         ;
     waitline();
-    for (i = 0; i < 4; i++)
-        if (chans & (1 << i))
-            cu->aud[i].ac_per = playdata.chan[i].period;
+    ch = playdata.chan;
+    LAUNDER(ch);
+    for (bit = 1, aud = cu->aud; bit < 16; bit <<= 1, aud++, ch++) {
+        LAUNDER(aud);
+        if (chans & bit)
+            aud->ac_per = ch->period;
+    }
 }
 
-static void pernop(struct chan *ch, aud_t *aud)
+BL_ALWAYS_INLINE void pernop(struct chan *ch, aud_t *aud)
 {
     aud->ac_per = ch->period;
 }
 
-/* mt_UpdateFunk: invert loop (EFx) */
-static void updatefunk(struct chan *ch)
+/* mt_UpdateFunk: invert loop (EFx); its test inline in each caller */
+static void updatefunk_do(struct chan *ch)
 {
     UBYTE speed = ch->glissfunk >> 4, *pos, *end;
 
-    if (!speed)
-        return;
     ch->funkoffset += playdata.FunkTable[speed];
     if (!(ch->funkoffset & 0x80))
         return;
@@ -886,6 +893,12 @@ static void updatefunk(struct chan *ch)
         pos = ch->loopstart;
     ch->wavestart = pos;
     *pos = (UBYTE)(0xff - *pos);        /* MOVEQ #-1,D0: SUB.B (A0),D0 */
+}
+
+BL_ALWAYS_INLINE void updatefunk(struct chan *ch)
+{
+    if (ch->glissfunk >= 0x10)
+        updatefunk_do(ch);
 }
 
 /* mt_Arpeggio */
@@ -1337,16 +1350,11 @@ static void e_commands(struct chan *ch, aud_t *aud)
     }
 }
 
-/* mt_CheckEfx: the effects of the ticks between the rows */
-static void checkefx(struct chan *ch, aud_t *aud)
+/* mt_CheckEfx behind its test for no effect */
+static void checkefx_cmd(struct chan *ch, aud_t *aud)
 {
     UBYTE cmd;
 
-    updatefunk(ch);
-    if (!(CMDW(ch) & 0x0fff)) {
-        pernop(ch, aud);
-        return;
-    }
     switch (cmd = ch->n.f.cmd & 0x0f) {
     case 0x0: arpeggio(ch, aud); return;
     case 0x1: portaup(ch, aud); return;
@@ -1364,6 +1372,16 @@ static void checkefx(struct chan *ch, aud_t *aud)
         volumeslide(ch, aud);
     else if (cmd == 8)
         playdata.TrkEvt = ch->n.f.cmdlo;       /* nor_TrackEvent */
+}
+
+/* mt_CheckEfx: the effects of the ticks between the rows */
+BL_ALWAYS_INLINE void checkefx(struct chan *ch, aud_t *aud)
+{
+    updatefunk(ch);
+    if (!(CMDW(ch) & 0x0fff))
+        pernop(ch, aud);
+    else
+        checkefx_cmd(ch, aud);
 }
 
 /* mt_CheckMoreEfx: the effects of the row's tick; the event 8xx also
@@ -1513,10 +1531,15 @@ static void dskip(void)
 
 static void nonewallchannels(void)
 {
-    int i;
+    struct chan *ch = playdata.chan;
+    aud_t *paula = CUSTOM->aud;
+    UWORD bit;
 
-    for (i = 0; i < 4; i++)
-        checkefx(&playdata.chan[i], voice(i));
+    LAUNDER(ch);
+    for (bit = 1; bit < 16; bit <<= 1, ch++, paula++) {
+        LAUNDER(paula);
+        checkefx(ch, voice(bit, paula));
+    }
 }
 
 /* mt_GetNewNote, mt_SetDMA */
@@ -1525,20 +1548,31 @@ static void getnewnote(void)
     const UBYTE *mod = playdata.SongDataPtr;
     const UBYTE *samples = mod + 12;
     ULONG off = (ULONG)mod[952 + playdata.SongPos] << 10;
-    volatile struct Custom *cu = CUSTOM;
-    int i;
+    const UBYTE *note;
+    struct chan *ch;
+    aud_t *paula;
+    UWORD bit;
 
     off = (off & 0xffff0000UL) | (UWORD)(off + playdata.PatternPos);  /* ADD.W */
     patdata = mod + 1084;
+    note = patdata + off;               /* 0(A0,D1.L) */
     playdata.DMACONtemp = 0;
-    for (i = 0; i < 4; i++, off += 4)
-        playvoice(&playdata.chan[i], voice(i), samples, patdata + off); /* 0(A0,D1.L) */
+    ch = playdata.chan;
+    LAUNDER(ch);
+    for (bit = 1, paula = CUSTOM->aud; bit < 16; bit <<= 1, ch++, paula++, note += 4) {
+        LAUNDER(paula);
+        playvoice(ch, voice(bit, paula), samples, note);
+    }
     playsamples(set_real_mask(playdata.DMACONtemp));   /* mt_SetDMA */
-    for (i = 0; i < 4; i++)
-        if (libvars.master_mask & (1 << i)) {
-            cu->aud[i].ac_ptr = (UWORD *)playdata.chan[i].loopstart;
-            cu->aud[i].ac_len = playdata.chan[i].replen;
+    ch = playdata.chan;
+    LAUNDER(ch);
+    for (bit = 1, paula = CUSTOM->aud; bit < 16; bit <<= 1, ch++, paula++) {
+        LAUNDER(paula);
+        if (libvars.master_mask & bit) {
+            paula->ac_ptr = (UWORD *)ch->loopstart;
+            paula->ac_len = ch->replen;
         }
+    }
     dskip();
 }
 
