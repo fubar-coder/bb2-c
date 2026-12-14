@@ -2,8 +2,9 @@
 title: Extensions
 description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
-  faster, the animations LoadShape loads, the debugger module, and the forms
-  the original refused that fixes of bugs compile.
+  faster, the animations LoadShape loads, the editor's keys across lines and
+  mouse wheel, the debugger module, and the forms the original refused that
+  fixes of bugs compile.
 sidebar:
   order: 8
 prev:
@@ -11,6 +12,11 @@ prev:
   label: Libraries
 aliases:
   - /docs/compared-with-original/new-errors/refused-forms/
+  - /docs/compared-with-original/editor/
+  - /docs/compared-with-original/fixed-bugs/editor/
+anchorMoves:
+  latin1-in-strings: language
+  latin1-outside-string: language
 ---
 
 Before this page you should know how the compiler options work
@@ -29,8 +35,10 @@ and a branch with the size `.b` in inline assembler is a short branch
 The libraries add to Blitz Basic 2 in the same way: `LoadShape` loads
 animations that the original stopped with a runtime error
 ([Animations of every interleave in LoadShape](#animations-of-every-interleave-in-loadshape)).
-The debugger module, the window that shows a program stopped with runtime
-error checking, is the port's own, with a few additions to the original's
+The editor splits and joins lines with Return, Del and Backspace and
+scrolls with the mouse wheel ([The editor](#the-editor)). The debugger
+module, the window that shows a program stopped with runtime error
+checking, is the port's own, with a few additions to the original's
 ([The debugger module](#the-debugger-module)).
 A few fixes of bugs, finally, compile sources that the original refused
 ([Forms the original refused](#forms-the-original-refused)).
@@ -170,6 +178,60 @@ The command reference describes `LoadShape` with its limits
 ([shapeslib](/docs/libraries/commands/shapeslib/#loadshape)).
 In [AB3 mode](/docs/ab3-mode/) a program uses
 AmiBlitz3's libraries, and with them AmiBlitz3's `LoadShape`.
+
+## The editor {#the-editor}
+
+The port's editor is TED 1.1, the editor of Blitz Basic 2, and behaves
+like it, with two additions: three keys work across lines, and the mouse
+wheel scrolls the text. Both are described with the other keys of the
+editor in [Editing text](/docs/editor/editing/).
+
+### Return, Del and Backspace at the ends of a line {#return-del-backspace}
+
+The original editor works on one line at a time, as its manual describes,
+and the port makes three keys work across lines as in most other editors.
+
+**In the original**
+
+* Return opens a new, empty line below the cursor line wherever the
+  cursor is; the text behind the cursor stays where it is. Only
+  Shift + Return splits the line, and the cursor stays on the upper line.
+* Del behind the last character of a line, or in an empty line, does
+  nothing visible; the lines below never move up.
+* Backspace at the start of a line does nothing.
+
+Lines are joined only with JOIN (Amiga-J).
+
+**With the port**
+
+* Return splits the line at the cursor and puts the cursor at the start
+  of the new line; at the start of a line the whole line moves down. At
+  the end of a line it opens a new, empty line, as before.
+  Shift + Return splits as in the original, the cursor staying on the
+  upper line.
+* Del behind the last character of a line, or in an empty line, joins
+  the next line to it.
+* Backspace at the start of a line joins the line to the end of the line
+  above.
+
+Del and Backspace join as JOIN does and refuse in the same way: with a
+beep when the two lines would be longer than 128 characters together,
+and nothing happens on the last or the first line. The editor has no undo, and a held Del or
+Backspace goes on joining one line after the other.
+
+Issue: [Return breaks the line at the cursor; Del and Backspace join lines (#1377)](https://github.com/fubar-coder/bb2-c/issues/1377).
+
+### The mouse wheel {#mouse-wheel}
+
+The original editor ignores the wheel of a wheel mouse. In the port, each
+notch scrolls the text by three lines, as long as there is text beyond the screen; the
+cursor keeps its place on the screen. Notches that arrive while the
+editor is still busy are taken together: the text scrolls once by all of
+them, so it stops when the wheel stops. The wheel works with a mouse
+driver that reports it as NewMouse drivers do, and in an emulator such
+as Amiberry with the wheel of the PC's mouse.
+
+Issue: [Home/End/PgUp/PgDn and the mouse wheel (#1378)](https://github.com/fubar-coder/bb2-c/issues/1378).
 
 ## The debugger module {#the-debugger-module}
 

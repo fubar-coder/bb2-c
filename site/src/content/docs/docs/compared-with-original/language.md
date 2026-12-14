@@ -16,7 +16,6 @@ aliases:
   - /docs/compared-with-original/running-blitz2/
   - /docs/compared-with-original/fixed-bugs/running-blitz2/
 anchorMoves:
-  latin1-outside-string: editor
   operators-and-numbers: expressions
   less-or-equal: expressions
   float-literals: expressions
@@ -586,9 +585,106 @@ Issue: [A name of more than 127 characters overwrote the compiler's data (#29)](
 
 ### Strings in the source {#strings-in-the-source}
 
-| What was wrong | Now | Issue |
-|---|---|---|
-| A Latin-1 character other than the umlauts, such as ß or é, could not reach a string, since the editor lost it. | The port's editor keeps it ([ß, é and other accented letters were lost](/docs/compared-with-original/editor/#latin1-in-strings)). It gives its byte in a string, a `Data$` or `Dc.b` string and a quoted constant; outside a string it is a "Syntax Error" ("Token Not Found" in AB3 mode). In AB3 mode, the Latin-1 characters in the strings and comments of an AmiBlitz3 text source give the bytes AmiBlitz3 gives them. | [#1018](https://github.com/fubar-coder/bb2-c/issues/1018) |
+#### ß, é and other accented letters were lost {#latin1-in-strings}
+
+Besides the umlauts ä ö ü Ä Ö Ü, the Amiga's character set, Latin-1, has
+many more letters and signs with codes of 128 and more: ß, é, à, ñ, °, £
+and others. The original editor could keep only the six umlauts. Any
+other of these characters was lost when you typed it, and in a text file
+it was taken for a keyword. A program could print such a character only
+through `Chr$`, for example `Chr$(223)` for ß.
+
+**What happened**
+
+Type this line into the original editor:
+
+```
+NPrint "Straße"
+```
+
+The ß does not appear, and the line reads `NPrint "Strae"`. The
+compiled program prints `Strae`.
+
+**With the port**
+
+The line keeps the ß, and the program prints `Straße`. The editor keeps
+every Latin-1 character in strings and comments, whether you type it,
+load it from a text file or paste it from a block, with "Tokenise" on or
+off. Saving as text writes the character's own byte, so a text file is
+saved as it was loaded. Search, the cursor, BLOCK TO DISK and PRINT
+treat such a character as the one character it stands for.
+
+The editor draws each of these characters as itself, in both font
+heights, also after scrolling sideways and after the screen is drawn
+again. The no-break space (code 160) is blank, and a control code from
+129 to 159, which a text file can contain, is a small hollow box. The
+umlauts keep the editor's own signs, except the ä of the 6 pixel font:
+the original's looks like an ö cut off at the bottom, so the port draws
+it as an a with two dots.
+
+The 8 pixel font takes its new signs from unscii-8 by viznut (public
+domain), the 6 pixel signs are drawn in the
+style of the editor's own font. This is how the editor shows the
+characters from code 160 on, the boxes, the umlauts and a line with
+`NPrint "Größe é £ ½"`, in the 8 pixel font:
+
+![Latin-1 characters in the editor, 8 pixel font](latin1-8px.png)
+
+and in the 6 pixel font:
+
+![Latin-1 characters in the editor, 6 pixel font](latin1-6px.png)
+
+In a tokenised source the editor stores such a character as a *literal
+character*: the byte `$90` followed by the character's code, two bytes
+like a token
+([Tokenised sources](/docs/how-blitz2-works/tokens/)).
+A line therefore holds at most 64 of them. A byte `$80` in a text file
+is not a Latin-1 character and becomes `?`.
+
+Outside a string and a comment, a literal character is an error: the
+compiler stops with "Syntax Error" at its line
+([An accented letter outside a string](#latin1-outside-string)).
+
+**With the original Blitz Basic 2**
+
+A source with literal characters is an ordinary tokenised source, with
+no header and no marker. The original compiler reads it and puts the
+same bytes into the strings. The original editor loads and saves it
+without loss, but it cannot type such a character. It shows each one as
+`?????`, or, with the userlib `literallib.obj` installed, as one sign in
+the colour of keywords.
+
+The port builds this userlib for the original Blitz Basic 2, in
+`build/amiga/variants/bb2-2.10/userlibs/literal/`. Copy it into a
+directory inside `blitz2:userlibs/`, such as `blitz2:userlibs/literal/`.
+It is library 33, which names the literal characters. It works only when
+no other library with the number 33 is loaded before it, so do not
+install it together with RIDosLib, one of the RWE userlibs, which has
+the same number
+([The RWE userlibs](/docs/blitz2-internals/rwe-userlibs/)).
+
+Issue: [Latin-1 characters in strings and comments (#1018)](https://github.com/fubar-coder/bb2-c/issues/1018).
+
+#### An accented letter outside a string {#latin1-outside-string}
+
+The original editor lost a Latin-1 letter other than the umlauts ä ö ü
+Ä Ö Ü, such as ß or é, as you typed it, so a name with it became another
+name without a message. The port's editor keeps the letter, and the
+compiler accepts it only in strings and comments.
+
+```
+; original: the editor makes the line caf=1 : NPrint caf
+; port:     "Syntax Error"
+café=1 : NPrint café
+```
+
+In the port such a letter in a name or as a statement stops the compiler
+with "Syntax Error" at its line; in AB3 mode the message is "Token Not
+Found". In a text file loaded into the original, the letter was taken for
+a keyword.
+
+**What to change:** write names with plain letters, and accented letters
+only in strings and comments.
 
 #### A `~` inside a string {#tilde-in-string}
 
