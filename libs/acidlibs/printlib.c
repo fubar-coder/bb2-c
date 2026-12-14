@@ -183,12 +183,14 @@ static_assert(sizeof pl == 0x234 - 0x1c6);
    of the smallest FFP numbers (2.7E-20 .. 1E-17, first digit at the 18th
    to 20th decimal) writes its 7 digits and a "0" up to buf2[51]; in the
    original these bytes are the first entry (1E19) of the table, and
-   numbers of 1E18 and more print wrong digits afterwards. */
+   numbers of 1E18 and more print wrong digits afterwards.
+   Read only by ffptoascii's assembler (used: GCC sees no C access), word
+   aligned for its word and long accesses. */
 static struct BL_PACKED ffpvars {
     UBYTE buf1[16];
     UBYTE buf2[52];
     UWORD tab[48][3];
-} fa = {
+} fa __attribute__((used, aligned(2))) = {
     .tab = {
 #define T(e, m) { (e), (UWORD)((m) >> 16), (UWORD)(m) }
         T(0x0040, 0x8ac72305), T(0x003c, 0xde0b6b3a), T(0x0039, 0xb1a2bc2f),
@@ -213,23 +215,14 @@ static struct BL_PACKED ffpvars {
 
 static_assert(sizeof fa == 0x9d4 - 0x872 + 2);
 
-#define FA_BASE  ((UBYTE *)&fa)
-#define FA_BUF1  (FA_BASE + offsetof(struct ffpvars, buf1))
-#define FA_BUF2  (FA_BASE + offsetof(struct ffpvars, buf2))
-#define FA_ONE   (FA_BASE + offsetof(struct ffpvars, tab[19]))  /* table entry 1E0 */
-
-/* word / long at a (word aligned) address */
-#define RDW(p) (*(const UWORD *)(p))
-#define RDL(p) (*(const ULONG *)(p))
-
 /* ------------------------------------------------------------- output */
 
 /* ALibJsr #inputoutputlib LSL 7+8: string to the current output, d0 =
-   what the handler returns (the length for strprint).  Inline in the
-   entries (Print, Str$) and in prtype1 (formatted numbers): the call may
-   change d2-d7/a2/a6, so every C function around one saves them; with
-   the number conversion free of calls, the entries save them once
-   (prtype1 saves them for its own work anyway). */
+   what the handler returns (the length for strprint).  Inline in Print's
+   entry and in prtype1 (formatted numbers): the call may change
+   d2-d7/a2/a6, so every C function around one saves them; with the
+   number conversion free of calls, the entry saves them once.  Str$ needs
+   no output call (wstr). */
 BL_ALWAYS_INLINE ULONG output(const UBYTE *s, ULONG len)
 {
     struct bl_regs r = { .d0 = len, .a0 = (ULONG)s };
@@ -239,170 +232,111 @@ BL_ALWAYS_INLINE ULONG output(const UBYTE *s, ULONG len)
 
 /* ------------------------------------------------------------- Format */
 
-/* ezchar - copy the literal characters of the format string up to the
-   next digit place ("#" or "0", not consumed): returns 0 (Z, "BEQ") at a
-   digit place, 1 (NE) when the format string is used up (d6 < 0).
-   d2 = minus flag (0 = number negative, -1 = not). */
-struct ez {
-    UBYTE *out;         /* a1: output (chars) */
-    UBYTE *form;        /* a2: format string */
-    UWORD left;         /* d6: characters left - 1 */
-    UWORD minus;        /* d2 */
-};
-
-static int ezchar(struct ez *z)
+/* fmtchars - the number a0 (d0 characters) formatted with the Format
+   string (formlen != 0, prtype2 tests it) into chars; returns the end of
+   the formatted characters (the original's a1: SUB.l a0,a1:MOVE.l a1,d0
+   is the length prtype2 outputs).  Word arithmetic as in the original.
+   The rounding, the digit counts, the sign and the overflow in C; the
+   loops over the format string in assembler, for speed (tests/perf
+   bstr.strfmt, #1403: in C, ezchar a function with its state in memory,
+   the Format part took 2.8 times the original's cycles): the leading
+   places ('leadloop, formlead of them), the "-" (#237) and 'dotrail (a
+   "." of the number skipped), the trailing places ('trailloop,
+   formtrail), the excess ('doexcess: a digit place there is passed over,
+   it consumes no character, as ezchar returns BEQ at it).  Each part
+   takes a literal character as ezchar does (the subroutine at 50:) and
+   ends with the format string used up (ezchar's SUBQ #1,d6:BMI 'noch,
+   'alldone).
+   Fixed (#235, #236): the digits are rounded first, to formtrail places
+   after the point: the digit behind the last place decides (>= '5' rounds
+   up), the carry runs to the front through the digits and, out of the
+   first digit, makes a new leading "1".  The text is cut behind the last
+   place (the trailing part never writes more).  The original rounds
+   afterwards, in the formatted characters, only if d3 != 0 (d3 is then
+   -(the number of integer digits), so a number below 1 was never
+   rounded), and it loses a carry out of the first digit (999.96 with
+   "####.#" -> " 000.0").  The rounding is done in place: the text is one
+   of printlib's own buffers (numbuff, ffptoascii's buf2), which the next
+   conversion writes anew; only a carry out of the first digit copies it
+   behind the new "1". */
+static __attribute__((noinline)) UBYTE *fmtchars(const UBYTE *numtext, ULONG len)
 {
-    for (;;) {
-        if ((WORD)--z->left < 0)                /* SUBQ #1,d6:BMI 'noch */
-            return 1;
-        switch (*z->form) {
-        case '#':
-        case '0':
-            return 0;
-        case '-':                               /* 'dominus */
-            *z->out++ = (WORD)z->minus >= 0 ? '-' : ' ';
-            z->form++;                          /* ezchar2 */
-            break;
-        case '+':                               /* 'doplus */
-            *z->out = '+';
-            if ((WORD)z->minus >= 0)
-                *z->out = '-';
-            z->out++;                           /* ezchar3 / MOVE.b (a1)+ */
-            z->form++;
-            break;
-        case '.':                               /* 'dopoint */
-            *z->out++ = '.';
-            z->form++;
-            break;
-        case ',':                               /* 'docomma */
-            if (z->out[-1] == ' ') {            /* 'ezspc */
-                *z->out++ = ' ';
-                z->form++;
-                break;
-            }
-            /* fall through */
-        default:
-            *z->out++ = *z->form++;
-            break;
-        }
-    }
-}
-
-/* fmtround - the digits of a number (no sign) rounded to `places` digits
-   after the point, for Format: the digit behind the last place decides
-   (>= '5' rounds up), the carry runs to the front through the digits and,
-   out of the first digit, makes a new leading "1".  The text is cut
-   behind the last place (the trailing loop of prtype1 never writes more).
-   Returns the text (num itself if nothing is cut), *len its length; buf
-   has room for a leading "1" and the cut text.
-   Fixed (#235, #236): the original rounds afterwards, in the formatted
-   characters, only if d3 != 0 (d3 is then -(the number of integer
-   digits), so a number below 1 was never rounded), and it loses a carry
-   out of the first digit (999.96 with "####.#" -> " 000.0"). */
-static const UBYTE *fmtround(UBYTE *buf, UWORD size, const UBYTE *num, UWORD *len,
-                             UWORD places)
-{
-    UWORD n = *len, point, cut, i;
-    UBYTE *q;
-
-    for (point = 0; point < n && num[point] != '.'; point++)
-        ;
-    cut = point + 1 + places;                   /* the first digit not printed */
-    if (point >= n || cut >= n || cut >= size)
-        return num;
-    for (i = 0; i < cut; i++)
-        buf[1 + i] = num[i];
-    *len = cut;
-    if (num[cut] < '5')
-        return buf + 1;
-    for (q = buf + cut; q > buf; q--) {
-        if (*q < '0' || *q > '9')
-            continue;
-        if (++*q <= '9')
-            return buf + 1;
-        *q = '0';
-    }
-    buf[0] = '1';
-    *len = cut + 1;
-    return buf;
-}
-
-/* prtype1 - the number a0 (d0 characters) formatted with the Format
-   string (formlen != 0, prtype2 tests it) into chars and output; the
-   length of the formatted characters is SUB.l a0,a1:MOVE.l a1,d0 (the
-   original returns it and prtype2 outputs).  Word arithmetic as in the
-   original.  The output is here and not in prtype2 so that the address of
-   chars is not in the argument loop of doprint: gcc keeps it there in a
-   register and builds the address of numbuff from it in two instructions
-   (move.w #32,a0 / add.l #pl+42,a0) instead of one lea (#1255). */
-static __attribute__((noinline)) ULONG prtype1(const UBYTE *numtext, ULONG len)
-{
-    struct ez z;
-    UWORD nchars, point, trail, n;
-    UWORD ldigits;                              /* d3: the leading digits */
+    UBYTE rounded[64];                          /* "1" and the rounded digits */
+    UBYTE *out = PL_CHARS;                      /* a1 */
+    const UBYTE *form = PL_FORM;                /* a2 */
+    UWORD nchars = len;
+    UWORD left = pl.formlen;                    /* d6: characters left */
+    UWORD ldigits;                              /* the leading digits */
+    UWORD trail;                                /* the trailing digits */
     UWORD lpad;                                 /* d3: leading spaces/zeros to write */
-    UWORD pos;                                  /* d5: the position counter */
-    UWORD over;                                 /* d5: the overflow */
-    UWORD count;                                /* d5: the lead/trail loop counter */
+    UWORD count;
+    UWORD neg = 0;                              /* the original's d2 = 0 */
     UWORD sign = 0;                             /* 1: a "-" of our own to place */
-    UBYTE rounded[64];                          /* the rounded digits (fmtround) */
-    UBYTE *out;
-    UBYTE *first = 0;                           /* the first digit of the number */
-    UBYTE *zero = 0;                            /* the first zero of a "0" place */
-    const UBYTE *p;
+    UWORD point, cut;
+    UBYTE c;
 
-    nchars = len;
-    point = 0xffff;                             /* pos of point */
-    z.minus = 0xffff;                           /* pos of minus */
     if (*numtext == '-') {
-        z.minus = 0;
+        neg = 1;
         numtext++;
         nchars--;
     }
-    numtext = fmtround(rounded, sizeof rounded, numtext, &nchars, pl.formtrail);
-    ldigits = 0;                               /* leading digits */
-    trail = 0;                                  /* trailing digits */
-    pos = 0;                                    /* pos counter */
-    n = nchars - 1;
-    p = numtext;
-    do {
-        if (*p == '.')
-            point = pos;
-        else {
-            ldigits++;
-            if ((WORD)point >= 0) {
-                ldigits--;
-                trail++;
+    for (point = 0; point < nchars && numtext[point] != '.'; point++)
+        ;
+    cut = point + 1 + pl.formtrail;             /* the first digit not printed */
+    if (point < nchars && cut < nchars && cut < sizeof rounded) {
+        UBYTE *q = (UBYTE *)numtext + cut;
+
+        nchars = cut;
+        if (*q >= '5') {
+            for (;;) {
+                if (q == numtext) {             /* the carry out of the first digit */
+                    q = rounded;
+                    *q++ = '1';
+                    for (count = 0; count < cut; count++)
+                        *q++ = numtext[count];
+                    numtext = rounded;
+                    nchars++;
+                    point++;
+                    break;
+                }
+                c = *--q;
+                if (c < '0' || c > '9')
+                    continue;
+                if (++c <= '9') {
+                    *q = c;
+                    break;
+                }
+                *q = '0';
             }
         }
-        p++;
-        pos++;
-    } while (--n != 0xffff);                    /* DBF d6,'loop */
-
-    /* OK, now we copy to 'chars' buffer. */
-    out = PL_CHARS;
-    z.form = PL_FORM;
-    z.left = pl.formlen;
+    }
+    /* the digits before and after the point ('loop: DBF d6 over all) */
+    ldigits = nchars;
+    trail = 0;
+    if (point < nchars) {
+        ldigits = point;
+        trail = nchars - point - 1;
+    }
 
     /* Fixed (#237): a negative number and a format without "-" or "+"
-       (which write the sign through ezchar): the "-" needs one leading
-       place (the original drops it: -7 with "###" -> "  7").  The places
-       are filled as for the magnitude, then the "-" replaces the first
-       zero of a "0" place or else the space in front of the number (" -7",
-       "-07" with "000", " -300" with "#,###").  If it does not fit, it
-       counts as the first excess character of the overflow. */
-    if (!z.minus) {
+       (which write the sign as literal characters): the "-" needs one
+       leading place (the original drops it: -7 with "###" -> "  7").  The
+       places are filled as for the magnitude, then the "-" replaces the
+       first zero of a "0" place or else the space in front of the number
+       (" -7", "-07" with "000", " -300" with "#,###").  If it does not
+       fit, it counts as the first excess character of the overflow. */
+    if (neg) {
         sign = 1;
-        for (n = 0; n < pl.formlen; n++)
-            if (PL_FORM[n] == '-' || PL_FORM[n] == '+')
+        for (count = 0; count < pl.formlen; count++)
+            if (PL_FORM[count] == '-' || PL_FORM[count] == '+')
                 sign = 0;
     }
 
-    /* Leading chars first.... */
     lpad = pl.formlead - ldigits;
     if ((WORD)(lpad - sign) < 0) {              /* Overflow! */
+        UWORD over = sign - lpad;               /* d5 */
+
         *out++ = '?';
-        over = sign - lpad;
         if (sign) {                             /* the "-" is dropped first */
             sign = 0;
             over--;
@@ -414,83 +348,162 @@ static __attribute__((noinline)) ULONG prtype1(const UBYTE *numtext, ULONG len)
            1234.5 with "##" -> "?  ") */
         lpad = 0;
     }
-    count = pl.formlead;
-    if (count) {
-        count--;
-        do {                                    /* 'leadloop */
-            z.out = out;
-            if (ezchar(&z))
-                goto alldone;
-            out = z.out;
-            if (*z.form++ == '#') {
-                if ((WORD)--lpad >= 0 || (WORD)--nchars < 0)
-                    *out++ = ' ';               /* 'putspc */
-                else {
-                    if (!first)
-                        first = out;
-                    *out++ = *numtext++;
-                }
-            } else {                            /* 'iszero */
-                if ((WORD)--lpad >= 0) {
-                    if (!zero)
-                        zero = out;
-                    *out++ = '0';               /* 'putzero */
-                } else if ((WORD)--nchars < 0)
-                    *out++ = ' ';               /* -> 'putspc */
-                else {
-                    if (!first)
-                        first = out;
-                    *out++ = *numtext++;
-                }
-            }
-        } while (--count != 0xffff);            /* DBF d5,'leadloop */
-    }
-    if (sign) {                                 /* Fixed (#237): the "-" */
-        UBYTE *q = first ? first : out;
 
-        if (zero)
-            q = zero + 1;
-        else
-            while (q > PL_CHARS && q[-1] != ' ')
-                q--;
-        if (q > PL_CHARS)
-            q[-1] = '-';
-    }
+    {
+        register const UBYTE *a0 __asm("a0") = numtext;
+        register UBYTE *a1 __asm("a1") = out;
+        register const UBYTE *a2 __asm("a2") = form;
+        register UWORD d1 __asm("d1") = nchars;
+        register UWORD d2 __asm("d2") = neg | sign << 8;
+        register UWORD d3 __asm("d3") = lpad;
+        register UWORD d4 __asm("d4") = trail;
+        register UWORD d5 __asm("d5") = pl.formlead;
+        register UWORD d6 __asm("d6") = left;
 
-    /* 'dotrail */
-    if ((WORD)--nchars >= 0) {
-        if (*numtext++ == '.')
-            goto askip;
-        numtext--;
+        __asm volatile(
+            "   moveq   #0,%%d7\n"              /* zero: the first "0" pad */
+            "   suba.l  %%a6,%%a6\n"            /* first: the first digit */
+            "   tst.w   %%d5\n"
+            "   jeq     20f\n"
+            /* 'leadloop */
+            "1: subq.w  #1,%%d6\n"              /* ezchar: SUBQ #1,d6:BMI 'noch */
+            "   jmi     40f\n"
+            "   move.b  (%%a2)+,%%d0\n"
+            "   cmp.b   #35,%%d0\n"             /* "#" */
+            "   jeq     2f\n"
+            "   cmp.b   #48,%%d0\n"             /* "0" */
+            "   jeq     5f\n"
+            "   jbsr    50f\n"                  /* a literal character */
+            "   jra     1b\n"
+            "2: subq.w  #1,%%d3\n"
+            "   jpl     4f\n"
+            "   subq.w  #1,%%d1\n"
+            "   jmi     4f\n"
+            "3: cmpa.w  #0,%%a6\n"              /* a digit */
+            "   jne     31f\n"
+            "   movea.l %%a1,%%a6\n"
+            "31:move.b  (%%a0)+,(%%a1)+\n"
+            "   jra     7f\n"
+            "4: move.b  #32,(%%a1)+\n"          /* 'putspc */
+            "   jra     7f\n"
+            "5: subq.w  #1,%%d3\n"              /* 'iszero */
+            "   jmi     6f\n"
+            "   tst.l   %%d7\n"
+            "   jne     51f\n"
+            "   move.l  %%a1,%%d7\n"
+            "51:move.b  #48,(%%a1)+\n"          /* 'putzero */
+            "   jra     7f\n"
+            "6: subq.w  #1,%%d1\n"
+            "   jmi     4b\n"
+            "   jra     3b\n"
+            "7: subq.w  #1,%%d5\n"
+            "   jne     1b\n"
+            /* Fixed (#237): the "-" (a6 = q) */
+            "20:cmp.w   #0x100,%%d2\n"
+            "   jcs     25f\n"
+            "   move.l  %%a6,%%d0\n"
+            "   jne     21f\n"
+            "   movea.l %%a1,%%a6\n"            /* q = first ? first : out */
+            "21:tst.l   %%d7\n"
+            "   jeq     22f\n"
+            "   movea.l %%d7,%%a6\n"            /* q = zero + 1 */
+            "   addq.w  #1,%%a6\n"
+            "   jra     23f\n"
+            "22:cmpa.l  #_pl+%c[chars],%%a6\n"  /* back to the space before */
+            "   jls     23f\n"
+            "   cmp.b   #32,-1(%%a6)\n"
+            "   jeq     23f\n"
+            "   subq.w  #1,%%a6\n"
+            "   jra     22b\n"
+            "23:cmpa.l  #_pl+%c[chars],%%a6\n"
+            "   jls     25f\n"
+            "   move.b  #45,-1(%%a6)\n"
+            /* 'dotrail: a "." of the number is skipped */
+            "25:subq.w  #1,%%d1\n"
+            "   jmi     26f\n"
+            "   cmp.b   #46,(%%a0)+\n"
+            "   jeq     27f\n"
+            "   subq.w  #1,%%a0\n"
+            "26:addq.w  #1,%%d1\n"              /* 'askip2 */
+            "27:move.w  _pl+%c[ftrail],%%d5\n"
+            "   jeq     30f\n"
+            /* 'trailloop */
+            "28:subq.w  #1,%%d6\n"
+            "   jmi     40f\n"
+            "   move.b  (%%a2)+,%%d0\n"
+            "   cmp.b   #35,%%d0\n"
+            "   jeq     29f\n"
+            "   cmp.b   #48,%%d0\n"
+            "   jeq     29f\n"
+            "   jbsr    50f\n"
+            "   jra     28b\n"
+            "29:subq.w  #1,%%d4\n"
+            "   jmi     291f\n"
+            "   subq.w  #1,%%d1\n"
+            "   jmi     291f\n"
+            "   move.b  (%%a0)+,(%%a1)+\n"
+            "   jra     292f\n"
+            "291:cmp.b  #35,%%d0\n"             /* 'putspc2 / 'putzero2 */
+            "   jne     293f\n"
+            "   moveq   #32,%%d0\n"
+            "293:move.b %%d0,(%%a1)+\n"
+            "292:subq.w #1,%%d5\n"
+            "   jne     28b\n"
+            /* 'doexcess: a digit place is not consumed */
+            "30:subq.w  #1,%%d6\n"
+            "   jmi     40f\n"
+            "   move.b  (%%a2),%%d0\n"
+            "   cmp.b   #35,%%d0\n"
+            "   jeq     30b\n"
+            "   cmp.b   #48,%%d0\n"
+            "   jeq     30b\n"
+            "   addq.w  #1,%%a2\n"
+            "   jbsr    50f\n"
+            "   jra     30b\n"
+            /* ezchar's literal character d0: "-" ('dominus), "+"
+               ('doplus), "," ('docomma: a space in the leading pad) */
+            "50:cmp.b   #45,%%d0\n"
+            "   jeq     52f\n"
+            "   cmp.b   #43,%%d0\n"
+            "   jeq     53f\n"
+            "   cmp.b   #44,%%d0\n"
+            "   jeq     54f\n"
+            "55:move.b  %%d0,(%%a1)+\n"
+            "   rts\n"
+            "52:moveq   #32,%%d0\n"
+            "   tst.b   %%d2\n"
+            "   jeq     55b\n"
+            "   moveq   #45,%%d0\n"
+            "   jra     55b\n"
+            "53:tst.b   %%d2\n"
+            "   jeq     55b\n"
+            "   moveq   #45,%%d0\n"
+            "   jra     55b\n"
+            "54:cmp.b   #32,-1(%%a1)\n"
+            "   jne     55b\n"
+            "   moveq   #32,%%d0\n"
+            "   jra     55b\n"
+            "40:\n"                             /* 'alldone */
+            : "+a"(a0), "+a"(a1), "+a"(a2), "+d"(d1), "+d"(d2), "+d"(d3),
+              "+d"(d4), "+d"(d5), "+d"(d6)
+            : [chars] "i"(offsetof(struct printvars, chars)),
+              [ftrail] "i"(offsetof(struct printvars, formtrail))
+            : "d0", "d7", "a6", "cc", "memory");
+        return a1;
     }
-    nchars++;                                   /* 'askip2 */
-askip:
-    count = pl.formtrail;
-    z.out = out;
-    if (count) {
-        count--;
-        do {                                    /* 'trailloop */
-            if (ezchar(&z))
-                goto alldone;
-            if (*z.form++ == '#') {
-                if ((WORD)--trail < 0 || (WORD)--nchars < 0)
-                    *z.out++ = ' ';             /* 'putspc2 */
-                else
-                    *z.out++ = *numtext++;
-            } else {
-                if ((WORD)--trail < 0 || (WORD)--nchars < 0)
-                    *z.out++ = '0';             /* 'putzero2 */
-                else
-                    *z.out++ = *numtext++;
-            }
-        } while (--count != 0xffff);
-    }
-    while (!ezchar(&z))                         /* 'doexcess: BSR ezchar:BEQ */
-        ;
-    /* (the original rounds here, in the formatted characters: fmtround) */
-alldone:
-    out = z.out;
-    return output(PL_CHARS, out - PL_CHARS);    /* SUB.l a0,a1:MOVE.l a1,d0 */
+}
+
+/* prtype1 - fmtchars, then the formatted characters to the output (the
+   original returns their length and prtype2 outputs).  The output is here
+   and not in prtype2 so that the address of chars is not in the argument
+   loop of doprint: gcc keeps it there in a register and builds the
+   address of numbuff from it in two instructions (move.w #32,a0 / add.l
+   #pl+42,a0) instead of one lea (#1255). */
+static __attribute__((noinline)) ULONG prtype1(const UBYTE *numtext, ULONG len)
+{
+    UBYTE *end = fmtchars(numtext, len);
+
+    return output(PL_CHARS, end - PL_CHARS);    /* SUB.l a0,a1:MOVE.l a1,d0 */
 }
 
 /* prtype2 - a0 = buffer, null terminated: its length, then output,
@@ -596,20 +609,19 @@ BLITZ_THUNK(printlib_codeinit, codeinit_c, "d0-d1/a0-a1");
 
 /* --------------------------------------------------- integer -> ASCII */
 
-/* makeval3 - d1+1 digits of d0 backwards before a0 (DIVU #10 per digit;
-   d0 keeps the quotient) */
-static UBYTE *makeval3(UBYTE *dst, ULONG *value, UWORD n)
+/* makeval3 - d1+1 digits of d0 backwards before a0: the original's loop
+   (DIVU #10:SWAP:OR #48:MOVE.b -(a0):CLR:SWAP:DBF), in assembler and
+   inline (#1403: in C a function of its own, its value through memory) */
+BL_ALWAYS_INLINE UBYTE *makeval3(UBYTE *dst, ULONG value, UWORD n)
 {
-    ULONG v = *value;
-
-    do {
-        v = bl_divu_w(v, 10);                   /* DIVU #10,d0 */
-        v = BL_SWAP(v);
-        v |= 48;                                /* OR #48,d0 */
-        *--dst = (UBYTE)v;
-        v = BL_SWAP(v & 0xffff0000);            /* CLR d0:SWAP d0 */
-    } while (--n != 0xffff);
-    *value = v;
+    __asm("0: divu    #10,%0\n"
+          "   swap    %0\n"
+          "   or.w    #48,%0\n"
+          "   move.b  %0,-(%1)\n"
+          "   clr.w   %0\n"
+          "   swap    %0\n"
+          "   dbf     %2,0b"
+          : "+d"(value), "+a"(dst), "+d"(n) : : "cc", "memory");
     return dst;
 }
 
@@ -617,7 +629,7 @@ static UBYTE *makeval3(UBYTE *dst, ULONG *value, UWORD n)
    string behind the digits ends the scan) */
 static UBYTE *makeval2(UBYTE *dst, ULONG value, UWORD n)
 {
-    dst = makeval3(dst, &value, n);
+    dst = makeval3(dst, value, n);
     while (*dst++ == '0')
         ;
     if (!*--dst)
@@ -716,7 +728,7 @@ static UBYTE *quick3(ULONG value)
             frac = 0;
             value += 0x10000;
         }
-        dst = makeval3(PL_NUMBUFFF, &frac, 3);
+        dst = makeval3(PL_NUMBUFFF, frac, 3);
         *--dst = '.';
         p = PL_NUMBUFFF;
         /* 'f0l: strip the trailing zeros, then the point if nothing is
@@ -749,181 +761,184 @@ static UBYTE *pquick2(ULONG value)
 
 /* ------------------------------------------------------- ffptoascii */
 
-/* ffptoascii (libincs:ffptoascii, from the binary) - FFP number d0 to a
-   null terminated string; mode = FloatMode (<0 fixed point, 0 guess, >0
-   exponent form).  Integer arithmetic only (no mathffp): 7 digits from
-   the table of powers of ten, rounding with $80 below the mantissa. */
+/* ffptoascii (libincs:ffptoascii, from the binary $658-$871) - FFP number
+   d0 to a null terminated string; mode = FloatMode (<0 fixed point, 0
+   guess, >0 exponent form).  Integer arithmetic only (no mathffp): 7
+   digits from the table of powers of ten, rounding with $80 below the
+   mantissa.
+   In assembler as the original's, for speed (tests/perf bstr.strfmt,
+   #1403): in C the digit loop (SUB.l:DBCS) and the fill of buf2 with
+   "0000" longs took 1.4 times the original's cycles.  Not taken over: the
+   "E+00" the original writes to buf1+10 before the digits and never uses
+   (the exponent form writes its own behind the digits; nothing reads
+   buf1 behind the string's end).  The offsets into fa are operands, so
+   buf2 keeps its 52 bytes (#241) and the table its place behind it. */
 static UBYTE *ffptoascii(ULONG value, UWORD mode)
 {
-    UBYTE *buf = FA_BUF1, *out, *start;
-    UBYTE *ten;
-    UBYTE b;
-    WORD bexp;
-    UWORD dexp;
-    UWORD eabs;                                 /* d2: |exponent| for "E+nn" */
-    UWORD etens;                                /* d2: the exponent's tens digit */
-    ULONG mant;                                 /* d0: the mantissa being reduced */
-    int i;
+    register ULONG d0 __asm("d0") = value;
+    register ULONG d1 __asm("d1") = mode;
+    register UBYTE *a0 __asm("a0");
 
-    if (!(UBYTE)value)                          /* TST.b d0:BNE */
-        value = 65;                             /* MOVEQ #65,d0 */
-    buf[0] = '+';                               /* MOVE #$2b2e,0(a0) */
-    buf[1] = '.';
-    b = (UBYTE)value;
-    if (b & 0x80)
-        buf[0] += 2;                            /* '-' */
-    b = (UBYTE)(b + b) ^ 0x80;                  /* ADD.b d1,d1:EOR.b #$80 */
-    mant = (value & ~0xffUL) | 0x80;            /* MOVE.b #$80,d0 */
-    bexp = (WORD)(BYTE)b >> 1;                  /* EXT d1:ASR #1,d1 */
-
-    /* find the power of ten <= the number: a3 -> entry, d3 = exponent+1 */
-    dexp = 1;
-    ten = FA_ONE;
-    if (bexp < (WORD)RDW(ten)) {
-        do {
-            ten += 6;
-            dexp--;
-        } while (bexp < (WORD)RDW(ten));
-        if (bexp != (WORD)RDW(ten))
-            goto found;
-    } else if (bexp > (WORD)RDW(ten)) {
-        do {
-            ten -= 6;
-            dexp++;
-        } while (bexp > (WORD)RDW(ten));
-        if (bexp != (WORD)RDW(ten))
-            goto next;
-    }
-    if (mant >= RDL(ten + 2))                   /* CMP.l 2(a3),d0:BCC */
-        goto found;
-next:
-    ten += 6;
-    dexp--;
-found:
-    /* "E+00" (computed, never used) */
-    buf[10] = 'E';
-    buf[11] = '+';
-    buf[12] = '0';
-    buf[13] = '0';
-    eabs = dexp;
-    if ((WORD)eabs < 0) {
-        eabs = -eabs;
-        buf[11] += 2;
-    }
-    if (eabs >= 10) {
-        buf[12] += 1;
-        eabs -= 10;
-    }
-    buf[13] |= (UBYTE)eabs;
-
-    /* 7 digits: subtract the power of ten, shifted to the number's
-       exponent, until it borrows */
-    out = buf + 2;
-    if ((LONG)mant >= 0 || !ten[5])             /* exact power: no rounding */
-        mant &= ~0xffUL;
-    for (i = 0; i < 7; i++) {
-        UWORD sh = bexp - RDW(ten);
-        ULONG power = RDL(ten + 2);
-        UWORD count = 9;
-        int borrow;
-
-        ten += 6;
-        sh &= 63;                               /* LSR.l d4,d5: count mod 64 */
-        power = sh >= 32 ? 0 : power >> sh;
-        for (;;) {                              /* SUB.l d5,d0:DBCS d4 */
-            borrow = mant < power;
-            mant -= power;
-            if (borrow || --count == 0xffff)
-                break;
-        }
-        if (!borrow)
-            count &= 0xff00;                    /* CLR.b d4 */
-        mant += power;
-        *out++ = (UBYTE)-(UBYTE)((UBYTE)count - 9) | '0';
-    }
-    *out++ = '0';
-
-    if ((WORD)mode < 0
-        || (mode == 0 && (dexp < 8 || dexp >= 0xfff8))) {
-        /* fixed point */
-        UBYTE *fixbuf = FA_BUF2;
-
-        fixbuf[25] = '0';
-        for (i = 0; i < 24; i++) {
-            fixbuf[i] = '0';
-            fixbuf[26 + i] = '0';
-        }
-        fixbuf[24] = '.';
-        buf = fixbuf + 24;
-        if ((WORD)dexp < 0)
-            buf++;
-        buf -= (WORD)dexp;                      /* SUBA.w d3,a0 */
-        out = FA_BUF1 + 2;
-        start = buf;
-        for (i = 0; i < 8; i++) {
-            if (*buf == '.')
-                buf++;
-            *buf++ = *out++;
-        }
-        if (buf >= fixbuf + 25) {               /* CMPA.l #$89b,a0:BCS */
-            for (;;) {                          /* strip trailing zeros */
-                if (*--buf != '0')
-                    break;
-                *buf = 0;
-            }
-            if (*buf != '.') {
-                *++buf = 0;
-                goto sign;
-            }
-            if (!(buf > start)) {               /* 0: "0" without sign */
-                buf[0] = '0';
-                buf[1] = 0;
-                return buf;
-            }
-        }
-        fixbuf[24] = 0;                         /* integer only */
-sign:
-        buf = start;
-        if (buf >= fixbuf + 24)                 /* nothing before the point */
-            buf = fixbuf + 24;
-        *--buf = FA_BUF1[0];
-        if (*buf != '-')
-            buf++;
-        return buf;
-    }
-
-    /* exponent form: d.dddddd without trailing zeros, E+-n */
-    buf = FA_BUF1;
-    buf[1] = buf[2];
-    buf[2] = '.';
-    while (*--out == '0')
-        ;
-    if (*out++ == '.') {
-        out--;
-        if (buf[1] == '0')
-            goto term;
-    }
-    dexp--;
-    *out++ = 'E';
-    *out++ = '+';
-    if ((WORD)dexp < 0) {
-        out[-1] = '-';
-        dexp = -dexp;
-    }
-    {
-        ULONG q = bl_divu_w(dexp, 10);          /* MOVEQ #0,d2:MOVE d3,d2:DIVU */
-
-        etens = (UWORD)q;
-        if (etens)
-            *out++ = etens + '0';
-        dexp -= etens * 10;
-        *out++ = dexp + '0';
-    }
-term:
-    *out = 0;
-    if (*buf != '-')
-        buf++;
-    return buf;
+    __asm volatile(
+        "   lea     _fa,%%a0\n"                 /* buf1 */
+        "   tst.b   %%d0\n"
+        "   jne     0f\n"
+        "   moveq   #65,%%d0\n"
+        "0: move.w  #0x2b2e,(%%a0)\n"           /* "+." */
+        "   move.w  %%d1,-(%%sp)\n"             /* the mode */
+        "   move.b  %%d0,%%d1\n"
+        "   jpl     1f\n"
+        "   addq.b  #2,(%%a0)\n"                /* "-" */
+        "1: add.b   %%d1,%%d1\n"
+        "   move.b  #0x80,%%d0\n"
+        "   eor.b   %%d0,%%d1\n"
+        "   ext.w   %%d1\n"
+        "   asr.w   #1,%%d1\n"                  /* d1 = binary exponent */
+        /* the power of ten <= the number: a2 -> entry, d3 = exponent+1 */
+        "   moveq   #1,%%d3\n"
+        "   lea     _fa+%c[one],%%a2\n"
+        "   cmp.w   (%%a2),%%d1\n"
+        "   jlt     5f\n"
+        "   jgt     4f\n"
+        "2: cmp.l   2(%%a2),%%d0\n"
+        "   jcc     6f\n"
+        "3: addq.w  #6,%%a2\n"
+        "   subq.w  #1,%%d3\n"
+        "   jra     6f\n"
+        "4: subq.w  #6,%%a2\n"
+        "   addq.w  #1,%%d3\n"
+        "   cmp.w   (%%a2),%%d1\n"
+        "   jgt     4b\n"
+        "   jeq     2b\n"
+        "   jra     3b\n"
+        "5: addq.w  #6,%%a2\n"
+        "   subq.w  #1,%%d3\n"
+        "   cmp.w   (%%a2),%%d1\n"
+        "   jlt     5b\n"
+        "   jeq     2b\n"
+        /* 7 digits: subtract the power of ten, shifted to the number's
+           exponent, until it borrows */
+        "6: moveq   #6,%%d2\n"
+        "   lea     2(%%a0),%%a1\n"
+        "   tst.l   %%d0\n"
+        "   jpl     7f\n"
+        "   tst.b   5(%%a2)\n"
+        "   jne     8f\n"
+        "7: clr.b   %%d0\n"                     /* exact power: no rounding */
+        "8: move.w  %%d1,%%d4\n"
+        "   sub.w   (%%a2)+,%%d4\n"
+        "   move.l  (%%a2)+,%%d5\n"
+        "   lsr.l   %%d4,%%d5\n"
+        "   moveq   #9,%%d4\n"
+        "9: sub.l   %%d5,%%d0\n"
+        "   dbcs    %%d4,9b\n"
+        "   jcs     10f\n"
+        "   clr.b   %%d4\n"
+        "10:add.l   %%d5,%%d0\n"
+        "   sub.b   #9,%%d4\n"
+        "   neg.b   %%d4\n"
+        "   or.b    #48,%%d4\n"
+        "   move.b  %%d4,(%%a1)+\n"
+        "   dbf     %%d2,8b\n"
+        "   move.b  #48,(%%a1)+\n"
+        "   move.w  (%%sp)+,%%d1\n"
+        "   jmi     20f\n"
+        "   jne     11f\n"
+        "   cmp.w   #8,%%d3\n"
+        "   jcs     20f\n"
+        "   cmp.w   #-8,%%d3\n"
+        "   jcc     20f\n"
+        /* exponent form: d.dddddd without trailing zeros, E+-n */
+        "11:move.b  2(%%a0),1(%%a0)\n"
+        "   move.b  #46,2(%%a0)\n"
+        "12:cmp.b   #48,-(%%a1)\n"
+        "   jeq     12b\n"
+        "   cmp.b   #46,(%%a1)+\n"
+        "   jne     13f\n"
+        "   subq.w  #1,%%a1\n"
+        "   cmp.b   #48,1(%%a0)\n"
+        "   jeq     15f\n"
+        "13:subq.w  #1,%%d3\n"
+        "   move.b  #69,(%%a1)+\n"
+        "   move.b  #43,(%%a1)+\n"
+        "   tst.w   %%d3\n"
+        "   jpl     14f\n"
+        "   move.b  #45,-1(%%a1)\n"
+        "   neg.w   %%d3\n"
+        "14:moveq   #0,%%d2\n"
+        "   move.w  %%d3,%%d2\n"
+        "   divu    #10,%%d2\n"
+        "   tst.w   %%d2\n"
+        "   jeq     141f\n"
+        "   move.w  %%d2,%%d1\n"
+        "   add.w   #48,%%d1\n"
+        "   move.b  %%d1,(%%a1)+\n"
+        "141:lsl.w  #1,%%d2\n"
+        "   move.w  %%d2,%%d1\n"
+        "   lsl.w   #2,%%d2\n"
+        "   add.w   %%d1,%%d2\n"
+        "   sub.w   %%d2,%%d3\n"
+        "   add.w   #48,%%d3\n"
+        "   move.b  %%d3,(%%a1)+\n"
+        "15:clr.b   (%%a1)\n"
+        "   cmp.b   #45,(%%a0)\n"
+        "   jeq     29f\n"
+        "   addq.w  #1,%%a0\n"
+        "   jra     29f\n"
+        /* fixed point: the digits into "000...000.000...000" */
+        "20:lea     _fa+%c[b2],%%a0\n"
+        "   lea     _fa+%c[b2]+26,%%a1\n"
+        "   moveq   #5,%%d1\n"
+        "   move.l  #0x30303030,%%d2\n"
+        "   move.b  %%d2,-1(%%a1)\n"
+        "21:move.l  %%d2,(%%a0)+\n"
+        "   move.l  %%d2,(%%a1)+\n"
+        "   dbf     %%d1,21b\n"
+        "   move.b  #46,(%%a0)\n"               /* the point at buf2+24 */
+        "   tst.w   %%d3\n"
+        "   jpl     22f\n"
+        "   addq.w  #1,%%a0\n"
+        "22:suba.w  %%d3,%%a0\n"
+        "   lea     _fa+2,%%a1\n"
+        "   move.l  %%a0,-(%%sp)\n"             /* the start */
+        "   moveq   #7,%%d1\n"
+        "23:cmp.b   #46,(%%a0)\n"
+        "   jne     24f\n"
+        "   addq.w  #1,%%a0\n"
+        "24:move.b  (%%a1)+,(%%a0)+\n"
+        "   dbf     %%d1,23b\n"
+        "   cmpa.l  #_fa+%c[b2]+25,%%a0\n"
+        "   jcs     27f\n"                      /* integer only */
+        "25:cmp.b   #48,-(%%a0)\n"              /* strip trailing zeros */
+        "   jne     26f\n"
+        "   clr.b   (%%a0)\n"
+        "   jra     25b\n"
+        "26:cmp.b   #46,(%%a0)\n"
+        "   jeq     261f\n"
+        "   addq.w  #1,%%a0\n"
+        "   clr.b   (%%a0)\n"
+        "   jra     28f\n"
+        "261:cmpa.l (%%sp),%%a0\n"
+        "   jhi     27f\n"
+        "   addq.w  #4,%%sp\n"                  /* 0: "0" without sign */
+        "   move.b  #48,(%%a0)\n"
+        "   clr.b   1(%%a0)\n"
+        "   jra     29f\n"
+        "27:clr.b   _fa+%c[b2]+24\n"
+        "28:move.l  (%%sp)+,%%a0\n"             /* the sign */
+        "   cmpa.l  #_fa+%c[b2]+24,%%a0\n"
+        "   jcs     281f\n"
+        "   lea     _fa+%c[b2]+24,%%a0\n"       /* nothing before the point */
+        "281:move.b _fa,-(%%a0)\n"
+        "   cmp.b   #45,(%%a0)\n"
+        "   jeq     29f\n"
+        "   addq.w  #1,%%a0\n"
+        "29:\n"
+        : "+d"(d0), "+d"(d1), "=a"(a0)
+        : [one] "i"(offsetof(struct ffpvars, tab[19])),
+          [b2] "i"(offsetof(struct ffpvars, buf2))
+        : "d2", "d3", "d4", "d5", "a1", "a2", "cc", "memory");
+    return a0;
 }
 
 /* pfloat2 - FloatMode, or always fixed point with a Format string */
@@ -1046,11 +1061,39 @@ BLITZ_ASM_BLOCK(strprint,
         "   subq.l  #1,a3\n"
         "   rts\n");
 
-/* wstr - the value d2 of type (popped) as Print would output it */
+/* setout - inputoutputlib's dosetout: a0 = the handler, d0 = the previous
+   one.  It changes d0 only (the original's code; the port's keeps d1/a0/a1
+   and, as C, d2-d7/a2-a6), so the call declares d1/a0/a1 changed and not
+   the registers BLITZ_ALIBJSR assumes for any library: Str$ then saves
+   no registers around it (#1403). */
+BL_ALWAYS_INLINE ULONG setout(void (*handler)(void))
+{
+#ifndef BL_CODE_MODEL
+    register ULONG d0 __asm("d0");
+    register void (*a0)(void) __asm("a0") = handler;
+
+    __asm volatile("jsr _blitz_tok+%c2"
+        : "=d"(d0), "+a"(a0) : "i"(BL_TOKVAL(TOK_setout, 0))
+        : "d1", "a1", "cc", "memory");
+    return d0;
+#else
+    struct bl_regs r = { .a0 = (ULONG)handler };
+
+    return BLITZ_ALIBJSR(TOK_setout, r);
+#endif
+}
+
+/* wstr - the value d2 of type (popped) as Print would output it.  The
+   characters go to a3 here, as dooutstring1 would pass them to strprint,
+   the handler Str$ has installed (stprint2: the length, then the
+   characters): #1403, no output call, so only the registers of the
+   conversion are saved */
 BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
 {
     const UBYTE *sp = args;
     UWORD type = BL_POPW(sp);
+    const UBYTE *s, *e;
+    UBYTE *d, c;
 
     if (type == 7) {
         /* Fixed (#242): a string (its length popped after the type) is
@@ -1063,7 +1106,22 @@ BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
         blitz_string = (UBYTE *)value + len;
         return len;
     }
-    return prtype2(numtext(type, value));
+    s = numtext(type, value);
+    d = blitz_string;
+    if (pl.formlen) {                           /* prtype2, prtype1 */
+        e = s;
+        while (*e++)
+            ;
+        e = fmtchars(s, e - s - 1);
+        s = PL_CHARS;
+        while (s < e)
+            *d++ = *s++;
+    } else
+        while ((c = *s++))
+            *d++ = c;
+    value = d - blitz_string;
+    blitz_string = d;
+    return value;
 }
 
 /**
@@ -1086,14 +1144,11 @@ BL_ALWAYS_INLINE ULONG wstr(ULONG value, const UBYTE *args)
  */
 ULONG BLITZ_ROUTINE dostrstr(ULONG v BL_REG(d0), const UBYTE *args BL_REG(a2))
 {
-    struct bl_regs r = { .a0 = (ULONG)strprint };
-    struct bl_regs r2 = { 0 };                  /* (not r: no d1/a1 kept) */
     ULONG old, len;
 
-    old = BLITZ_ALIBJSR(TOK_setout, r);
+    old = setout(strprint);
     len = wstr(v, args);
-    r2.a0 = old;
-    BLITZ_ALIBJSR(TOK_setout, r2);
+    setout((void (*)(void))old);
     return len;
 }
 

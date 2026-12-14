@@ -1073,6 +1073,13 @@
 # (46700 -> 21627), redocolsplit 31458.2 -> 13389.9 (31777 -> 13527),
 # coppermove 401.7 -> 167.1 (409 -> 172): 0.66, 0.53 and 0.60 of the
 # original.
+# printlib's ffptoascii, the Format loops and makeval's DIVU loop in
+# assembler, Str$ without the output call through inputoutputlib
+# (#1403): from two runs of ctest --preset perf, bstr.strq 5088.9 ->
+# 3851.1 (5143 -> 3893), bstr.strfmt 13945.5 -> 7174.8 (14090 -> 7250),
+# bstr.str 3916.4 -> 3278.0 (3959 -> 3314), bgfx.printq 18063.6 (budget
+# 18729 -> 18248), bgfx.printf 18877.6 (budget 21258 -> 19070): 0.96,
+# 0.95, 0.79, 0.91 and 0.91 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1224,8 +1231,8 @@ bgfx.copybitmap           376154   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
 bgfx.showf                   629      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
 bgfx.showb                   653      654.1  ShowB 6,8,8
 bgfx.shapespritehit          377      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
-bgfx.printq                18729    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
-bgfx.printf                21258    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
+bgfx.printq                18248    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
+bgfx.printf                19070    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
 bgfx.show                     578      589.4  Show 0
 bgfx.showxy                   604      595.9  Show 0,8,8
 bgfx.rgb                     181~3      178.8  RGB 1,15,0,0
@@ -1418,7 +1425,7 @@ bstr.asg_s                   1227     1367.5  r$=a$
 bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
-bstr.str                     3959     4131.5  r$=Str$(a)
+bstr.str                     3314     4131.5  r$=Str$(a)
 bstr.val                     1633     1927.0  c=Val(n$)
 bstr.len                       65      731.0  c=Len(a$)
 bstr.chr                      411      411.0  r$=Chr$(65)
@@ -1457,8 +1464,8 @@ bstr.centre                  2955     2902.4  r$=Centre$(a$,30)
 bstr.mkl                      643      619.1  r$=Mkl$(a)
 bstr.cvl                      592      652.0  c=Cvl(ml$) (ml$=Mkl$(123456))
 bstr.peeks                   1372     1429.7  r$=Peeks$(p,20)
-bstr.strq                    5143     3998.4  r$=Str$(q) (q.q=1234.5678)
-bstr.strfmt                 14090     7518.2  r$=Str$(f) (f.f=1234.5678, Format "#####.##")
+bstr.strq                    3893     3998.4  r$=Str$(q) (q.q=1234.5678)
+bstr.strfmt                  7250     7518.2  r$=Str$(f) (f.f=1234.5678, Format "#####.##")
 bstr.sortw                  66826    70382.3  Sort sw() (201 Words, sorted after the first call)
 bstr.sorts                 280278   186391.6  Sort ss$() (51 strings of 8 to 9 characters, sorted after the first call)
 bstr.previtem                 230      227.9  LastItem ll() : While PrevItem(ll()) : Wend (per PrevItem, 50 per iteration)
