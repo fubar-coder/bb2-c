@@ -3,7 +3,7 @@ title: Keys and menus at a glance
 description: Every menu item of the editor with its shortcut, every key of the
   text and the function keys, in tables for looking things up.
 sidebar:
-  order: 6
+  order: 7
 next:
   link: /docs/how-blitz2-works/
   label: How blitz2 works

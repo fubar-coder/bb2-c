@@ -151,41 +151,22 @@ To have `blitz2:` after every start, put the `Assign` line into the file
 
 blitz2 also looks for a debugger module, `blitz2:defaultdbug`, a program
 that shows runtime errors of a program run from the editor and lets you
-look at it. blitz2 loads it at the first COMPILE AND RUN with runtime
-error checking on. The build does not make it, and blitz2 runs without
-it; but then a program run from the editor with runtime error checking on
-stops at its first runtime error without any message.
+step through it ([The debugger](/docs/editor/debugger/)). blitz2 loads it
+at the first COMPILE AND RUN with runtime error checking on. blitz2
+runs without it; but then a program run from the editor with runtime error
+checking on stops at its first runtime error without any message.
 
-You can build the module with the port itself, from its Blitz Basic
-source in the archive of the original sources:
+The build makes the module, but in a directory of its own,
+`build/amiga/programs/defaultdbug/`. Copy it into the `blitz2`
+directory on the host, in the repository:
 
-<Steps>
+```
+cp build/amiga/programs/defaultdbug/defaultdbug build/amiga/blitz2/
+```
 
-1. ### Fetch the original sources
-
-   On the host, in the repository:
-
-   ```
-   cmake -P cmake/fetch-originals.cmake
-   ```
-
-   The source is then `archive/aminet/amibl2src/bblibsrc/dhandler.bb2`,
-   with its `.xtra` file.
-
-1. ### Compile it in the emulator
-
-   Make that directory visible in the emulator, for example as a third drive
-   `ORIG:`, and compile the source into the `blitz2` directory:
-
-   ```
-   Cd ORIG:
-   blitz2:blitz2-compiler -s dhandler.bb2 -e blitz2:defaultdbug
-   ```
-
-</Steps>
-
-The next start of blitz2 loads it. LOAD DEBUG MODULE in the editor's
-COMPILER menu loads a module from another place, also while blitz2 runs.
+The next COMPILE AND RUN with runtime error checking loads it, also when
+blitz2 is already running. LOAD DEBUG MODULE in the editor's COMPILER
+menu loads a module from another place.
 
 ## If it does not start
 

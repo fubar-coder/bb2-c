@@ -79,15 +79,16 @@ index out of range. What happens then depends on the debugger module
 ([The debugger module](/docs/introduction/emulator/#the-debugger-module)):
 
 * **With the debugger module**, the program stops and the debugger shows
-  the error:
+  the error and the line that caused it, here for another program:
 
   ![The debugger reports an error](debugger.png)
 
 * **Without it**, the program simply ends at the error, without a message.
 
 Change the option in **COMPILER OPTIONS**, the switch **Runtime Error
-Debugger**, or build the debugger module as described on the previous
-page.
+Debugger**, or copy the debugger module into the blitz2 directory as
+described on the previous page. What the debugger can do besides
+showing the error is on the page [The debugger](/docs/editor/debugger/).
 
 ## Saving and loading
 

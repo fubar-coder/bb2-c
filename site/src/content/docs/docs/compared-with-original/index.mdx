@@ -56,7 +56,9 @@ against the original yourself.
   the original compiled is never given a new meaning. It also compiles
   `Int`, `Frac`, `Len` and `Asc` faster where it can, with the same
   results. `LoadShape` loads animations that the original stopped with
-  an error.
+  an error. The debugger module is the port's own, with the original's
+  gadgets and a few additions
+  ([The debugger](/docs/editor/debugger/#differences-from-the-original)).
 * **Memory and the library files.** blitz2 leaves the code of
   `acidlibs` and the help texts of `acidlibs` and `deflibs` in their
   files and reads them when a compile or the HELP key needs them

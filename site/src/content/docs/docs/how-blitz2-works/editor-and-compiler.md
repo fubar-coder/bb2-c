@@ -112,14 +112,16 @@ How the error is shown depends on how the program runs:
 
 * **Run from the editor**, the program is connected to the debugger
   module `blitz2:defaultdbug`, a program of its own that runs beside
-  yours and reports its errors. blitz2 loads it at the first COMPILE AND
-  RUN with runtime error checking and keeps it from then on; CREATE
-  EXECUTABLE does not load it. Without the file, the program runs
+  yours, reports its errors and lets you step through it
+  ([The debugger](/docs/editor/debugger/)). blitz2 loads it at the first
+  COMPILE AND RUN with runtime error checking and keeps it from then on;
+  CREATE EXECUTABLE does not load it. Without the file, the program runs
   without a debugger, and the next such compile looks for the file
   again. LOAD DEBUG MODULE replaces the module with another one. The
-  build of the BB2 C port does not make a debugger module;
+  build of the BB2 C port makes the module, but not in the blitz2
+  directory;
   [The debugger module](/docs/introduction/emulator/#the-debugger-module)
-  shows how to compile one with the port.
+  shows where to copy it.
 * **As an executable**, the program gets a small error handler instead:
   it shows the error text in a requester and ends the program. Such an
   executable does not need the debugger module.
