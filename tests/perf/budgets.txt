@@ -1098,6 +1098,10 @@
 # bytes on by longs or 8 bytes per pass, as Mid$ and Right$) instead of
 # the byte loop movestr (#1402): from five runs of ctest -R perf_bstr,
 # bstr.striplead 2859.6 -> 2208.7 (2892 -> 2234): 0.96 of the original.
+# gameiolib's Gameb as an assembler entry in the original's form, each bit
+# taken with AND/SUB/ADDX before the clock pulse instead of AND/BNE/BSET
+# after it (#1397): from five runs of ctest -R perf_binput, gameb 3858.7
+# -> 2094.7 (3901 -> 2119): 0.97 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1270,7 +1274,7 @@ binput.mousexspeed             92       87.2  c=MouseXSpeed
 binput.sound                11210    11552.2  Sound 0,1
 binput.volume                 210      278.7  Volume 1,32
 binput.loopsound            11207    11552.2  LoopSound 0,1
-binput.gameb                 3901     2165.3  c=Gameb(1)
+binput.gameb                 2119     2165.3  c=Gameb(1)
 binput.mouseyspeed             92       87.7  c=MouseYSpeed
 binput.blitzkey               204      195.6  c=BlitzKey
 blist.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)

@@ -32,15 +32,14 @@
  * the upper word of d0 is the one of Joyy's MOVEQ (-1 -> $FFFF).
  * Registers: Joyx, Joyy, Joyr and Joyb are assembler entries that change
  * d0 and d1 only (Joyb only d0; the original's Joyy also changes d2,
- * Joyr d2-d3); Gameb is the C function (BLITZ_ALIAS), it keeps what the
- * register rule needs (docs/libs/deviations.md, "Register
- * preservation"; the original changes d0-d4/a0-a1, GCC keeps d2-d4).
+ * Joyr d2-d3); Gameb is an assembler entry that changes d0-d4/a0-a1 as
+ * the original.
  */
 #include "blitzlib.h"
 
 /* entry points (assembler / aliases, defined below) */
-void _joyx(void), _joyy(void), _joyr(void), _joyb(void), _joychk(void);
-ULONG BLITZ_ROUTINE _gameb(UWORD port BL_REG(d0));
+void _joyx(void), _joyy(void), _joyr(void), _joyb(void), _gameb(void);
+void _joychk(void);
 
 /* !libheader{#gameiolib,0,0,0,errors} */
 BLITZ_LIBHEADER(LIB_gameiolib, 0, BL_NORET, 0, BLITZ_ERROR_AREA);
@@ -78,13 +77,6 @@ BLITZ_NAME("Gameb", "(Port)");
 BLITZ_LIBFIN();
 
 /* ***** CODE SECTION ***** */
-
-#define JOY0DAT (*(volatile UWORD *)0xdff00a)
-#define JOY1DAT (*(volatile UWORD *)0xdff00c)
-#define POTGOR  (*(volatile UWORD *)0xdff016)
-#define POTGORH (*(volatile UBYTE *)0xdff016)   /* BTST #n,$DFF016: high byte */
-#define POTGO   (*(volatile UWORD *)0xdff034)
-#define CIAAPRA ((volatile UBYTE *)0xbfe001)    /* +$200 = DDRA */
 
 /* Joyx, Joyy, Joyr and Joyb are assembler entries: a game calls them once
    or more per frame, and as C functions they cost 20 to 340 cycles more
@@ -224,50 +216,81 @@ BLITZ_ASM_ROUTINE(_joyb,
  * 0 (the DBF of the port 0 loop jumps into the loop of port 1).
  * Errors (debugger): Port must be 0 or 1.
  *
- * @param port  d0: the port (0 or anything else = 1)
- * @return d0: 1 play/pause, 2 reverse, 4 forward, 8 green, 16 yellow,
- *         32 red, 64 blue (a bit is set when the line is low)
+ * An assembler entry in the original's form (a loop per port, the same
+ * CIA accesses and delay), except for how a bit is taken: the original
+ * tests the line after the clock pulse (AND d4,d2:BNE:BSET d1,d0); here
+ * AND.w d4,d2:SUB.w d4,d2 sets X when the line is low and ADDX.b d0,d0
+ * shifts it in, before the pulse (BSET/BCLR leave X as it is), so the
+ * first bit read ends in bit 6 as with BSET d1,d0.  The CIA accesses
+ * keep to the E clock (one per 10 cycles at best): the work between the
+ * pulse and the next delay read is only the DBF, one E cycle less than
+ * the original's AND/BNE/DBF; the pulse comes 12 cycles later after the
+ * POTGOR read (the delays only grow).  In C (no thunk, the CIA base in a
+ * register, the delay reads unrolled) the loop came to the original's
+ * time at best: GCC adds a second loop counter or a shift between the
+ * CIA accesses, each an E cycle per bit, and has no ADDX.
+ *
+ * In:  d0.w the port (0 or anything else = 1)
+ * Out: d0 1 play/pause, 2 reverse, 4 forward, 8 green, 16 yellow, 32
+ *      red, 64 blue (a bit is set when the line is low); changes
+ *      d0-d4/a0-a1 as the original
  */
-ULONG BLITZ_ROUTINE _gameb(UWORD port BL_REG(d0))
-{
-    volatile UBYTE *ciapra = CIAAPRA;           /* a0 */
-    UWORD potmask;                              /* d4: the DATxY bit */
-    UWORD potexit;                              /* POTGO at the end */
-    UBYTE bit;
-    ULONG buttons = 0;                          /* d0 */
-    WORD bitnum = 6;                            /* d1 */
-    int i;
+BLITZ_ASM_ROUTINE(_gameb,
+"   lea     0xbfe001,a0\n"              /* CIAA PRA, +$200 DDRA */
+"   lea     0xdff016,a1\n"              /* POTGOR */
+"   tst.w   d0\n"
+"   beq.s   2f\n"
+"   moveq   #7,d3\n"                    /* port 1: fire = PRA bit 7 */
+"   move.w  #0x4000,d4\n"               /* DATRY */
+"   bset    d3,0x200(a0)\n"
+"   bclr    d3,(a0)\n"
+"   move.w  #0x2000,0xdff034\n"         /* POTGO */
+"   moveq   #6,d1\n"
+"   moveq   #0,d0\n"
+"0: tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   move.w  (a1),d2\n"
+"   and.w   d4,d2\n"
+"   sub.w   d4,d2\n"                    /* X = 1: the line is low */
+"   addx.b  d0,d0\n"
+"   bset    d3,(a0)\n"
+"   bclr    d3,(a0)\n"
+"   dbf     d1,0b\n"
+"   move.w  #0x3000,0xdff034\n"
+"   bclr    d3,0x200(a0)\n"
+"   rts\n"
+"2: moveq   #6,d3\n"                    /* port 0: fire = PRA bit 6 */
+"   move.w  #0x0400,d4\n"               /* DATLY */
+"   bset    d3,0x200(a0)\n"
+"   bclr    d3,(a0)\n"
+"   move.w  #0x0200,0xdff034\n"
+"   moveq   #6,d1\n"
+"   moveq   #0,d0\n"
+"1: tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   tst.b   (a0)\n"
+"   move.w  (a1),d2\n"
+"   and.w   d4,d2\n"
+"   sub.w   d4,d2\n"
+"   addx.b  d0,d0\n"
+"   bset    d3,(a0)\n"
+"   bclr    d3,(a0)\n"
+"   dbf     d1,1b\n"
+"   move.w  #0x0300,0xdff034\n"         /* Fixed (#415) */
+"   bclr    d3,0x200(a0)\n"
+"   rts");
 
-    if (port) {
-        bit = 1 << 7;
-        potmask = 0x4000;
-        potexit = 0x3000;
-        ciapra[0x200] |= bit;
-        *ciapra &= ~bit;
-        POTGO = 0x2000;
-    } else {
-        bit = 1 << 6;
-        potmask = 0x0400;
-        potexit = 0x0300;                       /* Fixed (#415) */
-        ciapra[0x200] |= bit;
-        *ciapra &= ~bit;
-        POTGO = 0x0200;
-    }
-    do {
-        UWORD pot;                              /* d2 */
-
-        for (i = 0; i < 8; i++)         /* TST.b (a0) x 8: delay */
-            (void)*ciapra;
-        pot = POTGOR;
-        *ciapra |= bit;
-        *ciapra &= ~bit;
-        if (!(pot & potmask))
-            buttons |= 1UL << bitnum;
-    } while (--bitnum >= 0);            /* DBF d1 */
-    POTGO = potexit;                    /* Fixed (#415): $0300 for port 0 */
-    ciapra[0x200] &= ~bit;
-    return buttons;
-}
 
 /* -------------------------------------------- errors (debugger only) */
 
