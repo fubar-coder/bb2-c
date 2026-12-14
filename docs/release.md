@@ -18,8 +18,11 @@ Each is its own piece of work, named here and not repeated. State of
 | Work | Decision | State |
 |---|---|---|
 | The `BUG(orig)` markers follow the issues (round rule (5), "Ja, sollte bereinigt werden") | before | done 2026-12-05: `c76246bf7`, `fc03fab8f`, `e76c64a2c` |
-| #1280 (`inject track` reports blocks another task freed as left) | before (the user, 2026-12-13: "#1280 vor dem Release") | open |
-| `openspec/changes/coverage-ted-libs` (coverage of TED and the Blitz libraries) | directly before the release (the user, 2026-12-10: "Erst direkt vor dem Release") | implemented (branch `coverage-ted-libs`, 2026-12-15); open points in `TODO.md` (Coverage, item 4) |
+| #1280 (`inject track` reports blocks another task freed as left) | before (the user, 2026-12-13: "#1280 vor dem Release") | done 2026-12-14: `fd20c71f0` |
+| `coverage-ted-libs` (coverage of TED and the Blitz libraries) | directly before the release (the user, 2026-12-10: "Erst direkt vor dem Release") | done 2026-12-15, archived (`openspec/changes/archive/2026-12-15-coverage-ted-libs`); open: #1413, #1414 (after the release) |
+| `perf-hot-path-coverage` and its 19 library issues #1391-#1409 (the hot-path loops at least as fast as the original) | before (the user, 2026-12-14) | done 2026-12-14/15 |
+| `original-products-commands` (#1036, bb2mullib) | before (the user, 2026-12-14) | done 2026-12-14, archived |
+| #1412 (PopOutput after Str$) | before (the user, 2026-12-14) | done 2026-12-14 |
 | #1282 (run on a 1 MB Amiga 500) | answer B | closed |
 | #1367, #1309, #1335, #1315 | after the release (the user, 2026-12-13) | open, not part of this release |
 | `compilerlib-routine-linking` | after the release (answer E) | open, not part of this release |
