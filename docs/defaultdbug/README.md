@@ -7,7 +7,7 @@ stops, steps, traces or runs into a runtime error. The source is
 behaviour is the spec `editor/debugger` (change `debugger-c-port`), the
 model the debugger module of Blitz Basic 2.1 (the CD's
 `BLITZ2/DEFAULTDBUG`; what it shows:
-`openspec/changes/debugger-c-port/reports/original-module.md`; no code
+`openspec/changes/archive/2026-12-15-debugger-c-port/reports/original-module.md`; no code
 of it is used).
 
 ## Using it
