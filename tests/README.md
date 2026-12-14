@@ -4863,7 +4863,8 @@ checks the bytes it replaces; the CD file stays). Three tests, label
   writes no samples or the original does not reach every one.
 * `memory_a500` judges the criterion for each source: the port has at least
   as much free memory (chip and fast together) as the original with the
-  source loaded and after CREATE EXECUTABLE, and its compile finishes; a miss names the source, the point
+  source loaded, at most 0.5 KB less after CREATE EXECUTABLE (the user,
+  2026-12-14), and its compile finishes; a miss names the source, the point
   and the difference in KB.
 * `memory_a500_broken`, the check with broken input: the same judgement
   with the port's figures lowered by 1 MB must report the shortfall at both

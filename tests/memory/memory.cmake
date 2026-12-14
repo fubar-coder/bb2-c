@@ -19,8 +19,10 @@
 # memory-SOURCE-orig.log, the table to SAMPLES/memory.txt.  It fails only
 # when a session gives no log; the original must reach every sample.
 # judge: the criterion from the logs, for each source: the port's total free
-# memory (fast + chip, minus OFFSET) at least the original's after "loaded"
-# and after "compiled", and the port's compile finished; a miss names the
+# memory (fast + chip, minus OFFSET) at least the original's after "loaded",
+# at most 512 bytes below it after "compiled" (the user, 2026-12-14: a
+# tolerance of 0.5 KB after CREATE EXECUTABLE, strict after the start), and
+# the port's compile finished; a miss names the
 # source, the point and the difference in KB.  The lowest point of the compile
 # (the lowtotal of "compiled") is logged in the table, not judged: it varies
 # with the sampling.
@@ -232,10 +234,12 @@ foreach(src IN LISTS sources)
 			set(what "after the start with the source loaded")
 			set(field total)
 			set(pp loaded)
+			set(tolerance 0)
 		else()
 			set(what "after CREATE EXECUTABLE")
 			set(field total)
 			set(pp compiled)
+			set(tolerance 512)
 		endif()
 		if(NOT DEFINED ${src}_port_${pp}_${field})
 			string(APPEND missed "${src}: ${what}: the port did not get there (${${src}_port_fail})\n")
@@ -244,7 +248,8 @@ foreach(src IN LISTS sources)
 		set(port_v ${${src}_port_${pp}_${field}})
 		set(orig_v ${${src}_orig_${pp}_${field}})
 		math(EXPR diff "${port_v} - ${OFFSET} - ${orig_v}")
-		if(diff LESS 0)
+		math(EXPR limit "0 - ${tolerance}")
+		if(diff LESS limit)
 			memory_kb(kb "${diff}")
 			string(SUBSTRING "${kb}" 1 -1 kb)
 			memory_kb(pkb "${port_v}")
