@@ -42,6 +42,8 @@ topics:
 notRows:
   - issue: 1267
     reason: "A bug of the port, not of the original: its fix makes the port refuse an expression nested deeper than its 32 KB compiler stack allows, which the original compiled; that refusal is the visible deviation (D-038), described on Expressions under \"An expression nested too deep for the compiler's stack\"."
+  - issue: 1036
+    reason: "An extension of the port, not a fix: the functions LMulBB2 and QMulBB2 of bb2mullib give the original's overflowing products back; the lmullib page links it from \"Getting the old products\", the fix itself is #199's row."
 
 rows:
   - issue: 6
