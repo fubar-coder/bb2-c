@@ -90,8 +90,9 @@ Recorded during the implementation (2026-12-14); the values are in
   loop, as `bfx` pokes the bitmap word for `MergeBitplanes`.
 - **AGARGB** (P4): Amiga mode only, `LoadRGB32` of graphics V39: no loop on
   the a500.
-- **Repeated Scale hangs the original** (not analysed; `reports/step3.md`,
-  "Open points"): the loop uses a new shape per call.
+- **A repeated Scale under the original** (`reports/step3.md`, "Open
+  points"): the hang seen while building the loop was not reproducible
+  (#1410, closed); the loop uses a new shape per call.
 - **The Chunky commands of polylib** (task 5.2) run on the a500: a
   `CustomChunky` CopList is built in memory (its display needs AGA), and
   `ChunkyPoly` fills it in both configurations; `bpoly.chunkypoly` is kept.
