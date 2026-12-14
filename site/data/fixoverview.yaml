@@ -8109,3 +8109,12 @@ rows:
     short: "With the screen's title bar pens the menus have the new look on 3.0 and later."
     page: libraries/commands/windowslib
     anchor: windows-and-screens
+  - issue: 1412
+    severity: 3
+    topic: "Strings"
+    library: "printlib"
+    command: "Str$, UStr$, PopOutput"
+    text: "A `PopOutput` after `Str$` or `UStr$` goes back to the channel the program set; in the original it made Str$'s internal handler the output and everything printed afterwards went missing. A `PopOutput` without a channel of the program's own stops with \"No Output channel to pop!\" (with runtime error checking)."
+    short: "Output after a PopOutput that follows Str$ no longer goes missing; a PopOutput without an own channel stops (with runtime error checking)."
+    page: libraries/commands/printlib
+    anchor: str-popoutput
