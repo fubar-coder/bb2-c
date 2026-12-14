@@ -28,9 +28,14 @@ option(BLITZ2_COVERAGE "the programs on the compiler with function coverage" OFF
 # entry stubs and div64.c, whose routines gcc calls only after LTO has
 # resolved the symbols); off in the coverage configuration
 option(BLITZ2_LTO "the programs on the compiler with link-time optimisation" ON)
+# The coverage configuration builds them without -fbaserel too: TED's gcov
+# counters and data (programs/ted) do not fit into the a4 area of ted,
+# which TED shares with the compiler's core (change coverage-ted-libs, D1)
 if(BLITZ2_COVERAGE)
 	set(BLITZ2_LTO OFF)
 	set(BLITZ2_LTO OFF PARENT_SCOPE)
+	set(BLITZ2_BASEREL OFF)
+	set(BLITZ2_BASEREL OFF PARENT_SCOPE)
 endif()
 include(${PROJECT_SOURCE_DIR}/shared/cov/cov.cmake)
 # blitz2_compile(TARGET): the compiler options of the program's sources
@@ -271,6 +276,11 @@ endif()
 blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c src/ext_bb2.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
+# the coverage configuration: the gcov data of TED's core, which it links
+# (programs/ted, shared/cov/gcovw.h)
+if(BLITZ2_COVERAGE)
+	gcov_link(blitz2-compiler blitz2-compiler)
+endif()
 # the release version in its $VER: string (src/climain.c; no date)
 target_compile_definitions(blitz2-compiler PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 # the compiler's keywords for the grammar of the website's code blocks: the

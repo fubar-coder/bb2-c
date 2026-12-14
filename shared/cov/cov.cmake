@@ -29,3 +29,41 @@ function(cov_link target name)
 	target_compile_definitions(${target} PRIVATE COV_PROGRAM="${name}")
 	cov_exclude(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/cov.c)
 endfunction()
+
+# Line and branch coverage with gcov (gcovw.h; openspec change
+# coverage-ted-libs): TED and the Blitz libraries in the coverage
+# configuration.  The options (gcov_options, also for cmake/BlitzLibrary.cmake):
+# -fprofile-info-section: a pointer to each source's gcov_info object in
+# the table that gcovtab.c begins and ends, no constructor and no file
+# code of libgcov; -fprofile-update=single: plain counter increments (the
+# 68000 has no 64-bit atomics); -fprofile-arcs -ftest-coverage and not
+# --coverage, which a later -fno-profile-arcs does not undo.  The writer
+# and the table are compiled with the options of the code they are linked
+# with, not instrumented (gcov_exclude_options)
+function(gcov_options var)
+	set(${var} -fprofile-arcs -ftest-coverage -fprofile-info-section=.list__0gcov_2
+		-fprofile-update=single PARENT_SCOPE)
+endfunction()
+function(gcov_exclude_options var)
+	set(${var} -fno-profile-arcs -fno-test-coverage PARENT_SCOPE)
+endfunction()
+
+# gcov_instrument(TARGET): the target's sources with gcov
+function(gcov_instrument target)
+	gcov_options(opts)
+	target_compile_options(${target} PRIVATE ${opts})
+endfunction()
+
+# gcov_link(TARGET NAME): the table, the writer and libgcov's stream code
+# in a program on libnix; at its end (libnix's destructor list) it writes
+# TEST:cov/NAME-N.gcs (gcovprog.c)
+function(gcov_link target name)
+	set(srcs ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/gcovw.c ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/gcovtab.c
+		${CMAKE_CURRENT_FUNCTION_LIST_DIR}/gcovprog.c)
+	gcov_exclude_options(excl)
+	target_sources(${target} PRIVATE ${srcs})
+	target_compile_definitions(${target} PRIVATE GCOVW_PROGRAM="${name}")
+	set_source_files_properties(${srcs} DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+		PROPERTIES COMPILE_OPTIONS "-fno-instrument-functions;${excl}")
+	target_link_libraries(${target} PRIVATE gcov)
+endfunction()

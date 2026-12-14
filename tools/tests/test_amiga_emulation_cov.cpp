@@ -166,3 +166,43 @@ TEST_CASE("amiga_emulation_cov: collecting from TEST:cov", "[amiga_emulation_cov
     CHECK(system(path) == 0);
 }
 
+
+TEST_CASE("amiga_emulation_cov: gcov streams are moved, one file per run", "[amiga_emulation_cov]")
+{
+    char base[] = "/tmp/test_amiga_emulation_cov-XXXXXX";
+    char test[96], cov[128], dest[128], path[192];
+    unsigned char got[16];
+    char err[256];
+
+    CHECK(mkdtemp(base) != NULL);
+    snprintf(test, sizeof test, "%s/test", base);
+    snprintf(cov, sizeof cov, "%s/cov", test);
+    snprintf(dest, sizeof dest, "%s/coverage/some_test", base);
+    CHECK(mkdir(test, 0777) == 0);
+
+    /* first session: two runs of ted, moved as they are */
+    CHECK(amiga_emulation_cov_prepare(test) == 0);
+    snprintf(path, sizeof path, "%s/ted-1.gcs", cov);
+    write_bytes(path, "run1", 4);
+    snprintf(path, sizeof path, "%s/ted-2.gcs", cov);
+    write_bytes(path, "run2", 4);
+    CHECK(amiga_emulation_cov_collect(test, dest, err, sizeof err) == 2);
+    CHECK(access(cov, F_OK) != 0);
+    snprintf(path, sizeof path, "%s/ted-1.gcs", dest);
+    CHECK(read_bytes(path, got, sizeof got) == 4 && !memcmp(got, "run1", 4));
+    snprintf(path, sizeof path, "%s/ted-2.gcs", dest);
+    CHECK(read_bytes(path, got, sizeof got) == 4 && !memcmp(got, "run2", 4));
+
+    /* second session of the same test: its ted-1.gcs is kept apart */
+    CHECK(amiga_emulation_cov_prepare(test) == 0);
+    snprintf(path, sizeof path, "%s/ted-1.gcs", cov);
+    write_bytes(path, "run3", 4);
+    CHECK(amiga_emulation_cov_collect(test, dest, err, sizeof err) == 1);
+    snprintf(path, sizeof path, "%s/ted-1.gcs", dest);
+    CHECK(read_bytes(path, got, sizeof got) == 4 && !memcmp(got, "run1", 4));
+    snprintf(path, sizeof path, "%s/ted-1.1.gcs", dest);
+    CHECK(read_bytes(path, got, sizeof got) == 4 && !memcmp(got, "run3", 4));
+
+    snprintf(path, sizeof path, "rm -rf %s", base);
+    CHECK(system(path) == 0);
+}
