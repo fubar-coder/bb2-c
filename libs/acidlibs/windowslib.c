@@ -123,8 +123,18 @@
  *   the old look, whose check mark and Amiga-key images keep their own
  *   pens (a black box with a grey check on the Workbench's white panel).
  *   On V39 and later a window whose pens are the screen's bar pens opens
- *   with OpenWindowTagList and WA_NewLookMenus (newlookpens; the user's
+ *   with OpenWindowTagList and WA_NewLookMenus (barpens; the user's
  *   variant C); other pens and Kickstart 1.x/2.x keep the old look.
+ * Extension (#1389): the pens -1,-1 fit the Workbench on every
+ *   Kickstart.  Window with Dpen and Bpen -1 (and WindowTags whose tags
+ *   give no other WA_DetailPen/WA_BlockPen) take on intuition V39 and
+ *   later the screen's bar pens, and with them new-look menus (#1383);
+ *   below V39 the pens stay -1 and Intuition takes the screen's
+ *   DetailPen/BlockPen (Kickstart 1.3: blue on white, 2.x: light on
+ *   black, the Workbench's own menu look).  The original passes -1 to
+ *   Intuition on every Kickstart: on 2.0 and later old-look menus in the
+ *   pens 0,1 (a black bar).  menuslib's SetMenu gives the item texts the
+ *   window's DetailPen where its default pen 1 would be the BlockPen.
  * Fixed (intended deviation, #1381): a click on a cycling text gadget
  *   (gadgetslib) drew the next part over the old one: a shorter part left
  *   the tail of a longer one ("Organgle").  The text area is cleared
@@ -3108,30 +3118,25 @@ static void windowopened(struct bwin *w, struct Window *win, UWORD num,
    offset of the used window, d0 = object offset (number << 5), sbm = the
    super bitmap of the form with BitMap# (0 for the others; fixed #319:
    the original kept the last one in bmapbase for every later Window) */
-/* newlookpens - fixed (#1383): whether Window opens the window with
-   new-look menus: on V39 and later, when its DetailPen and BlockPen are
-   the screen's bar pens (DrawInfo BARDETAILPEN, BARBLOCKPEN), so that the
-   new look paints the panel as the old look would and only the check
-   mark and the Amiga key change (to the screen's images in the bar's
-   pens).  The original opened every window without WA_NewLookMenus: the
-   old-look images keep their own pens (a black box with a grey check on
-   the Workbench's white panel).  A window with other pens keeps the old
-   look; Kickstart 1.x and 2.x are unchanged */
-static int newlookpens(const struct NewWindow *nw, struct Library *intbase)
+/* barpens - the screen's bar pens (DrawInfo BARDETAILPEN, BARBLOCKPEN) in
+   pens[0], pens[1]: 1 on intuition V39 and later when the DrawInfo has
+   them, else 0 (pens not set) */
+static int barpens(struct Screen *scr, UBYTE pens[2], struct Library *intbase)
 {
     struct DrawInfo *dri;
     int r = 0;
 
-    if (intbase->lib_Version < 39 || !nw->Screen)
+    if (intbase->lib_Version < 39 || !scr)
         return 0;
-    dri = GetScreenDrawInfo(nw->Screen);
+    dri = GetScreenDrawInfo(scr);
     if (!dri)
         return 0;
-    if (dri->dri_NumPens > BARBLOCKPEN
-        && nw->DetailPen == dri->dri_Pens[BARDETAILPEN]
-        && nw->BlockPen == dri->dri_Pens[BARBLOCKPEN])
+    if (dri->dri_NumPens > BARBLOCKPEN) {
+        pens[0] = (UBYTE)dri->dri_Pens[BARDETAILPEN];
+        pens[1] = (UBYTE)dri->dri_Pens[BARBLOCKPEN];
         r = 1;
-    FreeScreenDrawInfo(nw->Screen, dri);
+    }
+    FreeScreenDrawInfo(scr, dri);
     return r;
 }
 
@@ -3144,6 +3149,8 @@ static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *t
     const WORD *sp = (const WORD *)lens;
     struct Window *win;
     UWORD num;
+    UBYTE bar[2];
+    int newlook = 0;
 
     *(struct bwin **)(blitz_globals + usedoff) = w;     /* set used window! */
     num = objoff >> 5;
@@ -3173,11 +3180,27 @@ static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *t
     nw->Title = allocst(title, *(const ULONG *)((const UBYTE *)lens - 12));
     nw->Screen = *scr;
     nw->Type = (*scr)->Flags & 15;
-    if (newlookpens(nw, intbase)) {             /* fixed (#1383) */
-        static const struct TagItem newlook[] = {
+    /* fixed (#1383): new-look menus when the pens are the screen's bar
+       pens (V39 and later), so that the new look paints the panel as the
+       old look would and only the check mark and the Amiga key change (to
+       the screen's images in the bar's pens); the original opened every
+       window without WA_NewLookMenus, and the old-look images keep their
+       own pens (a black box with a grey check on the Workbench's white
+       panel).  Other pens and Kickstart 1.x/2.x keep the old look.
+       Extension (#1389): the pens -1,-1 become the bar pens there; below
+       V39 they stay -1 and Intuition takes the screen's pens */
+    if (barpens(nw->Screen, bar, intbase)) {
+        if (dpen == 0xFF && bpen == 0xFF) {     /* extension (#1389) */
+            nw->DetailPen = bar[0];
+            nw->BlockPen = bar[1];
+        }
+        newlook = nw->DetailPen == bar[0] && nw->BlockPen == bar[1];
+    }
+    if (newlook) {                              /* fixed (#1383) */
+        static const struct TagItem newlooktags[] = {
             { WA_NewLookMenus, TRUE }, { TAG_DONE, 0 } };
 
-        win = OpenWindowTagList(nw, newlook);
+        win = OpenWindowTagList(nw, newlooktags);
     } else {
         win = OpenWindow(nw);
     }
@@ -3216,6 +3239,11 @@ static void openwindow(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *t
  * screen's bar pens opens with new-look menus (WA_NewLookMenus); the
  * original's old-look menus drew the check mark and the Amiga key in
  * their own pens.
+ * Extension (#1389): Dpen and Bpen -1,-1 give a window in the Workbench's
+ * look on every Kickstart: on V39 and later the screen's bar pens (with
+ * new-look menus), below V39 the screen's pens, which Intuition takes for
+ * -1 (Kickstart 1.3: 0,1, blue on white; 2.x: 0,1, light on black).  The
+ * original passes -1 on every Kickstart.
  *
  * @param objoff d0: the object offset (window number << 5)
  * @param flags d1: the window flags
@@ -3295,14 +3323,39 @@ void BLITZ_ROUTINE dowindow3(UWORD objoff BL_REG(d0), ULONG flags BL_REG(d1),
                glist, scr, usedoff, lens, (struct BitMap *)blitz_locals, intbase);
 }
 
+/* tagpen - the pen a tag of the list gives (its low byte; as
+   GetTagData: the first one, TAG_MORE/TAG_SKIP/TAG_IGNORE followed),
+   $FF without the tag (Intuition's default -1) */
+static UBYTE tagpen(const struct TagItem *t, Tag tag)
+{
+    for (;; t++) {
+        if (t->ti_Tag == TAG_DONE)
+            return 0xFF;
+        if (t->ti_Tag == TAG_MORE) {
+            t = (const struct TagItem *)t->ti_Data;
+            if (!t)
+                return 0xFF;
+            t--;
+        } else if (t->ti_Tag == TAG_SKIP) {
+            t += t->ti_Data;
+        } else if (t->ti_Tag == tag) {
+            return (UBYTE)t->ti_Data;
+        }
+    }
+}
+
 /* WindowTags - d1 = flags, d2 = title (copied), screen, then the user
-   tags behind the four fixed ones */
+   tags behind the four fixed ones.  Extension (#1389): on V39 and later,
+   when the user tags give the pens -1,-1 (WA_DetailPen and WA_BlockPen
+   both $FF or not given), WA_DetailPen/WA_BlockPen with the screen's bar
+   pens go in front of the list, as Window does for -1,-1 */
 static void opentags(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *title, ULONG len,
                      struct Screen **scr, WORD usedoff, struct Library *intbase)
 {
     UBYTE *wtitle = allocst(title, len);
     struct Window *win;
     UWORD num;
+    UBYTE bar[2];
 
     *(struct bwin **)(blitz_globals + usedoff) = w;     /* set used window! */
     num = objoff >> 5;
@@ -3310,7 +3363,16 @@ static void opentags(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *tit
     tags.flags.ti_Data = flags;
     tags.title.ti_Data = (ULONG)wtitle;
     tags.screen.ti_Data = (ULONG)*scr;
-    win = OpenWindowTagList(NULL, &tags.flags);
+    if (tagpen(tags.user, WA_DetailPen) == 0xFF && tagpen(tags.user, WA_BlockPen) == 0xFF
+        && barpens(*scr, bar, intbase)) {       /* extension (#1389) */
+        struct TagItem pens[3] = {
+            { WA_DetailPen, bar[0] }, { WA_BlockPen, bar[1] },
+            { TAG_MORE, (ULONG)&tags.flags } };
+
+        win = OpenWindowTagList(NULL, pens);
+    } else {
+        win = OpenWindowTagList(NULL, &tags.flags);
+    }
     w->win = win;
     if (!win) {
         freest(wtitle);                         /* fixed, #318 */
@@ -3337,6 +3399,10 @@ static void opentags(struct bwin *w, UWORD objoff, ULONG flags, const UBYTE *tit
  * Fixed (#316): the user tags are ended with TAG_DONE; the original wrote
  * none and took over the user tags of the last WindowTags.  The title copy is freed when the window is
  * closed (fixed, #318: the original never frees it).
+ * Extension (#1389): when the user tags give no WA_DetailPen and
+ * WA_BlockPen (or both -1), the window gets on intuition V39 and later
+ * the screen's bar pens, as Window with -1,-1; the original left the
+ * pens to Intuition (the screen's pens 0,1).
  *
  * @param objoff d0: the object offset (window number << 5)
  * @param flags d1: the window flags

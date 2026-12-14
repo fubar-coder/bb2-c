@@ -67,6 +67,11 @@
  *   moved the following ones by (subitem number - old height) instead of
  *   the height difference (d3 was the number again after textcalc).  It
  *   passes the new height, as MenuItem does.
+ * Extension (#1389): a program that never calls MenuColour gets at
+ *   SetMenu the window's DetailPen for the item texts with the default
+ *   pen 1 when the window's BlockPen is 1 (the texts would be invisible):
+ *   a window with the pens -1,-1 on Kickstart 1.3 to 2.x.  The default
+ *   stays 1 otherwise (dosetmenu, itempens).
  */
 #include "blitzlib.h"
 #include "blitzobj.h"
@@ -259,6 +264,7 @@ static_assert(offsetof(struct MenuItem, Flags) == M_FLAGS);
 
 static UBYTE menupens[2] __attribute__((aligned(2))) = { 1, 2 };  /* fpen, bpen */
 static UBYTE menumode;
+static UBYTE menupenset;        /* MenuColour was called (#1389) */
 static UWORD dmenflags = 0x10 + 2 + 0x40;
 static UWORD menflags;
 static WORD subxoff = 48, subyoff = 4;
@@ -306,13 +312,16 @@ static void globfree(void *mem, ULONG size)
  * @brief MenuColour Colour - the front pen of the texts of items and
  * subitems created from now on.
  *
- * MOVE.b d0,menufpen.
+ * MOVE.b d0,menufpen.  Extension (#1389): it also records that the
+ * program chose a pen; from then on SetMenu changes no item pen (see
+ * dosetmenu).  The default stays 1.
  *
  * @param c d0: the pen.
  */
 static void BLITZ_ROUTINE domenupens_c(UBYTE c BL_REG(d0))
 {
     menupens[0] = c;
+    menupenset = 1;                             /* extension (#1389) */
 }
 BLITZ_ALIAS(domenupens, domenupens_c);
 
@@ -645,6 +654,21 @@ static void commkey(struct Window *w, struct commkey *ck, struct Library *intbas
     }
 }
 
+/* itempens - extension (#1389): the item texts below head (sublists
+   too) with the default pen 1 get the pen dpen */
+static void itempens(UBYTE *head, UBYTE dpen)
+{
+    UBYTE *p = head;
+
+    while (P(p, 0)) {
+        p = P(p, 0);
+        if (L(p, I_SUB))
+            itempens(p + I_SUB, dpen);
+        if ((UW(p, M_FLAGS) & ITEMTEXT) && ((struct item *)p)->fill.text.FrontPen == 1)
+            ((struct item *)p)->fill.text.FrontPen = dpen;
+    }
+}
+
 /**
  * @brief SetMenu Menulist# - attach the menu list to the used window
  * (Amiga mode only).
@@ -655,6 +679,14 @@ static void commkey(struct Window *w, struct commkey *ck, struct Library *intbas
  * Amiga-key image and the key as Intuition draws them on the window's
  * screen (commwidth); the original counted its text alone, and the
  * shortcut covered the end of the text of the widest item.
+ * Extension (#1389): when the program never called MenuColour and the
+ * window's BlockPen is 1, the item texts with the default pen 1 (which
+ * would be invisible on the panel in the BlockPen) get the window's
+ * DetailPen: a window with the pens -1,-1 on Kickstart 1.3 to 2.x (the
+ * screen's pens 0,1).  Other windows, and every program that called
+ * MenuColour, keep the pens as the original does.  ShapeItem/ShapeSub
+ * images are not changed; a list attached to two windows keeps the pens
+ * of the first SetMenu that changed them.
  *
  * Errors (debugger only, setmenuchk): "Uninitialized Window",
  * "Uninitialized Menu List".
@@ -673,6 +705,8 @@ void BLITZ_ROUTINE dosetmenu(struct Window **win BL_REG(a2),
     for (m = list; P(m, 0); ) {
         m = P(m, 0);
         setmax(m + M_FIRST, &ck, intbase);
+        if (!menupenset && (*win)->BlockPen == 1)   /* extension (#1389) */
+            itempens(m + M_FIRST, (*win)->DetailPen);
     }
     if ((*win)->MenuStrip)
         ClearMenuStrip(*win);
