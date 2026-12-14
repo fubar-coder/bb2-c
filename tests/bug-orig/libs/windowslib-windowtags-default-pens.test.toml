@@ -1,0 +1,14 @@
+# windowslib-windowtags-default-pens.test.bas: the test of an extension of
+# the port (#1389) on the a500-204 (Kickstart 2.04) and the a1200 (3.1);
+# the CD's libraries leave the pens to Intuition, the screen's pens 0,1
+extension = 1389
+exclude = ["compiler=orig195,libs=clib", "compiler=orig195,machine=a500-204"]
+
+[matrix]
+machine = ["a500-204", "a1200"]
+
+[deviations."libs=cd,machine=a1200"]
+"check.no_pen_tags.detail_pen" = "== fail"
+"check.no_pen_tags.detail_pen.actual" = "== 0"
+"check.no_pen_tags.block_pen" = "== fail"
+"check.no_pen_tags.block_pen.actual" = "== 1"
