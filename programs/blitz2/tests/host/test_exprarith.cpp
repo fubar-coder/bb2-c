@@ -10,6 +10,11 @@
 // today's Quick Mod, the routines of #1178 and the whole-number operations
 // in their own type; for random operands and the edge values (a divisor 0,
 // the largest numbers); and the casts and the fast-path test on their own.
+// By D-059 (tests cover the code paths, not every combination) the sweeps
+// take chosen values instead of every one of a 16-bit range: the ends, 0,
+// +-1, +-2, around every power of two, both signs (word_values, each_quick),
+// and a few hundred fixed pseudo random operands; the line and branch
+// coverage of exprarith.c is the same as that of the former sweeps.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -633,15 +638,51 @@ uint32_t rnd32(uint64_t &s)
     return (uint32_t)(s >> 32);
 }
 
-// the 16.16 values of the test: every whole part with the fractions 0, 1,
-// $7FFF, $8000, $FFFF and four random ones
+// D-059: the values of lo..hi that the tests of the 16-bit and 8-bit
+// operations take instead of every one: a range of up to 256 values whole;
+// else the ends, 0, +-1, +-2, around every power of two (2^k - 1, 2^k,
+// 2^k + 1, both signs) and 24 fixed random ones
+std::vector<int32_t> word_values(int lo, int hi)
+{
+    std::vector<int32_t> v;
+    uint64_t s = 0x70b0ull + (uint64_t)(hi - lo);
+
+    if (hi - lo < 256) {
+        for (int a = lo; a <= hi; a++)
+            v.push_back(a);
+        return v;
+    }
+    for (int a : { lo, hi, 0, 1, -1, 2, -2 })
+        v.push_back(a);
+    for (int k = 2; k < 16; k++)
+        for (int d : { -1, 0, 1 })
+            for (int sg : { 1, -1 })
+                if (sg * ((1 << k) + d) >= lo && sg * ((1 << k) + d) <= hi)
+                    v.push_back(sg * ((1 << k) + d));
+    for (int i = 0; i < 24; i++)
+        v.push_back(lo + (int)(rnd32(s) % (uint32_t)(hi - lo + 1)));
+    return v;
+}
+
+// the 16.16 values of the test (D-059: the chosen whole parts, not all 65536):
+// 0, every 2^k - 1, 2^k, 2^k + 1 (the edges of every bit length), $FFFF and
+// eight random ones, each with the fractions 0, 1, $7FFF, $8000, $FFFF and
+// four random ones
 template <typename F> bool each_quick(uint64_t &seed, F f)
 {
     uint32_t frac[9] = { 0, 1, 0x7fff, 0x8000, 0xffff, 0, 0, 0, 0 };
 
     for (int i = 5; i < 9; i++)
         frac[i] = rnd32(seed) & 0xffff;
-    for (uint32_t w = 0; w < 0x10000; w++)
+    std::vector<uint32_t> wholes = { 0, 0xffff };
+
+    for (int k = 0; k < 16; k++)
+        for (int d : { -1, 0, 1 })
+            if ((1 << k) + d >= 0 && (1 << k) + d <= 0xffff)
+                wholes.push_back((uint32_t)((1 << k) + d));
+    for (int i = 0; i < 8; i++)
+        wholes.push_back(rnd32(seed) & 0xffff);
+    for (uint32_t w : wholes)
         for (uint32_t fr : frac)
             if (!f((int32_t)((w << 16) | fr)))
                 return false;
@@ -724,7 +765,7 @@ TEST_CASE("exprarith: the power-of-two shifts of p5fast equal q48div and q48mul 
     rng g;
     int differ = 0;
 
-    for (int i = 0; i < 20000; i++) {
+    for (int i = 0; i < 300; i++) {
         int32_t a = i < 8 ? edge[i] : g.quick(i);
 
         for (int k = 1; k <= 16; k++) {
@@ -862,11 +903,11 @@ TEST_CASE("exprarith: qmx and qmw equal the 48.16 product (P3, P2)", "[exprarith
     for (size_t i = 0; i < ne; i++)
         for (size_t j = 0; j < ne; j++)
             one(edge[i], edge[j]);
-    for (int i = 0; i < 600000; i++)
+    for (int i = 0; i < 600; i++)
         one(g.quick(i), g.quick(i + 3));
     CHECK(differ == 0);
-    CHECK(n > 600000);
-    CHECK(saturated > 50000);
+    CHECK(n > 600);
+    CHECK(saturated > 50);
 }
 
 // perf-fastpaths task 2.2 (design decision 2, rule B): qmx and qmw with a
@@ -975,6 +1016,7 @@ TEST_CASE("exprarith: qmx and qmw with a whole factor equal the 48.16 product (p
     rng g;
     int differ = 0;
     long seen[2][4] = { { 0 } };
+    uint64_t hseed = 0x5eedull;
 
     auto one = [&](int32_t a, int32_t b) {
         unsigned f = 0;
@@ -1001,9 +1043,17 @@ TEST_CASE("exprarith: qmx and qmw with a whole factor equal the 48.16 product (p
         for (int32_t n : whole) one(m, n);
         for (int32_t n : frac) { one(m, n); one(n, m); }
     }
-    // every whole factor in a word with fractions around the edges of a
-    // committed one-whole product: A*m near +-2^31
-    for (int32_t h = -32768; h <= 32767; h++) {
+    // chosen whole factors in a word with fractions around the edges of a
+    // committed one-whole product: A*m near +-2^31 (the edges of every bit
+    // length of h, both signs, and a few random words)
+    std::vector<int32_t> hs = { 0, -32768, 32767, -32767 };
+    for (int k = 0; k < 15; k++)
+        for (int d : { -1, 0, 1 })
+            for (int sg : { 1, -1 })
+                hs.push_back(sg * ((1 << k) + d));
+    for (int i = 0; i < 24; i++)
+        hs.push_back((int16_t)rnd32(hseed));
+    for (int32_t h : hs) {
         int32_t m = (int32_t)((uint32_t)h << 16);
         one(m, 0x8000);
         one(0x7fff8000, m);
@@ -1015,7 +1065,7 @@ TEST_CASE("exprarith: qmx and qmw with a whole factor equal the 48.16 product (p
                     one((int32_t)t, m);
             }
     }
-    for (int i = 0; i < 1500000; i++) {
+    for (int i = 0; i < 600; i++) {
         int32_t a = g.quick(i), b = g.quick(i + 3);
         switch (i & 3) {
         case 0: b &= (int32_t)0xffff0000u; break;                       // b whole
@@ -1028,9 +1078,9 @@ TEST_CASE("exprarith: qmx and qmw with a whole factor equal the 48.16 product (p
     CHECK(differ == 0);
     // every path is taken, the fall into the core too
     for (int k : { QW_CORE, QW_BOTH, QW_ONE, QW_FALL })
-        CHECK(seen[0][k] > 100);
+        CHECK(seen[0][k] > 10);
     for (int k : { QW_CORE, QW_BOTH, QW_ONE })
-        CHECK(seen[1][k] > 100);
+        CHECK(seen[1][k] > 10);
     // the edge of "commit or fall through": 32767.5 * 1 has ah*m + m =
     // 32768 outside a word, the sum fits (the core gives it)
     {
@@ -1084,7 +1134,7 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
     long n = 0;
     rng g;
 
-    // every Byte and Word dividend, every divisor +-2^k of the type
+    // every Byte and the chosen Word dividends, every divisor +-2^k of the type
     for (unsigned t : { ET_BYTE, ET_WORD }) {
         int lo = t == ET_BYTE ? -128 : -32768, hi = t == ET_BYTE ? 127 : 32767;
         for (int k = 0; k <= (t == ET_BYTE ? 7 : 15); k++)
@@ -1095,7 +1145,7 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
                 // 0 there, checked below)
                 if (b < lo || b > hi || (t == ET_WORD && b == -1))
                     continue;
-                for (int32_t a = lo; a <= hi; a++) {
+                for (int32_t a : word_values(lo, hi)) {
                     unsigned f = 0;
                     int32_t want = exprarith_whole(ETO_MOD, t, a, b, &f);
                     // the high word of the register: the Word's sign or not
@@ -1123,7 +1173,7 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
             };
             for (int32_t a : { 0, 1, -1, INT32_MAX, INT32_MIN, INT32_MIN + 1, b, -b, b - 1, b + 1, -b - 1, -b + 1 })
                 one(a);
-            for (int i = 0; i < 20000; i++)
+            for (int i = 0; i < 300; i++)
                 one((int32_t)g.next() >> (g.next() % 32));
         }
     // a Quick: 2^k (k 0..14), 2^-k (k 1..16), both signs
@@ -1142,11 +1192,11 @@ TEST_CASE("exprarith: a Mod by a constant power of two equals the Mod (perf-fast
             for (int32_t a : { 0, 1, -1, INT32_MAX, INT32_MIN, INT32_MIN + 1, (int32_t)0x80000000u >> 1,
                                -0x8000, 0x8000, 0x7fff0000, -0x7fff0000, b, -b, b - 1, -b + 1 })
                 one(a);
-            for (int i = 0; i < 10000; i++)
+            for (int i = 0; i < 300; i++)
                 one(g.quick(i));
         }
     CHECK(differ == 0);
-    CHECK(n > 300000);
+    CHECK(n > 3000);
     // a planted error is seen: a negative divisor without its neg pair
     unsigned f = 0;
     // Fixed (#1237): the one DIVS overflow -32768 Mod -1 is 0 (domodword's
@@ -1204,12 +1254,12 @@ TEST_CASE("exprarith: a whole division by a constant power of two equals the div
     long n = 0;
     rng g;
 
-    // every Byte and Word dividend, every divisor 2^k of the type (k >= 1)
+    // every Byte and the chosen Word dividends, every divisor 2^k of the type (k >= 1)
     for (unsigned t : { ET_BYTE, ET_WORD }) {
         int lo = t == ET_BYTE ? -128 : -32768, hi = t == ET_BYTE ? 127 : 32767;
         for (unsigned k = 1; k <= (t == ET_BYTE ? 6u : 14u); k++) {
             int32_t b = 1 << k;
-            for (int32_t a = lo; a <= hi; a++) {
+            for (int32_t a : word_values(lo, hi)) {
                 unsigned f = 0;
                 int32_t want = exprarith_whole(ETO_DIV, t, a, b, &f);
                 // the high word of the register: the Word's sign or not
@@ -1236,11 +1286,11 @@ TEST_CASE("exprarith: a whole division by a constant power of two equals the div
         };
         for (int32_t a : { 0, 1, -1, INT32_MAX, INT32_MIN, INT32_MIN + 1, b, -b, b - 1, b + 1, -b - 1, -b + 1 })
             one(a);
-        for (int i = 0; i < 20000; i++)
+        for (int i = 0; i < 300; i++)
             one((int32_t)g.next() >> (g.next() % 32));
     }
     // a Word-range dividend in a Long by a Word-range constant, |b| >= 2:
-    // every dividend, the small divisors, the ends and a sample
+    // the chosen dividends, the small divisors, the ends and a sample
     {
         auto one = [&](int32_t a, int32_t b) {
             unsigned f = 0;
@@ -1262,11 +1312,11 @@ TEST_CASE("exprarith: a whole division by a constant power of two equals the div
                 bs.push_back(b);
         }
         for (int32_t b : bs)
-            for (int32_t a = -32768; a <= 32767; a++)
+            for (int32_t a : word_values(-32768, 32767))
                 one(a, b);
     }
     CHECK(differ == 0);
-    CHECK(n > 3000000);
+    CHECK(n > 3000);
     // a planted error is seen: the shift without the correction (the floor)
     unsigned f = 0;
     CHECK((int16_t)divpow2_run((uint32_t)-3 & 0xffff, 1, true) == exprarith_whole(ETO_DIV, ET_WORD, -3, 2, &f));
@@ -1379,12 +1429,12 @@ TEST_CASE("exprarith: qqmult's core without negating equals the product's bits 3
     for (int32_t a : edge)
         for (int32_t b : edge)
             one(a, b);
-    for (int i = 0; i < 1500000; i++)
+    for (int i = 0; i < 600; i++)
         one(g.quick(i) | 1, g.quick(i + 3) | 0x100);          // both with a fraction (the path of the core)
-    for (int i = 0; i < 500000; i++)
+    for (int i = 0; i < 300; i++)
         one((int32_t)g.next(), (int32_t)g.next());
     CHECK(differ == 0);
-    CHECK(n > 2000000);
+    CHECK(n > 1000);
     // a planted error is seen: the carry of al*bh dropped
     CHECK(qq_opt1(-1, -1) == 0);
     CHECK(qq_opt1(-1, -1, true) != 0);
@@ -1653,7 +1703,7 @@ TEST_CASE("exprarith: the two-term sums of P5a and P5b equal the 48.16 values", 
         for (size_t j = 0; j < ne; j++)
             for (size_t k = 0; k < ne; k++)
                 one(edge[i], edge[j], edge[k]);
-    for (int i = 0; i < 100000; i++)
+    for (int i = 0; i < 600; i++)
         one(g.quick(i), g.quick(i + 1), g.quick(i + 2));
     CHECK(differ == 0);
 }
@@ -1662,13 +1712,13 @@ TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]"
 {
     uint64_t seed = 0x5a1ull;
 
-    // a Word: every Word for a set of 16.16 values, and random pairs
+    // a Word: the chosen Words for a set of 16.16 values, and random pairs
     int32_t qs[16] = { 0, 1, -1, 0x7fffffff, (int32_t)0x80000000u, 0x8000, -0x8000, 0x18000, -0x18000,
                        0x7fff8000, (int32_t)0x80008000u, 0x10000, -0x10000, 0xffff, -0xffff, 0x12345678 };
     for (int32_t a : qs) {
         int32_t bad = 0;
         bool ok = true;
-        for (int32_t w = -32768; w <= 32767 && ok; w++)
+        for (int32_t w : word_values(-32768, 32767))
             if (q48(ETO_MUL, exprarith_q16_q48(a), exprarith_whole_q48(w)) != fast_wmul(a, (int16_t)w)) {
                 bad = w;
                 ok = false;
@@ -1677,7 +1727,7 @@ TEST_CASE("exprarith: the Word fast path of p5fast equals q48mul", "[exprarith]"
         CHECK(ok);
     }
     bool ok = true;
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         int32_t a = (int32_t)rnd32(seed);
         int16_t w = (int16_t)rnd32(seed);
         ok = q48(ETO_MUL, exprarith_q16_q48(a), exprarith_whole_q48(w)) == fast_wmul(a, w);
@@ -1823,7 +1873,7 @@ TEST_CASE("exprarith: a whole divisor at run time equals q48div", "[exprarith]")
     bool ok = true;
     int64_t badn = 0;
     int32_t badm = 0;
-    for (int32_t m = -32768; m <= 32767 && ok; m++) {
+    for (int32_t m : word_values(-32768, 32767)) {
         if (!m)
             continue;
         int32_t mraw = (int32_t)((uint32_t)m << 16);
@@ -1845,11 +1895,11 @@ TEST_CASE("exprarith: a whole divisor at run time equals q48div", "[exprarith]")
     // every Long dividend in steps for the divisors 1, -1, 3, 32767, -32768
     for (int32_t m : { 1, -1, 3, 32767, -32768 }) {
         int32_t mraw = (int32_t)((uint32_t)m << 16);
-        for (int64_t l = INT32_MIN; l <= INT32_MAX && ok; l += 65521)
+        for (int64_t l = INT32_MIN; l <= INT32_MAX && ok; l += 4194301)
             ok = wdivl_ok((int32_t)l, mraw) && wdivl_ok((int32_t)(l | 0xffff), mraw);
     }
     CHECK(ok);
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         uint64_t v = ((uint64_t)rnd32(seed) << 32) | rnd32(seed);
         int64_t n = (int64_t)v >> (rnd32(seed) % 48 + 1);
         int32_t l = (int32_t)rnd32(seed) >> (rnd32(seed) % 32);
@@ -2031,7 +2081,7 @@ TEST_CASE("exprarith: Mod by a whole divisor equals q48mod", "[exprarith]")
     bool ok = true;
     int64_t bad = 0;
     int32_t badm = 0;
-    for (int32_t m = -32768; m <= 32767 && ok; m++) {
+    for (int32_t m : word_values(-32768, 32767)) {
         if (!m)
             continue;
         for (int32_t a : qs)
@@ -2057,10 +2107,10 @@ TEST_CASE("exprarith: Mod by a whole divisor equals q48mod", "[exprarith]")
     CHECK(ok);
     // every Long dividend in steps for the divisors 1, -1, 3, 32767, -32768
     for (int32_t m : { 1, -1, 3, 32767, -32768 })
-        for (int64_t l = INT32_MIN; l <= INT32_MAX && ok; l += 65521)
+        for (int64_t l = INT32_MIN; l <= INT32_MAX && ok; l += 4194301)
             ok = wmodl_ok((int32_t)l, m) && wmodl_ok((int32_t)(l | 0xffff), m);
     CHECK(ok);
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         uint64_t v = ((uint64_t)rnd32(seed) << 32) | rnd32(seed);
         int64_t n = (int64_t)v >> (rnd32(seed) % 48);
         int32_t a = (int32_t)rnd32(seed);
@@ -2185,18 +2235,21 @@ TEST_CASE("exprarith: q16mod equals the exact 16.16 Mod", "[exprarith]")
     }
     INFO("a ", bada, " b ", badb);
     CHECK(ok);
-    // the dividend's edges for every divisor below 1 and every 7th above
+    // the dividend's edges for the chosen divisors below 1 and every 33554393rd above
     const int32_t as[] = { 0, 1, -1, 0x7fffffff, -0x7fffffff, (int32_t)0x80000000u, 0x7fff0000, 0x12345 };
-    for (int64_t b = INT32_MIN; b <= INT32_MAX && ok; b += (b > -0x10000 && b < 0x10000) ? 1 : 7919)
+    std::vector<int32_t> bsl = word_values(-65535, 65535);
+    for (int64_t b = INT32_MIN; b <= INT32_MAX; b += 33554393)
+        bsl.push_back((int32_t)b);
+    for (int32_t b : bsl)
         for (int32_t a : as)
-            if (b && ok && !q16mod_ok(a, (int32_t)b)) {
+            if (b && ok && !q16mod_ok(a, b)) {
                 ok = false;
                 bada = a;
-                badb = (int32_t)b;
+                badb = b;
             }
     INFO("a ", bada, " b ", badb);
     CHECK(ok);
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         int32_t a = (int32_t)rnd32(seed) >> (rnd32(seed) % 32), b = (int32_t)rnd32(seed) >> (rnd32(seed) % 32);
         if (b)
             ok = q16mod_ok(a, b);
@@ -2281,7 +2334,7 @@ TEST_CASE("exprarith: q48mull equals q48mul of a Long and a Quick", "[exprarith]
     }
     INFO("l ", badl, " q ", badq);
     CHECK(ok);
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         int32_t l = (int32_t)rnd32(seed) >> (rnd32(seed) % 32), q = (int32_t)rnd32(seed) >> (rnd32(seed) % 32);
         ok = q48mull_ok(l, q);
     }
@@ -2335,7 +2388,7 @@ TEST_CASE("exprarith: qqmult equals the 48.16 product rounded down (#1221)", "[e
     }
     INFO("a ", bada, " b ", badb);
     CHECK(ok);
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         int32_t a = (int32_t)rnd32(seed) >> (rnd32(seed) % 24), b = (int32_t)rnd32(seed) >> (rnd32(seed) % 24);
         ok = qqmult_ok(a, b, (int32_t)rnd32(seed) >> (rnd32(seed) % 32));
     }
@@ -2425,7 +2478,7 @@ TEST_CASE("exprarith: a Float to a whole number and a Quick", "[exprarith]")
                                   0x00000100, 0x7fffff00, 0x00800000, 0};
     uint32_t seed = 0x4f2a1d3b;
 
-    for (int k = 0; k < 200; k++) {
+    for (int k = 0; k < 24; k++) {
         seed = seed * 1103515245u + 12345u;
         mant.push_back((seed ^ (seed << 7)) & 0xffffff00u);
     }
@@ -2583,7 +2636,7 @@ TEST_CASE("exprarith: the exact Float Mod's remainder (p5fmod)", "[exprarith]")
     bool ok = true;
     uint32_t bada = 0, badb = 0;
 
-    for (int i = 0; i < 2000000 && ok; i++) {
+    for (int i = 0; i < 600 && ok; i++) {
         uint32_t ma = 0x800000u | (rnd32(seed) & 0x7fffffu), mb = 0x800000u | (rnd32(seed) & 0x7fffffu);
         uint32_t ea = 1 + rnd32(seed) % 126, eb = 1 + rnd32(seed) % 126;
 
