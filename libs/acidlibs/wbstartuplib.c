@@ -82,7 +82,7 @@ static UBYTE cliString[CLIMAX + 2];
    lies after `errors`, in the error check area); errMsg2 is unused (its
    check is commented out in the original) */
 static const char err1[] = "Can't read args!";
-static const char errMsg2[] BLITZ_ERRCHK = "Missing closing quote in argument string.";
+static const char errMsg2[] BLITZ_ERRCHK_DATA = "Missing closing quote in argument string.";
 
 /* AddArg - allocate a new argument (text, thisLock) at the end of the
    list.  Fixed (#305): without memory the original jumps to `err`

@@ -28,6 +28,7 @@ extern "C" {
 #include <proto/dos.h>
 #include <proto/exec.h>
 #include "capture.h"
+#include "gcovlibs.h"
 
 int libtest_main(int argc, char **argv);
 int systest_main(int argc, char **argv);
@@ -167,6 +168,7 @@ int run_systest(const char *name, int (*fn)(int, char **))
     prog_cases = capdir();
     prog_begun = false;
     int rc = fn(2, argv);
+    bl_gcov_flush(); // the coverage configuration: the gcov data of its libraries
     if (prog_begun && cap_end() && !rc)
         rc = 5;
     prog_name = nullptr;

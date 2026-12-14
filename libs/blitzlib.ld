@@ -2,7 +2,10 @@
    Everything goes into ONE code hunk, like a library built by Blitz2:
      header + token table      (.blitzlib.head, definition order)
      code, constants, data     (.text, .rodata, .data, .bss)
-     error check routines      (.blitzlib.errchk; header field `error`)  */
+     error check routines      (.blitzlib.errchk; header field `error`)
+   The coverage configuration's table of the gcov data (.list__0gcov_*,
+   shared/cov/gcovw.h) comes after the constants; a library of the normal
+   configuration has none.  */
 OUTPUT_FORMAT("amiga")
 OUTPUT_ARCH(m68k)
 SECTIONS
@@ -14,6 +17,7 @@ SECTIONS
     KEEP(*(.blitzlib.head))
     *(.text) *(.text.*)
     *(.rodata) *(.rodata.*)
+    KEEP(*(SORT_BY_NAME(.list__0gcov_*)))
     *(.data) *(.data.*)
     *(.bss) *(.bss.*) *(COMMON)
     . = ALIGN(2);

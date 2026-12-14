@@ -14,6 +14,8 @@
 #                 directory), e.g. in the userlibs directory of a variant
 #   CHECK FILES   in the same step: its number is in none of FILES (the
 #                 acidlibs and deflibs it is loaded with; blitzlib numbers)
+#   LINK LIBS     more libraries of the toolchain for its link, before
+#                 libgcc (covlib: gcov)
 #   ALLOW33       the library may have the number 33, which is reserved for
 #                 literallib (#1018): RIDosLib of the RWE variants
 #                 (blitzlib check/numbers --allow-33)
@@ -51,6 +53,19 @@
 # The compiler options are the Blitz library conventions (include/blitzlib.h):
 # a3 string pointer, a4 locals, a5 globals of the Blitz program.
 set(BLITZLIB_LD ${CMAKE_CURRENT_LIST_DIR}/../libs/blitzlib.ld)
+# the coverage configuration (BLITZ2_COVERAGE, preset amiga-cov): every
+# library with gcov, its table of the gcov data (shared/cov/gcovtab.c, not
+# instrumented) linked in after its constants (libs/blitzlib.ld); its
+# assembler routines and error checks are not instrumented (BLITZLIB_GCOV,
+# blitzlib.h: the counter code would change their registers).  Without
+# gcov (change coverage-ted-libs, D2): a library of debuglib.c (its inline
+# assembler conflicts with the instrumentation) and a library with
+# __entrypoint routines (BLITZ_ENTRYPOINT: such a routine saves no
+# register, and the counter code of the routine and of the functions
+# inlined into it takes a6, which the register rule keeps)
+include(${CMAKE_CURRENT_LIST_DIR}/../shared/cov/cov.cmake)
+set(BLITZLIB_GCOVTAB ${CMAKE_CURRENT_LIST_DIR}/../shared/cov/gcovtab.c)
+cmake_path(NORMAL_PATH BLITZLIB_GCOVTAB)
 set(BLITZLIB_INCLUDE ${CMAKE_CURRENT_LIST_DIR}/../libs/include)
 
 # the libraries' view of the NDK's inline headers (cmake/ndk-calls.cmake):
@@ -149,7 +164,7 @@ set(BLITZLIB_ASM_SECTIONS_CHECK ${CMAKE_CURRENT_LIST_DIR}/check-asm-sections.cma
 cmake_path(NORMAL_PATH BLITZLIB_ASM_SECTIONS_CHECK)
 
 function(blitz_library name)
-	cmake_parse_arguments(PARSE_ARGV 1 arg "ALLOW33" "VARIANT;OBJ;CMDREF;OPTIMIZE" "CHECK")
+	cmake_parse_arguments(PARSE_ARGV 1 arg "ALLOW33" "VARIANT;OBJ;CMDREF;OPTIMIZE" "CHECK;LINK")
 	if(NOT arg_OPTIMIZE)
 		set(arg_OPTIMIZE size)
 	endif()
@@ -157,6 +172,27 @@ function(blitz_library name)
 		message(FATAL_ERROR "blitz_library(${name}): no OPTIMIZE profile ${arg_OPTIMIZE} (size, speed)")
 	endif()
 	add_library(${name} STATIC ${arg_UNPARSED_ARGUMENTS})
+	# the coverage configuration: gcov, but not for debuglib.c and not for
+	# a library with __entrypoint routines (BLITZ_ENTRYPOINT, below)
+	set(gcov ${BLITZ2_COVERAGE})
+	foreach(src IN LISTS arg_UNPARSED_ARGUMENTS)
+		if(NOT gcov)
+			break()
+		endif()
+		cmake_path(ABSOLUTE_PATH src BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} OUTPUT_VARIABLE abs)
+		file(STRINGS ${abs} ep REGEX "BLITZ_ENTRYPOINT" LIMIT_COUNT 1)
+		if(ep OR src MATCHES "(^|/)debuglib\\.c$")
+			set(gcov OFF)
+		endif()
+	endforeach()
+	if(gcov)
+		gcov_instrument(${name})
+		target_compile_definitions(${name} PRIVATE BLITZLIB_GCOV=1)   # blitzlib.h
+		gcov_exclude_options(excl)
+		target_sources(${name} PRIVATE ${BLITZLIB_GCOVTAB})
+		set_source_files_properties(${BLITZLIB_GCOVTAB} DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+			PROPERTIES COMPILE_OPTIONS "${excl}")
+	endif()
 	if(NOT arg_VARIANT)
 		set(arg_VARIANT ${BLITZ_DEFAULT_VARIANT_DIR})
 	endif()
@@ -228,6 +264,7 @@ function(blitz_library name)
 			-mmangle-regparm -S)
 	endforeach()
 	target_compile_options(${name}_asm0 PRIVATE -mregparm=0)
+	list(TRANSFORM arg_LINK PREPEND -l OUTPUT_VARIABLE link)
 	set(sources)
 	foreach(src IN LISTS arg_UNPARSED_ARGUMENTS)
 		cmake_path(ABSOLUTE_PATH src BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
@@ -243,7 +280,7 @@ function(blitz_library name)
 			--without $<TARGET_OBJECTS:${name}_asm0>
 		COMMAND ${CMAKE_C_COMPILER} -m${AMIGA_CPU} -noixemul -nostartfiles -nostdlib
 			-Wl,-T,${BLITZLIB_LD}
-			-Wl,--whole-archive $<TARGET_FILE:${name}> -Wl,--no-whole-archive -lgcc
+			-Wl,--whole-archive $<TARGET_FILE:${name}> -Wl,--no-whole-archive ${link} -lgcc
 			-o ${linked}
 		COMMAND ${CMAKE_STRIP} -o ${obj} ${linked}
 		COMMAND ${BLITZLIB} check ${allow33} ${obj}
