@@ -921,6 +921,23 @@
 # values both times); the port is 1.50, 1.11, 1.67, 1.66 and 1.33 times the
 # original (reports/step3.md). The four lines before them measured before
 # (two runs) and after: the largest change +2.0 (dispbitmapxy).
+# bmisc.red to bmisc.qangle (new, perf-hot-path-coverage task 4.2): Red,
+# AGAPalRGB, CyclePalette, MixPalette, DuplicatePalette, DoFade (a FadeIn
+# under ASyncFade On and its 16 steps, per step), XFlip, Scale, Rotate,
+# InFrontF, GetaSprite and QAngle; AGARGB has no loop (Amiga mode only,
+# LoadRGB32 of graphics V39). Palette 3 gets the end mark of its cycle table
+# by a Poke before SetCycle (the original's InitPalette writes none, #229,
+# and its CyclePalette then runs behind the table: a FreeMem alert). Scale
+# copies to a new shape number per call: the original hangs (no end within
+# 900 s) when CopyShape 0,4 : Scale 4,2,2 runs a second time
+# (reports/step3.md). From five runs of main 9bf554d00 plus the task: red
+# 172.2, agapalrgb 378.4, cyclepalette 1564.5, mixpalette 5027.1,
+# duplicatepalette 6171.9, dofade 2844.3, xflip 70031.9, scale 31508609.8,
+# rotate 979611.0, infrontf 123.5, getasprite 6254.6, qangle 2527.0; the
+# targets from two runs of perf_bmisc.pass with the tag orig; the port is
+# 1.05, 0.67, 1.07, 1.28, 1.03, 1.19, 1.62, 1.77, 1.20, 0.99, 1.08 and 5.79
+# times the original. The ten lines before them measured before and
+# after: at most 1.5 cycles apart.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1173,6 +1190,18 @@ bmisc.fadepalette          3011~40     3044.9  FadePalette 1,2,q1
 bmisc.vpos                     79       72.9  c=VPos
 bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
+bmisc.red                     177      164.5  c=Red(1) (Blitz mode: the colour move of the slice)
+bmisc.agapalrgb               386      567.6  AGAPalRGB 3,1,255,128,0
+bmisc.cyclepalette           1584     1464.3  CyclePalette 3 (a cycle of colours 1 to 7 at speed 1: a step per call)
+bmisc.mixpalette             5081     3926.1  MixPalette 3,1,2,q1 (8 colours, q1=0.5)
+bmisc.duplicatepalette       6237     6006.8  DuplicatePalette 3,2 (8 colours)
+bmisc.dofade                 2876     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
+bmisc.xflip                 70736    43300.8  XFlip 3 (16 x 16 x 3)
+bmisc.scale              31823699 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call: the original hangs when a scaled shape is copied over and scaled again)
+bmisc.rotate               989411   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
+bmisc.infrontf                128      124.9  InFrontF 4
+bmisc.getasprite             6321     5807.7  GetaSprite 1,2 (16 x 16 x 2)
+bmisc.qangle                 2556      436.2  q3=QAngle(10,20,200,150)
 bmod.settle                     5          -  the guard: a loop right after the wait of 300 frames, cycles per frame (0 while the start-up transient of #1257 is over)
 bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9784~7     9951.0  PlayMed

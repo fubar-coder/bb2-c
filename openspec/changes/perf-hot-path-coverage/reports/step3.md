@@ -33,3 +33,56 @@ Existing lines before and after: the largest change +2.0 cycles
 
 Library for the coordinator's issue: displaylib (`libs/acidlibs/displaylib.c`,
 C with assembler blocks; the five routines are C).
+
+## bmisc
+
+Set-up (Amiga mode, before the older loops' `BLITZ`): palette 3 with 8
+colours (`InitPalette 3,8`, PalRGB), its cycle 0 over the colours 1 to 7 at
+speed 1 (a step per `CyclePalette`), shape 3 a copy of shape 0 (16 x 16 x
+3), the Quicks `q2` = 0.125 and `q3`. The palette object allows 0 to 3
+(maximum 4): `MixPalette 3,1,2` and `DuplicatePalette 3,2` reuse palettes 1
+and 2 of the older `fadepalette` loop (a first version with palettes 4 to 6
+overwrote memory behind the palette objects and ended in a Software error,
+port and original alike).
+
+Set-up checks (design.md P4):
+
+* `AGARGB` has no loop: it is Amiga mode only and calls `LoadRGB32`
+  (graphics.library V39), which Kickstart 1.3 does not have.
+* `CyclePalette` of a palette made by `InitPalette`: the original's
+  `InitPalette` writes no end mark into the cycle table (#229, fixed in the
+  port), so its `SetCycle` and `CyclePalette` run behind the table; the
+  orig session ended in alert `81000009` (FreeMem of memory already free).
+  The program writes the end mark itself before `SetCycle` (`Poke.w Addr
+  Palette(3)+6,-1`, in Amiga mode, not in the value), the same for the port
+  (where it is already there) and the original.
+* `Scale`: the planned loop `CopyShape 0,4 : Scale 4,2,2` runs in the port
+  (31.5 M cycles per call) but the original's session does not end within
+  its 900 s when the loop runs more than once; with one iteration it runs
+  (17828619.7). With a new shape number per call (`CopyShape 0,10+i :
+  Scale 10+i,2,2`, 4 calls) both run. Not analysed further; see "Open
+  points" below.
+* `DoFade` is measured as one `FadeIn 3` under `ASyncFade On` and its 16
+  `DoFade` steps per iteration, the value per step (the `FadeIn` is in the
+  value, a sixteenth per step, for both).
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `bmisc.red` | 172.1 to 172.2 | 164.5 | 1.05 | 177 | within 10 % |
+| `bmisc.agapalrgb` | 377.7 to 378.4 | 567.6 | 0.67 | 386 | faster |
+| `bmisc.cyclepalette` | 1564.5 | 1464.3 | 1.07 | 1584 | within 10 % |
+| `bmisc.mixpalette` | 5026.4 to 5027.1 | 3926.1 | 1.28 | 5081 | **behind**: palettelib `_mixpalette_c` |
+| `bmisc.duplicatepalette` | 6171.1 to 6171.9 | 6006.8 | 1.03 | 6237 | within 10 % |
+| `bmisc.dofade` | 2844.1 to 2844.3 | 2389.7 | 1.19 | 2876 | **behind**: fadelib `doasyncfade`, `calcfade` |
+| `bmisc.xflip` | 70028.9 to 70031.9 | 43300.8 | 1.62 | 70736 | **behind**: shapetrixlib `xflip` (the CPU mirror, `flipbyte` a bit at a time) |
+| `bmisc.scale` | 31508467.3 to 31508609.8 | 17828889.7 | 1.77 | 31823699 | **behind**: shapetrixlib Scale |
+| `bmisc.rotate` | 979607.0 to 979611.0 | 819460.7 | 1.20 | 989411 | **behind**: shapetrixlib Rotate (`rotit`) |
+| `bmisc.infrontf` | 123.3 to 123.5 | 124.9 | 0.99 | 128 | |
+| `bmisc.getasprite` | 6254.1 to 6254.6 | 5807.7 | 1.08 | 6321 | within 10 % |
+| `bmisc.qangle` | 2526.8 to 2527.0 | 436.2 | 5.79 | 2556 | **behind**: vallib QAngle |
+
+Existing lines before and after: the largest change -1.5 cycles
+(`fadepalette`).
+
+Libraries for the coordinator's issues: palettelib (MixPalette), fadelib
+(DoFade), shapetrixlib (XFlip, Scale, Rotate), vallib (QAngle).
