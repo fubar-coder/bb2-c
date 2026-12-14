@@ -282,12 +282,20 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   text `Warning: line N: TEXT [NAME]`; the `resclash` warning
   ("Clash in Residents") still uses the requester.
 
-- [x] **`defaultdbug` built by the port** done (2026-12-13): the source
-  `dhandler.bb2` is in git (`archive/sources/dhandler-2.10/`), and the
-  release target `release-packages` (`cmake/release.cmake`) compiles it
-  with the port's `blitz2-compiler` (under volamos, else in Amiberry) and
-  puts it on the work disk (change `first-release`, Q1). Translating the
-  debugger to C is a project of its own, after the port.
+- [x] **`defaultdbug` built by the port** done (2026-12-14): a C port of
+  the debugger module, `programs/defaultdbug/` (change `debugger-c-port`,
+  `docs/defaultdbug/README.md`), with the original module's behaviour as
+  the model; the release target `release-packages` (`cmake/release.cmake`)
+  puts it on the work disk. `archive/sources/dhandler-2.10/dhandler.bb2`
+  stays in git and is compiled by the test `dhandler_bb2_compile`.
+- [ ] **The debugger: file name and line number** (the user, 2026-12-13:
+  "Interessant wäre eigentlich mehr als nur die Zeile, sondern auch
+  Quelldateiname, Zeilennummer, Zeile (mit Kontext, vor und danach),
+  etc... aber das wäre eine Aufgabe für später."): the context lines are
+  done (`debugger-c-port`); the source file name, the line number and the
+  line of an included file need what design "Later work" of
+  `debugger-c-port` lists (the line number counted in the module; the file
+  name and the included file's line from the editor or the compiler).
 - [x] **`__saveds` instead of hand-written a4 loads** (user decision
   2026-10-29): since m68k-amigaos-gcc 16.2-rc21 (AmigaPorts/gcc#141)
   `__saveds` loads a4 again (`jsr ___restore_a4`); older versions accept
