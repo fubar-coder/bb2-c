@@ -26,24 +26,24 @@ Measurement only: no library, compiler or TED code changes, no result changes (n
 
 ## 4. Step 3: breadth in existing programs (after group 3; design.md, P1)
 
-- [ ] 4.1 `bdisp`: `dispscroll`, `disprainbow`, `disprgb`, `customcolors`, `dispcontrols`; first check which of them the a500's ECS CopList accepts. Verify: `ctest --preset perf -R perf_bdisp`, targets from `perf-original`.
-- [ ] 4.2 `bmisc`: `dofade`, `agargb`, `agapalrgb`, `red`, `cyclepalette`, `mixpalette`, `duplicatepalette`, `xflip`, `scale`, `rotate`, `infrontf`, `getasprite`, `qangle`; first check that the palette commands exist in the CD's palettelib. Verify: `ctest --preset perf -R perf_bmisc`.
-- [ ] 4.3 `bstr`: `replace`, `lcase`, `striplead`, `lset`, `centre`, `mkl`/`cvl`, `peeks`, `strq`, `strfmt`, `sortw`, `sorts`, `previtem`, `lastitem`, `addlast`, `pushpop`, `sortlist`. Verify: `ctest --preset perf -R perf_bstr` (the AllocMem-bound lines measured before and after, P2).
-- [ ] 4.4 `binput`: `gameb`, `mouseyspeed`, `blitzkey`; `bzone`: `jfire`, `jvert`, `jhoriz`, `allfire`. Verify: `ctest --preset perf -R 'perf_b(input|zone)'`.
-- [ ] 4.5 `bfns`: `shadowprint`, `fnsclipped`, `fnswidth`. Verify: `ctest --preset perf -R perf_bfns`, targets from its `orig` pass.
-- [ ] 4.6 `tests/README.md`, "The benchmark", for group 4. Verify: as 2.4.
+- [x] 4.1 `bdisp`: `dispscroll`, `disprainbow`, `disprgb`, `customcolors`, `dispcontrols`; first check which of them the a500's ECS CopList accepts. Verify: `ctest --preset perf -R perf_bdisp`, targets from `perf-original`.
+- [x] 4.2 `bmisc`: `dofade`, `agargb`, `agapalrgb`, `red`, `cyclepalette`, `mixpalette`, `duplicatepalette`, `xflip`, `scale`, `rotate`, `infrontf`, `getasprite`, `qangle`; first check that the palette commands exist in the CD's palettelib. Verify: `ctest --preset perf -R perf_bmisc`. (Not built: `agargb`, AGARGB is Amiga mode only and needs graphics V39, P4; `scale` uses a new shape per call, the original hangs otherwise; reports/step3.md.)
+- [x] 4.3 `bstr`: `replace`, `lcase`, `striplead`, `lset`, `centre`, `mkl`/`cvl`, `peeks`, `strq`, `strfmt`, `sortw`, `sorts`, `previtem`, `lastitem`, `addlast`, `pushpop`, `sortlist`. Verify: `ctest --preset perf -R perf_bstr` (the AllocMem-bound lines measured before and after, P2).
+- [x] 4.4 `binput`: `gameb`, `mouseyspeed`, `blitzkey`; `bzone`: `jfire`, `jvert`, `jhoriz`, `allfire`. Verify: `ctest --preset perf -R 'perf_b(input|zone)'`.
+- [x] 4.5 `bfns`: `shadowprint`, `fnsclipped`, `fnswidth`. Verify: `ctest --preset perf -R perf_bfns`, targets from its `orig` pass.
+- [x] 4.6 `tests/README.md`, "The benchmark", for group 4. Verify: as 2.4.
 
 ## 5. Step 4 without bcode and bunpack (after group 4; design.md, P1)
 
-- [ ] 5.1 `blist` (`; @rwe rilinkedlistlib riamosfunclib`): `nextlistitem`, `getlistitem`, `addlistitem`/`dellistitem`, `copylong`, `fillmem`, `minmax`. Verify: `ctest --preset perf -R perf_blist`, targets from its `orig` pass.
-- [ ] 5.2 `bpoly` (polylib): `bitmappoly`, `renderpoly`; the Chunky commands only if a CustomChunky CopList works on the a500. Verify: `ctest --preset perf -R perf_bpoly`, targets from `perf-original`.
-- [ ] 5.3 `tests/README.md`, "The benchmark", for group 5. Verify: as 2.4.
+- [x] 5.1 `blist` (`; @rwe rilinkedlistlib riamosfunclib`): `nextlistitem`, `getlistitem`, `addlistitem`/`dellistitem`, `copylong`, `fillmem`, `minmax`. Verify: `ctest --preset perf -R perf_blist`, targets from its `orig` pass.
+- [x] 5.2 `bpoly` (polylib): `bitmappoly`, `renderpoly`; the Chunky commands only if a CustomChunky CopList works on the a500. Verify: `ctest --preset perf -R perf_bpoly`, targets from `perf-original`.
+- [x] 5.3 `tests/README.md`, "The benchmark", for group 5. Verify: as 2.4.
 
 ## 6. Merge checks and close
 
 - [ ] 6.1 After every rebase onto a main that merged another change's `budgets.txt` lines or bench loops (`original-products-commands`, `console-break-option`): `ctest --preset perf`. Verify: passes, or the failing line is reported with its values.
-- [ ] 6.2 `reports/summary.md`: every new loop with port, target and ratio; the loops 10 % or more behind their target with the library and the form of its code, for the coordinator's issues (design.md, "Decisions of the user", 2). Verify: one row per new line of `budgets.txt`.
-- [ ] 6.3 Acceptance as the user decides for a test-only batch (design.md, "Decisions of the user", 3): `ctest --preset perf`, `ctest --preset host`, a build without warnings. Verify: they pass.
+- [x] 6.2 `reports/summary.md`: every new loop with port, target and ratio; the loops 10 % or more behind their target with the library and the form of its code, for the coordinator's issues (design.md, "Decisions of the user", 2). Verify: one row per new line of `budgets.txt`.
+- [x] 6.3 Acceptance as the user decides for a test-only batch (design.md, "Decisions of the user", 3): `ctest --preset perf`, `ctest --preset host`, a build without warnings. Verify: they pass.
 
 ## Workflow follow-up
 

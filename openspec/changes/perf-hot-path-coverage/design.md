@@ -73,3 +73,31 @@ Open changes that edit the same files:
 ## Migration Plan
 
 None: tests and docs only. Sync the delta spec and archive the change when its last group is merged and pushed.
+
+## Findings of groups 4 and 5
+
+Recorded during the implementation (2026-12-14); the values are in
+`reports/step3.md`, `reports/step4.md` and `reports/summary.md`.
+
+- **Palette numbers:** the Palette object allows 0 to 3 (maximum 4). A
+  first `bmisc` with palettes 4 to 6 wrote behind the objects (runtime
+  error checking is off in the benchmark) and ended in a Software error in
+  both configurations; the loops reuse palettes 1 to 3.
+- **#229 in a benchmark set-up:** the original's `InitPalette` writes no
+  end mark into the cycle table, so `SetCycle`/`CyclePalette` on such a
+  palette run behind it (an alert `81000009` at the end). The set-up writes
+  the end mark itself (`Poke.w Addr Palette(3)+6,-1`), outside the measured
+  loop, as `bfx` pokes the bitmap word for `MergeBitplanes`.
+- **AGARGB** (P4): Amiga mode only, `LoadRGB32` of graphics V39: no loop on
+  the a500.
+- **Repeated Scale hangs the original** (not analysed; `reports/step3.md`,
+  "Open points"): the loop uses a new shape per call.
+- **The Chunky commands of polylib** (task 5.2) run on the a500: a
+  `CustomChunky` CopList is built in memory (its display needs AGA), and
+  `ChunkyPoly` fills it in both configurations; `bpoly.chunkypoly` is kept.
+- **rilinkedlistlib's DelListItem** in the original frees a wrong address
+  (#729); the session runs to its end, so `blist.addlistitem`'s target is
+  that of the defect.
+- **Order of the groups (P1):** groups 4 and 5 were implemented in one
+  branch on 2026-12-14 (the coordinator's brief: the remaining open tasks),
+  not group 5 after the merge of group 4.
