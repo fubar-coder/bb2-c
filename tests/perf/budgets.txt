@@ -1050,6 +1050,14 @@
 # (3935329 -> 2434289), cpucls 202879.3 -> 74679.0 (205058 -> 75429),
 # mergebitplanes 1242.0 -> 856.0 (1258 -> 868): 0.93, 0.97, 0.89, 0.87,
 # 0.92, 0.89, 0.77, 0.71, 0.95 and 0.95 of the original.
+# riamosfunclib's FillMem, Min, Max, CopyByte, CopyWord and CopyLong as
+# assembler entries without a thunk, FillMem storing longs of four copies
+# of the value, the copies counting with DBF (#1408): from five runs of
+# ctest -R perf_blist, copylong 39415.6 -> 31200.0 (39813 -> 31515),
+# fillmem 140200.4 -> 23056.4 (141606 -> 23290), minmax 213.7 -> 103.5
+# (219 -> 108): 0.79, 0.22 and 0.97 of the original. Min and Max are the
+# original's code; minmax's budget (the run + 1 % + 3) lies above its
+# target.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1229,9 +1237,9 @@ blist.emptylong                 3          -  the empty loop again, 150000 itera
 blist.nextlistitem            185      197.9  r=FirstListItem(0) : While NextListItem(0) : Wend (per NextListItem, 50 per iteration)
 blist.getlistitem             498      620.1  r=GetListItem(0,v) (a NEWTYPE of 8 bytes)
 blist.addlistitem            4427     4840.2  r=AddListItem(0) : r=DelListItem(0)
-blist.copylong              39813    39287.3  CopyLong ps,pd,1000
-blist.fillmem              141606   107159.9  FillMem pd,4000,0
-blist.minmax                  219      106.5  c=Min(a,b) : c=Max(a,b) (per call, 2 per iteration)
+blist.copylong              31515    39287.3  CopyLong ps,pd,1000
+blist.fillmem               23290   107159.9  FillMem pd,4000,0
+blist.minmax                  108      106.5  c=Min(a,b) : c=Max(a,b) (per call, 2 per iteration)
 bmapshapes.emptylong            3          -  the empty loop again, 150000 iterations (the subtraction)
 bmapshapes.blitms16         11473          -  BlitMapShape 0,0,180,20 (16x16, 2 planes, into a window on the Workbench screen)
 bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 planes)
