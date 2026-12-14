@@ -1,5 +1,6 @@
 # windowslib-window-newlook-menus.test.bas: the CD's libraries open every
 # Window with old-look menus
+fixed-orig = 1383
 
 [deviations."libs=cd"]
 "check.bar_pens.newlook_flag" = "== fail"
