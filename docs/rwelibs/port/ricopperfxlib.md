@@ -22,19 +22,41 @@ check area of #589 (the header's error field and the checks of
 `ricopperfxlib.declarations-intended.txt`); the code is not
 byte-identical.
 
-**C:** everything (`libs/userlibs/rwe/ricopperfxlib.c`). The routines
+**C and assembler** (`libs/userlibs/rwe/ricopperfxlib.c`). The routines
 only write copper instructions into memory, nothing touches the custom
-chips, so no assembler is needed. The word arithmetic of the original
+chips. The word arithmetic of the original
 (`ASR.w`, `ROL.b`, `ADD.w`, `DBRA` on the low word, `ADDQ.b` of the line
 counter) is kept with `UWORD`/`UBYTE` operands, `DIVS`/`MULS` through
 `bl_divs_w`/`bl_muls_w` (a divisor of 0 raises the divide-by-zero
 exception like the original). The state block keeps the original's
 layout (20 bytes; `CopperInfoBlock` hands out its address), including
 `lo_bplcon3` as the first byte of a word (`MOVE.b d0,lo_bplcon3` on a
-`Dc.w`). Every entry is a thunk that keeps those of d0/d1/a0/a1 that are
+`Dc.w`). Most entries are thunks that keep those of d0/d1/a0/a1 that are
 not the result (the original keeps a1 nearly always and d0/d1 in several
 statements); the original's changes of d2/d6/d7/a0/a2 are not
-reproduced.
+reproduced. For speed (`tests/perf/bench/bcopfx.bas`; a program builds
+its copper list per frame) three kinds of entries differ:
+
+* `DoColSplit` and `RedoColSplit` are C entries without a thunk
+  (`BLITZ_ENTRYPOINT`): they keep a3-a6, the original changes
+  d0-d7/a0-a2. The colour values are kept 4 times larger than the
+  original's (start << 16 and the steps << 2, modulo 2^32), so the colour
+  of a line is the upper word (`SWAP`) instead of two `ASR.l` (14 bits);
+  bits 16-31 of the sum are bits 14-29 of the original's, the same colour
+  also where the values wrap. The nibbles of both BPLCON3 halves come
+  from r << 8 | b and g, `DoColSplit` counts the line in a register and
+  stores it at the end.
+* `CopperWait`, `CopperSkip`, `CopperMove` and `CopperCommand` are one
+  assembler block in the original's form (Wait, Skip and Move go on in
+  Command); Command loads the custom space pointer once instead of
+  `_getcustom`'s `TST.l`, `MOVE.l` and the caller's `CMP.l #0,a0`. They
+  change d6 and a0 (the original also d7) and d0/d1 as the original
+  (`CopperMove` d0, `CopperWait`/`CopperSkip` d0 and d1).
+
+Before -> after, cycles per call (the original's in brackets):
+`DoColSplit` of 50 lines with its `CopperReset` 46234 -> 21410 (32253),
+`RedoColSplit` of 50 lines 31458 -> 13389 (25432), `CopperMove` 402 ->
+167 (280).
 
 **Fixed:**
 

@@ -1065,6 +1065,14 @@
 # 11047.7 -> 6433.2 (11162 -> 6501), drawbullet 1050.1 -> 427.5 (1064 ->
 # 435), erasebullet 1086.7 -> 427.6 (1101 -> 435), killinvader 1771.5 ->
 # 1433.2 (1793 -> 1451): 0.86, 0.86, 0.86 and 0.93 of the original.
+# ricopperfxlib's DoColSplit and RedoColSplit as C entries without a thunk
+# (the colour as the upper word of values kept 4 times larger, SWAP
+# instead of two ASR.l; the nibbles from r << 8 | b), CopperWait, Skip,
+# Move and Command as one assembler block in the original's form (#1392):
+# from five runs of ctest -R perf_bcopfx, docolsplit 46234.2 -> 21409.6
+# (46700 -> 21627), redocolsplit 31458.2 -> 13389.9 (31777 -> 13527),
+# coppermove 401.7 -> 167.1 (409 -> 172): 0.66, 0.53 and 0.60 of the
+# original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1098,9 +1106,9 @@ bchunky.raycast100           4141     4090.7  RaycastSky 0,100,100,37,tx (height
 bchunky.raycast200           8100     8006.7  RaycastSky 0,100,200,37,tx (height 200)
 bchunky.c2p320            6304549  6367034.1  ChunkyToPlanar 0,0 (320 x 256 chunky into 320 x 256 x 8, contiguous planes)
 bcopfx.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
-bcopfx.docolsplit           46700    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
-bcopfx.redocolsplit         31777    25432.3  RedoColSplit &c(0),50,0 (50 lines)
-bcopfx.coppermove             409      279.7  CopperMove $180,$fff
+bcopfx.docolsplit           21627    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
+bcopfx.redocolsplit         13527    25432.3  RedoColSplit &c(0),50,0 (50 lines)
+bcopfx.coppermove             172      279.7  CopperMove $180,$fff
 bcompilerlib.emptylong          3          -  the empty loop again, 150000 iterations (the subtraction)
 bcompilerlib.load              36          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
 bcompilerlib.q48add            91          -  1.5+2.5: SysJsr $D603 (add.l, addx.l)
