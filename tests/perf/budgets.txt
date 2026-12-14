@@ -1007,6 +1007,13 @@
 # (asmcmp_bb2mullib); the measurements are 0.3 and 0.8 cycles (below 0.2
 # %) above the targets, which come from another program (bmath, with its
 # own empty loop subtracted).
+# polylib's line loop of BitMapPoly and column loop of ChunkyPoly in
+# assembler, the custom chip base in a register, the edge steps and lists
+# inline (#1409): from four runs of ctest -R perf_bpoly, bitmappoly3
+# 425915.4 -> 227495.6 (430178 -> 229774), bitmappoly4 376492.1 -> 204997.1
+# (380273 -> 207051), renderpoly 425925.5 -> 227634.4 (430190 -> 229914),
+# chunkypoly 56001.5 -> 24593.5 (56565 -> 24843): 0.96, 0.96, 0.96 and 0.99
+# of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1292,10 +1299,10 @@ bmulbb2.emptylong               3          -  the empty loop again, 150000 itera
 bmulbb2.lmulbb2               391      383.0  c=LMulBB2(a,b) (the target: the original's c=a*b, bmath.lmul)
 bmulbb2.qmulbb2               443      434.0  q3=QMulBB2(q1,q2) (the target: the original's q3=q1*q2, bmath.qmul)
 bpoly.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-bpoly.bitmappoly3          430178   237158.0  BitMapPoly 3,&tr(0),5 (a triangle of 210 lines, 3 planes)
-bpoly.bitmappoly4          380273   213305.7  BitMapPoly 4,&qd(0),3 (a quadrangle of 180 lines)
-bpoly.renderpoly           430190   237177.9  RenderPoly 3,&tr(0),6 after RenderToBitmap 0
-bpoly.chunkypoly            56565    24870.9  ChunkyPoly 3,&ct(0),7 (a triangle in a 64 x 48 copper chunky area)
+bpoly.bitmappoly3          229774   237158.0  BitMapPoly 3,&tr(0),5 (a triangle of 210 lines, 3 planes)
+bpoly.bitmappoly4          207051   213305.7  BitMapPoly 4,&qd(0),3 (a quadrangle of 180 lines)
+bpoly.renderpoly           229914   237177.9  RenderPoly 3,&tr(0),6 after RenderToBitmap 0
+bpoly.chunkypoly            24843    24870.9  ChunkyPoly 3,&ct(0),7 (a triangle in a 64 x 48 copper chunky area)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))

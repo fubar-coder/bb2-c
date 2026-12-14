@@ -6,11 +6,13 @@
  * C translation of bblibsrc/polylib (the same file with #chunkylib=87 is
  * renderlib); the CD binary matches the source.
  *
- * Plain C with the integer semantics of the original: word arithmetic
- * that wraps, MULS/DIVS as instructions (DIVS keeps the dividend on
- * overflow), CMP/BMI (sign of the 16 bit difference) where the original
- * tests that, and the edge positions as its swapped fixed point numbers
- * (edge_step).  Where the original leaves a3 (bitmap, edge list, plane
+ * C with the integer semantics of the original: word arithmetic that
+ * wraps, MULS/DIVS as instructions (DIVS keeps the dividend on overflow),
+ * CMP/BMI (sign of the 16 bit difference) where the original tests that,
+ * and the edge positions as its swapped fixed point numbers (edge_step).
+ * The drawing loops of BitMapPoly and ChunkyPoly are assembler blocks in
+ * the form of the original's (#1409: in C they took 1.8 to 2.25 times its
+ * cycles).  Where the original leaves a3 (bitmap, edge list, plane
  * line ...), the routines leave it too: RenderPoly before any RenderTo...
  * and AllocFill of 2dlib read it (both fixed, #420, #390).
  *
@@ -181,9 +183,21 @@ BLITZ_LIBFIN();
 #define BLTBMOD 0x62
 #define BLTDMOD 0x66
 #define BLTADAT 0x74
-#define CHIPW(o)   BL_CUSTOMW(BL_CUSTOM, o)
-#define CHIPL(o)   BL_CUSTOML(BL_CUSTOM, o)
-#define BLITWAIT() BL_BLITWAIT(BL_CUSTOM)
+/* through cb, the custom chip base in an address register (custom_base):
+   d16(An) as the original's a5, not an absolute long address per access */
+#define CHIPW(o)   BL_CUSTOMW(cb, o)
+#define CHIPL(o)   BL_CUSTOML(cb, o)
+#define BLITWAIT() BL_BLITWAIT(cb)
+
+/* $DFF000 in an address register: GCC would fold the constant into every
+   access */
+BL_ALWAYS_INLINE UBYTE *custom_base(void)
+{
+    UBYTE *cb = BL_CUSTOM;
+
+    __asm__("" : "+a"(cb));
+    return cb;
+}
 
 /* a polygon point as the caller gives it (words x, y) */
 struct point {
@@ -232,11 +246,12 @@ static struct {
     UWORD ledges[EDGEMAX * 3 + 2], redges[EDGEMAX * 3 + 2];
 } pv;
 
-static const UWORD lup1[16] = {
+/* lup1, the first word masks (by the start x), and behind it lup2, the
+   last word masks (by the end x, 32 bytes further): one table, which the
+   line loop of BitMapPoly reaches from one address register */
+static const UWORD lup[32] = {
     0xffff, 0x7fff, 0x3fff, 0x1fff, 0x0fff, 0x07ff, 0x03ff, 0x01ff,
     0x00ff, 0x007f, 0x003f, 0x001f, 0x000f, 0x0007, 0x0003, 0x0001,
-};
-static const UWORD lup2[16] = {
     0x8000, 0xc000, 0xe000, 0xf000, 0xf800, 0xfc00, 0xfe00, 0xff00,
     0xff80, 0xffc0, 0xffe0, 0xfff0, 0xfff8, 0xfffc, 0xfffe, 0xffff,
 };
@@ -255,14 +270,15 @@ static WORD muldiv(WORD a, WORD b, WORD c)
 /* An x position along an edge is a fixed point number with the fraction
    in the upper word and the integer, times `unit`, in the lower word (the
    integer can be used as a word directly).  ADD.l adds a step; its carry
-   (out of the fraction) adds `unit` to the lower word (ADDQ / ADDX.w). */
-static ULONG edge_step(ULONG pos, ULONG step, UWORD unit)
+   (out of the fraction) adds `unit` to the lower word (ADDQ / ADDX.w).
+   The step of the drawing loops: inline, as the original's three
+   instructions (in C GCC compares the sum and adds the unit to a copy of
+   the word); unit is a constant of 1 to 8 (ADDQ). */
+BL_ALWAYS_INLINE ULONG edge_step(ULONG pos, ULONG step, UWORD unit)
 {
-    ULONG sum = pos + step;
-
-    if (sum < pos)
-        sum = (sum & 0xffff0000UL) | (UWORD)(sum + unit);
-    return sum;
+    __asm__("add.l %1,%0\n\tbcc.s 1f\n\taddq.w %2,%0\n1:"
+            : "+d"(pos) : "g"(step), "I"(unit) : "cc");
+    return pos;
 }
 
 /* BUG(orig) (#1019), won't fix: x * unit is a word, wrong for a start x
@@ -274,8 +290,9 @@ static ULONG edge_start(WORD x, UWORD unit)
     return (((ULONG)(LONG)x & 0xffff0000UL) | (UWORD)(x * unit)) ^ 0x80000000UL;
 }
 
-/* the next edge of a list: its lines - 1 and its step; 0 at the end mark */
-static int next_edge(const struct edge **list, UWORD *lines, ULONG *step)
+/* the next edge of a list: its lines - 1 and its step; 0 at the end mark.
+   Inline: its results stay in registers in the drawing loops */
+BL_ALWAYS_INLINE int next_edge(const struct edge **list, UWORD *lines, ULONG *step)
 {
     const struct edge *e = (*list)++;
 
@@ -582,14 +599,93 @@ BLITZ_ALIAS(_chunkyvlinclip, _chunkyvlinclip_c);
    outline is a chunky column, filled from its top row down by one blit
    (BLTSIZV/H, D = the colour) or by the CPU (cpu).  The point list runs
    the other way round (count negated).  Returns the a3 the original
-   leaves: the CopList, or the top row of the last column (MOVE d7,a3). */
+   leaves: the CopList, or the top row of the last column (MOVE d7,a3).
+   The column loop (ploop, ploop2) in assembler, as the original's (the
+   steps as edge_step(), here ADD.l with ADDX.w of a zero register, as the
+   original; the edges as next_edge() with the step halved, ASR #1 of its
+   word): in C GCC kept the row, the column and the line counters on the
+   stack (1.61 times the original's cycles).  The steps are in a3 and a4
+   and the end of the columns in a5, which the loop saves and restores
+   (the original's loop uses a3 to a6; GCC has only a0-a2 and a6), the
+   exits are short branches back to a jump to the end.  FILL fills d7 + 1
+   words down from pixel (the column's top row): one blit, or the CPU's
+   loop (vloop). */
+#define CHUNKYPOLY_LOOP(FILL)                                               \
+    __asm__ volatile(                                                       \
+        "    move.l  %%a3,%[sa3]\n"                                         \
+        "    move.l  %%a4,%[sa4]\n"                                         \
+        "    move.l  %%a5,%[sa5]\n"                                         \
+        "    move.l  %[colend],%%a5\n"                                      \
+        "    move.l  %[ts],%%a3\n"                                          \
+        "    move.l  %[bs],%%a4\n"                                          \
+        "    moveq   #0,%%d6\n"                 /* for ADDX */              \
+        "    bra.s   0f\n"                                                  \
+        "18: bra     19f\n"                     /* the exit */              \
+        "0:  add.l   %%a3,%[top]\n"             /* ploop */                 \
+        "    addx.w  %%d6,%[top]\n"                                         \
+        "    add.l   %%a4,%[bot]\n"                                         \
+        "    addx.w  %%d6,%[bot]\n"                                         \
+        "    cmp.w   %[rows],%[top]\n"                                      \
+        "    bpl.s   18b\n"                                                 \
+        "    move.w  %[top],%%d7\n"             /* the top row */           \
+        "    bpl.s   3f\n"                                                  \
+        "    moveq   #0,%%d7\n"                                             \
+        "3:  move.w  %%d7,%[a3]\n"                                          \
+        "    mulu.w  %[mod],%%d7\n"                                         \
+        "    lea     0(%[col],%%d7.l),%[pix]\n"                             \
+        "    move.w  %[bot],%%d7\n"             /* the bottom row */        \
+        "    cmp.w   %[rows],%%d7\n"                                        \
+        "    bmi.s   4f\n"                                                  \
+        "    move.w  %[rows],%%d7\n"                                        \
+        "    subq.w  #1,%%d7\n"                                             \
+        "4:  sub.w   %[a3],%%d7\n"              /* the rows - 1 */          \
+        "    bmi.s   18b\n"                                                 \
+        FILL                                                                \
+        "    addq.l  #4,%[col]\n"               /* the next column */       \
+        "    dbf     %[bank],5f\n"                                          \
+        "    addq.l  #4,%[col]\n"               /* the bank switch */       \
+        "    moveq   #31,%[bank]\n"                                         \
+        "5:  cmp.l   %%a5,%[col]\n"                                         \
+        "    beq.s   18b\n"                                                 \
+        "    add.l   %%a3,%[top]\n"                                         \
+        "    addx.w  %%d6,%[top]\n"                                         \
+        "    add.l   %%a4,%[bot]\n"                                         \
+        "    addx.w  %%d6,%[bot]\n"                                         \
+        "    dbf     %[tl],8f\n"                                            \
+        "    move.l  %[le],%[pix]\n"                                        \
+        "    move.w  (%[pix])+,%[tl]\n"                                     \
+        "    bmi.s   19f\n"                                                 \
+        "    move.l  (%[pix])+,%%d7\n"                                      \
+        "    asr.w   #1,%%d7\n"                                             \
+        "    move.l  %%d7,%%a3\n"                                           \
+        "    move.l  %[pix],%[le]\n"                                        \
+        "8:  dbf     %[bl],0b\n"                                            \
+        "    move.l  %[re],%[pix]\n"                                        \
+        "    move.w  (%[pix])+,%[bl]\n"                                     \
+        "    bmi.s   19f\n"                                                 \
+        "    move.l  (%[pix])+,%%d7\n"                                      \
+        "    asr.w   #1,%%d7\n"                                             \
+        "    move.l  %%d7,%%a4\n"                                           \
+        "    move.l  %[pix],%[re]\n"                                        \
+        "    bra     0b\n"                                                  \
+        "19: move.l  %[sa3],%%a3\n"                                         \
+        "    move.l  %[sa4],%%a4\n"                                         \
+        "    move.l  %[sa5],%%a5\n"                                         \
+        : [top] "+d"(top), [bot] "+d"(bottom), [bank] "+d"(bankleft),       \
+          [tl] "+d"(tlines), [bl] "+d"(blines), [col] "+a"(column),         \
+          [pix] "=&a"(pixel), [a3] "+a"(a3), [le] "+m"(le), [re] "+m"(re),  \
+          [sa3] "=m"(sa3), [sa4] "=m"(sa4), [sa5] "=m"(sa5)                 \
+        : [cb] "a"(cb), [rows] "d"(rows), [ts] "m"(tstep), [bs] "m"(bstep), \
+          [mod] "m"(mod), [colend] "m"(colend), [colour] "m"(colour)        \
+        : "d6", "d7", "cc", "memory")
+
 static UBYTE *chunkypoly(WORD n, const struct point *pts, UWORD colour,
                          struct bb_coplist *cl, int cpu)
 {
     const struct edge *le = (const struct edge *)pv.ledges;
     const struct edge *re = (const struct edge *)pv.redges;
-    UBYTE *a3 = (UBYTE *)cl, *column, *colend, *pixel;
-    ULONG top, bottom, tstep, bstep;
+    UBYTE *a3 = (UBYTE *)cl, *column, *colend, *pixel, *cb = custom_base();
+    ULONG top, bottom, tstep, bstep, sa3, sa4, sa5;
     UWORD tlines, blines, bankleft, x, rows = cl->chh, mod = cl->chc;
 
     pv.height = cl->chw;
@@ -616,53 +712,19 @@ static UBYTE *chunkypoly(WORD n, const struct point *pts, UWORD colour,
         CHIPL(BLTAFWM) = 0xffffffff;
         CHIPW(BLTDMOD) = mod - 2;
         CHIPL(BLTCON0) = 0x01f00000;            /* D = A */
-    }
-    for (;;) {                                  /* ploop */
-        UWORD row, last;
-
-        top = edge_step(top, tstep, 1);
-        bottom = edge_step(bottom, bstep, 1);
-        if (!BMI_W(top, rows))
-            break;
-        row = (WORD)top < 0 ? 0 : (UWORD)top;
-        a3 = (UBYTE *)(LONG)(WORD)row;
-        pixel = column + bl_mulu_w(row, mod);
-        last = bottom;
-        if (!BMI_W(last, rows))
-            last = rows - 1;
-        last -= row;
-        if ((WORD)last < 0)
-            break;
-        if (!cpu) {
-            BLITWAIT();
-            CHIPL(BLTDPT) = (ULONG)pixel;
-            CHIPW(BLTSIZV) = last + 1;
-            CHIPW(BLTSIZH) = 1;
-        } else {
-            do {                                /* vloop */
-                *(UWORD *)pixel = colour;
-                pixel += (WORD)mod;
-            } while (last-- != 0);
-        }
-        column += 4;
-        if (bankleft-- == 0) {
-            column += 4;
-            bankleft = 31;
-        }
-        if (column == colend)
-            break;
-        top = edge_step(top, tstep, 1);
-        bottom = edge_step(bottom, bstep, 1);
-        if (tlines-- == 0) {
-            if (!next_edge(&le, &tlines, &tstep))
-                break;
-            BL_SETW(tstep, (WORD)tstep >> 1);
-        }
-        if (blines-- == 0) {
-            if (!next_edge(&re, &blines, &bstep))
-                break;
-            BL_SETW(bstep, (WORD)bstep >> 1);
-        }
+        CHUNKYPOLY_LOOP(
+            "    addq.w  #1,%%d7\n"
+            "    tst.b   2(%[cb])\n"            /* BLITWAIT */
+            "9:  btst    #6,2(%[cb])\n"
+            "    bne.s   9b\n"
+            "    move.l  %[pix],0x54(%[cb])\n"  /* BLTDPT */
+            "    move.w  %%d7,0x5c(%[cb])\n"    /* BLTSIZV */
+            "    move.w  #1,0x5e(%[cb])\n");    /* BLTSIZH */
+    } else {
+        CHUNKYPOLY_LOOP(
+            "9:  move.w  %[colour],(%[pix])\n"  /* vloop */
+            "    add.w   %[mod],%[pix]\n"
+            "    dbf     %%d7,9b\n");
     }
     return a3;
 }
@@ -689,8 +751,10 @@ BLITZ_ALIAS(_chunkypoly2, _chunkypoly2_c);
 
 /* the span of a line from the edge positions (twice the x; rtclip = twice
    the last x of the clip): the masks to the blitter, the byte offset of
-   its first word and the number of words - 1; 0 if the polygon ends here */
-static int span(ULONG left, ULONG right, UWORD rtclip, UWORD *first, UWORD *words)
+   its first word and the number of words - 1; 0 if the polygon ends here.
+   Inline: first and words stay in registers */
+BL_ALWAYS_INLINE int span(UBYTE *cb, ULONG left, ULONG right, UWORD rtclip,
+                          UWORD *first, UWORD *words)
 {
     UWORD xs, xe;
 
@@ -703,8 +767,8 @@ static int span(ULONG left, ULONG right, UWORD rtclip, UWORD *first, UWORD *word
     if (!BMI_W(xe, right))
         xe = right;
     BLITWAIT();
-    CHIPW(BLTAFWM) = lup1[(xs & 30) >> 1];
-    CHIPW(BLTALWM) = lup2[(xe & 30) >> 1];
+    CHIPW(BLTAFWM) = *(const UWORD *)((const UBYTE *)lup + (xs & 30));
+    CHIPW(BLTALWM) = *(const UWORD *)((const UBYTE *)lup + 32 + (xe & 30));
     xs >>= 5;
     *words = (xe >> 5) - xs;
     *first = xs + xs;
@@ -713,15 +777,25 @@ static int span(ULONG left, ULONG right, UWORD rtclip, UWORD *first, UWORD *word
 
 /* BitMapPoly (RenderPoly on a bitmap): one blit per line and plane, A =
    $FFFF in the span's masks, D = C = the plane, set or cleared by the
-   plane's colour bit.  Returns the a3 the original leaves: the bitmap, the
-   end mark of the right edge list, or the last plane line blitted. */
+   plane's colour bit (BTST of the plane number on the colour byte: bit
+   plane & 7).  Returns the a3 the original leaves: the bitmap, the end
+   mark of the right edge list, or the last plane line blitted.
+   The line loop (pploop) in assembler, as the original's (span as span(),
+   the steps as edge_step(), the edges as next_edge()): in C GCC kept the
+   plane pointer, the steps and the line counters on the stack (1.23 times
+   the original's cycles).  The registers hold what each line uses: the
+   positions, the line counters and the steps of both sides, the custom
+   chip base, the plane pointer, the plane line and its offset; the rest
+   (rtclip, the row offset, the planes, the edge list pointers) is on the
+   stack as the original keeps it beside its code. */
 static UBYTE *bitmappoly(WORD n, const struct point *pts, UWORD colour, struct bb_bitmap *bm)
 {
     const struct edge *le = (const struct edge *)pv.ledges;
     const struct edge *re = (const struct edge *)pv.redges;
-    UBYTE *a3;
-    ULONG left, right, lstep, rstep, rowoff;
-    UWORD llines, rlines, rtclip, first, words, plane;
+    UBYTE *a3, *cb = custom_base(), *const *planes, *ap, *off;
+    ULONG left, right, lstep, rstep, rowoff, bpr;
+    UWORD llines, rlines, rtclip, depth;
+    UBYTE bits;
 
     pv.width = bm->width;
     pv.height = bm->height;
@@ -739,28 +813,97 @@ static UBYTE *bitmappoly(WORD n, const struct point *pts, UWORD colour, struct b
     BLITWAIT();
     CHIPW(BLTADAT) = 0xffff;
     CHIPW(BLTCON1) = 0;
-    while (span(left, right, rtclip, &first, &words)) {     /* pploop */
-        plane = 0;
-        do {                                    /* nxpolyplane */
-            BLITWAIT();
-            CHIPW(BLTCON0) = 0x3fa;
-            if (!((UBYTE)colour & (1 << (plane & 7))))
-                CHIPW(BLTCON0) = 0x30a;
-            a3 = bm->planes[plane] + rowoff + (WORD)first;
-            CHIPL(BLTCPT) = (ULONG)a3;
-            CHIPL(BLTDPT) = (ULONG)a3;
-            CHIPW(BLTSIZE) = words + 65;
-        } while (++plane != bm->flagsdepth);         /* depth 0: 65536 (#393) */
-        rowoff += bm->bpr;
-        left = edge_step(left, lstep, 2);
-        right = edge_step(right, rstep, 2);
-        if (llines-- == 0 && !next_edge(&le, &llines, &lstep))
-            break;
-        if (rlines-- == 0 && !next_edge(&re, &rlines, &rstep))
-            break;
-        left = edge_step(left, lstep, 2);
-        right = edge_step(right, rstep, 2);
-    }
+    bpr = bm->bpr;
+    depth = bm->flagsdepth;
+    planes = bm->planes;
+    bits = colour;
+    __asm__ volatile(
+        /* pploop: the span from left (d6 = xs) to right (d7 = xe) */
+        "0:  move.w  %[l],%%d6\n"
+        "    cmp.w   %[rtclip],%%d6\n"
+        "    bgt     19f\n"
+        "    tst.w   %%d6\n"
+        "    bpl.s   1f\n"
+        "    moveq   #0,%%d6\n"
+        "1:  tst.w   %[r]\n"
+        "    bmi     19f\n"
+        "    move.w  %[rtclip],%%d7\n"
+        "    cmp.w   %[r],%%d7\n"
+        "    bmi.s   2f\n"
+        "    move.w  %[r],%%d7\n"
+        "2:  tst.b   2(%[cb])\n"                /* BLITWAIT */
+        "3:  btst    #6,2(%[cb])\n"
+        "    bne.s   3b\n"
+        "    move.w  %%d6,%[off]\n"
+        "    and.w   #30,%%d6\n"
+        "    lea     %c[lup](%%pc),%[ap]\n"
+        "    move.w  0(%[ap],%%d6.w),0x44(%[cb])\n" /* BLTAFWM */
+        "    move.w  %%d7,%%d6\n"
+        "    and.w   #30,%%d6\n"
+        "    move.w  32(%[ap],%%d6.w),0x46(%[cb])\n" /* BLTALWM */
+        "    move.w  %[off],%%d6\n"
+        "    lsr.w   #5,%%d6\n"
+        "    lsr.w   #5,%%d7\n"
+        "    sub.w   %%d6,%%d7\n"               /* the words - 1 */
+        "    bmi     19f\n"
+        "    add.w   #65,%%d7\n"                /* BLTSIZE: 1 line */
+        "    add.w   %%d6,%%d6\n"
+        "    move.l  %[rowoff],%[off]\n"
+        "    add.w   %%d6,%[off]\n"             /* ADDA.w: the first word */
+        "    moveq   #0,%%d6\n"
+        "    move.l  %[planes],%[ap]\n"
+        /* nxpolyplane */
+        "4:  tst.b   2(%[cb])\n"                /* BLITWAIT */
+        "5:  btst    #6,2(%[cb])\n"
+        "    bne.s   5b\n"
+        "    move.w  #0x3fa,0x40(%[cb])\n"      /* BLTCON0: D = A | C */
+        "    btst    %%d6,%[bits]\n"
+        "    bne.s   6f\n"
+        "    move.w  #0x30a,0x40(%[cb])\n"      /* D = ~A & C */
+        "6:  move.l  (%[ap])+,%[line]\n"
+        "    add.l   %[off],%[line]\n"
+        "    move.l  %[line],0x48(%[cb])\n"     /* BLTCPT */
+        "    move.l  %[line],0x54(%[cb])\n"     /* BLTDPT */
+        "    move.w  %%d7,0x58(%[cb])\n"        /* BLTSIZE */
+        "    addq.w  #1,%%d6\n"
+        "    cmp.w   %[depth],%%d6\n"           /* depth 0: 65536 (#393) */
+        "    bne.s   4b\n"
+        "    move.l  %[bpr],%%d7\n"
+        "    add.l   %%d7,%[rowoff]\n"
+        /* the next line: a half line step, the edges, a half line step */
+        "    add.l   %[ls],%[l]\n"
+        "    bcc.s   7f\n"
+        "    addq.w  #2,%[l]\n"
+        "7:  add.l   %[rs],%[r]\n"
+        "    bcc.s   8f\n"
+        "    addq.w  #2,%[r]\n"
+        "8:  dbf     %[ll],9f\n"
+        "    move.l  %[le],%[ap]\n"
+        "    move.w  (%[ap])+,%[ll]\n"
+        "    bmi.s   19f\n"
+        "    move.l  (%[ap])+,%[ls]\n"
+        "    move.l  %[ap],%[le]\n"
+        "9:  dbf     %[rl],10f\n"
+        "    move.l  %[re],%[ap]\n"
+        "    move.w  (%[ap])+,%[rl]\n"
+        "    bmi.s   19f\n"
+        "    move.l  (%[ap])+,%[rs]\n"
+        "    move.l  %[ap],%[re]\n"
+        "10: add.l   %[ls],%[l]\n"
+        "    bcc.s   11f\n"
+        "    addq.w  #2,%[l]\n"
+        "11: add.l   %[rs],%[r]\n"
+        "    bcc     0b\n"
+        "    addq.w  #2,%[r]\n"
+        "    bra     0b\n"
+        "19:"
+        : [l] "+d"(left), [r] "+d"(right), [ll] "+d"(llines), [rl] "+d"(rlines),
+          [ls] "+d"(lstep), [rs] "+d"(rstep),
+          [ap] "=&a"(ap), [off] "=&a"(off), [line] "+a"(a3),
+          [rowoff] "+m"(rowoff), [le] "+m"(le), [re] "+m"(re)
+        : [cb] "a"(cb), [rtclip] "m"(rtclip), [bpr] "m"(bpr), [depth] "m"(depth),
+          [planes] "m"(planes), [bits] "m"(bits), [lup] "i"(lup)
+        : "d6", "d7", "cc", "memory");
     return a3;
 }
 
@@ -775,7 +918,7 @@ static UBYTE *bitmappoly_dither(WORD n, const struct point *pts, UWORD colour,
 {
     const struct edge *le = (const struct edge *)pv.ledges;
     const struct edge *re = (const struct edge *)pv.redges;
-    UBYTE *a3, *row, *other, *t;
+    UBYTE *a3, *row, *other, *t, *cb = custom_base();
     ULONG left, right, lstep, rstep;
     UWORD llines, rlines, rtclip, first, words, srcmod, negmod, height, mod;
 
@@ -807,7 +950,7 @@ static UBYTE *bitmappoly_dither(WORD n, const struct point *pts, UWORD colour,
     BLITWAIT();
     CHIPL(BLTCON0) = 0x07ca0000;                /* D = B in A, C outside */
     CHIPW(BLTADAT) = 0xffff;
-    while (span(left, right, rtclip, &first, &words)) {     /* dploop */
+    while (span(cb, left, right, rtclip, &first, &words)) { /* dploop */
         mod = srcmod - words - words;
         CHIPW(BLTCMOD) = mod;
         CHIPW(BLTDMOD) = mod;
