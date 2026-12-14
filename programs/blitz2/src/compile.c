@@ -872,6 +872,14 @@ void dopass(void)
     /* put in 4 nops for dummy JSR to init routines! (was 3) */
     pokecode2(nops4, nopsf);
 
+#if BLITZ2_COVERAGE
+    /* the coverage configuration (no asm counterpart; change
+       coverage-ted-libs, D2): its library covlib (libs/covlib, embedded
+       with compilerlib) in every program; its finit writes the gcov data
+       of the program's libraries */
+    uselib(covlib);
+#endif
+
     if (DEBUGON) {
         uselib(runerrlib);
         if (!makeexec) {

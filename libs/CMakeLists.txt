@@ -58,6 +58,11 @@ endfunction()
 add_subdirectory(acidlibs)
 add_subdirectory(deflibs)
 add_subdirectory(userlibs)
+# the coverage configuration's library, joined into compilerlib.big
+# (libs/covlib)
+if(BLITZ2_COVERAGE)
+	add_subdirectory(covlib)
+endif()
 add_subdirectory(compilerlib)
 
 # the command reference of the website: the command tables the library

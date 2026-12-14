@@ -11,7 +11,7 @@
 ## 3. Blitz libraries
 
 - [x] 3.1 The Blitz libraries with gcov (or the bitmap, after 1.1); `debuglib.c` excluded; `blitzlibcheck` still passes; `libs_tests` writes the data of the loaded libraries (D2). Verify: the normal library files are byte-identical
-- [ ] 3.2 A coverage library whose finit routine writes the libraries' data in a compiled program; a compiler option of the coverage configuration that links it into every program (D2). Verify: a corpus program's tracefile names the library functions it ran
+- [x] 3.2 A coverage library whose finit routine writes the libraries' data in a compiled program; a compiler option of the coverage configuration that links it into every program (D2). Verify: a corpus program's tracefile names the library functions it ran
 
 ## 4. Collection and selection
 

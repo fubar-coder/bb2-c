@@ -5,7 +5,13 @@
 # library list (asmlibs.c, loadlibs), in both modes.  `blitzlib numbers`
 # checks that its number and tokens are free in acidlibs and deflibs.
 set(COMPILERLIB_DIR ${CMAKE_CURRENT_BINARY_DIR} CACHE INTERNAL "the BigLib compilerlib.big")
+# The coverage configuration (BLITZ2_COVERAGE) joins its coverage library
+# libs/covlib into the same BigLib, so that its compiler has it too.
 blitz_library(compilerlib compilerlib.c)
+set(covlib)
+if(BLITZ2_COVERAGE)
+	set(covlib ${COVLIB_OBJ})
+endif()
 biglib_join(compilerlib_big ${CMAKE_CURRENT_BINARY_DIR}/compilerlib.big
-	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj
+	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj ${covlib}
 	CHECK ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs)
