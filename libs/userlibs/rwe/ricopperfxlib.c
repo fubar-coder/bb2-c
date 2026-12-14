@@ -15,7 +15,10 @@
  * docs/rwelibs/port/ricopperfxlib.md.
  *
  * Nothing here touches the hardware: the routines only write copper
- * instructions into memory (the custom copper space), so everything is C.
+ * instructions into memory (the custom copper space).  C but for
+ * CopperWait, CopperSkip, CopperMove and CopperCommand, one assembler
+ * block for speed (the thunk of a short command; below).  DoColSplit and
+ * RedoColSplit are C entries without a thunk (BLITZ_ENTRYPOINT).
  * The word arithmetic of the original (ASR.w, ROL.b, ADD.w, DBRA) is kept
  * with UWORD/UBYTE operands, DIVS/MULS through bl_divs_w/bl_muls_w.
  *
@@ -72,7 +75,9 @@
  * Registers: the original changes d6/d7/a0 (and more) in every command,
  * but keeps others depending on the routine (a1 nearly always, d0/d1 in
  * the statements); the thunks keep all of d0/d1/a0/a1 that are not the
- * result, GCC keeps d2-d7/a2-a6.
+ * result, GCC keeps d2-d7/a2-a6.  DoColSplit and RedoColSplit keep a3-a6
+ * (the original changes d0-d7/a0-a2), the assembler block changes d6/a0
+ * and its arguments' registers as named there (the original also d7).
  */
 #include "blitzlib.h"
 #include "blitzobj.h"
@@ -203,7 +208,7 @@ static struct cfx {
     UWORD colreg;                       /* +16 */
     UBYTE lo_bplcon3;                   /* +18 (first byte of a word) */
     UBYTE lo_pad;
-} cfx;
+} cfx __asm__("_cfx") __attribute__((used));   /* the assembler block reads it */
 _Static_assert(sizeof(struct cfx) == 20, "cfx layout");
 
 /* a coplist object of displaylib (NEWTYPE .mycop, 128 bytes): struct
@@ -251,25 +256,61 @@ static UWORD lownibbles(UWORD r, UWORD g, UWORD b)
     return (UWORD)(((r & 0xf) << 8) | ((g & 0xf) << 4) | (b & 0xf));
 }
 
-/* the gradient of DoColSplit/RedoColSplit: start values (start << 14)
-   and steps ((end - start) * (16384 / numlines), MULS.w of the low
-   words) */
+/* the gradient of DoColSplit/RedoColSplit.  The original keeps the
+   colour values as start << 14 and adds the steps (end - start) *
+   (16384 / numlines), MULS.w of the low words, as longs; the colour of a
+   line is the value ASR.l #14, of which only the low byte counts (the
+   nibble masks).  Here the values and steps are kept 4 times larger
+   (<< 2, modulo 2^32): bits 16-31 of the sum are bits 14-29 of the
+   original's sum, so the colour is the upper word (SWAP) instead of two
+   ASR.l, with the same low byte also where the values wrap. */
 struct grad {
-    LONG v[3], step[3];
+    ULONG r, g, b, sr, sg, sb;
 };
 
-static void gradient(struct grad *g, const struct colsplit *cols, UWORD numlines)
+BL_ALWAYS_INLINE void gradient(struct grad *g, const struct colsplit *cols, UWORD numlines)
 {
     WORD f = (WORD)bl_divs_w(CALCFACTOR, (WORD)numlines);   /* DIVS d7,d3 */
-    /* the six longs: c[i] = start[i], c[3 + i] = end[i] (indexed like
-       this, the code stays byte-identical) */
-    const LONG *c = (const LONG *)cols;
-    int i;
 
-    for (i = 0; i < 3; i++) {
-        g->step[i] = bl_muls_w((WORD)(c[3 + i] - c[i]), f);
-        g->v[i] = bl_muls_w((WORD)c[i], CALCFACTOR);
-    }
+    g->sr = (ULONG)bl_muls_w((WORD)(cols->end[0] - cols->start[0]), f) << 2;
+    g->sg = (ULONG)bl_muls_w((WORD)(cols->end[1] - cols->start[1]), f) << 2;
+    g->sb = (ULONG)bl_muls_w((WORD)(cols->end[2] - cols->start[2]), f) << 2;
+    /* MULS.w #calcfactor: (WORD)start << 14, here << 16 */
+    g->r = (ULONG)(UWORD)cols->start[0] << 16;
+    g->g = (ULONG)(UWORD)cols->start[1] << 16;
+    g->b = (ULONG)(UWORD)cols->start[2] << 16;
+}
+
+/* the colour of a gradient value: SWAP, the low word is the upper word
+   (the original's value ASR.l #14), of which only the low byte counts.
+   One instruction: GCC makes v >> 16 a CLR.w and a SWAP */
+BL_ALWAYS_INLINE ULONG gradcol(ULONG v)
+{
+    __asm__("swap %0" : "+d"(v));
+    return v;
+}
+
+/* the high (*hi) and low (*lo) nibbles of the colour r, g, b as the 12
+   bit colours of the two BPLCON3 halves (highnibbles(), lownibbles()):
+   r << 8 | b (the low byte by MOVE.b) split into its high and low
+   nibbles, g added to both */
+BL_ALWAYS_INLINE void splitnibbles(const struct grad *g, UWORD *hi, UWORD *lo)
+{
+    ULONG rb = gradcol(g->r) << 8;
+    ULONG gc = gradcol(g->g);
+    UWORD l;
+
+    BL_SETB(rb, gradcol(g->b));
+    l = (UWORD)rb & 0x0f0f;
+    *hi = (UWORD)(((UWORD)rb >> 4) & 0x0f0f) | (UWORD)(gc & 0xf0);
+    *lo = l | (UWORD)((gc << 4) & 0xf0);
+}
+
+BL_ALWAYS_INLINE void gradstep(struct grad *g)
+{
+    g->r += g->sr;
+    g->g += g->sg;
+    g->b += g->sb;
 }
 
 /**
@@ -288,6 +329,11 @@ static void gradient(struct grad *g, const struct colsplit *cols, UWORD numlines
  * $FFE1FFFE wait (line 256) comes before a line whose low byte is 0 but
  * not before line 0: fixed (#588), the original tested the low byte
  * alone, so a split from line 0 waited for line 256 first.
+ *
+ * The entry itself (no thunk, no register saved): the original changes
+ * d0-d7/a0-a2 and keeps a3-a6, the register rule asks for a3-a6; a6 is
+ * kept by BLITZ_EP_KEEP_A6.  The line (startline) is counted in a
+ * register and stored at the end.
  * @param cols      d0: the colours (cols_adr)
  * @param numlines  d1: the number of lines
  * @param reg       d2: the colour register (0-255)
@@ -295,54 +341,58 @@ static void gradient(struct grad *g, const struct colsplit *cols, UWORD numlines
  *         (fixed #592: the original left the red step value, or cols_adr
  *         without a custom space)
  */
-ULONG BLITZ_ROUTINE c_docolsplit(const struct colsplit *cols BL_REG(d0),
-                                        UWORD numlines BL_REG(d1),
-                                        UBYTE reg BL_REG(d2))
+static BLITZ_ENTRYPOINT ULONG BLITZ_ROUTINE c_docolsplit(const struct colsplit *cols BL_REG(d0),
+                                                         UWORD numlines BL_REG(d1),
+                                                         UBYTE reg BL_REG(d2))
 {
     struct grad g;
-    UWORD *p, n, hi, lo;
-    UBYTE y;
+    UWORD *p, n, line, colreg, hi, lo;
+    ULONG con3hi, con3lo;
+    UBYTE *custom;
 
-    cfx.bplcon3HI = (UWORD)(0x0c00 | cfx.lo_bplcon3 | bank(reg));
-    cfx.bplcon3LO = (UWORD)(0x0e00 | cfx.lo_bplcon3 | bank(reg));
-    cfx.colreg = colourreg(reg);
-    p = getcustom();
-    if (!p)
+    BLITZ_EP_KEEP_A6();
+    con3hi = (ULONG)BPLCON3 << 16 | (UWORD)(0x0c00 | cfx.lo_bplcon3 | bank(reg));
+    con3lo = (ULONG)BPLCON3 << 16 | (UWORD)(0x0e00 | cfx.lo_bplcon3 | bank(reg));
+    colreg = colourreg(reg);
+    cfx.bplcon3HI = (UWORD)con3hi;
+    cfx.bplcon3LO = (UWORD)con3lo;
+    cfx.colreg = colreg;
+    custom = cfx.customaddr;
+    if (!custom) {
+        BLITZ_EP_KEEP_A6_END();
         return 0;                           /* fixed #592 (the original: cols) */
-    y = (UBYTE)cfx.startline;
+    }
+    p = (UWORD *)(custom + cfx.ccoffset);
+    line = cfx.startline;
     gradient(&g, cols, numlines);
     n = (UWORD)(numlines - 1);
     do {
-        WORD r = (WORD)(g.v[0] >> 14), gr = (WORD)(g.v[1] >> 14), b = (WORD)(g.v[2] >> 14);
-
-        /* fixed #588: not before line 0 (the original: !y alone) */
-        if (!y && cfx.startline) {
-            *p++ = 0xffe1;                  /* wait for $e0,$ff */
-            *p++ = 0xfffe;
+        /* fixed #588: not before line 0 (the original: the low byte
+           alone) */
+        if (!(UBYTE)line && line) {
+            *(ULONG *)p = 0xffe1fffe;       /* wait for $e0,$ff */
+            p += 2;
         }
-        *(UBYTE *)p = y;                    /* y position */
+        *(UBYTE *)p = (UBYTE)line;          /* y position */
         ((UBYTE *)p)[1] = 1;                /* x position and command */
         p[1] = 0xffee;
-        p += 2;
-        hi = highnibbles(r, gr, b);
-        lo = lownibbles(r, gr, b);
-        *p++ = BPLCON3;
-        *p++ = cfx.bplcon3HI;
-        *p++ = cfx.colreg;
-        *p++ = hi;
-        *p++ = BPLCON3;
-        *p++ = cfx.bplcon3LO;
-        *p++ = cfx.colreg;
-        *p++ = lo;
-        g.v[0] += g.step[0];
-        g.v[1] += g.step[1];
-        g.v[2] += g.step[2];
-        y++;
-        cfx.startline++;
+        splitnibbles(&g, &hi, &lo);
+        *(ULONG *)(p + 2) = con3hi;         /* BPLCON3, high nibbles */
+        p[4] = colreg;
+        p[5] = hi;
+        *(ULONG *)(p + 6) = con3lo;         /* BPLCON3, low nibbles */
+        p[8] = colreg;
+        p[9] = lo;
+        p += 10;
+        gradstep(&g);
+        line++;
     } while (n-- != 0);                     /* DBRA */
+    cfx.startline = line;
     cfx.ccoffset = (UWORD)((UBYTE *)p - cfx.customaddr);
+    BLITZ_EP_KEEP_A6_END();
     return (ULONG)-1;                       /* fixed #592 (the original: the red step) */
 }
+BLITZ_ALIAS_EP(ricopperfxlib_docolsplit, c_docolsplit);
 
 /**
  * @brief RedoColSplit cols_adr,numlines,ccoffset: new colours for a split made by DoColSplit.
@@ -352,39 +402,38 @@ ULONG BLITZ_ROUTINE c_docolsplit(const struct colsplit *cols BL_REG(d0),
  * custom space.  The byte offset is ccoffset * 4 as a long: fixed (#594),
  * the original's ASL.w #2 shifted only the low word and added the upper
  * word unchanged.  numlines as in DoColSplit (colsplitchk, fixed #589).
+ * The entry itself, as DoColSplit (the original changes d0-d7/a0-a2).
  * @param cols      d0: the colours (cols_adr)
  * @param numlines  d1: the number of lines
  * @param ccoffset  d2: the split's offset in instructions (4 bytes)
  */
-void BLITZ_ROUTINE c_redocolsplit(const struct colsplit *cols BL_REG(d0),
-                                         UWORD numlines BL_REG(d1),
-                                         ULONG ccoffset BL_REG(d2))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE c_redocolsplit(const struct colsplit *cols BL_REG(d0),
+                                                          UWORD numlines BL_REG(d1),
+                                                          ULONG ccoffset BL_REG(d2))
 {
     struct grad g;
-    UWORD *p, n;
+    UWORD *p, n, hi, lo;
 
-    if (!getcustom())
-        return;
-    /* ASL.l #2,d2:ADD.l d2,a0 (fixed #594: the original's ASL.w shifted
-       only the low word) */
-    p = (UWORD *)(cfx.customaddr + (ccoffset << 2));
-    gradient(&g, cols, numlines);
-    n = (UWORD)(numlines - 1);
-    do {
-        WORD r = (WORD)(g.v[0] >> 14), gr = (WORD)(g.v[1] >> 14), b = (WORD)(g.v[2] >> 14);
-
-        if (*p == 0xffe1)
-            p += 2;
-        p += 4;                             /* WAIT, BPLCON3 */
-        p[1] = highnibbles(r, gr, b);
-        p += 4;                             /* colour, BPLCON3 */
-        p[1] = lownibbles(r, gr, b);
-        p += 2;
-        g.v[0] += g.step[0];
-        g.v[1] += g.step[1];
-        g.v[2] += g.step[2];
-    } while (n-- != 0);
+    BLITZ_EP_KEEP_A6();
+    if (cfx.customaddr) {
+        /* ASL.l #2,d2:ADD.l d2,a0 (fixed #594: the original's ASL.w
+           shifted only the low word) */
+        p = (UWORD *)(cfx.customaddr + (ccoffset << 2));
+        gradient(&g, cols, numlines);
+        n = (UWORD)(numlines - 1);
+        do {
+            if (*p == 0xffe1)
+                p += 2;
+            splitnibbles(&g, &hi, &lo);
+            p[5] = hi;                      /* WAIT, BPLCON3, colour */
+            p[9] = lo;                      /* BPLCON3, colour */
+            p += 10;
+            gradstep(&g);
+        } while (n-- != 0);
+    }
+    BLITZ_EP_KEEP_A6_END();
 }
+BLITZ_ALIAS_EP(redocolsplit, c_redocolsplit);
 
 /**
  * @brief CopperReset coplist#,startline,ccoffset: use the custom copper space of a coplist.
@@ -457,61 +506,68 @@ void BLITZ_ROUTINE c_splitbplcon3(UBYTE lo BL_REG(d0))
     cfx.lo_bplcon3 = lo;
 }
 
-/**
- * @brief CopperCommand copins1,copins2: write one copper instruction (two words).
+/*
+ * CopperWait, CopperSkip, CopperMove and CopperCommand: one assembler
+ * block in the original's form, for speed (a program writes its copper
+ * instructions one call each, tests/perf bcopfx coppermove): behind a
+ * thunk (MOVEM around a JSR into C) CopperMove took 1.44 times the
+ * original's cycles.  Wait, Skip and Move build the instruction in d0/d1
+ * and go on in CopperCommand, which writes it at customaddr + ccoffset
+ * (the offset zero-extended, as the original's MOVEQ #0:MOVE.w) and adds
+ * 4 to ccoffset; nothing without a custom space.  Changes against the
+ * original: CopperCommand loads customaddr once into d6 (MOVE sets the
+ * flags) instead of TST.l, MOVE.l and CMP.l #0,a0 in _getcustom, and
+ * reads only ccoffset, not startline.  Registers: d6 and a0 changed, and
+ * d0/d1 by Wait and Skip, d0 by Move (the original also changes d7); the
+ * KEEPS cases of the library test name what is kept.
  *
- * Also the end of CopperMove/Wait/Skip.  Nothing without a custom space.
- * @param ins1  d0: the first word
- * @param ins2  d1: the second word
- */
-void BLITZ_ROUTINE c_CustomCommand(UWORD ins1 BL_REG(d0),
-                                          UWORD ins2 BL_REG(d1))
-{
-    UWORD *p = getcustom();
-
-    if (!p)
-        return;
-    p[0] = ins1;
-    p[1] = ins2;
-    cfx.ccoffset += 4;
-}
-
-/**
- * @brief CopperMove register,value: a MOVE instruction (bit 0 of the register cleared).
- * @param reg    d0: the custom chip register offset
- * @param value  d1: the value
- */
-void BLITZ_ROUTINE c_CustomMove(UWORD reg BL_REG(d0), UWORD value BL_REG(d1))
-{
-    c_CustomCommand((UWORD)(reg & ~1), value);
-}
-
-/**
- * @brief CopperWait x,y: a WAIT instruction for the position x,y.
- *
+ * CopperCommand copins1,copins2 (d0.w, d1.w): one copper instruction (two
+ * words).
+ * CopperMove register,value (d0.w, d1.w): a MOVE instruction, bit 0 of the
+ * register cleared.
+ * CopperWait x,y (d0.w, d1.w): a WAIT instruction for the position x,y.
  * The x position is ((x >> 1) & $FE) + 6, masked with $FE again: fixed
  * (#591), the original adds the 6 as a word after the mask, so for
  * x >= 500 it carried into the line bits (line y | 1, x 0-4); now the
- * horizontal position wraps within its byte and the line stays y.
- * @param x  d0: the x position
- * @param y  d1: the line
+ * horizontal position wraps within its byte and the line stays y.  (6 is
+ * even: masking after the ADDQ alone gives the same byte.)
+ * CopperSkip x,y (d0.w, d1.w): a SKIP instruction for the position x,y,
+ * bit 0 of x cleared.
  */
-void BLITZ_ROUTINE c_CustomWait(UWORD x BL_REG(d0), UWORD y BL_REG(d1))
-{
-    UWORD w = (UWORD)((UWORD)(((((WORD)x >> 1) & 0xfe) + 6) & 0xfe) | (UWORD)(y << 8));
-
-    c_CustomCommand((UWORD)(w | 1), 0xffee);
-}
-
-/**
- * @brief CopperSkip x,y: a SKIP instruction for the position x,y.
- * @param x  d0: the x position (bit 0 cleared)
- * @param y  d1: the line
- */
-void BLITZ_ROUTINE c_CustomSkip(UWORD x BL_REG(d0), UWORD y BL_REG(d1))
-{
-    c_CustomCommand((UWORD)((x & 0xfe) | (UWORD)(y << 8) | 1), 0xffef);
-}
+BLITZ_ASM_BLOCK(commands,
+"   .globl  _CustomWait\n"
+"_CustomWait:\n"
+"   asl.w   #8,d1\n"                    /* the line */
+"   asr.w   #1,d0\n"
+"   addq.w  #6,d0\n"
+"   andi.w  #0xfe,d0\n"                 /* fixed #591: after the +6 */
+"   or.w    d1,d0\n"
+"   bset    #0,d0\n"
+"   move.w  #0xffee,d1\n"
+"   bra.s   _CustomCommand\n"
+"   .globl  _CustomSkip\n"
+"_CustomSkip:\n"
+"   asl.w   #8,d1\n"
+"   andi.w  #0xfe,d0\n"
+"   or.w    d1,d0\n"
+"   bset    #0,d0\n"
+"   move.w  #0xffef,d1\n"
+"   bra.s   _CustomCommand\n"
+"   .globl  _CustomMove\n"
+"_CustomMove:\n"
+"   bclr    #0,d0\n"
+"   .globl  _CustomCommand\n"
+"_CustomCommand:\n"
+"   move.l  _cfx+4,d6\n"                /* customaddr */
+"   beq.s   1f\n"
+"   move.l  d6,a0\n"
+"   moveq   #0,d6\n"
+"   move.w  _cfx+10,d6\n"               /* ccoffset */
+"   add.l   d6,a0\n"
+"   move.w  d0,(a0)+\n"
+"   move.w  d1,(a0)\n"
+"   addq.w  #4,_cfx+10\n"
+"1: rts");
 
 /**
  * @brief CopperEnd: end the custom part: WAIT line $2c, DMA off, BPLCON3 bank 0, COLOR00 = 0.
@@ -597,16 +653,10 @@ static void BLITZ_ROUTINE c_libfinit(void)
 }
 
 /* entries: keep every one of d0/d1/a0/a1 that is not the result */
-BLITZ_THUNK(ricopperfxlib_docolsplit, c_docolsplit, "d1/a0-a1");
-BLITZ_THUNK(redocolsplit, c_redocolsplit, "d0-d1/a0-a1");
 BLITZ_THUNK(splitreset2, c_splitreset2, "d0-d1/a0-a1");
 BLITZ_THUNK(splitreset, c_splitreset, "d0-d1/a0-a1");
 BLITZ_THUNK(EndSplit, c_EndSplit, "d0-d1/a0-a1");
 BLITZ_THUNK(InfoBlock, c_InfoBlock, "d1/a0-a1");
-BLITZ_THUNK(CustomCommand, c_CustomCommand, "d0-d1/a0-a1");
-BLITZ_THUNK(CustomMove, c_CustomMove, "d0-d1/a0-a1");
-BLITZ_THUNK(CustomWait, c_CustomWait, "d0-d1/a0-a1");
-BLITZ_THUNK(CustomSkip, c_CustomSkip, "d0-d1/a0-a1");
 BLITZ_THUNK(getccoffset, c_getccoffset, "d1/a0-a1");
 BLITZ_THUNK(CustomAGACol, c_CustomAGACol, "d1/a0-a1");
 BLITZ_THUNK(splitresethard, c_splitresethard, "d0-d1/a0-a1");
