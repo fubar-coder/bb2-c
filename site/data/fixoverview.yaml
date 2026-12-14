@@ -1,8 +1,11 @@
 # The rows of the page "Important Fixes & Breaking Changes"
-# (content/docs/compared-with-original/important-fixes.md), one per fixed
-# original bug. The fields are described in site/README.md. The site build
-# checks this file against the pages of fixed bugs
-# (layouts/_partials/fix-overview/check.html).
+# (src/content/docs/docs/compared-with-original/important-fixes.mdx): one
+# per fixed original bug that a program or its author can notice in the
+# language, the compiler's results or the libraries, or per group of such
+# fixes. A fix in TED and a fix without a visible effect (a leak, a wrong
+# free size, a case only under out of memory or a read error) have no row.
+# The fields are described in site/README.md. The site build checks this
+# file against the pages of fixed bugs (src/lib/fix-overview.mjs).
 
 levels:
   - level: 1
@@ -18,8 +21,8 @@ levels:
     name: New compile error
     text: The compiler refuses a source that the original accepted, mostly with a wrong or random result.
   - level: 5
-    name: Fix without side effects
-    text: A crash, hang, leak or wrong result is fixed. A program that never met the bug behaves as before.
+    name: Now works
+    text: Something that failed with the original, such as a crash, a hang or a wrong result, now works. A program that never met the bug behaves as before.
 
 topics:
   - Graphics

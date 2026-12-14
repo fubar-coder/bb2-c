@@ -55,7 +55,7 @@ What the compiler makes of an expression is on
 and the fixes in the program it generates are on
 [Compiled programs](/docs/compared-with-original/compiled-programs/).
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by what they can change in a program.
+lists the fixed bugs of all these pages by what they can change in a program.
 
 The outputs shown were recorded in an emulator. The original is Blitz
 Basic 2 built from its published source, with the libraries of the Blitz
