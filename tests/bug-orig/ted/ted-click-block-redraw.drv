@@ -1,0 +1,58 @@
+; ted-click-block-redraw (#1380): with a block marked, a mouse click that
+; only places the cursor redrew the whole text twice (block off at the
+; button down, block on at the button up) and lost an F1 start mark.
+; Lines 1-2 marked (F1 on line 1, F2 on line 3), F1 on line 4, a cell of
+; the blank area right of the text smudged (row 6, column 40: a redraw
+; clears it), a click on line 5, column 3.  Correct: the click moves the
+; cursor and draws nothing else: the smudge stays (the unknown cell, "·",
+; in the dump), the block stays shown; F2 then marks from the F1 mark
+; (line 4, column 0) to the cursor (line 5, column 3).  The original
+; redraws the text (the smudge is gone) and has lost the F1 mark (F2
+; beeps, lines 1-2 stay marked).  The same smudge again (F2 redraws), a
+; click into the new block (line 4, column 2): it only moves the cursor
+; too.  Then a drag over line 0, columns 0-3: the block of lines 4-5 is
+; hidden and the new one marked, as in the original.  In the dumps the line below a row gives the cells' colours:
+; "1" text, "a" inverted text (block, cursor), "#" an inverted blank.
+; Pixels: column C at x = 8C + 3, row R at y = 12 + 8R + 3 (screen).
+; @fixed-orig #1380
+; @file bo.bas "a=1\nbb=2\ncc=3\ndd=4\nee=5\nff=6\ngg=7\nhh=8\n"
+; @source F bo.bas
+; @expect screen marked "  1 |bb=2                                                                          \xc2\xb7\xc2\xb7\n    @aaaa###"
+; @expect screen smudged "  6 |gg=7                                    \xc2\xb7 "
+; @expect screen clicked "  6 |gg=7                                    \xc2\xb7 "
+; @expect screen clicked "  1 |bb=2                                                                          \xc2\xb7\xc2\xb7\n    @aaaa###"
+; @expect screen clicked "  5 |ff=6                                                                          \xc2\xb7\xc2\xb7\n    @111a "
+; @expect screen newblock "  1 |bb=2                                                                          \xc2\xb7\xc2\xb7\n    @1111 "
+; @expect screen newblock "  4 |ee=5                                                                          \xc2\xb7\xc2\xb7\n    @aaaa###"
+; @expect screen newblock "  5 |ff=6                                                                          \xc2\xb7\xc2\xb7\n    @aaaa "
+; @expect screen dragged "  0 |a=1                                                                           \xc2\xb7\xc2\xb7\n    @aaa# "
+; @expect screen inblock "  4 |ee=5                                                                          \xc2\xb7\xc2\xb7\n    @aa1a###"
+; @expect screen inblock "  5 |ff=6                                                                          \xc2\xb7\xc2\xb7\n    @aaa1 "
+; @expect screen inblock "  6 |gg=7                                    \xc2\xb7 "
+; @expect screen dragged "  4 |ee=5                                                                          \xc2\xb7\xc2\xb7\n    @11a1 "
+; @expect screen dragged "  5 |ff=6                                                                          \xc2\xb7\xc2\xb7\n    @1111 "
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+key 4d
+key 50
+key 4d
+key 4d
+key 51
+key 4d
+key 50
+dump marked
+smudge 323 63
+dump smudged
+click 27 55
+dump clicked
+key 51
+dump newblock
+smudge 323 63
+click 19 47
+dump inblock
+drag 3 15 27 15
+dump dragged
+menu 0 9
+wait exit
