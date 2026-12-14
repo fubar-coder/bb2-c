@@ -746,8 +746,8 @@ memory block (MEMF_CLEAR) and divides it into four areas, each with its own
 write pointer:
 
 ```
-pcat ──► program code      (pc)     option "Object Buffer" (16384)
-libat ─► library code      (lib)    option "Libs Buffer"   (32768)
+pcat ──► program code      (pc)     option "Object Buffer" (32768)
+libat ─► library code      (lib)    option "Libs Buffer"   (98304)
 data1at► system data       (data1)  option "System Buffer"  (4096): string literals, tables
 data2at► DATA statements   (data2)  option "Data Buffer"    (4096)
 allat
