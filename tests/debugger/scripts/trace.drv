@@ -1,0 +1,30 @@
+; TRC on a loop, then BRK: the program stops at a statement of the loop;
+; Esc ends it.  The program: trace.bas, stopped first with BRK while it
+; runs.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+wgad 1
+dbgtext "***** Interupted"
+dbgtext "i=i+1" ; @twin "i=i+2"
+wgad 5
+log "tracing"
+; five seconds of tracing (a wait that must fail), then the named window
+; again
+timeout 5
+expectfail win "no such window"
+timeout 60
+win "Blitz Debugger"
+wgad 1
+dbgtext "***** Interupted"
+dbgtext "Forever"
+wkey 45
+timeout 60
+wait screen
+menu 0 9
+wait exit
