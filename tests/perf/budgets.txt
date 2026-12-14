@@ -1118,6 +1118,10 @@
 # its value in every nibble, q1=0.5 has one), its loop then the
 # original's (#1398): from five runs of ctest -R perf_bmisc,
 # bmisc.mixpalette 5026.6 -> 3884.7 (5081 -> 3927): 0.99 of the original.
+# linklistlib's PushItem and PopItem as assembler entries in the
+# original's form, currsp read PC-relative, the stack entry {current item,
+# array} (#1405): from five runs of ctest -R perf_bstr, pushpop 288.6 ->
+# 260.6 (295 -> 267): 1.00 (0.996) of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1509,7 +1513,7 @@ bstr.sorts                 143409   186391.6  Sort ss$() (51 strings of 8 to 9 c
 bstr.previtem                 230      227.9  LastItem ll() : While PrevItem(ll()) : Wend (per PrevItem, 50 per iteration)
 bstr.lastitem                 167      179.1  LastItem ll()
 bstr.addlast                  678      843.0  If AddLast(ll()) Then KillItem ll()
-bstr.pushpop                  295      261.7  PushItem ll() : PopItem ll()
+bstr.pushpop                  267      261.7  PushItem ll() : PopItem ll()
 bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
