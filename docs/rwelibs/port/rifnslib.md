@@ -59,7 +59,11 @@ they test for a bitmap, load the default prefs/colour for the short
 forms and call the C code), FNSVersion (an inline routine, `BLITZ_INLINE`)
 and the width count of FNSPrint and FNSLength (`countwidth`, inline
 assembler: gcc kept its arguments on the stack, 1.42 times the original's
-time; now 0.94). FNSLoad
+time; now 0.94), and FNSHeight, FNSUnderline and FNSWidth (assembler
+entries in the original's form, the index with `ADD.w` twice and
+`(a0,d0.w)`; behind the thunk FNSWidth was 1.87 times the original's time,
+without it GCC takes d1, which they keep, for the mask: now 0.94; they
+change d0/a0 as the original). FNSLoad
 calls RIAmosFuncLib's BLoad (form 1), Start and Erase with
 `BLITZ_ALIBJSR`/`BL_JSR_D4_` (tokens `#riamosfunclib<<7` + 15/17/19, as
 ripacklib). The register-level details are kept: word and byte widths,
