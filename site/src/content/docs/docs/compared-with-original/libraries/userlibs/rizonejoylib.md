@@ -178,22 +178,11 @@ above.
   zones, from `GetZoneX2` in a table of 2 and from `GetZoneY2` in a
   table of up to 6, and read address 0 without a table
   ([#870](https://github.com/fubar-coder/bb2-c/issues/870)).
-* When there is no memory for zone table 0 at the start of the program,
-  `SetZone` returns 0 (False) and `ZoneTable` returns 0. The original
-  returned -1 for both, as if the zone had been set and as if -1 were
-  the address of a table
-  ([#876](https://github.com/fubar-coder/bb2-c/issues/876)).
 * `FreeZoneTable` removes the table it frees from the library's list.
   The original left it there: `UseZoneTable` still chose the freed
   table, and the end of the program freed it a second time, in every
   program that used `FreeZoneTable`
   ([#868](https://github.com/fubar-coder/bb2-c/issues/868)).
-* When `NewZoneTable` replaces a table and then gets no memory for the
-  new one, the table of that number no longer exists: the result is 0,
-  and if it was the current table, table 0 becomes the current one. The
-  original kept the freed table in its list, where `UseZoneTable` chose
-  it and the end of the program freed it again
-  ([#874](https://github.com/fubar-coder/bb2-c/issues/874)).
 * `NewZoneTable` accepts a table of one zone, as the guide allows. The
   original refused it and took 2 to 65535 zones
   ([#1136](https://github.com/fubar-coder/bb2-c/issues/1136)).

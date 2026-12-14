@@ -77,13 +77,6 @@ program as a commodity, `SetHotKey` adds hotkeys, `CommodityEvent` and
 `ExchangeMessage` and the `Exchange` functions tell what it was. The fix
 of [a second `MakeCommodity`](#makecommodity-second) is described above.
 
-* The library answers the messages of the commodity: `CommodityEvent`
-  and `WaitCommodity` answer the message fetched before, and the end of
-  the program answers the last one and those still waiting. The
-  original never answered a message, so commodities.library could not
-  free it, and a running commodity lost about 100 bytes with every
-  hotkey and every command of Exchange
-  ([#561](https://github.com/fubar-coder/bb2-c/issues/561)).
 * `WaitCommodity` takes the next message from the port, or waits for one
   if none is waiting. The original lost one waiting message and returned
   the next, which it left at the port, so the next `CommodityEvent`
@@ -112,9 +105,6 @@ of [a second `MakeCommodity`](#makecommodity-second) is described above.
 * Without commodities.library, `MakeCommodity` returns 0. The original
   did not check that the library had been opened and crashed
   ([#559](https://github.com/fubar-coder/bb2-c/issues/559)).
-* At the end of the program the library frees the hotkeys together with
-  the commodity; the original left their memory allocated
-  ([#557](https://github.com/fubar-coder/bb2-c/issues/557)).
 * At the end of the program the library removes the commodity before it
   closes commodities.library. The original closed the library first and
   removed the commodity through it afterwards, which worked only while

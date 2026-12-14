@@ -22,10 +22,6 @@ These fixes concern
 [rimapeditorlib](/docs/libraries/userlibs/rimapeditorlib/),
 the block maps and helpers of Reflective Images' map editor.
 
-* `CreateMap` frees the map the object held wherever its data lie. The
-  original did not free a map whose data began at an address that is a
-  multiple of 65536, and that memory was lost
-  ([#894](https://github.com/fubar-coder/bb2-c/issues/894)).
 * `MapDataGrab` with one byte per cell gives each cell its byte plus
   `mapnull`. In the original, a byte plus `mapnull` above 255 added 256
   to all following cells

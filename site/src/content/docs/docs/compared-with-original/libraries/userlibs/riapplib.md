@@ -139,10 +139,6 @@ described elsewhere on this page.
   at the end of the program is removed normally. On a 68000 the original
   crashed the machine there
   ([#524](https://github.com/fubar-coder/bb2-c/issues/524)).
-* When workbench.library, dos.library or icon.library cannot be opened,
-  the library closes the others again, and `AppMsgPort` returns 0. The
-  original left them open and returned the address of a port it had
-  deleted ([#526](https://github.com/fubar-coder/bb2-c/issues/526)).
 * A program run a second time from the editor starts without an App
   message. The original started with the last message of the run
   before: `AppMessage`, `AppEventType` and the other functions read it,

@@ -126,13 +126,6 @@ for several libraries together.
 * `ProgPath$` of a program whose directory has no name that can be found
   is the program's name alone; the original put a "/" in front of it
   ([#758](https://github.com/fubar-coder/bb2-c/issues/758)).
-* `OpenFontPrefs` returns 0 when there is not enough memory for the
-  file; the original read the file to address 0, over the first bytes of
-  memory that the processor and the system need
-  ([#756](https://github.com/fubar-coder/bb2-c/issues/756)).
-* A second `OpenFontPrefs` frees the memory of the first; the original
-  lost 16 KB each time until the next reboot
-  ([#757](https://github.com/fubar-coder/bb2-c/issues/757)).
 * `DefaultFontHeight` and `DefaultFontName` look only at the font
   entries of the preferences file, and return 0 or "" for a font type the
   file does not set; the original also searched the memory behind the

@@ -23,9 +23,8 @@ These fixes concern `CludgeSound` of
 which makes a sound object of an IFF 8SVX file in memory. The second
 sound library,
 [risoundlib2](/docs/libraries/userlibs/risoundlib2/),
-has the same command with the same fixes. Two more fixes of
-`CludgeSound` are in [More fixes](#more-fixes) and in the
-[More fixes of risoundlib2](/docs/compared-with-original/libraries/userlibs/risoundlib2/#more-fixes).
+has the same command with the same fixes. One more fix of
+`CludgeSound` is in [More fixes](#more-fixes).
 
 * The sample rate comes from the rate field of the file's header chunk,
   whatever the length of that chunk. The original read it at a place

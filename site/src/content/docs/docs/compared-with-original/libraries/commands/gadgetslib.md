@@ -21,10 +21,6 @@ otherwise.
 * `SelectMode` had no effect, so `SelectMode 1` did not give new gadgets
   a box as their highlight; it does
   ([#952](https://github.com/fubar-coder/bb2-c/issues/952)).
-* `Free GadgetList` did not free the text buffers of string gadgets and
-  the data of prop gadgets, which stayed allocated until the program
-  ended; they are freed with the list
-  ([#163](https://github.com/fubar-coder/bb2-c/issues/163)).
 * `StringGadget` after `Borders Off` wrote to the addresses 0, 2, 36 and
   38; it writes nothing there
   ([#164](https://github.com/fubar-coder/bb2-c/issues/164)).

@@ -33,13 +33,6 @@ with `GTFreeMenu`, and `CreateMenuStrip` makes a menu strip of the list.
   half of a register that the compiled program had left as it happened
   to be, so it could remove the whole item or the whole title instead
   ([#691](https://github.com/fubar-coder/bb2-c/issues/691)).
-* `GTFreeMenu` of a title, and freeing a `GTMenuList` object, free the
-  title's text too; the original kept the text until the end of the
-  program, so a program that built its menus again and again lost
-  memory ([#695](https://github.com/fubar-coder/bb2-c/issues/695)).
-* A program that uses the library closes gadtools.library at its end;
-  the original left it open, once more with every run
-  ([#690](https://github.com/fubar-coder/bb2-c/issues/690)).
 * `CreateMenuStrip` on a list without titles frees the object's old
   strip and returns 0, so a later `GTSetMenu` attaches no menus. It also
   returns 0, with no strip, when GadTools cannot make or lay out the

@@ -62,12 +62,6 @@ The copies of the items:
   program stopped with "Unable to Free Memory", or crashed without
   runtime error checking
   ([#729](https://github.com/fubar-coder/bb2-c/issues/729)).
-* `SetListItem` frees the copy the item held before; the original lost
-  it until the program ended
-  ([#734](https://github.com/fubar-coder/bb2-c/issues/734)).
-* `InitList` on a list that is already there frees it first, with the
-  copies of its items; the original lost the old list until the program
-  ended ([#731](https://github.com/fubar-coder/bb2-c/issues/731)).
 * `GetListItem` copies no more bytes than the item's copy has, and the
   rest of a larger variable stays as it is; the original filled it with
   the bytes behind the copy

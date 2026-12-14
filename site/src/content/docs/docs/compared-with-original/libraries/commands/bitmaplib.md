@@ -117,16 +117,6 @@ Issues:
 These are the commands that load and save IFF files, the Amiga's standard
 format for pictures (ILBM), colours, sounds and animations.
 
-* `LoadBitMap` and `LoadScreen` of a file without picture data stopped
-  with "Can't Find IFF 'BODY'" and left the file open, so it stayed
-  locked until the next reboot, also when the program went on with
-  `SetErr`; the file is closed before the error
-  ([#1053](https://github.com/fubar-coder/bb2-c/issues/1053)).
-* `LoadBitMap`, `LoadScreen` and `LoadShape` of a file that ends inside
-  its picture data stopped with "Can't Read File" and left the file open
-  and locked until the next reboot; the file is closed before the error
-  ([#1065](https://github.com/fubar-coder/bb2-c/issues/1065)).
-
 #### `LoadBitMap` and `LoadScreen` of a missing file {#loadbitmap-missing-file}
 
 **What happened.** `LoadBitMap` and `LoadScreen` without a palette did

@@ -28,11 +28,6 @@ their conversion into planar bitmaps.
   wrote 8 bitplanes into a bitmap with fewer, or refused a bitmap of
   depth 8
   ([#883](https://github.com/fubar-coder/bb2-c/issues/883)).
-* `ChunkyBitmap` frees the data a chunky bitmap already holds also when
-  it lies below address 65536. The original never freed such data, so a
-  new chunky bitmap on that object lost it; when the new memory could
-  not be allocated, the object kept the old address with a size of 0
-  ([#885](https://github.com/fubar-coder/bb2-c/issues/885)).
 * Freeing a chunky bitmap, when `ChunkyBitmap` makes it again or at the
   end of the program, leaves the audio filter and the power LED as they
   are. The original switched them over

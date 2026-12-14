@@ -150,9 +150,5 @@ object, `DataTypeBitmap` reads the size and depth of a picture, and
   object that is not a picture it copied colours from an address left
   by the command before
   ([#607](https://github.com/fubar-coder/bb2-c/issues/607)).
-* Without datatypes.library, a program that uses the library still
-  closes dos.library, intuition.library and graphics.library at its end;
-  the original left them open, once more with every run
-  ([#602](https://github.com/fubar-coder/bb2-c/issues/602)).
 
 ::fixed-bugs-library{part="elsewhere"}

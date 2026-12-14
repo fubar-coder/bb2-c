@@ -79,10 +79,6 @@ the requesters of reqtools.library; the fix of `RTEZGetLong` and
   the first requester. `IsReqToolsActive` still tells whether the
   requesters are there
   ([#463](https://github.com/fubar-coder/bb2-c/issues/463)).
-* When the library cannot prepare its requesters at the start for lack
-  of memory, it closes reqtools.library and frees the requesters it has;
-  the original kept both after the program ended
-  ([#460](https://github.com/fubar-coder/bb2-c/issues/460)).
 * `RTEZMultiLoadFile` returns -1 whenever files were chosen; the original
   returned the address of the list of files instead when that address
   happened to end in the byte $00
@@ -100,21 +96,11 @@ the requesters of reqtools.library; the fix of `RTEZGetLong` and
   and did nothing for 3. A program that used 2 for the multi-load
   requester has to give 3
   ([#456](https://github.com/fubar-coder/bb2-c/issues/456)).
-* A cancelled `RTEZGetString` frees the memory of its input; the original
-  kept `MaxChars` bytes for every cancelled call until the program ended
-  ([#458](https://github.com/fubar-coder/bb2-c/issues/458)).
 * `RTEZScreenModeRequest` opens the screen mode requester through the
   function of reqtools.library that is meant for it. The original called
   the function of the font requester instead; reqtools.library 38 opens
   the screen mode requester for that call all the same, so with it
   nothing visible changes
   ([#466](https://github.com/fubar-coder/bb2-c/issues/466)).
-* `RTASyncRequest` and `RTASyncPaletteRequest` no longer read a value
-  through the window object that they never used, and
-  `RTCheckASyncRequest`, `RTEndASyncRequest` and the palette commands of
-  the same names give reqtools the signals of the requester. The
-  requesters worked with the original as well: reqtools.library 38 does
-  not use these signals, so with it nothing visible changes
-  ([#454](https://github.com/fubar-coder/bb2-c/issues/454)).
 
 ::fixed-bugs-library{part="elsewhere"}

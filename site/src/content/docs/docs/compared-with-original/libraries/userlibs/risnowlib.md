@@ -33,10 +33,6 @@ falling snow of Reflective Images.
   the first one let fall. In the original it overwrote those flakes,
   and they vanished without falling
   ([#909](https://github.com/fubar-coder/bb2-c/issues/909)).
-* `InitSnowDrop` of a field that is already set up frees the field's
-  old lists. The original lost their memory until the end of the
-  program
-  ([#911](https://github.com/fubar-coder/bb2-c/issues/911)).
 * `LDoSnow` takes the bit of a new flake from the random table modulo
   8. In the original, a flake whose bit was above 7 looked up its moves
   in the wrong place and could jump through memory, up to 32 KB away,

@@ -65,24 +65,10 @@ Two more fixes of them change what an existing program does:
 [`Filter On` switched the audio filter off](#filter-on-off) and
 [`Translate$` added a 0 byte to its result](/docs/compared-with-original/libraries/commands/speaklib/#translate-length).
 
-* `DecodeSound` uses sound data that lies in chip memory where it is, and
-  marks the sound so that this memory is not freed. The mark stayed when
-  the next sample was put into the same sound object, by `DecodeSound` of
-  other memory, `LoadSound` or `InitSound`, so that sample was never freed
-  before the program ended; it is freed when the object is reused or
-  freed ([#68](https://github.com/fubar-coder/bb2-c/issues/68)).
 * `DiskPlay` of a file whose sample length is a multiple of the
   `DiskBuffer` length, or 0, never returned and played its last buffer
   again and again; it returns after the sample, as for any other length
   ([#69](https://github.com/fubar-coder/bb2-c/issues/69)).
-* `LoadSound` and `DiskPlay` left the file open when they stopped with
-  "Can't Find VHDR", "Error Reading File" or "Sound too long", so it
-  stayed locked until the next reboot; the file is closed before the
-  error ([#67](https://github.com/fubar-coder/bb2-c/issues/67)).
-* `DiskPlay` of a file that cannot be opened or read kept its buffer of
-  twice the `DiskBuffer` length in chip memory, so a program that caught
-  the error with `SetErr` lost that memory each time; the buffer is freed
-  ([#950](https://github.com/fubar-coder/bb2-c/issues/950)).
 
 #### The check of `SetPeriod` {#setperiod-check}
 

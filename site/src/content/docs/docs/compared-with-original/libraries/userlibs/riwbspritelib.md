@@ -81,10 +81,6 @@ changed results of `GetWBSprite` and `MoveWBSprite` are described in
   for a sprite below Kickstart 3.0". The original called functions of
   Kickstart 3.0 there and crashed at the first `GetWBSprite`
   ([#1151](https://github.com/fubar-coder/bb2-c/issues/1151)).
-* `ChangeWBSprite` frees the new sprite image when the system refuses
-  the change. The original lost a block of chip memory each time, until
-  the next reboot
-  ([#915](https://github.com/fubar-coder/bb2-c/issues/915)).
 * A sprite made of a shape whose width is no multiple of 16 shows the
   left part of the shape, as wide as the sprite: the width of the shape
   rounded down to a multiple of 16, so 16 pixels of a shape 20 pixels

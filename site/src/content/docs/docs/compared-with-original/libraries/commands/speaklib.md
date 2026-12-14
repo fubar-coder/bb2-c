@@ -69,9 +69,5 @@ Two more fixes of them change what an existing program does:
   value, for example a rate of -32768 the rate 400; such a value now
   becomes the lowest one
   ([#279](https://github.com/fubar-coder/bb2-c/issues/279)).
-* When translator.library or narrator.device could not be opened, the
-  end of the program still closed the device that was never opened and
-  freed signal 0, which belongs to the system; it closes and frees only
-  what was opened ([#278](https://github.com/fubar-coder/bb2-c/issues/278)).
 
 ::fixed-bugs-library{part="elsewhere"}

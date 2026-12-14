@@ -27,9 +27,5 @@ otherwise.
   directory, and did not make the old current directory current again
   at its end; it does
   ([#307](https://github.com/fubar-coder/bb2-c/issues/307)).
-* A program started from the Workbench opened `dos.library` and never
-  closed it, so every start raised its use count for good; it is closed
-  at the end
-  ([#306](https://github.com/fubar-coder/bb2-c/issues/306)).
 
 ::fixed-bugs-library{part="elsewhere"}
