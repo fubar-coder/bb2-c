@@ -165,7 +165,8 @@ The word `End` is also the first half of the endings `End If`,
 `Stop` interrupts the program in the debugger, as a breakpoint; it needs
 runtime error checking, without it the compiler reports "Debugger must
 be enabled for STOP" ([Runtime error checking and the debugger](/docs/how-blitz2-works/editor-and-compiler/#runtime-error-checking-and-the-debugger)).
-A program stopped this way is continued from the debugger. `Cont` is a
+A program stopped this way is continued from the debugger
+([The debugger](/docs/editor/debugger/)). `Cont` is a
 word the editor knows, but the compiler refuses it everywhere with "Cont
 not Currently Available".
 

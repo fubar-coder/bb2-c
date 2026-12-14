@@ -248,31 +248,16 @@ Issue: [The vertical scrollbar redraws the whole text for a move of a few rows (
 
 ## The debugger module {#the-debugger-module}
 
-When a program run from the editor with runtime error checking stops, the
-window "Blitz Debugger" of the debugger module `blitz2:defaultdbug`
-appears. The module of Blitz Basic 2.1 is not available as a source that
-may be shipped; the port has its own module, written in C after the
-original's behaviour, and it runs from Kickstart 1.3 on.
-
-* At a stop, a step, a trace step and a runtime error it shows the
-  source line of the statement that runs next, marked, with the lines
-  around it; a taller window shows more of them. A statement in an
-  included file is shown as its `Include` line with "(in an included
-  file)".
-* The gadgets are the original's: BRK stops the program, STP steps into
-  the next statement, SKP skips one, TRC traces, RUN goes on, `<<` and `>>`
-  walk back and forward through the last 1024 statements executed
-  ("AT END OF BUFFER" at both ends), EXC runs a typed command and EVL shows
-  the value of an expression, both also while the program is stopped.
-  Esc and the close gadget end the program.
-* New: OVR steps over a procedure call, a Gosub subroutine or a For..Next
-  loop and stops at the next statement on the same level (the manual's
-  "Level" toggle, which the original module did not have); while the
-  pointer is over a gadget, the window's title says what it does.
-* At a `Stop` the window shows the statement after it, and the program
-  goes on with RUN; the manual describes the arrow at the `Stop` itself,
-  which had to be skipped before going on.
-* At a runtime error the window beeps and comes to the front.
+The debugger module, the window "Blitz Debugger" that shows a program
+run from the editor when it stops, is the port's own. The module of
+Blitz Basic 2.1 is not available as a source that may be shipped, so the
+port has a module written in C after the original's behaviour, with the
+original's gadgets. It adds OVR, which steps over a procedure, a
+subroutine or a loop, and a help in its title bar. The page
+[The debugger](/docs/editor/debugger/) describes the module, and its
+section
+[Differences from the original](/docs/editor/debugger/#differences-from-the-original)
+lists what a user of the original notices.
 
 ## Forms the original refused {#forms-the-original-refused}
 
