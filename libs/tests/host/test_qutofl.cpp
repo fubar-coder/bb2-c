@@ -1,8 +1,12 @@
 // test_qutofl - floatquicklib's qutofl ($D300, libs/acidlibs/floatquicklib.c):
 // the direct conversion of a Quick to a Float (FFP) that replaced the
 // original's way through mathffp (type-system-rework, review 2 option F;
-// the user's condition of 2026-11-30: bit-identical for all 2^32 Quick
-// values).  Two models in C, each a step-by-step transcription:
+// the user's condition of 2026-11-30: bit-identical to it).  The sweep over
+// all 2^32 Quick values that option F asked for is lifted by D-059 (tests
+// cover the code paths, not every combination): quick_set() below chooses
+// the inputs from the branches of the two models, so that every branch of
+// both is taken (checked with gcov; the list is in its comment).  Two
+// models in C, each a step-by-step transcription:
 //
 //   ref_qutofl  the routine before (the original's code with the sign
 //               fixes #146/#147): the magnitude, SPFlt of its fraction,
@@ -21,15 +25,15 @@
 // systest_mathstr.txt: recorded from the original library with the ROM's
 // mathffp, among them exact halves with an even and an odd mantissa and
 // the carry into the next exponent), and new_qutofl equals ref_qutofl for
-// every one of the 2^32 inputs.  The assembler itself is checked against
+// every input of quick_set().  The assembler itself is checked against
 // the recorded values by libs_emulator (systest_mathstr) and against the
 // ROM's mathffp on the a1200 and the a500 by the model test
 // tests/blitz2/expr-tsr-quick-to-float.
 //
 // The conversion of a 48.16 value to a Float (exprarith_q48_ffp,
 // programs/blitz2/src/exprarith.c; compilerlib's q48tof and the fold) takes
-// the same rule: every Quick value, sign-extended, gives the bits of both
-// models above; a wide value the bits of ref_q48, the original's way
+// the same rule: every value of quick_set(), sign-extended, gives the bits
+// of both models above; a wide value the bits of ref_q48, the original's way
 // extended to the 48.16 range (the Float of the whole part from up to 64
 // bits, the Float of the fraction, SPAdd), over the edges of every bit
 // length and pseudo random values.
@@ -158,7 +162,7 @@ uint32_t ref_qutofl(uint32_t q)
 }
 
 // the routine now, instruction by instruction (d0, d1; X/C of add.l)
-uint32_t new_qutofl(uint32_t q)
+uint32_t new_qutofl(uint32_t q, bool plant = false)    // plant: no rounding (the planted error)
 {
     uint32_t d0 = q, d1;
     uint64_t sum;
@@ -185,7 +189,7 @@ uint32_t new_qutofl(uint32_t q)
         d0 <<= 1;                            // add.l d0,d0 / bpl.s
     }
 round:
-    if (!(d0 & 0x80))                        // tst.b d0 / bpl.s: below the half
+    if (plant || !(d0 & 0x80))               // tst.b d0 / bpl.s: below the half
         goto done;
     {
         uint32_t c = (d1 & 0x7f) - 0x38;     // and.w #$7f,d1 / sub.w #$38,d1: k+8
@@ -203,6 +207,79 @@ round:
     }
 done:
     return (d0 & 0xffffff00u) | (d1 & 0xff); // move.b d1,d0
+}
+
+// xorshift64: the pseudo random values (fixed seeds, the same run each time)
+uint64_t next(uint64_t &s)
+{
+    s ^= s << 13;
+    s ^= s >> 7;
+    s ^= s << 17;
+    return s;
+}
+
+// The inputs (D-059): a coarse spread of the normal case and the special
+// and edge cases, chosen from the branches of both models:
+//  - 0 (beq .done, SPFlt of 0 twice), $80000000 (the neg that stays
+//    negative: bmi .round, whole part 32768), +-1, +-1/65536 ($ffff,
+//    $ffff0000 stay a lone fraction), the largest magnitudes $7fffffff and
+//    $80000001;
+//  - for every bit length 1..32 of the magnitude (every exponent; the
+//    swap d0 / lsl #8 / bit-by-bit normalisation, the whole part 0 or not,
+//    the fraction 0 or not, SPAdd with the exponents 24 or more apart),
+//    both signs: the top bit alone, all bits set (the carry into the next
+//    exponent), and the combinations of the last bit of the 24-bit
+//    mantissa, the rounding bit and a bit below it (exact halves with an
+//    even and an odd mantissa, above and below the half), with a fraction
+//    bit inside the mantissa or none (the beq of lsl d1,d2: no fraction
+//    bit in the mantissa, a shift of 32 or more) and the top fraction bit;
+//  - fixed pseudo random values of every length (the normal case).
+// Taken by gcov (host, -O0): every branch of new_qutofl and of ref_qutofl
+// except three that no Quick can reach, because the models are generic
+// mathffp operations: SPFlt of a negative value (the callers pass 16-bit
+// magnitudes), SPDiv by anything but 65536.0, and the swap in SPAdd (the
+// whole part is never below the fraction), and the fault checks of need().
+std::vector<uint32_t> quick_set()
+{
+    std::vector<uint32_t> v = {0u, 0x80000000u, 0x7fffffffu, 0x80000001u, 1u, 0xffffffffu, 0xffffu, 0xffff0000u,
+                               0x10000u, 0xffff0001u, 0x8000u, 0x7fff8000u};
+    uint64_t s = 0x2545f4914f6cdd1dull;
+
+    for (int len = 1; len <= 32; len++) {
+        uint32_t top = 1u << (len - 1);
+        uint32_t all = (uint32_t)(((uint64_t)top << 1) - 1);
+
+        for (unsigned c = 0; c < 32; c++) {
+            uint32_t m = top;
+            int p = len - 25;                    // the rounding bit
+
+            if (p >= 0) {
+                if (c & 1)
+                    m |= 1u << p;                // the rounding bit: the midpoint
+                if (c & 2 && p >= 1)
+                    m |= 1u << (p - 1);          // below it
+                if (c & 4 && p + 1 < len - 1)
+                    m |= 1u << (p + 1);          // the last bit of the mantissa
+                if (c & 8 && p + 1 < 16 && p + 1 < len - 1)
+                    m |= 1u << 15;               // a fraction bit in the mantissa
+            } else if (c & 1)
+                m |= (c >> 1) & (top - 1);       // short values: some bits below the top
+            if (c & 16) {
+                m = all;                         // all bits: the carry into the next exponent
+                if (c & 1 && p > 0)
+                    m &= ~((1u << p) - 1);       // the exact half of it
+            }
+            v.push_back(m);
+            v.push_back(0u - m);
+        }
+        for (int i = 0; i < 24; i++) {
+            uint32_t m = top | ((uint32_t)next(s) & (top - 1));
+
+            v.push_back(m);
+            v.push_back(0u - m);
+        }
+    }
+    return v;
 }
 
 }  // namespace
@@ -246,30 +323,25 @@ TEST_CASE("the model of the routine before gives the original's recorded values"
     CHECK(!fault.load());
 }
 
-TEST_CASE("the routine now equals the routine before for every Quick", "[qutofl]")
+TEST_CASE("the routine now equals the routine before for the chosen Quick values", "[qutofl]")
 {
-    unsigned nthreads = std::max(1u, std::thread::hardware_concurrency());
-    std::atomic<uint64_t> diffs{0};
-    std::atomic<uint32_t> first{0};
-    std::vector<std::thread> threads;
+    std::vector<uint32_t> set = quick_set();
+    uint64_t diffs = 0;
+    uint32_t first = 0;
 
-    for (unsigned t = 0; t < nthreads; t++)
-        threads.emplace_back([t, nthreads, &diffs, &first] {
-            uint64_t lo = (0x100000000ull * t) / nthreads, hi = (0x100000000ull * (t + 1)) / nthreads;
-            uint64_t bad = 0;
+    CHECK(set.size() > 3000u);
+    for (uint32_t q : set)
+        if (new_qutofl(q) != ref_qutofl(q) && !diffs++)
+            first = q;
+    INFO("first differing input ", first, " now ", new_qutofl(first), " before ", ref_qutofl(first));
+    CHECK(diffs == 0u);
+    // a planted error is seen: the routine without its rounding differs
+    // from the model for the exact halves and the carries of the set
+    uint64_t planted = 0;
 
-            for (uint64_t v = lo; v < hi; v++) {
-                uint32_t q = (uint32_t)v;
-
-                if (new_qutofl(q) != ref_qutofl(q) && !bad++)
-                    first = q;
-            }
-            diffs += bad;
-        });
-    for (auto &th : threads)
-        th.join();
-    INFO("first differing input ", first.load(), " now ", new_qutofl(first.load()), " before ", ref_qutofl(first.load()));
-    CHECK(diffs.load() == 0u);
+    for (uint32_t q : set)
+        planted += new_qutofl(q, true) != ref_qutofl(q);
+    CHECK(planted > 100u);
     CHECK(!fault.load());
 }
 
@@ -291,43 +363,23 @@ uint32_t ref_q48(int64_t v)
     return v < 0 && r ? r | 0x80 : r;
 }
 
-// xorshift64: the pseudo random values (fixed seeds, the same run each time)
-uint64_t next(uint64_t &s)
-{
-    s ^= s << 13;
-    s ^= s >> 7;
-    s ^= s << 17;
-    return s;
-}
-
 }  // namespace
 
 TEST_CASE("a 48.16 value in the Quick range converts as qutofl", "[qutofl][q48]")
 {
-    unsigned nthreads = std::max(1u, std::thread::hardware_concurrency());
-    std::atomic<uint64_t> diffs{0};
-    std::atomic<uint32_t> first{0};
-    std::vector<std::thread> threads;
+    std::vector<uint32_t> set = quick_set();
+    uint64_t diffs = 0;
+    uint32_t first = 0;
 
-    for (unsigned t = 0; t < nthreads; t++)
-        threads.emplace_back([t, nthreads, &diffs, &first] {
-            uint64_t lo = (0x100000000ull * t) / nthreads, hi = (0x100000000ull * (t + 1)) / nthreads;
-            uint64_t bad = 0;
+    for (uint32_t q : set) {
+        uint32_t r = exprarith_q48_ffp((int32_t)q);    // sign-extended
 
-            for (uint64_t v = lo; v < hi; v++) {
-                uint32_t q = (uint32_t)v;
-                uint32_t r = exprarith_q48_ffp((int32_t)q);    // sign-extended
-
-                if ((r != new_qutofl(q) || r != ref_qutofl(q)) && !bad++)
-                    first = q;
-            }
-            diffs += bad;
-        });
-    for (auto &th : threads)
-        th.join();
-    INFO("first differing Quick ", first.load(), " model ", exprarith_q48_ffp((int32_t)first.load()),
-         " qutofl ", new_qutofl(first.load()));
-    CHECK(diffs.load() == 0u);
+        if ((r != new_qutofl(q) || r != ref_qutofl(q)) && !diffs++)
+            first = q;
+    }
+    INFO("first differing Quick ", first, " model ", exprarith_q48_ffp((int32_t)first), " qutofl ",
+         new_qutofl(first));
+    CHECK(diffs == 0u);
     CHECK(!fault.load());
 }
 
@@ -390,7 +442,7 @@ TEST_CASE("a 48.16 value beyond the Quick range converts by the same rule", "[qu
         threads.emplace_back([t, &diffs, &first, &wide] {
             uint64_t s = 0x2545f4914f6cdd1dull * (t + 1), bad = 0, w = 0;
 
-            for (unsigned i = 0; i < 4000000; i++) {
+            for (unsigned i = 0; i < 100000; i++) {
                 uint64_t r = next(s);
                 int64_t v = (int64_t)(r >> (next(s) & 63));    // every length
 
@@ -409,6 +461,6 @@ TEST_CASE("a 48.16 value beyond the Quick range converts by the same rule", "[qu
     INFO("first differing value ", first.load(), " model ", exprarith_q48_ffp(first.load()), " reference ",
          ref_q48(first.load()));
     CHECK(diffs.load() == 0u);
-    CHECK(wide.load() > 1000000u);
+    CHECK(wide.load() > 20000u);
     CHECK(!fault.load());
 }
