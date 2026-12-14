@@ -2692,6 +2692,40 @@ menu 0 9
 wait exit
 ```
 
+### The debugger
+
+`tests/debugger/` (label `emulator`; change `debugger-c-port`, design
+D8): the debugger module `blitz2:defaultdbug` (`programs/defaultdbug/`)
+with the port's TED on the A1200 machine. `session.cmake` stages
+`Blitz2:` (the port's `blitz2`, `ted`, `acidlibs`, `deflibs` and the built
+`defaultdbug`) and the tokenised program (`tests/debugger/NAME.bas`,
+`tedsrc tok`), starts `teddrive` with `Blitz2:blitz2 TEST:NAME.bb2` and
+plays `scripts/NAME.drv`; the test passes when teddrive's result is `OK`.
+TED brings the Workbench screen to the front while a program runs, so the
+module's window opens there: the scripts address it by its title with
+teddrive's `win`, `wgad`, `wstr`, `wkey`, `wclose`, `wsize`, `wmouse` and
+`wtitle`, and read what it shows with `dbgtext` (the window's text model,
+`programs/defaultdbug/src/dbgmodel.h`, in `Window->UserData`; with a text,
+teddrive waits until a row holds it). COMPILE AND RUN is sent with
+`expectfail menu 4 0`: TED's requester EXECUTING is not idle while the
+program runs.
+
+* `debugger_flow`: the line after a `Stop` with its context, `<<` and
+  `>>` with "AT END OF BUFFER" at both ends, STP into a subroutine and to
+  the second statement of a line, EVL, EXC and "Can't Create in Direct
+  Mode", SKP, OVR over a `Return` and a `For` loop, a taller window, the
+  help in the title, RUN into the runtime error, the close gadget;
+* `debugger_trace`: BRK on an endless loop, TRC, BRK, Esc;
+* `debugger_end`: "End of Program", the close gadget;
+* `debugger_include`: a `Stop` in an included file: the `Include` line
+  with "(in an included file)".
+
+Each has a twin `NAME_broken`: the lines of the script with `; @twin
+"TEXT"` get TEXT as their text and a time limit of 5 s, so their
+`dbgtext` must fail ("no row with this text") soon. On a failure teddrive's rescue presses the window's close
+gadget first, which ends the program. `DEBUGGER_TIMEOUT` (default 300)
+limits a session.
+
 ### The launcher tests
 
 `tests/blitz2/program-start/` tests `blitz2`, the launcher the user starts,

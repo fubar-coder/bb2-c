@@ -1,0 +1,84 @@
+; The debugger at a Stop, with the program flow.bas: the line after the
+; Stop with its context, << to the Stop, AT END OF BUFFER at both ends of
+; the history, STP into the subroutine, the mark of the second statement
+; of a line, EVL, EXC, a direct mode error, SKP, OVR over a Return and a
+; For loop, a taller window, the help in the title, RUN into the runtime
+; error, the close gadget back to the idle editor.
+; The program: flow.bas (tests/debugger/CMakeLists.txt tokenises it).
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+; COMPILE AND RUN: TED's requester EXECUTING is not idle while the
+; program runs, so the menu's wait times out
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "***** Interupted"
+dbgtext "a=1" ; @twin "a=2"
+log "the line after the Stop, the lines around it"
+dbgtext "Stop"
+dbgtext "Gosub sb"
+wgad 7
+dbgtext "Stop"
+wgad 7
+dbgtext "AT END OF BUFFER"
+wgad 8
+wgad 8
+dbgtext "AT END OF BUFFER"
+log "STP into the subroutine, the second statement of a line"
+wgad 2
+dbgtext "Gosub sb"
+wgad 2
+dbgtext "d=4:e=5"
+wgad 2
+dbgtext "d=4:e=5"
+log "EVL, EXC, a direct mode error"
+wgad 10
+win "Evaluate..."
+wstr 1 "a"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1"
+wgad 9
+win "Execute..."
+wstr 1 "a=7"
+wgad 1
+win "Blitz Debugger"
+wgad 10
+win "Evaluate..."
+wstr 1 "a"
+wgad 1
+win "Blitz Debugger"
+dbgtext "7"
+wgad 10
+win "Evaluate..."
+wstr 1 "zz"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Can't Create in Direct Mode"
+log "SKP over e=5, OVR over the Return and the For loop"
+wgad 4
+dbgtext "Return"
+wgad 3
+dbgtext "For i=1 To 3"
+wgad 3
+dbgtext "c=a+b:d=c*2"
+log "a taller window, the help in the title"
+wsize 0 60
+win "Blitz Debugger"
+dbgtext "Dim x(5)"
+wmouse 50 18
+wtitle "Blitz Debugger - STP: step into the next statement"
+wmouse 50 80
+wtitle "Blitz Debugger"
+log "RUN into the runtime error, the close gadget"
+wgad 6
+dbgtext "Array Subscript out of Range"
+dbgtext "x(j)=1"
+wclose
+timeout 60
+wait screen
+menu 0 9
+wait exit

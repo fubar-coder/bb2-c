@@ -423,6 +423,7 @@ if(BLITZ2_AB3)
 	add_subdirectory(tests/ab3)
 endif()
 add_subdirectory(tests/ted-ab)
+add_subdirectory(tests/debugger)
 add_subdirectory(site/tests)
 # the generator of the mathffp reference data (m68k; the target ffp-rom-reference) and the test of the port's library against it
 add_subdirectory(tools/ffpref/amiga)

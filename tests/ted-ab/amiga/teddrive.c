@@ -100,12 +100,24 @@
  *   wclose                   CLOSEWINDOW to the named window
  *   wsize DX DY              SizeWindow on the named window (NEWSIZE)
  *   wdump NAME               the named window's screen into PREFIX NAME.scr
+ *   wmouse X Y               MOUSEMOVE to the named window, the pointer at
+ *                            X, Y of the window (IAddress as for a key)
+ *   wtitle "TEXT"            wait until the named window's title is TEXT
+ *   dbgtext ["TEXT"]         the debugger's text model of the named window
+ *                            (Window->UserData, programs/defaultdbug/src/
+ *                            dbgmodel.h) into the log, a line "  dbg row N
+ *                            KIND MCOL \"TEXT\"" per row; with TEXT first
+ *                            wait until a row holds it.  Fails without the
+ *                            model's magic or when no row holds TEXT.
+ *                            win also finds a window whose title is TITLE
+ *                            followed by " - " (the debugger's help)
  *   expectfail COMMAND...    COMMAND must fail (e.g. a wait that must time
  *                            out); its failure does not end the script
  *
  * A failing command writes "FAIL step N reason" into the result file at
  * once (with " (#340: ...)" behind it if TED opened the file argument split
- * wrongly), then the rescue: as long as the program runs and its target window
+ * wrongly), then the rescue: the close gadget of the named window (win)
+ * if it is still open, then as long as the program runs and its target window
  * becomes idle (at most 8 rounds, 15 s): main window -> menu QUIT, file
  * requester -> Cancel, TED requester -> gadget 1 if it is an ENDGADGET (yes
  * on the erase requester, OK on error/version requesters) else Esc.  If the
@@ -148,6 +160,7 @@ static BPTR out;                /* reqclose.h rc_line() (not used here) */
 #define RC_NMSG (TD_BURST + 1)
 #include "reqclose.h"
 #include "tdscript.h"
+#include "dbgmodel.h"
 
 #define TD_MAXSCR  16
 #define TD_MAXWIN  16
@@ -517,6 +530,7 @@ static int td_isidle(struct Window *w, UBYTE *title)
 
 /* a synthetic IntuiMessage into w's port (rc_send of reqclose.h with a
    qualifier); 1 if sent */
+static WORD td_mx, td_my;               /* the pointer of a MOUSEMOVE (wmouse) */
 static int td_send(struct Window *w, UBYTE *title, ULONG class, UWORD code, UWORD qual, APTR addr)
 {
     struct ExtIntuiMessage *em = 0;
@@ -543,6 +557,10 @@ static int td_send(struct Window *w, UBYTE *title, ULONG class, UWORD code, UWOR
         m->Qualifier = qual;
         m->IAddress = addr;
         m->IDCMPWindow = w;
+        if (class == IDCMP_MOUSEMOVE) {
+            m->MouseX = td_mx;
+            m->MouseY = td_my;
+        }
         if (class == IDCMP_GADGETUP) {
             struct Gadget *g = addr;
             m->MouseX = g->LeftEdge + g->Width / 2;
@@ -848,7 +866,12 @@ static struct Window *td_wfind(void)
         for (w = s->FirstWindow; w; w = w->NextWindow) {
             char t[64];
             rc_copytitle(t, w->Title, sizeof t);
-            if (w->Title && !strcmp(t, td_wtitle)) return w;
+            /* the title, or the title and " - " and more (the debugger's
+               help of the gadget under the pointer) */
+            if (w->Title && (!strcmp(t, td_wtitle)
+                             || (!strncmp(t, td_wtitle, strlen(td_wtitle))
+                                 && !strncmp(t + strlen(td_wtitle), " - ", 3))))
+                return w;
         }
     return 0;
 }
@@ -952,6 +975,94 @@ static int td_wsend(ULONG class, UWORD code, UWORD qual, int gid, int toggle, co
     }
     Delay(TD_TICKS);
     return 1;
+}
+
+/* the debugger's text model (dbgmodel.h) of the named window into the log;
+   with want: first wait until a row holds it */
+static struct dbgm td_model;
+static int td_dbgtext(const char *want)
+{
+    LONG end = td_now() + td_timeout;
+    static const char *const kinds[] = { "empty", "line", "cur", "hist", "inc", "msg" };
+    int found = 0, i;
+
+    for (;;) {
+        struct Window *w;
+        int ok = 0;
+        ULONG lock;
+
+        Forbid();
+        lock = LockIBase(0);
+        w = td_wfind();
+        if (w && w->UserData && ((struct dbgm *)w->UserData)->magic == DBGM_MAGIC) {
+            memcpy(&td_model, w->UserData, sizeof td_model);
+            ok = 1;
+        }
+        UnlockIBase(lock);
+        Permit();
+        if (ok) {
+            if (td_model.nrows >= DBGM_ROWS) td_model.nrows = DBGM_ROWS - 1;
+            if (!want) found = 1;
+            for (i = 0; !found && i <= td_model.nrows; i++) {
+                td_model.row[i].text[DBGM_COLS + 1] = 0;
+                if (td_model.row[i].kind != DBGM_EMPTY && strstr(td_model.row[i].text, want))
+                    found = 1;
+            }
+            if (found) break;
+        }
+        if (td_now() > end) {
+            td_why = ok ? "no row with this text" : "no debugger text model in the named window";
+            if (!ok) return 0;
+            break;
+        }
+        Delay(2);
+    }
+    for (i = 0; i <= td_model.nrows; i++) {
+        struct dbgm_row *r = &td_model.row[i];
+        r->text[DBGM_COLS + 1] = 0;
+        rc_cat("  dbg row ");
+        rc_dec(i);
+        rc_cat(" ");
+        rc_cat(r->kind < 6 ? kinds[r->kind] : "?");
+        rc_cat(" ");
+        if (r->mcol < 0) rc_cat("-"); else rc_dec(r->mcol);
+        rc_cat(" \"");
+        rc_cat(r->text);
+        rc_cat("\"\n");
+        td_flush();
+    }
+    return found;
+}
+
+/* wait until the named window's title is exactly want */
+static int td_wtitlewait(const char *want)
+{
+    LONG end = td_now() + td_timeout;
+    for (;;) {
+        char t[80];
+        struct Window *w;
+        ULONG lock = LockIBase(0);
+        t[0] = 0;
+        w = td_wfind();
+        if (w) rc_copytitle(t, w->Title, sizeof t);
+        UnlockIBase(lock);
+        if (w && !strcmp(t, want)) {
+            rc_cat("  title \"");
+            rc_cat(t);
+            rc_cat("\"\n");
+            td_flush();
+            return 1;
+        }
+        if (td_now() > end) {
+            rc_cat("  title \"");
+            rc_cat(t);
+            rc_cat("\"\n");
+            td_flush();
+            td_why = "the named window has another title";
+            return 0;
+        }
+        Delay(2);
+    }
 }
 
 /* the screen into PREFIX NAME.scr */
@@ -1286,6 +1397,15 @@ static int td_command(int ac, char **av)
     if (!strcmp(av[0], "wkey") && (ac == 2 || ac == 3))
         return td_wsend(IDCMP_RAWKEY, (UWORD)td_number(av[1], 16),
                         ac == 3 ? (UWORD)td_number(av[2], 16) : 0, -1, 0, 0);
+    if (!strcmp(av[0], "wmouse") && ac == 3) {
+        td_mx = (WORD)td_number(av[1], 10);
+        td_my = (WORD)td_number(av[2], 10);
+        return td_wsend(IDCMP_MOUSEMOVE, 0, 0, -1, 0, 0);
+    }
+    if (!strcmp(av[0], "wtitle") && ac == 2)
+        return td_wtitlewait(av[1]);
+    if (!strcmp(av[0], "dbgtext") && (ac == 1 || ac == 2))
+        return td_dbgtext(ac == 2 ? av[1] : 0);
     if (!strcmp(av[0], "wclose") && ac == 1)
         return td_wsend(IDCMP_CLOSEWINDOW, 0, 0, -1, 0, 0);
     if (!strcmp(av[0], "wsize") && ac == 3) {
@@ -1350,6 +1470,18 @@ static void td_rescue(void)
 
     td_timeout = 3 * TD_TICKS;
     td_failfast = 0;
+    /* a named window still open (the debugger's, which holds the program
+       stopped): its close gadget first */
+    if (td_wnamed && !td_exited) {
+        struct Window *nw;
+        ULONG lock = LockIBase(0);
+        nw = td_wfind();
+        UnlockIBase(lock);
+        if (nw) {
+            td_log("rescue: close gadget of the named window", 0);
+            td_wsend(IDCMP_CLOSEWINDOW, 0, 0, -1, 0, 0);
+        }
+    }
     for (round = 0; round < 8 && !td_exited && td_now() < end; round++) {
         struct Window *w = 0;
         UBYTE *title = 0;

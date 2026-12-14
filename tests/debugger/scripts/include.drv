@@ -1,0 +1,17 @@
+; A Stop in an included file: the window shows the editor's Include line
+; without a mark and with "(in an included file)".  The program:
+; include.bas, which includes inc.bas (both tokenised as TEST:...).
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "(in an included file)" ; @twin "(in the included file)"
+dbgtext "a=1"
+wclose
+wait screen
+menu 0 9
+wait exit

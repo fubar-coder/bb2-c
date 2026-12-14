@@ -12,8 +12,9 @@ foreach(t tedprobe teddrive teddrivetest)
 	own_warnings(${t})
 	set_target_properties(${t} PROPERTIES SUFFIX "")
 endforeach()
-target_include_directories(teddrive PRIVATE ${REQCLOSE_DIR})
+# dbgmodel.h: the debugger window's text model (dbgtext)
+target_include_directories(teddrive PRIVATE ${REQCLOSE_DIR} ${PROJECT_SOURCE_DIR}/programs/defaultdbug/src)
 # most of reqclose.h (the closer's own loop and answer logic) is not used
 target_compile_options(teddrive PRIVATE -Wno-unused-function)
 set_source_files_properties(teddrive.c PROPERTIES OBJECT_DEPENDS
-	"${REQCLOSE_DIR}/reqclose.h;${REQCLOSE_DIR}/patchblock.h")
+	"${REQCLOSE_DIR}/reqclose.h;${REQCLOSE_DIR}/patchblock.h;${PROJECT_SOURCE_DIR}/programs/defaultdbug/src/dbgmodel.h")

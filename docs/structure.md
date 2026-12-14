@@ -108,6 +108,9 @@ tests/ted-ab/                TED A/B: original TED against TED-C in the
                              scripts/: the tests (.drv), src/: sources,
                              runner/: tedab (host: the runs and the
                              screen dumps, runner/README.md); host/: tests
+tests/debugger/              the debugger module in the emulator: TED with
+                             defaultdbug driven by teddrive (session.cmake,
+                             scripts/*.drv; tests/README.md, "The debugger")
 tests/memory/                memory measurement: blitz2-c and the CD's
                              BB2 2.10 on the 1 MB A500 (memdrv.c,
                              memsrc.bas; tests/README.md, "The memory
