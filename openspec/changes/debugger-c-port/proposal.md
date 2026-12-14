@@ -31,16 +31,15 @@ port, before the first release.
   model (task 1.1, `reports/original-module.md`; the user's answers of
   2026-12-14, design "Answers after task 1.1"): one resizable window
   "Blitz Debugger" with the original's gadgets BRK, STP, SKP, TRC, RUN,
-  `<<`, `>>`, EXC, EVL; at a stop, a step, a trace and a runtime error the
+  `<<`, `>>`, EXC, EVL and OVR (step over); at a stop, a step, a trace and a runtime error the
   source lines around the statement that runs next (detokenised, the
   statement marked; a taller window shows more of them); `<<` and `>>`
   over a history of the last 1024 executed statements ("AT END OF BUFFER"
   at both ends); EVL and EXC of a typed text in direct mode in a second
   small window, also while the program is stopped; at an error a beep,
   the window's screen in front and the window active; Esc and the close
-  gadget end the program. SHOW LEVEL (STEP and TRACE not entering For..Next
-  loops, Gosub subroutines and procedures) is built behind a switch until
-  the user decides on it.
+  gadget end the program. OVR steps over a procedure call, a Gosub and a
+  For..Next loop (the user, 2026-12-14, instead of a SHOW LEVEL toggle).
 - A logic core without AmigaOS calls (detokenising with the editor's token
   list, the statement's column, the history, the level test, the text
   layout) with host tests, and emulator tests of the module through TED

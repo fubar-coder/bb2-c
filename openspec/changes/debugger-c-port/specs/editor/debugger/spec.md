@@ -27,12 +27,26 @@ change of the compiler, TED or a library.
 ### Requirement: The window
 The module SHALL open one window "Blitz Debugger" on the front screen,
 as the original module of Blitz Basic 2.1: a row of the gadgets BRK, STP,
-SKP, TRC, RUN, `<<`, `>>`, EXC and EVL, below it a text area of source
+OVR, SKP, TRC, RUN, `<<`, `>>`, EXC and EVL, below it a text area of source
 lines and a message line.
 
 #### Scenario: Running
 - **WHEN** a program runs from the editor and has not stopped
-- **THEN** the window "Blitz Debugger" shows the gadget row BRK, STP, SKP, TRC, RUN, `<<`, `>>`, EXC, EVL
+- **THEN** the window "Blitz Debugger" shows the gadget row BRK, STP, OVR, SKP, TRC, RUN, `<<`, `>>`, EXC, EVL
+
+### Requirement: A help in the title
+While the pointer is over a gadget of the row, the window's title SHALL
+show a short help for that gadget after the title "Blitz Debugger"; when
+the pointer leaves the gadgets or the window becomes inactive, the title
+SHALL be "Blitz Debugger" again.
+
+#### Scenario: Pointer over OVR
+- **WHEN** the pointer moves over the gadget OVR
+- **THEN** the window's title is "Blitz Debugger - OVR: step over procedures, Gosub and loops"
+
+#### Scenario: Pointer leaves the gadgets
+- **WHEN** the pointer moves from a gadget to the text area
+- **THEN** the window's title is "Blitz Debugger"
 
 ### Requirement: The window's size
 The window SHALL have a size gadget; its text area SHALL show as many
@@ -107,8 +121,9 @@ SHALL end the program and return to the editor.
 - **THEN** the program ends and the editor is idle again
 
 ### Requirement: STP and SKP
-STP SHALL run the shown statement of a stopped program and stop before
-the next one, which the window then shows. SKP SHALL pass over the shown
+STP SHALL step into: it SHALL run the shown statement of a stopped program
+and stop before the next one, also inside a procedure, a subroutine or a
+loop, which the window then shows. SKP SHALL pass over the shown
 statement without running it and stop before the next one.
 
 #### Scenario: Two steps
@@ -118,6 +133,24 @@ statement without running it and stop before the next one.
 #### Scenario: Skip
 - **WHEN** a program stopped before `a=5` of `a=5`, `b=a` gets SKP
 - **THEN** the window shows `b=a`, and EVL `a` gives `0`
+
+### Requirement: OVR
+OVR SHALL step over: it SHALL run the shown statement of a stopped program
+and stop at the next statement on the same or an outer level, so that a
+procedure call, a Gosub subroutine and a For..Next loop started by the
+shown statement run through without a stop.
+
+#### Scenario: A subroutine is stepped over
+- **WHEN** a program stopped at `Gosub sub` whose subroutine has three statements gets OVR
+- **THEN** the program stops at the statement after the Gosub, not inside the subroutine
+
+#### Scenario: A loop is stepped over
+- **WHEN** a program stopped at the `For` line of a loop with two statements in its body gets OVR
+- **THEN** the program stops at the first statement after `Next`
+
+#### Scenario: An ordinary statement
+- **WHEN** a program stopped before `a=1` of `a=1`, `b=2` gets OVR
+- **THEN** the window shows `b=2`, as after STP
 
 ### Requirement: TRC
 TRC SHALL run the program statement by statement and show each
@@ -134,8 +167,8 @@ SHALL show the statement executed before the one shown, `>>` the one
 after it, each with the source lines around it; a history entry SHALL be
 marked differently from the current statement. `<<` at the oldest kept
 statement and `>>` at the current statement SHALL show "AT END OF
-BUFFER" and stay where they are. STP, SKP, TRC and RUN SHALL go on from
-the current statement.
+BUFFER" and stay where they are. STP, OVR, SKP, TRC and RUN SHALL go on
+from the current statement.
 
 #### Scenario: Back and forward
 - **WHEN** a program stopped after `a=1`, `b=2` before `c=3` gets `<<`, `<<`, `>>`
@@ -176,7 +209,7 @@ disabled (ghosted) there and SHALL do nothing when pressed.
 
 #### Scenario: History while running
 - **WHEN** the program runs
-- **THEN** `<<`, `>>`, STP and SKP are disabled
+- **THEN** `<<`, `>>`, STP, OVR and SKP are disabled
 
 ### Requirement: The window follows the front screen
 When the front screen changes while the module waits for input, the
