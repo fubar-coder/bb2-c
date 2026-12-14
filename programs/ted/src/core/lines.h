@@ -83,7 +83,8 @@ void bottom(void);
 /* ted.s:1490 gotolined0: go to line `line` (asm d0; 0 based, MUST be < numlines - no
    check, survey-02 I.13), a4 = current item (thisitem).  cursx = 0
    (cursoff stays), curstop/cursy from vscmarg rules, calcpos, showall if
-   curstop changed, showhprop.  Returns the new a4 (= thisitem). */
+   curstop changed (NEW, #1386: by fewer rows than edrows a scroll of the
+   text area and the new rows drawn, the same picture), showhprop.  Returns the new a4 (= thisitem). */
 struct item *gotolined0(UWORD line);
 /* ted.s:1495 gotolined02: same without showhprop (asm pushes flag 0) */
 struct item *gotolined02(UWORD line);

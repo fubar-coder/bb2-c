@@ -1,0 +1,132 @@
+; The vertical scrollbar (#1386, an extension of the port: a move by
+; fewer rows than the text area has scrolls the text area and draws the
+; new rows) over literal characters: a tokenised file of 60 lines, every
+; third a comment with the pairs $90 E9, $90 A3, $90 BD, $90 DF and the
+; code 27 (sharp s).  The knob down and up by 1, 2, 11 and 27 rows, then a
+; block from column 3 of line 2 to line 40 (F1, F2) moved across both
+; edges of the screen.  Nothing saved.  TED-C only: the original TED draws
+; these characters from behind its font (@combos); Cc-Pc compares the
+; pictures with the previous TED, which draws the whole text.
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 0\x00"
+; @file vlit.bb2 "a1=1\x00"
+; @file vlit.bb2 "a2=2\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 3\x00"
+; @file vlit.bb2 "a4=4\x00"
+; @file vlit.bb2 "a5=5\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 6\x00"
+; @file vlit.bb2 "a7=7\x00"
+; @file vlit.bb2 "a8=8\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 9\x00"
+; @file vlit.bb2 "a10=10\x00"
+; @file vlit.bb2 "a11=11\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 12\x00"
+; @file vlit.bb2 "a13=13\x00"
+; @file vlit.bb2 "a14=14\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 15\x00"
+; @file vlit.bb2 "a16=16\x00"
+; @file vlit.bb2 "a17=17\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 18\x00"
+; @file vlit.bb2 "a19=19\x00"
+; @file vlit.bb2 "a20=20\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 21\x00"
+; @file vlit.bb2 "a22=22\x00"
+; @file vlit.bb2 "a23=23\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 24\x00"
+; @file vlit.bb2 "a25=25\x00"
+; @file vlit.bb2 "a26=26\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 27\x00"
+; @file vlit.bb2 "a28=28\x00"
+; @file vlit.bb2 "a29=29\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 30\x00"
+; @file vlit.bb2 "a31=31\x00"
+; @file vlit.bb2 "a32=32\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 33\x00"
+; @file vlit.bb2 "a34=34\x00"
+; @file vlit.bb2 "a35=35\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 36\x00"
+; @file vlit.bb2 "a37=37\x00"
+; @file vlit.bb2 "a38=38\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 39\x00"
+; @file vlit.bb2 "a40=40\x00"
+; @file vlit.bb2 "a41=41\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 42\x00"
+; @file vlit.bb2 "a43=43\x00"
+; @file vlit.bb2 "a44=44\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 45\x00"
+; @file vlit.bb2 "a46=46\x00"
+; @file vlit.bb2 "a47=47\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 48\x00"
+; @file vlit.bb2 "a49=49\x00"
+; @file vlit.bb2 "a50=50\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 51\x00"
+; @file vlit.bb2 "a52=52\x00"
+; @file vlit.bb2 "a53=53\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 54\x00"
+; @file vlit.bb2 "a55=55\x00"
+; @file vlit.bb2 "a56=56\x00"
+; @file vlit.bb2 "; caf\x90\xe9 \x90\xa3\x90\xbd Gr\x1b\x90\xdfe 57\x00"
+; @file vlit.bb2 "a58=58\x00"
+; @file vlit.bb2 "a59=59\x00"
+; @source F vlit.bb2
+; @combos Cc Pc
+; @expect same vlit.bb2
+; @expect absent vlit.bb2.bak
+; @est 10
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+dump start
+vprop 7 60
+dump down1
+vprop 9 60
+dump down2
+vprop 20 60
+dump down11
+vprop 19 60
+dump up1
+vprop 17 60
+dump up2
+vprop 6 60
+dump up11
+vprop 33 60
+dump down27
+vprop 6 60
+dump up27
+key 4d
+key 4d
+key 4e
+key 4e
+key 4e
+key 50
+key 4d 1
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 51
+menu 2 0
+dump blocktop
+vprop 7 60
+dump blockdown1
+vprop 9 60
+dump blockdown2
+vprop 20 60
+dump blockdown11
+vprop 19 60
+dump blockup1
+vprop 17 60
+dump blockup2
+vprop 33 60
+dump blockdown16
+vprop 6 60
+dump blockup27
+menu 1 4
+menu 0 9
+wait exit

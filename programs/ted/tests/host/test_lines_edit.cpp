@@ -1,8 +1,8 @@
 // test_lines_edit - line list operations of chunk 02 (ted.s 1041-1806):
 // cursor up/down, insertline/deleteline/return, gotolined0 arithmetic,
 // bloksave/blokload through the file hooks; the line break of Return and
-// the joins of Del and Backspace (#1377) and the mouse wheel (#1378),
-// extensions.  tokenise = 0.
+// the joins of Del and Backspace (#1377), the mouse wheel (#1378) and the
+// short jumps of gd03 (#1386), extensions.  tokenise = 0.
 #include <csetjmp>
 #include <cstring>
 #include <string>
@@ -13,6 +13,7 @@
 #include "tempdir.hpp"
 extern "C" {
 #include "keymap.h"
+#include "literal.h"
 }
 
 namespace {
@@ -767,4 +768,120 @@ TEST_CASE("the mouse wheel scrolls the text", "[lines][extension]")
     CHECK(cursy == 2);
     CHECK(host_calls[HC_SCRUPALL] + host_calls[HC_SCRDOWNALL] == 0);
     CHECK(host_calls[HC_SCRUPN] + host_calls[HC_SCRDOWNN] == 0);
+}
+
+// the character map and the literal map are the ones a full redraw
+// (showall) gives at the same place; the call counts are kept
+static bool maps_arefull()
+{
+    const size_t size = static_cast<size_t>(edrows) * chcols;
+    std::vector<UBYTE> got(chmap, chmap + size), lgot(litmap, litmap + size);
+    int calls[HC_COUNT];
+
+    std::memcpy(calls, host_calls, sizeof calls);
+    chmap_showall(nullptr);
+    std::memcpy(host_calls, calls, sizeof calls);
+    return std::memcmp(got.data(), chmap, size) == 0
+        && std::memcmp(lgot.data(), litmap, size) == 0;
+}
+
+TEST_CASE("a short jump scrolls the text area", "[lines][extension]")
+{
+    // #1386 (an extension of the port): gd03 (the vertical prop gadget,
+    // GOTO, find, Shift+cursor) moves the top line by fewer rows than the
+    // text area has with one scroll of the text area by those rows
+    // (scrupn/scrdownn) and only the new rows drawn
+    // (showbotitems/showtopitems), not showall; the character map and the
+    // literal map as a full redraw shows the text there.  A move by a
+    // screen or more stays showall.  edrows 20, vscmarg 6.
+    std::vector<std::string> l;
+    std::vector<const char *> p;
+
+    env();
+    bboty = static_cast<UWORD>(-1);
+    for (int i = 0; i < 60; i++)            // literal characters ($E9, $FF) on every third line
+        l.push_back("line" + std::to_string(i) + (i % 3 ? "" : " \x90\xE9 x\x90\xFF"));
+    for (auto &s : l)
+        p.push_back(s.c_str());
+    mklist(60, p.data());
+
+    // down (towards the end) by 1, 2 and 7 rows, up by 1, 2 and 7
+    static const struct { UWORD top, y, line, newtop; } moves[] = {
+        { 10, 6, 17, 11 }, { 10, 6, 18, 12 }, { 10, 6, 23, 17 },
+        { 10, 6, 15, 9 },  { 10, 6, 14, 8 },  { 10, 6, 9, 3 },
+        { 10, 0, 35, 29 },                  // 19 rows: edrows - 1
+        { 30, 19, 17, 11 },                 // 19 rows up
+    };
+    for (const auto &m : moves) {
+        CAPTURE(m.top, m.line);
+        placeall(m.top, m.y, 0);
+        thisitem = calcitem();
+        gotolined02(m.line);
+        UWORD n = m.newtop > m.top ? m.newtop - m.top : m.top - m.newtop;
+        CHECK(curstop == m.newtop);
+        CHECK(curstop + cursy == m.line);
+        CHECK(std::string_view(chars(thisitem)) == l[m.line]);
+        CHECK(host_calls[HC_SHOWALL] == 0);
+        CHECK(host_calls[HC_SCRUPALL] + host_calls[HC_SCRDOWNALL] == 0);
+        if (m.newtop > m.top) {
+            CHECK(host_calls[HC_SCRUPN] == 1);
+            CHECK(host_calls[HC_SCRDOWNN] == 0);
+            CHECK(host_calls[HC_SHOWBOTITEMS] == 1);
+            CHECK(host_calls[HC_SHOWTOPITEMS] == 0);
+        } else {
+            CHECK(host_calls[HC_SCRDOWNN] == 1);
+            CHECK(host_calls[HC_SCRUPN] == 0);
+            CHECK(host_calls[HC_SHOWTOPITEMS] == 1);
+            CHECK(host_calls[HC_SHOWBOTITEMS] == 0);
+        }
+        CHECK(host_rowsscrolled == n);
+        CHECK(host_rowsdrawn == n);
+        CHECK(maps_arefull());
+    }
+
+    // a screen or more: showall
+    placeall(10, 6, 0);
+    gotolined02(36);                        // top 30: 20 rows
+    CHECK(curstop == 30);
+    CHECK(host_calls[HC_SHOWALL] == 1);
+    CHECK(host_calls[HC_SCRUPN] + host_calls[HC_SCRDOWNN] == 0);
+    placeall(30, 6, 0);
+    gotolined02(16);                        // top 10: 20 rows up
+    CHECK(curstop == 10);
+    CHECK(host_calls[HC_SHOWALL] == 1);
+    CHECK(host_calls[HC_SCRUPN] + host_calls[HC_SCRDOWNN] == 0);
+
+    // the same top line: nothing drawn
+    placeall(10, 6, 0);
+    gotolined02(16);
+    CHECK(curstop == 10);
+    CHECK(host_calls[HC_SHOWALL] + host_calls[HC_SCRUPN] + host_calls[HC_SCRDOWNN] == 0);
+
+    // gotolined0 (GOTO, find): the scroll, then showhprop
+    placeall(10, 6, 3);
+    gotolined0(19);
+    CHECK(curstop == 13);
+    CHECK(cursx == 0);
+    CHECK(host_calls[HC_SCRUPN] == 1);
+    CHECK(host_calls[HC_SHOWALL] == 0);
+    CHECK(host_calls[HC_SHOWHPROP] == 1);
+    CHECK(maps_arefull());
+
+    // Shift+cursor at the end of the text: the last page is 5 rows on
+    qualifier = 1;
+    placeall(35, 10, 0);
+    thisitem = calcitem();
+    cursdown();                             // line 59 (the last): top 40
+    CHECK(curstop == 40);
+    CHECK(host_calls[HC_SCRUPN] == 1);
+    CHECK(host_rowsscrolled == 5);
+    CHECK(maps_arefull());
+    // a whole page: showall
+    placeall(10, 10, 0);
+    thisitem = calcitem();
+    cursdown();                             // line 40: top 34, 24 rows
+    CHECK(curstop == 34);
+    CHECK(host_calls[HC_SHOWALL] == 1);
+    CHECK(host_calls[HC_SCRUPN] == 0);
+    qualifier = 0;
 }

@@ -1,0 +1,93 @@
+; The vertical scrollbar (prop gadget, gd03) moved by fewer rows than the
+; text area has (#1386, an extension of the port): TED-C scrolls the text
+; area by those rows and draws only the new rows, the original TED draws
+; the whole text (showall); the picture must be the same.  On
+; cathwheel.bb2 (189 lines, 28 rows, the cursor on row 6 after a jump):
+; the knob down by 1, 2, 11 and 27 rows (one row less than the text
+; area), up by the same, a move of 34 rows (a full redraw in both);
+; BOTTOM and Shift+cursor up and down at the end of the text (7 rows);
+; then a block from column 5 of line 3 to line 43 (F1, F2), across the
+; bottom edge of the screen, then the top edge, moved in and out by the
+; knob.  Nothing saved.
+; @source K bui7/marbles/source/cathwheel.bb2
+; @expect same cathwheel.bb2
+; @expect absent cathwheel.bb2.bak
+; @est 14
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+vprop 7 189
+dump down1
+vprop 9 189
+dump down2
+vprop 20 189
+dump down11
+vprop 47 189
+dump down27
+vprop 46 189
+dump up1
+vprop 44 189
+dump up2
+vprop 33 189
+dump up11
+vprop 6 189
+dump up27
+vprop 40 189
+dump far34
+vprop 160 189
+menu 2 1
+dump bottom7
+key 4c 1
+dump pageup7
+key 4d 1
+dump pagedown7
+menu 2 0
+key 4d
+key 4d
+key 4d
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 50
+key 4d 1
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 51
+menu 2 0
+dump blocktop
+vprop 7 189
+dump blockdown1
+vprop 9 189
+dump blockdown2
+vprop 30 189
+dump blockdown21
+vprop 31 189
+dump blockdown1b
+vprop 47 189
+dump blockdown16
+vprop 46 189
+dump blockup1
+vprop 44 189
+dump blockup2
+vprop 20 189
+dump blockup24
+vprop 8 189
+dump blockup12
+vprop 0 189
+dump blockup2b
+menu 1 4
+menu 0 9
+wait exit
