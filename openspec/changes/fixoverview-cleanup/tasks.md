@@ -34,7 +34,7 @@ result changes; there is no prev comparison to make.
 
 ## 6. Specs
 
-- [ ] 6.1 Check the deltas of this change against the site as built (`site/fix-overview`: the page list in "The detail pages stay" matches 2.3 and 3.2; `testing/bug-fix-workflow`; `site/debugger-page` matches task 7); adjust the deltas with `openspec-update-change` where the build differs. Verify: `openspec validate fixoverview-cleanup --strict` passes.
+- [x] 6.1 Check the deltas of this change against the site as built (`site/fix-overview`: the page list in "The detail pages stay" matches 2.3 and 3.2; `testing/bug-fix-workflow`; `site/debugger-page` matches task 7); adjust the deltas with `openspec-update-change` where the build differs. Verify: `openspec validate fixoverview-cleanup --strict` passes.
 
 ## 7. The debugger page
 

@@ -7,7 +7,21 @@ Says that the site documents the debugger module of the port on a page of its ow
 ## ADDED Requirements
 
 ### Requirement: A page documents the debugger
-The site SHALL have one page that documents the debugger module `defaultdbug` (an extension of the port, `docs/defaultdbug/README.md`): when it opens, the window and its gadgets, what each gadget does, and the differences to the debugger of Blitz Basic 2.1 that a user notices. It MAY have screenshots. It SHALL be linked from the pages that mention the debugger (the compared-with-original index, the page of the extensions and the page on runtime error checking and the debugger). It SHALL state only what the module does, as checked against `docs/defaultdbug/README.md` and the module's tests.
+The site SHALL have one page, `site/src/content/docs/docs/editor/debugger/index.md`, that documents the debugger module `defaultdbug` (an extension of the port, `docs/defaultdbug/README.md`): when it opens, the window and its gadgets, what each gadget does, and the differences to the debugger of Blitz Basic 2.1 that a user notices. It MAY have screenshots.
+
+#### Scenario: The page exists
+- **WHEN** the site is built
+- **THEN** `site/src/content/docs/docs/editor/debugger/index.md` is a page of the editor chapter
+
+### Requirement: The debugger page is linked
+The page SHALL be linked from the pages that mention the debugger (the compared-with-original index, the page of the extensions, the editor chapter's index and the section on runtime error checking and the debugger in `how-blitz2-works/editor-and-compiler`).
+
+#### Scenario: A page that mentions the debugger
+- **WHEN** one of those pages is built
+- **THEN** it links to the debugger page
+
+### Requirement: The debugger page states what the module does
+The page SHALL state only what the module does, as checked against `docs/defaultdbug/README.md` and the module's tests.
 
 #### Scenario: A reader looks for the debugger
 - **WHEN** a reader opens the page
