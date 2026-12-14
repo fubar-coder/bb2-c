@@ -34,6 +34,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "capture.h"
+#include "gcovlibs.h"
 
 /* registers for callregs() - layout of movem.l d0-d7/a0-a6 */
 struct regs { ULONG d[8]; ULONG a[7]; };
@@ -123,6 +124,9 @@ static int load(struct lib *l, const char *name)
         UnLoadSeg(l->seg);
         return 0;
     }
+    /* the coverage configuration: its gcov data (the hunk: the
+       allocation's size before the segment, with these 8 bytes) */
+    bl_gcov_add(l->base, ((ULONG *)BADDR(l->seg))[-1] - 8);
     return 1;
 }
 
@@ -297,6 +301,7 @@ int main(int argc, char **argv)
                     }
         }
     }
+    bl_gcov_flush();
     UnLoadSeg(a.seg);
     return cap_end() || q48 ? 5 : 0;
 }

@@ -52,6 +52,7 @@
 #include <stdlib.h>
 
 #include "capture.h"
+#include "gcovlibs.h"
 
 /* the cases of the program libs_tests.cpp runs (run_systest), begun by its
    first load_set, ended by run_systest after the program; nothing outside
@@ -109,6 +110,7 @@ static BOOL loadfile(struct lib *l, const char *path)
     l->size = words * 4;
     l->code = AllocMem(l->size, MEMF_PUBLIC);
     memcpy(l->code, buf + 32, l->size);
+    bl_gcov_add(l->code, l->size);      /* coverage configuration: its gcov data */
     p = 32 + l->size;
     l->nrelocs = (L(buf + p) == 0x3ec) ? L(buf + p + 4) : 0;
     l->relocs = malloc(4 * (l->nrelocs + 1));

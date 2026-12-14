@@ -76,6 +76,15 @@ endforeach()
 # -u pulls libnix swapstack.o, which honours __stack at startup
 target_link_options(libs_tests PRIVATE -Wl,-u,___stkinit)
 target_link_libraries(libs_tests PRIVATE libs_capture snitch::snitch)
+# the coverage configuration: the gcov data of the libraries a test loads
+# (gcovlibs.h; change coverage-ted-libs, D2), with the writer of
+# shared/cov and libgcov's stream code
+if(BLITZ2_COVERAGE)
+	target_sources(libs_tests PRIVATE gcovlibs.c ${PROJECT_SOURCE_DIR}/shared/cov/gcovw.c)
+	target_include_directories(libs_tests PRIVATE ${PROJECT_SOURCE_DIR}/shared/cov)
+	target_compile_definitions(libs_tests PRIVATE BL_GCOV=1)
+	target_link_libraries(libs_tests PRIVATE gcov)
+endif()
 
 # in Amiberry: libs_tests with every acidlib of this build and the RWE
 # userlibs (label emulator; skipped without Amiberry).  libs_emulator runs
@@ -423,12 +432,17 @@ set_tests_properties(libs_mem_wrong PROPERTIES LABELS emulator SKIP_RETURN_CODE 
 # the files of the default build (if bb2-2.10 is the default variant); one
 # with fadelib (157) and inputoutputlib (164) moved to 3 and 4 must move
 # their tokens, and debuglib's call of inputoutputlib (#inputoutputlib<<7+4)
-# with them
+# with them.  The files of the same numbers are not the same in the
+# coverage configuration (each library holds the paths of its own objects
+# in its gcov data, cmake/BlitzLibrary.cmake): no variant_selftest_same and
+# variant_rwe_1999_ahi there
 set(vcheck ${CMAKE_CURRENT_SOURCE_DIR}/variants/check.cmake)
 if(BLITZ_DEFAULT_VARIANT STREQUAL "bb2-2.10")
-	add_test(NAME variant_selftest_same COMMAND ${CMAKE_COMMAND} -DMODE=same
-		-DVARIANT=${CMAKE_CURRENT_BINARY_DIR}/variants/selftest-same -DDEFAULT=${BLITZ2_DIR}
-		-P ${vcheck})
+	if(NOT BLITZ2_COVERAGE)
+		add_test(NAME variant_selftest_same COMMAND ${CMAKE_COMMAND} -DMODE=same
+			-DVARIANT=${CMAKE_CURRENT_BINARY_DIR}/variants/selftest-same -DDEFAULT=${BLITZ2_DIR}
+			-P ${vcheck})
+	endif()
 	add_test(NAME variant_selftest_renumbered COMMAND ${CMAKE_COMMAND} -DMODE=renumbered
 		-DVARIANT=${CMAKE_CURRENT_BINARY_DIR}/variants/selftest-renumbered
 		-DBBSRC=${BBSRC} -DBLITZ2=$<TARGET_FILE:blitz2-compiler>
@@ -444,8 +458,11 @@ if(BLITZ_DEFAULT_VARIANT STREQUAL "bb2-2.10")
 		-DTOKENS=${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt -DMAP=121:87
 		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/variant_rwe_1999_eval_tokens.txt -P ${vcheck})
 	# rwe-1999-ahi: rwe-1999's numbers (only risoundlib2 instead of
-	# risoundlib), so rwe-1999's acidlibs and deflibs
-	add_test(NAME variant_rwe_1999_ahi COMMAND ${CMAKE_COMMAND} -DMODE=same
-		-DVARIANT=${BLITZ_VARIANTS_DIR}/rwe-1999-ahi -DDEFAULT=${BLITZ_VARIANTS_DIR}/rwe-1999
-		-P ${vcheck})
+	# risoundlib), so rwe-1999's acidlibs and deflibs (not in the coverage
+	# configuration, as variant_selftest_same)
+	if(NOT BLITZ2_COVERAGE)
+		add_test(NAME variant_rwe_1999_ahi COMMAND ${CMAKE_COMMAND} -DMODE=same
+			-DVARIANT=${BLITZ_VARIANTS_DIR}/rwe-1999-ahi -DDEFAULT=${BLITZ_VARIANTS_DIR}/rwe-1999
+			-P ${vcheck})
+	endif()
 endif()
