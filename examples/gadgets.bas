@@ -32,7 +32,7 @@ PropGadget 0,72,82,64,8,200,10             ; flag 64: horizontal
 TextGadget 0,16,102,0,9,"Reset"
 
 FindScreen 0
-Window 0,30,20,300,150,#flags,"Gadgets",1,2,0
+Window 0,30,20,300,150,#flags,"Gadgets",-1,-1,0
 ; without GIMMEZEROZERO, WLocate counts from the top left corner of
 ; the window, and Print writes below that point
 WLocate 16,53 : Print "Text"

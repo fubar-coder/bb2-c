@@ -78,7 +78,7 @@ MenuItem 0,0,0,0,"Load...","O"
 MenuItem 0,0,0,1,"Save as...","S"
 MenuItem 0,0,0,2,"Quit","Q"
 
-Window 0,20,20,440,160,#flags,name$,1,2
+Window 0,20,20,440,160,#flags,name$,-1,-1
 SetMenu 0
 showtext{top,nlines}
 

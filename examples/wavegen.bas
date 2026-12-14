@@ -278,7 +278,7 @@ MenuItem 0,0,0,0,"Save 8SVX...","S"
 MenuItem 0,0,0,1,"Quit","Q"
 
 FindScreen 0
-Window 0,20,14,420,180,#flags,"Wave generator",1,2,0
+Window 0,20,14,420,180,#flags,"Wave generator",-1,-1,0
 SetMenu 0
 WLocate 10,3 : Print "Wave"
 WLocate 10,23 : Print "Duty"
