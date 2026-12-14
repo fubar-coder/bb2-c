@@ -148,3 +148,23 @@ budget 178~4), bzone at most +3.3 (`zonemiss` 12157.9, budget 12278).
 
 Libraries for the coordinator's issues: gameiolib (Gameb), rizonejoylib
 (JFire, JVert, JHoriz, AllFire).
+
+## bfns
+
+`FNSShadowPrint 0,8,100,t$` (the form without prefs), `c=FNSWidth(0)`, and
+`FNSPrint 0,8,100,t$` under `FNSClip 48,103,256,106` (`FNSClipOutput`
+behind the loop): the text crosses both x edges of the zone, rows 103 to
+105 of its 8 rows (100 to 107) are inside; in the original also row 106
+(its ymax is inside the zone, #1128, fixed in the port), one row more for
+the target.
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `bfns.shadowprint` | 195995.7 to 195999.4 | 255150.9 | 0.77 | 197963 | faster |
+| `bfns.fnswidth` | 315.9 to 316.2 | 169.1 | 1.87 | 323 | **behind**: rifnslib FNSWidth (`width_c`, `fontword`) |
+| `bfns.fnsclipped` | 48333.4 to 48335.3 | 69438.2 | 0.70 | 48822 | faster |
+
+Existing lines before and after: at most +2.1 cycles (`fnslength`
+3461.0, budget 3497).
+
+Library for the coordinator's issue: rifnslib (FNSWidth).
