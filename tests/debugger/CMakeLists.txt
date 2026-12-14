@@ -7,7 +7,7 @@
 #   flow     Stop, context, history, STP, SKP, OVR, EVL, EXC, the size, the
 #            help in the title, a runtime error, the close gadget
 #   trace    BRK, TRC, BRK on an endless loop, Esc
-#   end      End of Program
+#   end      End of Program, twice in one session (the module starts again)
 #   include  a Stop in an included file
 set(dbg_progs flow trace end include inc)
 set(dbg_tok)

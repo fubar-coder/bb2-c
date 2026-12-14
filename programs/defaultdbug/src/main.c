@@ -980,6 +980,33 @@ static void tclose(void)
     topen = 0;
 }
 
+/* the state of a run.  The editor loads the module once and dhandlerlib
+   starts it again for every program it runs: the data keep the values of
+   the run before */
+static void resetstate(void)
+{
+    dbg_ringpos = dbg_ringn = 0;
+    dbg_stopword = 0;
+    dbg_level = 0;
+    status = ST_RUN;
+    steps = 0;
+    atstop = 0;
+    stoprec = 0;
+    evhead = evn = 0;
+    evseq = evdrawn = 0;
+    win = 0;
+    font = 0;
+    topen = 0;
+    currec = 0;
+    memset(&hist, 0, sizeof hist);
+    msg[0] = 0;
+    ended = quitting = shown = 0;
+    memset(gdis, 0, sizeof gdis);
+    helpgad = -1;
+    drawnw = drawnh = 0;
+    model.magic = 0;
+}
+
 void dbg_main(void)
 {
     BYTE evsig;
@@ -987,6 +1014,7 @@ void dbg_main(void)
     SysBase = *(struct ExecBase **)4;
     uitask = FindTask(0);
     ltable = (APTR *)uitask->tc_UserData;
+    resetstate();
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 33);
     GfxBase = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library", 33);
     evsig = AllocSignal(-1);
