@@ -2,7 +2,8 @@
 # still start on Kickstart 1.x?  Runs after every link of the programs on
 # the compiler (blitz2_program, POST_BUILD, programs/blitz2/CMakeLists.txt) and of the corpus
 # helpers that run on Kickstart 1.x (reqtrap, rcput, reqtrapdirect,
-# patchflagstest; tests/corpus/amiga/CMakeLists.txt);
+# patchflagstest; tests/corpus/amiga/CMakeLists.txt) and of the debugger
+# module defaultdbug (programs/defaultdbug/CMakeLists.txt);
 # programs/blitz2/tests/checklink/ has a map that must fail it.
 #
 # The original blitz2 runs on Kickstart 1.3.  The port starts with the libnix
@@ -32,12 +33,19 @@ set(name "${CMAKE_ARGV4}")
 file(READ ${CMAKE_ARGV3} map)
 
 # the section: from its title to the next line starting with Discarded,
-# Allocating or Memory
+# Allocating or Memory.  ld writes none when no archive member is linked
+# (defaultdbug without a libgcc helper): then a map is one if it has
+# ld's memory map
 string(FIND "${map}" "Archive member included" start)
 if(start EQUAL -1)
-	message(FATAL_ERROR "checklink: no \"Archive member included\" section in the map")
+	string(FIND "${map}" "Linker script and memory map" ldmap)
+	if(ldmap EQUAL -1)
+		message(FATAL_ERROR "checklink: no \"Archive member included\" section in the map")
+	endif()
+	set(section "")
+else()
+	string(SUBSTRING "${map}" ${start} -1 section)
 endif()
-string(SUBSTRING "${map}" ${start} -1 section)
 string(REGEX MATCH "\n[^ \t\n]*(Discarded|Allocating|Memory)" end_line "${section}")
 if(end_line)
 	string(FIND "${section}" "${end_line}" end)

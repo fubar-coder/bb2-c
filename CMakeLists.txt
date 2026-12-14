@@ -395,6 +395,8 @@ add_subdirectory(shared/basictest)
 add_subdirectory(libs)
 add_subdirectory(programs/blitz2)
 add_subdirectory(programs/ted)
+# the debugger module blitz2:defaultdbug (change debugger-c-port)
+add_subdirectory(programs/defaultdbug)
 # the $VER: strings of the programs with the release version (change
 # first-release, Q8; cmake/check-version-strings.cmake); the broken twin:
 # tedstub-c, a program without one, must fail
