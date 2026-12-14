@@ -54,10 +54,9 @@ Not in the eval.c line (no compiler file). No shared file with `console-break-op
   lmullib; `libtest_bb2mullib_orig`: the 11 blocks equal the `[orig]`
   blocks of `libtest_lmullib`). From 4711, `seed=LMulBB2(seed,69069)+1`
   gives 325384060, then -1612219560 (unsigned 2682747736); the operator
-  gives -1612219827. The proposal's and the spec scenario's 535264088 and
-  535263821 are these values with bit 31 cleared (AND $7FFFFFFF): the
-  scenario "A generator" needs its second value corrected (not changed
-  here; reported).
+  gives -1612219827. The proposal and the spec scenario first named
+  535264088 and 535263821, these values with bit 31 cleared (AND
+  $7FFFFFFF); both are corrected to the values above.
 - **The library capture's qualifier.** A library without an original has
   its cases as `KEY [fixed #N]` (libscmp: the orig set judges only a
   program whose cases are all `[fixed #N]`; `libs-update` with
