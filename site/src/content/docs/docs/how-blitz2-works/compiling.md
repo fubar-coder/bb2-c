@@ -53,6 +53,12 @@ requester "Not Enough Object Memory Available!" and offers three ways
 on: make the buffers larger and compile again, use the smallest sizes and
 compile again, or cancel.
 
+The built-in sizes are 32768 bytes for the Object Buffer and 98304 for the
+Libs Buffer (the original has 16384 and 32768; the port's libraries are
+larger). They are enough for the example programs with runtime error
+checking and the debugger. A source with its own `.xtra` file keeps the
+sizes saved in it.
+
 ## What runtime error checking adds
 
 With the option **Runtime Error Debugger** on, the compiler adds three

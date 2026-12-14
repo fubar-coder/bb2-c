@@ -214,7 +214,7 @@ extensions); no product links it yet. Design of 2026-10-30 (rework):
   the `LongInt` of the buffer gadgets (`options.src`, C port
   `programs/blitz2/src/data.c`): icon, Runtime Errors, Debugger, Long
   Arrays, Expand Macros, Auto Run, Interrupt Checking, Warnings (+24) and
-  both defaults on; buffers 16384, 32768, 4096, 4096, 8192, 10240; vers 1;
+  both defaults on; buffers 32768, 98304 (the original: 16384, 32768), 4096, 4096, 8192, 10240; vers 1;
   AmiBlitz3's own numbers as its `ParseAB3Header` sets them (stack 32768).
 * **AmiBlitz3's binary `.xtra`** (15 switch words since `bdae3f9e`,
   §1.3) is only **recognised**: `xtra_is_ab3_xtra` (for the mode of a
