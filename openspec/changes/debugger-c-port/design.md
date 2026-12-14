@@ -310,9 +310,9 @@ A500 keeps about 30 KB more free at a debugged run (no Blitz runtime in
 the module). Data: history 4 KB, text model under 2 KB. Task 2.6 records
 the measured size here and in `first-release`'s floppy table.
 
-Measured (task 2.6, 2026-12-14): `defaultdbug` is 11592 bytes (25 blocks
+Measured (task 2.6, 2026-12-14): `defaultdbug` is 11916 bytes (26 blocks
 on the OFS work disk) against 44132 bytes of `dhandler.bb2`'s build; the
-work disk has 191 blocks free (123 with `dhandler.bb2`'s module). BSS:
+work disk has 190 blocks free (123 with `dhandler.bb2`'s module). BSS:
 the ring 4 KB, the text model about 4 KB (24 rows of 164 bytes), the
 event queue 1.4 KB.
 
