@@ -9396,3 +9396,30 @@ rows:
     short: "`NPrint 2147483648` prints 2.147483E+9, not -2147483648."
     page: expressions
     anchor: lone-decimal-beyond-long
+  - issue: 1381
+    severity: 5
+    topic: "Gadgets & menus"
+    library: "gadgetslib, windowslib"
+    command: "TextGadget, SetGadgetStatus, Redraw"
+    text: "A text gadget with several parts separated by `|` shows only its current part after a click or `SetGadgetStatus` and `Redraw`; the original left the end of a longer part beside a shorter one (\"Organgle\")."
+    short: "Shows only its current part, not the end of a longer one."
+    page: libraries/commands/gadgetslib
+    anchor: gadgets
+  - issue: 1382
+    severity: 2
+    topic: "Gadgets & menus"
+    library: "menuslib"
+    command: "SetMenu, MenuItem, SubItem"
+    text: "An item or subitem with a keyboard shortcut gets room for the Amiga key and the letter, so the menu is wider; the original drew the shortcut over the end of the text."
+    short: "An item with a shortcut gets room for it; the menu is wider."
+    page: libraries/commands/menuslib
+    anchor: menus
+  - issue: 1383
+    severity: 2
+    topic: "Gadgets & menus"
+    library: "windowslib"
+    command: "Window"
+    text: "On AmigaOS 3.0 and later, a window whose pens are the screen's title bar pens (1 and 2 on the Workbench) has new-look menus, with the check mark and the Amiga key in the menu's colours; the original drew them in the old look, in colours of their own."
+    short: "With the screen's title bar pens the menus have the new look on 3.0 and later."
+    page: libraries/commands/windowslib
+    anchor: windows-and-screens

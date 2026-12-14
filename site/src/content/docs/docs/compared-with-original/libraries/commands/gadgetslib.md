@@ -32,6 +32,13 @@ otherwise.
   error checking such a shape cannot be made, as `InitShape` refuses a
   depth of 0
   ([#167](https://github.com/fubar-coder/bb2-c/issues/167)).
+* A text gadget whose text has several parts separated by `|` is as wide
+  as its longest part. When it switched to a shorter part, by a click or
+  by `SetGadgetStatus` and `Redraw`, the end of the longer part stayed
+  visible: "Triangle" followed by "Organ" showed "Organgle". The gadget
+  clears its text area before it draws the new part, so it shows only
+  that part
+  ([#1381](https://github.com/fubar-coder/bb2-c/issues/1381)).
 
 #### `StringGadget` with a `Maxlen` of 0 {#stringgadget-maxlen}
 

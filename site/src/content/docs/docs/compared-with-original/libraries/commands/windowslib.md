@@ -273,6 +273,16 @@ otherwise.
 * `Qualifier` set only the lower half of its long result, so the upper
   half held whatever was there before; the whole result is set
   ([#313](https://github.com/fubar-coder/bb2-c/issues/313)).
+* On AmigaOS 3.0 and later, the menus of a window opened with `Window`
+  had the old look, whose check mark and Amiga key keep colours of their
+  own: on the Workbench's white menus a grey check in a black box and a
+  black Amiga key in a grey box. A window whose two pens (the last
+  arguments of `Window`) are the pens of the screen's title bar, 1 and 2
+  on the Workbench, opens with the new look, and its menus show the
+  screen's check mark and Amiga key in the menu's colours. A window with
+  other pens, and every window on AmigaOS 1.3 and 2.x, keeps the old
+  look
+  ([#1383](https://github.com/fubar-coder/bb2-c/issues/1383)).
 
 #### `WindowTags` with too many tag pairs {#windowtags-too-many-tags}
 
