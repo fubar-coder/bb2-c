@@ -37,7 +37,7 @@ estimates marked:
 | File | Size | Blocks |
 |---|---:|---:|
 | `blitz2`, `ted`, `acidlibs`, `deflibs` | 595548 | 1242 |
-| `defaultdbug` (the C module of `debugger-c-port`, measured 2026-12-14; the work disk then has 190 blocks free) | 11916 | 26 |
+| `defaultdbug` (the C module of `debugger-c-port`, measured 2026-12-14 in `build/amiga/programs/defaultdbug/defaultdbug`) | 12164 | 26 |
 | `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` | 36954 | 80 |
 | `blitz2.info`, `ReadMe.info` | 779 | 4 |
 | `ReadMe`, `Install`, `Install-Shell` (estimates) | ~13500 | ~33 |
@@ -365,7 +365,7 @@ drawer drawn for the port (task 7.4; "The icons drawn for the port").
   answer (answer B (design, "Answers to the open questions A-E")).
 - [A disk does not fit once `defaultdbug` and later work grow the files]
   → the target fails with the missing blocks (spec); the work disk has
-  about 150 KB left with an estimated `defaultdbug` (Context).
+  about 150 KB left with the measured `defaultdbug` (Context).
 - [`defaultdbug` does not build with the port's `blitz2-compiler`, or not
   under volamos] → the emulator is the build path of the target (Q1); if
   neither works, the coordinator takes it to the user (the answer to Q1
