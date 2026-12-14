@@ -16,6 +16,7 @@ For working with the repository:
 | [testing.md](testing.md) | how the tests work, for people: the model, the suites, walkthroughs, glossary |
 | [testing-old-form.md](testing-old-form.md) | the bug-orig tests that are not yet BASIC-model tests (`.expect`/`.orig`, `.drv`), by category, with what would let them move |
 | [structure.md](structure.md) | the directory structure of the repository in full |
+| [release.md](release.md) | the steps of a release: the work before it, the acceptance, the packages in a fresh clone, the smoke check, the tag and the GitHub release |
 | [blitz2/extensions.md](blitz2/extensions.md) | what `blitz2` accepts beyond Blitz Basic 2 |
 | [blitz2/expression-types.md](blitz2/expression-types.md) | the type of an expression in `blitz2`: the original's type so far, the operand-only rules of the port, the exceptions of the destination, the conversions, the warnings |
 | [blitz2/expression-type-tables.md](blitz2/expression-type-tables.md) | the type rules of an expression as tables, generated from the rules of the type system (`tools/exprtables`) |
