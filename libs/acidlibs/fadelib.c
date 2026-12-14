@@ -120,7 +120,9 @@ BLITZ_LIBFIN();
    differently */
 #define COLMOVES(s) (*(UBYTE *const *)&(s)->colmoves)
 
-static UBYTE fade[96];          /* rfade, gfade, bfade: fade values */
+/* rfade, gfade, bfade: fade values (word aligned: FadeIn clears them as
+   longs) */
+static UBYTE fade[96] __attribute__((aligned(2)));
 static UBYTE fadef[96];         /* rfadef, gfadef, bfadef: fractions */
 
 static struct BL_PACKED {
@@ -176,26 +178,31 @@ BLITZ_ALIAS(dofadestatus, dofadestatus_c);
 void BLITZ_ROUTINE doasyncfade(void)
 {
     UWORD *poke;
-    UWORD i;
+    UBYTE *v;
+    const UBYTE *f;
+    UWORD i, hi;
 
     if (!F.fadenum)
         return;
     F.fadenum--;
     i = F.fadelow;
+    hi = F.fadehi;
     poke = (UWORD *)(COLMOVES(F.fadesl) + 2 + (WORD)(i << 2));
+    v = fade + i;
+    f = fadef + i;
     do {
-        UWORD rgb;
+        UBYTE r = v[0] + f[0];
+        UBYTE g = v[32] + f[32];
+        UBYTE b = v[64] + f[64];
 
-        fade[i] += fadef[i];
-        fade[i + 32] += fadef[i + 32];
-        fade[i + 64] += fadef[i + 64];
-        rgb = (fade[i] & 0xf0) << 4;
-        rgb |= fade[i + 32] & 0xf0;
-        rgb |= fade[i + 64] >> 4;
-        *poke = rgb;
+        v[0] = r;
+        v[32] = g;
+        v[64] = b;
+        *poke = (UWORD)((r & 0xf0) << 4 | (g & 0xf0) | b >> 4);
         poke += 2;
-        i++;
-    } while (i <= F.fadehi);
+        v++;
+        f++;
+    } while (++i <= hi);
 }
 
 /* calcrange - 0 .. min(palette colours, slice colours) - 1 */
@@ -244,12 +251,12 @@ static void calcfade(const struct bb_palette *pal, struct bb_slice *slice,
     } while (ofs <= endofs);
 }
 
+/* dosyncfade - the 16 steps of a synchronous fade (the callers test
+   fadetype: ASyncFade On skips this) */
 static void dosyncfade(void)
 {
     UWORD n = 15;
 
-    if (F.fadetype)
-        return;
     do {
         struct bl_regs r = { .d0 = F.faderate };
 
@@ -287,12 +294,15 @@ void BLITZ_ROUTINE dofadein(UWORD rate BL_REG(d1), UWORD lo BL_REG(d2),
                             UWORD hi BL_REG(d3), const struct bb_palette *pal BL_REG(a0),
                             struct bb_slice *slice BL_REG(a1))
 {
-    int i;
+    ULONG *p = (ULONG *)fade;
+    UWORD i = 96 / 4 - 1;
 
     calcfade(pal, slice, rate, lo, hi); /* setfadein */
-    for (i = 0; i < 96; i++)
-        fade[i] = 0;
-    dosyncfade();
+    do
+        *p++ = 0;
+    while (i-- != 0);
+    if (!F.fadetype)
+        dosyncfade();
 }
 
 /**
@@ -353,7 +363,8 @@ void BLITZ_ROUTINE dofadeout(UWORD rate BL_REG(d1), UWORD lo BL_REG(d2),
         fade[i] = fadef[i] << 4;
         fadef[i] = -fadef[i];
     }
-    dosyncfade();
+    if (!F.fadetype)
+        dosyncfade();
 }
 
 /**
