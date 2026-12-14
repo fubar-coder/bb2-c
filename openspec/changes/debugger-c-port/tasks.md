@@ -28,7 +28,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 The checks of CLAUDE.md rule 5 for this change: `ctest --preset host`, the tests of `tests/debugger/`, the release tests; the prev build shows no difference (`prev_results`, corpus: no `PREV_INTENDED`). Verify: the logs' summaries in the report.
+- [x] 4.1 The checks of CLAUDE.md rule 5 for this change: `ctest --preset host`, the tests of `tests/debugger/`, the release tests; the prev build shows no difference (`prev_results`, corpus: no `PREV_INTENDED`). Verify: the logs' summaries in the report.
 
 ## Workflow follow-up
 
