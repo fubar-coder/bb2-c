@@ -1112,6 +1112,12 @@
 # testing ASyncFade before the call of the synchronous fade (#1399): from
 # five runs of ctest -R perf_bmisc, bmisc.dofade 2844.2 -> 2113.5 (2876
 # -> 2138): 0.88 of the original.
+# palettelib's MixPalette a C entry without saves whose MULU takes the
+# fraction as its source operand, as the original's MULU d3,d1 (the time
+# of MULU grows with the 1 bits of the source: a PalRGB component repeats
+# its value in every nibble, q1=0.5 has one), its loop then the
+# original's (#1398): from five runs of ctest -R perf_bmisc,
+# bmisc.mixpalette 5026.6 -> 3884.7 (5081 -> 3927): 0.99 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1380,7 +1386,7 @@ bmisc.infront                129~4      134.9  InFront 4
 bmisc.red                     177      164.5  c=Red(1) (Blitz mode: the colour move of the slice)
 bmisc.agapalrgb               386      567.6  AGAPalRGB 3,1,255,128,0
 bmisc.cyclepalette           1584     1464.3  CyclePalette 3 (a cycle of colours 1 to 7 at speed 1: a step per call)
-bmisc.mixpalette             5081     3926.1  MixPalette 3,1,2,q1 (8 colours, q1=0.5)
+bmisc.mixpalette             3927     3926.1  MixPalette 3,1,2,q1 (8 colours, q1=0.5)
 bmisc.duplicatepalette       6237     6006.8  DuplicatePalette 3,2 (8 colours)
 bmisc.dofade                 2138     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
 bmisc.xflip                 35941    43300.8  XFlip 3 (16 x 16 x 3)
