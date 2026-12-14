@@ -201,3 +201,84 @@ TEST_CASE("detok and detoka5 give the character", "[literal][detok]")
     }
     setup(false);
 }
+
+namespace {
+
+// a list of the tokens toks behind a sentinel; the sentinel's `next` can
+// be cut afterwards, so that the walk finds nothing (a name still given
+// then comes from the table)
+struct fakelist {
+    struct tokennode *sentinel;
+    struct tokennode *node[8];
+    int count;
+    struct tokennode *saved;
+
+    explicit fakelist(std::initializer_list<UWORD> toks) : count(0), saved(tokens)
+    {
+        sentinel = static_cast<struct tokennode *>(std::calloc(1, sizeof(struct tokennode) + 4));
+        sentinel->num = 0x7000;
+        tokens = sentinel;
+        struct tokennode *last = sentinel;
+
+        for (UWORD t : toks) {
+            auto *nd = static_cast<struct tokennode *>(std::calloc(1, sizeof(struct tokennode) + 4));
+
+            nd->num = t;
+            nd->name[0] = static_cast<char>('a' + count);
+            last->next = nd;
+            last = nd;
+            node[count++] = nd;
+        }
+        findtoke_forget();
+    }
+    ~fakelist()
+    {
+        tokens = saved;
+        findtoke_forget();
+        for (int i = 0; i < count; i++)
+            std::free(node[i]);
+        std::free(sentinel);
+    }
+};
+
+} // namespace
+
+TEST_CASE("findtoke keeps tokens that collided in the direct-mapped table", "[findtoke]")
+{
+    // 0x0200 and 0x0004 fell into one entry of the old table of 128
+    // ((t ^ t >> 7) & 127 = 4); 0x0001 0x0041 0x0081 0x00C1 share one set
+    // of the new table ((t ^ t >> 8) & 63 = 1) and fill it.
+    fakelist l{0x0200, 0x0004, 0x0001, 0x0041, 0x0081, 0x00C1};
+
+    for (int i = 0; i < l.count; i++)
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    l.sentinel->next = nullptr;                 // the walk finds nothing now
+    for (int i = 0; i < l.count; i++) {
+        CAPTURE(i);
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    }
+    // forgotten: the lookup walks again
+    findtoke_forget();
+    for (int i = 0; i < l.count; i++) {
+        CAPTURE(i);
+        CHECK(findtoke(l.node[i]->num) != l.node[i]->name);
+    }
+}
+
+TEST_CASE("findtoke: a fifth token of a set drops the oldest", "[findtoke]")
+{
+    UWORD fifth = 0;
+
+    for (UWORD t = 0x0200; t < 0x0400 && !fifth; t++)
+        if (((t ^ (t >> 8)) & 63) == 1)
+            fifth = t;
+    REQUIRE(fifth != 0);
+    fakelist l{0x0001, 0x0041, 0x0081, 0x00C1, fifth};
+
+    for (int i = 0; i < l.count; i++)
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    l.sentinel->next = nullptr;
+    for (int i = 1; i < l.count; i++)
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    CHECK(findtoke(0x0001) != l.node[0]->name);  // the oldest was walked again
+}
