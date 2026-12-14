@@ -13,7 +13,8 @@
 ULONG reqstruct[4];                     /* ted.s:3509 */
 /* ted.s:3565 reqwindow: left/top/width/height set by openreq; pens 1,2;
    IDCMP GADGETDOWN|GADGETUP|CLOSEWINDOW|RAWKEY; WINDOWDRAG|WINDOWCLOSE|
-   ACTIVATE; min/max -1; CUSTOMSCREEN */
+   ACTIVATE; min/max -1; CUSTOMSCREEN.  Deviation (#1390): below intuition
+   V36 openreq sets the pens 0,1 (the Workbench 1.3 look) */
 struct NewWindow reqwindow = {
     0, 0, 0, 0, 1, 2,
     32 + 64 + 0x200 + 0x400,
@@ -285,6 +286,10 @@ BOOL openreqtry(struct Requester *rq)
     }
     /* .skip */
     req_screen = myscreen;
+    if (((struct Library *)IntuitionBase)->lib_Version < 36) {
+        reqwindow.DetailPen = 0;                /* #1390 */
+        reqwindow.BlockPen = 1;
+    }
     win = OpenWindow(&reqwindow);
     if (!win)
         return FALSE;
