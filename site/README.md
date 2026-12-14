@@ -279,7 +279,7 @@ parts:
     severity: 1          # 1-5, the levels at the top of this file
     topic: "Graphics"    # one of topics
     library: "polylib"   # the library of the command reference (several
-                         # separated by ", "), or "Compiler" or "TED"
+                         # separated by ", "), or "Compiler"
     command: "RenderToBitmap, RenderPoly"   # may be ""
     text: "One sentence for the reader: what the port does, and what the original did."
     short: "Draws on the first bitmap, with the second as the pattern."
@@ -336,10 +336,9 @@ parts:
   lists "Fixes described with other libraries" show it.
 
   The table's Component column is made from `library`: "Compiler" is
-  shown as blitz2, "TED"
-  as ted, a deflibs library of the page `libraries/amigaos` as the AmigaOS
-  library it opens (`execlib` as `exec.library`), any other name as it
-  is. The URL parameters `?level=3,4` and `?topic=Name` set the filters
+  shown as blitz2, a deflibs library of the page `libraries/amigaos` as
+  the AmigaOS library it opens (`execlib` as `exec.library`), any other
+  name as it is. The URL parameters `?level=3,4` and `?topic=Name` set the filters
   when the page opens (`assets/js/fix-overview.js`).
 
   The page's warning box shows only the rows with `highlight: true` (a

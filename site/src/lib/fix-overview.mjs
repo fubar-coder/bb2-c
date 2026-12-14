@@ -69,9 +69,9 @@ export function overviewData() {
 }
 
 /**
- * The component of a row (blitz2 for the compiler, also for blitz2 as a
- * program; ted for the editor; else the library, a deflibs library of the
- * AmigaOS calls by the AmigaOS library it opens), its items joined by ", "
+ * The component of a row (blitz2 for the compiler; else the library, a
+ * deflibs library of the AmigaOS calls by the AmigaOS library it opens),
+ * its items joined by ", "
  */
 export function component(row) {
   return String(row.library ?? "")
@@ -79,7 +79,6 @@ export function component(row) {
     .map((s) => {
       const c = s.trim();
       if (c === "Compiler") return "blitz2";
-      if (c === "TED") return "ted";
       if (row.page === "libraries/amigaos") return libraries().deflibs[c]?.opens || c;
       return c;
     })
