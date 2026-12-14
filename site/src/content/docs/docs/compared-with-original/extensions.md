@@ -2,8 +2,8 @@
 title: Extensions
 description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
-  faster, the animations LoadShape loads, and the forms the original refused
-  that fixes of bugs compile.
+  faster, the animations LoadShape loads, the debugger module, and the forms
+  the original refused that fixes of bugs compile.
 sidebar:
   order: 8
 prev:
@@ -29,6 +29,9 @@ and a branch with the size `.b` in inline assembler is a short branch
 The libraries add to Blitz Basic 2 in the same way: `LoadShape` loads
 animations that the original stopped with a runtime error
 ([Animations of every interleave in LoadShape](#animations-of-every-interleave-in-loadshape)).
+The debugger module, the window that shows a program stopped with runtime
+error checking, is the port's own, with a few additions to the original's
+([The debugger module](#the-debugger-module)).
 A few fixes of bugs, finally, compile sources that the original refused
 ([Forms the original refused](#forms-the-original-refused)).
 
@@ -167,6 +170,34 @@ The command reference describes `LoadShape` with its limits
 ([shapeslib](/docs/libraries/commands/shapeslib/#loadshape)).
 In [AB3 mode](/docs/ab3-mode/) a program uses
 AmiBlitz3's libraries, and with them AmiBlitz3's `LoadShape`.
+
+## The debugger module {#the-debugger-module}
+
+When a program run from the editor with runtime error checking stops, the
+window "Blitz Debugger" of the debugger module `blitz2:defaultdbug`
+appears. The module of Blitz Basic 2.1 is not available as a source that
+may be shipped; the port has its own module, written in C after the
+original's behaviour, and it runs from Kickstart 1.3 on.
+
+* At a stop, a step, a trace step and a runtime error it shows the
+  source line of the statement that runs next, marked, with the lines
+  around it; a taller window shows more of them. A statement in an
+  included file is shown as its `Include` line with "(in an included
+  file)".
+* The gadgets are the original's: BRK stops the program, STP steps into
+  the next statement, SKP skips one, TRC traces, RUN goes on, `<<` and `>>`
+  walk back and forward through the last 1024 statements executed
+  ("AT END OF BUFFER" at both ends), EXC runs a typed command and EVL shows
+  the value of an expression, both also while the program is stopped.
+  Esc and the close gadget end the program.
+* New: OVR steps over a procedure call, a Gosub subroutine or a For..Next
+  loop and stops at the next statement on the same level (the manual's
+  "Level" toggle, which the original module did not have); while the
+  pointer is over a gadget, the window's title says what it does.
+* At a `Stop` the window shows the statement after it, and the program
+  goes on with RUN; the manual describes the arrow at the `Stop` itself,
+  which had to be skipped before going on.
+* At a runtime error the window beeps and comes to the front.
 
 ## Forms the original refused {#forms-the-original-refused}
 

@@ -46,15 +46,6 @@ notRows:
     reason: "Not a bug of the original but an extension of the port: the mouse wheel scrolls the text (the original ignores it); described on Editor under \"The mouse wheel\"."
 
 rows:
-  - issue: 3
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "A library file that cannot be read completely is left out; the original ignored the read error and used whatever was in its buffer."
-    short: "A library file that cannot be read completely is left out."
-    page: running-blitz2
-    anchor: loading-the-libraries
   - issue: 6
     severity: 5
     topic: "System"
@@ -73,15 +64,6 @@ rows:
     short: "A constant definition without a name, `#=5`, is \"Syntax Error\"."
     page: language
     anchor: constant-without-name
-  - issue: 8
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "Without chip memory for the options requester's arrows, blitz2 gives up at the start with return code -1; the original wrote to and freed address 0."
-    short: "Without chip memory for the options requester's arrows, blitz2 gives up at the start with code -1."
-    page: running-blitz2
-    anchor: starting-and-ending
   - issue: 9
     severity: 1
     topic: "Compiler"
@@ -110,15 +92,6 @@ rows:
     short: "An exponent after a fraction of 0, as in `1.0e5`, is applied."
     page: expressions
     anchor: float-literals
-  - issue: 14
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "Select"
-    text: "A full object buffer during an assignment or `Select` loses no memory; the original lost a little."
-    short: "A full object buffer during an assignment or `Select` loses no memory."
-    page: running-blitz2
-    anchor: the-compilers-memory
   - issue: 15
     severity: 5
     topic: "Compiler"
@@ -146,87 +119,6 @@ rows:
     short: "A quoted path ends at its closing quote; other text after it is \"Syntax Error\"."
     page: language
     anchor: text-after-path
-  - issue: 19
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "Started from the Workbench, blitz2 closes a short or damaged icon file after reading; the original kept it in use until the reboot."
-    short: "Started from the Workbench, blitz2 closes a short or damaged icon file after reading."
-    page: running-blitz2
-    anchor: starting-and-ending
-  - issue: 20
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "Started from the Workbench without a project icon, the editor starts with no program; the original could ask it to load its own icon as a program."
-    short: "Started from the Workbench without a project icon, the editor starts with no program."
-    page: running-blitz2
-    anchor: starting-and-ending
-  - issue: 21
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "Started from the Workbench, blitz2 goes back to its start directory when it ends, through the startup code of the port's C library (libnix); the original did not."
-    short: "Started from the Workbench, blitz2 goes back to its start directory when it ends."
-    page: running-blitz2
-    anchor: starting-and-ending
-  - issue: 22
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "blitz2 returns -1 to the shell when it cannot start and 0 after a normal session; the original always returned 0."
-    short: "blitz2 returns -1 to the shell when it cannot start and 0 after a normal session."
-    page: running-blitz2
-    anchor: starting-and-ending
-  - issue: 23
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "LOAD DEBUG MODULE"
-    text: "LOAD DEBUG MODULE resets the busy pointer also when no debugger module was loaded before; the original left the busy pointer on."
-    short: "Resets the busy pointer also when no debugger module was loaded before."
-    page: running-blitz2
-    anchor: the-editors-compiler-menu
-  - issue: 25
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "RUN, COMPILE AND RUN"
-    text: "When RUN or COMPILE AND RUN cannot start the program for lack of memory, the `EXECUTING` requester closes; the original left it open."
-    short: "When the program cannot start for lack of memory, the `EXECUTING` requester closes."
-    page: running-blitz2
-    anchor: the-editors-compiler-menu
-  - issue: 26
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "With 256 MB or more free memory, blitz2 frees its memory test request at once; the original lost 256 MB when it ended."
-    short: "With 256 MB or more free memory, blitz2 frees its memory test request at once."
-    page: running-blitz2
-    anchor: starting-and-ending
-  - issue: 27
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "When blitz2 cannot examine `blitz2:deflibs` or `blitz2:acidlibs`, the file counts as missing; the original loaded it with the previous file's length."
-    short: "When blitz2 cannot examine `blitz2:deflibs` or `blitz2:acidlibs`, the file counts as missing."
-    page: running-blitz2
-    anchor: loading-the-libraries
-  - issue: 28
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "A directory in `blitz2:userlibs` with a name of 32 characters or more is skipped; the original overwrote memory."
-    short: "A directory in `blitz2:userlibs` with a name of 32 characters or more is skipped."
-    page: running-blitz2
-    anchor: loading-the-libraries
   - issue: 29
     severity: 4
     topic: "Compiler"
@@ -254,15 +146,6 @@ rows:
     short: "A path of 128 characters or more is \"Path too Long\"."
     page: language
     anchor: path-too-long
-  - issue: 32
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "INCREASE 150% - RECOMPILE"
-    text: "When the larger buffers of INCREASE 150% - RECOMPILE cannot be allocated, the compile ends with the out of memory notice; the original's code compiled again with the old sizes and showed the same requester again and again, a case the original itself never reached."
-    short: "When the larger buffers cannot be allocated, the compile ends with the out of memory notice."
-    page: running-blitz2
-    anchor: out-of-memory-during-a-compile
   - issue: 35
     severity: 5
     topic: "Compiler"
@@ -2154,15 +2037,6 @@ rows:
     short: "The Macro Buffer option sets the largest macro text; a longer one is \"Macro too Big\"."
     page: language
     anchor: macro-buffer
-  - issue: 337
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "Started from the Workbench, blitz2 has ended before the Workbench unloads it, through the startup code of the port's C library (libnix); the original could crash at its very end, for example under MungWall."
-    short: "Started from the Workbench, blitz2 has ended before the Workbench unloads it."
-    page: running-blitz2
-    anchor: starting-and-ending
   - issue: 340
     severity: 5
     topic: "Editor"
@@ -2397,15 +2271,6 @@ rows:
     short: "With the Workbench screen closed runs the shell and closes its console window afterwards."
     page: editor
     anchor: starting-and-ending
-  - issue: 369
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "Out of memory during a compile from the editor ends the compile through the compiler's own cleanup, with include files closed and memory freed, and the editor shows its alert; the original abandoned the compile in the middle, and the next compile did not come back."
-    short: "Out of memory during a compile from the editor ends the compile through the compiler's own cleanup."
-    page: running-blitz2
-    anchor: out-of-memory-during-a-compile
   - issue: 370
     severity: 5
     topic: "Editor"
@@ -7449,15 +7314,6 @@ rows:
     short: "A program ending with data of odd length ends normally."
     page: compiled-programs
     anchor: odd-end
-  - issue: 980
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "TED draws the compile progress bar itself, also on wide RTG screens; the original compiler wrote about 28 KB before TED's screen memory there."
-    short: "TED draws the compile progress bar itself, also on wide RTG screens."
-    page: running-blitz2
-    anchor: the-progress-bar-while-compiling
   - issue: 981
     severity: 5
     topic: "Gadgets & menus"
@@ -7521,24 +7377,6 @@ rows:
     short: "The flags 64 (disabled) and 128 (immediate) work."
     page: libraries/commands/gtlib
     anchor: gadtools
-  - issue: 993
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "A library file whose relocation data cannot be read is left out; the original used it and patched random places."
-    short: "A library file whose relocation data cannot be read is left out."
-    page: running-blitz2
-    anchor: loading-the-libraries
-  - issue: 994
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "Select"
-    text: "A compile error in some assignments or in `Select` loses no memory; the original lost its code save buffer."
-    short: "A compile error in some assignments or in `Select` loses no memory."
-    page: running-blitz2
-    anchor: the-compilers-memory
   - issue: 995
     severity: 5
     topic: "Compiler"
@@ -8359,15 +8197,6 @@ rows:
     short: "Ctrl-C ends a program with runtime error checking at its next console `Print`, `NPrint`, `Edit$` or `Edit`."
     page: libraries/commands/rundebuglib
     anchor: ctrl-c-runtime-errors
-  - issue: 1175
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "A library file whose relocation data holds no entries is loaded as a library without relocations; the original took it as out of memory and stopped at its start, or crashed under the editor."
-    short: "A library file whose relocation data holds no entries is loaded as a library without relocations."
-    page: running-blitz2
-    anchor: loading-the-libraries
   - issue: 1208
     severity: 5
     topic: "Compiler"
@@ -8413,7 +8242,7 @@ rows:
     command: ""
     text: "A constant operation whose code ends exactly at the end of the object buffer does not crash or hang the compiler; the original ran on into the memory behind the buffer."
     short: "A constant operation ending exactly at the end of the object buffer does not crash the compiler."
-    page: running-blitz2
+    page: language
     anchor: the-compilers-memory
   - issue: 1189
     severity: 1
