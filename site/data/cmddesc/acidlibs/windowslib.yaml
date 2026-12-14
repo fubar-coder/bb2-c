@@ -21,12 +21,23 @@
     | `$400` | the border is kept apart from the inner area, so drawing cannot overwrite it; this takes more memory |
     | `$800` | no border |
     | `$1000` | the window is active when it opens |
+
+    The pens `-1,-1` give a window in the Workbench's look on every
+    Kickstart: from Kickstart 3.0 on the screen's menu bar pens, with
+    the Workbench's menus; before 3.0 the screen's own pens, blue on
+    white on Kickstart 1.3 and light texts on a black menu on 2.x, as
+    the Workbench there. Other pens are used as given. This is an
+    extension of the port: the original passes -1 to Intuition, which
+    gives black menus from Kickstart 2.0 on.
 "WindowTags":
   text: Opens a window like `Window`, but through Intuition's tag list call; extra tags come as tag and data pairs, or as the address of a tag list.
   notes: |
     With runtime error checking, more than 15 tag and data pairs given as
     arguments are the error "Too Many Tags"; a longer list can be given
     as the address of a tag list, which takes any number of tags.
+
+    Without `WA_DetailPen` and `WA_BlockPen` among the tags (or with both
+    -1), the window gets the pens of `Window` with `-1,-1`.
 "CloseWindow":
   text: Closes the window. Its waiting events are dropped; those of the other windows stay. Nothing happens if the window is not open.
 "WaitEvent":

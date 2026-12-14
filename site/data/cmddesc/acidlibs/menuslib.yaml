@@ -21,6 +21,13 @@
   text: The offset of the subitems made from now on from their item.
 "MenuColour":
   text: The colour of the texts of the items and subitems made from now on.
+  notes: |
+    The colour is 1 until `MenuColour` is used. A program that never uses
+    it gets, at `SetMenu`, the window's detail pen for the item texts
+    in colour 1 when colour 1 is the window's block pen, in which the
+    texts could not be seen: a window with the pens `-1,-1` before
+    Kickstart 3.0. Once `MenuColour` is used, `SetMenu` keeps the
+    colours of the items. This is an extension of the port.
 "MenuState":
   text: Enables or disables the whole menu list, a menu, an item or a subitem.
 "MenuChecked":

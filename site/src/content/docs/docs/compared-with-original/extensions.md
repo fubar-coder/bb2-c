@@ -2,7 +2,8 @@
 title: Extensions
 description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
-  faster, the animations LoadShape loads, the editor's keys across lines and
+  faster, the animations LoadShape loads, windows in the Workbench's
+  colours, the editor's keys across lines and
   mouse wheel, the debugger module, and the forms the original refused that
   fixes of bugs compile.
 sidebar:
@@ -35,6 +36,10 @@ and a branch with the size `.b` in inline assembler is a short branch
 The libraries add to Blitz Basic 2 in the same way: `LoadShape` loads
 animations that the original stopped with a runtime error
 ([Animations of every interleave in LoadShape](#animations-of-every-interleave-in-loadshape)).
+One addition of the libraries changes how existing programs look: a
+window with the pens `-1,-1` takes the Workbench's colours on every
+Kickstart
+([Windows in the Workbench's colours](#windows-in-the-workbenchs-colours)).
 The editor splits and joins lines with Return, Del and Backspace and
 scrolls with the mouse wheel ([The editor](#the-editor)). The debugger
 module, the window that shows a program stopped with runtime error
@@ -178,6 +183,38 @@ The command reference describes `LoadShape` with its limits
 ([shapeslib](/docs/libraries/commands/shapeslib/#loadshape)).
 In [AB3 mode](/docs/ab3-mode/) a program uses
 AmiBlitz3's libraries, and with them AmiBlitz3's `LoadShape`.
+
+## Windows in the Workbench's colours
+
+The last two arguments of `Window` are the window's pens: the colours
+of its title bar and of its menus. The pens that look right differ
+between the Kickstarts, because the Workbench of Kickstart 1.3 has
+other colours than that of 2.0 and later: `1,2`, the pens of most
+Blitz Basic 2 programs, give the Workbench's look from Kickstart 2.0
+on, but a black title bar and black menus with white texts on 1.3.
+
+With the pens `-1,-1` the port gives a window the Workbench's look on
+every Kickstart:
+
+* Kickstart 3.0 and later: the pens of the screen's title bar, and the
+  menus in the Workbench's new look (as `1,2` on the Workbench).
+* Kickstart 1.3 and 2.x: the screen's own pens, which Intuition takes
+  for -1: blue on white on 1.3, light texts on a black menu on 2.x, as
+  the Workbench's own menus there.
+
+`WindowTags` does the same when its tags give no pens. The menu items
+of a program that never uses `MenuColour` get, at `SetMenu`, the
+window's detail pen where their colour 1 would be the colour of the
+menu itself and could not be seen. A program with the pens `1,2`, and
+a program that uses `MenuColour`, looks as before.
+
+The original passes -1 to Intuition on every Kickstart: from 2.0 on a
+black menu bar, and with the default item colour 1 black texts on black.
+The examples of the release open their windows with `-1,-1`. The command
+reference describes the pens with `Window`
+([windowslib](/docs/libraries/commands/windowslib/#window)) and
+`MenuColour`
+([menuslib](/docs/libraries/commands/menuslib/#menucolour)).
 
 ## The editor {#the-editor}
 
