@@ -36,3 +36,56 @@ Not in the eval.c line (no compiler file). No shared file with `console-break-op
 
 - [A source that uses `LMulBB2` as a variable or label] → tokenised as the function after the library is added. No hit in AmiBlitz3's sources and the port's libraries for the names.
 - [Not available with the CD's libraries or in AB3 mode] → "Token Not Found"; the OldMul{} text stays for them (the proposal's planning choice).
+
+## Findings of the implementation
+
+- **Library number 115** (task 1.1). 166 and 165 are taken: AmiBlitz
+  2.42's `libnums_by_num.bb2` (`archive/aminet/ab2.42-distri`) lists
+  nStringlib 166 and nMemorylib 165, and their library files are in its
+  `Deflibs` and in AmiBlitz3's `BlitzLibs/utilLibs` (`blitzlib decls` over
+  every file under `archive/` and of the AmiBlitz3 checkouts and backup).
+  Of the design's list, 5, 38 and 63 are libraries in AmiBlitz 2.42/2.45
+  and AmiBlitz3 files (camd, jpeg, sndfile wrappers), 77 and 97 are named
+  in AmiBlitz3's `sorted_libnums.ab3` (copperchunkylib, ctrlclib); 95 and
+  115 are free everywhere. 115 taken (also named free by basic-testlib,
+  D11); `blitzlib numbers` accepts it in the build of every variant.
+- **The generator's second number.** The routines are the original's
+  (`asmcmp_bb2mullib`: 26 and 31 instructions identical with the CD's
+  lmullib; `libtest_bb2mullib_orig`: the 11 blocks equal the `[orig]`
+  blocks of `libtest_lmullib`). From 4711, `seed=LMulBB2(seed,69069)+1`
+  gives 325384060, then -1612219560 (unsigned 2682747736); the operator
+  gives -1612219827. The proposal's and the spec scenario's 535264088 and
+  535263821 are these values with bit 31 cleared (AND $7FFFFFFF): the
+  scenario "A generator" needs its second value corrected (not changed
+  here; reported).
+- **The library capture's qualifier.** A library without an original has
+  its cases as `KEY [fixed #N]` (libscmp: the orig set judges only a
+  program whose cases are all `[fixed #N]`; `libs-update` with
+  `LIBS_UPDATE_NEW`); libscmp has no qualifier for an extension, so
+  `libtest_bb2mullib` uses `[fixed #1036]` like compilerlib's
+  `[fixed #1178]`.
+- **The routine names of the capture.** `libtest` gets the names of the
+  routines as an argument (`$CA00,$CA01`): the block checksums include
+  the key, so only with lmullib's names can they equal its `[orig]`
+  blocks. The KEEPS case is libtest's "lost registers" case (d2-d7, a0-a3
+  and a6 marked, all kept), as for compilerlib.
+- **The benchmark.** The loops are in a program of their own,
+  `tests/perf/bench/bmulbb2.bas` (`bmulbb2.lmulbb2`, `bmulbb2.qmulbb2`),
+  not in bmath: perf-original compiles every program of `perf.pass` with
+  the CD's libraries, which have no bb2mullib, and `bmath` is tokenised
+  with the original's token list. The header `; @port-only` tokenises a
+  program with this build's token list and leaves it out of `perf.pass`.
+  Two runs: 383.2/383.3 against the original's `c=a*b` 383.0, 434.7/434.8
+  against its `q3=q1*q2` 434.0 (bmath's targets); 0.3 and 0.8 cycles
+  above them, measured in another program.
+- **"Token Not Found".** On main the test's source does not tokenise the
+  names (the port's list has no such tokens): "Array not yet Dim'd". With
+  the CD's libraries and blitz2 1.95: "Token Not Found : $3982." (the
+  declared deviation).
+- **Checks on main 042634eb8 + the two commits.** `ctest --preset host`
+  260 of 260; `ctest --preset all -R 'blitz2_|libs_tests|libs_emulator|corpus$'`
+  1012 of 1012; `ctest --preset perf` 28 of 28; `ctest --preset site` 24
+  of 24; the prev comparison (`ctest --preset all -R prev`, prev = main)
+  with `PREV_INTENDED="blitz2/acidlibs;blitz2_original_products_prev:original-products"`;
+  the work disk keeps 188 of 1756 blocks free (`release-packages`,
+  `release_packages*`, `release_readme*`).
