@@ -987,6 +987,16 @@
 # 1.13, 1.00, 1.31 and 2.01 times the original (reports/step4.md). The
 # original's DelListItem frees a wrong address (#729); its session ran to
 # the end, the target of addlistitem is that of the defect.
+# bpoly (a new program: polylib, perf-hot-path-coverage task 5.2):
+# BitMapPoly of a triangle and of a quadrangle on a 320 x 256 x 3 bitmap,
+# RenderPoly of the triangle after RenderToBitmap, and ChunkyPoly of a
+# triangle in a 64 x 48 copper chunky area (CustomChunky of an ECS CopList
+# that is not shown: the a500 writes its colour moves in memory). From
+# five runs of main 9bf554d00 plus the task: bitmappoly3 425914.9,
+# bitmappoly4 376504.2, renderpoly 425927.0, chunkypoly 56001.3; the targets
+# from two runs of perf_bpoly.pass with the tag orig: 237158.0, 213305.7,
+# 237177.9, 24870.9; the port is 1.80, 1.77, 1.80 and 2.25 times the
+# original (reports/step4.md).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1268,6 +1278,11 @@ bmod.settle                     5          -  the guard: a loop right after the 
 bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9784~7     9951.0  PlayMed
 bmod.vblfx                  4149~8   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bpoly.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
+bpoly.bitmappoly3          430178   237158.0  BitMapPoly 3,&tr(0),5 (a triangle of 210 lines, 3 planes)
+bpoly.bitmappoly4          380273   213305.7  BitMapPoly 4,&qd(0),3 (a quadrangle of 180 lines)
+bpoly.renderpoly           430190   237177.9  RenderPoly 3,&tr(0),6 after RenderToBitmap 0
+bpoly.chunkypoly            56565    24870.9  ChunkyPoly 3,&ct(0),7 (a triangle in a 64 x 48 copper chunky area)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
