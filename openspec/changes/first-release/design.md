@@ -37,7 +37,7 @@ estimates marked:
 | File | Size | Blocks |
 |---|---:|---:|
 | `blitz2`, `ted`, `acidlibs`, `deflibs` | 595548 | 1242 |
-| `defaultdbug` (not built yet; the CD's is 32032, estimate 32-40 KB) | ~32032 | 67-84 |
+| `defaultdbug` (the C module of `debugger-c-port`, measured 2026-12-14; the work disk then has 190 blocks free) | 11916 | 26 |
 | `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION` | 36954 | 80 |
 | `blitz2.info`, `ReadMe.info` | 779 | 4 |
 | `ReadMe`, `Install`, `Install-Shell` (estimates) | ~13500 | ~33 |
@@ -80,8 +80,7 @@ What the original 2.10 had (the CD "Ultimate Blitz Basic 2.1",
   its version is not readable without unpacking.
 
 What the port can replace: `blitz2`, `ted`, `acidlibs`, `deflibs`
-(built); `defaultdbug` (buildable from `bblibsrc/dhandler.bb2`, which is
-fetched; Q1). The port adds `blitz2-compiler`, a command-line compiler the
+(built); `defaultdbug` (the C module of `debugger-c-port`; Q1). The port adds `blitz2-compiler`, a command-line compiler the
 original did not have. Not replaceable from this repository: `help`/`help.dat`
 (Q2), the icons (Q3; the icon images in `archive/sources/` are in git),
 the examples (Q4), the residents of the extras disk, NewDebugger,
@@ -151,7 +150,8 @@ driver, the control socket `amiberry.sock`, the `.uae` templates
   shrink to a small program on the work disk.
 - A faster compile or start from floppy (the timing of
   `acidlibs-on-demand` is taken as it is; answer C (design, "Answers to the open questions A-E")).
-- A new help viewer, a C translation of the debugger, new examples.
+- A new help viewer, new examples. (The C translation of the debugger is
+  the change `debugger-c-port`, before task 6.1: design Q1 below.)
 - A second emulator backend in `tools/lib/amiga_emulation` (Q9).
 - Building in GitHub Actions (Q10).
 
@@ -443,6 +443,13 @@ program with a runtime error from the editor and sees the debugger
 from the work disk). This
 resolves the contradiction between the decision of 2026-11-06 (TODO.md)
 and rule (2): the source is then in git, not fetched.
+Revised by the change `debugger-c-port` (its design D9, D10; the user,
+2026-12-13: "Dann sollten wir vor dem Release einen C-Port des dhandler
+machen und die fraglichen Funktionen mit Leben füllen."): the release
+target stages the C module `programs/defaultdbug` instead; `dhandler.bb2`
+stays in git and is compiled by the test `dhandler_bb2_compile`; the
+release check sees the window's line at the runtime error and closes the
+window with its close gadget.
 
 **Q2 (a): no online help.** `help` and `help.dat` are not shipped
 (unclear licence); a named limitation; the ReadMe and the Download page

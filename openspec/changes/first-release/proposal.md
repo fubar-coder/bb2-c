@@ -36,8 +36,9 @@ crash analyses": "Ja, das ist sinnvoll").
   that one drive with this disk is enough for a compile): `blitz2` (the
   launcher), `ted` (the editor with the compiler), `acidlibs` and
   `deflibs` of the default variant `bb2-2.10`, the debugger module
-  `defaultdbug` built with the port's `blitz2-compiler` from
-  `dhandler.bb2` (put into git as `archive/sources/dhandler-2.10/`; Q1),
+  `defaultdbug` (the C port of change `debugger-c-port`,
+  `programs/defaultdbug/`; `dhandler.bb2`, put into git as
+  `archive/sources/dhandler-2.10/` by Q1, stays a compile test),
   the icons `blitz2.info` from `archive/sources/` and `Disk.info`,
   `ReadMe.info`, `Install.info`, `Install-Shell.info` made from the
   original ReadMe icon there (Q3, the user's Amiberry test),

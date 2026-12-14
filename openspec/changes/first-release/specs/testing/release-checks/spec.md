@@ -49,11 +49,11 @@ Each step of the emulator tests SHALL have a time limit taken from the floppy ti
 - **THEN** the test waits up to 145 s for the idle editor before it fails
 
 ### Requirement: The debugger module works from the work disk
-In the same emulator test a program with a runtime error SHALL be run from the editor with error checking on and the debugger window of `defaultdbug` seen.
+In the same emulator test a program with a runtime error SHALL be run from the editor with error checking on and the debugger window of `defaultdbug` seen with the line of the error.
 
 #### Scenario: A runtime error
-- **WHEN** the program runs into its error
-- **THEN** the debugger window of `defaultdbug`, loaded from the work disk at that compile, opens
+- **WHEN** the program `Dim a(5)`, `i=10`, `a(i)=1` runs into its error
+- **THEN** the debugger window of `defaultdbug`, loaded from the work disk at that compile, opens and shows the line `a(i)=1`
 
 ### Requirement: The Install-Shell script is run in the emulator
 An emulator test SHALL run `Install-Shell` from the work disk (the Extras disk in `DF1:`) on the A500 and the A1200 machine into `TEST:`, with `S:` assigned to a copy in `TEST:`, and check the copied drawer with `blitz2-compiler` and the `S:User-Startup` line after two runs (on 1.3 the printed line). No test SHALL write to `SYS:` or a floppy.
