@@ -3,14 +3,16 @@ title: Your first program
 description: Type a Blitz Basic program in the editor, run it, save it, make an
   executable of it, and compile a text file from the Shell.
 sidebar:
-  order: 3
+  order: 4
 next:
   link: /docs/editor/
   label: The editor
 ---
 
-Before this page you should have blitz2 running in the emulator, with its
-editor on the screen
+Before this page you should have blitz2 running, with its editor on the
+screen: from the release disks
+([Download and install](/docs/introduction/download/)), or from your own
+build in the emulator
 ([Running it in an emulator](/docs/introduction/emulator/)).
 
 This page writes a small program in the editor, runs it, saves it and
@@ -119,8 +121,11 @@ The whole COMPILER menu is described in
 
 ## Compiling from the Shell
 
-blitz2-compiler compiles a source without the editor. The source can be a
-text file, written with any editor on your host, in a directory the
+blitz2-compiler compiles a source without the editor. It is in the
+`blitz2` directory of a build; the release has it on its Extras disk, and
+an installation copies it into the `Blitz2:` drawer
+([The compiler for the Shell](/docs/introduction/download/#the-compiler-for-the-shell)).
+The source can be a text file, written with any editor on your host, in a directory the
 emulator shows as a drive. With a file `hello.bb` that holds the lines
 `a$="Hello"`, `NPrint Left$(a$,2)` and `End`:
 
@@ -168,7 +173,9 @@ Blitz Basic 2.1", which the
 keeps.
 
 Three things differ for the port. The manual's installation from floppy
-disks is replaced by the build and the drive of this chapter. The port
+disks is replaced by the release's disks and install scripts
+([Download and install](/docs/introduction/download/)), or by your own
+build. The port
 fixes many bugs of the original, and a few sources that the original
 compiled are refused; both are described in
 [Differences from the original](/docs/compared-with-original/).
