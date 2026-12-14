@@ -190,20 +190,21 @@ current statement leave the index and show "AT END OF BUFFER" (the
 answer "Zu 3: Wie empfohlen": the original's end and the manual's), with
 a DisplayBeep as the original at `<<`.
 
-### D6 SHOW LEVEL by the stack pointer (behind a switch, pending)
+### D6 OVR (step over) by the stack pointer
 
-The original has no level (task 1.1); the user asked what it would do
-("Zu 4: Bitte erläutern, was würde denn "SHOW LEVEL" bewirken?") and has
-not decided. It is built behind the compile-time switch `DBG_LEVEL`
-(`programs/defaultdbug/CMakeLists.txt`, off by default): with it, a
-toggle gadget LVL at the end of the gadget row and the level test in the
-state handler; without it neither, and the level word stays 0. Dropping
-it removes the switch, the gadget and the test. The spec has no
-requirement for it until the user decides. How it works:
+The original has no level (task 1.1). The user decided (2026-12-14) on two
+step gadgets instead of a SHOW ALL/SHOW LEVEL toggle: STP steps into (as
+the original), OVR steps over ("Ja, dein Vorschlag ist besser.", to the
+proposal STP = step into, OVR = step over, three-letter labels); TRC
+traces into. OVR sets the level to the program's a7 at the stop; the state
+handler lets every statement with a lower a7 run without a stop; STP, TRC,
+RUN and every stop with a message set the level to 0. `Select` pushes its
+value on the stack (`tokens1.c` `doselect`), so OVR at a `Select` line
+also runs its cases without a stop (named in `docs/defaultdbug/README.md`).
+How it works:
 
-The level is the program's a7 at the stop where STEP or TRACE is pressed;
-with SHOW LEVEL the state handler lets a statement with a lower a7 run
-without a stop or a trace line. `For` pushes its index, limit and step on
+The level is the program's a7 at the stop where OVR is pressed; the
+state handler lets a statement with a lower a7 run without a stop. `For` pushes its index, limit and step on
 the stack (`tokens2.c:1200-1206`), `Gosub` and a procedure call push a
 return address, `While`/`Repeat` push nothing: exactly the manual's list.
 The original passes no procedure handler, so it cannot use `TRAP #4/#5`;
@@ -216,7 +217,8 @@ One window "Blitz Debugger" as the original's (the user, 2026-12-14:
 "Vielleicht auch die Bezeichnungen wie im Original - mit veränderlicher
 Fenstergröße? Ich finde das große Fenster etwas unhandlich."; replaces
 Q2 (a)'s three sizes and `dhandler.bb2`'s labels): the gadget row BRK
-STP SKP TRC RUN `<<` `>>` EXC EVL (IDs 1 to 9 in this order), below it
+STP OVR SKP TRC RUN `<<` `>>` EXC EVL (IDs 1 to 10 in this order; OVR by
+the decision of D6), below it
 the text area and the message line; drag bar, depth, size and close
 gadget. The title stays "Blitz Debugger" (the release checks and
 `dhandler.bb2` find it by that name; the original's is "Blitz 2 DBUG").
@@ -233,6 +235,15 @@ window cancels. At a runtime error or a supervisor error: DisplayBeep,
 `ScreenToFront` of the window's screen, `ActivateWindow` (answer "Zu 5:
 Wie empfohlen"). The lines are taken from the editor's line list (the
 item's `prev`/`next`, NULL at its ends, `programs/ted/src/core/fileio.c`).
+
+The help in the title ("(a), Titelzeile"): the window has
+`WFLG_REPORTMOUSE` and `IDCMP_MOUSEMOVE`/`IDCMP_INACTIVEWINDOW` (both
+Kickstart 1.3); a mouse move is tested against the gadget boxes
+(`dbg_hit`), and only when the gadget under the pointer changes the title
+is set with `SetWindowTitles` to a static string of the core's table
+`dbg_title` ("Blitz Debugger - OVR: step over procedures, Gosub and
+loops"); off the gadgets or inactive: "Blitz Debugger". The test drivers
+find the window by the title or the title followed by " - ".
 
 The window has a text model (rows of characters, the marks), drawn with
 `Text()` in topaz 8 (ROM) and readable by the test drivers through the
@@ -256,8 +267,8 @@ instead of fixed pixels (TED's screen font can be taller).
   one session per program: Stop shows the line with its context; STP
   twice; SKP; runtime error shows the line; `<<` `<<` `>>` and "AT END OF
   BUFFER" at both ends; EVL `i`, EXC `i=5` then EVL; TRC then BRK; the
-  close gadget returns to the idle editor (and SHOW LEVEL over a Gosub
-  and a For loop while `DBG_LEVEL` is built). The window is found by its
+  close gadget returns to the idle editor; OVR over a Gosub and a For
+  loop. The window is found by its
   title on any screen (TED's `openio` brings the Workbench screen to the
   front while a program runs: `teddrive` `win`, `wgad`, ...). Each has a
   broken twin (a wrong expected text) as the checks of the build
@@ -433,8 +444,12 @@ after task 1.1; memmove; drawrun's attribute; severities":
   statement".
 * "Zu 3: Wie empfohlen": "AT END OF BUFFER" at both ends of the history
   (D5).
-* "Zu 4: Bitte erläutern, was würde denn "SHOW LEVEL" bewirken?": not
-  decided; built behind a switch (D6), no spec requirement yet.
+* "Zu 4: Bitte erläutern, was würde denn "SHOW LEVEL" bewirken?", then,
+  to the proposal of two step gadgets STP (step into) and OVR (step over)
+  with three-letter labels instead of a toggle: "Ja, dein Vorschlag ist
+  besser." (D6; gadget row BRK STP OVR SKP TRC RUN `<<` `>>` EXC EVL).
+* The help of a gadget when the pointer is over it: "(a), Titelzeile"
+  (2026-12-14): in the window's title, no extra text row (D7).
 * "Zu 5: Wie empfohlen": at an error a beep, the screen to the front, the
   window activated (D7).
 * "Vielleicht auch die Bezeichnungen wie im Original - mit veränderlicher
