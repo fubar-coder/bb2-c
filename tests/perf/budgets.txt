@@ -938,6 +938,21 @@
 # 1.05, 0.67, 1.07, 1.28, 1.03, 1.19, 1.62, 1.77, 1.20, 0.99, 1.08 and 5.79
 # times the original. The ten lines before them measured before and
 # after: at most 1.5 cycles apart.
+# bstr.replace to bstr.sortlist (new, perf-hot-path-coverage task 4.3):
+# Replace$, LCase$, StripLead$, LSet$, Centre$, Mkl$, Cvl, Peeks$, Str$ of a
+# Quick and of a Float under Format, Sort of a Word and a string array,
+# PrevItem, LastItem, AddLast, PushItem/PopItem and SortList; their set-up
+# after the older loops, so that the AllocMem-bound lines keep their
+# allocation history. From five runs of main 9bf554d00 plus the task
+# (sortw spread by 75.7 of 66160.6, within the margin): replace 5631.5,
+# lcase 2625.1, striplead 2859.6, lset 1805.1, centre 2921.9, mkl 633.2, cvl
+# 583.0, peeks 1354.6, strq 5089.0, strfmt 13947.5, sortw 66160.6, sorts
+# 277499.5, previtem 223.8, lastitem 161.4, addlast 668.1, pushpop 288.6,
+# sortlist 5235.1; the targets from two runs of perf_bstr.pass with the tag
+# orig; the port is 0.99, 0.89, 1.24, 0.89, 1.01, 1.02, 0.89, 0.95, 1.27,
+# 1.86, 0.94, 1.49, 0.98, 0.90, 0.79, 1.10 and 1.05 times the original. The
+# 35 lines before them measured before and after (the AllocMem-bound ones
+# included): at most 1.9 cycles apart (sort201).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1293,6 +1308,23 @@ bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewTy
 bstr.ascfld                   766      812.5  c=Asc(rr\name)
 bstr.instrv                  2044     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
+bstr.replace                 5691     5671.2  r$=Replace$(a$,"World","Earth")
+bstr.lcase                   2655     2958.8  r$=LCase$(a$)
+bstr.striplead               2892     2297.8  r$=StripLead$(sp$,32) (5 spaces before a$)
+bstr.lset                    1827     2021.0  r$=LSet$(a$,30)
+bstr.centre                  2955     2902.4  r$=Centre$(a$,30)
+bstr.mkl                      643      619.1  r$=Mkl$(a)
+bstr.cvl                      592      652.0  c=Cvl(ml$) (ml$=Mkl$(123456))
+bstr.peeks                   1372     1429.7  r$=Peeks$(p,20)
+bstr.strq                    5143     3998.4  r$=Str$(q) (q.q=1234.5678)
+bstr.strfmt                 14090     7518.2  r$=Str$(f) (f.f=1234.5678, Format "#####.##")
+bstr.sortw                  66826    70382.3  Sort sw() (201 Words, sorted after the first call)
+bstr.sorts                 280278   186391.6  Sort ss$() (51 strings of 8 to 9 characters, sorted after the first call)
+bstr.previtem                 230      227.9  LastItem ll() : While PrevItem(ll()) : Wend (per PrevItem, 50 per iteration)
+bstr.lastitem                 167      179.1  LastItem ll()
+bstr.addlast                  678      843.0  If AddLast(ll()) Then KillItem ll()
+bstr.pushpop                  295      261.7  PushItem ll() : PopItem ll()
+bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
 btrk.ciaint               4770~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init

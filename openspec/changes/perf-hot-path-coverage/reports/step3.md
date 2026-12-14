@@ -86,3 +86,41 @@ Existing lines before and after: the largest change -1.5 cycles
 
 Libraries for the coordinator's issues: palettelib (MixPalette), fadelib
 (DoFade), shapetrixlib (XFlip, Scale, Rotate), vallib (QAngle).
+
+## bstr
+
+Set-up right before the new loops (in Blitz mode, after the older loops,
+so that their allocation history stays: design.md P2): `sp$` (five spaces
+before `a$`), `ml$=Mkl$(123456)`, `q.q` and `f.f` = 1234.5678, `p=&a$`, a
+Word array of 201 values and a string array of 51 strings, both in
+descending order (sorted by the first call; every later call sorts sorted
+data, as `sort201`). `strfmt` runs under `Format "#####.##"`, reset to
+`Format ""` behind it. The list loops use the 50 items of `ll()`.
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `bstr.replace` | 5631.2 to 5631.5 | 5671.2 | 0.99 | 5691 | |
+| `bstr.lcase` | 2624.9 to 2625.1 | 2958.8 | 0.89 | 2655 | faster |
+| `bstr.striplead` | 2859.3 to 2859.6 | 2297.8 | 1.24 | 2892 | **behind**: stringfunclib StripLead$ |
+| `bstr.lset` | 1805.0 to 1805.1 | 2021.0 | 0.89 | 1827 | faster |
+| `bstr.centre` | 2920.1 to 2921.9 | 2902.4 | 1.01 | 2955 | within 10 % |
+| `bstr.mkl` | 631.5 to 633.2 | 619.1 | 1.02 | 643 | within 10 % |
+| `bstr.cvl` | 582.9 to 583.0 | 652.0 | 0.89 | 592 | faster |
+| `bstr.peeks` | 1354.3 to 1354.6 | 1429.7 | 0.95 | 1372 | |
+| `bstr.strq` | 5088.9 to 5089.0 | 3998.4 | 1.27 | 5143 | **behind**: printlib, Str$ of a Quick |
+| `bstr.strfmt` | 13945.5 to 13947.5 | 7518.2 | 1.86 | 14090 | **behind**: printlib, Str$ of a Float under Format |
+| `bstr.sortw` | 66084.9 to 66160.6 | 70382.3 | 0.94 | 66826 | |
+| `bstr.sorts` | 277481.7 to 277499.5 | 186391.6 | 1.49 | 280278 | **behind**: sortlib, Sort of a string array |
+| `bstr.previtem` | 223.7 to 223.8 | 227.9 | 0.98 | 230 | per PrevItem |
+| `bstr.lastitem` | 161.2 to 161.4 | 179.1 | 0.90 | 167 | faster |
+| `bstr.addlast` | 667.2 to 668.1 | 843.0 | 0.79 | 678 | faster |
+| `bstr.pushpop` | 288.5 to 288.6 | 261.7 | 1.10 | 295 | **behind** (1.103): linklistlib PushItem/PopItem |
+| `bstr.sortlist` | 5234.4 to 5235.1 | 4997.7 | 1.05 | 5291 | within 10 % |
+
+Existing lines before and after (35, the AllocMem-bound `asg_s` to `string`,
+`addkill`, `midlong`, `rightlong` and the others): the largest change +1.9
+cycles (`sort201`, budget 78024: 77248.6).
+
+Libraries for the coordinator's issues: stringfunclib (StripLead$), printlib
+(Str$ of a Quick and of a Float with Format), sortlib (string arrays),
+linklistlib (PushItem/PopItem).
