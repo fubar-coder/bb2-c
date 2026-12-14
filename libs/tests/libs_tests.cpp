@@ -138,9 +138,9 @@ const char *capdir()
     return buf;
 }
 
-// port_only: a library with no original (compilerlib), run in the C set
-// only
-int run_libtest(const char *lib, bool port_only = false)
+// port_only: a library with no original (compilerlib, bb2mullib), run in
+// the C set only; as: the names of its routines in the cases (libtest.c AS)
+int run_libtest(const char *lib, bool port_only = false, const char *as = nullptr)
 {
     static char file[300], name[40];
     run_env env;
@@ -152,8 +152,9 @@ int run_libtest(const char *lib, bool port_only = false)
         return 0;
     std::snprintf(file, sizeof file, "%s/%s.%s", progdir(), lib, bl_libset);
     std::snprintf(name, sizeof name, "libtest_%s", lib);
-    char *argv[] = {(char *)"libtest", file, (char *)capdir(), name, nullptr};
-    return libtest_main(4, argv);
+    char *argv[] = {(char *)"libtest", file, (char *)capdir(), name, (char *)"20000",
+                    (char *)as, nullptr};
+    return libtest_main(as ? 6 : 4, argv);
 }
 
 // a systest or rwe program: it begins its cases when it loads the
@@ -180,6 +181,14 @@ TEST_CASE("libtest lmullib", "[libtest]") { CHECK(run_libtest("lmullib") == 0); 
 // compilerlib (#1178): the compiler's own library has no original; the C
 // set only (its cases are KEY [fixed #1178])
 TEST_CASE("libtest compilerlib", "[libtest]") { CHECK(run_libtest("compilerlib", true) == 0); }
+// bb2mullib (#1036): QMulBB2 and LMulBB2 are the original lmullib's
+// quickmult and longmult, named like them in the cases ($CA00, $CA01): the
+// blocks are those of lmullib's [orig] blocks (test libtest_bb2mullib_orig,
+// libs/tests/CMakeLists.txt); the C set only (its cases are KEY [fixed #1036])
+TEST_CASE("libtest bb2mullib", "[libtest]")
+{
+    CHECK(run_libtest("bb2mullib", true, "$CA00,$CA01") == 0);
+}
 
 TEST_CASE("systest: memlib datalib chipbaselib strings1lib staticslib varslib exitslib clrlib banklib", "[sys]")
 {

@@ -128,6 +128,21 @@ foreach(libset obj orig)
 	set_tests_properties(${name} PROPERTIES LABELS "${labels}" SKIP_RETURN_CODE 77
 		TIMEOUT ${limit})
 endforeach()
+# bb2mullib (#1036): its QMulBB2 and LMulBB2 are the original lmullib's
+# routines, so the blocks of its capture (expected data of the port, KEY
+# [fixed #1036]) are the [orig] blocks of libtest_lmullib, recorded from the
+# CD's library; with broken input (ldivlib's [orig] blocks) the check fails
+set(blocks_same ${CMAKE_CURRENT_SOURCE_DIR}/blocks-same.cmake)
+add_test(NAME libtest_bb2mullib_orig COMMAND ${CMAKE_COMMAND}
+	-DFILE=${expected}/libtest_bb2mullib.txt "-DQUALIFIER=[fixed #1036]"
+	-DREF=${expected}/libtest_lmullib.txt "-DREF_QUALIFIER=[orig]" -P ${blocks_same})
+add_test(NAME libtest_bb2mullib_orig_broken COMMAND ${CMAKE_COMMAND}
+	-DFILE=${expected}/libtest_bb2mullib.txt "-DQUALIFIER=[fixed #1036]"
+	-DREF=${expected}/libtest_ldivlib.txt "-DREF_QUALIFIER=[orig]" -P ${blocks_same})
+set_tests_properties(libtest_bb2mullib_orig PROPERTIES
+	PASS_REGULAR_EXPRESSION "the 11 block cases of [^\n]* are those of ")
+set_tests_properties(libtest_bb2mullib_orig_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "differs from [^\n]*libtest_ldivlib.txt \\[orig\\]: BLOCK:1\t")
 # a USERLIBS original made by a test (the reference build of an RWE
 # source, libs/userlibs/rwe/refbuild.cmake): its fixture
 get_property(rwe_fixtures GLOBAL PROPERTY RWE_EMULATOR_FIXTURES)

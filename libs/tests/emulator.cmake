@@ -105,8 +105,9 @@ file(GLOB objs ${LIBS}/*.obj)
 foreach(obj IN LISTS objs)
 	get_filename_component(name ${obj} NAME_WE)
 	file(COPY_FILE ${obj} ${test}/${name}.obj)
-	# literallib (library 33, #1018) is an addition: the CD has no original
-	if(NOT NO_ORIGINALS AND NOT name STREQUAL "literallib")
+	# literallib (library 33, #1018) and bb2mullib (library 115, #1036) are
+	# additions: the CD has no original
+	if(NOT NO_ORIGINALS AND NOT name MATCHES "^(literallib|bb2mullib)$")
 		execute_process(COMMAND ${BLITZLIB} extract ${ORIGINALS} ${obj} ${test}/${name}.orig
 			RESULT_VARIABLE rc)
 		if(rc)

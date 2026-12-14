@@ -1,0 +1,25 @@
+{
+  "name": "bb2mullib",
+  "group": "acidlibs",
+  "number": 115,
+  "entries": [
+    {
+      "name": "QMulBB2",
+      "kind": "function",
+      "help": "(Quick,Quick)",
+      "result": "quick",
+      "forms": [
+        {"args": [{"type": "quick", "code": 4}, {"type": "quick", "code": 4}]}
+      ]
+    },
+    {
+      "name": "LMulBB2",
+      "kind": "function",
+      "help": "(Long,Long)",
+      "result": "long",
+      "forms": [
+        {"args": [{"type": "long", "code": 3}, {"type": "long", "code": 3}]}
+      ]
+    }
+  ]
+}

@@ -31,12 +31,14 @@ if(rc)
 	message(FATAL_ERROR "bbsrc tokens: exit ${rc}")
 endif()
 file(STRINGS ${TOKENS} want)
-# literallib's tokens ($9081-$90FF, #1018) are not in TOKENS (the
-# original's list): the variant has them like the default build.  Their
-# names are bytes from $81, which file(STRINGS) splits: the lines are
-# taken out of the text first (OUT.nolit)
+# literallib's tokens ($9081-$90FF, #1018) and bb2mullib's ($B981-$B982,
+# #1036) are not in TOKENS (the original's list): the variant has them
+# like the default build.  literallib's names are bytes from $81, which
+# file(STRINGS) splits: the lines are taken out of the text first
+# (OUT.nolit)
 file(READ ${OUT} text)
 string(REGEX REPLACE "(^|\n)90[89A-F][0-9A-F] [^\n]*" "" text "${text}")
+string(REGEX REPLACE "(^|\n)B98[12] [^\n]*" "" text "${text}")
 file(WRITE ${OUT}.nolit "${text}")
 file(STRINGS ${OUT}.nolit have)
 list(LENGTH want n)

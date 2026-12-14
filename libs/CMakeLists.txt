@@ -213,12 +213,14 @@ set(tokens_check -DBBSRC=${BBSRC}
 	-P ${PROJECT_SOURCE_DIR}/tools/bbsrc/tokens-check.cmake)
 add_test(NAME tokens_cd COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_cd.txt
 	"-DFILES=${cd_blitz2}/BLITZ2;${cd_blitz2}/ACIDLIBS;${cd_blitz2}/DEFLIBS" ${tokens_check})
-# the port's list has literallib's 127 tokens besides the original's
-# (#1018: tests/data/literallib-tokens.txt, named as an addition)
+# the port's list has literallib's 127 tokens and bb2mullib's 2 besides the
+# original's (#1018: tests/data/literallib-tokens.txt, #1036:
+# tests/data/bb2mullib-tokens.txt, named as additions)
 set(literal_tokens ${PROJECT_SOURCE_DIR}/tests/data/literallib-tokens.txt)
+set(bb2mul_tokens ${PROJECT_SOURCE_DIR}/tests/data/bb2mullib-tokens.txt)
 add_test(NAME tokens_port COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_port.txt
 	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
-	-DADDITION=${literal_tokens} ${tokens_check})
+	"-DADDITION=${literal_tokens};${bb2mul_tokens}" ${tokens_check})
 # the addition with its token $90DF left out (written at configure time):
 # the list then has a token neither file names, the test must fail
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${literal_tokens})
@@ -228,7 +230,8 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt "${literal_t
 add_test(NAME tokens_port_addition_broken COMMAND ${CMAKE_COMMAND}
 	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_port_broken.txt
 	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
-	-DADDITION=${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt ${tokens_check})
+	"-DADDITION=${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt;${bb2mul_tokens}"
+	${tokens_check})
 set_tests_properties(tokens_port_addition_broken PROPERTIES WILL_FAIL TRUE)
 set_tests_properties(tokens_cd tokens_port PROPERTIES SKIP_RETURN_CODE 77)
 # the CD's list is a comparison with the originals (preset originals)

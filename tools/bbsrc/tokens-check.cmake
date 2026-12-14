@@ -4,8 +4,9 @@
 # (skipped) if a file is missing (the CD: cmake -P
 # cmake/fetch-originals.cmake).
 #   cmake -DBBSRC=... -DEXPECT=... -DOUT=... "-DFILES=BLITZ2;LIB..."
-#         [-DADDITION=FILE] -P tokens-check.cmake
-# ADDITION: lines the list has besides EXPECT (each once, anywhere)
+#         [-DADDITION=FILE;...] -P tokens-check.cmake
+# ADDITION: files of the lines the list has besides EXPECT (each once,
+# anywhere)
 foreach(f IN LISTS FILES)
 	if(NOT EXISTS ${f})
 		message(STATUS "no ${f}: skipped")
@@ -17,11 +18,15 @@ if(rc)
 	message(FATAL_ERROR "bbsrc tokens: exit ${rc}")
 endif()
 if(DEFINED ADDITION)
-	# the lines of ADDITION are tokens of this repository's own (literallib,
-	# #1018): each must be in the list once, and the list without them must
-	# be EXPECT
+	# the lines of the ADDITION files are tokens of this repository's own
+	# (literallib, #1018; bb2mullib, #1036): each must be in the list once,
+	# and the list without them must be EXPECT
 	file(READ ${OUT} have)
-	file(READ ${ADDITION} add)
+	set(add "")
+	foreach(f IN LISTS ADDITION)
+		file(READ ${f} a)
+		string(APPEND add "${a}")
+	endforeach()
 	file(READ ${EXPECT} want)
 	string(REGEX MATCHALL "[^\n]*\n" addlines "${add}")
 	set(have "\n${have}")

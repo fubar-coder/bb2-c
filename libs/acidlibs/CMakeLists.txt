@@ -14,7 +14,7 @@ set(ACIDLIBS_ORDER
 	errtraplib exitslib ffplib floatquicklib intlib ldivlib lmullib
 	maxlenlib maxslib memlib modlib rundebuglib runerrlib staticslib
 	strcomplib strings1lib strings2lib switchlib varslib wbstartuplib
-	literallib)
+	literallib bb2mullib)
 
 # the variants without literallib (#1018): the RWE ones keep RIDosLib as
 # library 33, which the default variant gives literallib
@@ -198,3 +198,10 @@ asm_check(dhandlerlib 1
 # systest_cmdlibs).
 asm_check(memacclib 180
 	docall:186:memacclib_docall:2)
+
+# bb2mullib (#1036): QMulBB2 and LMulBB2 are the original lmullib's
+# quickmult and longmult (lmullib 64835 on the CD; its longmult at $5E,
+# quickmult at $9C), instruction for instruction
+asm_check(bb2mullib 64835
+	lmulbb2:5e:lmulbb2:26
+	qmulbb2:9c:qmulbb2:31)
