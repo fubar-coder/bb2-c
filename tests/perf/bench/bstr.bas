@@ -1,12 +1,16 @@
 ; bstr - perf benchmark: strings, Read, lists, Sort (with Len and Asc of an
 ; element and a field, Instr of two variables and Cvi: the candidates of
 ; compiler-intrinsics)
+; Behind them (their set-up after the older loops): Replace$, LCase$,
+; StripLead$, LSet$, Centre$, Mkl$, Cvl, Peeks$, Str$ of a Quick and of a
+; Float under Format, Sort of a Word and a string array, PrevItem, LastItem,
+; AddLast, PushItem/PopItem and SortList
 DEFTYPE .l
 NEWTYPE .rec
   id.w
   name$
 End NEWTYPE
-Dim t(37)
+Dim t(54)
 a=123456 : c=0
 a$="Hello, World of Blitz" : b$="Hello, World of Blitz" : n$="12345"
 r$=String$(" ",80)
@@ -213,6 +217,98 @@ For i=1 To 2000
 c=Cvi(m$)
 Next
 Gosub tod : t(36)=tt-t0
+sp$="     Hello, World of Blitz" : ml$=Mkl$(123456) : q.q=1234.5678 : f.f=1234.5678 : p=&a$
+Dim sw.w(200) : For i=0 To 200 : sw(i)=1000-i*3 : Next
+Dim ss$(50) : For i=0 To 50 : ss$(i)="Item "+Str$(1000-i*7) : Next
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=Replace$(a$,"World","Earth")
+Next
+Gosub tod : t(37)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=LCase$(a$)
+Next
+Gosub tod : t(38)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=StripLead$(sp$,32)
+Next
+Gosub tod : t(39)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=LSet$(a$,30)
+Next
+Gosub tod : t(40)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=Centre$(a$,30)
+Next
+Gosub tod : t(41)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=Mkl$(a)
+Next
+Gosub tod : t(42)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Cvl(ml$)
+Next
+Gosub tod : t(43)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=Peeks$(p,20)
+Next
+Gosub tod : t(44)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=Str$(q)
+Next
+Gosub tod : t(45)=tt-t0
+Format "#####.##"
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=Str$(f)
+Next
+Gosub tod : t(46)=tt-t0
+Format ""
+Gosub tod : t0=tt
+For i=1 To 50
+Sort sw()
+Next
+Gosub tod : t(47)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 20
+Sort ss$()
+Next
+Gosub tod : t(48)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 500
+LastItem ll()
+While PrevItem(ll())
+Wend
+Next
+Gosub tod : t(49)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+LastItem ll()
+Next
+Gosub tod : t(50)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+If AddLast(ll()) Then KillItem ll()
+Next
+Gosub tod : t(51)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+PushItem ll() : PopItem ll()
+Next
+Gosub tod : t(52)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 200
+SortList ll(),0
+Next
+Gosub tod : t(53)=tt-t0
 Goto skipdata
 dd:
 Data.l 1,2,3,4
@@ -256,6 +352,23 @@ NPrint "lenfld ",t(33)," 2000 1"
 NPrint "ascfld ",t(34)," 2000 1"
 NPrint "instrv ",t(35)," 2000 1"
 NPrint "cvi ",t(36)," 2000 1"
+NPrint "replace ",t(37)," 2000 1"
+NPrint "lcase ",t(38)," 2000 1"
+NPrint "striplead ",t(39)," 2000 1"
+NPrint "lset ",t(40)," 2000 1"
+NPrint "centre ",t(41)," 2000 1"
+NPrint "mkl ",t(42)," 2000 1"
+NPrint "cvl ",t(43)," 2000 1"
+NPrint "peeks ",t(44)," 2000 1"
+NPrint "strq ",t(45)," 2000 1"
+NPrint "strfmt ",t(46)," 2000 1"
+NPrint "sortw ",t(47)," 50 1"
+NPrint "sorts ",t(48)," 20 1"
+NPrint "previtem ",t(49)," 500 50"
+NPrint "lastitem ",t(50)," 2000 1"
+NPrint "addlast ",t(51)," 2000 1"
+NPrint "pushpop ",t(52)," 2000 1"
+NPrint "sortlist ",t(53)," 200 1"
 End
 tod:
 th=Peek.b($bfd700)&255
