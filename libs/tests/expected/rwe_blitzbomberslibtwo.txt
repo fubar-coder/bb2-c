@@ -1,4 +1,18 @@
 # capture rwe_blitzbomberslibtwo 1
+DrawBullet|kept|wrap x 105 y 819|1	kept
+DrawBullet|kept|wrap x 129 y 817|1	kept
+DrawBullet|kept|wrap x 169 y 818|1	kept
+DrawBullet|kept|wrap x 210 y 817|1	kept
+DrawBullet|kept|wrap x 252 y 818|1	kept
+DrawBullet|kept|wrap x 29 y 819|1	kept
+DrawBullet|kept|wrap x 309 y 817|1	kept
+DrawBullet|kept|wrap x 316 y 819|1	kept
+DrawBullet|kept|wrap x 35 y 818|1	kept
+DrawBullet|kept|wrap x 48 y 817|1	kept
+DrawBullet|kept|wrap x 58 y 818|1	kept
+DrawBullet|kept|wrap x 63 y 817|1	kept
+DrawBullet|kept|wrap x 64 y 817|1	kept
+DrawBullet|kept|wrap x 84 y 817|1	kept
 DrawBullet|kept|x 110 y 176|1	kept
 DrawBullet|kept|x 114 y 105|1	kept
 DrawBullet|kept|x 116 y 133|1	kept
@@ -199,6 +213,20 @@ DrawBullet|plane|x 97 y 10|1	bytes 10240 fnv 87EC1237
 DrawBullet|plane|x 97 y 10|2	bytes 10240 fnv 3246A91F
 DrawBullet|plane|x 97 y 10|3	bytes 10240 fnv CE8F620D
 DrawBullet|plane|x 97 y 10|4	bytes 10240 fnv 024B4245
+DrawBullet|popped|wrap x 105 y 819|1	$00000000
+DrawBullet|popped|wrap x 129 y 817|1	$00000000
+DrawBullet|popped|wrap x 169 y 818|1	$00000000
+DrawBullet|popped|wrap x 210 y 817|1	$00000000
+DrawBullet|popped|wrap x 252 y 818|1	$00000000
+DrawBullet|popped|wrap x 29 y 819|1	$00000000
+DrawBullet|popped|wrap x 309 y 817|1	$00000000
+DrawBullet|popped|wrap x 316 y 819|1	$00000000
+DrawBullet|popped|wrap x 35 y 818|1	$00000000
+DrawBullet|popped|wrap x 48 y 817|1	$00000000
+DrawBullet|popped|wrap x 58 y 818|1	$00000000
+DrawBullet|popped|wrap x 63 y 817|1	$00000000
+DrawBullet|popped|wrap x 64 y 817|1	$00000000
+DrawBullet|popped|wrap x 84 y 817|1	$00000000
 DrawBullet|popped|x 110 y 176|1	$00000000
 DrawBullet|popped|x 114 y 105|1	$00000000
 DrawBullet|popped|x 116 y 133|1	$00000000
@@ -239,6 +267,34 @@ DrawBullet|popped|x 79 y 72|1	$00000000
 DrawBullet|popped|x 82 y 15|1	$00000000
 DrawBullet|popped|x 92 y 191|1	$00000000
 DrawBullet|popped|x 97 y 10|1	$00000000
+DrawBullet|wrap end|wrap x 105 y 819|1	bytes 512 fnv 01DB2359
+DrawBullet|wrap end|wrap x 129 y 817|1	bytes 512 fnv 19B73DD9
+DrawBullet|wrap end|wrap x 169 y 818|1	bytes 512 fnv 5B91AC59
+DrawBullet|wrap end|wrap x 210 y 817|1	bytes 512 fnv F38573BD
+DrawBullet|wrap end|wrap x 252 y 818|1	bytes 512 fnv C2014425
+DrawBullet|wrap end|wrap x 29 y 819|1	bytes 512 fnv 61432935
+DrawBullet|wrap end|wrap x 309 y 817|1	bytes 512 fnv E11E42E9
+DrawBullet|wrap end|wrap x 316 y 819|1	bytes 512 fnv C2014425
+DrawBullet|wrap end|wrap x 35 y 818|1	bytes 512 fnv FAFF3675
+DrawBullet|wrap end|wrap x 48 y 817|1	bytes 512 fnv 978780C5
+DrawBullet|wrap end|wrap x 58 y 818|1	bytes 512 fnv D65DC135
+DrawBullet|wrap end|wrap x 63 y 817|1	bytes 512 fnv F2B541CA
+DrawBullet|wrap end|wrap x 64 y 817|1	bytes 512 fnv DBE411CA
+DrawBullet|wrap end|wrap x 84 y 817|1	bytes 512 fnv 486FC7FD
+DrawBullet|wrap start|wrap x 105 y 819|1	bytes 512 fnv DD090D39
+DrawBullet|wrap start|wrap x 129 y 817|1	bytes 512 fnv 78176B79
+DrawBullet|wrap start|wrap x 169 y 818|1	bytes 512 fnv 5DA852B9
+DrawBullet|wrap start|wrap x 210 y 817|1	bytes 512 fnv C60AA5F5
+DrawBullet|wrap start|wrap x 252 y 818|1	bytes 512 fnv 48E18AF5
+DrawBullet|wrap start|wrap x 29 y 819|1	bytes 512 fnv ACDA3475
+DrawBullet|wrap start|wrap x 309 y 817|1	bytes 512 fnv 34DDE535
+DrawBullet|wrap start|wrap x 316 y 819|1	bytes 512 fnv 4950650D
+DrawBullet|wrap start|wrap x 35 y 818|1	bytes 512 fnv BD187225
+DrawBullet|wrap start|wrap x 48 y 817|1	bytes 512 fnv FA16A645
+DrawBullet|wrap start|wrap x 58 y 818|1	bytes 512 fnv 86BCFAA5
+DrawBullet|wrap start|wrap x 63 y 817|1	bytes 512 fnv 222242C5
+DrawBullet|wrap start|wrap x 64 y 817|1	bytes 512 fnv DA61D8C5
+DrawBullet|wrap start|wrap x 84 y 817|1	bytes 512 fnv A60C7095
 DrawStarField|kept|frame 0|1	kept
 DrawStarField|kept|frame 1|1	kept
 DrawStarField|kept|frame 10|1	kept
@@ -479,6 +535,20 @@ DrawStarField|table|frame 6|1	bytes 302 fnv 0F5CE0D7
 DrawStarField|table|frame 7|1	bytes 302 fnv C4EAC2FE
 DrawStarField|table|frame 8|1	bytes 302 fnv 41972A44
 DrawStarField|table|frame 9|1	bytes 302 fnv 11B7A6C8
+EraseBullet|kept|wrap x 161 y 817|1	kept
+EraseBullet|kept|wrap x 184 y 818|1	kept
+EraseBullet|kept|wrap x 191 y 818|1	kept
+EraseBullet|kept|wrap x 224 y 819|1	kept
+EraseBullet|kept|wrap x 241 y 817|1	kept
+EraseBullet|kept|wrap x 267 y 819|1	kept
+EraseBullet|kept|wrap x 284 y 818|1	kept
+EraseBullet|kept|wrap x 294 y 818|1	kept
+EraseBullet|kept|wrap x 297 y 818|1	kept
+EraseBullet|kept|wrap x 319 y 818|1	kept
+EraseBullet|kept|wrap x 63 y 817|1	kept
+EraseBullet|kept|wrap x 64 y 817|1	kept
+EraseBullet|kept|wrap x 68 y 819|1	kept
+EraseBullet|kept|wrap x 89 y 817|1	kept
 EraseBullet|kept|x 0 y 181|1	kept
 EraseBullet|kept|x 0 y 86|1	kept
 EraseBullet|kept|x 105 y 126|1	kept
@@ -779,6 +849,20 @@ EraseBullet|plane|x 99 y 5|1	bytes 10240 fnv D95B217D
 EraseBullet|plane|x 99 y 5|2	bytes 10240 fnv 00896747
 EraseBullet|plane|x 99 y 5|3	bytes 10240 fnv 1DFDE9A3
 EraseBullet|plane|x 99 y 5|4	bytes 10240 fnv FEDBE083
+EraseBullet|popped|wrap x 161 y 817|1	$00000000
+EraseBullet|popped|wrap x 184 y 818|1	$00000000
+EraseBullet|popped|wrap x 191 y 818|1	$00000000
+EraseBullet|popped|wrap x 224 y 819|1	$00000000
+EraseBullet|popped|wrap x 241 y 817|1	$00000000
+EraseBullet|popped|wrap x 267 y 819|1	$00000000
+EraseBullet|popped|wrap x 284 y 818|1	$00000000
+EraseBullet|popped|wrap x 294 y 818|1	$00000000
+EraseBullet|popped|wrap x 297 y 818|1	$00000000
+EraseBullet|popped|wrap x 319 y 818|1	$00000000
+EraseBullet|popped|wrap x 63 y 817|1	$00000000
+EraseBullet|popped|wrap x 64 y 817|1	$00000000
+EraseBullet|popped|wrap x 68 y 819|1	$00000000
+EraseBullet|popped|wrap x 89 y 817|1	$00000000
 EraseBullet|popped|x 0 y 181|1	$00000000
 EraseBullet|popped|x 0 y 86|1	$00000000
 EraseBullet|popped|x 105 y 126|1	$00000000
@@ -839,6 +923,34 @@ EraseBullet|popped|x 90 y 87|1	$00000000
 EraseBullet|popped|x 97 y 10|1	$00000000
 EraseBullet|popped|x 98 y 12|1	$00000000
 EraseBullet|popped|x 99 y 5|1	$00000000
+EraseBullet|wrap end|wrap x 161 y 817|1	bytes 512 fnv B9802FB5
+EraseBullet|wrap end|wrap x 184 y 818|1	bytes 512 fnv 01DB2359
+EraseBullet|wrap end|wrap x 191 y 818|1	bytes 512 fnv 41298839
+EraseBullet|wrap end|wrap x 224 y 819|1	bytes 512 fnv 19B73DD9
+EraseBullet|wrap end|wrap x 241 y 817|1	bytes 512 fnv 53EE7AFD
+EraseBullet|wrap end|wrap x 267 y 819|1	bytes 512 fnv C2014425
+EraseBullet|wrap end|wrap x 284 y 818|1	bytes 512 fnv D65DC135
+EraseBullet|wrap end|wrap x 294 y 818|1	bytes 512 fnv B96FFC99
+EraseBullet|wrap end|wrap x 297 y 818|1	bytes 512 fnv C38742D9
+EraseBullet|wrap end|wrap x 319 y 818|1	bytes 512 fnv 978780C5
+EraseBullet|wrap end|wrap x 63 y 817|1	bytes 512 fnv 7FB3E045
+EraseBullet|wrap end|wrap x 64 y 817|1	bytes 512 fnv B5824545
+EraseBullet|wrap end|wrap x 68 y 819|1	bytes 512 fnv 61432935
+EraseBullet|wrap end|wrap x 89 y 817|1	bytes 512 fnv 0B688DE5
+EraseBullet|wrap start|wrap x 161 y 817|1	bytes 512 fnv 96565E65
+EraseBullet|wrap start|wrap x 184 y 818|1	bytes 512 fnv 50B5A539
+EraseBullet|wrap start|wrap x 191 y 818|1	bytes 512 fnv 03E84DBD
+EraseBullet|wrap start|wrap x 224 y 819|1	bytes 512 fnv 0E548579
+EraseBullet|wrap start|wrap x 241 y 817|1	bytes 512 fnv F0804195
+EraseBullet|wrap start|wrap x 267 y 819|1	bytes 512 fnv B66D29F5
+EraseBullet|wrap start|wrap x 284 y 818|1	bytes 512 fnv 67A48395
+EraseBullet|wrap start|wrap x 294 y 818|1	bytes 512 fnv EB352979
+EraseBullet|wrap start|wrap x 297 y 818|1	bytes 512 fnv 282FFD79
+EraseBullet|wrap start|wrap x 319 y 818|1	bytes 512 fnv C2948FE5
+EraseBullet|wrap start|wrap x 63 y 817|1	bytes 512 fnv DA61D8C5
+EraseBullet|wrap start|wrap x 64 y 817|1	bytes 512 fnv FA16A645
+EraseBullet|wrap start|wrap x 68 y 819|1	bytes 512 fnv 52DEFB55
+EraseBullet|wrap start|wrap x 89 y 817|1	bytes 512 fnv 75FCF7CD
 KillInvader|images|x 0 y 0 offset 372|1	bytes 7680 fnv 9B98FC1C
 KillInvader|images|x 0 y 2 offset 170|1	bytes 7680 fnv 38DDFCB5
 KillInvader|images|x 1 y 2 offset 276|1	bytes 7680 fnv C81B218A

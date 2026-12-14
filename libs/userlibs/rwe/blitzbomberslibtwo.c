@@ -18,8 +18,9 @@
  *   DrawBullet bitm,x,y / EraseBullet bitm,x,y   a 1x3 pixel bullet in
  *       planes 0-3 of a 320 pixel wide bitmap: colour 4 / colour 0
  *
- * No init or finit.  Plain memory accesses, no assembler besides the
- * thunks; offsets are words (x(an,dn.w)) as in the original.
+ * No init or finit.  All four routines are assembler entries in the
+ * original's form (speed: tests/perf bbomb; below); offsets are words
+ * (x(an,dn.w)) as in the original.
  *
  * Original behaviour, not defects: nothing is checked (bitmap width 40
  * bytes and the 236-line playfield are the game's constants);
@@ -27,9 +28,10 @@
  * address a byte; the table gives the bit within the star's byte).
  */
 #include "blitzlib.h"
+#include <stddef.h>
 #include <graphics/gfx.h>
 
-/* entry points (thunks, below) */
+/* entry points (assembler, below) */
 void _KillInvader(void), _DrawStarField(void), _DrawBullet(void), _EraseBullet(void);
 
 /* !libheader {#blitzbomberslibtwo,0,0,0,0} */
@@ -61,147 +63,157 @@ BLITZ_NAME("EraseBullet", "bitm,x,y");
 
 BLITZ_LIBFIN();
 
+/*
+ * The four routines are assembler entries without a thunk, for speed (a
+ * game calls them every frame, tests/perf bbomb), in the original's form
+ * with these changes:
+ *
+ * - KillInvader clears with a register holding 0 (MOVE.w d1,(a0) instead
+ *   of MOVE.w #0,(a0)) and keeps two image pointers instead of four: the
+ *   8 rows of the two images, then those `offset` bytes behind them (the
+ *   same words cleared; every write is a zero, so the order does not
+ *   matter).
+ * - DrawStarField tests the speed at the end of the loop, compares the
+ *   offset with a register and indexes BCLR with the offset itself.
+ * - DrawBullet and EraseBullet add the offset to the four plane pointers
+ *   and write the three rows unrolled (+0, +40, +80), the planes in the
+ *   original's order within each row, instead of a DBRA loop with an
+ *   index; where offset + 80 would pass $7FFF as a word (the original's
+ *   index wraps there) they take the original's loop.
+ *
+ * Registers: KillInvader changes d0-d2/a0-a1 (the original also a2/a3),
+ * DrawStarField d0-d3/a0-a1 and the bullets d0-d2/a0-a3 as the original;
+ * they keep what the original keeps, which the register rule allows for a
+ * statement (docs/libs/deviations.md, "Register preservation").  Word
+ * arithmetic and word offsets added with their sign (ADDA.w, x(an,dn.w))
+ * as in the original; nothing is checked.
+ */
+
 #define PLAYFIELD_Y_END 236             /* #playfield_y_start + _height */
 #define PLAYFIELD_HEIGHT 204
-#define INVADER_HEIGHT 8
 #define INVADER_Y_DISP 14               /* #invader_height + _y_gap */
+#define BM_PLANES 8                     /* struct BitMap: Planes */
+#define BULLET_MAXOFF (0x7fff - 80)     /* the last offset without a wrap */
 
-#define WORDAT(p) (*(UWORD *)(p))
-
-/**
- * @brief KillInvader sprad,x,y,offset: clear an invader in four sprite
- * images.
- *
- * The images are the longs at sprad + (x>>2)*16 and 48 bytes further;
- * in each, the 8 rows of 16 bytes from (x&3)*2 + y*224, and the same
- * `offset` bytes behind, get the words at +0 and +8 cleared.  Word
- * arithmetic and word offsets as in the original; nothing is checked.
- * @param sprad   d0: the table of image pointers
- * @param x       d1.w: the invader's column
- * @param y       d2.w: the invader's row
- * @param offset  d3.w: the offset of the second pair of images
- */
-static void BLITZ_ROUTINE killinvader_c(UBYTE *sprad BL_REG(d0), UWORD x BL_REG(d1),
-                                        UWORD y BL_REG(d2), UWORD offset BL_REG(d3))
-{
-    UBYTE *entry;                               /* a0: the table entry */
-    UBYTE *img, *img48, *imgoff, *img48off;     /* a0-a3 */
-    UWORD rowoff;                               /* d1 */
-    int i;
-
-    entry = sprad + (WORD)(UWORD)((x >> 2) << 4);
-    img48 = *(UBYTE **)(entry + 3 * 16);
-    img = *(UBYTE **)entry;
-    rowoff = (UWORD)((x & 3) << 1) + (UWORD)((ULONG)y * (INVADER_Y_DISP * 16));
-    img += (WORD)rowoff;
-    img48 += (WORD)rowoff;
-    imgoff = img + (WORD)offset;
-    img48off = img48 + (WORD)offset;
-    for (i = 0; i < INVADER_HEIGHT; i++) {
-        WORDAT(img) = 0;
-        WORDAT(img + 8) = 0;
-        img += 16;
-        WORDAT(img48) = 0;
-        WORDAT(img48 + 8) = 0;
-        img48 += 16;
-        WORDAT(imgoff) = 0;
-        WORDAT(imgoff + 8) = 0;
-        imgoff += 16;
-        WORDAT(img48off) = 0;
-        WORDAT(img48off + 8) = 0;
-        img48off += 16;
-    }
-}
-
-/* a star of DrawStarField's table; a negative speed (one word) ends it */
-struct star {
-    WORD speed;                         /* 0 the offset added per call */
-    UWORD bit;                          /* 2 the bit (modulo 8) */
-    UWORD offset;                       /* 4 the byte offset in the plane */
-};
-static_assert(sizeof(struct star) == 6);
+static_assert(offsetof(struct BitMap, Planes) == BM_PLANES);
 
 /**
- * @brief DrawStarField table,bitplane: move the stars of the table one
- * step.
- *
- * Per star: the bit is cleared at the old offset, the speed added (an
- * offset from 236*40 on wraps back by 204*40), the new offset stored and
- * the bit set there.  The bit numbers are taken modulo 8 (BCLR/BSET on
- * memory address a byte; not a defect).
- * @param s      d0: the table (struct star, ended by a negative speed)
- * @param plane  d1: the bitplane (40 bytes per row)
+ * KillInvader sprad,x,y,offset (d0, d1.w, d2.w, d3.w): clear an invader in
+ * four sprite images.  The images are the longs at sprad + (x>>2)*16 and
+ * 48 bytes further; in each, the 8 rows of 16 bytes from (x&3)*2 + y*224,
+ * and the same `offset` bytes behind, get the words at +0 and +8 cleared.
  */
-static void BLITZ_ROUTINE drawstarfield_c(struct star *s BL_REG(d0), UBYTE *plane BL_REG(d1))
-{
-    WORD speed;
-
-    while ((speed = s->speed) >= 0) {
-        UBYTE bit = 1 << (s->bit & 7);
-        UWORD o = s->offset;
-        plane[(WORD)o] &= ~bit;
-        o += speed;
-        if (!((WORD)o < PLAYFIELD_Y_END * 40))
-            o -= PLAYFIELD_HEIGHT * 40;
-        s++->offset = o;
-        plane[(WORD)o] |= bit;
-    }
-}
-
-/* the bullet: 3 rows, planes 0-3 of the bitmap object (a struct BitMap)
-   (`set`: plane 2 set = colour 4) */
-static void bullet(struct BitMap *bitm, UWORD x, UWORD y, int set)
-{
-    PLANEPTR *p = bitm->Planes;
-    UWORD o = (UWORD)((ULONG)y * 40) + (x >> 3);
-    UBYTE bit = 1 << (~x & 7);
-    int i;
-
-    for (i = 0; i < 3; i++) {
-        p[0][(WORD)o] &= ~bit;
-        p[1][(WORD)o] &= ~bit;
-        if (set)
-            p[2][(WORD)o] |= bit;
-        else
-            p[2][(WORD)o] &= ~bit;
-        p[3][(WORD)o] &= ~bit;
-        o += 40;
-    }
-}
+BLITZ_ASM_ROUTINE(_KillInvader,
+"   move.l  d0,a0\n"
+"   move.w  d1,d0\n"
+"   lsr.w   #2,d0\n"
+"   lsl.w   #4,d0\n"
+"   add.w   d0,a0\n"                    /* ADDA.w: the entry */
+"   move.l  3*16(a0),a1\n"              /* the image 48 bytes on */
+"   move.l  (a0),a0\n"
+"   andi.w  #3,d1\n"
+"   add.w   d1,d1\n"
+"   mulu.w  #" BL_STR(INVADER_Y_DISP) "*16,d2\n"
+"   add.w   d2,d1\n"                    /* the row offset (a word) */
+"   add.w   d1,a0\n"
+"   add.w   d1,a1\n"
+"   moveq   #0,d1\n"                    /* the zero to store */
+"   moveq   #1,d2\n"                    /* two passes: there, + offset */
+"1: moveq   #8-1,d0\n"
+"2: move.w  d1,(a0)\n"
+"   move.w  d1,8(a0)\n"
+"   lea     16(a0),a0\n"
+"   move.w  d1,(a1)\n"
+"   move.w  d1,8(a1)\n"
+"   lea     16(a1),a1\n"
+"   dbra    d0,2b\n"
+"   lea     -8*16(a0),a0\n"
+"   add.w   d3,a0\n"                    /* ADDA.w: + offset */
+"   lea     -8*16(a1),a1\n"
+"   add.w   d3,a1\n"
+"   dbra    d2,1b\n"
+"   rts");
 
 /**
- * @brief DrawBullet bitm,x,y: draw a 1x3 pixel bullet in colour 4.
- *
- * Planes 0, 1 and 3 cleared, plane 2 set, at x,y and the two rows below,
- * in a bitmap 320 pixels (40 bytes) wide; nothing is checked.
- * @param bitm  d0: the bitmap (struct BitMap)
- * @param x     d1.w: the column
- * @param y     d2.w: the top row
+ * DrawStarField table,bitplane (d0, d1): move the stars of the table one
+ * step.  A star is the words speed, bit, offset; a negative speed ends the
+ * table.  Per star the bit is cleared at the old offset, the speed added
+ * (an offset from 236*40 on wraps back by 204*40), the new offset stored
+ * and the bit set there.  The bit numbers are taken modulo 8 (BCLR/BSET
+ * on memory address a byte; not a defect).
  */
-static void BLITZ_ROUTINE drawbullet_c(struct BitMap *bitm BL_REG(d0), UWORD x BL_REG(d1),
-                                       UWORD y BL_REG(d2))
-{
-    bullet(bitm, x, y, 1);
-}
+BLITZ_ASM_ROUTINE(_DrawStarField,
+"   move.l  d0,a0\n"
+"   move.l  d1,a1\n"
+"   move.w  #" BL_STR(PLAYFIELD_Y_END) "*40,d3\n"
+"   move.w  (a0)+,d0\n"                 /* the speed */
+"   bmi.s   3f\n"
+"1: move.w  (a0)+,d1\n"                 /* the bit */
+"   move.w  (a0),d2\n"                  /* the offset */
+"   bclr    d1,0(a1,d2.w)\n"
+"   add.w   d0,d2\n"
+"   cmp.w   d3,d2\n"
+"   blt.s   2f\n"
+"   sub.w   #" BL_STR(PLAYFIELD_HEIGHT) "*40,d2\n"
+"2: move.w  d2,(a0)+\n"
+"   bset    d1,0(a1,d2.w)\n"
+"   move.w  (a0)+,d0\n"
+"   bpl.s   1b\n"
+"3: rts");
+
+/*
+ * The bullet (d0 the bitmap, d1.w x, d2.w y): a0-a3 the planes 0-3, d2.w
+ * the offset y*40 + x>>3, d1 NOT x (the bit, modulo 8 on memory); then the
+ * three rows plane by plane within each row as in the original, OP2 the
+ * operation on plane 2.  The rows are +40 and +80 from plane + offset
+ * unless offset + 80 passes $7FFF as a word: there the original's loop
+ * (9:), whose index wraps.
+ */
+#define BULLET(op2)                                                         \
+"   move.l  d0,a0\n"                                                       \
+"   movem.l " BL_STR(BM_PLANES) "(a0),a0-a3\n"                             \
+"   mulu.w  #40,d2\n"                                                      \
+"   move.w  d1,d0\n"                                                       \
+"   lsr.w   #3,d0\n"                                                       \
+"   add.w   d0,d2\n"                                                       \
+"   not.b   d1\n"                                                          \
+"   cmp.w   #" BL_STR(BULLET_MAXOFF) ",d2\n"                               \
+"   bgt.s   9f\n"                                                          \
+"   add.w   d2,a0\n"                    /* ADDA.w: the offset */           \
+"   add.w   d2,a1\n"                                                       \
+"   add.w   d2,a2\n"                                                       \
+"   add.w   d2,a3\n"                                                       \
+"   bclr    d1,(a0)\n"                                                     \
+"   bclr    d1,(a1)\n"                                                     \
+"   " op2 "    d1,(a2)\n"                                                  \
+"   bclr    d1,(a3)\n"                                                     \
+"   bclr    d1,40(a0)\n"                                                   \
+"   bclr    d1,40(a1)\n"                                                   \
+"   " op2 "    d1,40(a2)\n"                                                \
+"   bclr    d1,40(a3)\n"                                                   \
+"   bclr    d1,80(a0)\n"                                                   \
+"   bclr    d1,80(a1)\n"                                                   \
+"   " op2 "    d1,80(a2)\n"                                                \
+"   bclr    d1,80(a3)\n"                                                   \
+"   rts\n"                                                                 \
+"9: moveq   #2,d0\n"                                                       \
+"1: bclr    d1,0(a0,d2.w)\n"                                               \
+"   bclr    d1,0(a1,d2.w)\n"                                               \
+"   " op2 "    d1,0(a2,d2.w)\n"                                            \
+"   bclr    d1,0(a3,d2.w)\n"                                               \
+"   add.w   #40,d2\n"                                                      \
+"   dbra    d0,1b\n"                                                       \
+"   rts"
 
 /**
- * @brief EraseBullet bitm,x,y: erase a bullet (colour 0 in planes 0-3).
- *
- * As DrawBullet, with plane 2 cleared too.
- * @param bitm  d0: the bitmap (struct BitMap)
- * @param x     d1.w: the column
- * @param y     d2.w: the top row
+ * DrawBullet bitm,x,y (d0, d1.w, d2.w): a 1x3 pixel bullet in colour 4:
+ * planes 0, 1 and 3 cleared, plane 2 set, at x,y and the two rows below,
+ * in a bitmap 320 pixels (40 bytes) wide.
  */
-static void BLITZ_ROUTINE erasebullet_c(struct BitMap *bitm BL_REG(d0), UWORD x BL_REG(d1),
-                                        UWORD y BL_REG(d2))
-{
-    bullet(bitm, x, y, 0);
-}
+BLITZ_ASM_ROUTINE(_DrawBullet, BULLET("bset"));
 
-/* Registers: the original changes d0-d3/a0-a3 (KillInvader), d0-d3/a0-a1
-   (DrawStarField), d0-d2/a0-a3 (the bullets); the thunks keep d0-d1/a0-a1,
-   the C code d2-d7/a2-a6. */
-BLITZ_THUNK(_KillInvader, killinvader_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_DrawStarField, drawstarfield_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_DrawBullet, drawbullet_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_EraseBullet, erasebullet_c, "d0-d1/a0-a1");
+/**
+ * EraseBullet bitm,x,y (d0, d1.w, d2.w): erase a bullet (colour 0: planes
+ * 0-3 cleared), as DrawBullet.
+ */
+BLITZ_ASM_ROUTINE(_EraseBullet, BULLET("bclr"));
