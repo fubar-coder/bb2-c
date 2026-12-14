@@ -34,6 +34,11 @@ programs/blitz2/             the compiler library blitz2_core (src/: sections of
 programs/ted/                the editor, linked with the compiler library into
                              the program ted (src/: Amiga part and the
                              services of b2host.h, src/core/: OS-free core)
+programs/defaultdbug/        the debugger module blitz2:defaultdbug (src/:
+                             main.c the handlers and the window, src/core/:
+                             OS-free core with host tests in tests/host/;
+                             src/dbgmodel.h the window's text model the test
+                             drivers read; docs/defaultdbug/README.md)
 libs/include/                blitzlib.h & co. (conventions of the libraries)
 libs/variants/               the variants of the libraries (NAME/libnums.h:
                              the library numbers; bb2-2.10 the default)

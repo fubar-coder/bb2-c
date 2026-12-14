@@ -97,6 +97,8 @@ ted_fonts_broken_test(tedfont_build_broken $<TARGET_FILE:tedfont>
 	${CMAKE_CURRENT_BINARY_DIR}/ted-fonts-broken)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../programs/ted/tests/host ted-tests-host)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../programs/blitz2/tests/host blitz2-tests-host)
+# host tests of the debugger module's core (programs/defaultdbug/src/core)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../programs/defaultdbug/tests/host defaultdbug-tests-host)
 # host tests of the library test framework (libs/tests/capture.c)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../libs/tests/host libs-tests-host)
 # host tests of the Blitz test library's logic (libs/userlibs/testlib)
