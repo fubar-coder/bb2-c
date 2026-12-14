@@ -3573,7 +3573,12 @@ lock that a file owns after OpenFromLock counted and not done
 e.g. the AN_SemCorrupt that exec raises for one ReleaseSemaphore too
 many and would otherwise show later, at a random moment; a dead-end
 alert stops the process, the session ends by its time limit),
-recorded allocations and FreeMem of another size than allocated;
+recorded allocations and FreeMem of another size than allocated (a block
+that another task frees, e.g. `input.device` the window data of a
+requester, leaves the record, and the report names how many: `inject:
+track: N allocations freed by another task`; self test `inject_track`; the
+table is accessed under
+Forbid);
 with `doslist` whether the DOS list can be locked for writing after the
 program (a read lock left behind is reported and released, so the
 session goes on: `ridoslib-doslist-locked-at-end`);
