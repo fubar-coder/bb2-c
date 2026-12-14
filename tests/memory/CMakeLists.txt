@@ -23,6 +23,8 @@ add_executable(memdrv memdrv.c)
 target_compile_options(memdrv PRIVATE -Wall -Wno-pointer-sign)
 own_warnings(memdrv)
 set_target_properties(memdrv PROPERTIES SUFFIX "")
+# dbgmodel.h: the debugger window's text model (step dbgtext)
+target_include_directories(memdrv PRIVATE ${PROJECT_SOURCE_DIR}/programs/defaultdbug/src)
 target_link_libraries(memdrv PRIVATE nix13 gcc)
 target_link_options(memdrv PRIVATE -Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/memdrv.map)
 add_custom_command(TARGET memdrv POST_BUILD

@@ -12,8 +12,8 @@ cmake/release.cmake          the target release-packages (not ALL): the
                              work disk, the Extras disk and the LHA in
                              build/<preset>/release/ (docs/release.md)
 cmake/release/               its steps: pack.cmake (staging, ADFs with
-                             hdftool create, the LHA), defaultdbug.cmake
-                             (the debugger module), ReadMe.in, Install
+                             hdftool create, the LHA), dhandler-compile.cmake
+                             (the test dhandler_bb2_compile), ReadMe.in, Install
                              (for the Installer), Install-Shell (AmigaDOS)
                              (the files of the packages; the icons are
                              made by tools/wbicon, icons/ the pixel grids

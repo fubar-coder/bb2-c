@@ -31,6 +31,11 @@
  *                   screen ("window TITLE" into LOG)
  *   gadget TITLE ID GADGETUP of the gadget ID to the window called TITLE
  *                   (no idle check: a Blitz program polls its port)
+ *   dbgtext TITLE TEXT  wait until the window called TITLE (or TITLE - ...)
+ *                   has the debugger's text model (Window->UserData,
+ *                   programs/defaultdbug/src/dbgmodel.h) with a row that
+ *                   holds TEXT (at most 60 s); its rows into LOG
+ *   wclose TITLE    CLOSEWINDOW to the window called TITLE
  *   press TITLE LABEL  GADGETUP of the gadget labelled LABEL to the window
  *                   called TITLE, once it is there (at most 60 s)
  *   file PATH SECONDS  wait until the file PATH exists
@@ -74,6 +79,7 @@
 #include <workbench/startup.h>
 #include <proto/icon.h>
 #include <string.h>
+#include "dbgmodel.h"
 
 struct IntuitionBase *IntuitionBase;
 struct Library *IconBase;
@@ -88,6 +94,7 @@ static struct IntuiMessage msgs[4];
 static ULONG prevkeys[2];              /* IAddress of a RAWKEY: no dead keys */
 static int busy[4];
 static int lost;
+static struct dbgm dmodel;              /* dbgtext: the debugger window's text model */
 
 static void cat(const char *s) { strcat(lb, s); }
 static void dec(ULONG v)
@@ -264,6 +271,7 @@ static int send(struct Window *w, ULONG class, UWORD code, UWORD qual, APTR addr
 {
     int i;
     struct IntuiMessage *m;
+    reap();                             /* the replies of earlier sends */
     for (i = 0; i < 4 && busy[i]; i++) ;
     if (i == 4) return 0;
     m = &msgs[i];
@@ -354,7 +362,10 @@ static struct Window *titled(const char *title)
     struct Window *w;
     for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
         for (w = s->FirstWindow; w; w = w->NextWindow)
-            if (w->Title && !strcmp((const char *)w->Title, title)) return w;
+            if (w->Title && (!strcmp((const char *)w->Title, title)
+                             || (!strncmp((const char *)w->Title, title, strlen(title))
+                                 && !strncmp((const char *)w->Title + strlen(title), " - ", 3))))
+                return w;
     return 0;
 }
 
@@ -607,6 +618,48 @@ int main(int argc, char **argv)
             UnlockIBase(lock);
             Permit();
             if (!sent) return fail("no such window or gadget", st);
+            Delay(25);
+        } else if (!strcmp(st, "dbgtext") && i + 2 < argc) {
+            const char *t = argv[i + 1], *want = argv[i + 2];
+            LONG ticks = 60 * 50;
+            int found = 0, r;
+            i += 2;
+            for (;;) {
+                Forbid();
+                lock = LockIBase(0);
+                w = titled(t);
+                if (w && w->UserData && ((struct dbgm *)w->UserData)->magic == DBGM_MAGIC) {
+                    memcpy(&dmodel, w->UserData, sizeof dmodel);
+                    if (dmodel.nrows >= DBGM_ROWS) dmodel.nrows = DBGM_ROWS - 1;
+                    for (r = 0; r <= dmodel.nrows && !found; r++) {
+                        dmodel.row[r].text[DBGM_COLS + 1] = 0;
+                        found = dmodel.row[r].kind != DBGM_EMPTY && strstr(dmodel.row[r].text, want);
+                    }
+                }
+                UnlockIBase(lock);
+                Permit();
+                if (found) break;
+                if ((ticks -= 10) <= 0) return fail("no row with this text", st);
+                sample();
+                Delay(10);
+            }
+            cat("dbgtext "); cat(want); cat("\n");
+            for (r = 0; r <= dmodel.nrows; r++) {
+                cat("  row \""); cat(dmodel.row[r].text); cat("\"\n");
+            }
+            flush();
+        } else if (!strcmp(st, "wclose") && i + 1 < argc) {
+            const char *t = argv[++i];
+            int sent = 0;
+            Forbid();
+            lock = LockIBase(0);
+            w = titled(t);
+            if (w) sent = send(w, CLOSEWINDOW, 0, 0, w);
+            UnlockIBase(lock);
+            Permit();
+            if (!sent) return fail("no such window", st);
+            cat("closed "); cat(t); cat("\n");
+            flush();
             Delay(25);
         } else if (!strcmp(st, "press") && i + 2 < argc) {
             const char *t = argv[i + 1], *label = argv[i + 2];
