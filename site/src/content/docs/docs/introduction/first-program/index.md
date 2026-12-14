@@ -20,9 +20,8 @@ without the editor.
 ## Typing a program
 
 The editor works like most text editors: type, move the cursor with the
-cursor keys, delete with Backspace and Del. **Return** opens a new line
-below the cursor line; it does not split the line at the cursor. When you
-leave a line, the editor turns its keywords and commands into tokens and
+cursor keys, delete with Backspace and Del. **Return** splits the line at
+the cursor, and Backspace and Del join lines. When you leave a line, the editor turns its keywords and commands into tokens and
 shows them in another colour
 ([Tokenised sources](/docs/how-blitz2-works/tokens/)
 explains why). All keys, blocks, search and the other menus of the
