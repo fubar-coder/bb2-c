@@ -41,7 +41,7 @@ Measurement only: no library, compiler or TED code changes, no result changes (n
 
 ## 6. Merge checks and close
 
-- [ ] 6.1 After every rebase onto a main that merged another change's `budgets.txt` lines or bench loops (`original-products-commands`, `console-break-option`): `ctest --preset perf`. Verify: passes, or the failing line is reported with its values.
+- [x] 6.1 After every rebase onto a main that merged another change's `budgets.txt` lines or bench loops (`original-products-commands`, `console-break-option`): `ctest --preset perf`. Verify: passes, or the failing line is reported with its values. Done 2026-12-15 after all 19 library issues and #1036 were merged: `ctest --preset perf` 28/28 passed.
 - [x] 6.2 `reports/summary.md`: every new loop with port, target and ratio; the loops 10 % or more behind their target with the library and the form of its code, for the coordinator's issues (design.md, "Decisions of the user", 2). Verify: one row per new line of `budgets.txt`.
 - [x] 6.3 Acceptance as the user decides for a test-only batch (design.md, "Decisions of the user", 3): `ctest --preset perf`, `ctest --preset host`, a build without warnings. Verify: they pass.
 
