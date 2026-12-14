@@ -2918,6 +2918,10 @@ cycle values do not depend on the host's load or on what else runs
   `bfns` measures `FNSPrint` and `FNSLength` of `rifnslib` (a score or
   a message printed per frame): the built-in font, a text of 32
   characters, a 320 x 256 x 3 bitmap; the value is the cycles per call.
+  Behind them `shadowprint` (`FNSShadowPrint` of the same text),
+  `fnswidth` (`FNSWidth`) and `fnsclipped` (`FNSPrint` under `FNSClip
+  48,103,256,106`: the text crosses both x edges and most of its rows are
+  outside).
   `bchunky` measures `richunkylib`: `RaycastSky`, a ray caster's call per
   screen column, with the heights 1, 10, 100 and 200, and `ChunkyToPlanar`
   of a 320 x 256 chunky bitmap into a 320 x 256 x 8 bitmap (4 calls per
@@ -2939,7 +2943,43 @@ cycle values do not depend on the host's load or on what else runs
   per-frame test of a point against the zone table): table 0 with 12
   rectangles and 4 circles in its first 16 of 256 zones, a point in none
   of them, in a rectangle and in a circle, and `ZoneTest` of the 16 zones
-  and of one zone; the A500's 68000 runs the library's 68000 mode.
+  and of one zone; the A500's 68000 runs the library's 68000 mode. Behind
+  them the joystick reads of the same library: `JFire`, `JVert` and
+  `JHoriz` of port 1 and `AllFire`.
+  `binput` measures the joystick, keyboard and mouse reads (`Joyx` to
+  `Joyr`, `RawStatus`, `Inkey$`, `MouseX` to `MouseXSpeed`) and the sound
+  calls (`Sound`, `Volume`, `LoopSound`); behind them `Gameb`,
+  `MouseYSpeed` and `BlitzKey`.
+  `bdisp` measures displaylib on a CopList shown in Blitz mode
+  (`DisplayBitMap`, `DisplaySprite`, `DisplayPalette`); behind them, on two
+  CopLists that are only written in memory (an ECS list with smooth
+  scrolling and a per line custom area of 8 longs, and one with 20 custom
+  instructions): `dispscroll` (`DisplayScroll` of two Quick arrays, a move
+  triple per line), `disprainbow` (`DisplayRainbow` from a palette of 256
+  colours, a move per line), `disprgb` (`DisplayRGB` of one line),
+  `customcolors` (`CustomColors` of 8 colours) and `dispcontrols`
+  (`DisplayControls`).
+  `bmisc` measures shape sizes, `Handle`, the palette commands, `VPos`,
+  `NTSC` and `InFront`; behind them `red` (`Red` of the slice), `agapalrgb`
+  (`AGAPalRGB`), `cyclepalette` (`CyclePalette` of a cycle of 7 colours that
+  steps on every call), `mixpalette`, `duplicatepalette`, `dofade` (one
+  `FadeIn` under `ASyncFade On` and its 16 `DoFade` steps, the value per
+  step), `xflip`, `scale` (`CopyShape` and `Scale` of a 16 x 16 shape by
+  2), `rotate` (`CopyShape` and `Rotate` by an eighth turn), `infrontf`,
+  `getasprite` and `qangle`. `AGARGB` has no loop: it is Amiga mode only
+  and calls `LoadRGB32` (graphics.library V39). Palette 3 gets the end mark
+  of its cycle table by a `Poke` before `SetCycle`: the original's
+  `InitPalette` writes none (#229), and its `CyclePalette` runs behind the
+  table without it (the session ends with a FreeMem alert).
+  `bstr` measures the string functions, `Read`, the lists of linklistlib
+  and `Sort`; behind them, with their set-up after the older loops (the
+  AllocMem-bound lines keep the allocation history they had): `Replace$`,
+  `LCase$`, `StripLead$`, `LSet$`, `Centre$`, `Mkl$`, `Cvl`, `Peeks$`,
+  `Str$` of a Quick (`strq`) and of a Float under `Format` (`strfmt`),
+  `Sort` of a Word array (`sortw`) and of a string array (`sorts`, sorted
+  after the first call, as `sort201`), `PrevItem` (a walk back over the 50
+  items), `LastItem`, `AddLast` with `KillItem`, `PushItem` with `PopItem`
+  and `SortList`.
   `bcmp` measures no library but the code blitz2 writes for comparisons
   with a default-typed (Quick) variable (a Long against a Quick in both
   orders, `If n/2=Int(n/2)`, a constant on the right, a `While`
