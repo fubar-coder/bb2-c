@@ -964,6 +964,16 @@
 # and 1.47 times the original. The lines before them measured before and
 # after: at most 2.5 cycles (binput.joyb) and 3.3 cycles (bzone.zonemiss)
 # apart.
+# bfns.shadowprint, bfns.fnswidth, bfns.fnsclipped (new,
+# perf-hot-path-coverage task 4.5): FNSShadowPrint of the 32 characters,
+# FNSWidth, and FNSPrint under FNSClip 48,103,256,106 (both x edges crossed,
+# 3 of the 8 rows inside; 4 in the original, whose ymax is inside: #1128).
+# From five runs of main 9bf554d00 plus the task: shadowprint 195999.4,
+# fnswidth 316.2, fnsclipped 48335.3; the targets from two runs of
+# perf_bfns.pass with the tag orig (after the reference build): 255150.9,
+# 169.1, 69438.2; the port is 0.77, 1.87 and 0.70 times the original. The
+# two lines before them measured before and after: at most 2.1 cycles
+# apart (fnslength).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1050,6 +1060,9 @@ bdisp.dispcontrols            316      233.1  DisplayControls 2,$10,$20,$30
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
+bfns.shadowprint           197963   255150.9  FNSShadowPrint 0,8,100,t$ (32 characters, 3 planes)
+bfns.fnswidth                 323      169.1  c=FNSWidth(0)
+bfns.fnsclipped             48822    69438.2  FNSPrint 0,8,100,t$ under FNSClip 48,103,256,106 (both x edges crossed, the rows from 103 inside)
 bfx.emptylong                   3          -  the empty loop again, 150000 iterations (the subtraction)
 bfx.zoomx2                 820362   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
 bfx.zoomx4                 441206   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
