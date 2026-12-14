@@ -13,6 +13,8 @@ aliases:
   - /docs/compared-with-original/fixed-bugs/compiler/
   - /docs/compared-with-original/new-errors/names-and-types/
   - /docs/compared-with-original/new-errors/files-macros-assembler/
+  - /docs/compared-with-original/running-blitz2/
+  - /docs/compared-with-original/fixed-bugs/running-blitz2/
 anchorMoves:
   latin1-outside-string: editor
   operators-and-numbers: expressions
@@ -38,8 +40,7 @@ anchorMoves:
   os-commands-end: compiled-programs
   odd-end: compiled-programs
   the-executable: compiled-programs
-  the-progress-bar-while-compiling: running-blitz2
-  the-compilers-memory: running-blitz2
+  the-debugger-module: extensions
 ---
 
 These bugs of the original compiler concern how it read a source and what
@@ -904,3 +905,9 @@ up to 261 characters when the destination is a register.
 defined before the instruction, or use shorter macro parameters.
 
 Issue: [copyconst copies an operand text into namebuff without a length check (#997)](https://github.com/fubar-coder/bb2-c/issues/997).
+
+### The compiler's memory {#the-compilers-memory}
+
+| What was wrong | Now | Issue |
+|---|---|---|
+| An operation of two constants, such as `3 LSL 2`, is worked out while compiling, by running the code just compiled for it. When that code ended exactly at the end of the object buffer, the compiler ran on into the memory behind the buffer and crashed or hung. | The compiler skips the operation when the buffer is full and handles the full buffer as always: the requester "Not Enough Object Memory Available!", or with **Make Smallest Code** a second pass with a buffer of the right size ([Make Smallest Code](/docs/how-blitz2-works/compiling/#make-smallest-code)). | [#1190](https://github.com/fubar-coder/bb2-c/issues/1190) |

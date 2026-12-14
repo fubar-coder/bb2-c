@@ -86,8 +86,7 @@ The compiler of Blitz Basic 2 does not allocate this memory itself: it
 gets it from the editor.
 The port's editor still offers it this service, so the original compiler
 runs under it as before: when the memory runs out, the editor shows its
-alert and ends the compile at once, without the compiler's cleanup
-([Running blitz2](/docs/compared-with-original/running-blitz2/#out-of-memory-during-a-compile)).
+alert and ends the compile at once, without the compiler's cleanup.
 
 ## Running a program from the editor
 
