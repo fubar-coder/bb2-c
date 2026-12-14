@@ -21,10 +21,10 @@
 
 ## 3. Release and tests of the release
 
-- [ ] 3.1 `cmake/release.cmake` stages the built `defaultdbug` (D9); `cmake/release/defaultdbug.cmake` becomes the test `dhandler_bb2_compile` (label `release`: the port's `blitz2-compiler` compiles `archive/sources/dhandler-2.10/dhandler.bb2` to an executable) with its broken twin; `archive/` untouched. Verify: `cmake --build --preset amiga --target release-packages`; the work disk holds the C module (`hdftool list`, size); `ctest -R dhandler_bb2_compile` passes, the twin fails.
-- [ ] 3.2 `memdrv` steps `dbgtext TITLE TEXT` (wait until the text model of window TITLE has a row with TEXT) and `wclose TITLE` (CLOSEWINDOW to the window TITLE: the gadget ID 1 is BRK now, not END); `release_start_a500`/`release_start_a1200` check the row `a(i)=1` at the runtime error (D8) and end both programs with the close gadget; `release_start_nodebugger_broken` unchanged. Verify: `ctest --preset release` emulator tests pass on both machines.
-- [ ] 3.3 The site: `compared-with-original/running-blitz2.md` a section on the debugger module (what it shows, the gadgets, the differences of 2.8, the source of the original not available). Verify: `ctest --preset site` passes.
-- [ ] 3.4 `TODO.md`: the entry "`defaultdbug` built by the port" corrected (the C port replaces "Translating the debugger to C is a project of its own, after the port"); the user's later wish (design "Later work") as an open item. Verify: read.
+- [x] 3.1 `cmake/release.cmake` stages the built `defaultdbug` (D9); `cmake/release/defaultdbug.cmake` becomes the test `dhandler_bb2_compile` (label `release`: the port's `blitz2-compiler` compiles `archive/sources/dhandler-2.10/dhandler.bb2` to an executable) with its broken twin; `archive/` untouched. Verify: `cmake --build --preset amiga --target release-packages`; the work disk holds the C module (`hdftool list`, size); `ctest -R dhandler_bb2_compile` passes, the twin fails.
+- [x] 3.2 `memdrv` steps `dbgtext TITLE TEXT` (wait until the text model of window TITLE has a row with TEXT) and `wclose TITLE` (CLOSEWINDOW to the window TITLE: the gadget ID 1 is BRK now, not END); `release_start_a500`/`release_start_a1200` check the row `a(i)=1` at the runtime error (D8) and end both programs with the close gadget; `release_start_nodebugger_broken` unchanged. Verify: `ctest --preset release` emulator tests pass on both machines.
+- [x] 3.3 The site: `compared-with-original/running-blitz2.md` a section on the debugger module (what it shows, the gadgets, the differences of 2.8, the source of the original not available). Verify: `ctest --preset site` passes.
+- [x] 3.4 `TODO.md`: the entry "`defaultdbug` built by the port" corrected (the C port replaces "Translating the debugger to C is a project of its own, after the port"); the user's later wish (design "Later work") as an open item. Verify: read.
 
 ## 4. Integration
 
