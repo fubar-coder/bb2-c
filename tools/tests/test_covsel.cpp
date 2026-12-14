@@ -31,11 +31,17 @@ static char err[512];
 
 static const char *const traces[][2] = {
     { "ab3_cli", "TN:ab3_cli\n" EVAL("4", "1") },
+    /* corpus with a library's gcov data (change coverage-ted-libs) */
     { "corpus", "TN:corpus\n" EVAL("1", "0")
-      "SF:/usr/include/stdio.h\nFN:1,2,printf\nFNDA:1,printf\nend_of_record\n" },
+      "SF:/usr/include/stdio.h\nFN:1,2,printf\nFNDA:1,printf\nend_of_record\n"
+      "SF:" ROOT "/libs/acidlibs/banklib.c\nFN:100,140,initbank\nFN:150,160,freebank\n"
+      "FNDA:3,initbank\nFNDA:0,freebank\nDA:101,3\nDA:151,0\nLF:2\nLH:1\nend_of_record\n" },
+    /* bug_orig_x with TED's gcov data */
     { "bug_orig_x", "TN:bug_orig_x\n" EVAL("0", "0")
       "SF:" ROOT "/programs/blitz2/src/stmts.c\nFN:5,100,doline\nFNDA:1,doline\n"
-      "DA:5,1\nDA:6,0\nLF:2\nLH:1\nend_of_record\n" },
+      "DA:5,1\nDA:6,0\nLF:2\nLH:1\nend_of_record\n"
+      "SF:" ROOT "/programs/ted/src/edit.c\nFN:30,80,ed_insert\nFNDA:2,ed_insert\n"
+      "DA:31,2\nLF:1\nLH:1\nend_of_record\n" },
     { "corpus_req", "TN:corpus_req\n" PARSE("1", "0") },
     { "corpus_serial", "TN:corpus_serial\n" PARSE("0", "1") },
     /* no TN, a relative path, a comment, branches */
@@ -369,8 +375,30 @@ TEST_CASE("covsel: real rules", "[covsel]")
     CHECK(!strcmp(r, "corpus corpus_req corpus_serial newtest"));
     r = select_for(real_rules, diff1("README.md", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "newtest"));
+    /* TED, measured (change coverage-ted-libs): the tests that ran the
+       function, a host test's too */
     r = select_for(real_rules, diff1("programs/ted/src/core/tokit.c", "@@ -15 +15 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "host newtest"));
+    r = select_for(real_rules, diff1("programs/ted/src/edit.c", "@@ -50 +50 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "bug_orig_x newtest"));
+    /* TED's other files: all tests */
+    r = select_for(real_rules, diff1("programs/ted/fonts/glyphs8.txt", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, ALL));
+    /* a library's source (change coverage-ted-libs): the tests that ran the
+       function, and those whose result holds the library whole (the prev
+       comparisons, the declarations, ...) and the host tests; a function
+       no test ran: only those */
+    r = select_for(real_rules, diff1("libs/acidlibs/banklib.c", "@@ -120 +120 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "corpus declarations_x host host_emulator newtest"));
+    r = select_for(real_rules, diff1("libs/acidlibs/banklib.c", "@@ -155 +155 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "declarations_x host host_emulator newtest"));
+    /* not measured: debuglib.c and the test programs; the rest of libs/ */
+    r = select_for(real_rules, diff1("libs/acidlibs/debuglib.c", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
+    r = select_for(real_rules, diff1("libs/tests/systest.c", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
+    r = select_for(real_rules, diff1("libs/blitzlib.ld", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
+    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
     r = select_for(real_rules, diff1("shared/xtra/xtra.c", "@@ -15 +15 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, ALL));
     /* the tools: the emulator sessions and the runners select every

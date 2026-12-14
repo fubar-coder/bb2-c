@@ -16,5 +16,5 @@
 ## 4. Collection and selection
 
 - [x] 4.1 Several `.gcda` sets of one test merged with `m68k-amigaos-gcov-tool merge`; `covmap` reads them with the coverage build's `.gcno` (D3). Verify: a test with two runs counts both
-- [ ] 4.2 `tools/covsel/rules.txt`: `libs/` and `programs/ted/` select by coverage (D4); `test_covsel` checks it with the real rules
+- [x] 4.2 `tools/covsel/rules.txt`: `libs/` and `programs/ted/` select by coverage (D4); `test_covsel` checks it with the real rules
 - [ ] 4.3 Check and docs: a full `ctest --preset coverage` and map; the scenarios of the spec; `tests/README.md` (what is measured, excluded libraries), `TODO.md`; a clean normal build, `ctest --preset all` and `ctest --preset bug-orig` with the known verdicts
