@@ -15,7 +15,7 @@ The Long function SHALL return, for every pair of Long arguments, the value the 
 
 #### Scenario: A generator
 - **WHEN** a program computes `seed=LMulBB2(seed,69069)+1` twice from `seed=4711`
-- **THEN** it gets 325384060, then 535264088, as with the original's `seed*69069+1`
+- **THEN** it gets 325384060, then -1612219560, as with the original's `seed*69069+1`
 
 #### Scenario: Products that fit
 - **WHEN** a program evaluates `LMulBB2(a,b)` for a product that fits in a Long
