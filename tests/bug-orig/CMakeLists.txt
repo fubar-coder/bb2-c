@@ -793,6 +793,23 @@ inject_padsize(inject_padsize_broken ${CMAKE_CURRENT_SOURCE_DIR}/inject-padsize.
 set_tests_properties(inject_padsize_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"FAIL:[ \n]+results[ \n]+match:[ \n]+[^ \n]+[ \n]+expect[ \n]+line[ \n]+15:[ \n]+\"rc=0\",[ \n]+output[ \n]+line[ \n]+15:[ \n]+\"inject:[ \n]+guard:[ \n]+written[ \n]+behind")
 
+# inject's track with blocks that another task frees (inject-track.cmake),
+# and the check itself: an expect file that still has the block the other task
+# freed left must fail
+function(inject_track name expect)
+	set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DAMIGA_RUN=${AMIGA_RUN}
+		-DRESULTS=${RESULTS} -DINJECT=${INJECT} -DMEMFREEOTHER=$<TARGET_FILE:memfreeother>
+		-DEXPECT=${expect} -DWORK=${work}
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/inject-track.cmake)
+	set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT 240)
+endfunction()
+inject_track(inject_track ${CMAKE_CURRENT_SOURCE_DIR}/inject-track.expect)
+inject_track(inject_track_broken ${CMAKE_CURRENT_SOURCE_DIR}/inject-track.broken.expect)
+set_tests_properties(inject_track_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"FAIL:[ \n]+results[ \n]+match:[ \n]+[^ \n]+[ \n]+expect[ \n]+line[ \n]+4:[ \n]+\"inject:[ \n]+track:[ \n]+1[ \n]+allocations")
+
 # inject's patch removal (inject-race.cmake): a helper process is held inside
 # a patch when the patches are removed; the removal waits for it.  The twin
 # with racehold=nowait (removal without waiting) must fail the check.

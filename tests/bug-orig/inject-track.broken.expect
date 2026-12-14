@@ -1,0 +1,7 @@
+[track free]
+memfreeother: free
+inject: rc=0
+inject: track: 1 allocations left, 12 bytes
+inject:   12 bytes, flags $1
+~inject: track: # allocations freed by another task
+rc=0
