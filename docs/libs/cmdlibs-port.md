@@ -191,6 +191,13 @@ direction via a word in the code (init = SortUp). Type from the compiler (word o
 the stack): 1 byte, 2 word, 5 float (mathffp `SPCmp`, a6 = ffplib),
 7 string (strcomplib `$CE02`), everything else (3 long, 4 quick) as long.
 
+* Strings are compared in the library (`strcmpptr`) with `$CE02`'s
+  result: the bytes up to the shorter length (unsigned), then the
+  lengths; only a length from 2^31 on is passed to `$CE02`. The call of
+  `$CE02` with the register saves around it costs more than comparing the
+  short strings of a usual sort; Sort of a string array takes 0.76 of the
+  original's time (`bstr.sorts`, #1404).
+
 * Fixed (intended deviation, #275): for word arrays the pivot element was
   read with `MOVE.l` and compared with `CMP.w` - the pivot was the element
   **after** the middle. For arrays with at least 2 elements it was still

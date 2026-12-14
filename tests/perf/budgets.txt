@@ -1102,6 +1102,10 @@
 # taken with AND/SUB/ADDX before the clock pulse instead of AND/BNE/BSET
 # after it (#1397): from five runs of ctest -R perf_binput, gameb 3858.7
 # -> 2094.7 (3901 -> 2119): 0.97 of the original.
+# sortlib's string comparison in the library instead of the call of
+# strcomplib $CE02 (#1404): from two runs of ctest -R perf_bstr,
+# bstr.sorts 277499.5 -> 141986.1 (280278 -> 143409): 0.76 of the
+# original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1489,7 +1493,7 @@ bstr.peeks                   1372     1429.7  r$=Peeks$(p,20)
 bstr.strq                    3893     3998.4  r$=Str$(q) (q.q=1234.5678)
 bstr.strfmt                  7250     7518.2  r$=Str$(f) (f.f=1234.5678, Format "#####.##")
 bstr.sortw                  66826    70382.3  Sort sw() (201 Words, sorted after the first call)
-bstr.sorts                 280278   186391.6  Sort ss$() (51 strings of 8 to 9 characters, sorted after the first call)
+bstr.sorts                 143409   186391.6  Sort ss$() (51 strings of 8 to 9 characters, sorted after the first call)
 bstr.previtem                 230      227.9  LastItem ll() : While PrevItem(ll()) : Wend (per PrevItem, 50 per iteration)
 bstr.lastitem                 167      179.1  LastItem ll()
 bstr.addlast                  678      843.0  If AddLast(ll()) Then KillItem ll()

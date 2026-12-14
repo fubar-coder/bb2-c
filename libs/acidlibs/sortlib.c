@@ -11,7 +11,8 @@
  * (long) and the element type (word); the routine reads them with
  * MOVE.l -(a2),a1 / MOVE -(a2),d1 (a2 = stack pointer before the pushes).
  * Types: 1 byte, 2 word, 5 float (mathffp SPCmp, a6 = ffplib base),
- * 7 string (strcomplib $CE02 on the string pointers), everything else
+ * 7 string (the original: strcomplib $CE02 on the string pointers; here
+ * the same comparison in the library, strcmpptr), everything else
  * (3 long, 4 quick) is sorted as signed longs.  As in the original, each
  * element type has its own sort with the comparison in its scan loops
  * (SORT_FN; floats and strings through a call).
@@ -110,26 +111,53 @@ void BLITZ_ROUTINE dosortdown(void)
     _cc; })
 
 /* compstrs - strcomplib $CE02 on the string pointers: d0/a0 = left (the
-   pivot), d1/a1 = right, the lengths at -4; -1/0/1 in d0.  Fixed (#276):
-   a pointer 0 (never assigned) is the empty string, its length is not
-   read from -4(0).  Out of line: the call may change every register but
-   a4/a5/a7, so the scan loop keeps its state in the registers this
-   function saves. */
-static __attribute__((noinline)) LONG strcmpptr(ULONG pivot, ULONG elem)
+   pivot), d1/a1 = right, the lengths at -4; -1/0/1 in d0.  Here the
+   comparison is in the library (the call to $CE02 and the register saves
+   around it cost more than comparing the short strings a sort usually
+   has): for lengths below 2^31 (every string) the bytes up to the
+   shorter length, unsigned, then the lengths decide; that is $CE02's
+   result, whose loop counts both lengths down (SUBQ.l/BMI).  A length
+   from 2^31 on is left to $CE02, with its results for such lengths.
+   Fixed (#276): a pointer 0 (never assigned) is the empty string, its
+   length is not read from -4(0).  strcmpptr is out of line and changes
+   only d0/d1/a0/a1; strcomp2 calls $CE02, which may change every register
+   but a4/a5/a7, so its saves stay on that path. */
+static __attribute__((noinline)) LONG strcomp2(const UBYTE *a BL_REG(a0), LONG alen BL_REG(d0),
+                                               const UBYTE *b BL_REG(a1), LONG blen BL_REG(d1))
 {
-    const ULONG *l = (const ULONG *)pivot, *r = (const ULONG *)elem;
-    struct bl_regs rg = { .d0 = l ? l[-1] : 0, .d1 = r ? r[-1] : 0,
-                          .a0 = (ULONG)l, .a1 = (ULONG)r };
+    struct bl_regs rg = { .d0 = (ULONG)alen, .d1 = (ULONG)blen,
+                          .a0 = (ULONG)a, .a1 = (ULONG)b };
 
     return (LONG)BLITZ_ALIBJSR(TOK_strcomp2, rg);
+}
+
+static __attribute__((noinline)) LONG strcmpptr(const UBYTE *a BL_REG(a0),
+                                                const UBYTE *b BL_REG(a1))
+{
+    LONG alen = a ? ((const LONG *)a)[-1] : 0;
+    LONG blen = b ? ((const LONG *)b)[-1] : 0;
+    LONG d;
+    ULONG n;
+
+    if ((alen | blen) < 0)
+        return strcomp2(a, alen, b, blen);
+    d = blen - alen;                            /* > 0: the left is shorter */
+    n = d >= 0 ? (ULONG)alen : (ULONG)blen;
+    if (n != 0) {
+        do {
+            if (*a++ != *b++)                   /* CMPM.b (a1)+,(a0)+ */
+                return a[-1] < b[-1] ? -1 : 1;  /* BCS 'islt */
+        } while (--n != 0);
+    }
+    return d > 0 ? -1 : d != 0;
 }
 
 #define GT_I(p, v, f) ((p) > (v))
 #define LT_I(p, v, f) ((p) < (v))
 #define GT_F(p, v, f) FFP_CC_("gt", p, v, f)
 #define LT_F(p, v, f) FFP_CC_("lt", p, v, f)
-#define GT_S(p, v, f) (strcmpptr(p, v) > 0)
-#define LT_S(p, v, f) (strcmpptr(p, v) < 0)
+#define GT_S(p, v, f) (strcmpptr((const UBYTE *)(p), (const UBYTE *)(v)) > 0)
+#define LT_S(p, v, f) (strcmpptr((const UBYTE *)(p), (const UBYTE *)(v)) < 0)
 
 /* the scan loops: on while the pivot is COND than the element, the
    forward one with *i++ (CMP.x (a0)+,d0), the backward one with --j
@@ -237,8 +265,8 @@ SORT_FN(sortstring, ULONG, GT_S, LT_S, "r")
  * #unknown): the compiler passes the base of the array data in d0 and
  * pushes the end address (long) and the element type (word); the routine
  * reads them with MOVE.l -(a2),a1 / MOVE -(a2),d1.  Types: 1 byte, 2 word,
- * 5 float (mathffp SPCmp), 7 string (strcomplib $CE02 on the string
- * pointers), everything else (3 long, 4 quick) as signed longs.  The
+ * 5 float (mathffp SPCmp), 7 string (strcomplib $CE02's comparison on the
+ * string pointers, in the library), everything else (3 long, 4 quick) as signed longs.  The
  * original leaves a2 decremented by 6; the compiler does not use a2
  * afterwards.
  *
