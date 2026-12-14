@@ -124,3 +124,27 @@ cycles (`sort201`, budget 78024: 77248.6).
 Libraries for the coordinator's issues: stringfunclib (StripLead$), printlib
 (Str$ of a Quick and of a Float with Format), sortlib (string arrays),
 linklistlib (PushItem/PopItem).
+
+## binput and bzone
+
+No set-up: `Gameb(1)`, `MouseYSpeed` and `BlitzKey` (a Word, -1 without a
+key; `r$=BlitzKey` does not compile, "Can't Convert Types") behind the
+loops of binput, under its `BlitzKeys On` and `Mouse On`; `JFire(1)`,
+`JVert(1)`, `JHoriz(1)` and `AllFire` behind the loops of bzone (`; @rwe
+rizonejoylib`; `ReadJoyPad` is not in the task).
+
+| Loop | Port | Target | Ratio | Budget | Note |
+|------|------|--------|-------|--------|------|
+| `binput.gameb` | 3858.7 to 3859.2 | 2165.3 | 1.78 | 3901 | **behind**: gameiolib Gameb |
+| `binput.mouseyspeed` | 87.9 to 88.1 | 87.7 | 1.00 | 92 | |
+| `binput.blitzkey` | 198.5 to 198.7 | 195.6 | 1.02 | 204 | |
+| `bzone.jfire` | 377.9 to 378.1 | 185.2 | 2.04 | 385 | **behind**: rizonejoylib JFire |
+| `bzone.jvert` | 320.8 to 320.9 | 169.1 | 1.90 | 328 | **behind**: rizonejoylib JVert |
+| `bzone.jhoriz` | 403.4 to 403.6 | 149.2 | 2.71 | 411 | **behind**: rizonejoylib JHoriz |
+| `bzone.allfire` | 511.6 to 511.7 | 347.9 | 1.47 | 520 | **behind**: rizonejoylib AllFire |
+
+Existing lines before and after: binput at most +2.5 cycles (`joyb` 180.3,
+budget 178~4), bzone at most +3.3 (`zonemiss` 12157.9, budget 12278).
+
+Libraries for the coordinator's issues: gameiolib (Gameb), rizonejoylib
+(JFire, JVert, JHoriz, AllFire).
