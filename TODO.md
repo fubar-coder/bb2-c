@@ -916,6 +916,18 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
      of the compiler tests in the six files the host tests measure too;
      a diagnostic, no error). Details: openspec change `test-coverage`,
      design.md, task 7.4.
+  4. [ ] **TED and the libraries in the coverage configuration**
+     (openspec change `coverage-ted-libs`, design.md "The coverage run"):
+     the run of 2026-12-14 reached 343 of 435 functions of TED's sources
+     (core with its host tests 211 of 232) and 2124 of 2340 functions
+     (17 439 of 20 068 lines) of the measured libraries. Open: the
+     libraries with `__entrypoint` routines and debuglib are not
+     measured; the tests that fail in this configuration only
+     (`libs_emulator`'s register contracts kept by chance, the #1015 kind
+     of port defect in 14 programs; `examples_a500` out of memory;
+     `debugger_*` with TED's object buffer; two bug-orig tests that depend
+     on the libraries' layout); programs run from TED (Compile & Run)
+     are not measured.
 - [x] **a1200 and a600 on Amiga Forever's Workbench 3.1** done
   (2026-11-06; user decision: Amiga Forever 11 as the reference set, fewer
   dependencies): `default.uae`, `a600.uae` and the RTG variant use

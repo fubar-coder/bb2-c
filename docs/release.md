@@ -19,7 +19,7 @@ Each is its own piece of work, named here and not repeated. State of
 |---|---|---|
 | The `BUG(orig)` markers follow the issues (round rule (5), to be cleaned up) | before | done 2026-12-05: `5ff3649cc`, `f560b41b7`, `561ae65d7` |
 | #1280 (`inject track` reports blocks another task freed as left) | before (the user, 2026-12-13: #1280 before the release) | open |
-| `openspec/changes/coverage-ted-libs` (coverage of TED and the Blitz libraries) | directly before the release (the user, 2026-12-10: only directly before the release) | open: none of its 7 tasks is ticked |
+| `openspec/changes/coverage-ted-libs` (coverage of TED and the Blitz libraries) | directly before the release (the user, 2026-12-10: only directly before the release) | implemented (branch `coverage-ted-libs`, 2026-12-15); open points in `TODO.md` (Coverage, item 4) |
 | #1282 (run on a 1 MB Amiga 500) | answer B | closed |
 | #1367, #1309, #1335, #1315 | after the release (the user, 2026-12-13) | open, not part of this release |
 | `compilerlib-routine-linking` | after the release (answer E) | open, not part of this release |
