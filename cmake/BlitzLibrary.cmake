@@ -60,7 +60,7 @@ set(BLITZLIB_LD ${CMAKE_CURRENT_LIST_DIR}/../libs/blitzlib.ld)
 # blitzlib.h: the counter code would change their registers).  Without
 # gcov (change coverage-ted-libs, D2): a library of debuglib.c (its inline
 # assembler conflicts with the instrumentation) and a library with
-# __entrypoint routines (BLITZ_ENTRYPOINT: such a routine saves no
+# __entrypoint routines, for now (#1414; BLITZ_ENTRYPOINT: such a routine saves no
 # register, and the counter code of the routine and of the functions
 # inlined into it takes a6, which the register rule keeps)
 include(${CMAKE_CURRENT_LIST_DIR}/../shared/cov/cov.cmake)

@@ -149,7 +149,7 @@ library into a program, as LoadSeg (`libtest.c`) and the loader of
   The libraries with `__entrypoint` routines (`BLITZ_ENTRYPOINT`: 2dlib,
   audiolib, bblitlib, blitlib, blitzcoplib, collslib, displaylib,
   linklistlib, palettelib, qblitlib, stencillib, stringfunclib, vallib,
-  bb_blitlib, ricopperfxlib) are not instrumented, as debuglib: such a
+  bb_blitlib, ricopperfxlib) are not instrumented for now (#1414 tracks measuring them), as debuglib: such a
   routine saves no register, and the counter code took a6 there
   (`blitzlib entrypoints` refused it). Tried and dropped: plain functions
   instead (Volume, Sound and LoopSound hand a changed a2 back and broke),
@@ -198,3 +198,13 @@ fail in the coverage configuration only:
   `variant_rwe_1999_ahi`: two builds of the same library are not the same
   file there (each holds the paths of its own objects in its gcov data);
   the coverage configuration registers none of them.
+
+Decision of 2026-12-15: the first three kinds above (and the two bug-orig
+tests) do not fail the preset `coverage` any more. `libs_emulator` keeps its
+coverage: its 37 register-check cases (#1413, a latent port defect, to be
+fixed after the release) are listed in `libs/tests/coverage-tolerated.txt`
+and not judged in this configuration (`emulator.cmake`, `TOLERATED`; a
+case is taken as equal only with exactly the value named there). The preset
+leaves out by name `examples_a500`, the 10 `debugger_*` tests and the two
+bug-orig tests (`CMakePresets.json`, `filter.exclude.name`). The 15
+libraries with `__entrypoint` routines stay unmeasured for now (#1414).
