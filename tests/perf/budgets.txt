@@ -1126,6 +1126,13 @@
 # the original's form instead of a C function behind a thunk (#1396): from
 # five runs of ctest -R perf_bfns, fnswidth 316.0 -> 158.9 (323 -> 164):
 # 0.94 of the original.
+# ciatrklib's play routine with its loops over the four voices stepping
+# a voice pointer, a Paula register pointer and the DMA bit, and the tests
+# of mt_UpdateFunk and mt_CheckEfx inline in their callers (#1394): from
+# five runs of ctest -R perf_btrk, ciaint 4769.3 -> 3338.8 (spread 2.6,
+# 4770~10 -> 3339~6), playtracker 3332.0 -> 1877.3 (3369 -> 1900): 0.95
+# and 0.84 of the original. btrk.settle (the idle interrupt) unchanged
+# (1218.9 to 1226.2).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1521,8 +1528,8 @@ bstr.pushpop                  267      261.7  PushItem ll() : PopItem ll()
 bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
-btrk.ciaint               4770~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
-btrk.playtracker             3369     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
+btrk.ciaint                3339~6     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
+btrk.playtracker             1900     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
 btrk.trackplay              17046    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
