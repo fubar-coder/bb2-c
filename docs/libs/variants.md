@@ -46,6 +46,17 @@ D11). It is free in every variant, in the CD's number lists
 `variants/bb2-2.10/userlibs/testlib/testlib.obj`, checked in its build
 step against the default `acidlibs` and `deflibs`.
 
+Library **115** is `bb2mullib` (`libs/acidlibs/bb2mullib.c`,
+`LIB_bb2mullib` in `bb2-2.10/libnums.h`; #1036, OpenSpec change
+`original-products-commands`): the functions `QMulBB2` and `LMulBB2`,
+the products of the original lmullib, in `acidlibs` of every variant. It
+is free in the CD's number lists, in AmiBlitz 2.42's
+(`libnums_by_num.bb2`) and AmiBlitz3's lists (`libnums.ab3`,
+`sorted_libnums.ab3`) and in every library file under `archive/` and of
+AmiBlitz3. 165 and 166, free in the CD's lists, are nMemoryLib and
+nStringLib of AmiBlitz 2.42 and AmiBlitz3's `utilLibs`; 77 and 97 are
+named in `sorted_libnums.ab3`.
+
 **Userlibs** of a variant: `libs/userlibs/DIR/NAME.c` →
 `build/amiga/variants/VARIANT/userlibs/DIR/NAME.obj` (for
 `blitz2:userlibs/DIR/`). `libs/userlibs/rwe/`: the libraries of Red When

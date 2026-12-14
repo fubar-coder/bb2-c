@@ -1319,7 +1319,8 @@ intended differences of fixed original bugs are listed in
 same for an RWE userlib, `rwe_declarations_NAME`, with
 `libs/userlibs/rwe/NAME.declarations-intended.txt`) and the
 instruction comparison (`asmcmp_*`: the routines of runerrlib, debuglib,
-dhandlerlib, memacclib that remained in assembler against the originals of the CD,
+dhandlerlib, memacclib that remained in assembler, and bb2mullib's copies of
+lmullib's longmult and quickmult (#1036), against the originals of the CD,
 with `objdump` of the toolchain; `refcheck asm`,
 [`tools/refcheck`](../tools/refcheck/README.md); only routines still
 equal to the original are listed, a fix that changes one removes it
@@ -1350,7 +1351,7 @@ makes it from a compiler and its libraries the way blitz2 builds it for
 the editor) must equal `tests/data/ted-tokens.txt` with the CD's compiler and
 libraries (`tokens_cd`, skipped without the CD), and with the ones built here
 it must equal it plus the 127 entries of `tests/data/literallib-tokens.txt`
-(`tokens_port`); `tokens_broken` checks that a missing library is noticed.
+and the 2 of `tests/data/bb2mullib-tokens.txt` (`tokens_port`); `tokens_broken` checks that a missing library is noticed.
 `rwe_residents_check_broken`: the comparison of two residents
 (`tools/blitzres/check.cmake`) notices other contents. The libraries'
 shadow headers of the NDK (`cmake/ndk-calls.cmake`,
@@ -1583,8 +1584,15 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
 ### Libraries
 
 The test program `libs/tests/libs_tests` (snitch, m68k) runs the test
-programs of the libraries: `libtest` (`ldivlib`, `lmullib`), the six
+programs of the libraries: `libtest` (`ldivlib`, `lmullib`; `compilerlib`
+and `bb2mullib`, which have no original, in the C set only), the six
 `systest*` programs and one program per RWE userlib (`libs/tests/rwe/`).
+`libtest bb2mullib` (#1036) names its routines `$CA00` and `$CA01` like
+lmullib's quickmult and longmult, whose original code they are, so its
+blocks (`KEY [fixed #1036]`) must equal the `[orig]` blocks of
+`libtest_lmullib`: `libtest_bb2mullib_orig` checks it
+(`libs/tests/blocks-same.cmake`; with ldivlib's blocks
+`libtest_bb2mullib_orig_broken` fails).
 A program loads **one** library set like the compiler does and writes
 every observation (a result, a register, a buffer) as a case; the cases
 are compared with the expected data in `libs/tests/expected/NAME.txt`
@@ -2900,6 +2908,13 @@ cycle values do not depend on the host's load or on what else runs
   libraries and the library's reference. Such a program is not in
   `perf.pass`; its targets come from its own pass (`perf_bbblit.pass`,
   tag `orig`) after the reference build (`ctest -R rwe_refbuild`).
+  `bmulbb2` measures `LMulBB2` and `QMulBB2` (bb2mullib, #1036) with the
+  inputs of `bmath.lmul` and `bmath.qmul`. Its header line `; @port-only`
+  marks a program that calls commands only the port has: it is tokenised
+  with the token list of this build's compiler and libraries and is not in
+  `perf.pass` (`perf-original` could not compile it); the targets of its
+  loops are the original's equivalent loops, here the operator `*` of
+  `bmath.lmul` and `bmath.qmul`, as `budgets.txt` says.
   `bstc` measures the S404 decruncher of `ristcdecrunchlib` (shared with
   `ristonecrackerlib`) on real data: one `STCDecrunch` of ancient's
   `test_C1.pack410` (152089 bytes of text) per loop, and the call on a

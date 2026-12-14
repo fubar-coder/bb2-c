@@ -15,6 +15,11 @@
 #             the bytes at OFFSET (hexadecimal EXPECT) replaced (REPLACE),
 #             the target of a loop is then the original with that fix; the
 #             copy is made by tools/bytepatch, which refuses other bytes
+#             a header line "; @port-only" marks a program that calls
+#             commands only the port has (bb2mullib, #1036): tokenised with
+#             the token list of this build's compiler and libraries, not in
+#             perf.pass (perf-original cannot compile it), the targets of
+#             its loops taken from the original's equivalent
 #   budgets.txt the budgets: the highest allowed cycles per call of each
 #             command, and the original's value as the target
 #   perf.cmake  the test script: corpusrun pass --observe, then results perf
@@ -62,11 +67,27 @@ foreach(b IN LISTS bas)
 	endif()
 	file(STRINGS ${b} rwe REGEX "^; @rwe ")
 	file(STRINGS ${b} patch REGEX "^; @orig-patch ")
+	file(STRINGS ${b} portonly REGEX "^; @port-only")
 	if(patch)
 		string(REGEX MATCH "@orig-patch ([^(]+)" patch "${patch}")
 		string(STRIP "${CMAKE_MATCH_1}" patch)
 	endif()
 	set(tok ${TED_TOKENS})
+	if(portonly)
+		if(rwe)
+			message(FATAL_ERROR "perf: ${b}: @port-only and @rwe")
+		endif()
+		set(perf_${name}_PORT_ONLY ON)
+		set(tok ${PERF_SRC}/${name}-tokens.txt)
+		add_custom_command(OUTPUT ${tok}
+			COMMAND ${CMAKE_COMMAND} -E make_directory ${PERF_SRC}
+			COMMAND ${BBSRC} tokens -o ${tok} $<TARGET_FILE:blitz2-compiler> ${BLITZ2_DIR}/acidlibs
+				${BLITZ2_DIR}/deflibs
+			DEPENDS ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs blitz2-compiler ${BBSRC} host_tools
+			COMMENT "perf ${name}: token list of this build"
+			VERBATIM)
+		list(APPEND perf_rwe_deps acidlibs deflibs)
+	endif()
 	if(rwe)
 		string(REGEX MATCH "@rwe (.+)$" rwe "${rwe}")
 		separate_arguments(rwe UNIX_COMMAND "${CMAKE_MATCH_1}")
@@ -214,7 +235,7 @@ set(perf_all)
 set(perf_all_data "")
 foreach(src IN LISTS perf_sources)
 	get_filename_component(prog ${src} NAME_WE)
-	if(NOT DEFINED perf_${prog}_RWE_DIR)
+	if(NOT DEFINED perf_${prog}_RWE_DIR AND NOT perf_${prog}_PORT_ONLY)
 		list(APPEND perf_all ${src})
 		string(APPEND perf_all_data "${perf_${prog}_DATA}")
 	endif()

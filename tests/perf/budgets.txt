@@ -998,6 +998,15 @@
 # from two runs of perf_bpoly.pass with the tag orig: 237158.0, 213305.7,
 # 237177.9, 24870.9; the port is 1.80, 1.77, 1.80 and 2.25 times the
 # original (reports/step4.md).
+# bmulbb2 (new, original-products-commands task 4.2, #1036): LMulBB2 and
+# QMulBB2 with the inputs of bmath.lmul and bmath.qmul, from two runs:
+# 383.2 and 383.3, 434.7 and 434.8. The program is "; @port-only" (the CD's
+# libraries have no bb2mullib), so the targets are the original's operator
+# of bmath.lmul and bmath.qmul (perf-original); the routines are the
+# original's longmult and quickmult instruction for instruction
+# (asmcmp_bb2mullib); the measurements are 0.3 and 0.8 cycles (below 0.2
+# %) above the targets, which come from another program (bmath, with its
+# own empty loop subtracted).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1279,6 +1288,9 @@ bmod.settle                     5          -  the guard: a loop right after the 
 bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
 bmod.playmed                9784~7     9951.0  PlayMed
 bmod.vblfx                  4149~8   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmulbb2.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
+bmulbb2.lmulbb2               391      383.0  c=LMulBB2(a,b) (the target: the original's c=a*b, bmath.lmul)
+bmulbb2.qmulbb2               443      434.0  q3=QMulBB2(q1,q2) (the target: the original's q3=q1*q2, bmath.qmul)
 bpoly.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bpoly.bitmappoly3          430178   237158.0  BitMapPoly 3,&tr(0),5 (a triangle of 210 lines, 3 planes)
 bpoly.bitmappoly4          380273   213305.7  BitMapPoly 4,&qd(0),3 (a quadrangle of 180 lines)

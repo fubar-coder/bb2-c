@@ -10,7 +10,7 @@
  * (design D6 of the openspec change libs-tests-capture: 41 458 random
  * 32-bit results are as hex nobody reads, and nearly incompressible).
  *
- *   libtest LIB DIR NAME [ROUNDS]     the cases to DIR/NAME.txt
+ *   libtest LIB DIR NAME [ROUNDS [AS]]     the cases to DIR/NAME.txt
  *
  * Inputs: all pairs of a list of edge values in d0/d1, plus ROUNDS
  * (default 20000) pseudo random pairs (fixed seed, reproducible), as
@@ -18,6 +18,14 @@
  * (check "limit d0") and the steps of its normalisation ("norm d0").
  * compilerlib's 48.16 routines (from $D603: two register pairs) are not
  * in these cases: libtest_q48.c checks them against exprarith.c.
+ * AS (a list of names, separated by commas): the names of the routines in
+ * the cases instead of their tokens or forms, e.g. "$CA00,$CA01" for
+ * bb2mullib (#1036), whose QMulBB2 and LMulBB2 are the original
+ * lmullib's quickmult and longmult: its blocks then have the checksums of
+ * lmullib's [orig] blocks (libs/tests/CMakeLists.txt checks it).
+ * Kept registers ("lost registers", after the blocks): compilerlib's
+ * routines (their contract is longmult's and longdiv's) and the functions
+ * of a command library (bb2mullib: d2-d7, a0-a3 and a6 marked).
  * Output: one line per routine; exit 0 if the library loads, its cases
  * are written and (compilerlib) the 48.16 routines agree.
  */
@@ -45,6 +53,7 @@ struct lib {
     int n;                      /* routines found */
     APTR code[MAXR];            /* routine address per entry/form */
     char what[MAXR][24];
+    int forms;                  /* routines of statement/function forms */
     UWORD tok[MAXR];            /* a nullsub's token (else 0) */
     ULONG lost[MAXR];           /* compilerlib: the registers changed */
 };
@@ -85,6 +94,7 @@ static int scan(struct lib *l)
                     l->code[l->n] = (APTR)L(p + 4);
                     l->tok[l->n] = 0;
                     sprintf(l->what[l->n++], "#%d form %d", tok, form);
+                    l->forms++;
                 }
                 p += 12;
                 form++;
@@ -107,7 +117,7 @@ static int load(struct lib *l, const char *name)
         return 0;
     }
     l->base = (UBYTE *)BADDR(l->seg) + 4;
-    l->n = 0;
+    l->n = l->forms = 0;
     if (scan(l) <= 0) {
         printf("%s: no routines found\n", name);
         UnLoadSeg(l->seg);
@@ -156,9 +166,11 @@ static ULONG rnd(void)
     }
 }
 
-/* compilerlib (#1178): the registers d2-d7, a0-a3 and a6 get marks before
-   each call, and the ones a call changed are collected in lost (bit 0-7
-   d0-d7, 8-14 a0-a6): its contract is longmult's and longdiv's */
+/* compilerlib (#1178) and the functions of a command library: the
+   registers d2-d7, a0-a3 and a6 get marks before each call, and the ones
+   a call changed are collected in lost (bit 0-7 d0-d7, 8-14 a0-a6):
+   compilerlib's contract is longmult's and longdiv's, a function keeps at
+   least a3-a6 (the register rule) */
 static int marks;
 static ULONG lost;
 
@@ -194,7 +206,7 @@ int main(int argc, char **argv)
     static struct lib a;
     long rounds = argc > 4 ? atol(argv[4]) : 20000;
     char vec[24];
-    int i, q48 = 0;
+    int i, q48 = 0, q48lib;
 
     if (argc < 4) {
         printf("usage: libtest LIB DIR NAME [ROUNDS]\n");
@@ -203,8 +215,20 @@ int main(int argc, char **argv)
     if (!load(&a, argv[1]))
         return 20;
     seed = 0x1234567;           /* the same inputs in every run */
-    marks = W(a.base + 0x0e) == 0xd600;
-    if (marks) {
+    q48lib = W(a.base + 0x0e) == 0xd600;
+    marks = q48lib || a.forms;
+    if (argc > 5) {             /* AS: the names of the routines */
+        const char *p = argv[5];
+        for (i = 0; i < a.n && *p; i++) {
+            int k = 0;
+            while (*p && *p != ',' && k < (int)sizeof a.what[i] - 1)
+                a.what[i][k++] = *p++;
+            a.what[i][k] = 0;
+            if (*p == ',')
+                p++;
+        }
+    }
+    if (q48lib) {
         /* compilerlib: the 48.16 routines first (their own inputs), then
            the cases of the others */
         q48 = libtest_q48(a.code, a.tok, a.n);
@@ -240,13 +264,13 @@ int main(int argc, char **argv)
             a.lost[i] = lost;
     }
     cap_blocks(0);
-    if (marks)                          /* compilerlib: the kept registers */
+    if (marks)                          /* the kept registers */
         for (i = 0; i < a.n; i++) {
             cap_routine(a.what[i]);
             cap_num("lost registers", NULL, a.lost[i]);
         }
     /* ldivlib: its paths' limits; compilerlib (#1178) the same inputs */
-    if (W(a.base + 0x0e) == 0xcb00 || marks) {
+    if (W(a.base + 0x0e) == 0xcb00 || q48lib) {
         for (i = 0; i < a.n; i++) {
             unsigned x, y, sg;
             cap_routine(a.what[i]);
