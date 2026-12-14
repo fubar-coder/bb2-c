@@ -46,15 +46,6 @@ notRows:
     reason: "Not a bug of the original but an extension of the port: the mouse wheel scrolls the text (the original ignores it); described on Editor under \"The mouse wheel\"."
 
 rows:
-  - issue: 1
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "An inline assembler expression of 240 characters or more in a macro or include is freed correctly; the original freed it with a wrong size."
-    short: "An inline assembler expression of 240 characters or more in a macro or include is freed with its right size."
-    page: language
-    anchor: inline-assembler
   - issue: 3
     severity: 5
     topic: "Compiler"
@@ -119,15 +110,6 @@ rows:
     short: "An exponent after a fraction of 0, as in `1.0e5`, is applied."
     page: expressions
     anchor: float-literals
-  - issue: 13
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "A number without a fraction in a Quick calculation, such as `q=1.0`, is a Quick constant; the original converted a float at run time (same value, longer code)."
-    short: "A number without a fraction in a Quick calculation, such as `q=1.0`, is a Quick constant."
-    page: expressions
-    anchor: numbers
   - issue: 14
     severity: 5
     topic: "Compiler"
@@ -281,15 +263,6 @@ rows:
     short: "When the larger buffers cannot be allocated, the compile ends with the out of memory notice."
     page: running-blitz2
     anchor: out-of-memory-during-a-compile
-  - issue: 34
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "The constant list of a resident ends inside the resident; the original's last constant pointed behind it, and every compile freed foreign memory."
-    short: "The constant list of a resident ends inside the resident."
-    page: language
-    anchor: residents
   - issue: 35
     severity: 5
     topic: "Compiler"
@@ -317,15 +290,6 @@ rows:
     short: "A count of 0 emits nothing and a negative count is \"Illegal Constant\"."
     page: language
     anchor: dcb-count
-  - issue: 38
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "IncBin"
-    text: "`IncBin` releases its file or directory after an error; the original kept it in use."
-    short: "Releases its file or directory after an error."
-    page: language
-    anchor: paths-and-include-files
   - issue: 39
     severity: 4
     topic: "Compiler"
@@ -7980,24 +7944,6 @@ rows:
     short: "A macro line ending in `End` keeps the rest of the macro and of the calling line, as in AmiBlitz3."
     page: language
     anchor: macro-end-line
-  - issue: 969
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "Even, Ds"
-    text: "Pad bytes from `Even`, alignment and `Ds` are zero; the original filled them with random bytes."
-    short: "Pad bytes from `Even`, alignment and `Ds` are zero."
-    page: compiled-programs
-    anchor: the-executable
-  - issue: 970
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "CREATE RESIDENT writes the same file each time, with unused bytes zero; the original wrote bytes it never set."
-    short: "CREATE RESIDENT writes the same file each time, with unused bytes zero."
-    page: language
-    anchor: residents
   - issue: 971
     severity: 5
     topic: "Compiler"
@@ -8476,15 +8422,6 @@ rows:
     short: "A shape too large for its size fields stops with \"Shape too Big\"; size 0 with \"Illegal Shape Size\"."
     page: libraries/commands/shapeslib
     anchor: shape-too-big
-  - issue: 1048
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "TokeJsr, ALibJsr"
-    text: "Without runtime error checking, `TokeJsr` and `ALibJsr` call a routine with an error check directly; the original went through an extra 8-byte stub."
-    short: "Without runtime error checking, call a routine with an error check directly."
-    page: compiled-programs
-    anchor: the-executable
   - issue: 1049
     severity: 5
     topic: "Compiler"
@@ -9016,15 +8953,6 @@ rows:
     short: "A library file whose relocation data holds no entries is loaded as a library without relocations."
     page: running-blitz2
     anchor: loading-the-libraries
-  - issue: 1184
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "The last word of the code in an executable is zero when the code has an odd number of words; the original took it from behind its own memory, so under a memory checker the same source gave different executables."
-    short: "The last word of the code in an executable is zero when the code has an odd number of words."
-    page: compiled-programs
-    anchor: the-executable
   - issue: 1208
     severity: 5
     topic: "Compiler"
@@ -9081,24 +9009,6 @@ rows:
     short: "A negative base with a whole odd exponent gives a negative power: `(-2)^3` is -8."
     page: libraries/commands/mathtranslib
     anchor: power-negative-base
-  - issue: 1203
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "Macro"
-    text: "A compile error on a line that came from a macro frees the memory of the expanded line; the original kept it until the next compile, in a nested macro the outer line's for good."
-    short: "A compile error on a line that came from a macro frees the memory of the expanded line."
-    page: language
-    anchor: macros
-  - issue: 1204
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: "Macro"
-    text: "A line in the debugger's direct mode that used a macro frees the memory of the expanded line once it is compiled; the original kept it until the next macro or compile, for good if blitz2 ended first."
-    short: "A direct-mode line that used a macro frees the memory of the expanded line once compiled."
-    page: language
-    anchor: macros
   - issue: 1202
     severity: 1
     topic: "Compiler"
@@ -9279,15 +9189,6 @@ rows:
     short: "More than 32 nested CNIF or CSIF blocks are \"CNIF/CSIF Nested too Deep\"."
     page: language
     anchor: cnif-nested-too-deep
-  - issue: 1270
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "In a line typed in the debugger's direct mode, a blank line, a `:`, a label or an assembler instruction compiles to nothing; the original wrote the rest of the line over the end of the program and ran the previous line again, or crashed."
-    short: "A blank line, label or assembler line in direct mode compiles to nothing."
-    page: language
-    anchor: statements
   - issue: 1272
     severity: 5
     topic: "Compiler"
@@ -9297,15 +9198,6 @@ rows:
     short: "A string comparison in a printed argument after another string keeps its type."
     page: expressions
     anchor: expressions-and-statements
-  - issue: 1273
-    severity: 5
-    topic: "Compiler"
-    library: "Compiler"
-    command: ""
-    text: "With Create Debug Info for Executable Files, the executable's symbols are only the labels; the original also wrote every constant of the program and its residents, with a value that changed from compile to compile."
-    short: "Debug info holds only the labels, not every constant with a random value."
-    page: compiled-programs
-    anchor: the-executable
   - issue: 1354
     severity: 5
     topic: "Compiler"
