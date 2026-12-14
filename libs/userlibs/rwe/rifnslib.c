@@ -1142,46 +1142,36 @@ static void BLITZ_ROUTINE prefs_c(UWORD p BL_REG(d0), UWORD c BL_REG(d1))
     fns.textprefs2 = (UBYTE)p;
 }
 
-/* FNSHeight/FNSWidth/FNSUnderline: the word at `off` of the font header,
-   -1 if the slot has none */
-static ULONG fontword(ULONG n, int off)
-{
-    const UBYTE *font = (const UBYTE *)fns.font_add[n & 15];
-
-    if (FH(font)->id != FNSID)
-        return (ULONG)-1;
-    return *(const UWORD *)(font + off);
-}
-
-/**
- * @brief FNSHeight(fontnum): the height of a font.
- * @param n  d0: the slot (& 15)
- * @return d0.w: the height, -1 if the slot has no FNS font
- */
-static ULONG BLITZ_ROUTINE height_c(ULONG n BL_REG(d0))
-{
-    return fontword(n, offsetof(struct fnshead, height));
-}
-
-/**
- * @brief FNSUnderline(fontnum): the underline offset of a font.
- * @param n  d0: the slot (& 15)
- * @return d0.w: the offset, -1 if the slot has no FNS font
- */
-static ULONG BLITZ_ROUTINE underline_c(ULONG n BL_REG(d0))
-{
-    return fontword(n, offsetof(struct fnshead, underpos));
-}
-
-/**
- * @brief FNSWidth(fontnum): the width of a font in pixels (16, 32, 48, 64).
- * @param n  d0: the slot (& 15)
- * @return d0.w: the width, -1 if the slot has no FNS font
- */
-static ULONG BLITZ_ROUTINE width_c(ULONG n BL_REG(d0))
-{
-    return fontword(n, offsetof(struct fnshead, width));
-}
+/* FNSHeight, FNSUnderline and FNSWidth: the word at 4, 8 or 6 of the
+   font header of slot n & 15, -1 if the slot has no FNS font.
+   Assembler entries for speed (#1396): the C function behind a thunk was
+   1.87 times the original's time; without the thunk GCC takes d1 for the
+   mask (which these entries keep, as the original) and addresses font_add
+   absolutely.  The original's code but for the index: ADD.w twice and
+   (a0,d0.w) instead of LSL.l #2 and ADD.l d0,a0.  They change d0/a0 as
+   the original; d0's upper word is 0 (AND.l) unless the result is -1. */
+static_assert(offsetof(struct fnshead, height) == 4);
+static_assert(offsetof(struct fnshead, underpos) == 8);
+static_assert(offsetof(struct fnshead, width) == 6);
+#define FNSWORD_(entry, off)                                                \
+"   .globl  _" #entry "\n"                                                  \
+"_" #entry ":\n"                                                            \
+"   and.l   #15,d0\n"                                                       \
+"   add.w   d0,d0\n"                                                        \
+"   add.w   d0,d0\n"                                                        \
+"   lea     _fns+0x52(pc),a0\n"           /* font_add */                    \
+"   move.l  0(a0,d0.w),a0\n"                                                \
+"   cmp.l   #0x464e532e,(a0)\n"           /* FNSID */                       \
+"   bne.s   9f\n"                                                           \
+"   move.w  " #off "(a0),d0\n"                                              \
+"   rts\n"
+BLITZ_ASM_BLOCK(fontwords,
+FNSWORD_(_fnsheight, 4)
+FNSWORD_(_fnsunderline, 8)
+FNSWORD_(_fnswidth, 6)
+"9: moveq   #-1,d0\n"
+"   rts");
+#undef FNSWORD_
 
 /**
  * @brief FNSClip xmin,ymin,xmax,ymax: the clipping zone; x rounded down to 16.
@@ -1405,9 +1395,6 @@ BLITZ_THUNK(_fnsclipoutputset, clipoutput_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_fnsink, ink_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_fnsprefs, prefs_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_fnsprefs2, prefs2_c, "d0-d1/a0-a1");
-BLITZ_THUNK(_fnsheight, height_c, "d1/a0-a1");
-BLITZ_THUNK(_fnsunderline, underline_c, "d1/a0-a1");
-BLITZ_THUNK(_fnswidth, width_c, "d1/a0-a1");
 BLITZ_THUNK(_fnsclipset, clipset_c, "d0-d1/a0-a1");
 BLITZ_THUNK(_fnslength, length_c, "d1/a0-a1");
 BLITZ_THUNK(_fnslength2, length2_c, "d1/a0-a1");

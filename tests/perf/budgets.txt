@@ -1122,6 +1122,10 @@
 # original's form, currsp read PC-relative, the stack entry {current item,
 # array} (#1405): from five runs of ctest -R perf_bstr, pushpop 288.6 ->
 # 260.6 (295 -> 267): 1.00 (0.996) of the original.
+# rifnslib's FNSHeight, FNSUnderline and FNSWidth as assembler entries in
+# the original's form instead of a C function behind a thunk (#1396): from
+# five runs of ctest -R perf_bfns, fnswidth 316.0 -> 158.9 (323 -> 164):
+# 0.94 of the original.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1209,7 +1213,7 @@ bfns.emptylong                  3          -  the empty loop again, 150000 itera
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
 bfns.shadowprint           197963   255150.9  FNSShadowPrint 0,8,100,t$ (32 characters, 3 planes)
-bfns.fnswidth                 323      169.1  c=FNSWidth(0)
+bfns.fnswidth                 164      169.1  c=FNSWidth(0)
 bfns.fnsclipped             48822    69438.2  FNSPrint 0,8,100,t$ under FNSClip 48,103,256,106 (both x edges crossed, the rows from 103 inside)
 bfx.emptylong                   3          -  the empty loop again, 150000 iterations (the subtraction)
 bfx.zoomx2                 466175   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
