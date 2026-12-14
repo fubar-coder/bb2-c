@@ -1,12 +1,17 @@
 # The licences of the code linked into the programs (task 1.4, D9)
 
-2026-12-13, build `build/amiga` of the worktree of `first-release`
-(main `e7dca146b` plus the hdftool commits, which do not touch the
-programs), toolchain `m68k-amigaos-gcc (AmigaDev 16.2-rc28) 16.2.1b` in
-`/opt/m68k-amigaos-gcc-16.2-rc28`. Read from the link maps
-`build/amiga/programs/ted/ted.map` and
-`build/amiga/programs/blitz2/blitz2-compiler.map` (sections `LOAD` and
-"Archive member included"); `blitz2` (the launcher) has no map.
+2026-12-14, build `build/amiga` of main `dc4dce411`, toolchain
+`m68k-amigaos-gcc (AmigaDev 16.2-rc28) 16.2.1b` in
+`/opt/m68k-amigaos-gcc-16.2-rc28`. The programs in the release packages
+(`cmake/release/pack.cmake`, inputs `blitz2`, `ted`, `defaultdbug` on the
+work disk, `blitz2-compiler` on the Extras disk and in the LHA) are read
+from their link maps `build/amiga/programs/ted/ted.map`,
+`build/amiga/programs/blitz2/blitz2-compiler.map` and
+`build/amiga/programs/defaultdbug/defaultdbug.map` (the `LOAD` lines and
+the section "Archive member included"); `blitz2` (the launcher) has no
+map. The other files of the packages (`acidlibs`, `deflibs`, userlibs)
+are data made from this repository's sources, not linked programs.
+`tedstub-c`, a test program, is not staged.
 
 ## The inputs of the links
 
@@ -27,9 +32,24 @@ Every other input is this repository's code (GPL-3.0-or-later with
 `RUNTIME-LIBRARY-EXCEPTION`): the objects of `programs/ted`,
 `programs/blitz2`, `shared/edstub`, `shared/xtra`, `shared/ab3job`,
 `shared/filereq`, the archives `programs/blitz2/libblitz2_core.a` and
-`programs/ted/libtedcore.a` (31 members taken in `ted`), and the LTO
+`programs/ted/libtedcore.a` (31 members taken in `ted` and in `blitz2-compiler`: 21 of the first, 10 of the second), and the LTO
 partitions `/tmp/cc*.ltrans*.o` (the link-time optimised code of those
 objects).
+
+`defaultdbug` (the C debugger module, `programs/defaultdbug`, change
+`debugger-c-port`) is linked with `-nostdlib -nostartfiles`
+(`programs/defaultdbug/CMakeLists.txt`) and `-lgcc`. Its map has the
+`LOAD` lines of two objects (`programs/defaultdbug/src/main.c`,
+`src/core/dbgcore.c`) and of `libgcc.a`, and no section "Archive member
+included": the linker took no member of any archive. Every input section
+of `.text`, `.data` and `.bss` in the map belongs to one of the two
+objects. Both are this repository's code, so the 12164 bytes of
+`defaultdbug` contain no toolchain code at all (the `memset` and `memcpy`
+in its map are defined in `main.c`). `libgcc.a` is searched for the
+multiply and divide helpers but supplies nothing now; should a later
+change pull a member in, it is under the GCC Runtime Library Exception
+like the `libgcc` members of `ted` (below), and the map would then show
+it.
 
 `blitz2` (the launcher, `programs/blitz2/launcher/`) is linked with
 `-nostartfiles -nostdlib` (`programs/blitz2/CMakeLists.txt`): only
@@ -65,7 +85,30 @@ function offsets and registers of the OS), not code of a linked library;
 they are named here so that the user can see they were looked at. Nothing
 of the NDK's link libraries (`libamiga.a`) is linked.
 
-`defaultdbug` (task 2.5) is compiled by the port's `blitz2-compiler` from
-`archive/sources/dhandler-2.10/` with the port's `acidlibs` and `deflibs`
-(this repository's code, GPL-3.0-or-later with the runtime exception);
-no toolchain code is in it.
+`defaultdbug` is not compiled from `dhandler.bb2` any more (the report of
+2026-12-13 assumed that); the release stages the C module (`cmake/release.cmake`,
+`release_dbug` = `$<TARGET_FILE:defaultdbug>`). `dhandler.bb2` is only
+compiled by the test `dhandler_bb2_compile`.
+
+## How the members were determined
+
+`ted.map` and `blitz2-compiler.map` have the section "Archive member
+included" (the `-Wl,-Map` of `programs/blitz2/CMakeLists.txt`); the
+members above are its lines, the count of the repository's own archives
+is the number of distinct `libblitz2_core.a(...)` and `libtedcore.a(...)`
+entries. The toolchain members are the same as in the report of
+2026-12-13. `defaultdbug.map` has no such section, which `ld` omits when
+no archive member is taken. To make sure, a one-off link with the command
+of `ninja -t commands programs/defaultdbug/defaultdbug` plus
+`-Wl,--trace` was run into the scratchpad (the build was not changed):
+`--trace` named only the two objects and `libgcc.a` as opened files and no
+`libgcc.a(member.o)`, and the result was byte-identical (`cmp`) to
+`build/amiga/programs/defaultdbug/defaultdbug`.
+
+## Result
+
+Nothing linked into any program of the release packages is
+GPL-3-incompatible or of unclear licence. Open: the licence texts of the
+toolchain were not re-read for this update; the statements are those of
+the report of 2026-12-13 (libnix README and `Product-Info`, GCC Runtime
+Library Exception 3.1), applied to unchanged member lists.
