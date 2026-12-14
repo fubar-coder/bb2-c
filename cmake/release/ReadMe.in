@@ -145,8 +145,9 @@ Install-Shell, DrawerIcon and their icons) are not copied into it.
    Blitz2: at once and adds the assign to S:User-Startup (the
    Installer's own entry), so that Blitz2: is there at every start.
 
-   Install was not tested in an emulator to its end (the Installer
-   cannot run unattended there); Install-Shell was.
+   Install and Install-Shell were tested to their end by hand in an
+   emulator on AmigaOS 3.1; Install-Shell also runs in the automatic
+   tests.
 
 2. The AmigaDOS script Install-Shell, for every AmigaOS from 1.3 on,
    started in a Shell (or CLI) from the drawer that holds the files
