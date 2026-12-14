@@ -20,7 +20,7 @@ The build SHALL provide a target `release-packages` that is not part of the defa
 - **THEN** `build/amiga/release/` holds the work disk ADF, the Extras disk ADF and the LHA archive of the version, each with a `.sha256` file next to it
 
 ### Requirement: Only what this repository builds without a fetch
-The packages SHALL contain only files built or held by this repository without `cmake/fetch-originals.cmake` (the source of `defaultdbug` is held in git, `archive/sources/dhandler-2.10/`): no file under a fetched directory of `archive/`, no file built from fetched material, and no file of the CD "Ultimate Blitz Basic 2.1". The release target SHALL fail when an input file of the staging lies under a fetched directory.
+The packages SHALL contain only files built or held by this repository without `cmake/fetch-originals.cmake` (`defaultdbug` is built from `programs/defaultdbug/`): no file under a fetched directory of `archive/`, no file built from fetched material, and no file of the CD "Ultimate Blitz Basic 2.1". The release target SHALL fail when an input file of the staging lies under a fetched directory.
 
 #### Scenario: A clean clone
 - **WHEN** the release target runs in a fresh clone in which `cmake/fetch-originals.cmake` never ran
@@ -31,7 +31,7 @@ The packages SHALL contain only files built or held by this repository without `
 - **THEN** the target fails with a message that names the file
 
 ### Requirement: The work disk
-The work disk SHALL hold, in its root, the files a session with the editor reads and the files of the installation: `blitz2`, `ted`, `acidlibs` and `deflibs` of the default variant, `defaultdbug` built from `archive/sources/dhandler-2.10/`, an empty drawer `userlibs`, `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION`, `ReadMe`, `Install` (the Installer script), `Install-Shell` (the AmigaDOS script) and the icons `Disk.info`, `blitz2.info`, `ReadMe.info`, `Install.info` and `Install-Shell.info`.
+The work disk SHALL hold, in its root, the files a session with the editor reads and the files of the installation: `blitz2`, `ted`, `acidlibs` and `deflibs` of the default variant, `defaultdbug` built from `programs/defaultdbug/`, an empty drawer `userlibs`, `LICENSE`, `RUNTIME-LIBRARY-EXCEPTION`, `ReadMe`, `Install` (the Installer script), `Install-Shell` (the AmigaDOS script) and the icons `Disk.info`, `blitz2.info`, `ReadMe.info`, `Install.info` and `Install-Shell.info`.
 
 #### Scenario: A compile from the editor needs only the work disk
 - **WHEN** the list of files of the work disk is read
