@@ -1714,34 +1714,6 @@ UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp)
     return sub;
 }
 
-static void linklibgroup(UBYTE *buf, struct node **tail, UWORD group);
-
-/* blitz2.s:6322 loadlibgroup - load a group of libraries!
-   d0=len, d1=name; return d0=address */
-APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group)
-{
-    BPTR fh;
-    UBYTE *buf;
-
-    if (!len)
-        return NULL;
-    fh = Open(name, MODE_OLDFILE);
-    if (!fh)
-        return NULL;
-    buf = doallocmem(len, MEMF_PUBLIC);
-    if (!buf) {
-        /* Fixed (#369): out of memory - the group is left out, with the
-           notice, as a group that cannot be opened (len > 0 here) */
-        Close(fh);
-        nomemnote();
-        return NULL;
-    }
-    Read(fh, buf, len);
-    Close(fh);
-    linklibgroup(buf, tail, group);
-    return buf;
-}
-
 /* the libraries of a BigLib image buf (each file: its length, then the
    hunk contents; a length 0 ends it) linked in after *tail, their
    records (structs.h, librec) in their hunk headers (part of

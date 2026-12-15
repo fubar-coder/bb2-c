@@ -181,12 +181,6 @@ UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp);
    library (eval.c, function). */
 UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 
-/* 6322 load a group file (len bytes, name; group LIBG_* for the records
-   of its libs) into one buffer, link its libs after *tail (asm a3,
-   updated to the last lib); no caller: acidlibs and deflibs are
-   loaded one library at a time (loadlibs).  returns the buffer, 0 if
-   len == 0 or Open failed */
-APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
 /* 6374 load acidlibs, deflibs (one library at a time, each in an
    allocation of its own; the code of an acidlibs library that is not
    LIBF_CONSTOK stays in the file, its tokejsr table and its entry table
