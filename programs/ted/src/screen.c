@@ -280,6 +280,19 @@ void screenopen2(void)
     showall();                                  /* bra showall */
 }
 
+/* NEW (#1418): are the Workbench's bitplanes ones of the chipset?  Those
+   of a graphics card (RTG) are not: from Kickstart 3.0 on graphics says it
+   (Picasso96 does not set DIPF_IS_FOREIGN in its modes), below that they
+   are not in chip memory */
+static BOOL wbnative(const struct Screen *wb)
+{
+    struct BitMap *bm = wb->RastPort.BitMap;
+
+    if (((struct Library *)GfxBase)->lib_Version >= 39)
+        return (GetBitMapAttr(bm, BMA_FLAGS) & BMF_STANDARD) != 0;
+    return (TypeOfMem(bm->Planes[0]) & MEMF_CHIP) != 0;
+}
+
 /* ted.s:4668 screenopen.  DIFF: the screen has TED's own interleaved
    bitmap (CUSTOMBITMAP, scbitmap), freed after CloseScreen */
 BOOL screenopen(void)
@@ -296,9 +309,30 @@ BOOL screenopen(void)
     prb = (UWORD)(newscreen.Width >> 3);
     bmrows = newscreen.Height;
     if (((struct Library *)IntuitionBase)->lib_Version >= 36) {
-        prb = (UWORD)(((UWORD)(wbwidth + 15) >> 4) << 1);
-        if (bmrows < (UWORD)scdata.Height)
-            bmrows = (UWORD)scdata.Height;
+        struct Screen *wb = LockPubScreen((CONST_STRPTR)"Workbench");
+        UWORD wide = wbwidth, high = (UWORD)scdata.Height;
+
+        extnewscreen[2] = SA_LikeWorkbench;
+        if (wb) {
+            /* Fixed (#1418): for a Workbench on a graphics card, one in a
+               mode of another monitor or one larger than its display
+               GetScreenData gives substitute values: the size is the
+               Workbench's own, and without SA_LikeWorkbench the screen is a
+               native one of the substitute mode and size, as the blitter
+               needs it */
+            if (wbnative(wb)) {
+                if (wide < (UWORD)wb->Width)
+                    wide = (UWORD)wb->Width;
+                if (high < (UWORD)wb->Height)
+                    high = (UWORD)wb->Height;
+            } else {
+                extnewscreen[2] = TAG_IGNORE;
+            }
+            UnlockPubScreen(NULL, wb);
+        }
+        prb = (UWORD)(((UWORD)(wide + 15) >> 4) << 1);
+        if (bmrows < high)
+            bmrows = high;
     }
     scplanesize = (ULONG)prb * 2 * bmrows;
     scplanes = AllocMem(scplanesize, MEMF_CHIP | MEMF_CLEAR);

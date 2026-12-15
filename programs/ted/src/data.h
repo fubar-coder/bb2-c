@@ -30,6 +30,7 @@ struct mitem {
 /* ------------------------------------------------------ screen / window */
 
 extern struct ExtNewScreen newscreen;           /* ted.s:6286 */
+extern ULONG extnewscreen[7];                  /* ted.s:6301: its tags ([2] = SA_LikeWorkbench) */
 #define viewmode (newscreen.ViewModes)          /* ted.s:6288 */
 extern char newsctit[32 + 80];                  /* ted.s:6312 screen title (patched) */
 extern struct NewWindow newwindow;              /* ted.s:6316 */

@@ -142,8 +142,9 @@ Exceptions (interleaved): `return` (scroll with temporarily changed
    Z flag return; writes into chip RAM sprite data.
 5. **Hardware/timing**: direct blitter (`$DFF000`) between
    OwnBlitter/DisownBlitter, CPU drawing directly into planar bitplanes,
-   chmap in chip RAM and also processed by the blitter. Runs only on native
-   chipset screens (no RTG) – test in the emulator only that way. Busy polls
+   chmap in chip RAM and also processed by the blitter. Works only on a native
+   chipset screen; with the Workbench on a graphics card the port opens such a
+   screen of its own (#1418, [deviations.md](deviations.md)). Busy polls
    (`gadget`, `mousedown` via `getinput2`) and `Delay`.
 6. **Rawkey/console**: `rawed` delivers F keys/cursor/Help as own codes
    (`$81–$8B`, `$1C–$1F`), qualifier separately, umlauts via `germs` with bit 30;

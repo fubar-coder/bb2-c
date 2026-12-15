@@ -4532,7 +4532,11 @@ the test. Label `bug-port` (with `emulator`): `host`, `emulator` and
 (`ctest --preset bug-orig -L bug-port`: only these; with no open
 defect the label has no test, and ctest reports "No tests were found"
 with success). `tests/bug-port/` (`bug_port_lsclear(... BUG ...)` sets
-the label). #963 (fixed) has no program to check any more: ted has no
+the label). #1418 (fixed): `ted_workbench_rtg` and `ted_workbench_large`
+(`ted-workbench/run.cmake`) play a TED script (start, type, scroll, file
+requester, a run with `CloseEd`, quit) with the Workbench on the graphics
+card and with a native one larger than its display; `wbmode`
+(`tests/corpus/amiga/wbmode.c`) sets the mode. #963 (fixed) has no program to check any more: ted has no
 stored tail, its entry stubs clear the bss and `hunkcheck start` checks
 their bytes. `lsclear`
 (`amiga/lsclear.c`, no libc) dirties all free memory with `$AA` on the

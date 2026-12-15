@@ -14,6 +14,10 @@
 #       with LoadSeg and checks that every byte between the stored block
 #       and the hunk size is 0; the checker and its self tests stay.
 #
+# #1418 (fixed) ted ended at the start when GetScreenData gives other values
+#       than the Workbench has (a Workbench on a graphics card, one larger
+#       than its display): ted_workbench_*, ted-workbench/run.cmake.
+#
 # The checker itself (no label: it must pass): lsclear -gen writes three
 # load files in the emulator, one with an unstored tail, one with the tail
 # stored as zeros, one with a HUNK_BSS; on the a500 the first must come out
@@ -62,3 +66,19 @@ bug_port_lsclear(lsclear_selftest_wrong_fail_a500 GEN WILL_FAIL MACHINE a500
 	EXPECT "RAM:t_zero=FAIL")
 bug_port_lsclear(lsclear_selftest_wrong_name_a500 GEN WILL_FAIL MACHINE a500
 	EXPECT "RAM:t_none=PASS")
+
+# #1418: TED with the Workbench on a graphics card (TED's screen is a native
+# one of the size and mode GetScreenData gives) and with a native Workbench
+# larger than its display (TED's screen is as large as the Workbench)
+function(bug_port_ted_workbench name mode screen modeid status)
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND}
+		-DAMIGA_RUN=${AMIGA_RUN} -DTEDAB=${TEDAB} -DBLITZ2_DIR=${BLITZ2_DIR}
+		"-DTOOLS=$<TARGET_FILE:wbmode>;$<TARGET_FILE:reqtrap>;$<TARGET_FILE:teddrive>;$<TARGET_FILE:inject>"
+		"-DMODE=${mode}" -DSCREEN=${screen} -DMODEID=${modeid} -DSTATUS=${status} -DTIMEOUT=${BUG_PORT_TIMEOUT}
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}
+		-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/ted-workbench/run.cmake -P ${WITH_WORKDIR})
+	set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT ${bug_port_limit})
+endfunction()
+bug_port_ted_workbench(ted_workbench_rtg "800 600 24 50011302" 640x509 00008004 ON)
+bug_port_ted_workbench(ted_workbench_large "800 700 2 29004" 800x700 00029004 OFF)
