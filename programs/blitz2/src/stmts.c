@@ -867,7 +867,7 @@ void freeallox(void)
    cannot be allocated the old one and its limit stay, macrolen keeps the
    user's value, and the out of memory notice is made pending (fixed
    #1176: it failed silently; nomemnote, shown where blitz2 returns to the
-   editor: b2_loadxtra, b2_menu for the options requester).  The next
+   editor: b2_loadxtra, b2_setoptions).  The next
    change of the options tries again; at the start there is no old buffer
    and blitz2 gives up. */
 #define MACROMIN 8192                   /* the Macro Buffer's default */
@@ -1598,41 +1598,6 @@ void loadres(void)
        firstlabel, a warning when the values differ */
     checkconstclash();
     errjmp = olderr;    /* DIFF: asm left errstack/errcont pointing here */
-}
-
-/* blitz2.s:4577 runerropts - o: the copy of the options the options
-   requester edits */
-void runerropts(struct b2options *o)
-{
-    UWORD warnings = o->warnings;
-    WORD id;
-
-    optreq2ga1.Flags = o->autorun;
-    optreq2ga2.Flags = o->intcheck;
-    optreq2ga3.Flags = o->asmcheck;
-    optreq2ga4.Flags = o->ovfcheck;
-    warnopt_text(warnings);
-    if (!ed_openreq(&optreq2))  /* Fixed (#1008): could not, TED's alert */
-        return;
-    for (;;) {
-        if (!ed_getinput(&id))          /* getinput */
-            continue;
-        if (id == 5) {                  /* the warnings button: step it */
-            warnings = warnopt_step(warnings);
-            ed_refgads(&optreq2ga5, 1);
-            continue;
-        }
-        if ((UWORD)id < 8)
-            continue;
-        break;
-    }
-    if (id != 8)
-        return;                         /* cancel: the options stay */
-    o->autorun = optreq2ga1.Flags;
-    o->intcheck = optreq2ga2.Flags;
-    o->asmcheck = optreq2ga3.Flags;
-    o->ovfcheck = optreq2ga4.Flags;
-    o->warnings = warnings;
 }
 
 /* =========================================================== assembler */

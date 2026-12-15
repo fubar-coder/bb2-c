@@ -8,6 +8,7 @@
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include "ted.h"
+#include "compui/compui.h"
 
 const char deftitname[] = "Blitz Basic 2 Editor V1.0";   /* ted.s:1604 */
 
@@ -116,16 +117,30 @@ void gadget(const struct tedevent *ev)
    showall */
 void extmenu(UWORD code)
 {
-    UWORD ret;
-    WORD line;
+    UWORD ret = (UWORD)-1;
+    WORD line, item = (WORD)(code >> 4);
+    B2STATUS st = B2_OK;
 
     if (!menurout)
         return;                                 /* .skip */
+    /* temporary, until the whole COMPILER menu is TED's (change
+       compiler-ui-to-ted, group 9): the items whose dialogs are TED's
+       already do not go to the compiler's menu; the Compiler Options may go
+       on with COMPILE AND RUN (0) or CREATE EXECUTABLE (2) */
+    if (item == 3)
+        st = compopts(&item);
+    else if (item == 6) {
+        st = cliarg();
+        item = -1;
+    }
     /* lsr #4,d6; a5 = firstitem, d7 = numlines: the compiler's menu
        (b2api.h, the item, the first line and the number of lines; it
        allocates itself and cleans up, fixed #369); out of memory on the
        way: TED's alert (D-040) */
-    if (b2_menu(tedb2, (UWORD)(code >> 4), (struct editem *)firstitem, numlines, &ret) == B2_NOMEM)
+    if (item >= 0
+        && b2_menu(tedb2, (UWORD)item, (struct editem *)firstitem, numlines, &ret) == B2_NOMEM)
+        st = B2_NOMEM;
+    if (st == B2_NOMEM)
         doalert();
     findtoke_forget();                          /* NEW: RELOAD ALL LIBS (fileio.h) */
     line = (WORD)ret;

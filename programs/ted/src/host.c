@@ -10,6 +10,7 @@
  * main.c; out of memory is no service (b2api.h B2_NOMEM, D-040).
  */
 #include "ted.h"
+#include "compui/compui.h"
 
 /* ================================================ the editor's data */
 
@@ -47,14 +48,10 @@ void ed_screenopen2(void)
 
 /* comdata+0 openreq.  Fixed (#1008): a requester window that cannot be
    opened is the out of memory alert and FALSE to the compiler, which
-   takes the failure (the original jumped to outmem, before TED's main
-   loop with a7 = 0) */
+   takes the failure (uiopen) */
 BOOL ed_openreq(struct Requester *rq)
 {
-    if (openreqtry(rq))
-        return TRUE;
-    doalert();
-    return FALSE;
+    return uiopen(rq);
 }
 
 /* comdata+4 closereq */
@@ -67,11 +64,7 @@ void ed_closereq(void)
    GadgetID (d6) in *gadget */
 BOOL ed_getinput(WORD *gadget)
 {
-    UWORD id = 0;
-    LONG kind = getinput(&id);
-
-    *gadget = (WORD)id;
-    return (WORD)kind == -1;
+    return uiinput(gadget);
 }
 
 /* comdata+32 getinput2: polls; 0 for nothing (asm d7), the GadgetID (d6)

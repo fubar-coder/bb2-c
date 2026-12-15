@@ -117,10 +117,12 @@ const char b2_menus[] =
 #endif
     ;   /* + the implicit terminating 0 = asm `dc.b 0` */
 
-/* 741 menuadds: menu dispatch (index = editor item number) */
+/* 741 menuadds: menu dispatch (index = editor item number); NULL: the
+   dialog is the host's, which does not call b2_menu for it (menu4 the
+   options, menu9 the CLI argument; until the whole menu is the host's) */
 static void (*const menuadds[])(void) = {
-    menu0, menu10, b2menu1, b2menu4, menu5,
-    menu6, menu9, menu7, menu8, menu_d,
+    menu0, menu10, b2menu1, NULL, menu5,
+    menu6, NULL, menu7, menu8, menu_d,
 #if !final
     menu3,
 #endif
@@ -483,7 +485,6 @@ static void b2_release(UBYTE stage)
         CloseLibrary(MathBase);
         /* fall through */
     case ST_FAIL0:                      /* 1477 */
-        optreqdone();
         flushlibs();
     }
 }
@@ -515,11 +516,9 @@ struct b2 *b2_create(ULONG stack)
     (void)count;
     lasttoken = (ULONG)tok;
     makeasmtab();
-    /* @1369 (set before optreqprep: Fixed (#8), without chip memory for
-       the arrow images blitz2 gives up like at the other allocations) */
+    /* @1369, without optreqprep (the arrow images of the options requester):
+       the host's, before b2_create */
     b2returncode = -1;
-    if (!optreqprep())
-        goto fail;                      /* fail0 */
     MathBase = OldOpenLibrary((CONST_STRPTR)mathsname);
     if (!MathBase)
         goto fail;                      /* fail0 */
@@ -835,16 +834,15 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 /* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
    line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
    memory as the status */
-struct b2 *menuinst;
-
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD *ret)
 {
-    menuinst = h;
+    (void)h;
     b2firstitem = first;
     b2numlines = n;
     linenumat = -1;
     menuret = -1;
-    menuadds[item]();
+    if (menuadds[item])
+        menuadds[item]();
     *ret = (UWORD)menuret;
     return nomemstatus();               /* fixed (#369), D-040 */
 }

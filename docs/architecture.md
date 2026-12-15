@@ -141,7 +141,9 @@ replaced by TED's init: the launcher runs `ted`, libnix13's startup calls
 `main` (`progmain.c`), which runs `blitz2main` on the compiler's stack
 (`b2_runonstack`: the CLI argument or the Workbench project, the stack of
 the compiled programs from the CLI or the tool's `.info`, `progfile`);
-`blitz2main` calls TED's `prog_session`, which calls `b2_create` (the
+`blitz2main` calls TED's `prog_session`, which copies the arrow images of
+the Compiler Options into chip memory (`optreqprep`, the first allocation
+of the start, as in the original), calls `b2_create` (the
 compiler's first allocations, `mathffp.library`, the constant and macro
 buffers), TED's init (`outside`: screen, window and fonts), `b2_load`
 (the version requester, `makelibs`, `loadlibs`, `makeiallox`),
@@ -149,7 +151,8 @@ buffers), TED's init (`outside`: screen, window and fonts), `b2_load`
 the first compile that runs the program with the debugger), TED's main
 loop with `progfile` and its teardown (`.tomain`; the main loop calls
 `b2_menu`, `b2_loadxtra` and `b2_savextra`) and `b2_destroy` (the
-compiler's cleanup in the original's order). The return code is TED's
+compiler's cleanup in the original's order) and frees the arrow images.
+The return code is TED's
 failure code (-1, #357) when the editor fails, the compiler's otherwise
 (#22). The order is the original's so that the tests that make
 allocations fail by size and count (`tools/inject`) still hit the same
@@ -230,7 +233,7 @@ The column "C port" gives the function that does the step in the port
 |---|---|---|---|
 | 0 | – | `progmain.c main()`, `main.c b2_runonstack()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB, which the C evaluator's recursion at the limits of the original's tables fits; the stack check refuses what goes beyond it, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
 | 1 | `wbheader` (include), `mainbit` 253 | `progmain.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
-| 2 | `begin` 1357 | `main.c b2_create()` (called by TED's `prog_session`) | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
+| 2 | `begin` 1357 | TED `optreqprep()`, then `main.c b2_create()` (called by TED's `prog_session`) | the arrow images of the options requester into chip memory; walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
 | 4 | 1392 | TED `outside()` (the host's init) | `LoadSeg("blitz2:ted")`, init call (2.1); in the port TED is linked in and the master: its `prog_session` calls its init (screen, window, fonts) |
 | 5 | 1405–1416 | `main.c b2_load()` | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: `ed_openreq`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
@@ -345,13 +348,20 @@ via the table `menuadds` (`blitz2.s:741`):
 | 0 | COMPILE AND RUN | `menu0` 1595 → `compile`, then `menu10` | `main.c menu0()` |
 | 1 | RUN | `menu10` 1605 | `main.c menu10()` |
 | 2 | CREATE EXECUTABLE | `menu1` 1556 → `compile`, `savefile` | `main.c b2menu1()` |
-| 3 | COMPILER OPTIONS | `menu4` 15456 | `data.c b2menu4()` |
+| 3 | COMPILER OPTIONS | `menu4` 15456 | TED `compui/compopts.c compopts()` |
 | 4 | CREATE RESIDENT | `menu5` 4105 | `stmts.c menu5()` |
 | 5 | VIEW NEWTYPES | `menu6` 15165 | `data.c menu6()` |
-| 6 | CLI ARGUMENT | `menu9` 15979 | `data.c menu9()` |
+| 6 | CLI ARGUMENT | `menu9` 15979 | TED `compui/cliarg.c cliarg()` |
 | 7 | CALCULATOR | `menu7` 15739 | `data.c menu7()` |
 | 8 | RELOAD ALL LIBS | `menu8` 1778 | `main.c menu8()` |
 | 9 | LOAD DEBUG MODULE | `menu_d` 1518 | `main.c menu_d()` |
+
+In the port the dialogs of the items 3 and 6 are TED's
+(`programs/ted/src/compui/`, one file per dialog; what they
+exchange with the compiler is in 3.4). Until the whole menu is TED's (change
+`compiler-ui-to-ted`), `extmenu` calls them itself and `b2_menu` for the
+other items; the Compiler Options go on with item 0 or 2 when the user
+leaves them with COMPILE/RUN or CREATE EXECUTABLE.
 
 ### 3.4 Loading and saving `.xtra` [S]
 
@@ -391,9 +401,11 @@ that an `.xtra` is saved with the words it was loaded with.
 * A dialog copies `b2_options()`, changes the copy and hands it over with
   `b2_setoptions()`; `B2SET_BUFFERS` and `B2SET_RESIDENTS` say what else
   has changed, for `makeiallox()` and `makemacbuff()`, then `loadres()`.
-  CANCEL drops the copy. The options requesters and the CLI argument
-  (`b2menu4()`, `runerropts()`, `menu9()`) work this way; they fill their
-  gadgets from the copy before they open and read them back at the end.
+  CANCEL drops the copy. The Compiler Options, the runtime options and the
+  CLI argument of TED (`compopts()`, `runerropts()`, `cliarg()` in
+  `programs/ted/src/compui/`, the copy is `optsedit` in `compui.c`) work
+  this way; they fill their gadgets from the copy before they open and read
+  them back at the end.
 * The library maximums are no part of the structure (they are kept in the
   libraries, and follow the fixed part in the file): `b2_libmaxs()`,
   `b2_libmax()` and `b2_setlibmax()`. A change takes effect at once and
@@ -459,7 +471,7 @@ msg, detail)` (`parse.c`) beside `err`. Every warning has a number
 two values, `stmts.c checkconstclash`; the type warnings below). `warnsets` gives
 the enabled warnings and the ones that are errors: from the editor's
 setting `b2opts.warnings` (`.xtra` word +24: off, on, errors; the button
-"WARNINGS:" of the second options requester, `runerropts`, steps it
+"WARNINGS:" of the second options requester, TED's `runerropts`, steps it
 off -> on -> errors), changed by `msg_warnsets` (the `-w`/`-werr` lists
 of a `blitz2-compiler` command line run); a disabled warning is never an
 error. `warn` is silent in direct mode and for a disabled warning; for
