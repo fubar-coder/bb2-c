@@ -8,10 +8,12 @@
 # scripts of the scripted debugger module of directmode-lines.test.bas,
 # directmode-stack.test.bas, directmode-libcode.test.bas and the defaultdbug-*.test.bas
 # (directmode-lines.dbgscript.src -> directmode-lines.dbgscript, staged as CORPUS:dbgscript).
+# The residents of warn-resclash.test.bas are tokenised the same way (warn-resclash.r1.src).
 set(ted_tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
 set(blitz2_test_data)
 foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src
-		directmode-libcode.dbgscript.src defaultdbug.dbgscript.src)
+		directmode-libcode.dbgscript.src defaultdbug.dbgscript.src
+		warn-resclash.r1.src warn-resclash.r2.src)
 	string(REGEX REPLACE "\\.src$" "" name "${f}")
 	set(out ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/${name})
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f})
