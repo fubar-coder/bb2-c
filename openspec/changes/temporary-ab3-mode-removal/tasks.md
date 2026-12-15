@@ -80,9 +80,9 @@ from (`cmake --preset amiga -DBLITZ2_PREV=<that commit>`), no
 
 ## 10. Acceptance (coordinator, after the merge)
 
-- [ ] 10.1 Clean rebuild (`build/amiga` removed) with the prev build of the commit before group 1 and no `PREV_INTENDED`: no warning; `ctest --preset all` passes with no difference to the prev build (rule 3: every executable, the files TED writes, `acidlibs`, `deflibs`, every library file byte-identical).
-- [ ] 10.2 `ctest --preset bug-orig` (every open bug still REPRODUCED), `ctest --preset originals`, `ctest --preset site`, `ctest --preset host` with `-DHOST_SANITIZE=ON`.
-- [ ] 10.3 `git grep -n -i 'ab3\|blitz2-ab3\|amiblitz3\|BLITZ2_AB3\|ext\.h\|oracle'` over the tree outside `archive/` and `openspec/changes/archive/`: every hit is a name of `xtra_ab3*` (C11), a kept reference (design "Kept mentions"), TED's oracle, a hex value or this change; the list goes into `reports/remaining-mentions.md` of this change.
+- [x] 10.1 Clean rebuild (`build/amiga` removed) with the prev build of the commit before group 1 and no `PREV_INTENDED`: no warning; `ctest --preset all` passes with no difference to the prev build (rule 3: every executable, the files TED writes, `acidlibs`, `deflibs`, every library file byte-identical).
+- [x] 10.2 `ctest --preset bug-orig` (every open bug still REPRODUCED), `ctest --preset originals`, `ctest --preset site`, `ctest --preset host` with `-DHOST_SANITIZE=ON`.
+- [x] 10.3 `git grep -n -i 'ab3\|blitz2-ab3\|amiblitz3\|BLITZ2_AB3\|ext\.h\|oracle'` over the tree outside `archive/` and `openspec/changes/archive/`: every hit is a name of `xtra_ab3*` (C11), a kept reference (design "Kept mentions"), TED's oracle, a hex value or this change; the list goes into `reports/remaining-mentions.md` of this change.
 
 ## Workflow follow-up
 
