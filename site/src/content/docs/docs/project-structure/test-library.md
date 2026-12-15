@@ -222,8 +222,7 @@ as their 32 bits, for example `expected 1.5 ($00018000), actual 1.25
 is evaluated as a long value. Check a quick or float result with these
 two macros, not with a comparison inside `!Check`: the original compilers
 cut a quick operand of such a comparison to a whole number, so a test
-that runs with them would check the wrong value (and see
-[the known limits](#known-limits) for the port).
+that runs with them would check the wrong value.
 
 ### Strings: `!CheckStrEq`
 
@@ -426,15 +425,6 @@ The library is written so that it does not disturb what it tests:
   up to 1024 bytes of lines are kept and written at the next check in
   Amiga mode or at the end of the program; what does not fit is lost,
   and the result file says so.
-
-## Known limits
-
-An open bug of the port's libraries changes what a check sees. Write a
-test so that it does not depend on it: **`MOD` with a negative dividend
-and a negative divisor** gives a remainder outside the divisor's range:
-`-7 MOD -3` is -4 instead of -1. With a positive divisor the remainder is
-between 0 and the divisor minus 1: `-7 MOD 3` is 2
-([open issue](https://github.com/fubar-coder/bb2-c/issues/1197)).
 
 The repository's
 [description of the test sources](https://github.com/fubar-coder/bb2-c/blob/main/tests/README.md#blitz-test-sources-and-the-result-file)
