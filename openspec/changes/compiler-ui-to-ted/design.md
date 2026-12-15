@@ -71,6 +71,11 @@ one. The menu texts and `menuadds` move to TED, which keeps the item
 numbers. The headless editor maps the item numbers of its `menu=` jobs to
 the calls, so job lists and logs stay as they are.
 
+`b2_writeexe` compiles and writes: "make smallest" is set around both. So
+it also takes the source, as `b2_menu` does. `b2_hasresident` says whether
+CREATE RESIDENT has anything to write, so that the host does not ask for a
+name in vain.
+
 ### D4 What the compiler still calls in the host
 Bound by the linker as today:
 
