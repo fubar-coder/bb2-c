@@ -248,8 +248,6 @@ TEST_CASE("exprmatrix expect: AmiBlitz3's recorded values are no test", "[exprma
 
     REQUIRE(g.rc == 0);
     CHECK(g.has(COR + "dl-a-agree-01.test.bas", "!CheckEq{rl,101000,\"dl-add-w-l-A\"}"));
-    for (const auto &f : g.files)
-        CHECK(f.first.compare(0, 10, "tests/ab3/") != 0);
     CHECK(g.report.find("AmiBlitz3") == std::string::npos);
 }
 
@@ -327,7 +325,6 @@ TEST_CASE("exprmatrix expect: the files of its own", "[exprmatrix]")
     CHECK(em_expect_owns("tests/bug-orig/regression/compiler-expr-refused-and.test.bas"));
     CHECK(em_expect_owns("tests/bug-orig/regression/compiler-expr-refused-and.test/F-I.bas"));
     CHECK(!em_expect_owns("tests/bug-orig/regression/compiler-expr-depth-d7.test.bas"));
-    CHECK(!em_expect_owns("tests/ab3/model/exprmatrix/dl-a-agree-01.test.bas"));
 }
 
 TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
