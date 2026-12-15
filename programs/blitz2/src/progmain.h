@@ -1,6 +1,6 @@
 /*
- * progmain.h - the session of a program on progmain.c (ted, tedstub-c,
- * tedstub-ab3): the host program is the master of the compiler (design
+ * progmain.h - the session of a program on progmain.c (ted, tedstub-c):
+ * the host program is the master of the compiler (design
  * D1a and D4 of the change compiler-static-library; decision "Compiler
  * instances: handle API and TED as master now, context later",
  * rounds/first-release/decisions.md).

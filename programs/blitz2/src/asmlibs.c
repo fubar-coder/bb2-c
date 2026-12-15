@@ -183,7 +183,7 @@ void asmit(UWORD c)
         } else if (c == 'b') {
             sz = 0;
             nib = e->size;
-            shortbra = e->flag == 2 && ext_asmshortbra();
+            shortbra = e->flag == 2;
         } else if (c == 'l') {
             sz = 8;
             nib = e->size >> 8;
@@ -614,10 +614,8 @@ done:
 
 /* fetchpees with the type pointer advanced (asm a2).  The asm kept the
    push mode in the global pmode and saved/restored it around the loop (in
-   case of recursion); C hands it down to handlep.  proc: the procedure
-   called (fetchprocps), NULL for a library. */
-static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode,
-                         const struct proc *proc)
+   case of recursion); C hands it down to handlep. */
+static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode)
 {
     UWORD cnt = n;
     UWORD c;
@@ -629,11 +627,8 @@ static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode,
         c = handlep(t, pushmode);
         if (--cnt == 0)
             break;
-        if (c != ',') {
-            if (proc && ext_procdefaults(proc, n - cnt))
-                break;
+        if (c != ',')
             notparerr();
-        }
     }
     return c;
 }
@@ -642,14 +637,8 @@ static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode,
 UWORD fetchprocps(const struct proc *p)
 {
     const UBYTE *types = p->params;
-    UWORD c;
 
-    if (ext_procnoargs(p))
-        return getchar3();
-    ext_procargs(p);
-    c = fetchpees_p(p->nparams & 15, &types, 0, p);
-    ext_procargs(NULL);
-    return c;
+    return fetchpees_p(p->nparams & 15, &types, 0);
 }
 
 /* blitz2.s:5563 fetchlibps - fetch library parameters */
@@ -664,7 +653,7 @@ UWORD fetchlibps(UWORD spec, const UBYTE *types)
     first = spec >> 12;                 /* d0 = start of reps */
     if (first) {
         spec = (spec & 0xff00) | (UBYTE)(spec - first); /* new number to fetch */
-        c = fetchpees_p(first & 15, &types, 0, NULL); /* fetch first parms */
+        c = fetchpees_p(first & 15, &types, 0); /* fetch first parms */
         if (c != ',')
             syntaxerr();
     }
@@ -673,7 +662,7 @@ UWORD fetchlibps(UWORD spec, const UBYTE *types)
     while ((UBYTE)spec >= nreps) {
         const UBYTE *t = types;         /* a2 restored per repeat */
         spec = (spec & 0xff00) | (UBYTE)(spec - nreps);
-        c = fetchpees_p(nreps & 15, &t, 1, NULL);
+        c = fetchpees_p(nreps & 15, &t, 1);
         numreps++;
     }
     if (numreps == 0)
@@ -686,7 +675,7 @@ UWORD fetchlibps(UWORD spec, const UBYTE *types)
         syntaxerr();
 noreps:
     if (spec)
-        return fetchpees_p(spec & 15, &types, 0, NULL);
+        return fetchpees_p(spec & 15, &types, 0);
     return 0;
 }
 
@@ -2007,15 +1996,13 @@ void loadlibs(void)
 {
     struct node *tail = (struct node *)&firstlib;
 
-    /* Fixed (#1178): compilerlib first, in both modes, so that its
-       tokens are found whatever library set follows */
+    /* Fixed (#1178): compilerlib first, so that its tokens are found
+       whatever library set follows */
     linklibgroup(compilerlibs, &tail, LIBG_PROG);
-    if (!ext_loadlibs(&tail)) {
-        /* blitz2.s:6318 deflibsat, 6319 acidlibsat: each library has an
-           allocation of its own (freelibs) */
-        loadlibfile(acidlibs, LIBG_ACID, &tail);
-        loadlibfile(deflibs, LIBG_DEF, &tail);
-    }
+    /* blitz2.s:6318 deflibsat, 6319 acidlibsat: each library has an
+       allocation of its own (freelibs) */
+    loadlibfile(acidlibs, LIBG_ACID, &tail);
+    loadlibfile(deflibs, LIBG_DEF, &tail);
     /* all libs read in, now to link 'em up. */
     tail->next = NULL;
     blitzlibsat = tail;
@@ -2031,10 +2018,6 @@ void loadblitzlibs(void)
     struct node *node = (struct node *)&libslist; /* lib names! */
     struct node *tail = blitzlibsat;
 
-    if (ext_loaduserlibs(tail)) {
-        fixlibs();
-        return;
-    }
     while ((*dst++ = *src++) != 0)
         ;
     if (!libsdir[0]) {
@@ -2291,12 +2274,6 @@ void fixlibs(void)
         if (l->libnum >= 0 && l->firsttoken >= l->lasttoken)
             userblk = FALSE;
 
-    /* a library file of the mode is missing: the compile reports it
-       (ext_compilestart) before memlib or ffplib are used */
-    if (ext_libsmissing()) {
-        memlib = ffplib = NULL;
-        return;
-    }
     /* asm: errstack=a7, errcont=.cont, ezerr=-1: a missing memlib/ffplib
        resumes at .cont (rts) */
     olderr = errjmp;
@@ -2586,7 +2563,6 @@ void freelibs(void)
     }
     L_(lasttoken) = 0;
     lookupsforget();
-    ext_freelibs();
 }
 
 /* blitz2.s:6680 freemacs */

@@ -1559,7 +1559,6 @@ void loadres(void)
     ezerr = -1;         /* not reset here: compile clears it */
     freeemup();
     freeres();
-    ext_resbegin();
     memset(resconst, 0, sizeof resconst);
     for (i = 0, res = resbuff; i < MOSTRES; i++, res++) {
         /* asm: errstack = a7 at entry, errcont = .next - an error (reserr)
@@ -1569,16 +1568,10 @@ void loadres(void)
             continue;
         if (!res->name[0])
             continue;
-        if (ext_loadres(res)) {
-            seg = res->seg;
-            if (!seg)
-                continue;
-        } else {
-            seg = LoadSeg((STRPTR)res->name);
-            res->seg = seg;
-            if (!seg)
-                reserr();
-        }
+        seg = LoadSeg((STRPTR)res->name);
+        res->seg = seg;
+        if (!seg)
+            reserr();
         /* res loaded O.K. */
         p = (UBYTE *)BADDR(seg) + 4;    /* start of res */
         p = fixtypes(p);

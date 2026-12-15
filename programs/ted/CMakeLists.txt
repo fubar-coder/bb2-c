@@ -133,8 +133,8 @@ endif()
 # for refcheck data below and for debugging (strip cannot handle the
 # baserel data hunk, so it is linked twice).  Every core module is linked
 # (whole archive).
-set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/ext_bb2.c
-	${BLITZ2_SRC_DIR}/ext_bb2ed.c $<TARGET_OBJECTS:tedobj>)
+set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/ext_bb2ed.c
+	 $<TARGET_OBJECTS:tedobj>)
 blitz2_program(ted ${ted_program_sources} LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 blitz2_program(ted_sym ${ted_program_sources} SYMBOLS LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 set_target_properties(ted_sym PROPERTIES OUTPUT_NAME ted.sym SUFFIX "")
@@ -143,8 +143,7 @@ if(BLITZ2_COVERAGE)
 	gcov_link(ted_sym ted)
 endif()
 
-# checks after every link besides blitz2_program's (checklink-ks13,
-# checkcore); if one fails, ted does not count as built:
+# checks after every link besides blitz2_program's (checklink-ks13); if one fails, ted does not count as built:
 #   - every code label of ted.s exactly once as "ted.s:NNN label" in src/
 #     (refcheck labels; a changed comment rebuilds the object, so ted relinks)
 #   - the a4 area of the program (TED and the compiler) below the limit

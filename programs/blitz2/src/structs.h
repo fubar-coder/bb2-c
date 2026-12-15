@@ -402,7 +402,7 @@ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
    its image as in the file (code, relocations), for the others their
    tokejsr table (libent.h, design D15) and their entry table (design
    D14), if they have one.  A library of a BigLib
-   image in memory (linklibgroup: compilerlib, AB3 mode's four files) has
+   image in memory (linklibgroup: compilerlib) has
    its record in the 32 bytes of hunk header in front of its structure,
    ending with the hunk header's last long, which it keeps (linklibgroup
    reads it at every loadlibs); a userlib (loadalib) has it at the start
@@ -441,7 +441,6 @@ SIZE(librec, 32);
 #define LIBG_USER    1          /* a userlib, a file of its own */
 #define LIBG_ACID    2          /* acidlibs */
 #define LIBG_DEF     3          /* deflibs */
-#define LIBG_AB3     4          /* + 0..3: AB3 mode's four files */
 
 /* max-info block: negative offsets from E = (UBYTE*)lib + lib->maxinfo */
 #define LIBMAX_E(lib)       ((UBYTE *)(lib) + (lib)->maxinfo)

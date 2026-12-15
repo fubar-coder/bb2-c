@@ -7,8 +7,7 @@
  *                2.10) loads it as blitz2:ted and calls main with the
  *                name of a job list (`blitz2 JOBLIST`)
  *   tedstub-c    the direct binding: linked with the port's compiler
- *                library (b2api.h), started as `tedstub-c JOBLIST`;
- *                tedstub-ab3 the same with blitz2-ab3's AB3 modules
+ *                library (b2api.h), started as `tedstub-c JOBLIST`
  *
  * The stub compiles every job in this one compiler session, like TED
  * loading files one after the other.
@@ -91,16 +90,16 @@
  *   help=ID|NAME    the help text of the token NAME as TED's Help key
  *                   gets it: from the compiler's token list, or when that
  *                   has the empty text, from the compiler's b2_helptext
- *                   (tedstub-c, tedstub-ab3; tedstub: none), between the
+ *                   (tedstub-c; tedstub: none), between the
  *                   jobs (change acidlibs-on-demand)
  *   helptexts=keep  the compiler keeps the help texts of acidlibs and
  *                   deflibs in its token list (b2_keephelp, read before
  *                   the compiler loads its libraries: wherever the line
- *                   is); tedstub-c and tedstub-ab3, a test option
+ *                   is); tedstub-c, a test option
  *   progress=on|off  from here on the editor announces TED-C's progress
  *                   call (comdata+98 'TEDp', +102) or not (default off);
- *                   accepted without effect by tedstub-c and tedstub-ab3,
- *                   whose compiler always calls it
+ *                   accepted without effect by tedstub-c, whose
+ *                   compiler always calls it
  *   sizeskew=N      only tedstub-c with the size check (BLITZ2_SIZECHECK):
  *                   N bytes added to the code size the measuring pass of
  *                   "make smallest code" gives (the check's test: a

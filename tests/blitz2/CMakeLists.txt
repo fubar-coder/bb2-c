@@ -332,8 +332,8 @@ prev_compile_plain_pass()
 # checking) and relon (with it) another one.  The sources ok.bb2, rel.bb2, text.bb2 and
 # oominc.bb2 (the include of oom.bas) are made by tedsrc tok, their .xtra by mktestdata.  The type
 # warnings on the console (spec compiler/warnings): warn_*, typewarn_* (typewarn_off with
-# -w none gives the executable of typewarn_r); *_bb2: the errors of the BB2 rules that AB3
-# mode changes.  The includes: inc* a message inside a tokenised include (incerr_inc.bb2,
+# -w none gives the executable of typewarn_r); *_bb2: the errors of the BB2 rules.  The
+# includes: inc* a message inside a tokenised include (incerr_inc.bb2,
 # incwarn_inc.bb2, incnest_inc.bb2, incnest_out_inc.bb2, made by tedsrc tok) placed at its
 # name and line (#1276), inctext_* an include of text tokenised first (#1281; inctext_warn
 # gives the executable of incwarn).

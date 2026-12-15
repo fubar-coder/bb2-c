@@ -20,9 +20,9 @@ extern struct ab3job *clijob;
 extern const char *cliname;
 
 /**
- * @brief The program's command line (blitz2-compiler: compargs.c,
- *        blitz2-ab3: ab3main.c): parse it, print the usage and the
- *        messages of argument errors, decide the mode and set clijob.
+ * @brief The program's command line (blitz2-compiler: compargs.c): parse
+ *        it, print the usage and the messages of argument errors and set
+ *        clijob.
  * @param argc  the number of arguments with the program's name (0: from
  *              the Workbench)
  * @param argv  the arguments
@@ -78,14 +78,8 @@ void cli_inctext(struct include *inc, const char *name);
  */
 const char *cli_incplace(ULONG *line);
 
-/** @brief Is the line just read one of the empty lines the embedded
- *         header of the innermost include became (cliinc.c, AB3 mode's
- *         escapes)? */
-BOOL cli_incheaderline(void);
-
 /** @brief blitz2:defaultdbug may be loaded (b2_ready; at the first
- *         compile that needs it): the program's choice (compargs.c,
- *         ab3main.c). */
+ *         compile that needs it): the program's choice (compargs.c). */
 extern const BOOL cli_debugger;
 
 /**

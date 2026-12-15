@@ -343,10 +343,8 @@ void docnif(UWORD c)
     ULONG value;
 
     stackcheck();
-    c = ext_cnifstart(c);
     (void)c;
     value = evalconst(NULL);
-    ext_cnifend();
     bakup();
     compare(numcom(value), 5);                  /* asm comment says beq: index 5 = cifne */
 }
@@ -630,8 +628,6 @@ void dodc(UWORD c)
                         syntaxerr();
                     if (c == '"')
                         break;
-                    if (c == '\\' && ext_dcbescape())
-                        continue;
                     pokebyte((UBYTE)c);
                 }
                 c = getchar3();                 /* .qdone */
@@ -845,11 +841,8 @@ void doshared(UWORD c)
     struct type *t;
     UWORD len;
 
-    if (!pm) {
-        if (ext_shared(c))
-            return;
+    if (!pm)
         sharederr();
-    }
     procmode = 0;
     for (;;) {                                  /* .loop2 */
         c = getvname(c, &len);
@@ -886,8 +879,6 @@ void doxinclude(UWORD c)
 
     (void)c;
     len = makeiname(FALSE);                     /* as Include (#17) */
-    if (ext_xinclude(len))
-        return;                                 /* AB3 mode: its own rule */
     if (findxinc(len, &last))
         return;                                 /* .done */
     addhere(last, NAMEOFF_XINC, len);
@@ -948,7 +939,7 @@ void doinclude(UWORD c)
     (void)c;
     if (dirmode)
         illdirerr();
-    doinc2(ext_incname(makeiname(FALSE)));
+    doinc2(makeiname(FALSE));
 }
 
 /* blitz2.s:12818 doinc2 */
@@ -1016,7 +1007,7 @@ void domacro(UWORD c)
     struct macro *m;
     struct macbuild mb;
     WORD coolnest;              /* blitz2.s:12845 coolnest dc 0 */
-    UWORD len, endifs;
+    UWORD len;
     ULONG n;
 
     (void)c;
@@ -1040,7 +1031,6 @@ void domacro(UWORD c)
     mb.got = 0;                                 /* flag for nothing got yet! */
     mb.colons = 0;
     coolnest = 0;
-    ext_macrodef(TRUE);
     for (;;) {                                  /* .gather */
         c = getcharb();         /* get next character but not conditional stuff */
         if (c == 0) {
@@ -1048,11 +1038,6 @@ void domacro(UWORD c)
                 macenderr();
             if (!mb.got)
                 continue;
-            for (endifs = ext_macrolineend(); endifs; endifs--) {
-                macputb(&mb, ':');              /* AB3 mode: ": End If" */
-                macputw(&mb, TOK_END);
-                macputw(&mb, TOK_IF);
-            }
             macputb(&mb, ':');                  /* .notend2 (58) */
             continue;
         }
@@ -1088,23 +1073,18 @@ void domacro(UWORD c)
                (AmiBlitz3.ab3:20944-20957 at 58a11658): before a line end
                (0, also for a comment) or a ':' only End is stored, and
                .gather reads the line end or the ':' again as after any
-               other token (in AB3 mode a Then of the line is closed
-               with ": End If").  AmiBlitz3 also stores only End before
-               its statement End noa7 (doend2, 22682), which the port
-               does not have. */
-            ext_macrotoken(TOK_END, c);
+               other token.  AmiBlitz3 also stores only End before its
+               statement End noa7 (doend2, 22682), which the port does
+               not have. */
             macputw(&mb, TOK_END);
             if (c == 0 || c == ':') {
                 bakup();                        /* .gather reads c again */
                 continue;
             }
-        } else {
-            ext_macrotoken(c, 0);
         }
         macputw(&mb, c);                        /* .notend */
     }
     /* .macdone: DIFF: asm `addq #4,a7` dropped the return into doline */
-    ext_macrodef(FALSE);
     dolineabort = 1;
     n = mb.at - macrobuff;
     /* clean up leading and trailing ':'s (only trailing ones here; the

@@ -254,7 +254,6 @@ static void compile2(void)
     resconrestore();            /* Fixed (#1361): the residents' values, before fixdebugconst */
     fixdebugconst();            /* change debug-constant */
     typewarnstart();            /* the type warnings of this compile */
-    ext_compilestart();
 
 l_retry:
     dopass();
@@ -376,7 +375,6 @@ BOOL nextline(void)
                 ed_progress(inc, col);
             }
         }
-        ext_nextline();
         return TRUE;            /* asm: moveq #-1,d0 */
     }
     /* .skip3: do main stripe */
@@ -395,8 +393,6 @@ BOOL nextline(void)
         return FALSE;
     b2thisitem = b2thisitem->next;
     srcptr = (UBYTE *)b2thisitem + 9;     /* lea 9(a0),a5 */
-    if (b2thisitem)
-        ext_nextline();
     /* review: asm returns the Z flag of `move.l a0,thisitem` */
     return b2thisitem != NULL;
 }
@@ -496,9 +492,7 @@ void expandmax(void)
 
         args = srcptr;          /* start of parameters! */
         narg = 0;               /* narg=0 */
-        if (ext_macargs(m, &args, &narg)) {
-            srcptr = args;
-        } else if (*args++ == '{') {
+        if (*args++ == '{') {
             struct macparam *mp = (struct macparam *)macrobuff;
             UWORD t;
             /* no check against the end of macrobuff, as in the original: not
@@ -861,7 +855,6 @@ void dopass(void)
     resetlibs();
     freeemup();
     typewarnpass();             /* only the first pass reports */
-    ext_passstart();
 #ifdef BLITZ2_SIZECHECK
     sizecheck.pass = 0;
 #endif
@@ -910,7 +903,6 @@ void dopass(void)
     pointchk();
     linenumat = 0;
     errchx2();
-    ext_passend();
 
     if (DEBUGON) {
         debugstuff();
@@ -1297,7 +1289,6 @@ static void handlechar(void)
         handleeol(c);
         return;
     }
-    c = ext_stmtprefix(c);
     setsvars();
     if (smode())
         return;
@@ -1334,10 +1325,6 @@ static void handleascii(UWORD c)
     }
     if (c == '{') {
         handleproc(len);
-        return;
-    }
-    if (ext_namelabel(c)) {
-        handlelabel(len);
         return;
     }
     dolet2(c, len, NULL, NULL);
@@ -1380,7 +1367,6 @@ static void handlemouse(void)
     len = makename2(&c);
     if (!len)                   /* Fixed (#30): Z not tested in the asm */
         syntaxerr();
-    ext_dotlabel(c);
     handlelabel(len);           /* falls through into handlelabel */
 }
 
@@ -1415,7 +1401,7 @@ static void handlelab2(UWORD len)
     while (ref) {
         struct labref *next;
 
-        if (ref->procnum != l->procnum && !ext_newsyntax()) {
+        if (ref->procnum != l->procnum) {
             /* Bad Reference */
             linenumat = ref->line;
             referr();
@@ -1495,7 +1481,7 @@ static void handleproc(UWORD len)
 
     if (!p)
         noprocerr();
-    if (p->rettype >= 0 && !ext_funcstmt(p))    /* tst.b 5(a2) / bpl */
+    if (p->rettype >= 0)    /* tst.b 5(a2) / bpl */
         illprocerr();
     ppc = p->pc;                /* pc of proc. */
     if (p->nparams)
@@ -1506,7 +1492,7 @@ static void handleproc(UWORD len)
         syntaxerr();
     chkstak();
     makefjsr(ppc);
-    stackuse -= ext_procstackbytes(p);  /* removed by the procedure */
+    stackuse -= (UWORD)((p->nparams >> 4) << 2); /* removed by the procedure (4 per string) */
     getchar3();
 }
 
@@ -1515,8 +1501,6 @@ static void handletoken(UWORD c)
 {
     UWORD tok, idx;
 
-    if (ext_token(c))
-        return;
     if (c >= 0x8000 + fnum && c < 0x8000 + tnum) {
         if (!(optreq2ga3.Flags & GFLG_SELECTED))
             undodebug();
@@ -1529,7 +1513,6 @@ static void handletoken(UWORD c)
         handlelib(tok);
         return;
     }
-    ext_newtoken(tok);
     if (tok >= tnum) {
         tok -= tnum - fnum;
         if (tok == TOKNUM(TOK_SYSJSR) - (tnum - fnum) ||

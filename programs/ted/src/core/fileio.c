@@ -576,8 +576,8 @@ UBYTE *detok(const UBYTE *src, UBYTE *dst, const UBYTE *end)
 }
 
 /* ted.s:3472 findtoke.  NEW (literal characters): a word $9080-$90FF
-   that the token list does not name (no list, AB3 mode, a library set
-   without literallib) gets its one-character name from the built-in table
+   that the token list does not name (no list, a library set without
+   literallib) gets its one-character name from the built-in table
    (litname); the list's entry wins when it has one.  The walk of the
    list (findtoke_walk) finds the node of the token or none */
 static const struct tokennode *findtoke_walk(UWORD tok)

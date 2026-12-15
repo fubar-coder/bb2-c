@@ -267,7 +267,7 @@ void doincdir(UWORD c);
    Fixed (#325): more than 127 characters -> "Path too Long".
    Fixed (#341): a name with a device or assign (':') is used without
    incdir (blitz2.s puts it in front of every name, e.g. "BlitzLibs:" +
-   "blitzlibs:libnums.bb"); AB3 mode keeps it (ext_incdevice).
+   "blitzlibs:libnums.bb").
    Fixed (#17): a name that starts with '"' ends at the closing quote;
    after it a comment or the line end, with colon (IncBin) also ':' that
    starts the next statement; anything else is a syntax error.  An
@@ -285,6 +285,29 @@ BOOL readinc(void);
    close and free all open includes */
 void freexincs(void);
 void freeincs(void);
+
+/* The includes of the host program: implemented by ext_bb2ed.c (ted,
+   tedstub-c: read as blitz2.s reads them) and by compargs.c and cliinc.c
+   (blitz2-compiler: the lines of every include counted, an include of
+   text tokenised first). */
+struct include;
+
+/** @brief doinc2 (tokens1.c) opened the include inc (its name in
+ *         namebuff); may stop the compile with err(). */
+void ext_incopen(struct include *inc);
+
+/**
+ * @brief readinc (libcall.c): read up to len bytes of inc into dst.
+ * @param got  the bytes read if handled (-1: error)
+ * @return TRUE if handled: the file is not read
+ */
+BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got);
+
+/** @brief readinc took the next line of inc. */
+void ext_incline(struct include *inc);
+
+/** @brief The include inc is closed or freed (closeinc, freeincs). */
+void ext_incdone(struct include *inc);
 
 /* ------------------------------------------------------------- data */
 

@@ -8,7 +8,7 @@
  * memory, a status of the calls (D-040), is reported as the error
  * nomemtext through ed_error, as the headless editor got it before.
  * Compiled with the compiler's options and linked with libnix
- * (tedstub-c, tedstub-ab3, blitz2-compiler, blitz2-ab3).
+ * (tedstub-c, blitz2-compiler).
  */
 #include <setjmp.h>
 #include <string.h>
@@ -67,7 +67,7 @@ int edstub_session(ULONG stack, BOOL debugger, const char *file)
     return rc;
 }
 
-/* the session of tedstub-c and tedstub-ab3 (progmain.c) */
+/* the session of tedstub-c (progmain.c) */
 int prog_session(ULONG stack, char *file)
 {
     return edstub_session(stack, TRUE, file);

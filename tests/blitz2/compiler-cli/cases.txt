@@ -34,7 +34,7 @@ inctext_warn|-s inctext_warn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
 # -r, -r -w none (the executable of warn_constfrac) and -werr, the same
 # for decwrap (warn_decwrap, warn_decwrap_off, warn_decwrap_werr) and
 # decpattern (warn_decpattern, warn_decpattern_off, warn_decpattern_werr); the
-# errors of the BB2 rules that AB3 mode changes (*_bb2)
+# errors of the BB2 rules (*_bb2)
 warn_datafrac_many|-s warn_datafrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac|-s warn_divfrac.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac_many|-s warn_divfrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
