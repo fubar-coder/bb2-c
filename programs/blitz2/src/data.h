@@ -219,21 +219,20 @@ void optsdefault(void);                 /* the options of the start (b2_create) 
  *   optreqga1..6 bufsize
  *   optreqga9  icon, its low byte
  *   optreqga10 runerrors (click -> runerropts)
- *   optreqga11..14 unlinked, hidden: debugger, longarrays, expandmacros,
- *              quotedmacros (not copied)
  *   optreqga15 smallest, optreqga16 debuginfo
  *   optreq2ga1 autorun, ga2 intcheck, ga3 asmcheck, ga4 ovfcheck, ga5 the
- *   button of warnings (runerropts), ga6..7 unlinked, hidden:
- *   oldintcheck, oldovfcheck (not copied). */
+ *   button of warnings (runerropts)
+ * The other switches have no gadget (the asm's were hidden: optreqga11-14,
+ * optreq2ga6-7). */
 extern struct Requester optreq, optreq2;
 extern struct Gadget optreqga1, optreqga2, optreqga3, optreqga4, optreqga5,
-    optreqga6, optreqga7, optreqga8, optreqga9, optreqga10, optreqga11,
-    optreqga12, optreqga13, optreqga14, optreqga15, optreqga16,
+    optreqga6, optreqga7, optreqga8, optreqga9, optreqga10,
+    optreqga15, optreqga16,
     optreqga17, optreqga18, optreqga19, optreqga20, optreqga21,
     optreqga22, optreqga23, optreqga24, optreqga25, optreqga26,
     optreqga27, optreqga28;
 extern struct Gadget optreq2ga1, optreq2ga2, optreq2ga3, optreq2ga4,
-    optreq2ga5, optreq2ga6, optreq2ga7, optreq2ga8, optreq2ga9;
+    optreq2ga5, optreq2ga8, optreq2ga9;
 
 /* The warnings setting of the second options requester (change
  * compiler-warnings, design D5): b2opts.warnings, the word at .xtra +24,
