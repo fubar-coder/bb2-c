@@ -99,7 +99,9 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   `b2_destroy` (the compiler's `begin` before the editor's init, between
   it and the main loop, and the cleanup after it),
   `b2_menu(item, firstline, numlines, &menuret)` (the callback `menu`),
-  `b2_loadxtra(fh)`, `b2_savextra(fh)`, the token list `b2_toklist`,
+  `b2_loadxtra(fh)`, `b2_savextra(fh)`, the options `b2_options`,
+  `b2_setoptions` and the library maximums `b2_libmaxs`, `b2_libmax`,
+  `b2_setlibmax` (3.4), the token list `b2_toklist`,
   the help text of a library token `b2_helptext(token, buf, size)` (the
   compiler keeps the headers of `acidlibs` and `deflibs` without their
   help texts, so the token list has the empty text for their tokens;
@@ -355,12 +357,48 @@ via the table `menuadds` (`blitz2.s:741`):
 
 After loading a source, TED opens `NAME.xtra` and calls `loadxtra` with
 **d7 = file handle, a6 = DOSBase** (`ted.s:710`), after saving
-correspondingly `savextra` (`ted.s:795`). `loadxtra` (`blitz2.s:15345`,
-C: `data.c b2_loadxtra()`) reads the options directly into the
-gadget structures of the options requester (the flags of the gadgets *are* the
-option storage), the CLI argument, the maximum values per object library,
-reallocates the object buffer (`makeiallox`) and loads the residents
-(`loadres`, 4.5). Format of the file: [formats.md](formats.md).
+correspondingly `savextra` (`ted.s:795`). `loadxtra` (`blitz2.s:15345`)
+reads the options directly into the gadget structures of the options
+requester (the flags of the gadgets *are* the option storage), the CLI
+argument, the maximum values per object library, reallocates the object
+buffer (`makeiallox`) and loads the residents (`loadres`, 4.5). Format of
+the file: [formats.md](formats.md).
+
+In the C port the options are data, `struct b2options` (`b2api.h`); the
+compiler has one, `b2opts` (`data.c`). It is the fixed part of an `.xtra`
+file byte by byte:
+
+| Offset | Fields | |
+|---:|---|---|
+| 0 | `version`, `icon` | one byte each |
+| 2 | `runerrors` to `oldovfcheck` | fourteen switches, the 16-bit words of the file |
+| 30 | `bufsize[]` | six buffer sizes, index `B2BUF_*` |
+| 54 | `residents[]` | eight times name and segment; the segment is the compiler's own |
+| 598 | `exepath`, `exename` | the executable's directory and name |
+| 982 | `cliarg` | the CLI argument (no part of a version 0 file) |
+
+A switch is on when bit 7 (`B2OPT_ON`) of its word is set; `warnings` also
+uses bit 8 (`WARNOPT_*`). The other bits have no meaning but are kept, so
+that an `.xtra` is saved with the words it was loaded with.
+
+* `optsdefault()` sets the options of the start (called by `b2_create`).
+* `b2_loadxtra()` reads the file into `b2opts`, then the library maximums,
+  and calls `makeiallox()`, `makemacbuff()` and `loadres()`, in this order;
+  `b2_savextra()` writes it.
+* The code generator reads `b2opts` (`b2opts.smallest & B2OPT_ON`), the
+  buffer sizes under the original's names (`maxpc` to `stringwork`,
+  `data.h`).
+* A dialog copies `b2_options()`, changes the copy and hands it over with
+  `b2_setoptions()`; `B2SET_BUFFERS` and `B2SET_RESIDENTS` say what else
+  has changed, for `makeiallox()` and `makemacbuff()`, then `loadres()`.
+  CANCEL drops the copy. The options requesters and the CLI argument
+  (`b2menu4()`, `runerropts()`, `menu9()`) work this way; they fill their
+  gadgets from the copy before they open and read them back at the end.
+* The library maximums are no part of the structure (they are kept in the
+  libraries, and follow the fixed part in the file): `b2_libmaxs()`,
+  `b2_libmax()` and `b2_setlibmax()`. A change takes effect at once and
+  stays after CANCEL.
+
 The format as one structure with loader and writers, meant for blitz2
 and TED once they are reworked (not used by them yet): `shared/xtra`
 ([formats.md](formats.md) §1.4). The caller does the I/O (source and
