@@ -1,0 +1,86 @@
+; An .xtra whose switch words have other bits than bit 7 (SELECTED) set: the
+; bits 14 and 15 ($4000, $8000), which Intuition and the requesters do not
+; touch (bits 0 to 7 are the gadget's type and position flags, 8 to 13 the
+; DISABLED, TABCYCLE, STRINGEXTEND, IMAGEDISABLE and label type bits: left
+; alone).  bits.bb2.xtra is only the 30 bytes up to the last switch word (the
+; loader stops at the end of the file, the buffer sizes stay as they are);
+; the icon byte, the words ga10 to ga16 and the runtime words 1 to 4,
+; warnings, 6, 7:
+;   01 80 | 4000 8080 C080 4000 8000 C000 4080 | 8080 4080 C000 4000 4080 8080 C080
+; CREATE EXECUTABLE (x60, with its icon: the icon byte is $80) is made with
+; these flags (the executable is compared between the port's combinations);
+; the words are the same afterwards (t0.bb2; CREATE EXECUTABLE sets "make
+; smallest", ga15 $C000, and puts it back).  Then the runtime options
+; (gadget 10, "Runtime Error Debugger", flipped on first: $4080): runtime 1
+; ($8080 to $8000) and 3 ($C000 to $C080) flipped, OK, OK of the options:
+; t1.bb2 has the flipped bits with the others kept
+;   t1: 01 80 | 4080 8080 C080 4000 8000 C000 4080 | 8000 4080 C080 4000 4080 8080 C080
+; Opened again, runtime 1 and 4 flipped, the inner CANCEL, OK: t2.bb2 = t1.
+; Opened again, runtime 1 flipped, the inner OK, the outer CANCEL: t3.bb2 = t1.
+; Only the port's combinations: its runtime options requester has the
+; warnings button (gadget 5) that the original's has not (see 47-opts-warnings).
+; @source F bits.bb2
+; @file bits.bb2 "a=1\nb=a+2\nNPrint a+b\nEnd\n"
+; @file bits.bb2.xtra "\x01\x80\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @combos Cc Pc
+; @est 25
+; @expect exists x60
+; @expect exists x60.info
+; @expect file t0.bb2.xtra "\x01\x80\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @expect file t1.bb2.xtra "\x01\x80\x40\x80\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x00\x40\x80\xc0\x80\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @expect file t2.bb2.xtra "\x01\x80\x40\x80\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x00\x40\x80\xc0\x80\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @expect file t3.bb2.xtra "\x01\x80\x40\x80\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x00\x40\x80\xc0\x80\x40\x00\x40\x80\x80\x80\xc0\x80"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 30
+menu 4 2
+wait freq "Name of Executable to create"
+freq ok "x60" "TEDRUN:work"  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/t0.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 10
+wait req "OK" "CANCEL"
+toggle 1
+toggle 3
+gad 8
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/t1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+toggle 1
+toggle 4
+gad 9
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/t2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+toggle 1
+gad 8
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/t3.bb2"
+wait screen
+menu 0 9
+wait exit
