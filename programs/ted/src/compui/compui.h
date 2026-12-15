@@ -89,4 +89,8 @@ B2STATUS createexe(UWORD *ret);
  *  @return the status of b2_writeresident, B2_OK after a cancel */
 B2STATUS createres(void);
 
+/** @brief CALCULATOR (blitz2.s:15739 menu7).
+ *  @return B2_NOMEM if memory ran out in an expression */
+B2STATUS calc(void);
+
 #endif

@@ -21,8 +21,9 @@
  *                                       defaultdbug may be loaded
  *     the editor's main loop            the host's, with b2_menu,
  *                                       b2_writeexe, b2_writeresident,
- *                                       b2_loadxtra, b2_savextra,
- *                                       b2_options, b2_setoptions
+ *                                       b2_eval, b2_loadxtra,
+ *                                       b2_savextra, b2_options,
+ *                                       b2_setoptions
  *     the editor's teardown             the host's
  *     b2_destroy(h)                     the compiler's cleanup
  *
@@ -132,11 +133,12 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli);
 /** @brief A compiler instance (opaque; b2_create). */
 struct b2;
 
-/** @brief The status of a call: done, or out of memory on the way (the
+/** @brief The status of a call: done; out of memory on the way (the
  *         call did what it could, as blitz2-c does after the notice:
  *         the start goes on without what could not be allocated, a
- *         compile has ended at its error). */
-typedef enum { B2_OK, B2_NOMEM } B2STATUS;
+ *         compile has ended at its error); or an error, which was shown
+ *         (ed_error; only the calls that name B2_ERROR return it). */
+typedef enum { B2_OK, B2_NOMEM, B2_ERROR } B2STATUS;
 
 /**
  * @brief Creates the compiler instance: blitz2.s begin up to the macro
@@ -207,9 +209,10 @@ WORD b2_destroy(struct b2 *h);
  * @param h         the instance
  * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
  *                  MODULE, the order of b2_menus); nothing happens for 2
- *                  (CREATE EXECUTABLE: b2_writeexe), 3 (COMPILER OPTIONS),
- *                  4 (CREATE RESIDENT: b2_writeresident) and 6 (CLI
- *                  ARGUMENT), whose dialogs are the host's
+ *                  to 4, 6 and 7 (CREATE EXECUTABLE: b2_writeexe, COMPILER
+ *                  OPTIONS, CREATE RESIDENT: b2_writeresident, CLI
+ *                  ARGUMENT, CALCULATOR: b2_eval), whose dialogs are the
+ *                  host's
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source
@@ -259,6 +262,20 @@ BOOL b2_hasresident(struct b2 *h);
  * @return B2_NOMEM as for b2_menu
  */
 B2STATUS b2_writeresident(struct b2 *h, const char *name);
+
+/**
+ * @brief The value of a constant expression (the calculator, blitz2.s
+ *        menu7).
+ *
+ * Starts like a compile with the compiler's state reset (setcvars), as in
+ * blitz2.s.  An error leaves the compiler usable for the next call.
+ *
+ * @param h      the instance
+ * @param line   the expression, tokenised as a source line
+ * @param value  its value, unchanged after an error
+ * @return B2_ERROR for an error in the expression (shown), B2_NOMEM
+ */
+B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value);
 
 /**
  * @brief The compiler's options as they are now (those of the start:
