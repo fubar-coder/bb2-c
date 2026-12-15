@@ -217,6 +217,13 @@ WORD b2_destroy(struct b2 *h);
  * @param numlines  the number of lines of the source
  * @param columns   the width of the host's progress bar in cells
  *                  (b2host.h host_progress)
+ * @param stop      the stop variable of a compile, or NULL: it cannot be
+ *                  stopped.  The host owns it: a static, 0 when the compile
+ *                  starts, set to another value to stop it, at any time, also
+ *                  from an exception or another task.  The compiler only
+ *                  reads it, before every statement; when it is set, it asks
+ *                  host_stopped (b2host.h), and the compile ends as at
+ *                  an error, without a message
  * @param menuret   the menu's return code (asm menuret): -1, or the line
  *                  of an error for the editor to show
  * @return B2_NOMEM if memory ran out during the item (a compile ended at
@@ -225,7 +232,7 @@ WORD b2_destroy(struct b2 *h);
  *         requester was shown for it
  */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
-                 UWORD columns, UWORD *menuret);
+                 UWORD columns, const volatile WORD *stop, UWORD *menuret);
 
 /**
  * @brief Compiles the source and writes the executable (CREATE EXECUTABLE,
@@ -242,11 +249,12 @@ B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
  * @param first     the editor's first line, as for b2_menu
  * @param numlines  the number of lines of the source
  * @param columns   the width of the host's progress bar, as for b2_menu
+ * @param stop      the stop variable or NULL, as for b2_menu
  * @param menuret   -1, or the line of an error for the editor to show
  * @return B2_NOMEM as for b2_menu
  */
 B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD numlines,
-                     UWORD columns, UWORD *menuret);
+                     UWORD columns, const volatile WORD *stop, UWORD *menuret);
 
 /**
  * @brief Whether there is something to make a resident of: a macro, a type

@@ -158,7 +158,7 @@ void extmenu(UWORD code)
        way: TED's alert (D-040) */
     if (item >= 0
         && b2_menu(tedb2, (UWORD)item, (struct editem *)firstitem, numlines,
-                   progresscols(), &ret) == B2_NOMEM)
+                   progresscols(), &stopvar, &ret) == B2_NOMEM)
         st = B2_NOMEM;
     if (st == B2_NOMEM)
         doalert();

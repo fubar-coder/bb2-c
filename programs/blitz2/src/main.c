@@ -654,7 +654,7 @@ ULONG stackfloor(BOOL direct)
    pattern before CreateProc, read after the run): with TED-C 248 bytes
    for a normal end, also with direct-mode lines compiled meanwhile (TED
    tokenising them), 404 with three keys at the stop requester (its task
-   exception, chkrealstop with TED's getinput2) and then !PANIC! (RemTask);
+   exception, host_stopped with TED's getinput2) and then !PANIC! (RemTask);
    with tedstub 728 for !PANIC!.  The reserve: 2048, the deepest of these
    with room for what was not measured (other Kickstarts, the FPU state
    exec saves at a task switch on a 68881 or later).  The stack check
@@ -765,10 +765,14 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 
 /* ================================================== menu handler */
 
-/* the source of the editor and the width of its progress bar, for a
-   compile (blitz2.s:1498 menu) */
-static void setsource(struct editem *first, UWORD n, UWORD columns)
+const volatile WORD *hoststop;          /* for the compile (compile.c) */
+
+/* the source of the editor, the width of its progress bar and its stop
+   variable, for a compile (blitz2.s:1498 menu) */
+static void setsource(struct editem *first, UWORD n, UWORD columns,
+                      const volatile WORD *stop)
 {
+    hoststop = stop;
     b2firstitem = first;
     b2numlines = n;
     riteend = columns;
@@ -780,10 +784,10 @@ static void setsource(struct editem *first, UWORD n, UWORD columns)
    line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
    memory as the status */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD columns,
-                 UWORD *ret)
+                 const volatile WORD *stop, UWORD *ret)
 {
     (void)h;
-    setsource(first, n, columns);
+    setsource(first, n, columns, stop);
     if (menuadds[item])
         menuadds[item]();
     *ret = (UWORD)menuret;
@@ -848,12 +852,12 @@ void dloaderr(void)
 
 /* blitz2.s:1556 menu1 - compile/save; the host has asked for the name */
 B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD n, UWORD columns,
-                     UWORD *ret)
+                     const volatile WORD *stop, UWORD *ret)
 {
     UWORD saved;
 
     (void)h;
-    setsource(first, n, columns);
+    setsource(first, n, columns, stop);
     makeexec = -1;
     saved = b2opts.smallest;
     b2opts.smallest |= B2OPT_ON;        /* make small! (bset #7,+13) */
@@ -891,6 +895,9 @@ void flushc(void)
 
 volatile BPTR tasklock;                 /* 1675 */
 struct Task * volatile panictask;       /* 1676 */
+/* the program has ended by itself (blitz2.s: stopit = 1; the -1 of !PANIC! is
+   the host's stop variable) */
+static volatile WORD runended;
 /* the TRAP #15 vector before runtheprog set directtrap (fixed, #1069) */
 static ULONG olddirect;
 ULONG panicbit;                         /* 1677 */
@@ -938,11 +945,12 @@ void menu10(void)
     if (closeed)
         ed_screenclose();               /* close editor */
     else
-        openstopreq(executing);         /* .noclose */
+        host_run(panicmask);            /* .noclose: openstopreq */
     /* .nopanic: find current dir... */
     tasklock = CurrentDir(0);
     CurrentDir(tasklock);
     panictask = NULL;
+    runended = 0;
     /* Fixed (#1268): lend the stack below here to direct mode (dirmodestack),
        when there is more than the direct compile's own reserve */
     oldlimit = stacklimit;
@@ -961,11 +969,9 @@ void menu10(void)
         /* OK, task should be running here! see if we get a panic! */
         for (;;) {                      /* .nostop */
             Wait(panicmask);
-            if (stopit == 0)
-                continue;
-            if (stopit > 0)
+            if (runended)
                 break;                  /* ended OK */
-            if (!chkrealstop())
+            if (!host_stopped())        /* chkrealstop */
                 continue;
             if (panictask) {
                 RemTask(panictask);     /* BUG(orig) (#24): no cleanup at
@@ -987,7 +993,7 @@ void menu10(void)
        to .fatal, past endstop: the stop requester stayed open, its
        exception code installed) */
     if (!closeed)
-        endstop();
+        host_run(0);                    /* endstop */
     /* .fatal */
     firstlocal = NULL;
     firstglob = NULL;
@@ -1033,7 +1039,7 @@ static RUNPROG_SAVEDS void runtheprog(void)
     L_(vbr + 128 + 15 * 4) = olddirect;         /* fixed (#1069) */
     if (!nocli)
         ed_closeio();                   /* close the Hendrix IO Window */
-    stopit = 1;                         /* ended OK! */
+    runended = 1;                       /* ended OK! */
     Signal(b2us, panicmask);
 }
 

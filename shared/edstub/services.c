@@ -312,11 +312,6 @@ struct Window *ed_window(void)
     return &fakewin;
 }
 
-struct Window *ed_reqwindow(void)
-{
-    return &fakewin;
-}
-
 /* ---------------------------------------------------------------------
  * requesters: counted, never shown
  * ------------------------------------------------------------------- */
@@ -379,17 +374,6 @@ void edstub_closereq(void)
     if (reqdepth)
         reqdepth--;
     stripe_check();
-}
-
-/* getinput2: the gadget the program's hook reports as hit (-1, *gadget =
-   its id), else nothing (0: STOP never hit) */
-LONG ed_getinput2(WORD *gadget)
-{
-    UWORD id = edstub_getinput2_hook ? edstub_getinput2_hook() : 0;
-
-    if (id)
-        *gadget = id;
-    return id ? -1 : 0;
 }
 
 int edstub_open_requests(void)

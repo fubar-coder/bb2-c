@@ -2,7 +2,7 @@
  * compile.c - chunk 02, blitz2.s 1912-3290: main compiler functions.
  *
  * compile / dopass driver, cleanup, nextline + racing stripe, macro
- * expansion, STOP requester and its exec exception handler, end of pass
+ * expansion, the test for STOP, end of pass
  * checks, debugger trap records, statement dispatch (dostatement,
  * handle*), library statement calls (handlelib, dolibtoke, sizespec).
  * See notes/survey-02.md and compile.h for the control-flow contracts
@@ -35,66 +35,18 @@ WORD  macmask = 0;              /* blitz2.s:2036 */
 jmp_buf *passjmp = NULL;        /* asm passstack/passnxt, see compile.h */
 WORD dolineabort = 0;           /* asm addq #4,a7 into doline, see compile.h */
 
-/* ---- blitz2.s:2394-2447 STOP requester (Intuition structures) */
+/* 2394-2451 the STOP requester, stopbit, stopit, clrreq: the host's (TED:
+   programs/ted/src/compui/stopreq.c) */
 
-static WORD stopreqla1[6]  = { 199, 4, 8, 4, 8, 23 };      /* 2407 */
-static WORD stopreqla3[6]  = { 199, 5, 199, 23, 9, 23 };   /* 2411 */
-static WORD stopreqla4[6]  = { 207, 0, 0, 0, 0, 43 };      /* 2415 */
-static WORD stopreqla6[6]  = { 207, 1, 207, 43, 1, 43 };   /* 2419 */
-static WORD stopreqla8[6]  = { 63, 0, 0, 0, 0, 11 };       /* 2423 */
-static WORD stopreqla10[6] = { 63, 1, 63, 11, 1, 11 };     /* 2427 */
-
-static struct Border stopreqla5 = { 0, 0, 2, 1, 1, 3, stopreqla6, NULL };          /* 2416 */
-static struct Border stopreqbo2 = { 0, 0, 1, 2, 1, 3, stopreqla4, &stopreqla5 };   /* 2412 */
-static struct Border stopreqla2 = { 0, 0, 2, 1, 1, 3, stopreqla3, &stopreqbo2 };   /* 2408 */
-static struct Border stopreqbo1 = { 0, 0, 1, 2, 1, 3, stopreqla1, &stopreqla2 };   /* 2404 */
-static struct Border stopreqla9 = { 0, 0, 2, 1, 1, 3, stopreqla10, NULL };         /* 2424 */
-static struct Border stopreqbo3 = { 0, 0, 1, 2, 1, 3, stopreqla8, &stopreqla9 };   /* 2420 */
-
-/* 2433 stopreqla7 '***** ' / 2434 reqmessage 'COMPILING *****',0 */
-char stopreqla7[] = "***** COMPILING *****";
-/* 2440 ' STOP! ',0 */
-char stopreqla11[] = " STOP! ";
-
-struct IntuiText stopreqin1 = {                 /* blitz2.s:2429 */
-    1, 0, 1, 20, 10, NULL, (UBYTE *)stopreqla7, NULL
-};
-struct IntuiText stopreqin2 = {                 /* blitz2.s:2436 */
-    1, 0, 1, 4, 2, NULL, (UBYTE *)stopreqla11, NULL
-};
-
-struct Gadget stopreqga1 = {                    /* blitz2.s:2443 */
-    NULL, 72, 28, 64, 12,
-    0,                  /* Flags */
-    1,                  /* Activation: RELVERIFY */
-    1,                  /* GadgetType: BOOLGADGET */
-    &stopreqbo3, NULL, &stopreqin2, 0, NULL,
-    1,                  /* GadgetID */
-    NULL
-};
-
-struct Requester stopreq = {                    /* blitz2.s:2394 */
-    .OlderRequest = NULL,
-    .LeftEdge = 172, .TopEdge = 38, .Width = 208, .Height = 44,
-    .RelLeft = 0, .RelTop = 0,
-    .ReqGadget = &stopreqga1,
-    .ReqBorder = &stopreqbo1,
-    .ReqText = &stopreqin1,
-    .Flags = 0, .BackFill = 0,
-};
-
-WORD stopbit = 0;               /* blitz2.s:2449 (asm writes the low byte) */
-volatile WORD stopit = 0;       /* blitz2.s:2450 */
-WORD clrreq = 0;                /* blitz2.s:2451 */
+/* the stop variable of the compile running, the host's (b2api.h); outside a
+   compile and without one of the host's (NULL) nostop, always 0 */
+static const WORD nostop = 0;
+static const volatile WORD *stopvar = &nostop;
 
 UWORD intsused = 0;             /* blitz2.s:2480 */
 
 ULONG varsizeat = 0;            /* blitz2.s:2517 */
 UWORD debugga = 0;              /* blitz2.s:2518 debugger enabled? */
-
-/* blitz2.s:2520/2523: two strings each, for openstopreq */
-char compiling[] = "COMPILING\0 STOP! ";
-char executing[] = "EXECUTING\0!PANIC!";
 
 /* blitz2.s:2683 eopcode: moveq #3,d0 / trap #0 (template, read as a long) */
 UWORD eopcode[] = {
@@ -182,7 +134,10 @@ static void compile2(void);
    acidlibs-on-demand, design D3 (a), D7) */
 void compile(void)
 {
+    if (hoststop)
+        stopvar = hoststop;
     compile2();
+    stopvar = &nostop;
     libsdone();
 }
 
@@ -724,33 +679,6 @@ BOOL isitclose(UWORD c)
     return (UBYTE)c == '}' || (UBYTE)c == ')';
 }
 
-/* ===================================================== STOP requester */
-
-/* blitz2.s:2453 stopcode - exec exception handler (tc_ExceptCode), via
-   stopcode_stub: in d0 = signals, out d0 unchanged */
-void stopcode_c(struct m68kregs *r)
-{
-    ULONG sigs = r->d[0];
-
-    if (stopit)
-        return;
-    if (!(sigs & (1UL << (stopbit & 31))))     /* btst d1,d0 */
-        return;
-    stopit = -1;
-    Signal(b2us, panicmask);
-}
-
-/* blitz2.s:2469 endstop */
-void endstop(void)
-{
-    if (!clrreq)
-        return;
-    ed_closereq();              /* turn off the requester */
-    clrreq = ~clrreq;
-    b2us->tc_SigExcept = 0;
-    b2us->tc_ExceptCode = NULL;
-}
-
 /* blitz2.s:2482 setcvars */
 void setcvars(void)
 {
@@ -789,40 +717,6 @@ void setcvars(void)
     lastbiglab[0] = 0;
 }
 
-/* blitz2.s:2526 openstopreq - a0 = two strings (compiling / executing) */
-void openstopreq(const char *strs)
-{
-    const char *src = strs;
-    char *dst = reqmessage;
-    struct Window *win;
-    struct MsgPort *port;
-    UBYTE sig;
-
-    clrreq = ~clrreq;
-    while ((*dst++ = *src++) != 0)
-        ;
-    dst[-1] = ' ';              /* the old " *****" tail stays */
-    dst = stopreqla11;
-    while ((*dst++ = *src++) != 0)
-        ;
-    if (!ed_openreq(&stopreq)) {   /* open requester */
-        /* Fixed (#1008): could not (TED's alert): no STOP, no exception;
-           endstop has nothing to close */
-        clrreq = ~clrreq;
-        stopit = 0;
-        return;
-    }
-    stopit = 0;
-
-    b2us->tc_ExceptCode = (APTR)stopcode_stub;
-    win = ed_reqwindow();                       /* window */
-    port = win->UserPort;                       /* user MsgPort */
-    sig = port->mp_SigBit;                      /* Sig Bits. */
-    stopbit = (stopbit & 0xff00) | sig;         /* move.b d1,stopbit+1 */
-    /* the asm pokes tc_SigExcept directly (no SetExcept) */
-    b2us->tc_SigExcept = 1UL << (sig & 63);       /* Signal Bits */
-}
-
 /* ===================================================== a pass */
 
 /* blitz2.s:2556 dopass - compile entire program based on 'pass' */
@@ -831,8 +725,7 @@ void dopass(void)
     jmp_buf pj;
     int i;
 
-    openstopreq(compiling);
-    host_phase(B2PHASE_PASS);   /* sleepon */
+    host_phase(B2PHASE_PASS);   /* openstopreq, sleepon */
     setcvars();
 
     varoff = (WORD)0x8000;
@@ -950,8 +843,7 @@ void dopass(void)
     makeinits();
     asmfixer();
 
-    endstop();
-    host_phase(B2PHASE_END);    /* pointeron */
+    host_phase(B2PHASE_END);    /* endstop, pointeron */
 }
 
 /* blitz2.s:2688 pointchk */
@@ -1119,29 +1011,12 @@ void prepstack(void)
     relocreset();
 }
 
-/* blitz2.s:2828 chkrealstop - return ne if really a stop! */
-BOOL chkrealstop(void)
-{
-    WORD stop = 0;
-
-    for (;;) {
-        WORD gadget = 0;
-        LONG input = ed_getinput2(&gadget);
-        if (!input)
-            break;
-        if ((WORD)input == -1 && gadget == 1)
-            stop = -1;
-    }
-    stopit = stop;
-    return stop != 0;
-}
-
 /* blitz2.s:2847 chkstop */
 void chkstop(void)
 {
-    if (!stopit)
+    if (!*stopvar)
         return;
-    if (!chkrealstop())
+    if (!host_stopped())        /* chkrealstop (2828) */
         return;
     gostop();                   /* falls through into gostop */
 }
@@ -1149,8 +1024,7 @@ void chkstop(void)
 /* blitz2.s:2853 gostop */
 void gostop(void)
 {
-    endstop();
-    host_phase(B2PHASE_END);    /* pointeron */
+    host_phase(B2PHASE_END);    /* endstop, pointeron */
     /* asm: a7 = errstack, jmp (errcont) */
     anyerrs = -1;
     longjmp(*errjmp, 1);

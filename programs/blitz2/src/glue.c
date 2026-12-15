@@ -51,8 +51,6 @@ __asm__(
 "   rts\n"
 );
 
-REGSTUB(stopcode);
-
 ULONG ffpcall(WORD lvo, ULONG arg1, ULONG arg2, UWORD *ccr)
 {
     struct m68kregs r = {{0}};

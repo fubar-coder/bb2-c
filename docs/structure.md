@@ -63,6 +63,9 @@ shared/edstub/               a headless editor: the services of b2host.h
                              (direct: blitz2-compiler,
                              tedstub-c) or loaded by the original compilers
                              as blitz2:ted (comdata: tedstub)
+shared/progrun/              what the hosts of the compiler that run a program
+                             share (TED, the headless editor): stopexc.c,
+                             the exec exception of the STOP window
 shared/cmdline/              the command line of blitz2-compiler and the job of
                              its run (C99, no libc)
 shared/xtra/                 the companion settings of a source (.xtra)

@@ -27,7 +27,6 @@
 
 #include <exec/types.h>
 
-struct Requester;
 struct Gadget;
 struct Screen;
 struct Window;
@@ -44,10 +43,6 @@ struct Screen *ed_screen(void);
 
 /** @brief The editor's window (comdata+80). */
 struct Window *ed_window(void);
-
-/** @brief The window of the requester open now (comdata+94), whose
- *         UserPort signals the STOP gadget. */
-struct Window *ed_reqwindow(void);
 
 /* ================================================ the events */
 
@@ -69,7 +64,7 @@ enum {
  *        err: comdata+12).
  *
  * The compiler shows nothing itself.  An error comes behind its
- * B2PHASE_END and with the STOP window closed; a compile has at most one
+ * B2PHASE_END, at which the host has closed its STOP window; a compile has at most one
  * and returns the same line in its menuret.  Warnings come only with the
  * setting of the source or of msg_warnsets (parse.h).  Out of memory is no
  * message but the status B2_NOMEM, and in direct mode the debugger shows
@@ -109,9 +104,10 @@ enum {
  *        (busy in the first two phases; blitz2.s:1490 pointeron, 1494
  *        sleepon).
  *
- * The STOP window is open in a pass: the compiler has opened it directly
- * before B2PHASE_PASS; it closes it directly before B2PHASE_END, at an
- * error behind it and before the message.
+ * A host with a STOP window opens it at B2PHASE_PASS and closes it at
+ * B2PHASE_END if it is open (blitz2.s openstopreq, endstop); it also clears
+ * its stop variable at B2PHASE_PASS when a STOP behind the last statement of
+ * the pass before is to count for that pass only.
  *
  * @param phase  B2PHASE_*
  */
@@ -149,6 +145,33 @@ enum {
  */
 UWORD host_buffers(void);
 
+/**
+ * @brief Request: was it really a STOP (blitz2.s:2828 chkrealstop)?
+ *
+ * The compiler asks before a statement when it finds the stop variable of
+ * the compile (b2api.h b2_menu) set: a host that sets it at every message of
+ * its STOP window looks here whether it was the gadget.  At a false alarm
+ * it clears the variable, before it looks, so that a STOP which comes
+ * meanwhile sets it again.
+ *
+ * @return TRUE: the compile ends (B2PHASE_END follows); FALSE: it goes on
+ */
+BOOL host_stopped(void);
+
+/**
+ * @brief TEMPORARY, until the host runs the program itself (change
+ *        compiler-ui-to-ted, group 8): the compiler runs the compiled program
+ *        (RUN), not with CloseEd.
+ *
+ * The host shows its window "EXECUTING" with the gadget !PANIC!.  A message
+ * there gives the calling task the signals wake, for which the compiler
+ * waits; it asks host_stopped then whether to remove the program.
+ *
+ * @param wake  the signals; 0: the program has ended or is removed, the
+ *              window closes (nothing if it could not be opened)
+ */
+void host_run(ULONG wake);
+
 /* ================================================ the services */
 
 /** @brief Closes the editor's screen (comdata-8). */
@@ -156,26 +179,6 @@ void ed_screenclose(void);
 
 /** @brief Opens the editor's screen again (comdata-4). */
 void ed_screenopen2(void);
-
-/**
- * @brief Opens a requester of the compiler in a window of its own
- *        (comdata+0).
- * @param req  the requester's template
- * @return FALSE if its window could not be opened (the editor has shown
- *         its out of memory alert, #1008); an editor that cannot report
- *         this does not return then
- */
-BOOL ed_openreq(struct Requester *req);
-
-/** @brief Closes the requester opened last (comdata+4). */
-void ed_closereq(void);
-
-/**
- * @brief Polls the input of the requester (comdata+32).
- * @param gadget  the GadgetID of a gadget
- * @return 0 for no input, -1 for a gadget
- */
-LONG ed_getinput2(WORD *gadget);
 
 /**
  * @brief The editor's file requester (comdata+24).

@@ -98,9 +98,10 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   library): `b2_create(stack)`, `b2_load`, `b2_ready(debugger)` and
   `b2_destroy` (the compiler's `begin` before the editor's init, between
   it and the main loop, and the cleanup after it),
-  `b2_menu(item, firstline, numlines, columns, &menuret)` (the callback `menu`),
-  `b2_writeexe(name, firstline, numlines, columns, &menuret)` (`columns`:
-  the width of the host's progress bar),
+  `b2_menu(item, firstline, numlines, columns, &stop, &menuret)` (the callback `menu`),
+  `b2_writeexe(name, firstline, numlines, columns, &stop, &menuret)` (`columns`:
+  the width of the host's progress bar; `stop`: the host's variable that
+  stops the compile, 3.8),
   `b2_hasresident`, `b2_writeresident(name)`, `b2_eval(line, &value)` and
   the types `b2_firsttype` to `b2_nextfield` (3.3),
   `b2_loadxtra(fh)`, `b2_savextra(fh)`, the options `b2_options`,
@@ -120,13 +121,14 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
 * `b2host.h`, what the program implements: the events `host_message` (an
   error or a warning, 3.6), `host_phase` (the
   compiler works with files, a pass begins, it has ended: the mouse
-  pointer) and `host_progress` (a cell of the progress bar), the request
-  `host_buffers` (the object buffers are too small, 5.1), and those
+  pointer and the STOP window) and `host_progress` (a cell of the progress bar), the requests
+  `host_buffers` (the object buffers are too small, 5.1) and `host_stopped`
+  (was it the STOP gadget? 3.8), and those
   services of the original's
   `comdata` table that the compiler still calls (change
-  `compiler-ui-to-ted`), as C functions with C arguments (`ed_openreq`,
-  `ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
-  (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
+  `compiler-ui-to-ted`), as C functions with C arguments
+  (`ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
+  (`IntuitionBase`, `ed_screen`, `ed_window`). TED
   implements them in `programs/ted/src/host.c`, the headless editor in
   `shared/edstub/services.c` and `direct.c`; `host_message` is in
   `incmsg_ed.c` for both and in `compargs.c` for `blitz2-compiler`. The correspondence to the offsets of the
@@ -231,7 +233,8 @@ blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
   init (`outside`) at this point, between `b2_create` and `b2_load`
   (`b2api.h`, 1.2); TED's main loop calls
   `b2_menu`, `b2_loadxtra` and `b2_savextra` (`b2api.h`); `stopcode` is
-  the Exec exception handler (`glue.c`) as in the original. The register
+  an Exec exception handler as in the original, but the host's
+  (`shared/progrun/stopexc.c`, 3.8). The register
   interface of the original exists only between the original compilers
   and `tedstub` ([ted/comdata.md](ted/comdata.md)).
 
@@ -480,7 +483,8 @@ Every error location calls `jsr err` with the text as an inline string
 (`blitz2.s:7641 err`, C: `parse.c err()`). `err`:
 
 1. sets `anyerrs = -1` and **`menuret = linenumat`** (line number from 0),
-2. closes the progress requester (`endstop`),
+2. closes the progress requester (`endstop`; port: the host does, at the
+   event `B2PHASE_END`, which comes first),
 3. shows the text via `comdata+12` (C: the event `host_message`, below),
 4. jumps back: `a7 = errstack`, `jmp (errcont)` – a longjmp. When
    compiling, `errcont = freeemup` (`compile` sets it, `blitz2.s:1917`),
@@ -614,7 +618,7 @@ several hundred per level, so `directdo_c` compiles the line through
 `dirmodestack`): `menu10` records its stack pointer before `CreateProc`,
 and the block from the compiler stack's lower end up to that pointer less
 `DIRWAITRESERVE` (2048 bytes: what the waiting compiler task still uses
-there - its Wait, the stop requester's exception, `chkrealstop` with TED's
+there - its Wait, the stop requester's exception, `host_stopped` with TED's
 getinput2, RemTask at !PANIC!; measured at most 728) is lent to the
 program's task while it runs. The stack check (#1267) takes that block's
 bounds, which `stackcall` sets as the task's; the generated code runs on
@@ -632,7 +636,7 @@ runs ("EXECUTING"/"!PANIC!") a requester is open. `openstopreq`
 (`blitz2.s:2526`) installs `stopcode` as the **Exec exception handler** of the
 blitz2 process (`tc_ExceptCode`, `tc_SigExcept` = signal bit of the
 UserPort of the requester window). When a message arrives at this window,
-`stopcode` (`blitz2.s:2453`, `compile.c stopcode_c()`) sets `stopit = -1`
+`stopcode` (`blitz2.s:2453`, C: `stopexc.c stopexc()`) sets `stopit = -1`
 and signals `panicmask`.
 
 * When compiling, `chkstop` (`blitz2.s:2847`) checks before every statement;
@@ -640,6 +644,25 @@ and signals `panicmask`.
   then aborts like an error.
 * When executing, the signal wakes `menu10`; on a real PANIC the
   child process is removed with `RemTask` **without cleanup**.
+* In the port the window and the exception are the host's, and the compiler
+  has no flag of its own. The host gives a compile a pointer to its stop
+  variable (`b2_menu`, `b2_writeexe`; NULL: the compile cannot be stopped);
+  the compiler only reads it, in `chkstop`, and asks `host_stopped()` when
+  it is set. TED (`compui/stopreq.c`) opens the window at `B2PHASE_PASS` and
+  closes it at `B2PHASE_END`; the handler (`shared/progrun/stopexc.c`) sets
+  the variable at every message of the window and calls nothing of the
+  compiler. `host_stopped` clears the variable first and looks for the
+  gadget then, so that a click during the look is not lost. Each pass clears
+  the variable when it opens its window: as in the original, a STOP behind
+  the last statement of the first pass does not stop the second. The
+  headless editor's compiles cannot be stopped.
+* Until the host runs the program itself (change `compiler-ui-to-ted`,
+  group 8), `menu10` calls `host_run(panicmask)` for the window "EXECUTING"
+  and `host_run(0)` to close it; the handler then signals `panicmask` as
+  well, and `menu10` asks `host_stopped()` before `RemTask`. The end of the
+  program is the compiler's `runended`. `host_run` is the same in TED and in
+  the headless editor (`shared/edstub/direct.c`, for the `run=` jobs with
+  PANIC).
 * blitz2 does not evaluate Ctrl-C. In `rundebuglib` the TRAP #1 handler
   tests a word that the original never set for it
   (`libs/acidlibs/rundebuglib.c`); since #1073 the word marks a pending
