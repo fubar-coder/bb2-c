@@ -1,0 +1,201 @@
+# Design
+
+## Context
+
+See proposal.md, "Why". State on 12011592b:
+
+- The library calls 19 `ed_*` services at about 60 places. Eight requesters:
+  `optreq`, `argreq`, `calcreq`, `typereq` (`data.c`), `optreq2` (layout in
+  `data.c`, loop in `stmts.c runerropts`), `verreq`, `nomemreq` (`main.c`),
+  `stopreq` (`compile.c`).
+- The option gadgets are the option storage. The code generator reads
+  `optreqga9/10/15/16.Flags` and `optreq2ga1/3/4.Flags` directly
+  (`asmlibs.c`, `compile.c`, `stmts.c`, `eval.c`, `libcall.c`, `parse.c`),
+  the buffer sizes are macros on `optreqsg1..6.LongInt` (`data.h`).
+  `.xtra` stores these words raw (`optspnts`, `data.c`).
+- STOP/PANIC: the library installs an exec exception on the signal of the
+  requester window's UserPort (`openstopreq`, `stopcode_c`); `chkrealstop`
+  then asks the editor for the gadget.
+- "Not Enough Object Memory" is asked in the middle of `compile()`; the
+  answer "make smallest" (`alloxadj`) uses the sizes the pass just measured.
+- The TED scripts drive only the items 0, 2 and 8 of the COMPILER menu. No
+  TED script drives the options, NEWTYPES, calculator, CLI argument,
+  resident or debug module items.
+- `ted` uses 52,752 of the 65,534 bytes of its a4 area. The UI data moves
+  within `ted`, so the sum should hardly change; `blitz2-compiler` gets
+  smaller.
+
+## Goals / Non-Goals
+
+**Goals:**
+- `programs/blitz2` without Intuition, checked by the build.
+- The calls of `b2api.h` and `b2host.h` in a form a later `.library` can
+  take over: plain data, no Intuition types, no symbols read across.
+- Every step leaves all results byte-identical and can be merged alone.
+
+**Non-Goals:**
+- A function table, a4 switching, instances: the `.library`'s change.
+- A clean abort at PANIC (#24) or any other change of how a program runs.
+
+## Decisions
+
+### D1 Options: one structure with the raw words
+`struct b2options` (`b2api.h`) holds the fields in `.xtra` order: the
+version and icon bytes, fourteen switch words, six buffer sizes, the
+residents, the executable's name, the CLI argument. A switch stays the
+16-bit word with bit 7 (`B2OPT_ON`) as "selected", with today's initial
+gadget flags as defaults. TED copies a word to its gadget's `Flags` when
+the requester opens and back when it closes.
+*Why:* `.xtra` files contain these words, so clean booleans would lose the
+other bits and change saved files. *Rejected:* `shared/xtra`'s structure
+as storage; it normalises values and serves three formats.
+
+### D2 Changes take effect through a call
+TED edits a copy and hands it over with `b2_setoptions(h, &opts, what)`;
+`what` names changed buffer sizes and residents, and the call does what
+`optsdone` does today (`makeiallox`, `makemacbuff`, `loadres`, in this
+order). CANCEL drops the copy, which replaces `optsnap`. The library
+maximums have calls of their own and, as today, take effect at once and
+are not restored by CANCEL.
+
+### D3 One call per action instead of `b2_menu`
+`b2_compile(h, source, purpose)`, `b2_program` (D10), `b2_writeexe(name)`,
+`b2_writeresident(name)`, `b2_reloadlibs`, `b2_eval(line, &value)`, and read access to the types (first, next, find by
+name, fields). Each returns a `B2STATUS`, and an error line where there is
+one. The menu texts and `menuadds` move to TED, which keeps the item
+numbers. The headless editor maps the item numbers of its `menu=` jobs to
+the calls, so job lists and logs stay as they are.
+
+### D4 What the compiler still calls in the host
+Bound by the linker as today:
+
+| Call | Kind | Replaces |
+|---|---|---|
+| message (kind, text, detail, line) | event | `ed_error`, `msg_errpos`, `msg_warning` |
+| phase (loading, pass begins, compile ended) | event | `ed_sleepon`, `ed_pointeron`, opening and closing `stopreq` for a compile |
+| progress (bar, column) | event | `ed_progress` |
+| stop confirmed? | request | `ed_getinput2` in `chkrealstop` |
+| buffers too small: enlarge, fit, give up | request | `nomemreq` |
+| tokenise a line | request | `ed_tokone` (direct mode) |
+| includes (`inc_*`), warning sets (`msg_warnsets`) | request | unchanged |
+
+The screen and console services (`ed_screenclose`, `ed_screenopen2`,
+`ed_openio`, `ed_closeio`, `ActivateWindow`) need no successor: only running
+a program used them (D10). The events are calls, not messages to a port: compiler and editor run in
+one task. Messages stay immediate instead of a list at the end, because
+the editor shows a warning while the compile waits, and that stays.
+
+### D5 STOP belongs to the host
+TED opens the STOP window at the phase event, installs the exception on its
+port and calls `b2_stop(h)` from it, which sets the compiler's `stopit`.
+During a run the same exception sets the runner's own flag and wakes its
+`Wait` (D10); the compiler is not involved. The compiler tests `stopit` before every
+statement and only then asks the host whether it was the gadget.
+*Rejected:* asking the host before every statement; that is a window port
+poll per statement. The headless editor installs the same exception for
+its `PANIC` jobs.
+
+### D6 The buffers question stays inside the compile
+A request in the middle of `compile()`, not a status and a second call.
+*Why:* "make smallest" needs the sizes of the pass that just ended, and the
+order of passes and allocations stays exactly today's.
+
+### D7 The order at the start stays
+The tests that make an allocation fail by size and count depend on the
+order. TED copies the arrow images (`optreqprep`, #8) directly before
+`b2_create`, where they are the first allocation today; the version
+requester opens directly before `b2_load`. The headless programs lose the
+arrow images. The test of #8 (`compiler-optreqprep-allocmem`) runs in such
+a program, so the port's check of #8 moves to a TED script.
+
+### D8 Where the code goes in TED
+`programs/ted/src/compui/`: one file per dialog with its layout and loop,
+`compmenu.c` for the menu. The layouts are moved unchanged, with their
+`blitz2.s:NNN` references. Text formatting that only a dialog needs (the
+NEWTYPES list, the calculator's number bases) moves along.
+
+### D9 The build check
+After the library is built, its symbols are listed with the toolchain's
+`nm`; a reference to `IntuitionBase` or `GfxBase`, or to an `ed_` service,
+stops the build. A test runs the check on an object that has one.
+
+### D10 Running the program belongs to the host
+`b2_program(h, &prog)` fills a structure: start address, length, entry
+address and the flags `CloseEd` and `NoCli`; it returns FALSE when there is
+no valid program (`anyerrs`, which a replaced buffer sets too). Start and
+entry are the same address today; both are there so that no host relies on
+it. The host adds what it knows itself: stack size, CLI argument (from the
+options), current directory, and the token list for `debuglib`
+(`tc_UserData`).
+
+`menu10` and `runtheprog` move to `shared/progrun/`: `CreateProc`, the
+TRAP #15 vector and its restoring, the register setup, the wait for the
+end, `RemTask` at PANIC, the cache flush, the signal bit. TED and the
+headless editor of the tests link it and supply window and console.
+`blitz2-compiler` never runs a program and does not link it.
+*Why shared:* the `run=` jobs of the tests must run programs the same way
+as TED. The fixes #25, #42, #338, #1069 and the marker of #24 move along.
+
+The buffer still belongs to the compiler. The host must not compile or
+hand over options while the program runs; in TED that holds because the
+editor waits, and the compiler refuses it (D11).
+
+### D11 Direct mode: the trap in the host, the compile as a service
+The stub `directtrap`/`directdo` (`glue_direct.c`) moves to
+`shared/progrun/`. It reads the 18-byte block behind `trap #15`, whose
+layout `debuglib` fixes, and calls
+
+- `b2_directbegin(h)` before the program starts and `b2_directend(h)` after
+  it: the place for the code behind the program, no locals, the idle part
+  of the compiler's stack lent (#1268), error exit and stack limit saved
+  and restored, also after PANIC in the middle of a line;
+- `b2_direct(h, &req)` per line: line, locals, globals, Blitz mode and the
+  address the code returns to; result: code address or error text.
+
+The program's task calls `b2_direct`; the service chooses the stack, as
+`directdo_c` does today. Running the returned code is the stub's work.
+
+`b2_directbegin` marks the instance as running, `b2_directend` ends that,
+also after PANIC. In between, every call that changes the state of the
+compile or its buffers returns `B2_BUSY` and does nothing: compile,
+options, library maximums, `.xtra` load, reload of the libraries,
+`b2_eval`. Outside of it `b2_direct` returns an error text.
+`b2_directbegin` fails when there is no valid program.
+*Why:* direct mode needs the symbols, types and object buffer of exactly
+the program that runs.
+
+### D12 The debug module belongs to the runner
+Loading `blitz2:defaultdbug` and LOAD DEBUG MODULE move to the host, with
+the message "Can't LoadSeg debug module!". The generated code holds the
+address of the variable with the module's segment (`dseg`, read by
+`dhandlerlib`), so the host passes that address with the compile. It loads
+the module before the first compile that runs a program with the debugger;
+today that happens inside the first pass.
+
+## Risks / Trade-offs
+
+- [Dialogs without tests change unnoticed] → Group 1 adds scripts for each
+  of them first; their dumps are compared with the `prev` build.
+- [`.xtra` files change through lost flag bits] → D1; a test loads and
+  saves a file whose words have other bits set.
+- [STOP/PANIC: the exception runs between any two instructions] → the
+  handlers only set a flag and signal, as `stopcode_c` does; they move as
+  a step of their own.
+- [PANIC in the middle of a direct mode line leaves compiler state behind]
+  → `b2_directend` restores it in the waiting task, as `menu10` does today;
+  a test covers it.
+- [The debug module is loaded slightly earlier, D12] → the memory test and
+  the debugger tests run in that group.
+- [The compiler reads options during a compile, TED changes them] → TED
+  hands them over only between two calls of the compiler.
+- [A new allocation order breaks the tests with `inject`] → D7; these tests
+  run in every group that touches the start or the compile.
+- [Reading options through a structure changes code size and speed] →
+  the a4 check and the sizes of `ted` and `blitz2-compiler` are reported
+  per group.
+
+## Migration Plan
+
+Ten task groups, each with commits of its own and byte-identical results;
+between the groups some dialogs are in TED and some in the compiler, and
+both work. A group can be reverted alone as long as no later one is merged.
