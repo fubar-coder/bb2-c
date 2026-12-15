@@ -1,0 +1,66 @@
+; The answers of "Not Enough Object Memory Available!" (a compile that does
+; not fit its buffers) that go on: INCREASE 150% - RECOMPILE (gadget 1) and
+; MAKE SMALLEST - RECOMPILE (2).  CANCEL COMPILE (3): 45-opts-buffers; INCREASE
+; without the memory: the bug-orig test compiler-newallox-fallback.
+; The sources fill the Object Buffer (16384 bytes by default) with Dcb.b behind
+; End: as many bytes with the original compiler as with the port's.
+;  big.bas (17000 bytes): COMPILE AND RUN, the requester, INCREASE: the source
+;   is compiled again and fits 24576 bytes, the program runs (ok1.txt)
+;  mid.bas (20000 bytes) fits the increased buffer, not one made to fit
+;   big.bas: COMPILE AND RUN without a requester (ok2.txt)
+;  far.bas (90000 bytes): COMPILE AND RUN, the requester, MAKE SMALLEST: the
+;   buffers get the sizes the pass measured, the next pass fits, the program
+;   runs (ok3.txt); COMPILE AND RUN again fits them without a requester
+;   (ok4.txt)
+; Compared: the requesters, the files.
+; @file big.bas "If WriteFile(0,\"TEDRUN:work/ok1.txt\")\nFileOutput 0\nNPrint \"big ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @file big.bas "Dcb.b 17000,0\n"
+; @file mid.bas "If WriteFile(0,\"TEDRUN:work/ok2.txt\")\nFileOutput 0\nNPrint \"mid ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @file mid.bas "Dcb.b 20000,0\n"
+; @file far.bas "n$=\"TEDRUN:work/ok3.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/ok4.txt\"\n"
+; @file far.bas "If WriteFile(0,n$)\nFileOutput 0\nNPrint \"far ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @file far.bas "Dcb.b 30000,0\nDcb.b 30000,0\nDcb.b 30000,0\n"
+; @source F big.bas
+; @xtra norunerr
+; @est 20
+; @expect file ok1.txt "big ok"
+; @expect file ok2.txt "mid ok"
+; @expect file ok3.txt "far ok"
+; @expect file ok4.txt "far ok"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+wait req "INCREASE 150% - RECOMPILE"
+gadgets
+gad 1
+wait screen
+timeout 10
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/mid.bas"
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+wait screen
+timeout 10
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/far.bas"
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+wait req "INCREASE 150% - RECOMPILE"
+gad 2
+wait screen
+menu 4 0  ; @ignore compilewindow
+wait screen
+timeout 10
+menu 0 9
+wait exit
