@@ -425,7 +425,7 @@ that an `.xtra` is saved with the words it was loaded with.
   has changed, for `makeiallox()` and `makemacbuff()`, then `loadres()`.
   CANCEL drops the copy. The Compiler Options, the runtime options and the
   CLI argument of TED (`compopts()`, `runerropts()`, `cliarg()` in
-  `programs/ted/src/compui/`, the copy is `optsedit` in `compui.c`) work
+  `programs/ted/src/compui/`, the copy is on the dialog's stack) work
   this way; they fill their gadgets from the copy before they open and read
   them back at the end.
 * The library maximums are no part of the structure (they are kept in the

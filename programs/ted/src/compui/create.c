@@ -6,18 +6,28 @@
 #include "ted.h"
 #include "compui.h"
 
-B2STATUS createexe(UWORD *ret)
+/* the name of the executable (the file requester's buffer), NULL for cancel.
+   A function of its own: its copy of the options is off the stack before
+   the compile */
+static __attribute__((noinline)) char *askexe(void)
 {
+    struct b2options o = *b2_options(tedb2);
     char *name;
 
-    /* the requester writes path and name into the copy of the options at its
-       OK (asm: into xpath and xname, the options themselves) */
-    optsget();
-    name = (char *)ezfreq(optsedit.exepath, optsedit.exename,
-                          "Name of Executable to create");
+    /* the requester writes path and name into the copy at its OK (asm: into
+       xpath and xname, the options themselves) */
+    name = (char *)ezfreq(o.exepath, o.exename, "Name of Executable to create");
+    if (name)
+        b2_setoptions(tedb2, &o, 0);
+    return name;
+}
+
+B2STATUS createexe(UWORD *ret)
+{
+    char *name = askexe();
+
     if (!name)
         return B2_OK;
-    optsset(0);
     return b2_writeexe(tedb2, name, (struct editem *)firstitem, numlines, ret);
 }
 

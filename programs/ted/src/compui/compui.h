@@ -5,6 +5,13 @@
  * They know the compiler by the calls and data of b2api.h only.  A dialog
  * is a requester template that TED shows as a window (reqs.h openreq), as
  * it did for the original compiler through comdata.
+ *
+ * A dialog that changes the options edits a copy of b2_options on its own
+ * stack (1110 bytes, only while it is open: TED runs on 32 KB or more,
+ * b2_runonstack) and hands it over with b2_setoptions when it has ended
+ * and not with CANCEL, which drops the copy (asm: the options themselves,
+ * copied back from optssave, blitz2.s:15339).  String gadgets that write
+ * into the copy get their buffers when the dialog opens.
  */
 #ifndef TED_COMPUI_H
 #define TED_COMPUI_H
@@ -12,7 +19,6 @@
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include "b2api.h"
-#include "far.h"
 
 /* --------------------------------------------- common (compui.c) */
 
@@ -31,20 +37,6 @@ BOOL uiinput(WORD *id);
 /** @brief Writes v in decimal, NUL terminated, to buf (blitz2.s:4074
  *         makelong). */
 void uinumber(UBYTE *buf, ULONG v);
-
-/** @brief The copy of the compiler's options that the dialogs edit: the
- *         string gadgets of the residents and the CLI argument write into
- *         it.  CANCEL drops it (asm: the options themselves, copied back
- *         from optssave, blitz2.s:15339). */
-extern FAR_BSS struct b2options optsedit;
-
-/** @brief Takes the copy from the compiler, before a dialog opens. */
-void optsget(void);
-
-/** @brief Hands the copy over, when a dialog has ended and not with CANCEL.
- *  @param what  B2SET_* for what has changed
- *  @return the status of b2_setoptions */
-B2STATUS optsset(UWORD what);
 
 /* --------------------------------------------- the dialogs */
 

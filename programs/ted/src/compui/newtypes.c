@@ -56,29 +56,17 @@ static UBYTE typereqla25[6];
 static struct IntuiText typereqin3;
 static UBYTE typereqla29[11];
 static struct IntuiText typereqin4;
-static UBYTE typereqla30[28];
 static struct IntuiText typereqin5;
-static UBYTE typereqla31[28];
 static struct IntuiText typereqin6;
-static UBYTE typereqla32[28];
 static struct IntuiText typereqin7;
-static UBYTE typereqla33[28];
 static struct IntuiText typereqin8;
-static UBYTE typereqla34[28];
 static struct IntuiText typereqin9;
-static UBYTE typereqla35[28];
 static struct IntuiText typereqin10;
-static UBYTE typereqla36[28];
 static struct IntuiText typereqin11;
-static UBYTE typereqla37[28];
 static struct IntuiText typereqin12;
-static UBYTE typereqla38[28];
 static struct IntuiText typereqin13;
-static UBYTE typereqla39[28];
 static struct IntuiText typereqin14;
-static UBYTE typereqla40[28];
 static struct IntuiText typereqin15;
-static UBYTE typereqla41[28];
 static struct Gadget typereqga1;
 static struct Image typereqla17;
 static struct PropInfo typereqvp1;
@@ -139,30 +127,18 @@ static struct IntuiText typereqin2 = {1, 0, 1, 4, 2, NULL, (UBYTE *)typereqla25,
 static UBYTE typereqla25[6] = "TYPE:";
 static struct IntuiText typereqin3 = {1, 0, 1, 4, 2, NULL, (UBYTE *)typereqla29, NULL};
 static UBYTE typereqla29[11] = " FAREWELL ";
-static struct IntuiText typereqin4 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla30, NULL};
-static UBYTE typereqla30[28] = "                           ";
-static struct IntuiText typereqin5 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla31, NULL};
-static UBYTE typereqla31[28] = "                           ";
-static struct IntuiText typereqin6 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla32, NULL};
-static UBYTE typereqla32[28] = "                           ";
-static struct IntuiText typereqin7 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla33, NULL};
-static UBYTE typereqla33[28] = "                           ";
-static struct IntuiText typereqin8 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla34, NULL};
-static UBYTE typereqla34[28] = "                           ";
-static struct IntuiText typereqin9 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla35, NULL};
-static UBYTE typereqla35[28] = "                           ";
-static struct IntuiText typereqin10 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla36, NULL};
-static UBYTE typereqla36[28] = "                           ";
-static struct IntuiText typereqin11 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla37, NULL};
-static UBYTE typereqla37[28] = "                           ";
-static struct IntuiText typereqin12 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla38, NULL};
-static UBYTE typereqla38[28] = "                           ";
-static struct IntuiText typereqin13 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla39, NULL};
-static UBYTE typereqla39[28] = "                           ";
-static struct IntuiText typereqin14 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla40, NULL};
-static UBYTE typereqla40[28] = "                           ";
-static struct IntuiText typereqin15 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla41, NULL};
-static UBYTE typereqla41[28] = "                           ";
+static struct IntuiText typereqin4 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin5 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin6 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin7 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin8 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin9 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin10 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin11 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin12 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin13 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin14 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
+static struct IntuiText typereqin15 = {1, 0, 1, 0, 0, NULL, NULL, NULL};
 static struct Gadget typereqga1 = {(struct Gadget *)&typereqga2, 247, 28, 10, 92, 0, 3, 3, (APTR)&typereqla17, NULL, NULL, 0, (APTR)&typereqvp1, 1, NULL};
 static struct Image typereqla17 = {0};
 static struct PropInfo typereqvp1 = {13, (UWORD)-1, 0, (UWORD)-1, 32768, 0, 0, 0, 0, 0, 0};
@@ -189,12 +165,6 @@ static struct Gadget typereqga16 = {NULL, 20, 114, 216, 8, 0, 1, 1, NULL, NULL, 
 #define LISTLINES 12
 #define LINECHARS 27
 
-/* the list lines (asm: typereqla30 + n*(typereqla31-typereqla30)) */
-static UBYTE *const typelines[LISTLINES] = {
-    typereqla30, typereqla31, typereqla32, typereqla33, typereqla34, typereqla35,
-    typereqla36, typereqla37, typereqla38, typereqla39, typereqla40, typereqla41,
-};
-
 /* The list shown, on newtypes' stack.  DIFF: the asm keeps it in globals
    (typeat 15028, maxtypes 15029, f1 to f3 15054-15056) */
 struct typelist {
@@ -203,6 +173,9 @@ struct typelist {
     BOOL fields;                        /* f2: the fields of `of`, else the
                                            types */
     struct b2type of;
+    UBYTE lines[LISTLINES][LINECHARS + 1];      /* the texts of the gadgets 5
+                                           to 16 (asm: typereqla30 +
+                                           n*(typereqla31-typereqla30)) */
 };
 
 /* an item of the list */
@@ -275,17 +248,17 @@ static void itemtext(const struct typelist *tl, const struct typeitem *it, UBYTE
 }
 
 /* blitz2.s:15059 showlist3: the items from tl->at on into the lines */
-static void showlist(const struct typelist *tl)
+static void showlist(struct typelist *tl)
 {
     struct typeitem it;
     BOOL ok;
     WORD i;
 
     for (i = 0; i < LISTLINES; i++)             /* 15018 zerotypes */
-        memset(typelines[i], ' ', LINECHARS);
+        memset(tl->lines[i], ' ', LINECHARS);
     ok = itemat(tl, tl->at, &it);
     for (i = 0; ok && i < LISTLINES; i++) {
-        itemtext(tl, &it, typelines[i]);
+        itemtext(tl, &it, tl->lines[i]);
         ok = nextitemof(tl, &it);
     }
 }
@@ -347,8 +320,13 @@ void newtypes(void)
 {
     struct typelist tl;
     struct typeitem it;
-    WORD gadget;
+    struct Gadget *g = &typereqga5;
+    WORD gadget, i;
 
+    for (i = 0; i < LISTLINES; i++, g = g->NextGadget) {
+        tl.lines[i][LINECHARS] = 0;
+        g->GadgetText->IText = tl.lines[i];
+    }
     newlist(&tl, NULL);                         /* 15158 allofem */
     if (!uiopen(&typereq))                      /* fixed (#1008) */
         return;

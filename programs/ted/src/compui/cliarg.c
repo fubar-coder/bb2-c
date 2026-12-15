@@ -64,7 +64,7 @@ static UBYTE argreqla12[5] = " OK ";
 static struct IntuiText argreqin3 = {1, 0, 1, 4, 2, NULL, (UBYTE *)argreqla16, NULL};
 static UBYTE argreqla16[9] = " CANCEL ";
 static struct Gadget argreqga1 = {(struct Gadget *)&argreqga2, 12, 22, 384, 8, 0, 5, 4, NULL, NULL, NULL, 0, (APTR)&argreqsg1, 1, NULL};
-static struct StringInfo argreqsg1 = {(UBYTE *)optsedit.cliarg, (UBYTE *)undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo argreqsg1 = {NULL, (UBYTE *)undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 static struct Gadget argreqga2 = {(struct Gadget *)&argreqga3, 8, 40, 40, 12, 0, 5, 1, (APTR)&argreqbo3, NULL, (struct IntuiText *)&argreqin2, 0, NULL, 2, NULL};
 static struct Gadget argreqga3 = {NULL, 328, 40, 72, 12, 0, 5, 1, (APTR)&argreqbo4, NULL, (struct IntuiText *)&argreqin3, 0, NULL, 3, NULL};
 
@@ -74,9 +74,10 @@ static struct Gadget argreqga3 = {NULL, 328, 40, 72, 12, 0, 5, 1, (APTR)&argreqb
    copy of the options */
 B2STATUS cliarg(void)
 {
+    struct b2options o = *b2_options(tedb2);
     WORD gadget;
 
-    optsget();
+    argreqsg1.Buffer = o.cliarg;
     if (!uiopen(&argreq))               /* fixed (#1008) */
         return B2_OK;
     actgad(&argreqga1);
@@ -84,7 +85,7 @@ B2STATUS cliarg(void)
         if (!uiinput(&gadget))
             continue;
         if (gadget == 1 || gadget == 2)
-            return optsset(0);
+            return b2_setoptions(tedb2, &o, 0);
         if (gadget == 3)
             return B2_OK;               /* cancel */
     }
