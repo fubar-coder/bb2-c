@@ -20,18 +20,6 @@
 #   archive/amiblitz3/github-b1a9dee/       single files of AmiBlitz3 on
 #                                           GitHub (commit b1a9dee150ef),
 #                                           paths as there
-#   archive/amiblitz3/github-58a11658/      single files of AmiBlitz3
-#                                           v3.14.0 on GitHub (commit
-#                                           58a1165840a7), paths as there:
-#                                           BigLibs, residents, compiler
-#                                           and its ab3pft.library,
-#                                           test sources of the AB3 mode,
-#                                           includes used by them
-#   archive/amiblitz3/github-ff6de060/      single files of AmiBlitz3's
-#                                           develop branch on GitHub
-#                                           (commit ff6de060ee26), paths as
-#                                           there: test sources newer than
-#                                           v3.14.0
 #   archive/aminet/ab2.42-distri/           AmiBlitz 2.42, full distribution
 #                                           (Aminet), unpacked
 #   archive/aminet/ReqLib28/                req.library 2.8 (Aminet util/libs),
@@ -80,66 +68,6 @@ foreach(f IN LISTS ab3gh_files)
 	list(GET f 1 sha)
 	get_filename_component(name ${path} NAME)
 	list(APPEND downloads "ab3gh-${name}|https://raw.githubusercontent.com/AmiBlitz/AmiBlitz3/${ab3gh_commit}/${path}|${sha}")
-endforeach()
-# AmiBlitz3 v3.14.0 (the state the AB3 mode of blitz2-ab3 is built against,
-# docs/ab3/variant.md): its binary BigLibs, a resident, its compiler (the
-# reference of the tests) with the library it opens (ab3pft.library, the
-# prefix tree of its tokeniser) and test programs, GitHub at the release
-# commit:
-# download name ab3v314-NAME -> archive/amiblitz3/github-58a11658/PATH
-set(ab3v314_commit 58a1165840a7be19d408e727d2fe444c29da91b3)
-set(ab3v314_files
-	"BlitzLibs/baseLibs|23ac17b06b60916076586cb56a4c391b8137ef107a1ee3a9bfca6680a4030e87"
-	"BlitzLibs/utilLibs|9b0f6d2c8cc95785b1cbc2e1d590f4bbf52a15d6d71bb0e2581c963268a2c04f"
-	"BlitzLibs/OsLibs|e7eab41bebfb456ecd88464948e5273c66b1e79dcd5a9740868120506fa83a4e"
-	"BlitzLibs/csLibs|940ea4fc66656df12f73c0566d68e7f463e5521ba455eeb4ef94806eb63fd037"
-	"BlitzLibs/Residents/all.res|87ce951e1fd25984f110c9f6158084b1685d4eaf1dae6619efcc4b854655dc70"
-	"Amiblitz3|4120e8ecae94d2489899175d0758e6f1481e24196ee6c7e922d88e7b2bb51787"
-	"Libs/ab3pft.library|c766118fcedb7eed90f0c7dfe0e742ff55aa51e352318a431c8a7bf425dbf713"
-	"Sourcecodes/Amiblitz3/Tests/atoi.ab3|cb0c4f3df66d6b12ca679c0f90a72d212292f54ddc72ee7b6336c48e0e39d121"
-	"Sourcecodes/Amiblitz3/Tests/compilersignals.ab3|294459511eaeab48a9fb853ee383627323e58699b84ae528e29c492b87e74374"
-	"Sourcecodes/Amiblitz3/Tests/data_restore_in_function.ab3|a6c2575ccc664efd904b016e1deb30d0d047aacc831129eb956cf661d299a824"
-	"Sourcecodes/Amiblitz3/Tests/exec_data.ab3|e059325a2fe72346f1bc51610acab238950231e5509c5c9bc9ac1d2b33bae802"
-	"Sourcecodes/Amiblitz3/Tests/localization.ab3|680c91ea170ff0aa3c888cf55fdfddf1c94cb488ecbe71b4cfce19eecfb0eca4"
-	"Sourcecodes/Amiblitz3/Tests/fabrizio_speedquestion.ab3|7b310c6a88d28f10cc67485b2f038026b6c8428ce2aea6d2dc46dd5fdd1d7f7d"
-	"Sourcecodes/Amiblitz3/Tests/memoryleak_test.ab3|55575c695af83140801dc609ecd136a20645efba467893ce05f53a087ecc08a9"
-	"Sourcecodes/Amiblitz3/Tests/setint.ab3|bf120eaad18b23b4e0b8f450826d460e22dfdac9d1a1ef64bb04b364d8f2205a"
-	"Sourcecodes/Amiblitz3/Tests/test_newtypes.ab3|a40aafb02addd7534e64506329f066f021f65dc88d9d4ab3af444b737ae66873"
-	"Sourcecodes/Amiblitz3/Tests/trim.ab3|f71b479bca8a0a3ec613d17fa549d71076ca3bd04bf4de5274c96784d1cf3ecd"
-	"Sourcecodes/Amiblitz3/Tests/hex_error.ab3|3c08a8db340365e0fc9a0a3b39f0db05d89efb29bb410d567232d5a17d2da508"
-	"Sourcecodes/Amiblitz3/Tests/hexdigits.ab3|b8800234f7c2f5683d4b8dda352f272067a761e6d437aa4c922b34765c96c223"
-	"Sourcecodes/Amiblitz3/Tests/int_problem.ab3|addd87e4454c4ea7ef06e82d47dbedc6763dcb83f2e27efd6b27e03d31324a65"
-	"Sourcecodes/Amiblitz3/Tests/int_tests.ab3|6453ac0aa8e6c0518898dad6774cea63d485495ce8f0666b8f8ca61625f62133"
-	"Sourcecodes/Amiblitz3/Tests/jsr.ab3|a7e39e00557fb2d374b2b6c20b9b42f2d8bba3dc4d90286f710bb9c4befae4cb"
-	"Sourcecodes/Amiblitz3/Tests/macro_test.ab3|f8aa4c99c6bfd5783ec73bd9312c8bfb35d817166ae5797f1efebaa3e7dd11fa"
-	"Sourcecodes/Amiblitz3/Tests/unknown_function.ab3|7a12a957665f3168f7da33cda38691668c59f772ffd0325c1f6bfa15c27ba24d"
-	"Sourcecodes/Amiblitz3/Tests/unknown_function_include.ab3|e5ab24146a409e01d63625d8fbce805e61a8755d2b76dd05a89ce1b8aef8b9ed"
-	"Sourcecodes/Amiblitz3/Tests/kick13.ab3|4ee0f1d98eaa505679da143b85c5b53211f6abdcdcf8495040009a4052ffdb3a"
-	"Sourcecodes/Amiblitz3/Tests/windowtags.ab3|994f756fab869fcdf976ffe9dd18fbb42af857e809de5c99944fe40844dc38cb"
-	"Sourcecodes/Amiblitz3/Tests/function_problem.ab3|0b60e8d257c761a69aff04c4a0c541e9c423a1fbdfec0e813e1c71dea44cb171"
-	"Sourcecodes/Amiblitz3/Tests/serial_read.ab3|1a198072c6f6e7fe43be08a5f20653de55aeef06dfa9ecd12b7d112de46b8821"
-	"Sourcecodes/Includes/datetime.include.ab3|2c421f2f596275b4298d7c9319fd90373b2af747525dc71d741a838bac720c8b"
-	"Sourcecodes/Includes/longlong.include.ab3|0e1c7c65ef1921d5766e2de6c306beac6dbba85e05a58ed8ca98963f76046a50"
-	"Sourcecodes/Includes/error.include.ab3|d2fab91bc78b37b8c752067f8a36cd5d9054cfcf2365e8ef845401086bfa14b8"
-	"Sourcecodes/Includes/serial_device.include.ab3|d4b2005daf2adea40d146f76db759602ac9794ef6b35075c040c80e8ba03df04")
-foreach(f IN LISTS ab3v314_files)
-	string(REPLACE "|" ";" f "${f}")
-	list(GET f 0 path)
-	list(GET f 1 sha)
-	get_filename_component(name ${path} NAME)
-	list(APPEND downloads "ab3v314-${name}|https://raw.githubusercontent.com/AmiBlitz/AmiBlitz3/${ab3v314_commit}/${path}|${sha}")
-endforeach()
-# AmiBlitz3's develop branch (newer than v3.14.0): test programs, GitHub at
-# a fixed commit: download name ab3dev-NAME -> archive/amiblitz3/github-ff6de060/PATH
-set(ab3dev_commit ff6de060ee2634dd5388fc7d3cf49dc475a6f7d8)
-set(ab3dev_files
-	"Sourcecodes/Amiblitz3/Tests/optimizer_regression.ab3|2fce57bebd2f445c20606b935caa0c066fa47191e586f6a3c8813402c3e7e9fd")
-foreach(f IN LISTS ab3dev_files)
-	string(REPLACE "|" ";" f "${f}")
-	list(GET f 0 path)
-	list(GET f 1 sha)
-	get_filename_component(name ${path} NAME)
-	list(APPEND downloads "ab3dev-${name}|https://raw.githubusercontent.com/AmiBlitz/AmiBlitz3/${ab3dev_commit}/${path}|${sha}")
 endforeach()
 # ancient (temisu/ancient, BSD-2-Clause), GitHub at a fixed commit: its
 # test files of StoneCracker 4.10 ("S404"; the text alice29.txt of the
@@ -416,25 +344,6 @@ foreach(f IN LISTS ab3gh_files)
 	endif()
 endforeach()
 
-# AmiBlitz3 v3.14.0 from GitHub: ab3v314-NAME -> archive/amiblitz3/github-58a11658/PATH
-foreach(f IN LISTS ab3v314_files)
-	string(REPLACE "|" ";" f "${f}")
-	list(GET f 0 path)
-	list(GET f 1 sha)
-	get_filename_component(name ${path} NAME)
-	set(dest ${root}/archive/amiblitz3/github-58a11658/${path})
-	if(EXISTS ${dest})
-		file(SHA256 ${dest} have)
-		if(have STREQUAL sha)
-			continue()
-		endif()
-	endif()
-	get_filename_component(dir ${dest} DIRECTORY)
-	file(MAKE_DIRECTORY ${dir})
-	file(COPY_FILE ${DOWNLOAD_DIR}/ab3v314-${name} ${dest})
-	message(STATUS "${dest}: copied")
-endforeach()
-
 # ancient from GitHub: ancient-NAME -> archive/ancient/github-1491a35a/PATH
 foreach(f IN LISTS ancient_files)
 	string(REPLACE "|" ";" f "${f}")
@@ -451,25 +360,6 @@ foreach(f IN LISTS ancient_files)
 	get_filename_component(dir ${dest} DIRECTORY)
 	file(MAKE_DIRECTORY ${dir})
 	file(COPY_FILE ${DOWNLOAD_DIR}/ancient-${name} ${dest})
-	message(STATUS "${dest}: copied")
-endforeach()
-
-# AmiBlitz3 develop from GitHub: ab3dev-NAME -> archive/amiblitz3/github-ff6de060/PATH
-foreach(f IN LISTS ab3dev_files)
-	string(REPLACE "|" ";" f "${f}")
-	list(GET f 0 path)
-	list(GET f 1 sha)
-	get_filename_component(name ${path} NAME)
-	set(dest ${root}/archive/amiblitz3/github-ff6de060/${path})
-	if(EXISTS ${dest})
-		file(SHA256 ${dest} have)
-		if(have STREQUAL sha)
-			continue()
-		endif()
-	endif()
-	get_filename_component(dir ${dest} DIRECTORY)
-	file(MAKE_DIRECTORY ${dir})
-	file(COPY_FILE ${DOWNLOAD_DIR}/ab3dev-${name} ${dest})
 	message(STATUS "${dest}: copied")
 endforeach()
 

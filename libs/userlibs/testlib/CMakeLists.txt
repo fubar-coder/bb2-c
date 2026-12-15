@@ -24,14 +24,12 @@ target_include_directories(userlib-testlib PRIVATE ${PROJECT_SOURCE_DIR}/shared/
 # like a token (shared/basictest/check-macros.cmake; a macro named like a
 # token is a "Syntax Error" in the driver, design D10 of basic-testlib) of
 # any library set of the build: blitz2 with the default acidlibs, deflibs
-# and userlibs (literallib, testlib), blitz2-ab3's AmiBlitz3 list (with BLITZ2_AB3), and
+# and userlibs (literallib, testlib), and
 # every variant (libs/variants, libs/tests/variants) with its acidlibs,
 # deflibs and the RWE userlibs built with its numbers; and so are the
 # names of its NewTypes and their fields.  ctest
 # basictest_macros_tokens_broken: a macro named like a token;
-# basictest_macros_newtype_broken: a field named like a token;
-# basictest_macros_tokens_ab3 (with BLITZ2_AB3; label originals, skipped without the
-# fetched files): AmiBlitz3 v3.14.0's compiler and BigLibs.
+# basictest_macros_newtype_broken: a field named like a token.
 set(TESTLIB_MACROS ${BLITZ_VARIANTS_DIR}/${BLITZ_DEFAULT_VARIANT}/userlibs/testlib/macros.bas
 	CACHE INTERNAL "the checked macro text of the test drivers")
 set(macros_src ${PROJECT_SOURCE_DIR}/shared/basictest/macros.bas)
@@ -41,10 +39,6 @@ set(default_set "$<TARGET_FILE:blitz2-compiler>|${BLITZ2_DIR}/acidlibs|${BLITZ2_
 set(sets "${default_set}")
 set(deps blitz2-compiler acidlibs deflibs userlib-literallib_obj userlib-testlib_obj
 	${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${literal_obj} ${TESTLIB_OBJ})
-if(BLITZ2_AB3)
-	string(APPEND sets "^$<TARGET_FILE:blitz2-ab3>@80DB")
-	list(APPEND deps blitz2-ab3)
-endif()
 get_property(rwe_names GLOBAL PROPERTY RWE_LIB_NAMES)
 foreach(build IN LISTS BLITZ_VARIANT_BUILDS)
 	string(REPLACE "|" ";" build "${build}")
@@ -87,13 +81,3 @@ add_test(NAME basictest_macros_newtype_broken COMMAND ${CMAKE_COMMAND} -DBBSRC=$
 	"-DSETS=${default_set}" -P ${macros_check})
 set_tests_properties(basictest_macros_newtype_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"the[ \n]+field[ \n]+cls[ \n]+of[ \n]+NEWTYPE[ \n]+\\.TLRun[ \n]+is[ \n]+the[ \n]+token[ \n]+[0-9A-F]+[ \n]+Cls[ \n]+of")
-# AmiBlitz3's list (design D10: "only if there"): v3.14.0's compiler and
-# BigLibs, as the test ab3_tokens takes them (only with BLITZ2_AB3)
-if(BLITZ2_AB3)
-	set(ab3 ${PROJECT_SOURCE_DIR}/archive/amiblitz3/github-58a11658)
-	add_test(NAME basictest_macros_tokens_ab3 COMMAND ${CMAKE_COMMAND} -DBBSRC=${BBSRC}
-		-DMACROS=${macros_src} -DSKIP_MISSING=ON
-		"-DSETS=${ab3}/Amiblitz3|${ab3}/BlitzLibs/baseLibs|${ab3}/BlitzLibs/utilLibs|${ab3}/BlitzLibs/OsLibs|${ab3}/BlitzLibs/csLibs"
-		-P ${macros_check})
-	set_tests_properties(basictest_macros_tokens_ab3 PROPERTIES LABELS originals SKIP_RETURN_CODE 77)
-endif()

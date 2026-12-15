@@ -4,7 +4,7 @@
 # not gets none; every test of the label emulator but host_emulator gets
 # AMIGA_EMULATION_COVERAGE=BIN/coverage/NAME, the others none.  Configures
 # a project in WORK with tests of every label that uses the emulator
-# (emulator, originals, oracle; one of them in a subdirectory), two that do
+# (emulator, originals; one of them in a subdirectory), two that do
 # not, and tests of the BASIC test model (cmake/basic-test-model.cmake,
 # basic_test_register: testreg declares them at build time, the port and
 # the originals side of a test and a test of an open bug, label bug-orig);
@@ -47,12 +47,11 @@ project(owner NONE)
 enable_testing()
 include(${QUEUE})
 include(${MODEL})
-foreach(t t_emulator t_originals t_oracle t_perf t_plain t_site host_emulator)
+foreach(t t_emulator t_originals t_perf t_plain t_site host_emulator)
 	add_test(NAME \${t} COMMAND \${CMAKE_COMMAND} -E true)
 endforeach()
 set_tests_properties(t_emulator PROPERTIES LABELS emulator)
 set_tests_properties(t_originals PROPERTIES LABELS originals)
-set_tests_properties(t_oracle PROPERTIES LABELS oracle)
 set_tests_properties(t_perf PROPERTIES LABELS \"perf;emulator\")
 set_tests_properties(t_site PROPERTIES LABELS site)
 set_tests_properties(host_emulator PROPERTIES LABELS emulator)
@@ -88,7 +87,7 @@ if(rc OR out)
 	message(FATAL_ERROR "emulation-owner-test: ctest failed:\n${out}")
 endif()
 
-set(want_owner t_emulator t_originals t_oracle t_perf t_sub_originals host_emulator
+set(want_owner t_emulator t_originals t_perf t_sub_originals host_emulator
 	m_plain__c m_plain__c_originals m_open__c m_open__c_originals)
 set(want_none t_plain t_site)
 set(want_coverage t_emulator t_perf m_plain__c m_open__c)

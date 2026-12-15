@@ -13,9 +13,8 @@ add_custom_command(TARGET tedstub POST_BUILD
 # tedstub-c: the job logic of tedstub on the direct binding of the edstub
 # frame (shared/edstub/direct.c), linked with the compiler library and
 # ext_bb2.c like blitz2 (blitz2_program, programs/blitz2/CMakeLists.txt):
-# the port's compiler of the test runs, started as `tedstub-c JOBLIST`;
-# tedstub-ab3 (only with BLITZ2_AB3) the same with blitz2-ab3's AB3 modules.  Next to blitz2 in
-# build/<preset>/blitz2/: a runner takes the form of a compiler directory
+# the port's compiler of the test runs, started as `tedstub-c JOBLIST`.
+# Next to blitz2 in build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
 # With BLITZ2_SIZECHECK (programs/blitz2/CMakeLists.txt) on the core with
 # the size check of "make smallest code", which tedstub.c reports.
@@ -29,11 +28,6 @@ blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} $
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
 if(BLITZ2_SIZECHECK)
 	target_compile_definitions(tedstub-c PRIVATE BLITZ2_SIZECHECK=1)
-endif()
-if(BLITZ2_AB3)
-	blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
-		tedstub.c)
-	target_include_directories(tedstub-ab3 PRIVATE ${EDSTUB_DIR} ${BLITZ2_AB3_INCLUDE_DIRS})
 endif()
 
 # scriptdbug: a scripted debugger module, blitz2:defaultdbug of a test

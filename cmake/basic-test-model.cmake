@@ -15,22 +15,18 @@
 #   library sets, the test library and the bug-orig user library); once, by
 #   the top CMakeLists.txt after the directories that define the programs
 # basic_test_register(PREFIX DIR GLOB... [EXCLUDE REGEX] [REQUIRE_DEVIATION]
-#                     [PREV REGEX [PREV_EXCLUDE ID...]] [ORDER FILE] [VARIANTS FILE] [AB3])
+#                     [PREV REGEX [PREV_EXCLUDE ID...]] [ORDER FILE])
 #   the tests of the sources DIR/GLOB (e.g. "*/*.test.bas"; those whose path
 #   below DIR matches REGEX left out): ctest
 #   PREFIX + ID + "__" + CASE (and "_originals" for the side with original
-#   material, "_oracle" for the cells of AmiBlitz3's compiler, label
-#   oracle: tests/ab3/model, change ab3-test-model); REQUIRE_DEVIATION:
+#   material); REQUIRE_DEVIATION:
 #   bug-orig tests (a test without a declared deviation is broken).  PREV:
 #   the sources whose path below DIR matches
 #   REGEX (but the ids PREV_EXCLUDE) are compared with the prev build
 #   (basic_test_driver, cmake/prev.cmake prev_compile_model_test): ctest
 #   PREFIX + ID + "_prev".  ORDER: the order file of bug_orig_declare_tests
 #   (cmake/bug-orig-order.cmake): its tests are declared with the tests of
-#   the label bug-orig in one list, the largest COST first.  VARIANTS: the
-#   file whose table rows the variant of a deviation of AmiBlitz3 must name
-#   (docs/ab3/variant.md; testreg --variants: a value that names no row
-#   fails the build naming the test and the value).  The tests get
+#   the label bug-orig in one list, the largest COST first.  The tests get
 #   the environment of the tests CMake declares (emulation_test_environment,
 #   cmake/emulation-queue.cmake: the snapshot owner, the coverage
 #   directory): testreg --test-env, the script PREFIX-model-env.cmake that
@@ -58,16 +54,6 @@ function(basic_test_model_env)
 	set(cd ${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1)
 	set(bo ${CMAKE_BINARY_DIR}/tests/bug-orig)
 	set(userlib ${bo}/amiga/bugorig_userlib.obj)
-	# AmiBlitz3 v3.14.0, fetched (cmake/fetch-originals.cmake): the compiler
-	# and the Blitz3: tree of the cells of ab3 and amiblitz3 (change
-	# ab3-test-model)
-	set(ab3 ${PROJECT_SOURCE_DIR}/archive/amiblitz3/github-58a11658)
-	# the key ab3 (blitz2-ab3) only with BLITZ2_AB3: the program is not
-	# built without it
-	set(ab3_runner "")
-	if(BLITZ2_AB3)
-		set(ab3_runner "ab3 = \"$<TARGET_FILE:blitz2-ab3>\"\n")
-	endif()
 	set(rwe "")
 	get_property(names GLOBAL PROPERTY RWE_LIB_NAMES)
 	foreach(n IN LISTS names)
@@ -95,8 +81,6 @@ CD_BLITZ2 = \"${cd}/BLITZ2\"
 [runner]
 blitz2 = \"$<TARGET_FILE:blitz2>\"
 blitz2-compiler = \"$<TARGET_FILE:blitz2-compiler>\"
-${ab3_runner}amiblitz3 = \"${ab3}/Amiblitz3\"
-ab3-tree = \"${ab3}\"
 orig195 = \"${CMAKE_BINARY_DIR}/programs/blitz2/ref/blitz2\"
 orig210 = \"${cd}/BLITZ2/BLITZ2\"
 cd-deflibs = \"${cd}/BLITZ2/DEFLIBS\"
@@ -141,7 +125,7 @@ function(basic_test_driver src out)
 endfunction()
 
 function(basic_test_register prefix dir)
-	cmake_parse_arguments(PARSE_ARGV 2 arg "REQUIRE_DEVIATION;AB3" "EXCLUDE;PREV;ORDER;VARIANTS" "PREV_EXCLUDE")
+	cmake_parse_arguments(PARSE_ARGV 2 arg "REQUIRE_DEVIATION" "EXCLUDE;PREV;ORDER" "PREV_EXCLUDE")
 	set(srcs "")
 	set(confs "")
 	foreach(g IN LISTS arg_UNPARSED_ARGUMENTS)
@@ -195,10 +179,6 @@ function(basic_test_register prefix dir)
 	if(arg_ORDER)
 		list(APPEND order --order ${arg_ORDER})
 	endif()
-	# the rows the variant of a deviation of AmiBlitz3 names (testreg --variants)
-	if(arg_VARIANTS)
-		list(APPEND order --variants ${arg_VARIANTS})
-	endif()
 	# the bundle tests: none when switched off, and none in a coverage build
 	# (a served case would have no tracefile of its own, the bundle's would
 	# hold the functions of all its members)
@@ -212,7 +192,7 @@ function(basic_test_register prefix dir)
 			--cell-fixture "compiler=orig210|rwe_refbuild" --test-env ${tenv} ${order}
 			${cmd} ${srcs}
 		DEPENDS ${srcs} ${confs} ${BASIC_TEST_ENV} ${BASIC_TEST_TOKENS} basic_test_tokens ${TESTREG} host_tools
-			${arg_ORDER} ${arg_VARIANTS} ${costs}
+			${arg_ORDER} ${costs}
 		DEPFILE ${inc}.d
 		COMMENT "Registering the tests of the BASIC test model in ${dir} (${prefix}*)"
 		VERBATIM)
@@ -228,22 +208,9 @@ function(basic_test_register prefix dir)
 				continue()
 			endif()
 			string(REPLACE "-" "_" name "${prefix}${id}_prev")
-			if(arg_AB3)
-				# AB3 mode: the text driver (ID.ab3, also of a test in
-				# source-mode bb2), compiled by blitz2-ab3 of both builds; no
-				# BB2 source of the equivalence passes
-				set(drv ${CMAKE_CURRENT_BINARY_DIR}/model-drivers/${id}.ab3)
-				basic_test_driver(${s} ${drv} ${confs})
-				list(APPEND drivers ${drv})
-				prev_compile_model_test(${name} ${s} ${drv} ${PREV_BLITZ2_DIR}/blitz2-ab3)
-				continue()
-			endif()
 			set(drv ${CMAKE_CURRENT_BINARY_DIR}/model-drivers/${id}.bb2)
 			basic_test_driver(${s} ${drv} ${confs})
 			list(APPEND drivers ${drv})
-			# the drivers are compiled by the equivalence passes of blitz2-ab3 too
-			# (tests/ab3/CMakeLists.txt), named STEM/ID
-			set_property(GLOBAL APPEND PROPERTY BASIC_TEST_DRIVERS "${drv}|${stem}/${id}")
 			prev_compile_model_test(${name} ${s} ${drv})
 		endforeach()
 	endif()

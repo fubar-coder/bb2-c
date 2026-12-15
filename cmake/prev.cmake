@@ -23,14 +23,13 @@
 #   ...                          corpus_serial_runerr
 #   ted_ab:CASE[:Cc-Pc]          the test CASE of ted_ab (its pair
 #                                with Pc)
-#   corpus_cd_prev:PATH          a source of the CD (corpus_cd_ab3_prev: likewise)
+#   corpus_cd_prev:PATH          a source of the CD
 #   compiler_prev:ID             a compiler test source (tests/blitz2, the compiler's
 #   bug_orig_ID_prev:ID          bug-orig tests: prev_compile_test below)
 #   blitz2_ID_prev:ID            a test of the BASIC test model (ID.test.bas): its
 #   blitz2_ID_prev:ID-runerrs    driver without, with runtime error checking
 #                                (prev_compile_model_test below)
 #   site_examples_run:NAME       an example of the site (a pass of tests/site-examples)
-#   ab3_cli_prev:CASE            a case of ab3_cli (tests/ab3/cli-prev.cmake)
 # The entries are checked by the tools (tools/lib/previntended).
 #
 # -DPREV_NOTLARGER=ON and -DPREV_GROW=<;-list of TEST:NAME> the size gate (below).
@@ -116,7 +115,7 @@ else()
 endif()
 
 set(PREV_INTENDED OFF CACHE STRING
-	"differences from the prev build that are intended: ON (all) or a ;-list of library paths, corpus:NAME, ted_ab:CASE[:PAIR], corpus_cd_prev:PATH, compiler_prev:ID, ab3_cli_prev:CASE ...")
+	"differences from the prev build that are intended: ON (all) or a ;-list of library paths, corpus:NAME, ted_ab:CASE[:PAIR], corpus_cd_prev:PATH, compiler_prev:ID ...")
 # for the runners: PREV_INTENDED_LINES = "intended=ENTRY\n" per entry of the
 # corpus and ted_ab kind (with a colon) and ON, to put in a pass file;
 # PREV_INTENDED_PREV_ARGS = the arguments of results prev (it also takes the
@@ -286,9 +285,9 @@ endfunction()
 # clib and prev (exe:clib).  The compiles are named ID and ID-runerrs, the entries of PREV_INTENDED
 # NAME:ID and NAME:ID-runerrs; an entry of NAME that names no compile of the test is stale.
 #
-# prev_compile_model_test(NAME SOURCE DRIVER [PREV_COMPILER]):  NAME the ctest name (PREFIX_ID_prev), SOURCE
-#   ID.test.bas, DRIVER its driver (basic_test_driver), PREV_COMPILER the previous commit's compiler
-#   (default its blitz2; blitz2-ab3 for an AB3 driver).  Without a prev build nothing is configured.
+# prev_compile_model_test(NAME SOURCE DRIVER):  NAME the ctest name (PREFIX_ID_prev), SOURCE
+#   ID.test.bas, DRIVER its driver (basic_test_driver), compiled by the previous commit's blitz2.
+#   Without a prev build nothing is configured.
 # prev_model_test_command(VAR NAME SOURCE DRIVER PREV_BLITZ2 PREV_LIBS): the command (also for the
 #   self tests with another prev compiler, tests/blitz2/CMakeLists.txt), with the PREV_INTENDED
 #   entries
@@ -312,12 +311,7 @@ function(prev_compile_model_test name src driver)
 		return()
 	endif()
 	prev_register(${name})
-	# the previous compiler: blitz2, or the one given (blitz2-ab3 for tests/ab3/model)
-	set(prev_compiler ${PREV_BLITZ2_DIR}/blitz2)
-	if(ARGN)
-		list(GET ARGN 0 prev_compiler)
-	endif()
-	prev_model_test_command(cmd ${name} ${src} ${driver} ${prev_compiler} ${PREV_BLITZ2_DIR})
+	prev_model_test_command(cmd ${name} ${src} ${driver} ${PREV_BLITZ2_DIR}/blitz2 ${PREV_BLITZ2_DIR})
 	add_test(NAME ${name} COMMAND ${cmd})
 	# two compiles (runtime error checking off and on), each two sessions, maybe one after the
 	# other, each maybe waiting for a slot

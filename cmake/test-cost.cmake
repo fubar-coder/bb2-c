@@ -62,15 +62,10 @@ function(long_test_costs)
 	# cool machine, tests in parallel); only their order matters
 	set(costs
 		ted_ab 280
-		ab3_bb2_equivalence_runerr 100
 		libs_emulator 85
-		ab3_bb2_equivalence 85
 		corpus_cd 60
-		corpus_cd_ab3 50
 		corpus_req 40
-		ab3_tokenise_broken 30
-		corpus_serial_runerr 30
-		ab3_tokenise 30)
+		corpus_serial_runerr 30)
 	set(dirs ${CMAKE_SOURCE_DIR})
 	while(dirs)
 		list(POP_FRONT dirs dir)

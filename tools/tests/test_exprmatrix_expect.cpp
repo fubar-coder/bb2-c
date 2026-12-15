@@ -4,7 +4,7 @@
 // an open cell, one of two issues' values, a refused one, one refused
 // after a fix, an index cell unchecked and checked) gives the tests of the
 // BASIC test model with their names, cases, checks, settings and
-// deviations, and the AmiBlitz3 tests of the agreement and fixed sources;
+// deviations, and no test of AmiBlitz3's recorded values;
 // the cells of an issue fixed after the matrix stay in their bug-orig
 // tests with fixed-orig (T1); a value the model does not know needs its
 // measured row; the generator's own files are recognised by their path.
@@ -92,13 +92,8 @@ struct gen {
     }
 };
 
-// AmiBlitz3 refuses a cell 1.95 compiles (measured: a fraction constant
-// shifted under a Byte type; here made up for an agreement cell)
-static const char *const AB3REF = "dl-mod-l-cb-A\t-\t1\t1\t1\t1\t!noncompile:Illegal operator for this type\t\t\t\t\n";
-
 static const std::string SRC = "tests/corpus/tests-exprmatrix/", COR = "tests/bug-orig/exprmatrix/",
-                         BUG = "tests/bug-orig/compiler/", REG = "tests/bug-orig/regression/",
-                         AB3 = "tests/ab3/model/exprmatrix/";
+                         BUG = "tests/bug-orig/compiler/", REG = "tests/bug-orig/regression/";
 
 // the line of text in the file (1 = the first), 0: not there
 static int line_of(const std::string &file, const std::string &text)
@@ -245,52 +240,17 @@ TEST_CASE("exprmatrix expect: the refused cells as data sources", "[exprmatrix]"
                 "\n[deviations.\"compiler=orig195\"]\n\"data.and-C-I.bas\" = \"== ok\"\n"));
 }
 
-TEST_CASE("exprmatrix expect: the AmiBlitz3 tests", "[exprmatrix]")
+TEST_CASE("exprmatrix expect: AmiBlitz3's recorded values are no test", "[exprmatrix]")
 {
-    gen g(std::string(HEAD) + POW + AB3REF);
-
-    REQUIRE(g.rc == 0);
-    // an agreement source: a test of the model with the cells AmiBlitz3
-    // compiles, checked with the port's values, compiled with -r, no
-    // deviation where AmiBlitz3 gives the same
-    {
-        std::string b = g.file(AB3 + "dl-a-agree-01.test.bas");
-        CHECK(b.find("!TestCase{cells}\n") != std::string::npos);
-        CHECK(b.find("  rl=vw + vl : !CheckEq{rl,101000,\"dl-add-w-l-A\"}\n") != std::string::npos);
-        CHECK(b.find("\"dl-mod-l-cb-A\"") == std::string::npos);
-        // the header as one text (its lines are wrapped)
-        for (size_t at; (at = b.find("\n; ")) != std::string::npos;)
-            b.replace(at, 3, " ");
-        CHECK(b.find("2 of its 3 cells, the 1 AmiBlitz3 refuses left out") != std::string::npos);
-    }
-    CHECK(g.has(AB3 + "dl-a-agree-01.test.toml", "\nruntime-errors = \"off\"\n"));
-    CHECK(!g.has(AB3 + "dl-a-agree-01.test.toml", "deviations"));
-    // a fixed source: AmiBlitz3 has the original's value (#1177), the
-    // deviation of its cells with the variant.md row
-    CHECK(g.has(AB3 + "db-a-fix1177-01.test.bas", "!CheckEq{rb,-1,\"db-lt-q-l-A\"}"));
-    CHECK(g.has(AB3 + "db-a-fix1177-01.test.toml",
-                "\n[deviations.\"compiler=amiblitz3\"]\nvariant = \"compiler-quick-compare\"\n"
-                "\"check.cells.db-lt-q-l-A\" = \"== fail\"\n\"check.cells.db-lt-q-l-A.actual\" = \"== 0\"\n"));
-    // the Print cells by their output
-    CHECK(g.has(AB3 + "print-a-agree-01.test.toml", "\n[asserts]\noutput = \"== \\\"print-add-w-l-A 101000\\n"));
-    // no test of a baseline or a checked source, no file of the old form
-    CHECK(g.file(AB3 + "dl-a-base-01.test.bas") == "(no file)");
-    CHECK(g.file(AB3 + "i2-i-c-agree-01.test.bas") == "(no file)");
-    for (const auto &f : g.files)
-        CHECK(f.first.compare(0, 15, "tests/ab3/cli/") != 0);
-    CHECK(g.report.find("AmiBlitz3 tests ") != std::string::npos);
-}
-
-TEST_CASE("exprmatrix expect: a difference of AmiBlitz3 without its variant row", "[exprmatrix]")
-{
-    // AmiBlitz3 differs in an agreement cell: no row of docs/ab3/variant.md
-    // records it, the generator stops
+    // AmiBlitz3 differs in an agreement cell: its recorded value (the
+    // column ab3) makes no test and stops nothing
     gen g(std::string(HEAD) + POW + "dl-add-w-l-A\t-\t101000\t101000\t101000\t101000\t7\t\t\t\t\n");
 
-    CHECK(g.rc == 1);
-    CHECK(g.errors.find("dl-A-agree-01: AmiBlitz3 differs in 1 cells of issue (none), which has no row of "
-                        "docs/ab3/variant.md")
-          != std::string::npos);
+    REQUIRE(g.rc == 0);
+    CHECK(g.has(COR + "dl-a-agree-01.test.bas", "!CheckEq{rl,101000,\"dl-add-w-l-A\"}"));
+    for (const auto &f : g.files)
+        CHECK(f.first.compare(0, 10, "tests/ab3/") != 0);
+    CHECK(g.report.find("AmiBlitz3") == std::string::npos);
 }
 
 TEST_CASE("exprmatrix expect: an issue fixed after the matrix", "[exprmatrix]")
@@ -367,11 +327,7 @@ TEST_CASE("exprmatrix expect: the files of its own", "[exprmatrix]")
     CHECK(em_expect_owns("tests/bug-orig/regression/compiler-expr-refused-and.test.bas"));
     CHECK(em_expect_owns("tests/bug-orig/regression/compiler-expr-refused-and.test/F-I.bas"));
     CHECK(!em_expect_owns("tests/bug-orig/regression/compiler-expr-depth-d7.test.bas"));
-    CHECK(em_expect_owns("tests/ab3/model/exprmatrix/dl-a-agree-01.test.bas"));
-    CHECK(em_expect_owns("tests/ab3/model/exprmatrix/dl-a-agree-01.test.toml"));
-    CHECK(!em_expect_owns("tests/ab3/model/plain.test.bas"));
-    CHECK(!em_expect_owns("tests/ab3/cli/exprmatrix/dl-A-agree-01.ab3"));
-    CHECK(!em_expect_owns("tests/ab3/cli/atoi.ab3"));
+    CHECK(!em_expect_owns("tests/ab3/model/exprmatrix/dl-a-agree-01.test.bas"));
 }
 
 TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
@@ -435,15 +391,6 @@ TEST_CASE("exprmatrix expect: the named cells of the rework", "[exprmatrix]")
     CHECK(!d.has(r + ".test.toml", "[deviations.\"libs=cd\"]"));
     CHECK(!d.has(SRC + "left-out.txt", "db-and-cf-b-A\t"));
     CHECK(!d.has(v + ".test.toml", "fixed-orig"));
-    // the rework's cells with another value are AmiBlitz3 tests too (task
-    // 6.2): blitz2-ab3's values checked, AmiBlitz3's (the original's here)
-    // the deviations of the row tsr_matrix; none before the rework
-    const std::string a = AB3 + "compiler-expr-1235-db-a-01";
-
-    CHECK(d.has(a + ".test.bas", "!CheckEq{rb,0,\"db-div-q-l-A\"}"));
-    CHECK(d.has(a + ".test.toml", "[deviations.\"compiler=amiblitz3\"]\nvariant = \"tsr_matrix\"\n"));
-    CHECK(d.has(a + ".test.toml", "\"check.cells.db-div-q-l-A.actual\" = \"== -1\"\n"));
-    CHECK(g.file(a + ".test.bas") == "(no file)");
     CHECK(d.report.find("named cells in tests: with another value 1, compiling after the change 2, refused after "
                         "the change 1; left out 0") != std::string::npos);
     // a named cell is in no other test of the rework's port
