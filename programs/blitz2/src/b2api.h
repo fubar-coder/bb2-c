@@ -8,6 +8,9 @@
  * in the original order of blitz2.s begin (design D4):
  *
  *   b2_runonstack(fn, arg, fromcli)     fn on the compiler's stack:
+ *     the arrow images                  a host with the options requester:
+ *                                       its first allocation, as in
+ *                                       blitz2.s
  *     h = b2_create(stack)              the compiler's first allocations
  *     the editor's init                 the host's (where blitz2.s loads
  *                                       blitz2:ted)
@@ -137,11 +140,11 @@ typedef enum { B2_OK, B2_NOMEM } B2STATUS;
  * @brief Creates the compiler instance: blitz2.s begin up to the macro
  *        buffer.
  *
- * The token count, the inline assembler's table, the requesters' images,
- * mathffp.library, the constant buffer, the macro buffer (stages fail0 to
- * fail2a); the stack size of the compiled programs.  Allocates nothing for
+ * The token count, the inline assembler's table, mathffp.library, the
+ * constant buffer, the macro buffer (stages fail0 to fail2a); the stack size of the compiled programs.  Allocates nothing for
  * the instance itself (a static object), so the allocations of the start
- * are the original's in number and order.
+ * are the original's in number and order (the images of the options
+ * requester, the first, are the host's).
  *
  * @param stack  the stack size of the compiled programs (asm stackfuck)
  * @return the instance; NULL if an allocation failed (what was allocated
@@ -199,7 +202,9 @@ WORD b2_destroy(struct b2 *h);
  *
  * @param h         the instance
  * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
- *                  MODULE, the order of b2_menus)
+ *                  MODULE, the order of b2_menus); nothing happens for 3
+ *                  (COMPILER OPTIONS) and 6 (CLI ARGUMENT), whose dialogs
+ *                  are the host's
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source

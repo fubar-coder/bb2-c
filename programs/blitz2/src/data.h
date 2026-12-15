@@ -1,9 +1,8 @@
 /*
- * data.h - chunk 10 (blitz2.s 14656-16015 + options2.src.new, typereq,
- * options.src, calcreq): the `mydata` globals, the built-in type nodes,
- * the Type-Info browser (menu6), the .xtra load/save callbacks, the
- * Options requester (menu4), Calculator (menu7) and CLI argument
- * requester (menu9).  See notes/survey-10.md.
+ * data.h - chunk 10 (blitz2.s 14656-16015 + typereq, calcreq): the
+ * `mydata` globals, the built-in type nodes, the Type-Info browser (menu6),
+ * the options as data with the .xtra load/save callbacks and the Calculator
+ * (menu7).  See notes/survey-10.md.
  *
  * Not here although defined in this line range:
  *   convtable, operators, opeq..opge  -> eval.h (chunk 06)
@@ -203,51 +202,15 @@ void typename(const char *name);        /* 15281 copy name into TYPE: string (<=
 extern struct Requester typereq;        /* typereq */
 
 /* ===================================================================
- * .xtra save/load and the Options requester (15290-15733, options*.src)
+ * .xtra save/load and the options (15290-15733, options*.src)
  * =================================================================== */
 
 /* The compiler's options (b2api.h struct b2options): what the code
  * generator reads and .xtra files hold.  Test: b2opts.smallest & B2OPT_ON
- * (asm: btst #7,optreqga15+13). */
+ * (asm: btst #7,optreqga15+13, the options' gadgets hold them there). */
 extern FAR_BSS struct b2options b2opts;
 void optsdefault(void);                 /* the options of the start (b2_create) */
 
-/* The gadgets of the option requesters.  DIFF: in the asm their Flags and
- * LongInts are the options; here the requesters take a copy of the options,
- * fill the gadgets from it before they open, read them back when they end
- * and hand the copy over with b2_setoptions (not for CANCEL):
- *   optreqga1..6 bufsize
- *   optreqga9  icon, its low byte
- *   optreqga10 runerrors (click -> runerropts)
- *   optreqga15 smallest, optreqga16 debuginfo
- *   optreq2ga1 autorun, ga2 intcheck, ga3 asmcheck, ga4 ovfcheck, ga5 the
- *   button of warnings (runerropts)
- * The other switches have no gadget (the asm's were hidden: optreqga11-14,
- * optreq2ga6-7). */
-extern struct Requester optreq, optreq2;
-extern struct Gadget optreqga1, optreqga2, optreqga3, optreqga4, optreqga5,
-    optreqga6, optreqga7, optreqga8, optreqga9, optreqga10,
-    optreqga15, optreqga16,
-    optreqga17, optreqga18, optreqga19, optreqga20, optreqga21,
-    optreqga22, optreqga23, optreqga24, optreqga25, optreqga26,
-    optreqga27, optreqga28;
-extern struct Gadget optreq2ga1, optreq2ga2, optreq2ga3, optreq2ga4,
-    optreq2ga5, optreq2ga8, optreq2ga9;
-
-/* The warnings setting of the second options requester (change
- * compiler-warnings, design D5): b2opts.warnings, the word at .xtra +24,
- * where the hidden optreq2ga5's Flags were saved.  Kept as loaded until
- * the user changes it (then one of the three WARNOPT_* values), so an
- * untouched .xtra is saved byte-identical.
- * warnopt_text: the button's text for a setting (before the requester
- * opens); warnopt_step: the button was hit, off -> on -> errors -> off:
- * sets the text and returns the new setting */
-void warnopt_text(UWORD warnings);
-UWORD warnopt_step(UWORD warnings);
-
-/* the StringInfos of optreqga1..8, 27 and 28 */
-extern struct StringInfo optreqsg1, optreqsg2, optreqsg3, optreqsg4,
-    optreqsg5, optreqsg6, optreqsg7, optreqsg8, optreqsgz, optreqsgy;
 /* The buffer sizes (options.src labels, there the LongInt fields of the
    StringInfos) */
 #define maxpc      (b2opts.bufsize[B2BUF_OBJECT])
@@ -259,26 +222,14 @@ extern struct StringInfo optreqsg1, optreqsg2, optreqsg3, optreqsg4,
 
 #define resbuff (b2opts.residents)      /* options.src: 8 residents */
 
-BOOL optreqprep(void);                  /* options.src: chip copy of arrow images (FALSE: no chip memory, #8) */
-void optreqdone(void);                  /* options.src: free it */
-
 /* 15345/15412 loadxtra, savextra: b2_loadxtra and b2_savextra
    (b2api.h), called by the editor; 15592 optsdone: b2_setoptions */
-void b2menu4(void);                       /* 15456 menu: compiler options */
-void menu4c(void);                      /* 15483 (menu4 fallthrough) */
-void newres(void);                      /* 15627 */
-void makeres(void);                     /* 15637 */
-void makemax(WORD maxat);               /* 15662 */
-/* 15713 which = index among libs with a max; writes name+'s' to label (not
-   NUL terminated) and the max (makelong) to num */
-void maxit(WORD which, UBYTE *label, UBYTE *num);
 
 /* ===================================================================
- * Calculator / CLI argument (15735-16015, calcreq)
+ * Calculator (15735-15893, calcreq)
  * =================================================================== */
 
-extern struct Requester calcreq, argreq;
+extern struct Requester calcreq;
 void menu7(void);                       /* 15739 menu: calculator */
-void menu9(void);                       /* 15979 menu: CLI argument */
 
 #endif

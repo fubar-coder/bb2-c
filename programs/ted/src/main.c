@@ -12,6 +12,7 @@
 #include <proto/dos.h>
 #include <proto/intuition.h>
 #include "ted.h"
+#include "compui/compui.h"
 #include "progmain.h"
 
 /* SysBase, DOSBase (wbheader `dos`): libnix's startup */
@@ -452,13 +453,19 @@ int prog_session(ULONG stack, char *file)
 {
     WORD rc;
 
-    /* blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
-    if (!(tedb2 = b2_create(stack)))
+    /* blitz2.s:1367 optreqprep, the first allocation of the start, then
+       blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
+    if (!optreqprep())
         return -1;
+    if (!(tedb2 = b2_create(stack))) {
+        optreqdone();
+        return -1;
+    }
     /* @1392: TED's init where blitz2.s loads blitz2:ted; failed: fail2a */
     if (!outside()) {
         b2_destroy(tedb2);
         tedb2 = NULL;
+        optreqdone();
         return returncode;
     }
     /* the version requester, the libraries, the object buffers; out of
@@ -470,6 +477,7 @@ int prog_session(ULONG stack, char *file)
     tomain(file);
     rc = b2_destroy(tedb2);
     tedb2 = NULL;
+    optreqdone();
     /* the return code: TED's failure code when the editor fails (-1,
        #357), the compiler's otherwise - decision "The TED-alone bug-orig
        scripts under TED as master", (A) */

@@ -33,7 +33,8 @@ programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              the words read at a routine's start)
 programs/ted/                the editor, linked with the compiler library into
                              the program ted (src/: Amiga part and the
-                             services of b2host.h, src/core/: OS-free core)
+                             services of b2host.h, src/compui/: the
+                             compiler's dialogs, src/core/: OS-free core)
 programs/defaultdbug/        the debugger module blitz2:defaultdbug (src/:
                              main.c the handlers and the window, src/core/:
                              OS-free core with host tests in tests/host/;

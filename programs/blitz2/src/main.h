@@ -194,10 +194,6 @@ static struct token *const tokfirst = (struct token *)&tokimg;
    (chunk 10), b2api.h.  Dispatch table menuadds (741) is static in
    main.c. */
 
-/* the instance b2_menu was called with, for the requesters' calls of
-   b2api.h (the menu's routines have no parameters) */
-extern struct b2 *menuinst;
-
 /* ============================================= object-code templates */
 
 /* 914-1254 `objects`: writable copy of the original bytes (verified against
@@ -374,7 +370,7 @@ extern struct Requester verreq;       /* 839 version box, gadget id 1 OK */
 /* ======================================================= globals */
 
 extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer,
-                                         argreq string gadget undo buffer */
+                                         string gadgets' undo buffer */
 extern char libsdir[];                /* 750 "blitz2:userlibs/" */
 extern UWORD regat;                   /* 1266 register being used */
 extern UWORD typelen;                 /* 1267 NEWTYPE size being built */

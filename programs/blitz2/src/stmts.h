@@ -158,7 +158,6 @@ void freeres2(void);    /* UnLoadSeg all resbuff entries */
    nomemerr. */
 void resconsave(struct label *l);
 void resconrestore(void);
-void runerropts(struct b2options *o);   /* runtime error options requester */
 
 /* loader helpers: p = cursor in the loaded hunk, returns the advanced cursor */
 UBYTE *fixtypes(UBYTE *p);
