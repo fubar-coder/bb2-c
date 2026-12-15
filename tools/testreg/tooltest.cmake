@@ -145,79 +145,6 @@ file(WRITE ${s}/flaky/flaky-two.test.toml "flaky = \"\"\n")
 refused("flaky/flaky-two\\.test\\.toml:1: flaky must be a non-empty string" ${s}/flaky/flaky-two.test.bas)
 file(REMOVE_RECURSE ${s}/flaky)
 
-# AB3 mode (change ab3-test-model): a test with the cells of blitz2-ab3
-# (side port) and AmiBlitz3 (side oracle) has two tests per case, the
-# oracle one with the label oracle and never emulator; a deviation of
-# AmiBlitz3 with its variant gives no bug-orig; the source is read in AB3
-# mode (a check continued with @@), in BB2 mode with source-mode = "bb2";
-# a deviation of AmiBlitz3 without variant and !ExpectError beside a cell
-# of amiblitz3 are refused
-file(MAKE_DIRECTORY ${s}/ab3)
-file(WRITE ${s}/ab3/tests.toml "libs = \"clib\"\n[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n")
-file(WRITE ${s}/ab3/both.test.bas "!TestCase{a}\n  !CheckStrEq{\"x\", @@\n    \"x\",\"same\"}\n!EndTestCase\n")
-file(WRITE ${s}/ab3/both.test.toml
-	"[deviations.\"compiler=amiblitz3\"]\n\"check.a.same\" = \"== fail\"\nvariant = \"chr_nospace\"\n")
-file(WRITE ${WORK}/variant.md "# AmiBlitz3\n\n| Case | AmiBlitz3 | blitz2-ab3 |\n|---|---|---|\n"
-	"| `exec_data` | rc 0 | 10 |\n| `chr_float`, `chr_nospace` (G3) | refused | 65 |\n"
-	"| a row without a name | `not_a_row` in another column | `y` |\n")
-run(0 --prefix ab3_ --output ${WORK}/ab3.cmake ${env} --variants ${WORK}/variant.md --command run
-	--depfile ${WORK}/ab3.d ${s}/ab3/both.test.bas)
-file(READ ${WORK}/ab3.d dep)
-string(FIND "${dep}" "${WORK}/variant.md" at)
-if(at LESS 0)
-	message(FATAL_ERROR "--variants: the depfile lacks the file:\n${dep}")
-endif()
-file(READ ${WORK}/ab3.cmake inc)
-string(REPLACE "]==]" "" inc "${inc}")
-string(REPLACE "[==[" "" inc "${inc}")
-foreach(want
-		"add_test( ab3_both__a run --source ${s}/ab3/both.test.bas --case a --side port)"
-		"set_tests_properties( ab3_both__a PROPERTIES LABELS emulator TIMEOUT 60 SKIP_RETURN_CODE 77)"
-		"add_test( ab3_both__a_oracle run --source ${s}/ab3/both.test.bas --case a --side oracle)"
-		"set_tests_properties( ab3_both__a_oracle PROPERTIES LABELS oracle TIMEOUT 120 SKIP_RETURN_CODE 77)")
-	string(FIND "${inc}" "${want}" at)
-	if(at LESS 0)
-		message(FATAL_ERROR "AB3 mode: the include file lacks\n  ${want}\nin\n${inc}")
-	endif()
-endforeach()
-if(inc MATCHES "_originals|bug-orig")
-	message(FATAL_ERROR "AB3 mode: a side originals or the label bug-orig:\n${inc}")
-endif()
-# the build check of the variant (deliberately broken input): a value that
-# names no row of the table's first column, and a variant without --variants
-file(WRITE ${s}/ab3/both.test.toml
-	"[deviations.\"compiler=amiblitz3\"]\n\"check.a.same\" = \"== fail\"\nvariant = \"not_a_row\"\n")
-refused("ab3/both.test.toml:3: test both: variant \"not_a_row\" names no row of [^ ]*/variant.md"
-	--variants ${WORK}/variant.md ${s}/ab3/both.test.bas)
-file(WRITE ${s}/ab3/both.test.toml
-	"[deviations.\"compiler=amiblitz3\"]\n\"check.a.same\" = \"== fail\"\nvariant = \"chr_float\"\n")
-refused("ab3/both.test.toml:3: test both: variant \"chr_float\": no table of variants to check it against"
-	${s}/ab3/both.test.bas)
-refused("no-such\\.md: cannot read" --variants ${WORK}/no-such.md ${s}/ab3/both.test.bas)
-file(WRITE ${s}/ab3/both.test.toml "[deviations.\"compiler=amiblitz3\"]\n\"check.a.same\" = \"== fail\"\n")
-refused("ab3/both.test.toml:2: \\[deviations.\"compiler=amiblitz3\"\\] of the cells of amiblitz3 has no variant"
-	${s}/ab3/both.test.bas)
-file(WRITE ${s}/ab3/both.test.toml "source-mode = \"bb2\"\nexclude = [\"compiler=amiblitz3\"]\n")
-refused("ab3/both.test.bas:2: !CheckStrEq: the line ends before the closing }" ${s}/ab3/both.test.bas)
-file(WRITE ${s}/ab3/err.test.bas "!TestCase{a}\n  !ExpectError{\"Overflow\"}\n!EndTestCase\n")
-refused("ab3/err.test.bas:2: !ExpectError in a test with the cell amiblitz3 of compiler = \"amiblitz3\""
-	${s}/ab3/err.test.bas)
-# a side whose cells read the source in both modes (the runner reads a
-# side's source in one): source-mode as an axis of the cells of blitz2-ab3,
-# and the BB2 compiler beside blitz2-ab3 on the side port
-file(WRITE ${s}/ab3/modes.test.bas "!TestCase{a}\n  !CheckEq{1,1,\"one\"}\n!EndTestCase\n")
-file(WRITE ${s}/ab3/modes.test.toml "exclude = [\"compiler=amiblitz3\"]\n[matrix]\nsource-mode = [\"ab3\", \"bb2\"]\n")
-refused("ab3/modes.test.toml:3: test modes: the cells of the side port read the source in AB3 and in BB2 mode"
-	${s}/ab3/modes.test.bas)
-file(WRITE ${s}/ab3/modes.test.toml "[matrix]\ncompiler = [\"port\", \"ab3\"]\n")
-refused("ab3/modes.test.toml:2: test modes: the cells of the side port read the source in AB3 and in BB2 mode"
-	${s}/ab3/modes.test.bas)
-# one mode per side: AB3 on the side oracle, BB2 on the side port
-file(WRITE ${s}/ab3/modes.test.toml "[matrix]\ncompiler = [\"port\", \"amiblitz3\"]\n")
-run(0 --prefix ab3_ --output ${WORK}/ab3.cmake ${env} --variants ${WORK}/variant.md --command run
-	${s}/ab3/modes.test.bas)
-file(REMOVE_RECURSE ${s}/ab3)
-
 # --order: the bug-orig tests of the old form (cmake/bug-orig-order.cmake)
 # declared with the tests of an open bug, the largest COST first and equal
 # ones by name; an open bug without a configured cost gets the sum of its
@@ -536,32 +463,6 @@ file(READ ${WORK}/nobundles.cmake inc)
 if(inc MATCHES "bundle_|DEPENDS|--from-bundle|--test")
 	message(FATAL_ERROR "--no-bundle: a bundle in\n${inc}")
 endif()
-# AB3 mode (change ab3-test-model D14): two sources of blitz2-ab3 share a
-# bundle, the port's source has one of its own, the cell of AmiBlitz3 is in
-# none (its case test runs alone)
-file(MAKE_DIRECTORY ${b}/ab3)
-file(WRITE ${b}/ab3/ab3-a.test.bas "!TestCase{a}\n  !Check{1}\n!EndTestCase\n")
-file(WRITE ${b}/ab3/ab3-a.test.toml "[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n")
-file(WRITE ${b}/ab3/ab3-b.test.bas "!TestCase{a}\n  !Check{1}\n!EndTestCase\n")
-file(WRITE ${b}/ab3/ab3-b.test.toml "compiler = \"ab3\"\n")
-run(0 --prefix ab3_ --output ${WORK}/ab3bundles.cmake ${benv} --command run
-	${b}/ab3/ab3-a.test.bas ${b}/x/plain-b.test.bas ${b}/ab3/ab3-b.test.bas)
-file(READ ${WORK}/ab3bundles.cmake inc)
-string(REPLACE "]==]" "" inc "${inc}")
-string(REPLACE "[==[" "" inc "${inc}")
-foreach(want
-		"add_test( ab3_bundle_1 run --bundle ab3_bundle_1 --member ab3_ab3_a__a ${b}/ab3/ab3-a.test.bas a --member ab3_ab3_b__a ${b}/ab3/ab3-b.test.bas a)"
-		"add_test( ab3_bundle_2 run --bundle ab3_bundle_2 --member ab3_plain_b__a ${b}/x/plain-b.test.bas a)"
-		"add_test( ab3_ab3_a__a_oracle run --source ${b}/ab3/ab3-a.test.bas --case a --side oracle)\n")
-	string(FIND "${inc}" "${want}" at)
-	if(at LESS 0)
-		message(FATAL_ERROR "AB3 bundles: the include file lacks\n  ${want}\nin\n${inc}")
-	endif()
-endforeach()
-if(inc MATCHES "_oracle [^\n]*DEPENDS")
-	message(FATAL_ERROR "AB3 bundles: a case of AmiBlitz3 depends on a bundle:\n${inc}")
-endif()
-file(REMOVE_RECURSE ${b}/ab3)
 # broken input: a bundle's name is the name of a test of the old form
 file(WRITE ${WORK}/border.cmake "# @test bug_orig_bundle_1 5\nadd_test(x run)\n")
 file(REMOVE ${WORK}/bad.cmake)

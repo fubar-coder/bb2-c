@@ -71,45 +71,23 @@ static const char *need(const struct tc_env *env, const char *key, char *err, si
     return v;
 }
 
-/* the side of a run: port, originals or oracle (AmiBlitz3's cells) */
+/* the side of a run: port or originals */
 static int on_side(const struct tc_cell *c, const struct caserun_opts *o)
 {
-    return o->oracle ? c->oracle : !c->oracle && c->originals == o->originals;
+    return c->originals == o->originals;
 }
 
 static const char *side_name(const struct caserun_opts *o)
 {
-    return o->oracle ? "oracle" : o->originals ? "originals" : "port";
+    return o->originals ? "originals" : "port";
 }
 
 /* the suffix of the side's names: the test, its work directory */
 static const char *side_suffix(const struct caserun_opts *o)
 {
-    return o->oracle ? "_oracle" : o->originals ? "_originals" : "";
+    return o->originals ? "_originals" : "";
 }
 
-/* the source mode of the cells of o's side (testconf.h tc_cell_ab3; all
-   cells if the side has none): 1 AB3, 0 BB2, -1 both */
-static int side_mode(const struct tc_config *conf, const struct tc_matrix *m, const struct caserun_opts *o)
-{
-    int modes = 0, any = 0;
-
-    for (size_t i = 0; i < m->ncells; i++)
-        any |= on_side(&m->cells[i], o);
-    for (size_t i = 0; i < m->ncells; i++)
-        if (!any || on_side(&m->cells[i], o))
-            modes |= tc_cell_ab3(conf, m, i) ? 2 : 1;
-    return modes == 3 ? -1 : modes == 2;
-}
-
-/* whether a cell compiles from the command line (cli=, corpus.h) */
-static int cell_cli(const struct tc_config *conf, const struct tc_matrix *m, size_t cell)
-{
-    char buf[24];
-    const char *c = tc_cell_value(conf, m, cell, tc_key("compiler"), buf);
-
-    return !strcmp(c, "ab3") || !strcmp(c, "amiblitz3");
-}
 
 /* ------------------------------------------------------- the pass of a cell */
 
@@ -312,62 +290,6 @@ out:
 }
 
 
-static int by_name(const void *a, const void *b)
-{
-    return strcmp(*(char *const *)a, *(char *const *)b);
-}
-
-char *cr_blitz3_pass(const char *ab3, const char *testlib, int amiblitz3, const char *dest)
-{
-    static const char *const biglibs[] = { "baseLibs", "utilLibs", "OsLibs", "csLibs" };
-    struct text t = { 0 };
-    char *inc = str_printf("%s/Sourcecodes/Includes", ab3), **names = NULL;
-    size_t n = 0;
-    DIR *d;
-
-    for (size_t i = 0; i < sizeof biglibs / sizeof biglibs[0]; i++)
-        text_add(&t, "file=%s/BlitzLibs/%s|%s/BlitzLibs/%s\n", dest, biglibs[i], ab3, biglibs[i]);
-    text_add(&t, "file=%s/BlitzLibs/Residents/all.res|%s/BlitzLibs/Residents/all.res\n", dest, ab3);
-    text_add(&t, "file=%s/BlitzLibs/UserLibs/testlib.obj|%s\n", dest, testlib);
-    text_add(&t, "dir=%s/Libs\ndir=%s/Sourcecodes/Includes\n", dest, dest);
-    if (amiblitz3)
-        text_add(&t, "file=%s/Amiblitz3|%s/Amiblitz3\nfile=%s/Libs/ab3pft.library|%s/Libs/ab3pft.library\n", dest, ab3,
-                 dest, ab3);
-    /* AmiBlitz3's includes, in the order of their names */
-    if (inc && (d = opendir(inc))) {
-        struct dirent *e;
-
-        while ((e = readdir(d))) {
-            size_t l = strlen(e->d_name);
-            char **v;
-
-            if (l < 5 || strcmp(e->d_name + l - 4, ".ab3"))
-                continue;
-            if (!(v = realloc(names, (n + 1) * sizeof *v)) || !(v[n] = strdup(e->d_name))) {
-                names = v ? v : names;
-                t.bad = 1;
-                break;
-            }
-            names = v;
-            n++;
-        }
-        closedir(d);
-    }
-    if (n)
-        qsort(names, n, sizeof *names, by_name);
-    for (size_t i = 0; i < n; i++)
-        text_add(&t, "file=%s/Sourcecodes/Includes/%s|%s/%s\n", dest, names[i], inc, names[i]);
-    for (size_t i = 0; i < n; i++)
-        free(names[i]);
-    free(names);
-    free(inc);
-    if (!inc || t.bad) {
-        free(t.p);
-        return NULL;
-    }
-    return t.p;
-}
-
 int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const struct tc_env *env,
                  const char *tag, const char *work, const char *source, char **text, char *err, size_t errlen)
 {
@@ -437,27 +359,6 @@ int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
         text_add(&t, "file=blitz2/userlibs/testlib/testlib.obj|%s\n", testlib);
         if (!strcmp(compiler, "orig195"))
             text_add(&t, "file=blitz2/testlib/testlib.obj|%s\n", testlib);
-        /* AB3 mode from the command line: the compiler, the Blitz3: tree,
-           AmiBlitz3 without the JIT (#976) */
-        if (!strcmp(compiler, "ab3") || !strcmp(compiler, "amiblitz3")) {
-            int ami = !strcmp(compiler, "amiblitz3");
-            const char *tree = need(env, "ab3-tree", err, errlen);
-            char *tr;
-
-            if (!tree) {
-                free(t.p);
-                return -1;
-            }
-            text_add(&t, "cli=%s\n", compiler);
-            if (ami)
-                text_add(&t, "uae=cachesize=0\n");
-            if (!(tr = cr_blitz3_pass(tree, testlib, ami, "Blitz3"))) {
-                free(t.p);
-                return -2;
-            }
-            text_add(&t, "%s", tr);
-            free(tr);
-        }
     }
     /* the debugger module: the setting's, else the CD's for the cells with
        original material */
@@ -878,65 +779,6 @@ void cr_run_free(struct cr_run *r)
     memset(r, 0, sizeof *r);
 }
 
-/* the line l[0..n) without ANSI's ESC [ ... m (AmiBlitz3's bold) and a CR */
-static char *plain_line(const char *l, size_t n)
-{
-    char *r = malloc(n + 1), *o = r;
-
-    if (!r)
-        return NULL;
-    for (size_t i = 0; i < n; i++) {
-        if (l[i] == 0x1b && i + 1 < n && l[i + 1] == '[') {
-            for (i += 2; i < n && l[i] != 'm'; i++)
-                ;
-            continue;
-        }
-        if (l[i] != '\r')
-            *o++ = l[i];
-    }
-    *o = 0;
-    return r;
-}
-
-char *cr_cli_compile(const char *console, int exe, int amiblitz3)
-{
-    const char *p = console ? console : "";
-    char *first = NULL, *r = NULL;
-
-    if (exe)
-        return strdup("ok");
-    while (*p && !r) {
-        size_t n = strcspn(p, "\n");
-        char *l = plain_line(p, n);
-        unsigned long line = 0;
-        char *e, *msg = NULL;
-
-        if (!l)
-            break;
-        if (amiblitz3) {
-            /* "Line N: MESSAGE" behind its "Compiler Error #K in <FILE>:" */
-            if (!strncmp(l, "Line ", 5) && (line = strtoul(l + 5, &e, 10)) && !strncmp(e, ": ", 2))
-                msg = e + 2;
-        } else {
-            /* "FILE:LINE: MESSAGE" (FILE may hold a volume's colon); not a warning */
-            for (char *q = strchr(l, ':'); q && !msg; q = strchr(q + 1, ':'))
-                if (q[1] >= '0' && q[1] <= '9' && (line = strtoul(q + 1, &e, 10)) && !strncmp(e, ": ", 2)
-                    && strncmp(e + 2, "warning:", 8))
-                    msg = e + 2;
-        }
-        if (msg)
-            r = str_printf("error %lu %s", line, msg);
-        else if (!first && strstr(l, "rror") && strncmp(l, "rc=", 3))
-            first = strdup(l);
-        free(l);
-        p += n + (p[n] == '\n');
-    }
-    if (!r)
-        r = str_printf("error ? %s", first ? first : "no executable");
-    free(first);
-    return r;
-}
-
 /* ------------------------------------------------- the warnings of a compile */
 
 /* the names of the warnings (warnlist.h), the one list of the compiler */
@@ -1070,132 +912,6 @@ int cr_warnings_editor(const char *block, const struct tp_driver *d, char **list
     }
     *list = t.p ? t.p : strdup("");
     return *list ? 0 : -1;
-}
-
-/* whether the source of a console line is the driver (path without its
-   extension), with an extension of the command line's sources or none */
-static int warn_is_driver(const char *src, size_t n, const char *driver)
-{
-    size_t dn = driver ? strlen(driver) : 0;
-    static const char *const ext[] = { "", ".ab3", ".bb", ".bb2" };
-
-    if (!dn || n < dn || strncasecmp(src, driver, dn))
-        return 0;
-    for (size_t i = 0; i < sizeof ext / sizeof ext[0]; i++)
-        if (n - dn == strlen(ext[i]) && !strncasecmp(src + dn, ext[i], n - dn))
-            return 1;
-    return 0;
-}
-
-int cr_warnings_cli(const char *console, const struct tp_driver *d, const char *driver, char **list, char **bad)
-{
-    struct text t = { 0 };
-    const char *p = console ? console : "";
-    int r = 0;
-
-    *list = *bad = NULL;
-    while (*p && !r) {
-        size_t n = strcspn(p, "\n");
-        char *l = plain_line(p, n);
-        char *w;
-
-        if (!l) {
-            r = -1;
-            break;
-        }
-        if ((w = strstr(l, ": warning: "))) {
-            const char *m = w + 11, *name;
-            size_t tn, nn, sn = (size_t)(w - l);
-            const char *colon = NULL;
-            unsigned long line = 0;
-            char *place = NULL;
-
-            for (size_t i = sn; i > 0; i--)
-                if (l[i - 1] == ':') {
-                    colon = l + i - 1;
-                    break;
-                }
-            if (colon && colon + 1 < w) {
-                const char *q = colon + 1;
-
-                while (q < w && *q >= '0' && *q <= '9')
-                    q++;
-                if (q == w && (line = strtoul(colon + 1, NULL, 10)) > 0)
-                    sn = (size_t)(colon - l);
-                else
-                    line = 0;
-            }
-            if (!warn_split_name(m, &tn, &name, &nn))
-                r = 1;
-            else if (warn_is_driver(l, sn, driver))
-                place = line ? warn_place(d, line) : strdup("-");
-            else {
-                /* another file as the compiler prints it; the session's volume CELLk: of the cell is the
-                   test's CORPUS: */
-                const char *f = l, *vol = "";
-                size_t k = 4;
-
-                if (!strncmp(l, "CELL", 4)) {
-                    while (k < sn && l[k] >= '0' && l[k] <= '9')
-                        k++;
-                    if (k > 4 && k < sn && l[k] == ':') {
-                        f = l + k + 1;
-                        vol = "CORPUS:";
-                    }
-                }
-                place = line ? str_printf("%s%.*s:%lu", vol, (int)(sn - (size_t)(f - l)), f, line)
-                             : str_printf("%s%.*s", vol, (int)(sn - (size_t)(f - l)), f);
-            }
-            if (!r && !place)
-                r = -1;
-            if (!r) {
-                warn_entry(&t, place, name, nn, m, tn);
-                if (t.bad)
-                    r = -1;
-            }
-            free(place);
-            if (r == 1 && !(*bad = str_printf("%s", l)))
-                r = -1;
-        }
-        free(l);
-        p += n + (p[n] == '\n');
-    }
-    if (r || t.bad) {
-        free(t.p);
-        return r ? r : -1;
-    }
-    *list = t.p ? t.p : strdup("");
-    return *list ? 0 : -1;
-}
-
-int cr_cli_rc(const char *console, long long *rc, char **bad)
-{
-    const char *p = console ? console : "";
-    int found = 0;
-
-    *bad = NULL;
-    while (*p) {
-        size_t n = strcspn(p, "\n");
-        char *l = plain_line(p, n);
-
-        if (!l)
-            return -1;
-        if (!strncmp(l, "rc=", 3)) {
-            char *e;
-            long long v = strtoll(l + 3, &e, 10);
-
-            if (e == l + 3 || *e) {
-                *bad = str_printf("%s", l);
-                free(l);
-                return *bad ? -2 : -1;
-            }
-            *rc = v;
-            found = 1;
-        }
-        free(l);
-        p += n + (p[n] == '\n');
-    }
-    return found;
 }
 
 char *cr_compile_mapped(const char *result, const struct tp_driver *d, const char *file, char **where)
@@ -1522,8 +1238,6 @@ int cr_print_config(FILE *out, const struct tc_config *conf, const struct tc_mat
     if (conf->ndeviations) {
         fprintf(out, "deviations:\n");
         print_tab(out, "deviations", conf->deviations, conf->ndeviations);
-        /* the rows of docs/ab3/variant.md of AmiBlitz3's deviations */
-        print_tab(out, "deviations", conf->variants, conf->nvariants);
     }
     if (conf->nends) {
         fprintf(out, "alternative ends:\n");
@@ -1565,7 +1279,7 @@ int cr_print_config(FILE *out, const struct tc_config *conf, const struct tc_mat
     fprintf(out, "cells:\n");
     for (size_t i = 0; i < m->ncells; i++)
         fprintf(out, "  %s    # side %s\n", m->cells[i].name,
-                m->cells[i].oracle ? "oracle" : m->cells[i].originals ? "originals" : "port");
+                m->cells[i].originals ? "originals" : "port");
     return ferror(out) ? -1 : 0;
 }
 
@@ -1599,7 +1313,6 @@ struct cell {
     struct corpus_pass p;
     char *key;                  /* tc_session_key */
     int done;                   /* observed */
-    int retried_timeout;
     enum amiga_emulation_status status;
     struct cr_crash crash;      /* its session's first crash (the cell that got the session's end) */
     int inject;                 /* the program runs through inject (cr_cell_inject) */
@@ -1855,58 +1568,20 @@ static int observe_jobs(const struct cr_cellrun *c, const struct tc_config *conf
     return 0;
 }
 
-/* the warnings and the return code of the driver's compile (queries
-   compile.warnings, compile.rc): the WARNING lines of j000's block (the
-   editor path) or the console's lines (a command-line compile of blitz2-ab3;
-   AmiBlitz3's are not read), the shell's rc= line; what cannot be read
-   becomes warnings_error.  0, -1 = out of memory */
-static int observe_warnings(const struct cr_cellrun *c, const struct tp_driver *d, struct cr_obs *ob)
+/* the warnings of the driver's compile (query compile.warnings): the
+   WARNING lines of j000's block; what cannot be read becomes
+   warnings_error.  0, -1 = out of memory */
+static int observe_warnings(const struct tp_driver *d, struct cr_obs *ob)
 {
+    const char *block = ob->njobs && ob->jobs[0].name ? ob->jobs[0].block : NULL;
     char *bad = NULL, *what = NULL;
-    int r;
+    int r = 0;
 
-    if (c->p->cli) {
-        const char *b = ob->b2 ? ob->b2 : "";
-        long long rc = 0;
-        char *name = corpus_source_file(c->p, 0), *driver = name ? str_printf("CORPUS:src/%s", name) : NULL;
-
-        free(name);
-        if (!driver)
-            return -1;
-        r = cr_cli_rc(b, &rc, &bad);
-        if (r == -2) {
-            what = str_printf("the line \"%s\" of the compiler's console cannot be read as a return code", bad);
-            r = 1;
-        } else if (r == 0) {
-            free(driver);
-            return 0;           /* the compile did not end: not captured */
-        } else if (r < 0) {
-            free(driver);
-            return -1;
-        } else {
-            ob->o.has_compile_rc = 1;
-            ob->o.compile_rc = rc;
-            r = 0;              /* AmiBlitz3's warnings are not read */
-            if (c->p->cli == CORPUS_CLI_AB3) {
-                r = cr_warnings_cli(b, d, driver, &ob->warnings, &bad);
-                if (r == 1)
-                    what = str_printf("the warning line \"%s\" of the compiler's console cannot be read (PLACE: "
-                                      "warning: MESSAGE [NAME], NAME a warning of warnlist.h)", bad);
-                else if (r)
-                    r = -1;
-            }
-        }
-        free(driver);
-    } else {
-        const char *block = ob->njobs && ob->jobs[0].name ? ob->jobs[0].block : NULL;
-
-        if (block && *block) {
-            r = cr_warnings_editor(block, d, &ob->warnings, &bad);
-            if (r == 1)
-                what = str_printf("the warning line \"%s\" of tedstub's log cannot be read (WARNING, ID, Warning: "
-                                  "line N: TEXT [NAME], NAME a warning of warnlist.h)", bad);
-        } else
-            r = 0;
+    if (block && *block) {
+        r = cr_warnings_editor(block, d, &ob->warnings, &bad);
+        if (r == 1)
+            what = str_printf("the warning line \"%s\" of tedstub's log cannot be read (WARNING, ID, Warning: "
+                              "line N: TEXT [NAME], NAME a warning of warnlist.h)", bad);
     }
     free(bad);
     if (r < 0 || (r == 1 && !what))
@@ -1956,32 +1631,7 @@ int cr_observe(const struct cr_cellrun *c, const struct tc_config *conf, const s
     if (bugorig_observe(&bout, &ob->bo) || cr_parse_run(run, &ob->run))
         goto out;
     comp = bugorig_get(&ob->bo, "compile");
-    if (c->p->cli) {
-        /* a command-line compile (cli=): the executable and the compiler's
-           console output, the log its output without the rc line */
-        char *exe = str_printf("%s/" CR_PROGRAM, dir), *c1;
-        const char *b = ob->b2 ? ob->b2 : "";
-        size_t n = strlen(b);
-
-        if (!exe)
-            goto out;
-        /* a compile that did not end (no rc line): none */
-        c1 = strncmp(b, "rc=", 3) && !strstr(b, "\nrc=")
-                 ? strdup("none")
-                 : cr_cli_compile(b, access(exe, F_OK) == 0, c->p->cli == CORPUS_CLI_AMIBLITZ3);
-        free(exe);
-        if (!c1)
-            goto out;
-        ob->compile = cr_compile_mapped(c1, d, file, &ob->where);
-        free(c1);
-        /* the last line rc=N is the shell's */
-        if (n && b[n - 1] == '\n')
-            n--;
-        while (n && b[n - 1] != '\n')
-            n--;
-        if (!ob->compile || !(ob->compile_log = strndup(b, strncmp(b + n, "rc=", 3) ? strlen(b) : n)))
-            goto out;
-    } else {
+    {
         char *c1 = comp ? strndup(comp, strcspn(comp, "\n")) : strdup("none");
 
         if (!c1)
@@ -1991,7 +1641,7 @@ int cr_observe(const struct cr_cellrun *c, const struct tc_config *conf, const s
         if (!ob->compile)
             goto out;
     }
-    if (!c->p->cli) {
+    {
         const char *b = bugorig_get(&ob->bo, "blitz2"), *l = bugorig_get(&ob->bo, "log");
 
         if (!(ob->compile_log = str_printf("%s%s", b ? b : "", l ? l : "")))
@@ -2043,7 +1693,7 @@ int cr_observe(const struct cr_cellrun *c, const struct tc_config *conf, const s
     }
     if (observe_data(c, conf, ob) || observe_runs(c, src, ob) || observe_jobs(c, conf, ob))
         goto out;
-    if (observe_warnings(c, d, ob))
+    if (observe_warnings(d, ob))
         goto out;
     r = 0;
 out:
@@ -2229,23 +1879,6 @@ static int run_session(struct cell **cs, size_t n, const char *base, FILE *log, 
             if (st == AMIGA_EMULATION_DONE)
                 cs[i]->crash = crash;
             continue;
-        }
-        if (st == AMIGA_EMULATION_TIMEOUT && !bundle &&
-            cs[i]->p.cli == CORPUS_CLI_AMIBLITZ3 && !cs[i]->retried_timeout) {
-            char *run = str_printf("%s/out/" CR_PROGRAM ".run", dirs[i]);
-            struct stat sb;
-
-            if (!run)
-                goto out;
-            int before_run = stat(run, &sb) == -1 && errno == ENOENT;
-            free(run);
-            if (before_run) {
-                /* Leave the cell pending so set_sessions stages it again. */
-                cs[i]->retried_timeout = 1;
-                fprintf(log, "corpusrun case: %s timed out before the program started; retrying once\n",
-                        cs[i]->tag);
-                break;
-            }
         }
         cs[i]->done = 1;
         cs[i]->status = st == AMIGA_EMULATION_HALT || st == AMIGA_EMULATION_CRASH ? st : AMIGA_EMULATION_TIMEOUT;
@@ -2546,7 +2179,7 @@ static int prev_data_in(const struct tc_config *conf, const struct tc_matrix *m,
                                                                 : val(conf, m, c, "overflow-check", b2);
         const char *g = strcmp(d->opt[TC_DO_DEBUGINFO], "same") ? d->opt[TC_DO_DEBUGINFO] : "off";
 
-        if (!m->cells[c].originals && !m->cells[c].oracle && !strcmp(r, re) && !strcmp(o, ov) && !strcmp(g, di))
+        if (!m->cells[c].originals && !strcmp(r, re) && !strcmp(o, ov) && !strcmp(g, di))
             return 1;
     }
     return 0;
@@ -2666,8 +2299,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
             break;
         }
         for (cell = 0; cell < m->ncells; cell++)
-            if (!m->cells[cell].originals && !m->cells[cell].oracle
-                && !(v >> 2) && !strcmp(val(conf, m, cell, "runtime-errors", b), re_v)
+            if (!m->cells[cell].originals && !(v >> 2) && !strcmp(val(conf, m, cell, "runtime-errors", b), re_v)
                 && !strcmp(val(conf, m, cell, "overflow-check", b2), ov_v))
                 break;
         /* the data sources compiled with these settings in a cell: the cell's, or fixed ones */
@@ -2691,7 +2323,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
                 free(dname);
                 continue;
             }
-            for (cell = 0; cell < m->ncells && (m->cells[cell].originals || m->cells[cell].oracle); cell++)
+            for (cell = 0; cell < m->ncells && m->cells[cell].originals; cell++)
                 ;
         } else if (r == 0) {
             if (!(names[nnames] = str_printf("%s%s", conf->id, prev_suffix(v))))
@@ -2700,10 +2332,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
                 drvname = names[nnames++];
         }
         if (r == 0 && cell < m->ncells
-            && (!(src = str_printf("%s/%s%s", dir, drvname ? drvname : conf->id,
-                                   !cell_cli(conf, m, cell)       ? ".bb2"
-                                   : tc_cell_ab3(conf, m, cell) ? ".ab3"
-                                                                : ".bb"))
+            && (!(src = str_printf("%s/%s%s", dir, drvname ? drvname : conf->id, ".bb2"))
                 || !(wdir = str_printf("%s/%s%s", dir, drvname ? drvname : conf->id, drvname ? "" : "-data"))))
             r = -2;
         if (r == -2) {
@@ -2723,19 +2352,7 @@ static int prev_run(const struct caserun_opts *o, const struct tc_env *env, cons
             fprintf(log, "corpusrun case: %s\n", r == -2 ? "out of memory" : err);
             r = 2;
         } else {
-            /* blitz2-ab3 of a prev build that has its headless editor
-               ab3cli beside it (PROGDIR:ab3cli; before the change
-               compiler-static-library) with it */
-            const char *ps = strrchr(o->prev_blitz2, '/');
-            char *pab3 = cell_cli(conf, m, cell) && ps
-                             ? str_printf("%.*s/ab3cli", (int)(ps - o->prev_blitz2), o->prev_blitz2)
-                             : NULL;
-            char *pcli = pab3 && !access(pab3, R_OK) ? str_printf("file=blitz2/ab3cli|%s|prev\n", pab3)
-                                                      : strdup("");
-            char *all = pcli ? str_printf("%s%s%s%s", pt, dt, zt, pcli) : NULL;
-
-            free(pcli);
-            free(pab3);
+            char *all = str_printf("%s%s%s", pt, dt, zt);
 
             /* a pass of the data alone takes these settings of runtime error and overflow checking */
             if (all && !drvname
@@ -2824,17 +2441,6 @@ static int write_driver(const struct caserun_opts *o, const struct tc_env *env, 
     const char *tedsrc = need(env, "tedsrc", err, sizeof err);
     int rc = 2;
 
-    /* the text driver of the cells of ab3 (NAME.ab3, NAME.bb): as it is, no
-       tokenising (change ab3-test-model D13) */
-    if ((n > 4 && !strcmp(out + n - 4, ".ab3")) || (n > 3 && !strcmp(out + n - 3, ".bb"))) {
-        char *d = slash ? strndup(out, (size_t)(slash - out)) : strdup(".");
-
-        rc = !d || mkdir_p(d) || write_file(out, drv->text, drv->len) ? 2 : 0;
-        if (rc)
-            fprintf(log, "corpusrun case: cannot write %s\n", out);
-        free(d);
-        return rc;
-    }
     if (n > 4 && !strcmp(out + n - 4, ".bb2"))
         bas = str_printf("%.*s.bas", (int)(n - 4), out);
     else
@@ -2901,7 +2507,6 @@ struct ctx {
     const char *base;           /* the work base (the @stat lines) */
     size_t nsessions;
     int ran;                    /* a session has started */
-    int ab3;                    /* the source mode of the side: AB3 (side_mode) */
 };
 
 /* a run of the driver of a set of cases in cells of the side */
@@ -2961,28 +2566,24 @@ static int make_driver(struct ctx *x, const char *const *cases, size_t n, struct
    = error, 77 = skipped (a file of a cell is missing, no emulator) */
 static int set_prepare(struct ctx *x, struct set *s)
 {
-    char err[800], *drvpath = NULL, *bb2 = NULL, *txt = NULL;
+    char err[800], *drvpath = NULL, *bb2 = NULL;
     const char *tedsrc = NULL;
-    int rc = 2, tok = 0, cli = 0;
+    int rc = 2;
 
     if (make_driver(x, s->cases, s->ncases, &s->drv))
         return 2;
-    for (size_t k = 0; k < s->ncells; k++)
-        *(cell_cli(&x->conf, &x->m, s->idx[k]) ? &cli : &tok) = 1;
     if (mkdir_p(s->dir) || !(drvpath = str_printf("%s/driver.bas", s->dir))
         || !(bb2 = str_printf("%s/" CR_PROGRAM ".bb2", s->dir))
-        || !(txt = str_printf("%s/" CR_PROGRAM ".%s", s->dir, x->ab3 ? "ab3" : "bb"))
-        || write_file(drvpath, s->drv.text, s->drv.len) || (cli && write_file(txt, s->drv.text, s->drv.len))) {
+        || write_file(drvpath, s->drv.text, s->drv.len)) {
         fprintf(x->log, "corpusrun case: cannot write the driver\n");
         goto out;
     }
-    /* the cells of tedstub get the tokenised driver, those of the command
-       line its text (cli=) */
-    if (tok && !(tedsrc = need(&x->env, "tedsrc", err, sizeof err))) {
+    /* the cells get the tokenised driver */
+    if (!(tedsrc = need(&x->env, "tedsrc", err, sizeof err))) {
         fprintf(x->log, "corpusrun case: %s\n", err);
         goto out;
     }
-    if (tok) {
+    {
         char *argv[] = { (char *)tedsrc, (char *)"tok", x->tokens, drvpath, bb2, NULL };
 
         if (spawn(argv, x->log)) {
@@ -3004,8 +2605,8 @@ static int set_prepare(struct ctx *x, struct set *s)
         c->inject = cr_cell_inject(&x->conf, &x->m, c->idx, &x->env);
         c->wrap_inject = cr_cell_wrap_inject(&x->conf, &x->m, c->idx, &x->env);
         snprintf(c->tag, sizeof c->tag, "c%zu", k);
-        if ((r = cr_cell_pass(&x->conf, &x->m, c->idx, &x->env, c->tag, s->dir,
-                                cell_cli(&x->conf, &x->m, c->idx) ? txt : bb2, &pt, err, sizeof err))) {
+        if ((r = cr_cell_pass(&x->conf, &x->m, c->idx, &x->env, c->tag, s->dir, bb2, &pt, err,
+                              sizeof err))) {
             fprintf(x->log, "corpusrun case: %s\n", r == -2 ? "out of memory" : err);
             goto out;
         }
@@ -3045,7 +2646,6 @@ static int set_prepare(struct ctx *x, struct set *s)
 out:
     free(drvpath);
     free(bb2);
-    free(txt);
     return rc;
 }
 
@@ -3559,9 +3159,7 @@ static int served(struct ctx *x, FILE *log)
     /* the key as the bundle makes it: the cell's pass (its paths below a
        work directory that is not made), the session key */
     if (nside == 1
-        && !cr_cell_pass(&x->conf, &x->m, cell, &x->env, "c0", "/-",
-                         !cell_cli(&x->conf, &x->m, cell) ? "/-/" CR_PROGRAM ".bb2"
-                         : tc_cell_ab3(&x->conf, &x->m, cell) ? "/-/" CR_PROGRAM ".ab3" : "/-/" CR_PROGRAM ".bb",
+        && !cr_cell_pass(&x->conf, &x->m, cell, &x->env, "c0", "/-", "/-/" CR_PROGRAM ".bb2",
                          &pt, err, sizeof err)
         && !corpus_parse(pt, &p, err, sizeof err) && (skey = tc_session_key(&x->conf, &x->m, cell, &x->env))
         && !case_key(x, &p, skey, o->test, NULL, key))
@@ -3642,13 +3240,6 @@ int caserun(const struct caserun_opts *o, FILE *log)
         par.test_id = x.conf.id;
         par.testdata = CR_TESTDATA;
         par.testdir = x.testdir;
-        /* the source mode of the side's cells (AB3 for blitz2-ab3 and
-           AmiBlitz3 without source-mode = "bb2"): one per side */
-        if ((x.ab3 = par.ab3 = side_mode(&x.conf, &x.m, o)) < 0) {
-            fprintf(log, "corpusrun case: %s: the cells of the side %s read the source in AB3 and in BB2 mode; "
-                    "a side has one source mode\n", x.conf.id, side_name(o));
-            goto out;
-        }
         if ((n = tp_process(text, len, &par, &x.src)) != 0) {
             for (size_t i = 0; i < x.src.errors.n; i++)
                 fprintf(log, "%s\n", x.src.errors.v[i]);
@@ -3929,9 +3520,6 @@ static int member_prepare(struct member *mb, const struct cr_bundle *b, size_t i
         par.test_id = x->conf.id;
         par.testdata = CR_TESTDATA;
         par.testdir = x->testdir;
-        /* the side port's source mode (a member has one cell there) */
-        if ((x->ab3 = par.ab3 = side_mode(&x->conf, &x->m, &mb->o)) < 0)
-            NOT_PREPARED(mb, "its cells of the side port read the source in AB3 and in BB2 mode");
         if ((r = tp_process(mb->text, len, &par, &x->src)) != 0) {
             if (r < 0)
                 return 2;

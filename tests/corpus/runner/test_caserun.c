@@ -218,203 +218,6 @@ static void test_cell_passes(void)
     unload(&t);
 }
 
-/* the cells of AB3 mode (change ab3-test-model, task 3.1): the pass of a
-   command-line compile, the Blitz3: tree, the session script of both
-   compilers */
-static void test_cell_ab3(void)
-{
-    struct t t;
-    char err[600], *p, *tree = str_printf("%s/ab3tree", work), *line, *s;
-    struct corpus_pass cp;
-
-    put("ab3tree/Sourcecodes/Includes/b.ab3", "x\n");
-    put("ab3tree/Sourcecodes/Includes/a.ab3", "x\n");
-    put("ab3tree/Sourcecodes/Includes/notes.txt", "x\n");
-    put("ab3/tests.toml", "root = true\n[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n"
-        "runtime-errors = [\"on\", \"off\"]\n");
-    put("ab3/q.test.bas", "!TestCase{c}\n!EndTestCase\n");
-    {
-        char *env = str_printf("%sab3 = \"/b/blitz2-ab3\"\namiblitz3 = \"%s/Amiblitz3\"\n"
-                               "ab3-tree = \"%s\"\n", ENV_RUNNER, tree, tree);
-
-        load(&t, "ab3/q.test.bas", env);
-        free(env);
-    }
-    CHECK(t.m.ncells == 4);
-    /* the tree: the BigLibs, the residents, the test library, Libs/, the
-       includes by name; with AmiBlitz3 its compiler and ab3pft.library */
-    s = cr_blitz3_pass(tree, "/b/testlib.obj", 0, "Blitz3");
-    line = str_printf("file=Blitz3/BlitzLibs/baseLibs|%s/BlitzLibs/baseLibs\n"
-                      "file=Blitz3/BlitzLibs/utilLibs|%s/BlitzLibs/utilLibs\n"
-                      "file=Blitz3/BlitzLibs/OsLibs|%s/BlitzLibs/OsLibs\n"
-                      "file=Blitz3/BlitzLibs/csLibs|%s/BlitzLibs/csLibs\n"
-                      "file=Blitz3/BlitzLibs/Residents/all.res|%s/BlitzLibs/Residents/all.res\n"
-                      "file=Blitz3/BlitzLibs/UserLibs/testlib.obj|/b/testlib.obj\n"
-                      "dir=Blitz3/Libs\ndir=Blitz3/Sourcecodes/Includes\n"
-                      "file=Blitz3/Sourcecodes/Includes/a.ab3|%s/Sourcecodes/Includes/a.ab3\n"
-                      "file=Blitz3/Sourcecodes/Includes/b.ab3|%s/Sourcecodes/Includes/b.ab3\n",
-                      tree, tree, tree, tree, tree, tree, tree);
-    CHECK(s && line && !strcmp(s, line));
-    if (s && line && strcmp(s, line))
-        fprintf(stderr, "the tree:\n%s", s);
-    free(s);
-    free(line);
-    s = cr_blitz3_pass(tree, "/b/testlib.obj", 1, "Blitz3");
-    line = str_printf("file=Blitz3/Amiblitz3|%s/Amiblitz3\nfile=Blitz3/Libs/ab3pft.library|%s/Libs/ab3pft.library\n",
-                      tree, tree);
-    CHECK(s && line && strstr(s, line));
-    free(s);
-    free(line);
-
-    /* blitz2-ab3: blitz2:blitz2 (nothing beside it), the tree, its text
-       driver; -r only without runtime error checking */
-    CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "ab3,off"), &t.env, "c0", "/w/run", "/w/run/test.ab3", &p, err,
-                       sizeof err) == 0);
-    CHECK(p && has(p, "config=c0|ref|/b/blitz2-ab3|/b/deflibs|/b/acidlibs"));
-    CHECK(p && has(p, "cli=ab3"));
-    CHECK(p && !strstr(p, "ab3cli"));
-    CHECK(p && has(p, "file=Blitz3/BlitzLibs/UserLibs/testlib.obj|/b/testlib.obj"));
-    CHECK(p && has(p, "source=/w/run/test.ab3"));
-    CHECK(p && !strstr(p, "uae=cachesize=0"));
-    CHECK(p && !strstr(p, "file=Blitz3/Amiblitz3"));
-    CHECK(p && corpus_parse(p, &cp, err, sizeof err) == 0);
-    s = p ? corpus_script_compile(&cp) : NULL;
-    CHECK(s && !strcmp(s, "Assign blitz2: CORPUS:blitz2\nAssign Blitz3: CORPUS:Blitz3\nStack 4000\nCd CORPUS:src\n"
-                          "blitz2:blitz2 >CORPUS:out/blitz2.out -s CORPUS:src/test.ab3 -e CORPUS:out/test -r\n"
-                          "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\nCd SYS:\nAssign blitz2:\n"));
-    free(s);
-    /* the run as any cell's */
-    s = p ? corpus_script_run(&cp) : NULL;
-    CHECK(s && strstr(s, "If EXISTS CORPUS:out/test\n  CORPUS:run CORPUS:out/test >CORPUS:out/test.run\n"));
-    free(s);
-    if (p)
-        corpus_free(&cp);
-    free(p);
-    /* AmiBlitz3: its compiler of the tree, without the JIT; no -r with
-       runtime error checking; a BB2-mode driver keeps its extension */
-    CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "amiblitz3,on"), &t.env, "c0", "/w/run", "/w/run/test.ab3", &p, err,
-                       sizeof err) == 0);
-    CHECK(p && has(p, "cli=amiblitz3"));
-    CHECK(p && has(p, "uae=cachesize=0"));
-    CHECK(p && !strstr(p, "ab3cli"));
-    line = str_printf("file=Blitz3/Amiblitz3|%s/Amiblitz3", tree);
-    CHECK(p && line && has(p, line));
-    free(line);
-    CHECK(p && corpus_parse(p, &cp, err, sizeof err) == 0);
-    s = p ? corpus_script_compile(&cp) : NULL;
-    CHECK(s && !strcmp(s, "Assign blitz2: CORPUS:blitz2\nAssign Blitz3: CORPUS:Blitz3\nStack 4000\nCd CORPUS:src\n"
-                          "Blitz3:Amiblitz3 >CORPUS:out/blitz2.out -s CORPUS:src/test.ab3 -e CORPUS:out/test\n"
-                          "Echo \"rc=$RC\" >>CORPUS:out/blitz2.out\nCd SYS:\nAssign blitz2:\n"));
-    free(s);
-    if (p)
-        corpus_free(&cp);
-    free(p);
-    CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "ab3,on"), &t.env, "c0", "/w/run", "/w/run/test.bb", &p, err,
-                       sizeof err) == 0);
-    CHECK(p && corpus_parse(p, &cp, err, sizeof err) == 0);
-    s = p ? corpus_script_compile(&cp) : NULL;
-    CHECK(s && strstr(s, "blitz2:blitz2 >CORPUS:out/blitz2.out -s CORPUS:src/test.bb -e CORPUS:out/test\n"));
-    free(s);
-    if (p)
-        corpus_free(&cp);
-    /* cli= only for a cell, not with a job line */
-    {
-        char *bad = p ? str_printf("%sjobline=job=j001|CORPUS:src/x.bb2|CORPUS:out/x\n", p) : NULL;
-
-        CHECK(bad && corpus_parse(bad, &cp, err, sizeof err) == -1);
-        CHECK(strstr(err, "cli= needs cell=on or run=off, and no editrun=, wrap=, build=, build_job=, "
-                          "jobline=") != NULL);
-        free(bad);
-        /* nor with overflow checking: the command line has no switch for it */
-        bad = p ? str_printf("%soverflow_check=on\n", p) : NULL;
-        CHECK(bad && corpus_parse(bad, &cp, err, sizeof err) == -1);
-        CHECK(strstr(err, "jobline=, overflow_check=on") != NULL);
-        free(bad);
-    }
-    free(p);
-    /* without the runner's values: refused, naming them */
-    unload(&t);
-    load(&t, "ab3/q.test.bas", ENV_RUNNER "ab3 = \"/b/blitz2-ab3\"\n");
-    CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "ab3,on"), &t.env, "c0", "/w/run", "/w/run/test.ab3", &p, err,
-                       sizeof err) == -1);
-    CHECK(strstr(err, "has no runner value ab3-tree") != NULL);
-    unload(&t);
-    free(tree);
-}
-
-/* the compile result of a command-line compile (task 3.2): both forms, no
-   executable with rc 0, a warning that is no error, the line mapped */
-static void test_cli_compile(void)
-{
-    static const char ami[] = "file_Open: Unable to read \"Blitz3:System/token_mapping_libs.txt\" : object not found!\n"
-                              "=== Compiling \"CELL0:src/test.ab3\"...\nPass 1...\n"
-                              "\x1b[1mCompiler Error #1 in <CELL0:src/test.ab3>\x1b[0m: \n"
-                              "Line 74: Label not found\n  --> tc_one\n"
-                              "79 line(s) compiled, \x1b[1m1 error(s)!\x1b[0m\nA unknow error happend!\n"
-                              "=== Compiling finished.\nrc=0\n";
-    struct tp_source src;
-    struct tp_driver d;
-    struct tp_params par = { 0 };
-    struct tp_driver_params dp = { 0 };
-    const char *cases[] = { "c" };
-    char text[] = "!TestCase{c}\n  a=1\n  Gosub nowhere\n!EndTestCase\n", err[200], *r, *m, *where;
-
-    r = cr_cli_compile("rc=0\n", 1, 0);
-    CHECK(r && !strcmp(r, "ok"));
-    free(r);
-    r = cr_cli_compile("CORPUS:src/test.ab3:74: Label not Found\nrc=10\n", 0, 0);
-    CHECK(r && !strcmp(r, "error 74 Label not Found"));
-    free(r);
-    /* a warning before the error is no error; a warning alone with the
-       executable is ok */
-    r = cr_cli_compile("CORPUS:src/test.ab3:3: warning: Clash in Residents\nCORPUS:src/test.ab3:9: Syntax Error\n"
-                       "rc=10\n", 0, 0);
-    CHECK(r && !strcmp(r, "error 9 Syntax Error"));
-    free(r);
-    r = cr_cli_compile("test.ab3: warning: Clash in Residents: #c [resclash]\nrc=5\n", 1, 0);
-    CHECK(r && !strcmp(r, "ok"));
-    free(r);
-    /* AmiBlitz3: rc 0 and no executable */
-    r = cr_cli_compile(ami, 0, 1);
-    CHECK(r && !strcmp(r, "error 74 Label not found"));
-    free(r);
-    r = cr_cli_compile("=== Compiling \"x\"...\nA unknow error happend!\nrc=0\n", 0, 1);
-    CHECK(r && !strcmp(r, "error ? A unknow error happend!"));
-    free(r);
-    r = cr_cli_compile("rc=0\n", 0, 1);
-    CHECK(r && !strcmp(r, "error ? no executable"));
-    free(r);
-    r = cr_cli_compile(NULL, 0, 0);
-    CHECK(r && !strcmp(r, "error ? no executable"));
-    free(r);
-    /* mapped to the test source: line 3 of it is the driver's line of the
-       macro text, TLBegin and Goto plus 3 */
-    par.file = "x.test.bas";
-    par.test_id = "x";
-    par.ab3 = 1;
-    CHECK(tp_process(text, strlen(text), &par, &src) == 0);
-    dp.macros = "Macro TestCase\n.tc_`1\nEnd Macro\n";
-    dp.macros_len = strlen(dp.macros);
-    dp.result = CR_RESULT;
-    dp.cases = cases;
-    dp.ncases = 1;
-    CHECK(tp_driver_write(&src, &dp, &d, err, sizeof err) == 0);
-    {
-        char *line = str_printf("CORPUS:src/test.ab3:%u: Label not Found\nrc=10\n", d.first + 2);
-
-        r = line ? cr_cli_compile(line, 0, 0) : NULL;
-        free(line);
-    }
-    m = r ? cr_compile_mapped(r, &d, "x.test.bas", &where) : NULL;
-    CHECK(m && !strcmp(m, "error 3 Label not Found"));
-    CHECK(m && where && !strcmp(where, "x.test.bas:3: Label not Found"));
-    free(r);
-    free(m);
-    free(where);
-    tp_driver_free(&d);
-    tp_free(&src);
-}
-
 static void test_cell_settings(void)
 {
     struct t t;
@@ -716,33 +519,6 @@ static void test_print_config(void)
     if (buf && want && strcmp(buf, want))
         fprintf(stderr, "printed:\n%s\nwanted:\n%s", buf, want);
     free(want);
-    free(buf);
-    unload(&t);
-}
-
-/* the configuration of AB3 mode: source-mode, the variant of a deviation,
-   the side oracle */
-static void test_print_config_ab3(void)
-{
-    struct t t;
-    char *buf = NULL;
-    size_t len = 0;
-    FILE *f;
-
-    put("pa/tests.toml", "root = true\nsource-mode = \"ab3\"\n[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n");
-    put("pa/q.test.bas", "!TestCase{c}\n!EndTestCase\n");
-    put("pa/q.test.toml", "[deviations.\"compiler=amiblitz3\"]\ncompile = \"contains \\\"x\\\"\"\nvariant = \"row\"\n");
-    load(&t, "pa/q.test.bas", ENV_RUNNER);
-    f = open_memstream(&buf, &len);
-    CHECK(f && cr_print_config(f, &t.conf, &t.m) == 0);
-    fclose(f);
-    CHECK(buf && strstr(buf, "  compiler: an axis, below\n"));
-    CHECK(buf && strstr(buf, "  source-mode = \"ab3\"    # "));
-    CHECK(buf && strstr(buf, "deviations:\n  deviations.\"compiler=amiblitz3\".compile = \"contains \"x\"\"    # "));
-    CHECK(buf && strstr(buf, "/pa/q.test.toml:2\n  deviations.\"compiler=amiblitz3\".variant = \"row\"    # "));
-    CHECK(buf && strstr(buf, "cells:\n  ab3    # side port\n  amiblitz3    # side oracle\n"));
-    if (buf && !strstr(buf, "# side oracle"))
-        fprintf(stderr, "printed:\n%s", buf);
     free(buf);
     unload(&t);
 }
@@ -1667,7 +1443,7 @@ static void test_observe_warnings(void)
 
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
         CHECK(ob.o.warnings && !strcmp(ob.o.warnings, "- - Clash in Residents: #c\n- datafrac 2 more\n"));
-        CHECK(!ob.o.warnings_error && !ob.o.has_compile_rc);
+        CHECK(!ob.o.warnings_error);
         cr_obs_free(&ob);
         /* an unreadable line: the judge reports it */
         put("ow/ed/out/session.log", "BATCH\tstart\nJOB\tj000\tCORPUS:src/w.bb2\n"
@@ -1684,56 +1460,6 @@ static void test_observe_warnings(void)
         put("ow/ed/out/session.log", "BATCH\tstart\nJOB\tj000\tCORPUS:src/w.bb2\nRESULT\tj000\tok\t1\nBATCH\tend\n");
         CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
         CHECK(ob.o.warnings && !*ob.o.warnings);
-        cr_obs_free(&ob);
-        free(vol);
-    }
-    corpus_free(&p);
-    /* the command line: the entries, the rc of the console */
-    put("ow/cl/out/session.log", "BATCH\tstart\nBATCH\tend\n");
-    put("ow/cl/out/blitz2.out", "CORPUS:src/w.ab3:3: warning: Fraction of a Data.b value discarded [datafrac]\n"
-        "TEST:src/inc.ab3:2: warning: Fraction of a Data.b value discarded [datafrac]\nrc=5\n");
-    put("ow/cl/out/test", "x");
-    put("ow/cl/out/test.run", "rc=0\n");
-    CHECK(corpus_parse("cell=on\ncli=ab3\nwork=/w\nreport=/w/r.txt\nted=/t\nlauncher=/l\nconfig=c0|ref|/b|/d|/a\n"
-                       "source=/s/w.ab3\n", &p, err, sizeof err) == 0);
-    {
-        char *vol = str_printf("%s/ow/cl", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 0, NULL };
-
-        CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
-        CHECK(ob.o.has_compile_rc && ob.o.compile_rc == 5);
-        CHECK(ob.o.warnings && strstr(ob.o.warnings, "driver:3 datafrac Fraction of a Data.b value discarded\n"
-                                                      "TEST:src/inc.ab3:2 datafrac Fraction"));
-        cr_obs_free(&ob);
-        /* no rc line: the compile did not end, neither is captured */
-        put("ow/cl/out/blitz2.out", "CORPUS:src/w.ab3:3: warning: x [datafrac]\n");
-        CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
-        CHECK(!ob.o.warnings && !ob.o.has_compile_rc && !ob.o.warnings_error);
-        cr_obs_free(&ob);
-        /* an rc line that is no number, a warning line without its name */
-        put("ow/cl/out/blitz2.out", "rc=x\n");
-        CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
-        CHECK(!ob.o.has_compile_rc && ob.o.warnings_error && strstr(ob.o.warnings_error, "rc=x"));
-        cr_obs_free(&ob);
-        put("ow/cl/out/blitz2.out", "CORPUS:src/w.ab3:3: warning: Something\nrc=5\n");
-        CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
-        CHECK(!ob.o.warnings && ob.o.warnings_error && strstr(ob.o.warnings_error, "warning: Something"));
-        CHECK(ob.o.has_compile_rc && ob.o.compile_rc == 5);
-        cr_obs_free(&ob);
-        free(vol);
-    }
-    corpus_free(&p);
-    /* AmiBlitz3's command line: the rc is kept, its warnings are not read */
-    put("ow/cl/out/blitz2.out", "CORPUS:src/w.ab3:3: warning: x [datafrac]\nrc=0\n");
-    CHECK(corpus_parse("cell=on\ncli=amiblitz3\nwork=/w\nreport=/w/r.txt\nted=/t\nlauncher=/l\n"
-                       "config=c0|ref|/b|/d|/a\nsource=/s/w.ab3\n", &p, err, sizeof err) == 0);
-    {
-        char *vol = str_printf("%s/ow/cl", work);
-        struct cr_cellrun c = { vol, "done", &p, 0, 0, NULL };
-
-        CHECK(cr_observe(&c, &t.conf, &src, &drv, "w.test.bas", &ob) == 0);
-        CHECK(ob.o.has_compile_rc && ob.o.compile_rc == 0);
-        CHECK(!ob.o.warnings && !ob.o.warnings_error);
         cr_obs_free(&ob);
         free(vol);
     }
@@ -2056,7 +1782,6 @@ static void test_warnings(void)
     const char *text = "!TestCase{a}\n  x=1\n  y=2\n!EndTestCase\n";
     char err[200], *list, *bad, *in;
     unsigned f;
-    long long rc;
     static const char *const msg = "Fraction of a Data.b value discarded";
 
     par.file = "x.test.bas";
@@ -2109,55 +1834,6 @@ static void test_warnings(void)
     check_bad(cr_warnings_editor("WARNING\tj000\tWarning: line 3: y\n", &d, &list, &bad), &bad, "line 3: y");
     free(bad);
 
-    /* the command line: the driver's path with and without a line, another file, ANSI and CR left out */
-    in = str_printf("CORPUS:src/x.ab3:%u: warning: %s [datafrac]\r\n"
-                    "\x1b[1mCORPUS:src/x.ab3:%u\x1b[0m: warning: %s [datafrac]\n"
-                    "CORPUS:src/x.ab3: warning: Clash in Residents: #c [resclash]\n"
-                    "TEST:src/inc.ab3:3: warning: %s [datafrac]\n"
-                    "CELL12:src/inc2.ab3:4: warning: x [divfrac]\n"
-                    "CORPUS:src/x.ab3:%u: Syntax Error\n"
-                    "rc=5\n", f + 2, msg, f + 1, msg, msg, f);
-    CHECK(in != NULL);
-    check_list(cr_warnings_cli(in, &d, "CORPUS:src/x", &list, &bad), &list,
-               "3 datafrac Fraction of a Data.b value discarded\n2 datafrac Fraction of a Data.b value discarded\n"
-               "- resclash Clash in Residents: #c\n"
-               "TEST:src/inc.ab3:3 datafrac Fraction of a Data.b value discarded\n"
-               "CORPUS:src/inc2.ab3:4 divfrac x\n");
-    free(list);
-    /* the error line beside a warning is no entry, the rc of the last rc= line */
-    CHECK(cr_cli_rc(in, &rc, &bad) == 1 && rc == 5);
-    free(in);
-    /* a driver line outside the source, the BB2 mode's extension */
-    check_list(cr_warnings_cli("CORPUS:src/x.bb:1: warning: x [divfrac]\nrc=5\n", &d, "CORPUS:src/x", &list, &bad),
-               &list, "driver:1 divfrac x\n");
-    free(list);
-    /* a name that is not the driver's, though it starts with it */
-    check_list(cr_warnings_cli("CORPUS:src/x2.ab3:1: warning: x [divfrac]\n", &d, "CORPUS:src/x", &list, &bad), &list,
-               "CORPUS:src/x2.ab3:1 divfrac x\n");
-    free(list);
-    /* no warning: the empty list; no console: the empty list too (the caller decides on rc=) */
-    check_list(cr_warnings_cli("rc=0\n", &d, "CORPUS:src/x", &list, &bad), &list, "");
-    free(list);
-    /* broken: no [NAME], an unknown name */
-    check_bad(cr_warnings_cli("CORPUS:src/x.ab3:3: warning: Something\nrc=5\n", &d, "CORPUS:src/x", &list, &bad), &bad,
-              "warning: Something");
-    free(bad);
-    check_bad(cr_warnings_cli("x.ab3:3: warning: Something [nosuch]\n", &d, "CORPUS:src/x", &list, &bad), &bad,
-              "[nosuch]");
-    free(bad);
-
-    /* the return code */
-    CHECK(cr_cli_rc("rc=0\n", &rc, &bad) == 1 && rc == 0);
-    CHECK(cr_cli_rc("out\nrc=10\n", &rc, &bad) == 1 && rc == 10);
-    CHECK(cr_cli_rc("rc=3\nrc=5\n", &rc, &bad) == 1 && rc == 5);
-    CHECK(cr_cli_rc("some output\n", &rc, &bad) == 0);
-    CHECK(cr_cli_rc(NULL, &rc, &bad) == 0);
-    CHECK(cr_cli_rc("rc=\n", &rc, &bad) == -2 && bad && !strcmp(bad, "rc="));
-    free(bad);
-    CHECK(cr_cli_rc("rc=x\n", &rc, &bad) == -2 && bad && !strcmp(bad, "rc=x"));
-    free(bad);
-    CHECK(cr_cli_rc("rc=5x\n", &rc, &bad) == -2);
-    free(bad);
     tp_driver_free(&d);
     tp_free(&src);
 }
@@ -2176,8 +1852,6 @@ int main(int argc, char **argv)
     }
     test_cell_passes();
     test_cell_settings();
-    test_cell_ab3();
-    test_cli_compile();
     test_cell_refused();
     test_sessions();
     test_parse_run();
@@ -2185,7 +1859,6 @@ int main(int argc, char **argv)
     test_compile_mapped();
     test_warnings();
     test_print_config();
-    test_print_config_ab3();
     test_prev_pass();
     test_clean();
     test_open_case();

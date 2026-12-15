@@ -380,7 +380,6 @@ add_dependencies(fix-scope host_tools)
 
 add_subdirectory(shared/edstub)
 add_subdirectory(shared/xtra)
-add_subdirectory(shared/tokenizer)
 add_subdirectory(shared/basictest)
 add_subdirectory(libs)
 add_subdirectory(programs/blitz2)

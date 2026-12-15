@@ -39,8 +39,8 @@
  *                      gives exit status 1 (the reference build of the RWE
  *                      sources, libs/userlibs/rwe/refbuild.cmake)
  *   only=REL           only these sources, as source= but no executable is
- *                      kept and every result is fine: a representative
- *                      subset of the CD (tests/corpus/cd-ab3-subset.txt).
+ *                      kept and every result is fine: a subset of the
+ *                      CD.
  *                      The table of reference= and current= is cut to the
  *                      listed sources (cdcmp_restrict), so the others are
  *                      not reported missing

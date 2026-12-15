@@ -801,14 +801,14 @@ int main(void)
     }
 
     /* the form of a compiler directory (corpus_direct, design D10 of the
-       change compiler-static-library): tedstub-c beside blitz2 or
-       tedstub-ab3 beside blitz2-ab3 with tedstub as ted - the direct form,
+       change compiler-static-library): tedstub-c beside blitz2 with tedstub
+       as ted - the direct form,
        that program as blitz2:blitz2 and no blitz2:ted, also in a pass that
        removes blitz2:ted; the old form (the compiler and tedstub) without
        it and with TED as ted */
     {
         char dir[] = "/tmp/test-corpus-form-XXXXXX";
-        const char *names[] = { "new/blitz2", "new/blitz2-ab3", "new/tedstub-c", "new/tedstub-ab3",
+        const char *names[] = { "new/blitz2", "new/blitz2-other", "new/tedstub-c", "new/tedstub-other",
                                 "new/deflibs", "new/acidlibs", "old/blitz2", "old/deflibs", "old/acidlibs",
                                 "in/tedstub", "in/ted", "in/drv.bb2" };
         char *pt, *f, *a, *b, *got;
@@ -834,12 +834,9 @@ int main(void)
         free(got);
         free(f);
         free(a);
-        a = str_printf("%s/new/blitz2-ab3", dir);
-        got = a ? corpus_direct(a, b) : NULL;
-        f = str_printf("%s/new/tedstub-ab3", dir);
-        CHECK(got && f && !strcmp(got, f));
-        free(got);
-        free(f);
+        /* another compiler beside its test program: no direct form */
+        a = str_printf("%s/new/blitz2-other", dir);
+        CHECK(a && !corpus_direct(a, b));
         free(a);
         a = str_printf("%s/old/blitz2", dir);
         CHECK(a && !corpus_direct(a, b));
@@ -1479,10 +1476,10 @@ int main(void)
             }
             corpus_free(&p);
         }
-        /* the keys of a cell: serial, a run from the editor, AmiBlitz3's compiler */
+        /* the keys of a cell: serial, a run from the editor */
         {
             static const struct { const char *line, *why; } cells[] = {
-                { "serial=on\n", "serial" }, { "editrun=on\n", "editrun" }, { "cli=amiblitz3\n", "cli=amiblitz3" },
+                { "serial=on\n", "serial" }, { "editrun=on\n", "editrun" },
             };
 
             for (size_t i = 0; i < sizeof cells / sizeof cells[0]; i++) {

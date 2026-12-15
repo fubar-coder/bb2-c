@@ -562,18 +562,6 @@ static int eval(const struct tj_test *t, struct run *r, const struct tj_obs *obs
         free(one);
         break;
     }
-    case TC_Q_COMPILE_RC:
-        if (obs->warnings_error)
-            return msg(msgs, "%s:%u: %s: %s, it cannot be judged", a->at.file, a->at.line, a->query,
-                       obs->warnings_error) ? -1 : TJ_ERROR;
-        if (!obs->has_compile_rc) {
-            ok = p->op == TC_P_NOT_EXISTS;
-            snprintf(got, sizeof got, "not captured");
-        } else {
-            ok = p->op == TC_P_EXISTS || (p->op != TC_P_NOT_EXISTS && cmp_int(p->op, obs->compile_rc, p->num));
-            snprintf(got, sizeof got, "%lld", obs->compile_rc);
-        }
-        break;
     case TC_Q_CRASH_VECTOR:
     case TC_Q_CRASH_ALERT:
     case TC_Q_CRASH_ADDRESS: {
@@ -1109,7 +1097,6 @@ static int whole_program(int kind)
     case TC_Q_COMPILE_JOB:
     case TC_Q_COMPILE_WARNINGS:
     case TC_Q_COMPILE_WARNING:
-    case TC_Q_COMPILE_RC:
     case TC_Q_SESSION:
     case TC_Q_CRASH_VECTOR:
     case TC_Q_CRASH_ALERT:
@@ -1132,9 +1119,8 @@ static int case_has_deviation(const struct tc_config *conf, const struct tp_sour
 static int cell_mode(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const char *case_name,
                      int dev)
 {
-    /* a fixed bug, an extension, or only the differences of AmiBlitz3 */
-    int fixed = tc_get(conf, "fixed-orig") != NULL || tc_get(conf, "extension") != NULL
-                || tc_variants_only(conf);
+    /* a fixed bug or an extension */
+    int fixed = tc_get(conf, "fixed-orig") != NULL || tc_get(conf, "extension") != NULL;
     int faulty;
 
     if (!dev)
@@ -1233,7 +1219,7 @@ int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, siz
     char err[600];
     size_t n;
 
-    if (m->cells[cell].originals || m->cells[cell].oracle)
+    if (m->cells[cell].originals)
         return 0;
     mode = cell_mode(conf, m, cell, case_name, case_has_deviation(conf, src, case_name));
     /* an alternative end may let the program run */
@@ -1303,17 +1289,7 @@ static char *plain_key(const struct tc_env *env, long long timeout)
 
 char *tj_bundle_key(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const struct tc_env *env)
 {
-    char buf[24], *key = tc_session_key(conf, m, cell, env), *r;
-    const char *comp = tc_cell_value(conf, m, cell, tc_key("compiler"), buf);
-
-    /* blitz2-ab3 from the command line: bundles of their own (D14) */
-    if (!key || strcmp(comp, "ab3"))
-        return key;
-    r = malloc(strlen(key) + 14);
-    if (r)
-        sprintf(r, "compiler=ab3\n%s", key);
-    free(key);
-    return r;
+    return tc_session_key(conf, m, cell, env);
 }
 
 int tj_bundle_case(const struct tc_config *conf, const struct tc_matrix *m, const struct tp_source *src,
@@ -1324,9 +1300,9 @@ int tj_bundle_case(const struct tc_config *conf, const struct tc_matrix *m, cons
     char buf[24], *key;
     int r = 0;
 
-    /* the side port: no original material, not AmiBlitz3's (never bundled) */
+    /* the side port: no original material */
     for (size_t i = 0; i < m->ncells; i++)
-        if (!m->cells[i].originals && !m->cells[i].oracle) {
+        if (!m->cells[i].originals) {
             c = i;
             n++;
         }
@@ -1446,10 +1422,8 @@ int tj_verdict(const struct tj_test *t, const size_t *cells, const struct tj_obs
                struct tj_msgs *msgs)
 {
     int dev = tj_case_has_deviation(t);
-    /* the test of an extension, and one whose deviations are all differences
-       of AmiBlitz3, are judged like that of a fixed original bug */
-    int fixed = tc_get(t->conf, "fixed-orig") != NULL || tc_get(t->conf, "extension") != NULL
-                || tc_variants_only(t->conf);
+    /* the test of an extension is judged like that of a fixed original bug */
+    int fixed = tc_get(t->conf, "fixed-orig") != NULL || tc_get(t->conf, "extension") != NULL;
     int any_error = 0, any_broken = 0, any_fail = 0;
     char head[400];
 

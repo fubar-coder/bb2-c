@@ -30,7 +30,7 @@ static char err[512];
     "FN:1,parse\nFN:1,parse2\nFNDA:" a ",parse\nFNDA:" b ",parse2\nend_of_record\n"
 
 static const char *const traces[][2] = {
-    { "ab3_cli", "TN:ab3_cli\n" EVAL("4", "1") },
+    { "blitz2_compiler_cli", "TN:blitz2_compiler_cli\n" EVAL("4", "1") },
     /* corpus with a library's gcov data (change coverage-ted-libs) */
     { "corpus", "TN:corpus\n" EVAL("1", "0")
       "SF:/usr/include/stdio.h\nFN:1,2,printf\nFNDA:1,printf\nend_of_record\n"
@@ -51,16 +51,11 @@ static const char *const traces[][2] = {
     { "host/amiga_emulation_run", "TN:host_amiga_emulation_run\n"
       "SF:" ROOT "/tools/lib/amiga_emulation/run.c\nFN:1,9,run\nFNDA:1,run\nend_of_record\n" },
     /* a test that executed nothing measured: not named by the map */
-    /* the oracle tests (tests/ab3, AmiBlitz3's own compiler) */
-    { "ab3_cli_ref", "TN:ab3_cli_ref\n" EVAL("4", "1") },
-    { "ab3_cli_ref_broken", "TN:ab3_cli_ref_broken\n" EVAL("4", "1") },
     { "newtest", "TN:newtest\n" EVAL("0", "0") },
     /* the tests of the expression matrix (covsel: the expression matrix) */
     { "corpus_exprmatrix_dl_a_agree_01__cells", "TN:corpus_exprmatrix_dl_a_agree_01__cells\n" EVAL("1", "0") },
     { "bug_orig_compiler_expr_1178_dl_a_01__cells", "TN:bug_orig_compiler_expr_1178_dl_a_01__cells\n" EVAL("1", "0") },
     { "regression_compiler_expr_refused_and__cells", "TN:regression_compiler_expr_refused_and__cells\n" EVAL("1", "0") },
-    { "ab3_dl_a_agree_01__cells", "TN:ab3_dl_a_agree_01__cells\n" EVAL("1", "0") },
-    { "ab3_dl_a_agree_01__cells_oracle", "TN:ab3_dl_a_agree_01__cells_oracle\n" EVAL("1", "0") },
     /* the type decisions of an expression (covsel: the type decisions of an
        expression) */
     { "compiler_prev", "TN:compiler_prev\n" EVAL("1", "0") },
@@ -107,7 +102,7 @@ static struct covsel *with_map(void)
 
 static const char tests[] =
     "{\"kind\": \"ctestInfo\", \"version\": {\"major\": 1, \"minor\": 0}, \"tests\": ["
-    TEST("ab3_cli", "\"emulator\"") ","
+    TEST("blitz2_compiler_cli", "\"emulator\"") ","
     TEST("corpus", "\"emulator\"") ","
     TEST("corpus_req", "\"emulator\"") ","
     TEST("corpus_serial", "\"emulator\"") ","
@@ -117,14 +112,6 @@ static const char tests[] =
     TEST("host_emulator", "\"emulator\"") ","
     "{\"name\": \"newtest\", \"properties\": []}]}";
 
-/* the list with the oracle tests (label oracle, not emulator) */
-static const char oracle_tests[] =
-    "{\"kind\": \"ctestInfo\", \"version\": {\"major\": 1, \"minor\": 0}, \"tests\": ["
-    TEST("ab3_cli", "\"emulator\"") ","
-    TEST("ab3_cli_ref", "\"oracle\"") ","
-    TEST("ab3_cli_ref_broken", "\"oracle\"") ","
-    TEST("corpus", "\"emulator\"") ","
-    "{\"name\": \"newtest\", \"properties\": []}]}";
 static const char *cur_tests = tests;
 
 static const char host_tests[] =
@@ -219,9 +206,9 @@ static char *diff1(const char *path, const char *hunk, const char *body)
     return d;
 }
 
-#define ALL "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host host_emulator newtest"
+#define ALL "blitz2_compiler_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host host_emulator newtest"
 /* every emulator test and the host tests */
-#define EMU "ab3_cli bug_orig_x corpus corpus_req corpus_serial host host_emulator newtest"
+#define EMU "blitz2_compiler_cli bug_orig_x corpus corpus_req corpus_serial host host_emulator newtest"
 
 TEST_CASE("covsel: select", "[covsel]")
 {
@@ -231,25 +218,25 @@ TEST_CASE("covsel: select", "[covsel]")
     CHECK(!strcmp(select_for(rules, "", NULL, 0), "newtest"));
     /* the body of one function: its tests only (both programs) */
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -61,2 +61,2 @@ x", "-a\n-b\n+c\n+d\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli newtest"));
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -12 +12 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli corpus newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli corpus newtest"));
     /* the first line of a function (its entry line) selects as its other
        lines do: by the function */
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -60 +60 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli newtest"));
     /* a function no test executes: no test */
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -85 +85 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "newtest"));
     /* a line outside the functions, an insertion at the end of one: all
        tests of the file */
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -55 +55 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli corpus newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli corpus newtest"));
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -70,0 +71,2 @@", "+a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli corpus newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli corpus newtest"));
     /* an insertion inside one: that function */
     r = select_for(rules, diff1("programs/blitz2/src/eval.c", "@@ -62,0 +63 @@", "+a\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli newtest"));
     /* a file without line ranges: all tests of its functions */
     r = select_for(rules, diff1("programs/blitz2/src/parse.c", "@@ -5 +5 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "corpus_req corpus_serial newtest"));
@@ -267,7 +254,7 @@ TEST_CASE("covsel: select", "[covsel]")
     CHECK(!strcmp(r, "bug_orig_x newtest"));
     /* a header: the tests of the objects that include it */
     r = select_for(rules, diff1("programs/blitz2/src/blitz2.h", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli bug_orig_x corpus newtest"));
     r = select_for(rules, diff1("programs/blitz2/src/stmts.h", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "bug_orig_x newtest"));
     /* ... a source whose rule selects all (not measured, no rule) includes
@@ -286,13 +273,13 @@ TEST_CASE("covsel: select", "[covsel]")
     r = select_for(rules, diff1("tests/data/ted-tokens.txt", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, ALL));
     /* documentation: none */
-    r = select_for(rules, diff1("docs/ab3/README.md", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
+    r = select_for(rules, diff1("docs/blitz2/README.md", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "newtest"));
     /* names, labels; host tests by their runner */
     r = select_for(rules, diff1("tests/corpus/x.bas", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "corpus corpus_req corpus_serial newtest"));
     r = select_for(rules, diff1("libs/acidlibs/x.c", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial host_emulator newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli bug_orig_x corpus corpus_req corpus_serial host_emulator newtest"));
     r = select_for(rules, diff1("tools/tests/test_x.c", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, "host host_emulator newtest"));
     /* a host function: its host test's runner; coverage and a name */
@@ -352,7 +339,7 @@ TEST_CASE("covsel: real rules", "[covsel]")
     char *r;
 
     r = select_for(real_rules, diff1("programs/blitz2/src/eval.c", "@@ -61 +61 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli newtest"));
     r = select_for(real_rules, diff1("programs/blitz2/src/glue.c", "@@ -61 +61 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, ALL));
     r = select_for(real_rules, diff1("programs/blitz2/src/stmts.h", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
@@ -394,11 +381,11 @@ TEST_CASE("covsel: real rules", "[covsel]")
     CHECK(!strcmp(r, "declarations_x host host_emulator newtest"));
     /* not measured: debuglib.c and the test programs; the rest of libs/ */
     r = select_for(real_rules, diff1("libs/acidlibs/debuglib.c", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
     r = select_for(real_rules, diff1("libs/tests/systest.c", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
     r = select_for(real_rules, diff1("libs/blitzlib.ld", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
+    CHECK(!strcmp(r, "blitz2_compiler_cli bug_orig_x corpus corpus_req corpus_serial declarations_x host_emulator newtest"));
     r = select_for(real_rules, diff1("shared/xtra/xtra.c", "@@ -15 +15 @@", "-a\n+b\n"), NULL, 0);
     CHECK(!strcmp(r, ALL));
     /* the tools: the emulator sessions and the runners select every
@@ -558,28 +545,6 @@ TEST_CASE("covsel: the tests of the BASIC test model", "[covsel]")
     cur_tests = tests;
 }
 
-/* the oracle tests run when tests/ab3 changes: its sources, expect files,
-   case lists and cli.cmake (the label oracle takes them out of the presets
-   emulator and all; the selection still names them) */
-TEST_CASE("covsel: oracle", "[covsel]")
-{
-    char *r;
-
-    cur_tests = oracle_tests;
-    r = select_for(real_rules, diff1("tests/ab3/cli/atoi.expect", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli ab3_cli_ref ab3_cli_ref_broken newtest"));
-    r = select_for(real_rules, diff1("tests/ab3/cli/proc_ten.ab3", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "ab3_cli ab3_cli_ref ab3_cli_ref_broken newtest"));
-    r = select_for(real_rules, diff1("tests/ab3/CMakeLists.txt", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(strstr(r, "ab3_cli_ref ab3_cli_ref_broken"));
-    r = select_for(real_rules, diff1("tests/ab3/cli.cmake", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(strstr(r, "ab3_cli_ref ab3_cli_ref_broken"));
-    /* a change elsewhere does not select them */
-    r = select_for(real_rules, diff1("tests/corpus/tests/x.bas", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
-    CHECK(!strcmp(r, "corpus newtest"));
-    cur_tests = tests;
-}
-
 /* the expression matrix (tools/exprmatrix): the description selects its
    tests and the check of the committed files, the generator the host
    tests only */
@@ -590,10 +555,7 @@ static const char matrix_tests[] =
     TEST("bug_orig_compiler_expr_1178_dl_a_01__cells", "\"emulator\", \"bug-orig\"") ","
     TEST("bug_orig_x", "\"emulator\", \"bug-orig\"") ","
     TEST("regression_compiler_expr_refused_and__cells", "\"emulator\"") ","
-    MTEST("ab3_dl_a_agree_01__cells", "tests/ab3/model/exprmatrix/dl-a-agree-01.test.bas") ","
-    MTEST("ab3_dl_a_agree_01__cells_oracle", "tests/ab3/model/exprmatrix/dl-a-agree-01.test.bas") ","
-    TEST("ab3_cli", "\"emulator\"") ","
-    TEST("ab3_cli_ref", "\"oracle\"") ","
+    TEST("blitz2_compiler_cli", "\"emulator\"") ","
     TEST("host", "") ","
     "{\"name\": \"newtest\", \"properties\": []}]}";
 static const char matrix_host_tests[] =
@@ -610,14 +572,9 @@ TEST_CASE("covsel: the expression matrix", "[covsel]")
     cur_host_tests = matrix_host_tests;
     r = select_for(real_rules, diff1("tests/corpus/tests-exprmatrix/matrix.txt", "@@ -3 +3 @@", "-a\n+b\n"), NULL,
                    0);
-    CHECK(std::string(r) == std::string("ab3_dl_a_agree_01__cells ab3_dl_a_agree_01__cells_oracle "
-                                        "bug_orig_compiler_expr_1178_dl_a_01__cells "
+    CHECK(std::string(r) == std::string("bug_orig_compiler_expr_1178_dl_a_01__cells "
                                         "corpus_exprmatrix_dl_a_agree_01__cells host newtest "
                                         "regression_compiler_expr_refused_and__cells"));
-    // an AmiBlitz3 test of the matrix: its tests (the rule model) and the check
-    r = select_for(real_rules, diff1("tests/ab3/model/exprmatrix/dl-a-agree-01.test.bas", "@@ -3 +3 @@",
-                                     "-a\n+b\n"), NULL, 0);
-    CHECK(std::string(r) == std::string("ab3_dl_a_agree_01__cells ab3_dl_a_agree_01__cells_oracle host newtest"));
     r = select_for(real_rules, diff1("tests/bug-orig/regression/compiler-expr-refused-and.test/F-I.bas", "@@ -3 +3 @@",
                                      "-a\n+b\n"), NULL, 0);
     CHECK(std::string(r) == std::string("host newtest regression_compiler_expr_refused_and__cells"));

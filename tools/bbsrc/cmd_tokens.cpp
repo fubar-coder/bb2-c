@@ -8,8 +8,8 @@
  * BLITZ2: the compiler (blitz2:blitz2); LIBS: library files or BigLib
  * files in the order the compiler links them - blitz2:acidlibs,
  * blitz2:deflibs, then the files of blitz2:userlibs.  Without -o the list
- * goes to stdout.  --last: the compiler has several lists (blitz2-ab3),
- * take the one whose last token is $XXXX (hex; AmiBlitz3's: 80DB).
+ * goes to stdout.  --last: the compiler has several lists,
+ * take the one whose last token is $XXXX (hex).
  */
 #include <errno.h>
 #include <stdlib.h>
@@ -99,7 +99,7 @@ void cmd_tokens(CLI::App &app, int &status)
     auto o = std::make_shared<options>();
     CLI::App *sub = app.add_subcommand("tokens", "the token list of Blitz Basic 2 as the compiler hands it to the editor");
     sub->add_option("-o", o->out, "the list written (default: stdout)")->type_name("OUT");
-    sub->add_option("--last", o->last, "of several lists in BLITZ2 (blitz2-ab3) the one whose last token is $XXXX (hex)")
+    sub->add_option("--last", o->last, "of several lists in BLITZ2 the one whose last token is $XXXX (hex)")
         ->type_name("XXXX");
     sub->add_option("BLITZ2", o->blitz2, "the compiler (blitz2:blitz2)")->required();
     sub->add_option("LIBS", o->libs, "library or BigLib files in the order the compiler links them");

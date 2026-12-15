@@ -746,37 +746,6 @@ TEST_CASE("testjudge: the test of an extension", "[testjudge]")
     CHECK(verdict(f, obs(width_fails), obs(good), m) == TJ_V_PASSED);
 }
 
-// the differences of AmiBlitz3 (change ab3-test-model D6): its cells are
-// judged with their deviations, the cells of blitz2-ab3 plain; no open bug
-TEST_CASE("testjudge: a difference of AmiBlitz3", "[testjudge]")
-{
-    fixture f("[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n",
-              "[deviations.\"compiler=amiblitz3\"]\n\"check.frames_maximum.width\" = \"== fail\"\n"
-              "variant = \"row\"\n");
-    size_t cells[2] = { f.cell("ab3"), f.cell("amiblitz3") };
-    std::string m;
-    auto v = [&](const obs &port, const obs &oracle) {
-        tj_obs o[2] = { port.o, oracle.o };
-        tj_msgs ms = {};
-        // the side oracle alone, then the side port alone (the registered tests)
-        int r1 = tj_verdict(&f.t, &cells[1], &o[1], 1, &ms), r0;
-
-        m = join(ms);
-        tj_msgs_free(&ms);
-        r0 = tj_verdict(&f.t, &cells[0], &o[0], 1, &ms);
-        m += join(ms);
-        tj_msgs_free(&ms);
-        return r0 == TJ_V_PASSED && r1 == TJ_V_PASSED ? 0 : r0 * 10 + r1;
-    };
-
-    CHECK(tj_case_has_deviation(&f.t));
-    CHECK(v(obs(good), obs(width_fails)) == 0);
-    // AmiBlitz3 no longer deviates: its cell fails, the port's passes
-    CHECK(v(obs(good), obs(good)) == TJ_V_PASSED * 10 + TJ_V_FAILED);
-    // blitz2-ab3 shows AmiBlitz3's value: the port fails, it is no open bug
-    CHECK(v(obs(width_fails), obs(width_fails)) == TJ_V_FAILED * 10 + TJ_V_PASSED);
-}
-
 TEST_CASE("testjudge: an open original bug", "[testjudge]")
 {
     fixture f(matrix, declared);
@@ -1575,28 +1544,6 @@ TEST_CASE("testjudge: the cases that may be bundled", "[testjudge]")
     CHECK(bundled("", "machine = \"a1200\"\n") == 1);
     // a run from the editor
     CHECK(bundled("", "editor-run = \"on\"\n") == 0);
-    // AB3 mode (change ab3-test-model D14): blitz2-ab3's cell beside one of
-    // AmiBlitz3 (the side oracle, never bundled), AmiBlitz3's alone
-    CHECK(bundled("", "[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n", "a", sharedsrc, &cell) == 1);
-    {
-        fixture f("", "[matrix]\ncompiler = [\"ab3\", \"amiblitz3\"]\n", "a", sharedsrc, env90);
-        char *k0 = tj_bundle_key(&f.conf, &f.m, f.cell("ab3"), &f.env);
-        char *k1 = tc_session_key(&f.conf, &f.m, f.cell("ab3"), &f.env);
-
-        CHECK(cell == f.cell("ab3"));
-        // the key of the cases of blitz2-ab3: never that of the port
-        REQUIRE((k0 && k1));
-        CHECK(std::string(k0) == "compiler=ab3\n" + std::string(k1));
-        free(k0);
-        k0 = tj_bundle_key(&f.conf, &f.m, f.cell("amiblitz3"), &f.env);
-        free(k1);
-        k1 = tc_session_key(&f.conf, &f.m, f.cell("amiblitz3"), &f.env);
-        CHECK((k0 && k1 && std::string(k0) == k1));
-        free(k0);
-        free(k1);
-    }
-    CHECK(bundled("", "compiler = \"amiblitz3\"\n") == 0);
-    CHECK(bundled("", "compiler = \"ab3\"\n") == 1);
 }
 
 TEST_CASE("testjudge: a case with test-local data is not bundled", "[testjudge]")
@@ -1768,48 +1715,10 @@ TEST_CASE("testjudge: the warnings of a compile", "[testjudge]")
         fixture f("", tc + "\"compile.warnings\" = \"count == 0\"\n");
         obs o(good);
 
-        o.o.warnings_error = "the warning line \"x.ab3:3: warning: Something [nosuch]\" of the compiler's console "
+        o.o.warnings_error = "the warning line \"WARNING j000 Warning: line 3: Something [nosuch]\" of tedstub's log "
                              "cannot be read";
         CHECK(judge(f, o, m) == TJ_ERROR);
-        CHECK(has(m, "compile.warnings") && has(m, "x.ab3:3: warning: Something [nosuch]"));
-    }
-}
-
-TEST_CASE("testjudge: the return code of a command-line compile", "[testjudge]")
-{
-    std::string m;
-    fixture f("compiler = \"ab3\"\n", "[asserts]\n\"compile.rc\" = \"== 5\"\n");
-    obs o(good);
-
-    o.o.has_compile_rc = 1;
-    o.o.compile_rc = 5;
-    CHECK(judge(f, o, m) == TJ_PASS);
-    o.o.compile_rc = 0;
-    CHECK(judge(f, o, m) == TJ_FAIL);
-    CHECK(has(m, "assertion compile.rc == 5") && has(m, "does not hold: 0"));
-    o.o.compile_rc = 10;
-    CHECK(judge(f, o, m) == TJ_FAIL);
-    // the compile did not end: not captured
-    o.o.has_compile_rc = 0;
-    CHECK(judge(f, o, m) == TJ_FAIL);
-    CHECK(has(m, "does not hold: not captured"));
-    {
-        fixture g("compiler = \"ab3\"\n", "[asserts]\n\"compile.rc\" = \"exists\"\n");
-
-        o.o.has_compile_rc = 1;
-        CHECK(judge(g, o, m) == TJ_PASS);
-        o.o.has_compile_rc = 0;
-        CHECK(judge(g, o, m) == TJ_FAIL);
-    }
-    {
-        fixture g("compiler = \"ab3\"\n", "[asserts]\n\"compile.rc\" = \"== 5\"\n");
-        obs p(good);
-
-        p.o.has_compile_rc = 1;
-        p.o.compile_rc = 5;
-        p.o.warnings_error = "the line \"rc=x\" of the compiler's console cannot be read as a return code";
-        CHECK(judge(g, p, m) == TJ_ERROR);
-        CHECK(has(m, "rc=x"));
+        CHECK(has(m, "compile.warnings") && has(m, "Warning: line 3: Something [nosuch]"));
     }
 }
 
@@ -1819,12 +1728,6 @@ TEST_CASE("testjudge: the cases that assert the warnings run on their own", "[te
         fixture f("", std::string("[asserts.\"case=b\"]\n") + q + "\n", "a", sharedsrc);
 
         INFO(q);
-        CHECK(alone_of(f, "b") == 1);
-        CHECK(alone_of(f, "a") == 0);
-    }
-    {
-        fixture f("compiler = \"ab3\"\n", "[asserts.\"case=b\"]\n\"compile.rc\" = \"== 5\"\n", "a", sharedsrc);
-
         CHECK(alone_of(f, "b") == 1);
         CHECK(alone_of(f, "a") == 0);
     }

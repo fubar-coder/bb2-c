@@ -82,7 +82,7 @@ TEST_CASE("testassert: queries", "[testassert]")
                 { "compile.log", TC_Q_COMPILE_LOG }, { "output", TC_Q_OUTPUT }, { "serial", TC_Q_SERIAL },
                 { "inject", TC_Q_INJECT }, { "session", TC_Q_SESSION }, { "end.case", TC_Q_END_CASE },
                 { "end.run", TC_Q_END_RUN }, { "compile.inject", TC_Q_COMPILE_INJECT },
-                { "compile.warnings", TC_Q_COMPILE_WARNINGS }, { "compile.rc", TC_Q_COMPILE_RC },
+                { "compile.warnings", TC_Q_COMPILE_WARNINGS },
                 { "crash.vector", TC_Q_CRASH_VECTOR }, { "crash.alert", TC_Q_CRASH_ALERT },
                 { "crash.address", TC_Q_CRASH_ADDRESS }, { "crash.task", TC_Q_CRASH_TASK } };
     for (const auto &q : all) {
@@ -215,15 +215,6 @@ TEST_CASE("testassert: the warnings of a compile and its return code", "[testass
     CHECK(pred("matches \"- datafrac # more\"", TC_Q_COMPILE_WARNING).rc == 0);
     CHECK(pred("exists", TC_Q_COMPILE_WARNING).rc == 0);
     pred_refused("count == 1", TC_Q_COMPILE_WARNING, "count is not allowed for this query");
-    // compile.rc: comparisons and exists with integers
-    p = pred("== 5", TC_Q_COMPILE_RC);
-    CHECK((p.rc == 0 && p.op == TC_P_EQ && p.num == 5));
-    CHECK(pred("!= 0", TC_Q_COMPILE_RC).rc == 0);
-    CHECK(pred("< 10", TC_Q_COMPILE_RC).rc == 0);
-    CHECK(pred("exists", TC_Q_COMPILE_RC).rc == 0);
-    pred_refused("contains \"5\"", TC_Q_COMPILE_RC, "contains is not allowed for this query");
-    pred_refused("== \"5\"", TC_Q_COMPILE_RC, "the value does not fit ==");
-    pred_refused("count == 1", TC_Q_COMPILE_RC, "count is not allowed for this query");
     // the crash: vector, alert and address integers, the task a string; the session's word
     p = pred("== 5", TC_Q_CRASH_VECTOR);
     CHECK((p.rc == 0 && p.op == TC_P_EQ && p.num == 5));

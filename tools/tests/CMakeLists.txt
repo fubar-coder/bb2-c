@@ -230,19 +230,12 @@ foreach(t xtra_load xtra_blitz2 xtra_bb22 xtra_ab3 xtra_ab3_update xtra_ab3_bina
 	add_test(NAME ${t} COMMAND test_${t})
 endforeach()
 
-# the command line of blitz2-ab3 (shared/ab3job, lib_ab3job)
+# the command line of blitz2-compiler (shared/ab3job, lib_ab3job)
 add_executable(test_ab3args test_ab3args.cpp)
 target_link_libraries(test_ab3args PRIVATE lib_ab3job snitch::snitch)
 target_compile_options(test_ab3args PRIVATE -Wall -Wextra)
 set_target_properties(test_ab3args PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME ab3args COMMAND test_ab3args)
-
-# the tokeniser of shared/tokenizer (lib_tokenizer)
-add_executable(test_tokenizer test_tokenizer.cpp)
-target_link_libraries(test_tokenizer PRIVATE lib_tokenizer snitch::snitch)
-target_compile_options(test_tokenizer PRIVATE -Wall -Wextra)
-set_target_properties(test_tokenizer PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-add_test(NAME tokenizer COMMAND test_tokenizer)
 
 # the codec of the Blitz test library's result file (shared/basictest,
 # lib_basictest)

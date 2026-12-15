@@ -134,13 +134,9 @@ struct tj_obs {
     const char *warnings;       /* the warnings of the driver's compile: one
                                    line PLACE NAME TEXT per warning (the empty
                                    text: none); NULL: not captured */
-    int has_compile_rc;         /* the compile was a command-line compile that
-                                   ended */
-    long long compile_rc;       /* its return code */
-    const char *warnings_error; /* a warning line or an rc line the runner
-                                   could not read (the line): the queries of
-                                   the warnings and of compile.rc cannot be
-                                   judged */
+    const char *warnings_error; /* a warning line the runner could not read
+                                   (the line): the queries of the warnings
+                                   cannot be judged */
     int editor_run;             /* the program ran from the editor: its exit
                                    code and its requesters are not captured */
     int has_rc;
@@ -226,7 +222,7 @@ int tj_editor_run_refused(const char *file, const struct tp_source *src, const s
  *        terms matched), an assertion other than a default names an
  *        observation of the whole program (rc, requester, compile,
  *        compile.log, compile.inject, compile.warnings,
- *        compile.rc, output, serial, inject, session, crash.*,
+ *        output, serial, inject, session, crash.*,
  *        end.run), or the case's namespace holds an
  *        !ExpectError or a !RunProgram (the table of the preprocessor), or
  *        a !RunProgram stands outside every case (a procedure, the batch
@@ -239,7 +235,7 @@ int tj_case_alone(const struct tc_config *conf, const struct tc_matrix *m, const
 
 /**
  * @brief Whether a cell of a case only compiles: the cell is on the side
- *        port (no original material, not AmiBlitz3's), no alternative end
+ *        port (no original material), no alternative end
  *        applies to it, and in the one mode tj_verdict judges the cell in
  *        (the defaults, the assertions, the deviations where they apply)
  *        its `end.run` assertion is `not exists` and no assertion other
@@ -263,10 +259,7 @@ int tj_compile_only(const struct tc_config *conf, const struct tc_matrix *m, siz
 
 /**
  * @brief The key by which the case tests of a cell are grouped into
- *        bundles: its session key (tc_session_key), for a cell of
- *        compiler = "ab3" with the line "compiler=ab3" before it, so the
- *        cases of blitz2-ab3 share bundles with each other and never with
- *        those of the port (change ab3-test-model D14).
+ *        bundles: its session key (tc_session_key).
  * @return malloc'd, NULL = out of memory
  */
 char *tj_bundle_key(const struct tc_config *conf, const struct tc_matrix *m, size_t cell, const struct tc_env *env);
@@ -274,8 +267,7 @@ char *tj_bundle_key(const struct tc_config *conf, const struct tc_matrix *m, siz
 /**
  * @brief Whether a case may be a member of a run shared with other sources
  *        (a bundle), and the cell it would run in: the source has exactly
- *        one cell on the side port (none needs original material, and a
- *        cell of amiblitz3 is not on that side: never bundled), that
+ *        one cell on the side port (none needs original material), that
  *        cell is not isolated (tc_cell_isolated), its `serial` is not "on",
  *        it does not run from the editor (`editor-run`), the test has no
  *        test-local data (`data`) and sets no `hang-after` and none of

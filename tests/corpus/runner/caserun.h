@@ -88,8 +88,6 @@ struct caserun_opts {
     const char *source;         /* ID.test.bas */
     const char *case_name;      /* NULL: with print_config only */
     int originals;              /* the side with original material */
-    int oracle;                 /* the side oracle: the cells of AmiBlitz3's
-                                   compiler (change ab3-test-model) */
     int require_deviation;      /* a bug-orig test */
     int print_config;           /* print the effective configuration, run nothing */
     int print_driver;           /* print the driver of the case, run nothing */
@@ -376,19 +374,10 @@ int cr_plan_worst(const struct cr_plan *p);
  *        the cell's volume, CORPUS:src/NAME.bb2 (NAME the base name of
  *        source without .bb2), and @DATA:FILE@ (TC_DATA_PH) by the staged
  *        source of the data source FILE (cr_data_staged).
- *        A cell of compiler = "ab3" or "amiblitz3" (change ab3-test-model)
- *        compiles from the command line (cli=, corpus.h): the source is
- *        its text driver (NAME.ab3, NAME.bb with source-mode = "bb2"); ab3
- *        with the runner's `ab3` (blitz2-ab3) as blitz2:blitz2 (a prev
- *        build's with its ab3cli as blitz2:ab3cli if it has one beside
- *        it), amiblitz3 with AmiBlitz3's compiler of
- *        the tree and the emulator without the JIT (uae=cachesize=0,
- *        #976); both with the default Blitz3: tree (cr_blitz3_pass of the
- *        runner's `ab3-tree`) in the cell's volume.
  * @param tag     the configuration's tag ("c0")
  * @param work    the run directory
  * @param source  the tokenised driver (its name without .bb2 is the
- *                program), the text driver of a cell of ab3 or amiblitz3
+ *                program)
  * @param text    the result (malloc'd)
  * @return 0 = ok, -1 = refused (err: a runner value the environment lacks,
  *         pad with runwrap, an RWE library it does not know, a file whose
@@ -397,22 +386,6 @@ int cr_plan_worst(const struct cr_plan *p);
 int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t cell,
                  const struct tc_env *env, const char *tag, const char *work, const char *source,
                  char **text, char *err, size_t errlen);
-
-/**
- * @brief The pass lines (corpus.h file= and dir=) that stage AmiBlitz3's
- *        default Blitz3: tree in DEST of a volume (change ab3-test-model
- *        D3; the tree Blitz3 of tests/ab3/cli.cmake): from the fetched
- *        AmiBlitz3 directory ab3 the BigLibs BlitzLibs/{baseLibs, utilLibs,
- *        OsLibs, csLibs} and BlitzLibs/Residents/all.res, the test library
- *        testlib as BlitzLibs/UserLibs/testlib.obj, an empty Libs/ (AmiBlitz3
- *        adds Blitz3:Libs to LIBS: without checking it), the includes
- *        Sourcecodes/Includes/ *.ab3; with amiblitz3 also the compiler
- *        Amiblitz3 and Libs/ab3pft.library.  Every pass that needs the tree
- *        takes its lines from here.  A file that is missing stays in the
- *        lines (the pass is skipped when it is staged).
- * @return the lines (malloc'd), NULL = out of memory
- */
-char *cr_blitz3_pass(const char *ab3, const char *testlib, int amiblitz3, const char *dest);
 
 /**
  * @brief The pass lines of the test-local data of a cell (change
@@ -568,41 +541,6 @@ char *cr_compile_mapped(const char *result, const struct tp_driver *d, const cha
  * @return 0, 1 = a line cannot be read (bad), -1 = out of memory
  */
 int cr_warnings_editor(const char *block, const struct tp_driver *d, char **list, char **bad);
-
-/**
- * @brief The warnings of the console of blitz2-ab3 (a command-line compile):
- *        the lines "SOURCE: warning: MESSAGE [NAME]" and "SOURCE:LINE:
- *        warning: MESSAGE [NAME]" as the entries of cr_warnings_editor;
- *        SOURCE the driver (the string driver, with or without the
- *        extension of the source) gives PLACE as the editor path (`-`
- *        without a line), another file "SOURCE:LINE" as printed, the session's
- *        volume of the cell (CELLk:) written as the test's CORPUS:.  ANSI's
- *        ESC [ ... m and CR are left out.
- * @return as cr_warnings_editor
- */
-int cr_warnings_cli(const char *console, const struct tp_driver *d, const char *driver, char **list, char **bad);
-
-/**
- * @brief The return code of a command-line compile: the last line "rc=N"
- *        of the console.
- * @return 1 = found (*rc), 0 = no rc line, -2 = a line "rc=" that is no
- *         number (bad, malloc'd), -1 = out of memory
- */
-int cr_cli_rc(const char *console, long long *rc, char **bad);
-
-/**
- * @brief The compile result of a command-line compile (cli=, change
- *        ab3-test-model D4), in the driver's lines (cr_compile_mapped maps
- *        them): "ok" if the compiler wrote the executable (exe != 0); else
- *        blitz2-ab3's first "FILE:LINE: MESSAGE" of its console output that
- *        is no warning, AmiBlitz3's (amiblitz3 != 0) first "Line LINE:
- *        MESSAGE" (behind its "Compiler Error #K in <FILE>:"; it returns
- *        0 after an error) as "error LINE MESSAGE"; without such a line
- *        "error ? TEXT", TEXT the first line naming an error, else "no
- *        executable".  ANSI's ESC [ ... m are left out.
- * @return malloc'd, NULL = out of memory
- */
-char *cr_cli_compile(const char *console, int exe, int amiblitz3);
 
 /**
  * @brief Print the effective configuration of a test: every key of the top

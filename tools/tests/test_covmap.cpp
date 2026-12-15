@@ -254,7 +254,7 @@ TEST_CASE("covmap: paths", "[covmap]")
     CHECK(s && !strcmp(s, "/abs.c"));
     free(s);
 
-    s = cov_object_source("programs/blitz2/CMakeFiles/blitz2-ab3.dir/__/__/shared/xtra/xtra.c.obj");
+    s = cov_object_source("programs/blitz2/CMakeFiles/blitz2-compiler.dir/__/__/shared/xtra/xtra.c.obj");
     CHECK(s && !strcmp(s, "programs/blitz2/../../shared/xtra/xtra.c"));
     free(s);
     s = cov_object_source("programs/blitz2/CMakeFiles/blitz2_core.dir/src/eval.c.obj");
@@ -529,15 +529,15 @@ TEST_CASE("covmap: amiga", "[covmap]")
     CHECK(!covmap_add_cov(&m, "corpus", "blitz2", c, len, err, sizeof err));
     free(c);
     c = cov_file(0x200, COVFMT_BITMAP_LEN(0x200), run2, 2, &len);
-    CHECK(!covmap_add_cov(&m, "ab3_cli", "blitz2", c, len, err, sizeof err));
+    CHECK(!covmap_add_cov(&m, "blitz2_compiler_cli", "blitz2", c, len, err, sizeof err));
     free(c);
     /* a second program of the same sources run by corpus: a function
        entered in both counts 1 */
-    CHECK(!covmap_add_linkmap(&m, "blitz2-ab3", linkmap, err, sizeof err));
+    CHECK(!covmap_add_linkmap(&m, "blitz2-compiler", linkmap, err, sizeof err));
     c = cov_file(0x200, COVFMT_BITMAP_LEN(0x200), run1, 2, &len);
-    CHECK(!covmap_add_cov(&m, "corpus", "blitz2-ab3", c, len, err, sizeof err));
+    CHECK(!covmap_add_cov(&m, "corpus", "blitz2-compiler", c, len, err, sizeof err));
     free(c);
-    CHECK(covmap_tests(&m) == 2 && !strcmp(covmap_test(&m, 0), "ab3_cli"));
+    CHECK(covmap_tests(&m) == 2 && !strcmp(covmap_test(&m, 0), "blitz2_compiler_cli"));
     /* eval.c: the static function from nm, its range from the line table
        (the header's rows do not count); main.c: source from the deps, no
        line ranges (no -g object): line 1 without a last line; every
@@ -555,7 +555,7 @@ TEST_CASE("covmap: amiga", "[covmap]")
                      "end_of_record\n"));
     free(t);
     t = trace_text(&m, 0);
-    CHECK(strstr(t, "TN:ab3_cli\n") == t && strstr(t, "\nFNDA:0,eval\nFNDA:1,evalsub\n")
+    CHECK(strstr(t, "TN:blitz2_compiler_cli\n") == t && strstr(t, "\nFNDA:0,eval\nFNDA:1,evalsub\n")
           && strstr(t, "\nDA:100,0\nDA:200,1\nLF:2\nLH:1\n")
           && strstr(t, "\nFNDA:1,compile\nFNDA:0,main\n"));
     free(t);
@@ -617,7 +617,7 @@ TEST_CASE("covmap: amiga", "[covmap]")
     covmap_init(&m, ROOT);
     CHECK(!covmap_add_linkmap(&m, "blitz2", linkmap, err, sizeof err));
     c = cov_file(0x200, COVFMT_BITMAP_LEN(0x200), run2, 2, &len);
-    CHECK(!covmap_add_cov(&m, "ab3_cli", "blitz2", c, len, err, sizeof err));
+    CHECK(!covmap_add_cov(&m, "blitz2_compiler_cli", "blitz2", c, len, err, sizeof err));
     free(c);
     t = trace_text(&m, 0);
     /* 0x120 is in the static function, which only the map's eval holds */

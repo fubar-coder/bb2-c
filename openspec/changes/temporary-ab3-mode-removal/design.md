@@ -811,3 +811,36 @@ Group 2 (the extension points and the AB3-only core code):
   bytes) against D's expectation "equal or smaller": the LTO partitions
   inline differently once the points are gone; the results of the
   compilers do not change (the prev comparison).
+
+Group 3 (the AB3 parts of the test tools):
+
+- `tests/README.md`, "The warnings of a compile": its example (a test of
+  `compiler = "ab3"` with `compile.rc`) is checked by the host test
+  `testconf_readme`, so the paragraph and the example are edited in this
+  group (the editor path only; the example asserts the entry of a
+  `resclash` warning); the rest of `tests/README.md` is group 7's.
+- `testreg`: the probe of the matrix before the preprocessor stays (a
+  configuration without cells gives the matrix's error alone, as
+  before); the check of a side's source mode, `--variants` and
+  `treg_variants_load` go.
+- `test_covsel`, `test_covmap`: the made-up test `ab3_cli` is
+  `blitz2_compiler_cli`, the program `blitz2-ab3` `blitz2-compiler` (data,
+  the same order of the names); the oracle test case and the AmiBlitz3
+  tests of the matrix go.  `tools/testinfo/rules.txt` (task 7.1) still
+  names `tests/ab3` and the `ab3_*` tests; no test reads those rules any
+  more.
+- `test_volamos`: the case of the command line keeps its arguments
+  (a second assign, a current directory, five arguments; `lib/volamos`
+  keeps them) with neutral names instead of `cli=ab3`'s.
+- `test_corpus`: the direct form of another compiler than `blitz2` is
+  checked to be none (`blitz2-other`).
+- The bundle self-test (`corpusrun_bundle`) loses its bundle c of
+  blitz2-ab3; the argument `AB3` of `bundle-selftest.cmake` goes.
+- `bbdetok_tool` takes its tokenised input from `tedsrc tok` (C5): the
+  same bytes `bbsrc ab3` wrote for its text.
+- The registration: `ctest -N --preset all` lists 3336 tests, the 3338
+  of the start without `blitz2_checkcore_broken` and
+  `blitz2_checkcore_broken_extbb2` (group 2), every other name the same.
+- Task 2.7's check: of the files it covers, only
+  `shared/basictest/check-macros.cmake:14` still names AmiBlitz3's lists;
+  task 7.1 edits it.

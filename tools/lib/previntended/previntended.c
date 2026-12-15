@@ -8,7 +8,7 @@ static const char *const tests[] = { "corpus", "corpus_runerr", "corpus_req", "c
 static const char *const pairs[] = { "Cc-Pc" };
 
 /* the names ending in _prev (the compile-only comparisons: corpus_cd_prev,
-   compiler_prev, bug_orig_ID_prev, ab3_cli_prev ...) and the passes of the
+   compiler_prev, bug_orig_ID_prev ...) and the passes of the
    site examples are tests too */
 int prevint_known_test(const char *test)
 {

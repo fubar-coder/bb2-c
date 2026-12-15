@@ -24,17 +24,14 @@
 #              or AmiBlitz's rules, unknown tokens as {L:N})
 #   xtra       the .xtra model of shared/xtra (Blitz 2 .xtra, BB22 header,
 #              AmiBlitz3 embedded header), compiled for the host
-#   ab3job     the command line of blitz2-ab3 (shared/ab3job), compiled for
-#              the host
-#   tokenizer  source text to tokenised lines (shared/tokenizer: AmiBlitz3's
-#              rules), compiled for the host
+#   ab3job     the command line of blitz2-compiler (shared/ab3job), compiled
+#              for the host
 #   basictest  the result file of the Blitz test library (shared/basictest:
 #              writer and reader of its entries), compiled for the host
 #   teststats  the @stat line of the test runners' emulator sessions
 #              (lib_statline) and statistics of test runs from ctest's
 #              JUnit files: durations, flaky results, time limits, COST
-#   outmatch   the output of a test run against an expect file (the
-#              emulator tests of blitz2-ab3)
+#   outmatch   the output of a test run against an expect file
 #   covmap     the map from functions to the tests that executed them (gcov
 #              JSON of the host tests, coverage files of the Amiga programs
 #              with their link maps)
@@ -130,7 +127,6 @@ add_subdirectory(bblines)
 add_subdirectory(bbdetok)
 add_subdirectory(xtra)
 add_subdirectory(ab3job)
-add_subdirectory(tokenizer)
 add_subdirectory(basictest)
 add_subdirectory(teststats)
 add_subdirectory(outmatch)

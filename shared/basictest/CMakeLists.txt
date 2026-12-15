@@ -1,6 +1,6 @@
 # basictest - the codec of the Blitz test library's result file
 # (basictest.h, spec testing/basic-test-interface), shared like
-# shared/tokenizer: every user compiles the files itself with its own
+# shared/xtra: every user compiles the files itself with its own
 # options - the host tools writer, reader and CRC32 (tools/lib/basictest),
 # this directory the writer and the CRC32 as a library compiles them.  macros.bas is the macro
 # text of the test drivers; libs/userlibs/testlib copies it next to the
