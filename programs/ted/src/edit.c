@@ -125,7 +125,7 @@ void extmenu(UWORD code)
         return;                                 /* .skip */
     /* temporary, until the whole COMPILER menu is TED's (change
        compiler-ui-to-ted, group 9): the items whose dialogs are TED's
-       already (2 to 4, 6, 7) do not go to the compiler's menu; the Compiler
+       already (2 to 7) do not go to the compiler's menu; the Compiler
        Options may go on with COMPILE AND RUN (0) or CREATE EXECUTABLE (2) */
     if (item == 3)
         st = compopts(&item);
@@ -137,6 +137,10 @@ void extmenu(UWORD code)
         break;
     case 4:
         st = createres();
+        item = -1;
+        break;
+    case 5:
+        newtypes();
         item = -1;
         break;
     case 6:

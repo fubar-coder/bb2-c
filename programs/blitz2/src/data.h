@@ -1,7 +1,8 @@
 /*
- * data.h - chunk 10 (blitz2.s 14656-16015 + typereq, calcreq): the
- * `mydata` globals, the built-in type nodes, the Type-Info browser (menu6),
- * the options as data with the .xtra load/save callbacks.  See notes/survey-10.md.
+ * data.h - chunk 10 (blitz2.s 14656-16015): the `mydata` globals, the
+ * built-in type nodes and the options as data.  The calls of b2api.h for
+ * the types, the options, .xtra files and the calculator's expression are
+ * in data.c too.  See notes/survey-10.md.
  *
  * Not here although defined in this line range:
  *   convtable, operators, opeq..opge  -> eval.h (chunk 06)
@@ -14,7 +15,6 @@
 
 #include <exec/types.h>
 #include <dos/dos.h>
-#include <intuition/intuition.h>
 #include "structs.h"
 #include "offlist.h"
 #include "glue.h"
@@ -186,19 +186,6 @@ extern FAR_BSS UBYTE namebuff[264] __attribute__((aligned(4)));
 #define namebuff2   (namebuff + 128)
 #define namebufffib ((struct FileInfoBlock *)namebuff)
 extern UBYTE optstuff[64];              /* 15016 temp opt make buffer */
-
-/* ===================================================================
- * Type information requester (15018-15288, typereq)
- * =================================================================== */
-
-/* The list state (asm typeat, maxtypes, f1-f3) and the list routines
-   (makebody, countlist, showlist, showlist2, showlist3, typeshow,
-   reflist, allofem) are local to data.c: struct typelist. */
-void zerotypes(void);                   /* 15018 blank the 12 list lines */
-void menu6(void);                       /* 15165 menu: View Type Information */
-void typename(const char *name);        /* 15281 copy name into TYPE: string (<=31) */
-
-extern struct Requester typereq;        /* typereq */
 
 /* ===================================================================
  * .xtra save/load and the options (15290-15733, options*.src)

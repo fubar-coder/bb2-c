@@ -120,11 +120,11 @@ const char b2_menus[] =
 /* 741 menuadds: menu dispatch (index = editor item number); NULL: the
    item is the host's, which does not call b2_menu for it: b2_writeexe
    (menu1) and b2_writeresident (menu5) with the name it asked for, and its
-   dialogs for the options (menu4), the CLI argument (menu9) and the
-   calculator (menu7) (until the whole menu is the host's) */
+   dialogs for the options (menu4), the types (menu6), the CLI argument
+   (menu9) and the calculator (menu7) (until the whole menu is the host's) */
 static void (*const menuadds[])(void) = {
     menu0, menu10, NULL, NULL, NULL,
-    menu6, NULL, NULL, menu8, menu_d,
+    NULL, NULL, NULL, menu8, menu_d,
 #if !final
     menu3,
 #endif

@@ -23,7 +23,7 @@
  *                                       b2_writeexe, b2_writeresident,
  *                                       b2_eval, b2_loadxtra,
  *                                       b2_savextra, b2_options,
- *                                       b2_setoptions
+ *                                       b2_setoptions, b2_firsttype ...
  *     the editor's teardown             the host's
  *     b2_destroy(h)                     the compiler's cleanup
  *
@@ -209,10 +209,9 @@ WORD b2_destroy(struct b2 *h);
  * @param h         the instance
  * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
  *                  MODULE, the order of b2_menus); nothing happens for 2
- *                  to 4, 6 and 7 (CREATE EXECUTABLE: b2_writeexe, COMPILER
- *                  OPTIONS, CREATE RESIDENT: b2_writeresident, CLI
- *                  ARGUMENT, CALCULATOR: b2_eval), whose dialogs are the
- *                  host's
+ *                  to 7 (CREATE EXECUTABLE to CALCULATOR), whose dialogs
+ *                  are the host's: it asks for a name and calls b2_writeexe
+ *                  or b2_writeresident, or shows what the calls below give
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source
@@ -276,6 +275,74 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name);
  * @return B2_ERROR for an error in the expression (shown), B2_NOMEM
  */
 B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value);
+
+/** @brief A type of the program, as data (VIEW NEWTYPES, blitz2.s menu6).
+ *         Valid, with its name, until the next call that compiles, loads
+ *         an .xtra or changes the residents. */
+struct b2type {
+    const char *name;
+    BOOL newtype;                       /* has fields (b2_firstfield) */
+    const void *node;                   /* the compiler's own */
+};
+
+/** @brief The bits of b2field.flags. */
+enum {
+    B2FIELD_POINTER = 1,                /* a pointer: *name ... */
+    B2FIELD_ARRAY = 2,                  /* name[size] */
+    B2FIELD_AT = 4                      /* ... written @name */
+};
+
+/** @brief A field of a type, as data; valid as long as the type. */
+struct b2field {
+    const char *name;
+    struct b2type type;
+    UWORD flags;                        /* B2FIELD_* */
+    UWORD size;                         /* with B2FIELD_ARRAY */
+    const void *node;                   /* the compiler's own */
+};
+
+/**
+ * @brief The first NEWTYPE: of the residents, then of the last compile.
+ * @param h  the instance
+ * @param t  the type
+ * @return FALSE if there is none (t is unchanged)
+ */
+BOOL b2_firsttype(struct b2 *h, struct b2type *t);
+
+/**
+ * @brief The NEWTYPE behind t.
+ * @param h  the instance
+ * @param t  a type of b2_firsttype, b2_nexttype or b2_findtype; the next
+ *           one afterwards
+ * @return FALSE if there is none (t is unchanged)
+ */
+BOOL b2_nexttype(struct b2 *h, struct b2type *t);
+
+/**
+ * @brief The NEWTYPE with a name.
+ * @param h     the instance
+ * @param name  the name, without the dot
+ * @param t     the type
+ * @return FALSE if there is none (t is unchanged)
+ */
+BOOL b2_findtype(struct b2 *h, const char *name, struct b2type *t);
+
+/**
+ * @brief The first field of a type.
+ * @param h  the instance
+ * @param t  the type
+ * @param f  the field
+ * @return FALSE if it has none (f is unchanged)
+ */
+BOOL b2_firstfield(struct b2 *h, const struct b2type *t, struct b2field *f);
+
+/**
+ * @brief The field behind f.
+ * @param h  the instance
+ * @param f  a field of b2_firstfield or b2_nextfield; the next one afterwards
+ * @return FALSE if there is none (f is unchanged)
+ */
+BOOL b2_nextfield(struct b2 *h, struct b2field *f);
 
 /**
  * @brief The compiler's options as they are now (those of the start:

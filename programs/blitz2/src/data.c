@@ -1,15 +1,14 @@
 /*
  * data.c - chunk 10 (blitz2.s 14656-16015): the `mydata` globals, the
- * built-in type nodes, the Type-Info browser (menu6) with its requester,
- * the options as data with .xtra load/save (b2_loadxtra/b2_savextra) and
- * the evaluation of a constant expression (b2_eval).  The other requesters
- * of this range - options (menu4), calculator (menu7), CLI argument (menu9) -
- * are TED's (programs/ted/src/compui/).  See notes/survey-10.md.
+ * built-in type nodes, the types as data (b2_firsttype), the options as
+ * data with .xtra load/save (b2_loadxtra/b2_savextra) and the evaluation of
+ * a constant expression (b2_eval).  The requesters of this range - types
+ * (menu6), options (menu4), calculator (menu7), CLI argument (menu9) - are
+ * TED's (programs/ted/src/compui/).  See notes/survey-10.md.
  */
 #include <string.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
-#include <proto/intuition.h>
 #include "blitz2.h"
 
 /* ===================================================================
@@ -175,462 +174,66 @@ FAR_BSS UBYTE namebuff[264] __attribute__((aligned(4)));
 UBYTE optstuff[64];                     /* 15016 temp opt make buffer */
 
 /* ===================================================================
- * Requester data (typereq).  Generated 1:1 from the asm data:
- * xxxboN/xxxlaN Border pairs + XY lists, xxxinN IntuiTexts, xxxgaN
- * Gadgets (Flags $80 SELECTED, $100 DISABLED; Activation 4 = ENDGADGET:
- * the editor's getinput closes the requester), xxxsgN StringInfos.
+ * The types as data (blitz2.s 15018-15286, menu6: the requester and its
+ * list are TED's, programs/ted/src/compui/newtypes.c)
  * =================================================================== */
 
-/* forward declarations */
-struct Requester typereq;
-static struct Border typereqbo1;
-static WORD typereqla1[6];
-static struct Border typereqla2;
-static WORD typereqla3[6];
-static struct Border typereqbo2;
-static WORD typereqla4[6];
-static struct Border typereqla5;
-static WORD typereqla6[6];
-static struct Border typereqbo3;
-static WORD typereqla7[6];
-static struct Border typereqla8;
-static WORD typereqla9[6];
-static struct Border typereqbo4;
-static WORD typereqla10[6];
-static struct Border typereqla11;
-static WORD typereqla12[6];
-static struct Border typereqbo5;
-static WORD typereqla13[6];
-static struct Border typereqla14;
-static WORD typereqla15[6];
-static struct Border typereqbo6;
-static WORD typereqla18[6];
-static struct Border typereqla19;
-static WORD typereqla20[6];
-static struct Border typereqbo7;
-static WORD typereqla22[6];
-static struct Border typereqla23;
-static WORD typereqla24[6];
-static struct Border typereqbo8;
-static WORD typereqla26[6];
-static struct Border typereqla27;
-static WORD typereqla28[6];
-static struct IntuiText typereqin1;
-static UBYTE typereqla16[22];
-static struct IntuiText typereqin2;
-static UBYTE typereqla25[6];
-static struct IntuiText typereqin3;
-static UBYTE typereqla29[11];
-static struct IntuiText typereqin4;
-static UBYTE typereqla30[28];
-static struct IntuiText typereqin5;
-static UBYTE typereqla31[28];
-static struct IntuiText typereqin6;
-static UBYTE typereqla32[28];
-static struct IntuiText typereqin7;
-static UBYTE typereqla33[28];
-static struct IntuiText typereqin8;
-static UBYTE typereqla34[28];
-static struct IntuiText typereqin9;
-static UBYTE typereqla35[28];
-static struct IntuiText typereqin10;
-static UBYTE typereqla36[28];
-static struct IntuiText typereqin11;
-static UBYTE typereqla37[28];
-static struct IntuiText typereqin12;
-static UBYTE typereqla38[28];
-static struct IntuiText typereqin13;
-static UBYTE typereqla39[28];
-static struct IntuiText typereqin14;
-static UBYTE typereqla40[28];
-static struct IntuiText typereqin15;
-static UBYTE typereqla41[28];
-static struct Gadget typereqga1;
-static struct Image typereqla17;
-static struct PropInfo typereqvp1;
-static struct Gadget typereqga2;
-static struct StringInfo typereqsg1;
-static UBYTE typereqla21[32];
-static struct Gadget typereqga3;
-static struct Gadget typereqga4;
-static struct Gadget typereqga5;
-static struct Gadget typereqga6;
-static struct Gadget typereqga7;
-static struct Gadget typereqga8;
-static struct Gadget typereqga9;
-static struct Gadget typereqga10;
-static struct Gadget typereqga11;
-static struct Gadget typereqga12;
-static struct Gadget typereqga13;
-static struct Gadget typereqga14;
-static struct Gadget typereqga15;
-static struct Gadget typereqga16;
-
-struct Requester typereq = {NULL, 148, 2, 272, 172, 0, 0, (struct Gadget *)&typereqga1, (struct Border *)&typereqbo1, (struct IntuiText *)&typereqin1};
-static struct Border typereqbo1 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla1, (struct Border *)&typereqla2};
-static WORD typereqla1[6] = {239, 24, 16, 24, 16, 123};
-static struct Border typereqla2 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla3, (struct Border *)&typereqbo2};
-static WORD typereqla3[6] = {239, 25, 239, 123, 17, 123};
-static struct Border typereqbo2 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla4, (struct Border *)&typereqla5};
-static WORD typereqla4[6] = {263, 20, 8, 20, 8, 127};
-static struct Border typereqla5 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla6, (struct Border *)&typereqbo3};
-static WORD typereqla6[6] = {263, 21, 263, 127, 9, 127};
-static struct Border typereqbo3 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla7, (struct Border *)&typereqla8};
-static WORD typereqla7[6] = {263, 132, 8, 132, 8, 151};
-static struct Border typereqla8 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla9, (struct Border *)&typereqbo4};
-static WORD typereqla9[6] = {263, 133, 263, 151, 9, 151};
-static struct Border typereqbo4 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla10, (struct Border *)&typereqla11};
-static WORD typereqla10[6] = {255, 136, 72, 136, 72, 147};
-static struct Border typereqla11 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla12, (struct Border *)&typereqbo5};
-static WORD typereqla12[6] = {255, 137, 255, 147, 73, 147};
-static struct Border typereqbo5 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla13, (struct Border *)&typereqla14};
-static WORD typereqla13[6] = {271, 0, 0, 0, 0, 171};
-static struct Border typereqla14 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla15, (struct Border *)&typereqbo6};
-static WORD typereqla15[6] = {271, 1, 271, 171, 1, 171};
-static struct Border typereqbo6 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla18, (struct Border *)&typereqla19};
-static WORD typereqla18[6] = {259, 26, 244, 26, 244, 121};
-static struct Border typereqla19 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla20, NULL};
-static WORD typereqla20[6] = {259, 27, 259, 121, 245, 121};
-static struct Border typereqbo7 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla22, (struct Border *)&typereqla23};
-static WORD typereqla22[6] = {47, 0, 0, 0, 0, 11};
-static struct Border typereqla23 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla24, NULL};
-static WORD typereqla24[6] = {47, 1, 47, 11, 1, 11};
-static struct Border typereqbo8 = {0, 0, 1, 2, 1, 3, (WORD *)typereqla26, (struct Border *)&typereqla27};
-static WORD typereqla26[6] = {87, 0, 0, 0, 0, 11};
-static struct Border typereqla27 = {0, 0, 2, 1, 1, 3, (WORD *)typereqla28, NULL};
-static WORD typereqla28[6] = {87, 1, 87, 11, 1, 11};
-static struct IntuiText typereqin1 = {1, 0, 1, 12, 6, NULL, (UBYTE *)typereqla16, NULL};
-static UBYTE typereqla16[22] = "View Type Information";
-static struct IntuiText typereqin2 = {1, 0, 1, 4, 2, NULL, (UBYTE *)typereqla25, NULL};
-static UBYTE typereqla25[6] = "TYPE:";
-static struct IntuiText typereqin3 = {1, 0, 1, 4, 2, NULL, (UBYTE *)typereqla29, NULL};
-static UBYTE typereqla29[11] = " FAREWELL ";
-static struct IntuiText typereqin4 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla30, NULL};
-static UBYTE typereqla30[28] = "                           ";
-static struct IntuiText typereqin5 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla31, NULL};
-static UBYTE typereqla31[28] = "                           ";
-static struct IntuiText typereqin6 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla32, NULL};
-static UBYTE typereqla32[28] = "                           ";
-static struct IntuiText typereqin7 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla33, NULL};
-static UBYTE typereqla33[28] = "                           ";
-static struct IntuiText typereqin8 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla34, NULL};
-static UBYTE typereqla34[28] = "                           ";
-static struct IntuiText typereqin9 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla35, NULL};
-static UBYTE typereqla35[28] = "                           ";
-static struct IntuiText typereqin10 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla36, NULL};
-static UBYTE typereqla36[28] = "                           ";
-static struct IntuiText typereqin11 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla37, NULL};
-static UBYTE typereqla37[28] = "                           ";
-static struct IntuiText typereqin12 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla38, NULL};
-static UBYTE typereqla38[28] = "                           ";
-static struct IntuiText typereqin13 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla39, NULL};
-static UBYTE typereqla39[28] = "                           ";
-static struct IntuiText typereqin14 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla40, NULL};
-static UBYTE typereqla40[28] = "                           ";
-static struct IntuiText typereqin15 = {1, 0, 1, 0, 0, NULL, (UBYTE *)typereqla41, NULL};
-static UBYTE typereqla41[28] = "                           ";
-static struct Gadget typereqga1 = {(struct Gadget *)&typereqga2, 247, 28, 10, 92, 0, 3, 3, (APTR)&typereqla17, NULL, NULL, 0, (APTR)&typereqvp1, 1, NULL};
-static struct Image typereqla17 = {0};
-static struct PropInfo typereqvp1 = {13, (UWORD)-1, 0, (UWORD)-1, 32768, 0, 0, 0, 0, 0, 0};
-static struct Gadget typereqga2 = {(struct Gadget *)&typereqga3, 76, 138, 176, 8, 0, 1, 4, NULL, NULL, NULL, 0, (APTR)&typereqsg1, 2, NULL};
-static struct StringInfo typereqsg1 = {(UBYTE *)typereqla21, (UBYTE *)b2undobuffer, 0, 32, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
-static UBYTE typereqla21[32] = "";
-static struct Gadget typereqga3 = {(struct Gadget *)&typereqga4, 16, 136, 48, 12, 0, 1, 1, (APTR)&typereqbo7, NULL, (struct IntuiText *)&typereqin2, 0, NULL, 3, NULL};
-static struct Gadget typereqga4 = {(struct Gadget *)&typereqga5, 96, 156, 88, 12, 0, 5, 1, (APTR)&typereqbo8, NULL, (struct IntuiText *)&typereqin3, 0, NULL, 4, NULL};
-static struct Gadget typereqga5 = {(struct Gadget *)&typereqga6, 20, 26, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin4, 0, NULL, 5, NULL};
-static struct Gadget typereqga6 = {(struct Gadget *)&typereqga7, 20, 34, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin5, 0, NULL, 6, NULL};
-static struct Gadget typereqga7 = {(struct Gadget *)&typereqga8, 20, 42, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin6, 0, NULL, 7, NULL};
-static struct Gadget typereqga8 = {(struct Gadget *)&typereqga9, 20, 50, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin7, 0, NULL, 8, NULL};
-static struct Gadget typereqga9 = {(struct Gadget *)&typereqga10, 20, 58, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin8, 0, NULL, 9, NULL};
-static struct Gadget typereqga10 = {(struct Gadget *)&typereqga11, 20, 66, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin9, 0, NULL, 10, NULL};
-static struct Gadget typereqga11 = {(struct Gadget *)&typereqga12, 20, 74, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin10, 0, NULL, 11, NULL};
-static struct Gadget typereqga12 = {(struct Gadget *)&typereqga13, 20, 82, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin11, 0, NULL, 12, NULL};
-static struct Gadget typereqga13 = {(struct Gadget *)&typereqga14, 20, 90, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin12, 0, NULL, 13, NULL};
-static struct Gadget typereqga14 = {(struct Gadget *)&typereqga15, 20, 98, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin13, 0, NULL, 14, NULL};
-static struct Gadget typereqga15 = {(struct Gadget *)&typereqga16, 20, 106, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin14, 0, NULL, 15, NULL};
-static struct Gadget typereqga16 = {NULL, 20, 114, 216, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&typereqin15, 0, NULL, 16, NULL};
-
-/* ===================================================================
- * Type information requester (blitz2.s 15018-15286)
- * =================================================================== */
-
-/* the 12 list lines (asm: typereqla30 + n*(typereqla31-typereqla30)) */
-static UBYTE *const typelines[12] = {
-    typereqla30, typereqla31, typereqla32, typereqla33, typereqla34, typereqla35,
-    typereqla36, typereqla37, typereqla38, typereqla39, typereqla40, typereqla41,
-};
-
-/* blitz2.s:15018 zerotypes */
-void zerotypes(void)
+static BOOL typedata(const struct type *type, struct b2type *t)
 {
-    int i;
-    for (i = 0; i < 12; i++)
-        memset(typelines[i], ' ', 27);
+    if (!type)
+        return FALSE;
+    t->node = type;
+    t->name = type->name;
+    t->newtype = TYPE_IS_NEWTYPE(type);
+    return TRUE;
 }
 
-/* State of one type requester session, on menu6's stack and handed down.
-   DIFF: the asm keeps it in globals (typeat 15028, maxtypes 15029, f1
-   15054, f2 15055, f3 15056); nothing of it outlives menu6. */
-struct typelist {
-    WORD at;                            /* typeat: first item shown */
-    WORD max;                           /* maxtypes: number of items */
-    struct node *list;                  /* f1: first item (showlist) */
-    WORD fields;                        /* f2: != 0 field list */
-    WORD nameoff;                       /* f3: offset of the name */
-};
-
-static void showlist2(struct typelist *tl, struct node *item, WORD fields,
-                      WORD nameoff);
-static void reflist(void);
-
-/* blitz2.s:15031 makebody - prop body: full if <=12 items, else 12/maxtypes */
-static void makebody(const struct typelist *tl)
+static BOOL fielddata(const struct var *v, struct b2field *f)
 {
-    UWORD body = 0xffff;                /* full bodied */
-    if ((UWORD)tl->max > 12)
-        body = (UWORD)((12UL << 16) / (UWORD)tl->max); /* divu */
-    typereqvp1.VertBody = body;
-    typereqvp1.VertPot = 0;
+    if (!v)
+        return FALSE;
+    f->node = v;
+    f->name = v->name;
+    f->flags = v->flags & (B2FIELD_POINTER | B2FIELD_ARRAY | B2FIELD_AT);
+    f->size = (UWORD)v->ndims;
+    return typedata(v->type, &f->type);
 }
 
-/* blitz2.s:15043 countlist */
-static void countlist(struct typelist *tl, struct node *list)
+BOOL b2_firsttype(struct b2 *h, struct b2type *t)
 {
-    WORD count = 0;
-    tl->at = 0;
-    while (list) {
-        count++;
-        list = list->next;
-    }
-    tl->max = count;
+    (void)h;
+    return typedata(firsttype, t);
 }
 
-/* blitz2.s:15059 showlist3 */
-static void showlist3(struct typelist *tl)
+BOOL b2_nexttype(struct b2 *h, struct b2type *t)
 {
-    showlist2(tl, tl->list, tl->fields, tl->nameoff);
+    (void)h;
+    return typedata(((const struct type *)t->node)->next, t);
 }
 
-/* blitz2.s:15064 showlist */
-static void showlist(struct typelist *tl, struct node *list, WORD fields,
-                     WORD nameoff)
+BOOL b2_findtype(struct b2 *h, const char *name, struct b2type *t)
 {
-    tl->list = list;
-    tl->fields = fields;
-    tl->nameoff = nameoff;
-    showlist2(tl, list, fields, nameoff);   /* falls through into showlist2 */
+    ULONG len = strlen(name);
+
+    (void)h;
+    if (len >= sizeof namebuff)
+        return FALSE;
+    memcpy(namebuff, name, len + 1);
+    return typedata(findtype((struct node *)&firsttype, (UWORD)len, NULL), t);
 }
 
-/* blitz2.s:15067 showlist2 - item (a2) = first item, fields (d2) = offset
-   for .offset (0 for none) - i.e. field list mode, nameoff (d3) = offset
-   for chars; tl->at = pos, tl->max = max */
-static void showlist2(struct typelist *tl, struct node *item, WORD fields,
-                      WORD nameoff)
+BOOL b2_firstfield(struct b2 *h, const struct b2type *t, struct b2field *f)
 {
-    WORD skip, pos, rows;
-    UBYTE *src, *dst, *end;
-    UBYTE dims[8];                      /* asm: fuckoff 15057 */
-    int line = 0;
+    const struct type *type = t->node;
 
-    zerotypes();
-    if ((UWORD)tl->at >= (UWORD)tl->max)
-        return;
-    for (skip = tl->at - 1; skip >= 0; skip--)  /* skip typeat items */
-        item = item->next;
-
-    pos = tl->at;
-    for (rows = 11; rows >= 0; rows--) {
-        struct var *fld = (struct var *)item;   /* field mode only */
-        UBYTE c;
-
-        src = (UBYTE *)item + nameoff;
-        dst = typelines[line];              /* start */
-        end = dst + 27;                     /* end */
-        if (fields && (fld->flags & 1)) {
-            c = '*';
-            if (fld->flags & 4)
-                c = '@';
-            *dst++ = c;
-        }
-        for (;;) {                          /* .ok2 */
-            c = *src++;
-            *dst++ = c;
-            if (c)  {                       /* .hello */
-                if (dst < end)
-                    continue;
-                goto next;
-            }
-            break;
-        }
-        *--dst = ' ';
-        if (!fields)
-            goto next;                      /* no offset */
-        *dst++ = '.';
-        src = (UBYTE *)fld->type->name;     /* type stuff */
-        for (;;) {                          /* .ok3 */
-            if (dst >= end)
-                goto next;
-            c = *src++;
-            *dst++ = c;
-            if (!c)
-                break;
-        }
-        *--dst = ' ';
-        if (!(fld->flags & 2))
-            goto next;
-        *dst++ = '[';
-        makelong(dims, (UWORD)fld->ndims);
-        src = dims;
-        for (;;) {                          /* .penis */
-            if (dst >= end)
-                goto next;
-            c = *src++;
-            *dst++ = c;
-            if (!c)
-                break;
-        }
-        *--dst = ']';
-next:
-        pos++;
-        if ((UWORD)pos >= (UWORD)tl->max)
-            return;
-        line++;
-        item = item->next;
-    }
+    (void)h;
+    return TYPE_IS_NEWTYPE(type) && fielddata(type->u.fields, f);
 }
 
-/* blitz2.s:15140 typeshow - list position from the prop gadget */
-static void typeshow(struct typelist *tl)
+BOOL b2_nextfield(struct b2 *h, struct b2field *f)
 {
-    WORD oldat = tl->at;
-    WORD range = tl->max - 11;
-
-    if (range >= 0)
-        tl->at = (WORD)(((ULONG)(UWORD)range * typereqvp1.VertPot) >> 16); /* mulu/swap */
-    if (tl->at == oldat)
-        return;
-    showlist3(tl);
-    reflist();                          /* falls through into reflist */
-}
-
-/* blitz2.s:15152 reflist */
-static void reflist(void)
-{
-    ed_refgads(&typereqga5, 12);
-}
-
-/* blitz2.s:15158 allofem */
-static void allofem(struct typelist *tl)
-{
-    struct node *types = (struct node *)firsttype;
-    countlist(tl, types);
-    makebody(tl);
-    showlist(tl, types, 0, 11);
-}
-
-/* beep: DisplayBeep on the editor screen (comdata+40) */
-static void typebeep(void)
-{
-    DisplayBeep(ed_screen());
-}
-
-/* blitz2.s:15165 menu6 - Flashy Type Information.... */
-void menu6(void)
-{
-    struct typelist tl;
-    WORD gadget, idx;
-    struct type *type;
-
-    allofem(&tl);
-    if (!ed_openreq(&typereq))  /* fixed (#1008): could not, TED's alert */
-        return;
-    for (;;) {                                          /* .loop */
-        ed_actgad(&typereqga2);
-        if (!ed_getinput(&gadget))
-            continue;
-        if (gadget == 1) {
-            /* prop gadget: poll and follow the knob until GADGETUP */
-            for (;;) {                                  /* .vloop */
-                LONG input = ed_getinput2(&gadget);
-                if (input != 0 && (WORD)input == -1 && gadget == 1)
-                    break;
-                typeshow(&tl);                          /* .vdo */
-            }
-            typeshow(&tl);                              /* .vdone */
-            continue;
-        }
-        if (gadget == 2) {
-            /* name typed into TYPE: string gadget */
-            UBYTE *src = typereqla21, *dst = namebuff;
-            UWORD len;
-            if (!*src) {
-                allofem(&tl);
-                goto reflist_;
-            }
-            len = (UWORD)-1;
-            do {
-                len++;
-            } while ((*dst++ = *src++));
-            type = findtype((struct node *)&firsttype, len, NULL);
-            if (type)
-                goto all;
-            typebeep();
-            continue;
-        }
-        if (gadget == 3) {
-            typereqla21[0] = 0;
-            allofem(&tl);
-            goto reflist_;
-        }
-        if (gadget == 4)
-            return;                                     /* FAREWELL */
-        idx = gadget - 5;
-        if (idx < 0 || (UWORD)idx >= 12)
-            continue;
-        /* idx = 0 to 11 */
-        idx += tl.at;
-        if ((UWORD)idx >= (UWORD)tl.max)
-            continue;
-        /* idx selected */
-        if (tl.fields == 0) {
-            /* goto type */
-            type = firsttype;
-            for (idx--; idx >= 0; idx--)
-                type = type->next;
-        } else {
-            /* .intype: field -> its type */
-            struct node *n = tl.list;
-            for (idx--; idx >= 0; idx--)
-                n = n->next;
-            type = ((struct var *)n)->type;
-            if (type->u.code < 256) {
-                typebeep();
-                continue;
-            }
-        }
-        typename(type->name);                           /* .gotit */
-all:
-        {
-            struct node *fl = (struct node *)type->u.fields;
-            countlist(&tl, fl);
-            makebody(&tl);
-            showlist(&tl, fl, -1, 15);
-        }
-reflist_:
-        reflist();
-        ed_refgads(&typereqga1, 2);
-    }
-}
-
-/* blitz2.s:15281 typename - copy into the TYPE: string buffer.
-   A 31 char name ends at buffer byte 31, which stays 0 (MaxChars 32). */
-void typename(const char *name)
-{
-    UBYTE *dst = typereqla21;
-    do {
-        if (!(*dst++ = *name++))
-            break;
-    } while (dst < typereqla21 + 31);
+    (void)h;
+    return fielddata(((const struct var *)f->node)->next, f);
 }
 
 /* ===================================================================
