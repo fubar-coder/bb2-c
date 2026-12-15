@@ -141,23 +141,77 @@ void pointeron_c(struct regs *r) { (void)r; edstub_busy = 0; }
 void sleepon_c(struct regs *r) { (void)r; edstub_busy = 1; }
 void actgad_c(struct regs *r) { r->d[0] = ed_actgad((struct Gadget *)r->a[0]); }
 void tokone_c(struct regs *r) { ed_tokone((UBYTE *)r->a[0]); }
-void closereq_c(struct regs *r) { (void)r; ed_closereq(); }
+void closereq_c(struct regs *r) { (void)r; edstub_closereq(); }
 
-/* ted: d0 = the window opened */
+/* the requesters open now, the last one at edstub_open_requests() - 1 */
+static struct Requester *reqstack[EDSTUB_MAXREQ];
+
+static const char *reqtext(struct Requester *r)
+{
+    if (r && r->ReqText && r->ReqText->IText)
+        return (const char *)r->ReqText->IText;
+    return "";
+}
+
+static const char *gadtext(struct Gadget *g)
+{
+    if (g->GadgetText && g->GadgetText->IText)
+        return (const char *)g->GadgetText->IText;
+    return "";
+}
+
+/* the window is always "opened" (ted: d0 = the window opened) */
 void openreq_c(struct regs *r)
 {
-    ed_openreq((struct Requester *)r->a[0]);
+    struct Requester *q = (struct Requester *)r->a[0];
+    int n = edstub_open_requests();
+
+    if (n < EDSTUB_MAXREQ)
+        reqstack[n] = q;
+    edstub_openreq(reqtext(q));
     r->d[0] = (ULONG)cd.req_window;
 }
 
-/* d7 = -1 (a gadget), d6 = its id */
+/* getinput: answer the topmost requester, d7 = -1 (a gadget), d6 = its id.
+   An ENDGADGET closes it, like ted's handled0 does. */
 void getinput_c(struct regs *r)
 {
-    WORD id;
+    int n = edstub_open_requests();
+    struct Requester *q = n ? reqstack[n - 1] : 0;
+    struct Gadget *g, *pick = 0, *lastend = 0;
+    const char *t = reqtext(q);
+    const char *why;
+    UWORD want = 0;
 
-    ed_getinput(&id);
-    r->d[6] = id;
+    if (!q) {
+        why = "no requester open";
+        edstub_unexpected++;
+    } else {
+        if (edstub_prefix(t, "Blitz Basic 2 Version")) {
+            want = 1;
+            why = "version requester";
+        } else if (edstub_prefix(t, "Not Enough Object Memory")) {
+            want = edstub_buffers(&why);
+        } else {
+            why = "unexpected requester, last end gadget";
+            edstub_unexpected++;
+        }
+        for (g = q->ReqGadget; g; g = g->NextGadget) {
+            if (want && g->GadgetID == want)
+                pick = g;
+            if (g->Activation & GACT_ENDGADGET)
+                lastend = g;
+        }
+        if (!pick)
+            pick = lastend ? lastend : q->ReqGadget;
+    }
+    r->d[6] = pick ? pick->GadgetID : 1;
     r->d[7] = (ULONG)-1;
+    edstub_answered(t, (UWORD)r->d[6], pick ? gadtext(pick) : 0, why);
+    if (pick && (pick->Activation & GACT_ENDGADGET))
+        edstub_closereq();
+    if (edstub_unexpected > 20)
+        edstub_fail("compiler keeps waiting for input");
 }
 
 /* d7 = -1 and d6 = the id of the gadget hit, d7 = 0 nothing */

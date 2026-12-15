@@ -87,13 +87,6 @@ void ed_closereq(void)
     closereq();
 }
 
-/* comdata+8 getinput: waits; TRUE for a gadget (asm d7 = -1), its
-   GadgetID (d6) in *gadget */
-BOOL ed_getinput(WORD *gadget)
-{
-    return uiinput(gadget);
-}
-
 /* comdata+32 getinput2: polls; 0 for nothing (asm d7), the GadgetID (d6)
    in *gadget */
 LONG ed_getinput2(WORD *gadget)

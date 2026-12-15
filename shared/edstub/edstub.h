@@ -3,16 +3,16 @@
  * compilerlauf/tedstub): the services of programs/blitz2/src/b2host.h
  * without a screen, and two bindings of them to a compiler.
  *
- *   services.c   the services (b2host.h): requesters are remembered but
- *                never shown, getinput answers the known ones (the version
- *                requester of the original compilers, "Not Enough Object
- *                Memory"), DOS requesters are off; the log, the racing
+ *   services.c   the services (b2host.h): requesters are counted and
+ *                logged but never shown, the answer to "Not Enough Object
+ *                Memory", DOS requesters are off; the log, the racing
  *                stripe, small helpers
  *   comdata.c,   the comdata binding: a load file that blitz2 loads as
  *   start.c      blitz2:ted (ted.s 1.1, blitz2.s 1.95): blitz2 LoadSeg()s
  *                it and calls hunk+4 (`outside`, start.c) with a1 =
  *                edstruct; it gets a0 = main entry, a1 = comdata (the
- *                table of the services), then calls main (a0 = its
+ *                table of the services; its getinput answers the requesters
+ *                of the original compilers), then calls main (a0 = its
  *                argument, the file name).  For the original compilers
  *                (tedstub) and TED's oracle.  Built without any C runtime
  *                (-nostdlib, -ffreestanding): no startup code, no libc, no
@@ -280,6 +280,37 @@ int edstub_set_log(const char *path);
  *        state.
  */
 extern int edstub_busy;
+
+/**
+ * @name Requesters
+ * Nothing is shown: an open one counts (edstub_open_requests) and is logged
+ * with its text.
+ * @{
+ */
+/** @brief The requesters counted at the same time. */
+#define EDSTUB_MAXREQ 8
+/** @brief A requester opens: `openreq "TEXT"` in the log. */
+void edstub_openreq(const char *text);
+/** @brief The requester opened last closes. */
+void edstub_closereq(void);
+/**
+ * @brief The answer to "Not Enough Object Memory Available!": 150 % four
+ *        times per job, then cancel.
+ * @param why  the reason for the log
+ * @return B2BUFFERS_ENLARGE or B2BUFFERS_GIVEUP (b2host.h), the gadgets' ids
+ */
+UWORD edstub_buffers(const char **why);
+/**
+ * @brief Log an answer: `getinput "TEXT" -> gadget ID "LABEL" (WHY)`.
+ * @param text   the requester's text
+ * @param id     the gadget's id
+ * @param label  its label; NULL: the requester has none
+ * @param why    the reason
+ */
+void edstub_answered(const char *text, UWORD id, const char *label, const char *why);
+/** @brief The questions of this job nobody knew (the comdata binding). */
+extern int edstub_unexpected;
+/** @} */
 
 /** @brief A new job: the counters of the requester answers start again. */
 void edstub_reset_requests(void);

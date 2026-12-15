@@ -120,11 +120,12 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
 * `b2host.h`, what the program implements: the events `host_message` (an
   error or a warning, 3.6), `host_phase` (the
   compiler works with files, a pass begins, it has ended: the mouse
-  pointer) and `host_progress` (a cell of the progress bar), and those
+  pointer) and `host_progress` (a cell of the progress bar), the request
+  `host_buffers` (the object buffers are too small, 5.1), and those
   services of the original's
   `comdata` table that the compiler still calls (change
   `compiler-ui-to-ted`), as C functions with C arguments (`ed_openreq`,
-  `ed_getinput`, `ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
+  `ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
   (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
   implements them in `programs/ted/src/host.c`, the headless editor in
   `shared/edstub/services.c` and `direct.c`; `host_message` is in
@@ -821,6 +822,12 @@ compile
  └─ [buffer overflowed (nomemleft)]: requester "Not Enough Object Memory":
         1 = +50 % and again, 2 = smallest, 3 = abort
 ```
+
+In the port the requester is the host's: `compile` asks `host_buffers()`
+(`b2host.h`), whose answer is one of the three (`B2BUFFERS_ENLARGE`,
+`B2BUFFERS_FIT`, `B2BUFFERS_GIVEUP`). TED shows the requester
+(`compui/buffers.c`), the headless editor enlarges up to four times and
+then gives up (`edstub_buffers`, `shared/edstub/services.c`).
 
 `dopass` compiles the **whole program in one pass**: labels used before
 their definition are collected as a reference list and filled in at the definition

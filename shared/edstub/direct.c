@@ -96,6 +96,33 @@ void prog_error(const char *msg)
     edstub_error(msg);
 }
 
+/* the STOP window (b2host.h), logged only */
+BOOL ed_openreq(struct Requester *rq)
+{
+    edstub_openreq((const char *)rq->ReqText->IText);
+    return TRUE;
+}
+
+void ed_closereq(void)
+{
+    edstub_closereq();
+}
+
+/* the buffers are too small (b2host.h): the answer without a requester, in
+   the log as that of the original compilers */
+UWORD host_buffers(void)
+{
+    static const char text[] = "Not Enough Object Memory Available!";
+    const char *why;
+    UWORD answer = edstub_buffers(&why);
+
+    edstub_openreq(text);
+    edstub_answered(text, answer, answer == B2BUFFERS_ENLARGE
+                    ? "INCREASE 150% - RECOMPILE" : "CANCEL COMPILE", why);
+    edstub_closereq();
+    return answer;
+}
+
 /* no announcement: the compiler always calls host_progress */
 void edstub_set_progress(int on)
 {
