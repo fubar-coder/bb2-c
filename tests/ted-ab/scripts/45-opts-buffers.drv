@@ -1,0 +1,57 @@
+; The buffer sizes of Compiler Options (string gadgets 1 to 6: object, libs,
+; system, data, macro, string buffer; the .xtra holds them as longs after
+; the switch words: 4000 8000 1000 1000 2000 2800 by default).  The size
+; typed and the gadget's GADGETUP (as Return does; OK alone keeps what is
+; in the gadget too, but the compiler counts a change by the GADGETUP), OK:
+;  b1.bb2: object 20000 (00004E20), string buffer 12288 (00003000)
+;  b2.bb2: opened again, object 30000 (00007530), CANCEL: as b1
+; Then the object buffer 2048, OK, COMPILE AND RUN of t01_int: its code does
+; not fit, the requester "Not Enough Object Memory" (INCREASE 150% -
+; RECOMPILE, three gadgets) shows; CANCEL COMPILE (3).  Compared: the .xtra
+; files, the requesters.
+; @source T t01_int
+; @est 20
+; @expect file b1.bb2.xtra "\x00\x00\x4e\x20\x00\x00\x80\x00\x00\x00\x10\x00\x00\x00\x10\x00\x00\x00\x20\x00\x00\x00\x30\x00"
+; @expect file b2.bb2.xtra "\x00\x00\x4e\x20\x00\x00\x80\x00\x00\x00\x10\x00\x00\x00\x10\x00\x00\x00\x20\x00\x00\x00\x30\x00"
+; @expect nofile b2.bb2.xtra "\x00\x00\x75\x30"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 1 "20000"
+gad 1
+str 6 "12288"
+gad 6
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/b1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 1 "30000"
+gad 1
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/b2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 1 "2048"
+gad 1
+gad 17
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+wait req "INCREASE 150% - RECOMPILE"
+gadgets
+gad 3
+timeout 10
+wait screen
+menu 0 9
+wait exit

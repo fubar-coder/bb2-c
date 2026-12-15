@@ -1,0 +1,63 @@
+; The runtime error options of Compiler Options: gadget 10 (Runtime Error
+; Debugger, selected) opens the second requester (runerropts); its switches
+; 1 to 4, OK (8) and CANCEL (9); the outer CANCEL (20) restores them
+; too.  Words saved in the .xtra (after 01, the icon byte and the seven
+; words of the first requester: 0080 0080 0080 0080 0000 0000 0000):
+; the runtime words 1 to 4, the warnings, 6, 7 = 0080 0080 0000 0000 0080
+; 0080 0080 at the start.
+;  r1.bb2: 1 and 3 flipped, OK, OK of the options:
+;          0000 0080 0080 0000 0080 0080 0080
+;  r2.bb2: opened again, 2 flipped, inner CANCEL, OK of the options: as r1
+;  r3.bb2: opened again, 1 flipped, inner OK, outer CANCEL: as r1
+;  Compared: the .xtra files between the combinations.
+; Only the port's combinations: its runtime options requester has the warnings
+; button (gadget 5), which the original's has not (see 47-opts-warnings).
+; @combos Cc Pc
+; @source T t01_int
+; @est 20
+; @expect file r1.bb2.xtra "\x00\x80\x00\x80\x00\x80\x00\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x00\x80\x00\x00\x00\x80\x00\x80\x00\x80"
+; @expect file r2.bb2.xtra "\x00\x80\x00\x80\x00\x80\x00\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x00\x80\x00\x00\x00\x80\x00\x80\x00\x80"
+; @expect file r3.bb2.xtra "\x00\x80\x00\x80\x00\x80\x00\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x00\x80\x00\x00\x00\x80\x00\x80\x00\x80"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+toggle 1
+toggle 3
+gad 8
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/r1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+toggle 2
+gad 9
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/r2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+toggle 1
+gad 8
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/r3.bb2"
+wait screen
+menu 0 9
+wait exit

@@ -1,0 +1,76 @@
+; The warnings button of the runtime error options (gadget 5, a button of
+; the port that steps ON -> ERRORS -> OFF -> ON; the original has a hidden
+; switch in its place, so only the port's combinations run).  Its word in
+; the .xtra is the one after the runtime words 1 to 4 (0080 ON, 0180
+; ERRORS, 0000 OFF); the label of the gadget shows the state.
+;  w1.bb2: stepped once, OK, OK: ERRORS
+;  w2.bb2: stepped to OFF, inner CANCEL, OK: still ERRORS
+;  w3.bb2: stepped twice (OFF, ON), OK, OK: ON
+;  w4.bb2: stepped twice (ERRORS, OFF), OK, OK: OFF
+; @source T t01_int
+; @combos Cc Pc
+; @est 25
+; @expect file w1.bb2.xtra "\x00\x80\x00\x80\x00\x00\x00\x00\x01\x80\x00\x80\x00\x80"
+; @expect file w2.bb2.xtra "\x00\x80\x00\x80\x00\x00\x00\x00\x01\x80\x00\x80\x00\x80"
+; @expect file w3.bb2.xtra "\x00\x80\x00\x80\x00\x00\x00\x00\x00\x80\x00\x80\x00\x80"
+; @expect file w4.bb2.xtra "\x00\x80\x00\x80\x00\x00\x00\x00\x00\x00\x00\x80\x00\x80"
+; @expect log "\"ERRORS\""
+; @expect log "\"  OFF \""
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+gad 5
+gadgets
+gad 8
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/w1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+gad 5
+gadgets
+gad 9
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/w2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+gad 5
+gad 5
+gad 8
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/w3.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 10
+wait req "OK" "CANCEL"
+gad 5
+gad 5
+gad 8
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/w4.bb2"
+wait screen
+menu 0 9
+wait exit
