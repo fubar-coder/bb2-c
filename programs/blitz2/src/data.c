@@ -202,12 +202,11 @@ static struct Image downimage = {0, 0, 16, 8, 2, NULL, 3, 0, NULL};
  * Gadgets (Flags $80 SELECTED, $100 DISABLED; Activation 4 = ENDGADGET:
  * the editor's getinput closes the requester), xxxsgN StringInfos (the
  * options.src labels maxpc..stringwork are their LongInt fields, see
- * data.h).  Hidden gadgets (not in the Next chain) exist for their Flags:
- * optreqga11-14, optreq2ga6-7 (optreq2ga5 is the warnings button).
+ * data.h).  Not here: what no requester shows - the hidden gadgets
+ * optreqga11-14 and optreq2ga6-7, in the asm the storage of their options
+ * (b2api.h struct b2options), and the texts the asm does not use either
+ * (optreqin4-7, 36, 37).
  * =================================================================== */
-
-/* optreqin4, optreqin36, optreqin37 are not referenced in the original either */
-#pragma GCC diagnostic ignored "-Wunused-variable"
 
 /* forward declarations */
 struct Requester optreq2;
@@ -239,14 +238,6 @@ static struct Border optreq2bo7;
 static WORD optreq2la31[6];
 static struct Border optreq2la32;
 static WORD optreq2la33[6];
-static struct Border optreq2bo8;
-static WORD optreq2la35[6];
-static struct Border optreq2la36;
-static WORD optreq2la37[6];
-static struct Border optreq2bo9;
-static WORD optreq2la39[6];
-static struct Border optreq2la40;
-static WORD optreq2la41[6];
 static struct Border optreq2bo10;
 static WORD optreq2la43[6];
 static struct Border optreq2la44;
@@ -277,10 +268,6 @@ static struct IntuiText optreq2in12;
 static UBYTE optreq2la30[3];
 static struct IntuiText optreq2in13;
 static UBYTE optreq2la34[7];
-static struct IntuiText optreq2in14;
-static UBYTE optreq2la38[3];
-static struct IntuiText optreq2in15;
-static UBYTE optreq2la42[3];
 static struct IntuiText optreq2in16;
 static UBYTE optreq2la46[5];
 static struct IntuiText optreq2in17;
@@ -290,8 +277,6 @@ struct Gadget optreq2ga2;
 struct Gadget optreq2ga3;
 struct Gadget optreq2ga4;
 struct Gadget optreq2ga5;
-struct Gadget optreq2ga6;
-struct Gadget optreq2ga7;
 struct Gadget optreq2ga8;
 struct Gadget optreq2ga9;
 struct Requester typereq;
@@ -426,22 +411,6 @@ static struct Border optreqbo12;
 static WORD optreqla60[6];
 static struct Border optreqla61;
 static WORD optreqla62[6];
-static struct Border optreqbo13;
-static WORD optreqla64[6];
-static struct Border optreqla65;
-static WORD optreqla66[6];
-static struct Border optreqbo14;
-static WORD optreqla68[6];
-static struct Border optreqla69;
-static WORD optreqla70[6];
-static struct Border optreqbo15;
-static WORD optreqla72[6];
-static struct Border optreqla73;
-static WORD optreqla74[6];
-static struct Border optreqbo16;
-static WORD optreqla76[6];
-static struct Border optreqla77;
-static WORD optreqla78[6];
 static struct Border optreqbo17;
 static WORD optreqla80[6];
 static struct Border optreqla81;
@@ -472,14 +441,6 @@ static struct IntuiText optreqin2;
 static UBYTE optreqla32[35];
 static struct IntuiText optreqin3;
 static UBYTE optreqla33[26];
-static struct IntuiText optreqin4;
-static UBYTE optreqla34[10];
-static struct IntuiText optreqin5;
-static UBYTE optreqla35[13];
-static struct IntuiText optreqin6;
-static UBYTE optreqla36[15];
-static struct IntuiText optreqin7;
-static UBYTE optreqla37[15];
 static struct IntuiText optreqin8;
 static UBYTE optreqla38[20];
 static struct IntuiText optreqin9;
@@ -504,14 +465,6 @@ static struct IntuiText optreqin18;
 static UBYTE optreqla59[3];
 static struct IntuiText optreqin19;
 static UBYTE optreqla63[3];
-static struct IntuiText optreqin20;
-static UBYTE optreqla67[3];
-static struct IntuiText optreqin21;
-static UBYTE optreqla71[3];
-static struct IntuiText optreqin22;
-static UBYTE optreqla75[3];
-static struct IntuiText optreqin23;
-static UBYTE optreqla79[3];
 static struct IntuiText optreqin24;
 static UBYTE optreqla83[3];
 static struct IntuiText optreqin25;
@@ -528,10 +481,6 @@ static struct IntuiText optreqin34;
 static UBYTE optreqla108[15];
 static struct IntuiText optreqin35;
 static UBYTE optreqla109[15];
-static struct IntuiText optreqin36;
-static UBYTE optreqla110[22];
-static struct IntuiText optreqin37;
-static UBYTE optreqla111[22];
 struct Gadget optreqga1;
 struct StringInfo optreqsg1;
 static UBYTE optreqla48[12];
@@ -558,10 +507,6 @@ struct StringInfo optreqsg8;
 static UBYTE optreqla55[12];
 struct Gadget optreqga9;
 struct Gadget optreqga10;
-struct Gadget optreqga11;
-struct Gadget optreqga12;
-struct Gadget optreqga13;
-struct Gadget optreqga14;
 struct Gadget optreqga15;
 struct Gadget optreqga16;
 struct Gadget optreqga17;
@@ -693,14 +638,6 @@ static struct Border optreq2bo7 = {0, 0, 1, 2, 1, 3, (WORD *)optreq2la31, (struc
 static WORD optreq2la31[6] = {55, 0, 0, 0, 0, 11};      /* the warnings button: 56 wide */
 static struct Border optreq2la32 = {0, 0, 2, 1, 1, 3, (WORD *)optreq2la33, NULL};
 static WORD optreq2la33[6] = {55, 1, 55, 11, 1, 11};
-static struct Border optreq2bo8 = {0, 0, 1, 2, 1, 3, (WORD *)optreq2la35, (struct Border *)&optreq2la36};
-static WORD optreq2la35[6] = {23, 0, 0, 0, 0, 11};
-static struct Border optreq2la36 = {0, 0, 2, 1, 1, 3, (WORD *)optreq2la37, NULL};
-static WORD optreq2la37[6] = {23, 1, 23, 11, 1, 11};
-static struct Border optreq2bo9 = {0, 0, 1, 2, 1, 3, (WORD *)optreq2la39, (struct Border *)&optreq2la40};
-static WORD optreq2la39[6] = {23, 0, 0, 0, 0, 11};
-static struct Border optreq2la40 = {0, 0, 2, 1, 1, 3, (WORD *)optreq2la41, NULL};
-static WORD optreq2la41[6] = {23, 1, 23, 11, 1, 11};
 static struct Border optreq2bo10 = {0, 0, 1, 2, 1, 3, (WORD *)optreq2la43, (struct Border *)&optreq2la44};
 static WORD optreq2la43[6] = {39, 0, 0, 0, 0, 11};
 static struct Border optreq2la44 = {0, 0, 2, 1, 1, 3, (WORD *)optreq2la45, NULL};
@@ -731,10 +668,6 @@ static struct IntuiText optreq2in12 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreq2la30
 static UBYTE optreq2la30[3] = "  ";
 static struct IntuiText optreq2in13 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreq2la34, NULL};
 static UBYTE optreq2la34[7] = "  ON  ";    /* warnopt_text */
-static struct IntuiText optreq2in14 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreq2la38, NULL};
-static UBYTE optreq2la38[3] = "  ";
-static struct IntuiText optreq2in15 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreq2la42, NULL};
-static UBYTE optreq2la42[3] = "  ";
 static struct IntuiText optreq2in16 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreq2la46, NULL};
 static UBYTE optreq2la46[5] = " OK ";
 static struct IntuiText optreq2in17 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreq2la50, NULL};
@@ -747,8 +680,6 @@ struct Gadget optreq2ga4 = {(struct Gadget *)&optreq2ga5, 200, 60, 24, 12, 0, 25
    RELVERIFY button, no toggle, its setting b2opts.warnings; the original's
    hidden toggle had Next ga6, 200, 24 wide, Flags 128, Activation 257 */
 struct Gadget optreq2ga5 = {(struct Gadget *)&optreq2ga8, 168, 72, 56, 12, 0, 1, 1, (APTR)&optreq2bo7, NULL, (struct IntuiText *)&optreq2in13, 0, NULL, 5, NULL};
-struct Gadget optreq2ga6 = {(struct Gadget *)&optreq2ga7, 200, 84, 24, 12, 128, 257, 1, (APTR)&optreq2bo8, NULL, (struct IntuiText *)&optreq2in14, 0, NULL, 6, NULL};
-struct Gadget optreq2ga7 = {(struct Gadget *)&optreq2ga8, 200, 96, 24, 12, 128, 257, 1, (APTR)&optreq2bo9, NULL, (struct IntuiText *)&optreq2in15, 0, NULL, 7, NULL};
 struct Gadget optreq2ga8 = {(struct Gadget *)&optreq2ga9, 8, 116, 40, 12, 0, 5, 1, (APTR)&optreq2bo10, NULL, (struct IntuiText *)&optreq2in16, 0, NULL, 8, NULL};
 struct Gadget optreq2ga9 = {NULL, 160, 116, 72, 12, 0, 5, 1, (APTR)&optreq2bo11, NULL, (struct IntuiText *)&optreq2in17, 0, NULL, 9, NULL};
 struct Requester typereq = {NULL, 148, 2, 272, 172, 0, 0, (struct Gadget *)&typereqga1, (struct Border *)&typereqbo1, (struct IntuiText *)&typereqin1};
@@ -883,22 +814,6 @@ static struct Border optreqbo12 = {0, 0, 1, 2, 1, 3, (WORD *)optreqla60, (struct
 static WORD optreqla60[6] = {23, 0, 0, 0, 0, 11};
 static struct Border optreqla61 = {0, 0, 2, 1, 1, 3, (WORD *)optreqla62, NULL};
 static WORD optreqla62[6] = {23, 1, 23, 11, 1, 11};
-static struct Border optreqbo13 = {0, 0, 1, 2, 1, 3, (WORD *)optreqla64, (struct Border *)&optreqla65};
-static WORD optreqla64[6] = {23, 0, 0, 0, 0, 11};
-static struct Border optreqla65 = {0, 0, 2, 1, 1, 3, (WORD *)optreqla66, NULL};
-static WORD optreqla66[6] = {23, 1, 23, 11, 1, 11};
-static struct Border optreqbo14 = {0, 0, 1, 2, 1, 3, (WORD *)optreqla68, (struct Border *)&optreqla69};
-static WORD optreqla68[6] = {23, 0, 0, 0, 0, 11};
-static struct Border optreqla69 = {0, 0, 2, 1, 1, 3, (WORD *)optreqla70, NULL};
-static WORD optreqla70[6] = {23, 1, 23, 11, 1, 11};
-static struct Border optreqbo15 = {0, 0, 1, 2, 1, 3, (WORD *)optreqla72, (struct Border *)&optreqla73};
-static WORD optreqla72[6] = {23, 0, 0, 0, 0, 11};
-static struct Border optreqla73 = {0, 0, 2, 1, 1, 3, (WORD *)optreqla74, NULL};
-static WORD optreqla74[6] = {23, 1, 23, 11, 1, 11};
-static struct Border optreqbo16 = {0, 0, 1, 2, 1, 3, (WORD *)optreqla76, (struct Border *)&optreqla77};
-static WORD optreqla76[6] = {23, 0, 0, 0, 0, 11};
-static struct Border optreqla77 = {0, 0, 2, 1, 1, 3, (WORD *)optreqla78, NULL};
-static WORD optreqla78[6] = {23, 1, 23, 11, 1, 11};
 static struct Border optreqbo17 = {0, 0, 1, 2, 1, 3, (WORD *)optreqla80, (struct Border *)&optreqla81};
 static WORD optreqla80[6] = {23, 0, 0, 0, 0, 11};
 static struct Border optreqla81 = {0, 0, 2, 1, 1, 3, (WORD *)optreqla82, NULL};
@@ -929,14 +844,6 @@ static struct IntuiText optreqin2 = {1, 0, 1, 20, 26, NULL, (UBYTE *)optreqla32,
 static UBYTE optreqla32[35] = "Create Icons for Executable Files:";
 static struct IntuiText optreqin3 = {1, 0, 1, 20, 38, NULL, (UBYTE *)optreqla33, (struct IntuiText *)&optreqin8};
 static UBYTE optreqla33[26] = "Runtime Error Debugger...";
-static struct IntuiText optreqin4 = {1, 0, 1, 20, 38, NULL, (UBYTE *)optreqla34, (struct IntuiText *)&optreqin5};
-static UBYTE optreqla34[10] = "Debugger:";
-static struct IntuiText optreqin5 = {1, 0, 1, 212, 38, NULL, (UBYTE *)optreqla35, (struct IntuiText *)&optreqin6};
-static UBYTE optreqla35[13] = "Long Arrays:";
-static struct IntuiText optreqin6 = {1, 0, 1, 20, 50, NULL, (UBYTE *)optreqla36, (struct IntuiText *)&optreqin7};
-static UBYTE optreqla36[15] = "Expand Macros:";
-static struct IntuiText optreqin7 = {1, 0, 1, 212, 50, NULL, (UBYTE *)optreqla37, (struct IntuiText *)&optreqin8};
-static UBYTE optreqla37[15] = "Quoted Macros:";
 static struct IntuiText optreqin8 = {1, 0, 1, 20, 50, NULL, (UBYTE *)optreqla38, (struct IntuiText *)&optreqin9};
 static UBYTE optreqla38[20] = "Make Smallest Code:";
 static struct IntuiText optreqin9 = {1, 0, 1, 20, 62, NULL, (UBYTE *)optreqla39, (struct IntuiText *)&optreqin10};
@@ -961,14 +868,6 @@ static struct IntuiText optreqin18 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla59, 
 static UBYTE optreqla59[3] = "  ";
 static struct IntuiText optreqin19 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla63, NULL};
 static UBYTE optreqla63[3] = "  ";
-static struct IntuiText optreqin20 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla67, NULL};
-static UBYTE optreqla67[3] = "  ";
-static struct IntuiText optreqin21 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla71, NULL};
-static UBYTE optreqla71[3] = "  ";
-static struct IntuiText optreqin22 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla75, NULL};
-static UBYTE optreqla75[3] = "  ";
-static struct IntuiText optreqin23 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla79, NULL};
-static UBYTE optreqla79[3] = "  ";
 static struct IntuiText optreqin24 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla83, NULL};
 static UBYTE optreqla83[3] = "  ";
 static struct IntuiText optreqin25 = {1, 0, 1, 4, 2, NULL, (UBYTE *)optreqla87, NULL};
@@ -985,10 +884,6 @@ static struct IntuiText optreqin34 = {1, 0, 1, 0, 0, NULL, (UBYTE *)optreqla108,
 static UBYTE optreqla108[15] = "              ";
 static struct IntuiText optreqin35 = {1, 0, 1, 0, 0, NULL, (UBYTE *)optreqla109, NULL};
 static UBYTE optreqla109[15] = "              ";
-static struct IntuiText optreqin36 = {1, 0, 1, 0, 0, NULL, (UBYTE *)optreqla110, NULL};
-static UBYTE optreqla110[22] = "                     ";
-static struct IntuiText optreqin37 = {1, 0, 1, 0, 0, NULL, (UBYTE *)optreqla111, NULL};
-static UBYTE optreqla111[22] = "                     ";
 struct Gadget optreqga1 = {(struct Gadget *)&optreqga2, 140, 78, 56, 8, 0, 2050, 4, NULL, NULL, NULL, 0, (APTR)&optreqsg1, 1, NULL};
 struct StringInfo optreqsg1 = {(UBYTE *)optreqla48, (UBYTE *)b2undobuffer, 0, 12, 0, 0, 0, 0, 0, 0, NULL, 16384, NULL};
 static UBYTE optreqla48[12] = "16384";
@@ -1015,10 +910,6 @@ struct StringInfo optreqsg8 = {(UBYTE *)optreqla55, (UBYTE *)b2undobuffer, 0, 12
 static UBYTE optreqla55[12] = "20";
 struct Gadget optreqga9 = {(struct Gadget *)&optreqga10, 384, 24, 24, 12, 128, 257, 1, (APTR)&optreqbo11, NULL, (struct IntuiText *)&optreqin18, 0, NULL, 9, NULL};
 struct Gadget optreqga10 = {(struct Gadget *)&optreqga15, 384, 36, 24, 12, 128, 257, 1, (APTR)&optreqbo12, NULL, (struct IntuiText *)&optreqin19, 0, NULL, 10, NULL};
-struct Gadget optreqga11 = {(struct Gadget *)&optreqga12, 176, 36, 24, 12, 128, 257, 1, (APTR)&optreqbo13, NULL, (struct IntuiText *)&optreqin20, 0, NULL, 11, NULL};
-struct Gadget optreqga12 = {(struct Gadget *)&optreqga13, 384, 36, 24, 12, 128, 257, 1, (APTR)&optreqbo14, NULL, (struct IntuiText *)&optreqin21, 0, NULL, 12, NULL};
-struct Gadget optreqga13 = {(struct Gadget *)&optreqga14, 176, 48, 24, 12, 128, 257, 1, (APTR)&optreqbo15, NULL, (struct IntuiText *)&optreqin22, 0, NULL, 13, NULL};
-struct Gadget optreqga14 = {(struct Gadget *)&optreqga15, 384, 48, 24, 12, 0, 257, 1, (APTR)&optreqbo16, NULL, (struct IntuiText *)&optreqin23, 0, NULL, 14, NULL};
 struct Gadget optreqga15 = {(struct Gadget *)&optreqga16, 384, 48, 24, 12, 0, 257, 1, (APTR)&optreqbo17, NULL, (struct IntuiText *)&optreqin24, 0, NULL, 15, NULL};
 struct Gadget optreqga16 = {(struct Gadget *)&optreqga17, 384, 60, 24, 12, 0, 257, 1, (APTR)&optreqbo18, NULL, (struct IntuiText *)&optreqin25, 0, NULL, 16, NULL};
 struct Gadget optreqga17 = {(struct Gadget *)&optreqga18, 8, 156, 40, 12, 0, 5, 1, (APTR)&optreqbo19, NULL, (struct IntuiText *)&optreqin26, 0, NULL, 17, NULL};
