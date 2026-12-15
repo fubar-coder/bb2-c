@@ -39,7 +39,7 @@ registers and flags; "Used by blitz2" is what the call sites in
 | 0 | `openreq` 3580 | a0 = requester template | tail `bra pointeron`: d0 = leftover of `DrawBorder` (undefined; failure → `outmem`, never returns with 0), a6 = IntuitionBase | nothing (1973, 2538, 4586, 15170, 15489, 15747, 15987) | `ed_openreq` (BOOL) |
 | 4 | `closereq` 3643 | – | saves d0-d1/a0-a2/a6 itself | nothing (2471) | `ed_closereq` |
 | 8 | `getinput` 5845 | – | d7.l = event (−1 gadget, −2 menu, −3/−4 mouse, key), d6.w = gadget ID/menu number (upper word stays), Z=0; a6 = exec, a0-a2/d0/d1 destroyed | d6.w, d7.w (`cmp #-1,d7`, `cmp #1,d6`) | `ed_getinput` |
-| 12 | `error` 3511 | a0 = text | d7 saved; d6 = 1, otherwise destroyed | nothing (7667 saves d7/a6 itself) | `ed_error` |
+| 12 | `error` 3511 | a0 = text | d7 saved; d6 = 1, otherwise destroyed | nothing (7667 saves d7/a6 itself) | `host_message` |
 | 16 | `detokallz` 2670 | – | destroyed | – (v1.95 does not call) | `ed_detokallz` |
 | 20 | `tokall` 2648 | – | destroyed | – | `ed_tokall` |
 | 24 | `ezfreq` 3502 | a0 path, a1 name, a2 title | d0 = name/0, Z=1 on 0 (requester ends with `move.l`), a3 = `reqstruct+12` (address; filerequest+36 saves d1-a6) | Z (`beq`), d0 (1526, 1564, 4127) | `ed_ezfreq` |

@@ -81,18 +81,24 @@ void msg_warnsets(ULONG *enabled, ULONG *errors)
     cli_warnsets(&job, enabled, errors);
 }
 
-/* every warning on the console (clijob.c): the line of the source, the
-   place as the run gives an error's (inside an include its name and
-   line); a warning that is an error is printed by the run as the error
-   that follows */
-BOOL msg_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error)
+/* an error: the run prints it (clirun.c), a warning that is an error is
+   counted too; a warning on the console at once (clijob.c): the line of the
+   source, the place as the run gives an error's (inside an include its
+   name and line) */
+void host_message(UWORD kind, const char *text, const char *detail, WORD line)
 {
     const char *inc = NULL;
     ULONG incline = 0;
 
-    if (!error && line >= 0)
-        inc = cli_incplace(&incline);
-    return cli_warning(&job, w, msg, detail, line, error, inc, incline);
+    if ((kind & B2MSG_KIND) == B2MSG_WARNING) {
+        if (line >= 0)
+            inc = cli_incplace(&incline);
+        cli_warning(&job, kind & B2MSG_NUMBER, text, detail, line, inc, incline);
+        return;
+    }
+    if ((kind & B2MSG_KIND) == B2MSG_WARNERROR && job.warnerrs < 255)
+        job.warnerrs++;
+    cli_error(text);
 }
 
 /* an include: its lines are counted (cliinc.c); of text or tokenised by

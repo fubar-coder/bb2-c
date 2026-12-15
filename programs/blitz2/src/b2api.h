@@ -137,7 +137,7 @@ struct b2;
  *         call did what it could, as blitz2-c does after the notice:
  *         the start goes on without what could not be allocated, a
  *         compile has ended at its error); or an error, which was shown
- *         (ed_error; only the calls that name B2_ERROR return it). */
+ *         (reported: b2host.h host_message; only the calls that name B2_ERROR return it). */
 typedef enum { B2_OK, B2_NOMEM, B2_ERROR } B2STATUS;
 
 /**

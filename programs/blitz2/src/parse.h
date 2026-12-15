@@ -72,7 +72,8 @@ extern UWORD ciflineat;     /* 7145 line of last CNIF/CSIF */
    dirmode: errmsg=msg, longjmp (asm .quiet: d0=msg, no pointeron/report).
    else: pointeron; unless ezerr: cfetchmode -> libat=oldlibat, constmode ->
    asmerr2(), locals -> droplocals(), anyerrs=-1, menuret=linenumat,
-   endstop(); then the editor error callback (comdata+12, a0=msg);
+   endstop(); then the error event (b2host.h host_message; comdata+12,
+   a0=msg);
    errmsg=msg; longjmp(*errjmp, 1).
    errjmp/errmsg replace the asm errstack/errcont pair (see CONVENTIONS §6).
    errjmp==NULL: cannot happen in the asm (errcont always set by
@@ -118,30 +119,16 @@ enum {
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
 
-/* The errors and warnings of the host program: implemented by
-   incmsg_ed.c (ted, tedstub-c: the editor's setting and requester) and by
-   compargs.c and cliinc.c (blitz2-compiler: the command line's lists and
-   the console). */
-
-/** @brief err (parse.c): a compile error, before the editor is told. */
-void msg_errpos(void);
+/* The errors and warnings are events of the host program (b2host.h
+   host_message): implemented by incmsg_ed.c (ted, tedstub-c: the editor's
+   setting and requester) and by compargs.c (blitz2-compiler: the command
+   line's lists and the console), as is the request msg_warnsets. */
 
 /**
  * @brief warnsets (parse.c): may change the warning sets of the editor's
  *        setting (bit W_* of parse.h), e.g. by a command line.
  */
 void msg_warnsets(ULONG *enabled, ULONG *errors);
-
-/**
- * @brief warn, typewarn (parse.c): warning w with the text msg (detail or
- *        NULL: more for the console) is shown (error FALSE) or is an error
- *        (TRUE: err follows).  line: the line being compiled (linenumat,
- *        from 0) of a warning at a place of the source (typewarn), -1 for
- *        one without a line (warn).
- * @return TRUE if it was shown (the editor's requester is not used); not
- *         looked at for an error
- */
-BOOL msg_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
 
 /* The enabled warnings and the warnings that are errors now: the
    editor's setting (b2opts.warnings, b2api.h), changed by msg_warnsets (the
@@ -150,9 +137,9 @@ void warnsets(ULONG *enabled, ULONG *errors);
 
 /* Warning w with the text msg (detail or NULL: more for the console).
    Silent in direct mode and when w is disabled; an error if w is one
-   (err(msg): does not return); else shown - on the console of a command
-   line run (msg_warning), otherwise the editor's requester with
-   "Warning: msg" - and returns. */
+   (as err(msg): does not return); else reported without a line
+   (host_message: a command line run prints it, the editor shows
+   "Warning: msg" in its requester), and returns. */
 void warn(UWORD w, const char *msg, const char *detail);
 
 /* A type warning (W_TYPEFIRST .. W_TYPELAST; spec compiler/warnings, the
@@ -171,9 +158,9 @@ void warn(UWORD w, const char *msg, const char *detail);
    compared as a bit pattern (decpattern, p5typewarn).  Call it once per place, also in the later passes of a compile
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an
-   error is err(text) (does not return).  Otherwise on the console of a
-   command line run (msg_warning) every place, at once; the editor shows
-   no type warning (no requesters; a non-blocking display is open, TODO.md). */
+   error is err(text) (does not return).  Otherwise reported with its line
+   (host_message): on the console of a command line run every place, at
+   once; the editor shows no type warning (incmsg_ed.c). */
 void typewarn(UWORD w);
 
 /* the type warnings of a compile (compile.c): typewarnstart at the start

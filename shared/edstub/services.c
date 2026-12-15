@@ -508,7 +508,7 @@ char *ed_ezfreq(char *path, char *name, const char *title)
     return (char *)f;
 }
 
-void ed_error(const char *m)
+void edstub_error(const char *m)
 {
     LOG_BEGIN;
 

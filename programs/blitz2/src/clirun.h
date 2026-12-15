@@ -38,17 +38,24 @@ int cli_args(int argc, char **argv);
 void cli_warnsets(const struct cmdline_job *job, ULONG *enabled, ULONG *errors);
 
 /**
- * @brief A warning of the compile (msg_warning; clijob.c): "SOURCE:
+ * @brief A warning of the compile (host_message; clijob.c): "SOURCE:
  *        warning: MSG (DETAIL) [NAME]" on the console ("SOURCE:LINE: ..."
  *        for a warning with a line, "INC:INCLINE: ..." inside an include
- *        the program places, cli_incplace), counted in the job; a warning that is an
- *        error is only counted (the run prints the error that follows).
+ *        the program places, cli_incplace), counted in the job.
  * @param inc      the include of a warning with a line (NULL: the source)
  * @param incline  its line
- * @return TRUE if printed
  */
-BOOL cli_warning(struct cmdline_job *job, UWORD w, const char *msg, const char *detail, WORD line,
-                 BOOL error, const char *inc, ULONG incline);
+void cli_warning(struct cmdline_job *job, UWORD w, const char *msg, const char *detail, WORD line,
+                 const char *inc, ULONG incline);
+
+/**
+ * @brief An error of the compiler (host_message; clirun.c): during the
+ *        compile the run keeps the first one and prints it with its place
+ *        when the compile has returned; else (loading the libraries or the
+ *        residents) it is a set-up error and printed at once.
+ * @param msg  the text
+ */
+void cli_error(const char *msg);
 
 struct include;
 
@@ -77,6 +84,11 @@ void cli_inctext(struct include *inc, const char *name);
  *         source
  */
 const char *cli_incplace(ULONG *line);
+
+/** @brief A pass of the compile has ended (B2PHASE_END): the place of an
+ *         error inside an include into the job (errfile, errline;
+ *         cliinc.c). */
+void cli_errplace(void);
 
 /** @brief blitz2:defaultdbug may be loaded (b2_ready; at the first
  *         compile that needs it): the program's choice (compargs.c). */

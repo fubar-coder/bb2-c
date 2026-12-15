@@ -5,7 +5,8 @@
  * (blitz2.s:2044 nextline counts only the main source's lines), so its
  * messages name the line of the INCLUDE in the main source; a run counts
  * the lines readinc takes of every open include (inc_read,
- * inc_line, inc_done and msg_errpos, defined here) and places a message at the innermost include's name and line.
+ * inc_line and inc_done, defined here) and places a message at the
+ * innermost include's name and line (cli_incplace, cli_errplace).
  * readinc takes only tokenised lines; an include of text is tokenised by
  * the run first (cli_inctext, the job's tokfile).  The program's
  * inc_open (compargs.c) takes the slot of an include (cli_incopen) and
@@ -109,21 +110,17 @@ void inc_done(struct include *inc)
     incs[i].mem = NULL;
 }
 
-/* a compile error: its place for the run in the job - the first error of a
-   compile only.  Inside an include: its name and the line read last (the
-   innermost include that has a line read), else line 0 (the compiler's
-   line of the source, the editor's line number).  Nothing without a
-   job. */
-void msg_errpos(void)
+/* the place of an error inside an include in the job, when a pass ends
+   (b2host.h B2PHASE_END): at an error, also out of memory, which is no
+   message, its includes are still open; at the end of a pass there are
+   none.  The include's name and the line read last (the innermost include
+   that has a line read); without one the place stays as the run set it. */
+void cli_errplace(void)
 {
     const char *name;
     ULONG line;
 
-    if (!clijob || clijob->errset)
-        return;
-    clijob->errset = 1;
-    clijob->errline = 0;
-    if ((name = cli_incplace(&line))) {
+    if (clijob && (name = cli_incplace(&line))) {
         strncpy(clijob->errfile, name, CMDLINE_PATHLEN - 1);
         clijob->errfile[CMDLINE_PATHLEN - 1] = 0;
         clijob->errline = line;

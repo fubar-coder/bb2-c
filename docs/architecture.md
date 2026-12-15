@@ -117,16 +117,18 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   `b2_menus` and the four separator characters `b2_chars` (the contents
   of the original's `edstruct`) and the compiler's version `b2_version`. Out of memory is a status the calls
   return (`B2_NOMEM`); the library shows nothing of its own (D-040).
-* `b2host.h`, what the program implements: the events `host_phase` (the
+* `b2host.h`, what the program implements: the events `host_message` (an
+  error or a warning, 3.6), `host_phase` (the
   compiler works with files, a pass begins, it has ended: the mouse
   pointer) and `host_progress` (a cell of the progress bar), and those
   services of the original's
   `comdata` table that the compiler still calls (change
   `compiler-ui-to-ted`), as C functions with C arguments (`ed_openreq`,
-  `ed_getinput`, `ed_error`, `ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
+  `ed_getinput`, `ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
   (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
   implements them in `programs/ted/src/host.c`, the headless editor in
-  `shared/edstub/services.c`. The correspondence to the offsets of the
+  `shared/edstub/services.c` and `direct.c`; `host_message` is in
+  `incmsg_ed.c` for both and in `compargs.c` for `blitz2-compiler`. The correspondence to the offsets of the
   original's table: [ted/comdata.md](ted/comdata.md), section 2.
 
 **The host is the master.** The program creates the compiler, runs its
@@ -478,7 +480,7 @@ Every error location calls `jsr err` with the text as an inline string
 
 1. sets `anyerrs = -1` and **`menuret = linenumat`** (line number from 0),
 2. closes the progress requester (`endstop`),
-3. shows the text via `comdata+12`,
+3. shows the text via `comdata+12` (C: the event `host_message`, below),
 4. jumps back: `a7 = errstack`, `jmp (errcont)` – a longjmp. When
    compiling, `errcont = freeemup` (`compile` sets it, `blitz2.s:1917`),
    i.e. the whole compilation is aborted and cleaned up.
@@ -489,6 +491,18 @@ Every error location calls `jsr err` with the text as an inline string
 `readinc` and skips the counting); an error in an
 include file therefore lands on the `INCLUDE` line [Schluss from the
 code, not tried out].
+
+In the port the compiler reports every message when it occurs, with one
+event of `b2host.h`, and shows nothing itself:
+`host_message(kind, text, detail, line)`. The kind is an error
+(`B2MSG_ERROR`), a warning (`B2MSG_WARNING`) or a warning that is an error
+(`B2MSG_WARNERROR`), with the warning's number in its low byte; the line
+is the one `menuret` gets, -1 without one. An editor shows it in its
+error requester (`incmsg_ed.c`, `prog_error`); `blitz2-compiler` prints
+it with the file and the line (`compargs.c`), inside an include with the
+include's name and line, which it takes while the includes are open:
+`cli_errplace` at the event `B2PHASE_END`. Out of memory is no
+message: `err` only notes it and the call returns `B2_NOMEM`.
 
 **Warnings** (C port, OpenSpec change `compiler-warnings`): `warn(w,
 msg, detail)` (`parse.c`) beside `err`. Every warning has a number
@@ -501,11 +515,11 @@ setting `b2opts.warnings` (`.xtra` word +24: off, on, errors; the button
 off -> on -> errors), changed by `msg_warnsets` (the `-w`/`-werr` lists
 of a `blitz2-compiler` command line run); a disabled warning is never an
 error. `warn` is silent in direct mode and for a disabled warning; for
-a warning that is an error it calls `err(msg)` (all of the above);
-otherwise it shows `Warning: MSG` through the same editor service
-`comdata+12` (in a command line run `msg_warning` prints
+a warning that is an error it does all that `err(msg)` does;
+otherwise it reports it, the editor shows `Warning: MSG` in its error
+requester (a command line run prints
 `SOURCE: warning: MSG (DETAIL) [NAME]` instead and counts it: the run
-ends with return code 5 instead of 0) and returns: the compile or the
+ends with return code 5 instead of 0), and returns: the compile or the
 load goes on and the executable is unchanged. The type warnings
 (OpenSpec change `type-system-rework`: `divfrac` .. `datafrac`) come
 during a compile, at a line: `typewarn(w)` (`parse.c`) at `linenumat`.

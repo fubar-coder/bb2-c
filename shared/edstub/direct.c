@@ -6,7 +6,7 @@
  * creates it, opens, initialises, runs and closes the editor and ends
  * it; the compiler's calls go to b2api.h with the instance, and out of
  * memory, a status of the calls (D-040), is reported as the error
- * nomemtext through ed_error, as the headless editor got it before.
+ * nomemtext through edstub_error.
  * Compiled with the compiler's options and linked with libnix
  * (tedstub-c, blitz2-compiler).
  */
@@ -33,7 +33,7 @@ static const char nomemtext[] = "Out of Memory";
 static void nomem(B2STATUS st)
 {
     if (st == B2_NOMEM)
-        ed_error(nomemtext);
+        edstub_error(nomemtext);
 }
 
 int edstub_session(ULONG stack, BOOL debugger, const char *file)
@@ -80,10 +80,20 @@ void edstub_abort(void)
     longjmp(mainjmp, 1);
 }
 
+void (*edstub_phase_hook)(UWORD phase);
+
 /* the pointer (b2host.h) */
 void host_phase(UWORD phase)
 {
     edstub_busy = phase != B2PHASE_END;
+    if (edstub_phase_hook)
+        edstub_phase_hook(phase);
+}
+
+/* the messages of tedstub-c (progmain.h) */
+void prog_error(const char *msg)
+{
+    edstub_error(msg);
 }
 
 /* no announcement: the compiler always calls host_progress */

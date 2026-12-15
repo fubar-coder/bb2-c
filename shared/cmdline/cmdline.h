@@ -81,12 +81,9 @@ struct cmdline_job {
     char source[CMDLINE_PATHLEN];        /* -s */
     char exe[CMDLINE_PATHLEN];           /* -e */
     /* the place of a compile error inside an include (task 3.6): the run
-       clears errset before the compile; blitz2-compiler places the first
-       error (errset = 1): errline > 0 - line errline of the include
-       errfile (the innermost one that has a line read), 0 - the
-       compiler's line of the source */
-    uint8_t errset;
-    uint8_t pad2[3];
+       clears errline before the compile; blitz2-compiler places an error:
+       errline > 0 - line errline of the include errfile (the innermost
+       one that has a line read), 0 - the compiler's line of the source */
     uint32_t errline;
     char errfile[CMDLINE_PATHLEN];
     /* -w and -werr (design D4): the lists, left to right, as changes of
@@ -95,10 +92,10 @@ struct cmdline_job {
        the option keep = CMDLINE_W_ALL, add = 0 */
     uint32_t warn_keep, warn_add;
     uint32_t werr_keep, werr_add;
-    /* the warnings that became errors (blitz2-compiler, msg_warning): the
+    /* the warnings that became errors (blitz2-compiler, host_message): the
        run ends with CMDLINE_RC_ERROR when they were all its set-up errors */
     uint8_t warnerrs;
-    /* the warnings printed (blitz2-compiler, msg_warning; at most 255): a
+    /* the warnings printed (blitz2-compiler, host_message; at most 255): a
        compile without errors ends with CMDLINE_RC_WARN */
     uint8_t warnings;
     uint8_t pad3[2];

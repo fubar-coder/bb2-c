@@ -65,7 +65,7 @@ endfunction()
 # glue, compiled once and linked by the programs; the archive is made with
 # the toolchain's gcc-ar (CMAKE_AR, cmake/m68k-amigaos.cmake), so its
 # members keep their LTO data.  The includes, errors and warnings of the
-# host program (libcall.h, parse.h) each program implements: ted and
+# host program (libcall.h, parse.h, b2host.h) each program implements: ted and
 # tedstub-c with src/incmsg_ed.c, blitz2-compiler with src/compargs.c and
 # src/cliinc.c.
 # src/exprtype.c: the type decisions of an expression, src/exprtree.c:

@@ -142,7 +142,7 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
  *        edstub_arg; edstub_keephelp: b2_keephelp), b2_load,
  *        b2_ready, edstub_run, edstub_close, b2_destroy (b2api.h, design
  *        D4).  Out of memory returned by the compiler is the error
- *        "Out of Memory" (ed_error).
+ *        "Out of Memory" (edstub_error).
  * @param stack     the stack size of the compiled programs
  * @param debugger  blitz2:defaultdbug may be loaded (b2_ready; at the
  *                  first compile that needs it)
@@ -188,6 +188,9 @@ void edstub_fail(const char *why) __attribute__((noreturn));
 extern const char *(*edstub_ezfreq_hook)(const char *title);
 /** @brief The compiler's error message (default: logged). */
 extern void (*edstub_error_hook)(const char *msg);
+/** @brief The phases of the compiler (b2host.h host_phase), the direct
+ *         binding only. */
+extern void (*edstub_phase_hook)(UWORD phase);
 /** @brief tokone: tokenise the line (default: logged, line left as is). */
 extern void (*edstub_tokone_hook)(UBYTE *line);
 /** @brief Before the frame aborts inside main (compiler waits for input
@@ -204,6 +207,13 @@ extern void (*edstub_closeio_hook)(void);
  *         the id of the gadget hit, 0 = nothing (default: nothing). */
 extern UWORD (*edstub_getinput2_hook)(void);
 /** @} */
+
+/**
+ * @brief An error message for the editor (comdata+12): to edstub_error_hook,
+ *        without one logged.
+ * @param msg  the text
+ */
+void edstub_error(const char *msg);
 
 /**
  * @brief The number of requesters open now (openreq not yet closed).

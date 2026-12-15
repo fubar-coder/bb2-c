@@ -27,4 +27,12 @@
  */
 int prog_session(ULONG stack, char *file);
 
+/**
+ * @brief Shows a message of the compiler in the editor's error requester and
+ *        waits for its OK (ted.s:3511 error); for the messages of an editor
+ *        (incmsg_ed.c host_message).  Implemented as prog_session.
+ * @param msg  the text
+ */
+void prog_error(const char *msg);
+
 #endif

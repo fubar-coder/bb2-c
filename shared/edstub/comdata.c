@@ -178,7 +178,7 @@ void ezfreq_c(struct regs *r)
 
 void error_c(struct regs *r)
 {
-    ed_error((const char *)r->a[0]);
+    edstub_error((const char *)r->a[0]);
 }
 
 /* comdata+102: d0.w bar, d1.w column */

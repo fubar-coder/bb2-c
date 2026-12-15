@@ -11,6 +11,7 @@
  */
 #include "ted.h"
 #include "compui/compui.h"
+#include "progmain.h"
 
 /* ================================================ the editor's data */
 
@@ -33,6 +34,15 @@ struct Window *ed_reqwindow(void)
 }
 
 /* ================================================ the events */
+
+/* comdata+12 error: the requester of host_message (incmsg_ed.c).  Fixed
+   (#1008): its window that cannot be opened is the out of memory alert, and
+   the compiler goes on */
+void prog_error(const char *msg)
+{
+    if (!errortry(msg))
+        doalert();
+}
 
 /* comdata+72 pointeron, +76 sleepon */
 void host_phase(UWORD phase)
@@ -93,14 +103,6 @@ LONG ed_getinput2(WORD *gadget)
 
     *gadget = (WORD)id;
     return kind;
-}
-
-/* comdata+12 error.  Fixed (#1008): its window that cannot be opened is
-   the out of memory alert, and the compiler goes on */
-void ed_error(const char *msg)
-{
-    if (!errortry(msg))
-        doalert();
 }
 
 /* comdata+24 ezfreq: the full name, NULL for cancel */
