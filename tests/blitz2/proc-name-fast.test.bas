@@ -1,5 +1,5 @@
 ; proc-name-fast - FAST is not a word of a procedure's definition (it is
-; AB3 mode's, spec ab3-compat/procedures): a procedure may have the name
+; AmiBlitz3's): a procedure may have the name
 ; FAST.
 !TestBatchInit
   zo$=""
