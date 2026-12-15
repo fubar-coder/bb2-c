@@ -859,17 +859,17 @@ void freeallox(void)
    (blitz2.s:1384) with the Macro Buffer of then (8192), so an .xtra or
    the Compiler Options requester changes macrolen but not the buffer.
    Called where the other option-sized buffers follow the options
-   (makeiallox in loadxtra and optsdone), outside of a compile: no macro
-   text is in the buffer then.  The limit of a macro's text (macputb) is
-   macrolen; at least MACROMIN bytes are allocated, because doincbin's
+   (makeiallox in loadxtra and optsdone, b2_setoptions), outside of a
+   compile: no macro text is in the buffer then.  The limit of a macro's
+   text (macputb) is macrolen; at least MACROMIN bytes are allocated, because doincbin's
    FileInfoBlock and the parameters of a macro call (unchecked, #4) use
    the buffer too, as with the original's fixed 8192.  If the new buffer
    cannot be allocated the old one and its limit stay, macrolen keeps the
    user's value, and the out of memory notice is made pending (fixed
    #1176: it failed silently; nomemnote, shown where blitz2 returns to the
-   editor: b2_loadxtra, b2_menu for optsdone).  The next change of the
-   options tries again; at the start there is no old buffer and blitz2
-   gives up. */
+   editor: b2_loadxtra, b2_menu for the options requester).  The next
+   change of the options tries again; at the start there is no old buffer
+   and blitz2 gives up. */
 #define MACROMIN 8192                   /* the Macro Buffer's default */
 
 BOOL makemacbuff(void)
@@ -1600,16 +1600,17 @@ void loadres(void)
     errjmp = olderr;    /* DIFF: asm left errstack/errcont pointing here */
 }
 
-/* blitz2.s:4577 runerropts */
-void runerropts(void)
+/* blitz2.s:4577 runerropts - o: the copy of the options the options
+   requester edits */
+void runerropts(struct b2options *o)
 {
-    UWORD warnings = b2opts.warnings;
+    UWORD warnings = o->warnings;
     WORD id;
 
-    optreq2ga1.Flags = b2opts.autorun;
-    optreq2ga2.Flags = b2opts.intcheck;
-    optreq2ga3.Flags = b2opts.asmcheck;
-    optreq2ga4.Flags = b2opts.ovfcheck;
+    optreq2ga1.Flags = o->autorun;
+    optreq2ga2.Flags = o->intcheck;
+    optreq2ga3.Flags = o->asmcheck;
+    optreq2ga4.Flags = o->ovfcheck;
     warnopt_text(warnings);
     if (!ed_openreq(&optreq2))  /* Fixed (#1008): could not, TED's alert */
         return;
@@ -1627,11 +1628,11 @@ void runerropts(void)
     }
     if (id != 8)
         return;                         /* cancel: the options stay */
-    b2opts.autorun = optreq2ga1.Flags;
-    b2opts.intcheck = optreq2ga2.Flags;
-    b2opts.asmcheck = optreq2ga3.Flags;
-    b2opts.ovfcheck = optreq2ga4.Flags;
-    b2opts.warnings = warnings;
+    o->autorun = optreq2ga1.Flags;
+    o->intcheck = optreq2ga2.Flags;
+    o->asmcheck = optreq2ga3.Flags;
+    o->ovfcheck = optreq2ga4.Flags;
+    o->warnings = warnings;
 }
 
 /* =========================================================== assembler */

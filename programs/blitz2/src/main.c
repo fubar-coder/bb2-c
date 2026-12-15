@@ -835,9 +835,11 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 /* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
    line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
    memory as the status */
+struct b2 *menuinst;
+
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD *ret)
 {
-    (void)h;
+    menuinst = h;
     b2firstitem = first;
     b2numlines = n;
     linenumat = -1;

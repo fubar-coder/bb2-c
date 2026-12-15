@@ -16,7 +16,8 @@
  *     b2_ready(h, debugger)             the panic signal, whether
  *                                       defaultdbug may be loaded
  *     the editor's main loop            the host's, with b2_menu,
- *                                       b2_loadxtra, b2_savextra
+ *                                       b2_loadxtra, b2_savextra,
+ *                                       b2_options, b2_setoptions
  *     the editor's teardown             the host's
  *     b2_destroy(h)                     the compiler's cleanup
  *
@@ -211,6 +212,64 @@ WORD b2_destroy(struct b2 *h);
  */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
                  UWORD *menuret);
+
+/**
+ * @brief The compiler's options as they are now (those of the start:
+ *        b2_create).
+ * @param h  the instance
+ * @return the options, the compiler's own: a host copies them, changes
+ *         its copy and hands it over with b2_setoptions
+ */
+const struct b2options *b2_options(struct b2 *h);
+
+/** @brief What b2_setoptions is to apply besides the options themselves. */
+enum {
+    B2SET_BUFFERS = 1,                  /* bufsize: new buffers */
+    B2SET_RESIDENTS = 2                 /* residents: load them again */
+};
+
+/**
+ * @brief Sets the compiler's options (blitz2.s optsdone).
+ *
+ * With B2SET_BUFFERS the object buffers and the macro buffer are
+ * allocated in the new sizes, then with B2SET_RESIDENTS the residents are
+ * unloaded and those of the options loaded (their errors are shown).
+ * Not during a compile and not while the compiled program runs.
+ *
+ * @param h     the instance
+ * @param opts  the options; the seg of a resident is ignored, the
+ *              compiler keeps its own
+ * @param what  B2SET_* for what has changed, 0 for neither
+ * @return B2_NOMEM if a buffer or a resident could not be allocated (#336,
+ *         #1176); the options are set nevertheless
+ */
+B2STATUS b2_setoptions(struct b2 *h, const struct b2options *opts, UWORD what);
+
+/**
+ * @brief The number of library objects with a maximum (Object Maximums).
+ * @param h  the instance
+ * @return the number; their indexes are 0 to it - 1, in the order of the
+ *         libraries
+ */
+WORD b2_libmaxs(struct b2 *h);
+
+/**
+ * @brief The maximum of a library object.
+ * @param h    the instance
+ * @param n    the object's index
+ * @param max  its maximum
+ * @return the object's name ("Screen"); NULL if there is no object n
+ */
+const char *b2_libmax(struct b2 *h, WORD n, UWORD *max);
+
+/**
+ * @brief Sets the maximum of a library object, for the next compile; no
+ *        part of struct b2options and not reset by b2_setoptions.
+ * @param h    the instance
+ * @param n    the object's index (nothing happens if there is none)
+ * @param max  the new maximum
+ */
+void b2_setlibmax(struct b2 *h, WORD n, UWORD max);
 
 /**
  * @brief Loads the compiler's settings from an .xtra file (blitz2.s

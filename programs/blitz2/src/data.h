@@ -42,7 +42,6 @@ extern struct label *lastrescon;        /* = (struct label *)&firstlabel */
 extern struct macro *lastresmac;        /* = (struct macro *)&firstmacro */
 extern struct type  *lastrestype;       /* = (struct type *)&firsttype (= &stringtype) */
 extern WORD  rescnt;                    /* 14679 # residents */
-extern struct b2resident *resat;        /* 14681 top visible resident in optreq (=resbuff) */
 extern WORD  linedone;                  /* 14682 */
 extern ULONG dirpcat;                   /* 14683 direct mode pc */
 extern WORD  diropt;                    /* 14684 */
@@ -214,8 +213,9 @@ extern FAR_BSS struct b2options b2opts;
 void optsdefault(void);                 /* the options of the start (b2_create) */
 
 /* The gadgets of the option requesters.  DIFF: in the asm their Flags and
- * LongInts are the options; here the requesters copy the options to them
- * before they open and back when they end (not for CANCEL):
+ * LongInts are the options; here the requesters take a copy of the options,
+ * fill the gadgets from it before they open, read them back when they end
+ * and hand the copy over with b2_setoptions (not for CANCEL):
  *   optreqga1..6 bufsize
  *   optreqga9  icon, its low byte
  *   optreqga10 runerrors (click -> runerropts)
@@ -264,13 +264,9 @@ BOOL optreqprep(void);                  /* options.src: chip copy of arrow image
 void optreqdone(void);                  /* options.src: free it */
 
 /* 15345/15412 loadxtra, savextra: b2_loadxtra and b2_savextra
-   (b2api.h), called by the editor */
+   (b2api.h), called by the editor; 15592 optsdone: b2_setoptions */
 void b2menu4(void);                       /* 15456 menu: compiler options */
 void menu4c(void);                      /* 15483 (menu4 fallthrough) */
-/* 15592 gadget 17 ok / 18 -> menu0 / 19 -> menu1; allchg/reschg: menu4c's
-   change flags (asm globals) */
-void optsdone(UWORD gadget, WORD allchg, WORD reschg);
-void menu4canc(void);                   /* 15612 restore snapshot */
 void newres(void);                      /* 15627 */
 void makeres(void);                     /* 15637 */
 void makemax(WORD maxat);               /* 15662 */
