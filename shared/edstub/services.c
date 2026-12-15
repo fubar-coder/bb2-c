@@ -368,8 +368,6 @@ void ed_closeio(void)
 }
 
 int edstub_busy;
-void ed_pointeron(void) { edstub_busy = 0; }
-void ed_sleepon(void) { edstub_busy = 1; }
 ULONG ed_actgad(struct Gadget *g) { (void)g; return 1; }    /* ActivateGadget() TRUE */
 
 void ed_tokone(UBYTE *line)
@@ -624,7 +622,7 @@ int edstub_set_bitmap(UWORD mul, ULONG guard)
 }
 
 /* the progress call: toggled as the original XORs */
-void ed_progress(UWORD bar, UWORD col)
+void host_progress(UWORD bar, UWORD col)
 {
     progcalls++;
     if (bar > 3 || col >= bmapmul || col >= PROGCOLS) {

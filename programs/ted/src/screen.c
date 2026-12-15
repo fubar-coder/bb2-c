@@ -932,6 +932,13 @@ void calcphys(UBYTE **p0, UBYTE **p1)
     *p1 = bitmaps[1] + scloc + (WORD)cursx;
 }
 
+/* Not in ted.s: the width of the progress bar for the compile, the
+   columns of the window without 7 (blitz2.s:1927-1931, riteend) */
+UWORD progresscols(void)
+{
+    return (UWORD)(((UWORD)mywindow2->Width >> 3) - 7);
+}
+
 /* Not in ted.s: the progress call of blitz2-c (comdata+102, #980).  The
    original compiler XORs the byte `column` of plane 0 in pixel row `bar`
    and in row 9 - bar itself (main bar 0: rows 0 and 9; include levels 1

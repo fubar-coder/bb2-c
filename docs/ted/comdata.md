@@ -45,7 +45,7 @@ registers and flags; "Used by blitz2" is what the call sites in
 | 24 | `ezfreq` 3502 | a0 path, a1 name, a2 title | d0 = name/0, Z=1 on 0 (requester ends with `move.l`), a3 = `reqstruct+12` (address; filerequest+36 saves d1-a6) | Z (`beq`), d0 (1526, 1564, 4127) | `ed_ezfreq` |
 | 28 | `refgads` 2629 | a0 gadget, d0.l count | `jmp refreshglist`: d0/d1/a0/a1 destroyed, a1 = req_window, a2 = 0, a6 = IntuitionBase | nothing; 15510/15628 call three times via a5 (preserved) | `ed_refgads` |
 | 32 | `getinput2` 5833 | – | nothing there: d7 = 0, Z=1; otherwise like `getinput` (Z=0 if understood) | d7.l (`tst.l d7`), d6.w (2832, 15187) | `ed_getinput2` |
-| 36 | data `combitmap` | | | the bitplane of the progress bar | – (the compiler draws no bar itself, `ed_progress`) |
+| 36 | data `combitmap` | | | the bitplane of the progress bar | – (the compiler draws no bar itself, `host_progress`) |
 | 40 | data `myscreen` | | | | `ed_screen` |
 | 44 | data `extint` | | IntuitionBase | `int` | `IntuitionBase` (one, TED's) |
 | 48 | `colors` 4940 | – | destroyed | – | – |
@@ -54,9 +54,9 @@ registers and flags; "Used by blitz2" is what the call sites in
 | 60 | `openio` 2548 | – | failure: d0 = 0, Z=1; success: d0 and CCR of `WBenchToFront`, a6 = IntuitionBase | nothing (1697) | `ed_openio` |
 | 64 | `closeio` 2597 | – | destroyed | nothing (1722) | `ed_closeio` |
 | 68 | `actgad` 2409 | a0 gadget | d0 = `ActivateGadget` result | nothing (15176) | `ed_actgad` |
-| 72 | `pointeron` 209 | – | saves a0-a1/d0-d3/a6 | – (blitz2 1490 `jmp`) | `ed_pointeron` |
-| 76 | `sleepon` 223 | – | saves a0-a1/d0-d3/a6; the path "already active" destroys a0/d0 via `makemenus` | – (1494) | `ed_sleepon` |
-| 80 | data `mywindow2` | | | | `ed_window` |
+| 72 | `pointeron` 209 | – | saves a0-a1/d0-d3/a6 | – (blitz2 1490 `jmp`) | `host_phase` (`B2PHASE_END`) |
+| 76 | `sleepon` 223 | – | saves a0-a1/d0-d3/a6; the path "already active" destroys a0/d0 via `makemenus` | – (1494) | `host_phase` (`B2PHASE_LOADING`, `B2PHASE_PASS`) |
+| 80 | data `mywindow2` | | | | `ed_window`; the width for the progress bar: the argument `columns` of `b2_menu` and `b2_writeexe` |
 | 84 | data (gadget address) | | | | – |
 | 88 | `extalloc` 3049 | d0 size, d1 flags, a6 of the caller (`jsr allocmem(a6)`) | d0 = memory, Z=0; failure: `closereq` + `outmem` (does not return) | d0 (`doallocmem` 3379 = `jmp`) | – (the port's compiler allocates itself) |
 | 92 | data `bmapmul` | | bytes per bitplane row | 1939, 2546 | – |
@@ -68,7 +68,7 @@ has two of its own for tests of the original compilers:
 * 98 the marker `'TEDp'` ($54454470) and 102 `progress`
   (`edstub_set_progress`, job option `progress=on`; `d0.w` the bar, `d1.w`
   the byte column). An original compiler does not read them (#980, the racing
-  stripe). The port's compiler calls `ed_progress` (b2host.h) in every
+  stripe). The port's compiler calls `host_progress` (b2host.h) in every
   host; TED draws the cell in plane 0 of its screen
   (`programs/ted/src/screen.c`), the headless host writes it to its log
   (`shared/edstub/services.c`).

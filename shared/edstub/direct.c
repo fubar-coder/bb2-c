@@ -13,6 +13,7 @@
 #include <setjmp.h>
 #include <string.h>
 #include <exec/types.h>
+#include <intuition/intuition.h>
 #include "b2api.h"
 #include "edstub.h"
 #include "progmain.h"
@@ -55,7 +56,7 @@ int edstub_session(ULONG stack, BOOL debugger, const char *file)
     if (edstub_keephelp)
         b2_keephelp(b2h, TRUE);         /* the test option (edstub.h) */
     nomem(b2_load(b2h));                /* no version requester */
-    ed_pointeron();
+    edstub_busy = 0;
     b2_ready(b2h, debugger);
     /* the editor's main loop: the program's main */
     if (!setjmp(mainjmp))
@@ -79,13 +80,19 @@ void edstub_abort(void)
     longjmp(mainjmp, 1);
 }
 
-/* no announcement: the compiler always calls ed_progress */
+/* the pointer (b2host.h) */
+void host_phase(UWORD phase)
+{
+    edstub_busy = phase != B2PHASE_END;
+}
+
+/* no announcement: the compiler always calls host_progress */
 void edstub_set_progress(int on)
 {
     (void)on;
 }
 
-/* the compiler does not use the bitmap: ed_progress draws into it */
+/* the compiler does not use the bitmap: host_progress draws into it */
 void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
 {
     (void)bitmap;
@@ -101,18 +108,19 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
 {
     UWORD ret = (UWORD)-1;
+    UWORD columns = (UWORD)(((UWORD)ed_window()->Width >> 3) - 7);  /* as TED */
     char *name;
 
     if (item == 2) {                    /* CREATE EXECUTABLE */
         name = ed_ezfreq(NULL, NULL, "Name of Executable to create");
         if (name)
-            nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, &ret));
+            nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, columns, &ret));
     } else if (item == 4) {             /* CREATE RESIDENT */
         if (b2_hasresident(b2h)
             && (name = ed_ezfreq(NULL, NULL, "Name of Resident File to Create")))
             nomem(b2_writeresident(b2h, name));
     } else
-        nomem(b2_menu(b2h, item, (struct editem *)first, numlines, &ret));
+        nomem(b2_menu(b2h, item, (struct editem *)first, numlines, columns, &ret));
     return (WORD)ret;
 }
 

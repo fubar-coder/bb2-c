@@ -32,6 +32,23 @@ struct Window *ed_reqwindow(void)
     return req_window;
 }
 
+/* ================================================ the events */
+
+/* comdata+72 pointeron, +76 sleepon */
+void host_phase(UWORD phase)
+{
+    if (phase == B2PHASE_END)
+        pointeron();
+    else
+        sleepon();
+}
+
+/* comdata+102 (TED-C, #980) */
+void host_progress(UWORD bar, UWORD column)
+{
+    progress(bar, column);
+}
+
 /* ================================================ the services */
 
 /* comdata-8 screenclose */
@@ -132,22 +149,4 @@ void ed_openio(void)
 void ed_closeio(void)
 {
     closeio();
-}
-
-/* comdata+72 pointeron */
-void ed_pointeron(void)
-{
-    pointeron();
-}
-
-/* comdata+76 sleepon */
-void ed_sleepon(void)
-{
-    sleepon();
-}
-
-/* comdata+102 (TED-C, #980): a cell of the progress bar */
-void ed_progress(UWORD bar, UWORD column)
-{
-    progress(bar, column);
 }

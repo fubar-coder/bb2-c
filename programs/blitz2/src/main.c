@@ -521,7 +521,7 @@ B2STATUS b2_load(struct b2 *h)
     /* @1405 */
     b2returncode = 0;
     /* @1411: the version requester is the host's and open */
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     linenumat = -1;
     makelibs();
     loadlibs();
@@ -799,11 +799,13 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 
 /* ================================================== menu handler */
 
-/* the source of the editor, for a compile (blitz2.s:1498 menu) */
-static void setsource(struct editem *first, UWORD n)
+/* the source of the editor and the width of its progress bar, for a
+   compile (blitz2.s:1498 menu) */
+static void setsource(struct editem *first, UWORD n, UWORD columns)
 {
     b2firstitem = first;
     b2numlines = n;
+    riteend = columns;
     linenumat = -1;
     menuret = -1;
 }
@@ -811,10 +813,11 @@ static void setsource(struct editem *first, UWORD n)
 /* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
    line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
    memory as the status */
-B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD *ret)
+B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD columns,
+                 UWORD *ret)
 {
     (void)h;
-    setsource(first, n);
+    setsource(first, n, columns);
     if (menuadds[item])
         menuadds[item]();
     *ret = (UWORD)menuret;
@@ -846,7 +849,7 @@ void loaddmod(const char *name)
     BPTR seg;
 
     dname2 = name;
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     errjmp = &jb;                       /* errstack=a7, errcont=nodload */
     if (setjmp(jb)) {
         errjmp = olderr;
@@ -860,7 +863,7 @@ void loaddmod(const char *name)
         UnLoadSeg(dseg);
     /* Fixed (#23): the busy pointer goes off without an old dseg too
        (blitz2.s calls pointeron only after UnLoadSeg) */
-    ed_pointeron();
+    host_phase(B2PHASE_END);
     dseg = seg;
     errjmp = olderr;                    /* DIFF: asm never restored errstack */
     nodload();
@@ -878,12 +881,13 @@ void dloaderr(void)
 }
 
 /* blitz2.s:1556 menu1 - compile/save; the host has asked for the name */
-B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD n, UWORD *ret)
+B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD n, UWORD columns,
+                     UWORD *ret)
 {
     UWORD saved;
 
     (void)h;
-    setsource(first, n);
+    setsource(first, n, columns);
     makeexec = -1;
     saved = b2opts.smallest;
     b2opts.smallest |= B2OPT_ON;        /* make small! (bset #7,+13) */
@@ -1123,11 +1127,11 @@ ULONG acidlibs;                         /* 1776 */
    loadlibs are those of the start (b2_load), the userlibs included. */
 void menu8(void)
 {
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     freelibs();
     makelibs();
     loadlibs();
-    ed_pointeron();
+    host_phase(B2PHASE_END);            /* pointeron */
 }
 
 /* blitz2.s:1784 checklib - size of file `name`, 0 if it can't be locked */

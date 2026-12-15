@@ -137,8 +137,8 @@ void tokall_c(struct regs *r) { (void)r; ed_tokall(); }
 void refgads_c(struct regs *r) { ed_refgads((struct Gadget *)r->a[0], (WORD)r->d[0]); }
 void openio_c(struct regs *r) { (void)r; ed_openio(); }
 void closeio_c(struct regs *r) { (void)r; ed_closeio(); }
-void pointeron_c(struct regs *r) { (void)r; ed_pointeron(); }
-void sleepon_c(struct regs *r) { (void)r; ed_sleepon(); }
+void pointeron_c(struct regs *r) { (void)r; edstub_busy = 0; }
+void sleepon_c(struct regs *r) { (void)r; edstub_busy = 1; }
 void actgad_c(struct regs *r) { r->d[0] = ed_actgad((struct Gadget *)r->a[0]); }
 void tokone_c(struct regs *r) { ed_tokone((UBYTE *)r->a[0]); }
 void closereq_c(struct regs *r) { (void)r; ed_closereq(); }
@@ -184,7 +184,7 @@ void error_c(struct regs *r)
 /* comdata+102: d0.w bar, d1.w column */
 void progress_c(struct regs *r)
 {
-    ed_progress((UWORD)r->d[0], (UWORD)r->d[1]);
+    host_progress((UWORD)r->d[0], (UWORD)r->d[1]);
 }
 
 /* extalloc: AllocMem; on failure log and abort (ted: outmem).  Only the

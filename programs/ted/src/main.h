@@ -66,7 +66,7 @@ BOOL mouseinit(void);
    survey-01 I.6) */
 void mousefinit(void);
 /* pointeron (ted.s:209), sleepon (ted.s:223): hooks.h - also the
-   compiler's ed_pointeron/ed_sleepon (b2host.h, host.c) */
+   compiler's phases (b2host.h host_phase, host.c) */
 /* ted.s:242 setpoint: SetPointer(a1 chip data, height d0) on req_window
    (if any) and mywindow, falls into makemenus */
 void setpoint(UWORD *data, WORD height);

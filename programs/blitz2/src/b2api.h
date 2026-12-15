@@ -164,7 +164,7 @@ struct b2 *b2_create(ULONG stack);
  *
  * A host with a version requester opens it directly before, as blitz2.s
  * does, and waits for its OK behind this call.  The mouse pointer is the
- * busy one afterwards (ed_sleepon).
+ * busy one afterwards (b2host.h B2PHASE_LOADING).
  *
  * @param h  the instance
  * @return B2_NOMEM if memory ran out (the start goes on without the
@@ -215,6 +215,8 @@ WORD b2_destroy(struct b2 *h);
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source
+ * @param columns   the width of the host's progress bar in cells
+ *                  (b2host.h host_progress)
  * @param menuret   the menu's return code (asm menuret): -1, or the line
  *                  of an error for the editor to show
  * @return B2_NOMEM if memory ran out during the item (a compile ended at
@@ -223,7 +225,7 @@ WORD b2_destroy(struct b2 *h);
  *         requester was shown for it
  */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
-                 UWORD *menuret);
+                 UWORD columns, UWORD *menuret);
 
 /**
  * @brief Compiles the source and writes the executable (CREATE EXECUTABLE,
@@ -239,11 +241,12 @@ B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
  *                  name is as before afterwards)
  * @param first     the editor's first line, as for b2_menu
  * @param numlines  the number of lines of the source
+ * @param columns   the width of the host's progress bar, as for b2_menu
  * @param menuret   -1, or the line of an error for the editor to show
  * @return B2_NOMEM as for b2_menu
  */
 B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD numlines,
-                     UWORD *menuret);
+                     UWORD columns, UWORD *menuret);
 
 /**
  * @brief Whether there is something to make a resident of: a macro, a type

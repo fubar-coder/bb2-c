@@ -222,7 +222,7 @@ void savefile(char *execname)
         return;
     }
 
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);            /* sleepon */
     anyerrs = -1;                           /* forces a recompile before Run */
     if (!nomemleft) {
         UBYTE *code = (UBYTE *)pcat;
@@ -354,7 +354,7 @@ void savefile(char *execname)
         }
         *end = 0;
     }
-    ed_pointeron();
+    host_phase(B2PHASE_END);                /* pointeron */
     errjmp = olderr;                        /* DIFF: see above */
 }
 
@@ -617,7 +617,7 @@ UWORD resloc(void)
 void err(const char *msg)
 {
     if (!dirmode) {
-        ed_pointeron();
+        host_phase(B2PHASE_END);        /* pointeron */
         if (!ezerr) {
             if (cfetchmode)
                 libat = oldlibat;           /* fix up lib thing. */

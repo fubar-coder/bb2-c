@@ -28,7 +28,8 @@ B2STATUS createexe(UWORD *ret)
 
     if (!name)
         return B2_OK;
-    return b2_writeexe(tedb2, name, (struct editem *)firstitem, numlines, ret);
+    return b2_writeexe(tedb2, name, (struct editem *)firstitem, numlines,
+                       progresscols(), ret);
 }
 
 B2STATUS createres(void)

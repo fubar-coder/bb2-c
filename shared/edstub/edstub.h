@@ -124,7 +124,7 @@ void edstub_abort(void) __attribute__((noreturn));
  *
  * The comdata binding announces it (comdata+98 = 'TEDp') or not (0); the
  * direct binding has no announcement, its compiler always calls
- * ed_progress (no effect).
+ * host_progress (no effect).
  */
 void edstub_set_progress(int on);
 
@@ -266,7 +266,7 @@ int edstub_set_log(const char *path);
 
 /**
  * @brief The busy pointer: sleepon sets it (1), pointeron clears it (ted.s:
- *        the window pointer); the frame shows nothing, it only keeps the
+ *        the window pointer; with the direct binding host_phase does); the frame shows nothing, it only keeps the
  *        state.
  */
 extern int edstub_busy;
@@ -278,7 +278,7 @@ void edstub_reset_requests(void);
  * @name The racing stripe (#980)
  * The compiler's progress bar.  The original compiler XORs it into the
  * editor's bitmap (comdata+36, rows 0 to 9, comdata+92 bytes per row);
- * blitz2-c reports its cells through TED-C's progress call (ed_progress;
+ * blitz2-c reports its cells through TED-C's progress call (host_progress;
  * through the comdata binding comdata+98 marker 'TEDp', +102 entry: d0
  * bar, d1 byte column).  By default the frame has a bitmap of 80 bytes
  * per row.
