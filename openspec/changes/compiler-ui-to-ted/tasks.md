@@ -18,9 +18,9 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 
 ## 3. Simple dialogs to TED
 
-- [ ] 3.1 Compiler Options, runtime options and CLI argument to `programs/ted/src/compui/` (D8), the arrow images before `b2_create` (D7); verify the scripts of 1.1 and 1.2
-- [ ] 3.2 Move the port's check of #8 to a TED script with `inject`; verify it passes, and fails with the check of the allocation taken out
-- [ ] 3.3 Version requester to TED, the version as data from the compiler; verify `ted-outmem-blitz2-init-verreq` and the start scripts
+- [x] 3.1 Compiler Options, runtime options and CLI argument to `programs/ted/src/compui/` (D8), the arrow images before `b2_create` (D7); verify the scripts of 1.1 and 1.2
+- [x] 3.2 Move the port's check of #8 to a TED script with `inject`; verify it passes, and fails with the check of the allocation taken out
+- [x] 3.3 Version requester to TED, the version as data from the compiler; verify `ted-outmem-blitz2-init-verreq` and the start scripts
 
 ## 4. File names from TED
 

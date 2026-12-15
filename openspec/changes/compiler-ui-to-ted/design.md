@@ -113,6 +113,13 @@ requester opens directly before `b2_load`. The headless programs lose the
 arrow images. The test of #8 (`compiler-optreqprep-allocmem`) runs in such
 a program, so the port's check of #8 moves to a TED script.
 
+The host switches the mouse pointer back to the normal one and waits for the
+OK of its version requester between `b2_load` and `b2_ready`; `b2_ready` no
+longer does either. The headless programs show no version requester, so the
+two lines about it at the start of their logs are gone. Until group 9
+`extmenu` in TED (`edit.c`) sends the items 3 (Compiler Options) and 6 (CLI
+argument) to TED's dialogs and all others to `b2_menu`.
+
 ### D8 Where the code goes in TED
 `programs/ted/src/compui/`: one file per dialog with its layout and loop,
 `compmenu.c` for the menu. The layouts are moved unchanged, with their
