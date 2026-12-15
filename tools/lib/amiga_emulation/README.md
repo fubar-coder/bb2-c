@@ -222,6 +222,10 @@ the machine as fast as it can. `AMIGA_EMULATION_SNAPSHOT=0` in the environment
   every time (a cold boot costs 0.5 to 3 s more than a restore) and never
   pushes the snapshots of the shared ones out of the slots. A test run
   again within 10 minutes counts as shared and gets its snapshot.
+* **A session with a graphics card** (a change `gfxcard_size=`, so also
+  `amiga_emulation_rtg`) always boots cold: a snapshot does not hold the state of
+  the card (after a restore `uaegfx.card` is missing, or the first program that
+  ends takes a line F exception in the ROM of the UAE).
 * **The job** (`SNAP:job.script`) writes a file to `TEST:` and deletes
   it again, then (only if that worked) writes `SNAP:started`, sets the clock
   (`SetClock LOAD`; on the A500 machines a `DATE` line with the host's

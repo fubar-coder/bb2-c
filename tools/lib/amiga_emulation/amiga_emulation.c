@@ -2107,6 +2107,20 @@ static int snap_date_from_host(const struct amiga_emulation_params *p)
     return m && m->template_text == a500_uae;
 }
 
+/* a graphics card (gfxcard_size=): its state is not in a snapshot - after a
+   restore uaegfx.card is missing, or the first program that ends takes a
+   line F exception in the ROM of the UAE - so such a session boots cold */
+static int has_card(const struct amiga_emulation_params *p)
+{
+    size_t i;
+    int card = 0;
+
+    for (i = 0; i < p->nchanges; i++)
+        if (!strcmp(p->changes[i].key, "gfxcard_size"))
+            card = p->changes[i].value && strcmp(p->changes[i].value, "0");
+    return card;
+}
+
 struct amiga_emulation *amiga_emulation_start(const struct amiga_emulation_params *p,
                                               char *err, size_t errlen)
 {
@@ -2224,7 +2238,7 @@ struct amiga_emulation *amiga_emulation_start(const struct amiga_emulation_param
     e->amiberry = p->amiberry ? p->amiberry : "amiberry";
     e->visible = p->visible || env_on("AMIGA_EMULATION_VISIBLE");
     e->log_on = p->log || env_on("AMIGA_EMULATION_LOG");
-    if (!p->cold && snapshot_wanted() && slot_index >= 0) {
+    if (!p->cold && !has_card(p) && snapshot_wanted() && slot_index >= 0) {
         char *scfg = NULL;
 
         e->date_from_host = snap_date_from_host(p);

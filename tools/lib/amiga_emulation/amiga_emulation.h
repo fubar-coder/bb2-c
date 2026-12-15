@@ -170,7 +170,9 @@ struct amiga_emulation_params {
     const char *emulation_dir;  /* NULL: $AMIGA_EMULATION_DIR, else built in */
     const char *work_dir;       /* NULL: new directory under $TMPDIR, removed by free */
     const char *amiberry;       /* NULL: "amiberry" from PATH */
-    int cold;                   /* always boot, no snapshot (below) */
+    int cold;                   /* always boot, no snapshot (below); so does a
+                                   session with a graphics card (a change
+                                   gfxcard_size=), whose state no snapshot has */
     unsigned hang_after;        /* 0: off.  Seconds a started job may be silent (the
                                    hang check): no change of any file in TEST: and
                                    the writable mounts (created, removed, written,
