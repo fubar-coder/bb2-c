@@ -95,11 +95,24 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
 /* ---------------------------------------------------------------------
  * the compiler's calls
  * ------------------------------------------------------------------- */
+/* the items of the COMPILER menu that ask for a file name go to the calls
+   with the name, which is the answer of the program's hook (ed_ezfreq,
+   with the titles of the requesters); the other items are b2_menu's */
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
 {
-    UWORD ret;
+    UWORD ret = (UWORD)-1;
+    char *name;
 
-    nomem(b2_menu(b2h, item, (struct editem *)first, numlines, &ret));
+    if (item == 2) {                    /* CREATE EXECUTABLE */
+        name = ed_ezfreq(NULL, NULL, "Name of Executable to create");
+        if (name)
+            nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, &ret));
+    } else if (item == 4) {             /* CREATE RESIDENT */
+        if (b2_hasresident(b2h)
+            && (name = ed_ezfreq(NULL, NULL, "Name of Resident File to Create")))
+            nomem(b2_writeresident(b2h, name));
+    } else
+        nomem(b2_menu(b2h, item, (struct editem *)first, numlines, &ret));
     return (WORD)ret;
 }
 

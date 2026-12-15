@@ -207,8 +207,8 @@ void execerr(void)
 
 /* blitz2.s:6800 savefile - make all abs refs pcat relative, write the
    executable (hunk header, code, reloc32, symbols, end) and the icon.
-   Assembled because cripple == 0. */
-void savefile(void)
+   Assembled because cripple == 0.  execname (1554): the file, b2_writeexe's. */
+void savefile(char *execname)
 {
     jmp_buf jb, *olderr = errjmp;
     BPTR fh;

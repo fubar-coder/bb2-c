@@ -20,6 +20,7 @@
  *     b2_ready(h, debugger)             the panic signal, whether
  *                                       defaultdbug may be loaded
  *     the editor's main loop            the host's, with b2_menu,
+ *                                       b2_writeexe, b2_writeresident,
  *                                       b2_loadxtra, b2_savextra,
  *                                       b2_options, b2_setoptions
  *     the editor's teardown             the host's
@@ -205,9 +206,10 @@ WORD b2_destroy(struct b2 *h);
  *
  * @param h         the instance
  * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
- *                  MODULE, the order of b2_menus); nothing happens for 3
- *                  (COMPILER OPTIONS) and 6 (CLI ARGUMENT), whose dialogs
- *                  are the host's
+ *                  MODULE, the order of b2_menus); nothing happens for 2
+ *                  (CREATE EXECUTABLE: b2_writeexe), 3 (COMPILER OPTIONS),
+ *                  4 (CREATE RESIDENT: b2_writeresident) and 6 (CLI
+ *                  ARGUMENT), whose dialogs are the host's
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source
@@ -220,6 +222,43 @@ WORD b2_destroy(struct b2 *h);
  */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
                  UWORD *menuret);
+
+/**
+ * @brief Compiles the source and writes the executable (CREATE EXECUTABLE,
+ *        blitz2.s menu1), with "make smallest code" whatever the options
+ *        say, and its icon if they ask for one.
+ *
+ * The name the user was asked for is an option (b2options.exepath and
+ * exename, stored in an .xtra), which the host sets with b2_setoptions.
+ *
+ * @param h         the instance
+ * @param name      the executable's full name; its buffer has room for
+ *                  ".info" behind it (the icon's name is made there, the
+ *                  name is as before afterwards)
+ * @param first     the editor's first line, as for b2_menu
+ * @param numlines  the number of lines of the source
+ * @param menuret   -1, or the line of an error for the editor to show
+ * @return B2_NOMEM as for b2_menu
+ */
+B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD numlines,
+                     UWORD *menuret);
+
+/**
+ * @brief Whether there is something to make a resident of: a macro, a type
+ *        or a constant of the last compile or of the residents loaded.
+ * @param h  the instance
+ * @return FALSE: CREATE RESIDENT does nothing, the host asks for no name
+ */
+BOOL b2_hasresident(struct b2 *h);
+
+/**
+ * @brief Writes the macros, types and constants as a resident (CREATE
+ *        RESIDENT, blitz2.s menu5).
+ * @param h     the instance
+ * @param name  the file; nothing happens if it cannot be created
+ * @return B2_NOMEM as for b2_menu
+ */
+B2STATUS b2_writeresident(struct b2 *h, const char *name);
 
 /**
  * @brief The compiler's options as they are now (those of the start:

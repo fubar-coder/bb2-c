@@ -125,13 +125,24 @@ void extmenu(UWORD code)
         return;                                 /* .skip */
     /* temporary, until the whole COMPILER menu is TED's (change
        compiler-ui-to-ted, group 9): the items whose dialogs are TED's
-       already do not go to the compiler's menu; the Compiler Options may go
-       on with COMPILE AND RUN (0) or CREATE EXECUTABLE (2) */
+       already (2, 3, 4, 6) do not go to the compiler's menu; the Compiler
+       Options may go on with COMPILE AND RUN (0) or CREATE EXECUTABLE (2) */
     if (item == 3)
         st = compopts(&item);
-    else if (item == 6) {
+    switch (item) {
+    case 2:
+        if (createexe(&ret) == B2_NOMEM)
+            st = B2_NOMEM;
+        item = -1;
+        break;
+    case 4:
+        st = createres();
+        item = -1;
+        break;
+    case 6:
         st = cliarg();
         item = -1;
+        break;
     }
     /* lsr #4,d6; a5 = firstitem, d7 = numlines: the compiler's menu
        (b2api.h, the item, the first line and the number of lines; it

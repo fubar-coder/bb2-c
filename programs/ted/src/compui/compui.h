@@ -78,4 +78,15 @@ void runerropts(struct b2options *o);
  *  @return the status of b2_setoptions */
 B2STATUS cliarg(void);
 
+/** @brief CREATE EXECUTABLE (blitz2.s:1556 menu1): asks for the name, an
+ *         option of the compiler, then compiles and writes the executable.
+ *  @param ret  -1, or the line of an error (b2_writeexe)
+ *  @return the status of b2_writeexe, B2_OK after a cancel */
+B2STATUS createexe(UWORD *ret);
+
+/** @brief CREATE RESIDENT (blitz2.s:4105 menu5): asks for the name if there
+ *         is something to write, then writes the resident.
+ *  @return the status of b2_writeresident, B2_OK after a cancel */
+B2STATUS createres(void);
+
 #endif

@@ -81,11 +81,6 @@ static const ULONG divisors[10] = {
     1000000, 10000000, 100000000, 1000000000
 };
 
-/* blitz2.s:4098-4103 */
-char restext[] = "Name of Resident File to Create";
-char respath[192];
-char resname[192];
-
 /* blitz2.s:4212 hello - padding bytes for the resident file */
 char hello[4] = "ZAP";
 
@@ -1144,31 +1139,35 @@ static void resconsts(struct reswriter *w)
     }
 }
 
-/* blitz2.s:4105 menu5 - make resident! */
-void menu5(void)
+/* blitz2.s:4105 menu5 - make resident! up to the file requester: a macro, a
+   type or a constant */
+BOOL b2_hasresident(struct b2 *h)
 {
     struct label *l;
+
+    (void)h;
+    if (firstmacro || firsttype)
+        return TRUE;
+    for (l = firstlabel; l; l = l->next)
+        if ((ULONG)l->refs == 1)
+            return TRUE;
+    return FALSE;
+}
+
+/* blitz2.s:4127 menu5 - the rest; the host has asked for the name */
+B2STATUS b2_writeresident(struct b2 *h, const char *name)
+{
     struct offwalk w;
     uint32_t *o;
-    char *name;
     struct reswriter wr;
     BPTR fh;
     ULONG pad, aligned, hunksize;
 
-    if (!firstmacro && !firsttype) {
-        for (l = firstlabel; l; l = l->next)
-            if ((ULONG)l->refs == 1)
-                break;
-        if (!l)
-            return;
-    }
-    name = ed_ezfreq(respath, resname, restext);
-    if (!name)
-        return;
+    (void)h;
     /* O.K.... Now to create it */
-    fh = Open((STRPTR)name, 1006);
+    fh = Open((CONST_STRPTR)name, 1006);
     if (!fh)
-        return;
+        return B2_OK;
     wr.fh = fh;
     ed_sleepon();
     killoffs();
@@ -1197,6 +1196,7 @@ void menu5(void)
     Write(fh, &hunksize, 4);
     Close(fh);
     ed_pointeron();
+    return nomemstatus();
 }
 
 /* blitz2.s:4483 fixconsts.
