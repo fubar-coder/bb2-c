@@ -368,8 +368,9 @@ extern struct Requester nomemreq;     /* 753 "Not Enough Object Memory"
 
 /* ======================================================= globals */
 
-extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer,
-                                         string gadgets' undo buffer */
+extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer
+                                         (TED's string gadgets have its
+                                         undo buffer) */
 extern char libsdir[];                /* 750 "blitz2:userlibs/" */
 extern UWORD regat;                   /* 1266 register being used */
 extern UWORD typelen;                 /* 1267 NEWTYPE size being built */
