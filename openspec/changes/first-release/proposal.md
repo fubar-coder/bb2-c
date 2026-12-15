@@ -6,9 +6,8 @@ The port has no release: whoever wants blitz2 and TED must install the
 cross compiler and build the repository (`README.md`, "Building"). The
 user decided on 2026-12-05 to prepare a first release (decisions
 repository, `rounds/first-release/decisions.md`, entry "2026-12-05 Scope,
-content, packages, platforms, BUG(orig) markers"): everything except the
-AB3 mode and its variants; only what this repository builds without a
-fetch, since the goal is parity with the original Blitz Basic 2 2.10;
+content, packages, platforms, BUG(orig) markers"): only what this
+repository builds without a fetch, since the goal is parity with the original Blitz Basic 2 2.10;
 packages ADF and LHA. This change plans the parts that are decided and
 records the user's answers to the open questions (design.md, "Decisions of the user").
 
@@ -58,9 +57,7 @@ crash analyses": "Ja, das ist sinnvoll").
 - The release version is `2.10-c1`; `blitz2` and `ted` get a `$VER:` string
   with it (Q8; the programs change on purpose; whether `blitz2-compiler`
   gets one too is an open question, design.md).
-- Not in the release: `blitz2-ab3`, `ab3cli` and the AB3 library variants
-  (scope, rule (1) of the round; not built since `ab3-switch-off`); the
-  test program `tedstub-c` and the test libraries; nothing that
+- Not in the release: the test program `tedstub-c` and the test libraries; nothing that
   `cmake/fetch-originals.cmake` fetches, nor anything built from it (rule
   (2)); no file of the CD (system files, `help`, `help.dat`, icons,
   examples) and no Commodore program (the Installer).
@@ -152,6 +149,4 @@ No original bug is fixed here (rule 4 does not apply).
   the embed of compilerlib's unit table) and `programs/ted/CMakeLists.txt`
   with `coverage-ted-libs`; `tests/README.md`, the top-level
   `CMakeLists.txt`, `README.md` and `docs/structure.md` with several open
-  changes (own sections or lines). The release layout under
-  `blitz2:ab3libs/` that `ab3-libs-variant` leaves open is outside this
-  release (AB3 is out of scope).
+  changes (own sections or lines).

@@ -74,8 +74,8 @@ deliberately broken input SHALL show that the diagnostic is produced.
   expecting it passes
 
 #### Scenario: Tests that pass bad arguments on purpose
-- **WHEN** `test_tokenizer.cpp` and `test_xtra_ab3_binary.cpp` are built
-- **THEN** no warning appears, and they still check the refusal of the
+- **WHEN** `test_xtra_ab3_binary.cpp` is built
+- **THEN** no warning appears, and it still checks the refusal of the
   bad arguments
 
 ### Requirement: The host sanitizer configuration checks sizes at run time

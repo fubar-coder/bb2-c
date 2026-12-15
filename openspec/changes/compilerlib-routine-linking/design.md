@@ -335,8 +335,7 @@ Q2: "F2: Wie empfohlen"): no result changes in `all`, `bug-orig` and
   (the order is the coordinator's: round issues-2026-12, "2026-12-13
   After #1370: #1371 and the compilerlib trial").
 - Files that open changes also edit: `cmake/BlitzLibrary.cmake`
-  (`ab3-libs-variant`, paused; `coverage-ted-libs`), `tools/blitzlib/`
-  (`ab3-libs-variant`: another subcommand), `programs/blitz2/src/libcall.c`
+  (`coverage-ted-libs`), `programs/blitz2/src/libcall.c`
   (`console-break-option`: `makelsub3`, not `doajsr2`),
   `programs/blitz2/src/asmlibs.c` (`compiler-function-optimizer`: the
   inline assembler), `libs/tests/` (`coverage-ted-libs`: the loader of
@@ -384,8 +383,6 @@ Rating: `Point: no run-time cost of the moved routines — L1 Unlikely / I2 Medi
   tests (D5); the extension's first library with references between
   units is its first run, and its tests must run such calls.
   `Point: cross-unit code first run in the extension — L2 Possible / I2 Medium / E2 Reasoned → Plan` (a task of the extension, named here).
-- [AB3 mode links compilerlib too, its executables change unchecked] →
-  AB3 mode is suspended; named in the proposal.
 
 ## Migration Plan
 

@@ -30,16 +30,15 @@
    - *Alternative:* AmiBlitz3 v3.14.0 removed one level per pass and needed up to 10 passes. Reachability needs none extra.
 2. **Keep rules as roots, decided syntactically in pass 1.**
    - A procedure is a root when its body has `Data`, a constant or NewType or macro definition, an include or `INCBIN`, conditional compilation, `DEFTYPE`, or a global `Dim`.
-   - It is also a root when one of its labels is referenced from another context. That covers BASIC references (`Goto`/`Gosub`/`Restore`/`?label`, `SetErr`/`SetInt` targets, including AB3 mode's forward references with `OPTIMIZE 4`) and inline assembler references.
+   - It is also a root when one of its labels is referenced from another context. That covers BASIC references (`Goto`/`Gosub`/`Restore`/`?label`, `SetErr`/`SetInt` targets) and inline assembler references.
    - A root is kept with everything it calls.
    - Erring on the side of keeping is always allowed.
-3. **The same in both modes.** BB2 mode and AB3 mode share the code. The AB3 header key `FuncOptimize` stays a key that is read and written, but it does not switch the optimizer.
-4. **Errors.** A program with an error in an unreachable procedure still reports it: pass 1 compiles every procedure. Only the small pass skips.
+3. **Errors.** A program with an error in an unreachable procedure still reports it: pass 1 compiles every procedure. Only the small pass skips.
 5. **Debugger line info.** The skipped procedures have no code, so no line info. That is the same as for code that was never compiled. Runtime-error messages of kept code are unchanged.
 
 ## Risks / Trade-offs
 
-- **[A keep reason is missed, and a program compiles differently or reads other Data.]** → One test per keep rule, in both modes, compared with the result without "Make Smallest". The CD corpus and corpus_cd_ab3 are compiled both ways and the outputs compared.
+- **[A keep reason is missed, and a program compiles differently or reads other Data.]** → One test per keep rule, compared with the result without "Make Smallest". The CD corpus is compiled both ways and the outputs compared.
 - **[Pass 1 and the small pass see different sources]** (conditional compilation that depends on pass state). → A procedure with conditional compilation is a root.
 - **[Code addresses change and expose a layout-dependent bug in a program.]** → This is the same exposure "Make Smallest" already has. It is accepted.
 - **[Memory for the graph on large sources.]** → One node per procedure and one edge per distinct call; if memory runs out, keep everything, as AmiBlitz3 does.

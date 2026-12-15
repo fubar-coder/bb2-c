@@ -7,14 +7,14 @@
 
 ## 2. Stage 1: shared/
 
-- [ ] 2.1 Review by hand and annotate the headers of `shared/tokenizer`, `shared/xtra`, `shared/edstub`, `shared/ab3job` and `shared/filereq` (about 42 functions), using the probe's diff only as a candidate list; comment the numbers that are not lengths. Verify: builds without warnings, `prev_results` byte-identical.
+- [ ] 2.1 Review by hand and annotate the headers of `shared/xtra`, `shared/edstub`, `shared/cmdline` and `shared/filereq` (about 42 functions), using the probe's diff only as a candidate list; comment the numbers that are not lengths. Verify: builds without warnings, `prev_results` byte-identical.
 
 ## 3. Stage 1: tools/lib/
 
-- [ ] 3.1 Review and annotate the headers of the first half of `tools/lib/` (alphabetical, `ab3job` to `hunkcheck`). Verify: warning-free host build, `ctest --preset host` passes.
+- [ ] 3.1 Review and annotate the headers of the first half of `tools/lib/` (alphabetical, `amiga_emulation` to `hunkcheck`). Verify: warning-free host build, `ctest --preset host` passes.
 - [ ] 3.2 Review and annotate the second half (`libscmp` to `xtra`, including `teststats` and `vasmlisting`), applying the cases of design D5. Verify: as 3.1.
 - [ ] 3.3 Convert fixed-size parameters and fitting `[static N]`/VLA cases per D3, declaration and definition agreeing. Verify: a build with `-Warray-parameter=2 -Wvla-parameter` has no warning.
-- [ ] 3.4 Run the probe's warning flags once on the amiga and host builds. Verify: only the two known bad-argument tests warn before task 5.1.
+- [ ] 3.4 Run the probe's warning flags once on the amiga and host builds. Verify: only the known bad-argument test warns before task 5.1.
 
 ## 4. Host sanitizer configuration
 
@@ -23,7 +23,7 @@
 
 ## 5. Tests
 
-- [ ] 5.1 Rework `tools/tests/test_tokenizer.cpp:230` and `tools/tests/test_xtra_ab3_binary.cpp:118` per design D7 (no file-wide pragma). Verify: warning-free build, the tests still check the refusals.
+- [ ] 5.1 Rework `tools/tests/test_xtra_ab3_binary.cpp:118` per design D7 (no file-wide pragma). Verify: warning-free build, the tests still check the refusals.
 - [ ] 5.2 Add the compile-fail ctest: a snippet with an oversized length against a smaller array must fail with the diagnostic, a correct snippet must compile. Verify: temporarily removing the annotation of the used function makes the test fail (deliberately broken input); restore it.
 - [ ] 5.3 Add the HOST_SANITIZE-only run-time test: a run-time length larger than the buffer aborts in an annotated function; skipped (77) without the sanitizer configuration. Verify: passes with `-DHOST_SANITIZE=ON`, skipped otherwise.
 

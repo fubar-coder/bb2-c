@@ -9,21 +9,21 @@ Memory layouts the fast paths rely on:
 - A string variable or field holds the address of its characters (0 = no memory yet); -8 the allocated length, -4 the length, a 0 after the characters.
 - A string literal in the literal area (`pokedata1`): its length as a long, the bytes, a pad byte to even. The address of the bytes has the length at -4; the length is also known at compile time.
 
-AB3 mode links AmiBlitz3's binary libraries, including its strings1lib, strings2lib and strcomplib; compilerlib (library 64030) is the port's own and linked in both modes (`docs/ab3/variant.md`, the rows of #1178 and #1216). memlib's entries are at the same tokens in both modes.
+compilerlib (library 64030) is the port's own library.
 
-The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets ("reading A"), the routines rather than inline code ("Erstmal Funktion"), copy rather than move, the Select string copied once, function operands left out, both modes (D-058).
+The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets ("reading A"), the routines rather than inline code ("Erstmal Funktion"), copy rather than move, the Select string copied once, function operands left out.
 
 ## Goals / Non-Goals
 
-**Goals:** the forms of the proposal without the work area, each with the value of the general path; a host model and a bench loop per fast path (`compiler/fast-paths`); the same in BB2 and AB3 mode.
+**Goals:** the forms of the proposal without the work area, each with the value of the general path; a host model and a bench loop per fast path (`compiler/fast-paths`).
 
-**Non-Goals:** any change to strings1lib, strings2lib or strcomplib (they stay the original's interface for AB3's libraries and third-party code); a new string format; append, repeat, builder (proposal, "Not in scope").
+**Non-Goals:** any change to strings1lib, strings2lib or strcomplib (they stay the original's interface for third-party code); a new string format; append, repeat, builder (proposal, "Not in scope").
 
 ## Decisions
 
 ### 1. Routines in compilerlib, called with registers
 
-The new routines are entries of compilerlib from `$D61C` on (its header ends at `$D61B` today), not of strings2lib or strcomplib: in AB3 mode those libraries are AmiBlitz3's binaries and have no such entries. Alternatives: inline code (rejected by the user for now: about 40 to 60 bytes per assignment), new entries of strings2lib (missing in AB3 mode).
+The new routines are entries of compilerlib from `$D61C` on (its header ends at `$D61B` today), not of strings2lib or strcomplib. Alternatives: inline code (rejected by the user for now: about 40 to 60 bytes per assignment), new entries of strings2lib.
 
 Planned entries (names for the design; the exact registers in the tasks):
 
@@ -53,7 +53,7 @@ The intrinsics of `Len` and `Asc` (`compiler/intrinsics`) take a field path (New
 
 ### 6. Both modes
 
-Every fast path applies in BB2 and AB3 mode (D-058). AmiBlitz3's escapes are resolved when the literal is read, so a literal's bytes are final when the fast path uses them.
+A literal's bytes are final when the fast path uses them: the literal characters are resolved when the literal is read.
 
 ## Risks / Trade-offs
 

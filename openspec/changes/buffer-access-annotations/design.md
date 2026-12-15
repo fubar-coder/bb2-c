@@ -94,8 +94,7 @@ size through a `volatile` or a helper the compiler cannot see through;
 pass a correctly sized array and a size the function refuses by another
 route; a narrowly scoped `#pragma GCC diagnostic` push/pop around the
 single call only if neither works (not a file-wide pragma).
-`tokenizer_init(..., bk, 65537)` and `xtra_is_ab3_xtra(nullptr, 1200)` are
-the two cases. If the annotation cannot coexist with the test's intent,
+`xtra_is_ab3_xtra(nullptr, 1200)` is the one case. If the annotation cannot coexist with the test's intent,
 the test, not the contract, changes.
 
 **D8. Test of the checks.** A ctest compiles a small C snippet that calls

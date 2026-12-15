@@ -77,10 +77,8 @@ file format; units with token calls (`tokejsr`) into other libraries,
 init/finit, max-block or `!libfin` handlers, inline (`$A000`/`$A001`)
 code, or PC-relative references between units (compilerlib and the test
 library have none; the table check refuses them until an extension
-handles them); splitting the 48.16 division helpers off (design D2); AB3
-mode (suspended; it links compilerlib too, its executables are not
-checked until it is taken up again); the decision whether L7 is
-extended.
+handles them); splitting the 48.16 division helpers off (design D2); the
+decision whether L7 is extended.
 
 ## Capabilities
 
@@ -124,9 +122,8 @@ extended.
   section), `docs/development.md` (the check), `tests/README.md` if a test
   is added there.
 - Overlaps with open work: `cmake/BlitzLibrary.cmake` with #1371
-  (`-mregparm=2`, in progress) and the paused `ab3-libs-variant`;
+  (`-mregparm=2`, in progress);
   `libcall.c` with `console-break-option` (`makelsub3`, not `doajsr2`);
   `asmlibs.c` with `compiler-function-optimizer` (the inline assembler,
-  another part); `tools/blitzlib/` with `ab3-libs-variant` (another
-  subcommand); `libs/tests/` with `coverage-ted-libs`. Order: design.md
+  another part); `libs/tests/` with `coverage-ted-libs`. Order: design.md
   D10.

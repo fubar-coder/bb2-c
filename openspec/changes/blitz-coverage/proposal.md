@@ -1,5 +1,7 @@
 # Proposal
 
+Rests on blitz2-ab3, which the change temporary-ab3-mode-removal removed; to be re-planned on blitz2-compiler before its work starts.
+
 ## Why
 
 Nobody can tell which statements of a Blitz program ran, or how often.

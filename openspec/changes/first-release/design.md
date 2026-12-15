@@ -23,7 +23,6 @@ free blocks.
 | `deflibs` | 55824 | 117 | work disk | yes |
 | `blitz2-compiler` (command-line compiler) | 232516 | 484 | Extras disk; LHA | yes |
 | `tedstub-c` (test program) | 203760 | | no | yes |
-| `blitz2-ab3`, `ab3cli` | | | no (rule (1)); not built (`BLITZ2_AB3` OFF) | |
 | `build/amiga/variants/rwe-1999/` (acidlibs, deflibs, 51 RWE userlibs, 523,980 bytes, 1,162 blocks), `rwe-1999-eval/`, `rwe-1999-ahi/` (acidlibs, deflibs, one userlib each) | | | LHA only, as `Extras` (Q5) | yes (C sources in `libs/userlibs/rwe/`, the FNS font in git) |
 | `build/amiga/variants/bb2-2.10/userlibs/literal/literallib.obj`, `.../testlib/` | | | no (D7) | yes |
 
@@ -100,7 +99,6 @@ The names the port's programs use (grep of `programs/blitz2/src`,
 | `L:blitzeditor.opts` | `programs/ted/src/core/state.c` (TED's options, written by the user's SAVE) | no file shipped; TED writes it to the system's `L:` |
 | `NEWCON:` | `programs/ted/src/mouse.c` (the CLI window; `CON:` when there is no NEWCON) | no |
 | `Blitzlibs:` | not used by the programs; only by sources that name it (`INCLUDE`, residents) | no (Q7) |
-| `PROGDIR:`, `Blitz3:` | AB3 mode only | out of scope |
 
 So every file a compile from the editor reads (`acidlibs`, `deflibs`,
 `userlibs/`, `defaultdbug`) and `ted` must be on the disk `Blitz2:` is
@@ -143,8 +141,6 @@ driver, the control socket `amiberry.sock`, the `.uae` templates
 - The BUG(orig) marker task (rule (5) of the round), #1280 and
   `coverage-ted-libs`: work of their own that the user placed before the
   release; the release procedure only requires them to be done.
-- Anything of AB3 (rule (1)); the release layout under `blitz2:ab3libs/`
-  that `ab3-libs-variant` leaves open.
 - The compiler as a `.library` (noted on #1277; the user, 2026-12-12:
   "the compiler as a .library later"), which would let `blitz2-compiler`
   shrink to a small program on the work disk.
@@ -393,16 +389,13 @@ Files that another open change also edits:
 - `programs/ted/CMakeLists.txt`: `coverage-ted-libs` (coverage
   configuration only, directly before the release by the user's answer);
   here the version define. No order needed.
-- `tests/README.md`: `ab3-libs-variant`, `ab3-mode-g5`, `blitz-coverage`,
-  `coverage-ted-libs`, `perf-hot-path-coverage`,
+- `tests/README.md`: `blitz-coverage`, `coverage-ted-libs`, `perf-hot-path-coverage`,
   `compilerlib-routine-linking` (if it adds a test there); each a section
   of its own.
-- The top-level `CMakeLists.txt`: `ab3-libs-variant`,
-  `buffer-access-annotations`, `coverage-ted-libs`,
+- The top-level `CMakeLists.txt`: `buffer-access-annotations`,
+  `coverage-ted-libs`,
   `perf-hot-path-coverage` (one `include()` line here).
-- `README.md`: `ab3-libs-variant`, `ab3-mode-g5` (other sections).
-- `docs/structure.md`: `compilerlib-routine-linking` (perhaps),
-  `ab3-libs-variant` (other lines).
+- `docs/structure.md`: `compilerlib-routine-linking` (perhaps).
 - `tools/tests/` (`CMakeLists.txt` registration): `compilerlib-routine-
   linking` adds tests of its tool there; this change extends
   `test_hdf.cpp` (other lines).
@@ -579,9 +572,6 @@ reworded; the consequences are the planner's reading):
   first-release kann parallel gestartet werden"; "2026-12-13 #1309, #1335,
   #1315: after the release": "Die drei Issues werden erst nach dem Release
   angegangen". Task 5.1 (the preconditions of the release commit).
-- `rounds/first-release/decisions.md`, "2026-12-06 AB3 out of build and
-  tests until it is taken up again": `blitz2-ab3` and `ab3cli` are not
-  built; rule (1) of the round keeps them out of the release anyway.
 - `rounds/first-release/decisions.md`, "2026-12-13 The user's Amiberry
   test: icons, names, the installer, examples, DRIVES": "Zu 2: Option
   (b)": the Installer script is named `Install`, the AmigaDOS script

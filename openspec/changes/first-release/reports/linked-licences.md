@@ -30,7 +30,7 @@ are data made from this repository's sources, not linked programs.
 
 Every other input is this repository's code (GPL-3.0-or-later with
 `RUNTIME-LIBRARY-EXCEPTION`): the objects of `programs/ted`,
-`programs/blitz2`, `shared/edstub`, `shared/xtra`, `shared/ab3job`,
+`programs/blitz2`, `shared/edstub`, `shared/xtra`, `shared/cmdline`,
 `shared/filereq`, the archives `programs/blitz2/libblitz2_core.a` and
 `programs/ted/libtedcore.a` (31 members taken in `ted` and in `blitz2-compiler`: 21 of the first, 10 of the second), and the LTO
 partitions `/tmp/cc*.ltrans*.o` (the link-time optimised code of those
