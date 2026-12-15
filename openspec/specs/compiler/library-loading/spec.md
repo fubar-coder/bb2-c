@@ -21,8 +21,7 @@ and where its code and relocations lie in the file.
 ### Requirement: Some library code stays resident
 The code SHALL stay resident for a library that constant evaluation runs
 in place (flag `LIBF_CONSTOK`), for the libraries of `deflibs`, for the
-compiler's own library, for the userlibs of `blitz2:userlibs/` and for
-the library files of AB3 mode.
+compiler's own library and for the userlibs of `blitz2:userlibs/`.
 
 #### Scenario: Constant evaluation
 - **WHEN** a constant expression calls a routine of a `LIBF_CONSTOK` library during the compile
@@ -61,12 +60,11 @@ area that ran full).
 Every executable, every program run from the editor, every resident and
 every file TED writes SHALL be byte-identical to what the previous blitz2
 produces from the same source and options, with and without runtime
-error checking, with "make smallest code", and in BB2 mode of
-`blitz2-ab3`.
+error checking and with "make smallest code".
 
 #### Scenario: The prev comparison
 - **WHEN** `ctest --preset all` runs with the `prev` build of the commit before the change
-- **THEN** the corpus, the CD corpus, the compiler tests, `ab3_cli`, `ted_ab` and the site examples report no difference
+- **THEN** the corpus, the CD corpus, the compiler tests, `ted_ab` and the site examples report no difference
 
 ### Requirement: The library file is open only during a compile
 blitz2 SHALL open a library file at the first read of a compile and close

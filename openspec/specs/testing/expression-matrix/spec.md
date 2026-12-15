@@ -27,11 +27,15 @@ A cell SHALL have a unique key that names its context, operator, operand kinds i
 - **THEN** the program prints one line that starts with that cell's key and holds the value of `r.l=q*l`
 
 ### Requirement: Every cell is measured with the originals and the port
-Every cell SHALL be measured with the CD's blitz2 2.10, blitz2 1.95 built from `blitz2.s`, AmiBlitz3 v3.14.0, and the port with the CD's libraries and with the C libraries, before its expected value is set. A cell that does not compile with an original SHALL be recorded as such and left out of the test sources.
+Every cell SHALL be measured with the CD's blitz2 2.10, blitz2 1.95 built from `blitz2.s`, and the port with the CD's libraries and with the C libraries, before its expected value is set. AmiBlitz3 v3.14.0's values recorded so far SHALL stay in the measured table as a reference column; a new cell SHALL NOT need an AmiBlitz3 value. A cell that does not compile with an original SHALL be recorded as such and left out of the test sources.
 
 #### Scenario: The originals disagree
-- **WHEN** 2.10, 1.95 and AmiBlitz3 do not give the same value for a cell
-- **THEN** the cell is reported with the three values and gets no expected value until the user decides
+- **WHEN** 2.10 and 1.95 do not give the same value for a cell
+- **THEN** the cell is reported with their values and gets no expected value until the user decides
+
+#### Scenario: A new cell
+- **WHEN** a cell is added to the matrix
+- **THEN** it is measured with 2.10, 1.95 and the port, and its AmiBlitz3 value in the measured table stays empty
 
 ### Requirement: Index cells outside the array only with checking
 An array index cell SHALL be measured with runtime error checking on, and with it off only where the checked build of that compiler reads an element of the array; an index cell outside the array SHALL be measured and tested only with checking on.
@@ -93,18 +97,6 @@ The test sources, their configuration files and their data sources SHALL be gene
 #### Scenario: A committed file edited by hand
 - **WHEN** a generated source, configuration file or data source is changed without the generator
 - **THEN** the host test fails naming the file
-
-### Requirement: AmiBlitz3 checks the agreement cells
-The sources of the agreement and fixed cells SHALL also be tests of the
-BASIC test model in `tests/ab3/model/exprmatrix/`, with the cells
-`compiler = "ab3"` and `compiler = "amiblitz3"`, the latter run in the
-preset `oracle`; a cell where AmiBlitz3 differs from the port SHALL be a
-deviation of the `amiblitz3` cells naming its row of `docs/ab3/variant.md`
-(`testing/ab3-tests`).
-
-#### Scenario: AmiBlitz3 keeps the old rule
-- **WHEN** a cell is a fixed cell of #1177
-- **THEN** the `amiblitz3` cell's check fails with the original's value, declared as a deviation naming its row in `docs/ab3/variant.md`
 
 ### Requirement: The matrix changes no result
 Adding the matrix SHALL change no executable the compilers write, no library file and no file TED writes.

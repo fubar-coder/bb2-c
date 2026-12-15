@@ -11,8 +11,7 @@ macros carry it unchanged, a literal outside a string is an error, and an
 ### Requirement: A literal character in a string compiles to its byte
 Wherever the compiler reads the characters of a string literal, of a
 `Data$` or `Dc.b` string and of a quoted character constant (`"ab"` as a
-number), a literal character `$90 cc` SHALL give the one byte `cc`, in BB2
-mode and in AB3 mode. The mapping of the codes 26 to 31 in strings
+number), a literal character `$90 cc` SHALL give the one byte `cc`. The mapping of the codes 26 to 31 in strings
 (`gs`) SHALL stay as it is: the code 27 gives the byte $F6.
 
 #### Scenario: String literal
@@ -39,27 +38,6 @@ not rely on that.)
 - **WHEN** a macro body holds a string with `$90 DF`
 - **THEN** the expanded text holds the same pair and the string compiles as above
 
-### Requirement: A literal character outside a string is an error
-A literal character outside a string and a comment SHALL end the compile
-with an error at its line, and the compiler SHALL NOT call a library
-function or write code for it. With the library of `libs/literal-library`
-loaded (blitz2-c's `acidlibs`, or the userlib with the original compiler)
-the error SHALL be "Syntax Error", as the entries have neither the
-statement nor the function flag. Without the library (AB3 mode) it SHALL be
-the existing "Token Not Found : $10xx." (the word without bit 15). Neither needs new compiler code.
-
-#### Scenario: Stray character as a statement
-- **WHEN** a source has `$90 E9` where a statement is expected and the library is loaded
-- **THEN** the compile stops with a syntax error and the editor shows that line
-
-#### Scenario: Stray character in an expression
-- **WHEN** a source has `a=` `$90 E9` and the library is loaded
-- **THEN** the compile stops with a syntax error at that line
-
-#### Scenario: AB3 mode
-- **WHEN** blitz2-ab3 compiles a source with `$90 E9` outside a string
-- **THEN** it stops with "Token Not Found : $10E9." and writes no executable
-
 ### Requirement: Compiling from the editor
 A source that holds literal characters in strings and comments only SHALL
 compile from TED-C (combination Cc) to the string bytes the characters
@@ -73,3 +51,19 @@ blitz2-c and the original compiler SHALL give the same bytes.
 #### Scenario: Include with a literal character
 - **WHEN** an included tokenised file holds a string with `$90 DF`
 - **THEN** the including program compiles the string with the byte $DF, with blitz2-c and with the original compiler
+
+### Requirement: A literal character outside a string ends the compile
+A literal character outside a string and a comment SHALL end the compile
+with an error at its line, and the compiler SHALL NOT call a library
+function or write code for it. With the library of `libs/literal-library`
+loaded (blitz2-c's `acidlibs`, or the userlib with the original compiler)
+the error SHALL be "Syntax Error", as the entries have neither the
+statement nor the function flag. It needs no new compiler code.
+
+#### Scenario: Stray character as a statement
+- **WHEN** a source has `$90 E9` where a statement is expected and the library is loaded
+- **THEN** the compile stops with a syntax error and the editor shows that line
+
+#### Scenario: Stray character in an expression
+- **WHEN** a source has `a=` `$90 E9` and the library is loaded
+- **THEN** the compile stops with a syntax error at that line

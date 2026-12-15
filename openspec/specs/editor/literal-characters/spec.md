@@ -141,8 +141,8 @@ without a change give the same bytes.
 The editor SHALL show a literal character as the one character of its
 code whether or not the compiler's token list names the word: the list's
 entry (the library `libs/literal-library`) when it has one, a built-in
-table of 127 one-character names when it has not (standalone TED, AB3
-mode, a Blitz 2 without the library). A word `$90cc` with `cc` < $81 SHALL
+table of 127 one-character names when it has not (standalone TED, a
+Blitz 2 without the library). A word `$90cc` with `cc` < $81 SHALL
 stay an unknown token.
 
 #### Scenario: No token list
