@@ -118,7 +118,8 @@ not built again here.
 
 ## 6. The licence inventory (design D9)
 
-`openspec/changes/first-release/reports/linked-licences.md` lists the
+`openspec/changes/archive/2026-12-15-first-release/reports/linked-licences.md`
+lists the
 toolchain code linked into `ted`, `blitz2-compiler`, the launcher and the
 licence of each (libnix, libgcc). Check: the inputs of the link maps of
 the commit to be tagged (`build/amiga/programs/ted/ted.map`,
