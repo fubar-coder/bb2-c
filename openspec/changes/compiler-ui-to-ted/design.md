@@ -105,7 +105,9 @@ the editor shows a warning while the compile waits, and that stays.
 
 ### D5 STOP belongs to the host
 The host gives each compile call a pointer to a stop variable
-(`volatile WORD *stop`; NULL: this compile cannot be stopped). The compiler
+(`const volatile WORD *stop`; NULL: this compile cannot be stopped), after
+the model of .NET's CancellationToken: the host owns and sets it, the
+compiler can only read it. The compiler
 tests it before every statement, only reads it and keeps no flag of its own.
 When it is not 0, the compiler asks the host whether it was the gadget
 ("stop confirmed?"): the exception fires at every message of the window. At
