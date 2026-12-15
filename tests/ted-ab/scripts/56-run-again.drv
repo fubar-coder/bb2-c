@@ -1,0 +1,23 @@
+; RUN (COMPILER menu item 1) after a run: the program compiled by COMPILE AND
+; RUN runs again without a new compile, twice (count.bas writes the next of
+; run1.txt, run2.txt, run3.txt each time).  Compared: the files.
+; @source E count
+; @est 20
+; @expect exists run1.txt
+; @expect exists run2.txt
+; @expect exists run3.txt
+; @expect file run3.txt "ran"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 4 1
+wait screen
+menu 4 1
+wait screen
+menu 0 9
+wait exit

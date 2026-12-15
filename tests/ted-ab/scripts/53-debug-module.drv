@@ -1,0 +1,40 @@
+; LOAD DEBUG MODULE (COMPILER menu item 9): the file requester "Debug module to
+; load"; CANCEL: nothing; a name that is not there: the error requester "Can't
+; LoadSeg debug module!" (OKAY) and the editor goes on; an executable file
+; (blitz2:blitz2 stands for a module: LoadSeg only), twice (the second load
+; frees the first); a compile and run after it works (ok.txt; the runtime
+; error debugger is off, which would call the module).  Compared: the
+; requesters, ok.txt.
+; @source F small.bas
+; @xtra norunerr
+; @file small.bas "If WriteFile(0,\"TEDRUN:work/ok.txt\")\nFileOutput 0\nNPrint \"small ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @est 20
+; @expect file ok.txt "small ok"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 9
+wait freq "Debug module to load"
+freq cancel
+wait screen
+menu 4 9
+wait freq "Debug module to load"
+freq ok "nosuchmodule" "Blitz2:"
+wait req "OKAY"
+gad 1
+wait screen
+menu 4 9
+wait freq "Debug module to load"
+freq ok "blitz2" "Blitz2:"
+wait screen
+menu 4 9
+wait freq "Debug module to load"
+freq ok "blitz2" "Blitz2:"
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit

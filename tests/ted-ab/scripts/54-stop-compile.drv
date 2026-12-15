@@ -1,0 +1,40 @@
+; STOP during a compile.  heavy.bas (60000 statements through nested macros,
+; the last lines write heavy.txt) with an Object Buffer of 700000 bytes takes
+; a while to compile.  COMPILE AND RUN is posted (TED is busy, not idle),
+; the script waits for the STOP window (gadget " STOP! ", no title) and
+; presses it: the compile ends without a message, the program is not
+; started (no heavy.txt), the editor is usable.  Then small.bas is loaded
+; and COMPILE AND RUN works (ok.txt).  Compared: the requesters, ok.txt.
+; @source E heavy
+; @file small.bas "If WriteFile(0,\"TEDRUN:work/ok.txt\")\nFileOutput 0\nNPrint \"small ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @est 30
+; @expect absent heavy.txt
+; @expect file ok.txt "small ok"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 1 "700000"
+gad 1
+gad 17
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wreq "STOP!"
+wpress 1
+wait screen
+timeout 10
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/small.bas"
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit
