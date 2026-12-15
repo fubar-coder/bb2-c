@@ -4,7 +4,7 @@
 
 Lets a source tell at compile time whether it is compiled for debugging,
 through the predefined constant `#__debug` (AmiBlitz3's name and values),
-in BB2 mode and in AB3 mode, so that debug-only code such as `Stop` can
+so that debug-only code such as `Stop` can
 be put into `CNIF #__debug … CEND`.
 
 ## Requirements
