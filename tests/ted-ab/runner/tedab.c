@@ -1782,6 +1782,20 @@ out:
     return diff;
 }
 
+/* is the n bytes of needle in the hl bytes of hay?  (a text with a NUL, as
+   "\x00" in the directive, is no C string: strstr would stop at it) */
+static int has_bytes(const uint8_t *hay, size_t hl, const uint8_t *needle, size_t n)
+{
+    size_t i;
+
+    if (!n)
+        return 1;
+    for (i = 0; i + n <= hl; i++)
+        if (hay[i] == needle[0] && !memcmp(hay + i, needle, n))
+            return 1;
+    return 0;
+}
+
 /* the expectations of one run; the wanted contents from the sources */
 int tedab_check_expects(const struct tedab_test *t, const char *rundir,
                         const struct tedab_sources *src, struct text *out)
@@ -1804,7 +1818,7 @@ int tedab_check_expects(const struct tedab_test *t, const char *rundir,
                       : str_printf("%s/out/%s", rundir, k);
             size_t len;
             char *text = p ? (char *)read_file(p, &len) : NULL;
-            int has = text && strstr(text, (const char *)e->data) != NULL;
+            int has = text && has_bytes((const uint8_t *)text, len, e->data, e->len);
 
             free(p);
             int named = !strcmp(k, "screen") || !strcmp(k, "file");

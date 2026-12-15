@@ -798,6 +798,12 @@ TEST_CASE("bug-orig expectations", "[bugorig]")
     CHECK(check("; @source none\n; @expect screen nosuch \"x\"\n", &rep) == 1);
     CHECK(rep == "  R5 expect: dump nosuch.txt missing\n");
     CHECK(check("; @source none\n; @expect file blk.txt \"a\"\n") == 0);
+    // a text with a NUL: the bytes of the file, not a C string
+    CHECK(check("; @source none\n; @expect file blk.txt \"a\\x00b\"\n") == 0);
+    CHECK(check("; @source none\n; @expect file blk.txt \"\\x00b\"\n") == 0);
+    CHECK(check("; @source none\n; @expect file blk.txt \"a\\x00c\"\n", &rep) == 1);
+    CHECK(rep == "  R5 expect: file blk.txt lacks \"a\\x00c\"\n");
+    CHECK(check("; @source none\n; @expect nofile blk.txt \"b\\x00\"\n") == 0);
     CHECK(check("; @source none\n; @expect nofile blk.txt \"a\"\n", &rep) == 1);
     CHECK(rep == "  R5 expect: file blk.txt has \"a\"\n");
     CHECK(check("; @source none\n; @expect file nosuch \"a\"\n", &rep) == 1);
