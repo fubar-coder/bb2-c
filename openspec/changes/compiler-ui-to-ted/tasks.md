@@ -39,7 +39,7 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 ## 7. STOP and the buffers question
 
 - [ ] 7.1 "Not Enough Object Memory" as a request to the host (D6); verify `compiler-newallox-fallback` and a script for the answer "make smallest"
-- [ ] 7.2 STOP window and exception to TED and the headless editor, `b2_stop` in the compiler (D5); until group 8 the run uses them through the host; verify the scripts of 1.3 and the `run=` jobs with PANIC
+- [ ] 7.2 STOP window and exception to TED and the headless editor, the stop variable given with the compile calls (D5); until group 8 the run uses them through the host; verify the scripts of 1.3 and the `run=` jobs with PANIC
 
 ## 8. Running the program and direct mode
 

@@ -104,14 +104,22 @@ one task. Messages stay immediate instead of a list at the end, because
 the editor shows a warning while the compile waits, and that stays.
 
 ### D5 STOP belongs to the host
-TED opens the STOP window at the phase event, installs the exception on its
-port and calls `b2_stop(h)` from it, which sets the compiler's `stopit`.
-During a run the same exception sets the runner's own flag and wakes its
-`Wait` (D10); the compiler is not involved. The compiler tests `stopit` before every
-statement and only then asks the host whether it was the gadget.
-*Rejected:* asking the host before every statement; that is a window port
-poll per statement. The headless editor installs the same exception for
-its `PANIC` jobs.
+The host gives each compile call a pointer to a stop variable
+(`volatile WORD *stop`; NULL: this compile cannot be stopped). The compiler
+tests it before every statement, only reads it and keeps no flag of its own.
+When it is not 0, the compiler asks the host whether it was the gadget
+("stop confirmed?"): the exception fires at every message of the window. At
+a false alarm the host clears the variable and the compile goes on.
+
+TED opens the STOP window at the phase event and installs the exception on
+its port; the handler sets TED's variable and calls nothing in the compiler.
+During a run the same exception sets the runner's own variable and wakes its
+`Wait` (D10); the compiler is not involved. The headless editor installs the
+same exception for its `PANIC` jobs.
+*Why a pointer:* nothing of the compiler is called from an exception, there
+is no global flag to share, and each instance has its own (#1277).
+*Rejected:* a call `b2_stop(h)`; asking the host before every statement,
+which is a window port poll per statement.
 
 ### D6 The buffers question stays inside the compile
 A request in the middle of `compile()`, not a status and a second call.
