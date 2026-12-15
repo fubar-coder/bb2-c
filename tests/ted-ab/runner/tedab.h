@@ -76,7 +76,7 @@
  *   ; @expect nolog "TEXT"
  *   ; @expect screen DUMP "TEXT"   the decoded dump DUMP (out/DUMP.txt)
  *   ; @expect noscreen DUMP "TEXT" has / has not TEXT in it
- *   ; @expect file NAME "TEXT"     work/NAME has / has not TEXT in it
+ *   ; @expect file NAME "TEXT"     work/NAME has / has not TEXT in it (bytes: TEXT may hold \x00)
  *   ; @expect nofile NAME "TEXT"
  * Postfix of a command line (a comment, teddrive ignores it, its log has it):
  *   CMD ARGS ; @ignore compilewindow
