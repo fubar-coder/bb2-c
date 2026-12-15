@@ -105,6 +105,9 @@ void calcphys(UBYTE **p0, UBYTE **p1);
    plane 0 in pixel rows `bar` and 9 - bar (bar 0 main, 1-3 include level),
    as the original compiler XORs it; nothing while the screen is closed */
 void progress(UWORD bar, UWORD column);
+/* not in ted.s: the columns of the progress bar, for the compile (b2api.h
+   b2_menu) */
+UWORD progresscols(void);
 
 /* ------------------------------------------------------------- data */
 

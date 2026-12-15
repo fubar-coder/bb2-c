@@ -16,6 +16,11 @@
  *                        tedstub)
  *
  * The binding is made by the linker; there is no table of functions.
+ *
+ * Two kinds of calls: the events (host_...) tell the host what happens,
+ * the services (ed_...) are the ones of the comdata table the compiler
+ * still needs (change compiler-ui-to-ted, design D4, replaces them step by
+ * step).
  */
 #ifndef BLITZ2_B2HOST_H
 #define BLITZ2_B2HOST_H
@@ -43,6 +48,48 @@ struct Window *ed_window(void);
 /** @brief The window of the requester open now (comdata+94), whose
  *         UserPort signals the STOP gadget. */
 struct Window *ed_reqwindow(void);
+
+/* ================================================ the events */
+
+/** @brief The phases of host_phase. */
+enum {
+    /** The compiler works with files: the libraries at the start or when
+        they are reloaded, the debug module, the executable or the resident
+        it writes. */
+    B2PHASE_LOADING,
+    /** A pass of a compile begins. */
+    B2PHASE_PASS,
+    /** The work is over: a pass has ended at its end, with STOP or with an
+        error (which is reported after it), or the work with files.  A
+        compile of two passes ends twice.  At an error the includes are
+        still open (libcall.h inc_done).  Also without a phase before it:
+        every error ends whatever was going on, an error of b2_eval or of
+        loading the residents too.  After the libraries of b2_load it does
+        not come: the host ends the start itself. */
+    B2PHASE_END
+};
+
+/**
+ * @brief Event: what the compiler does from now on, for the mouse pointer
+ *        (busy in the first two phases; blitz2.s:1490 pointeron, 1494
+ *        sleepon).
+ *
+ * The STOP window is open in a pass: the compiler has opened it directly
+ * before B2PHASE_PASS; it closes it directly before B2PHASE_END, at an
+ * error behind it and before the message.
+ *
+ * @param phase  B2PHASE_*
+ */
+void host_phase(UWORD phase);
+
+/**
+ * @brief Event: a cell of the progress bar of the compile changes (#980).
+ * @param bar     0 for the main source, 1-3 for the include level
+ * @param column  the cell, below the columns the host gave with the compile
+ *                (b2api.h b2_menu) for an include; the bar of the main
+ *                source grows over as many columns in all its lines
+ */
+void host_progress(UWORD bar, UWORD column);
 
 /* ================================================ the services */
 
@@ -117,21 +164,5 @@ void ed_openio(void);
 /** @brief Closes the window of the program's input and output
  *         (comdata+64). */
 void ed_closeio(void);
-
-/** @brief The normal mouse pointer (comdata+72, blitz2.s:1490
- *         pointeron). */
-void ed_pointeron(void);
-
-/** @brief The busy mouse pointer (comdata+76, blitz2.s:1494 sleepon). */
-void ed_sleepon(void);
-
-/**
- * @brief A cell of the editor's progress bar of the compile changes
- *        (TED-C, #980); the headless editor draws it into a bitmap of
- *        its own.
- * @param bar     0 for the main source, 1-3 for the include level
- * @param column  the byte column of the cell
- */
-void ed_progress(UWORD bar, UWORD column);
 
 #endif

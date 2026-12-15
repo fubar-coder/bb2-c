@@ -1169,7 +1169,7 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name)
     if (!fh)
         return B2_OK;
     wr.fh = fh;
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     killoffs();
     Write(fh, tsthead, 32);             /* header */
     wr.pos = 0;                         /* offset from start of file! */
@@ -1195,7 +1195,7 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name)
     Seek(fh, 28, OFFSET_BEGINNING);
     Write(fh, &hunksize, 4);
     Close(fh);
-    ed_pointeron();
+    host_phase(B2PHASE_END);            /* pointeron */
     return nomemstatus();
 }
 

@@ -157,7 +157,8 @@ void extmenu(UWORD code)
        allocates itself and cleans up, fixed #369); out of memory on the
        way: TED's alert (D-040) */
     if (item >= 0
-        && b2_menu(tedb2, (UWORD)item, (struct editem *)firstitem, numlines, &ret) == B2_NOMEM)
+        && b2_menu(tedb2, (UWORD)item, (struct editem *)firstitem, numlines,
+                   progresscols(), &ret) == B2_NOMEM)
         st = B2_NOMEM;
     if (st == B2_NOMEM)
         doalert();

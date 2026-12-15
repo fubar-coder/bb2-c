@@ -98,8 +98,9 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   library): `b2_create(stack)`, `b2_load`, `b2_ready(debugger)` and
   `b2_destroy` (the compiler's `begin` before the editor's init, between
   it and the main loop, and the cleanup after it),
-  `b2_menu(item, firstline, numlines, &menuret)` (the callback `menu`),
-  `b2_writeexe(name, firstline, numlines, &menuret)`,
+  `b2_menu(item, firstline, numlines, columns, &menuret)` (the callback `menu`),
+  `b2_writeexe(name, firstline, numlines, columns, &menuret)` (`columns`:
+  the width of the host's progress bar),
   `b2_hasresident`, `b2_writeresident(name)`, `b2_eval(line, &value)` and
   the types `b2_firsttype` to `b2_nextfield` (3.3),
   `b2_loadxtra(fh)`, `b2_savextra(fh)`, the options `b2_options`,
@@ -116,10 +117,13 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   `b2_menus` and the four separator characters `b2_chars` (the contents
   of the original's `edstruct`) and the compiler's version `b2_version`. Out of memory is a status the calls
   return (`B2_NOMEM`); the library shows nothing of its own (D-040).
-* `b2host.h`, what the program implements: the services of the original's
-  `comdata` table as C functions with C arguments (`ed_openreq`,
-  `ed_getinput`, `ed_error`, `ed_ezfreq`, `ed_tokone`, `ed_openio`,
-  `ed_progress` ...), plus the editor's data
+* `b2host.h`, what the program implements: the events `host_phase` (the
+  compiler works with files, a pass begins, it has ended: the mouse
+  pointer) and `host_progress` (a cell of the progress bar), and those
+  services of the original's
+  `comdata` table that the compiler still calls (change
+  `compiler-ui-to-ted`), as C functions with C arguments (`ed_openreq`,
+  `ed_getinput`, `ed_error`, `ed_ezfreq`, `ed_tokone`, `ed_openio` ...), plus the editor's data
   (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
   implements them in `programs/ted/src/host.c`, the headless editor in
   `shared/edstub/services.c`. The correspondence to the offsets of the

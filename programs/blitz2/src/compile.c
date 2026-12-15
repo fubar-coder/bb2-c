@@ -26,9 +26,10 @@
 /* blitz2.s:1913 funcs - marker label, no code */
 
 UWORD smallpass = 0;            /* blitz2.s:1915 */
-UWORD riteend = 0;              /* blitz2.s:2034 right end of include strip */
+UWORD riteend = 0;              /* blitz2.s:2034 right end of include strip:
+                                   the host's width (main.c setsource) */
 /* Fixed (#980): bmapmul (blitz2.s:2032) and botline (2033) are gone:
-   the progress call of the editor (ed_progress, b2host.h) */
+   the progress event of the host (host_progress, b2host.h) */
 WORD  macmask = 0;              /* blitz2.s:2036 */
 
 jmp_buf *passjmp = NULL;        /* asm passstack/passnxt, see compile.h */
@@ -207,14 +208,13 @@ static void compile2(void)
     if (!objlen && !makeiallox())
         nomemerr();
     concomsp = concomstack;
-    /* racing stripe stuff... */
+    /* racing stripe stuff...  DIFF: the asm takes riteend, the columns of
+       the editor's window less 7, from mywindow2 here; the host gives it
+       with the compile */
     {
-        UWORD w = ed_window()->Width;
-        ULONG dividend;
+        ULONG dividend = (ULONG)riteend << 16;
         UWORD q;
 
-        riteend = (UWORD)((w >> 3) - 7);
-        dividend = (ULONG)riteend << 16;
         /* divu numlines,d0.  DIFF: numlines==0 would trap in the asm.
            On overflow (quotient > $ffff) divu leaves d0 unchanged, whose
            low word is 0 -> -1 below, as in the asm. */
@@ -230,10 +230,8 @@ static void compile2(void)
        offset of the stripe's bottom line, 9 * bmapmul, as words, and
        nextline XORs the stripe into TED's bitmap (comdata+36), adding the
        offset as a signed word: from 3641 bytes per row (RTG screens) it
-       wrote about 28 KB before the bitmap.  The stripe is the editor's
-       now: nextline reports its cells through the progress call
-       (comdata+102, b2host.h ed_progress) if the editor announces it,
-       else draws nothing. */
+       wrote about 28 KB before the bitmap.  The stripe is the host's
+       now: nextline reports its cells as events (b2host.h host_progress). */
 
     /* sne debugga: only the high byte is written */
     debugga = (debugga & 0x00ff) |
@@ -372,7 +370,7 @@ BOOL nextline(void)
             if (col < riteend) {
                 titleadd[inc]++;
                 /* Fixed (#980): asm XORs byte col of rows inc and 9 - inc */
-                ed_progress(inc, col);
+                host_progress(inc, col);
             }
         }
         return TRUE;            /* asm: moveq #-1,d0 */
@@ -384,7 +382,7 @@ BOOL nextline(void)
 
         /* Fixed (#980): asm XORs byte hi - 1 of rows 0 and 9 */
         if ((UWORD)hi != (UWORD)(titleat >> 16))
-            ed_progress(0, (UWORD)(hi - 1));
+            host_progress(0, (UWORD)(hi - 1));
         titleat = newat;
     }
     linenumat++;
@@ -841,7 +839,7 @@ void dopass(void)
     int i;
 
     openstopreq(compiling);
-    ed_sleepon();
+    host_phase(B2PHASE_PASS);   /* sleepon */
     setcvars();
 
     varoff = (WORD)0x8000;
@@ -960,7 +958,7 @@ void dopass(void)
     asmfixer();
 
     endstop();
-    ed_pointeron();
+    host_phase(B2PHASE_END);    /* pointeron */
 }
 
 /* blitz2.s:2688 pointchk */
@@ -1159,7 +1157,7 @@ void chkstop(void)
 void gostop(void)
 {
     endstop();
-    ed_pointeron();
+    host_phase(B2PHASE_END);    /* pointeron */
     /* asm: a7 = errstack, jmp (errcont) */
     anyerrs = -1;
     longjmp(*errjmp, 1);
