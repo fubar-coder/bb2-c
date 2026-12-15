@@ -5,16 +5,16 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 
 ## 1. Tests before the move
 
-- [ ] 1.1 TED scripts for Compiler Options and runtime options: open, change switches, buffer sizes, a library maximum and a resident name, OK and CANCEL, save the `.xtra`; verify dumps and `.xtra` files are the same in the current and the `prev` build
-- [ ] 1.2 TED scripts for NEWTYPES (list, fields, name typed, unknown name), calculator (three number bases, an error) and CLI argument (OK, CANCEL); verify as in 1.1
-- [ ] 1.3 TED scripts for CREATE RESIDENT, LOAD DEBUG MODULE, STOP during a compile, PANIC during a run, RUN after a run, RUN after a failed compile, `CloseEd` and `NoCli`; verify as in 1.1
-- [ ] 1.4 A test that loads and saves an `.xtra` whose switch words have bits other than bit 7 set; verify the bytes against the `prev` build
+- [x] 1.1 TED scripts for Compiler Options and runtime options: open, change switches, buffer sizes, a library maximum and a resident name, OK and CANCEL, save the `.xtra`; verify dumps and `.xtra` files are the same in the current and the `prev` build
+- [x] 1.2 TED scripts for NEWTYPES (list, fields, name typed, unknown name), calculator (three number bases, an error) and CLI argument (OK, CANCEL); verify as in 1.1
+- [x] 1.3 TED scripts for CREATE RESIDENT, LOAD DEBUG MODULE, STOP during a compile, PANIC during a run, RUN after a run, RUN after a failed compile, `CloseEd` and `NoCli`; verify as in 1.1
+- [x] 1.4 A test that loads and saves an `.xtra` whose switch words have bits other than bit 7 set; verify the bytes against the `prev` build
 
 ## 2. Options as data
 
-- [ ] 2.1 `struct b2options` with today's defaults (D1); code generator, `.xtra` load and save read and write it, the requesters copy to and from their gadgets; verify the scripts of 1.1 and 1.4 and the corpus
-- [ ] 2.2 `b2_setoptions` and the calls for the library maximums (D2) replace `optsnap` and `optsdone`; verify the scripts of 1.1
-- [ ] 2.3 Describe the structure in `docs/architecture.md` 3.4; verify the named functions exist
+- [x] 2.1 `struct b2options` with today's defaults (D1); code generator, `.xtra` load and save read and write it, the requesters copy to and from their gadgets; verify the scripts of 1.1 and 1.4 and the corpus
+- [x] 2.2 `b2_setoptions` and the calls for the library maximums (D2) replace `optsnap` and `optsdone`; verify the scripts of 1.1
+- [x] 2.3 Describe the structure in `docs/architecture.md` 3.4; verify the named functions exist
 
 ## 3. Simple dialogs to TED
 
