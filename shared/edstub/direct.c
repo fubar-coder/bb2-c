@@ -54,7 +54,8 @@ int edstub_session(ULONG stack, BOOL debugger, const char *file)
     edstub_arg = NULL;
     if (edstub_keephelp)
         b2_keephelp(b2h, TRUE);         /* the test option (edstub.h) */
-    nomem(b2_load(b2h));
+    nomem(b2_load(b2h));                /* no version requester */
+    ed_pointeron();
     b2_ready(b2h, debugger);
     /* the editor's main loop: the program's main */
     if (!setjmp(mainjmp))

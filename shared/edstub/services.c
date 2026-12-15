@@ -165,8 +165,9 @@ void sbq(struct sb *b, const char *s)
 /* ---------------------------------------------------------------------
  * log
  * ------------------------------------------------------------------- */
-/* lines before the log file is known (the version requester comes before
-   main); they go into the file when edstub_set_log opens it */
+/* lines before the log file is known (the version requester of the
+   original compilers comes before main); they go into the file when
+   edstub_set_log opens it */
 static char early[2048];
 static struct sb earlyb = { early, 0, sizeof early };
 

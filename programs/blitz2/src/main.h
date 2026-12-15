@@ -365,7 +365,6 @@ extern ULONG tsthead[12];
 
 extern struct Requester nomemreq;     /* 753 "Not Enough Object Memory"
                                          gadget ids 1 +150%, 2 smallest, 3 cancel */
-extern struct Requester verreq;       /* 839 version box, gadget id 1 OK */
 
 /* ======================================================= globals */
 

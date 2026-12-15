@@ -5,8 +5,9 @@
  *
  *   services.c   the services (b2host.h): requesters are remembered but
  *                never shown, getinput answers the known ones (the version
- *                requester, "Not Enough Object Memory"), DOS requesters
- *                are off; the log, the racing stripe, small helpers
+ *                requester of the original compilers, "Not Enough Object
+ *                Memory"), DOS requesters are off; the log, the racing
+ *                stripe, small helpers
  *   comdata.c,   the comdata binding: a load file that blitz2 loads as
  *   start.c      blitz2:ted (ted.s 1.1, blitz2.s 1.95): blitz2 LoadSeg()s
  *                it and calls hunk+4 (`outside`, start.c) with a1 =
@@ -52,8 +53,9 @@ void edstub_main(const char *arg);
  * @brief The program's set-up, provided by the program on the frame.
  *
  * Called once the frame is ready, before the compiler goes on (loads its
- * libraries, opens the version requester): the place to set the hooks and
- * edstub_quiet for what comes before edstub_main.
+ * libraries; the original compilers open the version requester too): the
+ * place to set the hooks and edstub_quiet for what comes before
+ * edstub_main.
  */
 void edstub_init(void);
 

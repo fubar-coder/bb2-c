@@ -183,37 +183,10 @@ struct Requester nomemreq = { NULL, 116,58,304,68, 0,0,
 
 /* 837 asmpnts: defined in stmts.c (chunk 03) */
 
-static WORD verreqla1[] = { 279,0,0,0,0,59 };
-static WORD verreqla3[] = { 279,1,279,59,1,59 };
-static WORD verreqla7[] = { 103,0,0,0,0,11 };
-static WORD verreqla9[] = { 103,1,103,11,1,11 };
-static struct Border verreqla2 = { 0,0, 2,1,1,3, verreqla3, NULL };
-static struct Border verreqbo1 = { 0,0, 1,2,1,3, verreqla1, &verreqla2 };
-static struct Border verreqla8 = { 0,0, 2,1,1,3, verreqla9, NULL };
-static struct Border verreqbo2 = { 0,0, 1,2,1,3, verreqla7, &verreqla8 };
-/* 870 verreqla4: digits computed from `version` at assembly time */
-static char verreqla4[] = { 'B','l','i','t','z',' ','B','a','s','i','c',' ',
-    '2',' ','V','e','r','s','i','o','n',' ',
-    '0' + blitz2version / 100, '.', '0' + blitz2version % 100 / 10,
+/* 839 verreq: TED's (programs/ted/src/compui/verreq.c) with b2_version;
+   870: its digits computed from `version` at assembly time */
+const char b2_version[5] = { '0' + blitz2version / 100, '.', '0' + blitz2version % 100 / 10,
     '0' + blitz2version % 10, 0 };
-#if demo
-static struct IntuiText verreqin3 = { 1,0,1, 64-8,30, NULL,
-    (UBYTE *)"Demonstartion Version", NULL };
-#endif
-#if release
-static struct IntuiText verreqin3 = { 1,0,1, 64+16,30, NULL,
-    (UBYTE *)"Release Version", NULL };
-#endif
-static struct IntuiText verreqin2 = { 1,0,1, 12,18, NULL,
-    (UBYTE *)"(C)opyright 1995 - Acid Software", &verreqin3 };
-static struct IntuiText verreqin1 = { 1,0,1, 36,6, NULL,
-    (UBYTE *)verreqla4, &verreqin2 };
-static struct IntuiText verreqin4 = { 1,0,1, 4,2, NULL,
-    (UBYTE *)" OKEE DOKEE ", NULL };
-static struct Gadget verreqga1 = { NULL, 92,44,104,12, 0,5,1,
-    &verreqbo2, NULL, &verreqin4, 0, NULL, 1, NULL };
-struct Requester verreq = { NULL, 108,58,280,60, 0,0,
-    &verreqga1, &verreqbo1, &verreqin1, 0, 0 };
 
 /* ================================================== objects (914-1254)
  * Some object codes for compile: copied into the generated program or
@@ -449,7 +422,6 @@ enum { ST_FAIL0, ST_FAILME, ST_FAIL2, ST_FAIL2A, ST_EDITOR };
    blitz2.s begin allocates and nothing more (design D1a) */
 struct b2 {
     UBYTE stage;                        /* how far the start came */
-    BOOL veropen;                       /* the version requester (#1008) */
     BOOL exists;                        /* created, not destroyed */
 };
 static struct b2 b2inst;
@@ -504,7 +476,6 @@ struct b2 *b2_create(ULONG stack)
     optsdefault();
     stackfuck = stack;
     h->stage = ST_FAIL0;
-    h->veropen = FALSE;
     /* find out how many system tokens exist */
     tok = &tokens;
     for (;;) {
@@ -547,8 +518,7 @@ B2STATUS b2_load(struct b2 *h)
     h->stage = ST_EDITOR;
     /* @1405 */
     b2returncode = 0;
-    h->veropen = ed_openreq(&verreq);
-    /* @1411 */
+    /* @1411: the version requester is the host's and open */
     ed_sleepon();
     linenumat = -1;
     makelibs();
@@ -562,15 +532,11 @@ B2STATUS b2_load(struct b2 *h)
     return nomemstatus();
 }
 
-/* blitz2.s:1425 to 1446: the end of the start */
+/* blitz2.s:1425 to 1446: the end of the start, after the version requester
+   (the host's: the normal pointer, the wait for its cancel) */
 void b2_ready(struct b2 *h, BOOL debugger)
 {
-    WORD gadget;
-
-    ed_pointeron();
-    /* click cancel of version requester (if it is open, #1008)... */
-    while (h->veropen && (!ed_getinput(&gadget) || gadget != 1))
-        ;
+    (void)h;
     /* grab a panic bit (failure of AllocSignal not checked, as in the
        original: not observable, #18 closed) */
     panicbit = (ULONG)(LONG)AllocSignal(-1);

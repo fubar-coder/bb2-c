@@ -679,8 +679,8 @@ on), `RESULT`, `MENU`, `POINTER`, `OPENIO`, `PANIC`, `CLOSEIO`, `CONSOLE`, `OUTP
 requester line without an ID to the job of the next ID line, but before
 a `JOB` line to that of the previous one (a job begins with its `JOB`
 line, a menu item's requesters come before its `MENU` line); `BATCH`
-lines and the version requester's lines before `BATCH start` belong to
-no job. The block of a job is its lines in log order up to its last line
+lines and the version requester's lines before `BATCH start` (only the
+original compilers have them) belong to no job. The block of a job is its lines in log order up to its last line
 that carries its ID; a job that runs again in a later session (after an
 abort) adds its lines to its block. The block of a data source comes from the log of
 the session that compiled it (its compile part's own, where it has one).

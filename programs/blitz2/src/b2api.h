@@ -14,8 +14,9 @@
  *     h = b2_create(stack)              the compiler's first allocations
  *     the editor's init                 the host's (where blitz2.s loads
  *                                       blitz2:ted)
- *     b2_load(h)                        the version requester, the
- *                                       libraries, the object buffers
+ *     the version requester             a host that has one (b2_version)
+ *     b2_load(h)                        the libraries, the object buffers
+ *     the wait for its OK               the host's
  *     b2_ready(h, debugger)             the panic signal, whether
  *                                       defaultdbug may be loaded
  *     the editor's main loop            the host's, with b2_menu,
@@ -155,10 +156,12 @@ struct b2 *b2_create(ULONG stack);
 
 /**
  * @brief Loads the compiler's files after the host's editor init: the
- *        version requester, the library files, the object buffers
- *        (blitz2.s begin from `clr returncode` to makeiallox).
+ *        library files, the object buffers (blitz2.s begin from `clr
+ *        returncode` to makeiallox).
  *
- * The version requester stays open until b2_ready.
+ * A host with a version requester opens it directly before, as blitz2.s
+ * does, and waits for its OK behind this call.  The mouse pointer is the
+ * busy one afterwards (ed_sleepon).
  *
  * @param h  the instance
  * @return B2_NOMEM if memory ran out (the start goes on without the
@@ -169,9 +172,9 @@ struct b2 *b2_create(ULONG stack);
 B2STATUS b2_load(struct b2 *h);
 
 /**
- * @brief Ends the start: the normal mouse pointer, the wait for the
- *        version requester's cancel, the panic signal, whether
- *        blitz2:defaultdbug may be loaded.
+ * @brief Ends the start: the panic signal, whether blitz2:defaultdbug may
+ *        be loaded.  The host has switched the mouse pointer back to the
+ *        normal one and closed its version requester.
  *
  * blitz2:defaultdbug is not loaded here but at the first compile that
  * runs the program with the debugger, and kept from then on (change
@@ -337,6 +340,12 @@ ULONG b2_helptext(struct b2 *h, UWORD token, char *buf, ULONG size);
  * @param keep  TRUE: the headers as in the file
  */
 void b2_keephelp(struct b2 *h, BOOL keep);
+
+/**
+ * @brief The version of the compiler, "2.10" (blitz2.s version), for a
+ *        host's version requester.
+ */
+extern const char b2_version[5];
 
 /**
  * @brief The COMPILER menu (blitz2.s:724 menus): "COMPILER", then per
