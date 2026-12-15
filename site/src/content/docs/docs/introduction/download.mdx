@@ -21,7 +21,7 @@ Before this page you should know what the port is
 The BB2 C port is released as ready-made packages for the Amiga: the
 compiler, the editor, the libraries and the debugger module, built and
 tested, on two floppy disk images and in an archive for a hard disk. This
-page describes release **2.10-c1**: what is in the packages, how to start
+page describes release **2.10-c2**: what is in the packages, how to start
 blitz2 from the floppy, and how to install it on a hard disk. If you
 want to build the port from its sources instead, see
 [Building the BB2 C port](/docs/introduction/building/).
@@ -35,9 +35,9 @@ archive:
 
 | File | What it is |
 |---|---|
-| `bb2c-2.10-c1.adf` | The work disk, volume `BB2C`: blitz2, the editor, the libraries, the debugger module, the examples and the install scripts. Start blitz2 from it, or install from it. |
-| `bb2c-2.10-c1-extras.adf` | The Extras disk, volume `BB2C-Extras`: blitz2-compiler, the compiler for the Shell. |
-| `bb2c-2.10-c1.lha` | An LhA archive for a hard disk: the files of both disks in one drawer, `Blitz2`, and the user libraries of Red When Excited. |
+| `bb2c-2.10-c2.adf` | The work disk, volume `BB2C`: blitz2, the editor, the libraries, the debugger module, the examples and the install scripts. Start blitz2 from it, or install from it. |
+| `bb2c-2.10-c2-extras.adf` | The Extras disk, volume `BB2C-Extras`: blitz2-compiler, the compiler for the Shell. |
+| `bb2c-2.10-c2.lha` | An LhA archive for a hard disk: the files of both disks in one drawer, `Blitz2`, and the user libraries of Red When Excited. |
 
 An `.adf` file is the image of an Amiga floppy disk. An emulator uses it
 as it is; for a real Amiga, write it to a double-density floppy disk with
@@ -50,10 +50,10 @@ the download is complete and unchanged. On Linux, in the directory of the
 downloads:
 
 ```
-sha256sum -c bb2c-2.10-c1.adf.sha256
+sha256sum -c bb2c-2.10-c2.adf.sha256
 ```
 
-prints `bb2c-2.10-c1.adf: OK` when the file is correct. The release
+prints `bb2c-2.10-c2.adf: OK` when the file is correct. The release
 notes on GitHub list the same checksums.
 
 ### What is on the disks
@@ -117,6 +117,12 @@ the Extras disk.
   ([What blitz2 keeps in memory](/docs/how-blitz2-works/libraries/#what-blitz2-keeps-in-memory)),
   so with one drive AmigaOS asks for the disk `BB2C` at every compile.
 
+A graphics card is not needed. If your Workbench is on one, the editor
+still opens its screen in a native Amiga mode, so your monitor has to show
+the Amiga's own picture too. This is tested with Picasso96 in an emulator,
+on Kickstart 3.1 and 3.2, but not with CyberGraphX or on a real graphics
+card.
+
 ## The assign Blitz2:
 
 blitz2 finds its files through one name, `Blitz2:`. This is an *assign*,
@@ -135,7 +141,7 @@ reboot. An assign that is already there is left as it is.
 <Steps>
 
 1. Start AmigaOS, then insert the work disk `BB2C` (in an emulator: put
-   `bb2c-2.10-c1.adf` into a floppy drive). A second drive can take your
+   `bb2c-2.10-c2.adf` into a floppy drive). A second drive can take your
    own data disk, or the Extras disk.
 
 2. Double-click the icon `blitz2` on the disk `BB2C`. blitz2 assigns
@@ -306,5 +312,5 @@ The port is free software under the GNU General Public License, version
 3 or later, with a runtime library exception for the programs you compile
 with it ([Your programs and the licence](/docs/introduction/#your-programs-and-the-licence)).
 The files `LICENSE` and `RUNTIME-LIBRARY-EXCEPTION` on the disks hold the
-texts. The sources of release 2.10-c1 are the tagged commit
-[v2.10-c1](https://github.com/fubar-coder/bb2-c/tree/v2.10-c1) on GitHub.
+texts. The sources of release 2.10-c2 are the tagged commit
+[v2.10-c2](https://github.com/fubar-coder/bb2-c/tree/v2.10-c2) on GitHub.
