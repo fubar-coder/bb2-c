@@ -318,35 +318,14 @@ struct Window *ed_reqwindow(void)
 }
 
 /* ---------------------------------------------------------------------
- * requesters: opened (remembered) but never shown
+ * requesters: counted, never shown
  * ------------------------------------------------------------------- */
-#define MAXREQ 8
-static struct Requester *reqstack[MAXREQ];
-static int nomem_answers, unexpected;
+static int nomem_answers;
+int edstub_unexpected;
 
 void edstub_reset_requests(void)
 {
-    nomem_answers = unexpected = 0;
-}
-
-static const char *reqtext(struct Requester *r)
-{
-    if (r && r->ReqText && r->ReqText->IText)
-        return (const char *)r->ReqText->IText;
-    return "";
-}
-
-static const char *gadtext(struct Gadget *g)
-{
-    if (g && g->GadgetText && g->GadgetText->IText)
-        return (const char *)g->GadgetText->IText;
-    return "";
-}
-
-static void popreq(void)
-{
-    if (reqdepth)
-        reqstack[--reqdepth] = 0;
+    nomem_answers = edstub_unexpected = 0;
 }
 
 void ed_screenclose(void) {}
@@ -383,23 +362,22 @@ void ed_tokone(UBYTE *line)
     LOG_END;
 }
 
-/* the window is always "opened" (ted: d0 = the window) */
-BOOL ed_openreq(struct Requester *q)
+void edstub_openreq(const char *text)
 {
     LOG_BEGIN;
 
-    if (reqdepth < MAXREQ)
-        reqstack[reqdepth++] = q;
+    if (reqdepth < EDSTUB_MAXREQ)
+        reqdepth++;
     sbs(&L, "openreq ");
-    sbq(&L, reqtext(q));
+    sbq(&L, text);
     LOG_END;
     stripe_check();
-    return TRUE;
 }
 
-void ed_closereq(void)
+void edstub_closereq(void)
 {
-    popreq();
+    if (reqdepth)
+        reqdepth--;
     stripe_check();
 }
 
@@ -424,69 +402,34 @@ struct MsgPort *edstub_req_port(void)
     return winport;
 }
 
-/* getinput: answer the topmost requester.  An ENDGADGET closes it, like
-   ted's handled0 does. */
-BOOL ed_getinput(WORD *gadget)
+/* "Not Enough Object Memory": increase four times per job, then cancel */
+UWORD edstub_buffers(const char **why)
 {
-    struct Requester *q = reqdepth ? reqstack[reqdepth - 1] : 0;
-    struct Gadget *g, *pick = 0, *lastend = 0;
-    const char *t = reqtext(q);
-    const char *why;
+    if (++nomem_answers <= 4) {
+        *why = "object memory: increase 150%";
+        return B2BUFFERS_ENLARGE;
+    }
+    *why = "object memory: giving up, cancel";
+    return B2BUFFERS_GIVEUP;
+}
+
+void edstub_answered(const char *text, UWORD id, const char *label, const char *why)
+{
     LOG_BEGIN;
 
-    if (q) {
-        UWORD want = 0;
-
-        if (edstub_prefix(t, "Blitz Basic 2 Version")) {
-            want = 1;
-            why = "version requester";
-        } else if (edstub_prefix(t, "Not Enough Object Memory")) {
-            if (++nomem_answers <= 4) {
-                want = 1;
-                why = "object memory: increase 150%";
-            } else {
-                want = 3;
-                why = "object memory: giving up, cancel";
-            }
-        } else {
-            why = "unexpected requester, last end gadget";
-            unexpected++;
-        }
-        for (g = q->ReqGadget; g; g = g->NextGadget) {
-            if (want && g->GadgetID == want)
-                pick = g;
-            if (g->Activation & GACT_ENDGADGET)
-                lastend = g;
-        }
-        if (!pick)
-            pick = lastend ? lastend : q->ReqGadget;
-    } else {
-        why = "no requester open";
-        unexpected++;
-    }
-
     sbs(&L, "getinput ");
-    sbq(&L, t);
-    if (pick) {
-        sbs(&L, " -> gadget ");
-        sbn(&L, pick->GadgetID);
-        sbc(&L, ' ');
-        sbq(&L, gadtext(pick));
-        *gadget = pick->GadgetID;
-    } else {
-        sbs(&L, " -> gadget 1 (none there)");
-        *gadget = 1;
-    }
+    sbq(&L, text);
+    sbs(&L, " -> gadget ");
+    sbn(&L, id);
+    sbc(&L, ' ');
+    if (label)
+        sbq(&L, label);
+    else
+        sbs(&L, "(none there)");
     sbs(&L, " (");
     sbs(&L, why);
     sbc(&L, ')');
     LOG_END;
-    if (pick && (pick->Activation & GACT_ENDGADGET))
-        popreq();
-
-    if (unexpected > 20)
-        edstub_fail("compiler keeps waiting for input");
-    return TRUE;
 }
 
 /* ezfreq: a file name from the program's hook, else cancelled (NULL) */

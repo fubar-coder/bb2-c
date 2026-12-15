@@ -17,8 +17,8 @@
  *
  * The binding is made by the linker; there is no table of functions.
  *
- * Two kinds of calls: the events (host_...) tell the host what happens,
- * the services (ed_...) are the ones of the comdata table the compiler
+ * Three kinds of calls: the events (host_...) tell the host what happens,
+ * the requests (host_... with a result) ask it for a decision, the services (ed_...) are the ones of the comdata table the compiler
  * still needs (change compiler-ui-to-ted, design D4, replaces them step by
  * step).
  */
@@ -126,6 +126,29 @@ void host_phase(UWORD phase);
  */
 void host_progress(UWORD bar, UWORD column);
 
+/* ================================================ the requests */
+
+/** @brief The answers of host_buffers. */
+enum {
+    B2BUFFERS_ENLARGE = 1,              /**< 150 % of the sizes, compile again */
+    B2BUFFERS_FIT,                      /**< the sizes the pass measured,
+                                             compile again */
+    B2BUFFERS_GIVEUP                    /**< the compile ends, the sizes stay */
+};
+
+/**
+ * @brief Request: the program does not fit the object buffers (blitz2.s:1972
+ *        ff., the requester "Not Enough Object Memory Available!").
+ *
+ * In the middle of the compile, behind the B2PHASE_END of the pass that
+ * measured the sizes; B2PHASE_PASS follows when it goes on.  It comes again
+ * when the enlarged buffers are too small as well: a host without a user
+ * answers B2BUFFERS_GIVEUP at some point.
+ *
+ * @return B2BUFFERS_*
+ */
+UWORD host_buffers(void);
+
 /* ================================================ the services */
 
 /** @brief Closes the editor's screen (comdata-8). */
@@ -146,13 +169,6 @@ BOOL ed_openreq(struct Requester *req);
 
 /** @brief Closes the requester opened last (comdata+4). */
 void ed_closereq(void);
-
-/**
- * @brief Waits for the input of the requester (comdata+8).
- * @param gadget  the GadgetID of the gadget (or the menu code)
- * @return TRUE for a gadget
- */
-BOOL ed_getinput(WORD *gadget);
 
 /**
  * @brief Polls the input of the requester (comdata+32).

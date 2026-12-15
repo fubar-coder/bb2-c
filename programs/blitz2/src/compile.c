@@ -267,25 +267,18 @@ l_makesmall:
 #endif
 l_nosmall:
     if (nomemleft) {
-        if (!ed_openreq(&nomemreq))    /* open the requester */
-            goto l_anerr;       /* fixed (#1008): could not, TED's alert */
-        for (;;) {
-            WORD gadget = 0;
-            if (!ed_getinput(&gadget))  /* getinput: d7 != -1 */
-                continue;
-            if (gadget == 1) {
-                /* .inc */
-                if (!alloxinc()) {
-                    freeemup();         /* asm: beq freeemup (tail) */
-                    errjmp = olderr;
-                    return;
-                }
-                goto l_retry;
+        switch (host_buffers()) {       /* blitz2.s: the requester nomemreq */
+        case B2BUFFERS_ENLARGE:         /* .inc */
+            if (!alloxinc()) {
+                freeemup();             /* asm: beq freeemup (tail) */
+                errjmp = olderr;
+                return;
             }
-            if (gadget == 2)
-                goto l_makesmall;
-            if (gadget == 3)
-                goto l_anerr;
+            goto l_retry;
+        case B2BUFFERS_FIT:
+            goto l_makesmall;
+        default:
+            goto l_anerr;
         }
     }
     /* .dosave: used to go after beq .nosave */

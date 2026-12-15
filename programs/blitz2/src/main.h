@@ -361,11 +361,6 @@ extern ULONG tsthead[12];
    (V36+ LoadSeg loads no group of more) */
 #define RELOC32_GROUP 65535UL
 
-/* ======================================================= requesters */
-
-extern struct Requester nomemreq;     /* 753 "Not Enough Object Memory"
-                                         gadget ids 1 +150%, 2 smallest, 3 cancel */
-
 /* ======================================================= globals */
 
 extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer
