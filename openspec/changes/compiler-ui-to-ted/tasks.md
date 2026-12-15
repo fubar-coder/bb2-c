@@ -33,8 +33,8 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 
 ## 6. Messages, phases and progress
 
-- [ ] 6.1 The message event replaces `ed_error`, `msg_errpos` and `msg_warning` (D4) in TED, the headless editor and `blitz2-compiler`; verify the warning tests, the command-line tests and the bug-orig tests of the compiler
-- [ ] 6.2 The phase event replaces the pointer calls, the width for the progress bar comes with the compile call; verify the progress tests
+- [x] 6.1 The message event replaces `ed_error`, `msg_errpos` and `msg_warning` (D4) in TED, the headless editor and `blitz2-compiler`; verify the warning tests, the command-line tests and the bug-orig tests of the compiler
+- [x] 6.2 The phase event replaces the pointer calls, the width for the progress bar comes with the compile call; verify the progress tests
 
 ## 7. STOP and the buffers question
 

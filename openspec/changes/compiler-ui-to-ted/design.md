@@ -89,6 +89,14 @@ Bound by the linker as today:
 | tokenise a line | request | `ed_tokone` (direct mode) |
 | includes (`inc_*`), warning sets (`msg_warnsets`) | request | unchanged |
 
+The events are named `host_message`, `host_phase` and `host_progress`, as the
+build check (D9) refuses `ed_` names. The number of a warning is the low
+byte of the message's kind. "Compile ended" comes at the end of each pass
+and of the work with files (`B2PHASE_END`), and at an error before its
+message, also when no STOP window is open: a host closes the window only if
+it is open. Out of memory is no message; `blitz2-compiler` takes the place
+of the error at this event, while the includes are still open.
+
 The screen and console services (`ed_screenclose`, `ed_screenopen2`,
 `ed_openio`, `ed_closeio`, `ActivateWindow`) need no successor: only running
 a program used them (D10). The events are calls, not messages to a port: compiler and editor run in
