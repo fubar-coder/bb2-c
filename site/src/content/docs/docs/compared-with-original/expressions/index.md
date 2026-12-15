@@ -454,8 +454,7 @@ dropping its fraction, which rounds it down (1.5 becomes 1, -1.5 becomes
 Word flag. Whole numbers give the same results with `AND`, `OR` and
 `EOR` as in the original, so masks such as `x AND 6` are unchanged. The
 shifts (`LSL`, `LSR`, `ASL`, `ASR`) keep the fraction of a Quick:
-`x LSR 1` with `x=5` is 2.5. AB3 mode has the same
-fix; AmiBlitz3 itself keeps the original's results.
+`x LSR 1` with `x=5` is 2.5. AmiBlitz3 keeps the original's results.
 
 **What to check in your sources**
 
@@ -518,7 +517,7 @@ z false
 Comparisons such as `If f<>0` and conditions on a Quick or a whole
 number were right in the original and are unchanged, so `If f<>0` is
 the form to use for a program that must also run with the original.
-AB3 mode has the same fix; AmiBlitz3 itself keeps the bug.
+AmiBlitz3 keeps the bug.
 
 Issue: [`If`, `While` and `Until` on a Float value test the register d1 instead of the value (#1187)](https://github.com/fubar-coder/bb2-c/issues/1187).
 

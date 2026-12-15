@@ -45,8 +45,7 @@ NPrint LMulBB2(196608,30000) ; 1603272705, as with the original
 
 The `*` operator keeps the port's products.
 
-The original's own libraries and the libraries of
-[AB3 mode](/docs/ab3-mode/) have no `bb2mullib`. There these two Blitz
+The original's own libraries have no `bb2mullib`. There these two Blitz
 functions give the same products. Each multiplication inside them has
 factors below 65536, which the original and the port both compute
 exactly, so they give the original's products with either library. A

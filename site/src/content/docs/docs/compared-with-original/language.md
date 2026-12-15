@@ -333,7 +333,7 @@ whatever the area held before.
 
 The Function returns the empty string, exactly as `Function Return ""`
 does, and the example prints `abcd`. Nothing is written outside the
-string. AB3 mode behaves alike.
+string.
 
 **What to change**
 
@@ -458,8 +458,6 @@ A name with a device or assign is used as written, for `Include`,
 ```
 7
 ```
-
-AB3 mode still puts the `IncDir` path in front of every name.
 
 Issue: [After an IncDir, a file name with a device or assign could not be included (#341)](https://github.com/fubar-coder/bb2-c/issues/341).
 
@@ -679,8 +677,7 @@ café=1 : NPrint café
 ```
 
 In the port such a letter in a name or as a statement stops the compiler
-with "Syntax Error" at its line; in AB3 mode the message is "Token Not
-Found". In a text file loaded into the original, the letter was taken for
+with "Syntax Error" at its line. In a text file loaded into the original, the letter was taken for
 a keyword.
 
 **What to change:** write names with plain letters, and accented letters

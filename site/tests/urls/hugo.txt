@@ -10,15 +10,6 @@
 /
 /404.html
 /docs/
-/docs/ab3-compared/
-/docs/ab3-compared/differences-from-amiblitz3/
-/docs/ab3-compared/directives/
-/docs/ab3-compared/language/
-/docs/ab3-compared/libraries-and-includes/
-/docs/ab3-compared/not-supported/
-/docs/ab3-mode/
-/docs/ab3-mode/command-line/
-/docs/ab3-mode/setup/
 /docs/blitz2-internals/
 /docs/blitz2-internals/c-libraries/
 /docs/blitz2-internals/compiler-source/
@@ -292,7 +283,6 @@
 /docs/how-blitz2-works/residents/
 /docs/how-blitz2-works/tokens/
 /docs/how-to/
-/docs/how-to/ab3-from-the-shell/
 /docs/how-to/bb22-source/
 /docs/how-to/install-rwe-userlibs/
 /docs/how-to/library-variant/

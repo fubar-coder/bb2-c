@@ -1,7 +1,7 @@
 ---
 title: Inside the compiler source
-description: How the C source of blitz2 and its editor is organised, how it is
-  tied to the original assembler source, and how AB3 mode hooks in.
+description: How the C source of blitz2 and its editor is organised, and how
+  it is tied to the original assembler source.
 sidebar:
   order: 6
 next:
@@ -77,19 +77,10 @@ the original
 [blitz2.s](https://github.com/fubar-coder/bb2-c/blob/main/archive/sources/blitz2-1.95/blitz2.s)
 on GitHub.
 
-## The compiler and AB3 mode
+## The compiler core
 
 The compiler is built as one core: the translated files above, compiled
-once, which the editor and blitz2-compiler both link. Wherever AB3 mode
-behaves differently, the core calls an *extension point*, a function
-with a fixed contract. The editor and blitz2-compiler link a version of
-these functions that does nothing and leaves everything to Blitz Basic
-2's code. blitz2-ab3, the compiler of AB3 mode, links the AB3 mode files
-instead, which handle a case when the program is in AB3 mode and leave it
-otherwise. The build checks that no AB3 code is in the core itself. That
-is how the compiler stays exactly Blitz Basic 2. AB3 mode is suspended,
-and the standard build does not make blitz2-ab3
-([AB3 mode](/docs/ab3-mode/)).
+once, which the editor and blitz2-compiler both link.
 
 ## The editor
 

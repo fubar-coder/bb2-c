@@ -278,26 +278,6 @@ source keeps hundreds of unknown tokens, and some of the compiler's
 built-in words read wrong (`Jimi` instead of `Syntax`), since AmiBlitz 2
 numbered them differently too.
 
-**AmiBlitz3 v3.14.0** sources use the token list of blitz2-ab3, the
-compiler of AB3 mode, with AmiBlitz3's four BigLib files `baseLibs`,
-`utilLibs`, `OsLibs` and `csLibs` (also downloaded by
-`fetch-originals.cmake`, into `archive/amiblitz3/github-58a11658/BlitzLibs/`;
-see [AB3 mode](/docs/ab3-mode/)). AB3 mode is suspended, and only a
-build configured with `-DBLITZ2_AB3=ON` makes blitz2-ab3. It holds two
-lists of built-in words, one for each of its modes. `--last 80DB` before
-`--blitz2` picks AmiBlitz3's, the one whose last word has the token
-`$80DB`; without it bbsrc refuses the compiler:
-
-```
-a=archive/amiblitz3/github-58a11658/BlitzLibs
-build/amiga/host/tools/bbsrc/bbsrc detok \
-    --last 80DB --blitz2 build/amiga/blitz2/blitz2-ab3 \
-    --lib $a/baseLibs --lib $a/utilLibs --lib $a/OsLibs --lib $a/csLibs \
-    SOURCE.bb2 source.txt
-```
-
-`bbsrc tokens` takes `--last 80DB` in the same way.
-
 ## Accented letters: the `--ted` rules
 
 AmiBlitz stores accented letters in strings and comments as plain
@@ -327,7 +307,7 @@ same text in all but one file.
 | Option | Effect |
 |---|---|
 | `--blitz2 FILE` | the built-in words of this compiler |
-| `--last XXXX` | for the next `--blitz2`: its list whose last token is `$XXXX` (blitz2-ab3: `80DB`) |
+| `--last XXXX` | for the next `--blitz2`, if the compiler holds several lists of built-in words: the one whose last token is `$XXXX` |
 | `--lib FILE` | a library or BigLib file; repeat it in the compiler's order |
 | `--tokens FILE` | a token list written by `bbsrc tokens` |
 | `--unknown` | list every unknown token on the error output: `{L:N} $XXXX count` |

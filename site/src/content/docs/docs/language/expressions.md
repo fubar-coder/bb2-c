@@ -86,9 +86,7 @@ Some details of the operators:
   `-7 MOD 3` is 2, `7 MOD -3` is -2 and `-7 MOD -3` is -1. Since `/`
   rounds towards zero, `MOD` does not match it when the signs differ:
   `-7/3` is -2, but the quotient of `-7 MOD 3` is -3, and -3*3+2 is -7.
-  With a fraction the remainder is exact: `7.5 MOD 2` is 1.5. In AB3
-  mode a `MOD` of two whole numbers uses AmiBlitz3's library, which
-  gives `7 MOD -3` as 1 and `-7 MOD -3` as -4
+  With a fraction the remainder is exact: `7.5 MOD 2` is 1.5
   ([`Mod`](/docs/compared-with-original/expressions/type-system/#mod)).
 * A division or `MOD` by the constant 0 is the compile error "Division
   by Zero". By a variable that holds 0, with runtime error checking on,
@@ -104,8 +102,7 @@ Some details of the operators:
   even exponent a positive one. With a fraction in the exponent a
   negative base has no real power, and `^` gives the power of the
   absolute value: `(-2)^0.5` is 1.414213, as `2^0.5`. The original
-  dropped the sign also for an odd exponent, and so does AB3 mode, which
-  uses AmiBlitz3's libraries
+  dropped the sign also for an odd exponent
   ([Fixed bugs in the libraries](/docs/compared-with-original/libraries/commands/mathtranslib/#power-negative-base)).
 * `&`, `|`, `AND`, `OR`, `EOR`, `NOT` and the bit operators work on
   whole numbers. A Quick operand, also a number with a point such as

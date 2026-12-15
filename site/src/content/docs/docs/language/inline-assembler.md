@@ -261,18 +261,6 @@ completes the call, and it leads nowhere. The libraries of the port are
 written in C and make these calls with a macro
 ([Calling other libraries](/docs/blitz2-internals/c-libraries/#calling-other-libraries)).
 
-## In AB3 mode
-
-In [AB3 mode](/docs/ab3-mode/) the inline assembler
-works as described here, with two differences. A branch with `.s` or
-`.b` stays a word branch, as in AmiBlitz3
-([Other additions](/docs/ab3-compared/language/#other-additions)).
-Text in `Dc.b` has the date and version escapes of AmiBlitz3
-([Escapes in strings](/docs/ab3-compared/language/#escapes-in-strings)).
-As in BB2 mode, only the 68000's instructions are assembled, not
-those of the 68020 that AmiBlitz3 knows
-([68020 code](/docs/ab3-compared/not-supported/#68020-code)).
-
 Based on the Blitz Basic 2 manual by Acid Software. The manual says that
 `GetReg` should only be used with data registers; the compiler loads
 address registers as well.

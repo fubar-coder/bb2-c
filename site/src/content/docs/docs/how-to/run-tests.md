@@ -47,7 +47,6 @@ not as failed.
 | `all` | `host` and `emulator`: the run for every change | as `emulator`; without the CD it skips only the compilation of the CD's own sources |
 | `bug-orig` | the bugs of the original that are not fixed yet, and known defects of the port; these tests fail on purpose | as `emulator`; the CD for the TED tests, for the configuration `port` and for the tests that mount `BB2:` |
 | `originals` | the same scenarios with the original compiler, editor and libraries, and the checks of the recorded data against them | Amiberry and the CD |
-| `oracle` | AmiBlitz3's own compiler on the test programs of AB3 mode, to check their expected results; only in a build configured with `-DBLITZ2_AB3=ON`, since AB3 mode is suspended, and otherwise no test | Amiberry and the AmiBlitz3 files of the original material |
 | `perf` | the benchmark of the libraries: the cycles each command needs, against a budget | Amiberry |
 
 Give the preset's name to CTest:
@@ -74,9 +73,7 @@ ctest --preset all -N -R 'blitz2_intrinsic_asc__'
 Without `-R`, `-N` lists the whole preset, and the last line counts its
 tests. Many names start with the group of tests they belong to, for
 example `blitz2_` for tests of the compiler,
-`bug_orig_` for the bugs of the original, `ab3_cli_` for AB3 mode (only
-with `-DBLITZ2_AB3=ON`) and
-`perf_` for the benchmark.
+`bug_orig_` for the bugs of the original and `perf_` for the benchmark.
 
 ## Run a single test
 
