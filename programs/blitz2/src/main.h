@@ -392,9 +392,6 @@ extern UWORD b2numlines;                /* 1284 */
 extern struct ifnode *firstif;        /* 1286 */
 
 extern BPTR dseg;                     /* 1485 debugger seglist */
-#define xpath (b2opts.exepath)         /* 1552 exe requester path (192) */
-#define xname (b2opts.exename)         /* 1553 exe requester name (192) */
-extern char *execname;                /* 1554 exe name (from ezfreq) */
 extern WORD closeed;                  /* 1584 CloseEd */
 extern WORD nocli;                    /* 1585 NoCli */
 extern volatile BPTR tasklock;        /* 1675 cwd for the program (borrowed) */
@@ -410,7 +407,6 @@ extern ULONG acidlibs;                /* 1776 */
 
 void menu0(void);          /* 1595 compile and run (falls into menu10) */
 void menu10(void);         /* 1605 run */
-void b2menu1(void);          /* 1556 create executable */
 void menu8(void);          /* 1778 reload all libs */
 /* no asm counterpart: blitz2:defaultdbug loaded at the first compile that
    needs it (design D11 of acidlibs-on-demand; dseg stays 0 without it) */

@@ -429,7 +429,7 @@ UWORD calcstatic2(struct var *list, ULONG *tab);
 void datastart(ULONG tab, UWORD n);
 /* blitz2.s:6800 savefile - write the executable (hunks, relocs, symbols,
    icon).  Own error context: an error inside just returns. */
-void savefile(void);
+void savefile(char *execname);
 /* blitz2.s:6790 mywrite - Write, on short write Close(fh) + execerr */
 void mywrite(BPTR fh, APTR buf, LONG len);
 /* blitz2.s:6997 addoff - reloc entry for the current pc (pc-pcat) */

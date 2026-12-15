@@ -35,9 +35,6 @@ extern UWORD intlevel;          /* 3799 */
 extern ULONG intcleanat;        /* 3800 debug: trap #2 operand to patch */
 extern ULONG ret15add;          /* 3802 trap #15 return address (after params) */
 extern UWORD ret15cc;           /* 3803 trap #15 saved SR */
-extern char restext[];          /* 4098 'Name of Resident File to Create' */
-extern char respath[192];       /* 4100 requester path buffer */
-extern char resname[192];       /* 4102 requester file buffer */
 extern char hello[4];           /* 4212 'ZAP',0 - padding bytes */
 
 /* asm data of every asm mnemonic token (fnum..tnum-1), defined at
@@ -144,7 +141,6 @@ BOOL makemacbuff(void);
 /* ---------------------------------------------------- menus / residents */
 
 void menu3(void);       /* only assembled if final==0 (debug token print) */
-void menu5(void);       /* Make Resident */
 void loadres(void);     /* load all residents of resbuff (own error recovery) */
 void freeres(void);     /* reset resident lists, then freeres2 */
 void freeres2(void);    /* UnLoadSeg all resbuff entries */

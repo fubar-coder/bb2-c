@@ -118,10 +118,12 @@ const char b2_menus[] =
     ;   /* + the implicit terminating 0 = asm `dc.b 0` */
 
 /* 741 menuadds: menu dispatch (index = editor item number); NULL: the
-   dialog is the host's, which does not call b2_menu for it (menu4 the
-   options, menu9 the CLI argument; until the whole menu is the host's) */
+   item is the host's, which does not call b2_menu for it: b2_writeexe
+   (menu1) and b2_writeresident (menu5) with the name it asked for, and its
+   dialogs for the options (menu4) and the CLI argument (menu9) (until the
+   whole menu is the host's) */
 static void (*const menuadds[])(void) = {
-    menu0, menu10, b2menu1, NULL, menu5,
+    menu0, menu10, NULL, NULL, NULL,
     menu6, NULL, menu7, menu8, menu_d,
 #if !final
     menu3,
@@ -797,16 +799,22 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 
 /* ================================================== menu handler */
 
+/* the source of the editor, for a compile (blitz2.s:1498 menu) */
+static void setsource(struct editem *first, UWORD n)
+{
+    b2firstitem = first;
+    b2numlines = n;
+    linenumat = -1;
+    menuret = -1;
+}
+
 /* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
    line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
    memory as the status */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD *ret)
 {
     (void)h;
-    b2firstitem = first;
-    b2numlines = n;
-    linenumat = -1;
-    menuret = -1;
+    setsource(first, n);
     if (menuadds[item])
         menuadds[item]();
     *ret = (UWORD)menuret;
@@ -869,26 +877,22 @@ void dloaderr(void)
     err("Can't LoadSeg debug module!");
 }
 
-static char xtext[] = "Name of Executable to create";  /* 1550 */
-char *execname;                         /* 1554 */
-
-/* blitz2.s:1556 menu1 - compile/save */
-void b2menu1(void)
+/* blitz2.s:1556 menu1 - compile/save; the host has asked for the name */
+B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD n, UWORD *ret)
 {
-    char *name = ed_ezfreq(xpath, xname, xtext);
     UWORD saved;
 
-    if (!name)
-        return;
-    /* O.K.... Now to create it */
-    execname = name;
+    (void)h;
+    setsource(first, n);
     makeexec = -1;
     saved = b2opts.smallest;
     b2opts.smallest |= B2OPT_ON;        /* make small! (bset #7,+13) */
     compile();
     if (!anyerrs)
-        savefile();
+        savefile(name);
     b2opts.smallest = saved;
+    *ret = (UWORD)menuret;
+    return nomemstatus();
 }
 
 WORD closeed;                           /* 1584 */
