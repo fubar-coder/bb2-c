@@ -36,10 +36,13 @@ the table against `TODO.md` and `openspec/changes/` before going on.
   release string; the `$VER:` strings of `blitz2`, `ted` and
   `blitz2-compiler` and the ReadMe take it from there (host test
   `version_strings`, `release_readme`).
-* The draft of the release notes: `docs/releases/VERSION.md`, checked
-  against the state to be released. Its placeholders (the summary of the
-  checks, the packages' SHA-256) stay until the notes are completed after
-  the tag (step 9).
+* The draft of the release notes: `docs/releases/VERSION.md`, short and
+  for the users of the release: what it is, the packages, requirements, the
+  start, the differences from the original, known limitations, the
+  packages' SHA-256 (a placeholder until step 9). No hard line breaks:
+  GitHub shows them. Measurements and the results of the checks go into
+  the record of the release, `reports/release-record.md` of its OpenSpec
+  change.
 * The website's download page (`site/src/content/docs/docs/introduction/`)
   names the same version; `ctest --preset site` passes.
 
@@ -132,12 +135,12 @@ vAmigaWeb (or vAmiga, Denise), an A500 configuration, the ADF
 is enough: the launcher assigns `Blitz2:`), type or load one program,
 COMPILE AND RUN it from the editor. Check: the program runs; the result
 (emulator, version, Kickstart, what was seen) goes into the smoke check
-of the release notes. If the emulator does not take the ROM or the disk,
+of the record of the release. If the emulator does not take the ROM or the disk,
 that is reported and the check is repeated with another emulator; a
 failure of the emulator itself is not counted against the release.
 
 The interactive tests of the user in Amiberry (the install scripts, the
-editor) go into the same section of the notes.
+editor) go into the same section of the record.
 
 ## 8. The tag
 
@@ -154,10 +157,10 @@ git push origin main vVERSION
 
 ## 9. The release notes and the GitHub release
 
-1. Complete `docs/releases/VERSION.md`: the summary of the checks and the
-   SHA-256 of the three packages (`build/amiga/release/*.sha256`). Check:
-   `grep -n '<<' docs/releases/VERSION.md` finds none. The file is
-   committed on `main` after the tag; the tag keeps the draft.
+1. Put the SHA-256 of the three packages (`build/amiga/release/*.sha256`)
+   into `docs/releases/VERSION.md` and the summary of the checks into the
+   record. Check: `grep -n '<<'` finds none in both. They are committed on
+   `main` after the tag; the tag keeps the drafts.
 2. The user publishes:
 
 ```

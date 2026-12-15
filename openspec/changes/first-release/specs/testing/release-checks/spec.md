@@ -77,7 +77,7 @@ The release SHALL not be tagged before the licences of the toolchain code linked
 - **THEN** the release waits and the coordinator brings the finding to the user
 
 ### Requirement: A second emulator checks the work disk by hand
-Before the tag, `docs/release.md` SHALL have a step in which the work disk is started on an emulator with another core than Amiberry (vAmigaWeb first; vAmiga or Denise as alternatives) on an A500 configuration with Kickstart 1.3: start blitz2, compile and run one program from the editor. The result SHALL be named in the release notes. It is a manual step; no automated test depends on it.
+Before the tag, `docs/release.md` SHALL have a step in which the work disk is started on an emulator with another core than Amiberry (vAmigaWeb first; vAmiga or Denise as alternatives) on an A500 configuration with Kickstart 1.3: start blitz2, compile and run one program from the editor. The result SHALL be named in the record of the release (`reports/release-record.md` of the change). It is a manual step; no automated test depends on it.
 
 #### Scenario: The emulator refuses the ROM or the image
 - **WHEN** the second emulator does not accept the Kickstart 1.3 ROM or the work disk
