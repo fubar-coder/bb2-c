@@ -56,6 +56,13 @@ BOOL optreqprep(void);
 /** @brief Frees the arrow images (options.src optreqdone). */
 void optreqdone(void);
 
+/** @brief Opens the version requester, before b2_load (blitz2.s:839 verreq,
+ *         @1407); without memory for its window the start goes on (#1008). */
+void veropenreq(void);
+
+/** @brief Waits for the OK of the version requester, if it is open. */
+void verwait(void);
+
 /** @brief COMPILER OPTIONS (blitz2.s:15456 menu4).
  *  @param next  what is to be done after it: the item of the COMPILER menu
  *               (0 COMPILE AND RUN, 2 CREATE EXECUTABLE), -1 for nothing

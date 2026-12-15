@@ -3,4 +3,4 @@
 # unit tests); everything else is the AmigaOS part.
 set(TED_CORE_MODULES state loadsave lines services fileio tokit lineedit keymap literal)
 set(TED_AMIGA_MODULES main edit mouse reqs screen input data filereq rawkey host
-	compui/compui compui/compopts compui/runopts compui/cliarg)
+	compui/compui compui/compopts compui/runopts compui/cliarg compui/verreq)

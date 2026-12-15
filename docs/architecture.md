@@ -111,7 +111,7 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   outside an instance `b2_runonstack` (runs the session on a compiler
   stack of 32 KB when the start stack is smaller, #1080), the menu texts
   `b2_menus` and the four separator characters `b2_chars` (the contents
-  of the original's `edstruct`). Out of memory is a status the calls
+  of the original's `edstruct`) and the compiler's version `b2_version`. Out of memory is a status the calls
   return (`B2_NOMEM`); the library shows nothing of its own (D-040).
 * `b2host.h`, what the program implements: the services of the original's
   `comdata` table as C functions with C arguments (`ed_openreq`,
@@ -145,9 +145,10 @@ the compiled programs from the CLI or the tool's `.info`, `progfile`);
 the Compiler Options into chip memory (`optreqprep`, the first allocation
 of the start, as in the original), calls `b2_create` (the
 compiler's first allocations, `mathffp.library`, the constant and macro
-buffers), TED's init (`outside`: screen, window and fonts), `b2_load`
-(the version requester, `makelibs`, `loadlibs`, `makeiallox`),
-`b2_ready` ("OKEE DOKEE", the panic signal; `defaultdbug` is loaded at
+buffers), TED's init (`outside`: screen, window and fonts), the version
+requester (`compui/verreq.c`, with the compiler's version `b2_version`),
+`b2_load` (`makelibs`, `loadlibs`, `makeiallox`), the wait for "OKEE
+DOKEE", `b2_ready` (the panic signal; `defaultdbug` is loaded at
 the first compile that runs the program with the debugger), TED's main
 loop with `progfile` and its teardown (`.tomain`; the main loop calls
 `b2_menu`, `b2_loadxtra` and `b2_savextra`) and `b2_destroy` (the
@@ -236,8 +237,8 @@ The column "C port" gives the function that does the step in the port
 | 2 | `begin` 1357 | TED `optreqprep()`, then `main.c b2_create()` (called by TED's `prog_session`) | the arrow images of the options requester into chip memory; walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
 | 4 | 1392 | TED `outside()` (the host's init) | `LoadSeg("blitz2:ted")`, init call (2.1); in the port TED is linked in and the master: its `prog_session` calls its init (screen, window, fonts) |
-| 5 | 1405–1416 | `main.c b2_load()` | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: `ed_openreq`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
-| 6 | 1418–1440 | `main.c b2_ready()` | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg`; the port loads it at the first compile that runs the program with the debugger (`main.c loaddbug()`, from `compile.c`) |
+| 5 | 1405–1416 | `main.c b2_load()` | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: TED's `veropenreq()`, directly before `b2_load`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
+| 6 | 1418–1440 | TED `verwait()`, then `main.c b2_ready()` | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg`; the port loads it at the first compile that runs the program with the debugger (`main.c loaddbug()`, from `compile.c`) |
 | 7 | 1441 | TED `.tomain` (`prog_session`) | `jsr (a0)` = editor main loop with a0 = `progfile` |
 
 The `.xtra` file is **not** read by blitz2 at startup, but by TED when loading

@@ -470,8 +470,11 @@ int prog_session(ULONG stack, char *file)
     }
     /* the version requester, the libraries, the object buffers; out of
        memory on the way: TED's alert (#369, D-040) */
+    veropenreq();
     if (b2_load(tedb2) == B2_NOMEM)
         doalert();
+    pointeron();
+    verwait();
     b2_ready(tedb2, TRUE);
     /* jsr (a1): the main loop with the file, then TED's teardown */
     tomain(file);
