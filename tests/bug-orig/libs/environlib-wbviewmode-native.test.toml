@@ -1,0 +1,10 @@
+# environlib-wbviewmode-native.test.bas: the original returns ViewPort.Modes
+fixed-orig = 1419
+
+[deviations."libs=cd"]
+"check.native_mode.viewmode" = "== fail"
+"check.native_mode.viewmode.actual" = "== -16384"
+"check.native_mode.screen_mode" = "== fail"
+"check.native_mode.screen_mode.actual" = "== 0"
+"check.native_mode.low_word" = "== fail"
+"check.native_mode.low_word.actual" = "== $C000"

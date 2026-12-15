@@ -34,7 +34,7 @@
       "name": "WBViewMode",
       "kind": "function",
       "help": "",
-      "result": "word",
+      "result": "long",
       "forms": [
         {"args": []}
       ]

@@ -294,8 +294,13 @@ Binary = source. Everything is determined once in the init (a6 = intuition):
 `GetScreenData(buf,346,WBENCHSCREEN,0)` (result unchecked), width
 +12, height +14, depth from RastPort.BitMap (+88) → Depth (+5).
 
-* The long at +76 is `ViewPort.Modes` (upper word, WBViewMode) and
-  SpritePriority/ExtendedModes (lower word, WBExtViewMode).
+* The long at +76 is `ViewPort.Modes` (upper word, the original's
+  WBViewMode) and SpritePriority/ExtendedModes (lower word, WBExtViewMode).
+* Fixed (intended deviation, #1419): from Kickstart 2.0 on the values are
+  those of the Workbench screen itself (`LockPubScreen`), also where
+  `GetScreenData` gives substitute values; WBDepth from 3.0 on by
+  `GetBitMapAttr(BMA_DEPTH)`; WBViewMode is a long, the display ID
+  (`GetVPModeID`). Kickstart 1.3 keeps `GetScreenData` and `ViewPort.Modes`.
 * `Processor` = number of shifts until `AttnFlags & 15` is zero (68020 → 2).
 * `cr_vbr` is read from Processor ≥ 1 on (`MOVEC VBR` in supervisor mode
   via SuperState/UserState), 0 on the 68000. Fixed (intended deviation,
