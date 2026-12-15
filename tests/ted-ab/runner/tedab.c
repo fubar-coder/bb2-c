@@ -634,7 +634,7 @@ static const struct {
     { "timeout", 1, 1 }, { "key", 1, 2 }, { "keys", 2, 3 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
     { "toggle", 1, 1 }, { "str", 2, 2 }, { "freq", 1, 3 }, { "dump", 1, 1 }, { "mem", 1, 1 }, { "log", 0, 99 },
     { "cli", 1, 1 }, { "click", 2, 2 }, { "drag", 4, 4 }, { "smudge", 2, 2 },
-    { "vprop", 2, 2 },
+    { "vprop", 2, 2 }, { "post", 3, 4 }, { "gadgets", 0, 0 }, { "wreq", 1, 20 }, { "wgad", 1, 1 }, { "wpress", 1, 1 }, { "win", 1, 1 }, { "wnew", 1, 1 },
 }, drv_waits[] = {
     { "screen", 0, 0 }, { "req", 1, 20 }, { "freq", 1, 1 }, { "gone", 0, 0 }, { "idle", 0, 0 },
     { "exit", 0, 0 },
@@ -736,6 +736,21 @@ int tedab_lint(const char *text, FILE *out)
         if (!strcmp(cmd, "freq") && nargs == 2 && !strchr(args[1], ':')) {
             fprintf(out, "line %u: freq ok NAME: relative name without PATH "
                          "(use the full name or give PATH)\n", no);
+            errors++;
+        }
+        if (!strcmp(cmd, "post") && nargs && strcmp(args[0], "menu")) {
+            fprintf(out, "line %u: post menu M I [S]\n", no);
+            errors++;
+        }
+        if (!strcmp(cmd, "post") && nargs > 1) {
+            for (k = 1; k < (size_t)nargs; k++)
+                if (!is_number(args[k], 10)) {
+                    fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[k]);
+                    errors++;
+                }
+        }
+        if ((!strcmp(cmd, "wgad") || !strcmp(cmd, "wpress")) && nargs && !is_number(args[0], 10)) {
+            fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[0]);
             errors++;
         }
         if (!strcmp(cmd, "key") || !strcmp(cmd, "menu") || !strcmp(cmd, "gad")

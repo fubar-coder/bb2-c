@@ -2488,6 +2488,21 @@ teddrive's log, not 0 fails): `36-help-libfile` copies `blitz2:` into the
 run's `work/`, assigns `blitz2:` there and renames `acidlibs` in that
 copy (the combination's own directory stays as it is for the scripts
 after it; the session script assigns `blitz2:` again for every run).
+While TED is busy (a compile, a running program) it is not idle and the
+commands that wait for idle cannot be used: `post menu M I [S]` sends the
+menu pick and returns when the message is replied, `wreq "LABEL"...` waits
+until the newest requester has gadgets with these labels (the STOP window of
+a compile, " STOP! ", has no title; the PANIC window of a run, "!PANIC!") and
+makes it the named window, `wgad ID` presses a gadget of it (`wpress ID`
+sends the click again while nobody takes it), and `wnew "TITLE"` waits for a
+window of the program itself that was not open at the `post` (a program that
+PANIC removed leaves its windows open, and the next run of the session would
+find them): a window the program opens once it has done its work, `BBMARK` in
+`src/loop.bas`, tells that the program is running. `gadgets` writes the
+gadgets of the target requester to the log (id, flags, label, string
+buffer), which is how a script reads what a dialog shows now (`@expect log
+"..."`); `@expect file NAME "TEXT"` compares bytes, so TEXT may hold `\x00`
+(the `.xtra` words).
 `ted_ab_lint` checks the scripts without the emulator; a script with
 `@expect corpus` or `@xtra norunerr` in a pass without a corpus run
 (`corpus_out=-`) is a problem (`ted_ab_lint_corpus_dash`, with its twin

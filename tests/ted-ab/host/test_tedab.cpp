@@ -344,6 +344,21 @@ TEST_CASE("lint", "[lint]")
     CHECK(lint("vprop 7 189\n", &n) == "");
     CHECK(lint("vprop 7\n", &n) == "line 1: vprop: 1 arguments\n");
     CHECK(lint("vprop 7 x\n", &n) == "line 1: vprop: bad number 'x'\n");
+    // the commands for a busy TED (post, wreq, wgad)
+    CHECK(lint("post menu 4 0\nwreq \"STOP!\"\nwgad 1\nwreq \"!PANIC!\" \"x\"\nwin \"T\"\n", &n) == "");
+    CHECK(lint("post menu 4 0 1\n", &n) == "");
+    CHECK(lint("post menu 4\n", &n) == "line 1: post: 2 arguments\n");
+    CHECK(lint("post gad 1 2\n", &n) == "line 1: post menu M I [S]\n");
+    CHECK(lint("post menu 4 x\n", &n) == "line 1: post: bad number 'x'\n");
+    CHECK(lint("gadgets\n", &n) == "");
+    CHECK(lint("gadgets 1\n", &n) == "line 1: gadgets: 1 arguments\n");
+    CHECK(lint("wreq\n", &n) == "line 1: wreq: 0 arguments\n");
+    CHECK(lint("wgad\n", &n) == "line 1: wgad: 0 arguments\n");
+    CHECK(lint("wnew \"T\"\n", &n) == "");
+    CHECK(lint("wnew\n", &n) == "line 1: wnew: 0 arguments\n");
+    CHECK(lint("wpress 1\n", &n) == "");
+    CHECK(lint("wpress x\n", &n) == "line 1: wpress: bad number 'x'\n");
+    CHECK(lint("wgad x\n", &n) == "line 1: wgad: bad number 'x'\n");
     CHECK(lint("expectfail\n", &n) == "line 1: expectfail without command\n");
     std::string longline = "type \"" + std::string(290, 'a') + "\"\n";
     CHECK(lint(longline.c_str(), &n).find("longer than 290") != std::string::npos);
