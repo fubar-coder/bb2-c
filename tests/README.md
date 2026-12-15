@@ -4677,7 +4677,7 @@ the message with the tool alone) and `wbdone` (the end of that tool).
   `BB2C-Extras:`); `TEST:Blitz2.info` must be a drawer icon (copied from
   `DrawerIcon`), and `Blitz2:` must be assigned to it after each run; on the A1200
   `S:User-Startup` must hold exactly one `Assign Blitz2:` line and
-  `Version` of the copied `blitz2` must read `2.10-c1`; on 1.3
+  `Version` of the copied `blitz2` must read `2.10-c2`; on 1.3
   `S:Startup-Sequence` stays as it was and no `S:User-Startup` is written,
   and `Version exec.library 36`, the test `Install-Shell` makes, must take
   its 1.3 branch (the line it prints goes to the console: AmigaDOS 1.3

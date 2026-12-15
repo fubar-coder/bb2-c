@@ -27,7 +27,7 @@ project(blitzbasic2 VERSION 1.95 LANGUAGES C CXX)
 # the release version (change first-release, Q8; project() takes numbers
 # only): the names of the packages (cmake/release.cmake), their ReadMe and
 # the $VER: strings of blitz2, ted and blitz2-compiler (BB2C_VERSION)
-set(BB2C_RELEASE_VERSION 2.10-c1)
+set(BB2C_RELEASE_VERSION 2.10-c2)
 include(cmake/emulation-queue.cmake)
 include(cmake/warnings.cmake)          # own_warnings()
 include(cmake/bug-orig-order.cmake)

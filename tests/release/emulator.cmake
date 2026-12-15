@@ -43,7 +43,7 @@
 #   one "Assign Blitz2:" line, on 1.3 the line is printed (to the console:
 #   the test checks that Version exec.library 36, Install-Shell's test,
 #   takes that branch) and S:Startup-Sequence is unchanged; on the A1200
-#   Version reads "2.10-c1" from the copied blitz2.
+#   Version reads "2.10-c2" from the copied blitz2.
 # installer (task 4.5, A1200 only): Install started from its icon as
 #   Workbench starts it (the Installer of Workbench 3.1, its default tool);
 #   memdrv answers the first window (Proceed: the user level Novice, the
