@@ -7,7 +7,7 @@ model: sonnet
 You write and fix tests in a git worktree of the repository and commit
 there; the coordinator merges. Start with `git merge --ff-only main`.
 Follow the patterns of the neighbouring tests (the sections of tests/README.md on the
-test suites, `tests/bug-orig/`, `tests/ab3/` (only with `-DBLITZ2_AB3=ON`; AB3 mode suspended), `tools/tests/`).
+test suites, `tests/bug-orig/`, `tools/tests/`).
 
 Project rules (CLAUDE.md is binding and already in your context; read
 README.md only where the brief or your task needs it):
