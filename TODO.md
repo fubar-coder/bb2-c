@@ -922,6 +922,22 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   read-only type) and libraries written for them. Not for BB2
   mode (existing sources rely on
   mutable strings): only as a language variant of its own.
+- [ ] **An RTG library with 24 bit bitmaps (idea, long term)** (from the
+  user's question of 2026-12-15 whether `BitMap` could support 24 bit
+  bitmaps, chunky instead of planar; noted at the user's wish; found with
+  #1419, `WBDepth` on a true colour Workbench): not in `BitMap` itself,
+  because the drawing, blitting, shape and text commands write into
+  bitplanes, take colour numbers instead of RGB values, and the Amiga's
+  chips cannot show such a bitmap. Instead a library of its own with its
+  own object (working name `RGBMap`): allocate and free, in the
+  Workbench's pixel format or in a fixed 24/32 bit one, outside of chip
+  memory; point, line, box and copy with RGB values; copy a planar
+  `BitMap` with its palette into it, so that the existing drawing commands
+  stay usable; show it in a window or on an RTG screen through
+  `cybergraphics.library` or `Picasso96API.library`; a way to ask whether
+  RTG is there. Planar programs stay as they are. Nothing is decided; to
+  be thought through as an OpenSpec change of its own, after the hotfix
+  2.10-c2 and `compiler-ui-to-ted`.
 - [ ] **`#` constants like C's `#define`** (user wish of 2026-11-29, with
   the decisions Q14 and Q15 of the change `type-system-rework`): a `#`
   constant should in future work more like C's `#define` and keep the
