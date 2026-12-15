@@ -618,7 +618,12 @@ struct runon {
    * 512 bytes for what was not measured: other Kickstarts and graphics
      (OS 1.3, 2.04, 3.2, RTG), and exec's own needs on the paths without
      err (AllocMem of exprtree_getblock).
-   960 + 2,144 + 512 = 3,616.  In direct mode err shows nothing (dirmode):
+   960 + 2,144 + 512 = 3,616.  Measured again on 2026-12-16 in the same
+   way: the deepest path to err 1,468 bytes (p5bin, p5qmod, domylib, qtof2,
+   makelsub3, uselib, findtoke and on to the library's code read from its
+   file, libcodew to liberr; three levels of both recursions, 1,116 with
+   two), err's own path 1,972 bytes: 3,440 together, the reserve holds them
+   and 176 bytes more.  In direct mode err shows nothing (dirmode):
    972 + 256 (exec, err's own frames) rounded up to 1,280. */
 #define STACKRESERVE 3616
 #define STACKRESERVEDIR 1280
