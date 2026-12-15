@@ -673,7 +673,7 @@ log), `compile.log.JOB` the block of one job in it, so that a test that
 judges several jobs (`compiler-racing-stripe-wide`: j000 and j001) has
 one assertion per block. tedstub's log is cut into steps: a line
 `KEYWORD<TAB>ID...` (`JOB`, `XTRA`, `XTRAERR`, `WARNING` (a warning of
-the compile, the editor's requester `Warning: ...`; the compile goes
+the compile or of the options load, the editor's requester `Warning: ...`; the compile goes
 on), `RESULT`, `MENU`, `POINTER`, `OPENIO`, `PANIC`, `CLOSEIO`, `CONSOLE`, `OUTPUT`,
 `REQUESTERS`, `PROGRESS`, `STRIPE`, `GUARD`) belongs to the job `ID`; a
 requester line without an ID to the job of the next ID line, but before
@@ -713,7 +713,7 @@ entry by `compile.warnings.K` and the number by `count`, so that "these
 and no more" is one line each:
 
 ```toml
-# an example, not a file of the tree: warn-resclash.test.toml
+# tests/blitz2/warn-resclash.test.toml
 [asserts]
 "compile.warnings.1" = "== \"- - Clash in Residents: #c\""
 "compile.warnings" = "count == 1"

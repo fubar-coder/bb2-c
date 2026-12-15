@@ -116,7 +116,8 @@
  *   JOB ID SOURCE
  *   XTRA ID own|defaults|resdefaults|none|kept
  *   XTRAERR ID MESSAGE                error outside the compile (residents)
- *   WARNING ID MESSAGE                a warning of the compile ("Warning: ...":
+ *   WARNING ID MESSAGE                a warning of the compile or of the
+ *                                     options load ("Warning: ...":
  *                                     the compile goes on)
  *   RESULT ID ok SIZE
  *   RESULT ID error LINE MESSAGE TEXT  the compiler's error, TEXT = the line
@@ -226,9 +227,10 @@ static void error_hook(const char *m)
 {
     LOG_BEGIN;
 
-    /* a warning of the compile (blitz2 warn: "Clash in Residents: ..."
-       ...): the compile goes on, no error */
-    if (in_menu && iswarning(m)) {
+    /* a warning of the compile or of the options load (blitz2 warn:
+       "Clash in Residents: ..."), in the menu call or outside it: the
+       compile goes on, no error */
+    if (iswarning(m)) {
         sbs(&L, "WARNING\t");
         sbs(&L, cur_id);
         sbc(&L, '\t');
