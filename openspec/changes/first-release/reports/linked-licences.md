@@ -13,6 +13,10 @@ map. The other files of the packages (`acidlibs`, `deflibs`, userlibs)
 are data made from this repository's sources, not linked programs.
 `tedstub-c`, a test program, is not staged.
 
+Checked again on 2026-12-15 against the maps of the state after the removal
+of AB3 mode: the same toolchain members, 31 members of the repository's
+archives, `defaultdbug` still without any archive member.
+
 ## The inputs of the links
 
 `ted` and `blitz2-compiler` have the same inputs from the toolchain
