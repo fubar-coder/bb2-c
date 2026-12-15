@@ -352,7 +352,7 @@ void asmfixer(void)
 
     if (nomemleft)
         return;
-    if ((optreqga15.Flags & GFLG_SELECTED) && !smallpass)
+    if ((b2opts.smallest & B2OPT_ON) && !smallpass)
         return;
     node = firstasm;
     constmode = -1;
@@ -1225,7 +1225,7 @@ static ULONG tjsrscratch;
 
 static BOOL measuring(void)
 {
-    return (optreqga15.Flags & GFLG_SELECTED) && !smallpass;
+    return (b2opts.smallest & B2OPT_ON) && !smallpass;
 }
 
 /* handlejsrs from the tokejsr table tab of a library (libent.h) */

@@ -144,7 +144,7 @@ void msg_warnsets(ULONG *enabled, ULONG *errors);
 BOOL msg_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
 
 /* The enabled warnings and the warnings that are errors now: the
-   editor's setting (warnopt, data.h), changed by msg_warnsets (the
+   editor's setting (b2opts.warnings, b2api.h), changed by msg_warnsets (the
    command line); a disabled warning is never an error. */
 void warnsets(ULONG *enabled, ULONG *errors);
 

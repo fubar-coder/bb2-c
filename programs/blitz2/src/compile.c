@@ -237,7 +237,7 @@ static void compile2(void)
 
     /* sne debugga: only the high byte is written */
     debugga = (debugga & 0x00ff) |
-              ((optreqga10.Flags & GFLG_SELECTED) ? 0xff00 : 0);
+              ((b2opts.runerrors & B2OPT_ON) ? 0xff00 : 0);
 
     dirmode = 0;                /* direct mode flag */
     ezerr = 0;                  /* quiet error */
@@ -257,7 +257,7 @@ static void compile2(void)
 
 l_retry:
     dopass();
-    if (!(optreqga15.Flags & GFLG_SELECTED))
+    if (!(b2opts.smallest & B2OPT_ON))
         goto l_nosmall;
 l_makesmall:
     if (!alloxadj())
@@ -1502,7 +1502,7 @@ static void handletoken(UWORD c)
     UWORD tok, idx;
 
     if (c >= 0x8000 + fnum && c < 0x8000 + tnum) {
-        if (!(optreq2ga3.Flags & GFLG_SELECTED))
+        if (!(b2opts.asmcheck & B2OPT_ON))
             undodebug();
         asmit(c);               /* assemble the bastard */
         return;

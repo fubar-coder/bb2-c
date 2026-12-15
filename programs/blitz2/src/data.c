@@ -27,7 +27,7 @@ struct type  *lastrestype = (struct type *)&stringtype;    /* 14678 dc.l firstty
                                                 (the label sits on stringtype) */
 WORD  rescnt = 0;                       /* 14679 # resident */
 /* 14680 reschg: local to menu4c */
-struct resentry *resat = resbuff;       /* 14681 */
+struct b2resident *resat = resbuff;     /* 14681 */
 WORD  linedone = 0;                     /* 14682 */
 ULONG dirpcat = 0;                      /* 14683 */
 WORD  diropt = 0;                       /* 14684 */
@@ -195,8 +195,6 @@ static struct Image upimage   = {0, 0, 16, 8, 2, NULL, 3, 0, NULL};
 static struct Image downimage = {0, 0, 16, 8, 2, NULL, 3, 0, NULL};
 #define uimageloc (upimage.ImageData)
 #define dimageloc (downimage.ImageData)
-
-FAR_BSS struct resentry resbuff[MOSTRES];      /* options.src: dcb.b 8*68,0 ;8 res max */
 
 /* ===================================================================
  * Requester data (options2.src.new, typereq, options.src, calcreq,
@@ -658,7 +656,6 @@ static struct IntuiText argreqin3;
 static UBYTE argreqla16[9];
 static struct Gadget argreqga1;
 static struct StringInfo argreqsg1;
-UBYTE argreqla8[128];
 static struct Gadget argreqga2;
 static struct Gadget argreqga3;
 
@@ -742,7 +739,7 @@ struct Gadget optreq2ga2 = {(struct Gadget *)&optreq2ga3, 200, 36, 24, 12, 128, 
 struct Gadget optreq2ga3 = {(struct Gadget *)&optreq2ga4, 200, 48, 24, 12, 0, 257, 1, (APTR)&optreq2bo5, NULL, (struct IntuiText *)&optreq2in11, 0, NULL, 3, NULL};
 struct Gadget optreq2ga4 = {(struct Gadget *)&optreq2ga5, 200, 60, 24, 12, 0, 257, 1, (APTR)&optreq2bo6, NULL, (struct IntuiText *)&optreq2in12, 0, NULL, 4, NULL};
 /* the warnings button (design D5 of the change compiler-warnings): a
-   RELVERIFY button, no toggle, its setting in warnopt; the original's
+   RELVERIFY button, no toggle, its setting b2opts.warnings; the original's
    hidden toggle had Next ga6, 200, 24 wide, Flags 128, Activation 257 */
 struct Gadget optreq2ga5 = {(struct Gadget *)&optreq2ga8, 168, 72, 56, 12, 0, 1, 1, (APTR)&optreq2bo7, NULL, (struct IntuiText *)&optreq2in13, 0, NULL, 5, NULL};
 struct Gadget optreq2ga6 = {(struct Gadget *)&optreq2ga7, 200, 84, 24, 12, 128, 257, 1, (APTR)&optreq2bo8, NULL, (struct IntuiText *)&optreq2in14, 0, NULL, 6, NULL};
@@ -1109,8 +1106,7 @@ static UBYTE argreqla12[5] = " OK ";
 static struct IntuiText argreqin3 = {1, 0, 1, 4, 2, NULL, (UBYTE *)argreqla16, NULL};
 static UBYTE argreqla16[9] = " CANCEL ";
 static struct Gadget argreqga1 = {(struct Gadget *)&argreqga2, 12, 22, 384, 8, 0, 5, 4, NULL, NULL, NULL, 0, (APTR)&argreqsg1, 1, NULL};
-static struct StringInfo argreqsg1 = {(UBYTE *)argreqla8, (UBYTE *)b2undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
-UBYTE argreqla8[128] = "";
+static struct StringInfo argreqsg1 = {(UBYTE *)b2opts.cliarg, (UBYTE *)b2undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 static struct Gadget argreqga2 = {(struct Gadget *)&argreqga3, 8, 40, 40, 12, 0, 5, 1, (APTR)&argreqbo3, NULL, (struct IntuiText *)&argreqin2, 0, NULL, 2, NULL};
 static struct Gadget argreqga3 = {NULL, 328, 40, 72, 12, 0, 5, 1, (APTR)&argreqbo4, NULL, (struct IntuiText *)&argreqin3, 0, NULL, 3, NULL};
 
@@ -1401,85 +1397,103 @@ void typename(const char *name)
  * .xtra / options (blitz2.s 15290-15731)
  * =================================================================== */
 
-UBYTE vers = 0;                         /* 15343 (asm dc, accessed as byte) */
+FAR_BSS struct b2options b2opts;        /* the options (b2api.h) */
+/* the fixed part of an .xtra (optsitems and the CLI argument) */
+OFFS(b2options, bufsize, 30);
+OFFS(b2options, residents, 54);
+OFFS(b2options, exepath, 598);
+OFFS(b2options, cliarg, 982);
+SIZE(b2options, 1110);
 
-/* the warnings setting (data.h): .xtra +24, on as the original's
-   optreq2ga5.Flags (128) it is stored in place of */
-UWORD warnopt = WARNOPT_ON;
-
-void warnopt_text(void)
+/* the options of the start: the gadgets' Flags and LongInts in
+   options.src and options2.src.new; the warnings on, as the Flags (128)
+   of the original's optreq2ga5 they are stored in place of */
+void optsdefault(void)
 {
-    const char *t = !(warnopt & WARNOPT_ON) ? "  OFF "
-                    : (warnopt & WARNOPT_ERRORS) == WARNOPT_ERRORS ? "ERRORS" : "  ON  ";
+    struct b2options *o = &b2opts;
+
+    memset(o, 0, sizeof *o);
+    o->icon = B2OPT_ON;
+    o->runerrors = B2OPT_ON;
+    o->debugger = B2OPT_ON;
+    o->longarrays = B2OPT_ON;
+    o->expandmacros = B2OPT_ON;
+    o->autorun = B2OPT_ON;
+    o->intcheck = B2OPT_ON;
+    o->warnings = WARNOPT_ON;
+    o->oldintcheck = B2OPT_ON;
+    o->oldovfcheck = B2OPT_ON;
+    o->bufsize[B2BUF_OBJECT] = 16384;
+    o->bufsize[B2BUF_LIBS] = 32768;
+    o->bufsize[B2BUF_SYSTEM] = 4096;
+    o->bufsize[B2BUF_DATA] = 4096;
+    o->bufsize[B2BUF_MACRO] = 8192;
+    o->bufsize[B2BUF_STRING] = 10240;
+}
+
+void warnopt_text(UWORD warnings)
+{
+    const char *t = !(warnings & WARNOPT_ON) ? "  OFF "
+                    : (warnings & WARNOPT_ERRORS) == WARNOPT_ERRORS ? "ERRORS" : "  ON  ";
 
     memcpy(optreq2la34, t, sizeof optreq2la34);
 }
 
-void warnopt_step(void)
+UWORD warnopt_step(UWORD warnings)
 {
-    if (!(warnopt & WARNOPT_ON))
-        warnopt = WARNOPT_ON;
-    else if ((warnopt & WARNOPT_ERRORS) == WARNOPT_ERRORS)
-        warnopt = WARNOPT_OFF;
+    if (!(warnings & WARNOPT_ON))
+        warnings = WARNOPT_ON;
+    else if ((warnings & WARNOPT_ERRORS) == WARNOPT_ERRORS)
+        warnings = WARNOPT_OFF;
     else
-        warnopt = WARNOPT_ERRORS;
-    warnopt_text();
+        warnings = WARNOPT_ERRORS;
+    warnopt_text(warnings);
+    return warnings;
 }
 /* 15341 allchg: local to menu4c */
 
-/* 15290 optspnts - pointers to options involved in source dependant stuff.
-   groups of {byte size, address list}. */
-static APTR const optsp1[] = {          /* one byte stuff... */
-    &vers, (UBYTE *)&optreqga9.Flags + 1, NULL,
-};
-static APTR const jimi0[] = {           /* two byte stuff... */
-    &optreqga10.Flags, &optreqga11.Flags, &optreqga12.Flags,
-    &optreqga13.Flags, &optreqga14.Flags,
-    &optreqga15.Flags, &optreqga16.Flags,
-    &optreq2ga1.Flags, &optreq2ga2.Flags, &optreq2ga3.Flags,
-    &optreq2ga4.Flags, &warnopt, &optreq2ga6.Flags, &optreq2ga7.Flags,
-    NULL,                               /* jimi1 */
-};
-static APTR const jimi2[] = {           /* four byte stuff: Maximums Int String Gadgets */
-    &optreqsg1.LongInt, &optreqsg2.LongInt, &optreqsg3.LongInt,
-    &optreqsg4.LongInt, &optreqsg5.LongInt, &optreqsg6.LongInt,
-    NULL,                               /* jimi3 */
-};
-static struct StringInfo *const jimisg[] = {    /* their StringInfos (asm: la-8) */
-    &optreqsg1, &optreqsg2, &optreqsg3, &optreqsg4, &optreqsg5, &optreqsg6, NULL,
-};
-static APTR const optspres[] = { resbuff, NULL };       /* Resident Buffer... */
-static APTR const optspx[] = { xpathname, NULL };       /* Executable name! (xpath+xname) */
-static const struct { UWORD size; APTR const *addrs; } optspnts[] = {
-    {1, optsp1}, {2, jimi0}, {4, jimi2},
-    {sizeof(resbuff), optspres}, {sizeof(xpathname), optspx},
-    {0, NULL},                          /* all done... */
+/* 15290 optspnts, the options involved in source dependant stuff: the
+   items of struct b2options up to the CLI argument, each read and written
+   by a call of its own ({byte size, number}) */
+static const struct { UWORD size, count; } optsitems[] = {
+    {1, 2},                             /* version, icon */
+    {2, 14},                            /* the switch words */
+    {4, B2BUF_COUNT},                   /* the buffer sizes */
+    {sizeof b2opts.residents, 1},       /* Resident Buffer... */
+    {sizeof b2opts.exepath + sizeof b2opts.exename, 1}, /* Executable name! */
+    {0, 0},                             /* all done... */
 };
 
-/* 15339 optssave: 2*1 + 14*2 + 6*4 + 544 + 384 = 982 bytes */
-static FAR_BSS UBYTE optssave[2 + 14 * 2 + 6 * 4 + sizeof(resbuff) + sizeof(xpathname)];
+/* the StringInfos of the buffer sizes' gadgets */
+static struct StringInfo *const bufsg[B2BUF_COUNT] = {
+    &optreqsg1, &optreqsg2, &optreqsg3, &optreqsg4, &optreqsg5, &optreqsg6,
+};
+
+/* 15339 optssave: the options when the requester opened, for CANCEL */
+static FAR_BSS struct b2options optssave;
 
 /* blitz2.s:15345 loadxtra - editor callback: fh the file (asm d7) */
 B2STATUS b2_loadxtra(struct b2 *h, BPTR fh)
 {
+    UBYTE *item = (UBYTE *)&b2opts;
     int g, i;
     jmp_buf jb, *olderr;
 
     (void)h;
     freeres2();
-    for (g = 0; optspnts[g].size; g++)
-        for (i = 0; optspnts[g].addrs[i]; i++)
-            if (Read(fh, optspnts[g].addrs[i], optspnts[g].size) == 0)
+    for (g = 0; optsitems[g].size; g++)
+        for (i = 0; i < optsitems[g].count; i++, item += optsitems[g].size)
+            if (Read(fh, item, optsitems[g].size) == 0)
                 goto done2;             /* only 0 (EOF) stops, -1 goes on */
 
-    if (!vers) {
+    if (!b2opts.version) {
         /* old .xtra layout */
-        optreq2ga1.Flags = 128;                 /* auto run on */
-        optreq2ga2.Flags = optreq2ga6.Flags;    /* interupt checking on */
-        optreq2ga3.Flags = 0;                   /* assembler checking off */
-        optreq2ga4.Flags = optreq2ga7.Flags;    /* overflow chex */
+        b2opts.autorun = B2OPT_ON;              /* auto run on */
+        b2opts.intcheck = b2opts.oldintcheck;   /* interupt checking on */
+        b2opts.asmcheck = 0;                    /* assembler checking off */
+        b2opts.ovfcheck = b2opts.oldovfcheck;   /* overflow chex */
     } else {
-        Read(fh, argreqla8, 128);               /* load cli arg! */
+        Read(fh, b2opts.cliarg, sizeof b2opts.cliarg);  /* load cli arg! */
     }
 
     /* .ver0: here, we load in current max settings. done last coz of
@@ -1515,15 +1529,16 @@ done2:
 void b2_savextra(struct b2 *h, BPTR fh)
 {
     struct blitzlib *l;
+    UBYTE *item = (UBYTE *)&b2opts;
     int g, i;
 
     (void)h;
-    vers = 1;                           /* .xtra version number... */
-    for (g = 0; optspnts[g].size; g++)
-        for (i = 0; optspnts[g].addrs[i]; i++)
-            Write(fh, optspnts[g].addrs[i], optspnts[g].size);
+    b2opts.version = 1;                 /* .xtra version number... */
+    for (g = 0; optsitems[g].size; g++)
+        for (i = 0; i < optsitems[g].count; i++, item += optsitems[g].size)
+            Write(fh, item, optsitems[g].size);
     /* write out cli arguement... */
-    Write(fh, argreqla8, 128);
+    Write(fh, b2opts.cliarg, sizeof b2opts.cliarg);
     /* OK, now to write out max's: lib#.w, max.w */
     for (l = firstlib; l; l = l->next) {
         if (!LIBMAX_SHIFT(l))
@@ -1533,29 +1548,49 @@ void b2_savextra(struct b2 *h, BPTR fh)
     }
 }
 
-/* copy all optspnts items to (save=1) / from (save=0) optssave */
+/* copy the options to (save=1) / from (save=0) optssave */
 static void optsnap(int save)
 {
-    UBYTE *snap = optssave;
-    int g, i;
-    for (g = 0; optspnts[g].size; g++)
-        for (i = 0; optspnts[g].addrs[i]; i++) {
-            if (save)
-                memcpy(snap, optspnts[g].addrs[i], optspnts[g].size);
-            else
-                memcpy(optspnts[g].addrs[i], snap, optspnts[g].size);
-            snap += optspnts[g].size;
-        }
+    if (save)
+        optssave = b2opts;
+    else
+        b2opts = optssave;
+}
+
+/* the options to the gadgets, before the requester opens */
+static void optstogads(void)
+{
+    int i;
+
+    optreqga9.Flags = (optreqga9.Flags & 0xff00) | b2opts.icon;
+    optreqga10.Flags = b2opts.runerrors;
+    optreqga15.Flags = b2opts.smallest;
+    optreqga16.Flags = b2opts.debuginfo;
+    /* MAKE INT GADS! */
+    for (i = 0; i < B2BUF_COUNT; i++) {
+        bufsg[i]->LongInt = b2opts.bufsize[i];
+        makelong(bufsg[i]->Buffer, b2opts.bufsize[i]);
+    }
+}
+
+/* the gadgets to the options, when the requester has closed */
+static void optsfromgads(void)
+{
+    int i;
+
+    b2opts.icon = (UBYTE)optreqga9.Flags;
+    b2opts.runerrors = optreqga10.Flags;
+    b2opts.smallest = optreqga15.Flags;
+    b2opts.debuginfo = optreqga16.Flags;
+    for (i = 0; i < B2BUF_COUNT; i++)
+        b2opts.bufsize[i] = bufsg[i]->LongInt;
 }
 
 /* blitz2.s:15456 menu4 - options requester */
 void b2menu4(void)
 {
-    int i;
     optsnap(1);
-    /* MAKE INT GADS! */
-    for (i = 0; jimisg[i]; i++)
-        makelong(jimisg[i]->Buffer, jimisg[i]->LongInt);
+    optstogads();
     menu4c();                           /* falls through into menu4c */
 }
 
@@ -1638,6 +1673,7 @@ igot:
             menu4canc();
             return;
         }
+        optsfromgads();
         optsdone(gadget, allchg, reschg);
         return;
     }
@@ -1895,7 +1931,7 @@ void menu9(void)
 {
     WORD gadget;
 
-    memcpy(namebuff, argreqla8, 128);
+    memcpy(namebuff, b2opts.cliarg, 128);
     if (!ed_openreq(&argreq))   /* fixed (#1008): could not, TED's alert */
         return;
     ed_actgad(&argreqga1);
@@ -1906,7 +1942,7 @@ void menu9(void)
             return;
         if (gadget == 3) {
             /* cancel */
-            memcpy(argreqla8, namebuff, 128);
+            memcpy(b2opts.cliarg, namebuff, 128);
             return;
         }
     }

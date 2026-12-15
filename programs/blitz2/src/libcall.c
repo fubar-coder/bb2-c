@@ -952,7 +952,7 @@ void makeinits(void)
             makevsize();
         } else if (n == debuglib) {
             /* pass flag in d0 : non zero=auto run */
-            pokewd((optreq2ga1.Flags & GFLG_SELECTED) ? 0x70ff : 0x7000);
+            pokewd((b2opts.autorun & B2OPT_ON) ? 0x70ff : 0x7000);
         } else if (n == 65235) {
             makessize();
         } else if (n == 65035) {

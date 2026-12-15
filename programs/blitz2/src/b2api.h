@@ -35,6 +35,72 @@
 struct token;
 struct editem;
 
+/** @brief The bit of an options word (struct b2options) that says
+ *         "selected" (of the icon byte too). */
+#define B2OPT_ON 0x0080
+
+/** @brief The values of b2options.warnings.  Read by bits: B2OPT_ON
+ *         clear - off; both bits of WARNOPT_ERRORS - errors; else on.
+ *         $0080, the word in every .xtra of the original, is on. */
+#define WARNOPT_OFF    0x0000
+#define WARNOPT_ON     B2OPT_ON
+#define WARNOPT_ERRORS 0x0180
+
+/** @brief The indexes of b2options.bufsize. */
+enum {
+    B2BUF_OBJECT,                       /* Object Buffer */
+    B2BUF_LIBS,                         /* Libs Buffer */
+    B2BUF_SYSTEM,                       /* System Buffer */
+    B2BUF_DATA,                         /* Data Buffer */
+    B2BUF_MACRO,                        /* Macro Buffer */
+    B2BUF_STRING,                       /* String Buffer */
+    B2BUF_COUNT
+};
+
+/** @brief The number of residents. */
+#define MOSTRES 8
+
+/** @brief A resident of the options. */
+struct b2resident {
+    char name[64];                      /* file name; empty: none */
+    BPTR seg;                           /* the loaded resident, 0: none; the
+                                           compiler's own */
+};
+
+/**
+ * @brief The compiler's options, in the order and with the sizes of the
+ *        fixed part of an .xtra file (docs/formats.md 1.1), which is
+ *        this structure byte by byte.
+ *
+ * A switch is the whole 16-bit word of the file - the original stores the
+ * Flags of the option's gadget -, B2OPT_ON its only bit the compiler
+ * reads (and the second one of warnings).  The other bits are kept as
+ * loaded, so that an .xtra is saved with the bytes it had.
+ */
+struct b2options {
+    UBYTE version;                      /* of the .xtra; 1 when saved */
+    UBYTE icon;                         /* create icons for executables */
+    UWORD runerrors;                    /* runtime error debugger */
+    UWORD debugger;                     /* old, without effect */
+    UWORD longarrays;                   /* old, without effect */
+    UWORD expandmacros;                 /* old, without effect */
+    UWORD quotedmacros;                 /* old, without effect */
+    UWORD smallest;                     /* make smallest code */
+    UWORD debuginfo;                    /* create debug info for executables */
+    UWORD autorun;                      /* auto run */
+    UWORD intcheck;                     /* interrupt checking, read by nothing */
+    UWORD asmcheck;                     /* assembler checking */
+    UWORD ovfcheck;                     /* overflow checking */
+    UWORD warnings;                     /* WARNOPT_* */
+    UWORD oldintcheck;                  /* intcheck of a version 0 file */
+    UWORD oldovfcheck;                  /* ovfcheck of a version 0 file */
+    LONG bufsize[B2BUF_COUNT];          /* the buffer sizes in bytes */
+    struct b2resident residents[MOSTRES];
+    char exepath[192];                  /* the executable's directory ... */
+    char exename[192];                  /* ... and name */
+    UBYTE cliarg[128];                  /* CLI argument; not in version 0 */
+};
+
 /**
  * @brief Runs fn(arg) on a stack of the compiler's own if the stack of
  *        the start is too small for the compiler.

@@ -20,6 +20,8 @@
 #include "structs.h"
 #include "offlist.h"
 #include "glue.h"
+#include "b2api.h"
+#include "far.h"
 
 #ifndef vcodelen
 #define vcodelen 256            /* blitz2.s:221 (chunk 01 equate) */
@@ -40,7 +42,7 @@ extern struct label *lastrescon;        /* = (struct label *)&firstlabel */
 extern struct macro *lastresmac;        /* = (struct macro *)&firstmacro */
 extern struct type  *lastrestype;       /* = (struct type *)&firsttype (= &stringtype) */
 extern WORD  rescnt;                    /* 14679 # residents */
-extern struct resentry *resat;          /* 14681 top visible resident in optreq (=resbuff) */
+extern struct b2resident *resat;        /* 14681 top visible resident in optreq (=resbuff) */
 extern WORD  linedone;                  /* 14682 */
 extern ULONG dirpcat;                   /* 14683 direct mode pc */
 extern WORD  diropt;                    /* 14684 */
@@ -205,18 +207,24 @@ extern struct Requester typereq;        /* typereq */
  * .xtra save/load and the Options requester (15290-15733, options*.src)
  * =================================================================== */
 
-/* The option values live in the gadgets (as in the asm):
- *   optreqga9  SELECTED: create icons for executables
- *   optreqga10 SELECTED: runtime error debugger (click -> runerropts)
- *   optreqga11..14 (unlinked, hidden): debugger, long arrays, expand
- *              macros, quoted macros - flags still saved
- *   optreqga15 SELECTED: make smallest code
- *   optreqga16 SELECTED: create debug info for executables
- *   optreq2ga1 auto run, ga2 interrupt checking, ga3 assembler checking,
- *   ga4 overflow checking, ga5 the warnings button (its setting is
- *   warnopt, below), ga6..7 hidden old layout (ga6 old interrupt, ga7 old
- *   overflow).
- * Test: optreqga15.Flags & GFLG_SELECTED  (asm: btst #7,optreqga15+13). */
+/* The compiler's options (b2api.h struct b2options): what the code
+ * generator reads and .xtra files hold.  Test: b2opts.smallest & B2OPT_ON
+ * (asm: btst #7,optreqga15+13). */
+extern FAR_BSS struct b2options b2opts;
+void optsdefault(void);                 /* the options of the start (b2_create) */
+
+/* The gadgets of the option requesters.  DIFF: in the asm their Flags and
+ * LongInts are the options; here the requesters copy the options to them
+ * before they open and back when they end (not for CANCEL):
+ *   optreqga1..6 bufsize
+ *   optreqga9  icon, its low byte
+ *   optreqga10 runerrors (click -> runerropts)
+ *   optreqga11..14 unlinked, hidden: debugger, longarrays, expandmacros,
+ *              quotedmacros (not copied)
+ *   optreqga15 smallest, optreqga16 debuginfo
+ *   optreq2ga1 autorun, ga2 intcheck, ga3 asmcheck, ga4 ovfcheck, ga5 the
+ *   button of warnings (runerropts), ga6..7 unlinked, hidden:
+ *   oldintcheck, oldovfcheck (not copied). */
 extern struct Requester optreq, optreq2;
 extern struct Gadget optreqga1, optreqga2, optreqga3, optreqga4, optreqga5,
     optreqga6, optreqga7, optreqga8, optreqga9, optreqga10, optreqga11,
@@ -228,38 +236,32 @@ extern struct Gadget optreq2ga1, optreq2ga2, optreq2ga3, optreq2ga4,
     optreq2ga5, optreq2ga6, optreq2ga7, optreq2ga8, optreq2ga9;
 
 /* The warnings setting of the second options requester (change
- * compiler-warnings, design D5): the word at .xtra +24, where the hidden
- * optreq2ga5's Flags were saved.  Read by bits: bit 7 (WARNOPT_ON) clear -
- * off; bit 7 and bit 8 (WARNOPT_ERRORS) - errors; else on.  $0080, the
- * word in every old .xtra, is on.  Kept as loaded until the user changes
- * it (then one of the three values), so an untouched .xtra is saved
- * byte-identical. */
-#define WARNOPT_OFF    0x0000
-#define WARNOPT_ON     0x0080
-#define WARNOPT_ERRORS 0x0180
-extern UWORD warnopt;
-/* runerropts: the button's text for warnopt (before the requester opens) */
-void warnopt_text(void);
-/* runerropts: the button was hit: off -> on -> errors -> off */
-void warnopt_step(void);
+ * compiler-warnings, design D5): b2opts.warnings, the word at .xtra +24,
+ * where the hidden optreq2ga5's Flags were saved.  Kept as loaded until
+ * the user changes it (then one of the three WARNOPT_* values), so an
+ * untouched .xtra is saved byte-identical.
+ * warnopt_text: the button's text for a setting (before the requester
+ * opens); warnopt_step: the button was hit, off -> on -> errors -> off:
+ * sets the text and returns the new setting */
+void warnopt_text(UWORD warnings);
+UWORD warnopt_step(UWORD warnings);
 
-/* Buffer sizes = LongInt of the integer gadgets optreqga1..6 (options.src
-   labels maxpc..stringwork are the StringInfo LongInt fields). */
+/* the StringInfos of optreqga1..8, 27 and 28 */
 extern struct StringInfo optreqsg1, optreqsg2, optreqsg3, optreqsg4,
     optreqsg5, optreqsg6, optreqsg7, optreqsg8, optreqsgz, optreqsgy;
-#define maxpc      (optreqsg1.LongInt)  /* Object Buffer, 16384 */
-#define maxlib     (optreqsg2.LongInt)  /* Libs Buffer, 32768 */
-#define maxdata1   (optreqsg3.LongInt)  /* System Buffer, 4096 */
-#define maxdata2   (optreqsg4.LongInt)  /* Data Buffer, 4096 */
-#define macrolen   (optreqsg5.LongInt)  /* Macro Buffer, 8192 */
-#define stringwork (optreqsg6.LongInt)  /* String Buffer, 10240 */
+/* The buffer sizes (options.src labels, there the LongInt fields of the
+   StringInfos) */
+#define maxpc      (b2opts.bufsize[B2BUF_OBJECT])
+#define maxlib     (b2opts.bufsize[B2BUF_LIBS])
+#define maxdata1   (b2opts.bufsize[B2BUF_SYSTEM])
+#define maxdata2   (b2opts.bufsize[B2BUF_DATA])
+#define macrolen   (b2opts.bufsize[B2BUF_MACRO])
+#define stringwork (b2opts.bufsize[B2BUF_STRING])
 
-extern FAR_BSS struct resentry resbuff[MOSTRES]; /* options.src: 8 residents */
+#define resbuff (b2opts.residents)      /* options.src: 8 residents */
 
 BOOL optreqprep(void);                  /* options.src: chip copy of arrow images (FALSE: no chip memory, #8) */
 void optreqdone(void);                  /* options.src: free it */
-
-extern UBYTE vers;                      /* 15343 .xtra version (asm word, used as byte) */
 
 /* 15345/15412 loadxtra, savextra: b2_loadxtra and b2_savextra
    (b2api.h), called by the editor */
@@ -282,7 +284,6 @@ void maxit(WORD which, UBYTE *label, UBYTE *num);
 
 extern struct Requester calcreq, argreq;
 void menu7(void);                       /* 15739 menu: calculator */
-extern UBYTE argreqla8[128];             /* 15966 CLI argument (saved in .xtra) */
 void menu9(void);                       /* 15979 menu: CLI argument */
 
 #endif

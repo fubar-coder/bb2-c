@@ -599,7 +599,7 @@ void overchk(UWORD token)
 {
     if (!(debugga >> 8))                            /* tst.b debugga */
         return;
-    if (!(optreq2ga4.Flags & GFLG_SELECTED))       /* overflow checking? */
+    if (!(b2opts.ovfcheck & B2OPT_ON))       /* overflow checking? */
         return;
     if (cfetchmode)
         return;
@@ -1399,7 +1399,7 @@ static void binopact(struct expract *a)
    base, floatquicklib) */
 static void overuse(UWORD token)
 {
-    if ((debugga >> 8) && (optreq2ga4.Flags & GFLG_SELECTED) && !cfetchmode)
+    if ((debugga >> 8) && (b2opts.ovfcheck & B2OPT_ON) && !cfetchmode)
         tokuse(token);
 }
 
@@ -3216,7 +3216,7 @@ ULONG fetchbin(UWORD *type, BOOL data)
    Not Found". */
 static ULONG debugvalue(void)
 {
-    return (optreqga10.Flags & GFLG_SELECTED) ? 0xffffffffUL : 0;
+    return (b2opts.runerrors & B2OPT_ON) ? 0xffffffffUL : 0;
 }
 
 static BOOL debugconst(UWORD len, ULONG *value)
@@ -8015,7 +8015,7 @@ static BOOL p5constconv(struct p5node *p, UWORD cls, UWORD want, ULONG *v)
         /* beyond the Quick range the
            conversion (swap ; clr.w) wraps where it has no overflow check
            (overchk: runtime error checking with overflow checking) */
-        if (!((debugga >> 8) && (optreq2ga4.Flags & GFLG_SELECTED)))
+        if (!((debugga >> 8) && (b2opts.ovfcheck & B2OPT_ON)))
             fl &= ~EXA_OVF;
         break;
     default: return FALSE;
@@ -9657,7 +9657,7 @@ static void p5fit(UWORD r)
    Beyond the Long range the Long wraps (its low 32 bits, as every
    conversion to a whole number; the user's rule of 2026-11-28); with
    runtime error checking and the option "overflow checking"
-   (optreq2ga4, the .xtra's word at byte 22) on, and not in a constant
+   (b2opts.ovfcheck, the .xtra's word at byte 22) on, and not in a constant
    expression the compiler runs itself, as every overflow check of a
    conversion (overchk, blitz2.s:8573; the user's answer of 2026-11-28),
    that is the runtime error "OverFlow Error" (runerrlib's message,
@@ -9680,7 +9680,7 @@ static void p5int48(UWORD r)
     p5w(0xd180 | ((r + 1) << 9) | t);       /* addx.l Dt,D(r+1) */
     p5patch(pos);
     p5patch(nofrac);
-    if ((debugga >> 8) && (optreq2ga4.Flags & GFLG_SELECTED) && !cfetchmode) {
+    if ((debugga >> 8) && (b2opts.ovfcheck & B2OPT_ON) && !cfetchmode) {
         /* .floor: the whole part fits a Long, bits 47-63 one sign */
         p5w(0x3000 | (t << 9) | (r + 1));   /* move.w D(r+1),Dt */
         p5w(0x48c0 | t);                    /* ext.l Dt */

@@ -450,15 +450,6 @@ SIZE(librec, 32);
 #define LIBMAX_COUNT(lib)   (*(WORD  *)(LIBMAX_E(lib) - 4))   /* maximum */
 #define LIBMAX_SHIFT(lib)   (*(WORD  *)(LIBMAX_E(lib) - 2))   /* log2 item size, 0 = no max */
 
-/* --------------------------------------------------------------- residents */
-
-#define MOSTRES 8           /* asm: mostres */
-struct resentry {           /* resbuff entry, 68 bytes */
-    char name[64];          /* 0 */
-    BPTR seg;               /* 64 LoadSeg'ed resident */
-};
-SIZE(resentry, 68);
-
 /* --------------------------------------------------------- expression eval */
 
 /* type conversion routine (convtable entry, chunk 06): converts D(regat) in

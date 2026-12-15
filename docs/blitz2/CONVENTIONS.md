@@ -88,7 +88,8 @@ errors (warnings: fix what is reasonable). Never edit another chunk's .c.
 * Byte/word aliasing in the asm (`move.b x,var+1`, `sne debugga`,
   `bset #7,optreqga15+13`) → explicit masks on the full variable
   (`debugga = cond ? 0xff00 : 0` where the word value matters).
-* Gadget option flags: `optreqgaNN.Flags & GFLG_SELECTED` (= "+13 bit 7").
+* Options (the asm reads them in the gadgets, `optreqgaNN+13` bit 7):
+  `b2opts.NAME & B2OPT_ON` (`struct b2options`, `b2api.h`).
 * **Persistent registers become globals** (defined by chunk 05 in parse.c):
   `UBYTE *srcptr;` = asm **a5** of the parser (source char pointer).
   Other registers are parameters / return values.
