@@ -1,0 +1,19 @@
+; compiler-optreqprep-allocmem (#8): optreqprep copies the arrow images of
+; the Compiler Options into chip memory from AllocMem without checking the
+; result: when the allocation fails, the 64 bytes go to address 0 (ExecBase
+; pointer, exception vectors) and optreqdone frees address 0 at the end.
+; blitz2 under inject: the first AllocMem of 64 bytes chip memory, the copy
+; of the arrow images, fails.  Correct: blitz2 gives up at once (as at the
+; other failed allocations of its start) with the return code -1, opens no
+; window, and the system goes on.
+; the original's run goes on after its crash (the job ends done): its session
+; runs without the crash check
+; @crash-check off
+; @fixed-orig #8
+; @source none
+; @command TEDAB:tools/inject openwindowfail=100 allocfail=64-64/chip/1 blitz2:blitz2
+; @expect stdout "inject: allocfail: 1 allocations failed"
+; @expect stdout "inject: openwindowfail: 0 windows asked for, 0 failed"
+; @expect stdout "inject: rc=-1"
+timeout 20
+wait exit

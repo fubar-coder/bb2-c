@@ -160,11 +160,10 @@ bug_orig_fixed_orig_check(${CMAKE_CURRENT_SOURCE_DIR})
 # layout of the compiler:
 #   compiler-maxs-libjsr  the unresolved JSRs inside linked library code (#335) put addresses
 #                         of the compiler's memory into the executable
-#   compiler-optreqprep-allocmem, compiler-wb-info-progfile, compiler-wbexit-returncode
+#   compiler-wb-info-progfile, compiler-wbexit-returncode
 #                         the compiler gives up before the job, there is no result (no RESULT
 #                         line) to compare
-set(prev_not_compared compiler-maxs-libjsr compiler-optreqprep-allocmem
-	compiler-wb-info-progfile compiler-wbexit-returncode)
+set(prev_not_compared compiler-maxs-libjsr compiler-wb-info-progfile compiler-wbexit-returncode)
 # bug_orig_test(BAS NAME [WANT RC]): tokenise, pass file, ctest NAME.
 # WANT: the test passes if corpusrun returns RC (the self test).
 set(bug_orig_sources)
