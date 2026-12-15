@@ -29,12 +29,12 @@ See proposal.md, "Why". State on 12011592b:
 
 **Goals:**
 - `programs/blitz2` without Intuition, checked by the build.
-- The calls of `b2api.h` and `b2host.h` in a form a later `.library` can
-  take over: plain data, no Intuition types, no symbols read across.
+- The calls of `b2api.h` and `b2host.h` take and return plain data: no
+  Intuition types, no symbols read across.
 - Every step leaves all results byte-identical and can be merged alone.
 
 **Non-Goals:**
-- A function table, a4 switching, instances: the `.library`'s change.
+- A function table between compiler and host, compiler instances (#1277).
 - A clean abort at PANIC (#24) or any other change of how a program runs.
 
 ## Decisions
