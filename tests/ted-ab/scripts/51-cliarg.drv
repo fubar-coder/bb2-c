@@ -1,0 +1,60 @@
+; The CLI argument (COMPILER menu item 6): a string gadget (1) and OK (2) and
+; CANCEL (3); COMPILE AND RUN hands the argument to the program (cliarg.bas
+; writes the number of its parameters and the first two into arg.txt; the
+; script copies the file after each run, after the old one is overwritten with "old").
+;  "hello world", OK: arg1.txt "2 [hello] [world]"
+;  "other", CANCEL: the argument stays; arg2.txt as arg1.txt
+;  "third one", the string gadget's own GADGETUP (1; as Return, it closes the
+;  requester too): arg3.txt "2 [third] [one]"
+; SAVE AS c.bb2: the .xtra holds the argument (128 bytes after the buffer
+; sizes and the resident and executable names).  Compared: the files.
+; @source E cliarg
+; @est 25
+; @expect file arg1.txt "2 [hello] [world]"
+; @expect file arg2.txt "2 [hello] [world]"
+; @expect file arg3.txt "2 [third] [one]"
+; @expect file c.bb2.xtra "third one"
+; @expect nofile c.bb2.xtra "other"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 6
+wait req "OK" "CANCEL"
+str 1 "hello world"
+gad 2
+wait screen
+cli "Echo >TEDRUN:work/arg.txt old"
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+cli "Copy TEDRUN:work/arg.txt TEDRUN:work/arg1.txt"
+menu 4 6
+wait req "OK" "CANCEL"
+str 1 "other"
+gad 3
+wait screen
+cli "Echo >TEDRUN:work/arg.txt old"
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+cli "Copy TEDRUN:work/arg.txt TEDRUN:work/arg2.txt"
+menu 4 6
+wait req "OK" "CANCEL"
+str 1 "third one"
+gad 1
+wait screen
+cli "Echo >TEDRUN:work/arg.txt old"
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+cli "Copy TEDRUN:work/arg.txt TEDRUN:work/arg3.txt"
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/c.bb2"
+wait screen
+menu 0 9
+wait exit
