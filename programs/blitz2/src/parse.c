@@ -629,7 +629,7 @@ void err(const char *msg)
             menuret = linenumat;
             endstop();
         }
-        ext_errpos();
+        msg_errpos();
         /* Fixed (#369): out of memory is no error requester; the compile
            ends here and the menu call returns it as its status (D-040) */
         if (msg == nomemtext)
@@ -671,7 +671,7 @@ void warnsets(ULONG *enabled, ULONG *errors)
 {
     *enabled = (warnopt & WARNOPT_ON) ? W_ALL : 0;
     *errors = (warnopt & WARNOPT_ERRORS) == WARNOPT_ERRORS ? W_ALL : 0;
-    ext_warnsets(enabled, errors);
+    msg_warnsets(enabled, errors);
     *errors &= *enabled;
 }
 
@@ -686,10 +686,10 @@ void warn(UWORD w, const char *msg, const char *detail)
     if (!(enabled & (1UL << w)))
         return;
     if (errors & (1UL << w)) {
-        ext_warning(w, msg, detail, -1, TRUE);
+        msg_warning(w, msg, detail, -1, TRUE);
         err(msg);
     }
-    if (ext_warning(w, msg, detail, -1, FALSE))
+    if (msg_warning(w, msg, detail, -1, FALSE))
         return;
     strcpy(text, "Warning: ");
     strncat(text, msg, sizeof text - 10);
@@ -760,11 +760,11 @@ void typewarn(UWORD w)
     if (!(enabled & (1UL << w)))
         return;
     if (errors & (1UL << w)) {
-        ext_warning(w, msg, NULL, linenumat, TRUE);
+        msg_warning(w, msg, NULL, linenumat, TRUE);
         err(msg);
     }
     /* the editor shows no type warning (design 3.5); the console does */
-    ext_warning(w, msg, NULL, linenumat, FALSE);
+    msg_warning(w, msg, NULL, linenumat, FALSE);
 }
 
 /* blitz2.s:7360 asmerr2 / 7361 asmerr - linenumat = 12(a2).w */

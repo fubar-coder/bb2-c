@@ -12,7 +12,7 @@ add_custom_command(TARGET tedstub POST_BUILD
 
 # tedstub-c: the job logic of tedstub on the direct binding of the edstub
 # frame (shared/edstub/direct.c), linked with the compiler library and
-# ext_bb2ed.c like ted (blitz2_program, programs/blitz2/CMakeLists.txt):
+# incmsg_ed.c like ted (blitz2_program, programs/blitz2/CMakeLists.txt):
 # the port's compiler of the test runs, started as `tedstub-c JOBLIST`.
 # Next to blitz2 in build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
@@ -24,7 +24,7 @@ else()
 	set(tedstub_core "")
 endif()
 blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES}
-	${BLITZ2_SRC_DIR}/ext_bb2ed.c tedstub.c ${tedstub_core})
+	${BLITZ2_SRC_DIR}/incmsg_ed.c tedstub.c ${tedstub_core})
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
 if(BLITZ2_SIZECHECK)
 	target_compile_definitions(tedstub-c PRIVATE BLITZ2_SIZECHECK=1)

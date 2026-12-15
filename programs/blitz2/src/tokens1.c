@@ -959,7 +959,7 @@ void doinc2(UWORD namelen)
     if (!n->fh)
         noincerr();
     numincs++;
-    ext_incopen(n);
+    inc_open(n);
     /* DIFF: asm `move.l passstack,a7 / jmp passnxt` */
     longjmp(*passjmp, 1);
 }

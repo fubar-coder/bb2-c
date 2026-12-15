@@ -286,7 +286,7 @@ BOOL readinc(void);
 void freexincs(void);
 void freeincs(void);
 
-/* The includes of the host program: implemented by ext_bb2ed.c (ted,
+/* The includes of the host program: implemented by incmsg_ed.c (ted,
    tedstub-c: read as blitz2.s reads them) and by compargs.c and cliinc.c
    (blitz2-compiler: the lines of every include counted, an include of
    text tokenised first). */
@@ -294,20 +294,20 @@ struct include;
 
 /** @brief doinc2 (tokens1.c) opened the include inc (its name in
  *         namebuff); may stop the compile with err(). */
-void ext_incopen(struct include *inc);
+void inc_open(struct include *inc);
 
 /**
  * @brief readinc (libcall.c): read up to len bytes of inc into dst.
  * @param got  the bytes read if handled (-1: error)
  * @return TRUE if handled: the file is not read
  */
-BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got);
+BOOL inc_read(struct include *inc, UBYTE *dst, LONG len, LONG *got);
 
 /** @brief readinc took the next line of inc. */
-void ext_incline(struct include *inc);
+void inc_line(struct include *inc);
 
 /** @brief The include inc is closed or freed (closeinc, freeincs). */
-void ext_incdone(struct include *inc);
+void inc_done(struct include *inc);
 
 /* ------------------------------------------------------------- data */
 

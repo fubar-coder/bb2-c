@@ -709,7 +709,7 @@ newline at its end: `PLACE` the line of the test source the warning
 names, `driver:N` for a line N of the driver outside it (as `error
 driver:N` of `compile`), for a warning in another file the place as the
 compiler prints it (`CORPUS:ID.test/inc.bb2:3`) and `-` without a place;
-`NAME` the warning's name (`shared/ab3job/warnlist.h`) or `-` where the
+`NAME` the warning's name (`shared/cmdline/warnlist.h`) or `-` where the
 compiler names none; `TEXT` the message. The entries are
 the `WARNING` lines of the block of `j000` (`port`: `tedstub-c`,
 "The prev build"): `Warning: TEXT`
@@ -2043,7 +2043,7 @@ only then, without a guarantee that it builds. The BB2-mode cases of
 `*_bb2` errors in `tests/blitz2/compiler-cli` (`blitz2-compiler`), the
 model's BB2-mode tests in `tests/blitz2` (`ptr-word-assign`,
 `string-backslash`, `dcb-backslash`, `proc-name-fast`). The host tests
-of AmiBlitz3's file formats (`xtra_ab3`, `ab3args`, `tokenizer`, `bbsrc
+of AmiBlitz3's file formats (`xtra_ab3`, `tokenizer`, `bbsrc
 ab3`, testreg's cells) stay registered.
 
 The run-output cases of blitz2-ab3's AB3 mode are tests of the BASIC test
