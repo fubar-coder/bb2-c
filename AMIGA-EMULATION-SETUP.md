@@ -67,8 +67,15 @@ A test uses it with `amiga_run --rtg` or, in a corpus pass (a bug-orig
 test), with `rtg=on` (`; @pass rtg=on`, e.g. `freqlib-64-lines`: a
 uaegfx screen taller than the native modes).
 
-TED can only be tested with the AGA variant (on RTG its bitplanes would be
-in graphics card memory, where the blitter cannot reach them).
+The Workbench of both variants is on a native screen, and so is TED's
+screen; with the Workbench on the card TED opens a native screen of its own
+(#1418). A test puts the Workbench on the card with `wbmode`
+(`tests/corpus/amiga/wbmode.c`), on `workbench-311.hdf` with the options
+`gfxcard_size` and `gfxcard_type`: under SDL's offscreen driver the emulator
+offers the card's driver no resolution, and `wbmode` adds one. A session with
+the card always boots cold (`tools/lib/amiga_emulation/README.md`). The
+original TED shows no status line there (it writes into the
+bitplanes, which the card's screen does not have).
 
 ### What the tests bring along
 

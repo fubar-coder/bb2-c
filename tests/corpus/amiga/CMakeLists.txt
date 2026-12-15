@@ -71,7 +71,11 @@ add_executable(patchflagstest patchflagstest.c)
 add_executable(reqtraptest reqtraptest.c)
 add_executable(reqtrapdirect reqtrap.c)
 target_compile_definitions(reqtrapdirect PRIVATE CW_DIRECT)
-foreach(t reqtrap reqclose reqclosetest rcput hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect)
+# wbmode WIDTH HEIGHT DEPTH ID COMMAND: the Workbench in another mode, also one
+# of the graphics card, then COMMAND (the tests ted_workbench_* of
+# tests/bug-port)
+add_executable(wbmode wbmode.c)
+foreach(t reqtrap reqclose reqclosetest rcput hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect wbmode)
 	target_compile_options(${t} PRIVATE -Wall -Wno-pointer-sign)
 	own_warnings(${t})
 	set_target_properties(${t} PROPERTIES SUFFIX "")

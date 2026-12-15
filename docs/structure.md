@@ -126,7 +126,8 @@ tests/corpus/                corpus: blitz2-c against blitz2 2.10 in the
                              lists of the tests), reqtrap, reqclose, reqclosetest,
                              patchblocktest (patchblock.h: the patches of
                              reqtrap, teddrive, bug-orig inject and wbrun),
-                             reqtraptest
+                             wbmode (the Workbench in another mode, also
+                             on the graphics card), reqtraptest
                              (ctxwrite.h: handlers that make no DOS call in
                              the context of the requesting task)
                              tests*/: the test programs (plain text, .bas),
