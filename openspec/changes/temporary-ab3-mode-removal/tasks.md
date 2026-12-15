@@ -75,7 +75,7 @@ from (`cmake --preset amiga -DBLITZ2_PREV=<that commit>`), no
 
 ## 9. CLAUDE.md and the agent definitions (sonnet; wording of Q5, approved)
 
-- [ ] 9.1 Apply the approved wording of Q5 (design.md, "Decided questions") to `CLAUDE.md`, `.claude/agents/implementer.md`, `tester.md`, `site-writer.md`, `.codex/agents/*.toml`, `.vibe/agents/*.toml`. Verify: `git grep -n -i 'ab3\|oracle' -- CLAUDE.md .claude .codex .vibe` lists only `archive/amiblitz3` and the AmiBlitz3 references of `analyst`/`docs`.
+- [x] 9.1 Apply the approved wording of Q5 (design.md, "Decided questions") to `CLAUDE.md`, `.claude/agents/implementer.md`, `tester.md`, `site-writer.md`, `.codex/agents/*.toml`, `.vibe/agents/*.toml`. Verify: `git grep -n -i 'ab3\|oracle' -- CLAUDE.md .claude .codex .vibe` lists only `archive/amiblitz3` and the AmiBlitz3 references of `analyst`/`docs`.
 
 ## 10. Acceptance (coordinator, after the merge)
 
