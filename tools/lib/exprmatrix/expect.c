@@ -38,17 +38,7 @@
  * values of the configurations with original material that differ from
  * the expected ones as deviations (deviate); the refused cells are data
  * sources of tests per operator or issue set (emit_refused).
- *
- * The agreement and fixed sources of a destination, parameter, If or Print
- * context and the unchecked index sources are also AmiBlitz3 tests (task
- * 3.5, design decision 9; change ab3-test-model): tests of the BASIC test
- * model in tests/ab3/model/exprmatrix/ without the cells AmiBlitz3
- * refuses, the cells of blitz2-ab3 (compiler = "ab3": the port's compiler,
- * one core, with AmiBlitz3's libraries, which have the CD's #199 and #234:
- * the port's value with the CD's libraries) and of AmiBlitz3's compiler
- * (compiler = "amiblitz3"), its measured values where they differ as the
- * deviations of its cells with their row of docs/ab3/variant.md
- * (emit_ab3).
+
  */
 #include <stdarg.h>
 #include <stdio.h>
@@ -104,7 +94,6 @@ static void put(struct buf *b, const char *fmt, ...)
 #define DIR_BUG "tests/bug-orig/compiler/"
 #define DIR_CORPUS "tests/bug-orig/exprmatrix/"
 #define DIR_REG "tests/bug-orig/regression/"
-#define DIR_AB3 "tests/ab3/model/exprmatrix/"
 #define LEFT_OUT DIR_SRC "left-out.txt"
 #define NAMED DIR_SRC "named-cells.tsv"
 
@@ -144,8 +133,6 @@ int em_expect_owns(const char *path)
         return !strncmp(r, "compiler-expr-", 14) && r[14] >= '1' && r[14] <= '9';
     if (model_file(path, DIR_REG, &r))
         return !strncmp(r, "compiler-expr-refused-", 22);
-    if (model_file(path, DIR_AB3, &r))
-        return 1;
     return 0;
 }
 
@@ -394,7 +381,6 @@ enum kind_of {
 struct ent {
     const struct em_cell *c;
     char o[EM_TEXT_MAX], e[EM_TEXT_MAX];
-    char a[EM_TEXT_MAX];        /* AmiBlitz3's value (unchecked only; "" in mode c) */
     char pc[EM_TEXT_MAX];       /* the port's value with the CD's libraries */
     char oc[EM_TEXT_MAX];       /* the original compiler's value with the C libraries (the corpus) */
 };
@@ -488,7 +474,7 @@ static struct group *group_of(struct groups *gs, enum kind_of kind, char mode, c
 }
 
 static void group_add(struct groups *gs, struct group *g, const struct em_cell *c, const char *o, const char *e,
-                      const char *a, const char *pc, const char *oc)
+                      const char *pc, const char *oc)
 {
     if (!g)
         return;
@@ -506,7 +492,6 @@ static void group_add(struct groups *gs, struct group *g, const struct em_cell *
     g->e[g->n].c = c;
     snprintf(g->e[g->n].o, EM_TEXT_MAX, "%s", o);
     snprintf(g->e[g->n].e, EM_TEXT_MAX, "%s", e);
-    snprintf(g->e[g->n].a, EM_TEXT_MAX, "%s", a);
     snprintf(g->e[g->n].pc, EM_TEXT_MAX, "%s", pc);
     snprintf(g->e[g->n].oc, EM_TEXT_MAX, "%s", oc);
     g->n++;
@@ -685,7 +670,6 @@ struct ctx {
     size_t counts[8];           /* cells per kind_of, and left out (4) */
     size_t files_kind[4];
     size_t nm[4];               /* the named cells: in value tests, in compile-now tests, in refused tests, left out */
-    size_t ab3_cases, ab3_cells, ab3_refused, ab3_d1, ab3_ref, ab3_differ;
 };
 
 /* the cells of a group in the order they are written: the folded
@@ -754,20 +738,6 @@ static char *source_of(const struct em_matrix *m, const struct em_cell *const *c
     src = em_source_text(m, cells, n, h, seterr, line_of);
     free(h);
     return src;
-}
-
-/* an If cell that AmiBlitz3 folds to a Float constant: arithmetic or a
-   unary minus of constants, one with a fraction (AmiBlitz3 keeps it, as the
-   fix of #1188).  Its condition is a Float, which AmiBlitz3 tests in d1
-   without loading it there (#1187), and a folded constant leaves d1 as the
-   line before left it: the value depends on the cells before it in the
-   source (measured: if-div-cb-cf-A F in the measurement, T in its corpus
-   source), so it is no value of the cell */
-static int ab3_d1(const struct em_cell *c)
-{
-    if (c->ctx != EM_IF || (c->op > EM_POW && c->op != EM_NEG))
-        return 0;
-    return is_const(c->left) && (c->right < 0 || is_const(c->right)) && (c->left == EM_CF || c->right == EM_CF);
 }
 
 /* the header of a bug-orig test of issues */
@@ -1089,8 +1059,7 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
     const struct em_cell *c = k->cell;
     char mode = !is_index(c) ? 'v' : chk ? 'c' : 'u';
     const char *o = r->v[chk ? EM_C195_ON : EM_C195], *p = r->v[chk ? EM_CLIB_ON : EM_CLIB],
-               *pc = r->v[chk ? EM_PORTCD_ON : EM_PORTCD], *e = chk ? k->exp_on : k->exp,
-               *ab = chk || !r->has[EM_AB3] ? "" : r->v[EM_AB3];
+               *pc = r->v[chk ? EM_PORTCD_ON : EM_PORTCD], *e = chk ? k->exp_on : k->exp;
     char tag[48];
     struct group *g;
     int nf, ni, late = late_issues(k->issues, x->now, &nf, &ni);
@@ -1125,14 +1094,14 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
             snprintf(tag, sizeof tag, "%s-%c-%c", em_op_name(c->op), kind_class(c->left),
                      c->right >= 0 ? kind_class(c->right) : 'x');
             g = group_of(gs, K_REFUSED, mode, c, tag, "");
-            group_add(gs, g, c, o, e, "", pcn, "");
+            group_add(gs, g, c, o, e, pcn, "");
             x->counts[K_REFUSED]++;
         } else if ((!strcmp(p, o) && !strcmp(pc, o) && k->issues[0])
                    || (late && nf && (nf < ni || (!strcmp(p, e) && !strcmp(pc, e))))) {
             snprintf(tag, sizeof tag, "%s-%c-%c", em_op_name(c->op), kind_class(c->left),
                      c->right >= 0 ? kind_class(c->right) : 'x');
             g = group_of(gs, K_OPEN_REFUSED, mode, c, tag, k->issues);
-            group_add(gs, g, c, o, e, "", pcn, "");
+            group_add(gs, g, c, o, e, pcn, "");
             x->counts[K_OPEN_REFUSED]++;
         } else
             left_out(x, c, mode, "refused after a fix, but the port differs");
@@ -1157,7 +1126,7 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
         left_out(x, c, mode, why);
     } else if (!strcmp(o, e) && !strcmp(p, e) && !strcmp(pc, e)) {
         g = group_of(gs, K_CORPUS, mode, c, k->base ? "base" : "agree", "");
-        group_add(gs, g, c, o, e, ab, pcn, oc);
+        group_add(gs, g, c, o, e, pcn, oc);
         x->counts[K_CORPUS]++;
     } else if (strcmp(o, e) && late && nf
                && (nf < ni || (!strcmp(p, e) && (!strcmp(pc, e) || !strcmp(pc, o)
@@ -1169,18 +1138,18 @@ static void sort_cell(struct ctx *x, struct groups *gs, const struct em_class *k
            port's other rules) */
         snprintf(tag, sizeof tag, "open-%s", k->issues);
         g = group_of(gs, K_OPEN, mode, c, tag, k->issues);
-        group_add(gs, g, c, o, e, "", pcn, "");
+        group_add(gs, g, c, o, e, pcn, "");
         x->counts[K_OPEN]++;
     } else if (strcmp(o, e) && !strcmp(p, e) && k->issues[0] && !strchr(k->issues, '+')
                && (!strcmp(pc, e) || !strcmp(pc, o))) {
         snprintf(tag, sizeof tag, "fixed-%s", k->issues);
         g = group_of(gs, K_CORPUS, mode, c, tag, k->issues);
-        group_add(gs, g, c, o, e, ab, pcn, oc);
+        group_add(gs, g, c, o, e, pcn, oc);
         x->counts[K_CORPUS]++;
     } else if (strcmp(o, e) && !strcmp(p, o) && !strcmp(pc, o) && k->issues[0]) {
         snprintf(tag, sizeof tag, "open-%s", k->issues);
         g = group_of(gs, K_OPEN, mode, c, tag, k->issues);
-        group_add(gs, g, c, o, e, "", pcn, "");
+        group_add(gs, g, c, o, e, pcn, "");
         x->counts[K_OPEN]++;
     } else {
         char why[320];
@@ -1295,7 +1264,7 @@ static int sort_named(struct ctx *x, struct groups *gs, const struct em_cell *c,
         if (!dry) {
             snprintf(tag, sizeof tag, "now-%s", NAMED_ISSUE);
             g = group_of(gs, K_OPEN, mode, c, tag, NAMED_ISSUE);
-            group_add(gs, g, c, o, e, "", pc, "");
+            group_add(gs, g, c, o, e, pc, "");
             x->nm[1]++;
         }
         return NM_TAKEN;
@@ -1315,7 +1284,7 @@ static int sort_named(struct ctx *x, struct groups *gs, const struct em_cell *c,
             snprintf(tag, sizeof tag, "%s-%s-%c-%c", em_ctx_name(c->ctx), em_op_name(c->op), kind_class(c->left),
                      c->right >= 0 ? kind_class(c->right) : 'x');
             g = group_of(gs, K_OPEN_REFUSED, mode, c, tag, NAMED_ISSUE);
-            group_add(gs, g, c, o, e, "", pc, "");
+            group_add(gs, g, c, o, e, pc, "");
             x->nm[2]++;
         }
         return NM_TAKEN;
@@ -1339,9 +1308,7 @@ static int sort_named(struct ctx *x, struct groups *gs, const struct em_cell *c,
     if (!dry) {
         snprintf(tag, sizeof tag, "open-%s", NAMED_ISSUE);
         g = group_of(gs, K_OPEN, mode, c, tag, NAMED_ISSUE);
-        /* AmiBlitz3's value (unchecked only): the AmiBlitz3 test of the
-           rework's cells (emit_open, task 6.2) */
-        group_add(gs, g, c, o, e, !chk && r->has[EM_AB3] ? r->v[EM_AB3] : "", pc, "");
+        group_add(gs, g, c, o, e, pc, "");
         x->nm[0]++;
     }
     return NM_TAKEN;
@@ -1508,157 +1475,6 @@ static void emit_model(struct ctx *x, struct group *g, const char *path, struct 
     free(lits);
 }
 
-/* the row of docs/ab3/variant.md that records AmiBlitz3's values of the
-   fixed cells of issue (the first name of its first column; the build
-   checks it, design decision D6 of ab3-test-model); NULL: none */
-static const char *ab3_variant(const char *issues)
-{
-    static const struct {
-        const char *issue, *row;
-    } rows[] = {
-        { "1177", "compiler-quick-compare" },       /* comparisons, #1177 */
-        { "1187", "compiler-float-condition" },     /* Float conditions, #1187 */
-        { "234", "compiler-operand-order" },        /* NPrint vq/vl: #1216's row */
-        { "1235", "tsr_matrix" },                   /* the rework's cells (task 6.2) */
-        /* the cells of #199 are whole products under a Quick: blitz2-ab3
-           computes them as a Long (the rework's whole class, wrapped to
-           the Quick, 2026-11-29 Q12), AmiBlitz3 with its quickmult, which
-           has #199: the rework's difference */
-        { "199", "tsr_matrix" },
-    };
-
-    for (size_t i = 0; i < sizeof rows / sizeof *rows; i++)
-        if (!strcmp(issues, rows[i].issue))
-            return rows[i].row;
-    return NULL;
-}
-
-/* the AmiBlitz3 test of the corpus source name (task 3.5): ID.test.bas
-   with the cells AmiBlitz3 compiles, checked with the port's values with
-   the CD's libraries (blitz2-ab3 links AmiBlitz3's libraries, measured
-   with the same values in the cells of #199 and #234), the Print cells by
-   their output; ID.test.toml: compiled with -r (runtime-errors = "off":
-   runtime error checking off, as the corpus source; AB3 mode's own
-   default is on) and AmiBlitz3's measured values where they differ as the
-   deviations of its cells, with their variant.md row */
-static void emit_ab3(struct ctx *x, struct group *g, const char *name, const struct ent *e, size_t n)
-{
-    const struct em_matrix *m = x->m;
-    const struct em_cell **cells = malloc((n ? n : 1) * sizeof *cells);
-    char (*lit)[EM_TEXT_MAX] = malloc((n ? n : 1) * sizeof *lit);
-    const char **lits = malloc((n ? n : 1) * sizeof *lits);
-    struct ent *kept = malloc((n ? n : 1) * sizeof *kept);
-    struct buf head = { 0 }, conf = { 0 }, dev = { 0 };
-    size_t k = 0, refused = 0, differ = 0, d1 = 0;
-    char id[160];
-
-    if (!cells || !lit || !lits || !kept) {
-        free(cells);
-        free(lit);
-        free(lits);
-        free(kept);
-        x->out.oom = 1;
-        return;
-    }
-    snprintf(id, sizeof id, "%s", name);
-    lower(id);
-    for (size_t i = 0; i < n; i++) {
-        /* refused by AmiBlitz3 ("Illegal operator for this type"): left
-           out of its variant, as the measurement did */
-        if (e[i].a[0] == '!' || !e[i].a[0]) {
-            refused++;
-            continue;
-        }
-        if (ab3_d1(e[i].c)) {
-            d1++;
-            continue;
-        }
-        kept[k] = e[i];
-        cells[k] = e[i].c;
-        check_literal(lit[k], sizeof lit[k], g->ctx, e[i].pc);
-        lits[k] = lit[k];
-        if (strcmp(e[i].a, e[i].pc)) {
-            differ++;
-            if (g->ctx != EM_PRINT) {
-                char query[64], av[24];
-
-                snprintf(query, sizeof query, "check.cells.%s", e[i].c->key);
-                check_value(av, sizeof av, g->ctx, e[i].a);
-                check_line(&dev, query, av);
-            }
-        }
-        k++;
-    }
-    if (k) {
-        const char *row = differ ? ab3_variant(g->issues) : NULL;
-        char *h;
-
-        if (differ && !row) {
-            put(&x->err, "%s: AmiBlitz3 differs in %zu cells of issue %s, which has no row of docs/ab3/variant.md "
-                         "here (ab3_variant)\n", name, differ, g->issues[0] ? g->issues : "(none)");
-            x->nerr++;
-        }
-        if (g->kind == K_OPEN)
-            put(&head, "; %s - expression matrix, AmiBlitz3 test of the cells of type-system-rework (#1235) of "
-                       DIR_BUG "%s.test.bas: %zu of its %zu cells", id, name, k, n);
-        else
-            put(&head, "; %s - expression matrix, AmiBlitz3 test of tests/corpus/tests-exprmatrix/%s.bas: %zu of "
-                       "its %zu cells", id, name, k, n);
-        if (refused)
-            put(&head, ", the %zu AmiBlitz3 refuses left out", refused);
-        if (d1)
-            put(&head, ", %zu If on a folded Float constant left out (AmiBlitz3 tests d1, #1187)", d1);
-        put(&head, "\n; the checks have the values of blitz2-ab3 -r in AB3 mode (the port's compiler with "
-                   "AmiBlitz3's libraries)");
-        if (differ)
-            put(&head, "; AmiBlitz3's measured values of %zu cells differ, the deviations of its cells (%s.test.toml, "
-                       "docs/ab3/variant.md)", differ, id);
-        put(&head, "\n; generated by exprmatrix expect from %s (tools/exprmatrix/README.md); do not edit\n",
-            x->desc);
-        h = wrap_head(&head);
-        add_file(&x->out, str_printf(DIR_AB3 "%s.test.bas", id),
-                 h ? em_case_text(m, cells, k, h, g->ctx == EM_PRINT ? NULL : lits, 0) : NULL);
-        free(h);
-        put(&conf, "# %s.test.bas: generated by exprmatrix expect from %s (tools/exprmatrix/README.md); do not "
-                   "edit\n# compiled with -r, as the corpus source\nruntime-errors = \"off\"\n", id, x->desc);
-        if (g->ctx == EM_PRINT) {
-            char *ex = output_of(kept, k, 'p'), *ab = NULL;
-            struct buf a = { 0 };
-
-            for (size_t i = 0; i < k; i++)
-                put(&a, "%s %s\n", kept[i].c->key, kept[i].a);
-            ab = text_of(&a);
-            if (ex && ab) {
-                put(&conf, "\n[asserts]\n");
-                output_line(&conf, "output", ex);
-                if (differ && row) {
-                    put(&conf, "\n[deviations.\"compiler=amiblitz3\"]\nvariant = \"%s\"\n", row);
-                    output_line(&conf, "output", ab);
-                }
-            } else
-                conf.oom = 1;
-            free(ex);
-            free(ab);
-        } else if (differ && row && !dev.oom)
-            put(&conf, "\n[deviations.\"compiler=amiblitz3\"]\nvariant = \"%s\"\n%s", row, dev.s);
-        if (dev.oom)
-            conf.oom = 1;
-        add_file(&x->out, str_printf(DIR_AB3 "%s.test.toml", id), text_of(&conf));
-        x->ab3_cases++;
-        x->ab3_cells += k;
-        x->ab3_differ += differ;
-        x->ab3_ref += differ != 0;
-    }
-    x->ab3_refused += refused;
-    x->ab3_d1 += d1;
-    free(head.s);
-    free(dev.s);
-    free(cells);
-    free(lit);
-    free(lits);
-    free(kept);
-}
-
 static void emit_open(struct ctx *x, struct group *g, const char *id, struct ent *e, size_t n)
 {
     const struct em_matrix *m = x->m;
@@ -1705,16 +1521,10 @@ static void emit_open(struct ctx *x, struct group *g, const char *id, struct ent
     free(keys.s);
     free(what.s);
     x->files_kind[K_OPEN]++;
-    /* the rework's cells with another value are also AmiBlitz3 tests (task
-       6.2): AB3 mode follows the rework's rules (task 4.8), AmiBlitz3 the
-       original's, its values the deviations (row tsr_matrix) */
-    if (x->fixnamed && !strcmp(g->issues, NAMED_ISSUE) && !is_now(g) && g->mode != 'c')
-        emit_ab3(x, g, id, e, n);
 }
 
 /* a source of agreement, baseline or fixed cells: a test of the BASIC
-   test model in DIR_CORPUS (its id the lower-case name), and the
-   AmiBlitz3 case of the agreement and fixed sources (name) */
+   test model in DIR_CORPUS (its id the lower-case name) */
 static void emit_corpus(struct ctx *x, struct group *g, const char *name, struct ent *e, size_t n)
 {
     const struct em_matrix *m = x->m;
@@ -1746,8 +1556,6 @@ static void emit_corpus(struct ctx *x, struct group *g, const char *name, struct
     free(path);
     free(head.s);
     x->files_kind[K_CORPUS]++;
-    if (g->mode != 'c' && strcmp(g->tag, "base"))
-        emit_ab3(x, g, name, e, n);
 }
 
 /* the source names: CTX-SET[-MODE]-TAG-NN (corpus), compiler-expr-ISSUES-CTX-SET[-MODE]-NN (open);
@@ -2039,11 +1847,6 @@ int em_expect_port(const struct em_matrix *m, const char *desc, const struct em_
     for (size_t i = 0; i < gs.n; i++)
         emit_group(&x, &gs.g[i]);
     emit_refused(&x, &gs);
-    /* a difference of AmiBlitz3 without its variant.md row (emit_ab3) */
-    if (x.nerr) {
-        rc = 1;
-        goto out;
-    }
     add_file(&x.out, strdup(LEFT_OUT),
              str_printf("# the cells of the matrix left out of the committed tests, with the reason\n"
                         "# generated by exprmatrix expect from %s (tools/exprmatrix/README.md); do not edit\n%s",
@@ -2065,9 +1868,6 @@ int em_expect_port(const struct em_matrix *m, const char *desc, const struct em_
     put(&x.rep, "refused cells %zu (%zu representatives)\n", x.counts[K_REFUSED], x.files_kind[K_REFUSED]);
     put(&x.rep, "cells refused after a fix %zu (%zu representatives, bug-orig tests)\n", x.counts[K_OPEN_REFUSED],
         x.files_kind[K_OPEN_REFUSED]);
-    put(&x.rep, "AmiBlitz3 tests %zu (%zu cells; left out: %zu refused by AmiBlitz3, %zu If on a folded Float "
-        "constant; %zu tests with deviations of AmiBlitz3, %zu cells differ)\n", x.ab3_cases, x.ab3_cells, x.ab3_refused,
-        x.ab3_d1, x.ab3_ref, x.ab3_differ);
     put(&x.rep, "named cells in tests: with another value %zu, compiling after the change %zu, refused after the "
         "change %zu; left out %zu\n", x.nm[0], x.nm[1], x.nm[2], x.nm[3]);
     put(&x.rep, "left out %zu\nfiles %zu\n", x.counts[4], x.out.n);

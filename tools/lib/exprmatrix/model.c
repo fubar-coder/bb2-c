@@ -3422,10 +3422,9 @@ static int tsr_eval(struct tsr *t, const struct em_tnode *n, int reach, int sib,
             /* floor Mod ("Q2 Floor"); a whole Mod that is not folded calls
                modlib (domodword, domodlong), whose CD form has the
                original's sign rule, the divisor added to a negative
-               remainder (#1197; the port with the CD's libraries, as AB3
-               mode with AmiBlitz3's: "2026-11-28 type-system-rework 4.8:
-               the whole Mod in AB3 mode"); a constant Mod is folded by
-               the port's floor Mod, also a Long one under a Long
+               remainder (#1197; the port with the CD's libraries); a
+               constant Mod is folded by the port's floor Mod, also a Long
+               one under a Long
                destination (single-expression-emitter task 5.4, the user's
                decision of 2026-12-07; the original's nocando left it to
                modlib) */

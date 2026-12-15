@@ -329,7 +329,7 @@ int em_classes(const struct em_matrix *m, const struct em_table *t, struct em_cl
  * agreement, baseline and fixed cells, the bug-orig tests of the open
  * cells (and of the cells of an issue fixed after the matrix was
  * committed, EM_RULES_MATRIX, with fixed-orig = N), the tests of the
- * refused cells with their data sources, the AmiBlitz3 cases and the list
+ * refused cells with their data sources and the list
  * of the cells left out and the named cells of the decided rule of
  * expr-tree-5 (README.md, "expect").  *report: the counts.  Returns 0; 1 with the
  * errors in *errors; -1 out of memory.

@@ -450,9 +450,9 @@ static void classify_cell(const struct em_matrix *m, struct cls *k)
         } else
             k->q = 'E';
     }
-    /* AmiBlitz3 differing from 1.95: the recorded rules decide, AmiBlitz3's
-       value is named in docs/ab3/variant.md ("Matrix questions", Q-F,
-       2026-11-22: "Unsere Regeln, AB3 dokumentiert (Recommended)", and for
+    /* AmiBlitz3 differing from 1.95: the recorded rules decide ("Matrix
+       questions", Q-F, 2026-11-22: "Unsere Regeln, AB3 dokumentiert
+       (Recommended)", and for
        the cells no issue explains "Matrix: last Q-F and Q-E cells",
        2026-11-22: "Wie die anderen 92 (Recommended)").  2.10 differing
        from 1.95 where no issue explains it stays a question (no such cell
@@ -586,8 +586,7 @@ static const char *const qtext[] = {
             "Options: (a) left out until the fixes of #1178 and #1188 are measured (recommended); (b) the "
             "power of the fixed operands computed by the model.\n",
     ['F'] = "2.10 gives another value than 1.95, and no issue of the model's columns explains the cell "
-            "(where AmiBlitz3 differs, the recorded rules decide and its value is named in "
-            "docs/ab3/variant.md). Left out of the committed tests until answered.\n\n"
+            "(where AmiBlitz3 differs, the recorded rules decide). Left out of the committed tests until answered.\n\n"
             "Options: (a) 1.95's value as the baseline; (b) 2.10's value; (c) left out of all tests.\n",
 };
 

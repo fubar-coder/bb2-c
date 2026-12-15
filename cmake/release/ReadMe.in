@@ -189,7 +189,6 @@ What this release does not contain
 * the original examples, the manual and the other files of the
   original disks and of the CD "Ultimate Blitz Basic 2.1"; the website
   links them (the drawer Examples holds examples of this port instead)
-* the AmiBlitz3 mode of the port
 * Workbench files: the disks do not boot; start AmigaOS first
 
 

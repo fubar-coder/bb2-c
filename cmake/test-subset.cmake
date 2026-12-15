@@ -1,13 +1,11 @@
-# test-subset.cmake - the representative subsets of three long emulator test
-# groups (the user's guideline "tests cover the code paths, not every
+# test-subset.cmake - the representative subset of a long emulator test
+# group (the user's guideline "tests cover the code paths, not every
 # combination": a coarse spread of the normal cases and the important
 # special cases, chosen so that the code paths under test are covered;
 # decision of 2026-12-05, round test-runtime, "Proposals 1-3, the guideline,
 # the larger rework deferred").  A subset is a checked-in list of keys,
-# one per line, '#' comments; each group has a cache option (default OFF)
-# that restores its full set: AB3_EQUIVALENCE_FULL (tests/ab3, only with
-# BLITZ2_AB3), TED_AB_FULL (tests/ted-ab), CORPUS_CD_AB3_FULL (tests/corpus,
-# only with BLITZ2_AB3).
+# one per line, '#' comments; the group has a cache option (default OFF)
+# that restores its full set: TED_AB_FULL (tests/ted-ab).
 #
 # test_subset_keys(OUT FILE)
 #   the keys of FILE; a key twice stops the configuration

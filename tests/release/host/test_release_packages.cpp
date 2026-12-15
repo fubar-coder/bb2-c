@@ -503,7 +503,7 @@ std::vector<std::string> check_packages(const paths &p, const fs::path &work_adf
     for (const auto *t : { &work, &extras })
         for (const auto &[name, data] : *t)
             if (name.rfind("Extras/", 0) == 0 || name.find("rwe") != std::string::npos
-                || name == "blitz2-ab3" || name == "ab3cli" || name == "tedstub-c" || name == "Installer"
+                || name == "tedstub-c" || name == "Installer"
                 || name == "help" || name == "help.dat")
                 problems.push_back("an ADF holds " + name);
     for (const char *f : { "blitz2", "ted", "acidlibs", "deflibs", "defaultdbug" })

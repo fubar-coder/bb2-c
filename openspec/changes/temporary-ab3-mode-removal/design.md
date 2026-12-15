@@ -737,3 +737,32 @@ Answered by the user on 2026-12-15 (decisions.md of the round, "2026-12-15 The q
   group 6 aligns both deltas now, so either archive order works.
   `Point: align both deltas now — L2 Possible / I4 High / E3 Proven (both delta files) → Decide`
   **Decided: (a).**
+
+## Findings of the implementation
+
+Group 1 (programs, build and AB3 tests):
+
+- Task 3.6 (`exprmatrix` without its output to `tests/ab3/model/exprmatrix`)
+  is done in group 1: with `tests/ab3/` deleted, the host test
+  `exprmatrix_committed` reports every generated file there as missing, so
+  group 1 would not pass `ctest --preset host` without it.
+- `tests/bug-orig/CMakeLists.txt`: the tokenised data sources of the
+  expression matrix's tests (`exprmatrix-data/`) and the global properties
+  `BUG_ORIG_SOURCES`, `EXPRMATRIX_DATA_SOURCES`, `BUG_ORIG_USERLIB` had no
+  user but `tests/ab3`; removed with the lists of line 880.
+  `tests/corpus/CMakeLists.txt`: the same for `CORPUS_SOURCES`, and
+  `cmake/basic-test-model.cmake` for `BASIC_TEST_DRIVERS`.
+- The label `oracle` is gone from the exclude filters of the presets, from
+  `cmake/emulation-queue.cmake` (the owner of the snapshots) and from its
+  test `cmake/emulation-owner-test.cmake`; no test has the label.
+- `ctest -N --preset all`: 3338 tests before and after the group, the same
+  names; none contains `ab3` or ends in `_oracle` (without
+  `-DBLITZ2_AB3=ON` none did before either).
+- Task 1.2's check (`BLITZ2_AB3` only in `programs/blitz2/CMakeLists.txt:50-57`)
+  holds only after groups 2 and 3: the comments that name the option in
+  `programs/blitz2/CMakeLists.txt` are task 2.7's, the one in
+  `tests/corpus/runner/bundle-selftest.cmake` task 3.2's.  The task is
+  ticked with group 3.
+- Task 1.5's check: `github-58a11658` and `github-ff6de060` remain in
+  `archive/README.md`, `docs/ab3/usage.md`, `docs/libs/readable-sources.md`
+  and `site/.../how-to/readable-source.mdx` (groups 7 and 8, not 6).

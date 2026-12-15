@@ -80,8 +80,6 @@ set_tests_properties(corpus_data_broken_spec PROPERTIES
 	PASS_REGULAR_EXPRESSION "unused\\.8svx\\.spec:[ \n]+no[ \n]+corpus[ \n]+source[ \n]+names[ \n]+CORPUS:data/unused\\.8svx")
 set_tests_properties(corpus_data_ok PROPERTIES
 	PASS_REGULAR_EXPRESSION "the sources of [^\n]*data-ok and their data agree")
-# for the equivalence of blitz2-ab3 (tests/ab3)
-set_property(GLOBAL PROPERTY CORPUS_SOURCES ${corpus_tokenised})
 
 # ---------------------------------------------------------- the passes
 # Every pass runs twice, as two ctest tests with their own pass files:
@@ -332,8 +330,7 @@ set_tests_properties(corpus_serial_expect_same_broken PROPERTIES WILL_FAIL TRUE)
 # measured values tests-exprmatrix/measured.tsv; the target
 # expr-matrix-update writes its tests (tests of the BASIC test model in
 # tests/bug-orig: exprmatrix/, compiler/compiler-expr-*,
-# regression/compiler-expr-refused-*; the AmiBlitz3 tests in
-# tests/ab3/model/exprmatrix) and tests-exprmatrix/left-out.txt; the host
+# regression/compiler-expr-refused-*) and tests-exprmatrix/left-out.txt; the host
 # test exprmatrix_committed compares them with a fresh generation.
 set(exprmatrix_dir ${CMAKE_CURRENT_SOURCE_DIR}/tests-exprmatrix)
 add_custom_target(expr-matrix-update
@@ -567,68 +564,24 @@ cd_pass(corpus_cd $<TARGET_FILE:blitz2> ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd.ts
 add_test(NAME corpus_cd COMMAND ${CORPUSRUN} cd ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd.pass)
 math(EXPR limit "3600 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(corpus_cd PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
-# only with BLITZ2_AB3: the same with blitz2-ab3 (BB2 mode: the editor is tedstub), against the
-# same table - spec ab3-compat/bb2-equivalence for the CD's sources - for a
-# representative subset of the CD's sources (the user's guideline "tests cover the code
-# paths, not every combination", round test-runtime of 2026-12-05): cd-ab3-subset.txt, chosen
-# by the coverage of blitz2-ab3 (its header says how); CORPUS_CD_AB3_FULL compiles them all.
-# corpus_cd (blitz2) stays complete.  The pass key only= (corpusrun cd) selects them and cuts the
-# table to compare with to them.
-set(corpus_cd_kinds cd)
-if(BLITZ2_AB3)
-	list(APPEND corpus_cd_kinds cd_ab3)
-	set(CORPUS_CD_AB3_FULL OFF CACHE BOOL
-		"corpus_cd_ab3, corpus_cd_ab3_prev: compile every source of the CD, not the representative subset (cd-ab3-subset.txt)")
-	file(READ ${CD_TABLE} cd_table_text)
-	string(REGEX MATCHALL "\n[^\t\n]+" cd_table_paths "${cd_table_text}")
-	list(TRANSFORM cd_table_paths STRIP)
-	test_subset_keys(cd_ab3_subset ${CMAKE_CURRENT_SOURCE_DIR}/cd-ab3-subset.txt)
-	test_subset_check("a source of the CD's table" ${CMAKE_CURRENT_SOURCE_DIR}/cd-ab3-subset.txt
-		"${cd_ab3_subset}" "${cd_table_paths}")
-	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cd-ab3-subset.txt)
-	set(cd_ab3_only)
-	if(NOT CORPUS_CD_AB3_FULL)
-		foreach(k IN LISTS cd_ab3_subset)
-			string(APPEND cd_ab3_only "only=${k}\n")
-		endforeach()
-	endif()
-	set(CD_PASS_EXTRA "${cd_ab3_only}")
-	cd_pass(corpus_cd_ab3 $<TARGET_FILE:blitz2-ab3> ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd_ab3.tsv ${CD_TABLE})
-	set(CD_PASS_EXTRA)
-	add_test(NAME corpus_cd_ab3 COMMAND ${CORPUSRUN} cd ${CMAKE_CURRENT_BINARY_DIR}/corpus_cd_ab3.pass)
-	set_tests_properties(corpus_cd_ab3 PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
-endif()
-
 # With a prev build (BLITZ2_PREV, cmake/prev.cmake) the same sources are compiled by the
-# previous commit's compiler with the same (the CD's) libraries: corpus_cd_prev and
-# corpus_cd_ab3_prev (label emulator, tests/README.md "The prev build") compare their
-# table row by row, every field - the size and the hash of the executable too - with the
-# one corpus_cd / corpus_cd_ab3 wrote (pass key current=).  A difference fails unless
-# PREV_INTENDED names the source (corpus_cd_prev:PATH).  The table they compare with is
-# the result of the test they follow (fixtures corpus_cd_table, corpus_cd_ab3_table: a
-# run of corpus_cd_prev alone runs corpus_cd first); the two pairs run at the same time
-# (corpus_cd_ab3_prev only with BLITZ2_AB3).
+# previous commit's compiler with the same (the CD's) libraries: corpus_cd_prev (label
+# emulator, tests/README.md "The prev build") compares its table row by row, every
+# field - the size and the hash of the executable too - with the one corpus_cd wrote
+# (pass key current=).  A difference fails unless PREV_INTENDED names the source
+# (corpus_cd_prev:PATH).  The table it compares with is the result of the test it
+# follows (fixture corpus_cd_table: a run of corpus_cd_prev alone runs corpus_cd first).
 if(PREV_REQUESTED)
-	foreach(v IN LISTS corpus_cd_kinds)
-		if(v STREQUAL "cd")
-			set(prev_blitz2 ${PREV_BLITZ2_DIR}/blitz2)
-		else()
-			set(prev_blitz2 ${PREV_BLITZ2_DIR}/blitz2-ab3)
-		endif()
-		set(name corpus_${v}_prev)
-		set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
-		set(CD_PASS_EXTRA "test=${name}\ncurrent=${CMAKE_CURRENT_BINARY_DIR}/corpus_${v}.tsv\nreport=${work}.txt\n${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
-		if(v STREQUAL "cd_ab3")
-			string(APPEND CD_PASS_EXTRA "${cd_ab3_only}")
-		endif()
-		cd_pass(${name} ${prev_blitz2} ${work}.tsv)
-		set(CD_PASS_EXTRA)
-		prev_register(${name})
-		add_test(NAME ${name} COMMAND ${CORPUSRUN} cd ${work}.pass)
-		set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit}
-			FIXTURES_REQUIRED corpus_${v}_table)
-		set_tests_properties(corpus_${v} PROPERTIES FIXTURES_SETUP corpus_${v}_table)
-	endforeach()
+	set(name corpus_cd_prev)
+	set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
+	set(CD_PASS_EXTRA "test=${name}\ncurrent=${CMAKE_CURRENT_BINARY_DIR}/corpus_cd.tsv\nreport=${work}.txt\n${PREV_INTENDED_LINES}${PREV_SIZE_LINES}")
+	cd_pass(${name} ${PREV_BLITZ2_DIR}/blitz2 ${work}.tsv)
+	set(CD_PASS_EXTRA)
+	prev_register(${name})
+	add_test(NAME ${name} COMMAND ${CORPUSRUN} cd ${work}.pass)
+	set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit}
+		FIXTURES_REQUIRED corpus_cd_table)
+	set_tests_properties(corpus_cd PROPERTIES FIXTURES_SETUP corpus_cd_table)
 endif()
 
 # corpus_cd_prev_check (label emulator, needs the CD; no prev build needed): the comparison
@@ -1118,7 +1071,7 @@ set_tests_properties(compiler_selftest_noprevlibs_prev PROPERTIES LABELS emulato
 # a corpus pass, ted_ab or a registered comparison) with broken input: a mistyped name and the name
 # of a test that is left out (bug_orig_compiler_maxs_libjsr_prev is not registered) are refused and
 # named; registered names and the old kinds pass
-set(prev_entries_registered "compiler_prev;bug_orig_compiler_x_prev;ab3_cli_prev")
+set(prev_entries_registered "compiler_prev;bug_orig_compiler_x_prev")
 function(prev_entries_test kind entries regex)
 	add_test(NAME prev_entries_${kind} COMMAND ${CMAKE_COMMAND} "-DENTRIES=${entries}"
 		"-DREGISTERED=${prev_entries_registered}"
@@ -1164,7 +1117,7 @@ prev_grow_entries_test(notlarger_off "compiler_prev:a" OFF "PREV_GROW=compiler_p
 # the failing, the hanging and a source changed after the bundle; the verdicts
 # equal those of the runs alone.  Eight sessions, one at a time.
 math(EXPR limit "8 * ${BASIC_TEST_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
-add_test(NAME corpusrun_bundle COMMAND ${CMAKE_COMMAND} -DCORPUSRUN=${CORPUSRUN} -DENV=${BASIC_TEST_ENV} -DAB3=${BLITZ2_AB3}
+add_test(NAME corpusrun_bundle COMMAND ${CMAKE_COMMAND} -DCORPUSRUN=${CORPUSRUN} -DENV=${BASIC_TEST_ENV}
 	-DSRC=${PROJECT_SOURCE_DIR}/tests/corpus/runner/bundle-selftest
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/corpusrun_bundle
 	-P ${PROJECT_SOURCE_DIR}/tests/corpus/runner/bundle-selftest.cmake)
