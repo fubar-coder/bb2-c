@@ -24,12 +24,12 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 
 ## 4. File names from TED
 
-- [ ] 4.1 `b2_writeexe` and `b2_writeresident` take the name, TED asks for it; the headless editor passes the answers of its jobs; verify the scripts of 1.3 and the corpus
+- [x] 4.1 `b2_writeexe` and `b2_writeresident` take the name, TED asks for it; the headless editor passes the answers of its jobs; verify the scripts of 1.3 and the corpus
 
 ## 5. Calculator and NEWTYPES
 
-- [ ] 5.1 `b2_eval` and the calculator in TED; verify the script of 1.2, including an expression with an error and a compile after it
-- [ ] 5.2 Read access to the types and the NEWTYPES requester in TED; verify the script of 1.2
+- [x] 5.1 `b2_eval` and the calculator in TED; verify the script of 1.2, including an expression with an error and a compile after it
+- [x] 5.2 Read access to the types and the NEWTYPES requester in TED; verify the script of 1.2
 
 ## 6. Messages, phases and progress
 
