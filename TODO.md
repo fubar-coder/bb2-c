@@ -457,109 +457,8 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   line references (C code: determined anew by content) adapted to this
   repository; history of bb2 (plans, logs, reviews) unchanged in content,
   remaining bb2 mentions explained in `docs/README.md`.
-- [ ] **Source compatibility with AmiBlitz3** (suspended 2026-12-06:
-  `blitz2-ab3` and its tests are configured only with `-DBLITZ2_AB3=ON`;
-  user decisions 2026-10-31, plan `docs/ab3/variant.md`): `blitz2-ab3`
-  compiles sources recognised as AmiBlitz3's with AmiBlitz3 v3.14.0's
-  binary libraries;
-  `blitz2`'s results stay byte-identical (rule of 2026-11-01); since
-  2026-11-01 both programs share one core (`blitz2_core`, extension
-  points in `ext.h`, change `blitz2-ab3-extension-points`).
-  1. [x] G1 done (2026-11-01, OpenSpec change `ab3-mode-g1`): build,
-     command line with `ab3cli`, detection, AB3 token table, libraries,
-     `^`, residents, text includes; tests `ab3_*`, `corpus_cd_ab3`.
-  2. [x] G2 done (2026-11-01, OpenSpec change `ab3-mode-g2`): AB3
-     tokeniser `shared/tokenizer`, AmiBlitz3's include rules,
-     `OPTIMIZE`, `SYNTAX`, `RunErrs*`, `BSS`/`Chip`, new syntax, `@@`,
-     global `SHARED`, `_` names, `.name`, `+`, `:@`, `#__include`/
-     `#__debug`/`CNIF @`; 47 of AmiBlitz3's 68 test programs compile
-     (AmiBlitz3: 57; `docs/ab3/variant.md`, "Measured share"); still 47
-     after `ab3-pointer-assign` (`exec_data` now refused as in AmiBlitz3)
-     and `ab3-function-statement` (`jsr` compiles): the same result as
-     AmiBlitz3 for 58.
-  3. [ ] G3–G5 (escapes, optional parameters, `Null`, casts, `Dim KEEP`,
-     `Data` constants), then G7 (68020), then G6 (FPU). G3 done
-     (2026-11-04, change `ab3-mode-g3`): escapes in strings and `Dc.b`,
-     `@"…"`; 48 of the 68 test programs compile, as after G2. G4 done
-     (2026-11-05, change `ab3-mode-g4`): optional parameters, up to ten
-     parameters (7-10 on the stack), `FAST`, NewType return types; 50 of
-     the 68 test programs compile.
-     Also open: the differences found against AmiBlitz3's compiler
-     (`docs/ab3/variant.md`, "Differences"). The rule for `Stop` without
-     the debugger (`int_tests`) is decided (2026-11-01, change
-     `debug-constant`): BB2's behaviour in both modes, and the predefined `#__debug` for `CNIF #__debug … CEND`
-     (`docs/blitz2/extensions.md`).
-  4. [x] `68k_crash_newtype` (AmiBlitz3's tokenised test program) done
-     (2026-11-03): blitz2-ab3 compiles it in BB2 mode (rc 0). The hang
-     was the alert 8100 0005 at blitz2-ab3's end: its companion `.xtra`
-     sets a Macro Buffer of 40000, and blitz2 freed `macrobuff` with that
-     size instead of the allocated 8192 (original bug #336, fixed; test
-     `ab3_cli` case `macrobuf_xtra`). AmiBlitz3 stops with "Garbage at
-     the end of line" in line 1 because in CLI mode it takes a file
-     without the extension `.bb`/`.bb2` for text (`CLIModeSupport.ab3`
-     449-466 at `@58a11658`); 48 of the 68 test programs compile
-     (`docs/ab3/variant.md`, "Measured share").
-  5. [x] Checked 2026-11-01 whether TED's baserel data hunk (0x7c8 bytes
-     of `.bss` without startup code) is cleared by LoadSeg: not on
-     Kickstart 1.3 (only `HUNK_BSS` is), yes on 3.2 – port defect #963.
-     Fixed: `ab3cli` stores its `.bss` as zeros in the data hunk
-     (`cmake/baserel-nostart.ld`, checked by `hunkcheck --stored` after
-     every link); `ted` clears its `.bss` in its entry stubs
-     (`programs/ted/src/glue_start.c`, `_bssclear`).
-  6. [x] AmiBlitz3's pointer assignment rule done (2026-11-01, OpenSpec
-     change `ab3-pointer-assign`): in AB3 mode a pointer takes no basic
-     value other than long ("Can't convert types", independent of
-     `SYNTAX`); `exec_data` now fails as with AmiBlitz3 (46 of the 68
-     test programs compile). NewType left sides and the `SYNTAX 4` part
-     stay for G8.
-  7. [x] An AmiBlitz3 `.xtra` of a tokenised main source done
-     (2026-11-04): a current AmiBlitz3 `.xtra` has 15 switch words
-     (`docs/formats.md` §7); `ab3cli` handed it to blitz2's `loadxtra`
-     without `-r`, which read the six buffer sizes 2 bytes late (16384 →
-     `$40000000`), and with `-r` `xtra_load` refused it (set-up error).
-     No loader is written (user decision 2026-11-04: AmiBlitz3's
-     developer plans to drop loading tokenised sources): `ab3cli` does
-     not use such a `.xtra` and prints `NAME.xtra: AmiBlitz3's format,
-     its options are not used`; the compiler's own options apply, the
-     mode (AB3) still comes from the `.xtra`. Tests: `ab3_cli` cases
-     `ab3xtra_tok` and `ab3xtra_tok_r` (a 15-word `.xtra` with
-     AmiBlitz3's default buffers, Macro Buffer 40000). An older 14-word
-     `.xtra` (`68k_crash_newtype.xtra`) is read right and handed over as
-     before (`macrobuf_xtra`).
-  8. [ ] An AmiBlitz3 release without tokenised sources breaks the
-     `ab3_cli_ref` cases that read a tokenised file: `inctok_ab3` (the
-     include `inctok_ab3_inc.bb2` with AmiBlitz3's `.xtra`) and
-     `inctext_bbname` (an include named `.bb`, read as tokenised by its
-     name). At the next version bump of the reference AmiBlitz3: take
-     them out of `ab3_cli_ref` or record the difference, and decide
-     whether AB3 mode follows.
-  9. [x] Include case for `@"…"` done (2026-11-04, tasks 4.2 and 6.3 of
-     `ab3-mode-g3`): `ab3_cli`/`ab3_cli_ref` case `inc_longlong`
-     includes AmiBlitz3's `longlong.include.ab3` (v3.14.0, fetched),
-     prints 1234567 with `!ll_ToStr` and reads back an IFF header written
-     with `@"…"` chunk IDs (`1234567`, `FORM 4`, `ILBM ILBM` in both). It
-     was blocked by "Illegaly nested Condition" (a one-line `If … Then`
-     in a macro body open to the end of the expanded line, #967); AB3
-     mode now ends such a macro line with `: End If` as AmiBlitz3 does
-     (task 6.2). `file.include.ab3` needs G4's optional parameters
-     (`docs/ab3/variant.md`, "Strings"; G4 done 2026-11-05).
-  10. [ ] Empty string as a library constant: an omitted string
-     parameter passes the pointer -1 as AmiBlitz3 does (G4), which
-     AmiBlitz3's `lastring` recognises (strings2Lib.ab3:115-117) and
-     `libs/acidlibs/strings2lib.c` does not (it copies 0 bytes from -1,
-     the same visible result). Afterwards: a real empty string from a
-     library (as `Null` comes from `environlib`) instead of the -1; an
-     intended deviation from AmiBlitz3's code.
-  11. [ ] `End d0` (G5): AmiBlitz3 ends the program with the value of
-     d0 as its return code (AmiBlitz3.ab3:22688-22691 sets `returncode`;
-     the program end then saves d0 with `move.l d0,(a7)` and returns
-     with `rts` instead of `moveq #0,d0 : rts`, 3626-3647 at
-     `@58a11658`). The flag holds for the whole program, so every `End`
-     returns d0 once one `End d0` is compiled - check whether to follow
-     that. Not taken over: `End noa7` (22682, 22795: patches the start of
-     the program end routine to `addq.l #4,a7`, so a7 is not reset to its
-     start value; undocumented, unused in AmiBlitz3's sources, purpose
-     unknown; not available in direct mode).
+- [ ] **Source compatibility with AmiBlitz3**: an AB3 mode (AmiBlitz3
+  sources) may be planned anew later, as a superset of BB2 mode.
 - [ ] **Tests for the issues labelled `needs-test`** (99 open issues at the
   start, 3 open on 2026-10-29: #14, #26, #42). A failing test is added with label
   `bug-orig` (`tests/README.md`, "bug-orig tests"), named in the section "Test" of the issue,
@@ -754,8 +653,7 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
     (no start): kept, boot cold" at 18.70 s), the cold boot after it did
     not end in time. Passed alone, 3 of 3.
   * `ted_ab` (`TED_AB_TIMEOUT` 120, `tests/ted-ab/CMakeLists.txt:39`),
-    `ab3_bb2_equivalence_runerr` (`AB3_EQUIVALENCE_TIMEOUT` 600,
-    `tests/ab3/CMakeLists.txt:30`), `corpus` (`CORPUS_TIMEOUT` 300,
+    `corpus` (`CORPUS_TIMEOUT` 300,
     `tests/corpus/CMakeLists.txt:53`; the output of
     `tests/corpus/tests/t73_menus.bas`): failed occasionally, passed when
     rerun alone. The cause was not analysed; the limit in question
@@ -857,7 +755,7 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   dropped for now: `rounds/tb/decisions.md`, "Test-speed work ends with U1
   and T1"): bundling brought `ctest --preset all` from 521 s to 478 s; the
   rest of the time lies in a few large tests (`ted_ab` 267 s,
-  `corpus_req`, `libs_emulator`, `host_emulator`, `ab3_bb2_equivalence`),
+  `corpus_req`, `libs_emulator`, `host_emulator`),
   the prev comparisons, the tests that run alone and the wait for emulator
   slots. Not done: a measurement of an undisturbed full run (emulator CPU
   and state samples, the critical path, idle time per session phase:
@@ -936,16 +834,12 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   Kickstart checks of the `amiga_emulation` tests expect 40. Nothing is
   added to the Workbench; the tests that depended on the AmigaOS 3.2
   hardfile by accident bring what they need (`AMIGA-EMULATION-SETUP.md`,
-  "What the tests bring along"): AmiBlitz3's `ab3pft.library` (fetched,
-  v3.14.0) in `Blitz3:Libs` and `Blitz3:` assigned before every
-  compile (AmiBlitz3 removes it, `docs/ab3/variant.md`); `tedprobe` sets
+  "What the tests bring along"): `tedprobe` sets
   the German keymap; rimisclib's font prefs in a private `ENV:` (3.1's
   IPrefs kept the broken file in use); rilesdebuglib's RastPort planes
   in chip memory (3.1's Text() draws with the blitter); systest_cmdlibs
   holds mathtrans.library open over the finit comparison (the last
-  CloseLibrary of mathtrans.library 37.1 leaves another a1); the expect
-  files of AmiBlitz3's programs allow `Ram Disk`, the Kickstart version
-  and SPPow's 2.249999 of mathtrans.library 37.1. `tests/data/blitz2-cd.tsv`:
+  CloseLibrary of mathtrans.library 37.1 leaves another a1). `tests/data/blitz2-cd.tsv`:
   the six `LINE_TORUS*.BB2` from the original blitz2 on 3.1 (the compiler
   folds float constants with the ROM's mathffp.library, whose last bit
   differs on 3.2: `11*(2*Pi/200)` = `$B0EF3B3F` on 3.1, `$B0EF3A3F` on
@@ -1025,8 +919,8 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   length at -4). Immutable, shared strings as in .NET would need
   reference counting (no garbage collector), a separate builder type,
   constant strings in the code or data hunk (the hunk format has no
-  read-only type) and libraries written for them. Not for BB2 or AB3
-  mode (existing sources and AmiBlitz3's binary libraries rely on
+  read-only type) and libraries written for them. Not for BB2
+  mode (existing sources rely on
   mutable strings): only as a language variant of its own.
 - [ ] **`#` constants like C's `#define`** (user wish of 2026-11-29, with
   the decisions Q14 and Q15 of the change `type-system-rework`): a `#`
@@ -1035,7 +929,7 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   `quickwrap` now keeps only whether the value comes from `$` and `%`
   constants (Q14), and a constant of a resident keeps not even that. To be
   planned as a change of its own (what a use of the constant is then
-  typed and folded as, residents, both modes).
+  typed and folded as, residents).
 - [ ] **Four flaky bug-orig tests** (seen 2026-11-07, 2026-11-09 and
   2026-12-05, not worth more effort before the fixes of their areas):
   `rishapeslib-savecmap-zero-colours` sometimes comes out DIFFERS in the
@@ -1059,7 +953,7 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   `$90 cc` (`docs/formats.md` §3.2, the first byte `$90` reserved, the
   library `literallib` with 127 dummy tokens `$9081`-`$90FF`, the userlib
   `literal/literallib.obj`, the reservation check of `blitzlib`); TED-C,
-  the compilers, AB3 mode's loader, the host tools, TED A/B `31-literal`
+  the compilers, the host tools, TED A/B `31-literal`
   and `32-literal-load`. To archive the change after the merge.
 - [x] **Corpus data without the CD** done (2026-11-13): OpenSpec change
   `corpus-generated-data`: `t110_audio`, `t111_tracker` and `t112_med`
@@ -1107,8 +1001,8 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   teststats now count their former `failures++` paths as checks).
 - [ ] **A smaller compiler stack** (user decision 2026-11-17, after
   #1080): `main` (`programs/blitz2/src/main.c`, `COMPILERSTACK`) gives
-  blitz2 and blitz2-ab3 a 48 KB stack of their own for the whole session
-  when they start on a smaller one, so the deepest expressions the
+  blitz2 a 48 KB stack of its own for the whole session
+  when it starts on a smaller one, so the deepest expressions the
   original's tables allow (31 nested calls with 32 parentheses inside,
   22 KB measured; the coverage build about 30 % more) compile. On an A500
   that is close to a tenth of the memory. Ways to lower it: switch to the

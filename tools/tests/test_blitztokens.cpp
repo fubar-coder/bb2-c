@@ -42,7 +42,7 @@ static buf compiler(uint32_t last, int reloc_last, const char *first)
     return f;
 }
 
-/* a compiler with two lists (as blitz2-ab3): NEWTYPE End, then NEWTYPE
+/* a compiler with two lists (as blitz2 with its extension): NEWTYPE End, then NEWTYPE
    End Let */
 static buf compiler2(void)
 {

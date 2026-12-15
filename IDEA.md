@@ -291,7 +291,7 @@ then run without Amiberry, in seconds.
   `Supervisor`/VBR, `CacheClearU`, `CreateProc`, `Signal`/`Wait`.
 - **TED:** blitz2 loads the editor and is called back by it; Run and the
   debugger run the program in memory. On the host only "source in,
-  executable out" is left, as `ab3cli` does for blitz2-ab3. blitz2 itself
+  executable out" is left, as `blitz2-compiler` does. blitz2 itself
   would need a command line entry of the same kind.
 
 **Ways:**
@@ -313,8 +313,8 @@ then run without Amiberry, in seconds.
   editor, Run, debugger, supervisor or cache calls. Much more work, and
   every change must keep the Amiga build byte-identical.
 
-A first step would be a spike outside the repository: `ab3cli` with
-blitz2-ab3 under volamos on some ab3 and corpus programs, comparing the
+A first step would be a spike outside the repository: `blitz2-compiler`
+under volamos on some corpus programs, comparing the
 executables with the ones from Amiberry.
 
 ## The compiler in a process of its own

@@ -18,7 +18,7 @@ missing.
 ## `#__debug`
 
 `#__debug` is a constant the compiler defines itself (AmiBlitz3's name and
-values; in `blitz2-ab3` in both modes). Its value is −1 when the program
+values). Its value is −1 when the program
 is compiled with runtime error checking and 0 without it. The option is
 the one given at the start of the compile; `RunErrsOff` in the source does
 not change it (#1226). The original compiler says "Constant Not Found" for it.
@@ -81,9 +81,7 @@ The functions are found by their library token (library and function
 number), so a user library with a function of the same name is called,
 and only when the loaded library has the form the inline code was
 written for: the CD's vallib takes a Float for `Frac`, so the compile with
-the CD's libraries keeps that call; in AB3 mode AmiBlitz3's vallib does
-the same, and `Len` and `Asc` are in AmiBlitz3's library 6, so all three
-stay calls there (`Int` is an intrinsic in both modes). Not in constant
+the CD's libraries keeps that call. Not in constant
 expressions and not in direct mode.
 
 The cost (A500, cycles per call of `tests/perf`): `Int` 188.7 -> 63.2,
@@ -102,7 +100,7 @@ Blitz Basic 2's inline assembler knows the sizes `.b`, `.w` and `.l`;
 (4 bytes): a `Bcc` takes any size and ignores it, `BRA` and `BSR` take
 none ("Illegal Assembler Instruction Size"). Sources written for other
 assemblers or for AmiBlitz3 use `.s` (#1075, user decision of
-2026-11-16). blitz2, and blitz2-ab3 in BB2 mode, take:
+2026-11-16). blitz2 takes:
 
 | Size | On `Bcc`, `BRA`, `BSR` | On any other instruction |
 |---|---|---|
@@ -119,9 +117,8 @@ the next instruction as target (the displacement 0 marks a word branch on
 the 68000), is "Illegal Displacement" at the line of the branch. `DBcc`
 is unchanged.
 
-In AB3 mode the branches stay word branches whatever their size, as in
-AmiBlitz3 v3.14.0 (`.s` is `.b` there too; #1068,
-`docs/blitz2/deviations.md`).
+AmiBlitz3 v3.14.0 keeps the branches word branches whatever their size
+(`.s` is `.b` there too).
 
 `Bcc.b` changes the executable of a source that the original compiles:
 the branch is 2 bytes shorter. Of the CD's sources only
@@ -260,28 +257,19 @@ message. `ted` and `blitz2-compiler` are unchanged.
 * `blitz2_debug_on__debug`, `blitz2_debug_off__release`, `blitz2_stop_off__stop_off`
   (`tests/blitz2/`; the section "emulator tests" of `tests/README.md`
   describes how they run);
-* in AB3 mode `debugconst_on`, `debugconst_off`, `debugconst_r`,
-  `debugconst_res`, `debugconst_res_r` of `ab3_cli`;
-* `ab3_cli_ref` confirms `debugconst_off` (also the replacing definition)
-  with AmiBlitz3, whose command line has no debugger, so `debugconst_on`
-  and `debugconst_res` give 0 there (`docs/ab3/variant.md`);
 * the intrinsics: `blitz2_intrinsic_int__CASE`, `_frac__CASE`,
   `_len__CASE`, `_asc__CASE` (the values and no call) and
   `_int_lib__CASE`, `_frac_lib__CASE`, `_len_lib__CASE` (where the call
   stays), each without and with runtime error checking (`tests/blitz2/`,
   tests of the BASIC test model: the programs count the JSRs between two
   labels around the statement and check the count; the self test
-  `blitz2_selftest_intrinsic_selftest_wrong` must come out FAILED); in AB3 mode `intrinsic_int` and
-  `intrinsic_frac` of `ab3_cli`, confirmed by `ab3_cli_ref`; the cycles
+  `blitz2_selftest_intrinsic_selftest_wrong` must come out FAILED); the cycles
   in `tests/perf/budgets.txt` (`bmath.int`, `.intn`, `.frac`, `.fracn`,
   `bstr.len`, `.asc` and their lines at 10, 100 and 1000 characters);
 * the short branches: `blitz2_asm_short_branch__branches` (short branches forward
   and backward, taken and run, their opcode words and sizes, the limits
   +126 and -128, `.w`, no suffix, `Bcc.l`, `MOVE.s`),
-  `blitz2_asm_short_range_fwd__range_fwd`, `blitz2_asm_short_range_back__range_back` and `blitz2_asm_short_zero__zero` (the errors); in
-  BB2 mode `asm_short_s_bb2`, `asm_short_range_bb2`, `asm_short_zero_bb2`
-  and `asm_bra_l_bb2` of `ab3_cli`; AB3 mode's word branches:
-  `asm_short_s` of `ab3_cli`, confirmed by `ab3_cli_ref`.
+  `blitz2_asm_short_range_fwd__range_fwd`, `blitz2_asm_short_range_back__range_back` and `blitz2_asm_short_zero__zero` (the errors).
 * the includes of `blitz2-compiler`: the cases `incerr`, `incwarn`,
   `incnest`, `incnest_out` (#1276) and `inctext_err`, `inctext_warn`
   (#1281; `inctext_warn` gives the executable of `incwarn`) of

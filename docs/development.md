@@ -292,10 +292,7 @@ A run that finds differences prints the list to quote in the commit
 message (`prev differs in: PREV_INTENDED="..."`). Options, what is compared and how the
 tests are skipped without a prev build: `tests/README.md`, "The prev
 build". Without the option nothing of this is configured or built;
-`prev_results` is then skipped. With `-DBLITZ2_AB3=ON` (AB3 mode, suspended)
-the CD's sources are compared for `blitz2-ab3` too (`corpus_cd_ab3_prev`,
-entry `corpus_cd_ab3_prev:PATH`), and so are the cases of `ab3_cli`
-(`ab3_cli_prev_N`, entry `ab3_cli_prev:CASE`).
+`prev_results` is then skipped.
 
 ## Checks in the build
 
@@ -397,12 +394,10 @@ again):
   `shared/basictest/check-macros.cmake`): no macro is named like a token
   (compared without case; such a macro is a "Syntax Error" in the
   driver) of any library set of the build - `blitz2` with the default
-  `acidlibs`, `deflibs` and userlibs, `blitz2-ab3`'s AmiBlitz3 list (with `-DBLITZ2_AB3=ON`), and
+  `acidlibs`, `deflibs` and userlibs, and
   every variant with its `acidlibs`, `deflibs` and RWE userlibs. ctest
   `basictest_macros_tokens_broken` (macros named `NPrint` and
-  `loadshape`), and `basictest_macros_tokens_ab3` (with `-DBLITZ2_AB3=ON`; label `originals`,
-  skipped without the fetched files): AmiBlitz3 v3.14.0's compiler and
-  BigLibs.
+  `loadshape`).
 * the command reference of the website (`blitzlib cmdref`, in the same
   step as link and strip of every library file of acidlibs and deflibs of
   the default variant and of every RWE userlib): the command table the
@@ -455,8 +450,7 @@ again):
   the acidlibs loaded with it) – two libraries with one number would have
   the same tokens.
 * `ted`, `blitz2-compiler` and the test program on the compiler
-  (`tedstub-c`; with `-DBLITZ2_AB3=ON` also `blitz2-ab3` and
-  `tedstub-ab3`) after every link (POST_BUILD, in
+  (`tedstub-c`) after every link (POST_BUILD, in
   `blitz2_program`): `cmake/checklink-ks13.cmake` on the link map - no
   libnix20 member and no base of a library that Kickstart 1.3 lacks
   (`UtilityBase`): the programs start on Kickstart 1.x like the original
@@ -467,12 +461,6 @@ again):
   (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
   `corpus_helpers_checklink_broken` with the map of reqtrap linked without
   libgcc).
-* `checkcore.cmake` (`programs/blitz2/`) after every link of those
-  programs: no `BLITZ2_AB3` in the sources of the library and its
-  extensions in `programs/blitz2/src/` except `src/ext.h`, which chooses
-  the form of the AB3-specific extension points with it (ctest
-  `blitz2_checkcore_broken`, a chunk file with the define, and
-  `blitz2_checkcore_broken_extbb2`, a copy of `ext_bb2.c` with it).
 * the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
   after every link of `ted` (TED and the compiler share one area) and of
   `blitz2-compiler`, each its own, at most 65,534 bytes less a reserve of 4 KB

@@ -24,7 +24,6 @@ For working with the repository:
 | [external-bugs/](external-bugs/README.md) | bugs found in third-party tools (Doxygen, ...), with reproductions and what they mean here |
 | [libs/variants.md](libs/variants.md) | variants of the libraries, userlibs of a variant, the reference build of the RWE sources |
 | [libs/readable-sources.md](libs/readable-sources.md) | the library sources as TED shows them (`bblibsrc`, `tedsrc detok`, `bbsrc bb22`, `xtra`); other tokenised sources as text (`bbsrc detok`) |
-| [ab3/usage.md](ab3/usage.md) | `blitz2-ab3`: compiling AmiBlitz3 sources from the command line |
 
 Outside `docs/`: [../README.md](../README.md) (overview),
 [../tests/README.md](../tests/README.md) (the test suites),
@@ -41,7 +40,6 @@ The analysis of the originals and the notes on the translation:
 | [blitz2/](blitz2/) | compiler: surveys, reviews, conventions, changes, [deviations](blitz2/deviations.md) |
 | [ted/](ted/) | editor: plans, deviations, conventions |
 | [libs/](libs/) | libraries: deviations, declaration notes, conventions |
-| [ab3/](ab3/README.md) | what AmiBlitz3 changed relative to BB2 2.10, and the AB3 mode |
 | [rwelibs/](rwelibs/README.md) | Red When Excited's libraries |
 | [v2.10/](v2.10/README.md) | the CD's compiler 2.10 against 1.95 |
 
@@ -64,7 +62,6 @@ structure of the files is mostly that of bb2.
 | `blitz2/` | `blitz2-c/notes/`; `CONVENTIONS.md` from `blitz2-c/`, `bb2-readme.md` = `blitz2-c/README.md` |
 | `ted/` | `ted-c/notes/`; `deviations.md` = `abweichungen.md`, `bb2-readme.md` = `ted-c/README.md` |
 | `libs/` | `libs-c/notes/`; `deviations.md` = `abweichungen.md`, `bb2-readme.md` = `libs-c/README.md` |
-| `ab3/` | – (new here, 2026-10-31: what AmiBlitz3 changed relative to BB2 2.10) |
 
 Not taken over: the work orders (`*BRIEF*.md`), the detokenised library
 sources (`libs-c/bb2src/*.bb`, from material without a clear licence;

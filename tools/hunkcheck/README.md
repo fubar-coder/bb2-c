@@ -132,8 +132,7 @@ library), a file that cannot be read as `hunkcheck SUB: FILE: message`.
   tests `hunkcheck_kick1_ON` and `hunkcheck_kick1_OFF` (must fail: assembled
   without `-kick1hunks`) run `cmake/check-kick1hunks.cmake` on
   `tools/tests/data/kick1hunks.s`.
-* `layout`: POST_BUILD of the launcher `blitz2`, `tests/ab3/cli.cmake`, the cases of `tests/ab3/CMakeLists.txt`
-  with a hunk layout (`HUNKS`).
+* `layout`: POST_BUILD of the launcher `blitz2`.
 * Tests: `help_hunkcheck`, `readme_hunkcheck`: host tests, registered only
   in `build/amiga/host` (in `build/amiga` they run together as the single
   test `host`); run one with `ctest --test-dir build/amiga/host -R NAME`.
