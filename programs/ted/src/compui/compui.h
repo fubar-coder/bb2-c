@@ -38,6 +38,20 @@ BOOL uiinput(WORD *id);
  *         makelong). */
 void uinumber(UBYTE *buf, ULONG v);
 
+/* --------------------------------------------- the STOP window (stopreq.c) */
+
+/** @brief The stop variable of TED's compiles (b2api.h b2_menu). */
+extern volatile WORD stopvar;
+
+/** @brief Opens the STOP window; a message at it sets stopvar.  Without
+ *         memory for it there is no STOP (#1008, the alert was shown).
+ *  @param wake  0: "COMPILING"; else "EXECUTING" with !PANIC!, and the
+ *               signals the message also gives this task */
+void openstop(ULONG wake);
+
+/** @brief Closes the STOP window if it is open. */
+void closestop(void);
+
 /* --------------------------------------------- the dialogs */
 
 /** @brief Copies the arrow images of the Compiler Options into chip

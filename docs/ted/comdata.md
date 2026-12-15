@@ -36,15 +36,15 @@ registers and flags; "Used by blitz2" is what the call sites in
 |---|---|---|---|---|---|
 | −8 | `screenclose` 4895 | – | d0/d1/a0/a1/a6 destroyed | nothing (1609) | `ed_screenclose` |
 | −4 | `screenopen2` 4661 | – | d0… destroyed (the result of `screenopen` is discarded) | nothing (1664) | `ed_screenopen2` |
-| 0 | `openreq` 3580 | a0 = requester template | tail `bra pointeron`: d0 = leftover of `DrawBorder` (undefined; failure → `outmem`, never returns with 0), a6 = IntuitionBase | nothing (1973, 2538, 4586, 15170, 15489, 15747, 15987) | `ed_openreq` (BOOL) |
-| 4 | `closereq` 3643 | – | saves d0-d1/a0-a2/a6 itself | nothing (2471) | `ed_closereq` |
+| 0 | `openreq` 3580 | a0 = requester template | tail `bra pointeron`: d0 = leftover of `DrawBorder` (undefined; failure → `outmem`, never returns with 0), a6 = IntuitionBase | nothing (1973, 2538, 4586, 15170, 15489, 15747, 15987) | – (TED's dialogs, `uiopen`) |
+| 4 | `closereq` 3643 | – | saves d0-d1/a0-a2/a6 itself | nothing (2471) | – (TED's STOP window) |
 | 8 | `getinput` 5845 | – | d7.l = event (−1 gadget, −2 menu, −3/−4 mouse, key), d6.w = gadget ID/menu number (upper word stays), Z=0; a6 = exec, a0-a2/d0/d1 destroyed | d6.w, d7.w (`cmp #-1,d7`, `cmp #1,d6`) | – (TED's dialogs; `host_buffers` for 1979) |
 | 12 | `error` 3511 | a0 = text | d7 saved; d6 = 1, otherwise destroyed | nothing (7667 saves d7/a6 itself) | `host_message` |
 | 16 | `detokallz` 2670 | – | destroyed | – (v1.95 does not call) | `ed_detokallz` |
 | 20 | `tokall` 2648 | – | destroyed | – | `ed_tokall` |
 | 24 | `ezfreq` 3502 | a0 path, a1 name, a2 title | d0 = name/0, Z=1 on 0 (requester ends with `move.l`), a3 = `reqstruct+12` (address; filerequest+36 saves d1-a6) | Z (`beq`), d0 (1526, 1564, 4127) | `ed_ezfreq` |
 | 28 | `refgads` 2629 | a0 gadget, d0.l count | `jmp refreshglist`: d0/d1/a0/a1 destroyed, a1 = req_window, a2 = 0, a6 = IntuitionBase | nothing; 15510/15628 call three times via a5 (preserved) | `ed_refgads` |
-| 32 | `getinput2` 5833 | – | nothing there: d7 = 0, Z=1; otherwise like `getinput` (Z=0 if understood) | d7.l (`tst.l d7`), d6.w (2832, 15187) | `ed_getinput2` |
+| 32 | `getinput2` 5833 | – | nothing there: d7 = 0, Z=1; otherwise like `getinput` (Z=0 if understood) | d7.l (`tst.l d7`), d6.w (2832, 15187) | – (`host_stopped` for 2832) |
 | 36 | data `combitmap` | | | the bitplane of the progress bar | – (the compiler draws no bar itself, `host_progress`) |
 | 40 | data `myscreen` | | | | `ed_screen` |
 | 44 | data `extint` | | IntuitionBase | `int` | `IntuitionBase` (one, TED's) |
@@ -60,7 +60,7 @@ registers and flags; "Used by blitz2" is what the call sites in
 | 84 | data (gadget address) | | | | – |
 | 88 | `extalloc` 3049 | d0 size, d1 flags, a6 of the caller (`jsr allocmem(a6)`) | d0 = memory, Z=0; failure: `closereq` + `outmem` (does not return) | d0 (`doallocmem` 3379 = `jmp`) | – (the port's compiler allocates itself) |
 | 92 | data `bmapmul` | | bytes per bitplane row | 1939, 2546 | – |
-| 94 | data `req_window` | | the requester window (its UserPort signals the STOP gadget, architecture.md 3.8) | 1939, 2546 | `ed_reqwindow` |
+| 94 | data `req_window` | | the requester window (its UserPort signals the STOP gadget, architecture.md 3.8) | 1939, 2546 | – (TED's STOP window) |
 
 Offsets from 98 on do not exist in the original table. `tedstub`'s table
 has two of its own for tests of the original compilers:

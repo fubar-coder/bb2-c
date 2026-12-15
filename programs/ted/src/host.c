@@ -27,12 +27,6 @@ struct Window *ed_window(void)
     return mywindow2;
 }
 
-/* comdata+94 req_window: its UserPort signals the STOP gadget */
-struct Window *ed_reqwindow(void)
-{
-    return req_window;
-}
-
 /* ================================================ the events */
 
 /* comdata+12 error: the requester of host_message (incmsg_ed.c).  Fixed
@@ -44,13 +38,17 @@ void prog_error(const char *msg)
         doalert();
 }
 
-/* comdata+72 pointeron, +76 sleepon */
+/* comdata+72 pointeron, +76 sleepon; the STOP window in a pass */
 void host_phase(UWORD phase)
 {
-    if (phase == B2PHASE_END)
+    if (phase == B2PHASE_END) {
+        closestop();
         pointeron();
-    else
-        sleepon();
+        return;
+    }
+    if (phase == B2PHASE_PASS)
+        openstop(0);
+    sleepon();
 }
 
 /* comdata+102 (TED-C, #980) */
@@ -71,31 +69,6 @@ void ed_screenclose(void)
 void ed_screenopen2(void)
 {
     screenopen2();
-}
-
-/* comdata+0 openreq.  Fixed (#1008): a requester window that cannot be
-   opened is the out of memory alert and FALSE to the compiler, which
-   takes the failure (uiopen) */
-BOOL ed_openreq(struct Requester *rq)
-{
-    return uiopen(rq);
-}
-
-/* comdata+4 closereq */
-void ed_closereq(void)
-{
-    closereq();
-}
-
-/* comdata+32 getinput2: polls; 0 for nothing (asm d7), the GadgetID (d6)
-   in *gadget */
-LONG ed_getinput2(WORD *gadget)
-{
-    UWORD id = 0;
-    LONG kind = getinput2(&id);
-
-    *gadget = (WORD)id;
-    return kind;
 }
 
 /* comdata+24 ezfreq: the full name, NULL for cancel */

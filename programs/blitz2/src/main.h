@@ -429,7 +429,7 @@ void frlibslist(void);     /* 1898 free libslist */
    aligned fake segment {0, 0, jmp.l runtheprog}, stackfuck) - plain data in
    main.c, no extra asm.  runtheprog (child process) calls the generated
    code via callregs (d2=stackfuck, d7='bLtZ', a0=b2opts.cliarg, fn=pcat).
-   Globals shared with the child: stopit, panictask, tasklock (volatile). */
+   Globals shared with the child: runended, panictask, tasklock (volatile). */
 
 /* =============================================== asmmac checkers (asmit) */
 

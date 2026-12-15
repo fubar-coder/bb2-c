@@ -217,10 +217,10 @@ void getinput_c(struct regs *r)
 /* d7 = -1 and d6 = the id of the gadget hit, d7 = 0 nothing */
 void getinput2_c(struct regs *r)
 {
-    WORD id;
+    UWORD id = edstub_getinput2_hook ? edstub_getinput2_hook() : 0;
 
-    r->d[7] = (ULONG)ed_getinput2(&id);
-    if (r->d[7])
+    r->d[7] = id ? (ULONG)-1 : 0;
+    if (id)
         r->d[6] = id;
 }
 
@@ -373,7 +373,7 @@ void edstub_init_c(struct regs *r)
     cd.halfcolors = halfcolors;
     cd.mywindow2 = ed_window();
     cd.flag84 = &flag84;
-    cd.req_window = ed_reqwindow();
+    cd.req_window = ed_window();
     edstub_init();
     r->a[0] = (ULONG)edstub_tomain;
     r->a[1] = (ULONG)&cd.openreq;

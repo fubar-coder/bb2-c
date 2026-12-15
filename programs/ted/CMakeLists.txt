@@ -96,7 +96,7 @@ file(GLOB glue_sources CONFIGURE_DEPENDS src/glue*.c)
 # own directories (both have headers of the same names).
 add_library(tedobj OBJECT ${amiga_sources} ${glue_sources}
 	${FILEREQ_DIR}/filereq_core.c)
-target_include_directories(tedobj PRIVATE src src/core ${FILEREQ_DIR})
+target_include_directories(tedobj PRIVATE src src/core ${FILEREQ_DIR} ${PROGRUN_DIR})
 # the release version in ted's $VER: string (src/main.c; no date: the build
 # stays reproducible)
 target_compile_definitions(tedobj PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
@@ -134,7 +134,7 @@ endif()
 # baserel data hunk, so it is linked twice).  Every core module is linked
 # (whole archive).
 set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/incmsg_ed.c
-	 $<TARGET_OBJECTS:tedobj>)
+	 $<TARGET_OBJECTS:tedobj> $<TARGET_OBJECTS:progrun>)
 blitz2_program(ted ${ted_program_sources} LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 blitz2_program(ted_sym ${ted_program_sources} SYMBOLS LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 set_target_properties(ted_sym PROPERTIES OUTPUT_NAME ted.sym SUFFIX "")

@@ -618,7 +618,8 @@ UWORD resloc(void)
 static NORETURN void errmessage(UWORD kind, const char *msg, const char *detail)
 {
     if (!dirmode) {
-        host_phase(B2PHASE_END);        /* pointeron */
+        host_phase(B2PHASE_END);        /* pointeron; endstop, in blitz2.s
+                                           the last step before the message */
         if (!ezerr) {
             if (cfetchmode)
                 libat = oldlibat;           /* fix up lib thing. */
@@ -628,7 +629,6 @@ static NORETURN void errmessage(UWORD kind, const char *msg, const char *detail)
                 droplocals();
             anyerrs = -1;
             menuret = linenumat;
-            endstop();
         }
         /* Fixed (#369): out of memory is no message; the compile
            ends here and the menu call returns it as its status (D-040) */

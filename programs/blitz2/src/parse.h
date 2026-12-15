@@ -70,9 +70,10 @@ extern UWORD ciflineat;     /* 7145 line of last CNIF/CSIF */
 
 /* blitz2.s:7641 err (= comperror) - never returns.
    dirmode: errmsg=msg, longjmp (asm .quiet: d0=msg, no pointeron/report).
-   else: pointeron; unless ezerr: cfetchmode -> libat=oldlibat, constmode ->
-   asmerr2(), locals -> droplocals(), anyerrs=-1, menuret=linenumat,
-   endstop(); then the error event (b2host.h host_message; comdata+12,
+   else: the end of the pass for the host (B2PHASE_END: endstop, pointeron);
+   unless ezerr: cfetchmode -> libat=oldlibat, constmode ->
+   asmerr2(), locals -> droplocals(), anyerrs=-1, menuret=linenumat;
+   then the error event (b2host.h host_message; comdata+12,
    a0=msg);
    errmsg=msg; longjmp(*errjmp, 1).
    errjmp/errmsg replace the asm errstack/errcont pair (see CONVENTIONS §6).

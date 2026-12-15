@@ -329,7 +329,7 @@ compiler in its own task through the menu routine until the compile ends.
   compiler process `SIGBREAKF_CTRL_C` and the compiler checks it with
   `CheckSignal` in `nextline` and stops cleanly, the AmigaOS counterpart of
   a cancellation token. Today the STOP gadget works through an exec
-  exception (`tc_ExceptCode`, `stopcode_c` in `compile.c`) that interrupts
+  exception (`tc_ExceptCode`, `shared/progrun/stopexc.c`) that interrupts
   the compiler anywhere.
 - **TED stays responsive:** it refreshes its windows and handles the STOP
   gadget in its own loop.

@@ -17,6 +17,7 @@
 #include "b2api.h"
 #include "edstub.h"
 #include "progmain.h"
+#include "stopexc.h"
 
 /* the main entry's frame for edstub_abort */
 static jmp_buf mainjmp;
@@ -82,9 +83,60 @@ void edstub_abort(void)
 
 void (*edstub_phase_hook)(UWORD phase);
 
-/* the pointer (b2host.h) */
+/* the STOP window (b2host.h) is logged and counted.  A compile cannot be
+   stopped; at the window of a run the gadget !PANIC! can be hit (the job
+   run= of tedstub-c) */
+static int stopopen;
+
+static void openstop(const char *text)
+{
+    edstub_openreq(text);
+    stopopen = 1;
+}
+
+static void closestop(void)
+{
+    if (stopopen)
+        edstub_closereq();
+    stopopen = 0;
+}
+
+static volatile WORD panicvar;
+
+BOOL host_stopped(void)
+{
+    BOOL stop = FALSE;
+    UWORD id;
+
+    if (!panicvar)
+        return FALSE;
+    panicvar = 0;                       /* before the poll (b2host.h) */
+    while (edstub_getinput2_hook && (id = edstub_getinput2_hook()))
+        if (id == 1)
+            stop = TRUE;
+    return stop;
+}
+
+/* temporary (b2host.h): the run's window and its exception, as TED's */
+void host_run(ULONG wake)
+{
+    if (wake) {
+        openstop("***** EXECUTING *****");
+        panicvar = 0;
+        stopexc_on(edstub_req_port(), &panicvar, wake);
+    } else {
+        stopexc_off();
+        closestop();
+    }
+}
+
+/* the pointer and the STOP window of a pass (b2host.h) */
 void host_phase(UWORD phase)
 {
+    if (phase == B2PHASE_PASS)
+        openstop("***** COMPILING *****");
+    else if (phase == B2PHASE_END)
+        closestop();
     edstub_busy = phase != B2PHASE_END;
     if (edstub_phase_hook)
         edstub_phase_hook(phase);
@@ -94,18 +146,6 @@ void host_phase(UWORD phase)
 void prog_error(const char *msg)
 {
     edstub_error(msg);
-}
-
-/* the STOP window (b2host.h), logged only */
-BOOL ed_openreq(struct Requester *rq)
-{
-    edstub_openreq((const char *)rq->ReqText->IText);
-    return TRUE;
-}
-
-void ed_closereq(void)
-{
-    edstub_closereq();
 }
 
 /* the buffers are too small (b2host.h): the answer without a requester, in
@@ -151,13 +191,13 @@ WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
     if (item == 2) {                    /* CREATE EXECUTABLE */
         name = ed_ezfreq(NULL, NULL, "Name of Executable to create");
         if (name)
-            nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, columns, &ret));
+            nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, columns, NULL, &ret));
     } else if (item == 4) {             /* CREATE RESIDENT */
         if (b2_hasresident(b2h)
             && (name = ed_ezfreq(NULL, NULL, "Name of Resident File to Create")))
             nomem(b2_writeresident(b2h, name));
     } else
-        nomem(b2_menu(b2h, item, (struct editem *)first, numlines, columns, &ret));
+        nomem(b2_menu(b2h, item, (struct editem *)first, numlines, columns, NULL, &ret));
     return (WORD)ret;
 }
 

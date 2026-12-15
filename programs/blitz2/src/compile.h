@@ -1,7 +1,7 @@
 /*
  * compile.h - chunk 02 (blitz2.s 1912-3290): compile driver, passes,
- * per-line advance + racing stripe, macro expansion, STOP requester and
- * exception handler, end-of-pass checks, debugger trap records, statement
+ * per-line advance + racing stripe, macro expansion, the test for STOP,
+ * end-of-pass checks, debugger trap records, statement
  * dispatch (dostatement/handle*), library statement calls (dolibtoke).
  * See notes/survey-02.md.
  */
@@ -10,7 +10,6 @@
 
 #include <exec/types.h>
 #include <setjmp.h>
-#include <intuition/intuition.h>
 #include "structs.h"
 
 #ifndef NORETURN
@@ -85,29 +84,17 @@ extern UWORD eopcode[];
 extern UWORD smallpass;     /* 1915 second ("small code") pass counter */
 extern UWORD riteend;       /* 2034 right end of include stripe */
 extern WORD  macmask;       /* 2036 -1: current line was macro-expanded */
-extern WORD  stopbit;       /* 2449 sig bit of editor window port */
-extern volatile WORD stopit; /* 2450 0 / -1: STOP pressed (set by stopcode,
-                               read by the program process too) */
-extern WORD  clrreq;        /* 2451 STOP requester open (toggled with ~) */
+extern const volatile WORD *hoststop; /* the stop variable the host gives with
+                               a compile (b2api.h), NULL: none (main.c) */
 extern UWORD intsused;      /* 2480 interrupts used -> ints off at end */
 extern ULONG varsizeat;     /* 2517 */
 extern UWORD debugga;       /* 2518 debugger enabled; asm writes it with
                                `sne debugga` (high byte!) -> 0xff00 / 0;
                                tests are `!= 0` (byte or word) */
-extern char  compiling[];   /* 2520 "COMPILING\0 STOP! \0" (openstopreq arg) */
-extern char  executing[];   /* 2523 "EXECUTING\0!PANIC!\0" */
 extern ULONG endjmpat;      /* 2686 object address of the final jmp's long */
 extern ULONG d_pc, d_bigpc; /* 2861 saved pc/bigpc for undodebug */
 extern UWORD d_nomemleft;   /* 2863 */
 extern ULONG cont_pc, cont_pc2, lastcontlink;  /* 2864 debug record chain */
-
-/* Intuition structures of the STOP requester (2394-2447) */
-extern struct Requester stopreq;
-extern struct Gadget    stopreqga1;     /* GadgetID 1 = STOP */
-extern struct IntuiText stopreqin1, stopreqin2;
-extern char stopreqla7[];                /* "***** COMPILING *****" */
-#define reqmessage (stopreqla7 + 6)     /* label inside stopreqla7 */
-extern char stopreqla11[];              /* " STOP! " */
 
 /* =================================================================
  * Routines
@@ -145,17 +132,11 @@ UWORD findit(UBYTE **pp);
 BOOL isitopen(UWORD c);     /* 2384 asm Z=1: c is '{' or '(' */
 BOOL isitclose(UWORD c);    /* 2389 asm Z=1: c is '}' or ')' */
 
-/* --- STOP requester (stopcode_c / stopcode_stub: see glue.h) */
-void endstop(void);         /* 2469 close requester, remove exception */
+/* --- STOP */
 void setcvars(void);        /* 2482 per-pass variable init */
-/* 2526: open the STOP requester; strs = two consecutive NUL-terminated
- * strings (compiling / executing); installs stopcode_stub as exception */
-void openstopreq(const char *strs);
-/* 2828: drain editor input (comdata+32); TRUE (asm NE) if STOP gadget was
- * hit; stopit = -1/0 accordingly */
-BOOL chkrealstop(void);
-void chkstop(void);         /* 2847 if stopit && chkrealstop(): gostop */
-NORETURN void gostop(void); /* 2853 endstop, pointeron, anyerrs=-1,
+void chkstop(void);         /* 2847 the host's stop variable set and confirmed
+                               (b2host.h host_stopped): gostop */
+NORETURN void gostop(void); /* 2853 the end of the pass, anyerrs=-1,
                                longjmp(*errjmp) like err */
 
 /* --- end of pass checks */

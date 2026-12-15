@@ -203,7 +203,7 @@ extern void (*edstub_abort_hook)(const char *why);
 extern void (*edstub_openio_hook)(void);
 /** @copydoc edstub_openio_hook */
 extern void (*edstub_closeio_hook)(void);
-/** @brief getinput2 (the compiler polls the stop requester, chkrealstop):
+/** @brief getinput2 (the poll of the stop requester, blitz2.s:2828 chkrealstop):
  *         the id of the gadget hit, 0 = nothing (default: nothing). */
 extern UWORD (*edstub_getinput2_hook)(void);
 /** @} */
@@ -225,7 +225,8 @@ struct MsgPort;
 /**
  * @brief The UserPort of the requester window.
  *
- * Its signal is the stop requester's exception (blitz2 openstopreq), a
+ * Its signal is the stop requester's exception (blitz2.s:2526 openstopreq;
+ * the direct binding: host_run), a
  * message there is "a gadget was hit".
  *
  * @return the port
