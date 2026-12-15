@@ -1,7 +1,7 @@
 # compiler/literal-characters Specification
 
 ## Purpose
-Says what blitz2-c and blitz2-ab3 do with a literal character
+Says what blitz2-c does with a literal character
 (`$90 cc`) in a source: the compiled string holds the byte, comments and
 macros carry it unchanged, a literal outside a string is an error, and an
 `Include` file with literal characters is read like any other.

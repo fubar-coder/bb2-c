@@ -87,9 +87,9 @@ source, the place as the compiler names it for another file, or `-`
 without a place; NAME the warning's name, or `-` where the compiler names
 none; TEXT the message.
 
-#### Scenario: A warning at a line of the test source
-- **WHEN** line 11 of a test source is `Data.b -1.5,1.0` and its cell of `compiler = "port"` compiles it
-- **THEN** `compile.warnings` is `11 datafrac Fraction of a Data.b value discarded` followed by a newline
+#### Scenario: A warning of the editor path
+- **WHEN** a test's cell of `compiler = "port"` compiles a source whose resident has a constant that another resident defines too (`Clash in Residents: #c`)
+- **THEN** `compile.warnings` is `- - Clash in Residents: #c` followed by a newline: the editor path gives no place and no name for a warning of the compile, and no type warning (`Data.b -1.5,1.0` gives none)
 
 #### Scenario: A warning in the driver's own text
 - **WHEN** the compiler names a warning at a driver line that belongs to no line of the test source

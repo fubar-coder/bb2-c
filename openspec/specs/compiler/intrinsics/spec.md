@@ -1,7 +1,7 @@
 # compiler/intrinsics Specification
 
 ## Purpose
-Says when blitz2 and blitz2-ab3 compile a library function as inline code
+Says when blitz2 compiles a library function as inline code
 instead of a call, and that the inline code gives the same value, leaves
 the same registers and keeps the same error checks as the call.
 
