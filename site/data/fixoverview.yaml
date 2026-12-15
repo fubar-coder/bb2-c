@@ -8127,3 +8127,12 @@ rows:
     short: "Output after a PopOutput that follows Str$ no longer goes missing; a PopOutput without an own channel stops (with runtime error checking)."
     page: libraries/commands/printlib
     anchor: str-popoutput
+  - issue: 1419
+    severity: 1
+    topic: "Windows & screens"
+    library: "environlib"
+    command: "WBWidth, WBHeight, WBDepth, WBViewMode"
+    text: "With the Workbench on a graphics card, `WBWidth`, `WBHeight` and `WBDepth` return its real size and depth (`WBDepth` up to 32), and `WBViewMode` is a long with the display ID of the Workbench, from Kickstart 2.0 on also on a native one ($8000 instead of $C000 in PAL high resolution); the original returned the values of a native mode, and `WBViewMode` as a word. Keep it in a long, `v.l=WBViewMode`."
+    short: "The real values on a graphics card; `WBViewMode` is a long, the display ID."
+    page: libraries/commands/environlib
+    anchor: workbench-screen

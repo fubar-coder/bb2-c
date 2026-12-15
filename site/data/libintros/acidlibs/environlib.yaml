@@ -6,7 +6,7 @@ intro: |
   functions only return them.
 
   ```blitzbasic
-  NPrint "Workbench: ",WBWidth,"x",WBHeight,", ",WBDepth," planes"
+  NPrint "Workbench: ",WBWidth,"x",WBHeight,", ",WBDepth," bits"
   NPrint "exec.library version ",ExecVersion
   ```
 
