@@ -24,7 +24,7 @@
 #              or AmiBlitz's rules, unknown tokens as {L:N})
 #   xtra       the .xtra model of shared/xtra (Blitz 2 .xtra, BB22 header,
 #              AmiBlitz3 embedded header), compiled for the host
-#   ab3job     the command line of blitz2-compiler (shared/ab3job), compiled
+#   cmdline     the command line of blitz2-compiler (shared/cmdline), compiled
 #              for the host
 #   basictest  the result file of the Blitz test library (shared/basictest:
 #              writer and reader of its entries), compiled for the host
@@ -126,7 +126,7 @@ add_subdirectory(blitzres)
 add_subdirectory(bblines)
 add_subdirectory(bbdetok)
 add_subdirectory(xtra)
-add_subdirectory(ab3job)
+add_subdirectory(cmdline)
 add_subdirectory(basictest)
 add_subdirectory(teststats)
 add_subdirectory(outmatch)

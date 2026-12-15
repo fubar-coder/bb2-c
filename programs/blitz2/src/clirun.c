@@ -13,8 +13,8 @@
  *   - compiles with CREATE EXECUTABLE into EXE,
  *   - prints what went wrong on the console - a compile error as
  *     "FILE:LINE: MESSAGE", inside an include with the include's name and
- *     line (ext_errpos places it in the job, cliinc.c) - and leaves the
- *     return code in the job (ab3job_rc): 0 compiled, 5 compiled with
+ *     line (msg_errpos places it in the job, cliinc.c) - and leaves the
+ *     return code in the job (cmdline_rc): 0 compiled, 5 compiled with
  *     warnings, 10 compile error (or a warning that is an error), 20
  *     set-up error.
  * Relative names (source, executable, includes) are relative to the
@@ -27,7 +27,7 @@
 #include <proto/dos.h>
 #include "edstub.h"
 #include "clirun.h"
-#include "ab3job.h"
+#include "cmdline.h"
 #include "xtra.h"
 #include "fileio.h"
 #include "hooks.h"
@@ -36,11 +36,11 @@
 #include "tokit.h"
 
 /* the job's return codes are AmigaDOS's (dos/dos.h) */
-_Static_assert(AB3JOB_RC_OK == RETURN_OK && AB3JOB_RC_WARN == RETURN_WARN
-               && AB3JOB_RC_ERROR == RETURN_ERROR && AB3JOB_RC_FAIL == RETURN_FAIL,
-               "AB3JOB_RC");
+_Static_assert(CMDLINE_RC_OK == RETURN_OK && CMDLINE_RC_WARN == RETURN_WARN
+               && CMDLINE_RC_ERROR == RETURN_ERROR && CMDLINE_RC_FAIL == RETURN_FAIL,
+               "CMDLINE_RC");
 
-static struct ab3job *job;
+static struct cmdline_job *job;
 static const char *curfile;             /* the file messages are about */
 static int in_menu, errpending, loaderr, setuperr;
 static char errmsg[256];
@@ -74,7 +74,7 @@ void cli_fatal(const char *why)
 {
     cli_report(why);
     if (job)
-        job->result = AB3JOB_RC_FAIL;
+        job->result = CMDLINE_RC_FAIL;
     in_menu = 0;
     edstub_abort();
 }
@@ -114,7 +114,7 @@ static void abort_hook(const char *why)
 {
     cli_report(why);
     if (job)
-        job->result = AB3JOB_RC_FAIL;
+        job->result = CMDLINE_RC_FAIL;
     in_menu = 0;
 }
 
@@ -269,7 +269,7 @@ void cli_xtraerror(const char *file, const struct xtra_error *e)
    own (nothing to do unless -r).  1 = done, 0 = set-up error (printed) */
 /* the big ones static: this runs on the shell's stack (4096 bytes by
    default) below the compiler's loadxtra and loadres */
-static char xname[AB3JOB_PATHLEN + 8];
+static char xname[CMDLINE_PATHLEN + 8];
 static struct xtra x;
 static struct xtra_error e;
 static struct xtra_base base;
@@ -394,7 +394,7 @@ fail:
     return 0;
 }
 
-/* the job's tokfile (ab3job.h): the lines of a text include */
+/* the job's tokfile (cmdline.h): the lines of a text include */
 static UBYTE *tokfile(const char *name, ULONG *len)
 {
     UBYTE *mem;
@@ -425,7 +425,7 @@ static int run(void)
     UBYTE *buffers = AllocMem(BUFFLEN, MEMF_PUBLIC);
     UBYTE chars[4];
     WORD ret;
-    int rc = AB3JOB_RC_FAIL;
+    int rc = CMDLINE_RC_FAIL;
 
     if (!buffers) {
         cli_report("out of memory");
@@ -456,11 +456,11 @@ static int run(void)
         /* all of them warnings that are errors (the residents' clash,
            change compiler-warnings design D4): an error, not a set-up
            error */
-        rc = ab3job_rc(job, setuperr, 0, 0);
+        rc = cmdline_rc(job, setuperr, 0, 0);
         goto out;
     }
     DeleteFile((CONST_STRPTR)job->exe); /* no stale executable */
-    job->errset = 0;                    /* ext_errpos places the first error */
+    job->errset = 0;                    /* msg_errpos places the first error */
     job->errline = 0;
     ret = call_menu(MENU_CREATE_EXECUTABLE);
     if (errpending) {
@@ -480,9 +480,9 @@ static int run(void)
         sbs(&L, ": ");
         sbs(&L, errmsg);
         OUT_END;
-        rc = ab3job_rc(job, 0, 1, 0);
+        rc = cmdline_rc(job, 0, 1, 0);
     } else if (exists(job->exe))
-        rc = ab3job_rc(job, 0, 0, 1);   /* 5 after a warning */
+        rc = cmdline_rc(job, 0, 0, 1);   /* 5 after a warning */
     else
         cli_report("no executable written");
 out:
@@ -501,7 +501,7 @@ void edstub_main(const char *arg)
         return;
     job->started = 1;
     job->tokfile = tokfile;
-    job->result = AB3JOB_RC_FAIL;
+    job->result = CMDLINE_RC_FAIL;
     if (setuperr)                       /* the compiler's set-up (printed) */
         return;
     curfile = job->source;

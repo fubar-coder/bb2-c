@@ -8,12 +8,12 @@
 
 #include <exec/types.h>
 
-struct ab3job;
+struct cmdline_job;
 struct xtra_error;
 
 /** @brief The job of the run, set by the program's command line before
  *         the compiler starts (cli_args); NULL: nothing to compile. */
-extern struct ab3job *clijob;
+extern struct cmdline_job *clijob;
 
 /** @brief The program's name, for the messages before the job's source
  *         is known; set by cli_args. */
@@ -33,12 +33,12 @@ int cli_args(int argc, char **argv);
 
 /**
  * @brief -w and -werr of the job change the warning sets of the
- *        source's setting (ext_warnsets; clijob.c).
+ *        source's setting (msg_warnsets; clijob.c).
  */
-void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
+void cli_warnsets(const struct cmdline_job *job, ULONG *enabled, ULONG *errors);
 
 /**
- * @brief A warning of the compile (ext_warning; clijob.c): "SOURCE:
+ * @brief A warning of the compile (msg_warning; clijob.c): "SOURCE:
  *        warning: MSG (DETAIL) [NAME]" on the console ("SOURCE:LINE: ..."
  *        for a warning with a line, "INC:INCLINE: ..." inside an include
  *        the program places, cli_incplace), counted in the job; a warning that is an
@@ -47,13 +47,13 @@ void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
  * @param incline  its line
  * @return TRUE if printed
  */
-BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detail, WORD line,
+BOOL cli_warning(struct cmdline_job *job, UWORD w, const char *msg, const char *detail, WORD line,
                  BOOL error, const char *inc, ULONG incline);
 
 struct include;
 
 /**
- * @brief The program's ext_incopen opened the include inc: its lines are
+ * @brief The program's inc_open opened the include inc: its lines are
  *        counted from now on, for the place of a message inside it
  *        (cliinc.c; nothing without a job, up to 16 nested includes).
  * @param inc  the include

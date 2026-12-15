@@ -41,8 +41,8 @@ endif()
 include(${PROJECT_SOURCE_DIR}/shared/cov/cov.cmake)
 # blitz2_compile(TARGET): the compiler options of the program's sources
 function(blitz2_compile target)
-	# shared/ab3job: the list of the warnings (warnlist.h, parse.h)
-	target_include_directories(${target} PRIVATE ${BLITZ2_SRC_DIR} ${PROJECT_SOURCE_DIR}/shared/ab3job)
+	# shared/cmdline: the list of the warnings (warnlist.h, parse.h)
+	target_include_directories(${target} PRIVATE ${BLITZ2_SRC_DIR} ${PROJECT_SOURCE_DIR}/shared/cmdline)
 	target_compile_options(${target} PRIVATE
 		-fomit-frame-pointer
 		-fno-strict-aliasing                # raw W_()/L_() accesses to patched templates and loaded images
@@ -66,7 +66,7 @@ endfunction()
 # the toolchain's gcc-ar (CMAKE_AR, cmake/m68k-amigaos.cmake), so its
 # members keep their LTO data.  The includes, errors and warnings of the
 # host program (libcall.h, parse.h) each program implements: ted and
-# tedstub-c with src/ext_bb2ed.c, blitz2-compiler with src/compargs.c and
+# tedstub-c with src/incmsg_ed.c, blitz2-compiler with src/compargs.c and
 # src/cliinc.c.
 # src/exprtype.c: the type decisions of an expression, src/exprtree.c:
 # the nodes of an expression and the walk over them, src/exprarith.c: the
@@ -224,7 +224,7 @@ add_test(NAME blitz2_launcher_size_broken COMMAND ${CMAKE_COMMAND} -P ${PROJECT_
 set_tests_properties(blitz2_launcher_size_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+${LAUNCHER_LIMIT}")
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
-set(ab3job_dir ${PROJECT_SOURCE_DIR}/shared/ab3job)
+set(cmdline_dir ${PROJECT_SOURCE_DIR}/shared/cmdline)
 # a command-line run (BLITZ2_CLI_SOURCES, blitz2-compiler): the start
 # (src/climain.c), the run of the job (src/clirun.c) with TED's core (tedcore: loading and tokenising a
 # source as TED does; src/clihooks.c, its hooks without a screen) on the
@@ -236,8 +236,8 @@ set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
 # (src/compargs.c), the includes of a command-line run (src/cliinc.c: the
 # place of a message inside an include, the includes of text)
 blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c
-	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
-target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
+	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${cmdline_dir}/cmdline.c LIBS tedcore)
+target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${cmdline_dir} ${EDSTUB_DIR})
 # the coverage configuration: the gcov data of TED's core, which it links
 # (programs/ted, shared/cov/gcovw.h)
 if(BLITZ2_COVERAGE)

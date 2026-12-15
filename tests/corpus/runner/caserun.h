@@ -535,7 +535,7 @@ char *cr_compile_mapped(const char *result, const struct tp_driver *d, const cha
  *        "PLACE NAME TEXT", PLACE the line of the test source or
  *        driver:N), "Warning: NAME: K more" ("- NAME K more") and any
  *        other "Warning: TEXT" ("- - TEXT").  NAME is one of
- *        shared/ab3job/warnlist.h.
+ *        shared/cmdline/warnlist.h.
  * @param list  the entries, each ended by a newline ("" none)
  * @param bad   a line that cannot be read (malloc'd)
  * @return 0, 1 = a line cannot be read (bad), -1 = out of memory

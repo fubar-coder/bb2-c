@@ -133,7 +133,7 @@ endif()
 # for refcheck data below and for debugging (strip cannot handle the
 # baserel data hunk, so it is linked twice).  Every core module is linked
 # (whole archive).
-set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/ext_bb2ed.c
+set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/incmsg_ed.c
 	 $<TARGET_OBJECTS:tedobj>)
 blitz2_program(ted ${ted_program_sources} LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 blitz2_program(ted_sym ${ted_program_sources} SYMBOLS LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")

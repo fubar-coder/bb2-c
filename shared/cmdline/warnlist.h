@@ -3,11 +3,11 @@
  * per warning, its identifier and its name, in the order of their numbers
  * (bit n of a warning set).  The one list of the warnings for every side
  * that knows them: the compiler core (parse.h W_*, the names of the
- * editor's messages), the job and the command line (ab3job.h
- * AB3JOB_W_*, ab3args_warnings).  Macros only, no types: each side
+ * editor's messages), the job and the command line (cmdline.h
+ * CMDLINE_W_*, cmdline_warnings).  Macros only, no types: each side
  * includes it in its own world.
  *
- * X(ID, NAME): ID the identifier part (W_ID, AB3JOB_W_ID), NAME the
+ * X(ID, NAME): ID the identifier part (W_ID, CMDLINE_W_ID), NAME the
  * warning's name as a string (-w, -werr, the console's "[NAME]").
  */
 #ifndef WARNLIST_H

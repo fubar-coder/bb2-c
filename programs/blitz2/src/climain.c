@@ -8,14 +8,14 @@
  * (progmain.c), and runs the session of the headless editor,
  * the master of the compiler (edstub_session: b2_create ... b2_destroy of
  * b2api.h around the run of the job, clirun.c).  The return code is the
- * job's (ab3job.h).
+ * job's (cmdline.h).
  */
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <dos/dosextens.h>
 #include "blitz2.h"
 #include "edstub.h"
-#include "ab3job.h"
+#include "cmdline.h"
 #include "clirun.h"
 
 #ifdef BB2C_VERSION

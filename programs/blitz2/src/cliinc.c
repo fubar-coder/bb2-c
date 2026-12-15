@@ -4,11 +4,11 @@
  * includes of text.  The original keeps no line count per include
  * (blitz2.s:2044 nextline counts only the main source's lines), so its
  * messages name the line of the INCLUDE in the main source; a run counts
- * the lines readinc takes of every open include (ext_readinc,
- * ext_incline, ext_incdone and ext_errpos, defined here) and places a message at the innermost include's name and line.
+ * the lines readinc takes of every open include (inc_read,
+ * inc_line, inc_done and msg_errpos, defined here) and places a message at the innermost include's name and line.
  * readinc takes only tokenised lines; an include of text is tokenised by
  * the run first (cli_inctext, the job's tokfile).  The program's
- * ext_incopen (compargs.c) takes the slot of an include (cli_incopen) and
+ * inc_open (compargs.c) takes the slot of an include (cli_incopen) and
  * decides whether it is text.  Nothing without a job: includes are read
  * as blitz2 reads them.
  */
@@ -16,7 +16,7 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include "blitz2.h"
-#include "ab3job.h"
+#include "cmdline.h"
 #include "clirun.h"
 
 #define MAXINC 16                       /* open at the same time (nested) */
@@ -52,7 +52,7 @@ void cli_incopen(struct include *inc)
 
 /* the run tokenises a text include first, as TED loads a source, with the
    program's token list (job tokfile); readinc then reads those lines
-   (ext_readinc) instead of the file.  An error stops the compile. */
+   (inc_read) instead of the file.  An error stops the compile. */
 void cli_inctext(struct include *inc, const char *name)
 {
     static char msg[] = "Can't read include";
@@ -72,7 +72,7 @@ void cli_inctext(struct include *inc, const char *name)
 }
 
 /* the tokenised lines of a text include, else the file (not handled) */
-BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got)
+BOOL inc_read(struct include *inc, UBYTE *dst, LONG len, LONG *got)
 {
     ULONG n;
     int i = incslot(inc);
@@ -88,7 +88,7 @@ BOOL ext_readinc(struct include *inc, UBYTE *dst, LONG len, LONG *got)
     return TRUE;
 }
 
-void ext_incline(struct include *inc)
+void inc_line(struct include *inc)
 {
     int i = incslot(inc);
 
@@ -97,7 +97,7 @@ void ext_incline(struct include *inc)
 }
 
 /* its tokenised lines go */
-void ext_incdone(struct include *inc)
+void inc_done(struct include *inc)
 {
     int i;
 
@@ -114,7 +114,7 @@ void ext_incdone(struct include *inc)
    innermost include that has a line read), else line 0 (the compiler's
    line of the source, the editor's line number).  Nothing without a
    job. */
-void ext_errpos(void)
+void msg_errpos(void)
 {
     const char *name;
     ULONG line;
@@ -124,8 +124,8 @@ void ext_errpos(void)
     clijob->errset = 1;
     clijob->errline = 0;
     if ((name = cli_incplace(&line))) {
-        strncpy(clijob->errfile, name, AB3JOB_PATHLEN - 1);
-        clijob->errfile[AB3JOB_PATHLEN - 1] = 0;
+        strncpy(clijob->errfile, name, CMDLINE_PATHLEN - 1);
+        clijob->errfile[CMDLINE_PATHLEN - 1] = 0;
         clijob->errline = line;
     }
 }

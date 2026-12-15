@@ -230,12 +230,12 @@ foreach(t xtra_load xtra_blitz2 xtra_bb22 xtra_ab3 xtra_ab3_update xtra_ab3_bina
 	add_test(NAME ${t} COMMAND test_${t})
 endforeach()
 
-# the command line of blitz2-compiler (shared/ab3job, lib_ab3job)
-add_executable(test_ab3args test_ab3args.cpp)
-target_link_libraries(test_ab3args PRIVATE lib_ab3job snitch::snitch)
-target_compile_options(test_ab3args PRIVATE -Wall -Wextra)
-set_target_properties(test_ab3args PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-add_test(NAME ab3args COMMAND test_ab3args)
+# the command line of blitz2-compiler (shared/cmdline, lib_cmdline)
+add_executable(test_cmdline test_cmdline.cpp)
+target_link_libraries(test_cmdline PRIVATE lib_cmdline snitch::snitch)
+target_compile_options(test_cmdline PRIVATE -Wall -Wextra)
+set_target_properties(test_cmdline PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME cmdline COMMAND test_cmdline)
 
 # the codec of the Blitz test library's result file (shared/basictest,
 # lib_basictest)

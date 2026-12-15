@@ -100,8 +100,8 @@ B2STATUS nomemstatus(void);
 
 /* Warnings (change compiler-warnings, design D1/D2; spec
    compiler/warnings).  Every warning has a number, bit n of a warning
-   set, and a name: W_ID of shared/ab3job/warnlist.h, the list the job
-   has too (ab3job.h AB3JOB_W_*, the same numbers).  W_RESCLASH: a
+   set, and a name: W_ID of shared/cmdline/warnlist.h, the list the job
+   has too (cmdline.h CMDLINE_W_*, the same numbers).  W_RESCLASH: a
    constant of the residents with two values; W_DIVFRAC .. W_DECPATTERN:
    the type warnings (typewarn, below). */
 #include "warnlist.h"
@@ -119,18 +119,18 @@ enum {
 extern const char *const warnnames[W_COUNT];
 
 /* The errors and warnings of the host program: implemented by
-   ext_bb2ed.c (ted, tedstub-c: the editor's setting and requester) and by
+   incmsg_ed.c (ted, tedstub-c: the editor's setting and requester) and by
    compargs.c and cliinc.c (blitz2-compiler: the command line's lists and
    the console). */
 
 /** @brief err (parse.c): a compile error, before the editor is told. */
-void ext_errpos(void);
+void msg_errpos(void);
 
 /**
  * @brief warnsets (parse.c): may change the warning sets of the editor's
  *        setting (bit W_* of parse.h), e.g. by a command line.
  */
-void ext_warnsets(ULONG *enabled, ULONG *errors);
+void msg_warnsets(ULONG *enabled, ULONG *errors);
 
 /**
  * @brief warn, typewarn (parse.c): warning w with the text msg (detail or
@@ -141,17 +141,17 @@ void ext_warnsets(ULONG *enabled, ULONG *errors);
  * @return TRUE if it was shown (the editor's requester is not used); not
  *         looked at for an error
  */
-BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
+BOOL msg_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
 
 /* The enabled warnings and the warnings that are errors now: the
-   editor's setting (warnopt, data.h), changed by ext_warnsets (the
+   editor's setting (warnopt, data.h), changed by msg_warnsets (the
    command line); a disabled warning is never an error. */
 void warnsets(ULONG *enabled, ULONG *errors);
 
 /* Warning w with the text msg (detail or NULL: more for the console).
    Silent in direct mode and when w is disabled; an error if w is one
    (err(msg): does not return); else shown - on the console of a command
-   line run (ext_warning), otherwise the editor's requester with
+   line run (msg_warning), otherwise the editor's requester with
    "Warning: msg" - and returns. */
 void warn(UWORD w, const char *msg, const char *detail);
 
@@ -172,7 +172,7 @@ void warn(UWORD w, const char *msg, const char *detail);
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an
    error is err(text) (does not return).  Otherwise on the console of a
-   command line run (ext_warning) every place, at once; the editor shows
+   command line run (msg_warning) every place, at once; the editor shows
    no type warning (no requesters; a non-blocking display is open, TODO.md). */
 void typewarn(UWORD w);
 
