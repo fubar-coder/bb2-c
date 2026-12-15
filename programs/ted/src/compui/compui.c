@@ -1,6 +1,6 @@
 /*
  * compui.c - what the dialogs of the compiler share (compui.h): window,
- * input, numbers and the copy of the options they edit.
+ * input and numbers.
  */
 #include "ted.h"
 #include "compui.h"
@@ -47,18 +47,4 @@ void uinumber(UBYTE *buf, ULONG v)
         }
     }
     *buf = 0;
-}
-
-/* ------------------------------------------------ the options */
-
-FAR_BSS struct b2options optsedit;
-
-void optsget(void)
-{
-    optsedit = *b2_options(tedb2);
-}
-
-B2STATUS optsset(UWORD what)
-{
-    return b2_setoptions(tedb2, &optsedit, what);
 }

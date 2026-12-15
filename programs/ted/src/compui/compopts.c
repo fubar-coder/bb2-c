@@ -2,7 +2,7 @@
  * compopts.c - the Compiler Options (blitz2.s 15456-15731 menu4 and its
  * layout, options.src): the COMPILER menu's COMPILER OPTIONS.
  *
- * The dialog edits the copy optsedit (compui.h).  The gadgets are filled
+ * The dialog edits a copy of the options (compui.h).  The gadgets are filled
  * from it before the window opens and read back when it has closed:
  *   optreqga1..6 bufsize                optreqga15 smallest
  *   optreqga9    icon, its low byte     optreqga16 debuginfo
@@ -387,9 +387,9 @@ static struct Gadget optreqga24 = {(struct Gadget *)&optreqga25, 388, 138, 16, 8
 static struct Gadget optreqga25 = {(struct Gadget *)&optreqga26, 20, 130, 112, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&optreqin34, 0, NULL, 25, NULL};
 static struct Gadget optreqga26 = {(struct Gadget *)&optreqga27, 20, 138, 112, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&optreqin35, 0, NULL, 26, NULL};
 static struct Gadget optreqga27 = {(struct Gadget *)&optreqga28, 220, 130, 168, 8, 0, 3, 4, NULL, NULL, NULL, 0, (APTR)&optreqsgz, 27, NULL};
-static struct StringInfo optreqsgz = {(UBYTE *)optsedit.residents[0].name, (UBYTE *)undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo optreqsgz = {NULL, (UBYTE *)undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 static struct Gadget optreqga28 = {NULL, 220, 138, 168, 8, 0, 3, 4, NULL, NULL, NULL, 0, (APTR)&optreqsgy, 28, NULL};
-static struct StringInfo optreqsgy = {(UBYTE *)optsedit.residents[1].name, (UBYTE *)undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo optreqsgy = {NULL, (UBYTE *)undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 
 /* ------------------------------------------------ the dialog */
 
@@ -398,36 +398,37 @@ static struct StringInfo *const bufsg[B2BUF_COUNT] = {
     &optreqsg1, &optreqsg2, &optreqsg3, &optreqsg4, &optreqsg5, &optreqsg6,
 };
 
-/* resat=top gad: the top visible resident */
-static struct b2resident *resat = optsedit.residents;   /* 14681 */
+/* resat=top gad: the index of the top visible resident; stays for the next
+   time the dialog opens */
+static WORD resat;                      /* 14681 */
 
-/* optsedit to the gadgets, before the requester opens */
-static void optstogads(void)
+/* the options to the gadgets, before the requester opens */
+static void optstogads(const struct b2options *o)
 {
     int i;
 
-    optreqga9.Flags = (optreqga9.Flags & 0xff00) | optsedit.icon;
-    optreqga10.Flags = optsedit.runerrors;
-    optreqga15.Flags = optsedit.smallest;
-    optreqga16.Flags = optsedit.debuginfo;
+    optreqga9.Flags = (optreqga9.Flags & 0xff00) | o->icon;
+    optreqga10.Flags = o->runerrors;
+    optreqga15.Flags = o->smallest;
+    optreqga16.Flags = o->debuginfo;
     /* MAKE INT GADS! */
     for (i = 0; i < B2BUF_COUNT; i++) {
-        bufsg[i]->LongInt = optsedit.bufsize[i];
-        uinumber(bufsg[i]->Buffer, optsedit.bufsize[i]);
+        bufsg[i]->LongInt = o->bufsize[i];
+        uinumber(bufsg[i]->Buffer, o->bufsize[i]);
     }
 }
 
-/* the gadgets to optsedit, when the requester has closed */
-static void optsfromgads(void)
+/* the gadgets to the options, when the requester has closed */
+static void optsfromgads(struct b2options *o)
 {
     int i;
 
-    optsedit.icon = (UBYTE)optreqga9.Flags;
-    optsedit.runerrors = optreqga10.Flags;
-    optsedit.smallest = optreqga15.Flags;
-    optsedit.debuginfo = optreqga16.Flags;
+    o->icon = (UBYTE)optreqga9.Flags;
+    o->runerrors = optreqga10.Flags;
+    o->smallest = optreqga15.Flags;
+    o->debuginfo = optreqga16.Flags;
     for (i = 0; i < B2BUF_COUNT; i++)
-        optsedit.bufsize[i] = bufsg[i]->LongInt;
+        o->bufsize[i] = bufsg[i]->LongInt;
 }
 
 /* blitz2.s:15713 maxit - which-th lib with a maximum: object name + 's'
@@ -486,26 +487,28 @@ ndown:
 
 /* blitz2.s:15637 makeres - convert resident list to string gads;
    resat=top gad. */
-static void makeres(void)
+static void makeres(struct b2options *o)
 {
+    struct b2resident *res = &o->residents[resat];
+
     optreqsgz.BufferPos = 0;
     optreqsgz.DispPos = 0;
     optreqsgy.BufferPos = 0;
     optreqsgy.DispPos = 0;
     optreqga23.Flags &= ~GFLG_DISABLED;
     optreqga24.Flags &= ~GFLG_DISABLED;
-    optreqsgz.Buffer = (UBYTE *)resat->name;
-    if (resat == optsedit.residents)
+    optreqsgz.Buffer = (UBYTE *)res->name;
+    if (resat == 0)
         optreqga23.Flags |= GFLG_DISABLED;
-    optreqsgy.Buffer = (UBYTE *)resat[1].name;
-    if (&resat[1] == &optsedit.residents[7])
+    optreqsgy.Buffer = (UBYTE *)res[1].name;
+    if (resat + 1 == MOSTRES - 1)
         optreqga24.Flags |= GFLG_DISABLED;
 }
 
 /* blitz2.s:15627 newres */
-static void newres(void)
+static void newres(struct b2options *o)
 {
-    makeres();
+    makeres(o);
     refgads(&optreqga23, 2);
     refgads(&optreqga27, 2);
 }
@@ -519,13 +522,13 @@ B2STATUS compopts(WORD *next)
     WORD maxat = 0;                     /* 14867: top row of the maximums */
     BOOL gad;
     struct StringInfo *sinfo;
+    struct b2options o = *b2_options(tedb2);
     B2STATUS st;
 
     *next = -1;
-    optsget();
-    optstogads();
+    optstogads(&o);
     makemax(maxat);
-    makeres();
+    makeres(&o);
     if (!uiopen(&optreq))               /* fixed (#1008) */
         return B2_OK;
     for (;;) {
@@ -563,7 +566,7 @@ igot:
         }
         if (gadget == 10) {
             if (optreqga10.Flags & GFLG_SELECTED)
-                runerropts(&optsedit);
+                runerropts(&o);
             continue;
         }
         if (gadget == 23 || gadget == 24) {
@@ -571,12 +574,12 @@ igot:
                 resat--;                /* sub.l #68,resat */
             else
                 resat++;
-            newres();
+            newres(&o);
             continue;
         }
         if (gadget == 27 || gadget == 28) {
             reschg = -1;
-            newres();
+            newres(&o);
             continue;
         }
         if ((UWORD)gadget < 17 || (UWORD)gadget > 20)
@@ -585,9 +588,10 @@ igot:
     }
     if (gadget == 20)
         return B2_OK;                   /* 15612 menu4canc - cancel */
-    optsfromgads();
+    optsfromgads(&o);
     /* 15592 optsdone */
-    st = optsset((allchg ? B2SET_BUFFERS : 0) | (reschg ? B2SET_RESIDENTS : 0));
+    st = b2_setoptions(tedb2, &o, (allchg ? B2SET_BUFFERS : 0)
+                                  | (reschg ? B2SET_RESIDENTS : 0));
     if (gadget == 18)
         *next = 0;                      /* jmp menu0 */
     else if (gadget == 19)
