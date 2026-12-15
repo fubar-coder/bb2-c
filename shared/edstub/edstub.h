@@ -18,8 +18,7 @@
  *                libgcc - no 32 bit multiplication or division
  *   direct.c     the direct binding: linked with the compiler library
  *                (b2api.h) into one program, the master of the compiler
- *                (edstub_session; tedstub-c, tedstub-ab3, blitz2-compiler,
- *                blitz2-ab3)
+ *                (edstub_session; tedstub-c, blitz2-compiler)
  *
  * A program on a binding gets the compiler's token list and calls (the
  * compiler's calls below) and runs its own main (edstub_main) instead of

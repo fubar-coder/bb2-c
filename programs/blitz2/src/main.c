@@ -40,20 +40,15 @@ struct Task *b2us;                        /* wb:108 */
  * even).  The asm mnemonic tokens (asmmac, fnum..fnum+117) are followed by
  * their struct asment data at the next even address (makeasmtab relies on
  * that).  The nodes are listed in toklist.h; `tokens` (main.h) is the
- * first node of the list of the program's mode (ext.h): this one in BB2
- * mode, in AB3 mode blitz2-ab3's image with AmiBlitz3's names and new
- * tokens (ab3tok.c). */
+ * first node. */
 
 #include "tokimg.h"
 
 /* the nodes (toklist.h): a struct member per node, then its initialiser;
-   IMG is the image being defined, the names are blitz2's (M picks b2) */
+   IMG is the image being defined */
 #define TK(id, next, num, sym, name, help)  TKMEMBER(id, name, help)
 #define TA(id, nx, n, sym, name, ...)       TAMEMBER(id, name)
 #define TKLAST(id, num, sym, name, help)    TKMEMBER(id, name, help)
-#define TK3(id, next, num, sym, name, help)
-#define TK3LAST(id, num, sym, name, help)
-#define M(b2, b3) b2
 
 struct tokimage {
 #include "toklist.h"
@@ -74,9 +69,6 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 #undef TK
 #undef TA
 #undef TKLAST
-#undef TK3
-#undef TK3LAST
-#undef M
 #undef IMG
 
 /* asm label `tokens` = first node: macro in main.h */
@@ -674,7 +666,7 @@ struct runon {
    "Expression too Complex".  The reserve is what may still be needed
    below a level that passed its check, derived from the frames of the
    link-time optimised code (-fstack-usage -fcallgraph-info=su,da, the
-   LTRANS partitions of blitz2 and blitz2-ab3, the same figures for both;
+   LTRANS partitions of blitz2;
    a frame counts its .su value plus 4 for the return address):
    * from a check to the entry of err, the deepest path that meets no
      further check (or a failing one: stackover, conmemerr): 960 bytes,
@@ -1190,10 +1182,6 @@ ULONG checklib(const char *name)
    of 'em.  return FALSE (asm eq) if error */
 BOOL makelibs(void)
 {
-    BOOL ok;
-
-    if (ext_makelibs(&ok))
-        return ok;
     deflibs = checklib(b2defname);
     acidlibs = checklib(acidname);
     return makeblitzlibs();             /* falls through */

@@ -29,29 +29,25 @@ static const char *const sample =
     "   comment */\n"
     "TK(tok1, tok2, 1, NEWTYPE, \"NEWTYPE\", \".Typename\")\n"
     "TK(tok2, tok3, 2, CSIF, \"CSIF\", \"\\\"String\\\" Comparison\") // a comment\n"
-    "TK(tok3, opabcd, 3, SYNTAX, M(\"Jimi\", \"SYNTAX\"), M(\"\", \"<Mode>\"))\n"
+    "TK(tok3, opabcd, 3, SYNTAX, \"Jimi\", \"\")\n"
     "TA(opabcd, opadd, fnum+0, ABCD, \"ABCD\",\n"
     "   0xc100, dn_^pan_, (UWORD)((15<<12)+byte_), abcdchk, (WORD)0)\n"
-    "TA(opmovep, x, fnum+67, MOVEP, M(\"MOVEP\", \"Chip\"),\n"
+    "TA(opmovep, x, fnum+67, MOVEP, \"MOVEP\",\n"
     "   0x108, f(1, 2), NULL, (WORD)0)\n"
-    "TKLAST(tok4, tnum+32, RUNERRSOFF, M(\"Runerrsoff\", \"RunErrsOff\"), \"\")\n"
-    "/* AmiBlitz3's */\n"
-    "TK3(tok5, tok6, tnum+33, KEEP, \"KEEP\", \"\")\n"
-    "TK3LAST(tok6, tnum+40, OPTIMIZE, \"OPTIMIZE\", \"Mode\")\n";
+    "TKLAST(tok4, tnum+32, RUNERRSOFF, \"Runerrsoff\", \"\")\n";
 
 TEST_CASE("toklist entries", "[toklist]")
 {
     tl_list l = {};
 
     REQUIRE(parse(&l, sample) == 0);
-    REQUIRE(l.n == 8);
+    REQUIRE(l.n == 6);
     CHECK(l.v[0].kind == TL_TK);
     CHECK(!strcmp(l.v[0].name, "NEWTYPE"));
     CHECK(!strcmp(l.v[0].help, ".Typename"));
     CHECK(l.v[0].line == 3);
     /* escapes decoded */
     CHECK(!strcmp(l.v[1].help, "\"String\" Comparison"));
-    /* M: blitz2's name and help */
     CHECK(!strcmp(l.v[2].name, "Jimi"));
     CHECK(!strcmp(l.v[2].help, ""));
     /* an asm entry over two lines, brackets and calls in its data */
@@ -64,14 +60,11 @@ TEST_CASE("toklist entries", "[toklist]")
     CHECK(l.v[5].kind == TL_TKLAST);
     CHECK(!strcmp(l.v[5].name, "Runerrsoff"));
     CHECK(l.v[5].line == 10);
-    CHECK(l.v[6].kind == TL_TK3);
-    CHECK(l.v[7].kind == TL_TK3LAST);
-    CHECK(l.v[7].line == 13);
     CHECK(tl_count(&l, TL_TK) == 3);
     CHECK(tl_count(&l, TL_TA) == 2);
     tl_free(&l);
 
-    /* adjacent literals are one string; a list without TK3 */
+    /* adjacent literals are one string */
     REQUIRE(parse(&l, "TK(a,b,1,X,\"Ab\" \"cd\",\"\")\nTKLAST(c,2,Y,\"Y\",\"h\")") == 0);
     REQUIRE(l.n == 2);
     CHECK(!strcmp(l.v[0].name, "Abcd"));
@@ -120,22 +113,19 @@ TEST_CASE("toklist broken lists", "[toklist]")
         { "TK(a,b,1,X,\"A\")\n", "line 1: TK with 5 arguments, 6 wanted" },
         { "TA(a,b,1,X,\"A\")\n", "line 1: TA with 5 arguments, at least 6 wanted" },
         { "\nTKLAST(c,2,Y,\"Y\",\"h\",\"\")\n", "line 2: TKLAST with 6 arguments, 5 wanted" },
-        { "TK(a,b,1,X,NAME,\"\")\n", "line 1: name: no string literal or M(...)" },
+        { "TK(a,b,1,X,NAME,\"\")\n", "line 1: name: no string literal" },
         { "TK(a,b,1,X,\"A\" x,\"\")\n", "line 1: name: more than a string" },
-        { "TK(a,b,1,X,\"A\",help)\n", "line 1: help: no string literal or M(...)" },
-        { "TK(a,b,1,X,M(\"A\"),\"\")\n", "line 1: name: M needs two strings" },
-        { "TK(a,b,1,X,M,\"\")\n", "line 1: name: M without its arguments" },
+        { "TK(a,b,1,X,\"A\",help)\n", "line 1: help: no string literal" },
+        { "TK(a,b,1,X,M(\"A\", \"B\"),\"\")\n", "line 1: name: no string literal" },
         { "TK(a,b,1,X,\"\",\"\")\n", "line 1: empty name" },
         { "TK(a,b,1,X,\"A\\x41\",\"\")\n", "line 1: name: escape \\x not supported" },
         { "/* open\n\n", "line 1: comment not closed" },
         { "TK(a,b,1,X,\"A,\n\")\n", "line 1: string not closed" },
         { "TK(a,b,1,X,\"A\",\"\"\n\n", "line 1: entry not closed" },
         { "TK(a,b,1,X,\"A\",\"\")\n", "line 2: no TKLAST" },
-        { "TK3(a,b,1,X,\"A\",\"\")\n", "line 1: TK3 before TKLAST" },
+        { "TKLAST(c,2,Y,\"Y\",\"h\")\nTK3(a,b,1,X,\"A\",\"\")\n", "line 2: not an entry: TK3" },
         { "TKLAST(c,2,Y,\"Y\",\"h\")\nTK(a,b,1,X,\"A\",\"\")\n", "line 2: TK after TKLAST" },
         { "TKLAST(c,2,Y,\"Y\",\"h\")\nTKLAST(c,2,Y,\"Y\",\"h\")\n", "line 2: TKLAST after TKLAST" },
-        { "TKLAST(c,2,Y,\"Y\",\"h\")\nTK3LAST(c,2,Y,\"Y\",\"h\")\nTK3(a,b,1,X,\"A\",\"\")\n",
-          "line 3: TK3 after TK3LAST" },
     };
 
     for (const auto &c : cases) {
@@ -199,11 +189,9 @@ TEST_CASE("toklist the compiler's list", "[toklist]")
     REQUIRE(f);
     ss << f.rdbuf();
     REQUIRE(parse(&l, ss.str().c_str()) == 0);
-    /* the 210 nodes of blitz2's list (92 keywords and 118 mnemonics) and
-       AmiBlitz3's 8 more */
+    /* the 210 nodes of blitz2's list (92 keywords and 118 mnemonics) */
     CHECK(tl_count(&l, TL_TK) + tl_count(&l, TL_TKLAST) == 92);
     CHECK(tl_count(&l, TL_TA) == 118);
-    CHECK(tl_count(&l, TL_TK3) + tl_count(&l, TL_TK3LAST) == 8);
 
     char *j = tl_json(&l, "", "");
     REQUIRE(j);

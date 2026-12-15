@@ -35,8 +35,8 @@
  * the 65th is "Precedence Stack Overflow" (exprtree_overflow), the limit
  * of the original's precedence stack.
  *
- * Pure C99 without the compiler's globals or AmigaOS headers: blitz2 and
- * blitz2-ab3 compile it, and the host test
+ * Pure C99 without the compiler's globals or AmigaOS headers: blitz2
+ * compiles it, and the host test
  * (programs/blitz2/tests/host/test_exprtree.cpp) compiles it with the
  * native compiler.  Where the original's routines went:
  * docs/blitz2/expression-tree.md.
@@ -93,7 +93,6 @@ enum {
 enum {
     EVF_RAWCUT = 1,             /* a raw Quick rounded down at the end (#1178) */
     EVF_CONV = 2,               /* converted from tbefore to the type asked for, tafter */
-    EVF_FILLER = 4,             /* AmiBlitz3's filler below a string argument (ext_strfiller) */
     EVF_P5 = 8,                 /* the code is the typing pass's (eval.c p5exit): left
                                    its root (a struct p5node), vtype how its value is taken
                                    (exprtyping.h ETC_*) */

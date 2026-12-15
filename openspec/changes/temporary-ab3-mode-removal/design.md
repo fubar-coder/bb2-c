@@ -766,3 +766,48 @@ Group 1 (programs, build and AB3 tests):
 - Task 1.5's check: `github-58a11658` and `github-ff6de060` remain in
   `archive/README.md`, `docs/ab3/usage.md`, `docs/libs/readable-sources.md`
   and `site/.../how-to/readable-source.mdx` (groups 7 and 8, not 6).
+
+Group 2 (the extension points and the AB3-only core code):
+
+- `main.h`: D2's replacement `#define tokens (*(struct token *)&tokimg)`
+  does not compile any more: `libhdr.h` (included by `asmlibs.c` after
+  `blitz2.h`) has a field `tokens` in `struct libhdr_info`, and the macro
+  must stay a declarator there (with `ext_toklist` it was one, `uint16_t
+  (*ext_toklist);`).  Kept the form of `ext_bb2.h` instead: `static struct
+  token *const tokfirst = (struct token *)&tokimg;` and `#define tokens
+  (*tokfirst)` - the code the chunk files had.  The field name in
+  `libhdr.h` is left as it is; `asmlibs.c` sees that field with another
+  type than `libhdr.c` does (a pointer, not a `uint16_t`), as before the
+  change: harmless (the last member, never read in `asmlibs.c`), not
+  touched here.
+- Task 2.7's check covers `shared`, where `shared/tokenizer` stays until
+  group 3 deletes it; ticked with group 3.
+- `xtra_is_ab3_xtra()` is kept (D5 removes it): it recognises AmiBlitz3's
+  binary `.xtra` format (Q3a keeps the formats), and the kept host test
+  `test_xtra_ab3_binary` (D5, "Kept") tests only it.  Only `xtra_mode()`,
+  `enum xtra_mode` and `xtra_mode.c` go.
+- `loadlibgroup()` (`asmlibs.c`, the translation of blitz2.s:6322) has no
+  caller now (its only one was `ab3libs.c`); kept as a function of the
+  translation, its comment says so.
+- `fetchpees_p()` lost its parameter `proc` (only `ext_procdefaults`
+  read it; static).
+- `tokvalact` and its `stateact` (C2) are removed; the prev comparison
+  showed no difference.
+- Task 3.4 (`tools/toklist`, `tools/lib/toklist`, `test_toklist`) is done
+  in group 2: `test_toklist` reads the compiler's `toklist.h` and counted
+  its 8 `TK3` nodes.  The parts of task 3.5 that the build of group 2
+  needs are done here too: `test_ab3args.cpp` cut to
+  `ab3args_parse_bb2` (its cases of the shared logic kept on the
+  blitz2-compiler form; `-mode` is an unknown option, Q1),
+  `test_xtra_mode.cpp` deleted.
+- Task 2.3's check (`BLITZ2_AB3`, `checkcore` nowhere outside
+  `openspec/changes/archive` and `docs/`) holds for the code after group
+  3 (`tests/corpus/runner/bundle-selftest.cmake`); `CLAUDE.md`, the agent
+  definitions, `README.md`, `TODO.md`, `tests/README.md`, `site/` and the
+  specs are groups 5 to 9.  Ticked with group 3.
+- Program sizes (bytes; the prev build of 65190d11e / after group 2):
+  blitz2 1500 / 1500, blitz2-compiler 235692 / 235480, ted 270392 /
+  270420, tedstub-c 204000 / 204124.  ted and tedstub-c grow (28 and 124
+  bytes) against D's expectation "equal or smaller": the LTO partitions
+  inline differently once the points are gone; the results of the
+  compilers do not change (the prev comparison).

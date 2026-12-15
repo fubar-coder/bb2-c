@@ -101,9 +101,9 @@ B2STATUS nomemstatus(void);
 /* Warnings (change compiler-warnings, design D1/D2; spec
    compiler/warnings).  Every warning has a number, bit n of a warning
    set, and a name: W_ID of shared/ab3job/warnlist.h, the list the job
-   has too (ab3job.h AB3JOB_W_*, the same numbers: ab3main.c checks
-   them).  W_RESCLASH: a constant of the residents with two values;
-   W_DIVFRAC .. W_DECPATTERN: the type warnings (typewarn, below). */
+   has too (ab3job.h AB3JOB_W_*, the same numbers).  W_RESCLASH: a
+   constant of the residents with two values; W_DIVFRAC .. W_DECPATTERN:
+   the type warnings (typewarn, below). */
 #include "warnlist.h"
 enum {
 #define W_ENTRY(id, name) W_##id,
@@ -117,6 +117,31 @@ enum {
 
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
+
+/* The errors and warnings of the host program: implemented by
+   ext_bb2ed.c (ted, tedstub-c: the editor's setting and requester) and by
+   compargs.c and cliinc.c (blitz2-compiler: the command line's lists and
+   the console). */
+
+/** @brief err (parse.c): a compile error, before the editor is told. */
+void ext_errpos(void);
+
+/**
+ * @brief warnsets (parse.c): may change the warning sets of the editor's
+ *        setting (bit W_* of parse.h), e.g. by a command line.
+ */
+void ext_warnsets(ULONG *enabled, ULONG *errors);
+
+/**
+ * @brief warn, typewarn (parse.c): warning w with the text msg (detail or
+ *        NULL: more for the console) is shown (error FALSE) or is an error
+ *        (TRUE: err follows).  line: the line being compiled (linenumat,
+ *        from 0) of a warning at a place of the source (typewarn), -1 for
+ *        one without a line (warn).
+ * @return TRUE if it was shown (the editor's requester is not used); not
+ *         looked at for an error
+ */
+BOOL ext_warning(UWORD w, const char *msg, const char *detail, WORD line, BOOL error);
 
 /* The enabled warnings and the warnings that are errors now: the
    editor's setting (warnopt, data.h), changed by ext_warnsets (the
@@ -362,8 +387,8 @@ void freelabels(void);              /* 7878 labels after lastrescon + refs */
    them, Q14 of 2026-11-29); setconstpattern records it at its definition
    (handleconst), constpatclear forgets all (freelabels, freeres).
    Without memory to record it a constant counts as decimal.  A constant of
-   a resident, of the AB3 extension and of the debugger is a pattern
-   (fetchconst, round tree Q16: their notation is not stored). */
+   a resident and of the debugger is a pattern (fetchconst, round tree
+   Q16: their notation is not stored). */
 BOOL constpattern(const struct label *l);
 /* No asm counterpart (the warning quickwrap; Q16 of 2026-11-29): the label
    is a constant of a resident (the labels from firstlabel to lastrescon) */

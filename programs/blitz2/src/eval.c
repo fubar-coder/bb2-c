@@ -883,15 +883,12 @@ void sbtolong(void)
         if (used == 6) {
             pokewd(regfield | *movestst2);
             pokecode2(movestst2 + 1, movestst2f);
-            ext_strpointer();
             return;
         }
         pokewd(regfield | *movea7dn); /* .lenonly */
         pokel(L_(movea7dn + 1));
-        ext_strpointer();
         return;
     }
-    ext_strpointer();
     pokewd(regfield | *movestdn);   /* .skip2 */
     pokewd(uselib(65235)->varoff);
 }
@@ -1344,14 +1341,13 @@ static WORD modpow2note(struct exprnode *r)
 /* the Mod's constant of modpow2note (note) in the range of the handler's
    type t: a Byte 2^0 to 2^6 and -2^0 to -2^7, a Word up to 2^14 and down
    to -2^15 but not -1 (domodword's DIVS.W overflows at -32768 and leaves
-   -1), a Long up to 2^30 either sign; *m its value.  In AB3 mode never
-   (ext_modpow2: AmiBlitz3's modlib). */
+   -1), a Long up to 2^30 either sign; *m its value. */
 static BOOL modpow2right(WORD note, UWORD t, LONG *m)
 {
     LONG a, v;
     UWORD k = (UWORD)(note < 0 ? -note : note) - 1;
 
-    if (!note || t < T_BYTE || t > T_LONG || !ext_modpow2())
+    if (!note || t < T_BYTE || t > T_LONG)
         return FALSE;
     a = (LONG)1 << k;
     v = note < 0 ? -a : a;
@@ -2473,8 +2469,7 @@ UWORD dotimesf(UWORD t)
    of a negative base: (-2.5)^3 gave 15.625, also for a whole-number odd
    exponent.  mathtranslib's dopow is now a routine that keeps the sign of
    a whole odd power; the compiler's code is the same (a call of the
-   library entry with a6 loaded).  AB3 mode calls AmiBlitz3's library 44
-   (mathq), which keeps the original's value. */
+   library entry with a6 loaded). */
 UWORD dopow(UWORD t)
 {
     convtypef(t, T_FLOAT);          /* now a float */
@@ -2930,14 +2925,6 @@ static UWORD getelement2(UWORD *type)
     return element(getchar3(), type);
 }
 
-/* no asm counterpart: AmiBlitz3's report of a token's value (ext_evalvalue,
-   a value without a type) */
-static void tokvalact(struct expract *a)
-{
-    (void)a;
-    ext_evalvalue(0, 0);
-}
-
 /* no asm counterpart: the element that begins with c (element0) and, for
    the typing pass (#1216), its node: a leaf (a value, a
    constant); a bracket, a minus and Not make theirs themselves */
@@ -2972,8 +2959,6 @@ static UWORD element0(UWORD c, UWORD *type)
     cmpres = FALSE;                 /* Fixed (#1182): not lowered yet */
     bconv.seq = 0;                  /* Fixed (#1177): no conversion yet */
     elemcount++;                    /* for the intrinsics */
-    if (c & 0x8000)
-        stateact(tokvalact, NULL, 0, 0);    /* a token: a value without a type */
     if (c == '(' || c == '{')
         return bracket(type);
     if (c == '-') {
@@ -3037,7 +3022,7 @@ static UWORD element0(UWORD c, UWORD *type)
     bforth[k].constgot = 0xffff;    /* .asmok: not -(a1) - non-const */
 
     /* Here, we have stuff which will fuck it! */
-    if (tstalpha(c) || c == '*' || c == '\\' || ext_letter(c))
+    if (tstalpha(c) || c == '*' || c == '\\')
         return variable(c, type);
     if (c == '"')
         return litstring(type);
@@ -3047,8 +3032,6 @@ static UWORD element0(UWORD c, UWORD *type)
         return ampersand(type);
     if (c == '?')
         return qmark(type);
-    if (ext_element(c, type, &c))
-        return c;
     syntaxerr();
 }
 
@@ -3222,8 +3205,8 @@ ULONG fetchbin(UWORD *type, BOOL data)
     return fetchnum2(value, type, data);
 }
 
-/* #__debug, predefined in both modes (change debug-constant, AmiBlitz3's
-   name and values): -1 when the program is compiled with runtime error
+/* #__debug, predefined (change debug-constant, AmiBlitz3's name and
+   values): -1 when the program is compiled with runtime error
    checking (the option, as AmiBlitz3's debugmode at the start of the
    compile; RunErrsOff does not change it), else 0.  Only for a name the
    source has not defined: AmiBlitz3 adds it to its constant list before
@@ -3269,27 +3252,23 @@ static UWORD fetchconst(UWORD *type)
     len = makename(&c);
     if (!len)                       /* Fixed (#30): Z not tested in the asm */
         syntaxerr();
-    if (ext_constant(len, &value)) {
-        pattern = TRUE;             /* the AB3 extension's */
-    } else {
-        l = findadd(len, NULL);
-        if (!l && debugconst(len, &value)) {
-            pattern = TRUE;         /* the debugger's */
-            goto have;
-        }
-        if (!l)
-            cnferr();
-        if ((ULONG)l->refs != 1)
-            cnferr();
-        value = constvalat(l);      /* Fixed (#1362): at the asm line */
-        pattern = isrescon(l) || constpattern(l);
+    l = findadd(len, NULL);
+    if (!l && debugconst(len, &value)) {
+        pattern = TRUE;             /* the debugger's */
+        goto have;
     }
+    if (!l)
+        cnferr();
+    if ((ULONG)l->refs != 1)
+        cnferr();
+    value = constvalat(l);          /* Fixed (#1362): at the asm line */
+    pattern = isrescon(l) || constpattern(l);
 have:
     *type = saved;
     /* the warning quickwrap and the notation (#1321): a #constant whose
        definition has a $ or % number is a pattern (Q20 of
-       decimal-constant-intent; parse.h constpattern), one of a resident, of
-       the AB3 extension and of the debugger too (Q16 of round tree) */
+       decimal-constant-intent; parse.h constpattern), one of a resident and
+       of the debugger too (Q16 of round tree) */
     litpattern = pattern;
     return (UWORD)fetchnum2(value, type, FALSE);  /* to right type. */
 }
@@ -3303,8 +3282,7 @@ static UWORD ampersand(UWORD *type)
 }
 
 /* no asm counterpart; replaces blitz2.s:9915-9939 ampersand2 after its
-   bsr calcvar - the variable's type reported (ext_evalvalue), then the
-   code of its address into D(regat): a string's from its pointer, a
+   bsr calcvar - the code of its address into D(regat): a string's from its pointer, a
    simple variable's lea x(a5); an address calcvar left in a2 as it is */
 static void addrofemit(struct expract *a)
 {
@@ -3313,7 +3291,6 @@ static void addrofemit(struct expract *a)
 
     l->start = pc;
     varmode = (l->lflags & ELF_LOCAL) ? -1 : 0;   /* pokela5s: a4 or a5 */
-    ext_evalvalue(l->value, (UWORD)l->aux);         /* the variable's type */
     if ((vartype & 0xff) == T_STRING) {
         if (vartype & 0x8000) {                     /* .algot2 */
             pokewd((regat << 9) | *stamp);          /* move.l (a2),Dn */
@@ -3332,8 +3309,8 @@ static void addrofemit(struct expract *a)
 
 /* no asm counterpart - the variable node l (varparse: calcvar's parse
    part, which emitted the code of its path) made the leaf of kind kind
-   read under the type so far tsf: value what ext_evalvalue reports (the
-   type's code), aux the flagmask; vtype, off and ELF_LOCAL stay */
+   read under the type so far tsf: value the type's code, aux the
+   flagmask; vtype, off and ELF_LOCAL stay */
 static void varleaf(struct exprnode *l, unsigned kind, UWORD tsf)
 {
     const struct type *t = (const struct type *)l->aux;
@@ -3350,7 +3327,7 @@ static void varleaf(struct exprnode *l, unsigned kind, UWORD tsf)
    makes it at first sight) and reads its path (varparse: an array's
    indexes, a pointer's or a path's address code recorded as they are
    read); its variable node becomes the leaf, with calcvar's type, the
-   offset and what ext_evalvalue reports.  The leaf's value, the address,
+   offset and the type's code.  The leaf's value, the address,
    is a Long (ampersand's d2 = 3); *type is calcvar's type (with its
    flags), which handlevara checks. */
 UWORD ampersand2(UWORD *type)
@@ -3947,9 +3924,7 @@ static void ascvar(void)
 }                                   /* 3: */
 
 /* the library tokens: vallib (libs/variants/bb2-2.10/libnums.h LIB_vallib
-   120; the same in AB3 mode's list), stringfunclib (LIB_stringfunclib
-   185; in AB3 mode Len and Asc are in AmiBlitz3's library 6, which has no
-   entry: they stay calls there) */
+   120), stringfunclib (LIB_stringfunclib 185) */
 static const struct intrinsic intrinsics[] = {
     { (120 << 7) + 2, 8, T_LONG, NULL, NULL, intquick },       /* Int */
     { (120 << 7) + 4, 8, T_QUICK, frachere, fracend, fracquick }, /* Frac */
@@ -4336,7 +4311,6 @@ static UWORD function(UWORD c, UWORD *type)
         return domaximum(type);
     if (c == TOK_USED)
         return doused(type);
-    ext_newtoken(c & 0x7fff);
     sub = looktoke(c & 0x7fff, &bl);    /* findtoke: the lookup */
     n = callnode(CLK_LIB, *type);   /* remember old type! */
     n->value = (ULONG)sub;
@@ -4427,8 +4401,7 @@ static void litemit(struct expract *a)
 /* blitz2.s:10327 litstring.  The work area first (makesbase: the first
    part of the leaf's code, at the original's moment, before the text is
    read); then the parse part: the text read and written to the literal
-   area as it is read, AmiBlitz3's escapes with it (ext_strescape), its
-   place and length in the leaf (ELK_STRING: value, aux); then the rest
+   area as it is read, its place and length in the leaf (ELK_STRING: value, aux); then the rest
    of its code (litemit).  A String whatever the type so far. */
 static UWORD litstring(UWORD *type)
 {
@@ -4447,8 +4420,6 @@ static UWORD litstring(UWORD *type)
             notqerr();
         if (c == '"')
             break;
-        if (c == '\\' && ext_strescape(&len))
-            continue;
         len++;
         pokedata1b((UBYTE)c);
     }
@@ -4775,7 +4746,7 @@ static void contrecord(struct exprnode *l, exprtree_actfn *fn)
 
 /* no asm counterpart; replaces blitz2.s:10478 variable's bsr variable2
    and the code of varcont - the code of the variable's leaf l: its value
-   into D(regat), its type reported (ext_evalvalue), then varcont's code */
+   into D(regat), then varcont's code */
 static void varemit(struct expract *a)
 {
     struct exprnode *l = a->p;
@@ -4783,7 +4754,6 @@ static void varemit(struct expract *a)
     l->start = pc;
     varmode = (l->lflags & ELF_LOCAL) ? -1 : 0;   /* pokewda5s: a4 or a5 */
     variable2(l);
-    ext_evalvalue(l->value, (UWORD)l->aux);
     contcode(l);
     l->end = pc;
 }
@@ -4792,8 +4762,8 @@ static void varemit(struct expract *a)
    makes it at first sight, with its offset) and reads its path
    (varparse: the code of an array's indexes, a pointer's or a path's
    address recorded as they are read); its variable node becomes the
-   leaf, with calcvar's type, the offset, what ext_evalvalue reports, and
-   varcont's decisions (contleaf).  A string variable uses the string
+   leaf, with calcvar's type, the offset, the type's code and varcont's
+   decisions (contleaf).  A string variable uses the string
    base (stvar).  A name with { is a procedure call (afunction, its call
    node). */
 static UWORD variable(UWORD c, UWORD *type)
@@ -4856,7 +4826,7 @@ static void procenter(struct expract *a)
     struct exprnode *n = a->p;
     const struct proc *p = (const struct proc *)n->value;
 
-    stackuse -= ext_procstackbytes(p);  /* removed by the procedure */
+    stackuse -= (UWORD)((p->nparams >> 4) << 2); /* removed by the procedure (4 per string) */
     if (n->own == T_STRING)         /* .skip: function type! */
         makesbase();
     if (sbasegot) {                 /* .sss */
@@ -4882,7 +4852,7 @@ static void procexit(struct expract *a)
 /* no asm counterpart; replaces blitz2.s:10572-10609 afunction from
    .nopars' result move up to .notst - the rest of the exit action of
    the procedure call n, after its }: the result into D(regat), the
-   registers restored, a3 back, the type reported (ext_evalvalue) */
+   registers restored, a3 back */
 static void procresult(struct expract *a)
 {
     struct exprnode *n = a->p;
@@ -4901,8 +4871,7 @@ static void procresult(struct expract *a)
             pokecode(geta3, geta3f);
         dopulla3();                 /* .nosb: fix up string base */
     }
-    ext_evalvalue(ext_proctype((const struct proc *)n->value), 0); /* .nores */
-    if (n->own == T_STRING)
+    if (n->own == T_STRING)         /* .nores */
         pokewd(*putstlen | regat);
 }
 
@@ -7212,9 +7181,8 @@ static BOOL p5modfrac(const struct p5node *R)
 
 /* perf-fastpaths design decision 3: a Quick Mod whose divisor R is a
    constant 2^k or -2^k (k 0..14, the range of p5modconst) or 2^-k or
-   -2^-k (k 1..16): *m its 16.16 bits.  In both modes (spec
-   compiler/fast-paths: a Quick Mod follows blitz2 in AB3 mode); a Mod of
-   whole numbers is the build's (operate, modpow2right) */
+   -2^-k (k 1..16): *m its 16.16 bits; a Mod of whole numbers is the
+   build's (operate, modpow2right) */
 static BOOL p5modpow2const(const struct p5node *R, LONG *m)
 {
     struct p5q v;
@@ -7238,7 +7206,7 @@ static BOOL p5modpow2const(const struct p5node *R, LONG *m)
 
 /* a Mod of whole numbers in the type t whose divisor R is a constant
    2^k or -2^k: *m its value, in the range modpow2right gives the build's
-   Mod (perf-fastpaths design decision 3; never in AB3 mode) */
+   Mod (perf-fastpaths design decision 3) */
 static BOOL p5modpow2whole(const struct p5node *R, UWORD t, LONG *m)
 {
     struct p5q v;
@@ -7289,14 +7257,14 @@ static void p5modpow2(UWORD r, UWORD t, LONG m)
 /* #1285: a whole division in the
    type t (a Byte, Word or Long) whose divisor R is a constant 2^k, k from
    1 to the type's largest power (a Byte 2^6, a Word 2^14, a Long 2^30):
-   *k.  Never in AB3 mode (ext_modpow2, as a whole Mod by 2^k) */
+   *k */
 static BOOL p5divpow2(const struct p5node *R, UWORD t, LONG *k)
 {
     struct p5q v;
     int64_t a;
     LONG n = 0;
 
-    if ((t != T_BYTE && t != T_WORD && t != T_LONG) || !p5const(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
+    if ((t != T_BYTE && t != T_WORD && t != T_LONG) || !p5const(&R->t) || R->df != ETF_TYPE)
         return FALSE;
     v = p5qval(&R->t);
     if (!v.ok || v.d != 1 || v.n < 2 || (v.n & (v.n - 1)))
@@ -7311,12 +7279,12 @@ static BOOL p5divpow2(const struct p5node *R, UWORD t, LONG *k)
 
 /* #1285: the divisor R of a Long division of a value of the Word range is
    a constant of the Word range other than 0, 1 and -1 (divs.w cannot
-   overflow); never in AB3 mode */
+   overflow) */
 static BOOL p5divwordconst(const struct p5node *R)
 {
     struct p5q v;
 
-    if (!p5const(&R->t) || R->df != ETF_TYPE || !ext_modpow2())
+    if (!p5const(&R->t) || R->df != ETF_TYPE)
         return FALSE;
     v = p5qval(&R->t);
     return v.ok && v.d == 1 && p5fits(v.n, T_WORD) && (v.n < -1 || v.n > 1);
@@ -7743,7 +7711,7 @@ static void p5bin(struct p5node *p, UWORD r)
         if (op == ETO_MOD && o->path == ETY_PLAIN && L->df == ETF_TYPE && p5modpow2whole(R, T, &k2)) {
             /* W3: a whole Mod by
                +-2^k as operate writes it (modpow2right: the range of the
-               type; in AB3 mode modlib), andi on the left operand; the
+               type), andi on the left operand; the
                divisor is not loaded (decided at the preparation, before
                any code) */
             if (p5prep) {

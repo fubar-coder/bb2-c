@@ -87,8 +87,7 @@ UWORD countpees(UWORD c);
    types = type byte table.  Sets numreps.  returns char after params. */
 UWORD fetchlibps(UWORD spec, const UBYTE *types);
 /* the arguments of a call of the procedure p (handleproc, afunction;
-   blitz2.s: fetchpees2 with its parameter count and types), through the
-   extension points of a procedure call (ext.h). */
+   blitz2.s: fetchpees2 with its parameter count and types). */
 UWORD fetchprocps(const struct proc *p);
 /* pmode (handlep .. highadd): the asm's global push mode (5618), now a
    parameter.  Byte/word aliasing: the asm writes the whole word in
@@ -184,8 +183,8 @@ UBYTE *looktoke(UWORD tok, struct blitzlib **libp);
 
 /* 6322 load a group file (len bytes, name; group LIBG_* for the records
    of its libs) into one buffer, link its libs after *tail (asm a3,
-   updated to the last lib); AB3 mode's four files (acidlibs and
-   deflibs: loadlibs, one library at a time).  returns the buffer, 0 if
+   updated to the last lib); no caller: acidlibs and deflibs are
+   loaded one library at a time (loadlibs).  returns the buffer, 0 if
    len == 0 or Open failed */
 APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group);
 /* 6374 load acidlibs, deflibs (one library at a time, each in an

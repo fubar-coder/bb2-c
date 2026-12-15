@@ -1781,9 +1781,8 @@ WORD makeiname(BOOL colon)
         len++;
     }
     /* Fixed (#341): a name with a device or assign (':') is used as it
-       is - blitz2.s puts incdir in front of every name (AB3 mode keeps
-       that: ext_incdevice) */
-    if (device && dirlen && ext_incdevice()) {
+       is - blitz2.s puts incdir in front of every name */
+    if (device && dirlen) {
         memmove(namebuff, namebuff + dirlen, (size_t)(len - dirlen) + 1);
         len -= dirlen;
     }

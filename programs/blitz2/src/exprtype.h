@@ -9,8 +9,8 @@
  * their mapping to the original's routines in
  * docs/blitz2/expression-tree.md.
  *
- * Pure C99 without the compiler's globals or AmigaOS headers: blitz2 and
- * blitz2-ab3 compile it, and the host test
+ * Pure C99 without the compiler's globals or AmigaOS headers: blitz2
+ * compiles it, and the host test
  * (programs/blitz2/tests/host/test_exprtype.cpp) compiles it with the
  * native compiler and pins every decision by a table (exprtype.tsv).
  */

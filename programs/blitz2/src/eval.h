@@ -117,8 +117,7 @@ UWORD maineval(WORD push, UWORD *type, WORD unknown);   /* 8860 */
 UWORD maineval2(WORD push, UWORD *type, WORD unknown);  /* 8879, no regat>=6 check */
 
 /* the nesting of maineval2 (no asm counterpart): 1 inside a statement's
-   expression, more inside the parameters or indices in it; for the
-   extension points of ext.h (ext_evalvalue) */
+   expression, more inside the parameters or indices in it */
 extern UWORD evaldepth;
 
 /* The code of an expression is written after it is built (no asm

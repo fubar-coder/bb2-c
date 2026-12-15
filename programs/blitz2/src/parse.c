@@ -224,8 +224,6 @@ void savefile(void)
 
     ed_sleepon();
     anyerrs = -1;                           /* forces a recompile before Run */
-    if (ext_savefile())
-        goto l_icon;
     if (!nomemleft) {
         UBYTE *code = (UBYTE *)pcat;
         ULONG base = pcat + noinits;
@@ -338,7 +336,6 @@ void savefile(void)
     mywrite(fh, tstdone, 4);
     Close(fh);
 
-l_icon:
     if (optreqga9.Flags & GFLG_SELECTED) {
         /* OK, create an icon for the object code! */
         char *ext = execname + strlen(execname);
@@ -550,8 +547,6 @@ UWORD getcharb(void)
         return c;
     }
     if (c == ';' && !quoteflag) {           /* comment: skip line */
-        if (ext_comment())
-            return ':';
         while (*srcptr++)
             ;
         lastchar = 0;
@@ -1427,7 +1422,8 @@ static struct var *fvarfound(struct var *v, struct type **type, UWORD *c)
         ch = getchar3();
     }
     if (flagmask & 1) {
-        /* reached only in AB3 mode: ext_sharedvar bypasses the flags compare */
+        /* blitz2.s:8053 .skip4: not reached here, fvarback and fvarlocal
+           hand a variable over only when its flags equal flagmask */
         if (!(v->flags & 1))
             pointerr();
     }
@@ -1511,9 +1507,6 @@ static struct var *fvarlocal(UWORD len, struct type **type, UWORD *c)
             return fvarfound(v, type, c);
         v = (struct var *)findlab((struct node *)v, NAMEOFF_VAR, len, NULL);
     }
-    v = ext_sharedvar(len);
-    if (v)
-        return fvarfound(v, type, c);
     /* .hendrix */
     varmode = -1;
     save = varoff;

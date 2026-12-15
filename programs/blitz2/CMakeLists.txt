@@ -13,7 +13,8 @@ set(BLITZ2_CHUNKS main compile stmts asmlibs parse eval libcall tokens1 tokens2 
 list(TRANSFORM BLITZ2_CHUNKS PREPEND src/ OUTPUT_VARIABLE chunk_sources)
 list(TRANSFORM chunk_sources APPEND .c)
 file(GLOB glue_sources CONFIGURE_DEPENDS src/glue*.c)
-# every file of src/, for the check of the core (checkcore.cmake)
+# every file of src/: a program relinks after a change of any of them
+# (blitz2_program; blitz2-compiler's keyword check reads src/toklist.h)
 file(GLOB blitz2_src_files CONFIGURE_DEPENDS src/*)
 set(blitz2_src_files ${blitz2_src_files} PARENT_SCOPE)
 
@@ -47,14 +48,6 @@ function(blitz2_compile target)
 		-fno-strict-aliasing                # raw W_()/L_() accesses to patched templates and loaded images
 		-Wall -Wno-pointer-sign -Wno-parentheses)
 	own_warnings(${target})
-	# the form of the AB3-specific extension points (src/ext.h, the only
-	# file with the define): 0 static inline from src/ext_bb2.h, 1 out of
-	# line (src/ext_bb2.c, the AB3 modules)
-	if(BLITZ2_AB3)
-		target_compile_definitions(${target} PRIVATE BLITZ2_AB3=1)
-	else()
-		target_compile_definitions(${target} PRIVATE BLITZ2_AB3=0)
-	endif()
 	if(BLITZ2_BASEREL)
 		target_compile_options(${target} PRIVATE -fbaserel)
 	endif()
@@ -69,12 +62,12 @@ function(blitz2_compile target)
 endfunction()
 
 # blitz2_core: the compiler as a static library, the chunk files and the
-# glue, compiled once and linked by the programs (docs/ab3/variant.md,
-# "Structure"); the archive is made with the toolchain's gcc-ar (CMAKE_AR,
-# cmake/m68k-amigaos.cmake), so its members keep their LTO data.  Where blitz2-ab3's
-# AB3 mode differs, they call the extension points of src/ext.h, which
-# each program implements: blitz2 with src/ext_bb2.c (BB2 only, nothing
-# handled), blitz2-ab3 (with BLITZ2_AB3) with the AB3 modules src/ab3*.c.
+# glue, compiled once and linked by the programs; the archive is made with
+# the toolchain's gcc-ar (CMAKE_AR, cmake/m68k-amigaos.cmake), so its
+# members keep their LTO data.  The includes, errors and warnings of the
+# host program (libcall.h, parse.h) each program implements: ted and
+# tedstub-c with src/ext_bb2ed.c, blitz2-compiler with src/compargs.c and
+# src/cliinc.c.
 # src/exprtype.c: the type decisions of an expression, src/exprtree.c:
 # the nodes of an expression and the walk over them, src/exprarith.c: the
 # arithmetic of whole numbers, 16.16 and 48.16 for the constant folding,
@@ -122,12 +115,11 @@ endif()
 # blitz2_program(TARGET SOURCES... [SYMBOLS] [CORE CORE] [LIBS LIBRARIES...]): one
 # compiler, the program's start (src/progmain.c, src/climain.c), the
 # editor services (src/b2host.h: TED's, programs/ted/src/host.c, or the
-# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the
-# implementation of the extension points in SOURCES with the core (CORE,
+# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the host
+# program's includes, errors and warnings in SOURCES with the core (CORE,
 # default blitz2_core) and LIBRARIES (in front of libnix13), in
-# build/<preset>/blitz2/ (absolute
-# paths: also called by ted, programs/ted, and the test programs tedstub-c
-# and tedstub-ab3 (with BLITZ2_AB3), tests/corpus/amiga).  SYMBOLS: the same link with its
+# build/<preset>/blitz2/ (absolute paths: also called by ted,
+# programs/ted, and the test program tedstub-c, tests/corpus/amiga).  SYMBOLS: the same link with its
 # symbol table (also in release builds) in the caller's binary directory,
 # without the checks (they are the program's; ted.sym, for refcheck data).
 # The core is linked whole (--whole-archive): the
@@ -141,8 +133,6 @@ set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE)
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE ${CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE} PARENT_SCOPE)
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE PARENT_SCOPE)
-set(blitz2_checkcore ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake)
-set(blitz2_checkcore ${blitz2_checkcore} PARENT_SCOPE)
 function(blitz2_program target)
 	cmake_parse_arguments(PARSE_ARGV 1 arg "SYMBOLS" "CORE" "LIBS")
 	if(NOT arg_CORE)
@@ -184,16 +174,11 @@ function(blitz2_program target)
 
 	# check after every link; if it fails, the program does not count as
 	# built: no libnix20 member, no base of a library Kickstart 1.3 does not
-	# have (UtilityBase) - cmake/checklink-ks13.cmake; no BLITZ2_AB3 in the
-	# sources of the core and its extensions, src/, except src/ext.h -
-	# checkcore.cmake (CMake runs no POST_BUILD for a library: the
-	# programs check the core they link, and relink after a change of any
-	# file of src/)
+	# have (UtilityBase) - cmake/checklink-ks13.cmake (CMake runs no
+	# POST_BUILD for a library: the programs check the core they link)
 	add_custom_command(TARGET ${target} POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
 			${CMAKE_CURRENT_BINARY_DIR}/${target}.map ${target}
-		COMMAND ${CMAKE_COMMAND} -P ${blitz2_checkcore}
-			${blitz2_src_files}
 		VERBATIM)
 endfunction()
 # blitz2: the launcher, the program the user starts (spec
@@ -240,19 +225,17 @@ set_tests_properties(blitz2_launcher_size_broken PROPERTIES PASS_REGULAR_EXPRESS
 	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+${LAUNCHER_LIMIT}")
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
 set(ab3job_dir ${PROJECT_SOURCE_DIR}/shared/ab3job)
-# a command-line run (BLITZ2_CLI_SOURCES, blitz2-compiler and blitz2-ab3):
-# the start (src/climain.c), the run of the job (src/clirun.c, the AB3
-# parts in src/ab3cli.c) with TED's core (tedcore: loading and tokenising a
+# a command-line run (BLITZ2_CLI_SOURCES, blitz2-compiler): the start
+# (src/climain.c), the run of the job (src/clirun.c) with TED's core (tedcore: loading and tokenising a
 # source as TED does; src/clihooks.c, its hooks without a screen) on the
 # headless editor (shared/edstub, the direct binding); shared/xtra for -r
 set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
 	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES})
 # blitz2-compiler: the command-line compiler of Blitz Basic 2 (spec
-# compiler/command-line-compiler): a command-line run in BB2 mode only,
-# its command line (src/compargs.c) without the -mode of blitz2-ab3, the
-# includes of a command-line run (src/cliinc.c, also in blitz2-ab3: the
+# compiler/command-line-compiler): a command-line run, its command line
+# (src/compargs.c), the includes of a command-line run (src/cliinc.c: the
 # place of a message inside an include, the includes of text)
-blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c src/ext_bb2.c
+blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
 target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
 # the coverage configuration: the gcov data of TED's core, which it links
@@ -327,22 +310,6 @@ foreach(t IN ITEMS
 	set_tests_properties(blitz2_checklink_broken_${name} PROPERTIES
 		PASS_REGULAR_EXPRESSION "not allowed in blitz2: ${regex}")
 endforeach()
-# and checkcore.cmake: a chunk file with a block of the former second
-# build must fail it
-add_test(NAME blitz2_checkcore_broken COMMAND ${CMAKE_COMMAND}
-	-P ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake
-	${CMAKE_CURRENT_SOURCE_DIR}/tests/checkcore/broken.c)
-set_tests_properties(blitz2_checkcore_broken PROPERTIES PASS_REGULAR_EXPRESSION
-	"BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/broken\\.c")
-# and a copy of ext_bb2.c with the define must fail it, named in the
-# message; the real src/ext.h next to it, the only file allowed to have
-# the define, must not be named
-add_test(NAME blitz2_checkcore_broken_extbb2 COMMAND ${CMAKE_COMMAND}
-	-P ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ext.h ${CMAKE_CURRENT_SOURCE_DIR}/tests/checkcore/ext_bb2.c)
-set_tests_properties(blitz2_checkcore_broken_extbb2 PROPERTIES
-	PASS_REGULAR_EXPRESSION "BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/ext_bb2\\.c"
-	FAIL_REGULAR_EXPRESSION "/src/ext\\.h")
 
 # the host tests of src/libhdr.c, src/libcode.c and src/libent.c on the
 # built library files (tests/host/CMakeLists.txt builds them; their tests

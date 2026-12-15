@@ -152,9 +152,8 @@
 #define mostres     MOSTRES    /* 8, structs.h */
 #endif
 #define userand     0x7f80
-/* the library of the float power (eval.c dopow): of the program's mode
-   (ext.h), 247-55 in BB2 mode */
-#define mathq       ext_mathq
+/* the library of the float power (eval.c dopow) */
+#define mathq       (247-55)
 
 /* ============================================ startup (wbheader / main) */
 
@@ -184,9 +183,11 @@ extern WORD b2returncode;               /* 1285 */
 /* data handed to the editor (b2api.h) */
 /* 283 first token; list ends at toktnum33.  The nodes are members of one
    object (struct tokimage, defined in main.c).  `tokens` is the first node
-   of the token list of the program's mode (ext.h): tokimg's in BB2 mode */
+   of the token list, tokimg's, through a pointer: so the macro stays a
+   declarator where a header has a field of that name (libhdr.h) */
 extern struct tokimage tokimg;
-#define tokens (*ext_toklist)
+static struct token *const tokfirst = (struct token *)&tokimg;
+#define tokens (*tokfirst)
 /* 274 edstruct: b2api.h (b2_toklist, b2_menus, b2_chars), 724 menus: b2_menus */
 
 /* called BY the editor: b2_menu (main.c), b2_loadxtra / b2_savextra

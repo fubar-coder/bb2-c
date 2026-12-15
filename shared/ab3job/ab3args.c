@@ -1,34 +1,10 @@
 /*
- * ab3args.c - the command lines of blitz2-ab3 and blitz2-compiler
- * (ab3job.h; specs ab3-compat/command-line, compiler/command-line-compiler).
- * The option names are AmiBlitz3's (its CLI mode, the help text of
- * AmiBlitz3 v3.14.0's compiler); -mode is this repository's, blitz2-ab3's
- * only.  C99, freestanding.
+ * ab3args.c - the command line of blitz2-compiler (ab3job.h; spec
+ * compiler/command-line-compiler).  The option names are AmiBlitz3's (its
+ * CLI mode, the help text of AmiBlitz3 v3.14.0's compiler).  C99,
+ * freestanding.
  */
 #include "ab3job.h"
-
-/* enum xtra_mode (shared/xtra/xtra.h), not included: the job is plain data */
-#define MODE_DETECT 0
-#define MODE_BB2 1
-#define MODE_AB3 2
-
-const char ab3args_usage[] =
-    "usage: blitz2-ab3 -s SOURCE -e EXE [-r] [-mode ab3|bb2] [-w LIST] [-werr LIST]\n"
-    "  -s, -source FILE   the source to compile (text or tokenised)\n"
-    "  -e, -exe FILE      the executable to write\n"
-    "  -r, -release       release executable: no runtime error checking,\n"
-    "                     no debugger, no debug information\n"
-    "  -mode ab3|bb2      compile in AmiBlitz3 or Blitz Basic 2 mode\n"
-    "                     (default: detected from the source)\n"
-    "  -w LIST            the warnings shown (default: the source's setting)\n"
-    "  -werr LIST         the warnings that are errors\n"
-    "                     LIST: all, none, NAME, -NAME, comma-separated,\n"
-    "                     left to right; NAME: resclash, divfrac,\n"
-    "                     divquick, floattop, shiftfrac, shiftwrap,\n"
-    "                     longwrap, datafrac, quickwrap, constfrac, decwrap,\n"
-    "                     decpattern\n"
-    "  -h, -help          this text\n"
-    "blitz2-ab3 only compiles; the editor is started with blitz2.\n";
 
 const char ab3args_usage_bb2[] =
     "usage: blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]\n"
@@ -194,20 +170,14 @@ static int setname(char *dst, const char *src)
     return 1;
 }
 
-/* the parse of both programs; bb2: blitz2-compiler's (no -mode) */
-static int parse(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap, int bb2)
+int ab3args_parse_bb2(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap)
 {
-    const char *prog = bb2 ? "blitz2-compiler" : "blitz2-ab3";
     struct out o = { msg, 0, cap };
-    const char *magic = AB3JOB_MAGIC;
     unsigned char *p = (unsigned char *)job;
     int i, k, options = 0;
 
     for (i = 0; i < (int)sizeof *job; i++)
         p[i] = 0;
-    for (i = 0; magic[i]; i++)
-        job->magic[i] = magic[i];
-    job->force = MODE_DETECT;
     job->result = AB3JOB_RC_FAIL;
     job->warn_keep = AB3JOB_W_ALL;      /* no list: the source's setting */
     job->werr_keep = AB3JOB_W_ALL;
@@ -231,7 +201,7 @@ static int parse(int argc, char *const argv[], struct ab3job *job, char *msg, si
             continue;
         }
         if (eq(opt, "s") || eq(opt, "source") || eq(opt, "e") || eq(opt, "exe")
-            || (!bb2 && eq(opt, "mode")) || eq(opt, "w") || eq(opt, "werr")) {
+            || eq(opt, "w") || eq(opt, "werr")) {
             const char *v = i + 1 < argc ? argv[i + 1] : 0;
 
             if (!v || !v[0])
@@ -243,23 +213,13 @@ static int parse(int argc, char *const argv[], struct ab3job *job, char *msg, si
                 if (!warnlist(&o, a, v, w ? &job->warn_keep : &job->werr_keep,
                               w ? &job->warn_add : &job->werr_add))
                     return AB3ARGS_FAIL;
-            } else if (eq(opt, "mode")) {
-                if (eq(v, "ab3"))
-                    job->force = MODE_AB3;
-                else if (eq(v, "bb2"))
-                    job->force = MODE_BB2;
-                else
-                    return fail(&o, AB3ARGS_FAIL, "unknown mode \"", v, "\" (ab3 or bb2)");
             } else if (!setname(opt[0] == 's' || opt[0] == 'S' ? job->source : job->exe, v))
                 return fail(&o, AB3ARGS_FAIL, "file name too long: ", v, 0);
             continue;
         }
         for (k = 0; unsupported[k]; k++)
-            if (eq(opt, unsupported[k]) || (bb2 && eq(opt, "mode"))) {
-                fail(&o, AB3ARGS_UNSUPPORTED, "option ", a, " is not supported by ");
-                put(&o, prog);
-                return AB3ARGS_UNSUPPORTED;
-            }
+            if (eq(opt, unsupported[k]))
+                return fail(&o, AB3ARGS_UNSUPPORTED, "option ", a, " is not supported by blitz2-compiler");
         return fail(&o, AB3ARGS_FAIL, "unknown option ", a, 0);
     }
     if (!job->source[0])
@@ -267,27 +227,4 @@ static int parse(int argc, char *const argv[], struct ab3job *job, char *msg, si
     if (!job->exe[0])
         return fail(&o, AB3ARGS_FAIL, "no executable given (-e)", 0, 0);
     return AB3ARGS_COMPILE;
-}
-
-int ab3args_parse(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap)
-{
-    return parse(argc, argv, job, msg, cap, 0);
-}
-
-int ab3args_parse_bb2(int argc, char *const argv[], struct ab3job *job, char *msg, size_t cap)
-{
-    return parse(argc, argv, job, msg, cap, 1);
-}
-
-int ab3args_rc(int result)
-{
-    switch (result) {
-    case AB3ARGS_HELP:
-        return AB3JOB_RC_OK;
-    case AB3ARGS_UNSUPPORTED:
-    case AB3ARGS_FAIL:
-        return AB3JOB_RC_FAIL;
-    default:
-        return -1;
-    }
 }

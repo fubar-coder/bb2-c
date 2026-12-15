@@ -1,9 +1,8 @@
-// test_ab3args - the command lines of blitz2-ab3 (ab3args_parse,
-// shared/ab3job) and blitz2-compiler (ab3args_parse_bb2): the scenarios of
-// the specs ab3-compat/command-line and compiler/command-line-compiler -
-// valid compiles (short and long names, -r, -mode), missing arguments,
-// unknown and unsupported options (-mode for blitz2-compiler), the usage,
-// no options, and the return code at the end of a compile.
+// test_ab3args - the command line of blitz2-compiler (ab3args_parse_bb2,
+// shared/ab3job): the scenarios of the spec compiler/command-line-compiler -
+// valid compiles (short and long names, -r), missing arguments, unknown
+// options (-mode too) and AmiBlitz3's unsupported ones, the usage, no
+// options, and the return code at the end of a compile.
 #include <cstring>
 #include <string>
 #include <vector>
@@ -20,8 +19,7 @@ struct parsed {
     std::string msg;
 };
 
-parsed parse_with(int (*fn)(int, char *const[], ab3job *, char *, size_t), const char *prog,
-                  std::vector<std::string> args)
+parsed parse(std::vector<std::string> args)
 {
     std::vector<char *> argv;
     static std::vector<std::string> keep;
@@ -29,37 +27,24 @@ parsed parse_with(int (*fn)(int, char *const[], ab3job *, char *, size_t), const
     char msg[200];
 
     keep = std::move(args);
-    keep.insert(keep.begin(), prog);
+    keep.insert(keep.begin(), "blitz2-compiler");
     for (auto &a : keep)
         argv.push_back(a.data());
     argv.push_back(nullptr);
     std::memset(msg, 'x', sizeof msg);
-    p.result = fn(int(keep.size()), argv.data(), &p.job, msg, sizeof msg);
+    p.result = ab3args_parse_bb2(int(keep.size()), argv.data(), &p.job, msg, sizeof msg);
     p.msg = msg;
     return p;
-}
-
-parsed parse(std::vector<std::string> args)
-{
-    return parse_with(ab3args_parse, "blitz2-ab3", std::move(args));
-}
-
-parsed parse_bb2(std::vector<std::string> args)
-{
-    return parse_with(ab3args_parse_bb2, "blitz2-compiler", std::move(args));
 }
 
 } // namespace
 
 TEST_CASE("compile: -s and -e", "[ab3args]")
 {
-    auto p = parse({ "-s", "prog.ab3", "-e", "RAM:prog" });
+    auto p = parse({ "-s", "prog.bb2", "-e", "RAM:prog" });
     CHECK(p.result == AB3ARGS_COMPILE);
-    CHECK(ab3args_rc(p.result) == -1);
-    CHECK(std::string(p.job.magic) == AB3JOB_MAGIC);
-    CHECK(std::string(p.job.source) == "prog.ab3");
+    CHECK(std::string(p.job.source) == "prog.bb2");
     CHECK(std::string(p.job.exe) == "RAM:prog");
-    CHECK(p.job.force == 0);    // XTRA_MODE_DETECT
     CHECK(p.job.release_exe == 0);
     CHECK(p.job.started == 0);
     CHECK(p.job.result == AB3JOB_RC_FAIL);
@@ -68,11 +53,11 @@ TEST_CASE("compile: -s and -e", "[ab3args]")
 
 TEST_CASE("compile: long option names, any case", "[ab3args]")
 {
-    auto a = parse({ "-source", "prog.ab3", "-exe", "RAM:prog" });
-    auto b = parse({ "-SOURCE", "prog.ab3", "-Exe", "RAM:prog" });
+    auto a = parse({ "-source", "prog.bb2", "-exe", "RAM:prog" });
+    auto b = parse({ "-SOURCE", "prog.bb2", "-Exe", "RAM:prog" });
     for (auto *p : { &a, &b }) {
         CHECK(p->result == AB3ARGS_COMPILE);
-        CHECK(std::string(p->job.source) == "prog.ab3");
+        CHECK(std::string(p->job.source) == "prog.bb2");
         CHECK(std::string(p->job.exe) == "RAM:prog");
     }
 }
@@ -80,23 +65,10 @@ TEST_CASE("compile: long option names, any case", "[ab3args]")
 TEST_CASE("compile: -r / -release", "[ab3args]")
 {
     for (const char *r : { "-r", "-release", "-R" }) {
-        auto p = parse({ "-s", "a.ab3", r, "-e", "RAM:a" });
+        auto p = parse({ "-s", "a.bb2", r, "-e", "RAM:a" });
         CHECK(p.result == AB3ARGS_COMPILE);
         CHECK(p.job.release_exe == 1);
     }
-}
-
-TEST_CASE("compile: -mode forces the mode", "[ab3args]")
-{
-    auto bb2 = parse({ "-s", "prog.ab3", "-e", "RAM:prog", "-mode", "bb2" });
-    CHECK(bb2.result == AB3ARGS_COMPILE);
-    CHECK(bb2.job.force == 1);  // XTRA_MODE_BB2
-    auto ab3 = parse({ "-mode", "AB3", "-s", "prog.bb", "-e", "RAM:prog" });
-    CHECK(ab3.result == AB3ARGS_COMPILE);
-    CHECK(ab3.job.force == 2);  // XTRA_MODE_AB3
-    auto bad = parse({ "-s", "prog.bb", "-e", "RAM:prog", "-mode", "ab2" });
-    CHECK(bad.result == AB3ARGS_FAIL);
-    CHECK(bad.msg == "unknown mode \"ab2\" (ab3 or bb2)");
 }
 
 TEST_CASE("compile: the last value counts", "[ab3args]")
@@ -109,9 +81,8 @@ TEST_CASE("compile: the last value counts", "[ab3args]")
 
 TEST_CASE("missing arguments", "[ab3args]")
 {
-    auto noexe = parse({ "-s", "prog.ab3" });
+    auto noexe = parse({ "-s", "prog.bb2" });
     CHECK(noexe.result == AB3ARGS_FAIL);
-    CHECK(ab3args_rc(noexe.result) == 20);
     CHECK(noexe.msg == "no executable given (-e)");
     auto nosrc = parse({ "-e", "RAM:prog" });
     CHECK(nosrc.result == AB3ARGS_FAIL);
@@ -122,9 +93,6 @@ TEST_CASE("missing arguments", "[ab3args]")
     auto empty = parse({ "-s", "", "-e", "RAM:prog" });
     CHECK(empty.result == AB3ARGS_FAIL);
     CHECK(empty.msg == "option -s needs an argument");
-    auto nomode = parse({ "-s", "a", "-e", "b", "-mode" });
-    CHECK(nomode.result == AB3ARGS_FAIL);
-    CHECK(nomode.msg == "option -mode needs an argument");
 }
 
 TEST_CASE("a file name that does not fit", "[ab3args]")
@@ -151,10 +119,9 @@ TEST_CASE("AmiBlitz3's other options are refused", "[ab3args]")
     for (const char *o : { "-d", "-debug", "-run", "-dump", "-setcom", "-setdbg", "-strbufsize",
                            "-stacksize", "-maxerrors", "-1", "-1pass", "-dform", "-PED", "-ped",
                            "-save", "-v", "-verbose" }) {
-        auto p = parse({ "-s", "prog.ab3", "-e", "RAM:prog", o });
+        auto p = parse({ "-s", "prog.bb2", "-e", "RAM:prog", o });
         CHECK(p.result == AB3ARGS_UNSUPPORTED);
-        CHECK(ab3args_rc(p.result) == 20);
-        CHECK(p.msg == std::string("option ") + o + " is not supported by blitz2-ab3");
+        CHECK(p.msg == std::string("option ") + o + " is not supported by blitz2-compiler");
     }
     // the first problem decides: nothing behind it is looked at
     auto p = parse({ "-d", "-s" });
@@ -166,20 +133,15 @@ TEST_CASE("usage", "[ab3args]")
     for (const char *h : { "-h", "-help", "-HELP" }) {
         auto p = parse({ h });
         CHECK(p.result == AB3ARGS_HELP);
-        CHECK(ab3args_rc(p.result) == 0);
     }
     CHECK(parse({ "-s", "a", "-h", "-frobnicate" }).result == AB3ARGS_HELP);
     CHECK(parse({ "-frobnicate", "-h" }).result == AB3ARGS_FAIL);
-    std::string u = ab3args_usage;
-    for (const char *o : { "-s, -source", "-e, -exe", "-r, -release", "-mode ab3|bb2", "-h, -help" })
-        CHECK(u.find(o) != std::string::npos);
 }
 
 TEST_CASE("no option: the editor", "[ab3args]")
 {
     auto none = parse({});
     CHECK(none.result == AB3ARGS_EDITOR);
-    CHECK(ab3args_rc(none.result) == -1);
     auto project = parse({ "work:prog.bb2" });
     CHECK(project.result == AB3ARGS_EDITOR);
     CHECK(project.msg.empty());
@@ -187,10 +149,10 @@ TEST_CASE("no option: the editor", "[ab3args]")
 
 TEST_CASE("the message is cut to its buffer", "[ab3args]")
 {
-    char *argv[] = { (char *)"blitz2-ab3", (char *)"-frobnicate", nullptr };
+    char *argv[] = { (char *)"blitz2-compiler", (char *)"-frobnicate", nullptr };
     char msg[8];
     ab3job job;
-    CHECK(ab3args_parse(2, argv, &job, msg, sizeof msg) == AB3ARGS_FAIL);
+    CHECK(ab3args_parse_bb2(2, argv, &job, msg, sizeof msg) == AB3ARGS_FAIL);
     CHECK(std::string(msg) == "unknown");
 }
 
@@ -315,7 +277,6 @@ TEST_CASE("warnings: broken lists", "[ab3args]")
         auto p = compile_with(c.opts);
         CAPTURE(c.msg);
         CHECK(p.result == AB3ARGS_FAIL);
-        CHECK(ab3args_rc(p.result) == 20);
         CHECK(p.msg == c.msg);
     }
     // -wx is not -w
@@ -326,7 +287,7 @@ TEST_CASE("warnings: broken lists", "[ab3args]")
 
 TEST_CASE("warnings: the usage lists the options and the names", "[ab3args]")
 {
-    std::string u = ab3args_usage;
+    std::string u = ab3args_usage_bb2;
     for (const char *o : { "-w LIST", "-werr LIST", "all, none, NAME, -NAME" })
         CHECK(u.find(o) != std::string::npos);
     for (int k = 0; ab3args_warnings[k]; k++)
@@ -359,34 +320,15 @@ TEST_CASE("return code: the end of a compile (ab3job_rc)", "[ab3args]")
     CHECK(ab3job_rc(&j, 0, 1, 1) == AB3JOB_RC_ERROR);
 }
 
-TEST_CASE("blitz2-compiler: the options without -mode", "[ab3args]")
+TEST_CASE("blitz2-compiler: -mode is an unknown option", "[ab3args]")
 {
-    auto p = parse_bb2({ "-s", "prog.bb2", "-e", "RAM:prog", "-r", "-w", "-datafrac", "-werr", "resclash" });
-    CHECK(p.result == AB3ARGS_COMPILE);
-    CHECK(std::string(p.job.source) == "prog.bb2");
-    CHECK(std::string(p.job.exe) == "RAM:prog");
-    CHECK(p.job.release_exe == 1);
-    CHECK(p.job.force == 0);
-    CHECK(p.msg.empty());
-    CHECK(parse_bb2({ "-source", "a", "-exe", "b" }).result == AB3ARGS_COMPILE);
-    // -mode is refused like AmiBlitz3's other options, with or without a value
+    // with or without a value
     for (auto args : { std::vector<std::string>{ "-s", "prog.bb2", "-e", "RAM:prog", "-mode", "ab3" },
                        std::vector<std::string>{ "-mode" } }) {
-        auto m = parse_bb2(args);
-        CHECK(m.result == AB3ARGS_UNSUPPORTED);
-        CHECK(ab3args_rc(m.result) == 20);
-        CHECK(m.msg == "option -mode is not supported by blitz2-compiler");
+        auto m = parse(args);
+        CHECK(m.result == AB3ARGS_FAIL);
+        CHECK(m.msg == "unknown option -mode");
     }
-    auto d = parse_bb2({ "-s", "a", "-e", "b", "-d" });
-    CHECK(d.result == AB3ARGS_UNSUPPORTED);
-    CHECK(d.msg == "option -d is not supported by blitz2-compiler");
-    CHECK(parse_bb2({ "-s", "a" }).msg == "no executable given (-e)");
-    CHECK(parse_bb2({ "-e", "a" }).msg == "no source given (-s)");
-    CHECK(parse_bb2({ "-frobnicate" }).msg == "unknown option -frobnicate");
-    CHECK(parse_bb2({ "-h" }).result == AB3ARGS_HELP);
-    CHECK(parse_bb2({}).result == AB3ARGS_EDITOR);
-    // blitz2-ab3 keeps -mode
-    CHECK(parse({ "-s", "a", "-e", "b", "-mode", "bb2" }).result == AB3ARGS_COMPILE);
 }
 
 TEST_CASE("blitz2-compiler: the usage", "[ab3args]")

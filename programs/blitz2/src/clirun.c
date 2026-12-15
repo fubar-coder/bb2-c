@@ -1,15 +1,13 @@
 /*
- * clirun.c - a command-line run of the compiler (blitz2-compiler,
- * blitz2-ab3; design D8 of the change compiler-static-library): the
+ * clirun.c - a command-line run of the compiler (blitz2-compiler; design
+ * D8 of the change compiler-static-library): the
  * program on the headless editor (shared/edstub, the direct binding) that
  * compiles the job the command line made (clijob, the program's cli_args).  It
  *   - loads SOURCE with TED's core as TED does (fileopen2: a text source
- *     is tokenised with the token list of the program's mode, a tokenised
- *     source is taken as it is); a mode that loads a source otherwise does
- *     it in ext_cliload (AB3 mode, ab3cli.c),
- *   - hands the compiler the options of the source (loadxtra): those the
- *     mode finds first (ext_clioptions; AB3 mode: AmiBlitz3's embedded
- *     header), else the companion SOURCE.xtra, else the compiler's own;
+ *     is tokenised with the program's token list, a tokenised source is
+ *     taken as it is),
+ *   - hands the compiler the options of the source (loadxtra): those of
+ *     the companion SOURCE.xtra, else the compiler's own;
  *     with -r without runtime error checking, debugger and debug
  *     information (shared/xtra, written as a Blitz 2 .xtra image),
  *   - compiles with CREATE EXECUTABLE into EXE,
@@ -29,7 +27,6 @@
 #include <proto/dos.h>
 #include "edstub.h"
 #include "clirun.h"
-#include "ext.h"
 #include "ab3job.h"
 #include "xtra.h"
 #include "fileio.h"
@@ -268,8 +265,7 @@ void cli_xtraerror(const char *file, const struct xtra_error *e)
 /* ---------------------------------------------------------------------
  * the options of the source
  * ------------------------------------------------------------------- */
-/* the options: those the mode finds (ext_clioptions), else the companion
-   .xtra (handed over as it is unless -r changes it), else the compiler's
+/* the options: the companion .xtra (handed over as it is unless -r changes it), else the compiler's
    own (nothing to do unless -r).  1 = done, 0 = set-up error (printed) */
 /* the big ones static: this runs on the shell's stack (4096 bytes by
    default) below the compiler's loadxtra and loadres */
@@ -284,7 +280,7 @@ static int load_options(void)
     LONG slen, xlen = 0;
     ULONG imglen = 0;
     size_t written;
-    int type, ok = 0, have = 0, mode;
+    int type, ok = 0, have = 0;
 
     src = cli_readfile(job->source, &slen);
     if (!src) {
@@ -295,12 +291,7 @@ static int load_options(void)
     if (xtra_has_companion(type)
         && xtra_companion_name(job->source, xname, sizeof xname) == XTRA_OK)
         xb = cli_readfile(xname, &xlen);
-    mode = ext_clioptions(job, src, slen, type, xb, xlen, xname, &x);
-    if (mode < 0)
-        goto out;
-    if (mode)
-        have = mode == 1;
-    else if (xb) {
+    if (xb) {
         if (!job->release_exe) {        /* as TED: the file itself */
             BPTR fh = Open((CONST_STRPTR)xname, MODE_OLDFILE);
 
@@ -361,9 +352,9 @@ out:
 /* ---------------------------------------------------------------------
  * text includes: the compiler reads an include raw and takes its
  * 0-terminated pieces as tokenised lines (readinc); a text include
- * (cliinc.c, ab3inc.c) is therefore handed to us first (job tokfile) and
- * comes back as the editor would load it - TED's readline, tokenised with
- * the program's token list - or as the mode loads it (ext_clitokfile)
+ * (cliinc.c) is therefore handed to us first (job tokfile) and comes back
+ * as the editor would load it - TED's readline, tokenised with the
+ * program's token list
  * ------------------------------------------------------------------- */
 /* the lines of the file, each with its 0; *len their bytes; NULL if the
    file cannot be read (reported) */
@@ -404,16 +395,14 @@ fail:
 }
 
 /* the job's tokfile (ab3job.h): the lines of a text include */
-static UBYTE *tokfile(const char *name, ULONG *len, ULONG *nh)
+static UBYTE *tokfile(const char *name, ULONG *len)
 {
     UBYTE *mem;
 
     curfile = name;
     loaderr = 0;
     *len = 0;
-    *nh = 0;
-    if (!ext_clitokfile(job, name, len, nh, &mem))
-        mem = tedlines(name, len);
+    mem = tedlines(name, len);
     curfile = job->source;
     return mem;
 }
@@ -421,15 +410,10 @@ static UBYTE *tokfile(const char *name, ULONG *len, ULONG *nh)
 /* ---------------------------------------------------------------------
  * the job
  * ------------------------------------------------------------------- */
-/* the source as the editor's lines: as the mode loads it
-   (ext_cliload), else as TED loads it.  1 = loaded, 0 = error
-   (reported) */
+/* the source as the editor's lines, as TED loads it.  1 = loaded, 0 =
+   error (reported) */
 static int load_source(void)
 {
-    int ok;
-
-    if (ext_cliload(job, &ok))
-        return ok;
     fileopen2((UBYTE *)job->source);
     return !loaderr;
 }
@@ -503,8 +487,7 @@ static int run(void)
         cli_report("no executable written");
 out:
     job->tokfile = 0;                   /* the buffers go now */
-    if (!ext_clidone(job))              /* the mode's lines, else TED's */
-        freeall();
+    freeall();
     firstitem = 0;
     numlines = 0;
     FreeMem(buffers, BUFFLEN);

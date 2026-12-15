@@ -1,5 +1,5 @@
 /*
- * progmain.c - the start of the programs ted, tedstub-c and tedstub-ab3
+ * progmain.c - the start of the programs ted and tedstub-c
  * (blitz2.s wbheader and mainbit).
  *
  * The compiler itself is the library blitz2_core; this file is the
@@ -38,7 +38,7 @@ static int blitz2main(int argc, char **argv)
 {
     ULONG stack;
     BPTR fh;
-    int rc, result;
+    int result;
 
     if (argc == 0) {
         /* program was run from workbench - somehow, we have to eventually
@@ -97,8 +97,6 @@ static int blitz2main(int argc, char **argv)
     stack = 4000;
 #endif
     result = prog_session(stack, progfile);     /* goto editor with filename! */
-    if (ext_result(&rc))
-        return rc;
     /* Fixed (#22): DOS gets the return code, sign-extended as in
        blitz2.s:1479 (wb_exit overwrites d0: 0 from the CLI, from the
        Workbench whatever ReplyMsg/Permit leave) */

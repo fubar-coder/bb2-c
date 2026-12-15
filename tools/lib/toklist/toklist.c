@@ -263,12 +263,11 @@ static int val_strings(struct val *v, struct sb *out, unsigned line, const char 
         v->p++;
     }
     if (!any)
-        return fail(err, errlen, "line %u: %s: no string literal or M(...)", line, what);
+        return fail(err, errlen, "line %u: %s: no string literal", line, what);
     return 0;
 }
 
-/* the value of a name or help argument: a string literal, or M(blitz2's,
-   AmiBlitz3's) of which blitz2's is taken; *OUT allocated */
+/* the value of a name or help argument: a string literal; *OUT allocated */
 static int value(const struct arg *a, unsigned line, const char *what, char **out, char *err, size_t errlen)
 {
     struct val v = { a->start, a->end };
@@ -276,35 +275,7 @@ static int value(const struct arg *a, unsigned line, const char *what, char **ou
     int rc;
 
     val_blank(&v);
-    if (v.p < v.end && *v.p == 'M' && (v.p + 1 == v.end || !ident_char(v.p[1]))) {
-        struct sb other = { 0 };
-
-        v.p++;
-        val_blank(&v);
-        if (v.p >= v.end || *v.p != '(') {
-            rc = fail(err, errlen, "line %u: %s: M without its arguments", line, what);
-            goto out;
-        }
-        v.p++;
-        if ((rc = val_strings(&v, &s, line, what, err, errlen)))
-            goto out;
-        val_blank(&v);
-        if (v.p >= v.end || *v.p != ',') {
-            rc = fail(err, errlen, "line %u: %s: M needs two strings", line, what);
-            goto out;
-        }
-        v.p++;
-        rc = val_strings(&v, &other, line, what, err, errlen);
-        free(other.p);
-        if (rc)
-            goto out;
-        val_blank(&v);
-        if (v.p >= v.end || *v.p != ')') {
-            rc = fail(err, errlen, "line %u: %s: M needs two strings", line, what);
-            goto out;
-        }
-        v.p++;
-    } else if ((rc = val_strings(&v, &s, line, what, err, errlen)))
+    if ((rc = val_strings(&v, &s, line, what, err, errlen)))
         goto out;
     val_blank(&v);
     if (v.p < v.end) {
@@ -330,8 +301,6 @@ static const struct {
     { "TK", TL_TK, 6, 4 },
     { "TA", TL_TA, 6, 4 },
     { "TKLAST", TL_TKLAST, 5, 3 },
-    { "TK3", TL_TK3, 6, 4 },
-    { "TK3LAST", TL_TK3LAST, 5, 3 },
 };
 
 void tl_free(struct tl_list *l)
@@ -388,26 +357,11 @@ static int entry(struct scan *s, struct tl_list *l, int *phase)
         return fail(s->err, s->errlen, "line %u: %s with %zu arguments, %s%zu wanted", line, macros[m].macro, n,
                     macros[m].kind == TL_TA ? "at least " : "", macros[m].args);
 
-    /* the order: TK and TA, one TKLAST, TK3, at most one TK3LAST */
-    switch (macros[m].kind) {
-    case TL_TK:
-    case TL_TA:
-    case TL_TKLAST:
-        if (*phase)
-            return fail(s->err, s->errlen, "line %u: %s after TKLAST", line, macros[m].macro);
-        break;
-    case TL_TK3:
-    case TL_TK3LAST:
-        if (*phase == 0)
-            return fail(s->err, s->errlen, "line %u: %s before TKLAST", line, macros[m].macro);
-        if (*phase == 2)
-            return fail(s->err, s->errlen, "line %u: %s after TK3LAST", line, macros[m].macro);
-        break;
-    }
+    /* the order: TK and TA, one TKLAST at the end */
+    if (*phase)
+        return fail(s->err, s->errlen, "line %u: %s after TKLAST", line, macros[m].macro);
     if (macros[m].kind == TL_TKLAST)
         *phase = 1;
-    else if (macros[m].kind == TL_TK3LAST)
-        *phase = 2;
 
     e.kind = macros[m].kind;
     e.line = line;

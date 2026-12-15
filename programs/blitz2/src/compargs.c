@@ -1,9 +1,8 @@
 /*
  * compargs.c - the command line of blitz2-compiler (cli_args of clirun.h;
  * spec compiler/command-line-compiler, design D8 and Q4 (a) of the change
- * compiler-static-library): the options of blitz2-ab3 without -mode,
- * parsed with shared/ab3job; the source is compiled in Blitz Basic 2
- * mode.  A message inside an include is placed at the include's name
+ * compiler-static-library): the options, parsed with shared/ab3job; the
+ * source is compiled as Blitz Basic 2.  A message inside an include is placed at the include's name
  * and line, and an include of text is tokenised first (cliinc.c, an
  * extension: the original names the INCLUDE line and refuses text).
  *
@@ -71,7 +70,6 @@ int cli_args(int argc, char **argv)
         return AB3JOB_RC_FAIL;
     }
     Close(fh);
-    job.mode = XTRA_MODE_BB2;
     clijob = &job;
     return -1;
 }
