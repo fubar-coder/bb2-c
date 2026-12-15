@@ -7947,6 +7947,15 @@ rows:
     short: "`5 Mod 0.5` compiles and gives the exact `Mod`."
     page: expressions
     anchor: mod-fraction-divisor
+  - issue: 1197
+    severity: 1
+    topic: "Numbers & dates"
+    library: "modlib"
+    command: "Mod"
+    text: "`Mod` with a negative divisor gives a remainder with the sign of the divisor (`7 Mod -3` is -2, `-7 Mod -3` is -1); the original gave 1 and -4. With a positive divisor the remainders of whole numbers are unchanged."
+    short: "With a negative divisor the result has the divisor's sign: `-7 Mod -3` is -1."
+    page: expressions
+    anchor: mod-negative-divisor
   - issue: 1237
     severity: 5
     topic: "Numbers & dates"

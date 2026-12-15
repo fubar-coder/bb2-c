@@ -470,6 +470,41 @@ every type
 
 Issue: [NOT, AND, OR and EOR under a Quick type so far work on the 16.16 bits (#1209)](https://github.com/fubar-coder/bb2-c/issues/1209).
 
+### `Mod` with a negative divisor {#mod-negative-divisor}
+
+With a negative divisor, the original's `Mod` gave a wrong remainder
+whenever the division did not come out even.
+
+**What happened**
+
+```blitzbasic
+NPrint -7 Mod 3                ; original: 2     port: 2
+NPrint 7 Mod -3                ; original: 1     port: -2
+NPrint -7 Mod -3               ; original: -4    port: -1
+End
+```
+
+The original added the divisor to every negative remainder. That is right
+for a positive divisor; a negative one made the remainder of `-7 Mod -3`
+larger than the divisor itself.
+
+**With the port**
+
+The result of `Mod` has the sign of the divisor and is always closer to 0
+than the divisor. With a positive divisor the remainders of whole numbers
+are the same as in the original: `x Mod 360` still brings a negative angle
+into the range of 0 to 359.
+
+**What to change**
+
+Nothing, if the divisor is never negative. A program that takes `Mod` of a
+negative divisor gets other results than with the original: check what it
+does with them.
+
+More about `Mod`: [Expression type system](/docs/compared-with-original/expressions/type-system/#mod).
+
+Issue: [Mod with a negative divisor gives a remainder outside the divisor's range (#1197)](https://github.com/fubar-coder/bb2-c/issues/1197).
+
 ### A Float value as a condition {#float-condition}
 
 `If`, `While` and `Until` accept any value as their condition: it is
