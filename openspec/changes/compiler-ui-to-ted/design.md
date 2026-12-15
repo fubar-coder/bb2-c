@@ -58,6 +58,11 @@ order). CANCEL drops the copy, which replaces `optsnap`. The library
 maximums have calls of their own and, as today, take effect at once and
 are not restored by CANCEL.
 
+A host reads the options with `b2_options(h)`. The structure also holds the
+pointer to a loaded resident, because the `.xtra` file stores it;
+`b2_setoptions` ignores the host's value and keeps the compiler's own. Out
+of memory is the returned status.
+
 ### D3 One call per action instead of `b2_menu`
 `b2_compile(h, source, purpose)`, `b2_program` (D10), `b2_writeexe(name)`,
 `b2_writeresident(name)`, `b2_reloadlibs`, `b2_eval(line, &value)`, and read access to the types (first, next, find by
