@@ -613,8 +613,9 @@ UWORD resloc(void)
  * errors
  * ================================================================= */
 
-/* blitz2.s:7641 err / comperror - compile time error... */
-void err(const char *msg)
+/* blitz2.s:7641 err / comperror - compile time error...  kind, detail: of
+   its message (b2host.h host_message; a warning that is an error) */
+static NORETURN void errmessage(UWORD kind, const char *msg, const char *detail)
 {
     if (!dirmode) {
         host_phase(B2PHASE_END);        /* pointeron */
@@ -629,19 +630,23 @@ void err(const char *msg)
             menuret = linenumat;
             endstop();
         }
-        msg_errpos();
-        /* Fixed (#369): out of memory is no error requester; the compile
+        /* Fixed (#369): out of memory is no message; the compile
            ends here and the menu call returns it as its status (D-040) */
         if (msg == nomemtext)
             nomempending = TRUE;
         else
-            ed_error(msg);                  /* comdata+12, a0 = msg */
+            host_message(kind, msg, detail, ezerr ? -1 : menuret);  /* comdata+12 */
     }
     /* .quiet: d0 = msg */
     errmsg = msg;
     if (!errjmp)                            /* DIFF: see parse.h */
         exit(RETURN_FAIL);
     longjmp(*errjmp, 1);                    /* a7 = errstack, jmp (errcont) */
+}
+
+void err(const char *msg)
+{
+    errmessage(B2MSG_ERROR, msg, NULL);
 }
 
 /* out of memory (fixed #369, parse.h) */
@@ -677,7 +682,6 @@ void warnsets(ULONG *enabled, ULONG *errors)
 
 void warn(UWORD w, const char *msg, const char *detail)
 {
-    static char text[96];               /* "Warning: " msg */
     ULONG enabled, errors;
 
     if (dirmode)
@@ -685,15 +689,9 @@ void warn(UWORD w, const char *msg, const char *detail)
     warnsets(&enabled, &errors);
     if (!(enabled & (1UL << w)))
         return;
-    if (errors & (1UL << w)) {
-        msg_warning(w, msg, detail, -1, TRUE);
-        err(msg);
-    }
-    if (msg_warning(w, msg, detail, -1, FALSE))
-        return;
-    strcpy(text, "Warning: ");
-    strncat(text, msg, sizeof text - 10);
-    ed_error(text);
+    if (errors & (1UL << w))
+        errmessage(B2MSG_WARNERROR | w, msg, detail);
+    host_message(B2MSG_WARNING | w, msg, detail, -1);
 }
 
 const char *const warnnames[W_COUNT] = {
@@ -759,12 +757,9 @@ void typewarn(UWORD w)
     warnsets(&enabled, &errors);
     if (!(enabled & (1UL << w)))
         return;
-    if (errors & (1UL << w)) {
-        msg_warning(w, msg, NULL, linenumat, TRUE);
-        err(msg);
-    }
-    /* the editor shows no type warning (design 3.5); the console does */
-    msg_warning(w, msg, NULL, linenumat, FALSE);
+    if (errors & (1UL << w))
+        errmessage(B2MSG_WARNERROR | w, msg, NULL);
+    host_message(B2MSG_WARNING | w, msg, NULL, linenumat);
 }
 
 /* blitz2.s:7360 asmerr2 / 7361 asmerr - linenumat = 12(a2).w */

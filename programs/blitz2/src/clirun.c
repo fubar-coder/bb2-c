@@ -13,7 +13,7 @@
  *   - compiles with CREATE EXECUTABLE into EXE,
  *   - prints what went wrong on the console - a compile error as
  *     "FILE:LINE: MESSAGE", inside an include with the include's name and
- *     line (msg_errpos places it in the job, cliinc.c) - and leaves the
+ *     line (cli_errplace puts it into the job, cliinc.c) - and leaves the
  *     return code in the job (cmdline_rc): 0 compiled, 5 compiled with
  *     warnings, 10 compile error (or a warning that is an error), 20
  *     set-up error.
@@ -88,10 +88,10 @@ void cli_loaderror(const char *msg)
 /* ---------------------------------------------------------------------
  * the compiler's services
  * ------------------------------------------------------------------- */
-/* the compiler's error requester: during the compile the first message
-   is kept (the line is known when the menu call returns), else (loading
-   libraries or residents) it is a set-up error */
-static void error_hook(const char *m)
+/* also the frame's error hook: out of memory, a status of the compiler's
+   calls, with the line the menu call returns, as for every error of the
+   compile */
+void cli_error(const char *m)
 {
     if (in_menu) {
         if (!errpending) {
@@ -102,6 +102,12 @@ static void error_hook(const char *m)
     }
     setuperr++;
     cli_report(m);
+}
+
+static void phase_hook(UWORD phase)
+{
+    if (phase == B2PHASE_END)
+        cli_errplace();
 }
 
 static const char *ezfreq_hook(const char *title)
@@ -121,7 +127,8 @@ static void abort_hook(const char *why)
 void edstub_init(void)
 {
     edstub_quiet = 1;                   /* the frame's log is not for the user */
-    edstub_error_hook = error_hook;
+    edstub_error_hook = cli_error;
+    edstub_phase_hook = phase_hook;
     edstub_ezfreq_hook = ezfreq_hook;
     edstub_abort_hook = abort_hook;
 }
@@ -460,8 +467,7 @@ static int run(void)
         goto out;
     }
     DeleteFile((CONST_STRPTR)job->exe); /* no stale executable */
-    job->errset = 0;                    /* msg_errpos places the first error */
-    job->errline = 0;
+    job->errline = 0;                   /* cli_errplace places an error */
     ret = call_menu(MENU_CREATE_EXECUTABLE);
     if (errpending) {
         OUT_BEGIN;

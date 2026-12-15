@@ -51,6 +51,41 @@ struct Window *ed_reqwindow(void);
 
 /* ================================================ the events */
 
+/** @brief The kinds of host_message (B2MSG_KIND of its kind); the low byte
+ *         of a warning's kind is its number (parse.h W_*, cmdline.h
+ *         CMDLINE_W_*, which names it). */
+enum {
+    B2MSG_ERROR = 0x0000,               /**< an error: the compile, the
+                                             evaluation or the load of the one
+                                             file ends at it */
+    B2MSG_WARNING = 0x0100,             /**< a warning: the call goes on */
+    B2MSG_WARNERROR = 0x0200,           /**< a warning that is an error */
+    B2MSG_KIND = 0xff00,                /**< the mask of the kind */
+    B2MSG_NUMBER = 0x00ff               /**< the mask of the warning's number */
+};
+
+/**
+ * @brief Event: an error or an enabled warning, when it occurs (blitz2.s:7641
+ *        err: comdata+12).
+ *
+ * The compiler shows nothing itself.  An error comes behind its
+ * B2PHASE_END and with the STOP window closed; a compile has at most one
+ * and returns the same line in its menuret.  Warnings come only with the
+ * setting of the source or of msg_warnsets (parse.h).  Out of memory is no
+ * message but the status B2_NOMEM, and in direct mode the debugger shows
+ * the text.
+ *
+ * @param kind    B2MSG_ERROR, B2MSG_WARNING or B2MSG_WARNERROR, the warning's
+ *                number in the low byte of the last two
+ * @param text    the message; of a warning without "Warning"
+ * @param detail  more about a warning, for a host that has room for it, or
+ *                NULL
+ * @param line    the line of the source, from 0, -1: none (a warning or an
+ *                error of loading the residents or an .xtra).  Inside an
+ *                include the line of the INCLUDE, as in blitz2.s
+ */
+void host_message(UWORD kind, const char *text, const char *detail, WORD line);
+
 /** @brief The phases of host_phase. */
 enum {
     /** The compiler works with files: the libraries at the start or when
@@ -60,7 +95,7 @@ enum {
     /** A pass of a compile begins. */
     B2PHASE_PASS,
     /** The work is over: a pass has ended at its end, with STOP or with an
-        error (which is reported after it), or the work with files.  A
+        error (host_message follows), or the work with files.  A
         compile of two passes ends twice.  At an error the includes are
         still open (libcall.h inc_done).  Also without a phase before it:
         every error ends whatever was going on, an error of b2_eval or of
@@ -125,10 +160,6 @@ BOOL ed_getinput(WORD *gadget);
  * @return 0 for no input, -1 for a gadget
  */
 LONG ed_getinput2(WORD *gadget);
-
-/** @brief Shows an error message in a modal requester and waits for its
- *         OK (comdata+12). */
-void ed_error(const char *msg);
 
 /**
  * @brief The editor's file requester (comdata+24).
