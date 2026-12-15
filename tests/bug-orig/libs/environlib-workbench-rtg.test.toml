@@ -1,0 +1,18 @@
+# environlib-workbench-rtg.test.bas: the Workbench on the graphics card
+# (wbmode, tests/corpus/amiga/wbmode.c); the mode stays until the machine
+# ends, so every cell has a session of its own
+fixed-orig = 1419
+uae = ["gfxcard_size=16", "gfxcard_type=ZorroIII"]
+runwrap = "@WBMODE@|800 600 24 50011302"
+isolate = "on"
+
+# the original: what GetScreenData gives, a PAL high res laced screen
+[deviations."libs=cd"]
+"check.values.width" = "== fail"
+"check.values.width.actual" = "== 640"
+"check.values.height" = "== fail"
+"check.values.height.actual" = "== 512"
+"check.values.depth" = "== fail"
+"check.values.depth.actual" = "== 8"
+"check.values.viewmode" = "== fail"
+"check.values.viewmode.actual" = "== -16380"

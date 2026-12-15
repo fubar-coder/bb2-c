@@ -24816,7 +24816,8 @@ WBExtViewMode|popped||1	$00000000
 WBHeight|d0||1	$00000100
 WBHeight|kept||1	kept
 WBHeight|popped||1	$00000000
-WBViewMode|d0.w||1	$0000C000
+WBViewMode|d0.w||1 [orig]	$0000C000
+WBViewMode|d0.w||1 [fixed #1419]	$00008000
 WBViewMode|kept||1	kept
 WBViewMode|popped||1	$00000000
 WBWidth|d0||1	$00000280

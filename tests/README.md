@@ -3522,6 +3522,11 @@ inside) and files left in use; with
 `timeout=SEC` it waits at most SEC seconds for the reply and says
 whether a tool that did not answer ended or still runs (self test
 `wbrun_timeout` with `wbtool`, a tool that answers late or never;
+`wbmode` (`tests/corpus/amiga/wbmode.c`, `runwrap=@WBMODE@|WIDTH HEIGHT DEPTH ID`)
+puts the Workbench into another mode before it starts the program, with
+`uae = ["gfxcard_size=16", "gfxcard_type=ZorroIII"]` also one of the
+graphics card; the test needs `isolate = "on"`
+(`environlib-workbench-rtg`).
 `wbrunt` is `wbrun` with a default of 5 s, `runwrap=@WBRUNT@` starts the
 program of a test like that: `regression/wbstartuplib-without-wbstartup`
 and `-end`, a program without WBStartup. The Kickstart 3.1 ROM stops such
@@ -3594,7 +3599,7 @@ canned replies, among them `N` with a byte count and `S`, an XOFF that
 holds the program's writes), `rtg=on` (the RTG variant of the emulator,
 `amiga_emulation_rtg`: the uaegfx board and the Workbench hardfile with
 its monitor, for a screen taller than the native modes), with `@USERLIB@`,
-`@INJECT@`, `@WBRUN@`, `@CD_BLITZ2@`, `@TESTDATA@`, `@ANCIENT@` (the files of
+`@INJECT@`, `@WBRUN@`, `@WBMODE@`, `@CD_BLITZ2@`, `@TESTDATA@`, `@ANCIENT@` (the files of
 ancient that `cmake/fetch-originals.cmake` fetches: real S404 data); `; @configs port` restricts the
 configurations judged; `; @rwe NAME...` for the RWE userlibs, below) and `ID.expect` (the correct behaviour; a line
 beginning with `[` is a section header, so the program's output must

@@ -73,7 +73,7 @@ add_executable(reqtrapdirect reqtrap.c)
 target_compile_definitions(reqtrapdirect PRIVATE CW_DIRECT)
 # wbmode WIDTH HEIGHT DEPTH ID COMMAND: the Workbench in another mode, also one
 # of the graphics card, then COMMAND (the tests ted_workbench_* of
-# tests/bug-port)
+# tests/bug-port, environlib-workbench-rtg of tests/bug-orig/libs)
 add_executable(wbmode wbmode.c)
 foreach(t reqtrap reqclose reqclosetest rcput hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect wbmode)
 	target_compile_options(${t} PRIVATE -Wall -Wno-pointer-sign)
