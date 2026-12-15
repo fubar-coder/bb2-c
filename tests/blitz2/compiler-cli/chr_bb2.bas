@@ -1,5 +1,5 @@
-; BB2 mode: @"ILBM" in line 3 is a syntax error (character literals are
-; AB3 mode's, spec ab3-compat/strings)
+; @"ILBM" in line 3 is a syntax error: Blitz Basic 2 has no character
+; literals (AmiBlitz3 has them)
 a.l = @"ILBM"
 NPrint a
 End
