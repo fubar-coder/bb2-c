@@ -100,7 +100,7 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   it and the main loop, and the cleanup after it),
   `b2_menu(item, firstline, numlines, &menuret)` (the callback `menu`),
   `b2_writeexe(name, firstline, numlines, &menuret)`,
-  `b2_hasresident`, `b2_writeresident(name)` (3.3),
+  `b2_hasresident`, `b2_writeresident(name)`, `b2_eval(line, &value)` (3.3),
   `b2_loadxtra(fh)`, `b2_savextra(fh)`, the options `b2_options`,
   `b2_setoptions` and the library maximums `b2_libmaxs`, `b2_libmax`,
   `b2_setlibmax` (3.4), the token list `b2_toklist`,
@@ -355,11 +355,11 @@ via the table `menuadds` (`blitz2.s:741`):
 | 4 | CREATE RESIDENT | `menu5` 4105 | TED `compui/create.c createres()`, `stmts.c b2_writeresident()` |
 | 5 | VIEW NEWTYPES | `menu6` 15165 | `data.c menu6()` |
 | 6 | CLI ARGUMENT | `menu9` 15979 | TED `compui/cliarg.c cliarg()` |
-| 7 | CALCULATOR | `menu7` 15739 | `data.c menu7()` |
+| 7 | CALCULATOR | `menu7` 15739 | TED `compui/calc.c calc()`, `data.c b2_eval()` |
 | 8 | RELOAD ALL LIBS | `menu8` 1778 | `main.c menu8()` |
 | 9 | LOAD DEBUG MODULE | `menu_d` 1518 | `main.c menu_d()` |
 
-In the port the dialogs of the items 2, 3, 4 and 6 are TED's
+In the port the dialogs of the items 2, 3, 4, 6 and 7 are TED's
 (`programs/ted/src/compui/`). Until the whole menu is TED's (change
 `compiler-ui-to-ted`), `extmenu` calls them itself and `b2_menu` for the
 other items; the Compiler Options go on with item 0 or 2 when the user
@@ -372,10 +372,13 @@ they use (the options: 3.4):
 * CREATE RESIDENT: the requester opens only when `b2_hasresident()` says
   that there is a macro, a type or a constant; `b2_writeresident()` writes
   the file.
+* CALCULATOR: TED tokenises the expression, `b2_eval()` gives its value as
+  a Long, or `B2_ERROR` after an error, which it has shown; TED writes the
+  value in the number base chosen.
 
 The headless editor (`edstub_menu()` in `shared/edstub/direct.c`) answers
 the names of the items 2 and 4 from its jobs and calls `b2_writeexe()` and
-`b2_writeresident()`; the items 3 and 6 do nothing there.
+`b2_writeresident()`; the items 3, 6 and 7 do nothing there.
 
 ### 3.4 Loading and saving `.xtra` [S]
 

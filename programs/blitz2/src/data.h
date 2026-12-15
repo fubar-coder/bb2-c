@@ -1,8 +1,7 @@
 /*
  * data.h - chunk 10 (blitz2.s 14656-16015 + typereq, calcreq): the
  * `mydata` globals, the built-in type nodes, the Type-Info browser (menu6),
- * the options as data with the .xtra load/save callbacks and the Calculator
- * (menu7).  See notes/survey-10.md.
+ * the options as data with the .xtra load/save callbacks.  See notes/survey-10.md.
  *
  * Not here although defined in this line range:
  *   convtable, operators, opeq..opge  -> eval.h (chunk 06)
@@ -224,12 +223,5 @@ void optsdefault(void);                 /* the options of the start (b2_create) 
 
 /* 15345/15412 loadxtra, savextra: b2_loadxtra and b2_savextra
    (b2api.h), called by the editor; 15592 optsdone: b2_setoptions */
-
-/* ===================================================================
- * Calculator (15735-15893, calcreq)
- * =================================================================== */
-
-extern struct Requester calcreq;
-void menu7(void);                       /* 15739 menu: calculator */
 
 #endif
