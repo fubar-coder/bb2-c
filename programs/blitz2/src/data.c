@@ -27,7 +27,6 @@ struct type  *lastrestype = (struct type *)&stringtype;    /* 14678 dc.l firstty
                                                 (the label sits on stringtype) */
 WORD  rescnt = 0;                       /* 14679 # resident */
 /* 14680 reschg: local to menu4c */
-struct b2resident *resat = resbuff;     /* 14681 */
 WORD  linedone = 0;                     /* 14682 */
 ULONG dirpcat = 0;                      /* 14683 */
 WORD  diropt = 0;                       /* 14684 */
@@ -659,6 +658,12 @@ static struct StringInfo argreqsg1;
 static struct Gadget argreqga2;
 static struct Gadget argreqga3;
 
+/* the copy of the options that the requesters edit (optreq with optreq2,
+   argreq): the string gadgets' buffers of the residents and the CLI
+   argument lie in it.  CANCEL drops it (asm: the options themselves,
+   copied back from optssave, 15339) */
+static FAR_BSS struct b2options optsedit;
+
 struct Requester optreq2 = {NULL, 276, 10, 240, 132, 0, 0, (struct Gadget *)&optreq2ga1, (struct Border *)&optreq2bo1, (struct IntuiText *)&optreq2in1};
 static struct Border optreq2bo1 = {0, 0, 1, 2, 1, 3, (WORD *)optreq2la1, (struct Border *)&optreq2la2};
 static WORD optreq2la1[6] = {231, 20, 8, 20, 8, 111};
@@ -1027,9 +1032,9 @@ struct Gadget optreqga24 = {(struct Gadget *)&optreqga25, 388, 138, 16, 8, 4, 1,
 struct Gadget optreqga25 = {(struct Gadget *)&optreqga26, 20, 130, 112, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&optreqin34, 0, NULL, 25, NULL};
 struct Gadget optreqga26 = {(struct Gadget *)&optreqga27, 20, 138, 112, 8, 0, 1, 1, NULL, NULL, (struct IntuiText *)&optreqin35, 0, NULL, 26, NULL};
 struct Gadget optreqga27 = {(struct Gadget *)&optreqga28, 220, 130, 168, 8, 0, 3, 4, NULL, NULL, NULL, 0, (APTR)&optreqsgz, 27, NULL};
-struct StringInfo optreqsgz = {(UBYTE *)((UBYTE *)resbuff), (UBYTE *)b2undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+struct StringInfo optreqsgz = {(UBYTE *)optsedit.residents[0].name, (UBYTE *)b2undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 struct Gadget optreqga28 = {NULL, 220, 138, 168, 8, 0, 3, 4, NULL, NULL, NULL, 0, (APTR)&optreqsgy, 28, NULL};
-struct StringInfo optreqsgy = {(UBYTE *)((UBYTE *)resbuff+68), (UBYTE *)b2undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+struct StringInfo optreqsgy = {(UBYTE *)optsedit.residents[1].name, (UBYTE *)b2undobuffer, 0, 64, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 struct Requester calcreq = {NULL, 100, 34, 376, 84, 0, 0, (struct Gadget *)&calcreqga1, (struct Border *)&calcreqbo1, (struct IntuiText *)&calcreqin1};
 static struct Border calcreqbo1 = {0, 0, 2, 1, 1, 3, (WORD *)calcreqla1, (struct Border *)&calcreqla2};
 static WORD calcreqla1[6] = {351, 28, 120, 28, 120, 39};
@@ -1106,7 +1111,7 @@ static UBYTE argreqla12[5] = " OK ";
 static struct IntuiText argreqin3 = {1, 0, 1, 4, 2, NULL, (UBYTE *)argreqla16, NULL};
 static UBYTE argreqla16[9] = " CANCEL ";
 static struct Gadget argreqga1 = {(struct Gadget *)&argreqga2, 12, 22, 384, 8, 0, 5, 4, NULL, NULL, NULL, 0, (APTR)&argreqsg1, 1, NULL};
-static struct StringInfo argreqsg1 = {(UBYTE *)b2opts.cliarg, (UBYTE *)b2undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
+static struct StringInfo argreqsg1 = {(UBYTE *)optsedit.cliarg, (UBYTE *)b2undobuffer, 0, 128, 0, 0, 0, 0, 0, 0, NULL, 0, NULL};
 static struct Gadget argreqga2 = {(struct Gadget *)&argreqga3, 8, 40, 40, 12, 0, 5, 1, (APTR)&argreqbo3, NULL, (struct IntuiText *)&argreqin2, 0, NULL, 2, NULL};
 static struct Gadget argreqga3 = {NULL, 328, 40, 72, 12, 0, 5, 1, (APTR)&argreqbo4, NULL, (struct IntuiText *)&argreqin3, 0, NULL, 3, NULL};
 
@@ -1469,9 +1474,6 @@ static struct StringInfo *const bufsg[B2BUF_COUNT] = {
     &optreqsg1, &optreqsg2, &optreqsg3, &optreqsg4, &optreqsg5, &optreqsg6,
 };
 
-/* 15339 optssave: the options when the requester opened, for CANCEL */
-static FAR_BSS struct b2options optssave;
-
 /* blitz2.s:15345 loadxtra - editor callback: fh the file (asm d7) */
 B2STATUS b2_loadxtra(struct b2 *h, BPTR fh)
 {
@@ -1548,48 +1550,116 @@ void b2_savextra(struct b2 *h, BPTR fh)
     }
 }
 
-/* copy the options to (save=1) / from (save=0) optssave */
-static void optsnap(int save)
+const struct b2options *b2_options(struct b2 *h)
 {
-    if (save)
-        optssave = b2opts;
-    else
-        b2opts = optssave;
+    (void)h;
+    return &b2opts;
 }
 
-/* the options to the gadgets, before the requester opens */
+/* blitz2.s:15592 optsdone, without the gadgets that go on to menu0 and
+   menu1 (menu4c) */
+B2STATUS b2_setoptions(struct b2 *h, const struct b2options *opts, UWORD what)
+{
+    BPTR seg[MOSTRES];
+    int i;
+
+    (void)h;
+    for (i = 0; i < MOSTRES; i++)
+        seg[i] = b2opts.residents[i].seg;
+    b2opts = *opts;
+    for (i = 0; i < MOSTRES; i++)
+        b2opts.residents[i].seg = seg[i];
+    if (what & B2SET_BUFFERS) {
+        makeiallox();
+        makemacbuff();                  /* fixed (#336; #1176: the notice) */
+    }
+    if (what & B2SET_RESIDENTS)
+        loadres();
+    return nomemstatus();
+}
+
+WORD b2_libmaxs(struct b2 *h)
+{
+    (void)h;
+    return nummaxs;
+}
+
+/* the n-th library with a maximum, NULL: none (blitz2.s:15713 maxit,
+   .ugw of menu4c) */
+static struct blitzlib *libmaxat(WORD n)
+{
+    struct blitzlib *l;
+
+    for (l = firstlib; l; l = l->next)
+        if (LIBMAX_SHIFT(l) && --n < 0)
+            break;
+    return l;
+}
+
+const char *b2_libmax(struct b2 *h, WORD n, UWORD *max)
+{
+    struct blitzlib *l = libmaxat(n);
+
+    (void)h;
+    if (!l)
+        return NULL;
+    *max = (UWORD)LIBMAX_COUNT(l);
+    return (const char *)l + L_(LIBMAX_E(l) - 26);      /* token offset */
+}
+
+void b2_setlibmax(struct b2 *h, WORD n, UWORD max)
+{
+    struct blitzlib *l = libmaxat(n);
+
+    (void)h;
+    if (l)
+        LIBMAX_COUNT(l) = (WORD)max;
+}
+
+/* resat=top gad: the top visible resident */
+static struct b2resident *resat = optsedit.residents;   /* 14681 */
+
+/* optsedit to the gadgets, before the requester opens */
 static void optstogads(void)
 {
     int i;
 
-    optreqga9.Flags = (optreqga9.Flags & 0xff00) | b2opts.icon;
-    optreqga10.Flags = b2opts.runerrors;
-    optreqga15.Flags = b2opts.smallest;
-    optreqga16.Flags = b2opts.debuginfo;
+    optreqga9.Flags = (optreqga9.Flags & 0xff00) | optsedit.icon;
+    optreqga10.Flags = optsedit.runerrors;
+    optreqga15.Flags = optsedit.smallest;
+    optreqga16.Flags = optsedit.debuginfo;
     /* MAKE INT GADS! */
     for (i = 0; i < B2BUF_COUNT; i++) {
-        bufsg[i]->LongInt = b2opts.bufsize[i];
-        makelong(bufsg[i]->Buffer, b2opts.bufsize[i]);
+        bufsg[i]->LongInt = optsedit.bufsize[i];
+        makelong(bufsg[i]->Buffer, optsedit.bufsize[i]);
     }
 }
 
-/* the gadgets to the options, when the requester has closed */
+/* the gadgets to optsedit, when the requester has closed */
 static void optsfromgads(void)
 {
     int i;
 
-    b2opts.icon = (UBYTE)optreqga9.Flags;
-    b2opts.runerrors = optreqga10.Flags;
-    b2opts.smallest = optreqga15.Flags;
-    b2opts.debuginfo = optreqga16.Flags;
+    optsedit.icon = (UBYTE)optreqga9.Flags;
+    optsedit.runerrors = optreqga10.Flags;
+    optsedit.smallest = optreqga15.Flags;
+    optsedit.debuginfo = optreqga16.Flags;
     for (i = 0; i < B2BUF_COUNT; i++)
-        b2opts.bufsize[i] = bufsg[i]->LongInt;
+        optsedit.bufsize[i] = bufsg[i]->LongInt;
+}
+
+/* a requester has ended and not with CANCEL: optsedit becomes the options;
+   what: B2SET_*.  Out of memory stays pending for b2_menu's status */
+static void optsapply(UWORD what)
+{
+    if (b2_setoptions(menuinst, &optsedit, what) == B2_NOMEM)
+        nomemnote();
 }
 
 /* blitz2.s:15456 menu4 - options requester */
 void b2menu4(void)
 {
-    optsnap(1);
+    optsedit = *b2_options(menuinst);
     optstogads();
     menu4c();                           /* falls through into menu4c */
 }
@@ -1602,7 +1672,6 @@ void menu4c(void)
     WORD allchg = 0;                    /* 15341: alloc change */
     WORD maxat = 0;                     /* 14867: top row of the maximums */
     BOOL gad;
-    struct blitzlib *l;
     struct StringInfo *sinfo;
 
     makemax(maxat);
@@ -1639,19 +1708,12 @@ igot:
             /* .ugw: next input first (ungadget etc), then store the value
                (low word of LongInt, asm optreqla54-6) and handle that input */
             gad = ed_getinput(&gadget);
-            for (l = firstlib; l; l = l->next) {
-                if (!LIBMAX_SHIFT(l))
-                    continue;
-                if (--maxnum < 0) {
-                    LIBMAX_COUNT(l) = (WORD)sinfo->LongInt;
-                    break;
-                }
-            }
+            b2_setlibmax(menuinst, maxnum, (UWORD)sinfo->LongInt);
             goto igot;
         }
         if (gadget == 10) {
             if (optreqga10.Flags & GFLG_SELECTED)
-                runerropts();
+                runerropts(&optsedit);
             continue;
         }
         if (gadget == 23 || gadget == 24) {
@@ -1669,35 +1731,17 @@ igot:
         }
         if ((UWORD)gadget < 17 || (UWORD)gadget > 20)
             continue;
-        if (gadget == 20) {
-            menu4canc();
-            return;
-        }
-        optsfromgads();
-        optsdone(gadget, allchg, reschg);
-        return;
+        break;
     }
-}
-
-/* blitz2.s:15592 optsdone */
-void optsdone(UWORD gadget, WORD allchg, WORD reschg)
-{
-    if (allchg) {
-        makeiallox();
-        makemacbuff();                  /* fixed (#336; #1176: the notice) */
-    }
-    if (reschg)
-        loadres();
+    if (gadget == 20)
+        return;                         /* 15612 menu4canc - cancel */
+    optsfromgads();
+    /* 15592 optsdone */
+    optsapply((allchg ? B2SET_BUFFERS : 0) | (reschg ? B2SET_RESIDENTS : 0));
     if (gadget == 18)
         menu0();                        /* jmp menu0 */
     else if (gadget == 19)
-        b2menu1();                        /* jmp menu1 */
-}
-
-/* blitz2.s:15612 menu4canc - cancel */
-void menu4canc(void)
-{
-    optsnap(0);
+        b2menu1();                      /* jmp menu1 */
 }
 
 /* blitz2.s:15627 newres */
@@ -1719,10 +1763,10 @@ void makeres(void)
     optreqga23.Flags &= ~GFLG_DISABLED;
     optreqga24.Flags &= ~GFLG_DISABLED;
     optreqsgz.Buffer = (UBYTE *)resat->name;
-    if (resat == resbuff)
+    if (resat == optsedit.residents)
         optreqga23.Flags |= GFLG_DISABLED;
     optreqsgy.Buffer = (UBYTE *)resat[1].name;
-    if (&resat[1] == &resbuff[7])
+    if (&resat[1] == &optsedit.residents[7])
         optreqga24.Flags |= GFLG_DISABLED;
 }
 
@@ -1742,19 +1786,19 @@ void makemax(WORD maxat)
     num = maxat;
     if (num == 0)
         optreqga21.Flags |= GFLG_DISABLED;      /* no up arrow */
-    if ((UWORD)num >= (UWORD)nummaxs)
+    if ((UWORD)num >= (UWORD)b2_libmaxs(menuinst))
         goto nsec;
     optreqga7.Flags &= ~GFLG_DISABLED;          /* .doit */
     optreqga25.Flags &= ~GFLG_DISABLED;
     maxit(maxat, optreqla108, optreqla54);
     num = maxat + 1;
-    if (num == nummaxs)
+    if (num == b2_libmaxs(menuinst))
         goto nsec;
     optreqga8.Flags &= ~GFLG_DISABLED;
     optreqga26.Flags &= ~GFLG_DISABLED;
     maxit(maxat + 1, optreqla109, optreqla55);
     num = maxat + 2;
-    if ((UWORD)num >= (UWORD)nummaxs)
+    if ((UWORD)num >= (UWORD)b2_libmaxs(menuinst))
         goto ndown;
     return;
 nsec:
@@ -1768,23 +1812,16 @@ ndown:
    (no NUL) to label, maximum (makelong) to num */
 void maxit(WORD which, UBYTE *label, UBYTE *num)
 {
-    struct blitzlib *l;
-    const UBYTE *name;
+    UWORD max;
+    const char *name = b2_libmax(menuinst, which, &max);
 
-    for (l = firstlib; ; l = l->next) {
-        if (!l)
-            return;     /* DIFF: asm walks on through address 0 (cannot
-                           happen, makemax checks nummaxs) */
-        if (!LIBMAX_SHIFT(l))
-            continue;
-        if (--which < 0)
-            break;
-    }
-    name = (const UBYTE *)l + L_(LIBMAX_E(l) - 26); /* token offset */
+    if (!name)
+        return;         /* DIFF: asm walks on through address 0 (cannot
+                           happen, makemax checks b2_libmaxs) */
     while ((*label++ = *name++))
         ;
     label[-1] = 's';
-    makelong(num, (UWORD)LIBMAX_COUNT(l));
+    makelong(num, max);
 }
 
 /* options.src optreqprep - chip mem copy of the arrow images.
@@ -1931,19 +1968,18 @@ void menu9(void)
 {
     WORD gadget;
 
-    memcpy(namebuff, b2opts.cliarg, 128);
+    optsedit = *b2_options(menuinst);
     if (!ed_openreq(&argreq))   /* fixed (#1008): could not, TED's alert */
         return;
     ed_actgad(&argreqga1);
     for (;;) {
         if (!ed_getinput(&gadget))
             continue;
-        if (gadget == 1 || gadget == 2)
-            return;
-        if (gadget == 3) {
-            /* cancel */
-            memcpy(b2opts.cliarg, namebuff, 128);
+        if (gadget == 1 || gadget == 2) {
+            optsapply(0);
             return;
         }
+        if (gadget == 3)
+            return;                     /* cancel */
     }
 }

@@ -194,6 +194,10 @@ static struct token *const tokfirst = (struct token *)&tokimg;
    (chunk 10), b2api.h.  Dispatch table menuadds (741) is static in
    main.c. */
 
+/* the instance b2_menu was called with, for the requesters' calls of
+   b2api.h (the menu's routines have no parameters) */
+extern struct b2 *menuinst;
+
 /* ============================================= object-code templates */
 
 /* 914-1254 `objects`: writable copy of the original bytes (verified against
