@@ -1,7 +1,7 @@
 # Spec Delta
 
 ## Purpose
-Defines which procedures blitz2 and blitz2-ab3 leave out of a program compiled as small code, which ones they always keep because removing them could be observed, and when the optimizer runs.
+Defines which procedures blitz2 leaves out of a program compiled as small code, which ones they always keep because removing them could be observed, and when the optimizer runs.
 
 ## ADDED Requirements
 
@@ -30,10 +30,6 @@ The compiler SHALL apply the optimizer exactly when it makes small code today, a
 #### Scenario: Create Executable
 - **WHEN** the same program is saved with "Create Executable"
 - **THEN** `dbg{}` is not in the executable
-
-#### Scenario: The AB3 header key
-- **WHEN** an AB3 source has `FuncOptimize = 0` in its header and is compiled as small code
-- **THEN** the unreachable procedures are left out all the same
 
 ### Requirement: Observable procedures are kept
 The compiler SHALL keep a procedure, reachable or not, when leaving it out could change what the program does or whether it compiles. That is a procedure that:

@@ -73,11 +73,7 @@ The LHA archive SHALL additionally hold the drawer `Blitz2/Extras/` with the RWE
 - **THEN** it is English and names the version, the two disks and what each holds, the `Blitz2:` assign (the only one the programs need; `Assign Blitz2: BB2C:` for the floppy), that a compile reads `Blitz2:` (with one drive AmigaOS asks for the work disk at every compile), how to run `blitz2-compiler` from the Extras disk or after copying it, the requirements as the release checks measured them, the address of the sources of this version and of the documentation, how to install (the drawer, `Install`, `Install-Shell`), the LHA's drawer `Extras`, the drawer `Examples` with the port's own examples, and what the release does not contain (online help, the original examples, the AB3 mode)
 
 ### Requirement: What the packages leave out
-The packages SHALL not contain `blitz2-ab3`, `ab3cli`, `tedstub-c`, an AB3 or other library variant outside `Blitz2/Extras/`, a test library, the online help (`help`, `help.dat`), the original examples (of the Blitz Basic 2 disks or the CD; the drawer `Examples` holds only examples written for the port) or a Commodore program (the Installer).
-
-#### Scenario: Nothing of AB3
-- **WHEN** the list of files of a package is read
-- **THEN** it has no `blitz2-ab3`, `ab3cli` and no AB3 library variant
+The packages SHALL not contain `tedstub-c`, a library variant outside `Blitz2/Extras/`, a test library, the online help (`help`, `help.dat`), the original examples (of the Blitz Basic 2 disks or the CD; the drawer `Examples` holds only examples written for the port) or a Commodore program (the Installer).
 
 #### Scenario: Nothing of the CD
 - **WHEN** the list of files of a package is read

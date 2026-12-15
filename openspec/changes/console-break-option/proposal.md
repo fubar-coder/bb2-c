@@ -1,5 +1,7 @@
 # Proposal
 
+Rests on blitz2-ab3, which the change temporary-ab3-mode-removal removed; to be re-planned on blitz2-compiler before its work starts.
+
 ## Why
 
 Since #43 (R11), a program compiled with runtime error checking ends at its next console `Print`, `NPrint`, `Edit$` or `Edit` after Ctrl-C ("***Break", return code 20), as a C program on AmigaOS does. The check lives in the error check entries of printlib and editlib (`printctrlc`, `editctrlc`, `libs/acidlibs/printlib.c:1126`, `editlib.c:394`), which jump to inputoutputlib's `ctrlcout`/`ctrlcin` (`inputoutputlib.c:395-440`) and runerrlib's `ctrlcend` ($C321). None of it is in a program compiled without runtime error checking (the error check area is not linked; `asmlibs.c:926`, `compile.c:787-797`): a release executable never reacts to Ctrl-C (regression test `tests/bug-orig/regression/rundebuglib-ctrlc-no-runerrs`).

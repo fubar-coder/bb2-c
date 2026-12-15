@@ -8,7 +8,7 @@ The decisions are the user's, in the round `strings` (`~/.local/share/bb2-c-work
 
 ## What Changes
 
-In blitz2, BB2 and AB3 mode (D-058):
+In blitz2:
 
 - `Asc("literal")` is the constant code of its first character; `Asc("")` is -1, the library's value.
 - `Len("literal")` is the constant length.
@@ -38,6 +38,6 @@ In blitz2, BB2 and AB3 mode (D-058):
 
 - Code: `programs/blitz2/src/` (the expression tree: a call node of `Asc`, `Len` or `Chr$` with a constant argument, and a `+` of two literal nodes, replaced by a literal or constant node before code is written; `exprtree.c`, `eval.c`, the intrinsics).
 - Results (rule 3): the executables of every program with one of these forms; a library that is then no longer used by a program (for example stringfunclib when `Chr$` was its only use) is no longer linked into it. Named with `-DPREV_INTENDED`.
-- Tests: `tests/blitz2` and `tests/ab3/cli` for each form, with the edge values (`Asc("")`, `Chr$(0)`, `Chr$(255)`, `Chr$(256)`, `Chr$(-1)`, a `#` constant, bytes from `$80`, an AB3 escape inside a folded chain); a host model of the folded values against the library's; bench loops in `tests/perf/bench/bstr.bas` for `Asc("a")` and `If k$=Chr$(13)`.
+- Tests: `tests/blitz2` for each form, with the edge values (`Asc("")`, `Chr$(0)`, `Chr$(255)`, `Chr$(256)`, `Chr$(-1)`, a `#` constant, bytes from `$80`, a literal character inside a folded chain); a host model of the folded values against the library's; bench loops in `tests/perf/bench/bstr.bas` for `Asc("a")` and `If k$=Chr$(13)`.
 - Depends on `string-direct-paths` for the gain of folded strings in assignments and comparisons; the folding itself does not need it.
 - Not an original bug: no bug-orig test, no `fixed`/`fixed-orig` key.

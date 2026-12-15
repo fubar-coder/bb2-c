@@ -2,9 +2,9 @@
 
 ## Context
 
-Since the expression tree (#1180, `docs/blitz2/expression-tree.md`) blitz2 builds a whole expression before writing its code. A string literal is a leaf (`ELK_STRING`) whose text is written to the literal area when it is read (`pokedata1`: length long, bytes, pad to even); a library function is a call node (`CLK_LIB`) whose library is used (`calluse`, linked into the program) right after its lookup; `Len` and `Asc` are intrinsics on that node (`compiler/intrinsics`). `Chr$` is an inline routine of stringfunclib (`MOVE.b d0,(a3)+:MOVEQ #1,d0`, `libs/acidlibs/stringfunclib.c`): its character is the low byte of the value. `Asc` gives the first character (0 to 255) or -1 for an empty string. In AB3 mode the same functions come from AmiBlitz3's binary stringfunclib.
+Since the expression tree (#1180, `docs/blitz2/expression-tree.md`) blitz2 builds a whole expression before writing its code. A string literal is a leaf (`ELK_STRING`) whose text is written to the literal area when it is read (`pokedata1`: length long, bytes, pad to even); a library function is a call node (`CLK_LIB`) whose library is used (`calluse`, linked into the program) right after its lookup; `Len` and `Asc` are intrinsics on that node (`compiler/intrinsics`). `Chr$` is an inline routine of stringfunclib (`MOVE.b d0,(a3)+:MOVEQ #1,d0`, `libs/acidlibs/stringfunclib.c`): its character is the low byte of the value. `Asc` gives the first character (0 to 255) or -1 for an empty string.
 
-The decisions are the user's (round `strings`, entry "Change 2: constant folding of strings"); D-058 for both modes.
+The decisions are the user's (round `strings`, entry "Change 2: constant folding of strings").
 
 ## Goals / Non-Goals
 
@@ -31,11 +31,10 @@ The call node used its library at the lookup (`calluse`). A fold removes the cal
 - `Chr$(v)`: the low byte of the value (`v & $FF`), for every constant, negative ones included. `Chr$(0)` is a one-byte string with the byte 0.
 - `Asc("")` is -1; `Asc` of a byte from `$80` is 128 to 255 (unsigned).
 - A Quick or Float constant as the argument of `Chr$` is converted as the library call converts it today (the same conversion code path the compiler would emit), so the folded value is the run-time value.
-- In AB3 mode the values are the port's (D-058); a difference to AmiBlitz3's stringfunclib, if the host model finds one, is named in `docs/ab3/variant.md`.
 
 ### 5. Escapes and literal characters
 
-AmiBlitz3's escapes (`ext_strescape`) and the literal characters (`$90 cc`, `editor/literal-characters`) are resolved when the literal is read; the fold works on the bytes, so a folded chain holds the same bytes the run-time concatenation would have built.
+The literal characters (`$90 cc`, `editor/literal-characters`) are resolved when the literal is read; the fold works on the bytes, so a folded chain holds the same bytes the run-time concatenation would have built.
 
 ## Risks / Trade-offs
 
