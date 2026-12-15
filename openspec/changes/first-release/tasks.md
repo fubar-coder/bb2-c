@@ -59,7 +59,7 @@ suffice.
 
 ## 6. Tag and release (integration)
 
-- [ ] 6.1 The steps of `docs/release.md` on the commit that is tagged (no separate release commit): every check passes on exactly that commit, the licence inventory (1.4) is clean and the manual smoke check (5.1) done; then the user tags it, the release notes are completed (summary of the checks, the packages' SHA-256) and the user publishes them with `gh release create`. Verify: the acceptance logs and the `ctest --preset release` summary named in the coordinator's report to the user; the packages' SHA-256 in the published notes.
+- [x] 6.1 The steps of `docs/release.md` on the commit that is tagged (no separate release commit): every check passes on exactly that commit, the licence inventory (1.4) is clean and the manual smoke check (5.1) done; then the user tags it, the release notes are completed (summary of the checks, the packages' SHA-256) and the user publishes them with `gh release create`. Verify: the acceptance logs and the `ctest --preset release` summary named in the coordinator's report to the user; the packages' SHA-256 in the published notes. Done 2026-12-15: tag `v2.10-c1` on 43b6ff2d0, published; the checks in `reports/release-record.md` (`all` and `originals` ran on 1cd967a96, accepted by the user; open: #1415, #1416).
 
 ## 7. Examples
 
