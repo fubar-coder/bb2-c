@@ -119,7 +119,7 @@ void dorunerrson(UWORD c)
     (void)c;
     /* sne debugga: high byte only */
     debugga = (debugga & 0x00ff) |
-              ((optreqga10.Flags & GFLG_SELECTED) ? 0xff00 : 0);
+              ((b2opts.runerrors & B2OPT_ON) ? 0xff00 : 0);
 }
 
 /* blitz2.s:3300 dorunerrsoff */
@@ -870,7 +870,7 @@ void freeallox(void)
    editor: b2_loadxtra, b2_menu for optsdone).  The next change of the
    options tries again; at the start there is no old buffer and blitz2
    gives up. */
-#define MACROMIN 8192                   /* blitz2.s optreqsg5's default */
+#define MACROMIN 8192                   /* the Macro Buffer's default */
 
 BOOL makemacbuff(void)
 {
@@ -1340,7 +1340,7 @@ void checkclash(struct node *first, UWORD nameoff)
 /* blitz2.s:4473 freeres2 */
 void freeres2(void)
 {
-    struct resentry *res = resbuff;
+    struct b2resident *res = resbuff;
     BPTR seg;
     int i;
 
@@ -1550,7 +1550,7 @@ static void checkconstclash(void)
 void loadres(void)
 {
     jmp_buf jb, *olderr = errjmp;
-    struct resentry * volatile res;
+    struct b2resident * volatile res;
     volatile int i;
     UBYTE *p;
     BPTR seg;
@@ -1603,24 +1603,21 @@ void loadres(void)
 /* blitz2.s:4577 runerropts */
 void runerropts(void)
 {
-    UWORD save[7];
+    UWORD warnings = b2opts.warnings;
     WORD id;
 
-    save[0] = optreq2ga1.Flags;
-    save[1] = optreq2ga2.Flags;
-    save[2] = optreq2ga3.Flags;
-    save[3] = optreq2ga4.Flags;
-    save[4] = warnopt;                  /* the asm: optreq2ga5.Flags */
-    save[5] = optreq2ga6.Flags;
-    save[6] = optreq2ga7.Flags;
-    warnopt_text();
+    optreq2ga1.Flags = b2opts.autorun;
+    optreq2ga2.Flags = b2opts.intcheck;
+    optreq2ga3.Flags = b2opts.asmcheck;
+    optreq2ga4.Flags = b2opts.ovfcheck;
+    warnopt_text(warnings);
     if (!ed_openreq(&optreq2))  /* Fixed (#1008): could not, TED's alert */
         return;
     for (;;) {
         if (!ed_getinput(&id))          /* getinput */
             continue;
         if (id == 5) {                  /* the warnings button: step it */
-            warnopt_step();
+            warnings = warnopt_step(warnings);
             ed_refgads(&optreq2ga5, 1);
             continue;
         }
@@ -1628,16 +1625,13 @@ void runerropts(void)
             continue;
         break;
     }
-    if (id == 8)
-        return;
-    /* cancel */
-    optreq2ga7.Flags = save[6];
-    optreq2ga6.Flags = save[5];
-    warnopt = save[4];
-    optreq2ga4.Flags = save[3];
-    optreq2ga3.Flags = save[2];
-    optreq2ga2.Flags = save[1];
-    optreq2ga1.Flags = save[0];
+    if (id != 8)
+        return;                         /* cancel: the options stay */
+    b2opts.autorun = optreq2ga1.Flags;
+    b2opts.intcheck = optreq2ga2.Flags;
+    b2opts.asmcheck = optreq2ga3.Flags;
+    b2opts.ovfcheck = optreq2ga4.Flags;
+    b2opts.warnings = warnings;
 }
 
 /* =========================================================== assembler */

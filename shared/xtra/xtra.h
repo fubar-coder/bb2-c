@@ -77,7 +77,7 @@ enum xtra_switch {
     XTRA_SW_INTERRUPT_CHECK,    /* +18 optreq2ga2, AB3 InterruptCheck */
     XTRA_SW_ASSEMBLER_CHECK,    /* +20 optreq2ga3, AB3 AssemblerCheck */
     XTRA_SW_OVERFLOW_CHECK,     /* +22 optreq2ga4, AB3 OverflowCheck */
-    XTRA_SW_WARNINGS,           /* +24 the warnings (blitz2 warnopt, in
+    XTRA_SW_WARNINGS,           /* +24 the warnings (b2options.warnings, in
                                    place of optreq2ga5): XTRA_ON on,
                                    0 off, XTRA_WARN_ERRORS errors */
     XTRA_SW_DEFAULT_INTERRUPT,  /* +26 optreq2ga6 */

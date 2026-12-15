@@ -420,7 +420,7 @@ msg, detail)` (`parse.c`) beside `err`. Every warning has a number
 `shared/cmdline/cmdline.h`: `resclash`, a constant of the residents with
 two values, `stmts.c checkconstclash`; the type warnings below). `warnsets` gives
 the enabled warnings and the ones that are errors: from the editor's
-setting `warnopt` (`.xtra` word +24: off, on, errors; the button
+setting `b2opts.warnings` (`.xtra` word +24: off, on, errors; the button
 "WARNINGS:" of the second options requester, `runerropts`, steps it
 off -> on -> errors), changed by `msg_warnsets` (the `-w`/`-werr` lists
 of a `blitz2-compiler` command line run); a disabled warning is never an
@@ -473,7 +473,7 @@ compiled** (the object buffer contains absolute addresses, 5.2).
 (`blitz2.s:1683`).
 
 **Debugger** [S, lib part from libs/acidlibs]: if the option "Runtime Errors"
-(`optreqga10`, internally `debugga`) is on, `dopass` additionally links in:
+(`b2opts.runerrors`, internally `debugga`) is on, `dopass` additionally links in:
 
 | Target | Libs | Function |
 |---|---|---|

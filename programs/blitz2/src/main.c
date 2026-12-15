@@ -500,6 +500,7 @@ struct b2 *b2_create(ULONG stack)
     if (h->exists)
         return NULL;
     b2us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
+    optsdefault();
     stackfuck = stack;
     h->stage = ST_FAIL0;
     h->veropen = FALSE;
@@ -903,7 +904,6 @@ void dloaderr(void)
 }
 
 static char xtext[] = "Name of Executable to create";  /* 1550 */
-FAR_BSS char xpathname[384];            /* 1552 xpath, 1553 xname (see main.h) */
 char *execname;                         /* 1554 */
 
 /* blitz2.s:1556 menu1 - compile/save */
@@ -917,12 +917,12 @@ void b2menu1(void)
     /* O.K.... Now to create it */
     execname = name;
     makeexec = -1;
-    saved = optreqga15.Flags;
-    optreqga15.Flags |= GFLG_SELECTED;  /* make small! (bset #7,+13) */
+    saved = b2opts.smallest;
+    b2opts.smallest |= B2OPT_ON;        /* make small! (bset #7,+13) */
     compile();
     if (!anyerrs)
         savefile();
-    optreqga15.Flags = saved;
+    b2opts.smallest = saved;
 }
 
 WORD closeed;                           /* 1584 */
@@ -1085,7 +1085,7 @@ static RUNPROG_SAVEDS void runtheprog(void)
     /* @1713 */
     r.d[2] = stackfuck;
     r.d[7] = 0x624c745aUL;              /* 'bLtZ' force cli-type run */
-    r.a[0] = (ULONG)argreqla8;          /* cli arguement */
+    r.a[0] = (ULONG)b2opts.cliarg;      /* cli arguement */
     r.a[1] = pcat;
     r.a[6] = (ULONG)SysBase;            /* asm: a6 = exec after calcvbr */
     /* runthing (1718): Run the thing! */

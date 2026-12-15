@@ -393,10 +393,8 @@ extern UWORD b2numlines;                /* 1284 */
 extern struct ifnode *firstif;        /* 1286 */
 
 extern BPTR dseg;                     /* 1485 debugger seglist */
-extern FAR_BSS char xpathname[384];   /* 1552 xpath + 1553 xname: one block,
-                                         loadxtra/savextra transfer both at once */
-#define xpath (xpathname)              /* 1552 exe requester path (192) */
-#define xname (xpathname + 192)        /* 1553 exe requester name (192) */
+#define xpath (b2opts.exepath)         /* 1552 exe requester path (192) */
+#define xname (b2opts.exename)         /* 1553 exe requester name (192) */
 extern char *execname;                /* 1554 exe name (from ezfreq) */
 extern WORD closeed;                  /* 1584 CloseEd */
 extern WORD nocli;                    /* 1585 NoCli */
@@ -439,7 +437,7 @@ void frlibslist(void);     /* 1898 free libslist */
 /* run program (menu10): CreateProc(procname, 0, BPTR of a static long
    aligned fake segment {0, 0, jmp.l runtheprog}, stackfuck) - plain data in
    main.c, no extra asm.  runtheprog (child process) calls the generated
-   code via callregs (d2=stackfuck, d7='bLtZ', a0=argreqla8, fn=pcat).
+   code via callregs (d2=stackfuck, d7='bLtZ', a0=b2opts.cliarg, fn=pcat).
    Globals shared with the child: stopit, panictask, tasklock (volatile). */
 
 /* =============================================== asmmac checkers (asmit) */

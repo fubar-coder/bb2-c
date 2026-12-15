@@ -300,7 +300,7 @@ void savefile(void)
     }
 
     /* @6889 .skip: debug info */
-    if (optreqga16.Flags & GFLG_SELECTED) {
+    if (b2opts.debuginfo & B2OPT_ON) {
         struct label *l;
         mywrite(fh, (APTR)&sysdebug, 4);
         for (l = firstlabel; l; l = l->next) {
@@ -336,7 +336,7 @@ void savefile(void)
     mywrite(fh, tstdone, 4);
     Close(fh);
 
-    if (optreqga9.Flags & GFLG_SELECTED) {
+    if (b2opts.icon & B2OPT_ON) {
         /* OK, create an icon for the object code! */
         char *ext = execname + strlen(execname);
         char *end = ext;                    /* to later null out! */
@@ -669,8 +669,8 @@ B2STATUS nomemstatus(void)
 /* warnings (parse.h; change compiler-warnings, design D1/D2) */
 void warnsets(ULONG *enabled, ULONG *errors)
 {
-    *enabled = (warnopt & WARNOPT_ON) ? W_ALL : 0;
-    *errors = (warnopt & WARNOPT_ERRORS) == WARNOPT_ERRORS ? W_ALL : 0;
+    *enabled = (b2opts.warnings & WARNOPT_ON) ? W_ALL : 0;
+    *errors = (b2opts.warnings & WARNOPT_ERRORS) == WARNOPT_ERRORS ? W_ALL : 0;
     msg_warnsets(enabled, errors);
     *errors &= *enabled;
 }
