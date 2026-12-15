@@ -106,8 +106,8 @@ A source does not store the name `Print`. It stores "command 1 of library
   ([blitz2 internals](/docs/blitz2-internals/)).
 * **Sources of AmiBlitz3 use other numbers.** AmiBlitz3 renumbered many
   libraries and added a great many commands, so a tokenised AmiBlitz3
-  source means something else to blitz2. This is why AB3 mode uses
-  AmiBlitz3's own token list ([AB3 mode](/docs/ab3-mode/)).
+  source means something else to blitz2
+  ([Make a tokenised source readable](/docs/how-to/readable-source/#amiblitz-2-and-amiblitz3-sources)).
 
 ## Text sources
 

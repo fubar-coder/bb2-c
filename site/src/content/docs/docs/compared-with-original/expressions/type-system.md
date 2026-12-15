@@ -51,9 +51,9 @@ and how the compiler applies them in
 [From source to executable](/docs/how-blitz2-works/compiling/#the-type-of-an-expression).
 Each section below has a program to copy; its comments give the output
 of the original, blitz2 1.95 built from its published source with the
-libraries of the Blitz Basic 2 CD, recorded in an emulator, and the port's output, which the project's tests check. AB3
-mode computes expressions in the same way as BB2 mode; AmiBlitz3 itself
-keeps the original's rule.
+libraries of the Blitz Basic 2 CD, recorded in an emulator, and the
+port's output, which the project's tests check. AmiBlitz3 keeps the
+original's rule.
 
 What these rules change in a program, in short examples:
 [Type system changes](/docs/compared-with-original/expressions/type-system-changes/).
@@ -355,9 +355,6 @@ NPrint -7 Mod 3                ; original: 2     port: 2
 NPrint 7 Mod -3                ; original: 1     port: -2
 NPrint -7 Mod -3               ; original: -4    port: -1
 ```
-
-In AB3 mode, a `Mod` of two whole numbers calls AmiBlitz3's library and
-keeps its results, which are the original's (`7 Mod -3` is 1).
 
 The original also computed `Mod` of these operands on their whole parts
 and lost the fraction of the remainder. The port computes it exactly:

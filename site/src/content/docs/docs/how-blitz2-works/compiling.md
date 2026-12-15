@@ -315,9 +315,7 @@ Around the hunk the file has what AmigaOS needs to load it: the header
 in front, and behind the code the table of every place that holds an
 address, which AmigaOS corrects when it loads the program. With the
 option **Create Debug Info for Executable Files** on, the names of the
-labels follow as symbols for a debugger. In AB3 mode the directives
-`BSS` and `Chip` can add a hunk of their own each
-([Directives](/docs/ab3-compared/directives/)).
+labels follow as symbols for a debugger.
 
 ## One pass, one block, one hunk
 

@@ -72,7 +72,7 @@ from (`cmake --preset amiga -DBLITZ2_PREV=<that commit>`), no
 
 ## 8. Site (opus; site-writer)
 
-- [ ] 8.1 Delete `site/src/content/docs/docs/ab3-mode/`, `ab3-compared/`, `how-to/ab3-from-the-shell.mdx` and their lines of `site/tests/urls/hugo.txt` (`:13-21`, `:295`); edit the other 33 pages and `site/data/fixoverview.yaml` per mention (design D9), with no history notes and no note that AB3 mode was removed. Verify: `ctest --preset site` passes (link and URL tests); `git grep -n -i 'ab3\|amiblitz3' -- site ':!site/node_modules' ':!site/dist'` lists only kept references.
+- [x] 8.1 Delete `site/src/content/docs/docs/ab3-mode/`, `ab3-compared/`, `how-to/ab3-from-the-shell.mdx` and their lines of `site/tests/urls/hugo.txt` (`:13-21`, `:295`); edit the other 33 pages and `site/data/fixoverview.yaml` per mention (design D9), with no history notes and no note that AB3 mode was removed. Verify: `ctest --preset site` passes (link and URL tests); `git grep -n -i 'ab3\|amiblitz3' -- site ':!site/node_modules' ':!site/dist'` lists only kept references.
 
 ## 9. CLAUDE.md and the agent definitions (sonnet; wording of Q5, approved)
 

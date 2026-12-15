@@ -84,8 +84,7 @@ Some details:
   both ways can put its `Stop` between `CNIF #__debug` and `CEND`.
 
 The name and the values are those of AmiBlitz3, so a source that uses
-`#__debug` means the same with both. AB3 mode, which is suspended, knows
-it as well ([AB3 mode](/docs/ab3-mode/)).
+`#__debug` means the same with both.
 
 ## Faster Int, Frac, Len and Asc
 
@@ -113,10 +112,6 @@ Everything else is compiled with the call, as before:
 * `Len` and `Asc` of an expression (`Len(a$+b$)`), of a function
   (`Len(Left$(a$,2))`), of a literal, of an array element or of a field
   of a NewType.
-
-In AB3 mode `Frac`, `Len` and `Asc` stay library calls too,
-because AmiBlitz3's libraries are different; `Int` is inline there as
-well.
 
 ## Short branches in inline assembler
 
@@ -160,9 +155,6 @@ the port reports "Illegal Displacement". Use `.w`, or no size, for a
 word branch. Of the sources on the Blitz Basic 2 CD, one library source
 uses `Bcc.b`; all its branches are in range.
 
-In [AB3 mode](/docs/ab3-mode/) the branches stay word
-branches whatever their size, as in AmiBlitz3.
-
 ## Animations of every interleave in LoadShape
 
 An IFF ANIM file stores each frame as the differences from an earlier
@@ -184,8 +176,6 @@ loads as before.
 
 The command reference describes `LoadShape` with its limits
 ([shapeslib](/docs/libraries/commands/shapeslib/#loadshape)).
-In [AB3 mode](/docs/ab3-mode/) a program uses
-AmiBlitz3's libraries, and with them AmiBlitz3's `LoadShape`.
 
 ## Windows in the Workbench's colours
 
@@ -235,8 +225,6 @@ the original's sequence; the `*` operator keeps the port's products.
 
 The command reference describes both
 ([bb2mullib](/docs/libraries/commands/bb2mullib/)).
-In [AB3 mode](/docs/ab3-mode/) a program uses AmiBlitz3's libraries,
-which have no `bb2mullib`.
 
 ## The editor {#the-editor}
 
