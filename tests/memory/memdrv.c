@@ -183,7 +183,9 @@ static int msgsout(void)
     return 1;
 }
 
-/* IBase locked: the program's screen */
+/* IBase locked: the program's screen.  Never the Workbench screen: after a
+   cold boot it can open after memdrv's start, so that it is not in oldscr,
+   and have a backdrop window for a moment. */
 static struct Screen *findscr(void)
 {
     struct Screen *s;
@@ -191,7 +193,7 @@ static struct Screen *findscr(void)
     int i;
     for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen) {
         for (i = 0; i < noldscr && oldscr[i] != s; i++) ;
-        if (i < noldscr) continue;
+        if (i < noldscr || (s->Flags & SCREENTYPE) == WBENCHSCREEN) continue;
         for (w = s->FirstWindow; w; w = w->NextWindow)
             if (w->Flags & BACKDROP) return s;
     }
