@@ -2,8 +2,8 @@
  * compilerlib - system library 64030 ($D600-$D61B), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
- * loadlibs) and links it first in its library list in both modes,
- * whatever library set it loads (BB2's acidlibs, the CD's, AmiBlitz3's);
+ * loadlibs) and links it first in its library list,
+ * whatever library set it loads (BB2's acidlibs, the CD's);
  * a program that uses none of its routines gets nothing of it.
  *
  * The routines of a Quick under a Long type so far (#1178,

@@ -76,10 +76,6 @@ Nothing is installed on the Workbench besides `S:User-Startup` and
 `ENVARC:Sys/font.prefs` (see "What the script changes"); what a
 test needs beyond Workbench 3.1, it brings itself:
 
-* AmiBlitz3 v3.14.0 (`ab3_cli_ref`, `ab3_tokenise`) opens its
-  `ab3pft.library`: fetched with the other AmiBlitz3 files
-  (`cmake/fetch-originals.cmake`, the AmiBlitz3 repository, Apache-2.0)
-  and copied to the test's `Blitz3:Libs`, which AmiBlitz3 adds to `LIBS:`.
 * The rireqlib tests with the real `req.library` 2.8 (Aminet
   `util/libs/ReqLib28.lha`, fetched to `archive/aminet/ReqLib28/`) stage
   it as `CORPUS:libs/req.library`; `inject libs=CORPUS:libs` adds that
@@ -97,9 +93,7 @@ needed. Some results depend on the system and expect 3.1 there: the
 Kickstart version the `amiga_emulation_*` tests check (40), the
 executables of `corpus_cd`'s table that use float constants (the compiler
 evaluates them with the ROM's `mathffp.library`, whose last bit differs
-between Kickstart 3.1 and 3.2: `LINE_TORUS*`), the volume name `Ram Disk`
-and the float results of `mathtrans.library` in AmiBlitz3's test programs
-(their expect files allow both).
+between Kickstart 3.1 and 3.2: `LINE_TORUS*`) and the volume name `Ram Disk`.
 
 ## Setup from Amiga Forever 11
 

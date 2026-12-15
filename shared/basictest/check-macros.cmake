@@ -10,8 +10,7 @@
 # fails the check, naming the macro (the NewType, the field), the token
 # and the compiler.  With OUT the text is copied there if it passes (the build
 # step of the checked macro text, libs/userlibs/testlib/CMakeLists.txt).
-# SKIP_MISSING: exit 77 (skipped) if a file of a set is missing (the
-# AmiBlitz3 lists of the fetched originals).
+# SKIP_MISSING: exit 77 (skipped) if a file of a set is missing.
 cmake_minimum_required(VERSION 4.3)
 
 foreach(v BBSRC MACROS SETS)

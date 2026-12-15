@@ -8,7 +8,7 @@ its logic.
 | Tool | What it covers |
 |---|---|
 | [`blitzlib`](blitzlib/README.md) | Blitz Basic 2 library files and BigLib files (`acidlibs`, `deflibs`): join, extract, library numbers, checks of a library built from C, comparison with the original, the command table as JSON for the website |
-| [`bbsrc`](bbsrc/README.md) | Blitz Basic 2 and AmiBlitz sources without TED: the token list of a compiler, detokenising, editing lines of a tokenised source, the BB22 format, tokenising as AmiBlitz3 does |
+| [`bbsrc`](bbsrc/README.md) | Blitz Basic 2 and AmiBlitz sources without TED: the token list of a compiler, detokenising, editing lines of a tokenised source, the BB22 format |
 | [`blitzres`](blitzres/README.md) | resident files (`.res`): write one with constants, print one, its constants as Blitz source |
 | [`xtra`](xtra/README.md) | the companion settings of a source: `.xtra` files, the editor header of BB22 sources, AmiBlitz3's embedded header (read, check, convert) |
 | [`hunkcheck`](hunkcheck/README.md) | the hunks of an AmigaDOS load file the build made: bytes at offsets, layout, CODE/DATA stored whole |

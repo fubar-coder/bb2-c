@@ -1,6 +1,6 @@
 /*
  * biglib.h - BigLib files (blitz2:acidlibs, blitz2:deflibs; blitz2.s
- * loadlibgroup): for every library its length as a big-endian long and the
+ * loadlibgroup, the original's routine that loads them): for every library its length as a big-endian long and the
  * library file (an AmigaDOS load file), in order; a long 0 ends the file.
  */
 #ifndef BIGLIB_H

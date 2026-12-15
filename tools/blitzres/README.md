@@ -125,8 +125,7 @@ Messages go to stderr as `blitzres SUB: [FILE: ]message`.
 ## Callers
 
 * `create`, `source`: `libs/userlibs/rwe/residents.cmake` (the residents
-  of the RWE reference build and their sources); `create`:
-  `tests/ab3/CMakeLists.txt` (`wclash1.res`, `wclash2.res`).
+  of the RWE reference build and their sources).
 * `dump`: `tools/blitzres/check.cmake`, run by the tests `rwe_residents_cd`
   (`libs/userlibs/rwe/residents-cd.cmake`) and
   `rwe_residents_check_broken`.

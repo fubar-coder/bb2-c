@@ -161,8 +161,7 @@ allocation.
 
 **Other checks and test forms.** Every program is linked with libnix13
 and libgcc in front of libnix20 (`cmake/checklink-ks13.cmake`: it runs on
-Kickstart 1.3), the library's sources contain no AB3 code
-(`programs/blitz2/checkcore.cmake`); the launcher has checks of its own
+Kickstart 1.3), the launcher has checks of its own
 (development.md). The tests of the compiler run through `tedstub-c`;
 TED's tests start `ted` (`tests/README.md`, "TED A/B").
 
@@ -417,18 +416,18 @@ code, not tried out].
 
 **Warnings** (C port, OpenSpec change `compiler-warnings`): `warn(w,
 msg, detail)` (`parse.c`) beside `err`. Every warning has a number
-(`W_*`, `parse.h`) and a name (`ab3args_warnings`,
-`shared/ab3job/ab3job.h`: `resclash`, a constant of the residents with
+(`W_*`, `parse.h`) and a name (`cmdline_warnings`,
+`shared/cmdline/cmdline.h`: `resclash`, a constant of the residents with
 two values, `stmts.c checkconstclash`; the type warnings below). `warnsets` gives
 the enabled warnings and the ones that are errors: from the editor's
 setting `warnopt` (`.xtra` word +24: off, on, errors; the button
 "WARNINGS:" of the second options requester, `runerropts`, steps it
-off -> on -> errors), changed by `ext_warnsets` (the `-w`/`-werr` lists
+off -> on -> errors), changed by `msg_warnsets` (the `-w`/`-werr` lists
 of a `blitz2-compiler` command line run); a disabled warning is never an
 error. `warn` is silent in direct mode and for a disabled warning; for
 a warning that is an error it calls `err(msg)` (all of the above);
 otherwise it shows `Warning: MSG` through the same editor service
-`comdata+12` (in a command line run `ext_warning` prints
+`comdata+12` (in a command line run `msg_warning` prints
 `SOURCE: warning: MSG (DETAIL) [NAME]` instead and counts it: the run
 ends with return code 5 instead of 0) and returns: the compile or the
 load goes on and the executable is unchanged. The type warnings
@@ -442,7 +441,7 @@ under its progress requester; a non-blocking display is an open item,
 a compile reports (`typewarnstart`, `typewarnpass` in
 `compile`/`dopass`); a warning that is an error stops the compile at
 its place. The names of all warnings come from one list,
-`shared/ab3job/warnlist.h`.
+`shared/cmdline/warnlist.h`.
 
 ### 3.7 Run, Create Executable and debugger
 
@@ -692,7 +691,8 @@ a6 only in Amiga mode). Additionally important for linking:
 ### 4.7 Loading the libraries [S]
 
 `loadlibs` (`blitz2.s:6374`, `asmlibs.c loadlibs()`) reads at startup
-`acidlibs`, then `deflibs`, each in one piece (`loadlibgroup`), after that every
+`acidlibs`, then `deflibs`, each library of the file loaded on its own
+(`loadlibfile`; `compilerlib` is linked by `linklibgroup`), after that every
 enabled file under `userlibs/<verzeichnis>/` (`loadblitzlibs`,
 `loadalib`). `fixlibs` (6525) chains everything in `firstlib`, sets for
 normal libs `first token = lib·128+1`, links the entries and appends

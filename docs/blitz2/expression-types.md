@@ -6,7 +6,7 @@ and it has consequences when a Quick (a number with a fraction in 16.16
 format) meets a Long. The first two sections describe what the original
 does, measured with blitz2 1.95 and the CD's libraries with runtime error
 checking off (AmiBlitz3 v3.14.0 has the same code). The rest describes
-`blitz2` and `blitz2-ab3`: they type every operation by its operator and
+`blitz2`: it types every operation by its operator and
 its operands only, the destination converts the finished value, and a
 closed list of named exceptions lets the destination reach into the
 expression (spec `compiler/expression-types` and `compiler/warnings` of the
@@ -125,7 +125,7 @@ pair: D0 the low 32 bits, D1 the high ones) and computes the exact result
 there; a product or quotient is cut down to 1/65536. A 48.16 value wraps
 beyond 48 integer bits. The routines are the port's internal library
 `compilerlib` (library 64030, `libs/compilerlib`, `q48add` to `q48mulf`),
-which `blitz2` brings itself and links in both modes whatever library set it
+which `blitz2` brings itself and links whatever library set it
 loads; a program without such an operation gets nothing of it. Where
 a faster code gives the same value for every operand value, it is used: a
 `+`/`-` chain converted to a Quick, Word or Byte in 32 bits (it wraps, see
@@ -354,7 +354,7 @@ rounded at the end. A whole-valued constant as an operand of a bit operator
 takes its whole part (`rb.b=1.5 AND vb` is `1 AND vb`); one that is a Float
 is refused ([Bit operators](#bit-operators)). AmiBlitz3 v3.14.0 makes a
 constant with a point a Float as well and refuses `vb AND 2.0`, `1.5 AND vb`
-and `Data.b 1.5` (`docs/ab3/variant.md`).
+and `Data.b 1.5`.
 
 By this reading `WBSNAKE.BB2:45` of the CD computes another value than the
 original (`a1/180.0` is a Quick: 0.33332825 instead of 0.33333334); the
@@ -459,7 +459,7 @@ definition has one: after `#HIRES=$8000`, `fl=#HIRES` does not warn, after
 `#BIG=$10000`, `fl=#BIG` does, and `#M=$7FFF+1` is a pattern too (`fl=#M`
 does not warn); a `#` constant of decimal numbers only is decimal
 (`#D=40000`: `fl=#D` warns). A `#` constant of a resident (the resident does not keep how its value
-was written), of the AB3 extension and of the debugger counts as a pattern:
+was written) and of the debugger counts as a pattern:
 `fl=#HIRES` with `HIRES` () of `amigalibs.res` does not warn, a
 resident constant of `$10000` or more does.
 
@@ -1120,9 +1120,7 @@ declared deviation, kind B (the user's decision of 2026-12-07;
 `Mod` gives `a-b*floor(a/b)`: the remainder has the divisor's sign, computed
 exactly with the fractions of its operands, also for two constants. The
 original's `Mod` is modlib's, the remainder of the division towards zero
-with the divisor added when it is negative (#1197, #1198). In AB3 mode a
-`Mod` of two whole operands calls AmiBlitz3's modlib and keeps its value
-(`docs/ab3/variant.md`, as `^` keeps AmiBlitz3's library 44).
+with the divisor added when it is negative (#1197, #1198).
 
 | Expression | Value |
 |---|---|
@@ -1166,8 +1164,7 @@ the one of the general code for every operand value, with the same
 saturation, wrap and division trap (spec `compiler/fast-paths`). Each fast
 path has a host test of its sequence against the general model
 (`programs/blitz2/tests/host/test_exprarith.cpp`) and a loop of the
-benchmark (`tests/perf/budgets.txt`). Both modes have them, except where
-named.
+benchmark (`tests/perf/budgets.txt`).
 
 * **compilerlib's routines without the register save.** `qmx`, `qmw`,
   `qqmult` and `q16mod` save the registers above d1 they use; their
@@ -1199,8 +1196,7 @@ named.
   in `p5bin`); a Byte 2^0 to 2^6 and down to -2^7, a Word up to 2^14 and
   down to -2^15 but not -1 (modlib's Word Mod by -1 is kept), a Long
   +-2^0 to +-2^30 (`modpow2right`, `operate`). `Peek.b(x) Mod 256` keeps its
-  value (a Byte Mod a Word is computed in Word). In AB3 mode a Mod of two
-  whole operands keeps AmiBlitz3's modlib ([Mod](#mod)); a Quick Mod is
+  value (a Byte Mod a Word is computed in Word). A Quick Mod is
   the `andi` too.
 * **The Quick Mod by a run-time whole divisor.** `p5qmod`'s code for a
   divisor whose fraction is 0 at run time takes a lane without signs when
@@ -1281,7 +1277,7 @@ number in the original (`ldivlib`, #200); with the checking it stops with
 ## The power with a negative base (#1189)
 
 `^` converts both operands to Float and calls the first entry of the math
-library (`dopow`, `programs/blitz2/src/eval.c`; BB2 mode library 192,
+library (`dopow`, `programs/blitz2/src/eval.c`; library 192,
 `mathtranslib`), whatever their types; the result is a Float. In the
 original that entry is the inline call of mathtrans `SPPow`, which gives
 |x|^y for a negative base: the sign was lost also for a whole odd exponent.
@@ -1308,14 +1304,14 @@ magnitude is `SPPow`'s, with its precision (`3^2` is 9.000001, `1000^2`
 A fractional exponent has no real power with a negative base; it keeps the
 original's |x|^y (whether it becomes a runtime error is an open question of
 #1189). A power beyond the Long range converts to its low 32 bits like every
-Float (the original saturates). AB3 mode takes `^` from AmiBlitz3's library
-44 and keeps its value, the original's (`docs/ab3/variant.md`).
+Float (the original saturates). AmiBlitz3's library 44 keeps the
+original's value.
 
 ## The type warnings
 
 Each place where an exception gives another type or conversion than the
 standard rules gives its warning, also where the value is the same
-(`x.q=4/2`); the standard rules do not warn. Both modes:
+(`x.q=4/2`); the standard rules do not warn. The warnings:
 
 | Name | Text | Where |
 |---|---|---|
@@ -1332,19 +1328,12 @@ standard rules gives its warning, also where the value is the same
 | `decpattern` | Decimal constant compared as a bit pattern | a whole constant written in decimal (a literal, a whole value with a point, a calculation, also one with a point whose exact value is whole, its denominator 1: `36863.5+0.5`, a `#` constant defined from decimal numbers only) that `=`, `<>` or the `Case` of a `Select` reads as the bit pattern of the width (D-057): 128 to 255 beside a Byte value (`a=200`, `Case 200` of a Byte `Select`; #978, #1302), 32768 to 65535 beside a Word value (`w=36864`, `w=36864.0`, `w=36863.5+0.5`, `w=36864.0+0`, `w=#k` with `#k=36864`; #1298, #1334), 2147483648 to 4294967295 beside a Long (`l=4294967295`, `l<>2147483647+1`, `l=4294967294.0`, `l=4294967293.5+0.5`, `Case 4294967295`, `Case 4294967294.0`); one warning per expression; not with a `$` or `%` number (`w=$9000`, `l=#tag+11`, `w=#x` with `#x=$8000+12`; a `#` constant of a resident), not inside the signed range of the width (`w=-28672`) or outside its unsigned range (`l=4294967296`, compared exactly), not in an ordering comparison (`w<36864`), not beside an operation (`a+0=200`, compared exactly), not for a value that is not whole (`w=36864.5`) |
 
 On the console every place is printed as `SOURCE:LINE: warning: MESSAGE
-[NAME]` (`prog.ab3:3: warning: Whole constant wraps in a Quick
+[NAME]` (`prog.bas:3: warning: Whole constant wraps in a Quick
 [quickwrap]`), the executable is written, and the return code is 5 where
 only warnings were given. In the editor these warnings are not shown (no
 requester) until a non-blocking display of the compiler's warnings is
 specified (`TODO.md`). A warning that is an error (setting ERRORS, `-werr`)
 stops the compile in both.
-
-## Both compiler modes
-
-`blitz2` and `blitz2-ab3` (AB3 mode) apply these rules alike. Where AmiBlitz3
-v3.14.0 differs, `docs/ab3/variant.md` has a row. An AB3 source gives
-`x.q=(7/2=3)` -1 and `r.l=q LSL 2` 6 (`q=1.5`) as `blitz2` does; the
-differences from AmiBlitz3 are in that file.
 
 ## Measured examples
 
@@ -1513,8 +1502,7 @@ operand of a bit operator or a shift, a constant with a point as a count).
   `exprtyping_classify`, `longwrap` and `quickwrap` for a constant that
   wraps, `decwrap` and "Numeric Over Flow" of a decimal calculation from
   `exprtyping_decimal` through `p5decimal`), `typewarn` in `parse.c`, the names and texts in
-  `shared/ab3job/warnlist.h`; the tests are `tests/ab3/model/warn-*` and
-  `tests/ab3/cli/typewarn_*.expect`.
+  `shared/cmdline/warnlist.h`.
 * `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in
   `eval.c` and `docase` in `tokens1.c`.
 * The constant of a comparison in the compared type: `cmpconst` in

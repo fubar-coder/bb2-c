@@ -107,8 +107,7 @@ opened: `SCRIPT: reason`).
 
 The emulator tests that run a script themselves: `libs/tests`
 (`CMakeLists.txt`, `emulator.cmake`: the library tests), the TED oracle
-(`programs/ted/tests/oracle`), `tests/ab3` (`cli.cmake`, `tokenise.cmake`),
-`tests/bug-orig` (the inject tests, `inject-fill.cmake`,
+(`programs/ted/tests/oracle`), `tests/bug-orig` (the inject tests, `inject-fill.cmake`,
 `inject-datestamp.cmake`), `tests/bug-port` (`run.cmake`), the `-h`
 tests of the Amiga programs (`cmake/check-help-amiga.cmake`). The
 runners (`corpusrun`, `tedab`) use the library directly. Tests:

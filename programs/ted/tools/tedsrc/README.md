@@ -123,7 +123,7 @@ Messages go to stderr as `tedsrc SUB: [FILE: ]message`.
 ## Callers
 
 * `tok`: the tokenised sources of the corpus (`tests/corpus`), of
-  `tests/ab3`, `tests/blitz2`, `tests/bug-orig`, `tests/ted-ab` and of the
+  `tests/blitz2`, `tests/bug-orig`, `tests/ted-ab` and of the
   RWE reference build (`libs/userlibs/rwe`); the tests `tedtok_line128`,
   `tedtok_line129`, `tedtok_libs` (`CMakeLists.txt` here).
 * `detok`: the build target `bblibsrc` (`bblibsrc.cmake` here), the RWE

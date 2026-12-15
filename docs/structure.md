@@ -62,7 +62,7 @@ shared/edstub/               a headless editor: the services of b2host.h
                              (direct: blitz2-compiler,
                              tedstub-c) or loaded by the original compilers
                              as blitz2:ted (comdata: tedstub)
-shared/ab3job/               the command line of blitz2-compiler and the job of
+shared/cmdline/              the command line of blitz2-compiler and the job of
                              its run (C99, no libc)
 shared/xtra/                 the companion settings of a source (.xtra)
                              as one structure: Blitz 2 .xtra, BB22
@@ -74,11 +74,6 @@ Doxyfile                     the API reference (Doxygen, Pages workflow;
 site/                        the website (Astro Starlight, site/README.md); data/
                              libraries/: the command tables of the
                              libraries (blitzlib cmdref, checked by the build)
-shared/tokenizer/            source text to tokenised lines with a rule
-                             set (AmiBlitz3's), the ends of AmiBlitz3's
-                             embedded headers, its 250-character lines
-                             (C99, no libc; compiled by each user:
-                             AB3 mode's compiler, the host tools)
 shared/basictest/            the result file of the Blitz test library:
                              writer and reader of its entries, the CRC32
                              of its string values (C99, no libc, no
@@ -162,8 +157,7 @@ tools/                       host tools (overview: tools/README.md):
                              bbdetok (tokenised sources as text, TED's or
                              AmiBlitz's rules),
                              xtra (shared/xtra compiled for the host),
-                             ab3job (shared/ab3job for the host),
-                             tokenizer (shared/tokenizer for the host),
+                             cmdline (shared/cmdline for the host),
                              basictest (shared/basictest for the host),
                              teststats (the @stat line of the emulator
                              sessions, statistics of JUnit files),
@@ -188,7 +182,7 @@ tools/                       host tools (overview: tools/README.md):
   blitzlib/                  library files: join, extract, numbers,
                              check, compare, cmdref
   bbsrc/                     sources and tokens without TED: tokens,
-                             detok, comment, bb22, ab3; also the target
+                             detok, comment, bb22; also the target
                              archive_text (archive/sources/ as text)
   refcheck/                  the port against the originals: asm,
                              labels, data, listing-*

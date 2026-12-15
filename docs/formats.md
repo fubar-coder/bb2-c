@@ -217,8 +217,7 @@ extensions); no product links it yet. Design of 2026-10-30 (rework):
   both defaults on; buffers 16384, 32768, 4096, 4096, 8192, 10240; vers 1;
   AmiBlitz3's own numbers as its `ParseAB3Header` sets them (stack 32768).
 * **AmiBlitz3's binary `.xtra`** (15 switch words since `bdae3f9e`,
-  §1.3) is only **recognised**: `xtra_is_ab3_xtra` (for the mode of a
-  tokenised source in `blitz2-ab3`, `docs/ab3/variant.md`). The layout as
+  §1.3) is only **recognised**: `xtra_is_ab3_xtra`. The layout as
   `write_xtrafile` of v3.14.0 (`58a11658`) writes it: vers 1 (always),
   icon, 15 words at 2, buffers at 32, residents at 56, executable path
   and name at 600 and 792, CLI argument (116 bytes) at 984, stack,
@@ -231,9 +230,8 @@ extensions); no product links it yet. Design of 2026-10-30 (rework):
   low word of a buffer would be the high word of the next, 16384 →
   `$40000000`), the text fields 0-terminated. An older AmiBlitz3 `.xtra`
   with 14 words (e.g. the 1296 bytes of `68k_crash_newtype.xtra`) is not
-  recognised (host test `xtra_ab3_binary`). It is not loaded:
-  `blitz2-ab3` takes only the mode from it and ignores its options
-  (`blitz2-ab3` prints a note, `docs/ab3/variant.md`), because AmiBlitz3
+  recognised (host test `xtra_ab3_binary`). It is not loaded,
+  because AmiBlitz3
   drops loading tokenised sources – the only sources with such a
   companion – and no loader is written for it.
 
@@ -451,10 +449,7 @@ byte from `$80` of a text file) is stored as the literal character
 `programs/ted/src/core/tokit.c`), which the compiler's string readers
 compile to the byte `cc`. A pair `$90 E4` that another tool wrote is
 loaded as it is: a second stored form of `ä`, which a search for `ä`
-does not find. In AB3 mode (`blitz2-ab3`) every byte from `$80` of a
-string or comment of an AmiBlitz3 text source is a literal character,
-the umlauts too, because AB3's `gs` maps the codes to other characters
-(`TOKENIZER_RULES_AB3_LIT`, `shared/tokenizer/tokenizer.h`).
+does not find.
 
 ### 4.2 Loading and saving **[S]**, TED 1.1
 

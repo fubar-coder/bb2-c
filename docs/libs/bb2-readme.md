@@ -248,7 +248,7 @@ keeps the port's products. Inside a larger expression the compiler may
 save its live registers around the call, which it does not around the
 operator: a few cycles more there.
 
-With the CD's libraries and in the AmiBlitz3 mode there is no
+With the CD's libraries there is no
 `bb2mullib` (the compiler stops with "Token Not Found"). There the
 original's products come from these Blitz functions (from the analysis
 of #199, checked in the emulator with 3000 pairs of mixed sizes and signs
@@ -293,11 +293,9 @@ non-negative `x`, `x*69069+(((x LSR 16)*3533) LSR 16)` is the original's
 `t159_polyfuzz` compute it from 16 bit products in their `rn{}`).
 AmiBlitz3's own lmullib keeps the original routines (only its 68020
 entry `$CA02`, which its compiler uses with 68020 optimisation, multiplies
-with `MULS.L`; the AmiBlitz3 mode of `blitz2-ab3` loads that library;
-`docs/ab3/acidlibs-a-l.md`), and AmiBlitz3 lets a
+with `MULS.L`), and AmiBlitz3 lets a
 library of its userlibs directory replace a loaded library of the same
-number (`AmiBlitz/AmiBlitz3@7ab0350b`, test `ab3_cli` case `userlib`, also
-run with AmiBlitz3's compiler).
+number (`AmiBlitz/AmiBlitz3@7ab0350b`).
 
 ### compilerlib: the compiler's own library (#1178)
 
@@ -305,10 +303,10 @@ run with AmiBlitz3's compiler).
 `$D600`-`$D61B` (free in the port's, the CD's and AmiBlitz3's library
 sets; `blitzlib numbers` checks it against acidlibs and deflibs), is not
 part of `blitz2:acidlibs`: it is a BigLib of its own
-(`build/amiga/libs/compilerlib/compilerlib.big`) that `blitz2` and
-`blitz2-ab3` embed (`#embed` in `programs/blitz2/src/asmlibs.c`) and link
-first in their library list at every `loadlibs`, in BB2 and AB3 mode,
-whatever library set they load. It holds the routines of generated code
+(`build/amiga/libs/compilerlib/compilerlib.big`) that `blitz2`
+embeds (`#embed` in `programs/blitz2/src/asmlibs.c`) and links
+first in its library list at every `loadlibs`,
+whatever library set it loads. It holds the routines of generated code
 that no library set has: `mixmult` (`$D600`, floor(l*q)), `qqmult`
 (`$D601`, floor(q*p)) and `lqdiv` (`$D602`, trunc(l/q), with its error
 check), the arithmetic of a Quick under a Long type so far

@@ -98,14 +98,8 @@ CD's compiler, apart from the documented bug fixes. Its extensions only
 give a meaning to sources the original refuses, except the short branch
 of `Bcc.b` in the inline assembler: `docs/blitz2/extensions.md`.
 
-## AmiBlitz3 sources: AB3 mode, suspended
-
-`blitz2-ab3`, the compiler that also compiles AmiBlitz3 sources from the
-shell (AB3 mode), is suspended until it is taken up again: it is not
-maintained and not part of the release, and the default build neither
-builds nor tests it. `cmake --preset amiga -DBLITZ2_AB3=ON` configures it
-and its tests again, without a guarantee that they build. The notes on
-AmiBlitz3 and AB3 mode stay in `docs/ab3/`.
+An AB3 mode (AmiBlitz3 sources) may be planned anew later, as a superset of
+BB2 mode.
 
 ## Directories
 
@@ -133,7 +127,6 @@ The full listing: `docs/structure.md`.
 * `docs/README.md`: index of the documentation
 * `tests/README.md`: the test suites and how to run them
 * `AMIGA-EMULATION-SETUP.md`: setting up the emulator tests locally
-* `docs/ab3/`: AmiBlitz3's changes and the AB3 mode (suspended)
 * `TODO.md`: open items; `CLAUDE.md`: working rules of the repository
 * `archive/README.md`: the originals and their licenses
 

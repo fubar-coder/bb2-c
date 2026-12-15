@@ -215,14 +215,14 @@ Size: one small rewrite (estimate: small).
 **Proposal (the user's idea, not decided).** "Die Test-Funktion könnte ja
 den Compiler aufrufen und die Compiler-Ausgabe prüfen (hoffentlich,
 zumindest)?" What it would take:
-- *The port.* `blitz2-ab3 -s SOURCE -e EXE [-r] [-mode bb2]` compiles one
+- *The port.* `blitz2-compiler -s SOURCE -e EXE [-r]` compiles one
   source without the editor, prints a compile error as `FILE:LINE:
   MESSAGE` and returns 10 (5 with warnings, 20 for an argument error;
-  `docs/ab3/usage.md`). A test can start it:
-  `*r.TLRun = !RunProgram{"blitz2:blitz2-ab3 -s CORPUS:ID.test/bad.bas -e
+  `shared/cmdline/cmdline.h`). A test can start it:
+  `*r.TLRun = !RunProgram{"blitz2:blitz2-compiler -s CORPUS:ID.test/bad.bas -e
   RAM:bad"}`, then `!CheckEq` on `*r\rc` and `!CheckStrEq` on the output,
   or the assertions `run.NS.NAME.rc` and `.output`. That needs no new
-  feature; that `blitz2-ab3` is in the cell's `blitz2:` volume is not
+  feature; that `blitz2-compiler` is in the cell's `blitz2:` volume is not
   checked here.
 - *The originals.* The original blitz2 has no compile-from-shell mode: a
   CLI start takes one argument, the file the editor loads, and always
