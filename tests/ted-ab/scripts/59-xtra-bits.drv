@@ -1,0 +1,64 @@
+; An .xtra whose switch words have other bits than bit 7 (SELECTED) set: the
+; bits 14 and 15 ($4000, $8000), which Intuition and the requesters do not
+; touch (bits 0 to 7 are the gadget's type and position flags, 8 to 13 the
+; DISABLED, TABCYCLE, STRINGEXTEND, IMAGEDISABLE and label type bits: left
+; alone).  bits.bb2.xtra is only the 30 bytes up to the last switch word (the
+; loader stops at the end of the file, the buffer sizes stay as they are);
+; the icon byte, the words ga10 to ga16 and the runtime words 1 to 4,
+; warnings, 6, 7:
+;   01 80 | 4000 8080 C080 4000 8000 C000 4080 | 8080 4080 C000 4000 4080 8080 C080
+; TED loads it with the source; SAVE AS s1.bb2 writes the same 30 bytes (then
+; the buffer sizes, ...).  The options requester opened and closed with OK
+; changes nothing (s2.bb2).  The icon (byte $00) and make smallest (ga15,
+; $C080) flipped, OK: s3.bb2 has the flipped bits with the other bits kept;
+; the same flipped back and CANCEL instead of OK: s4.bb2 = s3.
+;   s3: 01 00 | 4000 8080 C080 4000 8000 C080 4080 | 8080 4080 C000 4000 4080 8080 C080
+; The runtime options and a CREATE EXECUTABLE with these flags are in
+; 60-xtra-bits-runtime (the port's runtime requester has a button the
+; original's has not, and the port's executable differs from the original's).
+; @source F bits.bb2
+; @file bits.bb2 "a=1\nb=a+2\nNPrint a+b\nEnd\n"
+; @file bits.bb2.xtra "\x01\x80\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @est 25
+; @expect file s1.bb2.xtra "\x01\x80\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @expect file s2.bb2.xtra "\x01\x80\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x00\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @expect file s3.bb2.xtra "\x01\x00\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x80\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+; @expect file s4.bb2.xtra "\x01\x00\x40\x00\x80\x80\xc0\x80\x40\x00\x80\x00\xc0\x80\x40\x80\x80\x80\x40\x80\xc0\x00\x40\x00\x40\x80\x80\x80\xc0\x80"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/s1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/s2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 9
+toggle 15
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/s3.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 9
+toggle 15
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/s4.bb2"
+wait screen
+menu 0 9
+wait exit
