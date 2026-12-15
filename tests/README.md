@@ -708,22 +708,16 @@ one per line, each `PLACE NAME TEXT` with blanks between the fields and a
 newline at its end: `PLACE` the line of the test source the warning
 names, `driver:N` for a line N of the driver outside it (as `error
 driver:N` of `compile`), for a warning in another file the place as the
-compiler prints it (`CORPUS:ID.test/inc.ab3:3`; the session's volume
-`CELLk:` of the cell is written as `CORPUS:`) and `-` without a place;
+compiler prints it (`CORPUS:ID.test/inc.bb2:3`) and `-` without a place;
 `NAME` the warning's name (`shared/ab3job/warnlist.h`) or `-` where the
-compiler names none; `TEXT` the message. In the editor path (blitz2
-through tedstub, BB2 mode: `port`, `orig195`, `orig210`) the entries are
+compiler names none; `TEXT` the message. The entries are
 the `WARNING` lines of the block of `j000` (`port`: `tedstub-c`,
 "The prev build"): `Warning: TEXT`
 (`Clash in Residents: #NAME`) as the entry `- - TEXT` (the editor shows
 no type warning; the runner still reads the old forms `Warning: line N:
-TEXT [NAME]` and `Warning: NAME: K more`); the original compilers give none, so their list is empty. On the
-command line (`compiler = "ab3"`, AB3 and BB2 mode) they are the lines
-`SOURCE: warning: MESSAGE [NAME]` and `SOURCE:LINE: warning: MESSAGE
-[NAME]` of the console, `SOURCE` the driver giving the line of the test
-source (`-` for a driver without a line). A line the runner cannot read
-and a name that is none of `warnlist.h` make the queries of the warnings
-and `compile.rc` of the cell cannot-be-judged (ERROR), naming the line.
+TEXT [NAME]` and `Warning: NAME: K more`); the original compilers give none, so their list is empty. A line the
+runner cannot read and a name that is none of `warnlist.h` make the
+queries of the warnings of the cell cannot-be-judged (ERROR), naming the line.
 A case that asserts them runs on its own (an observation of the whole
 program). The warnings are judged apart from the rest of the compiler's
 output: a missing, an added, a changed and a reordered entry each fail.
@@ -732,19 +726,14 @@ entry by `compile.warnings.K` and the number by `count`, so that "these
 and no more" is one line each:
 
 ```toml
-# an example, not a file of the tree: warn-datafrac.test.toml
-compiler = "ab3"
-
+# an example, not a file of the tree: warn-resclash.test.toml
 [asserts]
-"compile.warnings.1" = "== \"14 datafrac Fraction of a Data.b value discarded\""
+"compile.warnings.1" = "== \"- - Clash in Residents: #c\""
 "compile.warnings" = "count == 1"
-"compile.rc" = "== 5"
 ```
 
 There is no default assertion of the warnings, so existing tests do not fail on a
-warning they do not name; "none" is `count == 0` or `== ""`. A test of
-`tests/ab3/model/` that has the cell `amiblitz3` too excludes it
-(`exclude = ["compiler=amiblitz3"]`) or selects `compiler=ab3`. The warnings
+warning they do not name; "none" is `count == 0` or `== ""`. The warnings
 of a data source or a `jobline` job stay in their block
 (`compile.log.JOB`).
 

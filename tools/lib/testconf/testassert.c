@@ -24,7 +24,6 @@ static const struct {
     { "compile.log", TC_Q_COMPILE_LOG },
     { "compile.inject", TC_Q_COMPILE_INJECT },
     { "compile.warnings", TC_Q_COMPILE_WARNINGS },
-    { "compile.rc", TC_Q_COMPILE_RC },
     { "output", TC_Q_OUTPUT },
     { "serial", TC_Q_SERIAL },
     { "inject", TC_Q_INJECT },
@@ -182,7 +181,6 @@ static unsigned allowed_ops(int qkind)
     case TC_Q_INJECT:
     case TC_Q_COMPILE_INJECT: return TEXT | EX;
     case TC_Q_COMPILE_WARNINGS: return TEXT | EX | B(TC_P_COUNT);
-    case TC_Q_COMPILE_RC: return CMP | EX;
     case TC_Q_SESSION: return B(TC_P_EQ) | B(TC_P_NE);
     case TC_Q_CRASH_VECTOR:
     case TC_Q_CRASH_ALERT:
@@ -375,9 +373,9 @@ int tc_pred_parse(const char *text, int qkind, struct tc_pred *pr, char *msg, si
             ok = 1;
         else if (op == TC_P_EQ || op == TC_P_NE)
             ok = (pr->vtype == TC_PV_INT && (qkind == TC_Q_RC || qkind == TC_Q_CHECK || qkind == TC_Q_RUN_RC
-                                             || qkind == TC_Q_COMPILE_RC || crash_number(qkind)))
+                                             || crash_number(qkind)))
                  || (pr->vtype == TC_PV_STR && qkind != TC_Q_RC && qkind != TC_Q_SESSION && qkind != TC_Q_RUN
-                     && qkind != TC_Q_RUN_RC && qkind != TC_Q_COMPILE_RC && !crash_number(qkind))
+                     && qkind != TC_Q_RUN_RC && !crash_number(qkind))
                  || (pr->vtype == TC_PV_WORD && word_in(allowed_words(qkind), pr->str));
         else
             ok = pr->vtype == TC_PV_INT;
@@ -651,49 +649,15 @@ static int check_ends(const struct tc_config *c, char *err, size_t errlen)
     return 0;
 }
 
-static int same_selector(const char *a, const char *b)
-{
-    return a && b ? !strcmp(a, b) : a == b;
-}
-
-const struct tc_tabkey *tc_variant_of(const struct tc_config *conf, const char *sel)
-{
-    for (size_t i = 0; i < conf->nvariants; i++)
-        if (same_selector(conf->variants[i].sel, sel))
-            return &conf->variants[i];
-    return NULL;
-}
-
-int tc_variants_only(const struct tc_config *conf)
-{
-    if (!conf->ndeviations || conf->nends)
-        return 0;
-    for (size_t i = 0; i < conf->ndeviations; i++)
-        if (!tc_variant_of(conf, conf->deviations[i].sel))
-            return 0;
-    return 1;
-}
-
 int tc_assert_validate(const struct tc_config *c, char *err, size_t errlen)
 {
     const struct tc_setting *fo = tc_get(c, "fixed-orig"), *fx = tc_get(c, "fixed");
     const struct tc_setting *ex = tc_get(c, "extension");
-    size_t orig = 0;            /* the deviations of the original (no variant) */
+    size_t orig = c->ndeviations;   /* the deviations of the original */
 
     if (check_entries(c, c->asserts, c->nasserts, "asserts", err, errlen)
         || check_entries(c, c->deviations, c->ndeviations, "deviations", err, errlen) || check_ends(c, err, errlen))
         return -1;
-    for (size_t i = 0; i < c->nvariants; i++) {
-        size_t k;
-
-        for (k = 0; k < c->ndeviations && !same_selector(c->deviations[k].sel, c->variants[i].sel); k++)
-            ;
-        if (k == c->ndeviations)
-            return tc_err(err, errlen, "%s:%u: [deviations.\"%s\"] has a variant but no deviation (what AmiBlitz3 "
-                          "does instead)", c->variants[i].at.file, c->variants[i].at.line, c->variants[i].sel);
-    }
-    for (size_t i = 0; i < c->ndeviations; i++)
-        orig += !tc_variant_of(c, c->deviations[i].sel);
     /* the alternative ends are a declared deviation */
     if (fo && orig == 0 && c->nends == 0)
         return tc_err(err, errlen, "%s:%u: test %s: fixed-orig without a declared deviation", fo->at.file,

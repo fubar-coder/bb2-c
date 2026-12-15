@@ -220,10 +220,9 @@ OPTIONS:
           --case CASE Excludes: --bundle
                               the case; without it every case of the source (not with
                               --print-config, --write-driver, --prev)
-          --side SIDE:{port,originals,oracle}
+          --side SIDE:{port,originals} 
                               the cells without original material (port, the default), with it
-                              (originals: the original compilers, the CD's libraries), or of
-                              AmiBlitz3's compiler (oracle: compiler = "amiblitz3")
+                              (originals: the original compilers, the CD's libraries)
           --require-deviation a bug-orig test: a test that declares no deviation of the
                               original is broken
           --print-config      print the effective configuration (every key with its value and
@@ -508,12 +507,11 @@ of `cd` (sessions, skipped runs) go to stdout with the same prefix.
 * `pass`: the corpus tests (`NAME` with clib and prev, `NAME_originals` with
   ref, port and orig-clib) and the targets `corpus-expect-update`
   (`tests/corpus/update.cmake`) and `corpus-expect-record`
-  (`tests/corpus/record.cmake`), `tests/ab3`,
-  `tests/blitz2`, the bug-orig tests and their recordings
+  (`tests/corpus/record.cmake`), `tests/blitz2`, the bug-orig tests and their recordings
   (`tests/bug-orig/CMakeLists.txt`, also through `want.cmake`), the test
   `rwe_residents_cd` (`libs/userlibs/rwe/residents.cmake`,
   `residents-cd.cmake`).
-* `cd`: the tests `corpus_cd`, `corpus_cd_ab3` and the targets
+* `cd`: the test `corpus_cd` and the targets
   `blitz2-cd-reference`, `blitz2-cd-update` (`tests/corpus/CMakeLists.txt`);
   the test `rwe_refbuild` (`libs/userlibs/rwe/refbuild.cmake`); the test
   `cdrun_source` (`check-cdrun-source.cmake` here, without emulator).

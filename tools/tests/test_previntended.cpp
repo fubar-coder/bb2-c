@@ -103,7 +103,6 @@ TEST_CASE("previntended: malformed", "[previntended]")
     CHECK(add_err("prev:alpha", "unknown test"));
     CHECK(add_err("_prev:alpha", "unknown test"));
     CHECK(add_err("bug_orig_x_prev:x/a b", "name is empty"));
-    CHECK(add_err("ab3_cli_prev:x/case", "name is empty"));
     /* the data source of a test of the model: ID/FILE (basic-test-local-data) */
     CHECK(add(&pi, "blitz2_x_prev:x/child.bas") == 0);
     CHECK(add(&pi, "bug_orig_x_prev:x/child.bas-runerrs") == 0);
@@ -111,18 +110,16 @@ TEST_CASE("previntended: malformed", "[previntended]")
     CHECK(prevint_judge(&pi, "blitz2_x_prev", "x/child.bas", NULL, 1) == PREVINT_INTENDED);
     prevint_free(&pi);
     CHECK(add(&pi, "corpus_cd_prev:BB2/DIR/X.BB2") == 0);
-    CHECK(add(&pi, "corpus_cd_ab3_prev:BB2/DIR/X.BB2") == 0);
     CHECK(add(&pi, "compiler_prev:compiler-x") == 0);
     CHECK(add(&pi, "bug_orig_compiler_x_prev:compiler-x") == 0);
     CHECK(add(&pi, "site_examples_run:ex1") == 0);
     CHECK(add(&pi, "site_examples_compile_rwe_1999:ex2") == 0);
-    CHECK(add(&pi, "ab3_cli_prev:case1") == 0);
     CHECK(add(&pi, "corpus_exprmatrix_dl_a_agree_01_prev:dl-a-agree-01") == 0);
     CHECK(add_err("corpus_exprmatrix_dl_a_agree_01:x", "unknown test"));
     CHECK(prevint_judge(&pi, "corpus_cd_prev", "BB2/DIR/X.BB2", NULL, 1) == PREVINT_INTENDED);
     CHECK(prevint_judge(&pi, "corpus_cd_prev", "BB2/DIR/Y.BB2", NULL, 1) == PREVINT_DIFFERS);
     CHECK(prevint_judge(&pi, "corpus_exprmatrix_dl_a_agree_01_prev", "dl-a-agree-01", NULL, 1) == PREVINT_INTENDED);
-    CHECK(pi.n == 8);
+    CHECK(pi.n == 6);
     prevint_free(&pi);
     CHECK(add_err("corpus:alpha:Cc-Pc", "only ted_ab"));
     CHECK(add_err("ted_ab:x:Cc-Cc", "the pair is"));

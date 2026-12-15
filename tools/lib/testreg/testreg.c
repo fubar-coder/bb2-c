@@ -94,47 +94,6 @@ static char *slurp(const char *file, size_t *len)
     return buf;
 }
 
-int treg_variants_load(const char *file, struct treg_strs *names, char *err, size_t errlen)
-{
-    size_t len;
-    char *text = slurp(file, &len), *p;
-
-    if (!text) {
-        snprintf(err, errlen, "%s: cannot read: %s", file, strerror(errno));
-        return -1;
-    }
-    for (p = text; *p;) {
-        char *nl = strchr(p, '\n'), *cell, *end;
-
-        if (nl)
-            *nl = 0;
-        /* a table row: its first cell up to the next "|" */
-        if (p[0] == '|' && (end = strchr(p + 1, '|'))) {
-            *end = 0;
-            for (cell = p + 1; (cell = strchr(cell, '`'));) {
-                char *close = strchr(cell + 1, '`');
-                size_t n;
-
-                if (!close)
-                    break;
-                *close = 0;
-                n = strspn(cell + 1, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-./");
-                if (n && !cell[1 + n] && !has(names, cell + 1) && push(names, cell + 1)) {
-                    free(text);
-                    snprintf(err, errlen, "out of memory");
-                    return -1;
-                }
-                cell = close + 1;
-            }
-        }
-        if (!nl)
-            break;
-        p = nl + 1;
-    }
-    free(text);
-    return 0;
-}
-
 int treg_tokens_load(const char *file, struct treg_strs *names, char *err, size_t errlen)
 {
     size_t len;
@@ -300,34 +259,13 @@ static int check_queries(const struct tc_tabkey *v, size_t n, const struct tp_so
     return 0;
 }
 
-/* the sides of a case: its cells without original material, with it, and
-   AmiBlitz3's */
-enum { TREG_PORT, TREG_ORIGINALS, TREG_ORACLE };
-static const char *const side_suffix[] = { "", "_originals", "_oracle" };
+/* the sides of a case: its cells without original material and with it */
+enum { TREG_PORT, TREG_ORIGINALS };
+static const char *const side_suffix[] = { "", "_originals" };
 
 static int in_side(const struct tc_matrix *m, size_t c, int side)
 {
-    if (side == TREG_ORACLE)
-        return m->cells[c].oracle;
-    return !m->cells[c].oracle && m->cells[c].originals == (side == TREG_ORIGINALS);
-}
-
-/* where the source mode of a test's cells is given: the axis or setting
-   source-mode, else the axis or setting compiler; NULL neither */
-static const struct tc_origin *mode_origin(const struct tc_config *conf)
-{
-    static const char *const keys[] = { "source-mode", "compiler" };
-
-    for (size_t k = 0; k < 2; k++) {
-        const struct tc_setting *s;
-
-        for (size_t i = 0; i < conf->nmatrix; i++)
-            if (!strcmp(conf->matrix[i].key, keys[k]))
-                return &conf->matrix[i].at;
-        if ((s = tc_get(conf, keys[k])))
-            return &s->at;
-    }
-    return NULL;
+    return m->cells[c].originals == (side == TREG_ORIGINALS);
 }
 
 static int add_test(struct treg_result *r, const char *source, const struct tc_config *conf,
@@ -350,8 +288,6 @@ static int add_test(struct treg_result *r, const char *source, const struct tc_c
         to = tc_cell_value(conf, m, c, tc_key("timeout"), buf);
         long long limit = *to ? strtoll(to, NULL, 10) : o->timeout_default;
         t.timeout += limit;
-        if (side == TREG_ORACLE)
-            t.timeout += limit; /* one retry of an AmiBlitz3 session */
     }
     if (!t.cells.n)
         return 0;               /* an empty side */
@@ -364,15 +300,11 @@ static int add_test(struct treg_result *r, const char *source, const struct tc_c
     if (!(t.name = strdup(name)) || !(t.source = strdup(source)) || !(t.case_name = strdup(case_name)))
         goto oom;
     t.originals = side == TREG_ORIGINALS;
-    t.oracle = side == TREG_ORACLE;
-    if (side == TREG_ORACLE) {
-        if (push(&t.labels, "oracle"))
-            goto oom;
-    } else if (side == TREG_ORIGINALS) {
+    if (side == TREG_ORIGINALS) {
         if (push(&t.labels, "originals"))
             goto oom;
     } else {
-        if (deviation && !tc_get(conf, "fixed-orig") && !tc_get(conf, "extension") && !tc_variants_only(conf)
+        if (deviation && !tc_get(conf, "fixed-orig") && !tc_get(conf, "extension")
             && push(&t.labels, "bug-orig"))
             goto oom;
         if (push(&t.labels, "emulator"))
@@ -659,72 +591,34 @@ int treg_add_source(const char *source, const struct treg_opts *o, struct treg_r
     par.testdir = "";
     par.tokens = o->tokens;
     par.ntokens = o->ntokens;
-    /* the source modes of the cells (bit 0 BB2, bit 1 AB3): the source is
-       read in each, AB3 first, whose table is the test's */
-    {
+    /* a configuration without cells: the matrix's error alone */
+    if (r->errors.n == before && conf.id) {
         struct tc_matrix probe = { 0 };
-        int modes = 1;
 
-        if (r->errors.n == before && conf.id) {
-            if (tc_matrix_build(&conf, &probe, err, sizeof err)) {
-                /* without cells no source mode: the matrix's error alone */
-                rc = pushf(&r->errors, "%s", err) ? -1 : 1;
-                goto out;
-            }
-            modes = 0;
-            for (size_t c = 0; c < probe.ncells; c++)
-                modes |= tc_cell_ab3(&conf, &probe, c) ? 2 : 1;
-            /* the runner reads a side's source in one mode (caserun.c
-               side_mode): a side with cells of both is refused here */
-            for (int side = TREG_PORT; side <= TREG_ORACLE; side++) {
-                int sm = 0;
-
-                for (size_t c = 0; c < probe.ncells; c++)
-                    if (in_side(&probe, c, side))
-                        sm |= tc_cell_ab3(&conf, &probe, c) ? 2 : 1;
-                if (sm == 3) {
-                    static const char *const side_name[] = { "port", "originals", "oracle" };
-
-                    const struct tc_origin *at = mode_origin(&conf);
-
-                    tc_matrix_free(&probe);
-                    rc = (at ? pushf(&r->errors, "%s:%u: test %s: the cells of the side %s read the source in "
-                                     "AB3 and in BB2 mode; a side has one source mode", at->file, at->line,
-                                     conf.id, side_name[side])
-                             : pushf(&r->errors, "%s: test %s: the cells of the side %s read the source in AB3 "
-                                     "and in BB2 mode; a side has one source mode", source, conf.id,
-                                     side_name[side])) ? -1 : 1;
-                    goto out;
-                }
-            }
-            tc_matrix_free(&probe);
+        if (tc_matrix_build(&conf, &probe, err, sizeof err)) {
+            rc = pushf(&r->errors, "%s", err) ? -1 : 1;
+            goto out;
         }
-        for (int k = 1; k >= 0; k--) {
-            struct tp_source other = { 0 }, *s = src.text ? &other : &src;
-            int bad;
+        tc_matrix_free(&probe);
+    }
+    {
+        int bad = tp_process(text, len, &par, &src) < 0 || tp_check_form(text, len, &par, &src) < 0;
 
-            if (!(modes & (1 << k)))
-                continue;
-            par.ab3 = k;
-            bad = tp_process(text, len, &par, s) < 0 || tp_check_form(text, len, &par, s) < 0;
-            for (size_t i = 0; !bad && i < s->errors.n; i++) {
-                /* the messages name the file as given; once if both modes give it */
-                const char *msg = s->errors.v[i] + strlen(par.file);
-                char *full = malloc(strlen(source) + strlen(msg) + 1);
+        for (size_t i = 0; !bad && i < src.errors.n; i++) {
+            /* the messages name the file as given */
+            const char *msg = src.errors.v[i] + strlen(par.file);
+            char *full = malloc(strlen(source) + strlen(msg) + 1);
 
-                if (!full)
-                    bad = 1;
-                else {
-                    sprintf(full, "%s%s", source, msg);
-                    bad = !has(&r->errors, full) && push(&r->errors, full);
-                    free(full);
-                }
+            if (!full)
+                bad = 1;
+            else {
+                sprintf(full, "%s%s", source, msg);
+                bad = !has(&r->errors, full) && push(&r->errors, full);
+                free(full);
             }
-            if (s == &other)
-                tp_free(&other);
-            if (bad)
-                goto out;
         }
+        if (bad)
+            goto out;
     }
     if (r->errors.n > before) {
         rc = 1;
@@ -742,26 +636,6 @@ int treg_add_source(const char *source, const struct treg_opts *o, struct treg_r
         rc = pushf(&r->errors, "%s", err) ? -1 : 1;
         goto out;
     }
-    /* the variant of a deviation of AmiBlitz3 names a row of
-       docs/ab3/variant.md (the first column) */
-    for (size_t i = 0; i < conf.nvariants; i++) {
-        const struct tc_tabkey *v = &conf.variants[i];
-
-        if (!o->variants && pushf(&r->errors, "%s:%u: test %s: variant \"%s\": no table of variants to check it "
-                                  "against (testreg --variants)", v->at.file, v->at.line, conf.id, v->value.str))
-            goto out;
-        if (o->variants && !has(o->variants, v->value.str)
-            && pushf(&r->errors, "%s:%u: test %s: variant \"%s\" names no row of %s (a name in the first column "
-                     "of a table)", v->at.file, v->at.line, conf.id, v->value.str, o->variants_file))
-            goto out;
-    }
-    /* AmiBlitz3 runs without its debugger: no !ExpectError beside its cells */
-    for (size_t i = 0; i < src.nchecks; i++)
-        if (src.checks[i].kind == TP_EXPECTERROR
-            && tc_expect_error_ok(&m, source, src.checks[i].line, err, sizeof err)) {
-            rc = pushf(&r->errors, "%s", err) ? -1 : 1;
-            goto out;
-        }
     if (r->errors.n > before) {
         rc = 1;
         goto out;
@@ -794,8 +668,7 @@ int treg_add_source(const char *source, const struct treg_opts *o, struct treg_r
                 t->limit = *to ? strtoll(to, NULL, 10) : o->timeout_default;
             }
         }
-        if (add_test(r, abs, &conf, &m, &src, src.cases[c].name, TREG_ORIGINALS, o, dev)
-            || add_test(r, abs, &conf, &m, &src, src.cases[c].name, TREG_ORACLE, o, dev))
+        if (add_test(r, abs, &conf, &m, &src, src.cases[c].name, TREG_ORIGINALS, o, dev))
             goto out;
     }
     rc = 0;
@@ -962,7 +835,7 @@ static int write_test(FILE *f, const struct treg_result *r, const struct treg_te
                 return -1;
         }
     } else if (bracket(f, "--source") || bracket(f, t->source) || bracket(f, "--case") || bracket(f, t->case_name)
-               || bracket(f, "--side") || bracket(f, t->oracle ? "oracle" : t->originals ? "originals" : "port"))
+               || bracket(f, "--side") || bracket(f, t->originals ? "originals" : "port"))
         return -1;
     /* a member: served from its bundle (I2) */
     if (t->from_bundle

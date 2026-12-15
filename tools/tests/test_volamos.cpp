@@ -3,7 +3,8 @@
 // with BB2C_VOLAMOS=0), its version (below the minimum, at it, above it,
 // unreadable: the broken inputs give no host compile and their reason), the
 // port's mathffp.library (built, not built: the broken input), the
-// argument lists of a plain compile, a build= part, a cli=ab3 compile and
+// argument lists of a plain compile, a build= part, a command line with a
+// current directory and
 // one with --libs-dir,
 // and the ends of a call (exit 0 and 5 with rc=N appended, 97 a timeout,
 // 98, a signal and a program that cannot start: failed; a call still
@@ -255,10 +256,10 @@ TEST_CASE("the argument lists", "[volamos]")
                                                       "/w/c0/vol/ID.test/.build-1/blitz2/blitz2",
                                                       "CORPUS:ID.test/.build-1/jobs" });
     }
-    // cli=ab3: Blitz3: too, the current directory the source's, the command line of blitz2-ab3
+    // a command line with a second assign, a current directory and five arguments
     {
-        const char *const a[] = { "blitz2:CORPUS:blitz2", "Blitz3:CORPUS:Blitz3" };
-        const char *const g[] = { "-s", "CORPUS:src/test.ab3", "-e", "CORPUS:out/test", "-r" };
+        const char *const a[] = { "blitz2:CORPUS:blitz2", "T:CORPUS:t" };
+        const char *const g[] = { "-s", "CORPUS:src/test.bas", "-e", "CORPUS:out/test", "-r" };
 
         c.assigns = a;
         c.nassigns = 2;
@@ -268,9 +269,9 @@ TEST_CASE("the argument lists", "[volamos]")
         c.program = "/w/clib/vol/blitz2/blitz2";
         CHECK(argv_of(c) == std::vector<std::string>{
                                 "/bin/volamos", "--no-config", "--volumes-dir", "/w/clib/emu/volamos-sys", "-V",
-                                "CORPUS:/w/clib/vol", "-a", "blitz2:CORPUS:blitz2", "-a", "Blitz3:CORPUS:Blitz3",
+                                "CORPUS:/w/clib/vol", "-a", "blitz2:CORPUS:blitz2", "-a", "T:CORPUS:t",
                                 "--cwd", "CORPUS:src", "--stack", "40000", "--timeout", "120",
-                                "/w/clib/vol/blitz2/blitz2", "-s", "CORPUS:src/test.ab3", "-e", "CORPUS:out/test",
+                                "/w/clib/vol/blitz2/blitz2", "-s", "CORPUS:src/test.bas", "-e", "CORPUS:out/test",
                                 "-r" });
     }
     // the port's mathffp.library: --libs-dir after the volumes directory
@@ -296,9 +297,9 @@ TEST_CASE("the argument lists", "[volamos]")
                                                       "TEST:/w/clib/emu/volamos-test", "-a", "blitz2:CORPUS:blitz2",
                                                       "--stack", "40000", "--timeout", "120",
                                                       "/w/clib/vol/blitz2/blitz2", "CORPUS:jobs" });
-        // with --cwd, Blitz3: and five arguments: still within the list's room
-        const char *const a[] = { "blitz2:CORPUS:blitz2", "Blitz3:CORPUS:Blitz3" };
-        const char *const g[] = { "-s", "CORPUS:src/test.ab3", "-e", "CORPUS:out/test", "-r" };
+        // with --cwd, a second assign and five arguments: still within the list's room
+        const char *const a[] = { "blitz2:CORPUS:blitz2", "T:CORPUS:t" };
+        const char *const g[] = { "-s", "CORPUS:src/test.bas", "-e", "CORPUS:out/test", "-r" };
 
         c.libs_dir = "/b/tools/mathffplib/libs";
         c.assigns = a;
@@ -310,8 +311,8 @@ TEST_CASE("the argument lists", "[volamos]")
                                 "/bin/volamos", "--no-config", "--volumes-dir", "/w/clib/emu/volamos-sys",
                                 "--libs-dir", "/b/tools/mathffplib/libs", "-V", "CORPUS:/w/clib/vol", "-V",
                                 "TEST:/w/clib/emu/volamos-test", "-a", "blitz2:CORPUS:blitz2", "-a",
-                                "Blitz3:CORPUS:Blitz3", "--cwd", "CORPUS:src", "--stack", "40000", "--timeout",
-                                "120", "/w/clib/vol/blitz2/blitz2", "-s", "CORPUS:src/test.ab3", "-e",
+                                "T:CORPUS:t", "--cwd", "CORPUS:src", "--stack", "40000", "--timeout",
+                                "120", "/w/clib/vol/blitz2/blitz2", "-s", "CORPUS:src/test.bas", "-e",
                                 "CORPUS:out/test", "-r" });
     }
 }

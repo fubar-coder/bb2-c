@@ -9,7 +9,7 @@
  *   --tokens FILE   a token list file ("XXXX name" per line: bbsrc
  *                   tokens, tests/data/ted-tokens.txt)
  *   --blitz2 FILE   a compiler's own tokens (blitz2, an AmiBlitz compiler)
- *   --last XXXX     for the next --blitz2: of its several lists (blitz2-ab3)
+ *   --last XXXX     for the next --blitz2: of its several lists
  *                   the one whose last token is $XXXX
  *   --lib FILE      a library or BigLib file (acidlibs, deflibs, userlibs)
  * --ted: TED's rules (every byte from $80 a token, also in strings and

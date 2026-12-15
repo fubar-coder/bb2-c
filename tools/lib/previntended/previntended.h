@@ -13,14 +13,13 @@
  *                      may differ (it must)
  *   ted_ab:CASE:PAIR   the pair Cc-Pc, named, may differ
  *   TEST:NAME          also for the compile-only comparisons with the prev build:
- *                      corpus_cd_prev / corpus_cd_ab3_prev (NAME = the path of the
+ *                      corpus_cd_prev (NAME = the path of the
  *                      source on the CD), compiler_prev (the tests/blitz2 and
  *                      compiler bug-orig sources without special needs),
  *                      bug_orig_ID_prev, regression_ID_prev, blitz2_ID_prev,
  *                      corpus_exprmatrix_ID_prev
  *                      (NAME = the compile; ID/FILE, a path, for a data
- *                      source of the test's own data),
- *                      ab3_cli_prev (NAME = the case), and the site examples'
+ *                      source of the test's own data), and the site examples'
  *                      passes site_examples_* (NAME = the example)
  *
  * (An entry without a colon is a library file path, prevcmp's.)  The rule

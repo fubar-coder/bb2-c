@@ -1,6 +1,6 @@
 # ctest bbdetok_tool: bbsrc detok on small files - a text tokenised by
-# bbsrc ab3 and back, a token the list does not have, broken input.
-#   cmake -DBBSRC=... -DWORK=DIR -P detok-tooltest.cmake
+# tedsrc tok and back, a token the list does not have, broken input.
+#   cmake -DBBSRC=... -DTEDSRC=... -DWORK=DIR -P detok-tooltest.cmake
 file(REMOVE_RECURSE ${WORK})
 file(MAKE_DIRECTORY ${WORK})
 file(WRITE ${WORK}/tokens.txt "8020 NPrint\n8021 Print\nB201 Foo\n")
@@ -17,9 +17,9 @@ function(run expect_rc)
 	set(err "${err}" PARENT_SCOPE)
 endfunction()
 
-# tokenised as AmiBlitz3 does it (bbsrc ab3), detokenised: the same text,
-# in OUT and on stdout
-run(0 ${BBSRC} ab3 ${WORK}/tokens.txt ${WORK}/a.ab2 ${WORK}/a.bb2)
+# tokenised as TED does it (tedsrc tok), detokenised: the same text, in
+# OUT and on stdout
+run(0 ${TEDSRC} tok ${WORK}/tokens.txt ${WORK}/a.ab2 ${WORK}/a.bb2)
 file(READ ${WORK}/a.bb2 hex HEX)
 if(NOT hex MATCHES "^8020")
 	message(FATAL_ERROR "a.bb2 is not tokenised: ${hex}")

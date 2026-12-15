@@ -182,7 +182,7 @@ int main(void)
         }
         /* the entry of another test does not count; a row that is in one table
            only is a difference, a result that changed too */
-        rc = cdcmp_prev("corpus_cd_ab3_prev", "cur.tsv", "prev.tsv", REF, HEAD
+        rc = cdcmp_prev("corpus_cd_x_prev", "cur.tsv", "prev.tsv", REF, HEAD
                         "A/ONE.BB2\terror\t3\tSyntax Error\t\t\town\t\n"
                         "A/TWO.BB2\terror\t7\tSyntax Error\t\t\town\t\n"
                         "A/FIVE.BB2\tok\t\t\t1\t" H1 "\town\t\n", &pi, 0, NULL, &rep, &st);
