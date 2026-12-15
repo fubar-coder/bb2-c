@@ -17,7 +17,7 @@ on the side port of a case test that asserts `end.run = "not exists"` and
 whose program does not run (the next requirement).
 
 #### Scenario: A batch pass
-- **WHEN** `compiler_prev`, `corpus_cd_prev` or `ab3_bb2_equivalence` runs with volamos in `PATH`
+- **WHEN** `compiler_prev` or `corpus_cd_prev` runs with volamos in `PATH`
 - **THEN** its compiles run in the emulator as before
 
 #### Scenario: A compile-only case
@@ -44,7 +44,7 @@ A candidate SHALL compile in the emulator when it has a machine other
 than the default, `uae` or `rtg` settings, floppies, mounts, the serial
 port, a compiler through inject, a run from the editor, a `jobline` job
 with `run=`, a removed file or a debugger module of its compile
-environment, original material, AmiBlitz3's compiler, more than one
+environment, original material, more than one
 source, or a source whose size, weighted when runtime error checking is
 on, is over the limit the project sets from measured host and emulator
 times; the output SHALL name the first such reason.

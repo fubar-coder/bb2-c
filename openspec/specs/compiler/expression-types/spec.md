@@ -50,13 +50,6 @@ The result of a comparison SHALL be true (-1) or false (0) in the type of the de
 - **WHEN** a program evaluates `r.l=l+(q>1)` with `q=1.5`, `l=10`
 - **THEN** `r` is 9
 
-### Requirement: Comparisons follow the same rule in both compiler modes
-blitz2 and blitz2-ab3 (AB3 mode) SHALL apply the same rule for comparisons; AmiBlitz3 v3.14.0 keeps the old one.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `r.l=(q>1)` with `q=1.5`
-- **THEN** `r` is -1
-
 ### Requirement: Negation and conversion round down
 Unary minus of a Quick under a whole-number type so far SHALL negate the value with its fraction and round it down; the conversion of a Quick to a Byte, Word or Long (an assignment, a parameter, the end of an expression) SHALL round down as before. `Int(q)` SHALL truncate towards zero as before.
 
@@ -74,17 +67,6 @@ A Quick that meets a Float operand or `^` under a whole-number type so far SHALL
 #### Scenario: Float and power
 - **WHEN** a program evaluates `r.l=q+f` and `r.l=q^2` with `q=1.5`, `f=0.5`
 - **THEN** it gets 2 and 2
-
-### Requirement: The rule is the same in both compiler modes
-blitz2 and blitz2-ab3 (AB3 mode) SHALL apply the same rule; AmiBlitz3 v3.14.0 keeps the old one.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `r.l=q*2` with `q=1.5`
-- **THEN** `r` is 3
-
-#### Scenario: Any library set
-- **WHEN** the port compiles `r.l=l*q`, `r.l=q*p` or `r.l=l/q` with its own libraries, with the CD's libraries, or in AB3 mode with AmiBlitz3's libraries
-- **THEN** the program compiles and gives the same results: the routines of these operations come with the compiler (its internal library), not from the library set
 
 ### Requirement: A mixed product beyond 32 bits wraps
 A Long times a Quick whose result does not fit a Long SHALL give the result modulo 2^32, as the Long multiplication does.
@@ -201,13 +183,6 @@ In BB2 mode `x^y` with a negative `x` and a `y` whose value is a whole number SH
 - **WHEN** a program evaluates `rl.l=(-3)^3.5`
 - **THEN** it gets 46, as before
 
-### Requirement: AB3 mode keeps AmiBlitz3's power
-In AB3 mode `^` SHALL give the result of AmiBlitz3's math library, also for a negative base.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3-mode program evaluates `rf.f=vf^3` with `vf=-2.5`
-- **THEN** it gets AmiBlitz3's result (15.625 with v3.14.0)
-
 ### Requirement: NOT, AND, OR and EOR under a Quick type take the whole part
 `NOT`, `AND`, `OR`, `EOR`, `&` and `|` under a Quick type so far (a Quick or default-typed variable as an operand, a Quick destination or parameter) SHALL take the whole part of a Quick operand, its 16 fraction bits dropped and rounded down (`-1.5` is `-2`), and give a Quick. The shifts SHALL keep the 16.16 value and its fraction. Whole operands give the same values as before.
 
@@ -249,45 +224,6 @@ A whole-number constant read under a Quick type so far (`On`, a `#` constant, a 
 #### Scenario: Flag toggle with On
 - **WHEN** a program sets `flag=On` and then evaluates `flag=NOT flag`, once and twice
 - **THEN** `If flag` is false after one `NOT` and true after two
-
-### Requirement: The type and format of an operation do not depend on the order of its operands
-The compiler SHALL give each operation its type and its format (whole number, 48.16, Float) from its operator and its operands' types, never from the order of its operands, the place of a subexpression in a chain or the destination. The values in both orders SHALL agree unless a Long or 48.16 intermediate wraps. The rule SHALL be the same in AB3 mode.
-
-#### Scenario: Base plus scaled Quick
-- **WHEN** a program evaluates `adr.l=base+q*4` and `adr2.l=q*4+base` with `base.l=2097152`, `q=1.5`
-- **THEN** adr and adr2 are both 2097158
-
-#### Scenario: Chain of Words and a Quick under a Word destination
-- **WHEN** a program evaluates `x.w=w+v+q*2` and `y.w=q*2+w+v` with `q=1.5`, `w=3`, `v=4`
-- **THEN** x and y are both 10
-
-#### Scenario: Comparison of a chain
-- **WHEN** a program evaluates `If l+q*2>12` and `If q*2+l>12` with `l=10`, `q=1.5`
-- **THEN** both conditions are true
-
-#### Scenario: Chain of a Long and Quicks
-- **WHEN** a program evaluates `r.l=l+q+p` and `r.l=q+p+l` with `l=10`, `q=1.5`, `p=2.75`
-- **THEN** both give 14
-
-#### Scenario: Bit operator, shift and Not of a mixed chain
-- **WHEN** a program evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255`, `r.l=(l+q+p) LSL 1` and `r.l=(q+p+l) LSL 1`, `r.l=Not (l+q+p)` and `r.l=Not (q+p+l)` with `l=10`, `q=1.5`, `p=1.5`
-- **THEN** they give 13 and 13, 26 and 26, -14 and -14
-
-#### Scenario: A Float in the chain
-- **WHEN** a program evaluates `r.l=l+q+f` and `r.l=f+q+l` with `l=10`, `q=1.5`, `f.f=0.5`
-- **THEN** both give 12
-
-#### Scenario: Overflow of a Word sum in both orders
-- **WHEN** a program executes `NPrint w+v+q` and `NPrint q+w+v` with `w=20000`, `v=20000`, `q=0.5`
-- **THEN** both print 40000.5 (before: -25535.5)
-
-#### Scenario: The limit: an intermediate leaves its format
-- **WHEN** a program evaluates `x.q=q*q2*r` and `x.q=r*q*q2` with `q=300`, `q2=300`, `r=0.25`
-- **THEN** both give 22500 (before: 6116 and 22500); only a 48.16 intermediate beyond 48 bits wraps
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255` with `l=10`, `q=1.5`, `p=1.5`
-- **THEN** both give 13, as in blitz2
 
 ### Requirement: The left operand of a comparison is compared with its own value whatever its shape
 The left operand of a comparison SHALL be typed by its own operands, not by the type the expression is wanted in, also when it is an expression, a negation or a constant, and the comparison SHALL be exact for the two operand types. A whole-number operation inside the operands of a comparison SHALL be computed at least as a Long.
@@ -1059,7 +995,7 @@ Folding SHALL type a constant expression by the same rules as its variable form 
 - **THEN** rf is 1E10 (the exact product, the originals' value) and sf is 1410065408 (the Long product wrapped, as before)
 
 ### Requirement: Mod takes the sign of the divisor
-`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib when AmiBlitz3's modlib is linked, and SHALL then keep its value (as `^` keeps AmiBlitz3's library 44, #1189; D-030). A Word `Mod` of -32768 by -1 SHALL give 0 (the one overflow of `DIVS.W`; an intended deviation from the original, which gives -2: kind F, #1237). A divisor 0 at run time SHALL give the value or the trap of requirement "A division or Mod by a run-time 0 gives the originals' values".
+`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. A Word `Mod` of -32768 by -1 SHALL give 0 (the one overflow of `DIVS.W`; an intended deviation from the original, which gives -2: kind F, #1237). A divisor 0 at run time SHALL give the value or the trap of requirement "A division or Mod by a run-time 0 gives the originals' values".
 
 #### Scenario: Signs
 - **WHEN** a program evaluates `r1.l=-7 Mod 3`, `r2.l=7 Mod -3`, `r3.l=-7 Mod -3` and `r4.l=q Mod 2` with `q=-7`
@@ -1114,13 +1050,6 @@ The compiler SHALL use narrower code or another order of operations only where t
 #### Scenario: A Byte sum under a Byte destination
 - **WHEN** a program evaluates `x.b=b1+b2+b3` and executes `NPrint b1+b2+b3` with `b1.b=100`, `b2.b=100`, `b3.b=100`
 - **THEN** x is 44 and it prints 300
-
-### Requirement: Both compiler modes follow the rework's rules
-blitz2 and blitz2-ab3 (AB3 mode) SHALL apply these rules alike; where AmiBlitz3 v3.14.0 differs, `docs/ab3/variant.md` SHALL have a row.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `x.q=(7/2=3)` and `r.l=q LSL 2` with `q=1.5`
-- **THEN** x is -1 and r is 6, as in blitz2
 
 ### Requirement: A constant is converted to its consumer when the program is compiled
 A constant, a negated constant or a folded constant expression whose value goes to a destination, a parameter or an operand of another type SHALL be written as the value of that type when the program is compiled; the compiled program SHALL NOT convert or negate it at run time. The value SHALL be the one the run-time conversion of the previous compiler gave: a constant read by its digits (a Quick or 48.16 reading) converted from its digits, a constant read as a Float converted from its FFP value; a constant with a point whose written value is whole SHALL go to a whole destination or parameter as that whole value (requirement "A whole number written with a point is its whole value where a whole value is taken").
@@ -1525,3 +1454,45 @@ A lone constant with a point or an exponent whose written value is whole and bey
 #### Scenario: Beyond 2^47
 - **WHEN** a program evaluates `r.l=1e15`, and a source has `#c=1e15`
 - **THEN** r is -1543503872, the Float's conversion, with `longwrap`, and compiling the other gives "Numeric Over Flow" at its line, as before and as the calculation `1e15*1` (design Q2)
+
+### Requirement: An operation's type and format do not depend on the order of its operands
+The compiler SHALL give each operation its type and its format (whole number, 48.16, Float) from its operator and its operands' types, never from the order of its operands, the place of a subexpression in a chain or the destination. The values in both orders SHALL agree unless a Long or 48.16 intermediate wraps.
+
+#### Scenario: Base plus scaled Quick
+- **WHEN** a program evaluates `adr.l=base+q*4` and `adr2.l=q*4+base` with `base.l=2097152`, `q=1.5`
+- **THEN** adr and adr2 are both 2097158
+
+#### Scenario: Chain of Words and a Quick under a Word destination
+- **WHEN** a program evaluates `x.w=w+v+q*2` and `y.w=q*2+w+v` with `q=1.5`, `w=3`, `v=4`
+- **THEN** x and y are both 10
+
+#### Scenario: Comparison of a chain
+- **WHEN** a program evaluates `If l+q*2>12` and `If q*2+l>12` with `l=10`, `q=1.5`
+- **THEN** both conditions are true
+
+#### Scenario: Chain of a Long and Quicks
+- **WHEN** a program evaluates `r.l=l+q+p` and `r.l=q+p+l` with `l=10`, `q=1.5`, `p=2.75`
+- **THEN** both give 14
+
+#### Scenario: Bit operator, shift and Not of a mixed chain
+- **WHEN** a program evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255`, `r.l=(l+q+p) LSL 1` and `r.l=(q+p+l) LSL 1`, `r.l=Not (l+q+p)` and `r.l=Not (q+p+l)` with `l=10`, `q=1.5`, `p=1.5`
+- **THEN** they give 13 and 13, 26 and 26, -14 and -14
+
+#### Scenario: A Float in the chain
+- **WHEN** a program evaluates `r.l=l+q+f` and `r.l=f+q+l` with `l=10`, `q=1.5`, `f.f=0.5`
+- **THEN** both give 12
+
+#### Scenario: Overflow of a Word sum in both orders
+- **WHEN** a program executes `NPrint w+v+q` and `NPrint q+w+v` with `w=20000`, `v=20000`, `q=0.5`
+- **THEN** both print 40000.5 (before: -25535.5)
+
+#### Scenario: The limit: an intermediate leaves its format
+- **WHEN** a program evaluates `x.q=q*q2*r` and `x.q=r*q*q2` with `q=300`, `q2=300`, `r=0.25`
+- **THEN** both give 22500 (before: 6116 and 22500); only a 48.16 intermediate beyond 48 bits wraps
+
+### Requirement: The mixed rule does not depend on the library set
+The port SHALL compile `r.l=l*q`, `r.l=q*p` and `r.l=l/q` with the same results with its own libraries and with the CD's libraries: the routines of these operations come with the compiler (its internal library), not from the library set.
+
+#### Scenario: Any library set
+- **WHEN** the port compiles `r.l=l*q`, `r.l=q*p` or `r.l=l/q` with its own libraries or with the CD's libraries
+- **THEN** the program compiles and gives the same results

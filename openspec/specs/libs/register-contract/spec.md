@@ -50,7 +50,7 @@ A user-level entry MAY be `BLITZ_ENTRYPOINT` (`__entrypoint`, aliased with `BLIT
 - **THEN** it checks a6 at run time
 
 ### Requirement: Exceptions exist only for known callers
-An entry SHALL keep registers beyond the rule only if a third-party library, an AB3 library or a CD program with inline assembler is shown to need them, found by an analysis and covered by a KEEPS test. Each exception SHALL name its callers in `docs/libs/deviations.md`.
+An entry SHALL keep registers beyond the rule only if a third-party library or a CD program with inline assembler is shown to need them, found by an analysis and covered by a KEEPS test. Each exception SHALL name its callers in `docs/libs/deviations.md`.
 
 #### Scenario: A listed entry
 - **WHEN** a library such as wzlib calls `EMouseY` and uses the result as `EMouseX<<16 | EMouseY` with a0 live

@@ -123,32 +123,22 @@ array element, a literal and a field SHALL be compiled as before.
 - **WHEN** a program has `c=Len(s$(3))`
 - **THEN** the compiled code is the same as before this change
 
-### Requirement: The intrinsics apply in both modes and change no result
+### Requirement: A library function of another form is called
+An intrinsic SHALL apply only where the loaded library function has the
+form it was written for (one parameter of unknown type, the type word
+pushed for the routine); otherwise the compiler SHALL call the library as
+before.
+
+#### Scenario: A library function of another form
+- **WHEN** a program uses a function that has an intrinsic, and the loaded library function does not have the form the intrinsic was written for
+- **THEN** the compiled code calls the library function as without the intrinsic, with the same values
+
+### Requirement: The intrinsics change no result
 Every requirement above SHALL hold in the same way with runtime error
-checking on and off, and in the BB2 and the AB3 mode of the compiler,
-wherever the loaded library function has the intrinsic's form. A program
-that uses an intrinsic SHALL print and write the same as with the library
-call; only the executable differs.
+checking on and off, wherever the loaded library function has the
+intrinsic's form. A program that uses an intrinsic SHALL print and write
+the same as with the library call; only the executable differs.
 
 #### Scenario: Corpus
 - **WHEN** the corpus programs are compiled and run
 - **THEN** their outputs equal the recorded ones; the executables of programs that use an intrinsic differ from the `prev` build (named by `PREV_INTENDED`), all others are byte-identical
-
-### Requirement: A library of another form is called
-An intrinsic SHALL apply only where the loaded library function has the
-form it was written for (one parameter of unknown type, the type word
-pushed for the routine); otherwise the compiler SHALL call the library as
-before. In AB3 mode AmiBlitz3's vallib takes a Float for `Frac`, so `Frac`
-keeps the vallib call there.
-
-#### Scenario: Frac in AB3 mode
-- **WHEN** a program in AB3 mode, with AmiBlitz3's vallib, has `q2=Frac(q1)` with `q1` and `q2` Quick
-- **THEN** the compiled code calls `qutofl`, the vallib `Frac` and `fltoqu`, as AmiBlitz3's compiler does, with the same values
-
-#### Scenario: Int in AB3 mode
-- **WHEN** a program in AB3 mode has `c=Int(q1)` with `q1` a Quick
-- **THEN** the compiled code holds no call of `Int`, and the value is the one AmiBlitz3's library gives
-
-#### Scenario: Len and Asc in AB3 mode
-- **WHEN** a program in AB3 mode has `n=Len(a$)` or `n=Asc(a$)` with `a$` a plain string variable
-- **THEN** the compiled code calls AmiBlitz3's library functions (its library 6 has another form), as AmiBlitz3's compiler does
