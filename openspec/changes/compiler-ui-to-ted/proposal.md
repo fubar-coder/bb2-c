@@ -7,10 +7,9 @@ COMPILER menu, the file name questions, the STOP/PANIC window and the
 error display, which it lets the editor show through the services of
 `b2host.h`. The user's principle (2026-12-06, #1278) is that the compiler
 never outputs anything itself and holds no UI and nothing only the UI
-needs. On 2026-12-15 the user decided to start with this move, ahead of
-the plan to put the compiler into an AmigaOS `.library`: "Wir beginnen mit
-dem Verschieben aller UI-Elemente von blitz2 nach TED." Without UI in the
-compiler, most of the callbacks such a library would need go away.
+needs. On 2026-12-15 the user decided to do this now: "Wir beginnen mit dem
+Verschieben aller UI-Elemente von blitz2 nach TED." It also removes most of
+the calls from the compiler back into the editor.
 
 ## What Changes
 
@@ -42,11 +41,11 @@ compiler, most of the callbacks such a library would need go away.
   and no longer contain the requesters.
 - A build check refuses a compiler library that refers to Intuition or
   graphics.library.
-- Look and behaviour of every dialog, of running a program and of direct mode, the `.xtra` files and every compiled
-  result stay as they are.
+- Look and behaviour of every dialog, of running a program and of direct
+  mode, the `.xtra` files and every compiled result stay as they are.
 
-Not in scope: the `.library` itself, compiler instances (#1277), a table of
-callbacks in place of the linker's binding, any change of a dialog.
+Not in scope: compiler instances (#1277), a table of callbacks in place of
+the linker's binding, any change of a dialog.
 
 ## Capabilities
 
