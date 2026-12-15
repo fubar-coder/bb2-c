@@ -1,0 +1,60 @@
+; Compiler Options (COMPILER menu item 3), the switches: icons (gadget 9),
+; make smallest (15), debug info (16).  Opened, three switches flipped, OK
+; (17), SAVE AS o1.bb2: o1.bb2.xtra holds the words of the switches (byte 1
+; the icon byte, then the words of the gadgets 10 to 16 and of the runtime
+; options 1 to 4, the warnings, 6 and 7: 01 00 | 0000 0000 0080 0080 0000
+; 0080 0080 | 0080 0080 0000 0000 0080 0080 0080; @xtra norunerr, the
+; debugger off, is the start: with it on the executable holds addresses of
+; the compiler's memory, which the combinations do not share).  Opened again, the
+; switches flipped back, CANCEL (20): SAVE AS o2.bb2 has the same words as
+; o1 (CANCEL restores them).  Opened a third time, CREATE EXECUTABLE (19)
+; asks for the name and makes the executable (the debug info switch is
+; flipped off again first): no icon file, the icon switch is off, where
+; 06-compile makes one; the executable is the one the corpus makes of
+; t01_int (the options are as at the start again).  Compared: the .xtra files and the
+; executable between the combinations.
+; @source T t01_int
+; @xtra norunerr
+; @est 20
+; @expect file o1.bb2.xtra "\x01\x00\x00\x00\x00\x00\x00\x80\x00\x80\x00\x00\x00\x80\x00\x80\x00\x80\x00\x80\x00\x00\x00\x00\x00\x80\x00\x80\x00\x80"
+; @expect file o2.bb2.xtra "\x01\x00\x00\x00\x00\x00\x00\x80\x00\x80\x00\x00\x00\x80\x00\x80\x00\x80\x00\x80\x00\x00\x00\x00\x00\x80\x00\x80\x00\x80"
+; @expect nofile o2.bb2.xtra "\x01\x80"
+; @expect corpus x1 t01_int
+; @expect absent x1.info
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 9
+toggle 15
+toggle 16
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/o1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 9
+toggle 15
+toggle 16
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/o2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 16
+gad 19
+wait freq "Name of Executable to create"
+timeout 30
+freq ok "x1" "TEDRUN:work"  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit

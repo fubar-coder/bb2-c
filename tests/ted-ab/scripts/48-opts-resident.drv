@@ -1,0 +1,76 @@
+; The resident names of Compiler Options (string gadgets 27 and 28, the
+; arrows 23 and 24; eight names).  resdef.bas (a constant #resc=42, a macro
+; triple, a type .rpt) is compiled and CREATE RESIDENT (item 4) writes
+; my.res.  First names of a resident that is not there: TEDRUN:work/none.res
+; typed into gadget 27 and its GADGETUP (what the compiler counts as a
+; change), OK: the compiler cannot load it, the error requester (OKAY);
+; SAVE AS res1.bb2: the .xtra holds the name.  Opened again, the name
+; TEDRUN:work/zzz.res in gadget 28, GADGETUP, CANCEL: SAVE AS res2.bb2 holds
+; none.res but not zzz.res.  (The .xtra of a loaded resident holds the
+; address of its segment, which differs from run to run: no .xtra is saved
+; then.)  Then my.res in gadget 27, OK: loaded.  useres.bas, which uses the constant, the macro and the type
+;  without defining them, is loaded, compiled and run: res.txt has
+; "42 63 3".  Compared: the .xtra files, my.res and res.txt between the
+; combinations; the original's my.res differs from the port's in the two bytes
+; of the type's field (#970: it writes what the memory held).
+; @source E resdef
+; @file useres.bas "If WriteFile(0,\"TEDRUN:work/res.txt\")\nFileOutput 0\nDEFTYPE .rpt p\np\\x=3\nNPrint #resc,\" \",!triple{21},\" \",p\\x\nCloseFile 0\nEndIf\nEnd\n"
+; @est 25
+; @fixed-orig #970 R5-Cc
+; @expect exists my.res
+; @expect file res1.bb2.xtra "TEDRUN:work/none.res"
+; @expect file res2.bb2.xtra "TEDRUN:work/none.res"
+; @expect nofile res2.bb2.xtra "zzz.res"
+; @expect file res.txt "42 63 3"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 4 4
+wait freq "Name of Resident File to Create"
+freq ok "my.res" "TEDRUN:work"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 27 "TEDRUN:work/none.res"
+gad 27
+gad 17
+wait req "OKAY"
+gad 1
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/res1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 28 "TEDRUN:work/zzz.res"
+gad 28
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/res2.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 27 "TEDRUN:work/my.res"
+gad 27
+gad 17
+wait screen
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/useres.bas"
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit
