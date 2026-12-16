@@ -71,10 +71,6 @@ WORD  intstring;        /* flag 0 = no setint, >0 = setint, no st space,
 UWORD intlevel;
 ULONG intcleanat;
 
-/* blitz2.s:3802 / 3803 (used by glue_direct.c) */
-ULONG ret15add;
-UWORD ret15cc;
-
 /* blitz2.s:4071 divisors */
 static const ULONG divisors[10] = {
     1, 10, 100, 1000, 10000, 100000,
@@ -1163,7 +1159,8 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name)
     BPTR fh;
     ULONG pad, aligned, hunksize;
 
-    (void)h;
+    if (h->running)
+        return B2_BUSY;
     /* O.K.... Now to create it */
     fh = Open((CONST_STRPTR)name, 1006);
     if (!fh)
@@ -2000,27 +1997,22 @@ notccr:
 
 /* ========================================================== direct mode */
 
-/* blitz2.s:3819 directdo (C part) / 3871 dircont: the compile of the
-   line.  The parameter block lies before ret15add:
-     -18 code.l, -14 firstlocal.l, -10 firstglobal.l, -6 returned.l,
-     -2 blitz mode status.w
-   Returns the address to continue at (generated code), or 0 to return to
-   ret15add (error: text pointer stored in the "returned" long).  setjmp
-   and every err of the line lie on the stack directdo_c chose. */
-static ULONG directcompile(APTR unused)
+/* blitz2.s:3819 directdo / 3871 dircont, without the parameter block of the
+   trap (glue_direct.c): the compile of the line.  setjmp and every err of
+   the line lie on the stack b2_direct chose. */
+static ULONG directcompile(APTR arg)
 {
+    struct b2direct *d = arg;
     jmp_buf jb, *olderr = errjmp;
-    UBYTE *params, *line;
     ULONG oldlimit = stacklimit;
 
-    (void)unused;
     /* Fixed (#1267, #1268): the stack check's limit is the one of the
        stack the line is compiled on (main.c stackfloor) */
     stacklimit = stackfloor(TRUE);
     errjmp = &jb;               /* asm: errcont = dircont, errstack = a7 */
     if (setjmp(jb)) {
         /* dircont: direct mode error! - d0=error text */
-        L_(ret15add - 6) = (ULONG)errmsg;
+        d->error = errmsg;
         stacklimit = oldlimit;
         errjmp = olderr;        /* DIFF: asm never restored errcont */
         freemlines();           /* Fixed (#1203): not in blitz2.s */
@@ -2030,17 +2022,14 @@ static ULONG directcompile(APTR unused)
         return 0;
     }
     dirmode = -1;
-    params = (UBYTE *)ret15add;
-    blitzmode = W_(params - 2);
-    L_(params - 6) = 0;
-    firstglob = (struct var *)L_(params - 10);
-    firstlocal = (struct var *)L_(params - 14);
+    blitzmode = d->blitzmode;
+    firstglob = d->globals;
+    firstlocal = d->locals;
     procmode = 0;
     if (firstglob || firstlocal)
         procmode = ~procmode;
-    line = (UBYTE *)L_(params - 18);    /* address of string */
-    ed_tokone(line);                    /* tokenise line..... */
-    srcptr = line;
+    ed_tokone(d->line);                 /* tokenise line..... */
+    srcptr = d->line;
     pc = dirpcat;
     nomemleft = 0;
     lasta6 = -1;
@@ -2048,7 +2037,7 @@ static ULONG directcompile(APTR unused)
     procmode = 0;
     errchx();
     pokewd(0x4ef9);                     /* JMP */
-    pokel(ret15add);                    /* jmp to done */
+    pokel((ULONG)d->ret);               /* jmp to done */
     if (nomemleft)
         nodirmem();
     /* Fixed (#1204): not in blitz2.s.  The line is compiled; a macro
@@ -2062,20 +2051,27 @@ static ULONG directcompile(APTR unused)
     /* direxit */
     dirmode = 0;
     flushc();   /* DIFF: asm did this after restoring the registers */
-    return dirpcat;                     /* install code address */
+    d->code = (APTR)dirpcat;            /* install code address */
+    return 0;
 }
 
-/* blitz2.s:3819 directdo (C part).  Entered from the asm stub in
-   glue_direct.c after trap #15 (directtrap), on the program's stack.
-   Fixed (#1268, a bug of the port): the line is compiled on the idle part
-   of the compiler's stack when that has more room (main.c dirmodestack);
-   the generated code runs on the program's stack after the return. */
-ULONG directdo_c(struct m68kregs *r)
+/* Called in the program's task, on its stack.  Fixed (#1268, a bug of the
+   port): the line is compiled on the idle part of the compiler's stack when
+   that has more room (main.c dirmodestack); the generated code runs on the
+   program's stack after the return. */
+B2STATUS b2_direct(struct b2 *h, struct b2direct *d)
 {
     struct StackSwapStruct s;
 
-    (void)r;
-    if (dirmodestack(&s))
-        return stackcall(directcompile, NULL, &s);
-    return directcompile(NULL);
+    d->code = NULL;
+    d->error = NULL;
+    if (!h->running) {
+        d->error = "No Program Running";
+        return B2_ERROR;
+    }
+    if (dirmodestack(h, &s))
+        stackcall(directcompile, d, &s);
+    else
+        directcompile(d);
+    return d->code ? B2_OK : B2_ERROR;
 }

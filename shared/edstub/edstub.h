@@ -105,6 +105,32 @@ APTR edstub_tokens(void);
 ULONG edstub_helptext(UWORD token, char *buf, ULONG size);
 
 /**
+ * @brief The n-th call of those the compiler refuses while the compiled
+ *        program runs (b2api.h B2_BUSY), made as they come (the job run=
+ *        of tedstub-c with api).
+ *
+ * In the task that waits for the program, so with little stack.  The last
+ * one looks whether the options, an object maximum and the value of the
+ * expression are as before and the files named in the calls do not exist.
+ *
+ * @param n       the call, from 0
+ * @param result  what it returned: "ok", "nomem", "error", "busy", of the
+ *                last one "same" or "changed"
+ * @return its name; NULL: no more (the comdata binding has none)
+ */
+const char *edstub_refused(UWORD n, const char **result);
+
+/**
+ * @brief A line of direct mode compiled without the debugger's trap
+ *        (b2_direct).
+ * @param line   the line, changed
+ * @param error  the compiler's error text, NULL without one
+ * @return the code; NULL after an error (the comdata binding: always,
+ *         without a text)
+ */
+APTR edstub_direct(UBYTE *line, const char **error);
+
+/**
  * @brief The compiler's four characters of the source: colon, quote,
  *        label and remark.
  * @param chars  the four characters

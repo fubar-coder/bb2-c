@@ -23,7 +23,9 @@
  *                                       b2_writeexe, b2_writeresident,
  *                                       b2_eval, b2_loadxtra,
  *                                       b2_savextra, b2_options,
- *                                       b2_setoptions, b2_firsttype ...
+ *                                       b2_setoptions, b2_firsttype ...;
+ *                                       around a run of the program
+ *                                       b2_directbegin and b2_directend
  *     the editor's teardown             the host's
  *     b2_destroy(h)                     the compiler's cleanup
  *
@@ -133,12 +135,18 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli);
 /** @brief A compiler instance (opaque; b2_create). */
 struct b2;
 
-/** @brief The status of a call: done; out of memory on the way (the
- *         call did what it could, as blitz2-c does after the notice:
+/** @brief The status of a call: B2_OK done; B2_NOMEM out of memory on the way
+ *         (the call did what it could, as blitz2-c does after the notice:
  *         the start goes on without what could not be allocated, a
- *         compile has ended at its error); or an error, which was shown
- *         (reported: b2host.h host_message; only the calls that name B2_ERROR return it). */
-typedef enum { B2_OK, B2_NOMEM, B2_ERROR } B2STATUS;
+ *         compile has ended at its error); B2_ERROR an error, which was shown
+ *         (reported: b2host.h host_message; only the calls that name
+ *         B2_ERROR return it); B2_BUSY the compiled program runs
+ *         (b2_directbegin) and the call did nothing.  Every call that would
+ *         change the program, its symbols, its buffers or the options
+ *         returns B2_BUSY then: b2_menu, b2_writeexe, b2_writeresident,
+ *         b2_setoptions, b2_setlibmax, b2_loadxtra and b2_eval.  The calls
+ *         that only read stay allowed. */
+typedef enum { B2_OK, B2_NOMEM, B2_ERROR, B2_BUSY } B2STATUS;
 
 /**
  * @brief Creates the compiler instance: blitz2.s begin up to the macro
@@ -226,10 +234,10 @@ WORD b2_destroy(struct b2 *h);
  *                  an error, without a message
  * @param menuret   the menu's return code (asm menuret): -1, or the line
  *                  of an error for the editor to show
- * @return B2_NOMEM if memory ran out during the item (a compile ended at
- *         the error "Out of Memory" - the line in menuret -, or object
- *         buffers or a library could not be allocated); no error
- *         requester was shown for it
+ * @return B2_BUSY while the program runs (menuret -1); B2_NOMEM if memory
+ *         ran out during the item (a compile ended at the error "Out of
+ *         Memory" - the line in menuret -, or object buffers or a library
+ *         could not be allocated); no error requester was shown for it
  */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
                  UWORD columns, const volatile WORD *stop, UWORD *menuret);
@@ -251,7 +259,7 @@ B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
  * @param columns   the width of the host's progress bar, as for b2_menu
  * @param stop      the stop variable or NULL, as for b2_menu
  * @param menuret   -1, or the line of an error for the editor to show
- * @return B2_NOMEM as for b2_menu
+ * @return B2_NOMEM, B2_BUSY as for b2_menu
  */
 B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD numlines,
                      UWORD columns, const volatile WORD *stop, UWORD *menuret);
@@ -269,7 +277,7 @@ BOOL b2_hasresident(struct b2 *h);
  *        RESIDENT, blitz2.s menu5).
  * @param h     the instance
  * @param name  the file; nothing happens if it cannot be created
- * @return B2_NOMEM as for b2_menu
+ * @return B2_NOMEM, B2_BUSY as for b2_menu
  */
 B2STATUS b2_writeresident(struct b2 *h, const char *name);
 
@@ -283,7 +291,8 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name);
  * @param h      the instance
  * @param line   the expression, tokenised as a source line
  * @param value  its value, unchanged after an error
- * @return B2_ERROR for an error in the expression (shown), B2_NOMEM
+ * @return B2_ERROR for an error in the expression (shown), B2_NOMEM,
+ *         B2_BUSY while the program runs
  */
 B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value);
 
@@ -376,14 +385,15 @@ enum {
  * With B2SET_BUFFERS the object buffers and the macro buffer are
  * allocated in the new sizes, then with B2SET_RESIDENTS the residents are
  * unloaded and those of the options loaded (their errors are shown).
- * Not during a compile and not while the compiled program runs.
+ * Not during a compile.
  *
  * @param h     the instance
  * @param opts  the options; the seg of a resident is ignored, the
  *              compiler keeps its own
  * @param what  B2SET_* for what has changed, 0 for neither
  * @return B2_NOMEM if a buffer or a resident could not be allocated (#336,
- *         #1176); the options are set nevertheless
+ *         #1176); the options are set nevertheless; B2_BUSY while the program
+ *         runs: they are not set
  */
 B2STATUS b2_setoptions(struct b2 *h, const struct b2options *opts, UWORD what);
 
@@ -410,8 +420,9 @@ const char *b2_libmax(struct b2 *h, WORD n, UWORD *max);
  * @param h    the instance
  * @param n    the object's index (nothing happens if there is none)
  * @param max  the new maximum
+ * @return B2_BUSY while the program runs, else B2_OK
  */
-void b2_setlibmax(struct b2 *h, WORD n, UWORD max);
+B2STATUS b2_setlibmax(struct b2 *h, WORD n, UWORD max);
 
 /**
  * @brief Loads the compiler's settings from an .xtra file (blitz2.s
@@ -420,7 +431,8 @@ void b2_setlibmax(struct b2 *h, WORD n, UWORD max);
  * @param h   the instance
  * @param fh  the open .xtra file, at the compiler's part
  * @return B2_NOMEM if the object buffers, the macro buffer or a resident
- *         could not be allocated (#336, #1176)
+ *         could not be allocated (#336, #1176); B2_BUSY while the program runs,
+ *         nothing is read
  */
 B2STATUS b2_loadxtra(struct b2 *h, BPTR fh);
 
@@ -431,6 +443,72 @@ B2STATUS b2_loadxtra(struct b2 *h, BPTR fh);
  * @param fh  the open .xtra file, at the compiler's part
  */
 void b2_savextra(struct b2 *h, BPTR fh);
+
+/** @brief The bytes of its stack the task that called b2_directbegin may use
+ *         below that call until b2_directend (main.c DIRWAITRESERVE). */
+#define B2DIRECT_WAITSTACK 2048
+
+/**
+ * @brief The compiled program is about to run: direct mode is available, and
+ *        the calls that would change the program return B2_BUSY.
+ *
+ * The compiler takes the place for the code of the lines, behind the
+ * program, and lends the idle part of its own stack to their compile (#1268).
+ * So, until b2_directend, the calling task (that of b2_create) waits for the
+ * program in the function that made this call, or below it, with at most
+ * B2DIRECT_WAITSTACK bytes of stack.
+ *
+ * @param h  the instance
+ * @return FALSE if there is no valid program (the last compile ended with an
+ *         error, or the object buffers were replaced since) or one runs
+ *         already: nothing has changed, no b2_directend
+ */
+BOOL b2_directbegin(struct b2 *h);
+
+/** @brief A line of direct mode (b2_direct). */
+struct b2direct {
+    UBYTE *line;                        /* the text with its NUL; tokenised in
+                                           place (b2host.h ed_tokone) */
+    APTR locals, globals;               /* the variables of the procedure the
+                                           program is in, as debuglib gives
+                                           them; both NULL: the main program */
+    WORD blitzmode;                     /* 0: Amiga mode */
+    APTR ret;                           /* where the code goes on at its end
+                                           (JMP) */
+    APTR code;                          /* result: the code, NULL after an
+                                           error */
+    const char *error;                  /* result: the error's text, NULL
+                                           without one */
+};
+
+/**
+ * @brief Compiles a line in the context of the program that runs: its
+ *        variables and types, the locals of its procedure.
+ *
+ * Called in the program's task (from the handler of the debugger's trap);
+ * the code is executable on return (the caches are flushed), and the caller
+ * runs it, with the program's registers and on the program's stack.  An
+ * error is not shown (no host_message): the debugger shows its text.  Out of
+ * memory is such an error too.
+ *
+ * @param h  the instance
+ * @param d  the line and the result
+ * @return B2_OK, or B2_ERROR with the text in d->error, also when no program
+ *         runs: nothing is compiled then
+ */
+B2STATUS b2_direct(struct b2 *h, struct b2direct *d);
+
+/**
+ * @brief The program has ended, could not be started or was removed, also in
+ *        the middle of b2_direct (!PANIC!): the compiler has its own state
+ *        back and takes every call again.
+ *
+ * By the task that called b2_directbegin.  Nothing happens if no program
+ * runs.
+ *
+ * @param h  the instance
+ */
+void b2_directend(struct b2 *h);
 
 /**
  * @brief The first node of the token list of the program's mode

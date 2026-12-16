@@ -1542,7 +1542,7 @@ static void test_named_jobs(void)
         "JOB\tj000\tCORPUS:src/test.bb2\nRESULT\tj000\tok\t1234\nGUARD\tj000\tok\n"
         "JOB\tj001\tCORPUS:src/test.bb2\nRESULT\tj001\terror\t7\tSyntax Error\tx=\nGUARD\tj001\tok\n"
         "JOB\tr002\tCORPUS:a.bb2\nOPENIO\tr002\nOUTPUT\tr002\thi\nCLOSEIO\tr002\n"
-        "ezfreq \"Load\" -> blitz2:dbg\nMENU\tm1\t9\t0\nCLI\tc1\t0\nHELP\th1\tfile\tExpression\nBATCH\tend\n");
+        "ezfreq \"Load\" -> blitz2:dbg\nMENU\tm1\t9\t0\nCLI\tc1\t0\nHELP\th1\tfile\tExpression\nAPI\th1\tb2_eval: busy\nBATCH\tend\n");
     put("nj/c/y.test/.build-1/session.log",
         "BATCH\tstart\nJOB\tb001\tCORPUS:y.test/.build-1/src/b001.bb2\nRESULT\tb001\terror\t2\tSyntax Error\ty\n"
         "BATCH\tend\n");
@@ -1588,7 +1588,7 @@ static void test_named_jobs(void)
             /* a help text: its block, no result */
             j = &ob.o.jobs[5];
             CHECK(!strcmp(j->name, "h1") && !j->result);
-            CHECK(!strcmp(j->block, "HELP\th1\tfile\tExpression\n"));
+            CHECK(!strcmp(j->block, "HELP\th1\tfile\tExpression\nAPI\th1\tb2_eval: busy\n"));
             /* a job that did not run: no block, its result none */
             j = &ob.o.jobs[6];
             CHECK(!strcmp(j->name, "j003") && !strcmp(j->block, "") && j->result && !strcmp(j->result, "none"));

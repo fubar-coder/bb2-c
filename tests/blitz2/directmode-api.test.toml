@@ -1,0 +1,10 @@
+# directmode-api.test.bas: the port only, the original has no such calls
+jobline = ["run=calls|@DATA:program.bas@|RAM:calls.con|50|api", "run=again|@DATA:program.bas@|RAM:again.con", "job=behind|@DRIVER@|CORPUS:out/behind"]
+
+[data]
+"program.bas" = "basic-compile"
+
+[asserts]
+"compile.behind" = "== ok"
+"compile.log.calls" = "contains \"API\tcalls\tb2_direct: no code, No Program Running\nopenreq \\\"***** COMPILING *****\\\"\nopenreq \\\"***** EXECUTING *****\\\"\nOPENIO\tcalls\ntokone (not implemented, line left as is): \\\"!first\\\"\nAPI\tcalls\tcompile and run: busy\nAPI\tcalls\trun: busy\nAPI\tcalls\treload the libraries: busy\nAPI\tcalls\tb2_writeexe: busy\nAPI\tcalls\tb2_writeresident: busy\nAPI\tcalls\tb2_setoptions: busy\nAPI\tcalls\tb2_setlibmax: busy\nAPI\tcalls\tb2_loadxtra: busy\nAPI\tcalls\tb2_eval: busy\nAPI\tcalls\tb2_directbegin: busy\nAPI\tcalls\tstate: same\ntokone (not implemented, line left as is): \\\"!second\\\"\ntokone (not implemented, line left as is): \\\"!wrong\\\"\nCLOSEIO\tcalls\nAPI\tcalls\tb2_direct: no code, No Program Running\nOUTPUT\tcalls\tbegin\nOUTPUT\tcalls\ttokone (not implemented, line left as is): \\\"!first\\\"\nOUTPUT\tcalls\ttokone (not implemented, line left as is): \\\"!second\\\"\nOUTPUT\tcalls\ttokone (not implemented, line left as is): \\\"!wrong\\\"\nOUTPUT\tcalls\tend 5 12 Syntax Error\nREQUESTERS\tcalls\t0\n\""
+"compile.log.again" = "contains \"OUTPUT\tagain\tend 5 12 Syntax Error\nREQUESTERS\tagain\t0\n\""

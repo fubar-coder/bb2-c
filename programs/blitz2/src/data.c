@@ -213,13 +213,15 @@ BOOL b2_nexttype(struct b2 *h, struct b2type *t)
 
 BOOL b2_findtype(struct b2 *h, const char *name, struct b2type *t)
 {
-    ULONG len = strlen(name);
+    const struct type *type;
 
     (void)h;
-    if (len >= sizeof namebuff)
-        return FALSE;
-    memcpy(namebuff, name, len + 1);
-    return typedata(findtype((struct node *)&firsttype, (UWORD)len, NULL), t);
+    /* without namebuff (parse.c findtype): while a program runs its task may
+       be compiling a line of direct mode */
+    for (type = firsttype; type; type = type->next)
+        if (!strcmp(type->name, name))
+            break;
+    return typedata(type, t);
 }
 
 BOOL b2_firstfield(struct b2 *h, const struct b2type *t, struct b2field *f)
@@ -293,7 +295,8 @@ B2STATUS b2_loadxtra(struct b2 *h, BPTR fh)
     int g, i;
     jmp_buf jb, *olderr;
 
-    (void)h;
+    if (h->running)
+        return B2_BUSY;
     freeres2();
     for (g = 0; optsitems[g].size; g++)
         for (i = 0; i < optsitems[g].count; i++, item += optsitems[g].size)
@@ -375,7 +378,8 @@ B2STATUS b2_setoptions(struct b2 *h, const struct b2options *opts, UWORD what)
     BPTR seg[MOSTRES];
     int i;
 
-    (void)h;
+    if (h->running)
+        return B2_BUSY;
     for (i = 0; i < MOSTRES; i++)
         seg[i] = b2opts.residents[i].seg;
     b2opts = *opts;
@@ -419,13 +423,15 @@ const char *b2_libmax(struct b2 *h, WORD n, UWORD *max)
     return (const char *)l + L_(LIBMAX_E(l) - 26);      /* token offset */
 }
 
-void b2_setlibmax(struct b2 *h, WORD n, UWORD max)
+B2STATUS b2_setlibmax(struct b2 *h, WORD n, UWORD max)
 {
     struct blitzlib *l = libmaxat(n);
 
-    (void)h;
+    if (h->running)
+        return B2_BUSY;
     if (l)
         LIBMAX_COUNT(l) = (WORD)max;
+    return B2_OK;
 }
 
 /* ===================================================================
@@ -438,7 +444,8 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
     jmp_buf jb, *olderr = errjmp;
     ULONG calclibat = libat;            /* 15737: libat before the expression */
 
-    (void)h;
+    if (h->running)
+        return B2_BUSY;
     linenumat = -1;
     if (setjmp(jb)) {
         /* .calcerr (errcont, a7 = errstack) */

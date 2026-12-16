@@ -585,9 +585,14 @@ void expandmax(void)
         srcptr = myline;
         if (myoline) {
             /* Fixed (#1203): the size allocated; myoline cleared, so an
-               error later in the line does not free it again */
-            FreeMem(myoline, myolinesize);
+               error later in the line does not free it again.  Before the
+               FreeMem: !PANIC! may remove the program's task inside it, in
+               the middle of a direct-mode line, and b2_directend frees what
+               is left */
+            UBYTE *old = myoline;
+
             myoline = NULL;
+            FreeMem(old, myolinesize);
         }
         /* bra .loop0 */
         continue;

@@ -161,16 +161,30 @@
    climain.c) calls b2_runonstack, then the host's session: b2_create,
    the editor's init, b2_load, b2_ready, the editor, b2_destroy (b2api.h;
    blitz2.s begin, split where it calls the editor). */
+/* the instance (b2api.h): one, static (main.c), so that the start allocates
+   what blitz2.s begin allocates and nothing more (design D1a) */
+struct b2 {
+    UBYTE stage;                        /* how far the start came */
+    BOOL exists;                        /* created, not destroyed */
+    /* the compiled program runs (b2_directbegin to b2_directend): the calls
+       that would change it, its symbols or its buffers return B2_BUSY */
+    BOOL running;
+    /* what b2_directbegin keeps for b2_directend */
+    ULONG dirtop;                       /* the top of the stack lent to direct
+                                           mode, 0: none (dirmodestack) */
+    ULONG oldlimit;                     /* stacklimit */
+    jmp_buf *olderr;                    /* errjmp */
+};
 /* Fixed (#1267): the stack check's limit for the stack in use, the
    current task's (stackcheck.h, main.c) with the reserve of direct mode
    (direct) or the compiler's; 0 when the stack pointer is outside the
    task's bounds */
 ULONG stackfloor(BOOL direct);
 /* Fixed (#1268): the stack a direct-mode line is compiled on while a
-   program runs (stmts.c directdo_c, for stackcall): the idle part of the
+   program runs (stmts.c b2_direct, for stackcall): the idle part of the
    compiler's own stack, if it has more room than the program's; FALSE:
    the program's own (main.c) */
-BOOL dirmodestack(struct StackSwapStruct *s);
+BOOL dirmodestack(const struct b2 *h, struct StackSwapStruct *s);
 extern struct Task *b2us;              /* wb:108 our task (Signal target) */
 extern WORD b2returncode;               /* 1285 */
 

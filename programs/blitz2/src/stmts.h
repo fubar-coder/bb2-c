@@ -33,8 +33,6 @@ extern UWORD intline;           /* 3795 line for interr2 */
 extern WORD  intstring;         /* 3796 0 no SetInt, >0 no string space, <0 with */
 extern UWORD intlevel;          /* 3799 */
 extern ULONG intcleanat;        /* 3800 debug: trap #2 operand to patch */
-extern ULONG ret15add;          /* 3802 trap #15 return address (after params) */
-extern UWORD ret15cc;           /* 3803 trap #15 saved SR */
 extern char hello[4];           /* 4212 'ZAP',0 - padding bytes */
 
 /* asm data of every asm mnemonic token (fnum..tnum-1), defined at
@@ -200,20 +198,10 @@ void dounmove(UWORD unmove);            /* emit movem.l (a7)+,unmove */
 
 /* ------------------------------------------------------ direct mode */
 
-/* glue_direct.c (asm):
-   directtrap - trap #15 handler (VBR+$bc): skips the 18 parameter bytes after
-                the trap, saves PC/SR in ret15add/ret15cc, rte to directdo.
-   directdo   - user mode: pushes a fake rtr frame [ret15cc, ret15add], saves
-                d0-d7/a0-a6, calls directdo_c(frame); if it returns non-zero
-                the frame's return PC is replaced by it (generated code);
-                then (direxit) restores ccr/regs, flushc, rtr.
-   Parameter block before ret15add: -18 code.l, -14 firstlocal.l,
-   -10 firstglobal.l, -6 result.l (0 / error text), -2 blitz mode.w */
-extern void directtrap(void);
-extern void directdo(void);
-/* C part of directdo/dircont: compile the line; returns dirpcat (enter the
-   generated code, which jumps back to ret15add) or 0 after an error (error
-   text stored at ret15add-6, asm dircont). */
-ULONG directdo_c(struct m68kregs *r);
+/* the compile of a line: b2_direct (b2api.h).  The trap that calls it
+   (glue_direct.c: blitz2.s 3802, 3803, 3805 directtrap, 3819 directdo) uses
+   only b2api.h: */
+extern void directtrap(void);           /* the TRAP #15 vector */
+extern struct b2 *directb2;             /* its instance, set before the run */
 
 #endif

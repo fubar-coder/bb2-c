@@ -548,6 +548,12 @@ one runs, and compiles and runs another program after each; the original
 passes it too.  With the debugger the program behind a PANIC crashes, in
 the original as well: the interrupt server of `dhandlerlib` stays in the
 system's list (#24).
+`blitz2/directmode-api` (the port only) checks that the compiler refuses
+the calls that would change a running program, and direct mode without
+one: with `run=ID|SOURCE|CONSOLE|TICKS|api` tedstub-c makes those calls
+(`b2api.h`, `B2_BUSY`) TICKS after the program started, in the task that
+waits for it, and hands over a line of direct mode before and after the
+run; the log has an `API` line per call with its result.
 
 **Test-local data.** A test may bring its own files: the directory
 `ID.test/` beside `ID.test.bas` (change `basic-test-local-data`). Its
@@ -683,7 +689,7 @@ one assertion per block. tedstub's log is cut into steps: a line
 `KEYWORD<TAB>ID...` (`JOB`, `XTRA`, `XTRAERR`, `WARNING` (a warning of
 the compile or of the options load, the editor's requester `Warning: ...`; the compile goes
 on), `RESULT`, `MENU`, `POINTER`, `OPENIO`, `PANIC`, `CLOSEIO`, `CONSOLE`, `OUTPUT`,
-`REQUESTERS`, `PROGRESS`, `STRIPE`, `GUARD`) belongs to the job `ID`; a
+`REQUESTERS`, `PROGRESS`, `STRIPE`, `GUARD`, `CLI`, `HELP`, `API`) belongs to the job `ID`; a
 requester line without an ID to the job of the next ID line, but before
 a `JOB` line to that of the previous one (a job begins with its `JOB`
 line, a menu item's requesters come before its `MENU` line); `BATCH`
