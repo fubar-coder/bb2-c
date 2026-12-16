@@ -1,0 +1,22 @@
+# directmode-panic.test.bas: a plain test, the original gives the same
+# result; the programs run from the editor in the compile phase of the cell
+# (PANIC 1.5 s after the start of compiling.bas and running.bas), then the
+# driver (editor-run)
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+editor-run = "on"
+jobline = ["run=compiling|@DATA:compiling.bas@|RAM:compiling.con|75", "run=other|@DATA:other.bas@|RAM:other.con", "run=running|@DATA:running.bas@|RAM:running.con|75", "run=again|@DATA:other.bas@|RAM:again.con"]
+
+[matrix]
+compiler = ["port", "orig195"]
+libs = ["cd", "clib"]
+
+[data]
+"compiling.bas" = "basic-compile"
+"running.bas" = "basic-compile"
+"other.bas" = "basic-compile"
+
+[asserts]
+"compile.log.compiling" = "contains \"PANIC\tcompiling\nCONSOLE\tcompiling\tleft open\nOUTPUT\tcompiling\tcompiling\nOUTPUT\tcompiling\ttokone (not implemented, line left as is): \\\"!endless\\\"\nREQUESTERS\tcompiling\t0\n\""
+"compile.log.other" = "contains \"OUTPUT\tother\ttokone (not implemented, line left as is): \\\"!first\\\"\nOUTPUT\tother\ttokone (not implemented, line left as is): \\\"!second\\\"\nOUTPUT\tother\tother 5 12\nREQUESTERS\tother\t0\n\""
+"compile.log.running" = "contains \"PANIC\trunning\nCONSOLE\trunning\tleft open\nOUTPUT\trunning\trunning\nOUTPUT\trunning\ttokone (not implemented, line left as is): \\\"!waits\\\"\nREQUESTERS\trunning\t0\n\""
+"compile.log.again" = "contains \"OUTPUT\tagain\ttokone (not implemented, line left as is): \\\"!first\\\"\nOUTPUT\tagain\ttokone (not implemented, line left as is): \\\"!second\\\"\nOUTPUT\tagain\tother 5 12\nREQUESTERS\tagain\t0\n\""

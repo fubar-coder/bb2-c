@@ -540,6 +540,14 @@ The first: `blitz2/directmode-lines`, which the original passes too;
 compile (Chr$, inline code, and VWait, a routine with a Blitz mode
 variant), which blitz2 reads from the program's copy of the library
 (change `acidlibs-on-demand`); the original passes it too.
+A program can raise `trap #15` itself, as debuglib does (the 18-byte
+block behind the trap, the line in its own data), without the module and
+without runtime error checking: `blitz2/directmode-panic` hits !PANIC!
+while such a line is compiled (a macro that expands to itself) and while
+one runs, and compiles and runs another program after each; the original
+passes it too.  With the debugger the program behind a PANIC crashes, in
+the original as well: the interrupt server of `dhandlerlib` stays in the
+system's list (#24).
 
 **Test-local data.** A test may bring its own files: the directory
 `ID.test/` beside `ID.test.bas` (change `basic-test-local-data`). Its
