@@ -91,8 +91,17 @@ to a library is highlighted without a change to the grammar.
 - **THEN** `NPrint` is shown as a command and `"a"` as a string
 
 #### Scenario: Another language
-- **WHEN** a block has no language or another language
+- **WHEN** a block has another language
 - **THEN** it is not highlighted as Blitz Basic
+
+### Requirement: Every code block names its language
+A fenced code block without a language in a page or in the library data
+SHALL fail the site build, with a message naming the file and the line. A
+program's output and other plain text have the language `text`.
+
+#### Scenario: A code block without a language
+- **WHEN** a page contains a fenced code block whose opening fence names no language
+- **THEN** the build fails and names the file and the line of the fence
 
 ### Requirement: The site is tested outside the CMake build
 The site SHALL NOT be a target of the CMake build. The ctests of the
