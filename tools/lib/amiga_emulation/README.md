@@ -226,6 +226,11 @@ the machine as fast as it can. `AMIGA_EMULATION_SNAPSHOT=0` in the environment
   `amiga_emulation_rtg`) always boots cold: a snapshot does not hold the state of
   the card (after a restore `uaegfx.card` is missing, or the first program that
   ends takes a line F exception in the ROM of the UAE).
+* **No clipboard sharing** (`clipboard_sharing=false` in `default.uae`): with
+  it a process of the UAE loads `clipboard.device` in the background. When a
+  program provokes an expunge of unused libraries at that moment (the original
+  blitz2 asks for 256 MB at its exit), Kickstart 3.1's `ramlib` can free the
+  device's segments twice: alert 81000005 (#1415).
 * **The job** (`SNAP:job.script`) writes a file to `TEST:` and deletes
   it again, then (only if that worked) writes `SNAP:started`, sets the clock
   (`SetClock LOAD`; on the A500 machines a `DATE` line with the host's
