@@ -545,10 +545,10 @@ struct runon {
      (OS 1.3, 2.04, 3.2, RTG), and exec's own needs on the paths without
      err (AllocMem of exprtree_getblock).
    1,464 + 1,972 + 512 = 3,948, rounded up to 3,952.  In direct mode err
-   shows nothing (dirmode): the path to err + 256 (exec, err's own frames)
-   rounded up to 1,728. */
+   shows nothing (dirmode): the deepest path without err + 256 (exec)
+   rounded up to 1,760. */
 #define STACKRESERVE 3952
-#define STACKRESERVEDIR 1728
+#define STACKRESERVEDIR 1760
 unsigned long stacklimit;
 
 /* the limit of the stack in use, the current task's (tc_SPLower; on the
