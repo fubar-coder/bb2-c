@@ -444,6 +444,9 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
     /* Fixed (#1420): whether there is a program to run (b2_program) stays as
        it is; blitz2.s leaves it cleared by setcvars or set by an error */
     WORD calcerrs = anyerrs;
+    /* Fixed (#1435): and the place for the lines of direct mode behind the
+       program (b2_directbegin); blitz2.s leaves pc at the program's start */
+    ULONG calcpc = pc;
 
     if (h->running)
         return B2_BUSY;
@@ -452,6 +455,7 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
         /* .calcerr (errcont, a7 = errstack) */
         errjmp = olderr;
         anyerrs = calcerrs;
+        pc = calcpc;
         libat = calclibat;
         return nomemstatus() == B2_NOMEM ? B2_NOMEM : B2_ERROR;
     }
@@ -462,6 +466,7 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
     srcptr = (UBYTE *)line;
     *value = (LONG)evalconst2(NULL);    /* evaluate constant */
     anyerrs = calcerrs;
+    pc = calcpc;
     errjmp = olderr;    /* DIFF: asm left errstack/errcont set */
     return B2_OK;
 }
