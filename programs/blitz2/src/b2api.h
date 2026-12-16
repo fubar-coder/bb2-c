@@ -11,20 +11,22 @@
  *     the arrow images                  a host with the options requester:
  *                                       its first allocation, as in
  *                                       blitz2.s
- *     h = b2_create(stack)              the compiler's first allocations
+ *     h = b2_create()                   the compiler's first allocations
  *     the editor's init                 the host's (where blitz2.s loads
  *                                       blitz2:ted)
  *     the version requester             a host that has one (b2_version)
  *     b2_load(h)                        the libraries, the object buffers
  *     the wait for its OK               the host's
- *     b2_ready(h, debugger)             the panic signal, whether
- *                                       defaultdbug may be loaded
+ *     b2_ready(h, debugger)             whether defaultdbug may be loaded
+ *     the program's runner              a host that runs programs
+ *                                       (shared/progrun progrun_open)
  *     the editor's main loop            the host's, with b2_menu,
  *                                       b2_writeexe, b2_writeresident,
  *                                       b2_eval, b2_loadxtra,
  *                                       b2_savextra, b2_options,
  *                                       b2_setoptions, b2_firsttype ...;
- *                                       around a run of the program
+ *                                       for a run of the program
+ *                                       b2_program, around it
  *                                       b2_directbegin and b2_directend
  *     the editor's teardown             the host's
  *     b2_destroy(h)                     the compiler's cleanup
@@ -120,7 +122,7 @@ struct b2options {
  * COMPILERSTACK, a stack of that size is allocated and fn runs on it
  * (glue.h stackcall); else fn runs on the stack of the start.  Sets the
  * limit of the stack check (stackcheck.h).  The editor runs on the same
- * stack; the stack size handed to the compiled programs is b2_create's.
+ * stack; the stack size handed to the compiled programs is the host's.
  * Runs before b2_create, outside an instance.
  *
  * @param fn        the host's session (b2_create ... b2_destroy, the editor)
@@ -153,17 +155,16 @@ typedef enum { B2_OK, B2_NOMEM, B2_ERROR, B2_BUSY } B2STATUS;
  *        buffer.
  *
  * The token count, the inline assembler's table, mathffp.library, the
- * constant buffer, the macro buffer (stages fail0 to fail2a); the stack size of the compiled programs.  Allocates nothing for
+ * constant buffer, the macro buffer (stages fail0 to fail2a).  Allocates nothing for
  * the instance itself (a static object), so the allocations of the start
  * are the original's in number and order (the images of the options
  * requester, the first, are the host's).
  *
- * @param stack  the stack size of the compiled programs (asm stackfuck)
  * @return the instance; NULL if an allocation failed (what was allocated
  *         is released again; the program ends with -1 as blitz2.s's
  *         returncode) or an instance exists already
  */
-struct b2 *b2_create(ULONG stack);
+struct b2 *b2_create(void);
 
 /**
  * @brief Loads the compiler's files after the host's editor init: the
@@ -183,9 +184,9 @@ struct b2 *b2_create(ULONG stack);
 B2STATUS b2_load(struct b2 *h);
 
 /**
- * @brief Ends the start: the panic signal, whether blitz2:defaultdbug may
- *        be loaded.  The host has switched the mouse pointer back to the
- *        normal one and closed its version requester.
+ * @brief Ends the start: whether blitz2:defaultdbug may be loaded.  The
+ *        host has switched the mouse pointer back to the normal one and
+ *        closed its version requester.
  *
  * blitz2:defaultdbug is not loaded here but at the first compile that
  * runs the program with the debugger, and kept from then on (change
@@ -216,10 +217,12 @@ WORD b2_destroy(struct b2 *h);
  *
  * @param h         the instance
  * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
- *                  MODULE, the order of b2_menus); nothing happens for 2
- *                  to 7 (CREATE EXECUTABLE to CALCULATOR), whose dialogs
- *                  are the host's: it asks for a name and calls b2_writeexe
- *                  or b2_writeresident, or shows what the calls below give
+ *                  MODULE, the order of b2_menus).  0 only compiles: the
+ *                  run is the host's (b2_program), and so is all of 1
+ *                  (RUN).  Nothing happens for 1 and for 2 to 7 (CREATE
+ *                  EXECUTABLE to CALCULATOR), whose dialogs are the host's:
+ *                  it asks for a name and calls b2_writeexe or
+ *                  b2_writeresident, or shows what the calls below give
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source
@@ -443,6 +446,33 @@ B2STATUS b2_loadxtra(struct b2 *h, BPTR fh);
  * @param fh  the open .xtra file, at the compiler's part
  */
 void b2_savextra(struct b2 *h, BPTR fh);
+
+/** @brief The compiled program, for the host that runs it (b2_program). */
+struct b2program {
+    APTR start;                         /* where it was compiled: it runs there,
+                                           without relocation */
+    ULONG length;                       /* its bytes, without the place behind
+                                           it for the lines of direct mode */
+    APTR entry;                         /* where it begins (JSR) */
+    BOOL closeed;                       /* CloseEd: the editor's screen is
+                                           closed while it runs */
+    BOOL nocli;                         /* NoCli: it gets no console */
+};
+
+/**
+ * @brief The program of the last compile for running (b2_menu, item 0).
+ *
+ * The memory is the compiler's: it stays as it is until the next call that
+ * returns B2_BUSY while a program runs.  The host starts the program between
+ * b2_directbegin and b2_directend, in a process of its own (shared/progrun,
+ * with the registers it expects).
+ *
+ * @param h  the instance
+ * @param p  the program
+ * @return FALSE if there is none (p is unchanged): the last compile ended
+ *         with an error, or the object buffers were replaced since
+ */
+BOOL b2_program(struct b2 *h, struct b2program *p);
 
 /** @brief The bytes of its stack the task that called b2_directbegin may use
  *         below that call until b2_directend (main.c DIRWAITRESERVE). */

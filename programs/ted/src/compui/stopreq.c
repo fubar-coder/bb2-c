@@ -4,13 +4,15 @@
  * program runs.
  *
  * A message at the window is an exec exception (shared/progrun/stopexc.h)
- * that sets the stop variable; the compiler, which tests it before every
- * statement, asks host_stopped whether it was the gadget.
+ * that sets a variable: of a compile stopvar, which the compiler tests before
+ * every statement to ask host_stopped then whether it was the gadget; of a run
+ * the variable of the program's runner, which asks run_panic (below).
  */
 #include <string.h>
 #include "ted.h"
 #include "compui.h"
 #include "b2host.h"
+#include "progrun.h"
 #include "stopexc.h"
 
 /* ---- blitz2.s:2394-2447 (Intuition structures) */
@@ -64,17 +66,24 @@ static struct Requester stopreq = {                    /* blitz2.s:2394 */
 volatile WORD stopvar;                  /* 2450 stopit */
 static BOOL stopopen;                   /* 2451 clrreq: the window is open */
 
-/* blitz2.s:2526 openstopreq */
-void openstop(ULONG wake)
+/* blitz2.s:2526 openstopreq, up to the exception */
+struct MsgPort *openstopwin(BOOL run)
 {
-    memcpy(stopreqla7 + 6, wake ? "EXECUTING" : "COMPILING", 9);    /* 2520, 2523 */
-    memcpy(stopreqla11, wake ? "!PANIC!" : " STOP! ", 7);
+    memcpy(stopreqla7 + 6, run ? "EXECUTING" : "COMPILING", 9);     /* 2520, 2523 */
+    memcpy(stopreqla11, run ? "!PANIC!" : " STOP! ", 7);
     /* Fixed (#1008): the window that cannot be opened (the alert was shown):
        no STOP, no exception, closestop has nothing to close */
     stopopen = uiopen(&stopreq);
+    return stopopen ? req_window->UserPort : NULL;
+}
+
+void openstop(void)
+{
+    struct MsgPort *port = openstopwin(FALSE);
+
     stopvar = 0;
-    if (stopopen)
-        stopexc_on(req_window->UserPort, &stopvar, wake);
+    if (port)
+        stopexc_on(port, &stopvar, 0);
 }
 
 /* blitz2.s:2469 endstop.  DIFF: the exception goes before the window, whose
@@ -97,25 +106,21 @@ void closestop(void)
    does for a message it ignores too (a key going up in front of the click) */
 BOOL host_stopped(void)
 {
-    BOOL stop = FALSE;
-    struct MsgPort *port;
-    UWORD id;
-
     if (!stopvar)
         return FALSE;
     stopvar = 0;
-    port = req_window->UserPort;
+    return run_panic();
+}
+
+/* progrun.h: the messages of the window, "EXECUTING" or "COMPILING" */
+BOOL run_panic(void)
+{
+    BOOL stop = FALSE;
+    struct MsgPort *port = req_window->UserPort;
+    UWORD id;
+
     while (port->mp_MsgList.lh_Head->ln_Succ)   /* not empty */
         if ((WORD)getinput2(&id) == -1 && id == 1)
             stop = TRUE;
     return stop;
-}
-
-/* temporary (b2host.h) */
-void host_run(ULONG wake)
-{
-    if (wake)
-        openstop(wake);
-    else
-        closestop();
 }

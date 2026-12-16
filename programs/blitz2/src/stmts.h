@@ -196,12 +196,7 @@ UWORD getmovem2(UWORD c, UWORD first, UWORD *mask);
 UWORD regmovems(UWORD reg);
 void dounmove(UWORD unmove);            /* emit movem.l (a7)+,unmove */
 
-/* ------------------------------------------------------ direct mode */
-
-/* the compile of a line: b2_direct (b2api.h).  The trap that calls it
-   (glue_direct.c: blitz2.s 3802, 3803, 3805 directtrap, 3819 directdo) uses
-   only b2api.h: */
-extern void directtrap(void);           /* the TRAP #15 vector */
-extern struct b2 *directb2;             /* its instance, set before the run */
+/* direct mode: b2_direct (b2api.h); the trap that calls it (3802, 3803, 3805
+   directtrap, 3819 directdo) is the runner's (shared/progrun/directtrap.c) */
 
 #endif

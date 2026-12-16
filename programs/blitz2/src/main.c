@@ -3,15 +3,14 @@
  *
  * The start (begin as b2_create, b2_load, b2_ready and b2_destroy, the
  * compiler's stack; main and blitz2main in progmain.c), the token list and the menu handed to the
- * editor (b2api.h), the object-code templates (`objects`), the menu handlers, running the
- * compiled program in its own process, the libs directory scan and the
+ * editor (b2api.h), the object-code templates (`objects`), the menu handlers, the description of
+ * the compiled program for the host that runs it, the libs directory scan and the
  * asmmac checker routines of the inline assembler.
  * See notes/survey-01.md.
  */
 #include <string.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
-#include <proto/intuition.h>
 #include <exec/execbase.h>
 #include <exec/memory.h>
 #include <exec/tasks.h>
@@ -27,7 +26,7 @@ struct Library *MathBase;
 
 /* ================================================== wbheader data */
 
-struct Task *b2us;                        /* wb:108 */
+/* wb:108 us: the program's runner (shared/progrun) */
 /* wb:109 wbmess, wb:110 progfile, wb:103 wb_infoname: progmain.c */
 
 /* ================================================== edstruct (274) */
@@ -121,9 +120,11 @@ const char b2_menus[] =
    item is the host's, which does not call b2_menu for it: b2_writeexe
    (menu1) and b2_writeresident (menu5) with the name it asked for, and its
    dialogs for the options (menu4), the types (menu6), the CLI argument
-   (menu9) and the calculator (menu7) (until the whole menu is the host's) */
+   (menu9) and the calculator (menu7), and the run of the program (menu10
+   and the end of menu0: shared/progrun) (until the whole menu is the
+   host's) */
 static void (*const menuadds[])(void) = {
-    menu0, menu10, NULL, NULL, NULL,
+    menu0, NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, menu8, menu_d,
 #if !final
     menu3,
@@ -395,7 +396,6 @@ static void b2_release(UBYTE stage)
     switch (stage) {
     case ST_EDITOR:
         /* @1448 .skip */
-        FreeSignal((LONG)panicbit);
         if (dseg)
             UnLoadSeg(dseg);
         freeemup();
@@ -426,7 +426,7 @@ static void b2_release(UBYTE stage)
 /* blitz2.s:1353 actualbegin / 1357 begin - OKAY, Here it is - The actual
    compiler!  Up to the macro buffer; the editor is the host's, which
    loads it after b2_create where blitz2.s loads blitz2:ted (@1392). */
-struct b2 *b2_create(ULONG stack)
+struct b2 *b2_create(void)
 {
     struct b2 *h = &b2inst;
     struct token *tok;
@@ -434,9 +434,7 @@ struct b2 *b2_create(ULONG stack)
 
     if (h->exists)
         return NULL;
-    b2us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
     optsdefault();
-    stackfuck = stack;
     h->stage = ST_FAIL0;
     /* find out how many system tokens exist */
     tok = &tokens;
@@ -499,10 +497,6 @@ B2STATUS b2_load(struct b2 *h)
 void b2_ready(struct b2 *h, BOOL debugger)
 {
     (void)h;
-    /* grab a panic bit (failure of AllocSignal not checked, as in the
-       original: not observable, #18 closed) */
-    panicbit = (ULONG)(LONG)AllocSignal(-1);
-    panicmask = 1UL << (panicbit & 31);
     /* loadseg default debugger (blitz2:defaultdbug): DIFF (change
        acidlibs-on-demand, design D11): not here but at the first compile
        that needs it (loaddbug); never for a run that only creates
@@ -558,7 +552,7 @@ WORD b2_destroy(struct b2 *h)
    buffers left the a4 area (far.h; "Expression too Complex" before).
    The editor (TED,
    the headless one) is called in this process and runs on the same stack.  The
-   stack size handed to the compiled programs (stackfuck) stays the one
+   stack size handed to the compiled programs (the host's, progrun_open) stays the one
    of the start.  The coverage configuration (BLITZ2_COVERAGE, preset
    amiga-cov: the hook call of every function, without link-time
    optimisation) has 42 KB, so that its compilers take or refuse an
@@ -643,25 +637,25 @@ ULONG stackfloor(BOOL direct)
    EXECUTE, stmts.c b2_direct) is compiled on the idle part of the
    compiler's own stack, not on the debugged program's (4000 bytes from a
    default shell, of which a line beyond a simple assignment needs more).
-   While the program runs, the compiler task waits (menu10): the part of
+   While the program runs, the compiler task waits (shared/progrun progrun_run): the part of
    its stack below the stack pointer b2_directbegin records, minus
    DIRWAITRESERVE for what the waiting task still uses there, is lent to
    the program's task for the compile (glue.h stackcall); the generated
    code runs on the program's stack as before.  Two tasks share the block:
    sound only while the waiting task stays within the reserve.  Measured
-   below menu10's
+   below progrun_run's
    stack pointer (A1200, Kickstart 3.1, 68020; the reserve filled with a
    pattern before CreateProc, read after the run): with TED-C 248 bytes
    for a normal end, also with direct-mode lines compiled meanwhile (TED
    tokenising them), 404 with three keys at the stop requester (its task
-   exception, host_stopped with TED's getinput2) and then !PANIC! (RemTask);
+   exception, run_panic with TED's getinput2) and then !PANIC! (RemTask);
    with tedstub 728 for !PANIC!.  The reserve: 2048, the deepest of these
    with room for what was not measured (other Kickstarts, the FPU state
    exec saves at a task switch on a 68881 or later).  The stack check
    (stackcheck.h) takes the lent region's bounds (stackcall sets them as
    the task's).  Only with a stack of the compiler's own (a start stack
    below COMPILERSTACK): with a larger one the program has that size
-   too.  menu10 stands about 1.2 KB deep in the compiler's stack (TED-C),
+   too.  progrun_run stands about 1.2 KB deep in the compiler's stack (TED-C),
    so a line gets COMPILERSTACK less about 3.3 KB, less STACKRESERVEDIR
    below its last check. */
 #define DIRWAITRESERVE B2DIRECT_WAITSTACK
@@ -681,6 +675,17 @@ BOOL dirmodestack(const struct b2 *h, struct StackSwapStruct *s)
     s->stk_Lower = mystackmem;
     s->stk_Upper = top;
     s->stk_Pointer = (APTR)top;
+    return TRUE;
+}
+
+BOOL b2_program(struct b2 *h, struct b2program *p)
+{
+    if (anyerrs)
+        return FALSE;                   /* blitz2.s:1605 dontrun */
+    p->start = p->entry = (APTR)pcat;
+    p->length = h->proglen;
+    p->closeed = closeed != 0;
+    p->nocli = nocli != 0;
     return TRUE;
 }
 
@@ -948,148 +953,15 @@ void flushc(void)
         CacheClearU();
 }
 
-volatile BPTR tasklock;                 /* 1675 */
-struct Task * volatile panictask;       /* 1676 */
-/* the program has ended by itself (blitz2.s: stopit = 1; the -1 of !PANIC! is
-   the host's stop variable) */
-static volatile WORD runended;
-/* the TRAP #15 vector before runtheprog set directtrap (fixed, #1069) */
-static ULONG olddirect;
-ULONG panicbit;                         /* 1677 */
-ULONG panicmask;                        /* 1678 */
-static char procname[] = "Blitz ][ Program Proc";   /* 1680 */
-
-/* DIFF: the new process enters runtheprog from CreateProc; with -fbaserel
-   the C code needs a4 = the base of the globals, which the process does
-   not have: __saveds loads it (#338).  Without -fbaserel (the coverage
-   configuration) there is nothing to load */
-#ifdef __baserel__
-#define RUNPROG_SAVEDS __saveds
-#else
-#define RUNPROG_SAVEDS
-#endif
-static RUNPROG_SAVEDS void runtheprog(void);
-
-/* 1683-1687 procstart: a fake segment list for CreateProc: length, next
-   BPTR, then the code (asm: runtheprog itself; here a jmp.l to it). */
-static struct {
-    ULONG len;                          /* dc.l 0 ;length */
-    ULONG next;                         /* procstart: dc.l 0 ;next */
-    UWORD jmp;                          /* jmp abs.l */
-    void (*addr)(void);
-} __attribute__((aligned(4))) procstart = { 0, 0, 0x4ef9, runtheprog };
-
-/* blitz2.s:1595 menu0 - compile/run (falls into menu10) */
+/* blitz2.s:1595 menu0 - compile for running; the run, into which blitz2.s
+   falls, is the host's (menu10: shared/progrun) */
 void menu0(void)
 {
     makeexec = 0;
     closeed = 0;
     nocli = 0;
     compile();
-    menu10();                           /* RUN! */
-}
-
-/* blitz2.s:1605 menu10 - run */
-void menu10(void)
-{
-    if (!b2_directbegin(&b2inst))
-        return;                         /* dontrun */
-    directb2 = &b2inst;
-    if (closeed)
-        ed_screenclose();               /* close editor */
-    else
-        host_run(panicmask);            /* .noclose: openstopreq */
-    /* .nopanic: find current dir... */
-    tasklock = CurrentDir(0);
-    CurrentDir(tasklock);
-    panictask = NULL;
-    runended = 0;
-    if (CreateProc((CONST_STRPTR)procname, 0, MKBADDR(&procstart.next),
-                   (LONG)stackfuck)) {
-        /* OK, task should be running here! see if we get a panic! */
-        for (;;) {                      /* .nostop */
-            Wait(panicmask);
-            if (runended)
-                break;                  /* ended OK */
-            if (!host_stopped())        /* chkrealstop */
-                continue;
-            if (panictask) {
-                RemTask(panictask);     /* BUG(orig) (#24): no cleanup at
-                                           all; not fixed on purpose: a clean
-                                           abort of a running program is not
-                                           worth the complexity */
-                L_(vbr + 128 + 15 * 4) = olddirect;     /* fixed (#1069) */
-            }
-            break;
-        }
-    }
-    b2_directend(&b2inst);
-    /* .notpanic.  Fixed (#25): also when CreateProc fails (blitz2.s jumps
-       to .fatal, past endstop: the stop requester stayed open, its
-       exception code installed) */
-    if (!closeed)
-        host_run(0);                    /* endstop */
-    /* .fatal */
-    if (closeed)
-        ed_screenopen2();
-    /* .noopen */
-    ActivateWindow(ed_window());
-}
-
-/* blitz2.s:1688 runtheprog - runs as the new process (procstart) */
-static RUNPROG_SAVEDS void runtheprog(void)
-{
-    struct m68kregs r = {{0}};
-
-    panictask = FindTask(NULL);         /* 276(execbase) */
-    CurrentDir(tasklock);
-    if (!nocli)
-        ed_openio();                    /* open hendrix */
-    calcvbr();
-    /* Fixed (#1069): the token list for debuglib in the process's
-       tc_UserData.  blitz2.s puts it into the TRAP #1 vector and firsttype
-       into the TRAP #2 vector (read by nothing), for the whole machine;
-       debuglib then replaced them by its handlers.  It takes the traps
-       through the task's trap handler now, so the vectors must stay the
-       system's.  The TRAP #15 vector (direct mode) is put back when the
-       program ends */
-    panictask->tc_UserData = &tokens;
-    olddirect = L_(vbr + 128 + 15 * 4);
-    L_(vbr + 128 + 15 * 4) = (ULONG)directtrap;
-    flushc();
-    /* @1713 */
-    r.d[2] = stackfuck;
-    r.d[7] = 0x624c745aUL;              /* 'bLtZ' force cli-type run */
-    r.a[0] = (ULONG)b2opts.cliarg;      /* cli arguement */
-    r.a[1] = pcat;
-    r.a[6] = (ULONG)SysBase;            /* asm: a6 = exec after calcvbr */
-    /* runthing (1718): Run the thing! */
-    callregs((APTR)pcat, &r);
-    L_(vbr + 128 + 15 * 4) = olddirect;         /* fixed (#1069) */
-    if (!nocli)
-        ed_closeio();                   /* close the Hendrix IO Window */
-    runended = 1;                       /* ended OK! */
-    Signal(b2us, panicmask);
-}
-
-/* blitz2.s:1734 calcvbr */
-ULONG calcvbr(void)
-{
-    UWORD cpubits = SysBase->AttnFlags & 15;
-    UWORD cpu = 0;
-    ULONG base = 0;
-
-    while (cpubits) {                   /* position of highest CPU bit */
-        cpu++;
-        cpubits >>= 1;
-    }
-    /* fixed (intended deviation, #42): from the 68010 on (cpu >= 1); the
-       original reads the VBR only for cpu >= 2, a 68010 got 0 */
-    if (cpu >= 1)
-        base = getvbr();                /* DIFF: Supervisor() instead of
-                                           SuperState/movec/UserState */
-    vbr = base;
-    return base;
+    b2inst.proglen = pc - pcat;
 }
 
 /* blitz2.s:1751 flash - debug: flicker COLOR00 */

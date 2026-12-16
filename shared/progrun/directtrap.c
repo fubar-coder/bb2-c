@@ -1,7 +1,7 @@
 /*
- * glue_direct.c - direct mode trap (blitz2.s 3802-3877, chunk 03): the side
- * of the program's runner, which uses the compiler only through b2api.h (it
- * moves to the host with the run, change compiler-ui-to-ted, task 8.3).
+ * directtrap.c - the trap of direct mode (blitz2.s 3802-3877) while the
+ * compiled program runs (progrun.c); the compiler, which compiles the line,
+ * is called through b2api.h only.
  *
  * The debugger / runtime of a compiled program executes
  *     trap #15
@@ -9,7 +9,7 @@
  *     dc.w blitzmode
  * to compile one line of BASIC in "direct mode" and run it.
  *
- * directtrap (supervisor, vector VBR+$bc installed at blitz2.s 1705):
+ * directtrap (supervisor, vector VBR+$bc, installed by progrun.c, blitz2.s 1705):
  *   skips the 18 parameter bytes, keeps PC/SR in ret15add/ret15cc and
  *   returns with rte to directdo (in the caller's user mode).
  * directdo: builds an rtr frame [ccr.w, ret15add.l], saves d0-d7/a0-a6 and
@@ -21,15 +21,13 @@
  * direxit: restores the ccr into the frame, the registers, rtr.
  */
 #include "b2api.h"
-#include "glue.h"
+#include "runglue.h"
 
 /* global: the assembler below writes them */
 UBYTE *ret15add;                        /* 3802 the address behind the block */
 UWORD ret15cc;                          /* 3803 the program's sr */
 
-struct b2 *directb2;                    /* stmts.h */
-
-extern void directtrap(void);
+struct b2 *directb2;
 
 __attribute__((used)) APTR directdo_c(void)
 {
@@ -60,7 +58,7 @@ __asm__(
 "   move.l  _ret15add,-(sp)\n"
 "   move.w  _ret15cc,-(sp)\n"
 "   movem.l d0-d7/a0-a6,-(sp)\n"    /* 15*4 */
-GLUE_LOAD_A4                        /* a4 belongs to the compiled program */
+RUN_LOAD_A4                         /* a4 belongs to the compiled program */
 "   jsr     _directdo_c\n"
 "   tst.l   d0\n"
 "   beq.s   1f\n"

@@ -20,6 +20,8 @@
  *   direct.c     the direct binding: linked with the compiler library
  *                (b2api.h) into one program, the master of the compiler
  *                (edstub_session; tedstub-c, blitz2-compiler)
+ *   run.c        running the compiled program (shared/progrun) on the direct
+ *                binding: tedstub-c only, with its session
  *
  * A program on a binding gets the compiler's token list and calls (the
  * compiler's calls below) and runs its own main (edstub_main) instead of
@@ -107,7 +109,7 @@ ULONG edstub_helptext(UWORD token, char *buf, ULONG size);
 /**
  * @brief The n-th call of those the compiler refuses while the compiled
  *        program runs (b2api.h B2_BUSY), made as they come (the job run=
- *        of tedstub-c with api).
+ *        of tedstub-c with api), and b2_program, which it does not refuse.
  *
  * In the task that waits for the program, so with little stack.  The last
  * one looks whether the options, an object maximum and the value of the
@@ -162,6 +164,16 @@ void edstub_set_progress(int on);
  */
 void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
 
+struct b2;
+
+/** @brief Running the compiled program: shared/progrun, linked by run.c, the
+ *         part of the direct binding only tedstub-c has. */
+struct edstub_runner {
+    void (*open)(ULONG stack);          /* progrun_open, behind b2_ready */
+    void (*close)(void);                /* progrun_close, before b2_destroy */
+    void (*run)(struct b2 *h);          /* progrun_run, behind the compile */
+};
+
 /**
  * @brief The session of the direct binding (direct.c), the master of the
  *        compiler: b2_create, edstub_open and edstub_init (with
@@ -172,10 +184,12 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul);
  * @param stack     the stack size of the compiled programs
  * @param debugger  blitz2:defaultdbug may be loaded (b2_ready; at the
  *                  first compile that needs it)
+ * @param run       the part that runs programs, NULL: none (blitz2-compiler)
  * @param file      edstub_main's argument
  * @return the compiler's return code (b2_destroy), -1 if the start failed
  */
-int edstub_session(ULONG stack, BOOL debugger, const char *file);
+int edstub_session(ULONG stack, BOOL debugger, const struct edstub_runner *run,
+                   const char *file);
 
 /* ============================================ the frame (services.c) */
 
@@ -224,8 +238,8 @@ extern void (*edstub_tokone_hook)(UBYTE *line);
  *         can log its result and free its data. */
 extern void (*edstub_abort_hook)(const char *why);
 /** @brief openio/closeio (ted.s: the console window of a program run from
- *         the editor): called in the program's process, runtheprog, before
- *         and after the program. */
+ *         the editor): called in the program's process, before and after
+ *         the program. */
 extern void (*edstub_openio_hook)(void);
 /** @copydoc edstub_openio_hook */
 extern void (*edstub_closeio_hook)(void);
@@ -252,8 +266,8 @@ struct MsgPort;
  * @brief The UserPort of the requester window.
  *
  * Its signal is the stop requester's exception (blitz2.s:2526 openstopreq;
- * the direct binding: host_run), a
- * message there is "a gadget was hit".
+ * the direct binding: during a run, run.c), a message there is "a gadget was
+ * hit".
  *
  * @return the port
  */

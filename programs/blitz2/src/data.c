@@ -15,11 +15,9 @@
  * mydata (blitz2.s 14658-15016)
  * =================================================================== */
 
-ULONG vbr = 0;                          /* 14660 */
 WORD  cfetchmode = 0;                   /* 14664 1=fetching a constant; intercept uselib! */
 UWORD constlibs[numclibs] = {64935, 64735, 64835};  /* 14667 */
 /* below is a PC for the constant evaluation routine */
-ULONG stackfuck = 0;                    /* 14675 */
 struct label *lastrescon  = (struct label *)&firstlabel;   /* 14676 dc.l firstlabel */
 struct macro *lastresmac  = (struct macro *)&firstmacro;   /* 14677 dc.l firstmacro */
 struct type  *lastrestype = (struct type *)&stringtype;    /* 14678 dc.l firsttype

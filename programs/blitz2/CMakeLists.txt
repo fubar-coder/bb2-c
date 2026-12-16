@@ -113,18 +113,21 @@ if(BLITZ2_LTO)
 endif()
 
 # progrun: what the hosts of the compiler that run a program share
-# (shared/progrun: the exception of the STOP window), for TED (programs/ted)
-# and the headless editor; compiled like the glue (its entry stub loads a4:
-# no link-time optimisation, no coverage)
+# (shared/progrun: the program's process, the trap of direct mode, the
+# exception of the STOP window), for TED (programs/ted) and tedstub-c
+# (tests/corpus/amiga); blitz2-compiler runs no program and does not link it.
+# It knows the compiler by b2api.h only.  The files with assembler entries
+# like the glue: no link-time optimisation, no coverage
 set(PROGRUN_DIR ${PROJECT_SOURCE_DIR}/shared/progrun)
 set(PROGRUN_DIR ${PROGRUN_DIR} PARENT_SCOPE)
-add_library(progrun OBJECT ${PROGRUN_DIR}/stopexc.c)
+set(progrun_glue ${PROGRUN_DIR}/runglue.c ${PROGRUN_DIR}/directtrap.c ${PROGRUN_DIR}/stopexc.c)
+add_library(progrun OBJECT ${PROGRUN_DIR}/progrun.c ${progrun_glue})
 blitz2_compile(progrun)
 if(BLITZ2_COVERAGE)
-	cov_exclude(${PROGRUN_DIR}/stopexc.c)
+	cov_exclude(${progrun_glue})
 endif()
 if(BLITZ2_LTO)
-	target_compile_options(progrun PRIVATE -fno-lto)
+	set_source_files_properties(${progrun_glue} PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
 # blitz2_program(TARGET SOURCES... [SYMBOLS] [CORE CORE] [LIBS LIBRARIES...]): one
@@ -245,15 +248,14 @@ set(cmdline_dir ${PROJECT_SOURCE_DIR}/shared/cmdline)
 # source as TED does; src/clihooks.c, its hooks without a screen) on the
 # headless editor (shared/edstub, the direct binding); shared/xtra for -r
 set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
-	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES} $<TARGET_OBJECTS:progrun>)
+	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES})
 # blitz2-compiler: the command-line compiler of Blitz Basic 2 (spec
 # compiler/command-line-compiler): a command-line run, its command line
 # (src/compargs.c), the includes of a command-line run (src/cliinc.c: the
 # place of a message inside an include, the includes of text)
 blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c
 	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${cmdline_dir}/cmdline.c LIBS tedcore)
-target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${cmdline_dir} ${EDSTUB_DIR}
-	${PROGRUN_DIR})
+target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${cmdline_dir} ${EDSTUB_DIR})
 # the coverage configuration: the gcov data of TED's core, which it links
 # (programs/ted, shared/cov/gcovw.h)
 if(BLITZ2_COVERAGE)

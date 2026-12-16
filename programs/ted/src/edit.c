@@ -9,6 +9,7 @@
 #include <proto/intuition.h>
 #include "ted.h"
 #include "compui/compui.h"
+#include "progrun.h"
 
 const char deftitname[] = "Blitz Basic 2 Editor V1.0";   /* ted.s:1604 */
 
@@ -125,11 +126,17 @@ void extmenu(UWORD code)
         return;                                 /* .skip */
     /* temporary, until the whole COMPILER menu is TED's (change
        compiler-ui-to-ted, group 9): the items whose dialogs are TED's
-       already (2 to 7) do not go to the compiler's menu; the Compiler
-       Options may go on with COMPILE AND RUN (0) or CREATE EXECUTABLE (2) */
+       already (2 to 7) and RUN (1) do not go to the compiler's menu, which
+       only compiles for COMPILE AND RUN (0): the run is TED's
+       (shared/progrun); the Compiler Options may go on with COMPILE AND RUN
+       or CREATE EXECUTABLE (2) */
     if (item == 3)
         st = compopts(&item);
     switch (item) {
+    case 1:                                     /* RUN: no compile */
+        progrun_run(tedb2);
+        item = -1;
+        break;
     case 2:
         if (createexe(&ret) == B2_NOMEM)
             st = B2_NOMEM;
@@ -160,6 +167,8 @@ void extmenu(UWORD code)
         && b2_menu(tedb2, (UWORD)item, (struct editem *)firstitem, numlines,
                    progresscols(), &stopvar, &ret) == B2_NOMEM)
         st = B2_NOMEM;
+    if (item == 0)
+        progrun_run(tedb2);                     /* nothing after an error */
     if (st == B2_NOMEM)
         doalert();
     findtoke_forget();                          /* NEW: RELOAD ALL LIBS (fileio.h) */

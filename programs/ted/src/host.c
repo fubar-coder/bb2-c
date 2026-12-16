@@ -47,7 +47,7 @@ void host_phase(UWORD phase)
         return;
     }
     if (phase == B2PHASE_PASS)
-        openstop(0);
+        openstop();
     sleepon();
 }
 
