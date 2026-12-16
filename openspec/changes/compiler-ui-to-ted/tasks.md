@@ -45,9 +45,9 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 
 - [x] 8.1 A test for PANIC while a direct mode line is compiled or runs, then a compile and a second run; verify it passes before the move
 - [x] 8.2 `b2_directbegin`, `b2_direct`, `b2_directend` in the compiler, called by the trap stub, `B2_BUSY` for the refused calls (D11); verify the debugger tests, the tests of #1268, 8.1 and a test for both scenarios of "The state of a running program is protected"
-- [ ] 8.3 `b2_program` and `shared/progrun/` with process, trap stub and PANIC (D10), linked by TED and `tedstub-c`, not by `blitz2-compiler`; verify the scripts of 1.3, the `run=` jobs, `compiler-createproc-fail`, the tests of #1069 and the debugger tests
-- [ ] 8.4 The debug module to the host (D12); verify `compiler-loaddmod-pointer`, the debugger tests and the memory test
-- [ ] 8.5 Describe run and direct mode in `docs/architecture.md` 3.7 and 3.8, move the places named in `docs/blitz2/deviations.md`; verify the named functions exist
+- [x] 8.3 `b2_program` and `shared/progrun/` with process, trap stub and PANIC (D10), linked by TED and `tedstub-c`, not by `blitz2-compiler`; verify the scripts of 1.3, the `run=` jobs, `compiler-createproc-fail`, the tests of #1069 and the debugger tests
+- [x] 8.4 The debug module to the host (D12); verify `compiler-loaddmod-pointer`, the debugger tests and the memory test
+- [x] 8.5 Describe run and direct mode in `docs/architecture.md` 3.7 and 3.8, move the places named in `docs/blitz2/deviations.md`; verify the named functions exist
 
 ## 9. The COMPILER menu
 
