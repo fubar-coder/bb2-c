@@ -264,8 +264,8 @@ When the editor main loop returns (`blitz2.s:1448 .skip`):
 `FreeSignal`, `UnLoadSeg(dseg)`, `freeemup` (compiler lists), `freeres`
 (residents), `freelibs`, then the failure chain `fail3` … `fail0`
 (`UnLoadSeg` TED (port: TED's teardown, before `b2_destroy`), object buffer, macro buffer, dos, constant buffer,
-mathffp), `flushlibs` (AllocMem of more than 256 MB, so that Exec removes unused
-libraries). In the original the return value set in `returncode`
+mathffp); the original then asks for 256 MB, so that Exec removes unused
+libraries (`flushlibs`; not in the port, #1429). In the original the return value set in `returncode`
 is lost in `wb_exit` (d0 is overwritten, survey-01); the port returns
 it (fixed, #22).
 

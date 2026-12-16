@@ -424,8 +424,8 @@ static void b2_release(UBYTE stage)
     case ST_FAILME:                     /* 1474 */
         CloseLibrary(MathBase);
         /* fall through */
-    case ST_FAIL0:                      /* 1477 */
-        flushlibs();
+    case ST_FAIL0:                      /* 1477, without flushlibs (#1429) */
+        break;
     }
 }
 
@@ -1078,16 +1078,10 @@ void b2flash(void)
     } while (count-- != 0);
 }
 
-/* blitz2.s:1765 flushlibs - ask for 256 MEG! (forces library expunge).
-   Fixed (#26): freed again if the allocation succeeds (blitz2.s neither
-   checks nor frees it) */
-void flushlibs(void)
-{
-    APTR m = AllocMem(1024 * 1024 * 256, MEMF_PUBLIC);
-
-    if (m)
-        FreeMem(m, 1024 * 1024 * 256);
-}
+/* blitz2.s:1765 flushlibs - the original asks for 256 MB at its exit, so that
+   exec removes unused libraries.  Fixed (#1429): no such request; while
+   another program has a library loaded, it can make ramlib of Kickstart 3.1
+   free the library's segments twice (alert 81000005) */
 
 char b2defname[] = "blitz2:deflibs";      /* 1770 */
 ULONG deflibs;                          /* 1772 */
