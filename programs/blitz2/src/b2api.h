@@ -290,6 +290,7 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name);
  *
  * Starts like a compile with the compiler's state reset (setcvars), as in
  * blitz2.s.  An error leaves the compiler usable for the next call.
+ * Whether there is a program to run (b2_program) does not change.
  *
  * @param h      the instance
  * @param line   the expression, tokenised as a source line
