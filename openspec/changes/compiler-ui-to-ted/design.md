@@ -207,6 +207,21 @@ options, library maximums, `.xtra` load, reload of the libraries,
 *Why:* direct mode needs the symbols, types and object buffer of exactly
 the program that runs.
 
+As built in 8.2: the line is a `struct b2direct` (`b2api.h`). Until 8.3
+`glue_direct.c` holds the trap with its variables and the instance
+(`directb2`); it includes only `b2api.h` and `glue.h` and moves as it is.
+`b2_directbegin` takes the caller's stack pointer: the host calls it in
+the function that waits for the program and uses at most
+`B2DIRECT_WAITSTACK` bytes below it until `b2_directend`. The validity of
+the program is `anyerrs`, as before for RUN, with the gap of #1420. The
+frames between the trap and the compile of a line take 44 bytes more of the
+program's stack than before, 72 when the line is compiled on it.
+
+The test of PANIC in direct mode (8.1) raises the trap without the
+debugger: with it the program behind a PANIC crashes, in the original too,
+because `dhandlerlib`'s interrupt server, whose code lies in the object
+buffer, stays in the system's list (#24).
+
 ### D12 The debug module belongs to the runner
 Loading `blitz2:defaultdbug` and LOAD DEBUG MODULE move to the host, with
 the message "Can't LoadSeg debug module!". The generated code holds the
