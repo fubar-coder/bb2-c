@@ -12,10 +12,12 @@
 #
 # The direct binding (direct.c): EDSTUB_DIRECT_SOURCES, compiled by a
 # program of the compiler library with its own options (blitz2_program,
-# programs/blitz2/CMakeLists.txt).
+# programs/blitz2/CMakeLists.txt).  EDSTUB_RUN_SOURCES (run.c) besides: the
+# run of the compiled program, for a program that links progrun (tedstub-c).
 set(EDSTUB_DIR ${CMAKE_CURRENT_SOURCE_DIR} PARENT_SCOPE)
 set(EDSTUB_DIRECT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/services.c
 	${CMAKE_CURRENT_SOURCE_DIR}/direct.c PARENT_SCOPE)
+set(EDSTUB_RUN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/run.c PARENT_SCOPE)
 set(EDSTUB_COMPILE_OPTIONS -fomit-frame-pointer -fno-builtin -ffreestanding
 	-Wall -Wno-pointer-sign ${OWN_WARNINGS})
 set(EDSTUB_COMPILE_OPTIONS ${EDSTUB_COMPILE_OPTIONS} PARENT_SCOPE)

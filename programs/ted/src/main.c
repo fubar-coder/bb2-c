@@ -13,6 +13,7 @@
 #include <proto/intuition.h>
 #include "ted.h"
 #include "compui/compui.h"
+#include "progrun.h"
 #include "progmain.h"
 
 /* SysBase, DOSBase (wbheader `dos`): libnix's startup */
@@ -457,7 +458,7 @@ int prog_session(ULONG stack, char *file)
        blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
     if (!optreqprep())
         return -1;
-    if (!(tedb2 = b2_create(stack))) {
+    if (!(tedb2 = b2_create())) {
         optreqdone();
         return -1;
     }
@@ -476,8 +477,10 @@ int prog_session(ULONG stack, char *file)
     pointeron();
     verwait();
     b2_ready(tedb2, TRUE);
+    progrun_open(stack);
     /* jsr (a1): the main loop with the file, then TED's teardown */
     tomain(file);
+    progrun_close();
     rc = b2_destroy(tedb2);
     tedb2 = NULL;
     optreqdone();

@@ -5,27 +5,21 @@
 #include <exec/tasks.h>
 #include <proto/exec.h>
 #include "stopexc.h"
-
-/* Built with -fbaserel, C code addresses its globals relative to a4; the
-   task is interrupted anywhere, also in the operating system */
-#ifdef __baserel__
-#define LOAD_A4 "   lea     ___a4_init,a4\n"
-#else
-#define LOAD_A4 ""
-#endif
+#include "runglue.h"
 
 static volatile WORD *stopvar;
 static ULONG stopsig, wakesigs;         /* the port's signal, the task's */
 
 /* tc_ExceptCode: d0 = the signals; returns them in d0 (they raise the
-   exception again), every other register unchanged */
+   exception again), every other register unchanged; the task is interrupted
+   anywhere, also in the operating system */
 extern void stopexc_stub(void);
 __asm__(
 "   .text\n"
 "   .even\n"
 "_stopexc_stub:\n"
 "   movem.l d0-d7/a0-a6,-(sp)\n"
-LOAD_A4
+RUN_LOAD_A4
 "   move.l  d0,-(sp)\n"
 "   jsr     _stopexc\n"
 "   addq.l  #4,sp\n"

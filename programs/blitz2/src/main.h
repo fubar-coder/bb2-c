@@ -174,6 +174,8 @@ struct b2 {
                                            mode, 0: none (dirmodestack) */
     ULONG oldlimit;                     /* stacklimit */
     jmp_buf *olderr;                    /* errjmp */
+    ULONG proglen;                      /* b2program.length of the last compile for
+                                           running */
 };
 /* Fixed (#1267): the stack check's limit for the stack in use, the
    current task's (stackcheck.h, main.c) with the reserve of direct mode
@@ -185,7 +187,6 @@ ULONG stackfloor(BOOL direct);
    compiler's own stack, if it has more room than the program's; FALSE:
    the program's own (main.c) */
 BOOL dirmodestack(const struct b2 *h, struct StackSwapStruct *s);
-extern struct Task *b2us;              /* wb:108 our task (Signal target) */
 extern WORD b2returncode;               /* 1285 */
 
 /* ====================================================== editor interface */
@@ -404,10 +405,6 @@ extern struct ifnode *firstif;        /* 1286 */
 extern BPTR dseg;                     /* 1485 debugger seglist */
 extern WORD closeed;                  /* 1584 CloseEd */
 extern WORD nocli;                    /* 1585 NoCli */
-extern volatile BPTR tasklock;        /* 1675 cwd for the program (borrowed) */
-extern struct Task * volatile panictask; /* 1676 program process */
-extern ULONG panicbit;                /* 1677 */
-extern ULONG panicmask;               /* 1678 1<<panicbit */
 extern char b2defname[];                /* 1770 "blitz2:deflibs" */
 extern ULONG deflibs;                 /* 1772 its size (0 = absent) */
 extern char acidname[];               /* 1774 "blitz2:acidlibs" */
@@ -415,8 +412,7 @@ extern ULONG acidlibs;                /* 1776 */
 
 /* ======================================================= routines */
 
-void menu0(void);          /* 1595 compile and run (falls into menu10) */
-void menu10(void);         /* 1605 run */
+void menu0(void);          /* 1595 compile for running */
 void menu8(void);          /* 1778 reload all libs */
 /* no asm counterpart: blitz2:defaultdbug loaded at the first compile that
    needs it (design D11 of acidlibs-on-demand; dseg stays 0 without it) */
@@ -428,21 +424,12 @@ NORETURN void dloaderr(void); /* 1546 err("Can't LoadSeg debug module!") */
 void docloseed(UWORD c);   /* 1578 CloseEd statement (atokens) */
 void donocli(UWORD c);     /* 1581 NoCli statement (atokens) */
 void flushc(void);         /* 1587 CacheClearU if exec has it (NegSize>=636) */
-ULONG calcvbr(void);       /* 1734 vbr = (AttnFlags highest bit >= 010) ?
-                              getvbr() : 0; also returned.  Fixed (#42):
-                              the original 0 on a 68010 */
 void b2flash(void);          /* 1751 debug: COLOR00 flicker */
 ULONG checklib(const char *name); /* 1784 file size via Examine, 0 if no lock */
 BOOL makelibs(void);       /* 1801 deflibs/acidlibs, then makeblitzlibs */
 BOOL makeblitzlibs(void);  /* 1816 scan libsdir into libslist (sorted);
                               asm: d0=-1/NE ok, 0/EQ error -> TRUE ok */
 void frlibslist(void);     /* 1898 free libslist */
-
-/* run program (menu10): CreateProc(procname, 0, BPTR of a static long
-   aligned fake segment {0, 0, jmp.l runtheprog}, stackfuck) - plain data in
-   main.c, no extra asm.  runtheprog (child process) calls the generated
-   code via callregs (d2=stackfuck, d7='bLtZ', a0=b2opts.cliarg, fn=pcat).
-   Globals shared with the child: runended, panictask, tasklock (volatile). */
 
 /* =============================================== asmmac checkers (asmit) */
 

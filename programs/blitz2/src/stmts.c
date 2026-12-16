@@ -3,7 +3,7 @@
  * (RunErrsOn/Off, UsePath, Exchange, Pop, Repeat, ALibJsr/BLibJsr/TokeJsr/
  * SysJsr, VWait, Blitz/Amiga/QAmiga, SetInt/ClrInt, SetErr/ClrErr/ErrFail,
  * PutReg/SetReg), direct mode (C part of the trap #15 handler, see
- * glue_direct.c), object buffer allocation (allox), make / load residents,
+ * shared/progrun/directtrap.c), object buffer allocation (allox), make / load residents,
  * the asm token table and the assembler effective address parser.
  * See notes/survey-03.md.
  */
@@ -1998,7 +1998,7 @@ notccr:
 /* ========================================================== direct mode */
 
 /* blitz2.s:3819 directdo / 3871 dircont, without the parameter block of the
-   trap (glue_direct.c): the compile of the line.  setjmp and every err of
+   trap (shared/progrun/directtrap.c): the compile of the line.  setjmp and every err of
    the line lie on the stack b2_direct chose. */
 static ULONG directcompile(APTR arg)
 {

@@ -1,5 +1,5 @@
 /*
- * glue.c - register calling conventions and CPU access (see glue.h).
+ * glue.c - register calling conventions and the stack (see glue.h).
  *
  * This file and other glue*.c files are the only places with assembler.
  * Everything is 68000 code (MIT syntax, gcc symbols with leading '_').
@@ -63,21 +63,6 @@ ULONG ffpcall(WORD lvo, ULONG arg1, ULONG arg2, UWORD *ccr)
     if (ccr)
         *ccr = cc;
     return r.d[0];
-}
-
-/* supervisor part of getvbr: movec vbr,d0 / rte */
-extern ULONG vbr_super(void);
-__asm__(
-"   .text\n"
-"   .even\n"
-"_vbr_super:\n"
-"   .word   0x4e7a,0x0801\n"        /* movec vbr,d0 (68010+) */
-"   rte\n"
-);
-
-ULONG getvbr(void)
-{
-    return Supervisor((ULONG (*)())vbr_super);
 }
 
 /* ULONG stackcall(ULONG (*fn)(APTR), APTR arg, struct StackSwapStruct *s)

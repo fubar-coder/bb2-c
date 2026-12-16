@@ -1,0 +1,172 @@
+/*
+ * progrun.c - see progrun.h: blitz2.s:1605 menu10, 1688 runtheprog, 1734
+ * calcvbr.
+ */
+#include <exec/execbase.h>
+#include <exec/tasks.h>
+#include <dos/dos.h>
+#include <dos/dosextens.h>
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include "progrun.h"
+#include "stopexc.h"
+#include "runglue.h"
+
+static struct Task *hosttask;           /* wb:108 us: gets the signal */
+static ULONG runstack;                  /* 14675 stackfuck */
+static ULONG panicbit;                  /* 1677 */
+static ULONG panicmask;                 /* 1678 1<<panicbit */
+
+/* for the program's process, which shares them with the waiting task */
+static struct b2program prog;
+static const UBYTE *cliarg;
+static struct token *toklist;
+static volatile BPTR tasklock;          /* 1675 the current directory (borrowed) */
+static struct Task * volatile panictask; /* 1676 the process; NULL: it has not
+                                           begun yet */
+static volatile WORD runended;          /* it has ended by itself (blitz2.s:
+                                           stopit = 1) */
+static volatile WORD panicvar;          /* a message at the window (blitz2.s:
+                                           stopit = -1) */
+static ULONG vbr;                       /* 14660 */
+/* the TRAP #15 vector (direct mode), and what it was before the program
+   (fixed, #1069) */
+#define DIRECTVEC (*(volatile ULONG *)(vbr + 128 + 15 * 4))
+static ULONG olddirect;
+
+static char procname[] = "Blitz ][ Program Proc";   /* 1680 */
+
+/* DIFF: the new process enters runtheprog from CreateProc; with -fbaserel
+   the C code needs a4 = the base of the globals, which the process does
+   not have: __saveds loads it (#338).  Without -fbaserel (the coverage
+   configuration) there is nothing to load */
+#ifdef __baserel__
+#define RUNPROG_SAVEDS __saveds
+#else
+#define RUNPROG_SAVEDS
+#endif
+static RUNPROG_SAVEDS void runtheprog(void);
+
+/* 1683-1687 procstart: a fake segment list for CreateProc: length, next
+   BPTR, then the code (asm: runtheprog itself; here a jmp.l to it). */
+static struct {
+    ULONG len;                          /* dc.l 0 ;length */
+    ULONG next;                         /* procstart: dc.l 0 ;next */
+    UWORD jmp;                          /* jmp abs.l */
+    void (*addr)(void);
+} __attribute__((aligned(4))) procstart = { 0, 0, 0x4ef9, runtheprog };
+
+void progrun_open(ULONG stack)
+{
+    runstack = stack;
+    hosttask = FindTask(NULL);
+    /* grab a panic bit (failure of AllocSignal not checked, as in the
+       original: not observable, #18 closed) */
+    panicbit = (ULONG)(LONG)AllocSignal(-1);
+    panicmask = 1UL << (panicbit & 31);
+}
+
+void progrun_close(void)
+{
+    FreeSignal((LONG)panicbit);
+}
+
+/* blitz2.s:1605 menu10 - run */
+void progrun_run(struct b2 *h)
+{
+    struct MsgPort *port;
+
+    if (!b2_program(h, &prog))
+        return;                         /* dontrun */
+    /* here, not in a function below: this one waits (b2api.h) */
+    if (!b2_directbegin(h))
+        return;
+    directb2 = h;
+    cliarg = b2_options(h)->cliarg;
+    toklist = b2_toklist(h);
+    port = run_show(prog.closeed);      /* close editor / openstopreq */
+    panicvar = 0;
+    if (port)
+        stopexc_on(port, &panicvar, panicmask);
+    /* .nopanic: find current dir... */
+    tasklock = CurrentDir(0);
+    CurrentDir(tasklock);
+    panictask = NULL;
+    runended = 0;
+    if (CreateProc((CONST_STRPTR)procname, 0, MKBADDR(&procstart.next),
+                   (LONG)runstack)) {
+        /* OK, task should be running here! see if we get a panic! */
+        for (;;) {                      /* .nostop */
+            Wait(panicmask);
+            if (runended)
+                break;                  /* ended OK */
+            if (!panicvar)
+                continue;
+            /* chkrealstop: cleared before the host looks, so that a click
+               meanwhile is not lost */
+            panicvar = 0;
+            if (!run_panic())
+                continue;
+            if (panictask) {
+                RemTask(panictask);     /* BUG(orig) (#24): no cleanup at
+                                           all; not fixed on purpose: a clean
+                                           abort of a running program is not
+                                           worth the complexity */
+                DIRECTVEC = olddirect;  /* fixed (#1069) */
+            }
+            break;
+        }
+    }
+    b2_directend(h);
+    /* .notpanic.  Fixed (#25): also when CreateProc fails (blitz2.s jumps
+       to .fatal, past endstop: the stop requester stayed open, its
+       exception code installed) */
+    if (port)
+        stopexc_off();
+    run_hide(prog.closeed);             /* endstop / .fatal: the screen */
+}
+
+/* blitz2.s:1734 calcvbr */
+static ULONG calcvbr(void)
+{
+    UWORD cpubits = SysBase->AttnFlags & 15;
+    UWORD cpu = 0;
+
+    while (cpubits) {                   /* position of highest CPU bit */
+        cpu++;
+        cpubits >>= 1;
+    }
+    /* fixed (intended deviation, #42): from the 68010 on (cpu >= 1); the
+       original reads the VBR only for cpu >= 2, a 68010 got 0.
+       DIFF: Supervisor() instead of SuperState/movec/UserState */
+    return cpu >= 1 ? run_getvbr() : 0;
+}
+
+/* blitz2.s:1688 runtheprog - runs as the new process (procstart) */
+static RUNPROG_SAVEDS void runtheprog(void)
+{
+    panictask = FindTask(NULL);         /* 276(execbase) */
+    CurrentDir(tasklock);
+    if (!prog.nocli)
+        run_openio();                   /* open hendrix */
+    vbr = calcvbr();
+    /* Fixed (#1069): the token list for debuglib in the process's
+       tc_UserData.  blitz2.s puts it into the TRAP #1 vector and firsttype
+       into the TRAP #2 vector (read by nothing), for the whole machine;
+       debuglib then replaced them by its handlers.  It takes the traps
+       through the task's trap handler now, so the vectors must stay the
+       system's.  The TRAP #15 vector (direct mode) is put back when the
+       program ends */
+    panictask->tc_UserData = toklist;
+    olddirect = DIRECTVEC;
+    DIRECTVEC = (ULONG)directtrap;
+    /* blitz2.s:1587 flushc */
+    if (SysBase->LibNode.lib_NegSize >= 636)
+        CacheClearU();
+    run_enter(prog.entry, runstack, cliarg);
+    DIRECTVEC = olddirect;              /* fixed (#1069) */
+    if (!prog.nocli)
+        run_closeio();                  /* close the Hendrix IO Window */
+    runended = 1;                       /* ended OK! */
+    Signal(hosttask, panicmask);
+}

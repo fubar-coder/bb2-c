@@ -158,20 +158,6 @@ UWORD host_buffers(void);
  */
 BOOL host_stopped(void);
 
-/**
- * @brief TEMPORARY, until the host runs the program itself (change
- *        compiler-ui-to-ted, group 8): the compiler runs the compiled program
- *        (RUN), not with CloseEd.
- *
- * The host shows its window "EXECUTING" with the gadget !PANIC!.  A message
- * there gives the calling task the signals wake, for which the compiler
- * waits; it asks host_stopped then whether to remove the program.
- *
- * @param wake  the signals; 0: the program has ended or is removed, the
- *              window closes (nothing if it could not be opened)
- */
-void host_run(ULONG wake);
-
 /* ================================================ the services */
 
 /** @brief Closes the editor's screen (comdata-8). */

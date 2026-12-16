@@ -18,13 +18,13 @@
 #include "b2api.h"
 #include "edstub.h"
 #include "progmain.h"
-#include "stopexc.h"
 
 /* the main entry's frame for edstub_abort */
 static jmp_buf mainjmp;
 
-/* the compiler instance of the session */
+/* the compiler instance of the session and its runner, NULL: none */
 static struct b2 *b2h;
+static const struct edstub_runner *runner;
 
 /* the compiler's error text of out of memory (parse.c nomemtext) */
 static const char nomemtext[] = "Out of Memory";
@@ -38,12 +38,14 @@ static void nomem(B2STATUS st)
         edstub_error(nomemtext);
 }
 
-int edstub_session(ULONG stack, BOOL debugger, const char *file)
+int edstub_session(ULONG stack, BOOL debugger, const struct edstub_runner *run,
+                   const char *file)
 {
     WORD rc;
 
+    runner = run;
     /* blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
-    if (!(b2h = b2_create(stack)))
+    if (!(b2h = b2_create()))
         return -1;
     /* where blitz2.s loads blitz2:ted: the frame, then the program's
        set-up */
@@ -60,21 +62,19 @@ int edstub_session(ULONG stack, BOOL debugger, const char *file)
     nomem(b2_load(b2h));                /* no version requester */
     edstub_busy = 0;
     b2_ready(b2h, debugger);
+    if (runner)
+        runner->open(stack);
     /* the editor's main loop: the program's main */
     if (!setjmp(mainjmp))
         edstub_run(file);
     /* the frame is closed behind main or by an abort; a program's own
        abort (cli_fatal) leaves it open */
     edstub_close();
+    if (runner)
+        runner->close();
     rc = b2_destroy(b2h);
     b2h = 0;
     return rc;
-}
-
-/* the session of tedstub-c (progmain.c) */
-int prog_session(ULONG stack, char *file)
-{
-    return edstub_session(stack, TRUE, file);
 }
 
 void edstub_abort(void)
@@ -84,9 +84,8 @@ void edstub_abort(void)
 
 void (*edstub_phase_hook)(UWORD phase);
 
-/* the STOP window (b2host.h) is logged and counted.  A compile cannot be
-   stopped; at the window of a run the gadget !PANIC! can be hit (the job
-   run= of tedstub-c) */
+/* the STOP window (b2host.h) is logged and counted; a compile cannot be
+   stopped */
 static int stopopen;
 
 static void openstop(const char *text)
@@ -102,33 +101,10 @@ static void closestop(void)
     stopopen = 0;
 }
 
-static volatile WORD panicvar;
-
+/* not asked: the compiles get no stop variable */
 BOOL host_stopped(void)
 {
-    BOOL stop = FALSE;
-    UWORD id;
-
-    if (!panicvar)
-        return FALSE;
-    panicvar = 0;                       /* before the poll (b2host.h) */
-    while (edstub_getinput2_hook && (id = edstub_getinput2_hook()))
-        if (id == 1)
-            stop = TRUE;
-    return stop;
-}
-
-/* temporary (b2host.h): the run's window and its exception, as TED's */
-void host_run(ULONG wake)
-{
-    if (wake) {
-        openstop("***** EXECUTING *****");
-        panicvar = 0;
-        stopexc_on(edstub_req_port(), &panicvar, wake);
-    } else {
-        stopexc_off();
-        closestop();
-    }
+    return FALSE;
 }
 
 /* the pointer and the STOP window of a pass (b2host.h) */
@@ -182,12 +158,14 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
  * ------------------------------------------------------------------- */
 /* the items of the COMPILER menu that ask for a file name go to the calls
    with the name, which is the answer of the program's hook (ed_ezfreq,
-   with the titles of the requesters); the other items are b2_menu's */
+   with the titles of the requesters); a run is the runner's (blitz2-compiler
+   has none); the other items are b2_menu's */
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
 {
     UWORD ret = (UWORD)-1;
     UWORD columns = (UWORD)(((UWORD)ed_window()->Width >> 3) - 7);  /* as TED */
     char *name;
+    B2STATUS st;
 
     if (item == 2) {                    /* CREATE EXECUTABLE */
         name = ed_ezfreq(NULL, NULL, "Name of Executable to create");
@@ -197,8 +175,12 @@ WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
         if (b2_hasresident(b2h)
             && (name = ed_ezfreq(NULL, NULL, "Name of Resident File to Create")))
             nomem(b2_writeresident(b2h, name));
-    } else
-        nomem(b2_menu(b2h, item, (struct editem *)first, numlines, columns, NULL, &ret));
+    } else {
+        st = b2_menu(b2h, item, (struct editem *)first, numlines, columns, NULL, &ret);
+        if (item <= 1 && runner)        /* COMPILE AND RUN, RUN */
+            runner->run(b2h);
+        nomem(st);
+    }
     return (WORD)ret;
 }
 
@@ -240,6 +222,7 @@ const char *edstub_refused(UWORD n, const char **result)
     static struct b2options before, opts;
     static UWORD max;
     static LONG value;
+    static struct b2program prog;
     UWORD now, ret = 0;
     const char *name;
     B2STATUS st;
@@ -295,6 +278,11 @@ const char *edstub_refused(UWORD n, const char **result)
         st = b2_directbegin(b2h) ? B2_OK : B2_BUSY;
         break;
     case 10:
+        name = "b2_program";            /* allowed: it only reads */
+        st = b2_program(b2h, &prog) && prog.start && prog.entry == prog.start
+             && prog.length && !prog.closeed && !prog.nocli ? B2_OK : B2_ERROR;
+        break;
+    case 11:
         b2_libmax(b2h, 0, &now);
         *result = now == max && value == 77
                   && !memcmp(b2_options(b2h), &before, sizeof before)

@@ -71,8 +71,9 @@
  *                   with no source; a file requester gets ANSWER (none:
  *                   cancelled).
  *   run=ID|SOURCE|CONSOLE[|PANIC[|api]]  the source like a job, but with the
- *                   menu item COMPILE/RUN: blitz2 runs the program in a
- *                   process of its own (menu10, runtheprog) and waits with
+ *                   menu item COMPILE/RUN: blitz2 (tedstub-c:
+ *                   shared/progrun) runs the program in a process of its own
+ *                   (menu10, runtheprog) and waits with
  *                   the stop requester "EXECUTING" open.  The editor's
  *                   console for the program (openio/closeio: pr_CIS and
  *                   pr_COS) is the file CONSOLE, its lines go into the
@@ -148,7 +149,8 @@
  *   OPENIO ID                         run: the program starts (openio)
  *   PANIC ID                          run: !PANIC! hit
  *   API ID CALL: RESULT               run with api: a call during the run
- *                                     (edstub.h edstub_refused); the line
+ *                                     (edstub.h edstub_refused; b2_program
+ *                                     is allowed); the line
  *                                     of direct mode without a program:
  *                                     "b2_direct: no code, ERROR"
  *   CLOSEIO ID                        run: the program ended (closeio)
@@ -753,8 +755,8 @@ out:
 }
 
 /* ---------------------------------------------------------------------
- * run=: COMPILE/RUN - blitz2 runs the program in a process of its own
- * (menu10, runtheprog) and waits for its end or the PANIC gadget of the
+ * run=: COMPILE/RUN - blitz2 (tedstub-c: shared/progrun) runs the program in
+ * a process of its own (menu10, runtheprog) and waits for its end or the PANIC gadget of the
  * stop requester.  The editor's console for the program (openio/closeio)
  * is a file; PANIC is hit when a timer request started by openio comes
  * back to the requester window's port.

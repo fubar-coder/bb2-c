@@ -23,7 +23,7 @@ if(BLITZ2_SIZECHECK)
 else()
 	set(tedstub_core "")
 endif()
-blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES}
+blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${EDSTUB_RUN_SOURCES}
 	${BLITZ2_SRC_DIR}/incmsg_ed.c $<TARGET_OBJECTS:progrun> tedstub.c ${tedstub_core})
 target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR} ${PROGRUN_DIR})
 if(BLITZ2_SIZECHECK)

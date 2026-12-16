@@ -551,8 +551,8 @@ system's list (#24).
 `blitz2/directmode-api` (the port only) checks that the compiler refuses
 the calls that would change a running program, and direct mode without
 one: with `run=ID|SOURCE|CONSOLE|TICKS|api` tedstub-c makes those calls
-(`b2api.h`, `B2_BUSY`) TICKS after the program started, in the task that
-waits for it, and hands over a line of direct mode before and after the
+(`b2api.h`, `B2_BUSY`) and `b2_program`, which is allowed, TICKS after
+the program started, in the task that waits for it, and hands over a line of direct mode before and after the
 run; the log has an `API` line per call with its result.
 
 **Test-local data.** A test may bring its own files: the directory
@@ -5130,7 +5130,7 @@ over all of it. The results, in `build/<preset>/coverage/`:
   <test> in <file>` for the files both the host tests and the compilers
   measure (the compilers give no branches); it is a diagnostic only
   (`--ignore-errors inconsistent` silences it). A file whose function
-  lines are not known (`glue_direct.c`) is not in the report.
+  lines are not known (`directtrap.c`) is not in the report.
 * `commit`: the commit the run was made from.
 
 The inputs handed to `testinfo map` stay in `build/<preset>/coverage/map-inputs/`.

@@ -5,4 +5,4 @@ set(TED_CORE_MODULES state loadsave lines services fileio tokit lineedit keymap 
 set(TED_AMIGA_MODULES main edit mouse reqs screen input data filereq rawkey host
 	compui/compui compui/compopts compui/runopts compui/cliarg compui/verreq
 	compui/create compui/calc compui/newtypes compui/buffers
-	compui/stopreq)
+	compui/stopreq compui/run)

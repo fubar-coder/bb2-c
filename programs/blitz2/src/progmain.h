@@ -17,10 +17,12 @@
  *
  * Runs, in the original order of blitz2.s begin (design D4): b2_create,
  * the editor's init, b2_load, b2_ready, the editor's main loop and its
- * teardown, b2_destroy (b2api.h).  Implemented by the host: TED
+ * teardown, b2_destroy (b2api.h), and the runner of the programs around the
+ * main loop (shared/progrun).  Implemented by the host: TED
  * (programs/ted/src/main.c), the headless editor (shared/edstub/direct.c).
  *
- * @param stack  the stack size of the compiled programs (asm stackfuck)
+ * @param stack  the stack size of the compiled programs (asm stackfuck;
+ *               progrun.h progrun_open)
  * @param file   the file to edit (empty: none)
  * @return the program's return code: the editor's failure code when the
  *         editor fails, else the compiler's (b2_destroy), sign-extended

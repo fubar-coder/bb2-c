@@ -43,11 +43,15 @@ void uinumber(UBYTE *buf, ULONG v);
 /** @brief The stop variable of TED's compiles (b2api.h b2_menu). */
 extern volatile WORD stopvar;
 
-/** @brief Opens the STOP window; a message at it sets stopvar.  Without
- *         memory for it there is no STOP (#1008, the alert was shown).
- *  @param wake  0: "COMPILING"; else "EXECUTING" with !PANIC!, and the
- *               signals the message also gives this task */
-void openstop(ULONG wake);
+/** @brief Opens the STOP window of a compile; a message at it sets stopvar.
+ *         Without memory for it there is no STOP (#1008, the alert was
+ *         shown). */
+void openstop(void);
+
+/** @brief Opens the STOP window without the exception.
+ *  @param run  "EXECUTING" with !PANIC!, else "COMPILING"
+ *  @return its port; NULL without memory for it, as openstop */
+struct MsgPort *openstopwin(BOOL run);
 
 /** @brief Closes the STOP window if it is open. */
 void closestop(void);

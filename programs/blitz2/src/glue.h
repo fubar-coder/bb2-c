@@ -1,22 +1,13 @@
 /*
  * glue.h - the parts that cannot be plain C: register based calling
- * conventions (generated code, mathffp by LVO, exec entries),
- * supervisor/CPU access.  All inline assembler lives in glue*.c.
+ * conventions (generated code, mathffp by LVO), the switch of the stack.
+ * All inline assembler lives in glue*.c.
  */
 #ifndef BLITZ2_GLUE_H
 #define BLITZ2_GLUE_H
 
 #include <exec/types.h>
 #include "far.h"
-
-/* Built with -fbaserel, C code addresses its globals relative to a4.  Every
-   asm entry point that callers outside the C code reach (exec, trap)
-   loads a4 before calling C; the original a4 is restored with the frame. */
-#ifdef __baserel__
-#define GLUE_LOAD_A4 "   lea     ___a4_init,a4\n"
-#else
-#define GLUE_LOAD_A4 ""
-#endif
 
 /* ------------------------------------------------------- register frames */
 
@@ -62,11 +53,5 @@ ULONG ffpcall(WORD lvo, ULONG arg1, ULONG arg2, UWORD *ccr);
    startup code's stack). */
 struct StackSwapStruct;
 ULONG stackcall(ULONG (*fn)(APTR), APTR arg, struct StackSwapStruct *s);
-
-/* ------------------------------------------------------------- CPU */
-
-/* VBR via movec in supervisor mode. 68010+ only - the caller (calcvbr)
-   must check AttnFlags first, as the original did. */
-ULONG getvbr(void);
 
 #endif
