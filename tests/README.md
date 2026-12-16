@@ -551,9 +551,11 @@ system's list (#24).
 `blitz2/directmode-api` (the port only) checks that the compiler refuses
 the calls that would change a running program, and direct mode without
 one: with `run=ID|SOURCE|CONSOLE|TICKS|api` tedstub-c makes those calls
-(`b2api.h`, `B2_BUSY`) and `b2_program`, which is allowed, TICKS after
-the program started, in the task that waits for it, and hands over a line of direct mode before and after the
-run; the log has an `API` line per call with its result.
+(`b2api.h`, `B2_BUSY`; "compile and run" is `b2_compile`, "run"
+`b2_directbegin`, "reload the libraries" `b2_reloadlibs`) and
+`b2_program`, which is allowed, TICKS after the program started, in the
+task that waits for it, and hands over a line of direct mode before and
+after the run; the log has an `API` line per call with its result.
 
 **Test-local data.** A test may bring its own files: the directory
 `ID.test/` beside `ID.test.bas` (change `basic-test-local-data`). Its
@@ -3573,7 +3575,9 @@ needs the command WBStartup, as from the real Workbench; what it
 prints is lost), `userlib.c` is a library for
 `blitz2:userlibs` (function `BugOrigUserLib`, token in
 `userlib.tokens`). tedstub also runs menu items
-(`menu=ID|ITEM|ANSWER`) and logs the busy pointer after them;
+(`menu=ID|ITEM|ANSWER`; ITEM is the number in the original's COMPILER
+menu, which tedstub-c maps to the calls of `b2api.h`, `edstub_menu` in
+`shared/edstub/direct.c`) and logs the busy pointer after them;
 `run=ID|SOURCE|CONSOLE|PANIC` runs a source with COMPILE/RUN as from
 the editor (the program in a process of its own created by blitz2, the stop requester
 open; its console is the file CONSOLE, the output goes into the log),

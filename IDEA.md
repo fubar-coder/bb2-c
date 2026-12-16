@@ -339,9 +339,9 @@ compiler in its own task through the menu routine until the compile ends.
 
 **What makes it hard:**
 
-- **The calls into TED:** the compiler calls TED's services
-  synchronously (error requester, tokenising, file requester,
-  `getinput`, more than twenty entries of `comdata`). TED is not
+- **The calls into TED:** the compiler calls its host synchronously (the
+  events and requests of `b2host.h`: messages, phases, progress, the STOP
+  and the buffers question, tokenising a line). TED is not
   reentrant (global state, its own stack), so from another process each
   call has to become a message to TED and a wait for its answer.
 - **Run and the debugger:** blitz2 runs the compiled program from memory
