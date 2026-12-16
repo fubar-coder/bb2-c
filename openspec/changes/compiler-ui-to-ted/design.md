@@ -176,6 +176,14 @@ TRAP #15 vector and its restoring, the register setup, the wait for the
 end, `RemTask` at PANIC, the cache flush, the signal bit. TED and the
 headless editor of the tests link it and supply window and console.
 `blitz2-compiler` never runs a program and does not link it.
+
+As built in 8.3: `progrun_open(stack)`, `progrun_run(h)`, `progrun_close()`
+(`progrun.h`); the hosts implement `run_show`, `run_panic`, `run_hide`,
+`run_openio` and `run_closeio`, bound by the linker. The runner installs the
+exception on the port `run_show` returns, with a variable of its own.
+`b2_create` takes no stack size any more. Until group 9 item 0 of `b2_menu`
+is the compile for running, and `extmenu` runs the program behind it.
+
 *Why shared:* the `run=` jobs of the tests must run programs the same way
 as TED. The fixes #25, #42, #338, #1069 and the marker of #24 move along.
 
@@ -229,6 +237,19 @@ address of the variable with the module's segment (`dseg`, read by
 `dhandlerlib`), so the host passes that address with the compile. It loads
 the module before the first compile that runs a program with the debugger;
 today that happens inside the first pass.
+
+As built in 8.4: the premise above is wrong. The generated code holds the
+content of `dseg`, the BPTR of the module (`blitz2.s:11196`
+`move.l dseg,d1`), in the original too, not the address of the variable. The
+host passes the address with the compile (`b2_menu`), the compiler writes
+the BPTR it finds there. So a module loaded with LOAD DEBUG MODULE is used
+from the next compile on; RUN without one would call the module that is
+unloaded, as in the original. `b2_ready` had nothing left to do and is gone.
+The module is now loaded before the first pass opens the STOP window, not
+behind it; the compile's own allocations keep their order. A LOAD
+DEBUG MODULE that fails set `anyerrs`, so RUN did nothing until the next
+compile; the runner keeps that with a flag of its own (`dbugerr`), `b2_program`
+does not know of it.
 
 ## Risks / Trade-offs
 

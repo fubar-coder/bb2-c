@@ -60,12 +60,16 @@ shared/filereq/              file requester of freqlib and TED (one source,
                              compiled by both with their own options)
 shared/edstub/               a headless editor: the services of b2host.h
                              without a screen, linked with the compiler
-                             (direct: blitz2-compiler,
-                             tedstub-c) or loaded by the original compilers
+                             (direct: blitz2-compiler; with run.c, which
+                             runs programs, tedstub-c) or loaded by the original compilers
                              as blitz2:ted (comdata: tedstub)
 shared/progrun/              what the hosts of the compiler that run a program
-                             share (TED, the headless editor): stopexc.c,
-                             the exec exception of the STOP window
+                             share (TED, tedstub-c): progrun.c, the program's
+                             process, !PANIC! and the debug module;
+                             directtrap.c, the trap of direct mode;
+                             stopexc.c, the exec exception of the STOP
+                             window; runglue.c, the start of the program and
+                             the VBR
 shared/cmdline/              the command line of blitz2-compiler and the job of
                              its run (C99, no libc)
 shared/xtra/                 the companion settings of a source (.xtra)

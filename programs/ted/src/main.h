@@ -52,8 +52,7 @@ void mainedit(void);
    frees (endfree), closes the screen if it is open and ends TED with
    return code -1, as a failed start (#357).  The caller shows the out of
    memory alert first (doalert, outmem).  Set from .tomain to the end of the
-   editor (also over the compiler's frames: ed_screenopen2 after a CloseEd
-   run). */
+   editor (also over the runner's frames: run_hide after a CloseEd run). */
 NORETURN void tedfail(void);
 
 /* ------------------------------------------------ pointer / busy pointer */
