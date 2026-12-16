@@ -1,0 +1,53 @@
+; compiler-run-after-calc-state (#1420): evaluating an expression in the
+; calculator must not change whether there is a program to run.  The source
+; writes the next of run1.txt, run2.txt, run3.txt at every run.  COMPILE AND
+; RUN (run1.txt); CALCULATOR with an error (nosuch+, OKAY), RUN: the
+; program is still there (run2.txt; the original refuses it, the error
+; set anyerrs).  A character typed at the start of the text makes the next
+; compile fail (OKAY); CALCULATOR, 1, RUN: nothing is started (no run3.txt;
+; the original starts the incomplete program).
+; @fixed-orig #1420
+; @file count.bas "n$=\"TEDRUN:work/run1.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run2.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run3.txt\"\n"
+; @file count.bas "If WriteFile(0,n$)\nFileOutput 0\nNPrint \"ran\"\nCloseFile 0\nEndIf\nEnd\n"
+; @source F count.bas
+; @expect exists run1.txt
+; @expect file run2.txt "ran"
+; @expect absent run3.txt
+timeout 20
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 20
+wait screen
+menu 4 7
+wait req "BYE BYE"
+str 1 "nosuch+"
+gad 1
+wait req "OKAY"
+gad 1
+wait req "BYE BYE"
+gad 5
+wait screen
+menu 4 1
+wait screen
+type "("
+timeout 60
+menu 4 0  ; @ignore compilewindow
+wait req "OKAY"
+timeout 20
+gad 1
+wait screen
+menu 4 7
+wait req "BYE BYE"
+str 1 "1"
+gad 1
+gad 5
+wait screen
+menu 4 1
+wait screen
+menu 0 9
+wait req "OK" "CANCEL"
+gad 1
+wait exit

@@ -441,6 +441,9 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
 {
     jmp_buf jb, *olderr = errjmp;
     ULONG calclibat = libat;            /* 15737: libat before the expression */
+    /* Fixed (#1420): whether there is a program to run (b2_program) stays as
+       it is; blitz2.s leaves it cleared by setcvars or set by an error */
+    WORD calcerrs = anyerrs;
 
     if (h->running)
         return B2_BUSY;
@@ -448,6 +451,7 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
     if (setjmp(jb)) {
         /* .calcerr (errcont, a7 = errstack) */
         errjmp = olderr;
+        anyerrs = calcerrs;
         libat = calclibat;
         return nomemstatus() == B2_NOMEM ? B2_NOMEM : B2_ERROR;
     }
@@ -457,6 +461,7 @@ B2STATUS b2_eval(struct b2 *h, const UBYTE *line, LONG *value)
     connest = 0;                        /* no idea... */
     srcptr = (UBYTE *)line;
     *value = (LONG)evalconst2(NULL);    /* evaluate constant */
+    anyerrs = calcerrs;
     errjmp = olderr;    /* DIFF: asm left errstack/errcont set */
     return B2_OK;
 }
