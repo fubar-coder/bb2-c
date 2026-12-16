@@ -123,6 +123,14 @@ is no global flag to share, and each instance has its own (#1277).
 *Rejected:* a call `b2_stop(h)`; asking the host before every statement,
 which is a window port poll per statement.
 
+The host clears the variable before it polls its window, and polls until the
+port is empty, so that a click is not lost. The variable is also cleared when
+the window opens for a pass: as before, a STOP after the last statement of
+the first pass does not stop the second. The exception is
+`shared/progrun/stopexc.h`, used by TED and the headless editor; a compile
+of the headless programs gets NULL. Until group 8 the run in the compiler
+opens and closes the window through `host_run`.
+
 ### D6 The buffers question stays inside the compile
 A request in the middle of `compile()`, not a status and a second call.
 *Why:* "make smallest" needs the sizes of the pass that just ended, and the
