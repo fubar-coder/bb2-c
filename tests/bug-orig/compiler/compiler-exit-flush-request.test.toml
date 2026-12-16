@@ -1,0 +1,11 @@
+# compiler-exit-flush-request.test.bas: the compiler runs through inject with
+# allocfail for allocations of 256 MB (the query compile.inject); the
+# original asks once, at its exit
+fixed-orig = 1429
+wrap = "@INJECT@|allocfail=268435456-268435456"
+
+[asserts]
+"compile.inject" = "== \"inject: allocfail: 0 allocations failed\ninject: rc=0\n\""
+
+[deviations."compiler=orig195"]
+"compile.inject" = "== \"inject: allocfail: 1 allocations failed\ninject: rc=0\n\""
