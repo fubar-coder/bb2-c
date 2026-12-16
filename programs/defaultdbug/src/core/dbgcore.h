@@ -126,6 +126,21 @@ void dbg_rows(struct dbgm *m, int nrows, int cols, const struct dbg_rec *r, int 
 /* the message row (row nrows): text cut to cols */
 void dbg_msgrow(struct dbgm *m, int nrows, int cols, const char *text);
 
+/* drawing without clearing first (#1424): a row's text replaces the old
+   one with its background, and behind it only the cells are cleared that
+   the row covered before.  cells: what each row covers on the screen */
+struct dbg_drawn {
+    short cells[DBGM_ROWS];
+};
+
+/* the whole text area was cleared: no row covers anything */
+void dbg_drawn_reset(struct dbg_drawn *d);
+
+/* row number r is drawn as row: *cells is what it covers now (the text and
+   the mark's cell; an empty row 0), the result the number of cells to
+   clear behind them */
+int dbg_rowtail(struct dbg_drawn *d, int r, const struct dbgm_row *row, int *cells);
+
 /* ------------------------------------------------------------ the size */
 
 /* growing the window for its text.  MoveWindow and SizeWindow are

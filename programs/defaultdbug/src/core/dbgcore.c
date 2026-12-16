@@ -252,6 +252,29 @@ void dbg_msgrow(struct dbgm *m, int nrows, int cols, const char *text)
 
 /* ------------------------------------------------------------ the size */
 
+void dbg_drawn_reset(struct dbg_drawn *d)
+{
+    int i;
+
+    for (i = 0; i < DBGM_ROWS; i++)
+        d->cells[i] = 0;
+}
+
+int dbg_rowtail(struct dbg_drawn *d, int r, const struct dbgm_row *row, int *cells)
+{
+    int n = 0, old = d->cells[r];
+
+    if (row->kind != DBGM_EMPTY) {
+        while (row->text[n])
+            n++;
+        if (row->mcol >= 0)
+            n++;
+    }
+    d->cells[r] = (short)n;
+    *cells = n;
+    return old > n ? old - n : 0;
+}
+
 int dbg_grow_ask(struct dbg_grow *g, int top, int h, int need, int sh, int *dmove, int *dsize)
 {
     int bt, bh, want, nt;
