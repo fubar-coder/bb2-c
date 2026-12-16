@@ -33,7 +33,7 @@ notes of the voice before it, with their samples and effect commands,
 and the notes of the last voice were not played at all. This program
 plays a module with voice 1 left out:
 
-```
+```basic
 LoadBank 0,"mod.tune",2
 TrackInit Bank(0)
 TrackerChannels %0111

@@ -55,7 +55,7 @@ Issue: [BitMap with a wrong depth reported "No currently used object!" (#1040)](
 height of 0, also with runtime error checking. `CopyBitMap` of such a
 bitmap copied about four thousand million words through the memory.
 
-```
+```basic
 BitMap 0,16,10,1
 NPrint "16 x 10"
 BitMap 1,0,10,1
@@ -82,7 +82,7 @@ made a bitmap or shape that the drawing and blitting commands, such as
 they ran over the memory behind it; `CludgeBitMap` itself already wrote
 65536 plane pointers behind the bitmap object.
 
-```
+```basic
 DEFTYPE .l
 NPrint "before"
 InitShape 0,16,8,0

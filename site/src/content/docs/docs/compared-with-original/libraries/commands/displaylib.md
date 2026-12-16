@@ -57,7 +57,7 @@ then add no second wait for line 255.
 **What happened.** The original did not read the value of the flag: a
 `thru256flag` of 0 acted as 1. After
 
-```
+```basic
 InitCopList 0,44,256,3,8,8,20
 CustomColors 0,0,20,0,0,1,0
 CustomColors 0,4,220,0,0,1
@@ -122,7 +122,7 @@ first bank and needs channels of the second wrote its other channels
 over the instructions behind the list's sprites, which set the scroll
 position, the priority of sprites and playfields and the colour banks:
 
-```
+```basic
 InitCopList 0,44,256,$10004,8,32,80
 CustomSprites 0,0,14,8
 DisplaySprite 0,0,50,20,7

@@ -38,7 +38,7 @@ stayed silent.
 This program loads a module whose first row holds the tracker event
 `805`, lets it play in CIA mode for one second and reads the event:
 
-```
+```basic
 DEFTYPE .l
 r=LoadTrackerModule(0,"mod.tune")
 NPrint "loaded ",r
@@ -93,7 +93,7 @@ stopped. This program loads a module with one sample of eight bytes,
 `$11` to `$88`, without a loop, starts it and reads the sample's first
 two longs:
 
-```
+```basic
 DEFTYPE .l
 r=LoadTrackerModule(0,"mod.tune")
 If r<>-1 Then End
@@ -287,7 +287,7 @@ library went on reading its notes and samples from the freed memory,
 which other parts of the program or the system could already be using,
 also with runtime error checking.
 
-```
+```basic
 DEFTYPE .l
 r=LoadTrackerModule(0,"mod.tune")
 If r<>-1 Then End

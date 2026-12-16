@@ -44,7 +44,7 @@ warned about it, and the result was simply wrong.
 
 **What happened**
 
-```
+```basic
 fh.l=Open_("NIL:",1006)
 s$="abcd"
 a.l=1000:b.l=200:c.l=30
@@ -106,7 +106,7 @@ itself was within the maximum.
 
 This program is compiled with the maximum of Shapes raised to 1100:
 
-```
+```basic
 DEFTYPE .l
 a.l=Addr Shape(1025)-Addr Shape(0)
 NPrint a
@@ -159,7 +159,7 @@ object.
 
 **What happened**
 
-```
+```basic
 BitMap 0,64,32,2 : Use BitMap 0
 GetaShape 1,8,4,20,9
 BitMap 1,96,48,3 : Use BitMap 1
@@ -191,7 +191,7 @@ source was enough.
 
 **What happened**
 
-```
+```basic
 NPrint "x"
 End
 InitPage 0,0,2
@@ -227,7 +227,7 @@ of the source. When that statement left an odd number of bytes - a
 this code at an odd address, where no 68000-family CPU can run code. The
 program then crashed at its end, with a "Software Failure" requester:
 
-```
+```basic
 NPrint "before"
 End          ; original: crashes here ("Software Failure")    port: ends normally
 Dc.b "abc"

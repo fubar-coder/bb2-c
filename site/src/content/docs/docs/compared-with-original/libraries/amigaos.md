@@ -25,7 +25,7 @@ if it checks the system version and never makes that call.
 
 On Kickstart 1.3, which has no `gadtools.library`:
 
-```
+```basic
 DEFTYPE .l
 NPrint "start"
 Goto skip

@@ -27,7 +27,7 @@ a whole number, so a program printed `2.` where it should print `3`.
 The program sets the 32 bits of a Quick directly, to get these values
 exactly: 1.00002, 0.00002, 2.99998 and 32767.99998.
 
-```
+```basic
 Statement pq{x.l}
   q.q=0 : Poke.l &q,x
   NPrint "quick ",Hex$(x)," <",q,"> <",Str$(q),">"
@@ -74,7 +74,7 @@ the format has places gave a `?` followed only by spaces.
 
 **What happened**
 
-```
+```basic
 f.f=999.96 : Format "####.#" : NPrint "a <",f,">"
 f=0.567 : Format ".##" : NPrint "b <",f,">"
 Format "###" : NPrint "c <",-7,">"
@@ -129,7 +129,7 @@ channel the program had set but made that handler the output: everything
 printed afterwards went into the string work area and never reached the
 console, the file or the window.
 
-```
+```basic
 NPrint "a"
 DefaultOutput
 a$=Str$(5)

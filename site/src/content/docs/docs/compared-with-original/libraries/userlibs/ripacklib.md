@@ -58,7 +58,7 @@ without looking at the unpacking: a file that is no ILBM picture, or a
 picture too wide or too deep for the bitmap, left the bitmap as it was
 and still counted as loaded. With a picture file of one plane:
 
-```
+```basic
 BitMap 0,320,16,1
 r=LoadIFF("picture.iff",0)
 NPrint r," ",Point(0,0)

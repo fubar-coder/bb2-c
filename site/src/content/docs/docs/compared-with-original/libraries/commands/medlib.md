@@ -27,7 +27,7 @@ channel was silent until a note with an instrument number or a volume
 command set the volume again. A program that shows the volume in every
 frame silenced its own music:
 
-```
+```basic
 LoadMedModule 0,"song.med"
 StartMedModule 0
 Repeat
@@ -121,7 +121,7 @@ another position of its song. Without a playing module, before the first
 the original wrote the position into low memory, into an exception
 vector of the processor:
 
-```
+```basic
 NPrint "before"
 JumpMed 3
 NPrint "after"

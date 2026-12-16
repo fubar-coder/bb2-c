@@ -23,7 +23,7 @@ did its work and 0 when it did nothing, for a `derez_value` of 0.
 of the program from before the call, a loop counter, or a word of a
 table or of the picture. This program asks `Derez` for its result four times:
 
-```
+```basic
 DEFTYPE .l
 BitMap 1,320,16,1
 BitMap 2,320,16,1

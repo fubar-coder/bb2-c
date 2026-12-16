@@ -32,7 +32,7 @@ exist does nothing. An object the program has not freed is freed when the
 program ends, at `End` or at its last line
 ([When start and end routines run](/docs/libraries/in-a-program/#when-start-and-end-routines-run)).
 
-```
+```basic
 BitMap 0,320,200,2
 Free BitMap 0
 ```
@@ -45,7 +45,7 @@ used bitmap or window, `Blit` puts a shape onto the used bitmap, a new
 window opens on the used screen. An object becomes the used one when it
 is created, and `Use kind number` makes another one the used one:
 
-```
+```basic
 BitMap 0,320,200,2
 BitMap 1,320,200,2      ; bitmap 1 is the used bitmap now
 Use BitMap 0
@@ -63,7 +63,7 @@ Each kind has a *maximum*: the objects are numbered from 0 to the maximum
 less 1. The maximum is set per kind in the **Object Maximums** of the
 compiler options, and the function `Maximum kind` returns it:
 
-```
+```basic
 FindScreen 0
 Window 0,20,20,240,80,$100f,"Window 0",1,2
 Window 1,60,60,240,80,$100f,"Window 1",1,2
@@ -88,7 +88,7 @@ for objects of the system the first Long is usually the address of the
 AmigaOS structure: for a window the Intuition window, for a screen the
 Intuition screen. A program can pass it to AmigaOS functions:
 
-```
+```basic
 FindScreen 0
 Window 0,20,20,240,80,$100f,"Moving",1,2
 win.l=Peek.l(Addr Window(0))

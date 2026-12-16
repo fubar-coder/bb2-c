@@ -50,7 +50,7 @@ program ran on to its end. This program sends itself the break signal
 with `SetSignal_`, as Ctrl-C does, and clears it again after the next
 `NPrint`:
 
-```
+```basic
 NPrint "start"
 SetSignal_ $1000,$1000
 NPrint "signalled"
@@ -112,7 +112,7 @@ and the end of a program that has no `End`.
 
 **What happened**
 
-```
+```basic
 NPrint "hello"
 ```
 

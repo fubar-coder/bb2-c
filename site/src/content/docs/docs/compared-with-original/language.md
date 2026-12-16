@@ -73,7 +73,7 @@ and with a field array `x.t[n]` of 256-byte elements.
 
 **What happened**
 
-```
+```basic
 NEWTYPE .rec
   v.l
   p.b[252]
@@ -116,7 +116,7 @@ size of the wrong array.
 
 **What happened**
 
-```
+```basic
 Dim List a.l(10)
 Dim b.l(5)
 b(1)=3
@@ -206,7 +206,7 @@ Two kinds of source that the original compiled are refused. Using the
 size of such a NewType, or a field behind the early field, before the
 type is defined is the error "Type not yet defined":
 
-```
+```basic
 NEWTYPE .pp
   *p.fwd
 End NEWTYPE
@@ -225,7 +225,7 @@ End
 Two types that would contain each other are "Illegal Type", and a field
 of a type that is never defined is "Type Not Found":
 
-```
+```basic
 NEWTYPE .pp
   *p.tb
 End NEWTYPE
@@ -258,7 +258,7 @@ error.
 
 **What happened**
 
-```
+```basic
 Function$ f{}
   NPrint "in f"
 End Statement
@@ -288,7 +288,7 @@ Statement is "Illegal Procedure return".
 
 Close and leave each procedure with the keywords of its own kind:
 
-```
+```basic
 Function$ f{}
   NPrint "in f"
   Function Return "x"
@@ -311,7 +311,7 @@ is the empty string.
 
 **What happened**
 
-```
+```basic
 Function$ fc{c}
   If c Then Function Return "a"
 End Function
@@ -379,7 +379,7 @@ prints
 After `Include` and `XInclude`, only a comment may follow the closing
 quote; a statement behind a `:` there is a "Syntax Error":
 
-```
+```basic
 Include "inc.bb2" : a=1
 NPrint a
 End
@@ -404,14 +404,14 @@ made from one, looked for its include files in that directory.
 
 First a resident is made from a source with the line
 
-```
+```basic
 IncDir "CORPUS:nowhere/"
 ```
 
 Then this program, which has an `inc.bb2` next to it, is compiled in the
 same session:
 
-```
+```basic
 Include "inc.bb2"
 NPrint #k
 End
@@ -440,7 +440,7 @@ also of a name that already starts with a device or an assign. So after
 
 **What happened**
 
-```
+```basic
 IncDir "CORPUS:sub/"
 Include "CORPUS:src/inc.bb2"
 NPrint #k
@@ -484,7 +484,7 @@ as plain text.
 The original accepted `#=5`, a constant with an empty name. The port
 refuses it.
 
-```
+```basic
 ; original: compiles, prints ok    port: "Syntax Error"
 #=5
 NPrint "ok"
@@ -504,13 +504,13 @@ A `#`, `Goto`, `Gosub`, `Restore`, `?` or `.` without a name made the
 original search its lists for a name of length 0 and report an error
 that did not fit. The port reports the missing name.
 
-```
+```basic
 a=#+1           ; original: "Constant Not Found"    port: "Syntax Error"
 NPrint a
 End
 ```
 
-```
+```basic
 Goto            ; port: "Syntax Error"
 Goto
 NPrint "ok"
@@ -562,7 +562,7 @@ The original copied a name into a buffer of 128 bytes without a limit,
 and a longer name overwrote the compiler's data. The port accepts names
 of up to 127 characters.
 
-```
+```basic
 Macro s
 `1`1`2=1
 NPrint `1`1`2
@@ -596,7 +596,7 @@ through `Chr$`, for example `Chr$(223)` for ß.
 
 Type this line into the original editor:
 
-```
+```basic
 NPrint "Straße"
 ```
 
@@ -670,7 +670,7 @@ The original editor lost a Latin-1 letter other than the umlauts ä ö ü
 name without a message. The port's editor keeps the letter, and the
 compiler accepts it only in strings and comments.
 
-```
+```basic
 ; original: the editor makes the line caf=1 : NPrint caf
 ; port:     "Syntax Error"
 café=1 : NPrint café
@@ -712,7 +712,7 @@ The original refused a local string variable as the variable of a `For`
 loop, but accepted a global one and treated the string as a number. The
 port refuses both.
 
-```
+```basic
 ; original: compiles, prints done    port: "Bad Type for For...Next"
 For a$="a" To 10
 Next
@@ -739,7 +739,7 @@ NPrint "ok"
 End
 ```
 
-```
+```basic
 Goto skip
 ; original: the compiler does not finish    port: "Illegal Constant"
 Dcb.w -1,0
@@ -764,7 +764,7 @@ check the depth, and a 33rd nested `CNIF` or `CSIF` overwrote the
 compiler's own data behind its list of open blocks. The port stops the
 compile with "CNIF/CSIF Nested too Deep" at the line of the 33rd.
 
-```
+```basic
 CNIF 1=1        ; level 1
 ...             ; levels 2 to 32: 31 more lines CNIF 1=1
 ; original: compiles    port: "CNIF/CSIF Nested too Deep"
@@ -792,7 +792,7 @@ A NewType cannot contain a field of its own type: it would have to be
 larger than itself. The original gave such a field a random size; the
 port refuses it.
 
-```
+```basic
 NEWTYPE .selft
   x.selft                       ; port: "Illegal Type"
   y.l
@@ -827,7 +827,7 @@ A field of a NewType can be an array of a fixed number of elements, such
 as `a.b[10]`, a field of ten bytes. The original kept the count in 16
 bits; the port checks the whole count.
 
-```
+```basic
 NEWTYPE .t
   a.b[65540]        ; original: a field of 4 bytes    port: "Type too Big"
 End NEWTYPE
@@ -854,7 +854,7 @@ Issue: [An array field's element count of 65536 or more is taken modulo 65536 wi
 The original copied paths into buffers of a fixed size without a limit.
 The port stops with "Path too Long" at the line of the path.
 
-```
+```basic
 ; a path of 98 characters
 ; original: compiles, the program crashes    port: "Path too Long"
 IncDir "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
@@ -968,7 +968,7 @@ a fixed size when the text comes from a macro or an include, or contains a
 local label. The original copied the text without a limit; the port stops
 with "Operand too Long".
 
-```
+```basic
 Macro m
 move.l #`1+`1,dat
 End Macro

@@ -21,7 +21,7 @@ an expression; a condition is true when its value is not 0.
 runs when the condition is true, all its statements up to the end of the
 line or up to an `Else`:
 
-```
+```basic
 If a=5 Then NPrint "five" : b=1           ; both only if a=5
 If a=5 Then NPrint "five" Else NPrint "not five"
 ```
@@ -29,7 +29,7 @@ If a=5 Then NPrint "five" Else NPrint "not five"
 Without `Then`, the part reaches to the next `EndIf` (also written `End
 If`), and an `Else` between them starts the part for a false condition:
 
-```
+```basic
 If a=5
   NPrint "five"
 Else
@@ -48,7 +48,7 @@ into the `Else` part.
 first, so the part may not run at all. The part ends with `Wend`, also
 written `End While`:
 
-```
+```basic
 While a<20
   NPrint a
   a+1
@@ -59,7 +59,7 @@ Wend
 when its condition is true, `Forever` never ends it. A `Repeat` part
 always runs at least once.
 
-```
+```basic
 Repeat
   a+1
 Until a>=20
@@ -68,7 +68,7 @@ Until a>=20
 **For** counts a variable from a start value to an end value, by 1 or by
 the value after `Step`:
 
-```
+```basic
 For i=1 To 10 : NPrint i : Next
 For i=10 To 1 Step -1 : NPrint i : Next
 For x.q=0 To 1 Step 0.25 : NPrint x : Next
@@ -92,7 +92,7 @@ its own value. The part of the first `Case` that is equal runs, up to the
 next `Case`, `Default` or `End Select`, and the program goes on after
 `End Select`. The part after `Default` runs when no `Case` was equal:
 
-```
+```basic
 Select key
   Case 1
     NPrint "one"
@@ -116,7 +116,7 @@ first matching `Case` runs, even if a later one has the same value.
 `Return` there goes back to the statement after the `Gosub`. The part
 between the label and its `Return` is called a subroutine:
 
-```
+```basic
 Gosub message
 Gosub message
 End
@@ -141,7 +141,7 @@ A `Gosub`, a `For` loop and a `Select` keep data on the stack until their
 `Return`, `Next` or `End Select`. A program that leaves one of them with
 a `Goto` first removes that data with `Pop`:
 
-```
+```basic
 For i=1 To 100
   If a(i)=0 Then Pop For : Goto found
 Next
@@ -191,7 +191,7 @@ number n while the rest of the program goes on; it is not run where it
 stands in the source. The most used one is 5, the vertical blank, which
 comes once per frame, 50 times a second on a PAL Amiga:
 
-```
+```basic
 SetInt 5
   ticks+1
 End SetInt
@@ -225,7 +225,7 @@ which finds the errors. A handler usually ends the program or jumps to a
 safe place; `ErrFail` inside it reports the error as usual after all, and
 `ClrErr` removes the handler:
 
-```
+```basic
 SetErr
   NPrint "Something went wrong"
   End

@@ -30,7 +30,7 @@ flag 2, and with the flag 1 returned -1 at once when nothing had come.
 
 **With the port.** Both commands take the flags of their help text:
 
-```
+```basic
 WriteSerialString 0,a$,2   ; original: the whole string, waits until it is sent
                            ; port:     the whole string, goes on at once
 WriteSerialString 0,a$,3   ; both:     the whole string, waits until it is sent

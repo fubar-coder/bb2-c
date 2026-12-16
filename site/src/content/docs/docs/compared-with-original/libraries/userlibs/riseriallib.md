@@ -23,7 +23,7 @@ chars in serial buffer".
 one byte was waiting and 0 when none was. After the other machine had
 sent the 16 bytes "0123456789ABCDEF",
 
-```
+```basic
 SerialOpen 19200
 ; ... the other machine sends 16 bytes
 NPrint SerialGot

@@ -26,7 +26,7 @@ channel, so a program could not tell a failure from a sprite on
 channel 0. Asked for a channel the library already held, it failed but
 returned the channel, as if it had got a second sprite there:
 
-```
+```basic
 BitMap 0,320,64,2
 Boxf 0,0,15,15,3
 GetaShape 0,0,0,16,16

@@ -19,7 +19,7 @@ A NewType is a group of fields under one name, like a record or a C
 structure. It is defined between `NEWTYPE .name` and `End NEWTYPE`, one
 field per line or several separated by colons:
 
-```
+```basic
 NEWTYPE .Person
   name$
   age.b
@@ -38,7 +38,7 @@ A variable gets the NewType as its type like any other type, with the
 suffix (`a.Person`) or with `DEFTYPE .Person a`. Its fields are reached
 with a backslash, and a path through several levels with several:
 
-```
+```basic
 a.Person\name="Harry"
 a\age=20
 NPrint a\name," is ",a\age
@@ -63,7 +63,7 @@ given in square brackets. Unlike `Dim`, the number is the count of
 elements, so `[4]` holds the elements 0 to 3, and it must be a
 constant. An array field has one dimension and can be of any type:
 
-```
+```basic
 NEWTYPE .Record
   name$
   address.s[4]     ; four strings, also written address$[4]
@@ -97,7 +97,7 @@ When a part of a program works on one structure, the paths get long.
 `USEPATH` sets a text that the compiler puts in front of every name that
 begins with a backslash:
 
-```
+```basic
 USEPATH ship\position
 \x=160            ; ship\position\x=160
 \y=\y+1           ; ship\position\y=ship\position\y+1
@@ -113,7 +113,7 @@ A variable whose name starts with `*` is a pointer: it holds the address
 of a value of its type, and its fields are reached through it as if it
 were the value itself:
 
-```
+```basic
 DEFTYPE .Point *p
 *p=&ship\speed       ; the address of the field speed
 *p\x=3               ; changes ship\speed\x
@@ -138,7 +138,7 @@ reports "Syntax Error"
 `Dim` creates an array. Its type comes from the suffix of the name, or
 the default type without one, and it can have any number of dimensions:
 
-```
+```basic
 Dim a(10)            ; 11 Quicks, a(0) to a(10)
 Dim grid.w(3,4)      ; 4 × 5 Words
 Dim names$(20)       ; 21 strings
@@ -168,7 +168,7 @@ the program keeps, with a current element. It is created with `Dim List`
 and has one dimension; a second one is the compile error "Illegal number
 of Dimensions":
 
-```
+```basic
 Dim List aliens.Alien(100)     ; room for 101 elements, none used yet
 ```
 
@@ -180,7 +180,7 @@ one, `ResetList` and `NextItem`, which step through the list, and
 return -1 when they succeeded and 0 when the list is full or at its end.
 The current element is the array name with empty brackets:
 
-```
+```basic
 While AddItem(aliens())        ; fill the list
   aliens()\x=Rnd(320)
 Wend

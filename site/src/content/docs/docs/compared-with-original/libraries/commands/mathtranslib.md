@@ -23,7 +23,7 @@ value, also when the exponent is a whole odd number, where the result
 must be negative: `(-2)^3` was 8 instead of -8. This program shows it
 with variables of different types:
 
-```
+```basic
 vm.w=-2 : vf.f=-2.5 : vn.w=-3 : nw.w=3
 rf.f=0 : rl.l=0
 rf=vm^3 : NPrint rf

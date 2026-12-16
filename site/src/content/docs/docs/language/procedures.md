@@ -22,7 +22,7 @@ A statement is defined between `Statement name{parameters}` and
 `End Statement`, and called with its name and the values in curly
 brackets:
 
-```
+```basic
 Statement fact{n}
   a=1
   For k=2 To n : a=a*k : Next
@@ -43,7 +43,7 @@ statement early.
 A function is defined between `Function name{parameters}` and
 `End Function`, and returns its value with `Function Return`:
 
-```
+```basic
 Function.l fact{n.l}
   If n>1 Then n=n*fact{n-1}
   Function Return n
@@ -72,7 +72,7 @@ a string or a pointer, not a NewType: `Statement s{a.Point}` is the
 compile error "Illegal Parameter Type". To hand over a NewType value,
 pass its address to a pointer parameter:
 
-```
+```basic
 NEWTYPE .Point
   x.w:y
 End NEWTYPE
@@ -101,7 +101,7 @@ own set, so a procedure can call itself, as `fact` above does.
 To use a variable of the main program, a global variable, name it in a
 `Shared` statement in the procedure:
 
-```
+```basic
 Statement count{}
   Shared total
   total+1
@@ -122,7 +122,7 @@ data registers d0 to d5, in their order; a function returns the value in
 d0. `AsmExit` leaves such a procedure, in place of `Statement Return` or
 `Function Return`:
 
-```
+```basic
 Function.l plus{a.l,b.l}
   ADD.l d1,d0
   AsmExit

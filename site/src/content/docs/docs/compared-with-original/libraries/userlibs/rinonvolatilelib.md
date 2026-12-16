@@ -28,7 +28,7 @@ success. This program stores a long on a system where the item cannot
 be stored, as in the emulator, which has no nonvolatile memory and only
 a read-only system disk:
 
-```
+```basic
 d.l=$12345678
 NPrint "open ",IsNonvolatile
 r.w=StoreNVData("RWETest","Item",&d,4)

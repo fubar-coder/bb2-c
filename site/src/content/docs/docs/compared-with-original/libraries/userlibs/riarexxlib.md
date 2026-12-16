@@ -28,7 +28,7 @@ program that tested the result could take a command that was sent for
 one that was not. This program sends a command to its own port and
 prints whether the result is -1:
 
-```
+```basic
 DEFTYPE .l
 p=RXCreatePort("BUGORIG")
 r=RXRunCommand("BUGORIG","hello")

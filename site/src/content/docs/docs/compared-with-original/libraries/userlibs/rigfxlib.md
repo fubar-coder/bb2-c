@@ -32,7 +32,7 @@ variable it was not empty. In this program the first `FillPalette`
 sets the colours 2 to 7 of an 8-colour palette to 1, and the second
 should set them to 2:
 
-```
+```basic
 DEFTYPE .l
 InitPalette 0,8
 PaletteInfo 0

@@ -23,7 +23,7 @@ loaded with a style came out without it.
 
 **What happened**
 
-```
+```basic
 DEFTYPE .l
 LoadFont 1,"topaz.font",9,1
 a=Addr IntuiFont(1)

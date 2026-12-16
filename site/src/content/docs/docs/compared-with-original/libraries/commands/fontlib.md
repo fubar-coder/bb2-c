@@ -23,7 +23,7 @@ the other accented letters were not drawn, and the cursor did not move.
 
 **What happened**
 
-```
+```basic
 BitMap 0,320,16,1
 BitMapOutput 0
 Print "A"

@@ -26,7 +26,7 @@ playback, whether its event was executed or went onto a tape with
 `TapeTrap`. `XStatus` was 0 from then on, and the rest of a tape that was
 playing was lost. This program moves the pointer while it records:
 
-```
+```basic
 Record 0
 VWait 10
 AbsMouse 40,30

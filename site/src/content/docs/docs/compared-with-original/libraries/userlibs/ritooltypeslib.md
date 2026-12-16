@@ -27,7 +27,7 @@ exist, and dropped the icon all the same. The program could not tell
 that the icon was lost. This program loads the icon of `SYS:Prefs`,
 writes it where no directory is and then drops it:
 
-```
+```basic
 If GetIconObject("SYS:Prefs")
   NPrint "icon"
   NPrint PutIconObject("RAM:bug-orig-no-such-dir/test")
@@ -78,7 +78,7 @@ began with `tooltype$`: `SetToolValue "FL","x"` replaced `FLAG` by
 `FL=x` when `FLAG` came before `FL`. This program makes the two tool
 types `FLAG` and `FL=1` and sets `FL`:
 
-```
+```basic
 If GetIconObject("SYS:Prefs")
   ClearToolTypes
   r=NewToolType("FLAG","")

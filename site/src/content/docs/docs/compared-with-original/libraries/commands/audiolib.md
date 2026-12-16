@@ -24,7 +24,7 @@ the light bright, a 1 switches the filter off and dims the light.
 On` set the bit and so switched the filter off, and `Filter Off` switched
 it on. This program reads the bit after each command:
 
-```
+```basic
 Filter 1 : f1=Peek.b($BFE001) AND 2
 Filter 0 : f0=Peek.b($BFE001) AND 2
 NPrint "filter ",f1," ",f0
@@ -77,7 +77,7 @@ tested the period as if it were a mask of audio channels, which runs
 from 0 to 15. Every period above 15, and so every one a sound is played
 with, stopped the program with "Illegal Chanel Mask":
 
-```
+```basic
 InitSound 0,32
 NPrint "before"
 SetPeriod 0,428

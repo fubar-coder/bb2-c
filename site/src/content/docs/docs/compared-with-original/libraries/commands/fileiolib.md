@@ -23,7 +23,7 @@ manual shows, then asked for a position behind the end of the file.
 
 **What happened**
 
-```
+```basic
 f$="RAM:abc.dat"
 KillFile f$
 If WriteFile(0,f$)

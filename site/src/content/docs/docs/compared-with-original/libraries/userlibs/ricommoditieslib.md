@@ -28,7 +28,7 @@ deleted, and the system crashed as soon as it sent the commodity a
 message, for example that the list of commodities had changed. This
 program calls `MakeCommodity` twice with two names:
 
-```
+```basic
 If MakeCommodity("BugOrigTwiceA","BugOrig","first")
   NPrint MakeCommodity("BugOrigTwiceB","BugOrig","second")
 Else

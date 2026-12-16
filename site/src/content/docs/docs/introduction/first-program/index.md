@@ -32,7 +32,7 @@ editor are described in the chapter
 
 Type this program:
 
-```
+```basic
 a$="Hello"
 NPrint Left$(a$,2)
 NPrint "from the BB2 C port"

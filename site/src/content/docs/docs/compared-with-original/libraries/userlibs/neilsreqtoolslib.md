@@ -26,7 +26,7 @@ returned that number as if it had been entered. This program asks
 twice; the user enters 42 in the first requester and cancels the
 second:
 
-```
+```basic
 n=RTEZGetLong("Age","How old are you?",30)
 NPrint n
 m=RTEZGetLong("Count","How many?")

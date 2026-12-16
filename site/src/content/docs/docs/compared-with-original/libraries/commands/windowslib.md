@@ -30,7 +30,7 @@ window 1:
 <details>
 <summary>The test program</summary>
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 DefaultIDCMP $400|$100|8|$40|$20
@@ -82,7 +82,7 @@ then waited forever.
 
 **What happened**
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 SizeLimits 50,50,250,150
@@ -139,7 +139,7 @@ through the graphics library:
 <details>
 <summary>The test program</summary>
 
-```
+```basic
 DEFTYPE .l
 Screen 0,0,0,320,200,3,0,"wcls",1,2
 Dim nm.l(8) : Poke.s &nm(0),"graphics.library"
@@ -248,7 +248,7 @@ otherwise.
 arguments into a buffer of the library without a limit. With 16 pairs or
 more it wrote behind the buffer, over data and code of the library:
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 t=$80000064
