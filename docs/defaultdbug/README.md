@@ -99,7 +99,10 @@ record; `compile.c` `debugstuff`).
   handler queues the end.
 
 The UI process waits on its window, the queue's signal and a timer (the
-front screen check, at a stop only). The window's text model
+front screen check, at a stop only). It runs at priority 1, above the
+program: otherwise a running program that calls `WaitTOF` in its loop
+(`VWait`) slows its drawing down on a graphics card in the same way
+(#1422). The window's text model
 (`src/dbgmodel.h`) is in `Window->UserData`; the test drivers read it
 (`teddrive` `dbgtext`, `memdrv` `dbgtext`).
 
