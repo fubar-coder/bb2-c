@@ -89,6 +89,7 @@ static volatile UWORD steps;
 static volatile UBYTE atstop;
 static const struct dbg_rec *volatile stoprec;
 static struct Task *volatile sleeper;   /* the program's task in sleepon() */
+static APTR sleepdata;                  /* its tc_UserData */
 
 /* the queue of events from the program's task to the UI */
 enum { EV_LINE, EV_USER, EV_SUPER, EV_EVAL, EV_END };
@@ -289,6 +290,7 @@ void dbg_eval_c(const char *t)
 static void sleepon(void)
 {
     sleeper = FindTask(0);
+    sleepdata = sleeper->tc_UserData;
     SetSignal(0, SIGF_SINGLE);
     Wait(SIGF_SINGLE);
 }
@@ -296,8 +298,10 @@ static void sleepon(void)
 /* the UI's side, once in every pass of its loops: after the window's
    messages, so a traced program cannot keep the UI from them.  !PANIC!
    removes the program with RemTask and the module is not told: the task is
-   signalled only if exec still has it among the waiting ones (compared by
-   its address, a removed task is not read) */
+   signalled only if exec still has it among the waiting ones (found by its
+   address, a removed task is not read).  Another task could have got that
+   address: it must also wait for SIGF_SINGLE alone and have the program's
+   tc_UserData (the editor's token list), which no other task has */
 static void wakeup(void)
 {
     struct Node *n;
@@ -306,7 +310,8 @@ static void wakeup(void)
     if (sleeper) {
         for (n = SysBase->TaskWait.lh_Head; n->ln_Succ; n = n->ln_Succ)
             if (n == &sleeper->tc_Node) {
-                Signal(sleeper, SIGF_SINGLE);
+                if (sleeper->tc_SigWait == SIGF_SINGLE && sleeper->tc_UserData == sleepdata)
+                    Signal(sleeper, SIGF_SINGLE);
                 break;
             }
         sleeper = 0;
@@ -784,6 +789,20 @@ static int events(void)
     }
 }
 
+/* the timer of the front screen check (timer.device, UNIT_VBLANK; the
+   port made by hand: no amiga.lib) */
+static struct MsgPort tport;
+static struct timerequest treq;
+static int topen;
+
+static void tsend(void)
+{
+    treq.tr_node.io_Command = TR_ADDREQUEST;
+    treq.tr_time.tv_secs = 0;
+    treq.tr_time.tv_micro = 250000;
+    SendIO(&treq.tr_node);
+}
+
 /* the input window of EVL/EXC: the text into buf (0: cancelled, or the end
    of the program: *end set) */
 static char evalbuf[257], execbuf[257], undobuf[257];
@@ -844,7 +863,11 @@ static int ask(const char *title, char *buf, int *end)
         ULONG got;
 
         wakeup();                       /* a traced program goes on */
-        got = Wait((1UL << iw->UserPort->mp_SigBit) | evmask);
+        /* the timer too: a flag set by Ctrl-LAlt-C wakes nobody */
+        got = Wait((1UL << iw->UserPort->mp_SigBit) | evmask
+                   | (topen ? 1UL << tport.mp_SigBit : 0));
+        if (topen && (got & (1UL << tport.mp_SigBit)) && GetMsg(&tport))
+            tsend();
 
         if ((got & evmask) && events()) {
             *end = 1;
@@ -979,20 +1002,6 @@ static int intuition(void)
             return 1;
     }
     return 0;
-}
-
-/* the timer of the front screen check (timer.device, UNIT_VBLANK; the
-   port made by hand: no amiga.lib) */
-static struct MsgPort tport;
-static struct timerequest treq;
-static int topen;
-
-static void tsend(void)
-{
-    treq.tr_node.io_Command = TR_ADDREQUEST;
-    treq.tr_time.tv_secs = 0;
-    treq.tr_time.tv_micro = 250000;
-    SendIO(&treq.tr_node);
 }
 
 static int topenit(void)
