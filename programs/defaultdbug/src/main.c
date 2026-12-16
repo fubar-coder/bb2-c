@@ -301,7 +301,10 @@ static void sleepon(void)
    signalled only if exec still has it among the waiting ones (found by its
    address, a removed task is not read).  Another task could have got that
    address: it must also wait for SIGF_SINGLE alone and have the program's
-   tc_UserData (the editor's token list), which no other task has */
+   tc_UserData, the editor's token list.  Only a program of the same editor
+   has that too: one started after !PANIC! would have to get the address
+   and wait for a semaphore before the next pass (the timer: 250 ms), which
+   forgets the old task; accepted */
 static void wakeup(void)
 {
     struct Node *n;
