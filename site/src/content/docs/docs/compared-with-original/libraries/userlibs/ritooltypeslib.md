@@ -40,7 +40,7 @@ End
 
 **With the original**
 
-```
+```text
 icon
 -1
 0
@@ -48,7 +48,7 @@ icon
 
 **With the port**
 
-```
+```text
 icon
 0
 -1
@@ -94,7 +94,7 @@ End
 
 **With the original**
 
-```
+```text
 -1
 FL=x
 FL=1
@@ -102,7 +102,7 @@ FL=1
 
 **With the port**
 
-```
+```text
 -1
 FLAG
 FL=x

@@ -54,14 +54,14 @@ End
 **With the original** (in the emulator, an A1200 with Zorro III fast
 memory), the module never played its first row:
 
-```
+```text
 loaded -1
 event 0
 ```
 
 **With the port**
 
-```
+```text
 loaded -1
 event 5
 ```
@@ -112,14 +112,14 @@ pattern, so `a` is the address of the sample.
 
 **With the original**
 
-```
+```text
 first long 11223344
 second long 55667788
 ```
 
 **With the port**
 
-```
+```text
 first long 00000000
 second long 55667788
 ```

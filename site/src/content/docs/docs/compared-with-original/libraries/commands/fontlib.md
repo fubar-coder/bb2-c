@@ -39,7 +39,7 @@ End
 The program prints "A" and the umlaut Ä (code 196) on a bitmap, and after
 each the column of the cursor. The original prints
 
-```
+```text
 after A: 1
 after umlaut: 1
 ```
@@ -48,7 +48,7 @@ The Ä is not drawn, and the cursor stays where it was.
 
 **With the port**
 
-```
+```text
 after A: 1
 after umlaut: 2
 ```

@@ -51,7 +51,7 @@ End
 
 **With the original**
 
-```
+```text
 first -1
 second -1
 lost -1
@@ -59,7 +59,7 @@ lost -1
 
 **With the port**
 
-```
+```text
 first -1
 second 0
 lost 0

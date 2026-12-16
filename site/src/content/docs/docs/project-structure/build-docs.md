@@ -30,7 +30,7 @@ configuration `Doxyfile` in the repository's root. It writes HTML into
 `site/public/api/`, which the site's build then publishes as it is under
 `/api/` of the site:
 
-```
+```text
 mkdir -p site/public/api
 podman run --rm -v $PWD:/src -w /src ghcr.io/doxygen/doxygen:Release_1_16_1 Doxyfile
 ```
@@ -55,7 +55,7 @@ With Node.js on your machine, in `site/`, install the packages once and
 start the development server, which shows every change of a page at
 once:
 
-```
+```text
 cd site
 npm ci
 npm run dev
@@ -64,7 +64,7 @@ npm run dev
 and open `http://localhost:4321/bb2-c/`. The same in the container, from
 the repository's root:
 
-```
+```text
 podman run --rm -v $PWD/site:/site -w /site \
     docker.io/library/node:26.13.1-bookworm-slim npm ci
 podman run --rm -it -p 4321:4321 -v $PWD/site:/site -w /site \
@@ -79,14 +79,14 @@ A full build, as the Pages workflow does it, writes the site into
 `site/dist/`; `npm run preview` then serves that result at the same
 address. With Node.js on your machine, still in `site/`:
 
-```
+```text
 npm run build
 npm run preview
 ```
 
 or in the container, from the repository's root:
 
-```
+```text
 podman run --rm -v $PWD/site:/site -w /site \
     docker.io/library/node:26.13.1-bookworm-slim npm run build
 podman run --rm -it -p 4321:4321 -v $PWD/site:/site -w /site \
@@ -119,7 +119,7 @@ arguments or a new command, the build stops with a message that names
 both files and says what to do. Then copy the generated files into the
 site and commit them with your change:
 
-```
+```text
 cmake --build --preset amiga --target cmdref_update
 ```
 

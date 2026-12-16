@@ -45,7 +45,7 @@ drawer `a` of the volume `CORPUS:`, and the user clicks PARENT, which
 with an empty path goes to the parent of the current directory, and then
 OK. The original prints
 
-```
+```text
 ok 8 [CORPUS:x]
 path 0 []
 file 4
@@ -56,7 +56,7 @@ still has the length 4.
 
 **With the port**
 
-```
+```text
 ok 8 [CORPUS:x]
 path 7 [CORPUS:]
 file 1
@@ -116,7 +116,7 @@ The click is refused, and the screen's title bar says so:
 
 OK then returns the file the requester held before:
 
-```
+```text
 15 [CORPUS:fqname/x] file 1 [x]
 ```
 

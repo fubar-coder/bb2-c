@@ -28,7 +28,7 @@ same with both, or to show a bug you suspect in the original.
   Blitz Basic 2.1 CD image and the Aminet archive of the original sources.
   One command downloads and unpacks them, once:
 
-  ```
+  ```text
   cmake -P cmake/fetch-originals.cmake
   ```
 
@@ -72,7 +72,7 @@ that the original compiles and the port does not fails.
    error checking, or into `tests/corpus/tests-runerr/` for one with it. The
    build picks up every `.bas` file there by itself:
 
-   ```
+   ```text
    cmake --build --preset amiga
    ```
 
@@ -80,7 +80,7 @@ that the original compiles and the port does not fails.
 
    The expected output is written from the port's run, by a build target:
 
-   ```
+   ```text
    cmake --build --preset amiga --target corpus-expect-update
    ```
 
@@ -92,7 +92,7 @@ that the original compiles and the port does not fails.
 
 1. ### Run the comparison with the original
 
-   ```
+   ```text
    ctest --preset originals -R '^corpus_originals$'
    ```
 
@@ -105,7 +105,7 @@ that the original compiles and the port does not fails.
    one line per program. A program that behaves the same with both looks
    like this:
 
-   ```
+   ```text
    t03_str          ref: output as expected; port: exe identical, output as expected; orig-clib: output as expected
    ```
 
@@ -128,7 +128,7 @@ issue). `ref` must give the first, the port with its own libraries the
 second; the mixed runs `port` and `orig-clib` may give either, and the
 report says which one they matched:
 
-```
+```text
 t124_bitmaperr   ref: output as expected (matched [orig]); port: exe identical, output as expected (matched [orig]); orig-clib: output as expected (matched [fixed #6])
 ```
 
@@ -137,7 +137,7 @@ existing program's output is different, the update does not overwrite
 it: it names the program and writes nothing for it. A deliberate change
 is named with the program and its issue, which writes the pair:
 
-```
+```text
 cmake --preset amiga "-DCORPUS_UPDATE_FIX=corpus_runerr:t124_bitmaperr#6"
 cmake --build --preset amiga --target corpus-expect-update
 cmake --preset amiga -DCORPUS_UPDATE_FIX=
@@ -177,7 +177,7 @@ give, with the program's return code at the end. It describes the
 correct behaviour, from the documentation of the command or from the
 issue, never what the original happens to do:
 
-```
+```text
 [compile]
 ok
 [run]
@@ -189,7 +189,7 @@ What the original does is recorded once, into a third file,
 `stringfunclib-mid-overflow.orig`, by two runs of the original compiler
 and libraries, the second with the memory laid out differently:
 
-```
+```text
 cmake --preset amiga -DBUG_ORIG_RECORD_FILTER=stringfunclib-mid-overflow
 cmake --build --preset amiga --target bug-orig-record
 ```
@@ -204,7 +204,7 @@ a comment line `# varies:` that says why.
 
 With the three files, the test itself runs without the original:
 
-```
+```text
 ctest --preset bug-orig -R bug_orig_stringfunclib_mid_overflow
 ```
 

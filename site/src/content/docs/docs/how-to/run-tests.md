@@ -22,7 +22,7 @@ them, is on [Tests](/docs/project-structure/tests/).
 Build the port first: the tests use what the build made, and the build
 registers them with CTest.
 
-```
+```text
 cmake --preset amiga && cmake --build --preset amiga
 ```
 
@@ -31,7 +31,7 @@ up ([Setting up the emulator tests](/docs/project-structure/tests/#setting-up-th
 Some compare with the original Blitz Basic 2 and need the original
 material, which one command downloads into `archive/`:
 
-```
+```text
 cmake -P cmake/fetch-originals.cmake
 ```
 
@@ -51,7 +51,7 @@ not as failed.
 
 Give the preset's name to CTest:
 
-```
+```text
 ctest --preset host
 ctest --preset all
 ```
@@ -66,7 +66,7 @@ after the first build, run `host`.
 `-N` lists the tests a command would run, without running them, and
 `-R` chooses the tests whose names match a regular expression:
 
-```
+```text
 ctest --preset all -N -R 'blitz2_intrinsic_asc__'
 ```
 
@@ -80,7 +80,7 @@ example `blitz2_` for tests of the compiler,
 Give the preset and the test's name, with `$` at the end so that no
 longer name matches as well:
 
-```
+```text
 $ ctest --preset all -R 'blitz2_intrinsic_asc__calls$'
     Start 3182: blitz2_intrinsic_asc__calls
 1/1 Test #3182: blitz2_intrinsic_asc__calls ......   Passed    1.63 sec
@@ -94,7 +94,7 @@ test belongs to another preset. The tests of the original's open bugs,
 for example, run only in `bug-orig`, where a test that shows the bug
 fails on purpose and says `REPRODUCED`:
 
-```
+```text
 $ ctest --preset bug-orig -R 'bug_orig_compiler_quick_negative_const__negative$'
 ...
 compiler-quick-negative-const.test.bas: case negative: REPRODUCED
@@ -108,7 +108,7 @@ Without a preset, name the build directory with `--test-dir`. Then no
 test is left out, and `--output-on-failure` prints the output of a test
 that does not pass, as the presets do:
 
-```
+```text
 ctest --test-dir build/amiga -R 'blitz2_intrinsic_asc__calls$' --output-on-failure
 ```
 
@@ -129,7 +129,7 @@ The tests of the tools that run on your machine, such as bbsrc, live in a
 build directory of their own, `build/amiga/host`; in `build/amiga` they
 are a single test named `host`. To run one of them, name that directory:
 
-```
+```text
 $ ctest --test-dir build/amiga/host -R '^bb22' --output-on-failure
 ...
 2/2 Test #63: bb22 .............................   Passed    0.00 sec
@@ -151,7 +151,7 @@ integration systems read, into the build directory:
 `all`, and so on. `--output-junit FILE` writes it to another name,
 relative to the build directory, also without a preset:
 
-```
+```text
 ctest --preset all -R 'blitz2_intrinsic_asc__calls$' --output-junit one.xml
 ```
 
@@ -168,7 +168,7 @@ nothing behind.
 After a fix, run only the tests that failed in the last run of the same
 build directory:
 
-```
+```text
 ctest --preset all --rerun-failed
 ```
 

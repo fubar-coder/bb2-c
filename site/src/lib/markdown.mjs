@@ -33,3 +33,14 @@ export const outsideCode = (src, fn) => segments(src).map((s) => (s.code ? s.tex
 
 /** The line number of offset i in src */
 export const lineOf = (src, i) => src.slice(0, i).split("\n").length;
+
+/** The line numbers of the opening fences in src that name no language */
+export function unlabelledBlocks(src) {
+  const lines = [];
+  let off = 0;
+  for (const s of segments(src)) {
+    if (s.code && /^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:\r?\n|$)/.test(s.text)) lines.push(lineOf(src, off));
+    off += s.text.length;
+  }
+  return lines;
+}

@@ -49,7 +49,7 @@ end. It holds the SHA-256 checksum of the package, so you can check that
 the download is complete and unchanged. On Linux, in the directory of the
 downloads:
 
-```
+```text
 sha256sum -c bb2c-2.10-c2.adf.sha256
 ```
 
@@ -158,7 +158,7 @@ reboot. An assign that is already there is left as it is.
 To make the assign yourself, for example for `blitz2-compiler`, which
 needs it as well:
 
-```
+```text
 Assign Blitz2: BB2C:
 ```
 
@@ -198,7 +198,7 @@ a Shell (or CLI), change to the drawer with the files (the work disk, or
 the drawer `Blitz2` of the archive) and give the script the drawer to
 install into, a full path:
 
-```
+```text
 cd BB2C:
 execute Install-Shell Work:Blitz2
 ```
@@ -225,7 +225,7 @@ same drawer, and add the assign (next section).
 
 On a hard disk, `Blitz2:` means the drawer you installed into:
 
-```
+```text
 Assign Blitz2: Work:Blitz2
 ```
 
@@ -243,7 +243,7 @@ editor. It is on the Extras disk, and in the drawer `Blitz2` of the
 archive. Like the editor it reads the libraries through `Blitz2:`, so
 the assign must be there. From the floppies, with the work disk assigned:
 
-```
+```text
 BB2C-Extras:blitz2-compiler -s Work:prog.bb2 -e RAM:prog
 ```
 
@@ -253,7 +253,7 @@ After an installation it is in the `Blitz2:` drawer, so it is called
 uses. In that drawer, blitz2 itself also runs it when its first argument
 begins with `-`:
 
-```
+```text
 Blitz2:blitz2 -s Work:prog.bb2 -e RAM:prog
 ```
 

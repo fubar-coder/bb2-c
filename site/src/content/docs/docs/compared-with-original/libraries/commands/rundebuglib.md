@@ -61,7 +61,7 @@ End
 
 **With the original**
 
-```
+```text
 start
 signalled
 not stopped
@@ -69,7 +69,7 @@ not stopped
 
 **With the port**
 
-```
+```text
 start
 signalled
 ***Break

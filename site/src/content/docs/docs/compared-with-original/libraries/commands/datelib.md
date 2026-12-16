@@ -32,7 +32,7 @@ End
 
 Day 1096 is 1 January 1981. The original prints
 
-```
+```text
 31/12/1980
 32/12/1980
 02/01/1981
@@ -43,7 +43,7 @@ as well. Day 17167, 1 January 2025, comes out as `32/12/2024`.
 
 **With the port**
 
-```
+```text
 31/12/1980
 01/01/1981
 02/01/1981

@@ -21,7 +21,7 @@ and which result it is about.
 Here are four lines of the expected data of the test of the RWE library
 riarrayslib, which has the one command `FillArray`:
 
-```
+```text
 FillArray|inline length|form 0 inline|1	$0000002E
 FillArray|kept|form 0 type $0001 size 1 off 5 n 1 value $DE551B45|1	kept
 FillArray|array|form 0 type $0001 size 1 off 5 n 1 value $DE551B45|1	bytes 200 fnv 7FA26772
@@ -147,7 +147,7 @@ together, 2 the second time, and so on. It makes a check that a program
 repeats with the same input unique, for example the `kept` case of a
 second `init`:
 
-```
+```text
 init|kept||1	kept
 init|kept||2	kept
 ```
@@ -177,7 +177,7 @@ because a recording refuses it; you meet it in a failing run.
 A case `not captured` is skipped on both sides. The test of ciatrklib
 has such cases, for example
 
-```
+```text
 PlayTracker|DMACONR|F00 on voice 1, tick 0|1	not captured: F00 phase: the original writes DMACON into the hardware, the C build into its RAM copy
 ```
 
@@ -189,7 +189,7 @@ port's library into a copy in memory, so their values cannot agree.
 Where a fixed bug of the original changes a result, the key appears
 twice, with a qualifier after the counter:
 
-```
+```text
 FillArray|inline length|form 0 inline|1 [orig]	$0000002E
 FillArray|inline length|form 0 inline|1 [fixed #123]	$00000030
 ```
@@ -207,7 +207,7 @@ the tests of the MED player, of the disassembler and of the division and
 multiplication routines make tens of thousands to millions each. They write every 4096
 observations as one *block* case:
 
-```
+```text
 BLOCK:2	4096 BBDD94DD first=$CB00|d0|$FFFFF8C3 $D89B8344|4097
 ```
 
@@ -235,7 +235,7 @@ section "Libraries").
 
 A failing test names the program, the key and both values:
 
-```
+```text
 rwe_riarrayslib: FillArray|inline length|form 0 inline|1: expected $0000002E, got $0000002F
 ```
 
@@ -244,7 +244,7 @@ now has inline code of $2F bytes instead of $2E. A case the run did not
 write is `missing (expected VALUE)`, a case the expected data does not
 have is `added (got VALUE)`, and a block names its observations:
 
-```
+```text
 rwe_ridisasmlib: BLOCK:294 (observations 1200129..1204224): expected ..., got ...
 ```
 

@@ -53,14 +53,14 @@ command runs on the host, from the repository's root.
 
    The normal build makes all variants and their userlibs:
 
-   ```
+   ```text
    cmake --preset amiga && cmake --build --preset amiga
    ```
 
    Each variant other than the default one is in
    `build/amiga/variants/<name>/`:
 
-   ```
+   ```text
    $ ls build/amiga/variants/rwe-1999
    acidlibs  deflibs  userlibs
    ```
@@ -73,7 +73,7 @@ command runs on the host, from the repository's root.
    `cmake --install` writes a complete `blitz2` directory, with the default
    libraries, below the directory you give it:
 
-   ```
+   ```text
    cmake --install build/amiga --prefix ~/bb2-rwe
    ```
 
@@ -85,7 +85,7 @@ command runs on the host, from the repository's root.
    Copy the variant's `acidlibs` and `deflibs` over the default ones, and its
    userlibs into a directory below `userlibs`:
 
-   ```
+   ```text
    d=~/bb2-rwe/blitz2
    v=build/amiga/variants/rwe-1999
    cp $v/acidlibs $v/deflibs $d/
@@ -112,7 +112,7 @@ build's `blitz2` directory, with the volume name `BB2C`
 ([Running it in an emulator](/docs/introduction/emulator/)).
 Then, in the Shell:
 
-```
+```text
 Assign blitz2: BB2C:
 blitz2:blitz2
 ```
@@ -122,7 +122,7 @@ blitz2:blitz2
 Copy the directory to a disk of the Amiga, for example to
 `Work:bb2-rwe/`, and assign `blitz2:` to it before you start blitz2:
 
-```
+```text
 Assign blitz2: Work:bb2-rwe
 blitz2:blitz2
 ```
@@ -152,7 +152,7 @@ End
 Compile and run it from the Shell with blitz2-compiler, which compiles a
 source as CREATE EXECUTABLE in the editor does:
 
-```
+```text
 1> blitz2:blitz2-compiler -s flip.bb -e RAM:flip
 1> RAM:flip
 olleH
@@ -161,7 +161,7 @@ olleH
 With the default libraries the compiler does not know `Flip$` and takes
 it for an array:
 
-```
+```text
 1> blitz2:blitz2-compiler -s flip.bb -e RAM:flip
 flip.bb:1: Array not yet Dim'd
 ```
@@ -170,7 +170,7 @@ The same check runs without a window, from the host, with the runner the
 tests use ([Running your own script in the emulator](/docs/project-structure/tests/#running-your-own-script-in-the-emulator)).
 With `flip.bb` and this `run.script` in a directory `mysources`:
 
-```
+```text
 Assign blitz2: BB2C:
 Cd SRC:
 blitz2:blitz2-compiler >TEST:out.txt -s flip.bb -e RAM:flip
@@ -179,7 +179,7 @@ RAM:flip >>TEST:out.txt
 
 the runner prints `olleH`:
 
-```
+```text
 build/amiga/host/tools/amiga_run/amiga_run \
     --mount-ro BB2C=$HOME/bb2-rwe/blitz2 --mount-ro SRC=mysources mysources/run.script
 ```

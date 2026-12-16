@@ -58,7 +58,7 @@ what differs:
    Create a directory `libs/variants/myvariant/` with a `libnums.h` like the
    one above. Configure again so the build finds it:
 
-   ```
+   ```text
    cmake --preset amiga
    ```
 
@@ -68,7 +68,7 @@ what differs:
    `build/amiga/variants/<name>/`, with the targets `<name>-acidlibs` and
    `<name>-deflibs` (they are also part of the normal build):
 
-   ```
+   ```text
    cmake --build --preset amiga --target myvariant-acidlibs myvariant-deflibs
    ```
 
@@ -81,7 +81,7 @@ what differs:
    in the order blitz2 builds them. Compare the lists of the default
    libraries and of the variant:
 
-   ```
+   ```text
    build/amiga/host/tools/bbsrc/bbsrc tokens build/amiga/blitz2/blitz2-compiler \
        build/amiga/variants/myvariant/acidlibs build/amiga/variants/myvariant/deflibs
    ```

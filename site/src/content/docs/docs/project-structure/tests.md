@@ -38,7 +38,7 @@ All tests run with CTest, from the repository's root, in these presets:
 | `originals` | the same scenarios with the original compiler, editor and libraries, against the same expected data, and the recordings | Amiberry and the CD |
 | `bug-orig` | the tests of the original's bugs not fixed yet and of known defects of the port, which fail until the bug is fixed | as `emulator`; the CD for the TED tests, for the configuration `port` and for the tests that mount `BB2:` |
 
-```
+```text
 ctest --preset host
 ctest --preset all
 ```
@@ -103,7 +103,7 @@ A library test program sees one library set, the port's or the
 original's, and writes one line per case: a key that names the call and
 its input, and the value it observed.
 
-```
+```text
 FillArray|inline length|form 0 inline|1	$0000002E
 FillArray|kept|form 0 type $0001 size 1 off 5 n 1 value $DE551B45|1	kept
 ```
@@ -174,7 +174,7 @@ makes all of them from Amiga Forever 11. Run without a directory of your
 own for the results, it writes into `amiga-emulation/`, for every machine
 the tests use:
 
-```
+```text
 cmake -DAMIGA_FOREVER=/run/media/$USER/AmigaForever -P cmake/setup-amiga-forever.cmake
 ```
 
@@ -205,7 +205,7 @@ the host tools of the build directory.
 This compiles a Blitz Basic program with the port and runs it, all
 without a window:
 
-```
+```text
 build/amiga/host/tools/amiga_run/amiga_run \
     --mount-ro BB2C=build/amiga/blitz2 --mount-ro SRC=mysources mysources/run.script
 ```
@@ -213,7 +213,7 @@ build/amiga/host/tools/amiga_run/amiga_run \
 with the program `hello.bb` and this `run.script` in the directory
 `mysources`:
 
-```
+```text
 Assign blitz2: BB2C:
 Cd SRC:
 blitz2:blitz2-compiler >TEST:out.txt -s hello.bb -e RAM:hello

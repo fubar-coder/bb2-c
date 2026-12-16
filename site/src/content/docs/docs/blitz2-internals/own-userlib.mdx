@@ -96,7 +96,7 @@ of that build, and there is no separate kit for libraries.
 
    Configure again, since there is a new directory, and build:
 
-   ```
+   ```text
    cmake --preset amiga
    cmake --build --preset amiga
    ```
@@ -107,7 +107,7 @@ of that build, and there is no separate kit for libraries.
    number is already taken, the build stops and names both libraries, for
    example with number 187:
 
-   ```
+   ```text
    blitzlib numbers: library number 187 twice: .../userlibs/mylibs/twicelib.obj (library 1) and .../blitz2/acidlibs (library 42)
    ```
 
@@ -116,7 +116,7 @@ of that build, and there is no separate kit for libraries.
    blitz2 loads every library file in the directories under
    `blitz2:userlibs/`. Copy the file into a directory of its own there:
 
-   ```
+   ```text
    MakeDir blitz2:userlibs
    MakeDir blitz2:userlibs/mylibs
    Copy twicelib.obj blitz2:userlibs/mylibs/
@@ -141,7 +141,7 @@ of that build, and there is no separate kit for libraries.
 
    Compiled and run, it prints
 
-   ```
+   ```text
    42
    -8
    ```
@@ -217,7 +217,7 @@ RWE userlibs and the shared code, not other directories under
 repository's configuration and your directory as its input. From the
 repository's root, with Doxygen in its official container:
 
-```
+```text
 mkdir -p build/api-mylibs
 { cat Doxyfile
   echo 'INPUT = libs/include libs/userlibs/mylibs'

@@ -48,7 +48,7 @@ End
 
 The original prints
 
-```
+```text
 <a"b c> 5
 <> 0
 <> 0
@@ -58,7 +58,7 @@ The original prints
 
 The closing quote ends the word, and the port prints
 
-```
+```text
 <a"b> 3
 <c> 1
 <> 0

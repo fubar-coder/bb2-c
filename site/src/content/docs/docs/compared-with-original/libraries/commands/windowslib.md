@@ -57,7 +57,7 @@ End
 
 The original prints
 
-```
+```text
 event 00000000 code 0
 ```
 
@@ -67,7 +67,7 @@ The event is gone.
 
 Only the closed window's events are thrown away:
 
-```
+```text
 event 00000004 code 7
 ```
 
@@ -104,7 +104,7 @@ The original hangs in `WSize` and prints nothing.
 Both commands return, and the window has the size and position Intuition
 gave it:
 
-```
+```text
 size 250 100
 moved -1 20
 ```
@@ -171,7 +171,7 @@ Return
 
 The original prints
 
-```
+```text
 before 0 0
 after 0 2
 ```
@@ -182,7 +182,7 @@ The top line is still colour 0.
 
 The whole window is cleared:
 
-```
+```text
 before 0 0
 after 2 2
 ```

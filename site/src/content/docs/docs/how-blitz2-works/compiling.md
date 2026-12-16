@@ -230,7 +230,7 @@ blitz2-compiler, the compiler for the Shell, prints every place on the
 console, with the source, the line, the text and the name of the
 warning:
 
-```
+```text
 1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog
 prog.bb:3: warning: Left shift wraps instead of saturating [shiftwrap]
 ```

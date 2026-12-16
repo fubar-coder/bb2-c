@@ -40,14 +40,14 @@ End
 
 **With the original**
 
-```
+```text
 RAM: an address
 missing: 0
 ```
 
 **With the port**, on Kickstart 1.x as on later ones:
 
-```
+```text
 RAM: -1
 missing: 0
 ```

@@ -49,7 +49,7 @@ End
 The program asks `Eof` of a new, empty file and writes the 3 bytes `abc`
 into it, then reads them back and asks `Eof` again. The original prints
 
-```
+```text
 new eof -1
 written loc 4 lof 4
 exists 3
@@ -60,7 +60,7 @@ The file has 3 bytes, as `Exists` shows, but `Loc` and `Lof` say 4.
 
 **With the port**
 
-```
+```text
 new eof -1
 written loc 3 lof 3
 exists 3

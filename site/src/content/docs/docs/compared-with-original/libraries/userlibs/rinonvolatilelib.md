@@ -39,7 +39,7 @@ End
 
 **With the original**
 
-```
+```text
 open -1
 stored
 result 3
@@ -47,7 +47,7 @@ result 3
 
 **With the port**
 
-```
+```text
 open -1
 not stored
 result 0

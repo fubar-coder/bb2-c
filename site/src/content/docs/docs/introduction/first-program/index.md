@@ -129,7 +129,7 @@ The source can be a text file, written with any editor on your host, in a direct
 emulator shows as a drive. With a file `hello.bb` that holds the lines
 `a$="Hello"`, `NPrint Left$(a$,2)` and `End`:
 
-```
+```text
 1> blitz2:blitz2-compiler -s hello.bb -e RAM:hello
 1> RAM:hello
 He
@@ -138,7 +138,7 @@ He
 The text is tokenised when it is loaded, as the editor would do it. A
 compile error is printed with the file name and the line:
 
-```
+```text
 1> blitz2:blitz2-compiler -s broken.bb -e RAM:broken
 broken.bb:2: Syntax Error
 ```

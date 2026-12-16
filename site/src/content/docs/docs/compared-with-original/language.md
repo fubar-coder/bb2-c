@@ -88,7 +88,7 @@ End
 The program prints the size of an element and the distance of elements 1
 and 2 from element 0. The original prints
 
-```
+```text
 256
 65536
 131072
@@ -99,7 +99,7 @@ or writing it uses memory that belongs to something else.
 
 **With the port**
 
-```
+```text
 256
 256
 512
@@ -131,7 +131,7 @@ End
 `b(1)` is 3, so both lines should print element 3 of `a`. The original
 prints
 
-```
+```text
 300
 100
 ```
@@ -140,7 +140,7 @@ prints
 
 Each array uses its own element size:
 
-```
+```text
 300
 300
 ```
@@ -181,7 +181,7 @@ End
 `.fwd` has 8 bytes, so `y` belongs at offset 8 and `.dd` has 12 bytes. The
 original prints
 
-```
+```text
 y at 10
 size 14
 7 9
@@ -191,7 +191,7 @@ size 14
 
 The NewType is laid out again when the type is defined:
 
-```
+```text
 y at 8
 size 12
 7 9
@@ -268,7 +268,7 @@ End
 
 The original compiles this program. When it runs, it prints
 
-```
+```text
 in f
 ```
 
@@ -370,7 +370,7 @@ A path or name in quotes ends at its closing quote, and a `:` after
 `IncDir` and `IncBin` starts the next statement as usual. The program
 prints
 
-```
+```text
 2
 ```
 
@@ -425,7 +425,7 @@ Include" at the first line.
 Every compile starts without an `IncDir` path. The program finds its
 include file and prints the constant `#k` defined there:
 
-```
+```text
 7
 ```
 
@@ -455,7 +455,7 @@ open Include" at the second line.
 A name with a device or assign is used as written, for `Include`,
 `XInclude` and `IncBin`. The program prints
 
-```
+```text
 7
 ```
 

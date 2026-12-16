@@ -41,7 +41,7 @@ The program builds a small IFF colour map in memory, decodes it into a
 palette, shows it, and prints the red, green and blue of colours 1 to 3.
 The original prints
 
-```
+```text
 0 0 0
 0 0 0
 0 0 0
@@ -49,7 +49,7 @@ The original prints
 
 **With the port**
 
-```
+```text
 4 5 6
 8 9 10
 12 13 14
