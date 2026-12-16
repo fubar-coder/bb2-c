@@ -14,6 +14,7 @@
 #include <string.h>
 #include <exec/types.h>
 #include <intuition/intuition.h>
+#include <proto/dos.h>
 #include "b2api.h"
 #include "edstub.h"
 #include "progmain.h"
@@ -219,6 +220,101 @@ APTR edstub_tokens(void)
 ULONG edstub_helptext(UWORD token, char *buf, ULONG size)
 {
     return b2_helptext(b2h, token, buf, size);
+}
+
+static int exists(const char *name)
+{
+    BPTR l = Lock((CONST_STRPTR)name, ACCESS_READ);
+
+    if (l)
+        UnLock(l);
+    return l != 0;
+}
+
+/* static, not on the stack: see edstub.h */
+const char *edstub_refused(UWORD n, const char **result)
+{
+    static const char *const status[] = { "ok", "nomem", "error", "busy" };
+    static char exe[40] = "RAM:refused.exe";    /* with room for .info */
+    static const char res[] = "RAM:refused.res";
+    static struct b2options before, opts;
+    static UWORD max;
+    static LONG value;
+    UWORD now, ret = 0;
+    const char *name;
+    B2STATUS st;
+    BPTR fh;
+
+    switch (n) {
+    case 0:
+        before = *b2_options(b2h);
+        b2_libmax(b2h, 0, &max);
+        value = 77;
+        name = "compile and run";
+        st = b2_menu(b2h, 0, NULL, 0, 70, NULL, &ret);
+        break;
+    case 1:
+        name = "run";
+        st = b2_menu(b2h, 1, NULL, 0, 70, NULL, &ret);
+        break;
+    case 2:
+        name = "reload the libraries";
+        st = b2_menu(b2h, 8, NULL, 0, 70, NULL, &ret);
+        break;
+    case 3:
+        name = "b2_writeexe";
+        st = b2_writeexe(b2h, exe, NULL, 0, 70, NULL, &ret);
+        break;
+    case 4:
+        name = "b2_writeresident";
+        st = b2_writeresident(b2h, res);
+        break;
+    case 5:
+        opts = before;
+        opts.bufsize[B2BUF_OBJECT] += 4096;
+        opts.smallest ^= B2OPT_ON;
+        name = "b2_setoptions";
+        st = b2_setoptions(b2h, &opts, B2SET_BUFFERS | B2SET_RESIDENTS);
+        break;
+    case 6:
+        name = "b2_setlibmax";
+        st = b2_setlibmax(b2h, 0, max + 1);
+        break;
+    case 7:
+        name = "b2_loadxtra";
+        fh = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+        st = b2_loadxtra(b2h, fh);
+        Close(fh);
+        break;
+    case 8:
+        name = "b2_eval";
+        st = b2_eval(b2h, (const UBYTE *)"1+1", &value);
+        break;
+    case 9:
+        name = "b2_directbegin";
+        st = b2_directbegin(b2h) ? B2_OK : B2_BUSY;
+        break;
+    case 10:
+        b2_libmax(b2h, 0, &now);
+        *result = now == max && value == 77
+                  && !memcmp(b2_options(b2h), &before, sizeof before)
+                  && !exists(exe) && !exists(res) ? "same" : "changed";
+        return "state";
+    default:
+        return NULL;
+    }
+    *result = status[st];
+    return name;
+}
+
+APTR edstub_direct(UBYTE *line, const char **error)
+{
+    struct b2direct d = { 0 };
+
+    d.line = line;
+    b2_direct(b2h, &d);
+    *error = d.error;
+    return d.code;
 }
 
 void edstub_chars(UBYTE chars[4])

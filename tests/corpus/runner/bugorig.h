@@ -106,7 +106,7 @@ struct bugorig_step {
 /* the block of the step s->job in a tedstub log (change named-compile-jobs,
    design D2): a line KEYWORD<TAB>ID... (JOB, XTRA, XTRAERR, WARNING, RESULT, MENU,
    POINTER, OPENIO, PANIC, CLOSEIO, CONSOLE, OUTPUT, REQUESTERS, PROGRESS,
-   STRIPE, GUARD) belongs to the step ID; a line without an ID to the step of
+   STRIPE, GUARD, CLI, HELP, API) belongs to the step ID; a line without an ID to the step of
    the next ID line, but before a JOB line (a job begins with it; a menu
    item's requesters precede its MENU line) to the step of the previous ID
    line; lines before the first ID line of a session to its first step, the

@@ -106,7 +106,8 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
   the types `b2_firsttype` to `b2_nextfield` (3.3),
   `b2_loadxtra(fh)`, `b2_savextra(fh)`, the options `b2_options`,
   `b2_setoptions` and the library maximums `b2_libmaxs`, `b2_libmax`,
-  `b2_setlibmax` (3.4), the token list `b2_toklist`,
+  `b2_setlibmax` (3.4), around a run of the program `b2_directbegin`,
+  `b2_direct(&line)` and `b2_directend` (3.7), the token list `b2_toklist`,
   the help text of a library token `b2_helptext(token, buf, size)` (the
   compiler keeps the headers of `acidlibs` and `deflibs` without their
   help texts, so the token list has the empty text for their tokens;
@@ -604,18 +605,33 @@ Lib code reports runtime errors with `move.l #text,d0 : trap #0`
 (`debuglib` `doevaluate`/`doexecute`) triggers `trap #15` in the child process with
 18 bytes of parameters (line, locals, globals, result, Blitz mode).
 `directtrap` (`blitz2.s:3805`, assembler in `glue_direct.c`) bends the
-return address to `directdo` (3819, `stmts.c directdo_c()`): the
+return address to `directdo` (3819): the
 **compiler** now runs in the program process, tokenises the input via
 `comdata+56`, compiles it with `doline` behind the program (`dirpcat`),
 appends `jmp ret15add` and jumps into it. Errors go back to the program as text via
 `errcont = dircont`.
 
+In the port direct mode is a service of the compiler (`b2api.h`), which
+knows neither the trap nor its parameters: `b2_directbegin(h)` before the
+program starts (FALSE without a valid program: `anyerrs`),
+`b2_direct(h, &d)` per line, which returns the code's address or the
+error's text, `b2_directend(h)` when the program has ended or PANIC has
+removed it. `directdo_c` (`glue_direct.c`) reads the 18 bytes, calls
+`b2_direct` and writes the error's text back; the assembler around it jumps
+into the code. Between begin and end the calls that would change the
+program, its symbols, its buffers or the options return `B2_BUSY` and do
+nothing (`b2_menu`, `b2_writeexe`, `b2_writeresident`, `b2_setoptions`,
+`b2_setlibmax`, `b2_loadxtra`, `b2_eval`); outside of it `b2_direct` gives
+an error text. `b2_directend` gives the compiler its stack limit and its
+error exit back and, after a PANIC while a line was compiled, frees what
+the line held, as at the line's error.
+
 The stack of direct mode (port only, #1268): the original compiles the
 line on the program's stack (4000 bytes from a default shell), which its
 evaluator's 40-50 bytes per level always fit. The port's C evaluator needs
-several hundred per level, so `directdo_c` compiles the line through
+several hundred per level, so `b2_direct` compiles the line through
 `stackcall` on the idle part of the compiler's own stack (main.c
-`dirmodestack`): `menu10` records its stack pointer before `CreateProc`,
+`dirmodestack`): `b2_directbegin` records its stack pointer before `CreateProc`,
 and the block from the compiler stack's lower end up to that pointer less
 `DIRWAITRESERVE` (2048 bytes: what the waiting compiler task still uses
 there - its Wait, the stop requester's exception, `host_stopped` with TED's
@@ -625,7 +641,7 @@ bounds, which `stackcall` sets as the task's; the generated code runs on
 the program's stack after the switch back. Nothing is switched when the
 compiler runs on the stack of its start (one of `COMPILERSTACK` or more)
 or when the program's stack has more room. With 32 KB the line gets about
-28 KB (the compiler task waits about 1.2 KB deep); `menu10` restores the
+28 KB (the compiler task waits about 1.2 KB deep); `b2_directend` restores the
 compiler's stack limit and error exit after the run, also when !PANIC!
 removed the program in the middle of a line.
 

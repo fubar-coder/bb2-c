@@ -70,7 +70,7 @@
  *                   menuadds, e.g. 9 = load debug module, 8 = reload libs)
  *                   with no source; a file requester gets ANSWER (none:
  *                   cancelled).
- *   run=ID|SOURCE|CONSOLE[|PANIC]  the source like a job, but with the
+ *   run=ID|SOURCE|CONSOLE[|PANIC[|api]]  the source like a job, but with the
  *                   menu item COMPILE/RUN: blitz2 runs the program in a
  *                   process of its own (menu10, runtheprog) and waits with
  *                   the stop requester "EXECUTING" open.  The editor's
@@ -80,7 +80,12 @@
  *                   program started (openio), its gadget !PANIC! is hit (a
  *                   timer request comes back to the requester window's
  *                   port: the stop requester's signal, then getinput2
- *                   reports gadget 1 once).
+ *                   reports gadget 1 once).  With "api" (tedstub-c)
+ *                   PANIC is not hit then: the stub makes the calls of
+ *                   the compiler that a running program forbids (API
+ *                   lines), and the program goes on; before and after the
+ *                   run it hands over a line of direct mode without a
+ *                   program.
  *   cli=ID|COMMAND  a command line run as a shell runs it (dos
  *                   SystemTagList from Kickstart 2.0, else Execute; the
  *                   input and the output NIL:, a redirection of the line
@@ -142,6 +147,10 @@
  *                                     (sleepon without pointeron)
  *   OPENIO ID                         run: the program starts (openio)
  *   PANIC ID                          run: !PANIC! hit
+ *   API ID CALL: RESULT               run with api: a call during the run
+ *                                     (edstub.h edstub_refused); the line
+ *                                     of direct mode without a program:
+ *                                     "b2_direct: no code, ERROR"
  *   CLOSEIO ID                        run: the program ended (closeio)
  *   RESULT ID error LINE MESSAGE TEXT run: the compiler's error
  *   CONSOLE ID left open              run: no closeio behind openio (the
@@ -755,6 +764,7 @@ static BPTR con, old_cis, old_cos;
 static struct timerequest *panic_req;
 static ULONG panic_ticks;
 static int panic_sent, panic_back;     /* the request sent; back and taken */
+static int panic_api;                   /* api: the calls in place of !PANIC! */
 
 static void log_id(const char *what, const char *tail)
 {
@@ -812,8 +822,37 @@ static void closeio_hook(void)
     log_id("CLOSEIO", 0);
 }
 
+/* api: a call and what it returned */
+static void log_api(const char *call, const char *result, const char *more)
+{
+    LOG_BEGIN;
+
+    sbs(&L, "API\t");
+    sbs(&L, cur_id);
+    sbc(&L, '\t');
+    sbs(&L, call);
+    sbs(&L, ": ");
+    sbs(&L, result);
+    if (more)
+        tsv(&L, more);
+    LOG_END;
+}
+
+/* api: a line of direct mode while no program runs */
+static void direct_outside(void)
+{
+    UBYTE line[4] = "v=5";
+    const char *error;
+
+    if (edstub_direct(line, &error))
+        log_api("b2_direct", "code", 0);
+    else
+        log_api("b2_direct", "no code, ", error ? error : "no text");
+}
+
 /* the time is up (the timer request is back at the requester window's
-   port): the PANIC gadget was hit (id 1, blitz2.s stopreqga1), once */
+   port): the PANIC gadget was hit (id 1, blitz2.s stopreqga1), once; with
+   api the calls instead and no gadget */
 static UWORD getinput2_hook(void)
 {
     struct Message *m = GetMsg(edstub_req_port());
@@ -821,6 +860,14 @@ static UWORD getinput2_hook(void)
     if (!m || !panic_req || m != &panic_req->tr_node.io_Message)
         return 0;
     panic_back = 1;
+    if (panic_api) {
+        const char *call, *result;
+        UWORD n;
+
+        for (n = 0; (call = edstub_refused(n, &result)); n++)
+            log_api(call, result, 0);
+        return 0;
+    }
     log_id("PANIC", 0);
     return 1;
 }
@@ -862,7 +909,7 @@ static void log_console(void)
 
 #define MENU_COMPILE_RUN 0              /* blitz2.s menuadds: menu0 */
 
-static void run_job(char *id, char *src, char *console, char *panic)
+static void run_job(char *id, char *src, char *console, char *panic, char *api)
 {
     BPTR dir, old;
     WORD ret;
@@ -893,7 +940,12 @@ static void run_job(char *id, char *src, char *console, char *panic)
 #ifdef BLITZ2_SIZECHECK
     sizecheck.state = SIZECHECK_NONE;
 #endif
+    panic_api = edstub_streq(api, "api");
+    if (panic_api)
+        direct_outside();
     ret = call_menu(MENU_COMPILE_RUN);
+    if (panic_api)
+        direct_outside();
     edstub_openio_hook = 0;
     edstub_closeio_hook = 0;
     edstub_getinput2_hook = 0;
@@ -1225,7 +1277,7 @@ void edstub_main(const char *arg)
         } else if ((v = value(p, "run="))) {
             char *id = field(&v), *src = field(&v), *console = field(&v), *panic = field(&v);
 
-            run_job(id, src, console, panic);
+            run_job(id, src, console, panic, field(&v));
         } else if ((v = value(p, "cli="))) {
             char *id = field(&v);
 

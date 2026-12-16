@@ -341,6 +341,21 @@ ULONG edstub_helptext(UWORD token, char *buf, ULONG size)
     return 0;
 }
 
+/* no such calls */
+const char *edstub_refused(UWORD n, const char **result)
+{
+    (void)n;
+    (void)result;
+    return 0;
+}
+
+APTR edstub_direct(UBYTE *line, const char **error)
+{
+    (void)line;
+    *error = 0;
+    return 0;
+}
+
 void edstub_chars(UBYTE chars[4])
 {
     chars[0] = edstub_ed->colon;

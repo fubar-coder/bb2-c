@@ -283,7 +283,7 @@ static int step_id(const char *p, size_t m, const char **id, size_t *idlen)
 {
     static const char *const keys[] = { "JOB", "XTRA", "XTRAERR", "WARNING", "RESULT", "MENU", "POINTER", "OPENIO", "PANIC",
                                          "CLOSEIO", "CONSOLE", "OUTPUT", "REQUESTERS", "PROGRESS", "STRIPE",
-                                         "GUARD", "CLI", "HELP" };
+                                         "GUARD", "CLI", "HELP", "API" };
 
     for (size_t k = 0; k < sizeof keys / sizeof keys[0]; k++) {
         size_t n = strlen(keys[k]);
