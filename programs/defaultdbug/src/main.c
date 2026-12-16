@@ -15,7 +15,7 @@
  *   - the handlers, in the program's task (debuglib calls them): the state
  *     handler (assembler, supervisor mode, every statement: the history
  *     ring, the stop word, the level), the super/user error handlers, the
- *     wait handler (waits while stopped, one frame at a time; returns when
+ *     wait handler (sleeps while stopped until the UI wakes it; returns when
  *     a flag of debuglib's state block is set, design D3), the eval
  *     handler and the cleanup; they put events into a queue and Signal the
  *     UI process;
@@ -88,6 +88,8 @@ static volatile UBYTE status = ST_RUN;
 static volatile UWORD steps;
 static volatile UBYTE atstop;
 static const struct dbg_rec *volatile stoprec;
+static struct Task *volatile sleeper;   /* the program's task in sleepon() */
+static APTR sleepdata;                  /* its tc_UserData */
 
 /* the queue of events from the program's task to the UI */
 enum { EV_LINE, EV_USER, EV_SUPER, EV_EVAL, EV_END };
@@ -278,6 +280,48 @@ void dbg_eval_c(const char *t)
     post(EV_EVAL, 0, 0, t);
 }
 
+/* the program's task sleeps until the UI has been through a pass of its
+   loop (wakeup).  Called in Forbid, right after the test of what it waits
+   for: Wait lets the other tasks run, so no change is lost.  The signal is
+   exec's SIGF_SINGLE (the module owns no signal bit of this task), sent
+   only while the task is in this Wait, so no semaphore sees it.  Not
+   WaitTOF (#1422): with the Workbench on a graphics card the UI got only
+   about one drawing step per frame done while the program called it */
+static void sleepon(void)
+{
+    sleeper = FindTask(0);
+    sleepdata = sleeper->tc_UserData;
+    SetSignal(0, SIGF_SINGLE);
+    Wait(SIGF_SINGLE);
+}
+
+/* the UI's side, once in every pass of its loops: after the window's
+   messages, so a traced program cannot keep the UI from them.  !PANIC!
+   removes the program with RemTask and the module is not told: the task is
+   signalled only if exec still has it among the waiting ones (found by its
+   address, a removed task is not read).  Another task could have got that
+   address: it must also wait for SIGF_SINGLE alone and have the program's
+   tc_UserData, the editor's token list.  Only a program of the same editor
+   has that too: one started after !PANIC! would have to get the address
+   and wait for a semaphore before the next pass (the timer: 250 ms), which
+   forgets the old task; accepted */
+static void wakeup(void)
+{
+    struct Node *n;
+
+    Disable();
+    if (sleeper) {
+        for (n = SysBase->TaskWait.lh_Head; n->ln_Succ; n = n->ln_Succ)
+            if (n == &sleeper->tc_Node) {
+                if (sleeper->tc_SigWait == SIGF_SINGLE && sleeper->tc_UserData == sleepdata)
+                    Signal(sleeper, SIGF_SINGLE);
+                break;
+            }
+        sleeper = 0;
+    }
+    Enable();
+}
+
 /* the wait handler: called by debuglib's handleflags after the flags were
    served, at every statement the state handler stopped and after a stop
    with a message.  Tracing: the line is shown, then on.  Stopped: the line
@@ -291,8 +335,10 @@ void dbg_wait_c(void)
     if (status == ST_TRACE) {
         ULONG seq = post(EV_LINE, rec, 0, 0);
 
+        Forbid();
         while (evdrawn != seq && status == ST_TRACE && !dbgflags[0])
-            WaitTOF();
+            sleepon();
+        Permit();
         return;
     }
     if (status != ST_STOP)
@@ -302,24 +348,20 @@ void dbg_wait_c(void)
         stoprec = rec;
         post(EV_LINE, rec, 0, 0);
     }
-    for (;;) {
-        if (dbgflags[0])
-            return;                     /* served, then here again */
-        Forbid();
+    Forbid();
+    while (!dbgflags[0]) {              /* a flag: served, then here again */
         if (steps) {
             steps--;
             atstop = 0;
-            Permit();
-            return;
+            break;
         }
         if (status != ST_STOP) {
             atstop = 0;
-            Permit();
-            return;
+            break;
         }
-        Permit();
-        WaitTOF();
+        sleepon();
     }
+    Permit();
 }
 
 /* the end of the program (dhandlerlib's finit, the program's task) */
@@ -750,6 +792,20 @@ static int events(void)
     }
 }
 
+/* the timer of the front screen check (timer.device, UNIT_VBLANK; the
+   port made by hand: no amiga.lib) */
+static struct MsgPort tport;
+static struct timerequest treq;
+static int topen;
+
+static void tsend(void)
+{
+    treq.tr_node.io_Command = TR_ADDREQUEST;
+    treq.tr_time.tv_secs = 0;
+    treq.tr_time.tv_micro = 250000;
+    SendIO(&treq.tr_node);
+}
+
 /* the input window of EVL/EXC: the text into buf (0: cancelled, or the end
    of the program: *end set) */
 static char evalbuf[257], execbuf[257], undobuf[257];
@@ -807,7 +863,14 @@ static int ask(const char *title, char *buf, int *end)
     ActivateGadget(&sg, iw, 0);
     while (!done) {
         struct IntuiMessage *im;
-        ULONG got = Wait((1UL << iw->UserPort->mp_SigBit) | evmask);
+        ULONG got;
+
+        wakeup();                       /* a traced program goes on */
+        /* the timer too: a flag set by Ctrl-LAlt-C wakes nobody */
+        got = Wait((1UL << iw->UserPort->mp_SigBit) | evmask
+                   | (topen ? 1UL << tport.mp_SigBit : 0));
+        if (topen && (got & (1UL << tport.mp_SigBit)) && GetMsg(&tport))
+            tsend();
 
         if ((got & evmask) && events()) {
             *end = 1;
@@ -944,20 +1007,6 @@ static int intuition(void)
     return 0;
 }
 
-/* the timer of the front screen check (timer.device, UNIT_VBLANK; the
-   port made by hand: no amiga.lib) */
-static struct MsgPort tport;
-static struct timerequest treq;
-static int topen;
-
-static void tsend(void)
-{
-    treq.tr_node.io_Command = TR_ADDREQUEST;
-    treq.tr_time.tv_secs = 0;
-    treq.tr_time.tv_micro = 250000;
-    SendIO(&treq.tr_node);
-}
-
 static int topenit(void)
 {
     BYTE sig = AllocSignal(-1);
@@ -1006,6 +1055,7 @@ static void resetstate(void)
     steps = 0;
     atstop = 0;
     stoprec = 0;
+    sleeper = 0;
     evhead = evn = 0;
     evseq = evdrawn = 0;
     win = 0;
@@ -1028,6 +1078,10 @@ void dbg_main(void)
 
     SysBase = *(struct ExecBase **)4;
     uitask = FindTask(0);
+    /* above the program (both start with 0): a running program that waits
+       with VWait (WaitTOF) in its loop otherwise lets the UI draw only
+       about one step per frame on a graphics card (#1422) */
+    SetTaskPri(uitask, 1);
     ltable = (APTR *)uitask->tc_UserData;
     resetstate();
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 33);
@@ -1048,6 +1102,7 @@ void dbg_main(void)
     toks = (struct dbg_tok *)dbg_ra2;
     dbg_findinc(toks, &inctoks);
     hist.ring = dbg_ring;
+    gadstate();                         /* the window opens with this state */
     if (!IntuitionBase || !GfxBase || !font || !openfirst()) {
         /* no window: end the program at its next statement */
         dbg_call(ltable[L_DOQUIT], 0, 0);
@@ -1075,6 +1130,7 @@ void dbg_main(void)
             quitting = 1;
             dbg_call(ltable[L_DOQUIT], 0, 0);
         }
+        wakeup();
     }
     tclose();
     closewin();
