@@ -476,7 +476,6 @@ int prog_session(ULONG stack, char *file)
         doalert();
     pointeron();
     verwait();
-    b2_ready(tedb2, TRUE);
     progrun_open(stack);
     /* jsr (a1): the main loop with the file, then TED's teardown */
     tomain(file);

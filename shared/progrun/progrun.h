@@ -15,6 +15,7 @@
 
 #include <exec/types.h>
 #include <exec/ports.h>
+#include <dos/dos.h>
 #include "b2api.h"
 
 /**
@@ -24,9 +25,38 @@
  */
 void progrun_open(ULONG stack);
 
-/** @brief Gives it back (blitz2.s:1448 ff.), before b2_destroy, by the same
- *         task. */
+/** @brief Gives it back and unloads the debug module (blitz2.s:1448 ff.),
+ *         before b2_destroy, by the same task. */
 void progrun_close(void);
+
+/** @brief The debug module, the user interface of the debugger (blitz2.s
+ *         dseg), 0: none; the variable whose address goes to the compile
+ *         (b2api.h b2_menu). */
+extern BPTR progrun_dbug;
+
+/**
+ * @brief Before every compile for running: whether it needs the debug module
+ *        and there is none.  The host loads it then, before the compile, with
+ *        progrun_loaddbug(NULL).
+ *
+ * So blitz2:defaultdbug is loaded when it is needed first, not at the start
+ * as blitz2.s does (change acidlibs-on-demand, design D11), and kept from
+ * then on.  If it cannot be loaded there is no message (as in blitz2.s); the
+ * program runs without the debugger, and the next compile tries again.
+ *
+ * @param h  the compiler, whose options say whether the debugger is on
+ */
+BOOL progrun_wantdbug(struct b2 *h);
+
+/**
+ * @brief Loads a debug module in place of the one there is (LOAD DEBUG
+ *        MODULE, blitz2.s:1528 loaddmod).  Not while a program runs.
+ * @param name  its file; NULL: blitz2:defaultdbug
+ * @return FALSE: it cannot be loaded, the one before stays.  With a name
+ *         progrun_run does nothing then until the next compile (blitz2.s: its
+ *         error counts as one of a compile)
+ */
+BOOL progrun_loaddbug(const char *name);
 
 /**
  * @brief Runs the program of the last compile and waits for its end or for

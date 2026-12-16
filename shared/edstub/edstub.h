@@ -169,27 +169,27 @@ struct b2;
 /** @brief Running the compiled program: shared/progrun, linked by run.c, the
  *         part of the direct binding only tedstub-c has. */
 struct edstub_runner {
-    void (*open)(ULONG stack);          /* progrun_open, behind b2_ready */
+    void (*open)(ULONG stack);          /* progrun_open, behind b2_load */
     void (*close)(void);                /* progrun_close, before b2_destroy */
     void (*run)(struct b2 *h);          /* progrun_run, behind the compile */
+    BOOL (*wantdbug)(struct b2 *h);     /* progrun_wantdbug, before it */
+    BOOL (*loaddbug)(const char *name); /* progrun_loaddbug */
+    const BPTR *dbug;                   /* progrun_dbug, for the compile */
 };
 
 /**
  * @brief The session of the direct binding (direct.c), the master of the
  *        compiler: b2_create, edstub_open and edstub_init (with
  *        edstub_arg; edstub_keephelp: b2_keephelp), b2_load,
- *        b2_ready, edstub_run, edstub_close, b2_destroy (b2api.h, design
+ *        the runner's open, edstub_run, edstub_close, b2_destroy (b2api.h, design
  *        D4).  Out of memory returned by the compiler is the error
  *        "Out of Memory" (edstub_error).
  * @param stack     the stack size of the compiled programs
- * @param debugger  blitz2:defaultdbug may be loaded (b2_ready; at the
- *                  first compile that needs it)
  * @param run       the part that runs programs, NULL: none (blitz2-compiler)
  * @param file      edstub_main's argument
  * @return the compiler's return code (b2_destroy), -1 if the start failed
  */
-int edstub_session(ULONG stack, BOOL debugger, const struct edstub_runner *run,
-                   const char *file);
+int edstub_session(ULONG stack, const struct edstub_runner *run, const char *file);
 
 /* ============================================ the frame (services.c) */
 

@@ -159,7 +159,7 @@
 
 /* The program's start (progmain.c: main and blitz2main replace wbheader;
    climain.c) calls b2_runonstack, then the host's session: b2_create,
-   the editor's init, b2_load, b2_ready, the editor, b2_destroy (b2api.h;
+   the editor's init, b2_load, the editor, b2_destroy (b2api.h;
    blitz2.s begin, split where it calls the editor). */
 /* the instance (b2api.h): one, static (main.c), so that the start allocates
    what blitz2.s begin allocates and nothing more (design D1a) */
@@ -402,7 +402,6 @@ extern struct editem *b2firstitem;      /* 1283 first editor line (pseudo node) 
 extern UWORD b2numlines;                /* 1284 */
 extern struct ifnode *firstif;        /* 1286 */
 
-extern BPTR dseg;                     /* 1485 debugger seglist */
 extern WORD closeed;                  /* 1584 CloseEd */
 extern WORD nocli;                    /* 1585 NoCli */
 extern char b2defname[];                /* 1770 "blitz2:deflibs" */
@@ -414,13 +413,6 @@ extern ULONG acidlibs;                /* 1776 */
 
 void menu0(void);          /* 1595 compile for running */
 void menu8(void);          /* 1778 reload all libs */
-/* no asm counterpart: blitz2:defaultdbug loaded at the first compile that
-   needs it (design D11 of acidlibs-on-demand; dseg stays 0 without it) */
-void loaddbug(void);
-void menu_d(void);         /* 1518 load debug module */
-void loaddmod(const char *name); /* 1528 errjmp -> nodload on failure */
-void nodload(void);        /* 1544 (empty) */
-NORETURN void dloaderr(void); /* 1546 err("Can't LoadSeg debug module!") */
 void docloseed(UWORD c);   /* 1578 CloseEd statement (atokens) */
 void donocli(UWORD c);     /* 1581 NoCli statement (atokens) */
 void flushc(void);         /* 1587 CacheClearU if exec has it (NegSize>=636) */

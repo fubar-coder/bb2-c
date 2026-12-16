@@ -38,8 +38,7 @@ static void nomem(B2STATUS st)
         edstub_error(nomemtext);
 }
 
-int edstub_session(ULONG stack, BOOL debugger, const struct edstub_runner *run,
-                   const char *file)
+int edstub_session(ULONG stack, const struct edstub_runner *run, const char *file)
 {
     WORD rc;
 
@@ -61,7 +60,6 @@ int edstub_session(ULONG stack, BOOL debugger, const struct edstub_runner *run,
         b2_keephelp(b2h, TRUE);         /* the test option (edstub.h) */
     nomem(b2_load(b2h));                /* no version requester */
     edstub_busy = 0;
-    b2_ready(b2h, debugger);
     if (runner)
         runner->open(stack);
     /* the editor's main loop: the program's main */
@@ -158,8 +156,8 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
  * ------------------------------------------------------------------- */
 /* the items of the COMPILER menu that ask for a file name go to the calls
    with the name, which is the answer of the program's hook (ed_ezfreq,
-   with the titles of the requesters); a run is the runner's (blitz2-compiler
-   has none); the other items are b2_menu's */
+   with the titles of the requesters); a run and the debug module are the
+   runner's (blitz2-compiler has none); the other items are b2_menu's */
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
 {
     UWORD ret = (UWORD)-1;
@@ -175,8 +173,21 @@ WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
         if (b2_hasresident(b2h)
             && (name = ed_ezfreq(NULL, NULL, "Name of Resident File to Create")))
             nomem(b2_writeresident(b2h, name));
+    } else if (item == 9) {             /* LOAD DEBUG MODULE */
+        if (runner && (name = ed_ezfreq(NULL, NULL, "Debug module to load"))) {
+            BOOL ok;
+
+            host_phase(B2PHASE_LOADING);        /* the pointer, as TED's */
+            ok = runner->loaddbug(name);
+            host_phase(B2PHASE_END);
+            if (!ok)
+                edstub_error("Can't LoadSeg debug module!");
+        }
     } else {
-        st = b2_menu(b2h, item, (struct editem *)first, numlines, columns, NULL, &ret);
+        if (!item && runner && runner->wantdbug(b2h))
+            runner->loaddbug(NULL);
+        st = b2_menu(b2h, item, (struct editem *)first, numlines, columns, NULL,
+                     runner ? runner->dbug : NULL, &ret);
         if (item <= 1 && runner)        /* COMPILE AND RUN, RUN */
             runner->run(b2h);
         nomem(st);
@@ -234,15 +245,15 @@ const char *edstub_refused(UWORD n, const char **result)
         b2_libmax(b2h, 0, &max);
         value = 77;
         name = "compile and run";
-        st = b2_menu(b2h, 0, NULL, 0, 70, NULL, &ret);
+        st = b2_menu(b2h, 0, NULL, 0, 70, NULL, NULL, &ret);
         break;
     case 1:
         name = "run";
-        st = b2_menu(b2h, 1, NULL, 0, 70, NULL, &ret);
+        st = b2_menu(b2h, 1, NULL, 0, 70, NULL, NULL, &ret);
         break;
     case 2:
         name = "reload the libraries";
-        st = b2_menu(b2h, 8, NULL, 0, 70, NULL, &ret);
+        st = b2_menu(b2h, 8, NULL, 0, 70, NULL, NULL, &ret);
         break;
     case 3:
         name = "b2_writeexe";

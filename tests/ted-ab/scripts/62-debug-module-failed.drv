@@ -1,0 +1,31 @@
+; RUN after a LOAD DEBUG MODULE that failed: count.bas is compiled and run
+; (run1.txt), LOAD DEBUG MODULE (COMPILER menu item 9) gets a name that is not
+; there (the error requester "Can't LoadSeg debug module!", OKAY), RUN (item 1)
+; starts nothing (no run2.txt: the error counts as one of a compile), the next
+; COMPILE AND RUN works (run2.txt).  Compared: the requesters, the files.
+; @source E count
+; @est 25
+; @expect exists run2.txt
+; @expect absent run3.txt
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 4 9
+wait freq "Debug module to load"
+freq ok "nosuchmodule" "Blitz2:"
+wait req "OKAY"
+gad 1
+wait screen
+menu 4 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit

@@ -17,9 +17,9 @@
  *     the version requester             a host that has one (b2_version)
  *     b2_load(h)                        the libraries, the object buffers
  *     the wait for its OK               the host's
- *     b2_ready(h, debugger)             whether defaultdbug may be loaded
  *     the program's runner              a host that runs programs
- *                                       (shared/progrun progrun_open)
+ *                                       (shared/progrun progrun_open): the
+ *                                       panic signal, the debug module
  *     the editor's main loop            the host's, with b2_menu,
  *                                       b2_writeexe, b2_writeresident,
  *                                       b2_eval, b2_loadxtra,
@@ -184,21 +184,6 @@ struct b2 *b2_create(void);
 B2STATUS b2_load(struct b2 *h);
 
 /**
- * @brief Ends the start: whether blitz2:defaultdbug may be loaded.  The
- *        host has switched the mouse pointer back to the normal one and
- *        closed its version requester.
- *
- * blitz2:defaultdbug is not loaded here but at the first compile that
- * runs the program with the debugger, and kept from then on (change
- * acidlibs-on-demand, design D11).
- * @param h         the instance
- * @param debugger  blitz2:defaultdbug may be loaded (FALSE: a host that
- *                  only creates executables, blitz2-compiler; COMPILE/RUN
- *                  has no debugger then)
- */
-void b2_ready(struct b2 *h, BOOL debugger);
-
-/**
  * @brief Destroys the instance: blitz2.s begin's cleanup after the
  *        editor (from .skip to fail0), from the stage the start reached.
  *
@@ -219,9 +204,9 @@ WORD b2_destroy(struct b2 *h);
  * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
  *                  MODULE, the order of b2_menus).  0 only compiles: the
  *                  run is the host's (b2_program), and so is all of 1
- *                  (RUN).  Nothing happens for 1 and for 2 to 7 (CREATE
- *                  EXECUTABLE to CALCULATOR), whose dialogs are the host's:
- *                  it asks for a name and calls b2_writeexe or
+ *                  (RUN) and of 9.  Nothing happens for 1, 9 and for 2 to 7
+ *                  (CREATE EXECUTABLE to CALCULATOR), whose dialogs are the
+ *                  host's: it asks for a name and calls b2_writeexe or
  *                  b2_writeresident, or shows what the calls below give
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
@@ -235,6 +220,12 @@ WORD b2_destroy(struct b2 *h);
  *                  reads it, before every statement; when it is set, it asks
  *                  host_stopped (b2host.h), and the compile ends as at
  *                  an error, without a message
+ * @param debugger  the variable with the debug module (blitz2.s dseg: a BPTR
+ *                  of LoadSeg), or NULL: none.  Only for a compile for running
+ *                  with the runtime error debugger: the program hands the
+ *                  module to dhandlerlib, which starts it (0: the program runs
+ *                  without it).  The host loads it before the compile and
+ *                  keeps it as long as it runs the program
  * @param menuret   the menu's return code (asm menuret): -1, or the line
  *                  of an error for the editor to show
  * @return B2_BUSY while the program runs (menuret -1); B2_NOMEM if memory
@@ -243,7 +234,8 @@ WORD b2_destroy(struct b2 *h);
  *         could not be allocated); no error requester was shown for it
  */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
-                 UWORD columns, const volatile WORD *stop, UWORD *menuret);
+                 UWORD columns, const volatile WORD *stop, const BPTR *debugger,
+                 UWORD *menuret);
 
 /**
  * @brief Compiles the source and writes the executable (CREATE EXECUTABLE,

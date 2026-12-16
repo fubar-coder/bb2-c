@@ -1,7 +1,7 @@
 /*
  * main.c - chunk 01: blitz2.s lines 1-1911 (+ include wbheader, asmmac).
  *
- * The start (begin as b2_create, b2_load, b2_ready and b2_destroy, the
+ * The start (begin as b2_create, b2_load and b2_destroy, the
  * compiler's stack; main and blitz2main in progmain.c), the token list and the menu handed to the
  * editor (b2api.h), the object-code templates (`objects`), the menu handlers, the description of
  * the compiled program for the host that runs it, the libs directory scan and the
@@ -121,11 +121,11 @@ const char b2_menus[] =
    (menu1) and b2_writeresident (menu5) with the name it asked for, and its
    dialogs for the options (menu4), the types (menu6), the CLI argument
    (menu9) and the calculator (menu7), and the run of the program (menu10
-   and the end of menu0: shared/progrun) (until the whole menu is the
-   host's) */
+   and the end of menu0) and the debug module (menu_d: shared/progrun)
+   (until the whole menu is the host's) */
 static void (*const menuadds[])(void) = {
     menu0, NULL, NULL, NULL, NULL,
-    NULL, NULL, NULL, menu8, menu_d,
+    NULL, NULL, NULL, menu8, NULL,
 #if !final
     menu3,
 #endif
@@ -376,8 +376,6 @@ struct ifnode *firstif;                 /* 1286 */
 
 /* 1288 segadd, 1289 segname: the editor's seglist (progmain.c) */
 static char mathsname[] = "mathffp.library";    /* 1291 */
-static char debugname[] = "blitz2:defaultdbug"; /* 1483 */
-static BOOL dbugwant;                           /* b2_ready: defaultdbug may be loaded */
 
 /* 1294 cifbras -> tokens1.c (chunk 08), 1298 atokens -> compile.c (02) */
 
@@ -396,8 +394,8 @@ static void b2_release(UBYTE stage)
     switch (stage) {
     case ST_EDITOR:
         /* @1448 .skip */
-        if (dseg)
-            UnLoadSeg(dseg);
+        /* 1450, 1452: the panic signal, the debug module: the host's
+           (shared/progrun progrun_close) */
         freeemup();
         freeres();
         freelibs();
@@ -490,33 +488,6 @@ B2STATUS b2_load(struct b2 *h)
        compile allocates again (blitz2.s jumped through TED's extalloc to
        outmem, which continues with a7 = 0 before TED's main loop) */
     return nomemstatus();
-}
-
-/* blitz2.s:1425 to 1446: the end of the start, after the version requester
-   (the host's: the normal pointer, the wait for its cancel) */
-void b2_ready(struct b2 *h, BOOL debugger)
-{
-    (void)h;
-    /* loadseg default debugger (blitz2:defaultdbug): DIFF (change
-       acidlibs-on-demand, design D11): not here but at the first compile
-       that needs it (loaddbug); never for a run that only creates
-       executables (blitz2-compiler) */
-    dbugwant = debugger;
-    /* goto editor with filename!: the host's main loop */
-}
-
-/* no asm counterpart (blitz2.s:1438-1442, the start's loadseg, moved;
-   change acidlibs-on-demand, design D11): blitz2:defaultdbug loaded at
-   the first compile that runs the program with the debugger, and kept
-   from then on, as after the start before.  A module loaded already (an
-   earlier compile, menu_d) stays.  A file that cannot be loaded gives no
-   message, as at the start: dseg stays 0, the program runs without the
-   debugger (dhandlerlib's init does nothing without one), and the next
-   such compile tries again. */
-void loaddbug(void)
-{
-    if (dbugwant && !dseg)
-        dseg = LoadSeg((CONST_STRPTR)debugname);
 }
 
 /* blitz2.s:1448 .skip to 1477 fail0, after the host's teardown of the
@@ -820,13 +791,15 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 /* ================================================== menu handler */
 
 const volatile WORD *hoststop;          /* for the compile (compile.c) */
+const BPTR *hostdbug;                   /* for makeinits (libcall.c) */
 
-/* the source of the editor, the width of its progress bar and its stop
-   variable, for a compile (blitz2.s:1498 menu) */
+/* the source of the editor, the width of its progress bar, its stop
+   variable and its debug module, for a compile (blitz2.s:1498 menu) */
 static void setsource(struct editem *first, UWORD n, UWORD columns,
-                      const volatile WORD *stop)
+                      const volatile WORD *stop, const BPTR *debugger)
 {
     hoststop = stop;
+    hostdbug = debugger;
     b2firstitem = first;
     b2numlines = n;
     riteend = columns;
@@ -838,73 +811,17 @@ static void setsource(struct editem *first, UWORD n, UWORD columns,
    line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
    memory as the status */
 B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD columns,
-                 const volatile WORD *stop, UWORD *ret)
+                 const volatile WORD *stop, const BPTR *debugger, UWORD *ret)
 {
     if (h->running) {
         *ret = (UWORD)-1;
         return B2_BUSY;
     }
-    setsource(first, n, columns, stop);
+    setsource(first, n, columns, stop, debugger);
     if (menuadds[item])
         menuadds[item]();
     *ret = (UWORD)menuret;
     return nomemstatus();               /* fixed (#369), D-040 */
-}
-
-static char dtext[] = "Debug module to load";   /* 1509 */
-static char dpath[7 + 192] = "Blitz2:";         /* 1511 */
-static char dname[192];                         /* 1514 */
-static const char *dname2;                      /* 1516 */
-BPTR dseg;                                      /* 1485 */
-
-/* blitz2.s:1518 menu_d - select debug module */
-void menu_d(void)
-{
-    char *name = ed_ezfreq(dpath, dname, dtext);
-
-    if (!name) {
-        nodload();
-        return;
-    }
-    loaddmod(name);                     /* falls through into loaddmod */
-}
-
-/* blitz2.s:1528 loaddmod - d0=name of module to load! */
-void loaddmod(const char *name)
-{
-    jmp_buf jb, *olderr = errjmp;
-    BPTR seg;
-
-    dname2 = name;
-    host_phase(B2PHASE_LOADING);        /* sleepon */
-    errjmp = &jb;                       /* errstack=a7, errcont=nodload */
-    if (setjmp(jb)) {
-        errjmp = olderr;
-        nodload();
-        return;
-    }
-    seg = LoadSeg((CONST_STRPTR)dname2);
-    if (!seg)
-        dloaderr();
-    if (dseg)
-        UnLoadSeg(dseg);
-    /* Fixed (#23): the busy pointer goes off without an old dseg too
-       (blitz2.s calls pointeron only after UnLoadSeg) */
-    host_phase(B2PHASE_END);
-    dseg = seg;
-    errjmp = olderr;                    /* DIFF: asm never restored errstack */
-    nodload();
-}
-
-/* blitz2.s:1544 nodload */
-void nodload(void)
-{
-}
-
-/* blitz2.s:1546 dloaderr */
-void dloaderr(void)
-{
-    err("Can't LoadSeg debug module!");
 }
 
 /* blitz2.s:1556 menu1 - compile/save; the host has asked for the name */
@@ -917,7 +834,7 @@ B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD n, UW
         *ret = (UWORD)-1;
         return B2_BUSY;
     }
-    setsource(first, n, columns, stop);
+    setsource(first, n, columns, stop, NULL);
     makeexec = -1;
     saved = b2opts.smallest;
     b2opts.smallest |= B2OPT_ON;        /* make small! (bset #7,+13) */
