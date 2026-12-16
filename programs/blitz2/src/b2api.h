@@ -20,11 +20,12 @@
  *     the program's runner              a host that runs programs
  *                                       (shared/progrun progrun_open): the
  *                                       panic signal, the debug module
- *     the editor's main loop            the host's, with b2_menu,
+ *     the editor's main loop            the host's, with b2_compile,
  *                                       b2_writeexe, b2_writeresident,
- *                                       b2_eval, b2_loadxtra,
- *                                       b2_savextra, b2_options,
- *                                       b2_setoptions, b2_firsttype ...;
+ *                                       b2_reloadlibs, b2_eval,
+ *                                       b2_loadxtra, b2_savextra,
+ *                                       b2_options, b2_setoptions,
+ *                                       b2_firsttype ...;
  *                                       for a run of the program
  *                                       b2_program, around it
  *                                       b2_directbegin and b2_directend
@@ -145,9 +146,10 @@ struct b2;
  *         B2_ERROR return it); B2_BUSY the compiled program runs
  *         (b2_directbegin) and the call did nothing.  Every call that would
  *         change the program, its symbols, its buffers or the options
- *         returns B2_BUSY then: b2_menu, b2_writeexe, b2_writeresident,
- *         b2_setoptions, b2_setlibmax, b2_loadxtra and b2_eval.  The calls
- *         that only read stay allowed. */
+ *         returns B2_BUSY then: b2_compile, b2_writeexe,
+ *         b2_writeresident, b2_reloadlibs, b2_setoptions, b2_setlibmax,
+ *         b2_loadxtra and b2_eval.  The calls that only read stay
+ *         allowed. */
 typedef enum { B2_OK, B2_NOMEM, B2_ERROR, B2_BUSY } B2STATUS;
 
 /**
@@ -198,16 +200,10 @@ B2STATUS b2_load(struct b2 *h);
 WORD b2_destroy(struct b2 *h);
 
 /**
- * @brief An item of the COMPILER menu: blitz2.s menu.
+ * @brief Compiles the source for running (COMPILE AND RUN without the run,
+ *        blitz2.s menu0); b2_program describes the program then.
  *
  * @param h         the instance
- * @param item      the item, 0 to 9 (COMPILE AND RUN to LOAD DEBUG
- *                  MODULE, the order of b2_menus).  0 only compiles: the
- *                  run is the host's (b2_program), and so is all of 1
- *                  (RUN) and of 9.  Nothing happens for 1, 9 and for 2 to 7
- *                  (CREATE EXECUTABLE to CALCULATOR), whose dialogs are the
- *                  host's: it asks for a name and calls b2_writeexe or
- *                  b2_writeresident, or shows what the calls below give
  * @param first     the editor's first line (a pseudo node whose next is
  *                  the first line of the source)
  * @param numlines  the number of lines of the source
@@ -226,16 +222,28 @@ WORD b2_destroy(struct b2 *h);
  *                  module to dhandlerlib, which starts it (0: the program runs
  *                  without it).  The host loads it before the compile and
  *                  keeps it as long as it runs the program
- * @param menuret   the menu's return code (asm menuret): -1, or the line
- *                  of an error for the editor to show
+ * @param menuret   -1, or the line of an error for the editor to show (asm
+ *                  menuret)
  * @return B2_BUSY while the program runs (menuret -1); B2_NOMEM if memory
- *         ran out during the item (a compile ended at the error "Out of
- *         Memory" - the line in menuret -, or object buffers or a library
- *         could not be allocated); no error requester was shown for it
+ *         ran out: the compile ended at the error "Out of Memory" (the line
+ *         in menuret), or object buffers could not be allocated; the host
+ *         got no message for it
  */
-B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
-                 UWORD columns, const volatile WORD *stop, const BPTR *debugger,
-                 UWORD *menuret);
+B2STATUS b2_compile(struct b2 *h, struct editem *first, UWORD numlines, UWORD columns,
+                    const volatile WORD *stop, const BPTR *debugger, UWORD *menuret);
+
+/**
+ * @brief Loads all libraries again: deflibs, acidlibs and those of
+ *        blitz2:userlibs (RELOAD ALL LIBS, blitz2.s menu8).
+ *
+ * The token list (b2_toklist) has their nodes in place of those of the
+ * libraries before: a host drops the nodes it has kept.
+ *
+ * @param h  the instance
+ * @return B2_NOMEM if a library could not be allocated; B2_BUSY while the
+ *         program runs
+ */
+B2STATUS b2_reloadlibs(struct b2 *h);
 
 /**
  * @brief Compiles the source and writes the executable (CREATE EXECUTABLE,
@@ -249,12 +257,12 @@ B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD numlines,
  * @param name      the executable's full name; its buffer has room for
  *                  ".info" behind it (the icon's name is made there, the
  *                  name is as before afterwards)
- * @param first     the editor's first line, as for b2_menu
+ * @param first     the editor's first line, as for b2_compile
  * @param numlines  the number of lines of the source
- * @param columns   the width of the host's progress bar, as for b2_menu
- * @param stop      the stop variable or NULL, as for b2_menu
+ * @param columns   the width of the host's progress bar, as for b2_compile
+ * @param stop      the stop variable or NULL, as for b2_compile
  * @param menuret   -1, or the line of an error for the editor to show
- * @return B2_NOMEM, B2_BUSY as for b2_menu
+ * @return B2_NOMEM, B2_BUSY as for b2_compile
  */
 B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD numlines,
                      UWORD columns, const volatile WORD *stop, UWORD *menuret);
@@ -272,7 +280,7 @@ BOOL b2_hasresident(struct b2 *h);
  *        RESIDENT, blitz2.s menu5).
  * @param h     the instance
  * @param name  the file; nothing happens if it cannot be created
- * @return B2_NOMEM, B2_BUSY as for b2_menu
+ * @return B2_NOMEM, B2_BUSY as for b2_compile
  */
 B2STATUS b2_writeresident(struct b2 *h, const char *name);
 
@@ -452,7 +460,7 @@ struct b2program {
 };
 
 /**
- * @brief The program of the last compile for running (b2_menu, item 0).
+ * @brief The program of the last compile for running (b2_compile).
  *
  * The memory is the compiler's: it stays as it is until the next call that
  * returns B2_BUSY while a program runs.  The host starts the program between
@@ -580,12 +588,6 @@ void b2_keephelp(struct b2 *h, BOOL keep);
  *        host's version requester.
  */
 extern const char b2_version[5];
-
-/**
- * @brief The COMPILER menu (blitz2.s:724 menus): "COMPILER", then per
- *        item its text, a 0 and its shortcut character; a 0 ends it.
- */
-extern const char b2_menus[];
 
 /**
  * @brief The four characters of the source the editor must know: colon,

@@ -42,7 +42,7 @@ _Static_assert(CMDLINE_RC_OK == RETURN_OK && CMDLINE_RC_WARN == RETURN_WARN
 
 static struct cmdline_job *job;
 static const char *curfile;             /* the file messages are about */
-static int in_menu, errpending, loaderr, setuperr;
+static int in_compile, errpending, loaderr, setuperr;
 static char errmsg[256];
 
 /* ---------------------------------------------------------------------
@@ -75,7 +75,7 @@ void cli_fatal(const char *why)
     cli_report(why);
     if (job)
         job->result = CMDLINE_RC_FAIL;
-    in_menu = 0;
+    in_compile = 0;
     edstub_abort();
 }
 
@@ -89,11 +89,10 @@ void cli_loaderror(const char *msg)
  * the compiler's services
  * ------------------------------------------------------------------- */
 /* also the frame's error hook: out of memory, a status of the compiler's
-   calls, with the line the menu call returns, as for every error of the
-   compile */
+   calls, with the line the compile returns, as for every error of it */
 void cli_error(const char *m)
 {
-    if (in_menu) {
+    if (in_compile) {
         if (!errpending) {
             edstub_strcpy(errmsg, m, sizeof errmsg);
             errpending = 1;
@@ -110,18 +109,13 @@ static void phase_hook(UWORD phase)
         cli_errplace();
 }
 
-static const char *ezfreq_hook(const char *title)
-{
-    return job && edstub_streq(title, "Name of Executable to create") ? job->exe : 0;
-}
-
 /* the frame gives up (the compiler waits for input forever) */
 static void abort_hook(const char *why)
 {
     cli_report(why);
     if (job)
         job->result = CMDLINE_RC_FAIL;
-    in_menu = 0;
+    in_compile = 0;
 }
 
 void edstub_init(void)
@@ -129,22 +123,19 @@ void edstub_init(void)
     edstub_quiet = 1;                   /* the frame's log is not for the user */
     edstub_error_hook = cli_error;
     edstub_phase_hook = phase_hook;
-    edstub_ezfreq_hook = ezfreq_hook;
     edstub_abort_hook = abort_hook;
 }
 
-#define MENU_CREATE_EXECUTABLE 2        /* blitz2.s menuadds: menu0,menu10,menu1 */
-
-/* the compiler's menu item; returns the line of an error (menuret,
-   0-based) */
-static WORD call_menu(UWORD item)
+/* the compile into the job's executable; returns the line of an error
+   (menuret, 0-based) */
+static WORD writeexe(void)
 {
     WORD ret;
 
     errpending = 0;
-    in_menu = 1;
-    ret = edstub_menu(item, firstitem, numlines);
-    in_menu = 0;
+    in_compile = 1;
+    ret = edstub_writeexe(job->exe, firstitem, numlines);
+    in_compile = 0;
     return ret;
 }
 
@@ -468,7 +459,7 @@ static int run(void)
     }
     DeleteFile((CONST_STRPTR)job->exe); /* no stale executable */
     job->errline = 0;                   /* cli_errplace places an error */
-    ret = call_menu(MENU_CREATE_EXECUTABLE);
+    ret = writeexe();
     if (errpending) {
         OUT_BEGIN;
 

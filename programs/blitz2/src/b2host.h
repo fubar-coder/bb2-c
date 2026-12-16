@@ -116,7 +116,7 @@ void host_phase(UWORD phase);
  * @brief Event: a cell of the progress bar of the compile changes (#980).
  * @param bar     0 for the main source, 1-3 for the include level
  * @param column  the cell, below the columns the host gave with the compile
- *                (b2api.h b2_menu) for an include; the bar of the main
+ *                (b2api.h b2_compile) for an include; the bar of the main
  *                source grows over as many columns in all its lines
  */
 void host_progress(UWORD bar, UWORD column);
@@ -148,7 +148,7 @@ UWORD host_buffers(void);
  * @brief Request: was it really a STOP (blitz2.s:2828 chkrealstop)?
  *
  * The compiler asks before a statement when it finds the stop variable of
- * the compile (b2api.h b2_menu) set: a host that sets it at every message of
+ * the compile (b2api.h b2_compile) set: a host that sets it at every message of
  * its STOP window looks here whether it was the gadget.  At a false alarm
  * it clears the variable, before it looks, so that a STOP which comes
  * meanwhile sets it again.

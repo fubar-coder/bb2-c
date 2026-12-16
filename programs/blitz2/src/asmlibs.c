@@ -1084,7 +1084,7 @@ void relocreset(void)
    compile are freed by libsdone.  The relocations uselib3a applied to the
    copy are kept with the library (libkeep), so that libread takes a later
    read from the copy; freed when the next pass starts (resetlibs), on
-   RELOAD ALL LIBS (menu8, which frees every library) and with the
+   RELOAD ALL LIBS (b2_reloadlibs, which frees every library) and with the
    library (libforget). */
 struct libtmp {
     struct libtmp *next;

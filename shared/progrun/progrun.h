@@ -31,7 +31,7 @@ void progrun_close(void);
 
 /** @brief The debug module, the user interface of the debugger (blitz2.s
  *         dseg), 0: none; the variable whose address goes to the compile
- *         (b2api.h b2_menu). */
+ *         (b2api.h b2_compile). */
 extern BPTR progrun_dbug;
 
 /**

@@ -73,9 +73,8 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 /* asm label `tokens` = first node: macro in main.h */
 
 /* 274 edstruct: what the editor gets of it is b2api.h's (b2_toklist,
-   b2_menus, b2_chars, b2_menu, b2_loadxtra, b2_savextra); and, with no
-   asm counterpart, b2_helptext and b2_keephelp (change
-   acidlibs-on-demand) */
+   b2_chars, b2_loadxtra, b2_savextra); and, with no asm counterpart,
+   b2_helptext and b2_keephelp (change acidlibs-on-demand) */
 
 struct token *b2_toklist(struct b2 *h)
 {
@@ -98,38 +97,7 @@ void b2_keephelp(struct b2 *h, BOOL keep)
 /* the colon, quote, label and remark characters (edstruct+24) */
 const char b2_chars[4] = { ':', '"', '.', ';' };
 
-/* 724 menus: "COMPILER\0", items "TEXT\0" + shortcut char, 0 */
-const char b2_menus[] =
-    "COMPILER" "\0"
-    "COMPILE AND RUN        " "\0" "X"
-    "RUN                    " "\0" "M"
-    "CREATE EXECUTABLE      " "\0" "E"
-    "COMPILER OPTIONS       " "\0" "O"
-    "CREATE RESIDENT        " "\0" ";"
-    "VIEW NEWTYPES          " "\0" "-"
-    "CLI ARGUMENT           " "\0" "="
-    "CALCULATOR             " "\0" "H"
-    "RELOAD ALL LIBS        " "\0" "\\"
-    "LOAD DEBUG MODULE      " "\0" "."
-#if !final
-    "PRINT TOKENS" "\0" "\0"
-#endif
-    ;   /* + the implicit terminating 0 = asm `dc.b 0` */
-
-/* 741 menuadds: menu dispatch (index = editor item number); NULL: the
-   item is the host's, which does not call b2_menu for it: b2_writeexe
-   (menu1) and b2_writeresident (menu5) with the name it asked for, and its
-   dialogs for the options (menu4), the types (menu6), the CLI argument
-   (menu9) and the calculator (menu7), and the run of the program (menu10
-   and the end of menu0) and the debug module (menu_d: shared/progrun)
-   (until the whole menu is the host's) */
-static void (*const menuadds[])(void) = {
-    menu0, NULL, NULL, NULL, NULL,
-    NULL, NULL, NULL, menu8, NULL,
-#if !final
-    menu3,
-#endif
-};
+/* 724 menus, 741 menuadds: TED's (programs/ted/src/compui/compmenu.c) */
 
 /* 748 */
 UBYTE b2undobuffer[128] __attribute__((aligned(4)));
@@ -807,19 +775,21 @@ static void setsource(struct editem *first, UWORD n, UWORD columns,
     menuret = -1;
 }
 
-/* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
-   line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
-   memory as the status */
-B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD columns,
-                 const volatile WORD *stop, const BPTR *debugger, UWORD *ret)
+/* blitz2.s:1595 menu0 - compile for running; the run, into which blitz2.s
+   falls, is the host's (menu10: shared/progrun) */
+B2STATUS b2_compile(struct b2 *h, struct editem *first, UWORD n, UWORD columns,
+                    const volatile WORD *stop, const BPTR *debugger, UWORD *ret)
 {
     if (h->running) {
         *ret = (UWORD)-1;
         return B2_BUSY;
     }
     setsource(first, n, columns, stop, debugger);
-    if (menuadds[item])
-        menuadds[item]();
+    makeexec = 0;
+    closeed = 0;
+    nocli = 0;
+    compile();
+    h->proglen = pc - pcat;
     *ret = (UWORD)menuret;
     return nomemstatus();               /* fixed (#369), D-040 */
 }
@@ -870,17 +840,6 @@ void flushc(void)
         CacheClearU();
 }
 
-/* blitz2.s:1595 menu0 - compile for running; the run, into which blitz2.s
-   falls, is the host's (menu10: shared/progrun) */
-void menu0(void)
-{
-    makeexec = 0;
-    closeed = 0;
-    nocli = 0;
-    compile();
-    b2inst.proglen = pc - pcat;
-}
-
 /* blitz2.s:1751 flash - debug: flicker COLOR00 */
 void b2flash(void)
 {
@@ -909,13 +868,17 @@ ULONG acidlibs;                         /* 1776 */
    new file (change acidlibs-on-demand).  freelibs frees the kept
    relocations with their libraries and closes the file; makelibs and
    loadlibs are those of the start (b2_load), the userlibs included. */
-void menu8(void)
+B2STATUS b2_reloadlibs(struct b2 *h)
 {
+    if (h->running)
+        return B2_BUSY;
+    linenumat = -1;                     /* blitz2.s:1498 menu */
     host_phase(B2PHASE_LOADING);        /* sleepon */
     freelibs();
     makelibs();
     loadlibs();
     host_phase(B2PHASE_END);            /* pointeron */
+    return nomemstatus();
 }
 
 /* blitz2.s:1784 checklib - size of file `name`, 0 if it can't be locked */

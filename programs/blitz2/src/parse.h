@@ -91,7 +91,7 @@ extern const char *errmsg;
    compile error nomemtext, err's exit and cleanup without the error
    requester; nomemnote: a failure outside an error frame (the object
    buffers, the libraries).  Both make the status pending; nomemstatus,
-   where blitz2 returns to the editor (b2_menu, b2_loadxtra, b2_load),
+   where blitz2 returns to the editor (b2_compile, b2_loadxtra, b2_load ...),
    returns it (B2_NOMEM, b2api.h) and clears it - the host shows it (TED
    its out of memory alert, the headless editor the error nomemtext). */
 extern const char nomemtext[];

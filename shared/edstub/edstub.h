@@ -64,7 +64,9 @@ void edstub_init(void);
 /* ======================================== the compiler's calls (binding) */
 
 /**
- * @brief An item of the compiler's COMPILER menu (blitz2.s menu).
+ * @brief An item of the COMPILER menu (blitz2.s menu).  The comdata binding
+ *        calls the compiler's menu, the direct one the calls of b2api.h and
+ *        the session's runner (tedstub-c; blitz2-compiler: edstub_writeexe).
  * @param item      the item (blitz2.s menuadds: 0 COMPILE/RUN, 2 CREATE
  *                  EXECUTABLE ...)
  * @param first     the first line of the source (TED's line item)
@@ -72,6 +74,16 @@ void edstub_init(void);
  * @return the line of an error (menuret, 0-based), else -1
  */
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines);
+
+/**
+ * @brief Compiles the source and writes the executable (b2_writeexe); the
+ *        direct binding only.
+ * @param name      its name, with room for ".info" behind it
+ * @param first     the first line of the source
+ * @param numlines  the number of lines
+ * @return as edstub_menu
+ */
+WORD edstub_writeexe(char *name, APTR first, UWORD numlines);
 
 /**
  * @brief The compiler's loadxtra: its options from the .xtra file fh.
