@@ -4,6 +4,7 @@
 #   detok    detokenising a line, the column of a statement, included files
 #   history  the ring of executed statements, << and >>, the level test
 #   rows     the rows of the window's text model
+#   draw     drawing the rows in place, what is cleared behind them (#1424)
 #   gadgets  the labels, the title with the help per gadget, the hit test
 #   size     the growth of the window for its text (#1387)
 set(DBG_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../src/core)
@@ -13,7 +14,7 @@ target_compile_options(defaultdbug_core_host PRIVATE -Wall -Wextra -pedantic)
 own_warnings(defaultdbug_core_host)
 target_include_directories(defaultdbug_core_host PUBLIC ${DBG_CORE})
 
-foreach(t detok history rows gadgets size)
+foreach(t detok history rows draw gadgets size)
 	add_executable(test_defaultdbug_${t} test_${t}.cpp)
 	target_link_libraries(test_defaultdbug_${t} PRIVATE defaultdbug_core_host snitch::snitch)
 	target_compile_options(test_defaultdbug_${t} PRIVATE -Wall -Wextra)
