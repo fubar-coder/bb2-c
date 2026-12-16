@@ -177,7 +177,7 @@ library writes a line to the result file with the verdict, the expected
 and the actual value, so the report can show what the program really
 computed:
 
-```
+```text
 check limits word (probe.test.bas:58) failed: s$: expected "Help", actual "Hello"
 ```
 

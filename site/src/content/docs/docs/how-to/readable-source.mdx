@@ -24,13 +24,13 @@ was written with libraries you do not have yet.
 Both tools are built with the port. After the normal build
 ([Building the BB2 C port](/docs/introduction/building/)):
 
-```
+```text
 cmake --preset amiga && cmake --build --preset amiga
 ```
 
 they are here, together with the compiler and the libraries they need:
 
-```
+```text
 build/amiga/host/tools/bbsrc/bbsrc            bbsrc
 build/amiga/host/ted-tools/tedsrc/tedsrc      tedsrc
 build/amiga/blitz2/                           blitz2, ted, blitz2-compiler, acidlibs, deflibs
@@ -67,7 +67,7 @@ The examples use sources of the original Blitz Basic 2 CD, which are not
 in the repository. One command downloads the CD and other original
 material into `archive/`:
 
-```
+```text
 cmake -P cmake/fetch-originals.cmake
 ```
 
@@ -85,7 +85,7 @@ Any source of your own works the same way.
 
    `tedsrc detok` takes the source and the file to write:
 
-   ```
+   ```text
    CD=archive/cd/ultimate-blitz-basic-2.1
    build/amiga/host/ted-tools/tedsrc/tedsrc detok \
        --blitz2 build/amiga/blitz2/blitz2-compiler \
@@ -114,7 +114,7 @@ Any source of your own works the same way.
    `bbsrc detok` takes the same libraries. Without an output file it writes
    the text to the terminal:
 
-   ```
+   ```text
    build/amiga/host/tools/bbsrc/bbsrc detok \
        --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib build/amiga/blitz2/acidlibs --lib build/amiga/blitz2/deflibs \
@@ -156,7 +156,7 @@ libraries alone, bbsrc writes their commands as `{L:N}` and reports how
 many it did not know. `--unknown` lists every such token; `> /dev/null`
 leaves out the text itself:
 
-```
+```text
 f=$CD/BSS1/REDSHAPEZ/DOCUMENTATION/EXAMPLES/SERVER_WBICON.BB2
 build/amiga/host/tools/bbsrc/bbsrc detok --unknown \
     --blitz2 build/amiga/blitz2/blitz2-compiler \
@@ -164,7 +164,7 @@ build/amiga/host/tools/bbsrc/bbsrc detok --unknown \
     $f > /dev/null
 ```
 
-```
+```text
 bbsrc detok: .../SERVER_WBICON.BB2: 25 of 110 tokens unknown (14 different numbers)
 {46:3} $9703 1
 {46:4} $9704 1
@@ -181,7 +181,7 @@ command in that library, counted from 1. The token is
 `$8000 + L × 128 + N`; `{133:5}` is `$8000 + 133 × 128 + 5 = $C285`. In
 the text, the line reads
 
-```
+```text
       {133:5} 0,"ShapeZ Icon Server v1.00"+Chr$(10)+"By Nigel Hughes"
 ```
 
@@ -195,7 +195,7 @@ ritooltypeslib and riarexxlib, all RWE userlibs of the variant rwe-1999.
 Add them after `deflibs`, and with `--strict` bbsrc fails if any token is
 still unknown:
 
-```
+```text
 v=build/amiga/variants/rwe-1999
 build/amiga/host/tools/bbsrc/bbsrc detok --strict \
     --blitz2 build/amiga/blitz2/blitz2-compiler \
@@ -229,7 +229,7 @@ Building the list from a dozen files for every source is slow to type.
 line; both tools read such a file instead of `--blitz2` and `--lib`. The
 files go in the same order:
 
-```
+```text
 v=build/amiga/variants/rwe-1999
 build/amiga/host/tools/bbsrc/bbsrc tokens -o rwe-tokens.txt \
     build/amiga/blitz2/blitz2-compiler $v/acidlibs $v/deflibs $v/userlibs/rwe/*.obj
@@ -237,7 +237,7 @@ build/amiga/host/tools/bbsrc/bbsrc tokens -o rwe-tokens.txt \
 
 The file begins with the compiler's own words:
 
-```
+```text
 8001 NEWTYPE
 8002 End
 8003 Let
@@ -245,7 +245,7 @@ The file begins with the compiler's own words:
 
 bbsrc takes it with `--tokens`, tedsrc as the first file:
 
-```
+```text
 build/amiga/host/tools/bbsrc/bbsrc detok --tokens rwe-tokens.txt $f server_wbicon.txt
 build/amiga/host/ted-tools/tedsrc/tedsrc detok rwe-tokens.txt $f server_wbicon.txt
 ```
@@ -266,7 +266,7 @@ libraries of AmiBlitz 2.42. Its distribution from Aminet is part of what
 `archive/aminet/ab2.42-distri/Amiblitz2/`. The snapshots of AmiBlitz
 sources in `archive/sources/` are in the repository:
 
-```
+```text
 d=archive/aminet/ab2.42-distri/Amiblitz2
 build/amiga/host/tools/bbsrc/bbsrc detok \
     --blitz2 $d/Amiblitz2 --lib $d/AcidLibs --lib $d/Deflibs \
@@ -289,7 +289,7 @@ still read as a token, since that is a line that was commented out.
 starts a token. On an AmiBlitz source, `--ted` turns letters into
 nonsense tokens:
 
-```
+```text
 Request "File envarc:ted.menus nicht gefunden","Menued stürzt ab ...       default
 Request "File envarc:ted.menus nicht gefunden","Menued st{248:114}zt ab ... --ted
 ```

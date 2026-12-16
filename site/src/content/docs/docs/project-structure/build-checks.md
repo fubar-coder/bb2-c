@@ -41,7 +41,7 @@ normal code, the build refuses the library.
 with the library files it will be loaded with. The message names both
 libraries:
 
-```
+```text
 blitzlib numbers: library number 187 twice: .../userlibs/mylibs/twicelib.obj (library 1) and .../blitz2/acidlibs (library 42)
 ```
 

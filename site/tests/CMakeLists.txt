@@ -62,7 +62,8 @@ endforeach()
 # page linking a missing page (site_links_missing_page) or a missing heading
 # id (site_links_missing_anchor), a data file linking a missing page
 # (site_links_data), a data file with a relref of Hugo (the leftover-syntax
-# check, site_hugo_syntax), an anchorMoves naming a missing page
+# check, site_hugo_syntax), a page with a code block without a language
+# (site_code_language), an anchorMoves naming a missing page
 # (site_alias_bad_move), a list of old URLs (site/tests/urls/) with a URL
 # the build does not write (site_urls_missing). Label site; skipped (77) when
 # neither way is available (SITE_NODE auto) or when the dependencies cannot
@@ -75,6 +76,7 @@ set(_starlight_cases
 	"site_links_missing_anchor|links-missing-anchor|error|page /bb2-c/fixture-links/: the link /bb2-c/docs/libraries/#no-such-heading names the id \"no-such-heading\"|"
 	"site_links_data|links-data|error|data/cmddesc/acidlibs/fixture-links.yaml \\(Fixture.notes\\): the link /docs/no-such-page/ leads to no page|"
 	"site_hugo_syntax|hugo-syntax|error|data/cmddesc/acidlibs/fixture-hugo-syntax.yaml:7: \\{\\{< relref|"
+	"site_code_language|code-language|error|src/content/docs/fixture-code-language.md:7: the code block names no language|"
 	"site_alias_bad_move|alias-bad-move|error|page /bb2-c/fixture-alias/: anchorMoves names the page \"no-such-page\"|"
 	"site_urls_missing|urls-missing|error|tests/urls/fixture.txt:4: the old URL /docs/no-such-old-page/ is not in the output|")
 foreach(c IN LISTS _starlight_cases)

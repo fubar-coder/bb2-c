@@ -38,7 +38,7 @@ libraries, ready to be copied to an Amiga or an emulator.
    CMake, Ninja, Git and the host compiler come with every Linux
    distribution. On Debian and Ubuntu:
 
-   ```
+   ```text
    sudo apt install cmake ninja-build git gcc g++
    ```
 
@@ -58,7 +58,7 @@ libraries, ready to be copied to an Amiga or an emulator.
    Unpack it, for example under `/opt`, and put its `bin` directory into
    your `PATH`:
 
-   ```
+   ```text
    sudo tar xJf m68k-amigaos-gcc-16.2-rc28-x86_64-linux.tar.xz -C /opt
    export PATH=/opt/m68k-amigaos-gcc-16.2/bin:$PATH
    ```
@@ -71,14 +71,14 @@ libraries, ready to be copied to an Amiga or an emulator.
 
 1. ### Get the sources
 
-   ```
+   ```text
    git clone https://github.com/fubar-coder/bb2-c.git
    cd bb2-c
    ```
 
 1. ### Configure
 
-   ```
+   ```text
    cmake --preset amiga
    ```
 
@@ -87,7 +87,7 @@ libraries, ready to be copied to an Amiga or an emulator.
 
 1. ### Build
 
-   ```
+   ```text
    cmake --build --preset amiga
    ```
 
@@ -121,7 +121,7 @@ libraries, ready to be copied to an Amiga or an emulator.
 Try it: run the tests that need no emulator. They take seconds and show
 that the tools and the libraries were built correctly:
 
-```
+```text
 ctest --preset host
 ```
 

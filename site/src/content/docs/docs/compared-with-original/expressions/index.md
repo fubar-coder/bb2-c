@@ -67,7 +67,7 @@ End
 The original prints the results of `<>`: true (-1) where the two values
 differ, false (0) where they are equal.
 
-```
+```text
 -1
 0
 -1
@@ -82,7 +82,7 @@ le 3
 
 `=<` is less-or-equal, as `<=`:
 
-```
+```text
 -1
 -1
 0
@@ -133,14 +133,14 @@ The original stops at the first line with "Garbage at End of Line".
 
 `1.` is the float 1 and `1.0e5` is 100000. The first program prints
 
-```
+```text
 1
 3
 ```
 
 and the second
 
-```
+```text
 100000
 2000
 ```
@@ -247,7 +247,7 @@ End
 
 The original prints
 
-```
+```text
 0
 -1
 q>l
@@ -264,7 +264,7 @@ only the result, -1 for true or 0 for false, takes the type of the
 destination. A Long against a Quick is compared exactly, without a
 conversion. The program prints
 
-```
+```text
 -1
 0
 q>l
@@ -311,7 +311,7 @@ End
 
 The original prints
 
-```
+```text
 2
 9
 10
@@ -325,7 +325,7 @@ An operation with a Quick is computed with the fraction, in a format with
 a 48-bit whole part that also holds 150000, and only the finished value
 is converted to the Long destination, rounded down. The program prints
 
-```
+```text
 3
 8
 6
@@ -426,7 +426,7 @@ End
 
 The original prints
 
-```
+```text
 .
 -3.
 3.5
@@ -444,7 +444,7 @@ A Quick operand of these operators is first made a whole number by
 dropping its fraction, which rounds it down (1.5 becomes 1, -1.5 becomes
 -2), and the result is a whole number. The program prints
 
-```
+```text
 0
 -4
 3
@@ -528,7 +528,7 @@ End
 Here `x=a+b` leaves 0 behind and `x=a+c` leaves 7, so the original
 prints
 
-```
+```text
 f false
 z true
 ```
@@ -544,7 +544,7 @@ with the port's libraries.
 A Float condition tests its own value, like a condition of any other
 type. The program prints
 
-```
+```text
 f true
 z false
 ```

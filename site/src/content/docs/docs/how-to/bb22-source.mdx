@@ -35,7 +35,7 @@ which `cmake -P cmake/fetch-originals.cmake` downloads into
 
 The first four bytes of the file are `BB22`:
 
-```
+```text
 $ head -c 4 archive/aminet/amibl2src/rwelibsrc/AppLib/applib3.bb
 BB22
 ```
@@ -44,7 +44,7 @@ BB22
 format, where the cursor stood when the file was saved, and the number
 and length of the lines:
 
-```
+```text
 $ R=archive/aminet/amibl2src/rwelibsrc
 $ build/amiga/host/tools/bbsrc/bbsrc bb22-info $R/AppLib/applib3.bb
 version 10 (header 16 bytes, line prefix 2)
@@ -54,7 +54,7 @@ lines 791, longest 64 bytes
 
 A file in any other format is refused, with the reason:
 
-```
+```text
 $ build/amiga/host/tools/bbsrc/bbsrc bb22-info $R/AppLib/applib2.bb
 archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a BB22 file
 ```
@@ -67,7 +67,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
 
    `bbsrc bb22` takes the BB22 file and the name of the file to write:
 
-   ```
+   ```text
    build/amiga/host/tools/bbsrc/bbsrc bb22 $R/AppLib/applib3.bb applib3.bb
    ```
 
@@ -84,7 +84,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
    For the RWE sources, take the `acidlibs` and `deflibs` of the variant
    rwe-1999:
 
-   ```
+   ```text
    v=build/amiga/variants/rwe-1999
    build/amiga/host/ted-tools/tedsrc/tedsrc detok \
        --blitz2 build/amiga/blitz2/blitz2-compiler \
@@ -112,7 +112,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
    tedsrc names every line with a token it does not know, and writes no
    text:
 
-   ```
+   ```text
    $ build/amiga/host/tools/bbsrc/bbsrc bb22 $R/shapeslib/RIShapesLib2.bb RIShapesLib2.bb
    $ build/amiga/host/ted-tools/tedsrc/tedsrc detok --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib $v/acidlibs --lib $v/deflibs RIShapesLib2.bb rishapeslib2.txt
@@ -126,7 +126,7 @@ archive/aminet/amibl2src/rwelibsrc/AppLib/applib2.bb: offset 0: no "BB22", not a
    ([Find the user libraries a source needs](/docs/how-to/readable-source/#find-the-user-libraries-a-source-needs)).
    With that library added after `deflibs`, every token is known:
 
-   ```
+   ```text
    build/amiga/host/ted-tools/tedsrc/tedsrc detok --blitz2 build/amiga/blitz2/blitz2-compiler \
        --lib $v/acidlibs --lib $v/deflibs --lib $v/userlibs/rwe/ripacklib.obj \
        RIShapesLib2.bb rishapeslib2.txt
@@ -144,7 +144,7 @@ blitz2 reads; copy it along under the same name.
 The sources of the RWE userlibs that the port builds are also available
 as text, five of the BB22 files among them, made by one build target:
 
-```
+```text
 cmake --build --preset amiga --target rwelibsrc
 ```
 

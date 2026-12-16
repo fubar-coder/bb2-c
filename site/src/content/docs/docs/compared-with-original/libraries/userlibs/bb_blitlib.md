@@ -43,13 +43,13 @@ End
 
 **With the original**
 
-```
+```text
 3 3
 ```
 
 **With the port**
 
-```
+```text
 15 15
 ```
 

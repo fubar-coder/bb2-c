@@ -32,13 +32,13 @@ NPrint "filter ",f1," ",f0
 
 **With the original**
 
-```
+```text
 filter 2 0
 ```
 
 **With the port**
 
-```
+```text
 filter 0 2
 ```
 

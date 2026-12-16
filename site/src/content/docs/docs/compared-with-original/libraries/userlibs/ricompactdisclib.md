@@ -68,7 +68,7 @@ End
 
 **With the original**
 
-```
+```text
 open scsi -1
 tracks scsi 2
 open -1
@@ -78,7 +78,7 @@ open default -1
 
 **With the port**
 
-```
+```text
 open scsi -1
 tracks scsi 2
 open -1

@@ -38,7 +38,7 @@ The first cycle gadget starts at its entry 2, the second has no start
 value. `GTGetAttrs` with the tag `$8008000F` reads the active entry of
 each. The original prints
 
-```
+```text
 cycle 2 2
 ```
 
@@ -48,7 +48,7 @@ so the second gadget starts at "r" instead of "p".
 
 A gadget without the value starts with the default:
 
-```
+```text
 cycle 2 0
 ```
 

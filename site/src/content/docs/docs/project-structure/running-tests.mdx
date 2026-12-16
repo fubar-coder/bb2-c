@@ -33,7 +33,7 @@ runner, a few small Amiga programs that start the compiler and the
 program in the emulator, and a file that tells the runner where all of
 them are. The normal build makes all of them:
 
-```
+```text
 cmake --preset amiga
 cmake --build --preset amiga
 ```
@@ -41,7 +41,7 @@ cmake --build --preset amiga
 If you only want to run tests that judge themselves, these targets are
 enough; they make about half of what the whole build makes:
 
-```
+```text
 cmake --preset amiga
 cmake --build --preset amiga --target blitz2_model_tests tedstub reqtrap rcput inject
 ```
@@ -69,7 +69,7 @@ with `cmake -P cmake/fetch-originals.cmake`, and, for the cells with
 Blitz Basic 2 version 1.95, that compiler, built from the original source
 by the target `blitz2_ref`:
 
-```
+```text
 cmake --build --preset amiga --target blitz2_ref
 ```
 
@@ -81,7 +81,7 @@ skipped and names the file.
 The runner's command `case` runs one case of a test, in the cells of one
 side. From the repository's root:
 
-```
+```text
 build/amiga/host/corpus-runner/corpusrun case --env build/amiga/tests/model-env.toml \
     --source tests/blitz2/ID.test.bas --case NAME --side port
 ```
@@ -107,12 +107,12 @@ the next cell would run in. This is the case `calls` of a test whose
 configuration makes `runtime-errors` an axis, so its side `port` has two
 cells, `off` and `on`:
 
-```
+```text
 build/amiga/host/corpus-runner/corpusrun case --env build/amiga/tests/model-env.toml \
     --source tests/blitz2/intrinsic-asc.test.bas --case calls --side port
 ```
 
-```
+```text
 corpusrun case: emulator session 0: c0 c1
 @stat v=1 test=intrinsic-asc__calls config=s0 machine=a1200 ... verdict=done
 == intrinsic-asc.test.bas, case calls, side port: off (c0) on (c1)
@@ -130,7 +130,7 @@ expected and actual value; each assertion that does not hold, with the
 file and line it comes from; a compile error at its line in the source. For a test `probe.test.bas` whose case `limits` has
 two failing checks:
 
-```
+```text
 == probe.test.bas, case limits, side port: default (c0)
 case limits, cell default:
   check limits mod (probe.test.bas:56) failed: -7 MOD -3: expected -1 ($FFFFFFFF), actual -4 ($FFFFFFFC)
@@ -164,7 +164,7 @@ the compile of the driver fails with `Label not Found` and the verdict is
 Without `--case` the runner runs every case of the source on the side,
 and still judges each case on its own:
 
-```
+```text
 build/amiga/host/corpus-runner/corpusrun case --env build/amiga/tests/model-env.toml \
     --source tests/blitz2/model-numbering.test.bas --side port
 ```
@@ -232,7 +232,7 @@ directory, each get their own directory.
 The result file has one line per check, with the values in hexadecimal.
 For a failed string check and a passed long check it holds lines such as:
 
-```
+```text
 check	14	ok	$00000002	$00000002
 checkstr	16	fail	Help	4	$A8B5F392	Hello	5	$F7D18982	-
 ```
@@ -262,7 +262,7 @@ Three options print or write something and start no emulator:
   file. The build uses it to compare the compilers of two commits; it
   needs no `--case`.
 
-```
+```text
 build/amiga/host/corpus-runner/corpusrun case --env build/amiga/tests/model-env.toml \
     --source tests/blitz2/intrinsic-asc.test.bas --case calls --print-driver
 ```
@@ -281,7 +281,7 @@ CTest learns the tests from a list the build writes; it does not read the
 sources itself. So after you add a test, rename it, add a case or rename
 a case, **build before you run CTest**:
 
-```
+```text
 cmake --build --preset amiga
 ```
 
@@ -331,7 +331,7 @@ the case's name or in `_originals`, a `$` at the end picks one side:
 `-N` lists the tests a command would run, without running them. Use it
 to check a regular expression before a long run:
 
-```
+```text
 ctest --preset all -N -R 'blitz2_intrinsic_asc__'
 ```
 
@@ -358,7 +358,7 @@ Without a preset, give the build directory with `--test-dir`. Then no
 label is excluded, and `-L REGEX` runs only the tests with a matching
 label, `-LE REGEX` leaves them out:
 
-```
+```text
 ctest --test-dir build/amiga -L emulator -R 'blitz2_intrinsic_'
 ctest --test-dir build/amiga -LE originals -R 'blitz2_model_numbering__'
 ```
@@ -406,7 +406,7 @@ If something looks odd, for example a session that keeps failing to
 restore, you can clear the snapshots of a build directory while no tests
 run. The next sessions then boot and save them again:
 
-```
+```text
 build/amiga/host/tools/amiga_run/amiga_run --purge-snapshots build/amiga
 ```
 
@@ -422,7 +422,7 @@ every session boots. The test statistics name what each session did
   command line of a test is the runner's command from above, so you can
   copy it to run the case directly:
 
-  ```
+  ```text
   ctest --test-dir build/amiga -N -V -R 'blitz2_intrinsic_asc__calls$'
   ```
 

@@ -38,7 +38,7 @@ End
 
 The original prints
 
-```
+```text
 quick 00010001 <1.> <1.>
 quick 00000001 <.> <.>
 quick 0002FFFF <2.> <2.>
@@ -47,7 +47,7 @@ quick 7FFFFFFF <32767.> <32767.>
 
 **With the port**
 
-```
+```text
 quick 00010001 <1> <1>
 quick 00000001 <0> <0>
 quick 0002FFFF <3> <3>
@@ -85,7 +85,7 @@ End
 
 The original prints
 
-```
+```text
 a < 000.0>
 b <.56>
 c <  7>
@@ -94,7 +94,7 @@ d <?  >
 
 **With the port**
 
-```
+```text
 a <1000.0>
 b <.57>
 c < -7>

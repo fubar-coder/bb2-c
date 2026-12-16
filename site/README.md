@@ -491,6 +491,7 @@ build. Each has a ctest with broken input (label `site`; the fixtures in
 | --- | --- | --- |
 | warnings | npm, Astro or Vite print a warning | `site_starlight`, `site_starlight_warning` |
 | leftover syntax | a shortcode or `relref` outside a code block in a page or a data file | `site_hugo_syntax` |
+| language of code blocks | a code block in a page or a data file names no language (`text` for a program's output and other plain text) | `site_code_language` |
 | overview of fixed bugs | see above | `site_fixoverview`, `site_fixoverview_*` (the data files of `tests/fixoverview/data/`, named by `BB2_FIXOVERVIEW_DATA`) |
 | internal links | a link of a page or a data file leads to no page or to an id the page does not have | `site_links_missing_page`, `site_links_missing_anchor`, `site_links_data` |
 | redirect pages | an `anchorMoves` names a page that is not built, an alias is a page or the alias of two pages | `site_alias_bad_move` |
@@ -522,8 +523,8 @@ the output compared with `tests/site-examples/expect/GROUP/NAME.out`) or
 without an entry, an entry without its block (the example went away or
 changed its number, as when a block is inserted before it) or a block
 listed twice fails the CMake build, so add, renumber or remove the
-entries together with the blocks. A code block in another language, or
-one without a language, is not checked. To check the manifest, from the
+entries together with the blocks. A code block in another language
+is not checked. To check the manifest, from the
 repository root, with the host tool built by the CMake build:
 
 ```

@@ -47,7 +47,7 @@ End
 
 is stored as these bytes (the port's own tokeniser produced them):
 
-```
+```text
 61 24 3D 22 48 65 6C 6C 6F 22 00    a$="Hello"
 DD 81 20 DC 81 28 61 24 2C 32 29 00 Print Left$(a$,2)
 80 02 00                            End
@@ -74,7 +74,7 @@ library, even such basic commands as `Print` and `Left$`.
 has a number, and the token of a command is made from that number and the
 command's position in the library:
 
-```
+```text
 token = $8000 + library number × 128 + position
 ```
 

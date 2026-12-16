@@ -39,14 +39,14 @@ End
 
 **With the original**
 
-```
+```text
 status 0
 stopped 0
 ```
 
 **With the port**
 
-```
+```text
 status 1
 stopped 0
 ```

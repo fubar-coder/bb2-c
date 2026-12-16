@@ -197,7 +197,7 @@ blitz2-compiler compiles a source from the Shell, without the editor and
 without a window. It writes the same executable that CREATE EXECUTABLE
 writes for the source in the editor:
 
-```
+```text
 1> blitz2:blitz2-compiler -s hello.bb -e RAM:hello
 1> RAM:hello
 ```
@@ -218,7 +218,7 @@ other start of blitz2 opens the editor.
 
 ### The options
 
-```
+```text
 blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
 ```
 
@@ -241,7 +241,7 @@ A compile error is printed with the file name, the line and the
 compiler's message, and no executable is written. For a source
 `broken.bb` with a syntax error in its second line:
 
-```
+```text
 1> blitz2:blitz2-compiler -s broken.bb -e RAM:broken
 broken.bb:2: Syntax Error
 ```
@@ -252,7 +252,7 @@ front, if one is set), and its own line. If
 `broken.bb` has `INCLUDE "parts.bb2"` and the third line of `parts.bb2`
 has the syntax error, the message is:
 
-```
+```text
 parts.bb2:3: Syntax Error
 ```
 
@@ -278,7 +278,7 @@ of the warning
 are `w.w=200` and `x.q=w/9`, a division of two whole numbers under a
 Quick destination:
 
-```
+```text
 1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog
 prog.bb:2: warning: Whole division keeps its fraction [divfrac]
 ```
@@ -316,7 +316,7 @@ example:
 A warning that is an error is printed like an error, and nothing is
 compiled; the return code is 10:
 
-```
+```text
 1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog -werr divfrac
 prog.bb:2: Whole division keeps its fraction
 ```

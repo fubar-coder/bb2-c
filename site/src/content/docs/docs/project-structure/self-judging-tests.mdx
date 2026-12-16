@@ -161,7 +161,7 @@ lines, inline tables, multi-line strings, decimal fractions, dates. The
 message names the file, the line and the reason. Some examples, with the path shortened (each message is one
 line; the long ones are wrapped here):
 
-```
+```text
 .../slow-load.test.toml:3: dotted keys are not part of the subset
     (one key per line, tables by their header)
 .../slow-load.test.toml:1: "1.5" is no value of the subset
@@ -808,7 +808,7 @@ With so many files and defaults, it helps to see what a test really
 gets. The test runner prints it, without running anything. After the
 build:
 
-```
+```text
 build/amiga/host/corpus-runner/corpusrun case --env build/amiga/tests/model-env.toml \
     --source tests/bug-orig/libs/stringfunclib-mid-overflow.test.bas --print-config
 ```
@@ -818,7 +818,7 @@ value and the file and line it comes from, the matrix, the assertions
 and deviations, the defaults, the axes and the cells with their side.
 For the example above, shortened:
 
-```
+```text
 test stringfunclib-mid-overflow (tests/bug-orig/libs/stringfunclib-mid-overflow.test.bas)
 files, nearest first:
   .../stringfunclib-mid-overflow.test.toml

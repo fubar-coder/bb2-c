@@ -38,14 +38,14 @@ End
 On a graphics card, with a Workbench of 1680 x 1050 pixels in 24 bit, the
 original prints
 
-```
+```text
 640x512, 8 bits
 FFFFC004
 ```
 
 **With the port**
 
-```
+```text
 1680x1050, 24 bits
 50971302
 ```

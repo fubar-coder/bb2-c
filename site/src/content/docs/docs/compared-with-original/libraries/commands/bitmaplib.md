@@ -92,7 +92,7 @@ End
 
 Compiled with runtime error checking, the original printed
 
-```
+```text
 before
 after, depth 0
 ```

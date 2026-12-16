@@ -42,7 +42,7 @@ The original hangs at its start and prints nothing.
 The program starts. The call of the missing library is never made, and
 the program prints
 
-```
+```text
 start
 end
 ```

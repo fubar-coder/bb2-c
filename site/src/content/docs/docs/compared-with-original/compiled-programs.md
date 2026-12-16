@@ -60,7 +60,7 @@ End
 first adds the result of a separate call; the second calls `Write_` in
 the middle of the calculation. The original prints
 
-```
+```text
 1234
 wrong: not 1234
 ```
@@ -76,7 +76,7 @@ argument in register a3, such as `RawDoFmt_`.
 The compiler saves the values of the calculation before the call and
 restores them after it. The program prints
 
-```
+```text
 1234
 1234
 ```
@@ -116,7 +116,7 @@ End
 An entry of the shape table has 32 bytes, so Shape 1025 lies 32800 bytes
 behind Shape 0. The original prints
 
-```
+```text
 -32736
 ```
 
@@ -126,7 +126,7 @@ When the last object of a maximum lies 32 KB or more behind the start of
 its table, the compiler computes the distance with a 32-bit number. The
 program prints
 
-```
+```text
 32800
 ```
 
@@ -199,7 +199,7 @@ InitPage 0,0,2
 
 The original prints
 
-```
+```text
 x
 ```
 

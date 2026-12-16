@@ -34,7 +34,7 @@ End
 The program loads topaz 9 underlined and reads the style and flags bytes
 of the font object. The original prints
 
-```
+```text
 style 0 flags 1
 ```
 
@@ -42,7 +42,7 @@ style 0 flags 1
 
 The style is set and the flags are 0:
 
-```
+```text
 style 1 flags 0
 ```
 

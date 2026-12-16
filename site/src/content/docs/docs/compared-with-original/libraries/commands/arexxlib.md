@@ -45,14 +45,14 @@ NPrint "func ",GetRexxResult(q,2)=7
 
 **With the original**
 
-```
+```text
 comm []
 func 0
 ```
 
 **With the port**
 
-```
+```text
 comm [sent]
 func -1
 ```
