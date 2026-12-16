@@ -9,7 +9,6 @@
 #include <proto/intuition.h>
 #include "ted.h"
 #include "compui/compui.h"
-#include "progrun.h"
 
 const char deftitname[] = "Blitz Basic 2 Editor V1.0";   /* ted.s:1604 */
 
@@ -118,65 +117,14 @@ void gadget(const struct tedevent *ev)
    showall */
 void extmenu(UWORD code)
 {
-    UWORD ret = (UWORD)-1;
-    WORD line, item = (WORD)(code >> 4);
-    B2STATUS st = B2_OK;
+    UWORD ret;
+    WORD line;
 
     if (!menurout)
         return;                                 /* .skip */
-    /* temporary, until the whole COMPILER menu is TED's (change
-       compiler-ui-to-ted, group 9): the items whose dialogs are TED's
-       already (2 to 7 and 9) and RUN (1) do not go to the compiler's menu,
-       which only compiles for COMPILE AND RUN (0): the run and the debug
-       module are TED's (shared/progrun); the Compiler Options may go on with
-       COMPILE AND RUN or CREATE EXECUTABLE (2) */
-    if (item == 3)
-        st = compopts(&item);
-    switch (item) {
-    case 0:
-        needdbug();
-        break;                                  /* the compile: below */
-    case 1:                                     /* RUN: no compile */
-        progrun_run(tedb2);
-        item = -1;
-        break;
-    case 2:
-        if (createexe(&ret) == B2_NOMEM)
-            st = B2_NOMEM;
-        item = -1;
-        break;
-    case 4:
-        st = createres();
-        item = -1;
-        break;
-    case 5:
-        newtypes();
-        item = -1;
-        break;
-    case 6:
-        st = cliarg();
-        item = -1;
-        break;
-    case 7:
-        st = calc();
-        item = -1;
-        break;
-    case 9:
-        debugmodule();
-        item = -1;
-        break;
-    }
-    /* lsr #4,d6; a5 = firstitem, d7 = numlines: the compiler's menu
-       (b2api.h, the item, the first line and the number of lines; it
-       allocates itself and cleans up, fixed #369); out of memory on the
-       way: TED's alert (D-040) */
-    if (item >= 0
-        && b2_menu(tedb2, (UWORD)item, (struct editem *)firstitem, numlines,
-                   progresscols(), &stopvar, &progrun_dbug, &ret) == B2_NOMEM)
-        st = B2_NOMEM;
-    if (item == 0)
-        progrun_run(tedb2);                     /* nothing after an error */
-    if (st == B2_NOMEM)
+    /* lsr #4,d6; jsr (menurout): the COMPILER menu (compui/compmenu.c); out
+       of memory on the way: TED's alert (D-040) */
+    if (compmenu((WORD)(code >> 4), &ret) == B2_NOMEM)
         doalert();
     findtoke_forget();                          /* NEW: RELOAD ALL LIBS (fileio.h) */
     line = (WORD)ret;

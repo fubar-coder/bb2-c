@@ -38,9 +38,23 @@ BOOL uiinput(WORD *id);
  *         makelong). */
 void uinumber(UBYTE *buf, ULONG v);
 
+/* --------------------------------------------- the COMPILER menu (compmenu.c) */
+
+/** @brief The texts of the COMPILER menu: "COMPILER", then per item its
+ *         text, a 0 and its shortcut character; a 0 ends it. */
+extern const char compmenus[];
+
+/** @brief An item of the COMPILER menu.
+ *  @param item  0 (COMPILE AND RUN) to 9 (LOAD DEBUG MODULE), in the order
+ *               of compmenus
+ *  @param ret   -1, or the line of an error for TED to show
+ *  @return B2_NOMEM if memory ran out on the way: the caller shows the
+ *          alert */
+B2STATUS compmenu(WORD item, UWORD *ret);
+
 /* --------------------------------------------- the STOP window (stopreq.c) */
 
-/** @brief The stop variable of TED's compiles (b2api.h b2_menu). */
+/** @brief The stop variable of TED's compiles (b2api.h b2_compile). */
 extern volatile WORD stopvar;
 
 /** @brief Opens the STOP window of a compile; a message at it sets stopvar.

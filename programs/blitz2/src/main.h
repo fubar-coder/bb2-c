@@ -31,7 +31,7 @@
 #define demo     0
 #define release  (-1)
 #define cripple  0
-#define final    (-1)          /* -1: final version (no PRINT TOKENS menu) */
+#define final    (-1)          /* -1: final version */
 /* DIFF: 210 as in the compiler of the CD (blitz2.s says 195; docs/v2.10) */
 #define blitz2version 210     /* asm: version (renamed: `version` clashes with NDK struct fields) */
 
@@ -203,11 +203,9 @@ extern WORD b2returncode;               /* 1285 */
 extern struct tokimage tokimg;
 static struct token *const tokfirst = (struct token *)&tokimg;
 #define tokens (*tokfirst)
-/* 274 edstruct: b2api.h (b2_toklist, b2_menus, b2_chars), 724 menus: b2_menus */
-
-/* called BY the editor: b2_menu (main.c), b2_loadxtra / b2_savextra
-   (chunk 10), b2api.h.  Dispatch table menuadds (741) is static in
-   main.c. */
+/* 274 edstruct: b2api.h (b2_toklist, b2_chars, b2_loadxtra, b2_savextra);
+   724 menus, 741 menuadds and 1498 menu: the host's (b2api.h has a call per
+   action) */
 
 /* ============================================= object-code templates */
 
@@ -411,8 +409,6 @@ extern ULONG acidlibs;                /* 1776 */
 
 /* ======================================================= routines */
 
-void menu0(void);          /* 1595 compile for running */
-void menu8(void);          /* 1778 reload all libs */
 void docloseed(UWORD c);   /* 1578 CloseEd statement (atokens) */
 void donocli(UWORD c);     /* 1581 NoCli statement (atokens) */
 void flushc(void);         /* 1587 CacheClearU if exec has it (NegSize>=636) */

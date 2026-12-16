@@ -884,38 +884,6 @@ BOOL makemacbuff(void)
     return TRUE;
 }
 
-/* ========================================================= menu3 (debug) */
-
-#if final == 0
-/* blitz2.s:4031 prtname */
-static char prtname[] = "PAR:";
-
-/* blitz2.s:4034 menu3 - print tokens to PRT: (only if final==0) */
-void menu3(void)
-{
-    BPTR fh;
-    struct token *tok;
-    UBYTE *dst, *src;
-
-    fh = Open((STRPTR)prtname, 1006);
-    if (!fh)
-        return;
-    for (tok = &tokens; tok; tok = tok->next) {
-        dst = namebuff;
-        src = (UBYTE *)tok->name;
-        while ((*dst++ = *src++))
-            ;
-        dst[-1] = 10;
-        while ((*dst++ = *src++))
-            ;
-        dst[-1] = 10;
-        *dst++ = 10;
-        Write(fh, namebuff, dst - namebuff);
-    }
-    Close(fh);
-}
-#endif
-
 /* blitz2.s:4074 makelong - put long in d2 into (a0)+ */
 char *makelong(char *buf, ULONG v)
 {

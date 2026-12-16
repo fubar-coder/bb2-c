@@ -138,7 +138,7 @@ BOOL makemacbuff(void);
 
 /* ---------------------------------------------------- menus / residents */
 
-void menu3(void);       /* only assembled if final==0 (debug token print) */
+/* 4034 menu3 (PRINT TOKENS) is assembled only if final==0: not translated */
 void loadres(void);     /* load all residents of resbuff (own error recovery) */
 void freeres(void);     /* reset resident lists, then freeres2 */
 void freeres2(void);    /* UnLoadSeg all resbuff entries */

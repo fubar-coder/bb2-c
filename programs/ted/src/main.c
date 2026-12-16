@@ -299,10 +299,10 @@ static BOOL outside(void)
        pointers mark that there is a compiler, fileopen2 and realsave test
        them) */
     tokens = (struct tokennode *)b2_toklist(tedb2);
-    menitems = (UBYTE *)b2_menus;
+    menitems = (UBYTE *)compmenus;
     loadxtra = (APTR)b2_loadxtra;
     savextra = (APTR)b2_savextra;
-    menurout = (APTR)b2_menu;
+    menurout = (APTR)compmenu;
     cleanup = NULL;             /* blitz2's edstruct has none */
     colon = (UBYTE)b2_chars[0];
     quote = (UBYTE)b2_chars[1];
