@@ -57,4 +57,4 @@ warnings, `ctest --preset host` passes, the named emulator tests pass.
 
 - [x] 10.1 Remove the unused services and Intuition types from `b2host.h`; add the build check (D9) and its test with a broken object; verify both
 - [x] 10.2 Update `docs/architecture.md` (1.2, 3), `docs/structure.md`, `docs/blitz2/deviations.md` and `tests/README.md`; verify no removed name is left in `docs/` outside the description of the original
-- [ ] 10.3 Run `all`, `bug-orig` and `originals` on a clean rebuild; report the sizes and a4 areas of `ted` and `blitz2-compiler` before and after, and the memory test's figures
+- [x] 10.3 Run `all`, `bug-orig` and `originals` on a clean rebuild; report the sizes and a4 areas of `ted` and `blitz2-compiler` before and after, and the memory test's figures
