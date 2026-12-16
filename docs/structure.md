@@ -32,9 +32,10 @@ programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              entries), libent.c (a library's entry table:
                              the words read at a routine's start)
 programs/ted/                the editor, linked with the compiler library into
-                             the program ted (src/: Amiga part and the
-                             services of b2host.h, src/compui/: the
-                             compiler's dialogs, src/core/: OS-free core)
+                             the program ted (src/: Amiga part,
+                             host.c: calls of b2host.h, src/compui/: the
+                             COMPILER menu and the compiler's dialogs,
+                             src/core/: OS-free core)
 programs/defaultdbug/        the debugger module blitz2:defaultdbug (src/:
                              main.c the handlers and the window, src/core/:
                              OS-free core with host tests in tests/host/;
@@ -58,11 +59,12 @@ libs/tests/                  libs_tests: the libraries against their
                              variants/: the test variants, check.cmake
 shared/filereq/              file requester of freqlib and TED (one source,
                              compiled by both with their own options)
-shared/edstub/               a headless editor: the services of b2host.h
+shared/edstub/               a headless editor: the calls of b2host.h
                              without a screen, linked with the compiler
                              (direct: blitz2-compiler; with run.c, which
-                             runs programs, tedstub-c) or loaded by the original compilers
-                             as blitz2:ted (comdata: tedstub)
+                             runs programs, tedstub-c), or the table
+                             comdata, loaded by the original compilers as
+                             blitz2:ted (tedstub)
 shared/progrun/              what the hosts of the compiler that run a program
                              share (TED, tedstub-c): progrun.c, the program's
                              process, !PANIC! and the debug module;

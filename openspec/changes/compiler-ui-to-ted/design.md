@@ -76,6 +76,15 @@ it also takes the source, as `b2_menu` does. `b2_hasresident` says whether
 CREATE RESIDENT has anything to write, so that the host does not ask for a
 name in vain.
 
+As built in 9.1: `b2_compile(h, first, numlines, columns, &stop, &debugger,
+&menuret)` is the compile for running only, so there is no `purpose`;
+`b2_writeexe` has the other one. TED's menu is `compui/compmenu.c`
+(`compmenus`, `compmenu`); `extmenu` keeps what it does with the line and the
+out of memory alert. `edstub_menu` (`shared/edstub/direct.c`) maps the item
+numbers for `tedstub-c`, `blitz2-compiler` calls `edstub_writeexe`. The line
+"run: busy" of the `api` job is `b2_directbegin` now, the first call of a RUN
+that the compiler can refuse. PRINT TOKENS (`menu3`), never built, is gone.
+
 ### D4 What the compiler still calls in the host
 Bound by the linker as today:
 
@@ -96,6 +105,17 @@ and of the work with files (`B2PHASE_END`), and at an error before its
 message, also when no STOP window is open: a host closes the window only if
 it is open. Out of memory is no message; `blitz2-compiler` takes the place
 of the error at this event, while the includes are still open.
+
+As built in 10.1: the requests are named like the events: `host_tokenise`,
+`host_warnsets` (was `msg_warnsets`), `host_incopen`, `host_incread`,
+`host_incline` and `host_incdone` (were `inc_*`), all declared in `b2host.h`.
+The includes are unchanged in what they do: they pass the compiler's node
+(`struct include`), and `blitz2-compiler` (`compargs.c`, `cliinc.c`) still
+reads its fields and ends a compile with `err`; it is the only host that
+includes the compiler's own headers for that. What only the original
+compilers read of an editor (intuition.library, the window's width and port,
+the entries that do nothing) is in `shared/edstub/comdata.c`; the headless
+editor no longer opens intuition.library for the port's compiler.
 
 The screen and console services (`ed_screenclose`, `ed_screenopen2`,
 `ed_openio`, `ed_closeio`, `ActivateWindow`) need no successor: only running
@@ -128,8 +148,7 @@ port is empty, so that a click is not lost. The variable is also cleared when
 the window opens for a pass: as before, a STOP after the last statement of
 the first pass does not stop the second. The exception is
 `shared/progrun/stopexc.h`, used by TED and the headless editor; a compile
-of the headless programs gets NULL. Until group 8 the run in the compiler
-opens and closes the window through `host_run`.
+of the headless programs gets NULL.
 
 ### D6 The buffers question stays inside the compile
 A request in the middle of `compile()`, not a status and a second call.
@@ -147,9 +166,7 @@ a program, so the port's check of #8 moves to a TED script.
 The host switches the mouse pointer back to the normal one and waits for the
 OK of its version requester between `b2_load` and `b2_ready`; `b2_ready` no
 longer does either. The headless programs show no version requester, so the
-two lines about it at the start of their logs are gone. Until group 9
-`extmenu` in TED (`edit.c`) sends the items 3 (Compiler Options) and 6 (CLI
-argument) to TED's dialogs and all others to `b2_menu`.
+two lines about it at the start of their logs are gone.
 
 ### D8 Where the code goes in TED
 `programs/ted/src/compui/`: one file per dialog with its layout and loop,
@@ -161,6 +178,15 @@ NEWTYPES list, the calculator's number bases) moves along.
 After the library is built, its symbols are listed with the toolchain's
 `nm`; a reference to `IntuitionBase` or `GfxBase`, or to an `ed_` service,
 stops the build. A test runs the check on an object that has one.
+
+As built in 10.1: `cmake/check-core-ui.cmake`, a POST_BUILD of `blitz2_core`
+(and of the library with the size check). With link-time optimisation the
+members are slim objects, whose symbols the plain `nm` does not see ("plugin
+needed to handle lto object"); the toolchain's `gcc-nm` reads them with the
+linker plugin, for the glue compiled without it as well. The check refuses a
+listing without them. It sees references to the library bases, which the
+NDK's inline calls use; a base of another name that a source would open
+itself is not found.
 
 ### D10 Running the program belongs to the host
 `b2_program(h, &prog)` fills a structure: start address, length, entry
@@ -181,8 +207,7 @@ As built in 8.3: `progrun_open(stack)`, `progrun_run(h)`, `progrun_close()`
 (`progrun.h`); the hosts implement `run_show`, `run_panic`, `run_hide`,
 `run_openio` and `run_closeio`, bound by the linker. The runner installs the
 exception on the port `run_show` returns, with a variable of its own.
-`b2_create` takes no stack size any more. Until group 9 item 0 of `b2_menu`
-is the compile for running, and `extmenu` runs the program behind it.
+`b2_create` takes no stack size any more.
 
 *Why shared:* the `run=` jobs of the tests must run programs the same way
 as TED. The fixes #25, #42, #338, #1069 and the marker of #24 move along.

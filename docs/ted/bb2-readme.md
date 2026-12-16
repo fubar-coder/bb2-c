@@ -47,7 +47,7 @@ ctest --preset emulator -R ted_ab      # phase 3: TED A/B (tests/ted-ab/), inste
 | Directory | Contents |
 |---|---|
 | `programs/ted/src/core/` | core without AmigaOS headers (also host): `tedtypes.h`, `tedcore.h`, `hooks.h`, `state.h/.c`, per chunk `loadsave`, `lines`, `services`, `fileio`, `tokit`, `lineedit`, `keymap` |
-| `programs/ted/src/` | Amiga part: `ted.h`, `structs.h`, `glue.h`, `glue.c`, `host.c` (the services of `b2host.h`), per chunk `main`, `edit`, `mouse`, `reqs`, `screen`, `input`, `data`, plus `rawkey`, `filereq` (core `shared/filereq/filereq_core.c`, environment `filereq_env.h`) |
+| `programs/ted/src/` | Amiga part: `ted.h`, `structs.h`, `glue.h`, `glue.c`, `host.c` (calls of `b2host.h`), `compui/` (the COMPILER menu and the compiler's dialogs), per chunk `main`, `edit`, `mouse`, `reqs`, `screen`, `input`, `data`, plus `rawkey`, `filereq` (core `shared/filereq/filereq_core.c`, environment `filereq_env.h`) |
 | `programs/ted/tests/host/` | host tests (snitch, `test_*.cpp`; bb2: `test_*.c`), stubs of the hooks, fixture generation |
 | `tests/ted-ab/amiga/` | phase 3: `teddrive` (driver, route D), `teddrivetest` (gate D), `tedprobe` (gate 0), `tdscript.h` (script syntax) |
 | `tests/ted-ab/scripts/` | phase 3: test scripts `*.drv` (teddrive); bb2's gate scripts not taken over |

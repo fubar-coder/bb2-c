@@ -134,7 +134,7 @@ errors (warnings: fix what is reasonable). Never edit another chunk's .c.
   ```
   `errmsg` holds the message (asm: d0 in the direct-mode/quiet path).
 * Dispatch tables live with their dispatcher: `atokens`, `modetable` → 02;
-  `convtable`, `operators` → 06; `cifbras` → 08; `menuadds` → 01.
+  `convtable`, `operators` → 06; `cifbras` → 08; `menuadds` → TED (`compui/compmenu.c`).
 
 ## 7. Code templates (code the compiler copies into the generated program)
 
@@ -156,12 +156,14 @@ errors (warnings: fix what is reasonable). Never edit another chunk's .c.
 
 ## 8. Platform access
 
-* exec/dos/intuition: `#include <proto/exec.h>` etc. and the normal
-  functions (`AllocMem`, `Open`, `ActivateWindow` …). Library bases:
-  `SysBase`, `DOSBase` from libnix; `MathBase`, `IntuitionBase` (asm `maths`,
-  `int`) are defined by chunk 01.
-* Editor (`comdata`) calls: wrappers `ed_*()` declared by chunk 01 in
-  main.h; `doallocmem()` (comdata+88) is declared by its owner chunk.
+* exec/dos: `#include <proto/exec.h>` etc. and the normal functions
+  (`AllocMem`, `Open` …). Library bases: `SysBase`, `DOSBase` from libnix;
+  `MathBase` (asm `maths`) is defined by chunk 01. No call of Intuition or
+  graphics.library: the library has no user interface, and the build checks
+  it (`cmake/check-core-ui.cmake`).
+* In place of the editor's `comdata` calls: the events and requests
+  `host_*()` of `b2host.h`; `doallocmem()` (comdata+88) is declared by its
+  owner chunk.
 * mathffp: `ffpcall(lvo, d0, d1, &ccr)` with raw FFP bit patterns (glue.h);
   never C floating point.
 * Running generated code / calling register-based code:
