@@ -3,7 +3,7 @@
  * the job the command line made, and its warnings (design D4
  * of the change compiler-warnings): -w and -werr change the setting of
  * the source, every warning is printed on the console and counted in the
- * job.  Behind msg_warnsets and host_message of the program (compargs.c).
+ * job.  Behind host_warnsets and host_message of the program (compargs.c).
  */
 #include <string.h>
 #include <dos/dos.h>

@@ -1,48 +1,30 @@
 /*
- * b2host.h - the editor services the compiler library calls, implemented
- * by the host program (design D1 of the change compiler-static-library).
+ * b2host.h - what the compiler library calls in the program that uses it
+ * (the host); the other direction is b2api.h.  The host implements every
+ * call here, the linker binds them; there is no table of functions.
  *
- * The services of the original's comdata table (ted.s comdata, the
- * offsets in the comments) and their data as C functions.  The editor's
- * session (init, main loop, teardown) is not here: the host is the
- * master and runs it itself around the calls of b2api.h (design D1a,
- * D4).  Out of memory is no service: the compiler returns it as a status
- * (b2api.h B2_NOMEM, D-040).  Each program links one implementation:
+ * Two kinds of calls: an event tells the host what happens, a request asks
+ * it for something the compiler goes on with.  The compiler shows nothing
+ * and asks nobody itself (spec compiler/host-interface): the calls take and
+ * give data (of the compiler's own only the node of an include, below), no
+ * type of intuition.library, and the build refuses a library that refers to
+ * intuition.library, graphics.library or a service of an editor
+ * (cmake/check-core-ui.cmake).  Out of memory is no call but
+ * the status B2_NOMEM (b2api.h, D-040).
  *
- *   ted                  programs/ted/src/host.c: TED itself
- *   blitz2-compiler,     shared/edstub (services.c, direct.c): the
- *   tedstub-c            headless editor, with the program's run
- *                        (edstub_main: clirun.c, the job logic of
- *                        tedstub)
+ * The implementations:
  *
- * The binding is made by the linker; there is no table of functions.
- *
- * Three kinds of calls: the events (host_...) tell the host what happens,
- * the requests (host_... with a result) ask it for a decision, the services (ed_...) are the ones of the comdata table the compiler
- * still needs (change compiler-ui-to-ted, design D4, replaces them step by
- * step).
+ *   ted               programs/ted/src/host.c and compui/ (stopreq.c,
+ *                     buffers.c), incmsg_ed.c
+ *   tedstub-c         the headless editor, shared/edstub (services.c,
+ *                     direct.c), incmsg_ed.c
+ *   blitz2-compiler   the headless editor, compargs.c and cliinc.c (the
+ *                     messages, the warnings and the includes)
  */
 #ifndef BLITZ2_B2HOST_H
 #define BLITZ2_B2HOST_H
 
 #include <exec/types.h>
-
-struct Gadget;
-struct Screen;
-struct Window;
-struct IntuitionBase;
-
-/* ================================================ the editor's data */
-
-/** @brief The editor's IntuitionBase (comdata+44), which the compiler
- *         uses as its own; set by the editor's init, before b2_load. */
-extern struct IntuitionBase *IntuitionBase;
-
-/** @brief The editor's screen (comdata+40). */
-struct Screen *ed_screen(void);
-
-/** @brief The editor's window (comdata+80). */
-struct Window *ed_window(void);
 
 /* ================================================ the events */
 
@@ -66,7 +48,7 @@ enum {
  * The compiler shows nothing itself.  An error comes behind its
  * B2PHASE_END, at which the host has closed its STOP window; a compile has at most one
  * and returns the same line in its menuret.  Warnings come only with the
- * setting of the source or of msg_warnsets (parse.h).  Out of memory is no
+ * setting of the source or of host_warnsets.  Out of memory is no
  * message but the status B2_NOMEM, and in direct mode the debugger shows
  * the text.
  *
@@ -91,7 +73,7 @@ enum {
     /** The work is over: a pass has ended at its end, with STOP or with an
         error (host_message follows), or the work with files.  A
         compile of two passes ends twice.  At an error the includes are
-        still open (libcall.h inc_done).  Also without a phase before it:
+        still open (host_incdone).  Also without a phase before it:
         every error ends whatever was going on, an error of b2_eval or of
         loading the residents too.  After the libraries of b2_load it does
         not come: the host ends the start itself. */
@@ -157,47 +139,51 @@ UWORD host_buffers(void);
  */
 BOOL host_stopped(void);
 
-/* ================================================ the services */
-
-/** @brief Closes the editor's screen (comdata-8). */
-void ed_screenclose(void);
-
-/** @brief Opens the editor's screen again (comdata-4). */
-void ed_screenopen2(void);
+/**
+ * @brief Request: tokenise a line in place, as the editor does with a line of
+ *        the source (ted.s:2636 tokone).
+ *
+ * For a line of direct mode (b2api.h b2_direct); in the program's task.
+ *
+ * @param line  the text with its NUL
+ */
+void host_tokenise(UBYTE *line);
 
 /**
- * @brief The editor's file requester (comdata+24).
- * @param path   the directory, changed by the user
- * @param name   the file name, changed by the user
- * @param title  the requester's title
- * @return the full name chosen, NULL for cancel
+ * @brief Request: may change the warnings of the source's setting, e.g. by
+ *        a command line.
+ *
+ * Asked at every warning; a host without a setting of its own leaves both as
+ * they are.
+ *
+ * @param enabled  the warnings reported, a bit per number (parse.h W_*)
+ * @param errors   those that are errors; without effect for a disabled one
  */
-char *ed_ezfreq(char *path, char *name, const char *title);
+void host_warnsets(ULONG *enabled, ULONG *errors);
 
-/** @brief Redraws n gadgets of the requester from g on (comdata+28). */
-void ed_refgads(struct Gadget *g, WORD n);
+/* ---- the includes: the lines of an INCLUDE come from its file, unless the
+   host has them.  The compiler's struct include (structs.h) names the
+   include in all four calls; they nest, the last one opened is closed
+   first.  A host without interest does nothing and returns FALSE. */
+struct include;
 
 /**
- * @brief Activates the string gadget g of the requester (comdata+68).
- * @return ActivateGadget's result (0: failed)
+ * @brief Event: an include is open (blitz2.s:12818 doinc2), nothing read yet;
+ *        its name is in namebuff.  It may end the compile with err (parse.h).
  */
-ULONG ed_actgad(struct Gadget *g);
+void host_incopen(struct include *inc);
 
-/** @brief Tokenises one line in place (comdata+56). */
-void ed_tokone(UBYTE *line);
+/**
+ * @brief Request: up to len bytes of the include's tokenised lines into dst.
+ * @param got  the bytes; 0 at the end, -1 for an error
+ * @return FALSE: not given, the compiler reads the file
+ */
+BOOL host_incread(struct include *inc, UBYTE *dst, LONG len, LONG *got);
 
-/** @brief Tokenises every line of the source (comdata+20). */
-void ed_tokall(void);
+/** @brief Event: the compiler goes on with the next line of the include. */
+void host_incline(struct include *inc);
 
-/** @brief Detokenises every line of the source (comdata+16). */
-void ed_detokallz(void);
-
-/** @brief Opens the window of the program's input and output
- *         (comdata+60). */
-void ed_openio(void);
-
-/** @brief Closes the window of the program's input and output
- *         (comdata+64). */
-void ed_closeio(void);
+/** @brief Event: the include is closed, at its end or after an error. */
+void host_incdone(struct include *inc);
 
 #endif

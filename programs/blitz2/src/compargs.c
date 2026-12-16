@@ -74,7 +74,7 @@ int cli_args(int argc, char **argv)
 
 /* -w and -werr change the setting of the source (design D4 of the change
    compiler-warnings) */
-void msg_warnsets(ULONG *enabled, ULONG *errors)
+void host_warnsets(ULONG *enabled, ULONG *errors)
 {
     cli_warnsets(&job, enabled, errors);
 }
@@ -103,7 +103,7 @@ void host_message(UWORD kind, const char *text, const char *detail, WORD line)
    its contents (xtra_detect of its first INCLEN bytes, as a source):
    only TED's tokenised form and BB22's are read as they are, any other
    file is tokenised first.  The file position is the start again. */
-void inc_open(struct include *inc)
+void host_incopen(struct include *inc)
 {
     LONG got;
     int type;

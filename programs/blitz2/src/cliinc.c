@@ -4,12 +4,12 @@
  * includes of text.  The original keeps no line count per include
  * (blitz2.s:2044 nextline counts only the main source's lines), so its
  * messages name the line of the INCLUDE in the main source; a run counts
- * the lines readinc takes of every open include (inc_read,
- * inc_line and inc_done, defined here) and places a message at the
+ * the lines readinc takes of every open include (host_incread,
+ * host_incline and host_incdone, defined here) and places a message at the
  * innermost include's name and line (cli_incplace, cli_errplace).
  * readinc takes only tokenised lines; an include of text is tokenised by
  * the run first (cli_inctext, the job's tokfile).  The program's
- * inc_open (compargs.c) takes the slot of an include (cli_incopen) and
+ * host_incopen (compargs.c) takes the slot of an include (cli_incopen) and
  * decides whether it is text.  Nothing without a job: includes are read
  * as blitz2 reads them.
  */
@@ -53,7 +53,7 @@ void cli_incopen(struct include *inc)
 
 /* the run tokenises a text include first, as TED loads a source, with the
    program's token list (job tokfile); readinc then reads those lines
-   (inc_read) instead of the file.  An error stops the compile. */
+   (host_incread) instead of the file.  An error stops the compile. */
 void cli_inctext(struct include *inc, const char *name)
 {
     static char msg[] = "Can't read include";
@@ -73,7 +73,7 @@ void cli_inctext(struct include *inc, const char *name)
 }
 
 /* the tokenised lines of a text include, else the file (not handled) */
-BOOL inc_read(struct include *inc, UBYTE *dst, LONG len, LONG *got)
+BOOL host_incread(struct include *inc, UBYTE *dst, LONG len, LONG *got)
 {
     ULONG n;
     int i = incslot(inc);
@@ -89,7 +89,7 @@ BOOL inc_read(struct include *inc, UBYTE *dst, LONG len, LONG *got)
     return TRUE;
 }
 
-void inc_line(struct include *inc)
+void host_incline(struct include *inc)
 {
     int i = incslot(inc);
 
@@ -98,7 +98,7 @@ void inc_line(struct include *inc)
 }
 
 /* its tokenised lines go */
-void inc_done(struct include *inc)
+void host_incdone(struct include *inc)
 {
     int i;
 

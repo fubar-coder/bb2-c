@@ -498,7 +498,7 @@ BOOL b2_directbegin(struct b2 *h);
 /** @brief A line of direct mode (b2_direct). */
 struct b2direct {
     UBYTE *line;                        /* the text with its NUL; tokenised in
-                                           place (b2host.h ed_tokone) */
+                                           place (b2host.h host_tokenise) */
     APTR locals, globals;               /* the variables of the procedure the
                                            program is in, as debuglib gives
                                            them; both NULL: the main program */

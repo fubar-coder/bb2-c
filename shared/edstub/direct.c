@@ -13,7 +13,6 @@
 #include <setjmp.h>
 #include <string.h>
 #include <exec/types.h>
-#include <intuition/intuition.h>
 #include <proto/dos.h>
 #include "b2api.h"
 #include "edstub.h"
@@ -154,22 +153,16 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
 /* ---------------------------------------------------------------------
  * the compiler's calls
  * ------------------------------------------------------------------- */
-/* the width of the progress bar, as TED computes it */
-static UWORD columns(void)
-{
-    return (UWORD)(((UWORD)ed_window()->Width >> 3) - 7);
-}
-
 WORD edstub_writeexe(char *name, APTR first, UWORD numlines)
 {
     UWORD ret;
 
-    nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, columns(), NULL, &ret));
+    nomem(b2_writeexe(b2h, name, (struct editem *)first, numlines, EDSTUB_COLUMNS, NULL, &ret));
     return (WORD)ret;
 }
 
 /* the items of TED's COMPILER menu (compmenu.c) without its dialogs: the
-   file names are the answers of the program's hook (ed_ezfreq, with the
+   file names are the answers of the program's hook (edstub_ezfreq, with the
    titles of the requesters); the run and the debug module are the
    runner's.  Nothing for the items that are only a dialog (3, 5, 6, 7) */
 WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
@@ -183,7 +176,7 @@ WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
     case 0:                             /* COMPILE AND RUN */
         if (runner->wantdbug(b2h))
             runner->loaddbug(NULL);
-        st = b2_compile(b2h, (struct editem *)first, numlines, columns(), NULL,
+        st = b2_compile(b2h, (struct editem *)first, numlines, EDSTUB_COLUMNS, NULL,
                         runner->dbug, &ret);
         runner->run(b2h);               /* nothing after an error */
         nomem(st);
@@ -192,20 +185,20 @@ WORD edstub_menu(UWORD item, APTR first, UWORD numlines)
         runner->run(b2h);
         break;
     case 2:                             /* CREATE EXECUTABLE */
-        name = ed_ezfreq(NULL, NULL, "Name of Executable to create");
+        name = edstub_ezfreq("Name of Executable to create");
         if (name)
             return edstub_writeexe(name, first, numlines);
         break;
     case 4:                             /* CREATE RESIDENT */
         if (b2_hasresident(b2h)
-            && (name = ed_ezfreq(NULL, NULL, "Name of Resident File to Create")))
+            && (name = edstub_ezfreq("Name of Resident File to Create")))
             nomem(b2_writeresident(b2h, name));
         break;
     case 8:                             /* RELOAD ALL LIBS */
         nomem(b2_reloadlibs(b2h));
         break;
     case 9:                             /* LOAD DEBUG MODULE */
-        if (!(name = ed_ezfreq(NULL, NULL, "Debug module to load")))
+        if (!(name = edstub_ezfreq("Debug module to load")))
             break;
         host_phase(B2PHASE_LOADING);    /* the pointer, as TED's */
         ok = runner->loaddbug(name);

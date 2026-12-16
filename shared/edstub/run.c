@@ -22,10 +22,8 @@ int prog_session(ULONG stack, char *file)
    program's hook (edstub_getinput2_hook: the job run= with PANIC) */
 struct MsgPort *run_show(BOOL closeed)
 {
-    if (closeed) {
-        ed_screenclose();
+    if (closeed)                        /* there is no screen to close */
         return NULL;
-    }
     edstub_openreq("***** EXECUTING *****");
     return edstub_req_port();
 }
@@ -43,18 +41,16 @@ BOOL run_panic(void)
 
 void run_hide(BOOL closeed)
 {
-    if (closeed)
-        ed_screenopen2();
-    else
+    if (!closeed)
         edstub_closereq();
 }
 
 void run_openio(void)
 {
-    ed_openio();
+    edstub_openio();
 }
 
 void run_closeio(void)
 {
-    ed_closeio();
+    edstub_closeio();
 }

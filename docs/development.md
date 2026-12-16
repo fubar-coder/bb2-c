@@ -461,6 +461,18 @@ again):
   (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
   `corpus_helpers_checklink_broken` with the map of reqtrap linked without
   libgcc).
+* the compiler library `blitz2_core` (and the one with the size check) after
+  it is built (POST_BUILD, in `blitz2_core_library`):
+  `cmake/check-core-ui.cmake` lists its undefined symbols with the
+  toolchain's `gcc-nm` - a reference to `IntuitionBase`, `GfxBase` or a
+  service of an editor (`ed_...`) stops the build and is named with its
+  member: the library has no user interface (change `compiler-ui-to-ted`;
+  what it calls in its host is named `host_...`, `b2host.h`). The members
+  are compiled for link-time optimisation, so their symbols are only in the
+  LTO data, which `gcc-nm` reads with the linker plugin; a listing without
+  them is refused. ctest `blitz2_coreui_broken_*` and `blitz2_coreui_fails`
+  with an object that has the three references, `blitz2_coreui_plain_nm`
+  with the plain `nm`.
 * the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
   after every link of `ted` (TED and the compiler share one area) and of
   `blitz2-compiler`, each its own, at most 65,534 bytes less a reserve of 4 KB

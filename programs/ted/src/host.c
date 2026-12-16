@@ -1,31 +1,16 @@
 /*
- * host.c - TED's services for the compiler: the implementation of
- * b2host.h (programs/blitz2/src) in the editor, linked with the compiler
- * library into one program (design D1 of the change compiler-static-library).
+ * host.c - TED as the host of the compiler: calls of b2host.h
+ * (programs/blitz2/src), linked with the compiler library into one program.
  *
- * The services of the original's comdata table (ted.s:6027 mydata, the
- * offsets in the comments) as C calls of TED's routines; their results
- * are what the register entries returned to blitz2 (docs/ted/comdata.md).
- * The editor's session, the master of the compiler (prog_session), is in
- * main.c; out of memory is no service (b2api.h B2_NOMEM, D-040).
+ * Those with a window are in compui/ (stopreq.c host_stopped, buffers.c
+ * host_buffers), the messages and the includes in incmsg_ed.c
+ * (programs/blitz2/src).  The places of the original's comdata table
+ * (ted.s:6027 mydata) in the comments: docs/ted/comdata.md.  The editor's
+ * session, the master of the compiler (prog_session), is in main.c.
  */
 #include "ted.h"
 #include "compui/compui.h"
 #include "progmain.h"
-
-/* ================================================ the editor's data */
-
-/* comdata+40 myscreen */
-struct Screen *ed_screen(void)
-{
-    return myscreen;
-}
-
-/* comdata+80 mywindow2 */
-struct Window *ed_window(void)
-{
-    return mywindow2;
-}
 
 /* ================================================ the events */
 
@@ -57,64 +42,10 @@ void host_progress(UWORD bar, UWORD column)
     progress(bar, column);
 }
 
-/* ================================================ the services */
-
-/* comdata-8 screenclose */
-void ed_screenclose(void)
-{
-    screenclose();
-}
-
-/* comdata-4 screenopen2 */
-void ed_screenopen2(void)
-{
-    screenopen2();
-}
-
-/* comdata+24 ezfreq: the full name, NULL for cancel */
-char *ed_ezfreq(char *path, char *name, const char *title)
-{
-    return (char *)ezfreq(path, name, title);
-}
-
-/* comdata+28 refgads */
-void ed_refgads(struct Gadget *g, WORD n)
-{
-    refgads(g, (LONG)n);
-}
-
-/* comdata+68 actgad */
-ULONG ed_actgad(struct Gadget *g)
-{
-    return actgad(g);
-}
+/* ================================================ the requests */
 
 /* comdata+56 tokone */
-void ed_tokone(UBYTE *line)
+void host_tokenise(UBYTE *line)
 {
     tokone(line);
-}
-
-/* comdata+20 tokall */
-void ed_tokall(void)
-{
-    tokall();
-}
-
-/* comdata+16 detokallz */
-void ed_detokallz(void)
-{
-    detokallz();
-}
-
-/* comdata+60 openio */
-void ed_openio(void)
-{
-    openio();
-}
-
-/* comdata+64 closeio */
-void ed_closeio(void)
-{
-    closeio();
 }

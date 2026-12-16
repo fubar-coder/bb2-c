@@ -1,16 +1,15 @@
 /*
- * incmsg_ed.c - the host program's includes, errors and warnings in the
- * editor (libcall.h, parse.h, b2host.h): the messages (the editor's setting
- * of the warnings, the editor's requester) and the includes (read as blitz2.s reads them: no
- * line count per include, an include of text is not tokenised).  Linked
- * by TED and tedstub-c; blitz2-compiler has those of its command line
- * (compargs.c, cliinc.c).
+ * incmsg_ed.c - the messages, the warnings and the includes of b2host.h in
+ * the editor: its requester, the setting of the source, and the includes as
+ * blitz2.s reads them (no line count per include, an include of text is not
+ * tokenised).  Linked by TED and tedstub-c; blitz2-compiler has those of its
+ * command line (compargs.c, cliinc.c).
  */
 #include <string.h>
-#include "blitz2.h"
+#include "b2host.h"
 #include "progmain.h"
 
-void msg_warnsets(ULONG *enabled, ULONG *errors)
+void host_warnsets(ULONG *enabled, ULONG *errors)
 {
 }
 
@@ -36,19 +35,19 @@ void host_message(UWORD kind, const char *text, const char *detail, WORD line)
         showwarning(text);
 }
 
-void inc_open(struct include *inc)
+void host_incopen(struct include *inc)
 {
 }
 
-BOOL inc_read(struct include *inc, UBYTE *dst, LONG len, LONG *got)
+BOOL host_incread(struct include *inc, UBYTE *dst, LONG len, LONG *got)
 {
     return FALSE;
 }
 
-void inc_line(struct include *inc)
+void host_incline(struct include *inc)
 {
 }
 
-void inc_done(struct include *inc)
+void host_incdone(struct include *inc)
 {
 }
