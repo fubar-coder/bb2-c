@@ -15,7 +15,7 @@
  *   - the handlers, in the program's task (debuglib calls them): the state
  *     handler (assembler, supervisor mode, every statement: the history
  *     ring, the stop word, the level), the super/user error handlers, the
- *     wait handler (waits while stopped, one frame at a time; returns when
+ *     wait handler (sleeps while stopped until the UI wakes it; returns when
  *     a flag of debuglib's state block is set, design D3), the eval
  *     handler and the cleanup; they put events into a queue and Signal the
  *     UI process;
@@ -88,6 +88,7 @@ static volatile UBYTE status = ST_RUN;
 static volatile UWORD steps;
 static volatile UBYTE atstop;
 static const struct dbg_rec *volatile stoprec;
+static struct Task *volatile sleeper;   /* the program's task in sleepon() */
 
 /* the queue of events from the program's task to the UI */
 enum { EV_LINE, EV_USER, EV_SUPER, EV_EVAL, EV_END };
@@ -278,6 +279,32 @@ void dbg_eval_c(const char *t)
     post(EV_EVAL, 0, 0, t);
 }
 
+/* the program's task sleeps until the UI has been through a pass of its
+   loop (wakeup).  Called in Forbid, right after the test of what it waits
+   for: Wait lets the other tasks run, so no change is lost.  The signal is
+   exec's SIGF_SINGLE (the module owns no signal bit of this task), sent
+   only while the task is in this Wait, so no semaphore sees it.  Not
+   WaitTOF (#1422): with the Workbench on a graphics card the UI got only
+   about one drawing step per frame done while the program called it */
+static void sleepon(void)
+{
+    sleeper = FindTask(0);
+    SetSignal(0, SIGF_SINGLE);
+    Wait(SIGF_SINGLE);
+}
+
+/* the UI's side, at the end of every pass of its loops: after the window's
+   messages too, so a traced program cannot keep the UI from them */
+static void wakeup(void)
+{
+    Forbid();
+    if (sleeper) {
+        Signal(sleeper, SIGF_SINGLE);
+        sleeper = 0;
+    }
+    Permit();
+}
+
 /* the wait handler: called by debuglib's handleflags after the flags were
    served, at every statement the state handler stopped and after a stop
    with a message.  Tracing: the line is shown, then on.  Stopped: the line
@@ -291,8 +318,10 @@ void dbg_wait_c(void)
     if (status == ST_TRACE) {
         ULONG seq = post(EV_LINE, rec, 0, 0);
 
+        Forbid();
         while (evdrawn != seq && status == ST_TRACE && !dbgflags[0])
-            WaitTOF();
+            sleepon();
+        Permit();
         return;
     }
     if (status != ST_STOP)
@@ -302,24 +331,20 @@ void dbg_wait_c(void)
         stoprec = rec;
         post(EV_LINE, rec, 0, 0);
     }
-    for (;;) {
-        if (dbgflags[0])
-            return;                     /* served, then here again */
-        Forbid();
+    Forbid();
+    while (!dbgflags[0]) {              /* a flag: served, then here again */
         if (steps) {
             steps--;
             atstop = 0;
-            Permit();
-            return;
+            break;
         }
         if (status != ST_STOP) {
             atstop = 0;
-            Permit();
-            return;
+            break;
         }
-        Permit();
-        WaitTOF();
+        sleepon();
     }
+    Permit();
 }
 
 /* the end of the program (dhandlerlib's finit, the program's task) */
@@ -821,6 +846,7 @@ static int ask(const char *title, char *buf, int *end)
             else if (class == IDCMP_CLOSEWINDOW)
                 done = 1;
         }
+        wakeup();                       /* a traced program goes on */
     }
     CloseWindow(iw);
     return ok && buf[0];
@@ -1006,6 +1032,7 @@ static void resetstate(void)
     steps = 0;
     atstop = 0;
     stoprec = 0;
+    sleeper = 0;
     evhead = evn = 0;
     evseq = evdrawn = 0;
     win = 0;
@@ -1075,6 +1102,7 @@ void dbg_main(void)
             quitting = 1;
             dbg_call(ltable[L_DOQUIT], 0, 0);
         }
+        wakeup();
     }
     tclose();
     closewin();
