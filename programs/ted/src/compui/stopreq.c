@@ -78,7 +78,9 @@ void openstop(ULONG wake)
 }
 
 /* blitz2.s:2469 endstop.  DIFF: the exception goes before the window, whose
-   port and signal it uses */
+   port and signal it uses; stopvar is cleared behind it, so that a message
+   behind the last statement of a pass does not have host_stopped look at a
+   window that is closed */
 void closestop(void)
 {
     if (!stopopen)
@@ -86,6 +88,7 @@ void closestop(void)
     stopexc_off();
     closereq();
     stopopen = FALSE;
+    stopvar = 0;
 }
 
 /* blitz2.s:2828 chkrealstop.  DIFF: a click must not be lost: stopit is
