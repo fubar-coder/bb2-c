@@ -87,15 +87,23 @@ record; `compile.c` `debugstuff`).
   Program") stop the program and queue the message.
 * The **wait handler** (after the flags are served, in the program's
   task): while tracing it queues the line and waits until it is drawn;
-  while stopped it queues the line once per stop and waits one frame at a
-  time until STP, OVR, TRC, RUN or a flag of `debuglib` (EVL, EXC, SKP, the
-  end), which `handleflags` serves before it calls the wait handler again:
-  so a request is served while the program stays stopped.
+  while stopped it queues the line once per stop and waits until STP, OVR,
+  TRC, RUN or a flag of `debuglib` (EVL, EXC, SKP, the end), which
+  `handleflags` serves before it calls the wait handler again: so a
+  request is served while the program stays stopped. It sleeps on
+  `SIGF_SINGLE`, which the UI process sends in every pass of its loops
+  (at the latest with the timer, every 250 ms) if `exec` still has the
+  task among the waiting ones (`!PANIC!` removes it), not with
+  `WaitTOF`: with the Workbench on a graphics card the window then got
+  only about one drawing step per frame done (#1422).
 * The **eval handler** queues the output of EVL/EXC; the **cleanup**
   handler queues the end.
 
 The UI process waits on its window, the queue's signal and a timer (the
-front screen check, at a stop only). The window's text model
+front screen check, at a stop only). It runs at priority 1, above the
+program: otherwise a running program that calls `WaitTOF` in its loop
+(`VWait`) slows its drawing down on a graphics card in the same way
+(#1422). The window's text model
 (`src/dbgmodel.h`) is in `Window->UserData`; the test drivers read it
 (`teddrive` `dbgtext`, `memdrv` `dbgtext`).
 
@@ -126,6 +134,6 @@ is needed to go on.
   EVL and EXC wait until it does.
 * A program in Blitz mode: the window cannot be used while it runs; at a
   stop `debuglib` switches to Amiga mode first.
-* TRC draws every statement: about one frame per statement.
+* TRC draws every statement: the program runs as fast as the window is drawn.
 * The source file name and a line number are not shown (the record has
   neither); a line of an included file is shown as its `Include` line.
