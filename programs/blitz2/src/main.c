@@ -477,8 +477,9 @@ WORD b2_destroy(struct b2 *h)
    after them; 29,028 and 26,212 without link-time optimisation,
    BLITZ2_LTO), the coverage build (amiga-cov, without it) about 30 %
    more; the shell's default stack is 4000 bytes.  COMPILERSTACK is
-   32 KB (2026-12-06: no fetched real source needs more, the deepest
-   stack check of 1,648 sources is 6,768 bytes), so the stack check below
+   32 KB and 336 bytes (2026-12-06: no fetched real source needs more,
+   the deepest stack check of 1,648 sources is 6,768 bytes), so the stack
+   check below
    (#1267) refuses above 29,152 bytes (COMPILERSTACK less STACKRESERVE):
    the limits together with the typing pass of a long sum inside them
    need up to about 61 KB; 31 nested calls around 32 parentheses (within
@@ -492,19 +493,20 @@ WORD b2_destroy(struct b2 *h)
    stack size handed to the compiled programs (the host's, progrun_open) stays the one
    of the start.  The coverage configuration (BLITZ2_COVERAGE, preset
    amiga-cov: the hook call of every function, without link-time
-   optimisation) has 42 KB, so that its compilers take or refuse an
-   expression where the normal build's do (#1307; measured with the data
+   optimisation) has 42 KB and 336 bytes, so that its compilers take or
+   refuse an expression where the normal build's do (#1307; measured with the data
    sources of tests/blitz2/expr-stack.test and expr-limits.test, sizes in
-   steps of 1 KB): from 40 KB 31 nested calls around 32 parentheses and
+   steps of 1 KB, with a reserve 336 bytes smaller): from 40 KB 31 nested
+   calls around 32 parentheses and
    32 parentheses around 30 calls around a sum of 64 constants compile,
    up to 43 KB 32 times "-(" around 15 calls around a sum of 64
    constants still ends with "Expression too Complex" (39 KB refuse the
    first two, 44 KB compile the third; 32 KB refused 64 times "-(" with
    "Expression too Complex" as well). */
 #if BLITZ2_COVERAGE
-#define COMPILERSTACK 43008
+#define COMPILERSTACK 43344
 #else
-#define COMPILERSTACK 32768
+#define COMPILERSTACK 33104
 #endif
 /* what the startup code may have used of a CLI command's stack before
    main (an estimate; only for a start stack of COMPILERSTACK or more on
@@ -528,30 +530,25 @@ struct runon {
    LTRANS partitions of blitz2;
    a frame counts its .su value plus 4 for the return address):
    * from a check to the entry of err, the deepest path that meets no
-     further check (or a failing one: stackover, conmemerr): 960 bytes,
-     p5apply, p5bin, p5qmod, domylib, qtof2, the library routine used
-     (makelsub3/tokejsr, uselib/findtoke), findlib, err; the recursions
-     of a library using a library (uselib, tokuse, tokejsr) counted three
-     levels deep each (an estimate; each level more adds about 270
-     bytes).  The deepest path without err: 972 bytes, the same path to
-     findlib's hexascii;
+     further check (or a failing one: stackover, conmemerr): 1,464 bytes,
+     p5bin, p5qmod, domylib, qtof2, makelsub3, uselib, findtoke and on to
+     the library's code read from its file, libcodew to liberr; the
+     recursions of a library using a library (makelsub3, uselib) counted
+     three levels deep each (an estimate; 1,112 bytes with two).  The
+     deepest path without err: 1,492 bytes, the same path to
+     libfilestat;
    * err's own path with TED's error requester and its OS calls
-     (OpenWindow, the input loop, CloseWindow), measured: 2,144 bytes
+     (OpenWindow, the input loop, CloseWindow), measured: 1,972 bytes
      from err's entry (A1200, Kickstart 3.1, TED-C; the stack filled with
-     a pattern; a syntax error and an error of this check deep in an
-     expression alike).  A command-line run's error message needs less;
+     a pattern).  A command-line run's error message needs less;
    * 512 bytes for what was not measured: other Kickstarts and graphics
      (OS 1.3, 2.04, 3.2, RTG), and exec's own needs on the paths without
      err (AllocMem of exprtree_getblock).
-   960 + 2,144 + 512 = 3,616.  Measured again on 2026-12-16 in the same
-   way: the deepest path to err 1,468 bytes (p5bin, p5qmod, domylib, qtof2,
-   makelsub3, uselib, findtoke and on to the library's code read from its
-   file, libcodew to liberr; three levels of both recursions, 1,116 with
-   two), err's own path 1,972 bytes: 3,440 together, the reserve holds them
-   and 176 bytes more.  In direct mode err shows nothing (dirmode):
-   972 + 256 (exec, err's own frames) rounded up to 1,280. */
-#define STACKRESERVE 3616
-#define STACKRESERVEDIR 1280
+   1,464 + 1,972 + 512 = 3,948, rounded up to 3,952.  In direct mode err
+   shows nothing (dirmode): the path to err + 256 (exec, err's own frames)
+   rounded up to 1,728. */
+#define STACKRESERVE 3952
+#define STACKRESERVEDIR 1728
 unsigned long stacklimit;
 
 /* the limit of the stack in use, the current task's (tc_SPLower; on the
