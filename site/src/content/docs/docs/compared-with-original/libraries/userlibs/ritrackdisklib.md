@@ -26,7 +26,7 @@ name opened that device again, even when the `OpenDisk` with the name
 had failed. This program tries a device that does not exist and then
 opens DF0: as usual:
 
-```
+```basic
 NPrint OpenDisk(0,"nosuch.device")
 NPrint OpenDisk(0)
 NPrint CloseDisk(0)
@@ -74,7 +74,7 @@ every request, whether the motor is on or off, so `DiskMotor` returned -1
 at all times. This program follows the motor of DF1: through the
 library's commands:
 
-```
+```basic
 DEFTYPE .l
 rb=AllocMem_(512,$10002)
 r=OpenDisk(1)

@@ -23,7 +23,7 @@ wrong on that day.
 
 **What happened**
 
-```
+```basic
 NPrint Date$(1095)
 NPrint Date$(1096)
 NPrint Date$(1097)

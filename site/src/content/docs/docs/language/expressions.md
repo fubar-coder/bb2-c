@@ -124,7 +124,7 @@ A comparison gives -1 for true and 0 for false, and `If`, `While` and
 value with all bits set, the bitwise operators `AND`, `OR`, `EOR` and
 `NOT` also work as the logical ones: `2=2 AND 5=6` is 0, `NOT 0` is -1.
 
-```
+```basic
 NPrint 2=2           ; -1
 NPrint 2=2 AND 5=6   ; 0
 If a>0 AND a<10 Then NPrint "a digit"
@@ -145,7 +145,7 @@ with it: `"ab"<"abc"` is true.
 that label. They are mostly used with `Peek`, `Poke`, the AmigaOS calls
 and the inline assembler:
 
-```
+```basic
 v.l=5
 NPrint Peek.l(&v)      ; 5
 ```

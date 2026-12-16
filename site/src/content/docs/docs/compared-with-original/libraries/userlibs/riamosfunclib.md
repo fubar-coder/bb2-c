@@ -26,7 +26,7 @@ argument returns the number of banks as well.
 library's new table of banks instead of the number. This program sets 60
 banks and tests the result:
 
-```
+```basic
 DEFTYPE .l
 s=BankLimit(60)
 If s=60 Then NPrint "result 60" Else NPrint "result not the limit"
@@ -70,7 +70,7 @@ worked; a program that compared the result with -1 never found the
 volume. This program asks for `RAM`, which is always there, and for a
 name that is not:
 
-```
+```basic
 DEFTYPE .l
 v$="RAM"
 r=FindVolume(&v$)

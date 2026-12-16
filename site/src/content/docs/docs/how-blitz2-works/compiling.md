@@ -20,7 +20,7 @@ write libraries.
 
 Take this program:
 
-```
+```basic
 a$="Hello"
 Print Left$(a$,2)
 End

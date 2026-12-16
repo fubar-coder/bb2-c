@@ -21,7 +21,7 @@ ended in the 0 byte that ends the phonemes in memory, and text added
 after it came after that 0. This program prints the length and the last
 character of the result, and of the result with an `x` added:
 
-```
+```basic
 t$=Translate$("hello")
 NPrint "len ",Len(t$)," last ",Asc(Right$(t$,1))
 u$=Translate$("hello")+"x"

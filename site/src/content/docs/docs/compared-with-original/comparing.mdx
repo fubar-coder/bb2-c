@@ -155,7 +155,7 @@ after the bug, for example `libs/stringfunclib-mid-overflow.bas` and
 `stringfunclib-mid-overflow.expect`. The program, with a comment that
 says what is wrong and what is right:
 
-```
+```basic
 ; stringfunclib-mid-overflow (#286) - Mid$(s$,start,len) compares
 ; start-1+len with the length of the string signed after the addition:
 ; with len = $7FFFFFFF the sum overflows, counts as "fits", and the result
@@ -218,7 +218,7 @@ the expectation describes the wrong behaviour.
 The change that fixes the bug adds one line to the program's header,
 with the number of the bug's issue:
 
-```
+```basic
 ; @fixed #286
 ```
 

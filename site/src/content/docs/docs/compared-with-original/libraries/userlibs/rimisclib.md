@@ -31,7 +31,7 @@ the line. `"a""b" c` gave the one word `a"b c` instead of `a"b` and then
 
 The program puts the line `"a""b" c` into memory and reads three words:
 
-```
+```basic
 DEFTYPE .l
 b=AllocMem_(64,$10001)
 If b=0 Then NPrint "no memory" : End
@@ -154,7 +154,7 @@ written over the code of the library behind it, the code of
 showed its requester, and a `WorkbenchHere` afterwards ran into the
 overwritten code and could crash the program:
 
-```
+```basic
 EZRequest "BO","x","OK",q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q
 ```
 

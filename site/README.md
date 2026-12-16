@@ -512,8 +512,9 @@ in the data of the library pages (`data/`), is compiled by the tests, and
 run where it can be. It is highlighted with the site's Blitz Basic
 grammar (`src/lib/grammar.mjs`: the commands, objects and AmigaOS calls
 of `data/libraries`, the keywords of `data/compiler/blitz2.json`); a
-` ```basic ` block (a fragment that does not compile alone) is
-highlighted the same way and not checked. The manifest
+` ```basic ` block (a fragment that does not compile alone, or an
+example that the tests do not check) is highlighted the same way and not
+checked. The manifest
 `tests/site-examples/examples.txt` lists each block once, by its file
 and its number in that file (counted from 1): `run` (compiled and run,
 the output compared with `tests/site-examples/expect/GROUP/NAME.out`) or

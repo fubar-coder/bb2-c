@@ -42,7 +42,7 @@ of unit 0 of cd.device, as the guide describes. This program opens the
 emulator's SCSI device first with and then without the flag, then
 cd.device:
 
-```
+```basic
 DEFTYPE .l
 r=OpenCD("uaescsi.device",0,-1)
 NPrint "open scsi ",r

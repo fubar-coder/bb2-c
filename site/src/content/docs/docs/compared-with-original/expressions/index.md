@@ -52,7 +52,7 @@ original compiled as "not equal", without any message.
 
 **What happened**
 
-```
+```basic
 a=1:b=2:NPrint a=<b
 a=2:b=2:NPrint a=<b
 a=3:b=2:NPrint a=<b
@@ -109,7 +109,7 @@ number that ends in a decimal point, and an exponent after a fraction of
 
 **What happened**
 
-```
+```basic
 a.f=1.
 NPrint a
 b.f=2.+1
@@ -119,7 +119,7 @@ End
 
 The original stops at the first line with "Syntax Error".
 
-```
+```basic
 a.f=1.0e5
 NPrint a
 b.f=2.00E3
@@ -156,7 +156,7 @@ with the number 144 itself, so the comparison never matched.
 
 **What happened**
 
-```
+```basic
 a.b=$90
 If a=$90 Then NPrint "equal" Else NPrint "not equal"
 End
@@ -185,7 +185,7 @@ matched, as for a byte.
 
 **What happened**
 
-```
+```basic
 w.w=$9000
 If w=$9000 Then NPrint "equal" Else NPrint "not equal"
 End
@@ -589,7 +589,7 @@ a Long and checked only part of each step. Many numbers of 4294967296
 with the wrapped value. Others stopped the compile with "Numeric Over
 Flow", among them every number from 5368709120 to 10000000000:
 
-```
+```basic
 ; original: r is 0                 port: r is 0, warning decwrap
 r.l=4294967296
 ; original: "Numeric Over Flow"    port: r is 1410065408, warning decwrap
@@ -628,7 +628,7 @@ Quick was compared with a whole number outside that range, the original
 used the Long with the same low 32 bits instead of the number written,
 so the comparison gave the wrong answer:
 
-```
+```basic
 q.q=1
 ; original: no line (compared with -2147483648)    port: a
 If q<2147483648 Then NPrint "a"
@@ -668,7 +668,7 @@ computed it as a Long, and a value beyond the Long range (-2147483648 to
 2147483647) wrapped round to its low 32 bits without a message. Every
 comparison, condition and output then used the wrapped number:
 
-```
+```basic
 q.q=1 : l.l=1
 ; original: no line (compared with -2147483648)    port: a
 If q<2147483647+1 Then NPrint "a"
@@ -729,7 +729,7 @@ Issue: [A decimal constant calculation beyond the Long range wraps silently (q<2
 
 #### A whole number beyond the Long range compared with a Byte, Word or Long {#whole-cmp-beyond-long}
 
-```
+```basic
 l.l=1 : w.w=-1
 ; original: no line (compared with -2147483648)    port: a
 If l<2147483648 Then NPrint "a"
@@ -767,7 +767,7 @@ Issue: [A lone decimal literal beyond the Long range compared with a Byte, Word 
 
 #### A single whole number beyond the Long range {#lone-decimal-beyond-long}
 
-```
+```basic
 k.l=1 : h.f=0.5
 ; original: -2147483648            port: 2.147483E+9
 NPrint 2147483648
@@ -820,7 +820,7 @@ Issue: [A lone decimal literal beyond the Long range outside a comparison takes 
 
 #### A calculation with a point whose value is whole {#point-calc-whole-cmp}
 
-```
+```basic
 w.w=-28672 : a.b=-56
 ; original: no line                 port: a
 If w=36864.0+0 Then NPrint "a"
@@ -916,7 +916,7 @@ When both operands of `/` or `Mod` are constants, the compiler computes
 the result itself. The original did not look at the divisor first; the
 port stops with "Division by Zero".
 
-```
+```basic
 NPrint "before"
 ; original: compiles, prints 2147483647    port: "Division by Zero"
 d.l=7/0
@@ -946,7 +946,7 @@ smaller than 1, such as `0.5`, the original crashed the compiler with
 the whole part of the divisor is 0. The port compiles the line and gives
 the exact `Mod`, the same as for variables.
 
-```
+```basic
 ; original: Software Failure in the compiler    port: 0
 rq.q=5 Mod 0.5
 ; original: Software Failure in the compiler    port: 0.25
@@ -968,7 +968,7 @@ The compiler works out an expression in the processor's eight data
 registers. The original did not check when an operator needed a ninth one
 and took a wrong value; the port stops with "Expression too Complex".
 
-```
+```basic
 a.l=1 : b.l=5 : c.l=6
 ; original: -1
 NPrint RectsHit(20,0,10,10,0,0,b*c+a,10)
@@ -1033,7 +1033,7 @@ session goes on.
 **What to change:** split the expression. Assign an inner part to a
 variable first and use the variable in the outer part:
 
-```
+```basic
 inner.l=Abs(Abs(Abs(b)))
 b=Abs(Abs(Abs(inner)))
 ```
@@ -1061,7 +1061,7 @@ a Float left of one of them to a whole number when a comparison stood on
 the right; in the port, a Float there is "Illegal Operator for Type", as
 it is with any other right operand.
 
-```
+```basic
 l1.l=1 : fh.f=0.5 : rf.f=0
 ; original: 0    port: "Illegal Operator for Type"
 rf=fh AND (l1=l1) : NPrint rf

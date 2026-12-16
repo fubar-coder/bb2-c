@@ -29,7 +29,7 @@ not open.
 
 **What happened**
 
-```
+```basic
 NPrint WBWidth,"x",WBHeight,", ",WBDepth," bits"
 NPrint Hex$(WBViewMode)
 End
@@ -70,7 +70,7 @@ takes it as its view mode. Kickstart 1.3 has no display IDs; there
 * **Do not compare `WBViewMode` with mode bits** such as $C000. A program
   that needs the bits reads them from the Workbench screen:
 
-  ```
+  ```basic
   sc.l=LockPubScreen_("Workbench")
   If sc Then m.w=Peek.w(sc+76) : UnlockPubScreen_ 0,sc
   ```
@@ -78,7 +78,7 @@ takes it as its view mode. Kickstart 1.3 has no display IDs; there
 * **Limit `WBDepth` before you use it for a bitmap.** On a graphics card it
   can be 15 to 32, but a `BitMap` has at most 8 bitplanes:
 
-  ```
+  ```basic
   d.w=WBDepth : If d>8 Then d=8
   ```
 

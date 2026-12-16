@@ -37,7 +37,7 @@ The pictures on this page show the debugger with this program. It fills
 an array, stops at `Stop`, adds the values up in a subroutine and then
 writes behind the end of the array, which is a runtime error:
 
-```
+```basic
 Dim score(5)
 For i=1 To 5
   score(i)=i*10

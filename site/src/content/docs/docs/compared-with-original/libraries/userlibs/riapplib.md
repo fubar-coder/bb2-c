@@ -25,7 +25,7 @@ in the system instead of -1. A program that tested the result as a
 truth value worked, but one that compared it with -1, as with the other
 two commands, took every added item for a failure:
 
-```
+```basic
 If AddAppMenu(0,"My tool")=-1
   NPrint "added"
 Else
@@ -58,7 +58,7 @@ also the id of the first object of each kind. A program that read
 "no message" from "a message of object 0". This program has one App
 icon with the id 0 and asks `AppEventID` in every frame:
 
-```
+```basic
 If AddAppIcon(0,"Drop here","SYS:System/Format")=0 Then End
 Repeat
   VWait

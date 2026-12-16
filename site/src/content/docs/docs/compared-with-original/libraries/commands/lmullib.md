@@ -38,7 +38,7 @@ of the port's library
 original's multiplication routines unchanged, so they give its products
 for all factors, and a call takes about as long as the original's `*`:
 
-```
+```basic
 seed=LMulBB2(seed,69069)+1   ; the original's seed=seed*69069+1
 NPrint LMulBB2(196608,30000) ; 1603272705, as with the original
 ```
@@ -51,7 +51,7 @@ factors below 65536, which the original and the port both compute
 exactly, so they give the original's products with either library. A
 call is much slower than the `*` operator.
 
-```
+```basic
 ; a*b as the original gave it, for longs
 Function.l OldMul{a.l,b.l}
   n.l=0

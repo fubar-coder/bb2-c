@@ -25,7 +25,7 @@ The result of `FileRequest$` itself was right.
 
 **What happened**
 
-```
+```basic
 Screen 0,0,0,320,256,2,0,"freqlib",1,2
 Use Screen 0
 MaxLen p$=160
@@ -89,7 +89,7 @@ bar of the screen until the user clicks the next button, field or line.
 
 **What happened**
 
-```
+```basic
 Screen 0,0,0,320,256,2,0,"freqlib",1,2
 Use Screen 0
 d$="CORPUS:fqname/"

@@ -25,7 +25,7 @@ file is ignored, which lets several parts of a program each name the
 files they need. `IncBin` puts the bytes of any file into the program at
 this place, for data the program reads through a label:
 
-```
+```basic
 INCDIR "work:mygame/"
 XINCLUDE "maths.bb2"
 INCLUDE "levels.bb2"
@@ -54,7 +54,7 @@ lines after it are compiled; when it is false, they are left out of the
 program, up to the matching `CEND`. `CELSE` between them switches to the
 other part:
 
-```
+```basic
 #demo=1
 CNIF #demo=1
   NPrint "Demonstration version"
@@ -76,7 +76,7 @@ in the executable at all. A typical use is a debugging part that is
 compiled only with runtime error checking, with the constant `#__debug`
 ([#__debug](/docs/compared-with-original/extensions/#__debug-is-runtime-error-checking-on)):
 
-```
+```basic
 CNIF #__debug
   NPrint "x=",x
 CEND
@@ -91,7 +91,7 @@ A macro is a piece of source text with a name. It is defined between
 `Macro name` and `End Macro`, and an exclamation mark in front of the
 name inserts the text at that place, before the line is compiled:
 
-```
+```basic
 Macro countup
   a=a+1
   NPrint "a is ",a
@@ -110,7 +110,7 @@ first, `` `2 `` for the second, up to `` `9 ``; the letters `` `a ``,
 `` `b `` and so on stand for the tenth, the eleventh and the following
 ones. `` `0 `` is the number of parameters that were given:
 
-```
+```basic
 Macro distance
   Sqr(`1*`1+`2*`2)
 End Macro
@@ -127,7 +127,7 @@ parameters, and with `CERR` it can refuse them. A macro can also call
 itself; here it prints each of its parameters, until the next one is
 empty:
 
-```
+```basic
 Macro needtwo
   CNIF `0<>2
     CERR "Needs 2 parameters"
@@ -148,7 +148,7 @@ End Macro
 computes a constant expression and puts the number into the line as
 text. In a macro this builds names from parameters:
 
-```
+```basic
 var3=30
 Macro showvar
   NPrint var~`1~

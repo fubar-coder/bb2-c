@@ -27,7 +27,7 @@ coplist had been chosen, not whether there was a custom space, so after
 `CopperResetAdr` it returned -1, "no custom space", although the other
 commands wrote their instructions. With a block of memory at `m`:
 
-```
+```basic
 CopperResetAdr m,44
 CopperMove $180,$fff
 NPrint GetCCOffset

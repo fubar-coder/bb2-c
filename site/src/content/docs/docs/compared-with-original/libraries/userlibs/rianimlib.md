@@ -123,7 +123,7 @@ and a negative `y` far away from it. With an animation loaded at address
 `a`, this program printed `before` and `after -1`, and the first frame
 went into the row below the one the position named:
 
-```
+```basic
 BitMap 0,32,16,1
 NPrint "before"
 r=RIAnimInit(a,0,0,32,0)
@@ -155,7 +155,7 @@ an odd byte offset, the first ANIM7 frame crashed a 68000 with a Software
 Failure. With an ANIM7 animation loaded at address `m`, this crashed at
 `RINextAnimFrame`:
 
-```
+```basic
 BitMap 0,64,16,1
 If RIAnimInit(m,0,0,8,0)
   r=RINextAnimFrame(0)

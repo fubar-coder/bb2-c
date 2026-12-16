@@ -26,7 +26,7 @@ instead, and left in the new table whatever its memory held. A program
 that had set up the zones of table 0 lost them when it created a second
 table:
 
-```
+```basic
 SetZone 0,10,10,20,20
 r=NewZoneTable(3,300)
 NPrint Zone(15,15)
@@ -62,7 +62,7 @@ squared radius in 16 bits, so a radius of 256 or more gave a smaller
 circle: 256 one of radius 0, 300 one of radius 156. Two examples, the
 first in the 68020 mode:
 
-```
+```basic
 SetZoneMode -1
 ZoneInit
 SetZone 1,0,0,10
@@ -72,7 +72,7 @@ NPrint Zone(256,3)
 The original printed `1`, the point 256 pixels to the side lying in the
 circle of radius 10; the port prints `-1`.
 
-```
+```basic
 ZoneInit
 NPrint SetZone(1,1000,1000,256)
 NPrint Zone(1000,1000)
@@ -109,7 +109,7 @@ a circle around its corner. `SetZone` stored a rectangle whose bottom
 edge is -1 as it is, so it counted as a circle in both modes. In the
 68020 mode:
 
-```
+```basic
 SetZoneMode -1
 ZoneInit
 SetZone 7,0,-200,10,-100

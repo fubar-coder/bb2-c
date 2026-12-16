@@ -130,7 +130,7 @@ Searching for a text is another way to get to a place
 Every line whose first character other than a space is a
 `.` is a label, as `.mainloop` in this source:
 
-```
+```basic
 .mainloop
   NPrint "again"
   Goto mainloop

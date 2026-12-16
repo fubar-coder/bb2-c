@@ -82,7 +82,7 @@ wrote into the other lists and the memory behind them. With the
 original, this program printed `-1` and `list 0 changed`, because
 `InitList 5` took over the last item of list 0:
 
-```
+```basic
 NEWTYPE .t
   a.l
 End NEWTYPE

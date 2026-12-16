@@ -22,7 +22,7 @@ created without the value got the one of the gadget created before it.
 
 **What happened**
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 GTCycle 0,1,10,10,100,14,"A",0,"x|y|z",2

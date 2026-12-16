@@ -23,7 +23,7 @@ black on an Amiga with Kickstart 1.3 or 2.0.
 
 On Kickstart 1.3:
 
-```
+```basic
 DEFTYPE .l
 Screen 0,0,0,320,200,3,0,"pal",1,2
 Dim mm.l(20) : a=&mm(0)

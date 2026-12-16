@@ -39,7 +39,7 @@ reports an error
 
 The program
 
-```
+```basic
 a$="Hello"
 Print Left$(a$,2)
 End

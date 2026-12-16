@@ -26,7 +26,7 @@ assigns instead of -1, after it had released the list again. This
 program asks for `RAM`, which is always there, and for a name that is
 not:
 
-```
+```basic
 DEFTYPE .l
 v$="RAM"
 r=D_FindVolume(&v$)
@@ -77,7 +77,7 @@ the original library a fault of the compiler that built it had turned
 the test for a space into a second test for the end of the line, so the
 name ran on over spaces:
 
-```
+```basic
 DEFTYPE .l
 b=AllocMem_(64,$10001)
 If b=0 Then NPrint "no memory" : End
@@ -97,7 +97,7 @@ whose name was only the start of the string: `DMACONXYZ` gave the
 offset of `DMACON`. And it never found a register whose name has 8
 characters, such as `DENISEID` or `SPR7DATB`:
 
-```
+```basic
 DEFTYPE .l
 n$="DMACONXYZ" : NPrint GetCustomRegAdr(n$)
 n$="DENISEID" : NPrint GetCustomRegAdr(n$)
@@ -269,7 +269,7 @@ report two errors:
 
 This program stops at `FPrint` with the first error:
 
-```
+```basic
 DEFTYPE .l
 BitMap 0,320,16,1
 NPrint "before"

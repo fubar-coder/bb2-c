@@ -30,7 +30,7 @@ system was reset. This program loads a picture of 320 x 200 pixels with
 than 16000 bytes of memory are missing after `DataTypeClose`. A first
 round loads the system's classes, so that they do not count:
 
-```
+```basic
 DEFTYPE .l
 If DataTypeOpen("CORPUS:p.ilbm")
   o=DataTypeCreate

@@ -55,7 +55,7 @@ A variable gets its type the first time it appears in the program, from
 its suffix or, without one, from the default type. After that the suffix
 can be left out:
 
-```
+```basic
 speed.w=5        ; speed is a Word from here on
 speed=speed+1    ; still the Word
 ```
@@ -67,7 +67,7 @@ Writing the variable with another suffix later is the compile error
 for every new variable after it; with a list of variables it gives those
 variables the type and leaves the default as it was:
 
-```
+```basic
 a=20             ; a Quick
 DEFTYPE .f       ; new variables without a suffix are Floats from here
 b=20             ; a Float
@@ -86,7 +86,7 @@ used side by side. The `$` must be written every time. The suffix `.s`
 instead gives the variable `a` itself the type String; it is then used
 without a suffix, and `a$` is again another variable:
 
-```
+```basic
 a$="HELLO" : a.w=20
 NPrint a," ",a$          ; 20 HELLO
 s.s="abc"
@@ -102,7 +102,7 @@ An assignment is `variable=expression`; the word `Let` in front of it
 may be written but changes nothing. If an operator follows the variable
 instead of `=`, the variable is changed by it:
 
-```
+```basic
 a=10
 a+5              ; the same as a=a+5
 Let a*2          ; the same as a=a*2: 30
@@ -169,7 +169,7 @@ matters for the type of the calculation it stands in
 A constant is a name with `#` in front of it, defined with `=` and a
 value that the compiler can compute:
 
-```
+```basic
 #width=320
 #height=#width*3/4      ; 240
 NPrint #width*2         ; 640
@@ -211,7 +211,7 @@ variables one after the other. A suffix gives the type of the values;
 without one they have the default type. `Data$` holds strings, in quotes
 or, without quotes, up to the next comma:
 
-```
+```basic
 Read a,b,c          ; 1 2 3
 Restore floats
 Read d.f            ; 0.25

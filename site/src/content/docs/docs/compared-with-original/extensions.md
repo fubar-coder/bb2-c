@@ -61,7 +61,7 @@ not know it and reports "Constant Not Found".
 Its use is code that should exist only in a program compiled for
 debugging. Put it between `CNIF` and `CEND`:
 
-```
+```basic
 CNIF #__debug
   NPrint "only with runtime error checking"
 CEND
@@ -134,7 +134,7 @@ target further away is the error "Illegal Displacement" at the line of
 the branch, and so is the next instruction as target: the 68000 cannot
 encode a short branch there.
 
-```
+```basic
 MOVEQ #1,d0
 l1:
 BNE.s l2
@@ -325,7 +325,7 @@ reported, counted in the program as it is shown here.
 made a constant with a fraction a Float, and a Float has no `AND`, `OR`,
 `EOR` or `NOT`:
 
-```
+```basic
 vw.w=1000 : rw.w=0
 rw=vw OR 1.5 : NPrint rw
 End
@@ -356,7 +356,7 @@ a way that lost its value. A constant with a point became a Float, which
 keeps only about seven digits, and a whole constant beyond the Long range
 wrapped round or was refused:
 
-```
+```basic
 q.q=2
 r.l=q*-100000.3
 q2.q=0.5
@@ -400,7 +400,7 @@ without a message, unless a step of the reading overflowed; then the
 compile stopped with "Numeric Over Flow". That happens for every number
 from 5368709120 to 10000000000, and for some larger ones:
 
-```
+```basic
 q3.q=10000000000 : NPrint q3
 r4.l=47244640255 : NPrint r4
 NPrint 10000000000
@@ -431,7 +431,7 @@ Issues: [A whole-number literal from 2^32 wraps silently (#1248)](https://github
 tape has finished, and its help shows it without an argument. The
 original refused that form:
 
-```
+```basic
 LoadTape 0,"tape"
 PlayBack 0
 PlayWait
@@ -486,7 +486,7 @@ constant and puts the number into the line as text
 stood behind a macro call and a blank, the original took its number for
 the rest of the line, and a macro call behind it was not expanded:
 
-```
+```basic
 Macro p
 Abs(Abs(
 End Macro

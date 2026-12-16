@@ -44,7 +44,7 @@ the result into the register, any of d0 to d7 or a0 to a7. All other
 registers keep their values. `PutReg register,variable` stores the
 register in the variable and changes no register:
 
-```
+```basic
 a.w=5
 b.w=10
 GetReg d0,a
@@ -148,7 +148,7 @@ A label in assembler is an ordinary label of the program. `BRA`, `BSR`,
 the `Bcc` and the `DBcc` instructions branch to a label, and `JMP`,
 `JSR`, `LEA` and `PEA` take one as an address:
 
-```
+```basic
 MOVEQ #5,d0
 BSR addone
 PutReg d0,v.l
@@ -173,7 +173,7 @@ page has the details.
 begins with an apostrophe belongs to the last ordinary label before it,
 and an operand that begins with an apostrophe means that local label:
 
-```
+```basic
 Dim buf.w(9)
 .fill
 GetReg a0,&buf(0)
@@ -212,7 +212,7 @@ The program runs through these lines as through any other: data in the
 middle of the program would be executed as instructions. Put the data
 after `End`, or jump over it, and reach it with its label:
 
-```
+```basic
 Goto start
 .table
 Dc.w 10,20,30
@@ -233,7 +233,7 @@ counted from 0. The routine takes its arguments in d0, d1 and so on, as
 the compiler would put them there, and returns its result in d0
 ([How arguments arrive](/docs/blitz2-internals/library-anatomy/#how-arguments-arrive)):
 
-```
+```basic
 MOVEQ #0,d0              ; port 0
 TokeJsr Joyb
 PutReg d0,b.l            ; the buttons pressed on port 0

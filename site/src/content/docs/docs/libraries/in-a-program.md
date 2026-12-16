@@ -181,7 +181,7 @@ Because the library's start routine runs before the program, it does
 not matter where `WBStartup` stands in the source; the first line is
 the usual place.
 
-```
+```basic
 WBStartup                     ; the program can be started from the Workbench
 NPrint "Started with ",NumPars," arguments"
 ```

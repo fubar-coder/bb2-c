@@ -25,7 +25,7 @@ reached the other shape: of a shape 32 pixels wide the first half, its
 first planes. This program copies a box of colour 15, 32 by 16 pixels in
 four planes, and draws the copy:
 
-```
+```basic
 BitMap 0,320,64,4
 Boxf 0,0,31,15,15
 GetaShape 0,0,0,32,16
