@@ -293,16 +293,25 @@ static void sleepon(void)
     Wait(SIGF_SINGLE);
 }
 
-/* the UI's side, at the end of every pass of its loops: after the window's
-   messages too, so a traced program cannot keep the UI from them */
+/* the UI's side, once in every pass of its loops: after the window's
+   messages, so a traced program cannot keep the UI from them.  !PANIC!
+   removes the program with RemTask and the module is not told: the task is
+   signalled only if exec still has it among the waiting ones (compared by
+   its address, a removed task is not read) */
 static void wakeup(void)
 {
-    Forbid();
+    struct Node *n;
+
+    Disable();
     if (sleeper) {
-        Signal(sleeper, SIGF_SINGLE);
+        for (n = SysBase->TaskWait.lh_Head; n->ln_Succ; n = n->ln_Succ)
+            if (n == &sleeper->tc_Node) {
+                Signal(sleeper, SIGF_SINGLE);
+                break;
+            }
         sleeper = 0;
     }
-    Permit();
+    Enable();
 }
 
 /* the wait handler: called by debuglib's handleflags after the flags were
@@ -832,7 +841,10 @@ static int ask(const char *title, char *buf, int *end)
     ActivateGadget(&sg, iw, 0);
     while (!done) {
         struct IntuiMessage *im;
-        ULONG got = Wait((1UL << iw->UserPort->mp_SigBit) | evmask);
+        ULONG got;
+
+        wakeup();                       /* a traced program goes on */
+        got = Wait((1UL << iw->UserPort->mp_SigBit) | evmask);
 
         if ((got & evmask) && events()) {
             *end = 1;
@@ -846,7 +858,6 @@ static int ask(const char *title, char *buf, int *end)
             else if (class == IDCMP_CLOSEWINDOW)
                 done = 1;
         }
-        wakeup();                       /* a traced program goes on */
     }
     CloseWindow(iw);
     return ok && buf[0];
