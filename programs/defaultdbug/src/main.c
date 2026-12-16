@@ -505,39 +505,55 @@ static void drawtext(struct RastPort *rp, WORD x, WORD y, const char *t, int n)
     }
 }
 
-/* the text area as the model says */
-static void drawmodel(void)
+/* the cells the rows cover on the screen */
+static struct dbg_drawn drawn;
+
+/* the text area as the model says; all: it is cleared first (a new window
+   or size).  Otherwise the text replaces the old one in place, the area is
+   never empty in between (#1424) */
+static void drawmodel(int all)
 {
     struct RastPort *rp = win->RPort;
     WORD x0 = (WORD)(win->BorderLeft + 2), xr = (WORD)(win->Width - win->BorderRight - 1);
     WORD yb = (WORD)(win->Height - win->BorderBottom - 1);
     int r, nrows = model.nrows;
 
-    SetDrMd(rp, JAM1);
-    SetAPen(rp, 0);
-    if (rowy0 <= yb)
-        RectFill(rp, (WORD)win->BorderLeft, rowy0, xr, yb);
+    if (all) {
+        SetAPen(rp, 0);
+        if (rowy0 <= yb)
+            RectFill(rp, (WORD)win->BorderLeft, rowy0, xr, yb);
+        dbg_drawn_reset(&drawn);
+    }
     if (!nrows)
         return;
+    SetDrMd(rp, JAM2);
+    SetBPen(rp, 0);
     for (r = 0; r <= nrows; r++) {
         const struct dbgm_row *row = &model.row[r];
-        WORD y = (WORD)(rowy0 + r * 8);
-        int n = slen(row->text), m = row->mcol;
+        WORD y = (WORD)(rowy0 + r * 8), xm;
+        int n, m = row->mcol, tail = dbg_rowtail(&drawn, r, row, &n);
 
-        if (row->kind == DBGM_EMPTY)
-            continue;
         SetAPen(rp, row->kind == DBGM_MSG || row->kind == DBGM_INC ? 3 : 1);
-        if (m < 0) {
+        if (m < 0 || !n)
             drawtext(rp, x0, y, row->text, n);
-            continue;
+        else {
+            xm = (WORD)(x0 + m * 8);
+            drawtext(rp, x0, y, row->text, m);
+            drawtext(rp, (WORD)(xm + 8), y, row->text + m, n - 1 - m);
+            SetAPen(rp, 3);
+            if (row->kind == DBGM_HIST)
+                drawtext(rp, xm, y, ">", 1);
+            else {
+                /* a block of 7 pixels, the cell's last column empty */
+                RectFill(rp, xm, y, (WORD)(xm + 6), (WORD)(y + 7));
+                SetAPen(rp, 0);
+                RectFill(rp, (WORD)(xm + 7), y, (WORD)(xm + 7), (WORD)(y + 7));
+            }
         }
-        drawtext(rp, x0, y, row->text, m);
-        drawtext(rp, (WORD)(x0 + (m + 1) * 8), y, row->text + m, n - m);
-        SetAPen(rp, 3);
-        if (row->kind == DBGM_HIST)
-            drawtext(rp, (WORD)(x0 + m * 8), y, ">", 1);
-        else
-            RectFill(rp, (WORD)(x0 + m * 8), y, (WORD)(x0 + m * 8 + 6), (WORD)(y + 7));
+        if (tail) {
+            SetAPen(rp, 0);
+            RectFill(rp, (WORD)(x0 + n * 8), y, (WORD)(x0 + (n + tail) * 8 - 1), (WORD)(y + 7));
+        }
     }
 }
 
@@ -551,12 +567,15 @@ static struct dbg_grow grow;
 
 static void redraw(void)
 {
+    int all;
+
     if (!win)
         return;
+    all = win->Width != drawnw || win->Height != drawnh;
     drawnw = win->Width;
     drawnh = win->Height;
     fillmodel();
-    drawmodel();
+    drawmodel(all);
 }
 
 /* a gadget enabled or disabled, drawn anew (Kickstart 1.3's OnGadget
@@ -666,6 +685,7 @@ static int openwin(struct Screen *s, WORD x, WORD y, WORD w, WORD h)
     dbg_grow_reset(&grow);
     SetFont(win->RPort, font);
     win->UserData = (APTR)&model;
+    drawnw = 0;                         /* a new window: all of it */
     redraw();
     return 1;
 }
@@ -987,6 +1007,7 @@ static int intuition(void)
             id = 0;
         else if (class == IDCMP_NEWSIZE) {
             dbg_grow_reset(&grow);
+            drawnw = 0;                 /* all of it */
             redraw();
         }
         else if (class == IDCMP_MOUSEMOVE || class == IDCMP_INACTIVEWINDOW) {
