@@ -33,7 +33,7 @@ int cli_args(int argc, char **argv);
 
 /**
  * @brief -w and -werr of the job change the warning sets of the
- *        source's setting (msg_warnsets; clijob.c).
+ *        source's setting (host_warnsets; clijob.c).
  */
 void cli_warnsets(const struct cmdline_job *job, ULONG *enabled, ULONG *errors);
 
@@ -60,7 +60,7 @@ void cli_error(const char *msg);
 struct include;
 
 /**
- * @brief The program's inc_open opened the include inc: its lines are
+ * @brief The program's host_incopen opened the include inc: its lines are
  *        counted from now on, for the place of a message inside it
  *        (cliinc.c; nothing without a job, up to 16 nested includes).
  * @param inc  the include

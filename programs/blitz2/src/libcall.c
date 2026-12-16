@@ -1803,14 +1803,14 @@ static void imakeend(struct include *inc, UBYTE *line)
         ;
     inc->ptr = p;
     srcptr = line;
-    inc_line(inc);
+    host_incline(inc);
 }
 
 /* blitz2.s:12020 closeinc - close the current include; returns TRUE if
    there are more includes (asm: bne readinc) */
 static BOOL closeinc(struct include *inc)
 {
-    inc_done(inc);
+    host_incdone(inc);
     Close(inc->fh);
     FreeMem(inc->buf, INCLEN);
     firstinc = inc->next;
@@ -1840,7 +1840,7 @@ BOOL readinc(void)
         for (src = line; src < end; )
             *dst++ = *src++;
         inc->nbuf = (UWORD)(dst - inc->buf); /* chars in there */
-        if (!inc_read(inc, dst, (LONG)(UWORD)((INCLEN - 1) - inc->nbuf), &got))
+        if (!host_incread(inc, dst, (LONG)(UWORD)((INCLEN - 1) - inc->nbuf), &got))
             got = Read(inc->fh, dst, (LONG)(UWORD)((INCLEN - 1) - inc->nbuf));
         if (got < 0)
             readerr();
@@ -1877,7 +1877,7 @@ void freeincs(void)
 
     firstinc = NULL;
     while (cur) {
-        inc_done(cur);
+        host_incdone(cur);
         if (cur->fh)
             Close(cur->fh);
         /* .noclose */

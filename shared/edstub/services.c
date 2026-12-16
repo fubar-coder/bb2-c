@@ -1,7 +1,8 @@
 /*
- * services.c - the services of a headless editor (edstub.h): b2host.h
- * without a screen, the frame's log, the racing stripe, ports and small
- * helpers.  Compiled by each binding with its own options: comdata.c (no
+ * services.c - the services of a headless editor (edstub.h), without a
+ * screen: the frame and its log, the racing stripe, ports and small
+ * helpers, and of b2host.h host_progress and host_tokenise.  Compiled by
+ * each binding with its own options: comdata.c (no
  * C runtime) and direct.c (with the compiler library and libnix).
  */
 #include <exec/memory.h>
@@ -10,12 +11,9 @@
 #include <exec/io.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
-#include <intuition/intuition.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "edstub.h"
-
-struct IntuitionBase *IntuitionBase;    /* b2host.h */
 
 const char *(*edstub_ezfreq_hook)(const char *title);
 void (*edstub_error_hook)(const char *msg);
@@ -29,12 +27,9 @@ int edstub_quiet;
 const char *edstub_arg;
 int edstub_keephelp;
 
-/* fake editor window / bitmap */
-#define WIN_WIDTH   640
-#define BMAPMUL     80                  /* bytes per row of a 640 pixel plane */
+#define BMAPMUL     (EDSTUB_WIDTH / 8)  /* bytes per row of the bitmap */
 #define BITMAP_ROWS 16                  /* stripe uses rows 0..9 */
-static struct Window fakewin;
-static struct MsgPort *winport;
+static struct MsgPort *winport;         /* of the requester window */
 static UBYTE *bitmap;                   /* the compiler's, in bitmap_mem */
 static UWORD bmapmul;                   /* its bytes per row */
 static UBYTE *bitmap_mem;               /* guard, bitmap, guard */
@@ -223,19 +218,15 @@ int edstub_open(void)
     struct Process *me = (struct Process *)FindTask(0);
 
     old_winptr = me->pr_WindowPtr;
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
     bitmap_size = (ULONG)BMAPMUL * BITMAP_ROWS;
     bitmap = bitmap_mem = AllocMem(bitmap_size, MEMF_PUBLIC | MEMF_CLEAR);
     bmapmul = BMAPMUL;
     winport = edstub_create_port();     /* real port: blitz2 reads mp_SigBit */
     opened = 1;
-    if (!IntuitionBase || !bitmap || !winport) {
+    if (!bitmap || !winport) {
         edstub_close();
         return 0;
     }
-    fakewin.Width = WIN_WIDTH;
-    fakewin.Height = 256;
-    fakewin.UserPort = winport;
     edstub_bind_bitmap(bitmap, bmapmul);
 
     /* no DOS requesters ("Please insert volume ...") - they would wait */
@@ -256,10 +247,6 @@ void edstub_close(void)
     if (bitmap_mem) {
         FreeMem(bitmap_mem, bitmap_size);
         bitmap_mem = bitmap = 0;
-    }
-    if (IntuitionBase) {
-        CloseLibrary((struct Library *)IntuitionBase);
-        IntuitionBase = 0;
     }
 }
 
@@ -300,19 +287,6 @@ void edstub_fail(const char *why)
 }
 
 /* ---------------------------------------------------------------------
- * the editor's data (b2host.h)
- * ------------------------------------------------------------------- */
-struct Screen *ed_screen(void)
-{
-    return 0;
-}
-
-struct Window *ed_window(void)
-{
-    return &fakewin;
-}
-
-/* ---------------------------------------------------------------------
  * requesters: counted, never shown
  * ------------------------------------------------------------------- */
 static int nomem_answers;
@@ -323,28 +297,21 @@ void edstub_reset_requests(void)
     nomem_answers = edstub_unexpected = 0;
 }
 
-void ed_screenclose(void) {}
-void ed_screenopen2(void) {}
-void ed_detokallz(void) {}
-void ed_tokall(void) {}
-void ed_refgads(struct Gadget *g, WORD n) { (void)g; (void)n; }
-
-void ed_openio(void)
+void edstub_openio(void)
 {
     if (edstub_openio_hook)
         edstub_openio_hook();
 }
 
-void ed_closeio(void)
+void edstub_closeio(void)
 {
     if (edstub_closeio_hook)
         edstub_closeio_hook();
 }
 
 int edstub_busy;
-ULONG ed_actgad(struct Gadget *g) { (void)g; return 1; }    /* ActivateGadget() TRUE */
 
-void ed_tokone(UBYTE *line)
+void host_tokenise(UBYTE *line)
 {
     LOG_BEGIN;
 
@@ -416,14 +383,11 @@ void edstub_answered(const char *text, UWORD id, const char *label, const char *
     LOG_END;
 }
 
-/* ezfreq: a file name from the program's hook, else cancelled (NULL) */
-char *ed_ezfreq(char *path, char *name, const char *title)
+char *edstub_ezfreq(const char *title)
 {
     const char *f = edstub_ezfreq_hook ? edstub_ezfreq_hook(title) : 0;
     LOG_BEGIN;
 
-    (void)path;
-    (void)name;
     sbs(&L, "ezfreq ");
     sbq(&L, title);
     if (f) {

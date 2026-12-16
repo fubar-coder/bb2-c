@@ -17,7 +17,7 @@
 #include "progmain.h"
 
 /* SysBase, DOSBase (wbheader `dos`): libnix's startup */
-struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int`, also the compiler's (b2host.h) */
+struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int` */
 struct GfxBase *GfxBase;                /* ted.s:33 `gr` */
 
 /* ted.s:306 myint: ln_Type 2 (NT_INTERRUPT), pri 0, no name, is_Data 0 */

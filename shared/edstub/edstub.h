@@ -1,9 +1,9 @@
 /*
  * edstub.h - a headless editor for the compiler (from bb2
- * compilerlauf/tedstub): the services of programs/blitz2/src/b2host.h
- * without a screen, and two bindings of them to a compiler.
+ * compilerlauf/tedstub): an editor's services without a screen, and two
+ * bindings of them to a compiler.
  *
- *   services.c   the services (b2host.h): requesters are counted and
+ *   services.c   the services: requesters are counted and
  *                logged but never shown, the answer to "Not Enough Object
  *                Memory", DOS requesters are off; the log, the racing
  *                stripe, small helpers
@@ -205,9 +205,14 @@ int edstub_session(ULONG stack, const struct edstub_runner *run, const char *fil
 
 /* ============================================ the frame (services.c) */
 
+/** @brief The width of the editor's window in pixels, and the progress bar's
+ *         in cells, as TED computes it (screen.h progresscols). */
+#define EDSTUB_WIDTH 640
+#define EDSTUB_COLUMNS ((EDSTUB_WIDTH >> 3) - 7)
+
 /**
- * @brief Opens the frame: intuition.library (IntuitionBase), the bitmap,
- *        the port of the requester window; DOS requesters off.
+ * @brief Opens the frame: the bitmap, the port of the requester window; DOS
+ *        requesters off.
  * @return 1, or 0 if something is missing (nothing left open then)
  */
 int edstub_open(void);
@@ -259,6 +264,16 @@ extern void (*edstub_closeio_hook)(void);
  *         the id of the gadget hit, 0 = nothing (default: nothing). */
 extern UWORD (*edstub_getinput2_hook)(void);
 /** @} */
+
+/** @brief The file requester: the name of edstub_ezfreq_hook, logged; NULL:
+ *         cancelled. */
+char *edstub_ezfreq(const char *title);
+
+/** @brief The program's console opens and closes: edstub_openio_hook and
+ *         edstub_closeio_hook. */
+void edstub_openio(void);
+/** @copydoc edstub_openio */
+void edstub_closeio(void);
 
 /**
  * @brief An error message for the editor (comdata+12): to edstub_error_hook,

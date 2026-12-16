@@ -37,6 +37,9 @@ set(CMAKE_C_COMPILER   ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc)
 set(CMAKE_CXX_COMPILER ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-g++)
 set(CMAKE_AR         ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc-ar)
 set(CMAKE_RANLIB     ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc-ranlib)
+# nm with the linker plugin, for objects of link-time optimisation
+# (cmake/check-core-ui.cmake); CMAKE_NM stays the plain one
+set(GCC_NM           ${AMIGA_TOOLCHAIN_PREFIX}/bin/m68k-amigaos-gcc-nm)
 set(VASM             ${AMIGA_TOOLCHAIN_PREFIX}/bin/vasmm68k_mot)
 # the toolchain's LhA (LHa for UNIX): only the release target packs with it
 # (cmake/release.cmake); not checked here, the default build does not need it

@@ -19,9 +19,8 @@
 #include <workbench/startup.h>
 #include "blitz2.h"
 
-/* library bases: asm `maths` (1265); `int` (14866) is the editor's
-   (b2host.h IntuitionBase); asm `dos` (wbheader:107) is libnix's
-   DOSBase. */
+/* library bases: asm `maths` (1265); asm `dos` (wbheader:107) is libnix's
+   DOSBase; `int` (14866) is not used */
 struct Library *MathBase;
 
 /* ================================================== wbheader data */
@@ -437,8 +436,7 @@ fail:
     return NULL;
 }
 
-/* blitz2.s:1405 to 1424: after the editor's init (the host's, which sets
-   IntuitionBase, @1405) */
+/* blitz2.s:1405 to 1424: after the editor's init (the host's) */
 B2STATUS b2_load(struct b2 *h)
 {
     h->stage = ST_EDITOR;

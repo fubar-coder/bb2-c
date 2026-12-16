@@ -676,7 +676,7 @@ void warnsets(ULONG *enabled, ULONG *errors)
 {
     *enabled = (b2opts.warnings & WARNOPT_ON) ? W_ALL : 0;
     *errors = (b2opts.warnings & WARNOPT_ERRORS) == WARNOPT_ERRORS ? W_ALL : 0;
-    msg_warnsets(enabled, errors);
+    host_warnsets(enabled, errors);
     *errors &= *enabled;
 }
 

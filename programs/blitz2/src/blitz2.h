@@ -12,7 +12,6 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <dos/dos.h>
-#include <intuition/intuition.h>
 #include <setjmp.h>
 
 #define NORETURN __attribute__((noreturn))
@@ -21,10 +20,10 @@
 #include "tokcode.h"    /* the token numbers and codes (toklist.h) */
 #include "glue.h"
 #include "b2api.h"    /* the calls of the host program */
-#include "b2host.h"   /* the editor services of the host program */
+#include "b2host.h"   /* what the host program implements */
 
-/* library bases (asm names: dos, int, maths; exec via 4.w); int is
-   b2host.h's IntuitionBase */
+/* library bases (asm names: dos, maths; exec via 4.w); no int: the
+   compiler calls nothing of intuition.library */
 extern struct ExecBase *SysBase;
 extern struct DosLibrary *DOSBase;
 extern struct Library *MathBase;

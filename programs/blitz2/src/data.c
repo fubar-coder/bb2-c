@@ -29,7 +29,7 @@ ULONG dirpcat = 0;                      /* 14683 */
 WORD  diropt = 0;                       /* 14684 */
 ULONG dira4 = 0, dira5 = 0, dira6 = 0;  /* 14685 */
 ULONG dirstack = 0;                     /* 14688 */
-/* 14689 comdata: the editor's services (b2host.h) */
+/* 14689 comdata: the host's calls (b2host.h) */
 
 /* 14693 convtable / 14704 operators: chunk 06 (eval.c).
    14831 modetable: chunk 02 (compile.c). */
@@ -52,7 +52,7 @@ struct type dummytype   = {NULL,         {0}, 0, 1};        /* 14858 */
    stayed for the following ones of the same session. */
 char  incdir[96];                       /* 14862 */
 WORD  dirmode = 0;                      /* 14865 direct mode flag */
-/* 14866 int: IntuitionBase, defined in main.c */
+/* 14866 int: not used */
 /* 14867 maxat: local to TED's compopts */
 ULONG maxsat = 0;                       /* 14868 data1 info pos */
 WORD  nummaxs = 0;                      /* 14869 number of maximums in libs */

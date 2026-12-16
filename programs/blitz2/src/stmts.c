@@ -1996,7 +1996,7 @@ static ULONG directcompile(APTR arg)
     procmode = 0;
     if (firstglob || firstlocal)
         procmode = ~procmode;
-    ed_tokone(d->line);                 /* tokenise line..... */
+    host_tokenise(d->line);                 /* tokenise line..... */
     srcptr = d->line;
     pc = dirpcat;
     nomemleft = 0;

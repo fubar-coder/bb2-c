@@ -64,10 +64,8 @@ endfunction()
 # blitz2_core: the compiler as a static library, the chunk files and the
 # glue, compiled once and linked by the programs; the archive is made with
 # the toolchain's gcc-ar (CMAKE_AR, cmake/m68k-amigaos.cmake), so its
-# members keep their LTO data.  The includes, errors and warnings of the
-# host program (libcall.h, parse.h, b2host.h) each program implements: ted and
-# tedstub-c with src/incmsg_ed.c, blitz2-compiler with src/compargs.c and
-# src/cliinc.c.
+# members keep their LTO data.  What the library calls in its host
+# (src/b2host.h) each program implements.
 # src/exprtype.c: the type decisions of an expression, src/exprtree.c:
 # the nodes of an expression and the walk over them, src/exprarith.c: the
 # arithmetic of whole numbers, 16.16 and 48.16 for the constant folding,
@@ -90,6 +88,14 @@ function(blitz2_core_library target)
 	# asmlibs.c (#embed "compilerlib.big")
 	target_compile_options(${target} PRIVATE --embed-dir=${COMPILERLIB_DIR})
 	add_dependencies(${target} compilerlib_big)
+	# check after every build of the library; if it fails, the library does
+	# not count as built: no user interface, no reference to
+	# intuition.library, graphics.library or an editor's service
+	# (cmake/check-core-ui.cmake)
+	add_custom_command(TARGET ${target} POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-core-ui.cmake
+			${GCC_NM} $<TARGET_FILE:${target}>
+		VERBATIM)
 endfunction()
 blitz2_core_library(blitz2_core)
 # the size check of "make smallest code" (src/sizecheck.h, change
@@ -132,9 +138,9 @@ endif()
 
 # blitz2_program(TARGET SOURCES... [SYMBOLS] [CORE CORE] [LIBS LIBRARIES...]): one
 # compiler, the program's start (src/progmain.c, src/climain.c), the
-# editor services (src/b2host.h: TED's, programs/ted/src/host.c, or the
-# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the host
-# program's includes, errors and warnings in SOURCES with the core (CORE,
+# calls of the library (src/b2host.h: TED's, programs/ted/src/host.c, or the
+# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES; the includes and
+# messages of src/incmsg_ed.c or src/compargs.c) in SOURCES with the core (CORE,
 # default blitz2_core) and LIBRARIES (in front of libnix13), in
 # build/<preset>/blitz2/ (absolute paths: also called by ted,
 # programs/ted, and the test program tedstub-c, tests/corpus/amiga).  SYMBOLS: the same link with its
@@ -192,8 +198,8 @@ function(blitz2_program target)
 
 	# check after every link; if it fails, the program does not count as
 	# built: no libnix20 member, no base of a library Kickstart 1.3 does not
-	# have (UtilityBase) - cmake/checklink-ks13.cmake (CMake runs no
-	# POST_BUILD for a library: the programs check the core they link)
+	# have (UtilityBase) - cmake/checklink-ks13.cmake (on the map of the
+	# link: the programs check the core they link)
 	add_custom_command(TARGET ${target} POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
 			${CMAKE_CURRENT_BINARY_DIR}/${target}.map ${target}
@@ -312,6 +318,29 @@ add_test(NAME blitz2_a4area_fits COMMAND ${CMAKE_COMMAND} -P ${a4area_check}
 	${a4area_maps}/blitz2.map ${a4area_maps}/ted.map)
 set_tests_properties(blitz2_a4area_fits PROPERTIES PASS_REGULAR_EXPRESSION
 	"a4 area: blitz2 25476 \\+ ted 26808 = 52284 bytes, limit 61438")
+
+# the check of the library for a user interface (cmake/check-core-ui.cmake),
+# on an object with the library's options that calls intuition.library,
+# graphics.library and an editor's service: it names each; a listing by the
+# plain nm, which sees nothing in an object of link-time optimisation, fails
+add_library(blitz2_coreui_broken OBJECT tests/coreui/uicall.c)
+blitz2_compile(blitz2_coreui_broken)
+set(coreui_check ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-core-ui.cmake)
+foreach(ref IN ITEMS IntuitionBase GfxBase ed_error)
+	add_test(NAME blitz2_coreui_broken_${ref} COMMAND ${coreui_check}
+		${GCC_NM} $<TARGET_OBJECTS:blitz2_coreui_broken>)
+	set_tests_properties(blitz2_coreui_broken_${ref} PROPERTIES PASS_REGULAR_EXPRESSION
+		"core ui: the compiler library refers to ${ref} in uicall\\.c")
+endforeach()
+add_test(NAME blitz2_coreui_fails COMMAND ${coreui_check}
+	${GCC_NM} $<TARGET_OBJECTS:blitz2_coreui_broken>)
+set_tests_properties(blitz2_coreui_fails PROPERTIES WILL_FAIL TRUE)
+if(BLITZ2_LTO)
+	add_test(NAME blitz2_coreui_plain_nm COMMAND ${coreui_check}
+		${CMAKE_NM} $<TARGET_FILE:blitz2_core>)
+	set_tests_properties(blitz2_coreui_plain_nm PROPERTIES PASS_REGULAR_EXPRESSION
+		"core ui: cannot list the symbols of libblitz2_core\\.a")
+endif()
 
 # the check itself: the map of blitz2 linked without libnix13 (before #936)
 # must fail it, once for each rule

@@ -8,8 +8,8 @@
  * Defined in this line range but declared elsewhere (CONVENTIONS §6):
  *   atokens/atokensend -> compile.h (02), cifbras -> tokens1.h (08),
  *   asmpnts -> stmts.h (03), errstack/errcont -> errjmp/errmsg (parse.h),
- *   dos -> DOSBase (libnix), int -> IntuitionBase, maths -> MathBase
- *   (both defined in main.c, declared in blitz2.h).
+ *   dos -> DOSBase (libnix), maths -> MathBase (main.c; both declared in
+ *   blitz2.h); int (intuition.library) is not used.
  */
 #ifndef BLITZ2_MAIN_H
 #define BLITZ2_MAIN_H
@@ -17,7 +17,6 @@
 #include <exec/types.h>
 #include <exec/tasks.h>
 #include <dos/dos.h>
-#include <intuition/intuition.h>
 #include <workbench/startup.h>
 #include "structs.h"
 #include "glue.h"
@@ -191,9 +190,8 @@ extern WORD b2returncode;               /* 1285 */
 
 /* ====================================================== editor interface */
 
-/* The editor's services and data: b2host.h (the host program's; the
-   original's comdata table, ted.s:6027).  comdata+88 extalloc: not
-   called by blitz2-c (doallocmem, stmts.h, #369) */
+/* What the compiler calls in the host program, in place of the original's
+   comdata table (ted.s:6027): b2host.h */
 
 /* data handed to the editor (b2api.h) */
 /* 283 first token; list ends at toktnum33.  The nodes are members of one

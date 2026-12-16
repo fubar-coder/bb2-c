@@ -120,19 +120,8 @@ enum {
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
 
-/* The errors and warnings are events of the host program (b2host.h
-   host_message): implemented by incmsg_ed.c (ted, tedstub-c: the editor's
-   setting and requester) and by compargs.c (blitz2-compiler: the command
-   line's lists and the console), as is the request msg_warnsets. */
-
-/**
- * @brief warnsets (parse.c): may change the warning sets of the editor's
- *        setting (bit W_* of parse.h), e.g. by a command line.
- */
-void msg_warnsets(ULONG *enabled, ULONG *errors);
-
 /* The enabled warnings and the warnings that are errors now: the
-   editor's setting (b2opts.warnings, b2api.h), changed by msg_warnsets (the
+   editor's setting (b2opts.warnings, b2api.h), changed by host_warnsets (the
    command line); a disabled warning is never an error. */
 void warnsets(ULONG *enabled, ULONG *errors);
 
