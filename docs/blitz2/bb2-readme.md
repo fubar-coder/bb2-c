@@ -24,8 +24,8 @@ cmake --build --preset amiga --target blitz2_ref # reference build and vasm list
 
 Global variables are addressed a4-relative (`-fbaserel`, option
 `BLITZ2_BASEREL`, on by default): shorter instructions, fewer relocations. All
-entries from outside (editor callbacks, `stopcode`, `trap #15`) load a4 in
-`glue*.c` (`GLUE_LOAD_A4`). The a4 area (data and bss, at most 65,534
+entries from outside (`stopcode`, `trap #15`) load a4 in
+`shared/progrun/` (`RUN_LOAD_A4`). The a4 area (data and bss, at most 65,534
 bytes) leaves out the large zero-initialised buffers: they are `FAR_BSS`
 (`src/far.h`, `__far`), a HUNK_BSS of their own addressed absolutely; the
 build checks the size (`docs/development.md`, "the a4 areas"). Release
@@ -55,7 +55,7 @@ Each file corresponds to a line range of `blitz2.s` (in source order):
 | `src/tokens2.c` | 13327–14655 | built-in commands part 2 (Then … Dim) |
 | `src/data.c` | 14656–end, options*.src, typereq, calcreq | globals, types, requesters, options, `.xtra` |
 | `src/structs.h` | – | all heap nodes, offsets checked against the original via `static_assert` |
-| `src/glue.c`, `src/glue_direct.c` | – | **the only assembler**: register thunk `callregs`, entry stubs for editor/exec, VBR, trap #15 handler of the direct mode |
+| `src/glue.c` | – | **the only assembler**: register thunk `callregs`, the switch of the stack; the trap #15 handler of the direct mode and the VBR: `shared/progrun/` |
 
 Each `NAME.c` has a `NAME.h` (contract for the other parts);
 `src/blitz2.h` includes all of them.

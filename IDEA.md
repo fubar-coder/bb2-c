@@ -309,7 +309,7 @@ then run without Amiberry, in seconds.
 - **B: build blitz2 natively for the host:** the Amiga-side data in a
   virtual 32-bit memory with accessors instead of pointers, a bit-exact
   FFP in C, an embedded 68k CPU for the constant evaluation (or that
-  evaluation rewritten in C), an OS layer next to `glue_direct.c`, and no
+  evaluation rewritten in C), an OS layer next to `glue.c`, and no
   editor, Run, debugger, supervisor or cache calls. Much more work, and
   every change must keep the Amiga build byte-identical.
 

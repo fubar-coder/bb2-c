@@ -306,7 +306,7 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   2. [x] `runtheprog` done (3a572c3): `__saveds` instead of the
      `runtheprog_a4` stub; blitz2 changed (intended), checked with
      `ctest --preset all` and the bug-orig tests with Compile & Run
-  3. the other `GLUE_LOAD_A4` places (blitz2 `glue.c`, `glue_direct.c`;
+  3. the other places that load a4 (`shared/progrun` `directtrap.c`, `stopexc.c`;
      TED `glue.c`, `glue_start.c`): recommendation, not done - they are asm
      thunks that save all registers with movem and pass the frame to C;
      `__saveds` on the C function would only replace the one `lea`, save
