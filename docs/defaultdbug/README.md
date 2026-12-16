@@ -91,8 +91,9 @@ record; `compile.c` `debugstuff`).
   TRC, RUN or a flag of `debuglib` (EVL, EXC, SKP, the end), which
   `handleflags` serves before it calls the wait handler again: so a
   request is served while the program stays stopped. It sleeps on
-  `SIGF_SINGLE`, which the UI process sends at the end of every pass of
-  its loops (at the latest with the timer, every 250 ms), not with
+  `SIGF_SINGLE`, which the UI process sends in every pass of its loops
+  (at the latest with the timer, every 250 ms) if `exec` still has the
+  task among the waiting ones (`!PANIC!` removes it), not with
   `WaitTOF`: with the Workbench on a graphics card the window then got
   only about one drawing step per frame done (#1422).
 * The **eval handler** queues the output of EVL/EXC; the **cleanup**
