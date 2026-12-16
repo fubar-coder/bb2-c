@@ -1055,6 +1055,10 @@ void dbg_main(void)
 
     SysBase = *(struct ExecBase **)4;
     uitask = FindTask(0);
+    /* above the program (both start with 0): a running program that waits
+       with VWait (WaitTOF) in its loop otherwise lets the UI draw only
+       about one step per frame on a graphics card (#1422) */
+    SetTaskPri(uitask, 1);
     ltable = (APTR *)uitask->tc_UserData;
     resetstate();
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 33);
@@ -1075,6 +1079,7 @@ void dbg_main(void)
     toks = (struct dbg_tok *)dbg_ra2;
     dbg_findinc(toks, &inctoks);
     hist.ring = dbg_ring;
+    gadstate();                         /* the window opens with this state */
     if (!IntuitionBase || !GfxBase || !font || !openfirst()) {
         /* no window: end the program at its next statement */
         dbg_call(ltable[L_DOQUIT], 0, 0);
