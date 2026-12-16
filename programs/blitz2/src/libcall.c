@@ -965,8 +965,9 @@ void makeinits(void)
             addoff();
             pokel(data2at);
         } else if (n == dhandlerlib) {
+            /* the BPTR itself: the module is loaded before the compile */
             pokewd(0x203c);         /* move.l #x,d0 (?) */
-            pokel((ULONG)dseg);
+            pokel(hostdbug ? (ULONG)*hostdbug : 0);     /* dseg */
         }
         /* .more */
         lasta6 = -1;

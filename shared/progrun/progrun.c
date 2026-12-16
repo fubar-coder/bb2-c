@@ -1,6 +1,6 @@
 /*
- * progrun.c - see progrun.h: blitz2.s:1605 menu10, 1688 runtheprog, 1734
- * calcvbr.
+ * progrun.c - see progrun.h: blitz2.s:1528 loaddmod, 1605 menu10, 1688
+ * runtheprog, 1734 calcvbr.
  */
 #include <exec/execbase.h>
 #include <exec/tasks.h>
@@ -69,6 +69,34 @@ void progrun_open(ULONG stack)
 void progrun_close(void)
 {
     FreeSignal((LONG)panicbit);
+    if (progrun_dbug)
+        UnLoadSeg(progrun_dbug);
+}
+
+BPTR progrun_dbug;                      /* 1485 dseg */
+/* blitz2.s:1546 dloaderr: a module that cannot be loaded is an error like one
+   of a compile (anyerrs), so there is no RUN until the next compile */
+static BOOL dbugerr;
+
+BOOL progrun_wantdbug(struct b2 *h)
+{
+    dbugerr = FALSE;
+    return !progrun_dbug && (b2_options(h)->runerrors & B2OPT_ON);
+}
+
+/* blitz2.s:1528 loaddmod; 1438-1442, the module of the start */
+BOOL progrun_loaddbug(const char *name)
+{
+    BPTR seg = LoadSeg((CONST_STRPTR)(name ? name : "blitz2:defaultdbug"));
+
+    if (!seg) {
+        dbugerr = name != NULL;
+        return FALSE;
+    }
+    if (progrun_dbug)
+        UnLoadSeg(progrun_dbug);
+    progrun_dbug = seg;
+    return TRUE;
 }
 
 /* blitz2.s:1605 menu10 - run */
@@ -76,7 +104,7 @@ void progrun_run(struct b2 *h)
 {
     struct MsgPort *port;
 
-    if (!b2_program(h, &prog))
+    if (dbugerr || !b2_program(h, &prog))
         return;                         /* dontrun */
     /* here, not in a function below: this one waits (b2api.h) */
     if (!b2_directbegin(h))

@@ -90,10 +90,6 @@ const char *cli_incplace(ULONG *line);
  *         cliinc.c). */
 void cli_errplace(void);
 
-/** @brief blitz2:defaultdbug may be loaded (b2_ready; at the first
- *         compile that needs it): the program's choice (compargs.c). */
-extern const BOOL cli_debugger;
-
 /**
  * @brief The job cannot go on: print "FILE: why" (FILE = the file being
  *        worked on), return code 20, back to the compiler (edstub_abort).

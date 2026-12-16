@@ -99,6 +99,14 @@ B2STATUS createexe(UWORD *ret);
  *  @return the status of b2_writeresident, B2_OK after a cancel */
 B2STATUS createres(void);
 
+/** @brief Before COMPILE AND RUN: loads blitz2:defaultdbug if the program is
+ *         to run with the debugger and no debug module is loaded (run.c). */
+void needdbug(void);
+
+/** @brief LOAD DEBUG MODULE (blitz2.s:1518 menu_d): asks for the file, loads
+ *         it in place of the module there is (run.c). */
+void debugmodule(void);
+
 /** @brief VIEW NEWTYPES (blitz2.s:15165 menu6). */
 void newtypes(void);
 

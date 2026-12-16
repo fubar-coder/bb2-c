@@ -84,8 +84,7 @@ void host_message(UWORD kind, const char *text, const char *detail, WORD line);
 /** @brief The phases of host_phase. */
 enum {
     /** The compiler works with files: the libraries at the start or when
-        they are reloaded, the debug module, the executable or the resident
-        it writes. */
+        they are reloaded, the executable or the resident it writes. */
     B2PHASE_LOADING,
     /** A pass of a compile begins. */
     B2PHASE_PASS,

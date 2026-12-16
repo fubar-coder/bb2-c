@@ -30,7 +30,7 @@ extern struct GfxBase *GfxBase;             /* asm gr */
 
 /* prog_session (progmain.h): TED is the master of the compiler (design
    D1a, D4 of the change compiler-static-library): b2_create, outside
-   (ted.s:24), b2_load, b2_ready, .tomain (ted.s:87) with the teardown,
+   (ted.s:24), b2_load, .tomain (ted.s:87) with the teardown,
    b2_destroy.  The fail chain allocfailed (ted.s:116), openfailed (118),
    fail5 (128), fail3 (130), fail2 (131), fail1 (132) is the teardown in
    main.c (tedend), shared by the failures of outside and the end of

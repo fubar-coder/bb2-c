@@ -16,7 +16,7 @@
  *        the CLI or the Workbench.
  *
  * Runs, in the original order of blitz2.s begin (design D4): b2_create,
- * the editor's init, b2_load, b2_ready, the editor's main loop and its
+ * the editor's init, b2_load, the editor's main loop and its
  * teardown, b2_destroy (b2api.h), and the runner of the programs around the
  * main loop (shared/progrun).  Implemented by the host: TED
  * (programs/ted/src/main.c), the headless editor (shared/edstub/direct.c).

@@ -43,7 +43,7 @@ static int climain(APTR a)
 #if !final
     stack = 4000;
 #endif
-    edstub_session(stack, cli_debugger, NULL, "");  /* the run of clijob */
+    edstub_session(stack, NULL, "");   /* the run of clijob */
     return clijob && clijob->started ? clijob->result : RETURN_FAIL;
 }
 

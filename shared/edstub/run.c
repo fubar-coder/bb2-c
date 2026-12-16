@@ -8,12 +8,14 @@
 #include "progmain.h"
 #include "progrun.h"
 
-static const struct edstub_runner runner = { progrun_open, progrun_close, progrun_run };
+static const struct edstub_runner runner = {
+    progrun_open, progrun_close, progrun_run, progrun_wantdbug, progrun_loaddbug, &progrun_dbug
+};
 
 /* the session of tedstub-c (progmain.c) */
 int prog_session(ULONG stack, char *file)
 {
-    return edstub_session(stack, TRUE, &runner, file);
+    return edstub_session(stack, &runner, file);
 }
 
 /* the window is logged and counted; a message at its port comes from the
