@@ -1,0 +1,38 @@
+; compiler-direct-after-calc (#1435): the calculator starts like a compile
+; (setcvars) and leaves the compiler's pc at the start of the program; RUN
+; takes pc as the place for the lines of direct mode, so the first line
+; overwrites the start of the program.  The source writes the next of
+; run1.txt, run2.txt, run3.txt at every run and has the line v=5 compiled
+; and run by TRAP #15, as debuglib does for the debugger.  COMPILE AND RUN;
+; CALCULATOR, 1, BYE BYE; RUN, whose line must not touch the program; RUN.
+; Correct: three files, v is 5 in each; the third run of the original
+; starts in the code of the line.
+; @fixed-orig #1435
+; @file direct.bas "n$=\"TEDRUN:work/run1.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run2.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run3.txt\"\n"
+; @file direct.bas "v.l=1\nMOVEM.l d0-d7/a0-a6,-(a7)\nTRAP #15\nDc.l dpline,0,0,0\nDc.w 0\nMOVEM.l (a7)+,d0-d7/a0-a6\n"
+; @file direct.bas "If WriteFile(0,n$)\nFileOutput 0\nNPrint \"v \",v\nCloseFile 0\nEndIf\nEnd\n"
+; @file direct.bas "dpline:\nDc.b \"v=5\",0\nEven\n"
+; @source F direct.bas
+; @expect file run1.txt "v 5"
+; @expect file run2.txt "v 5"
+; @expect file run3.txt "v 5"
+timeout 20
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 20
+wait screen
+menu 4 7
+wait req "BYE BYE"
+str 1 "1"
+gad 1
+gad 5
+wait screen
+menu 4 1
+wait screen
+menu 4 1
+wait screen
+menu 0 9
+wait exit
