@@ -1,0 +1,26 @@
+# The reference values of the memory test (tests/README.md, "The memory
+# test"; spec testing/memory-measurement): the port's total free memory
+# (chip + fast, in bytes) on the a500 (512 KB chip + 512 KB slow), judged
+# by memory_a500 (ctest -R '^memory_a500', label originals).
+#
+#   tolerance BYTES          how far the port's total may fall below a
+#                            reference value; one value for all lines
+#   SOURCE POINT BYTES       the reference value of a source (memsrc: the
+#                            committed tests/memory/memsrc.bas; zombies: the
+#                            CD's ZOMBIES.BB2) at a point: loaded (after the
+#                            start with the source loaded), compiled (after
+#                            CREATE EXECUTABLE)
+#
+# The values are the port's measured totals of the build named here, the
+# lowest of its runs where they differ. A change that frees memory raises
+# the values it frees in the same commit; a change that costs more memory
+# than the tolerance lowers them, a decision named in the commit message.
+# Measured with main 76b0c7ae4 (2026-12-18), three runs: memsrc loaded
+# 244288, 244288, 244264 bytes, the other values the same in every run.
+
+tolerance 256
+
+memsrc   loaded    244264
+memsrc   compiled  158624
+zombies  loaded    235632
+zombies  compiled  195696

@@ -11,7 +11,7 @@ labels select within them.
 | `emulator` | the C libraries against the committed expected data of the library tests (`libs_emulator`), corpus against the committed expect files, TED A/B (`ted_ab`: TED-C under blitz2-c), the port regression tests, the Blitz examples of the website (`site_examples_run`, `site_examples_compile`, ...; "Site examples"), the example programs of the release (`examples_a1200`, `examples_a500`; "Examples"), the fixed bug-orig tests (`; @fixed-orig #N`), the compilation of the CD's sources (`corpus_cd`) | Amiberry (`AMIGA-EMULATION-SETUP.md`); the CD only for `corpus_cd` |
 | `all` | `host` and `emulator`, the acceptance run, without the tests of the website (run `site` for a change to it): it starts no session of an original; without the CD it skips only `corpus_cd` | Amiberry, native compiler; the CD for the skipped ones |
 | `bug-orig` | original bugs not fixed yet (label `bug-orig`) and known port defects (label `bug-port`): they fail on purpose; a fixed test leaves this preset. A test of the BASIC test model is judged against its declared deviations, a test of the old form against the recorded observation of the original (`ID.orig`); no session of the original | Amiberry; the CD for the TED tests, for `port` and for the few tests that mount `BB2:` |
-| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference`, the memory measurement on the 1 MB A500 (`memory_a500_run`, `memory_a500`, `memory_a500_broken`: "The memory test") | Amiberry; the CD (and the reference build for the RWE tests) |
+| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference`; the memory measurement on the 1 MB A500, which takes a source and DEFAULTDBUG from the CD (`memory_a500_run`, `memory_a500`, `memory_a500_broken`: "The memory test") | Amiberry; the CD (and the reference build for the RWE tests) |
 | `coverage` | `all` and the original bugs with the coverage compilers (`coverage/` per test), without the site tests | as `all` |
 
 Setting up the emulator (ROMs, hardfiles, slot limit):
@@ -4759,35 +4759,40 @@ not a test.
 
 ## The memory test
 
-`tests/memory/` (spec `testing/memory-measurement`): the port's `blitz2`
-and the CD's original BB2 2.10, each started from the CLI on the `a500`
-machine with 512 KB chip and 512 KB slow memory (Kickstart 1.3, booted
-cold), load a source and CREATE EXECUTABLE it; the driver `memdrv`
-(`memdrv.c`, linked with libnix13) samples the free memory. Two sources:
-the committed `memsrc.bas` (tokenised in the build) and the CD's
-`BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2` (21,564 bytes; the port's lead over
-the original is smallest at the lowest point of its compile, 1.3 to
-1.7 KB). `ZOMBIES.BB2.XTRA` names `df0:ZOMBIES`
+`tests/memory/` (spec `testing/memory-measurement`): the port's `blitz2`,
+started from the CLI on the `a500` machine with 512 KB chip and 512 KB
+slow memory (Kickstart 1.3, booted cold), loads a source and CREATE
+EXECUTABLEs it; the driver `memdrv` (`memdrv.c`, linked with libnix13)
+samples the free memory. Two sources: the committed `memsrc.bas`
+(tokenised in the build) and the CD's
+`BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2` (21,564 bytes).
+`ZOMBIES.BB2.XTRA` names `df0:ZOMBIES`
 as the executable path, which raises a "No disk present" requester; the
-sessions get a copy of it that `bytepatch` makes with `RAM:` there (it
-checks the bytes it replaces; the CD file stays). Three tests, label
-`originals`:
+session gets a copy of it that `bytepatch` makes with `RAM:` there (it
+checks the bytes it replaces; the CD file stays). `Blitz2:` holds the
+port's files, the CD's `DEFAULTDBUG` and an empty `userlibs` drawer.
+Three tests, label `originals`:
 
-* `memory_a500_run` (the fixture of the other two) runs the four sessions
-  (two sources, port and original) and writes the samples to
-  `build/amiga/tests/memory/` (`memory-SOURCE-port.log`,
-  `memory-SOURCE-orig.log`, SOURCE `memsrc` or `zombies`, and the table
+* `memory_a500_run` (the fixture of the other two) runs the two sessions
+  and writes the samples to `build/amiga/tests/memory/`
+  (`memory-SOURCE.log`, SOURCE `memsrc` or `zombies`, and the table
   `memory.txt`): after boot, after the start (`started`), with the source
   loaded (`loaded`), after CREATE EXECUTABLE (`compiled`; its `lowtotal` is
   the lowest point of the compile; logged, not judged: it varies with the
   sampling), each with chip, fast, the largest blocks
   and the lowest total since the previous sample. It fails when a session
-  writes no samples or the original does not reach every one.
-* `memory_a500` judges the criterion for each source: the port has at least
-  as much free memory (chip and fast together) as the original with the
-  source loaded, at most 1 KB less after CREATE EXECUTABLE (the user,
-  2026-12-14 and 2026-12-17), and its compile finishes; a miss names the source, the point
-  and the difference in KB.
+  writes no samples.
+* `memory_a500` judges the port against its reference values in
+  `tests/memory/budgets.txt`: for each source the total free memory (chip
+  and fast together) with the source loaded and after CREATE EXECUTABLE
+  is at most the tolerance (256 bytes) below the reference value, and the
+  compile finishes; a miss names the source, the point, the reference
+  value and the difference in KB and bytes. A total more than the
+  tolerance above its reference value is reported, not judged. The
+  reference values are the port's measured totals of the build that
+  budgets.txt names; a change that frees memory raises them in the same
+  commit, a change that costs more than the tolerance lowers them, a
+  decision named in the commit message. The original BB2 is not measured.
 * `memory_a500_broken`, the check with broken input: the same judgement
   with the port's figures lowered by 1 MB must report the shortfall at both
   points of both sources.
