@@ -86,6 +86,8 @@ extern UWORD riteend;       /* 2034 right end of include stripe */
 extern WORD  macmask;       /* 2036 -1: current line was macro-expanded */
 extern const BPTR *hostdbug;         /* the variable with the debug module,
                                         NULL: none (b2api.h b2_compile) */
+extern BPTR *dbugat;                 /* where the program holds its value, NULL:
+                                        nowhere (b2program.debugger) */
 extern const volatile WORD *hoststop; /* the stop variable the host gives with
                                a compile (b2api.h), NULL: none (main.c) */
 extern UWORD intsused;      /* 2480 interrupts used -> ints off at end */

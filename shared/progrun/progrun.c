@@ -203,6 +203,10 @@ void progrun_run(struct b2 *h)
     if (!b2_directbegin(h))
         return;
     directb2 = h;
+    /* Fixed (#1433): the module loaded now; the one of the compile may have
+       been unloaded since (progrun_loaddbug) */
+    if (prog.debugger)
+        *prog.debugger = progrun_dbug;
     cliarg = b2_options(h)->cliarg;
     toklist = b2_toklist(h);
     port = run_show(prog.closeed);      /* close editor / openstopreq */
