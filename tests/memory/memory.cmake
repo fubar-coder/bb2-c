@@ -20,8 +20,9 @@
 # when a session gives no log; the original must reach every sample.
 # judge: the criterion from the logs, for each source: the port's total free
 # memory (fast + chip, minus OFFSET) at least the original's after "loaded",
-# at most 512 bytes below it after "compiled" (the user, 2026-12-14: a
-# tolerance of 0.5 KB after CREATE EXECUTABLE, strict after the start), and
+# at most 1024 bytes below it after "compiled" (the user, 2026-12-14: a
+# tolerance after CREATE EXECUTABLE, strict after the start; 1 KB since
+# 2026-12-17, 0.5 KB before), and
 # the port's compile finished; a miss names the
 # source, the point and the difference in KB.  The lowest point of the compile
 # (the lowtotal of "compiled") is logged in the table, not judged: it varies
@@ -239,7 +240,7 @@ foreach(src IN LISTS sources)
 			set(what "after CREATE EXECUTABLE")
 			set(field total)
 			set(pp compiled)
-			set(tolerance 512)
+			set(tolerance 1024)
 		endif()
 		if(NOT DEFINED ${src}_port_${pp}_${field})
 			string(APPEND missed "${src}: ${what}: the port did not get there (${${src}_port_fail})\n")

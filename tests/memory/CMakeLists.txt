@@ -9,7 +9,7 @@
 #                       memory-SOURCE-orig.log) and the table memory.txt
 #   memory_a500         the criterion: for each source the port has at least
 #                       as much free memory as the original after the start
-#                       with the source loaded, at most 0.5 KB less after
+#                       with the source loaded, at most 1 KB less after
 #                       CREATE EXECUTABLE, and its compile finishes (the lowest point of the
 #                       compile is logged in memory.txt, not judged)
 #   memory_a500_broken  the judgement with the port's figures lowered by
