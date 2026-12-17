@@ -1,0 +1,44 @@
+; As panic.drv, but the first program is stopped in the debugger when
+; !PANIC! removes it: its task sleeps in the wait handler of the module.
+; The programs: panicstop.bas (the same loop), panic2.bas.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+wgad 1
+dbgtext "***** Interupted"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+log "compile and run again"
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEST:panic2.bb2"
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+dbgtext "q=77"
+wclose
+timeout 30
+wait screen
+post menu 4 1
+win "Blitz Debugger"
+dbgtext "q=77" ; @twin "q=78"
+wclose
+wait screen
+menu 0 9
+wait exit

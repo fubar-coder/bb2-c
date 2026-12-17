@@ -3,7 +3,9 @@
  * runtheprog, 1734 calcvbr.
  */
 #include <exec/execbase.h>
+#include <exec/interrupts.h>
 #include <exec/tasks.h>
+#include <hardware/intbits.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <proto/exec.h>
@@ -112,6 +114,82 @@ static void keepmem(struct Task *task)
     list->lh_TailPred = (struct Node *)&list->lh_Head;
 }
 
+/* whether p points into the block of the program (b2program.space) */
+static BOOL inprog(const void *p)
+{
+    return (ULONG)p - (ULONG)prog.start < prog.space;
+}
+
+/* Fixed (#1431): removes the interrupt servers whose code lies in the
+   removed program, which the next compile overwrites: check_c of
+   dhandlerlib (Ctrl-LAlt-C) and the program's own (SetInt) */
+static void removeints(void)
+{
+    static const UBYTE chains[] = { INTB_PORTS, INTB_COPER, INTB_VERTB, INTB_EXTER };
+    UWORD i;
+
+    for (i = 0; i < sizeof chains; i++) {
+        struct Interrupt *is, *next;
+
+        Disable();
+        /* iv_Data of a server chain: its list */
+        is = (struct Interrupt *)((struct List *)SysBase->IntVects[chains[i]].iv_Data)->lh_Head;
+        for (; (next = (struct Interrupt *)is->is_Node.ln_Succ) != NULL; is = next)
+            if (inprog((const void *)is->is_Code))
+                RemIntServer(chains[i], is);
+        Enable();
+    }
+}
+
+/* The debugger's process of the removed program: its tc_UserData is
+   dhandlerlib's ltable, in the program.  Entry 2 (l2, dosethandler) begins
+   with "move.l a0,handler": the handler table, NULL until the module has
+   set it.  FALSE: there is no such process (any more) */
+static BOOL debugproc(APTR **table)
+{
+    struct List *lists[2] = { &SysBase->TaskReady, &SysBase->TaskWait };
+    struct Node *n;
+    BOOL found = FALSE;
+    UWORD i;
+
+    Disable();
+    for (i = 0; i < 2 && !found; i++)
+        for (n = lists[i]->lh_Head; n->ln_Succ; n = n->ln_Succ) {
+            APTR *ltable = ((struct Task *)n)->tc_UserData;
+            const UWORD *l2;
+
+            if (n->ln_Type != NT_PROCESS || ((ULONG)ltable & 1) || !inprog(ltable)
+                || !inprog(ltable + 2))
+                continue;
+            l2 = ltable[2];
+            if (((ULONG)l2 & 1) || !inprog(l2) || *l2 != 0x23c8)  /* move.l a0,abs.l */
+                continue;
+            *table = **(APTR ***)(l2 + 1);
+            found = TRUE;
+            break;
+        }
+    Enable();
+    return found;
+}
+
+/* Fixed (#1431): ends the debugger of the removed program as dhandlerlib's
+   finit (codefinit) does: the cleanup handler of the module (handler table
+   +20), then wait until the process is gone.  It works through the
+   program's code, so this comes before any call of the compiler */
+static void enddebug(void)
+{
+    APTR *table;
+    BOOL told = FALSE;
+
+    while (debugproc(&table)) {
+        if (table && !told) {
+            told = TRUE;
+            run_call(table[5]);
+        }
+        Delay(1);
+    }
+}
+
 /* blitz2.s:1605 menu10 - run */
 void progrun_run(struct b2 *h)
 {
@@ -151,12 +229,16 @@ void progrun_run(struct b2 *h)
             if (panictask) {
                 Forbid();
                 keepmem(panictask);     /* fixed (#1436) */
-                RemTask(panictask);     /* BUG(orig) (#24): no cleanup at
-                                           all; not fixed on purpose: a clean
-                                           abort of a running program is not
-                                           worth the complexity */
+                RemTask(panictask);     /* BUG(orig) (#24): the finits of the
+                                           program do not run (open files,
+                                           memory, windows); not fixed on
+                                           purpose: a clean abort of a running
+                                           program is not worth the
+                                           complexity */
                 Permit();
                 DIRECTVEC = olddirect;  /* fixed (#1069) */
+                removeints();           /* fixed (#1431) */
+                enddebug();
             }
             break;
         }

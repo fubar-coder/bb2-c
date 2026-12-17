@@ -455,6 +455,9 @@ struct b2program {
                                            without relocation */
     ULONG length;                       /* its bytes, without the place behind
                                            it for the lines of direct mode */
+    ULONG space;                        /* the bytes of the whole block from
+                                           start on: the program, the lines of
+                                           direct mode, the libraries in it */
     APTR entry;                         /* where it begins (JSR) */
     BOOL closeed;                       /* CloseEd: the editor's screen is
                                            closed while it runs */
