@@ -220,8 +220,9 @@ WORD b2_destroy(struct b2 *h);
  *                  of LoadSeg), or NULL: none.  Only for a compile for running
  *                  with the runtime error debugger: the program hands the
  *                  module to dhandlerlib, which starts it (0: the program runs
- *                  without it).  The host loads it before the compile and
- *                  keeps it as long as it runs the program
+ *                  without it).  The host loads it before the compile; when it
+ *                  loads another one later, it writes that into the program
+ *                  before the next start (b2program.debugger)
  * @param menuret   -1, or the line of an error for the editor to show (asm
  *                  menuret)
  * @return B2_BUSY while the program runs (menuret -1); B2_NOMEM if memory
@@ -459,6 +460,10 @@ struct b2program {
                                            start on: the program, the lines of
                                            direct mode, the libraries in it */
     APTR entry;                         /* where it begins (JSR) */
+    BPTR *debugger;                     /* where it holds the debug module of
+                                           b2_compile, NULL: nowhere.  A host
+                                           that has loaded another module since
+                                           writes it there before the start */
     BOOL closeed;                       /* CloseEd: the editor's screen is
                                            closed while it runs */
     BOOL nocli;                         /* NoCli: it gets no console */

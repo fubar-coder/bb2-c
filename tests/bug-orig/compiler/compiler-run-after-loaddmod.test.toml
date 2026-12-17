@@ -1,0 +1,18 @@
+# compiler-run-after-loaddmod.test.bas: no blitz2:defaultdbug at the start
+# and at the compile of helper.bas; the scripted module is loaded by the
+# menu item LOAD DEBUG MODULE, then RUN.  Not the compiler and the
+# libraries of two sides: the debuglib of the CD takes the token list from
+# the TRAP #1 vector, the port gives it in tc_UserData (#1069)
+fixed-orig = 1433
+exclude = ["compiler=port,libs=cd", "compiler=orig195,libs=clib"]
+runtime-errors = "on"
+remove = ["blitz2/defaultdbug"]
+files = ["blitz2/dbgmod|@SCRIPTDBUG@", "dbgscript|@TESTDATA@/defaultdbug.dbgscript"]
+jobline = ["run=first|@DATA:helper.bas@|RAM:first.con", "menu=load|9|blitz2:dbgmod", "menu=again|1"]
+
+[data]
+"helper.bas" = "basic-compile"
+
+[deviations."compiler=orig195"]
+"check.run_after_loaddmod.v" = "== fail"
+"check.run_after_loaddmod.v.actual" = "== 0"

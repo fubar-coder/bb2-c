@@ -967,6 +967,8 @@ void makeinits(void)
         } else if (n == dhandlerlib) {
             /* the BPTR itself: the module is loaded before the compile */
             pokewd(0x203c);         /* move.l #x,d0 (?) */
+            if (hostdbug)           /* fixed (#1433): for a module loaded later */
+                dbugat = (BPTR *)pc;
             pokel(hostdbug ? (ULONG)*hostdbug : 0);     /* dseg */
         }
         /* .more */

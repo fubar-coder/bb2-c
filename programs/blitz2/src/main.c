@@ -619,6 +619,7 @@ BOOL b2_program(struct b2 *h, struct b2program *p)
     p->start = p->entry = (APTR)pcat;
     p->length = h->proglen;
     p->space = allat - pcat;
+    p->debugger = dbugat;
     p->closeed = closeed != 0;
     p->nocli = nocli != 0;
     return TRUE;
@@ -756,6 +757,7 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 
 const volatile WORD *hoststop;          /* for the compile (compile.c) */
 const BPTR *hostdbug;                   /* for makeinits (libcall.c) */
+BPTR *dbugat;                           /* where makeinits wrote its value */
 
 /* the source of the editor, the width of its progress bar, its stop
    variable and its debug module, for a compile (blitz2.s:1498 menu) */
@@ -764,6 +766,7 @@ static void setsource(struct editem *first, UWORD n, UWORD columns,
 {
     hoststop = stop;
     hostdbug = debugger;
+    dbugat = NULL;
     b2firstitem = first;
     b2numlines = n;
     riteend = columns;
