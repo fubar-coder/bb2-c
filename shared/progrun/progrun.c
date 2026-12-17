@@ -99,6 +99,19 @@ BOOL progrun_loaddbug(const char *name)
     return TRUE;
 }
 
+/* Fixed (#1436): RemTask frees what is in tc_MemEntry, the process and its
+   stack, while the system can still wake the task: the node of WaitTOF
+   (VWait) lies on the stack, a reply may be on its way.  With the list empty
+   that memory stays allocated, once per !PANIC! */
+static void keepmem(struct Task *task)
+{
+    struct List *list = &task->tc_MemEntry;     /* NewList by hand */
+
+    list->lh_Head = (struct Node *)&list->lh_Tail;
+    list->lh_Tail = NULL;
+    list->lh_TailPred = (struct Node *)&list->lh_Head;
+}
+
 /* blitz2.s:1605 menu10 - run */
 void progrun_run(struct b2 *h)
 {
@@ -136,10 +149,13 @@ void progrun_run(struct b2 *h)
             if (!run_panic())
                 continue;
             if (panictask) {
+                Forbid();
+                keepmem(panictask);     /* fixed (#1436) */
                 RemTask(panictask);     /* BUG(orig) (#24): no cleanup at
                                            all; not fixed on purpose: a clean
                                            abort of a running program is not
                                            worth the complexity */
+                Permit();
                 DIRECTVEC = olddirect;  /* fixed (#1069) */
             }
             break;

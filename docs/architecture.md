@@ -714,7 +714,9 @@ UserPort of the requester window). When a message arrives at this window,
   `chkrealstop` asks via `getinput2` whether it really was the STOP button,
   then aborts like an error.
 * When executing, the signal wakes `menu10`; on a real PANIC the
-  child process is removed with `RemTask` **without cleanup**.
+  child process is removed with `RemTask` **without cleanup**. The port
+  empties the process's `tc_MemEntry` before, so that the process and its
+  stack stay allocated: the system can still wake the task (#1436).
 * In the port the window and the exception are the host's, and the compiler
   has no flag of its own. The host gives a compile a pointer to its stop
   variable (`b2_compile`, `b2_writeexe`; NULL: the compile cannot be stopped);

@@ -1,0 +1,60 @@
+; compiler-panic-vwait-restart (#1436): a program that waits in VWait is
+; removed with !PANIC! and started again.  RemTask frees the process and
+; its stack while the list of WaitTOF still holds a node on that stack: the
+; next wake-up works on freed memory, and the machine freezes at one of the
+; next starts.  Five rounds of COMPILE AND RUN and !PANIC!: the freeze needs
+; some of them (two rounds pass without the fix).  The runtime error
+; debugger is switched off first (gadget 10 of Compiler Options); what it
+; leaves behind is #1431.
+; Correct: each round starts the program and gives the editor back, QUIT
+; ends it.
+; @fixed-orig #1436
+; @source F win.bas
+; @file win.bas "If WriteFile(0,\"TEDRUN:work/loop.txt\")\nFileOutput 0\nNPrint \"loop started\"\nCloseFile 0\nEndIf\nFindScreen 0\nWindow 0,20,20,200,50,$1000,\"LOOPWIN\",1,2\nRepeat\nVWait\nForever\n"
+; @expect file loop.txt "loop started"
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+toggle 10
+gad 17
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "LOOPWIN"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "LOOPWIN"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "LOOPWIN"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "LOOPWIN"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "LOOPWIN"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+menu 0 9
+wait exit
