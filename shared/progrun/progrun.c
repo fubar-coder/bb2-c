@@ -35,6 +35,8 @@ static ULONG vbr;                       /* 14660 */
    (fixed, #1069) */
 #define DIRECTVEC (*(volatile ULONG *)(vbr + 128 + 15 * 4))
 static ULONG olddirect;
+static volatile BOOL directset;         /* olddirect is valid: the process has
+                                           come that far (fixed, #1434) */
 
 static char procname[] = "Blitz ][ Program Proc";   /* 1680 */
 
@@ -211,6 +213,7 @@ void progrun_run(struct b2 *h)
     tasklock = CurrentDir(0);
     CurrentDir(tasklock);
     panictask = NULL;
+    directset = FALSE;
     runended = 0;
     if (CreateProc((CONST_STRPTR)procname, 0, MKBADDR(&procstart.next),
                    (LONG)runstack)) {
@@ -236,7 +239,8 @@ void progrun_run(struct b2 *h)
                                            program is not worth the
                                            complexity */
                 Permit();
-                DIRECTVEC = olddirect;  /* fixed (#1069) */
+                if (directset)          /* fixed (#1434) */
+                    DIRECTVEC = olddirect;      /* fixed (#1069) */
                 removeints();           /* fixed (#1431) */
                 enddebug();
             }
@@ -285,6 +289,7 @@ static RUNPROG_SAVEDS void runtheprog(void)
        program ends */
     panictask->tc_UserData = toklist;
     olddirect = DIRECTVEC;
+    directset = TRUE;
     DIRECTVEC = (ULONG)directtrap;
     /* blitz2.s:1587 flushc */
     if (SysBase->LibNode.lib_NegSize >= 636)
