@@ -1,0 +1,45 @@
+; !PANIC! with the debugger (#1431): an endless loop is removed twice while
+; it runs, then another program is compiled over it and stops in the
+; debugger, and runs again without a compile.  The debugger of the removed
+; program must be gone: its process and the interrupt server of dhandlerlib
+; use code that the next compile overwrites (without the fix the machine
+; freezes).  The programs: panic.bas, panic2.bas.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+log "compile and run again"
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+wreq "!PANIC!"
+wpress 1
+timeout 30
+wait screen
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEST:panic2.bb2"
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+dbgtext "q=77"
+wclose
+timeout 30
+wait screen
+post menu 4 1
+win "Blitz Debugger"
+dbgtext "q=77" ; @twin "q=78"
+wclose
+wait screen
+menu 0 9
+wait exit

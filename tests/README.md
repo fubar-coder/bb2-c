@@ -545,9 +545,8 @@ block behind the trap, the line in its own data), without the module and
 without runtime error checking: `blitz2/directmode-panic` hits !PANIC!
 while such a line is compiled (a macro that expands to itself) and while
 one runs, and compiles and runs another program after each; the original
-passes it too.  With the debugger the program behind a PANIC crashes, in
-the original as well: the interrupt server of `dhandlerlib` stays in the
-system's list (#24).
+passes it too.  !PANIC! with the debugger: `debugger_panic` and
+`debugger_panicstop` ("The debugger").
 `blitz2/directmode-api` (the port only) checks that the compiler refuses
 the calls that would change a running program, and direct mode without
 one: with `run=ID|SOURCE|CONSOLE|TICKS|api` tedstub-c makes those calls
@@ -2596,6 +2595,11 @@ program runs.
   starts it anew: it must not keep the state of the run before);
 * `debugger_include`: a `Stop` in an included file: the `Include` line
   with "(in an included file)".
+* `debugger_panic`, `debugger_panicstop`: !PANIC! of a program that runs
+  and of one that is stopped in the debugger, twice, then another program
+  (`panic2.bas`) compiled over it and run again without a compile: nothing
+  of the first debugger may be left (#1431; without the fix the machine
+  freezes).
 
 Each has a twin `NAME_broken`: the lines of the script with `; @twin
 "TEXT"` get TEXT as their text and a time limit of 5 s, so their

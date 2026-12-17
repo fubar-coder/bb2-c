@@ -9,11 +9,13 @@
 #   trace    BRK, TRC, BRK on an endless loop, Esc
 #   end      End of Program, twice in one session (the module starts again)
 #   include  a Stop in an included file
+#   panic, panicstop  !PANIC! of a running and of a stopped program, then
+#            another program (panic2.bas; #1431)
 # On Kickstart 1.3 (ks13.cmake, driven by memdrv on the a500; teddrive needs
 # 2.0), each with its twin NAME_broken:
 #   trace_ks13  TRC on a loop: the window grows once and stays inside the
 #               screen (#1387)
-set(dbg_progs flow trace end include inc)
+set(dbg_progs flow trace end include inc panic panicstop panic2)
 set(dbg_tok)
 foreach(p IN LISTS dbg_progs)
 	set(out ${CMAKE_CURRENT_BINARY_DIR}/${p}.bb2)
@@ -30,10 +32,12 @@ add_custom_target(debugger_programs ALL DEPENDS ${dbg_tok})
 
 set(DEBUGGER_TIMEOUT 300 CACHE STRING "tests/debugger: time limit of one emulator session (seconds)")
 math(EXPR dbg_limit "${DEBUGGER_TIMEOUT} + 60 + ${EMULATION_QUEUE_WAIT}")
-foreach(t flow trace end include)
+foreach(t flow trace end include panic panicstop)
 	set(progs ${CMAKE_CURRENT_BINARY_DIR}/${t}.bb2)
 	if(t STREQUAL "include")
 		list(APPEND progs ${CMAKE_CURRENT_BINARY_DIR}/inc.bb2)
+	elseif(t MATCHES "^panic")
+		list(APPEND progs ${CMAKE_CURRENT_BINARY_DIR}/panic2.bb2)
 	endif()
 	string(REPLACE ";" "^" progs "${progs}")
 	foreach(b "" _broken)

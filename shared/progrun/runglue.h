@@ -28,6 +28,12 @@ extern struct b2 *directb2;
  */
 void run_enter(APTR entry, ULONG stack, const UBYTE *cliarg);
 
+/**
+ * @brief Calls a routine without arguments that may change every register
+ *        (a handler of the debugger module).
+ */
+void run_call(APTR routine);
+
 /** @brief The vector base register; 68010 and later only. */
 ULONG run_getvbr(void);
 

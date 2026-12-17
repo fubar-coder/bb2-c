@@ -31,6 +31,18 @@ __asm__(
 "   rts\n"
 );
 
+__asm__(
+"   .text\n"
+"   .even\n"
+"   .globl  _run_call\n"
+"_run_call:\n"
+"   movem.l d2-d7/a2-a6,-(sp)\n"    /* 44 bytes; the argument at 48(sp) */
+"   move.l  48(sp),a0\n"
+"   jsr     (a0)\n"
+"   movem.l (sp)+,d2-d7/a2-a6\n"
+"   rts\n"
+);
+
 /* the supervisor part: movec vbr,d0 / rte */
 extern ULONG run_vbrsuper(void);
 __asm__(

@@ -618,6 +618,7 @@ BOOL b2_program(struct b2 *h, struct b2program *p)
         return FALSE;                   /* blitz2.s:1605 dontrun */
     p->start = p->entry = (APTR)pcat;
     p->length = h->proglen;
+    p->space = allat - pcat;
     p->closeed = closeed != 0;
     p->nocli = nocli != 0;
     return TRUE;
