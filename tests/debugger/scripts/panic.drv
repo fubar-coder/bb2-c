@@ -3,7 +3,9 @@
 ; debugger, and runs again without a compile.  The debugger of the removed
 ; program must be gone: its process and the interrupt server of dhandlerlib
 ; use code that the next compile overwrites (without the fix the machine
-; freezes).  The programs: panic.bas, panic2.bas.
+; freezes).  The loop waits in VWait 500, so it does not take the request
+; to end (#1437) and is removed after the wait.  The programs: panic.bas,
+; panic2.bas.
 timeout 30
 wait req "OKEE DOKEE"
 gad 1

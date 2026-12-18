@@ -5,6 +5,7 @@
 #include <exec/execbase.h>
 #include <exec/interrupts.h>
 #include <exec/tasks.h>
+#include <devices/timer.h>
 #include <hardware/intbits.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
@@ -103,17 +104,21 @@ BOOL progrun_loaddbug(const char *name)
     return TRUE;
 }
 
+/* NewList by hand (amiga.lib's is not linked) */
+static void newlist(struct List *list)
+{
+    list->lh_Head = (struct Node *)&list->lh_Tail;
+    list->lh_Tail = NULL;
+    list->lh_TailPred = (struct Node *)&list->lh_Head;
+}
+
 /* Fixed (#1436): RemTask frees what is in tc_MemEntry, the process and its
    stack, while the system can still wake the task: the node of WaitTOF
    (VWait) lies on the stack, a reply may be on its way.  With the list empty
    that memory stays allocated, once per !PANIC! */
 static void keepmem(struct Task *task)
 {
-    struct List *list = &task->tc_MemEntry;     /* NewList by hand */
-
-    list->lh_Head = (struct Node *)&list->lh_Tail;
-    list->lh_Tail = NULL;
-    list->lh_TailPred = (struct Node *)&list->lh_Head;
+    newlist(&task->tc_MemEntry);
 }
 
 /* whether p points into the block of the program (b2program.space) */
@@ -146,12 +151,13 @@ static void removeints(void)
 /* The debugger's process of the removed program: its tc_UserData is
    dhandlerlib's ltable, in the program.  Entry 2 (l2, dosethandler) begins
    with "move.l a0,handler": the handler table, NULL until the module has
-   set it.  FALSE: there is no such process (any more) */
-static BOOL debugproc(APTR **table)
+   set it.  Returns ltable, dhandlerlib's services l0-l8; NULL: there is no
+   such process (any more) */
+static APTR *debugproc(APTR **table)
 {
     struct List *lists[2] = { &SysBase->TaskReady, &SysBase->TaskWait };
     struct Node *n;
-    BOOL found = FALSE;
+    APTR *found = NULL;
     UWORD i;
 
     Disable();
@@ -167,7 +173,7 @@ static BOOL debugproc(APTR **table)
             if (((ULONG)l2 & 1) || !inprog(l2) || *l2 != 0x23c8)  /* move.l a0,abs.l */
                 continue;
             *table = **(APTR ***)(l2 + 1);
-            found = TRUE;
+            found = ltable;
             break;
         }
     Enable();
@@ -190,6 +196,77 @@ static void enddebug(void)
         }
         Delay(1);
     }
+}
+
+/* !PANIC! with the debugger (an extension of the port, #1437): the wait for
+   the program's polite end, seconds */
+#define ASKWAIT 2
+
+/* !PANIC!: asks a program with the debugger to end itself and waits for its
+   end.  dhandlerlib's service l6 calls debuglib's doquit, which only sets a
+   flag; the program takes it at its next statement and ends as after Esc in
+   the debugger's window, with all its finits.  The end of the program, a
+   message at the window (panicvar) and the timer all signal panicmask.  The
+   limit: a program whose debugger's process is still there after ASKWAIT
+   has not taken the request (it sits in one statement); once that process
+   is gone (dhandlerlib's finit ends it) the program is ending and is waited
+   for without a limit, since removing it in its finits breaks the system.
+   A second !PANIC! (run_panic) ends the wait at once.
+   TRUE: the program has ended by itself.  FALSE: it is to be removed (no
+   debugger, the limit, the second !PANIC!); then under Forbid, so that
+   what the limit saw holds until RemTask */
+static BOOL askend(void)
+{
+    APTR *table, *services;
+    struct MsgPort reply;
+    struct timerequest tr;
+    BOOL limit = TRUE;
+    BOOL held = FALSE;                  /* under Forbid already */
+
+    if (!(services = debugproc(&table)) || !table)
+        goto remove;                    /* no debugger (yet) */
+    /* the reply port by hand (no CreateMsgPort on Kickstart 1.3), on the
+       signal of panicmask */
+    reply.mp_Flags = PA_SIGNAL;
+    reply.mp_SigBit = (UBYTE)panicbit;
+    reply.mp_SigTask = hosttask;
+    newlist(&reply.mp_MsgList);
+    tr.tr_node.io_Message.mn_ReplyPort = &reply;
+    if (OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_VBLANK, &tr.tr_node, 0))
+        goto remove;
+    run_call(services[6]);              /* l6: doquit */
+    run_waiting();
+    tr.tr_node.io_Command = TR_ADDREQUEST;
+    tr.tr_time.tv_secs = ASKWAIT;
+    tr.tr_time.tv_micro = 0;
+    SendIO(&tr.tr_node);
+    for (;;) {
+        if (runended)
+            break;
+        if (panicvar) {
+            panicvar = 0;               /* as in progrun_run */
+            if (run_panic())
+                break;                  /* the second !PANIC! */
+        }
+        if (limit && CheckIO(&tr.tr_node)) {
+            Forbid();
+            if (debugproc(&table)) {
+                held = TRUE;            /* not taken: removed */
+                break;
+            }
+            Permit();
+            limit = FALSE;              /* it is ending: no limit */
+        }
+        Wait(panicmask);
+    }
+    if (!CheckIO(&tr.tr_node))
+        AbortIO(&tr.tr_node);
+    WaitIO(&tr.tr_node);
+    CloseDevice(&tr.tr_node);
+remove:
+    if (!held)
+        Forbid();
+    return runended != 0;
 }
 
 /* blitz2.s:1605 menu10 - run */
@@ -234,14 +311,18 @@ void progrun_run(struct b2 *h)
             if (!run_panic())
                 continue;
             if (panictask) {
-                Forbid();
+                if (askend()) {         /* it has ended by itself */
+                    Permit();
+                    break;
+                }
                 keepmem(panictask);     /* fixed (#1436) */
-                RemTask(panictask);     /* BUG(orig) (#24): the finits of the
-                                           program do not run (open files,
-                                           memory, windows); not fixed on
-                                           purpose: a clean abort of a running
-                                           program is not worth the
-                                           complexity */
+                RemTask(panictask);     /* BUG(orig) (#24): the finits of a
+                                           program without the debugger (or
+                                           past the limit of askend) do not
+                                           run (open files, memory, windows);
+                                           not fixed on purpose: a clean abort
+                                           of any running program is not worth
+                                           the complexity */
                 Permit();
                 if (directset)          /* fixed (#1434) */
                     DIRECTVEC = olddirect;      /* fixed (#1069) */

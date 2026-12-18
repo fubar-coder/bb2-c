@@ -133,7 +133,11 @@ if(BLITZ2_COVERAGE)
 	cov_exclude(${progrun_glue})
 endif()
 if(BLITZ2_LTO)
-	set_source_files_properties(${progrun_glue} PROPERTIES COMPILE_OPTIONS -fno-lto)
+	# progrun.c too: it calls only the compiler's interface, and compiled
+	# with link-time optimisation a change of it moved the inlining of the
+	# compiler's own functions in TED (#1437: 900 bytes for a change of 400)
+	set_source_files_properties(${progrun_glue} ${PROGRUN_DIR}/progrun.c
+		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
 # blitz2_program(TARGET SOURCES... [SYMBOLS] [CORE CORE] [LIBS LIBRARIES...]): one

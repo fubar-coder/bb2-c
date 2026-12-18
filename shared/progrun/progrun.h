@@ -83,9 +83,18 @@ struct MsgPort *run_show(BOOL closeed);
 
 /**
  * @brief A message came to the window: takes all that are there.
- * @return TRUE: !PANIC! was hit, the program is removed
+ * @return TRUE: !PANIC! was hit: the program is asked to end or removed
+ *         (progrun_run)
  */
 BOOL run_panic(void);
+
+/**
+ * @brief !PANIC! has asked the program to end (a program with the debugger):
+ *        the window shows that the editor waits for its end, for at most
+ *        about two seconds or until it has ended.  Only while the window of
+ *        run_show is open.
+ */
+void run_waiting(void);
 
 /**
  * @brief The program has ended, could not be started or was removed: the

@@ -1,0 +1,34 @@
+; !PANIC! twice: the second click while the editor waits for the end of a
+; program in VWait 500 removes it at once, well before the limit of about
+; two seconds; its window stays (#1437).  Then another program
+; (panic2.bas) runs.  The programs: panicwait.bas, panic2.bas.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0
+wreq "INCREASE 150% - RECOMPILE"
+wpress 1
+win "READY"
+wreq "!PANIC!"
+wpress 1 2
+timeout 1
+wait screen
+timeout 30
+win "READY"
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEST:panic2.bb2"
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+dbgtext "q=77" ; @twin "q=78"
+wclose
+timeout 30
+wait screen
+menu 0 9
+wait exit

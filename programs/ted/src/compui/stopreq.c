@@ -1,7 +1,7 @@
 /*
  * stopreq.c - the STOP window (blitz2.s:2394 stopreq): "COMPILING" with
  * " STOP! " in every pass of a compile, "EXECUTING" with "!PANIC!" while the
- * program runs.
+ * program runs, "QUITTING!" while !PANIC! waits for the program's end.
  *
  * A message at the window is an exec exception (shared/progrun/stopexc.h)
  * that sets a variable: of a compile stopvar, which the compiler tests before
@@ -9,6 +9,7 @@
  * the variable of the program's runner, which asks run_panic (below).
  */
 #include <string.h>
+#include <proto/intuition.h>
 #include "ted.h"
 #include "compui.h"
 #include "b2host.h"
@@ -84,6 +85,14 @@ void openstop(void)
     stopvar = 0;
     if (port)
         stopexc_on(port, &stopvar, 0);
+}
+
+/* progrun.h: "QUITTING!" in place of "EXECUTING" (the same length: the
+   window's layout stays) */
+void run_waiting(void)
+{
+    memcpy(stopreqla7 + 6, "QUITTING!", 9);
+    PrintIText(req_window->RPort, &stopreqin1, 6, 12);
 }
 
 /* blitz2.s:2469 endstop.  DIFF: the exception goes before the window, whose

@@ -1,0 +1,45 @@
+; !PANIC! of a program with the debugger that does not reach its next
+; statement: it waits in VWait 500 (#1437).  The window shows QUITTING! in
+; place of EXECUTING while the editor waits; after about two seconds (not
+; within one) the editor removes the program, whose window therefore stays.
+; Then another program (panic2.bas) is compiled over it, runs and runs
+; again without a compile (the debugger of the removed program is gone,
+; #1431).  The programs: panicwait.bas, panic2.bas.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0
+wreq "INCREASE 150% - RECOMPILE"
+wpress 1
+win "READY"
+wreq "!PANIC!"
+wshows "EXECUTING"
+wpress 1 1
+wshows "QUITTING!"
+timeout 1
+expectfail wait screen
+timeout 30
+wait screen
+win "READY"
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEST:panic2.bb2"
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+dbgtext "q=77"
+wclose
+timeout 30
+wait screen
+post menu 4 1
+win "Blitz Debugger"
+dbgtext "q=77" ; @twin "q=78"
+wclose
+wait screen
+menu 0 9
+wait exit
