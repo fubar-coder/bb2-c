@@ -598,7 +598,7 @@ The run is `shared/progrun`, linked by TED and `tedstub-c`, not by
 | `shared/progrun` | Contents |
 |---|---|
 | `progrun.c progrun_open()`, `progrun_close()` | the signal `panicmask` and the stack size of the programs at the start of the session; at its end the signal and the debug module are released |
-| `progrun.c progrun_run()` (`menu10`) | `b2_program`, `b2_directbegin`, the window, `CreateProc`, the wait, `RemTask` at PANIC, `b2_directend` |
+| `progrun.c progrun_run()` (`menu10`) | `b2_program`, `b2_directbegin`, the window, `CreateProc`, the wait, at PANIC the request to end (`askend`, 3.8) or `RemTask`, `b2_directend` |
 | `progrun.c runtheprog()` | in the child process: the current directory and the console, the token list into `tc_UserData` (#1069: the original puts it into the TRAP #1 vector), `directtrap` into the TRAP #15 vector, the cache flush, the program, the vector back, the signal |
 | `runglue.c run_enter()` | the registers at the program's start: d2 = the stack size, d7 = 'bLtZ', a0 = the CLI argument, a1 = the entry, a6 = exec, the others 0 |
 | `directtrap.c` | the trap of direct mode, below |
@@ -607,7 +607,8 @@ The run is `shared/progrun`, linked by TED and `tedstub-c`, not by
 
 What differs between the hosts they implement as functions of `progrun.h`:
 `run_show()` opens the window "EXECUTING" (or closes the screen, `CloseEd`)
-and gives its port, `run_panic()` looks for the gadget, `run_hide()` closes
+and gives its port, `run_panic()` looks for the gadget, `run_waiting()` shows
+that PANIC waits for the program's end (TED: "QUITTING!"), `run_hide()` closes
 the window (or opens the screen again), `run_openio()` and `run_closeio()`
 are the console, in the child process. TED's are in `compui/run.c` and
 `compui/stopreq.c`, those of the headless editor in `shared/edstub/run.c`.
@@ -690,7 +691,9 @@ several hundred per level, so `b2_direct` compiles the line through
 and the block from the compiler stack's lower end up to that pointer less
 `DIRWAITRESERVE` (2048 bytes: what the waiting compiler task still uses
 there - its Wait, the stop requester's exception, `run_panic` with TED's
-getinput2, RemTask at !PANIC!; measured at most 728) is lent to the
+getinput2, the wait of !PANIC! for the program's end and RemTask; measured
+at most 728 before that wait, whose timer request and reply port take about
+80 bytes more) is lent to the
 program's task while it runs. The stack check (#1267) takes that block's
 bounds, which `stackcall` sets as the task's; the generated code runs on
 the program's stack after the switch back. Nothing is switched when the
@@ -714,12 +717,30 @@ UserPort of the requester window). When a message arrives at this window,
   `chkrealstop` asks via `getinput2` whether it really was the STOP button,
   then aborts like an error.
 * When executing, the signal wakes `menu10`; on a real PANIC the
-  child process is removed with `RemTask` **without cleanup**. The port
-  empties the process's `tc_MemEntry` before, so that the process and its
-  stack stay allocated: the system can still wake the task (#1436). Then it
-  removes the interrupt servers whose code lies in the program and ends the
-  debugger's process (`removeints`, `enddebug`, #1431): both use code that
-  the next compile overwrites.
+  original removes the child process with `RemTask` **without cleanup**.
+  The port first asks a program with the debugger to end itself
+  (`progrun.c askend()`, an extension, #1437): it calls dhandlerlib's
+  service `l6` (the process "Blitz ][ Debug Proc" has dhandlerlib's
+  `ltable` in its `tc_UserData`), which is debuglib's `doquit`: a flag that
+  the program takes at its next statement, where it ends as after Esc in
+  the debugger's window, with all its finits. The host shows that it waits
+  (`run_waiting()`); a timer request of 2 s (timer.device, `UNIT_VBLANK`,
+  its reply port built on the signal of `panicmask`) limits the wait. When
+  it is done and the debugger's process is still there, the program has not
+  taken the request (it sits in one statement, such as `VWait 500` or
+  `WaitEvent`) and is removed; once that process is gone (dhandlerlib's
+  finit ends it) the program is ending and is waited for without a limit,
+  since removing it in its finits breaks the system. A second PANIC during
+  the wait removes it at once. A program without the debugger is removed at
+  once. The debug module of the CD does not look at debuglib's flags while
+  the program is stopped in it, so such a program is removed after the
+  wait.
+* The removal: the port empties the process's `tc_MemEntry` before
+  `RemTask`, so that the process and its stack stay allocated: the system
+  can still wake the task (#1436). Then it removes the interrupt servers
+  whose code lies in the program and ends the debugger's process
+  (`removeints`, `enddebug`, #1431): both use code that the next compile
+  overwrites. Nothing else of what the program holds is freed (#24).
 * In the port the window and the exception are the host's, and the compiler
   has no flag of its own. The host gives a compile a pointer to its stop
   variable (`b2_compile`, `b2_writeexe`; NULL: the compile cannot be stopped);
@@ -735,8 +756,9 @@ UserPort of the requester window). When a message arrives at this window,
 * During a run the compiler has no part in it: `progrun_run()` has a variable
   of its own for the exception (`panicvar`), which also signals `panicmask`
   then. Woken by it, it clears the variable, asks the host's `run_panic()`
-  whether it was the gadget and removes the process; the TRAP #15 vector is
-  put back and `b2_directend` restores the compiler. The end of the program
+  whether it was the gadget, asks the program to end or removes the
+  process; after a removal the TRAP #15 vector is put back, and
+  `b2_directend` restores the compiler. The end of the program
   by itself is another variable (`runended`). It is the same in TED and in
   the headless editor (the `run=` jobs with PANIC).
 * blitz2 does not evaluate Ctrl-C. In `rundebuglib` the TRAP #1 handler

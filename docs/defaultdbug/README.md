@@ -65,7 +65,7 @@ handler and waits until the process has returned.
 | 2 | dosethandler: a0 = the handler table, d0 = the procedure flag word; returns a0 = the trap registers (d0-d7, a0-a7, the record), a1 = the state block (`oldmode`.w, `flags`), a2 = the editor's token list | the start |
 | 4 | doevaluate: a0 = expression | EVL |
 | 5 | doexecute: a0 = text | EXC |
-| 6 | doquit | Esc, close gadget |
+| 6 | doquit | Esc, close gadget; the editor's !PANIC! |
 | 8 | doskip | SKP |
 
 `l3` (dodetoke) and `l7` (dofindoff) are not used: the module detokenises
@@ -93,11 +93,22 @@ record; `compile.c` `debugstuff`).
   request is served while the program stays stopped. It sleeps on
   `SIGF_SINGLE`, which the UI process sends in every pass of its loops
   (at the latest with the timer, every 250 ms) if `exec` still has the
-  task among the waiting ones (`!PANIC!` removes it), not with
+  task among the waiting ones (`!PANIC!` may remove it), not with
   `WaitTOF`: with the Workbench on a graphics card the window then got
   only about one drawing step per frame done (#1422).
 * The **eval handler** queues the output of EVL/EXC; the **cleanup**
   handler queues the end.
+
+**!PANIC!** in the editor's window "EXECUTING" (`shared/progrun/progrun.c`
+`askend`, #1437) finds the process "Blitz ][ Debug Proc" by its
+`tc_UserData` and calls `l6` from the editor's task: the program ends at its
+next statement as after Esc, also when it is stopped in the module (the
+wait handler wakes on the flag at the next pass of the UI process). The
+module is not told that the editor asked: its gadgets stay enabled until
+the program has ended. A program that does not reach its next statement
+within about two seconds (a blocking call such as `WaitEvent` or
+`VWait 500`) is removed by the editor; the editor then calls the cleanup
+handler itself and waits until the process has ended (#1431).
 
 The UI process waits on its window, the queue's signal and a timer (the
 front screen check, at a stop only). It runs at priority 1, above the
@@ -131,7 +142,8 @@ is needed to go on.
 * OVR decides by the stack pointer: a `Select` pushes its value, so OVR at
   a `Select` line also runs its cases without a stop.
 * A program blocked in an OS wait (`WaitEvent`) runs no statement: BRK,
-  EVL and EXC wait until it does.
+  EVL, EXC and the request of !PANIC! wait until it does (!PANIC! removes
+  it after about two seconds).
 * A program in Blitz mode: the window cannot be used while it runs; at a
   stop `debuglib` switches to Amiga mode first.
 * TRC draws every statement: the program runs as fast as the window is drawn.

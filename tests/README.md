@@ -2595,11 +2595,34 @@ program runs.
   starts it anew: it must not keep the state of the run before);
 * `debugger_include`: a `Stop` in an included file: the `Include` line
   with "(in an included file)".
-* `debugger_panic`, `debugger_panicstop`: !PANIC! of a program that runs
-  and of one that is stopped in the debugger, twice, then another program
-  (`panic2.bas`) compiled over it and run again without a compile: nothing
-  of the first debugger may be left (#1431; without the fix the machine
-  freezes).
+* `debugger_panic`, `debugger_panicstop`: !PANIC! removes a program that
+  runs and one that is stopped in the debugger, twice, then another program
+  (`panic2.bas`) is compiled over it and run again without a compile:
+  nothing of the first debugger may be left (#1431; without the fix the
+  machine freezes). They test the removal, not the polite end (#1437):
+  `panic.bas` waits in `VWait 500`, so it does not take the request to end
+  and is removed after the wait; `panicstop.drv` clicks !PANIC! twice
+  (`wpress 1 2`, the second click as soon as the first is taken), and the
+  window of `panicstop.bas` must stay;
+* !PANIC! with the debugger first asks the program to end (#1437, an
+  extension of the port; like the other sessions of this directory they
+  carry no marker): `debugger_politerun` (a program with a screen, a
+  window and a file opened for writing in a `VWait` loop, `politerun.bas`:
+  after !PANIC! its window is gone and `cli "Delete RAM:polite.tmp"`
+  works; twice, COMPILE AND RUN and RUN; then `panic2.bas`),
+  `debugger_politestop` (the same program stopped by BRK),
+  `debugger_panicwait` (`panicwait.bas` in `VWait 500`: the window shows
+  "QUITTING!" in place of "EXECUTING", teddrive's `wshows`; the editor is
+  not back within 1 s, then back with the program's window left; then
+  `panic2.bas` twice), `debugger_panictwice` (the same program, !PANIC!
+  twice: back within 1 s), `debugger_panicnodbg` (the same program as
+  `panicnodbg.bb2` with an options file that turns runtime error checking
+  off, `tests/blitz2/compiler-cli/ok.xtra.spec`: removed at once, twice),
+  `debugger_politecd` (label `originals`, skipped without the CD: the CD's
+  module, a running program ends politely, one stopped at `Stop` in that
+  module, `cdstop.bas`, is removed after the wait). The twins of
+  `debugger_panicnodbg` and `debugger_politecd` change a `win` line
+  ("no window with this title").
 
 Each has a twin `NAME_broken`: the lines of the script with `; @twin
 "TEXT"` get TEXT as their text and a time limit of 5 s, so their
@@ -2620,7 +2643,14 @@ instead, `DEBUGGER_KS13_TIMEOUT` (default 500) per session:
   window reached far past the bottom of the screen), shows the traced
   line, and its close gadget ends the program;
 * its twin `debugger_trace_ks13_broken`: the lowest bottom edge allowed is
-  30 pixels, so `onscreen` must fail ("the window is outside its screen").
+  30 pixels, so `onscreen` must fail ("the window is outside its screen");
+* `debugger_polite_ks13`: !PANIC! of `politerun.bas` (#1437; `memdrv`'s
+  `press "" !PANIC!`, the window "EXECUTING" has no title): the program
+  ends politely, so a script can delete its file (`Delete` of an open
+  file returns 5, "object in use") and writes `RAM:polite.ok`, which
+  `memdrv`'s step `file` waits for;
+* its twin `debugger_polite_ks13_broken`: `memdrv` waits for another file
+  ("no such file").
 
 The release checks cover the module on Kickstart 1.3 too
 (`release_start_a500`: `memdrv`'s step `dbgtext` at the runtime error).
