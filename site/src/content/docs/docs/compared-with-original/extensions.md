@@ -4,8 +4,8 @@ description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
   faster, the animations LoadShape loads, windows in the Workbench's
   colours, the original's products, the editor's keys across lines and
-  mouse wheel, the debugger module, and the forms the original refused that
-  fixes of bugs compile.
+  mouse wheel, the clean end of a program by !PANIC!, the debugger module,
+  and the forms the original refused that fixes of bugs compile.
 sidebar:
   order: 8
 prev:
@@ -232,7 +232,8 @@ The port's editor is TED 1.1, the editor of Blitz Basic 2, and behaves
 like it, with two additions: three keys work across lines, and the mouse
 wheel scrolls the text. Both are described with the other keys of the
 editor in [Typing and moving around](/docs/editor/editing/). It also
-draws a short move of the scroll bar faster than the original.
+draws a short move of the scroll bar faster than the original, and its
+!PANIC! lets a program with runtime error checking end cleanly.
 
 ### Return, Del and Backspace at the ends of a line {#return-del-backspace}
 
@@ -292,6 +293,39 @@ follows the knob faster. A jump of a whole screen or more draws the page
 again. What the screen shows afterwards is the same as in the original.
 
 Issue: [The vertical scrollbar redraws the whole text for a move of a few rows (#1386)](https://github.com/fubar-coder/bb2-c/issues/1386).
+
+### !PANIC! lets a program with runtime error checking end itself {#panic-polite-end}
+
+While a program runs from the editor, a requester shows "EXECUTING" with
+a !PANIC! button, the way out of a program that does not end.
+
+**In the original**, !PANIC! removes the program at once. Nothing the
+program opened is closed: its screens and windows stay, its files stay
+locked and its memory stays allocated.
+
+**With the port**, when the program was compiled with runtime error
+checking, !PANIC! first asks it to end. The program stops at its next
+statement and ends as after Esc in the debugger's window: its screens,
+windows and files are closed and its memory is freed, and the editor
+goes on as after a normal end. This usually takes a fraction of a
+second; while the editor waits, the requester shows "QUITTING!" instead
+of "EXECUTING". It works also while the program is stopped in the
+debugger.
+
+* A program that does not reach its next statement, because it waits in
+  one statement that does not return (`WaitEvent` without an event, a
+  long `VWait`), is removed without cleanup after about two seconds, as
+  the original removes it.
+  A program that has already begun to end is left to finish.
+* A second click on !PANIC! while the editor waits removes the program
+  at once.
+* A program compiled without runtime error checking is removed at once,
+  as in the original.
+* With the debugger module of the Blitz Basic 2 CD instead of the port's
+  own, a program stopped in the debugger does not notice the request and
+  is removed after the wait.
+
+Issue: [!PANIC! removes a running program without letting it close its files, screens and windows (#1437)](https://github.com/fubar-coder/bb2-c/issues/1437).
 
 ## The debugger module {#the-debugger-module}
 

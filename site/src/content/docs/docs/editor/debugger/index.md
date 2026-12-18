@@ -181,6 +181,11 @@ once, and the editor goes on. When the program ends by itself, the
 message line says "End of Program", and the window waits for Esc or the
 close gadget.
 
+!PANIC! in the editor's requester "EXECUTING" does the same as Esc while
+the program runs with the debugger; a program that does not reach its
+next statement within about two seconds is removed without cleanup
+([!PANIC! in the extensions](/docs/compared-with-original/extensions/#panic-polite-end)).
+
 ## Other screens and included files
 
 A program that opens a screen of its own may have it in front when it

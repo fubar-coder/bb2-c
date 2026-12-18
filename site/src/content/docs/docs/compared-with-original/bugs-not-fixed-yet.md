@@ -41,10 +41,13 @@ A few issues are closed without a fix:
   These bugs are real, but fixing them would add more complexity than the fix is worth.
   They stay as they are in the original. Four examples:
 
-  * **PANIC in the stop requester:** for a program run from the editor,
-    PANIC removes the program without any cleanup, so its files stay open
-    and its memory and screens stay allocated
-    ([#24](https://github.com/fubar-coder/bb2-c/issues/24)).
+  * **PANIC in the stop requester:** for a program run from the editor
+    without runtime error checking, or one that does not reach its next
+    statement, PANIC removes the program without any cleanup, so its
+    files stay open and its memory and screens stay allocated
+    ([#24](https://github.com/fubar-coder/bb2-c/issues/24)). With runtime
+    error checking, PANIC first lets the program end cleanly
+    ([!PANIC! in the extensions](/docs/compared-with-original/extensions/#panic-polite-end)).
   * **The polygon commands of the 3D rendering library:** BitMapPoly,
     ChunkyPoly and RenderPoly compute in 16 bit words. A polygon with an
     edge of 4096 lines or more that is at least as wide as high, or with
