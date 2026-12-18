@@ -12,7 +12,8 @@ files: blitz2 reads the code of `blitz2:acidlibs` when a compile uses it,
 checks that the file is still the one loaded, RELOAD ALL LIBS reloads every
 library file, TED's Help key gets a help text of `acidlibs` and `deflibs`
 from the file, and `blitz2:defaultdbug` is loaded at the first compile
-that needs it. The launcher `blitz2` assigns `Blitz2:` itself when it is
+that needs it. !PANIC! first asks a program with the debugger to end
+itself. The launcher `blitz2` assigns `Blitz2:` itself when it is
 missing.
 
 ## `#__debug`
@@ -203,6 +204,33 @@ debugger and the next such compile tries again. A module renamed away
 after the start and before that compile is therefore missing (declared in
 `docs/blitz2/deviations.md`, `loaddbug`).
 
+## !PANIC! asks a program with the debugger to end
+
+The original's !PANIC! (the gadget of the window "EXECUTING" while a
+program runs from the editor) removes the program's process at once:
+nothing the program opened is closed, its screens and windows stay, its
+files stay locked, its memory stays allocated (#24, not fixed). blitz2
+first asks a program that runs with the debugger (runtime error checking)
+to end itself (#1437; `shared/progrun/progrun.c` `askend`): the program
+ends at its next statement as after Esc in the debugger's window, with its
+normal end, also when it is stopped in the port's debugger module. The
+window shows "QUITTING!" in place of "EXECUTING" while the editor waits.
+
+* A program that has not begun to end after about two seconds (it waits
+  in one statement that does not return, such as `WaitEvent` without an
+  event or `VWait 500`) is removed as by the original.
+* A program that has begun to end (its debugger has ended) is not
+  removed: the editor waits for its end.
+* A second !PANIC! while the editor waits removes the program at once.
+* A program without the debugger is removed at once, as by the original.
+* With the CD's debugger module a running program ends politely; a
+  program stopped in that module does not notice the request and is
+  removed after the wait.
+
+The debugger library, `dhandlerlib` and the debugger module are not
+changed: the editor calls dhandlerlib's service `l6` (debuglib's
+`doquit`, what Esc calls) from its own task.
+
 ## The launcher assigns `Blitz2:`
 
 The original needs `Blitz2:` assigned before it is started. The launcher
@@ -250,6 +278,11 @@ message. `ted` and `blitz2-compiler` are unchanged.
 * `defaultdbug-unloaded`, `defaultdbug-restored` and `defaultdbug-kept`
   (`tests/blitz2/`): the module removed before the first compile that needs
   it, restored for the next, and kept once loaded;
+* !PANIC! with the debugger: `debugger_politerun`, `debugger_politestop`,
+  `debugger_panicwait`, `debugger_panictwice`, `debugger_panicnodbg`,
+  `debugger_politecd` (the CD's module) and `debugger_polite_ks13`
+  (Kickstart 1.3), each with a twin (`tests/debugger/`; `tests/README.md`,
+  "The debugger");
 * the help text from the file: `helptext-file`, `helptext-kept` and
   `helptext-readfail` (`tests/blitz2/`), the `ted_ab` script
   `36-help-libfile` and the host test `programs/ted/tests/host/test_help.cpp`
