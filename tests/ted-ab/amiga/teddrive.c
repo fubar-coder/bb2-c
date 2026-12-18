@@ -150,11 +150,19 @@
  *                            of a compile (" STOP! ", no title) or the PANIC
  *                            window of a run ("!PANIC!").  Fails when the
  *                            program ends first
- *   wpress ID                as wgad, but a click that is not replied within 3
+ *   wpress ID [N]            as wgad, but a click that is not replied within 3
  *                            seconds is sent again (up to 5 times; "press
  *                            again" in the log): for the STOP and PANIC
  *                            gadgets, whose handler may not take the first
- *                            click ("wgad" waits the whole timeout)
+ *                            click ("wgad" waits the whole timeout).  With N:
+ *                            N clicks, each sent as soon as the one before
+ *                            is replied, and no pause behind the last (a
+ *                            second !PANIC! while the editor waits for the
+ *                            program's end; how soon the editor is back)
+ *   wshows "TEXT"            wait until the named window shows TEXT: drawn in
+ *                            the font of the window's RastPort, one pen on
+ *                            others, anywhere in the window (read from the
+ *                            screen's bitmap)
  *   wnew "TITLE"             as win, but not a window that was open at the last
  *                            post (a program that PANIC removed leaves its
  *                            windows open, and the next run of the session
@@ -1241,6 +1249,7 @@ static int td_wreq(char **labels, int n)
 #define TD_PRESSWAIT  3         /* wpress: seconds until the click is sent again */
 #define TD_PRESSTRIES 5
 static int td_wpress;           /* the command is wpress */
+static int td_nopause;          /* wpress ID N: no pause behind the reply */
 
 /* send to the named window: gadget ID (GADGETUP; toggle flips its
    GFLG_SELECTED first), a key, the close gadget; or fill a string gadget */
@@ -1295,8 +1304,117 @@ static int td_wsend(ULONG class, UWORD code, UWORD qual, int gid, int toggle, co
         rc_cat("  press again\n");
         td_flush();
     }
-    Delay(TD_TICKS);
+    if (!td_nopause)
+        Delay(TD_TICKS);
     return 1;
+}
+
+/* wshows: TEXT drawn in the font of the named window's RastPort into a
+   bitmap of one plane, then looked for in the window's pixels (copied from
+   the screen's bitmap under Forbid and the IBase lock): every pixel of the
+   letters in one pen, every other pixel of the text's box in another */
+#define TD_SHOWMAX 40000        /* bytes of window pixels at most */
+static int td_wshows(const char *text)
+{
+    LONG end = td_now() + td_timeout;
+    WORD len = (WORD)strlen(text);
+    UBYTE *pix = AllocMem(TD_SHOWMAX, MEMF_ANY | MEMF_CLEAR);
+    int found = 0;
+
+    if (!pix) {
+        td_why = "no memory";
+        return 0;
+    }
+    for (;;) {
+        struct TextFont *font = 0;
+        WORD ww = 0, wh = 0;
+        ULONG lock;
+        struct Window *w;
+
+        Forbid();
+        lock = LockIBase(0);
+        w = td_wfind();
+        if (w && (ULONG)w->Width * w->Height <= TD_SHOWMAX) {
+            struct BitMap *bm = w->WScreen->RastPort.BitMap;
+            WORD x, y, p;
+
+            font = w->RPort->Font;
+            ww = w->Width;
+            wh = w->Height;
+            for (y = 0; y < wh; y++)
+                for (x = 0; x < ww; x++) {
+                    LONG sx = w->LeftEdge + x, sy = w->TopEdge + y;
+                    UBYTE v = 0;
+
+                    if (sx >= 0 && sy >= 0 && sx < bm->BytesPerRow * 8 && sy < bm->Rows)
+                        for (p = 0; p < bm->Depth; p++)
+                            if (bm->Planes[p][sy * bm->BytesPerRow + sx / 8] & (0x80 >> (sx & 7)))
+                                v |= (UBYTE)(1 << p);
+                    pix[(ULONG)y * ww + x] = v;
+                }
+        }
+        UnlockIBase(lock);
+        Permit();
+        if (!w) {
+            td_why = "no window with this title";
+            break;
+        }
+        if (font) {
+            struct RastPort rp;
+            struct BitMap tb;
+            WORD tw, th = font->tf_YSize, bpr, x0, y0, x, y, fx = -1, fy = 0;
+            PLANEPTR plane;
+
+            /* the width in the window's font */
+            InitRastPort(&rp);
+            SetFont(&rp, font);
+            tw = TextLength(&rp, (STRPTR)text, len);
+            bpr = (WORD)((tw + 15) / 16 * 2);
+            plane = AllocRaster((ULONG)bpr * 8, th);
+            if (!plane) {
+                td_why = "no memory";
+                break;
+            }
+            InitBitMap(&tb, 1, (UWORD)(bpr * 8), (UWORD)th);
+            tb.Planes[0] = plane;
+            rp.BitMap = &tb;
+            SetRast(&rp, 0);
+            SetAPen(&rp, 1);
+            SetDrMd(&rp, JAM1);
+            Move(&rp, 0, font->tf_Baseline);
+            Text(&rp, (STRPTR)text, len);
+            WaitBlit();
+            /* the first pixel of the letters: its pen is the text's */
+            for (y = 0; fx < 0 && y < th; y++)
+                for (x = 0; fx < 0 && x < tw; x++)
+                    if (plane[y * bpr + x / 8] & (0x80 >> (x & 7))) {
+                        fx = x;
+                        fy = y;
+                    }
+            for (y0 = 0; fx >= 0 && !found && y0 + th <= wh; y0++)
+                for (x0 = 0; !found && x0 + tw <= ww; x0++) {
+                    const UBYTE *at = pix + (ULONG)y0 * ww + x0;
+                    UBYTE fg = at[(ULONG)fy * ww + fx];
+                    int ok = 1;
+
+                    for (y = 0; ok && y < th; y++)
+                        for (x = 0; ok && x < tw; x++)
+                            ok = !(plane[y * bpr + x / 8] & (0x80 >> (x & 7)))
+                                 == (at[(ULONG)y * ww + x] != fg);
+                    found = ok;
+                }
+            FreeRaster(plane, (ULONG)bpr * 8, th);
+            if (found)
+                break;
+        }
+        if (td_now() > end) {
+            td_why = "the window does not show this text";
+            break;
+        }
+        Delay(5);
+    }
+    FreeMem(pix, TD_SHOWMAX);
+    return found;
 }
 
 /* the debugger's text model (dbgmodel.h) of the named window into the log;
@@ -1765,13 +1883,19 @@ static int td_command(int ac, char **av)
     }
     if (!strcmp(av[0], "wgad") && ac == 2)
         return td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 0, 0);
-    if (!strcmp(av[0], "wpress") && ac == 2) {
-        int r;
+    if (!strcmp(av[0], "wpress") && (ac == 2 || ac == 3)) {
+        LONG n = ac == 3 ? td_number(av[2], 10) : 1;
+        int r = 1;
         td_wpress = 1;
-        r = td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 0, 0);
+        td_nopause = ac == 3;
+        while (r && n-- > 0)
+            r = td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 0, 0);
         td_wpress = 0;
+        td_nopause = 0;
         return r;
     }
+    if (!strcmp(av[0], "wshows") && ac == 2)
+        return td_wshows(av[1]);
     if (!strcmp(av[0], "wtoggle") && ac == 2)
         return td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 1, 0);
     if (!strcmp(av[0], "wstr") && ac == 3)
