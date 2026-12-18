@@ -21,7 +21,7 @@
 
 - [x] 3.1 `tests/memory/budgets.txt`: the reference values measured anew with this build, lowered by what the change costs; the commit message names the lowering. Verify: `ctest -R '^memory_a500'` passes.
 - [x] 3.2 `docs/architecture.md` 3.8, `docs/defaultdbug/README.md` (!PANIC! with the module), `docs/blitz2/extensions.md` (the extension, #1437), `tests/README.md` (the new debugger sessions). Verify: review; texts current state only.
-- [ ] 3.3 Main spec: the delta of `compiler/host-interface` applied at archive. Verify: `openspec validate panic-polite-end`.
+- [x] 3.3 Main spec: the delta of `compiler/host-interface` applied at archive. Verify: `openspec validate panic-polite-end`.
 - [x] 3.4 Proposal for the coordinator: the site entry (editor/debugger page and the extensions list; an author notices it). Verify: named in the report.
 
 ## 4. Acceptance
