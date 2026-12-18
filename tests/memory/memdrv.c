@@ -44,7 +44,9 @@
  *                   with the FAIL line
  *   wclose TITLE    CLOSEWINDOW to the window called TITLE
  *   press TITLE LABEL  GADGETUP of the gadget labelled LABEL to the window
- *                   called TITLE, once it is there (at most 60 s)
+ *                   called TITLE, once it is there (at most 60 s); TITLE ""
+ *                   names a window without a title (TED's requester
+ *                   EXECUTING)
  *   file PATH SECONDS  wait until the file PATH exists
  *   windows         every window of every screen with its gadgets (ID and
  *                   label) into LOG
@@ -364,6 +366,17 @@ static int rawkey(int c, UWORD *code, UWORD *qual)
     return 0;
 }
 
+/* whether the window is called title (or title - ...); "" names a window
+   without a title (TED's requester EXECUTING) */
+static int named(struct Window *w, const char *title)
+{
+    if (!w->Title)
+        return !*title;
+    return !strcmp((const char *)w->Title, title)
+           || (!strncmp((const char *)w->Title, title, strlen(title))
+               && !strncmp((const char *)w->Title + strlen(title), " - ", 3));
+}
+
 /* IBase locked: the window called title on any screen, 0 if none */
 static struct Window *titled(const char *title)
 {
@@ -371,10 +384,26 @@ static struct Window *titled(const char *title)
     struct Window *w;
     for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
         for (w = s->FirstWindow; w; w = w->NextWindow)
-            if (w->Title && (!strcmp((const char *)w->Title, title)
-                             || (!strncmp((const char *)w->Title, title, strlen(title))
-                                 && !strncmp((const char *)w->Title + strlen(title), " - ", 3))))
+            if (named(w, title))
                 return w;
+    return 0;
+}
+
+/* IBase locked: the gadget labelled label in the first window called title
+   that has one (*win), 0 if none */
+static struct Gadget *labelled(const char *title, const char *label, struct Window **win)
+{
+    struct Screen *s;
+    struct Window *w;
+    struct Gadget *g;
+    for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
+        for (w = s->FirstWindow; w; w = w->NextWindow)
+            if (named(w, title))
+                for (g = w->FirstGadget; g; g = g->NextGadget)
+                    if (!(g->GadgetType & SYSGADGET) && labelis(g, label)) {
+                        *win = w;
+                        return g;
+                    }
     return 0;
 }
 
@@ -709,9 +738,7 @@ int main(int argc, char **argv)
             for (;;) {
                 Forbid();
                 lock = LockIBase(0);
-                w = titled(t);
-                g = w ? w->FirstGadget : 0;
-                while (g && !(!(g->GadgetType & SYSGADGET) && labelis(g, label))) g = g->NextGadget;
+                g = labelled(t, label, &w);
                 if (g) sent = send(w, GADGETUP, 0, 0, g);
                 UnlockIBase(lock);
                 Permit();
