@@ -39,6 +39,12 @@ BOOL run_panic(void)
     return hit;
 }
 
+/* the window's new text is logged */
+void run_waiting(void)
+{
+    edstub_log("waitreq \"***** QUITTING! *****\"");
+}
+
 void run_hide(BOOL closeed)
 {
     if (!closeed)

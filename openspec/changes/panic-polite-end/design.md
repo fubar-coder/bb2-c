@@ -99,11 +99,63 @@ ending a program inside a statement that does not return.
 - [`ltable[6]` taken on trust] → as `enddebug` already does with the
   handler table; `debugproc`'s checks (process in the program's block, the
   `move.l a0,handler` word) stay.
-- [The size] → about 150 bytes of `ted`; the reference values of
-  `memory_a500` are lowered in the implementing commit.
+- [The size] → 532 bytes of `ted` (estimated first: about 150; see the
+  findings); the reference values of `memory_a500` are lowered in the
+  implementing commit.
 - [Kickstart 1.3 / the CD's debug module] → covered by one session each.
 
 ## Migration Plan
 
 None; the editor's behaviour changes with the build. Rollback is the revert
 of the implementing commit.
+
+## Findings of the implementation
+
+- **The size.** `ted` grows by 532 bytes (272244 -> 272776; text +540,
+  data -4), not about 150: TED's `run_waiting` is 64 bytes, the code of
+  `askend` and the changed `debugproc` (now a function of its own, called
+  from three places) about 390 bytes of `progrun.c`, and `progrun.c` is
+  now compiled without link-time optimisation (`programs/blitz2/
+  CMakeLists.txt`), which costs about 72 bytes. With link-time
+  optimisation the same change made `ted` 964 bytes longer (text +700):
+  the compiler library is linked into TED, and the changed `progrun.c`
+  moved the inlining and the partitions of the compiler's own functions
+  (functions that were inlined became copies of their own and the other
+  way round), about 500 bytes beyond the code of the change; the sizes of
+  single functions cannot be compared since their boundaries moved. Tried
+  without a gain: `noinline` on `askend`, `debugproc`, `enddebug` or
+  `removeints` (each 16 to 40 bytes longer), the reply port and the timer
+  request static and set up once in `progrun_open` (8 bytes longer).
+  `debugproc` returning `ltable` instead of a second out parameter saved 4
+  bytes. `tedstub-c` grows by about 590 bytes against the same build with
+  the `progrun.c` of c0b089873 (its prev build differs by another 650
+  bytes for reasons of that build). The reference values of `memory_a500`
+  are lowered by what was measured (`tests/memory/budgets.txt`).
+- **No debugger yet.** `askend` asks only when the debugger's process is
+  there and its handler table is set (the module has called `l2`), as
+  `enddebug` does; before that the program is still in its inits and is
+  removed at once, as before.
+- **The limit under `Forbid`.** When the timer is done and the debugger's
+  process is still there, `askend` returns with `Forbid` held, and
+  `progrun_run` removes the program before `Permit`: the program cannot
+  take the request between the look and `RemTask`.
+- **The tests' second click.** `teddrive`'s `wpress ID N` sends N clicks,
+  each as soon as the one before is replied. The editor replies the first
+  click in `run_panic` and goes on to `askend` without a task switch (both
+  tasks have priority 0), so the second click comes while `askend` waits;
+  a stopped program in the port's module is woken at the module's next
+  pass (up to 250 ms). `debugger_panicstop` checks that the program's
+  window stays, so a second click that came too late (a polite end) fails
+  the test instead of passing unnoticed. Both of its programs are stopped
+  (BRK) before !PANIC!: a running `VWait` loop takes the request within a
+  frame, and a second click during its finits would remove it half ended.
+- **The waiting text in a test.** The requester's text is drawn, not a
+  string teddrive can read: `wshows "TEXT"` draws TEXT in the window's font
+  and looks for it in the window's pixels (the screen's bitmap).
+- **Kickstart 1.3.** `Delete` of a file that is open returns 5 ("object in
+  use") there, and `If EXISTS` is false for a file that is locked
+  exclusively; the check script tests `If WARN` behind `Delete`. `memdrv`'s
+  `press ""` names a window without a title.
+- **Programs with a window.** The first COMPILE AND RUN of a program with
+  `Screen` or `Window` asks for more object memory ("INCREASE 150% -
+  RECOMPILE") with the default buffers; the scripts answer it.

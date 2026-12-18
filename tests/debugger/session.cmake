@@ -12,7 +12,7 @@
 #         -DDEFAULTDBUG=FILE -DTEDDRIVE=FILE -DREQTRAP=FILE -DSCRIPT=FILE
 #         -DPROGRAMS=FILE^... -DMAIN=NAME.bb2 -DWORK=DIR [-DBROKEN=ON]
 #         [-DTIMEOUT=SEC] -P session.cmake
-# Exit 77 (skipped) when the emulator cannot start.
+# Exit 77 (skipped) when the emulator cannot start or DEFAULTDBUG is missing.
 foreach(v AMIGA_RUN B2DIR DEFAULTDBUG TEDDRIVE REQTRAP SCRIPT PROGRAMS MAIN WORK)
 	if(NOT ${v})
 		message(FATAL_ERROR "debugger: -D${v}=... missing")
@@ -20,6 +20,11 @@ foreach(v AMIGA_RUN B2DIR DEFAULTDBUG TEDDRIVE REQTRAP SCRIPT PROGRAMS MAIN WORK
 endforeach()
 if(NOT TIMEOUT)
 	set(TIMEOUT 300)
+endif()
+if(NOT EXISTS ${DEFAULTDBUG})
+	# the CD's module (label originals) without the CD
+	message("debugger: ${DEFAULTDBUG} is missing (skipped)")
+	cmake_language(EXIT 77)
 endif()
 
 file(REMOVE_RECURSE ${WORK})

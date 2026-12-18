@@ -51,9 +51,10 @@ In `~/.local/share/bb2-c-work/decisions/rounds/compiler-editor-separation/decisi
   stopped in that module does not notice the request and is removed after
   the wait.
 - **Results** (rule 3): none change. No library, no debug module, no
-  executable the compiler writes, no file TED writes. The programs `ted` and
-  `tedstub-c` (shared/progrun) grow by about 150 bytes; the reference values
-  of `memory_a500` are lowered in the implementing commit, named there.
+  executable the compiler writes, no file TED writes. The program `ted`
+  grows by 532 bytes, `tedstub-c` (shared/progrun) by about 590 (design.md,
+  "Findings of the implementation"); the reference values of `memory_a500`
+  are lowered in the implementing commit, named there.
 - **Tests**: new `tests/debugger` sessions for the polite end; the programs
   of `debugger_panic` and `debugger_panicstop` block in one statement, so
   they keep testing the hard end (#1431, #1433, #1434, #1436).

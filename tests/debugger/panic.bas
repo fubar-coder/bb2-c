@@ -1,5 +1,5 @@
 i=0
 Repeat
 i=i+1
-VWait
+VWait 500
 Forever
