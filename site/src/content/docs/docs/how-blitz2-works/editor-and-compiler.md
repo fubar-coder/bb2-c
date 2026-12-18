@@ -95,10 +95,16 @@ own, called "Blitz ][ Program Proc". The program runs directly in the
 compiler's memory, at the place where it was compiled: no file is
 written. Its text output goes to a window the editor opens for it.
 
-While it runs, a requester shows `EXECUTING` with a `!PANIC!` button.
-PANIC removes the program at once, without letting it clean up: memory it
-allocated and windows it opened stay. It is meant for a program that
-hangs, not as the normal way to end one.
+While it runs, a requester shows `EXECUTING` with a `!PANIC!` button,
+meant for a program that hangs, not as the normal way to end one. With
+runtime error checking (below), PANIC asks the program to end: it stops
+at its next statement and ends as with `End`, closing its screens,
+windows and files and freeing its memory; the requester shows `QUITTING!`
+meanwhile. A program that does not get to its next statement within
+about two seconds, a second click on PANIC, or a program without runtime
+error checking is removed at once, without letting it clean up: memory
+it allocated and windows it opened stay
+([!PANIC! in the extensions](/docs/compared-with-original/extensions/#panic-polite-end)).
 
 ## Runtime error checking and the debugger
 
