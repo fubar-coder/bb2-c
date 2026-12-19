@@ -1250,6 +1250,85 @@ TEST_CASE("amiga_emulation: configuration, script, slots and snapshot helpers", 
         }
     }
 
+    /* the version check: what `amiberry --version` says; a session that
+       boots with an older Amiberry from PATH ends as failed, not skipped */
+    {
+        static const struct {
+            const char *line;
+            int ok;
+            const char *why;
+        } cases[] = {
+            { "echo 'Amiberry 8.6.0 (2026.12.19)'", 1, nullptr },
+            { "echo 'Amiberry 8.10.1 (2027.05.01)'", 1, nullptr },
+            { "echo 'Amiberry 9.0.0'; echo 'Copyright'", 1, nullptr },
+            { "echo 'Amiberry 8.5.0 (2026.10.28)'", 0, "Amiberry 8.5.0 (2026.10.28) is too old" },
+            { "echo 'Amiberry 7.9.0'", 0, "too old" },
+            { "echo 'something else'", 0, "unreadable" },
+            { "echo 'Amiberry 8.6.0'; exit 1", 0, "unreadable" },
+            { ":", 0, "unreadable" },
+        };
+        static const struct amiga_emulation_option bare[] = {
+            { "kickstart_rom_file", nullptr }, { "hardfile2", nullptr },
+        };
+        char dir[] = "/tmp/amiga-emulation-vertest-XXXXXX", exe[96], work[96], why[400];
+        char *opath = getenv("PATH"), *oxdg = getenv("XDG_RUNTIME_DIR");
+        std::string path = opath ? opath : "", xdg = oxdg ? oxdg : "";
+        struct amiga_emulation_params q = {};
+        struct amiga_emulation *e;
+
+        CHECK(mkdtemp(dir) != nullptr);
+        snprintf(exe, sizeof exe, "%s/amiberry", dir);
+        snprintf(work, sizeof work, "%s/work", dir);
+        for (const auto &c : cases) {
+            FILE *f = fopen(exe, "w");
+
+            CHECK(f != nullptr);
+            if (!f)
+                break;
+            fprintf(f, "#!/bin/sh\n%s\n", c.line);
+            fclose(f);
+            CHECK(chmod(exe, 0755) == 0);
+            why[0] = 0;
+            CHECK((amiga_emulation_version_check(exe, why, sizeof why) == 0) == (c.ok != 0));
+            CHECK((c.ok ? !why[0] : strstr(why, c.why) && strstr(why, AMIGA_EMULATION_AMIBERRY_MIN)));
+        }
+        CHECK(amiga_emulation_version_check("/nonexistent/amiberry", why, sizeof why) == -1);
+
+        if (FILE *f = fopen(exe, "w")) {
+            fprintf(f, "#!/bin/sh\necho 'Amiberry 8.5.0 (2026.10.28)'\n");
+            fclose(f);
+        }
+        setenv("PATH", (std::string(dir) + ":" + path).c_str(), 1);
+        setenv("XDG_RUNTIME_DIR", dir, 1);
+        CHECK(mkdir(work, 0755) == 0);
+        q.changes = bare;
+        q.nchanges = 2;
+        q.work_dir = work;
+        q.timeout = 10;
+        e = amiga_emulation_start(&q, err, sizeof err);
+        CHECK(e != nullptr);
+        if (e) {
+            CHECK(amiga_emulation_join(e) == AMIGA_EMULATION_FAILED);
+            char log[1000] = "";
+
+            if (FILE *f = fopen((std::string(work) + "/snapshot.log").c_str(), "r")) {
+                log[fread(log, 1, sizeof log - 1, f)] = 0;
+                fclose(f);
+            }
+            CHECK(strstr(log, "Amiberry 8.5.0 (2026.10.28) is too old"));
+            amiga_emulation_free(e);
+        }
+        if (opath)
+            setenv("PATH", path.c_str(), 1);
+        else
+            unsetenv("PATH");
+        if (oxdg)
+            setenv("XDG_RUNTIME_DIR", xdg.c_str(), 1);
+        else
+            unsetenv("XDG_RUNTIME_DIR");
+        CHECK(system((std::string("rm -rf ") + dir).c_str()) == 0);
+    }
+
     /* the ROM check: missing, plain, encrypted without and with rom.key
        (beside the real file, not beside a link to it) */
     {
