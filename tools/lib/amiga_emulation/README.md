@@ -30,7 +30,9 @@ echo 'Version >TEST:v.txt' | build/amiga/host/tools/amiga_run/amiga_run -
 directory (e.g. with `--set log_illegal_mem=true`: every access to
 unmapped memory as `Illegal bget at ADDRESS PC=...`).
 
-Requirement: Amiberry ≥ 8.4 in `PATH`, Kickstart ROM and hardfiles in
+Requirement: Amiberry ≥ 8.6 in `PATH` (checked with `amiberry --version`
+at every boot, `amiga_emulation_version_check`; a restored snapshot was
+made by the same program), Kickstart ROM and hardfiles in
 `amiga-emulation/` (`AMIGA-EMULATION-SETUP.md`).
 
 Amiberry's home directory: every session runs with `AMIBERRY_HOME_DIR`

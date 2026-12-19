@@ -399,6 +399,20 @@ struct amiga_emulation *amiga_emulation_start(const struct amiga_emulation_param
    with EAGAIN) */
 int amiga_emulation_no_slot(void);
 
+/* The oldest Amiberry the sessions run with.  A session of the Amiberry in
+   PATH (params.amiberry NULL) that boots asks `amiberry --version` first
+   and ends as AMIGA_EMULATION_FAILED with an older one or an unreadable
+   answer (the reason on stderr and in snapshot.log).  A restored session
+   does not ask: the snapshot's key holds the program, so the boot that
+   saved it has asked. */
+#define AMIGA_EMULATION_AMIBERRY_MIN_MAJOR 8
+#define AMIGA_EMULATION_AMIBERRY_MIN_MINOR 6
+#define AMIGA_EMULATION_AMIBERRY_MIN "8.6.0"
+
+/* whether `prog --version` names an Amiberry from AMIGA_EMULATION_AMIBERRY_MIN
+   on: 0, else -1 and the reason in why */
+int amiga_emulation_version_check(const char *prog, char *why, size_t len);
+
 /* the host directory mounted as TEST: and the work directory */
 const char *amiga_emulation_test_dir(const struct amiga_emulation *e);
 const char *amiga_emulation_work_dir(const struct amiga_emulation *e);
