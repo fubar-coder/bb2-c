@@ -665,6 +665,9 @@ void b2_directend(struct b2 *h)
     h->dirtop = 0;
     stacklimit = h->oldlimit;
     errjmp = h->olderr;
+    /* Fixed (#1432): the next run's lines go to the same place; blitz2.s
+       leaves pc behind the last line, the room got smaller with every run */
+    pc = dirpcat;
     if (dirmode) {
         /* removed while the line was compiled: what directcompile does when
            the line ends with an error */
