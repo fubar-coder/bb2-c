@@ -31,6 +31,12 @@
  * a DOS call in this task (ctxwrite.h), else DOS raises the requester here.
  * Prints "reqtraptest: DisplayAlert returned TRUE|FALSE" once the message
  * is taken from the port again.
+ *
+ * With `flush COMMAND ARGS` (no launcher) the proof of flushlibs: loads
+ * mathtrans.library from LIBS: and closes it again, so that it stays in
+ * memory unused, runs COMMAND and prints before and after it whether the
+ * library is loaded: not behind flushlibs, still there behind another
+ * command (the broken twin).
  */
 #include <exec/types.h>
 #include <dos/dos.h>
@@ -88,10 +94,45 @@ static int alert_mode(void)
     return 0;
 }
 
+static void put_loaded(void)
+{
+    struct Node *n;
+
+    Forbid();
+    n = FindName(&SysBase->LibList, "mathtrans.library");
+    Permit();
+    put(n ? "reqtraptest: mathtrans.library is loaded\n" : "reqtraptest: mathtrans.library is not loaded\n");
+}
+
+/* "flush COMMAND ARGS": the library loaded and unused, then COMMAND */
+static int flush_mode(int argc, char **argv)
+{
+    static char cmd[256];
+    struct Library *l = OpenLibrary("mathtrans.library", 0);
+    LONG rc;
+    int i;
+
+    if (!l) {
+        put("reqtraptest: no mathtrans.library\n");
+        return 20;
+    }
+    CloseLibrary(l);
+    put_loaded();
+    for (i = 2; i < argc; i++) {
+        if (strlen(cmd) + strlen(argv[i]) + 2 > sizeof cmd) return 20;
+        if (i > 2) strcat(cmd, " ");
+        strcat(cmd, argv[i]);
+    }
+    rc = SystemTags(cmd, TAG_END);
+    put_loaded();
+    return rc < 0 ? 20 : rc;
+}
+
 int main(int argc, char **argv)
 {
     int i;
 
+    if (argc > 2 && !strcmp(argv[1], "flush")) return flush_mode(argc, argv);
     if (argc > 1 && !strcmp(argv[1], "alert")) return alert_mode();
 
     if (!CreateNewProcTags(NP_Entry, (ULONG)helper, NP_Name, (ULONG)"reqtraptest helper",

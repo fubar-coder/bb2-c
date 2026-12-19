@@ -3016,7 +3016,11 @@ cycle values do not depend on the host's load or on what else runs
   (68000, Kickstart 1.3, ECS) with cycle-exact CPU, memory and blitter
   (`cpu_cycle_exact`, `cpu_memory_cycle_exact`, `blitter_cycle_exact`,
   `cycle_exact`, `cpu_speed=real`) in warp mode (`warp=true`), runtime
-  error checking off. Then `results perf --budgets` (`tools/lib/perfbudget`)
+  error checking off. Before each program the session runs `flushlibs`
+  (`flush=` of the pass: exec removes the libraries nobody has open): the
+  programs that allocate in their loop measure the free list too, and the
+  libraries the compiler leaves loaded at its exit (#1429) cost `bproc`
+  10 to 13 % per call. Then `results perf --budgets` (`tools/lib/perfbudget`)
   computes the cycles per call, prints the table and judges it; with
   `-DPROGRAM=NAME` `perf.cmake` keeps the lines `NAME.*` of `budgets.txt`
   (a program without a line fails). `perf.pass` (all programs in one
@@ -4375,6 +4379,8 @@ Tests (label `emulator`, `reqtraptest`: a helper process with an unreplied
 message in its port calls `Lock`): `reqtrap_stray` and `reqclose_stray` (one
 `REQUESTER:` line, answered 1, then the helper is stopped inside `Lock`; all
 with `-harden`),
+`flushlibs` (an unused library is gone from memory behind it) and
+`flushlibs_broken` (behind another command it is still there),
 `reqtrap_stray_broken` (`reqtrapdirect`: reqtrap built with `-DCW_DIRECT`,
 the old handlers, the caller writes, at most 2 levels deep: the line comes
 twice and the count of the one not recorded, what the check for one line

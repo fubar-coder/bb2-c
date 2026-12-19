@@ -538,7 +538,7 @@ int cr_prev_pass(const char *cell_pass, const char *test, const char *name, cons
     /* the keys of a run, not of a compile (as prev_compile_test drops them; rcput stays: a compile
        on a Kickstart 1.x machine needs it, elsewhere it does nothing), and
        the ones this pass sets itself */
-    static const char *const drop[] = { "cell", "launcher", "hang_after", "hang_from", "crash_grace",
+    static const char *const drop[] = { "cell", "launcher", "flush", "hang_after", "hang_from", "crash_grace",
                                         "crash_check", "end_on_alert", "serial",
                                         "runwrap", "runargs", "launcherargs", "defaultdbug", "editrun", "floppy",
                                         "parallel", "report", "work", "source", "run", "test", "intended" };
@@ -1921,7 +1921,7 @@ out:
 static int missing(const struct corpus_pass *p, FILE *log)
 {
     const char *f[] = { p->configs[0].blitz2, p->configs[0].deflibs, p->configs[0].acidlibs, p->ted,
-                        p->launcher, p->defaultdbug, p->wrap, p->runwrap };
+                        p->launcher, p->flush, p->defaultdbug, p->wrap, p->runwrap };
 
     for (size_t i = 0; i < sizeof f / sizeof f[0]; i++)
         if (f[i] && access(f[i], R_OK)) {
@@ -3107,7 +3107,7 @@ static int case_key(const struct ctx *x, const struct corpus_pass *p, const char
     if (f && emu) {
         const char *one[] = { p->configs ? p->configs[0].blitz2 : NULL, p->configs ? p->configs[0].deflibs : NULL,
                               p->configs ? p->configs[0].acidlibs : NULL, p->ted, p->launcher, p->gate,
-                              p->defaultdbug, p->wrap, p->runwrap, p->rcput };
+                              p->defaultdbug, p->wrap, p->runwrap, p->rcput, p->flush };
 
         for (size_t i = 0; i < sizeof one / sizeof one[0]; i++)
             f[n++] = one[i];

@@ -458,7 +458,7 @@ again):
   the instruction, the others come from libgcc; ctest
   `blitz2_checklink_broken_*` with the map of the earlier link). The same
   check after every link of the corpus helpers that run on Kickstart 1.x
-  (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
+  (`reqtrap`, `rcput`, `flushlibs`, `reqtrapdirect`, `patchflagstest`; ctest
   `corpus_helpers_checklink_broken` with the map of reqtrap linked without
   libgcc).
 * the compiler library `blitz2_core` (and the one with the size check) after

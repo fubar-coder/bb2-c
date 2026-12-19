@@ -574,6 +574,20 @@ int main(void)
               && strstr(t, "CORPUS:run >CORPUS:out/t02.run CORPUS:out/t02 x y\n"));
         free(t);
         corpus_free(&p);
+        /* flush=: before the launcher of every program (both scripts) */
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nsource=/s/t02.bb2\nflush=/f\nrcput=/rc\n", &p,
+                           err, sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "If EXISTS CORPUS:out/t01\n  CORPUS:flush\n  CORPUS:run CORPUS:out/t01 >")
+              && strstr(t, "If EXISTS CORPUS:out/t02\n  CORPUS:flush\n  CORPUS:run CORPUS:out/t02 >"));
+        free(t);
+        corpus_free(&p);
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nflush=/f\nrcput=/rc\nmachine=a500\n", &p, err,
+                           sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "If EXISTS CORPUS:out/t01\n  CORPUS:flush\n  CORPUS:run >CORPUS:out/t01.run"));
+        free(t);
+        corpus_free(&p);
         /* input= on Kickstart 1.x: refused (Execute takes < for a parameter) */
         CHECK(parse(BASE CONFIGS "source=/s/t02.bb2\ninput=t02|in\nrcput=/rc\nmachine=a500\n", err,
                     sizeof err) == -1 && strstr(err, "input= needs Kickstart 2.0"));
@@ -990,6 +1004,7 @@ int main(void)
         CHECK(parse(BASE CONFIGS "source=/s\nrun=off\n", err, sizeof err) == -1
               && strstr(err, "run=off"));
         CHECK(parse(NORUN "gate=/g\n", err, sizeof err) == -1 && strstr(err, "run=off"));
+        CHECK(parse(NORUN "flush=/f\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "serial=on\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "runwrap=/r\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "runargs=x\n", err, sizeof err) == -1 && strstr(err, "run=off"));

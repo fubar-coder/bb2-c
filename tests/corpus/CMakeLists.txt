@@ -845,7 +845,24 @@ add_test(NAME reqtrap_stray_broken COMMAND ${CMAKE_COMMAND}
 	"-DREGEX=REQUESTER: [^>]*-> answered 1\nREQUESTER: [^>]*-> answered 1\nreqtraptest: the helper is stopped inside Lock\nreqtrap: 1 requesters not recorded"
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/reqtrap_stray_broken
 	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/reqtrap-test.cmake -P ${WITH_WORKDIR})
-set_tests_properties(reqtrap_stray reqclose_stray reqtrap_stray_broken PROPERTIES
+# flushlibs (flush= of a pass, the benchmark): a library that is loaded but
+# not open is gone behind it.  flushlibs_broken: behind rcput, a command that
+# does not flush, it is still there.
+foreach(spec "flushlibs|flushlibs||not loaded" "flushlibs_broken|rcput|TEST:rc.txt|loaded")
+	string(REPLACE "|" ";" parts "${spec}")
+	list(GET parts 0 tname)
+	list(GET parts 1 command)
+	list(GET parts 2 args)
+	list(GET parts 3 state)
+	add_test(NAME ${tname} COMMAND ${CMAKE_COMMAND} -DAMIGA_RUN=${AMIGA_RUN}
+		"-DFILES=$<TARGET_FILE:${command}>|$<TARGET_FILE:reqtraptest>"
+		"-DCMDLINE=<reqtraptest> flush <${command}> ${args}" -DWANT_RC=0
+		"-DREGEX=^reqtraptest: mathtrans.library is loaded\nreqtraptest: mathtrans.library is ${state}\nrc=0\n"
+		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${tname}
+		-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/reqtrap-test.cmake -P ${WITH_WORKDIR})
+endforeach()
+set_tests_properties(reqtrap_stray reqclose_stray reqtrap_stray_broken
+	flushlibs flushlibs_broken PROPERTIES
 	LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
 
 # ----------------------- the compile-only comparison with prev, with broken input

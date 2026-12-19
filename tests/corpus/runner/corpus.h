@@ -85,6 +85,10 @@
  *   gate=PATH        optional: run through the launcher first (reqclosetest);
  *                     if it does not return 0, the programs are not run and
  *                     the pass fails (they would block on their requesters)
+ *   flush=PATH        optional: run before every program, before the launcher
+ *                     is loaded (tests/corpus/amiga/flushlibs.c: the unused
+ *                     libraries removed from memory; the benchmark); staged
+ *                     as CORPUS:flush, not with run=off
  *   defaultdbug=PATH  optional: blitz2:defaultdbug (the debugger module
  *                     of COMPILE/RUN; never part of an executable, so
  *                     the passes of the preset all name none)
@@ -390,7 +394,7 @@ struct corpus_unjudged {
 };
 
 struct corpus_pass {
-    char *work, *report, *ted, *launcher, *gate, *defaultdbug;
+    char *work, *report, *ted, *launcher, *gate, *flush, *defaultdbug;
     char *publish, *run_dir;            /* publish=, run_dir= (rundir.h) */
     char *expect, *wrap, *wrap_args, *runwrap, *runwrap_args, *runargs, *launcherargs;
     char **sargs_name, **sargs;         /* args=NAME|ARGS */
