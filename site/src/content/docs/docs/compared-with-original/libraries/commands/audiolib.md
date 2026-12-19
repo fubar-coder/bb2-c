@@ -69,6 +69,11 @@ Two more fixes of them change what an existing program does:
   `DiskBuffer` length, or 0, never returned and played its last buffer
   again and again; it returns after the sample, as for any other length
   ([#69](https://github.com/fubar-coder/bb2-c/issues/69)).
+* `DiskPlay` on a fast processor could wait for ever for the start of
+  the sound: it wrote to the data register of the channel just before it
+  started the playback, and the sound chip was still busy with that word;
+  it no longer writes there and plays the sample
+  ([#1442](https://github.com/fubar-coder/bb2-c/issues/1442)).
 
 #### The check of `SetPeriod` {#setperiod-check}
 

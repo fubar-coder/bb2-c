@@ -8136,3 +8136,12 @@ rows:
     short: "The real values on a graphics card; `WBViewMode` is a long, the display ID."
     page: libraries/commands/environlib
     anchor: workbench-screen
+  - issue: 1442
+    severity: 5
+    topic: "Sound"
+    library: "audiolib"
+    command: "DiskPlay"
+    text: "`DiskPlay` plays the sample on a fast processor too; the original could wait for ever for the start of the sound."
+    short: "Plays the sample on a fast processor too."
+    page: libraries/commands/audiolib
+    anchor: sounds
