@@ -1,0 +1,38 @@
+; compiler-direct-room (#1432): the lines of direct mode are compiled behind
+; the program, every line of a run at the same place.  RUN without a new
+; compile takes the end of the last line as the place: the room gets
+; smaller with every run, until the line is refused ("Not enough room in
+; direct mode buffer").  The source writes the next of run1.txt to run4.txt
+; at every run and has a long line (32 assignments, about 260 bytes)
+; compiled and run by TRAP #15, as debuglib does for the debugger; Ds.b
+; fills the object buffer (16384 bytes) so far that the line fits once, not
+; twice.  COMPILE AND RUN, then RUN three times.
+; Correct: v is 5 in all four files (else the error follows in the file).
+; @fixed-orig #1432
+; @file room.bas "n$=\"TEDRUN:work/run1.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run2.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run3.txt\"\nIf Exists(n$) Then n$=\"TEDRUN:work/run4.txt\"\n"
+; @file room.bas "v.l=1\nMOVEM.l d0-d7/a0-a6,-(a7)\nTRAP #15\ndpblk:\nDc.l dpline,0,0,0\nDc.w 0\nMOVEM.l (a7)+,d0-d7/a0-a6\n"
+; @file room.bas "If WriteFile(0,n$)\nFileOutput 0\nNPrint \"v \",v\nIf v<>5 Then NPrint Peek$(Peek.l(?dpblk+12))\nCloseFile 0\nEndIf\nEnd\n"
+; @file room.bas "dpline:\n"
+; @file room.bas "Dc.b \"v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:\"\n"
+; @file room.bas "Dc.b \"v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5:v=5\",0\nEven\nDs.b 14450\n"
+; @source F room.bas
+; @expect file run1.txt "v 5"
+; @expect file run2.txt "v 5"
+; @expect file run3.txt "v 5"
+; @expect file run4.txt "v 5"
+timeout 20
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 20
+wait screen
+menu 4 1
+wait screen
+menu 4 1
+wait screen
+menu 4 1
+wait screen
+menu 0 9
+wait exit
