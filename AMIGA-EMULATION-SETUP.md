@@ -56,7 +56,15 @@ translated code. 8.6.0 has a checksum that depends on the order
 then (b66e21b5 against 9c5bfed2, `ted_ab`) gives 222 of 250 runs OK with
 8.5.0 and `soft`, 250 of 250 with 8.6.0 and `soft`. `hard` stays because
 `soft` saves nothing measurable: `ctest --preset all` took 1111 s with
-`soft`, 1128 s and 1073 s with `hard` (6 slots, 16 CPUs, 2026-12-19). The RTG variant:
+`soft`, 1128 s and 1073 s with `hard` (6 slots, 16 CPUs, 2026-12-19).
+
+Now and then a freshly saved snapshot does not start when it is restored
+(`restore failed (no start)` in `snapshot.log`), with and without
+Amiberry's CPU thread (below, "How many emulators at once"). The library then saves again or boots cold, which costs 15 to 30 s
+and fails the tests that need a restore. One cause is a state that is
+already bad when it is saved
+(`docs/external-bugs/amiberry-savestate-guest-asleep.md`).
+The RTG variant:
 
 ```
 gfxcard_size=16
