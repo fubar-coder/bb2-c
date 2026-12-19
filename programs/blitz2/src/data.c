@@ -307,6 +307,9 @@ B2STATUS b2_loadxtra(struct b2 *h, BPTR fh)
         b2opts.intcheck = b2opts.oldintcheck;   /* interupt checking on */
         b2opts.asmcheck = 0;                    /* assembler checking off */
         b2opts.ovfcheck = b2opts.oldovfcheck;   /* overflow chex */
+        /* Fixed (#1417): no CLI argument; blitz2.s keeps the one of the
+           source loaded before */
+        memset(b2opts.cliarg, 0, sizeof b2opts.cliarg);
     } else {
         Read(fh, b2opts.cliarg, sizeof b2opts.cliarg);  /* load cli arg! */
     }
