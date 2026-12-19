@@ -1,0 +1,53 @@
+; CREATE RESIDENT when memory runs out while it writes (#1421, a bug of the
+; port: TED ended, the text was lost).  resdef.bas (constant, macro, type)
+; is compiled; good.res is written; for bad.res the block of the offset list
+; (512 bytes) fails: TED's alert, the file is closed and the editor goes on;
+; again.res is written whole (the type's field has its index again), and RUN
+; still starts the program.  SAVE AS text.bb2: the text is still there.  The
+; skipped 6 blocks (+6) are those of the start and the compile and the one of
+; good.res; with more of them the alert comes at another step.
+; Only the port: the original allocates 8 bytes per offset.
+; @source E resdef
+; @combos Cc
+; @est 20
+; @command TEDAB:tools/inject alerts allocfail=512-512/f=1/1+6 inuse=TEDRUN:work/bad.res blitz2:blitz2 @FILE@
+; @expect stdout "inject: allocfail: 1 allocations failed"
+; @expect stdout "inject: alert: Not enough memory for operation!"
+; @expect stdout "inject: not in use: TEDRUN:work/bad.res"
+; @expect stdout "inject: rc=0"
+; @expect file good.res "triple"
+; @expect data again.res "\x00\x00\x03\xf3\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1c\x00\x00\x03\xe9\x00\x00\x00\x1c"
+; @expect data again.res "\x00\x01\x00\x00\x00\x14\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x11\x78\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x01"
+; @expect data again.res "\x00\x00\x11\x79\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x04\x0f\x72\x70\x74\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x4c"
+; @expect data again.res "\x00\x08\x00\x00\x14\x74\x72\x69\x70\x6c\x65\x00\x28\x28\x60\x31\x29\x2a\x33\x29\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00"
+; @expect data again.res "\x00\x2a\x00\x00\x00\x00\x00\x00\x18\x72\x65\x73\x63\x00\x5a\x41\x00\x00\x03\xec\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x3c"
+; @expect data again.res "\x00\x00\x00\x2a\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x03\xf2"
+; @expect exists text.bb2
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 4 4
+wait freq "Name of Resident File to Create"
+freq ok "good.res" "TEDRUN:work"
+wait screen
+menu 4 4
+wait freq "Name of Resident File to Create"
+freq ok "bad.res" "TEDRUN:work"
+wait screen
+menu 4 4
+wait freq "Name of Resident File to Create"
+freq ok "again.res" "TEDRUN:work"
+wait screen
+menu 4 1
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/text.bb2"
+wait screen
+menu 0 9
+wait exit

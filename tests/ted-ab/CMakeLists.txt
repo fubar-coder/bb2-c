@@ -108,6 +108,7 @@ string(CONCAT common
 	"fonts=${CMAKE_BINARY_DIR}/programs/ted/fonts\n"
 	"teddrive=$<TARGET_FILE:teddrive>\nteddrivetest=$<TARGET_FILE:teddrivetest>\n"
 	"tedprobe=$<TARGET_FILE:tedprobe>\nreqtrap=$<TARGET_FILE:reqtrap>\n"
+	"inject=$<TARGET_FILE:inject>\n"
 	"ted_ref=${CMAKE_BINARY_DIR}/programs/ted/ref/ted\nted_c=$<TARGET_FILE:ted>\n"
 	"blitz2_ref=${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1/BLITZ2/BLITZ2\n"
 	"blitz2_c=$<TARGET_FILE:blitz2>\nparallel=${TED_AB_PARALLEL}\n")

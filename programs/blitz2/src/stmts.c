@@ -911,7 +911,9 @@ char *makelong(char *buf, ULONG v)
 /* ============================================================ residents */
 
 /* writer state of one Make Resident (asm: d7 = file handle, d6 = offset
-   from start of file), on menu5's stack */
+   from start of file), on menu5's stack.  The items are written with their
+   links as offsets and get them back after the write; addoff2, which can
+   run out of memory, comes before the change (b2_writeresident) */
 struct reswriter {
     BPTR fh;
     ULONG pos;
@@ -938,17 +940,16 @@ static void writepadded(struct reswriter *w, const void *p, ULONG size)
         Write(w->fh, (APTR)&pad, 1);
 }
 
-/* blitz2.s:4223 writeitem - a2 = item, d5 = offset of its length byte */
+/* blitz2.s:4223 writeitem - a2 = item, d5 = offset of its length byte; the
+   caller has added the offset of its next (resoff) */
 static void writeitem(struct reswriter *w, struct node *item, UWORD off)
 {
     ULONG size = B_((UBYTE *)item + off);
     ULONG len = (size + 1) & ~1UL;      /* word align */
     struct node *save = item->next;
 
-    if (save) {
-        resoff(w);
+    if (save)
         item->next = (struct node *)(w->pos + len);
-    }
     w->pos += len;
     writepadded(w, item, size);         /* Fixed (#970) */
     item->next = save;
@@ -958,8 +959,11 @@ static void writeitem(struct reswriter *w, struct node *item, UWORD off)
 static void __attribute__((unused)) writelist(struct reswriter *w,
                                              struct node *item, UWORD off)
 {
-    for (; item; item = item->next)
+    for (; item; item = item->next) {
+        if (item->next)
+            resoff(w);
         writeitem(w, item, off);
+    }
 }
 
 /* blitz2.s:4244 writeoffs - write the offsets (NewType fields); the type
@@ -977,6 +981,8 @@ static void writeoffs(struct reswriter *w, struct var *field, UWORD off)
            (intended deviation, #970): the low word is 0; the original
            replaces only the high word of the pointer (move d1,10(a2)),
            the low word of the type's address stays */
+        if (field->next)
+            resoff(w);
         save = field->type;
         field->type = (struct type *)((ULONG)index << 16);
         writeitem(w, (struct node *)field, off);
@@ -1009,19 +1015,19 @@ static void resmacs(struct reswriter *w)
         savetext = m->text;
         len = ((ULONG)m->len + 1) & ~1UL;
         w->pos += len;                  /* add len of struct */
-        if (m->textlen) {
-            m->text = (UBYTE *)w->pos;
+        if (m->textlen)
             addoff2(start + 4);
-        }
+        if (savenext)
+            addoff2(start);
+        if (m->textlen)
+            m->text = (UBYTE *)w->pos;
         /* Fixed (#995): the text length rounded up to even as a long;
            blitz2.s rounds in a word (addq #1,d4), a text of 65535 bytes
            got the length 0 and was not written */
         tlen = ((ULONG)m->textlen + 1) & ~1UL;
         w->pos += tlen;
-        if (m->next) {
+        if (savenext)
             m->next = (struct macro *)w->pos;
-            addoff2(start);
-        }
         writepadded(w, m, m->len);              /* Fixed (#970) */
         if (tlen)
             writepadded(w, savetext, m->textlen);
@@ -1043,9 +1049,9 @@ static void restypes(struct reswriter *w)
            type cannot reach here (#33, closed as invalid: every aborted
            compilation frees the non-resident types) */
         writeoffs(w, t->u.fields, 14);
+        addoff2(w->pos + 4);
         save = t->u.code;
         t->u.code = start;
-        addoff2(w->pos + 4);
         len = ((ULONG)t->len + 1) & ~1UL;
         w->pos += len;
         /* Fixed (#970, intended deviation): next is written as 0; the
@@ -1087,8 +1093,8 @@ static void resconsts(struct reswriter *w)
            such residents exist, AmiBlitz3's all.res too): fixconsts ends
            the list (Fixed (#34)) */
         if (l->next) {
-            l->next = (struct label *)w->pos;
             addoff2(start);
+            l->next = (struct label *)w->pos;
         }
         /* Fixed (#1362): the data field of a constant of the source holds
            the number of its first definition (constdefine); written as 0,
@@ -1126,6 +1132,7 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name)
     struct reswriter wr;
     BPTR fh;
     ULONG pad, aligned, hunksize;
+    jmp_buf jb, *olderr = errjmp;
 
     if (h->running)
         return B2_BUSY;
@@ -1136,11 +1143,22 @@ B2STATUS b2_writeresident(struct b2 *h, const char *name)
     wr.fh = fh;
     host_phase(B2PHASE_LOADING);        /* sleepon */
     killoffs();
+    /* Fixed (#1421, a bug of the port): out of memory in addoff2 ends the
+       writing, not the program */
+    ezerr = -1;                 /* not reset here: compile clears it */
+    errjmp = &jb;
+    if (setjmp(jb)) {
+        errjmp = olderr;
+        killoffs();
+        Close(fh);
+        return nomemstatus();           /* err has ended the phase */
+    }
     Write(fh, tsthead, 32);             /* header */
     wr.pos = 0;                         /* offset from start of file! */
     restypes(&wr);
     resmacs(&wr);
     resconsts(&wr);
+    errjmp = olderr;
     aligned = (wr.pos + 3) & ~3UL;      /* long word align */
     pad = aligned - wr.pos;
     if (pad)
