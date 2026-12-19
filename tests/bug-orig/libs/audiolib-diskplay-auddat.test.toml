@@ -1,0 +1,10 @@
+# audiolib-diskplay-auddat.test.bas: the original hangs in DiskPlay; the
+# hang check ends the session, the check behind DiskPlay is not run
+fixed-orig = 1442
+files = ["t.8svx|@TESTDATA@/audiolib-diskplay-auddat.8svx"]
+
+[deviations."libs=cd"]
+session = "== timeout"
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
