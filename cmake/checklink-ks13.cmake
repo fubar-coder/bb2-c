@@ -1,7 +1,7 @@
 # cmake -P checklink-ks13.cmake MAP NAME - does the linked program NAME
 # still start on Kickstart 1.x?  Runs after every link of the programs on
 # the compiler (blitz2_program, POST_BUILD, programs/blitz2/CMakeLists.txt) and of the corpus
-# helpers that run on Kickstart 1.x (reqtrap, rcput, reqtrapdirect,
+# helpers that run on Kickstart 1.x (reqtrap, rcput, flushlibs, reqtrapdirect,
 # patchflagstest; tests/corpus/amiga/CMakeLists.txt) and of the debugger
 # module defaultdbug (programs/defaultdbug/CMakeLists.txt);
 # programs/blitz2/tests/checklink/ has a map that must fail it.

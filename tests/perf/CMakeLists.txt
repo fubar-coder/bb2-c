@@ -188,7 +188,10 @@ endif()
 # libraries of this build (the test), orig = blitz2-c with the CD's
 # libraries (the target perf-original: the original's values).  The
 # machine of the measurement: a500 (68000, Kickstart 1.3, ECS) with
-# cycle-exact CPU, memory and blitter, runtime error checking off.  The
+# cycle-exact CPU, memory and blitter, runtime error checking off.  Before
+# each program flushlibs removes the unused libraries from memory, so that
+# what the compiler left loaded (#1429) does not change the free list a
+# program's AllocMem walks (bproc, brec).  The
 # emulated machine runs in warp mode (warp=true: no wait for the real time,
 # the chipset and CPU timing stays exact), so a session takes a fraction of
 # the emulated time; its cycle values are those of the real-speed run
@@ -215,6 +218,7 @@ function(perf_pass name out)
 		"report=${CMAKE_CURRENT_BINARY_DIR}/${name}.txt\nruntime_errors=off\nserial=off\n"
 		"timeout=${PERF_TIMEOUT}\nparallel=1\nted=$<TARGET_FILE:tedstub>\n"
 		"launcher=$<TARGET_FILE:reqtrap>\nrcput=$<TARGET_FILE:rcput>\n"
+		"flush=$<TARGET_FILE:flushlibs>\n"
 		"config=clib|ref|$<TARGET_FILE:blitz2>|${libdir}/deflibs|${libdir}/acidlibs\n"
 		"config=orig|output|$<TARGET_FILE:blitz2>|${CD_BLITZ2}/DEFLIBS|${CD_BLITZ2}/ACIDLIBS\n"
 		"machine=a500\nuae=cpu_cycle_exact=true\nuae=cpu_memory_cycle_exact=true\n"
@@ -275,7 +279,7 @@ add_custom_target(perf-original
 		${CMAKE_COMMAND} -DCORPUSRUN=${CORPUSRUN} -DRESULTS=${RESULTS} -DPASS=${PERF_PASS}
 		-DTAG=orig -DWORK=${CMAKE_CURRENT_BINARY_DIR}/perf-original
 		-DTEST_SCRIPT=${PERF_SCRIPT} -P ${WITH_WORKDIR}
-	DEPENDS blitz2 tedstub reqtrap rcput perf_sources host_tools
+	DEPENDS blitz2 tedstub reqtrap rcput flushlibs perf_sources host_tools
 	USES_TERMINAL
 	COMMENT "The benchmark with the CD's libraries (the original's cycles per call)"
 	VERBATIM)

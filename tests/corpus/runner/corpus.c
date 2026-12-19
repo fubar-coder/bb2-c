@@ -41,6 +41,7 @@ void corpus_free(struct corpus_pass *p)
     free(p->ted);
     free(p->launcher);
     free(p->gate);
+    free(p->flush);
     free(p->defaultdbug);
     free(p->publish);
     free(p->run_dir);
@@ -234,11 +235,13 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
 
         if (!strcmp(key, "work") || !strcmp(key, "report") || !strcmp(key, "ted")
             || !strcmp(key, "launcher") || !strcmp(key, "gate") || !strcmp(key, "defaultdbug")
+            || !strcmp(key, "flush")
             || !strcmp(key, "publish") || !strcmp(key, "run_dir") || !strcmp(key, "expect") || !strcmp(key, "rcput")
             || !strcmp(key, "orig") || !strcmp(key, "orig_by") || !strcmp(key, "test")
             || !strcmp(key, "expect_dir") || !strcmp(key, "record_to")) {
             char **dst = !strcmp(key, "work") ? &p->work : !strcmp(key, "report") ? &p->report
                          : !strcmp(key, "ted") ? &p->ted : !strcmp(key, "launcher") ? &p->launcher
+                         : !strcmp(key, "flush") ? &p->flush
                          : !strcmp(key, "gate") ? &p->gate : !strcmp(key, "expect") ? &p->expect
                          : !strcmp(key, "defaultdbug") ? &p->defaultdbug
                          : !strcmp(key, "rcput") ? &p->rcput : !strcmp(key, "orig") ? &p->orig
@@ -698,10 +701,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
     if (p->host_compile && p->run && !p->cell)
         return fail(p, err, errlen, "host_compile=on needs run=off (or cell=on)");
     /* compile only: nothing that belongs to the runs */
-    if (!p->run && (p->launcher || p->gate || p->serial || p->runwrap || p->runargs || p->launcherargs
+    if (!p->run && (p->launcher || p->gate || p->flush || p->serial || p->runwrap || p->runargs || p->launcherargs
                       || p->expect))
-        return fail(p, err, errlen, "run=off: no launcher, gate, serial, runwrap, runargs, launcherargs, "
-                    "expect");
+        return fail(p, err, errlen, "run=off: no launcher, gate, flush, serial, runwrap, runargs, "
+                    "launcherargs, expect");
     /* a cell of the BASIC test model: one configuration and one source, no
        judging of the pass's own */
     if ((p->nbuilds || p->nbjobs) && !p->cell)
@@ -1474,7 +1477,7 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
         { direct ? direct : cf->blitz2, "blitz2/blitz2" }, { direct ? NULL : p->ted, "blitz2/ted" },
         { cf->deflibs, "blitz2/deflibs" }, { cf->acidlibs, "blitz2/acidlibs" },
         { p->defaultdbug, "blitz2/defaultdbug" }, { p->launcher, "run" },
-        { p->gate, "gate" }, { p->wrap, "wrap" }, { p->runwrap, "runwrap" },
+        { p->gate, "gate" }, { p->flush, "flush" }, { p->wrap, "wrap" }, { p->runwrap, "runwrap" },
         { kick1x(p) ? p->rcput : NULL, "rcput" },
     };
     struct text jobs = { 0 };
@@ -1641,9 +1644,10 @@ static void run13(const struct corpus_pass *p, struct text *s)
         if (!args)
             args = p->runargs;
         text_add(s, "If EXISTS " VOLUME ":out/%s\n"
+                "%s"
                 "  " VOLUME ":run >" VOLUME ":out/%s.run %s%s%s%s%s" VOLUME ":out/%s%s%s\n"
                 "  " VOLUME ":rcput " VOLUME ":out/%s.run\n"
-                "EndIf\n", n, n,
+                "EndIf\n", n, p->flush ? "  " VOLUME ":flush\n" : "", n,
                 p->launcherargs ? p->launcherargs : "",
                 p->launcherargs ? " " : "", p->runwrap ? VOLUME ":runwrap " : "",
                 p->runwrap_args ? p->runwrap_args : "", p->runwrap_args ? " " : "", n,
@@ -1715,9 +1719,10 @@ static void run_part(const struct corpus_pass *p, struct text *s)
         if (!args)
             args = p->runargs;
         text_add(s, "If EXISTS " VOLUME ":out/%s\n"
+                "%s"
                 "  " VOLUME ":run %s%s%s%s%s%s%s%s" VOLUME ":out/%s%s%s >" VOLUME ":out/%s.run\n"
                 "  Echo \"rc=$RC\" >>" VOLUME ":out/%s.run\n"
-                "EndIf\n", n, in ? "<" VOLUME ":" : "", in ? in : "", in ? " " : "",
+                "EndIf\n", n, p->flush ? "  " VOLUME ":flush\n" : "", in ? "<" VOLUME ":" : "", in ? in : "", in ? " " : "",
                 p->launcherargs ? p->launcherargs : "",
                 p->launcherargs ? " " : "", p->runwrap ? VOLUME ":runwrap " : "",
                 p->runwrap_args ? p->runwrap_args : "", p->runwrap_args ? " " : "", n,
@@ -3007,7 +3012,7 @@ int corpus_run(struct corpus_pass *p, FILE *log)
        skipped */
     for (c = 0; c < p->nconfigs; c++) {
         const char *f[] = { p->configs[c].blitz2, p->configs[c].deflibs, p->configs[c].acidlibs,
-                            p->ted, p->launcher, p->defaultdbug, p->gate,
+                            p->ted, p->launcher, p->defaultdbug, p->gate, p->flush,
                             kick1x(p) ? p->rcput : NULL };
 
         for (i = 0; i < sizeof f / sizeof f[0]; i++)

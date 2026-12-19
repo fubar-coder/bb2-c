@@ -58,6 +58,8 @@ add_executable(reqclose reqtrap.c)
 target_compile_definitions(reqclose PRIVATE REQCLOSE)
 add_executable(reqclosetest reqclosetest.c)
 add_executable(rcput rcput.c)
+# flushlibs: exec removes the unused libraries (flush= of a pass, tests/perf)
+add_executable(flushlibs flushlibs.c)
 # hangstub: never ends (the fake prev compiler of compiler_selftest_lost_*_prev)
 add_executable(hangstub hangstub.c)
 # patchblocktest: proves patchblock.h (the patches reqtrap and teddrive
@@ -75,14 +77,14 @@ target_compile_definitions(reqtrapdirect PRIVATE CW_DIRECT)
 # of the graphics card, then COMMAND (the tests ted_workbench_* of
 # tests/bug-port, environlib-workbench-rtg of tests/bug-orig/libs)
 add_executable(wbmode wbmode.c)
-foreach(t reqtrap reqclose reqclosetest rcput hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect wbmode)
+foreach(t reqtrap reqclose reqclosetest rcput flushlibs hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect wbmode)
 	target_compile_options(${t} PRIVATE -Wall -Wno-pointer-sign)
 	own_warnings(${t})
 	set_target_properties(${t} PROPERTIES SUFFIX "")
 endforeach()
 set_source_files_properties(reqtrap.c patchblocktest.c patchflagstest.c PROPERTIES
 	OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patchblock.h;${CMAKE_CURRENT_SOURCE_DIR}/ctxwrite.h")
-foreach(t reqtrap rcput reqtrapdirect patchflagstest)
+foreach(t reqtrap rcput flushlibs reqtrapdirect patchflagstest)
 	# libnix13 in front of the default libnix20: what it has comes from it
 	# (-mcrt=nix13 would select it alone, but cannot go with -noixemul of
 	# the toolchain's flags); libgcc too, so that the multiply and divide
