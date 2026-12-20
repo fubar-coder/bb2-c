@@ -29,7 +29,7 @@ leave the screen); made taller with its size gadget it shows more lines.
 | RUN | Lets the program go on. |
 | `<<` `>>` | Walk the history of the last 1024 executed statements; a history entry is marked with `>`, the current statement with a block. "AT END OF BUFFER" at both ends. |
 | EXC | Asks in a window "Execute..." for a line, which the program runs in direct mode; output and errors on the message line. |
-| EVL | Asks in a window "Evaluate..." for an expression, which the program prints in direct mode on the message line ("Can't Create in Direct Mode" for a variable the program does not have). |
+| EVL | Asks in a window "Evaluate..." for an expression, which the program prints in direct mode on the message line ("Can't Create in Direct Mode" for a variable the program does not have). Code of the program that a line of EVL or EXC calls (a Function, a Statement, a `Gosub`) runs in one go: the debugger does not stop in it, BRK does not either, and the program stays stopped where it was. A label of a procedure cannot be named in such a line ("Label reference out of context"). |
 | Esc, close gadget | End the program; the editor goes on. |
 
 While the pointer is over a gadget, the title shows a short help for it.

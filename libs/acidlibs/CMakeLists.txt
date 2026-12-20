@@ -157,8 +157,6 @@ asm_check(runerrlib 65500
 
 # debuglib: trap handlers, default handlers, evaluate/execute (up to the
 # TRAP #15 parameter block), dirdone/touser2, output jump table, docall.
-#   mytrap1: only the handler itself (up to its RTE), not touser /
-#            handleflags / executestate
 #   evaluate = astring+$11E (astring 272, "Print " 8, dirmode 2, oldouth 4)
 #   dirdone  = doutx-$5A
 asm_check(debuglib 64060
@@ -167,7 +165,6 @@ asm_check(debuglib 64060
 	mytrap5:55a:mytrap5:16
 	mytrap2:5cc:mytrap2:15
 	mytrap3:602:mytrap3:2
-	mytrap1:60a:mytrap1:16
 	mytrap0:7ec:mytrap0:30
 	evaluate:98c:astring+11e:29
 	dirdone:a10:doutx+-5a:21

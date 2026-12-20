@@ -2603,9 +2603,10 @@ program runs.
   of `y=y+1` inside the `Gosub` of the procedure and EVL of the changed
   local, OVR over the procedure's `Statement Return` and over a procedure
   call, RUN to a `Stop` with EVL of the results (a wrong value in the
-  program's flow shows there), RUN to the end and the editor back. EXC of a
-  `Gosub` is not in it: the `Return` of the called subroutine gives
-  "Return without Gosub", also before #1439).
+  program's flow shows there), RUN to the end and the editor back. At the
+  first stop EVL of a Function, EXC of a `Gosub` and of a Statement, and in
+  the `Gosub` of the procedure EXC of the same procedure (#1444): each runs in one go,
+  the program stays stopped where it was and goes on rightly.
 * `debugger_panic`, `debugger_panicstop`: !PANIC! removes a program that
   runs and one that is stopped in the debugger, twice, then another program
   (`panic2.bas`) is compiled over it and run again without a compile:
