@@ -1,0 +1,10 @@
+# compiler-lib-param-a4.test.bas: the original compiler leaves the BitMap
+# object in a4 after Window with BitMap#
+fixed-orig = 1443
+
+[deviations."compiler=orig195"]
+"check.in_procedure.local.actual" = "!= 7"
+"check.in_procedure.a4_kept" = "== fail"
+"check.local_arguments.local.actual" = "!= 100"
+"check.local_arguments.a4_kept" = "== fail"
+"check.in_main.a4_kept" = "== fail"

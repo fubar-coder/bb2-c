@@ -8145,3 +8145,12 @@ rows:
     short: "Plays the sample on a fast processor too."
     page: libraries/commands/audiolib
     anchor: sounds
+  - issue: 1443
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "`Window` with a GadgetList# and a BitMap# can be used in a Statement or Function; the original lost the local variables and crashed or hung at the end of the procedure."
+    short: "`Window` with a GadgetList# and a BitMap# can be used in a Statement or Function."
+    page: compiled-programs
+    anchor: the-executable

@@ -258,6 +258,7 @@ details.
 | What was wrong | Now | Issue |
 |---|---|---|
 | Calls of AmigaOS functions with an argument in register a4 or a5 crashed or destroyed the program's variables. | The compiler saves both registers around such a call. | [#958](https://github.com/fubar-coder/bb2-c/issues/958) |
+| `Window` with a GadgetList# and a BitMap# inside a Statement or Function destroyed the access to its local variables, and the program crashed or hung at the end of the procedure. | The compiler saves the register it needs for the local variables around such a call. | [#1443](https://github.com/fubar-coder/bb2-c/issues/1443) |
 | Very large executables, with very many relocations, did not load on AmigaOS 2.0 and later. | Their relocation table is split into groups AmigaOS accepts. | [#943](https://github.com/fubar-coder/bb2-c/issues/943) |
 | On a 68010 processor, runtime errors and the debugger took the trap vectors from the wrong table when the system had moved it. | The moved table is used. | [#42](https://github.com/fubar-coder/bb2-c/issues/42) |
 | An operation of two constants, such as `7 Mod 3`, is worked out while compiling. When it was the first use of a library, such as the one of `Mod`, the addresses in that library's code were left out of the list AmigaOS uses to adjust addresses when it loads the program: a later `Mod` of Long values jumped into the compiler's memory and worked only while that memory was unchanged. | The addresses are in the list. | [#1049](https://github.com/fubar-coder/bb2-c/issues/1049) |
