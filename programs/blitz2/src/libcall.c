@@ -1148,8 +1148,62 @@ static void doajsrrout(struct blitzlib *bl, ULONG off);
 static void doajsr(struct blitzlib *bl, ULONG off);
 static void makebtst(UWORD tok);
 
-/* blitz2.s:11474 makelsub3 */
+/* no asm counterpart; the test of toreg's start: whether the mode the
+   register entry *regspec is for (bit 15 Blitz mode, bit 14 Amiga mode,
+   cleared here) is on, so that the register is loaded */
+static BOOL regspecon(UWORD *regspec)
+{
+    if (*regspec < 0xff00) {
+        if (*regspec & 0x8000) {
+            *regspec &= ~0x8000;
+            return blitzmode < 0;
+        }
+        if (*regspec & 0x4000) {
+            *regspec &= ~0x4000;
+            return blitzmode >= 0;
+        }
+    }
+    return TRUE;
+}
+
+/* no asm counterpart (#1443): whether the register list of a call
+   (fetchregs) loads a4 */
+static BOOL loadsa4(const UBYTE *p)
+{
+    UWORD regspec;
+
+    for (; W_(p); p += 4) {
+        regspec = W_(p + 2);
+        if (regspecon(&regspec) && (regspec >> 8) == 0x14)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void makelsub4(struct blitzlib *bl, UBYTE *sub);
+
+/* blitz2.s:11474 makelsub3.  Fixed (#1443, intended deviation): a register
+   list that loads a4 (windowslib's Window with BitMap#).  The original
+   does not save a4: after the call it holds the parameter instead of the
+   base of the local variables.  For such a call: move.l a4,-(a7) before
+   the registers are loaded, move.l (a7)+,a4 (d0 and the flags stay) behind
+   the routine and its error checks; a2, above the parameters on the stack,
+   is set before (libjsrcode).  No library loads a4 and pushes a parameter
+   ($FF, makeregop) in one list, so a4 is on top again after the call.
+   Every other call is compiled as before. */
 static void makelsub3(struct blitzlib *bl, UBYTE *sub)
+{
+    BOOL a4 = loadsa4(sub);
+
+    if (a4)
+        pokewd(0x2f0c);             /* move.l a4,-(a7) */
+    makelsub4(bl, sub);
+    if (a4)
+        pokewd(0x285f);             /* move.l (a7)+,a4 */
+}
+
+/* blitz2.s:11474 makelsub3, the registers and the routine */
+static void makelsub4(struct blitzlib *bl, UBYTE *sub)
 {
     ULONG before, rout, after;
 
@@ -1365,17 +1419,8 @@ static void jsruse3(struct blitzlib *bl, UBYTE *sub)
             break;
         regspec = W_(sub);
         sub += 2;
-        if (regspec < 0xff00) {
-            if (regspec & 0x8000) {
-                regspec &= ~0x8000;
-                if (blitzmode >= 0)
-                    continue;
-            } else if (regspec & 0x4000) {
-                regspec &= ~0x4000;
-                if (blitzmode < 0)
-                    continue;
-            }
-        }
+        if (!regspecon(&regspec))
+            continue;
         uselib(libnum);
         if ((UBYTE)regspec != 0 && (UBYTE)regspec != 3 && (UBYTE)regspec != 4
             && (BYTE)regspec < 0 && DEBUGGA_B)
@@ -1477,20 +1522,8 @@ static void toreg(UWORD libnum, UWORD regspec)
     UWORD reg, maxoff, dn, op;
     WORD sh;
 
-    if (regspec < 0xff00) {
-        if (regspec & 0x8000) {
-            regspec &= ~0x8000;
-            /* OK, blitz mode must be ON for us to bother doing this one */
-            if (blitzmode >= 0)
-                return;
-        } else if (regspec & 0x4000) {
-            /* .nobm */
-            regspec &= ~0x4000;
-            /* OK, must be in amiga mode */
-            if (blitzmode < 0)
-                return;
-        }
-    }
+    if (!regspecon(&regspec))       /* not for the mode that is on */
+        return;
     /* .yeah */
     bl = uselib(libnum);
     reg = regspec >> 8;
