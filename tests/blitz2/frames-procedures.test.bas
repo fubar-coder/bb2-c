@@ -122,6 +122,19 @@ Statement asm_a4{a}                   ; assembler that saves A4 in a procedure
   Return
 End Statement
 
+Statement own_rts_noparams{}           ; the frame is there without parameters too
+  Shared seen
+  seen+1
+  UNLK a4
+  RTS
+End Statement
+
+Statement asmexit_noparams{}
+  Shared seen
+  seen+10
+  AsmExit
+End Statement
+
 !TestCase{statement_return_noparams}
   hits=0
   PutReg a4,a40
@@ -327,4 +340,41 @@ End Statement
   MOVE.l -4(a4),d0 : PutReg d0,hd1
   !CheckEq{v,31,"local_and_gosub"}
   !CheckEq{hd1,hd0,"list"}
+!EndTestCase
+
+!TestCase{leave_noparams}             ; UNLK a4 with an own RTS, and AsmExit
+  seen=0
+  PutReg a4,ra
+  MOVE.l a7,d0 : PutReg d0,sp0
+  own_rts_noparams{}
+  MOVE.l a7,d0 : PutReg d0,sp1
+  asmexit_noparams{}
+  MOVE.l a7,d0 : PutReg d0,sp2
+  PutReg a4,rb
+  !CheckEq{seen,11,"called"}
+  !CheckEq{sp1,sp0,"stack_own_rts"}
+  !CheckEq{sp2,sp0,"stack_asmexit"}
+  !CheckEq{rb,ra,"a4"}
+!EndTestCase
+
+!TestCase{a4_as_base_register}        ; the example of the website
+  Goto bt_start
+.bt_table
+  Dc.w 10,20,30
+.bt_start
+  hits=0
+  MOVE.l a4,-(a7)
+  LEA bt_table(pc),a4
+  MOVEQ #0,d0
+  MOVE.w 2(a4),d0
+  MOVE.l (a7)+,a4
+  PutReg d0,v.l
+  Gosub bt_hello
+  !CheckEq{v,20,"value"}
+  !CheckEq{hits,1,"gosub"}
+  Goto bt_end
+.bt_hello
+  hits+1
+  Return
+.bt_end
 !EndTestCase
