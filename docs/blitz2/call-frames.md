@@ -11,8 +11,9 @@ stack use and its executable are as they were without the layout. The
 directives `RunErrsOff` and `RunErrsOn` do not change the layout of the
 program ([What the directives switch](#what-runerrsoff-and-runerrson-switch)).
 
-The decisions and the evidence: `openspec/changes/compiler-call-frames/`
-(`design.md`, `specs/compiler/call-frames/spec.md`), issue #1439. The
+The requirements: `openspec/specs/compiler/call-frames/spec.md`. The
+decisions and the evidence: `design.md` in
+`openspec/changes/archive/2026-12-20-compiler-call-frames/`, issue #1439. The
 deviation entries are in [deviations.md](deviations.md) and
 [extensions.md](extensions.md).
 

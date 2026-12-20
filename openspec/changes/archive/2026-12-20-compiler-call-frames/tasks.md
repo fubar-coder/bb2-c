@@ -50,4 +50,4 @@ needs the root frames of the main program and of SetInt.
 ## 8. Acceptance
 
 - [x] 8.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `site`. Verify: no failure beyond the known ones, each named. Done 2026-12-20 on 2c62b1f37: no warnings; `site` 25/25; `bug-orig` the 19 known; `all` but `amiga_emulation_snapshot` (known, passes alone); `originals` but `bug_orig_record_ted_wb_info_progfile` (a timeout under load, passes alone) and `memory_a500` (6.3, passes with the lowered values).
-- [ ] 8.2 `openspec validate compiler-call-frames --strict`; the specs applied at the archive.
+- [x] 8.2 `openspec validate compiler-call-frames --strict`; the specs applied at the archive. Done 2026-12-20.
