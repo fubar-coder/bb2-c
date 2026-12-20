@@ -60,6 +60,14 @@ literal's reading) is the one the emulator's compile writes; the port's
 library gives the ROM's results and condition codes. No `--cpu` and no `--jit`: the 68000 interpreter, as in the spike
 whose compiles were byte-identical to the emulator's.
 
+`--jit` (volamos 0.27.0, measured 2026-12-20; the executables are the
+same) does not pay for the tests. It is slower for a source below about
+15 KB (5 KB: 0.51 s against 0.47 s) and faster above (96 KB: 4.4 s against
+11.2 s), but there the emulator is faster still: the comparisons with the
+prev build of the 47 sources above the size limit of the host compiles
+(`CORPUS_HOST_MAX_BYTES`) took 29 s in the emulator and 84 s under volamos
+with `--jit` (`ctest -j 4`).
+
 ## How a call ends
 
 | volamos | End | The runner |
