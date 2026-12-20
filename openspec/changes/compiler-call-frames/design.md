@@ -148,6 +148,22 @@ tokens of unknown libraries), 623 distinct; a text search, not a compile:
 - Changes of A4 in the main part are in 15 files, mostly sources of
   libraries; the places looked at save and restore it.
 
+Gosub and Return on different sides of RunErrsOff/RunErrsOn, run with the
+compiler before this change (task 1.2, 2026-12-20; runtime error checking on,
+the port's libraries, an executable on the A1200). The test is
+`tests/runerrs-calls.test.bas` in this change's directory; it moves to
+`tests/blitz2` with group 2 (task 5.4):
+
+| Case | Result |
+|---|---|
+| both checked (control) | right |
+| Gosub or On..Gosub checked, Return unchecked | comes back behind the Gosub, but `gS` stays on the stack: a7 is 2 too low |
+| Gosub checked, Pop Gosub unchecked | the same, a7 is 2 too low |
+| Gosub or On..Gosub unchecked, Return checked | runtime error "Return without Gosub" |
+| Gosub unchecked, Pop Gosub checked | the same error |
+| Gosub checked, in it a Gosub unchecked, both Returns checked | the same error at the inner Return |
+| a procedure without parameters and locals, defined checked or unchecked | no frame: A4 is the caller's |
+
 ## Risks / Trade-offs
 
 - [A library command with a parameter in a4 (`Window` with BitMap#) leaves

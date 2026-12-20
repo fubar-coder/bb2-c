@@ -3,8 +3,8 @@
 ## 1. The build's flag
 
 - [x] 1.0 Prerequisite, a fix of its own outside this change: the compiler saves and restores a4 around a library command with a parameter in a4 (`Window` with BitMap#). Done 2026-12-20: #1443, test `compiler-lib-param-a4`.
-- [ ] 1.1 A variable beside `debugga` (`compile.c`), set from the option at the start of the compile, unchanged by `dorunerrson`/`dorunerrsoff`, also valid in direct mode. Verify: build without warnings, no result changes (`prev_results` and the prev compile tests).
-- [ ] 1.2 Run Gosub and Return on different sides of RunErrsOff/RunErrsOn with the unchanged compiler and record what happens (the issue names it from reading only). Verify: the test of 5.4 fails before group 2.
+- [x] 1.1 A variable beside `debugga` (`compile.c`), set from the option at the start of the compile, unchanged by `dorunerrson`/`dorunerrsoff`, also valid in direct mode. Verify: build without warnings, no result changes (`prev_results` and the prev compile tests). Done 2026-12-20: `callframes`.
+- [x] 1.2 Run Gosub and Return on different sides of RunErrsOff/RunErrsOn with the unchanged compiler and record what happens (the issue names it from reading only). Verify: the test of 5.4 fails before group 2. Done 2026-12-20: design.md, "Evidence"; the test is `tests/runerrs-calls.test.bas` in this directory until group 2.
 
 ## 2. Procedures and Gosub
 
@@ -29,7 +29,7 @@
 - [ ] 5.1 Frames and list: the walk to the top from three nested procedures, recursion through Gosub, shared labels, On..Gosub with and without a match, Pop Gosub, Return without Gosub in the main program and in a procedure, `$6753` on the stack, Return in an open For. Verify: pass with the port's and the CD's libraries; each check test fails with the check removed.
 - [ ] 5.2 Leaving procedures: Statement and Function Return inside a subroutine, with and without parameters, string parameters and string results; `UNLK a4` with an own `RTS`; assembler that saves A4. Verify: pass.
 - [ ] 5.3 SetInt with Gosub and a Statement while the main program runs nested Gosubs; SetErr in a subroutine with an error in a nested procedure. Verify: pass, also as an executable without TED.
-- [ ] 5.4 RunErrsOff/RunErrsOn: both directions for Gosub, Return, Pop Gosub and a procedure. Verify: pass; fails before group 2 (1.2).
+- [ ] 5.4 RunErrsOff/RunErrsOn: both directions for Gosub, Return, Pop Gosub and a procedure. Verify: pass; fails before group 2 (1.2). The test exists (1.2): move it to `tests/blitz2` and add the cells of the original, with `extension = 1439`.
 - [ ] 5.5 TED: a program with nested Gosubs and procedures under the debugger: step, OVR over Gosub and a procedure, EVL of a local, EXC with a Gosub. Verify: the `debugger_*` sessions and one new session with its twin.
 
 ## 6. Results and measurements
