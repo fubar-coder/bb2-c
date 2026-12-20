@@ -19,7 +19,7 @@ needs the root frames of the main program and of SetInt.
 
 - [x] 3.1 `makeinits`: the root frame behind varslib's init; `endop`: A4 set, `unlk a4` before the final `rts`. Verify: `End` from a nested procedure, running off the end, return code 0. Done: `frames-end`, return code 0 with both library sets.
 - [x] 3.2 `ctrlcend` in `runerrlib.c`: `ostack + 12` where the frame is. Verify: the Ctrl-C tests (return code 20); only `acidlibs` and the runerrlib objects differ in `prev_results`. Done; also with the original compiler 2.10 and the port's libraries.
-- [ ] 3.3 Start from the Workbench, from the CLI with arguments and by TED: arguments and `WBStartup` as before. Verify: the existing tests of cliargslib and wbstartuplib with runtime error checking.
+- [x] 3.3 Start from the Workbench, from the CLI with arguments and by TED: arguments and `WBStartup` as before. Verify: the existing tests of cliargslib and wbstartuplib with runtime error checking. Done: `frames-start-cli`, `frames-start-wb`, `frames-start-editor`.
 - [x] 3.4 Check the inits of the RWE userlibs for a use of the stack pointer. Verify: the result is written into design.md. Done: design.md, "Risks".
 
 ## 4. SetInt and SetErr
@@ -33,18 +33,18 @@ needs the root frames of the main program and of SetInt.
 - [x] 5.2 Leaving procedures: Statement and Function Return inside a subroutine, with and without parameters, string parameters and string results; `UNLK a4` with an own `RTS`; assembler that saves A4. Verify: pass. Done: `frames-procedures`.
 - [x] 5.3 SetInt with Gosub and a Statement while the main program runs nested Gosubs; SetErr in a subroutine with an error in a nested procedure. Verify: pass, also as an executable without TED. Done: `frames-setint-seterr`, `frames-setint-error` (an error in a Statement of the routine).
 - [x] 5.4 RunErrsOff/RunErrsOn: both directions for Gosub, Return, Pop Gosub and a procedure. Verify: pass; fails before group 2 (1.2). Done: `runerrs-calls`.
-- [ ] 5.5 TED: a program with nested Gosubs and procedures under the debugger: step, OVR over Gosub and a procedure, EVL of a local, EXC with a Gosub. Verify: the `debugger_*` sessions and one new session with its twin.
+- [ ] 5.5 TED: a program with nested Gosubs and procedures under the debugger: step, OVR over Gosub and a procedure, EVL of a local, EXC with a Gosub. Verify: the `debugger_*` sessions and one new session with its twin. The session is `debugger_nested`. Open: EXC with a Gosub ends with "Return without Gosub" at the Return, before this change too; not in the session.
 
 ## 6. Results and measurements
 
 - [x] 6.1 The prev comparison: executables without runtime error checking identical; the checked ones, `acidlibs` and the runerrlib objects named with `PREV_INTENDED`, the list kept in this change's directory. Verify: `prev_results` and the prev compile tests pass. Done for groups 2 to 4: `prev-intended/frames.txt`.
-- [ ] 6.2 On the A500: cycles, code size and stack of Gosub/Return, of a procedure with and without locals, before and after. Verify: the table is in design.md and the commit message.
-- [ ] 6.3 `memory_a500`: within its margin, or the values lowered and named. Verify: passes.
+- [x] 6.2 On the A500: cycles, code size and stack of Gosub/Return, of a procedure with and without locals, before and after. Verify: the table is in design.md and the commit message. Done: design.md, "Evidence".
+- [x] 6.3 `memory_a500`: within its margin, or the values lowered and named. Verify: passes. Done: passes, the values are unchanged.
 
 ## 7. Docs and site
 
-- [ ] 7.1 `docs/blitz2`: a page on the frames (layout, list, root, SetInt, SetErr, the rule for A4, also for libraries), the entries in `deviations.md` and `extensions.md`. Verify: review; current state only.
-- [ ] 7.2 Site: the rule on `language/inline-assembler.md`, the entry under "Extensions". Verify: `ctest --preset site`.
+- [x] 7.1 `docs/blitz2`: a page on the frames (layout, list, root, SetInt, SetErr, the rule for A4, also for libraries), the entries in `deviations.md` and `extensions.md`. Verify: review; current state only. Done.
+- [x] 7.2 Site: the rule on `language/inline-assembler.md`, the entry under "Extensions". Verify: `ctest --preset site`. Done.
 - [ ] 7.3 A comment on #1438 (what is done here) and #1430 (the layout to read). Verify: texts shown to the user first.
 
 ## 8. Acceptance
