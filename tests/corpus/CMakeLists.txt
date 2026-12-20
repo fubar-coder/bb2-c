@@ -823,9 +823,10 @@ endforeach()
 # pass it as LAUNCHER_ARGS; without it reqtrap writes in the caller).  One
 # requester line, answered "Suspend" (1), then the program's line.
 # reqtrap_stray_broken: the same through reqtrapdirect (the old handlers, the
-# caller writes, 2 levels at most) shows the requester line twice and the
-# count of the one not recorded; the regex of the right behaviour (one line)
-# does not match that output.  reqclose_stray: the same through reqclose.
+# caller writes, 2 levels at most) shows the requester line twice; the regex
+# of the right behaviour (one line) does not match that output.  Mostly a
+# third requester comes and is counted ("1 requesters not recorded"), but not
+# always, so the count is not judged.  reqclose_stray: the same through reqclose.
 set(reqtrap_one "^REQUESTER: EasyRequest title \"Software Failure\" text \"[^\"]*\" gadgets \"Suspend\\|Reboot\" -> answered 1\nreqtraptest: the helper is stopped inside Lock\nrc=0\n")
 math(EXPR limit "120 + ${EMULATION_QUEUE_WAIT}")
 foreach(spec reqtrap_stray:reqtrap reqclose_stray:reqclose)
@@ -842,7 +843,7 @@ endforeach()
 add_test(NAME reqtrap_stray_broken COMMAND ${CMAKE_COMMAND}
 	-DAMIGA_RUN=${AMIGA_RUN} -DLAUNCHER=$<TARGET_FILE:reqtrapdirect>
 	-DPROGRAM=$<TARGET_FILE:reqtraptest> -DLAUNCHER_ARGS=-harden -DWANT_RC=0
-	"-DREGEX=REQUESTER: [^>]*-> answered 1\nREQUESTER: [^>]*-> answered 1\nreqtraptest: the helper is stopped inside Lock\nreqtrap: 1 requesters not recorded"
+	"-DREGEX=REQUESTER: [^>]*-> answered 1\nREQUESTER: [^>]*-> answered 1\nreqtraptest: the helper is stopped inside Lock\n"
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/reqtrap_stray_broken
 	-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/reqtrap-test.cmake -P ${WITH_WORKDIR})
 # flushlibs (flush= of a pass, the benchmark): a library that is loaded but
