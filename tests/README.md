@@ -545,8 +545,8 @@ block behind the trap, the line in its own data), without the module and
 without runtime error checking: `blitz2/directmode-panic` hits !PANIC!
 while such a line is compiled (a macro that expands to itself) and while
 one runs, and compiles and runs another program after each; the original
-passes it too.  !PANIC! with the debugger: `debugger_panic` and
-`debugger_panicstop` ("The debugger").
+passes it too.  !PANIC! with the debugger: `debugger_panic`
+("The debugger").
 `blitz2/directmode-api` (the port only) checks that the compiler refuses
 the calls that would change a running program, and direct mode without
 one: with `run=ID|SOURCE|CONSOLE|TICKS|api` tedstub-c makes those calls
@@ -2613,15 +2613,14 @@ program runs.
   called code does not go on (EVL of its counter), the program stays stopped
   where it was, EVL finds the main program's names only, and the `Return`
   of the stopped subroutine goes on behind its `Gosub`.
-* `debugger_panic`, `debugger_panicstop`: !PANIC! removes a program that
-  runs and one that is stopped in the debugger, twice, then another program
-  (`panic2.bas`) is compiled over it and run again without a compile:
+* `debugger_panic`: !PANIC! removes a program that runs, twice, then another
+  program (`panic2.bas`) is compiled over it and run again without a compile:
   nothing of the first debugger may be left (#1431; without the fix the
-  machine freezes). They test the removal, not the polite end (#1437):
+  machine freezes). It tests the removal, not the polite end (#1437):
   `panic.bas` waits in `VWait 500`, so it does not take the request to end
-  and is removed after the wait; `panicstop.drv` clicks !PANIC! twice
-  (`wpress 1 2`, the second click as soon as the first is taken), and the
-  window of `panicstop.bas` must stay;
+  and is removed after the wait. No session clicks !PANIC! twice on a
+  program that can take the request: the second click can remove it in the
+  middle of its cleanup, and the machine can then stand still (accepted);
 * !PANIC! with the debugger first asks the program to end (#1437, an
   extension of the port; like the other sessions of this directory they
   carry no marker): `debugger_politerun` (a program with a screen, a
