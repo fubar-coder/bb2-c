@@ -113,13 +113,14 @@ TEST_CASE("previntended: malformed", "[previntended]")
     CHECK(add(&pi, "compiler_prev:compiler-x") == 0);
     CHECK(add(&pi, "bug_orig_compiler_x_prev:compiler-x") == 0);
     CHECK(add(&pi, "site_examples_run:ex1") == 0);
+    CHECK(add(&pi, "examples_a1200:blits") == 0);
     CHECK(add(&pi, "site_examples_compile_rwe_1999:ex2") == 0);
     CHECK(add(&pi, "corpus_exprmatrix_dl_a_agree_01_prev:dl-a-agree-01") == 0);
     CHECK(add_err("corpus_exprmatrix_dl_a_agree_01:x", "unknown test"));
     CHECK(prevint_judge(&pi, "corpus_cd_prev", "BB2/DIR/X.BB2", NULL, 1) == PREVINT_INTENDED);
     CHECK(prevint_judge(&pi, "corpus_cd_prev", "BB2/DIR/Y.BB2", NULL, 1) == PREVINT_DIFFERS);
     CHECK(prevint_judge(&pi, "corpus_exprmatrix_dl_a_agree_01_prev", "dl-a-agree-01", NULL, 1) == PREVINT_INTENDED);
-    CHECK(pi.n == 6);
+    CHECK(pi.n == 7);
     prevint_free(&pi);
     CHECK(add_err("corpus:alpha:Cc-Pc", "only ted_ab"));
     CHECK(add_err("ted_ab:x:Cc-Cc", "the pair is"));
