@@ -1,0 +1,11 @@
+# frames-start-wb.test.bas: the program is started like the Workbench does
+# (wbrun: a WBStartup message with the tool and one project; wbrun waits for
+# the reply, without it the session ends by the hang check), with runtime
+# error checking (the main program's frame); the port with the C libraries
+# and with the CD's
+runtime-errors = "on"
+runwrap = "@WBRUN@"
+runargs = "datei.txt"
+
+[matrix]
+libs = ["cd", "clib"]

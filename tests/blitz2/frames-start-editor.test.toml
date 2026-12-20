@@ -1,0 +1,8 @@
+# frames-start-editor.test.bas: the program runs from the editor (COMPILE/RUN)
+# with runtime error checking, the debugger of the run included (the cell has
+# no module of its own, as in selftest/model-editor-run); the port with the
+# C libraries (a run from the editor with the CD's libraries does not report
+# its end: the test of the CD's debugger is not this one)
+editor-run = "on"
+runtime-errors = "on"
+timeout = 90
