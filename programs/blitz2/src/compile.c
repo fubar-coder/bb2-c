@@ -47,7 +47,7 @@ UWORD intsused = 0;             /* blitz2.s:2480 */
 
 ULONG varsizeat = 0;            /* blitz2.s:2517 */
 UWORD debugga = 0;              /* blitz2.s:2518 debugger enabled? */
-BOOL callframes = FALSE;        /* the layout of the calls (#1439): compile.h */
+BOOL chklayout = FALSE;         /* the layout of the calls (#1439): compile.h */
 
 /* blitz2.s:2683 eopcode: moveq #3,d0 / trap #0 (template, read as a long) */
 UWORD eopcode[] = {
@@ -192,7 +192,7 @@ static void compile2(void)
     /* sne debugga: only the high byte is written */
     debugga = (debugga & 0x00ff) |
               ((b2opts.runerrors & B2OPT_ON) ? 0xff00 : 0);
-    callframes = debugga != 0;
+    chklayout = debugga != 0;
 
     dirmode = 0;                /* direct mode flag */
     ezerr = 0;                  /* quiet error */
@@ -817,7 +817,7 @@ void dopass(void)
     endop = pc;               /* where end goes... */
 
     /* DIFF (#1439): End can come from a procedure: the root frame's a4 */
-    if (callframes)
+    if (chklayout)
         pokel(0x49ef0004UL);    /* lea 4(a7),a4 */
 
     if (blitzmode)
@@ -849,7 +849,7 @@ void dopass(void)
        fixjsrs. */
     calcmaxs();
     makefinits();
-    if (callframes)
+    if (chklayout)
         pokewd(unlinka4[0]);
     pokel(0x70004e75);          /* moveq #0,d0 / rts */
     makeinits();

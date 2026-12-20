@@ -5,7 +5,7 @@ The tests start from the probes in `tests/` of this directory and move to
 
 ## 1. The name of the flag
 
-- [ ] 1.1 Rename `callframes` to `chklayout` (code and `docs/blitz2`), a commit of its own. Verify: build without warnings, `prev_results` and the prev compile tests without intended changes.
+- [x] 1.1 Rename `callframes` to `chklayout` (code and `docs/blitz2`), a commit of its own. Verify: build without warnings, `prev_results` and the prev compile tests without intended changes.
 
 ## 2. Data, For and Select
 

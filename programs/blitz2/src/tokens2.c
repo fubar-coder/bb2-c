@@ -139,7 +139,7 @@ void doongo(UWORD c)
         skipoff = 26;       /* gc2skip-ongosubcode */
         if (debugga)
             chkstak();
-        if (callframes) {
+        if (chklayout) {
             code = ongcode; codeend = ongcodef;
             skipoff = 34;   /* gc3skip-ongcode */
         }
@@ -175,7 +175,7 @@ void dogosub(UWORD c)
     (void)c;
     if (debugga)
         chkstak();
-    if (callframes) {
+    if (chklayout) {
         pokel(0x2f2cfffcUL);            /* move.l -4(a4),-(a7) */
         pokel(0x294ffffcUL);            /* move.l a7,-4(a4) */
     }
@@ -251,7 +251,7 @@ static void funcret(UWORD c)
 void doreturn(UWORD c)
 {
     (void)c;
-    if (callframes) {
+    if (chklayout) {
         tokejsr(debugga ? gosubret : gosubret + 1);
         return;
     }
@@ -312,7 +312,7 @@ static void dofunc2(WORD mode, UWORD c)
     procmode = mode;
     /* DIFF (#1439): with runtime error checking the long at -4(a4) is the
        head of the list of active Gosubs, so every procedure has a frame */
-    locvaroff = callframes ? -4 : 0;
+    locvaroff = chklayout ? -4 : 0;
     len = makename2(&c);
     if (c != '{')
         syntaxerr();
@@ -1063,7 +1063,7 @@ static void doend3(UWORD c)
         intstring = 0;
         /* the routine's root frame (setint2).  Not UNLK: a4 can be that of
            a procedure when the debugger skips the rest of the routine */
-        if (callframes)
+        if (chklayout)
             pokewd(0x508f);             /* addq.l #8,a7 */
         pokel(tl(intfin));
         pokel(0x70004e75);

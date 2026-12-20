@@ -300,7 +300,7 @@ without parameters and locals has no frame there whatever the directives
 say. These sources give wrong stacks or an error in the original and work
 with the port. The executables of programs with runtime error checking
 differ from the original's in every Gosub and every procedure
-([deviations.md](deviations.md), kind **B** row "callframes").
+([deviations.md](deviations.md), kind **B** row "chklayout").
 
 Assembler that changes A4 must restore it before the next Basic statement
 with runtime error checking; the rule and the libraries that break it:

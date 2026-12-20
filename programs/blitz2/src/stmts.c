@@ -215,7 +215,7 @@ void dowbstartup(UWORD c)
    (the asm compares "gS" here and calls retchk for the error) */
 void popreturn(void)
 {
-    if (callframes)
+    if (chklayout)
         tokejsr(DEBUGGA ? gosubpop : gosubpop + 1);
     else
         pokewd(*sfix);
@@ -548,7 +548,7 @@ void doseterr(UWORD c)
        of the list of Gosubs in two longs in front of the handler, which
        starts by loading them: an error can come from a procedure or a
        deeper Gosub */
-    if (callframes) {
+    if (chklayout) {
         pokewd(0x23cc);                 /* move.l a4,saved */
         savea4 = pc;
         addoff();
@@ -568,7 +568,7 @@ void doseterr(UWORD c)
     errjmp_ = pc;
     addoff();
     pokel(0x4ef9);      /* patched by End SetErr */
-    if (callframes) {
+    if (chklayout) {
         if (!nomemleft) {
             L_(savea4) = pc;
             L_(savehead) = pc + 4;
@@ -578,7 +578,7 @@ void doseterr(UWORD c)
     }
     if (!nomemleft)
         L_(errcode) = pc;
-    if (callframes) {
+    if (chklayout) {
         pokel(0x287afff6UL);            /* movea.l saved(pc),a4 */
         pokel(0x297afff6UL);            /* move.l saved+4(pc),-4(a4) */
         pokewd(0xfffc);
@@ -611,7 +611,7 @@ void setint2(WORD strflag)
     if (!nomemleft)
         L_(at) = pc;
     pokel(L_(intstart0));
-    if (callframes) {
+    if (chklayout) {
         /* DIFF (#1439): a root frame of its own, as the main program's
            (makeinits): saved a4 0, an empty list of Gosubs */
         pokewd(0x99cc);                 /* suba.l a4,a4 */
