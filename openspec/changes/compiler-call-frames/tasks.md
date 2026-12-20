@@ -45,7 +45,7 @@ needs the root frames of the main program and of SetInt.
 
 - [x] 7.1 `docs/blitz2`: a page on the frames (layout, list, root, SetInt, SetErr, the rule for A4, also for libraries), the entries in `deviations.md` and `extensions.md`. Verify: review; current state only. Done.
 - [x] 7.2 Site: the rule on `language/inline-assembler.md`, the entry under "Extensions". Verify: `ctest --preset site`. Done.
-- [ ] 7.3 A comment on #1438 (what is done here) and #1430 (the layout to read). Verify: texts shown to the user first.
+- [x] 7.3 A comment on #1438 (what is done here) and #1430 (the layout to read). Verify: texts shown to the user first. Done 2026-12-20.
 
 ## 8. Acceptance
 
