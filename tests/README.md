@@ -2595,6 +2595,17 @@ program runs.
   starts it anew: it must not keep the state of the run before);
 * `debugger_include`: a `Stop` in an included file: the `Include` line
   with "(in an included file)".
+* `debugger_nested` (call frames, #1439; `nested.bas`): a `Gosub` that
+  calls a `Gosub` and a procedure with a local variable and a `Gosub`:
+  STP through the calls and the `Return`s (a `Return` continues behind its
+  `Gosub`, the line after it is the current one), EVL of `a` after OVR over
+  a `Gosub`, STP into the procedure, EVL of its local and its parameter, EXC
+  of `y=y+1` inside the `Gosub` of the procedure and EVL of the changed
+  local, OVR over the procedure's `Statement Return` and over a procedure
+  call, RUN to a `Stop` with EVL of the results (a wrong value in the
+  program's flow shows there), RUN to the end and the editor back. EXC of a
+  `Gosub` is not in it: the `Return` of the called subroutine gives
+  "Return without Gosub", also before #1439).
 * `debugger_panic`, `debugger_panicstop`: !PANIC! removes a program that
   runs and one that is stopped in the debugger, twice, then another program
   (`panic2.bas`) is compiled over it and run again without a compile:
