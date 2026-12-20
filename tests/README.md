@@ -2607,6 +2607,12 @@ program runs.
   first stop EVL of a Function, EXC of a `Gosub` and of a Statement, and in
   the `Gosub` of the procedure EXC of the same procedure (#1444): each runs in one go,
   the program stays stopped where it was and goes on rightly.
+* `debugger_linerr` (#1445; `linerr.bas`): the program is stopped in a
+  subroutine; EXC of lines with a runtime error in the line itself, in a
+  subroutine, two `Gosub`s deep and in a Statement: the error is shown, the
+  called code does not go on (EVL of its counter), the program stays stopped
+  where it was, EVL finds the main program's names only, and the `Return`
+  of the stopped subroutine goes on behind its `Gosub`.
 * `debugger_panic`, `debugger_panicstop`: !PANIC! removes a program that
   runs and one that is stopped in the debugger, twice, then another program
   (`panic2.bas`) is compiled over it and run again without a compile:

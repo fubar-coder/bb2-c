@@ -156,7 +156,8 @@ asm_check(runerrlib 65500
 	errchain:59c:arrerr+-28:26)
 
 # debuglib: trap handlers, default handlers, evaluate/execute (up to the
-# TRAP #15 parameter block), dirdone/touser2, output jump table, docall.
+# TRAP #15, in front of which the port keeps the state for an error, #1445),
+# dirdone, output jump table, docall.
 #   evaluate = astring+$11E (astring 272, "Print " 8, dirmode 2, oldouth 4)
 #   dirdone  = doutx-$5A
 asm_check(debuglib 64060
@@ -166,8 +167,8 @@ asm_check(debuglib 64060
 	mytrap2:5cc:mytrap2:15
 	mytrap3:602:mytrap3:2
 	mytrap0:7ec:mytrap0:30
-	evaluate:98c:astring+11e:29
-	dirdone:a10:doutx+-5a:21
+	evaluate:98c:astring+11e:28
+	dirdone:a10:doutx+-5a:19
 	douttab:a6c:douthandler+-8:2
 	docall:bd2:debuglib_docall:3)
 

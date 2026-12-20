@@ -1,0 +1,94 @@
+; A runtime error in code that a line of EXC calls (linerr.bas, #1445), the
+; program stopped in a subroutine: the error is shown, the line ends, the
+; called code does not go on (n would get 1000 more), and the program stays
+; stopped where it was, with its own Gosub, its stack and its variables.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "b=2"
+log "EXC q(9)=1: the error, still stopped at b=2"
+wgad 9
+win "Execute..."
+wstr 1 "q(9)=1"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "b=2"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "0" ; @twin "1"
+log "EXC Gosub bad: the error, still stopped at b=2"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub bad"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "b=2"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "100" ; @twin "101"
+log "EXC Gosub deep: the error, still stopped at b=2"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub deep"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "b=2"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "200" ; @twin "201"
+log "EXC fail{9}: the error, still stopped at b=2"
+wgad 9
+win "Execute..."
+wstr 1 "fail{9}"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "b=2"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "210" ; @twin "211"
+log "the names are those of the main program, not of the Statement left"
+wgad 10
+win "Evaluate..."
+wstr 1 "y"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Can't Create in Direct Mode"
+log "the Return of the stopped subroutine goes on behind its Gosub"
+wgad 2
+dbgtext "Return"
+wgad 2
+dbgtext "a=1"
+wgad 6
+dbgtext "End"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "210" ; @twin "211"
+log "RUN to the end: the program ends and the editor is back"
+wgad 6
+wait screen
+menu 0 9
+wait exit
