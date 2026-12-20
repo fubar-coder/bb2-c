@@ -33,7 +33,7 @@ needs the root frames of the main program and of SetInt.
 - [x] 5.2 Leaving procedures: Statement and Function Return inside a subroutine, with and without parameters, string parameters and string results; `UNLK a4` with an own `RTS`; assembler that saves A4. Verify: pass. Done: `frames-procedures`.
 - [x] 5.3 SetInt with Gosub and a Statement while the main program runs nested Gosubs; SetErr in a subroutine with an error in a nested procedure. Verify: pass, also as an executable without TED. Done: `frames-setint-seterr`, `frames-setint-error` (an error in a Statement of the routine).
 - [x] 5.4 RunErrsOff/RunErrsOn: both directions for Gosub, Return, Pop Gosub and a procedure. Verify: pass; fails before group 2 (1.2). Done: `runerrs-calls`.
-- [ ] 5.5 TED: a program with nested Gosubs and procedures under the debugger: step, OVR over Gosub and a procedure, EVL of a local, EXC with a Gosub. Verify: the `debugger_*` sessions and one new session with its twin. The session is `debugger_nested`. Open: EXC with a Gosub ends with "Return without Gosub" at the Return, before this change too; not in the session.
+- [x] 5.5 TED: a program with nested Gosubs and procedures under the debugger: step, OVR over Gosub and a procedure, EVL of a local, EXC with a Gosub. Verify: the `debugger_*` sessions and one new session with its twin. Done: `debugger_nested`. EXC with a Gosub is left out (the user, 2026-12-20): EVL and EXC stop in the code they call, a defect older than this change; its fix adds the cases to the session.
 
 ## 6. Results and measurements
 
