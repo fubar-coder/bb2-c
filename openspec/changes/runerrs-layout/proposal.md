@@ -43,10 +43,10 @@ program:
   unchecked and ends checked makes the compiler write to an address left
   over from an earlier procedure, or to address 0.
 
-**BREAKING**, only for programs with runtime error checking and a
-`RunErrsOff` section: code that reads the bytes of `Data` itself (through
-the address of a label) finds the type words in the unchecked section too.
-`Dc` has none.
+Reading the bytes of `Data` through the address of a label is not a
+supported use (the user, 2026-12-20): the manual describes `Data` only with
+`Read` and `Restore`. Such code finds the type words in unchecked sections
+too, as it does in checked ones today.
 
 **Results** (rule 3): executables without runtime error checking, and
 checked ones without the directives, stay byte-identical. Libraries do not
