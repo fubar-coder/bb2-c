@@ -9,8 +9,8 @@ layout decisions to `callframes`.
 
 ### Evidence
 
-Run on the emulated A1200 before the change (2026-12-20); the probes are in
-`tests/` of this directory. "Both" is the port and the original 2.10.
+Run on the emulated A1200 before the change (2026-12-20); the probes became
+the tests `runerrs-*` in `tests/blitz2`. "Both" is the port and the original 2.10.
 
 | Case | Result |
 |---|---|
@@ -21,10 +21,10 @@ Run on the emulated A1200 before the change (2026-12-20); the probes are in
 | Select checked, End Select or Pop Select unchecked | both: a7 is 2 too low; port, 48.16 value: wrong Case, a7 is 6 too low |
 | Select unchecked, Case checked | both: "End Select/Case/Default without Select" |
 | BLITZ unchecked, then `Mouse On` checked | both: "Command only available in BLITZ mode!" |
-| AMIGA unchecked, then `BitMap` checked | no error seen; `BitMap` may have no mode check |
-| Function starts unchecked, ends checked | both: no result at all, compile or run does not finish |
+| AMIGA or QAMIGA unchecked, then `Screen` checked | original: "Command only available in AMIGA mode!" |
+| Function starts unchecked, ends checked | both: the compiler writes to a stale address and the machine halts during the compile |
 | Function starts checked, ends unchecked | runs |
-| SetInt checked, End SetInt unchecked | no result with the port's libraries; passes with the CD's |
+| SetInt checked, End SetInt unchecked | port: no result with the port's libraries; passes with the CD's |
 
 ## Goals / Non-Goals
 
@@ -39,8 +39,8 @@ them.
 
 ### 1. Layout or check, by place
 
-Renaming `callframes` to a name for the whole layout (`chklayout`) comes
-first, as a commit of its own without a change of results.
+`callframes` is renamed to `chklayout` first, a commit of its own without a
+change of results.
 
 | Place | Layout (`chklayout`) | Check (`debugga`) |
 |---|---|---|
@@ -80,6 +80,23 @@ runs in supervisor mode, which cannot take one outside a SetInt routine.
 
 `debugstuff` and `undodebug` are unchanged (the user's decision of
 2026-12-20). `Stop` in an unchecked section stays a compile error.
+
+### 5. What still asks `debugga`
+
+Gone through on 2026-12-20 (`grep -n debugga programs/blitz2/src/*.c`):
+
+| Place | What it decides |
+|---|---|
+| `asmlibs.c` `libkeep`, `handletoks`, `uselib3a`, `handlejsrs` | a library's error check area: the bug #1446 |
+| `asmlibs.c` `tokechx` | checks in the stubs of token calls; runs at the end of the compile, where `debugga` is the option again |
+| `compile.c` `dopass`, `debugstuff`, `undodebug` | the debugger libraries (the option's value there), the statement traps |
+| `eval.c`, `parse.c` | overflow, index, array and current item checks, `chkstak` |
+| `libcall.c` | the checks before and after a routine, mode and maximum checks |
+| `stmts.c` `popreturn`, `popnext`, `popselect` | the comparison only |
+| `tokens1.c` `maxelact`, `getmaxlib`, `b2doread`, `casechk` | checks |
+| `tokens2.c` `dogosub`, `doongo`, `doreturn`, `dimwit` | checks |
+| `tokens2.c` `dofunc2` | the procedure's records, once at its start |
+| `tokens2.c` `dostop` | Stop is refused in an unchecked section |
 
 ## Risks / Trade-offs
 

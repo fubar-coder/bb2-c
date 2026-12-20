@@ -1,3 +1,4 @@
+# runerrs-inline.test.bas: the original gives the same
 runtime-errors = "on"
 exclude = ["compiler=orig210,libs=clib"]
 

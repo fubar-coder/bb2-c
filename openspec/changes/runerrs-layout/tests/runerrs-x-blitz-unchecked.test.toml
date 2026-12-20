@@ -1,6 +1,0 @@
-runtime-errors = "on"
-exclude = ["compiler=orig210,libs=clib"]
-
-[matrix]
-compiler = ["port", "orig210"]
-libs = ["cd", "clib"]

@@ -1,0 +1,5 @@
+# runerrs-off.test.bas: the executables compiled without runtime error checking
+[data]
+"with.bas" = "basic-compile"
+"without.bas" = "basic-compile"
+"other.bas" = "basic-compile"

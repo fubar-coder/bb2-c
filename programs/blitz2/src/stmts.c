@@ -238,7 +238,7 @@ void popnext(struct fornode *f)
 /* blitz2.s:3430 popnext3 - fix stack of a For */
 void popnext3(struct fornode *f)
 {
-    if (DEBUGGA) {
+    if (chklayout) {            /* DIFF (#1438): the "fO" is always there */
         if (f->vartype < 3)
             pokel(L_(nextfixw2));
         else
@@ -280,12 +280,12 @@ void popselect(struct selnode *s)
     else if (seltype < 7)
         drop = 4;
     else {
-        pokecode(endselstr, DEBUGGA ? endselstrf2 : endselstrf);
+        pokecode(endselstr, chklayout ? endselstrf2 : endselstrf);
         tokejsr(globfree);      /* $c003 global freemem */
         return;
     }
-    if (DEBUGGA)
-        drop += 2;              /* for the "sE" */
+    if (chklayout)
+        drop += 2;              /* for the "sE" (DIFF (#1438): always there) */
     pokewd((UWORD)(drop << 9) | *endsel);
 }
 
@@ -452,7 +452,7 @@ void dovwait(UWORD c)
 /* blitz2.s:3626 debugmode */
 void debugmode(void)
 {
-    if (debugga & 0xff00)               /* move.b debugga(pc),d1 */
+    if (chklayout)                      /* DIFF (#1438): not debugga */
         tokejsr(0xd500);
 }
 
@@ -462,7 +462,8 @@ void doblitz(UWORD c)
     (void)c;
     blitzmode |= 0x8100;        /* bset #0 / bset #7 of the high byte */
     tokejsr(goblitz);
-    if (DEBUGGA) {
+    if (chklayout) {            /* DIFF (#1438): the mode the checks look at
+                                   is kept behind RunErrsOff too */
         pokewd(*cgoblitz);
         pokewd(0xffff);
         pokewd((UWORD)getbbase());
@@ -475,7 +476,7 @@ void toamode(UWORD tok)
 {
     blitzmode = (blitzmode | 0x0100) & ~0x8000;
     tokejsr(tok);
-    if (DEBUGGA) {
+    if (chklayout) {            /* DIFF (#1438): as doblitz */
         pokewd(*cgoamiga);
         pokewd((UWORD)getbbase());
     }
@@ -618,7 +619,9 @@ void setint2(WORD strflag)
         pokel(0x4e54fffcUL);            /* link a4,#-4 */
         pokel(0x42acfffcUL);            /* clr.l -4(a4) */
     }
-    if (DEBUGGA) {
+    if (chklayout) {
+        /* DIFF (#1438): behind RunErrsOff too: a RunErrsOn in the routine or
+           a procedure it calls can bring traps and checks */
         /* debugga stuff..  Fixed (#1069): gosup comes first.  The
            libraries take the traps through the task's trap handler, which
            exec does not call in supervisor mode; gosup (disable stack

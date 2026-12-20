@@ -207,3 +207,121 @@ DEFTYPE .l
   GetReg d0,sp0:MOVE.l d0,a7
   !CheckEq{sp1-sp0,0,"stack"}
 !EndTestCase
+
+!TestCase{for_types}                  ; byte, quick and float, both ways
+  n=0
+  MOVE.l a7,d0:PutReg d0,sp0
+  For fb.b=1 To 3
+    n+1
+    RunErrsOff
+  Next
+  RunErrsOn
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,3,"b_checked"}
+  !CheckEq{sp1-sp0,0,"b_checked_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  For fb=1 To 3
+    n+1
+    RunErrsOn
+  Next
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,6,"b_unchecked"}
+  !CheckEq{sp1-sp0,0,"b_unchecked_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  For fq.q=1 To 3
+    n+1
+    RunErrsOff
+  Next
+  RunErrsOn
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,9,"q_checked"}
+  !CheckEq{sp1-sp0,0,"q_checked_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  For fq=1 To 3
+    n+1
+    RunErrsOn
+  Next
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,12,"q_unchecked"}
+  !CheckEq{sp1-sp0,0,"q_unchecked_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  For ff.f=1 To 3
+    n+1
+    RunErrsOff
+  Next
+  RunErrsOn
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,15,"f_checked"}
+  !CheckEq{sp1-sp0,0,"f_checked_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  For ff=1 To 3
+    n+1
+    RunErrsOn
+  Next
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,18,"f_unchecked"}
+  !CheckEq{sp1-sp0,0,"f_unchecked_stack"}
+!EndTestCase
+
+!TestCase{for_nested}                 ; an unchecked loop in a checked one
+  n=0
+  MOVE.l a7,d0:PutReg d0,sp0
+  For i.w=1 To 3
+    RunErrsOff
+    For j=1 To 2
+      n+1
+    Next
+    RunErrsOn
+  Next
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,6,"count"}
+  !CheckEq{sp1-sp0,0,"count_stack"}
+!EndTestCase
+
+!TestCase{select_unchecked_types}     ; Case, Default and End Select checked
+  r=0:s$="two":q.q=1.5:one=1
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  Select s$
+    RunErrsOn
+    Case "one":r=1
+    Case "two":r=2
+  End Select
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{r,2,"string"}
+  !CheckEq{sp1-sp0,0,"string_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  Select q*one
+    RunErrsOn
+    Case 1:r=1
+    Case 1.5:r=3
+    Default:r=9
+  End Select
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{r,3,"wide"}
+  !CheckEq{sp1-sp0,0,"wide_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  Select q*one
+    Case 1:r=1
+    RunErrsOn
+    Default:r=4
+  End Select
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{r,4,"default"}
+  !CheckEq{sp1-sp0,0,"default_stack"}
+!EndTestCase
