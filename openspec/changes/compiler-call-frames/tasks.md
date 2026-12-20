@@ -39,7 +39,7 @@ needs the root frames of the main program and of SetInt.
 
 - [x] 6.1 The prev comparison: executables without runtime error checking identical; the checked ones, `acidlibs` and the runerrlib objects named with `PREV_INTENDED`, the list kept in this change's directory. Verify: `prev_results` and the prev compile tests pass. Done for groups 2 to 4: `prev-intended/frames.txt`.
 - [x] 6.2 On the A500: cycles, code size and stack of Gosub/Return, of a procedure with and without locals, before and after. Verify: the table is in design.md and the commit message. Done: design.md, "Evidence".
-- [x] 6.3 `memory_a500`: within its margin, or the values lowered and named. Verify: passes. Done: passes, the values are unchanged.
+- [x] 6.3 `memory_a500`: within its margin, or the values lowered and named. Verify: passes. Done: the values are lowered by 864 to 880 bytes, 604 of them by this change (`tests/memory/budgets.txt`).
 
 ## 7. Docs and site
 
@@ -49,5 +49,5 @@ needs the root frames of the main program and of SetInt.
 
 ## 8. Acceptance
 
-- [ ] 8.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `site`. Verify: no failure beyond the known ones, each named.
+- [x] 8.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `site`. Verify: no failure beyond the known ones, each named. Done 2026-12-20 on 2c62b1f37: no warnings; `site` 25/25; `bug-orig` the 19 known; `all` but `amiga_emulation_snapshot` (known, passes alone); `originals` but `bug_orig_record_ted_wb_info_progfile` (a timeout under load, passes alone) and `memory_a500` (6.3, passes with the lowered values).
 - [ ] 8.2 `openspec validate compiler-call-frames --strict`; the specs applied at the archive.
