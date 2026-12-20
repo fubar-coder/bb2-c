@@ -58,18 +58,20 @@ UWORD ongosubcode[] = {
     0x4E90,                            /* +24  jsr (a0) */
     0x6000, 0xFFFE,                    /* +26  gc2skip bra gc2skip */
 };
-/* blitz2.s:13355 ongcode..ongcodef (debugger version of On..Gosub) */
+/* blitz2.s:13355 ongcode..ongcodef (debugger version of On..Gosub).
+   DIFF (#1439): the entry of the list of Gosubs (gosubentry) for "gS" */
 UWORD ongcode[] = {
     0xB07C, 0x0001,                    /* +0   ongcode cmp #1,d0 */
-    0x6D00, 0x0018,                    /* +4   blt gc3skip */
+    0x6D00, 0x001C,                    /* +4   blt gc3skip */
     0xB07C, 0x0000,                    /* +8   cmp #0,d0 */
-    0x6E00, 0x0010,                    /* +12  bgt gc3skip */
+    0x6E00, 0x0014,                    /* +12  bgt gc3skip */
     0xD040,                            /* +16  add d0,d0 */
     0xD040,                            /* +18  add d0,d0 */
-    0x207B, 0x0008,                    /* +20  move.l gc3labs-4(pc,d0),a0 */
-    0x3F3C, 0x6753,                    /* +24  goset move #'gS',-(a7) */
-    0x4E90,                            /* +28  jsr (a0) */
-    0x6000, 0xFFFE,                    /* +30  gc3skip bra gc3skip */
+    0x207B, 0x000C,                    /* +20  move.l gc3labs-4(pc,d0),a0 */
+    0x2F2C, 0xFFFC,                    /* +24  move.l -4(a4),-(a7) */
+    0x294F, 0xFFFC,                    /* +28  move.l a7,-4(a4) */
+    0x4E90,                            /* +32  jsr (a0) */
+    0x6000, 0xFFFE,                    /* +34  gc3skip bra gc3skip */
 };
 UWORD forset[] = { 0x3F3C, 0x664F };   /* blitz2.s:14221 move #'fO',-(a7) */
 UWORD thebra[] = { 0x6000, 0xFFFE };   /* blitz2.s:14223 bra thebra */
@@ -135,10 +137,11 @@ void doongo(UWORD c)
             syntaxerr();
         code = ongosubcode; codeend = ongosubcodef;
         skipoff = 26;       /* gc2skip-ongosubcode */
-        if (debugga) {
+        if (debugga)
             chkstak();
+        if (callframes) {
             code = ongcode; codeend = ongcodef;
-            skipoff = 30;   /* gc3skip-ongcode */
+            skipoff = 34;   /* gc3skip-ongcode */
         }
     }
     start = pc;            /* for when we know number of labels! */
@@ -163,13 +166,18 @@ void doongo(UWORD c)
 
 /* ================================================= Goto / Gosub / Return */
 
-/* blitz2.s:13429 dogosub */
+/* blitz2.s:13429 dogosub.  DIFF (#1439): with runtime error checking the
+   Gosub makes an entry in the list of active Gosubs of its invocation
+   (head at -4(a4), libs/gosublib) instead of pushing "gS"; RunErrsOff
+   leaves out only the stack check */
 void dogosub(UWORD c)
 {
     (void)c;
-    if (debugga) {
+    if (debugga)
         chkstak();
-        pokel(tl(goset));
+    if (callframes) {
+        pokel(0x2f2cfffcUL);            /* move.l -4(a4),-(a7) */
+        pokel(0x294ffffcUL);            /* move.l a7,-4(a4) */
     }
     dogoto2(gosubcode[0]);
 }
@@ -238,12 +246,13 @@ static void funcret(UWORD c)
     eos_(c);
 }
 
-/* blitz2.s:13477 doreturn */
+/* blitz2.s:13477 doreturn.  DIFF (#1439): gosublib's routines, not
+   runerrlib's retchk */
 void doreturn(UWORD c)
 {
     (void)c;
-    if (debugga) {
-        tokejsr(chkret);
+    if (callframes) {
+        tokejsr(debugga ? gosubret : gosubret + 1);
         return;
     }
     normret();
@@ -301,7 +310,9 @@ static void dofunc2(WORD mode, UWORD c)
     procnum2++;
     procnum = procnum2;
     procmode = mode;
-    locvaroff = 0;
+    /* DIFF (#1439): with runtime error checking the long at -4(a4) is the
+       head of the list of active Gosubs, so every procedure has a frame */
+    locvaroff = callframes ? -4 : 0;
     len = makename2(&c);
     if (c != '{')
         syntaxerr();
@@ -1050,6 +1061,10 @@ static void doend3(UWORD c)
             intlevel = 0;
         }
         intstring = 0;
+        /* the routine's root frame (setint2).  Not UNLK: a4 can be that of
+           a procedure when the debugger skips the rest of the routine */
+        if (callframes)
+            pokewd(0x508f);             /* addq.l #8,a7 */
         pokel(tl(intfin));
         pokel(0x70004e75);
         if (!nomemleft)

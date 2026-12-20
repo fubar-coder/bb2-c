@@ -66,7 +66,6 @@
 #define finalscheck 0xc300
 #define remline     0xc301
 #define contjmp     0xc304
-#define chkret      0xc305
 #define snxtchk     0xc306
 #define lnxtchk     0xc307
 #define stchk       0xc308
@@ -137,6 +136,10 @@
 #define qqmult      0xd601     /* floor(q*p) */
 #define qqmultns    0xd619     /* qqmult without its register save (perf-fastpaths) */
 #define lqdiv       0xd602     /* trunc(l/q) */
+/* the port's (#1439): gosublib, library 64020, embedded with compilerlib
+   (libs/gosublib) */
+#define gosubret    0xd700     /* Return; +1 without the check */
+#define gosubpop    0xd702     /* Pop Gosub; +1 without the check */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

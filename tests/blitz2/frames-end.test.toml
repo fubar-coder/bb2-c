@@ -1,0 +1,10 @@
+# frames-end.test.bas: runtime error checking (the main program's frame), the
+# port's libraries and the CD's
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]
+
+[asserts]
+"end.case" = "not exists"
+"check.end_in_procedure.not_ended" = "== not-run"

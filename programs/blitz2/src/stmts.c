@@ -84,20 +84,8 @@ char hello[4] = "ZAP";
    owned here) */
 FAR_BSS struct asment *asmpnts[tnum - fnum];
 
-/* popreturn's local templates (blitz2.s 3414-3422).  .rfix..rfixf is copied
-   (10 bytes: Devpac assembled the beq without optimisation as beq.w), the
-   jsr comes from tokejsr (6 bytes), then .rfix2.  Verified against the
-   shipped binary. */
-static UWORD rfix[] = {
-    0x0C6F, 0x6753, 0x0004,            /* +0   .rfix cmp #"gS",4(a7) */
-    0x6700, 0x0008,                    /* +6   beq .rfix2 */
-    0x4EB9, 0x0000, 0x0000,            /* +10  .rfixf jsr 0 */
-    0x5C4F,                            /* +16  .rfix2 addq #6,a7 */
-    0x584F,                            /* +18  .sfix addq #4,a7 */
-};
-#define rfixf (&rfix[5])
-#define rfix2 (&rfix[8])
-#define sfix  (&rfix[9])
+/* popreturn's template (blitz2.s:3422) */
+static UWORD sfix[] = { 0x584F };      /* .sfix addq #4,a7 */
 
 /* asm `tst.b debugga` (see compile.h: written as 0xff00 / 0) */
 #define DEBUGGA (debugga != 0)
@@ -222,14 +210,14 @@ void dowbstartup(UWORD c)
     tokejsr(wbstart);
 }
 
-/* blitz2.s:3403 popreturn - Pop Gosub */
+/* blitz2.s:3403 popreturn - Pop Gosub.  DIFF (#1439): with runtime error
+   checking gosublib's routine takes the entry out of the list of Gosubs
+   (the asm compares "gS" here and calls retchk for the error) */
 void popreturn(void)
 {
-    if (DEBUGGA) {
-        pokecode(rfix, rfixf);
-        tokejsr(chkret);
-        pokewd(*rfix2);
-    } else
+    if (callframes)
+        tokejsr(DEBUGGA ? gosubpop : gosubpop + 1);
+    else
         pokewd(*sfix);
     getchar3();
 }
@@ -548,12 +536,28 @@ void doerrfail(UWORD c)
 /* blitz2.s:3703 doseterr */
 void doseterr(UWORD c)
 {
+    ULONG savea4 = 0, savehead = 0;
+
     (void)c;
     if (procmode)
         errerr1();
     if (inerr)
         errerr2();
     inerr = ~inerr;
+    /* DIFF (#1439): with runtime error checking SetErr keeps a4 and the head
+       of the list of Gosubs in two longs in front of the handler, which
+       starts by loading them: an error can come from a procedure or a
+       deeper Gosub */
+    if (callframes) {
+        pokewd(0x23cc);                 /* move.l a4,saved */
+        savea4 = pc;
+        addoff();
+        pokel(0);                       /* patched below */
+        pokel(0x23ecfffcUL);            /* move.l -4(a4),saved+4 */
+        savehead = pc;
+        addoff();
+        pokel(0);                       /* patched below */
+    }
     pokewd(0x203c);                     /* move.l #x,d0 */
     errcode = pc;
     addoff();
@@ -564,8 +568,21 @@ void doseterr(UWORD c)
     errjmp_ = pc;
     addoff();
     pokel(0x4ef9);      /* patched by End SetErr */
+    if (callframes) {
+        if (!nomemleft) {
+            L_(savea4) = pc;
+            L_(savehead) = pc + 4;
+        }
+        pokel(0);                       /* saved: a4 */
+        pokel(0);                       /* the head */
+    }
     if (!nomemleft)
         L_(errcode) = pc;
+    if (callframes) {
+        pokel(0x287afff6UL);            /* movea.l saved(pc),a4 */
+        pokel(0x297afff6UL);            /* move.l saved+4(pc),-4(a4) */
+        pokewd(0xfffc);
+    }
 }
 
 /* blitz2.s:3730 setint2 - d1 = intstring value */
@@ -594,6 +611,13 @@ void setint2(WORD strflag)
     if (!nomemleft)
         L_(at) = pc;
     pokel(L_(intstart0));
+    if (callframes) {
+        /* DIFF (#1439): a root frame of its own, as the main program's
+           (makeinits): saved a4 0, an empty list of Gosubs */
+        pokewd(0x99cc);                 /* suba.l a4,a4 */
+        pokel(0x4e54fffcUL);            /* link a4,#-4 */
+        pokel(0x42acfffcUL);            /* clr.l -4(a4) */
+    }
     if (DEBUGGA) {
         /* debugga stuff..  Fixed (#1069): gosup comes first.  The
            libraries take the traps through the task's trap handler, which

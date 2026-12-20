@@ -1,0 +1,38 @@
+# runerrs-calls.test.bas: an extension of the port (#1439).  In the original
+# RunErrsOff also changes what a Gosub leaves on the stack: from a checked
+# Gosub to an unchecked Return or Pop Gosub the marker "gS" stays there,
+# from an unchecked Gosub to a checked one comes "Return without Gosub", and
+# a procedure without parameters and locals has no frame.
+extension = 1439
+runtime-errors = "on"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210"]
+"check.checked_gosub.stack" = "== fail"
+"check.checked_gosub.stack.actual" = "== -2"
+"check.checked_ongosub.stack" = "== fail"
+"check.checked_ongosub.stack.actual" = "== -2"
+"check.checked_gosub_pop.stack" = "== fail"
+"check.checked_gosub_pop.stack.actual" = "== -2"
+"check.unchecked_procedure.unchecked_frame" = "== fail"
+"check.unchecked_procedure.checked_frame" = "== fail"
+
+[deviations."compiler=orig210,case=unchecked_gosub"]
+requester = "contains \"Return without Gosub\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=unchecked_ongosub"]
+requester = "contains \"Return without Gosub\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=unchecked_gosub_pop"]
+requester = "contains \"Return without Gosub\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=nested"]
+requester = "contains \"Return without Gosub\""
+"end.case" = "not exists"

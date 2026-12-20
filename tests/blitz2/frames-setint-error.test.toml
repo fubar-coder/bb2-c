@@ -1,0 +1,6 @@
+# frames-setint-error.test.bas: with the port's libraries only, the CD's
+# rundebuglib stops the machine at an error in an interrupt (#1073)
+runtime-errors = "on"
+
+[asserts]
+"check.error_in_statement.not_stopped" = "== not-run"

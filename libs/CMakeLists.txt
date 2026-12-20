@@ -63,6 +63,8 @@ add_subdirectory(userlibs)
 if(BLITZ2_COVERAGE)
 	add_subdirectory(covlib)
 endif()
+# Return and Pop Gosub, joined into compilerlib.big too
+add_subdirectory(gosublib)
 add_subdirectory(compilerlib)
 
 # the command reference of the website: the command tables the library

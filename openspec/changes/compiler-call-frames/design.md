@@ -59,15 +59,18 @@ gosubret:                            ; (a7) own return address, 4(a7) the
   bne    error                       ; "Return without Gosub", trap #0
 gosubret_nochk:
   move.l 8(a7),-4(a4)
-  move.l 4(a7),a0
-  lea    12(a7),a7
-  jmp    (a0)
+  move.l 4(a7),8(a7)
+  addq.l #8,a7
+  rts
 ```
+
+The entry without the check keeps a0, as the RTS of an unchecked Return did.
 
 Pop Gosub calls a second routine with the same check, which takes the entry
 away and goes on behind the call (6 bytes; 18 now).
 
-The routines go into a small library of their own that is embedded in the
+The routines go into a small library of their own (`libs/gosublib`, library
+64020, $D700-$D703) that is embedded in the
 compiler, in the group of compilerlib (`compilerlibs`, `asmlibs.c`). So they
 work with the CD's `acidlibs` too (the `port` cells of the tests,
 `ted_ab_originals`), whose `retchk` knows only `gS`. Not in compilerlib
@@ -103,8 +106,10 @@ the check at the end fit by themselves. `endop` starts with `lea 4(a7),a4`
 `moveq #0,d0: rts`.
 
 `ctrlcend` (runerrlib, port only) finds the program's return address at
-`ostack + 4`; it becomes `ostack + 12`. runerrlib is linked only with runtime
-error checking.
+`ostack + 4`; with the frame it is at `ostack + 12`. The code of an original
+compiler with the port's libraries has no frame, so `ctrlcend` looks for the
+saved A4 of 0 at `ostack + 8`; without a frame that is the stack size the
+Shell passes.
 
 A debugger for the code of inits and finits is not part of this: dhandlerlib
 starts last and ends first. The frame is there for #1430.
@@ -113,7 +118,9 @@ starts last and ends first. The frame is there for #1430.
 
 The routine already saves A4 (`movem.l d2-d7/a2-a4,-(a7)`, `intstart0`).
 Directly behind it, in front of `gosup`: `suba.l a4,a4`, `link a4,#-4`,
-`clr.l -4(a4)`; at End SetInt `unlk a4` in front of the `movem` that restores.
+`clr.l -4(a4)`; at End SetInt `addq.l #8,a7` in front of the `movem` that
+restores. Not `unlk a4`: when the rest of the routine is skipped after an
+error in a procedure, A4 is still that procedure's.
 `gosup`'s saved vectors stay on top as now. The frame depends on the build's
 flag, `gosup` on `debugga` as now.
 
@@ -151,8 +158,7 @@ tokens of unknown libraries), 623 distinct; a text search, not a compile:
 Gosub and Return on different sides of RunErrsOff/RunErrsOn, run with the
 compiler before this change (task 1.2, 2026-12-20; runtime error checking on,
 the port's libraries, an executable on the A1200). The test is
-`tests/runerrs-calls.test.bas` in this change's directory; it moves to
-`tests/blitz2` with group 2 (task 5.4):
+`tests/blitz2/runerrs-calls.test.bas`:
 
 | Case | Result |
 |---|---|
@@ -171,7 +177,8 @@ the port's libraries, an executable on the A1200). The test is
   BitMap object] → the compiler bug is fixed (#1443, task 1.0).
 - [A third-party library that changes a4 itself, as the original riapplib's
   `AddAppIcon` (a4 = 0; fixed in the port, #516)] → it breaks the libraries'
-  rule to keep a4; only with runtime error checking; named in the docs.
+  rule to keep a4; only with runtime error checking; named in the docs. The same holds for
+  rishapezlib's `CludgeAcid 1` before a `CludgeAcid 0` (a4 = 0).
 - [Assembler with a changed A4 in the main program: Gosub writes a long to
   `-4(a4)`] → the rule is documented; only with runtime error checking.
 - [The executables with runtime error checking all change, so the prev
@@ -185,7 +192,11 @@ the port's libraries, an executable on the A1200). The test is
   commit, if needed, and named there.
 - [A program with CD libraries whose init reads the stack relative to the
   program's entry] → none of the port's inits but runerrlib and exitslib
-  reads the stack pointer (text search); task 3.4 checks the RWE userlibs.
+  reads the stack pointer. Task 3.4 (reading and disassembly, not run): no
+  init, finit or object `free` routine of the port's libraries or of the 282
+  library hunks on the CD uses a4 unsaved; only varslib (in front of the
+  frame), runerrlib and exitslib use the stack relative to the entry, and
+  all three fit. Not looked at: libraries inside packed archives on the CD.
 
 ## Open Questions
 

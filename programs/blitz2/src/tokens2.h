@@ -125,10 +125,9 @@ extern UWORD ongotocode[];          /* 30 bytes */
 extern UWORD ongosubcode[];         /* 30 bytes */
 #define gc2skip      (&ongosubcode[13])
 #define ongosubcodef (&ongosubcode[15])
-extern UWORD ongcode[];             /* 34 bytes, debug Gosub */
-#define goset        (&ongcode[12]) /* move #'gS',-(a7), also pokel'd alone */
-#define gc3skip      (&ongcode[15])
-#define ongcodef     (&ongcode[17])
+extern UWORD ongcode[];             /* 38 bytes, debug Gosub */
+#define gc3skip      (&ongcode[17])
+#define ongcodef     (&ongcode[19])
 extern UWORD forset[];      /* 14221 move #'fO',-(a7) */
 extern UWORD thebra[];      /* 14223 bra.w * */
 extern UWORD thebgt[];      /* 14336 bgt.w * */

@@ -1,0 +1,6 @@
+# frames-procedures.test.bas: runtime error checking (the layout of the
+# calls), the port's libraries and the CD's
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]
