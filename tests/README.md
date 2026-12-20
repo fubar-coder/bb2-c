@@ -3612,7 +3612,8 @@ a memory checker would (a Blitz program
 needs the command WBStartup, as from the real Workbench; what it
 prints is lost), `userlib.c` is a library for
 `blitz2:userlibs` (function `BugOrigUserLib`, token in
-`userlib.tokens`). tedstub also runs menu items
+`userlib.tokens`), `a4d0lib.c` one with calls that take a parameter in a4
+(`@A4D0LIB@`, only in the BASIC test model). tedstub also runs menu items
 (`menu=ID|ITEM|ANSWER`; ITEM is the number in the original's COMPILER
 menu, which tedstub-c maps to the calls of `b2api.h`, `edstub_menu` in
 `shared/edstub/direct.c`) and logs the busy pointer after them;

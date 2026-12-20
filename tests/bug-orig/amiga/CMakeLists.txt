@@ -3,6 +3,7 @@
 #            keys wrap=, runwrap=), counts what it leaves, gives it input
 #   wbrun    starts a program like the Workbench (wrap=, runwrap=)
 #   bugorig_userlib.obj   a Blitz library for blitz2:userlibs (file=)
+#   bugorig_a4d0lib.obj   a Blitz library with calls that take a parameter in a4
 add_executable(inject inject.c)
 target_compile_options(inject PRIVATE -Wall -Wno-pointer-sign)
 own_warnings(inject)
@@ -74,3 +75,4 @@ own_warnings(wbtool)
 target_link_options(wbtool PRIVATE -nostartfiles -nostdlib)
 set_target_properties(wbtool PROPERTIES SUFFIX "")
 blitz_library(bugorig_userlib userlib.c)
+blitz_library(bugorig_a4d0lib a4d0lib.c)
