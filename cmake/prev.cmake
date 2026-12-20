@@ -29,6 +29,7 @@
 #   blitz2_ID_prev:ID            a test of the BASIC test model (ID.test.bas): its
 #   blitz2_ID_prev:ID-runerrs    driver without, with runtime error checking
 #                                (prev_compile_model_test below)
+#   examples_a1200:NAME          an example (tests/examples)
 #   site_examples_run:NAME       an example of the site (a pass of tests/site-examples)
 # The entries are checked by the tools (tools/lib/previntended).
 #

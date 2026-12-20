@@ -19,8 +19,9 @@
  *                      bug_orig_ID_prev, regression_ID_prev, blitz2_ID_prev,
  *                      corpus_exprmatrix_ID_prev
  *                      (NAME = the compile; ID/FILE, a path, for a data
- *                      source of the test's own data), and the site examples'
- *                      passes site_examples_* (NAME = the example)
+ *                      source of the test's own data), and the passes of the
+ *                      examples, examples_*, and of the site examples,
+ *                      site_examples_* (NAME = the example)
  *
  * (An entry without a colon is a library file path, prevcmp's.)  The rule
  * is that of the library files: a listed comparison must differ (a stale
