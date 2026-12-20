@@ -953,7 +953,7 @@ static void rootframe(void)
 void makeinits(void)
 {
     ULONG start = pc;
-    BOOL frame = callframes;            /* the root frame is still to come */
+    BOOL frame = chklayout;             /* the root frame is still to come */
     UWORD libnum = 0xffff, n;
     struct blitzlib *bl = NULL;
 

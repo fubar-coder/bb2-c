@@ -95,7 +95,7 @@ extern ULONG varsizeat;     /* 2517 */
 extern UWORD debugga;       /* 2518 debugger enabled; asm writes it with
                                `sne debugga` (high byte!) -> 0xff00 / 0;
                                tests are `!= 0` (byte or word) */
-extern BOOL callframes;     /* not in blitz2.s (#1439): runtime error checking
+extern BOOL chklayout;      /* not in blitz2.s (#1439): runtime error checking
                                was on at the start of the compile.  Decides
                                the layout of the calls in the whole program
                                and in its direct-mode lines; RunErrsOn and

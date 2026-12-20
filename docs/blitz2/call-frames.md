@@ -1,7 +1,7 @@
 # Call frames and the list of Gosubs
 
 A program compiled with runtime error checking (the option at the start
-of the compile, `callframes` in `programs/blitz2/src/compile.c`) has a
+of the compile, `chklayout` in `programs/blitz2/src/compile.c`) has a
 frame on A4 for the main program, for every Statement and Function and for
 every SetInt routine, and a list of the active Gosubs in each frame. The
 checks of Return and Pop Gosub read the list; a debugger that follows the
