@@ -1,4 +1,4 @@
-# op D1 D0: D0 on Kickstart 3.1 | D0 on volamos 0.25.0
+# op D1 D0: D0 on Kickstart 3.1 | D0 on volamos 0.27.0
 # every pair of the 24 patterns of ffp.c with valid operands (zero, or top bit set and an exponent)
 # where the two differ; unary functions had none
 add 80000041 ffffff41: bfffff42 | c0000042
