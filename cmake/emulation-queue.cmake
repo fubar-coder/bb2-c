@@ -40,7 +40,7 @@ function(_emulation_owner_entry var labels owner)
 endfunction()
 function(_emulation_coverage_entry var name labels bin)
 	set(e "")
-	if("emulator" IN_LIST labels AND NOT name STREQUAL "host_emulator")
+	if("emulator" IN_LIST labels AND NOT name MATCHES "^host_emulator(_snapshot)?$")
 		set(e AMIGA_EMULATION_COVERAGE=${bin}/coverage/${name})
 	endif()
 	set(${var} "${e}" PARENT_SCOPE)
@@ -65,7 +65,8 @@ function(emulation_snapshot_owner owner)
 endfunction()
 
 # The coverage configuration (BLITZ2_COVERAGE, preset amiga-cov): every
-# emulator test but host_emulator (the emulation library's own tests) gets
+# emulator test but host_emulator and host_emulator_snapshot (the emulation
+# library's own tests) gets
 # AMIGA_EMULATION_COVERAGE, the directory its sessions' coverage files go
 # to (tools/lib/amiga_emulation/amiga_emulation.h, "Coverage"):
 # coverage/NAME in the test's binary directory, where ctest runs it.  Call

@@ -701,3 +701,28 @@ TEST_CASE("covsel: tn collision", "[covsel]")
     CHECK(s && covsel_count(s) == 1 && !strcmp(covsel_name(s, 0), "x-a"));
     covsel_free(s);
 }
+
+/* the emulation library's snapshot test has a runner of its own (a test the
+   map does not know is always selected: here it alone) */
+TEST_CASE("covsel: the runner of the snapshot test", "[covsel]")
+{
+    static const char t[] =
+        "{\"kind\": \"ctestInfo\", \"tests\": ["
+        TEST("host", "") ","
+        TEST("host_emulator", "\"emulator\"") ","
+        TEST("host_emulator_snapshot", "\"emulator\"") "]}";
+    static const char h[] =
+        "{\"kind\": \"ctestInfo\", \"tests\": ["
+        TEST("ted_core_tokit", "\"ted\"") ","
+        TEST("amiga_emulation_run", "\"emulator\"") ","
+        TEST("amiga_emulation_snapshot", "\"emulator\"") "]}";
+    const char *old_tests = cur_tests, *old_host = cur_host_tests;
+    char *r;
+
+    cur_tests = t;
+    cur_host_tests = h;
+    r = select_for(rules, diff1("docs/blitz2/README.md", "@@ -3 +3 @@", "-a\n+b\n"), NULL, 0);
+    cur_tests = old_tests;
+    cur_host_tests = old_host;
+    CHECK(!strcmp(r, "host_emulator_snapshot"));
+}

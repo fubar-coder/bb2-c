@@ -47,14 +47,14 @@ project(owner NONE)
 enable_testing()
 include(${QUEUE})
 include(${MODEL})
-foreach(t t_emulator t_originals t_perf t_plain t_site host_emulator)
+foreach(t t_emulator t_originals t_perf t_plain t_site host_emulator host_emulator_snapshot)
 	add_test(NAME \${t} COMMAND \${CMAKE_COMMAND} -E true)
 endforeach()
 set_tests_properties(t_emulator PROPERTIES LABELS emulator)
 set_tests_properties(t_originals PROPERTIES LABELS originals)
 set_tests_properties(t_perf PROPERTIES LABELS \"perf;emulator\")
 set_tests_properties(t_site PROPERTIES LABELS site)
-set_tests_properties(host_emulator PROPERTIES LABELS emulator)
+set_tests_properties(host_emulator host_emulator_snapshot PROPERTIES LABELS emulator)
 add_subdirectory(sub)
 # what basic_test_register needs of the build: the environment file and the
 # token list of the model, the tools
@@ -87,7 +87,7 @@ if(rc OR out)
 	message(FATAL_ERROR "emulation-owner-test: ctest failed:\n${out}")
 endif()
 
-set(want_owner t_emulator t_originals t_perf t_sub_originals host_emulator
+set(want_owner t_emulator t_originals t_perf t_sub_originals host_emulator host_emulator_snapshot
 	m_plain__c m_plain__c_originals m_open__c m_open__c_originals)
 set(want_none t_plain t_site)
 set(want_coverage t_emulator t_perf m_plain__c m_open__c)

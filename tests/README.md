@@ -1363,6 +1363,11 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   `Testing/Temporary/CTestCostData.txt`. The tests of the emulation library
   that wait for real time (`amiga_emulation_supervisor`, 40 s) have the
   label `emulator` and run in `host_emulator`, not in the preset `host`.
+  Two tests run with nothing beside them (`RUN_SERIAL`), because under the
+  load of a full run they missed a time limit: `host_emulator_snapshot`
+  (`amiga_emulation_snapshot`, the 15 s in which a session must start from
+  its snapshot; about 30 s) and `bug_orig_record_ted_wb_info_progfile`
+  (about 25 s).
   Each test uses up to `CORPUS_PARALLEL` emulators (default 3 under
   Linux, otherwise 1), as far as there are free slots (a runner that
   holds a slot does not wait for more, it runs its sessions one after
@@ -5165,7 +5170,7 @@ Before a run clear `build/amiga-cov/host/coverage/` (gcov adds to data
 that is there). A rebuild of the host side after the run makes gcov refuse
 the data of the rebuilt objects (a stamp mismatch, and `coverage-map`
 fails): run the host tests again (`ctest --preset coverage -R
-'^(host|host_emulator)$'`). After the run
+'^(host|host_emulator|host_emulator_snapshot)$'`). After the run
 
 ```
 cmake --build build/amiga-cov --target coverage-map

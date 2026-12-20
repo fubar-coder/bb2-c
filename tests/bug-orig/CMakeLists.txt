@@ -959,6 +959,11 @@ function(bug_orig_ted_test scripts id name)
 		# the reference build of ted.s (not ALL)
 		set_tests_properties(${rec_name} PROPERTIES LABELS originals SKIP_RETURN_CODE 77
 			TIMEOUT ${rec_limit} FIXTURES_REQUIRED originals_refbuild)
+		# on its own: next to other sessions it ended in another step than
+		# the recorded one at its time limit (the observation is a timeout)
+		if(id STREQUAL "ted-wb-info-progfile")
+			set_tests_properties(${rec_name} PROPERTIES RUN_SERIAL TRUE)
+		endif()
 	endif()
 	# one session (Cc; the reference R5 only for the recording), maybe
 	# repeated once (gates failed), maybe waiting for a slot

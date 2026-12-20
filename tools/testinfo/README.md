@@ -189,8 +189,8 @@ OPTIONS:
                               what a change of a file selects (tools/testinfo/rules.txt)
           --tests JSON REQUIRED
                               ctest --show-only=json-v1 of the build
-          --host-tests JSON   the same of its host project (tests host/NAME, run by host or
-                              host_emulator)
+          --host-tests JSON   the same of its host project (tests host/NAME, run by host,
+                              host_emulator or host_emulator_snapshot)
           --diff DIFF         git diff -U0 against the map's commit
           --deps DEPS         ninja -t deps of a build
           --untracked LIST    files git does not track, one per line (new files)
@@ -213,7 +213,7 @@ stdout.
 
 * `--tests JSON`: `ctest --show-only=json-v1` of the build;
 * `--host-tests JSON`: the same of its host project (tests `host/NAME`,
-  run by `host` or `host_emulator`);
+  run by `host`, `host_emulator` or `host_emulator_snapshot`);
 * `--diff DIFF`: `git diff -U0` against the map's commit;
 * `--deps DEPS`: `ninja -t deps` of a build;
 * `--untracked LIST`: files git does not track, one per line (new files);

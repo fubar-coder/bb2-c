@@ -651,7 +651,8 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
     (`tools/tests/test_amiga_emulation_snapshot.c:365`) needed 20.02 s:
     the restore of the snapshot found no start for 15 s ("restore failed
     (no start): kept, boot cold" at 18.70 s), the cold boot after it did
-    not end in time. Passed alone, 3 of 3.
+    not end in time. Passed alone, 3 of 3. The test runs on its own since
+    2026-12-20 (`host_emulator_snapshot`, `RUN_SERIAL`).
   * `ted_ab` (`TED_AB_TIMEOUT` 120, `tests/ted-ab/CMakeLists.txt:39`),
     `corpus` (`CORPUS_TIMEOUT` 300,
     `tests/corpus/CMakeLists.txt:53`; the output of
