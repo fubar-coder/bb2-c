@@ -47,6 +47,7 @@ UWORD intsused = 0;             /* blitz2.s:2480 */
 
 ULONG varsizeat = 0;            /* blitz2.s:2517 */
 UWORD debugga = 0;              /* blitz2.s:2518 debugger enabled? */
+BOOL callframes = FALSE;        /* the layout of the calls (#1439): compile.h */
 
 /* blitz2.s:2683 eopcode: moveq #3,d0 / trap #0 (template, read as a long) */
 UWORD eopcode[] = {
@@ -191,6 +192,7 @@ static void compile2(void)
     /* sne debugga: only the high byte is written */
     debugga = (debugga & 0x00ff) |
               ((b2opts.runerrors & B2OPT_ON) ? 0xff00 : 0);
+    callframes = debugga != 0;
 
     dirmode = 0;                /* direct mode flag */
     ezerr = 0;                  /* quiet error */
