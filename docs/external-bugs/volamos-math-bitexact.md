@@ -1,4 +1,4 @@
-# volamos 0.25.0: `mathtrans.library` and `mathffp.library` results differ from the ROM's in the last bits (report)
+# volamos 0.27.0: `mathtrans.library` and `mathffp.library` results differ from the ROM's in the last bits (report)
 
 Draft, not posted. To be posted at https://github.com/sidick/volamos by the
 maintainer of this repository; the issue would carry `ffp.c` of the
@@ -26,15 +26,15 @@ volamos (Blitz Basic 2 `Print 1.5^2`).
 This is a request, not a claim that the ROM's values are better: if
 volamos' values are intended ("transcendental rounding noise") it would
 help to have a way to get the ROM's, for example a `mathtrans.library` file
-of a Kickstart/Workbench through `--libs-dir` (not tried; whether volamos
-would run the real library's 68k code in place of its native handlers was
-not checked).
+of a Kickstart/Workbench through `--libs-dir` (not tried for `mathtrans`;
+for `mathffp` volamos runs a 68k `mathffp.library` given that way in place
+of its native handlers).
 
 ## Environment
 
-- volamos 0.25.0, Linux x86-64
+- volamos 0.27.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys ffp > volamos.txt`
-- the program built with m68k-amigaos-gcc 16.2-rc27
+- the program built with m68k-amigaos-gcc 16.2-rc28
   (`m68k-amigaos-gcc -noixemul -m68000 -O1 -o ffp ffp.c`)
 - the expected side: Kickstart 3.1, A1200 configuration (68020) of
   Amiberry; the same binary, output to a file

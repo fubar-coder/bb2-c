@@ -1,4 +1,4 @@
-# volamos 0.25.0: `mathffp.library/SPCmp` sets the condition codes as `tst.l d0`, the ROM does not (report)
+# volamos 0.27.0: `mathffp.library/SPCmp` sets the condition codes as `tst.l d0`, the ROM does not (report)
 
 Draft, not posted. To be posted at https://github.com/sidick/volamos by the
 maintainer of this repository; the issue would carry `spcmp.c` of the
@@ -25,9 +25,9 @@ branch.
 
 ## Environment
 
-- volamos 0.25.0, Linux x86-64
+- volamos 0.27.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys spcmp`
-- the program built with m68k-amigaos-gcc 16.2-rc27
+- the program built with m68k-amigaos-gcc 16.2-rc28
   (`m68k-amigaos-gcc -noixemul -m68000 -O1 -o spcmp spcmp.c`)
 
 ## Reproduction
