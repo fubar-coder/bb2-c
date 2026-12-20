@@ -1,0 +1,61 @@
+# runerrs-layout.test.bas: an extension of the port (#1438)
+extension = 1438
+runtime-errors = "on"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210"]
+"check.for_types.b_checked_stack" = "== fail"
+"check.for_types.b_checked_stack.actual" = "== -2"
+"check.for_checked.word_stack" = "== fail"
+"check.for_checked.word_stack.actual" = "== -2"
+"check.for_checked.long_stack" = "== fail"
+"check.for_checked.long_stack.actual" = "== -2"
+"check.pop_for_unchecked.stack" = "== fail"
+"check.pop_for_unchecked.stack.actual" = "== -2"
+"check.select_checked.word_stack" = "== fail"
+"check.select_checked.word_stack.actual" = "== -2"
+"check.select_checked.long_stack" = "== fail"
+"check.select_checked.long_stack.actual" = "== -2"
+"check.select_checked.string_stack" = "== fail"
+"check.select_checked.string_stack.actual" = "== -2"
+"check.select_checked.wide_stack" = "== fail"
+"check.select_checked.wide_stack.actual" = "== -2"
+"check.pop_select_unchecked.stack" = "== fail"
+"check.pop_select_unchecked.stack.actual" = "== -2"
+
+[deviations."compiler=orig210,case=data_unchecked"]
+requester = "contains \"Data type mismatch\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=restore_mixed"]
+requester = "contains \"Data type mismatch\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=for_unchecked"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=for_types"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=select_unchecked"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=select_unchecked_types"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+# the type word of the Data is read as the value, then as the length of the
+# string: the copy writes over memory, so the end is not defined
+[ends."compiler=orig210,case=read_unchecked"]
+reason = "the original reads the type words as values (#1438): a string of a wrong length is copied over memory"
+abnormal = ["any", "check.read_unchecked.byte != ok", "check.read_unchecked.word != ok", "check.read_unchecked.long != ok", "check.read_unchecked.quick != ok", "check.read_unchecked.float != ok", "check.read_unchecked.string != ok", "check.read_unchecked.after != ok"]
+returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.read_unchecked.byte != ok", "check.read_unchecked.word != ok", "check.read_unchecked.long != ok", "check.read_unchecked.quick != ok", "check.read_unchecked.float != ok", "check.read_unchecked.string != ok", "check.read_unchecked.after != ok"]
+returns_norc = ["session == done", "rc not exists", "end.case exists", "end.run exists", "requester count == 0", "check.read_unchecked.byte != ok", "check.read_unchecked.word != ok", "check.read_unchecked.long != ok", "check.read_unchecked.quick != ok", "check.read_unchecked.float != ok", "check.read_unchecked.string != ok", "check.read_unchecked.after != ok"]
+returns_cut = ["session == done", "rc not exists", "end.case not exists", "end.run not exists", "requester count == 0", "check.read_unchecked.byte != ok", "check.read_unchecked.word != ok", "check.read_unchecked.long != ok", "check.read_unchecked.quick != ok", "check.read_unchecked.float != ok", "check.read_unchecked.string != ok", "check.read_unchecked.after != ok"]

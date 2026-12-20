@@ -95,11 +95,13 @@ extern ULONG varsizeat;     /* 2517 */
 extern UWORD debugga;       /* 2518 debugger enabled; asm writes it with
                                `sne debugga` (high byte!) -> 0xff00 / 0;
                                tests are `!= 0` (byte or word) */
-extern BOOL chklayout;      /* not in blitz2.s (#1439): runtime error checking
-                               was on at the start of the compile.  Decides
-                               the layout of the calls in the whole program
-                               and in its direct-mode lines; RunErrsOn and
-                               RunErrsOff switch only debugga, the checks */
+extern BOOL chklayout;      /* not in blitz2.s (#1439, #1438): runtime error
+                               checking was on at the start of the compile.
+                               Decides the layout of calls, Data, For,
+                               Select, SetInt routines and the mode flag in
+                               the whole program and in its direct-mode
+                               lines; RunErrsOn and RunErrsOff switch only
+                               debugga, the checks */
 extern ULONG endjmpat;      /* 2686 object address of the final jmp's long */
 extern ULONG d_pc, d_bigpc; /* 2861 saved pc/bigpc for undodebug */
 extern UWORD d_nomemleft;   /* 2863 */

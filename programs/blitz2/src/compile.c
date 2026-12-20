@@ -47,7 +47,7 @@ UWORD intsused = 0;             /* blitz2.s:2480 */
 
 ULONG varsizeat = 0;            /* blitz2.s:2517 */
 UWORD debugga = 0;              /* blitz2.s:2518 debugger enabled? */
-BOOL chklayout = FALSE;         /* the layout of the calls (#1439): compile.h */
+BOOL chklayout = FALSE;         /* the layout of a checked program: compile.h */
 
 /* blitz2.s:2683 eopcode: moveq #3,d0 / trap #0 (template, read as a long) */
 UWORD eopcode[] = {

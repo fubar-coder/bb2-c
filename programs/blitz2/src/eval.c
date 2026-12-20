@@ -9815,7 +9815,7 @@ static void p5check(const struct expract *a)
    high ones 4 bytes above; with runtime error checking a long $7345 on
    top, so that casechkw finds the frame "sE" at 2(a7) as for a Byte or
    Word Select (the "sE" doselect pushed lies below the value). */
-#define P5SELLO (debugga ? 4 : 0)
+#define P5SELLO (chklayout ? 4 : 0)
 
 /* doselect: the 48.16 value in D(regat)/D(regat+1) pushed */
 void selwidepush(void)
@@ -9825,7 +9825,7 @@ void selwidepush(void)
     p5reg(r + 1);
     pokewd(0x2f00 | (r + 1));               /* move.l D(r+1),-(a7): the high part */
     pokewd(0x2f00 | r);                     /* move.l D(r),-(a7): the low part */
-    if (debugga) {
+    if (chklayout) {
         pokewd(0x2f3c);                     /* move.l #$7345,-(a7) */
         pokel(0x7345);
     }
@@ -10090,5 +10090,5 @@ void selwidedrop(void)
     if (debugga)
         tokejsr(casechkw);          /* the frame "sE" */
     pokewd(0x4fef);                         /* lea d(a7),a7 */
-    pokewd(debugga ? 4 + 8 + 2 : 8);
+    pokewd(chklayout ? 4 + 8 + 2 : 8);
 }

@@ -1,0 +1,20 @@
+# runerrs-modes.test.bas: an extension of the port (#1438)
+extension = 1438
+runtime-errors = "on"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210,case=blitz_unchecked"]
+requester = "contains \"Command only available in BLITZ mode!\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=amiga_unchecked"]
+requester = "contains \"Command only available in AMIGA mode!\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=qamiga_unchecked"]
+requester = "contains \"Command only available in AMIGA mode!\""
+"end.case" = "not exists"

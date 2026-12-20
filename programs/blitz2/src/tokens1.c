@@ -471,7 +471,9 @@ void b2doread(UWORD c)
         if (debugga) {
             pokewd(0x7000 | (vtype & 15));      /* moveq #type,d0 */
             tokejsr(datachk);
-        }
+        } else if (chklayout)
+            pokewd(0x548b);                     /* addq.l #2,a3: the type word
+                                                   (pdt, #1438), unchecked */
         basetype = vtype & 0xff;                /* .norerr */
         if (basetype == T_STRING) {             /* .string */
             pokewd(stlenget[0]);                /* move.l (a3)+,-(a7) */
@@ -691,10 +693,11 @@ void doeven(UWORD c)
 /* blitz2.s:12617 pdt - insert type of data item into code if runtime error
    checking is on.....  codes for data..... Dn, when 'D' means data, and
    n = 1 (byte) to 7 (string).  datasize: the asm's global datasize
-   (12615), set by dodata, the only caller */
+   (12615), set by dodata, the only caller.  DIFF (#1438): in the whole
+   program, also behind RunErrsOff: a Read of either side can come to it */
 static void pdt(UWORD datasize)
 {
-    if (debugga)
+    if (chklayout)
         pokedata2((UWORD)(('D' << 8) | (datasize & 0xff)));
 }
 
@@ -1467,7 +1470,7 @@ void doselect(UWORD c)
     UWORD type;
 
     (void)c;
-    if (debugga)
+    if (chklayout)                              /* DIFF (#1438): not debugga */
         pokel(tl(pcchk));                       /* move #"sE",-(a7) */
     sellineat = linenumat;
     type = 0;

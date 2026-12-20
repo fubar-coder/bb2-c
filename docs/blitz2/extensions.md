@@ -268,7 +268,10 @@ message. `ted` and `blitz2-compiler` are unchanged.
 With runtime error checking the layout of the calls (the frames and the
 list of the active Gosubs, [call-frames.md](call-frames.md)) is decided by
 the option at the start of the compile, once for the whole program.
-`RunErrsOff` and `RunErrsOn` switch only the checks of a call: the stack
+The same option (`chklayout` in `compile.c`) decides what Data, For, Select,
+the mode statements and SetInt routines leave in the program or on the
+stack ([below](#the-layout-beside-the-calls), #1438).
+`RunErrsOff` and `RunErrsOn` switch only the checks. For a call these are the stack
 check in front of a Gosub and On..Gosub, and the check of Return and
 Pop Gosub (OpenSpec spec `compiler/call-frames`, #1439).
 
@@ -308,6 +311,45 @@ with runtime error checking; the rule and the libraries that break it:
 
 The test `tests/blitz2/runerrs-calls` (`extension = 1439`) runs each case
 with the port's compiler and declares the original's values.
+
+### The layout beside the calls
+
+Spec `compiler/runtime-check-directives`. In a program compiled with
+runtime error checking, on either side of the directives:
+
+| Statement | Always there | Only in a checked section | The original behind `RunErrsOff` |
+|---|---|---|---|
+| Data | the type word `D`, type in front of each value (`pdt`) | | no type word |
+| Read | takes the type word | compares it (`datachk`) | reads the type word of a checked Data as the value; a checked Read of unchecked Data: "Data type mismatch" |
+| For, Next, Pop For | the word `fO` on the stack | Next and Pop For compare it, the stack check of For | no `fO`: from a checked For to an unchecked Next a7 is 2 too low; the reverse: "Next without For" |
+| Select, Case, Default, End Select, Pop Select | the word `sE` on the stack, with a 48.16 value a long on top | the comparison | as For; "End Select/Case/Default without Select" |
+| BLITZ, AMIGA, QAMIGA | the mode is written to the mode flag | commands for one mode test the flag | the flag keeps the old mode: "Command only available in BLITZ mode!" (or AMIGA) at a checked command further down |
+| SetInt | `gosup`, TRAP #2 and TRAP #3, `gouse` | | none of them |
+
+SetInt routines are prepared in unchecked sections too because `RunErrsOn`
+in the routine, or a procedure it calls, can bring traps, which come in
+supervisor mode there. It costs two calls per interrupt.
+
+A Statement or Function has the debugger's records (TRAP #4 with two longs,
+TRAP #5) when it starts in a checked section (`proctraps`, `tokens2.c`),
+wherever it ends. The original asks at the end again: for a procedure that
+starts unchecked and ends checked the compiler writes two longs to the
+address of an earlier procedure, or to 0 and 4, and the machine halts.
+
+Unchanged: no TRAP #1 per statement in an unchecked section, so it runs
+without the debugger's stops and can run in supervisor mode; `Stop` is a
+compile error there. The executable of a program without the directives, and
+of one compiled without runtime error checking, is the same as before.
+The bytes of Data are for Read and Restore only; a program that reads them
+through the address of a label finds the type words in both kinds of section.
+
+The tests: `runerrs-layout`, `runerrs-modes`, `runerrs-procedures`
+(`extension = 1438`), `runerrs-setint`, `runerrs-inline` and `runerrs-off`
+in `tests/blitz2`.
+
+A library whose first command stands in an unchecked section has no error
+checks in the whole program, and a checked command of it crashes: a bug of
+the original, open (#1446).
 
 ## Tests
 

@@ -22,6 +22,11 @@
    listadd (14510) and listsize (14511) are locals/parameters of their
    routines in C (doongo, dofor, dolet2, dodim2/dimwit). */
 ULONG localslist;           /* blitz2.s:13488 all locals for procs (unused) */
+static BOOL proctraps;      /* not in blitz2.s (#1438): the procedure being
+                               compiled starts with TRAP #4, so it ends with
+                               TRAP #5 and droplocals fills the longs at
+                               proclocals, whatever RunErrsOn and RunErrsOff
+                               in it have set */
 ULONG proclocals;           /* blitz2.s:13489 for debugga!  Global: set by
                                Statement/Function (dofunc2), read by
                                droplocals at End Statement/Function, i.e.
@@ -327,7 +332,8 @@ static void dofunc2(WORD mode, UWORD c)
     p->pc = pc;             /* new! */
     thisproc = p;
     pokecode2(nops8, nopsf);
-    if (debugga) {
+    proctraps = debugga != 0;
+    if (proctraps) {
         maketrap(4);
         proclocals = pc;
         pokel(0x4e44);      /* asm: d1 from maketrap - filled by droplocals */
@@ -472,7 +478,7 @@ static void endstate(void)
     if (!nomemleft)
         for (pend = firstpend; pend; pend = pend->next)
             L_(pend->addr) = pc;
-    if (debugga)
+    if (proctraps)
         maketrap(5);
     statics = calcstatic2(firstlocal, &tab);
     p = thisproc;
@@ -550,10 +556,11 @@ void droplocals(void)
     globs = firstglob;
     firstglob = NULL;
     al->globs = globs;
-    if (debugga && !nomemleft) {
+    if (proctraps && !nomemleft) {
         L_(proclocals) = (ULONG)locals;
         L_(proclocals + 4) = (ULONG)globs;
     }
+    proctraps = FALSE;
 }
 
 /* ============================================================== misc */
@@ -1046,7 +1053,7 @@ static void doend3(UWORD c)
     if (c == TOK_SETINT) {              /* End SetInt */
         if (procmode)
             interr3();
-        if (debugga) {
+        if (chklayout) {                /* DIFF (#1438): as setint2 */
             maketrap(3);
             if (!nomemleft) {
                 L_(intcleanat) = pc;
@@ -1187,10 +1194,9 @@ void dofor(UWORD c)
     f = (struct fornode *)addhere2((struct node *)&firstfor, NAMEOFF_FOR,
                                    namelen);
     c = reget();
-    if (debugga) {
-        chkstak();
+    chkstak();
+    if (chklayout)              /* DIFF (#1438): not debugga */
         pokel(tl(forset));
-    }
     c = dolet2(c, namelen, &vartype, &offset);
     if (c != TOK_TO)
         syntaxerr();

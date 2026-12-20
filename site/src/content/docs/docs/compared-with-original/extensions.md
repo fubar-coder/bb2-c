@@ -371,6 +371,22 @@ Gosub hello              ; checked
 NPrint "back"
 ```
 
+The same holds for the other statements that belong together. In the
+original, these also went wrong when a directive stood between them:
+
+* a `Read` of `Data` from the other side got wrong values, or stopped with
+  "Data type mismatch";
+* a `For` and its `Next` or `Pop For`, and a `Select` and its `Case` or
+  `End Select`, left two bytes on the stack or stopped with "Next without
+  For" or "End Select/Case/Default without Select";
+* after `BLITZ` or `AMIGA` between the directives, a checked command
+  further down stopped with "Command only available in BLITZ mode!" or
+  "... AMIGA mode!", although the program was in that mode;
+* a `Function` or `Statement` that began after `RunErrsOff` and ended after
+  `RunErrsOn` crashed the compiler.
+
+With the port, all of them work as they do without the directives.
+
 A program compiled with runtime error checking also has a frame on a4 in
 the main program and in every procedure, with the list of the active
 `Gosub`s, which a program compiled without it does not have. Assembler
