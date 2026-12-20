@@ -323,6 +323,43 @@ __asm__(
 "trapcc:    .word   0\n"
 );
 
+/* a runtime error while the line runs, a7 as at the error.  Fixed (#1445):
+   the original goes to dirdone with that a7, whose RTS then returns into
+   the code the line called.  Here the line ends: its Gosubs leave the list
+   of the stopped place, and the stack pointer and the nesting of the
+   procedures (TRAP #4/#5) are those before the line.
+   The list (docs/blitz2/call-frames.md) exists only in a program with the
+   port's call frames, which is not known here: an entry is taken out only
+   if it lies in the part of the stack the line used, so nothing is written
+   in a program without the frames. */
+__asm__(
+"direrr:\n"
+"   move.l  a4_(pc),a0\n"              /* the frame of the stopped place */
+"   move.l  a0,d0\n"
+"   btst    #0,d0\n"
+"   bne.s   2f\n"
+"   cmp.l   dira7(pc),a0\n"
+"   bls.s   2f\n"
+"1: move.l  -4(a0),d0\n"               /* the newest entry */
+"   cmp.l   a7,d0\n"
+"   bcs.s   2f\n"
+"   cmp.l   dira7(pc),d0\n"
+"   bcc.s   2f\n"
+"   btst    #0,d0\n"
+"   bne.s   2f\n"
+"   move.l  d0,a1\n"
+"   move.l  (a1),-4(a0)\n"             /* the one before it */
+"   bra.s   1b\n"
+"2: move.l  dira7(pc),a7\n"
+"   move.l  dirproc(pc),a0\n"
+"   move.l  a0,_procsp\n"
+"   move.w  dirnest(pc),4(a0)\n"
+"   bra.w   dirdone\n"
+"dira7:     .long   0\n"               /* before the line: the stack pointer */
+"dirproc:   .long   0\n"               /* procsp */
+"dirnest:   .word   0\n"               /* and the count of its entry */
+);
+
 /* TRAP #0 - runtime error.  User mode: the user error flag, then the
    flag loop (or, in direct mode, back to dirdone).  Supervisor mode
    (inside an interrupt routine): the super error flag, leave the
@@ -374,9 +411,9 @@ __asm__(
 "   move.l  #_douthandler,d0\n"
 "   bra.w   exec2\n"
 /* execute - a0 = text to execute: the compiler (TRAP #15, parameter
-   block behind it) compiles and runs it in direct mode; the end comes
-   back through TRAP #0 (touser2) to dirdone.  -> a0 = astring (output or
-   error message) */
+   block behind it) compiles and runs it in direct mode; the code's last
+   instruction jumps to dirdone, a runtime error (TRAP #0) comes to direrr
+   through touser2.  -> a0 = astring (output or error message) */
 "execute:\n"
 "   lea     _astring(pc),a2\n"
 "   moveq   #0,d0\n"
@@ -400,6 +437,10 @@ __asm__(
 "   move.w  d0,t_bmd\n"
 "   bsr     _fixmode\n"
 "   st      _dirmode\n"
+"   move.l  a7,dira7\n"                /* for direrr */
+"   move.l  _procsp(pc),a0\n"
+"   move.l  a0,dirproc\n"
+"   move.w  4(a0),dirnest\n"
 "   trap    #15\n"                      /* execute the bastard! */
 "t_str:     .long   _astring\n"         /* input string */
 "t_flo:     .long   0\n"                /* firstlocal */
@@ -427,7 +468,7 @@ __asm__(
 "   clr.b   0(a0,d0.w)\n"
 "   rts\n"
 "touser2:\n"
-"   move.l  #dirdone,2(a7)\n"
+"   move.l  #direrr,2(a7)\n"
 "   rte\n"
 "_doutx:    .word   0\n"
 /* output handler for inputoutputlib: entry = output a byte, -4 = a string
