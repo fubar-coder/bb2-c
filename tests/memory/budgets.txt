@@ -15,14 +15,15 @@
 # lowest of its runs where they differ. A change that frees memory raises
 # the values it frees in the same commit; a change that costs more memory
 # than the tolerance lowers them, a decision named in the commit message.
-# Measured with the polite !PANIC! of #1437 (2026-12-18), two runs: zombies
-# loaded 235032, 235008 bytes, the other values the same in both; lowered by
-# 600, 624, 624 and 624 bytes from the values of main 76b0c7ae4 (TED is 532
-# bytes longer).
+# Measured with the call frames of #1439 (2026-12-20), three runs (memsrc
+# loaded 242792, 242792, 242816 bytes, the other values the same); lowered by 872, 880, 872 and 864 bytes from those of
+# adef030a0: TED is 604 bytes longer by the frames (324 of code, 280 of
+# data, the embedded gosublib); the rest is of changes in between that
+# stayed inside the tolerance.
 
 tolerance 256
 
-memsrc   loaded    243664
-memsrc   compiled  158000
-zombies  loaded    235008
-zombies  compiled  195072
+memsrc   loaded    242792
+memsrc   compiled  157120
+zombies  loaded    234136
+zombies  compiled  194208
