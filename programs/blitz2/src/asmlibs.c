@@ -1303,6 +1303,9 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     l->outaddr = lib;                   /* pc of lib */
     from = codeoff;                     /* start of lib */
     end = l->size;                      /* end of lib */
+    /* BUG(orig) (#1446) blitz2.s:5893: debugga at the library's first use
+       decides; first used behind RunErrsOff, a checked command further
+       down calls its check in the area left out here */
     if (l->errchkoff && !debugga)
         end = l->errchkoff;             /* copy only non-errchks */
     len = end > from ? (end - from + 1) & ~1UL : 2;
