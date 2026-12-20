@@ -1,0 +1,110 @@
+; The debugger with nested Gosubs and a procedure (nested.bas, call frames
+; #1439): STP through two Gosubs and their Returns, OVR over a Gosub and over
+; a procedure call, EVL of a local variable inside the procedure, EXC of a
+; Gosub, then RUN to the end of the program with its results.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "***** Interupted"
+dbgtext "a=1" ; @twin "a=2"
+log "STP through Gosub s1 and its inner Gosub s2"
+wgad 2
+dbgtext "Gosub s1"
+wgad 2
+dbgtext "Gosub s2"
+wgad 2
+dbgtext "a=a+10"
+wgad 2
+dbgtext "Return"
+log "Return continues behind the inner Gosub"
+wgad 2
+dbgtext "a=a+1"
+wgad 2
+dbgtext "Return"
+wgad 2
+dbgtext "b=a"
+wgad 2
+dbgtext "Gosub s1"
+log "OVR over the Gosub: the statement behind it"
+wgad 3
+dbgtext "c=a"
+wgad 10
+win "Evaluate..."
+wstr 1 "a"
+wgad 1
+win "Blitz Debugger"
+dbgtext "23" ; @twin "24"
+log "STP into the procedure, EVL of its local variable"
+wgad 2
+dbgtext "pr{3}"
+wgad 2
+dbgtext "SHARED r"
+wgad 2
+dbgtext "y=x*2"
+wgad 2
+dbgtext "Gosub ps"
+wgad 10
+win "Evaluate..."
+wstr 1 "y"
+wgad 1
+win "Blitz Debugger"
+dbgtext "6" ; @twin "7"
+wgad 10
+win "Evaluate..."
+wstr 1 "x"
+wgad 1
+win "Blitz Debugger"
+dbgtext "3"
+wgad 2
+dbgtext "y=y+100"
+log "EXC in the Gosub of the procedure: y is the local"
+wgad 9
+win "Execute..."
+wstr 1 "y=y+1"
+wgad 1
+win "Blitz Debugger"
+wgad 10
+win "Evaluate..."
+wstr 1 "y"
+wgad 1
+win "Blitz Debugger"
+dbgtext "7" ; @twin "6"
+wgad 2
+dbgtext "Return"
+wgad 2
+dbgtext "r=r+y"
+wgad 3
+dbgtext "Statement Return"
+wgad 3
+dbgtext "d=r"
+log "OVR over a procedure call"
+wgad 3
+dbgtext "pr{4}"
+wgad 3
+dbgtext "e=r"
+log "RUN to the Stop at the end, the results of the program"
+wgad 6
+dbgtext "***** Interupted"
+dbgtext "End"
+wgad 10
+win "Evaluate..."
+wstr 1 "r"
+wgad 1
+win "Blitz Debugger"
+dbgtext "215" ; @twin "214"
+wgad 10
+win "Evaluate..."
+wstr 1 "f"
+wgad 1
+win "Blitz Debugger"
+dbgtext "33" ; @twin "43"
+log "RUN to the end: the program ends and the editor is back"
+wgad 6
+wait screen
+menu 0 9
+wait exit
