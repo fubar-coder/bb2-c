@@ -5,7 +5,8 @@ description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   faster, the animations LoadShape loads, windows in the Workbench's
   colours, the original's products, the editor's keys across lines and
   mouse wheel, the clean end of a program by !PANIC!, the debugger module,
-  and the forms the original refused that fixes of bugs compile.
+  the frames of a program with runtime error checking, and the forms the
+  original refused that fixes of bugs compile.
 sidebar:
   order: 8
 prev:
@@ -27,11 +28,14 @@ The compiler of the BB2 C port follows one rule for everything it adds:
 an extension may only give a meaning to a source that the original
 refuses. A source that compiles with Blitz Basic 2 compiles to a program
 that does the same with the port, extensions or not. The port's
-executable differs on purpose in two places, both for speed: a few
+executable differs on purpose in two places for speed: a few
 functions are compiled as inline code
 ([Faster Int, Frac, Len and Asc](#faster-int-frac-len-and-asc)),
 and a branch with the size `.b` in inline assembler is a short branch
 ([Short branches in inline assembler](#short-branches-in-inline-assembler)).
+The third is the frames of a program with runtime error checking, which
+are not for speed, and the rule that assembler restores a4
+([RunErrsOff and RunErrsOn switch only the checks](#runerrsoff-and-runerrson-switch-only-the-checks)).
 
 The libraries add to Blitz Basic 2 in the same way: `LoadShape` loads
 animations that the original stopped with a runtime error
@@ -339,6 +343,41 @@ subroutine or a loop, and a help in its title bar. The page
 section
 [Differences from the original](/docs/editor/debugger/#differences-from-the-original)
 lists what a user of the original notices.
+
+## RunErrsOff and RunErrsOn switch only the checks
+
+`RunErrsOff` and `RunErrsOn` turn the runtime checks off and on for the
+lines between them
+([Directives](/docs/language/directives/)). In the original, they also
+changed what a `Gosub` leaves on the stack, so a `Gosub` on one side and
+its `Return` on the other did not fit together: a checked `Gosub` with an
+unchecked `Return` or `Pop Gosub` left two bytes on the stack, and an
+unchecked `Gosub` with a checked `Return` or `Pop Gosub` was the runtime
+error "Return without Gosub".
+
+With the port, the directives switch only the checks. A `Gosub` and its
+`Return` or `Pop Gosub` can lie on different sides of them, and the
+program runs as it would without the directives:
+
+```basic
+Goto start
+RunErrsOff
+.hello
+NPrint "in the subroutine"
+Return                   ; unchecked
+RunErrsOn
+.start
+Gosub hello              ; checked
+NPrint "back"
+```
+
+A program compiled with runtime error checking also has a frame on a4 in
+the main program and in every procedure, with the list of the active
+`Gosub`s, which a program compiled without it does not have. Assembler
+that changes a4 must restore it before the next Basic statement
+([Assembler and runtime error checking](/docs/language/inline-assembler/#assembler-and-runtime-error-checking)).
+The executables compiled with runtime error checking differ from the
+original's for this; a program compiled without it is the same as before.
 
 ## Forms the original refused {#forms-the-original-refused}
 

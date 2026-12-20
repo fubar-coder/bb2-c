@@ -37,6 +37,62 @@ but they keep nothing for you between two Basic statements: any
 statement may change them. Values go in and out with `GetReg` and
 `PutReg`.
 
+## Assembler and runtime error checking
+
+A program compiled with runtime error checking uses a4 for more than the
+local variables. In the main program and in every procedure, a4 points to
+the frame that holds the list of the `Gosub`s that are active there. Every
+`Gosub`, `Return` and `Pop Gosub` reads and changes it, and a procedure
+ends by taking its frame off the stack through a4. So assembler that
+changes a4 must restore it before the next Basic statement, in a procedure
+and in the main program:
+
+```basic
+Goto start
+.table
+Dc.w 10,20,30
+.start
+MOVE.l a4,-(a7)          ; save a4
+LEA table(pc),a4         ; use it as a base register
+MOVEQ #0,d0
+MOVE.w 2(a4),d0
+MOVE.l (a7)+,a4          ; restore it
+PutReg d0,v.l
+Gosub hello              ; fine: a4 is as it was
+NPrint v                 ; 20
+End
+
+.hello
+NPrint "in the subroutine"
+Return
+```
+
+The same assembler without the `MOVE.l (a7)+,a4` crashes or goes wrong at
+the `Gosub`, which writes its entry to the memory around the address in
+a4. The compiler gives no warning: assembler that saves a4, changes it and
+restores it is the usual way, and it is correct.
+
+What breaks, in a program compiled with runtime error checking:
+
+* Assembler in the main program that leaves a4 changed. The main program
+  keeps its variables at a5, so without runtime error checking a4 is free
+  there; with it the next `Gosub`, `Return` or `Pop Gosub` goes wrong.
+* Assembler in a procedure that leaves a4 changed. This includes a
+  procedure without parameters and locals, which has the frame too, and
+  ends by taking it off the stack through a4.
+* A procedure without parameters and locals that ends with its own `RTS`.
+  It needs `UNLK a4` in front of the `RTS`, as a procedure with
+  parameters or locals does, or it can leave with `AsmExit`
+  ([Procedures in assembler](/docs/language/procedures/#procedures-in-assembler));
+  an `RTS` alone returns with the frame still on the stack.
+
+None of this applies to a program compiled without runtime error checking,
+where only a procedure with parameters or locals uses a4. A command of a library that changes a4 must give it back too: `CludgeAcid 1`
+of rishapezlib loads a4 from the value an earlier `CludgeAcid 0` saved, so
+a program that calls it first leaves a4 at 0. The port's compiler makes
+these frames and the list of the Gosubs; see
+[Extensions](/docs/compared-with-original/extensions/#runerrsoff-and-runerrson-switch-only-the-checks).
+
 ## GetReg and PutReg
 
 `GetReg register,expression` computes the expression as a Long and puts
