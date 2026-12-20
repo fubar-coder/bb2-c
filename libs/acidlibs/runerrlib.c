@@ -605,20 +605,29 @@ BLITZ_THUNK_POST(getcpu, getcpu_c, "d0-d1/a0-a1", "move.w d0,2(sp)");
  * #43: Ctrl-C at an input or output on the console).
  *
  * Called by inputoutputlib's Ctrl-C checks, which only error check code
- * calls.  The program's return address (the long above the stack of its
- * main code: ostack + 4, the level finalscheck compares) is replaced by
+ * calls.  The program's return address is replaced by
  * `rc20`, then exitslib's endjmp ends the program as End does: the finits
  * run and the end code's `moveq #0,d0:rts` returns to rc20, which sets
  * the return code 20 (that of a C program after Ctrl-C) and goes on to
  * the caller.  Without a change of the end code every program has, which
  * would change every executable.  Assembler: it works on the program's
  * stack.  Does not return.
+ *
+ * Where the return address is: above the stack of the main code (ostack +
+ * 4; ostack is the level finalscheck compares), and above the main
+ * program's frame (#1439), whose saved A4 of 0 is at ostack + 8, the
+ * address then at ostack + 12.  The code of the original compilers has no
+ * such frame: ostack + 8 is the stack size the Shell passes, never 0.
  */
 BLITZ_ASM_BLOCK(ctrlcend,
 "   .globl  _ctrlcend\n"
 "_ctrlcend:\n"
 "   move.l  _ostack(pc),a0\n"
 "   addq.l  #4,a0\n"
+"   tst.l   4(a0)\n"
+"   bne.s   1f\n"
+"   addq.l  #8,a0\n"
+"1:\n"
 "   lea     ctrlcret(pc),a1\n"
 "   move.l  (a0),(a1)\n"
 "   lea     rc20(pc),a1\n"

@@ -1,0 +1,7 @@
+# frames-gosub.test.bas: runtime error checking (the layout of the calls),
+# the port's libraries and the CD's (the compiler's routines for Return work
+# with the CD's acidlibs)
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]

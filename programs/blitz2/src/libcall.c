@@ -935,10 +935,25 @@ static BOOL findlolib(UWORD *libnum, struct blitzlib **found)
     return best != 0xffff;
 }
 
+/* DIFF (#1439): the main program's frame with runtime error checking, as
+   `link a4,#-4` with a4 = 0 in front of the program's code would make it:
+   (a4) 0, the mark of the topmost frame, 4(a4) the program's return address,
+   -4(a4) the head of the list of Gosubs.  It is emitted inside the init
+   subroutine, whose return address R is on top, and changes only a4 (the
+   registers hold the start's values for later inits). */
+static void rootframe(void)
+{
+    pokel(0x2f172f17UL);                /* move.l (a7),-(a7) twice: R */
+    pokel(0x42af0004UL);                /* clr.l 4(a7): the head */
+    pokel(0x42af0008UL);                /* clr.l 8(a7): the saved a4 */
+    pokel(0x49ef0008UL);                /* lea 8(a7),a4 */
+}
+
 /* blitz2.s:11140 makeinits - make any initialing jsr's */
 void makeinits(void)
 {
     ULONG start = pc;
+    BOOL frame = callframes;            /* the root frame is still to come */
     UWORD libnum = 0xffff, n;
     struct blitzlib *bl = NULL;
 
@@ -948,6 +963,11 @@ void makeinits(void)
         if (bl->initsub == 0)
             continue;
         n = (UWORD)bl->libnum;
+        /* behind varslib's init, the highest: the others find the frame */
+        if (frame && n != allocvars) {
+            rootframe();
+            frame = FALSE;
+        }
         if (n == allocvars) {
             makevsize();
         } else if (n == debuglib) {

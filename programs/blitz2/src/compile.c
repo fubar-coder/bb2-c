@@ -816,6 +816,10 @@ void dopass(void)
     alignpc();
     endop = pc;               /* where end goes... */
 
+    /* DIFF (#1439): End can come from a procedure: the root frame's a4 */
+    if (callframes)
+        pokel(0x49ef0004UL);    /* lea 4(a7),a4 */
+
     if (blitzmode)
         doamiga(0);             /* back to amiga if in blitz! */
 
@@ -845,6 +849,8 @@ void dopass(void)
        fixjsrs. */
     calcmaxs();
     makefinits();
+    if (callframes)
+        pokewd(unlinka4[0]);
     pokel(0x70004e75);          /* moveq #0,d0 / rts */
     makeinits();
     asmfixer();
