@@ -30,8 +30,8 @@ original's values as deviations, where it differs).
 
 ## 5. Acceptance
 
-- [ ] 5.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `site`; `prev_results` without intended changes, or each one named. Verify: no failure beyond the known ones.
-- [ ] 5.2 `openspec validate runerrs-layout --strict`. Verify: passes.
+- [x] 5.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `site`; `prev_results` without intended changes, or each one named. Verify: no failure beyond the known ones. Done 2026-12-20 on cf28bae4d: no warnings; `all` 3484/3484, `originals` 2046/2046, `bug-orig` the 19 known and #1446; `site` 25/25.
+- [x] 5.2 `openspec validate runerrs-layout --strict`. Verify: passes.
 
 ## Workflow follow-up
 
