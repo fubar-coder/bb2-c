@@ -7,7 +7,10 @@ compile a few library calls as inline code (the intrinsics): the program
 prints and writes the same, only its executable differs from the
 original's. The one exception is a branch of the inline assembler with
 the size `.b`, which the original accepts and compiles as a word branch
-(below). Some extensions are not about the language but about the library
+(below). A program with runtime error checking has frames and a list of
+the Gosubs that the original does not make ([call-frames.md](call-frames.md)), which
+changes its executable and, for a few sources, its behaviour ("RunErrsOff
+and RunErrsOn switch only the checks"). Some extensions are not about the language but about the library
 files: blitz2 reads the code of `blitz2:acidlibs` when a compile uses it,
 checks that the file is still the one loaded, RELOAD ALL LIBS reloads every
 library file, TED's Help key gets a help text of `acidlibs` and `deflibs`
@@ -259,6 +262,52 @@ try the load: from a CLI it prints `blitz2: cannot load Blitz2:ted` (or
 `Blitz2:blitz2-compiler`) and the hint `blitz2: Assign Blitz2: to the
 drawer of blitz2`, return code 20; from the Workbench it replies the
 message. `ted` and `blitz2-compiler` are unchanged.
+
+## RunErrsOff and RunErrsOn switch only the checks
+
+With runtime error checking the layout of the calls (the frames and the
+list of the active Gosubs, [call-frames.md](call-frames.md)) is decided by
+the option at the start of the compile, once for the whole program.
+`RunErrsOff` and `RunErrsOn` switch only the checks of a call: the stack
+check in front of a Gosub and On..Gosub, and the check of Return and
+Pop Gosub (OpenSpec spec `compiler/call-frames`, #1439).
+
+A Gosub and its Return, or its Pop Gosub, can lie on different sides of the
+directives, and a procedure defined between them has the same frame as any
+other. The program does the same as without the directives, with the
+stack balanced:
+
+```
+Goto start
+RunErrsOff
+.hello
+  NPrint "in the subroutine"
+  Return
+RunErrsOn
+.start
+Gosub hello                 ; checked Gosub, unchecked Return
+NPrint "back"
+```
+
+**The original** makes the Gosub itself depend on the directive: the word
+`gS` is pushed only in a checked section. From a checked Gosub to an
+unchecked Return or Pop Gosub that word stays on the stack,
+a7 is 2 too low afterwards; from an unchecked Gosub to a checked Return,
+or from an unchecked one to a checked Pop Gosub, the check finds no marker
+and the runtime error "Return without Gosub" is raised (also at the inner
+Return of a checked Gosub that contains an unchecked one). A procedure
+without parameters and locals has no frame there whatever the directives
+say. These sources give wrong stacks or an error in the original and work
+with the port. The executables of programs with runtime error checking
+differ from the original's in every Gosub and every procedure
+([deviations.md](deviations.md), kind **B** row "callframes").
+
+Assembler that changes A4 must restore it before the next Basic statement
+with runtime error checking; the rule and the libraries that break it:
+[call-frames.md](call-frames.md), "The rule for A4".
+
+The test `tests/blitz2/runerrs-calls` (`extension = 1439`) runs each case
+with the port's compiler and declares the original's values.
 
 ## Tests
 
