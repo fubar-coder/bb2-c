@@ -275,12 +275,17 @@ __asm__(
 
 /* TRAP #1 - new line: (user mode only) save the registers, ask the state
    handler (Z = go on); if it says stop or a flag is set, return to user
-   mode at handleflags, else skip the 8 byte parameter and go on */
+   mode at handleflags, else skip the 8 byte parameter and go on.
+   Fixed (#1444): while a line of EVL or EXC runs (dirmode) the code it
+   calls goes on at once; the original stops there and saves its registers
+   over those of the stopped program */
 __asm__(
 "   .globl  _mytrap1\n"
 "_mytrap1:\n"
 "   btst    #5,(a7)\n"
 "   bne.w   1f\n"                       /* skip supervisor stuff! */
+"   tst.w   _dirmode\n"
+"   bne.w   1f\n"                       /* code called by EVL or EXC */
 "   move.l  2(a7),trappc\n"
 "   move.w  (a7),trapcc\n"
 "   movem.l d0-d7/a0-a6,trapregs\n"

@@ -1,7 +1,9 @@
 ; The debugger with nested Gosubs and a procedure (nested.bas, call frames
 ; #1439): STP through two Gosubs and their Returns, OVR over a Gosub and over
-; a procedure call, EVL of a local variable inside the procedure, EXC of a
-; Gosub, then RUN to the end of the program with its results.
+; a procedure call, EVL of a local variable inside the procedure, EVL and EXC
+; of lines that call a Function, a Statement and a Gosub (#1444: they run in
+; one go and the program stays stopped where it was), then RUN to the end of
+; the program with its results.
 timeout 30
 wait req "OKEE DOKEE"
 gad 1
@@ -12,6 +14,44 @@ timeout 60
 win "Blitz Debugger"
 dbgtext "***** Interupted"
 dbgtext "a=1" ; @twin "a=2"
+log "EVL of a Function: the result, still stopped at a=1"
+wgad 10
+win "Evaluate..."
+wstr 1 "dbl{21}"
+wgad 1
+win "Blitz Debugger"
+dbgtext "42" ; @twin "43"
+dbgtext "a=1"
+log "EXC of a Gosub and of a Statement: they ran, still stopped at a=1"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub s2"
+wgad 1
+win "Blitz Debugger"
+dbgtext "a=1"
+wgad 10
+win "Evaluate..."
+wstr 1 "a"
+wgad 1
+win "Blitz Debugger"
+dbgtext "10" ; @twin "11"
+wgad 9
+win "Execute..."
+wstr 1 "pr{3}"
+wgad 1
+win "Blitz Debugger"
+dbgtext "a=1"
+wgad 10
+win "Evaluate..."
+wstr 1 "r"
+wgad 1
+win "Blitz Debugger"
+dbgtext "106" ; @twin "107"
+wgad 9
+win "Execute..."
+wstr 1 "r=0"
+wgad 1
+win "Blitz Debugger"
 log "STP through Gosub s1 and its inner Gosub s2"
 wgad 2
 dbgtext "Gosub s1"
@@ -62,6 +102,30 @@ win "Blitz Debugger"
 dbgtext "3"
 wgad 2
 dbgtext "y=y+100"
+log "EXC of the same procedure in its Gosub: r changes, y of this call does not"
+wgad 9
+win "Execute..."
+wstr 1 "pr{1}"
+wgad 1
+win "Blitz Debugger"
+dbgtext "y=y+100"
+wgad 10
+win "Evaluate..."
+wstr 1 "r"
+wgad 1
+win "Blitz Debugger"
+dbgtext "102" ; @twin "103"
+wgad 10
+win "Evaluate..."
+wstr 1 "y"
+wgad 1
+win "Blitz Debugger"
+dbgtext "6" ; @twin "7"
+wgad 9
+win "Execute..."
+wstr 1 "r=r-102"
+wgad 1
+win "Blitz Debugger"
 log "EXC in the Gosub of the procedure: y is the local"
 wgad 9
 win "Execute..."

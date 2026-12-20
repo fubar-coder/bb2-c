@@ -1,3 +1,7 @@
+Function dbl{x}
+  z=x*2
+  Function Return z
+End Function
 Statement pr{x}
   Shared r
   y=x*2
