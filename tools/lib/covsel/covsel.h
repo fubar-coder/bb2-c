@@ -37,7 +37,8 @@
  *       name:PATTERN the tests whose name matches PATTERN
  *   - the tests: ctest --show-only=json-v1 of the build, and of its host
  *     project (each host test X is test host/X of the map and is run by
- *     the test host_emulator if it has the label emulator, else by host);
+ *     the test host_emulator if it has the label emulator
+ *     (amiga_emulation_snapshot by host_emulator_snapshot), else by host);
  *   - the changes: git diff -U0 against the map's commit (line numbers of
  *     the map's sources), and files git does not track yet (new files);
  *   - ninja -t deps of the builds.

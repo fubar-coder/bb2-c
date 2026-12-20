@@ -148,9 +148,16 @@ add_test(NAME host COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR}
 # the emulator tests of the host side three at a time (each holds its own
 # emulator slots and waits for free ones)
 add_test(NAME host_emulator COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR}
-	--output-on-failure -L emulator -j 3)
+	--output-on-failure -L emulator -E "^amiga_emulation_snapshot$" -j 3)
 math(EXPR limit "300 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(host_emulator PROPERTIES LABELS emulator TIMEOUT ${limit})
+# the test of the snapshot mode on its own (about 30 s): it starts sessions
+# from a snapshot, and one that has not started within the 15 s grace fails
+# it; next to the other emulator sessions of a full run that happened
+add_test(NAME host_emulator_snapshot COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR}
+	--output-on-failure --no-tests=error -R "^amiga_emulation_snapshot$")
+set_tests_properties(host_emulator_snapshot PROPERTIES LABELS emulator TIMEOUT ${limit}
+	RUN_SERIAL TRUE)
 # the toolchain check of the configure step with broken input: a function
 # without __saveds; a varargs wrapper of the NDK's older form (static
 # __stdargs, not inline) that nothing calls; two plain functions of the
