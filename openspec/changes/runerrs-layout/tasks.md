@@ -26,7 +26,7 @@ The tests start from the probes in `tests/` of this directory and move to
 
 - [ ] 4.1 A test that a source with the directives, compiled without runtime error checking, gives the same executable as without them. Verify: passes; fails with a deliberately different source.
 - [ ] 4.2 Directives in the middle of a line (design.md, "Risks"). Verify: the program's output equals that of the source without them.
-- [ ] 4.3 The site: "Extensions", and the note on Data in unchecked sections. Verify: `ctest --preset site`.
+- [ ] 4.3 The site: "Extensions". Verify: `ctest --preset site`.
 
 ## 5. Acceptance
 

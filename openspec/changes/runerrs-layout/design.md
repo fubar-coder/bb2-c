@@ -86,7 +86,7 @@ runs in supervisor mode, which cannot take one outside a SetInt routine.
 - [A directive between `debugstuff` and `undodebug` of one statement uses two
   states] → a test with `RunErrsOff : a=1 : RunErrsOn` on one line, with and
   without labels, compared with the same source without directives.
-- [Programs that read Data through a label's address] → named as BREAKING, in
-  the documentation with `Dc` as the way out.
+- [Programs that read Data through a label's address] → accepted, not a
+  supported use (proposal.md).
 - [The CD's libraries] → no routine changes, so the layout fits them; every
   test runs with both library sets.
