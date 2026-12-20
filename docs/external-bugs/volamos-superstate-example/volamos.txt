@@ -1,9 +1,18 @@
 --cpu 68000
-volamos: super/super: unhandled library call: opcode 0xa000 at 0x00000e6a (candidates: ...)
+volamos: super: unhandled library call: exec.library/SuperState (-150) is not implemented (opcode 0xa000 at 0x0000126a)
 exit status 98
 --cpu 68010
-volamos: super/super: unhandled library call: opcode 0xa000 at 0x00000e6a (candidates: ...)
+volamos: super: unhandled library call: exec.library/SuperState (-150) is not implemented (opcode 0xa000 at 0x0000126a)
 exit status 98
 --cpu 68020
-volamos: super/super: unhandled library call: opcode 0xa000 at 0x00000e6a (candidates: ...)
+volamos: super: unhandled library call: exec.library/SuperState (-150) is not implemented (opcode 0xa000 at 0x0000126a)
+exit status 98
+--cpu 68030
+volamos: super: unhandled library call: exec.library/SuperState (-150) is not implemented (opcode 0xa000 at 0x0000126a)
+exit status 98
+--cpu 68040
+volamos: super: unhandled library call: exec.library/SuperState (-150) is not implemented (opcode 0xa000 at 0x0000126a)
+exit status 98
+--cpu 68060
+volamos: super: unhandled library call: exec.library/SuperState (-150) is not implemented (opcode 0xa000 at 0x0000126a)
 exit status 98
