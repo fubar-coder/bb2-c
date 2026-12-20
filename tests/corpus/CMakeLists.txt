@@ -1107,6 +1107,7 @@ prev_entries_test(typo "compiler_prevv:a" "entry \"compiler_prevv:a\": no test \
 prev_entries_test(excluded "bug_orig_compiler_maxs_libjsr_prev:x"
 	"entry \"bug_orig_compiler_maxs_libjsr_prev:x\": no test")
 prev_entries_test(site "site_examples_rnu:x" "entry \"site_examples_rnu:x\": no test")
+prev_entries_test(examples "examples_a120:x" "entry \"examples_a120:x\": no test")
 # the same for PREV_GROW (prev_check_grow and prev_check_entries ... PREV_GROW): the form of an entry
 # (no ON, no library file, no ted_ab entry), its test, and PREV_NOTLARGER
 function(prev_grow_entries_test kind entries notlarger regex)
