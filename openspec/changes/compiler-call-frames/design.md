@@ -170,6 +170,20 @@ the port's libraries, an executable on the A1200). The test is
 | Gosub checked, in it a Gosub unchecked, both Returns checked | the same error at the inner Return |
 | a procedure without parameters and locals, defined checked or unchecked | no frame: A4 is the caller's |
 
+Costs on the A500 (task 6.2, 2026-12-20; 68000 cycle exact, Blitz mode, 2000
+calls each, the empty loop subtracted; an executable with runtime error
+checking compiled by dd310e3a4 and by c9766c65b). The cycles and sizes hold
+the trap every statement has with runtime error checking; every Gosub and
+Return has one:
+
+| | Cycles before | after | | Code before | after | Stack before | after |
+|---|---|---|---|---|---|---|---|
+| Gosub and Return | 861 | 947 | +85 | 20 + 16 | 24 + 16 | 6 | 8 |
+| On..Gosub (one label) and Return | 953 | 1039 | +86 | 52 + 16 | 56 + 16 | 6 | 8 |
+| Gosub, Pop Gosub and Goto | 1198 | 1352 | +154 | Pop Gosub 28 | 16 | | |
+| a Statement without parameters and locals | 1714 | 1823 | +109 | | | 4 | 12 |
+| a Statement with a parameter and a local | 2289 | 2317 | +28 | | | +4 for the head | |
+
 ## Risks / Trade-offs
 
 - [A library command with a parameter in a4 (`Window` with BitMap#) leaves
