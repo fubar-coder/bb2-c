@@ -1,5 +1,8 @@
-# stringfunclib-mid-overflow.test.bas: the original takes the whole length
+# stringfunclib-mid-overflow.test.bas: the original takes the whole length;
+# that takes it about 45 s alone, and more than the default limit of 90 s
+# beside the other sessions of a full run
 fixed-orig = 286
+timeout = 240
 hang-after = 60
 
 [deviations."libs=cd"]
