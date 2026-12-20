@@ -50,7 +50,7 @@ static UWORD tokskip(UBYTE *out, const UBYTE *src, WORD last, UBYTE **outend)
     const struct tokennode *tok;
     const UBYTE *match, *name;
     UWORD count;
-    UBYTE c, namec;
+    UBYTE c, namec, first;
 
 /* ted.s:4319 putchar: move.b d2,(a1)+ / addq #1,d0 / cmp d1,d0 /
    bhi pchover.  ted.s:4324 pchover: addq #4,a7 (drops putchar's return),
@@ -123,9 +123,15 @@ tsttoke:
        list: no token matches. */
     if (!tok)
         goto notoke;
+    /* the word's first character once for the whole list (the asm reads it
+       for every token): nearly every token fails there, and tk_get costs
+       far more than the comparison.  0: the line ends here */
+    first = src < end ? (UBYTE)(tk_get(src) | 32) : 0;
 loop3:
     match = src;
     name = (const UBYTE *)tok->name;            /* addq #6,a3 */
+    if (*name && (UBYTE)(*name | 32) != first)
+        goto next;
     for (;;) {                                  /* .loop4 */
         namec = *name++;
         if (namec == 0)
