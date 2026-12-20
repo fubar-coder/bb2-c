@@ -54,6 +54,7 @@ function(basic_test_model_env)
 	set(cd ${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1)
 	set(bo ${CMAKE_BINARY_DIR}/tests/bug-orig)
 	set(userlib ${bo}/amiga/bugorig_userlib.obj)
+	set(a4d0lib ${bo}/amiga/bugorig_a4d0lib.obj)
 	set(rwe "")
 	get_property(names GLOBAL PROPERTY RWE_LIB_NAMES)
 	foreach(n IN LISTS names)
@@ -70,6 +71,7 @@ top = \"${PROJECT_SOURCE_DIR}\"
 [placeholders]
 TESTDATA = \"${bo}/testdata\"
 USERLIB = \"${userlib}\"
+A4D0LIB = \"${a4d0lib}\"
 INJECT = \"$<TARGET_FILE:inject>\"
 WBRUN = \"$<TARGET_FILE:wbrun>\"
 WBRUNT = \"$<TARGET_FILE:wbrunt>\"
@@ -105,12 +107,12 @@ run-hang-after = \"${BASIC_TEST_RUN_HANG_AFTER}\"
 run-dir = \"${CMAKE_BINARY_DIR}/Testing/runs/default\"
 ${rwe}")
 	# the names the driver is tokenised with: blitz2-c's, the default library
-	# sets', the test library's and the bug-orig user library's
+	# sets', the test library's and the bug-orig user libraries'
 	add_custom_command(OUTPUT ${BASIC_TEST_TOKENS}
 		COMMAND ${BBSRC} tokens -o ${BASIC_TEST_TOKENS} $<TARGET_FILE:blitz2-compiler> ${BLITZ2_DIR}/acidlibs
-			${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib}
-		DEPENDS blitz2-compiler ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib}
-			userlib-testlib_obj bugorig_userlib_obj ${BBSRC} host_tools
+			${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib} ${a4d0lib}
+		DEPENDS blitz2-compiler ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs ${TESTLIB_OBJ} ${userlib} ${a4d0lib}
+			userlib-testlib_obj bugorig_userlib_obj bugorig_a4d0lib_obj ${BBSRC} host_tools
 		COMMENT "Token list of the tests of the BASIC test model"
 		VERBATIM)
 	add_custom_target(basic_test_tokens ALL DEPENDS ${BASIC_TEST_TOKENS})
