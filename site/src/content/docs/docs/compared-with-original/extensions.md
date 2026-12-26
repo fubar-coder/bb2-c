@@ -385,7 +385,10 @@ original, these also went wrong when a directive stood between them:
 * a `Function` or `Statement` that began after `RunErrsOff` and ended after
   `RunErrsOn` crashed the compiler.
 
-With the port, all of them work as they do without the directives.
+With the port, all of them work as they do without the directives. A
+library whose first command stands between the directives also keeps its
+checks for its commands in the checked lines further down
+([Runtime error checking](/docs/compared-with-original/compiled-programs/#runtime-error-checking)).
 
 A program compiled with runtime error checking also has a frame on a4 in
 the main program and in every procedure, with the list of the active

@@ -8154,3 +8154,21 @@ rows:
     short: "`Window` with a GadgetList# and a BitMap# can be used in a Statement or Function."
     page: compiled-programs
     anchor: the-executable
+  - issue: 1446
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "RunErrsOff, RunErrsOn"
+    text: "With runtime error checking, a library first used between `RunErrsOff` and `RunErrsOn` keeps its checks for the checked lines further down; in the original, a command of it there crashed."
+    short: "A library first used between them keeps its checks for the checked lines."
+    page: compiled-programs
+    anchor: runtime-error-checking
+  - issue: 1449
+    severity: 3
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "Run from the editor with runtime error checking, an endless recursion through a Function without parameters stops with \"Out of Stack Space\"; the original crashed the machine."
+    short: "Endless recursion through a Function without parameters stops with \"Out of Stack Space\" (from the editor)."
+    page: compiled-programs
+    anchor: function-recursion-stack

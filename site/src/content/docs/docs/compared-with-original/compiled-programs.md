@@ -2,7 +2,7 @@
 title: Compiled programs
 description: Fixed bugs of Blitz Basic 2 in the program the compiler generates -
   AmigaOS functions and objects in the generated code, the end of a program,
-  library calls and the executable file.
+  library calls, the executable file and runtime error checking.
 sidebar:
   order: 4
 prev:
@@ -15,7 +15,8 @@ source compiled without a message, but the program computed a wrong
 value, crashed or hung when it ran, or the executable file was not what
 it should be: the code around an AmigaOS function or an object inside a
 calculation, the code that ends a program, the calls of libraries in an
-assignment, and the executable itself. The first sections show the ones
+assignment, the executable itself, and the checks of a program compiled
+with runtime error checking. The first sections show the ones
 an ordinary program can run into, each with a short program. The other
 fixes follow in tables by topic.
 
@@ -262,3 +263,46 @@ details.
 | Very large executables, with very many relocations, did not load on AmigaOS 2.0 and later. | Their relocation table is split into groups AmigaOS accepts. | [#943](https://github.com/fubar-coder/bb2-c/issues/943) |
 | On a 68010 processor, runtime errors and the debugger took the trap vectors from the wrong table when the system had moved it. | The moved table is used. | [#42](https://github.com/fubar-coder/bb2-c/issues/42) |
 | An operation of two constants, such as `7 Mod 3`, is worked out while compiling. When it was the first use of a library, such as the one of `Mod`, the addresses in that library's code were left out of the list AmigaOS uses to adjust addresses when it loads the program: a later `Mod` of Long values jumped into the compiler's memory and worked only while that memory was unchanged. | The addresses are in the list. | [#1049](https://github.com/fubar-coder/bb2-c/issues/1049) |
+
+### Runtime error checking {#runtime-error-checking}
+
+These fixes concern programs compiled with runtime error checking (the
+option **Runtime Error Debugger**).
+
+| What was wrong | Now | Issue |
+|---|---|---|
+| A library whose first command stood between `RunErrsOff` and `RunErrsOn` was linked without its error checks. A command of that library in a checked section further down then crashed, for example a second `BitMap`, or with the port's libraries a division of two Longs. | The program contains the checks of every library it uses. `RunErrsOff` and `RunErrsOn` switch only whether they are called. | [#1446](https://github.com/fubar-coder/bb2-c/issues/1446) |
+| Run from the editor, an endless recursion through a Function without parameters was not stopped, and the machine crashed. | It stops with "Out of Stack Space" ([below](#function-recursion-stack)). | [#1449](https://github.com/fubar-coder/bb2-c/issues/1449) |
+
+#### Endless recursion through a Function without parameters {#function-recursion-stack}
+
+A program compiled with runtime error checking and run from the editor
+checks the stack before every `Gosub`, every `For` and every call of a
+Statement or Function. When the stack is almost used up, the program
+stops with the runtime error "Out of Stack Space". In the original, the call of a Function declared without
+parameters was the one call without this check. A recursion through such
+a Function that never ends ran below the end of the stack, overwrote
+other memory and crashed the machine:
+
+```basic
+Function.l f{}
+  Function Return f{}+1
+End Function
+
+NPrint "start"
+x.l=f{}          ; original: crashes the machine (Guru Meditation)
+                 ; port: stops with "Out of Stack Space"
+NPrint "behind"
+```
+
+The port checks the stack before the call of every Function, with or
+without parameters. A program that recurses too deep stops with the
+runtime error instead of crashing.
+
+An executable has no stack check for any call, in the original as in the
+port: this fix concerns only programs run from the editor.
+
+**What to change:** nothing in a correct program. A recursion that stops
+with this error needs a condition that ends it.
+
+Issue: [A Function without parameters was called without the stack check (#1449)](https://github.com/fubar-coder/bb2-c/issues/1449).
