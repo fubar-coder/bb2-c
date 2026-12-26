@@ -347,9 +347,11 @@ The tests: `runerrs-layout`, `runerrs-modes`, `runerrs-procedures`
 (`extension = 1438`), `runerrs-setint`, `runerrs-inline` and `runerrs-off`
 in `tests/blitz2`.
 
-A library whose first command stands in an unchecked section has no error
-checks in the whole program, and a checked command of it crashes: a bug of
-the original, open (#1446).
+A library whose first command stands in an unchecked section is linked with
+its error checks all the same, in a program compiled with runtime error
+checking; they are called in the checked sections. The original leaves them
+out, and a checked command of the library crashes (fixed, #1446;
+[deviations.md](deviations.md)).
 
 ## Tests
 

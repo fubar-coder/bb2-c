@@ -1,18 +1,15 @@
-# compiler-runerrs-lib-checks.test.bas: an open bug (#1446), with runtime
-# error checking.  The check's call lands in the code or data linked behind
-# the library, so the end is not defined: mostly a "GURU!" runtime error.
+# compiler-runerrs-lib-checks.test.bas: a fixed bug (#1446), with runtime
+# error checking.  The original's check call lands in the code or data linked
+# behind the library, so its end is not defined: mostly a "GURU!" runtime
+# error.  Its long_division case runs: the CD's ldivlib has no check.
+fixed-orig = 1446
 runtime-errors = "on"
+exclude = ["compiler=orig210,libs=clib"]
 
 [matrix]
 compiler = ["port", "orig210"]
 
-[ends."compiler=port"]
-reason = "the call of the check jumps behind the library's code (#1446), so the end is not defined"
-abnormal = ["any"]
-guru = ["session == done", "requester contains \"GURU!\"", "rc == 0", "end.case not exists", "end.run exists"]
-guru_norc = ["session == done", "requester contains \"GURU!\"", "rc not exists", "end.case not exists", "end.run exists"]
-
-[ends."compiler=orig210"]
+[ends."compiler=orig210,case=first_unchecked"]
 reason = "the call of the check jumps behind the library's code (#1446), so the end is not defined"
 abnormal = ["any"]
 guru = ["session == done", "requester contains \"GURU!\"", "rc == 0", "end.case not exists", "end.run exists"]
