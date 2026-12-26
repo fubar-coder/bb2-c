@@ -1123,6 +1123,18 @@ static void libtmpfree(struct libtmp *t)
     FreeMem(t, t->size);
 }
 
+/* Fixed (#1446): whether the error check area of l is left out of the
+   program.  blitz2.s:5893, :5923, :6169 ask debugga, which RunErrsOff
+   clears: a library first used there was copied without its checks, and a
+   command of it in a checked section called its check behind the library.
+   The option at the start of the compile (chklayout) decides now: a checked
+   program has the area of every library; RunErrsOff and RunErrsOn still
+   switch whether the checks are called. */
+static BOOL noerrchk(const struct blitzlib *l, ULONG off)
+{
+    return l->errchkoff && !chklayout && off >= l->errchkoff;
+}
+
 /* the first n of the relocations rel of l that uselib3a applies (in the
    code, not in the error check area it leaves out) kept, and the end of
    its copy */
@@ -1135,7 +1147,7 @@ static void libkeep(struct blitzlib *l, const ULONG *rel, ULONG n, ULONG copyend
         a = doallocerr(n << 2, MEMF_PUBLIC);
         while (i < n) {
             ULONG reloc = *rel++;
-            if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+            if (noerrchk(l, reloc))
                 continue;
             if (reloc < rec->codeoff)
                 continue;
@@ -1236,7 +1248,7 @@ static void handletoks(const UBYTE *tab)
 
     for (; n; n--, q += 4) {
         UWORD form = W_(q);
-        if ((form & 0x8000) && !debugga)
+        if ((form & 0x8000) && !chklayout)  /* Fixed (#1446) */
             continue;                   /* in the error check area */
         maketjsr((ULONG)&tjsrscratch, W_(q + 2), form & 0x7fff, NULL);
     }
@@ -1303,10 +1315,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     l->outaddr = lib;                   /* pc of lib */
     from = codeoff;                     /* start of lib */
     end = l->size;                      /* end of lib */
-    /* BUG(orig) (#1446) blitz2.s:5893: debugga at the library's first use
-       decides; first used behind RunErrsOff, a checked command further
-       down calls its check in the area left out here */
-    if (l->errchkoff && !debugga)
+    if (l->errchkoff && !chklayout)     /* Fixed (#1446): see noerrchk */
         end = l->errchkoff;             /* copy only non-errchks */
     len = end > from ? (end - from + 1) & ~1UL : 2;
     dest = lib;
@@ -1334,7 +1343,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
         do {
             ULONG reloc = *rp++;
             LONG off;
-            if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+            if (noerrchk(l, reloc))
                 continue;               /* .next (do-while: tests --n) */
             if ((WORD)relocw(l, reloc) < 0 && jsrcount == 0) {
                 first = rp;
@@ -1550,7 +1559,7 @@ void handlejsrs(struct blitzlib *l, const ULONG *relocs, ULONG count)
         UWORD tok;
         if ((WORD)form >= 0)
             continue;
-        if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+        if (noerrchk(l, reloc))
             continue;
         form &= 0x7fff;                 /* to offset number */
         tok = libcodew(l, reloc + 2);

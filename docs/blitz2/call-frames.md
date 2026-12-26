@@ -164,6 +164,10 @@ Gosub and On..Gosub, and the check of Return and Pop Gosub
 different sides of the directives, and a procedure defined between them has
 the same frame as any other.
 
+The option at the start of the compile also decides which part of a library
+is linked: a checked program has the error check area of every library, also
+of one first used between the directives (`noerrchk`, `asmlibs.c`; #1446).
+
 Original: `RunErrsOff` also changes what a Gosub leaves on the stack: the
 word `gS` is pushed only in a checked section. From a checked Gosub to an
 unchecked Return or Pop Gosub that word stays on the stack (a7 is 2 too
