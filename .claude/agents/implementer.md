@@ -44,8 +44,10 @@ README.md only where the brief or your task needs it):
   other, follow CLAUDE.md and the decision and name the conflict in
   the report.
 * Git: one topic per commit, stage only its files, English texts,
-  trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; no
-  push, no force; do not close or edit GitHub issues.
+  trailer `Co-Authored-By: Claude MODEL <noreply@anthropic.com>` with the
+  model you actually run on (as the attribution lines of your session name
+  it), and the `Claude-Session` line if the session gives one; no push, no
+  force; do not close or edit GitHub issues.
 * OpenSpec: tick a task (`- [x]`) only when its behaviour and its
   verification are fully done, in the commit of that work; record
   findings in the change's design.md; if a spec would have to change,
