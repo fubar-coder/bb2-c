@@ -19,7 +19,7 @@
  * mode and calls the wait handler again.  When the script is done, the
  * wait handler queues nothing and the program goes on; every later stop
  * goes on at once.  A runtime error is not waited at: its stop goes on
- * like any other, and after 8 of them (the program start's
+ * like any other, and after 8 of them in one run (the program start's
  * "Interrupted" counts) the program is ended (doquit), as at once after
  * an exception (the supervisor handler): such a run does not hang.
  *
@@ -190,6 +190,7 @@ void sd_main(void)
     BPTR f;
     LONG n = -1, i;
 
+    nuser = 0;  /* per run: the module stays loaded between runs */
     SysBase = *(struct ExecBase **)4;
     dbgtask = FindTask(0);
     ltable = (APTR *)dbgtask->tc_UserData;
