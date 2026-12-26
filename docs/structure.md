@@ -51,9 +51,8 @@ libs/userlibs/               userlibs of a variant (rwe/: Red When Excited,
 libs/blitzlib.ld             linker script: one code hunk, header at offset 0
 libs/acidlibs/               one C file per library
 libs/deflibs/                one C file per AmigaOS library
-libs/gosublib/               gosublib (library 64020): Return and Pop Gosub with
-                             runtime error checking (#1439), embedded with
-                             compilerlib
+libs/gosublib/               gosublib (library 64020): the checked Return and
+                             Pop Gosub (#1439), embedded with compilerlib
 libs/compilerlib/            compilerlib (library 64030): routines of the
                              generated code no library set has (#1178),
                              embedded in blitz2 (asmlibs.c loadlibs)

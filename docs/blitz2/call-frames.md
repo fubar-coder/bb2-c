@@ -61,20 +61,31 @@ entry - 4. A debugger that walks the list reads the newest entry from
 `-4(a4)` and the next ones from the entries themselves. An On..Gosub
 without a matching label changes neither the stack nor the head.
 
-Return and Pop Gosub are in gosublib (`libs/gosublib/gosublib.c`, library
-64020, `$D700`-`$D703`; the token numbers `gosubret` and `gosubpop` in
-`programs/blitz2/src/main.h`). The compiler embeds it with compilerlib, so
-it is there whichever library set a compile loads, the CD's `acidlibs`
-included (the routine `retchk` of the CD's runerrlib knows only the word
-`gS` of the original's Gosub and is no longer called). Every Return is a
-`jsr` of 6 bytes, as it was.
+The checked Return and Pop Gosub are in gosublib
+(`libs/gosublib/gosublib.c`, library 64020, `$D700`-`$D701`; the token
+numbers `gosubret` and `gosubpop` in `programs/blitz2/src/main.h`). The
+compiler embeds it with compilerlib, so it is there whichever library set a
+compile loads, the CD's `acidlibs` included (the routine `retchk` of the
+CD's runerrlib knows only the word `gS` of the original's Gosub and is no
+longer called). Between `RunErrsOff` and `RunErrsOn` the compiler emits
+both inline, without the check (`doreturn` in `tokens2.c`, `popreturn` in
+`stmts.c`). Every routine of gosublib returns to its caller with `RTS`: a
+debugger that runs a library call through with a replaced return address
+gets control back behind the `jsr`.
 
-| Routine | Statement | Check |
+| Statement | Code | Check |
 |---|---|---|
-| `$D700` `gosubret` | Return | yes |
-| `$D701` `gosubretnc` | Return between `RunErrsOff` and `RunErrsOn` | no |
-| `$D702` `gosubpop` | Pop Gosub | yes |
-| `$D703` `gosubpopnc` | Pop Gosub between `RunErrsOff` and `RunErrsOn` | no |
+| Return | `jsr gosubret` (`$D700`), `rts` | yes |
+| Return between `RunErrsOff` and `RunErrsOn` | `move.l 4(sp),-4(a4)`, `move.l (sp)+,(sp)`, `rts` | no |
+| Pop Gosub | `jsr gosubpop` (`$D701`) | yes |
+| Pop Gosub between `RunErrsOff` and `RunErrsOn` | `move.l 4(sp),-4(a4)`, `addq.l #8,sp` | no |
+
+In the subroutine the return address of the Gosub is at `(sp)` and the
+previous head at `4(sp)` when the stack is balanced; the inline code
+restores the head from there and removes both longs. `gosubret` does the
+same one long further up (its own return address is on top), moves its own
+return address over the previous head and returns, so that the `rts` behind
+the `jsr` goes on behind the Gosub.
 
 The check: the newest entry of the list is the one on top of the stack
 (`lea 8(sp),a0` and `cmpa.l -4(a4),a0` in `gosubret`). If it is not, the
@@ -159,8 +170,8 @@ checking.
 The layout of a program is decided by the option at the start of the
 compile, once for the whole program; `RunErrsOff` and `RunErrsOn` switch
 only the checks. For the calls these are the stack check in front of a
-Gosub and On..Gosub, and the check of Return and Pop Gosub
-(`gosubretnc` and `gosubpopnc` above). A Gosub and its Return can lie on
+Gosub and On..Gosub, and the check of Return and Pop Gosub (the inline
+code above). A Gosub and its Return can lie on
 different sides of the directives, and a procedure defined between them has
 the same frame as any other.
 
