@@ -423,7 +423,7 @@ BB_BOOL BLITZ_ROUTINE c_opentrack2(LONG unit BL_REG(d0), const char *name BL_REG
 #define TRACKBYTES (NUMSECS * 512)
 
 /* trackpos: off % TRACKBYTES, the position of a byte offset in its track,
-   with two DIVU.w (a library links no __umodsi3) */
+   with two DIVU.w (a library links no libgcc division) */
 static ULONG trackpos(ULONG off)
 {
     ULONG sec = off >> 9, r;

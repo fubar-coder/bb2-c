@@ -301,9 +301,14 @@ as not built, and nothing that depends on it is built (the next run checks
 again):
 
 * the toolchain, at configure (`cmake/check-toolchain.cmake`):
-  m68k-amigaos-gcc 16.2-rc28 or later, checked by what the build relies
-  on - `__saveds` loads a4 (`jsr ___restore_a4`), and the NDK's varargs
-  wrappers are `static inline` (a file that calls none holds none, with
+  m68k-amigaos-gcc 16.2-rc29 or later by the first line of its
+  `--version`: `(AmigaDev X.Y[.Z][-rcN])` read as the SemVer version
+  X.Y.Z[-rc.N] and compared with 16.2.0-rc.29 by SemVer precedence (the
+  core first; with an equal core, the final version above every rc, the
+  rc numbers as numbers); an earlier version or a line in another form is
+  refused, then what the build relies on - `__saveds` loads a4 (`jsr
+  ___restore_a4`), and the NDK's varargs wrappers are `static inline` (a
+  file that calls none holds none, with
   `-fno-toplevel-reorder` as the libraries are compiled), and an
   `__entrypoint` routine is not folded with a plain function of the same
   body (identical code folding; `BLITZ_ENTRYPOINT`), and `__far` on an
@@ -311,7 +316,13 @@ again):
   object into `.bssfar`, addressed absolutely (TED's `scdata`). ctest
   `toolchain_saveds_broken`, `toolchain_varargs_broken`,
   `toolchain_icf_broken`, `toolchain_far_broken`,
-  `toolchain_far_near_broken` (`cmake/toolchain/`).
+  `toolchain_far_near_broken` (`cmake/toolchain/`); the version check on
+  given lines: `toolchain_version_rc28_broken`,
+  `toolchain_version_rc3_broken`, `toolchain_version_16_1_rc40_broken`,
+  `toolchain_version_format_broken` (refused) and `toolchain_version_rc29`,
+  `toolchain_version_rc100`, `toolchain_version_final`,
+  `toolchain_version_16_2_1`, `toolchain_version_16_3_rc1`,
+  `toolchain_version_17_0` (accepted).
 * every library file (`blitzlib check`, in the same step as link and
   strip): one code hunk, relocs only into it, library header, token table
   readable up to the end, no reference from the normal code into the error
@@ -386,7 +397,7 @@ again):
   division, a 32-bit multiply or a `memcpy` the compiler emits in the
   writer or the CRC32 fails the build. ctest
   `basictest_writer_check_broken` (a writer that divides:
-  `___amigaos_udivmodsi4`), `basictest_writer_check_good`.
+  `@__udivmodsi4`), `basictest_writer_check_good`.
 * the macro text of the Blitz test drivers
   (`shared/basictest/macros.bas`), in the step that copies it next to the
   test library (`variants/bb2-2.10/userlibs/testlib/macros.bas`,

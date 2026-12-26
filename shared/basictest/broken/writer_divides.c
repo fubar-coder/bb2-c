@@ -2,7 +2,7 @@
  * writer_divides.c - deliberately broken input of the writer check
  * (check-writer.cmake, ctest basictest_writer_check_broken): the writer
  * with a decimal routine that divides: on the 68000 its quotient and
- * remainder are one call of libgcc's ___amigaos_udivmodsi4.
+ * remainder are one call of libgcc's @__udivmodsi4.
  */
 #include "../basictest_write.c"
 

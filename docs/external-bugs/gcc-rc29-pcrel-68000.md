@@ -1,6 +1,6 @@
-# m68k-amigaos-gcc 16.2-rc28: `-mpcrel` on the 68000 has no `jsr f(pc)` and no `d8(PC,Xn)` (report)
+# m68k-amigaos-gcc 16.2-rc29: `-mpcrel` on the 68000 has no `jsr f(pc)` and no `d8(PC,Xn)` (report)
 
-Draft, not filed yet (target: https://github.com/AmigaPorts/m68k-amigaos-gcc/issues). Example project: `gcc-rc28-pcrel-68000-example/`.
+Draft, not filed yet (target: https://github.com/AmigaPorts/m68k-amigaos-gcc/issues). Example project: `gcc-rc29-pcrel-68000-example/`.
 
 Title:
 
@@ -26,9 +26,9 @@ emit `bsr.l`.
 ## Setup
 
     $ m68k-amigaos-gcc --version | head -1
-    m68k-amigaos-gcc (AmigaDev 16.2-rc28) 16.2.1b 20261010182711
+    m68k-amigaos-gcc (AmigaDev 16.2-rc29) 16.2.1b 20261010182711
 
-    m68k-amigaos-gcc  e25e3fa31a7d08693ca1e6b087f60ef77732b86a  tags/v16.2-rc28
+    m68k-amigaos-gcc  ee99aa5dc74636e88d5d6eb60006e05ef10f17bd  tags/v16.2-rc29
 
 Host: Linux x86-64.
 

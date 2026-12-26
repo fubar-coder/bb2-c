@@ -26,8 +26,7 @@ option(BLITZ2_BASEREL "address globals relative to a4 (-fbaserel)" ON)
 # record the functions they execute in TEST:cov (shared/cov/cov.h)
 option(BLITZ2_COVERAGE "the programs on the compiler with function coverage" OFF)
 # link-time optimisation of the C code (not of the glue: glue*.c with its
-# entry stubs and div64.c, whose routines gcc calls only after LTO has
-# resolved the symbols); off in the coverage configuration
+# entry stubs); off in the coverage configuration
 option(BLITZ2_LTO "the programs on the compiler with link-time optimisation" ON)
 # The coverage configuration builds them without -fbaserel too: TED's gcov
 # counters and data (programs/ted) do not fit into the a4 area of ted,
@@ -70,7 +69,6 @@ endfunction()
 # the nodes of an expression and the walk over them, src/exprarith.c: the
 # arithmetic of whole numbers, 16.16 and 48.16 for the constant folding,
 # src/exprtyping.c: the typing pass (classes and types) over an expression's tree,
-# src/div64.c: the 64-bit division, in place of libgcc's four routines,
 # src/libhdr.c: the walk, the compaction and the help text of a library
 # header, src/libcode.c: a library's code read back from its copy in the
 # library area, src/offlist.c: the relocation offsets of a compile in
@@ -78,7 +76,7 @@ endfunction()
 # library (change acidlibs-on-demand)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host)
 set(blitz2_core_sources ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
-	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
+	src/exprtyping.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
 	${glue_sources})
 # blitz2_core_library(TARGET): the core from those sources
 function(blitz2_core_library target)
@@ -114,7 +112,7 @@ if(BLITZ2_COVERAGE)
 	cov_exclude(${glue_sources})  # their entry stubs load a4
 endif()
 if(BLITZ2_LTO)
-	set_source_files_properties(${glue_sources} src/div64.c
+	set_source_files_properties(${glue_sources}
 		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
@@ -186,12 +184,13 @@ function(blitz2_program target)
 	endif()
 	target_link_options(${target} PRIVATE -Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/${target}.map)
 	# Kickstart 1.x like the original (#936): libnix13 in front of the driver's
-	# libnix20, whose helpers need Kickstart 2.0 (__udivsi3/__umodsi3 call
-	# utility.library, which the startup code then opens; __nocommandline calls
-	# AllocVec ...).  libnix13 has the same helpers with 1.x calls only.  The
-	# multiply and divide helpers (__mulsi3, __divsi3, __udivsi3 ...) come
-	# from libgcc, plain 68000 code, which therefore goes in front of
-	# libnix20 as well: the libgcc the driver adds comes after it.
+	# libnix20, whose members need Kickstart 2.0 (__nocommandline calls
+	# AllocVec ...; its multiply and divide helpers @__mulsi3,
+	# @__udivmodsi4 and @__divmodsi4 call utility.library, which the startup
+	# code then opens).  libnix13 has those members with 1.x calls only,
+	# but no multiply and divide helpers: they come from libgcc, plain 68000
+	# code, which therefore goes in front of libnix20 as well: the libgcc
+	# the driver adds comes after it.
 	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${arg_CORE}>" ${arg_LIBS} nix13 gcc)
 	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
 	if(arg_SYMBOLS)

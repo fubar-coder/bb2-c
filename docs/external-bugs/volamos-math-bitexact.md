@@ -34,7 +34,7 @@ of its native handlers).
 
 - volamos 0.27.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys ffp > volamos.txt`
-- the program built with m68k-amigaos-gcc 16.2-rc28
+- the program built with m68k-amigaos-gcc 16.2-rc29
   (`m68k-amigaos-gcc -noixemul -m68000 -O1 -o ffp ffp.c`)
 - the expected side: Kickstart 3.1, A1200 configuration (68020) of
   Amiberry; the same binary, output to a file

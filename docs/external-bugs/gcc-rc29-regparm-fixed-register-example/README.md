@@ -1,4 +1,4 @@
-# gcc 16.2-rc28: `-mregparm=4` passes an argument in the fixed register a3
+# gcc 16.2-rc29: `-mregparm=4` passes an argument in the fixed register a3
 
 `regparm.c` has one function, `g`, which calls `f` with four pointers and
 then reads the global register variable `keep` (a3).
@@ -23,4 +23,4 @@ goes to another register (`d0`, as `-mregparm=3` does) or to the stack.
 
 With `-mregparm=3` the same file gives `move.l a0,d0` / `addq.l #3,d0`
 for the fourth argument and leaves a3 alone. The analysis is in
-`../gcc-rc28-regparm-fixed-register.md`.
+`../gcc-rc29-regparm-fixed-register.md`.

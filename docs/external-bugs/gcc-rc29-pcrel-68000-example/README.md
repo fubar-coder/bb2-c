@@ -1,4 +1,4 @@
-# gcc 16.2-rc28: `-mpcrel` on the 68000 has no `jsr f(pc)` and no `d8(PC,Xn)`
+# gcc 16.2-rc29: `-mpcrel` on the 68000 has no `jsr f(pc)` and no `d8(PC,Xn)`
 
 `pcrel.c` has three small functions `a`, `b`, `c` and `sw`, which calls
 them from a `switch` with a jump table.
@@ -38,4 +38,4 @@ The register-starved case that follows from it is `spill.c`:
     spill.c:9:1: error: unable to find a register to spill
 
 (without `-mpcrel`, with `-mregparm=2`, or without the `-ffixed` options it compiles). The cycle counts
-and the analysis are in `../gcc-rc28-pcrel-68000.md`.
+and the analysis are in `../gcc-rc29-pcrel-68000.md`.

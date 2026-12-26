@@ -84,7 +84,7 @@ void edstub_strcat(char *d, const char *s, ULONG max)
     edstub_strcpy(d + n, s, max > n ? max - n : 0);
 }
 
-/* u / 10 without libgcc (no __udivsi3 in a -nostdlib build) */
+/* u / 10 without libgcc (no @__udivmodsi4 in a -nostdlib build) */
 ULONG edstub_udiv10(ULONG u, ULONG *rem)
 {
     ULONG q = 0, r = 0;

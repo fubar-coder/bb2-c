@@ -27,7 +27,7 @@ branch.
 
 - volamos 0.27.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys spcmp`
-- the program built with m68k-amigaos-gcc 16.2-rc28
+- the program built with m68k-amigaos-gcc 16.2-rc29
   (`m68k-amigaos-gcc -noixemul -m68000 -O1 -o spcmp spcmp.c`)
 
 ## Reproduction

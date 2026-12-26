@@ -40,10 +40,10 @@ if(NOT AMIGAOS)
 	message(FATAL_ERROR "Wrong toolchain file ${CMAKE_TOOLCHAIN_FILE}: only AmigaOS (cmake/m68k-amigaos.cmake)")
 endif()
 
-# m68k-amigaos-gcc 16.2-rc28 or later, by what the build relies on
-# (cmake/check-toolchain.cmake: __saveds, the NDK's inline varargs wrappers,
-# no identical code folding of an __entrypoint routine, __far on an object
-# of a struct type defined before)
+# m68k-amigaos-gcc 16.2-rc29 or later by its --version, then what the
+# build relies on (cmake/check-toolchain.cmake: __saveds, the NDK's inline
+# varargs wrappers, no identical code folding of an __entrypoint routine,
+# __far on an object of a struct type defined before)
 include(cmake/check-toolchain.cmake)
 amiga_check_toolchain(${CMAKE_C_COMPILER} ${PROJECT_SOURCE_DIR}/cmake/toolchain)
 
@@ -188,6 +188,32 @@ add_test(NAME toolchain_far_near_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
 set_tests_properties(toolchain_far_near_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "does[ \n]+not[ \n]+put[ \n]+it[ \n]+into[ \n]+\\.bssfar")  # CMake wraps long messages
+# the version check on a given first line of --version, by SemVer
+# precedence against 16.2.0-rc.29: refused an older rc (rc3 too: the rc
+# compares as a number), an earlier core even with a higher rc (16.1-rc40)
+# and a line in another form (bebbo's gcc 6); accepted rc29, a later rc
+# (rc100), the final 16.2, a later patch (16.2.1), a pre-release of a later
+# core (16.3-rc1) and a later major (17.0)
+foreach(v rc28_broken:16.2-rc28 rc3_broken:16.2-rc3 16_1_rc40_broken:16.1-rc40
+		rc29:16.2-rc29 rc100:16.2-rc100 final:16.2 16_2_1:16.2.1 16_3_rc1:16.3-rc1
+		17_0:17.0)
+	string(REPLACE ":" ";" v "${v}")
+	list(GET v 0 t)
+	list(GET v 1 version)
+	add_test(NAME toolchain_version_${t} COMMAND ${CMAKE_COMMAND} -DCHECK=version
+		"-DVERSION_LINE=m68k-amigaos-gcc (AmigaDev ${version}) 16.2.1b 20261010182711"
+		-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+	if(t MATCHES "_broken$")
+		string(REPLACE "." "\\." version "${version}")
+		set_tests_properties(toolchain_version_${t} PROPERTIES
+			PASS_REGULAR_EXPRESSION "the[ \n]+compiler[ \n]+is[ \n]+${version}[ \n]+\\(--version:[^)]*\\)[^)]*\\);[ \n]+m68k-amigaos-gcc[ \n]+16\\.2-rc29[ \n]+or[ \n]+later[ \n]+is[ \n]+needed")  # CMake wraps long messages
+	endif()
+endforeach()
+add_test(NAME toolchain_version_format_broken COMMAND ${CMAKE_COMMAND} -DCHECK=version
+	"-DVERSION_LINE=m68k-amigaos-gcc (GCC) 6.5.0b 221002201010"
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+set_tests_properties(toolchain_version_format_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "is[ \n]+not[ \n]+in[ \n]+the[ \n]+form[^\"]*\"m68k-amigaos-gcc[ \n]+\\(GCC\\)[ \n]+6\\.5\\.0b[ \n]+221002201010\"\\);[ \n]+m68k-amigaos-gcc[ \n]+16\\.2-rc29[ \n]+or[ \n]+later[ \n]+is[ \n]+needed")  # CMake wraps long messages
 
 # ccache and #embed (cmake/ccache.cmake): with this build's compiler
 # launcher, a changed embedded file gives a new object, never a cache hit

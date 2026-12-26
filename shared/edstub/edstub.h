@@ -471,7 +471,7 @@ int edstub_prefix(const char *s, const char *pre);
 void edstub_strcpy(char *d, const char *s, ULONG max);
 /** @brief Append s to d; max is the size of all of d (as edstub_strcpy). */
 void edstub_strcat(char *d, const char *s, ULONG max);
-/** @brief u / 10 without libgcc (no __udivsi3 in a -nostdlib build); the
+/** @brief u / 10 without libgcc (no @__udivmodsi4 in a -nostdlib build); the
  *         remainder to *rem. */
 ULONG edstub_udiv10(ULONG u, ULONG *rem);
 /** @} */

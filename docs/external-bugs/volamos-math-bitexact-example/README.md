@@ -4,7 +4,7 @@
 and of the `mathffp` functions over 24 FFP words, every ordered pair for
 the binary ones (`F` lines `op D1 D0 = D0`).
 
-    export PATH=/opt/m68k-amigaos-gcc-16.2-rc28/bin:$PATH
+    export PATH=/opt/m68k-amigaos-gcc-16.2-rc29/bin:$PATH
     m68k-amigaos-gcc -noixemul -m68000 -O1 -o ffp ffp.c
     volamos --no-config --volumes-dir sys ffp > volamos.txt
     # on Kickstart 3.1:  TEST:ffp >TEST:out.txt   (amiga_run --machine a1200)
