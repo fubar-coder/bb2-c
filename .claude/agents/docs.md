@@ -32,5 +32,7 @@ README.md only where the brief or your task needs it):
 * GitHub: draft issue texts into files and report them; the coordinator
   files, edits and closes issues.
 * Git: one topic per commit, stage only its files, trailer
-  `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; no push.
+  `Co-Authored-By: Claude MODEL <noreply@anthropic.com>` with the model
+  you actually run on (as the attribution lines of your session name it),
+  and the `Claude-Session` line if the session gives one; no push.
 * Report back: files changed, commits, open points.

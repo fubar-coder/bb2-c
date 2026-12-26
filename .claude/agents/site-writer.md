@@ -134,6 +134,8 @@ Every change is built and looked at before you commit it:
   #975.
 * Git: one topic per commit (one chapter, or one site-wide change),
   stage only its files. Trailer
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. No push.
+  `Co-Authored-By: Claude MODEL <noreply@anthropic.com>` with the model
+  you actually run on (as the attribution lines of your session name it),
+  and the `Claude-Session` line if the session gives one. No push.
 * Report back: pages written or changed, commits, the screenshots you
   checked (full paths), facts you could not verify, open points.

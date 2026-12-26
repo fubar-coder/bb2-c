@@ -55,8 +55,10 @@ README.md only where the brief or your task needs it):
 * Acceptance: build without warnings, `ctest --preset host`, the tests
   you touched, results of the programs unchanged.
 * Git: one topic per commit, stage only its files, English texts,
-  trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; no
-  push; do not edit GitHub issues.
+  trailer `Co-Authored-By: Claude MODEL <noreply@anthropic.com>` with the
+  model you actually run on (as the attribution lines of your session name
+  it), and the `Claude-Session` line if the session gives one; no push; do
+  not edit GitHub issues.
 * Worktree data: symlink the main checkout's ignored data
   (`archive/cd`, `archive/aminet`, `archive/amiblitz3`, `archive/bernd`,
   `.cache`, the files of `amiga-emulation/`) into the worktree; never
