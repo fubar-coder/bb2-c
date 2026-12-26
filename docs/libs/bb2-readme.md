@@ -349,12 +349,13 @@ calls it for every conversion of a 48.16 value to a Float
 ([../blitz2/expression-types.md](../blitz2/expression-types.md)).
 
 gosublib (`libs/gosublib/gosublib.c`, system library 64020 with the
-tokens `$D700`-`$D703`) is joined into the same BigLib
+tokens `$D700`-`$D701`) is joined into the same BigLib
 (`compilerlib.big`; `libs/compilerlib/CMakeLists.txt`) and so embedded and
 linked like compilerlib, whatever library set a compile loads. It holds
-Return and Pop Gosub of a program compiled with runtime error checking,
-each with an entry for the `RunErrsOff` sections, which leave out the
-check ([../blitz2/call-frames.md](../blitz2/call-frames.md), #1439).
+the checked Return and Pop Gosub of a program compiled with runtime error
+checking; in the `RunErrsOff` sections, which leave out the check, the
+compiler emits them inline
+([../blitz2/call-frames.md](../blitz2/call-frames.md), #1439).
 runerrlib's `retchk` (`$C305`) stays for the contract of the original's
 library; the port's compiler no longer calls it.
 

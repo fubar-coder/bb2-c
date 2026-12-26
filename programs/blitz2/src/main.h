@@ -138,8 +138,8 @@
 #define lqdiv       0xd602     /* trunc(l/q) */
 /* the port's (#1439): gosublib, library 64020, embedded with compilerlib
    (libs/gosublib) */
-#define gosubret    0xd700     /* Return; +1 without the check */
-#define gosubpop    0xd702     /* Pop Gosub; +1 without the check */
+#define gosubret    0xd700     /* Return, checked */
+#define gosubpop    0xd701     /* Pop Gosub, checked */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

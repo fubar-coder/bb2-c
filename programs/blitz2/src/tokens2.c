@@ -251,14 +251,21 @@ static void funcret(UWORD c)
     eos_(c);
 }
 
-/* blitz2.s:13477 doreturn.  DIFF (#1439): gosublib's routines, not
-   runerrlib's retchk */
+/* blitz2.s:13477 doreturn.  DIFF (#1439): with runtime error checking the
+   entry of the Gosub leaves the list (head at -4(a4)), checked by
+   gosublib's gosubret (not runerrlib's retchk), which returns to the RTS
+   behind its jsr; behind RunErrsOff inline */
 void doreturn(UWORD c)
 {
     (void)c;
     if (chklayout) {
-        tokejsr(debugga ? gosubret : gosubret + 1);
-        return;
+        if (debugga)
+            tokejsr(gosubret);
+        else {
+            pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
+            pokewd(0xfffc);
+            pokewd(0x2e9f);             /* move.l (sp)+,(sp) */
+        }
     }
     normret();
 }

@@ -211,13 +211,20 @@ void dowbstartup(UWORD c)
 }
 
 /* blitz2.s:3403 popreturn - Pop Gosub.  DIFF (#1439): with runtime error
-   checking gosublib's routine takes the entry out of the list of Gosubs
-   (the asm compares "gS" here and calls retchk for the error) */
+   checking the entry leaves the list of Gosubs, checked by gosublib's
+   gosubpop, behind RunErrsOff inline (the asm compares "gS" here and
+   calls retchk for the error) */
 void popreturn(void)
 {
-    if (chklayout)
-        tokejsr(DEBUGGA ? gosubpop : gosubpop + 1);
-    else
+    if (chklayout) {
+        if (DEBUGGA)
+            tokejsr(gosubpop);
+        else {
+            pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
+            pokewd(0xfffc);
+            pokewd(0x508f);             /* addq.l #8,sp */
+        }
+    } else
         pokewd(*sfix);
     getchar3();
 }
