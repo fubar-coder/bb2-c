@@ -1,4 +1,4 @@
-# volamos 0.27.0: `SPCmp` condition codes
+# volamos 0.28.0: `SPCmp` condition codes
 
 `spcmp.c` calls `mathffp.library/SPCmp` for seven pairs of FFP numbers and
 prints the value in D0 and the condition codes right after the call.
@@ -8,5 +8,5 @@ prints the value in D0 and the condition codes right after the call.
     volamos --no-config --volumes-dir sys spcmp
 
 `rom.txt`: Kickstart 3.1 (`amiga_run --machine a1200`, `TEST:spcmp`),
-expected. `volamos.txt`: volamos 0.27.0. The report is
+expected. `volamos.txt`: volamos 0.28.0. The report is
 `../volamos-spcmp-flags.md`.

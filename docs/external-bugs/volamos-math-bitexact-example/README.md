@@ -1,4 +1,4 @@
-# volamos 0.27.0: FFP results differ from the ROM's
+# volamos 0.28.0: FFP results differ from the ROM's
 
 `ffp.c` prints raw FFP words of the `mathtrans` functions (`T` lines)
 and of the `mathffp` functions over 24 FFP words, every ordered pair for
