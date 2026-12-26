@@ -1,4 +1,4 @@
-# volamos 0.27.0: `exec.library/SuperState` and `UserState` are not implemented (report)
+# volamos 0.28.0: `exec.library/SuperState` and `UserState` are not implemented (report)
 
 Draft, not posted. To be posted at https://github.com/sidick/volamos by the
 maintainer of this repository; the issue would carry `super.c` of the
@@ -26,7 +26,7 @@ change between the two modes.
 
 ## Environment
 
-- volamos 0.27.0, Linux x86-64
+- volamos 0.28.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys --cpu 68000 super` (also
   68010, 68020, 68030, 68040 and 68060)
 - the program built with m68k-amigaos-gcc 16.2-rc29

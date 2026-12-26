@@ -1,4 +1,4 @@
-# volamos 0.27.0: `mathtrans.library` and `mathffp.library` results differ from the ROM's in the last bits (report)
+# volamos 0.28.0: `mathtrans.library` and `mathffp.library` results differ from the ROM's in the last bits (report)
 
 Draft, not posted. To be posted at https://github.com/sidick/volamos by the
 maintainer of this repository; the issue would carry `ffp.c` of the
@@ -32,7 +32,7 @@ of its native handlers).
 
 ## Environment
 
-- volamos 0.27.0, Linux x86-64
+- volamos 0.28.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys ffp > volamos.txt`
 - the program built with m68k-amigaos-gcc 16.2-rc29
   (`m68k-amigaos-gcc -noixemul -m68000 -O1 -o ffp ffp.c`)
