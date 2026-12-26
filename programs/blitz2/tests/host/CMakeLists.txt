@@ -88,22 +88,6 @@ own_warnings(test_exprtyping)
 set_target_properties(test_exprtyping PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_exprtyping COMMAND test_exprtyping)
 
-#   div64    the 64-bit division (src/div64.c, in place of libgcc's
-#            __divdi3, __udivdi3, __moddi3, __umoddi3) against the host's
-#            native arithmetic: edge values, every bit length, random pairs.
-add_library(blitz2_div64_host STATIC ${BLITZ2_SRC}/div64.c)
-set_target_properties(blitz2_div64_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
-target_compile_options(blitz2_div64_host PRIVATE -Wall -Wextra -pedantic)
-own_warnings(blitz2_div64_host)
-target_include_directories(blitz2_div64_host PUBLIC ${BLITZ2_SRC})
-
-add_executable(test_div64 test_div64.cpp)
-target_link_libraries(test_div64 PRIVATE blitz2_div64_host snitch::snitch)
-target_compile_options(test_div64 PRIVATE -Wall -Wextra)
-own_warnings(test_div64)
-set_target_properties(test_div64 PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-add_test(NAME blitz2_div64 COMMAND test_div64)
-
 #   libhdr   the header of a library (src/libhdr.c, change acidlibs-on-
 #            demand, design D4 and D5): the walk, the compaction without
 #            help texts, the help lookup.  Here a synthetic library and its

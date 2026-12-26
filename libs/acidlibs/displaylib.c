@@ -345,7 +345,7 @@ static inline ULONG mulu16(UWORD a, UWORD b)
 #define EP_CALL(cfunc) "___blitz_epcall_" #cfunc ":\n   jsr     _" #cfunc "\n"
 
 /* keeps GCC from replacing a strided pointer walk by a multiplication
-   (__mulsi3, no libgcc in libraries) */
+   (@__mulsi3, no libgcc in libraries) */
 #define OPAQUE(x) __asm__("" : "+r"(x))
 
 /* a branch to an error routine (never returns): a call of the

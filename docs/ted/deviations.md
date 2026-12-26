@@ -109,7 +109,7 @@ of the Amiga version and are not deviations.
 
 | Location | up to 2b | now (Amiga) | Host |
 |---|---|---|---|
-| `divu` (all 11 `divu` of ted.s; `divu_w`, `tabrem`, `showvprop`/`showhprop`, file requester `fq_divu_w`) | C division; by 0 like overflow, otherwise `__udivsi3`/`__umodsi3` from libnix20 (need `UtilityBase` → crash at every spot) | `divu_w` in src/glue.c = the instruction `divu.w` itself (overflow: V, registers unchanged; by 0: trap 5 as in the original); `ted` is linked with libnix13 and libgcc (`cmake/checklink-ks13.cmake`, run for every program after its link), whose helpers need no `UtilityBase` | C version, abort at 0 (O3) |
+| `divu` (all 11 `divu` of ted.s; `divu_w`, `tabrem`, `showvprop`/`showhprop`, file requester `fq_divu_w`) | C division; by 0 like overflow, otherwise libnix20's division helper (needs `UtilityBase` → crash at every spot) | `divu_w` in src/glue.c = the instruction `divu.w` itself (overflow: V, registers unchanged; by 0: trap 5 as in the original); `ted` is linked with libnix13 and libgcc (`cmake/checklink-ks13.cmake`, run for every program after its link), whose helpers need no `UtilityBase` | C version, abort at 0 (O3) |
 | `freeall` more rounds than lines | abort | reads the "item" at 0, `FreeMem(0, …)`, continues | guard check |
 | `freeupa5` `.first` with an inconsistent list | no write access | `clr.l 4` (overwrites the ExecBase pointer, like the original) | guard check |
 | `chmap_scrolldown` | reading before chmap was dropped | reads the bytes before chmap like the blit | guard check |

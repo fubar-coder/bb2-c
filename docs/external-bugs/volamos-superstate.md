@@ -29,7 +29,7 @@ change between the two modes.
 - volamos 0.27.0, Linux x86-64
 - `volamos --no-config --volumes-dir sys --cpu 68000 super` (also
   68010, 68020, 68030, 68040 and 68060)
-- the program built with m68k-amigaos-gcc 16.2-rc28
+- the program built with m68k-amigaos-gcc 16.2-rc29
   (`m68k-amigaos-gcc -noixemul -m68000 -O1 -o super super.c`)
 
 ## Reproduction

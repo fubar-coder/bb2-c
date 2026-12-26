@@ -32,7 +32,7 @@ void defs_tobytes(UBYTE *b, const struct defblock *d);
    (remainder << 16) | quotient; quotient > $FFFF -> dividend unchanged
    (V=1).  divisor = 0: the 68000 zero divide trap.  Amiga: defined in
    src/glue.c as the real DIVU.W instruction (exact semantics incl. the
-   trap; no libgcc/libnix division - their __udivsi3 needs UtilityBase).
+   trap; a C division calls a helper, @__udivmodsi4).
    Host: plain C in fileio.c, aborts with a message on divisor = 0
    (decision O3).  Every DIVU
    of ted.s goes through this function. */

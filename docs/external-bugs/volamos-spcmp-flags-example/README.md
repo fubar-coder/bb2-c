@@ -3,7 +3,7 @@
 `spcmp.c` calls `mathffp.library/SPCmp` for seven pairs of FFP numbers and
 prints the value in D0 and the condition codes right after the call.
 
-    export PATH=/opt/m68k-amigaos-gcc-16.2-rc28/bin:$PATH
+    export PATH=/opt/m68k-amigaos-gcc-16.2-rc29/bin:$PATH
     m68k-amigaos-gcc -noixemul -m68000 -O1 -o spcmp spcmp.c
     volamos --no-config --volumes-dir sys spcmp
 

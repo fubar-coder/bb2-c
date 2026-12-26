@@ -92,7 +92,7 @@ ndk_shadow_headers(${BLITZLIB_NDK_INLINE} ${BLITZLIB_NDK_LIST} ${BLITZLIB_NDK_SA
 	${BLITZLIB_NDK_SHADOW})
 
 # the optimisation profiles of blitz_library(OPTIMIZE ...); every profile
-# optimises, also in Debug builds: -O0 would call libgcc (__mulsi3 ...)
+# optimises, also in Debug builds: -O0 would call libgcc (@__mulsi3 ...)
 # - size: -Os, the default; blitz2 copies a whole library into every
 #   program that uses it, so its size counts in every executable.
 #   -freorder-blocks-algorithm=simple: at -Os on AmigaOS GCC lays out
@@ -107,7 +107,7 @@ ndk_shadow_headers(${BLITZLIB_NDK_INLINE} ${BLITZLIB_NDK_LIST} ${BLITZLIB_NDK_SA
 # - speed: -O2 for the compute libraries whose loops -Os makes slow (a
 #   byte copy loop of about 50 instead of 22 cycles on the 68000).
 #   -fno-tree-scev-cprop: the final value replacement of -O2 turns a sum
-#   over a loop into a 32-bit multiply, a libgcc call (__mulsi3) on the
+#   over a loop into a 32-bit multiply, a libgcc call (@__mulsi3) on the
 #   68000; -fno-inline-small-functions -fno-inline-functions: inlining
 #   is most of -O2's growth and little of its gain (static inline
 #   functions are still inlined)
@@ -123,10 +123,10 @@ set(BLITZLIB_OPTIMIZE_speed -O2 -fno-tree-scev-cprop
 # and faster than the stack).  The Blitz calling convention stays: the
 # entries, init/finit, the error checks, tokejsr/ALibJsr and the
 # __entrypoint routines have BL_REG on every parameter (or none), which
-# wins over regparm; NDK calls go through the inline headers, libgcc's
-# calls keep the stack.  Not more than 2: with 4 the fourth pointer goes
-# to a3, the Blitz string pointer (-ffixed-a3 does not keep the compiler
-# from it)
+# wins over regparm; NDK calls go through the inline headers (and a
+# library calls no libgcc helper).  Not more than 2: with 4 the fourth
+# pointer goes to a3, the Blitz string pointer (-ffixed-a3 does not keep
+# the compiler from it)
 set(BLITZLIB_OPTIONS_BEFORE
 	-fomit-frame-pointer
 	-mregparm=2

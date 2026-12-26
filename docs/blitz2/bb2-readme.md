@@ -32,9 +32,7 @@ build checks the size (`docs/development.md`, "the a4 areas"). Release
 builds are linked without symbols.
 The C code is linked with link-time optimisation (`-flto`, option
 `BLITZ2_LTO`, on by default, off in the coverage configuration
-`amiga-cov`); `glue*.c` and `src/div64.c` are compiled without it (the
-entry stubs, and the 64-bit division routines gcc calls only after LTO
-has resolved the symbols).
+`amiga-cov`); `glue*.c` is compiled without it (the entry stubs).
 Size: 96 KB instead of 127 KB (original 2.10: 86 KB); CD reference run and
 test corpus unchanged afterwards.
 

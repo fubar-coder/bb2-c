@@ -9,12 +9,13 @@
 # The original blitz2 runs on Kickstart 1.3.  The port starts with the libnix
 # startup code, which opens every library whose base a linked member
 # references (__initlibraries) and stops if one fails to open.  libnix20's
-# members (the driver's default) need Kickstart 2.0: __udivsi3/__mulsi3 ...
-# call utility.library, __nocommandline calls AllocVec, SelectInput ...
-# These programs are therefore linked with libnix13 (the same helpers with
-# 1.x calls only) and libgcc (the multiply and divide helpers) in front of
-# libnix20.  The check reads the map's "Archive member included" section and
-# fails on
+# members (the driver's default) need Kickstart 2.0: its multiply and divide
+# helpers (@__mulsi3, @__udivmodsi4, @__divmodsi4) call utility.library,
+# __nocommandline calls AllocVec, SelectInput ...  These programs are
+# therefore linked with libnix13 (those members with 1.x calls only; it has
+# no multiply and divide helpers) and libgcc (the multiply and divide
+# helpers, plain 68000 code) in front of libnix20.  The check reads the
+# map's "Archive member included" section and fails on
 #   - any member of libnix20.a,
 #   - any library base stub (libstubs.a) of a library that Kickstart 1.3 does
 #     not have (allowed_stubs),

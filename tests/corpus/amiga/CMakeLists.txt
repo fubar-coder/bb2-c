@@ -88,7 +88,7 @@ foreach(t reqtrap rcput flushlibs reqtrapdirect patchflagstest)
 	# libnix13 in front of the default libnix20: what it has comes from it
 	# (-mcrt=nix13 would select it alone, but cannot go with -noixemul of
 	# the toolchain's flags); libgcc too, so that the multiply and divide
-	# helpers (__mulsi3, __divsi3 ...) are libgcc's 68000 code and not
+	# helpers (@__mulsi3, @__udivmodsi4 ...) are libgcc's 68000 code and not
 	# libnix20's utility.library calls
 	target_link_libraries(${t} PRIVATE nix13 gcc)
 	# checked after every link like blitz2: no libnix20 member, no base of a
