@@ -1,9 +1,7 @@
 # utillib-taskname-a6.test.bas: the second SystemDate of the original goes
-# through exec's base and halts the machine
+# through exec's base; the machine halts or crashes
 fixed-orig = 1060
 
-[deviations."libs=cd"]
-session = "== halt"
-rc = "not exists"
-"end.case" = "not exists"
-"end.run" = "not exists"
+[ends."libs=cd"]
+reason = "the second SystemDate of the original calls through exec's base instead of dos.library's (#1060): a jump through a wrong library base, so the end is not defined (seen: a halt, a crash)"
+abnormal = ["any"]
