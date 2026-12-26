@@ -4838,14 +4838,15 @@ static void procenter(struct expract *a)
 
 /* no asm counterpart; replaces blitz2.s:10550-10553 and 10564-10567
    afunction's makefjsr and bsr chkstak - the first part of the exit
-   action of the procedure call n: the jsr (the old regat back:
-   afunction) */
+   action of the procedure call n: the stack check and the jsr (the old
+   regat back: afunction) */
 static void procexit(struct expract *a)
 {
     const struct proc *p = (const struct proc *)((struct exprnode *)a->p)->value;
 
-    if (p->nparams)
-        chkstak();
+    /* Fixed (#1449): the original calls chkstak only on the path with
+       parameters (.somepars), not for a Function without any */
+    chkstak();
     makefjsr(p->pc);                /* pc of function call */
 }
 
@@ -4901,19 +4902,16 @@ static UWORD afunction(UWORD oldtype, UWORD *type, UWORD namelen)
         sbaseuse();
     emitact(procenter, n, 0, 0);
     n->reg = (UBYTE)regat;          /* .somepars: old regat */
-    if (p->nparams)
+    if (p->nparams) {
         regat = 0;
-    if (!p->nparams) {
-        emitact(procexit, n, 0, 0);
-        regat = n->reg;
-        c = getchar3();
-    } else {
         c = fetchprocps(p);         /* pointer to var desc */
-        if ((debugga & 0xff00) && !makeexec)   /* chkstak */
-            tokuse(stchk);
-        emitact(procexit, n, 0, 0);
-        regat = n->reg;
     }
+    if ((debugga & 0xff00) && !makeexec)   /* chkstak (procexit; #1449) */
+        tokuse(stchk);
+    emitact(procexit, n, 0, 0);
+    regat = n->reg;
+    if (!p->nparams)
+        c = getchar3();
     if (c != '}')                   /* .nopars */
         syntaxerr();
     emitact(procresult, n, 0, 0);

@@ -1,0 +1,17 @@
+# compiler-func-noparam-stackchk.test.bas: the job line runs the recursion
+# (compiler-func-noparam-stackchk.test/recurse.bas, data source
+# @DATA:recurse.bas@) from the editor with runtime error checking and the
+# scripted debugger module (without a script); then the driver runs from
+# the editor and reads the module's log
+fixed-orig = 1449
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+jobline = ["run=recurse|@DATA:recurse.bas@|RAM:recurse.con"]
+
+[data]
+"recurse.bas" = "basic-compile"
+
+[ends."compiler=orig195"]
+reason = "the original recurses below the lower end of the stack (#1449): memory corruption, so the end is not defined (seen: a crash, Guru 3)"
+abnormal = ["any"]
