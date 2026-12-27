@@ -197,12 +197,12 @@ Pop For and Goto. The same code differs by up to 3 cycles with its place in
 the program (`longcc`, `longvv`), so a gain below that is none. The type and
 the direction decide today, not whether the values are constant.
 
-**debuglib in group 3 (open).** When a line of EVL or EXC ends with a
+**debuglib (task 3.5).** When a line of EVL or EXC ends with a
 runtime error, `direrr` takes the Gosubs of the line out of the list at
 `-4(a4)` of the stopped frame (#1445). A subroutine the line calls can have a
 For loop open at that moment, so once loops make entries (task 3.1) the list
 at `-8(a4)` needs the same; otherwise the program's next Next raises "Next
-without For". debuglib is not in the proposal's Impact.
+without For".
 
 **Results of task 1.2:** [prev-intended-1.2.md](prev-intended-1.2.md).
 

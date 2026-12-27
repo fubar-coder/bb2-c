@@ -63,7 +63,8 @@ the entries of 2026-12-27:
 **Results** (rule 3): every executable with a For changes, with and without
 runtime error checking, and every executable compiled with runtime error
 checking (the frame grows by a long). runerrlib changes (the end after
-Ctrl-C reads the frame), and with it `acidlibs`. The output of the programs
+Ctrl-C reads the frame) and debuglib (a failed EVL or EXC line), and with
+them `acidlibs`. The output of the programs
 stays the same.
 
 ## Capabilities
@@ -86,7 +87,9 @@ stays the same.
 - `programs/blitz2/src`: `tokens2.c` (For, Next, Goto, On..Goto, procedures),
   `stmts.c` (Pop For, SetErr, SetInt), `libcall.c` and `compile.c` (the root
   frame, the end), the loop templates in `main.c`, the labels.
-- `libs/gosublib` (the check), `libs/acidlibs/runerrlib.c` (`ctrlcend`).
+- `libs/gosublib` (the check), `libs/acidlibs/runerrlib.c` (`ctrlcend`),
+  `libs/acidlibs/debuglib.c` (`direrr`: the loops of an EVL or EXC line that
+  ends with a runtime error leave the list).
 - Tests, perf benches, `docs/blitz2`, the site.
 - Overlap: `string-direct-paths` (not started) edits `dolet2`, which For
   calls for its start value.

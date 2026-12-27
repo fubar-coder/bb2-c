@@ -61,3 +61,14 @@ no list of Gosubs or of open For loops.
 #### Scenario: Comparison with the previous commit
 - **WHEN** the sources of the prev comparison that contain no For are compiled without runtime error checking by both compilers
 - **THEN** every executable is byte-identical
+
+## ADDED Requirements
+
+### Requirement: A failed debugger line leaves the lists as they were
+When a line entered in the debugger ends with a runtime error, the lists of
+Gosubs and of open For loops of the stopped program SHALL be as they were
+before the line.
+
+#### Scenario: An error in a loop
+- **WHEN** a program is stopped inside a For loop, and a line given to EVL or EXC calls code of the program that raises a runtime error inside a For loop
+- **THEN** the program goes on, and its own loop makes the right number of passes without an error

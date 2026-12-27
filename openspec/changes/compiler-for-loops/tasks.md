@@ -22,7 +22,8 @@ this directory).
 - [ ] 3.2 SetErr and SetInt with open loops. Verify: "An error in a loop" and "Loops in both" pass.
 - [ ] 3.3 Return and Pop Gosub in an open loop. Verify: `return_open_for` in `frames-gosub` passes unchanged, also for a constant loop.
 - [ ] 3.4 The debugger: OVR on a For (U1). Verify: `tests/debugger/scripts/flow.drv` passes unchanged; if that needs extra work, OVR may stop in the body (the user: not required if it is too complicated), and the spec `editor/debugger`, `flow.drv` and the debugger's docs are amended.
-- [ ] 3.5 `docs/blitz2/call-frames.md`, `deviations.md` and `extensions.md`. Verify: review; current state only.
+- [ ] 3.5 debuglib: when a line of EVL or EXC ends with a runtime error, `direrr` takes its open loops out of the list, as it does its Gosubs (#1445). Verify: a debugger session in which the line calls a Function or a subroutine that fails inside a For, while the program is stopped inside a loop of its own; the program's next Next runs without an error. It fails without the change.
+- [ ] 3.6 `docs/blitz2/call-frames.md`, `deviations.md` and `extensions.md`. Verify: review; current state only.
 
 ## 4. Jumps
 
