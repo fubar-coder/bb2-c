@@ -349,15 +349,16 @@ calls it for every conversion of a 48.16 value to a Float
 ([../blitz2/expression-types.md](../blitz2/expression-types.md)).
 
 gosublib (`libs/gosublib/gosublib.c`, system library 64020 with the
-tokens `$D700`-`$D701`) is joined into the same BigLib
+tokens `$D700`-`$D702`) is joined into the same BigLib
 (`compilerlib.big`; `libs/compilerlib/CMakeLists.txt`) and so embedded and
 linked like compilerlib, whatever library set a compile loads. It holds
 the checked Return and Pop Gosub of a program compiled with runtime error
-checking; in the `RunErrsOff` sections, which leave out the check, the
-compiler emits them inline
-([../blitz2/call-frames.md](../blitz2/call-frames.md), #1439).
-runerrlib's `retchk` (`$C305`) stays for the contract of the original's
-library; the port's compiler no longer calls it.
+checking and the check of its Next and Pop For; in the `RunErrsOff`
+sections, which leave out the checks, the compiler emits Return and Pop
+Gosub inline ([../blitz2/call-frames.md](../blitz2/call-frames.md), #1439,
+#1440). runerrlib's `retchk`, `nextchkw` and `nextchkl` (`$C305`-`$C307`)
+stay for the contract of the original's library; the port's compiler does
+not call them.
 
 Like every library it is copied into a program only when the program
 uses one of its routines, and then whole (2682 bytes, 2702 with runtime

@@ -939,7 +939,7 @@ static BOOL findlolib(UWORD *libnum, struct blitzlib **found)
    `link a4,#-8` with a4 = 0 in front of the program's code would make it:
    (a4) 0, the mark of the topmost frame, 4(a4) the program's return address,
    -4(a4) the head of the list of Gosubs, -8(a4) that of the list of open
-   For loops (#1440, always 0 for now).  It is emitted inside the init
+   For loops (#1440).  It is emitted inside the init
    subroutine, whose return address R is on top, and changes only a4 (the
    registers hold the start's values for later inits). */
 static void rootframe(void)

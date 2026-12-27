@@ -98,9 +98,11 @@ void freefwdfields(void);
 
 void dofor(UWORD c);        /* 14228 For var=a To b [Step c] */
 void donext(UWORD c);       /* 14130 Next [var[,var...]] */
-/* no asm counterpart (#1440): bytes the loop f has on the stack in a
-   program compiled without runtime error checking */
+/* no asm counterpart (#1440): bytes the values of the loop f have on the
+   stack, and the address of its entry in the list of open loops, below them,
+   into a2 */
 UWORD forsize(const struct fornode *f);
+BOOL forentry(const struct fornode *f, UWORD d);
 /* no asm counterpart (#1440): the loop the next Pop For removes (NULL:
    none left), and the end of a block, of its branch or of the code in it
    that can be reached, where the count of Pop For goes back to that of the
@@ -137,9 +139,7 @@ extern UWORD ongosubcode[];         /* 30 bytes */
 extern UWORD ongcode[];             /* 38 bytes, debug Gosub */
 #define gc3skip      (&ongcode[17])
 #define ongcodef     (&ongcode[19])
-extern UWORD forset[];      /* 14221 move #'fO',-(a7) */
 extern UWORD thebra[];      /* 14223 bra.w * */
-extern UWORD thebgt[];      /* 14336 bgt.w * */
 extern UWORD add1a2[];      /* 14508 addq #1,a2 */
 extern UWORD setles[];      /* 14654 move #0,d4 (only the opcode word used) */
 

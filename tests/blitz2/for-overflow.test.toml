@@ -1,0 +1,9 @@
+# for-overflow.test.bas: with runtime error checking and overflow checking, the
+# port and the original compiler
+runtime-errors = "on"
+overflow-check = "on"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]

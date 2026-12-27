@@ -1,0 +1,23 @@
+# for-entry.test.bas: an extension of the port (#1440), with runtime error
+# checking.  Next and Pop For ask whether their loop is the newest open one, the
+# original only whether a loop of the counter's size is on top of the stack: it
+# goes on with the values of another loop.
+extension = 1440
+runtime-errors = "on"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210,case=pop_of_another_loop"]
+"check.pop_of_another_loop.refused" = "== fail"
+
+[deviations."compiler=orig210,case=left_with_goto"]
+"check.left_with_goto.refused" = "== fail"
+
+[deviations."compiler=orig210,case=left_constant"]
+"check.leave_constant.passes" = "== fail"
+"check.leave_constant.passes.actual" = "== 5"
+"check.leave_constant.counter" = "== fail"
+"check.leave_constant.counter.actual" = "== 1"

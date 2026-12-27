@@ -257,6 +257,51 @@ End Function
   !CheckEq{t,101,"called"}
 !EndTestCase
 
+!TestCase{registers}                   ; a pointer in a register over the passes
+  n=3:e=9
+  Goto rg_go
+  Even
+.rg_data
+  Dc.l 5,6,7,8
+.rg_go
+  MOVEQ #11,d2:MOVEQ #17,d7
+  LEA rg_data(pc),a0:MOVE.l a0,a1:MOVE.l a0,a3
+  For i=1 To n
+    ADD.l (a0)+,d2
+    ADDQ.l #8,a1
+  Next
+  SUB.l a3,a0:SUB.l a3,a1
+  PutReg a0,r0
+  PutReg a1,r1
+  PutReg d2,r2
+  PutReg d7,r7
+  !CheckEq{r2,29,"d2"}
+  !CheckEq{r7,17,"d7"}
+  !CheckEq{r0,12,"a0"}
+  !CheckEq{r1,24,"a1"}
+!EndTestCase
+
+!TestCase{pop_for_registers}           ; Pop For keeps all of them
+  n=3
+  For i=1 To n
+    MOVEQ #1,d0:MOVEQ #2,d1:MOVE.l #3,a0:MOVE.l #4,a1:MOVE.l #5,a2
+    Pop For
+    MOVEM.l d0-d1/a0-a2,-(a7)
+    MOVE.l (a7)+,d2:PutReg d2,r0
+    MOVE.l (a7)+,d2:PutReg d2,r1
+    MOVE.l (a7)+,d2:PutReg d2,r2
+    MOVE.l (a7)+,d2:PutReg d2,r3
+    MOVE.l (a7)+,d2:PutReg d2,r4
+    Goto rp_out
+  Next
+.rp_out
+  !CheckEq{r0,1,"d0"}
+  !CheckEq{r1,2,"d1"}
+  !CheckEq{r2,3,"a0"}
+  !CheckEq{r3,4,"a1"}
+  !CheckEq{r4,5,"a2"}
+!EndTestCase
+
 !TestCase{setint_loops}                ; loops in the routine and the main program
   ic=0:ibad=0:c=0:e=40
   SetInt 5

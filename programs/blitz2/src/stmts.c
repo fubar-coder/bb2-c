@@ -229,37 +229,36 @@ void popreturn(void)
     getchar3();
 }
 
-/* blitz2.s:3446 popnext */
-void popnext(struct fornode *f)
+/* blitz2.s:3446 popnext.  DIFF (#1440): the check is gosublib's nextchk,
+   which compares the loop's entry (a2) with the newest one of the list; the
+   asm calls runerrlib's snxtchk, which looks for the word "fO".  keep: a2
+   stays as it is (Next loads it anyway) */
+void popnext(struct fornode *f, BOOL keep)
 {
-    UWORD chk;
-
-    if (DEBUGGA) {
-        chk = snxtchk;
-        if (f->vartype >= 3)
-            chk++;
-        tokejsr(chk);
-    }
+    if (!DEBUGGA)
+        return;
+    if (keep)
+        pokewd(*pusha2);
+    if (!forentry(f, keep ? 4 : 0))
+        pokewd(0x244f);         /* movea.l a7,a2 */
+    tokejsr(nextchk);
+    if (keep)
+        pokewd(*pulla2);
 }
 
-/* blitz2.s:3430 popnext3 - fix stack of a For.  DIFF (#1440): without
-   runtime error checking what the loop has on the stack (forsize) */
+/* blitz2.s:3430 popnext3 - fix stack of a For.  DIFF (#1440): what the loop
+   has on the stack (forsize), and with runtime error checking its entry
+   leaves the list */
 void popnext3(struct fornode *f)
 {
-    UWORD n;
+    UWORD n = forsize(f);
 
-    if (chklayout) {            /* DIFF (#1438): the "fO" is always there */
-        if (f->vartype < 3)
-            pokel(L_(nextfixw2));
-        else
-            pokel(L_(nextfixl2));
-        return;
-    }
-    n = forsize(f);
     if (n > 8)
         pokel(0x4fef0000UL | n);        /* lea n(a7),a7 */
     else if (n)
         pokewd(0x504f | (UWORD)((n & 7) << 9));     /* addq.w #n,a7 */
+    if (chklayout)
+        pokel(0x295ffff8UL);            /* move.l (a7)+,-8(a4) */
 }
 
 /* blitz2.s:3424 popnext2 - Pop For.  DIFF (#1440): of the innermost loop
@@ -271,7 +270,7 @@ void popnext2(void)
     if (!f)
         noforerr();
     getchar3();
-    popnext(f);
+    popnext(f, TRUE);
     popnext3(f);        /* falls through into popnext3 */
 }
 

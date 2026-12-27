@@ -81,7 +81,7 @@ void debugmode(void);
 void popreturn(void);                   /* Pop Gosub, ends with getchar3 */
 void popnext2(void);                    /* Pop For: uses firstfor */
 void popnext3(struct fornode *f);       /* emit stack drop of a For (donext 14211) */
-void popnext(struct fornode *f);        /* debug: snxtchk jsr (donext 14163) */
+void popnext(struct fornode *f, BOOL keep);     /* debug: the check of Next and Pop For */
 void popselect2(void);                  /* Pop Select: uses firstsel */
 void popselect(struct selnode *s);      /* drop a Select's stack (doendsel 13061) */
 

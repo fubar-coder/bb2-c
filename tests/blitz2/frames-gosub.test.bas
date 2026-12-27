@@ -282,3 +282,17 @@ End Statement
 .rf_go
   Gosub rf_sub
 !EndTestCase
+
+!TestCase{pop_gosub_open_for}
+  Goto pf_go
+.pf_sub
+  For i=1 To 3
+    !ExpectError{"Return without Gosub"}
+    Pop Gosub
+    Goto pf_end
+  Next
+  Return
+.pf_go
+  Gosub pf_sub
+.pf_end
+!EndTestCase

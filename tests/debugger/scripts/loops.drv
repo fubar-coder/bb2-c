@@ -1,0 +1,84 @@
+; For and Next in the debugger (loops.bas, #1440): a For whose end value raises
+; a runtime error runs again after EXC has put it right, and the loop around it
+; goes on; STP, OVR and SKP on For and Next.  EVL of b and k says what has run.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "For i=1 To q(j)+2"
+log "EXC j=1, RUN: the For again, both loops to their end"
+wgad 9
+win "Execute..."
+wstr 1 "j=1"
+wgad 1
+win "Blitz Debugger"
+wgad 6
+dbgtext "e=4"
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "704" ; @twin "705"
+log "OVR over a loop without a pass and over a constant one"
+wgad 3
+dbgtext "For k=5 To e"
+wgad 3
+dbgtext "For k=1 To 2"
+wgad 3
+dbgtext "For k=1 To e Step j"
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "744" ; @twin "745"
+log "STP into the loop, OVR on Next: the body again"
+wgad 2
+dbgtext "b=b+3"
+wgad 3
+wgad 3
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "747" ; @twin "748"
+wgad 10
+win "Evaluate..."
+wstr 1 "k"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2" ; @twin "6"
+log "SKP on the body and on Next, then behind the loop"
+wgad 4
+wgad 4
+dbgtext "For k=1 To 5"
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "747" ; @twin "748"
+wgad 10
+win "Evaluate..."
+wstr 1 "k"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2" ; @twin "6"
+log "SKP on a For: its Next finds no loop"
+wgad 4
+dbgtext "b=b+1000"
+wgad 2
+wgad 2
+dbgtext "Next without For"
+wclose
+timeout 60
+wait screen
+menu 0 9
+wait exit

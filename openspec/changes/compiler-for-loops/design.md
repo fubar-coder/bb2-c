@@ -53,9 +53,13 @@ head at `-8(a4)`; the local variables start 4 bytes lower.
 
 ```
   move.l -8(a4),-(a7)      the previous head
-  move.l a7,-8(a4)         the new head
-  <end value, step, address: S bytes, 0 to 12>
+  <address, end value, step: S bytes, 0 to 12>
+  lea S(a7),a2
+  move.l a2,-8(a4)         the new head
 ```
+
+The head is set when all values are on the stack (decision 7, "The head
+changes last").
 
 `Next` and `Pop For` test `a7 + S = -8(a4)`. The entry lies below the values
 and not on top of them, so that the test also covers S: a Pop For that the
@@ -316,6 +320,44 @@ the list, so the final values are known after it.
 
 **Results of task group 2:** [prev-intended-2.md](prev-intended-2.md).
 
+**The head changes last (task 3.1).** The entry is pushed behind the start
+value (`dolet2`), and it becomes the head behind the last value. With the
+head set at the push, a runtime error in the end value or the step would
+leave it on a dead entry: the debugger keeps the program stopped at the For,
+whose repetition (EXC that puts an index right, then RUN) starts with the
+stack pointer from before the statement. It would push the head onto its own
+address, an entry that leads to itself, and the Next of the loop around it
+would raise "Next without For" (`debugger_loops` fails in that way). SetErr
+restores the head anyway, and a Function that a value calls has a list of its
+own. The price is a `lea` once per loop with S over 0.
+
+**The registers of the check (task 3.1).** Next passes the entry's address in
+A2, which every loop of the original loads; the check runs in front of
+`forload`, so nothing of the loop is in a register yet. A0 and A1 stay free
+for assembler in the body that keeps a pointer from pass to pass (`for-leave`,
+case `registers`). Pop For of the original changes no register, so it saves A2
+around the check.
+
+**What the check sees now (task 3.1).** The original compares a word at a
+distance that depends on the counter's type only, so any open loop of that
+size passed. A program that leaves the inner loop with Goto and without Pop
+For, or runs through two Pop For that the compiler counts for one loop, and
+goes on into the outer loop gets "Next without For" when S differs
+(`for-entry`); the original went on with the inner loop's end and step. That
+is decision 2 of the design at work, not a new decision.
+
+**gosublib is linked whole (task 3.1).** With the check in gosublib an
+executable compiled with runtime error checking that has a Return or Pop Gosub
+and no For grows by the new routine and its text too.
+
+**Overflow checking (task 3.1).** With it, a constant end value or step that
+does not fit a Byte or Word counter must raise "OverFlow Error" at the For.
+Such a value is not taken as a constant (`forvalue`): it is pushed, and the
+conversion runs as before. One that fits is constant.
+
+**OVR (task 3.4, U1).** No extra work: the entry keeps the stack pointer of
+the body below that of the For, also for a constant loop.
+
 ## Risks / Trade-offs
 
 - [Every checked executable changes, which hides an unintended change in the
@@ -332,6 +374,4 @@ the list, so the final values are known after it.
 
 ## Open Questions
 
-- Whether OVR on a For runs through without extra work (U1), tested in task
-  3.4. If it needs more, it may stop in the body; then the spec
-  `editor/debugger` is amended.
+None.

@@ -1,0 +1,7 @@
+# for-list.test.bas: runtime error checking (the list of open For loops), the
+# port's libraries and the CD's (the check is in gosublib, which the compiler
+# embeds)
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]

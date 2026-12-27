@@ -2618,6 +2618,12 @@ program runs.
   called code does not go on (EVL of its counter), the program stays stopped
   where it was, EVL finds the main program's names only, and the `Return`
   of the stopped subroutine goes on behind its `Gosub`.
+* `debugger_loops` (#1440; `loops.bas`): a runtime error in the end value of a
+  `For` inside another loop, EXC that puts the index right, RUN: the `For`
+  runs again and both loops make their passes; OVR over a loop without a pass
+  and over a constant one, STP into a loop, OVR on its `Next` (the next pass),
+  SKP on the body and on `Next`, SKP on a `For` ("Next without For" at its
+  `Next`). EVL of a counter says what has run;
 * `debugger_panic`: !PANIC! removes a program that runs, twice, then another
   program (`panic2.bas`) is compiled over it and run again without a compile:
   nothing of the first debugger may be left (#1431; without the fix the

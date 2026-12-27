@@ -127,8 +127,9 @@ const char b2_version[5] = { '0' + blitz2version / 100, '.', '0' + blitz2version
 /* ================================================== objects (914-1254)
  * Some object codes for compile: copied into the generated program or
  * patched in place (see survey-01 D).  Bytes from the vasm listing,
- * verified against the shipped binary. */
-/* 548 bytes */
+ * verified against the shipped binary; the code of For and Next is written
+ * by tokens2.c (#1440). */
+/* 408 bytes */
 UWORD objects[] = {
     0xE148,                            /* +0   lslimm lsl #8,d0 */
     0x266D, 0x0000,                    /* +2   use move.l 0(a5),a3 */
@@ -168,146 +169,99 @@ UWORD objects[] = {
     0x2B5B, 0x0000,                    /* +98  dataletl move.l (a3)+,0(a5) */
     0x249B,                            /* +102 move.l (a3)+,(a2) */
     0x295B, 0x0000,                    /* +104 move.l (a3)+,0(a4) */
-    0x504F,                            /* +108 nextfixw addq #8,a7 */
-    0x4FEF, 0x000A,                    /* +110 nextfixw2 lea 10(a7),a7 */
-    0x4FEF, 0x000C,                    /* +114 nextfixl lea 12(a7),a7 */
-    0x4FEF, 0x000E,                    /* +118 nextfixl2 lea 14(a7),a7 */
-    0x246F, 0x0004,                    /* +122 move.l 4(a7),a2 */
-    0x3017,                            /* +126 move (a7),d0 */
-    0xD112,                            /* +128 add.b d0,(a2) */
-    0x246F, 0x0004,                    /* +130 move.l 4(a7),a2 */
-    0x3017,                            /* +134 move (a7),d0 */
-    0xD152,                            /* +136 add d0,(a2) */
-    0x246F, 0x0008,                    /* +138 move.l 8(a7),a2 */
-    0x2017,                            /* +142 move.l (a7),d0 */
-    0xD192,                            /* +144 add.l d0,(a2) */
-    0x246F, 0x0008,                    /* +146 move.l 8(a7),a2 */
-    0x2012,                            /* +150 move.l (a2),d0 */
-    0x2217,                            /* +152 move.l (a7),d1 */
-    0x4EAE, 0xFFBE,                    /* +154 jsr -66(a6) */
-    0x2480,                            /* +158 move.l d0,(a2) */
-    0x246F, 0x0004,                    /* +160 move.l 4(a7),a2 */
-    0x1012,                            /* +164 move.b (a2),d0 */
-    0x322F, 0x0002,                    /* +166 move 2(a7),d1 */
-    0x4A57,                            /* +170 tst (a7) */
-    0x6A00, 0x0004,                    /* +172 bpl .skip */
-    0xC141,                            /* +176 exg d0,d1 */
-    0xB001,                            /* +178 .skip cmp.b d1,d0 */
-    0x246F, 0x0004,                    /* +180 move.l 4(a7),a2 */
-    0x3012,                            /* +184 move (a2),d0 */
-    0x322F, 0x0002,                    /* +186 move 2(a7),d1 */
-    0x4A57,                            /* +190 tst (a7) */
-    0x6A00, 0x0004,                    /* +192 bpl .skip */
-    0xC141,                            /* +196 exg d0,d1 */
-    0xB041,                            /* +198 .skip cmp d1,d0 */
-    0x246F, 0x0008,                    /* +200 move.l 8(a7),a2 */
-    0x2012,                            /* +204 move.l (a2),d0 */
-    0x222F, 0x0004,                    /* +206 move.l 4(a7),d1 */
-    0x4A57,                            /* +210 tst (a7) */
-    0x6A00, 0x0004,                    /* +212 bpl .skip */
-    0xC141,                            /* +216 exg d0,d1 */
-    0xB081,                            /* +218 .skip cmp.l d1,d0 */
-    0x246F, 0x0008,                    /* +220 move.l 8(a7),a2 */
-    0x2012,                            /* +224 move.l (a2),d0 */
-    0x222F, 0x0004,                    /* +226 move.l 4(a7),d1 */
-    0x082F, 0x0007, 0x0003,            /* +230 btst #7,3(a7) */
-    0x6700, 0x0004,                    /* +236 beq .skip */
-    0xC141,                            /* +240 exg d0,d1 */
-    0x4EAE, 0xFFD6,                    /* +242 jsr -42(a6) */
-    0x4840,                            /* +246 swapd0 swap d0 */
-    0x2F0A,                            /* +248 pushindex move.l a2,-(a7) */
-    0x45ED, 0x0000,                    /* +250 leaamp lea 0(a5),a2 */
-    0x200A,                            /* +254 leaamp2 move.l a2,d0 */
-    0x45EC, 0x0000,                    /* +256 leaampl lea 0(a4),a2 */
-    0x2012,                            /* +260 stamp move.l (a2),d0 */
-    0x246D, 0x0000,                    /* +262 stamp2 move.l 0(a5),a2 */
-    0x584F,                            /* +266 stol addq #4,a7 */
-    0x3F00,                            /* +268 pushd0wd move d0,-(a7) */
-    0x2F00,                            /* +270 pushd0l move.l d0,-(a7) */
-    0x3E3C, 0x0000,                    /* +272 movenumrep move #0,d7 */
-    0x45EF, 0x0000,                    /* +276 preplibst lea 0(a7),a2 */
-    0x4FEF, 0x0000,                    /* +280 fixlibst lea 0(a7),a7 */
-    0x2F00,                            /* +284 pushdn move.l d0,-(a7) */
-    0x2F0B,                            /* +286 movea3a7 move.l a3,-(a7) */
-    0x202F, 0x0006,                    /* +288 movestst2 move.l 6(a7),d0 */
-    0x3F6F, 0x0004, 0x0008,            /* +292 move 4(a7),8(a7) */
-    0x2E9F,                            /* +298 move.l (a7)+,(a7) */
-    0x202F, 0x0004,                    /* +300 movea7dn move.l 4(a7),d0 */
-    0x2E9F,                            /* +304 move.l (a7)+,(a7) */
-    0x2640,                            /* +306 moved0a3 move.l d0,a3 */
-    0x202D, 0x0000,                    /* +308 movestdn move.l 0(a5),d0 */
-    0x200B,                            /* +312 movea3dn move.l a3,d0 */
-    0x2F00,                            /* +314 putstlen move.l d0,-(a7) */
-    0x201F,                            /* +316 getstlen move.l (a7)+,d0 */
-    0x2F57, 0x0000,                    /* +318 moverts move.l (a7),0(a7) */
-    0x4FEF, 0x0000,                    /* +322 fixstack lea 0(a7),a7 */
-    0x504F,                            /* +326 fixq addq #8,a7 */
-    0x2E9F,                            /* +328 fix1 move.l (a7)+,(a7) */
-    0x2640,                            /* +330 movedna3 move.l d0,a3 */
-    0x45EC, 0x0000,                    /* +332 least lea 0(a4),a2 */
-    0x2F2C, 0x0000,                    /* +336 funcst move.l 0(a4),-(a7) */
-    0x584A,                            /* +340 addq4a2 addq #4,a2 */
-    0x2F0B,                            /* +342 savesbase move.l a3,-(a7) */
-    0x2B4B, 0x0000,                    /* +344 savesbase2 move.l a3,0(a5) */
-    0x265F,                            /* +348 ressbase move.l (a7)+,a3 */
-    0x2B4B, 0x0000,                    /* +350 ressbase2 move.l a3,0(a5) */
-    0xCB4C,                            /* +354 exga4a5 exg.l a4,a5 (Devpac encoding; vasm: C94D) */
-    0x4E54, 0x0000,                    /* +356 linka4 link a4,#0 */
-    0x4E5C,                            /* +360 unlinka4 unlk a4 */
-    0x2F0A,                            /* +362 a2toa7 move.l a2,-(a7) */
-    0x245F,                            /* +364 a7toa2 move.l (a7)+,a2 */
-    0x4EF9, 0x0000, 0x0000,            /* +366 gotocode jmp 0 */
-    0x4EB9, 0x0000, 0x0000,            /* +372 gosubcode jsr 0 */
-    0x0839, 0x0006, 0x00BF, 0xE001,    /* +378 mwait btst #6,$bfe001 */
-    0x6600, 0xFFF6,                    /* +386 bne mwait */
-    0x2000,                            /* +390 libreg move.l d0,d0 */
-    0x2C6D, 0x0000,                    /* +392 libbase move.l 0(a5),a6 */
-    0x4EAE, 0x0000,                    /* +396 libjsr jsr 0(a6) */
-    0x202D, 0x0000,                    /* +400 regtransd move.l 0(a5),d0 */
-    0x206D, 0x0000,                    /* +404 regtransa move.l 0(a5),a0 */
-    0x267C, 0x0000, 0x0000,            /* +408 litget move.l #0,a3 */
-    0x3F1B,                            /* +414 litget2 move (a3)+,-(a7) */
-    0x2012,                            /* +416 movea2dn move.l (a2),d0 */
-    0x202D, 0x0000,                    /* +418 moved3a5dn move.l 0(a5),d0 */
-    0x7000,                            /* +422 stvarget2 moveq #0,d0 */
-    0x2F00,                            /* +424 move.l d0,-(a7) */
-    0x4A92,                            /* +426 tst.l (a2) */
-    0x6700, 0x000E,                    /* +428 beq varget2skip */
-    0x2052,                            /* +432 move.l (a2),a0 */
-    0x5948,                            /* +434 subq #4,a0 */
-    0x2E98,                            /* +436 move.l (a0)+,(a7) */
-    0x4EB9, 0x0000, 0x0000,            /* +438 jsr 0 */
-    0x201F,                            /* +444 addcode move.l (a7)+,d0 */
-    0xD197,                            /* +446 add.l d0,(a7) */
-    0x2F18,                            /* +448 pushlen move.l (a0)+,-(a7) */
-    0x45ED, 0x0000,                    /* +450 leaa5d3a2 lea 0(a5),a2 */
-    0x2F0A,                            /* +454 pusha2 move.l a2,-(a7) */
-    0x2457,                            /* +456 geta2 move.l (a7),a2 */
-    0x245F,                            /* +458 pulla2 move.l (a7)+,a2 */
-    0x246F, 0x0004,                    /* +460 pulla2st move.l 4(a7),a2 */
-    0x2E9F,                            /* +464 move.l (a7)+,(a7) */
-    0x2F2D, 0x0000,                    /* +466 pusha3 move.l 0(a5),-(a7) */
-    0x2B4B, 0x0000,                    /* +470 pusha32 move.l a3,0(a5) */
-    0x2B5F, 0x0000,                    /* +474 pulla3 move.l (a7)+,0(a5) */
-    0x266D, 0x0000,                    /* +478 geta3 move.l 0(a5),a3 */
-    0x207C, 0x0000, 0x0000,            /* +482 numtoa0 move.l #0,a0 */
-    0x247C, 0x0000, 0x0000,            /* +488 numtoa2 move.l #0,a2 */
-    0x383C, 0x0000,                    /* +494 endarray move #0,d4 */
-    0x343C, 0x0000,                    /* +498 preparray move #0,d2 */
-    0x363C, 0x0000,                    /* +502 move #0,d3 */
-    0x203C, 0x0000, 0x0004,            /* +506 dimbegin move.l #4,d0 */
-    0x2B40, 0x0000,                    /* +512 dimb4 move.l d0,0(a5) */
-    0xC0C1,                            /* +516 dimaf mulu d1,d0 */
-    0x2B40, 0x0000,                    /* +518 dimfin move.l d0,0(a5) */
-    0x2452,                            /* +522 movea0 move.l (a2),a2 */
-    0xD5CA,                            /* +524 adda0a0 add.l a2,a2 */
-    0xD5CA,                            /* +526 add.l a2,a2 */
-    0x2C78, 0x0004,                    /* +528 getebase move.l 4.w,a6 */
-    0x246D, 0x0000,                    /* +532 movea5a0 move.l 0(a5),a2 */
-    0x246A, 0x0000,                    /* +536 movea0a0 move.l 0(a2),a2 */
-    0x524A,                            /* +540 addqa0 addq #1,a2 */
-    0x45EA, 0x0000,                    /* +542 leaa0a0 lea 0(a2),a2 */
-    0xD4C0,                            /* +546 addrega2 add d0,a2 */
+    0x2F0A,                            /* +108 pushindex move.l a2,-(a7) */
+    0x45ED, 0x0000,                    /* +110 leaamp lea 0(a5),a2 */
+    0x200A,                            /* +114 leaamp2 move.l a2,d0 */
+    0x45EC, 0x0000,                    /* +116 leaampl lea 0(a4),a2 */
+    0x2012,                            /* +120 stamp move.l (a2),d0 */
+    0x246D, 0x0000,                    /* +122 stamp2 move.l 0(a5),a2 */
+    0x584F,                            /* +126 stol addq #4,a7 */
+    0x3F00,                            /* +128 pushd0wd move d0,-(a7) */
+    0x2F00,                            /* +130 pushd0l move.l d0,-(a7) */
+    0x3E3C, 0x0000,                    /* +132 movenumrep move #0,d7 */
+    0x45EF, 0x0000,                    /* +136 preplibst lea 0(a7),a2 */
+    0x4FEF, 0x0000,                    /* +140 fixlibst lea 0(a7),a7 */
+    0x2F00,                            /* +144 pushdn move.l d0,-(a7) */
+    0x2F0B,                            /* +146 movea3a7 move.l a3,-(a7) */
+    0x202F, 0x0006,                    /* +148 movestst2 move.l 6(a7),d0 */
+    0x3F6F, 0x0004, 0x0008,            /* +152 move 4(a7),8(a7) */
+    0x2E9F,                            /* +158 move.l (a7)+,(a7) */
+    0x202F, 0x0004,                    /* +160 movea7dn move.l 4(a7),d0 */
+    0x2E9F,                            /* +164 move.l (a7)+,(a7) */
+    0x2640,                            /* +166 moved0a3 move.l d0,a3 */
+    0x202D, 0x0000,                    /* +168 movestdn move.l 0(a5),d0 */
+    0x200B,                            /* +172 movea3dn move.l a3,d0 */
+    0x2F00,                            /* +174 putstlen move.l d0,-(a7) */
+    0x201F,                            /* +176 getstlen move.l (a7)+,d0 */
+    0x2F57, 0x0000,                    /* +178 moverts move.l (a7),0(a7) */
+    0x4FEF, 0x0000,                    /* +182 fixstack lea 0(a7),a7 */
+    0x504F,                            /* +186 fixq addq #8,a7 */
+    0x2E9F,                            /* +188 fix1 move.l (a7)+,(a7) */
+    0x2640,                            /* +190 movedna3 move.l d0,a3 */
+    0x45EC, 0x0000,                    /* +192 least lea 0(a4),a2 */
+    0x2F2C, 0x0000,                    /* +196 funcst move.l 0(a4),-(a7) */
+    0x584A,                            /* +200 addq4a2 addq #4,a2 */
+    0x2F0B,                            /* +202 savesbase move.l a3,-(a7) */
+    0x2B4B, 0x0000,                    /* +204 savesbase2 move.l a3,0(a5) */
+    0x265F,                            /* +208 ressbase move.l (a7)+,a3 */
+    0x2B4B, 0x0000,                    /* +210 ressbase2 move.l a3,0(a5) */
+    0xCB4C,                            /* +214 exga4a5 exg.l a4,a5 (Devpac encoding; vasm: C94D) */
+    0x4E54, 0x0000,                    /* +216 linka4 link a4,#0 */
+    0x4E5C,                            /* +220 unlinka4 unlk a4 */
+    0x2F0A,                            /* +222 a2toa7 move.l a2,-(a7) */
+    0x245F,                            /* +224 a7toa2 move.l (a7)+,a2 */
+    0x4EF9, 0x0000, 0x0000,            /* +226 gotocode jmp 0 */
+    0x4EB9, 0x0000, 0x0000,            /* +232 gosubcode jsr 0 */
+    0x0839, 0x0006, 0x00BF, 0xE001,    /* +238 mwait btst #6,$bfe001 */
+    0x6600, 0xFFF6,                    /* +246 bne mwait */
+    0x2000,                            /* +250 libreg move.l d0,d0 */
+    0x2C6D, 0x0000,                    /* +252 libbase move.l 0(a5),a6 */
+    0x4EAE, 0x0000,                    /* +256 libjsr jsr 0(a6) */
+    0x202D, 0x0000,                    /* +260 regtransd move.l 0(a5),d0 */
+    0x206D, 0x0000,                    /* +264 regtransa move.l 0(a5),a0 */
+    0x267C, 0x0000, 0x0000,            /* +268 litget move.l #0,a3 */
+    0x3F1B,                            /* +274 litget2 move (a3)+,-(a7) */
+    0x2012,                            /* +276 movea2dn move.l (a2),d0 */
+    0x202D, 0x0000,                    /* +278 moved3a5dn move.l 0(a5),d0 */
+    0x7000,                            /* +282 stvarget2 moveq #0,d0 */
+    0x2F00,                            /* +284 move.l d0,-(a7) */
+    0x4A92,                            /* +286 tst.l (a2) */
+    0x6700, 0x000E,                    /* +288 beq varget2skip */
+    0x2052,                            /* +292 move.l (a2),a0 */
+    0x5948,                            /* +294 subq #4,a0 */
+    0x2E98,                            /* +296 move.l (a0)+,(a7) */
+    0x4EB9, 0x0000, 0x0000,            /* +298 jsr 0 */
+    0x201F,                            /* +304 addcode move.l (a7)+,d0 */
+    0xD197,                            /* +306 add.l d0,(a7) */
+    0x2F18,                            /* +308 pushlen move.l (a0)+,-(a7) */
+    0x45ED, 0x0000,                    /* +310 leaa5d3a2 lea 0(a5),a2 */
+    0x2F0A,                            /* +314 pusha2 move.l a2,-(a7) */
+    0x2457,                            /* +316 geta2 move.l (a7),a2 */
+    0x245F,                            /* +318 pulla2 move.l (a7)+,a2 */
+    0x246F, 0x0004,                    /* +320 pulla2st move.l 4(a7),a2 */
+    0x2E9F,                            /* +324 move.l (a7)+,(a7) */
+    0x2F2D, 0x0000,                    /* +326 pusha3 move.l 0(a5),-(a7) */
+    0x2B4B, 0x0000,                    /* +330 pusha32 move.l a3,0(a5) */
+    0x2B5F, 0x0000,                    /* +334 pulla3 move.l (a7)+,0(a5) */
+    0x266D, 0x0000,                    /* +338 geta3 move.l 0(a5),a3 */
+    0x207C, 0x0000, 0x0000,            /* +342 numtoa0 move.l #0,a0 */
+    0x247C, 0x0000, 0x0000,            /* +348 numtoa2 move.l #0,a2 */
+    0x383C, 0x0000,                    /* +354 endarray move #0,d4 */
+    0x343C, 0x0000,                    /* +358 preparray move #0,d2 */
+    0x363C, 0x0000,                    /* +362 move #0,d3 */
+    0x203C, 0x0000, 0x0004,            /* +366 dimbegin move.l #4,d0 */
+    0x2B40, 0x0000,                    /* +372 dimb4 move.l d0,0(a5) */
+    0xC0C1,                            /* +376 dimaf mulu d1,d0 */
+    0x2B40, 0x0000,                    /* +378 dimfin move.l d0,0(a5) */
+    0x2452,                            /* +382 movea0 move.l (a2),a2 */
+    0xD5CA,                            /* +384 adda0a0 add.l a2,a2 */
+    0xD5CA,                            /* +386 add.l a2,a2 */
+    0x2C78, 0x0004,                    /* +388 getebase move.l 4.w,a6 */
+    0x246D, 0x0000,                    /* +392 movea5a0 move.l 0(a5),a2 */
+    0x246A, 0x0000,                    /* +396 movea0a0 move.l 0(a2),a2 */
+    0x524A,                            /* +400 addqa0 addq #1,a2 */
+    0x45EA, 0x0000,                    /* +402 leaa0a0 lea 0(a2),a2 */
+    0xD4C0,                            /* +406 addrega2 add d0,a2 */
 };
 
 char tstname[] = "ram:test";            /* 1256 (unused) */

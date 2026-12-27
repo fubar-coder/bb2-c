@@ -18,10 +18,10 @@ this directory).
 
 ## 3. The loops with runtime error checking
 
-- [ ] 3.1 The list instead of `fO`; the check in gosublib. Verify: the scenarios of "Open loops form a list" and "Next and Pop For check the open loop" pass, also with the CD's `acidlibs`; the test fails with the check taken out.
-- [ ] 3.2 SetErr and SetInt with open loops. Verify: "An error in a loop" and "Loops in both" pass.
-- [ ] 3.3 Return and Pop Gosub in an open loop. Verify: `return_open_for` in `frames-gosub` passes unchanged, also for a constant loop.
-- [ ] 3.4 The debugger: OVR on a For (U1). Verify: `tests/debugger/scripts/flow.drv` passes unchanged; if that needs extra work, OVR may stop in the body (the user: not required if it is too complicated), and the spec `editor/debugger`, `flow.drv` and the debugger's docs are amended.
+- [x] 3.1 The list instead of `fO`; the check in gosublib. Verify: the scenarios of "Open loops form a list" and "Next and Pop For check the open loop" pass, also with the CD's `acidlibs`; the test fails with the check taken out.
+- [x] 3.2 SetErr and SetInt with open loops. Verify: "An error in a loop" and "Loops in both" pass.
+- [x] 3.3 Return and Pop Gosub in an open loop. Verify: `return_open_for` in `frames-gosub` passes unchanged, also for a constant loop.
+- [x] 3.4 The debugger: OVR on a For (U1). Verify: `tests/debugger/scripts/flow.drv` passes unchanged; if that needs extra work, OVR may stop in the body (the user: not required if it gets too complicated), and the spec `editor/debugger`, `flow.drv` and the debugger's docs are amended.
 - [ ] 3.5 debuglib: when a line of EVL or EXC ends with a runtime error, `direrr` takes its open loops out of the list, as it does its Gosubs (#1445). Verify: a debugger session in which the line calls a Function or a subroutine that fails inside a For, while the program is stopped inside a loop of its own; the program's next Next runs without an error. It fails without the change.
 - [ ] 3.6 `docs/blitz2/call-frames.md`, `deviations.md` and `extensions.md`. Verify: review; current state only.
 

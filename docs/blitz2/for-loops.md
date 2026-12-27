@@ -1,8 +1,8 @@
 # For loops
 
 What For, Next and Pop For compile to (`dofor`, `donext2` and the routines
-in front of them in `programs/blitz2/src/tokens2.c`, `popnext3` in
-`stmts.c`). The requirements: `openspec/specs/compiler/for-loops/spec.md`
+in front of them in `programs/blitz2/src/tokens2.c`, `popnext` and
+`popnext3` in `stmts.c`). The requirements: `openspec/specs/compiler/for-loops/spec.md`
 (in the change `compiler-for-loops` until it is archived); the decisions and
 the measurements: `openspec/changes/compiler-for-loops/design.md`, issue
 #1440.
@@ -14,7 +14,7 @@ that passes its limit wraps and the loop goes on. So no code may take the
 condition from the flags of the addition: with an overflow they describe the
 value that does not fit.
 
-## Without runtime error checking
+## The code of a loop
 
 | Value | Constant or simple | Otherwise |
 |---|---|---|
@@ -31,7 +31,8 @@ counter's type (`evalctype`, `eval.h`): a literal, a `#constant` or an
 expression of them. A whole number too large for a Byte or Word counter
 counts with its low bits. A constant with a fraction or an exponent that is
 outside the range of the counter's type is converted when the program runs,
-like a variable, so it is on the stack.
+like a variable, so it is on the stack. All of this is the same with and
+without runtime error checking.
 
 The addition is `addq`/`subq`, `addi`, or `moveq` and `add` for a Long step
 from -128 to 127; a step whose low word is 0 (every whole step of a Quick)
@@ -59,13 +60,61 @@ test:
   <values off the stack>
 ```
 
+Next may change D0, D1 and A2, with a Float counter also A0, A1 and A6
+(mathffp); assembler in the body can keep values in the other registers from
+pass to pass. Pop For changes none.
+
 ## With runtime error checking
 
-The word `fO`, the counter's address, the end value and the step are on the
-stack for every loop, 10 bytes for a Byte or Word counter and 14 for the
-others. Next and Pop For compare the word (`nextchkw`, `nextchkl` of
-runerrlib) and raise "Next without For". Behind `RunErrsOff` the word is
-there and not compared ([extensions.md](extensions.md)).
+The loop is the same, and it has an entry in the list of the open loops of
+its invocation, whose head is at `-8(a4)`
+([call-frames.md](call-frames.md)). The entry is a long, the previous head,
+and lies below the values of the table above; their size S is 0 to 12 bytes.
+
+```
+  <stack check>                       only in a run from the editor
+  <start value stored>
+  move.l -8(a4),-(a7)                 the entry: the previous head
+  <counter's address, end value, step pushed: S bytes>
+  lea S(a7),a2 ; move.l a2,-8(a4)     the entry is the newest one now
+                                      (S = 0: move.l a7,-8(a4))
+  <forload> ; bra.w test
+body:
+  ...
+  lea S(a7),a2 ; jsr nextchk          Next: the check (S = 0: movea.l a7,a2)
+  <forload> ; <step added>
+test:
+  <comparison> ; ble.s body
+  <S bytes off the stack>
+  move.l (a7)+,-8(a4)                 the entry leaves the list
+```
+
+The head changes only when all values are on the stack. So a runtime error
+in one of them, or a Function they call, finds the list as it was before the
+For: the debugger can run the statement again after the error or skip it
+(it goes back to the stack pointer of the statement's start), and a loop
+around it still finds its own entry.
+
+The check is `nextchk` of gosublib (`$D702`), which the compiler embeds:
+it compares A2 with `-8(a4)` and raises "Next without For" when they
+differ. It runs before the loop's own values are loaded, and the loop loads
+A2 anyway. Pop For does the same and keeps all registers (A2 is saved around
+the check). Since the entry lies below the values, the check covers S too.
+
+What it finds: a Next or Pop For without its loop (a jump into the body, a
+subroutine without its own loop) and one whose loop has another S than the
+newest entry. Two loops of the same S are not told apart: after a Goto out
+of an inner loop without Pop For the outer Next takes the inner loop's entry.
+With S = 0 the outer loop still counts right, since it needs nothing from the
+stack; its entry stays there.
+
+Behind `RunErrsOff` the entry is made and removed in the same way and
+nothing is checked ([extensions.md](extensions.md)), so a For and its Next
+can lie on different sides of the directives.
+
+With overflow checking an end value or step that does not fit a Byte or
+Word counter is converted when the program runs, which raises "OverFlow
+Error" at the For.
 
 ## Leaving a loop
 
@@ -101,6 +150,7 @@ A Goto removes nothing, so jumping out of the body and back into it works.
 ## Tests
 
 `for-values` (what a loop computes), `for-leave` (procedures, Pop For, Goto,
-interrupts), `for-pop` (several Pop For), `for-stack` (the bytes on the
-stack), `for-checks` (the runtime
-errors) in `tests/blitz2/`; the cycles: `tests/perf/bench/bfor.bas`.
+interrupts, registers), `for-pop` (several Pop For), `for-stack` (the bytes on
+the stack without runtime error checking), `for-list` (the list of open
+loops), `for-checks` and `for-entry` (the runtime errors), `for-overflow` in
+`tests/blitz2/`; `debugger_loops` and `debugger_linefor` (`tests/debugger/`); the cycles: `tests/perf/bench/bfor.bas`.
