@@ -1679,3 +1679,104 @@ bforchk.nopassvv              1495         -  in the While: For l=2 To e Step s 
 bforchk.onecc                 1888         -  in the While: For l=1 To 1 : Next (one pass) (checked)
 bforchk.popcc                 2252         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next (checked)
 bforchk.popvv                 2359         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next (checked)
+# bselect (compiler-select-case task 1.2, 2026-12-27) measures no library but
+# the Select itself: the cycles of one Select with empty bodies, the empty For
+# loop subtracted, without runtime error checking (bselect) and with it
+# (bselectchk, the same source; the statement traps of Select and of the first
+# Case included). The largest value of six runs plus 1 %, plus 3; the lines
+# with a tolerance differed by more than that between the runs (twice the
+# spread). No targets: the comparisons are the compiler's code (as bfor).
+bselect.bytec1                   91         -  Select bv (a Byte), five constant Cases, the first matches
+bselect.bytec5                  229         -  Select bv (a Byte), five constant Cases, the last matches
+bselect.bytecn                  225         -  Select bv (a Byte), five constant Cases, none matches
+bselect.bytev1                  111         -  Select bv (a Byte), five variable Cases, the first matches
+bselect.bytev5                  267         -  Select bv (a Byte), five variable Cases, the last matches
+bselect.bytevn                  265         -  Select bv (a Byte), five variable Cases, none matches
+bselect.wordc1                   78         -  Select wv (a Word), five constant Cases, the first matches
+bselect.wordc5                  166         -  Select wv (a Word), five constant Cases, the last matches
+bselect.wordcn               167~17         -  Select wv (a Word), five constant Cases, none matches
+bselect.wordv1                   83         -  Select wv (a Word), five variable Cases, the first matches
+bselect.wordv5                  195         -  Select wv (a Word), five variable Cases, the last matches
+bselect.wordvn                  192         -  Select wv (a Word), five variable Cases, none matches
+bselect.longc1                   88         -  Select lv (a Long), five constant Cases, the first matches
+bselect.longc5                  232         -  Select lv (a Long), five constant Cases, the last matches
+bselect.longcn                  231         -  Select lv (a Long), five constant Cases, none matches
+bselect.longv1                  101         -  Select lv (a Long), five variable Cases, the first matches
+bselect.longv5                  253         -  Select lv (a Long), five variable Cases, the last matches
+bselect.longvn                  251         -  Select lv (a Long), five variable Cases, none matches
+bselect.quickc1                  89         -  Select qv (a Quick), five constant Cases, the first matches
+bselect.quickc5                 233         -  Select qv (a Quick), five constant Cases, the last matches
+bselect.quickcn                 230         -  Select qv (a Quick), five constant Cases, none matches
+bselect.quickv1               97~17         -  Select qv (a Quick), five variable Cases, the first matches
+bselect.quickv5                 253         -  Select qv (a Quick), five variable Cases, the last matches
+bselect.quickvn                 251         -  Select qv (a Quick), five variable Cases, none matches
+bselect.floatc1                  97         -  Select fv (a Float), five constant Cases, the first matches
+bselect.floatc5                 232         -  Select fv (a Float), five constant Cases, the last matches
+bselect.floatcn                 231         -  Select fv (a Float), five constant Cases, none matches
+bselect.floatv1                  93         -  Select fv (a Float), five variable Cases, the first matches
+bselect.floatv5                 253         -  Select fv (a Float), five variable Cases, the last matches
+bselect.floatvn                 259         -  Select fv (a Float), five variable Cases, none matches
+bselect.widec1                  415         -  Select xv*n (a 48.16 value), five constant Cases, the first matches
+bselect.widec5                  578         -  Select xv*n (a 48.16 value), five constant Cases, the last matches
+bselect.widecn               562~24         -  Select xv*n (a 48.16 value), five constant Cases, none matches
+bselect.widev1                  455         -  Select xv*n (a 48.16 value), five variable Cases, the first matches
+bselect.widev5                  760         -  Select xv*n (a 48.16 value), five variable Cases, the last matches
+bselect.widevn                  741         -  Select xv*n (a 48.16 value), five variable Cases, none matches
+bselect.stringc1               5073         -  Select sv$ (5 characters), five constant Cases, the first matches
+bselect.stringc5               9241         -  Select sv$ (5 characters), five constant Cases, the last matches
+bselect.stringcn               9240         -  Select sv$ (5 characters), five constant Cases, none matches
+bselect.stringv1               5121         -  Select sv$ (5 characters), five variable Cases, the first matches
+bselect.stringv5               9511         -  Select sv$ (5 characters), five variable Cases, the last matches
+bselect.stringvn               9508         -  Select sv$ (5 characters), five variable Cases, none matches
+bselect.default               45~17         -  Select lv (a Long), only a Default
+bselect.code                 110~15         -  Select lv, the statement n=1 in front of the first Case, which matches
+bselect.wordlong             266~16         -  Select wv (a Word), five Long variables as Cases, the last matches
+bselect.wordcalc                302         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches
+bselect.popsel                94~15         -  Select lv, one Case that matches, Pop Select : Goto behind the Select
+bselectchk.bytec1              1370         -  Select bv (a Byte), five constant Cases, the first matches (checked)
+bselectchk.bytec5              1778         -  Select bv (a Byte), five constant Cases, the last matches (checked)
+bselectchk.bytecn              1393         -  Select bv (a Byte), five constant Cases, none matches (checked)
+bselectchk.bytev1              1392         -  Select bv (a Byte), five variable Cases, the first matches (checked)
+bselectchk.bytev5              1813         -  Select bv (a Byte), five variable Cases, the last matches (checked)
+bselectchk.bytevn              1442         -  Select bv (a Byte), five variable Cases, none matches (checked)
+bselectchk.wordc1              1351         -  Select wv (a Word), five constant Cases, the first matches (checked)
+bselectchk.wordc5              1717         -  Select wv (a Word), five constant Cases, the last matches (checked)
+bselectchk.wordcn              1335         -  Select wv (a Word), five constant Cases, none matches (checked)
+bselectchk.wordv1              1361         -  Select wv (a Word), five variable Cases, the first matches (checked)
+bselectchk.wordv5              1738         -  Select wv (a Word), five variable Cases, the last matches (checked)
+bselectchk.wordvn              1355         -  Select wv (a Word), five variable Cases, none matches (checked)
+bselectchk.longc1              1376         -  Select lv (a Long), five constant Cases, the first matches (checked)
+bselectchk.longc5              1773         -  Select lv (a Long), five constant Cases, the last matches (checked)
+bselectchk.longcn              1401         -  Select lv (a Long), five constant Cases, none matches (checked)
+bselectchk.longv1              1369         -  Select lv (a Long), five variable Cases, the first matches (checked)
+bselectchk.longv5              1804         -  Select lv (a Long), five variable Cases, the last matches (checked)
+bselectchk.longvn              1410         -  Select lv (a Long), five variable Cases, none matches (checked)
+bselectchk.quickc1          1373~38         -  Select qv (a Quick), five constant Cases, the first matches (checked)
+bselectchk.quickc5             1773         -  Select qv (a Quick), five constant Cases, the last matches (checked)
+bselectchk.quickcn             1401         -  Select qv (a Quick), five constant Cases, none matches (checked)
+bselectchk.quickv1             1369         -  Select qv (a Quick), five variable Cases, the first matches (checked)
+bselectchk.quickv5             1793         -  Select qv (a Quick), five variable Cases, the last matches (checked)
+bselectchk.quickvn             1421         -  Select qv (a Quick), five variable Cases, none matches (checked)
+bselectchk.floatc1             1376         -  Select fv (a Float), five constant Cases, the first matches (checked)
+bselectchk.floatc5             1773         -  Select fv (a Float), five constant Cases, the last matches (checked)
+bselectchk.floatcn             1401         -  Select fv (a Float), five constant Cases, none matches (checked)
+bselectchk.floatv1             1369         -  Select fv (a Float), five variable Cases, the first matches (checked)
+bselectchk.floatv5             1793         -  Select fv (a Float), five variable Cases, the last matches (checked)
+bselectchk.floatvn             1421         -  Select fv (a Float), five variable Cases, none matches (checked)
+bselectchk.widec1              1722         -  Select xv*n (a 48.16 value), five constant Cases, the first matches (checked)
+bselectchk.widec5              2159         -  Select xv*n (a 48.16 value), five constant Cases, the last matches (checked)
+bselectchk.widecn              1770         -  Select xv*n (a 48.16 value), five constant Cases, none matches (checked)
+bselectchk.widev1              1758         -  Select xv*n (a 48.16 value), five variable Cases, the first matches (checked)
+bselectchk.widev5              2320         -  Select xv*n (a 48.16 value), five variable Cases, the last matches (checked)
+bselectchk.widevn              1928         -  Select xv*n (a 48.16 value), five variable Cases, none matches (checked)
+bselectchk.stringc1            6339         -  Select sv$ (5 characters), five constant Cases, the first matches (checked)
+bselectchk.stringc5           10770         -  Select sv$ (5 characters), five constant Cases, the last matches (checked)
+bselectchk.stringcn           10389         -  Select sv$ (5 characters), five constant Cases, none matches (checked)
+bselectchk.stringv1            6395         -  Select sv$ (5 characters), five variable Cases, the first matches (checked)
+bselectchk.stringv5           11069         -  Select sv$ (5 characters), five variable Cases, the last matches (checked)
+bselectchk.stringvn           10681         -  Select sv$ (5 characters), five variable Cases, none matches (checked)
+bselectchk.default             1316         -  Select lv (a Long), only a Default (checked)
+bselectchk.code                1766         -  Select lv, the statement n=1 in front of the first Case, which matches (checked)
+bselectchk.wordlong            1809         -  Select wv (a Word), five Long variables as Cases, the last matches (checked)
+bselectchk.wordcalc            1762         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches (checked)
+bselectchk.popsel              1747         -  Select lv, one Case that matches, Pop Select : Goto behind the Select (checked)

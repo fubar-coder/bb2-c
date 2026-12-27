@@ -2775,7 +2775,7 @@ cycle values do not depend on the host's load or on what else runs
 ("Speed" below), so the tests need no `RUN_SERIAL`.
 
 * **The programs:** `tests/perf/bench/*.bas`, one per area (`bmath`,
-  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`, `blist`, `bpoly`, `bfor`), tokenised by
+  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`, `blist`, `bpoly`, `bfor`, `bselect`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
   it with a 32-bit counter of the two CIA-B timers: timer A counts the E
@@ -3052,6 +3052,13 @@ cycle values do not depend on the host's load or on what else runs
   row. The header line `; @checked` makes a second program `bforchk` of the
   same source, compiled with runtime error checking (its test
   `perf_bforchk`, not in `perf.pass`). No targets.
+  `bselect` measures the forms of Select (change `compiler-select-case`):
+  each type of value (also a 48.16 value and a string) with five constant
+  and five variable Cases, where the first one, the last one or none
+  matches, and a Select with only a Default, with a statement in front of
+  the first Case, with Cases of other types and left by `Pop Select`. The
+  bodies are empty, the value is the cycles of one Select. With
+  `; @checked` it has a second program `bselectchk`. No targets.
 * **The run:** `tests/perf/perf.cmake` (through `cmake/with-workdir.cmake`)
   runs the configuration `clib`, this build's `blitz2` with its C
   libraries, of the pass `build/<preset>/tests/perf/perf_NAME.pass` (the
@@ -3059,7 +3066,8 @@ cycle values do not depend on the host's load or on what else runs
   (68000, Kickstart 1.3, ECS) with cycle-exact CPU, memory and blitter
   (`cpu_cycle_exact`, `cpu_memory_cycle_exact`, `blitter_cycle_exact`,
   `cycle_exact`, `cpu_speed=real`) in warp mode (`warp=true`), runtime
-  error checking off (on for a program with `; @checked`, `bforchk`). Before each program the session runs `flushlibs`
+  error checking off (on for a program with `; @checked`: `bforchk`,
+  `bselectchk`). Before each program the session runs `flushlibs`
   (`flush=` of the pass: exec removes the libraries nobody has open): the
   programs that allocate in their loop measure the free list too, and the
   libraries the compiler leaves loaded at its exit (#1429) cost `bproc`
