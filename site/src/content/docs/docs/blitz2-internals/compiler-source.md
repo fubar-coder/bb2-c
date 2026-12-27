@@ -4,9 +4,6 @@ description: How the C source of blitz2 and its editor is organised, and how
   it is tied to the original assembler source.
 sidebar:
   order: 6
-next:
-  link: /docs/project-structure/
-  label: Project structure
 ---
 
 Before this page you should know how the compiler works from the outside

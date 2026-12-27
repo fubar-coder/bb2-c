@@ -84,6 +84,8 @@ i=1 To 10`). The variable can be of any number type, not a string.
 `Next i`, the compiler checks that it is the right one, and `Next j,i`
 ends two loops at once. Two nested loops over the same variable are the
 compile error "Duplicate For...Next Error".
+How a running program finds a `Next` without its loop is explained in
+[The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/).
 
 ## Select
 
@@ -270,6 +272,10 @@ value is 1, to the second when it is 2, and so on. With a value below 1 or
 above the number of labels, the program goes on after the `On` statement
 without a jump.
 
+How a program with runtime error checking keeps track of its active
+`Gosub`s is explained in
+[The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/#why-the-lists-exist).
+
 ## Leaving a loop: Pop
 
 A `Gosub`, a `For` loop and a `Select` keep data on the stack until their
@@ -316,7 +322,9 @@ Next
 ```
 
 Without the `Pop For`, a program with runtime error checking can stop at
-the outer `Next` with "Next without For".
+the outer `Next` with "Next without For";
+[What the check finds, and what it misses](/docs/blitz2-internals/gosub-and-loop-lists/#what-the-check-finds-and-what-it-misses)
+shows why.
 
 ### Jumps between loops
 
