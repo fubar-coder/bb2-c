@@ -6,6 +6,9 @@
 ; every library; the checks are called in the checked sections.
 ; long_division: ldivlib (the C libraries check "Division by Zero", the CD's
 ; ldivlib has no check); no line before it may divide two Longs.
+; zero_unchecked, zero_after_checked: a division by 0 in an unchecked section
+; calls no check, also when a checked section has divided before: the result
+; is the largest Long, no error.
 ; first_unchecked: bitmaplib, BitMap has the check of size and depth in both
 ; libraries.
 
@@ -18,6 +21,25 @@
   !CheckEq{c,14,"unchecked"}
   c=a/b
   !CheckEq{c,14,"checked"}
+!EndTestCase
+
+!TestCase{zero_unchecked}
+  a=100 : b=0
+  RunErrsOff
+  c=a/b
+  RunErrsOn
+  !CheckEq{c,$7FFFFFFF,"unchecked"}
+!EndTestCase
+
+!TestCase{zero_after_checked}
+  a=100 : b=7
+  c=a/b
+  !CheckEq{c,14,"checked"}
+  b=0
+  RunErrsOff
+  c=a/b
+  RunErrsOn
+  !CheckEq{c,$7FFFFFFF,"unchecked"}
 !EndTestCase
 
 !TestCase{first_unchecked}
