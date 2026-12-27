@@ -1,0 +1,8 @@
+# select-calls.test.bas: with and without runtime error checking, the port and the
+# original compiler
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]

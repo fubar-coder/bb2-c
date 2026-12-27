@@ -2628,6 +2628,13 @@ program runs.
   and over a constant one, STP into a loop, OVR on its `Next` (the next pass),
   SKP on the body and on `Next`, SKP on a `For` ("Next without For" at its
   `Next`). EVL of a counter says what has run;
+* `debugger_select` (#1441; `select.bas`): the program is stopped between
+  two statements with known values in d0 and d1, then at the first Case of a
+  Select of a Long, of a 48.16 value and of a string; there EVL, EXC that
+  changes the variable of the Select, and EXC of a `Gosub` with a Select of
+  its own. After STP the registers have their values and the body of the
+  Case that matches runs. A later Case is no stop: the failed comparison
+  branches behind its trap;
 * `debugger_panic`: !PANIC! removes a program that runs, twice, then another
   program (`panic2.bas`) is compiled over it and run again without a compile:
   nothing of the first debugger may be left (#1431; without the fix the

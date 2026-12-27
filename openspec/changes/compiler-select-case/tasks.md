@@ -5,7 +5,7 @@ this directory).
 
 ## 1. Before the change
 
-- [ ] 1.1 Tests of today's Select on main: the scenarios of `compiler/select-case` that hold today, every pair of types of value and Case, calls of a library, a Function and an OS routine in a Case, nested Selects, Selects in procedures and SetInt routines. Verify: they pass on the unchanged compiler, with checks on and off.
+- [x] 1.1 Tests of today's Select on main: the scenarios of `compiler/select-case` that hold today, every pair of types of value and Case, calls of a library, a Function and an OS routine in a Case, nested Selects, Selects in procedures and SetInt routines. Verify: they pass on the unchanged compiler, with checks on and off.
 - [ ] 1.2 A perf bench of Select (each type, constant and dynamic Cases, first and last match, none; a string; with and without checks) and the bytes per Case. Verify: today's values are in design.md.
 - [ ] 1.3 Find out whether the evaluator keeps d0 (d0/d1) for every Case expression when it is evaluated as a right operand, and whether the statement trap, EVL and EXC keep it between two Cases. Verify: the finding is in design.md, with the exceptions of decision 2 named.
 

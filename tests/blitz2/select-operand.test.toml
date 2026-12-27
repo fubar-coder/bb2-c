@@ -1,0 +1,8 @@
+# select-operand.test.bas: the port alone, without and with runtime error
+# checking and overflow checking
+exclude = ["runtime-errors=off,overflow-check=on"]
+
+[matrix]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+overflow-check = ["off", "on"]
