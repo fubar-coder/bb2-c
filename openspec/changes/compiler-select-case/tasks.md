@@ -11,8 +11,8 @@ this directory).
 
 ## 2. What the compiler refuses
 
-- [ ] 2.1 `Case behind Default` and the second Default (P3), with the entry in `docs/blitz2/deviations.md` and on the site: the error, why, and both ways to share the Default body as site examples. Verify: the scenarios of "Default is the last part" pass; the CD's sources compile as before; `ctest --preset site`.
-- [ ] 2.2 A Case in an inner block (P5), with its entry. Verify: its scenario passes; the CD's sources compile as before.
+- [x] 2.1 `Case behind Default` and the second Default (P3), with the entry in `docs/blitz2/deviations.md` and on the site: the error, why, and both ways to share the Default body as site examples. Verify: the scenarios of "Default is the last part" pass; the CD's sources compile as before; `ctest --preset site`.
+- [x] 2.2 A Case in an inner block (P5), with its entry. Verify: its scenario passes; the CD's sources compile as before.
 
 ## 3. The value
 

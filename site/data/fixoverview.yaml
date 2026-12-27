@@ -8190,3 +8190,12 @@ rows:
     short: "A `Goto` from one `For` loop into another is a compile error."
     page: language
     anchor: jumps-between-loops
+  - issue: 1441
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Select, Case, Default"
+    text: "A `Case` or a second `Default` behind `Default`, and a `Case` inside an `If` or a loop that began behind its `Select`, are compile errors; the original ran two parts of the `Select`, or skipped its other `Case`s."
+    short: "A `Case` behind `Default` or inside another block is a compile error."
+    page: language
+    anchor: case-behind-default

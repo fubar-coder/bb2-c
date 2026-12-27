@@ -795,6 +795,65 @@ front of the `Goto`. blitz2-compiler finds these places with the warning
 
 Issue: [For loops use less stack, and jumps between them are checked (#1440)](https://github.com/fubar-coder/bb2-c/issues/1440).
 
+#### A `Case` or a second `Default` behind `Default` {#case-behind-default}
+
+In the original, the part after `Default` did not end at a `Case` behind it.
+The program went on with the comparison of that `Case`, and could run its
+part too. With two `Default`s, it ran the parts of both. The port refuses
+both forms.
+
+```basic
+For x=1 To 3
+  Select x
+    Case 1
+      NPrint "one"
+    Default
+      NPrint "default"
+    ; original: prints one, default, two, default    port: "Case behind Default"
+    Case 2
+      NPrint "two"
+  End Select
+Next
+```
+
+A second `Default` is the error "Second Default in Select". A `Select` inside
+the part after `Default` can have its own `Case`s and its own `Default`.
+
+**What to change:** put `Default` behind the last `Case`. If the `Case`s
+behind it were meant to share its part, write them as a second `Select`
+inside `Default`, or make the shared part a Statement.
+[Default is the last part](/docs/language/program-flow/#default-is-the-last-part)
+shows both. Join the parts of two `Default`s into one.
+
+Issue: [Compile Select/Case without persistent expression stack entries (#1441)](https://github.com/fubar-coder/bb2-c/issues/1441).
+
+#### A `Case` inside another block {#case-inside-block}
+
+The original accepted a `Case` or `Default` inside an `If`, `While`,
+`Repeat`, `For` or `SetErr` that began behind the `Select`. When the program
+jumped over the block, it jumped over the comparison too, and the `Case`s
+behind the block were not compared either:
+
+```basic
+x=2 : a=0
+Select x
+  If a
+    Case 1              ; port: "Case inside another block"
+      NPrint "one"
+  End If
+  Case 2
+    NPrint "two"        ; original: not printed, although x is 2
+End Select
+```
+
+The same holds for a `Case` further right on the line of an `If … Then`.
+
+**What to change:** put the block into the part of the `Case`, and begin
+each `Case` on a line of its own
+([Case and other blocks](/docs/language/program-flow/#case-and-other-blocks)).
+
+Issue: [Compile Select/Case without persistent expression stack entries (#1441)](https://github.com/fubar-coder/bb2-c/issues/1441).
+
 #### `Dcb` with a count of 0 or less {#dcb-count}
 
 The original took the count of `Dcb` as an unsigned number, so a count of

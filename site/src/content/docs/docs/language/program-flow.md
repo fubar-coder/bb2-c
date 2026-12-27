@@ -109,6 +109,141 @@ Line". The values are compared in the type of the `Select` expression, and
 strings can be selected as well (`Select a$` with `Case "yes"`). Only the
 first matching `Case` runs, even if a later one has the same value.
 
+### Default is the last part
+
+`Default` must stand behind all the `Case`s of its `Select`. A `Case` behind
+it is the compile error "Case behind Default", a second `Default` is
+"Second Default in Select":
+
+```basic
+Select x
+  Case 1
+    NPrint "one"
+  Default
+    NPrint "default"
+  Case 2                ; "Case behind Default"
+    NPrint "two"
+End Select
+```
+
+The original Blitz Basic 2 accepted this source, but `Case 2` was not an
+ordinary `Case` there. When no `Case` in front of `Default` was equal, the
+part after `Default` ran first, and only then came the comparison with 2. So
+`Case 2` shared the part after `Default`: with 2 the program printed
+"default" and "two", with any other value without a `Case` only "default".
+The source does not show this, so the compiler refuses it.
+
+If `Case 2` was never meant to run the part after `Default`, move
+`Default` with its part to the end. If it was, there are two ways to write
+the program.
+
+**A second Select inside Default.** The shared part comes first, then a
+`Select` with the `Case`s that stood behind `Default`:
+
+```blitzbasic
+For x=1 To 3
+  Select x
+    Case 1
+      NPrint "one"
+    Default
+      NPrint "default"
+      Select x
+        Case 2
+          NPrint "two"
+      End Select
+  End Select
+Next
+End
+```
+
+With 1 it prints "one", with 2 "default" and "two", and with 3 only
+"default". The inner `Select` computes its value again. So this
+works as it stands only when the shared part does not change the value, and
+when computing it a second time does nothing else, as a Function that reads
+the next key would. Otherwise save the value in a variable first, and use
+that variable in both:
+
+```blitzbasic
+x=2
+v=x
+Select v
+  Case 1
+    NPrint "one"
+  Default
+    x=0
+    NPrint "default"
+    Select v
+      Case 2
+        NPrint "two"
+    End Select
+End Select
+End
+```
+
+**The shared part as a Statement.** Every `Case` that needs the part calls
+it, and so does `Default`:
+
+```blitzbasic
+Statement other{}
+  NPrint "default"
+End Statement
+
+For x=1 To 3
+  Select x
+    Case 1
+      NPrint "one"
+    Case 2
+      other{}
+      NPrint "two"
+    Default
+      other{}
+  End Select
+Next
+End
+```
+
+It prints the same as the first program. All `Case`s stay in one `Select`,
+and the value is computed once. A Statement has variables of its own: give it
+the values it needs as parameters, or name the variables of the main program
+with `Shared` ([Procedures](/docs/language/procedures/)).
+
+### Case and other blocks
+
+A `Case` or `Default` belongs directly into its `Select`. Inside an `If`,
+`While`, `Repeat`, `For` or `SetErr` that began behind the `Select` and has
+not ended yet, it is the compile error "Case inside another block":
+
+```basic
+Select x
+  If a
+    Case 1              ; "Case inside another block"
+      NPrint "one"
+  End If
+  Case 2
+    NPrint "two"
+End Select
+```
+
+With `a=0` the program would jump over the `If` part, and over the comparison
+in it. Put the condition into the part of the `Case` instead:
+
+```basic
+Select x
+  Case 1
+    If a Then NPrint "one"
+  Case 2
+    NPrint "two"
+End Select
+```
+
+This differs in one point: with `x=1` and `a=0` nothing runs, not even
+`Default`. When `Default` should run then, call its part there too, as a
+Statement.
+
+The line of an `If … Then` is such a block up to its end, so the next
+`Case` needs a line of its own. Blocks that end before the next `Case`
+are allowed, and so is a whole `Select` inside a block.
+
 ## Labels, Goto and Gosub
 
 `Goto label` jumps to a label and goes on from there.
