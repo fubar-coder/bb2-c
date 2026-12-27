@@ -306,6 +306,14 @@ SetErr is a block for this too, beyond the four of decision 4: its handler
 runs on behind End SetErr. A loop's own body is none: `Next` ends the loop
 with its mark.
 
+**Memory of the compiler after task group 2 (open).** `ted` has 2236 bytes
+more code than at afe5d3e0b. `memory_a500` fails with it: three runs give
+1792 to 1816 bytes less free memory than the reference values (memsrc loaded
+and compiled, zombies loaded) and 552 to 576 bytes less for zombies compiled,
+whose executable is shorter; the tolerance is 256. The reference values are
+not lowered yet: group 3 removes the old loop code and its templates and adds
+the list, so the final values are known after it.
+
 **Results of task group 2:** [prev-intended-2.md](prev-intended-2.md).
 
 ## Risks / Trade-offs
