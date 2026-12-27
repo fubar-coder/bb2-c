@@ -103,8 +103,9 @@ Select`.
 
 ### Requirement: Cases stand in the block of their Select
 A Case or Default inside an If, While, Repeat, For or SetErr that was opened
-after its Select and is still open SHALL be a compile error at its line.
+after its Select and is still open SHALL be a compile error at its line, with
+the text `Case inside another block`.
 
 #### Scenario: A Case in an If
 - **WHEN** a Select is followed by `If a`, `Case 1` and `End If`
-- **THEN** the compiler reports the error at the line of the Case
+- **THEN** the compiler reports `Case inside another block` at the line of the Case
