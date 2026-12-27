@@ -34,8 +34,8 @@ this directory).
 ## 5. Acceptance
 
 - [ ] 5.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; the outputs of the corpus are unchanged.
-- [ ] 5.2 The report of #1440: cycles, code size, stack use on the A500, before and after. Verify: in this directory.
-- [ ] 5.3 `openspec validate compiler-for-loops --strict`. Verify: passes.
+- [x] 5.2 The report of #1440: cycles, code size, stack use on the A500, before and after. Verify: in this directory.
+- [x] 5.3 `openspec validate compiler-for-loops --strict`. Verify: passes.
 
 ## Workflow follow-up
 
