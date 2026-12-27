@@ -128,8 +128,9 @@ of Goto and Gosub, none into a loop, none between loops; 32 Gotos out of a
 loop; 24 Pop For, 2 lines with `Pop For:Pop For`, none in a subroutine inside
 the loop.
 
-Estimated, not measured: about 138 cycles per pass today for a Long loop
-without checks, 58 to 70 for a constant one afterwards.
+A Long loop without checks takes 125 to 127 cycles per pass today, 134 with a
+negative step (measured, decision 7); 58 to 70 for a constant one afterwards
+are estimated.
 
 ### 7. Findings of the work
 
@@ -146,6 +147,55 @@ frame it is the head of the list of Gosubs.
 debuglib's `direrr` and gosublib read `-4(a4)` only; the debugger and EVL
 read the locals by the compiler's list of variables; errtraplib restores the
 stack pointer only; the CD's `acidlibs` know nothing of the frame.
+
+**The loops before the change (task 1.3).** Cycles per pass of a loop with an
+empty body, the start and the end shared out over the passes (`tests/perf`,
+programs `bfor` and `bforchk`; the largest of three runs, which differ by up
+to 3 cycles). All of them are measured on the cycle-exact A500 (68000,
+Kickstart 1.3, Blitz mode), none is estimated. With runtime error checking
+the trap of `Next` is part of each pass.
+
+| Loop | | Unchecked | Checked |
+|---|---|---|---|
+| `longcc` | For l.l=1 To 2000 : Next | 125 | 566 |
+| `longcc2` | For l=1 To 4000 Step 2 | 127 | 567 |
+| `longcn` | For l=2000 To 1 Step -1 | 134 | 575 |
+| `longvc` | For l=1 To e (e a Long) | 126 | 566 |
+| `longcv` | For l=1 To 2000 Step s (s a Long) | 126 | 565 |
+| `longvv` | For l=1 To e Step s | 124 | 566 |
+| `longvn` | For l=2000 To e Step -1 | 134 | 573 |
+| `longcvn` | For l=2000 To 1 Step s (s=-1) | 134 | 576 |
+| `wordcc` | For w.w=1 To 2000 | 104 | 542 |
+| `wordcn` | For w=2000 To 1 Step -1 | 110 | 552 |
+| `wordvc` | For w=1 To e | 104 | 543 |
+| `wordvv` | For w=1 To e Step s | 102 | 542 |
+| `bytecc` | For b.b=-120 To 119 (240 passes, eight loops) | 106 | 543 |
+| `bytecn` | For b=119 To -120 Step -1 | 111 | 552 |
+| `bytevv` | For b=-120 To e Step s | 105 | 542 |
+| `quickcc` | For q.q=1 To 2000 | 127 | 565 |
+| `quickcn` | For q=1000 To 0.5 Step -0.5 | 133 | 572 |
+| `quickvv` | For q=1 To e Step s | 127 | 565 |
+| `floatcc` | For f.f=1 To 2000 | 665 | 1100 |
+| `floatcn` | For f=2000 To 1 Step -1 | 675 | 1115 |
+| `floatvv` | For f=1 To e Step s | 644 | 1083 |
+| `arrcc` | For al(k)=1 To 2000 (al a Long array) | 126 | 565 |
+| `arrvv` | For al(k)=1 To e Step s | 126 | 564 |
+| `arrwcc` | For aw(k)=1 To 2000 (aw a Word array) | 102 | 542 |
+| `locallcc` | For l=1 To 2000, l a local of a Statement (its call included) | 126 | 566 |
+| `locallvv` | For l=1 To e Step s, all three local (the call included) | 126 | 566 |
+| `localwcc` | For w.w=1 To 2000, w a local (the call included) | 102 | 542 |
+| `while` | While cnt<w2 : cnt+1 : Wend (the loop around the next five) | 116 | 860 |
+| `nopasscc` | in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end) | 294 | 1424 |
+| `nopassvv` | in the While: For l=2 To e Step s : Next (no pass) | 312 | 1441 |
+| `onecc` | in the While: For l=1 To 1 : Next (one pass) | 418 | 1986 |
+| `popcc` | in the While: For l=1 To 2 : Pop For : Goto behind the Next | 310 | 2246 |
+| `popvv` | in the While: For l=1 To e Step s : Pop For : Goto behind the Next | 324 | 2264 |
+
+The start and the end of a loop alone (`nopasscc` less `while`): 178 cycles
+unchecked, 564 checked; `popcc` less `while`: 194 and 1386 with the traps of
+Pop For and Goto. The same code differs by up to 3 cycles with its place in
+the program (`longcc`, `longvv`), so a gain below that is none. The type and
+the direction decide today, not whether the values are constant.
 
 **debuglib in group 3 (open).** When a line of EVL or EXC ends with a
 runtime error, `direrr` takes the Gosubs of the line out of the list at

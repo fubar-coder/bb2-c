@@ -2765,7 +2765,7 @@ cycle values do not depend on the host's load or on what else runs
 ("Speed" below), so the tests need no `RUN_SERIAL`.
 
 * **The programs:** `tests/perf/bench/*.bas`, one per area (`bmath`,
-  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`, `blist`, `bpoly`), tokenised by
+  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`, `blist`, `bpoly`, `bfor`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
   it with a 32-bit counter of the two CIA-B timers: timer A counts the E
@@ -3031,6 +3031,17 @@ cycle values do not depend on the host's load or on what else runs
   `RenderToBitmap`, and `ChunkyPoly` of a triangle in a 64 x 48 copper
   chunky area (`CustomChunky` of a CopList that is not shown: the a500
   builds the area in memory, its display needs AGA).
+  `bfor` measures the forms of the For loop itself (change
+  `compiler-for-loops`): each type of counter with the end value and the
+  step as constants and as variables, upwards and downwards, an array
+  element and a local as the counter, and inside a `While` the start and the
+  end of a loop alone and `Pop For`. A loop has an empty body and its value
+  is the cycles per pass; the line `empty` is 0, since the empty For loop
+  the other programs subtract is what this one measures (only the reading of
+  the timer is taken off). A Byte loop has at most 240 passes: eight in a
+  row. The header line `; @checked` makes a second program `bforchk` of the
+  same source, compiled with runtime error checking (its test
+  `perf_bforchk`, not in `perf.pass`). No targets.
 * **The run:** `tests/perf/perf.cmake` (through `cmake/with-workdir.cmake`)
   runs the configuration `clib`, this build's `blitz2` with its C
   libraries, of the pass `build/<preset>/tests/perf/perf_NAME.pass` (the
@@ -3038,7 +3049,7 @@ cycle values do not depend on the host's load or on what else runs
   (68000, Kickstart 1.3, ECS) with cycle-exact CPU, memory and blitter
   (`cpu_cycle_exact`, `cpu_memory_cycle_exact`, `blitter_cycle_exact`,
   `cycle_exact`, `cpu_speed=real`) in warp mode (`warp=true`), runtime
-  error checking off. Before each program the session runs `flushlibs`
+  error checking off (on for a program with `; @checked`, `bforchk`). Before each program the session runs `flushlibs`
   (`flush=` of the pass: exec removes the libraries nobody has open): the
   programs that allocate in their loop measure the free list too, and the
   libraries the compiler leaves loaded at its exit (#1429) cost `bproc`

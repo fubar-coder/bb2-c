@@ -7,7 +7,7 @@ this directory).
 
 - [x] 1.1 Tests of today's loops on main: the scenarios of `compiler/for-loops` that hold today, all counter types, step 0, Byte and Word wrap, `Next j,i`, order of evaluation, shared procedure locals, loops in SetInt routines, `RunErrsOff`/`RunErrsOn` between For and Next. A case that the original does otherwise declares it. Verify: they pass on the unchanged compiler, with checks on and off.
 - [x] 1.2 The second head in all frames (procedures, main program, SetInt, SetErr) with `ctrlcend`, always 0; `docs/blitz2/call-frames.md`. Verify: `frames-*`, `runerrs-*`, the Ctrl-C tests and `debugger_*` pass with both library sets; executables without runtime error checking are byte-identical.
-- [ ] 1.3 A perf bench of the loop forms (constant, dynamic end, dynamic step, negative step, each counter type, array counter; with and without checks). Verify: the values of today's compiler are in design.md.
+- [x] 1.3 A perf bench of the loop forms (constant, dynamic end, dynamic step, negative step, each counter type, array counter; with and without checks). Verify: the values of today's compiler are in design.md.
 
 ## 2. The loops without runtime error checking
 
