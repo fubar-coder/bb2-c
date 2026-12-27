@@ -154,6 +154,11 @@ TEST_CASE("testform: nothing crosses a block", "[testform]")
     refused("!TestBatchInit\nFor i=1 To 2\n!EndTestBatchInit\n!TestCase{a}\nNext\n!EndTestCase\n",
             "x.test.bas:3: the batch init (line 1) ends inside the For of line 2\n"
             "x.test.bas:5: the Next closes a structure opened outside the case a (line 4)");
+    // Next j,i closes two loops
+    refused("!TestCase{a}\nFor i=1 To 2\nFor j=1 To 2\nNext j,i\nNext\n!EndTestCase\n",
+            "x.test.bas:5: the Next closes a structure opened outside the case a (line 1)");
+    refused("!TestCase{a}\nFor i=1 To 2\nNext j,i\n!EndTestCase\n",
+            "x.test.bas:3: the Next closes a structure opened outside the case a (line 1)");
     refused("!TestCase{a}\nWhile x\n!EndTestCase\n", "x.test.bas:3: the case a (line 1) ends inside the While of line 2");
     refused("!TestCase{a}\nSelect x\nCase 1\n!EndTestCase\n",
             "x.test.bas:4: the case a (line 1) ends inside the Select of line 2");

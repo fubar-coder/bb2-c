@@ -292,9 +292,12 @@ static void control(struct fstate *f, const char *l, size_t s, size_t e)
         push_ctl(f, C_SELECT);
     else if (tp_word(l, s, e, "SetErr", NULL))
         push_ctl(f, C_SETERR);
-    else if (tp_word(l, s, e, "Next", NULL))
+    else if (tp_word(l, s, e, "Next", &p)) {
         pop_ctl(f, "Next");
-    else if (tp_word(l, s, e, "Wend", NULL))
+        for (; p < e; p++)              /* Next j,i closes a For per name */
+            if (l[p] == ',')
+                pop_ctl(f, "Next");
+    } else if (tp_word(l, s, e, "Wend", NULL))
         pop_ctl(f, "Wend");
     else if (tp_word(l, s, e, "Until", NULL))
         pop_ctl(f, "Until");
