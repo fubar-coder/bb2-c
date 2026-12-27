@@ -285,6 +285,8 @@ NORETURN void bigforerr(void);     /* "For...Next Block to Long" */
 NORETURN void nonexterr(void);     /* "For Without Next" */
 NORETURN void forjumperr(void);    /* "Goto from one For loop into another" */
 NORETURN void ongodeptherr(void);  /* "On..Goto to different For depths" */
+NORETURN void casedeferr(void);    /* "Case behind Default" */
+NORETURN void defdeferr(void);     /* "Second Default in Select" */
 NORETURN void noconerr(void);      /* "Can't Convert Types" */
 NORETURN void baddaterr(void);     /* "Bad Data" */
 NORETURN void nociferr(void);      /* "CEND without CNIF/CSIF..." */

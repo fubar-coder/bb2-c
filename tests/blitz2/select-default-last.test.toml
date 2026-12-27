@@ -1,0 +1,40 @@
+# select-default-last.test.bas: an extension of the port (#1441), with and
+# without runtime error checking.  The original accepts a Case and a further
+# Default behind the Default of a Select; the body of Default then goes on with
+# their comparison.
+extension = 1441
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"case.bas" = "basic-compile"
+"default.bas" = "basic-compile"
+"only.bas" = "basic-compile"
+"string.bas" = "basic-compile"
+"inner.bas" = "basic-compile"
+"outer.bas" = "basic-compile"
+"macro.bas" = "basic-compile"
+"legal.bas" = "basic-compile"
+
+[asserts]
+"data.case.bas" = "== \"error 8 Case behind Default\""
+"data.default.bas" = "== \"error 8 Second Default in Select\""
+"data.only.bas" = "== \"error 3 Case behind Default\""
+"data.string.bas" = "== \"error 6 Case behind Default\""
+"data.inner.bas" = "== \"error 8 Case behind Default\""
+"data.outer.bas" = "== \"error 13 Case behind Default\""
+"data.macro.bas" = "== \"error 10 Case behind Default\""
+"data.legal.bas" = "== \"ok\""
+
+[deviations."compiler=orig210"]
+"data.case.bas" = "== \"ok\""
+"data.default.bas" = "== \"ok\""
+"data.only.bas" = "== \"ok\""
+"data.string.bas" = "== \"ok\""
+"data.inner.bas" = "== \"ok\""
+"data.outer.bas" = "== \"ok\""
+"data.macro.bas" = "== \"ok\""

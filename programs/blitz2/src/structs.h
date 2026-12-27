@@ -260,14 +260,15 @@ struct addrnode {
 };
 SIZE(addrnode, 8);
 
-/* Select (firstsel, 14 bytes) */
+/* Select (firstsel; blitz2.s: 14 bytes) */
 struct selnode {
     struct selnode *next;   /* 0 */
     struct addrnode *bras;  /* 4  pending end-of-case bra list */
     ULONG bnepc;            /* 8  address of pending bne disp word (0 = none) */
     UWORD type;             /* 12 */
+    UWORD deflt;            /* 14 its Default was there (#1441) */
 };
-SIZE(selnode, 14);
+SIZE(selnode, 16);
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */

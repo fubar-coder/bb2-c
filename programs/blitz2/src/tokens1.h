@@ -113,7 +113,7 @@ void cifge(int res);    /* 12337 */
    suboff = offset of a sub-list head in each item (d3, 0 = none),
    subsize = sub-item size (d4).  The head is cleared. */
 void freereps(void);                                    /* firstrep, 8 */
-void freesels(void);                                    /* firstsel, 14 */
+void freesels(void);                                    /* firstsel */
 void freeslist(APTR head, ULONG size);                  /* freelist, suboff 0 */
 void freelist(APTR head, ULONG size, UWORD suboff, ULONG subsize);
 

@@ -1381,6 +1381,9 @@ void dodefault(UWORD c)
     (void)c;
     if (!s)
         defaerr();
+    if (s->deflt)
+        defdeferr();                            /* DIFF (#1441) */
+    s->deflt = TRUE;
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
@@ -1398,6 +1401,10 @@ void docase(UWORD c)
     /* first, fill in last bra (if there is one!) */
     if (!s)
         caseerr();
+    /* DIFF (#1441): the body of Default has no branch to the end, so the
+       original goes on with the comparison and can run a second body */
+    if (s->deflt)
+        casedeferr();
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
@@ -1504,4 +1511,5 @@ void doselect(UWORD c)
     s->bras = NULL;
     s->bnepc = 0;                               /* default mode! */
     s->type = type;
+    s->deflt = FALSE;
 }
