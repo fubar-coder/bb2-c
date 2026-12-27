@@ -206,6 +206,98 @@ without For".
 
 **Results of task 1.2:** [prev-intended-1.2.md](prev-intended-1.2.md).
 
+**What is constant (task 2.1).** The typing pass says whether an evaluation
+is one constant and with which value (`evalctype`, `evalcvalue` in `eval.h`);
+For takes the code of the load back. The value does not come from the code,
+which is not there in a pass without room for it. A constant that the
+compiler leaves to the conversion at run time, one with a fraction or an
+exponent outside the range of the counter's type (`For q.q=1 To 40000.5`),
+is not known to it and goes on the stack like a variable. A whole number for
+a Byte, Word or Long counter is always constant.
+
+**The end of a Long loop (task 2.1).** The comparison is a `cmp` of the end
+value with the counter in memory, exact over the whole range: `For
+i=2147483645 To 2147483647` never ends, today and in the original. The
+flags of the addition cannot take its place: with the overflow they say
+"greater".
+
+**The comparison behind the body (task 2.3).** Cycles per pass of the bench
+`bfor` without runtime error checking, as in the table above (all measured on
+the cycle-exact A500, the largest of three, three and seven runs): before,
+with the comparison in front of the body (commit of 2.1 and 2.2) and behind
+it. Behind it is faster for every loop that makes a pass, by 9 to 15 cycles
+from the second pass on, and costs 8 to 10 cycles once when the loop makes no
+pass or is left in the first one. It is taken.
+
+| Loop | Before | In front | Behind |
+|---|---|---|---|
+| `longcc` | 125 | 73 | 58 |
+| `longcc2` | 126 | 73 | 60 |
+| `longcn` | 135 | 70 | 59 |
+| `longvc` | 126 | 79 | 67 |
+| `longcv` | 126 | 113 | 103 |
+| `longvv` | 125 | 118 | 105 |
+| `longvn` | 134 | 78 | 66 |
+| `longcvn` | 134 | 111 | 96 |
+| `wordcc` | 104 | 56 | 44 |
+| `wordcn` | 110 | 54 | 44 |
+| `wordvc` | 104 | 60 | 46 |
+| `wordvv` | 102 | 97 | 85 |
+| `bytecc` | 105 | 54 | 42 |
+| `bytecn` | 111 | 56 | 44 |
+| `bytevv` | 105 | 97 | 83 |
+| `quickcc` | 126 | 62 | 52 |
+| `quickcn` | 132 | 82 | 68 |
+| `quickvv` | 126 | 117 | 104 |
+| `floatcc` | 663 | 596 | 582 |
+| `floatcn` | 676 | 606 | 597 |
+| `floatvv` | 646 | 622 | 608 |
+| `arrcc` | 126 | 76 | 64 |
+| `arrvv` | 126 | 126 | 115 |
+| `arrwcc` | 102 | 60 | 48 |
+| `locallcc` | 126 | 72 | 58 |
+| `locallvv` | 127 | 119 | 107 |
+| `localwcc` | 102 | 54 | 44 |
+| `while` | 116 | 116 | 115 |
+| `nopasscc` | 295 | 179 | 188 |
+| `nopassvv` | 313 | 277 | 287 |
+| `onecc` | 421 | 249 | 243 |
+| `popcc` | 309 | 192 | 201 |
+| `popvv` | 328 | 293 | 303 |
+
+The code of a loop with an empty body, its start value included, in bytes.
+In front and behind are the same size; the branch back can be short when it
+stands behind, 2 bytes less for a body up to about 110 bytes (counted here).
+
+| Loop | Before | Behind |
+|---|---|---|
+| For l.l=1 To 2000 | 68 | 28 |
+| For l=2000 To 1 Step -1 | 72 | 26 |
+| For l=1 To 100 | 68 | 26 |
+| For l=1 To e | 66 | 34 |
+| For l=1 To 2000 Step s | 70 | 48 |
+| For l=1 To e Step s | 68 | 52 |
+| For w.w=1 To 2000 | 62 | 24 |
+| For w=1 To e Step s | 64 | 50 |
+| For q.q=1 To 2000 | 70 | 28 |
+| For q=1000 To 0.5 Step -0.5 | 72 | 32 |
+| For f.f=1 To 2000 | 92 | 56 |
+| For f=1 To e Step s | 96 | 80 |
+| For al(k)=1 To 2000 | 74 | 42 |
+| For al(k)=1 To e Step s | 74 | 70 |
+
+A step known at run time only could have two comparisons, one per direction,
+in place of the exchange of the operands: about 8 cycles per pass less for 6
+bytes more (counted, not measured). Not done: such steps are rare.
+
+**The other benches (task 2.3).** They subtract the empty For loop, which
+takes 60 cycles instead of 126. Ten lines came out higher and three lower by
+that alone; with the loop counted in none is slower but `bgfx.line`, 4069
+instead of 4027 cycles, where the wait for the blitter ends at another poll.
+`tests/perf/budgets.txt` has each with its reason (at `bfor`); the loops of
+`bmod` and `btrk` that run under an interrupt have new counts, so that they
+run as long as before.
+
 ## Risks / Trade-offs
 
 - [Every checked executable changes, which hides an unintended change in the

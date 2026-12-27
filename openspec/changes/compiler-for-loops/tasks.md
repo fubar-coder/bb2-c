@@ -13,7 +13,7 @@ this directory).
 
 - [x] 2.1 Constant end and step in the instructions, simple counters addressed directly. Verify: 1.1 passes; the scenario "A constant loop" passes.
 - [x] 2.2 Dynamic values and computed counters on the stack. Verify: 1.1, "A dynamic end value" and "Recursion through Gosub" pass.
-- [ ] 2.3 Measure the comparison at the start against the end of the loop and take the faster. Verify: the bench before and after is in design.md; budgets set; no other bench is slower.
+- [x] 2.3 Measure the comparison at the start against the end of the loop and take the faster. Verify: the bench before and after is in design.md; budgets set; no other bench is slower.
 - [ ] 2.4 Pop For with the marks per block. Verify: the scenarios of "Pop For removes a loop" pass.
 
 ## 3. The loops with runtime error checking

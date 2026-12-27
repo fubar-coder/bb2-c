@@ -1199,7 +1199,7 @@ bcmp.leqq                     107      107.0  If cq=y Then c=1 (Long = Quick, no
 bcmp.inteq                    235     7574.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
 bcmp.qgtconst                  79       90.5  If x>1 Then c=1
 bcmp.lgtconst                  81       91.0  If l>1 Then c=1 (Long > constant)
-bcmp.whilelq                    8       16.5  While cnt<w : cnt+1 : Wend (per pass)
+bcmp.whilelq                   75       71.2  While cnt<w : cnt+1 : Wend (per pass)
 bcmp.ifwlt                     75       84.6  If w1<w2 Then c=1 (two Words)
 bcmp.ifwge                     42       52.6  If w1>=w2 Then c=1 (two Words, false)
 bcmp.iffl                     337      343.1  If f1<f2 Then c=1 (two Floats)
@@ -1237,7 +1237,7 @@ bfx.paladjust              13861    13059.6  PalAdjust 1,0.5 (32 colours)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bgfx.blit16                 2069~2     2108.3  Blit 0,100,100
 bgfx.blit16s                 2075     2108.3  Blit 0,105,100
-bgfx.blit32                 4676~4     4723.4  Blit 1,100,100
+bgfx.blit32                 4732~4     4787.6  Blit 1,100,100
 bgfx.block16                 1021     1009.9  Block 0,96,96
 bgfx.clipblit16              2406     2516.3  ClipBlit 0,100,100
 bgfx.blitcoll                874~2      881.9  c=BlitColl(0,100,100)
@@ -1248,8 +1248,8 @@ bgfx.clipblitc               8122     8643.9  ClipBlit 0,-5,100 : ClipBlit 0,310
 bgfx.clipblitex              2258     2310.4  ClipBlit 3,100,100,1
 bgfx.bblit4u              18160~28    18173.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : UnBuffer 0
 bgfx.bblit8u              35906~17    36041.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : BBlit 0,0,20,60 : BBlit 0,0,60,60 : BBlit 0,0,100,60 : BBlit 0,0,140,60 : UnBuffer 0
-bgfx.qblit4u              12676~15    12785.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
-bgfx.qblit8u               25210~5    25417.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
+bgfx.qblit4u              12708~15    12788.1  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
+bgfx.qblit8u               25235~5    25352.3  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
 bgfx.qblit4f               9044~9     9087.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : FlushQueue 0
 bgfx.qblit8f               18000~12   18063.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : FlushQueue 0
 bgfx.showsprite               634      629.4  ShowSprite 0,100,100,0
@@ -1261,8 +1261,8 @@ bgfx.spriteshit              392~4      418.9  c=SpritesHit(0,10,10,0,20,20)
 bgfx.rectshit                 256      286.9  c=RectsHit(10,10,16,16,20,20,16,16)
 bgfx.plot                     477      486.9  Plot 10,10,1
 bgfx.point                    471      478.4  c=Point(10,10)
-bgfx.line                    3938     3967.8  Line 10,10,110,60,1
-bgfx.lineh                 3934~16     3991.8  Line 10,10,110,10,1
+bgfx.line                    4052     4048.4  Line 10,10,110,60,1
+bgfx.lineh                 4001~16     4058.1  Line 10,10,110,10,1
 bgfx.box                   9348~13     9571.9  Box 10,10,50,50,1
 bgfx.boxf                   1980~5     1991.8  Boxf 10,10,25,25,2
 bgfx.circle               33070~40    33609.8  Circle 100,100,10,1
@@ -1270,7 +1270,7 @@ bgfx.circlef              16950~30    17189.8  Circlef 100,100,10,1
 bgfx.cls                84730~1081    84709.9  Cls
 bgfx.poly3                 7365~91     7524.9  Poly 3,&pts(0),1
 bgfx.polyf3               46748~21    46969.8  Polyf 3,&pts(0),1
-bgfx.scroll32               8003~17    8075.9  Scroll 0,0,32,32,100,100
+bgfx.scroll32               8069~17    8137.5  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
 bgfx.colour                    65       62.3  Colour 1
 bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
@@ -1411,9 +1411,9 @@ bmisc.infrontf                128      124.9  InFrontF 4
 bmisc.getasprite             6321     5807.7  GetaSprite 1,2 (16 x 16 x 2)
 bmisc.qangle                  436      436.2  q3=QAngle(10,20,200,150)
 bmod.settle                     5          -  the guard: a loop right after the wait of 300 frames, cycles per frame (0 while the start-up transient of #1257 is over)
-bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
-bmod.playmed                9784~7     9951.0  PlayMed
-bmod.vblfx                  4149~8   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmod.vblmod                 2138~8   2367.9  PlayModule playing: its interrupt, cycles per frame
+bmod.playmed                9842~7     9906.5  PlayMed
+bmod.vblfx                  3701~8   3772.1  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
 bmulbb2.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
 bmulbb2.lmulbb2               391      383.0  c=LMulBB2(a,b) (the target: the original's c=a*b, bmath.lmul)
 bmulbb2.qmulbb2               443      434.0  q3=QMulBB2(q1,q2) (the target: the original's q3=q1*q2, bmath.qmul)
@@ -1528,8 +1528,8 @@ bstr.pushpop                  267      261.7  PushItem ll() : PopItem ll()
 bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
-btrk.ciaint                3339~6     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
-btrk.playtracker             1900     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
+btrk.ciaint                2984~6     3175.3  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
+btrk.playtracker             1942     2236.7  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
 btrk.trackplay              17046    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
@@ -1540,7 +1540,7 @@ bzone.rect1hit                357      393.2  r=ZoneTest(3,65,35) (a rectangle, 
 bzone.rect1miss               358      392.7  r=ZoneTest(3,300,10) (a rectangle, outside)
 bzone.circle1hit              442      524.7  r=ZoneTest(13,245,125) (a circle, inside)
 bzone.circle1miss             467      556.7  r=ZoneTest(13,300,10) (a circle, outside)
-bzone.jfire                   188      185.2  c=JFire(1)
+bzone.jfire                   194      188.4  c=JFire(1)
 bzone.jvert                   150      169.1  c=JVert(1)
 bzone.jhoriz                  150      149.2  c=JHoriz(1)
 bzone.allfire                 262      347.9  c=AllFire
@@ -1588,42 +1588,63 @@ bexpr.bytemulq                   421         -  q=bb*1.25 (a Byte times a Quick 
 # For loop itself: the cycles per pass of a loop with an empty body, nothing
 # subtracted (its line empty is 0), without runtime error checking (bfor) and
 # with it (bforchk, the same source; the trap of every statement included).
-# From three runs of ctest -R '^perf_bfor' on the code before the change (the
-# larger value plus 1 %, plus 3). No targets: the loops are the compiler's
-# code, perf-original compiles with this build's blitz2 as well.
-bfor.longcc                    130         -  For l.l=1 To 2000 : Next
-bfor.longcc2                   132         -  For l=1 To 4000 Step 2
-bfor.longcn                    139         -  For l=2000 To 1 Step -1
-bfor.longvc                    131         -  For l=1 To e (e a Long)
-bfor.longcv                    131         -  For l=1 To 2000 Step s (s a Long)
-bfor.longvv                    129         -  For l=1 To e Step s
-bfor.longvn                    139         -  For l=2000 To e Step -1
-bfor.longcvn                   139         -  For l=2000 To 1 Step s (s=-1)
-bfor.wordcc                    109         -  For w.w=1 To 2000
-bfor.wordcn                    115         -  For w=2000 To 1 Step -1
-bfor.wordvc                    109         -  For w=1 To e
-bfor.wordvv                    107         -  For w=1 To e Step s
-bfor.bytecc                    110         -  For b.b=-120 To 119 (240 passes, eight loops)
-bfor.bytecn                    116         -  For b=119 To -120 Step -1
-bfor.bytevv                    110         -  For b=-120 To e Step s
-bfor.quickcc                   132         -  For q.q=1 To 2000
-bfor.quickcn                   138         -  For q=1000 To 0.5 Step -0.5
-bfor.quickvv                   132         -  For q=1 To e Step s
-bfor.floatcc                   675         -  For f.f=1 To 2000
-bfor.floatcn                   685         -  For f=2000 To 1 Step -1
-bfor.floatvv                   654         -  For f=1 To e Step s
-bfor.arrcc                     131         -  For al(k)=1 To 2000 (al a Long array)
-bfor.arrvv                     131         -  For al(k)=1 To e Step s
-bfor.arrwcc                    107         -  For aw(k)=1 To 2000 (aw a Word array)
-bfor.locallcc                  131         -  For l=1 To 2000, l a local of a Statement (its call included)
-bfor.locallvv                  131         -  For l=1 To e Step s, all three local (the call included)
-bfor.localwcc                  107         -  For w.w=1 To 2000, w a local (the call included)
-bfor.while                     121         -  While cnt<w2 : cnt+1 : Wend (the loop around the next five)
-bfor.nopasscc                  301         -  in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end)
-bfor.nopassvv                  319         -  in the While: For l=2 To e Step s : Next (no pass)
-bfor.onecc                     426         -  in the While: For l=1 To 1 : Next (one pass)
-bfor.popcc                     317         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next
-bfor.popvv                     331         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next
+# bforchk from three runs of the code before the change, bfor from seven runs
+# of task 2.3 (constants in the instructions, the comparison behind the body;
+# the largest value plus 1 %, plus 3). No targets: the loops are the
+# compiler's code, perf-original compiles with this build's blitz2 as well.
+# The empty loop the other programs subtract takes 60 to 61 cycles with it
+# instead of 126 to 130.  A command of the CPU alone keeps its value.  The
+# lines below moved, each budget from seven runs, each target from three runs
+# of its program's own pass, tag orig (compiled with this build's blitz2 too):
+# - bcmp.whilelq: a While loop with nothing subtracted from it before but the
+#   For loop, which costs less now (the whole loop 131 before and now).
+# - bgfx.blit32, bgfx.qblit4u, bgfx.qblit8u, bgfx.line, bgfx.lineh and
+#   bgfx.scroll32: they wait for the blitter, which works on while the loop's
+#   own code runs, so a shorter loop waits longer.  With the loop counted in
+#   they take as long as before, within 0.1 %; bgfx.line 4069 instead of 4027
+#   (the original's libraries: 4110), the wait ends at another poll.
+# - bzone.jfire, bmod.playmed and btrk.playtracker: they access a CIA or the
+#   custom chips; with the loop counted in they are 10 to 60 cycles faster.
+# - bmod.vblmod, bmod.vblfx and btrk.ciaint (per frame, the empty loop under
+#   an interrupt): the audio DMA of the playing module slows the loop, by 0.2 %
+#   the old one, which was part of the value; the new one less.  The counts of
+#   the loop lp keep the time it ran before, so the same part of the module
+#   plays: 309280 in bmod (instead of 147350; the values are the same from
+#   309080 to 309480) and 315270 in btrk (instead of 150200; ciaint 2981 to
+#   2999 from 315070 to 315470).
+bfor.longcc                     62         -  For l.l=1 To 2000 : Next
+bfor.longcc2                    64         -  For l=1 To 4000 Step 2
+bfor.longcn                     63         -  For l=2000 To 1 Step -1
+bfor.longvc                     71         -  For l=1 To e (e a Long)
+bfor.longcv                    108         -  For l=1 To 2000 Step s (s a Long)
+bfor.longvv                    109         -  For l=1 To e Step s
+bfor.longvn                     71         -  For l=2000 To e Step -1
+bfor.longcvn                   101         -  For l=2000 To 1 Step s (s=-1)
+bfor.wordcc                     48         -  For w.w=1 To 2000
+bfor.wordcn                     48         -  For w=2000 To 1 Step -1
+bfor.wordvc                     50         -  For w=1 To e
+bfor.wordvv                     89         -  For w=1 To e Step s
+bfor.bytecc                     46         -  For b.b=-120 To 119 (240 passes, eight loops)
+bfor.bytecn                     48         -  For b=119 To -120 Step -1
+bfor.bytevv                     87         -  For b=-120 To e Step s
+bfor.quickcc                    57         -  For q.q=1 To 2000
+bfor.quickcn                    72         -  For q=1000 To 0.5 Step -0.5
+bfor.quickvv                   109         -  For q=1 To e Step s
+bfor.floatcc                   591         -  For f.f=1 To 2000
+bfor.floatcn                   606         -  For f=2000 To 1 Step -1
+bfor.floatvv                   617         -  For f=1 To e Step s
+bfor.arrcc                      68         -  For al(k)=1 To 2000 (al a Long array)
+bfor.arrvv                     119         -  For al(k)=1 To e Step s
+bfor.arrwcc                     52         -  For aw(k)=1 To 2000 (aw a Word array)
+bfor.locallcc                   63         -  For l=1 To 2000, l a local of a Statement (its call included)
+bfor.locallvv                  112         -  For l=1 To e Step s, all three local (the call included)
+bfor.localwcc                   48         -  For w.w=1 To 2000, w a local (the call included)
+bfor.while                     119         -  While cnt<w2 : cnt+1 : Wend (the loop around the next five)
+bfor.nopasscc                  193         -  in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end)
+bfor.nopassvv                  293         -  in the While: For l=2 To e Step s : Next (no pass)
+bfor.onecc                     249         -  in the While: For l=1 To 1 : Next (one pass)
+bfor.popcc                     206         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next
+bfor.popvv                     309         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next
 bforchk.longcc                 575         -  For l.l=1 To 2000 : Next (checked)
 bforchk.longcc2                576         -  For l=1 To 4000 Step 2 (checked)
 bforchk.longcn                 584         -  For l=2000 To 1 Step -1 (checked)

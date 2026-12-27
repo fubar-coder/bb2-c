@@ -48,14 +48,14 @@ Gosub lp
 Gosub tod : t(0)=tt-t0
 VWait 2
 AMIGA
-NPrint "empty ",t(0)," 147350 1"
-NPrint "settle ",t(4)," 147350 frame"
-NPrint "vblmod ",t(1)," 147350 frame"
+NPrint "empty ",t(0)," 309280 1"
+NPrint "settle ",t(4)," 309280 frame"
+NPrint "vblmod ",t(1)," 309280 frame"
 NPrint "playmed ",t(2)," 2000 1"
-NPrint "vblfx ",t(3)," 147350 frame"
+NPrint "vblfx ",t(3)," 309280 frame"
 End
 lp:
-For i=1 To 147350
+For i=1 To 309280
 Next
 Return
 tod:

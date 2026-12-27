@@ -1118,8 +1118,10 @@ void freefors(void)
    asm counterpart; docs/blitz2/for-loops.md): a constant end value and step
    are part of the instructions, a simple counter is addressed at a5 or a4;
    only the rest is on the stack (fornode.flags), pushed in the order
-   address, end value, step.  The comparison finds what forload has loaded,
-   at the For and behind the addition: the counter's address in a2
+   address, end value, step.  The comparison stands behind the body and the
+   addition, the For branches to it: the same code as in front of the body,
+   one branch less per pass.  It finds what forload has loaded, at the For
+   and in front of the addition: the counter's address in a2
    (FORF_ADDR), a Float counter in d0 and the FFP base in a6.  The
    comparisons are those of the original: no form may use the overflow of
    the addition, since a counter that passes its limit wraps and goes on. */
@@ -1263,8 +1265,8 @@ static void foradd(const struct fornode *f)
         forcounter(f, 0x0600 | size, size ? (ULONG)v : (UBYTE)v, size == 0x80 ? 4 : 2);
 }
 
-/* the comparison, behind forload: returns the branch (bgt.w or blt.w) that
-   leaves the loop.  A constant step fixes the direction, else its sign is
+/* the comparison, behind forload: returns the branch (ble.w or bge.w) that
+   goes on with the loop.  A constant step fixes the direction, else its sign is
    tested: of a Byte or Word the sign of the word */
 static UWORD forcompare(const struct fornode *f)
 {
@@ -1281,7 +1283,7 @@ static UWORD forcompare(const struct fornode *f)
         if ((f->flags & FORF_STEP) || (f->step & 0x80))
             pokewd(0xc141);                     /* exg d0,d1 */
         pokel(0x4eaeffd6UL);                    /* .up: jsr -42(a6): SPCmp */
-        return 0x6e00;
+        return 0x6f00;
     }
     if (f->flags & FORF_STEP) {
         forgetcounter(f, 0);
@@ -1290,20 +1292,29 @@ static UWORD forcompare(const struct fornode *f)
         pokewd(0x6a02);                         /* bpl.s .up */
         pokewd(0xc141);                         /* exg d0,d1 */
         pokewd(0xb001 | size);                  /* .up: cmp d1,d0 */
-        return 0x6e00;
+        return 0x6f00;
     }
     down = (LONG)f->step < 0;
     v = forsized(f, f->end);
     if ((f->flags & FORF_END) || (size == 0x80 && v && v >= -128 && v <= 127)) {
         forgetend(f, 0);
         forcounter(f, 0xb000 | size, 0, 0);     /* cmp counter,d0: end - counter */
-        return down ? 0x6e00 : 0x6d00;
+        return down ? 0x6f00 : 0x6c00;
     }
     if (!v)
         forcounter(f, 0x4a00 | size, 0, 0);     /* tst counter */
     else                                        /* cmpi #end,counter */
         forcounter(f, 0x0c00 | size, size ? (ULONG)v : (UBYTE)v, size == 0x80 ? 4 : 2);
-    return down ? 0x6d00 : 0x6e00;
+    return down ? 0x6c00 : 0x6f00;
+}
+
+/* the word displacement dist of a loop's branch at at */
+static void fordist(ULONG at, LONG dist)
+{
+    if (dist >= 32768 || dist < -32768)
+        bigforerr();
+    if (!nomemleft)
+        W_(at) = (UWORD)dist;
 }
 
 /* the value (the end or the step) of the For f evaluated: a constant into
@@ -1379,9 +1390,25 @@ static void donext2(struct fornode *f)
 
     popnext(f);             /* error checking for next. */
     if (!chklayout) {
+        UWORD op;
+        LONG dist;
+
         forload(f);
         foradd(f);
-        goto back;
+        firstfor = f->next;
+        fordist(f->brapc - 2, pc - f->brapc + 2);
+        op = forcompare(f);
+        dist = f->toppc - (pc + 2);
+        if (dist >= -128)
+            pokewd(op | (UBYTE)dist);       /* ble.s, back to the body */
+        else {
+            pokel((ULONG)op << 16);
+            fordist(pc - 2, dist);
+        }
+        popnext3(f);
+        FreeMem(f, f->len);
+        reget();
+        return;
     }
     vtype = f->vartype;
     if (vtype == 1) {
@@ -1393,7 +1420,6 @@ static void donext2(struct fornode *f)
         code = nextf; codeend = nextff;
     }
     pokecode(code, codeend);
-back:
     pokel(tl(thebra));
     firstfor = f->next;
     /* pass2, o.k. to put in my BRA's! */
@@ -1402,8 +1428,7 @@ back:
         bigforerr();
     if (!nomemleft)
         W_(f->brapc - 2) = exitdist;
-    /* to the comparison; with runtime error checking behind its load of a2 */
-    backdist = pc - f->toppc - (chklayout ? 6 : 2);
+    backdist = pc - f->toppc - 6;
     if (backdist >= 32768)
         bigforerr();
     if (!nomemleft)
@@ -1475,10 +1500,11 @@ void dofor(UWORD c)
         pokewd(vartype >= 3 ? pushd0l[0] : pushd0wd[0]);    /* push step on stack */
     }
     if (!chklayout) {
+        /* to the comparison, which Next writes behind the body */
         forload(f);
-        f->toppc = pc;
-        pokel(((ULONG)forcompare(f) << 16) | 0xfffe);
+        pokel(tl(thebra));
         f->brapc = pc;
+        f->toppc = pc;
         reget();
         return;
     }

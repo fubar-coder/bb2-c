@@ -39,10 +39,25 @@ is added to the high word only. The comparison is `tst` for 0, `moveq` and
 `cmp` for a Long or Quick end value from -128 to 127, else `cmpi`. A Float
 goes through SPAdd and SPCmp of mathffp.
 
-The comparison stands in front of the body and Next jumps back to it. The
+The comparison stands behind the body, in the code of Next, and the For
+branches to it: a pass has one branch, taken except at the end. The
 counter's address in A2, a Float counter in D0 and the FFP base in A6 are
-loaded in front of the comparison, at the For and again at Next for the
-addition, so the comparison needs no loads of its own (`forload`).
+loaded at the For and again at Next for the addition, so the comparison
+needs no loads of its own (`forload`):
+
+```
+  <start value stored, values pushed, forload>
+  bra.w  test
+body:
+  ...
+  <forload>
+  <step added to the counter>
+test:
+  <comparison>
+  ble.s  body              .w for a body of more than about 110 bytes;
+                           bge for a negative step or swapped operands
+  <values off the stack>
+```
 
 ## With runtime error checking
 

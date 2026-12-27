@@ -83,16 +83,16 @@ Gosub tod : t(3)=tt-t0
 TrackStop
 VWait 2
 AMIGA
-NPrint "empty ",t(0)," 150200 1"
-NPrint "emptylong ",t(1)," 150200 1"
-NPrint "settle ",t(4)," 150200 frame"
-NPrint "ciaint ",t(5)," 150200 frame"
+NPrint "empty ",t(0)," 315270 1"
+NPrint "emptylong ",t(1)," 315270 1"
+NPrint "settle ",t(4)," 315270 frame"
+NPrint "ciaint ",t(5)," 315270 frame"
 NPrint "playtracker ",t(2)," 2000 1"
 NPrint "trackplay ",t(3)," 2000 1"
 FreeMem_ m0,4096 : FreeMem_ m1,4096
 End
 lp:
-For i=1 To 150200
+For i=1 To 315270
 Next
 Return
 tod:

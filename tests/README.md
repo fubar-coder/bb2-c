@@ -2786,13 +2786,13 @@ cycle values do not depend on the host's load or on what else runs
   a larger value would print as a negative number, which `results perf`
   refuses. Back in Amiga mode it prints one line per loop,
   `TEST T N PER` (`T` units, `PER` calls per iteration or `frame`). Its
-  first loop, `empty`, costs 126 to 130 cycles per iteration; that is
+  first loop, `empty`, costs 60 to 61 cycles per iteration; that is
   subtracted, so a value includes the call and argument code the compiler
   generates, and for blits the wait for the blitter. `emptylong` (the
   empty loop again, 150000 iterations) must come out at 0. `bmod.vblmod`
   is the empty loop while PlayModule plays: its value is the cycles per
   PAL frame (142102 cycles) the interrupt takes. In `bmod` the `empty` loop is
-  the very loop the module plays under (the subroutine `lp`, 147350
+  the very loop the module plays under (the subroutine `lp`, 309280
   iterations, run after a `VWait` while it plays), so the value does not move
   with the code layout of the libraries. The settle pattern (#1257): after `BLITZ` the OS's
   vertical-blank handling runs a start-up transient (every frame costs 70 to
@@ -2800,13 +2800,13 @@ cycle values do not depend on the host's load or on what else runs
   between snapshots), which inflated the baseline when `empty` was the first
   loop and moved the value by 5 to 12 %. `bmod` therefore waits 300 frames
   (`VWait 300`) after the timer set-up, measures `empty` last (after the final
-  `StopModule`, with no module playing: a playing module slows the loop by
-  0.23 %) and prints it first, and has the guard line `settle` (a loop right
+  `StopModule`, with no module playing: the audio DMA of a playing module slows the
+  loop) and prints it first, and has the guard line `settle` (a loop right
   after the wait, printed per frame: 0 while the transient is over, 70 to 300
   if it still runs; budget 5): a longer transient fails the test instead of
-  shifting the level. The count 147350 is the middle of a plateau of the
-  counts that give the same number of interrupts in the window (147150 to
-  147550; at 150000 a loop sits on a step of 30 to 80 cycles). The values
+  shifting the level. The count 309280 is the middle of a plateau of the
+  counts that give the same number of interrupts in the window (309080 to
+  309480; at 308880 a loop sits on a step of 30 cycles). The values
   of fresh snapshots now spread by less than 2.5 (tolerance 8). The other
   programs still have `empty` first.
   `bproc` has the string procedure loops (a Statement and a Function with a
@@ -2994,7 +2994,7 @@ cycle values do not depend on the host's load or on what else runs
   `ChangeTrackerVBlank` removes ciatrklib's CIA interrupt, whose CIA timer
   is the benchmark's), and `ciaint`, ciatrklib's CIA interrupt itself
   (`StartTracker` before `ChangeTrackerVBlank`) per frame, as bmod's
-  `vblmod`: the empty loop `lp` (150200 iterations) runs while the interrupt
+  `vblmod`: the empty loop `lp` (315270 iterations) runs while the interrupt
   plays the module. It has the settle pattern of `bmod` (`VWait 300`, the
   guard line `settle`, `empty` last, after `StopTracker`); the interrupt is
   installed from the start of the program, so `settle` measures the idle
