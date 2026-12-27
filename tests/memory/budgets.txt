@@ -15,15 +15,15 @@
 # lowest of its runs where they differ. A change that frees memory raises
 # the values it frees in the same commit; a change that costs more memory
 # than the tolerance lowers them, a decision named in the commit message.
-# Measured with the call frames of #1439 (2026-12-20), three runs (memsrc
-# loaded 242792, 242792, 242816 bytes, the other values the same); lowered by 872, 880, 872 and 864 bytes from those of
-# adef030a0: TED is 604 bytes longer by the frames (324 of code, 280 of
-# data, the embedded gosublib); the rest is of changes in between that
-# stayed inside the tolerance.
+# Measured with the For loops of #1440 (2026-12-27), four runs (memsrc loaded
+# 240176 to 240200, zombies loaded 231544 to 231568 bytes, the other values
+# the same); lowered by 2616, 2144, 2592 and 1352 bytes from those of the call
+# frames (#1439): TED is 3240 bytes longer, by the code of the loops (1856)
+# and by the errors and warnings about jumps out of and into loops (1384).
 
 tolerance 256
 
-memsrc   loaded    242792
-memsrc   compiled  157120
-zombies  loaded    234136
-zombies  compiled  194208
+memsrc   loaded    240176
+memsrc   compiled  154976
+zombies  loaded    231544
+zombies  compiled  192856

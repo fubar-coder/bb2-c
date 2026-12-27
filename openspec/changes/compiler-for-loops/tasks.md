@@ -33,7 +33,7 @@ this directory).
 
 ## 5. Acceptance
 
-- [ ] 5.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; the outputs of the corpus are unchanged.
+- [x] 5.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; the outputs of the corpus are unchanged. Done 2026-12-27 on 74f05f06c: no warnings; `all` 3598/3598, `originals` 2124/2125 (`memory_a500`; it passes with the reference values lowered by the user's decision), `bug-orig` the 19 known ones, `perf` 30/30, `site` 25/25.
 - [x] 5.2 The report of #1440: cycles, code size, stack use on the A500, before and after. Verify: in this directory.
 - [x] 5.3 `openspec validate compiler-for-loops --strict`. Verify: passes.
 
