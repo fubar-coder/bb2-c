@@ -1588,9 +1588,10 @@ bexpr.bytemulq                   421         -  q=bb*1.25 (a Byte times a Quick 
 # For loop itself: the cycles per pass of a loop with an empty body, nothing
 # subtracted (its line empty is 0), without runtime error checking (bfor) and
 # with it (bforchk, the same source; the trap of every statement included).
-# bforchk from three runs of the code before the change, bfor from seven runs
-# of task 2.3 (constants in the instructions, the comparison behind the body;
-# the largest value plus 1 %, plus 3). No targets: the loops are the
+# bfor from seven runs of task 2.3 (constants in the instructions, the
+# comparison behind the body), bforchk from seven of task group 3 (the same
+# loops with an entry in the list of open loops; 376 cycles of a pass are the
+# statement trap of Next, 68 its check); the largest value plus 1 %, plus 3. No targets: the loops are the
 # compiler's code, perf-original compiles with this build's blitz2 as well.
 # The empty loop the other programs subtract takes 60 to 61 cycles with it
 # instead of 126 to 130.  A command of the CPU alone keeps its value.  The
@@ -1645,36 +1646,36 @@ bfor.nopassvv                  293         -  in the While: For l=2 To e Step s 
 bfor.onecc                     249         -  in the While: For l=1 To 1 : Next (one pass)
 bfor.popcc                     206         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next
 bfor.popvv                     309         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next
-bforchk.longcc                 575         -  For l.l=1 To 2000 : Next (checked)
-bforchk.longcc2                576         -  For l=1 To 4000 Step 2 (checked)
-bforchk.longcn                 584         -  For l=2000 To 1 Step -1 (checked)
-bforchk.longvc                 575         -  For l=1 To e (e a Long) (checked)
-bforchk.longcv                 575         -  For l=1 To 2000 Step s (s a Long) (checked)
-bforchk.longvv                 575         -  For l=1 To e Step s (checked)
-bforchk.longvn                 583         -  For l=2000 To e Step -1 (checked)
-bforchk.longcvn                586         -  For l=2000 To 1 Step s (s=-1) (checked)
-bforchk.wordcc                 551         -  For w.w=1 To 2000 (checked)
-bforchk.wordcn                 561         -  For w=2000 To 1 Step -1 (checked)
-bforchk.wordvc                 552         -  For w=1 To e (checked)
-bforchk.wordvv                 551         -  For w=1 To e Step s (checked)
-bforchk.bytecc                 552         -  For b.b=-120 To 119 (240 passes, eight loops) (checked)
-bforchk.bytecn                 561         -  For b=119 To -120 Step -1 (checked)
-bforchk.bytevv                 551         -  For b=-120 To e Step s (checked)
-bforchk.quickcc                574         -  For q.q=1 To 2000 (checked)
-bforchk.quickcn                581         -  For q=1000 To 0.5 Step -0.5 (checked)
-bforchk.quickvv                574         -  For q=1 To e Step s (checked)
-bforchk.floatcc               1115         -  For f.f=1 To 2000 (checked)
-bforchk.floatcn               1130         -  For f=2000 To 1 Step -1 (checked)
-bforchk.floatvv               1097         -  For f=1 To e Step s (checked)
-bforchk.arrcc                  574         -  For al(k)=1 To 2000 (al a Long array) (checked)
-bforchk.arrvv                  573         -  For al(k)=1 To e Step s (checked)
-bforchk.arrwcc                 551         -  For aw(k)=1 To 2000 (aw a Word array) (checked)
-bforchk.locallcc               575         -  For l=1 To 2000, l a local of a Statement (its call included) (checked)
-bforchk.locallvv               575         -  For l=1 To e Step s, all three local (the call included) (checked)
-bforchk.localwcc               551         -  For w.w=1 To 2000, w a local (the call included) (checked)
+bforchk.longcc                 510         -  For l.l=1 To 2000 : Next (checked)
+bforchk.longcc2                509         -  For l=1 To 4000 Step 2 (checked)
+bforchk.longcn                 510         -  For l=2000 To 1 Step -1 (checked)
+bforchk.longvc                 522         -  For l=1 To e (e a Long) (checked)
+bforchk.longcv                 557         -  For l=1 To 2000 Step s (s a Long) (checked)
+bforchk.longvv                 560         -  For l=1 To e Step s (checked)
+bforchk.longvn                 520         -  For l=2000 To e Step -1 (checked)
+bforchk.longcvn                551         -  For l=2000 To 1 Step s (s=-1) (checked)
+bforchk.wordcc                 491         -  For w.w=1 To 2000 (checked)
+bforchk.wordcn                 492         -  For w=2000 To 1 Step -1 (checked)
+bforchk.wordvc                 500         -  For w=1 To e (checked)
+bforchk.wordvv                 538         -  For w=1 To e Step s (checked)
+bforchk.bytecc                 493         -  For b.b=-120 To 119 (240 passes, eight loops) (checked)
+bforchk.bytecn                 494         -  For b=119 To -120 Step -1 (checked)
+bforchk.bytevv                 537         -  For b=-120 To e Step s (checked)
+bforchk.quickcc                500         -  For q.q=1 To 2000 (checked)
+bforchk.quickcn                517         -  For q=1000 To 0.5 Step -0.5 (checked)
+bforchk.quickvv                559         -  For q=1 To e Step s (checked)
+bforchk.floatcc               1036         -  For f.f=1 To 2000 (checked)
+bforchk.floatcn               1045         -  For f=2000 To 1 Step -1 (checked)
+bforchk.floatvv               1066         -  For f=1 To e Step s (checked)
+bforchk.arrcc                  518         -  For al(k)=1 To 2000 (al a Long array) (checked)
+bforchk.arrvv                  568         -  For al(k)=1 To e Step s (checked)
+bforchk.arrwcc                 500         -  For aw(k)=1 To 2000 (aw a Word array) (checked)
+bforchk.locallcc               509         -  For l=1 To 2000, l a local of a Statement (its call included) (checked)
+bforchk.locallvv               561         -  For l=1 To e Step s, all three local (the call included) (checked)
+bforchk.localwcc               493         -  For w.w=1 To 2000, w a local (the call included) (checked)
 bforchk.while                  872         -  While cnt<w2 : cnt+1 : Wend (the loop around the next five) (checked)
-bforchk.nopasscc              1442         -  in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end) (checked)
-bforchk.nopassvv              1459         -  in the While: For l=2 To e Step s : Next (no pass) (checked)
-bforchk.onecc                 2009         -  in the While: For l=1 To 1 : Next (one pass) (checked)
-bforchk.popcc                 2272         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next (checked)
-bforchk.popvv                 2290         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next (checked)
+bforchk.nopasscc              1384         -  in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end) (checked)
+bforchk.nopassvv              1495         -  in the While: For l=2 To e Step s : Next (no pass) (checked)
+bforchk.onecc                 1888         -  in the While: For l=1 To 1 : Next (one pass) (checked)
+bforchk.popcc                 2252         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next (checked)
+bforchk.popvv                 2359         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next (checked)

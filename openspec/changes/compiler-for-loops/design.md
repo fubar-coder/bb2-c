@@ -310,15 +310,94 @@ SetErr is a block for this too, beyond the four of decision 4: its handler
 runs on behind End SetErr. A loop's own body is none: `Next` ends the loop
 with its mark.
 
-**Memory of the compiler after task group 2 (open).** `ted` has 2236 bytes
-more code than at afe5d3e0b. `memory_a500` fails with it: three runs give
-1792 to 1816 bytes less free memory than the reference values (memsrc loaded
-and compiled, zombies loaded) and 552 to 576 bytes less for zombies compiled,
-whose executable is shorter; the tolerance is 256. The reference values are
-not lowered yet: group 3 removes the old loop code and its templates and adds
-the list, so the final values are known after it.
-
 **Results of task group 2:** [prev-intended-2.md](prev-intended-2.md).
+
+**The loops with runtime error checking (task group 3).** Cycles per pass of
+the bench `bforchk` on the cycle-exact A500, the largest of three runs before
+and of seven after:
+
+| Loop | Before | After |
+|---|---|---|
+| `longcc` | 566 | 503 |
+| `longcc2` | 567 | 501 |
+| `longcn` | 575 | 502 |
+| `longvc` | 566 | 514 |
+| `longcv` | 565 | 549 |
+| `longvv` | 566 | 552 |
+| `longvn` | 573 | 512 |
+| `longcvn` | 576 | 544 |
+| `wordcc` | 542 | 484 |
+| `wordcn` | 552 | 485 |
+| `wordvc` | 543 | 492 |
+| `wordvv` | 542 | 530 |
+| `bytecc` | 543 | 485 |
+| `bytecn` | 552 | 486 |
+| `bytevv` | 542 | 530 |
+| `quickcc` | 565 | 492 |
+| `quickcn` | 572 | 509 |
+| `quickvv` | 565 | 551 |
+| `floatcc` | 1100 | 1023 |
+| `floatcn` | 1115 | 1032 |
+| `floatvv` | 1083 | 1053 |
+| `arrcc` | 565 | 510 |
+| `arrvv` | 564 | 560 |
+| `arrwcc` | 542 | 492 |
+| `locallcc` | 566 | 502 |
+| `locallvv` | 566 | 553 |
+| `localwcc` | 542 | 486 |
+| `while` | 860 | 861 |
+| `nopasscc` | 1424 | 1368 |
+| `nopassvv` | 1441 | 1477 |
+| `onecc` | 1986 | 1867 |
+| `popcc` | 2246 | 2227 |
+| `popvv` | 2264 | 2333 |
+
+Of the 502 cycles of a pass of `longcc` 376 are the statement trap of Next (75 %):
+the program compiled with the check of Next left out takes 434, the loop
+without runtime error checking 58. The check itself is 68 (`movea.l`, `jsr`,
+`cmpa.l`, `rts`), about what `nextchkw` took. A pass gains 50 to 83 cycles where
+end and step are constant or only the end is a variable, 16 and 32 with a
+variable step, 4 to 30 where both are variables. The start and the end cost
+more than before when both values are variables (`nopassvv` 36 cycles, `popvv`
+69): the entry, its address and, for Pop For, saving A2; a loop of that kind
+needs three to six passes to make up for it.
+
+The bytes of the executable per loop with an empty body, the start value, the
+trap records of For and Next and the relocation of the check included
+(measured: eleven loops less one, divided by ten):
+
+| Loop | Before | After |
+|---|---|---|
+| For l.l=1 To 2000 | 102 | 72 |
+| For l=2000 To 1 Step -1 | 106 | 70 |
+| For l=1 To e | 100 | 84 |
+| For l=1 To 2000 Step s | 104 | 98 |
+| For l=1 To e Step s | 102 | 102 |
+| For w.w=1 To 2000 | 98 | 68 |
+| For w=1 To e Step s | 100 | 100 |
+| For q.q=1 To 2000 | 104 | 72 |
+| For f.f=1 To 2000 | 126 | 100 |
+| For f=1 To e Step s | 130 | 130 |
+| For al(k)=1 To 2000 | 146 | 130 |
+| For al(k)=1 To e Step s | 146 | 158 |
+| For l=1 To 2000 : Pop For | 126 | 104 |
+
+**Memory of the compiler after task group 3 (open).** `ted` is 274,828 bytes,
+1856 more than at afe5d3e0b (1816 more text, 72 less data) and 512 less than
+after task group 2. `memory_a500` still fails; three runs, the difference to
+the reference values (the tolerance is 256):
+
+| Source | Point | Difference |
+|---|---|---|
+| memsrc | loaded | -1296 to -1320 |
+| memsrc | compiled | -848 |
+| zombies | loaded | -1296 to -1344 |
+| zombies | compiled | -56 to -104 |
+
+The reference values are not lowered; task group 4 adds the records of the
+jumps.
+
+**Results of task group 3:** [prev-intended-3.md](prev-intended-3.md).
 
 **The head changes last (task 3.1).** The entry is pushed behind the start
 value (`dolet2`), and it becomes the head behind the last value. With the
