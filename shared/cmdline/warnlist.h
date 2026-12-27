@@ -30,6 +30,10 @@
     X(DECWRAP, "decwrap")       /* a decimal constant calculation beyond the \
                                    Long range keeps its low 32 bits */       \
     X(DECPATTERN, "decpattern") /* a decimal constant compared as a bit      \
-                                   pattern (=, <>, Case) */
+                                   pattern (=, <>, Case) */                  \
+    X(FORENTER, "forenter")     /* a Goto into a For loop */                 \
+    X(POPFORSTAY, "popforstay") /* a block that goes on behind its Pop For */ \
+    X(FORLEAVE, "forleave")     /* a Goto out of a For loop that has         \
+                                   something on the stack, no Pop For */
 
 #endif

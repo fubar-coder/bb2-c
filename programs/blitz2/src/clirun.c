@@ -105,6 +105,8 @@ void cli_error(const char *m)
 
 static void phase_hook(UWORD phase)
 {
+    if (phase == B2PHASE_PASS)
+        cli_freeplaces();
     if (phase == B2PHASE_END)
         cli_errplace();
 }
@@ -135,6 +137,7 @@ static WORD writeexe(void)
     errpending = 0;
     in_compile = 1;
     ret = edstub_writeexe(job->exe, firstitem, numlines);
+    cli_freeplaces();
     in_compile = 0;
     return ret;
 }

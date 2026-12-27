@@ -1,0 +1,6 @@
+[compile]
+incfor_err_inc.bas:3: warning: Goto out of a For loop without Pop For [forleave]
+incfor_err_inc.bas:4: Goto from one For loop into another
+rc=10
+[executable]
+no

@@ -338,7 +338,7 @@ prev_compile_plain_pass()
 # includes: inc* a message inside a tokenised include (incerr_inc.bb2,
 # incwarn_inc.bb2, incnest_inc.bb2, incnest_out_inc.bb2, made by tedsrc tok) placed at its
 # name and line (#1276), inctext_* an include of text tokenised first (#1281; inctext_warn
-# gives the executable of incwarn).
+# gives the executable of incwarn); incfor* a jump found further down (#1440).
 # oom runs under inject: an allocation of the compile fails ("Out of Memory" with the line,
 # D-040).  Each case with an error has a twin with broken input
 # (blitz2_compiler_cli_broken_NAME: the input without the error, the case's expectation
@@ -376,7 +376,7 @@ set(ccli_args -DAMIGA_RUN=${AMIGA_RUN} -DRESULTS=${RESULTS} -DBLITZ2_DIR=${BLITZ
 	-DDATA=${ccli_gen} -DSRC=${ccli_dir} -DCASES=${ccli_dir}/cases.txt
 	-DTIMEOUT=${BLITZ2_COMPILER_CLI_TIMEOUT} -DINJECT=$<TARGET_FILE:inject>)
 add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
-	-DSAME=ok=ref_ok,text=ref_text,rel=ok,typewarn_off=typewarn_r,warn_constfrac_off=warn_constfrac,warn_decwrap_off=warn_decwrap,warn_decpattern_off=warn_decpattern,inctext_warn=incwarn -DDIFFER=relon=ok
+	-DSAME=ok=ref_ok,text=ref_text,rel=ok,typewarn_off=typewarn_r,warn_constfrac_off=warn_constfrac,warn_decwrap_off=warn_decwrap,warn_decpattern_off=warn_decpattern,warn_for_off=warn_for,inctext_warn=incwarn -DDIFFER=relon=ok
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-run -P ${ccli_dir}/compiler-cli.cmake)
 set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit})
@@ -385,6 +385,7 @@ foreach(c syntax datafrac mode nosource noexe noargs oom warn_datafrac_many
 		warn_constfrac warn_constfrac_off warn_constfrac_werr
 		warn_decwrap warn_decwrap_off warn_decwrap_werr
 		warn_decpattern warn_decpattern_off warn_decpattern_werr
+		warn_for warn_for_checks warn_for_off warn_for_werr warn_for_none incfor incfor_err
 		warn_shift warn_none typewarn_r typewarn_off typewarn_werr typewarn_err asm_bra_l_bb2 chr_bb2
 		funcstmt_bb2 macthen_bb2 proc_bb2_at proc_bb2_ntret proc_bb2_seven incerr incwarn incnest
 		incnest_out inctext_err inctext_warn)

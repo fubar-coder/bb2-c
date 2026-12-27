@@ -534,7 +534,7 @@ void doendseterr(UWORD c)
     (void)c;
     if (!inerr)
         errerr3();
-    forblockend();
+    forblockend(TRUE);
     inerr = 0;
     if (!nomemleft)
         L_(errjmp_) = pc;

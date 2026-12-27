@@ -85,6 +85,27 @@ void cli_inctext(struct include *inc, const char *name);
  */
 const char *cli_incplace(ULONG *line);
 
+/**
+ * @brief The place of a value that host_place gave for a place inside an
+ *        include (cliinc.c), also when that include is closed.
+ * @param place  the value, below -1
+ * @param line   the include's line (from 1)
+ * @return the include's name as the compiler opened it; NULL if there is no
+ *         such place
+ */
+const char *cli_placed(WORD place, ULONG *line);
+
+/** @brief The places of host_place are forgotten: a pass begins, or the
+ *         compile is over. */
+void cli_freeplaces(void);
+
+/**
+ * @brief The place of the compile's error into the job (errfile, errline).
+ * @param name  the include
+ * @param line  its line (from 1)
+ */
+void cli_errat(const char *name, ULONG line);
+
 /** @brief A pass of the compile has ended (B2PHASE_END): the place of an
  *         error inside an include into the job (errfile, errline;
  *         cliinc.c). */

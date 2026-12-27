@@ -143,7 +143,10 @@ editor keeps the original's rules.
   the statement), and its line: `inc.bb2:3: Syntax Error`. In a nested
   include the innermost one that has a line read is named (up to 16 open
   includes; a deeper one is placed at the next outer one). Out of memory
-  inside an include is placed the same way.
+  inside an include is placed the same way. The messages about a jump or a
+  Pop For that the compiler finds further down ([for-loops.md](for-loops.md),
+  "Jumps into and out of loops") name the include and line too, also when
+  the include is closed (`host_place`).
 * **An `INCLUDE` of a text file** (#1281). The original reads every
   include as tokenised lines ("ascii files may not be INCLUDE'd",
   `docs/documentation.md`); a text file stops the compile with an error

@@ -104,7 +104,10 @@ static void endstate(void);
 static void normret(void);
 static void stateret(UWORD c);
 static void funcret(UWORD c);
-static void dogoto2(UWORD op);
+static struct label *dogoto2(UWORD op);
+static struct ongo *forongo(void);
+static void forgoto(struct label *lab, struct ongo *on);
+static void forfound(UWORD what, WORD line, BOOL late);
 static void donext2(struct fornode *f);
 static void dodim2(UWORD c);
 static void dimwit(struct var *v, struct type *t, UWORD listadd,
@@ -132,10 +135,13 @@ void doongo(UWORD c)
     ULONG start;
     UWORD labcnt;           /* asm: global labcnt (13368) */
     struct label *lab;
+    struct ongo *on = NULL;
 
     (void)c;
     c = bakeval(&t);
-    if (c != TOK_GOTO) {
+    if (c == TOK_GOTO)
+        on = forongo();                         /* #1440: not in blitz2.s */
+    else {
         if (c != TOK_GOSUB)
             syntaxerr();
         code = ongosubcode; codeend = ongosubcodef;
@@ -156,6 +162,8 @@ void doongo(UWORD c)
         pc -= 2;            /* for makealab! (it records the ref at pc+2) */
         lab = makealab(NULL);
         pc += 2;
+        if (on)
+            forgoto(lab, on);
         addoff();
         pokel(lab->pc);
         labcnt++;
@@ -189,17 +197,18 @@ void dogosub(UWORD c)
 void dogoto(UWORD c)
 {
     (void)c;
-    dogoto2(gotocode[0]);
-    forblockend();
+    forgoto(dogoto2(gotocode[0]), NULL);        /* #1440: not in blitz2.s */
+    forblockend(FALSE);
 }
 
 /* blitz2.s:13440 dogoto2 - d1 = opcode (jmp.l / jsr.l) */
-static void dogoto2(UWORD op)
+static struct label *dogoto2(UWORD op)
 {
     struct label *lab = makealab(NULL);
     pokewd(op);
     addoff();
     pokel(lab->pc);
+    return lab;
 }
 
 /* blitz2.s:13448 eos - jmp to the end of the procedure (patched in
@@ -211,7 +220,7 @@ void eos_(UWORD c)
     (void)c;
     if (procmode == 0)
         badpenderr();
-    forblockend();
+    forblockend(FALSE);
     pokewd(0x4ef9);
     addoff();
     n = doallocerr(8, MEMF_PUBLIC);
@@ -258,7 +267,7 @@ static void funcret(UWORD c)
 void doreturn(UWORD c)
 {
     (void)c;
-    forblockend();
+    forblockend(FALSE);
     if (chklayout) {
         if (debugga)
             tokejsr(gosubret);
@@ -981,7 +990,7 @@ static void doendif(UWORD kind)
 /* blitz2.s:13869 freetheifz */
 void freetheifz(struct ifnode *node)
 {
-    forblockend();
+    forblockend(TRUE);
     firstif = node->next;
     FreeMem(node, 14);
 }
@@ -1001,7 +1010,7 @@ void doend(UWORD c)
         /* .done */
         if (dirmode)
             baddirerr();
-        forblockend();
+        forblockend(FALSE);
         tokejsr(endjmp);
         return;
     }
@@ -1144,25 +1153,193 @@ struct fornode *forpopped(void)
 
     for (f = firstfor; f && f->popped; f = f->next)
         ;
-    if (f)
+    if (f) {
         f->popped = fordepth() + 1;
+        f->popline = host_place(linenumat);
+    }
     return f;
 }
 
 /* no asm counterpart (#1451): the loops removed by a Pop For of the
    innermost open block count as open again: the block or its branch ends
-   here, or an unconditional Goto, Return or End stands here */
-void forblockend(void)
+   here (stays: the program goes on behind the Pop For, the warning
+   popforstay, once per line), or an unconditional Goto, Return or End
+   stands here */
+void forblockend(BOOL stays)
 {
     struct fornode *f;
+    WORD line = -1;
     UWORD n;
 
     if (!firstfor)
         return;
     n = fordepth() + 1;
     for (f = firstfor; f; f = f->next)
-        if (f->popped >= n)
+        if (f->popped >= n) {
             f->popped = 0;
+            if (stays && f->popline != line) {
+                line = f->popline;
+                forfound(W_POPFORSTAY, line, TRUE);
+            }
+        }
+}
+
+/* The jumps out of and into For loops (#1440, no asm counterpart;
+   docs/blitz2/for-loops.md).  The Fors of the source are numbered.  A loop
+   that is open now was open at an earlier place exactly when its For stands
+   in front of that place, so the number of the last For there and the depth
+   say how many loops end and begin between the two: a jump is judged where
+   the later of it and its label stands, without the closed loops.
+
+   A place: bits 16-31 the number of the last For, 8-15 the depth (counted
+   up to 127), 1-7 how many loops, from the inside, a Goto from there leaves
+   at least to leave one that no Pop For has removed and that has something
+   on the stack (0: none does), bit 0 set.  1: outside every loop, at the
+   start of the source. */
+UWORD fornumber;
+#define PLACE_NONE      1UL
+#define PLACE_NUMBER(p) ((UWORD)((p) >> 16))
+#define PLACE_DEPTH(p)  ((WORD)(((p) >> 8) & 127))
+#define PLACE_LEAVE(p)  ((WORD)(((p) >> 1) & 127))
+
+/* what else a jump can give than a warning (latemsg.what) */
+#define JUMP_BETWEEN    32      /* forjumperr */
+#define JUMP_DEPTHS     33      /* ongodeptherr */
+
+static ULONG forplace(void)
+{
+    const struct fornode *f;
+    UWORD depth = 0, leave = 0;
+
+    for (f = firstfor; f && depth < 127; f = f->next) {
+        depth++;
+        if (!leave && !f->popped && (chklayout || (f->flags & (FORF_ADDR | FORF_END | FORF_STEP))))
+            leave = depth;
+    }
+    return ((ULONG)fornumber << 16) | (depth << 8) | (leave << 1) | 1;
+}
+
+/* an error or a warning of a jump or a Pop For in line line; late: it
+   stands further up, so it is given at the end of the pass (forlate), in
+   the order of the lines (line: of host_place) */
+static void forfound(UWORD what, WORD line, BOOL late)
+{
+    struct latemsg *m, **at;
+
+    if (late) {
+        m = doallocerr(sizeof *m, MEMF_PUBLIC);
+        for (at = &firstlate; *at && (*at)->line <= line; at = &(*at)->next)
+            ;
+        m->next = *at;
+        *at = m;
+        m->line = line;
+        m->what = what;
+        return;
+    }
+    if (what == JUMP_BETWEEN)
+        forjumperr();
+    if (what == JUMP_DEPTHS)
+        ongodeptherr();
+    typewarn(what);
+}
+
+void forlate(void)
+{
+    const struct latemsg *m;
+
+    for (m = firstlate; m; m = m->next)
+        if (m->what >= JUMP_BETWEEN) {
+            linenumat = m->line;
+            forfound(m->what, 0, FALSE);
+        } else
+            latewarn(m->what, m->line);
+    freejumps();
+}
+
+void freejumps(void)
+{
+    freeslist(&firstongo, sizeof(struct ongo));
+    freeslist(&firstlate, sizeof(struct latemsg));
+}
+
+/* a jump between here and the earlier place then: forward from there, else
+   back to it.  from: the place of the Goto (then, or of its On..Goto on) */
+static void forjudge(ULONG then, ULONG from, struct ongo *on, WORD line, BOOL forward)
+{
+    const struct fornode *f;
+    WORD ended = PLACE_DEPTH(then), begun = 0, leaves, enters, depth = ended;
+    UWORD what = 0;
+
+    for (f = firstfor; f; f = f->next)
+        if (f->number <= PLACE_NUMBER(then))
+            ended--;
+        else
+            begun++;
+    leaves = forward ? ended : begun;
+    enters = forward ? begun : ended;
+    if (enters > 0)
+        what = leaves > 0 ? JUMP_BETWEEN : W_FORENTER;
+    else if (PLACE_LEAVE(from) && leaves >= PLACE_LEAVE(from))
+        what = W_FORLEAVE;
+    if (on) {
+        if (forward)
+            depth += begun - ended;
+        if (on->depth < 0)
+            on->depth = depth;
+        else if (on->depth != depth)
+            forfound(JUMP_DEPTHS, line, forward);
+        if (what == on->given)
+            return;             /* one warning for all its targets */
+        if (what)
+            on->given = what;
+    }
+    if (what)
+        forfound(what, line, forward);
+}
+
+/* a new On..Goto */
+static struct ongo *forongo(void)
+{
+    struct ongo *on = doallocerr(sizeof *on, MEMF_PUBLIC);
+
+    on->next = firstongo;
+    firstongo = on;
+    on->place = forplace();
+    on->depth = -1;
+    on->given = 0;
+    return on;
+}
+
+/* the Goto (on NULL) or On..Goto here to lab, behind makealab: judged now,
+   or noted in the reference makealab has made */
+static void forgoto(struct label *lab, struct ongo *on)
+{
+    ULONG here = on ? on->place : forplace();
+
+    if (!lab->pc)
+        lab->refs->jump = on ? (ULONG)on : here;
+    else
+        forjudge(lab->refs ? lab->refs->jump : PLACE_NONE, here, on, linenumat, FALSE);
+}
+
+void forforward(const struct labref *ref)
+{
+    struct ongo *on = ref->jump & 1 ? NULL : (struct ongo *)ref->jump;
+    ULONG then = on ? on->place : ref->jump;
+
+    forjudge(then, then, on, ref->line, TRUE);
+}
+
+void forlabel(struct label *l)
+{
+    struct labref *r;
+
+    if (!firstfor)
+        return;
+    r = doallocerr(sizeof *r, MEMF_PUBLIC);
+    r->next = NULL;
+    r->jump = forplace();
+    l->refs = r;
 }
 
 /* The code of a loop (#1440, no asm counterpart; docs/blitz2/for-loops.md):
@@ -1489,6 +1666,7 @@ void dofor(UWORD c)
         fornexterr();
     f = (struct fornode *)addhere2((struct node *)&firstfor, NAMEOFF_FOR,
                                    namelen);
+    f->number = ++fornumber;
     c = reget();
     chkstak();
     c = dolet2(c, namelen, &vartype, &offset);

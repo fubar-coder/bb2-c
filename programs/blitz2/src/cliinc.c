@@ -120,10 +120,103 @@ void cli_errplace(void)
     const char *name;
     ULONG line;
 
-    if (clijob && (name = cli_incplace(&line))) {
-        strncpy(clijob->errfile, name, CMDLINE_PATHLEN - 1);
-        clijob->errfile[CMDLINE_PATHLEN - 1] = 0;
-        clijob->errline = line;
+    if (clijob && (name = cli_incplace(&line)))
+        cli_errat(name, line);
+}
+
+void cli_errat(const char *name, ULONG line)
+{
+    strncpy(clijob->errfile, name, CMDLINE_PATHLEN - 1);
+    clijob->errfile[CMDLINE_PATHLEN - 1] = 0;
+    clijob->errline = line;
+}
+
+/* the places inside includes that the compiler keeps for a message at the end
+   of a pass, when the include is closed (host_place): the value is
+   the index in places, from -32768 up.  The names are copies.  Without
+   memory, or behind MAXPLACE of them, the message names the line of the
+   INCLUDE */
+#define MAXPLACE 32000
+struct incname {
+    struct incname *next;
+    char name[];
+};
+static struct place {
+    const struct incname *inc;
+    ULONG line;
+} *places;
+static ULONG nplaces, placecap;
+static struct incname *incnames;        /* the last one first */
+
+static ULONG namesize(const char *name)
+{
+    return sizeof(struct incname) + strlen(name) + 1;
+}
+
+static const struct incname *keepname(const char *name)
+{
+    struct incname *n;
+
+    for (n = incnames; n; n = n->next)
+        if (!strcmp(n->name, name))
+            return n;
+    if ((n = AllocMem(namesize(name), MEMF_PUBLIC))) {
+        strcpy(n->name, name);
+        n->next = incnames;
+        incnames = n;
+    }
+    return n;
+}
+
+WORD host_place(WORD line)
+{
+    const struct incname *n;
+    const char *name;
+    ULONG at;
+
+    if (!clijob || !(name = cli_incplace(&at)) || !(n = keepname(name)))
+        return line;
+    if (nplaces && places[nplaces - 1].line == at && places[nplaces - 1].inc == n)
+        return (WORD)(nplaces - 1 - 32768);
+    if (nplaces == placecap) {
+        ULONG cap = placecap ? placecap * 2 : 32;
+        struct place *p;
+
+        if (nplaces >= MAXPLACE || !(p = AllocMem(cap * sizeof *p, MEMF_PUBLIC)))
+            return line;
+        if (places) {
+            memcpy(p, places, nplaces * sizeof *p);
+            FreeMem(places, placecap * sizeof *p);
+        }
+        places = p;
+        placecap = cap;
+    }
+    places[nplaces].inc = n;
+    places[nplaces].line = at;
+    return (WORD)(nplaces++ - 32768);
+}
+
+const char *cli_placed(WORD place, ULONG *line)
+{
+    ULONG i = (ULONG)(place + 32768L);
+
+    if (i >= nplaces)
+        return NULL;
+    *line = places[i].line;
+    return places[i].inc->name;
+}
+
+void cli_freeplaces(void)
+{
+    struct incname *n;
+
+    if (places)
+        FreeMem(places, placecap * sizeof *places);
+    places = NULL;
+    nplaces = placecap = 0;
+    while ((n = incnames)) {
+        incnames = n->next;
+        FreeMem(n, namesize(n->name));
     }
 }
 

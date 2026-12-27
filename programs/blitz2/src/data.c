@@ -111,6 +111,8 @@ WORD  oldqflag = 0;                     /* 14937 */
 ULONG lastconloc = 0;                   /* 14939 */
 WORD  lastconop = 0;                    /* 14940 */
 struct fornode *firstfor = NULL;        /* 14941 */
+struct ongo *firstongo;                 /* the On..Gotos of the pass (#1440) */
+struct latemsg *firstlate;              /* messages for the end of the pass (#1440) */
 WORD  pushflag = 0;                     /* 14942 */
 WORD  sbgot = 0;                        /* 14943 flag for string got 2 */
 WORD  usertype = 0;                     /* 14944 */

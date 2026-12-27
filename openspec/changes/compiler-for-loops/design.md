@@ -437,6 +437,55 @@ conversion runs as before. One that fits is constant.
 **OVR (task 3.4, U1).** No extra work: the entry keeps the stack pointer of
 the body below that of the For, also for a constant loop.
 
+**How a jump is judged (task 4.1).** Not with a list of the loops, as decision 5
+has it, but with two numbers per place: the count of the Fors so far and the
+depth. A loop open now was open at an earlier place exactly when its number is
+not above that count, so the later of jump and label tells how many loops
+ended and began in between, without a closed loop. A forward jump is judged at
+its label, where its reference is at hand, and only a message found there
+waits for the end of the pass.
+
+**The memory of the records (task 4.1).** Per reference to a label not defined
+yet 4 bytes, but none in fact: 12 and 16 bytes are the same block of
+`AllocMem`. Per label inside a loop 16 bytes, per On..Goto 16, per message
+8, all freed at the end of the pass.
+
+**The line of a message found late (task 4.1).** The errors found at the end
+of a pass ("Label not Found", "For Without Next") put a kept line into
+`linenumat`; the editor sets the cursor there. In an include that is the line
+of the INCLUDE, and blitz2-compiler prints it, or with an include still open
+the line read last. The spec `compiler/command-line-compiler` wants the
+include's name and line, so the messages of this change keep the place with a
+request to the host, `host_place`. "Label reference out of context" for a
+forward reference inside an include uses the same reference and names its
+line too now. "Label not Found" still names the INCLUDE.
+
+**What is a block for `popforstay` (task 4.2).** The blocks of the marks (task
+2.4), SetErr among them. Only an unconditional jump in the block itself takes
+its marks back: a Pop For followed by an If whose branches both end in a
+jump gives the warning although nothing goes on; a Pop For in the loop's own
+body in front of its Next gives none.
+
+**The CD (task 4.2).** [cd-warnings.md](cd-warnings.md): no source is refused,
+no executable changes; five places give `forleave` when their source is
+compiled with runtime error checking.
+
+**Memory of the compiler after task 4.2 (open).** `ted` is 276,212 bytes, 1384
+more than after task group 3 (1288 text, 12 data; the rest relocations): the
+judging of the jumps, the warnings' texts, the list for the end of the pass.
+`memory_a500` still fails; three runs, the difference to the reference values
+(the tolerance is 256):
+
+| Source | Point | Difference | After task group 3 |
+|---|---|---|---|
+| memsrc | loaded | -2616 | -1296 to -1320 |
+| memsrc | compiled | -2144 | -848 |
+| zombies | loaded | -2568 to -2592 | -1296 to -1344 |
+| zombies | compiled | -1352 | -56 to -104 |
+
+So the loss is the code's size; no record is left after the compile. The
+reference values are not lowered.
+
 ## Risks / Trade-offs
 
 - [Every checked executable changes, which hides an unintended change in the

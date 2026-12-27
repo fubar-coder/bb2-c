@@ -322,7 +322,7 @@ void doelse(UWORD c)
        word was in the low word (a placeholder, patched by EndIf) */
     pokel(0x60000000);
     doendif2(ifn, 0);
-    forblockend();
+    forblockend(TRUE);
     ifn->brapc = pc;
     dothen(c);
 }
@@ -442,7 +442,9 @@ void dorestore(UWORD c)
     addoff();                                   /* add offset */
     pokel(lab->data);
     pokewd(rescode[3]);
-    if (lab->refs) {                            /* is it outstanding? */
+    if (!lab->pc) {                             /* is it outstanding? (the asm:
+                                                   refs; a label inside a For
+                                                   loop has one, #1440) */
         /* yes - tell it that reference is a DATA statement one */
         lab->refs->addr += 1;                   /* make odd - flag for data reference. */
     }
@@ -1250,7 +1252,7 @@ static void unlinkrep(void)
 {
     struct repnode *r = firstrep;
 
-    forblockend();
+    forblockend(TRUE);
     firstrep = r->next;
     FreeMem(r, sizeof(struct repnode));
 }
@@ -1364,7 +1366,7 @@ void doendsel(UWORD c)
         FreeMem(b, sizeof(struct addrnode));
     }
     popselect(s);                               /* fix stack on select */
-    forblockend();
+    forblockend(TRUE);
     s = firstsel;
     firstsel = s->next;
     FreeMem(s, sizeof(struct selnode));
@@ -1381,7 +1383,7 @@ void dodefault(UWORD c)
         defaerr();
     fillbra(s);
     fillbne(s);
-    forblockend();
+    forblockend(TRUE);
     s->bnepc = 0;
     casechk(s->type);
 }
@@ -1398,7 +1400,7 @@ void docase(UWORD c)
         caseerr();
     fillbra(s);
     fillbne(s);
-    forblockend();
+    forblockend(TRUE);
     t = s->type;                                /* type to get! */
     casechk(t);
     if (t == T_STRING) {

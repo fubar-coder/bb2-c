@@ -1,0 +1,16 @@
+[compile]
+warn_for.bas:16: warning: Jump into a For loop [forenter]
+warn_for.bas:65: warning: Goto out of a For loop without Pop For [forleave]
+warn_for.bas:11: warning: Goto out of a For loop without Pop For [forleave]
+warn_for.bas:21: warning: Pop For without leaving the loop [popforstay]
+warn_for.bas:24: warning: Pop For without leaving the loop [popforstay]
+warn_for.bas:29: warning: Pop For without leaving the loop [popforstay]
+warn_for.bas:32: warning: Pop For without leaving the loop [popforstay]
+warn_for.bas:36: warning: Pop For without leaving the loop [popforstay]
+warn_for.bas:48: warning: Goto out of a For loop without Pop For [forleave]
+warn_for.bas:50: warning: Goto out of a For loop without Pop For [forleave]
+warn_for.bas:70: warning: Goto out of a For loop without Pop For [forleave]
+warn_for.bas:81: warning: Jump into a For loop [forenter]
+rc=5
+[executable]
+yes

@@ -115,6 +115,8 @@ extern WORD  oldqflag;                  /* 14937 */
 extern ULONG lastconloc;                /* 14939 */
 extern WORD  lastconop;                 /* 14940 */
 extern struct fornode *firstfor;        /* 14941 */
+extern struct ongo *firstongo;          /* #1440, no asm counterpart */
+extern struct latemsg *firstlate;
 extern WORD  pushflag;                  /* 14942 */
 extern WORD  sbgot;                     /* 14943 string got 2 */
 extern WORD  usertype;                  /* 14944 */

@@ -1,0 +1,12 @@
+# warn-for.test.bas: the editor shows no warning of the For loops (#1440), as
+# of the types (warn-types); with and without runtime error checking.  The
+# original gives none either and runs the program in the same way.
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[asserts]
+"compile.warnings" = "count == 0"

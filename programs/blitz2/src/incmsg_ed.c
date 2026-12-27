@@ -35,6 +35,11 @@ void host_message(UWORD kind, const char *text, const char *detail, WORD line)
         showwarning(text);
 }
 
+WORD host_place(WORD line)
+{
+    return line;
+}
+
 void host_incopen(struct include *inc)
 {
 }

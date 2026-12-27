@@ -59,7 +59,8 @@ enum {
  *                NULL
  * @param line    the line of the source, from 0, -1: none (a warning or an
  *                error of loading the residents or an .xtra).  Inside an
- *                include the line of the INCLUDE, as in blitz2.s
+ *                include the line of the INCLUDE, as in blitz2.s.  Below
+ *                -1: a value of host_place
  */
 void host_message(UWORD kind, const char *text, const char *detail, WORD line);
 
@@ -160,6 +161,19 @@ void host_tokenise(UBYTE *line);
  * @param errors   those that are errors; without effect for a disabled one
  */
 void host_warnsets(ULONG *enabled, ULONG *errors);
+
+/**
+ * @brief Request: the place being compiled, for a message about it that comes
+ *        later (a jump whose label stands further down).
+ *
+ * The compiler keeps the result as a line and gives it back as the line of
+ * host_message.  The editor returns line; a host that places messages inside
+ * an include returns a value of its own there, below -1.
+ *
+ * @param line  the line of the source, inside an include that of the INCLUDE
+ * @return line, or the host's own value for the place
+ */
+WORD host_place(WORD line);
 
 /* ---- the includes: the lines of an INCLUDE come from its file, unless the
    host has them.  The compiler's struct include (structs.h) names the

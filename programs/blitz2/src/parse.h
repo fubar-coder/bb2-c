@@ -105,7 +105,8 @@ B2STATUS nomemstatus(void);
    set, and a name: W_ID of shared/cmdline/warnlist.h, the list the job
    has too (cmdline.h CMDLINE_W_*, the same numbers).  W_RESCLASH: a
    constant of the residents with two values; W_DIVFRAC .. W_DECPATTERN:
-   the type warnings (typewarn, below). */
+   the type warnings, W_FORENTER .. W_FORLEAVE: those of the jumps out of
+   and into For loops (#1440), all of them with a line (typewarn, below). */
 #include "warnlist.h"
 enum {
 #define W_ENTRY(id, name) W_##id,
@@ -114,8 +115,8 @@ enum {
     W_COUNT
 };
 #define W_ALL      ((1UL << W_COUNT) - 1)
-#define W_TYPEFIRST W_DIVFRAC           /* the type warnings: */
-#define W_TYPELAST  W_DECPATTERN        /* W_TYPEFIRST .. W_TYPELAST */
+#define W_TYPEFIRST W_DIVFRAC           /* the warnings with a line: */
+#define W_TYPELAST  W_FORLEAVE          /* W_TYPEFIRST .. W_TYPELAST */
 
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
@@ -150,8 +151,13 @@ void warn(UWORD w, const char *msg, const char *detail);
    direct mode and when the warning is disabled; a warning that is an
    error is err(text) (does not return).  Otherwise reported with its line
    (host_message): on the console of a command line run every place, at
-   once; the editor shows no type warning (incmsg_ed.c). */
+   once; the editor shows no type warning (incmsg_ed.c).
+   The warnings of the For loops go the same way (tokens2.c forfound). */
 void typewarn(UWORD w);
+
+/* typewarn at the end of a pass for a line further up (#1440), line of
+   host_place. */
+void latewarn(UWORD w, WORD line);
 
 /* the type warnings of a compile (compile.c): typewarnstart at the start
    of the compile, typewarnpass at the start of every pass (only the
@@ -277,6 +283,8 @@ NORETURN void badforerr(void);     /* "Bad Type for For...Next" */
 NORETURN void noforerr(void);      /* "Next without For" */
 NORETURN void bigforerr(void);     /* "For...Next Block to Long" */
 NORETURN void nonexterr(void);     /* "For Without Next" */
+NORETURN void forjumperr(void);    /* "Goto from one For loop into another" */
+NORETURN void ongodeptherr(void);  /* "On..Goto to different For depths" */
 NORETURN void noconerr(void);      /* "Can't Convert Types" */
 NORETURN void baddaterr(void);     /* "Bad Data" */
 NORETURN void nociferr(void);      /* "CEND without CNIF/CSIF..." */

@@ -26,6 +26,10 @@ incnest|-s incnest.bas -e @EXE@|-s ok.bas -e @EXE@
 incnest_out|-s incnest_out.bas -e @EXE@|-s ok.bas -e @EXE@
 inctext_err|-s inctext_err.bas -e @EXE@|-s ok.bas -e @EXE@
 inctext_warn|-s inctext_warn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
+# A jump or a Pop For inside an include whose label or block end stands
+# further down (#1440): the include's name and line as well
+incfor|-s incfor.bas -e @EXE@ -r|-s ok.bas -e @EXE@
+incfor_err|-s incfor_err.bas -e @EXE@|-s ok.bas -e @EXE@
 # The type warnings on the console (spec compiler/warnings): warn_* the
 # places of one warning each, warn_none none (its twin compiles a source with
 # a warning), typewarn_* one place of each with -r, -w none (the executable
@@ -34,7 +38,9 @@ inctext_warn|-s inctext_warn.bas -e @EXE@ -r|-s ok.bas -e @EXE@
 # -r, -r -w none (the executable of warn_constfrac) and -werr, the same
 # for decwrap (warn_decwrap, warn_decwrap_off, warn_decwrap_werr) and
 # decpattern (warn_decpattern, warn_decpattern_off, warn_decpattern_werr); the
-# errors of the BB2 rules (*_bb2)
+# errors of the BB2 rules (*_bb2); the warnings of the For loops (#1440):
+# warn_for with -r, warn_for_checks with runtime error checking,
+# warn_for_off (the executable of warn_for), warn_for_werr, warn_for_none
 warn_datafrac_many|-s warn_datafrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac|-s warn_divfrac.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_divfrac_many|-s warn_divfrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
@@ -51,6 +57,11 @@ warn_decwrap_werr|-s warn_decwrap.bas -e @EXE@ -werr decwrap|-s warn_decwrap.bas
 warn_decpattern|-s warn_decpattern.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
 warn_decpattern_off|-s warn_decpattern.bas -e @EXE@ -r -w none|-s warn_decpattern.bas -e @EXE@ -r
 warn_decpattern_werr|-s warn_decpattern.bas -e @EXE@ -werr decpattern|-s warn_decpattern.bas -e @EXE@
+warn_for|-s warn_for.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
+warn_for_checks|-s warn_for.bas -e @EXE@|-s warn_for.bas -e @EXE@ -r
+warn_for_off|-s warn_for.bas -e @EXE@ -r -w none|-s warn_for.bas -e @EXE@ -r
+warn_for_werr|-s warn_for.bas -e @EXE@ -werr popforstay|-s warn_for.bas -e @EXE@
+warn_for_none|-s warn_for_none.bas -e @EXE@|-s warn_for.bas -e @EXE@
 warn_shift|-s warn_shift.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_none|-s warn_none.bas -e @EXE@|-s warn_divfrac.bas -e @EXE@
 typewarn_r|-s typewarn.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r

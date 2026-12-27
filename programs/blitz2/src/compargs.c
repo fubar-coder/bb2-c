@@ -89,13 +89,17 @@ void host_message(UWORD kind, const char *text, const char *detail, WORD line)
     ULONG incline = 0;
 
     if ((kind & B2MSG_KIND) == B2MSG_WARNING) {
-        if (line >= 0)
+        if (line < -1)
+            inc = cli_placed(line, &incline);
+        else if (line >= 0)
             inc = cli_incplace(&incline);
         cli_warning(&job, kind & B2MSG_NUMBER, text, detail, line, inc, incline);
         return;
     }
     if ((kind & B2MSG_KIND) == B2MSG_WARNERROR && job.warnerrs < 255)
         job.warnerrs++;
+    if (line < -1 && (inc = cli_placed(line, &incline)))
+        cli_errat(inc, incline);
     cli_error(text);
 }
 

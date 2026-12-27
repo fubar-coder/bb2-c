@@ -4458,13 +4458,14 @@ struct label *makealab(UWORD *c)
    instruction about to be written) */
 static void labref(struct label *l)
 {
-    struct labref *r = doallocerr(12, MEMF_PUBLIC);
+    struct labref *r = doallocerr(sizeof(struct labref), MEMF_PUBLIC);
 
     r->next = l->refs;
     l->refs = r;
     r->addr = pc + 2;
     r->procnum = procnum;
-    r->line = linenumat;
+    r->line = host_place(linenumat);
+    r->jump = 0;                    /* a jump: forgoto */
 }
 
 /* no asm counterpart; replaces blitz2.s:10353-10364 and 10382-10389

@@ -34,7 +34,10 @@ struct node {
 
 /* ------------------------------------------------------------------ labels */
 
-/* reference to a label not yet defined (12 bytes, makealab2 ~10352) */
+/* reference to a label not yet defined (12 bytes, makealab2 ~10352).
+   DIFF (#1440): the long jump behind the original's 12 bytes; a label
+   defined inside a For loop has one of these in refs until the end of the
+   pass, for the jumps back to it (its jump alone is used) */
 struct labref {
     struct labref *next;    /* 0 */
     ULONG addr;             /* 4  address of the long to patch (pc+2 of the
@@ -42,9 +45,31 @@ struct labref {
                                   reference: real address = addr-1, patched
                                   with the label's data2 value */
     WORD procnum;           /* 8  proc context of the reference */
-    WORD line;              /* 10 linenumat of the reference */
+    WORD line;              /* 10 linenumat of the reference (host_place) */
+    ULONG jump;             /* 12 0: no jump; odd: a Goto, its place among
+                                  the For loops (forplace); else the struct
+                                  ongo of its On..Goto */
 };
-SIZE(labref, 12);
+SIZE(labref, 16);
+
+/* an On..Goto until the end of the pass (firstongo; #1440, no asm
+   counterpart): its targets must lie at one For depth */
+struct ongo {
+    struct ongo *next;      /* 0 */
+    ULONG place;            /* 4  its place among the For loops (forplace) */
+    WORD depth;             /* 8  the For depth of its targets, -1: unknown */
+    UWORD given;            /* 10 its last warning, 0: none (one for all its targets) */
+};
+SIZE(ongo, 12);
+
+/* a message about a line further up, given at the end of the pass
+   (firstlate; #1440, no asm counterpart), in the order of the lines */
+struct latemsg {
+    struct latemsg *next;   /* 0 */
+    WORD line;              /* 4  linenumat of the place (host_place) */
+    UWORD what;             /* 6  a warning (W_...) or JUMP_... */
+};
+SIZE(latemsg, 8);
 
 /* program label / #constant (firstlabel, d7=19).  Labels and constants share
    this list: refs==1 marks a constant whose value is in `pc`. */
@@ -52,7 +77,8 @@ SIZE(labref, 12);
 struct label {
     struct label *next;     /* 0 */
     struct labref *refs;    /* 4  pending reference list; ==1: #constant;
-                                  bit0 set: used as constant (illegal label) */
+                                  bit0 set: used as constant (illegal label);
+                                  defined: 0 or its place (struct labref) */
     ULONG pc;               /* 8  address (0 = not yet defined) / const value */
     ULONG data;             /* 12 data2 at definition (for Restore) */
     WORD procnum;           /* 16 proc context; before definition: line of
@@ -245,7 +271,7 @@ SIZE(selnode, 14);
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */
-#define NAMEOFF_FOR 29
+#define NAMEOFF_FOR 33
 struct fornode {
     struct fornode *next;   /* 0 */
     ULONG toppc;            /* 4  pc of the compare code (loop top) */
@@ -257,11 +283,13 @@ struct fornode {
     ULONG step;             /* 20 the step (not FORF_STEP) */
     WORD offset;            /* 24 the counter's offset (not FORF_ADDR) */
     UWORD popped;           /* 26 0, or 1 + the block depth of its Pop For (forpopped) */
-    UBYTE len;              /* 28 node size */
-    char name[];            /* 29 */
+    WORD popline;           /* 28 the line of that Pop For */
+    UWORD number;           /* 30 1 for the first For of the source, 2, ... */
+    UBYTE len;              /* 32 node size */
+    char name[];            /* 33 */
 };
 OFFS(fornode, toppc, 4); OFFS(fornode, brapc, 8); OFFS(fornode, vartype, 12);
-OFFS(fornode, len, 28); OFFS(fornode, name, 29);
+OFFS(fornode, len, 32); OFFS(fornode, name, 33);
 /* fornode.flags: on the stack while the loop runs, in the order pushed */
 #define FORF_ADDR   1       /* the counter's address, a long */
 #define FORF_END    2       /* the end value: a word (Byte, Word) or a long */

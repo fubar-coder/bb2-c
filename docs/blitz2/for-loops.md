@@ -147,10 +147,65 @@ all the same.
 
 A Goto removes nothing, so jumping out of the body and back into it works.
 
+A block, or a branch of it, that ends with a mark of its own still set gives
+the warning `popforstay` at the line of the Pop For: no unconditional jump
+stands behind it, so the program goes on in a loop that is gone. The body
+of the loop itself is no block here: a Pop For there and then the Next give
+no warning. Since only an unconditional jump in the same block counts, an If
+behind the Pop For whose two branches both end in a jump does not prevent the
+warning.
+
+## Jumps into and out of loops
+
+The compiler judges every Goto and On..Goto by the loops it leaves and
+enters (`forgoto`, `forforward`, `forjudge` in `tokens2.c`):
+
+| Leaves | Enters | Result |
+|---|---|---|
+| 0 | 0 | nothing |
+| 1 or more | 0 | the warning `forleave` when a loop is left that no Pop For of the block has removed and that has something on the stack (with runtime error checking every loop, by its entry) |
+| 0 | 1 or more | the warning `forenter` |
+| 1 or more | 1 or more | the error "Goto from one For loop into another" |
+
+An On..Goto whose targets lie at different For depths is the error "On..Goto
+to different For depths"; it gives a warning once, not for each target. No
+jump in this sense are Gosub, On..Gosub, Restore, `?label` and the
+assembler's branches. The statement For is outside its loop, so a jump to
+its label enters nothing. The two errors come in every build; a source that
+has one compiles in no way.
+
+Neither the loops nor their nesting are kept. The Fors of the source are
+numbered (`fornumber`); a place is the number of the last For in front of it
+and its depth (`forplace`). A loop that is open now was open at an earlier
+place exactly when its number is not above that of the place. So the later of
+the two, the jump or its label, counts from the open loops how many ended and
+how many began in between:
+
+* **Back to a label:** a label defined in a loop keeps its place in a
+  `labref` in `label.refs`, freed at the end of the pass (`errchx2`). A label
+  without one is outside every loop.
+* **Forward:** the place of the Goto is in the reference that waits for the
+  label (`labref.jump`, 4 bytes, which `AllocMem` gives anyway); it is
+  judged where the label is defined. The references of an On..Goto lead to
+  its `struct ongo`, which has the place and the depth of the first target
+  resolved.
+
+A jump back is reported at once. What is found further down, a forward jump
+or a Pop For at the end of its block, waits in `firstlate`, sorted by line,
+for the end of the pass (`forlate`, behind the check for undefined labels and
+open blocks), and names its own line. The line is a value of `host_place`
+(`b2host.h`): in the editor the line in the source, inside an include that of
+the INCLUDE, where an error sets the cursor; blitz2-compiler keeps the
+include's name and line for it. Warnings come in the first pass only, like
+the type warnings. Loops nested more than 127 deep are not counted, so such
+a jump can stay without a message.
+
 ## Tests
 
 `for-values` (what a loop computes), `for-leave` (procedures, Pop For, Goto,
 interrupts, registers), `for-pop` (several Pop For), `for-stack` (the bytes on
 the stack without runtime error checking), `for-list` (the list of open
-loops), `for-checks` and `for-entry` (the runtime errors), `for-overflow` in
-`tests/blitz2/`; `debugger_loops` and `debugger_linefor` (`tests/debugger/`); the cycles: `tests/perf/bench/bfor.bas`.
+loops), `for-checks` and `for-entry` (the runtime errors), `for-overflow`,
+`for-jumps` (labels in loops and the two errors), `warn-for` (no warning in the
+editor) in `tests/blitz2/`; the warnings on the console: the cases `warn_for*` and
+`incfor*` of `tests/blitz2/compiler-cli/`; `debugger_loops` and `debugger_linefor` (`tests/debugger/`); the cycles: `tests/perf/bench/bfor.bas`.

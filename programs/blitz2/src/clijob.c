@@ -47,7 +47,7 @@ void cli_warning(struct cmdline_job *job, UWORD w, const char *msg, const char *
 {
     if (job->warnings < 255)
         job->warnings++;
-    if (line >= 0 && inc) {
+    if (inc) {
         say(inc);
         say(":");
         saynum(incline);

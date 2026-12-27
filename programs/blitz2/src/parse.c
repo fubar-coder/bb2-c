@@ -700,7 +700,8 @@ const char *const warnnames[W_COUNT] = {
 #undef W_NAME
 };
 
-/* the texts of the type warnings (W_TYPEFIRST ..; spec compiler/warnings) */
+/* the texts of the warnings with a line (W_TYPEFIRST ..; spec
+   compiler/warnings) */
 static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Whole division keeps its fraction",                    /* divfrac */
     "Whole division beside a Quick keeps its fraction",     /* divquick */
@@ -713,6 +714,9 @@ static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Fraction of a constant discarded",                     /* constfrac */
     "Decimal constant beyond the Long range wraps",         /* decwrap */
     "Decimal constant compared as a bit pattern",           /* decpattern */
+    "Jump into a For loop",                                 /* forenter */
+    "Pop For without leaving the loop",                     /* popforstay */
+    "Goto out of a For loop without Pop For",               /* forleave */
 };
 
 /* typewarnon: the compile's first pass runs (only it reports);
@@ -760,6 +764,15 @@ void typewarn(UWORD w)
     if (errors & (1UL << w))
         errmessage(B2MSG_WARNERROR | w, msg, NULL);
     host_message(B2MSG_WARNING | w, msg, NULL, linenumat);
+}
+
+void latewarn(UWORD w, WORD line)
+{
+    WORD s_line = linenumat;
+
+    linenumat = line;
+    typewarn(w);
+    linenumat = s_line;
 }
 
 /* blitz2.s:7360 asmerr2 / 7361 asmerr - linenumat = 12(a2).w */
@@ -915,6 +928,9 @@ NORETURN void dupsherr(void) { err("Variable already Shared"); }                
 NORETURN void badforerr(void) { err("Bad Type for For...Next"); }                            /* blitz2.s:7599 */
 NORETURN void noforerr(void) { err("Next without For"); }                                    /* blitz2.s:7602 */
 NORETURN void bigforerr(void) { err("For...Next Block to Long"); }                           /* blitz2.s:7605 */
+/* no asm counterpart (#1440): the jumps the original accepts */
+NORETURN void forjumperr(void) { err("Goto from one For loop into another"); }
+NORETURN void ongodeptherr(void) { err("On..Goto to different For depths"); }
 NORETURN void nonexterr(void) { err("For Without Next"); }                                   /* blitz2.s:7608 */
 NORETURN void noconerr(void) { err("Can't Convert Types"); }                                 /* blitz2.s:7617 */
 NORETURN void baddaterr(void) { err("Bad Data"); }                                           /* blitz2.s:7620 */
@@ -1174,7 +1190,7 @@ void freelabels(void)
             while (ref) {
                 deadref = ref;
                 ref = ref->next;
-                FreeMem(deadref, 12);
+                FreeMem(deadref, sizeof(struct labref));
             }
         }
         dead = l;

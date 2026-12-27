@@ -1,0 +1,7 @@
+[compile]
+incfor_inc.bas:3: warning: Goto out of a For loop without Pop For [forleave]
+incfor_inc.bas:4: warning: Goto out of a For loop without Pop For [forleave]
+incfor_inc.bas:6: warning: Pop For without leaving the loop [popforstay]
+rc=5
+[executable]
+yes

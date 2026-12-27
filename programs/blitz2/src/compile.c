@@ -260,6 +260,7 @@ void qfree(void)
     freeincs();
     freexincs();
     freefors();
+    freejumps();        /* #1440: not in blitz2.s */
     freeasms();
     freefwdfields();    /* Fixed (#974): not in blitz2.s */
     relocreset();       /* the relocations kept for an expression: not in blitz2.s */
@@ -702,6 +703,7 @@ void setcvars(void)
     fuckpos = 0;
     procnum = 0;
     procnum2 = 0;
+    fornumber = 0;              /* #1440: not in blitz2.s */
     /* (asm: dfetch = 0; C passes it as a parameter, libcall.h) */
     titleat = 0;
     usedpath[0] = 0;
@@ -881,8 +883,15 @@ void errchx2(void)
     for (l = firstlabel; l; l = l->next) {
         if ((ULONG)l->refs & 1)
             continue;
-        if (l->pc)
+        if (l->pc) {
+            /* its place among the For loops (forlabel; #1440): the jumps
+               are judged */
+            if (l->refs) {
+                FreeMem(l->refs, sizeof(struct labref));
+                l->refs = NULL;
+            }
             continue;
+        }
         linenumat = l->procnum;         /* line of the first reference */
         nolaberr();
     }
@@ -891,6 +900,7 @@ void errchx2(void)
     if (connest)
         chxerr4();
     errchx();
+    forlate();                  /* #1440: not in blitz2.s */
 }
 
 /* blitz2.s:2719 errchx */
@@ -1291,9 +1301,11 @@ static void handlelab2(UWORD len)
                 L_(ref->addr) = pc;     /* .pcref */
         }
         /* .isaskip */
+        if (ref->jump)
+            forforward(ref);    /* #1440: not in blitz2.s */
         next = ref->next;
         l->refs = next;         /* new first. */
-        FreeMem(ref, 12);
+        FreeMem(ref, sizeof *ref);
         ref = next;
     }
 l_done:
@@ -1301,6 +1313,7 @@ l_done:
     l->pc = pc;                 /* pc of label. */
     l->data = data2;            /* pc for data statements */
     l->procnum = procnum;
+    forlabel(l);                /* #1440: not in blitz2.s */
 }
 
 /* blitz2.s:3065 handleconst */

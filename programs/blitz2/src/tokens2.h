@@ -106,9 +106,18 @@ BOOL forentry(const struct fornode *f, UWORD d);
 /* no asm counterpart (#1451): the loop the next Pop For removes (NULL:
    none left), and the end of a block, of its branch or of the code in it
    that can be reached, where the count of Pop For goes back to that of the
-   block's start */
+   block's start; stays: the program goes on there (popforstay) */
 struct fornode *forpopped(void);
-void forblockend(void);
+void forblockend(BOOL stays);
+/* no asm counterpart (#1440): the jumps out of and into For loops: the
+   number of the last For, the label l defined here, a Goto or On..Goto
+   further up to the label defined here (ref->jump), the messages about
+   lines further up at the end of a pass, and the lists freed */
+extern UWORD fornumber;
+void forlabel(struct label *l);
+void forforward(const struct labref *ref);
+void forlate(void);
+void freejumps(void);
 /* blitz2.s:13988 freefors - free the whole firstfor list */
 void freefors(void);
 extern UWORD forlineat;     /* 14225 line of the last For (errchx) */
