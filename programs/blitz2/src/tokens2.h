@@ -108,6 +108,7 @@ BOOL forentry(const struct fornode *f, UWORD d);
    that can be reached, where the count of Pop For goes back to that of the
    block's start; stays: the program goes on there (popforstay) */
 struct fornode *forpopped(void);
+struct selnode *selpopped(void);    /* the same for Pop Select (#1453) */
 void forblockend(BOOL stays);
 /* no asm counterpart (#1440): the jumps out of and into For loops: the
    number of the last For, the label l defined here, a Goto or On..Goto

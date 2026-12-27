@@ -302,10 +302,14 @@ void popselect(struct selnode *s)
     pokewd((UWORD)(drop << 9) | *endsel);
 }
 
-/* blitz2.s:3460 popselect2 - Pop Select */
+/* blitz2.s:3460 popselect2 - Pop Select.  Fixed (#1453): of the innermost
+   Select no Pop Select of this block has removed yet, "End Select without
+   Select" when there is none left.  The asm takes the innermost one for
+   each of several Pop Select in a row: a7 is wrong afterwards when the
+   values differ in size. */
 void popselect2(void)
 {
-    struct selnode *s = firstsel;
+    struct selnode *s = selpopped();
 
     if (!s)
         eselerr();

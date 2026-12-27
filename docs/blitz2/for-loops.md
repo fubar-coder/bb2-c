@@ -123,6 +123,8 @@ compiler marks the loop a Pop For removes (`forpopped`, `fornode.popped`) and
 takes the innermost one without a mark. A Pop For without a loop left is the
 compile error "Next without For".
 
+Pop Select marks the Selects it removes in the same way (`selpopped`, #1453).
+
 The marks set in a block (If, While, Repeat, Select, SetErr) go at its end
 and at Else, Case and Default; an unconditional Goto, Return, Statement
 Return, Function Return or End takes back those of the block it stands in

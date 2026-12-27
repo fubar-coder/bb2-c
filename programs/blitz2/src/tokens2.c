@@ -1160,20 +1160,37 @@ struct fornode *forpopped(void)
     return f;
 }
 
-/* no asm counterpart (#1451): the loops removed by a Pop For of the
-   innermost open block count as open again: the block or its branch ends
-   here (stays: the program goes on behind the Pop For, the warning
-   popforstay, once per line), or an unconditional Goto, Return or End
-   stands here */
+/* no asm counterpart (Fixed (#1453)): the Select a Pop Select removes,
+   marked, as forpopped */
+struct selnode *selpopped(void)
+{
+    struct selnode *s;
+
+    for (s = firstsel; s && s->popped; s = s->next)
+        ;
+    if (s)
+        s->popped = fordepth() + 1;
+    return s;
+}
+
+/* no asm counterpart (#1451, #1453): the loops removed by a Pop For and the
+   Selects removed by a Pop Select of the innermost open block count as open
+   again: the block or its branch ends here (stays: the program goes on
+   behind the Pop For, the warning popforstay, once per line), or an
+   unconditional Goto, Return or End stands here */
 void forblockend(BOOL stays)
 {
     struct fornode *f;
+    struct selnode *s;
     WORD line = -1;
     UWORD n;
 
-    if (!firstfor)
+    if (!firstfor && !firstsel)
         return;
     n = fordepth() + 1;
+    for (s = firstsel; s; s = s->next)
+        if (s->popped >= n)
+            s->popped = 0;
     for (f = firstfor; f; f = f->next)
         if (f->popped >= n) {
             f->popped = 0;

@@ -1,0 +1,75 @@
+# select-pop.test.bas: a fixed bug of the original (#1453), with and without
+# runtime error checking.  In the original several Pop Select in a row all remove the
+# size of the innermost Select; it accepts more of them than there are Selects.
+fixed-orig = 1453
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"toomany.bas" = "basic-compile"
+"behind.bas" = "basic-compile"
+
+[asserts]
+"data.toomany.bas" = "== \"error 7 End Select without Select\""
+"data.behind.bas" = "== \"error 8 End Select without Select\""
+
+[deviations."compiler=orig210"]
+"data.toomany.bas" = "== \"ok\""
+
+[deviations."compiler=orig210,runtime-errors=off"]
+"check.body_in_before.stack" = "== fail"
+"check.body_in_before.stack.actual" = "== -2"
+"check.before_in_before.stack" = "== fail"
+"check.before_in_before.stack.actual" = "== -2"
+"check.before_in_body.stack" = "== fail"
+"check.before_in_body.stack.actual" = "== -2"
+"check.branches.else" = "== fail"
+"check.branches.else.actual" = "== -2"
+"check.branches.while" = "== fail"
+"check.branches.while.actual" = "== -2"
+"check.branches.case" = "== fail"
+"check.branches.case.actual" = "== 2"
+"check.branches.default" = "== fail"
+"check.branches.default.actual" = "== 2"
+"check.behind_goto.two" = "== fail"
+"check.behind_goto.two.actual" = "== -2"
+
+[deviations."compiler=orig210,runtime-errors=on,case=body_in_before"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=before_in_before"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=before_in_body"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=string_and_number"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=branches"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=behind_goto"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=behind_return"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[ends."compiler=orig210,runtime-errors=off,case=string_and_number"]
+reason = "the original frees the memory of the string twice (#1453)"
+abnormal = ["any"]
+
+[ends."compiler=orig210,runtime-errors=off,case=behind_return"]
+reason = "the original removes 4 bytes for a Word inside a Long (#1453) and Return jumps to an address that is 2 bytes off"
+abnormal = ["any"]

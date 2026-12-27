@@ -268,8 +268,9 @@ struct selnode {
     UWORD type;             /* 12 */
     UWORD deflt;            /* 14 its Default was there (#1441) */
     ULONG pc;               /* 16 pc behind the Select (#1441) */
+    UWORD popped;           /* 20 0, or 1 + the block depth of its Pop Select (#1453) */
 };
-SIZE(selnode, 20);
+SIZE(selnode, 22);
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */

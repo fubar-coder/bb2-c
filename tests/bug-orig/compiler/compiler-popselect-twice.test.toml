@@ -1,5 +1,5 @@
-# compiler-popselect-twice.test.bas: the port and the original compiler have
-# the bug alike
+# compiler-popselect-twice.test.bas: a fixed bug of the original (#1453)
+fixed-orig = 1453
 exclude = ["compiler=orig210,libs=clib"]
 
 [matrix]
@@ -7,10 +7,10 @@ compiler = ["port", "orig210"]
 libs = ["cd", "clib"]
 runtime-errors = ["off", "on"]
 
-[deviations."runtime-errors=off"]
+[deviations."compiler=orig210,runtime-errors=off"]
 "check.word_in_long.stack" = "== fail"
 "check.word_in_long.stack.actual" = "== -2"
 
-[deviations."runtime-errors=on"]
+[deviations."compiler=orig210,runtime-errors=on"]
 requester = "contains \"End Select/Case/Default without Select\""
 "end.case" = "not exists"

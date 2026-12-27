@@ -1527,5 +1527,6 @@ void doselect(UWORD c)
     s->bnepc = 0;                               /* default mode! */
     s->type = type;
     s->deflt = FALSE;
+    s->popped = 0;
     s->pc = pc;
 }
