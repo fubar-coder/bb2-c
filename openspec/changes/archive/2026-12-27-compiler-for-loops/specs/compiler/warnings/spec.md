@@ -17,9 +17,9 @@ it.
 - **THEN** no warning is given
 
 ### Requirement: A block that goes on behind its Pop For warns
-A block, or a branch of it, that contains a Pop For and whose end can be
-reached without an unconditional Goto, Return or End behind that Pop For
-SHALL give the warning `popforstay` with the text `Pop For without leaving
+A block (If, Select, While, Repeat, SetErr), or a branch of it, that contains
+a Pop For with no unconditional Goto, Return or End behind it in the same
+block SHALL give the warning `popforstay` with the text `Pop For without leaving
 the loop`, at the line of the Pop For.
 
 #### Scenario: An If block that falls through
@@ -29,6 +29,10 @@ the loop`, at the line of the Pop For.
 #### Scenario: Statements between Pop For and the jump
 - **WHEN** an If block contains `Pop For`, further statements and then `Goto out`
 - **THEN** no warning is given
+
+#### Scenario: Jumps in an inner block
+- **WHEN** an If block contains `Pop For` and behind it an If that jumps out in both of its branches
+- **THEN** the line of the Pop For gives `popforstay`, since the jumps are not in the same block
 
 ### Requirement: A Goto out of a loop without Pop For warns
 A Goto or On..Goto that leaves more For loops than the Pop For before it have

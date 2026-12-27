@@ -2,10 +2,9 @@
 
 What For, Next and Pop For compile to (`dofor`, `donext2` and the routines
 in front of them in `programs/blitz2/src/tokens2.c`, `popnext` and
-`popnext3` in `stmts.c`). The requirements: `openspec/specs/compiler/for-loops/spec.md`
-(in the change `compiler-for-loops` until it is archived); the decisions and
-the measurements: `openspec/changes/compiler-for-loops/design.md`, issue
-#1440.
+`popnext3` in `stmts.c`). The requirements: `openspec/specs/compiler/for-loops/spec.md`;
+the decisions and the measurements: `design.md` and `report.md` in
+`openspec/changes/archive/2026-12-27-compiler-for-loops/`, issue #1440.
 
 A loop compares before each pass, in the direction of the step's sign; a
 step of 0 counts as positive. Next adds the step to the counter in memory.
