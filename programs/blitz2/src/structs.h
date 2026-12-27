@@ -267,8 +267,9 @@ struct selnode {
     ULONG bnepc;            /* 8  address of pending bne disp word (0 = none) */
     UWORD type;             /* 12 */
     UWORD deflt;            /* 14 its Default was there (#1441) */
+    ULONG pc;               /* 16 pc behind the Select (#1441) */
 };
-SIZE(selnode, 16);
+SIZE(selnode, 20);
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */

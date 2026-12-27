@@ -1344,6 +1344,19 @@ static void casechk(UWORD type)
         tokejsr(type < T_LONG || type == T_SELWIDE ? casechkw : casechkl);
 }
 
+/* no asm counterpart (DIFF, #1441): a Case or Default stands in the block of
+   its Select, not in an If, While, Repeat, For or SetErr that began behind it
+   and is still open: such a block would pass over the comparison.  The newest
+   block of a kind is the first of its list, and it began behind the Select
+   when its place in the code is not in front of the Select's (which has
+   code of its own) */
+static void caseblock(const struct selnode *s)
+{
+    if ((firstif && firstif->startpc >= s->pc) || (firstrep && firstrep->pc >= s->pc) ||
+        (firstfor && firstfor->toppc >= s->pc) || (inerr && errjmp_ >= s->pc))
+        caseblockerr();
+}
+
 /* blitz2.s:13032 doendsel - END SELECT */
 void doendsel(UWORD c)
 {
@@ -1383,6 +1396,7 @@ void dodefault(UWORD c)
         defaerr();
     if (s->deflt)
         defdeferr();                            /* DIFF (#1441) */
+    caseblock(s);
     s->deflt = TRUE;
     fillbra(s);
     fillbne(s);
@@ -1405,6 +1419,7 @@ void docase(UWORD c)
        original goes on with the comparison and can run a second body */
     if (s->deflt)
         casedeferr();
+    caseblock(s);
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
@@ -1512,4 +1527,5 @@ void doselect(UWORD c)
     s->bnepc = 0;                               /* default mode! */
     s->type = type;
     s->deflt = FALSE;
+    s->pc = pc;
 }

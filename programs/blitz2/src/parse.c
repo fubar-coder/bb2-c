@@ -934,6 +934,7 @@ NORETURN void ongodeptherr(void) { err("On..Goto to different For depths"); }
 /* no asm counterpart (#1441): the forms of a Select the original accepts */
 NORETURN void casedeferr(void) { err("Case behind Default"); }
 NORETURN void defdeferr(void) { err("Second Default in Select"); }
+NORETURN void caseblockerr(void) { err("Case inside another block"); }
 NORETURN void nonexterr(void) { err("For Without Next"); }                                   /* blitz2.s:7608 */
 NORETURN void noconerr(void) { err("Can't Convert Types"); }                                 /* blitz2.s:7617 */
 NORETURN void baddaterr(void) { err("Bad Data"); }                                           /* blitz2.s:7620 */
