@@ -1,6 +1,7 @@
 ; frames-gosub (#1439) - with runtime error checking every invocation has a
 ; frame (LINK on A4): (a4) the caller's A4, 4(a4) the return address,
-; -4(a4) the head of the list of active Gosubs of the invocation (0 = none).
+; -4(a4) the head of the list of active Gosubs of the invocation (0 = none),
+; -8(a4) the head of the list of its open For loops (#1440, 0 = none).
 ; An entry of the list is a long holding the previous head, with the Gosub's
 ; return address in the long below it.  The main program's frame has (a4) = 0.
 ; A case is run by a Gosub of the driver, so the main program's list already
@@ -23,9 +24,11 @@ Function.l listlen{h}                 ; the entries of the list from head h
 End Function
 
 Statement frame3{}
-  Shared f1,f2,f3,h3,s1,s2,s3,sroot,ret1,head1,walked,root
+  Shared f1,f2,f3,h3,s1,s2,s3,sroot,ret1,head1,walked,root,l1,l3,lroot
   PutReg a4,f3
   MOVE.l -4(a4),d0 : PutReg d0,h3
+  MOVE.l -8(a4),d0 : PutReg d0,l3
+  l1=Peek.l(f1-8) : lroot=Peek.l(root-8)
   s3=Peek.l(f3) : s2=Peek.l(f2) : s1=Peek.l(f1) : sroot=Peek.l(root)
   ret1=Peek.l(f1+4) : head1=Peek.l(f1-4)
   a=f3
@@ -79,7 +82,7 @@ End Statement
 !TestCase{walk_to_top}                ; three procedures deep
   PutReg a4,root
   f1=0:f2=0:f3=0:h1=-1:h2=-1:h3=-1
-  walked=0:ret1=0:head1=-1
+  walked=0:ret1=0:head1=-1:l1=-1:l3=-1:lroot=-1
   frame1{}
   !CheckEq{s3,f2,"saved_a4_3"}
   !CheckEq{s2,f1,"saved_a4_2"}
@@ -91,6 +94,9 @@ End Statement
   !CheckEq{h3,0,"head_3"}
   !Check{ret1<>0,"return_address"}
   !CheckEq{head1,0,"head_in_frame"}
+  !CheckEq{l3,0,"loops_3"}
+  !CheckEq{l1,0,"loops_1"}
+  !CheckEq{lroot,0,"loops_root"}
 !EndTestCase
 
 !TestCase{recursion_gosub}

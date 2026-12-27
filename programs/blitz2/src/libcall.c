@@ -936,17 +936,20 @@ static BOOL findlolib(UWORD *libnum, struct blitzlib **found)
 }
 
 /* DIFF (#1439): the main program's frame with runtime error checking, as
-   `link a4,#-4` with a4 = 0 in front of the program's code would make it:
+   `link a4,#-8` with a4 = 0 in front of the program's code would make it:
    (a4) 0, the mark of the topmost frame, 4(a4) the program's return address,
-   -4(a4) the head of the list of Gosubs.  It is emitted inside the init
+   -4(a4) the head of the list of Gosubs, -8(a4) that of the list of open
+   For loops (#1440, always 0 for now).  It is emitted inside the init
    subroutine, whose return address R is on top, and changes only a4 (the
    registers hold the start's values for later inits). */
 static void rootframe(void)
 {
-    pokel(0x2f172f17UL);                /* move.l (a7),-(a7) twice: R */
-    pokel(0x42af0004UL);                /* clr.l 4(a7): the head */
-    pokel(0x42af0008UL);                /* clr.l 8(a7): the saved a4 */
-    pokel(0x49ef0008UL);                /* lea 8(a7),a4 */
+    pokel(0x2f172f17UL);                /* move.l (a7),-(a7) three times: R */
+    pokewd(0x2f17);
+    pokel(0x42af0004UL);                /* clr.l 4(a7): the head of the loops */
+    pokel(0x42af0008UL);                /* clr.l 8(a7): the head of the Gosubs */
+    pokel(0x42af000cUL);                /* clr.l 12(a7): the saved a4 */
+    pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
 }
 
 /* blitz2.s:11140 makeinits - make any initialing jsr's */

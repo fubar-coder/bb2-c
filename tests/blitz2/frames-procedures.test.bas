@@ -1,6 +1,6 @@
 ; frames-procedures (#1439) - with runtime error checking every procedure has
-; a frame (LINK on A4, -4(a4) the head of its list of Gosubs), with or
-; without parameters and locals.  Statement Return and Function Return inside
+; a frame (LINK on A4, -4(a4) the head of its list of Gosubs, -8(a4) that
+; of its list of open For loops), with or without parameters and locals.  Statement Return and Function Return inside
 ; a subroutine of the procedure leave with the stack balanced and the
 ; caller's A4 and list as before; a procedure that removes its frame itself
 ; (UNLK a4, own RTS) and assembler that saves A4 work as before.  Every case
@@ -134,6 +134,28 @@ Statement asmexit_noparams{}
   seen+10
   AsmExit
 End Statement
+
+Statement heads_locals{a.b,b,s$}       ; the locals lie below the two heads
+  Shared l0,l1,h1,sum,res$
+  MOVE.l -8(a4),d0 : PutReg d0,l0
+  Dim v(3)
+  c.b=-1:d.w=-1:e=-1:f.q=-1:u$=s$+"!"
+  v(0)=-1:v(3)=-1
+  MOVE.l -8(a4),d0 : PutReg d0,l1
+  MOVE.l -4(a4),d0 : PutReg d0,h1
+  sum=a+b+c+d+e+f+v(0)+v(3)
+  res$=u$+s$
+End Statement
+
+!TestCase{heads_and_locals}
+  l0=-1:l1=-1:h1=-1
+  heads_locals{-1,-1,"ab"}
+  !CheckEq{l0,0,"loops_at_start"}
+  !CheckEq{l1,0,"loops"}
+  !CheckEq{h1,0,"gosubs"}
+  !CheckEq{sum,-8,"locals"}
+  !CheckStrEq{res$,"ab!ab","strings"}
+!EndTestCase
 
 !TestCase{statement_return_noparams}
   hits=0

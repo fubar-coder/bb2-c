@@ -615,18 +615,21 @@ BLITZ_THUNK_POST(getcpu, getcpu_c, "d0-d1/a0-a1", "move.w d0,2(sp)");
  *
  * Where the return address is: above the stack of the main code (ostack +
  * 4; ostack is the level finalscheck compares), and above the main
- * program's frame (#1439), whose saved A4 of 0 is at ostack + 8, the
- * address then at ostack + 12.  The code of the original compilers has no
- * such frame: ostack + 8 is the stack size the Shell passes, never 0.
+ * program's frame (#1439, #1440: two list heads and the saved A4), whose
+ * saved A4 of 0 is at ostack + 12, the address then at ostack + 16.  The
+ * code of the original compilers has no such frame: behind the return
+ * address come the stack size the Shell passes and, at ostack + 12, the
+ * address the Shell keeps to get its own stack back, never 0 (Kickstart
+ * 1.3, 2.04 and 3.1).
  */
 BLITZ_ASM_BLOCK(ctrlcend,
 "   .globl  _ctrlcend\n"
 "_ctrlcend:\n"
 "   move.l  _ostack(pc),a0\n"
 "   addq.l  #4,a0\n"
-"   tst.l   4(a0)\n"
+"   tst.l   8(a0)\n"
 "   bne.s   1f\n"
-"   addq.l  #8,a0\n"
+"   lea     12(a0),a0\n"
 "1:\n"
 "   lea     ctrlcret(pc),a1\n"
 "   move.l  (a0),(a1)\n"

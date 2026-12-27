@@ -818,7 +818,7 @@ void dopass(void)
 
     /* DIFF (#1439): End can come from a procedure: the root frame's a4 */
     if (chklayout)
-        pokel(0x49ef0004UL);    /* lea 4(a7),a4 */
+        pokel(0x49ef0008UL);    /* lea 8(a7),a4 */
 
     if (blitzmode)
         doamiga(0);             /* back to amiga if in blitz! */

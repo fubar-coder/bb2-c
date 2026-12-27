@@ -544,7 +544,7 @@ void doerrfail(UWORD c)
 /* blitz2.s:3703 doseterr */
 void doseterr(UWORD c)
 {
-    ULONG savea4 = 0, savehead = 0;
+    ULONG savea4 = 0, savehead = 0, savefor = 0;
 
     (void)c;
     if (procmode)
@@ -552,10 +552,10 @@ void doseterr(UWORD c)
     if (inerr)
         errerr2();
     inerr = ~inerr;
-    /* DIFF (#1439): with runtime error checking SetErr keeps a4 and the head
-       of the list of Gosubs in two longs in front of the handler, which
-       starts by loading them: an error can come from a procedure or a
-       deeper Gosub */
+    /* DIFF (#1439, #1440): with runtime error checking SetErr keeps a4 and
+       the heads of the lists of Gosubs and of open For loops in three longs
+       in front of the handler, which starts by loading them: an error can
+       come from a procedure, a deeper Gosub or a loop */
     if (chklayout) {
         pokewd(0x23cc);                 /* move.l a4,saved */
         savea4 = pc;
@@ -563,6 +563,10 @@ void doseterr(UWORD c)
         pokel(0);                       /* patched below */
         pokel(0x23ecfffcUL);            /* move.l -4(a4),saved+4 */
         savehead = pc;
+        addoff();
+        pokel(0);                       /* patched below */
+        pokel(0x23ecfff8UL);            /* move.l -8(a4),saved+8 */
+        savefor = pc;
         addoff();
         pokel(0);                       /* patched below */
     }
@@ -580,16 +584,20 @@ void doseterr(UWORD c)
         if (!nomemleft) {
             L_(savea4) = pc;
             L_(savehead) = pc + 4;
+            L_(savefor) = pc + 8;
         }
         pokel(0);                       /* saved: a4 */
-        pokel(0);                       /* the head */
+        pokel(0);                       /* the head of the Gosubs */
+        pokel(0);                       /* the head of the loops */
     }
     if (!nomemleft)
         L_(errcode) = pc;
     if (chklayout) {
-        pokel(0x287afff6UL);            /* movea.l saved(pc),a4 */
-        pokel(0x297afff6UL);            /* move.l saved+4(pc),-4(a4) */
+        pokel(0x287afff2UL);            /* movea.l saved(pc),a4 */
+        pokel(0x297afff2UL);            /* move.l saved+4(pc),-4(a4) */
         pokewd(0xfffc);
+        pokel(0x297afff0UL);            /* move.l saved+8(pc),-8(a4) */
+        pokewd(0xfff8);
     }
 }
 
@@ -621,10 +629,11 @@ void setint2(WORD strflag)
     pokel(L_(intstart0));
     if (chklayout) {
         /* DIFF (#1439): a root frame of its own, as the main program's
-           (makeinits): saved a4 0, an empty list of Gosubs */
+           (makeinits): saved a4 0, empty lists of Gosubs and loops */
         pokewd(0x99cc);                 /* suba.l a4,a4 */
-        pokel(0x4e54fffcUL);            /* link a4,#-4 */
+        pokel(0x4e54fff8UL);            /* link a4,#-8 */
         pokel(0x42acfffcUL);            /* clr.l -4(a4) */
+        pokel(0x42acfff8UL);            /* clr.l -8(a4) */
     }
     if (chklayout) {
         /* DIFF (#1438): behind RunErrsOff too: a RunErrsOn in the routine or

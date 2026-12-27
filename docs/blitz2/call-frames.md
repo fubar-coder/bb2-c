@@ -1,15 +1,16 @@
-# Call frames and the list of Gosubs
+# Call frames and the lists of Gosubs and For loops
 
 A program compiled with runtime error checking (the option at the start
 of the compile, `chklayout` in `programs/blitz2/src/compile.c`) has a
 frame on A4 for the main program, for every Statement and Function and for
-every SetInt routine, and a list of the active Gosubs in each frame. The
-checks of Return and Pop Gosub read the list; a debugger that follows the
-frames (#1430) is what the layout is for. A program
-compiled without runtime error checking has none of this: its code, its
-stack use and its executable are as they were without the layout. The
-directives `RunErrsOff` and `RunErrsOn` do not change the layout of the
-program ([What the directives switch](#what-runerrsoff-and-runerrson-switch)).
+every SetInt routine, and in each frame the heads of two lists: the active
+Gosubs and the open For loops. The checks of Return and Pop Gosub read the
+list of Gosubs. No code makes an entry in the list of loops, its head is
+always 0 (#1440, `openspec/changes/compiler-for-loops`). A debugger that
+follows the frames (#1430) is what the layout is for. A program compiled
+without runtime error checking has none of this: its code, its stack use
+and its executable are as they were without the layout. The directives
+`RunErrsOff` and `RunErrsOn` do not change the layout of the program ([What the directives switch](#what-runerrsoff-and-runerrson-switch)).
 
 The requirements: `openspec/specs/compiler/call-frames/spec.md`. The
 decisions and the evidence: `design.md` in
@@ -21,7 +22,7 @@ deviation entries are in [deviations.md](deviations.md) and
 
 `Statement` and `Function` start with `LINK a4` and end with `UNLK a4`,
 also when they have no parameters and no local variables (`dofunc2` starts
-the offset of the locals at -4: `programs/blitz2/src/tokens2.c`; the
+the offset of the locals at -8: `programs/blitz2/src/tokens2.c`; the
 `LINK`, `clrloc` and `UNLK` come from `procfixer` and the end of the
 procedure as for any procedure with locals). Seen from A4:
 
@@ -30,12 +31,13 @@ procedure as for any procedure with locals). Seen from A4:
 | `4(a4)` | the return address of the call |
 | `(a4)` | the caller's A4 |
 | `-4(a4)` | the head of the list of active Gosubs of this invocation; 0 when the procedure starts |
-| `-8(a4)` and below | the local variables (`clrloc` clears them together with the head) |
+| `-8(a4)` | the head of the list of open For loops of this invocation; always 0 |
+| `-12(a4)` and below | the local variables (`clrloc` clears them together with the heads) |
 
 String parameters lie on the stack above the return address, from `8(a4)`
 on, as without the layout; the other parameters are stored in the area of
 the locals. Each call of a procedure, also a recursive
-one, has its own head: a Gosub of the outer invocation is not visible in
+one, has its own heads: a Gosub of the outer invocation is not visible in
 the inner one.
 
 `Statement Return` and `Function Return` leave through `UNLK a4`, which
@@ -113,19 +115,22 @@ values. Its cells:
 | `4(a4)` | the return address of the program, to its caller |
 | `(a4)` | 0 |
 | `-4(a4)` | the head of the list of Gosubs, 0 |
+| `-8(a4)` | the head of the list of open For loops, 0 |
 
-The saved A4 of 0 and the head are written explicitly (`clr.l`), whatever
+The saved A4 of 0 and the heads are written explicitly (`clr.l`), whatever
 A4 holds when the program starts: the frame does not depend on it.
 
 `End` can come from any procedure: the code at `endop` first sets A4 to
-the root frame (`lea 4(a7),a4`, `compile.c`), so the libraries'
+the root frame (`lea 8(a7),a4`, `compile.c`), so the libraries'
 finits run with the main program's A4, and the end code removes the frame
 with `UNLK a4` before it returns to the caller (`compile.c`).
 runerrlib's `ctrlcend` (the end after Ctrl-C at a console input or output,
 `libs/acidlibs/runerrlib.c`) finds the program's return address above the
-frame: when the long at `ostack + 8` is 0 it is at `ostack + 12`, else
-(the code of an original compiler with the port's libraries has no frame;
-there that long is the stack size the Shell passes) at `ostack + 4`.
+frame: when the long at `ostack + 12`, the saved A4, is 0 it is at
+`ostack + 16`, else at `ostack + 4`. The code of an original compiler with
+the port's libraries has no frame; there the stack size the Shell passes is
+at `ostack + 8` and an address the Shell keeps, never 0, at `ostack + 12`
+(Kickstart 1.3, 2.04 and 3.1).
 
 A debugger for the code of the inits and finits is not part of this:
 dhandlerlib starts last and ends first.
@@ -133,21 +138,21 @@ dhandlerlib starts last and ends first.
 ## SetInt routines
 
 A SetInt routine runs on its own, from an interrupt, while any other code
-of the program may be running; its Gosubs must not touch the list of the
-interrupted code. It therefore has a root frame of its own
+of the program may be running; its Gosubs and loops must not touch the lists
+of the interrupted code. It therefore has a root frame of its own
 (`setint2`, `programs/blitz2/src/stmts.c`): right after the routine's
-register save, `suba.l a4,a4` makes A4 0, `link a4,#-4` pushes it as the
-saved A4 and `clr.l -4(a4)` empties the list. Procedures the routine calls
-make their frames on top of it, as in the main program. The interrupted
-code finds its A4 and its list unchanged, since the routine's `movem` at
-its end restores A4.
+register save, `suba.l a4,a4` makes A4 0, `link a4,#-8` pushes it as the
+saved A4, and `clr.l -4(a4)` and `clr.l -8(a4)` empty the lists.
+Procedures the routine calls make their frames on top of it, as in the main
+program. The interrupted code finds its A4 and its lists unchanged, since
+the routine's `movem` at its end restores A4.
 
-At `End SetInt` the frame is removed by size (`addq.l #8,a7`,
+At `End SetInt` the frame is removed by size (`lea 12(a7),a7`,
 `tokens2.c`), not by `UNLK a4`: when the debugger skips the rest of a
 routine after a runtime error inside a procedure, A4 is still that
 procedure's frame, and `UNLK` would take the stack pointer from it.
 
-This root looks like the main program's (saved A4 of 0, an empty head). It
+This root looks like the main program's (saved A4 of 0, empty heads). It
 is a detail of this version that a debugger cannot tell the two apart by
 the saved A4; it is no guarantee and may change.
 
@@ -156,10 +161,11 @@ the saved A4; it is no guarantee and may change.
 SetErr is allowed in the main program only (`doseterr`,
 `programs/blitz2/src/stmts.c`), but it can be executed inside a
 subroutine reached by Gosub, and the error can come from a procedure
-called from a deeper subroutine. SetErr therefore stores A4 and the head
-(`-4(a4)`) at that moment in two longs that lie between its `jmp` and the
-handler, and the handler starts by loading them back (`movea.l
-saved(pc),a4` and `move.l saved+4(pc),-4(a4)`). The stack pointer
+called from a deeper subroutine. SetErr therefore stores A4 and the two
+heads (`-4(a4)`, `-8(a4)`) at that moment in three longs that lie between
+its `jmp` and the handler, and the handler starts by loading them back
+(`movea.l saved(pc),a4`, `move.l saved+4(pc),-4(a4)` and `move.l
+saved+8(pc),-8(a4)`). The stack pointer
 errtraplib restores is that of the same moment, so a Return in the
 subroutine that executed SetErr goes on behind its Gosub. errtraplib is
 unchanged, since it is also linked into programs without runtime error
@@ -240,7 +246,7 @@ program's Gosub depend on it as well.
 ## Tests
 
 `tests/blitz2/frames-procedures`, `frames-gosub`, `frames-end`,
-`frames-setint-error`, `frames-setint-seterr` and `runerrs-calls`
+`frames-ctrlc`, `frames-setint-error`, `frames-setint-seterr` and `runerrs-calls`
 (`tests/blitz2/`): the frames with and without parameters and locals,
-recursion, the list, Return and Pop Gosub with their errors, End from a
-procedure, SetInt routines and SetErr, and the directives.
+recursion, the list of Gosubs and the head of that of the loops, Return and
+Pop Gosub with their errors, End from a procedure, Ctrl-C, SetInt routines and SetErr, and the directives.

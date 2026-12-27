@@ -1,8 +1,9 @@
 ; frames-setint-seterr (#1439) - with runtime error checking a SetInt routine
-; runs with a frame of its own (saved A4 0, an empty list of Gosubs) and a
-; SetErr handler starts with the A4 and the head of the list of Gosubs that
-; SetErr was executed with.  The head is read with MOVE.l -4(a4),d0:PutReg
-; d0,v.  The vertical blank interrupt (level 5) runs the routine while the
+; runs with a frame of its own (saved A4 0, empty lists of Gosubs and of
+; open For loops) and a SetErr handler starts with the A4 and the heads of
+; the two lists that SetErr was executed with.  The head is read with
+; MOVE.l -4(a4),d0:PutReg d0,v; the cases *_loops_head write a mark to the
+; main program's head of the loops, -8(a4).  The vertical blank interrupt (level 5) runs the routine while the
 ; main program waits three Gosubs deep (the wait ends after 10 interrupts
 ; or 400 frames); the case stops the interrupt before it reads the results.
 ; Frames and entries are read while they exist: behind the return the next
@@ -195,4 +196,44 @@ End Statement
   !CheckEq{eh,sh,"head_after_handler"}
   !CheckEq{hd1,hd0,"list_after_return"}
   !CheckEq{sp1-sp0,0,"stack"}
+!EndTestCase
+
+!TestCase{setint_loops_head}
+  MOVE.l -8(a4),d0 : PutReg d0,keep
+  ic=0:lh=-1
+  MOVE.l #$1234,-8(a4)
+  SetInt 5
+    MOVE.l -8(a4),d0 : PutReg d0,lh
+    ic+1
+  End SetInt
+  VWait 5
+  ClrInt 5
+  MOVE.l -8(a4),d0 : PutReg d0,mh
+  GetReg d0,keep : MOVE.l d0,-8(a4)
+  !Check{ic>0,"interrupts"}
+  !CheckEq{lh,0,"routine_list_empty"}
+  !CheckEq{mh,$1234,"main_head"}
+!EndTestCase
+
+!TestCase{seterr_loops_head}
+  Goto sl_go
+.sl_sub
+  MOVE.l #$5678,-8(a4)
+  fail_wrap{1}
+  Return
+.sl_go
+  MOVE.l -8(a4),d0 : PutReg d0,keep
+  herr=0:lh=-1
+  MOVE.l #$1234,-8(a4)
+  SetErr
+    MOVE.l -8(a4),d0 : PutReg d0,lh
+    herr+1
+  End SetErr
+  If herr=0 Then Gosub sl_sub
+  ClrErr
+  MOVE.l -8(a4),d0 : PutReg d0,mh
+  GetReg d0,keep : MOVE.l d0,-8(a4)
+  !CheckEq{herr,1,"handler_ran"}
+  !CheckEq{lh,$1234,"handler_head"}
+  !CheckEq{mh,$1234,"head_after_handler"}
 !EndTestCase

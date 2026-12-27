@@ -131,6 +131,31 @@ the loop.
 Estimated, not measured: about 138 cycles per pass today for a Long loop
 without checks, 58 to 70 for a constant one afterwards.
 
+### 7. Findings of the work
+
+**The root frame and `ctrlcend` (task 1.2).** The saved A4 of 0 is at
+`ostack + 12`, the return address at `ostack + 16`. In the code of an
+original compiler with the port's libraries, which has no frame, the long at
+`ostack + 12` is an address the Shell keeps to get its own stack back:
+`$00C07498` on Kickstart 1.3, `$00C33B54` on 2.04, `$4003A1EC` on 3.1 (read
+in a program started by the Shell). So the 0 still tells the two apart; the
+test is `frames-ctrlc`. The long at `ostack + 8` no longer does: with a
+frame it is the head of the list of Gosubs.
+
+**Places that need no change (task 1.2).** `clrloc` clears from a7 to a4;
+debuglib's `direrr` and gosublib read `-4(a4)` only; the debugger and EVL
+read the locals by the compiler's list of variables; errtraplib restores the
+stack pointer only; the CD's `acidlibs` know nothing of the frame.
+
+**debuglib in group 3 (open).** When a line of EVL or EXC ends with a
+runtime error, `direrr` takes the Gosubs of the line out of the list at
+`-4(a4)` of the stopped frame (#1445). A subroutine the line calls can have a
+For loop open at that moment, so once loops make entries (task 3.1) the list
+at `-8(a4)` needs the same; otherwise the program's next Next raises "Next
+without For". debuglib is not in the proposal's Impact.
+
+**Results of task 1.2:** [prev-intended-1.2.md](prev-intended-1.2.md).
+
 ## Risks / Trade-offs
 
 - [Every checked executable changes, which hides an unintended change in the

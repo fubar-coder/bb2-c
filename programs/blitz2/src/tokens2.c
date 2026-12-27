@@ -322,9 +322,11 @@ static void dofunc2(WORD mode, UWORD c)
     procnum2++;
     procnum = procnum2;
     procmode = mode;
-    /* DIFF (#1439): with runtime error checking the long at -4(a4) is the
-       head of the list of active Gosubs, so every procedure has a frame */
-    locvaroff = chklayout ? -4 : 0;
+    /* DIFF (#1439, #1440): with runtime error checking the long at -4(a4)
+       is the head of the list of active Gosubs and the one at -8(a4) the
+       head of the list of open For loops (always 0 for now), so every
+       procedure has a frame */
+    locvaroff = chklayout ? -8 : 0;
     len = makename2(&c);
     if (c != '{')
         syntaxerr();
@@ -1078,7 +1080,7 @@ static void doend3(UWORD c)
         /* the routine's root frame (setint2).  Not UNLK: a4 can be that of
            a procedure when the debugger skips the rest of the routine */
         if (chklayout)
-            pokewd(0x508f);             /* addq.l #8,a7 */
+            pokel(0x4fef000cUL);        /* lea 12(a7),a7 */
         pokel(tl(intfin));
         pokel(0x70004e75);
         if (!nomemleft)
