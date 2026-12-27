@@ -83,7 +83,12 @@ None: the compiler emits the new code on the next build; programs compiled befor
 ## Open Questions
 
 - The exact token numbers and register assignments of the compilerlib entries (decided in the tasks; they do not change the approach).
-- **`Instr` without the copies, as an intrinsic** (the user, 2026-12-28: the compiler already has intrinsics, and Instr could become one). Whether it belongs to this change or to one after it is to be decided before the specs and tasks are written; the proposal does not name it yet.
+
+## For a later change: Instr
+
+Not in this change (the user, 2026-12-28: it comes later). What was found and decided so far:
+
+- **`Instr` without the copies, as an intrinsic** (an idea of the user, 2026-12-28: the compiler has intrinsics already, and `Instr` could become one).
   - *Why:* both strings are copied into the work area before the library searches. `bstr.instr` (a 21-character text, "Blitz") takes 1988 cycles (budget), of which the search itself is about 400 (estimated). A one-off scan of the CD's detokenised sources (approximate, duplicates possible) found 52 calls; 48 have a constant search text, 44 of them one character.
   - *The form:* each argument on its own (the user, 2026-12-28: it is enough that one of the parameters is a variable, and an array would be fine too, so `a$(i)` or the like instead of `a$`). A variable, a field, an array element or a constant text is read where it is; any other argument is evaluated into the work area as today, and the routine gets its address there. So `Instr(a$,UCase$(b$))` and `Instr(UCase$(b$),a$)` save one copy each, `Instr(a$(i),"x")` both.
   - *The order:* today the first string is copied before the second argument is evaluated. In `Instr(a$,f${})` the Function can change `a$` or move its memory, so with a call of a Function in a later argument (the start position included) an argument in front of it is copied as today. An array index is evaluated in its place in the source; the characters and the length are read when all arguments are evaluated.

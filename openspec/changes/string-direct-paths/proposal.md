@@ -23,6 +23,8 @@ Fast paths in blitz2 for strings whose operands are a plain string variable, a s
 
 - Appending in place (`a$=a$+b$`), repeating (`a$=a$+a$`), a string builder for longer chains, a string allocator, moving a buffer into the variable (decisions of the round; the builder may come after a measurement).
 - Function or procedure operands themselves: their result is in the work area as today. `If a$=f{}` and `Case f{}` keep the present code; in `If f{}=a$` only `a$` is read directly. `r$="x"+Str$(n)` keeps the present code.
+- `Instr` without copies: a later change (the notes for it are at the end of the design).
+- Sorting: assignments to array elements and a command that swaps two strings (left out for now, the user, 2026-12-28).
 - Constant folding of strings: the change `string-constant-folding`.
 - String v2 (a new kind of string parameter for libraries, ByVal/ByRef): later.
 
